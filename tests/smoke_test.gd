@@ -90,12 +90,12 @@ func _initialize() -> void:
 	player.reset_physics_interpolation()
 	await _frames(5)
 	Input.action_press("move_forward")
-	Input.action_press("jump")
-	await _frames(3)
-	Input.action_release("jump")
+	Input.action_press("jump")   # held, like a player reaching for a ledge
 	var did_mantle := false
 	for i in 70:
 		await physics_frame
+		if i == 25:
+			Input.action_release("jump")
 		did_mantle = did_mantle or player.mantling
 		if did_mantle and not player.mantling:
 			break
@@ -294,6 +294,7 @@ func _initialize() -> void:
 	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
 	_check("time scale restored", Engine.time_scale == 1.0)
 
+	await _jump_checks(player)
 	await _boss_checks(main, player)
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
@@ -303,6 +304,26 @@ func _initialize() -> void:
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+
+# Variable jump: holding jump goes higher than a quick tap.
+func _jump_checks(player) -> void:
+	var peaks := []
+	for hold in [30, 3]:
+		_put(player, Vector3(0, 1, 34))
+		await _frames(35)
+		var y0: float = player.global_position.y
+		Input.action_press("jump")
+		var peak := y0
+		for i in 60:
+			await physics_frame
+			if i == hold:
+				Input.action_release("jump")
+			peak = maxf(peak, player.global_position.y)
+		Input.action_release("jump")
+		peaks.append(peak - y0)
+	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
+	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 
 
 func _put(player, pos: Vector3) -> void:

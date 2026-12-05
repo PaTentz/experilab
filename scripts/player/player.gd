@@ -35,6 +35,8 @@ signal died
 @export var gravity := 24.0
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.13
+@export var variable_jump := true       ## let go of jump early for a shorter hop
+@export var jump_cut := 0.45            ## upward speed kept when you let go early (1 = no effect)
 
 @export_group("Slide")
 @export var slide_boost := 5.0
@@ -125,6 +127,7 @@ var _dash_timer := 0.0
 var _dash_dir := Vector3.ZERO
 var _coyote := 0.0
 var _jump_buffer := 0.0
+var _jump_rising := false   ## in a jump that can still be cut short
 var _slide_boost_cd := 0.0
 var _was_on_floor := false
 var _air_vy := 0.0
@@ -229,6 +232,12 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer = jump_buffer_time
+	if _jump_rising:
+		if velocity.y <= 0.0 or slamming or mantling:
+			_jump_rising = false
+		elif variable_jump and not Input.is_action_pressed("jump"):
+			velocity.y *= jump_cut
+			_jump_rising = false
 	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
 	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
@@ -336,6 +345,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 	if _coyote > 0.0:
 		velocity.y = jump_velocity
 		_jump_buffer = 0.0
+		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		_coyote = 0.0
 		if sliding:
 			_force_stand()
@@ -346,6 +356,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		hvel += wall_n * wall_kick
 		hvel = hvel.normalized() * maxf(hvel.length(), keep)   # never lose speed on a kick
 		velocity.y = wall_jump_up
+		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		wallrunning = false
 		_wallrun_cd = 0.3
 		_jump_buffer = 0.0
