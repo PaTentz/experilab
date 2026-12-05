@@ -11,10 +11,11 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
 const BEST_PATH := "user://best_times.json"
 
-enum Mode { BOSS_RUN, ARENA }
+enum Mode { BONK, ARENA, SPINDL }
+const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL"}   ## which boss each mode fights
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
-var mode := Mode.BOSS_RUN    ## chosen in the Lab (PLAY dropdown), read once at scene start
+var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
 @export var countdown := 3.0
 @export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
 @export var turrets_in_fight := false            ## keep the practice turrets around during the fight
@@ -40,8 +41,7 @@ func _ready() -> void:
 	if lab != null:
 		mode = lab.call("effective_play_mode") as Mode
 		lab.set("scene_mode", mode)
-	if mode == Mode.ARENA:
-		_remove_boss()
+	_keep_boss(MODE_BOSS.get(mode, ""))
 	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_setup.call_deferred()
 
@@ -54,7 +54,7 @@ func _setup() -> void:
 	if player != null:
 		player.connect("died", _on_player_died)
 	best = _load_best()
-	if enabled and boss != null and mode == Mode.BOSS_RUN:
+	if enabled and boss != null and mode != Mode.ARENA:
 		start_warmup()
 	else:
 		_set_state(State.SANDBOX)
@@ -164,9 +164,15 @@ func _park(group: String) -> void:
 		_parked.append(n)
 
 
-## Practice arena: no boss at all (out of every group, so nothing targets or binds it).
-func _remove_boss() -> void:
+## Keep only the boss this mode fights (none in the arena). The rest leave every
+## group right away, so nothing targets or binds them, then get freed.
+func _keep_boss(boss_name: String) -> void:
 	for b: Node in get_tree().get_nodes_in_group("boss"):
+		if String(b.get("boss_name")) == boss_name:
+			continue
+		(b as Node3D).visible = false
+		b.process_mode = Node.PROCESS_MODE_DISABLED
+		(b as CollisionObject3D).collision_layer = 0
 		b.remove_from_group("boss")
 		b.remove_from_group("enemies")
 		b.queue_free()

@@ -44,10 +44,10 @@ func _register() -> void:
 		[cmd_lab, "lab", "Open / close the Dev Lab window"],
 		[cmd_god, "god", "Toggle invulnerability"],
 		[cmd_turrets, "turrets", "Turrets on/off"],
-		[cmd_boss, "boss", "Boss: boss <volley|shockwave|charge> forces an attack, boss on|off toggles its AI, boss hp <0-100> sets health %"],
+		[cmd_boss, "boss", "Boss: boss <attack> forces an attack (tab lists them), boss on|off toggles its AI, boss hp <0-100> sets health %"],
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
-		[cmd_mode, "mode", "What to play: mode boss | mode arena (restarts)"],
+		[cmd_mode, "mode", "What to play: mode bonk | spindl | arena (restarts)"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -60,8 +60,8 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("viz", 1, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
-	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return ["volley", "shockwave", "charge", "on", "off", "hp"])
-	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return ["boss", "arena"])
+	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return _boss_tokens())
+	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return ["bonk", "spindl", "arena"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -268,11 +268,13 @@ func cmd_boss(what: String, value: String = "") -> void:
 			var pct := clampf(value.to_float(), 1.0, 100.0)
 			h.set("health", float(h.get("max_health")) * pct / 100.0)
 			_out("Boss health %d%%" % int(pct))
-		"volley", "shockwave", "charge":
-			boss.call("force_attack", StringName(what))
-			_out("Boss: %s" % what)
 		_:
-			_err("Use: boss volley | shockwave | charge | on | off | hp <percent>")
+			var attacks: Array = Array(boss.call("attack_names")).map(func(a: StringName) -> String: return String(a))
+			if what in attacks:
+				boss.call("force_attack", StringName(what))
+				_out("Boss: %s" % what)
+			else:
+				_err("Use: boss <%s> | on | off | hp <percent>" % " | ".join(attacks))
 
 
 func cmd_restart() -> void:
@@ -293,9 +295,18 @@ func cmd_mark(note: String = "") -> void:
 
 
 func cmd_mode(what: String) -> void:
-	var modes := {"boss": 0, "arena": 1}
+	var modes := {"bonk": 0, "boss": 0, "arena": 1, "spindl": 2}
 	if not modes.has(what):
-		_err("Use: mode boss | mode arena")
+		_err("Use: mode bonk | spindl | arena")
 		return
 	_lab().set_value("Lab", "play_mode", modes[what])
 	_out("Playing: %s" % what)
+
+
+func _boss_tokens() -> Array:
+	var out: Array = ["on", "off", "hp"]
+	var boss := get_tree().get_first_node_in_group("boss")
+	if boss != null:
+		for a: StringName in boss.call("attack_names"):
+			out.append(String(a))
+	return out

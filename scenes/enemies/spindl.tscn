@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/spindl.gd" id="1_spindl"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_health"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_body"]
+height = 5.4
+radius = 3.1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.95, 0.4, 0.75, 1)
+roughness = 0.35
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_body"]
+top_radius = 2.25
+bottom_radius = 0.25
+height = 1.6
+radial_segments = 32
+
+[node name="Spindl" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_spindl")
+boss_name = "SPINDL"
+max_health = 8000.0
+body_color = Color(0.95, 0.4, 0.75, 1)
+recover_time = 1.0
+move_speed = 4.0
+keep_distance = 17.0
+stun_time = 4.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+shape = SubResource("CylinderShape3D_body")
+
+[node name="Visual" type="Node3D" parent="."]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+material_override = SubResource("StandardMaterial3D_body")
+mesh = SubResource("CylinderMesh_body")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")

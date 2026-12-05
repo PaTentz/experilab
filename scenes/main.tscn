@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_85g3d"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/turret.tscn" id="6_turret"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss0.tscn" id="7_boss"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/spindl.tscn" id="10_spindl"]
 [ext_resource type="Script" path="res://scripts/game/run.gd" id="8_run"]
 [ext_resource type="Script" path="res://scripts/ui/run_ui.gd" id="9_runui"]
 
@@ -78,6 +79,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 10)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 10)
 
 [node name="Boss0" parent="." instance=ExtResource("7_boss")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
+
+[node name="Spindl" parent="." instance=ExtResource("10_spindl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
 
 [node name="Run" type="Node" parent="."]

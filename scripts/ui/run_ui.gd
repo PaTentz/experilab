@@ -58,10 +58,23 @@ func _draw() -> void:
 		if bool(_run.boss.get("stun_bar")):
 			var sb := Rect2(bar.position.x, bar.end.y + 5.0, bar.size.x * left, 7.0)
 			draw_rect(sb, yellow)
-		var msg := "STUNNED — HIT THE EYE!"
+		var msg := String(_run.boss.get("stun_message"))
 		var mw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var blink := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.02)
 		_text(font, Vector2(bar.end.x - mw, bar.position.y - 8), msg, 18, Color(yellow, blink))
+	elif _run.boss != null and _run.boss.has_method("shell_state"):
+		# Armored boss: one pip per crack needed, filled as parried shots crack it.
+		var sh: Array = _run.boss.call("shell_state")
+		var needed := int(sh[1])
+		var r := 6.0
+		var x := bar.end.x - r
+		for i in needed:
+			var c := Vector2(x - float(needed - 1 - i) * (r * 2.0 + 6.0), bar.position.y - 14.0)
+			draw_circle(c, r + 2.0, OUTLINE)
+			draw_circle(c, r, Color(0.3, 0.95, 1.0) if i < int(sh[0]) else Color(1, 1, 1, 0.25))
+		var lbl := "SHELL — PARRY TO CRACK"
+		var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_text(font, Vector2(x - float(needed - 1) * (r * 2.0 + 6.0) - r - 10.0 - lw, bar.position.y - 8), lbl, 14, Color(0.75, 0.95, 1.0, 0.9))
 
 	# --- clock
 	var clock := Run.format_time(_run.time)

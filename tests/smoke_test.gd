@@ -301,6 +301,7 @@ func _initialize() -> void:
 	tel.enabled = true
 	await _run_checks(main, player)
 	await _telemetry_checks(tel)
+	await _spindl_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
@@ -480,6 +481,70 @@ func _run_checks(main, player) -> void:
 	var run4 = get_first_node_in_group("run")
 	_check("back to boss run", run4 != run3 and run4.mode == 0 and run4.state == 1 and get_nodes_in_group("boss").size() == 1
 		and lab._overrides.is_empty(), [run4.mode, run4.state])
+
+
+# SPINDL (PLAY menu): armored shell, parries crack it, open core crits, attacks fire.
+func _spindl_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 2)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	_check("spindl mode: only SPINDL", boss != null and boss.boss_name == "SPINDL", bosses.size())
+	if boss == null:
+		return
+	get_first_node_in_group("run").enabled = false
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_put(player, boss.global_position + Vector3(0, 0, 14))
+	await _frames(2)
+	for a in boss.attack_names():
+		if a == &"ricochet":
+			continue
+		boss.force_attack(a)
+		var seen := 0
+		for i in 150:
+			await physics_frame
+			seen = maxi(seen, get_nodes_in_group("projectiles").size())
+			if seen >= 1 and a == &"gold":
+				break
+		_check("spindl %s fires" % a, seen >= (1 if a == &"gold" else 10), seen)
+		boss.force_attack(&"idle")
+		_clear("projectiles")
+		await _frames(2)
+	var p0: Vector3 = boss.global_position
+	player.invulnerable = false
+	player.health = player.max_health
+	_put(player, p0 + Vector3(0, 0, 6))
+	boss.force_attack(&"ricochet")
+	var hurt := false
+	for i in 160:
+		await physics_frame
+		hurt = hurt or player.health < player.max_health
+	_check("spindl ricochet moves and hits", hurt and boss.global_position.distance_to(p0) > 3.0, player.health)
+	boss.force_attack(&"idle")
+	player.invulnerable = true
+	var c: Vector3 = boss.global_position
+	var r = boss.take_hit(100.0, c + Vector3(0, 2, 2))
+	_check("shell armor", is_equal_approx(r.damage, 100.0 * boss.armor_mult) and not r.crit, r.damage)
+	r = boss.take_parry_hit(40.0, c + Vector3(0, 2, 2), 1)
+	_check("parry cracks shell", r.damage == 40.0 and boss.cracks == 1, boss.cracks)
+	boss.take_parry_hit(40.0, c + Vector3(0, 2, 2), 2)
+	_check("gold parry opens the core", boss.stunned and boss.state_name() == &"stunned" and boss._core.visible and not boss._shell.visible)
+	r = boss.take_hit(100.0, c + Vector3(0, 3, 1))
+	_check("core crit", r.crit and is_equal_approx(r.damage, 100.0 * boss.core_multiplier), r.damage)
+	await _hitstop_over()
+	var t0 := Time.get_ticks_msec()
+	while boss.stunned and Time.get_ticks_msec() - t0 < 3000:
+		await physics_frame
+	_check("shell grows back", not boss.stunned and boss.cracks == 0 and boss._shell.visible and not boss._core.visible)
+	var dead := [false]
+	boss.defeated.connect(func(): dead[0] = true)
+	boss.take_hit(999999.0, c + Vector3(0, 3, 1))
+	await _hitstop_over()
+	_check("spindl defeated", dead[0] and boss.health.is_dead)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(3)
 
 
 # Run recorder: the run above must be readable from its file afterwards.

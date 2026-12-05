@@ -66,6 +66,7 @@ var _queued: StringName = &""
 var _body_mat: StandardMaterial3D
 var _squash: Tween
 var _stars: Node3D
+var _rest_scale := Vector3.ONE   ## Visual's scale in the scene (bosses can be scaled up)
 
 
 func _ready() -> void:
@@ -75,6 +76,7 @@ func _ready() -> void:
 	health.health = max_health
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	_rest_scale = visual.scale
 	_body_mat = (body_mesh.material_override as StandardMaterial3D).duplicate()
 	_body_mat.albedo_color = body_color
 	body_mesh.material_override = _body_mat
@@ -383,8 +385,8 @@ func _on_died(_crit: bool) -> void:
 		var off := Vector3(randf_range(-1.5, 1.5), randf_range(0.5, 4.0), randf_range(-1.5, 1.5))
 		Fx.kill_burst(global_position + off, Color.from_hsv(randf(), 0.7, 1.0))
 	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tw.tween_property(visual, "scale", Vector3(1.5, 1.5, 1.5), 0.12)
-	tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
+	tw.tween_property(visual, "scale", _rest_scale * 1.5, 0.12)
+	tw.tween_property(visual, "scale", _rest_scale * 0.01, 0.25)
 	tw.tween_callback(func() -> void: visual.visible = false)
 	defeated.emit()
 
@@ -394,9 +396,9 @@ func _on_died(_crit: bool) -> void:
 func _pulse(to: Vector3) -> void:
 	if _squash != null:
 		_squash.kill()
-	visual.scale = to
+	visual.scale = to * _rest_scale
 	_squash = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_squash.tween_property(visual, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_squash.tween_property(visual, "scale", _rest_scale, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _build_stars() -> void:
@@ -450,8 +452,9 @@ func pop_word(text: String, color := Color(1.0, 0.9, 0.2)) -> void:
 
 
 ## Fire one enemy projectile.
-func shoot(from: Vector3, vel: Vector3, damage: float, radius := 0.35, light := true) -> Projectile:
+func shoot(from: Vector3, vel: Vector3, damage: float, radius := 0.35, light := true, gold := false) -> Projectile:
 	var proj := Projectile.new()
+	proj.gold = gold
 	proj.velocity = vel
 	proj.damage = damage
 	proj.radius = radius
