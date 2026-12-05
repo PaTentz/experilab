@@ -13,8 +13,8 @@ const MAX_CASINGS := 24
 
 var _root: Node3D
 var _hitstop_until := 0.0
-var _decals: Array[Node3D] = []
-var _casings: Array[Node3D] = []
+var _decals: Array = []    ## untyped: entries may already be freed by their own timers
+var _casings: Array = []
 
 # Shared resources
 var _unshaded_cache: Dictionary = {}
@@ -257,9 +257,13 @@ func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 
 
 ## Keep a rolling cap on long-lived effects; oldest goes first.
-func _track(list: Array[Node3D], node: Node3D, cap: int) -> void:
+## Effects also free themselves (timers/tweens), so dead entries are pruned first.
+func _track(list: Array, node: Node3D, cap: int) -> void:
+	for i in range(list.size() - 1, -1, -1):
+		if not is_instance_valid(list[i]):
+			list.remove_at(i)
 	list.append(node)
 	while list.size() > cap:
-		var old: Node3D = list.pop_front()
+		var old: Variant = list.pop_front()
 		if is_instance_valid(old):
-			old.queue_free()
+			(old as Node).queue_free()

@@ -1,0 +1,74 @@
+extends SceneTree
+## Fast headless smoke test. Run via:  bash tests/run_smoke.sh
+## Runs with --fixed-fps 60 and no frame cap, so simulated time is realistic
+## (10 shots/s, 2 s casing life, respawn timers) but finishes in a few real seconds.
+## Untyped on purpose: typed refs to game classes would compile before autoloads exist in -s mode.
+
+var _fails := 0
+
+
+func _check(label: String, ok: bool, detail: Variant = "") -> void:
+	print("%s  %s  %s" % ["PASS" if ok else "FAIL", label, str(detail)])
+	if not ok:
+		_fails += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _initialize() -> void:
+	Engine.max_fps = 0
+	var main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	await _frames(20)
+
+	var player = main.get_node("Player")
+	var hud = main.get_node("UI/Hud")
+	_check("input map", InputMap.has_action("fire") and InputMap.has_action("dash"))
+	_check("fx autoload", root.get_node_or_null("Fx") != null)
+	_check("player on floor", player.is_on_floor())
+	_check("wiring", player.gun.player == player and player.gun.stats != null and player.camera.player == player)
+
+	# Run + dash: FOV must stay smooth and capped
+	Input.action_press("move_forward")
+	await _frames(30)
+	_check("run speed", absf(player.get_horizontal_speed() - player.walk_speed) < 0.5, player.get_horizontal_speed())
+	Input.action_press("dash")
+	var max_fov := 0.0
+	for i in 30:
+		await process_frame
+		if i == 1:
+			Input.action_release("dash")
+		max_fov = maxf(max_fov, player.camera.fov)
+	Input.action_release("move_forward")
+	_check("dash fov capped", max_fov <= player.camera.max_fov and max_fov > player.camera.base_fov, max_fov)
+
+	# Realistic combat: 10 shots/s for 5 s (casings expire mid-run), a kill every 0.5 s
+	var base_nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	var kills_before: int = hud._kills
+	var targets := get_nodes_in_group("targets")
+	for i in 300:
+		if i % 6 == 0:
+			player.gun.shoot()
+		if i % 30 == 0:
+			var t = targets[(i / 30) % targets.size()]
+			var r = t.take_hit(500.0, t.global_position + Vector3(0, 1.8, 0))
+			if r.killed:
+				player.gun.hit_confirmed.emit(r)
+		await physics_frame
+	_check("hud counted kills", hud._kills - kills_before == 10, hud._kills - kills_before)
+	var fx = root.get_node("Fx")
+	_check("casings capped", fx._casings.size() <= fx.MAX_CASINGS, fx._casings.size())
+
+	# Cleanup: wait on the same (process) clock effects use. Longest-lived effect
+	# is a bullet hole (5.4 s), so 6 s after the last shot everything must be gone.
+	await create_timer(6.0).timeout
+	var after: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
+	_check("time scale restored", Engine.time_scale == 1.0)
+
+	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
+	quit(0 if _fails == 0 else 1)
