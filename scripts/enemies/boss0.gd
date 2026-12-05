@@ -51,9 +51,10 @@ signal defeated
 @export var slam_windup := 0.5
 @export var slam_jump := 13.0
 @export var ring_speed := 15.0
-@export var ring_height := 0.9
+@export var ring_height := 0.6             ## feet must be this high above the floor to clear it (jump peak is ~1.3)
 @export var ring_damage := 20.0
 @export var ring_max_radius := 45.0
+@export var ring_spare_rising := true      ## a player already jumping up is never hit (forgiving timing)
 
 @export_group("Charge")
 @export var charge_windup := 0.9
@@ -352,6 +353,7 @@ func _spawn_ring() -> void:
 	r.height = ring_height
 	r.damage = ring_damage
 	r.max_radius = ring_max_radius
+	r.spare_rising = ring_spare_rising
 	r.radius = BODY_RADIUS
 	get_tree().current_scene.add_child(r)
 	r.global_position = Vector3(global_position.x, global_position.y + 0.02, global_position.z)
@@ -426,6 +428,9 @@ func _end_charge(hit_wall: bool) -> void:
 func _stunned_enter() -> void:
 	current_attack = &"stunned"
 	stunned = true
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null:
+		tel.call("log_event", "boss_stunned")
 	_set_eye_glow(1.0)
 
 

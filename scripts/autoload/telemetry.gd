@@ -28,6 +28,8 @@ var _player: Node
 var _boss: Node
 var _run: Node
 var _run_stats := {}
+var _last_us := 0
+var _was_paused := false
 
 
 func _ready() -> void:
@@ -76,7 +78,14 @@ func _process(delta: float) -> void:
 	if not enabled:
 		return
 	_bind()
-	var real_ms := delta * 1000.0 / maxf(Engine.time_scale, 0.01)
+	# Wall-clock frame time: delta is scaled by hit-stop, which faked "hitches".
+	var now_us := Time.get_ticks_usec()
+	var real_ms := (now_us - _last_us) / 1000.0 if _last_us > 0 else 0.0
+	_last_us = now_us
+	var paused := get_tree().paused
+	if paused != _was_paused:
+		_was_paused = paused
+		log_event("pause" if paused else "unpause")
 	if real_ms > hitch_ms and Engine.get_process_frames() > 30:
 		log_event("hitch", {"ms": roundi(real_ms)})
 	_sample_in -= delta

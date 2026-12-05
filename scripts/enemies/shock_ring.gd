@@ -5,13 +5,15 @@ extends Node3D
 
 var speed := 15.0
 var max_radius := 45.0
-var height := 0.9               ## clear it by having your feet higher than this above the ring's origin
+var height := 0.6               ## clear it by having your feet higher than this above the ring's origin
+var spare_rising := true        ## never hit a player who is moving up (already jumped)
 var width := 1.0
 var damage := 20.0
 var color := Color(1.0, 0.3, 0.55)
 
 var radius := 0.5
 var _hit := false
+var _passed := false
 var _mesh: MeshInstance3D
 var _mat: StandardMaterial3D
 
@@ -53,9 +55,15 @@ func _physics_process(delta: float) -> void:
 	var flat := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
 	var in_band := absf(flat.length() - radius) < width * 0.5 + 0.4
 	var low := player.global_position.y - global_position.y < height
-	if in_band and low:
+	var rising: bool = spare_rising and (player as CharacterBody3D).velocity.y > 0.5
+	if in_band and low and not rising:
 		_hit = true
 		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized(), "boss shockwave")
+	elif not _passed and radius > flat.length() + width * 0.5 + 0.4:
+		_passed = true   # it went past you without a hit
+		var tel := get_node_or_null("/root/Telemetry")
+		if tel != null:
+			tel.call("log_event", "ring_dodged", {"jumped": not (player as CharacterBody3D).is_on_floor()})
 
 
 func _apply() -> void:

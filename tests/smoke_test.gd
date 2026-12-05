@@ -344,6 +344,14 @@ func _boss_checks(main, player) -> void:
 	ring2.global_position = player.global_position + Vector3(-3, -2, 0)
 	await _frames(20)
 	_check("ring passes under a jumper", player.health == player.max_health, player.health)
+	await _frames(30)
+	player.health = player.max_health
+	player.velocity.y = player.jump_velocity   # just took off: feet still low, but rising
+	var ring3 = load("res://scripts/enemies/shock_ring.gd").new()
+	root.add_child(ring3)
+	ring3.global_position = player.global_position + Vector3(-1.2, 0, 0)
+	await _frames(6)
+	_check("ring spares a jump in progress", player.health == player.max_health, player.health)
 	_clear("hazards")
 
 	# Charge: runs you over; into a wall it stuns itself. On a private pad: arena cover
