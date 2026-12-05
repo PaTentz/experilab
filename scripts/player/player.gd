@@ -54,6 +54,13 @@ signal landed(fall_speed: float)
 @export var wall_kick := 7.5
 @export var wall_jump_up := 7.5
 
+@export_group("Mantle")
+@export var mantle_enabled := true
+@export var mantle_reach := 1.6           ## highest ledge you can grab, measured from your feet
+@export var mantle_min_height := 0.25    ## lower than this you just step/jump over
+@export var mantle_time := 0.24
+@export var mantle_exit_speed := 7.0     ## at least this much forward speed when you come over the top
+
 @export_group("Body")
 @export var stand_height := 1.8
 @export var slide_height := 0.9
@@ -80,6 +87,7 @@ var dash_flash := 0.0           ## 1.0 right after a dash, fades to 0
 var pre_dash_speed := 0.0
 var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
+var mantling := false
 
 var _since_sprint := 99.0
 var _sprint_latched := false
@@ -96,6 +104,12 @@ var _air_vy := 0.0
 var _ground_time := 0.0
 var _wallrun_time := 0.0
 var _wallrun_cd := 0.0
+var _mantle_t := 0.0
+var _mantle_cd := 0.0
+var _mantle_from := Vector3.ZERO
+var _mantle_to := Vector3.ZERO
+var _mantle_dir := Vector3.ZERO
+var _mantle_speed_in := 0.0
 
 
 func _ready() -> void:
@@ -132,6 +146,12 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta, on_floor)
 	if on_floor and not _was_on_floor:
 		_on_land()
+
+	if mantling:
+		_mantle_move(delta)
+		return
+	if not on_floor and not is_dashing() and _try_mantle(wish):
+		return
 
 	_update_sprint(input, delta)
 	var dash_pressed := Input.is_action_just_pressed("dash") \
@@ -178,6 +198,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 		_jump_buffer = jump_buffer_time
 	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
+	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
 	dash_charges = minf(dash_charges + delta / dash_recharge, float(dash_charges_max))
 
 
@@ -359,6 +380,57 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
 
 
+# ---------------------------------------------------------------- mantle
+
+## Airborne + pushing into a wall whose top is within reach -> climb onto it.
+func _try_mantle(wish: Vector3) -> bool:
+	if not mantle_enabled or _mantle_cd > 0.0 or wish == Vector3.ZERO or sliding:
+		return false
+	if not test_move(global_transform, wish * 0.4):
+		return false   # nothing in front
+	var pos := global_position
+	var probe := pos + wish * 0.75
+	var q := PhysicsRayQueryParameters3D.create(probe + Vector3.UP * (mantle_reach + 0.05), probe + Vector3.UP * mantle_min_height)
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7:
+		return false
+	var ledge: Vector3 = hit["position"] + Vector3.UP * 0.03
+	# Room to rise straight up, then room to stand on the ledge.
+	if test_move(global_transform, Vector3.UP * (ledge.y - pos.y)):
+		return false
+	var up_xf := global_transform.translated(Vector3.UP * (ledge.y - pos.y))
+	if test_move(up_xf, Vector3(ledge.x - pos.x, 0.0, ledge.z - pos.z)):
+		return false
+	_mantle_from = pos
+	_mantle_to = ledge
+	_mantle_t = 0.0
+	_mantle_dir = wish
+	_mantle_speed_in = Vector2(velocity.x, velocity.z).length()
+	mantling = true
+	velocity = Vector3.ZERO
+	wallrunning = false
+	camera.land_impulse(5.0)
+	return true
+
+
+## Scripted climb: mostly up first, then over the lip.
+func _mantle_move(delta: float) -> void:
+	_mantle_t = minf(_mantle_t + delta / mantle_time, 1.0)
+	var up_t := ease(clampf(_mantle_t / 0.7, 0.0, 1.0), 0.4)
+	var fwd_t := ease(clampf((_mantle_t - 0.4) / 0.6, 0.0, 1.0), 0.6)
+	var p := Vector3(lerpf(_mantle_from.x, _mantle_to.x, fwd_t),
+		lerpf(_mantle_from.y, _mantle_to.y, up_t),
+		lerpf(_mantle_from.z, _mantle_to.z, fwd_t))
+	global_position = p
+	if _mantle_t >= 1.0:
+		mantling = false
+		_mantle_cd = 0.3
+		velocity = _mantle_dir * maxf(_mantle_speed_in, mantle_exit_speed)
+		_was_on_floor = true
+
+
 # ---------------------------------------------------------------- API
 
 ## Top speed for ordinary ground movement right now.
@@ -388,6 +460,7 @@ func speed_fx() -> float:
 
 
 func respawn() -> void:
+	mantling = false
 	global_transform = _spawn
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()   # teleport, don't smear

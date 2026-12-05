@@ -76,6 +76,34 @@ func _initialize() -> void:
 	con.execute_command("reset", true)
 	_check("console reset", player.gun.stats.damage == 22.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
 
+	# Mantle: jump at a 2.2 m block (too high to jump onto) on a private test pad, end up standing on it
+	var pad := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 20))
+	var block := _test_box(Vector3(200, 1.1, -4), Vector3(4, 2.2, 4))
+	await physics_frame
+	player.global_position = Vector3(200, 0.05, 0)
+	player.rotation.y = 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await _frames(5)
+	Input.action_press("move_forward")
+	Input.action_press("jump")
+	await _frames(3)
+	Input.action_release("jump")
+	var did_mantle := false
+	for i in 70:
+		await physics_frame
+		did_mantle = did_mantle or player.mantling
+		if did_mantle and not player.mantling:
+			break
+	Input.action_release("move_forward")
+	player.velocity = Vector3.ZERO
+	await _frames(5)
+	_check("mantle onto ledge", did_mantle and player.global_position.y > 2.15 and player.is_on_floor(), player.global_position)
+	pad.queue_free()
+	block.queue_free()
+	player.respawn()
+	await _frames(10)
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)
@@ -120,3 +148,16 @@ func _initialize() -> void:
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+
+## Static box on the world layer, for mechanic tests away from the arena.
+func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	col.shape = shape
+	body.add_child(col)
+	root.add_child(body)
+	body.global_position = pos
+	return body
