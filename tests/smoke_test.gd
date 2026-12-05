@@ -493,6 +493,7 @@ func _spindl_checks() -> void:
 	var bosses = get_nodes_in_group("boss")
 	var boss = bosses[0] if bosses.size() == 1 else null
 	_check("spindl mode: only SPINDL", boss != null and boss.boss_name == "SPINDL", bosses.size())
+	_check("boss spawns clear (no practice target under it)", boss != null and boss.global_position.y < 0.2 and get_nodes_in_group("targets").is_empty(), boss.global_position if boss != null else null)
 	if boss == null:
 		return
 	get_first_node_in_group("run").enabled = false

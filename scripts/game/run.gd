@@ -76,6 +76,9 @@ func boss_label() -> String:
 # ---------------------------------------------------------------- flow
 
 func start_warmup() -> void:
+	# Practice props leave as soon as a boss run starts (one target sits right on the
+	# boss spawn and used to carry the boss around during the countdown).
+	_park_practice()
 	time = 0.0
 	warmup_left = countdown
 	_last_count = -1
@@ -86,11 +89,7 @@ func start_warmup() -> void:
 
 
 func start_fight() -> void:
-	if not practice_targets_in_fight:
-		_park("targets")
-	if not turrets_in_fight:
-		_park("turrets")
-		_clear_group("projectiles")
+	_park_practice()
 	if boss != null:
 		boss.set("active", true)
 	_set_state(State.FIGHT)
@@ -167,6 +166,14 @@ func _set_state(s: State) -> void:
 
 
 # ---------------------------------------------------------------- helpers
+
+func _park_practice() -> void:
+	if not practice_targets_in_fight:
+		_park("targets")
+	if not turrets_in_fight:
+		_park("turrets")
+		_clear_group("projectiles")
+
 
 ## Take a group's nodes out of the tree (kept alive so the Lab can still tune them).
 func _park(group: String) -> void:
