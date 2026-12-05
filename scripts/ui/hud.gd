@@ -106,14 +106,15 @@ func _draw() -> void:
 			draw_line(c + n * r, c + n * (r + mark_len), outline, width + 2.0)
 			draw_line(c + n * r, c + n * (r + mark_len), hc, width)
 
-	# Dash charge pips
+	# Dash charge pips: bottom center, under the speed readout (center stays crosshair-only)
 	if player != null:
 		var cyan := Color(0.3, 0.95, 1.0)
+		var row := Vector2(size.x * 0.5, size.y - 64.0)
 		for i in player.dash_charges_max:
-			var p := c + Vector2((float(i) - float(player.dash_charges_max - 1) * 0.5) * 18.0, 34.0)
+			var p := row + Vector2((float(i) - float(player.dash_charges_max - 1) * 0.5) * 24.0, 0.0)
 			var fill := clampf(player.dash_charges - float(i), 0.0, 1.0)
-			draw_circle(p, 7.0, Color(0, 0, 0, 0.45))
+			draw_circle(p, 9.0, outline)
 			if fill >= 1.0:
-				draw_circle(p, 5.0, cyan)
+				draw_circle(p, 7.0, cyan)
 			elif fill > 0.0:
-				draw_arc(p, 5.0, -PI * 0.5, -PI * 0.5 + TAU * fill, 20, Color(cyan, 0.7), 2.0)
+				draw_arc(p, 6.0, -PI * 0.5, -PI * 0.5 + TAU * fill, 24, Color(cyan, 0.8), 2.5)
