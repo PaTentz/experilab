@@ -7,6 +7,8 @@ signal fired
 signal hit_confirmed(result: HitResult)
 ## Every shot, for debug overlays: the real ray (camera to end point).
 signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
+signal reload_started
+signal reloaded(perfect: bool)
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -30,12 +32,24 @@ var _sprint_pose := 0.0
 ## 0 = hip, 1 = fully aimed down sights (camera, player and HUD read this).
 var aim_amount := 0.0
 
+# Magazine / reload state (HUD reads these)
+var ammo := 0
+var reloading := false
+var reload_progress := 0.0      ## 0..1 along the reload bar
+var reload_tried := false
+var reload_jammed := false
+var perfect_buff := 0.0         ## seconds of perfect-reload damage boost left
+var _reload_duration := 1.0
+var _reload_pose := 0.0
+
 
 func _ready() -> void:
 	model.position = rest_position
 	flash.visible = false
 	flash_light.visible = false
 	# Inert when opened on its own in the editor / without a player.
+	if stats != null:
+		ammo = stats.magazine_size
 	set_physics_process(player != null and stats != null)
 	set_process(player != null)
 
@@ -43,19 +57,86 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_since_shot += delta
+	perfect_buff = maxf(perfect_buff - delta, 0.0)
 	if _since_shot > stats.pattern_reset_time:
 		_shot_index = 0
-	if Input.is_action_pressed("fire") and _cooldown <= 0.0 and player.can_fire() \
-			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_cooldown = 1.0 / stats.fire_rate
-		shoot()
+	_tick_reload(delta)
+	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
+		press_reload()
+	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		try_fire()
+
+
+## Fire if allowed (cooldown, sprint, reload, ammo). Returns true if a shot went off.
+func try_fire() -> bool:
+	if _cooldown > 0.0 or not player.can_fire() or reloading:
+		return false
+	if stats.magazine_enabled and ammo <= 0:
+		if stats.auto_reload:
+			start_reload()
+		return false
+	_cooldown = 1.0 / stats.fire_rate
+	shoot()
+	return true
+
+
+# ---------------------------------------------------------------- reload
+
+## Reload key: starts a reload, or (during one) is your active-reload attempt.
+func press_reload() -> void:
+	if not stats.magazine_enabled:
+		return
+	if not reloading:
+		start_reload()
+	elif stats.active_reload_enabled and not reload_tried:
+		reload_tried = true
+		if reload_progress >= stats.perfect_start and reload_progress <= stats.perfect_start + stats.perfect_width:
+			_finish_reload(true)
+		else:
+			reload_jammed = true
+			_reload_duration *= stats.jam_slowdown
+
+
+func start_reload() -> void:
+	if reloading or not stats.magazine_enabled or ammo >= stats.magazine_size:
+		return
+	reloading = true
+	reload_progress = 0.0
+	reload_tried = false
+	reload_jammed = false
+	_reload_duration = maxf(stats.reload_time, 0.05)
+	reload_started.emit()
+
+
+func _tick_reload(delta: float) -> void:
+	if not stats.magazine_enabled:
+		ammo = stats.magazine_size
+		reloading = false
+		return
+	ammo = mini(ammo, stats.magazine_size)
+	if reloading:
+		reload_progress += delta / _reload_duration
+		if reload_progress >= 1.0:
+			_finish_reload(false)
+
+
+func _finish_reload(perfect: bool) -> void:
+	reloading = false
+	reload_progress = 0.0
+	ammo = stats.magazine_size
+	if perfect:
+		perfect_buff = stats.perfect_buff_time
+		player.camera.punch_fov(3.0)
+		Fx.shake(0.15)
+	reloaded.emit(perfect)
 
 
 func _process(delta: float) -> void:
 	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
-	var want_aim := stats != null and stats.ads_enabled and Input.is_action_pressed("aim") and not player.sprinting
+	var want_aim := stats != null and stats.ads_enabled and Input.is_action_pressed("aim") and not player.sprinting and not reloading
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 	var steady := 1.0 - aim_amount * 0.85
+	_reload_pose = lerpf(_reload_pose, 1.0 if reloading else 0.0, 1.0 - exp(-14.0 * delta))
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-18.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * delta))
 	_flash_time -= delta
@@ -78,7 +159,7 @@ func _process(delta: float) -> void:
 	var dash_back := player.dash_flash * 0.1
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
 	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
-	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back)
+	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose
 	model.position = model.position.lerp(target, 1.0 - exp(-20.0 * delta))
 
 	# Kick pitches up, lags behind turns, tilts into strafes / slides / wall-runs
@@ -87,10 +168,11 @@ func _process(delta: float) -> void:
 		roll += 0.25
 	if player.sprinting:
 		roll += 0.35
+	roll += _reload_pose * (0.5 + sin(reload_progress * TAU * 2.0) * 0.1)
 	if player.wallrunning:
 		roll += -player.wall_normal.dot(player.global_basis.x) * 0.2
 	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, 1.0 - exp(-12.0 * delta))
-	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35
+	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6
 	model.rotation.y = lerpf(model.rotation.y, -_sway.x * 2.0, 1.0 - exp(-15.0 * delta))
 	model.rotation.z = lerpf(model.rotation.z, roll, 1.0 - exp(-10.0 * delta))
 
@@ -100,6 +182,10 @@ func add_sway(rel: Vector2) -> void:
 
 
 func shoot() -> void:
+	if stats.magazine_enabled:
+		ammo = maxi(ammo - 1, 0)
+	var boosted := perfect_buff > 0.0
+	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0)
 	var i := _shot_index
 	_shot_index += 1
 	_since_shot = 0.0
@@ -123,7 +209,7 @@ func shoot() -> void:
 		end_point = hit["position"]
 		var collider: Object = hit["collider"]
 		if collider is Target:
-			var result := (collider as Target).take_hit(stats.damage, end_point)
+			var result := (collider as Target).take_hit(dmg, end_point)
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5)
 			hit_confirmed.emit(result)
 		else:
@@ -132,7 +218,7 @@ func shoot() -> void:
 
 	var hit_target := not hit.is_empty() and hit["collider"] is Target
 	shot.emit(origin, end_point, hit_target, not hit.is_empty() and not hit_target)
-	Fx.tracer(muzzle.global_position, end_point)
+	Fx.tracer(muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else Color(1.0, 0.92, 0.45))
 	Fx.casing(eject_port.global_position, b, player.velocity)
 
 	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.

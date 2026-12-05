@@ -17,6 +17,7 @@ var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
 var _hurt := 0.0
 var _parry := 0.0
+var _perfect := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _ready() -> void:
 		player.hit_confirmed.connect(_on_hit_confirmed)
 		player.hurt.connect(func(_amount: float) -> void: _hurt = 1.0)
 		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
+		player.gun.reloaded.connect(func(perfect: bool) -> void: _perfect = 1.0 if perfect else _perfect)
 	_update_kills()
 	_update_help()
 
@@ -54,6 +56,7 @@ func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta * 5.0, 0.0)
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	_parry = maxf(_parry - delta * 2.5, 0.0)
+	_perfect = maxf(_perfect - delta * 1.2, 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
@@ -153,3 +156,44 @@ func _draw() -> void:
 		draw_rect(bar.grow(2.0), outline)
 		var hp_col := Color(0.35, 1.0, 0.55).lerp(Color(1.0, 0.25, 0.3), 1.0 - frac)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+
+	# Ammo + active-reload bar: bottom-right
+	if player != null and player.gun.stats.magazine_enabled:
+		_draw_ammo(outline)
+
+
+func _draw_ammo(outline: Color) -> void:
+	var gun := player.gun
+	var font := get_theme_default_font()
+	var right := size.x - 24.0
+	var buffed := gun.perfect_buff > 0.0
+	var ammo_col := Color(1.0, 0.6, 0.2) if buffed else (Color(1.0, 0.3, 0.3) if gun.ammo <= gun.stats.magazine_size / 5 else Color.WHITE)
+	var text := "%d" % gun.ammo
+	var sub := " / %d" % gun.stats.magazine_size
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var ws := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var base := Vector2(right - ws - w, size.y - 48.0)
+	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, outline)
+	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ammo_col)
+	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
+	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
+
+	var bar := Rect2(Vector2(right - 220.0, size.y - 104.0), Vector2(220.0, 14.0))
+	if gun.reloading:
+		draw_rect(bar.grow(2.0), outline)
+		draw_rect(bar, Color(0.15, 0.12, 0.25, 0.9))
+		if gun.stats.active_reload_enabled and not gun.reload_jammed:
+			var zone := Rect2(bar.position + Vector2(bar.size.x * gun.stats.perfect_start, 0.0), Vector2(bar.size.x * gun.stats.perfect_width, bar.size.y))
+			draw_rect(zone, Color(1.0, 0.6, 0.2, 0.9 if not gun.reload_tried else 0.3))
+		var fill_col := Color(1.0, 0.25, 0.3) if gun.reload_jammed else Color(0.85, 0.85, 0.95)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(gun.reload_progress, 0.0, 1.0), bar.size.y)), Color(fill_col, 0.35))
+		var mx := bar.position.x + bar.size.x * clampf(gun.reload_progress, 0.0, 1.0)
+		draw_line(Vector2(mx, bar.position.y - 5.0), Vector2(mx, bar.end.y + 5.0), outline, 5.0)
+		draw_line(Vector2(mx, bar.position.y - 5.0), Vector2(mx, bar.end.y + 5.0), fill_col, 3.0)
+		var label := "JAMMED" if gun.reload_jammed else "RELOAD [R]"
+		draw_string_outline(font, bar.position + Vector2(0, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
+		draw_string(font, bar.position + Vector2(0, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, fill_col)
+	elif _perfect > 0.0:
+		var p := bar.position + Vector2(0, 10)
+		draw_string_outline(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(outline, _perfect))
+		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))

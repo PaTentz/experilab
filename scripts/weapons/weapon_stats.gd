@@ -30,3 +30,17 @@ extends Resource
 @export var ads_recoil_mult := 0.7
 @export var ads_move_mult := 0.6        ## ground speed multiplier while aimed
 @export var ads_sens_mult := 0.75       ## mouse sensitivity multiplier while aimed
+
+@export_group("Magazine")
+@export var magazine_enabled := true    ## off = infinite ammo, no reloads
+@export var magazine_size := 30
+@export var reload_time := 1.4
+@export var auto_reload := true         ## trying to fire on empty starts a reload
+
+@export_group("Active Reload")
+@export var active_reload_enabled := true ## press reload again inside the sweet spot
+@export var perfect_start := 0.35       ## sweet spot start, as a fraction of the reload bar
+@export var perfect_width := 0.12
+@export var jam_slowdown := 1.6         ## missing the sweet spot makes the rest of the reload this much slower
+@export var perfect_damage_mult := 1.3
+@export var perfect_buff_time := 4.0

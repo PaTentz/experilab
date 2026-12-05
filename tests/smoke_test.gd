@@ -219,6 +219,38 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(5)
 
+	# Magazine + active reload
+	var gun = player.gun
+	gun.ammo = gun.stats.magazine_size
+	var fired_shots := 0
+	for i in 400:
+		if gun.try_fire():
+			fired_shots += 1
+		if gun.reloading:
+			break
+		await physics_frame
+	_check("magazine empties then auto-reloads", fired_shots == gun.stats.magazine_size and gun.reloading, fired_shots)
+	while gun.reload_progress < gun.stats.perfect_start + gun.stats.perfect_width * 0.5:
+		await physics_frame
+	gun.press_reload()
+	_check("perfect reload", not gun.reloading and gun.ammo == gun.stats.magazine_size and gun.perfect_buff > 0.0)
+	gun.shoot()
+	gun.start_reload()
+	await physics_frame
+	gun.press_reload()
+	_check("missed timing jams", gun.reload_jammed)
+	var frames := 0
+	while gun.reloading and frames < 600:
+		await physics_frame
+		frames += 1
+	_check("jammed reload is slower", gun.ammo == gun.stats.magazine_size and frames / 60.0 > gun.stats.reload_time * 1.3, frames / 60.0)
+	lab.set_value("Weapon", "magazine_enabled", false)
+	gun.shoot()
+	await physics_frame
+	_check("magazine off = infinite", gun.ammo == gun.stats.magazine_size and not gun.reloading)
+	lab.reset_all()
+	gun.perfect_buff = 0.0
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)
