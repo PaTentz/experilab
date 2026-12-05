@@ -603,3 +603,8 @@ func _sound_lab_checks() -> void:
 	lab.set_value("Sound", "shot_vol", null)
 	_check("sound tab: reset restores 1.0", is_equal_approx(float(sfx.get("shot_vol")), 1.0))
 	_check("lab: tab buttons match tabs", lab._tab_buttons.get_child_count() == lab._tabs.get_tab_count())
+	var ml = lab._mode_list
+	var items := []
+	for i in ml.item_count:
+		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Arena (practice — no boss)=1"], items)

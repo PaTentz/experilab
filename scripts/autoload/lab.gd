@@ -20,7 +20,7 @@ const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export_enum("Boss: BONK (tutorial)", "Arena (practice)", "Boss: SPINDL") var play_mode := 0:   ## what you play; changing it restarts
+@export_enum("Boss 1 — BONK (tutorial):0", "Boss 2 — SPINDL (parry boss):2", "Arena (practice — no boss):1") var play_mode := 0:   ## what you play; changing it restarts
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
@@ -468,11 +468,11 @@ func _build_ui() -> void:
 	row0.add_child(play)
 	_mode_list = OptionButton.new()
 	_mode_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for m: String in _enum_items(_own_prop("play_mode")):
-		_mode_list.add_item(m)
+	for pair: Array in _enum_pairs(_own_prop("play_mode")):
+		_mode_list.add_item(pair[0], pair[1])
 	_mode_list.item_selected.connect(func(i: int) -> void:
 		if not _syncing_ui:
-			set_value("Lab", "play_mode", i))
+			set_value("Lab", "play_mode", _mode_list.get_item_id(i)))
 	row0.add_child(_mode_list)
 	row0.add_child(_button("Restart", _restart_scene))
 
@@ -536,11 +536,14 @@ func _own_prop(prop: String) -> Dictionary:
 	return {}
 
 
-## Item names of an @export_enum property.
-func _enum_items(info: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray()
+## [label, value] of each @export_enum item; "Label:5" sets an explicit value, else values count up.
+func _enum_pairs(info: Dictionary) -> Array:
+	var out := []
+	var next := 0
 	for part: String in String(info.get("hint_string", "")).split(",", false):
-		out.append(part.get_slice(":", 0))
+		var val := int(part.get_slice(":", 1)) if part.contains(":") else next
+		out.append([part.get_slice(":", 0), val])
+		next = val + 1
 	return out
 
 
@@ -633,13 +636,13 @@ func _make_row(section: String, info: Dictionary) -> Control:
 		TYPE_INT when int(info["hint"]) == PROPERTY_HINT_ENUM:
 			var ob := OptionButton.new()
 			ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			for item: String in _enum_items(info):
-				ob.add_item(item)
+			for pair: Array in _enum_pairs(info):
+				ob.add_item(pair[0], pair[1])
 			ob.item_selected.connect(func(i: int) -> void:
 				if not _syncing_ui:
-					set_value(section, prop, i))
+					set_value(section, prop, ob.get_item_id(i)))
 			row.add_child(ob)
-			set_ui = func(val: Variant) -> void: ob.select(int(val))
+			set_ui = func(val: Variant) -> void: ob.select(ob.get_item_index(int(val)))
 		TYPE_COLOR:
 			var cp := ColorPickerButton.new()
 			cp.custom_minimum_size = Vector2(60, 24)
@@ -715,7 +718,7 @@ func _range_for(def: Variant, info: Dictionary, is_int: bool) -> Vector3:
 func _refresh_row(section: String, prop: String) -> void:
 	if section == "Lab" and prop == "play_mode" and _mode_list != null:
 		_syncing_ui = true
-		_mode_list.select(effective_play_mode())
+		_mode_list.select(_mode_list.get_item_index(effective_play_mode()))
 		_syncing_ui = false
 	var key := "%s/%s" % [section, prop]
 	if not _rows.has(key):
