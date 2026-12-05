@@ -469,12 +469,11 @@ func _slam_land(fall: float) -> void:
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
 	Fx.shake(0.35 * power)
 	camera.land_impulse(fall * 0.6)
-	for t: Node in get_tree().get_nodes_in_group("targets"):
-		var body := t as Node3D
-		var d := body.global_position.distance_to(at)
-		if d <= slam_radius and t.has_method("take_hit"):
+	for t: Node in Combat.enemies(get_tree()):
+		var d := maxf(Combat.surface_distance(t, at), 0.0)
+		if d <= slam_radius and Combat.is_alive(t):
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
-			var result: HitResult = t.take_hit(dmg, body.global_position + Vector3.UP * 0.8)
+			var result: HitResult = t.call("take_hit", dmg, Combat.closest_point(t, at))
 			if result.damage > 0.0:
 				hit_confirmed.emit(result)
 	if Input.is_action_pressed("slide"):

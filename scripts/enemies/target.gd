@@ -27,6 +27,7 @@ var _squash: Tween
 
 func _ready() -> void:
 	add_to_group("targets")
+	add_to_group("enemies")
 	# Each target tints its own copy of the body material.
 	_body_mat = (body_mesh.material_override as StandardMaterial3D).duplicate()
 	body_mesh.material_override = _body_mat

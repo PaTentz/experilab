@@ -8,7 +8,6 @@ extends Node3D
 signal parried_shot
 
 const PLAYER_RADIUS := 0.45
-const TARGET_RADIUS := 0.6
 
 var velocity := Vector3.ZERO
 var damage := 10.0
@@ -80,11 +79,12 @@ func _physics_process(delta: float) -> void:
 	var to := from + velocity * delta
 
 	if is_parried:
-		for t: Node in get_tree().get_nodes_in_group("targets"):
-			var body := t as Node3D
-			var base := body.global_position
-			if _seg_dist(from, to, base + Vector3.UP * 0.6, base + Vector3.UP * 1.6) < radius + TARGET_RADIUS:
-				var hit_at := Geometry3D.get_closest_point_to_segment(base + Vector3.UP * 1.1, from, to)
+		for t: Node in Combat.enemies(get_tree()):
+			if not Combat.is_alive(t):
+				continue
+			var cap := Combat.hit_capsule(t)
+			if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
+				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
 				var result: HitResult = t.call("take_hit", damage, hit_at)
 				var player := get_tree().get_first_node_in_group("player")
 				if player != null and result.damage > 0.0:

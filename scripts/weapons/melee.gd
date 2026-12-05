@@ -100,32 +100,29 @@ func _sweep() -> void:
 		Fx.shake(0.3)
 		parried.emit(count)
 
-	# Punch targets (once each per punch)
-	for t: Node in get_tree().get_nodes_in_group("targets"):
-		if _hit_this_punch.has(t):
+	# Punch enemies (once each per punch)
+	for t: Node in Combat.enemies(get_tree()):
+		if _hit_this_punch.has(t) or not Combat.is_alive(t):
 			continue
-		var body := t as Node3D
-		var center := body.global_position + Vector3.UP * 1.1
-		var closest := Geometry3D.get_closest_point_to_segment(eye, body.global_position + Vector3.UP * 0.4, body.global_position + Vector3.UP * 1.8)
+		var closest := Combat.closest_point(t, eye)
 		var to := closest - eye
-		if to.length() <= reach and to.normalized().dot(fwd) >= cone:
+		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone:
 			_hit_this_punch.append(t)
-			var result: HitResult = t.call("take_hit", damage, center)
+			var result: HitResult = t.call("take_hit", damage, Combat.center(t))
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
 				player.camera.add_trauma(0.2)
 
 
-## Toward the target nearest the crosshair (if close enough to it), else straight ahead.
+## Toward the enemy nearest the crosshair (if close enough to it), else straight ahead.
 func _parry_direction(from: Vector3, fwd: Vector3) -> Vector3:
 	var best_dot := parry_aim_assist
 	var best := Vector3.ZERO
-	for t: Node in get_tree().get_nodes_in_group("targets"):
-		var h: Node = t.get_node_or_null("HealthComponent")
-		if h != null and h.get("is_dead"):
+	for t: Node in Combat.enemies(get_tree()):
+		if not Combat.is_alive(t):
 			continue
-		var center := (t as Node3D).global_position + Vector3.UP * 1.1
+		var center := Combat.center(t)
 		var d := (center - player.camera.global_position).normalized().dot(fwd)
 		if d > best_dot:
 			best_dot = d

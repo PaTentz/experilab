@@ -38,7 +38,7 @@ func _register() -> void:
 		[cmd_preset_load, "preset_load", "Load a named preset"],
 		[cmd_timescale, "timescale", "Slow-mo / fast-forward the whole game (1 = normal)"],
 		[cmd_respawn, "respawn", "Teleport the player back to spawn"],
-		[cmd_kill_all, "kill_all", "Pop every target"],
+		[cmd_kill_all, "kill_all", "Pop every enemy (boss included)"],
 		[cmd_sprint, "sprint", "Sprint mode on/off (off = Shift dashes)"],
 		[cmd_viz, "viz", "Debug overlay on/off: viz <shots|velocity|walls|hitboxes|ground|all> [on|off]"],
 		[cmd_lab, "lab", "Open / close the Dev Lab window"],
@@ -197,10 +197,9 @@ func cmd_respawn() -> void:
 
 func cmd_kill_all() -> void:
 	var n := 0
-	for t: Node in get_tree().get_nodes_in_group("targets"):
-		var h: Node = t.get_node_or_null("HealthComponent")
-		if h != null and not h.get("is_dead"):
-			t.call("take_hit", 99999.0, (t as Node3D).global_position + Vector3.UP)
+	for t: Node in Combat.enemies(get_tree()):
+		if Combat.is_alive(t):
+			t.call("take_hit", 99999.0, Combat.center(t))
 			n += 1
 	_out("Popped %d targets" % n)
 

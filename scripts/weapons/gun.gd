@@ -208,15 +208,15 @@ func shoot() -> void:
 	if not hit.is_empty():
 		end_point = hit["position"]
 		var collider: Object = hit["collider"]
-		if collider is Target:
-			var result := (collider as Target).take_hit(dmg, end_point)
+		if collider.has_method("take_hit"):
+			var result: HitResult = collider.call("take_hit", dmg, end_point)
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5)
 			hit_confirmed.emit(result)
 		else:
 			Fx.impact(end_point)
 			Fx.bullet_hole(end_point, hit["normal"])
 
-	var hit_target := not hit.is_empty() and hit["collider"] is Target
+	var hit_target: bool = not hit.is_empty() and (hit["collider"] as Object).has_method("take_hit")
 	shot.emit(origin, end_point, hit_target, not hit.is_empty() and not hit_target)
 	Fx.tracer(muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else Color(1.0, 0.92, 0.45))
 	Fx.casing(eject_port.global_position, b, player.velocity)

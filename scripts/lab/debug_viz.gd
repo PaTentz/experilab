@@ -56,17 +56,21 @@ func _process(_delta: float) -> void:
 		DebugDraw3D.draw_arrow(foot, foot + p.get_floor_normal() * 1.0, Color(0.8, 0.4, 1.0), 0.1, true)
 
 	if show_hitboxes:
-		for t: Node in get_tree().get_nodes_in_group("targets"):
-			var col := t.get_node_or_null("CollisionShape3D") as CollisionShape3D
-			if col == null or col.disabled:
+		for t: Node in Combat.enemies(get_tree()):
+			if not Combat.is_alive(t):
 				continue
-			var cap := col.shape as CapsuleShape3D
-			if cap != null:
-				DebugDraw3D.draw_box(col.global_position, Quaternion.IDENTITY,
-					Vector3(cap.radius * 2.0, cap.height, cap.radius * 2.0), Color(1.0, 1.0, 0.3), true)
-			var head_y: float = (t as Node3D).global_position.y + float(t.get("head_height"))
-			var c := (t as Node3D).global_position
-			DebugDraw3D.draw_line(Vector3(c.x - 0.7, head_y, c.z), Vector3(c.x + 0.7, head_y, c.z), Color(1.0, 0.5, 0.1))
+			var cap := Combat.hit_capsule(t)
+			var r := float(cap[2])
+			DebugDraw3D.draw_sphere(cap[0], r, Color(1.0, 1.0, 0.3))
+			DebugDraw3D.draw_sphere(cap[1], r, Color(1.0, 1.0, 0.3))
+			DebugDraw3D.draw_line(cap[0], cap[1], Color(1.0, 1.0, 0.3))
+			if t.has_method("get_weak_spot"):
+				var ws: Array = t.call("get_weak_spot")
+				DebugDraw3D.draw_sphere(ws[0], ws[1], Color(1.0, 0.4, 0.1))
+			elif t.get("head_height") != null:
+				var c := (t as Node3D).global_position
+				var head_y := c.y + float(t.get("head_height"))
+				DebugDraw3D.draw_line(Vector3(c.x - 0.7, head_y, c.z), Vector3(c.x + 0.7, head_y, c.z), Color(1.0, 0.5, 0.1))
 
 
 func _on_shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool) -> void:
