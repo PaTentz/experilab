@@ -1,0 +1,268 @@
+extends Node
+## Global juice hub: hit-stop, screen-shake routing and one-shot visual effects.
+## Access from anywhere with:  const Fx := preload("res://scripts/fx.gd")  ->  Fx.instance.shake(0.3)
+##
+## Performance: every mesh/material/shape used by effects is built once in _ready
+## and shared. Only effects that fade their own alpha get a per-instance material.
+
+static var instance
+
+const MAX_DECALS := 80
+const MAX_CASINGS := 24
+
+var _root: Node3D
+var _hitstop_until := 0.0
+var _decals: Array[Node3D] = []
+var _casings: Array[Node3D] = []
+
+# Shared resources
+var _unshaded_cache: Dictionary = {}
+var _confetti_mats: Array[StandardMaterial3D] = []
+var _hole_mat: StandardMaterial3D
+var _brass_mat: StandardMaterial3D
+var _casing_phys: PhysicsMaterial
+var _unit_box: BoxMesh          ## 1x1x1, scaled per use (tracers)
+var _sphere_mesh: SphereMesh    ## radius 0.5, scaled per use
+var _confetti_mesh: BoxMesh
+var _hole_mesh: QuadMesh
+var _ring_mesh: TorusMesh
+var _casing_mesh: BoxMesh
+var _casing_shape: BoxShape3D
+
+
+func _ready() -> void:
+	instance = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Effects are animated by tweens every rendered frame, so they must NOT be
+	# physics-interpolated (that would make them step at the physics rate).
+	_root = Node3D.new()
+	_root.name = "FxRoot"
+	_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_root)
+
+	_unit_box = BoxMesh.new()
+	_sphere_mesh = SphereMesh.new()
+	_sphere_mesh.radius = 0.5
+	_sphere_mesh.height = 1.0
+	_sphere_mesh.radial_segments = 16
+	_sphere_mesh.rings = 8
+	_confetti_mesh = BoxMesh.new()
+	_confetti_mesh.size = Vector3.ONE * 0.25
+	_hole_mesh = QuadMesh.new()
+	_hole_mesh.size = Vector2(0.16, 0.16)
+	_ring_mesh = TorusMesh.new()
+	_ring_mesh.inner_radius = 0.85
+	_ring_mesh.outer_radius = 1.0
+	_ring_mesh.rings = 32
+	_ring_mesh.ring_segments = 8
+	_casing_mesh = BoxMesh.new()
+	_casing_mesh.size = Vector3(0.035, 0.035, 0.09)
+	_casing_shape = BoxShape3D.new()
+	_casing_shape.size = _casing_mesh.size
+
+	for i in 8:
+		_confetti_mats.append(unshaded(Color.from_hsv(float(i) / 8.0, 0.7, 1.0)))
+
+	# Bullet-hole texture: dark soft-edged dot.
+	var img := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			var a := clampf((1.0 - d) * 4.0, 0.0, 1.0)
+			var c := Color(0.08, 0.06, 0.14).lerp(Color(0.35, 0.3, 0.45), smoothstep(0.35, 0.9, d))
+			c.a = a
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	_hole_mat = StandardMaterial3D.new()
+	_hole_mat.albedo_texture = ImageTexture.create_from_image(img)
+	_hole_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hole_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_brass_mat = StandardMaterial3D.new()
+	_brass_mat.albedo_color = Color(1.0, 0.78, 0.25)
+	_brass_mat.metallic = 0.6
+	_brass_mat.roughness = 0.35
+
+	_casing_phys = PhysicsMaterial.new()
+	_casing_phys.bounce = 0.45
+
+
+func _process(_delta: float) -> void:
+	if Engine.time_scale < 1.0 and _now() >= _hitstop_until:
+		Engine.time_scale = 1.0
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Parent for all spawned effects (non-interpolated).
+func world() -> Node3D:
+	return _root
+
+
+# ---------------------------------------------------------------- feel
+
+## Freeze (almost) everything for a split second. Overlapping calls extend it.
+func hitstop(duration: float, time_scale := 0.03) -> void:
+	_hitstop_until = maxf(_hitstop_until, _now() + duration)
+	Engine.time_scale = time_scale
+
+
+func shake(amount: float) -> void:
+	var p = get_tree().get_first_node_in_group("player")
+	if p != null:
+		p.add_trauma(amount)
+
+
+# ---------------------------------------------------------------- helpers
+
+## Shared opaque unshaded material per color (cached).
+func unshaded(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if _unshaded_cache.has(key):
+		return _unshaded_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_unshaded_cache[key] = m
+	return m
+
+
+## Fresh fading material (alpha is animated, so it can't be shared).
+func fading(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m
+
+
+func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(m)
+	return m
+
+
+# ---------------------------------------------------------------- effects
+
+func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45)) -> void:
+	var length := from.distance_to(to)
+	if length < 0.1:
+		return
+	var m := _instance(_unit_box, unshaded(color))
+	m.global_position = (from + to) * 0.5
+	var d := (to - from).normalized()
+	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
+	m.look_at(to, up)
+	m.scale = Vector3(0.035, 0.035, length)
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3(0.001, 0.001, length), 0.07)
+	tw.tween_callback(m.queue_free)
+
+
+func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
+	var m := _instance(_sphere_mesh, unshaded(color))
+	m.global_position = at
+	var base := 0.24 * size
+	m.scale = Vector3.ONE * base
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3.ONE * base * 2.0, 0.05)
+	tw.tween_property(m, "scale", Vector3.ONE * 0.002, 0.08)
+	tw.tween_callback(m.queue_free)
+
+
+func bullet_hole(at: Vector3, normal: Vector3) -> void:
+	var m := _instance(_hole_mesh, _hole_mat)
+	m.global_position = at + normal * 0.01
+	# QuadMesh faces +Z; point +Z out of the surface.
+	var up := Vector3.UP if absf(normal.y) < 0.99 else Vector3.FORWARD
+	m.look_at(at - normal, up)
+	m.rotate_object_local(Vector3.BACK, randf() * TAU)
+	_track(_decals, m, MAX_DECALS)
+	var tw := m.create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.4)
+	tw.tween_callback(m.queue_free)
+
+
+func kill_burst(at: Vector3, color: Color) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color.lightened(0.3)
+	light.omni_range = 9.0
+	light.light_energy = 8.0
+	light.shadow_enabled = false
+	_root.add_child(light)
+	light.global_position = at
+	var lt := light.create_tween()
+	lt.tween_property(light, "light_energy", 0.0, 0.3)
+	lt.tween_callback(light.queue_free)
+
+	var flash_mat := fading(Color(1, 1, 1, 0.9))
+	var ball := _instance(_sphere_mesh, flash_mat)
+	ball.global_position = at
+	var bt := ball.create_tween().set_parallel(true)
+	bt.tween_property(ball, "scale", Vector3.ONE * 3.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	bt.tween_property(flash_mat, "albedo_color:a", 0.0, 0.15)
+	bt.chain().tween_callback(ball.queue_free)
+
+	var ring_mat := fading(color.lightened(0.4))
+	var ring := _instance(_ring_mesh, ring_mat)
+	ring.global_position = at
+	ring.scale = Vector3.ONE * 0.3
+	var rt := ring.create_tween().set_parallel(true)
+	rt.tween_property(ring, "scale", Vector3(4.0, 0.4, 4.0), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.35)
+	rt.chain().tween_callback(ring.queue_free)
+
+	confetti(at)
+
+
+func confetti(center: Vector3) -> void:
+	for i in 14:
+		var m := _instance(_confetti_mesh, _confetti_mats[randi() % _confetti_mats.size()])
+		m.global_position = center
+		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(0.2, 1.2), randf_range(-1.0, 1.0)).normalized()
+		var tw := m.create_tween().set_parallel(true)
+		tw.tween_property(m, "position", center + dir * randf_range(1.5, 3.5), 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(m, "rotation", Vector3(randf() * 6.0, randf() * 6.0, randf() * 6.0), 0.5)
+		tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.5).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(m.queue_free)
+
+
+## Spent shell that flies out of the gun and bounces on the floor.
+func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
+	var rb := RigidBody3D.new()
+	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # real physics object
+	rb.collision_layer = 2   # casings
+	rb.collision_mask = 1    # world only (player is on layer 3)
+	rb.mass = 0.05
+	rb.physics_material_override = _casing_phys
+	rb.can_sleep = true
+	var m := MeshInstance3D.new()
+	m.mesh = _casing_mesh
+	m.material_override = _brass_mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rb.add_child(m)
+	var col := CollisionShape3D.new()
+	col.shape = _casing_shape
+	rb.add_child(col)
+	_root.add_child(rb)
+	rb.global_position = from
+	rb.global_basis = b
+	rb.linear_velocity = inherit_velocity + b.x * randf_range(2.5, 3.5) + b.y * randf_range(1.5, 2.5) + b.z * randf_range(0.0, 0.8)
+	rb.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
+	_track(_casings, rb, MAX_CASINGS)
+	get_tree().create_timer(2.0).timeout.connect(rb.queue_free)
+
+
+## Keep a rolling cap on long-lived effects; oldest goes first.
+func _track(list: Array[Node3D], node: Node3D, cap: int) -> void:
+	list.append(node)
+	while list.size() > cap:
+		var old: Node3D = list.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
