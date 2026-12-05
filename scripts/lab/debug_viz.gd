@@ -27,6 +27,8 @@ func _process(_delta: float) -> void:
 		_gun = _player.get("gun")
 		if _gun != null and _gun.has_signal("shot"):
 			_gun.connect("shot", _on_shot)
+	if not _player.is_inside_tree():   # scene reload in progress
+		return
 
 	var _cfg = DebugDraw3D.new_scoped_config().set_thickness(0.0)   # thin 1 px lines (default is volumetric)
 	var p := _player as CharacterBody3D

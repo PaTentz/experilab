@@ -1,0 +1,189 @@
+class_name Run
+extends Node
+## One run = one boss fight, timed. WARMUP (3-2-1, move around) -> FIGHT (boss on,
+## clock running) -> WON / LOST. Backspace restarts any time; on the end screen
+## jump / shoot / Enter restart too. Turn `enabled` off in the Lab for a sandbox:
+## the boss stays idle and the practice targets and turrets stay.
+
+signal state_changed(state: int)
+
+enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
+
+const BEST_PATH := "user://best_times.json"
+
+@export var enabled := true                      ## off = sandbox (no countdown, boss idle)
+@export var countdown := 3.0
+@export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
+@export var turrets_in_fight := false            ## keep the practice turrets around during the fight
+@export var end_restart_delay := 0.8             ## seconds before jump/shoot can restart from the end screen
+
+var state := State.SANDBOX
+var time := 0.0            ## fight clock (seconds)
+var warmup_left := 0.0
+var best := -1.0           ## best time for this boss before this run
+var new_best := false
+var boss: Node3D
+var player: Node3D
+
+var _end_t := 0.0
+var _parked: Array[Node] = []     ## practice stuff taken out of the tree during the fight
+var _save_files := true
+
+
+func _ready() -> void:
+	add_to_group("run")
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
+	_setup.call_deferred()
+
+
+func _setup() -> void:
+	boss = get_tree().get_first_node_in_group("boss") as Node3D
+	player = get_tree().get_first_node_in_group("player") as Node3D
+	if boss != null:
+		boss.connect("defeated", _on_boss_defeated)
+	if player != null:
+		player.connect("died", _on_player_died)
+	best = _load_best()
+	if enabled and boss != null:
+		start_warmup()
+	else:
+		_set_state(State.SANDBOX)
+
+
+func _exit_tree() -> void:
+	for n in _parked:
+		if is_instance_valid(n):
+			n.free()
+	_parked.clear()
+
+
+func boss_label() -> String:
+	return String(boss.get("boss_name")) if boss != null else ""
+
+
+# ---------------------------------------------------------------- flow
+
+func start_warmup() -> void:
+	time = 0.0
+	warmup_left = countdown
+	new_best = false
+	if player != null:
+		player.set("respawn_on_death", false)
+	_set_state(State.WARMUP)
+
+
+func start_fight() -> void:
+	if not practice_targets_in_fight:
+		_park("targets")
+	if not turrets_in_fight:
+		_park("turrets")
+		_clear_group("projectiles")
+	if boss != null:
+		boss.set("active", true)
+	_set_state(State.FIGHT)
+
+
+func restart() -> void:
+	var fx := get_node_or_null("/root/Fx")
+	if fx != null:
+		fx.call("clear")
+	get_tree().reload_current_scene()
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	match state:
+		State.WARMUP:
+			warmup_left -= delta
+			if warmup_left <= 0.0:
+				start_fight()
+		State.FIGHT:
+			time += delta
+		State.WON, State.LOST:
+			_end_t += get_process_delta_time()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("restart") and state != State.SANDBOX:
+		restart()
+		return
+	if (state == State.WON or state == State.LOST) and _end_t >= end_restart_delay:
+		var go := event.is_action_pressed("jump") or event.is_action_pressed("fire") \
+			or event.is_action_pressed("ui_accept")
+		if go:
+			restart()
+
+
+func _on_boss_defeated() -> void:
+	if state != State.FIGHT:
+		return
+	new_best = best < 0.0 or time < best
+	if new_best:
+		_save_best(time)
+	_end(State.WON)
+
+
+func _on_player_died() -> void:
+	if state != State.FIGHT and state != State.WARMUP:
+		return
+	if boss != null:
+		boss.set("active", false)
+	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
+	_end(State.LOST)
+
+
+func _end(s: State) -> void:
+	_end_t = 0.0
+	_clear_group("projectiles")
+	_clear_group("hazards")
+	_set_state(s)
+
+
+func _set_state(s: State) -> void:
+	state = s
+	state_changed.emit(s)
+
+
+# ---------------------------------------------------------------- helpers
+
+## Take a group's nodes out of the tree (kept alive so the Lab can still tune them).
+func _park(group: String) -> void:
+	for n: Node in get_tree().get_nodes_in_group(group):
+		n.get_parent().remove_child(n)
+		_parked.append(n)
+
+
+func _clear_group(group: String) -> void:
+	for n: Node in get_tree().get_nodes_in_group(group):
+		n.queue_free()
+
+
+func _load_best() -> float:
+	if not FileAccess.file_exists(BEST_PATH):
+		return -1.0
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BEST_PATH))
+	if data is Dictionary and (data as Dictionary).has(boss_label()):
+		return float(data[boss_label()])
+	return -1.0
+
+
+func _save_best(t: float) -> void:
+	if not _save_files:
+		return
+	var data: Variant = {}
+	if FileAccess.file_exists(BEST_PATH):
+		data = JSON.parse_string(FileAccess.get_file_as_string(BEST_PATH))
+	if not data is Dictionary:
+		data = {}
+	data[boss_label()] = t
+	var f := FileAccess.open(BEST_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data, "  "))
+
+
+static func format_time(t: float) -> String:
+	if t < 0.0:
+		return "--:--.--"
+	return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]

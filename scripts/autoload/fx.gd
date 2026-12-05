@@ -111,6 +111,16 @@ func _process(_delta: float) -> void:
 		Engine.time_scale = world_time_scale
 
 
+## Drop every live effect and end any hit-stop (used on restart).
+func clear() -> void:
+	for c in _root.get_children():
+		c.queue_free()
+	_decals.clear()
+	_casings.clear()
+	_in_hitstop = false
+	Engine.time_scale = world_time_scale
+
+
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
@@ -269,6 +279,26 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 	pt.tween_property(puff, "scale", Vector3(radius * 1.2, 0.8, radius * 1.2), 0.3).set_ease(Tween.EASE_OUT)
 	pt.tween_property(dust_mat, "albedo_color:a", 0.0, 0.3)
 	pt.chain().tween_callback(puff.queue_free)
+
+
+## Floating damage number (crits are bigger, orange, with "!").
+func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) -> void:
+	var l := Label3D.new()
+	l.text = str(int(round(amount))) + ("!" if crit else "")
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = int((110 if crit else 72) * scale_mult)
+	l.outline_size = int((22 if crit else 18) * scale_mult)
+	l.pixel_size = 0.004
+	l.modulate = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
+	l.outline_modulate = Color(0.15, 0.05, 0.2)
+	_root.add_child(l)
+	l.global_position = at + Vector3(randf_range(-0.3, 0.3), 0.3, randf_range(-0.3, 0.3))
+	var tw := l.create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y + 1.2, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.2)
+	tw.tween_property(l, "outline_modulate:a", 0.0, 0.4).set_delay(0.2)
+	tw.chain().tween_callback(l.queue_free)
 
 
 func confetti(center: Vector3) -> void:

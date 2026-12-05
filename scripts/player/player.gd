@@ -82,6 +82,7 @@ signal died
 @export var regen_delay := 3.0          ## seconds without getting hit before health refills
 @export var regen_rate := 30.0          ## health per second
 @export var hurt_knockback := 6.0
+@export var respawn_on_death := true    ## off during a run: dying ends it
 
 @export_group("Body")
 @export var stand_height := 1.8
@@ -231,7 +232,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
 	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
 	_since_hurt += delta
-	if _since_hurt > regen_delay:
+	if _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
 	dash_charges = minf(dash_charges + delta / dash_recharge, float(dash_charges_max))
 
@@ -427,7 +428,7 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 
 ## Called by enemy projectiles / attacks.
 func take_hit(amount: float, from_dir: Vector3) -> void:
-	if invulnerable or mantling:
+	if invulnerable or mantling or health <= 0.0:
 		return
 	health = maxf(health - amount, 0.0)
 	_since_hurt = 0.0
@@ -437,7 +438,8 @@ func take_hit(amount: float, from_dir: Vector3) -> void:
 	hurt.emit(amount)
 	if health <= 0.0:
 		died.emit()
-		respawn()
+		if respawn_on_death:
+			respawn()
 
 
 # ---------------------------------------------------------------- ground slam

@@ -1,0 +1,64 @@
+class_name ShockRing
+extends Node3D
+## Ground shockwave: an expanding ring that hurts the player once if they are
+## standing in its band. Jump (or be on something higher) to let it pass under you.
+
+var speed := 15.0
+var max_radius := 45.0
+var height := 0.9               ## clear it by having your feet higher than this above the ring's origin
+var width := 1.0
+var damage := 20.0
+var color := Color(1.0, 0.3, 0.55)
+
+var radius := 0.5
+var _hit := false
+var _mesh: MeshInstance3D
+var _mat: StandardMaterial3D
+
+
+func _ready() -> void:
+	add_to_group("hazards")
+	var band := CylinderMesh.new()   # open-ended wall, 1 m radius, 1 m tall
+	band.top_radius = 1.0
+	band.bottom_radius = 1.0
+	band.height = 1.0
+	band.cap_top = false
+	band.cap_bottom = false
+	band.radial_segments = 64
+	band.rings = 1
+	_mat = StandardMaterial3D.new()
+	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat.albedo_color = color
+	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh = MeshInstance3D.new()
+	_mesh.mesh = band
+	_mesh.material_override = _mat
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mesh)
+	_apply()
+
+
+func _physics_process(delta: float) -> void:
+	radius += speed * delta
+	if radius >= max_radius:
+		queue_free()
+		return
+	_apply()
+	if _hit:
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var flat := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
+	var in_band := absf(flat.length() - radius) < width * 0.5 + 0.4
+	var low := player.global_position.y - global_position.y < height
+	if in_band and low:
+		_hit = true
+		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized())
+
+
+func _apply() -> void:
+	_mesh.scale = Vector3(radius, height, radius)
+	_mesh.position.y = height * 0.5
+	_mat.albedo_color.a = clampf(1.0 - radius / max_radius, 0.15, 0.9)

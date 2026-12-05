@@ -23,6 +23,7 @@ func _initialize() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
+	main.get_node("Run").enabled = false   # sandbox; the run loop gets its own checks at the end
 	await _frames(20)
 
 	var player = main.get_node("Player")
@@ -293,8 +294,138 @@ func _initialize() -> void:
 	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
 	_check("time scale restored", Engine.time_scale == 1.0)
 
+	await _boss_checks(main, player)
+	await _run_checks(main, player)
+
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+
+func _put(player, pos: Vector3) -> void:
+	player.global_position = pos
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+
+
+func _clear(group: String) -> void:
+	for n in get_nodes_in_group(group):
+		n.queue_free()
+
+
+# Boss 0: each attack does its job, weak spot crits, phase 2 at half, death.
+func _boss_checks(main, player) -> void:
+	var boss = main.get_node("Boss0")
+	var b: Vector3 = boss.global_position
+	var home := b
+	player.invulnerable = false
+
+	_put(player, b + Vector3(0, 0, 14))
+	boss.force_attack(&"volley")
+	await _frames(50)   # 0.6 s wind-up, then the first fan
+	_check("boss volley fires a fan", get_nodes_in_group("projectiles").size() >= boss.volley_shots, get_nodes_in_group("projectiles").size())
+	boss.force_attack(&"idle")
+	_clear("projectiles")
+	await _frames(2)
+
+	# Shockwave ring: hurts on the ground, passes under you if you're above it.
+	player.health = player.max_health
+	var ring = load("res://scripts/enemies/shock_ring.gd").new()
+	root.add_child(ring)
+	ring.global_position = player.global_position + Vector3(-3, 0, 0)
+	await _frames(20)
+	_check("ring hurts grounded player", player.health == player.max_health - ring.damage, player.health)
+	player.health = player.max_health
+	var ring2 = load("res://scripts/enemies/shock_ring.gd").new()
+	root.add_child(ring2)
+	ring2.global_position = player.global_position + Vector3(-3, -2, 0)
+	await _frames(20)
+	_check("ring passes under a jumper", player.health == player.max_health, player.health)
+	_clear("hazards")
+
+	# Charge: runs you over; into a wall it stuns itself. On a private pad: arena cover
+	# between boss and spawn would (correctly) stop the charge.
+	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(60, 1, 60))
+	b = Vector3(300, 0, -10)
+	_put(boss, b)
+	_put(player, b + Vector3(0, 0, 9))
+	await _frames(2)
+	boss.force_attack(&"charge")
+	await _frames(90)
+	_check("boss charge hits", player.health <= player.max_health - boss.charge_damage, player.health)
+	boss.force_attack(&"idle")
+	_put(boss, b)
+	var wall = _test_box(b + Vector3(0, 2, 8), Vector3(12, 4, 1))
+	_put(player, b + Vector3(0, 0, 14))
+	player.health = player.max_health
+	await _frames(2)
+	boss.force_attack(&"charge")
+	var stunned := false
+	for i in 120:
+		await physics_frame
+		if boss.state_name() == &"stunned":
+			stunned = true
+			break
+	_check("charge into wall stuns", stunned, boss.state_name())
+	wall.queue_free()
+	pad.queue_free()
+	b = home
+
+	# Weak spot (x4 while stunned), phase 2 at half health, death.
+	var hp_before: float = boss.health.health
+	var r = boss.take_hit(10.0, boss.eye.global_position)
+	_check("eye crit while stunned", r.crit and is_equal_approx(r.damage, 10.0 * boss.stunned_weak_multiplier), r.damage)
+	await _hitstop_over()
+	boss.force_attack(&"idle")
+	_put(boss, b)
+	r = boss.take_hit(10.0, boss.global_position + Vector3(0, 1.0, 1.6))
+	_check("body hit no crit", not r.crit and r.damage == 10.0)
+	var phased := [false]
+	boss.phase_changed.connect(func(_p): phased[0] = true)
+	boss.take_hit(boss.health.health - boss.max_health * 0.45, boss.global_position)
+	_check("phase 2 at half", boss.phase == 2 and phased[0], boss.phase)
+	var dead := [false]
+	boss.defeated.connect(func(): dead[0] = true)
+	boss.take_hit(99999.0, boss.global_position)
+	await _hitstop_over()
+	_check("boss defeated", dead[0] and boss.health.is_dead and boss.state_name() == &"dead", boss.state_name())
+	_check("boss took the hits", hp_before > boss.health.health)
+
+
+# Run loop: countdown -> fight (practice stuff parked) -> lose on death; win on boss kill; restart.
+func _run_checks(main, player) -> void:
+	var run = main.get_node("Run")
+	var boss = main.get_node("Boss0")
+	boss.health.revive()
+	boss.phase = 1
+	boss.force_attack(&"idle")
+	_put(player, Vector3(0, 1, 34))
+	player.health = player.max_health
+	run.enabled = true
+	run.countdown = 0.2
+	run.start_warmup()
+	_check("run warmup", run.state == 1 and not player.respawn_on_death)
+	await _frames(20)
+	_check("run fight starts", run.state == 2 and boss.active, run.state)
+	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
+	await _frames(30)
+	_check("run clock ticks", run.time > 0.3, run.time)
+	player.take_hit(9999.0, Vector3.FORWARD)
+	await _frames(2)
+	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
+	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
+
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.respawn()
+	run._set_state(2)
+	boss.take_hit(99999.0, boss.global_position)
+	await _hitstop_over()
+	_check("boss kill wins the run", run.state == 3 and run.new_best, run.state)
+
+	run.restart()
+	await _frames(5)
+	var run2 = get_first_node_in_group("run")
+	_check("restart reloads into countdown", run2 != null and run2 != run and run2.state == 1
+		and root.get_node("Fx").world().get_child_count() == 0, run2.state if run2 else null)
 
 
 ## Static box on the world layer, for mechanic tests away from the arena.

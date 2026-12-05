@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 			var feet := player.global_position
 			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
 				player.call("take_hit", damage, velocity.normalized())
-				_explode(global_position, 0.8)
+				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
 				return
 
 	var q := PhysicsRayQueryParameters3D.create(from, to)

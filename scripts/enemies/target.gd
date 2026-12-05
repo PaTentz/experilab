@@ -74,7 +74,7 @@ func _physics_tween() -> Tween:
 
 
 func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
-	_spawn_number(amount, at, crit)
+	Fx.damage_number(at, amount, crit)
 	_body_mat.albedo_color = Color.WHITE
 	create_tween().tween_property(_body_mat, "albedo_color", color, 0.12)
 	if _squash != null:
@@ -101,22 +101,3 @@ func _on_revived() -> void:
 	collider.set_deferred("disabled", false)
 	_body_mat.albedo_color = color
 	_physics_tween().tween_property(visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _spawn_number(amount: float, at: Vector3, crit: bool) -> void:
-	var l := Label3D.new()
-	l.text = str(int(round(amount))) + ("!" if crit else "")
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.font_size = 110 if crit else 72
-	l.outline_size = 22 if crit else 18
-	l.pixel_size = 0.004
-	l.modulate = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
-	l.outline_modulate = Color(0.15, 0.05, 0.2)
-	Fx.world().add_child(l)
-	l.global_position = at + Vector3(randf_range(-0.3, 0.3), 0.3, randf_range(-0.3, 0.3))
-	var tw := l.create_tween().set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y + 1.2, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.2)
-	tw.tween_property(l, "outline_modulate:a", 0.0, 0.4).set_delay(0.2)
-	tw.chain().tween_callback(l.queue_free)

@@ -44,6 +44,8 @@ func _register() -> void:
 		[cmd_lab, "lab", "Open / close the Dev Lab window"],
 		[cmd_god, "god", "Toggle invulnerability"],
 		[cmd_turrets, "turrets", "Turrets on/off"],
+		[cmd_boss, "boss", "Boss: boss <volley|shockwave|charge> forces an attack, boss on|off toggles its AI, boss hp <0-100> sets health %"],
+		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -56,6 +58,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("viz", 1, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
+	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return ["volley", "shockwave", "charge", "on", "off", "hp"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -246,3 +249,32 @@ func cmd_turrets(state: String = "on") -> void:
 
 func cmd_lab() -> void:
 	_lab()._set_open(not _lab().is_open)
+
+
+func cmd_boss(what: String, value: String = "") -> void:
+	var boss := get_tree().get_first_node_in_group("boss")
+	if boss == null:
+		_err("No boss in this scene")
+		return
+	match what:
+		"on", "off":
+			boss.set("active", what == "on")
+			_out("Boss AI %s" % what)
+		"hp":
+			var h: Node = boss.get_node("HealthComponent")
+			var pct := clampf(value.to_float(), 1.0, 100.0)
+			h.set("health", float(h.get("max_health")) * pct / 100.0)
+			_out("Boss health %d%%" % int(pct))
+		"volley", "shockwave", "charge":
+			boss.call("force_attack", StringName(what))
+			_out("Boss: %s" % what)
+		_:
+			_err("Use: boss volley | shockwave | charge | on | off | hp <percent>")
+
+
+func cmd_restart() -> void:
+	var run := get_tree().get_first_node_in_group("run")
+	if run != null:
+		run.call("restart")
+	else:
+		get_tree().reload_current_scene()
