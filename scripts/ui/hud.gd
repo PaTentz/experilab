@@ -6,6 +6,7 @@ extends Control
 @export var player: Player
 
 @export_group("Indicators")
+@export var show_speed := false           ## speed number under the crosshair
 @export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
@@ -70,6 +71,7 @@ func _process(delta: float) -> void:
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
+		speed_label.visible = show_speed
 		var spd := player.get_horizontal_speed()
 		speed_label.text = "%d" % int(spd)
 		var t := clampf((spd - player.run_speed) / 15.0, 0.0, 1.0)
