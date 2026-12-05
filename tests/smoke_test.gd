@@ -59,6 +59,23 @@ func _initialize() -> void:
 	lab._set_open(false)
 	_check("lab unpauses", not paused)
 
+	# Console commands route through the Lab; debug overlays draw without errors
+	var con = root.get_node_or_null("LimboConsole")
+	_check("console loaded", con != null and con.has_command("set") and con.has_command("viz"))
+	con.execute_command("set weapon damage 40", true)
+	_check("console set", player.gun.stats.damage == 40.0, player.gun.stats.damage)
+	con.execute_command("sprint on", true)
+	_check("console sprint", player.sprint_mode)
+	con.execute_command("viz all on", true)
+	_check("console viz", lab.viz.show_shots and lab.viz.show_hitboxes)
+	for i in 5:
+		player.gun.shoot()
+		await physics_frame
+	await _frames(10)
+	con.execute_command("viz all off", true)
+	con.execute_command("reset", true)
+	_check("console reset", player.gun.stats.damage == 22.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)

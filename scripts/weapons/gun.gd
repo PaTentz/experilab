@@ -5,6 +5,8 @@ extends Node3D
 
 signal fired
 signal hit_confirmed(result: HitResult)
+## Every shot, for debug overlays: the real ray (camera to end point).
+signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -120,6 +122,8 @@ func shoot() -> void:
 			Fx.impact(end_point)
 			Fx.bullet_hole(end_point, hit["normal"])
 
+	var hit_target := not hit.is_empty() and hit["collider"] is Target
+	shot.emit(origin, end_point, hit_target, not hit.is_empty() and not hit_target)
 	Fx.tracer(muzzle.global_position, end_point)
 	Fx.casing(eject_port.global_position, b, player.velocity)
 

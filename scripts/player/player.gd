@@ -79,6 +79,7 @@ var dash_charges := 0.0
 var dash_flash := 0.0           ## 1.0 right after a dash, fades to 0
 var pre_dash_speed := 0.0
 var sprinting := false
+var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 
 var _since_sprint := 99.0
 var _sprint_latched := false
@@ -213,6 +214,7 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 		_try_stand()
 
 	var wall_n := Vector3.ZERO if on_floor else _find_wall()
+	last_wall_normal = wall_n
 
 	if on_floor:
 		wallrunning = false

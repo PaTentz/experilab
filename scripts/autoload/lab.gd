@@ -15,6 +15,8 @@ const ACTIVE_PATH := "res://lab/active.json"
 const PRESET_DIR := "res://lab/presets"
 const PANEL_WIDTH := 480.0
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
+const DebugViz := preload("res://scripts/lab/debug_viz.gd")
+const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Lab")
@@ -26,6 +28,9 @@ var is_open := false
 var _use_files := true
 var _player: Node
 var _engine_settings: RefCounted
+## Debug Draw 3D overlays ("Debug" tab, `viz` console command).
+var viz: Node
+var _console_open := false
 ## name -> { "objects": Array, "props": Array[Dictionary] (property infos, groups included) }
 var _sections := {}
 var _section_order: Array[String] = []
@@ -54,6 +59,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_use_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_build_ui()
+	viz = DebugViz.new()
+	viz.name = "DebugViz"
+	add_child(viz)
+	var cmds := ConsoleCommands.new()
+	cmds.name = "ConsoleCommands"
+	add_child(cmds)
 	if _use_files:
 		_overrides = _read_json(ACTIVE_PATH)
 		_last_file_text = _read_text(ACTIVE_PATH)
@@ -101,8 +112,18 @@ func _set_open(open: bool) -> void:
 	_stats_label.visible = show_stats and not open
 	if pause_when_open or not open:
 		get_tree().paused = open and pause_when_open
+	_sync_mouse()
+
+
+## Free the mouse while the lab or the console is open, capture it again after.
+func _sync_mouse() -> void:
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if (is_open or _console_open) else Input.MOUSE_MODE_CAPTURED
+
+
+func set_console_open(open: bool) -> void:
+	_console_open = open
+	_sync_mouse()
 
 
 # ---------------------------------------------------------------- sections
@@ -130,6 +151,7 @@ func _bind_scene() -> void:
 	_add_section("Target Health", healths)
 	_add_section("FX", [get_node("/root/Fx")])
 	_add_section("Engine", [_engine_settings])
+	_add_section("Debug", [viz])
 	_add_section("Lab", [self])
 
 	_apply_all()
@@ -327,24 +349,44 @@ func _refresh_presets() -> void:
 
 
 func _save_preset() -> void:
-	var preset := _preset_name.text.strip_edges().validate_filename()
-	if preset.is_empty():
-		_flash_status("Type a preset name first")
-		return
-	_write_json("%s/%s.json" % [PRESET_DIR, preset], _overrides)
-	_refresh_presets()
-	_flash_status("Saved preset '%s'" % preset)
+	save_preset(_preset_name.text)
 
 
 func _load_preset() -> void:
-	if _preset_list.selected < 0:
-		return
-	var preset := _preset_list.get_item_text(_preset_list.selected)
-	_overrides = _read_json("%s/%s.json" % [PRESET_DIR, preset])
+	if _preset_list.selected >= 0:
+		load_preset(_preset_list.get_item_text(_preset_list.selected))
+
+
+## Public (console, tools). Returns false if the name is empty.
+func save_preset(preset_name: String) -> bool:
+	var preset := preset_name.strip_edges().validate_filename()
+	if preset.is_empty():
+		_flash_status("Type a preset name first")
+		return false
+	_write_json("%s/%s.json" % [PRESET_DIR, preset], _overrides)
+	_refresh_presets()
+	_flash_status("Saved preset '%s'" % preset)
+	return true
+
+
+## Public. Returns false if the preset doesn't exist.
+func load_preset(preset_name: String) -> bool:
+	var path := "%s/%s.json" % [PRESET_DIR, preset_name.strip_edges()]
+	if not FileAccess.file_exists(path):
+		return false
+	_overrides = _read_json(path)
 	_apply_all()
 	_refresh_all_rows()
 	_write_active()
-	_flash_status("Loaded preset '%s'" % preset)
+	_flash_status("Loaded preset '%s'" % preset_name)
+	return true
+
+
+func preset_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	for i in _preset_list.item_count:
+		names.append(_preset_list.get_item_text(i))
+	return names
 
 
 # ---------------------------------------------------------------- UI
