@@ -7,6 +7,9 @@ extends CharacterBody3D
 
 signal dashed
 signal landed(fall_speed: float)
+signal slammed(fall_speed: float)
+## Damage this player dealt without the gun (slam, punch, parried shots) - the HUD listens.
+signal hit_confirmed(result: HitResult)
 
 @export_group("Run")
 @export var run_speed := 9.5          ## top ground speed (sprint speed when sprint mode is on)
@@ -61,6 +64,16 @@ signal landed(fall_speed: float)
 @export var mantle_time := 0.24
 @export var mantle_exit_speed := 7.0     ## at least this much forward speed when you come over the top
 
+@export_group("Slam")
+@export var slam_enabled := true          ## slide key in mid-air
+@export var slam_min_height := 1.2       ## must be at least this high off the ground
+@export var slam_speed := 38.0
+@export var slam_keep_horizontal := 0.25 ## fraction of horizontal speed kept when the slam starts
+@export var slam_radius := 5.0
+@export var slam_damage := 50.0
+@export var slam_slide_ratio := 0.45     ## holding slide on landing: this much of the fall speed becomes slide speed
+@export var slam_slide_max := 24.0
+
 @export_group("Body")
 @export var stand_height := 1.8
 @export var slide_height := 0.9
@@ -88,6 +101,7 @@ var pre_dash_speed := 0.0
 var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 var mantling := false
+var slamming := false
 
 var _since_sprint := 99.0
 var _sprint_latched := false
@@ -146,11 +160,14 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta, on_floor)
 	if on_floor and not _was_on_floor:
 		_on_land()
+		hvel = Vector3(velocity.x, 0.0, velocity.z)
 
 	if mantling:
 		_mantle_move(delta)
 		return
-	if not on_floor and not is_dashing() and _try_mantle(wish):
+	if not on_floor and Input.is_action_just_pressed("slide") and _can_slam():
+		_start_slam()
+	if not on_floor and not slamming and not is_dashing() and _try_mantle(wish):
 		return
 
 	_update_sprint(input, delta)
@@ -203,6 +220,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 
 
 func _start_dash(hvel: Vector3, wish: Vector3) -> void:
+	slamming = false
 	dash_charges -= 1.0
 	_dash_timer = dash_time
 	pre_dash_speed = hvel.length()
@@ -266,6 +284,9 @@ func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 
 
 func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> Vector3:
+	if slamming:
+		velocity.y = -slam_speed
+		return hvel
 	var along := hvel - wall_n * hvel.dot(wall_n)
 	var can_run := wall_n != Vector3.ZERO and wish != Vector3.ZERO and _wallrun_cd <= 0.0 \
 		and _wallrun_time < wallrun_max_time and along.length() > wallrun_min_speed
@@ -316,6 +337,8 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 
 func _on_land() -> void:
 	var fall := -_air_vy
+	if slamming:
+		_slam_land(fall)
 	camera.land_impulse(fall)
 	if fall > 9.0:
 		land_dust.restart()
@@ -378,6 +401,58 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 		else:
 			sprinting = Input.is_action_pressed("sprint") and forward and not sliding
 	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
+
+
+# ---------------------------------------------------------------- ground slam
+
+func _can_slam() -> bool:
+	if not slam_enabled or slamming or is_dashing():
+		return false
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * slam_min_height)
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _start_slam() -> void:
+	slamming = true
+	wallrunning = false
+	velocity.x *= slam_keep_horizontal
+	velocity.z *= slam_keep_horizontal
+	velocity.y = -slam_speed
+	camera.punch_fov(-4.0)
+	camera.add_trauma(0.1)
+
+
+## Landing from a slam: shockwave damage, and fall speed -> slide speed if slide is held.
+func _slam_land(fall: float) -> void:
+	slamming = false
+	var at := global_position
+	var power := clampf(fall / slam_speed, 0.5, 1.5)
+	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
+	Fx.shake(0.35 * power)
+	camera.land_impulse(fall * 0.6)
+	for t: Node in get_tree().get_nodes_in_group("targets"):
+		var body := t as Node3D
+		var d := body.global_position.distance_to(at)
+		if d <= slam_radius and t.has_method("take_hit"):
+			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
+			var result: HitResult = t.take_hit(dmg, body.global_position + Vector3.UP * 0.8)
+			if result.damage > 0.0:
+				hit_confirmed.emit(result)
+	if Input.is_action_pressed("slide"):
+		var dir := Vector3(velocity.x, 0.0, velocity.z)
+		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if input != Vector2.ZERO:
+			dir = global_basis * Vector3(input.x, 0.0, input.y)
+		elif dir.length_squared() < 1.0:
+			dir = -global_basis.z
+		dir.y = 0.0
+		var carry := minf(maxf(dir.length(), fall * slam_slide_ratio), slam_slide_max)
+		dir = dir.normalized() * carry
+		velocity.x = dir.x
+		velocity.z = dir.z
+	slammed.emit(fall)
 
 
 # ---------------------------------------------------------------- mantle
@@ -460,6 +535,7 @@ func speed_fx() -> float:
 
 
 func respawn() -> void:
+	slamming = false
 	mantling = false
 	global_transform = _spawn
 	velocity = Vector3.ZERO

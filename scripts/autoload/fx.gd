@@ -249,6 +249,28 @@ func kill_burst(at: Vector3, color: Color) -> void:
 	confetti(at)
 
 
+## Flat expanding ring + dust puff on the ground (ground slam).
+func shockwave(at: Vector3, radius: float, color: Color) -> void:
+	if not kill_bursts_enabled:
+		return
+	var mat := fading(color)
+	var ring := _instance(_ring_mesh, mat)
+	ring.global_position = at
+	ring.scale = Vector3(0.5, 0.3, 0.5)
+	var tw := ring.create_tween().set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(radius, 0.3, radius), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3)
+	tw.chain().tween_callback(ring.queue_free)
+	var dust_mat := fading(Color(1, 1, 1, 0.5))
+	var puff := _instance(_sphere_mesh, dust_mat)
+	puff.global_position = at
+	puff.scale = Vector3(1.0, 0.3, 1.0)
+	var pt := puff.create_tween().set_parallel(true)
+	pt.tween_property(puff, "scale", Vector3(radius * 1.2, 0.8, radius * 1.2), 0.3).set_ease(Tween.EASE_OUT)
+	pt.tween_property(dust_mat, "albedo_color:a", 0.0, 0.3)
+	pt.chain().tween_callback(puff.queue_free)
+
+
 func confetti(center: Vector3) -> void:
 	for i in 14:
 		var m := _instance(_confetti_mesh, _confetti_mats[randi() % _confetti_mats.size()])

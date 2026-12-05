@@ -21,6 +21,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if player != null:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
+		player.hit_confirmed.connect(_on_hit_confirmed)
 	_update_kills()
 	_update_help()
 

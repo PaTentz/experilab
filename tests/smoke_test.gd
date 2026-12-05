@@ -99,6 +99,30 @@ func _initialize() -> void:
 	player.velocity = Vector3.ZERO
 	await _frames(5)
 	_check("mantle onto ledge", did_mantle and player.global_position.y > 2.15 and player.is_on_floor(), player.global_position)
+	# Slam: dive from 6 m next to a target, hold slide -> damage + fast slide out
+	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(dummy)
+	dummy.global_position = Vector3(202, 0, 6)
+	player.global_position = Vector3(200, 6, 6)
+	player.velocity = Vector3(0, 0, -6)
+	player.reset_physics_interpolation()
+	await _frames(2)
+	Input.action_press("slide")
+	await _frames(2)
+	_check("slam starts", player.slamming)
+	var slam_fall := [0.0]
+	player.slammed.connect(func(f): slam_fall[0] = f, CONNECT_ONE_SHOT)
+	for i in 40:
+		await physics_frame
+		if player.is_on_floor():
+			break
+	await _frames(2)
+	_check("slam lands hard", slam_fall[0] > 30.0, slam_fall[0])
+	_check("slam damages nearby", dummy.health.health < dummy.health.max_health, dummy.health.health)
+	_check("slam -> slide", player.sliding and player.get_horizontal_speed() > 12.0, player.get_horizontal_speed())
+	Input.action_release("slide")
+	dummy.queue_free()
+
 	pad.queue_free()
 	block.queue_free()
 	player.respawn()
