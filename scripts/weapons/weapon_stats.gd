@@ -21,3 +21,12 @@ extends Resource
 @export var recoil_wiggle := 0.006      ## sideways drift late in the spray
 @export var pattern_reset_time := 0.25  ## stop firing this long and the pattern restarts
 @export var shake_per_shot := 0.12
+
+@export_group("Aim (ADS)")
+@export var ads_enabled := false        ## right mouse to aim down sights (off = hip-fire only)
+@export var ads_time := 0.12            ## seconds to fully raise / lower
+@export var ads_zoom := 0.72            ## FOV multiplier when fully aimed
+@export var ads_spread_mult := 0.35
+@export var ads_recoil_mult := 0.7
+@export var ads_move_mult := 0.6        ## ground speed multiplier while aimed
+@export var ads_sens_mult := 0.75       ## mouse sensitivity multiplier while aimed

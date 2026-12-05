@@ -150,8 +150,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
-		rotate_y(-rel.x * mouse_sensitivity)
-		head.rotation.x = clampf(head.rotation.x - rel.y * mouse_sensitivity, deg_to_rad(-89.0), deg_to_rad(89.0))
+		var sens := mouse_sensitivity * lerpf(1.0, gun.stats.ads_sens_mult, gun.aim_amount)
+		rotate_y(-rel.x * sens)
+		head.rotation.x = clampf(head.rotation.x - rel.y * sens, deg_to_rad(-89.0), deg_to_rad(89.0))
 		camera.add_look_delta(rel.x)
 		gun.add_sway(rel)
 	elif event.is_action_pressed("ui_cancel"):
@@ -408,6 +409,9 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 		_sprint_latched = false
 	else:
 		var forward := input.y < -0.3
+		var aiming: bool = gun.stats.ads_enabled and InputMap.has_action("aim") and Input.is_action_pressed("aim")
+		if aiming:
+			_sprint_latched = false
 		if sprint_toggle:
 			if Input.is_action_just_pressed("sprint"):
 				_sprint_latched = not _sprint_latched
@@ -415,7 +419,7 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 				_sprint_latched = false
 			sprinting = _sprint_latched and not sliding
 		else:
-			sprinting = Input.is_action_pressed("sprint") and forward and not sliding
+			sprinting = Input.is_action_pressed("sprint") and forward and not sliding and not aiming
 	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
 
 
@@ -543,9 +547,8 @@ func _mantle_move(delta: float) -> void:
 
 ## Top speed for ordinary ground movement right now.
 func max_ground_speed() -> float:
-	if not sprint_mode or sprinting:
-		return run_speed
-	return walk_speed
+	var top := run_speed if (not sprint_mode or sprinting) else walk_speed
+	return top * lerpf(1.0, gun.stats.ads_move_mult, gun.aim_amount)
 
 
 func can_fire() -> bool:

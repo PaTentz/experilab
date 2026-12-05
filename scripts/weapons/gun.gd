@@ -11,6 +11,7 @@ signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
 @export var stats: WeaponStats
 @export var player: Player
 @export var rest_position := Vector3(0.32, -0.28, -0.55)
+@export var aim_position := Vector3(0.0, -0.19, -0.45)   ## viewmodel spot when aiming down sights
 
 @onready var model: Node3D = $Model
 @onready var muzzle: Node3D = $Model/Muzzle
@@ -26,6 +27,8 @@ var _flash_time := 0.0
 var _shot_index := 0
 var _since_shot := 99.0
 var _sprint_pose := 0.0
+## 0 = hip, 1 = fully aimed down sights (camera, player and HUD read this).
+var aim_amount := 0.0
 
 
 func _ready() -> void:
@@ -49,6 +52,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
+	var want_aim := stats != null and stats.ads_enabled and Input.is_action_pressed("aim") and not player.sprinting
+	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
+	var steady := 1.0 - aim_amount * 0.85
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-18.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * delta))
 	_flash_time -= delta
@@ -71,7 +78,7 @@ func _process(delta: float) -> void:
 	var dash_back := player.dash_flash * 0.1
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
 	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
-	var target := rest_position + bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, _kick + dash_back)
+	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back)
 	model.position = model.position.lerp(target, 1.0 - exp(-20.0 * delta))
 
 	# Kick pitches up, lags behind turns, tilts into strafes / slides / wall-runs
@@ -98,6 +105,7 @@ func shoot() -> void:
 	_since_shot = 0.0
 
 	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(stats.spread_ramp_shots), 0.0, 1.0))
+	spread *= lerpf(1.0, stats.ads_spread_mult, aim_amount)
 	if not player.is_on_floor():
 		spread += stats.spread_air
 
@@ -129,6 +137,7 @@ func shoot() -> void:
 
 	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
 	var climb := stats.recoil_climb if i < stats.recoil_climb_shots else stats.recoil_climb * stats.recoil_late_climb_scale
+	climb *= lerpf(1.0, stats.ads_recoil_mult, aim_amount)
 	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
 	cam.add_recoil(climb, wiggle)
 	cam.add_trauma(stats.shake_per_shot)

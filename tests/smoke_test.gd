@@ -201,6 +201,24 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(5)
 
+	# ADS (off by default): aiming zooms, steadies and slows you
+	_check("ads off by default", not player.gun.stats.ads_enabled)
+	Input.action_press("aim")
+	await _frames(15)
+	_check("no ads when disabled", player.gun.aim_amount == 0.0)
+	lab.set_value("Weapon", "ads_enabled", true)
+	Input.action_press("move_forward")
+	await _frames(40)
+	_check("ads raises", player.gun.aim_amount == 1.0 and player.camera.fov < player.camera.base_fov * 0.8, player.camera.fov)
+	_check("ads slows", absf(player.get_horizontal_speed() - player.run_speed * player.gun.stats.ads_move_mult) < 0.5, player.get_horizontal_speed())
+	Input.action_release("aim")
+	Input.action_release("move_forward")
+	await _frames(20)
+	_check("ads lowers", player.gun.aim_amount == 0.0)
+	lab.reset_all()
+	player.respawn()
+	await _frames(5)
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)
