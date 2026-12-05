@@ -155,6 +155,7 @@ func _bind_scene() -> void:
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("FX", [get_node("/root/Fx")])
 	_add_section("Engine", [_engine_settings])
+	_add_section("Telemetry", [get_node_or_null("/root/Telemetry")])
 	_add_section("Debug", [viz])
 	_add_section("Lab", [self])
 

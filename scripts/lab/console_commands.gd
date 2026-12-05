@@ -46,6 +46,7 @@ func _register() -> void:
 		[cmd_turrets, "turrets", "Turrets on/off"],
 		[cmd_boss, "boss", "Boss: boss <volley|shockwave|charge> forces an attack, boss on|off toggles its AI, boss hp <0-100> sets health %"],
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
+		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -278,3 +279,12 @@ func cmd_restart() -> void:
 		run.call("restart")
 	else:
 		get_tree().reload_current_scene()
+
+
+func cmd_mark(note: String = "") -> void:
+	var t := get_node_or_null("/root/Telemetry")
+	if t == null or not t.get("enabled"):
+		_err("Recorder is off (Lab > Telemetry)")
+		return
+	t.call("mark", note)
+	_out("Marked: %s" % note)

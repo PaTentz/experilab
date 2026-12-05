@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 		if player != null:
 			var feet := player.global_position
 			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
-				player.call("take_hit", damage, velocity.normalized())
+				player.call("take_hit", damage, velocity.normalized(), _source_label())
 				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
 				return
 
@@ -121,3 +121,9 @@ func _explode(at: Vector3, size: float) -> void:
 	if fx != null:
 		fx.impact(at, _ball.material_override.albedo_color.lightened(0.3), size * 2.0)
 	queue_free()
+
+
+func _source_label() -> String:
+	if source == null or not is_instance_valid(source):
+		return "projectile"
+	return "boss volley" if source.is_in_group("boss") else "turret"

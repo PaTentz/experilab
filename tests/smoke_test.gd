@@ -295,7 +295,11 @@ func _initialize() -> void:
 	_check("time scale restored", Engine.time_scale == 1.0)
 
 	await _boss_checks(main, player)
+	var tel = root.get_node("Telemetry")
+	tel.dir = "user://test_runs"
+	tel.enabled = true
 	await _run_checks(main, player)
+	await _telemetry_checks(tel)
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
@@ -388,6 +392,9 @@ func _boss_checks(main, player) -> void:
 	boss.take_hit(99999.0, boss.global_position)
 	await _hitstop_over()
 	_check("boss defeated", dead[0] and boss.health.is_dead and boss.state_name() == &"dead", boss.state_name())
+	var y0: float = boss.global_position.y
+	await _frames(10)
+	_check("dead boss stays put", is_equal_approx(boss.global_position.y, y0), boss.global_position.y)
 	_check("boss took the hits", hp_before > boss.health.health)
 
 
@@ -426,6 +433,28 @@ func _run_checks(main, player) -> void:
 	var run2 = get_first_node_in_group("run")
 	_check("restart reloads into countdown", run2 != null and run2 != run and run2.state == 1
 		and root.get_node("Fx").world().get_child_count() == 0, run2.state if run2 else null)
+
+
+# Run recorder: the run above must be readable from its file afterwards.
+func _telemetry_checks(tel) -> void:
+	tel.mark("test")
+	await _frames(2)
+	tel._file.flush()
+	var text: String = FileAccess.get_file_as_string(tel.path)
+	var kinds := {}
+	var hurt_src := ""
+	for line in text.split("
+", false):
+		var e = JSON.parse_string(line)
+		kinds[e["ev"]] = true
+		if e["ev"] == "hurt":
+			hurt_src = e["src"]
+	_check("recorder logs the run", kinds.has("session") and kinds.has("run_start") and kinds.has("run_end") and kinds.has("s") and kinds.has("died") and kinds.has("mark"), kinds.keys())
+	_check("recorder knows what hurt you", hurt_src != "", hurt_src)
+	tel._close()
+	tel.enabled = false
+	for f in DirAccess.get_files_at("user://test_runs"):
+		DirAccess.remove_absolute("user://test_runs/" + f)
 
 
 ## Static box on the world layer, for mechanic tests away from the arena.

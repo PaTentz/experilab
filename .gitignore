@@ -4,3 +4,6 @@
 
 # Dev Lab: live tuning is per-machine; presets are shared
 lab/active.json
+
+# Run recordings (per machine)
+lab/runs/

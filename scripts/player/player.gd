@@ -104,6 +104,7 @@ signal died
 
 # Read-only state for camera / gun / HUD
 var sliding := false
+var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var wallrunning := false
 var wall_normal := Vector3.ZERO
 var dash_charges := 0.0
@@ -427,9 +428,10 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 # ---------------------------------------------------------------- health
 
 ## Called by enemy projectiles / attacks.
-func take_hit(amount: float, from_dir: Vector3) -> void:
+func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if invulnerable or mantling or health <= 0.0:
 		return
+	last_hurt_source = source
 	health = maxf(health - amount, 0.0)
 	_since_hurt = 0.0
 	var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback

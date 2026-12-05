@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	var low := player.global_position.y - global_position.y < height
 	if in_band and low:
 		_hit = true
-		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized())
+		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized(), "boss shockwave")
 
 
 func _apply() -> void:
