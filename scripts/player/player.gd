@@ -117,6 +117,7 @@ var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 var mantling := false
 var slamming := false
+var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
 
 var _since_sprint := 99.0
@@ -174,7 +175,8 @@ func _physics_process(delta: float) -> void:
 	wish.y = 0.0
 	wish = wish.normalized() if wish.length_squared() > 0.001 else Vector3.ZERO
 
-	var on_floor := is_on_floor()
+	_launch_t = maxf(_launch_t - delta, 0.0)
+	var on_floor := is_on_floor() and _launch_t <= 0.0
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 
 	_tick_timers(delta, on_floor)
@@ -456,6 +458,15 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 		died.emit()
 		if respawn_on_death:
 			respawn()
+
+
+## Throw the player (jump pads, vents). Cancels slides, slams and dashes.
+func launch(v: Vector3) -> void:
+	velocity = v
+	_launch_t = 0.15
+	slamming = false
+	sliding = false
+	_dash_timer = 0.0
 
 
 # ---------------------------------------------------------------- ground slam

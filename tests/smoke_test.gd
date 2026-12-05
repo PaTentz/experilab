@@ -302,6 +302,7 @@ func _initialize() -> void:
 	await _run_checks(main, player)
 	await _telemetry_checks(tel)
 	await _spindl_checks()
+	await _molto_checks()
 	_sound_lab_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
@@ -607,4 +608,99 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Arena (practice — no boss)=1"], items)
+
+
+func _molto_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 3)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	_check("molto mode: only MOLTO", boss != null and boss.boss_name == "MOLTO", bosses.size())
+	if boss == null:
+		return
+	get_first_node_in_group("run").enabled = false
+	var lava = boss.lava
+	_check("molto: lava floor + 3 vents", lava != null and boss.vents.size() == 3 and get_nodes_in_group("lava").size() == 1)
+	var player = get_first_node_in_group("player")
+	var c: Vector3 = boss.global_position
+	# Standing on its hot top: burped off.
+	player.invulnerable = false
+	player.health = player.max_health
+	_put(player, c + Vector3(0.5, boss.TOP + 0.3, 0.5))
+	await _frames(25)
+	var off: float = Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length()
+	_check("molto burps you off its top", player.health < player.max_health and off > 2.0, [player.health, off])
+	# Lava burns and pops you up.
+	player.health = player.max_health
+	var spot := Vector3(0, 0.05, 34)
+	lava.heat([lava.tile_at(spot)], 0.0, 1.0)
+	_put(player, spot)
+	var top := 0.0
+	for i in 15:
+		await physics_frame
+		top = maxf(top, player.global_position.y)
+	_check("lava burns + hot-foot hop", player.health < player.max_health and top > 0.5, [player.health, top])
+	lava.cool_all()
+	player.invulnerable = true
+	# Floor attacks place lava (short warnings to keep the test fast).
+	boss.rings_warn = 0.15
+	boss.sweep_warn = 0.15
+	boss.flood_warn = 0.15
+	_put(player, Vector3(0, 0.05, 30))
+	var total: int = lava.grid * lava.grid
+	for a in [&"rings", &"sweep", &"flood"]:
+		boss.force_attack(a)
+		var hot := 0
+		for i in 40:
+			await physics_frame
+			hot = maxi(hot, lava.count(lava.HOT))
+			if hot > 0:
+				break
+		_check("molto %s makes lava, leaves ground" % a, hot > 0 and hot < total, hot)
+		boss.force_attack(&"idle")
+		lava.cool_all()
+		await physics_frame
+	boss.force_attack(&"spit")
+	var seen := 0
+	for i in 80:
+		await physics_frame
+		seen = maxi(seen, get_nodes_in_group("projectiles").size())
+	_check("molto spit fires", seen >= 3, seen)
+	boss.force_attack(&"idle")
+	_clear("projectiles")
+	# Crust is armored.
+	var r = boss.take_hit(100.0, c + Vector3(0, 2, 3))
+	_check("molto crust armor", r.armored and is_equal_approx(r.damage, 100.0 * boss.armor_mult), r.damage)
+	# Vent -> fly over the crater -> slam into it -> stunned, lava cools.
+	lava.heat(lava.all_tiles(), 5.0, 1.0)
+	var v: Vector3 = boss.vents[0].global_position
+	_put(player, v + Vector3.UP * 0.05)
+	var apex := 0.0
+	var slammed := false
+	var hp0: float = boss.health.health
+	for i in 150:
+		await physics_frame
+		apex = maxf(apex, player.global_position.y)
+		var d := Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length()
+		if not slammed and d < 1.5 and player.velocity.y < 1.0:
+			Input.action_press("slide")
+			slammed = true
+			await physics_frame
+			Input.action_release("slide")
+		if boss.stunned:
+			break
+	await physics_frame   # tiles refresh on their next tick
+	_check("vent throws you over the crater", slammed and apex > boss.TOP + 2.0, apex)
+	_check("crater slam stuns MOLTO + cools lava", boss.stunned and lava.count(lava.WARN) + lava.count(lava.HOT) == 0 and boss.health.health < hp0 - 300.0, [boss.stunned, hp0 - boss.health.health])
+	r = boss.take_hit(100.0, c + Vector3(0, boss.TOP, 0))
+	_check("stunned: crater crit", r.crit and is_equal_approx(r.damage, 100.0 * boss.crater_multiplier), r.damage)
+	await _hitstop_over()
+	var dead := [false]
+	boss.defeated.connect(func(): dead[0] = true)
+	boss.take_hit(999999.0, c + Vector3(0, 3, 1))
+	await _hitstop_over()
+	_check("molto defeated", dead[0] and boss.health.is_dead)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(3)

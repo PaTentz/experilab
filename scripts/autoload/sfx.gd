@@ -53,6 +53,10 @@ const BANK := {
 	"crack": ["boss", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.7}, {"w": "square", "f0": 420.0, "f1": 150.0, "dur": 0.1, "vol": 0.3}],
 	"stunned": ["boss", 0.0, {"w": "noise", "dur": 0.35, "vol": 0.5, "lp": 0.5}, {"w": "sine", "f0": 620.0, "dur": 0.9, "vol": 0.22, "vib": 6.0, "vd": 0.3, "d": 0.1}],
 	"phase2": ["boss", 0.0, {"w": "saw", "f0": 60.0, "f1": 130.0, "dur": 1.0, "vol": 0.5, "vib": 5.0, "vd": 0.15}],
+	"rumble": ["boss", 0.0, {"w": "saw", "f0": 45.0, "f1": 70.0, "dur": 0.9, "vol": 0.5, "vib": 11.0, "vd": 0.2, "a": 0.1}, {"w": "noise", "dur": 0.8, "vol": 0.35, "lp": 0.08, "a": 0.1}],
+	"sizzle": ["boss", 0.3, {"w": "noise", "dur": 0.45, "vol": 0.3, "lp": 0.0, "a": 0.03}],
+	"vent": ["boss", 0.0, {"w": "noise", "dur": 0.5, "vol": 0.45, "lp": 0.25, "a": 0.02}, {"w": "sine", "f0": 300.0, "f1": 900.0, "dur": 0.35, "vol": 0.25}],
+	"burp": ["boss", 0.0, {"w": "saw", "f0": 140.0, "f1": 55.0, "dur": 0.35, "vol": 0.5, "vib": 25.0, "vd": 0.15}],
 	"boss_death": ["boss", 0.0, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.3}, {"w": "square", "f0": 659.0, "dur": 0.1, "vol": 0.3, "d": 0.1}, {"w": "square", "f0": 784.0, "dur": 0.1, "vol": 0.3, "d": 0.2}, {"w": "square", "f0": 1046.0, "dur": 0.45, "vol": 0.3, "d": 0.3}, {"w": "noise", "dur": 0.5, "vol": 0.4, "lp": 0.3}],
 	# ui / run
 	"beep": ["ui", 0.0, {"w": "square", "f0": 660.0, "dur": 0.12, "vol": 0.28}],
@@ -66,6 +70,7 @@ const BANK := {
 const ATTACK_SOUND := {
 	&"volley": "windup", &"shockwave": "windup_low", &"charge": "charge_windup",
 	&"spiral": "spin_up", &"ring": "windup", &"gold": "gold", &"ricochet": "spin_up",
+	&"rings": "rumble", &"sweep": "rumble", &"flood": "rumble", &"spit": "windup",
 }
 
 var _streams := {}

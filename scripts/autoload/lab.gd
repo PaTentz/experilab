@@ -20,7 +20,7 @@ const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export_enum("Boss 1 — BONK (tutorial):0", "Boss 2 — SPINDL (parry boss):2", "Arena (practice — no boss):1") var play_mode := 0:   ## what you play; changing it restarts
+@export_enum("Boss 1 — BONK (tutorial):0", "Boss 2 — SPINDL (parry boss):2", "Boss 3 — MOLTO (floor is lava):3", "Arena (practice — no boss):1") var play_mode := 0:   ## what you play; changing it restarts
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:

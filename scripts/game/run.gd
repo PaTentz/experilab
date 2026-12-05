@@ -12,8 +12,8 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
 const BEST_PATH := "user://best_times.json"
 
-enum Mode { BONK, ARENA, SPINDL }
-const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL"}   ## which boss each mode fights
+enum Mode { BONK, ARENA, SPINDL, MOLTO }
+const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL", Mode.MOLTO: "MOLTO"}   ## which boss each mode fights
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start

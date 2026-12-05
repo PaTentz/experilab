@@ -9,6 +9,7 @@ extends Control
 @export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
+@export var lava_warning := true          ## orange band at the bottom when the floor under you is about to turn to lava
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
@@ -266,6 +267,30 @@ func _draw_indicators() -> void:
 			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
 			_arrow(edge[0], edge[1], 12.0 + 8.0 * urgency, Color(1.0, 0.2, 0.25, 0.4 + 0.6 * urgency))
 			shown += 1
+	if lava_warning:
+		_draw_lava_warning()
+
+
+## MOLTO: the floor under you is heating up (1) or is lava (2).
+func _draw_lava_warning() -> void:
+	var lava := get_tree().get_first_node_in_group("lava")
+	if lava == null:
+		return
+	var danger: int = lava.call("danger_under_player")
+	if danger == 0:
+		return
+	var blink := fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6
+	var col := Color(1.0, 0.55, 0.1) if danger == 1 else Color(1.0, 0.2, 0.05)
+	var h := 90.0
+	for i in 6:   # soft gradient up from the bottom edge
+		var a := (0.28 if blink else 0.16) * (1.0 - i / 6.0)
+		draw_rect(Rect2(0.0, size.y - h * (i + 1) / 6.0, size.x, h / 6.0), Color(col, a))
+	var text := "FLOOR HEATING — MOVE OR GET HIGH!" if danger == 1 else "LAVA!"
+	var font := get_theme_default_font()
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var at := Vector2((size.x - w) * 0.5, size.y - 120.0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col.lightened(0.3))
 
 
 ## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on screen.

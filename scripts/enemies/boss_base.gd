@@ -68,6 +68,7 @@ var _body_mat: StandardMaterial3D
 var _squash: Tween
 var _stars: Node3D
 var _rest_scale := Vector3.ONE   ## Visual's scale in the scene (bosses can be scaled up)
+var stationary := false          ## never moves (no gravity, no push-out from overlapping debris) - e.g. MOLTO
 
 
 func _ready() -> void:
@@ -160,6 +161,9 @@ func force_attack(attack: StringName) -> void:
 
 func _physics_process(delta: float) -> void:
 	if health.is_dead:   # collision is off once dead; don't fall through the world
+		return
+	if stationary:
+		_hsm.update(delta)
 		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
