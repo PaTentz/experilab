@@ -31,12 +31,12 @@ signal died
 @export_group("Air")
 @export var air_accel := 5.0
 @export var air_wish_cap := 9.0         ## air steering never pushes past this, but keeps extra momentum
-@export var jump_velocity := 8.0
+@export var jump_velocity := 8.8
 @export var gravity := 24.0
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.13
 @export var variable_jump := true       ## let go of jump early for a shorter hop
-@export var jump_cut := 0.45            ## upward speed kept when you let go early (1 = no effect)
+@export var jump_cut := 0.55            ## upward speed kept when you let go early (1 = no effect)
 
 @export_group("Slide")
 @export var slide_boost := 5.0

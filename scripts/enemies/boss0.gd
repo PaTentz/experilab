@@ -51,7 +51,7 @@ signal defeated
 @export var slam_windup := 0.5
 @export var slam_jump := 13.0
 @export var ring_speed := 15.0
-@export var ring_height := 0.6             ## feet must be this high above the floor to clear it (jump peak is ~1.3)
+@export var ring_height := 0.6             ## feet must be this high above the floor to clear it (full jump peaks ~1.7, a tap ~0.8)
 @export var ring_damage := 20.0
 @export var ring_max_radius := 45.0
 @export var ring_spare_rising := true      ## a player already jumping up is never hit (forgiving timing)
