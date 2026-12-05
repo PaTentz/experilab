@@ -1,0 +1,462 @@
+class_name BossBase
+extends CharacterBody3D
+## Shared boss skeleton: health + phase 2, a LimboAI state machine built in code
+## (idle -> recover -> attack -> recover ..., stunned, dead), damage flash,
+## death, and stun feedback (dizzy stars, pop word, timer bar in the run UI).
+##
+## A boss subclass:
+##   - adds its attack states in _register_attacks() with _add_state()
+##   - weights them in _attack_weights(dist)
+##   - can override _damage_mult(), _on_stun_fx(), _on_phase2(), get_hit_capsule()
+## Needs children: Visual/Body (MeshInstance3D with a material_override),
+## HealthComponent, CollisionShape3D.
+
+signal phase_changed(phase: int)
+signal attack_started(attack: StringName)
+signal defeated
+
+@export var boss_name := "BOSS"
+@export var active := false             ## AI on/off (the run turns it on when the fight starts)
+
+@export_group("Body")
+@export var max_health := 4000.0:
+	set(v):
+		max_health = maxf(v, 1.0)
+		# Live-tunable from the Lab while the boss is untouched.
+		if is_node_ready() and not health.is_dead and health.health >= health.max_health:
+			health.max_health = max_health
+			health.health = max_health
+@export var gravity := 30.0
+@export var body_color := Color(0.55, 0.3, 0.95)
+
+@export_group("Rhythm")
+@export var recover_time := 1.3         ## pause between attacks
+@export var phase2_at := 0.5            ## health fraction that starts phase 2
+@export var phase2_speed := 1.35        ## phase 2: wind-ups and pauses divided by this
+@export var move_speed := 5.0
+@export var keep_distance := 13.0       ## drifts to stay about this far from you between attacks
+
+@export_group("Stun")
+@export var stun_time := 1.8
+@export var stun_stars := true            ## dizzy stars circling its head
+@export var stun_pop := true              ## big word when it starts
+@export var stun_bar := true              ## draining stun timer under the boss bar
+
+## Shown in the run UI while stunned / on the pop word.
+var stun_message := "STUNNED — HIT THE WEAK SPOT!"
+var stun_word := "STUNNED!"
+var stars_height := 5.4
+var pop_height := 7.2
+
+@onready var health: HealthComponent = $HealthComponent
+@onready var visual: Node3D = $Visual
+@onready var body_mesh: MeshInstance3D = $Visual/Body
+
+var phase := 1
+var stunned := false
+var current_attack: StringName = &""
+
+var _hsm: LimboHSM
+var _states := {}
+var _attacks: Array[StringName] = []
+var _t := 0.0
+var _step := 0
+var _last_attack: StringName = &""
+var _queued: StringName = &""
+var _body_mat: StandardMaterial3D
+var _squash: Tween
+var _stars: Node3D
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	add_to_group("boss")
+	health.max_health = max_health
+	health.health = max_health
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	_body_mat = (body_mesh.material_override as StandardMaterial3D).duplicate()
+	_body_mat.albedo_color = body_color
+	body_mesh.material_override = _body_mat
+	_setup()
+	_build_brain()
+
+
+## Subclass hook: build visuals etc. (before the brain exists).
+func _setup() -> void:
+	pass
+
+
+## Subclass hook: _add_state(&"name", enter, update) for each attack.
+func _register_attacks() -> void:
+	pass
+
+
+## Subclass hook: attack -> weight for this pick.
+func _attack_weights(_dist: float) -> Dictionary:
+	return {}
+
+
+# ---------------------------------------------------------------- brain
+
+func _build_brain() -> void:
+	_hsm = LimboHSM.new()
+	_hsm.name = "Brain"
+	_hsm.update_mode = LimboHSM.MANUAL
+	add_child(_hsm)
+	_add_state(&"idle", _idle_enter, _idle_update)
+	_add_state(&"recover", _recover_enter, _recover_update)
+	_register_attacks()
+	_add_state(&"stunned", _stunned_enter, _stunned_update)
+	_add_state(&"dead", func() -> void: velocity = Vector3.ZERO, func(_d: float) -> void: pass)
+	for s: StringName in _states:
+		_hsm.add_transition(_hsm.ANYSTATE, _states[s], s)
+	_hsm.initial_state = _states[&"idle"]
+	_hsm.initialize(self)
+	_hsm.set_active(true)
+
+
+func _add_state(id: StringName, on_enter: Callable, on_update: Callable) -> void:
+	var s := LimboState.new().named(String(id)).call_on_enter(on_enter).call_on_update(on_update)
+	_hsm.add_child(s)
+	_states[id] = s
+	if not id in [&"idle", &"recover", &"stunned", &"dead"]:
+		_attacks.append(id)
+
+
+## Attack names (console autocomplete, tests).
+func attack_names() -> Array[StringName]:
+	return _attacks
+
+
+func _go(state: StringName) -> void:
+	if stunned:
+		stunned = false
+		_stun_fx(false)
+	_on_leave_state()
+	_t = 0.0
+	_step = 0
+	_hsm.dispatch(state)
+
+
+## Subclass hook: clean up attack visuals when any state change happens.
+func _on_leave_state() -> void:
+	pass
+
+
+func state_name() -> StringName:
+	var s := _hsm.get_active_state()
+	return StringName(s.name) if s != null else &""
+
+
+## Force an attack or state (console / tests).
+func force_attack(attack: StringName) -> void:
+	if _states.has(attack) and not health.is_dead:
+		_go(attack)
+
+
+func _physics_process(delta: float) -> void:
+	if health.is_dead:   # collision is off once dead; don't fall through the world
+		return
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	_hsm.update(delta)
+	move_and_slide()
+
+
+func _speed() -> float:
+	return phase2_speed if phase == 2 else 1.0
+
+
+func _player() -> Node3D:
+	return get_tree().get_first_node_in_group("player") as Node3D
+
+
+func _flat_to_player() -> Vector3:
+	var p := _player()
+	if p == null:
+		return Vector3.ZERO
+	var d := p.global_position - global_position
+	d.y = 0.0
+	return d
+
+
+func _face(dir: Vector3, delta: float, rate := 5.0) -> void:
+	if dir.length_squared() < 0.01:
+		return
+	var want := atan2(-dir.x, -dir.z)
+	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-rate * delta))
+
+
+func _log(event: String, data := {}) -> void:
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null:
+		tel.call("log_event", event, data)
+
+
+# ---------------------------------------------------------------- idle / recover
+
+func _idle_enter() -> void:
+	current_attack = &""
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
+func _idle_update(delta: float) -> void:
+	_face(_flat_to_player(), delta, 3.0)
+	_idle_anim(Time.get_ticks_msec() / 1000.0)
+	if active:
+		_go(&"recover")
+
+
+func _recover_enter() -> void:
+	current_attack = &""
+
+
+func _recover_update(delta: float) -> void:
+	_t += delta
+	var to := _flat_to_player()
+	_face(to, delta)
+	# Drift to keep a fighting distance.
+	var dist := to.length()
+	var move := Vector3.ZERO
+	if dist > keep_distance + 3.0:
+		move = to.normalized()
+	elif dist < keep_distance - 3.0:
+		move = -to.normalized()
+	velocity.x = move.x * move_speed
+	velocity.z = move.z * move_speed
+	_idle_anim(_t)
+	if not active:
+		_go(&"idle")
+	elif _t >= recover_time / _speed():
+		_idle_anim(-1.0)
+		_go(_pick_attack(dist))
+
+
+## Subclass hook: bob / spin while waiting. t < 0 = reset to rest pose.
+func _idle_anim(t: float) -> void:
+	visual.position.y = 0.0 if t < 0.0 else absf(sin(t * 6.0)) * 0.2
+
+
+func _pick_attack(dist: float) -> StringName:
+	if _queued != &"":
+		var q := _queued
+		_queued = &""
+		return q
+	var weights := _attack_weights(dist)
+	if weights.is_empty():
+		return &"recover"
+	if _last_attack != &"" and weights.has(_last_attack):
+		weights[_last_attack] *= 0.25   # rarely the same twice
+	var total := 0.0
+	for w: float in weights.values():
+		total += w
+	var roll := randf() * total
+	for k: StringName in weights:
+		roll -= weights[k]
+		if roll <= 0.0:
+			return k
+	return weights.keys()[0]
+
+
+func _begin_attack(attack: StringName) -> void:
+	current_attack = attack
+	_last_attack = attack
+	velocity.x = 0.0
+	velocity.z = 0.0
+	attack_started.emit(attack)
+
+
+# ---------------------------------------------------------------- stunned
+
+func _stunned_enter() -> void:
+	current_attack = &"stunned"
+	stunned = true
+	_log("boss_stunned")
+	_stun_fx(true)
+
+
+func _stunned_update(delta: float) -> void:
+	_t += delta
+	visual.rotation.z = sin(_t * 18.0) * 0.12 * (1.0 - _t / stun_time)
+	if _stars != null and _stars.visible:
+		_stars.rotation.y += delta * 5.0
+		for s: Node3D in _stars.get_children():
+			s.rotation += Vector3(delta * 4.0, delta * 6.0, delta * 5.0)
+	_stun_tick(delta)
+	if _t >= stun_time:
+		_go(&"recover")
+
+
+## Subclass hook: per-frame stun visuals (pulsing weak spot...).
+func _stun_tick(_delta: float) -> void:
+	pass
+
+
+## 0..1 of the stun still left (0 when not stunned).
+func stun_left() -> float:
+	if not stunned:
+		return 0.0
+	return clampf(1.0 - _t / maxf(stun_time, 0.01), 0.0, 1.0)
+
+
+func _stun_fx(on: bool) -> void:
+	if not on:
+		visual.rotation.z = 0.0
+	if on and stun_stars:
+		if _stars == null:
+			_build_stars()
+		_stars.visible = true
+	elif _stars != null:
+		_stars.visible = false
+	if on and stun_pop:
+		pop_word(stun_word)
+	_on_stun_fx(on)
+
+
+## Subclass hook: show / hide the weak spot highlight.
+func _on_stun_fx(_on: bool) -> void:
+	pass
+
+
+# ---------------------------------------------------------------- damage
+
+## Body for hit detection: vertical capsule [a, b, radius].
+func get_hit_capsule() -> Array:
+	var base := global_position
+	return [base + Vector3.UP * 1.4, base + Vector3.UP * 3.0, 1.6]
+
+
+func take_hit(amount: float, at: Vector3) -> HitResult:
+	var r := HitResult.new()
+	if health.is_dead:
+		return r
+	r.damage = amount * _damage_mult(at, r)
+	r.killed = health.take_damage(r.damage, at, r.crit)
+	_after_hit(r)
+	return r
+
+
+## Subclass hook: damage multiplier for a hit at a point; set r.crit for weak spots.
+func _damage_mult(_at: Vector3, _r: HitResult) -> float:
+	return 1.0
+
+
+func _after_hit(r: HitResult) -> void:
+	if not r.killed and phase == 1 and health.health <= health.max_health * phase2_at:
+		_enter_phase2()
+
+
+func _enter_phase2() -> void:
+	phase = 2
+	body_color = body_color.lerp(Color(1.0, 0.25, 0.35), 0.5)
+	_body_mat.albedo_color = body_color
+	Fx.shake(0.7)
+	Fx.kill_burst(global_position + Vector3.UP * 2.5, Color(1.0, 0.3, 0.4))
+	_on_phase2()
+	phase_changed.emit(2)
+
+
+func _on_phase2() -> void:
+	pass
+
+
+func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
+	Fx.damage_number(at, amount, crit, 1.3)
+	_body_mat.emission_enabled = true
+	_body_mat.emission = Color.WHITE
+	_body_mat.emission_energy_multiplier = 0.8
+	var tw := create_tween()
+	tw.tween_property(_body_mat, "emission_energy_multiplier", 0.0, 0.1)
+	if crit:
+		_pulse(Vector3(1.12, 0.9, 1.12))
+
+
+func _on_died(_crit: bool) -> void:
+	active = false
+	_go(&"dead")
+	$CollisionShape3D.set_deferred("disabled", true)
+	Fx.hitstop(0.25, 0.05)
+	Fx.shake(1.0)
+	for i in 5:
+		var off := Vector3(randf_range(-1.5, 1.5), randf_range(0.5, 4.0), randf_range(-1.5, 1.5))
+		Fx.kill_burst(global_position + off, Color.from_hsv(randf(), 0.7, 1.0))
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_property(visual, "scale", Vector3(1.5, 1.5, 1.5), 0.12)
+	tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
+	tw.tween_callback(func() -> void: visual.visible = false)
+	defeated.emit()
+
+
+# ---------------------------------------------------------------- visuals
+
+func _pulse(to: Vector3) -> void:
+	if _squash != null:
+		_squash.kill()
+	visual.scale = to
+	_squash = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_squash.tween_property(visual, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _build_stars() -> void:
+	_stars = Node3D.new()
+	_stars.name = "Stars"
+	_stars.position = Vector3(0, stars_height, 0)
+	visual.add_child(_stars)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.9, 0.2)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.8, 0.1)
+	m.emission_energy_multiplier = 2.0
+	var box := BoxMesh.new()
+	box.size = Vector3(0.38, 0.38, 0.38)
+	for i in 4:
+		var star := Node3D.new()   # two crossed cubes = sparkly star
+		var a := TAU * i / 4.0
+		star.position = Vector3(cos(a), sin(a * 2.0) * 0.15, sin(a)) * 1.5
+		for r in [0.0, PI / 4.0]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = box
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.rotation.z = r
+			star.add_child(mi)
+		_stars.add_child(star)
+
+
+## Big billboard word above the boss ("STUNNED!", "ARMORED!").
+func pop_word(text: String, color := Color(1.0, 0.9, 0.2)) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 160
+	l.outline_size = 32
+	l.pixel_size = 0.005
+	l.modulate = color
+	l.outline_modulate = Color(0.25, 0.05, 0.3)
+	l.top_level = true
+	add_child(l)
+	l.global_position = global_position + Vector3.UP * pop_height
+	l.scale = Vector3.ONE * 0.2
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE * 1.25, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector3.ONE, 0.1)
+	tw.tween_interval(0.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+
+## Fire one enemy projectile.
+func shoot(from: Vector3, vel: Vector3, damage: float, radius := 0.35, light := true) -> Projectile:
+	var proj := Projectile.new()
+	proj.velocity = vel
+	proj.damage = damage
+	proj.radius = radius
+	proj.source = self
+	proj.glow_light = light
+	get_tree().current_scene.add_child(proj)
+	proj.global_position = from
+	return proj

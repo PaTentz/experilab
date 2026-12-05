@@ -15,10 +15,13 @@ var radius := 0.3
 var is_parried := false
 var life := 6.0
 var source: Node3D
+var glow_light := true      ## off for bullet-hell patterns (dozens of lights get expensive)
+var gold := false           ## parry bait: big, slow, golden; worth extra shell cracks when parried
 
 static var _mesh: SphereMesh
 static var _mat_enemy: StandardMaterial3D
 static var _mat_parried: StandardMaterial3D
+static var _mat_gold: StandardMaterial3D
 
 var _ball: MeshInstance3D
 var _light: OmniLight3D
@@ -34,17 +37,19 @@ func _ready() -> void:
 		_mesh.rings = 6
 		_mat_enemy = _glow(Color(1.0, 0.25, 0.55))
 		_mat_parried = _glow(Color(0.3, 0.95, 1.0))
+		_mat_gold = _glow(Color(1.0, 0.8, 0.15))
 	_ball = MeshInstance3D.new()
 	_ball.mesh = _mesh
-	_ball.material_override = _mat_enemy
+	_ball.material_override = _mat_gold if gold else _mat_enemy
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.scale = Vector3.ONE * radius * 2.0
 	add_child(_ball)
-	_light = OmniLight3D.new()
-	_light.light_color = _mat_enemy.albedo_color
-	_light.omni_range = 3.0
-	_light.light_energy = 1.5
-	add_child(_light)
+	if glow_light:
+		_light = OmniLight3D.new()
+		_light.light_color = (_ball.material_override as StandardMaterial3D).albedo_color
+		_light.omni_range = 3.0
+		_light.light_energy = 1.5
+		add_child(_light)
 
 
 static func _glow(c: Color) -> StandardMaterial3D:
@@ -65,8 +70,9 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float) -> void:
 	radius *= 1.4
 	_ball.material_override = _mat_parried
 	_ball.scale = Vector3.ONE * radius * 2.0
-	_light.light_color = _mat_parried.albedo_color
-	_light.light_energy = 3.0
+	if _light != null:
+		_light.light_color = _mat_parried.albedo_color
+		_light.light_energy = 3.0
 	parried_shot.emit()
 
 
@@ -85,7 +91,12 @@ func _physics_process(delta: float) -> void:
 			var cap := Combat.hit_capsule(t)
 			if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
 				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
-				var result: HitResult = t.call("take_hit", damage, hit_at)
+				# Bosses with armor (SPINDL) only crack from parried shots: tell them it was one.
+				var result: HitResult
+				if t.has_method("take_parry_hit"):
+					result = t.call("take_parry_hit", damage, hit_at, 2 if gold else 1)
+				else:
+					result = t.call("take_hit", damage, hit_at)
 				var player := get_tree().get_first_node_in_group("player")
 				if player != null and result.damage > 0.0:
 					player.emit_signal("hit_confirmed", result)
