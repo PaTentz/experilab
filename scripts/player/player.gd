@@ -9,11 +9,19 @@ signal dashed
 signal landed(fall_speed: float)
 
 @export_group("Run")
-@export var walk_speed := 9.5
+@export var run_speed := 9.5          ## top ground speed (sprint speed when sprint mode is on)
 @export var ground_accel := 80.0
 @export var ground_decel := 60.0
 @export var overspeed_decel := 18.0     ## how fast extra speed bleeds off on the ground when not sliding
 @export var bhop_grace := 0.12          ## seconds after landing with NO speed loss
+@export var slide_min_speed := 4.5      ## need at least this speed to start a slide
+
+@export_group("Sprint")
+@export var sprint_mode := false        ## off: always run_speed, Shift dashes. on: walk by default, hold Shift to sprint, Q dashes
+@export var walk_speed := 6.0           ## ground speed when sprint mode is on and not sprinting
+@export var sprint_toggle := false      ## press once instead of hold (stops when you stop moving forward)
+@export var sprint_blocks_shooting := true
+@export var sprint_to_fire_delay := 0.15 ## seconds after sprint ends before the gun can fire
 
 @export_group("Air")
 @export var air_accel := 5.0
@@ -70,6 +78,10 @@ var wall_normal := Vector3.ZERO
 var dash_charges := 0.0
 var dash_flash := 0.0           ## 1.0 right after a dash, fades to 0
 var pre_dash_speed := 0.0
+var sprinting := false
+
+var _since_sprint := 99.0
+var _sprint_latched := false
 
 var _shape: CapsuleShape3D
 var _spawn: Transform3D
@@ -120,7 +132,10 @@ func _physics_process(delta: float) -> void:
 	if on_floor and not _was_on_floor:
 		_on_land()
 
-	if Input.is_action_just_pressed("dash") and dash_charges >= 1.0 and not is_dashing():
+	_update_sprint(input, delta)
+	var dash_pressed := Input.is_action_just_pressed("dash") \
+		or (not sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
+	if dash_pressed and dash_charges >= 1.0 and not is_dashing():
 		_start_dash(hvel, wish)
 
 	if is_dashing():
@@ -192,7 +207,7 @@ func _dash_move(delta: float) -> Vector3:
 
 func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
 	# Slide start / stop
-	if on_floor and not sliding and Input.is_action_pressed("slide") and hvel.length() > walk_speed * 0.5:
+	if on_floor and not sliding and Input.is_action_pressed("slide") and hvel.length() > slide_min_speed:
 		hvel = _start_slide(hvel)
 	if sliding and (not Input.is_action_pressed("slide") or (on_floor and hvel.length() < slide_end_speed)):
 		_try_stand()
@@ -209,11 +224,12 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 
 
 func _ground_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
+	var top := max_ground_speed()
 	var accel := ground_accel if wish != Vector3.ZERO else ground_decel
-	if hvel.length() > walk_speed and hvel.dot(wish) > 0.0:
+	if hvel.length() > top and hvel.dot(wish) > 0.0:
 		# bunny-hop grace: no speed loss right after landing
 		accel = overspeed_decel if _ground_time > bhop_grace else 0.0
-	return hvel.move_toward(wish * walk_speed, accel * delta)
+	return hvel.move_toward(wish * top, accel * delta)
 
 
 func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
@@ -263,7 +279,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 			if hvel.length_squared() > 0.01:
 				hvel += hvel.normalized() * slide_jump_bonus
 	elif wall_n != Vector3.ZERO:
-		var keep := maxf(hvel.length(), walk_speed)
+		var keep := maxf(hvel.length(), run_speed)
 		hvel += wall_n * wall_kick
 		hvel = hvel.normalized() * maxf(hvel.length(), keep)   # never lose speed on a kick
 		velocity.y = wall_jump_up
@@ -324,7 +340,37 @@ func _set_height(h: float) -> void:
 	collider.position.y = h * 0.5
 
 
+func _update_sprint(input: Vector2, delta: float) -> void:
+	if not sprint_mode or not InputMap.has_action("sprint"):
+		sprinting = false
+		_sprint_latched = false
+	else:
+		var forward := input.y < -0.3
+		if sprint_toggle:
+			if Input.is_action_just_pressed("sprint"):
+				_sprint_latched = not _sprint_latched
+			if not forward:
+				_sprint_latched = false
+			sprinting = _sprint_latched and not sliding
+		else:
+			sprinting = Input.is_action_pressed("sprint") and forward and not sliding
+	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
+
+
 # ---------------------------------------------------------------- API
+
+## Top speed for ordinary ground movement right now.
+func max_ground_speed() -> float:
+	if not sprint_mode or sprinting:
+		return run_speed
+	return walk_speed
+
+
+func can_fire() -> bool:
+	if not sprint_mode or not sprint_blocks_shooting:
+		return true
+	return not sprinting and _since_sprint >= sprint_to_fire_delay
+
 
 func is_dashing() -> bool:
 	return _dash_timer > 0.0

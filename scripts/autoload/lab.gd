@@ -1,0 +1,601 @@
+extends CanvasLayer
+## Autoload "Lab": the in-game Dev Lab. F1 opens a tuning window with every
+## exported setting of the player, camera, weapon, targets, effects and engine.
+##
+## Tabs are generated from each object's exported properties, so any new
+## @export (float / int / bool / Color) shows up automatically - no lab code needed.
+##
+## Shared with Claude: only CHANGED values are written to res://lab/active.json
+## (human-readable JSON, { "Section": { "property": value } }). The game re-reads
+## that file twice a second, so editing it by hand or from a tool hot-applies live.
+## Presets live in res://lab/presets/*.json.
+## Run with  -- --lab-defaults  to ignore saved tuning (the tests do this).
+
+const ACTIVE_PATH := "res://lab/active.json"
+const PRESET_DIR := "res://lab/presets"
+const PANEL_WIDTH := 480.0
+const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
+const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
+
+@export_group("Lab")
+@export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
+@export var pause_when_open := true
+
+var is_open := false
+
+var _use_files := true
+var _player: Node
+var _engine_settings: RefCounted
+## name -> { "objects": Array, "props": Array[Dictionary] (property infos, groups included) }
+var _sections := {}
+var _section_order: Array[String] = []
+## object instance id -> { prop: original value }  (per object: targets differ from each other)
+var _orig := {}
+## section -> { prop: value }  - the tuning that differs from the scene defaults
+var _overrides := {}
+## "section/prop" -> { "set_ui": Callable, "label": Label }
+var _rows := {}
+var _save_in := -1.0
+var _poll_in := 0.5
+var _last_file_text := ""
+var _syncing_ui := false
+
+var _panel_root: Control
+var _stats_label: Label
+var _panel_stats: Label
+var _tabs: TabContainer
+var _preset_name: LineEdit
+var _preset_list: OptionButton
+var _status: Label
+
+
+func _ready() -> void:
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_use_files = not OS.get_cmdline_user_args().has("--lab-defaults")
+	_build_ui()
+	if _use_files:
+		_overrides = _read_json(ACTIVE_PATH)
+		_last_file_text = _read_text(ACTIVE_PATH)
+	_refresh_presets()
+	_set_open(false)
+
+
+# ---------------------------------------------------------------- loop
+
+func _process(delta: float) -> void:
+	# (Re)bind whenever a scene with a player appears (start, reload, scene change).
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player")
+		if _player != null:
+			_bind_scene()
+
+	_update_stats()
+
+	if _save_in > 0.0:
+		_save_in -= delta
+		if _save_in <= 0.0:
+			_write_active()
+
+	if _use_files:
+		_poll_in -= delta
+		if _poll_in <= 0.0:
+			_poll_in = 0.5
+			_poll_active_file()
+
+
+func _input(event: InputEvent) -> void:
+	var toggle: bool = event.is_action_pressed("lab_toggle") if InputMap.has_action("lab_toggle") \
+		else (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F1)
+	if toggle:
+		_set_open(not is_open)
+		get_viewport().set_input_as_handled()
+	elif is_open and event.is_action_pressed("ui_cancel"):
+		_set_open(false)
+		get_viewport().set_input_as_handled()
+
+
+func _set_open(open: bool) -> void:
+	is_open = open
+	_panel_root.visible = open
+	_stats_label.visible = show_stats and not open
+	if pause_when_open or not open:
+		get_tree().paused = open and pause_when_open
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
+# ---------------------------------------------------------------- sections
+
+func _bind_scene() -> void:
+	_sections.clear()
+	_section_order.clear()
+	_orig.clear()
+	if _engine_settings == null:
+		_engine_settings = EngineSettings.new()
+
+	var p := _player
+	_add_section("Player", [p])
+	_add_section("Camera", [p.get("camera")])
+	var gun: Node = p.get("gun")
+	if gun != null:
+		_add_section("Weapon", [gun.get("stats")])
+	var targets := get_tree().get_nodes_in_group("targets")
+	_add_section("Targets", targets)
+	var healths: Array = []
+	for t in targets:
+		var h: Node = t.get_node_or_null("HealthComponent")
+		if h != null:
+			healths.append(h)
+	_add_section("Target Health", healths)
+	_add_section("FX", [get_node("/root/Fx")])
+	_add_section("Engine", [_engine_settings])
+	_add_section("Lab", [self])
+
+	_apply_all()
+	_rebuild_tabs()
+
+
+func _add_section(section: String, objects: Array) -> void:
+	var objs := objects.filter(func(o: Variant) -> bool: return o != null and is_instance_valid(o))
+	if objs.is_empty():
+		return
+	var props: Array[Dictionary] = []
+	for info: Dictionary in (objs[0] as Object).get_property_list():
+		var usage: int = info["usage"]
+		if usage & PROPERTY_USAGE_GROUP:
+			props.append(info)
+		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]):
+			props.append(info)
+	# Drop group headers with nothing under them (engine groups like "Process", "Transform").
+	var cleaned: Array[Dictionary] = []
+	for i in props.size():
+		var is_group: bool = props[i]["usage"] & PROPERTY_USAGE_GROUP
+		var next_is_prop: bool = i + 1 < props.size() and not (props[i + 1]["usage"] & PROPERTY_USAGE_GROUP)
+		if not is_group or next_is_prop:
+			cleaned.append(props[i])
+	props = cleaned
+	for o: Object in objs:
+		var vals := {}
+		for info in props:
+			if not (info["usage"] & PROPERTY_USAGE_GROUP):
+				vals[info["name"]] = o.get(info["name"])
+		_orig[o.get_instance_id()] = vals
+	_sections[section] = {"objects": objs, "props": props}
+	_section_order.append(section)
+
+
+func _prop_info(section: String, prop: String) -> Dictionary:
+	if not _sections.has(section):
+		return {}
+	for info: Dictionary in _sections[section]["props"]:
+		if info["name"] == prop and not (info["usage"] & PROPERTY_USAGE_GROUP):
+			return info
+	return {}
+
+
+## Set one property on every object in a section (null value = back to each object's original).
+func _apply(section: String, prop: String, value: Variant) -> void:
+	for o: Object in _sections[section]["objects"]:
+		if not is_instance_valid(o):
+			continue
+		var v: Variant = value
+		if v == null:
+			v = _orig[o.get_instance_id()].get(prop)
+		o.set(prop, v)
+
+
+## Scene defaults + current overrides, for every known property.
+func _apply_all() -> void:
+	for section: String in _section_order:
+		var ov: Dictionary = _overrides.get(section, {})
+		for info: Dictionary in _sections[section]["props"]:
+			if info["usage"] & PROPERTY_USAGE_GROUP:
+				continue
+			var prop: String = info["name"]
+			_apply(section, prop, _from_json(ov[prop], info["type"]) if ov.has(prop) else null)
+
+
+func current_value(section: String, prop: String) -> Variant:
+	var objs: Array = _sections[section]["objects"]
+	return (objs[0] as Object).get(prop)
+
+
+func default_value(section: String, prop: String) -> Variant:
+	var objs: Array = _sections[section]["objects"]
+	return _orig[(objs[0] as Object).get_instance_id()].get(prop)
+
+
+## Public: change a setting from code (tests, tools). Same path as the UI.
+func set_value(section: String, prop: String, value: Variant) -> void:
+	var info := _prop_info(section, prop)
+	if info.is_empty():
+		push_warning("Lab: unknown setting %s/%s" % [section, prop])
+		return
+	_apply(section, prop, value)
+	var ov: Dictionary = _overrides.get(section, {})
+	if value == null or _same(value, default_value(section, prop)):
+		ov.erase(prop)
+	else:
+		ov[prop] = _to_json(value)
+	if ov.is_empty():
+		_overrides.erase(section)
+	else:
+		_overrides[section] = ov
+	_refresh_row(section, prop)
+	_save_in = 0.3
+
+
+func reset_section(section: String) -> void:
+	for prop: String in (_overrides.get(section, {}) as Dictionary).keys():
+		set_value(section, prop, null)
+
+
+func reset_all() -> void:
+	for section: String in _overrides.keys():
+		reset_section(section)
+
+
+# ---------------------------------------------------------------- json
+
+func _to_json(v: Variant) -> Variant:
+	if v is Color:
+		return "#" + (v as Color).to_html(true)
+	return v
+
+
+func _from_json(v: Variant, type: int) -> Variant:
+	match type:
+		TYPE_INT:
+			return int(v)
+		TYPE_FLOAT:
+			return float(v)
+		TYPE_BOOL:
+			return bool(v)
+		TYPE_COLOR:
+			return Color.html(str(v)) if Color.html_is_valid(str(v)) else Color.WHITE
+	return v
+
+
+func _same(a: Variant, b: Variant) -> bool:
+	if a is float or b is float:
+		return is_equal_approx(float(a), float(b))
+	if a is Color and b is Color:
+		return (a as Color).is_equal_approx(b)
+	return a == b
+
+
+func _read_text(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	return FileAccess.get_file_as_string(path)
+
+
+func _read_json(path: String) -> Dictionary:
+	var text := _read_text(path)
+	if text.strip_edges().is_empty():
+		return {}
+	var data: Variant = JSON.parse_string(text)
+	if data is Dictionary:
+		return data
+	push_warning("Lab: could not parse %s" % path)
+	return {}
+
+
+func _write_json(path: String, data: Dictionary) -> String:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var text := JSON.stringify(data, "  ", true) + "\n"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("Lab: cannot write %s" % path)
+		return ""
+	f.store_string(text)
+	return text
+
+
+func _write_active() -> void:
+	if _use_files:
+		_last_file_text = _write_json(ACTIVE_PATH, _overrides)
+
+
+func _poll_active_file() -> void:
+	var text := _read_text(ACTIVE_PATH)
+	if text == _last_file_text:
+		return
+	_last_file_text = text
+	var data: Variant = JSON.parse_string(text) if not text.strip_edges().is_empty() else {}
+	if not data is Dictionary:
+		_flash_status("active.json has a JSON error - ignored")
+		return
+	_overrides = data
+	if is_instance_valid(_player):
+		_apply_all()
+		_refresh_all_rows()
+	_flash_status("Reloaded tuning from active.json")
+
+
+# ---------------------------------------------------------------- presets
+
+func _refresh_presets() -> void:
+	_preset_list.clear()
+	var dir := DirAccess.open(PRESET_DIR)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		if f.ends_with(".json"):
+			_preset_list.add_item(f.get_basename())
+
+
+func _save_preset() -> void:
+	var preset := _preset_name.text.strip_edges().validate_filename()
+	if preset.is_empty():
+		_flash_status("Type a preset name first")
+		return
+	_write_json("%s/%s.json" % [PRESET_DIR, preset], _overrides)
+	_refresh_presets()
+	_flash_status("Saved preset '%s'" % preset)
+
+
+func _load_preset() -> void:
+	if _preset_list.selected < 0:
+		return
+	var preset := _preset_list.get_item_text(_preset_list.selected)
+	_overrides = _read_json("%s/%s.json" % [PRESET_DIR, preset])
+	_apply_all()
+	_refresh_all_rows()
+	_write_active()
+	_flash_status("Loaded preset '%s'" % preset)
+
+
+# ---------------------------------------------------------------- UI
+
+func _build_ui() -> void:
+	_stats_label = Label.new()
+	_stats_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_stats_label.offset_left = -330.0
+	_stats_label.offset_right = -16.0
+	_stats_label.offset_top = 12.0
+	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_stats_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats_label.add_theme_font_size_override("font_size", 13)
+	_stats_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	add_child(_stats_label)
+
+	# Full-screen catcher so clicks never reach the game while the lab is open.
+	_panel_root = Control.new()
+	_panel_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_panel_root)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	panel.offset_left = -PANEL_WIDTH
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.06, 0.11, 0.94)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", sb)
+	_panel_root.add_child(panel)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	panel.add_child(v)
+
+	var title := Label.new()
+	title.text = "DEV LAB   (F1 / Esc to close)"
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(0.4, 0.95, 1.0))
+	v.add_child(title)
+
+	_panel_stats = Label.new()
+	_panel_stats.add_theme_font_size_override("font_size", 12)
+	_panel_stats.add_theme_color_override("font_color", Color(0.75, 0.75, 0.85))
+	v.add_child(_panel_stats)
+
+	var row1 := HBoxContainer.new()
+	v.add_child(row1)
+	row1.add_child(_button("Reset ALL", reset_all))
+	row1.add_child(_button("Reset tab", func() -> void: reset_section(_tabs.get_tab_title(_tabs.current_tab))))
+	row1.add_child(_button("Respawn", func() -> void:
+		if is_instance_valid(_player):
+			_player.call("respawn")))
+
+	var row2 := HBoxContainer.new()
+	v.add_child(row2)
+	_preset_name = LineEdit.new()
+	_preset_name.placeholder_text = "preset name"
+	_preset_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_child(_preset_name)
+	row2.add_child(_button("Save preset", _save_preset))
+
+	var row3 := HBoxContainer.new()
+	v.add_child(row3)
+	_preset_list = OptionButton.new()
+	_preset_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row3.add_child(_preset_list)
+	row3.add_child(_button("Load preset", _load_preset))
+
+	_status = Label.new()
+	_status.add_theme_font_size_override("font_size", 12)
+	_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+	v.add_child(_status)
+
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(_tabs)
+
+
+func _button(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(cb)
+	return b
+
+
+func _flash_status(text: String) -> void:
+	_status.text = text
+	var tw := _status.create_tween()
+	_status.modulate.a = 1.0
+	tw.tween_interval(2.5)
+	tw.tween_property(_status, "modulate:a", 0.0, 0.5)
+
+
+func _rebuild_tabs() -> void:
+	var keep := _tabs.current_tab
+	for c in _tabs.get_children():
+		_tabs.remove_child(c)
+		c.queue_free()
+	_rows.clear()
+	for section: String in _section_order:
+		var scroll := ScrollContainer.new()
+		scroll.name = section
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(list)
+		for info: Dictionary in _sections[section]["props"]:
+			if info["usage"] & PROPERTY_USAGE_GROUP:
+				var h := Label.new()
+				h.text = String(info["name"]).to_upper()
+				h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
+				h.add_theme_font_size_override("font_size", 13)
+				list.add_child(h)
+			else:
+				list.add_child(_make_row(section, info))
+		if (_sections[section]["objects"] as Array).size() > 1:
+			var note := Label.new()
+			note.text = "(applies to all %d)" % (_sections[section]["objects"] as Array).size()
+			note.add_theme_font_size_override("font_size", 11)
+			list.add_child(note)
+		_tabs.add_child(scroll)
+	if keep >= 0 and keep < _tabs.get_tab_count():
+		_tabs.current_tab = keep
+	_refresh_all_rows()
+
+
+func _make_row(section: String, info: Dictionary) -> Control:
+	var prop: String = info["name"]
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = prop.capitalize()
+	label.custom_minimum_size.x = 180.0
+	label.clip_text = true
+	label.tooltip_text = "%s/%s" % [section, prop]
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.add_theme_font_size_override("font_size", 13)
+	row.add_child(label)
+
+	var set_ui: Callable
+	match int(info["type"]):
+		TYPE_BOOL:
+			var cb := CheckButton.new()
+			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cb.toggled.connect(func(on: bool) -> void:
+				cb.text = "on" if on else "off"
+				if not _syncing_ui:
+					set_value(section, prop, on))
+			row.add_child(cb)
+			set_ui = func(val: Variant) -> void:
+				cb.set_pressed_no_signal(bool(val))
+				cb.text = "on" if bool(val) else "off"
+		TYPE_COLOR:
+			var cp := ColorPickerButton.new()
+			cp.custom_minimum_size = Vector2(60, 24)
+			cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cp.color_changed.connect(func(c: Color) -> void:
+				if not _syncing_ui:
+					set_value(section, prop, c))
+			row.add_child(cp)
+			set_ui = func(val: Variant) -> void: cp.color = val
+		_:
+			var is_int := int(info["type"]) == TYPE_INT
+			var r := _range_for(default_value(section, prop), info, is_int)
+			var slider := HSlider.new()
+			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var spin := SpinBox.new()
+			spin.custom_minimum_size.x = 92.0
+			for rng: Range in [slider, spin]:
+				rng.min_value = r.x
+				rng.max_value = r.y
+				rng.step = r.z
+				rng.allow_greater = true
+				rng.allow_lesser = true
+			slider.share(spin)
+			spin.value_changed.connect(func(val: float) -> void:
+				if not _syncing_ui:
+					set_value(section, prop, int(round(val)) if is_int else val))
+			row.add_child(slider)
+			row.add_child(spin)
+			set_ui = func(val: Variant) -> void: spin.set_value_no_signal(float(val))
+
+	var reset := Button.new()
+	reset.text = "R"
+	reset.tooltip_text = "Reset to default"
+	reset.flat = true
+	reset.pressed.connect(func() -> void: set_value(section, prop, null))
+	row.add_child(reset)
+
+	_rows["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label}
+	return row
+
+
+## (min, max, step) - from @export_range if present, else guessed from the default.
+func _range_for(def: Variant, info: Dictionary, is_int: bool) -> Vector3:
+	if int(info["hint"]) == PROPERTY_HINT_RANGE:
+		var parts := String(info["hint_string"]).split(",")
+		if parts.size() >= 2:
+			var step := float(parts[2]) if parts.size() >= 3 and parts[2].is_valid_float() else (1.0 if is_int else 0.01)
+			return Vector3(float(parts[0]), float(parts[1]), step)
+	var d := float(def)
+	if is_int:
+		return Vector3(minf(0.0, d * 4.0), maxf(10.0, d * 4.0), 1.0)
+	if is_zero_approx(d):
+		return Vector3(0.0, 1.0, 0.001)
+	var mag := absf(d)
+	var step := maxf(pow(10.0, floorf(log(mag) / log(10.0)) - 2.0), 0.00001)
+	return Vector3(minf(0.0, d * 4.0), maxf(0.0, d * 4.0), step)
+
+
+func _refresh_row(section: String, prop: String) -> void:
+	var key := "%s/%s" % [section, prop]
+	if not _rows.has(key):
+		return
+	var row: Dictionary = _rows[key]
+	_syncing_ui = true
+	(row["set_ui"] as Callable).call(current_value(section, prop))
+	_syncing_ui = false
+	var changed := (_overrides.get(section, {}) as Dictionary).has(prop)
+	(row["label"] as Label).add_theme_color_override("font_color", Color(1.0, 0.75, 0.3) if changed else Color(0.9, 0.9, 0.95))
+
+
+func _refresh_all_rows() -> void:
+	for key: String in _rows.keys():
+		var parts := key.split("/")
+		_refresh_row(parts[0], parts[1])
+
+
+func _update_stats() -> void:
+	if not (_stats_label.visible or is_open):
+		return
+	var text := "%d fps   %.1f ms   %d nodes   %d draws" % [
+		Engine.get_frames_per_second(),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+	if is_instance_valid(_player):
+		var p := _player
+		var flags: Array[String] = []
+		for f: String in ["sprinting", "sliding", "wallrunning"]:
+			if p.get(f):
+				flags.append(f)
+		if p.call("is_dashing"):
+			flags.append("dashing")
+		if not p.call("is_on_floor"):
+			flags.append("air")
+		text += "\nspeed %.1f   dash %.1f   time x%.2f\n%s" % [
+			p.call("get_horizontal_speed"), p.get("dash_charges"), Engine.time_scale, " ".join(flags)]
+	_stats_label.text = text
+	_panel_stats.text = text

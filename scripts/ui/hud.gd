@@ -7,6 +7,7 @@ extends Control
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
+@onready var help_label: Label = $HelpLabel
 
 var _hit := 0.0
 var _kill := false
@@ -21,6 +22,14 @@ func _ready() -> void:
 	if player != null:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
 	_update_kills()
+	_update_help()
+
+
+## Controls line follows the current sprint setting (changeable live in the Dev Lab).
+func _update_help() -> void:
+	var sprint_mode: bool = player != null and player.sprint_mode
+	var move := "SHIFT sprint   Q dash" if sprint_mode else "SHIFT/Q dash"
+	help_label.text = "WASD move   SPACE jump   CTRL/C slide   %s   LMB shoot   SPACE near wall = wall-kick   F1 dev lab   ESC free mouse" % move
 
 
 func _on_hit_confirmed(result: HitResult) -> void:
@@ -39,9 +48,11 @@ func _update_kills() -> void:
 func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta * 5.0, 0.0)
 	if player != null:
+		if Engine.get_process_frames() % 30 == 0:
+			_update_help()
 		var spd := player.get_horizontal_speed()
 		speed_label.text = "%d" % int(spd)
-		var t := clampf((spd - player.walk_speed) / 15.0, 0.0, 1.0)
+		var t := clampf((spd - player.run_speed) / 15.0, 0.0, 1.0)
 		speed_label.add_theme_color_override("font_color", Color.WHITE.lerp(Color(1.0, 0.45, 0.2), t))
 	_update_streaks(delta)
 	queue_redraw()

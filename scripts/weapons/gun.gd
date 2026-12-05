@@ -23,6 +23,7 @@ var _bob_t := 0.0
 var _flash_time := 0.0
 var _shot_index := 0
 var _since_shot := 99.0
+var _sprint_pose := 0.0
 
 
 func _ready() -> void:
@@ -39,7 +40,8 @@ func _physics_process(delta: float) -> void:
 	_since_shot += delta
 	if _since_shot > stats.pattern_reset_time:
 		_shot_index = 0
-	if Input.is_action_pressed("fire") and _cooldown <= 0.0 and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if Input.is_action_pressed("fire") and _cooldown <= 0.0 and player.can_fire() \
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_cooldown = 1.0 / stats.fire_rate
 		shoot()
 
@@ -58,7 +60,7 @@ func _process(delta: float) -> void:
 	# Walk bob
 	if grounded:
 		_bob_t += delta * hspeed * 1.1
-	var bob_amt := clampf(hspeed / player.walk_speed, 0.0, 1.5) if grounded else 0.0
+	var bob_amt := clampf(hspeed / player.run_speed, 0.0, 1.5) if grounded else 0.0
 	var bob := Vector3(sin(_bob_t) * 0.012, -absf(cos(_bob_t)) * 0.012, 0.0) * bob_amt
 
 	# Airborne float, landing dip, dash pull-back
@@ -66,16 +68,20 @@ func _process(delta: float) -> void:
 	var land := player.camera.land_dip * 0.3
 	var dash_back := player.dash_flash * 0.1
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
-	var target := rest_position + bob + slide_off + Vector3(_sway.x, _sway.y + air_off - land, _kick + dash_back)
+	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
+	var target := rest_position + bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, _kick + dash_back)
 	model.position = model.position.lerp(target, 1.0 - exp(-20.0 * delta))
 
 	# Kick pitches up, lags behind turns, tilts into strafes / slides / wall-runs
 	var roll := -Input.get_axis("move_left", "move_right") * 0.06
 	if player.sliding:
 		roll += 0.25
+	if player.sprinting:
+		roll += 0.35
 	if player.wallrunning:
 		roll += -player.wall_normal.dot(player.global_basis.x) * 0.2
-	model.rotation.x = _kick * 2.5 + air_off * 1.5
+	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, 1.0 - exp(-12.0 * delta))
+	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35
 	model.rotation.y = lerpf(model.rotation.y, -_sway.x * 2.0, 1.0 - exp(-15.0 * delta))
 	model.rotation.z = lerpf(model.rotation.z, roll, 1.0 - exp(-10.0 * delta))
 

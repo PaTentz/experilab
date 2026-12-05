@@ -35,7 +35,7 @@ func _initialize() -> void:
 	# Run + dash: FOV must stay smooth and capped
 	Input.action_press("move_forward")
 	await _frames(30)
-	_check("run speed", absf(player.get_horizontal_speed() - player.walk_speed) < 0.5, player.get_horizontal_speed())
+	_check("run speed", absf(player.get_horizontal_speed() - player.run_speed) < 0.5, player.get_horizontal_speed())
 	Input.action_press("dash")
 	var max_fov := 0.0
 	for i in 30:
@@ -45,6 +45,37 @@ func _initialize() -> void:
 		max_fov = maxf(max_fov, player.camera.fov)
 	Input.action_release("move_forward")
 	_check("dash fov capped", max_fov <= player.camera.max_fov and max_fov > player.camera.base_fov, max_fov)
+
+	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
+	var lab = root.get_node("Lab")
+	_check("lab bound", lab._sections.has("Player") and lab._sections.has("FX") and lab._sections.has("Targets"), lab._section_order)
+	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())
+	lab.set_value("Weapon", "damage", 50.0)
+	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Weapon"]["damage"] == 50.0)
+	lab.reset_all()
+	_check("lab reset", player.gun.stats.damage == 22.0 and lab._overrides.is_empty(), lab._overrides)
+	lab._set_open(true)
+	_check("lab pauses", paused)
+	lab._set_open(false)
+	_check("lab unpauses", not paused)
+
+	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
+	player.respawn()
+	await _frames(10)
+	lab.set_value("Player", "sprint_mode", true)
+	Input.action_press("move_forward")
+	await _frames(25)
+	_check("sprint mode walks", absf(player.get_horizontal_speed() - player.walk_speed) < 0.5, player.get_horizontal_speed())
+	Input.action_press("sprint")
+	await _frames(25)
+	_check("sprint runs", player.sprinting and absf(player.get_horizontal_speed() - player.run_speed) < 0.5, player.get_horizontal_speed())
+	_check("no fire while sprinting", not player.can_fire())
+	Input.action_release("sprint")
+	await _frames(20)
+	_check("fire after sprint", player.can_fire())
+	Input.action_release("move_forward")
+	lab.reset_all()
+	await _frames(30)
 
 	# Realistic combat: 10 shots/s for 5 s (casings expire mid-run), a kill every 0.5 s
 	var base_nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)

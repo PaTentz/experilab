@@ -26,6 +26,7 @@ extends Camera3D
 @export var recoil_recover := 12.0
 
 @export_group("Shake")
+@export var shake_multiplier := 1.0     ## scales ALL screen shake (0 = off)
 @export var shake_decay := 1.8
 @export var shake_offset := 0.15
 @export var shake_angle := 0.03
@@ -78,7 +79,7 @@ func _process(delta: float) -> void:
 	var spd := player.get_horizontal_speed()
 	var fov_src := player.pre_dash_speed if player.is_dashing() else spd
 	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-5.0 * delta))
-	var target_fov := base_fov + clampf((_fov_speed - player.walk_speed) * fov_per_speed, 0.0, max_speed_fov)
+	var target_fov := base_fov + clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov)
 	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))
 	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-30.0 * delta))
 	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-7.0 * delta))
@@ -88,7 +89,7 @@ func _process(delta: float) -> void:
 	var yaw_rate := _yaw_accum / maxf(delta, 0.0001)
 	_yaw_accum = 0.0
 	var carve_target := 0.0
-	if player.sliding or spd > player.walk_speed + 3.0:
+	if player.sliding or spd > player.run_speed + 3.0:
 		carve_target = clampf(-yaw_rate * carve_strength, -0.12, 0.12)
 	_carve = lerpf(_carve, carve_target, 1.0 - exp(-6.0 * delta))
 	var tilt := -Input.get_axis("move_left", "move_right") * deg_to_rad(strafe_tilt_deg) + _carve
@@ -125,7 +126,7 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- API
 
 func add_trauma(amount: float) -> void:
-	_trauma = minf(_trauma + amount, 1.0)
+	_trauma = minf(_trauma + amount * shake_multiplier, 1.0)
 
 
 func add_recoil(pitch: float, yaw: float) -> void:

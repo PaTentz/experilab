@@ -11,8 +11,26 @@ signal shake_requested(amount: float)
 const MAX_DECALS := 80
 const MAX_CASINGS := 24
 
+@export_group("Feel")
+@export var hitstop_enabled := true
+@export var hitstop_duration_scale := 1.0   ## multiplies every hit-stop length
+@export var hitstop_time_scale := 0.03       ## how frozen the world gets during hit-stop
+@export var world_time_scale := 1.0:        ## slow-mo / fast-forward the whole game
+	set(v):
+		world_time_scale = clampf(v, 0.05, 4.0)
+		if not _in_hitstop:
+			Engine.time_scale = world_time_scale
+
+@export_group("Effects")
+@export var tracers_enabled := true
+@export var impacts_enabled := true
+@export var bullet_holes_enabled := true
+@export var casings_enabled := true
+@export var kill_bursts_enabled := true
+
 var _root: Node3D
 var _hitstop_until := 0.0
+var _in_hitstop := false
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
 
@@ -88,8 +106,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if Engine.time_scale < 1.0 and _now() >= _hitstop_until:
-		Engine.time_scale = 1.0
+	if _in_hitstop and _now() >= _hitstop_until:
+		_in_hitstop = false
+		Engine.time_scale = world_time_scale
 
 
 func _now() -> float:
@@ -104,9 +123,12 @@ func world() -> Node3D:
 # ---------------------------------------------------------------- feel
 
 ## Freeze (almost) everything for a split second. Overlapping calls extend it.
-func hitstop(duration: float, time_scale := 0.03) -> void:
-	_hitstop_until = maxf(_hitstop_until, _now() + duration)
-	Engine.time_scale = time_scale
+func hitstop(duration: float, time_scale := -1.0) -> void:
+	if not hitstop_enabled or duration * hitstop_duration_scale <= 0.0:
+		return
+	_hitstop_until = maxf(_hitstop_until, _now() + duration * hitstop_duration_scale)
+	_in_hitstop = true
+	Engine.time_scale = (hitstop_time_scale if time_scale < 0.0 else time_scale) * world_time_scale
 
 
 func shake(amount: float) -> void:
@@ -148,6 +170,8 @@ func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
 # ---------------------------------------------------------------- effects
 
 func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45)) -> void:
+	if not tracers_enabled:
+		return
 	var length := from.distance_to(to)
 	if length < 0.1:
 		return
@@ -163,6 +187,8 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45)) -> void
 
 
 func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
+	if not impacts_enabled:
+		return
 	var m := _instance(_sphere_mesh, unshaded(color))
 	m.global_position = at
 	var base := 0.24 * size
@@ -174,6 +200,8 @@ func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
 
 
 func bullet_hole(at: Vector3, normal: Vector3) -> void:
+	if not bullet_holes_enabled:
+		return
 	var m := _instance(_hole_mesh, _hole_mat)
 	m.global_position = at + normal * 0.01
 	# QuadMesh faces +Z; point +Z out of the surface.
@@ -188,6 +216,8 @@ func bullet_hole(at: Vector3, normal: Vector3) -> void:
 
 
 func kill_burst(at: Vector3, color: Color) -> void:
+	if not kill_bursts_enabled:
+		return
 	var light := OmniLight3D.new()
 	light.light_color = color.lightened(0.3)
 	light.omni_range = 9.0
@@ -233,6 +263,8 @@ func confetti(center: Vector3) -> void:
 
 ## Spent shell that flies out of the gun and bounces on the floor.
 func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
+	if not casings_enabled:
+		return
 	var rb := RigidBody3D.new()
 	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # real physics object
 	rb.collision_layer = 2   # casings
