@@ -1,0 +1,135 @@
+class_name Melee
+extends Node3D
+## Quick punch (melee key). For a short window after pressing, it hits targets
+## in a cone in front of the camera and PARRIES enemy projectiles in reach:
+## they fly back toward whatever is closest to the crosshair, faster and stronger.
+
+signal punched
+signal parried(count: int)
+
+@export var player: Player
+
+@export_group("Punch")
+@export var enabled := true
+@export var damage := 35.0
+@export var reach := 2.6
+@export var cone := 0.55                ## dot product vs view direction (0.55 ~ 57 degrees wide)
+@export var active_time := 0.14         ## how long the hit / parry window stays open
+@export var cooldown := 0.45
+
+@export_group("Parry")
+@export var parry_reach := 3.2          ## projectiles this close (and in front) can be parried
+@export var parry_speed_mult := 2.2
+@export var parry_damage_mult := 4.0
+@export var parry_aim_assist := 0.96    ## send it at a target within this dot of your aim, else straight ahead
+@export var parry_hitstop := 0.08
+@export var parry_heal := 10.0          ## health back per successful parry
+
+var _active := 0.0
+var _cd := 0.0
+var _hit_this_punch: Array = []
+var _anim := 0.0                        ## 1 at punch start, falls to 0
+var _fist: MeshInstance3D
+
+const REST := Vector3(-0.32, -0.55, -0.35)
+const OUT := Vector3(-0.1, -0.2, -0.85)
+
+
+func _ready() -> void:
+	_fist = MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.14, 0.14, 0.22)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.78, 0.55)
+	box.material = mat
+	_fist.mesh = box
+	_fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fist.position = REST
+	_fist.visible = false
+	add_child(_fist)
+	set_physics_process(player != null)
+
+
+func _physics_process(delta: float) -> void:
+	_cd -= delta
+	if enabled and _cd <= 0.0 and InputMap.has_action("melee") and Input.is_action_just_pressed("melee") \
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		punch()
+	if _active > 0.0:
+		_active -= delta
+		_sweep()
+
+
+func _process(delta: float) -> void:
+	_anim = maxf(_anim - delta / (active_time + 0.12), 0.0)
+	_fist.visible = _anim > 0.0
+	# Fast out, slower back.
+	var t := sin(clampf(1.0 - _anim, 0.0, 1.0) * PI)
+	_fist.position = REST.lerp(OUT, t)
+
+
+## Start a punch (also callable from tests / console).
+func punch() -> void:
+	_cd = cooldown
+	_active = active_time
+	_anim = 1.0
+	_hit_this_punch.clear()
+	player.camera.add_trauma(0.08)
+	punched.emit()
+	_sweep()
+
+
+func _sweep() -> void:
+	var cam := player.camera
+	var eye := cam.global_position
+	var fwd := -cam.global_basis.z
+
+	# Parry projectiles
+	var count := 0
+	for p: Node in get_tree().get_nodes_in_group("projectiles"):
+		var proj := p as Projectile
+		if proj == null or proj.is_parried:
+			continue
+		var to := proj.global_position - eye
+		if to.length() <= parry_reach and (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):
+			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult)
+			count += 1
+	if count > 0:
+		player.health = minf(player.health + parry_heal * count, player.max_health)
+		Fx.hitstop(parry_hitstop)
+		Fx.shake(0.3)
+		parried.emit(count)
+
+	# Punch targets (once each per punch)
+	for t: Node in get_tree().get_nodes_in_group("targets"):
+		if _hit_this_punch.has(t):
+			continue
+		var body := t as Node3D
+		var center := body.global_position + Vector3.UP * 1.1
+		var closest := Geometry3D.get_closest_point_to_segment(eye, body.global_position + Vector3.UP * 0.4, body.global_position + Vector3.UP * 1.8)
+		var to := closest - eye
+		if to.length() <= reach and to.normalized().dot(fwd) >= cone:
+			_hit_this_punch.append(t)
+			var result: HitResult = t.call("take_hit", damage, center)
+			if result.damage > 0.0:
+				player.hit_confirmed.emit(result)
+				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
+				player.camera.add_trauma(0.2)
+
+
+## Toward the target nearest the crosshair (if close enough to it), else straight ahead.
+func _parry_direction(from: Vector3, fwd: Vector3) -> Vector3:
+	var best_dot := parry_aim_assist
+	var best := Vector3.ZERO
+	for t: Node in get_tree().get_nodes_in_group("targets"):
+		var h: Node = t.get_node_or_null("HealthComponent")
+		if h != null and h.get("is_dead"):
+			continue
+		var center := (t as Node3D).global_position + Vector3.UP * 1.1
+		var d := (center - player.camera.global_position).normalized().dot(fwd)
+		if d > best_dot:
+			best_dot = d
+			best = center
+	if best != Vector3.ZERO:
+		return (best - from).normalized()
+	return fwd

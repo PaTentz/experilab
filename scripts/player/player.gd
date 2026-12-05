@@ -96,6 +96,7 @@ signal died
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
 @onready var gun: Gun = $Head/CameraRig/Gun
+@onready var melee: Melee = $Head/CameraRig/Melee
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust

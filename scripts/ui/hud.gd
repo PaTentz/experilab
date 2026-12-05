@@ -16,6 +16,7 @@ var _kills := 0
 var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
 var _hurt := 0.0
+var _parry := 0.0
 
 
 func _ready() -> void:
@@ -24,6 +25,7 @@ func _ready() -> void:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
 		player.hit_confirmed.connect(_on_hit_confirmed)
 		player.hurt.connect(func(_amount: float) -> void: _hurt = 1.0)
+		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
 	_update_kills()
 	_update_help()
 
@@ -51,6 +53,7 @@ func _update_kills() -> void:
 func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta * 5.0, 0.0)
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
+	_parry = maxf(_parry - delta * 2.5, 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
@@ -106,6 +109,11 @@ func _draw() -> void:
 	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 		draw_line(c + d * 5.0, c + d * 13.0, outline, 4.0)
 		draw_line(c + d * 5.0, c + d * 13.0, Color(1, 1, 1, 0.95), 2.0)
+
+	# Parry: cyan ring bursting out of the crosshair
+	if _parry > 0.0:
+		var pr := 18.0 + (1.0 - _parry) * 40.0
+		draw_arc(c, pr, 0.0, TAU, 48, Color(0.3, 0.95, 1.0, _parry), 3.0 + 3.0 * _parry)
 
 	# Hitmarker: white = hit, orange = headshot, big red = kill
 	if _hit > 0.0:

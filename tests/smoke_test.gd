@@ -156,6 +156,51 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(5)
 
+	# Melee: punch a target in reach; parry a projectile into a target down range
+	var near = load("res://scenes/enemies/target.tscn").instantiate()
+	var far = load("res://scenes/enemies/target.tscn").instantiate()
+	pad = _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
+	root.add_child(near)
+	root.add_child(far)
+	near.global_position = Vector3(200, 0, -1.6)
+	far.global_position = Vector3(200, 0, -14)
+	player.global_position = Vector3(200, 0.05, 0)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await _frames(5)
+	player.melee.punch()
+	await _frames(2)
+	await _hitstop_over()
+	_check("punch hits", near.health.health < near.health.max_health, near.health.health)
+	near.global_position = Vector3(230, 0, 0)   # out of the way
+	await _frames(30)
+	var proj = Projectile.new()
+	proj.velocity = Vector3(0, 0, 14)
+	proj.damage = 12.0
+	root.add_child(proj)
+	proj.global_position = Vector3(200, 1.6, -7)
+	var parries := [0]
+	player.melee.parried.connect(func(c): parries[0] += c, CONNECT_ONE_SHOT)
+	for i in 60:
+		await physics_frame
+		if proj.global_position.distance_to(player.camera.global_position) < 2.5:
+			player.melee.punch()
+			break
+	_check("parry", parries[0] == 1 and proj.is_parried, parries[0])
+	await _hitstop_over()
+	for i in 60:
+		await physics_frame
+		if far.health.health < far.health.max_health:
+			break
+	_check("parried shot hits target", far.health.health < far.health.max_health, far.health.health)
+	near.queue_free()
+	far.queue_free()
+	pad.queue_free()
+	player.respawn()
+	await _frames(5)
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)
@@ -213,3 +258,9 @@ func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
 	root.add_child(body)
 	body.global_position = pos
 	return body
+
+
+## Hit-stop runs on real time; uncapped headless frames would all land inside it.
+func _hitstop_over() -> void:
+	while Engine.time_scale < 1.0:
+		await process_frame
