@@ -52,6 +52,9 @@ func _notification(what: int) -> void:
 
 ## Drop a marker ("something weird just happened").
 func mark(note := "") -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.call("play", "mark")
 	log_event("mark", {"note": note})
 	var fx := get_node_or_null("/root/Fx")
 	if _player != null and is_instance_valid(_player) and fx != null:

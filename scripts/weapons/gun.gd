@@ -9,6 +9,7 @@ signal hit_confirmed(result: HitResult)
 signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
 signal reload_started
 signal reloaded(perfect: bool)
+signal jammed
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -94,6 +95,7 @@ func press_reload() -> void:
 			_finish_reload(true)
 		else:
 			reload_jammed = true
+			jammed.emit()
 			_reload_duration *= stats.jam_slowdown
 
 

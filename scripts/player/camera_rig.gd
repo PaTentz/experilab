@@ -136,7 +136,8 @@ func add_recoil(pitch: float, yaw: float) -> void:
 
 
 func punch_fov(amount: float) -> void:
-	_fov_punch_target = maxf(_fov_punch_target, amount)
+	# Positive = kick outward (speed), negative = zoom in (finisher); the bigger one wins.
+	_fov_punch_target = maxf(_fov_punch_target, amount) if amount >= 0.0 else minf(_fov_punch_target, amount)
 
 
 func land_impulse(fall_speed: float) -> void:

@@ -5,6 +5,11 @@ extends Control
 
 @export var player: Player
 
+@export_group("Indicators")
+@export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
+@export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
+@export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
+
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
 @onready var help_label: Label = $HelpLabel
@@ -12,6 +17,7 @@ extends Control
 var _hit := 0.0
 var _kill := false
 var _crit := false
+var _armored := false
 var _kills := 0
 var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
@@ -22,6 +28,7 @@ var _perfect := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group("hud")
 	if player != null:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
 		player.hit_confirmed.connect(_on_hit_confirmed)
@@ -44,6 +51,7 @@ func _on_hit_confirmed(result: HitResult) -> void:
 	_hit = 1.0
 	_kill = result.killed
 	_crit = result.crit
+	_armored = result.armored
 	if result.killed:
 		_kills += 1
 		_update_kills()
@@ -119,11 +127,15 @@ func _draw() -> void:
 		var pr := 18.0 + (1.0 - _parry) * 40.0
 		draw_arc(c, pr, 0.0, TAU, 48, Color(0.3, 0.95, 1.0, _parry), 3.0 + 3.0 * _parry)
 
-	# Hitmarker: white = hit, orange = headshot, big red = kill
+	# Hitmarker: grey = bounced off armor, white = hit, orange = weak spot, big red = kill
 	if _hit > 0.0:
 		var hc := Color(1, 1, 1, _hit)
 		var mark_len := 9.0
 		var width := 3.0
+		if _armored:
+			hc = Color(0.6, 0.7, 0.8, _hit * 0.8)
+			mark_len = 5.0
+			width = 2.0
 		if _crit:
 			hc = Color(1.0, 0.55, 0.1, _hit)
 			mark_len = 12.0
@@ -157,6 +169,8 @@ func _draw() -> void:
 		draw_rect(bar.grow(2.0), outline)
 		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+
+	_draw_indicators()
 
 	# Ammo + active-reload bar: bottom-right
 	if player != null and player.gun.stats.magazine_enabled:
@@ -198,3 +212,85 @@ func _draw_ammo(outline: Color) -> void:
 		var p := bar.position + Vector2(0, 10)
 		draw_string_outline(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(outline, _perfect))
 		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))
+
+
+# ---------------------------------------------------------------- off-screen indicators
+
+func _draw_indicators() -> void:
+	if player == null:
+		return
+	var cam: Camera3D = player.camera
+	var c := size * 0.5
+	if boss_arrow:
+		var boss := get_tree().get_first_node_in_group("boss") as Node3D
+		if boss != null and boss.visible and not bool(boss.get_node("HealthComponent").get("is_dead")):
+			var at := boss.global_position + Vector3.UP * 2.5
+			var edge: Variant = _edge_point(cam, at, 54.0)
+			if edge != null:
+				var attacking := String(boss.get("current_attack")) not in ["", "stunned"]
+				var col := Color(1.0, 0.25, 0.3) if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else Color(0.75, 0.5, 1.0)
+				if bool(boss.get("stunned")):
+					col = Color(1.0, 0.85, 0.15)
+				_arrow(edge[0], edge[1], 22.0, col)
+				var label := "%s %dm" % [String(boss.get("boss_name")), int(boss.global_position.distance_to(player.global_position))]
+				var font := get_theme_default_font()
+				var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				# Label under the arrow (above it on the bottom edge), kept on screen and clear of the threat chevrons.
+				var dir: Vector2 = edge[1]
+				var lp: Vector2 = (edge[0] as Vector2) - dir * 18.0 + Vector2(-w * 0.5, -26.0 if dir.y > 0.7 else 36.0)
+				lp.x = clampf(lp.x, 8.0, size.x - w - 8.0)
+				draw_string_outline(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+				draw_string(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
+	if threat_arrows:
+		var me := player.global_position + Vector3.UP * 0.9
+		var shown := 0
+		for p: Node in get_tree().get_nodes_in_group("projectiles"):
+			if shown >= 8 or bool(p.get("is_parried")):
+				continue
+			var pos := (p as Node3D).global_position
+			var vel: Vector3 = p.get("velocity")
+			var to_me := me - pos
+			var closing := vel.dot(to_me.normalized())
+			if closing <= 0.5:
+				continue
+			var eta := to_me.length() / closing
+			if eta > threat_time:
+				continue
+			# Only warn if it will actually pass close to you.
+			var miss := (to_me - vel.normalized() * to_me.dot(vel.normalized())).length()
+			if miss > 2.0:
+				continue
+			var edge: Variant = _edge_point(cam, pos, 90.0)
+			if edge == null:
+				continue
+			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
+			_arrow(edge[0], edge[1], 12.0 + 8.0 * urgency, Color(1.0, 0.2, 0.25, 0.4 + 0.6 * urgency))
+			shown += 1
+
+
+## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on screen.
+func _edge_point(cam: Camera3D, world: Vector3, inset: float) -> Variant:
+	var c := size * 0.5
+	var behind := cam.is_position_behind(world)
+	var sp := cam.unproject_position(world)
+	var inner := Rect2(Vector2(inset, inset), size - Vector2(inset, inset) * 2.0)
+	if not behind and inner.has_point(sp):
+		return null
+	var dir := sp - c
+	if behind:
+		dir = -dir
+		if dir.length_squared() < 1.0:
+			dir = Vector2.DOWN
+	dir = dir.normalized()
+	var half := c - Vector2(inset, inset)
+	var t := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+	return [c + dir * t, dir]
+
+
+func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	var tip := at + dir * s
+	var pts := PackedVector2Array([tip, at - dir * s * 0.4 + side * s * 0.8, at - dir * s * 0.4 - side * s * 0.8])
+	draw_colored_polygon(pts, Color(0, 0, 0, 0.6 * col.a))
+	var inner := PackedVector2Array([tip - dir * 3.0, at - dir * s * 0.2 + side * s * 0.6, at - dir * s * 0.2 - side * s * 0.6])
+	draw_colored_polygon(inner, col)

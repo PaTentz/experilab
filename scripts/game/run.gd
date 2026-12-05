@@ -6,6 +6,7 @@ extends Node
 ## the practice arena: no boss, targets and turrets stay.
 
 signal state_changed(state: int)
+signal countdown_tick(n: int)   ## 3, 2, 1 during warmup, then 0 = GO
 
 enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
@@ -32,6 +33,7 @@ var player: Node3D
 var _end_t := 0.0
 var _parked: Array[Node] = []     ## practice stuff taken out of the tree during the fight
 var _save_files := true
+var _last_count := -1
 
 
 func _ready() -> void:
@@ -76,6 +78,7 @@ func boss_label() -> String:
 func start_warmup() -> void:
 	time = 0.0
 	warmup_left = countdown
+	_last_count = -1
 	new_best = false
 	if player != null:
 		player.set("respawn_on_death", false)
@@ -91,6 +94,7 @@ func start_fight() -> void:
 	if boss != null:
 		boss.set("active", true)
 	_set_state(State.FIGHT)
+	countdown_tick.emit(0)
 
 
 func restart() -> void:
@@ -106,6 +110,10 @@ func _process(delta: float) -> void:
 	match state:
 		State.WARMUP:
 			warmup_left -= delta
+			var n := int(ceil(warmup_left))
+			if n != _last_count and n > 0:
+				_last_count = n
+				countdown_tick.emit(n)
 			if warmup_left <= 0.0:
 				start_fight()
 		State.FIGHT:
@@ -132,6 +140,9 @@ func _on_boss_defeated() -> void:
 	if new_best:
 		_save_best(time)
 	_end(State.WON)
+	var fx := get_node_or_null("/root/Fx")
+	if fx != null and boss != null:
+		fx.call("finisher", boss.global_position + Vector3.UP * 2.0)
 
 
 func _on_player_died() -> void:

@@ -6,6 +6,7 @@ extends CharacterBody3D
 ## Camera effects live in CameraRig; the weapon lives in Gun.
 
 signal dashed
+signal jumped
 signal landed(fall_speed: float)
 signal slammed(fall_speed: float)
 ## Damage this player dealt without the gun (slam, punch, parried shots) - the HUD listens.
@@ -346,6 +347,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		velocity.y = jump_velocity
 		_jump_buffer = 0.0
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
+		jumped.emit()
 		_coyote = 0.0
 		if sliding:
 			_force_stand()
@@ -357,6 +359,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		hvel = hvel.normalized() * maxf(hvel.length(), keep)   # never lose speed on a kick
 		velocity.y = wall_jump_up
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
+		jumped.emit()
 		wallrunning = false
 		_wallrun_cd = 0.3
 		_jump_buffer = 0.0

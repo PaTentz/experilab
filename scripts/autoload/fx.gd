@@ -19,7 +19,11 @@ const MAX_CASINGS := 24
 	set(v):
 		world_time_scale = clampf(v, 0.05, 4.0)
 		if not _in_hitstop:
-			Engine.time_scale = world_time_scale
+			Engine.time_scale = _base_scale()
+
+@export var finisher_enabled := true        ## boss kill: slow-mo + zoom + confetti
+@export var finisher_slowmo := 0.2          ## time scale at the start of the finisher
+@export var finisher_time := 1.4            ## real seconds to ease back to normal speed
 
 @export_group("Effects")
 @export var tracers_enabled := true
@@ -31,6 +35,8 @@ const MAX_CASINGS := 24
 var _root: Node3D
 var _hitstop_until := 0.0
 var _in_hitstop := false
+var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
+var _slowmo_tween: Tween
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
 
@@ -108,7 +114,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _in_hitstop and _now() >= _hitstop_until:
 		_in_hitstop = false
-		Engine.time_scale = world_time_scale
+		Engine.time_scale = _base_scale()
 
 
 ## Drop every live effect and end any hit-stop (used on restart).
@@ -118,7 +124,40 @@ func clear() -> void:
 	_decals.clear()
 	_casings.clear()
 	_in_hitstop = false
-	Engine.time_scale = world_time_scale
+	if _slowmo_tween != null:
+		_slowmo_tween.kill()
+	_slowmo = 1.0
+	Engine.time_scale = _base_scale()
+
+
+func _base_scale() -> float:
+	return world_time_scale * _slowmo
+
+
+## Boss-kill finisher: drop into slow-mo, ease back to full speed on real time,
+## confetti everywhere, camera zooms in.
+func finisher(at: Vector3) -> void:
+	if not finisher_enabled:
+		return
+	if _slowmo_tween != null:
+		_slowmo_tween.kill()
+	_set_slowmo(finisher_slowmo)
+	_slowmo_tween = create_tween().set_ignore_time_scale(true)
+	_slowmo_tween.tween_interval(finisher_time * 0.35)
+	_slowmo_tween.tween_method(_set_slowmo, finisher_slowmo, 1.0, finisher_time * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	for i in 6:
+		confetti(at + Vector3(randf_range(-2.5, 2.5), randf_range(1.0, 5.0), randf_range(-2.5, 2.5)))
+	var p := get_tree().get_first_node_in_group("player")
+	if p != null:
+		var cam: Node = p.get("camera")
+		if cam != null and cam.has_method("punch_fov"):
+			cam.call("punch_fov", -14.0)
+
+
+func _set_slowmo(v: float) -> void:
+	_slowmo = v
+	if not _in_hitstop:
+		Engine.time_scale = _base_scale()
 
 
 func _now() -> float:
@@ -138,7 +177,7 @@ func hitstop(duration: float, time_scale := -1.0) -> void:
 		return
 	_hitstop_until = maxf(_hitstop_until, _now() + duration * hitstop_duration_scale)
 	_in_hitstop = true
-	Engine.time_scale = (hitstop_time_scale if time_scale < 0.0 else time_scale) * world_time_scale
+	Engine.time_scale = (hitstop_time_scale if time_scale < 0.0 else time_scale) * _base_scale()
 
 
 func shake(amount: float) -> void:

@@ -14,6 +14,7 @@ extends CharacterBody3D
 signal phase_changed(phase: int)
 signal attack_started(attack: StringName)
 signal defeated
+signal cue(sound: StringName)   ## telegraphs and impacts, for sound (Sfx listens)
 
 @export var boss_name := "BOSS"
 @export var active := false             ## AI on/off (the run turns it on when the fight starts)
@@ -276,6 +277,7 @@ func _stunned_enter() -> void:
 	current_attack = &"stunned"
 	stunned = true
 	_log("boss_stunned")
+	cue.emit(&"stunned")
 	_stun_fx(true)
 
 
@@ -460,6 +462,7 @@ func shoot(from: Vector3, vel: Vector3, damage: float, radius := 0.35, light := 
 	proj.radius = radius
 	proj.source = self
 	proj.glow_light = light
+	cue.emit(&"boss_shot")
 	get_tree().current_scene.add_child(proj)
 	proj.global_position = from
 	return proj

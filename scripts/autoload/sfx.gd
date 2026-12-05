@@ -1,0 +1,279 @@
+extends Node
+## Sound effects, synthesized in code (retro "sfxr" style: tones + noise with
+## pitch slides and envelopes). No audio files; every sound is a short recipe
+## in BANK below, built once into an AudioStreamWAV at startup.
+##
+## Gameplay code doesn't call this directly: Sfx listens to the signals the
+## player, gun, melee, bosses (attack_started / cue) and the run already emit,
+## and rebinds after every scene reload. Volumes live in the Lab ("Sound" tab).
+
+const RATE := 22050
+
+@export var enabled := true
+@export_range(0.0, 1.5, 0.01) var volume := 0.8
+@export_range(0.0, 1.5, 0.01) var weapon_volume := 0.7
+@export_range(0.0, 1.5, 0.01) var player_volume := 0.8
+@export_range(0.0, 1.5, 0.01) var boss_volume := 1.0
+@export_range(0.0, 1.5, 0.01) var ui_volume := 0.8
+@export var pitch_jitter := 0.06            ## random pitch per play so repeats don't sound robotic
+
+## name -> [category, min seconds between plays, layers...]
+## layer: w (sine/square/saw/tri/noise), f0 -> f1 Hz (exponential slide), dur, vol,
+##        a (attack), d (delay), vib (Hz), vd (vibrato depth), lp (noise smoothing 0..1)
+const BANK := {
+	# weapon
+	"shot": ["weapon", 0.0, {"w": "noise", "dur": 0.07, "vol": 0.45, "lp": 0.45}, {"w": "square", "f0": 240.0, "f1": 90.0, "dur": 0.08, "vol": 0.3}],
+	"hit": ["weapon", 0.03, {"w": "square", "f0": 950.0, "f1": 700.0, "dur": 0.035, "vol": 0.22}],
+	"crit": ["weapon", 0.03, {"w": "sine", "f0": 1400.0, "f1": 1900.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 2100.0, "dur": 0.1, "vol": 0.15, "d": 0.02}],
+	"armor": ["weapon", 0.05, {"w": "square", "f0": 2700.0, "f1": 2400.0, "dur": 0.05, "vol": 0.14}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.9}],
+	"kill": ["weapon", 0.02, {"w": "sine", "f0": 450.0, "f1": 1300.0, "dur": 0.12, "vol": 0.45}, {"w": "square", "f0": 1300.0, "f1": 1900.0, "dur": 0.08, "vol": 0.18, "d": 0.06}],
+	"reload": ["weapon", 0.0, {"w": "square", "f0": 600.0, "f1": 480.0, "dur": 0.03, "vol": 0.2}, {"w": "noise", "dur": 0.04, "vol": 0.15, "lp": 0.6, "d": 0.05}],
+	"reloaded": ["weapon", 0.0, {"w": "square", "f0": 900.0, "dur": 0.03, "vol": 0.2}, {"w": "square", "f0": 1300.0, "dur": 0.035, "vol": 0.2, "d": 0.06}],
+	"perfect": ["weapon", 0.0, {"w": "sine", "f0": 880.0, "dur": 0.08, "vol": 0.3}, {"w": "sine", "f0": 1320.0, "dur": 0.08, "vol": 0.3, "d": 0.07}, {"w": "sine", "f0": 1760.0, "dur": 0.18, "vol": 0.3, "d": 0.14}],
+	"jam": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "dur": 0.28, "vol": 0.3, "vib": 18.0, "vd": 0.08}],
+	# player
+	"punch": ["player", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.4, "lp": 0.3, "a": 0.02}, {"w": "sine", "f0": 170.0, "f1": 70.0, "dur": 0.1, "vol": 0.35}],
+	"parry": ["player", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.4, "vol": 0.4, "vib": 9.0, "vd": 0.01}, {"w": "sine", "f0": 2640.0, "dur": 0.3, "vol": 0.22}, {"w": "noise", "dur": 0.04, "vol": 0.3}],
+	"jump": ["player", 0.0, {"w": "square", "f0": 280.0, "f1": 560.0, "dur": 0.09, "vol": 0.13}],
+	"land": ["player", 0.08, {"w": "sine", "f0": 130.0, "f1": 50.0, "dur": 0.1, "vol": 0.4}, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.2}],
+	"dash": ["player", 0.0, {"w": "noise", "dur": 0.18, "vol": 0.35, "lp": 0.35, "a": 0.04}, {"w": "sine", "f0": 400.0, "f1": 950.0, "dur": 0.15, "vol": 0.1}],
+	"slam": ["player", 0.0, {"w": "sine", "f0": 95.0, "f1": 35.0, "dur": 0.45, "vol": 0.75}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.15}],
+	"hurt": ["player", 0.1, {"w": "saw", "f0": 190.0, "f1": 90.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.1, "vol": 0.25, "lp": 0.4}],
+	"death": ["player", 0.0, {"w": "saw", "f0": 320.0, "f1": 55.0, "dur": 0.7, "vol": 0.5, "vib": 7.0, "vd": 0.05}],
+	# boss (positional)
+	"windup": ["boss", 0.0, {"w": "sine", "f0": 220.0, "f1": 820.0, "dur": 0.5, "vol": 0.35, "a": 0.05}],
+	"windup_low": ["boss", 0.0, {"w": "saw", "f0": 90.0, "f1": 260.0, "dur": 0.5, "vol": 0.3, "a": 0.05}],
+	"charge_windup": ["boss", 0.0, {"w": "saw", "f0": 70.0, "f1": 170.0, "dur": 0.85, "vol": 0.45, "vib": 9.0, "vd": 0.12, "a": 0.1}],
+	"spin_up": ["boss", 0.0, {"w": "square", "f0": 120.0, "f1": 700.0, "dur": 0.6, "vol": 0.22, "vib": 24.0, "vd": 0.1, "a": 0.05}],
+	"gold": ["boss", 0.0, {"w": "sine", "f0": 1046.0, "dur": 0.15, "vol": 0.3}, {"w": "sine", "f0": 1318.0, "dur": 0.15, "vol": 0.3, "d": 0.1}, {"w": "sine", "f0": 1568.0, "dur": 0.35, "vol": 0.3, "d": 0.2}],
+	"boss_shot": ["boss", 0.07, {"w": "square", "f0": 520.0, "f1": 260.0, "dur": 0.09, "vol": 0.22}],
+	"boss_land": ["boss", 0.0, {"w": "sine", "f0": 75.0, "f1": 30.0, "dur": 0.55, "vol": 0.85}, {"w": "noise", "dur": 0.4, "vol": 0.5, "lp": 0.12}],
+	"wall": ["boss", 0.0, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.3, "vol": 0.6}, {"w": "square", "f0": 320.0, "f1": 200.0, "dur": 0.15, "vol": 0.3}],
+	"bounce": ["boss", 0.05, {"w": "square", "f0": 230.0, "f1": 110.0, "dur": 0.12, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.3, "lp": 0.5}],
+	"crack": ["boss", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.7}, {"w": "square", "f0": 420.0, "f1": 150.0, "dur": 0.1, "vol": 0.3}],
+	"stunned": ["boss", 0.0, {"w": "noise", "dur": 0.35, "vol": 0.5, "lp": 0.5}, {"w": "sine", "f0": 620.0, "dur": 0.9, "vol": 0.22, "vib": 6.0, "vd": 0.3, "d": 0.1}],
+	"phase2": ["boss", 0.0, {"w": "saw", "f0": 60.0, "f1": 130.0, "dur": 1.0, "vol": 0.5, "vib": 5.0, "vd": 0.15}],
+	"boss_death": ["boss", 0.0, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.3}, {"w": "square", "f0": 659.0, "dur": 0.1, "vol": 0.3, "d": 0.1}, {"w": "square", "f0": 784.0, "dur": 0.1, "vol": 0.3, "d": 0.2}, {"w": "square", "f0": 1046.0, "dur": 0.45, "vol": 0.3, "d": 0.3}, {"w": "noise", "dur": 0.5, "vol": 0.4, "lp": 0.3}],
+	# ui / run
+	"beep": ["ui", 0.0, {"w": "square", "f0": 660.0, "dur": 0.12, "vol": 0.28}],
+	"go": ["ui", 0.0, {"w": "square", "f0": 990.0, "dur": 0.3, "vol": 0.32}, {"w": "square", "f0": 1485.0, "dur": 0.3, "vol": 0.12}],
+	"win": ["ui", 0.0, {"w": "square", "f0": 784.0, "dur": 0.12, "vol": 0.25}, {"w": "square", "f0": 988.0, "dur": 0.12, "vol": 0.25, "d": 0.13}, {"w": "square", "f0": 1175.0, "dur": 0.12, "vol": 0.25, "d": 0.26}, {"w": "square", "f0": 1568.0, "dur": 0.5, "vol": 0.28, "d": 0.39, "vib": 6.0, "vd": 0.01}],
+	"lose": ["ui", 0.0, {"w": "saw", "f0": 392.0, "f1": 370.0, "dur": 0.28, "vol": 0.25}, {"w": "saw", "f0": 370.0, "f1": 349.0, "dur": 0.28, "vol": 0.25, "d": 0.3}, {"w": "saw", "f0": 349.0, "f1": 330.0, "dur": 0.28, "vol": 0.25, "d": 0.6}, {"w": "saw", "f0": 330.0, "f1": 300.0, "dur": 0.8, "vol": 0.25, "d": 0.9, "vib": 5.0, "vd": 0.03}],
+	"mark": ["ui", 0.0, {"w": "sine", "f0": 1200.0, "dur": 0.05, "vol": 0.25}, {"w": "sine", "f0": 1600.0, "dur": 0.06, "vol": 0.25, "d": 0.06}],
+}
+
+## What each boss attack sounds like when it starts (its telegraph).
+const ATTACK_SOUND := {
+	&"volley": "windup", &"shockwave": "windup_low", &"charge": "charge_windup",
+	&"spiral": "spin_up", &"ring": "windup", &"gold": "gold", &"ricochet": "spin_up",
+}
+
+var _streams := {}
+var _pending: Array = []
+var _last_play := {}
+var _pool2d: Array[AudioStreamPlayer] = []
+var _pool3d: Array[AudioStreamPlayer3D] = []
+var _bound_player: Node
+var _bound_boss: Node
+var _bound_run: Node
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 16:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_pool2d.append(p)
+	for i in 10:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.unit_size = 18.0          # stays loud across the arena, but you can hear where
+		p3.max_db = 3.0
+		p3.panning_strength = 1.0
+		add_child(p3)
+		_pool3d.append(p3)
+	_pending = BANK.keys()
+
+
+func _process(_delta: float) -> void:
+	# Build a few sounds per frame so startup doesn't hitch.
+	var budget := Time.get_ticks_usec() + 3000
+	while not _pending.is_empty() and Time.get_ticks_usec() < budget:
+		var n: String = _pending.pop_back()
+		if not _streams.has(n):
+			_streams[n] = _build(BANK[n])
+	_bind()
+
+
+# ---------------------------------------------------------------- play
+
+## Play a sound by name; at = world position for positional (boss) sounds.
+func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
+	if not enabled or not BANK.has(sound):
+		return
+	var spec: Array = BANK[sound]
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_last_play.get(sound, -9.0)) < float(spec[1]):
+		return
+	_last_play[sound] = now
+	if not _streams.has(sound):
+		_streams[sound] = _build(spec)
+	var vol := volume * gain * float(get(String(spec[0]) + "_volume"))
+	if vol <= 0.001:
+		return
+	var db := linear_to_db(vol)
+	var ps := pitch * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
+	if at is Vector3 and get_viewport().get_camera_3d() != null:
+		var p3 := _free3d()
+		p3.stream = _streams[sound]
+		p3.volume_db = db
+		p3.pitch_scale = ps
+		p3.global_position = at
+		p3.play()
+	else:
+		var p := _free2d()
+		p.stream = _streams[sound]
+		p.volume_db = db
+		p.pitch_scale = ps
+		p.play()
+
+
+func _free2d() -> AudioStreamPlayer:
+	for p in _pool2d:
+		if not p.playing:
+			return p
+	return _pool2d[randi() % _pool2d.size()]   # all busy: steal one
+
+
+func _free3d() -> AudioStreamPlayer3D:
+	for p in _pool3d:
+		if not p.playing:
+			return p
+	return _pool3d[randi() % _pool3d.size()]
+
+
+# ---------------------------------------------------------------- synth
+
+func _build(spec: Array) -> AudioStreamWAV:
+	var total := 0.0
+	for i in range(2, spec.size()):
+		var l: Dictionary = spec[i]
+		total = maxf(total, float(l.get("d", 0.0)) + float(l["dur"]))
+	var n := int(total * RATE) + 1
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	for i in range(2, spec.size()):
+		_mix_layer(buf, spec[i])
+	var bytes := PackedByteArray()
+	bytes.resize(n * 2)
+	for i in n:
+		var s := tanh(buf[i] * 1.2)   # soft clip
+		bytes.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32000.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav
+
+
+func _mix_layer(buf: PackedFloat32Array, l: Dictionary) -> void:
+	var w: String = l["w"]
+	var f0: float = l.get("f0", 440.0)
+	var f1: float = l.get("f1", f0)
+	var dur: float = l["dur"]
+	var vol: float = l.get("vol", 0.3)
+	var att: float = maxf(l.get("a", 0.004), 0.001)
+	var start := int(float(l.get("d", 0.0)) * RATE)
+	var vib: float = l.get("vib", 0.0)
+	var vd: float = l.get("vd", 0.0)
+	var lp: float = l.get("lp", 0.0)
+	var count := int(dur * RATE)
+	var phase := 0.0
+	var prev := 0.0
+	for i in count:
+		var idx := start + i
+		if idx >= buf.size():
+			break
+		var t := float(i) / RATE
+		var k := t / dur
+		var f := f0 * pow(f1 / f0, k)
+		if vib > 0.0:
+			f *= 1.0 + sin(TAU * vib * t) * vd
+		phase = fmod(phase + f / RATE, 1.0)
+		var s := 0.0
+		match w:
+			"sine":
+				s = sin(TAU * phase)
+			"square":
+				s = 1.0 if phase < 0.5 else -1.0
+			"saw":
+				s = phase * 2.0 - 1.0
+			"tri":
+				s = 1.0 - absf(phase * 4.0 - 2.0)
+			"noise":
+				s = randf_range(-1.0, 1.0)
+				s = lerpf(s, prev, lp)
+				prev = s
+		var env := minf(t / att, 1.0) * pow(1.0 - k, 2.0)
+		buf[idx] += s * env * vol
+
+
+# ---------------------------------------------------------------- listening
+
+## (Re)connect to the scene's player / boss / run after every load.
+func _bind() -> void:
+	if is_instance_valid(_bound_player):
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return
+	_bound_player = player
+	player.connect("jumped", func() -> void: play("jump"))
+	player.connect("dashed", func() -> void: play("dash"))
+	player.connect("landed", func(fall: float) -> void:
+		if fall > 6.0:
+			play("land", null, clampf(fall / 20.0, 0.3, 1.0)))
+	player.connect("slammed", func(_fall: float) -> void: play("slam"))
+	player.connect("hurt", func(_a: float) -> void: play("hurt"))
+	player.connect("died", func() -> void: play("death"))
+	player.connect("hit_confirmed", _on_hit)
+	var gun: Node = player.get("gun")
+	if gun != null:
+		gun.connect("fired", func() -> void: play("shot"))
+		gun.connect("hit_confirmed", _on_hit)
+		gun.connect("reload_started", func() -> void: play("reload"))
+		gun.connect("reloaded", func(perfect: bool) -> void: play("perfect" if perfect else "reloaded"))
+		if gun.has_signal("jammed"):
+			gun.connect("jammed", func() -> void: play("jam"))
+	var melee: Node = player.get("melee")
+	if melee != null:
+		melee.connect("punched", func() -> void: play("punch"))
+		melee.connect("parried", func(_n: int) -> void: play("parry"))
+	_bound_boss = get_tree().get_first_node_in_group("boss")
+	if _bound_boss != null:
+		var b := _bound_boss as Node3D
+		b.connect("attack_started", func(a: StringName) -> void:
+			if ATTACK_SOUND.has(a):
+				play(ATTACK_SOUND[a], b.global_position))
+		b.connect("cue", func(c: StringName) -> void: play(String(c), b.global_position))
+		b.connect("phase_changed", func(_p: int) -> void: play("phase2", b.global_position))
+		b.connect("defeated", func() -> void: play("boss_death"))
+	_bound_run = get_tree().get_first_node_in_group("run")
+	if _bound_run != null:
+		_bound_run.connect("countdown_tick", func(n: int) -> void: play("go" if n <= 0 else "beep"))
+		_bound_run.connect("state_changed", func(s: int) -> void:
+			if s == 3:
+				play("win")
+			elif s == 4:
+				play("lose"))
+
+
+func _on_hit(r: Object) -> void:
+	if r.get("killed"):
+		play("kill")
+	elif r.get("armored"):
+		play("armor")
+	elif r.get("crit"):
+		play("crit")
+	else:
+		play("hit")

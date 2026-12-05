@@ -124,6 +124,7 @@ func _fire_fan(count: int) -> void:
 		proj.source = self
 		get_tree().current_scene.add_child(proj)
 		proj.global_position = from
+	cue.emit(&"boss_shot")
 	_pulse(Vector3(1.15, 0.9, 1.15))
 
 
@@ -164,6 +165,7 @@ func _shockwave_update(delta: float) -> void:
 
 
 func _land_shock() -> void:
+	cue.emit(&"boss_land")
 	_airborne = false
 	_pulse(Vector3(1.4, 0.6, 1.4))
 	Fx.shake(0.45)
@@ -238,6 +240,7 @@ func _end_charge(hit_wall: bool) -> void:
 	visual.scale = Vector3.ONE
 	_body_mat.albedo_color = body_color
 	if hit_wall:
+		cue.emit(&"wall")
 		Fx.shake(0.6)
 		Fx.shockwave(global_position + Vector3.UP * 0.05 + _charge_dir * BODY_RADIUS, 4.0, Color(1, 1, 1))
 		_go(&"stunned")

@@ -48,6 +48,7 @@ func _register() -> void:
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
 		[cmd_mode, "mode", "What to play: mode bonk | spindl | arena (restarts)"],
+		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -62,6 +63,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return _boss_tokens())
 	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return ["bonk", "spindl", "arena"])
+	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return (get_node("/root/Sfx").get("BANK") as Dictionary).keys())
 
 
 # ---------------------------------------------------------------- helpers
@@ -310,3 +312,12 @@ func _boss_tokens() -> Array:
 		for a: StringName in boss.call("attack_names"):
 			out.append(String(a))
 	return out
+
+
+func cmd_sound(sound_name: String) -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx == null or not (sfx.get("BANK") as Dictionary).has(sound_name):
+		_err("Unknown sound. Try tab for the list.")
+		return
+	sfx.call("play", sound_name)
+	_out("♪ %s" % sound_name)

@@ -234,6 +234,7 @@ func _ricochet_update(delta: float) -> void:
 		_ricochet_dir = _ricochet_dir.lerp(to, ricochet_homing).normalized()
 		Fx.shake(0.25)
 		Fx.shockwave(global_position + Vector3.UP * 0.05, 3.0, Color(1, 1, 1))
+		cue.emit(&"bounce")
 	velocity.x = _ricochet_dir.x * ricochet_speed * _speed()
 	velocity.z = _ricochet_dir.z * ricochet_speed * _speed()
 	_check_contact()
@@ -286,6 +287,7 @@ func _damage_mult(at: Vector3, r: HitResult) -> float:
 		return core_multiplier if r.crit else 1.0
 	if _parry_hit:
 		return 1.0
+	r.armored = true
 	_armored_hits += 1
 	if armored_hint and _armored_hits >= 12 and _hint_cd <= 0.0:
 		_armored_hits = 0
@@ -297,6 +299,7 @@ func _damage_mult(at: Vector3, r: HitResult) -> float:
 func _crack(n: int) -> void:
 	cracks = mini(cracks + n, shell_cracks_needed)
 	_log("shell_crack", {"cracks": cracks})
+	cue.emit(&"crack")
 	Fx.kill_burst(global_position + Vector3.UP * 2.6, Color(0.75, 0.9, 1.0))
 	Fx.shake(0.3)
 	_add_crack_line()
