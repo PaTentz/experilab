@@ -1,0 +1,345 @@
+class_name Player
+extends CharacterBody3D
+## Fast first-person controller: run, jump, slide (keeps and builds momentum
+## downhill), dash (charges, works in the air), wall-run, wall-kick,
+## quake-style air control, bunny-hop grace.
+## Camera effects live in CameraRig; the weapon lives in Gun.
+
+signal dashed
+signal landed(fall_speed: float)
+
+@export_group("Run")
+@export var walk_speed := 9.5
+@export var ground_accel := 80.0
+@export var ground_decel := 60.0
+@export var overspeed_decel := 18.0     ## how fast extra speed bleeds off on the ground when not sliding
+@export var bhop_grace := 0.12          ## seconds after landing with NO speed loss
+
+@export_group("Air")
+@export var air_accel := 5.0
+@export var air_wish_cap := 9.0         ## air steering never pushes past this, but keeps extra momentum
+@export var jump_velocity := 8.0
+@export var gravity := 24.0
+@export var coyote_time := 0.12
+@export var jump_buffer_time := 0.13
+
+@export_group("Slide")
+@export var slide_boost := 5.0
+@export var slide_boost_cooldown := 0.8
+@export var slide_friction := 3.0
+@export var slide_steer := 2.5
+@export var slope_accel := 30.0
+@export var slide_end_speed := 3.0
+@export var slide_jump_bonus := 1.5
+
+@export_group("Dash")
+@export var dash_speed := 26.0
+@export var dash_time := 0.13
+@export var dash_exit_speed := 15.0
+@export var dash_charges_max := 2
+@export var dash_recharge := 1.2
+
+@export_group("Wall")
+@export var wallrun_min_speed := 7.0
+@export var wallrun_max_time := 1.4
+@export var wallrun_gravity_scale := 0.15
+@export var wall_kick := 7.5
+@export var wall_jump_up := 7.5
+
+@export_group("Body")
+@export var stand_height := 1.8
+@export var slide_height := 0.9
+@export var eye_stand := 1.6
+@export var eye_slide := 0.75
+@export var kill_plane_y := -30.0
+
+@export_group("Input")
+@export var mouse_sensitivity := 0.0022
+
+@onready var head: Node3D = $Head
+@onready var camera: CameraRig = $Head/CameraRig
+@onready var gun: Gun = $Head/CameraRig/Gun
+@onready var collider: CollisionShape3D = $CollisionShape3D
+@onready var slide_sparks: CPUParticles3D = $SlideSparks
+@onready var land_dust: CPUParticles3D = $LandDust
+
+# Read-only state for camera / gun / HUD
+var sliding := false
+var wallrunning := false
+var wall_normal := Vector3.ZERO
+var dash_charges := 0.0
+var dash_flash := 0.0           ## 1.0 right after a dash, fades to 0
+var pre_dash_speed := 0.0
+
+var _shape: CapsuleShape3D
+var _spawn: Transform3D
+var _dash_timer := 0.0
+var _dash_dir := Vector3.ZERO
+var _coyote := 0.0
+var _jump_buffer := 0.0
+var _slide_boost_cd := 0.0
+var _was_on_floor := false
+var _air_vy := 0.0
+var _ground_time := 0.0
+var _wallrun_time := 0.0
+var _wallrun_cd := 0.0
+
+
+func _ready() -> void:
+	add_to_group("player")
+	_shape = collider.shape as CapsuleShape3D
+	_spawn = global_transform
+	dash_charges = float(dash_charges_max)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var rel: Vector2 = (event as InputEventMouseMotion).relative
+		rotate_y(-rel.x * mouse_sensitivity)
+		head.rotation.x = clampf(head.rotation.x - rel.y * mouse_sensitivity, deg_to_rad(-89.0), deg_to_rad(89.0))
+		camera.add_look_delta(rel.x)
+		gun.add_sway(rel)
+	elif event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+
+
+func _physics_process(delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var wish := global_basis * Vector3(input.x, 0.0, input.y)
+	wish.y = 0.0
+	wish = wish.normalized() if wish.length_squared() > 0.001 else Vector3.ZERO
+
+	var on_floor := is_on_floor()
+	var hvel := Vector3(velocity.x, 0.0, velocity.z)
+
+	_tick_timers(delta, on_floor)
+	if on_floor and not _was_on_floor:
+		_on_land()
+
+	if Input.is_action_just_pressed("dash") and dash_charges >= 1.0 and not is_dashing():
+		_start_dash(hvel, wish)
+
+	if is_dashing():
+		hvel = _dash_move(delta)
+	else:
+		hvel = _move(delta, on_floor, hvel, wish)
+
+	velocity.x = hvel.x
+	velocity.z = hvel.z
+	if not on_floor:
+		_air_vy = velocity.y
+	_was_on_floor = on_floor
+	move_and_slide()
+
+	slide_sparks.emitting = sliding and on_floor and hvel.length() > 5.0
+
+	if global_position.y < kill_plane_y:
+		respawn()
+
+
+func _process(delta: float) -> void:
+	var eye := eye_slide if sliding else eye_stand
+	head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
+	dash_flash = maxf(dash_flash - delta * 4.0, 0.0)
+
+
+# ---------------------------------------------------------------- movement
+
+func _tick_timers(delta: float, on_floor: bool) -> void:
+	if on_floor:
+		_coyote = coyote_time
+		_ground_time += delta
+		_wallrun_time = 0.0
+	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+		_ground_time = 0.0
+	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer = jump_buffer_time
+	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
+	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
+	dash_charges = minf(dash_charges + delta / dash_recharge, float(dash_charges_max))
+
+
+func _start_dash(hvel: Vector3, wish: Vector3) -> void:
+	dash_charges -= 1.0
+	_dash_timer = dash_time
+	pre_dash_speed = hvel.length()
+	wallrunning = false
+	if wish != Vector3.ZERO:
+		_dash_dir = wish
+	else:
+		var f := -global_basis.z
+		f.y = 0.0
+		_dash_dir = f.normalized()
+	dash_flash = 1.0
+	camera.punch_fov(8.0)
+	camera.add_trauma(0.25)
+	dashed.emit()
+
+
+func _dash_move(delta: float) -> Vector3:
+	_dash_timer -= delta
+	velocity.y = 0.0
+	if _dash_timer <= 0.0:
+		return _dash_dir * maxf(dash_exit_speed, pre_dash_speed)
+	return _dash_dir * dash_speed
+
+
+func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
+	# Slide start / stop
+	if on_floor and not sliding and Input.is_action_pressed("slide") and hvel.length() > walk_speed * 0.5:
+		hvel = _start_slide(hvel)
+	if sliding and (not Input.is_action_pressed("slide") or (on_floor and hvel.length() < slide_end_speed)):
+		_try_stand()
+
+	var wall_n := Vector3.ZERO if on_floor else _find_wall()
+
+	if on_floor:
+		wallrunning = false
+		hvel = _slide_move(delta, hvel, wish) if sliding else _ground_move(delta, hvel, wish)
+	else:
+		hvel = _air_move(delta, hvel, wish, wall_n)
+
+	return _handle_jump(hvel, wall_n)
+
+
+func _ground_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
+	var accel := ground_accel if wish != Vector3.ZERO else ground_decel
+	if hvel.length() > walk_speed and hvel.dot(wish) > 0.0:
+		# bunny-hop grace: no speed loss right after landing
+		accel = overspeed_decel if _ground_time > bhop_grace else 0.0
+	return hvel.move_toward(wish * walk_speed, accel * delta)
+
+
+func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
+	hvel = hvel.move_toward(Vector3.ZERO, slide_friction * delta)
+	var n := get_floor_normal()
+	hvel += Vector3(n.x, 0.0, n.z) * slope_accel * delta
+	if wish != Vector3.ZERO:
+		var spd := hvel.length()
+		hvel = (hvel + wish * slide_steer * spd * delta).limit_length(spd)
+	return hvel
+
+
+func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> Vector3:
+	var along := hvel - wall_n * hvel.dot(wall_n)
+	var can_run := wall_n != Vector3.ZERO and wish != Vector3.ZERO and _wallrun_cd <= 0.0 \
+		and _wallrun_time < wallrun_max_time and along.length() > wallrun_min_speed
+	if can_run:
+		# Wall-run: stick to the wall, keep speed, barely fall
+		if not wallrunning:
+			velocity.y = maxf(velocity.y, 2.0)
+		wallrunning = true
+		wall_normal = wall_n
+		_wallrun_time += delta
+		velocity.y = maxf(velocity.y - gravity * wallrun_gravity_scale * delta, -1.5)
+		return along.normalized() * maxf(along.length(), hvel.length() * 0.9)
+
+	if wallrunning:
+		_wallrun_cd = 0.2
+	wallrunning = false
+	if wish != Vector3.ZERO:
+		var add := air_wish_cap - hvel.dot(wish)
+		if add > 0.0:
+			hvel += wish * minf(air_accel * air_wish_cap * delta, add)
+	velocity.y -= gravity * delta
+	return hvel
+
+
+func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
+	if _jump_buffer <= 0.0:
+		return hvel
+	if _coyote > 0.0:
+		velocity.y = jump_velocity
+		_jump_buffer = 0.0
+		_coyote = 0.0
+		if sliding:
+			_force_stand()
+			if hvel.length_squared() > 0.01:
+				hvel += hvel.normalized() * slide_jump_bonus
+	elif wall_n != Vector3.ZERO:
+		var keep := maxf(hvel.length(), walk_speed)
+		hvel += wall_n * wall_kick
+		hvel = hvel.normalized() * maxf(hvel.length(), keep)   # never lose speed on a kick
+		velocity.y = wall_jump_up
+		wallrunning = false
+		_wallrun_cd = 0.3
+		_jump_buffer = 0.0
+		camera.punch_fov(4.0)
+		camera.add_trauma(0.15)
+	return hvel
+
+
+func _on_land() -> void:
+	var fall := -_air_vy
+	camera.land_impulse(fall)
+	if fall > 9.0:
+		land_dust.restart()
+		land_dust.emitting = true
+		camera.add_trauma(clampf((fall - 9.0) * 0.03, 0.05, 0.4))
+	landed.emit(fall)
+
+
+func _find_wall() -> Vector3:
+	for d: Vector3 in [global_basis.x, -global_basis.x, -global_basis.z, global_basis.z]:
+		var c := move_and_collide(d * 0.35, true)
+		if c != null:
+			var n := c.get_normal()
+			if absf(n.y) < 0.3:
+				return Vector3(n.x, 0.0, n.z).normalized()
+	return Vector3.ZERO
+
+
+func _start_slide(hvel: Vector3) -> Vector3:
+	sliding = true
+	_set_height(slide_height)
+	if _slide_boost_cd <= 0.0 and hvel.length_squared() > 0.01:
+		_slide_boost_cd = slide_boost_cooldown
+		camera.punch_fov(3.0)
+		return hvel + hvel.normalized() * slide_boost
+	return hvel
+
+
+func _try_stand() -> void:
+	if not sliding:
+		return
+	# Don't stand up into a ceiling.
+	if test_move(global_transform, Vector3.UP * (stand_height - slide_height)):
+		return
+	_force_stand()
+
+
+func _force_stand() -> void:
+	sliding = false
+	_set_height(stand_height)
+
+
+func _set_height(h: float) -> void:
+	_shape.height = h
+	collider.position.y = h * 0.5
+
+
+# ---------------------------------------------------------------- API
+
+func is_dashing() -> bool:
+	return _dash_timer > 0.0
+
+
+func get_horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+## 0..1 intensity for speed lines.
+func speed_fx() -> float:
+	return maxf(clampf((get_horizontal_speed() - 13.0) / 12.0, 0.0, 1.0), dash_flash)
+
+
+func respawn() -> void:
+	global_transform = _spawn
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()   # teleport, don't smear

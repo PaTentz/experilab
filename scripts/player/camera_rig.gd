@@ -1,0 +1,146 @@
+class_name CameraRig
+extends Camera3D
+## First-person camera juice: follows the player's *interpolated* position every
+## rendered frame (smooth at any refresh rate, mouse look stays instant), and
+## layers on speed FOV, FOV punches, roll/tilt, recoil, landing dip and shake.
+
+@export var player: Player
+@export var head: Node3D
+
+@export_group("FOV")
+@export var base_fov := 95.0
+@export var max_fov := 115.0
+@export var fov_per_speed := 0.8        ## extra degrees per unit of speed above walk speed
+@export var max_speed_fov := 15.0
+
+@export_group("Tilt")
+@export var strafe_tilt_deg := 2.0
+@export var slide_tilt_deg := -4.0
+@export var wallrun_tilt_deg := 12.0
+@export var carve_strength := 0.00003   ## lean into mouse turns at speed
+
+@export_group("Recoil")
+@export var recoil_max_pitch := 0.2
+@export var recoil_max_yaw := 0.08
+@export var recoil_recover_firing := 1.0
+@export var recoil_recover := 12.0
+
+@export_group("Shake")
+@export var shake_decay := 1.8
+@export var shake_offset := 0.15
+@export var shake_angle := 0.03
+@export var shake_roll := 0.06
+
+@export_group("Landing")
+@export var dip_stiffness := 180.0
+@export var dip_damping := 24.0
+@export var dip_per_fall_speed := 0.25
+
+## How far the view is currently dipped from a landing (the gun reads this too).
+var land_dip := 0.0
+
+var _dip_vel := 0.0
+var _fov_smooth := 0.0
+var _fov_speed := 0.0
+var _fov_punch := 0.0
+var _fov_punch_target := 0.0
+var _yaw_accum := 0.0
+var _carve := 0.0
+var _roll := 0.0
+var _recoil_pitch := 0.0
+var _recoil_yaw := 0.0
+var _recoil_hold := 0.0
+var _trauma := 0.0
+var _shake_t := 0.0
+var _noise := FastNoiseLite.new()
+
+
+func _ready() -> void:
+	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	fov = base_fov
+	_fov_smooth = base_fov
+	_noise.frequency = 0.5
+	Fx.shake_requested.connect(add_trauma)
+
+
+func _process(delta: float) -> void:
+	if player == null or head == null:
+		return
+	# Real (unscaled) time so shake keeps rattling during hit-stop.
+	var real_delta := delta / maxf(Engine.time_scale, 0.001)
+
+	# Landing dip: damped spring
+	_dip_vel += (-dip_stiffness * land_dip - dip_damping * _dip_vel) * delta
+	land_dip += _dip_vel * delta
+
+	# FOV: sustained speed only (dash burst ignored) + eased punch
+	var spd := player.get_horizontal_speed()
+	var fov_src := player.pre_dash_speed if player.is_dashing() else spd
+	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-5.0 * delta))
+	var target_fov := base_fov + clampf((_fov_speed - player.walk_speed) * fov_per_speed, 0.0, max_speed_fov)
+	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))
+	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-30.0 * delta))
+	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-7.0 * delta))
+	fov = minf(_fov_smooth + _fov_punch, max_fov)
+
+	# Roll
+	var yaw_rate := _yaw_accum / maxf(delta, 0.0001)
+	_yaw_accum = 0.0
+	var carve_target := 0.0
+	if player.sliding or spd > player.walk_speed + 3.0:
+		carve_target = clampf(-yaw_rate * carve_strength, -0.12, 0.12)
+	_carve = lerpf(_carve, carve_target, 1.0 - exp(-6.0 * delta))
+	var tilt := -Input.get_axis("move_left", "move_right") * deg_to_rad(strafe_tilt_deg) + _carve
+	if player.sliding:
+		tilt += deg_to_rad(slide_tilt_deg)
+	if player.wallrunning:
+		tilt += -player.wall_normal.dot(player.global_basis.x) * deg_to_rad(wallrun_tilt_deg)
+	_roll = lerpf(_roll, tilt, 1.0 - exp(-10.0 * delta))
+
+	# Recoil: barely recovers while firing, snaps back when you stop
+	_recoil_hold -= delta
+	var rec := recoil_recover_firing if _recoil_hold > 0.0 else recoil_recover
+	_recoil_pitch = lerpf(_recoil_pitch, 0.0, 1.0 - exp(-rec * delta))
+	_recoil_yaw = lerpf(_recoil_yaw, 0.0, 1.0 - exp(-rec * delta))
+
+	# Trauma shake
+	_trauma = maxf(_trauma - real_delta * shake_decay, 0.0)
+	_shake_t += real_delta * 45.0
+	var s := _trauma * _trauma
+	var sx := _noise.get_noise_2d(_shake_t, 0.0) * s
+	var sy := _noise.get_noise_2d(0.0, _shake_t) * s
+	var sr := _noise.get_noise_2d(_shake_t, 77.0) * s
+	h_offset = sx * shake_offset
+	v_offset = sy * shake_offset
+
+	var euler := Vector3(
+		head.rotation.x + _recoil_pitch + sy * shake_angle,
+		player.rotation.y + _recoil_yaw + sx * shake_angle,
+		_roll + sr * shake_roll)
+	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip, 0.0)
+	global_transform = Transform3D(Basis.from_euler(euler), origin)
+
+
+# ---------------------------------------------------------------- API
+
+func add_trauma(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
+
+
+func add_recoil(pitch: float, yaw: float) -> void:
+	_recoil_pitch = minf(_recoil_pitch + pitch, recoil_max_pitch)
+	_recoil_yaw = clampf(_recoil_yaw + yaw, -recoil_max_yaw, recoil_max_yaw)
+	_recoil_hold = 0.12
+
+
+func punch_fov(amount: float) -> void:
+	_fov_punch_target = maxf(_fov_punch_target, amount)
+
+
+func land_impulse(fall_speed: float) -> void:
+	_dip_vel += clampf(fall_speed * dip_per_fall_speed, 0.0, 6.0)
+
+
+func add_look_delta(mouse_x: float) -> void:
+	_yaw_accum += mouse_x

@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/gun.gd" id="1_mgo42"]
+[ext_resource type="Resource" path="res://resources/weapons/rifle.tres" id="2_mfrst"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_imjbj"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.45, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nurr2"]
+size = Vector3(0.14, 0.18, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e4hp8"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.25, 0.25, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_of66t"]
+size = Vector3(0.08, 0.08, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_voj0y"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.3, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7dh3r"]
+size = Vector3(0.1, 0.2, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5h4ka"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.9, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6xoyh"]
+size = Vector3(0.06, 0.06, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n5x4t"]
+shading_mode = 0
+albedo_color = Color(1, 0.9, 0.4, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_kott0"]
+radius = 0.09
+height = 0.18
+
+[node name="Gun" type="Node3D" unique_id=635682634]
+script = ExtResource("1_mgo42")
+stats = ExtResource("2_mfrst")
+
+[node name="Model" type="Node3D" parent="." unique_id=730220408]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.28, -0.55)
+
+[node name="Body" type="MeshInstance3D" parent="Model" unique_id=2123592198]
+material_override = SubResource("StandardMaterial3D_imjbj")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_nurr2")
+
+[node name="Barrel" type="MeshInstance3D" parent="Model" unique_id=845945041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.38)
+material_override = SubResource("StandardMaterial3D_e4hp8")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_of66t")
+
+[node name="Grip" type="MeshInstance3D" parent="Model" unique_id=307080632]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.12)
+material_override = SubResource("StandardMaterial3D_voj0y")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_7dh3r")
+
+[node name="Sight" type="MeshInstance3D" parent="Model" unique_id=334291166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+material_override = SubResource("StandardMaterial3D_5h4ka")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_6xoyh")
+
+[node name="Muzzle" type="Node3D" parent="Model" unique_id=377850712]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.58)
+
+[node name="Flash" type="MeshInstance3D" parent="Model/Muzzle" unique_id=1306571782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 2.2, 0, 0, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_n5x4t")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_kott0")
+
+[node name="FlashLight" type="OmniLight3D" parent="Model/Muzzle" unique_id=1834259987]
+visible = false
+light_color = Color(1, 0.8, 0.4, 1)
+light_energy = 3.0
+
+[node name="Eject" type="Node3D" parent="Model" unique_id=404009945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.05, -0.05)

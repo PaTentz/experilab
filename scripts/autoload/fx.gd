@@ -1,11 +1,12 @@
 extends Node
-## Global juice hub: hit-stop, screen-shake routing and one-shot visual effects.
-## Access from anywhere with:  const Fx := preload("res://scripts/fx.gd")  ->  Fx.instance.shake(0.3)
+## Autoload "Fx": hit-stop, screen-shake requests and one-shot visual effects.
+## Usage from anywhere:  Fx.shake(0.3)   Fx.hitstop(0.06)   Fx.kill_burst(pos, color)
 ##
 ## Performance: every mesh/material/shape used by effects is built once in _ready
 ## and shared. Only effects that fade their own alpha get a per-instance material.
 
-static var instance
+## Camera rigs listen to this instead of Fx knowing about the player.
+signal shake_requested(amount: float)
 
 const MAX_DECALS := 80
 const MAX_CASINGS := 24
@@ -31,7 +32,6 @@ var _casing_shape: BoxShape3D
 
 
 func _ready() -> void:
-	instance = self
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Effects are animated by tweens every rendered frame, so they must NOT be
 	# physics-interpolated (that would make them step at the physics rate).
@@ -110,9 +110,7 @@ func hitstop(duration: float, time_scale := 0.03) -> void:
 
 
 func shake(amount: float) -> void:
-	var p = get_tree().get_first_node_in_group("player")
-	if p != null:
-		p.add_trauma(amount)
+	shake_requested.emit(amount)
 
 
 # ---------------------------------------------------------------- helpers
@@ -241,7 +239,6 @@ func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	rb.collision_mask = 1    # world only (player is on layer 3)
 	rb.mass = 0.05
 	rb.physics_material_override = _casing_phys
-	rb.can_sleep = true
 	var m := MeshInstance3D.new()
 	m.mesh = _casing_mesh
 	m.material_override = _brass_mat

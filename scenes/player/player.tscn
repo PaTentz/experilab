@@ -1,0 +1,93 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_gmlin"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_lvxji"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/gun.tscn" id="3_p47bc"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_75vfm"]
+resource_local_to_scene = true
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0owmy"]
+shading_mode = 0
+albedo_color = Color(1, 0.75, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qek5x"]
+material = SubResource("StandardMaterial3D_0owmy")
+size = Vector3(0.07, 0.07, 0.07)
+
+[sub_resource type="Curve" id="Curve_5gtgg"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h17s1"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.95, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_je7p5"]
+material = SubResource("StandardMaterial3D_h17s1")
+size = Vector3(0.07, 0.07, 0.07)
+
+[sub_resource type="Curve" id="Curve_fm80t"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="Player" type="CharacterBody3D" unique_id=1167869221]
+collision_layer = 4
+floor_max_angle = 0.87266463
+floor_snap_length = 0.35
+script = ExtResource("1_gmlin")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2060785738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_75vfm")
+
+[node name="Head" type="Node3D" parent="." unique_id=532800809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="CameraRig" type="Camera3D" parent="Head" unique_id=969488627 node_paths=PackedStringArray("player", "head")]
+top_level = true
+current = true
+fov = 95.0
+near = 0.03
+script = ExtResource("2_lvxji")
+player = NodePath("../..")
+head = NodePath("..")
+
+[node name="Gun" parent="Head/CameraRig" unique_id=635682634 node_paths=PackedStringArray("player") instance=ExtResource("3_p47bc")]
+player = NodePath("../../..")
+
+[node name="SlideSparks" type="CPUParticles3D" parent="." unique_id=1310707161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+emitting = false
+amount = 32
+lifetime = 0.4
+mesh = SubResource("BoxMesh_qek5x")
+direction = Vector3(0, 1, 0)
+spread = 50.0
+gravity = Vector3(0, -12, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 4.0
+scale_amount_min = 0.6
+scale_amount_max = 1.4
+scale_amount_curve = SubResource("Curve_5gtgg")
+
+[node name="LandDust" type="CPUParticles3D" parent="." unique_id=705167572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+emitting = false
+amount = 20
+lifetime = 0.4
+one_shot = true
+explosiveness = 0.95
+mesh = SubResource("BoxMesh_je7p5")
+emission_shape = 1
+emission_sphere_radius = 0.4
+direction = Vector3(0, 1, 0)
+spread = 85.0
+gravity = Vector3(0, -12, 0)
+initial_velocity_min = 2.0
+initial_velocity_max = 5.0
+scale_amount_min = 0.6
+scale_amount_max = 1.4
+scale_amount_curve = SubResource("Curve_fm80t")
