@@ -76,6 +76,8 @@ var _pool3d: Array[AudioStreamPlayer3D] = []
 var _bound_player: Node
 var _bound_boss: Node
 var _bound_run: Node
+var _sound_vol := {}     ## per-sound volume (0 = muted), shown in the Lab under each category
+var _sound_pitch := {}   ## per-sound pitch
 
 
 func _ready() -> void:
@@ -117,11 +119,11 @@ func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 	_last_play[sound] = now
 	if not _streams.has(sound):
 		_streams[sound] = _build(spec)
-	var vol := volume * gain * float(get(String(spec[0]) + "_volume"))
+	var vol := volume * gain * float(get(String(spec[0]) + "_volume")) * float(_sound_vol.get(sound, 1.0))
 	if vol <= 0.001:
 		return
 	var db := linear_to_db(vol)
-	var ps := pitch * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
+	var ps := pitch * float(_sound_pitch.get(sound, 1.0)) * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
 	if at is Vector3 and get_viewport().get_camera_3d() != null:
 		var p3 := _free3d()
 		p3.stream = _streams[sound]
@@ -149,6 +151,53 @@ func _free3d() -> AudioStreamPlayer3D:
 		if not p.playing:
 			return p
 	return _pool3d[randi() % _pool3d.size()]
+
+
+# ---------------------------------------------------------------- lab: one volume + pitch per sound
+
+const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Boss sounds", "ui": "UI + run sounds"}
+
+
+func _get_property_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for cat: String in CATEGORY_TITLE:
+		out.append({"name": CATEGORY_TITLE[cat], "type": TYPE_NIL, "usage": PROPERTY_USAGE_GROUP, "hint_string": ""})
+		for sound: String in BANK:
+			if BANK[sound][0] != cat:
+				continue
+			for kind: String in ["vol", "pitch"]:
+				out.append({"name": "%s_%s" % [sound, kind], "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE,
+					"hint_string": "0,2,0.01" if kind == "vol" else "0.25,3,0.01",
+					"usage": PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_SCRIPT_VARIABLE})
+	return out
+
+
+func _get(property: StringName) -> Variant:
+	var p := String(property)
+	if p.ends_with("_vol") and BANK.has(p.trim_suffix("_vol")):
+		return float(_sound_vol.get(p.trim_suffix("_vol"), 1.0))
+	if p.ends_with("_pitch") and BANK.has(p.trim_suffix("_pitch")):
+		return float(_sound_pitch.get(p.trim_suffix("_pitch"), 1.0))
+	return null
+
+
+func _set(property: StringName, value: Variant) -> bool:
+	var p := String(property)
+	if p.ends_with("_vol") and BANK.has(p.trim_suffix("_vol")):
+		_sound_vol[p.trim_suffix("_vol")] = float(value)
+		return true
+	if p.ends_with("_pitch") and BANK.has(p.trim_suffix("_pitch")):
+		_sound_pitch[p.trim_suffix("_pitch")] = float(value)
+		return true
+	return false
+
+
+## The Lab puts a play button on these rows.
+func lab_preview_sound(prop: String) -> String:
+	for suf: String in ["_vol", "_pitch"]:
+		if prop.ends_with(suf) and BANK.has(prop.trim_suffix(suf)):
+			return prop.trim_suffix(suf)
+	return ""
 
 
 # ---------------------------------------------------------------- synth

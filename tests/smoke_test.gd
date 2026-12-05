@@ -302,6 +302,7 @@ func _initialize() -> void:
 	await _run_checks(main, player)
 	await _telemetry_checks(tel)
 	await _spindl_checks()
+	_sound_lab_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
@@ -587,3 +588,18 @@ func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
 func _hitstop_over() -> void:
 	while Engine.time_scale < 1.0:
 		await process_frame
+
+
+func _sound_lab_checks() -> void:
+	var lab = root.get_node("Lab")
+	var sfx = root.get_node("Sfx")
+	var names := []
+	for info in lab._sections["Sound"]["props"]:
+		names.append(String(info["name"]))
+	_check("sound tab: per-sound rows", names.has("shot_vol") and names.has("crack_pitch"), names.size())
+	_check("sound tab: no engine group header", not names.has("Editor Description"))
+	lab.set_value("Sound", "shot_vol", 0.0)
+	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
+	lab.set_value("Sound", "shot_vol", null)
+	_check("sound tab: reset restores 1.0", is_equal_approx(float(sfx.get("shot_vol")), 1.0))
+	_check("lab: tab buttons match tabs", lab._tab_buttons.get_child_count() == lab._tabs.get_tab_count())

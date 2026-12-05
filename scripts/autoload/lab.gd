@@ -58,6 +58,8 @@ var _panel_root: Control
 var _stats_label: Label
 var _panel_stats: Label
 var _tabs: TabContainer
+var _tab_buttons: HFlowContainer   ## every tab as a button, wrapping, so none hide in an overflow
+var _tab_group := ButtonGroup.new()
 var _preset_name: LineEdit
 var _preset_list: OptionButton
 var _mode_list: OptionButton
@@ -181,6 +183,9 @@ func _add_section(section: String, objects: Array) -> void:
 	var props: Array[Dictionary] = []
 	for info: Dictionary in (objs[0] as Object).get_property_list():
 		var usage: int = info["usage"]
+		if usage & PROPERTY_USAGE_CATEGORY:   # a class/script boundary ends any engine group (e.g. "Editor Description")
+			props.append({"name": "", "usage": PROPERTY_USAGE_CATEGORY})
+			continue
 		if usage & PROPERTY_USAGE_GROUP:
 			props.append(info)
 		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]):
@@ -189,7 +194,9 @@ func _add_section(section: String, objects: Array) -> void:
 	var cleaned: Array[Dictionary] = []
 	for i in props.size():
 		var is_group: bool = props[i]["usage"] & PROPERTY_USAGE_GROUP
-		var next_is_prop: bool = i + 1 < props.size() and not (props[i + 1]["usage"] & PROPERTY_USAGE_GROUP)
+		var next_is_prop: bool = i + 1 < props.size() and not (props[i + 1]["usage"] & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_CATEGORY))
+		if props[i]["usage"] & PROPERTY_USAGE_CATEGORY:
+			continue
 		if not is_group or next_is_prop:
 			cleaned.append(props[i])
 	props = cleaned
@@ -497,8 +504,15 @@ func _build_ui() -> void:
 	_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
 	v.add_child(_status)
 
+	_tab_buttons = HFlowContainer.new()
+	_tab_buttons.add_theme_constant_override("h_separation", 2)
+	_tab_buttons.add_theme_constant_override("v_separation", 2)
+	v.add_child(_tab_buttons)
+
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.tabs_visible = false
+	_tabs.tab_changed.connect(_sync_tab_buttons)
 	v.add_child(_tabs)
 
 
@@ -547,6 +561,9 @@ func _flash_status(text: String) -> void:
 
 func _rebuild_tabs() -> void:
 	var keep := _tabs.current_tab
+	for b in _tab_buttons.get_children():
+		_tab_buttons.remove_child(b)
+		b.queue_free()
 	for c in _tabs.get_children():
 		_tabs.remove_child(c)
 		c.queue_free()
@@ -573,8 +590,18 @@ func _rebuild_tabs() -> void:
 			note.add_theme_font_size_override("font_size", 11)
 			list.add_child(note)
 		_tabs.add_child(scroll)
+		var tb := Button.new()
+		tb.text = section
+		tb.toggle_mode = true
+		tb.button_group = _tab_group
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.add_theme_font_size_override("font_size", 13)
+		var idx := _tabs.get_tab_count() - 1
+		tb.pressed.connect(func() -> void: _tabs.current_tab = idx)
+		_tab_buttons.add_child(tb)
 	if keep >= 0 and keep < _tabs.get_tab_count():
 		_tabs.current_tab = keep
+	_sync_tab_buttons(_tabs.current_tab)
 	_refresh_all_rows()
 
 
@@ -643,6 +670,19 @@ func _make_row(section: String, info: Dictionary) -> Control:
 			row.add_child(slider)
 			row.add_child(spin)
 			set_ui = func(val: Variant) -> void: spin.set_value_no_signal(float(val))
+
+	# Sound rows get a play button.
+	var sfx_obj: Object = (_sections[section]["objects"] as Array)[0]
+	if sfx_obj.has_method("lab_preview_sound"):
+		var snd: String = sfx_obj.call("lab_preview_sound", prop)
+		if snd != "":
+			var play_b := Button.new()
+			play_b.text = "▶"
+			play_b.tooltip_text = "Play %s" % snd
+			play_b.flat = true
+			play_b.focus_mode = Control.FOCUS_NONE
+			play_b.pressed.connect(func() -> void: sfx_obj.call("play", snd))
+			row.add_child(play_b)
 
 	var reset := Button.new()
 	reset.text = "R"
@@ -716,3 +756,8 @@ func _update_stats() -> void:
 			p.call("get_horizontal_speed"), p.get("dash_charges"), Engine.time_scale, " ".join(flags)]
 	_stats_label.text = text
 	_panel_stats.text = text
+
+
+func _sync_tab_buttons(i: int) -> void:
+	if _tab_buttons != null and i >= 0 and i < _tab_buttons.get_child_count():
+		(_tab_buttons.get_child(i) as Button).button_pressed = true   # toggles the group, unpressing the old tab
