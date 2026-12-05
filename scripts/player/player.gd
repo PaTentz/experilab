@@ -35,7 +35,7 @@ signal died
 @export var gravity := 24.0
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.13
-@export var variable_jump := true       ## let go of jump early for a shorter hop
+@export var variable_jump := false      ## let go of jump early for a shorter hop
 @export var jump_cut := 0.55            ## upward speed kept when you let go early (1 = no effect)
 
 @export_group("Slide")

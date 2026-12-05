@@ -308,6 +308,8 @@ func _initialize() -> void:
 
 # Variable jump: holding jump goes higher than a quick tap.
 func _jump_checks(player) -> void:
+	_check("variable jump off by default", not player.variable_jump)
+	player.variable_jump = true
 	var peaks := []
 	for hold in [30, 3]:
 		_put(player, Vector3(0, 1, 34))
@@ -324,6 +326,7 @@ func _jump_checks(player) -> void:
 		peaks.append(peak - y0)
 	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
+	player.variable_jump = false
 
 
 func _put(player, pos: Vector3) -> void:
