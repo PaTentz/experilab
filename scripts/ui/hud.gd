@@ -15,6 +15,7 @@ var _crit := false
 var _kills := 0
 var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
+var _hurt := 0.0
 
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	if player != null:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
 		player.hit_confirmed.connect(_on_hit_confirmed)
+		player.hurt.connect(func(_amount: float) -> void: _hurt = 1.0)
 	_update_kills()
 	_update_help()
 
@@ -48,6 +50,7 @@ func _update_kills() -> void:
 
 func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta * 5.0, 0.0)
+	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
@@ -95,6 +98,10 @@ func _draw() -> void:
 		var a := sin(t * PI) * 0.3 * _streak_intensity
 		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, Color(1, 1, 1, a), s["w"])
 
+	# Hurt flash
+	if _hurt > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, 0.22 * _hurt))
+
 	# Crosshair
 	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 		draw_line(c + d * 5.0, c + d * 13.0, outline, 4.0)
@@ -130,3 +137,11 @@ func _draw() -> void:
 				draw_circle(p, 7.0, cyan)
 			elif fill > 0.0:
 				draw_arc(p, 6.0, -PI * 0.5, -PI * 0.5 + TAU * fill, 24, Color(cyan, 0.8), 2.5)
+
+	# Health bar: bottom-left, above the controls line
+	if player != null:
+		var bar := Rect2(Vector2(24.0, size.y - 78.0), Vector2(240.0, 14.0))
+		var frac := clampf(player.health / player.max_health, 0.0, 1.0)
+		draw_rect(bar.grow(2.0), outline)
+		var hp_col := Color(0.35, 1.0, 0.55).lerp(Color(1.0, 0.25, 0.3), 1.0 - frac)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)

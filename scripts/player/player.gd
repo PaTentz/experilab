@@ -10,6 +10,8 @@ signal landed(fall_speed: float)
 signal slammed(fall_speed: float)
 ## Damage this player dealt without the gun (slam, punch, parried shots) - the HUD listens.
 signal hit_confirmed(result: HitResult)
+signal hurt(amount: float)
+signal died
 
 @export_group("Run")
 @export var run_speed := 9.5          ## top ground speed (sprint speed when sprint mode is on)
@@ -74,6 +76,13 @@ signal hit_confirmed(result: HitResult)
 @export var slam_slide_ratio := 0.45     ## holding slide on landing: this much of the fall speed becomes slide speed
 @export var slam_slide_max := 24.0
 
+@export_group("Health")
+@export var max_health := 100.0
+@export var invulnerable := false
+@export var regen_delay := 3.0          ## seconds without getting hit before health refills
+@export var regen_rate := 30.0          ## health per second
+@export var hurt_knockback := 6.0
+
 @export_group("Body")
 @export var stand_height := 1.8
 @export var slide_height := 0.9
@@ -102,6 +111,7 @@ var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 var mantling := false
 var slamming := false
+var health := 100.0
 
 var _since_sprint := 99.0
 var _sprint_latched := false
@@ -118,6 +128,7 @@ var _air_vy := 0.0
 var _ground_time := 0.0
 var _wallrun_time := 0.0
 var _wallrun_cd := 0.0
+var _since_hurt := 99.0
 var _mantle_t := 0.0
 var _mantle_cd := 0.0
 var _mantle_from := Vector3.ZERO
@@ -131,6 +142,7 @@ func _ready() -> void:
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
 	dash_charges = float(dash_charges_max)
+	health = max_health
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -216,6 +228,9 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
 	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
+	_since_hurt += delta
+	if _since_hurt > regen_delay:
+		health = minf(health + regen_rate * delta, max_health)
 	dash_charges = minf(dash_charges + delta / dash_recharge, float(dash_charges_max))
 
 
@@ -403,6 +418,23 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
 
 
+# ---------------------------------------------------------------- health
+
+## Called by enemy projectiles / attacks.
+func take_hit(amount: float, from_dir: Vector3) -> void:
+	if invulnerable or mantling:
+		return
+	health = maxf(health - amount, 0.0)
+	_since_hurt = 0.0
+	var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
+	velocity += push + Vector3.UP * hurt_knockback * 0.3
+	camera.add_trauma(0.35)
+	hurt.emit(amount)
+	if health <= 0.0:
+		died.emit()
+		respawn()
+
+
 # ---------------------------------------------------------------- ground slam
 
 func _can_slam() -> bool:
@@ -535,6 +567,7 @@ func speed_fx() -> float:
 
 
 func respawn() -> void:
+	health = max_health
 	slamming = false
 	mantling = false
 	global_transform = _spawn

@@ -149,6 +149,7 @@ func _bind_scene() -> void:
 		if h != null:
 			healths.append(h)
 	_add_section("Target Health", healths)
+	_add_section("Turrets", get_tree().get_nodes_in_group("turrets"))
 	_add_section("FX", [get_node("/root/Fx")])
 	_add_section("Engine", [_engine_settings])
 	_add_section("Debug", [viz])

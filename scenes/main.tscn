@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/target.tscn" id="3_o6xl0"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_tipki"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_85g3d"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/turret.tscn" id="6_turret"]
 
 [node name="Main" type="Node3D" unique_id=972078609]
 
@@ -64,6 +65,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 10)
 
 [node name="Target11" parent="Targets" unique_id=1804660396 instance=ExtResource("3_o6xl0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 10)
+
+[node name="Turrets" type="Node3D" parent="."]
+
+[node name="TurretWest" parent="Turrets" instance=ExtResource("6_turret")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 10)
+
+[node name="TurretEast" parent="Turrets" instance=ExtResource("6_turret")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 10)
 
 [node name="Player" parent="." unique_id=1167869221 instance=ExtResource("4_tipki")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 34)

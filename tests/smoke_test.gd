@@ -26,6 +26,9 @@ func _initialize() -> void:
 	await _frames(20)
 
 	var player = main.get_node("Player")
+	# Turrets would shoot the player during movement checks; they get their own test.
+	for t in get_nodes_in_group("turrets"):
+		t.active = false
 	var hud = main.get_node("UI/Hud")
 	_check("input map", InputMap.has_action("fire") and InputMap.has_action("dash"))
 	_check("fx autoload", root.get_node_or_null("Fx") != null)
@@ -127,6 +130,31 @@ func _initialize() -> void:
 	block.queue_free()
 	player.respawn()
 	await _frames(10)
+
+	# Turret: winds up, fires a projectile that hurts and knocks back the player
+	var turret = get_nodes_in_group("turrets")[0]
+	turret.fire_interval = 0.3
+	turret.windup = 0.1
+	turret._timer = 0.2
+	turret.active = true
+	player.global_position = turret.global_position + Vector3(0, 0, 8)
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	var hp_before: float = player.health
+	var saw_projectile := false
+	for i in 60:
+		await physics_frame
+		saw_projectile = saw_projectile or get_nodes_in_group("projectiles").size() > 0
+		if player.health < hp_before:
+			break
+	turret.active = false
+	_check("turret fires", saw_projectile)
+	_check("projectile hurts player", player.health < hp_before, player.health)
+	await _frames(30)
+	for p in get_nodes_in_group("projectiles"):
+		p.queue_free()
+	player.respawn()
+	await _frames(5)
 
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
