@@ -378,6 +378,7 @@ func _boss_checks(main, player) -> void:
 			stunned = true
 			break
 	_check("charge into wall stuns", stunned, boss.state_name())
+	_check("stun feedback on", boss._stars != null and boss._stars.visible and boss.stun_left() > 0.0 and boss._eye_mat.albedo_color != boss._eye_albedo)
 	wall.queue_free()
 	pad.queue_free()
 	b = home
@@ -388,6 +389,7 @@ func _boss_checks(main, player) -> void:
 	_check("eye crit while stunned", r.crit and is_equal_approx(r.damage, 10.0 * boss.stunned_weak_multiplier), r.damage)
 	await _hitstop_over()
 	boss.force_attack(&"idle")
+	_check("stun feedback off after", not boss.stunned and not boss._stars.visible and boss.eye.scale == Vector3.ONE)
 	_put(boss, b)
 	r = boss.take_hit(10.0, boss.global_position + Vector3(0, 1.0, 1.6))
 	_check("body hit no crit", not r.crit and r.damage == 10.0)

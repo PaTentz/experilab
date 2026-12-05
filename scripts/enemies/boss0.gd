@@ -64,6 +64,12 @@ signal defeated
 @export var charge_knockback := 16.0
 @export var stun_time := 1.8
 
+@export_group("Stun Feedback")
+@export var stun_stars := true            ## dizzy stars circling its head
+@export var stun_eye_target := true       ## eye turns yellow and pulses: shoot here
+@export var stun_pop := true              ## big "STUNNED!" word when it starts
+@export var stun_bar := true              ## draining stun timer under the boss bar
+
 @onready var health: HealthComponent = $HealthComponent
 @onready var visual: Node3D = $Visual
 @onready var body_mesh: MeshInstance3D = $Visual/Body
@@ -88,6 +94,8 @@ var _telegraph: MeshInstance3D
 var _body_mat: StandardMaterial3D
 var _eye_mat: StandardMaterial3D
 var _squash: Tween
+var _stars: Node3D
+var _eye_albedo: Color
 
 const WEAK_RADIUS := 0.85
 const BODY_RADIUS := 1.6
@@ -106,6 +114,7 @@ func _ready() -> void:
 	var eye_white := eye.get_node("White") as MeshInstance3D
 	_eye_mat = (eye_white.material_override as StandardMaterial3D).duplicate()
 	eye_white.material_override = _eye_mat
+	_eye_albedo = _eye_mat.albedo_color
 	_build_telegraph()
 	_build_brain()
 
@@ -140,6 +149,9 @@ func _add_state(id: StringName, on_enter: Callable, on_update: Callable) -> void
 
 
 func _go(state: StringName) -> void:
+	if stunned:
+		stunned = false
+		_stun_fx(false)
 	_show_telegraph(false, false)
 	_t = 0.0
 	_step = 0
@@ -431,16 +443,21 @@ func _stunned_enter() -> void:
 	var tel := get_node_or_null("/root/Telemetry")
 	if tel != null:
 		tel.call("log_event", "boss_stunned")
-	_set_eye_glow(1.0)
+	_stun_fx(true)
 
 
 func _stunned_update(delta: float) -> void:
 	_t += delta
 	visual.rotation.z = sin(_t * 18.0) * 0.12 * (1.0 - _t / stun_time)
+	if _stars != null and _stars.visible:
+		_stars.rotation.y += delta * 5.0
+		for s: Node3D in _stars.get_children():
+			s.rotation += Vector3(delta * 4.0, delta * 6.0, delta * 5.0)
+	if stun_eye_target:
+		var pulse := 0.5 + 0.5 * sin(_t * 16.0)
+		_eye_mat.emission_energy_multiplier = 1.5 + pulse * 3.0
+		eye.scale = Vector3.ONE * (1.0 + pulse * 0.18)
 	if _t >= stun_time:
-		stunned = false
-		visual.rotation.z = 0.0
-		_set_eye_glow(0.0)
 		_go(&"recover")
 
 
@@ -517,6 +534,82 @@ func _pulse(to: Vector3) -> void:
 	visual.scale = to
 	_squash = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_squash.tween_property(visual, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## 0..1 of the stun still left (0 when not stunned).
+func stun_left() -> float:
+	if not stunned:
+		return 0.0
+	return clampf(1.0 - _t / maxf(stun_time, 0.01), 0.0, 1.0)
+
+
+func _stun_fx(on: bool) -> void:
+	_set_eye_glow(1.0 if on else 0.0)
+	if on and stun_eye_target:
+		_eye_mat.albedo_color = Color(1.0, 0.85, 0.1)
+		_eye_mat.emission = Color(1.0, 0.75, 0.0)
+	else:
+		_eye_mat.albedo_color = _eye_albedo
+		_eye_mat.emission = Color(1, 0.85, 0.3)
+		eye.scale = Vector3.ONE
+		visual.rotation.z = 0.0
+	if on and stun_stars:
+		if _stars == null:
+			_build_stars()
+		_stars.visible = true
+	elif _stars != null:
+		_stars.visible = false
+	if on and stun_pop:
+		_pop_word("STUNNED!")
+
+
+func _build_stars() -> void:
+	_stars = Node3D.new()
+	_stars.name = "Stars"
+	_stars.position = Vector3(0, 5.4, 0)
+	visual.add_child(_stars)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.9, 0.2)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.8, 0.1)
+	m.emission_energy_multiplier = 2.0
+	var box := BoxMesh.new()
+	box.size = Vector3(0.38, 0.38, 0.38)
+	for i in 4:
+		var star := Node3D.new()   # two crossed squares = 8-point star
+		var a := TAU * i / 4.0
+		star.position = Vector3(cos(a), sin(a * 2.0) * 0.15, sin(a)) * 1.5
+		for r in [0.0, PI / 4.0]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = box
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.rotation.z = r
+			star.add_child(mi)
+		_stars.add_child(star)
+
+
+func _pop_word(text: String) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 160
+	l.outline_size = 32
+	l.pixel_size = 0.005
+	l.modulate = Color(1.0, 0.9, 0.2)
+	l.outline_modulate = Color(0.25, 0.05, 0.3)
+	l.top_level = true
+	add_child(l)
+	l.global_position = global_position + Vector3.UP * 7.2
+	l.scale = Vector3.ONE * 0.2
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE * 1.25, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector3.ONE, 0.1)
+	tw.tween_interval(0.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
 
 
 func _set_eye_glow(g: float) -> void:

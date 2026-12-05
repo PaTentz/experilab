@@ -51,10 +51,17 @@ func _draw() -> void:
 	if _run.boss != null:
 		var mark_x := bar.position.x + bar.size.x * float(_run.boss.get("phase2_at"))
 		draw_line(Vector2(mark_x, bar.position.y - 4), Vector2(mark_x, bar.end.y + 4), Color(1, 1, 1, 0.9), 2.0)
-	var name_txt := _run.boss_label()
+	_text(font, Vector2(bar.position.x, bar.position.y - 8), _run.boss_label(), 18, Color(1, 1, 1, 0.95))
 	if _run.boss != null and bool(_run.boss.get("stunned")):
-		name_txt += "  ·  STUNNED — HIT THE EYE!"
-	_text(font, Vector2(bar.position.x, bar.position.y - 8), name_txt, 18, Color(1, 1, 1, 0.95))
+		var left: float = _run.boss.call("stun_left")
+		var yellow := Color(1.0, 0.85, 0.15)
+		if bool(_run.boss.get("stun_bar")):
+			var sb := Rect2(bar.position.x, bar.end.y + 5.0, bar.size.x * left, 7.0)
+			draw_rect(sb, yellow)
+		var msg := "STUNNED — HIT THE EYE!"
+		var mw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var blink := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.02)
+		_text(font, Vector2(bar.end.x - mw, bar.position.y - 8), msg, 18, Color(yellow, blink))
 
 	# --- clock
 	var clock := Run.format_time(_run.time)
