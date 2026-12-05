@@ -47,6 +47,7 @@ func _register() -> void:
 		[cmd_boss, "boss", "Boss: boss <volley|shockwave|charge> forces an attack, boss on|off toggles its AI, boss hp <0-100> sets health %"],
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
+		[cmd_mode, "mode", "What to play: mode boss | mode arena (restarts)"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -60,6 +61,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return ["volley", "shockwave", "charge", "on", "off", "hp"])
+	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return ["boss", "arena"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -288,3 +290,12 @@ func cmd_mark(note: String = "") -> void:
 		return
 	t.call("mark", note)
 	_out("Marked: %s" % note)
+
+
+func cmd_mode(what: String) -> void:
+	var modes := {"boss": 0, "arena": 1}
+	if not modes.has(what):
+		_err("Use: mode boss | mode arena")
+		return
+	_lab().set_value("Lab", "play_mode", modes[what])
+	_out("Playing: %s" % what)

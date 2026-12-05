@@ -2,8 +2,8 @@ class_name Run
 extends Node
 ## One run = one boss fight, timed. WARMUP (3-2-1, move around) -> FIGHT (boss on,
 ## clock running) -> WON / LOST. Backspace restarts any time; on the end screen
-## jump / shoot / Enter restart too. Turn `enabled` off in the Lab for a sandbox:
-## the boss stays idle and the practice targets and turrets stay.
+## jump / shoot / Enter restart too. Pick "Arena (practice)" in the Lab's PLAY menu for
+## the practice arena: no boss, targets and turrets stay.
 
 signal state_changed(state: int)
 
@@ -11,7 +11,10 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
 const BEST_PATH := "user://best_times.json"
 
-@export var enabled := true                      ## off = sandbox (no countdown, boss idle)
+enum Mode { BOSS_RUN, ARENA }
+
+var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
+var mode := Mode.BOSS_RUN    ## chosen in the Lab (PLAY dropdown), read once at scene start
 @export var countdown := 3.0
 @export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
 @export var turrets_in_fight := false            ## keep the practice turrets around during the fight
@@ -33,6 +36,12 @@ var _save_files := true
 func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var lab := get_node_or_null("/root/Lab")
+	if lab != null:
+		mode = lab.call("effective_play_mode") as Mode
+		lab.set("scene_mode", mode)
+	if mode == Mode.ARENA:
+		_remove_boss()
 	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_setup.call_deferred()
 
@@ -45,7 +54,7 @@ func _setup() -> void:
 	if player != null:
 		player.connect("died", _on_player_died)
 	best = _load_best()
-	if enabled and boss != null:
+	if enabled and boss != null and mode == Mode.BOSS_RUN:
 		start_warmup()
 	else:
 		_set_state(State.SANDBOX)
@@ -106,7 +115,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("restart") and state != State.SANDBOX:
+	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Mode.ARENA):
 		restart()
 		return
 	if (state == State.WON or state == State.LOST) and _end_t >= end_restart_delay:
@@ -153,6 +162,14 @@ func _park(group: String) -> void:
 	for n: Node in get_tree().get_nodes_in_group(group):
 		n.get_parent().remove_child(n)
 		_parked.append(n)
+
+
+## Practice arena: no boss at all (out of every group, so nothing targets or binds it).
+func _remove_boss() -> void:
+	for b: Node in get_tree().get_nodes_in_group("boss"):
+		b.remove_from_group("boss")
+		b.remove_from_group("enemies")
+		b.queue_free()
 
 
 func _clear_group(group: String) -> void:

@@ -468,9 +468,23 @@ func _run_checks(main, player) -> void:
 	_check("restart reloads into countdown", run2 != null and run2 != run and run2.state == 1
 		and root.get_node("Fx").world().get_child_count() == 0, run2.state if run2 else null)
 
+	# Play mode (Lab PLAY menu): arena = no boss, practice stuff stays; back to boss run.
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 1)
+	await _frames(5)
+	var run3 = get_first_node_in_group("run")
+	_check("arena mode: no boss, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
+		and get_nodes_in_group("boss").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)
+	var run4 = get_first_node_in_group("run")
+	_check("back to boss run", run4 != run3 and run4.mode == 0 and run4.state == 1 and get_nodes_in_group("boss").size() == 1
+		and lab._overrides.is_empty(), [run4.mode, run4.state])
+
 
 # Run recorder: the run above must be readable from its file afterwards.
 func _telemetry_checks(tel) -> void:
+	tel.enabled = true   # the scene reloads above re-applied the Lab default (off in tests)
 	tel.mark("test")
 	await _frames(2)
 	tel._file.flush()

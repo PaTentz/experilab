@@ -19,11 +19,20 @@ const DebugViz := preload("res://scripts/lab/debug_viz.gd")
 const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
+@export_group("Game")
+@export_enum("Boss run", "Arena (practice)") var play_mode := 0:   ## what you play; changing it restarts
+	set(v):
+		play_mode = v
+		if scene_mode >= 0 and v != scene_mode:
+			_restart_scene.call_deferred()
+
 @export_group("Lab")
 @export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
 @export var pause_when_open := true
 
 var is_open := false
+## Mode the current scene was started in (set by the Run); -1 = not started yet.
+var scene_mode := -1
 
 var _use_files := true
 var _player: Node
@@ -51,6 +60,7 @@ var _panel_stats: Label
 var _tabs: TabContainer
 var _preset_name: LineEdit
 var _preset_list: OptionButton
+var _mode_list: OptionButton
 var _status: Label
 
 
@@ -131,7 +141,6 @@ func set_console_open(open: bool) -> void:
 func _bind_scene() -> void:
 	_sections.clear()
 	_section_order.clear()
-	_orig.clear()
 	if _engine_settings == null:
 		_engine_settings = EngineSettings.new()
 
@@ -187,7 +196,8 @@ func _add_section(section: String, objects: Array) -> void:
 		for info in props:
 			if not (info["usage"] & PROPERTY_USAGE_GROUP):
 				vals[info["name"]] = o.get(info["name"])
-		_orig[o.get_instance_id()] = vals
+		if not _orig.has(o.get_instance_id()):   # keep the first defaults: the Lab itself survives reloads
+			_orig[o.get_instance_id()] = vals
 	_sections[section] = {"objects": objs, "props": props}
 	_section_order.append(section)
 
@@ -441,6 +451,22 @@ func _build_ui() -> void:
 	_panel_stats.add_theme_color_override("font_color", Color(0.75, 0.75, 0.85))
 	v.add_child(_panel_stats)
 
+	var row0 := HBoxContainer.new()
+	v.add_child(row0)
+	var play := Label.new()
+	play.text = "PLAY"
+	play.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+	row0.add_child(play)
+	_mode_list = OptionButton.new()
+	_mode_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for m: String in _enum_items(_own_prop("play_mode")):
+		_mode_list.add_item(m)
+	_mode_list.item_selected.connect(func(i: int) -> void:
+		if not _syncing_ui:
+			set_value("Lab", "play_mode", i))
+	row0.add_child(_mode_list)
+	row0.add_child(_button("Restart", _restart_scene))
+
 	var row1 := HBoxContainer.new()
 	v.add_child(row1)
 	row1.add_child(_button("Reset ALL", reset_all))
@@ -472,6 +498,34 @@ func _build_ui() -> void:
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_tabs)
+
+
+## Mode to play: the saved choice wins over the live value (it is applied on bind, after the Run starts).
+func effective_play_mode() -> int:
+	return int((_overrides.get("Lab", {}) as Dictionary).get("play_mode", play_mode))
+
+
+func _restart_scene() -> void:
+	var fx := get_node_or_null("/root/Fx")
+	if fx != null:
+		fx.call("clear")
+	if get_tree().current_scene != null:
+		get_tree().reload_current_scene()
+
+
+func _own_prop(prop: String) -> Dictionary:
+	for info: Dictionary in get_property_list():
+		if info["name"] == prop:
+			return info
+	return {}
+
+
+## Item names of an @export_enum property.
+func _enum_items(info: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for part: String in String(info.get("hint_string", "")).split(",", false):
+		out.append(part.get_slice(":", 0))
+	return out
 
 
 func _button(text: String, cb: Callable) -> Button:
@@ -547,6 +601,16 @@ func _make_row(section: String, info: Dictionary) -> Control:
 			set_ui = func(val: Variant) -> void:
 				cb.set_pressed_no_signal(bool(val))
 				cb.text = "on" if bool(val) else "off"
+		TYPE_INT when int(info["hint"]) == PROPERTY_HINT_ENUM:
+			var ob := OptionButton.new()
+			ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			for item: String in _enum_items(info):
+				ob.add_item(item)
+			ob.item_selected.connect(func(i: int) -> void:
+				if not _syncing_ui:
+					set_value(section, prop, i))
+			row.add_child(ob)
+			set_ui = func(val: Variant) -> void: ob.select(int(val))
 		TYPE_COLOR:
 			var cp := ColorPickerButton.new()
 			cp.custom_minimum_size = Vector2(60, 24)
@@ -607,6 +671,10 @@ func _range_for(def: Variant, info: Dictionary, is_int: bool) -> Vector3:
 
 
 func _refresh_row(section: String, prop: String) -> void:
+	if section == "Lab" and prop == "play_mode" and _mode_list != null:
+		_syncing_ui = true
+		_mode_list.select(effective_play_mode())
+		_syncing_ui = false
 	var key := "%s/%s" % [section, prop]
 	if not _rows.has(key):
 		return
