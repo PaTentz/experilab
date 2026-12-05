@@ -35,8 +35,9 @@ func _ready() -> void:
 ## Controls line follows the current sprint setting (changeable live in the Dev Lab).
 func _update_help() -> void:
 	var sprint_mode: bool = player != null and player.sprint_mode
-	var move := "SHIFT sprint   Q dash" if sprint_mode else "SHIFT/Q dash"
-	help_label.text = "WASD move   SPACE jump   CTRL/C slide   %s   LMB shoot   SPACE near wall = wall-kick   F1 dev lab   ESC free mouse" % move
+	var move := "SHIFT sprint  Q dash" if sprint_mode else "SHIFT dash"
+	var aim := "  RMB aim" if player != null and player.gun.stats.ads_enabled else ""
+	help_label.text = "WASD move  SPACE jump  CTRL slide (air: slam)  %s  LMB shoot%s  R reload  F punch/parry  F1 lab  ` console" % [move, aim]
 
 
 func _on_hit_confirmed(result: HitResult) -> void:
@@ -154,7 +155,7 @@ func _draw() -> void:
 		var bar := Rect2(Vector2(24.0, size.y - 78.0), Vector2(240.0, 14.0))
 		var frac := clampf(player.health / player.max_health, 0.0, 1.0)
 		draw_rect(bar.grow(2.0), outline)
-		var hp_col := Color(0.35, 1.0, 0.55).lerp(Color(1.0, 0.25, 0.3), 1.0 - frac)
+		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
 
 	# Ammo + active-reload bar: bottom-right

@@ -13,7 +13,7 @@ signal reloaded(perfect: bool)
 @export var stats: WeaponStats
 @export var player: Player
 @export var rest_position := Vector3(0.32, -0.28, -0.55)
-@export var aim_position := Vector3(0.0, -0.19, -0.45)   ## viewmodel spot when aiming down sights
+@export var aim_position := Vector3(0.0, -0.24, -0.66)   ## viewmodel spot when aiming down sights
 
 @onready var model: Node3D = $Model
 @onready var muzzle: Node3D = $Model/Muzzle

@@ -42,6 +42,8 @@ func _register() -> void:
 		[cmd_sprint, "sprint", "Sprint mode on/off (off = Shift dashes)"],
 		[cmd_viz, "viz", "Debug overlay on/off: viz <shots|velocity|walls|hitboxes|ground|all> [on|off]"],
 		[cmd_lab, "lab", "Open / close the Dev Lab window"],
+		[cmd_god, "god", "Toggle invulnerability"],
+		[cmd_turrets, "turrets", "Turrets on/off"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -53,6 +55,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("viz", 0, func() -> Array: return VIZ.keys() + ["all"])
 	_console.add_argument_autocomplete_source("viz", 1, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
+	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -225,6 +228,21 @@ func cmd_viz(overlay: String, state: String = "on") -> void:
 		_err("Unknown overlay '%s'. Try: %s, all" % [overlay, ", ".join(VIZ.keys())])
 		return
 	_out("viz %s %s" % [overlay, "on" if on else "off"])
+
+
+func cmd_god() -> void:
+	var on: bool = not bool(_lab().current_value("Player", "invulnerable"))
+	_lab().set_value("Player", "invulnerable", on)
+	_out("God mode %s" % ("ON" if on else "OFF"))
+
+
+func cmd_turrets(state: String = "on") -> void:
+	var on: Variant = _parse(state, TYPE_BOOL)
+	if on == null:
+		_err("Use: turrets on | turrets off")
+		return
+	_lab().set_value("Turrets", "active", on)
+	_out("Turrets %s" % ("on" if on else "off"))
 
 
 func cmd_lab() -> void:
