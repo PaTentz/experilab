@@ -13,6 +13,7 @@ extends CanvasLayer
 
 const ACTIVE_PATH := "res://lab/active.json"
 const PRESET_DIR := "res://lab/presets"
+const FOLDS_PATH := "res://lab/folds.json"   ## which Lab groups you folded (per machine)
 const PANEL_WIDTH := 480.0
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
@@ -53,6 +54,9 @@ var _save_in := -1.0
 var _poll_in := 0.5
 var _last_file_text := ""
 var _syncing_ui := false
+var _folded := {}          ## "Section/Group" -> true for folded groups
+var _fold_boxes := {}      ## "Section/Group" -> the box holding its rows
+var _fold_headers := {}    ## "Section/Group" -> its header button
 
 var _panel_root: Control
 var _stats_label: Label
@@ -80,6 +84,8 @@ func _ready() -> void:
 	if _use_files:
 		_overrides = _read_json(ACTIVE_PATH)
 		_last_file_text = _read_text(ACTIVE_PATH)
+		for k: Variant in _read_json(FOLDS_PATH).get("folded", []):
+			_folded[String(k)] = true
 	_refresh_presets()
 	_set_open(false)
 
@@ -564,6 +570,58 @@ func _flash_status(text: String) -> void:
 	tw.tween_property(_status, "modulate:a", 0.0, 0.5)
 
 
+# ---------------------------------------------------------------- folding groups
+
+## Is this group (e.g. "Grapple", "Swing") folded in the Lab?
+func is_folded(section: String, group: String) -> bool:
+	return _folded.has("%s/%s" % [section, group])
+
+
+## Fold / unfold one group. Remembered (lab/folds.json) between runs.
+func set_folded(section: String, group: String, folded: bool) -> void:
+	var key := "%s/%s" % [section, group]
+	if folded:
+		_folded[key] = true
+	else:
+		_folded.erase(key)
+	if _fold_boxes.has(key) and is_instance_valid(_fold_boxes[key]):
+		(_fold_boxes[key] as Control).visible = not folded
+		_fold_title(key)
+	if _use_files:
+		_write_json(FOLDS_PATH, {"folded": _folded.keys()})
+
+
+## A group title you can click to fold, and the box its rows go in.
+func _add_fold_group(list: Control, section: String, group: String) -> VBoxContainer:
+	var key := "%s/%s" % [section, group]
+	var box := VBoxContainer.new()
+	box.visible = not _folded.has(key)
+	var h := Button.new()
+	h.flat = true
+	h.focus_mode = Control.FOCUS_NONE
+	h.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	h.add_theme_font_size_override("font_size", 13)
+	for st: String in ["font_color", "font_pressed_color", "font_focus_color"]:
+		h.add_theme_color_override(st, Color(1.0, 0.55, 0.3))
+	h.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.5))
+	h.tooltip_text = "click to fold / unfold"
+	h.pressed.connect(func() -> void: set_folded(section, group, not is_folded(section, group)))
+	list.add_child(h)
+	list.add_child(box)
+	_fold_headers[key] = h
+	_fold_boxes[key] = box
+	return box
+
+
+func _fold_title(key: String) -> void:
+	var h: Button = _fold_headers.get(key)
+	var box: Control = _fold_boxes.get(key)
+	if h == null or box == null:
+		return
+	var group := key.get_slice("/", 1).to_upper()
+	h.text = ("▸  %s   (%d)" % [group, box.get_child_count()]) if _folded.has(key) else "▾  " + group
+
+
 func _rebuild_tabs() -> void:
 	var keep := _tabs.current_tab
 	for b in _tab_buttons.get_children():
@@ -573,6 +631,8 @@ func _rebuild_tabs() -> void:
 		_tabs.remove_child(c)
 		c.queue_free()
 	_rows.clear()
+	_fold_boxes.clear()
+	_fold_headers.clear()
 	for section: String in _section_order:
 		var scroll := ScrollContainer.new()
 		scroll.name = section
@@ -580,15 +640,17 @@ func _rebuild_tabs() -> void:
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(list)
-		for info: Dictionary in _sections[section]["props"]:
+		var props: Array = _sections[section]["props"]
+		var group_box: VBoxContainer = null   # rows of the current group (folds as one)
+		# Rows above the first group get a "General" group (only in tabs that have groups).
+		var has_groups := props.any(func(p: Dictionary) -> bool: return p["usage"] & PROPERTY_USAGE_GROUP)
+		if has_groups and not props.is_empty() and not (props[0]["usage"] & PROPERTY_USAGE_GROUP):
+			group_box = _add_fold_group(list, section, "General")
+		for info: Dictionary in props:
 			if info["usage"] & PROPERTY_USAGE_GROUP:
-				var h := Label.new()
-				h.text = String(info["name"]).to_upper()
-				h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
-				h.add_theme_font_size_override("font_size", 13)
-				list.add_child(h)
+				group_box = _add_fold_group(list, section, String(info["name"]))
 			else:
-				list.add_child(_make_row(section, info))
+				(group_box if group_box != null else list).add_child(_make_row(section, info))
 		if (_sections[section]["objects"] as Array).size() > 1:
 			var note := Label.new()
 			note.text = "(applies to all %d)" % (_sections[section]["objects"] as Array).size()
@@ -608,6 +670,8 @@ func _rebuild_tabs() -> void:
 		_tabs.current_tab = keep
 	_sync_tab_buttons(_tabs.current_tab)
 	_refresh_all_rows()
+	for key: String in _fold_boxes:
+		_fold_title(key)
 
 
 func _make_row(section: String, info: Dictionary) -> Control:

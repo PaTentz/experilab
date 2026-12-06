@@ -50,6 +50,16 @@ func _initialize() -> void:
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
 	var lab = root.get_node("Lab")
 	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())
+	# Groups fold (open by default) and stay folded when the tabs are rebuilt (scene reload).
+	var gbox = lab._fold_boxes.get("Grapple/Swing")
+	var open_default: bool = gbox != null and gbox.visible and not lab.is_folded("Grapple", "Swing")
+	lab.set_folded("Grapple", "Swing", true)
+	var hidden: bool = not gbox.visible and lab._fold_headers["Grapple/Swing"].text.begins_with("▸")
+	lab._rebuild_tabs()
+	var kept: bool = not lab._fold_boxes["Grapple/Swing"].visible and lab._rows.has("Grapple/swing_mode")
+	lab.set_folded("Grapple", "Swing", false)
+	_check("lab: groups open by default, fold, stay folded on rebuild", open_default and hidden and kept \
+		and lab._fold_boxes["Grapple/Swing"].visible, [open_default, hidden, kept])
 	lab.set_value("Weapon", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Weapon"]["damage"] == 50.0)
 	lab.reset_all()
