@@ -164,7 +164,7 @@ func _build_settings(parent: Control) -> void:
 	title.add_theme_constant_override("outline_size", 14)
 	_settings_box.add_child(title)
 	_slider_row("mouse sensitivity", "mouse_sensitivity", func(v: float) -> String: return "%.2fx" % v)
-	_slider_row("aim sensitivity (vs not aiming)", "ads_sensitivity", func(v: float) -> String: return "%.2fx" % v)
+	_slider_row("aim sensitivity", "ads_sensitivity", func(v: float) -> String: return "%.2fx" % v)
 	_check_row("invert mouse up / down", "invert_y")
 	_slider_row("field of view", "field_of_view", func(v: float) -> String: return "%d°" % roundi(v))
 	_check_row("sound", "sound")

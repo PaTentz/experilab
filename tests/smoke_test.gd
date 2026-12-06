@@ -1059,10 +1059,14 @@ func _sound_lab_checks() -> void:
 	st.set_value("field_of_view", 110.0)
 	st.set_value("invert_y", true)
 	st.set_value("volume", 0.5)
-	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.ads_sensitivity, 0.5) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y \
+	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.ads_sensitivity_scale, 0.5) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y_setting \
 		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5))
 	st.reset()
-	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.ads_sensitivity, 0.85) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y
+	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.ads_sensitivity_scale, 1.0) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y_setting
+	# Every Settings item has its Lab twin (the tuning it scales or flips).
+	for k in ["mouse_sensitivity", "ads_sensitivity", "invert_y"]:
+		back_to_default = back_to_default and lab._rows.has("Player/" + k)
+	back_to_default = back_to_default and lab._rows.has("Camera/base_fov") and lab._rows.has("Sound/enabled") and lab._rows.has("Sound/volume")
 	var pause = root.get_node("Pause")
 	pause.set_open(true)
 	pause.show_settings(true)
@@ -1072,7 +1076,7 @@ func _sound_lab_checks() -> void:
 	pause._unhandled_input(esc)
 	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
 	pause.set_open(false)
-	_check("settings: sensitivity, aim sensitivity, fov, invert, volume apply and reset; esc on the page goes back", applied and back_to_default and esc_back and not paused,
+	_check("settings: sensitivity, aim sensitivity, fov, invert, volume apply and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
 		[pl.sensitivity_scale, pl.camera.fov_offset, esc_back])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
 	var tel = root.get_node("Telemetry")

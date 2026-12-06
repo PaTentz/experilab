@@ -128,10 +128,12 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 
 @export_group("Input")
 @export var mouse_sensitivity := 0.0022
+@export var ads_sensitivity := 0.85     ## aimed: on-screen turn speed vs hip-fire, zoom-matched (1 = the same, lower = slower, steadier)
+@export var invert_y := false
 ## Pause menu settings (not Lab knobs): scale / flip on top of the tuning.
 var sensitivity_scale := 1.0
-var ads_sensitivity := 0.85   ## aimed: on-screen turn speed vs hip-fire (1 = the same, lower = slower, steadier)
-var invert_y := false
+var ads_sensitivity_scale := 1.0
+var invert_y_setting := false
 
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
@@ -213,7 +215,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		var sens := mouse_sensitivity * look_scale() * sensitivity_scale
 		rotate_y(-rel.x * sens)
-		head.rotation.x = clampf(head.rotation.x - rel.y * sens * (-1.0 if invert_y else 1.0), deg_to_rad(-89.0), deg_to_rad(89.0))
+		head.rotation.x = clampf(head.rotation.x - rel.y * sens * (-1.0 if invert_y != invert_y_setting else 1.0), deg_to_rad(-89.0), deg_to_rad(89.0))
 		camera.add_look_delta(rel.x)
 		gun.add_sway(rel)
 	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -231,7 +233,7 @@ func look_scale() -> float:
 	var z := lerpf(1.0, gun.stats.ads_zoom, a)
 	var f := deg_to_rad(camera.fov) * 0.5
 	var match_zoom := tan(f) / tan(minf(f / z, deg_to_rad(89.0)))
-	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity, a)
+	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity * ads_sensitivity_scale, a)
 
 
 func _physics_process(delta: float) -> void:
