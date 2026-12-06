@@ -40,6 +40,9 @@ const BANK := {
 	"slam": ["player", 0.0, {"w": "sine", "f0": 95.0, "f1": 35.0, "dur": 0.45, "vol": 0.75}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.15}],
 	"hurt": ["player", 0.1, {"w": "saw", "f0": 190.0, "f1": 90.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.1, "vol": 0.25, "lp": 0.4}],
 	"death": ["player", 0.0, {"w": "saw", "f0": 320.0, "f1": 55.0, "dur": 0.7, "vol": 0.5, "vib": 7.0, "vd": 0.05}],
+	"hook_fire": ["player", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.5, "a": 0.01}, {"w": "square", "f0": 900.0, "f1": 1600.0, "dur": 0.1, "vol": 0.12}],
+	"hook_hit": ["player", 0.0, {"w": "square", "f0": 1700.0, "f1": 1200.0, "dur": 0.05, "vol": 0.25}, {"w": "sine", "f0": 220.0, "f1": 110.0, "dur": 0.12, "vol": 0.35}],
+	"hook_release": ["player", 0.0, {"w": "sine", "f0": 600.0, "f1": 300.0, "dur": 0.08, "vol": 0.18}],
 	# boss (positional)
 	"windup": ["boss", 0.0, {"w": "sine", "f0": 220.0, "f1": 820.0, "dur": 0.5, "vol": 0.35, "a": 0.05}],
 	"windup_low": ["boss", 0.0, {"w": "saw", "f0": 90.0, "f1": 260.0, "dur": 0.5, "vol": 0.3, "a": 0.05}],
@@ -308,6 +311,11 @@ func _bind() -> void:
 	if melee != null:
 		melee.connect("punched", func() -> void: play("punch"))
 		melee.connect("parried", func(_n: int) -> void: play("parry"))
+	var hook: Node = player.get("grapple")
+	if hook != null:
+		hook.connect("fired", func() -> void: play("hook_fire"))
+		hook.connect("attached", func(_d: float) -> void: play("hook_hit"))
+		hook.connect("released", func() -> void: play("hook_release"))
 	_bound_boss = get_tree().get_first_node_in_group("boss")
 	if _bound_boss != null:
 		var b := _bound_boss as Node3D

@@ -153,6 +153,7 @@ func _bind_scene() -> void:
 	if gun != null:
 		_add_section("Weapon", [gun.get("stats")])
 	_add_section("Melee", [p.get("melee")])
+	_add_section("Grapple", [p.get("grapple")])
 	var targets := get_tree().get_nodes_in_group("targets")
 	_add_section("Targets", targets)
 	var healths: Array = []

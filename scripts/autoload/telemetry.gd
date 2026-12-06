@@ -160,6 +160,9 @@ func _bind() -> void:
 		_count("heals_wasted")
 		log_event("heal_wasted"))
 	_player.connect("dodged", func() -> void: _count("dodges"))
+	var hook: Node = _player.get("grapple")
+	if hook != null:
+		hook.connect("attached", func(d: float) -> void: _count("grapples"); log_event("grapple", {"dist": snappedf(d, 0.1)}))
 	_player.connect("slammed", func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
 	_player.connect("hit_confirmed", func(r: Object) -> void: _count("other_hits"); _count("other_dmg", float(r.get("damage"))))
 	var gun: Node = _player.get("gun")

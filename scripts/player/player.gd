@@ -92,7 +92,7 @@ signal dodged                  ## a hit passed through dash i-frames
 
 @export_group("Souls rules")
 @export var souls_rules := false        ## experiment: no regen, a few drinkable heals, one slower dash with i-frames
-@export_range(0, 10) var heals := 3     ## heals per fight (E)
+@export_range(0, 10) var heals := 3     ## heals per fight (X)
 @export var heal_amount := 50.0
 @export var heal_time := 0.8            ## drinking: slowed, can't shoot or dash; the heal lands at the end
 @export var heal_move_mult := 0.35      ## walk speed while drinking (x run speed)
@@ -115,6 +115,7 @@ signal dodged                  ## a hit passed through dash i-frames
 @onready var camera: CameraRig = $Head/CameraRig
 @onready var gun: Gun = $Head/CameraRig/Gun
 @onready var melee: Melee = $Head/CameraRig/Melee
+var grapple: Grapple   ## built in _ready (hold E)
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -169,6 +170,9 @@ func _ready() -> void:
 	dash_charges = float(dash_max())
 	heals_left = heals
 	health = max_health
+	grapple = Grapple.new()
+	grapple.name = "Grapple"
+	add_child(grapple)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -217,8 +221,13 @@ func _physics_process(delta: float) -> void:
 		_start_dash(hvel, wish)
 	_update_heal(delta)
 
+	if grapple.is_pulling() and Input.is_action_just_pressed("jump"):
+		grapple.jump_release()
 	if is_dashing():
 		hvel = _dash_move(delta)
+	elif grapple.is_pulling():
+		_launch_t = maxf(_launch_t, 0.05)   # being reeled in counts as airborne (no ground friction)
+		hvel = grapple.pull(delta, wish)
 	else:
 		hvel = _move(delta, on_floor, hvel, wish)
 		if is_healing():   # drinking: you can barely walk
@@ -274,6 +283,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 
 func _start_dash(hvel: Vector3, wish: Vector3) -> void:
 	slamming = false
+	grapple.release()
 	dash_charges -= 1.0
 	_dash_timer = dash_time
 	pre_dash_speed = hvel.length()
@@ -555,6 +565,7 @@ func _can_slam() -> bool:
 
 func _start_slam() -> void:
 	slamming = true
+	grapple.release()
 	wallrunning = false
 	velocity.x *= slam_keep_horizontal
 	velocity.z *= slam_keep_horizontal
@@ -622,6 +633,7 @@ func _try_mantle(wish: Vector3) -> bool:
 	_mantle_dir = wish
 	_mantle_speed_in = Vector2(velocity.x, velocity.z).length()
 	mantling = true
+	grapple.release()
 	velocity = Vector3.ZERO
 	wallrunning = false
 	camera.land_impulse(5.0)

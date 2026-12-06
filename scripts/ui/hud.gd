@@ -46,7 +46,7 @@ func _update_help() -> void:
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · Q dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	help_label.text = "WASD move · SPACE jump · CTRL slide/slam · %s · LMB shoot%s · R reload · F punch · BKSP restart · F9 mark · F1 lab · ` console" % [move, aim]
+	help_label.text = "WASD move · SPACE jump · CTRL slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · F9 mark · F1 lab · ` console" % [move, aim]
 
 
 func _on_hit_confirmed(result: HitResult) -> void:
@@ -125,6 +125,16 @@ func _draw() -> void:
 		draw_line(c + d * 5.0, c + d * 13.0, outline, 4.0)
 		draw_line(c + d * 5.0, c + d * 13.0, Color(1, 1, 1, 0.95), 2.0)
 
+	# Grapple: amber ring on the crosshair when something is in hook range
+	if player != null and player.grapple != null and player.grapple.enabled:
+		var g: Grapple = player.grapple
+		var amber := Color(1.0, 0.75, 0.25)
+		if g.aim_hit and g.cooldown_left() <= 0.0:
+			draw_arc(c, 19.0, 0.0, TAU, 32, outline, 4.0)
+			draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.9), 2.0)
+		elif g.is_pulling():
+			draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.5), 2.0)
+
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0
@@ -183,7 +193,7 @@ func _draw() -> void:
 		_draw_ammo(outline)
 
 
-## Souls rules: one flask per heal left (orange), the one being drunk fills up, "E" hint.
+## Souls rules: one flask per heal left (orange), the one being drunk fills up, "X" hint.
 func _draw_heals(bar: Rect2, outline: Color) -> void:
 	var amber := Color(1.0, 0.65, 0.15)
 	var font := get_theme_default_font()
@@ -198,7 +208,7 @@ func _draw_heals(bar: Rect2, outline: Color) -> void:
 			draw_arc(c, 5.0, -PI * 0.5, -PI * 0.5 + TAU * player.heal_progress(), 20, amber, 3.0)
 		else:
 			draw_circle(c, 6.0, Color(1, 1, 1, 0.15))
-	var hint := "E heal" if player.heals_left > 0 else "no heals"
+	var hint := "X heal" if player.heals_left > 0 else "no heals"
 	draw_string_outline(font, Vector2(x + float(player.heals) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
 	draw_string(font, Vector2(x + float(player.heals) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
 

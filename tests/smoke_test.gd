@@ -296,6 +296,7 @@ func _initialize() -> void:
 
 	await _jump_checks(player)
 	await _souls_checks(player)
+	await _grapple_checks(player)
 	await _boss_checks(main, player)
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
@@ -882,3 +883,57 @@ func _souls_checks(player) -> void:
 	player.health = player.max_health
 	player.invulnerable = inv
 	await _frames(15)
+
+
+# Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
+func _grapple_checks(player) -> void:
+	var g = player.grapple
+	_check("grapple: on the player", g != null and g.enabled)
+	g.hold_to_hang = false   # the test fires from code, not by holding E
+	var box := _test_box(Vector3(-30, 7, 18), Vector3(4, 1, 4))
+	_put(player, Vector3(-30, 0.05, 30))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(7.0 - 1.6, 12.0)
+	await _frames(3)
+	_check("grapple: crosshair sees the block", g.aim_hit)
+	var start: Vector3 = player.global_position
+	_check("grapple: fires", g.fire())
+	var hooked := false
+	var top := 0.0
+	var fastest := 0.0
+	for i in 120:
+		await physics_frame
+		hooked = hooked or g.is_pulling()
+		top = maxf(top, player.global_position.y)
+		fastest = maxf(fastest, player.velocity.length())
+		if hooked and not g.is_pulling():
+			break
+	var moved: float = Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
+	_check("grapple: reels you up to the block", hooked and top > 3.0 and moved > 5.0, [hooked, top, moved])
+	_check("grapple: releases near the anchor, keeping speed", not g.is_pulling() and fastest > 15.0, fastest)
+	# Jump off the rope: upward kick.
+	_put(player, Vector3(-30, 0.05, 30))
+	await _frames(int(g.cooldown * 60.0) + 15)
+	g.fire()
+	for i in 30:
+		await physics_frame
+		if g.is_pulling():
+			break
+	await _frames(3)
+	g.jump_release()
+	_check("grapple: jump releases with a kick", not g.is_pulling() and player.velocity.y >= g.jump_release_up - 0.5, player.velocity.y)
+	# A miss (sky) flies out and comes back without hooking.
+	box.queue_free()
+	_put(player, Vector3(-30, 0.05, 30))
+	player.head.rotation.x = deg_to_rad(80)
+	await _frames(int(g.cooldown * 60.0) + 15)
+	g.fire()
+	var ever := false
+	for i in 60:
+		await physics_frame
+		ever = ever or g.is_pulling()
+	_check("grapple: a miss comes back", not ever and g.state == g.IDLE, g.state)
+	player.head.rotation.x = 0.0
+	g.hold_to_hang = true
+	_put(player, Vector3(0, 0.05, 34))
+	await _frames(5)
