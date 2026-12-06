@@ -2222,8 +2222,14 @@ func _sword_checks(player) -> void:
 	await _frames(int(sw.combo_window * 60.0) + 6)
 	sw.slash()
 	_check("combo starts over after a pause", sw.step == 0, sw.step)
+	await _frames(int(sw.hit_end * 60.0))
+	await _hitstop_over()
+	var view: Vector3 = player.camera.melee_view
+	_check("the view rolls with the cut", absf(view.z) > 0.01, view)
 	await _frames(int(sw._swing_len * 60.0) + int(sw.combo_window * 60.0) + 6)
 	await _hitstop_over()
+	view = player.camera.melee_view
+	_check("...and settles back after it", view.length() < 0.002, view)
 	# Lunge: out of reach but in lunge range, straight ahead -> carried in, and it connects.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -5.4)

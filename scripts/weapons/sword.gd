@@ -83,6 +83,13 @@ signal blocked(perfect: bool)                ## a body hit landed on the guard
 @export var trail_time := 0.13          ## seconds the arc lingers
 @export var sparks := true              ## sparks where the blade connects
 
+@export_group("Motion")
+@export var swing_camera := 1.0         ## the view rolls / turns with each cut (0 = only the blade moves)
+@export var recover_time := 0.22        ## seconds the blade takes to swing back up to rest after a cut
+@export var carry_pose := true          ## at speed the blade trails low at your side, ready
+@export var speed_tempo := 0.15         ## swings get this much quicker at top speed (0.15 = 15%)
+@export var speed_trail := 0.8          ## the trail lasts this much longer and runs wider at top speed
+
 const STEP_NAMES := ["right", "left", "overhead"]
 
 var step := 0                  ## the slash in progress / last one (0 = combo start)
@@ -120,6 +127,11 @@ var _trail_node: MeshInstance3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
 var _pose_xf := Transform3D()
 var _bob_t := 0.0
+var _from_hand := Vector3.ZERO  ## where the blade was when this slash began (a chained cut starts there)
+var _from_dir := Vector3.UP
+var _end_hand := Vector3.ZERO   ## where the last cut finished (the recovery arcs back from there)
+var _end_dir := Vector3.UP
+var _view := Vector3.ZERO       ## the camera offset the swing is easing toward / at
 
 
 func _ready() -> void:
@@ -234,7 +246,9 @@ func slash() -> void:
 	var carry := _since_end <= combo_window or swinging()
 	step = (step + 1) % maxi(combo_hits, 1) if carry and since_swing < 90.0 else 0
 	var finisher := is_finisher()
-	_swing_len = swing_time * (finisher_time_mult if finisher else 1.0)
+	_swing_len = swing_time * (finisher_time_mult if finisher else 1.0) * (1.0 - clampf(speed_tempo, 0.0, 0.9) * heat())
+	_from_hand = _pose_xf.origin if _pose_xf != Transform3D() else REST_POS
+	_from_dir = _pose_xf.basis.y if _pose_xf != Transform3D() else REST_DIR
 	_swing_t = 0.0
 	since_swing = 0.0
 	_hit_list.clear()
@@ -249,7 +263,6 @@ func slash() -> void:
 		lunged.emit()
 	_trail_pts.clear()
 	var cam: CameraRig = player.camera
-	cam.add_recoil(-0.01 if finisher else 0.0, 0.012 * (1.0 if step % 2 == 0 else -1.0))
 	cam.add_trauma(0.06 if finisher else 0.03)
 	swung.emit(step, _power)
 
@@ -587,8 +600,15 @@ const SWINGS := [
 	# finisher: blade held across, cleaving top to bottom
 	[[Vector3(0.2, 0.36, -0.36), Vector3(-0.5, 0.75, 0.4)], [Vector3(0.15, 0.08, -0.56), Vector3(-0.95, 0.05, -0.3)], [Vector3(0.05, -0.42, -0.46), Vector3(-0.8, -0.45, -0.2)]],
 ]
-const REST_DIR := Vector3(0.18, 0.9, -0.4)
-const REST_POS := Vector3(0.34, -0.36, -0.52)
+# At rest the blade leans forward up the bottom-right diagonal, clear of the crosshair.
+const REST_DIR := Vector3(0.3, 0.6, -0.74)
+const REST_POS := Vector3(0.32, -0.38, -0.48)
+# At speed it trails low at your side, edge forward, running off the right of the screen.
+const CARRY_DIR := Vector3(0.8, 0.12, 0.05)
+const CARRY_POS := Vector3(0.26, -0.22, -0.5)
+const RECOVER_LIFT := Vector3(0.04, 0.16, 0.06)   ## the way back to rest bows up and in
+# How the view follows each cut: [pitch, yaw, roll] in degrees.
+const VIEW_KICK := [Vector3(-0.4, 1.2, 2.6), Vector3(-0.4, -1.2, -2.6), Vector3(-2.2, 0.0, 0.6)]
 const GUARD_DIR := Vector3(-1.0, 0.22, -0.12)
 const GUARD_POS := Vector3(0.3, -0.17, -0.5)
 
@@ -622,41 +642,72 @@ func _process(delta: float) -> void:
 	if not show:
 		_trail_pts.clear()
 		_trail_mesh.clear_surfaces()
+		_view = Vector3.ZERO
+		if player != null and player.camera != null:
+			player.camera.melee_view = Vector3.ZERO
 		return
 	var g: Gun = player.gun
-	# Pose: rest, a slash along its keys, or the guard across the body.
-	var xf := Transform3D(_blade_basis(REST_DIR, Vector3(-1.0, 0.2, 0.0)), REST_POS)
+	var hs := player.get_horizontal_speed()
+	# Base pose: rest, blending into the low carry as you pick up speed.
+	var carry := smoothstep(player.run_speed * 0.95, player.run_speed * 1.7, hs) if carry_pose else 0.0
+	var base_hand := REST_POS.lerp(CARRY_POS, carry)
+	var base_dir := REST_DIR.normalized().lerp(CARRY_DIR.normalized(), carry).normalized()
+	var xf := Transform3D(_blade_basis(base_dir, Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)), base_hand)
 	var cutting := false
+	var view_want := Vector3.ZERO
+	var recovering := false
 	if swinging():
 		var keys: Array = SWINGS[2] if is_finisher() else SWINGS[step % 2]
+		var kick: Vector3 = VIEW_KICK[2] if is_finisher() else VIEW_KICK[step % 2]
 		var scale_t := _swing_len / swing_time
 		var s := hit_start * scale_t
 		var e := hit_end * scale_t
-		if _swing_t < s:   # wind up into the first key
+		if _swing_t < s:   # wind up from wherever the blade is (rest, or the end of the last cut)
 			var k := smoothstep(0.0, 1.0, clampf(_swing_t / maxf(s, 0.001), 0.0, 1.0))
-			var tip_now := REST_POS + REST_DIR * _blade_len
+			var tip_now := _from_hand + _from_dir.normalized() * _blade_len
 			var tip_go: Vector3 = keys[0][0] + (keys[0][1] as Vector3).normalized() * _blade_len
-			xf = Transform3D(_blade_basis(REST_DIR.lerp(keys[0][1], k), tip_go - tip_now), REST_POS.lerp(keys[0][0], k))
+			xf = Transform3D(_blade_basis(_from_dir.normalized().lerp((keys[0][1] as Vector3).normalized(), k), tip_go - tip_now), _from_hand.lerp(keys[0][0], k))
+			view_want = -kick * 0.25   # a hint of the wind-up the other way
 		else:   # the cut (fast, easing out), then a little follow-through
 			var k := clampf((_swing_t - s) / maxf(e - s, 0.001), 0.0, 1.0)
 			k = 1.0 - pow(1.0 - k, 2.2)
 			if _swing_t > e:
-				k = 1.0
-			var a := _swing_key(keys, maxf(k - 0.04, 0.0))
+				k = 1.0 + 0.07 * sin(clampf((_swing_t - e) / maxf(_swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)   # follow-through drift
+			var a := _swing_key(keys, k - 0.04)
 			var b := _swing_key(keys, k)
-			var c := _swing_key(keys, minf(k + 0.04, 1.0))
+			var c := _swing_key(keys, k + 0.04)
 			var motion: Vector3 = (c[0] + c[1] * _blade_len) - (a[0] + a[1] * _blade_len)
 			xf = Transform3D(_blade_basis(b[1], motion if motion.length() > 0.001 else Vector3(0, -1, 0)), b[0])
+			_end_hand = b[0]
+			_end_dir = b[1]
 			cutting = _swing_t <= e + 0.03
+			if _swing_t <= e + 0.04:
+				view_want = kick
 	elif guarding:
 		xf = Transform3D(_blade_basis(GUARD_DIR, Vector3(0.0, 0.25, -1.0)), GUARD_POS)
+	elif _since_end < recover_time and since_swing < 90.0:
+		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.
+		recovering = true
+		var t := smoothstep(0.0, 1.0, _since_end / maxf(recover_time, 0.001))
+		var mid := (_end_hand + base_hand) * 0.5 + RECOVER_LIFT
+		var up := Vector3(0.1, 1.0, -0.3)
+		var t2 := minf(t + 0.05, 1.0)
+		var dir := _bezier(_end_dir, up, base_dir, t).normalized()
+		var dir2 := _bezier(_end_dir, up, base_dir, t2).normalized()
+		var hand := _bezier(_end_hand, mid, base_hand, t)
+		var motion := (_bezier(_end_hand, mid, base_hand, t2) + dir2 * _blade_len) - (hand + dir * _blade_len)
+		xf = Transform3D(_blade_basis(dir, motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), hand)
+	# The view follows the cut a little (eases in fast, settles slower).
+	var view_amt := deg_to_rad(1.0) * swing_camera * (0.8 + 0.5 * heat())
+	view_want *= view_amt
+	_view = _view.lerp(view_want, 1.0 - exp(-(35.0 if view_want != Vector3.ZERO else 9.0) * delta))
+	player.camera.melee_view = _view
 	# Bob with your steps, drop away during a weapon swap.
-	var hs := player.get_horizontal_speed()
 	if player.is_on_floor():
 		_bob_t += delta * hs * 1.1
 	var bob := Vector3(sin(_bob_t) * 0.01, -absf(cos(_bob_t)) * 0.012, 0.0) * clampf(hs / player.run_speed, 0.0, 1.5)
 	xf.origin += bob + Vector3(0.0, -0.45, 0.1) * g._swap_pose + Vector3(0.0, -player.camera.land_dip * 0.3, 0.0)
-	var k_follow := 1.0 - exp(-(70.0 if swinging() else 16.0) * delta)
+	var k_follow := 1.0 - exp(-(70.0 if swinging() else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_pivot.transform = _pose_xf
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
@@ -672,16 +723,17 @@ func _process(delta: float) -> void:
 func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 	for p: Array in _trail_pts:
 		p[2] = float(p[2]) + delta
-	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < trail_time)
+	var life_t := trail_time * (1.0 + speed_trail * heat())
+	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < life_t)
 	if trail and cutting:
 		var b := _pose_xf.basis
-		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * 0.3, _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
+		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
 	_trail_mesh.clear_surfaces()
 	if _trail_pts.size() < 2:
 		return
 	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for p: Array in _trail_pts:
-		var life := 1.0 - float(p[2]) / maxf(trail_time, 0.01)
+		var life := 1.0 - float(p[2]) / maxf(life_t, 0.01)
 		var a := life * life * (0.75 if _power < 1.5 else 0.9)
 		_trail_mesh.surface_set_color(Color(col, 0.0))   # clear at the inside, bright at the tip
 		_trail_mesh.surface_add_vertex(p[0])
