@@ -104,6 +104,7 @@ func _physics_process(delta: float) -> void:
 				_explode(hit_at, 1.6)
 				return
 	else:
+		Combat.zone_sphere(to, radius)
 		var player := get_tree().get_first_node_in_group("player") as Node3D
 		if player != null:
 			var feet := player.global_position

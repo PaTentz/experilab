@@ -187,6 +187,9 @@ func _physics_process(delta: float) -> void:
 			s = WARN
 		if s == HOT and _state[i] != HOT:
 			newly_hot = true
+		if s == HOT and Combat.zones_on:
+			var ts := tile_size()
+			Combat.zone_box(to_global(tile_center(Vector2i(i % grid, i / grid))) + Vector3.UP * floor_height * 0.5, Vector3(ts, floor_height, ts))
 		var safe := s == COOL and _clock < _safe_until[i]
 		_state[i] = s
 		var m := _tiles[i]

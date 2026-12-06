@@ -650,13 +650,39 @@ func _spindl_checks() -> void:
 	var p0: Vector3 = boss.global_position
 	player.invulnerable = false
 	player.health = player.max_health
+	var zones_off := Combat.live_zones().is_empty() and not Combat.zones_on
+	lab.viz.show_attack_zones = true
+	lab.viz.attack_timeline = true
 	_put(player, p0 + Vector3(0, 0, 6))
 	boss.force_attack(&"ricochet")
 	var hurt := false
+	var zone_seen := false
 	for i in 160:
 		await physics_frame
 		hurt = hurt or player.health < player.max_health
+		zone_seen = zone_seen or Combat._zones.any(func(z: Dictionary) -> bool: return z["k"] == "cyl")
 	_check("spindl ricochet moves and hits", hurt and boss.global_position.distance_to(p0) > 3.0, player.health)
+	var kinds := {}
+	var labels := []
+	for s: Array in lab.viz.timeline:
+		kinds[s[0]] = true
+		if s[3] != "":
+			labels.append(s[3])
+	var marks: Array = lab.viz.timeline_marks.map(func(m: Array) -> StringName: return m[1])
+	_check("attack zones + timeline: off costs nothing, ricochet shows wind-up then can-hit, your hit is marked",
+		zones_off and zone_seen and kinds.has(&"windup") and kinds.has(&"hit") and labels.has("ricochet") and marks.has(&"hurt"), [kinds.keys(), labels, marks])
+	lab.viz.show_attack_zones = false
+	lab.viz.attack_timeline = false
+	var zones_now_off: bool = not Combat.zones_on and lab.viz.timeline.is_empty()
+	# F3 slow-mo: does nothing until turned on in the Lab, then toggles; turning it off resets the speed.
+	var fx = root.get_node("Fx")
+	fx.toggle_key_slowmo()
+	var inert: bool = not fx.key_slowmo() and is_equal_approx(Engine.time_scale, 1.0)
+	fx.slowmo_key = true
+	fx.toggle_key_slowmo()
+	var slow := is_equal_approx(Engine.time_scale, fx.slowmo_key_speed)
+	fx.slowmo_key = false
+	_check("slow-mo key: off by default, F3 slows, turning it off resets", inert and slow and zones_now_off and is_equal_approx(Engine.time_scale, 1.0), Engine.time_scale)
 	boss.force_attack(&"idle")
 	player.invulnerable = true
 	var c: Vector3 = boss.global_position

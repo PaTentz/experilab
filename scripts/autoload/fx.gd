@@ -21,6 +21,17 @@ const MAX_CASINGS := 24
 		if not _in_hitstop:
 			Engine.time_scale = _base_scale()
 
+@export var slowmo_key := false:          ## F3 toggles slow motion: watch a tell, learn a timing
+	set(v):
+		slowmo_key = v
+		if not v:
+			_key_slow = false
+		_apply_scale()
+@export var slowmo_key_speed := 0.3:      ## game speed while F3 slow-mo is on
+	set(v):
+		slowmo_key_speed = clampf(v, 0.05, 1.0)
+		_apply_scale()
+
 @export var finisher_enabled := true        ## boss kill: slow-mo + zoom + confetti
 @export var finisher_slowmo := 0.2          ## time scale at the start of the finisher
 @export var finisher_time := 1.4            ## real seconds to ease back to normal speed
@@ -35,6 +46,7 @@ const MAX_CASINGS := 24
 var _root: Node3D
 var _hitstop_until := 0.0
 var _in_hitstop := false
+var _key_slow := false       ## F3 slow-mo is on
 var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
 var _slowmo_tween: Tween
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
@@ -131,7 +143,34 @@ func clear() -> void:
 
 
 func _base_scale() -> float:
-	return world_time_scale * _slowmo
+	return world_time_scale * _slowmo * (slowmo_key_speed if _key_slow else 1.0)
+
+
+func _apply_scale() -> void:
+	if not _in_hitstop:
+		Engine.time_scale = _base_scale()
+
+
+## F3 slow-mo is on right now.
+func key_slowmo() -> bool:
+	return _key_slow
+
+
+func toggle_key_slowmo() -> void:
+	if not slowmo_key:
+		return
+	_key_slow = not _key_slow
+	_apply_scale()
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null:
+		tel.call("log_event", "slowmo", {"on": _key_slow})
+
+
+func _input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_F3 and slowmo_key:
+		toggle_key_slowmo()
+		get_viewport().set_input_as_handled()
 
 
 ## Boss-kill finisher: drop into slow-mo, ease back to full speed on real time,

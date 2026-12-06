@@ -304,6 +304,7 @@ func _physics_process(delta: float) -> void:
 func blob_landed(b: GloopBlob, kind: StringName) -> void:
 	cue.emit(&"boss_land" if kind == &"stomp" else &"squish")
 	Fx.shockwave(b.global_position + Vector3.UP * 0.05, b.radius + 1.0, Color(0.5, 1.0, 0.55))
+	Combat.zone_cylinder(b.global_position, b.radius + 0.7, b.global_position.y - 0.5, b.global_position.y + b.radius * 1.6, Combat.ZONE_HOLD)
 	var p := _player() as CharacterBody3D
 	if p != null:
 		var to := p.global_position - b.global_position

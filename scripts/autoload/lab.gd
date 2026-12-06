@@ -82,6 +82,7 @@ var _ab := {"on": "", "a": {}, "b": {}}   ## A/B compare: which slot you're on (
 var _ab_button: Button
 var _ab_stop: Button
 var _ab_tag: Label
+var _slow_tag: Label
 var _practice_boss := ""   ## the boss the practice pick was made for
 
 
@@ -122,6 +123,9 @@ func _process(delta: float) -> void:
 			_unstick_pause()
 
 	_update_stats()
+	_slow_tag.visible = Fx.key_slowmo()
+	if _slow_tag.visible:
+		_slow_tag.text = "slow-mo %sx   ·   F3 to stop" % String.num(Fx.slowmo_key_speed, 2)
 
 	if _save_in > 0.0:
 		_save_in -= delta
@@ -578,6 +582,11 @@ func _build_ui() -> void:
 	_ab_tag.add_theme_constant_override("shadow_offset_x", 2)
 	_ab_tag.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(_ab_tag)
+	_slow_tag = _ab_tag.duplicate() as Label   # F3 slow-mo, under the A/B tag
+	_slow_tag.offset_top = 106.0
+	_slow_tag.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	_slow_tag.visible = false
+	add_child(_slow_tag)
 
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)

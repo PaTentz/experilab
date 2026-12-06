@@ -49,6 +49,8 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_apply()
+	if not _hit:
+		Combat.zone_ring(global_position, radius - width * 0.5 - 0.4, radius + width * 0.5 + 0.4, global_position.y - ring_below, global_position.y + height)
 	if _hit:
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node3D

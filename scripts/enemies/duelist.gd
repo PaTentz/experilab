@@ -578,6 +578,7 @@ func _land() -> void:
 	cue.emit(&"boss_land")
 	Fx.shake(0.5)
 	Fx.shockwave(global_position + Vector3.UP * 0.05, leap_radius, RED)
+	Combat.zone_sphere(global_position, leap_radius, Combat.ZONE_HOLD)
 	_pulse(Vector3(1.25, 0.7, 1.25))
 	var p := _player()
 	if p != null and p.global_position.distance_to(global_position) < leap_radius:
@@ -841,6 +842,7 @@ func _stun_tick(_delta: float) -> void:
 # ---------------------------------------------------------------- player contact
 
 func _touching(r: float) -> bool:
+	Combat.zone_cylinder(global_position, r, global_position.y - 1.0, global_position.y + 2.4)
 	var p := _player()
 	if p == null:
 		return false
@@ -850,6 +852,7 @@ func _touching(r: float) -> bool:
 
 
 func _in_front(reach: float, min_dot: float) -> bool:
+	Combat.zone_sector(global_position, -global_basis.z, reach, min_dot, global_position.y - 1.0, global_position.y + 2.4)
 	var to := _flat_to_player()
 	var p := _player()
 	if p == null or to.length() > reach:

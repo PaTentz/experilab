@@ -109,6 +109,9 @@ func _draw() -> void:
 	if _run.best >= 0.0 and not (ended and _run.end_summary):
 		_text_c(font, Vector2(cx, bar.end.y + 54), "best " + Run.format_time(_run.best), 14, Color(1, 1, 1, 0.6))
 
+	if not ended:
+		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 66.0, bar.size.x, 9.0))
+
 	# --- countdown
 	if _run.state == Run.State.WARMUP:
 		var n := int(ceil(_run.warmup_left))
@@ -337,3 +340,42 @@ func _text(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
 func _text_c(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	_text(font, at - Vector2(w * 0.5, 0), t, sz, col)
+
+
+const TIMELINE_COLORS := {
+	&"windup": Color(1.0, 0.82, 0.2), &"hit": Color(1.0, 0.25, 0.25),
+	&"open": Color(0.3, 0.95, 1.0), &"rest": Color(1, 1, 1, 0.12),
+}
+
+
+## Lab "attack timeline": the boss's last few seconds, now at the right edge.
+func _draw_timeline(font: Font, r: Rect2) -> void:
+	var lab := get_node_or_null("/root/Lab")
+	var viz: Node = lab.get("viz") if lab != null else null
+	if viz == null or not bool(viz.get("attack_timeline")):
+		return
+	var span := maxf(float(viz.get("timeline_seconds")), 0.5)
+	var now := float(viz.get("timeline_clock"))
+	var x_of := func(t: float) -> float: return r.end.x - clampf((now - t) / span, 0.0, 1.0) * r.size.x
+	draw_rect(r.grow(2.0), Color(0, 0, 0, 0.55))
+	for s: Array in viz.get("timeline"):
+		var x0: float = x_of.call(s[1])
+		var x1: float = x_of.call(s[2])
+		if x1 - x0 > 0.0:
+			draw_rect(Rect2(x0, r.position.y, maxf(x1 - x0, 1.0), r.size.y), TIMELINE_COLORS.get(s[0], Color.WHITE))
+		if String(s[3]) != "" and x0 > r.position.x:
+			draw_line(Vector2(x0, r.position.y - 3.0), Vector2(x0, r.end.y + 3.0), Color(1, 1, 1, 0.8), 1.0)
+			_text(font, Vector2(x0 + 2.0, r.end.y + 15.0), String(s[3]), 12, Color(1, 1, 1, 0.8))
+	for m: Array in viz.get("timeline_marks"):
+		var x: float = x_of.call(m[0])
+		var hurt: bool = m[1] == &"hurt"
+		draw_line(Vector2(x, r.position.y - 6.0), Vector2(x, r.end.y + 6.0), Color(1, 1, 1) if hurt else Color(0.3, 1.0, 0.45), 3.0)
+	var legend := [["wind-up", &"windup"], ["can hit you", &"hit"], ["open", &"open"]]
+	# Legend on the left of the strip (the right side has the Lab tags).
+	var lx := r.position.x - 14.0
+	for i in range(legend.size() - 1, -1, -1):
+		lx -= font.get_string_size(legend[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		_text(font, Vector2(lx, r.end.y), legend[i][0], 12, TIMELINE_COLORS[legend[i][1]])
+		lx -= 12.0
+	var hint := "white = you got hit, green = dodged"
+	_text(font, Vector2(r.position.x - 14.0 - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, r.end.y + 15.0), hint, 12, Color(1, 1, 1, 0.6))

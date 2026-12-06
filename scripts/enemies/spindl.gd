@@ -247,6 +247,7 @@ func _ricochet_update(delta: float) -> void:
 func _check_contact() -> void:
 	if _contact_cd > 0.0:
 		return
+	Combat.zone_cylinder(global_position, RIM_RADIUS + 0.5, global_position.y - 1.0, global_position.y + 3.0)
 	var p := _player()
 	if p == null:
 		return

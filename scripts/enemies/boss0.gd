@@ -225,6 +225,7 @@ func _charge_update(delta: float) -> void:
 func _check_charge_hit() -> void:
 	if _charge_hit:
 		return
+	Combat.zone_cylinder(global_position, BODY_RADIUS + 0.6, global_position.y - 1.0, global_position.y + 4.0)
 	var p := _player()
 	if p == null:
 		return

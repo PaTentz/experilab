@@ -39,3 +39,57 @@ static func closest_point(enemy: Node, to: Vector3) -> Vector3:
 static func surface_distance(enemy: Node, to: Vector3) -> float:
 	var c := hit_capsule(enemy)
 	return closest_point(enemy, to).distance_to(to) - float(c[2])
+
+
+# ---------------------------------------------------------------- attack zones
+## Every check that can hurt the player reports its shape here on the tick it runs,
+## for the Lab's hitbox view and attack timeline. Off (the default) = no cost.
+## Shapes: {"k": "cyl"/"sector"/"ring"/"sphere"/"box", ...}; y values are world heights.
+
+static var zones_on := false
+static var _zones: Array = []
+static var last_zone_tick := -1   ## physics tick of the newest check (the timeline compares it)
+const ZONE_HOLD := 0.3   ## real seconds a one-tick check (a landing, a slam) stays visible
+
+
+static func _add_zone(z: Dictionary, hold: float) -> void:
+	if not zones_on:
+		return
+	var tick := Engine.get_physics_frames()
+	var now := Time.get_ticks_msec()
+	_zones = _zones.filter(func(o: Dictionary) -> bool: return o["tick"] == tick or now < int(o["until"]))
+	z["tick"] = tick
+	last_zone_tick = tick
+	z["until"] = now + int(hold * 1000.0)
+	_zones.append(z)
+
+
+## Upright cylinder around `at` (only x/z used) between two world heights.
+static func zone_cylinder(at: Vector3, r: float, y_low: float, y_high: float, hold := 0.0) -> void:
+	_add_zone({"k": "cyl", "c": Vector3(at.x, y_low, at.z), "r": r, "h": y_high - y_low}, hold)
+
+
+## Pie slice in front: within `r`, and dot(direction to you, fwd) >= min_dot.
+static func zone_sector(at: Vector3, fwd: Vector3, r: float, min_dot: float, y_low: float, y_high: float) -> void:
+	_add_zone({"k": "sector", "c": Vector3(at.x, y_low, at.z), "f": Vector3(fwd.x, 0.0, fwd.z).normalized(), "r": r, "dot": min_dot, "h": y_high - y_low}, 0.0)
+
+
+## Flat band between two radii (shock rings).
+static func zone_ring(at: Vector3, inner: float, outer: float, y_low: float, y_high: float) -> void:
+	_add_zone({"k": "ring", "c": Vector3(at.x, y_low, at.z), "r0": maxf(inner, 0.0), "r": outer, "h": y_high - y_low}, 0.0)
+
+
+static func zone_sphere(at: Vector3, r: float, hold := 0.0) -> void:
+	_add_zone({"k": "sphere", "c": at, "r": r}, hold)
+
+
+static func zone_box(center: Vector3, size: Vector3) -> void:
+	_add_zone({"k": "box", "c": center, "s": size}, 0.0)
+
+
+## Zones checked this tick (plus held ones).
+static func live_zones() -> Array:
+	var tick := Engine.get_physics_frames()
+	var now := Time.get_ticks_msec()
+	return _zones.filter(func(o: Dictionary) -> bool: return o["tick"] == tick or now < int(o["until"]))
+

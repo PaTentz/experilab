@@ -311,6 +311,7 @@ func _on_top(p: Node3D) -> bool:
 func _check_top() -> void:
 	if stunned or _burp_cd > 0.0:
 		return
+	Combat.zone_cylinder(global_position, TOP_RADIUS + 1.0, global_position.y + TOP - 0.6, global_position.y + TOP + 1.2)
 	var p := _player() as CharacterBody3D
 	if p == null or not p.is_on_floor() or not _on_top(p):
 		return
