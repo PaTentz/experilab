@@ -92,16 +92,16 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 8)
 	center.add_child(box)
 	_main = box
 	var title := Label.new()
 	title.text = "PAUSED"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 72)
+	title.add_theme_font_size_override("font_size", 50)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3))
-	title.add_theme_constant_override("outline_size", 18)
+	title.add_theme_constant_override("outline_size", 14)
 	box.add_child(title)
 	_resume = _button(box, "Resume", func() -> void: set_open(false))
 	_button(box, "Restart run", _restart)
@@ -117,7 +117,7 @@ func _build() -> void:
 	var hint := Label.new()
 	hint.text = "Esc to resume"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	box.add_child(hint)
 	_build_settings(center)
@@ -137,8 +137,8 @@ func _build() -> void:
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(320, 56)
-	b.add_theme_font_size_override("font_size", 26)
+	b.custom_minimum_size = Vector2(260, 34)
+	b.add_theme_font_size_override("font_size", 16)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -209,12 +209,10 @@ func _build_settings(parent: Control) -> void:
 	_settings_box.add_child(row)
 	var back := _button(row, "Back", func() -> void: show_settings(false))
 	back.custom_minimum_size = Vector2(180, 34)
-	back.add_theme_font_size_override("font_size", 16)
 	var reset := _button(row, "Defaults", func() -> void:
 		_settings().call("reset")
 		_refresh_settings())
 	reset.custom_minimum_size = Vector2(180, 34)
-	reset.add_theme_font_size_override("font_size", 16)
 	var note := Label.new()
 	note.text = "saved for you on this computer"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
