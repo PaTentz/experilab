@@ -909,27 +909,50 @@ func _grapple_checks(player) -> void:
 	var g = player.grapple
 	_check("grapple: on the player", g != null and g.enabled)
 	g.hold_to_hang = false   # the test fires from code, not by holding E
-	var box := _test_box(Vector3(-30, 7, 18), Vector3(4, 1, 4))
+	var box := _test_box(Vector3(-30, 3.75, 18), Vector3(4, 7.5, 4))   # a tower: wall down to the floor
 	_put(player, Vector3(-30, 0.05, 30))
 	player.rotation.y = 0.0
-	player.head.rotation.x = atan2(7.0 - 1.6, 12.0)
+	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)   # the block's front face
 	await _frames(3)
 	_check("grapple: crosshair sees the block", g.aim_hit)
+	# Swing: after the opening yank the rope holds its length (no W = no reeling).
+	g.fire()
+	var len_at := -1.0
+	var len_end := -1.0
+	var max_over := 0.0
+	var swung := 0.0
+	for i in 70:
+		await physics_frame
+		if g.is_pulling() and g._hooked_t > g.zip_time + 0.05:
+			if len_at < 0.0:
+				len_at = g._rope_len
+			len_end = g._rope_len
+			max_over = maxf(max_over, (g.anchor - g._body_point()).length() - g._rope_len)
+			swung = maxf(swung, player.velocity.length())
+	_check("grapple swing: without W the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0, [len_at, len_end, max_over, swung])
+	g.release()
+	_put(player, Vector3(-30, 0.05, 30))
+	await _frames(int(g.cooldown * 60.0) + 15)
+	Input.action_press("move_forward")   # W reels in
 	var start: Vector3 = player.global_position
 	_check("grapple: fires", g.fire())
 	var hooked := false
 	var top := 0.0
 	var fastest := 0.0
+	var pop := -99.0
 	for i in 120:
 		await physics_frame
 		hooked = hooked or g.is_pulling()
 		top = maxf(top, player.global_position.y)
 		fastest = maxf(fastest, player.velocity.length())
 		if hooked and not g.is_pulling():
+			pop = player.velocity.y
 			break
+	Input.action_release("move_forward")
 	var moved: float = Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
 	_check("grapple: reels you up to the block", hooked and top > 3.0 and moved > 5.0, [hooked, top, moved])
 	_check("grapple: releases near the anchor, keeping speed", not g.is_pulling() and fastest > 15.0, fastest)
+	_check("grapple: arriving up a wall pops you up (clear the ledge)", pop >= g.ledge_pop - 1.0, pop)
 	# Jump off the rope: upward kick.
 	_put(player, Vector3(-30, 0.05, 30))
 	await _frames(int(g.cooldown * 60.0) + 15)
@@ -1158,6 +1181,37 @@ func _duelist_checks() -> void:
 	await _hitstop_over()
 	_check("pique: punching a broken posture is a FINISHER", is_equal_approx(hp2 - boss.health.health, boss.finisher_damage) \
 		and not boss.stunned and boss.posture == 0.0, [hp2 - boss.health.health, boss.stunned, boss.posture])
+	# Hook punch: hook it, arrive (braked, in punch range), punch = a big hit + posture.
+	boss.global_position = Vector3(6, 0.0, -20)
+	boss.force_attack(&"idle")
+	boss.posture = 0.0
+	player.invulnerable = true
+	_put(player, Vector3(6, 0.05, -8))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(1.0 - 1.6, 12.0)
+	var g = player.grapple
+	g.hold_to_hang = false
+	await _frames(int(g.cooldown * 60.0) + 5)
+	Input.action_press("move_forward")
+	var fired: bool = g.fire()
+	var was_hooked := false
+	for i in 90:
+		await physics_frame
+		was_hooked = was_hooked or g.is_pulling()
+		if was_hooked and not g.is_pulling():
+			break
+	Input.action_release("move_forward")
+	var gap: float = Combat.surface_distance(boss, player.camera.global_position)
+	_check("hook to PIQUE: arrive braked, in punch range", fired and was_hooked and gap < player.melee.reach \
+		and player.velocity.length() < 12.0, [fired, was_hooked, gap, player.velocity.length()])
+	var hp3: float = boss.health.health
+	player.melee.punch()
+	await _hitstop_over()
+	_check("hook punch: x3 damage and a posture slam", is_equal_approx(hp3 - boss.health.health, player.melee.damage * g.hook_punch_mult * boss.guard_body_mult) \
+		and boss.posture >= boss.posture_hook_punch - 0.01, [hp3 - boss.health.health, boss.posture])
+	_check("hook punch: once per hook", not g.hook_punch_ready(boss))
+	g.hold_to_hang = true
+	player.head.rotation.x = 0.0
 	# Souls rules switch on when the fight starts.
 	player.souls_rules = false
 	boss.active = true

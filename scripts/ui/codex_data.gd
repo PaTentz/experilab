@@ -51,14 +51,14 @@ static func entries() -> Array[Dictionary]:
 		["Daggers", "raises its off hand, fast knives", "PARRY them back: posture damage"],
 		["Leap", "you camp high or far: it jumps, red disc = landing", "leave the disc, JUMP the ring"],
 		["Grab", "glows RED, \"!!\"", BAD + "can't be parried or countered" + END + ": DASH. A missed grab = longest opening"],
-		["Blade spin", "spinning wall of steel", "bullets bounce back! Get close (hook in) and PUNCH to break it"]],
+		["Blade spin", "spinning wall of steel", "bullets bounce back! Hook in and PUNCH to break it (a HOOK PUNCH also slams its posture)"]],
 		"Faster, double lunges, longer combos, two dagger volleys, more grabs. Low cover stops its lunges."))
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
 		+ _row("Shift / Q", "dash") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
-		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold)") + _row("X", "heal (Souls rules only)")
+		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold; W reels in)") + _row("X", "heal (Souls rules only)")
 		+ _row("Tab", "this Codex") + _row("Esc", "pause") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting") + _row("F9", "mark a moment in the recording") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Running & jumping",
@@ -74,7 +74,9 @@ static func entries() -> Array[Dictionary]:
 	e.append(_page("Your moves", "Punch & parry",
 		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
 	e.append(_page("Your moves", "Grappling hook",
-		"Hold E: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses) and reels you in. The rope only gets shorter, so with speed you swing.\nLet go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels it."))
+		"Hold E: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). A short yank pulls you in, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
+Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage, and a big posture hit on PIQUE).
+Let go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels it."))
 	e.append(_page("Your moves", "Heals",
 		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
 	# ------------------------------------------------------------ rules

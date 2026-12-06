@@ -320,6 +320,7 @@ func _bind() -> void:
 	if melee != null:
 		melee.connect("punched", func() -> void: play("punch"))
 		melee.connect("parried", func(_n: int) -> void: play("parry"))
+		melee.connect("hook_punched", func() -> void: play("slam"))
 	var hook: Node = player.get("grapple")
 	if hook != null:
 		hook.connect("fired", func() -> void: play("hook_fire"))

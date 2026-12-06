@@ -6,6 +6,7 @@ extends Node3D
 
 signal punched
 signal parried(count: int)
+signal hook_punched   ## punched an enemy you just hooked
 
 @export var player: Player
 
@@ -111,9 +112,29 @@ func _sweep() -> void:
 		var to := closest - eye
 		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone:
 			_hit_this_punch.append(t)
+			var dmg := damage
+			var hook: Grapple = player.grapple
+			var hooked := hook != null and hook.hook_punch_ready(t)
+			if hooked:   # hooked it and punched on arrival: the big one
+				dmg *= hook.hook_punch_mult
+				hook.consume_hook_punch()
 			# Bosses that care (the Duelist) can tell a punch from a bullet.
-			var result: HitResult = t.call("take_punch", damage, Combat.center(t)) if t.has_method("take_punch") \
-					else t.call("take_hit", damage, Combat.center(t))
+			var result: HitResult
+			if hooked and t.has_method("take_hook_punch"):
+				result = t.call("take_hook_punch", dmg, Combat.center(t))
+			elif t.has_method("take_punch"):
+				result = t.call("take_punch", dmg, Combat.center(t))
+			else:
+				result = t.call("take_hit", dmg, Combat.center(t))
+			if hooked:
+				Fx.hitstop(0.12)
+				Fx.shake(0.6)
+				if t.has_method("pop_word"):
+					t.call("pop_word", "HOOK PUNCH!", Color(1.0, 0.6, 0.2))
+				hook_punched.emit()
+				var tel := get_node_or_null("/root/Telemetry")
+				if tel != null:
+					tel.call("log_event", "hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)

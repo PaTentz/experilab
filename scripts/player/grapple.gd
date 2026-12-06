@@ -28,6 +28,23 @@ signal released
 @export_range(0.0, 6.0) var aim_assist_deg := 2.5   ## cone around the crosshair that still finds a target
 @export var show_ring := false           ## amber ring on the crosshair when something is in hook range
 
+@export_group("Swing")
+@export var swing_mode := true           ## off: the old hook (reels you in the whole time)
+@export var zip_time := 0.3              ## after hooking, it yanks you in for this long...
+@export var swing_gravity := 1.0         ## ...then the rope holds its length and you swing (gravity x this)
+@export var reel_with_forward := true    ## hold W (forward) to keep reeling in while swinging
+@export var max_swing_time := 6.0        ## let go by itself after this long on the rope
+
+@export_group("Arrival")
+@export var ledge_pop := 7.0             ## reaching a hook point up a wall: kick up this fast (clears the ledge)
+@export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching an enemy: keep this much speed (land in punch range, don't fly past)
+@export var enemy_release_distance := 1.3   ## hooked an enemy: ride in this close (punch range)
+
+@export_group("Hook punch")
+@export var hook_punch := true           ## punch an enemy you hooked (on the rope or just after): a big hit
+@export var hook_punch_mult := 3.0       ## punch damage x this
+@export var hook_punch_window := 0.6     ## seconds after arriving that the punch still counts
+
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 
 var state := IDLE
@@ -40,6 +57,11 @@ var _head := Vector3.ZERO     ## hook head position (flying / retracting)
 var _rope_len := 0.0
 var _hooked_t := 0.0
 var _cd := 0.0
+var _reel_t := 0.0             ## time spent reeling (zip + W held)
+var _floor_t := 0.0            ## swinging but standing on the floor (rope slack)
+var _punch_target: Node3D     ## the enemy you hooked: a punch on it is a hook punch
+var _punch_t := 0.0           ## hook-punch window left after arriving
+var _normal := Vector3.UP       ## surface normal at the hook point
 var _rope: MeshInstance3D
 var _hook: MeshInstance3D
 var _rope_mesh: CylinderMesh
@@ -88,10 +110,24 @@ func cooldown_left() -> float:
 	return _cd
 
 
+## Is a punch on `enemy` right now a hook punch? (on the rope to it, or just arrived.)
+func hook_punch_ready(enemy: Node) -> bool:
+	if not hook_punch or enemy == null or enemy != _punch_target:
+		return false
+	return (state == HOOKED and _target == enemy) or _punch_t > 0.0
+
+
+## The punch landed: one hook punch per hook.
+func consume_hook_punch() -> void:
+	_punch_target = null
+	_punch_t = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
 	_cd = maxf(_cd - delta, 0.0)
+	_punch_t = maxf(_punch_t - delta, 0.0)
 	aim_hit = enabled and state == IDLE and not _find_target().is_empty()
 	if enabled and InputMap.has_action("grapple"):
 		if Input.is_action_just_pressed("grapple"):
@@ -139,6 +175,7 @@ func fire() -> bool:
 		_rope_len = -1.0   # a miss: flies out, comes back
 	else:
 		anchor = hit["position"]
+		_normal = hit["normal"]
 		var col := hit["collider"] as Node3D
 		if col is CharacterBody3D or col is RigidBody3D or col is AnimatableBody3D:
 			_target = col   # moving thing: the anchor rides along
@@ -153,6 +190,10 @@ func release() -> void:
 	if state == HOOKED or state == FLYING:
 		var was_hooked := state == HOOKED
 		state = RETRACTING
+		if _target != _punch_target:
+			_punch_target = null
+		elif _punch_t <= 0.0 and anchor.distance_to(_body_point()) < 6.0:
+			_punch_t = hook_punch_window   # let go of E just before arriving: still counts
 		_target = null
 		_cd = cooldown
 		if was_hooked:
@@ -175,12 +216,23 @@ func _attach() -> void:
 		return
 	state = HOOKED
 	_hooked_t = 0.0
+	_reel_t = 0.0
+	_floor_t = 0.0
 	_rope_len = (anchor - _body_point()).length()
+	_punch_target = _target if _target != null and _target.is_in_group("enemies") else null
+	_punch_t = 0.0
 	_player.slamming = false
 	_player.end_slide()
 	_player.camera.punch_fov(6.0)
 	_player.camera.add_trauma(0.15)
 	attached.emit(_rope_len)
+
+
+## Reeling in right now: the opening yank, or (swinging) W held.
+func is_reeling() -> bool:
+	if not swing_mode or _hooked_t < zip_time:
+		return true
+	return reel_with_forward and InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
 
 
 ## The player's velocity while hooked (called from Player._physics_process instead of
@@ -190,22 +242,51 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	_hooked_t += delta
 	var to := anchor - _body_point()
 	var dist := to.length()
-	if dist < release_distance or _hooked_t > max_hook_time:
+	var reeling := is_reeling()
+	if reeling:
+		_reel_t += delta
+	var on_enemy := _punch_target != null and _target == _punch_target
+	var arrive_at := enemy_release_distance if on_enemy else release_distance
+	# Pressed against the enemy counts too (hooked its head from below...).
+	var at_enemy := on_enemy and Combat.surface_distance(_target, _player.camera.global_position) < 1.2
+	if dist < arrive_at or at_enemy:
+		_arrive()
+		v = _player.velocity
+		return Vector3(v.x, 0.0, v.z)
+	# Rope went slack on the floor (swung to a stop, or hooked something low): let go.
+	_floor_t = _floor_t + delta if _player.is_on_floor() and not reeling else 0.0
+	if _reel_t > max_hook_time or _hooked_t > max_swing_time or _floor_t > 0.25:
 		release()
 		return Vector3(v.x, 0.0, v.z)
 	var dir := to / dist
-	v.y -= _player.gravity * gravity_scale * delta
-	v += dir * pull_accel * delta
+	var grav := gravity_scale if reeling else swing_gravity
+	v.y -= _player.gravity * grav * delta
+	if reeling:
+		v += dir * pull_accel * delta
 	v += wish * steer_accel * delta
 	# The rope only shortens: no moving away from the anchor past its length (= swing).
 	if dist >= _rope_len:
 		var away := -v.dot(dir)
 		if away > 0.0:
 			v += dir * away
-	_rope_len = minf(_rope_len, dist)
+	if reeling:   # reeling shortens the rope; swinging keeps its length (slack is fine)
+		_rope_len = minf(_rope_len, dist)
 	v = v.limit_length(maxf(max_speed, Vector3(v.x, 0, v.z).length()))
 	_player.velocity = v
 	return Vector3(v.x, 0.0, v.z)
+
+
+## Reached the hook point. An enemy: brake so you land in punch range (hook punch
+## window opens). A wall above you: pop up so you clear the ledge instead of sticking.
+func _arrive() -> void:
+	var v := _player.velocity
+	if _punch_target != null and _target == _punch_target:
+		v *= enemy_arrive_keep
+		_punch_t = hook_punch_window
+	elif anchor.y > _body_point().y - 0.3 and _normal.y > -0.5:   # a wall or a top, not a ceiling
+		v.y = maxf(v.y, ledge_pop)
+	_player.velocity = v
+	release()
 
 
 func _body_point() -> Vector3:

@@ -37,6 +37,7 @@ extends BossBase
 @export var posture_counter := 38.0      ## punching its lunge at impact
 @export var posture_guard_break := 30.0  ## punching through its blade spin
 @export var posture_parry := 14.0        ## a parried dagger hitting it
+@export var posture_hook_punch := 25.0   ## hooked it and punched on arrival
 @export var posture_regen_delay := 2.5   ## no posture gained for this long -> it starts draining
 @export var posture_regen := 9.0         ## drained per second
 @export var finisher_damage := 900.0     ## punch it while it kneels
@@ -756,6 +757,16 @@ func take_punch(amount: float, at: Vector3) -> HitResult:
 	elif _spinning():
 		_guard_broken()
 	return take_hit(amount, at)
+
+
+## Hooked in and punched on arrival: a punch (counters, spin breaks, finishers all
+## still work) that also slams its posture.
+func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+	var was_stunned := stunned
+	var r := take_punch(amount, at)
+	if not was_stunned and not health.is_dead:
+		_add_posture(posture_hook_punch)
+	return r
 
 
 ## A parried dagger coming back.
