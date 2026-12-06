@@ -2,7 +2,7 @@ class_name Gun
 extends Node3D
 ## Hitscan gun driven by a WeaponStats resource. Viewmodel reacts to movement,
 ## learnable recoil pattern, muzzle flash, tracers, casings and bullet holes.
-## Two weapons: the rifle and (when the Lab turns it on) a pump shotgun. 1 / 2 or the
+## Two weapons: the rifle and a pump shotgun (the Lab can turn the shotgun off). 1 / 2 or the
 ## mouse wheel swaps; `stats` is always the one in your hands, so everything that
 ## reads gun.stats (HUD, aim, recoil) follows the swap.
 
@@ -22,7 +22,7 @@ signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun
 @export var shotgun_stats: WeaponStats = preload("res://resources/weapons/shotgun.tres")
 
 @export_group("Loadout")
-@export var shotgun_enabled := false:   ## second weapon: a pump shotgun, strong up close (1 / 2 or mouse wheel to swap)
+@export var shotgun_enabled := true:    ## second weapon: a pump shotgun, strong up close (1 / 2 or mouse wheel to swap; off = rifle only)
 	set(v):
 		shotgun_enabled = v
 		if not v and weapon == SHOTGUN and is_node_ready():

@@ -283,11 +283,13 @@ func _initialize() -> void:
 		[s_still, s_run, s_back, s_crouch, crouched, s_air])
 	await _frames(40)
 
-	# Shotgun: off by default; when on, 1/2 swap with its own magazine, a cone of pellets,
-	# damage falling off with distance; turning it off puts the rifle back in your hands.
+	# Shotgun: on by default, start with the rifle; 1/2 swap with its own magazine, a cone of
+	# pellets, damage falling off with distance; the Lab can turn it off (rifle only).
+	var on_default: bool = gun.shotgun_enabled and gun.weapon == 0
+	lab.set_value("Loadout", "shotgun_enabled", false)
 	gun.switch_to(1)
-	var stays_rifle: bool = gun.weapon == 0 and not gun.swapping
-	lab.set_value("Loadout", "shotgun_enabled", true)
+	var stays_rifle: bool = on_default and gun.weapon == 0 and not gun.swapping
+	lab.set_value("Loadout", "shotgun_enabled", null)
 	gun.ammo = 7
 	gun.switch_to(1)
 	var no_fire_mid_swap: bool = not gun.try_fire()
@@ -317,7 +319,7 @@ func _initialize() -> void:
 	gun.switch_to(1)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	lab.set_value("Loadout", "shotgun_enabled", false)
-	_check("shotgun: off by default, swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
+	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
 		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and rifle_kept and honest and gun.weapon == 0,
 		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, rifle_kept, ring, worst, gun.weapon])
 	lab.reset_all()
