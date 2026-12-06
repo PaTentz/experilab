@@ -34,6 +34,26 @@ func _ready() -> void:
 	_build()
 	if not fight_buttons.is_empty():
 		fight_buttons[0].grab_focus()
+	_autoplay()
+
+
+
+## Launch option for checking a build: `EXPERILAB.exe -- --autoplay=6` skips the menu into
+## that mode (once per launch) and prints a status line a few seconds in.
+static var _autoplayed := false
+
+func _autoplay() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--autoplay=") and not _autoplayed:
+			_autoplayed = true
+			var m := int(a.get_slice("=", 1))
+			play.call_deferred(m)
+			var tree := get_tree()   # the menu is gone by then: hold the tree, not self
+			tree.create_timer(4.0).timeout.connect(func() -> void:
+				var run := tree.get_first_node_in_group("run")
+				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.get("mode") if run else "?", run.get("arena") if run else "?",
+					tree.get_nodes_in_group("enemies").size(), tree.get_nodes_in_group("portals").size(),
+					run.call("boss_label") if run else "?"]))
 
 
 func _process(_delta: float) -> void:
