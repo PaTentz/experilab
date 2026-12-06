@@ -340,6 +340,43 @@ func _jump_checks(player) -> void:
 	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 	player.variable_jump = false
+	# Saved jump: left the ground without jumping (here: fell off) = one jump in the air.
+	_put(player, Vector3(0, 1, 34))
+	await _frames(20)
+	_put(player, Vector3(0, 9, 34))   # off a ledge: no jump used
+	await _frames(15)                 # past coyote time
+	await _tap_jump()
+	var vy1: float = player.velocity.y
+	await _frames(10)
+	await _tap_jump()
+	var vy2: float = player.velocity.y
+	_check("saved jump: fell off without jumping, can jump once in the air", vy1 > player.jump_velocity - 1.0 and vy2 < vy1 - 3.0, [vy1, vy2])
+	# A normal jump uses it up: no second jump.
+	_put(player, Vector3(0, 1, 34))
+	await _frames(35)
+	await _tap_jump()
+	await _frames(20)
+	var vy3: float = player.velocity.y
+	await _tap_jump()
+	_check("saved jump: a normal jump uses it up", player.velocity.y < vy3 + 0.5, [vy3, player.velocity.y])
+	player.saved_air_jump = false
+	_put(player, Vector3(0, 1, 34))
+	await _frames(20)
+	_put(player, Vector3(0, 9, 34))
+	await _frames(15)
+	var vy4: float = player.velocity.y
+	await _tap_jump()
+	_check("saved jump: off in the Lab = no air jump", player.velocity.y < vy4, [vy4, player.velocity.y])
+	player.saved_air_jump = true
+	_put(player, Vector3(0, 1, 34))
+	await _frames(20)
+
+
+func _tap_jump() -> void:
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
 
 
 func _put(player, pos: Vector3) -> void:

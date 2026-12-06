@@ -155,6 +155,7 @@ func _bind() -> void:
 		log_event("hurt", {"dmg": amount, "src": _player.get("last_hurt_source"), "hp": roundi(float(_player.get("health")))}))
 	_player.connect("died", func() -> void: log_event("died", {"src": _player.get("last_hurt_source")}))
 	_player.connect("dashed", func() -> void: _count("dashes"))
+	_player.connect("air_jumped", func() -> void: _count("air_jumps"); log_event("air_jump"))
 	_player.connect("healed", func(amount: float) -> void:
 		_count("heals")
 		log_event("heal", {"amount": roundi(amount), "hp": roundi(float(_player.get("health"))), "left": _player.get("heals_left")}))

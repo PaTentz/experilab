@@ -39,6 +39,7 @@ signal dodged                  ## a hit passed through dash i-frames
 @export var gravity := 24.0
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.13
+@export var saved_air_jump := true    ## left the ground WITHOUT jumping (walked off, launched, hooked, knocked back)? jump once in the air
 @export var variable_jump := false      ## let go of jump early for a shorter hop
 @export var jump_cut := 0.55            ## upward speed kept when you let go early (1 = no effect)
 
@@ -151,6 +152,8 @@ var _dash_timer := 0.0
 var _dash_dir := Vector3.ZERO
 var _coyote := 0.0
 var _jump_buffer := 0.0
+var _air_jump_ready := false   ## the jump you haven't used since you left the ground
+signal air_jumped
 var _jump_rising := false   ## in a jump that can still be cut short
 var _slide_boost_cd := 0.0
 var _was_on_floor := false
@@ -225,6 +228,7 @@ func _physics_process(delta: float) -> void:
 
 	if grapple.is_pulling() and Input.is_action_just_pressed("jump"):
 		grapple.jump_release()
+		_jump_buffer = 0.0   # that press was the rope jump, not your saved one
 	if is_dashing():
 		hvel = _dash_move(delta)
 	elif grapple.is_pulling():
@@ -259,6 +263,7 @@ func _process(delta: float) -> void:
 func _tick_timers(delta: float, on_floor: bool) -> void:
 	if on_floor:
 		_coyote = coyote_time
+		_air_jump_ready = true
 		_ground_time += delta
 		_wallrun_time = 0.0
 	else:
@@ -441,6 +446,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		jumped.emit()
 		_coyote = 0.0
+		_air_jump_ready = false
 		if crouching:
 			_try_stand()   # jumping stands you up (if there's room)
 		if sliding:
@@ -459,6 +465,14 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		_jump_buffer = 0.0
 		camera.punch_fov(4.0)
 		camera.add_trauma(0.15)
+	elif saved_air_jump and _air_jump_ready and not mantling and not slamming:
+		# You never jumped since leaving the ground: that jump is still yours.
+		velocity.y = maxf(velocity.y, jump_velocity)
+		_air_jump_ready = false
+		_jump_buffer = 0.0
+		_jump_rising = Input.is_action_pressed("jump")
+		jumped.emit()
+		air_jumped.emit()
 	return hvel
 
 
