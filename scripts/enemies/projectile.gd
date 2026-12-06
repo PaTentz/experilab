@@ -15,6 +15,7 @@ var radius := 0.3
 var is_parried := false
 var life := 6.0
 var source: Node3D
+var label := ""             ## what hit the player, for the recording (default: boss volley / turret)
 var glow_light := true      ## off for bullet-hell patterns (dozens of lights get expensive)
 var gold := false           ## parry bait: big, slow, golden; worth extra shell cracks when parried
 
@@ -135,6 +136,8 @@ func _explode(at: Vector3, size: float) -> void:
 
 
 func _source_label() -> String:
+	if label != "":
+		return label
 	if source == null or not is_instance_valid(source):
 		return "projectile"
 	return "boss volley" if source.is_in_group("boss") else "turret"

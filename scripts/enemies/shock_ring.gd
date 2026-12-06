@@ -10,6 +10,7 @@ var spare_rising := true        ## never hit a player who is moving up (already 
 var width := 1.0
 var damage := 20.0
 var color := Color(1.0, 0.3, 0.55)
+var label := "boss shockwave"   ## what hit the player, for the recording
 
 var radius := 0.5
 var _hit := false
@@ -58,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	var rising: bool = spare_rising and (player as CharacterBody3D).velocity.y > 0.5
 	if in_band and low and not rising:
 		_hit = true
-		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized(), "boss shockwave")
+		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized(), label)
 	elif not _passed and radius > flat.length() + width * 0.5 + 0.4:
 		_passed = true   # it went past you without a hit
 		var tel := get_node_or_null("/root/Telemetry")

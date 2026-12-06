@@ -70,7 +70,8 @@ extends BossBase
 
 @export_group("Leap")
 @export var leap_windup := 0.5
-@export var leap_time := 0.85            ## seconds in the air
+@export var leap_time := 0.85            ## at least this long in the air
+@export var leap_height := 4.0          ## arc peak above the higher end (clears low cover and ramp edges)
 @export var leap_damage := 25.0          ## landing right on you
 @export var leap_radius := 3.2
 @export var leap_ring_damage := 18.0
@@ -108,6 +109,7 @@ var _recover_len := 1.0
 var _reflect_cd := 0.0
 var _souls_applied := false
 var _land_at := Vector3.ZERO
+var _air := 0.85                       ## this leap's time in the air
 var _thrust_t := 0.0                   ## time in the current lunge / grab dash
 var _state_t := 0.0                    ## time in the current state (watchdog)
 
@@ -512,7 +514,7 @@ func _throw_daggers() -> void:
 	var spread := deg_to_rad(dagger_spread_deg)
 	for i in n:
 		var a := (float(i) - float(n - 1) * 0.5) * spread
-		shoot(from, aim.rotated(Vector3.UP, a) * dagger_speed, dagger_damage, 0.22, false)
+		shoot(from, aim.rotated(Vector3.UP, a) * dagger_speed, dagger_damage, 0.22, false).label = "duelist dagger"
 
 
 # ---------------------------------------------------------------- leap
@@ -530,18 +532,29 @@ func _leap_update(delta: float) -> void:
 			if _t >= leap_windup / _speed():
 				var p := _player()
 				_land_at = p.global_position if p != null else global_position
-				var air := leap_time / _speed()
+				# A high arc: a flat fast one clipped low cover right in front and slid off
+				# sideways (landing 15-45 m from you in the 11-47 recording).
+				var peak := maxf(global_position.y, _land_at.y) + leap_height
+				var t_up := sqrt(2.0 * (peak - global_position.y) / gravity)
+				var t_down := sqrt(2.0 * (peak - _land_at.y) / gravity)
+				_air = maxf(t_up + t_down, leap_time / _speed())
 				var flat := _land_at - global_position
-				velocity.x = flat.x / air
-				velocity.z = flat.z / air
-				velocity.y = (flat.y + 0.5 * gravity * air * air) / air
+				velocity.x = flat.x / _air
+				velocity.z = flat.z / _air
+				velocity.y = (flat.y + 0.5 * gravity * _air * _air) / _air
 				visual.scale = _rest_scale
 				_marker.global_position = _land_at + Vector3.UP * 0.05
 				_marker.visible = true
 				_arm_target = Vector3(1.2, 0.0, 0.0)   # blade raised
 				_step = 1
 				_t = 0.0
-		1:   # in the air
+		1:   # in the air: keep steering at the marker (a bump on the way mustn't send it elsewhere)
+			if _t < _air:
+				var to := _land_at - global_position
+				to.y = 0.0
+				var h := (to / maxf(_air - _t, 0.1)).limit_length(60.0)
+				velocity.x = h.x
+				velocity.z = h.z
 			if _t > 0.15 and is_on_floor():
 				_marker.visible = false
 				velocity.x = 0.0
@@ -551,7 +564,7 @@ func _leap_update(delta: float) -> void:
 				_t = 0.0
 				_open = true
 				_arm_target = Vector3(-1.0, 0.0, 0.0)
-			elif _t > leap_time * 2.5:   # never landed (fell off something): give up
+			elif _t > _air * 2.0 + 0.5:   # never landed (fell off something): give up
 				_go(&"recover")
 		2:
 			if _t >= leap_open / _speed():
@@ -576,6 +589,7 @@ func _land() -> void:
 	r.max_radius = 22.0
 	r.radius = BODY_R
 	r.color = RED
+	r.label = "duelist ring"
 	get_tree().current_scene.add_child(r)
 	r.global_position = global_position + Vector3.UP * 0.02
 
@@ -788,7 +802,7 @@ func _reflect(at: Vector3) -> void:
 		return
 	var from := _disc.global_position
 	var aim := (p.global_position + Vector3.UP * 1.0 - from).normalized()
-	shoot(from + aim * 0.8, aim * 40.0, spin_reflect_damage, 0.18, false)
+	shoot(from + aim * 0.8, aim * 40.0, spin_reflect_damage, 0.18, false).label = "duelist reflect"
 
 
 # ---------------------------------------------------------------- stun = posture broken (kneel)

@@ -1103,6 +1103,19 @@ func _duelist_checks() -> void:
 			break
 	var land_d: float = Vector2(boss.global_position.x - player.global_position.x, boss.global_position.z - player.global_position.z).length()
 	_check("pique leap: lands on you + shock ring", ring and land_d < 2.5, [ring, land_d])
+	# Leaping from right behind low cover (Cover3, z -12) still lands on you.
+	boss.force_attack(&"idle")
+	boss.global_position = Vector3(2, 0.05, -14)
+	_put(player, Vector3(2, 0.05, 20))
+	await _frames(3)
+	boss.force_attack(&"leap")
+	for i in 150:
+		await physics_frame
+		if boss._step == 2:
+			break
+	var off2: float = Vector2(boss.global_position.x - 2.0, boss.global_position.z - 20.0).length()
+	_check("pique leap clears low cover in front of it", boss._step == 2 and off2 < 2.5, [boss._step, boss.global_position])
+	_clear("hazards")
 	_clear("hazards")
 	# Posture break -> kneels; punch = finisher.
 	boss.force_attack(&"idle")
