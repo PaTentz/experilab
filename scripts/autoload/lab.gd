@@ -11,10 +11,12 @@ extends CanvasLayer
 ## Presets live in res://lab/presets/*.json.
 ## Run with  -- --lab-defaults  to ignore saved tuning (the tests do this).
 
-const ACTIVE_PATH := "res://lab/active.json"
-const PRESET_DIR := "res://lab/presets"
-const FOLDS_PATH := "res://lab/folds.json"   ## which Lab groups you folded (per machine)
-const AB_PATH := "res://lab/ab.json"         ## the two A/B slots (per machine)
+## Paths: res://lab in the editor; an exported game can't write into its own folder (and
+## must not pick up the dev's tweaks baked into it), so there they move to user://lab.
+var ACTIVE_PATH := "res://lab/active.json"
+var PRESET_DIR := "res://lab/presets"
+var FOLDS_PATH := "res://lab/folds.json"   ## which Lab groups you folded (per machine)
+var AB_PATH := "res://lab/ab.json"         ## the two A/B slots (per machine)
 const PANEL_WIDTH := 480.0
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
@@ -105,6 +107,9 @@ func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_use_files = not OS.get_cmdline_user_args().has("--lab-defaults")
+	if OS.has_feature("template"):
+		for p: String in ["ACTIVE_PATH", "PRESET_DIR", "FOLDS_PATH", "AB_PATH"]:
+			set(p, String(get(p)).replace("res://lab", "user://lab"))
 	_build_ui()
 	viz = DebugViz.new()
 	viz.name = "DebugViz"
@@ -426,7 +431,9 @@ func _write_json(path: String, data: Dictionary) -> String:
 
 func _write_active() -> void:
 	if _use_files:
-		_last_file_text = _write_json(ACTIVE_PATH, _overrides)
+		var text := _write_json(ACTIVE_PATH, _overrides)
+		# A failed write must not look like an outside edit (the poll would reload the old file).
+		_last_file_text = text if text != "" else _read_text(ACTIVE_PATH)
 
 
 func _poll_active_file() -> void:
