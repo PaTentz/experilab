@@ -380,6 +380,10 @@ func _initialize() -> void:
 	gun.switch_to(2)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	var on_rail: bool = gun.weapon == 2 and gun.stats == gun.rail_stats and hud_x.crosshair_style() == 2
+	var sfx_r = root.get_node("Sfx")
+	var sfx_was: bool = sfx_r.enabled
+	sfx_r.enabled = true
+	sfx_r._last_play.clear()
 	var s0: float = gun.current_spread()
 	gun.tick_charge(0.0, true)
 	gun.tick_charge(gun.stats.charge_time * 0.5, true)
@@ -393,6 +397,17 @@ func _initialize() -> void:
 	gun.tick_charge(0.016, false)   # let go: fires the full charge
 	var d1: float = h1 - r1.health.health
 	var pierced: bool = d1 > 0.0 and r2.health.health < h2 and not gun.charging and gun.charge == 0.0 and gun.ammo == gun.stats.magazine_size - 1
+	# Its own sounds: hum while charging, ping when full, crack on release, and the hum cut off.
+	var hum_cut := true
+	for p in sfx_r._pool2d:
+		hum_cut = hum_cut and not (p.playing and p.stream == sfx_r._streams.get("rail_charge"))
+	var rail_sounds: bool = hum_cut and sfx_r._last_play.has("rail_charge") and sfx_r._last_play.has("rail_ready") \
+		and sfx_r._last_play.has("rail") and not sfx_r._last_play.has("shot")
+	gun._set_weapon(1)
+	sfx_r._on_fired(gun)
+	gun._set_weapon(2)
+	rail_sounds = rail_sounds and sfx_r._last_play.has("shotgun") and sfx_r._last_play.has("pump") and not sfx_r._last_play.has("shot")
+	sfx_r.enabled = sfx_was
 	await _frames(int(60.0 / gun.stats.fire_rate) + 3)
 	h1 = r1.health.health
 	h2 = r2.health.health
@@ -405,9 +420,9 @@ func _initialize() -> void:
 	gun.switch_to(0)   # swapping drops the charge
 	var dropped: bool = not gun.charging and gun.charge == 0.0
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	_check("rail: hold to charge (spread + crosshair close), full charge pierces, early release weaker, swap drops it",
-		on_rail and half_ok and full_ok and pierced and weak and dropped,
-		[on_rail, half_ok, full_ok, pierced, d1, weak, dropped])
+	_check("rail: hold to charge (spread + crosshair close), full charge pierces, own sounds (shotgun too), early release weaker, swap drops it",
+		on_rail and half_ok and full_ok and pierced and rail_sounds and weak and dropped,
+		[on_rail, half_ok, full_ok, pierced, rail_sounds, d1, weak, dropped])
 	r1.queue_free()
 	r2.queue_free()
 	rp.queue_free()

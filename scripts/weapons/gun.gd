@@ -15,6 +15,9 @@ signal reloaded(perfect: bool)
 signal jammed
 signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun, 2 = rail
 signal blast_jumped            ## a shot aimed down launched you
+signal charge_started          ## rail: began holding fire
+signal charge_full             ## rail: the charge just topped out
+signal charge_ended            ## rail: fired, or the charge was dropped
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -318,10 +321,14 @@ func tick_charge(delta: float, held: bool) -> void:
 		_cancel_charge()
 	if held:
 		if charging:
+			var was := charge
 			charge = minf(charge + delta / stats.charge_time, 1.0)
+			if was < 1.0 and charge >= 1.0:
+				charge_full.emit()
 		elif _ready_to_fire():
 			charging = true
 			charge = 0.0
+			charge_started.emit()
 	elif charging:
 		_cooldown = 1.0 / stats.fire_rate
 		shoot()   # reads `charge`
@@ -329,6 +336,8 @@ func tick_charge(delta: float, held: bool) -> void:
 
 
 func _cancel_charge() -> void:
+	if charging:
+		charge_ended.emit()
 	charging = false
 	charge = 0.0
 

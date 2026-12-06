@@ -23,6 +23,11 @@ const RATE := 22050
 const BANK := {
 	# weapon
 	"shot": ["weapon", 0.0, {"w": "noise", "dur": 0.07, "vol": 0.45, "lp": 0.45}, {"w": "square", "f0": 240.0, "f1": 90.0, "dur": 0.08, "vol": 0.3}],
+	"shotgun": ["weapon", 0.0, {"w": "noise", "dur": 0.24, "vol": 0.6, "lp": 0.3}, {"w": "sine", "f0": 125.0, "f1": 42.0, "dur": 0.28, "vol": 0.7}, {"w": "square", "f0": 320.0, "f1": 95.0, "dur": 0.07, "vol": 0.25}],
+	"pump": ["weapon", 0.0, {"w": "noise", "dur": 0.04, "vol": 0.3, "lp": 0.55, "d": 0.16}, {"w": "square", "f0": 520.0, "f1": 400.0, "dur": 0.03, "vol": 0.16, "d": 0.16}, {"w": "noise", "dur": 0.04, "vol": 0.32, "lp": 0.5, "d": 0.31}, {"w": "square", "f0": 760.0, "f1": 640.0, "dur": 0.03, "vol": 0.18, "d": 0.31}],
+	"rail_charge": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "f1": 440.0, "dur": 0.8, "vol": 0.2, "vib": 14.0, "vd": 0.03, "a": 0.25}, {"w": "sine", "f0": 220.0, "f1": 880.0, "dur": 0.8, "vol": 0.18, "a": 0.25}],
+	"rail_ready": ["weapon", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.12, "vol": 0.25}, {"w": "sine", "f0": 2640.0, "dur": 0.22, "vol": 0.2, "d": 0.05, "vib": 12.0, "vd": 0.01}],
+	"rail": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.55}, {"w": "square", "f0": 2400.0, "f1": 260.0, "dur": 0.2, "vol": 0.28}, {"w": "sine", "f0": 95.0, "f1": 34.0, "dur": 0.4, "vol": 0.65}, {"w": "sine", "f0": 1320.0, "f1": 1100.0, "dur": 0.35, "vol": 0.1, "d": 0.03, "vib": 20.0, "vd": 0.02}],
 	"hit": ["weapon", 0.03, {"w": "square", "f0": 950.0, "f1": 700.0, "dur": 0.035, "vol": 0.22}],
 	"crit": ["weapon", 0.03, {"w": "sine", "f0": 1400.0, "f1": 1900.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 2100.0, "dur": 0.1, "vol": 0.15, "d": 0.02}],
 	"armor": ["weapon", 0.05, {"w": "square", "f0": 2700.0, "f1": 2400.0, "dur": 0.05, "vol": 0.14}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.9}],
@@ -332,7 +337,12 @@ func _bind() -> void:
 	player.connect("hit_confirmed", _on_hit)
 	var gun: Node = player.get("gun")
 	if gun != null:
-		gun.connect("fired", func() -> void: play("shot"))
+		gun.connect("fired", func() -> void: _on_fired(gun))
+		if gun.has_signal("charge_started"):   # rail: a hum that climbs with the charge, a ping when full
+			gun.connect("charge_started", func() -> void:
+				play("rail_charge", null, 1.0, 0.8 / maxf(float(gun.get("stats").charge_time), 0.05)))
+			gun.connect("charge_full", func() -> void: play("rail_ready"))
+			gun.connect("charge_ended", func() -> void: stop("rail_charge"))
 		gun.connect("hit_confirmed", _on_hit)
 		gun.connect("reload_started", func() -> void: play("reload"))
 		gun.connect("reloaded", func(perfect: bool) -> void: play("perfect" if perfect else "reloaded"))
@@ -365,6 +375,29 @@ func _bind() -> void:
 				play("win")
 			elif s == 4:
 				play("lose"))
+
+
+## Each gun its own bang: the shotgun booms then racks the pump, the rail cracks
+## (a weak, early release is quieter and thinner).
+func _on_fired(gun: Node) -> void:
+	match int(gun.get("weapon")):
+		1:
+			play("shotgun")
+			play("pump")
+		2:
+			var c := float(gun.get("charge"))
+			play("rail", null, lerpf(0.55, 1.0, c), lerpf(1.3, 1.0, c))
+		_:
+			play("shot")
+
+
+## Cut a sound that's still playing (the rail hum when you let go or it's cancelled).
+func stop(sound: String) -> void:
+	if not _streams.has(sound):
+		return
+	for p in _pool2d:
+		if p.playing and p.stream == _streams[sound]:
+			p.stop()
 
 
 func _on_hit(r: Object) -> void:
