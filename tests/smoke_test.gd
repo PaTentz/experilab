@@ -1007,6 +1007,18 @@ func _telemetry_checks(tel) -> void:
 			hurt_src = e["src"]
 	_check("recorder logs the run", kinds.has("session") and kinds.has("run_start") and kinds.has("run_end") and kinds.has("s") and kinds.has("died") and kinds.has("mark"), kinds.keys())
 	_check("recorder knows what hurt you", hurt_src != "", hurt_src)
+	# Hitches say what just happened: shots, swaps, spawns, first-time scenes.
+	await process_frame
+	tel._count("shots")
+	tel._count("gun_dmg", 20.0)
+	tel._note("swap_shotgun")
+	var probe := Node.new()
+	root.add_child(probe)
+	var ctx: Dictionary = tel._hitch_context(120)
+	probe.queue_free()
+	var before: Dictionary = ctx.get("before", {})
+	_check("hitch report: what happened just before", ctx["ms"] == 120 and before.get("shots") == 1 and before.has("swap_shotgun")
+		and not before.has("gun_dmg") and int(ctx["spawned"]) >= 1, ctx)
 	tel._close()
 	tel.enabled = false
 	for f in DirAccess.get_files_at("user://test_runs"):

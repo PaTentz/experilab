@@ -5,6 +5,9 @@ extends Node
 ##
 ##   events   hurt (with source), boss hits, boss attacks/phase, dash, slam, parry,
 ##            reload, deaths, run start/end, frame hitches, your marks
+##   hitches  also say what happened in the 2 frames before ("before": shots, hits, swaps,
+##            jumps…), how many nodes spawned, and which scenes appeared for the first
+##            time ("new"): first-time effects are the usual GPU warm-up suspects
 ##   samples  every 1/sample_rate s: positions, speed, health, boss state, fps
 ##   marks    press F9 (or console: mark <text>) when something feels wrong
 ##
@@ -30,10 +33,19 @@ var _run: Node
 var _run_stats := {}
 var _last_us := 0
 var _was_paused := false
+## What happened recently, for hitch reports: this frame and the one before.
+var _recent := {}          ## tag -> count
+var _recent_prev := {}
+var _spawned := 0
+var _spawned_prev := 0
+var _new := []             ## scenes seen for the first time this frame
+var _new_prev := []
+var _seen_scenes := {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().node_added.connect(_on_node_added)
 	if OS.get_cmdline_user_args().has("--lab-defaults"):
 		enabled = false
 	# An exported game can't write into its own folder: record into the player's user folder.
@@ -82,6 +94,23 @@ func log_event(kind: String, data := {}) -> void:
 		e["run_t"] = snappedf(float(_run.get("time")), 0.01)
 	e.merge(data)
 	_file.store_line(JSON.stringify(e))
+	if not kind in ["s", "hitch", "pause", "unpause"]:
+		_note(kind)
+
+
+## Remember that something happened this frame (shows up in the next hitch report).
+func _note(tag: String) -> void:
+	if _recent.size() < 16 or _recent.has(tag):
+		_recent[tag] = int(_recent.get(tag, 0)) + 1
+
+
+func _on_node_added(n: Node) -> void:
+	_spawned += 1
+	var scene := n.scene_file_path
+	if scene != "" and not _seen_scenes.has(scene):
+		_seen_scenes[scene] = true
+		if _new.size() < 8:
+			_new.append(scene.get_file().get_basename())
 
 
 # ---------------------------------------------------------------- loop
@@ -99,7 +128,13 @@ func _process(delta: float) -> void:
 		_was_paused = paused
 		log_event("pause" if paused else "unpause")
 	if real_ms > hitch_ms and Engine.get_process_frames() > 30:
-		log_event("hitch", {"ms": roundi(real_ms)})
+		log_event("hitch", _hitch_context(roundi(real_ms)))
+	_recent_prev = _recent
+	_recent = {}
+	_spawned_prev = _spawned
+	_spawned = 0
+	_new_prev = _new
+	_new = []
 	_sample_in -= delta
 	if _sample_in <= 0.0 and sample_rate > 0.0:
 		_sample_in = 1.0 / sample_rate
@@ -171,6 +206,9 @@ func _bind() -> void:
 		log_event("hurt", {"dmg": amount, "src": _player.get("last_hurt_source"), "hp": roundi(float(_player.get("health")))}))
 	_player.connect("died", func() -> void: log_event("died", {"src": _player.get("last_hurt_source")}))
 	_player.connect("dashed", func() -> void: _count("dashes"))
+	_player.connect("jumped", func() -> void: _note("jump"))
+	_player.connect("landed", func(_f: float) -> void: _note("land"))
+	_player.connect("mantled", func() -> void: _note("mantle"))
 	_player.connect("air_jumped", func() -> void: _count("air_jumps"); log_event("air_jump"))
 	_player.connect("healed", func(amount: float) -> void:
 		_count("heals")
@@ -194,6 +232,15 @@ func _bind() -> void:
 			_count("gun_dmg", float(r.get("damage")))
 			if r.get("crit"):
 				_count("gun_crits"))
+		# Not counted, only remembered for hitch reports.
+		gun.connect("swapped", func(w: int) -> void: _note("swap_" + ["rifle", "shotgun", "rail"][clampi(w, 0, 2)]))
+		gun.connect("shot", func(_a: Vector3, _b: Vector3, hit_target: bool, hit_world: bool) -> void:
+			if hit_target:
+				_note("impact_target")
+			elif hit_world:
+				_note("impact_world"))
+		gun.connect("reload_started", func() -> void: _note("reload_start"))
+		gun.connect("charge_started", func() -> void: _note("rail_charge"))
 		gun.connect("reloaded", func(perfect: bool) -> void:
 			_count("reloads")
 			if perfect:
@@ -240,6 +287,22 @@ func _on_run_state(s: int) -> void:
 
 func _count(key: String, amount := 1.0) -> void:
 	_run_stats[key] = float(_run_stats.get(key, 0.0)) + amount
+	if not key.ends_with("_dmg"):
+		_note(key)
+
+
+## A hitch report: how long, plus what happened in the 2 frames before it.
+func _hitch_context(ms: int) -> Dictionary:
+	var before := _recent_prev.duplicate()
+	for k: String in _recent:
+		before[k] = int(before.get(k, 0)) + int(_recent[k])
+	var d := {"ms": ms, "spawned": _spawned_prev + _spawned}
+	if not before.is_empty():
+		d["before"] = before
+	var fresh: Array = _new_prev + _new
+	if not fresh.is_empty():
+		d["new"] = fresh
+	return d
 
 
 func _rounded(d: Dictionary) -> Dictionary:
