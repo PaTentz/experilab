@@ -9,6 +9,8 @@ extends Control
 @export var show_speed := false           ## speed number under the crosshair
 @export var crosshair := true              ## draw the crosshair at all (off = nothing in the middle; hit markers and the grapple ring still show)
 @export var interact_prompt := true        ## "e  enter molto" under the crosshair when something usable is in reach
+@export_enum("Bar (bottom right)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows
+@export var reload_ring_radius := 36.0     ## ring style: distance from the centre of the screen (pixels)
 @export var weapon_crosshairs := true      ## each gun's own crosshair, growing and shrinking with its real spread (off = a fixed cross)
 @export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
@@ -250,6 +252,10 @@ func _draw() -> void:
 			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
 			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
 
+	# Active reload as a ring round the crosshair (reload_style 1/2)
+	if reload_style != 0 and player != null and player.gun.stats.magazine_enabled:
+		_draw_reload_ring(c, outline)
+
 	# Grapple: amber ring on the crosshair when something is in hook range
 	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.show_ring:
 		var g: Grapple = player.grapple
@@ -366,6 +372,8 @@ func _draw_ammo(outline: Color) -> void:
 			x -= 16.0
 
 	var bar := Rect2(Vector2(right - 220.0, size.y - 104.0), Vector2(220.0, 14.0))
+	if reload_style == 1:
+		return   # ring only
 	if gun.reloading:
 		draw_rect(bar.grow(2.0), outline)
 		draw_rect(bar, Color(0.15, 0.12, 0.25, 0.9))
@@ -556,3 +564,49 @@ func spread_radius() -> float:
 	var gun: Gun = player.gun
 	var half_fov := deg_to_rad(player.camera.fov) * 0.5   # Camera3D fov is vertical
 	return gun.current_spread() / tan(half_fov) * size.y * 0.5
+
+
+# ---------------------------------------------------------------- reload ring
+
+## Active reload round the crosshair: a thin track, the sweet spot as a glowing arc, and a
+## bright dot sweeping clockwise from the top. Over the sweet spot it lights up; a jam
+## turns it red; a perfect reload bursts an orange ring outwards.
+func _draw_reload_ring(c: Vector2, outline: Color) -> void:
+	var gun := player.gun
+	var r := reload_ring_radius
+	var top := -PI * 0.5
+	if gun.reloading:
+		var t := clampf(gun.reload_progress, 0.0, 1.0)
+		var appear := clampf(t * 8.0, 0.0, 1.0)   # eases in over the first bit of the reload
+		var ang := top + TAU * t
+		var jam := gun.reload_jammed
+		var head_col := Color(1.0, 0.3, 0.35) if jam else Color(1, 1, 1)
+		# Track.
+		draw_arc(c, r, 0.0, TAU, 72, Color(outline, 0.55 * appear), 5.0, true)
+		draw_arc(c, r, 0.0, TAU, 72, Color(1.0, 0.3, 0.35, 0.5 * appear) if jam else Color(1, 1, 1, 0.14 * appear), 2.0, true)
+		# Sweet spot: thick orange arc with rounded ends; bright while the dot is in it.
+		if gun.stats.active_reload_enabled and not jam:
+			var a0 := top + TAU * gun.stats.perfect_start
+			var a1 := a0 + TAU * gun.stats.perfect_width
+			var inside := t >= gun.stats.perfect_start and t <= gun.stats.perfect_start + gun.stats.perfect_width
+			var alpha := (0.3 if gun.reload_tried else (1.0 if inside else 0.8)) * appear
+			var zone_col := Color(1.0, 0.62, 0.2, alpha)
+			var w := 7.0 if inside and not gun.reload_tried else 5.0
+			draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
+			draw_arc(c, r, a0, a1, 24, zone_col, w, true)
+			for a: float in [a0, a1]:
+				draw_circle(c + Vector2(cos(a), sin(a)) * r, w * 0.5, zone_col)
+		# Progress: a thin bright trail behind the dot.
+		draw_arc(c, r, top, ang, 72, Color(head_col, 0.45 * appear), 2.0, true)
+		var head := c + Vector2(cos(ang), sin(ang)) * r
+		draw_circle(head, 5.0, Color(outline, appear))
+		draw_circle(head, 3.5, Color(head_col, appear))
+	elif _perfect > 0.0:
+		var k := 1.0 - _perfect   # 0 -> 1 as it fades
+		draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(1.0, 0.62, 0.2, _perfect), 2.0 + 5.0 * _perfect, true)
+		var word := "perfect"
+		var font := get_theme_default_font()
+		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var at := c + Vector2(-ww * 0.5, -r - 14.0 - k * 10.0)
+		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, _perfect))
+		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.7, 0.3, _perfect))

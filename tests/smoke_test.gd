@@ -279,6 +279,17 @@ func _initialize() -> void:
 		await physics_frame
 		frames += 1
 	_check("jammed reload is slower", gun.ammo == gun.stats.magazine_size and frames / 60.0 > gun.stats.reload_time * 1.3, frames / 60.0)
+	# Reload ring round the crosshair (default: ring + bar); ring only draws without the bar.
+	lab.set_value("HUD", "reload_style", 1)
+	gun.shoot()
+	gun.start_reload()
+	for i in 4:
+		get_first_node_in_group("hud").queue_redraw()
+		await process_frame
+	_check("hud: reload ring style (ring only)", get_first_node_in_group("hud").reload_style == 1 and gun.reloading)
+	lab.set_value("HUD", "reload_style", null)
+	while gun.reloading:
+		await physics_frame
 	lab.set_value("Weapon", "magazine_enabled", false)
 	gun.shoot()
 	await physics_frame
@@ -1173,7 +1184,7 @@ func _sound_lab_checks() -> void:
 	await _frames(2)
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
-	var six: bool = menu.fight_buttons.size() == 7 and pause.in_menu()
+	var six: bool = menu.fight_buttons.size() == 7 and pause.in_menu() and menu.fight_buttons[0].text.begins_with("CIRCUIT")   # CIRCUIT on top
 	menu.play(3)
 	var picked: bool = lab.effective_play_mode() == 3
 	menu.play(0)   # back to the default: must win over the saved 3
@@ -1188,7 +1199,7 @@ func _sound_lab_checks() -> void:
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
-	_check("main menu: opens first, seven experiments, pick sets the mode (default too), esc ignored, settings + back",
+	_check("main menu: opens first, seven experiments (CIRCUIT on top), pick sets the mode (default too), esc ignored, settings + back",
 		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back,
 		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.

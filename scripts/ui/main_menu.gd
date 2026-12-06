@@ -4,14 +4,15 @@ extends Control
 ## play mode and loads the game, exactly like the Lab's PLAY dropdown.
 
 const GAME := "res://scenes/main.tscn"
-## [label, note, Lab play_mode id, best-times key] in the Lab's order.
+## [label, note, Lab play_mode id, best-times key]. CIRCUIT first: it's the one to start with
+## (its doors lead to the bosses); then the bosses in the Lab's order.
 const FIGHTS := [
+	["CIRCUIT", "big arena, enemies, every move", 6, ""],
 	["BONK", "tutorial", 0, "BONK"],
 	["SPINDL", "parry boss", 2, "SPINDL"],
 	["MOLTO", "floor is lava", 3, "MOLTO"],
 	["GLOOP", "splitter", 4, "GLOOP"],
 	["PIQUE", "duelist, hard", 5, "PIQUE"],
-	["CIRCUIT", "big arena, enemies, every move", 6, ""],
 	["ARENA", "practice, no boss", 1, ""],
 ]
 const BEST_PATH := "user://best_times.json"
