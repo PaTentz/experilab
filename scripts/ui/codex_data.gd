@@ -60,7 +60,7 @@ static func entries() -> Array[Dictionary]:
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
 		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold; W reels in)") + _row("X", "heal (Souls rules only)")
 		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause") + _row("Backspace", "restart the run")
-		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "mark a moment in the recording") + _row("`", "console") + "[/table]"))
+		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
 Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of the hook, knocked back)? Your jump is saved: press jump once in the air."))
@@ -94,7 +94,7 @@ Let go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels
 	e.append(_page("Rules", "Souls rules",
 		"An experiment (Lab > Player > Souls rules, always on against PIQUE): no health regen, a few heals (X), one slower dash with i-frames."))
 	e.append(_page("Rules", "The Lab & recordings",
-		"F1 opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks the boss. F2 compares two tunings: A is what you had, B a copy you change; F2 flips between them, even mid-fight. To learn one attack, pick it under Boss → practice attack: the boss then does only that. To see an attack clearly: Visuals → slow-mo key (then F3), and Tech → show attack zones (where it can hit you) and attack timeline (wind-up, can hit, open). Each run is recorded (lab/runs); press F9 to mark a moment you want to talk about."))
+		"F1 opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks the boss. F2 compares two tunings: A is what you had, B a copy you change; F2 flips between them, even mid-fight. To learn one attack, pick it under Boss → practice attack: the boss then does only that. To see an attack clearly: Visuals → slow-mo key (then F3), and Tech → show attack zones (where it can hit you) and attack timeline (wind-up, can hit, open). Each run is recorded (lab/runs); press F9 to mark a moment and write what happened (it goes into the recording). Esc → Settings has mouse, field of view and sound."))
 	return e
 
 

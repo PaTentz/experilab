@@ -41,6 +41,7 @@ extends Camera3D
 var land_dip := 0.0
 
 var _dip_vel := 0.0
+var fov_offset := 0.0   ## pause menu "field of view": added to base_fov (not a Lab knob)
 var _fov_smooth := 0.0
 var _fov_speed := 0.0
 var _fov_punch := 0.0
@@ -59,8 +60,8 @@ var _noise := FastNoiseLite.new()
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	fov = base_fov
-	_fov_smooth = base_fov
+	fov = base_fov + fov_offset
+	_fov_smooth = fov
 	_noise.frequency = 0.5
 	Fx.shake_requested.connect(add_trauma)
 
@@ -79,7 +80,7 @@ func _process(delta: float) -> void:
 	var spd := player.get_horizontal_speed()
 	var fov_src := player.pre_dash_speed if player.is_dashing() else spd
 	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-5.0 * delta))
-	var target_fov := base_fov + clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov)
+	var target_fov := base_fov + fov_offset + clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov)
 	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))
 	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-30.0 * delta))
 	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-7.0 * delta))

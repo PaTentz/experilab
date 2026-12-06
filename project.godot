@@ -23,6 +23,7 @@ Lab="*res://scripts/autoload/lab.gd"
 Telemetry="*res://scripts/autoload/telemetry.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Look="*res://scripts/autoload/look.gd"
+Settings="*res://scripts/autoload/settings.gd"
 Pause="*res://scripts/autoload/pause_menu.gd"
 Codex="*res://scripts/autoload/codex.gd"
 LimboConsole="*res://addons/limbo_console/limbo_console.gd"
@@ -39,7 +40,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/limbo_console/plugin.cfg")
+enabled=PackedStringArray("res://addons/build_stamp/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/limbo_console/plugin.cfg")
 
 [input]
 

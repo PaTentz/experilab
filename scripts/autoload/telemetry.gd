@@ -112,9 +112,16 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if note_open():
+		if event.is_action_pressed("ui_cancel"):   # skip the note, keep the mark
+			close_note()
+			get_viewport().set_input_as_handled()
+		return
 	if enabled and event is InputEventKey and event.pressed and not event.echo \
 			and (event as InputEventKey).physical_keycode == KEY_F9:
 		mark("F9")
+		open_note()
+		get_viewport().set_input_as_handled()
 
 
 func _sample() -> void:
@@ -259,7 +266,7 @@ func _open() -> void:
 		push_warning("Telemetry: can't write %s" % path)
 		return
 	_file.store_line(JSON.stringify({"t": 0.0, "ev": "session", "godot": Engine.get_version_info()["string"],
-		"commit": _git_commit(), "exported": OS.has_feature("template"), "screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]}))
+		"commit": _git_commit(), "build": build_id(), "exported": OS.has_feature("template"), "screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]}))
 
 
 func _close() -> void:
@@ -277,7 +284,121 @@ func _prune() -> void:
 
 
 func _git_commit() -> String:
+	var info := _build_info()
+	if info.has("commit"):
+		return String(info["commit"])
 	var head := FileAccess.get_file_as_string("res://.git/HEAD").strip_edges()
 	if head.begins_with("ref: "):
 		return FileAccess.get_file_as_string("res://.git/" + head.substr(5)).strip_edges().left(7)
 	return head.left(7)
+
+
+# ---------------------------------------------------------------- build stamp
+
+## Written into exported builds by addons/build_stamp (commit + date).
+const BUILD_INFO := "res://build_info.json"
+
+func _build_info() -> Dictionary:
+	if not FileAccess.file_exists(BUILD_INFO):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILD_INFO))
+	return d if d is Dictionary else {}
+
+
+## "build 09b3865 · 2026-12-06" in exports, "dev build 09b3865" from the editor.
+func build_id() -> String:
+	var info := _build_info()
+	if info.has("commit"):
+		return "build %s · %s" % [info["commit"], info.get("date", "")]
+	var c := _git_commit()
+	return "dev build " + c if c != "" else "dev build"
+
+
+# ---------------------------------------------------------------- F9 note
+
+var last_note := ""          ## the last note written (tests)
+var _note_layer: CanvasLayer
+var _note_edit: LineEdit
+var _note_mark_t := 0.0
+var _note_was_paused := false
+var _note_mouse := Input.MOUSE_MODE_CAPTURED
+
+
+func note_open() -> bool:
+	return _note_layer != null and _note_layer.visible
+
+
+## F9: freeze the game and ask what happened, in one line. Enter saves it into the
+## recording next to the mark, Esc skips (the mark stays).
+func open_note() -> void:
+	if note_open():
+		return
+	if _note_layer == null:
+		_build_note()
+	_note_mark_t = _now()
+	_note_was_paused = get_tree().paused
+	_note_mouse = Input.mouse_mode
+	get_tree().paused = true
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_note_edit.text = ""
+	_note_layer.visible = true
+	_note_edit.grab_focus()
+
+
+func submit_note(text: String) -> void:
+	text = text.strip_edges()
+	if text != "":
+		last_note = text
+		log_event("note", {"text": text, "mark_t": _note_mark_t})
+	close_note()
+
+
+func close_note() -> void:
+	if not note_open():
+		return
+	_note_layer.visible = false
+	_note_edit.release_focus()
+	get_tree().paused = _note_was_paused
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = _note_mouse
+
+
+func _build_note() -> void:
+	_note_layer = CanvasLayer.new()
+	_note_layer.layer = 95   # over the pause menu, under the Lab
+	_note_layer.visible = false
+	add_child(_note_layer)
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	panel.offset_left = -380.0
+	panel.offset_right = 380.0
+	panel.offset_top = -230.0
+	panel.offset_bottom = -120.0
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.04, 0.14, 0.92)
+	bg.border_color = Color(0.3, 1.0, 1.0)
+	bg.set_border_width_all(2)
+	bg.set_corner_radius_all(10)
+	bg.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", bg)
+	_note_layer.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	var l := Label.new()
+	l.text = "what happened? one line is plenty"
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", Color(0.3, 1.0, 1.0))
+	v.add_child(l)
+	_note_edit = LineEdit.new()
+	_note_edit.placeholder_text = "e.g. didn't see the grab coming, this jump felt floaty"
+	_note_edit.max_length = 200
+	_note_edit.add_theme_font_size_override("font_size", 20)
+	_note_edit.text_submitted.connect(submit_note)
+	v.add_child(_note_edit)
+	var hint := Label.new()
+	hint.text = "enter: save   ·   esc: skip"
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	v.add_child(hint)

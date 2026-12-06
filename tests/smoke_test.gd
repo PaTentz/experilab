@@ -812,6 +812,38 @@ func _sound_lab_checks() -> void:
 	lab.set_value("HUD", "damage_marker_width", null)
 	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 5.0 and w_b == 11.0 and kept == 11.0
 		and lab.ab_slot() == "" and not lab._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
+	# Pause menu settings scale the tuning (never replace it); Esc on the settings page goes back.
+	var st = root.get_node("Settings")
+	var pl = get_first_node_in_group("player")
+	st.set_value("mouse_sensitivity", 2.0)
+	st.set_value("field_of_view", 110.0)
+	st.set_value("invert_y", true)
+	st.set_value("volume", 0.5)
+	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y \
+		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5))
+	st.reset()
+	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y
+	var pause = root.get_node("Pause")
+	pause.set_open(true)
+	pause.show_settings(true)
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	pause._unhandled_input(esc)
+	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
+	pause.set_open(false)
+	_check("settings: sensitivity, fov, invert, volume apply and reset; esc on the page goes back", applied and back_to_default and esc_back and not paused,
+		[pl.sensitivity_scale, pl.camera.fov_offset, esc_back])
+	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
+	var tel = root.get_node("Telemetry")
+	tel.open_note()
+	var froze: bool = paused and tel.note_open()
+	tel.submit_note("  grab came out of nowhere ")
+	var saved: bool = tel.last_note == "grab came out of nowhere" and not paused and not tel.note_open()
+	tel.open_note()
+	tel._input(esc)
+	var skipped: bool = not tel.note_open() and not paused and tel.last_note == "grab came out of nowhere"
+	_check("F9 note: freezes, enter saves, esc skips; build id shown", froze and saved and skipped and String(tel.build_id()).begins_with("dev build"), [froze, saved, skipped, tel.build_id()])
 	var ml = lab._mode_list
 	var items := []
 	for i in ml.item_count:

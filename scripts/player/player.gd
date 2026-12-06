@@ -114,6 +114,9 @@ signal dodged                  ## a hit passed through dash i-frames
 
 @export_group("Input")
 @export var mouse_sensitivity := 0.0022
+## Pause menu settings (not Lab knobs): scale / flip on top of the tuning.
+var sensitivity_scale := 1.0
+var invert_y := false
 
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
@@ -187,9 +190,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
-		var sens := mouse_sensitivity * lerpf(1.0, gun.stats.ads_sens_mult, gun.aim_amount)
+		var sens := mouse_sensitivity * lerpf(1.0, gun.stats.ads_sens_mult, gun.aim_amount) * sensitivity_scale
 		rotate_y(-rel.x * sens)
-		head.rotation.x = clampf(head.rotation.x - rel.y * sens, deg_to_rad(-89.0), deg_to_rad(89.0))
+		head.rotation.x = clampf(head.rotation.x - rel.y * sens * (-1.0 if invert_y else 1.0), deg_to_rad(-89.0), deg_to_rad(89.0))
 		camera.add_look_delta(rel.x)
 		gun.add_sway(rel)
 	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
