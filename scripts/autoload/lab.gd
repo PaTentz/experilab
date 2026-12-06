@@ -27,6 +27,11 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
 			_restart_scene.call_deferred()
+@export var boss_arenas := true:   ## each boss fights in its own arena (off = the classic box for all); changing it restarts
+	set(v):
+		boss_arenas = v
+		if scene_arenas >= 0 and int(v) != scene_arenas:
+			_restart_scene.call_deferred()
 
 @export_group("Lab")
 @export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
@@ -40,6 +45,8 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 var is_open := false
 ## Mode the current scene was started in (set by the Run); -1 = not started yet.
 var scene_mode := -1
+## boss_arenas the current scene was started with (set by the Run); -1 = not started yet.
+var scene_arenas := -1
 
 var _use_files := true
 var _player: Node
@@ -644,6 +651,11 @@ func choose_mode(mode: int) -> void:
 	else:
 		_overrides["Lab"] = ov
 	_save_in = 0.3
+
+
+## Saved choice wins over the live value, like effective_play_mode.
+func effective_boss_arenas() -> bool:
+	return bool((_overrides.get("Lab", {}) as Dictionary).get("boss_arenas", boss_arenas))
 
 
 ## Mode to play: the saved choice wins over the live value (it is applied on bind, after the Run starts).

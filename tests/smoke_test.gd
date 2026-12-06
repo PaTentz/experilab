@@ -594,6 +594,7 @@ func _initialize() -> void:
 	await _gloop_checks()
 	await _duelist_checks()
 	await _circuit_checks()
+	await _arena_checks()
 	_sound_lab_checks()
 	await _look_checks()
 	await _pause_checks()
@@ -923,6 +924,7 @@ func _spindl_checks() -> void:
 	for i in 12:
 		picks[bonk._pick_attack(10.0)] = true
 	var drilled: bool = picks.keys() == [&"charge"] and bonk.practice_name() == &"charge"
+	lab.set_value("Lab", "boss_arenas", false)   # the boss checks are placed for the classic box; _arena_checks covers the arenas
 	lab.set_value("Lab", "play_mode", 2)
 	await _frames(5)
 	var bosses = get_nodes_in_group("boss")
@@ -1653,6 +1655,39 @@ func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
 	await _frames(frames)
 	c.process_mode = Node.PROCESS_MODE_DISABLED
 	return 1000.0 - player.health
+
+
+# Boss arenas: each boss mode builds its own arena (classic box gone, no practice props),
+# the boss and player stand on its floor, it has tall hook points, and it runs a couple of
+# seconds of the fight without errors. Off = the classic box again.
+func _arena_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "boss_arenas", null)
+	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard"}
+	var bad := []
+	for m: int in want:
+		lab.set_value("Lab", "play_mode", m)
+		await _frames(8)
+		var main = current_scene
+		var run_node = get_first_node_in_group("run")
+		var level = main.get_node_or_null(want[m])
+		var player = get_first_node_in_group("player")
+		player.invulnerable = true
+		await _frames(150)   # warmup (3 s at 60) is mostly over: the fight starts
+		var boss = get_first_node_in_group("boss")
+		var tall: int = level.hook_points.filter(func(h: Vector3) -> bool: return h.y >= 10.0).size() if level != null else 0
+		var ok: bool = level != null and run_node.arena == want[m] and main.get_node_or_null("Arena") == null \
+			and get_nodes_in_group("targets").is_empty() and boss != null and absf(boss.global_position.y) < 0.6 \
+			and player.is_on_floor() and player.global_position.y < 0.3 and tall >= 2
+		if not ok:
+			bad.append([m, run_node.arena, boss.global_position if boss else null, player.global_position, tall])
+	_check("arenas: every boss gets its own (boss + player on its floor, tall hook points)", bad.is_empty(), bad)
+	lab.set_value("Lab", "boss_arenas", false)   # restarts into the classic box
+	await _frames(8)
+	_check("arenas: switch off = classic box", current_scene.get_node_or_null("Arena") != null and get_first_node_in_group("run").arena == "Classic")
+	lab.set_value("Lab", "boss_arenas", null)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
 
 
 # Boss 5 PIQUE (the Duelist): guard, openings, posture, counters, finisher, every attack.

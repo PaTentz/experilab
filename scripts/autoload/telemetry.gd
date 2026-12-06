@@ -199,7 +199,8 @@ func _bind() -> void:
 	_run = get_tree().get_first_node_in_group("run")
 	var lab := get_node_or_null("/root/Lab")
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
-		"mode": ["bonk", "arena", "spindl", "molto", "gloop", "pique", "circuit"][int(lab.get("scene_mode"))] if lab != null and int(lab.get("scene_mode")) >= 0 else "?"})
+		"mode": ["bonk", "arena", "spindl", "molto", "gloop", "pique", "circuit"][int(lab.get("scene_mode"))] if lab != null and int(lab.get("scene_mode")) >= 0 else "?",
+		"arena": String(_run.get("arena")).to_lower() if _run != null else "?"})
 
 	_player.connect("hurt", func(amount: float) -> void:
 		_count("hurt_" + String(_player.get("last_hurt_source")), amount)

@@ -1,5 +1,5 @@
 class_name CircuitLevel
-extends Node3D
+extends Greybox
 ## CIRCUIT: a big greybox loop built so each move is the clean answer somewhere.
 ## Built from code (boxes) so it's quick to reshape. Districts around the hub:
 ##   HUB (centre)   courtyard + SPIRE: 2.6 m tier (jump + climb), 4 m tier (double jump
@@ -15,100 +15,21 @@ extends Node3D
 ##                  with skylights: drop through and slam.
 ## Heights/gaps follow the player numbers: jump ~1.6 m, double ~2.9 m, ledge grab 1.6 m.
 
-const FLOOR := preload("res://assets/materials/grid_floor.tres")
-const WALL := preload("res://assets/materials/grid_wall.tres")
-const RAMP := preload("res://assets/materials/grid_ramp.tres")
-const PLATFORM := preload("res://assets/materials/grid_platform.tres")
-const BLOCK := preload("res://assets/materials/grid_block.tres")
 const TURRET := preload("res://scenes/enemies/turret.tscn")
 
 const LAVA_RECT := Rect2(38, -26, 48, 68)   ## x, z, width, depth (top at y = 0)
 
-var spawn := Vector3(0, 0.1, 30)
-var spawn_yaw := 0.0              ## facing north (-Z), at the spire
 var lava_damage := 12.0
 var lava_bounce := 10.0
 
-var _world: StaticBody3D
-var _lava_mat: StandardMaterial3D
 var _lava_cd := 0.0
 var _player: Node3D
 
 
 func _ready() -> void:
-	_world = StaticBody3D.new()
-	_world.name = "Geometry"
-	add_child(_world)
-	_lava_mat = StandardMaterial3D.new()
-	_lava_mat.albedo_color = Color(1.0, 0.35, 0.08)
-	_lava_mat.emission_enabled = true
-	_lava_mat.emission = Color(1.0, 0.3, 0.05)
-	_lava_mat.emission_energy_multiplier = 1.4
-	_build()
+	spawn = Vector3(0, 0.1, 30)   # facing north (-Z), at the spire
+	super._ready()
 	_enemies()
-
-
-# ---------------------------------------------------------------- helpers
-
-## A box between two corners.
-func block(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, mat: Material = BLOCK) -> void:
-	var size := Vector3(absf(x1 - x0), absf(y1 - y0), absf(z1 - z0))
-	var center := Vector3(x0 + x1, y0 + y1, z0 + z1) * 0.5
-	_box(Transform3D(Basis(), center), size, mat)
-
-
-func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
-	var cs := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	cs.shape = shape
-	cs.transform = xf
-	_world.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var m := BoxMesh.new()
-	m.size = size
-	mi.mesh = m
-	mi.material_override = mat
-	mi.transform = xf
-	_world.add_child(mi)
-
-
-## A ramp whose top surface runs from `a` to `b` (both on the walking surface).
-func ramp(a: Vector3, b: Vector3, width: float) -> void:
-	var dir := b - a
-	var length := dir.length()
-	var fwd := dir.normalized()
-	var side := fwd.cross(Vector3.UP).normalized()
-	var up := side.cross(fwd).normalized()
-	var bas := Basis(side, up, -fwd)
-	var center := (a + b) * 0.5 - up * 0.25
-	_box(Transform3D(bas, center), Vector3(width, 0.5, length), RAMP)
-
-
-## Wall running along X at z0..z1, from x_from to x_to; holes = [[x_a, x_b, hole_top], ...].
-func wall_x(z0: float, z1: float, x_from: float, x_to: float, h: float, holes: Array = [], mat: Material = WALL) -> void:
-	var x := x_from
-	for hole: Array in holes:
-		if hole[0] > x:
-			block(x, 0, z0, hole[0], h, z1, mat)
-		if hole[2] < h:
-			block(hole[0], hole[2], z0, hole[1], h, z1, mat)
-		x = hole[1]
-	if x < x_to:
-		block(x, 0, z0, x_to, h, z1, mat)
-
-
-## Wall running along Z at x0..x1, from z_from to z_to; holes = [[z_a, z_b, hole_top], ...].
-func wall_z(x0: float, x1: float, z_from: float, z_to: float, h: float, holes: Array = [], mat: Material = WALL) -> void:
-	var z := z_from
-	for hole: Array in holes:
-		if hole[0] > z:
-			block(x0, 0, z, x1, h, hole[0], mat)
-		if hole[2] < h:
-			block(x0, hole[2], hole[0], x1, h, hole[1], mat)
-		z = hole[1]
-	if z < z_to:
-		block(x0, 0, z, x1, h, z_to, mat)
 
 
 # ---------------------------------------------------------------- layout
@@ -167,7 +88,7 @@ func _rail_lane() -> void:
 
 
 func _lava() -> void:
-	block(LAVA_RECT.position.x, -1, LAVA_RECT.position.y, LAVA_RECT.end.x, 0, LAVA_RECT.end.y, _lava_mat)
+	block(LAVA_RECT.position.x, -1, LAVA_RECT.position.y, LAVA_RECT.end.x, 0, LAVA_RECT.end.y, lava_mat)
 	# Hub side: a 3 m wall (jump + climb over) with a gate onto a safe step.
 	wall_z(36, 38, -26, 42, 3.0, [[0, 6, 0.0]])
 	block(38, 0, -2, 44, 1.0, 8, PLATFORM)        # entry step

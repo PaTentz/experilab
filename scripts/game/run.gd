@@ -17,6 +17,7 @@ const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL", Mode.MOLTO: "MOLTO
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
+var arena := "Classic"     ## which arena this run is in (Classic = the practice box)
 @export var countdown := 3.0
 @export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
 @export var turrets_in_fight := false            ## keep the practice turrets around during the fight
@@ -43,12 +44,17 @@ func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var lab := get_node_or_null("/root/Lab")
+	var arenas := true
 	if lab != null:
 		mode = lab.call("effective_play_mode") as Mode
 		lab.set("scene_mode", mode)
+		arenas = bool(lab.call("effective_boss_arenas"))
+		lab.set("scene_arenas", int(arenas) if BOSS_ARENAS.has(mode) else -1)   # -1: the switch changes nothing here
 	_keep_boss(MODE_BOSS.get(mode, ""))
-	if mode == Mode.CIRCUIT:
-		_build_circuit.call_deferred()
+	var lv := level_for(mode, arenas)
+	arena = lv[0] if not lv.is_empty() else "Classic"
+	if not lv.is_empty():
+		_build_level.call_deferred(lv[0], lv[1])
 	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_setup.call_deferred()
 
@@ -208,8 +214,27 @@ func _keep_boss(boss_name: String) -> void:
 		b.queue_free()
 
 
-## CIRCUIT: swap the practice arena for the big greybox loop (scripts/levels/circuit.gd).
-func _build_circuit() -> void:
+## Each boss's own arena (Lab > Game > boss_arenas; off = everyone in the classic box).
+const BOSS_ARENAS := {
+	Mode.SPINDL: ["Ring", "res://scripts/levels/arenas/ring.gd"],
+	Mode.MOLTO: ["Caldera", "res://scripts/levels/arenas/caldera.gd"],
+	Mode.GLOOP: ["Yard", "res://scripts/levels/arenas/yard.gd"],
+	Mode.PIQUE: ["Courtyard", "res://scripts/levels/arenas/courtyard.gd"],
+}
+
+
+## Which built level this run uses: [name, script path], or [] for the classic arena.
+func level_for(m: Mode, boss_arenas: bool) -> Array:
+	if m == Mode.CIRCUIT:
+		return ["Circuit", "res://scripts/levels/circuit.gd"]
+	if boss_arenas and BOSS_ARENAS.has(m):
+		return BOSS_ARENAS[m]
+	return []
+
+
+## Swap the classic arena (and its practice targets / turrets) for a level built in code.
+## Loaded by path: Run compiles before the autoloads exist in tests.
+func _build_level(level_name: String, path: String) -> void:
 	var main := get_parent()
 	for n: String in ["Arena", "Targets", "Turrets"]:
 		var old := main.get_node_or_null(n)
@@ -218,18 +243,21 @@ func _build_circuit() -> void:
 		for c: Node in [old] + old.get_children():
 			for g: StringName in c.get_groups():
 				c.remove_from_group(g)
+		main.remove_child(old)   # out now: a target sits right on the boss spawn
 		old.queue_free()
-	var level: Node3D = load("res://scripts/levels/circuit.gd").new()   # by path: Run compiles before autoloads in tests
-	level.name = "Circuit"
+	var level: Node3D = load(path).new()
+	level.name = level_name
 	main.add_child(level)
-	var sun := main.get_node_or_null("Sun") as DirectionalLight3D
-	if sun != null:
-		sun.directional_shadow_max_distance = 120.0
+	if level_name == "Circuit":
+		var sun := main.get_node_or_null("Sun") as DirectionalLight3D
+		if sun != null:
+			sun.directional_shadow_max_distance = 120.0
 	var p := main.get_node_or_null("Player") as CharacterBody3D
 	if p != null:
 		p.global_position = level.get("spawn")
 		p.rotation.y = level.get("spawn_yaw")
 		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
 		p.set("_spawn", p.global_transform)
 
 
@@ -242,8 +270,8 @@ func _load_best() -> float:
 	if not FileAccess.file_exists(BEST_PATH):
 		return -1.0
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BEST_PATH))
-	if data is Dictionary and (data as Dictionary).has(boss_label()):
-		return float(data[boss_label()])
+	if data is Dictionary and (data as Dictionary).has(_best_key()):
+		return float(data[_best_key()])
 	return -1.0
 
 
@@ -255,7 +283,7 @@ func _save_best(t: float) -> void:
 		data = JSON.parse_string(FileAccess.get_file_as_string(BEST_PATH))
 	if not data is Dictionary:
 		data = {}
-	data[boss_label()] = t
+	data[_best_key()] = t
 	var f := FileAccess.open(BEST_PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(data, "  "))
@@ -265,3 +293,8 @@ static func format_time(t: float) -> String:
 	if t < 0.0:
 		return "--:--.--"
 	return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
+
+
+## Bests are kept per boss and arena: a new arena is a new fight.
+func _best_key() -> String:
+	return boss_label() if arena == "Classic" else "%s @ %s" % [boss_label(), arena]

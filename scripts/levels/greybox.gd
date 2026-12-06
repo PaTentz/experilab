@@ -1,0 +1,144 @@
+class_name Greybox
+extends Node3D
+## Base for levels built from code: boxes, ramps, walls with holes, beams, hook posts.
+## A subclass fills _build() (and sets spawn / spawn_yaw). Everything solid goes into
+## one StaticBody3D on layer 1, so the grapple hooks all of it. HOOK-coloured parts
+## (posts, beams, spire caps) are the ones placed for grappling and swinging.
+## Player numbers to build around: jump ~1.6 m, double jump ~2.9 m, ledge grab 1.6 m
+## above that, grapple range 42 m.
+
+const FLOOR := preload("res://assets/materials/grid_floor.tres")
+const WALL := preload("res://assets/materials/grid_wall.tres")
+const RAMP := preload("res://assets/materials/grid_ramp.tres")
+const PLATFORM := preload("res://assets/materials/grid_platform.tres")
+const BLOCK := preload("res://assets/materials/grid_block.tres")
+
+var spawn := Vector3(0, 0.1, 34)
+var spawn_yaw := 0.0
+var hook_mat: StandardMaterial3D
+var lava_mat: StandardMaterial3D
+var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + debug)
+
+var _world: StaticBody3D
+
+
+func _ready() -> void:
+	_world = StaticBody3D.new()
+	_world.name = "Geometry"
+	add_child(_world)
+	hook_mat = StandardMaterial3D.new()
+	hook_mat.albedo_color = Color(0.72, 0.42, 1.0)
+	hook_mat.emission_enabled = true
+	hook_mat.emission = Color(0.55, 0.3, 1.0)
+	hook_mat.emission_energy_multiplier = 0.35
+	lava_mat = StandardMaterial3D.new()
+	lava_mat.albedo_color = Color(1.0, 0.35, 0.08)
+	lava_mat.emission_enabled = true
+	lava_mat.emission = Color(1.0, 0.3, 0.05)
+	lava_mat.emission_energy_multiplier = 1.4
+	_build()
+
+
+## Build the level (override).
+func _build() -> void:
+	pass
+
+
+# ---------------------------------------------------------------- helpers
+
+## A box between two corners.
+func block(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, mat: Material = BLOCK) -> void:
+	var size := Vector3(absf(x1 - x0), absf(y1 - y0), absf(z1 - z0))
+	var center := Vector3(x0 + x1, y0 + y1, z0 + z1) * 0.5
+	_box(Transform3D(Basis(), center), size, mat)
+
+
+func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	cs.transform = xf
+	_world.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = size
+	mi.mesh = m
+	mi.material_override = mat
+	mi.transform = xf
+	_world.add_child(mi)
+
+
+## A ramp whose top surface runs from `a` to `b` (both on the walking surface).
+func ramp(a: Vector3, b: Vector3, width: float) -> void:
+	var dir := b - a
+	var fwd := dir.normalized()
+	var side := fwd.cross(Vector3.UP).normalized()
+	var up := side.cross(fwd).normalized()
+	var center := (a + b) * 0.5 - up * 0.25
+	_box(Transform3D(Basis(side, up, -fwd), center), Vector3(width, 0.5, dir.length()), RAMP)
+
+
+## A square bar from `a` to `b` (centre line), e.g. an overhead beam to swing from.
+func beam(a: Vector3, b: Vector3, thick := 1.0, mat: Material = null) -> void:
+	var dir := b - a
+	var fwd := dir.normalized()
+	var ref := Vector3.UP if absf(fwd.y) < 0.9 else Vector3.RIGHT
+	var side := fwd.cross(ref).normalized()
+	var up := side.cross(fwd).normalized()
+	_box(Transform3D(Basis(side, up, -fwd), (a + b) * 0.5), Vector3(thick, thick, dir.length()), mat if mat != null else hook_mat)
+
+
+## A tall hook post standing on the floor (top is a small standable cap).
+func post(x: float, z: float, h: float, w := 2.0, y0 := 0.0) -> void:
+	block(x - w * 0.5, y0, z - w * 0.5, x + w * 0.5, h, z + w * 0.5, hook_mat)
+	hook_points.append(Vector3(x, h, z))
+
+
+## Flat floor (top at y = 0) covering x/z in [-half, half].
+func ground(half := 46.0) -> void:
+	block(-half, -1, -half, half, 0, half, FLOOR)
+
+
+## Four walls around a rectangle.
+func box_walls(x0: float, z0: float, x1: float, z1: float, h: float, mat: Material = WALL) -> void:
+	block(x0 - 1, 0, z0 - 1, x1 + 1, h, z0, mat)
+	block(x0 - 1, 0, z1, x1 + 1, h, z1 + 1, mat)
+	block(x0 - 1, 0, z0, x0, h, z1, mat)
+	block(x1, 0, z0, x1 + 1, h, z1, mat)
+
+
+## A ring of n straight wall pieces (radius r to the inner face), centred on c.
+func wall_ring(c: Vector3, r: float, h: float, n := 8, thick := 1.0, mat: Material = WALL) -> void:
+	var side := 2.0 * r * tan(PI / n) + thick
+	for i in n:
+		var a := TAU * i / n
+		var out := Vector3(sin(a), 0, cos(a))
+		var xf := Transform3D(Basis(Vector3.UP, a), c + out * (r + thick * 0.5) + Vector3.UP * h * 0.5)
+		_box(xf, Vector3(side, h, thick), mat)
+
+
+## Wall running along X at z0..z1, from x_from to x_to; holes = [[x_a, x_b, hole_top], ...].
+func wall_x(z0: float, z1: float, x_from: float, x_to: float, h: float, holes: Array = [], mat: Material = WALL) -> void:
+	var x := x_from
+	for hole: Array in holes:
+		if hole[0] > x:
+			block(x, 0, z0, hole[0], h, z1, mat)
+		if hole[2] < h:
+			block(hole[0], hole[2], z0, hole[1], h, z1, mat)
+		x = hole[1]
+	if x < x_to:
+		block(x, 0, z0, x_to, h, z1, mat)
+
+
+## Wall running along Z at x0..x1, from z_from to z_to; holes = [[z_a, z_b, hole_top], ...].
+func wall_z(x0: float, x1: float, z_from: float, z_to: float, h: float, holes: Array = [], mat: Material = WALL) -> void:
+	var z := z_from
+	for hole: Array in holes:
+		if hole[0] > z:
+			block(x0, 0, z, x1, h, hole[0], mat)
+		if hole[2] < h:
+			block(x0, hole[2], hole[0], x1, h, hole[1], mat)
+		z = hole[1]
+	if z < z_to:
+		block(x0, 0, z, x1, h, z_to, mat)
