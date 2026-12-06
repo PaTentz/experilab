@@ -384,7 +384,9 @@ func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
 func _on_died(_crit: bool) -> void:
 	active = false
 	_go(&"dead")
-	$CollisionShape3D.set_deferred("disabled", true)
+	for c in get_children():   # every hitbox (PIQUE has a separate head)
+		if c is CollisionShape3D:
+			c.set_deferred("disabled", true)
 	Fx.hitstop(0.25, 0.05)
 	Fx.shake(1.0)
 	for i in 5:

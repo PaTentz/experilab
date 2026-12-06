@@ -390,6 +390,13 @@ func _boss_checks(main, player) -> void:
 	ring3.global_position = player.global_position + Vector3(-1.2, 0, 0)
 	await _frames(6)
 	_check("ring spares a jump in progress", player.health == player.max_health, player.health)
+	await _frames(40)   # land from the jump above: a grounded player is the one rings hit
+	player.health = player.max_health
+	var ring_hi = load("res://scripts/enemies/shock_ring.gd").new()   # slammed down on a tower: rolls along the tower top
+	root.add_child(ring_hi)
+	ring_hi.global_position = player.global_position + Vector3(-3, 4.5, 0)
+	await _frames(20)
+	_check("ring up on a tower spares a player below", player.health == player.max_health, player.health)
 	_clear("hazards")
 
 	# Charge: runs you over; into a wall it stuns itself. On a private pad: arena cover
@@ -997,6 +1004,20 @@ func _duelist_checks() -> void:
 	var hp: float = boss.health.health
 	var body: Vector3 = boss.global_position + Vector3.UP * 1.0
 	var head: Vector3 = boss.get_weak_spot()[0]
+	# Shots that reach the visor are head hits, from far and point-blank (the head was
+	# once inside the body capsule: only the top of it counted, up close nothing did).
+	for d: float in [6.0, 1.6]:
+		var eye: Vector3 = boss.global_position + Vector3(0, 1.6, d)
+		var q := PhysicsRayQueryParameters3D.create(eye, eye + (head - eye).normalized() * 30.0)
+		q.collision_mask = 1
+		q.exclude = [player.get_rid()]
+		var h := root.get_world_3d().direct_space_state.intersect_ray(q)
+		var head_hit: bool = not h.is_empty() and h["collider"] == boss and boss._is_head(h["position"])
+		_check("pique visor shot is a head hit from %.1f m" % d, head_hit, h)
+		q = PhysicsRayQueryParameters3D.create(eye, eye + (body - eye).normalized() * 30.0)
+		q.collision_mask = 1
+		h = root.get_world_3d().direct_space_state.intersect_ray(q)
+		_check("pique chest shot hits the body from %.1f m" % d, not h.is_empty() and h["collider"] == boss and not boss._is_head(h["position"]), h)
 	# Guard: body shots glance off, the head is the weak spot and builds posture.
 	var r = boss.take_hit(100.0, body)
 	_check("pique guard: body shots are armored and weak", r.armored and not r.crit and is_equal_approx(r.damage, 100.0 * boss.guard_body_mult), r.damage)

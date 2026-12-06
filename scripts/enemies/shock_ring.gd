@@ -6,7 +6,8 @@ extends Node3D
 var speed := 15.0
 var max_radius := 45.0
 var height := 0.6               ## clear it by having your feet higher than this above the ring's origin
-var spare_rising := true        ## never hit a player who is moving up (already jumped)
+var ring_below := 0.75          ## a player more than this BELOW the ring's floor (on a lower level) is safe
+var spare_rising := true       ## never hit a player who is moving up (already jumped)
 var width := 1.0
 var damage := 20.0
 var color := Color(1.0, 0.3, 0.55)
@@ -55,7 +56,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var flat := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
 	var in_band := absf(flat.length() - radius) < width * 0.5 + 0.4
-	var low := player.global_position.y - global_position.y < height
+	var dy := player.global_position.y - global_position.y
+	var low := dy < height and dy > -ring_below   # it rolls along ITS floor: not up in the air, not down a level
 	var rising: bool = spare_rising and (player as CharacterBody3D).velocity.y > 0.5
 	if in_band and low and not rising:
 		_hit = true

@@ -114,6 +114,7 @@ var _thrust_t := 0.0                   ## time in the current lunge / grab dash
 var _state_t := 0.0                    ## time in the current state (watchdog)
 
 var _head: MeshInstance3D
+var _head_shape: CollisionShape3D   ## the head is its own hitbox: inside the body capsule a shot could never reach it
 var _visor_mat: StandardMaterial3D
 var _arm: Node3D
 var _blade_mat: StandardMaterial3D
@@ -210,6 +211,7 @@ func _physics_process(delta: float) -> void:
 	_arm.rotation = _arm.rotation.lerp(_arm_target, 1.0 - exp(-_arm_rate * delta))
 	_arm.position.z = lerpf(_arm.position.z, _arm_z, 1.0 - exp(-_arm_rate * delta))
 	visual.rotation.x = lerpf(visual.rotation.x, _lean, 1.0 - exp(-10.0 * delta))
+	_head_shape.position = to_local(_head.global_position)   # follows leans and lunges
 	if _disc.visible:
 		_disc.rotate_object_local(Vector3.UP, delta * 30.0)
 
@@ -908,6 +910,13 @@ func _build_body() -> void:
 	hs.radius = HEAD_R
 	hs.height = HEAD_R * 2.0
 	_head = _part(hs, _mat(Color(0.92, 0.9, 0.85)), Vector3(0, HEAD_Y, 0), visual)
+	var head_col := SphereShape3D.new()
+	head_col.radius = HEAD_R + 0.05
+	_head_shape = CollisionShape3D.new()
+	_head_shape.name = "HeadShape"
+	_head_shape.shape = head_col
+	_head_shape.position = Vector3(0, HEAD_Y, 0)
+	add_child(_head_shape)
 	_visor_mat = _mat(Color(0.6, 0.95, 1.0), Color(0.4, 0.9, 1.0), 2.0)
 	var vb := BoxMesh.new()
 	vb.size = Vector3(0.42, 0.08, 0.1)
