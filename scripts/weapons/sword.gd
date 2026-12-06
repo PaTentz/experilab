@@ -83,6 +83,14 @@ signal blocked(perfect: bool)                ## a body hit landed on the guard
 @export var trail_time := 0.13          ## seconds the arc lingers
 @export var sparks := true              ## sparks where the blade connects
 
+@export_group("Cuts")
+@export_range(-90.0, 90.0) var cut1_angle := 15.0    ## first cut (right to left): how high it starts, degrees (0 = flat, 90 = straight down)
+@export_range(-90.0, 90.0) var cut2_angle := 12.0    ## second cut (left to right), the same way: the two make a shallow X
+@export_range(-90.0, 90.0) var finisher_angle := 90.0 ## the finisher: 90 = an overhead chop straight down
+@export_range(60.0, 240.0) var cut_arc := 150.0     ## degrees the blade sweeps in a cut
+@export_range(60.0, 240.0) var finisher_arc := 140.0
+@export_range(-0.4, 0.4) var cut_height := 0.0      ## metres: where the cuts cross, vs your crosshair (- = lower)
+
 @export_group("Motion")
 @export var swing_camera := 1.0         ## the view rolls / turns with each cut (0 = only the blade moves)
 @export var recover_time := 0.22        ## seconds the blade takes to swing back up to rest after a cut
@@ -589,17 +597,12 @@ func _part(size: Vector3, at: Vector3, mat: Material, n: String) -> MeshInstance
 	return mi
 
 
-## Each slash as three keys [hand position, blade direction] in camera space (-Z forward,
-## +X right, +Y up). The hand travels across in front of you and the blade sweeps flat
-## across the view: a blade pointing straight ahead only reads as a vertical line.
-const SWINGS := [
-	# right to left, dipping
-	[[Vector3(0.42, 0.06, -0.4), Vector3(0.55, 0.65, 0.35)], [Vector3(0.05, -0.1, -0.56), Vector3(-0.88, 0.12, -0.45)], [Vector3(-0.36, -0.3, -0.42), Vector3(-0.6, -0.45, 0.55)]],
-	# back across, left to right
-	[[Vector3(-0.34, 0.02, -0.42), Vector3(-0.55, 0.6, 0.4)], [Vector3(0.0, -0.08, -0.56), Vector3(0.9, 0.08, -0.42)], [Vector3(0.4, -0.28, -0.4), Vector3(0.6, -0.45, 0.55)]],
-	# finisher: blade held across, cleaving top to bottom
-	[[Vector3(0.2, 0.36, -0.36), Vector3(-0.5, 0.75, 0.4)], [Vector3(0.15, 0.08, -0.56), Vector3(-0.95, 0.05, -0.3)], [Vector3(0.05, -0.42, -0.46), Vector3(-0.8, -0.45, -0.2)]],
-]
+## Each cut is the blade swinging flat through one plane around a point in front of your
+## right shoulder (camera space: -Z forward, +X right, +Y up). The plane passes through
+## the crosshair, so every cut crosses what you aim at; its tilt is the cut's angle.
+const ARC_PIVOT := Vector3(0.2, -0.25, -0.35)
+const ARC_HAND := 0.25          ## hand this far out from the pivot along the blade
+const ARC_START := 0.45         ## share of the sweep before the crosshair (the rest is after: follow-through)
 # At rest the blade leans forward up the bottom-right diagonal, clear of the crosshair.
 const REST_DIR := Vector3(0.3, 0.6, -0.74)
 const REST_POS := Vector3(0.32, -0.38, -0.48)
@@ -628,11 +631,19 @@ func _blade_basis(dir: Vector3, motion: Vector3) -> Basis:
 	return Basis(xv, yv, xv.cross(yv))
 
 
-## Hand and blade direction t (0..1) along a slash.
-func _swing_key(keys: Array, t: float) -> Array:
-	var hand := _bezier(keys[0][0], keys[1][0], keys[2][0], t)
-	var dir := _bezier(keys[0][1], keys[1][1], keys[2][1], t).normalized()
-	return [hand, dir]
+## Hand, blade direction and the way the edge moves, k (0..1, a little past 1 = follow-through)
+## along cut `i` (0 = first, 1 = second, 2 = finisher).
+func _arc_pose(i: int, k: float) -> Array:
+	var ang := deg_to_rad([cut1_angle, cut2_angle, finisher_angle][clampi(i, 0, 2)])
+	var side := -1.0 if i == 1 else 1.0   # the second cut starts on the left
+	var sweep := deg_to_rad(finisher_arc if i == 2 else cut_arc)
+	var f := (Vector3(0.0, cut_height, -1.4) - ARC_PIVOT).normalized()
+	var u := Vector3(cos(ang) * side, sin(ang), 0.0)
+	u = (u - f * u.dot(f)).normalized()
+	var phi := lerpf(sweep * ARC_START, -sweep * (1.0 - ARC_START), k)
+	var dir := f * cos(phi) + u * sin(phi)
+	var motion := f * sin(phi) - u * cos(phi)   # phi falls over the cut
+	return [ARC_PIVOT + dir * ARC_HAND, dir, motion]
 
 
 func _process(delta: float) -> void:
@@ -657,27 +668,25 @@ func _process(delta: float) -> void:
 	var view_want := Vector3.ZERO
 	var recovering := false
 	if swinging():
-		var keys: Array = SWINGS[2] if is_finisher() else SWINGS[step % 2]
-		var kick: Vector3 = VIEW_KICK[2] if is_finisher() else VIEW_KICK[step % 2]
+		var cut := 2 if is_finisher() else step % 2
+		var kick: Vector3 = VIEW_KICK[cut]
 		var scale_t := _swing_len / swing_time
 		var s := hit_start * scale_t
 		var e := hit_end * scale_t
 		if _swing_t < s:   # wind up from wherever the blade is (rest, or the end of the last cut)
 			var k := smoothstep(0.0, 1.0, clampf(_swing_t / maxf(s, 0.001), 0.0, 1.0))
+			var go := _arc_pose(cut, 0.0)
 			var tip_now := _from_hand + _from_dir.normalized() * _blade_len
-			var tip_go: Vector3 = keys[0][0] + (keys[0][1] as Vector3).normalized() * _blade_len
-			xf = Transform3D(_blade_basis(_from_dir.normalized().lerp((keys[0][1] as Vector3).normalized(), k), tip_go - tip_now), _from_hand.lerp(keys[0][0], k))
+			var tip_go: Vector3 = go[0] + go[1] * _blade_len
+			xf = Transform3D(_blade_basis(_from_dir.normalized().lerp(go[1], k), tip_go - tip_now), _from_hand.lerp(go[0], k))
 			view_want = -kick * 0.25   # a hint of the wind-up the other way
 		else:   # the cut (fast, easing out), then a little follow-through
 			var k := clampf((_swing_t - s) / maxf(e - s, 0.001), 0.0, 1.0)
 			k = 1.0 - pow(1.0 - k, 2.2)
 			if _swing_t > e:
 				k = 1.0 + 0.07 * sin(clampf((_swing_t - e) / maxf(_swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)   # follow-through drift
-			var a := _swing_key(keys, k - 0.04)
-			var b := _swing_key(keys, k)
-			var c := _swing_key(keys, k + 0.04)
-			var motion: Vector3 = (c[0] + c[1] * _blade_len) - (a[0] + a[1] * _blade_len)
-			xf = Transform3D(_blade_basis(b[1], motion if motion.length() > 0.001 else Vector3(0, -1, 0)), b[0])
+			var b := _arc_pose(cut, k)
+			xf = Transform3D(_blade_basis(b[1], b[2]), b[0])
 			_end_hand = b[0]
 			_end_dir = b[1]
 			cutting = _swing_t <= e + 0.03
