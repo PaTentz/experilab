@@ -39,6 +39,8 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
 			d.call("_refresh")
 
+@export var doors_on_touch := false   ## doors open the moment you touch them (off = walk up and press interact, E)
+
 @export_group("Lab")
 @export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
 @export var pause_when_open := true

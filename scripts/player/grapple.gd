@@ -1,6 +1,6 @@
 class_name Grapple
 extends Node3D
-## Grappling hook (hold E). The hook flies out to whatever is under the crosshair
+## Grappling hook (hold Q). The hook flies out to whatever is under the crosshair
 ## (walls, towers, ramps - and bosses: a gap closer), then reels you in. The rope
 ## can only get shorter, so with momentum you swing around the anchor.
 ##   let go of E  -> release, keep all your speed

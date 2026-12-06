@@ -219,7 +219,7 @@ func cmd_sprint(state: String = "on") -> void:
 		_err("Use: sprint on | sprint off")
 		return
 	_lab().set_value("Player", "sprint_mode", on)
-	_out("Sprint mode %s (%s)" % ["ON" if on else "OFF", "Shift sprints, Q dashes" if on else "Shift/Q dash"])
+	_out("Sprint mode %s (%s)" % ["ON" if on else "OFF", "Shift sprints, V dashes" if on else "Shift dashes"])
 
 
 func cmd_viz(overlay: String, state: String = "on") -> void:

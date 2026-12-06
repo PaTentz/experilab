@@ -8,6 +8,7 @@ extends Control
 @export_group("Indicators")
 @export var show_speed := false           ## speed number under the crosshair
 @export var crosshair := true              ## draw the crosshair at all (off = nothing in the middle; hit markers and the grapple ring still show)
+@export var interact_prompt := true        ## "e  enter molto" under the crosshair when something usable is in reach
 @export var weapon_crosshairs := true      ## each gun's own crosshair, growing and shrinking with its real spread (off = a fixed cross)
 @export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
@@ -66,9 +67,9 @@ func _update_help() -> void:
 		return
 	help_label.modulate.a = 1.0
 	var sprint_mode: bool = player != null and player.sprint_mode
-	var move := "SHIFT sprint · Q dash" if sprint_mode else "SHIFT dash"
+	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · F2 A/B · ` console · H hide this" % [move, aim]
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · Q hook · E use · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · F2 A/B · ` console · H hide this" % [move, aim]
 
 
 func hints_folded() -> bool:
@@ -219,6 +220,16 @@ func _draw() -> void:
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
 				draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
+
+	# Interact prompt under the crosshair ("e  enter molto")
+	if interact_prompt and player != null and player.interactor != null:
+		var ptxt: String = player.interactor.prompt()
+		if ptxt != "":
+			var pfont := get_theme_default_font()
+			var pw := pfont.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var pat := c + Vector2(-pw * 0.5, 96.0)
+			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
+			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
 
 	# Grapple: amber ring on the crosshair when something is in hook range
 	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.show_ring:

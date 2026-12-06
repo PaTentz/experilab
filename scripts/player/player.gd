@@ -27,7 +27,7 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var slide_min_speed := 4.5      ## need at least this speed to start a slide
 
 @export_group("Sprint")
-@export var sprint_mode := false        ## off: always run_speed, Shift dashes. on: walk by default, hold Shift to sprint, Q dashes
+@export var sprint_mode := false        ## off: always run_speed, Shift dashes. on: walk by default, hold Shift to sprint, V dashes
 @export var walk_speed := 6.0           ## ground speed when sprint mode is on and not sprinting
 @export var sprint_toggle := false      ## press once instead of hold (stops when you stop moving forward)
 @export var sprint_blocks_shooting := true
@@ -139,7 +139,8 @@ var invert_y_setting := false
 @onready var camera: CameraRig = $Head/CameraRig
 @onready var gun: Gun = $Head/CameraRig/Gun
 @onready var melee: Melee = $Head/CameraRig/Melee
-var grapple: Grapple   ## built in _ready (hold E)
+var grapple: Grapple   ## built in _ready (hold Q)
+var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -208,6 +209,10 @@ func _ready() -> void:
 	grapple = Grapple.new()
 	grapple.name = "Grapple"
 	add_child(grapple)
+	interactor = Interactor.new()
+	interactor.name = "Interactor"
+	interactor.player = self
+	add_child(interactor)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -373,7 +378,7 @@ func heal_progress() -> float:
 	return 1.0 - _heal_t / maxf(heal_time, 0.01) if is_healing() else 0.0
 
 
-## Start drinking a heal (E). False if there's none left, you're full, or busy.
+## Start drinking a heal (X). False if there's none left, you're full, or busy.
 func try_heal() -> bool:
 	if not souls_rules or heals_left <= 0 or is_healing() or health <= 0.0 or health >= max_health \
 			or is_dashing() or mantling:

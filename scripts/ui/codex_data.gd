@@ -56,9 +56,9 @@ static func entries() -> Array[Dictionary]:
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
-		+ _row("Shift / Q", "dash") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
+		+ _row("Shift", "dash (V in sprint mode)") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
-		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold; W reels in)") + _row("X", "heal (Souls rules only)")
+		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "heal (Souls rules only)")
 		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2 / 3", "rifle / shotgun / rail (or the mouse wheel)") + _row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Running & jumping",
@@ -76,7 +76,7 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 	e.append(_page("Your moves", "Punch & parry",
 		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
 	e.append(_page("Your moves", "Grappling hook",
-		"Hold E: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). A short yank pulls you in, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
+		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). A short yank pulls you in, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
 Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage, and a big posture hit on PIQUE).
 Let go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels it."))
 	e.append(_page("Your moves", "Heals",

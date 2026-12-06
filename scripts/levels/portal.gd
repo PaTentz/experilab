@@ -1,6 +1,6 @@
 class_name Portal
 extends Area3D
-## A door: walk into it and the screen fades to another fight. In CIRCUIT each boss has
+## A door: walk up, press E (interact) and the screen fades to another fight. In CIRCUIT each boss has
 ## one, tucked away somewhere; in a boss arena one takes you back to CIRCUIT (that fight
 ## is dropped: the boss is fresh next time). PIQUE's door stays locked until the other
 ## four bosses are beaten once (Progress), or Lab > Game > doors_unlocked.
@@ -30,6 +30,7 @@ func _ready() -> void:
 	collision_mask = 4   # the player
 	monitoring = true
 	add_to_group("portals")
+	add_to_group("interactables")
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(W - 0.3, H - 0.2, 0.8)
@@ -138,9 +139,28 @@ func exit_yaw() -> float:
 	return atan2(-n.x, -n.z)
 
 
+## Touching it: only opens it with Lab > Game > doors_on_touch (normally you press E).
 func _on_body(body: Node3D) -> void:
 	if not body.is_in_group("player"):
 		return
+	var lab := get_node_or_null("/root/Lab")
+	if lab != null and bool(lab.get("doors_on_touch")):
+		interact(body)
+
+
+# ---------------------------------------------------------------- interactable (E)
+
+func interact_point() -> Vector3:
+	return global_position + Vector3.UP * 1.6
+
+
+func interact_prompt() -> String:
+	if locked():
+		return "%s · locked %d/%d" % [title, Progress.pique_count(), Progress.PIQUE_NEEDS.size()]
+	return title if title.begins_with("back") else "enter " + title
+
+
+func interact(_by: Node = null) -> void:
 	if locked():
 		if _nope_t <= 0.0:
 			_nope_t = 0.8

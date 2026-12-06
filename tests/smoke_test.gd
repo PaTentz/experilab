@@ -1659,18 +1659,24 @@ func _circuit_checks() -> void:
 	lab.set_value("Lab", "doors_unlocked", null)
 	_check("circuit doors: five, PIQUE's locked until BONK/SPINDL/MOLTO/GLOOP are beaten (Lab knob opens it)",
 		get_nodes_in_group("portals").size() == 5 and shut0 and shut3 and open4 and lab_open and pique_door.locked(), [shut0, shut3, open4, lab_open])
-	# A trip: SPINDL's door -> SPINDL with a door back -> CIRCUIT, standing on the spire at that door.
-	await _circuit_enter("DoorSpindl")
+	# Touching a door does nothing (doors take E); walking up and pressing E: SPINDL, with
+	# a door back -> CIRCUIT, standing on the spire at that door.
+	var sp_door = current_scene.find_child("DoorSpindl", true, false)
+	sp_door._armed = 0.0
+	_put(player, sp_door.global_position + Vector3.UP * 0.1)
+	await _frames(5)
+	var touch_stays: bool = get_first_node_in_group("run").mode == 6
+	var prompted: bool = await _circuit_enter("DoorSpindl")
 	var run_node = get_first_node_in_group("run")
 	var door_back = current_scene.find_child("DoorBack", true, false)
-	var went: bool = run_node.mode == 2 and run_node.trip and door_back != null
+	var went: bool = touch_stays and prompted and run_node.mode == 2 and run_node.trip and door_back != null
 	await _frames(40)   # past the door's arming
-	_put(get_first_node_in_group("player"), door_back.global_position + Vector3.UP * 0.1)
+	var back_prompted: bool = await _use_door(door_back)
 	await _frames(10)
 	run_node = get_first_node_in_group("run")
 	player = get_first_node_in_group("player")
-	var home: bool = run_node.mode == 6 and not run_node.trip and player.global_position.distance_to(Vector3(0, 14.5, 0.2)) < 1.0
-	_check("circuit doors: in to SPINDL, the door back returns you to its door", went and home, [went, run_node.mode, player.global_position])
+	var home: bool = back_prompted and run_node.mode == 6 and not run_node.trip and player.global_position.distance_to(Vector3(0, 14.5, 0.2)) < 1.0
+	_check("circuit doors: touch does nothing, E at SPINDL's door goes in, E at the door back returns you to it", went and home, [touch_stays, prompted, back_prompted, run_node.mode, player.global_position])
 	# Dying on a trip also takes you back (BONK's door).
 	await _circuit_enter("DoorBonk")
 	player = get_first_node_in_group("player")
@@ -1688,16 +1694,32 @@ func _circuit_checks() -> void:
 
 
 ## Walk into one of CIRCUIT's boss doors and wait for the boss scene.
-func _circuit_enter(door_name: String) -> void:
+func _circuit_enter(door_name: String) -> bool:
 	for c in get_nodes_in_group("critters"):
 		c.process_mode = Node.PROCESS_MODE_DISABLED
 	var door = current_scene.find_child(door_name, true, false)
-	door._armed = 0.0
-	var player = get_first_node_in_group("player")
-	player.invulnerable = true
-	_put(player, door.global_position + Vector3.UP * 0.1)
+	get_first_node_in_group("player").invulnerable = true
+	var used: bool = await _use_door(door)
 	await _frames(10)
 	get_first_node_in_group("player").invulnerable = true
+	return used
+
+
+## Stand in front of a door looking at it and press interact (E). False if it wasn't the
+## thing in reach (no prompt).
+func _use_door(door) -> bool:
+	door._armed = 0.0
+	var player = get_first_node_in_group("player")
+	_put(player, door.global_position + door.global_basis.z * 2.0 + Vector3.UP * 0.1)
+	player.rotation.y = door.exit_yaw() + PI
+	player.head.rotation.x = 0.0
+	await _frames(3)
+	var ok: bool = player.interactor.current == door and player.interactor.prompt() != ""
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	player.interactor._unhandled_input(ev)
+	return ok
 
 
 ## Wake one critter next to the player on the test pad; returns the damage it did.
