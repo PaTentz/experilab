@@ -606,6 +606,7 @@ func _initialize() -> void:
 	await _duelist_checks()
 	await _circuit_checks()
 	await _arena_checks()
+	await _flicker_checks()
 	_sound_lab_checks()
 	await _look_checks()
 	await _pause_checks()
@@ -2118,3 +2119,42 @@ func _crouch_checks(player) -> void:
 	_check("crouch: launched mid-slide, you end up standing (not stuck short)", not player.is_low() \
 		and is_equal_approx(player._shape.height, player.stand_height), [player.sliding, player.crouching, player._shape.height])
 	player.velocity = Vector3.ZERO
+
+
+## No flickering surfaces: in every code-built level, two boxes of different colours must
+## never put a face on the same plane facing the same way (z-fighting).
+func _flicker_checks() -> void:
+	for path: String in ["res://scripts/levels/circuit.gd", "res://scripts/levels/arenas/ring.gd",
+			"res://scripts/levels/arenas/caldera.gd", "res://scripts/levels/arenas/yard.gd",
+			"res://scripts/levels/arenas/courtyard.gd"]:
+		var lvl: Node3D = load(path).new()
+		get_root().add_child(lvl)
+		await process_frame
+		var boxes: Array = []
+		for m: Node in lvl.get_node("Geometry").find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			if mi.mesh is BoxMesh and mi.global_basis.is_equal_approx(Basis()):
+				var s: Vector3 = (mi.mesh as BoxMesh).size
+				boxes.append([AABB(mi.global_position - s * 0.5, s), mi.material_override])
+		var bad: Array = []
+		for i in boxes.size():
+			for j in range(i + 1, boxes.size()):
+				if boxes[i][1] == boxes[j][1]:
+					continue
+				var a: AABB = boxes[i][0]
+				var b: AABB = boxes[j][0]
+				for ax in 3:
+					for side in 2:
+						var pa: float = a.position[ax] + (a.size[ax] if side == 1 else 0.0)
+						var pb: float = b.position[ax] + (b.size[ax] if side == 1 else 0.0)
+						if absf(pa - pb) > 0.002:
+							continue
+						var area := 1.0
+						for o in 3:
+							if o != ax:
+								area *= maxf(minf(a.end[o], b.end[o]) - maxf(a.position[o], b.position[o]), 0.0)
+						if area > 0.01:
+							bad.append("%s %s" % [a, b])
+		_check("no flickering faces in " + path.get_file().get_basename(), bad.is_empty(), bad.slice(0, 3))
+		lvl.queue_free()
+		await process_frame

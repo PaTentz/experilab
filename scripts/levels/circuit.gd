@@ -233,9 +233,11 @@ func in_lava(p: Vector3) -> bool:
 ##   GLOOP   a nook at the bottom of the canyon pit: drop in instead of wallrunning over
 ##   PIQUE   on the snipers' balcony at the far end of the rail lane
 func _doors() -> void:
-	# The canyon pit gets side walls (it was open underneath) and a roofed nook.
-	block(-77, -7, -27, -47, 0, -26, WALL)
-	block(-77, -7, -27, -76, 0, 37, WALL)
+	# The canyon pit gets side walls (it was open underneath) and a roofed nook. They stop
+	# under the ground slabs (y -1): reaching y 0 put a wall face on a floor face, and the two
+	# colours flickered (z-fighting).
+	block(-77, -7, -27, -47, -1, -26, WALL)
+	block(-77, -7, -27, -76, -1, 37, WALL)
 	block(-48, -7, -27, -47, -1, 37, WALL)
 	block(-77, -7, 36, -47, -1, 37, WALL)
 	block(-76, -1.6, -26, -71, -1.2, -19)
