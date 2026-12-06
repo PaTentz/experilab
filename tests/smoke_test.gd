@@ -861,6 +861,12 @@ func _run_checks(main, player) -> void:
 	labt.set_value("Boss", "recover_time", null)
 	labt.set_value("HUD", "kill_counter", null)
 	_check("best times: looks don't count as a tweak, boss changes do", cosmetic_ok and fight_tweak and labt.tweaked().is_empty(), labt.tweaked())
+	labt.set_value("HUD", "crosshair", false)   # dev switch: no crosshair at all (a look, not a fight tweak)
+	var hud_x = get_first_node_in_group("hud")
+	hud_x.queue_redraw()
+	await process_frame
+	_check("hud: crosshair switch hides it, doesn't count as a tweak", not hud_x.crosshair and labt.tweaked().is_empty(), labt.tweaked())
+	labt.set_value("HUD", "crosshair", null)
 
 	run.restart()
 	await _frames(5)

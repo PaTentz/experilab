@@ -7,6 +7,7 @@ extends Control
 
 @export_group("Indicators")
 @export var show_speed := false           ## speed number under the crosshair
+@export var crosshair := true              ## draw the crosshair at all (off = nothing in the middle; hit markers and the grapple ring still show)
 @export var weapon_crosshairs := true      ## each gun's own crosshair, growing and shrinking with its real spread (off = a fixed cross)
 @export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
@@ -190,33 +191,34 @@ func _draw() -> void:
 
 	# Crosshair: each weapon's own style, sized from its live spread (stance, spray, aim),
 	# so it grows when you run or jump and tightens when you stop, crouch or aim.
-	var style := crosshair_style()
-	var cone := spread_radius()
-	if style == 1:   # circle: the cone itself, every pellet lands inside
-		var white := Color(1, 1, 1, 0.9)
-		draw_arc(c, cone, 0.0, TAU, 64, outline, 3.5)
-		draw_arc(c, cone, 0.0, TAU, 64, white, 1.5)
-		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-			draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), outline, 4.0)
-			draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
-		draw_circle(c, 3.0, outline)
-		draw_circle(c, 1.8, white)
-	elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
-		draw_circle(c, 3.5, outline)
-		draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
-		if cone > 6.0:
-			draw_arc(c, cone, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
-		var g: Gun = player.gun
-		if g.charging:   # charge: a cyan arc fills clockwise from the top; full = a solid ring
-			var rr := maxf(cone, 6.0) + 6.0
-			var cyan := Color(0.3, 0.95, 1.0)
-			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
-			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
-	else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
-		var gap := maxf(2.0, cone) if style == 0 else 5.0
-		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-			draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
-			draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
+	if crosshair:
+		var style := crosshair_style()
+		var cone := spread_radius()
+		if style == 1:   # circle: the cone itself, every pellet lands inside
+			var white := Color(1, 1, 1, 0.9)
+			draw_arc(c, cone, 0.0, TAU, 64, outline, 3.5)
+			draw_arc(c, cone, 0.0, TAU, 64, white, 1.5)
+			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), outline, 4.0)
+				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
+			draw_circle(c, 3.0, outline)
+			draw_circle(c, 1.8, white)
+		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
+			draw_circle(c, 3.5, outline)
+			draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
+			if cone > 6.0:
+				draw_arc(c, cone, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
+			var g: Gun = player.gun
+			if g.charging:   # charge: a cyan arc fills clockwise from the top; full = a solid ring
+				var rr := maxf(cone, 6.0) + 6.0
+				var cyan := Color(0.3, 0.95, 1.0)
+				draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
+				draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
+		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
+			var gap := maxf(2.0, cone) if style == 0 else 5.0
+			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
+				draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
 
 	# Grapple: amber ring on the crosshair when something is in hook range
 	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.show_ring:
