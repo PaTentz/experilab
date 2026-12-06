@@ -257,6 +257,32 @@ func _initialize() -> void:
 	lab.reset_all()
 	gun.perfect_buff = 0.0
 
+	# Stance spread: still = base, running opens it, crouching tightens it, jumping opens it;
+	# the crosshair is drawn from the same number.
+	await _frames(40)
+	var s_still: float = gun.current_spread()
+	Input.action_press("move_forward")
+	await _frames(40)
+	var s_run: float = gun.current_spread()
+	Input.action_release("move_forward")
+	await _frames(60)
+	var s_back: float = gun.current_spread()
+	Input.action_press("slide")
+	await _frames(40)
+	var s_crouch: float = gun.current_spread()
+	var crouched: bool = player.crouching
+	Input.action_release("slide")
+	await _frames(30)
+	player.velocity.y = 9.0
+	await _frames(12)
+	var s_air: float = gun.current_spread()
+	var hud_s = get_first_node_in_group("hud")
+	var px_match: bool = is_equal_approx(hud_s.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_s.size.y * 0.5)
+	_check("stance spread: run opens, stop settles back, crouch tightens, air opens; crosshair = spread",
+		s_run > s_still * 3.0 and absf(s_back - s_still) < s_still * 0.2 and crouched and s_crouch < s_still * 0.8 and s_air > s_still * 2.0 and px_match,
+		[s_still, s_run, s_back, s_crouch, crouched, s_air])
+	await _frames(40)
+
 	# Shotgun: off by default; when on, 1/2 swap with its own magazine, a cone of pellets,
 	# damage falling off with distance; turning it off puts the rifle back in your hands.
 	gun.switch_to(1)
@@ -274,7 +300,7 @@ func _initialize() -> void:
 		ends.append(b)
 	gun.shot.connect(count_ray)
 	var hud_x = get_first_node_in_group("hud")
-	var ring: float = hud_x.shotgun_cone_radius()
+	var ring: float = hud_x.spread_radius()
 	gun.shoot()
 	gun.shot.disconnect(count_ray)
 	# The shotgun crosshair is honest: every pellet lands on screen inside the drawn circle.
@@ -287,7 +313,7 @@ func _initialize() -> void:
 	var falls: bool = gun.falloff(3.0) == 1.0 and is_equal_approx(gun.falloff(40.0), gun.stats.falloff_min_mult)
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.shotgun_cone_radius() == 0.0
+	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
 	gun.switch_to(1)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	lab.set_value("Loadout", "shotgun_enabled", false)

@@ -41,6 +41,9 @@ var _swap_to := RIFLE
 var _swap_pose := 0.0
 var _ammo_of := [0, 0]          ## each gun keeps its own magazine
 var _pump := 0.0               ## shotgun forend slide after a shot (1 = fully back)
+var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
+var _move_add := 0.0
+var _air_add := 0.0
 var _rifle_parts: Array[Node3D] = []
 var _shotgun_parts: Node3D
 var _rifle_muzzle_z := 0.0
@@ -213,6 +216,7 @@ func _physics_process(delta: float) -> void:
 		_shot_index = 0
 	_tick_reload(delta)
 	_tick_swap(delta)
+	_tick_stance(delta)
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
 	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -417,7 +421,25 @@ func current_spread(i := -1) -> float:
 	if i < 0:
 		i = _shot_index if _since_shot <= stats.pattern_reset_time else 0
 	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(maxi(stats.spread_ramp_shots, 1)), 0.0, 1.0))
-	spread *= lerpf(1.0, stats.ads_spread_mult, aim_amount)
-	if player != null and not player.is_on_floor():
-		spread += stats.spread_air
-	return spread
+	spread = spread * _stance_mult + _move_add + _air_add
+	return spread * lerpf(1.0, stats.ads_spread_mult, aim_amount)
+
+
+## Where your stance pulls the spread to right now: [multiplier, moving extra, airborne extra].
+func stance_target() -> Array:
+	if player == null:
+		return [1.0, 0.0, 0.0]
+	var run := maxf(player.run_speed, 0.1)
+	var moving := clampf(player.get_horizontal_speed() / run, 0.0, 1.5)
+	var low: bool = player.crouching and not player.sliding
+	var air := not player.is_on_floor()
+	return [stats.spread_crouch_mult if low else 1.0, stats.spread_move * moving, stats.spread_air if air else 0.0]
+
+
+## Ease the stance spread toward where it wants to be (the crosshair breathes with it).
+func _tick_stance(delta: float) -> void:
+	var want := stance_target()
+	var k := 1.0 - exp(-stats.spread_recover * delta)
+	_stance_mult = lerpf(_stance_mult, want[0], k)
+	_move_add = lerpf(_move_add, want[1], k)
+	_air_add = lerpf(_air_add, want[2], k)

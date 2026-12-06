@@ -20,6 +20,14 @@ extends Resource
 @export var spread_ramp_shots := 6      ## shots to go from first to max
 @export var spread_air := 0.008         ## extra spread while airborne
 
+@export_group("Stance Spread")
+@export var spread_move := 0.02         ## extra spread when moving at full run speed (less when slower)
+@export var spread_crouch_mult := 0.6  ## crouched and slow: spread multiplied by this
+@export var spread_recover := 9.0      ## how fast spread follows your stance (higher = snappier)
+
+@export_group("Crosshair")
+@export_enum("cross", "circle", "dot") var crosshair := 0   ## cross: gap = spread. circle: the cone itself (shotguns). dot: tiny, for precise guns
+
 @export_group("Recoil")
 @export var recoil_climb := 0.012       ## camera kick up per shot (radians)
 @export var recoil_climb_shots := 8     ## shots of full climb before it flattens
