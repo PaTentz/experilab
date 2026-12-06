@@ -64,12 +64,28 @@ func _update_help() -> void:
 	if hints_folded():
 		help_label.text = "H  show keys"
 		help_label.modulate.a = 0.55
+		_place_help(false)
 		return
 	help_label.modulate.a = 1.0
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · Q hook · E use · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · F2 A/B · ` console · H hide this" % [move, aim]
+	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · Q hook · E use\n" % [move, aim] \
+		+ "BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · F2 A/B · ` console · H hide this"
+	help_label.add_theme_font_size_override("font_size", 11)
+	help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN   # the second line goes up, not off the bottom
+	_place_help(true)
+
+
+## Open: centred along the bottom, between the health bar and the ammo. Folded: the small
+## reminder in the bottom-left corner.
+func _place_help(open: bool) -> void:
+	help_label.anchor_left = 0.0
+	help_label.anchor_right = 1.0 if open else 0.0
+	help_label.offset_left = 0.0 if open else 16.0
+	help_label.offset_right = 0.0 if open else 1200.0
+	help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if open else HORIZONTAL_ALIGNMENT_LEFT
 
 
 func hints_folded() -> bool:
