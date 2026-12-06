@@ -47,6 +47,15 @@ func _initialize() -> void:
 	Input.action_release("move_forward")
 	_check("dash fov capped", max_fov <= player.camera.max_fov and max_fov > player.camera.base_fov, max_fov)
 
+	# A long frame (loading hitch) right after a landing mustn't fling the camera.
+	player.camera.land_dip = 0.0
+	player.camera.set("_dip_vel", 6.0)
+	player.camera._process(0.4)
+	var dip_after: float = player.camera.land_dip
+	_check("camera: long frame keeps the landing dip sane", absf(dip_after) < 0.5, dip_after)
+	player.camera.land_dip = 0.0
+	player.camera.set("_dip_vel", 0.0)
+
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
 	var lab = root.get_node("Lab")
 	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())

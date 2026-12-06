@@ -61,6 +61,9 @@ var _noise := FastNoiseLite.new()
 
 func _ready() -> void:
 	top_level = true
+	var parent := get_parent() as Node3D
+	if parent != null:   # start at the head, not the world origin, for the first rendered frame
+		global_transform = parent.global_transform
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	fov = base_fov + fov_offset
 	_fov_smooth = fov
@@ -74,9 +77,14 @@ func _process(delta: float) -> void:
 	# Real (unscaled) time so shake keeps rattling during hit-stop.
 	var real_delta := delta / maxf(Engine.time_scale, 0.001)
 
-	# Landing dip: damped spring
-	_dip_vel += (-dip_stiffness * land_dip - dip_damping * _dip_vel) * delta
-	land_dip += _dip_vel * delta
+	# Landing dip: damped spring, stepped in small slices: one long frame (a loading
+	# hitch) in a single step blows the spring up and flings the camera through the floor.
+	var left := minf(delta, 0.25)
+	while left > 0.0:
+		var dt := minf(left, 1.0 / 120.0)
+		_dip_vel += (-dip_stiffness * land_dip - dip_damping * _dip_vel) * dt
+		land_dip += _dip_vel * dt
+		left -= dt
 
 	# FOV: sustained speed only (dash burst ignored) + eased punch
 	var spd := player.get_horizontal_speed()
