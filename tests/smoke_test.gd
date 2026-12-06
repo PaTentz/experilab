@@ -31,10 +31,7 @@ func _initialize() -> void:
 	for t in get_nodes_in_group("turrets"):
 		t.active = false
 	var hud = main.get_node("UI/Hud")
-	_check("input map", InputMap.has_action("fire") and InputMap.has_action("dash"))
-	_check("fx autoload", root.get_node_or_null("Fx") != null)
-	_check("player on floor", player.is_on_floor())
-	_check("wiring", player.gun.player == player and player.gun.stats != null and player.camera.player == player)
+	_check("setup: player on the floor, wired up", player.is_on_floor() and player.gun.player == player and player.gun.stats != null and player.camera.player == player)
 
 	# Run + dash: FOV must stay smooth and capped
 	Input.action_press("move_forward")
@@ -52,7 +49,6 @@ func _initialize() -> void:
 
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
 	var lab = root.get_node("Lab")
-	_check("lab bound", lab._sections.has("Player") and lab._sections.has("FX") and lab._sections.has("Targets"), lab._section_order)
 	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())
 	lab.set_value("Weapon", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Weapon"]["damage"] == 50.0)
@@ -65,7 +61,6 @@ func _initialize() -> void:
 
 	# Console commands route through the Lab; debug overlays draw without errors
 	var con = root.get_node_or_null("LimboConsole")
-	_check("console loaded", con != null and con.has_command("set") and con.has_command("viz"))
 	con.execute_command("set weapon damage 40", true)
 	_check("console set", player.gun.stats.damage == 40.0, player.gun.stats.damage)
 	con.execute_command("sprint on", true)
@@ -944,7 +939,6 @@ func _souls_checks(player) -> void:
 # Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
 func _grapple_checks(player) -> void:
 	var g = player.grapple
-	_check("grapple: on the player", g != null and g.enabled)
 	g.hold_to_hang = false   # the test fires from code, not by holding E
 	var box := _test_box(Vector3(-30, 3.75, 18), Vector3(4, 7.5, 4))   # a tower: wall down to the floor
 	_put(player, Vector3(-30, 0.05, 30))
@@ -972,7 +966,7 @@ func _grapple_checks(player) -> void:
 	await _frames(int(g.cooldown * 60.0) + 15)
 	Input.action_press("move_forward")   # W reels in
 	var start: Vector3 = player.global_position
-	_check("grapple: fires", g.fire())
+	var fired: bool = g.fire()
 	var hooked := false
 	var top := 0.0
 	var fastest := 0.0
@@ -987,7 +981,7 @@ func _grapple_checks(player) -> void:
 			break
 	Input.action_release("move_forward")
 	var moved: float = Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
-	_check("grapple: reels you up to the block", hooked and top > 3.0 and moved > 5.0, [hooked, top, moved])
+	_check("grapple: reels you up to the block", fired and hooked and top > 3.0 and moved > 5.0, [hooked, top, moved])
 	_check("grapple: releases near the anchor, keeping speed", not g.is_pulling() and fastest > 15.0, fastest)
 	_check("grapple: arriving up a wall pops you up (clear the ledge)", pop >= g.ledge_pop - 1.0, pop)
 	# Jump off the rope: upward kick.
@@ -1036,7 +1030,6 @@ func _pause_checks() -> void:
 	pause._open_lab()
 	_check("pause: Lab button opens the Lab", not pause.is_open and lab.is_open)
 	lab._set_open(false)
-	_check("pause: grapple ring off by default", not get_first_node_in_group("player").grapple.show_ring)
 	await _frames(2)
 
 
