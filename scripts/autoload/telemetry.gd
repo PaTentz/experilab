@@ -52,6 +52,8 @@ func _ready() -> void:
 	if OS.has_feature("template"):
 		dir = "user://runs"
 	_t0 = Time.get_ticks_msec()
+	# Hitch reports split a slow frame into game code, physics, CPU-side drawing and GPU time.
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _exit_tree() -> void:
@@ -61,6 +63,9 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_CRASH:
 		_close()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if enabled and _file != null:   # was the window in the background during a freeze?
+			log_event("focus", {"on": what == NOTIFICATION_APPLICATION_FOCUS_IN})
 
 
 # ---------------------------------------------------------------- public
@@ -303,6 +308,16 @@ func _hitch_context(ms: int) -> Dictionary:
 	var fresh: Array = _new_prev + _new
 	if not fresh.is_empty():
 		d["new"] = fresh
+	# Where the time went (ms, the last measured frame) and what state the window was in.
+	var vp := get_viewport().get_viewport_rid()
+	d["cost"] = {"proc": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.1),
+		"phys": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.1),
+		"draw_cpu": snappedf(RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), 0.1),
+		"gpu": snappedf(RenderingServer.viewport_get_measured_render_time_gpu(vp), 0.1),
+		"calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))}
+	d["win"] = {"focus": DisplayServer.window_is_focused(), "mode": DisplayServer.window_get_mode(), "mouse": Input.mouse_mode, "paused": get_tree().paused}
 	return d
 
 
