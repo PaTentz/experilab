@@ -30,6 +30,11 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 @export_group("Lab")
 @export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
 @export var pause_when_open := true
+@export var fold_by_default := true:   ## Lab groups, end-summary sections and the key hints start folded (what you open is remembered)
+	set(v):
+		fold_by_default = v
+		if _tabs != null:
+			_rebuild_tabs.call_deferred()
 
 var is_open := false
 ## Mode the current scene was started in (set by the Run); -1 = not started yet.
@@ -54,7 +59,7 @@ var _save_in := -1.0
 var _poll_in := 0.5
 var _last_file_text := ""
 var _syncing_ui := false
-var _folded := {}          ## "Section/Group" -> true for folded groups
+var _folded := {}          ## "Section/Group" -> folded? (only what you changed; the rest follows fold_by_default)
 var _fold_boxes := {}      ## "Section/Group" -> the box holding its rows
 var _fold_headers := {}    ## "Section/Group" -> its header button
 
@@ -84,8 +89,10 @@ func _ready() -> void:
 	if _use_files:
 		_overrides = _read_json(ACTIVE_PATH)
 		_last_file_text = _read_text(ACTIVE_PATH)
-		for k: Variant in _read_json(FOLDS_PATH).get("folded", []):
-			_folded[String(k)] = true
+		var fd: Variant = _read_json(FOLDS_PATH).get("folds", {})
+		if fd is Dictionary:
+			for k: Variant in fd:
+				_folded[String(k)] = bool(fd[k])
 	_refresh_presets()
 	_set_open(false)
 
@@ -574,28 +581,25 @@ func _flash_status(text: String) -> void:
 
 ## Is this group (e.g. "Grapple", "Swing") folded in the Lab?
 func is_folded(section: String, group: String) -> bool:
-	return _folded.has("%s/%s" % [section, group])
+	return bool(_folded.get("%s/%s" % [section, group], fold_by_default))
 
 
 ## Fold / unfold one group. Remembered (lab/folds.json) between runs.
 func set_folded(section: String, group: String, folded: bool) -> void:
 	var key := "%s/%s" % [section, group]
-	if folded:
-		_folded[key] = true
-	else:
-		_folded.erase(key)
+	_folded[key] = folded
 	if _fold_boxes.has(key) and is_instance_valid(_fold_boxes[key]):
 		(_fold_boxes[key] as Control).visible = not folded
 		_fold_title(key)
 	if _use_files:
-		_write_json(FOLDS_PATH, {"folded": _folded.keys()})
+		_write_json(FOLDS_PATH, {"folds": _folded})
 
 
 ## A group title you can click to fold, and the box its rows go in.
 func _add_fold_group(list: Control, section: String, group: String) -> VBoxContainer:
 	var key := "%s/%s" % [section, group]
 	var box := VBoxContainer.new()
-	box.visible = not _folded.has(key)
+	box.visible = not is_folded(section, group)
 	var h := Button.new()
 	h.flat = true
 	h.focus_mode = Control.FOCUS_NONE
@@ -619,7 +623,7 @@ func _fold_title(key: String) -> void:
 	if h == null or box == null:
 		return
 	var group := key.get_slice("/", 1).to_upper()
-	h.text = ("▸  %s   (%d)" % [group, box.get_child_count()]) if _folded.has(key) else "▾  " + group
+	h.text = ("▸  %s   (%d)" % [group, box.get_child_count()]) if is_folded(key.get_slice("/", 0), key.get_slice("/", 1)) else "▾  " + group
 
 
 func _rebuild_tabs() -> void:

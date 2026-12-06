@@ -50,16 +50,16 @@ func _initialize() -> void:
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
 	var lab = root.get_node("Lab")
 	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())
-	# Groups fold (open by default) and stay folded when the tabs are rebuilt (scene reload).
+	# Groups start folded; one you open stays open when the tabs are rebuilt (scene reload).
 	var gbox = lab._fold_boxes.get("Grapple/Swing")
-	var open_default: bool = gbox != null and gbox.visible and not lab.is_folded("Grapple", "Swing")
-	lab.set_folded("Grapple", "Swing", true)
-	var hidden: bool = not gbox.visible and lab._fold_headers["Grapple/Swing"].text.begins_with("▸")
-	lab._rebuild_tabs()
-	var kept: bool = not lab._fold_boxes["Grapple/Swing"].visible and lab._rows.has("Grapple/swing_mode")
+	var folded_default: bool = gbox != null and not gbox.visible and lab._fold_headers["Grapple/Swing"].text.begins_with("▸")
 	lab.set_folded("Grapple", "Swing", false)
-	_check("lab: groups open by default, fold, stay folded on rebuild", open_default and hidden and kept \
-		and lab._fold_boxes["Grapple/Swing"].visible, [open_default, hidden, kept])
+	var shown: bool = gbox.visible
+	lab._rebuild_tabs()
+	var kept: bool = lab._fold_boxes["Grapple/Swing"].visible and lab._rows.has("Grapple/swing_mode")
+	lab.set_folded("Grapple", "Swing", true)
+	_check("lab: groups start folded, open on click, stay open on rebuild", folded_default and shown and kept \
+		and not lab._fold_boxes["Grapple/Swing"].visible, [folded_default, shown, kept])
 	lab.set_value("Weapon", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Weapon"]["damage"] == 50.0)
 	lab.reset_all()
@@ -292,10 +292,11 @@ func _initialize() -> void:
 	var hkey := InputEventKey.new()
 	hkey.physical_keycode = KEY_H
 	hkey.pressed = true
+	var hint_start: String = hud.help_label.text
 	hud._unhandled_input(hkey)
-	var hint_folded: String = hud.help_label.text
+	var hint_open: String = hud.help_label.text
 	hud._unhandled_input(hkey)
-	_check("hud: H folds the key hints and back", hint_folded == "H  show keys" and hud.help_label.text.contains("H hide this"), [hint_folded, hud.help_label.text.right(20)])
+	_check("hud: key hints start folded, H opens and folds them", hint_start == "H  show keys" and hint_open.contains("H hide this") and hud.help_label.text == "H  show keys", [hint_start, hint_open.right(20), hud.help_label.text])
 	var fx = root.get_node("Fx")
 	_check("casings capped", fx._casings.size() <= fx.MAX_CASINGS, fx._casings.size())
 
@@ -534,10 +535,17 @@ func _run_checks(main, player) -> void:
 	var st = run.stats
 	_check("run summary: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
 		and st.hurt_sorted()[0][0] == "test poke" and st.hurt_sorted()[0][2] == 2, [st.shots, st.hits, st.crits, st.hurt])
-	# A long summary scrolls (wheel), and stops at its end.
 	var ui = main.get_node("UI/RunUI")
 	for i in 120:   # taller than any screen
 		st.hurt["filler %d" % i] = [1.0, 1]
+	st.moves["dashes"] = 3
+	# Sections start folded: only their titles, with how many rows they hide.
+	var start_rows: Array = ui.summary_rows()
+	var hurt_title: Array = start_rows.filter(func(r): return r[0] == "#" and r[2] == "what hurt you")
+	_check("run summary: sections start folded (titles only)", start_rows.all(func(r): return r[0] == "#") and hurt_title.size() == 1 \
+		and String(hurt_title[0][1]).begins_with("▸"), start_rows)
+	ui.toggle_section("what hurt you")   # a click on its title
+	# Opened, a long section scrolls (wheel), and stops at its end.
 	var smax: float = ui.summary_scroll_max(ui._summary_top())
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
@@ -547,14 +555,7 @@ func _run_checks(main, player) -> void:
 	ui.scroll_summary(99999.0)
 	_check("run summary: long lists scroll, and stop at the end", smax > 0.0 and after_wheel > 0.0 \
 		and is_equal_approx(ui.summary_scroll(), smax) and ui.summary_rows().size() > 120, [smax, after_wheel, ui.summary_scroll()])
-	# Sections fold (click a title): only the title stays, with how many rows it hides.
-	st.moves["dashes"] = 3
 	ui.toggle_section("what hurt you")
-	var folded_rows: Array = ui.summary_rows()
-	var hurt_title: Array = folded_rows.filter(func(r): return r[0] == "#" and r[2] == "what hurt you")
-	ui.toggle_section("what hurt you")
-	_check("run summary: a folded section keeps only its title", folded_rows.size() < 10 and hurt_title.size() == 1 \
-		and String(hurt_title[0][1]).begins_with("▸") and not ui.is_section_folded("what hurt you") and ui.summary_rows().size() > 120, [folded_rows.size(), hurt_title])
 	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
 	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
 
