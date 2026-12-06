@@ -43,7 +43,7 @@ extends Resource
 @export var ads_spread_mult := 0.35
 @export var ads_recoil_mult := 0.7
 @export var ads_move_mult := 0.6        ## ground speed multiplier while aimed
-@export var ads_sens_mult := 0.75       ## mouse sensitivity multiplier while aimed
+@export var ads_sens_mult := 1.0        ## extra aimed-sensitivity for this gun, on top of zoom matching + the Settings slider (1 = none)
 
 @export_group("Magazine")
 @export var magazine_enabled := true    ## off = infinite ammo, no reloads

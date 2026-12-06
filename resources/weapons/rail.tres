@@ -20,7 +20,6 @@ ads_zoom = 0.4
 ads_spread_mult = 0.05
 ads_recoil_mult = 0.6
 ads_move_mult = 0.5
-ads_sens_mult = 0.45
 magazine_size = 4
 reload_time = 2.2
 spread_move = 0.04

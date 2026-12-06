@@ -130,6 +130,7 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var mouse_sensitivity := 0.0022
 ## Pause menu settings (not Lab knobs): scale / flip on top of the tuning.
 var sensitivity_scale := 1.0
+var ads_sensitivity := 0.85   ## aimed: on-screen turn speed vs hip-fire (1 = the same, lower = slower, steadier)
 var invert_y := false
 
 @onready var head: Node3D = $Head
@@ -210,7 +211,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
-		var sens := mouse_sensitivity * lerpf(1.0, gun.stats.ads_sens_mult, gun.aim_amount) * sensitivity_scale
+		var sens := mouse_sensitivity * look_scale() * sensitivity_scale
 		rotate_y(-rel.x * sens)
 		head.rotation.x = clampf(head.rotation.x - rel.y * sens * (-1.0 if invert_y else 1.0), deg_to_rad(-89.0), deg_to_rad(89.0))
 		camera.add_look_delta(rel.x)
@@ -218,6 +219,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
+
+
+## Mouse turn multiplier while aiming. Zoom-matched: the picture moves across the screen
+## at the same speed aimed or not (any zoom, any field of view), then your Settings
+## "aim sensitivity" and the gun's own extra slow it down from there.
+func look_scale() -> float:
+	var a := gun.aim_amount
+	if a <= 0.0 or camera == null:
+		return 1.0
+	var z := lerpf(1.0, gun.stats.ads_zoom, a)
+	var f := deg_to_rad(camera.fov) * 0.5
+	var match_zoom := tan(f) / tan(minf(f / z, deg_to_rad(89.0)))
+	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity, a)
 
 
 func _physics_process(delta: float) -> void:

@@ -232,6 +232,11 @@ func _initialize() -> void:
 	await _frames(40)
 	_check("ads raises", player.gun.aim_amount == 1.0 and player.camera.fov < player.camera.base_fov * 0.8, player.camera.fov)
 	_check("ads slows", absf(player.get_horizontal_speed() - player.run_speed * player.gun.stats.ads_move_mult) < 0.5, player.get_horizontal_speed())
+	# Aimed mouse: zoom-matched, so the picture moves at hip speed x the Settings slider (0.85 = a bit slower).
+	var aimed_half := deg_to_rad(player.camera.fov) * 0.5
+	var hip_half: float = aimed_half / player.gun.stats.ads_zoom
+	var screen_speed: float = player.look_scale() * tan(hip_half) / tan(aimed_half)
+	_check("ads mouse: on-screen speed = hip speed x aim sensitivity", is_equal_approx(screen_speed, 0.85) and player.ads_sensitivity == 0.85, [screen_speed, player.look_scale()])
 	Input.action_release("aim")
 	Input.action_release("move_forward")
 	await _frames(20)
@@ -1050,13 +1055,14 @@ func _sound_lab_checks() -> void:
 	var st = root.get_node("Settings")
 	var pl = get_first_node_in_group("player")
 	st.set_value("mouse_sensitivity", 2.0)
+	st.set_value("ads_sensitivity", 0.5)
 	st.set_value("field_of_view", 110.0)
 	st.set_value("invert_y", true)
 	st.set_value("volume", 0.5)
-	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y \
+	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.ads_sensitivity, 0.5) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y \
 		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5))
 	st.reset()
-	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y
+	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.ads_sensitivity, 0.85) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y
 	var pause = root.get_node("Pause")
 	pause.set_open(true)
 	pause.show_settings(true)
@@ -1066,7 +1072,7 @@ func _sound_lab_checks() -> void:
 	pause._unhandled_input(esc)
 	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
 	pause.set_open(false)
-	_check("settings: sensitivity, fov, invert, volume apply and reset; esc on the page goes back", applied and back_to_default and esc_back and not paused,
+	_check("settings: sensitivity, aim sensitivity, fov, invert, volume apply and reset; esc on the page goes back", applied and back_to_default and esc_back and not paused,
 		[pl.sensitivity_scale, pl.camera.fov_offset, esc_back])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
 	var tel = root.get_node("Telemetry")

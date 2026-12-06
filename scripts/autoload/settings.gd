@@ -10,6 +10,7 @@ const DEFAULT_FOV := 95.0   ## the camera's base_fov default: "field of view" sh
 ## name -> [default, min, max, step]  (bools: [default])
 const SPEC := {
 	"mouse_sensitivity": [1.0, 0.2, 3.0, 0.05],
+	"ads_sensitivity": [0.85, 0.3, 1.5, 0.05],
 	"invert_y": [false],
 	"field_of_view": [DEFAULT_FOV, 70.0, 120.0, 1.0],
 	"sound": [false],
@@ -91,6 +92,7 @@ func _apply_player() -> void:
 	if not is_instance_valid(_player) or not _player.is_inside_tree():
 		return
 	_player.set("sensitivity_scale", float(values["mouse_sensitivity"]))
+	_player.set("ads_sensitivity", float(values["ads_sensitivity"]))
 	_player.set("invert_y", bool(values["invert_y"]))
 	var cam: Node = _player.get("camera")
 	if cam != null:
