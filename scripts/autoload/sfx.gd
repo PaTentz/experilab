@@ -39,6 +39,7 @@ const BANK := {
 	# player
 	"punch": ["player", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.4, "lp": 0.3, "a": 0.02}, {"w": "sine", "f0": 170.0, "f1": 70.0, "dur": 0.1, "vol": 0.35}],
 	"parry": ["player", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.4, "vol": 0.4, "vib": 9.0, "vd": 0.01}, {"w": "sine", "f0": 2640.0, "dur": 0.3, "vol": 0.22}, {"w": "noise", "dur": 0.04, "vol": 0.3}],
+	"perfect_dodge": ["player", 0.15, {"w": "noise", "dur": 0.3, "vol": 0.35, "lp": 0.6, "a": 0.02}, {"w": "sine", "f0": 1200.0, "f1": 300.0, "dur": 0.45, "vol": 0.25}, {"w": "sine", "f0": 2400.0, "dur": 0.5, "vol": 0.12, "d": 0.04, "vib": 8.0, "vd": 0.02}],
 	"jump": ["player", 0.0, {"w": "square", "f0": 280.0, "f1": 560.0, "dur": 0.09, "vol": 0.13}],
 	"land": ["player", 0.08, {"w": "sine", "f0": 130.0, "f1": 50.0, "dur": 0.1, "vol": 0.4}, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.2}],
 	"dash": ["player", 0.0, {"w": "noise", "dur": 0.18, "vol": 0.35, "lp": 0.35, "a": 0.04}, {"w": "sine", "f0": 400.0, "f1": 950.0, "dur": 0.15, "vol": 0.1}],
@@ -328,6 +329,8 @@ func _bind() -> void:
 	_bound_player = player
 	player.connect("jumped", func() -> void: play("jump"))
 	player.connect("dashed", func() -> void: play("dash"))
+	if player.has_signal("perfect_dodged"):
+		player.connect("perfect_dodged", func() -> void: play("perfect_dodge"))
 	player.connect("landed", func(fall: float) -> void:
 		if fall > 6.0:
 			play("land", null, clampf(fall / 20.0, 0.3, 1.0)))

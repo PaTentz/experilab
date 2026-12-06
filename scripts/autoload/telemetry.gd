@@ -179,6 +179,8 @@ func _bind() -> void:
 		_count("heals_wasted")
 		log_event("heal_wasted"))
 	_player.connect("dodged", func() -> void: _count("dodges"))
+	if _player.has_signal("perfect_dodged"):
+		_player.connect("perfect_dodged", func() -> void: _count("perfect_dodges"))
 	var hook: Node = _player.get("grapple")
 	if hook != null:
 		hook.connect("attached", func(d: float) -> void: _count("grapples"); log_event("grapple", {"dist": snappedf(d, 0.1)}))

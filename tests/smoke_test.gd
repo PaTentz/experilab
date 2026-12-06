@@ -429,6 +429,38 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(5)
 
+	# Perfect dodge: a hit in the first moments of a dash misses, slows time and gives the
+	# dash back (once per dash); a late hit, lava, or the switch off still hurt.
+	var pd_seen := [0]
+	var pd_count := func() -> void: pd_seen[0] += 1
+	player.perfect_dodged.connect(pd_count)
+	player.dash_charges = 2.0
+	player._start_dash(Vector3.ZERO, Vector3.ZERO)
+	var hp0: float = player.health
+	var ch0: float = player.dash_charges
+	player.take_hit(20.0, Vector3.FORWARD, "test")
+	var slowed: bool = Engine.time_scale < 0.5
+	player.take_hit(20.0, Vector3.FORWARD, "test")   # a second hit in the same window: no second refund
+	var pd_ok: bool = player.health == hp0 and pd_seen[0] == 2 and is_equal_approx(player.dash_charges, minf(ch0 + 1.0, 2.0)) and slowed
+	player.take_hit(5.0, Vector3.ZERO, "lava")
+	var lava_hurts: bool = player.health < hp0
+	await create_timer(1.0, true, false, true).timeout   # real seconds: the slow-mo eases out
+	var back: bool = is_equal_approx(Engine.time_scale, 1.0)
+	var hp1: float = player.health
+	player.take_hit(5.0, Vector3.FORWARD, "test")   # long after the dash: lands
+	var late_hurts: bool = player.health < hp1
+	lab.set_value("Player", "perfect_dodge", false)
+	player._start_dash(Vector3.ZERO, Vector3.ZERO)
+	var hp2: float = player.health
+	player.take_hit(5.0, Vector3.FORWARD, "test")
+	var off_hurts: bool = player.health < hp2 and pd_seen[0] == 2
+	lab.reset_all()
+	player.perfect_dodged.disconnect(pd_count)
+	_check("perfect dodge: dash into a hit = miss + slow-mo + dash back (once); late, lava or off = hurt",
+		pd_ok and lava_hurts and back and late_hurts and off_hurts, [pd_ok, pd_seen[0], player.dash_charges, slowed, lava_hurts, back, late_hurts, off_hurts])
+	player.respawn()
+	await _frames(5)
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)

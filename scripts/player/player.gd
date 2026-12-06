@@ -16,6 +16,7 @@ signal died
 signal healed(amount: float)   ## Souls rules: a heal landed
 signal heal_wasted             ## hit while drinking
 signal dodged                  ## a hit passed through dash i-frames
+signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 
 @export_group("Run")
 @export var run_speed := 9.5          ## top ground speed (sprint speed when sprint mode is on)
@@ -61,6 +62,13 @@ signal dodged                  ## a hit passed through dash i-frames
 @export var dash_exit_speed := 15.0
 @export var dash_charges_max := 2
 @export var dash_recharge := 1.2
+
+@export_group("Perfect Dodge")
+@export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, time slows, you get the dash back
+@export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count (any longer and it's just safe dashing)
+@export var perfect_dodge_slowmo := 0.3      ## game speed during the slow-mo
+@export var perfect_dodge_time := 0.7        ## real seconds of slow-mo (holds, then eases back to full speed)
+@export var perfect_dodge_refund := true     ## a perfect dodge gives back the dash it used
 
 @export_group("Wall")
 @export var wallrun_min_speed := 7.0
@@ -146,6 +154,8 @@ var health := 100.0
 var heals_left := 0
 var _heal_t := 0.0      ## drinking time left
 var _iframes := 0.0
+var _since_dash := 99.0        ## game seconds since the last dash started (perfect dodge window)
+var _dodge_refunded := false   ## one refund per dash, however many hits it slips
 
 var _since_sprint := 99.0
 var _sprint_latched := false
@@ -287,6 +297,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
 	_since_hurt += delta
 	_iframes = maxf(_iframes - delta, 0.0)
+	_since_dash += delta
 	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
 	dash_charges = minf(dash_charges + delta / dash_recharge_time(), float(dash_max()))
@@ -306,6 +317,8 @@ func _start_dash(hvel: Vector3, wish: Vector3) -> void:
 		f.y = 0.0
 		_dash_dir = f.normalized()
 	dash_flash = 1.0
+	_since_dash = 0.0
+	_dodge_refunded = false
 	if souls_rules:
 		_iframes = dash_iframes
 	camera.punch_fov(8.0)
@@ -570,6 +583,9 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if invulnerable or mantling or health <= 0.0:
 		return
+	if in_perfect_window() and source != "lava":   # the floor isn't an attack you can read
+		_perfect_dodge()
+		return
 	if _iframes > 0.0:   # Souls rules: dodged through it
 		dodged.emit()
 		return
@@ -588,6 +604,22 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 		died.emit()
 		if respawn_on_death:
 			respawn()
+
+
+## True in the first moments of a dash, when a hit becomes a perfect dodge.
+func in_perfect_window() -> bool:
+	return perfect_dodge and _since_dash <= perfect_dodge_window
+
+
+## Dashed into it at the last moment: no damage, time slows, the dash comes back.
+func _perfect_dodge() -> void:
+	if perfect_dodge_refund and not _dodge_refunded:
+		_dodge_refunded = true
+		dash_charges = minf(dash_charges + 1.0, float(dash_max()))
+	Fx.slowmo(perfect_dodge_slowmo, perfect_dodge_time)
+	camera.punch_fov(-6.0)
+	dodged.emit()
+	perfect_dodged.emit()
 
 
 ## Throw the player (jump pads, vents). Cancels slides, slams and dashes.
@@ -734,6 +766,8 @@ func speed_fx() -> float:
 
 func respawn() -> void:
 	health = max_health
+	_since_dash = 99.0
+	_dash_timer = 0.0   # a dash in progress doesn't carry over the respawn
 	heals_left = heals
 	_heal_t = 0.0
 	slamming = false

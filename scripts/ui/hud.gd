@@ -38,6 +38,7 @@ var _streak_intensity := 0.0
 var _hurt := 0.0
 var _parry := 0.0
 var _perfect := 0.0
+var _dodge := 0.0              ## perfect dodge flash
 var _dmg_marks: Array[Dictionary] = []   ## { "dir": world direction toward the hit, "t": time left, "amount": damage }
 
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 		player.hit_confirmed.connect(_on_hit_confirmed)
 		player.hurt.connect(_on_hurt)
 		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
+		player.perfect_dodged.connect(func() -> void: _dodge = 1.0)
 		player.gun.reloaded.connect(func(perfect: bool) -> void: _perfect = 1.0 if perfect else _perfect)
 	_update_kills()
 	_update_help()
@@ -105,6 +107,7 @@ func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta * 5.0, 0.0)
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	_parry = maxf(_parry - delta * 2.5, 0.0)
+	_dodge = maxf(_dodge - delta * 2.0, 0.0)
 	_perfect = maxf(_perfect - delta * 1.2, 0.0)
 	for m: Dictionary in _dmg_marks:
 		m["t"] = float(m["t"]) - delta
@@ -160,6 +163,21 @@ func _draw() -> void:
 	# Hurt flash
 	if _hurt > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, 0.22 * _hurt))
+
+	# Perfect dodge: a cyan frame round the screen and the word under the crosshair
+	if _dodge > 0.0:
+		var t := 28.0 * _dodge
+		var col := Color(0.3, 0.95, 1.0, 0.45 * _dodge)
+		draw_rect(Rect2(0.0, 0.0, size.x, t), col)
+		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
+		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
+		draw_rect(Rect2(size.x - t, t, t, size.y - t * 2.0), col)
+		var font := get_theme_default_font()
+		var word := "dodge"
+		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var at := c + Vector2(-ww * 0.5, 60.0 - _dodge * 10.0)
+		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, _dodge))
+		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, _dodge))
 
 	# Scope (rail fully aimed): dark all round a round window, thin lines to the centre.
 	if player != null and player.gun != null and player.gun.stats != null and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95:

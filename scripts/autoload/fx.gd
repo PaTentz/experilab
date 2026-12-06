@@ -179,12 +179,7 @@ func _input(event: InputEvent) -> void:
 func finisher(at: Vector3) -> void:
 	if not finisher_enabled:
 		return
-	if _slowmo_tween != null:
-		_slowmo_tween.kill()
-	_set_slowmo(finisher_slowmo)
-	_slowmo_tween = create_tween().set_ignore_time_scale(true)
-	_slowmo_tween.tween_interval(finisher_time * 0.35)
-	_slowmo_tween.tween_method(_set_slowmo, finisher_slowmo, 1.0, finisher_time * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	slowmo(finisher_slowmo, finisher_time)
 	for i in 6:
 		confetti(at + Vector3(randf_range(-2.5, 2.5), randf_range(1.0, 5.0), randf_range(-2.5, 2.5)))
 	var p := get_tree().get_first_node_in_group("player")
@@ -192,6 +187,19 @@ func finisher(at: Vector3) -> void:
 		var cam: Node = p.get("camera")
 		if cam != null and cam.has_method("punch_fov"):
 			cam.call("punch_fov", -14.0)
+
+
+## Drop to this game speed, hold, then ease back to full speed (`time` in real seconds).
+## A deeper slow-mo already running wins over a lighter one.
+func slowmo(scale: float, time: float) -> void:
+	if _slowmo_tween != null and _slowmo_tween.is_running():
+		if _slowmo < scale:
+			return
+		_slowmo_tween.kill()
+	_set_slowmo(scale)
+	_slowmo_tween = create_tween().set_ignore_time_scale(true)
+	_slowmo_tween.tween_interval(time * 0.35)
+	_slowmo_tween.tween_method(_set_slowmo, scale, 1.0, time * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func _set_slowmo(v: float) -> void:
