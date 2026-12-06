@@ -166,6 +166,7 @@ func _bind_scene() -> void:
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
 	_add_section("FX", [get_node("/root/Fx")])
+	_add_section("Look", [get_node_or_null("/root/Look")])
 	_add_section("Engine", [_engine_settings])
 	_add_section("Sound", [get_node_or_null("/root/Sfx")])
 	_add_section("Telemetry", [get_node_or_null("/root/Telemetry")])
