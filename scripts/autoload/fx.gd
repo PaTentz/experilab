@@ -258,7 +258,7 @@ func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
 
 # ---------------------------------------------------------------- effects
 
-func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45)) -> void:
+func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07) -> void:
 	if not tracers_enabled:
 		return
 	var length := from.distance_to(to)
@@ -269,9 +269,9 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45)) -> void
 	var d := (to - from).normalized()
 	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
 	m.look_at(to, up)
-	m.scale = Vector3(0.035, 0.035, length)
+	m.scale = Vector3(0.035, 0.035, length) * Vector3(width, width, 1.0)
 	var tw := m.create_tween()
-	tw.tween_property(m, "scale", Vector3(0.001, 0.001, length), 0.07)
+	tw.tween_property(m, "scale", Vector3(0.001, 0.001, length), life)
 	tw.tween_callback(m.queue_free)
 
 

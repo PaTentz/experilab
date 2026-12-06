@@ -358,6 +358,62 @@ func _initialize() -> void:
 		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, ads_ok, rifle_kept, ring, worst, gun.weapon])
 	lab.reset_all()
 
+	# Rail: hold to charge (the spread and the crosshair close with it), let go to fire.
+	# A full charge goes through targets in a line; a weak one stops at the first.
+	player.respawn()
+	var rp := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
+	var r1 = load("res://scenes/enemies/target.tscn").instantiate()
+	var r2 = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(r1)
+	root.add_child(r2)
+	for t in [r1, r2]:
+		t.health.max_health = 100000.0
+		t.health.health = 100000.0
+	r1.global_position = Vector3(200, 0, -6)
+	r2.global_position = Vector3(200, 0, -12)
+	player.global_position = Vector3(200, 0.05, 0)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await _frames(5)
+	gun.switch_to(2)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var on_rail: bool = gun.weapon == 2 and gun.stats == gun.rail_stats and hud_x.crosshair_style() == 2
+	var s0: float = gun.current_spread()
+	gun.tick_charge(0.0, true)
+	gun.tick_charge(gun.stats.charge_time * 0.5, true)
+	var half_ok: bool = gun.charging and is_equal_approx(gun.charge, 0.5) and gun.current_spread() < s0
+	gun.tick_charge(gun.stats.charge_time, true)
+	var s_full: float = gun.current_spread()
+	var full_ok: bool = gun.charge == 1.0 and is_equal_approx(s_full, s0 * gun.stats.charge_spread_mult) \
+		and is_equal_approx(hud_x.spread_radius(), s_full / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
+	var h1: float = r1.health.health
+	var h2: float = r2.health.health
+	gun.tick_charge(0.016, false)   # let go: fires the full charge
+	var d1: float = h1 - r1.health.health
+	var pierced: bool = d1 > 0.0 and r2.health.health < h2 and not gun.charging and gun.charge == 0.0 and gun.ammo == gun.stats.magazine_size - 1
+	await _frames(int(60.0 / gun.stats.fire_rate) + 3)
+	h1 = r1.health.health
+	h2 = r2.health.health
+	gun.tick_charge(0.0, true)
+	gun.tick_charge(gun.stats.charge_time * 0.25, true)
+	gun.tick_charge(0.016, false)   # early release: weaker, stops at the first target
+	var weak: bool = is_equal_approx((h1 - r1.health.health) / d1, lerpf(gun.stats.charge_min, 1.0, 0.25)) and r2.health.health == h2
+	await _frames(int(60.0 / gun.stats.fire_rate) + 3)
+	gun.tick_charge(0.0, true)
+	gun.switch_to(0)   # swapping drops the charge
+	var dropped: bool = not gun.charging and gun.charge == 0.0
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	_check("rail: hold to charge (spread + crosshair close), full charge pierces, early release weaker, swap drops it",
+		on_rail and half_ok and full_ok and pierced and weak and dropped,
+		[on_rail, half_ok, full_ok, pierced, d1, weak, dropped])
+	r1.queue_free()
+	r2.queue_free()
+	rp.queue_free()
+	player.respawn()
+	await _frames(5)
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)

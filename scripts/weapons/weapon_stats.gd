@@ -64,3 +64,10 @@ extends Resource
 @export var blast_jump_angle := 40.0    ## how far below level you must aim (degrees) for the blast to lift you
 @export var blast_jump_push := 0.6      ## sideways shove from an angled shot, as a fraction of the lift
 @export var blast_jumps_in_air := 2     ## launches per airtime (landing refills them)
+
+@export_group("Charge")
+@export var charge_time := 0.0          ## hold fire this long for a full charge, release to shoot (0 = normal trigger)
+@export var charge_min := 0.3           ## damage of an instant (uncharged) release, as a fraction of full
+@export var charge_spread_mult := 0.15  ## spread at full charge (charging steadies your aim, the crosshair closes)
+@export var pierce := 0                 ## a FULL charge goes through this many targets (walls still stop it)
+@export var ads_scope := false          ## fully aimed: the gun hides and a scope frames the view

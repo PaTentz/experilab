@@ -191,6 +191,7 @@ func _bind_scene() -> void:
 		_add_section("Weapon", [gun.get("rifle_stats") if gun.get("rifle_stats") != null else gun.get("stats")])
 		_add_section("Loadout", [gun])
 		_add_section("Shotgun", [gun.get("shotgun_stats")])
+		_add_section("Rail", [gun.get("rail_stats")])
 	_add_section("Melee", [p.get("melee")])
 	_add_section("Grapple", [p.get("grapple")])
 	var targets := get_tree().get_nodes_in_group("targets")
@@ -733,7 +734,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Loadout": "Weapon", "Shotgun": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Engine": "Tech", "Debug": "Tech"}
+const TAB_OF := {"Loadout": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Engine": "Tech", "Debug": "Tech"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
@@ -864,7 +865,7 @@ func ab_stop() -> void:
 
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
 ## A run with any of these won't set a best time.
-const FIGHT_SECTIONS := ["Player", "Weapon", "Loadout", "Shotgun", "Melee", "Grapple", "Boss"]
+const FIGHT_SECTIONS := ["Player", "Weapon", "Loadout", "Shotgun", "Rail", "Melee", "Grapple", "Boss"]
 
 func tweaked() -> Array:
 	return FIGHT_SECTIONS.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())

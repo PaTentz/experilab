@@ -2,9 +2,9 @@ class_name Gun
 extends Node3D
 ## Hitscan gun driven by a WeaponStats resource. Viewmodel reacts to movement,
 ## learnable recoil pattern, muzzle flash, tracers, casings and bullet holes.
-## Two weapons: the rifle and a pump shotgun (the Lab can turn the shotgun off). 1 / 2 or the
-## mouse wheel swaps; `stats` is always the one in your hands, so everything that
-## reads gun.stats (HUD, aim, recoil) follows the swap.
+## Three weapons: the rifle, a pump shotgun and a charge rail (the Lab can turn the last
+## two off). 1 / 2 / 3 or the mouse wheel swaps; `stats` is always the one in your hands,
+## so everything that reads gun.stats (HUD, aim, recoil) follows the swap.
 
 signal fired
 signal hit_confirmed(result: HitResult)
@@ -13,7 +13,7 @@ signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
 signal reload_started
 signal reloaded(perfect: bool)
 signal jammed
-signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun
+signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun, 2 = rail
 signal blast_jumped            ## a shot aimed down launched you
 
 @export var stats: WeaponStats
@@ -21,18 +21,25 @@ signal blast_jumped            ## a shot aimed down launched you
 @export var rest_position := Vector3(0.32, -0.28, -0.55)
 @export var aim_position := Vector3(0.0, -0.24, -0.66)   ## viewmodel spot when aiming down sights
 @export var shotgun_stats: WeaponStats = preload("res://resources/weapons/shotgun.tres")
+@export var rail_stats: WeaponStats = preload("res://resources/weapons/rail.tres")
 
 @export_group("Loadout")
-@export var shotgun_enabled := true:    ## second weapon: a pump shotgun, strong up close (1 / 2 or mouse wheel to swap; off = rifle only)
+@export var shotgun_enabled := true:    ## second weapon: a pump shotgun, strong up close (key 2; off = not in your loadout)
 	set(v):
 		shotgun_enabled = v
 		if not v and weapon == SHOTGUN and is_node_ready():
 			_set_weapon(RIFLE)   # turned off while holding it: back to the rifle
+@export var rail_enabled := true:       ## third weapon: a charge rail, hold to charge, huge single hits at range (key 3)
+	set(v):
+		rail_enabled = v
+		if not v and weapon == RAIL and is_node_ready():
+			_set_weapon(RIFLE)
 @export var swap_time := 0.3           ## seconds to put one gun away and raise the other (can't fire meanwhile)
 
 const RIFLE := 0
 const SHOTGUN := 1
-const WEAPON_NAMES := ["rifle", "shotgun"]
+const RAIL := 2
+const WEAPON_NAMES := ["rifle", "shotgun", "rail"]
 
 var rifle_stats: WeaponStats
 var weapon := RIFLE             ## the one in your hands
@@ -40,7 +47,12 @@ var swapping := false
 var _swap_t := 0.0
 var _swap_to := RIFLE
 var _swap_pose := 0.0
-var _ammo_of := [0, 0]          ## each gun keeps its own magazine
+var _ammo_of := [0, 0, 0]       ## each gun keeps its own magazine
+var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
+var charging := false
+var _rail_parts: Node3D
+var _rail_body_mat: StandardMaterial3D
+var _coil_mat: StandardMaterial3D
 var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on the ground)
 var _pump := 0.0              ## shotgun forend slide after a shot (1 = fully back)
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
@@ -88,8 +100,9 @@ func _ready() -> void:
 	rifle_stats = stats
 	if stats != null:
 		ammo = stats.magazine_size
-		_ammo_of = [stats.magazine_size, shotgun_stats.magazine_size if shotgun_stats != null else 0]
+		_ammo_of = [stats.magazine_size, shotgun_stats.magazine_size if shotgun_stats != null else 0, rail_stats.magazine_size if rail_stats != null else 0]
 	_build_shotgun_model()
+	_build_rail_model()
 	set_physics_process(player != null and stats != null)
 	set_process(player != null)
 	set_process_unhandled_input(player != null)
@@ -98,7 +111,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- weapon swap
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not shotgun_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	var owned := loadout()
+	if owned.size() < 2 or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	var k := event as InputEventKey
 	if k != null and k.pressed and not k.echo:
@@ -106,15 +120,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			switch_to(RIFLE)
 		elif k.physical_keycode == KEY_2:
 			switch_to(SHOTGUN)
+		elif k.physical_keycode == KEY_3:
+			switch_to(RAIL)
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		switch_to(SHOTGUN if (_swap_to if swapping else weapon) == RIFLE else RIFLE)
+		var step := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		var at := maxi(owned.find(_swap_to if swapping else weapon), 0)
+		switch_to(owned[posmod(at + step, owned.size())])
+
+
+## The guns you carry right now, in slot order (the rifle always).
+func loadout() -> Array[int]:
+	var out: Array[int] = [RIFLE]
+	if shotgun_enabled and shotgun_stats != null:
+		out.append(SHOTGUN)
+	if rail_enabled and rail_stats != null:
+		out.append(RAIL)
+	return out
+
+
+func stats_of(w: int) -> WeaponStats:
+	return [rifle_stats, shotgun_stats, rail_stats][w]
 
 
 ## Start putting this gun away and raising the other one.
 func switch_to(w: int) -> void:
-	if w == SHOTGUN and (not shotgun_enabled or shotgun_stats == null):
+	if not loadout().has(w):
 		return
+	_cancel_charge()
 	if w == (_swap_to if swapping else weapon):
 		return
 	if reloading:   # cancel the reload: the magazine stays as it was
@@ -146,8 +179,9 @@ func _set_weapon(w: int) -> void:
 		return
 	_ammo_of[weapon] = ammo
 	weapon = w
-	stats = shotgun_stats if w == SHOTGUN else rifle_stats
+	stats = stats_of(w)
 	ammo = _ammo_of[w]
+	_cancel_charge()
 	reloading = false
 	reload_progress = 0.0
 	_shot_index = 0
@@ -161,11 +195,13 @@ func _show_model(w: int) -> void:
 		n.visible = w == RIFLE
 	if _shotgun_parts != null:
 		_shotgun_parts.visible = w == SHOTGUN
-	muzzle.position.z = _rifle_muzzle_z if w == RIFLE else -0.66
-	muzzle.position.y = 0.03 if w == RIFLE else 0.02
+	if _rail_parts != null:
+		_rail_parts.visible = w == RAIL
+	muzzle.position.z = [_rifle_muzzle_z, -0.66, -0.86][w]
+	muzzle.position.y = [0.03, 0.02, 0.03][w]
 	var body := model.get_node_or_null("Body") as MeshInstance3D
 	if body != null and _shotgun_body_mat != null:
-		body.material_override = _rifle_body_mat if w == RIFLE else _shotgun_body_mat
+		body.material_override = [_rifle_body_mat, _shotgun_body_mat, _rail_body_mat][w]
 
 
 ## Same block style as the rifle: two fat barrels, a wooden pump and stock.
@@ -197,6 +233,32 @@ func _build_shotgun_model() -> void:
 	_box(_shotgun_parts, Vector3(0.03, 0.03, 0.03), Vector3(0.0, 0.07, -0.6), steel, "Bead")
 
 
+## The rail: lime body, two long prongs, glowing coils that fill up as it charges, a scope.
+func _build_rail_model() -> void:
+	if _shotgun_body_mat != null:
+		_rail_body_mat = _shotgun_body_mat.duplicate()
+		_rail_body_mat.albedo_color = Color(0.55, 1.0, 0.3)
+	_rail_parts = Node3D.new()
+	_rail_parts.name = "RailParts"
+	_rail_parts.visible = false
+	model.add_child(_rail_parts)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.2, 0.2, 0.28)
+	steel.roughness = 0.35
+	steel.metallic = 0.6
+	_coil_mat = StandardMaterial3D.new()
+	_coil_mat.albedo_color = Color(0.3, 0.9, 1.0)
+	_coil_mat.emission_enabled = true
+	_coil_mat.emission = Color(0.3, 0.9, 1.0)
+	_coil_mat.emission_energy_multiplier = 0.0
+	for x: float in [-0.03, 0.03]:   # twin prongs
+		_box(_rail_parts, Vector3(0.025, 0.06, 0.62), Vector3(x, 0.03, -0.55), steel, "Prong")
+	for z: float in [-0.36, -0.5, -0.64]:   # coils around the prongs
+		_box(_rail_parts, Vector3(0.11, 0.1, 0.035), Vector3(0.0, 0.03, z), _coil_mat, "Coil")
+	_box(_rail_parts, Vector3(0.05, 0.05, 0.2), Vector3(0.0, 0.1, -0.22), steel, "Scope")
+	_box(_rail_parts, Vector3(0.062, 0.062, 0.02), Vector3(0.0, 0.1, -0.32), _coil_mat, "ScopeLens")
+
+
 func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material, n: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -223,21 +285,57 @@ func _physics_process(delta: float) -> void:
 		blast_jumps_left = stats.blast_jumps_in_air
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
-	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	var held := Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if stats.charge_time > 0.0:
+		tick_charge(delta, held)
+	elif held:
 		try_fire()
 
 
 ## Fire if allowed (cooldown, sprint, reload, ammo). Returns true if a shot went off.
 func try_fire() -> bool:
+	if not _ready_to_fire():
+		return false
+	_cooldown = 1.0 / stats.fire_rate
+	shoot()
+	return true
+
+
+func _ready_to_fire() -> bool:
 	if _cooldown > 0.0 or not player.can_fire() or reloading or swapping:
 		return false
 	if stats.magazine_enabled and ammo <= 0:
 		if stats.auto_reload:
 			start_reload()
 		return false
-	_cooldown = 1.0 / stats.fire_rate
-	shoot()
 	return true
+
+
+## Charge guns: holding fire builds the charge, letting go fires it (an early release
+## fires a weaker shot). Anything that stops you shooting drops the charge.
+func tick_charge(delta: float, held: bool) -> void:
+	if charging and (reloading or swapping or not player.can_fire()):
+		_cancel_charge()
+	if held:
+		if charging:
+			charge = minf(charge + delta / stats.charge_time, 1.0)
+		elif _ready_to_fire():
+			charging = true
+			charge = 0.0
+	elif charging:
+		_cooldown = 1.0 / stats.fire_rate
+		shoot()   # reads `charge`
+		_cancel_charge()
+
+
+func _cancel_charge() -> void:
+	charging = false
+	charge = 0.0
+
+
+## How much of the full shot this one is: 1 on normal guns, the charge on charge guns.
+func shot_power() -> float:
+	return lerpf(stats.charge_min, 1.0, charge) if stats.charge_time > 0.0 else 1.0
 
 
 # ---------------------------------------------------------------- reload
@@ -304,6 +402,11 @@ func _process(delta: float) -> void:
 	if _shotgun_parts != null and _shotgun_parts.visible:
 		var pump_node := _shotgun_parts.get_node("Pump") as Node3D
 		pump_node.position.z = -0.4 + sin(_pump * PI) * 0.1
+	if _coil_mat != null and _rail_parts.visible:   # coils fill up as it charges, pulse when full
+		var full_pulse := 1.0 + sin(Time.get_ticks_msec() * 0.03) * 0.5 if charge >= 1.0 else 1.0
+		_coil_mat.emission_energy_multiplier = charge * 3.0 * full_pulse
+	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.
+	model.visible = not (stats != null and stats.ads_scope and aim_amount >= 0.95)
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-18.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * delta))
 	_flash_time -= delta
@@ -352,7 +455,9 @@ func shoot() -> void:
 	if stats.magazine_enabled:
 		ammo = maxi(ammo - 1, 0)
 	var boosted := perfect_buff > 0.0
-	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0)
+	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
+	var full := stats.charge_time > 0.0 and charge >= 1.0
+	var pierce := stats.pierce if full else 0
 	var i := _shot_index
 	_shot_index += 1
 	_since_shot = 0.0
@@ -367,7 +472,7 @@ func shoot() -> void:
 		var off := Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
 		if pellets > 1:   # a round cone, evenly filled (a square one reads wrong on walls)
 			off = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
-		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted)
+		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted, pierce)
 	Fx.casing(eject_port.global_position, b, player.velocity)
 	if pellets > 1:
 		_pump = 1.0
@@ -379,9 +484,11 @@ func shoot() -> void:
 	cam.add_recoil(climb, wiggle)
 	cam.add_trauma(stats.shake_per_shot)
 
-	var big := stats.pellets > 1   # the shotgun kicks harder and flashes wider
-	_kick = 0.2 if big else 0.09
+	var big := stats.pellets > 1 or stats.charge_time > 0.0   # shotgun and rail kick harder and flash wider
+	_kick = (0.2 if big else 0.09) * (lerpf(0.5, 1.0, charge) if stats.charge_time > 0.0 else 1.0)
 	_flash_time = 0.07 if big else 0.045
+	if full:
+		player.camera.punch_fov(2.0)
 	flash.rotation.z = randf() * TAU
 	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * (1.25 if big else 1.0)
 	_blast_jump(-b.z)
@@ -407,27 +514,41 @@ func _blast_jump(dir: Vector3) -> void:
 
 
 ## One bullet (or one pellet): ray from the eye, damage with distance falloff.
-func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool) -> void:
+## `pierce` = how many targets it carries on through (a full rail charge); walls stop it.
+func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce := 0) -> void:
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * stats.max_range)
 	query.collision_mask = 1   # world + targets, not casings
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-
+	var skip: Array[RID] = [player.get_rid()]
 	var end_point := origin + dir * stats.max_range
-	if not hit.is_empty():
+	var hit_target := false
+	var hit_world := false
+	while true:
+		query.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			break
 		end_point = hit["position"]
 		var collider: Object = hit["collider"]
-		if collider.has_method("take_hit"):
-			var result: HitResult = collider.call("take_hit", dmg * falloff(origin.distance_to(end_point)), end_point)
-			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
-			hit_confirmed.emit(result)
-		else:
+		if not collider.has_method("take_hit"):
 			Fx.impact(end_point)
 			Fx.bullet_hole(end_point, hit["normal"])
+			hit_world = true
+			break
+		var result: HitResult = collider.call("take_hit", dmg * falloff(origin.distance_to(end_point)), end_point)
+		Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
+		hit_confirmed.emit(result)
+		hit_target = true
+		if pierce <= 0:
+			break
+		pierce -= 1
+		skip.append(hit["rid"])
+		end_point = origin + dir * stats.max_range   # carries on until the next thing
 
-	var hit_target: bool = not hit.is_empty() and (hit["collider"] as Object).has_method("take_hit")
-	shot.emit(origin, end_point, hit_target, not hit.is_empty() and not hit_target)
-	Fx.tracer(muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else Color(1.0, 0.92, 0.45))
+	shot.emit(origin, end_point, hit_target, hit_world)
+	if stats.charge_time > 0.0:   # rail: a thick beam, cyan, fading slower
+		Fx.tracer(muzzle.global_position, end_point, Color(0.4, 0.95, 1.0), 1.0 + charge * 3.0, 0.25)
+	else:
+		Fx.tracer(muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else Color(1.0, 0.92, 0.45))
 
 
 ## Damage multiplier at this distance (1 = full).
@@ -445,6 +566,8 @@ func current_spread(i := -1) -> float:
 		i = _shot_index if _since_shot <= stats.pattern_reset_time else 0
 	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(maxi(stats.spread_ramp_shots, 1)), 0.0, 1.0))
 	spread = spread * _stance_mult + _move_add + _air_add
+	if stats.charge_time > 0.0:   # charging steadies the shot
+		spread *= lerpf(1.0, stats.charge_spread_mult, charge)
 	return spread * lerpf(1.0, stats.ads_spread_mult, aim_amount)
 
 

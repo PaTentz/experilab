@@ -161,6 +161,15 @@ func _draw() -> void:
 	if _hurt > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, 0.22 * _hurt))
 
+	# Scope (rail fully aimed): dark all round a round window, thin lines to the centre.
+	if player != null and player.gun != null and player.gun.stats != null and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95:
+		var r := size.y * 0.44
+		var w := size.length()
+		draw_arc(c, r + w * 0.5, 0.0, TAU, 96, Color(0.03, 0.02, 0.08, 0.96), w)
+		draw_arc(c, r, 0.0, TAU, 96, Color(0.3, 0.9, 1.0, 0.8), 3.0)
+		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			draw_line(c + d * 14.0, c + d * r, Color(0.05, 0.03, 0.12, 0.7), 1.5)
+
 	# Crosshair: each weapon's own style, sized from its live spread (stance, spray, aim),
 	# so it grows when you run or jump and tightens when you stop, crouch or aim.
 	var style := crosshair_style()
@@ -179,6 +188,12 @@ func _draw() -> void:
 		draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
 		if cone > 6.0:
 			draw_arc(c, cone, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
+		var g: Gun = player.gun
+		if g.charging:   # charge: a cyan arc fills clockwise from the top; full = a solid ring
+			var rr := maxf(cone, 6.0) + 6.0
+			var cyan := Color(0.3, 0.95, 1.0)
+			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
+			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
 	else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
 		var gap := maxf(2.0, cone) if style == 0 else 5.0
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
@@ -288,9 +303,11 @@ func _draw_ammo(outline: Color) -> void:
 	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ammo_col)
 	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
 	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
-	if gun.shotgun_enabled:   # "1 rifle   2 shotgun", the one in your hands lit up
+	var owned: Array[int] = gun.loadout()
+	if owned.size() > 1:   # "1 rifle   2 shotgun   3 rail", the one in your hands lit up
 		var x := right
-		for i in [Gun.SHOTGUN, Gun.RIFLE]:
+		owned.reverse()
+		for i in owned:
 			var label := "%d %s" % [i + 1, Gun.WEAPON_NAMES[i]]
 			x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
