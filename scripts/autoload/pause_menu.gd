@@ -200,6 +200,7 @@ func _build_settings(parent: Control) -> void:
 	_slider_row("mouse sensitivity", "mouse_sensitivity", func(v: float) -> String: return "%.2fx" % v)
 	_slider_row("aim sensitivity", "ads_sensitivity", func(v: float) -> String: return "%.2fx" % v)
 	_check_row("invert mouse up / down", "invert_y")
+	_check_row("fullscreen", "fullscreen")
 	_slider_row("field of view", "field_of_view", func(v: float) -> String: return "%d°" % roundi(v))
 	_check_row("sound", "sound")
 	_slider_row("volume", "volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))

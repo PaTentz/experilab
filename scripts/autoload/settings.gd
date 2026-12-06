@@ -15,6 +15,7 @@ const SPEC := {
 	"field_of_view": [DEFAULT_FOV, 70.0, 120.0, 1.0],
 	"sound": [false],
 	"volume": [0.8, 0.0, 1.0, 0.05],
+	"fullscreen": [false],
 }
 
 var values := {}
@@ -102,6 +103,34 @@ func _apply_global() -> void:
 	var sfx := get_node_or_null("/root/Sfx")
 	if sfx != null and _has_saved("sound"):
 		sfx.set("enabled", bool(values["sound"]))
+	apply_window()
+
+
+## Fullscreen = the Lab's Engine "fullscreen" knob, flipped by this setting.
+func wants_fullscreen() -> bool:
+	return _lab_fullscreen() != bool(values.get("fullscreen", false))
+
+
+func apply_window() -> void:
+	if DisplayServer.get_name() == "headless" or (Engine.has_method("is_embedded_in_editor") and Engine.call("is_embedded_in_editor")):
+		return   # no real window (tests), or the editor's game tab owns it
+	var mode := DisplayServer.window_get_mode()
+	var full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	if wants_fullscreen() and not full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif not wants_fullscreen() and full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _lab_fullscreen() -> bool:
+	var lab := get_node_or_null("/root/Lab")
+	if lab == null:
+		return false
+	var es: Variant = lab.get("_engine_settings")
+	if es != null:
+		return bool(es.get("fullscreen"))
+	# Not bound yet (main menu): read the Lab's saved tuning directly.
+	return bool(((lab.get("_overrides") as Dictionary).get("Engine", {}) as Dictionary).get("fullscreen", false))
 
 
 func _apply_player() -> void:
