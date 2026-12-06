@@ -49,7 +49,7 @@ static func entries() -> Array[Dictionary]:
 		[["Lunge", "draws back, random hold, then a GLINT", "DASH through it (i-frames), or PUNCH right at impact to COUNTER"],
 		["Combo", "steps in, 3 slashes, uneven timing", "dash away or through, punish after"],
 		["Daggers", "raises its off hand, fast knives", "PARRY them back: posture damage"],
-		["Leap", "you camp high or far: it jumps, red disc = landing", "leave the disc, JUMP the ring"],
+		["Leap", "you camp high, far or behind cover: it jumps, red disc = landing", "leave the disc, JUMP the ring"],
 		["Grab", "glows RED, \"!!\"", BAD + "can't be parried or countered" + END + ": DASH. A missed grab = longest opening"],
 		["Blade spin", "spinning wall of steel", "bullets bounce back! Hook in and PUNCH to break it (a HOOK PUNCH also slams its posture)"]],
 		"Faster, double lunges, longer combos, two dagger volleys, more grabs. Low cover stops its lunges."))

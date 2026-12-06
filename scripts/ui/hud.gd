@@ -620,6 +620,11 @@ func _draw_lava_warning() -> void:
 ## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on screen.
 func _edge_point(cam: Camera3D, world: Vector3, inset: float) -> Variant:
 	var c := size * 0.5
+	# A point level with the lens (a boss landing right on you) can't be projected: nudge it
+	# a hair in front so it reads as "to the side".
+	var fwd := -cam.global_basis.z
+	if absf((world - cam.global_position).dot(fwd)) < 0.01:
+		world += fwd * 0.02
 	var behind := cam.is_position_behind(world)
 	var sp := cam.unproject_position(world)
 	var inner := Rect2(Vector2(inset, inset), size - Vector2(inset, inset) * 2.0)

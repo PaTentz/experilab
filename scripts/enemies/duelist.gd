@@ -78,6 +78,8 @@ extends BossBase
 @export var leap_ring_damage := 18.0
 @export var leap_open := 1.0
 @export var leap_height_trigger := 3.0   ## you standing this much higher makes it leap
+@export var stuck_bumps := 2            ## dashes stopped by the level (with it still in the way) before it leaps over instead
+@export var cover_leap_height := 2.5    ## extra arc height for that leap (clears the fountain's spout)
 
 @export_group("Grab")
 @export var grab_windup := 0.75
@@ -113,6 +115,8 @@ var _land_at := Vector3.ZERO
 var _air := 0.85                       ## this leap's time in the air
 var _thrust_t := 0.0                   ## time in the current lunge / grab dash
 var _state_t := 0.0                    ## time in the current state (watchdog)
+var _bumps := 0                        ## dashes in a row the level stopped (see _walled)
+var _cover_leap := false               ## this leap is to get over something
 
 var _head: MeshInstance3D
 var _head_shape: CollisionShape3D   ## the head is its own hitbox: inside the body capsule a shot could never reach it
@@ -155,6 +159,8 @@ func _register_attacks() -> void:
 func _attack_weights(dist: float) -> Dictionary:
 	var p := _player()
 	var high := p != null and p.global_position.y - global_position.y > leap_height_trigger
+	if _walled():   # stuck behind something low: leap it (ground attacks would only hit it again)
+		return {&"leap": 1.0}
 	var w := {}
 	if high or dist > 26.0:
 		w = {&"leap": 3.0, &"daggers": 1.5}
@@ -345,6 +351,8 @@ func _lunge_update(delta: float) -> void:
 					_knock(_dir * lunge_knockback + Vector3.UP * 4.0)
 					_end_thrust()
 					return
+			if travelled >= lunge_distance:
+				_bumps = 0   # a full dash: nothing in the way
 			if travelled >= lunge_distance or _blocked(delta, lunge_speed, lunge_distance):
 				_end_thrust()
 		2:   # opening (or the second lunge)
@@ -379,12 +387,48 @@ func _track(delta: float) -> void:
 
 ## A dash (lunge / grab) is over when it is blocked: a wall, or wedged under a ramp
 ## (that is a ceiling, not a wall, so is_on_wall() misses it), or simply too long.
+## A dash stopped by the level (not by you) counts as a bump: see _walled().
 func _blocked(delta: float, speed: float, dist: float) -> bool:
 	_thrust_t += delta
 	if _thrust_t < 0.1:
 		return false
 	var real := get_real_velocity()
-	return is_on_wall() or Vector2(real.x, real.z).length() < speed * 0.3 or _thrust_t > dist / speed + 0.3
+	var stopped := is_on_wall() or Vector2(real.x, real.z).length() < speed * 0.3 or _thrust_t > dist / speed + 0.3
+	if stopped and not _pressing_player():
+		_bumps += 1
+	return stopped
+
+
+## Its dash ended because it ran into you (not a wall).
+func _pressing_player() -> bool:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i).get_collider()
+		if c is Node and (c as Node).is_in_group("player"):
+			return true
+	return false
+
+
+## Walled off: its dashes keep hitting the level on the way to you (a low rim it can't
+## step over, the fountain between you). Ground attacks would just hit the wall again,
+## so it leaps over instead.
+func _walled() -> bool:
+	if _bumps > 0 and not _route_blocked():
+		_bumps = 0   # you stepped round it: the way is open again
+	return _bumps >= stuck_bumps
+
+
+## Something low (knee height) between it and you that it can't walk through.
+func _route_blocked() -> bool:
+	var p := _player()
+	if p == null:
+		return false
+	var from := global_position + Vector3.UP * 0.35
+	var to := Vector3(p.global_position.x, from.y, p.global_position.z)
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collision_mask = 1   # the level only
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
 
 ## A punch started just before the thrust reached you, aimed at it.
 func _player_countering() -> bool:
@@ -528,6 +572,8 @@ func _throw_daggers() -> void:
 # ---------------------------------------------------------------- leap
 
 func _leap_enter() -> void:
+	_cover_leap = _walled()
+	_bumps = 0
 	_begin_attack(&"leap")
 
 
@@ -542,7 +588,7 @@ func _leap_update(delta: float) -> void:
 				_land_at = p.global_position if p != null else global_position
 				# A high arc: a flat fast one clipped low cover right in front and slid off
 				# sideways (landing 15-45 m from you in the 11-47 recording).
-				var peak := maxf(global_position.y, _land_at.y) + leap_height
+				var peak := maxf(global_position.y, _land_at.y) + leap_height + (cover_leap_height if _cover_leap else 0.0)
 				var t_up := sqrt(2.0 * (peak - global_position.y) / gravity)
 				var t_down := sqrt(2.0 * (peak - _land_at.y) / gravity)
 				_air = maxf(t_up + t_down, leap_time / _speed())
@@ -640,6 +686,8 @@ func _grab_update(delta: float) -> void:
 					_end_grab(false)
 					return
 			var travelled := Vector2(global_position.x - _from.x, global_position.z - _from.z).length()
+			if travelled >= grab_distance:
+				_bumps = 0
 			if travelled >= grab_distance or _blocked(delta, grab_speed, grab_distance):
 				_end_grab(true)
 		2:

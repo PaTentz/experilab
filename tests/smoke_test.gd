@@ -1951,6 +1951,53 @@ func _duelist_checks() -> void:
 	var off2: float = Vector2(boss.global_position.x - 2.0, boss.global_position.z - 20.0).length()
 	_check("pique leap clears low cover in front of it", boss._step == 2 and off2 < 2.5, [boss._step, boss.global_position])
 	_clear("hazards")
+	# Walled off by something low (the fountain rim, 2026-12-07 recording: it lunged into it
+	# for a whole minute): dashes the level stops add up, then it leaps over; step round and
+	# the count clears.
+	boss.force_attack(&"idle")
+	var rim := StaticBody3D.new()
+	var rim_shape := CollisionShape3D.new()
+	var rim_box := BoxShape3D.new()
+	rim_box.size = Vector3(8.0, 0.8, 1.0)
+	rim_shape.shape = rim_box
+	rim.add_child(rim_shape)
+	current_scene.add_child(rim)
+	rim.global_position = Vector3(0, 0.4, -17.0)
+	boss.global_position = Vector3(0, 0.05, -18.2)
+	_put(player, Vector3(0, 0.05, -8.0))
+	var wind_was: float = boss.lunge_windup
+	boss.lunge_windup = 0.1
+	boss._bumps = 0
+	await _frames(3)
+	var route_shut: bool = boss._route_blocked()
+	for n in 3:
+		if boss._bumps >= boss.stuck_bumps:
+			break
+		boss.force_attack(&"lunge")
+		for i in 90:
+			await physics_frame
+	var walled: bool = boss._walled() and boss._attack_weights(10.0).keys() == [&"leap"]
+	var stayed: bool = boss.global_position.z < -17.4   # it really was held by the rim
+	boss.force_attack(&"leap")
+	var over: bool = boss._cover_leap and boss._bumps == 0
+	for i in 150:
+		await physics_frame
+		if boss._step == 2:
+			break
+	var landed: float = Vector2(boss.global_position.x, boss.global_position.z + 8.0).length()
+	var leapt: bool = boss._step == 2
+	boss.force_attack(&"idle")
+	boss.global_position = Vector3(0, 0.05, -18.2)
+	_put(player, Vector3(10, 0.05, -18.2))   # round the end of it: open ground
+	boss._bumps = boss.stuck_bumps
+	await _frames(2)
+	var cleared: bool = not boss._walled() and boss._bumps == 0
+	boss.lunge_windup = wind_was
+	rim.queue_free()
+	_clear("hazards")
+	_check("pique walled off by a low rim: blocked lunges add up, then it leaps over (higher) and lands on you; step round = count cleared",
+		route_shut and walled and stayed and over and leapt and landed < 2.5 and cleared,
+		[route_shut, walled, stayed, over, leapt, landed, cleared])
 	_clear("hazards")
 	# Posture break -> kneels; punch = finisher.
 	boss.force_attack(&"idle")
