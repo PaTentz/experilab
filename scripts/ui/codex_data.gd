@@ -1,0 +1,112 @@
+class_name CodexData
+extends RefCounted
+## Everything the Codex (Tab) says. One entry = category, title, BBCode body,
+## plus "boss" for boss pages (the Codex opens on the boss you're fighting).
+## Keep this in step with the game: tests check every boss has a page.
+
+const TELL := "[color=#ffd84d]"
+const DO := "[color=#7dffb0]"
+const BAD := "[color=#ff6b6b]"
+const END := "[/color]"
+
+
+static func entries() -> Array[Dictionary]:
+	var e: Array[Dictionary] = []
+	# ------------------------------------------------------------ bosses
+	e.append(_boss("BONK", "Boss 1 — tutorial",
+		"A big cartoon blob with one huge eye. Every attack teaches one of your moves.",
+		"The [b]eye[/b] (x2.5). When it's stunned the eye turns yellow and pulses: x4.",
+		[["Volley", "eye glows, fans of slow pink balls", "PARRY them back (F), or strafe"],
+		["Shockwave", "crouches, jumps, slams", "JUMP the ring, or stand on cover"],
+		["Charge", "red line on the floor, body turns red", "DASH aside. Make it hit a wall: it's STUNNED"]],
+		"Faster, more shots, a second ring, and it follows charges with a shockwave."))
+	e.append(_boss("SPINDL", "Boss 2 — the parry boss",
+		"A spinning top in an ARMORED shell. Bullets barely scratch it (x0.1).",
+		"Only [b]parried shots[/b] crack the shell (gold shots crack twice). Enough cracks and the shell bursts: the glowing [b]core[/b] is open and takes x3 until the shell grows back. The pips above the bar count the cracks.",
+		[["Spiral", "spin-up whine, rotating arms of shots", "weave through, parry the close ones"],
+		["Ring", "circles of shots with a gap", "go through the gap, or parry"],
+		["Gold", "chime, slow golden shot", "PARRY IT: 2 cracks"],
+		["Ricochet", "spins up, pinballs off the walls", "DASH out of its way"]],
+		"More arms, faster spin, more rings, two gold shots, ricochets get common."))
+	e.append(_boss("MOLTO", "Boss 3 — floor is lava",
+		"A squat volcano that never moves. It heats the floor in waves: tiles glow orange, then turn to lava.",
+		"Its crust shrugs off bullets (x0.25). Step on a [b]steam vent[/b], fly over the crater and [b]SLAM[/b] into it: it's stunned, the lava cools, everything does full damage and the crater takes x2.5. Landing on top without a slam = it burps you off.",
+		[["Rings", "rumble, alternating bands glow", "step from band to band"],
+		["Sweep", "rumble, a wall of orange rolls across", "cross the orange before it turns red, or get high"],
+		["Flood", "rumble, the whole floor glows", "blue safe tile, high ground, or a vent"],
+		["Spit", "fireball volleys (more if you're up high)", "strafe, parry"]],
+		"Faster, two sweeps, more spit, and it spits during floods. Ramps, towers, pillars and covers never burn."))
+	e.append(_boss("GLOOP", "Boss 4 — the splitter",
+		"A big jelly that splits when hurt: 1 → 2 → 4 → 8 small fast blobs, and the smallest pop. One health bar for the whole swarm.",
+		"Hits on a blob's [b]top[/b] (around the eyes) are crits (x1.5). Slams hit every blob near you. Small blobs that live too long glow white, pair up and [b]merge[/b] back into a bigger one, which gives the bar health back: pop them first.",
+		[["Spray", "the biggest blobs swell", "strafe, parry the goo"],
+		["Stomp", "the biggest blob leaps high at you", "move off, JUMP the shock ring"],
+		["Rally", "every blob hops at once, red circles = landings", "get out of the circles"]],
+		"Faster hops and wind-ups. Blobs landing on you hurt and knock you back."))
+	e.append(_boss("PIQUE", "Boss 5 — the Duelist (HARD)",
+		"A fencer not much taller than you. Fast, almost always on guard, and it reads you: drink a heal in front of it and it attacks at once. Souls rules are on for this fight.",
+		"Guarding: body shots glance off (x0.3), the [b]visor[/b] (head) is the weak spot (x1.2). After each attack it is " + TELL + "OPEN" + END + " for a moment: full body damage, head x2.5. Head hits, counters and parried daggers fill its [b]posture[/b] bar (under the health bar); stop pressuring and it drains. Full posture = it kneels: " + DO + "PUNCH it for a finisher" + END + " (head x4 meanwhile).",
+		[["Lunge", "draws back, random hold, then a GLINT", "DASH through it (i-frames), or PUNCH right at impact to COUNTER"],
+		["Combo", "steps in, 3 slashes, uneven timing", "dash away or through, punish after"],
+		["Daggers", "raises its off hand, fast knives", "PARRY them back: posture damage"],
+		["Leap", "you camp high or far: it jumps, red disc = landing", "leave the disc, JUMP the ring"],
+		["Grab", "glows RED, \"!!\"", BAD + "can't be parried or countered" + END + ": DASH. A missed grab = longest opening"],
+		["Blade spin", "spinning wall of steel", "bullets bounce back! Get close (hook in) and PUNCH to break it"]],
+		"Faster, double lunges, longer combos, two dagger volleys, more grabs. Low cover stops its lunges."))
+	# ------------------------------------------------------------ your moves
+	e.append(_page("Your moves", "Controls",
+		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
+		+ _row("Shift / Q", "dash") + _row("Ctrl / C", "slide on the ground, SLAM in the air")
+		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
+		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold)") + _row("X", "heal (Souls rules only)")
+		+ _row("Tab", "this Codex") + _row("Esc", "pause") + _row("Backspace", "restart the run")
+		+ _row("F1", "the Lab: every setting") + _row("F9", "mark a moment in the recording") + _row("`", "console") + "[/table]"))
+	e.append(_page("Your moves", "Running & jumping",
+		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast."))
+	e.append(_page("Your moves", "Dash",
+		"A burst in the direction you move (or look), on the ground or in the air. It has charges that refill (pips on the HUD).\nUnder " + TELL + "Souls rules" + END + ": one slower charge, but the start of the dash has " + DO + "i-frames" + END + " - attacks pass through you. That's how you dodge PIQUE's lunges and grabs."))
+	e.append(_page("Your moves", "Slide & slam",
+		"[b]Slide[/b] (Ctrl/C on the ground): low and fast, builds speed downhill.\n[b]Slam[/b] (Ctrl/C in the air): you drop like a rock and hit everything near where you land. It's the only way to crack MOLTO's crater, and it hits every GLOOP blob around you."))
+	e.append(_page("Your moves", "Wall-run & mantle",
+		"Run along a wall fast enough and you stick to it for a moment; jump to kick off it. Move into a ledge you can almost reach and you climb up it (mantle)."))
+	e.append(_page("Your moves", "Shooting & reload",
+		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound).\n[b]Active reload[/b]: press R again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower."))
+	e.append(_page("Your moves", "Punch & parry",
+		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
+	e.append(_page("Your moves", "Grappling hook",
+		"Hold E: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses) and reels you in. The rope only gets shorter, so with speed you swing.\nLet go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels it."))
+	e.append(_page("Your moves", "Heals",
+		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
+	# ------------------------------------------------------------ rules
+	e.append(_page("Rules", "Weak spots & crits",
+		"Every boss has a spot that takes extra damage (eye, core, crater, blob tops, visor). Crits show as big orange numbers with a \"!\", an orange hitmarker and a sharper chime."))
+	e.append(_page("Rules", "Armor",
+		"Armored hits (small grey hitmarker, a dull tink) barely hurt. The boss is telling you to do something else: parry (SPINDL), slam (MOLTO), wait for an opening (PIQUE)."))
+	e.append(_page("Rules", "Stun & openings",
+		"A stunned boss shows stars and a yellow timer under its bar: free damage on its weak spot. Openings are shorter: right after an attack. Learn the tells, then punish."))
+	e.append(_page("Rules", "Phase 2",
+		"The white tick on the boss bar is phase 2 (half health). The boss flashes red and gets faster and meaner."))
+	e.append(_page("Rules", "Shock rings",
+		"Rings that roll out along the floor from slams and landings. Your feet need to be off the ground as they pass: jump, or stand on something."))
+	e.append(_page("Rules", "Souls rules",
+		"An experiment (Lab > Player > Souls rules, always on against PIQUE): no health regen, a few heals (X), one slower dash with i-frames."))
+	e.append(_page("Rules", "The Lab & recordings",
+		"F1 opens the Lab: every number in the game, live. PLAY picks the boss. Each run is recorded (lab/runs); press F9 to mark a moment you want to talk about."))
+	return e
+
+
+static func _boss(id: String, sub: String, about: String, hurt: String, attacks: Array, phase2: String) -> Dictionary:
+	var t := "[font_size=15][color=#bbbbcc]%s[/color][/font_size]\n%s\n\n[b]How to hurt it[/b]\n%s\n\n[b]Attacks[/b]\n[table=3]" % [sub, about, hurt]
+	t += "[cell][color=#9999aa]attack[/color]  [/cell][cell][color=#9999aa]tell[/color]  [/cell][cell][color=#9999aa]answer[/color][/cell]"
+	for a: Array in attacks:
+		t += "[cell][b]%s[/b]  [/cell][cell]%s%s%s  [/cell][cell]%s%s%s[/cell]" % [a[0], TELL, a[1], END, DO, a[2], END]
+	t += "[/table]\n\n[b]Phase 2[/b]\n%s" % phase2
+	return {"cat": "Bosses", "title": id, "body": t, "boss": id}
+
+
+static func _page(cat: String, title: String, body: String) -> Dictionary:
+	return {"cat": cat, "title": title, "body": body}
+
+
+static func _row(k: String, v: String) -> String:
+	return "[cell][b]%s[/b]    [/cell][cell]%s[/cell]" % [k, v]

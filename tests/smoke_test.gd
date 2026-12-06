@@ -310,6 +310,7 @@ func _initialize() -> void:
 	_sound_lab_checks()
 	await _look_checks()
 	await _pause_checks()
+	await _codex_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
@@ -1130,3 +1131,34 @@ func _duelist_checks() -> void:
 	_check("pique defeated", dead[0] and boss.health.is_dead, boss.health.health)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(3)
+
+
+# Codex (Tab): every boss has a page, opens on the current boss, Esc goes back.
+func _codex_checks() -> void:
+	var codex = root.get_node("Codex")
+	var pause = root.get_node("Pause")
+	var titles: Array = codex.entry_titles()
+	var missing := []
+	for b in Run.MODE_BOSS.values():
+		if not titles.has(b):
+			missing.append(b)
+	_check("codex: a page for every boss", missing.is_empty(), missing)
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	tab.pressed = true
+	codex._input(tab)
+	var boss = get_first_node_in_group("boss")
+	_check("codex: Tab opens it (paused) on the boss you're fighting", codex.is_open and paused \
+		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
+	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	codex._input(esc)
+	_check("codex: Esc closes it and resumes", not codex.is_open and not paused and not pause.is_open)
+	pause.set_open(true)
+	pause._open_codex()
+	codex._input(esc)
+	_check("codex: from the pause menu, Esc goes back to it", not codex.is_open and pause.is_open and paused)
+	pause.set_open(false)
+	await _frames(2)

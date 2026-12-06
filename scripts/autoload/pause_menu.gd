@@ -68,6 +68,7 @@ func _build() -> void:
 	box.add_child(title)
 	_resume = _button(box, "Resume", func() -> void: set_open(false))
 	_button(box, "Restart run", _restart)
+	_button(box, "Codex (Tab)", _open_codex)
 	_button(box, "Lab (F1)", _open_lab)
 	_button(box, "Quit game", func() -> void: get_tree().quit())
 	var hint := Label.new()
@@ -95,6 +96,12 @@ func _restart() -> void:
 		run.call("restart")
 	else:
 		get_tree().reload_current_scene()
+
+
+func _open_codex() -> void:
+	var codex := get_node_or_null("/root/Codex")
+	if codex != null:
+		codex.call("set_open", true)
 
 
 func _open_lab() -> void:

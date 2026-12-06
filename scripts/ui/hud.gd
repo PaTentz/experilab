@@ -46,7 +46,7 @@ func _update_help() -> void:
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · Q dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	help_label.text = "WASD move · SPACE jump · CTRL slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · F9 mark · F1 lab · ` console" % [move, aim]
+	help_label.text = "WASD move · SPACE jump · CTRL slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · ` console" % [move, aim]
 
 
 func _on_hit_confirmed(result: HitResult) -> void:

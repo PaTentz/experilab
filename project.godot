@@ -24,6 +24,7 @@ Telemetry="*res://scripts/autoload/telemetry.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Look="*res://scripts/autoload/look.gd"
 Pause="*res://scripts/autoload/pause_menu.gd"
+Codex="*res://scripts/autoload/codex.gd"
 LimboConsole="*res://addons/limbo_console/limbo_console.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
