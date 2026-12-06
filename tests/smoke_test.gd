@@ -278,6 +278,7 @@ func _initialize() -> void:
 	# Realistic combat: 10 shots/s for 5 s (casings expire mid-run), a kill every 0.5 s
 	var base_nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	var kills_before: int = hud._kills
+	var hidden_at_zero: bool = kills_before > 0 or not hud.kills_label.visible
 	var targets := get_nodes_in_group("targets")
 	for i in 300:
 		if i % 6 == 0:
@@ -288,7 +289,7 @@ func _initialize() -> void:
 			if r.killed:
 				player.gun.hit_confirmed.emit(r)
 		await physics_frame
-	_check("hud counted kills", hud._kills - kills_before == 10, hud._kills - kills_before)
+	_check("hud counted kills, counter hidden until the first", hud._kills - kills_before == 10 and hidden_at_zero and hud.kills_label.visible, [hud._kills - kills_before, hidden_at_zero])
 	var hkey := InputEventKey.new()
 	hkey.physical_keycode = KEY_H
 	hkey.pressed = true

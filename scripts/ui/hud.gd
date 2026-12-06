@@ -17,6 +17,11 @@ extends Control
 @export var damage_marker_width := 5.0    ## arc thickness (big hits add up to 3 more)
 @export var damage_marker_color := Color(1.0, 0.15, 0.2, 0.85)
 @export var damage_marker_shadow := true  ## dark edge behind the arc, so it reads on bright floors
+@export var kill_counter := true:   ## "popped: n" top-left, shown once you have popped something
+	set(v):
+		kill_counter = v
+		if kills_label != null:
+			_update_kills()
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
@@ -91,7 +96,8 @@ func _on_hit_confirmed(result: HitResult) -> void:
 
 
 func _update_kills() -> void:
-	kills_label.text = "POPPED: %d" % _kills
+	kills_label.text = "popped: %d" % _kills
+	kills_label.visible = kill_counter and _kills > 0   # only once something is popped (targets, blobs)
 
 
 func _process(delta: float) -> void:
