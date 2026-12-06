@@ -730,6 +730,34 @@ func _sound_lab_checks() -> void:
 		and not lab._tab_sections.has("Run") and bg.slice(0, 3) == ["Body", "Rhythm", "Stun"]
 		and groups.call("Grapple").slice(0, 3) == ["Hook", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
 		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 4), groups.call("Grapple").slice(0, 3)])
+
+	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
+	lab.search("air jump")
+	var shown: bool = lab._search_view.visible and not lab._tabs.visible and lab._search_rows.has("Player/saved_air_jump")
+	lab.set_value("Player", "saved_air_jump", false)
+	var lbl: Label = lab._search_rows["Player/saved_air_jump"]["label"] if shown else null
+	var marked: bool = lbl != null and lbl.get_theme_color("font_color").g < 0.8   # orange = changed
+	lab.set_value("Player", "saved_air_jump", null)
+	var none: bool = lab.search_matches("zzzq").is_empty() and lab.search_matches("hook range").size() >= 1
+	lab.search("")
+	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab._tabs.visible and not lab._search_view.visible,
+		[shown, marked, none])
+
+	# A/B: A keeps the tuning you had, B is a copy you change; F2 flips; the Lab's own settings stay out.
+	var hud: Object = lab._sections["HUD"]["objects"][0]
+	var mode_before: int = lab.effective_play_mode()
+	lab.ab_swap()
+	var on_b: bool = lab.ab_slot() == "b" and lab._ab_tag.visible
+	lab.set_value("HUD", "damage_marker_width", 11.0)
+	lab.ab_swap()
+	var w_a := float(hud.get("damage_marker_width"))
+	lab.ab_swap()
+	var w_b := float(hud.get("damage_marker_width"))
+	lab.ab_stop()
+	var kept := float(hud.get("damage_marker_width"))
+	lab.set_value("HUD", "damage_marker_width", null)
+	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on", on_b and w_a == 5.0 and w_b == 11.0 and kept == 11.0
+		and lab.ab_slot() == "" and not lab._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
 	var ml = lab._mode_list
 	var items := []
 	for i in ml.item_count:

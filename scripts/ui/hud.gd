@@ -13,6 +13,10 @@ extends Control
 @export var lava_warning := true          ## orange band at the bottom when the floor under you is about to turn to lava
 @export var damage_markers := true         ## red arc around the crosshair pointing at what just hit you
 @export var damage_marker_time := 1.2     ## how long a marker stays (seconds)
+@export var damage_marker_radius := 92.0  ## how far from the crosshair the arc sits (pixels)
+@export var damage_marker_width := 5.0    ## arc thickness (big hits add up to 3 more)
+@export var damage_marker_color := Color(1.0, 0.15, 0.2, 0.85)
+@export var damage_marker_shadow := true  ## dark edge behind the arc, so it reads on bright floors
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
@@ -55,7 +59,7 @@ func _update_help() -> void:
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · Q dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · ` console · H hide this" % [move, aim]
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · F2 A/B · ` console · H hide this" % [move, aim]
 
 
 func hints_folded() -> bool:
@@ -313,12 +317,15 @@ func _draw_damage_marks() -> void:
 		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0)
 		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
 		var half := deg_to_rad(16.0 + 10.0 * big)
-		var r := 92.0
+		var r := damage_marker_radius
+		var w := damage_marker_width + 3.0 * big
 		var mid := a - PI * 0.5   # screen angle: 0 = right, -PI/2 = up
-		var col := Color(1.0, 0.15, 0.2, 0.85 * fade)
-		draw_arc(c, r, mid - half, mid + half, 24, Color(0, 0, 0, 0.5 * fade), 9.0 + 3.0 * big, true)
-		draw_arc(c, r, mid - half, mid + half, 24, col, 5.0 + 3.0 * big, true)
-		var tip := c + Vector2(cos(mid), sin(mid)) * (r + 12.0)   # small notch pointing out
+		var col := damage_marker_color
+		col.a *= fade
+		if damage_marker_shadow:
+			draw_arc(c, r, mid - half, mid + half, 24, Color(0, 0, 0, 0.5 * fade), w + 4.0, true)
+		draw_arc(c, r, mid - half, mid + half, 24, col, w, true)
+		var tip := c + Vector2(cos(mid), sin(mid)) * (r + 7.0 + w)   # small notch pointing out
 		var side := Vector2(cos(mid + PI * 0.5), sin(mid + PI * 0.5)) * 6.0
 		var base := c + Vector2(cos(mid), sin(mid)) * (r + 2.0)
 		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), col)

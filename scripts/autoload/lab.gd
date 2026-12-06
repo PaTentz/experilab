@@ -14,6 +14,7 @@ extends CanvasLayer
 const ACTIVE_PATH := "res://lab/active.json"
 const PRESET_DIR := "res://lab/presets"
 const FOLDS_PATH := "res://lab/folds.json"   ## which Lab groups you folded (per machine)
+const AB_PATH := "res://lab/ab.json"         ## the two A/B slots (per machine)
 const PANEL_WIDTH := 480.0
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
@@ -73,6 +74,14 @@ var _preset_name: LineEdit
 var _preset_list: OptionButton
 var _mode_list: OptionButton
 var _status: Label
+var _search: LineEdit
+var _search_view: ScrollContainer   ## replaces the tabs while you search
+var _search_list: VBoxContainer
+var _search_rows := {}              ## like _rows, for the rows in the search results
+var _ab := {"on": "", "a": {}, "b": {}}   ## A/B compare: which slot you're on ("" = off) and each slot's tuning
+var _ab_button: Button
+var _ab_stop: Button
+var _ab_tag: Label
 
 
 func _ready() -> void:
@@ -93,6 +102,10 @@ func _ready() -> void:
 		if fd is Dictionary:
 			for k: Variant in fd:
 				_folded[String(k)] = bool(fd[k])
+		var ab := _read_json(AB_PATH)
+		if ab.get("on", "") in ["a", "b"] and ab.get("a") is Dictionary and ab.get("b") is Dictionary:
+			_ab = ab
+	_sync_ab_ui()
 	_refresh_presets()
 	_set_open(false)
 
@@ -126,6 +139,9 @@ func _input(event: InputEvent) -> void:
 		else (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F1)
 	if toggle:
 		_set_open(not is_open)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F2:
+		ab_swap()
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action_pressed("ui_cancel"):
 		_set_open(false)
@@ -529,10 +545,38 @@ func _build_ui() -> void:
 	row3.add_child(_preset_list)
 	row3.add_child(_button("Load preset", _load_preset))
 
+	var row4 := HBoxContainer.new()
+	v.add_child(row4)
+	_ab_button = _button("", ab_swap)
+	_ab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ab_button.tooltip_text = "compare two tunings: A keeps what you have now, B starts as a copy.\nchange things on B, then F2 flips between them (also mid-fight)."
+	row4.add_child(_ab_button)
+	_ab_stop = _button("stop, keep this", ab_stop)
+	row4.add_child(_ab_stop)
+
+	_ab_tag = Label.new()   # on the game screen, under the stats
+	_ab_tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_ab_tag.offset_left = -300.0
+	_ab_tag.offset_right = -16.0
+	_ab_tag.offset_top = 84.0
+	_ab_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ab_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ab_tag.add_theme_font_size_override("font_size", 17)
+	_ab_tag.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_ab_tag.add_theme_constant_override("shadow_offset_x", 2)
+	_ab_tag.add_theme_constant_override("shadow_offset_y", 2)
+	add_child(_ab_tag)
+
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)
 	_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
 	v.add_child(_status)
+
+	_search = LineEdit.new()
+	_search.placeholder_text = "search all settings   (e.g. jump, hook, gravity)"
+	_search.clear_button_enabled = true
+	_search.text_changed.connect(_show_search)
+	v.add_child(_search)
 
 	_tab_buttons = HFlowContainer.new()
 	_tab_buttons.add_theme_constant_override("h_separation", 2)
@@ -544,6 +588,15 @@ func _build_ui() -> void:
 	_tabs.tabs_visible = false
 	_tabs.tab_changed.connect(_sync_tab_buttons)
 	v.add_child(_tabs)
+
+	_search_view = ScrollContainer.new()
+	_search_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_search_view.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_search_view.visible = false
+	_search_list = VBoxContainer.new()
+	_search_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_view.add_child(_search_list)
+	v.add_child(_search_view)
 
 
 ## Mode to play: the saved choice wins over the live value (it is applied on bind, after the Run starts).
@@ -714,6 +767,8 @@ func _rebuild_tabs() -> void:
 	_refresh_all_rows()
 	for key: String in _fold_boxes:
 		_fold_title(key)
+	if _search != null and _search.text.strip_edges() != "":
+		_show_search(_search.text)   # the scene reloaded: rebuild the results on the new objects
 
 
 ## One section's rows (in its groups) into a tab's list.
@@ -742,7 +797,130 @@ func current_tab_sections() -> Array:
 	return _tab_sections.get(title, [title])
 
 
-func _make_row(section: String, info: Dictionary) -> Control:
+# ---------------------------------------------------------------- A/B compare
+
+## "a" / "b" while comparing, "" when off.
+func ab_slot() -> String:
+	return String(_ab["on"])
+
+
+## F2. First press: A keeps your tuning now, you go to B (a copy) to change things.
+## After that each press stores what you have in this slot and loads the other one.
+## The Lab's own settings (what you play, folding...) stay out of it.
+func ab_swap() -> void:
+	if ab_slot() == "":
+		_ab = {"on": "b", "a": _tuning_only(_overrides), "b": _tuning_only(_overrides)}
+		_flash_status("A/B on: A = your tuning, you're on B (a copy). change things, F2 flips")
+	else:
+		var other := "a" if ab_slot() == "b" else "b"
+		_ab[ab_slot()] = _tuning_only(_overrides)
+		var lab_part: Variant = _overrides.get("Lab")
+		_overrides = (_ab[other] as Dictionary).duplicate(true)
+		if lab_part != null:
+			_overrides["Lab"] = lab_part
+		_ab["on"] = other
+		_apply_all()
+		_refresh_all_rows()
+		_save_in = 0.3
+		_flash_status("now on %s" % other.to_upper())
+	_sync_ab_ui()
+	_write_ab()
+
+
+## Stop comparing and keep the slot you're on.
+func ab_stop() -> void:
+	if ab_slot() == "":
+		return
+	_flash_status("A/B off: kept %s" % ab_slot().to_upper())
+	_ab = {"on": "", "a": {}, "b": {}}
+	_sync_ab_ui()
+	_write_ab()
+
+
+func _tuning_only(ov: Dictionary) -> Dictionary:
+	var out := ov.duplicate(true)
+	out.erase("Lab")
+	return out
+
+
+func _sync_ab_ui() -> void:
+	var on := ab_slot()
+	_ab_button.text = "start A/B compare  (F2)" if on == "" else "on %s   ·   F2: go to %s" % [on.to_upper(), "A" if on == "b" else "B"]
+	_ab_stop.visible = on != ""
+	_ab_tag.visible = on != ""
+	_ab_tag.text = "on %s   ·   F2 swaps" % on.to_upper()
+	_ab_tag.add_theme_color_override("font_color", Color(0.4, 0.95, 1.0) if on == "a" else Color(1.0, 0.6, 0.25))
+
+
+func _write_ab() -> void:
+	if _use_files:
+		_write_json(AB_PATH, _ab)
+
+
+# ---------------------------------------------------------------- search
+
+const SEARCH_MAX := 120   ## rows shown at most (type more to narrow it down)
+
+
+## Every setting whose name, group or section has all the typed words: [[section, group, info], ...]
+func search_matches(query: String) -> Array:
+	var words := query.to_lower().replace("_", " ").split(" ", false)
+	var out := []
+	if words.is_empty():
+		return out
+	for section: String in _section_order:
+		var group := ""
+		for info: Dictionary in _sections[section]["props"]:
+			if info["usage"] & PROPERTY_USAGE_GROUP:
+				group = String(info["name"])
+				continue
+			var hay := ("%s %s %s" % [section, group, String(info["name"]).replace("_", " ")]).to_lower()
+			if Array(words).all(func(w: String) -> bool: return hay.contains(w)):
+				out.append([section, group, info])
+	return out
+
+
+## Public (tests, console): type into the search box.
+func search(query: String) -> void:
+	_search.text = query
+	_show_search(query)
+
+
+## Typing in the search box: results from every tab in one list; empty = the tabs again.
+func _show_search(query: String) -> void:
+	for c in _search_list.get_children():
+		_search_list.remove_child(c)
+		c.queue_free()
+	_search_rows.clear()
+	var on := query.strip_edges() != ""
+	_search_view.visible = on
+	_tabs.visible = not on
+	_tab_buttons.visible = not on
+	if not on:
+		return
+	var found := search_matches(query)
+	var count := Label.new()
+	count.add_theme_font_size_override("font_size", 12)
+	count.add_theme_color_override("font_color", Color(0.75, 0.75, 0.85))
+	count.text = "nothing found" if found.is_empty() else "%d found%s" % [found.size(),
+		"  (showing %d - type more)" % SEARCH_MAX if found.size() > SEARCH_MAX else ""]
+	_search_list.add_child(count)
+	var last := ""
+	for f: Array in found.slice(0, SEARCH_MAX):
+		var where := "%s  ›  %s" % [f[0], f[1]] if f[1] != "" else String(f[0])
+		if where != last:
+			last = where
+			var h := Label.new()
+			h.text = where.to_upper()
+			h.add_theme_font_size_override("font_size", 12)
+			h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
+			_search_list.add_child(h)
+		_search_list.add_child(_make_row(f[0], f[2], _search_rows))
+	for f: Array in found.slice(0, SEARCH_MAX):
+		_refresh_row(f[0], String(f[2]["name"]))
+
+
+func _make_row(section: String, info: Dictionary, into: Variant = null) -> Control:
 	var prop: String = info["name"]
 	var row := HBoxContainer.new()
 	var label := Label.new()
@@ -828,7 +1006,7 @@ func _make_row(section: String, info: Dictionary) -> Control:
 	reset.pressed.connect(func() -> void: set_value(section, prop, null))
 	row.add_child(reset)
 
-	_rows["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label}
+	(into if into != null else _rows)["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label}
 	return row
 
 
@@ -855,18 +1033,19 @@ func _refresh_row(section: String, prop: String) -> void:
 		_mode_list.select(_mode_list.get_item_index(effective_play_mode()))
 		_syncing_ui = false
 	var key := "%s/%s" % [section, prop]
-	if not _rows.has(key):
-		return
-	var row: Dictionary = _rows[key]
-	_syncing_ui = true
-	(row["set_ui"] as Callable).call(current_value(section, prop))
-	_syncing_ui = false
 	var changed := (_overrides.get(section, {}) as Dictionary).has(prop)
-	(row["label"] as Label).add_theme_color_override("font_color", Color(1.0, 0.75, 0.3) if changed else Color(0.9, 0.9, 0.95))
+	for rows: Dictionary in [_rows, _search_rows]:
+		if not rows.has(key):
+			continue
+		var row: Dictionary = rows[key]
+		_syncing_ui = true
+		(row["set_ui"] as Callable).call(current_value(section, prop))
+		_syncing_ui = false
+		(row["label"] as Label).add_theme_color_override("font_color", Color(1.0, 0.75, 0.3) if changed else Color(0.9, 0.9, 0.95))
 
 
 func _refresh_all_rows() -> void:
-	for key: String in _rows.keys():
+	for key: String in _rows.keys() + _search_rows.keys().filter(func(k: String) -> bool: return not _rows.has(k)):
 		var parts := key.split("/")
 		_refresh_row(parts[0], parts[1])
 
