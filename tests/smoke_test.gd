@@ -2230,6 +2230,22 @@ func _sword_checks(player) -> void:
 	await _hitstop_over()
 	view = player.camera.melee_view
 	_check("...and settles back after it", view.length() < 0.002, view)
+	# A slash that meets only a wall bounces off it: the cut ends early, the blade rebounds.
+	place.call(0.0)
+	tgt.global_position = Vector3(330, 0, 0)
+	var wall = _test_box(Vector3(300, 1.5, -1.6), Vector3(4, 3, 0.3))
+	await _frames(3)
+	var clang := [false]
+	sw.clanged.connect(func() -> void: clang[0] = true, CONNECT_ONE_SHOT)
+	sw.slash()
+	for i in int(sw._swing_len * 60.0):
+		await physics_frame
+		if clang[0]:
+			break
+	_check("a wall bounces the blade back (cut ends early)", clang[0] and not sw.swinging() and sw.since_swing < sw._swing_len and sw._act_t >= 0.0, [clang[0], sw.since_swing])
+	wall.queue_free()
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	tgt.global_position = Vector3(300, 0, -2.0)
 	# Lunge: out of reach but in lunge range, straight ahead -> carried in, and it connects.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -5.4)
@@ -2258,6 +2274,7 @@ func _sword_checks(player) -> void:
 		if got[0] > 0:
 			break
 	_check("guard deflects a shot in front, perfect when just raised", got[0] == 1 and got[1] and proj.is_parried and sw.riposte_ready, got)
+	_check("...and the blade flicks (a parry motion)", sw._act_t >= 0.0, sw._act_t)
 	await _hitstop_over()
 	# Held guard (past the perfect window): body hits from the front are mostly blocked.
 	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
@@ -2311,6 +2328,10 @@ func _sword_checks(player) -> void:
 	player._start_dash(Vector3.ZERO, Vector3(0, 0, -1))
 	sw.slash()
 	var dash_move: String = sw.move
+	var held: bool = sw._hold_draw
+	await _frames(3)
+	var held_dmg: float = h_dash - tgt.health.health
+	_check("dash cut: blade held back while dashing, nothing cut yet", held and sw._hold_draw and held_dmg == 0.0, [held, held_dmg])
 	await _frames(int(sw._swing_len * 60.0) + 4)
 	await _hitstop_over()
 	_check("dash-slash: cuts along the dash path, at dash speed", dash_move == "dash" and h_dash - tgt.health.health > sw.damage * sw.dash_slash_mult * 1.5, "%s %.1f" % [dash_move, h_dash - tgt.health.health])
