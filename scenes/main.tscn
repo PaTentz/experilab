@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/spindl.tscn" id="10_spindl"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/molto.tscn" id="11_molto"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/gloop.tscn" id="12_gloop"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/duelist.tscn" id="13_duelist"]
 [ext_resource type="Script" path="res://scripts/game/run.gd" id="8_run"]
 [ext_resource type="Script" path="res://scripts/ui/run_ui.gd" id="9_runui"]
 
@@ -90,6 +91,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
 
 [node name="Gloop" parent="." instance=ExtResource("12_gloop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
+
+[node name="Duelist" parent="." instance=ExtResource("13_duelist")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
 
 [node name="Run" type="Node" parent="."]

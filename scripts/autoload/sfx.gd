@@ -64,6 +64,14 @@ const BANK := {
 	"pop": ["boss", 0.04, {"w": "sine", "f0": 700.0, "f1": 1500.0, "dur": 0.09, "vol": 0.45}, {"w": "noise", "dur": 0.05, "vol": 0.25, "lp": 0.3}],
 	"squish": ["boss", 0.08, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.18, "vol": 0.45, "vib": 20.0, "vd": 0.2}, {"w": "noise", "dur": 0.1, "vol": 0.2, "lp": 0.7}],
 	"merge": ["boss", 0.0, {"w": "sine", "f0": 140.0, "f1": 420.0, "dur": 0.45, "vol": 0.5, "vib": 14.0, "vd": 0.25}, {"w": "sine", "f0": 280.0, "f1": 840.0, "dur": 0.4, "vol": 0.2, "d": 0.05}],
+	"draw": ["boss", 0.0, {"w": "noise", "dur": 0.3, "vol": 0.25, "lp": 0.8, "a": 0.15}, {"w": "sine", "f0": 900.0, "f1": 1300.0, "dur": 0.3, "vol": 0.08, "a": 0.15}],
+	"glint": ["boss", 0.0, {"w": "sine", "f0": 2600.0, "dur": 0.16, "vol": 0.3, "vib": 30.0, "vd": 0.01}, {"w": "sine", "f0": 3900.0, "dur": 0.1, "vol": 0.15}],
+	"slash": ["boss", 0.03, {"w": "noise", "dur": 0.14, "vol": 0.45, "lp": 0.75, "a": 0.03}, {"w": "sine", "f0": 1200.0, "f1": 500.0, "dur": 0.12, "vol": 0.12}],
+	"clang": ["boss", 0.0, {"w": "square", "f0": 1900.0, "f1": 1700.0, "dur": 0.18, "vol": 0.3, "vib": 40.0, "vd": 0.02}, {"w": "sine", "f0": 2850.0, "dur": 0.4, "vol": 0.25}, {"w": "noise", "dur": 0.05, "vol": 0.35}],
+	"grab_warn": ["boss", 0.0, {"w": "saw", "f0": 440.0, "dur": 0.12, "vol": 0.35}, {"w": "saw", "f0": 440.0, "dur": 0.12, "vol": 0.35, "d": 0.18}],
+	"grab_hit": ["boss", 0.0, {"w": "sine", "f0": 110.0, "f1": 45.0, "dur": 0.4, "vol": 0.8}, {"w": "noise", "dur": 0.2, "vol": 0.5, "lp": 0.3}],
+	"posture_break": ["boss", 0.0, {"w": "noise", "dur": 0.4, "vol": 0.55, "lp": 0.6}, {"w": "square", "f0": 300.0, "f1": 80.0, "dur": 0.4, "vol": 0.3}],
+	"finisher": ["boss", 0.0, {"w": "sine", "f0": 90.0, "f1": 35.0, "dur": 0.7, "vol": 0.9}, {"w": "sine", "f0": 1760.0, "dur": 0.5, "vol": 0.25, "d": 0.05}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.4}],
 	"boss_death": ["boss", 0.0, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.3}, {"w": "square", "f0": 659.0, "dur": 0.1, "vol": 0.3, "d": 0.1}, {"w": "square", "f0": 784.0, "dur": 0.1, "vol": 0.3, "d": 0.2}, {"w": "square", "f0": 1046.0, "dur": 0.45, "vol": 0.3, "d": 0.3}, {"w": "noise", "dur": 0.5, "vol": 0.4, "lp": 0.3}],
 	# ui / run
 	"beep": ["ui", 0.0, {"w": "square", "f0": 660.0, "dur": 0.12, "vol": 0.28}],
@@ -79,6 +87,7 @@ const ATTACK_SOUND := {
 	&"spiral": "spin_up", &"ring": "windup", &"gold": "gold", &"ricochet": "spin_up",
 	&"rings": "rumble", &"sweep": "rumble", &"flood": "rumble", &"spit": "windup",
 	&"spray": "windup", &"stomp": "charge_windup", &"rally": "windup_low",
+	&"lunge": "draw", &"combo": "windup_low", &"daggers": "windup", &"leap": "charge_windup", &"grab": "grab_warn", &"spin": "spin_up",
 }
 
 var _streams := {}

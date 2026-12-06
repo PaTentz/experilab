@@ -306,6 +306,7 @@ func _initialize() -> void:
 	await _spindl_checks()
 	await _molto_checks()
 	await _gloop_checks()
+	await _duelist_checks()
 	_sound_lab_checks()
 	await _look_checks()
 	await _pause_checks()
@@ -614,7 +615,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -960,3 +961,158 @@ func _pause_checks() -> void:
 	lab._set_open(false)
 	_check("pause: grapple ring off by default", not get_first_node_in_group("player").grapple.show_ring)
 	await _frames(2)
+
+
+# Boss 5 PIQUE (the Duelist): guard, openings, posture, counters, finisher, every attack.
+func _duelist_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 5)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	_check("pique mode: only PIQUE", boss != null and boss.boss_name == "PIQUE", bosses.size())
+	if boss == null:
+		return
+	var run_node = get_first_node_in_group("run")
+	run_node.enabled = false
+	run_node.state = run_node.State.SANDBOX
+	boss.active = false
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	boss.global_position = Vector3(0, 0, -20)
+	_put(player, Vector3(0, 0.05, 0))
+	await _frames(5)
+	var hp: float = boss.health.health
+	var body: Vector3 = boss.global_position + Vector3.UP * 1.0
+	var head: Vector3 = boss.get_weak_spot()[0]
+	# Guard: body shots glance off, the head is the weak spot and builds posture.
+	var r = boss.take_hit(100.0, body)
+	_check("pique guard: body shots are armored and weak", r.armored and not r.crit and is_equal_approx(r.damage, 100.0 * boss.guard_body_mult), r.damage)
+	r = boss.take_hit(100.0, head)
+	_check("pique guard: head is a crit and builds posture", r.crit and boss.posture > 0.0, [r.damage, boss.posture])
+	# Opening: full damage, big head crits.
+	boss.force_attack(&"staggered")
+	r = boss.take_hit(100.0, body)
+	var r2 = boss.take_hit(100.0, head)
+	_check("pique open: full body damage, big head crits", not r.armored and is_equal_approx(r.damage, 100.0) \
+		and is_equal_approx(r2.damage, 100.0 * boss.open_head_mult), [r.damage, r2.damage])
+	# Blade spin: bullets bounce back, a punch breaks the guard.
+	boss.force_attack(&"spin")
+	await _frames(25)
+	_clear("projectiles")
+	await physics_frame
+	r = boss.take_hit(100.0, body)
+	await physics_frame
+	_check("pique spin: bullets bounce back at you", r.armored and r.damage == 0.0 and get_nodes_in_group("projectiles").size() >= 1, [r.damage, get_nodes_in_group("projectiles").size()])
+	_clear("projectiles")
+	var p_before: float = boss.posture
+	boss.take_punch(35.0, body)
+	_check("pique spin: a punch breaks the guard", boss.state_name() == &"staggered" and boss.posture >= p_before + boss.posture_guard_break - 0.01, [boss.state_name(), boss.posture])
+	await _hitstop_over()
+	# Lunge: punching at impact counters it (no damage to you).
+	boss.lunge_windup = 0.25
+	boss.lunge_jitter = 0.0
+	boss.posture = 0.0
+	player.invulnerable = false
+	player.souls_rules = false
+	player.health = player.max_health
+	_put(player, Vector3(6, 0.05, -8))
+	boss.global_position = Vector3(6, 0.05, -20)
+	boss.force_attack(&"lunge")
+	var punched := false
+	for i in 90:
+		await physics_frame
+		if not punched and boss.state_name() == &"lunge" and boss.global_position.distance_to(player.global_position) < 3.2:
+			player.melee.punch()
+			punched = true
+		if boss.state_name() == &"staggered":
+			break
+	await _hitstop_over()
+	_check("pique lunge: a punch at impact COUNTERS it", boss.state_name() == &"staggered" and boss.counters == 1 \
+		and player.health == player.max_health and boss.posture > 30.0, [boss.state_name(), boss.counters, player.health, boss.posture])
+	# Lunge without a counter hurts.
+	_put(player, Vector3(6, 0.05, -8))
+	boss.global_position = Vector3(6, 0.05, -20)
+	boss.force_attack(&"lunge")
+	for i in 90:
+		await physics_frame
+		if player.health < player.max_health:
+			break
+	_check("pique lunge hits for its damage", is_equal_approx(player.health, player.max_health - boss.lunge_damage), player.health)
+	# Grab: punching does nothing, it lands for big damage.
+	await _frames(10)
+	player.health = player.max_health
+	_put(player, Vector3(0, 0.05, 0))
+	boss.global_position = Vector3(0, 0, -7)
+	boss.grab_windup = 0.2
+	boss.force_attack(&"grab")
+	for i in 60:
+		await physics_frame
+		if boss.global_position.distance_to(player.global_position) < 3.0:
+			player.melee.punch()
+		if player.health < player.max_health:
+			break
+	await _hitstop_over()
+	_check("pique grab: can't be countered, hits hard", is_equal_approx(player.health, player.max_health - boss.grab_damage) \
+		and boss.state_name() == &"grab", [player.health, boss.state_name()])
+	player.invulnerable = true
+	# Daggers fly; a parried one builds posture.
+	await _frames(40)
+	boss.force_attack(&"idle")
+	_clear("projectiles")
+	boss.dagger_windup = 0.1
+	boss.force_attack(&"daggers")
+	var seen := 0
+	for i in 20:
+		await physics_frame
+		seen = maxi(seen, get_nodes_in_group("projectiles").size())
+	_check("pique daggers: a fan of knives", seen >= boss.dagger_count, seen)
+	_clear("projectiles")
+	boss.force_attack(&"idle")
+	boss.posture = 0.0
+	boss.take_parry_hit(20.0, body, 1)
+	_check("pique: parried daggers build posture", is_equal_approx(boss.posture, boss.posture_parry), boss.posture)
+	# Leap: lands on you with a shock ring.
+	_clear("hazards")
+	boss.global_position = Vector3(0, 0, -20)
+	boss.leap_windup = 0.1
+	boss.force_attack(&"leap")
+	var ring := false
+	for i in 120:
+		await physics_frame
+		if get_nodes_in_group("hazards").size() > 0:
+			ring = true
+			break
+	var land_d: float = Vector2(boss.global_position.x - player.global_position.x, boss.global_position.z - player.global_position.z).length()
+	_check("pique leap: lands on you + shock ring", ring and land_d < 2.5, [ring, land_d])
+	_clear("hazards")
+	# Posture break -> kneels; punch = finisher.
+	boss.force_attack(&"idle")
+	await _hitstop_over()
+	hp = boss.health.health
+	boss.posture = boss.posture_max - 1.0
+	boss.take_hit(100.0, boss.get_weak_spot()[0])
+	_check("pique: full posture breaks it (kneels)", boss.stunned and boss.state_name() == &"stunned", boss.state_name())
+	var hp2: float = boss.health.health
+	r = boss.take_punch(35.0, body)
+	await _hitstop_over()
+	_check("pique: punching a broken posture is a FINISHER", is_equal_approx(hp2 - boss.health.health, boss.finisher_damage) \
+		and not boss.stunned and boss.posture == 0.0, [hp2 - boss.health.health, boss.stunned, boss.posture])
+	# Souls rules switch on when the fight starts.
+	player.souls_rules = false
+	boss.active = true
+	boss.force_attack(&"recover")
+	_check("pique: Souls rules on for this fight", player.souls_rules)
+	boss.active = false
+	player.souls_rules = false
+	# Death.
+	var dead := [false]
+	boss.defeated.connect(func(): dead[0] = true)
+	boss.force_attack(&"staggered")
+	boss.take_hit(999999.0, body)
+	await _hitstop_over()
+	_check("pique defeated", dead[0] and boss.health.is_dead, boss.health.health)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(3)

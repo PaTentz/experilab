@@ -79,6 +79,18 @@ func _draw() -> void:
 		var st := String(_run.boss.call("status_text"))
 		var stw := font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		_text(font, Vector2(bar.end.x - stw, bar.position.y - 8), st, 16, Color(0.6, 1.0, 0.6, 0.95))
+	# Posture (the Duelist): grows from the middle out, orange -> red as it nears a break.
+	if _run.boss != null and _run.boss.has_method("posture_state") and not bool(_run.boss.get("stunned")):
+		var ps: Array = _run.boss.call("posture_state")
+		var pf := clampf(float(ps[0]) / maxf(float(ps[1]), 1.0), 0.0, 1.0)
+		var pw := bar.size.x * 0.6
+		var pb := Rect2(cx - pw * 0.5, bar.end.y + 6.0, pw, 6.0)
+		draw_rect(pb.grow(2.0), Color(0, 0, 0, 0.5))
+		if pf > 0.0:
+			var pc := Color(1.0, 0.75, 0.2).lerp(Color(1.0, 0.2, 0.15), pf)
+			draw_rect(Rect2(cx - pw * 0.5 * pf, pb.position.y, pw * pf, pb.size.y), pc)
+		if bool(_run.boss.call("is_open")):
+			_text(font, Vector2(pb.end.x + 10.0, pb.end.y + 3.0), "OPEN!", 14, Color(1.0, 0.9, 0.4, 0.95))
 
 	# --- clock
 	var clock := Run.format_time(_run.time)

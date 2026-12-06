@@ -26,6 +26,7 @@ signal parried(count: int)
 @export var parry_heal := 10.0          ## health back per successful parry
 
 var _active := 0.0
+var since_punch := 99.0                  ## seconds since the last punch started (bosses read it for counters)
 var _cd := 0.0
 var _hit_this_punch: Array = []
 var _anim := 0.0                        ## 1 at punch start, falls to 0
@@ -52,6 +53,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_cd -= delta
+	since_punch += delta
 	if enabled and _cd <= 0.0 and InputMap.has_action("melee") and Input.is_action_just_pressed("melee") \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		punch()
@@ -72,6 +74,7 @@ func _process(delta: float) -> void:
 func punch() -> void:
 	_cd = cooldown
 	_active = active_time
+	since_punch = 0.0
 	_anim = 1.0
 	_hit_this_punch.clear()
 	player.camera.add_trauma(0.08)
@@ -108,7 +111,9 @@ func _sweep() -> void:
 		var to := closest - eye
 		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone:
 			_hit_this_punch.append(t)
-			var result: HitResult = t.call("take_hit", damage, Combat.center(t))
+			# Bosses that care (the Duelist) can tell a punch from a bullet.
+			var result: HitResult = t.call("take_punch", damage, Combat.center(t)) if t.has_method("take_punch") \
+					else t.call("take_hit", damage, Combat.center(t))
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
