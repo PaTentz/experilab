@@ -262,6 +262,9 @@ func _bind() -> void:
 			_count("sword_hits")
 			_count("sword_dmg", r.damage))
 		sword.connect("lunged", func() -> void: _count("lunges"))
+		sword.connect("special", func(kind: String) -> void:
+			_count("sword_" + kind)
+			log_event("sword_move", {"kind": kind}))
 		sword.connect("deflected", func(n: int, perfect: bool) -> void:
 			_count("deflects", n)
 			if perfect:

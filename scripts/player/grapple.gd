@@ -120,6 +120,14 @@ func hook_punch_ready(enemy: Node) -> bool:
 	return (state == HOOKED and _target == enemy) or _punch_t > 0.0
 
 
+## The enemy you're on the rope to (or just reached through it): the sword's grapple strike.
+## Not gated by hook_punch (that's the fist's switch).
+func hooked_enemy() -> Node3D:
+	if _punch_target == null or not is_instance_valid(_punch_target):
+		return null
+	return _punch_target if (state == HOOKED and _target == _punch_target) or _punch_t > 0.0 else null
+
+
 ## The punch landed: one hook punch per hook.
 func consume_hook_punch() -> void:
 	_punch_target = null

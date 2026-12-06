@@ -2289,6 +2289,85 @@ func _sword_checks(player) -> void:
 	sw._riposte_t = 1.0
 	var rip: float = await slash_dmg.call()
 	_check("riposte hits twice as hard", rip > still * 1.8 and not sw.riposte_ready, "%.1f vs %.1f" % [rip, still])
+	_check("hits leave cut marks", sw.marks_made > 0, sw.marks_made)
+	# The overhead finisher cuts a strip down the middle: a target off to the side is skipped.
+	place.call(0.0)
+	tgt.global_position = Vector3(302.3, 0, -1.8)
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	var side_dmg: Array = []
+	for i in 3:
+		var h0: float = tgt.health.health
+		sw.slash()
+		await _frames(int(sw._swing_len * 60.0) + 2)
+		await _hitstop_over()
+		side_dmg.append(h0 - tgt.health.health)
+	_check("combo cuts reach the side, the finisher's strip doesn't", side_dmg[0] > 0.0 and side_dmg[2] == 0.0, side_dmg)
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	# Dash-slash: slash as the dash starts; the cut runs along the path.
+	place.call(0.0)
+	tgt.global_position = Vector3(301.5, 0, -6.0)
+	await _frames(2)
+	var h_dash: float = tgt.health.health
+	player._start_dash(Vector3.ZERO, Vector3(0, 0, -1))
+	sw.slash()
+	var dash_move: String = sw.move
+	await _frames(int(sw._swing_len * 60.0) + 4)
+	await _hitstop_over()
+	_check("dash-slash: cuts along the dash path, at dash speed", dash_move == "dash" and h_dash - tgt.health.health > sw.damage * sw.dash_slash_mult * 1.5, "%s %.1f" % [dash_move, h_dash - tgt.health.health])
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	# Slide sweep: wide and low; it reaches beside / a little behind you, where a normal cut can't.
+	place.call(0.0)
+	sw._peak = 0.0
+	tgt.global_position = Vector3(301.8, 0, 0.4)
+	await _frames(2)
+	var plain: float = await slash_dmg.call()
+	place.call(0.0)
+	sw._peak = 0.0
+	player.sliding = true
+	var sweep: float = await slash_dmg.call()
+	var sweep_move: String = sw.move
+	player.sliding = false
+	_check("slide sweep reaches beside you (a plain cut doesn't)", plain == 0.0 and sweep > 0.0 and sweep_move == "sweep", "%.1f / %.1f %s" % [plain, sweep, sweep_move])
+	# Grapple strike: on the rope to it, it's a huge hit; flying in from afar, it waits till you're there.
+	place.call(0.0)
+	sw._peak = 0.0
+	tgt.global_position = Vector3(300, 0, -2.0)
+	player.grapple._punch_target = tgt
+	player.grapple._punch_t = 0.5
+	var strike: float = await slash_dmg.call()
+	_check("grapple strike hits huge", sw.move == "grapple" and strike > still * 2.5 and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -8.0)
+	player.grapple._punch_target = tgt
+	player.grapple._punch_t = 2.0
+	await _frames(2)
+	sw.slash()
+	var waiting: bool = sw._strike_wait > 0.0 and not sw.swinging()
+	tgt.global_position = Vector3(300, 0, -2.0)
+	await _frames(3)
+	_check("...flying in, it waits and strikes on arrival", waiting and sw.swinging() and sw.move == "grapple", waiting)
+	await _frames(int(sw._swing_len * 60.0) + 4)
+	await _hitstop_over()
+	player.grapple.consume_hook_punch()
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	# Plunge: in the air looking down, a slash dives blade-first; landing hits round you.
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -1.6)
+	player.global_position = Vector3(300, 6.0, 0)
+	player.reset_physics_interpolation()
+	player.head.rotation.x = -1.0
+	await _frames(2)
+	var h_pl: float = tgt.health.health
+	sw.slash()
+	var dove: bool = sw._plunging and player.slamming
+	for i in 90:
+		await physics_frame
+		if not sw._plunging:
+			break
+	await _hitstop_over()
+	_check("plunge: dives and hits hard on landing", dove and not sw._plunging and h_pl - tgt.health.health > sw.damage * sw.plunge_mult * 0.5, "%s %.1f" % [dove, h_pl - tgt.health.health])
+	player.head.rotation.x = 0.0
+	await _frames(int(sw.combo_window * 60.0) + 6)
 	# Sword only: no guns at all; off again gives the guns back. Turning the sword off drops it.
 	sw.sword_only = true
 	_check("sword only: just the sword", g.loadout() == [SWORD] and g.weapon == SWORD, g.loadout())

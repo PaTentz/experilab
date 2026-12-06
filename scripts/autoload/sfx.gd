@@ -372,7 +372,7 @@ func _bind() -> void:
 	var sword: Node = player.get("sword")
 	if sword != null:   # whoosh pitched by your speed (faster = lower, heavier), a meaty hit, metal on walls
 		sword.connect("swung", func(_step: int, power: float) -> void:
-			var big := bool(sword.call("is_finisher"))
+			var big := bool(sword.call("is_big"))
 			play("swing_big" if big else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
 		sword.connect("slashed", func(_r: HitResult) -> void: play("sword_hit"))
 		sword.connect("clanged", func() -> void: play("sword_clang"))
