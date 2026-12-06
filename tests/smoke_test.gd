@@ -303,6 +303,7 @@ func _initialize() -> void:
 	await _telemetry_checks(tel)
 	await _spindl_checks()
 	await _molto_checks()
+	await _gloop_checks()
 	_sound_lab_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
@@ -609,7 +610,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -703,5 +704,121 @@ func _molto_checks() -> void:
 	boss.take_hit(999999.0, c + Vector3(0, 3, 1))
 	await _hitstop_over()
 	_check("molto defeated", dead[0] and boss.health.is_dead)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(3)
+
+
+func _gloop_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 4)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	_check("gloop mode: only GLOOP", boss != null and boss.boss_name == "GLOOP", bosses.size())
+	if boss == null:
+		return
+	get_first_node_in_group("run").enabled = false
+	var run_node = get_first_node_in_group("run")
+	run_node.state = run_node.State.SANDBOX   # no countdown turning the AI back on mid-test
+	boss.active = false
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_put(player, Vector3(0, 0.05, 20))
+	await _frames(3)
+	_check("gloop: one big blob is the target, not the brain", boss.blobs.size() == 1 and boss.blobs[0].tier == 0 \
+		and boss.blobs[0].is_in_group("enemies") and not boss.is_in_group("enemies"), boss.blobs.size())
+	var full: float = boss.health.max_health
+	var b0 = boss.blobs[0]
+	var r = b0.take_hit(100.0, b0.global_position + Vector3.UP * b0.radius * 0.5)
+	_check("gloop: blob hits come off the shared bar", not r.crit and is_equal_approx(boss.health.health, full - 100.0), boss.health.health)
+	r = b0.take_hit(100.0, b0.global_position + Vector3.UP * b0.radius * 1.5)
+	_check("gloop: top of a blob is a crit", r.crit and is_equal_approx(r.damage, 100.0 * boss.crit_mult), r.damage)
+	b0.take_hit(99999.0, b0.global_position)
+	await physics_frame
+	_check("gloop: big blob splits in two, bar at 3/4", boss.blobs.size() == 2 and boss.blobs[0].tier == 1 \
+		and is_equal_approx(boss.health.health, full * 0.75), [boss.blobs.size(), boss.health.health])
+	# Split down to the smallest size.
+	for t in 2:
+		for b in boss.blobs.duplicate():
+			b.take_hit(99999.0, b.global_position)
+		await physics_frame
+	var tiers := {}
+	for b in boss.blobs:
+		tiers[b.tier] = true
+	_check("gloop: 8 smallest blobs at 1/4 bar", boss.blobs.size() == 8 and tiers.keys() == [3] \
+		and is_equal_approx(boss.health.health, full * 0.25), [boss.blobs.size(), boss.health.health])
+	for i in 90:   # the halves fly apart, then land
+		await physics_frame
+		if not boss.blobs.any(func(x): return x.in_air()):
+			break
+	# Merge: two small blobs that touch become one bigger blob, the bar goes back up.
+	var a = boss.blobs[0]
+	var c = boss.blobs[1]
+	a.age = 99.0
+	c.age = 99.0
+	c.global_position = a.global_position + Vector3(a.radius, 0, 0)
+	var before: float = boss.health.health
+	boss._scan_merges()
+	boss._check_merges()
+	_check("gloop: small blobs merge into a bigger one", boss.blobs.size() == 7 and boss.health.health > before \
+		and boss.blobs.any(func(x): return x.tier == 2), [boss.blobs.size(), boss.health.health - before])
+	await physics_frame
+	# Attacks (short windups).
+	boss.spray_windup = 0.1
+	boss.stomp_windup = 0.1
+	boss.rally_windup = 0.1
+	_clear("projectiles")
+	boss.force_attack(&"spray")
+	var seen := 0
+	for i in 30:
+		await physics_frame
+		seen = maxi(seen, get_nodes_in_group("projectiles").size())
+	_check("gloop spray fires goo", seen >= 6, seen)
+	_clear("projectiles")
+	boss.force_attack(&"rally")
+	var airborne := 0
+	for i in 20:
+		await physics_frame
+		airborne = maxi(airborne, boss.blobs.filter(func(x): return x.in_air()).size())
+	_check("gloop rally: all blobs hop at you", airborne >= 5, airborne)
+	for i in 90:
+		await physics_frame
+	boss.force_attack(&"idle")
+	_clear("hazards")
+	boss.force_attack(&"stomp")
+	var ring := false
+	for i in 120:
+		await physics_frame
+		if get_nodes_in_group("hazards").size() > 0:
+			ring = true
+			break
+	_check("gloop stomp lands a shock ring", ring)
+	boss.force_attack(&"idle")
+	_clear("hazards")
+	_clear("projectiles")
+	# A blob landing on you hurts.
+	player.invulnerable = false
+	player.health = player.max_health
+	var sq = boss.blobs[0]
+	_put(player, sq.global_position + Vector3(6, 0, 0))
+	await _frames(2)
+	sq.hop_to(player.global_position, 0.5)
+	for i in 50:
+		await physics_frame
+		if player.health < player.max_health:
+			break
+	_check("gloop: getting landed on hurts", player.health < player.max_health, player.health)
+	player.invulnerable = true
+	# Pop everything: the bar ends at exactly zero and GLOOP is defeated.
+	var dead := [false]
+	boss.defeated.connect(func(): dead[0] = true)
+	for i in 6:
+		for b in boss.blobs.duplicate():
+			b.take_hit(99999.0, b.global_position)
+		await physics_frame
+		if dead[0]:
+			break
+	await _hitstop_over()
+	_check("gloop defeated when the last blob pops", dead[0] and boss.health.is_dead and boss.blobs.is_empty(), [boss.blobs.size(), boss.health.health])
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(3)

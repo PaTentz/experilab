@@ -75,6 +75,10 @@ func _draw() -> void:
 		var lbl := "SHELL — PARRY TO CRACK"
 		var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		_text(font, Vector2(x - float(needed - 1) * (r * 2.0 + 6.0) - r - 10.0 - lw, bar.position.y - 8), lbl, 14, Color(0.75, 0.95, 1.0, 0.9))
+	elif _run.boss != null and _run.boss.has_method("status_text"):
+		var st := String(_run.boss.call("status_text"))
+		var stw := font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		_text(font, Vector2(bar.end.x - stw, bar.position.y - 8), st, 16, Color(0.6, 1.0, 0.6, 0.95))
 
 	# --- clock
 	var clock := Run.format_time(_run.time)

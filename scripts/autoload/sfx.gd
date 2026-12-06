@@ -57,6 +57,10 @@ const BANK := {
 	"sizzle": ["boss", 0.3, {"w": "noise", "dur": 0.45, "vol": 0.3, "lp": 0.0, "a": 0.03}],
 	"vent": ["boss", 0.0, {"w": "noise", "dur": 0.5, "vol": 0.45, "lp": 0.25, "a": 0.02}, {"w": "sine", "f0": 300.0, "f1": 900.0, "dur": 0.35, "vol": 0.25}],
 	"burp": ["boss", 0.0, {"w": "saw", "f0": 140.0, "f1": 55.0, "dur": 0.35, "vol": 0.5, "vib": 25.0, "vd": 0.15}],
+	"split": ["boss", 0.05, {"w": "sine", "f0": 520.0, "f1": 140.0, "dur": 0.22, "vol": 0.5, "vib": 30.0, "vd": 0.2}, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.6}],
+	"pop": ["boss", 0.04, {"w": "sine", "f0": 700.0, "f1": 1500.0, "dur": 0.09, "vol": 0.45}, {"w": "noise", "dur": 0.05, "vol": 0.25, "lp": 0.3}],
+	"squish": ["boss", 0.08, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.18, "vol": 0.45, "vib": 20.0, "vd": 0.2}, {"w": "noise", "dur": 0.1, "vol": 0.2, "lp": 0.7}],
+	"merge": ["boss", 0.0, {"w": "sine", "f0": 140.0, "f1": 420.0, "dur": 0.45, "vol": 0.5, "vib": 14.0, "vd": 0.25}, {"w": "sine", "f0": 280.0, "f1": 840.0, "dur": 0.4, "vol": 0.2, "d": 0.05}],
 	"boss_death": ["boss", 0.0, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.3}, {"w": "square", "f0": 659.0, "dur": 0.1, "vol": 0.3, "d": 0.1}, {"w": "square", "f0": 784.0, "dur": 0.1, "vol": 0.3, "d": 0.2}, {"w": "square", "f0": 1046.0, "dur": 0.45, "vol": 0.3, "d": 0.3}, {"w": "noise", "dur": 0.5, "vol": 0.4, "lp": 0.3}],
 	# ui / run
 	"beep": ["ui", 0.0, {"w": "square", "f0": 660.0, "dur": 0.12, "vol": 0.28}],
@@ -71,6 +75,7 @@ const ATTACK_SOUND := {
 	&"volley": "windup", &"shockwave": "windup_low", &"charge": "charge_windup",
 	&"spiral": "spin_up", &"ring": "windup", &"gold": "gold", &"ricochet": "spin_up",
 	&"rings": "rumble", &"sweep": "rumble", &"flood": "rumble", &"spit": "windup",
+	&"spray": "windup", &"stomp": "charge_windup", &"rally": "windup_low",
 }
 
 var _streams := {}
