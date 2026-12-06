@@ -294,6 +294,7 @@ func _initialize() -> void:
 	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
 	_check("time scale restored", Engine.time_scale == 1.0)
 
+	await _ramp_walk_checks(player)
 	await _jump_checks(player)
 	await _souls_checks(player)
 	await _grapple_checks(player)
@@ -1161,4 +1162,19 @@ func _codex_checks() -> void:
 	codex._input(esc)
 	_check("codex: from the pause menu, Esc goes back to it", not codex.is_open and pause.is_open and paused)
 	pause.set_open(false)
+	await _frames(2)
+
+
+# Walking (just W) onto the pink launch ramp from the floor goes up it: no lip at the bottom.
+func _ramp_walk_checks(player) -> void:
+	_put(player, Vector3(0, 0.05, 17))
+	player.rotation.y = 0.0   # facing -Z, toward the ramp's low end (z ~ 13)
+	await _frames(3)
+	Input.action_press("move_forward")
+	var top := 0.0
+	for i in 90:
+		await physics_frame
+		top = maxf(top, player.global_position.y)
+	Input.action_release("move_forward")
+	_check("ramp: holding W walks up the launch ramp (no lip)", top > 1.0, top)
 	await _frames(2)
