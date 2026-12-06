@@ -50,7 +50,8 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 	set(v):
 		fold_by_default = v
 		if _tabs != null:
-			_rebuild_tabs.call_deferred()
+			_tabs_dirty = true
+			_ensure_tabs.call_deferred()
 
 var is_open := false
 ## Mode the current scene was started in (set by the Run); -1 = not started yet.
@@ -80,6 +81,10 @@ var _syncing_ui := false
 var _folded := {}          ## "Section/Group" -> folded? (only what you changed; the rest follows fold_by_default)
 var _fold_boxes := {}      ## "Section/Group" -> the box holding its rows
 var _fold_headers := {}    ## "Section/Group" -> its header button
+# The panel is built lazily: thousands of rows cost ~1 s, and every arena load re-binds.
+# A load only marks the tabs stale; opening the Lab builds them, each tab's rows on first view.
+var _tabs_dirty := true
+var _tab_fill: Array = []  ## per tab: [its list, its sections, filled yet?]
 
 var _panel_root: Control
 var _stats_label: Label
@@ -177,6 +182,8 @@ func _input(event: InputEvent) -> void:
 
 func _set_open(open: bool) -> void:
 	is_open = open
+	if open:
+		_ensure_tabs()
 	_panel_root.visible = open
 	_stats_label.visible = show_stats and not open
 	if pause_when_open or not open:
@@ -252,7 +259,8 @@ func _bind_scene() -> void:
 		_practice_boss = boss_name
 
 	_apply_all()
-	_rebuild_tabs()
+	_tabs_dirty = true
+	_ensure_tabs()   # only builds if the Lab is open (a load with it closed costs nothing)
 
 
 func _add_section(section: String, objects: Array) -> void:
@@ -641,6 +649,7 @@ func _build_ui() -> void:
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.tabs_visible = false
 	_tabs.tab_changed.connect(_sync_tab_buttons)
+	_tabs.tab_changed.connect(_fill_tab)
 	v.add_child(_tabs)
 
 	_search_view = ScrollContainer.new()
@@ -787,7 +796,21 @@ const TAB_OF := {"Loadout": "Weapon", "Sword": "Weapon", "Shotgun": "Weapon", "R
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
+## Build the panel if it's stale, but only when someone will see it (the Lab is open), or
+## `all` (tests: every tab filled, closed or not).
+func _ensure_tabs(all := false) -> void:
+	if _tabs == null or not (is_open or all):
+		return
+	if _tabs_dirty:
+		_rebuild_tabs()
+	if all:
+		for i in _tab_fill.size():
+			_fill_tab(i)
+
+
+## The tabs as empty shells (cheap); the shown tab gets its rows now, the rest when opened.
 func _rebuild_tabs() -> void:
+	_tabs_dirty = false
 	var keep := _tabs.current_tab
 	for b in _tab_buttons.get_children():
 		_tab_buttons.remove_child(b)
@@ -799,6 +822,7 @@ func _rebuild_tabs() -> void:
 	_fold_boxes.clear()
 	_fold_headers.clear()
 	_tab_sections.clear()
+	_tab_fill.clear()
 	var tab_order: Array[String] = []
 	for section: String in _section_order:
 		var tab: String = TAB_OF.get(section, section)
@@ -813,20 +837,8 @@ func _rebuild_tabs() -> void:
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(list)
-		var shared: bool = (_tab_sections[tab] as Array).size() > 1
-		for section: String in _tab_sections[tab]:
-			if shared:   # a title per section in a shared tab
-				var t := Label.new()
-				t.text = section.to_upper()
-				t.add_theme_font_size_override("font_size", 15)
-				t.add_theme_color_override("font_color", Color(0.45, 0.9, 1.0))
-				if list.get_child_count() > 0:
-					var gap := Control.new()
-					gap.custom_minimum_size.y = 8.0
-					list.add_child(gap)
-				list.add_child(t)
-			_add_section_rows(list, section)
 		_tabs.add_child(scroll)
+		_tab_fill.append([list, _tab_sections[tab], false])
 		var tb := Button.new()
 		tb.text = tab
 		tb.toggle_mode = true
@@ -839,11 +851,37 @@ func _rebuild_tabs() -> void:
 	if keep >= 0 and keep < _tabs.get_tab_count():
 		_tabs.current_tab = keep
 	_sync_tab_buttons(_tabs.current_tab)
-	_refresh_all_rows()
-	for key: String in _fold_boxes:
-		_fold_title(key)
+	_fill_tab(_tabs.current_tab)
 	if _search != null and _search.text.strip_edges() != "":
 		_show_search(_search.text)   # the scene reloaded: rebuild the results on the new objects
+
+
+## Put a tab's rows in (once per build).
+func _fill_tab(i: int) -> void:
+	if i < 0 or i >= _tab_fill.size() or bool(_tab_fill[i][2]):
+		return
+	_tab_fill[i][2] = true
+	var list: VBoxContainer = _tab_fill[i][0]
+	var sections: Array = _tab_fill[i][1]
+	var shared := sections.size() > 1
+	for section: String in sections:
+		if shared:   # a title per section in a shared tab
+			var t := Label.new()
+			t.text = section.to_upper()
+			t.add_theme_font_size_override("font_size", 15)
+			t.add_theme_color_override("font_color", Color(0.45, 0.9, 1.0))
+			if list.get_child_count() > 0:
+				var gap := Control.new()
+				gap.custom_minimum_size.y = 8.0
+				list.add_child(gap)
+			list.add_child(t)
+		_add_section_rows(list, section)
+	for section: String in sections:
+		for info: Dictionary in _sections[section]["props"]:
+			if not (info["usage"] & PROPERTY_USAGE_GROUP):
+				_refresh_row(section, String(info["name"]))
+	for key: String in _fold_boxes:
+		_fold_title(key)
 
 
 ## One section's rows (in its groups) into a tab's list.

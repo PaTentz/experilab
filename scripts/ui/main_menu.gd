@@ -21,6 +21,7 @@ const INK := Color(0.2, 0.05, 0.3)
 
 var dry_run := false          ## tests: play() picks the mode but doesn't load the game
 var fight_buttons: Array[Button] = []
+var _game_res: Resource      ## the game scene, loaded in the background while you're on the menu
 
 
 func _ready() -> void:
@@ -35,6 +36,9 @@ func _ready() -> void:
 	if not fight_buttons.is_empty():
 		fight_buttons[0].grab_focus()
 	_autoplay()
+	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
+	if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(GAME)
 
 
 
@@ -64,6 +68,9 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	_lab_stats(true)
+	# Quit, or the game took over: finish the background load cleanly, never cut it off.
+	if ResourceLoader.load_threaded_get_status(GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		_game_res = ResourceLoader.load_threaded_get(GAME)
 
 
 func _lab_stats(on: bool) -> void:
@@ -80,6 +87,10 @@ func play(mode: int) -> void:
 	if lab != null:
 		lab.call("choose_mode", mode)
 	if not dry_run:
+		# Keep the preloaded scene alive so the swap reuses it (if it's still loading, the
+		# swap's load waits for it behind the black screen).
+		if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_LOADED:
+			_game_res = ResourceLoader.load_threaded_get(GAME)
 		get_node("/root/Transition").call("go", GAME)
 
 

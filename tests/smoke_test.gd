@@ -58,13 +58,16 @@ func _initialize() -> void:
 
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
 	var lab = root.get_node("Lab")
+	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab._tabs_dirty, lab._rows.size())
+	lab._ensure_tabs(true)   # build every tab, as opening each one would
 	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())
 	# Groups start folded; one you open stays open when the tabs are rebuilt (scene reload).
 	var gbox = lab._fold_boxes.get("Grapple/Swing")
 	var folded_default: bool = gbox != null and not gbox.visible and lab._fold_headers["Grapple/Swing"].text.begins_with("▸")
 	lab.set_folded("Grapple", "Swing", false)
 	var shown: bool = gbox.visible
-	lab._rebuild_tabs()
+	lab._tabs_dirty = true
+	lab._ensure_tabs(true)
 	var kept: bool = lab._fold_boxes["Grapple/Swing"].visible and lab._rows.has("Grapple/swing_mode")
 	lab.set_folded("Grapple", "Swing", true)
 	_check("lab: groups start folded, open on click, stay open on rebuild", folded_default and shown and kept \
@@ -1158,6 +1161,7 @@ func _sound_lab_checks() -> void:
 	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.ads_sensitivity_scale, 0.5) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y_setting \
 		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5)) and full_flip
 	st.reset()
+	lab._ensure_tabs(true)   # the twins show once the panel is built
 	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.ads_sensitivity_scale, 1.0) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y_setting \
 		and not st.wants_fullscreen() and lab._rows.has("Engine/fullscreen")
 	# Every Settings item has its Lab twin (the tuning it scales or flips).
@@ -1174,7 +1178,7 @@ func _sound_lab_checks() -> void:
 	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
 	pause.set_open(false)
 	_check("settings: sensitivity, aim sensitivity, fov, invert, fullscreen, volume apply and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
-		[pl.sensitivity_scale, pl.camera.fov_offset, esc_back])
+		[applied, back_to_default, esc_back])
 	# Main menu: the game opens on it; six fights (Lab order), picking one sets the play mode;
 	# Esc does nothing there; its Settings button opens just the settings page, Back returns.
 	var game_scene := current_scene
@@ -1184,6 +1188,7 @@ func _sound_lab_checks() -> void:
 	current_scene = menu
 	menu.dry_run = true
 	await _frames(2)
+	var preloads: bool = ResourceLoader.load_threaded_get_status(menu.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
 	var six: bool = menu.fight_buttons.size() == 7 and pause.in_menu() and menu.fight_buttons[0].text.begins_with("CIRCUIT")   # CIRCUIT on top
@@ -1201,9 +1206,9 @@ func _sound_lab_checks() -> void:
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
-	_check("main menu: opens first, seven experiments (CIRCUIT on top), pick sets the mode (default too), esc ignored, settings + back",
-		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back,
-		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back])
+	_check("main menu: opens first, seven experiments (CIRCUIT on top), pick sets the mode (default too), esc ignored, settings + back, game scene preloads",
+		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back and preloads,
+		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back, preloads])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
 	var tel = root.get_node("Telemetry")
 	tel.open_note()
