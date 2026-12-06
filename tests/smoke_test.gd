@@ -295,6 +295,7 @@ func _initialize() -> void:
 	_check("time scale restored", Engine.time_scale == 1.0)
 
 	await _ramp_walk_checks(player)
+	await _crawl_checks(player)
 	await _jump_checks(player)
 	await _souls_checks(player)
 	await _grapple_checks(player)
@@ -1197,3 +1198,24 @@ func _ramp_walk_checks(player) -> void:
 	Input.action_release("move_forward")
 	_check("ramp: holding W walks up the launch ramp (no lip)", top > 1.0, top)
 	await _frames(2)
+
+
+# Slid under something low and stopped (can't stand up there): WASD still moves you (crawl).
+func _crawl_checks(player) -> void:
+	var ceiling := _test_box(Vector3(30, 1.2, 30), Vector3(6, 0.4, 6))   # underside at 1.0 m
+	_put(player, Vector3(38, 0.05, 30))
+	player.rotation.y = 0.0
+	await _frames(3)   # the box has to reach the physics world first
+	player._start_slide(Vector3.ZERO)   # low (0.9 m) ...
+	_put(player, Vector3(30, 0.05, 30))   # ... and under it, at a standstill
+	await _frames(3)
+	var from: Vector3 = player.global_position
+	Input.action_press("move_forward")
+	await _frames(40)
+	Input.action_release("move_forward")
+	var moved: float = player.global_position.distance_to(from)
+	_check("crawl: stuck low under something, W still moves you", player.sliding and moved > 0.5, [player.sliding, moved])
+	ceiling.free()
+	await _frames(3)
+	_check("crawl: out from under it you stand up again", not player.sliding)
+	player.velocity = Vector3.ZERO

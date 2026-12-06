@@ -49,6 +49,7 @@ signal dodged                  ## a hit passed through dash i-frames
 @export var slide_steer := 2.5
 @export var slope_accel := 30.0
 @export var slide_end_speed := 3.0
+@export var crawl_speed := 2.5          ## stuck low under something (can't stand) and too slow to slide: WASD crawls
 @export var slide_jump_bonus := 1.5
 
 @export_group("Dash")
@@ -363,7 +364,12 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 
 	if on_floor:
 		wallrunning = false
-		hvel = _slide_move(delta, hvel, wish) if sliding else _ground_move(delta, hvel, wish)
+		if sliding and hvel.length() < slide_end_speed:
+			# Still low because something is above your head (_try_stand refused):
+			# a slide can only steer, so at ~0 speed you were frozen. Crawl instead.
+			hvel = hvel.move_toward(wish * crawl_speed, ground_accel * delta)
+		else:
+			hvel = _slide_move(delta, hvel, wish) if sliding else _ground_move(delta, hvel, wish)
 	else:
 		hvel = _air_move(delta, hvel, wish, wall_n)
 
