@@ -750,7 +750,7 @@ func _update_stats() -> void:
 	if is_instance_valid(_player):
 		var p := _player
 		var flags: Array[String] = []
-		for f: String in ["sprinting", "sliding", "wallrunning"]:
+		for f: String in ["sprinting", "sliding", "crouching", "wallrunning"]:
 			if p.get(f):
 				flags.append(f)
 		if p.call("is_dashing"):

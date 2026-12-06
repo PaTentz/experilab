@@ -56,7 +56,7 @@ static func entries() -> Array[Dictionary]:
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
-		+ _row("Shift / Q", "dash") + _row("Ctrl / C", "slide on the ground, SLAM in the air")
+		+ _row("Shift / Q", "dash") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
 		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold)") + _row("X", "heal (Souls rules only)")
 		+ _row("Tab", "this Codex") + _row("Esc", "pause") + _row("Backspace", "restart the run")
@@ -65,8 +65,8 @@ static func entries() -> Array[Dictionary]:
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast."))
 	e.append(_page("Your moves", "Dash",
 		"A burst in the direction you move (or look), on the ground or in the air. It has charges that refill (pips on the HUD).\nUnder " + TELL + "Souls rules" + END + ": one slower charge, but the start of the dash has " + DO + "i-frames" + END + " - attacks pass through you. That's how you dodge PIQUE's lunges and grabs."))
-	e.append(_page("Your moves", "Slide & slam",
-		"[b]Slide[/b] (Ctrl/C on the ground): low and fast, builds speed downhill.\n[b]Slam[/b] (Ctrl/C in the air): you drop like a rock and hit everything near where you land. It's the only way to crack MOLTO's crater, and it hits every GLOOP blob around you."))
+	e.append(_page("Your moves", "Crouch, slide & slam",
+		"One key, three moves (Ctrl/C):\n[b]Crouch[/b] (standing or moving slowly, hold): low and slow. Stuck under something low, you stay crouched until there's room to stand.\n[b]Slide[/b] (running or faster): low and fast, builds speed downhill. Keep holding as it slows down and you end up crouched.\n[b]Slam[/b] (Ctrl/C in the air): you drop like a rock and hit everything near where you land. It's the only way to crack MOLTO's crater, and it hits every GLOOP blob around you."))
 	e.append(_page("Your moves", "Wall-run & mantle",
 		"Run along a wall fast enough and you stick to it for a moment; jump to kick off it. Move into a ledge you can almost reach and you climb up it (mantle)."))
 	e.append(_page("Your moves", "Shooting & reload",

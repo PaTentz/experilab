@@ -49,8 +49,10 @@ signal dodged                  ## a hit passed through dash i-frames
 @export var slide_steer := 2.5
 @export var slope_accel := 30.0
 @export var slide_end_speed := 3.0
-@export var crawl_speed := 2.5          ## stuck low under something (can't stand) and too slow to slide: WASD crawls
 @export var slide_jump_bonus := 1.5
+@export_group("Crouch")
+@export var crouch_enabled := true      ## Ctrl/C when slow = crouch (fast = slide, in the air = slam)
+@export var crouch_speed := 3.5        ## keep it under slide_min_speed
 
 @export_group("Dash")
 @export var dash_speed := 26.0
@@ -123,6 +125,7 @@ var grapple: Grapple   ## built in _ready (hold E)
 
 # Read-only state for camera / gun / HUD
 var sliding := false
+var crouching := false     ## low and slow (Ctrl/C held while slow, or stuck under something)
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var wallrunning := false
 var wall_normal := Vector3.ZERO
@@ -246,7 +249,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var eye := eye_slide if sliding else eye_stand
+	var eye := eye_slide if is_low() else eye_stand
 	head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
 	dash_flash = maxf(dash_flash - delta * 4.0, 0.0)
 
@@ -353,10 +356,18 @@ func _dash_move(delta: float) -> Vector3:
 
 
 func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
-	# Slide start / stop
-	if on_floor and not sliding and Input.is_action_pressed("slide") and hvel.length() > slide_min_speed:
+	# Ctrl/C: fast = slide, slow = crouch (hold). A slide that ends while held = crouched.
+	# Low (slide or crouch) you stand up once it's released and there's room above you.
+	var held := Input.is_action_pressed("slide")
+	if on_floor and not sliding and held and hvel.length() > slide_min_speed:
+		crouching = false
 		hvel = _start_slide(hvel)
-	if sliding and (not Input.is_action_pressed("slide") or (on_floor and hvel.length() < slide_end_speed)):
+	if sliding and (not held or (on_floor and hvel.length() < slide_end_speed)):
+		end_slide()
+	if on_floor and not sliding and not crouching and held and crouch_enabled:
+		crouching = true
+		_set_height(slide_height)
+	if crouching and not (held and crouch_enabled):
 		_try_stand()
 
 	var wall_n := Vector3.ZERO if on_floor else _find_wall()
@@ -364,10 +375,8 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 
 	if on_floor:
 		wallrunning = false
-		if sliding and hvel.length() < slide_end_speed:
-			# Still low because something is above your head (_try_stand refused):
-			# a slide can only steer, so at ~0 speed you were frozen. Crawl instead.
-			hvel = hvel.move_toward(wish * crawl_speed, ground_accel * delta)
+		if crouching:   # also: stuck low under something after a slide (was frozen: a slide only steers)
+			hvel = hvel.move_toward(wish * crouch_speed, ground_accel * delta)
 		else:
 			hvel = _slide_move(delta, hvel, wish) if sliding else _ground_move(delta, hvel, wish)
 	else:
@@ -432,6 +441,8 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		jumped.emit()
 		_coyote = 0.0
+		if crouching:
+			_try_stand()   # jumping stands you up (if there's room)
 		if sliding:
 			_force_stand()
 			if hvel.length_squared() > 0.01:
@@ -483,8 +494,20 @@ func _start_slide(hvel: Vector3) -> Vector3:
 	return hvel
 
 
+## End a slide (released, too slow, launched, hooked): you stay low as crouched and
+## stand up when Ctrl/C is up and there's room (never with the short collider stuck on).
+func end_slide() -> void:
+	if sliding:
+		sliding = false
+		crouching = true
+
+
+func is_low() -> bool:
+	return sliding or crouching
+
+
 func _try_stand() -> void:
-	if not sliding:
+	if not sliding and not crouching:
 		return
 	# Don't stand up into a ceiling.
 	if test_move(global_transform, Vector3.UP * (stand_height - slide_height)):
@@ -494,6 +517,7 @@ func _try_stand() -> void:
 
 func _force_stand() -> void:
 	sliding = false
+	crouching = false
 	_set_height(stand_height)
 
 
@@ -516,9 +540,9 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 				_sprint_latched = not _sprint_latched
 			if not forward:
 				_sprint_latched = false
-			sprinting = _sprint_latched and not sliding
+			sprinting = _sprint_latched and not is_low()
 		else:
-			sprinting = Input.is_action_pressed("sprint") and forward and not sliding and not aiming
+			sprinting = Input.is_action_pressed("sprint") and forward and not is_low() and not aiming
 	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
 
 
@@ -552,7 +576,7 @@ func launch(v: Vector3) -> void:
 	velocity = v
 	_launch_t = 0.15
 	slamming = false
-	sliding = false
+	end_slide()
 	_dash_timer = 0.0
 
 
@@ -612,7 +636,7 @@ func _slam_land(fall: float) -> void:
 
 ## Airborne + pushing into a wall whose top is within reach -> climb onto it.
 func _try_mantle(wish: Vector3) -> bool:
-	if not mantle_enabled or _mantle_cd > 0.0 or wish == Vector3.ZERO or sliding:
+	if not mantle_enabled or _mantle_cd > 0.0 or wish == Vector3.ZERO or is_low():
 		return false
 	if not test_move(global_transform, wish * 0.4):
 		return false   # nothing in front

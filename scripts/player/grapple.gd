@@ -177,7 +177,7 @@ func _attach() -> void:
 	_hooked_t = 0.0
 	_rope_len = (anchor - _body_point()).length()
 	_player.slamming = false
-	_player.sliding = false
+	_player.end_slide()
 	_player.camera.punch_fov(6.0)
 	_player.camera.add_trauma(0.15)
 	attached.emit(_rope_len)

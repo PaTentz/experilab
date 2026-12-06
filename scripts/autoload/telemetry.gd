@@ -122,6 +122,8 @@ func _sample() -> void:
 	}
 	if p.get("sliding"):
 		s["slide"] = true
+	if p.get("crouching"):
+		s["crouch"] = true
 	var gun: Node = p.get("gun")
 	if gun != null:
 		s["ammo"] = gun.get("ammo")

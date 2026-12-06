@@ -296,6 +296,7 @@ func _initialize() -> void:
 
 	await _ramp_walk_checks(player)
 	await _crawl_checks(player)
+	await _crouch_checks(player)
 	await _jump_checks(player)
 	await _souls_checks(player)
 	await _grapple_checks(player)
@@ -1214,8 +1215,55 @@ func _crawl_checks(player) -> void:
 	await _frames(40)
 	Input.action_release("move_forward")
 	var moved: float = player.global_position.distance_to(from)
-	_check("crawl: stuck low under something, W still moves you", player.sliding and moved > 0.5, [player.sliding, moved])
+	_check("crawl: stuck low under something, W still moves you (crouched)", player.crouching and moved > 0.5, [player.crouching, moved])
 	ceiling.free()
 	await _frames(3)
-	_check("crawl: out from under it you stand up again", not player.sliding)
+	_check("crawl: out from under it you stand up again", not player.is_low() and is_equal_approx(player._shape.height, player.stand_height))
+	player.velocity = Vector3.ZERO
+
+
+# Ctrl/C: slow = crouch, running = slide (ends crouched if held), air = slam. Never stuck short.
+func _crouch_checks(player) -> void:
+	_put(player, Vector3(30, 0.05, 30))
+	player.rotation.y = 0.0
+	await _frames(3)
+	Input.action_press("slide")
+	await _frames(3)
+	_check("crouch: Ctrl standing still crouches (not a slide)", player.crouching and not player.sliding \
+		and is_equal_approx(player._shape.height, player.slide_height), [player.crouching, player.sliding])
+	Input.action_press("move_forward")
+	await _frames(30)
+	var spd: float = Vector2(player.velocity.x, player.velocity.z).length()
+	_check("crouch: walking crouched is slow", player.crouching and spd <= player.crouch_speed + 0.01, spd)
+	Input.action_release("move_forward")
+	Input.action_release("slide")
+	await _frames(3)
+	_check("crouch: let go, you stand up", not player.is_low() and is_equal_approx(player._shape.height, player.stand_height))
+	# Running + Ctrl = slide; holding it until it slows = crouched.
+	_put(player, Vector3(30, 0.05, 30))
+	player.velocity = Vector3(0, 0, -9.0)
+	Input.action_press("slide")
+	await _frames(2)
+	_check("crouch: Ctrl while running slides", player.sliding, player.sliding)
+	for i in 240:
+		await physics_frame
+		if not player.sliding:
+			break
+	_check("crouch: a held slide ends crouched", player.crouching and not player.sliding, [player.crouching, player.sliding])
+	Input.action_release("slide")
+	await _frames(3)
+	# Launched (vent, PIQUE knockback) or hooked mid-slide used to leave you 0.9 m tall.
+	_put(player, Vector3(30, 0.05, 30))
+	player.velocity = Vector3(0, 0, -9.0)
+	Input.action_press("slide")
+	await _frames(2)
+	player.launch(Vector3(0, 6, 0))
+	Input.action_release("slide")
+	for i in 90:
+		await physics_frame
+		if player.is_on_floor() and i > 10:
+			break
+	await _frames(3)
+	_check("crouch: launched mid-slide, you end up standing (not stuck short)", not player.is_low() \
+		and is_equal_approx(player._shape.height, player.stand_height), [player.sliding, player.crouching, player._shape.height])
 	player.velocity = Vector3.ZERO
