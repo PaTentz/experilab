@@ -104,6 +104,11 @@ func _register_attacks() -> void:
 	_add_state(&"spit", _spit_enter, _spit_update)
 
 
+## Practice: a floor attack waits until the last one has cooled (there must be a way out).
+func _practice_ready(attack: StringName) -> bool:
+	return attack == &"spit" or lava == null or not lava.busy()
+
+
 func _attack_weights(_dist: float) -> Dictionary:
 	var w := {&"rings": 1.0, &"sweep": 1.0, &"flood": 0.8, &"spit": 0.7}
 	if lava != null and lava.busy():   # never stack floor attacks: there must be a way out

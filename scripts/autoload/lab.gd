@@ -82,6 +82,7 @@ var _ab := {"on": "", "a": {}, "b": {}}   ## A/B compare: which slot you're on (
 var _ab_button: Button
 var _ab_stop: Button
 var _ab_tag: Label
+var _practice_boss := ""   ## the boss the practice pick was made for
 
 
 func _ready() -> void:
@@ -203,6 +204,17 @@ func _bind_scene() -> void:
 	_add_section("Telemetry", [get_node_or_null("/root/Telemetry")])
 	_add_section("Debug", [viz])
 	_add_section("Lab", [self])
+
+	# Attack practice is a list of this boss's attacks: a pick for another boss means nothing here.
+	var boss := get_tree().get_first_node_in_group("boss")
+	var boss_name := String(boss.get("boss_name")) if boss != null else ""
+	if _practice_boss != "" and boss_name != _practice_boss and (_overrides.get("Boss", {}) as Dictionary).has("practice_attack"):
+		_overrides["Boss"].erase("practice_attack")
+		if (_overrides["Boss"] as Dictionary).is_empty():
+			_overrides.erase("Boss")
+		_save_in = 0.3
+	if boss_name != "":
+		_practice_boss = boss_name
 
 	_apply_all()
 	_rebuild_tabs()

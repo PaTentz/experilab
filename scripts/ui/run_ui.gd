@@ -58,6 +58,9 @@ func _draw() -> void:
 		var mark_x := bar.position.x + bar.size.x * float(_run.boss.get("phase2_at"))
 		draw_line(Vector2(mark_x, bar.position.y - 4), Vector2(mark_x, bar.end.y + 4), Color(1, 1, 1, 0.9), 2.0)
 	_text(font, Vector2(bar.position.x, bar.position.y - 8), _run.boss_label(), 18, Color(1, 1, 1, 0.95))
+	if _run.boss != null and _run.boss.has_method("practice_name") and _run.boss.call("practice_name") != &"":
+		var nw := font.get_string_size(_run.boss_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		_text(font, Vector2(bar.position.x + nw + 14.0, bar.position.y - 8), "practice: %s" % _run.boss.call("practice_name"), 14, Color(0.4, 0.95, 1.0, 0.95))
 	if _run.boss != null and bool(_run.boss.get("stunned")):
 		var left: float = _run.boss.call("stun_left")
 		var yellow := Color(1.0, 0.85, 0.15)

@@ -19,6 +19,10 @@ signal cue(sound: StringName)   ## telegraphs and impacts, for sound (Sfx listen
 @export var boss_name := "BOSS"
 @export var active := false             ## AI on/off (the run turns it on when the fight starts)
 
+@export_group("Practice")
+## Only this attack, over and over, to learn its tell ("off" = the normal mix). The list is this boss's attacks.
+@export var practice_attack := 0
+
 @export_group("Body")
 @export var max_health := 4000.0:
 	set(v):
@@ -246,11 +250,31 @@ func _idle_anim(t: float) -> void:
 	visual.position.y = 0.0 if t < 0.0 else absf(sin(t * 6.0)) * 0.2
 
 
+## The attack being practised, or &"" for the normal mix.
+func practice_name() -> StringName:
+	return _attacks[practice_attack - 1] if practice_attack >= 1 and practice_attack <= _attacks.size() else &""
+
+
+## Subclass hook: can this attack start right now? (practice waits until it can)
+func _practice_ready(_attack: StringName) -> bool:
+	return true
+
+
+## The Lab shows practice_attack as a list of this boss's own attacks.
+func _validate_property(property: Dictionary) -> void:
+	if property["name"] == "practice_attack":
+		property["hint"] = PROPERTY_HINT_ENUM
+		property["hint_string"] = ",".join(PackedStringArray(["off"] + Array(_attacks).map(func(a: StringName) -> String: return String(a))))
+
+
 func _pick_attack(dist: float) -> StringName:
 	if _queued != &"":
 		var q := _queued
 		_queued = &""
 		return q
+	var drill := practice_name()
+	if drill != &"":
+		return drill if _practice_ready(drill) else &"recover"
 	var weights := _attack_weights(dist)
 	if weights.is_empty():
 		return &"recover"

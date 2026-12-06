@@ -606,9 +606,23 @@ func _run_checks(main, player) -> void:
 # SPINDL (PLAY menu): armored shell, parries crack it, open core crits, attacks fire.
 func _spindl_checks() -> void:
 	var lab = root.get_node("Lab")
+	# Attack practice (on BONK): the list is its own attacks, it only picks that one, and the pick
+	# doesn't follow you to another boss (the same number would be a different attack there).
+	var bonk = get_first_node_in_group("boss")
+	var hint := ""
+	for info: Dictionary in bonk.get_property_list():
+		if info["name"] == "practice_attack":
+			hint = info["hint_string"]
+	lab.set_value("Boss", "practice_attack", 3)
+	var picks := {}
+	for i in 12:
+		picks[bonk._pick_attack(10.0)] = true
+	var drilled: bool = picks.keys() == [&"charge"] and bonk.practice_name() == &"charge"
 	lab.set_value("Lab", "play_mode", 2)
 	await _frames(5)
 	var bosses = get_nodes_in_group("boss")
+	_check("attack practice: own list, one attack only, cleared on another boss", hint == "off,volley,shockwave,charge" and drilled
+		and not (lab._overrides.get("Boss", {}) as Dictionary).has("practice_attack") and bosses[0].practice_name() == &"", [hint, picks.keys()])
 	var boss = bosses[0] if bosses.size() == 1 else null
 	_check("spindl mode: only SPINDL", boss != null and boss.boss_name == "SPINDL", bosses.size())
 	_check("boss spawns clear (no practice target under it)", boss != null and boss.global_position.y < 0.2 and get_nodes_in_group("targets").is_empty(), boss.global_position if boss != null else null)
@@ -726,11 +740,11 @@ func _sound_lab_checks() -> void:
 	var groups := func(section: String) -> Array:
 		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
 	var bg: Array = groups.call("Boss")
-	_check("lab regroup: small tabs shared, boss basics first, hook + per-boss sound groups",
+	_check("lab regroup: small tabs shared, practice + boss basics first, hook + per-boss sound groups",
 		lab._tab_sections.get("Game", []).has("Run") and lab._tab_sections["Game"].has("Lab")
-		and not lab._tab_sections.has("Run") and bg.slice(0, 3) == ["Body", "Rhythm", "Stun"]
+		and not lab._tab_sections.has("Run") and bg.slice(0, 4) == ["Practice", "Body", "Rhythm", "Stun"]
 		and groups.call("Grapple").slice(0, 3) == ["Hook", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
-		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 4), groups.call("Grapple").slice(0, 3)])
+		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 5), groups.call("Grapple").slice(0, 3)])
 
 	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
 	lab.search("air jump")

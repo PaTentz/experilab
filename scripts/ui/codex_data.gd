@@ -94,7 +94,7 @@ Let go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels
 	e.append(_page("Rules", "Souls rules",
 		"An experiment (Lab > Player > Souls rules, always on against PIQUE): no health regen, a few heals (X), one slower dash with i-frames."))
 	e.append(_page("Rules", "The Lab & recordings",
-		"F1 opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks the boss. F2 compares two tunings: A is what you had, B a copy you change; F2 flips between them, even mid-fight. Each run is recorded (lab/runs); press F9 to mark a moment you want to talk about."))
+		"F1 opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks the boss. F2 compares two tunings: A is what you had, B a copy you change; F2 flips between them, even mid-fight. To learn one attack, pick it under Boss → practice attack: the boss then does only that. Each run is recorded (lab/runs); press F9 to mark a moment you want to talk about."))
 	return e
 
 
