@@ -135,6 +135,8 @@ func _draw() -> void:
 				sub += " · new best!"
 			elif _run.best >= 0.0:
 				sub += " · best " + Run.format_time(_run.best)
+			if _run.tweaked:
+				sub += " · tweaked in the Lab, no best"
 		else:
 			sub = "boss had %d%% left · %s" % [int(round(_shown_frac * 100.0)), Run.format_time(_run.time)]
 		_text_c(font, Vector2(cx, top + 36), sub, 17, Color(0.4, 1.0, 0.6) if won and _run.new_best else Color.WHITE)

@@ -36,6 +36,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if OS.get_cmdline_user_args().has("--lab-defaults"):
 		enabled = false
+	# An exported game can't write into its own folder: record into the player's user folder.
+	if OS.has_feature("template"):
+		dir = "user://runs"
 	_t0 = Time.get_ticks_msec()
 
 
@@ -59,6 +62,12 @@ func mark(note := "") -> void:
 	var fx := get_node_or_null("/root/Fx")
 	if _player != null and is_instance_valid(_player) and fx != null:
 		fx.call("shockwave", (_player as Node3D).global_position + Vector3.UP * 0.1, 2.5, Color(0.3, 1.0, 1.0))
+
+
+## Where recordings go, as a normal path (the pause menu opens it).
+func folder() -> String:
+	DirAccess.make_dir_recursive_absolute(dir)
+	return ProjectSettings.globalize_path(dir)
 
 
 func log_event(kind: String, data := {}) -> void:
@@ -250,7 +259,7 @@ func _open() -> void:
 		push_warning("Telemetry: can't write %s" % path)
 		return
 	_file.store_line(JSON.stringify({"t": 0.0, "ev": "session", "godot": Engine.get_version_info()["string"],
-		"commit": _git_commit(), "screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]}))
+		"commit": _git_commit(), "exported": OS.has_feature("template"), "screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]}))
 
 
 func _close() -> void:

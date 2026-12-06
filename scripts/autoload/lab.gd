@@ -145,7 +145,9 @@ func _input(event: InputEvent) -> void:
 	if toggle:
 		_set_open(not is_open)
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F2:
+	# F2 flips a running A/B; it only starts one from inside the Lab (no surprise A/B mid-game).
+	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F2 \
+			and (ab_slot() != "" or is_open):
 		ab_swap()
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action_pressed("ui_cancel"):
@@ -856,6 +858,14 @@ func ab_stop() -> void:
 	_ab = {"on": "", "a": {}, "b": {}}
 	_sync_ab_ui()
 	_write_ab()
+
+
+## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
+## A run with any of these won't set a best time.
+const FIGHT_SECTIONS := ["Player", "Weapon", "Melee", "Grapple", "Boss"]
+
+func tweaked() -> Array:
+	return FIGHT_SECTIONS.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
 
 
 func _tuning_only(ov: Dictionary) -> Dictionary:

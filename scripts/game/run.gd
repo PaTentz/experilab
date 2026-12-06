@@ -28,6 +28,7 @@ var time := 0.0            ## fight clock (seconds)
 var warmup_left := 0.0
 var best := -1.0           ## best time for this boss before this run
 var new_best := false
+var tweaked := false        ## the Lab changed the fight: this run can't set a best
 var boss: Node3D
 var player: Node3D
 var stats := RunStats.new()   ## this run's numbers (end-of-run summary)
@@ -86,6 +87,7 @@ func start_warmup() -> void:
 	warmup_left = countdown
 	_last_count = -1
 	new_best = false
+	tweaked = false
 	if player != null:
 		player.set("respawn_on_death", false)
 	stats.reset()
@@ -140,7 +142,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_boss_defeated() -> void:
 	if state != State.FIGHT:
 		return
-	new_best = best < 0.0 or time < best
+	var lab := get_node_or_null("/root/Lab")
+	tweaked = lab != null and not (lab.call("tweaked") as Array).is_empty()
+	new_best = not tweaked and (best < 0.0 or time < best)
 	if new_best:
 		_save_best(time)
 	_end(State.WON)

@@ -57,7 +57,8 @@ static func _add_zone(z: Dictionary, hold: float) -> void:
 		return
 	var tick := Engine.get_physics_frames()
 	var now := Time.get_ticks_msec()
-	_zones = _zones.filter(func(o: Dictionary) -> bool: return o["tick"] == tick or now < int(o["until"]))
+	if tick != last_zone_tick:   # first check of a new tick: drop the old ones (once, not per check)
+		_zones = _zones.filter(func(o: Dictionary) -> bool: return now < int(o["until"]))
 	z["tick"] = tick
 	last_zone_tick = tick
 	z["until"] = now + int(hold * 1000.0)

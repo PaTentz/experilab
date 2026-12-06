@@ -70,6 +70,10 @@ func _build() -> void:
 	_button(box, "Restart run", _restart)
 	_button(box, "Codex (Tab)", _open_codex)
 	_button(box, "Lab (F1)", _open_lab)
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null and bool(tel.get("enabled")):
+		var rec := _button(box, "Recordings folder", func() -> void: OS.shell_open(String(tel.call("folder"))))
+		rec.tooltip_text = "every run is recorded here: zip the newest files and send them over"
 	_button(box, "Quit game", func() -> void: get_tree().quit())
 	var hint := Label.new()
 	hint.text = "Esc to resume"

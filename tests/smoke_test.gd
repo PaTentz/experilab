@@ -581,6 +581,14 @@ func _run_checks(main, player) -> void:
 	boss.take_hit(99999.0, boss.global_position)
 	await _hitstop_over()
 	_check("boss kill wins the run", run.state == 3 and run.new_best, run.state)
+	var labt = root.get_node("Lab")
+	labt.set_value("HUD", "kill_counter", false)
+	var cosmetic_ok: bool = labt.tweaked().is_empty()
+	labt.set_value("Boss", "recover_time", 9.0)
+	var fight_tweak: bool = labt.tweaked() == ["Boss"]
+	labt.set_value("Boss", "recover_time", null)
+	labt.set_value("HUD", "kill_counter", null)
+	_check("best times: looks don't count as a tweak, boss changes do", cosmetic_ok and fight_tweak and labt.tweaked().is_empty(), labt.tweaked())
 
 	run.restart()
 	await _frames(5)
@@ -787,6 +795,11 @@ func _sound_lab_checks() -> void:
 	# A/B: A keeps the tuning you had, B is a copy you change; F2 flips; the Lab's own settings stay out.
 	var hud: Object = lab._sections["HUD"]["objects"][0]
 	var mode_before: int = lab.effective_play_mode()
+	var f2 := InputEventKey.new()
+	f2.keycode = KEY_F2
+	f2.pressed = true
+	lab._input(f2)   # in-game F2 with no A/B running: nothing happens
+	var no_surprise: bool = lab.ab_slot() == ""
 	lab.ab_swap()
 	var on_b: bool = lab.ab_slot() == "b" and lab._ab_tag.visible
 	lab.set_value("HUD", "damage_marker_width", 11.0)
@@ -797,7 +810,7 @@ func _sound_lab_checks() -> void:
 	lab.ab_stop()
 	var kept := float(hud.get("damage_marker_width"))
 	lab.set_value("HUD", "damage_marker_width", null)
-	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on", on_b and w_a == 5.0 and w_b == 11.0 and kept == 11.0
+	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 5.0 and w_b == 11.0 and kept == 11.0
 		and lab.ab_slot() == "" and not lab._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
 	var ml = lab._mode_list
 	var items := []
