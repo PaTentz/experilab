@@ -380,6 +380,28 @@ func _initialize() -> void:
 	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
 	gun.switch_to(1)
 	await _frames(int(gun.swap_time * 60.0) + 3)
+	# Each gun has its own cooldown: a shotgun blast doesn't lock the rifle you swap to, and
+	# swapping back doesn't skip the shotgun's; a click just before it's ready still fires.
+	gun.reload_jammed = false
+	gun.ammo = gun.stats.magazine_size
+	var blasted: bool = gun.try_fire()
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var rifle_free: bool = gun.weapon == 0 and gun.try_fire()
+	gun.switch_to(1)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var still_cooling: bool = gun.weapon == 1 and not gun.try_fire()
+	var shells: int = gun.ammo
+	gun._fire_buffer_t = gun.fire_buffer   # an early click
+	var buffered := false
+	for i in 30:
+		await _frames(1)
+		gun.tick_fire_buffer()
+		if gun.ammo < shells:
+			buffered = true
+			break
+	_check("guns: own cooldowns (swap doesn't lock or skip one), an early click still fires",
+		blasted and rifle_free and still_cooling and buffered, [blasted, rifle_free, still_cooling, buffered, gun._cooldown])
 	lab.set_value("Loadout", "shotgun_enabled", false)
 	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
 		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.weapon == 0,

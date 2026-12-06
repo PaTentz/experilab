@@ -38,6 +38,7 @@ signal charge_ended            ## rail: fired, or the charge was dropped
 		if not v and weapon == RAIL and is_node_ready():
 			_set_weapon(RIFLE)
 @export var swap_time := 0.3           ## seconds to put one gun away and raise the other (can't fire meanwhile)
+@export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this long before the gun is ready (mid-swap, cooling down) still fires
 
 const RIFLE := 0
 const SHOTGUN := 1
@@ -51,6 +52,8 @@ var _swap_t := 0.0
 var _swap_to := RIFLE
 var _swap_pose := 0.0
 var _ammo_of := [0, 0, 0]       ## each gun keeps its own magazine
+var _cool_of := [0.0, 0.0, 0.0]   ## each gun keeps its own cooldown (holstered ones keep cooling)
+var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
 var _rail_parts: Node3D
@@ -181,6 +184,7 @@ func _tick_swap(delta: float) -> void:
 func _set_weapon(w: int) -> void:
 	if w == weapon or rifle_stats == null:
 		return
+	var old := weapon
 	_ammo_of[weapon] = ammo
 	weapon = w
 	stats = stats_of(w)
@@ -189,7 +193,8 @@ func _set_weapon(w: int) -> void:
 	reloading = false
 	reload_progress = 0.0
 	_shot_index = 0
-	_cooldown = maxf(_cooldown, 0.0)
+	_cool_of[old] = _cooldown
+	_cooldown = maxf(_cool_of[w], 0.0)   # the new gun's own cooldown, not the one you just put away
 	_show_model(w)
 	swapped.emit(w)
 
@@ -278,6 +283,9 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material, n: String) 
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
+	for i in _cool_of.size():
+		_cool_of[i] -= delta
+	_fire_buffer_t -= delta
 	_since_shot += delta
 	perfect_buff = maxf(perfect_buff - delta, 0.0)
 	if _since_shot > stats.pattern_reset_time:
@@ -289,10 +297,22 @@ func _physics_process(delta: float) -> void:
 		blast_jumps_left = stats.blast_jumps_in_air
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
-	var held := Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var held := Input.is_action_pressed("fire") and captured
+	if captured and Input.is_action_just_pressed("fire"):
+		_fire_buffer_t = fire_buffer
 	if stats.charge_time > 0.0:
 		tick_charge(delta, held)
 	elif held:
+		try_fire()
+	else:
+		tick_fire_buffer()
+
+
+## A click that came a little early (mid-swap, still cooling) fires once the gun is ready.
+func tick_fire_buffer() -> void:
+	if _fire_buffer_t > 0.0 and stats.charge_time <= 0.0 and not swapping and _cooldown <= 0.0:
+		_fire_buffer_t = 0.0
 		try_fire()
 
 
