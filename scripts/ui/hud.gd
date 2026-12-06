@@ -70,9 +70,12 @@ func _update_help() -> void:
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
+	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
+	var lab := get_node_or_null("/root/Lab")
+	var ab := " · F2 A/B" if lab != null and String(lab.call("ab_slot")) != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · Q hook · E use\n" % [move, aim] \
-		+ "BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · F2 A/B · ` console · H hide this"
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch/parry · Q hook · E use\n" % [move, aim] \
+		+ "BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab%s · ` console · H hide this" % ab
 	help_label.add_theme_font_size_override("font_size", 11)
 	help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN   # the second line goes up, not off the bottom
 	_place_help(true)
