@@ -13,20 +13,23 @@ signal fired
 signal attached(distance: float)
 signal released
 
+@export_group("Hook")
 @export var enabled := true
 @export var grapple_range := 42.0
 @export var hook_speed := 140.0          ## how fast the hook flies out (m/s)
-@export var pull_accel := 60.0           ## reel-in force
-@export var max_speed := 32.0
-@export_range(0.0, 1.0) var gravity_scale := 0.55   ## gravity while hooked (swings need some)
-@export var steer_accel := 10.0          ## WASD nudges while hooked
-@export var release_distance := 2.2      ## auto-release this close to the anchor
-@export var max_hook_time := 2.5         ## auto-release after this long
-@export var jump_release_up := 7.0       ## jumping off the rope: at least this much upward speed
 @export var cooldown := 0.45
 @export var hold_to_hang := true         ## off: tap to hook, tap again to let go
 @export_range(0.0, 6.0) var aim_assist_deg := 2.5   ## cone around the crosshair that still finds a target
 @export var show_ring := false           ## amber ring on the crosshair when something is in hook range
+
+@export_group("Reel")
+@export var pull_accel := 60.0           ## reel-in force
+@export var max_speed := 32.0
+@export_range(0.0, 1.0) var gravity_scale := 0.55   ## gravity while reeling in
+@export var steer_accel := 10.0          ## WASD nudges while hooked
+@export var release_distance := 2.2      ## let go this close to the hook point
+@export var max_hook_time := 2.5         ## let go after reeling this long
+@export var jump_release_up := 7.0       ## jumping off the rope: at least this much upward speed
 
 @export_group("Swing")
 @export var swing_mode := true           ## off: the old hook (reels you in the whole time)

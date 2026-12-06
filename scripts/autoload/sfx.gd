@@ -177,16 +177,38 @@ func _free3d() -> AudioStreamPlayer3D:
 
 # ---------------------------------------------------------------- lab: one volume + pitch per sound
 
-const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Boss sounds", "ui": "UI + run sounds"}
+const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Boss sounds (all bosses)", "ui": "UI + run sounds"}
+## Boss sounds only one boss makes get that boss's own group in the Lab.
+const BOSS_OF_SOUND := {
+	"wall": "BONK",
+	"gold": "SPINDL", "bounce": "SPINDL", "crack": "SPINDL",
+	"rumble": "MOLTO", "sizzle": "MOLTO", "vent": "MOLTO", "burp": "MOLTO",
+	"split": "GLOOP", "pop": "GLOOP", "squish": "GLOOP", "merge": "GLOOP",
+	"draw": "PIQUE", "glint": "PIQUE", "slash": "PIQUE", "clang": "PIQUE", "grab_warn": "PIQUE",
+	"grab_hit": "PIQUE", "posture_break": "PIQUE", "finisher": "PIQUE",
+}
+
+
+## Lab groups in order: [title, [sound, ...]].
+func sound_groups() -> Array:
+	var out := []
+	for cat: String in CATEGORY_TITLE:
+		var own := []
+		for sound: String in BANK:
+			if BANK[sound][0] == cat and not BOSS_OF_SOUND.has(sound):
+				own.append(sound)
+		out.append([CATEGORY_TITLE[cat], own])
+		if cat == "boss":
+			for boss: String in ["BONK", "SPINDL", "MOLTO", "GLOOP", "PIQUE"]:
+				out.append(["%s sounds" % boss, BANK.keys().filter(func(k: String) -> bool: return BOSS_OF_SOUND.get(k, "") == boss)])
+	return out
 
 
 func _get_property_list() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for cat: String in CATEGORY_TITLE:
-		out.append({"name": CATEGORY_TITLE[cat], "type": TYPE_NIL, "usage": PROPERTY_USAGE_GROUP, "hint_string": ""})
-		for sound: String in BANK:
-			if BANK[sound][0] != cat:
-				continue
+	for g: Array in sound_groups():
+		out.append({"name": g[0], "type": TYPE_NIL, "usage": PROPERTY_USAGE_GROUP, "hint_string": ""})
+		for sound: String in g[1]:
 			for kind: String in ["vol", "pitch"]:
 				out.append({"name": "%s_%s" % [sound, kind], "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE,
 					"hint_string": "0,2,0.01" if kind == "vol" else "0.25,3,0.01",

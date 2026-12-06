@@ -722,6 +722,14 @@ func _sound_lab_checks() -> void:
 	lab.set_value("Sound", "shot_vol", null)
 	_check("sound tab: reset restores 1.0", is_equal_approx(float(sfx.get("shot_vol")), 1.0))
 	_check("lab: tab buttons match tabs", lab._tab_buttons.get_child_count() == lab._tabs.get_tab_count())
+	var groups := func(section: String) -> Array:
+		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
+	var bg: Array = groups.call("Boss")
+	_check("lab regroup: small tabs shared, boss basics first, hook + per-boss sound groups",
+		lab._tab_sections.get("Game", []).has("Run") and lab._tab_sections["Game"].has("Lab")
+		and not lab._tab_sections.has("Run") and bg.slice(0, 3) == ["Body", "Rhythm", "Stun"]
+		and groups.call("Grapple").slice(0, 3) == ["Hook", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
+		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 4), groups.call("Grapple").slice(0, 3)])
 	var ml = lab._mode_list
 	var items := []
 	for i in ml.item_count:

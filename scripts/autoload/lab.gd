@@ -196,15 +196,27 @@ func _add_section(section: String, objects: Array) -> void:
 	var objs := objects.filter(func(o: Variant) -> bool: return o != null and is_instance_valid(o))
 	if objs.is_empty():
 		return
-	var props: Array[Dictionary] = []
+	# Godot lists a derived script's properties before its base script's; flip the script
+	# blocks so shared settings (e.g. every boss's Body / Rhythm / Stun) come first.
+	var cur: Array = []
+	var blocks: Array = [cur]
+	var script_blocks: Array = []
 	for info: Dictionary in (objs[0] as Object).get_property_list():
 		var usage: int = info["usage"]
 		if usage & PROPERTY_USAGE_CATEGORY:   # a class/script boundary ends any engine group (e.g. "Editor Description")
-			props.append({"name": "", "usage": PROPERTY_USAGE_CATEGORY})
+			cur = [{"name": "", "usage": PROPERTY_USAGE_CATEGORY}]
+			if String(info.get("hint_string", "")).ends_with(".gd"):
+				script_blocks.push_front(cur)
+			else:
+				blocks.append(cur)
 			continue
 		if usage & PROPERTY_USAGE_GROUP:
-			props.append(info)
+			cur.append(info)
 		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]):
+			cur.append(info)
+	var props: Array[Dictionary] = []
+	for block: Array in blocks + script_blocks:
+		for info: Dictionary in block:
 			props.append(info)
 	# Drop group headers with nothing under them (engine groups like "Process", "Transform").
 	var cleaned: Array[Dictionary] = []
@@ -495,7 +507,9 @@ func _build_ui() -> void:
 	var row1 := HBoxContainer.new()
 	v.add_child(row1)
 	row1.add_child(_button("Reset ALL", reset_all))
-	row1.add_child(_button("Reset tab", func() -> void: reset_section(_tabs.get_tab_title(_tabs.current_tab))))
+	row1.add_child(_button("Reset tab", func() -> void:
+		for s: String in current_tab_sections():
+			reset_section(s)))
 	row1.add_child(_button("Respawn", func() -> void:
 		if is_instance_valid(_player):
 			_player.call("respawn")))
@@ -640,6 +654,11 @@ func _fold_title(key: String) -> void:
 	h.text = ("▸  %s   (%d)" % [group, box.get_child_count()]) if is_folded(key.get_slice("/", 0), key.get_slice("/", 1)) else "▾  " + group
 
 
+## Small sections share a tab (display only: saved tuning still uses the section names).
+const TAB_OF := {"Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Engine": "Tech", "Debug": "Tech"}
+var _tab_sections := {}   ## tab title -> its sections, in order
+
+
 func _rebuild_tabs() -> void:
 	var keep := _tabs.current_tab
 	for b in _tab_buttons.get_children():
@@ -651,32 +670,37 @@ func _rebuild_tabs() -> void:
 	_rows.clear()
 	_fold_boxes.clear()
 	_fold_headers.clear()
+	_tab_sections.clear()
+	var tab_order: Array[String] = []
 	for section: String in _section_order:
+		var tab: String = TAB_OF.get(section, section)
+		if not _tab_sections.has(tab):
+			_tab_sections[tab] = []
+			tab_order.append(tab)
+		_tab_sections[tab].append(section)
+	for tab: String in tab_order:
 		var scroll := ScrollContainer.new()
-		scroll.name = section
+		scroll.name = tab
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(list)
-		var props: Array = _sections[section]["props"]
-		var group_box: VBoxContainer = null   # rows of the current group (folds as one)
-		# Rows above the first group get a "General" group (only in tabs that have groups).
-		var has_groups := props.any(func(p: Dictionary) -> bool: return p["usage"] & PROPERTY_USAGE_GROUP)
-		if has_groups and not props.is_empty() and not (props[0]["usage"] & PROPERTY_USAGE_GROUP):
-			group_box = _add_fold_group(list, section, "General")
-		for info: Dictionary in props:
-			if info["usage"] & PROPERTY_USAGE_GROUP:
-				group_box = _add_fold_group(list, section, String(info["name"]))
-			else:
-				(group_box if group_box != null else list).add_child(_make_row(section, info))
-		if (_sections[section]["objects"] as Array).size() > 1:
-			var note := Label.new()
-			note.text = "(applies to all %d)" % (_sections[section]["objects"] as Array).size()
-			note.add_theme_font_size_override("font_size", 11)
-			list.add_child(note)
+		var shared: bool = (_tab_sections[tab] as Array).size() > 1
+		for section: String in _tab_sections[tab]:
+			if shared:   # a title per section in a shared tab
+				var t := Label.new()
+				t.text = section.to_upper()
+				t.add_theme_font_size_override("font_size", 15)
+				t.add_theme_color_override("font_color", Color(0.45, 0.9, 1.0))
+				if list.get_child_count() > 0:
+					var gap := Control.new()
+					gap.custom_minimum_size.y = 8.0
+					list.add_child(gap)
+				list.add_child(t)
+			_add_section_rows(list, section)
 		_tabs.add_child(scroll)
 		var tb := Button.new()
-		tb.text = section
+		tb.text = tab
 		tb.toggle_mode = true
 		tb.button_group = _tab_group
 		tb.focus_mode = Control.FOCUS_NONE
@@ -690,6 +714,32 @@ func _rebuild_tabs() -> void:
 	_refresh_all_rows()
 	for key: String in _fold_boxes:
 		_fold_title(key)
+
+
+## One section's rows (in its groups) into a tab's list.
+func _add_section_rows(list: VBoxContainer, section: String) -> void:
+	var props: Array = _sections[section]["props"]
+	var group_box: VBoxContainer = null   # rows of the current group (folds as one)
+	# Rows above the first group get a "General" group (only in sections that have groups).
+	var has_groups := props.any(func(p: Dictionary) -> bool: return p["usage"] & PROPERTY_USAGE_GROUP)
+	if has_groups and not props.is_empty() and not (props[0]["usage"] & PROPERTY_USAGE_GROUP):
+		group_box = _add_fold_group(list, section, "General")
+	for info: Dictionary in props:
+		if info["usage"] & PROPERTY_USAGE_GROUP:
+			group_box = _add_fold_group(list, section, String(info["name"]))
+		else:
+			(group_box if group_box != null else list).add_child(_make_row(section, info))
+	if (_sections[section]["objects"] as Array).size() > 1:
+		var note := Label.new()
+		note.text = "(applies to all %d)" % (_sections[section]["objects"] as Array).size()
+		note.add_theme_font_size_override("font_size", 11)
+		list.add_child(note)
+
+
+## The tab title the current tab shows -> its sections (Reset tab resets them all).
+func current_tab_sections() -> Array:
+	var title := _tabs.get_tab_title(_tabs.current_tab)
+	return _tab_sections.get(title, [title])
 
 
 func _make_row(section: String, info: Dictionary) -> Control:
