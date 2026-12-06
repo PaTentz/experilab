@@ -128,15 +128,15 @@ func _draw() -> void:
 		_text_c(font, Vector2(cx, top + 36), sub, 17, Color(0.4, 1.0, 0.6) if won and _run.new_best else Color.WHITE)
 		var next_y := top + 130.0
 		if _run.end_summary:
-			next_y = _draw_summary(font, Vector2(cx, top + 58)) + 28.0
+			next_y = _draw_summary(font, Vector2(cx, _summary_top())) + 28.0
 		if _run._end_t >= _run.end_restart_delay:
 			_text_c(font, Vector2(cx, next_y), "space / click to go again", 14, Color(1, 1, 1, 0.8))
 
 
-## The end-of-run summary: aim, what hurt you, moves, one tip. Returns the bottom y.
-func _draw_summary(font: Font, at: Vector2) -> float:
+## Summary rows: [label, value, note], ["#", header] or ["~", free text].
+func summary_rows() -> Array:
 	var s: RunStats = _run.stats
-	var rows := []   # [label, value, note] or ["#", header] or ["~", free text]
+	var rows := []
 	rows.append(["#", "your aim"])
 	var pct := func(a: int, b: int) -> String: return "%d%%" % roundi(100.0 * a / b) if b > 0 else "-"
 	rows.append(["hit rate", pct.call(s.hits, s.shots), "%d of %d shots" % [s.hits, s.shots]])
@@ -148,10 +148,10 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 	var hs := s.hurt_sorted()
 	if hs.is_empty():
 		rows.append(["~", "nothing. clean run!"])
-	for h: Array in hs.slice(0, 4):
+	for h: Array in hs:
 		rows.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
 	var mv: Array[String] = []
-	for k: String in ["dashes", "grapples", "hook punches", "parries", "air jumps", "slams", "heals", "dodges"]:
+	for k: String in ["dashes", "grapples", "hook punches", "punches", "parries", "air jumps", "slams", "heals", "dodges"]:
 		if s.move_count(k) > 0:
 			mv.append("%s %d" % [k, s.move_count(k)])
 	if not mv.is_empty():
@@ -162,38 +162,108 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 	if tip != "":
 		rows.append(["#", "tip"])
 		rows.append(["~", tip])
+	return rows
 
-	const LINE := 16.0
-	const COL := 150.0   # value column (right edge)
-	var w := 330.0      # grows to fit the widest line
+
+const S_LINE := 16.0
+const S_GAP := 6.0      ## extra space above a section header
+const S_COL := 150.0    ## value column (right edge)
+const S_PAD := 8.0
+var _scroll := 0.0
+var _scroll_max := 0.0
+
+
+## Baseline y of every row (from the top of the content) and the content height.
+func _summary_layout(rows: Array) -> Array:
+	var ys := []
+	var y := 0.0
+	for r: Array in rows:
+		if r[0] == "#" and y > 0.0:
+			y += S_GAP
+		y += S_LINE
+		ys.append(y)
+	return [ys, y + 5.0]
+
+
+## How far the summary can scroll, for a box starting at `top` (screen y).
+func summary_scroll_max(top: float) -> float:
+	var content: float = _summary_layout(summary_rows())[1]
+	return maxf(content - _summary_view_h(top), 0.0)
+
+
+func _summary_view_h(top: float) -> float:
+	return maxf(size.y - top - 70.0 - S_PAD * 2.0, S_LINE * 4.0)
+
+
+func _summary_top() -> float:
+	return size.y * 0.2 + 58.0
+
+
+func scroll_summary(px: float) -> void:
+	_scroll = clampf(_scroll + px, 0.0, summary_scroll_max(_summary_top()))
+
+
+func summary_scroll() -> float:
+	return _scroll
+
+
+func _input(event: InputEvent) -> void:
+	if _run == null or not is_instance_valid(_run) or not _run.end_summary \
+			or not (_run.state == Run.State.WON or _run.state == Run.State.LOST):
+		return
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_UP):
+		scroll_summary(S_LINE * 2.0 * (1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down"):
+		scroll_summary(S_LINE * 2.0)
+	elif event.is_action_pressed("ui_up"):
+		scroll_summary(-S_LINE * 2.0)
+
+
+## The end-of-run summary box (scrolls when it's taller than the screen). Returns the bottom y.
+func _draw_summary(font: Font, at: Vector2) -> float:
+	var rows := summary_rows()
+	var lay := _summary_layout(rows)
+	var ys: Array = lay[0]
+	var content: float = lay[1]
+	var view := minf(content, _summary_view_h(at.y))
+	_scroll_max = maxf(content - view, 0.0)
+	_scroll = clampf(_scroll, 0.0, _scroll_max)
+	var w := 330.0   # grows to fit the widest line
 	for r: Array in rows:
 		if r[0] == "~":
 			w = maxf(w, font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 40.0)
 		elif r[0] != "#":
-			w = maxf(w, COL + 52.0 + font.get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
-	var h := 0.0
-	for r: Array in rows:
-		h += LINE + (6.0 if r[0] == "#" and h > 0.0 else 0.0)
-	var box := Rect2(at.x - w * 0.5, at.y, w, h + 16.0)
+			w = maxf(w, S_COL + 52.0 + font.get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+	var box := Rect2(at.x - w * 0.5, at.y, w, view + S_PAD * 2.0)
 	draw_rect(box, Color(0.05, 0.03, 0.1, 0.86))
 	var x0 := box.position.x + 14.0
-	var y := box.position.y + 8.0
 	var dim := Color(1, 1, 1, 0.55)
-	for r: Array in rows:
+	for i in rows.size():
+		var r: Array = rows[i]
+		var by: float = float(ys[i]) - _scroll   # baseline inside the view
+		if by - S_LINE + 4.0 < 0.0 or by > view:   # only whole rows: clean edges
+			continue
+		var y := box.position.y + S_PAD + by
 		if r[0] == "#":
-			if y > box.position.y + 9.0:
-				y += 6.0
-			y += LINE
 			_plain(font, Vector2(x0, y), r[1], 10, Color(1.0, 0.85, 0.3, 0.9))
 		elif r[0] == "~":
-			y += LINE
 			_plain(font, Vector2(x0 + 6.0, y), r[1], 11, Color(1, 1, 1, 0.85))
 		else:
-			y += LINE
 			_plain(font, Vector2(x0 + 6.0, y), r[0], 12, Color(1, 1, 1, 0.9))
 			var vw := font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			_plain(font, Vector2(x0 + COL - vw, y), r[1], 12, Color.WHITE)
-			_plain(font, Vector2(x0 + COL + 14.0, y), r[2], 10, dim)
+			_plain(font, Vector2(x0 + S_COL - vw, y), r[1], 12, Color.WHITE)
+			_plain(font, Vector2(x0 + S_COL + 14.0, y), r[2], 10, dim)
+	if _scroll_max > 0.0:   # thin scrollbar + a hint
+		var track := Rect2(box.end.x - 6.0, box.position.y + S_PAD, 2.0, view)
+		draw_rect(track, Color(1, 1, 1, 0.12))
+		var th := maxf(view * view / content, 14.0)
+		var ty := track.position.y + (view - th) * (_scroll / _scroll_max)
+		draw_rect(Rect2(track.position.x - 1.0, ty, 4.0, th), Color(1, 1, 1, 0.55))
+		var hint := "mouse wheel / arrows: more" if _scroll < _scroll_max else "mouse wheel / arrows: back up"
+		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		_plain(font, Vector2(box.end.x - 14.0 - hw, box.end.y + 12.0), hint, 9, Color(1, 1, 1, 0.5))
 	return box.end.y
 
 

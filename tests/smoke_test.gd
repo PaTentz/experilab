@@ -517,6 +517,19 @@ func _run_checks(main, player) -> void:
 	var st = run.stats
 	_check("run summary: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
 		and st.hurt_sorted()[0][0] == "test poke" and st.hurt_sorted()[0][2] == 2, [st.shots, st.hits, st.crits, st.hurt])
+	# A long summary scrolls (wheel), and stops at its end.
+	var ui = main.get_node("UI/RunUI")
+	for i in 120:   # taller than any screen
+		st.hurt["filler %d" % i] = [1.0, 1]
+	var smax: float = ui.summary_scroll_max(ui._summary_top())
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	ui._input(wheel)
+	var after_wheel: float = ui.summary_scroll()
+	ui.scroll_summary(99999.0)
+	_check("run summary: long lists scroll, and stop at the end", smax > 0.0 and after_wheel > 0.0 \
+		and is_equal_approx(ui.summary_scroll(), smax) and ui.summary_rows().size() > 120, [smax, after_wheel, ui.summary_scroll()])
 	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
 	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
 
