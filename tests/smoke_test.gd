@@ -314,6 +314,15 @@ func _initialize() -> void:
 	var honest: bool = ring > 5.0 and worst <= ring + 1.0 and worst > ring * 0.4
 	var cone: bool = rays[0] == gun.stats.pellets and gun.stats.pellets > 1
 	var falls: bool = gun.falloff(3.0) == 1.0 and is_equal_approx(gun.falloff(40.0), gun.stats.falloff_min_mult)
+	# Shotgun ADS (on by default, unlike the rifle): tighter cone, the circle follows.
+	var hip_spread: float = gun.current_spread()
+	var hip_ring: float = hud_x.spread_radius()
+	Input.action_press("aim")
+	await _frames(20)
+	var ads_ok: bool = gun.stats.ads_enabled and gun.aim_amount == 1.0 and gun.current_spread() < hip_spread * 0.7 \
+		and hud_x.spread_radius() < hip_ring and is_equal_approx(hud_x.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
+	Input.action_release("aim")
+	await _frames(20)
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
@@ -321,8 +330,8 @@ func _initialize() -> void:
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	lab.set_value("Loadout", "shotgun_enabled", false)
 	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
-		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and rifle_kept and honest and gun.weapon == 0,
-		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, rifle_kept, ring, worst, gun.weapon])
+		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.weapon == 0,
+		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, ads_ok, rifle_kept, ring, worst, gun.weapon])
 	lab.reset_all()
 
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
