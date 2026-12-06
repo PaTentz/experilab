@@ -77,16 +77,16 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", 6)
 	center.add_child(box)
 
-	var title := _label("EXPERILAB", 84, GOLD)
+	var title := _label("EXPERILAB", 50, GOLD)
 	title.add_theme_color_override("font_outline_color", INK)
-	title.add_theme_constant_override("outline_size", 24)
+	title.add_theme_constant_override("outline_size", 16)
 	box.add_child(title)
-	box.add_child(_label("a lab for play: build things, try them, keep what feels good", 20, Color(1, 1, 1, 0.65)))
-	box.add_child(_spacer(14))
-	box.add_child(_label("choose an experiment", 18, Color(0.3, 0.95, 1.0, 0.9)))
+	box.add_child(_label("a lab for play: build things, try them, keep what feels good", 15, Color(1, 1, 1, 0.65)))
+	box.add_child(_spacer(12))
+	box.add_child(_label("choose an experiment", 14, Color(0.3, 0.95, 1.0, 0.9)))
 
 	var bests := _bests()
 	for f: Array in FIGHTS:
@@ -103,13 +103,13 @@ func _build() -> void:
 	row.add_theme_constant_override("separation", 14)
 	box.add_child(row)
 	var settings := _button("Settings", _open_settings)
-	settings.custom_minimum_size = Vector2(250, 48)
+	settings.custom_minimum_size = Vector2(180, 32)
 	row.add_child(settings)
 	var quit := _button("Quit", func() -> void: get_tree().quit())
-	quit.custom_minimum_size = Vector2(250, 48)
+	quit.custom_minimum_size = Vector2(180, 32)
 	row.add_child(quit)
 
-	box.add_child(_label("in a fight:  Esc menu  ·  Tab codex  ·  F1 lab", 15, Color(1, 1, 1, 0.45)))
+	box.add_child(_label("in a fight:  Esc menu  ·  Tab codex  ·  F1 lab", 12, Color(1, 1, 1, 0.45)))
 	var tel := get_node_or_null("/root/Telemetry")
 	if tel != null and tel.has_method("build_id"):   # which build this is, for bug reports
 		var stamp := _label(String(tel.call("build_id")), 14, Color(1, 1, 1, 0.4))
@@ -150,8 +150,8 @@ func _label(text: String, size: int, color: Color) -> Label:
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(560, 46)
-	b.add_theme_font_size_override("font_size", 22)
+	b.custom_minimum_size = Vector2(400, 32)
+	b.add_theme_font_size_override("font_size", 15)
 	b.pressed.connect(action)
 	return b
 

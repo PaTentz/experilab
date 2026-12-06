@@ -185,14 +185,14 @@ func show_settings(on: bool) -> void:
 
 func _build_settings(parent: Control) -> void:
 	_settings_box = VBoxContainer.new()
-	_settings_box.add_theme_constant_override("separation", 12)
-	_settings_box.custom_minimum_size = Vector2(560, 0)
+	_settings_box.add_theme_constant_override("separation", 8)
+	_settings_box.custom_minimum_size = Vector2(480, 0)
 	_settings_box.visible = false
 	parent.add_child(_settings_box)
 	var title := Label.new()
 	title.text = "SETTINGS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3))
 	title.add_theme_constant_override("outline_size", 14)
@@ -208,15 +208,17 @@ func _build_settings(parent: Control) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_settings_box.add_child(row)
 	var back := _button(row, "Back", func() -> void: show_settings(false))
-	back.custom_minimum_size = Vector2(220, 52)
+	back.custom_minimum_size = Vector2(180, 34)
+	back.add_theme_font_size_override("font_size", 16)
 	var reset := _button(row, "Defaults", func() -> void:
 		_settings().call("reset")
 		_refresh_settings())
-	reset.custom_minimum_size = Vector2(220, 52)
+	reset.custom_minimum_size = Vector2(180, 34)
+	reset.add_theme_font_size_override("font_size", 16)
 	var note := Label.new()
 	note.text = "saved for you on this computer"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.add_theme_font_size_override("font_size", 15)
+	note.add_theme_font_size_override("font_size", 13)
 	note.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	_settings_box.add_child(note)
 
@@ -231,8 +233,8 @@ func _row(label: String) -> HBoxContainer:
 	_settings_box.add_child(row)
 	var l := Label.new()
 	l.text = label
-	l.custom_minimum_size = Vector2(250, 0)
-	l.add_theme_font_size_override("font_size", 22)
+	l.custom_minimum_size = Vector2(220, 0)
+	l.add_theme_font_size_override("font_size", 16)
 	row.add_child(l)
 	return row
 
@@ -246,11 +248,11 @@ func _slider_row(label: String, key: String, fmt: Callable) -> void:
 	s.step = spec[3]
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(200, 28)
+	s.custom_minimum_size = Vector2(200, 22)
 	row.add_child(s)
 	var v := Label.new()
 	v.custom_minimum_size = Vector2(80, 0)
-	v.add_theme_font_size_override("font_size", 20)
+	v.add_theme_font_size_override("font_size", 15)
 	row.add_child(v)
 	s.value_changed.connect(func(x: float) -> void:
 		v.text = fmt.call(x)
