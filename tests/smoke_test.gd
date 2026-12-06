@@ -270,6 +270,7 @@ func _initialize() -> void:
 	Input.action_press("slide")
 	await _frames(40)
 	var s_crouch: float = gun.current_spread()
+	var r_crouch: float = get_first_node_in_group("hud").spread_radius()   # rifle crouched still: under a pixel, cross fully closed
 	var crouched: bool = player.crouching
 	Input.action_release("slide")
 	await _frames(30)
@@ -279,8 +280,8 @@ func _initialize() -> void:
 	var hud_s = get_first_node_in_group("hud")
 	var px_match: bool = is_equal_approx(hud_s.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_s.size.y * 0.5)
 	_check("stance spread: run opens, stop settles back, crouch tightens, air opens; crosshair = spread",
-		s_run > s_still * 3.0 and absf(s_back - s_still) < s_still * 0.2 and crouched and s_crouch < s_still * 0.8 and s_air > s_still * 2.0 and px_match,
-		[s_still, s_run, s_back, s_crouch, crouched, s_air])
+		s_run > s_still * 3.0 and absf(s_back - s_still) < s_still * 0.2 and crouched and s_crouch < s_still * 0.8 and r_crouch < 2.0 and s_air > s_still * 2.0 and px_match,
+		[s_still, s_run, s_back, s_crouch, r_crouch, crouched, s_air])
 	await _frames(40)
 
 	# Shotgun: on by default, start with the rifle; 1/2 swap with its own magazine, a cone of

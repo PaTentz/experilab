@@ -179,8 +179,8 @@ func _draw() -> void:
 		draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
 		if cone > 6.0:
 			draw_arc(c, cone, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
-	else:   # cross: the gap between the lines is the spread (never tighter than 5 px)
-		var gap := maxf(5.0, cone) if style == 0 else 5.0
+	else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
+		var gap := maxf(2.0, cone) if style == 0 else 5.0
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 			draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
 			draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
