@@ -56,6 +56,9 @@ func _ready() -> void:
 		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
 		player.perfect_dodged.connect(func() -> void: _dodge = 1.0)
 		player.gun.reloaded.connect(func(perfect: bool) -> void: _perfect = 1.0 if perfect else _perfect)
+		if player.sword != null:   # a perfect guard bursts the same cyan ring as a parry
+			player.sword.deflected.connect(func(_n: int, perfect: bool) -> void: _parry = 1.0 if perfect else _parry)
+			player.sword.blocked.connect(func(perfect: bool) -> void: _parry = 1.0 if perfect else _parry)
 	_update_kills()
 	_update_help()
 
@@ -72,11 +75,14 @@ func _update_help() -> void:
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
+	var attack := "LMB shoot%s · R reload" % aim
+	if player != null and player.gun.weapon == Gun.SWORD:
+		attack = "LMB slash · RMB guard"
 	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
 	var lab := get_node_or_null("/root/Lab")
 	var ab := " · F2 A/B" if lab != null and String(lab.call("ab_slot")) != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch/parry · Q hook · E use\n" % [move, aim] \
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · E use\n" % [move, attack] \
 		+ "BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab%s · ` console · H hide this" % ab
 	help_label.add_theme_font_size_override("font_size", 11)
 	help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN   # the second line goes up, not off the bottom
@@ -225,6 +231,8 @@ func _draw() -> void:
 				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
 			draw_circle(c, 3.0, outline)
 			draw_circle(c, 1.8, white)
+		elif style == 3:   # sword: reach arcs that heat up with your speed
+			_draw_sword_crosshair(c, outline)
 		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
 			draw_circle(c, 3.5, outline)
 			draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
@@ -320,7 +328,9 @@ func _draw() -> void:
 	_draw_indicators()
 
 	# Ammo + active-reload bar: bottom-right
-	if player != null and player.gun.stats.magazine_enabled:
+	if player != null and player.sword != null and player.gun.weapon == Gun.SWORD:
+		_draw_sword_panel(outline)
+	elif player != null and player.gun.stats.magazine_enabled:
 		_draw_ammo(outline)
 
 
@@ -359,17 +369,7 @@ func _draw_ammo(outline: Color) -> void:
 	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ammo_col)
 	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
 	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
-	var owned: Array[int] = gun.loadout()
-	if owned.size() > 1:   # "1 rifle   2 shotgun   3 rail", the one in your hands lit up
-		var x := right
-		owned.reverse()
-		for i in owned:
-			var label := "%d %s" % [i + 1, Gun.WEAPON_NAMES[i]]
-			x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
-			draw_string_outline(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
-			draw_string(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.3, 0.95, 1.0) if held else Color(1, 1, 1, 0.45))
-			x -= 16.0
+	_draw_loadout(font, right, outline)
 
 	var bar := Rect2(Vector2(right - 220.0, size.y - 104.0), Vector2(220.0, 14.0))
 	if reload_style == 1:
@@ -392,6 +392,104 @@ func _draw_ammo(outline: Color) -> void:
 		var p := bar.position + Vector2(0, 10)
 		draw_string_outline(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(outline, _perfect))
 		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))
+
+
+## "1 rifle   2 shotgun   3 rail   4 sword" along the bottom right, the one in your hands lit up.
+func _draw_loadout(font: Font, right: float, outline: Color) -> void:
+	var gun := player.gun
+	var owned: Array[int] = gun.loadout()
+	if owned.size() <= 1:
+		return
+	var x := right
+	owned.reverse()
+	for i in owned:
+		var label := "%d %s" % [i + 1, Gun.WEAPON_NAMES[i]]
+		x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
+		draw_string_outline(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
+		draw_string(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.3, 0.95, 1.0) if held else Color(1, 1, 1, 0.45))
+		x -= 16.0
+
+
+## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
+## blade's hot colour as your speed climbs; combo pips under it; a bar across while
+## guarding (bright in the perfect window); corner brackets on what a slash would lunge at.
+func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
+	var sw: Sword = player.sword
+	if sw == null:
+		return
+	var heat := sw.heat()
+	var col := sw.edge_color.lerp(sw.hot_color, heat)
+	var white := Color(1, 1, 1, 0.95)
+	draw_circle(c, 3.0, outline)
+	draw_circle(c, 1.8, white)
+	var r := 13.0 + heat * 7.0
+	var w := 2.0 + heat * 1.5
+	var span := deg_to_rad(38.0)
+	var arc_col := white.lerp(col, 0.35 + heat * 0.65)
+	for side: float in [0.0, PI]:
+		draw_arc(c, r, side - span, side + span, 16, outline, w + 2.5)
+		draw_arc(c, r, side - span, side + span, 16, arc_col, w)
+	if sw.combo_hits > 1 and sw.since_swing < sw.swing_time * sw.finisher_time_mult + sw.combo_window:
+		for i in sw.combo_hits:
+			var p := c + Vector2((float(i) - float(sw.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
+			draw_circle(p, 3.2, outline)
+			draw_circle(p, 2.0, col if i <= sw.step else Color(1, 1, 1, 0.25))
+	if sw.guarding:
+		var perfect := sw.guard_perfect()
+		var gy := c.y - r - 8.0
+		var gc := Color(0.6, 1.0, 1.0) if perfect else Color(1, 1, 1, 0.75)
+		draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), outline, 6.5 if perfect else 4.5)
+		draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), gc, 3.5 if perfect else 2.0)
+	if sw.riposte_ready:
+		var font := get_theme_default_font()
+		var word := "riposte"
+		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var at := c + Vector2(-ww * 0.5, r + 34.0)
+		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, outline)
+		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 1.0, 1.0))
+	var t: Node = sw.lunge_target
+	if t != null and is_instance_valid(t) and not sw.swinging():
+		var cam: Camera3D = player.camera
+		var at3 := Combat.center(t)
+		if not cam.is_position_behind(at3):
+			var sp := cam.unproject_position(at3)
+			for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+				var corner := sp + d * 18.0
+				var pts := PackedVector2Array([corner - Vector2(d.x * 8.0, 0.0), corner, corner - Vector2(0.0, d.y * 8.0)])
+				draw_polyline(pts, outline, 4.5)
+				draw_polyline(pts, Color(col, 0.9), 2.0)
+
+
+## Bottom right while the sword is out: the damage your speed gives right now ("x1.4"),
+## a momentum bar (tick = normal running), and the weapon list.
+func _draw_sword_panel(outline: Color) -> void:
+	var sw: Sword = player.sword
+	var font := get_theme_default_font()
+	var right := size.x - 24.0
+	var pw := sw.power()
+	var heat := sw.heat()
+	var col := Color.WHITE.lerp(sw.hot_color, heat) if pw >= 0.99 else Color(1, 1, 1, 0.55)
+	var text := "x%.1f" % pw
+	var sub := "  sword"
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var ws := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var base := Vector2(right - ws - w, size.y - 48.0)
+	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, outline)
+	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, col)
+	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
+	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
+	if sw.momentum:
+		var bar := Rect2(Vector2(right - 220.0, size.y - 100.0), Vector2(220.0, 8.0))
+		draw_rect(bar.grow(2.0), outline)
+		draw_rect(bar, Color(0.15, 0.12, 0.25, 0.9))
+		var f := clampf(inverse_lerp(sw.still_mult, sw.max_mult, pw), 0.0, 1.0)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(col, 0.9))
+		var one := bar.position.x + bar.size.x * clampf(inverse_lerp(sw.still_mult, sw.max_mult, 1.0), 0.0, 1.0)
+		draw_line(Vector2(one, bar.position.y - 4.0), Vector2(one, bar.end.y + 4.0), Color(1, 1, 1, 0.6), 2.0)
+		draw_string_outline(font, bar.position + Vector2(0, -7), "momentum", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
+		draw_string(font, bar.position + Vector2(0, -7), "momentum", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.75))
+	_draw_loadout(font, right, outline)
 
 
 # ---------------------------------------------------------------- off-screen indicators

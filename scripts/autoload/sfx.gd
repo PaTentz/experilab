@@ -36,6 +36,12 @@ const BANK := {
 	"reloaded": ["weapon", 0.0, {"w": "square", "f0": 900.0, "dur": 0.03, "vol": 0.2}, {"w": "square", "f0": 1300.0, "dur": 0.035, "vol": 0.2, "d": 0.06}],
 	"perfect": ["weapon", 0.0, {"w": "sine", "f0": 880.0, "dur": 0.08, "vol": 0.3}, {"w": "sine", "f0": 1320.0, "dur": 0.08, "vol": 0.3, "d": 0.07}, {"w": "sine", "f0": 1760.0, "dur": 0.18, "vol": 0.3, "d": 0.14}],
 	"jam": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "dur": 0.28, "vol": 0.3, "vib": 18.0, "vd": 0.08}],
+	"swing": ["weapon", 0.0, {"w": "noise", "dur": 0.17, "vol": 0.42, "lp": 0.85, "a": 0.06}, {"w": "sine", "f0": 700.0, "f1": 220.0, "dur": 0.13, "vol": 0.06}],
+	"swing_big": ["weapon", 0.0, {"w": "noise", "dur": 0.26, "vol": 0.52, "lp": 0.88, "a": 0.08}, {"w": "sine", "f0": 380.0, "f1": 110.0, "dur": 0.22, "vol": 0.12}],
+	"sword_hit": ["weapon", 0.02, {"w": "noise", "dur": 0.07, "vol": 0.5, "lp": 0.15}, {"w": "square", "f0": 2100.0, "f1": 1100.0, "dur": 0.05, "vol": 0.12}, {"w": "sine", "f0": 240.0, "f1": 80.0, "dur": 0.14, "vol": 0.45}],
+	"sword_clang": ["weapon", 0.05, {"w": "square", "f0": 2300.0, "f1": 2150.0, "dur": 0.1, "vol": 0.12, "vib": 30.0, "vd": 0.01}, {"w": "sine", "f0": 3450.0, "dur": 0.32, "vol": 0.12, "d": 0.01}, {"w": "noise", "dur": 0.035, "vol": 0.35, "lp": 0.92}],
+	"guard_up": ["weapon", 0.05, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.7}, {"w": "square", "f0": 1400.0, "f1": 1100.0, "dur": 0.03, "vol": 0.06}],
+	"block": ["weapon", 0.03, {"w": "square", "f0": 820.0, "f1": 620.0, "dur": 0.07, "vol": 0.22}, {"w": "noise", "dur": 0.07, "vol": 0.4, "lp": 0.45}, {"w": "sine", "f0": 160.0, "f1": 80.0, "dur": 0.12, "vol": 0.35}],
 	# player
 	"punch": ["player", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.4, "lp": 0.3, "a": 0.02}, {"w": "sine", "f0": 170.0, "f1": 70.0, "dur": 0.1, "vol": 0.35}],
 	"parry": ["player", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.4, "vol": 0.4, "vib": 9.0, "vd": 0.01}, {"w": "sine", "f0": 2640.0, "dur": 0.3, "vol": 0.22}, {"w": "noise", "dur": 0.04, "vol": 0.3}],
@@ -363,6 +369,16 @@ func _bind() -> void:
 		melee.connect("punched", func() -> void: play("punch"))
 		melee.connect("parried", func(_n: int) -> void: play("parry"))
 		melee.connect("hook_punched", func() -> void: play("slam"))
+	var sword: Node = player.get("sword")
+	if sword != null:   # whoosh pitched by your speed (faster = lower, heavier), a meaty hit, metal on walls
+		sword.connect("swung", func(_step: int, power: float) -> void:
+			var big := bool(sword.call("is_finisher"))
+			play("swing_big" if big else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
+		sword.connect("slashed", func(_r: HitResult) -> void: play("sword_hit"))
+		sword.connect("clanged", func() -> void: play("sword_clang"))
+		sword.connect("guard_raised", func() -> void: play("guard_up"))
+		sword.connect("deflected", func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
+		sword.connect("blocked", func(perfect: bool) -> void: play("parry" if perfect else "block"))
 	var hook: Node = player.get("grapple")
 	if hook != null:
 		hook.connect("fired", func() -> void: play("hook_fire"))

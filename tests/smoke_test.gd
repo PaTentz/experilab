@@ -594,6 +594,7 @@ func _initialize() -> void:
 	await _jump_checks(player)
 	await _souls_checks(player)
 	await _grapple_checks(player)
+	await _sword_checks(player)
 	await _boss_checks(main, player)
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
@@ -2158,3 +2159,144 @@ func _flicker_checks() -> void:
 		_check("no flickering faces in " + path.get_file().get_basename(), bad.is_empty(), bad.slice(0, 3))
 		lvl.queue_free()
 		await process_frame
+
+
+## The sword: weapon 4. Swap, speed = damage, front only, combo, lunge, guard (shots, body
+## hits, perfect, from behind, lava), riposte, sword only, turning it off.
+func _sword_checks(player) -> void:
+	# Untyped on purpose: naming Gun / Sword here would compile them before the autoloads exist.
+	var g = player.gun
+	var sw = player.sword
+	const SWORD := 3
+	const RIFLE := 0
+	_check("sword exists, in loadout as 4", sw != null and g.loadout().has(SWORD) and g.get_script().get_script_constant_map()["WEAPON_NAMES"][SWORD] == "sword")
+	player.respawn()
+	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
+	var tgt = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(tgt)
+	tgt.health.max_health = 100000.0
+	tgt.health.health = 100000.0
+	tgt.global_position = Vector3(300, 0, -2.0)
+	var place := func(yaw: float) -> void:
+		player.global_position = Vector3(300, 0.05, 0)
+		player.rotation.y = yaw
+		player.head.rotation.x = 0.0
+		player.velocity = Vector3.ZERO
+		player.reset_physics_interpolation()
+	place.call(0.0)
+	g.switch_to(SWORD)
+	await _frames(int(g.swap_time * 60.0) + 6)
+	await process_frame
+	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.model.visible and sw._pivot.visible and g.stats == g.sword_stats)
+	var hud = get_first_node_in_group("hud")
+	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
+	_check("momentum: still / run / top", is_equal_approx(sw.power_at(0.0), sw.still_mult) and is_equal_approx(sw.power_at(player.run_speed), 1.0) \
+		and is_equal_approx(sw.power_at(sw.max_mult_speed), sw.max_mult) and is_equal_approx(sw.power_at(200.0), sw.max_mult))
+	var slash_dmg := func() -> float:
+		var h0: float = tgt.health.health
+		sw.slash()
+		await _frames(int(sw._swing_len * 60.0) + 4)
+		await _hitstop_over()
+		await _frames(int(sw.combo_window * 60.0) + 4)   # let the combo lapse
+		return h0 - tgt.health.health
+	sw._peak = 0.0
+	var still: float = await slash_dmg.call()
+	_check("standing slash hits what's in front", still > 0.0, still)
+	place.call(0.0)
+	sw._peak = sw.max_mult_speed   # as if you'd just dashed
+	var fast: float = await slash_dmg.call()
+	_check("a fast slash hits much harder", fast > still * 2.5, "%.1f vs %.1f" % [fast, still])
+	place.call(PI)
+	sw._peak = 0.0
+	var behind: float = await slash_dmg.call()
+	_check("nothing behind you gets cut", behind == 0.0, behind)
+	# Combo: right, back across, overhead finisher; a pause starts it over.
+	place.call(0.0)
+	var steps: Array = []
+	for i in 3:
+		sw.slash()
+		steps.append(sw.step)
+		await _frames(int(sw._swing_len * 60.0) + 2)
+		await _hitstop_over()
+	_check("combo: 0, 1, finisher", steps == [0, 1, 2] and sw.is_finisher(), steps)
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	sw.slash()
+	_check("combo starts over after a pause", sw.step == 0, sw.step)
+	await _frames(int(sw._swing_len * 60.0) + int(sw.combo_window * 60.0) + 6)
+	await _hitstop_over()
+	# Lunge: out of reach but in lunge range, straight ahead -> carried in, and it connects.
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -5.4)
+	await _frames(3)
+	var z0: float = player.global_position.z
+	var lunge_hit: float = await slash_dmg.call()
+	_check("lunge carries you in and connects", player.global_position.z < z0 - 1.0 and lunge_hit > 0.0, "moved %.2f, dmg %.1f" % [z0 - player.global_position.z, lunge_hit])
+	tgt.global_position = Vector3(300, 0, -2.0)
+	# Guard vs a shot from the front, raised just in time: a PERFECT deflect.
+	place.call(0.0)
+	tgt.global_position = Vector3(330, 0, 0)   # out of the way
+	await _frames(int(sw.guard_rearm * 60.0) + 4)
+	var proj = Projectile.new()
+	proj.velocity = Vector3(0, 0, 14)
+	proj.damage = 12.0
+	root.add_child(proj)
+	proj.global_position = Vector3(300, 1.6, -9)
+	var got := [0, false]
+	sw.deflected.connect(func(n: int, perfect: bool) -> void:
+		got[0] += n
+		got[1] = perfect, CONNECT_ONE_SHOT)
+	for i in 80:
+		await physics_frame
+		if not sw.guarding and proj.global_position.distance_to(player.camera.global_position) < 5.0:
+			sw.force_guard = true
+		if got[0] > 0:
+			break
+	_check("guard deflects a shot in front, perfect when just raised", got[0] == 1 and got[1] and proj.is_parried and sw.riposte_ready, got)
+	await _hitstop_over()
+	# Held guard (past the perfect window): body hits from the front are mostly blocked.
+	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	player.health = player.max_health
+	player.take_hit(20.0, Vector3(0, 0, 1), "test")   # pushed toward +z: it came from in front
+	_check("held guard blocks most of a hit from the front", is_equal_approx(player.health, player.max_health - 20.0 * (1.0 - sw.guard_block)), player.health)
+	player.health = player.max_health
+	player.take_hit(20.0, Vector3(0, 0, -1), "test")
+	_check("...but not from behind", is_equal_approx(player.health, player.max_health - 20.0), player.health)
+	player.health = player.max_health
+	player.take_hit(20.0, Vector3(0, 0, 1), "lava")
+	player.take_hit(20.0, Vector3(0, 0, 1), "duelist grab")
+	_check("...and not lava or grabs", is_equal_approx(player.health, player.max_health - 40.0), player.health)
+	# Lower, wait, raise and get hit at once: perfect body block.
+	sw.force_guard = false
+	await _frames(int(sw.guard_rearm * 60.0) + 4)
+	sw.force_guard = true
+	await _frames(2)
+	player.health = player.max_health
+	player.take_hit(30.0, Vector3(0, 0, 1), "test")
+	_check("perfect guard takes nothing and readies a riposte", player.health == player.max_health and sw.riposte_ready, player.health)
+	await _hitstop_over()
+	sw.force_guard = false
+	await _frames(2)
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -2.0)
+	sw._peak = 0.0
+	sw.riposte_ready = true
+	sw._riposte_t = 1.0
+	var rip: float = await slash_dmg.call()
+	_check("riposte hits twice as hard", rip > still * 1.8 and not sw.riposte_ready, "%.1f vs %.1f" % [rip, still])
+	# Sword only: no guns at all; off again gives the guns back. Turning the sword off drops it.
+	sw.sword_only = true
+	_check("sword only: just the sword", g.loadout() == [SWORD] and g.weapon == SWORD, g.loadout())
+	sw.sword_only = false
+	_check("sword only off: guns back", g.loadout().has(RIFLE) and g.loadout().has(SWORD))
+	sw.enabled = false
+	_check("sword off while held: back to the rifle", g.weapon == RIFLE and not g.loadout().has(SWORD), g.weapon)
+	sw.enabled = true
+	await process_frame
+	await process_frame   # process_frame fires before the nodes' _process: wait one more
+	_check("rifle back: gun model shows, blade hides", g.model.visible and not sw._pivot.visible)
+	tgt.queue_free()
+	pad.queue_free()
+	if is_instance_valid(proj):
+		proj.queue_free()
+	player.respawn()
+	await _frames(5)

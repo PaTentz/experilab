@@ -1,0 +1,690 @@
+class_name Sword
+extends Node3D
+## The sword: a fourth weapon (key 4, or the wheel), or the only one (Lab "sword only").
+## Left click slashes: a 3-hit combo (right-to-left, back across, an overhead finisher).
+## Speed is the weapon: a slash's damage follows how fast you were moving (standing is weak,
+## a sprint / dash / slide / swing / fall hits hard). A small lunge carries you the last
+## metres to whatever you aim at. Right click guards: shots in front bounce off, body hits
+## in front are mostly blocked; guarding just as it lands is PERFECT (no damage, the shot
+## flies back at the boss, a little health back, and the next slash is a riposte).
+## Lives under the camera like the gun; the Gun owns the swap (Gun.SWORD) and stands down
+## while this is in your hands.
+
+signal swung(step: int, power: float)        ## a slash started (step 0..combo_hits-1)
+signal slashed(result: HitResult)            ## a slash connected (once per enemy per slash)
+signal clanged                               ## a slash hit a wall and nothing else
+signal lunged                                ## a slash pulled you toward a target
+signal guard_raised
+signal deflected(count: int, perfect: bool)  ## shots sent back by the guard or a slash
+signal blocked(perfect: bool)                ## a body hit landed on the guard
+
+@export var player: Player
+
+@export_group("Sword")
+@export var enabled := true:            ## in your loadout as weapon 4 (off = gone; you're back on the rifle)
+	set(v):
+		enabled = v
+		_loadout_changed()
+@export var sword_only := false:        ## the sword is ALL you have: no guns (the honest melee test)
+	set(v):
+		sword_only = v
+		_loadout_changed()
+
+@export_group("Swing")
+@export var damage := 45.0              ## one slash at normal running speed (momentum scales it)
+@export_range(1, 5) var combo_hits := 3 ## slashes in a combo; the last is the big overhead finisher
+@export var swing_time := 0.3           ## seconds per slash (the next one can start after this)
+@export var hit_start := 0.05           ## the blade starts cutting this far into a slash
+@export var hit_end := 0.15             ## ...and stops cutting here
+@export var combo_window := 0.45        ## click again within this after a slash to carry the combo on
+@export var finisher_mult := 1.6        ## damage of the last hit of the combo
+@export var finisher_time_mult := 1.35  ## the finisher is a slower, bigger swing
+@export var reach := 3.0                ## metres from your eyes to the enemy's body
+@export_range(-1.0, 1.0) var arc := 0.3 ## how wide the cut is (dot vs your aim: 0.3 ~ 145 degrees across)
+@export var input_buffer := 0.2         ## a click this early (mid-slash) still comes out
+@export var hitstop := 0.045            ## world freeze on a connecting slash
+@export var finisher_hitstop := 0.09
+@export var cuts_shots := true          ## a slash also bats away enemy shots in the cut
+
+@export_group("Momentum")
+@export var momentum := true            ## damage follows your speed (off = always 1x)
+@export var still_mult := 0.6           ## damage standing still
+@export var max_mult := 2.0             ## damage at top speed
+@export var max_mult_speed := 24.0      ## m/s for top damage (running is 9.5, a dash ~26)
+@export var momentum_memory := 0.35     ## seconds your top recent speed still counts (dash, THEN slash)
+
+@export_group("Lunge")
+@export var lunge := true               ## a slash pulls you to the target you aim at
+@export var lunge_range := 6.0          ## from this far (metres to its body)
+@export_range(0.0, 1.0) var lunge_cone := 0.85   ## how directly you must aim at it (1 = dead centre)
+@export var lunge_speed := 20.0         ## m/s while lunging (doesn't add to your momentum)
+@export var lunge_time := 0.14          ## longest lunge (seconds)
+
+@export_group("Guard")
+@export var guard_enabled := true       ## right mouse: block and deflect
+@export var guard_perfect_window := 0.2 ## seconds after raising the guard that count as PERFECT
+@export var guard_rearm := 0.35         ## lowered this long before a new perfect window (no mashing)
+@export_range(-1.0, 1.0) var guard_cone := 0.2   ## blocks what comes from in front of this (dot vs your look)
+@export var guard_block := 0.75         ## share of a body hit the guard takes (perfect: all of it)
+@export var guard_reach := 3.0          ## shots this close in front get deflected
+@export var deflect_speed_mult := 2.0
+@export var deflect_damage_mult := 1.0  ## a plain deflect flies back straight and weak
+@export var perfect_damage_mult := 4.0  ## a PERFECT deflect is aimed at the nearest enemy and hits hard
+@export var perfect_heal := 8.0         ## health back per perfect guard
+@export var riposte_window := 0.9       ## after a perfect guard, slash within this for a riposte
+@export var riposte_mult := 2.0
+@export var guard_move_mult := 0.7      ## ground speed while guarding
+
+@export_group("Look")
+@export var blade_color := Color(0.86, 0.9, 1.0)
+@export var edge_color := Color(0.3, 0.95, 1.0)      ## the glowing edge at low speed
+@export var hot_color := Color(1.0, 0.45, 0.25)      ## ...and at top speed
+@export var trail := true               ## the slash leaves a glowing arc
+@export var trail_time := 0.13          ## seconds the arc lingers
+@export var sparks := true              ## sparks where the blade connects
+
+const STEP_NAMES := ["right", "left", "overhead"]
+
+var step := 0                  ## the slash in progress / last one (0 = combo start)
+var since_swing := 99.0        ## seconds since the last slash started (bosses read it for counters)
+var guarding := false
+var force_guard := false       ## tests / console: hold the guard up without the mouse
+var riposte_ready := false
+var lunge_target: Node = null  ## what the next slash would lunge at (the HUD brackets it)
+var _swing_t := -1.0           ## time into the current slash (-1 = not slashing)
+var _swing_len := 0.3
+var _since_end := 99.0
+var _buffer_t := 0.0
+var _hit_list: Array = []
+var _hits_this := 0
+var _power := 1.0              ## momentum multiplier locked in when the slash started
+var _riposte_this := false
+var _lunge_to: Node = null
+var _lunge_t := 0.0
+var _clang_checked := false
+var _peak := 0.0               ## recent top speed (momentum memory)
+var _peak_t := 0.0
+var _guard_t := 0.0            ## seconds the guard has been up
+var _lowered_t := 99.0         ## seconds since it came down
+var _perfect_ok := false
+var _riposte_t := 0.0
+var _flash := 0.0              ## edge flash (perfect guard, riposte)
+
+# Model
+var _pivot: Node3D
+var _edge_mat: StandardMaterial3D
+var _blade_mat: StandardMaterial3D
+var _blade_len := 0.9
+var _trail_mesh: ImmediateMesh
+var _trail_node: MeshInstance3D
+var _trail_pts: Array = []     ## [inner, tip, age] in camera space
+var _pose_xf := Transform3D()
+var _bob_t := 0.0
+
+
+func _ready() -> void:
+	_build_model()
+	set_physics_process(player != null)
+	set_process(player != null)
+
+
+# ---------------------------------------------------------------- state
+
+## True while the sword is the weapon in your hands (and fully up).
+func in_hand() -> bool:
+	return player != null and player.gun != null and player.gun.weapon == Gun.SWORD
+
+
+func _can_act() -> bool:
+	return in_hand() and not player.gun.swapping and not player.is_healing() and player.health > 0.0 \
+		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+func swinging() -> bool:
+	return _swing_t >= 0.0 and _swing_t < _swing_len
+
+
+## The slash in progress (or the last one) is the combo's big last hit.
+func is_finisher() -> bool:
+	return combo_hits > 1 and step == combo_hits - 1
+
+
+## Damage multiplier for this speed (m/s).
+func power_at(speed: float) -> float:
+	if not momentum or player == null:
+		return 1.0
+	var run := maxf(player.run_speed, 0.1)
+	if speed <= run:
+		return lerpf(still_mult, 1.0, speed / run)
+	return lerpf(1.0, max_mult, clampf((speed - run) / maxf(max_mult_speed - run, 0.1), 0.0, 1.0))
+
+
+## The multiplier a slash would get right now (your recent top speed).
+func power() -> float:
+	return power_at(maxf(_peak, player.velocity.length() if player != null else 0.0))
+
+
+## 0..1 of the way from normal to top damage (the HUD and the blade glow read it).
+func heat() -> float:
+	return clampf((power() - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
+
+
+func _loadout_changed() -> void:
+	if not is_node_ready() or player == null or player.gun == null:
+		return
+	var g: Gun = player.gun
+	if sword_only and enabled:
+		g._set_weapon(Gun.SWORD)
+	elif g.weapon == Gun.SWORD and not g.loadout().has(Gun.SWORD):
+		g._set_weapon(Gun.RIFLE)
+
+
+# ---------------------------------------------------------------- loop
+
+func _physics_process(delta: float) -> void:
+	since_swing += delta
+	_since_end += delta
+	_buffer_t -= delta
+	_riposte_t -= delta
+	_lowered_t += delta
+	_track_speed(delta)
+	if _riposte_t <= 0.0:
+		riposte_ready = false
+	if not in_hand():
+		_drop_guard()
+		_swing_t = -1.0
+		lunge_target = null
+		return
+	var act := _can_act()
+	lunge_target = _find_lunge_target() if lunge and act and not swinging() else (_lunge_to if swinging() else null)
+	if act and InputMap.has_action("fire") and Input.is_action_just_pressed("fire"):
+		_buffer_t = input_buffer
+	if act and _buffer_t > 0.0 and not swinging():
+		_buffer_t = 0.0
+		slash()
+	_tick_swing(delta)
+	var want_guard := (force_guard and guard_enabled) or act and guard_enabled and not swinging() and InputMap.has_action("aim") and Input.is_action_pressed("aim")
+	if want_guard and not guarding:
+		_raise_guard()
+	elif not want_guard and guarding:
+		_drop_guard()
+	if guarding:
+		_guard_t += delta
+		_guard_shots()
+
+
+func _track_speed(delta: float) -> void:
+	if player == null:
+		return
+	var s := player.velocity.length()
+	if s >= _peak:
+		_peak = s
+		_peak_t = 0.0
+	else:
+		_peak_t += delta
+		if _peak_t > momentum_memory:
+			_peak = move_toward(_peak, s, 60.0 * delta)
+
+
+## Start a slash (also callable from tests / the console).
+func slash() -> void:
+	if player == null:
+		return
+	_drop_guard()
+	var carry := _since_end <= combo_window or swinging()
+	step = (step + 1) % maxi(combo_hits, 1) if carry and since_swing < 90.0 else 0
+	var finisher := is_finisher()
+	_swing_len = swing_time * (finisher_time_mult if finisher else 1.0)
+	_swing_t = 0.0
+	since_swing = 0.0
+	_hit_list.clear()
+	_hits_this = 0
+	_clang_checked = false
+	_power = power()
+	_riposte_this = riposte_ready
+	riposte_ready = false
+	_lunge_to = _find_lunge_target() if lunge else null
+	_lunge_t = lunge_time if _lunge_to != null else 0.0
+	if _lunge_to != null:
+		lunged.emit()
+	_trail_pts.clear()
+	var cam: CameraRig = player.camera
+	cam.add_recoil(-0.01 if finisher else 0.0, 0.012 * (1.0 if step % 2 == 0 else -1.0))
+	cam.add_trauma(0.06 if finisher else 0.03)
+	swung.emit(step, _power)
+
+
+func _tick_swing(delta: float) -> void:
+	if _swing_t < 0.0:
+		return
+	var was := _swing_t
+	_swing_t += delta
+	if _lunge_t > 0.0:
+		_lunge_t -= delta
+		_lunge_step(delta)
+	var s := hit_start * (_swing_len / swing_time)
+	var e := hit_end * (_swing_len / swing_time)
+	if _swing_t >= s and was <= e:
+		_sweep()
+	if _swing_t >= e and not _clang_checked:
+		_clang_checked = true
+		if _hits_this == 0:
+			_clang_check()
+	if _swing_t >= _swing_len:
+		_swing_t = -1.0
+		_since_end = 0.0
+
+
+## The best thing to lunge at: alive, in front, within range, closest to your aim.
+func _find_lunge_target() -> Node:
+	if player == null:
+		return null
+	var cam: CameraRig = player.camera
+	var eye := cam.global_position
+	var fwd := -cam.global_basis.z
+	var best: Node = null
+	var best_dot := lunge_cone
+	for t: Node in Combat.enemies(get_tree()):
+		if not Combat.is_alive(t):
+			continue
+		var d := Combat.surface_distance(t, eye)
+		if d > lunge_range:
+			continue
+		var dir := (Combat.center(t) - eye).normalized()
+		var dot := dir.dot(fwd)
+		if dot > best_dot:
+			best_dot = dot
+			best = t
+	return best
+
+
+## Carry the player toward the lunge target (a nudge through physics: walls stop it).
+func _lunge_step(delta: float) -> void:
+	if _lunge_to == null or not is_instance_valid(_lunge_to) or not Combat.is_alive(_lunge_to):
+		_lunge_t = 0.0
+		return
+	var eye: Vector3 = player.camera.global_position
+	if Combat.surface_distance(_lunge_to, eye) <= reach * 0.55:
+		_lunge_t = 0.0
+		return
+	var dir := Combat.closest_point(_lunge_to, eye) - eye
+	if player.is_on_floor():
+		dir.y = maxf(dir.y, 0.0) * 0.3
+	player.move_and_collide(dir.normalized() * lunge_speed * delta)
+
+
+## The cut: every enemy in the arc and in reach, once per slash; shots in the arc bounce off.
+func _sweep() -> void:
+	var cam: CameraRig = player.camera
+	var eye := cam.global_position
+	var fwd := -cam.global_basis.z
+	var finisher := is_finisher()
+	for t: Node in Combat.enemies(get_tree()):
+		if _hit_list.has(t) or not Combat.is_alive(t):
+			continue
+		var at := Combat.closest_point(t, eye)
+		var dist := Combat.surface_distance(t, eye)
+		if dist > reach:
+			continue
+		var to := at - eye
+		if dist > 0.4 and to.normalized().dot(fwd) < arc:
+			continue
+		_hit_list.append(t)
+		var dmg := damage * _power * (finisher_mult if finisher else 1.0) * (riposte_mult if _riposte_this else 1.0)
+		# Bosses that care (the Duelist) treat a slash like a punch: counters, spin breaks, finishers.
+		var result: HitResult
+		if t.has_method("take_punch"):
+			result = t.call("take_punch", dmg, at)
+		else:
+			result = t.call("take_hit", dmg, at)
+		if result == null:
+			continue
+		_hits_this += 1
+		if result.damage > 0.0:
+			player.hit_confirmed.emit(result)
+		slashed.emit(result)
+		_hit_fx(at, finisher)
+		if _riposte_this and t.has_method("pop_word"):
+			t.call("pop_word", "RIPOSTE!", Color(0.4, 1.0, 1.0))
+	if cuts_shots:
+		var n := 0
+		for p: Node in get_tree().get_nodes_in_group("projectiles"):
+			var proj := p as Projectile
+			if proj == null or proj.is_parried:
+				continue
+			var to := proj.global_position - eye
+			if to.length() <= reach + 0.5 and (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
+				proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, maxf(deflect_damage_mult, 2.0))
+				n += 1
+		if n > 0:
+			Fx.hitstop(hitstop)
+			deflected.emit(n, false)
+
+
+func _hit_fx(at: Vector3, big: bool) -> void:
+	var cam: CameraRig = player.camera
+	Fx.hitstop(finisher_hitstop if big or _riposte_this else hitstop)
+	cam.add_trauma(0.22 if big else 0.12)
+	if big or _power >= 1.5:
+		cam.punch_fov(2.0 if big else 1.2)
+	var col := edge_color.lerp(hot_color, heat())
+	Fx.impact(at, col.lightened(0.3), 1.6 if big else 1.1)
+	if sparks:
+		var side := cam.global_basis.x * (1.0 if step % 2 == 0 else -1.0)
+		for i in 7:
+			var d := (-side * 0.8 + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.9), randf_range(-0.6, 0.6))).normalized()
+			Fx.tracer(at, at + d * randf_range(0.35, 0.8) * (1.4 if big else 1.0), Color(1.0, 0.85, 0.45).lerp(col, randf() * 0.6), 0.45, randf_range(0.08, 0.16))
+
+
+## Nothing was cut: if the blade met a wall, it rings off it.
+func _clang_check() -> void:
+	var cam: CameraRig = player.camera
+	var eye := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(eye, eye - cam.global_basis.z * reach * 0.85)
+	q.collision_mask = 1
+	q.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return
+	var at: Vector3 = hit["position"]
+	Fx.impact(at, Color(1.0, 0.9, 0.6), 0.7)
+	if sparks:
+		var n: Vector3 = hit["normal"]
+		for i in 5:
+			var d := (n + Vector3(randf_range(-0.8, 0.8), randf_range(-0.3, 0.8), randf_range(-0.8, 0.8))).normalized()
+			Fx.tracer(at, at + d * randf_range(0.25, 0.5), Color(1.0, 0.85, 0.4), 0.4, 0.1)
+	cam.add_trauma(0.1)
+	clanged.emit()
+
+
+## Toward the enemy nearest the crosshair (within the punch's aim assist), else straight ahead.
+func _aim_dir(from: Vector3, fwd: Vector3) -> Vector3:
+	var best_dot := 0.96
+	var best := Vector3.ZERO
+	var melee: Melee = player.melee
+	if melee != null:
+		best_dot = melee.parry_aim_assist
+	for t: Node in Combat.enemies(get_tree()):
+		if not Combat.is_alive(t):
+			continue
+		var c := Combat.center(t)
+		var d := (c - player.camera.global_position).normalized().dot(fwd)
+		if d > best_dot:
+			best_dot = d
+			best = c
+	return (best - from).normalized() if best != Vector3.ZERO else fwd
+
+
+# ---------------------------------------------------------------- guard
+
+func _raise_guard() -> void:
+	guarding = true
+	_guard_t = 0.0
+	_perfect_ok = _lowered_t >= guard_rearm
+	guard_raised.emit()
+
+
+func _drop_guard() -> void:
+	if guarding:
+		guarding = false
+		_lowered_t = 0.0
+
+
+## True in the first moments of a fresh guard.
+func guard_perfect() -> bool:
+	return guarding and _perfect_ok and _guard_t <= guard_perfect_window
+
+
+func _in_front(dir_to_it: Vector3) -> bool:
+	var fwd := -player.camera.global_basis.z
+	var a := Vector3(dir_to_it.x, 0.0, dir_to_it.z)
+	var b := Vector3(fwd.x, 0.0, fwd.z)
+	if a.length() < 0.01 or b.length() < 0.01:
+		return true   # straight above / below: the blade covers it
+	return a.normalized().dot(b.normalized()) >= guard_cone
+
+
+func _guard_shots() -> void:
+	var cam: CameraRig = player.camera
+	var eye := cam.global_position
+	var fwd := -cam.global_basis.z
+	var n := 0
+	var perfect := guard_perfect()
+	for p: Node in get_tree().get_nodes_in_group("projectiles"):
+		var proj := p as Projectile
+		if proj == null or proj.is_parried:
+			continue
+		var to := proj.global_position - eye
+		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):
+			continue
+		if perfect:
+			proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, perfect_damage_mult)
+		else:
+			proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult)
+		n += 1
+	if n > 0:
+		if perfect:
+			_perfect_guard()
+		else:
+			player.camera.add_trauma(0.12)
+		deflected.emit(n, perfect)
+
+
+## A body hit is about to land (Player.take_hit asks): returns the damage left after the guard.
+func guard_hit(amount: float, from_dir: Vector3, source: String) -> float:
+	if not guarding or source == "lava" or source.contains("grab"):
+		return amount
+	if from_dir.length() > 0.01 and not _in_front(-from_dir):
+		return amount   # from behind / the side: the guard faces the other way
+	if guard_perfect():
+		_perfect_guard()
+		blocked.emit(true)
+		return 0.0
+	player.camera.add_trauma(0.2)
+	blocked.emit(false)
+	return amount * (1.0 - clampf(guard_block, 0.0, 1.0))
+
+
+func _perfect_guard() -> void:
+	_perfect_ok = false   # one perfect per raise
+	riposte_ready = true
+	_riposte_t = riposte_window
+	_flash = 1.0
+	player.health = minf(player.health + perfect_heal, player.max_health)
+	Fx.hitstop(0.08)
+	Fx.shake(0.3)
+	player.camera.punch_fov(-3.0)
+
+
+# ---------------------------------------------------------------- model + animation
+
+## A katana-ish blade from boxes: wrapped grip, gold guard, slightly curved steel with a
+## glowing edge that heats from cyan to orange with your speed.
+func _build_model() -> void:
+	_pivot = Node3D.new()
+	_pivot.name = "Pivot"
+	_pivot.visible = false
+	add_child(_pivot)
+	var grip := StandardMaterial3D.new()
+	grip.albedo_color = Color(0.22, 0.1, 0.32)
+	grip.roughness = 0.9
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.78, 0.3)
+	gold.metallic = 0.8
+	gold.roughness = 0.3
+	_blade_mat = StandardMaterial3D.new()
+	_blade_mat.albedo_color = blade_color
+	_blade_mat.metallic = 0.85
+	_blade_mat.roughness = 0.18
+	_edge_mat = StandardMaterial3D.new()
+	_edge_mat.albedo_color = edge_color
+	_edge_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_edge_mat.emission_enabled = true
+	_edge_mat.emission = edge_color
+	# The blade runs along +Y from the hand (origin); the edge faces +X.
+	_part(Vector3(0.026, 0.2, 0.022), Vector3(0.0, -0.06, 0.0), grip, "Grip")
+	for y: float in [-0.12, -0.07, -0.02]:   # wrap bands
+		_part(Vector3(0.03, 0.008, 0.026), Vector3(0.0, y + 0.02, 0.0), gold, "Wrap")
+	_part(Vector3(0.032, 0.018, 0.028), Vector3(0.0, -0.165, 0.0), gold, "Pommel")
+	_part(Vector3(0.085, 0.012, 0.064), Vector3(0.0, 0.045, 0.0), gold, "Guard")
+	_part(Vector3(0.04, 0.022, 0.018), Vector3(0.0, 0.062, 0.0), gold, "Collar")
+	# Curved blade: segments, each tipped a little further back (the edge side is convex).
+	var segs := 6
+	var seg_len := _blade_len / float(segs)
+	var y := 0.06
+	var x := 0.0
+	for i in segs:
+		var bend := 0.035 * float(i)
+		var w := lerpf(0.05, 0.036, float(i) / float(segs - 1))
+		var c := Vector3(x - sin(bend) * seg_len * 0.5, y + cos(bend) * seg_len * 0.5, 0.0)
+		var seg := _part(Vector3(w, seg_len * 1.04, 0.012), c, _blade_mat, "Blade")
+		seg.rotation.z = bend
+		var edge := _part(Vector3(0.008, seg_len * 1.04, 0.014), c + Vector3(w * 0.5, 0.0, 0.0).rotated(Vector3.FORWARD, -bend), _edge_mat, "Edge")
+		edge.rotation.z = bend
+		y += cos(bend) * seg_len
+		x -= sin(bend) * seg_len
+	var tip := _part(Vector3(0.03, 0.06, 0.012), Vector3(x - 0.006, y + 0.02, 0.0), _blade_mat, "Tip")
+	tip.rotation.z = 0.6
+	_blade_len = y
+	# The slash trail: a ribbon in camera space, rebuilt every frame while it fades.
+	_trail_mesh = ImmediateMesh.new()
+	_trail_node = MeshInstance3D.new()
+	_trail_node.name = "Trail"
+	_trail_node.mesh = _trail_mesh
+	_trail_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var tm := StandardMaterial3D.new()
+	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.blend_mode = BaseMaterial3D.BLEND_MODE_MIX   # additive vanished on the bright floors
+	tm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tm.vertex_color_use_as_albedo = true
+	tm.no_depth_test = false
+	_trail_node.material_override = tm
+	add_child(_trail_node)
+
+
+func _part(size: Vector3, at: Vector3, mat: Material, n: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = at
+	mi.name = n
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pivot.add_child(mi)
+	return mi
+
+
+## Each slash as three keys [hand position, blade direction] in camera space (-Z forward,
+## +X right, +Y up). The hand travels across in front of you and the blade sweeps flat
+## across the view: a blade pointing straight ahead only reads as a vertical line.
+const SWINGS := [
+	# right to left, dipping
+	[[Vector3(0.42, 0.06, -0.4), Vector3(0.55, 0.65, 0.35)], [Vector3(0.05, -0.1, -0.56), Vector3(-0.88, 0.12, -0.45)], [Vector3(-0.36, -0.3, -0.42), Vector3(-0.6, -0.45, 0.55)]],
+	# back across, left to right
+	[[Vector3(-0.34, 0.02, -0.42), Vector3(-0.55, 0.6, 0.4)], [Vector3(0.0, -0.08, -0.56), Vector3(0.9, 0.08, -0.42)], [Vector3(0.4, -0.28, -0.4), Vector3(0.6, -0.45, 0.55)]],
+	# finisher: blade held across, cleaving top to bottom
+	[[Vector3(0.2, 0.36, -0.36), Vector3(-0.5, 0.75, 0.4)], [Vector3(0.15, 0.08, -0.56), Vector3(-0.95, 0.05, -0.3)], [Vector3(0.05, -0.42, -0.46), Vector3(-0.8, -0.45, -0.2)]],
+]
+const REST_DIR := Vector3(0.18, 0.9, -0.4)
+const REST_POS := Vector3(0.34, -0.36, -0.52)
+const GUARD_DIR := Vector3(-1.0, 0.22, -0.12)
+const GUARD_POS := Vector3(0.3, -0.17, -0.5)
+
+
+func _bezier(a: Vector3, b: Vector3, c: Vector3, t: float) -> Vector3:
+	var u := 1.0 - t
+	return a * u * u + b * 2.0 * u * t + c * t * t
+
+
+## Blade along `dir`, edge leading along `motion`.
+func _blade_basis(dir: Vector3, motion: Vector3) -> Basis:
+	var yv := dir.normalized()
+	var xv := motion - yv * motion.dot(yv)
+	if xv.length() < 0.001:
+		xv = Vector3.RIGHT - yv * yv.x
+	xv = xv.normalized()
+	return Basis(xv, yv, xv.cross(yv))
+
+
+## Hand and blade direction t (0..1) along a slash.
+func _swing_key(keys: Array, t: float) -> Array:
+	var hand := _bezier(keys[0][0], keys[1][0], keys[2][0], t)
+	var dir := _bezier(keys[0][1], keys[1][1], keys[2][1], t).normalized()
+	return [hand, dir]
+
+
+func _process(delta: float) -> void:
+	var show := in_hand()
+	_pivot.visible = show
+	_flash = maxf(_flash - delta * 3.0, 0.0)
+	if not show:
+		_trail_pts.clear()
+		_trail_mesh.clear_surfaces()
+		return
+	var g: Gun = player.gun
+	# Pose: rest, a slash along its keys, or the guard across the body.
+	var xf := Transform3D(_blade_basis(REST_DIR, Vector3(-1.0, 0.2, 0.0)), REST_POS)
+	var cutting := false
+	if swinging():
+		var keys: Array = SWINGS[2] if is_finisher() else SWINGS[step % 2]
+		var scale_t := _swing_len / swing_time
+		var s := hit_start * scale_t
+		var e := hit_end * scale_t
+		if _swing_t < s:   # wind up into the first key
+			var k := smoothstep(0.0, 1.0, clampf(_swing_t / maxf(s, 0.001), 0.0, 1.0))
+			var tip_now := REST_POS + REST_DIR * _blade_len
+			var tip_go: Vector3 = keys[0][0] + (keys[0][1] as Vector3).normalized() * _blade_len
+			xf = Transform3D(_blade_basis(REST_DIR.lerp(keys[0][1], k), tip_go - tip_now), REST_POS.lerp(keys[0][0], k))
+		else:   # the cut (fast, easing out), then a little follow-through
+			var k := clampf((_swing_t - s) / maxf(e - s, 0.001), 0.0, 1.0)
+			k = 1.0 - pow(1.0 - k, 2.2)
+			if _swing_t > e:
+				k = 1.0
+			var a := _swing_key(keys, maxf(k - 0.04, 0.0))
+			var b := _swing_key(keys, k)
+			var c := _swing_key(keys, minf(k + 0.04, 1.0))
+			var motion: Vector3 = (c[0] + c[1] * _blade_len) - (a[0] + a[1] * _blade_len)
+			xf = Transform3D(_blade_basis(b[1], motion if motion.length() > 0.001 else Vector3(0, -1, 0)), b[0])
+			cutting = _swing_t <= e + 0.03
+	elif guarding:
+		xf = Transform3D(_blade_basis(GUARD_DIR, Vector3(0.0, 0.25, -1.0)), GUARD_POS)
+	# Bob with your steps, drop away during a weapon swap.
+	var hs := player.get_horizontal_speed()
+	if player.is_on_floor():
+		_bob_t += delta * hs * 1.1
+	var bob := Vector3(sin(_bob_t) * 0.01, -absf(cos(_bob_t)) * 0.012, 0.0) * clampf(hs / player.run_speed, 0.0, 1.5)
+	xf.origin += bob + Vector3(0.0, -0.45, 0.1) * g._swap_pose + Vector3(0.0, -player.camera.land_dip * 0.3, 0.0)
+	var k_follow := 1.0 - exp(-(70.0 if swinging() else 16.0) * delta)
+	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
+	_pivot.transform = _pose_xf
+	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
+	var heat_v := heat()
+	var col := edge_color.lerp(hot_color, heat_v).lerp(Color.WHITE, _flash)
+	_edge_mat.albedo_color = col
+	_edge_mat.emission = col
+	_edge_mat.emission_energy_multiplier = 0.8 + heat_v * 2.5 + _flash * 3.0 + (1.0 if guard_perfect() else 0.0)
+	_update_trail(delta, cutting, col)
+
+
+## The trail ribbon: blade samples from 35% to the tip, newest bright, fading with age.
+func _update_trail(delta: float, cutting: bool, col: Color) -> void:
+	for p: Array in _trail_pts:
+		p[2] = float(p[2]) + delta
+	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < trail_time)
+	if trail and cutting:
+		var b := _pose_xf.basis
+		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * 0.3, _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
+	_trail_mesh.clear_surfaces()
+	if _trail_pts.size() < 2:
+		return
+	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for p: Array in _trail_pts:
+		var life := 1.0 - float(p[2]) / maxf(trail_time, 0.01)
+		var a := life * life * (0.75 if _power < 1.5 else 0.9)
+		_trail_mesh.surface_set_color(Color(col, 0.0))   # clear at the inside, bright at the tip
+		_trail_mesh.surface_add_vertex(p[0])
+		_trail_mesh.surface_set_color(Color(col.lerp(Color.WHITE, 0.55), a))
+		_trail_mesh.surface_add_vertex(p[1])
+	_trail_mesh.surface_end()

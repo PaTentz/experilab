@@ -43,16 +43,18 @@ signal charge_ended            ## rail: fired, or the charge was dropped
 const RIFLE := 0
 const SHOTGUN := 1
 const RAIL := 2
-const WEAPON_NAMES := ["rifle", "shotgun", "rail"]
+const SWORD := 3   ## not a gun: the Sword node does the work while this stands down
+const WEAPON_NAMES := ["rifle", "shotgun", "rail", "sword"]
 
 var rifle_stats: WeaponStats
+var sword_stats: WeaponStats   ## a stand-in so everything reading gun.stats keeps working: no aim, no magazine, the sword crosshair
 var weapon := RIFLE             ## the one in your hands
 var swapping := false
 var _swap_t := 0.0
 var _swap_to := RIFLE
 var _swap_pose := 0.0
-var _ammo_of := [0, 0, 0]       ## each gun keeps its own magazine
-var _cool_of := [0.0, 0.0, 0.0]   ## each gun keeps its own cooldown (holstered ones keep cooling)
+var _ammo_of := [0, 0, 0, 0]     ## each gun keeps its own magazine
+var _cool_of := [0.0, 0.0, 0.0, 0.0]   ## each gun keeps its own cooldown (holstered ones keep cooling)
 var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
@@ -107,7 +109,13 @@ func _ready() -> void:
 	rifle_stats = stats
 	if stats != null:
 		ammo = stats.magazine_size
-		_ammo_of = [stats.magazine_size, shotgun_stats.magazine_size if shotgun_stats != null else 0, rail_stats.magazine_size if rail_stats != null else 0]
+		_ammo_of = [stats.magazine_size, shotgun_stats.magazine_size if shotgun_stats != null else 0, rail_stats.magazine_size if rail_stats != null else 0, 0]
+	sword_stats = WeaponStats.new()
+	sword_stats.ads_enabled = false
+	sword_stats.magazine_enabled = false
+	sword_stats.crosshair = 3
+	for k: String in ["spread_first", "spread_max", "spread_air", "spread_move"]:
+		sword_stats.set(k, 0.0)
 	_build_shotgun_model()
 	_build_rail_model()
 	set_physics_process(player != null and stats != null)
@@ -129,6 +137,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			switch_to(SHOTGUN)
 		elif k.physical_keycode == KEY_3:
 			switch_to(RAIL)
+		elif k.physical_keycode == KEY_4:
+			switch_to(SWORD)
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		var step := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
@@ -136,18 +146,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		switch_to(owned[posmod(at + step, owned.size())])
 
 
-## The guns you carry right now, in slot order (the rifle always).
+## The weapons you carry right now, in slot order (the rifle always, unless it's sword only).
 func loadout() -> Array[int]:
+	var sw: Sword = player.sword if player != null else null
+	if sw != null and sw.enabled and sw.sword_only:
+		var only: Array[int] = [SWORD]
+		return only
 	var out: Array[int] = [RIFLE]
 	if shotgun_enabled and shotgun_stats != null:
 		out.append(SHOTGUN)
 	if rail_enabled and rail_stats != null:
 		out.append(RAIL)
+	if sw != null and sw.enabled:
+		out.append(SWORD)
 	return out
 
 
 func stats_of(w: int) -> WeaponStats:
-	return [rifle_stats, shotgun_stats, rail_stats][w]
+	return [rifle_stats, shotgun_stats, rail_stats, sword_stats][w]
 
 
 ## Start putting this gun away and raising the other one.
@@ -206,6 +222,8 @@ func _show_model(w: int) -> void:
 		_shotgun_parts.visible = w == SHOTGUN
 	if _rail_parts != null:
 		_rail_parts.visible = w == RAIL
+	if w == SWORD:   # the whole gun model hides (_process); the Sword draws itself
+		return
 	muzzle.position.z = [_rifle_muzzle_z, -0.66, -0.86][w]
 	muzzle.position.y = [0.03, 0.02, 0.03][w]
 	var body := model.get_node_or_null("Body") as MeshInstance3D
@@ -295,6 +313,9 @@ func _physics_process(delta: float) -> void:
 	_tick_stance(delta)
 	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrunning:   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
+	if weapon == SWORD:   # the Sword node handles the mouse buttons
+		_fire_buffer_t = 0.0
+		return
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -439,7 +460,7 @@ func _process(delta: float) -> void:
 		var full_pulse := 1.0 + sin(Time.get_ticks_msec() * 0.03) * 0.5 if charge >= 1.0 else 1.0
 		_coil_mat.emission_energy_multiplier = charge * 3.0 * full_pulse
 	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.
-	model.visible = not (stats != null and stats.ads_scope and aim_amount >= 0.95)
+	model.visible = not (stats != null and stats.ads_scope and aim_amount >= 0.95) and weapon != SWORD
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-18.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * delta))
 	_flash_time -= delta

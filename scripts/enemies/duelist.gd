@@ -391,12 +391,17 @@ func _player_countering() -> bool:
 	var p := _player()
 	if p == null:
 		return false
-	var melee: Node = p.get("melee")
-	if melee == null or not bool(melee.get("enabled")) or float(melee.get("since_punch")) > counter_window:
-		return false
 	var cam: Node3D = p.get("camera")
 	var to := (Combat.center(self) - cam.global_position).normalized()
-	return to.dot(-cam.global_basis.z) >= float(melee.get("cone")) * 0.8
+	var facing := to.dot(-cam.global_basis.z)
+	var melee: Node = p.get("melee")
+	if melee != null and bool(melee.get("enabled")) and float(melee.get("since_punch")) <= counter_window \
+			and facing >= float(melee.get("cone")) * 0.8:
+		return true
+	# A sword slash counts as a punch (its cut is wider, so its own arc decides).
+	var sword: Node = p.get("sword")
+	return sword != null and bool(sword.call("in_hand")) and float(sword.get("since_swing")) <= counter_window \
+		and facing >= maxf(float(sword.get("arc")), 0.3)
 
 
 func _countered() -> void:

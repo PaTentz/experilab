@@ -140,6 +140,7 @@ var invert_y_setting := false
 @onready var gun: Gun = $Head/CameraRig/Gun
 @onready var melee: Melee = $Head/CameraRig/Melee
 var grapple: Grapple   ## built in _ready (hold Q)
+var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
@@ -213,6 +214,10 @@ func _ready() -> void:
 	interactor.name = "Interactor"
 	interactor.player = self
 	add_child(interactor)
+	sword = Sword.new()
+	sword.name = "Sword"
+	sword.player = self
+	camera.add_child(sword)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -634,6 +639,10 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if _iframes > 0.0:   # Souls rules: dodged through it
 		dodged.emit()
 		return
+	if sword != null:   # the sword's guard takes some (or, timed perfectly, all) of it
+		amount = sword.guard_hit(amount, from_dir, source)
+		if amount <= 0.0:
+			return
 	if is_healing() and hit_cancels_heal:
 		_heal_t = 0.0
 		heal_wasted.emit()
@@ -793,7 +802,7 @@ func _mantle_move(delta: float) -> void:
 ## Top speed for ordinary ground movement right now.
 func max_ground_speed() -> float:
 	var top := run_speed if (not sprint_mode or sprinting) else walk_speed
-	return top * lerpf(1.0, gun.stats.ads_move_mult, gun.aim_amount)
+	return top * lerpf(1.0, gun.stats.ads_move_mult, gun.aim_amount) * (sword.guard_move_mult if sword != null and sword.guarding else 1.0)
 
 
 func can_fire() -> bool:

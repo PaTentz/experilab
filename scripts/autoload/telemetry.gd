@@ -239,7 +239,7 @@ func _bind() -> void:
 			if r.get("crit"):
 				_count("gun_crits"))
 		# Not counted, only remembered for hitch reports.
-		gun.connect("swapped", func(w: int) -> void: _note("swap_" + ["rifle", "shotgun", "rail"][clampi(w, 0, 2)]))
+		gun.connect("swapped", func(w: int) -> void: _note("swap_" + ["rifle", "shotgun", "rail", "sword"][clampi(w, 0, 3)]))
 		gun.connect("shot", func(_a: Vector3, _b: Vector3, hit_target: bool, hit_world: bool) -> void:
 			if hit_target:
 				_note("impact_target")
@@ -255,6 +255,22 @@ func _bind() -> void:
 	if melee != null:
 		melee.connect("punched", func() -> void: _count("punches"))
 		melee.connect("parried", func(n: int) -> void: _count("parries", n); log_event("parry", {"n": n}))
+	var sword: Node = _player.get("sword")
+	if sword != null:
+		sword.connect("swung", func(_step: int, _power: float) -> void: _count("sword_swings"))
+		sword.connect("slashed", func(r: HitResult) -> void:
+			_count("sword_hits")
+			_count("sword_dmg", r.damage))
+		sword.connect("lunged", func() -> void: _count("lunges"))
+		sword.connect("deflected", func(n: int, perfect: bool) -> void:
+			_count("deflects", n)
+			if perfect:
+				_count("perfect_guards")
+				log_event("perfect_guard", {"shots": n}))
+		sword.connect("blocked", func(perfect: bool) -> void:
+			_count("perfect_guards" if perfect else "blocks")
+			if perfect:
+				log_event("perfect_guard", {"shots": 0}))
 	if _boss != null:
 		_boss.connect("attack_started", func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
 		_boss.connect("phase_changed", func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))
