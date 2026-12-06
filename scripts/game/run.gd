@@ -18,11 +18,13 @@ const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL", Mode.MOLTO: "MOLTO
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which arena this run is in (Classic = the practice box)
+var trip := false          ## came through a CIRCUIT door: leaving, dying or restarting goes back there
 @export var countdown := 3.0
 @export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
 @export var turrets_in_fight := false            ## keep the practice turrets around during the fight
 @export var end_restart_delay := 0.8             ## seconds before jump/shoot can restart from the end screen
 @export var end_summary := true                 ## end screen: what hit you, your aim, your moves
+@export var back_after_death := 2.5            ## door trip: seconds after dying before you are back in CIRCUIT
 
 var state := State.SANDBOX
 var time := 0.0            ## fight clock (seconds)
@@ -50,6 +52,9 @@ func _ready() -> void:
 		lab.set("scene_mode", mode)
 		arenas = bool(lab.call("effective_boss_arenas"))
 		lab.set("scene_arenas", int(arenas) if BOSS_ARENAS.has(mode) else -1)   # -1: the switch changes nothing here
+	if Progress.trip_mode >= 0 and Progress.trip_mode != mode:
+		Progress.trip_mode = -1   # picked something else (menu, Lab): not a door trip any more
+	trip = Progress.trip_mode == mode and MODE_BOSS.has(mode)
 	_keep_boss(MODE_BOSS.get(mode, ""))
 	var lv := level_for(mode, arenas)
 	arena = lv[0] if not lv.is_empty() else "Classic"
@@ -67,6 +72,10 @@ func _setup() -> void:
 	if player != null:
 		player.connect("died", _on_player_died)
 	stats.bind(player, boss)
+	if trip:
+		_add_return_door()
+	for d: Node in get_tree().get_nodes_in_group("portals"):
+		d.connect("entered_door", _on_door.bind(d))
 	best = _load_best()
 	if enabled and boss != null and mode != Mode.ARENA and mode != Mode.CIRCUIT:
 		start_warmup()
@@ -112,6 +121,9 @@ func start_fight() -> void:
 
 
 func restart() -> void:
+	if trip:
+		back_to_circuit()
+		return
 	var fx := get_node_or_null("/root/Fx")
 	if fx != null:
 		fx.call("clear")
@@ -151,6 +163,7 @@ func _on_boss_defeated() -> void:
 	if state != State.FIGHT:
 		return
 	var lab := get_node_or_null("/root/Lab")
+	Progress.mark_beaten(boss_label())
 	tweaked = lab != null and not (lab.call("tweaked") as Array).is_empty()
 	new_best = not tweaked and (best < 0.0 or time < best)
 	if new_best:
@@ -168,6 +181,10 @@ func _on_player_died() -> void:
 		boss.set("active", false)
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
 	_end(State.LOST)
+	if trip:   # died on a door trip: back to CIRCUIT after a moment
+		get_tree().create_timer(back_after_death).timeout.connect(func() -> void:
+			if is_inside_tree() and state == State.LOST:
+				back_to_circuit())
 
 
 func _end(s: State) -> void:
@@ -259,6 +276,13 @@ func _build_level(level_name: String, path: String) -> void:
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
 		p.set("_spawn", p.global_transform)
+		var back := level.find_child(Progress.return_to, false, false) as Node3D if Progress.return_to != "" and mode == Mode.CIRCUIT else null
+		if back != null and back.has_method("exit_point"):   # back from a boss door: out of that door
+			p.global_position = back.call("exit_point")
+			p.rotation.y = back.call("exit_yaw")
+			p.reset_physics_interpolation()
+		if mode == Mode.CIRCUIT:
+			Progress.return_to = ""
 
 
 func _clear_group(group: String) -> void:
@@ -298,3 +322,49 @@ static func format_time(t: float) -> String:
 ## Bests are kept per boss and arena: a new arena is a new fight.
 func _best_key() -> String:
 	return boss_label() if arena == "Classic" else "%s @ %s" % [boss_label(), arena]
+
+
+# ---------------------------------------------------------------- doors (CIRCUIT <-> bosses)
+
+## A door was walked into: CIRCUIT -> that boss (remember the door), or back to CIRCUIT.
+func _on_door(target: int, door: Node) -> void:
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null:
+		tel.call("log_event", "door", {"from": arena.to_lower(), "to": target, "door": String(door.name)})
+	if mode == Mode.CIRCUIT:
+		Progress.trip_mode = target
+		Progress.return_to = door.name
+		_go_mode(target)
+	else:
+		back_to_circuit()
+
+
+## Leave a door trip: the boss fight is dropped (fresh next time), CIRCUIT reloads.
+func back_to_circuit() -> void:
+	Progress.trip_mode = -1
+	_go_mode(Mode.CIRCUIT)
+
+
+func _go_mode(m: int) -> void:
+	var fx := get_node_or_null("/root/Fx")
+	if fx != null:
+		fx.call("clear")
+	var lab := get_node_or_null("/root/Lab")
+	if lab != null:
+		lab.call("choose_mode", m)   # a different mode: the Lab restarts the scene into it
+	if lab == null or int(lab.get("scene_mode")) == m:
+		get_node("/root/Transition").call("reload")
+
+
+## The way back on a door trip: a door just behind where you start.
+func _add_return_door() -> void:
+	var door: Area3D = load("res://scripts/levels/portal.gd").new()
+	door.name = "DoorBack"
+	door.set("target_mode", Mode.CIRCUIT)
+	door.set("title", "back to circuit")
+	door.set("color", Color(0.4, 0.95, 1.0))
+	door.set("exit_distance", 3.5)
+	get_parent().add_child(door)
+	var at := player.global_position if player != null else Vector3(0, 0, 34)
+	door.global_position = Vector3(at.x, 0.0, at.z) + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)
+	door.rotation.y = (player.rotation.y if player != null else 0.0) + PI   # its front (+Z) faces you

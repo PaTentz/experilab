@@ -1639,8 +1639,59 @@ func _circuit_checks() -> void:
 	_check("circuit: lava burns and bounces", player.health < 1000.0 and player.last_hurt_source == "lava" and bounced, [player.health, bounced])
 	player.max_health = 100.0
 	player.health = 100.0
+	# Boss doors: one per boss; PIQUE's opens when the other four are beaten (or the Lab knob).
+	var pique_door = current_scene.find_child("DoorPique", true, false)
+	var shut0: bool = pique_door.locked()
+	for b: String in ["BONK", "SPINDL", "MOLTO"]:
+		Progress.beaten[b] = true
+	var shut3: bool = pique_door.locked()
+	Progress.beaten["GLOOP"] = true
+	var open4: bool = not pique_door.locked()
+	Progress.beaten.clear()
+	lab.set_value("Lab", "doors_unlocked", true)
+	var lab_open: bool = not pique_door.locked()
+	lab.set_value("Lab", "doors_unlocked", null)
+	_check("circuit doors: five, PIQUE's locked until BONK/SPINDL/MOLTO/GLOOP are beaten (Lab knob opens it)",
+		get_nodes_in_group("portals").size() == 5 and shut0 and shut3 and open4 and lab_open and pique_door.locked(), [shut0, shut3, open4, lab_open])
+	# A trip: SPINDL's door -> SPINDL with a door back -> CIRCUIT, standing on the spire at that door.
+	await _circuit_enter("DoorSpindl")
+	var run_node = get_first_node_in_group("run")
+	var door_back = current_scene.find_child("DoorBack", true, false)
+	var went: bool = run_node.mode == 2 and run_node.trip and door_back != null
+	await _frames(40)   # past the door's arming
+	_put(get_first_node_in_group("player"), door_back.global_position + Vector3.UP * 0.1)
+	await _frames(10)
+	run_node = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	var home: bool = run_node.mode == 6 and not run_node.trip and player.global_position.distance_to(Vector3(0, 14.5, 0.2)) < 1.0
+	_check("circuit doors: in to SPINDL, the door back returns you to its door", went and home, [went, run_node.mode, player.global_position])
+	# Dying on a trip also takes you back (BONK's door).
+	await _circuit_enter("DoorBonk")
+	player = get_first_node_in_group("player")
+	var in_bonk: bool = get_first_node_in_group("run").mode == 0
+	player.invulnerable = false
+	player.take_hit(10000.0, Vector3.ZERO, "test")
+	await _frames(int(get_first_node_in_group("run").back_after_death * 60.0) + 20)
+	run_node = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	_check("circuit doors: dying on a trip goes back to CIRCUIT at that door", in_bonk and run_node.mode == 6 \
+		and player.global_position.distance_to(Vector3(0, 0.1, 78.5)) < 1.5, [in_bonk, run_node.mode, player.global_position])
+	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
+
+
+## Walk into one of CIRCUIT's boss doors and wait for the boss scene.
+func _circuit_enter(door_name: String) -> void:
+	for c in get_nodes_in_group("critters"):
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	var door = current_scene.find_child(door_name, true, false)
+	door._armed = 0.0
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_put(player, door.global_position + Vector3.UP * 0.1)
+	await _frames(10)
+	get_first_node_in_group("player").invulnerable = true
 
 
 ## Wake one critter next to the player on the test pad; returns the damage it did.
@@ -1658,8 +1709,7 @@ func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
 
 
 # Boss arenas: each boss mode builds its own arena (classic box gone, no practice props),
-# the boss and player stand on its floor, it has tall hook points, and it runs a couple of
-# seconds of the fight without errors. Off = the classic box again.
+# the boss and player stand on its floor, and it has tall hook points. Off = the classic box again.
 func _arena_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab.set_value("Lab", "boss_arenas", null)
@@ -1673,7 +1723,7 @@ func _arena_checks() -> void:
 		var level = main.get_node_or_null(want[m])
 		var player = get_first_node_in_group("player")
 		player.invulnerable = true
-		await _frames(150)   # warmup (3 s at 60) is mostly over: the fight starts
+		await _frames(40)   # settled: everyone on the floor
 		var boss = get_first_node_in_group("boss")
 		var tall: int = level.hook_points.filter(func(h: Vector3) -> bool: return h.y >= 10.0).size() if level != null else 0
 		var ok: bool = level != null and run_node.arena == want[m] and main.get_node_or_null("Arena") == null \

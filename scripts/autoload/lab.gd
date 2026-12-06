@@ -33,6 +33,12 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		if scene_arenas >= 0 and int(v) != scene_arenas:
 			_restart_scene.call_deferred()
 
+@export var doors_unlocked := false:   ## CIRCUIT: every boss door opens (PIQUE needs the other four beaten otherwise)
+	set(v):
+		doors_unlocked = v
+		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
+			d.call("_refresh")
+
 @export_group("Lab")
 @export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
 @export var pause_when_open := true

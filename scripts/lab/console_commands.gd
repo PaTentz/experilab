@@ -47,8 +47,9 @@ func _register() -> void:
 		[cmd_boss, "boss", "Boss: boss <attack> forces an attack (tab lists them), boss on|off toggles its AI, boss hp <0-100> sets health %"],
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
-		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | arena (restarts)"],
+		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | circuit | arena (restarts)"],
 		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
+		[cmd_progress, "progress", "Bosses beaten (opens PIQUE's door in CIRCUIT): progress | progress reset"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -299,7 +300,7 @@ func cmd_mark(note: String = "") -> void:
 func cmd_mode(what: String) -> void:
 	var modes := {"bonk": 0, "boss": 0, "arena": 1, "spindl": 2, "molto": 3, "gloop": 4, "pique": 5, "duelist": 5, "circuit": 6}
 	if not modes.has(what):
-		_err("Use: mode bonk | spindl | molto | gloop | pique | arena")
+		_err("Use: mode bonk | spindl | molto | gloop | pique | circuit | arena")
 		return
 	_lab().set_value("Lab", "play_mode", modes[what])
 	_out("Playing: %s" % what)
@@ -321,3 +322,14 @@ func cmd_sound(sound_name: String) -> void:
 		return
 	sfx.call("play", sound_name)
 	_out("♪ %s" % sound_name)
+
+
+func cmd_progress(what := "") -> void:
+	if what == "reset":
+		Progress.reset()
+		for d: Node in get_tree().get_nodes_in_group("portals"):
+			d.call("_refresh")
+		_out("Progress cleared: PIQUE's door is locked again")
+		return
+	var done: Array = Progress.PIQUE_NEEDS.filter(func(b: String) -> bool: return Progress.has_beaten(b))
+	_out("Beaten: %s  (PIQUE's door: %d/%d)" % [", ".join(done) if not done.is_empty() else "none", done.size(), Progress.PIQUE_NEEDS.size()])

@@ -54,6 +54,7 @@ func _lab_stats(on: bool) -> void:
 
 ## Start this fight (a Lab play_mode id).
 func play(mode: int) -> void:
+	Progress.clear_trip()   # from the menu: a straight fight, not a door trip
 	var lab := get_node_or_null("/root/Lab")
 	if lab != null:
 		lab.call("choose_mode", mode)

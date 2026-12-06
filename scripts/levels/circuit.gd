@@ -30,6 +30,7 @@ func _ready() -> void:
 	spawn = Vector3(0, 0.1, 30)   # facing north (-Z), at the spire
 	super._ready()
 	_enemies()
+	_doors()
 
 
 # ---------------------------------------------------------------- layout
@@ -220,3 +221,40 @@ func _physics_process(delta: float) -> void:
 
 func in_lava(p: Vector3) -> bool:
 	return LAVA_RECT.has_point(Vector2(p.x, p.z)) and p.y < 0.3
+
+
+# ---------------------------------------------------------------- boss doors
+
+## One door per boss, each tucked where only that district's move gets you. Walk in:
+## that boss. PIQUE's opens once the other four are beaten (lights on its lintel).
+##   BONK    south-middle room of the close quarters: slide a vent or drop through a skylight
+##   SPINDL  on the spire cap, 14 m up: grapple
+##   MOLTO   on the lava overlook, 8 m up: cross the lava, grapple or blast up
+##   GLOOP   a nook at the bottom of the canyon pit: drop in instead of wallrunning over
+##   PIQUE   on the snipers' balcony at the far end of the rail lane
+func _doors() -> void:
+	# The canyon pit gets side walls (it was open underneath) and a roofed nook.
+	block(-77, -7, -27, -47, 0, -26, WALL)
+	block(-77, -7, -27, -76, 0, 37, WALL)
+	block(-48, -7, -27, -47, -1, 37, WALL)
+	block(-77, -7, 36, -47, -1, 37, WALL)
+	block(-76, -1.6, -26, -71, -1.2, -19)
+	_door("DoorBonk", 0, "bonk", Color(1.0, 0.5, 0.7), Vector3(0, 0, 81.5), PI)
+	_door("DoorSpindl", 2, "spindl", Color(0.3, 0.95, 1.0), Vector3(0, 14.4, -1.4), 0.0, 1.6)
+	_door("DoorMolto", 3, "molto", Color(1.0, 0.55, 0.2), Vector3(83, 8, 40), PI)
+	_door("DoorGloop", 4, "gloop", Color(0.45, 1.0, 0.5), Vector3(-75.3, -6, -22), PI * 0.5, 2.5)
+	_door("DoorPique", 5, "pique", Color(1.0, 0.85, 0.3), Vector3(82, 5, -80.5), 0.0, 3.0, true)
+
+
+func _door(door_name: String, target: int, label: String, c: Color, at: Vector3, yaw: float, exit := 3.0, needs_four := false) -> Portal:
+	var d := Portal.new()
+	d.name = door_name
+	d.target_mode = target
+	d.title = label
+	d.color = c
+	d.exit_distance = exit
+	d.needs_pique_four = needs_four
+	add_child(d)
+	d.position = at
+	d.rotation.y = yaw
+	return d

@@ -1,0 +1,68 @@
+class_name Progress
+extends RefCounted
+## What the player has done, kept between scenes (static) and between sessions
+## (user://progress.json): which bosses were beaten at least once, and the CIRCUIT door
+## trip in progress (which door you walked into, so you come back out of it).
+## No file I/O when the game runs with --lab-defaults (tests).
+
+const PATH := "user://progress.json"
+const PIQUE_NEEDS := ["BONK", "SPINDL", "MOLTO", "GLOOP"]   ## beat these to open PIQUE's door
+
+static var beaten := {}          ## boss name -> true
+static var trip_mode := -1       ## boss mode reached through a CIRCUIT door (-1 = not on a trip)
+static var return_to := ""       ## CIRCUIT door to come back out of
+static var _loaded := false
+
+
+static func _files() -> bool:
+	return not OS.get_cmdline_user_args().has("--lab-defaults")
+
+
+static func load_once() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	if not _files() or not FileAccess.file_exists(PATH):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if data is Dictionary and data.get("beaten") is Array:
+		for b: Variant in data["beaten"]:
+			beaten[String(b)] = true
+
+
+static func has_beaten(boss: String) -> bool:
+	load_once()
+	return beaten.has(boss)
+
+
+static func mark_beaten(boss: String) -> void:
+	load_once()
+	if boss == "" or beaten.has(boss):
+		return
+	beaten[boss] = true
+	_save()
+
+
+## How many of PIQUE's four are beaten.
+static func pique_count() -> int:
+	load_once()
+	return PIQUE_NEEDS.filter(func(b: String) -> bool: return beaten.has(b)).size()
+
+
+static func reset() -> void:
+	load_once()
+	beaten.clear()
+	_save()
+
+
+static func clear_trip() -> void:
+	trip_mode = -1
+	return_to = ""
+
+
+static func _save() -> void:
+	if not _files():
+		return
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"beaten": beaten.keys()}, "  "))
