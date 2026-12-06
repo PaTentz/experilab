@@ -104,13 +104,13 @@ func _draw() -> void:
 	# --- clock (the end screen has its own time line)
 	var ended := _run.state == Run.State.WON or _run.state == Run.State.LOST
 	var clock := Run.format_time(_run.time)
-	if not (ended and _run.end_summary):
-		_text_c(font, Vector2(cx, bar.end.y + 34), clock, 26, Color(1, 1, 1, 0.95))
-	if _run.best >= 0.0 and not (ended and _run.end_summary):
-		_text_c(font, Vector2(cx, bar.end.y + 54), "best " + Run.format_time(_run.best), 14, Color(1, 1, 1, 0.6))
+	if not (ended and _run.end_summary):   # small, top-left corner: out of the way
+		_text(font, Vector2(24.0, 32.0), clock, 17, Color(1, 1, 1, 0.85))
+		if _run.best >= 0.0:
+			_text(font, Vector2(24.0, 50.0), "best " + Run.format_time(_run.best), 12, Color(1, 1, 1, 0.55))
 
 	if not ended:
-		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 66.0, bar.size.x, 9.0))
+		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 24.0, bar.size.x, 9.0))
 
 	# --- countdown
 	if _run.state == Run.State.WARMUP:
