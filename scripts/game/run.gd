@@ -21,6 +21,7 @@ var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scen
 @export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
 @export var turrets_in_fight := false            ## keep the practice turrets around during the fight
 @export var end_restart_delay := 0.8             ## seconds before jump/shoot can restart from the end screen
+@export var end_summary := true                 ## end screen: what hit you, your aim, your moves
 
 var state := State.SANDBOX
 var time := 0.0            ## fight clock (seconds)
@@ -29,6 +30,7 @@ var best := -1.0           ## best time for this boss before this run
 var new_best := false
 var boss: Node3D
 var player: Node3D
+var stats := RunStats.new()   ## this run's numbers (end-of-run summary)
 
 var _end_t := 0.0
 var _parked: Array[Node] = []     ## practice stuff taken out of the tree during the fight
@@ -55,6 +57,7 @@ func _setup() -> void:
 		boss.connect("defeated", _on_boss_defeated)
 	if player != null:
 		player.connect("died", _on_player_died)
+	stats.bind(player, boss)
 	best = _load_best()
 	if enabled and boss != null and mode != Mode.ARENA:
 		start_warmup()
@@ -85,6 +88,7 @@ func start_warmup() -> void:
 	new_best = false
 	if player != null:
 		player.set("respawn_on_death", false)
+	stats.reset()
 	_set_state(State.WARMUP)
 
 
@@ -92,6 +96,7 @@ func start_fight() -> void:
 	_park_practice()
 	if boss != null:
 		boss.set("active", true)
+	stats.counting(true)
 	_set_state(State.FIGHT)
 	countdown_tick.emit(0)
 
@@ -154,6 +159,7 @@ func _on_player_died() -> void:
 
 
 func _end(s: State) -> void:
+	stats.counting(false)
 	_end_t = 0.0
 	_clear_group("projectiles")
 	_clear_group("hazards")

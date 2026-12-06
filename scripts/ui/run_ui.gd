@@ -92,10 +92,12 @@ func _draw() -> void:
 		if bool(_run.boss.call("is_open")):
 			_text(font, Vector2(pb.end.x + 10.0, pb.end.y + 3.0), "OPEN!", 14, Color(1.0, 0.9, 0.4, 0.95))
 
-	# --- clock
+	# --- clock (the end screen has its own time line)
+	var ended := _run.state == Run.State.WON or _run.state == Run.State.LOST
 	var clock := Run.format_time(_run.time)
-	_text_c(font, Vector2(cx, bar.end.y + 34), clock, 26, Color(1, 1, 1, 0.95))
-	if _run.best >= 0.0:
+	if not (ended and _run.end_summary):
+		_text_c(font, Vector2(cx, bar.end.y + 34), clock, 26, Color(1, 1, 1, 0.95))
+	if _run.best >= 0.0 and not (ended and _run.end_summary):
 		_text_c(font, Vector2(cx, bar.end.y + 54), "best " + Run.format_time(_run.best), 14, Color(1, 1, 1, 0.6))
 
 	# --- countdown
@@ -108,22 +110,95 @@ func _draw() -> void:
 
 	# --- end screen
 	if _run.state == Run.State.WON or _run.state == Run.State.LOST:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 if not _run.end_summary else 0.55))
 		var won := _run.state == Run.State.WON
 		var title := "%s DOWN!" % _run.boss_label() if won else "YOU GOT BONKED"
 		var col := Color(1.0, 0.85, 0.3) if won else Color(1.0, 0.35, 0.45)
-		_text_c(font, Vector2(cx, size.y * 0.38), title, 72, col)
+		var top := size.y * (0.2 if _run.end_summary else 0.38)
+		_text_c(font, Vector2(cx, top), title, 46 if _run.end_summary else 72, col)
+		var sub := ""
 		if won:
-			_text_c(font, Vector2(cx, size.y * 0.38 + 64), Run.format_time(_run.time), 48, Color.WHITE)
+			sub = Run.format_time(_run.time)
 			if _run.new_best:
-				_text_c(font, Vector2(cx, size.y * 0.38 + 104), "NEW BEST!", 28, Color(0.4, 1.0, 0.6))
+				sub += " · new best!"
 			elif _run.best >= 0.0:
-				_text_c(font, Vector2(cx, size.y * 0.38 + 104), "best " + Run.format_time(_run.best), 22, Color(1, 1, 1, 0.7))
+				sub += " · best " + Run.format_time(_run.best)
 		else:
-			var left := int(round(_shown_frac * 100.0))
-			_text_c(font, Vector2(cx, size.y * 0.38 + 60), "boss had %d%% left · %s" % [left, Run.format_time(_run.time)], 26, Color.WHITE)
+			sub = "boss had %d%% left · %s" % [int(round(_shown_frac * 100.0)), Run.format_time(_run.time)]
+		_text_c(font, Vector2(cx, top + 36), sub, 17, Color(0.4, 1.0, 0.6) if won and _run.new_best else Color.WHITE)
+		var next_y := top + 130.0
+		if _run.end_summary:
+			next_y = _draw_summary(font, Vector2(cx, top + 58)) + 28.0
 		if _run._end_t >= _run.end_restart_delay:
-			_text_c(font, Vector2(cx, size.y * 0.38 + 150), "SPACE / CLICK to go again", 22, Color(1, 1, 1, 0.85))
+			_text_c(font, Vector2(cx, next_y), "space / click to go again", 14, Color(1, 1, 1, 0.8))
+
+
+## The end-of-run summary: aim, what hurt you, moves, one tip. Returns the bottom y.
+func _draw_summary(font: Font, at: Vector2) -> float:
+	var s: RunStats = _run.stats
+	var rows := []   # [label, value, note] or ["#", header] or ["~", free text]
+	rows.append(["#", "your aim"])
+	var pct := func(a: int, b: int) -> String: return "%d%%" % roundi(100.0 * a / b) if b > 0 else "-"
+	rows.append(["hit rate", pct.call(s.hits, s.shots), "%d of %d shots" % [s.hits, s.shots]])
+	rows.append(["weak-spot hits", pct.call(s.crits, s.hits), "of your hits"])
+	if s.guarded > 0:
+		rows.append(["blocked hits", pct.call(s.guarded, s.hits), "weak damage (guard / armor)"])
+	rows.append(["damage dealt", "%d" % roundi(s.dmg_dealt), ""])
+	rows.append(["#", "what hurt you"])
+	var hs := s.hurt_sorted()
+	if hs.is_empty():
+		rows.append(["~", "nothing. clean run!"])
+	for h: Array in hs.slice(0, 4):
+		rows.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
+	var mv: Array[String] = []
+	for k: String in ["dashes", "grapples", "hook punches", "parries", "air jumps", "slams", "heals", "dodges"]:
+		if s.move_count(k) > 0:
+			mv.append("%s %d" % [k, s.move_count(k)])
+	if not mv.is_empty():
+		rows.append(["#", "your moves"])
+		for i in range(0, mv.size(), 4):
+			rows.append(["~", "  ·  ".join(mv.slice(i, i + 4))])
+	var tip := s.tip()
+	if tip != "":
+		rows.append(["#", "tip"])
+		rows.append(["~", tip])
+
+	const LINE := 16.0
+	const COL := 150.0   # value column (right edge)
+	var w := 330.0      # grows to fit the widest line
+	for r: Array in rows:
+		if r[0] == "~":
+			w = maxf(w, font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 40.0)
+		elif r[0] != "#":
+			w = maxf(w, COL + 52.0 + font.get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+	var h := 0.0
+	for r: Array in rows:
+		h += LINE + (6.0 if r[0] == "#" and h > 0.0 else 0.0)
+	var box := Rect2(at.x - w * 0.5, at.y, w, h + 16.0)
+	draw_rect(box, Color(0.05, 0.03, 0.1, 0.86))
+	var x0 := box.position.x + 14.0
+	var y := box.position.y + 8.0
+	var dim := Color(1, 1, 1, 0.55)
+	for r: Array in rows:
+		if r[0] == "#":
+			if y > box.position.y + 9.0:
+				y += 6.0
+			y += LINE
+			_plain(font, Vector2(x0, y), r[1], 10, Color(1.0, 0.85, 0.3, 0.9))
+		elif r[0] == "~":
+			y += LINE
+			_plain(font, Vector2(x0 + 6.0, y), r[1], 11, Color(1, 1, 1, 0.85))
+		else:
+			y += LINE
+			_plain(font, Vector2(x0 + 6.0, y), r[0], 12, Color(1, 1, 1, 0.9))
+			var vw := font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			_plain(font, Vector2(x0 + COL - vw, y), r[1], 12, Color.WHITE)
+			_plain(font, Vector2(x0 + COL + 14.0, y), r[2], 10, dim)
+	return box.end.y
+
+
+func _plain(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
+	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
 
 
 func _text(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:

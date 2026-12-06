@@ -504,8 +504,19 @@ func _run_checks(main, player) -> void:
 	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
 	await _frames(30)
 	_check("run clock ticks", run.time > 0.3, run.time)
-	player.take_hit(9999.0, Vector3.FORWARD)
+	# End-of-run summary numbers: count during the fight only.
+	var hr := HitResult.new()
+	hr.crit = true
+	player.gun.fired.emit()
+	player.gun.fired.emit()
+	player.gun.hit_confirmed.emit(hr)
+	player.take_hit(10.0, Vector3.FORWARD, "test poke")
+	player.take_hit(9999.0, Vector3.FORWARD, "test poke")
 	await _frames(2)
+	player.gun.fired.emit()   # after the end: not counted
+	var st = run.stats
+	_check("run summary: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
+		and st.hurt_sorted()[0][0] == "test poke" and st.hurt_sorted()[0][2] == 2, [st.shots, st.hits, st.crits, st.hurt])
 	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
 	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
 
