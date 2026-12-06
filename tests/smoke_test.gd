@@ -97,17 +97,31 @@ func _initialize() -> void:
 	Input.action_press("move_forward")
 	Input.action_press("jump")   # held, like a player reaching for a ledge
 	var did_mantle := false
+	var nod := 0.0
+	var lift := 0.0
+	var tuck := 0.0
+	var mantle_sounds := [0]
+	var count_mantle := func() -> void: mantle_sounds[0] += 1
+	player.mantled.connect(count_mantle)
 	for i in 70:
 		await physics_frame
 		if i == 25:
 			Input.action_release("jump")
 		did_mantle = did_mantle or player.mantling
+		nod = minf(nod, player.camera.mantle_pitch)
+		lift = maxf(lift, player.camera.mantle_pitch)
+		tuck = maxf(tuck, player.gun.mantle_pose)
 		if did_mantle and not player.mantling:
 			break
+	player.mantled.disconnect(count_mantle)
 	Input.action_release("move_forward")
 	player.velocity = Vector3.ZERO
 	await _frames(5)
 	_check("mantle onto ledge", did_mantle and player.global_position.y > 2.15 and player.is_on_floor(), player.global_position)
+	await _frames(15)
+	_check("mantle feel: view nods down then up, gun tucks away, all settle back after",
+		nod < -0.03 and lift > 0.005 and tuck > 0.5 and mantle_sounds[0] == 1 and absf(player.camera.mantle_pitch) < 0.005 and player.gun.mantle_pose < 0.05,
+		[nod, lift, tuck, mantle_sounds[0], player.camera.mantle_pitch, player.gun.mantle_pose])
 	# Slam: dive from 6 m next to a target, hold slide -> damage + fast slide out
 	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
 	root.add_child(dummy)

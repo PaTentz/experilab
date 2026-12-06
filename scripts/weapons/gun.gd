@@ -93,6 +93,7 @@ var reload_jammed := false
 var perfect_buff := 0.0         ## seconds of perfect-reload damage boost left
 var _reload_duration := 1.0
 var _reload_pose := 0.0
+var mantle_pose := 0.0          ## 0..1: how far the gun is tucked away for a ledge climb
 
 
 func _ready() -> void:
@@ -405,6 +406,9 @@ func _process(delta: float) -> void:
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 	var steady := 1.0 - aim_amount * 0.85
 	_reload_pose = lerpf(_reload_pose, 1.0 if reloading else 0.0, 1.0 - exp(-14.0 * delta))
+	# Mantle: the gun drops and rolls away (your hand is on the ledge), back up as you come over.
+	var climbing: bool = player.mantling and player.mantle_feel and player.mantle_phase() < 0.7
+	mantle_pose = lerpf(mantle_pose, 1.0 if climbing else 0.0, 1.0 - exp(-22.0 * delta))
 	# Swap: the gun drops out of view and the other comes up (0 -> 1 at the half-way swap -> 0).
 	_swap_pose = 1.0 - absf(2.0 * clampf(_swap_t / maxf(swap_time, 0.01), 0.0, 1.0) - 1.0) if swapping else move_toward(_swap_pose, 0.0, delta * 8.0)
 	_pump = maxf(_pump - delta / 0.45, 0.0)
@@ -438,7 +442,7 @@ func _process(delta: float) -> void:
 	var dash_back := player.dash_flash * 0.1
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
 	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
-	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose
+	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose + Vector3(0.05 * player.mantle_side, -0.22, 0.1) * mantle_pose
 	model.position = model.position.lerp(target, 1.0 - exp(-20.0 * delta))
 
 	# Kick pitches up, lags behind turns, tilts into strafes / slides / wall-runs
@@ -450,8 +454,9 @@ func _process(delta: float) -> void:
 	roll += _reload_pose * (0.5 + sin(reload_progress * TAU * 2.0) * 0.1)
 	if player.wallrunning:
 		roll += -player.wall_normal.dot(player.global_basis.x) * 0.2
+	roll += mantle_pose * 0.45 * player.mantle_side
 	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, 1.0 - exp(-12.0 * delta))
-	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6 - _swap_pose * 0.9
+	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6 - _swap_pose * 0.9 - mantle_pose * 0.5
 	model.rotation.y = lerpf(model.rotation.y, -_sway.x * 2.0, 1.0 - exp(-15.0 * delta))
 	model.rotation.z = lerpf(model.rotation.z, roll, 1.0 - exp(-10.0 * delta))
 

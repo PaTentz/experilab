@@ -49,6 +49,8 @@ var _fov_punch_target := 0.0
 var _yaw_accum := 0.0
 var _carve := 0.0
 var _roll := 0.0
+var mantle_pitch := 0.0   ## view nod while climbing a ledge (the test reads it)
+var _mantle_roll := 0.0
 var _recoil_pitch := 0.0
 var _recoil_yaw := 0.0
 var _recoil_hold := 0.0
@@ -100,6 +102,18 @@ func _process(delta: float) -> void:
 		tilt += -player.wall_normal.dot(player.global_basis.x) * deg_to_rad(wallrun_tilt_deg)
 	_roll = lerpf(_roll, tilt, 1.0 - exp(-10.0 * delta))
 
+	# Mantle: look down at the grab, up a little as you come over the top, roll toward
+	# the climbing hand. Offsets only: where you aim never moves.
+	var want_pitch := 0.0
+	var want_roll := 0.0
+	if player.mantling and player.mantle_feel:
+		var mt := player.mantle_phase()
+		var wave := -sin(TAU * mt)   # down first half, up second half
+		want_pitch = deg_to_rad(player.mantle_nod_deg) * (wave if wave < 0.0 else wave * 0.4)
+		want_roll = deg_to_rad(player.mantle_roll_deg) * sin(PI * mt) * player.mantle_side
+	mantle_pitch = lerpf(mantle_pitch, want_pitch, 1.0 - exp(-28.0 * delta))
+	_mantle_roll = lerpf(_mantle_roll, want_roll, 1.0 - exp(-28.0 * delta))
+
 	# Recoil: barely recovers while firing, snaps back when you stop
 	_recoil_hold -= delta
 	var rec := recoil_recover_firing if _recoil_hold > 0.0 else recoil_recover
@@ -117,9 +131,9 @@ func _process(delta: float) -> void:
 	v_offset = sy * shake_offset
 
 	var euler := Vector3(
-		head.rotation.x + _recoil_pitch + sy * shake_angle,
+		head.rotation.x + _recoil_pitch + mantle_pitch + sy * shake_angle,
 		player.rotation.y + _recoil_yaw + sx * shake_angle,
-		_roll + sr * shake_roll)
+		_roll + _mantle_roll + sr * shake_roll)
 	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip, 0.0)
 	global_transform = Transform3D(Basis.from_euler(euler), origin)
 

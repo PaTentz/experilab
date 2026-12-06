@@ -86,6 +86,9 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var mantle_min_height := 0.25    ## lower than this you just step/jump over
 @export var mantle_time := 0.24
 @export var mantle_exit_speed := 7.0     ## at least this much forward speed when you come over the top
+@export var mantle_feel := true          ## the camera nods and rolls, the gun drops out of the way, a grab sound (off = just a small dip)
+@export var mantle_nod_deg := 7.0        ## camera looks down at the grab, then up a little as you come over
+@export var mantle_roll_deg := 6.0       ## camera roll during the climb (alternates sides, like left hand / right hand)
 
 @export_group("Slam")
 @export var slam_enabled := true          ## slide key in mid-air
@@ -171,8 +174,10 @@ var _coyote := 0.0
 var _jump_buffer := 0.0
 var _air_jump_ready := false   ## the jump you haven't used since you left the ground
 var _double_ready := false     ## the double jump, refilled on the ground or a wall
+var mantle_side := 1.0         ## which side the climb rolls toward (flips every mantle)
 signal air_jumped
 signal double_jumped
+signal mantled                 ## grabbed a ledge and started climbing
 var _jump_rising := false   ## in a jump that can still be cut short
 var _slide_boost_cd := 0.0
 var _was_on_floor := false
@@ -734,7 +739,14 @@ func _try_mantle(wish: Vector3) -> bool:
 	velocity = Vector3.ZERO
 	wallrunning = false
 	camera.land_impulse(5.0)
+	mantle_side = -mantle_side
+	mantled.emit()
 	return true
+
+
+## 0..1 along the climb while mantling (camera and gun follow it), 0 otherwise.
+func mantle_phase() -> float:
+	return _mantle_t if mantling else 0.0
 
 
 ## Scripted climb: mostly up first, then over the lip.
