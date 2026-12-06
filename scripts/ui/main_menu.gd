@@ -57,7 +57,7 @@ func play(mode: int) -> void:
 	if lab != null:
 		lab.call("choose_mode", mode)
 	if not dry_run:
-		get_tree().change_scene_to_file(GAME)
+		get_node("/root/Transition").call("go", GAME)
 
 
 func _build() -> void:

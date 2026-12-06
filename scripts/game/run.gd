@@ -107,7 +107,7 @@ func restart() -> void:
 	var fx := get_node_or_null("/root/Fx")
 	if fx != null:
 		fx.call("clear")
-	get_tree().reload_current_scene()
+	get_node("/root/Transition").call("reload")
 
 
 func _process(delta: float) -> void:

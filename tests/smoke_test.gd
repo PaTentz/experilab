@@ -844,6 +844,32 @@ func _run_checks(main, player) -> void:
 	_check("restart reloads into countdown", run2 != null and run2 != run and run2.state == 1
 		and root.get_node("Fx").world().get_child_count() == 0, run2.state if run2 else null)
 
+	# Scene changes fade: to black, swap, wait for smooth frames, back in.
+	var tr = root.get_node("Transition")
+	tr.force_fades = true
+	tr.fade_out = 0.05   # short, to keep the test fast
+	tr.fade_in = 0.05
+	tr.max_wait = 0.2
+	var swaps := [0]
+	var count_swap := func() -> void: swaps[0] += 1
+	tr.swapped.connect(count_swap)
+	tr.reload()
+	await _frames(1)
+	var still_old: bool = get_first_node_in_group("run") == run2 and tr.busy()
+	tr.reload()   # a second request while fading doesn't start another fade
+	var started_ms := Time.get_ticks_msec()
+	while tr.busy() and Time.get_ticks_msec() - started_ms < 3000:
+		await process_frame
+	var run_faded = get_first_node_in_group("run")
+	_check("transition: old scene fades out, swaps once, fades back in", still_old and swaps[0] == 1 and not tr.busy()
+		and run_faded != null and run_faded != run2 and not tr.visible, [still_old, swaps[0], tr.phase, Time.get_ticks_msec() - started_ms])
+	tr.swapped.disconnect(count_swap)
+	tr.force_fades = false
+	tr.fade_out = 0.15
+	tr.fade_in = 0.25
+	tr.max_wait = 2.0
+	run2 = run_faded
+
 	# Play mode (Lab PLAY menu): arena = no boss, practice stuff stays; back to boss run.
 	var lab = root.get_node("Lab")
 	lab._set_open(true)   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)

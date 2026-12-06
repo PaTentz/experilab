@@ -207,6 +207,7 @@ func _bind_scene() -> void:
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
 	_add_section("FX", [get_node("/root/Fx")])
+	_add_section("Transition", [get_node_or_null("/root/Transition")])
 	_add_section("Look", [get_node_or_null("/root/Look")])
 	_add_section("Engine", [_engine_settings])
 	_add_section("Sound", [get_node_or_null("/root/Sfx")])
@@ -664,7 +665,7 @@ func _restart_scene() -> void:
 	if fx != null:
 		fx.call("clear")
 	if get_tree().current_scene != null:
-		get_tree().reload_current_scene()
+		get_node("/root/Transition").call("reload")
 
 
 func _own_prop(prop: String) -> Dictionary:
@@ -750,7 +751,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Loadout": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Engine": "Tech", "Debug": "Tech"}
+const TAB_OF := {"Loadout": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

@@ -43,7 +43,7 @@ func open_settings_from_menu() -> void:
 
 func _to_menu() -> void:
 	set_open(false)
-	get_tree().change_scene_to_file(MENU)
+	get_node("/root/Transition").call("go", MENU)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -150,7 +150,7 @@ func _restart() -> void:
 	if run != null:
 		run.call("restart")
 	else:
-		get_tree().reload_current_scene()
+		get_node("/root/Transition").call("reload")
 
 
 func _open_codex() -> void:

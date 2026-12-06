@@ -284,7 +284,7 @@ func cmd_restart() -> void:
 	if run != null:
 		run.call("restart")
 	else:
-		get_tree().reload_current_scene()
+		get_node("/root/Transition").call("reload")
 
 
 func cmd_mark(note: String = "") -> void:

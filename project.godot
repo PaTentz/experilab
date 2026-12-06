@@ -26,6 +26,7 @@ Look="*res://scripts/autoload/look.gd"
 Settings="*res://scripts/autoload/settings.gd"
 Pause="*res://scripts/autoload/pause_menu.gd"
 Codex="*res://scripts/autoload/codex.gd"
+Transition="*res://scripts/autoload/transition.gd"
 LimboConsole="*res://addons/limbo_console/limbo_console.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
