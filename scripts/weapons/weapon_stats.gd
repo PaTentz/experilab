@@ -37,7 +37,7 @@ extends Resource
 @export var shake_per_shot := 0.12
 
 @export_group("Aim (ADS)")
-@export var ads_enabled := false        ## right mouse to aim down sights (off = hip-fire only)
+@export var ads_enabled := true         ## right mouse to aim down sights (off = hip-fire only)
 @export var ads_time := 0.12            ## seconds to fully raise / lower
 @export var ads_zoom := 0.72            ## FOV multiplier when fully aimed
 @export var ads_spread_mult := 0.35

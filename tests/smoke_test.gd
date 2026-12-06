@@ -207,12 +207,13 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(5)
 
-	# ADS (off by default): aiming zooms, steadies and slows you
-	_check("ads off by default", not player.gun.stats.ads_enabled)
+	# ADS (on by default, the Lab can turn it off): aiming zooms, steadies and slows you
+	_check("ads on by default", player.gun.stats.ads_enabled)
+	lab.set_value("Weapon", "ads_enabled", false)
 	Input.action_press("aim")
 	await _frames(15)
 	_check("no ads when disabled", player.gun.aim_amount == 0.0)
-	lab.set_value("Weapon", "ads_enabled", true)
+	lab.set_value("Weapon", "ads_enabled", null)
 	Input.action_press("move_forward")
 	await _frames(40)
 	_check("ads raises", player.gun.aim_amount == 1.0 and player.camera.fov < player.camera.base_fov * 0.8, player.camera.fov)
