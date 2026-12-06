@@ -1041,6 +1041,20 @@ func _duelist_checks() -> void:
 		if player.health < player.max_health:
 			break
 	_check("pique lunge hits for its damage", is_equal_approx(player.health, player.max_health - boss.lunge_damage), player.health)
+	# Under a tower ramp it used to wedge itself and stay in the lunge forever.
+	await _frames(60)
+	player.invulnerable = true
+	_put(player, Vector3(-24, 0.05, 0))
+	boss.global_position = Vector3(-24.2, 0.0, -10.9)
+	boss.force_attack(&"lunge")
+	var freed := false
+	for i in 150:
+		await physics_frame
+		if boss.state_name() != &"lunge":
+			freed = true
+			break
+	_check("pique lunge under a ramp ends (no getting stuck)", freed, [boss.state_name(), boss.global_position])
+	player.invulnerable = false
 	# Grab: punching does nothing, it lands for big damage.
 	await _frames(10)
 	player.health = player.max_health

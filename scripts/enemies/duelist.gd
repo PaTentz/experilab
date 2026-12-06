@@ -108,6 +108,8 @@ var _recover_len := 1.0
 var _reflect_cd := 0.0
 var _souls_applied := false
 var _land_at := Vector3.ZERO
+var _thrust_t := 0.0                   ## time in the current lunge / grab dash
+var _state_t := 0.0                    ## time in the current state (watchdog)
 
 var _head: MeshInstance3D
 var _visor_mat: StandardMaterial3D
@@ -166,6 +168,8 @@ func _attack_weights(dist: float) -> Dictionary:
 
 
 func _on_leave_state() -> void:
+	_thrust_t = 0.0
+	_state_t = 0.0
 	_open = false
 	_hit_done = false
 	_glinted = false
@@ -192,6 +196,11 @@ func _physics_process(delta: float) -> void:
 	if health.is_dead:
 		return
 	_reflect_cd = maxf(_reflect_cd - delta, 0.0)
+	# Watchdog: no attack should ever last this long (stuck on geometry...).
+	_state_t += delta
+	if current_attack != &"" and current_attack != &"stunned" and _state_t > 8.0:
+		_log("boss_unstuck", {"state": String(current_attack)})
+		_go(&"recover")
 	if not stunned:
 		_posture_idle += delta
 		if _posture_idle > posture_regen_delay:
@@ -284,6 +293,7 @@ func _lunge_enter() -> void:
 
 
 func _start_lunge_windup() -> void:
+	_thrust_t = 0.0
 	var base := 0.3 if _quick_lunge else lunge_windup
 	_quick_lunge = false
 	if _lunges_left < (2 if phase == 2 else 1):   # the follow-up of a double lunge: quick
@@ -330,7 +340,7 @@ func _lunge_update(delta: float) -> void:
 					_knock(_dir * lunge_knockback + Vector3.UP * 4.0)
 					_end_thrust()
 					return
-			if travelled >= lunge_distance or (is_on_wall() and _t > 0.1):
+			if travelled >= lunge_distance or _blocked(delta, lunge_speed, lunge_distance):
 				_end_thrust()
 		2:   # opening (or the second lunge)
 			if _t >= lunge_open / _speed():
@@ -360,6 +370,16 @@ func _track(delta: float) -> void:
 		_dir = to.normalized()
 	if delta > 0.0:
 		_face(_dir, delta, 14.0)
+
+
+## A dash (lunge / grab) is over when it is blocked: a wall, or wedged under a ramp
+## (that is a ceiling, not a wall, so is_on_wall() misses it), or simply too long.
+func _blocked(delta: float, speed: float, dist: float) -> bool:
+	_thrust_t += delta
+	if _thrust_t < 0.1:
+		return false
+	var real := get_real_velocity()
+	return is_on_wall() or Vector2(real.x, real.z).length() < speed * 0.3 or _thrust_t > dist / speed + 0.3
 
 ## A punch started just before the thrust reached you, aimed at it.
 func _player_countering() -> bool:
@@ -597,7 +617,7 @@ func _grab_update(delta: float) -> void:
 					_end_grab(false)
 					return
 			var travelled := Vector2(global_position.x - _from.x, global_position.z - _from.z).length()
-			if travelled >= grab_distance or (is_on_wall() and _t > 0.1):
+			if travelled >= grab_distance or _blocked(delta, grab_speed, grab_distance):
 				_end_grab(true)
 		2:
 			if _t >= (grab_open if _open else 0.5) / _speed():
