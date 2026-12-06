@@ -573,6 +573,21 @@ func _jump_checks(player) -> void:
 	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 	player.variable_jump = false
+	# Double jump (on by default): one more jump after a normal one, then no more till you land.
+	_check("double jump on by default", player.double_jump)
+	_put(player, Vector3(0, 1, 34))
+	await _frames(35)
+	await _tap_jump()
+	await _frames(20)
+	var dj0: float = player.velocity.y
+	await _tap_jump()
+	var dj1: float = player.velocity.y
+	await _frames(10)
+	var dj2: float = player.velocity.y
+	await _tap_jump()
+	_check("double jump: once after a jump, then none", dj1 > dj0 + 3.0 and dj1 > player.double_jump_velocity - 1.0 and player.velocity.y < dj2 + 0.5,
+		[dj0, dj1, dj2, player.velocity.y])
+	player.double_jump = false   # the saved-jump checks below are about the saved jump alone
 	# Saved jump: left the ground without jumping (here: fell off) = one jump in the air.
 	_put(player, Vector3(0, 1, 34))
 	await _frames(20)
@@ -601,6 +616,7 @@ func _jump_checks(player) -> void:
 	await _tap_jump()
 	_check("saved jump: off in the Lab = no air jump", player.velocity.y < vy4, [vy4, player.velocity.y])
 	player.saved_air_jump = true
+	player.double_jump = true
 	_put(player, Vector3(0, 1, 34))
 	await _frames(20)
 

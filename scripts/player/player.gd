@@ -41,6 +41,9 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.13
 @export var saved_air_jump := true    ## left the ground WITHOUT jumping (walked off, launched, hooked, knocked back)? jump once in the air
+@export var double_jump := true         ## jump again in mid-air, once per airtime (landing or a wall-run gives it back)
+@export var double_jump_velocity := 8.0
+@export var double_jump_steer := 0.6    ## how much the second jump turns you toward the keys you hold (0 = keeps your path, 1 = full turn)
 @export var variable_jump := false      ## let go of jump early for a shorter hop
 @export var jump_cut := 0.55            ## upward speed kept when you let go early (1 = no effect)
 
@@ -167,7 +170,9 @@ var _dash_dir := Vector3.ZERO
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _air_jump_ready := false   ## the jump you haven't used since you left the ground
+var _double_ready := false     ## the double jump, refilled on the ground or a wall
 signal air_jumped
+signal double_jumped
 var _jump_rising := false   ## in a jump that can still be cut short
 var _slide_boost_cd := 0.0
 var _was_on_floor := false
@@ -278,6 +283,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	if on_floor:
 		_coyote = coyote_time
 		_air_jump_ready = true
+		_double_ready = true
 		_ground_time += delta
 		_wallrun_time = 0.0
 	else:
@@ -404,7 +410,7 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 	else:
 		hvel = _air_move(delta, hvel, wish, wall_n)
 
-	return _handle_jump(hvel, wall_n)
+	return _handle_jump(hvel, wall_n, wish)
 
 
 func _ground_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
@@ -438,6 +444,7 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> V
 		if not wallrunning:
 			velocity.y = maxf(velocity.y, 2.0)
 		wallrunning = true
+		_double_ready = true   # a wall gives the double jump back
 		wall_normal = wall_n
 		_wallrun_time += delta
 		velocity.y = maxf(velocity.y - gravity * wallrun_gravity_scale * delta, -1.5)
@@ -454,7 +461,7 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> V
 	return hvel
 
 
-func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
+func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vector3:
 	if _jump_buffer <= 0.0:
 		return hvel
 	if _coyote > 0.0:
@@ -490,6 +497,17 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3) -> Vector3:
 		_jump_rising = Input.is_action_pressed("jump")
 		jumped.emit()
 		air_jumped.emit()
+	elif double_jump and _double_ready and not mantling and not slamming:
+		# Second jump in the air: a fresh push up, and it turns you toward the keys you hold.
+		velocity.y = maxf(velocity.y, double_jump_velocity)
+		if wish != Vector3.ZERO:
+			hvel = hvel.lerp(wish * hvel.length(), clampf(double_jump_steer, 0.0, 1.0))
+		_double_ready = false
+		_jump_buffer = 0.0
+		_jump_rising = Input.is_action_pressed("jump")
+		jumped.emit()
+		double_jumped.emit()
+		Fx.shockwave(global_position, 1.2, Color(0.75, 0.95, 1.0))
 	return hvel
 
 

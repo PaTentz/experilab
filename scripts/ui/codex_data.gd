@@ -63,7 +63,8 @@ static func entries() -> Array[Dictionary]:
 		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2 / 3", "rifle / shotgun / rail (or the mouse wheel)") + _row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
-Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of the hook, knocked back)? Your jump is saved: press jump once in the air."))
+Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of the hook, knocked back)? Your jump is saved: press jump once in the air.
+[b]Double jump[/b]: after any jump you get one more in the air, and it turns you toward the keys you hold. Landing or touching a wall gives it back."))
 	e.append(_page("Your moves", "Dash",
 		"A burst in the direction you move (or look), on the ground or in the air. It has charges that refill (pips on the HUD).\nUnder " + TELL + "Souls rules" + END + ": one slower charge, but the start of the dash has " + DO + "i-frames" + END + " - attacks pass through you. That's how you dodge PIQUE's lunges and grabs.\n" + DO + "Perfect dodge" + END + " (every fight): dash INTO a hit at the very last moment and it misses you, time slows for a breath and you get the dash back. Too early and it just hits you."))
 	e.append(_page("Your moves", "Crouch, slide & slam",

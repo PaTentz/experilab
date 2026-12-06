@@ -328,6 +328,8 @@ func _bind() -> void:
 		return
 	_bound_player = player
 	player.connect("jumped", func() -> void: play("jump"))
+	if player.has_signal("double_jumped"):
+		player.connect("double_jumped", func() -> void: play("jump", null, 0.8, 1.45))
 	player.connect("dashed", func() -> void: play("dash"))
 	if player.has_signal("perfect_dodged"):
 		player.connect("perfect_dodged", func() -> void: play("perfect_dodge"))
