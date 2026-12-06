@@ -349,10 +349,7 @@ func shoot() -> void:
 	_shot_index += 1
 	_since_shot = 0.0
 
-	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(stats.spread_ramp_shots), 0.0, 1.0))
-	spread *= lerpf(1.0, stats.ads_spread_mult, aim_amount)
-	if not player.is_on_floor():
-		spread += stats.spread_air
+	var spread := current_spread(i)
 
 	var cam := player.camera
 	var origin := cam.global_position
@@ -412,3 +409,15 @@ func falloff(dist: float) -> float:
 		return 1.0
 	var t := clampf((dist - stats.falloff_start) / (stats.falloff_end - stats.falloff_start), 0.0, 1.0)
 	return lerpf(1.0, stats.falloff_min_mult, t)
+
+
+## How far off-centre a bullet can go for shot number i of a spray (tangent units:
+## 0.08 = 8 cm sideways per metre). The HUD draws the shotgun's crosshair from this.
+func current_spread(i := -1) -> float:
+	if i < 0:
+		i = _shot_index if _since_shot <= stats.pattern_reset_time else 0
+	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(maxi(stats.spread_ramp_shots, 1)), 0.0, 1.0))
+	spread *= lerpf(1.0, stats.ads_spread_mult, aim_amount)
+	if player != null and not player.is_on_floor():
+		spread += stats.spread_air
+	return spread

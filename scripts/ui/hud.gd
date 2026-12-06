@@ -7,6 +7,7 @@ extends Control
 
 @export_group("Indicators")
 @export var show_speed := false           ## speed number under the crosshair
+@export var weapon_crosshairs := true      ## the shotgun gets its own crosshair: a circle as wide as its pellet cone
 @export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
@@ -160,10 +161,21 @@ func _draw() -> void:
 	if _hurt > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, 0.22 * _hurt))
 
-	# Crosshair
-	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		draw_line(c + d * 5.0, c + d * 13.0, outline, 4.0)
-		draw_line(c + d * 5.0, c + d * 13.0, Color(1, 1, 1, 0.95), 2.0)
+	# Crosshair: the rifle's cross, or the shotgun's cone (every pellet lands inside the circle)
+	var cone := shotgun_cone_radius()
+	if cone > 0.0:
+		var white := Color(1, 1, 1, 0.9)
+		draw_arc(c, cone, 0.0, TAU, 64, outline, 3.5)
+		draw_arc(c, cone, 0.0, TAU, 64, white, 1.5)
+		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), outline, 4.0)
+			draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
+		draw_circle(c, 3.0, outline)
+		draw_circle(c, 1.8, white)
+	else:
+		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			draw_line(c + d * 5.0, c + d * 13.0, outline, 4.0)
+			draw_line(c + d * 5.0, c + d * 13.0, Color(1, 1, 1, 0.95), 2.0)
 
 	# Grapple: amber ring on the crosshair when something is in hook range
 	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.show_ring:
@@ -450,3 +462,16 @@ func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:
 	draw_colored_polygon(pts, Color(0, 0, 0, 0.6 * col.a))
 	var inner := PackedVector2Array([tip - dir * 3.0, at - dir * s * 0.2 + side * s * 0.6, at - dir * s * 0.2 - side * s * 0.6])
 	draw_colored_polygon(inner, col)
+
+
+## Pixels from the centre to the edge of the shotgun's pellet cone (0 = not holding it).
+## From the gun's real spread and the camera's real field of view, so Lab spread,
+## aiming and the Settings field of view all keep it honest.
+func shotgun_cone_radius() -> float:
+	if not weapon_crosshairs or player == null or player.gun == null:
+		return 0.0
+	var gun: Gun = player.gun
+	if gun.weapon != Gun.SHOTGUN or gun.stats.pellets <= 1:
+		return 0.0
+	var half_fov := deg_to_rad(player.camera.fov) * 0.5   # Camera3D fov is vertical
+	return gun.current_spread() / tan(half_fov) * size.y * 0.5

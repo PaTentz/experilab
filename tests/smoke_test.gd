@@ -268,21 +268,32 @@ func _initialize() -> void:
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	var on_shotgun: bool = gun.weapon == 1 and gun.stats == gun.shotgun_stats and gun.ammo == gun.stats.magazine_size and not gun.swapping
 	var rays := [0]
-	var count_ray := func(_a: Vector3, _b: Vector3, _t: bool, _w: bool) -> void: rays[0] += 1
+	var ends: Array[Vector3] = []
+	var count_ray := func(_a: Vector3, b: Vector3, _t: bool, _w: bool) -> void:
+		rays[0] += 1
+		ends.append(b)
 	gun.shot.connect(count_ray)
+	var hud_x = get_first_node_in_group("hud")
+	var ring: float = hud_x.shotgun_cone_radius()
 	gun.shoot()
 	gun.shot.disconnect(count_ray)
+	# The shotgun crosshair is honest: every pellet lands on screen inside the drawn circle.
+	var centre: Vector2 = hud_x.size * 0.5
+	var worst := 0.0
+	for e in ends:
+		worst = maxf(worst, player.camera.unproject_position(e).distance_to(centre))
+	var honest: bool = ring > 5.0 and worst <= ring + 1.0 and worst > ring * 0.4
 	var cone: bool = rays[0] == gun.stats.pellets and gun.stats.pellets > 1
 	var falls: bool = gun.falloff(3.0) == 1.0 and is_equal_approx(gun.falloff(40.0), gun.stats.falloff_min_mult)
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0
+	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.shotgun_cone_radius() == 0.0
 	gun.switch_to(1)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	lab.set_value("Loadout", "shotgun_enabled", false)
-	_check("shotgun: off by default, swaps with its own mag, pellet cone, falloff, off = rifle back",
-		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and rifle_kept and gun.weapon == 0,
-		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, rifle_kept, gun.weapon])
+	_check("shotgun: off by default, swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
+		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and rifle_kept and honest and gun.weapon == 0,
+		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, rifle_kept, ring, worst, gun.weapon])
 	lab.reset_all()
 
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
