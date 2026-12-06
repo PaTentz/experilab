@@ -156,8 +156,9 @@ func _draw() -> void:
 	if player != null:
 		var cyan := Color(0.3, 0.95, 1.0)
 		var row := Vector2(size.x * 0.5, size.y - 64.0)
-		for i in player.dash_charges_max:
-			var p := row + Vector2((float(i) - float(player.dash_charges_max - 1) * 0.5) * 24.0, 0.0)
+		var dmax: int = player.dash_max()
+		for i in dmax:
+			var p := row + Vector2((float(i) - float(dmax - 1) * 0.5) * 24.0, 0.0)
 			var fill := clampf(player.dash_charges - float(i), 0.0, 1.0)
 			draw_circle(p, 9.0, outline)
 			if fill >= 1.0:
@@ -172,12 +173,34 @@ func _draw() -> void:
 		draw_rect(bar.grow(2.0), outline)
 		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+		if player.souls_rules:
+			_draw_heals(bar, outline)
 
 	_draw_indicators()
 
 	# Ammo + active-reload bar: bottom-right
 	if player != null and player.gun.stats.magazine_enabled:
 		_draw_ammo(outline)
+
+
+## Souls rules: one flask per heal left (orange), the one being drunk fills up, "E" hint.
+func _draw_heals(bar: Rect2, outline: Color) -> void:
+	var amber := Color(1.0, 0.65, 0.15)
+	var font := get_theme_default_font()
+	var x := bar.end.x + 18.0
+	var y := bar.get_center().y
+	for i in player.heals:
+		var c := Vector2(x + float(i) * 20.0, y)
+		draw_circle(c, 8.0, outline)
+		if i < player.heals_left:
+			draw_circle(c, 6.0, amber)
+		elif i == player.heals_left and player.is_healing():
+			draw_arc(c, 5.0, -PI * 0.5, -PI * 0.5 + TAU * player.heal_progress(), 20, amber, 3.0)
+		else:
+			draw_circle(c, 6.0, Color(1, 1, 1, 0.15))
+	var hint := "E heal" if player.heals_left > 0 else "no heals"
+	draw_string_outline(font, Vector2(x + float(player.heals) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
+	draw_string(font, Vector2(x + float(player.heals) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
 
 
 func _draw_ammo(outline: Color) -> void:

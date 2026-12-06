@@ -153,6 +153,13 @@ func _bind() -> void:
 		log_event("hurt", {"dmg": amount, "src": _player.get("last_hurt_source"), "hp": roundi(float(_player.get("health")))}))
 	_player.connect("died", func() -> void: log_event("died", {"src": _player.get("last_hurt_source")}))
 	_player.connect("dashed", func() -> void: _count("dashes"))
+	_player.connect("healed", func(amount: float) -> void:
+		_count("heals")
+		log_event("heal", {"amount": roundi(amount), "hp": roundi(float(_player.get("health"))), "left": _player.get("heals_left")}))
+	_player.connect("heal_wasted", func() -> void:
+		_count("heals_wasted")
+		log_event("heal_wasted"))
+	_player.connect("dodged", func() -> void: _count("dodges"))
 	_player.connect("slammed", func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
 	_player.connect("hit_confirmed", func(r: Object) -> void: _count("other_hits"); _count("other_dmg", float(r.get("damage"))))
 	var gun: Node = _player.get("gun")

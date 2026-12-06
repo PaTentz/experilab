@@ -13,6 +13,9 @@ signal slammed(fall_speed: float)
 signal hit_confirmed(result: HitResult)
 signal hurt(amount: float)
 signal died
+signal healed(amount: float)   ## Souls rules: a heal landed
+signal heal_wasted             ## hit while drinking
+signal dodged                  ## a hit passed through dash i-frames
 
 @export_group("Run")
 @export var run_speed := 9.5          ## top ground speed (sprint speed when sprint mode is on)
@@ -87,6 +90,17 @@ signal died
 @export var hurt_knockback := 6.0
 @export var respawn_on_death := true    ## off during a run: dying ends it
 
+@export_group("Souls rules")
+@export var souls_rules := false        ## experiment: no regen, a few drinkable heals, one slower dash with i-frames
+@export_range(0, 10) var heals := 3     ## heals per fight (E)
+@export var heal_amount := 50.0
+@export var heal_time := 0.8            ## drinking: slowed, can't shoot or dash; the heal lands at the end
+@export var heal_move_mult := 0.35      ## walk speed while drinking (x run speed)
+@export var hit_cancels_heal := true    ## getting hit mid-drink wastes the heal
+@export_range(1, 4) var souls_dash_charges := 1
+@export var souls_dash_recharge := 1.0  ## seconds per dash charge
+@export var dash_iframes := 0.2         ## start of a dash: hits pass through you
+
 @export_group("Body")
 @export var stand_height := 1.8
 @export var slide_height := 0.9
@@ -119,6 +133,9 @@ var mantling := false
 var slamming := false
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
+var heals_left := 0
+var _heal_t := 0.0      ## drinking time left
+var _iframes := 0.0
 
 var _since_sprint := 99.0
 var _sprint_latched := false
@@ -149,7 +166,8 @@ func _ready() -> void:
 	add_to_group("player")
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
-	dash_charges = float(dash_charges_max)
+	dash_charges = float(dash_max())
+	heals_left = heals
 	health = max_health
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -195,13 +213,16 @@ func _physics_process(delta: float) -> void:
 	_update_sprint(input, delta)
 	var dash_pressed := Input.is_action_just_pressed("dash") \
 		or (not sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
-	if dash_pressed and dash_charges >= 1.0 and not is_dashing():
+	if dash_pressed and dash_charges >= 1.0 and not is_dashing() and not is_healing():
 		_start_dash(hvel, wish)
+	_update_heal(delta)
 
 	if is_dashing():
 		hvel = _dash_move(delta)
 	else:
 		hvel = _move(delta, on_floor, hvel, wish)
+		if is_healing():   # drinking: you can barely walk
+			hvel = hvel.limit_length(run_speed * heal_move_mult)
 
 	velocity.x = hvel.x
 	velocity.z = hvel.z
@@ -245,9 +266,10 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
 	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
 	_since_hurt += delta
-	if _since_hurt > regen_delay and health > 0.0:
+	_iframes = maxf(_iframes - delta, 0.0)
+	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
-	dash_charges = minf(dash_charges + delta / dash_recharge, float(dash_charges_max))
+	dash_charges = minf(dash_charges + delta / dash_recharge_time(), float(dash_max()))
 
 
 func _start_dash(hvel: Vector3, wish: Vector3) -> void:
@@ -263,9 +285,54 @@ func _start_dash(hvel: Vector3, wish: Vector3) -> void:
 		f.y = 0.0
 		_dash_dir = f.normalized()
 	dash_flash = 1.0
+	if souls_rules:
+		_iframes = dash_iframes
 	camera.punch_fov(8.0)
 	camera.add_trauma(0.25)
 	dashed.emit()
+
+
+# ---------------------------------------------------------------- souls rules
+
+func dash_max() -> int:
+	return souls_dash_charges if souls_rules else dash_charges_max
+
+
+func dash_recharge_time() -> float:
+	return souls_dash_recharge if souls_rules else dash_recharge
+
+
+func is_healing() -> bool:
+	return _heal_t > 0.0
+
+
+## 0..1 progress of the drink in hand (HUD).
+func heal_progress() -> float:
+	return 1.0 - _heal_t / maxf(heal_time, 0.01) if is_healing() else 0.0
+
+
+## Start drinking a heal (E). False if there's none left, you're full, or busy.
+func try_heal() -> bool:
+	if not souls_rules or heals_left <= 0 or is_healing() or health <= 0.0 or health >= max_health \
+			or is_dashing() or mantling:
+		return false
+	heals_left -= 1
+	_heal_t = heal_time
+	return true
+
+
+func _update_heal(delta: float) -> void:
+	if InputMap.has_action("heal") and Input.is_action_just_pressed("heal"):
+		try_heal()
+	if not is_healing():
+		return
+	_heal_t -= delta
+	if _heal_t <= 0.0:
+		_heal_t = 0.0
+		var before := health
+		health = minf(health + heal_amount, max_health)
+		Fx.kill_burst(global_position + Vector3.UP * 1.0, Color(1.0, 0.7, 0.2))
+		healed.emit(health - before)
 
 
 func _dash_move(delta: float) -> Vector3:
@@ -447,6 +514,12 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if invulnerable or mantling or health <= 0.0:
 		return
+	if _iframes > 0.0:   # Souls rules: dodged through it
+		dodged.emit()
+		return
+	if is_healing() and hit_cancels_heal:
+		_heal_t = 0.0
+		heal_wasted.emit()
 	last_hurt_source = source
 	health = maxf(health - amount, 0.0)
 	_since_hurt = 0.0
@@ -580,6 +653,8 @@ func max_ground_speed() -> float:
 
 
 func can_fire() -> bool:
+	if is_healing():
+		return false
 	if not sprint_mode or not sprint_blocks_shooting:
 		return true
 	return not sprinting and _since_sprint >= sprint_to_fire_delay
@@ -600,6 +675,8 @@ func speed_fx() -> float:
 
 func respawn() -> void:
 	health = max_health
+	heals_left = heals
+	_heal_t = 0.0
 	slamming = false
 	mantling = false
 	global_transform = _spawn

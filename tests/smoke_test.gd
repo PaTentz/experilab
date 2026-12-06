@@ -295,6 +295,7 @@ func _initialize() -> void:
 	_check("time scale restored", Engine.time_scale == 1.0)
 
 	await _jump_checks(player)
+	await _souls_checks(player)
 	await _boss_checks(main, player)
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
@@ -839,3 +840,45 @@ func _look_checks() -> void:
 	look.outline = false
 	look.toon = false
 	_check("look: switches back off, materials restored", not look.outline_active() and look.toon_count() == 0)
+
+
+# Souls rules (Player > Souls rules): no regen, drinkable heals, one dash with i-frames.
+func _souls_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var delay: float = player.regen_delay
+	player.invulnerable = false
+	player.souls_rules = true
+	player.regen_delay = 0.05
+	player.heals_left = player.heals
+	_put(player, Vector3(0, 0.05, 34))
+	await _frames(3)
+	_check("souls: one dash charge", player.dash_max() == 1)
+	player.health = 40.0
+	await _frames(20)
+	_check("souls: no regen", is_equal_approx(player.health, 40.0), player.health)
+	var got := [0.0]
+	player.healed.connect(func(a): got[0] = a, CONNECT_ONE_SHOT)
+	_check("souls: heal starts, can't shoot while drinking", player.try_heal() and not player.can_fire() and player.heals_left == player.heals - 1)
+	for i in int(player.heal_time * 60.0) + 5:
+		await physics_frame
+	_check("souls: heal lands at the end", is_equal_approx(player.health, 40.0 + player.heal_amount) and got[0] > 0.0, player.health)
+	player.health = 30.0
+	var wasted := [false]
+	player.heal_wasted.connect(func(): wasted[0] = true, CONNECT_ONE_SHOT)
+	player.try_heal()
+	await _frames(5)
+	player.take_hit(5.0, Vector3.FORWARD, "test")
+	for i in int(player.heal_time * 60.0) + 5:
+		await physics_frame
+	_check("souls: getting hit wastes the heal", wasted[0] and is_equal_approx(player.health, 25.0), player.health)
+	player._start_dash(Vector3.ZERO, Vector3.FORWARD)
+	var hp: float = player.health
+	player.take_hit(10.0, Vector3.FORWARD, "test")
+	_check("souls: dash i-frames", is_equal_approx(player.health, hp))
+	player.heals_left = 0
+	_check("souls: no heals left", not player.try_heal())
+	player.souls_rules = false
+	player.regen_delay = delay
+	player.health = player.max_health
+	player.invulnerable = inv
+	await _frames(15)
