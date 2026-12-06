@@ -1,5 +1,5 @@
 extends Node
-## Cartoon look, tuned from the Lab's "Look" tab:
+## Cartoon look, tuned from the Lab's "Look" tab (both off by default):
 ##   Outline - ink lines on silhouettes and creases (a screen-space pass on the camera,
 ##             assets/shaders/outline.gdshader)
 ##   Toon    - banded light and hard highlights on every lit material (StandardMaterial3D
@@ -8,7 +8,7 @@ extends Node
 const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 
 @export_group("Outline")
-@export var outline := true:
+@export var outline := false:
 	set(v):
 		outline = v
 		_sync_outline()
@@ -38,7 +38,7 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 		_param("fade_end", v)
 
 @export_group("Toon shading")
-@export var toon := true:                                ## banded light + hard highlights
+@export var toon := false:                                ## banded light + hard highlights
 	set(v):
 		toon = v
 		_apply_toon_all()

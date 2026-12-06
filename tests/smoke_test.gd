@@ -828,14 +828,14 @@ func _gloop_checks() -> void:
 func _look_checks() -> void:
 	var look = root.get_node("Look")
 	await _frames(2)
-	_check("look: outline pass on the camera", look.outline_active() and look._quad.get_parent() == root.get_viewport().get_camera_3d())
-	_check("look: toon shading on lit materials", look.toon_count() > 5, look.toon_count())
+	_check("look: off by default", not look.outline_active() and look.toon_count() == 0)
 	var lab = root.get_node("Lab")
 	_check("look: Lab tab", lab._sections.has("Look"))
-	look.outline = false
-	look.toon = false
-	_check("look: both switch off", not look.outline_active() and look.toon_count() == 0)
 	look.outline = true
 	look.toon = true
 	await _frames(2)
-	_check("look: and back on", look.outline_active() and look.toon_count() > 5)
+	_check("look: outline pass on the camera", look.outline_active() and look._quad.get_parent() == root.get_viewport().get_camera_3d())
+	_check("look: toon shading on lit materials", look.toon_count() > 5, look.toon_count())
+	look.outline = false
+	look.toon = false
+	_check("look: switches back off, materials restored", not look.outline_active() and look.toon_count() == 0)
