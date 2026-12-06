@@ -308,6 +308,7 @@ func _initialize() -> void:
 	await _gloop_checks()
 	_sound_lab_checks()
 	await _look_checks()
+	await _pause_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
@@ -937,3 +938,25 @@ func _grapple_checks(player) -> void:
 	g.hold_to_hang = true
 	_put(player, Vector3(0, 0.05, 34))
 	await _frames(5)
+
+
+func _pause_checks() -> void:
+	var pause = root.get_node("Pause")
+	var lab = root.get_node("Lab")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	pause._unhandled_input(esc)
+	_check("pause: Esc pauses + shows the menu", pause.is_open and paused and pause._root.visible)
+	pause._unhandled_input(esc)
+	_check("pause: Esc again resumes", not pause.is_open and not paused)
+	lab._set_open(true)
+	pause._unhandled_input(esc)
+	_check("pause: Esc leaves the open Lab alone", not pause.is_open)
+	lab._set_open(false)
+	pause.set_open(true)
+	pause._open_lab()
+	_check("pause: Lab button opens the Lab", not pause.is_open and lab.is_open)
+	lab._set_open(false)
+	_check("pause: grapple ring off by default", not get_first_node_in_group("player").grapple.show_ring)
+	await _frames(2)

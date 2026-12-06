@@ -6,8 +6,8 @@ extends Node3D
 ##   let go of E  -> release, keep all your speed
 ##   jump         -> release with an upward kick
 ##   dash / slam  -> cancel
-## A small aim assist checks a narrow cone around the crosshair; the HUD shows a
-## ring on the crosshair when something is in range. Every number is in the Lab.
+## A small aim assist checks a narrow cone around the crosshair; the HUD can show a
+## ring on the crosshair when something is in range (show_ring). Every number is in the Lab.
 
 signal fired
 signal attached(distance: float)
@@ -26,6 +26,7 @@ signal released
 @export var cooldown := 0.45
 @export var hold_to_hang := true         ## off: tap to hook, tap again to let go
 @export_range(0.0, 6.0) var aim_assist_deg := 2.5   ## cone around the crosshair that still finds a target
+@export var show_ring := false           ## amber ring on the crosshair when something is in hook range
 
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 
