@@ -2,6 +2,9 @@ class_name Gun
 extends Node3D
 ## Hitscan gun driven by a WeaponStats resource. Viewmodel reacts to movement,
 ## learnable recoil pattern, muzzle flash, tracers, casings and bullet holes.
+## Two weapons: the rifle and (when the Lab turns it on) a pump shotgun. 1 / 2 or the
+## mouse wheel swaps; `stats` is always the one in your hands, so everything that
+## reads gun.stats (HUD, aim, recoil) follows the swap.
 
 signal fired
 signal hit_confirmed(result: HitResult)
@@ -10,11 +13,39 @@ signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
 signal reload_started
 signal reloaded(perfect: bool)
 signal jammed
+signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun
 
 @export var stats: WeaponStats
 @export var player: Player
 @export var rest_position := Vector3(0.32, -0.28, -0.55)
 @export var aim_position := Vector3(0.0, -0.24, -0.66)   ## viewmodel spot when aiming down sights
+@export var shotgun_stats: WeaponStats = preload("res://resources/weapons/shotgun.tres")
+
+@export_group("Loadout")
+@export var shotgun_enabled := false:   ## second weapon: a pump shotgun, strong up close (1 / 2 or mouse wheel to swap)
+	set(v):
+		shotgun_enabled = v
+		if not v and weapon == SHOTGUN and is_node_ready():
+			_set_weapon(RIFLE)   # turned off while holding it: back to the rifle
+@export var swap_time := 0.3           ## seconds to put one gun away and raise the other (can't fire meanwhile)
+
+const RIFLE := 0
+const SHOTGUN := 1
+const WEAPON_NAMES := ["rifle", "shotgun"]
+
+var rifle_stats: WeaponStats
+var weapon := RIFLE             ## the one in your hands
+var swapping := false
+var _swap_t := 0.0
+var _swap_to := RIFLE
+var _swap_pose := 0.0
+var _ammo_of := [0, 0]          ## each gun keeps its own magazine
+var _pump := 0.0               ## shotgun forend slide after a shot (1 = fully back)
+var _rifle_parts: Array[Node3D] = []
+var _shotgun_parts: Node3D
+var _rifle_muzzle_z := 0.0
+var _rifle_body_mat: Material
+var _shotgun_body_mat: StandardMaterial3D
 
 @onready var model: Node3D = $Model
 @onready var muzzle: Node3D = $Model/Muzzle
@@ -49,10 +80,129 @@ func _ready() -> void:
 	flash.visible = false
 	flash_light.visible = false
 	# Inert when opened on its own in the editor / without a player.
+	rifle_stats = stats
 	if stats != null:
 		ammo = stats.magazine_size
+		_ammo_of = [stats.magazine_size, shotgun_stats.magazine_size if shotgun_stats != null else 0]
+	_build_shotgun_model()
 	set_physics_process(player != null and stats != null)
 	set_process(player != null)
+	set_process_unhandled_input(player != null)
+
+
+# ---------------------------------------------------------------- weapon swap
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not shotgun_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo:
+		if k.physical_keycode == KEY_1:
+			switch_to(RIFLE)
+		elif k.physical_keycode == KEY_2:
+			switch_to(SHOTGUN)
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		switch_to(SHOTGUN if (_swap_to if swapping else weapon) == RIFLE else RIFLE)
+
+
+## Start putting this gun away and raising the other one.
+func switch_to(w: int) -> void:
+	if w == SHOTGUN and (not shotgun_enabled or shotgun_stats == null):
+		return
+	if w == (_swap_to if swapping else weapon):
+		return
+	if reloading:   # cancel the reload: the magazine stays as it was
+		reloading = false
+		reload_progress = 0.0
+	if swapping and w == weapon:   # changed your mind half-way: just come back up
+		swapping = false
+		return
+	swapping = true
+	_swap_to = w
+	_swap_t = 0.0
+
+
+func _tick_swap(delta: float) -> void:
+	if not swapping:
+		return
+	var before := _swap_t
+	_swap_t += delta
+	var half := swap_time * 0.5
+	if before < half and _swap_t >= half:   # gun is out of view: change it
+		_set_weapon(_swap_to)
+	if _swap_t >= swap_time:
+		swapping = false
+
+
+## Change the gun in your hands right now (no animation).
+func _set_weapon(w: int) -> void:
+	if w == weapon or rifle_stats == null:
+		return
+	_ammo_of[weapon] = ammo
+	weapon = w
+	stats = shotgun_stats if w == SHOTGUN else rifle_stats
+	ammo = _ammo_of[w]
+	reloading = false
+	reload_progress = 0.0
+	_shot_index = 0
+	_cooldown = maxf(_cooldown, 0.0)
+	_show_model(w)
+	swapped.emit(w)
+
+
+func _show_model(w: int) -> void:
+	for n in _rifle_parts:
+		n.visible = w == RIFLE
+	if _shotgun_parts != null:
+		_shotgun_parts.visible = w == SHOTGUN
+	muzzle.position.z = _rifle_muzzle_z if w == RIFLE else -0.66
+	muzzle.position.y = 0.03 if w == RIFLE else 0.02
+	var body := model.get_node_or_null("Body") as MeshInstance3D
+	if body != null and _shotgun_body_mat != null:
+		body.material_override = _rifle_body_mat if w == RIFLE else _shotgun_body_mat
+
+
+## Same block style as the rifle: two fat barrels, a wooden pump and stock.
+func _build_shotgun_model() -> void:
+	_rifle_muzzle_z = muzzle.position.z
+	var body := model.get_node_or_null("Body") as MeshInstance3D
+	if body != null:   # the big slab you see most: pink on the shotgun, so you know at a glance
+		_rifle_body_mat = body.material_override
+		_shotgun_body_mat = (_rifle_body_mat as StandardMaterial3D).duplicate() if _rifle_body_mat is StandardMaterial3D else StandardMaterial3D.new()
+		_shotgun_body_mat.albedo_color = Color(1.0, 0.32, 0.6)
+	for n: String in ["Barrel", "Sight"]:
+		var part := model.get_node_or_null(n) as Node3D
+		if part != null:
+			_rifle_parts.append(part)
+	_shotgun_parts = Node3D.new()
+	_shotgun_parts.name = "ShotgunParts"
+	_shotgun_parts.visible = false
+	model.add_child(_shotgun_parts)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.22, 0.22, 0.3)
+	steel.roughness = 0.4
+	steel.metallic = 0.5
+	var wood := StandardMaterial3D.new()   # the pump: same cyan accent as the rifle sight
+	wood.albedo_color = Color(0.3, 0.9, 1.0)
+	wood.roughness = 0.6
+	for x: float in [-0.032, 0.032]:
+		_box(_shotgun_parts, Vector3(0.075, 0.075, 0.46), Vector3(x * 1.2, 0.03, -0.42), steel, "Barrel")
+	_box(_shotgun_parts, Vector3(0.17, 0.1, 0.2), Vector3(0.0, -0.04, -0.4), wood, "Pump")
+	_box(_shotgun_parts, Vector3(0.03, 0.03, 0.03), Vector3(0.0, 0.07, -0.6), steel, "Bead")
+
+
+func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material, n: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = at
+	mi.name = n
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
 
 
 func _physics_process(delta: float) -> void:
@@ -62,6 +212,7 @@ func _physics_process(delta: float) -> void:
 	if _since_shot > stats.pattern_reset_time:
 		_shot_index = 0
 	_tick_reload(delta)
+	_tick_swap(delta)
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
 	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -70,7 +221,7 @@ func _physics_process(delta: float) -> void:
 
 ## Fire if allowed (cooldown, sprint, reload, ammo). Returns true if a shot went off.
 func try_fire() -> bool:
-	if _cooldown > 0.0 or not player.can_fire() or reloading:
+	if _cooldown > 0.0 or not player.can_fire() or reloading or swapping:
 		return false
 	if stats.magazine_enabled and ammo <= 0:
 		if stats.auto_reload:
@@ -100,7 +251,7 @@ func press_reload() -> void:
 
 
 func start_reload() -> void:
-	if reloading or not stats.magazine_enabled or ammo >= stats.magazine_size:
+	if reloading or swapping or not stats.magazine_enabled or ammo >= stats.magazine_size:
 		return
 	reloading = true
 	reload_progress = 0.0
@@ -139,6 +290,12 @@ func _process(delta: float) -> void:
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 	var steady := 1.0 - aim_amount * 0.85
 	_reload_pose = lerpf(_reload_pose, 1.0 if reloading else 0.0, 1.0 - exp(-14.0 * delta))
+	# Swap: the gun drops out of view and the other comes up (0 -> 1 at the half-way swap -> 0).
+	_swap_pose = 1.0 - absf(2.0 * clampf(_swap_t / maxf(swap_time, 0.01), 0.0, 1.0) - 1.0) if swapping else move_toward(_swap_pose, 0.0, delta * 8.0)
+	_pump = maxf(_pump - delta / 0.45, 0.0)
+	if _shotgun_parts != null and _shotgun_parts.visible:
+		var pump_node := _shotgun_parts.get_node("Pump") as Node3D
+		pump_node.position.z = -0.4 + sin(_pump * PI) * 0.1
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-18.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * delta))
 	_flash_time -= delta
@@ -161,7 +318,7 @@ func _process(delta: float) -> void:
 	var dash_back := player.dash_flash * 0.1
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
 	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
-	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose
+	var target := rest_position.lerp(aim_position, aim_amount) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim_amount * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose
 	model.position = model.position.lerp(target, 1.0 - exp(-20.0 * delta))
 
 	# Kick pitches up, lags behind turns, tilts into strafes / slides / wall-runs
@@ -174,7 +331,7 @@ func _process(delta: float) -> void:
 	if player.wallrunning:
 		roll += -player.wall_normal.dot(player.global_basis.x) * 0.2
 	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, 1.0 - exp(-12.0 * delta))
-	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6
+	model.rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6 - _swap_pose * 0.9
 	model.rotation.y = lerpf(model.rotation.y, -_sway.x * 2.0, 1.0 - exp(-15.0 * delta))
 	model.rotation.z = lerpf(model.rotation.z, roll, 1.0 - exp(-10.0 * delta))
 
@@ -200,7 +357,33 @@ func shoot() -> void:
 	var cam := player.camera
 	var origin := cam.global_position
 	var b := cam.global_basis
-	var dir := (-b.z + b.x * randf_range(-spread, spread) + b.y * randf_range(-spread, spread)).normalized()
+	var pellets := maxi(stats.pellets, 1)
+	for p in pellets:
+		var off := Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
+		if pellets > 1:   # a round cone, evenly filled (a square one reads wrong on walls)
+			off = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
+		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted)
+	Fx.casing(eject_port.global_position, b, player.velocity)
+	if pellets > 1:
+		_pump = 1.0
+
+	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
+	var climb := stats.recoil_climb if i < stats.recoil_climb_shots else stats.recoil_climb * stats.recoil_late_climb_scale
+	climb *= lerpf(1.0, stats.ads_recoil_mult, aim_amount)
+	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
+	cam.add_recoil(climb, wiggle)
+	cam.add_trauma(stats.shake_per_shot)
+
+	var big := stats.pellets > 1   # the shotgun kicks harder and flashes wider
+	_kick = 0.2 if big else 0.09
+	_flash_time = 0.07 if big else 0.045
+	flash.rotation.z = randf() * TAU
+	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * (1.25 if big else 1.0)
+	fired.emit()
+
+
+## One bullet (or one pellet): ray from the eye, damage with distance falloff.
+func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool) -> void:
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * stats.max_range)
 	query.collision_mask = 1   # world + targets, not casings
 	query.exclude = [player.get_rid()]
@@ -211,8 +394,8 @@ func shoot() -> void:
 		end_point = hit["position"]
 		var collider: Object = hit["collider"]
 		if collider.has_method("take_hit"):
-			var result: HitResult = collider.call("take_hit", dmg, end_point)
-			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5)
+			var result: HitResult = collider.call("take_hit", dmg * falloff(origin.distance_to(end_point)), end_point)
+			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 			hit_confirmed.emit(result)
 		else:
 			Fx.impact(end_point)
@@ -221,17 +404,11 @@ func shoot() -> void:
 	var hit_target: bool = not hit.is_empty() and (hit["collider"] as Object).has_method("take_hit")
 	shot.emit(origin, end_point, hit_target, not hit.is_empty() and not hit_target)
 	Fx.tracer(muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else Color(1.0, 0.92, 0.45))
-	Fx.casing(eject_port.global_position, b, player.velocity)
 
-	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
-	var climb := stats.recoil_climb if i < stats.recoil_climb_shots else stats.recoil_climb * stats.recoil_late_climb_scale
-	climb *= lerpf(1.0, stats.ads_recoil_mult, aim_amount)
-	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
-	cam.add_recoil(climb, wiggle)
-	cam.add_trauma(stats.shake_per_shot)
 
-	_kick = 0.09
-	_flash_time = 0.045
-	flash.rotation.z = randf() * TAU
-	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8))
-	fired.emit()
+## Damage multiplier at this distance (1 = full).
+func falloff(dist: float) -> float:
+	if stats.falloff_start <= 0.0 or stats.falloff_end <= stats.falloff_start:
+		return 1.0
+	var t := clampf((dist - stats.falloff_start) / (stats.falloff_end - stats.falloff_start), 0.0, 1.0)
+	return lerpf(1.0, stats.falloff_min_mult, t)

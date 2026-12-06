@@ -257,6 +257,34 @@ func _initialize() -> void:
 	lab.reset_all()
 	gun.perfect_buff = 0.0
 
+	# Shotgun: off by default; when on, 1/2 swap with its own magazine, a cone of pellets,
+	# damage falling off with distance; turning it off puts the rifle back in your hands.
+	gun.switch_to(1)
+	var stays_rifle: bool = gun.weapon == 0 and not gun.swapping
+	lab.set_value("Loadout", "shotgun_enabled", true)
+	gun.ammo = 7
+	gun.switch_to(1)
+	var no_fire_mid_swap: bool = not gun.try_fire()
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var on_shotgun: bool = gun.weapon == 1 and gun.stats == gun.shotgun_stats and gun.ammo == gun.stats.magazine_size and not gun.swapping
+	var rays := [0]
+	var count_ray := func(_a: Vector3, _b: Vector3, _t: bool, _w: bool) -> void: rays[0] += 1
+	gun.shot.connect(count_ray)
+	gun.shoot()
+	gun.shot.disconnect(count_ray)
+	var cone: bool = rays[0] == gun.stats.pellets and gun.stats.pellets > 1
+	var falls: bool = gun.falloff(3.0) == 1.0 and is_equal_approx(gun.falloff(40.0), gun.stats.falloff_min_mult)
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0
+	gun.switch_to(1)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	lab.set_value("Loadout", "shotgun_enabled", false)
+	_check("shotgun: off by default, swaps with its own mag, pellet cone, falloff, off = rifle back",
+		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and rifle_kept and gun.weapon == 0,
+		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, rifle_kept, gun.weapon])
+	lab.reset_all()
+
 	# Sprint mode: walk by default, sprint to run_speed, no shooting while sprinting
 	player.respawn()
 	await _frames(10)

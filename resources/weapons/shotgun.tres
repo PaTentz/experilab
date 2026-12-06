@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_stats.gd" id="1_c0rnk"]
+
+[resource]
+script = ExtResource("1_c0rnk")
+damage = 16.0
+fire_rate = 1.25
+max_range = 60.0
+pellets = 10
+falloff_start = 7.0
+falloff_end = 22.0
+falloff_min_mult = 0.25
+spread_first = 0.08
+spread_max = 0.08
+spread_ramp_shots = 1
+spread_air = 0.01
+recoil_climb = 0.07
+recoil_climb_shots = 99
+recoil_wiggle = 0.0
+shake_per_shot = 0.45
+magazine_size = 6
+reload_time = 1.8

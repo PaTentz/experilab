@@ -60,7 +60,7 @@ static func entries() -> Array[Dictionary]:
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
 		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold; W reels in)") + _row("X", "heal (Souls rules only)")
 		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause") + _row("Backspace", "restart the run")
-		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
+		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2", "rifle / shotgun (turn the shotgun on in the Lab: Weapon → Loadout)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
 Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of the hook, knocked back)? Your jump is saved: press jump once in the air."))

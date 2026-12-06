@@ -8,6 +8,12 @@ extends Resource
 @export var fire_rate := 10.0           ## shots per second
 @export var max_range := 250.0
 
+@export_group("Pellets")
+@export var pellets := 1                ## bullets per shot (a shotgun fires a cone of them)
+@export var falloff_start := 0.0        ## metres: full damage up to here (0 = no falloff)
+@export var falloff_end := 0.0          ## metres: damage is down to falloff_min_mult from here on
+@export var falloff_min_mult := 1.0
+
 @export_group("Accuracy")
 @export var spread_first := 0.002       ## first shot of a spray
 @export var spread_max := 0.012         ## spread once fully ramped

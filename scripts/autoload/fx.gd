@@ -51,6 +51,7 @@ var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
 var _slowmo_tween: Tween
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
+var _num_last := {}   ## crit? -> the damage number still collecting hits from the same moment
 
 # Shared resources
 var _unshaded_cache: Dictionary = {}
@@ -361,7 +362,16 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 
 ## Floating damage number (crits are bigger, orange, with "!").
 func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) -> void:
+	# Hits landing together (shotgun pellets) add up into one number instead of a pile.
+	var key := 1 if crit else 0
+	var last: Dictionary = _num_last.get(key, {})
+	if not last.is_empty() and is_instance_valid(last["label"]) and _now() - float(last["t"]) < 0.06 \
+			and (last["at"] as Vector3).distance_to(at) < 3.0:
+		last["amount"] = float(last["amount"]) + amount
+		(last["label"] as Label3D).text = str(int(round(float(last["amount"])))) + ("!" if crit else "")
+		return
 	var l := Label3D.new()
+	_num_last[key] = {"label": l, "amount": amount, "t": _now(), "at": at}
 	l.text = str(int(round(amount))) + ("!" if crit else "")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true

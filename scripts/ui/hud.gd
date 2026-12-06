@@ -268,6 +268,15 @@ func _draw_ammo(outline: Color) -> void:
 	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ammo_col)
 	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
 	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
+	if gun.shotgun_enabled:   # "1 rifle   2 shotgun", the one in your hands lit up
+		var x := right
+		for i in [Gun.SHOTGUN, Gun.RIFLE]:
+			var label := "%d %s" % [i + 1, Gun.WEAPON_NAMES[i]]
+			x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
+			draw_string_outline(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
+			draw_string(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.3, 0.95, 1.0) if held else Color(1, 1, 1, 0.45))
+			x -= 16.0
 
 	var bar := Rect2(Vector2(right - 220.0, size.y - 104.0), Vector2(220.0, 14.0))
 	if gun.reloading:
