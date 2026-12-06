@@ -254,7 +254,7 @@ func _check_contact() -> void:
 	if d.length() < RIM_RADIUS + 0.5 and p.global_position.y < global_position.y + 3.0:
 		_contact_cd = 0.8
 		var push := Vector3(d.x, 0.0, d.y).normalized()
-		p.call("take_hit", ricochet_damage, push, "boss ricochet")
+		p.call("take_hit", ricochet_damage, push, "spindl ricochet")
 		var pv: Vector3 = p.get("velocity")
 		p.set("velocity", pv + push * ricochet_knockback + Vector3.UP * 5.0)
 

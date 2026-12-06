@@ -466,6 +466,7 @@ func shoot(from: Vector3, vel: Vector3, damage: float, radius := 0.35, light := 
 	proj.radius = radius
 	proj.source = self
 	proj.glow_light = light
+	proj.label = "%s %s" % [boss_name.to_lower(), current_attack] if current_attack != &"" else "boss volley"
 	cue.emit(&"boss_shot")
 	get_tree().current_scene.add_child(proj)
 	proj.global_position = from

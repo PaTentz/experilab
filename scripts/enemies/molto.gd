@@ -256,7 +256,7 @@ func _spit_volley() -> void:
 	for i in spit_shots:
 		var off := (float(i) - float(spit_shots - 1) * 0.5) * deg_to_rad(spit_spread_deg)
 		var dir := aim.rotated(Vector3.UP, off)
-		shoot(from, dir * spit_speed, spit_damage, 0.45, i == 0)
+		shoot(from, dir * spit_speed, spit_damage, 0.45, i == 0).label = "molto spit"   # also fired during floods
 	_pulse(Vector3(1.08, 0.9, 1.08))
 	Fx.kill_burst(from, Color(1.0, 0.5, 0.1))
 

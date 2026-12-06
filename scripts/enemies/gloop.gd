@@ -321,6 +321,7 @@ func blob_landed(b: GloopBlob, kind: StringName) -> void:
 		r.height = stomp_ring_height
 		r.damage = stomp_ring_damage
 		r.color = Color(0.4, 1.0, 0.45)
+		r.label = "gloop stomp ring"
 		r.radius = b.radius
 		get_tree().current_scene.add_child(r)
 		r.global_position = b.global_position + Vector3.UP * 0.02

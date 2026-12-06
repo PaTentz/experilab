@@ -362,6 +362,7 @@ func _boss_checks(main, player) -> void:
 	boss.force_attack(&"volley")
 	await _frames(50)   # 0.6 s wind-up, then the first fan
 	_check("boss volley fires a fan", get_nodes_in_group("projectiles").size() >= boss.volley_shots, get_nodes_in_group("projectiles").size())
+	_check("recording names the attack: bonk volley", get_nodes_in_group("projectiles").all(func(x): return x._source_label() == "bonk volley"))
 	boss.force_attack(&"idle")
 	_clear("projectiles")
 	await _frames(2)
@@ -399,6 +400,7 @@ func _boss_checks(main, player) -> void:
 	boss.force_attack(&"charge")
 	await _frames(90)
 	_check("boss charge hits", player.health <= player.max_health - boss.charge_damage, player.health)
+	_check("recording names the attack: bonk charge", player.last_hurt_source == "bonk charge", player.last_hurt_source)
 	boss.force_attack(&"idle")
 	_put(boss, b)
 	var wall = _test_box(b + Vector3(0, 2, 8), Vector3(12, 4, 1))
@@ -777,10 +779,14 @@ func _gloop_checks() -> void:
 	_clear("projectiles")
 	boss.force_attack(&"spray")
 	var seen := 0
+	var labels := {}
 	for i in 30:
 		await physics_frame
 		seen = maxi(seen, get_nodes_in_group("projectiles").size())
+		if get_nodes_in_group("projectiles").size() > 0:
+			labels[get_nodes_in_group("projectiles")[0]._source_label()] = true
 	_check("gloop spray fires goo", seen >= 6, seen)
+	_check("recording names the attack: gloop spray", labels.keys() == ["gloop spray"], labels.keys())
 	_clear("projectiles")
 	boss.force_attack(&"rally")
 	var airborne := 0

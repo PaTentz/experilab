@@ -122,6 +122,7 @@ func _fire_fan(count: int) -> void:
 		proj.damage = volley_damage
 		proj.radius = 0.35
 		proj.source = self
+		proj.label = "bonk volley"
 		get_tree().current_scene.add_child(proj)
 		proj.global_position = from
 	cue.emit(&"boss_shot")
@@ -181,6 +182,7 @@ func _spawn_ring() -> void:
 	r.max_radius = ring_max_radius
 	r.spare_rising = ring_spare_rising
 	r.radius = BODY_RADIUS
+	r.label = "bonk shockwave"
 	get_tree().current_scene.add_child(r)
 	r.global_position = Vector3(global_position.x, global_position.y + 0.02, global_position.z)
 
@@ -229,7 +231,7 @@ func _check_charge_hit() -> void:
 	var d := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z)
 	if d.length() < BODY_RADIUS + 0.6 and p.global_position.y < global_position.y + 4.0:
 		_charge_hit = true
-		p.call("take_hit", charge_damage, _charge_dir, "boss charge")
+		p.call("take_hit", charge_damage, _charge_dir, "bonk charge")
 		var pv: Vector3 = p.get("velocity")
 		p.set("velocity", pv + _charge_dir * charge_knockback + Vector3.UP * 5.0)
 
