@@ -11,6 +11,8 @@ extends Control
 @export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
 @export var lava_warning := true          ## orange band at the bottom when the floor under you is about to turn to lava
+@export var damage_markers := true         ## red arc around the crosshair pointing at what just hit you
+@export var damage_marker_time := 1.2     ## how long a marker stays (seconds)
 
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
@@ -26,6 +28,7 @@ var _streak_intensity := 0.0
 var _hurt := 0.0
 var _parry := 0.0
 var _perfect := 0.0
+var _dmg_marks: Array[Dictionary] = []   ## { "dir": world direction toward the hit, "t": time left, "amount": damage }
 
 
 func _ready() -> void:
@@ -34,7 +37,7 @@ func _ready() -> void:
 	if player != null:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
 		player.hit_confirmed.connect(_on_hit_confirmed)
-		player.hurt.connect(func(_amount: float) -> void: _hurt = 1.0)
+		player.hurt.connect(_on_hurt)
 		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
 		player.gun.reloaded.connect(func(perfect: bool) -> void: _perfect = 1.0 if perfect else _perfect)
 	_update_kills()
@@ -92,6 +95,9 @@ func _process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	_parry = maxf(_parry - delta * 2.5, 0.0)
 	_perfect = maxf(_perfect - delta * 1.2, 0.0)
+	for m: Dictionary in _dmg_marks:
+		m["t"] = float(m["t"]) - delta
+	_dmg_marks = _dmg_marks.filter(func(m: Dictionary) -> bool: return float(m["t"]) > 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
@@ -276,9 +282,53 @@ func _draw_ammo(outline: Color) -> void:
 
 # ---------------------------------------------------------------- off-screen indicators
 
+func _on_hurt(amount: float) -> void:
+	_hurt = 1.0
+	var dir: Vector3 = player.last_hurt_from
+	if not damage_markers or dir == Vector3.ZERO:
+		return
+	for m: Dictionary in _dmg_marks:   # same direction again: refresh it, don't stack
+		if (m["dir"] as Vector3).angle_to(dir) < deg_to_rad(20.0):
+			m["dir"] = dir
+			m["t"] = damage_marker_time
+			m["amount"] = float(m["amount"]) + amount
+			return
+	_dmg_marks.append({"dir": dir, "t": damage_marker_time, "amount": amount})
+	if _dmg_marks.size() > 6:
+		_dmg_marks.pop_front()
+
+
+## Screen angle of a world direction around the crosshair: 0 = straight ahead (up), + = to the right.
+func marker_angle(dir: Vector3) -> float:
+	var b := player.camera.global_basis
+	var fwd := Vector3(-b.z.x, 0.0, -b.z.z).normalized()
+	var right := Vector3(b.x.x, 0.0, b.x.z).normalized()
+	return atan2(dir.dot(right), dir.dot(fwd))
+
+
+func _draw_damage_marks() -> void:
+	var c := size * 0.5
+	for m: Dictionary in _dmg_marks:
+		var a := marker_angle(m["dir"])
+		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0)
+		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
+		var half := deg_to_rad(16.0 + 10.0 * big)
+		var r := 92.0
+		var mid := a - PI * 0.5   # screen angle: 0 = right, -PI/2 = up
+		var col := Color(1.0, 0.15, 0.2, 0.85 * fade)
+		draw_arc(c, r, mid - half, mid + half, 24, Color(0, 0, 0, 0.5 * fade), 9.0 + 3.0 * big, true)
+		draw_arc(c, r, mid - half, mid + half, 24, col, 5.0 + 3.0 * big, true)
+		var tip := c + Vector2(cos(mid), sin(mid)) * (r + 12.0)   # small notch pointing out
+		var side := Vector2(cos(mid + PI * 0.5), sin(mid + PI * 0.5)) * 6.0
+		var base := c + Vector2(cos(mid), sin(mid)) * (r + 2.0)
+		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), col)
+
+
 func _draw_indicators() -> void:
 	if player == null:
 		return
+	if damage_markers:
+		_draw_damage_marks()
 	var cam: Camera3D = player.camera
 	var c := size * 0.5
 	if boss_arrow:

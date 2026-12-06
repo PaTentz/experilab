@@ -298,6 +298,21 @@ func _initialize() -> void:
 	hud._unhandled_input(hkey)
 	_check("hud: key hints start folded, H opens and folds them", hint_start == "H  show keys" and hint_open.contains("H hide this") and hud.help_label.text == "H  show keys", [hint_start, hint_open.right(20), hud.help_label.text])
 	var fx = root.get_node("Fx")
+	# Damage markers: an arc toward what hit you; same side again refreshes, no direction (lava) = none.
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	player.rotation.y = 0.0   # facing -Z: +X is to the right
+	hud._dmg_marks.clear()
+	player.take_hit(5.0, Vector3(-1, 0, 0), "test right")   # pushed left = it came from the right
+	player.take_hit(5.0, Vector3(-1, 0, 0.1), "test right")
+	player.take_hit(5.0, Vector3.ZERO, "lava")
+	var marks: Array = hud._dmg_marks.duplicate()
+	_check("hud: damage marker points at the hit (right = +90°), no stacking", marks.size() == 1 \
+		and absf(rad_to_deg(hud.marker_angle(marks[0]["dir"])) - 90.0) < 10.0, [marks.size(), rad_to_deg(hud.marker_angle(marks[0]["dir"])) if marks.size() > 0 else null])
+	player.health = player.max_health
+	player.velocity = Vector3.ZERO
+	player.invulnerable = inv
+	hud._dmg_marks.clear()
 	_check("casings capped", fx._casings.size() <= fx.MAX_CASINGS, fx._casings.size())
 
 	# Cleanup: wait on the same (process) clock effects use. Longest-lived effect

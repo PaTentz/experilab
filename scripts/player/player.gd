@@ -128,6 +128,7 @@ var grapple: Grapple   ## built in _ready (hold E)
 var sliding := false
 var crouching := false     ## low and slow (Ctrl/C held while slow, or stuck under something)
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
+var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var wallrunning := false
 var wall_normal := Vector3.ZERO
 var dash_charges := 0.0
@@ -573,6 +574,7 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 		_heal_t = 0.0
 		heal_wasted.emit()
 	last_hurt_source = source
+	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
 	health = maxf(health - amount, 0.0)
 	_since_hurt = 0.0
 	var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
