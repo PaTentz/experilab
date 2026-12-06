@@ -289,6 +289,13 @@ func _initialize() -> void:
 				player.gun.hit_confirmed.emit(r)
 		await physics_frame
 	_check("hud counted kills", hud._kills - kills_before == 10, hud._kills - kills_before)
+	var hkey := InputEventKey.new()
+	hkey.physical_keycode = KEY_H
+	hkey.pressed = true
+	hud._unhandled_input(hkey)
+	var hint_folded: String = hud.help_label.text
+	hud._unhandled_input(hkey)
+	_check("hud: H folds the key hints and back", hint_folded == "H  show keys" and hud.help_label.text.contains("H hide this"), [hint_folded, hud.help_label.text.right(20)])
 	var fx = root.get_node("Fx")
 	_check("casings capped", fx._casings.size() <= fx.MAX_CASINGS, fx._casings.size())
 
@@ -540,6 +547,14 @@ func _run_checks(main, player) -> void:
 	ui.scroll_summary(99999.0)
 	_check("run summary: long lists scroll, and stop at the end", smax > 0.0 and after_wheel > 0.0 \
 		and is_equal_approx(ui.summary_scroll(), smax) and ui.summary_rows().size() > 120, [smax, after_wheel, ui.summary_scroll()])
+	# Sections fold (click a title): only the title stays, with how many rows it hides.
+	st.moves["dashes"] = 3
+	ui.toggle_section("what hurt you")
+	var folded_rows: Array = ui.summary_rows()
+	var hurt_title: Array = folded_rows.filter(func(r): return r[0] == "#" and r[2] == "what hurt you")
+	ui.toggle_section("what hurt you")
+	_check("run summary: a folded section keeps only its title", folded_rows.size() < 10 and hurt_title.size() == 1 \
+		and String(hurt_title[0][1]).begins_with("▸") and not ui.is_section_folded("what hurt you") and ui.summary_rows().size() > 120, [folded_rows.size(), hurt_title])
 	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
 	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
 

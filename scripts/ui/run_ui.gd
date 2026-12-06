@@ -22,6 +22,12 @@ func _process(delta: float) -> void:
 	var frac := _boss_frac()
 	_shown_frac = frac
 	_chip = frac if _chip < frac else move_toward(_chip, frac, delta * 0.5)
+	# End screen with a summary: show the cursor so section titles can be clicked.
+	var ended := _run.state == Run.State.WON or _run.state == Run.State.LOST
+	if ended and _run.end_summary and not _freed_mouse and DisplayServer.get_name() != "headless" \
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_freed_mouse = true
 	queue_redraw()
 
 
@@ -130,39 +136,63 @@ func _draw() -> void:
 		if _run.end_summary:
 			next_y = _draw_summary(font, Vector2(cx, _summary_top())) + 28.0
 		if _run._end_t >= _run.end_restart_delay:
-			_text_c(font, Vector2(cx, next_y), "space / click to go again", 14, Color(1, 1, 1, 0.8))
+			_text_c(font, Vector2(cx, next_y), "space / click to go again  ·  click a title to fold it", 14, Color(1, 1, 1, 0.8))
 
 
-## Summary rows: [label, value, note], ["#", header] or ["~", free text].
+## Summary rows: [label, value, note], ["#", title, section] or ["~", free text].
+## A folded section keeps only its title (with how many rows it hides).
 func summary_rows() -> Array:
 	var s: RunStats = _run.stats
-	var rows := []
-	rows.append(["#", "your aim"])
+	var sections := []   # [name, rows]
+	var aim := []
 	var pct := func(a: int, b: int) -> String: return "%d%%" % roundi(100.0 * a / b) if b > 0 else "-"
-	rows.append(["hit rate", pct.call(s.hits, s.shots), "%d of %d shots" % [s.hits, s.shots]])
-	rows.append(["weak-spot hits", pct.call(s.crits, s.hits), "of your hits"])
+	aim.append(["hit rate", pct.call(s.hits, s.shots), "%d of %d shots" % [s.hits, s.shots]])
+	aim.append(["weak-spot hits", pct.call(s.crits, s.hits), "of your hits"])
 	if s.guarded > 0:
-		rows.append(["blocked hits", pct.call(s.guarded, s.hits), "weak damage (guard / armor)"])
-	rows.append(["damage dealt", "%d" % roundi(s.dmg_dealt), ""])
-	rows.append(["#", "what hurt you"])
+		aim.append(["blocked hits", pct.call(s.guarded, s.hits), "weak damage (guard / armor)"])
+	aim.append(["damage dealt", "%d" % roundi(s.dmg_dealt), ""])
+	sections.append(["your aim", aim])
+	var hurt := []
 	var hs := s.hurt_sorted()
 	if hs.is_empty():
-		rows.append(["~", "nothing. clean run!"])
+		hurt.append(["~", "nothing. clean run!"])
 	for h: Array in hs:
-		rows.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
+		hurt.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
+	sections.append(["what hurt you", hurt])
 	var mv: Array[String] = []
 	for k: String in ["dashes", "grapples", "hook punches", "punches", "parries", "air jumps", "slams", "heals", "dodges"]:
 		if s.move_count(k) > 0:
 			mv.append("%s %d" % [k, s.move_count(k)])
 	if not mv.is_empty():
-		rows.append(["#", "your moves"])
+		var moves := []
 		for i in range(0, mv.size(), 4):
-			rows.append(["~", "  ·  ".join(mv.slice(i, i + 4))])
+			moves.append(["~", "  ·  ".join(mv.slice(i, i + 4))])
+		sections.append(["your moves", moves])
 	var tip := s.tip()
 	if tip != "":
-		rows.append(["#", "tip"])
-		rows.append(["~", tip])
+		sections.append(["tip", [["~", tip]]])
+	var rows := []
+	for sec: Array in sections:
+		var name: String = sec[0]
+		if is_section_folded(name):
+			rows.append(["#", "▸  %s   (%d)" % [name, (sec[1] as Array).size()], name])
+		else:
+			rows.append(["#", "▾  " + name, name])
+			rows.append_array(sec[1])
 	return rows
+
+
+## Summary sections fold like Lab groups (same file: lab/folds.json, "Summary/<section>").
+func is_section_folded(section: String) -> bool:
+	var lab := get_node_or_null("/root/Lab")
+	return lab != null and bool(lab.call("is_folded", "Summary", section))
+
+
+func toggle_section(section: String) -> void:
+	var lab := get_node_or_null("/root/Lab")
+	if lab != null:
+		lab.call("set_folded", "Summary", section, not is_section_folded(section))
+	_scroll = clampf(_scroll, 0.0, summary_scroll_max(_summary_top()))
 
 
 const S_LINE := 16.0
@@ -171,6 +201,8 @@ const S_COL := 150.0    ## value column (right edge)
 const S_PAD := 8.0
 var _scroll := 0.0
 var _scroll_max := 0.0
+var _hdr_rects := {}   ## section -> its title's clickable rect (set while drawing)
+var _freed_mouse := false
 
 
 ## Baseline y of every row (from the top of the content) and the content height.
@@ -219,6 +251,22 @@ func _input(event: InputEvent) -> void:
 		scroll_summary(S_LINE * 2.0)
 	elif event.is_action_pressed("ui_up"):
 		scroll_summary(-S_LINE * 2.0)
+	elif mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		# A section title folds it; anywhere else = go again.
+		var hit := header_at(get_local_mouse_position())
+		if hit != "":
+			toggle_section(hit)
+		elif _run._end_t >= _run.end_restart_delay:
+			_run.restart()
+		get_viewport().set_input_as_handled()
+
+
+## The summary section title under `pos` ("" if none).
+func header_at(pos: Vector2) -> String:
+	for name: String in _hdr_rects:
+		if (_hdr_rects[name] as Rect2).has_point(pos):
+			return name
+	return ""
 
 
 ## The end-of-run summary box (scrolls when it's taller than the screen). Returns the bottom y.
@@ -230,6 +278,8 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 	var view := minf(content, _summary_view_h(at.y))
 	_scroll_max = maxf(content - view, 0.0)
 	_scroll = clampf(_scroll, 0.0, _scroll_max)
+	_hdr_rects.clear()
+	var mouse := get_local_mouse_position()
 	var w := 330.0   # grows to fit the widest line
 	for r: Array in rows:
 		if r[0] == "~":
@@ -247,7 +297,12 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 			continue
 		var y := box.position.y + S_PAD + by
 		if r[0] == "#":
-			_plain(font, Vector2(x0, y), r[1], 10, Color(1.0, 0.85, 0.3, 0.9))
+			var hr := Rect2(box.position.x, y - S_LINE + 3.0, box.size.x, S_LINE)
+			_hdr_rects[r[2]] = hr
+			var hov := hr.has_point(mouse) and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+			if hov:
+				draw_rect(hr, Color(1, 1, 1, 0.06))
+			_plain(font, Vector2(x0, y), r[1], 10, Color(1.0, 0.92, 0.6) if hov else Color(1.0, 0.85, 0.3, 0.9))
 		elif r[0] == "~":
 			_plain(font, Vector2(x0 + 6.0, y), r[1], 11, Color(1, 1, 1, 0.85))
 		else:

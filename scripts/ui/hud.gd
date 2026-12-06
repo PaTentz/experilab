@@ -42,11 +42,35 @@ func _ready() -> void:
 
 
 ## Controls line follows the current sprint setting (changeable live in the Dev Lab).
+## H folds it to a one-word reminder (remembered, like Lab groups).
 func _update_help() -> void:
+	if hints_folded():
+		help_label.text = "H  show keys"
+		help_label.modulate.a = 0.55
+		return
+	help_label.modulate.a = 1.0
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · Q dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · ` console" % [move, aim]
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · LMB shoot%s · R reload · F punch · E hook · BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab · ` console · H hide this" % [move, aim]
+
+
+func hints_folded() -> bool:
+	var lab := get_node_or_null("/root/Lab")
+	return lab != null and bool(lab.call("is_folded", "HUD", "key hints"))
+
+
+func toggle_hints() -> void:
+	var lab := get_node_or_null("/root/Lab")
+	if lab != null:
+		lab.call("set_folded", "HUD", "key hints", not hints_folded())
+	_update_help()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_H:
+		toggle_hints()
 
 
 func _on_hit_confirmed(result: HitResult) -> void:

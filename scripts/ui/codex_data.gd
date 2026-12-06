@@ -59,7 +59,7 @@ static func entries() -> Array[Dictionary]:
 		+ _row("Shift / Q", "dash") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
 		+ _row("F", "punch / parry") + _row("E", "grappling hook (hold; W reels in)") + _row("X", "heal (Souls rules only)")
-		+ _row("Tab", "this Codex") + _row("Esc", "pause") + _row("Backspace", "restart the run")
+		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting") + _row("F9", "mark a moment in the recording") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
