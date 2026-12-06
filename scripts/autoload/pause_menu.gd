@@ -21,9 +21,36 @@ func _ready() -> void:
 	_root.visible = false
 
 
+const MENU := "res://scenes/ui/main_menu.tscn"
+
+var _from_menu := false   ## settings opened from the main menu: Back closes the overlay
+var _dim: ColorRect
+
+
+## On the main menu (no fight running).
+func in_menu() -> bool:
+	var s := get_tree().current_scene
+	return s != null and s.is_in_group("main_menu")
+
+
+## The main menu's Settings button: just the settings page, Back returns to the menu.
+func open_settings_from_menu() -> void:
+	set_open(true)   # (opening resets to the main page, so mark "from the menu" after)
+	_dim.color.a = 0.97   # the menu shouldn't show through
+	_from_menu = true
+	show_settings(true)
+
+
+func _to_menu() -> void:
+	set_open(false)
+	get_tree().change_scene_to_file(MENU)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
+	if in_menu() and not is_open:
+		return   # nothing to pause on the menu
 	var lab := get_node_or_null("/root/Lab")
 	if lab != null and (bool(lab.get("is_open")) or bool(lab.get("_console_open"))):
 		return
@@ -42,7 +69,7 @@ func set_open(open: bool) -> void:
 	_root.visible = open
 	get_tree().paused = open
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or in_menu() else Input.MOUSE_MODE_CAPTURED
 	if open:
 		show_settings(false)
 		_resume.grab_focus()
@@ -56,7 +83,8 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
-	var dim := ColorRect.new()
+	_dim = ColorRect.new()
+	var dim := _dim
 	dim.color = Color(0.08, 0.04, 0.14, 0.8)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
@@ -84,6 +112,7 @@ func _build() -> void:
 	if tel != null and bool(tel.get("enabled")):
 		var rec := _button(box, "Recordings folder", func() -> void: OS.shell_open(String(tel.call("folder"))))
 		rec.tooltip_text = "every run is recorded here: zip the newest files and send them over"
+	_button(box, "Main menu", _to_menu)
 	_button(box, "Quit game", func() -> void: get_tree().quit())
 	var hint := Label.new()
 	hint.text = "Esc to resume"
@@ -140,6 +169,11 @@ func _open_lab() -> void:
 # ---------------------------------------------------------------- settings page
 
 func show_settings(on: bool) -> void:
+	if not on and _from_menu:   # came from the main menu: Back goes straight back there
+		_from_menu = false
+		_dim.color.a = 0.8
+		set_open(false)
+		return
 	_main.visible = not on
 	_settings_box.visible = on
 	if on:

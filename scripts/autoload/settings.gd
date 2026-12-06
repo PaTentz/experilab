@@ -26,6 +26,8 @@ var _saved_keys := {}   ## keys the player set this session (the file may not ex
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_save_file = not OS.get_cmdline_user_args().has("--lab-defaults")
+	if _save_file:
+		_carry_over_old_name()
 	for k: String in SPEC:
 		values[k] = SPEC[k][0]
 	if _save_file:
@@ -37,6 +39,20 @@ func _ready() -> void:
 	if not _has_saved("sound"):
 		values["sound"] = bool(get_node("/root/Sfx").get("enabled"))
 	_apply_global()
+
+
+## The game used to be called "Hostless", and Godot keeps save data per game name. The first
+## time EXPERILAB starts, copy your settings and best times across (never overwrites).
+func _carry_over_old_name() -> void:
+	var here := OS.get_user_data_dir()
+	var old := here.get_base_dir().path_join("Hostless")
+	if here.get_file() == "Hostless" or not DirAccess.dir_exists_absolute(old):
+		return
+	for f: String in ["settings.cfg", "best_times.json"]:
+		var from := old.path_join(f)
+		var to := here.path_join(f)
+		if FileAccess.file_exists(from) and not FileAccess.file_exists(to):
+			DirAccess.copy_absolute(from, to)
 
 
 func _process(_delta: float) -> void:

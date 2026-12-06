@@ -1078,6 +1078,35 @@ func _sound_lab_checks() -> void:
 	pause.set_open(false)
 	_check("settings: sensitivity, aim sensitivity, fov, invert, volume apply and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
 		[pl.sensitivity_scale, pl.camera.fov_offset, esc_back])
+	# Main menu: the game opens on it; six fights (Lab order), picking one sets the play mode;
+	# Esc does nothing there; its Settings button opens just the settings page, Back returns.
+	var game_scene := current_scene
+	var lab_mode = lab.get("scene_mode")
+	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
+	root.add_child(menu)
+	current_scene = menu
+	menu.dry_run = true
+	await _frames(2)
+	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
+		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
+	var six: bool = menu.fight_buttons.size() == 6 and pause.in_menu()
+	menu.play(3)
+	var picked: bool = lab.effective_play_mode() == 3
+	menu.play(0)   # back to the default: must win over the saved 3
+	picked = picked and lab.effective_play_mode() == 0
+	pause._unhandled_input(esc)
+	var esc_ignored: bool = not pause.is_open
+	menu._open_settings()
+	var menu_settings: bool = pause.is_open and pause._settings_box.visible
+	pause._unhandled_input(esc)   # Esc on that page = Back = straight to the menu
+	var menu_back: bool = not pause.is_open and not paused
+	current_scene = game_scene
+	menu.queue_free()
+	lab.set_value("Lab", "play_mode", null)
+	lab.set("scene_mode", lab_mode)
+	_check("main menu: opens first, six experiments, pick sets the mode (default too), esc ignored, settings + back",
+		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back,
+		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
 	var tel = root.get_node("Telemetry")
 	tel.open_note()

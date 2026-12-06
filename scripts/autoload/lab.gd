@@ -625,6 +625,22 @@ func _build_ui() -> void:
 	v.add_child(_search_view)
 
 
+## Pick what to play from outside a fight (the main menu): no scene sections needed.
+## Saved like the PLAY dropdown (the default, BONK, is stored as "no override").
+func choose_mode(mode: int) -> void:
+	play_mode = mode
+	var ov: Dictionary = _overrides.get("Lab", {})
+	if mode == 0:
+		ov.erase("play_mode")
+	else:
+		ov["play_mode"] = mode
+	if ov.is_empty():
+		_overrides.erase("Lab")
+	else:
+		_overrides["Lab"] = ov
+	_save_in = 0.3
+
+
 ## Mode to play: the saved choice wins over the live value (it is applied on bind, after the Run starts).
 func effective_play_mode() -> int:
 	return int((_overrides.get("Lab", {}) as Dictionary).get("play_mode", play_mode))
