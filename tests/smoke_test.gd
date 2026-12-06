@@ -589,11 +589,12 @@ func _run_checks(main, player) -> void:
 
 	# Play mode (Lab PLAY menu): arena = no boss, practice stuff stays; back to boss run.
 	var lab = root.get_node("Lab")
+	lab._set_open(true)   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)
 	lab.set_value("Lab", "play_mode", 1)
 	await _frames(5)
 	var run3 = get_first_node_in_group("run")
 	_check("arena mode: no boss, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
-		and get_nodes_in_group("boss").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1)
+		and get_nodes_in_group("boss").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1 and not lab.is_open and not paused)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(5)
 	var run4 = get_first_node_in_group("run")

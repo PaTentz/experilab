@@ -105,6 +105,7 @@ func _process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player")
 		if _player != null:
 			_bind_scene()
+			_unstick_pause()
 
 	_update_stats()
 
@@ -536,7 +537,20 @@ func effective_play_mode() -> int:
 	return int((_overrides.get("Lab", {}) as Dictionary).get("play_mode", play_mode))
 
 
+## A new scene came in: if nothing that pauses the game is open, it must not stay paused
+## (a mode switch from an open Lab once left the game frozen).
+func _unstick_pause() -> void:
+	var pause := get_node_or_null("/root/Pause")
+	var codex := get_node_or_null("/root/Codex")
+	var held: bool = is_open or (pause != null and bool(pause.get("is_open"))) or (codex != null and bool(codex.get("is_open")))
+	if get_tree().paused and not held:
+		get_tree().paused = false
+
+
+## PLAY (or Restart): close the Lab and go - you picked something to play.
 func _restart_scene() -> void:
+	if is_open:
+		_set_open(false)
 	var fx := get_node_or_null("/root/Fx")
 	if fx != null:
 		fx.call("clear")
