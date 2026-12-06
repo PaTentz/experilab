@@ -11,6 +11,7 @@ const FIGHTS := [
 	["MOLTO", "floor is lava", 3, "MOLTO"],
 	["GLOOP", "splitter", 4, "GLOOP"],
 	["PIQUE", "duelist, hard", 5, "PIQUE"],
+	["CIRCUIT", "big arena, enemies, every move", 6, ""],
 	["ARENA", "practice, no boss", 1, ""],
 ]
 const BEST_PATH := "user://best_times.json"

@@ -62,7 +62,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return _boss_tokens())
-	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return ["bonk", "spindl", "molto", "gloop", "pique", "arena"])
+	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return ["bonk", "spindl", "molto", "gloop", "pique", "circuit", "arena"])
 	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return (get_node("/root/Sfx").get("BANK") as Dictionary).keys())
 
 
@@ -297,7 +297,7 @@ func cmd_mark(note: String = "") -> void:
 
 
 func cmd_mode(what: String) -> void:
-	var modes := {"bonk": 0, "boss": 0, "arena": 1, "spindl": 2, "molto": 3, "gloop": 4, "pique": 5, "duelist": 5}
+	var modes := {"bonk": 0, "boss": 0, "arena": 1, "spindl": 2, "molto": 3, "gloop": 4, "pique": 5, "duelist": 5, "circuit": 6}
 	if not modes.has(what):
 		_err("Use: mode bonk | spindl | molto | gloop | pique | arena")
 		return

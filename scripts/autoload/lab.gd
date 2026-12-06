@@ -22,7 +22,7 @@ const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export_enum("Boss 1 — BONK (tutorial):0", "Boss 2 — SPINDL (parry boss):2", "Boss 3 — MOLTO (floor is lava):3", "Boss 4 — GLOOP (splitter):4", "Boss 5 — PIQUE (duelist — HARD):5", "Arena (practice — no boss):1") var play_mode := 0:   ## what you play; changing it restarts
+@export_enum("Boss 1 — BONK (tutorial):0", "Boss 2 — SPINDL (parry boss):2", "Boss 3 — MOLTO (floor is lava):3", "Boss 4 — GLOOP (splitter):4", "Boss 5 — PIQUE (duelist — HARD):5", "Circuit (big arena — every move):6", "Arena (practice — no boss):1") var play_mode := 0:   ## what you play; changing it restarts
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
@@ -203,6 +203,10 @@ func _bind_scene() -> void:
 			healths.append(h)
 	_add_section("Target Health", healths)
 	_add_section("Turrets", get_tree().get_nodes_in_group("turrets"))
+	_add_section("Chargers", get_tree().get_nodes_in_group("rushers"))
+	_add_section("Snipers", get_tree().get_nodes_in_group("lancers"))
+	_add_section("Floaters", get_tree().get_nodes_in_group("wisps"))
+	_add_section("Shield brutes", get_tree().get_nodes_in_group("bulwarks"))
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
@@ -751,7 +755,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Loadout": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech"}
+const TAB_OF := {"Loadout": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

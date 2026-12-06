@@ -593,6 +593,7 @@ func _initialize() -> void:
 	await _molto_checks()
 	await _gloop_checks()
 	await _duelist_checks()
+	await _circuit_checks()
 	_sound_lab_checks()
 	await _look_checks()
 	await _pause_checks()
@@ -1164,7 +1165,7 @@ func _sound_lab_checks() -> void:
 	await _frames(2)
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
-	var six: bool = menu.fight_buttons.size() == 6 and pause.in_menu()
+	var six: bool = menu.fight_buttons.size() == 7 and pause.in_menu()
 	menu.play(3)
 	var picked: bool = lab.effective_play_mode() == 3
 	menu.play(0)   # back to the default: must win over the saved 3
@@ -1179,7 +1180,7 @@ func _sound_lab_checks() -> void:
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
-	_check("main menu: opens first, six experiments, pick sets the mode (default too), esc ignored, settings + back",
+	_check("main menu: opens first, seven experiments, pick sets the mode (default too), esc ignored, settings + back",
 		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back,
 		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
@@ -1196,7 +1197,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -1567,6 +1568,91 @@ func _pause_checks() -> void:
 	_check("pause: Lab button opens the Lab", not pause.is_open and lab.is_open)
 	lab._set_open(false)
 	await _frames(2)
+
+
+# CIRCUIT: the big arena loads with all four enemy kinds; each one does its thing
+# (on a private pad, one at a time); the shield brute's shield, slam and parry; lava.
+func _circuit_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 6)
+	await _frames(8)
+	var crits := get_nodes_in_group("critters")
+	var kinds := []
+	for g: String in ["rushers", "lancers", "wisps", "bulwarks"]:
+		kinds.append(get_nodes_in_group(g).size())
+	_check("circuit: arena built, every enemy kind, no boss / old targets", current_scene.get_node_or_null("Circuit") != null \
+		and crits.size() >= 20 and not kinds.has(0) and get_nodes_in_group("boss").is_empty() and get_nodes_in_group("targets").is_empty(), [crits.size(), kinds])
+	for c in crits:
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	for t in get_nodes_in_group("turrets"):
+		t.active = false
+	var player = get_first_node_in_group("player")
+	player.invulnerable = false
+	player.max_health = 1000.0
+	_test_box(Vector3(300, -0.5, 0), Vector3(60, 1, 60))
+	await physics_frame
+	# One at a time on the pad: does it hurt you within a few seconds?
+	var rusher = get_nodes_in_group("rushers")[0]
+	var lost: float = await _circuit_trial(rusher, player, Vector3(300, 0.05, -10), 120)
+	var lost_src: String = player.last_hurt_source
+	var lancer = get_nodes_in_group("lancers")[0]
+	var beam: float = await _circuit_trial(lancer, player, Vector3(300, 0.05, -25), 130)
+	var beam_src: String = player.last_hurt_source
+	_check("circuit: charger runs in and lunges, sniper's beam lands", lost > 0.0 and lost_src == "charger" \
+		and beam > 0.0 and beam_src == "sniper", [lost, lost_src, beam, beam_src])
+	var wisp = get_nodes_in_group("wisps")[0]
+	wisp._t = 0.6
+	await _circuit_trial(wisp, player, Vector3(300, 5, -14), 60)
+	var shots := get_nodes_in_group("projectiles").filter(func(n): return n.get("label") == "floater")
+	_check("circuit: floater shoots", shots.size() > 0)
+	_clear("projectiles")
+	# Shield brute: front hits barely land, back hits do, a slam staggers, a parry drops the shield.
+	var brute = get_nodes_in_group("bulwarks")[0]
+	brute.global_position = Vector3(300, 0.05, -6)
+	brute.rotation.y = 0.0   # faces -z
+	_put(player, Vector3(300, 0.05, -12))
+	await physics_frame
+	var at: Vector3 = brute.global_position + Vector3.UP
+	var front = brute.take_hit(20.0, at)
+	_put(player, Vector3(300, 0.05, 0))
+	var back = brute.take_hit(20.0, at)
+	_put(player, Vector3(300, 0.05, -12))
+	player.last_slam_frame = Engine.get_physics_frames()
+	var slam = brute.take_hit(20.0, at)
+	player.last_slam_frame = -1
+	var staggered: bool = brute.state == brute.S.STAGGER
+	brute.state = brute.S.IDLE
+	var up_before: bool = brute.shield_up()
+	brute.take_parry_hit(10.0, at)
+	_check("circuit: shield brute blocks the front, not the back; slam staggers; parry breaks the shield", front.armored \
+		and not back.armored and not slam.armored and slam.damage > back.damage and staggered and up_before and not brute.shield_up(),
+		[front.armored, back.armored, slam.damage, back.damage, staggered, brute.shield_up()])
+	# Lava: standing in it burns and bounces you up.
+	_put(player, Vector3(68, 0.05, 0))
+	player.health = 1000.0
+	var bounced := false
+	for i in 20:
+		await physics_frame
+		bounced = bounced or player.velocity.y > 3.0
+	_check("circuit: lava burns and bounces", player.health < 1000.0 and player.last_hurt_source == "lava" and bounced, [player.health, bounced])
+	player.max_health = 100.0
+	player.health = 100.0
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
+
+
+## Wake one critter next to the player on the test pad; returns the damage it did.
+func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
+	c.process_mode = Node.PROCESS_MODE_INHERIT
+	c.global_position = at
+	c.home = at
+	c.velocity = Vector3.ZERO
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	c.aggro = true
+	await _frames(frames)
+	c.process_mode = Node.PROCESS_MODE_DISABLED
+	return 1000.0 - player.health
 
 
 # Boss 5 PIQUE (the Duelist): guard, openings, posture, counters, finisher, every attack.

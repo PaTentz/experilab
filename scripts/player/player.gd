@@ -158,6 +158,7 @@ var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 var mantling := false
 var slamming := false
+var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
 var heals_left := 0
@@ -695,6 +696,7 @@ func _start_slam() -> void:
 ## Landing from a slam: shockwave damage, and fall speed -> slide speed if slide is held.
 func _slam_land(fall: float) -> void:
 	slamming = false
+	last_slam_frame = Engine.get_physics_frames()
 	var at := global_position
 	var power := clampf(fall / slam_speed, 0.5, 1.5)
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))

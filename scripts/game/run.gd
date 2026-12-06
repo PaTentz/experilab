@@ -12,7 +12,7 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
 const BEST_PATH := "user://best_times.json"
 
-enum Mode { BONK, ARENA, SPINDL, MOLTO, GLOOP, PIQUE }
+enum Mode { BONK, ARENA, SPINDL, MOLTO, GLOOP, PIQUE, CIRCUIT }
 const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL", Mode.MOLTO: "MOLTO", Mode.GLOOP: "GLOOP", Mode.PIQUE: "PIQUE"}   ## which boss each mode fights
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
@@ -47,6 +47,8 @@ func _ready() -> void:
 		mode = lab.call("effective_play_mode") as Mode
 		lab.set("scene_mode", mode)
 	_keep_boss(MODE_BOSS.get(mode, ""))
+	if mode == Mode.CIRCUIT:
+		_build_circuit.call_deferred()
 	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_setup.call_deferred()
 
@@ -60,7 +62,7 @@ func _setup() -> void:
 		player.connect("died", _on_player_died)
 	stats.bind(player, boss)
 	best = _load_best()
-	if enabled and boss != null and mode != Mode.ARENA:
+	if enabled and boss != null and mode != Mode.ARENA and mode != Mode.CIRCUIT:
 		start_warmup()
 	else:
 		_set_state(State.SANDBOX)
@@ -204,6 +206,31 @@ func _keep_boss(boss_name: String) -> void:
 		b.remove_from_group("boss")
 		b.remove_from_group("enemies")
 		b.queue_free()
+
+
+## CIRCUIT: swap the practice arena for the big greybox loop (scripts/levels/circuit.gd).
+func _build_circuit() -> void:
+	var main := get_parent()
+	for n: String in ["Arena", "Targets", "Turrets"]:
+		var old := main.get_node_or_null(n)
+		if old == null:
+			continue
+		for c: Node in [old] + old.get_children():
+			for g: StringName in c.get_groups():
+				c.remove_from_group(g)
+		old.queue_free()
+	var level: Node3D = load("res://scripts/levels/circuit.gd").new()   # by path: Run compiles before autoloads in tests
+	level.name = "Circuit"
+	main.add_child(level)
+	var sun := main.get_node_or_null("Sun") as DirectionalLight3D
+	if sun != null:
+		sun.directional_shadow_max_distance = 120.0
+	var p := main.get_node_or_null("Player") as CharacterBody3D
+	if p != null:
+		p.global_position = level.get("spawn")
+		p.rotation.y = level.get("spawn_yaw")
+		p.velocity = Vector3.ZERO
+		p.set("_spawn", p.global_transform)
 
 
 func _clear_group(group: String) -> void:

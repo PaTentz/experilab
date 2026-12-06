@@ -1,0 +1,266 @@
+class_name Critter
+extends CharacterBody3D
+## CIRCUIT enemy base: a greybox body (capsule + eyes), health, noticing the player,
+## dying and coming back home after a while. Each kind adds its behaviour in _think().
+## Kinds are built so a move is the clean answer: chargers -> dash / height,
+## snipers -> sidestep at the lock / rail back, floaters -> parry / hook punch,
+## shield brutes -> flank / slam / parried shot.
+
+@export_group("Body")
+@export var max_health := 60.0
+@export var respawn_time := 8.0          ## seconds after dying before it's back at home
+@export var aggro_range := 35.0          ## notices you this close (with line of sight)
+@export var forget_range := 55.0         ## gives up past this
+@export var crit_multiplier := 2.0
+
+var kind := "critter"
+var color := Color(1, 0.3, 0.3)
+var body_radius := 0.6
+var body_height := 1.8
+var head_height := 1.35                  ## hits above this (from the feet) are headshots
+var flying := false
+var gravity := 24.0
+
+var home := Vector3.ZERO
+var player: Node3D
+var health: HealthComponent
+var aggro := false
+var sees := false                        ## line of sight to the player (checked a few times a second)
+var visual: Node3D
+var body_mesh: MeshInstance3D
+var _mat: StandardMaterial3D
+var _shape: CollisionShape3D
+var _squash: Tween
+var _see_t := 0.0
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	add_to_group("critters")
+	add_to_group(kind + "s")
+	collision_layer = 1   # bullets, the grapple and the world all see it
+	collision_mask = 1
+	home = global_position
+	health = HealthComponent.new()
+	health.name = "HealthComponent"
+	health.max_health = max_health
+	add_child(health)
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	health.revived.connect(_on_revived)
+	_shape = CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = body_radius
+	cap.height = body_height
+	_shape.shape = cap
+	_shape.position.y = body_height * 0.5
+	add_child(_shape)
+	_build_visual()
+
+
+func _build_visual() -> void:
+	visual = Node3D.new()
+	add_child(visual)
+	_mat = StandardMaterial3D.new()
+	_mat.albedo_color = color
+	_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	_mat.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	body_mesh = MeshInstance3D.new()
+	var m := CapsuleMesh.new()
+	m.radius = body_radius
+	m.height = body_height
+	body_mesh.mesh = m
+	body_mesh.material_override = _mat
+	body_mesh.position.y = body_height * 0.5
+	visual.add_child(body_mesh)
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color(0.05, 0.05, 0.12)
+	for side in [-1.0, 1.0]:
+		var eye := _sphere(body_radius * 0.28, white)
+		eye.position = Vector3(side * body_radius * 0.4, head_height + 0.1, -body_radius * 0.8)
+		visual.add_child(eye)
+		var pupil := _sphere(body_radius * 0.13, dark)
+		pupil.position = eye.position + Vector3(0, 0, -body_radius * 0.25)
+		visual.add_child(pupil)
+
+
+func _sphere(r: float, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	mi.mesh = s
+	mi.material_override = mat
+	return mi
+
+
+func _physics_process(delta: float) -> void:
+	if health.is_dead:
+		return
+	if player == null or not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player") as Node3D
+		if player == null:
+			return
+	_see_t -= delta
+	if _see_t <= 0.0:
+		_see_t = 0.2
+		sees = _line_of_sight()
+		var d := global_position.distance_to(player.global_position)
+		if not aggro and sees and d < aggro_range:
+			aggro = true
+		elif aggro and d > forget_range:
+			aggro = false
+	_think(delta)
+	if not flying:
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+	move_and_slide()
+	if global_position.y < -25.0:   # fell out of the world: back home
+		_go_home()
+
+
+## Behaviour, every physics tick while alive (override).
+func _think(_delta: float) -> void:
+	pass
+
+
+func eye_pos() -> Vector3:
+	return global_position + Vector3.UP * (head_height + 0.1)
+
+
+func player_chest() -> Vector3:
+	return player.global_position + Vector3.UP * 1.1
+
+
+func _line_of_sight() -> bool:
+	var q := PhysicsRayQueryParameters3D.create(eye_pos(), player_chest())
+	q.collision_mask = 1 | 4
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and hit["collider"] == player
+
+
+## Turn the whole body toward a point (yaw only).
+func face(at: Vector3, delta: float, speed := 10.0) -> void:
+	var d := at - global_position
+	if Vector2(d.x, d.z).length() < 0.05:
+		return
+	rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-speed * delta))
+
+
+func forward() -> Vector3:
+	return -global_basis.z
+
+
+## Walk toward a point: steer around walls, hop low steps, accelerate smoothly.
+func walk_toward(at: Vector3, speed: float, delta: float, accel := 40.0) -> void:
+	var to := at - global_position
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.3 else Vector3.ZERO
+	if dir != Vector3.ZERO:
+		dir = _steer(dir)
+	var want := dir * speed
+	velocity.x = move_toward(velocity.x, want.x, accel * delta)
+	velocity.z = move_toward(velocity.z, want.z, accel * delta)
+
+
+func _steer(dir: Vector3) -> Vector3:
+	if not _blocked(dir, 0.5):
+		return dir
+	if is_on_floor() and not _blocked(dir, 1.3):   # knee-high step: hop it
+		velocity.y = 7.0
+		return dir
+	for a in [0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+		var d := dir.rotated(Vector3.UP, a)
+		if not _blocked(d, 0.5):
+			return d
+	return dir
+
+
+func _blocked(dir: Vector3, height: float) -> bool:
+	var from := global_position + Vector3.UP * height
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * (body_radius + 1.2))
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and not (hit["collider"] is Critter)
+
+
+func get_hit_capsule() -> Array:
+	var base := global_position
+	return [base + Vector3.UP * body_radius, base + Vector3.UP * (body_height - body_radius), body_radius]
+
+
+## Weapons, slams and punches call this.
+func take_hit(amount: float, at: Vector3) -> HitResult:
+	var r := HitResult.new()
+	if health.is_dead:
+		return r
+	aggro = true
+	r.crit = at.y - global_position.y > head_height
+	r.damage = amount * (crit_multiplier if r.crit else 1.0)
+	r.killed = health.take_damage(r.damage, at, r.crit)
+	return r
+
+
+func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
+	Fx.damage_number(at, amount, crit)
+	_mat.albedo_color = Color.WHITE
+	create_tween().tween_property(_mat, "albedo_color", color, 0.12)
+	if _squash != null:
+		_squash.kill()
+	visual.scale = Vector3(1.25, 0.8, 1.25)
+	_squash = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_squash.tween_property(visual, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_died(crit: bool) -> void:
+	_shape.set_deferred("disabled", true)
+	visual.visible = false
+	velocity = Vector3.ZERO
+	aggro = false
+	Fx.hitstop(0.09 if crit else 0.06)
+	Fx.shake(0.5)
+	Fx.kill_burst(global_position + Vector3.UP * body_height * 0.55, color)
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null:
+		tel.call("log_event", "kill", {"kind": kind, "crit": crit})
+	_on_death()
+	get_tree().create_timer(respawn_time, false).timeout.connect(_respawn)
+
+
+## Extra cleanup when it dies (override: beams, shields).
+func _on_death() -> void:
+	pass
+
+
+func _respawn() -> void:
+	if not is_inside_tree():
+		return
+	_go_home()
+	health.revive()
+
+
+func _go_home() -> void:
+	global_position = home
+	velocity = Vector3.ZERO
+	aggro = false
+
+
+func _on_revived() -> void:
+	_shape.set_deferred("disabled", false)
+	visual.visible = true
+	_mat.albedo_color = color
+	visual.scale = Vector3.ONE * 0.01
+	create_tween().tween_property(visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Glow toward white while winding up an attack (0..1).
+func tell(t: float) -> void:
+	_mat.albedo_color = color.lerp(Color(1, 1, 0.85), clampf(t, 0.0, 1.0) * 0.7)
+	_mat.emission_enabled = t > 0.0
+	_mat.emission = Color(1, 0.9, 0.6)
+	_mat.emission_energy_multiplier = t * 2.0
