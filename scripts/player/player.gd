@@ -34,7 +34,7 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var sprint_to_fire_delay := 0.15 ## seconds after sprint ends before the gun can fire
 
 @export_group("Air")
-@export var air_accel := 5.0
+@export var air_accel := 7.0              ## how hard you can steer in the air (turning, correcting a jump; momentum is kept either way)
 @export var air_wish_cap := 9.0         ## air steering never pushes past this, but keeps extra momentum
 @export var jump_velocity := 8.8
 @export var gravity := 24.0
