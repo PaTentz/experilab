@@ -58,3 +58,9 @@ extends Resource
 @export var jam_slowdown := 1.6         ## missing the sweet spot makes the rest of the reload this much slower
 @export var perfect_damage_mult := 1.3
 @export var perfect_buff_time := 4.0
+
+@export_group("Blast Jump")
+@export var blast_jump := 0.0           ## look down and fire: the blast launches you (m/s up, 0 = off)
+@export var blast_jump_angle := 40.0    ## how far below level you must aim (degrees) for the blast to lift you
+@export var blast_jump_push := 0.6      ## sideways shove from an angled shot, as a fraction of the lift
+@export var blast_jumps_in_air := 2     ## launches per airtime (landing refills them)

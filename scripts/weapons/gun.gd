@@ -14,6 +14,7 @@ signal reload_started
 signal reloaded(perfect: bool)
 signal jammed
 signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun
+signal blast_jumped            ## a shot aimed down launched you
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -40,7 +41,8 @@ var _swap_t := 0.0
 var _swap_to := RIFLE
 var _swap_pose := 0.0
 var _ammo_of := [0, 0]          ## each gun keeps its own magazine
-var _pump := 0.0               ## shotgun forend slide after a shot (1 = fully back)
+var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on the ground)
+var _pump := 0.0              ## shotgun forend slide after a shot (1 = fully back)
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
 var _move_add := 0.0
 var _air_add := 0.0
@@ -217,6 +219,8 @@ func _physics_process(delta: float) -> void:
 	_tick_reload(delta)
 	_tick_swap(delta)
 	_tick_stance(delta)
+	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrunning:   # not the frame you blasted off
+		blast_jumps_left = stats.blast_jumps_in_air
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
 	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -380,7 +384,26 @@ func shoot() -> void:
 	_flash_time = 0.07 if big else 0.045
 	flash.rotation.z = randf() * TAU
 	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * (1.25 if big else 1.0)
+	_blast_jump(-b.z)
 	fired.emit()
+
+
+## Look down and fire: the blast throws you up (and away from where you aimed).
+## Straight down = pure lift; an angled shot also shoves you sideways. Limited per airtime.
+func _blast_jump(dir: Vector3) -> void:
+	if stats.blast_jump <= 0.0 or blast_jumps_left <= 0:
+		return
+	var down := -dir.y
+	var need := sin(deg_to_rad(stats.blast_jump_angle))
+	if down < need:
+		return
+	var lift := stats.blast_jump * lerpf(0.7, 1.0, inverse_lerp(need, 1.0, down))
+	var v := player.velocity
+	v.y = maxf(v.y + lift * 0.5, lift)   # catches a fall; on top of a jump it adds half
+	v += Vector3(-dir.x, 0.0, -dir.z) * stats.blast_jump * stats.blast_jump_push
+	player.launch(v)
+	blast_jumps_left -= 1
+	blast_jumped.emit()
 
 
 ## One bullet (or one pellet): ray from the eye, damage with distance falloff.

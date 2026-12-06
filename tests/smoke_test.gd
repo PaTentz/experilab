@@ -324,6 +324,29 @@ func _initialize() -> void:
 		and hud_x.spread_radius() < hip_ring and is_equal_approx(hud_x.spread_radius(), gun.current_spread() / tan(deg_to_rad(player.camera.fov) * 0.5) * hud_x.size.y * 0.5)
 	Input.action_release("aim")
 	await _frames(20)
+	# Blast jump: a level shot doesn't move you; aimed down it launches you, twice per airtime.
+	var level_still: bool = absf(player.velocity.y) < 0.5
+	gun.shoot()
+	await _frames(2)
+	level_still = level_still and absf(player.velocity.y) < 0.5 and player.is_on_floor()
+	var y0: float = player.global_position.y
+	player.head.rotation.x = deg_to_rad(-85)
+	await _frames(2)   # the camera follows the head next frame
+	gun.shoot()
+	await _frames(20)
+	var rise: float = player.global_position.y - y0
+	var lifted: bool = rise > 1.0 and gun.blast_jumps_left == gun.stats.blast_jumps_in_air - 1
+	gun.shoot()
+	await _frames(2)
+	var vy2: float = player.velocity.y
+	gun.shoot()   # out of air blasts: this one must not lift you
+	await _frames(2)
+	var capped: bool = gun.blast_jumps_left == 0 and player.velocity.y < vy2
+	player.head.rotation.x = 0.0
+	_check("shotgun blast jump: level shot stays put, aimed down lifts you, limited per airtime",
+		level_still and lifted and capped, [level_still, rise, lifted, gun.blast_jumps_left, vy2, player.velocity.y])
+	player.respawn()
+	await _frames(5)
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0

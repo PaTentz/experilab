@@ -28,3 +28,4 @@ ads_zoom = 0.85
 ads_spread_mult = 0.65
 ads_recoil_mult = 0.8
 ads_move_mult = 0.7
+blast_jump = 9.5
