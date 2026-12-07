@@ -6,6 +6,29 @@ extends SceneTree
 ## and any class that uses an autoload by name (Fx, Lab...) then fails. Load those by path at runtime.
 
 var _fails := 0
+## Pass `-- --only=argosy,shrike` to run just those sections (the setup checks always run), and
+## `-- --times` to print how long each section took (wall clock), slowest first, at the end.
+var _only: PackedStringArray = []
+var _times := {}
+var _lap_ms := Time.get_ticks_msec()
+var _print_times := false
+
+
+func _want(section: String) -> bool:
+	if _only.is_empty() and not _print_times:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--only="):
+				_only = a.trim_prefix("--only=").split(",")
+			_print_times = _print_times or a == "--times"
+	if _times.is_empty():
+		_lap("setup")
+	return _only.is_empty() or section in _only
+
+
+func _lap(section: String) -> void:
+	var now := Time.get_ticks_msec()
+	_times[section] = now - _lap_ms
+	_lap_ms = now
 
 
 func _check(label: String, ok: bool, detail: Variant = "") -> void:
@@ -642,45 +665,120 @@ func _initialize() -> void:
 	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
 	_check("time scale restored", Engine.time_scale == 1.0)
 
-	await _ramp_walk_checks(player)
-	await _crawl_checks(player)
-	await _crouch_checks(player)
-	await _jump_checks(player)
-	await _tick_checks(player)
-	await _number_checks()
-	await _souls_checks(player)
-	await _grapple_checks(player)
-	await _pad_checks(player)
-	await _sword_checks(player)
-	_modes_checks(main)
-	await _boss_checks(main, player)
+	if _want("ramp_walk"):
+		await _ramp_walk_checks(player)
+		_lap("ramp_walk")
+	if _want("crawl"):
+		await _crawl_checks(player)
+		_lap("crawl")
+	if _want("crouch"):
+		await _crouch_checks(player)
+		_lap("crouch")
+	if _want("jump"):
+		await _jump_checks(player)
+		_lap("jump")
+	if _want("tick"):
+		await _tick_checks(player)
+		_lap("tick")
+	if _want("number"):
+		await _number_checks()
+		_lap("number")
+	if _want("souls"):
+		await _souls_checks(player)
+		_lap("souls")
+	if _want("grapple"):
+		await _grapple_checks(player)
+		_lap("grapple")
+	if _want("pad"):
+		await _pad_checks(player)
+		_lap("pad")
+	if _want("sword"):
+		await _sword_checks(player)
+		_lap("sword")
+	if _want("modes"):
+		_modes_checks(main)
+		_lap("modes")
+	if _want("boss"):
+		await _boss_checks(main, player)
+		_lap("boss")
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
 	tel.enabled = true
-	await _run_checks(main, player)
-	await _telemetry_checks(tel)
-	await _spindl_checks()
-	await _molto_checks()
-	await _gloop_checks()
-	await _duelist_checks()
-	await _dromo_checks()
-	await _murmur_checks()
-	await _argosy_checks()
-	await _shrike_checks()
-	await _circuit_checks()
-	await _vertigo_checks()
-	await _consultant_checks()
-	await _leap_checks()
-	await _threat_checks()
-	await _arena_checks()
-	await _flicker_checks()
-	_sound_lab_checks()
-	await _look_checks()
-	await _pause_checks()
-	await _codex_checks()
-	_stale_checks()
-	await _perf_checks()
+	if _want("run"):
+		await _run_checks(main, player)
+		_lap("run")
+	if _want("telemetry"):
+		await _telemetry_checks(tel)
+		_lap("telemetry")
+	if _want("spindl"):
+		await _spindl_checks()
+		_lap("spindl")
+	if _want("molto"):
+		await _molto_checks()
+		_lap("molto")
+	if _want("gloop"):
+		await _gloop_checks()
+		_lap("gloop")
+	if _want("duelist"):
+		await _duelist_checks()
+		_lap("duelist")
+	if _want("dromo"):
+		await _dromo_checks()
+		_lap("dromo")
+	if _want("murmur"):
+		await _murmur_checks()
+		_lap("murmur")
+	if _want("argosy"):
+		await _argosy_checks()
+		_lap("argosy")
+	if _want("shrike"):
+		await _shrike_checks()
+		_lap("shrike")
+	if _want("circuit"):
+		await _circuit_checks()
+		_lap("circuit")
+	if _want("vertigo"):
+		await _vertigo_checks()
+		_lap("vertigo")
+	if _want("consultant"):
+		await _consultant_checks()
+		_lap("consultant")
+	if _want("leap"):
+		await _leap_checks()
+		_lap("leap")
+	if _want("threat"):
+		await _threat_checks()
+		_lap("threat")
+	if _want("arena"):
+		await _arena_checks()
+		_lap("arena")
+	if _want("flicker"):
+		await _flicker_checks()
+		_lap("flicker")
+	if _want("sound_lab"):
+		_sound_lab_checks()
+		_lap("sound_lab")
+	if _want("look"):
+		await _look_checks()
+		_lap("look")
+	if _want("pause"):
+		await _pause_checks()
+		_lap("pause")
+	if _want("codex"):
+		await _codex_checks()
+		_lap("codex")
+	if _want("stale"):
+		_stale_checks()
+		_lap("stale")
+	if _want("perf"):
+		await _perf_checks()
+		_lap("perf")
 
+	if _print_times:
+		var names := _times.keys()
+		names.sort_custom(func(a, b): return _times[a] > _times[b])
+		for n in names:
+			print("TIME  %6d ms  %s" % [_times[n], n])
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
 
@@ -4959,17 +5057,31 @@ func _argosy_checks() -> void:
 	boss._strike_t = 0.0
 	var struck := false
 	var rode := false
+	var strikes := []
+	var last_t: float = boss._strike_t
+	var where := []
+	var last_on := -2
+	# You stay put on rock 4 until the bolt lands: a knock from an earlier attack's leftovers
+	# (no damage - you were invulnerable then) once had you in the air above it when it struck,
+	# which is a fair dodge, not what this checks. Struck = hurt BY the lightning, not a remora.
+	player.last_hurt_source = ""
 	for f in 360:
 		await physics_frame
-		if player.health < player.max_health:
-			struck = true
+		struck = struck or player.last_hurt_source == "argosy lightning"
 		rode = rode or boss.riding
-		if not player.is_on_floor() and player.global_position.y < 1.0:
+		if boss._strike_t > last_t + 0.5:
+			strikes.append(f)
+		last_t = boss._strike_t
+		var rock_now: int = arena.perch_under(player.global_position)
+		if rock_now != last_on:
+			where.append([f, rock_now, snappedf(player.global_position.y, 0.1)])
+			last_on = rock_now
+		if (not struck and rock_now != 4) or (not player.is_on_floor() and player.global_position.y < 1.0):
 			_argosy_rock(arena, player, 4)
 	await _frames(30)
 	var sunk: bool = not arena.perches[2]["alive"] and not arena.perches[6]["alive"] and arena.perches[4]["alive"]
 	_check("argosy phase 2: the storm raises the clouds, sinks the low rocks; lightning strikes the rock you're on", p2 and arena.sea_y > arena.SEA_Y + 5.0 \
-		and sunk and struck, [p2, arena.sea_y, sunk, struck, player.health, "rode it: %s" % rode])
+		and sunk and struck, [p2, arena.sea_y, sunk, struck, player.health, "rode it: %s" % rode, "strikes at", strikes, "on rock", where, player.last_hurt_source])
 	player.invulnerable = true
 	boss.health.health = boss.health.max_health * 0.3
 	boss.take_hit(1.0, boss.global_position)
