@@ -71,3 +71,12 @@ extends Resource
 @export var charge_spread_mult := 0.15  ## spread at full charge (charging steadies your aim, the crosshair closes)
 @export var pierce := 0                 ## a FULL charge goes through this many targets (walls still stop it)
 @export var ads_scope := false          ## fully aimed: the gun hides and a scope frames the view
+
+@export_group("Point Blank")
+@export var close_range := 0.0          ## metres: pellets landing this close hit harder (0 = off)
+@export var close_mult := 1.0           ## ...damage x this
+@export var close_hitstop := 0.0        ## a blast that lands most of its pellets up close freezes the game this long (s): the meaty one
+@export var close_hitstop_pellets := 5  ## ...needs at least this many close pellets on targets
+
+@export_group("Air Kick")
+@export var air_kick := 0.0             ## fired in the air or on the grapple rope: the blast shoves you back this much (m/s). Never upward (that's the blast jump)

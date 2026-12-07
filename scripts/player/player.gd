@@ -185,6 +185,7 @@ var mantle_side := 1.0         ## which side the climb rolls toward (flips every
 signal air_jumped
 signal double_jumped
 signal mantled                 ## grabbed a ledge and started climbing
+signal wallran(speed: float)     ## started a wallrun (recording)
 var _jump_rising := false   ## in a jump that can still be cut short
 var _slide_boost_cd := 0.0
 var _was_on_floor := false
@@ -482,6 +483,7 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> V
 		# Wall-run: stick to the wall, keep speed, barely fall
 		if not wallrunning:
 			velocity.y = maxf(velocity.y, 2.0)
+			wallran.emit(along.length())
 		wallrunning = true
 		_double_ready = true   # a wall gives the double jump back
 		wall_normal = wall_n

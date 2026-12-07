@@ -417,6 +417,54 @@ func _initialize() -> void:
 			break
 	_check("guns: own cooldowns (swap doesn't lock or skip one), an early click still fires",
 		blasted and rifle_free and still_cooling and buffered, [blasted, rifle_free, still_cooling, buffered, gun._cooldown])
+	# Point blank: pellets landing close hit much harder than the same blast a step back.
+	var per_pellet := []
+	for dist in [3.0, 10.0]:
+		var dm = load("res://scenes/enemies/target.tscn").instantiate()
+		root.add_child(dm)
+		var fwd: Vector3 = -player.global_basis.z
+		dm.global_position = player.camera.global_position + fwd * dist + Vector3.DOWN * 1.0   # its body centred on the crosshair
+		await _frames(2)
+		var got := [0.0, 0]
+		var on_hit := func(r) -> void:
+			if r.damage > 0.0:   # not after it died; head hits counted as body hits
+				got[0] += r.damage / (dm.crit_multiplier if r.crit else 1.0)
+				got[1] += 1
+		gun.hit_confirmed.connect(on_hit)
+		gun.shoot()
+		gun.hit_confirmed.disconnect(on_hit)
+		per_pellet.append(got[0] / maxf(got[1], 1.0))
+		dm.queue_free()
+		await _hitstop_over()
+	_check("shotgun point blank: close pellets hit far harder than a step back", per_pellet[1] > 0.0 and per_pellet[0] > per_pellet[1] * 1.5, per_pellet)
+	# Air kick: a blast in the air shoves you back (never up).
+	player.global_position += Vector3.UP * 6.0
+	await _frames(2)
+	var v_before: Vector3 = player.velocity
+	gun.shoot()
+	var kick: Vector3 = player.velocity - v_before
+	var kick_back: float = kick.dot(player.global_basis.z)
+	_check("shotgun air kick: a blast in the air shoves you back, never up", kick_back > gun.stats.air_kick - 0.5 and kick.y <= 0.01, kick)
+	await _hitstop_over()
+	player.respawn()
+	await _frames(5)
+	# Hot swap: put the shotgun away empty, it reloads while holstered; put the rifle away empty
+	# and come straight back, its reload carries on in your hands.
+	gun.ammo = 0
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var bg_started: bool = gun._bg_reload[1] > 0.0
+	await _frames(int(gun.shotgun_stats.reload_time * 60.0) + 10)
+	var refilled: bool = gun._ammo_of[1] == gun.shotgun_stats.magazine_size and gun.weapon == 0
+	gun.ammo = 0
+	gun.switch_to(1)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var carried: bool = gun.weapon == 0 and gun.reloading and gun.reload_progress > 0.1
+	_check("hot swap: an empty gun reloads while holstered; back early, its reload carries on", bg_started and refilled and carried, [bg_started, refilled, carried, gun.reload_progress])
+	gun.reloading = false
+	gun.ammo = gun.stats.magazine_size
 	lab.set_value("Loadout", "shotgun_enabled", false)
 	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
 		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.weapon == 0,
@@ -1072,6 +1120,17 @@ func _telemetry_checks(tel) -> void:
 	var before: Dictionary = ctx.get("before", {})
 	_check("hitch report: what happened just before", ctx["ms"] == 120 and before.get("shots") == 1 and before.has("swap_shotgun")
 		and not before.has("gun_dmg") and int(ctx["spawned"]) >= 1, ctx)
+	# Guns: one "gun" event per burst (a different gun or a pause ends it), damage per weapon.
+	tel._burst = {}
+	var bu: Dictionary = tel._burst_for(1)
+	bu["shots"] += 2
+	bu["hits"] += 12
+	bu["dmg"] += 300.0
+	bu["dist"].append_array([2.0, 3.0, 9.0])
+	var sg_dmg := float(tel._run_stats.get("dmg_shotgun", 0.0))
+	tel._burst_for(0)
+	_check("recorder: one event per gun burst, damage per weapon", float(tel._run_stats.get("dmg_shotgun", 0.0)) - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
+	tel._burst = {}
 	# Errors on a friend's PC land in the recording: where, what, how often. One error firing
 	# every frame is written 3 times, then only counted (totals at the end of the session).
 	# (Fed straight to the logger: a real push_error would trip this runner's error check.)

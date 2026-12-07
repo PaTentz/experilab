@@ -360,6 +360,7 @@ func _bind() -> void:
 		gun.hit_confirmed.connect(_on_hit)
 		gun.reload_started.connect(func() -> void: play("reload"))
 		gun.reloaded.connect(func(perfect: bool) -> void: play("perfect" if perfect else "reloaded"))
+		gun.hot_reloaded.connect(func(_w: int) -> void: play("reloaded", null, 0.45, 1.15))   # quiet: it happened in the holster
 		gun.jammed.connect(func() -> void: play("jam"))
 	var melee := player.melee
 	if melee != null:

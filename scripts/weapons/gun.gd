@@ -15,6 +15,8 @@ signal reloaded(perfect: bool)
 signal jammed
 signal swapped(weapon: int)   ## 0 = rifle, 1 = shotgun, 2 = rail
 signal blast_jumped            ## a shot aimed down launched you
+signal air_kicked              ## a shot in the air / on the rope shoved you back
+signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloading in the background
 signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
 signal charge_ended            ## rail: fired, or the charge was dropped
@@ -39,6 +41,8 @@ signal charge_ended            ## rail: fired, or the charge was dropped
 			_set_weapon(RIFLE)
 @export var swap_time := 0.3           ## seconds to put one gun away and raise the other (can't fire meanwhile)
 @export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this long before the gun is ready (mid-swap, cooling down) still fires
+@export var hot_swap := true            ## swap away from an empty (or reloading) gun and it reloads in the background; come back early and the reload carries on in your hands
+@export var hot_swap_time_mult := 1.0  ## background reload takes the gun's reload time x this
 
 const RIFLE := 0
 const SHOTGUN := 1
@@ -55,6 +59,10 @@ var _swap_to := RIFLE
 var _swap_pose := 0.0
 var _ammo_of := [0, 0, 0, 0]     ## each gun keeps its own magazine
 var _cool_of := [0.0, 0.0, 0.0, 0.0]   ## each gun keeps its own cooldown (holstered ones keep cooling)
+var _bg_reload := [0.0, 0.0, 0.0, 0.0]   ## seconds left on each holstered gun's background reload (hot swap)
+var _bg_total := [1.0, 1.0, 1.0, 1.0]
+var _close_hits := 0           ## pellets that landed point-blank this shot
+var _hot_progress := -1.0      ## reload progress when a swap cancelled it (-1 = wasn't reloading)
 var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
@@ -174,10 +182,12 @@ func switch_to(w: int) -> void:
 	if w == (_swap_to if swapping else weapon):
 		return
 	if reloading:   # cancel the reload: the magazine stays as it was
+		_hot_progress = reload_progress   # hot swap: the background reload picks up from here
 		reloading = false
 		reload_progress = 0.0
 	if swapping and w == weapon:   # changed your mind half-way: just come back up
 		swapping = false
+		_hot_progress = -1.0
 		return
 	swapping = true
 	_swap_to = w
@@ -202,6 +212,7 @@ func _set_weapon(w: int) -> void:
 		return
 	var old := weapon
 	_ammo_of[weapon] = ammo
+	var old_stats := stats
 	weapon = w
 	stats = stats_of(w)
 	ammo = _ammo_of[w]
@@ -211,8 +222,42 @@ func _set_weapon(w: int) -> void:
 	_shot_index = 0
 	_cool_of[old] = _cooldown
 	_cooldown = maxf(_cool_of[w], 0.0)   # the new gun's own cooldown, not the one you just put away
+	_hot_swap(old, old_stats, w)
 	_show_model(w)
 	swapped.emit(w)
+
+
+## Hot swap: the gun you put away empty (or mid-reload) reloads in the background; the one
+## you raise, if its background reload isn't done, carries on reloading in your hands.
+func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
+	var progress := _hot_progress
+	_hot_progress = -1.0
+	if hot_swap and old_stats != null and old_stats.magazine_enabled and old != SWORD \
+			and _ammo_of[old] < old_stats.magazine_size and (_ammo_of[old] <= 0 or progress >= 0.0):
+		_bg_total[old] = maxf(old_stats.reload_time * hot_swap_time_mult, 0.05)
+		_bg_reload[old] = _bg_total[old] * (1.0 - maxf(progress, 0.0))
+	if _bg_reload[w] > 0.0:   # (mid-swap, so set the reload up directly: start_reload refuses while swapping)
+		var left: float = _bg_reload[w] / _bg_total[w]
+		_bg_reload[w] = 0.0
+		reloading = true
+		reload_tried = false
+		reload_jammed = false
+		_reload_duration = maxf(stats.reload_time, 0.05)
+		reload_progress = 1.0 - left
+		reload_started.emit()
+
+
+## Background reloads of holstered guns tick down; a finished one fills that magazine.
+func _tick_hot_reloads(delta: float) -> void:
+	for i in _bg_reload.size():
+		if _bg_reload[i] > 0.0 and i != weapon:
+			_bg_reload[i] -= delta
+			if _bg_reload[i] <= 0.0:
+				_bg_reload[i] = 0.0
+				var s := stats_of(i)
+				if s != null:
+					_ammo_of[i] = s.magazine_size
+					hot_reloaded.emit(i)
 
 
 func _show_model(w: int) -> void:
@@ -310,6 +355,7 @@ func _physics_process(delta: float) -> void:
 		_shot_index = 0
 	_tick_reload(delta)
 	_tick_swap(delta)
+	_tick_hot_reloads(delta)
 	_tick_stance(delta)
 	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrunning:   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
@@ -522,6 +568,7 @@ func shoot() -> void:
 	var cam := player.camera
 	var origin := cam.global_position
 	var b := cam.global_basis
+	_close_hits = 0
 	var pellets := maxi(stats.pellets, 1)
 	for p in pellets:
 		var off := Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
@@ -546,19 +593,23 @@ func shoot() -> void:
 		player.camera.punch_fov(2.0)
 	flash.rotation.z = randf() * TAU
 	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * (1.25 if big else 1.0)
-	_blast_jump(-b.z)
+	if stats.close_hitstop > 0.0 and _close_hits >= stats.close_hitstop_pellets:   # point blank: the meaty one
+		Fx.hitstop(stats.close_hitstop)
+		cam.punch_fov(3.0)
+	if not _blast_jump(-b.z):
+		_air_kick(-b.z)
 	fired.emit()
 
 
 ## Look down and fire: the blast throws you up (and away from where you aimed).
 ## Straight down = pure lift; an angled shot also shoves you sideways. Limited per airtime.
-func _blast_jump(dir: Vector3) -> void:
+func _blast_jump(dir: Vector3) -> bool:
 	if stats.blast_jump <= 0.0 or blast_jumps_left <= 0:
-		return
+		return false
 	var down := -dir.y
 	var need := sin(deg_to_rad(stats.blast_jump_angle))
 	if down < need:
-		return
+		return false
 	var lift := stats.blast_jump * lerpf(0.7, 1.0, inverse_lerp(need, 1.0, down))
 	var v := player.velocity
 	v.y = maxf(v.y + lift * 0.5, lift)   # catches a fall; on top of a jump it adds half
@@ -566,6 +617,19 @@ func _blast_jump(dir: Vector3) -> void:
 	player.launch(v)
 	blast_jumps_left -= 1
 	blast_jumped.emit()
+	return true
+
+
+## In the air or on the rope, a blast shoves you back (away from where you aimed): steer a
+## swing, stop a fall toward an enemy, kick off sideways. Never upward: that's the blast jump.
+func _air_kick(dir: Vector3) -> void:
+	if stats.air_kick <= 0.0:
+		return
+	var hooked: bool = player.grapple != null and player.grapple.is_pulling()
+	if player.is_on_floor() and not hooked:
+		return
+	player.velocity += Vector3(-dir.x, minf(-dir.y, 0.0), -dir.z) * stats.air_kick
+	air_kicked.emit()
 
 
 ## One bullet (or one pellet): ray from the eye, damage with distance falloff.
@@ -589,7 +653,12 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			Fx.bullet_hole(end_point, hit["normal"])
 			hit_world = true
 			break
-		var result: HitResult = collider.call("take_hit", dmg * falloff(origin.distance_to(end_point)), end_point)
+		var dist := origin.distance_to(end_point)
+		var d := dmg * falloff(dist)
+		if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
+			d *= stats.close_mult
+			_close_hits += 1
+		var result: HitResult = collider.call("take_hit", d, end_point)
 		Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 		hit_confirmed.emit(result)
 		hit_target = true

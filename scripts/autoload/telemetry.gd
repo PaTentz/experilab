@@ -32,6 +32,8 @@ var _player: Node
 var _boss: BossBase
 var _run: Run
 var _run_stats := {}
+var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
+const GUNS := ["rifle", "shotgun", "rail", "sword"]
 var _last_us := 0
 var _was_paused := false
 ## What happened recently, for hitch reports: this frame and the one before.
@@ -146,6 +148,8 @@ func _process(delta: float) -> void:
 	_spawned = 0
 	_new_prev = _new
 	_new = []
+	if not _burst.is_empty() and _now() - float(_burst["t"]) > 0.6:
+		_flush_burst()
 	_sample_in -= delta
 	if _sample_in <= 0.0 and sample_rate > 0.0:
 		_sample_in = 1.0 / sample_rate
@@ -216,7 +220,9 @@ func _bind() -> void:
 		_count("hurt_" + String(_player.get("last_hurt_source")), amount)
 		log_event("hurt", {"dmg": amount, "src": _player.get("last_hurt_source"), "hp": roundi(float(_player.get("health")))}))
 	_player.connect("died", func() -> void: log_event("died", {"src": _player.get("last_hurt_source")}))
-	_player.connect("dashed", func() -> void: _count("dashes"))
+	_player.connect("dashed", func() -> void: _count("dashes"); log_event("dash", {"speed": snappedf(float(_player.call("get_horizontal_speed")), 0.1)}))
+	if _player.has_signal("wallran"):
+		_player.connect("wallran", func(speed: float) -> void: _count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
 	_player.connect("jumped", func() -> void: _note("jump"))
 	_player.connect("landed", func(_f: float) -> void: _note("land"))
 	_player.connect("mantled", func() -> void: _note("mantle"))
@@ -237,16 +243,31 @@ func _bind() -> void:
 	_player.connect("hit_confirmed", func(r: Object) -> void: _count("other_hits"); _count("other_dmg", float(r.get("damage"))))
 	var gun: Node = _player.get("gun")
 	if gun != null:
-		gun.connect("fired", func() -> void: _count("shots"))
+		gun.connect("fired", func() -> void:
+			_count("shots")
+			var b := _burst_for(int(gun.get("weapon")))
+			b["shots"] += 1
+			b["t"] = _now())
 		gun.connect("hit_confirmed", func(r: Object) -> void:
+			var b := _burst_for(int(gun.get("weapon")))
+			b["hits"] += 1
+			b["dmg"] += float(r.get("damage"))
+			if r.get("killed"):
+				b["kills"] += 1
 			_count("gun_hits")
 			_count("gun_dmg", float(r.get("damage")))
 			if r.get("crit"):
 				_count("gun_crits"))
-		# Not counted, only remembered for hitch reports.
-		gun.connect("swapped", func(w: int) -> void: _note("swap_" + ["rifle", "shotgun", "rail", "sword"][clampi(w, 0, 3)]))
-		gun.connect("shot", func(_a: Vector3, _b: Vector3, hit_target: bool, hit_world: bool) -> void:
+		gun.connect("swapped", func(w: int) -> void:
+			_flush_burst()
+			_count("swaps")
+			log_event("swap", {"to": GUNS[clampi(w, 0, 3)]}))
+		if gun.has_signal("hot_reloaded"):
+			gun.connect("hot_reloaded", func(w: int) -> void: log_event("hot_reload", {"w": GUNS[clampi(w, 0, 3)]}))
+		gun.connect("shot", func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
 			if hit_target:
+				var bu := _burst_for(int(gun.get("weapon")))
+				bu["dist"].append(a.distance_to(b))
 				_note("impact_target")
 			elif hit_world:
 				_note("impact_world"))
@@ -312,11 +333,40 @@ func _on_run_state(s: int) -> void:
 				_file.flush()
 
 
+# ---------------------------------------------------------------- gun bursts
+
+## The burst for this gun: the one in progress, or a new one (a different gun or a pause
+## of 0.6 s ends the last).
+func _burst_for(w: int) -> Dictionary:
+	if not _burst.is_empty() and (int(_burst["w"]) != w or _now() - float(_burst["t"]) > 0.6):
+		_flush_burst()
+	if _burst.is_empty():
+		_burst = {"w": w, "shots": 0, "hits": 0, "dmg": 0.0, "kills": 0, "dist": [], "t": _now()}
+	return _burst
+
+
+## One "gun" event per trigger pull / spray: what you fired, what landed, how far.
+func _flush_burst() -> void:
+	if _burst.is_empty():
+		return
+	var b := _burst
+	_burst = {}
+	var name: String = GUNS[clampi(int(b["w"]), 0, 3)]
+	var e := {"w": name, "shots": b["shots"], "hits": b["hits"], "dmg": roundi(float(b["dmg"])), "kills": b["kills"]}
+	var d: Array = b["dist"]
+	if not d.is_empty():
+		d.sort()
+		e["dist"] = snappedf(float(d[d.size() / 2]), 0.1)   # median distance of the hits
+	_count("dmg_" + name, float(b["dmg"]))
+	_count("shots_" + name, float(b["shots"]))
+	log_event("gun", e)
+
+
 # ---------------------------------------------------------------- helpers
 
 func _count(key: String, amount := 1.0) -> void:
 	_run_stats[key] = float(_run_stats.get(key, 0.0)) + amount
-	if not key.ends_with("_dmg"):
+	if not key.ends_with("_dmg") and not key.begins_with("dmg_"):
 		_note(key)
 
 
