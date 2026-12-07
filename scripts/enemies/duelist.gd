@@ -18,6 +18,8 @@ extends BossBase
 ##               dash dodges it. A whiffed grab leaves it open the longest.
 ##   Spin      - blade wall: bullets bounce back at you. Get close (hook in!) and
 ##               punch it to break the guard. Wait it out and it lunges at once.
+##   Reading   - between attacks it sidesteps a rail charge, a long aim at its head or a
+##               dash at it (sometimes; then not again for a while). Bait it, then shoot.
 ## Phase 2: faster, double lunges, longer combos, two dagger volleys, more grabs.
 ## Souls rules turn on for this fight (souls_rules_fight). Every number is in the Lab.
 
@@ -94,6 +96,14 @@ extends BossBase
 @export var spin_reflect_damage := 8.0   ## damage of each bullet the spin bounces back at you
 @export var spin_reflect_interval := 0.15   ## the spin bounces back at most one bullet every this many seconds
 
+@export_group("Reading you")
+@export var reads_attacks := true   ## between attacks it sees some of yours coming and sidesteps: a rail charge at it, a long aim at its head, a dash at it
+@export var read_time := 0.2   ## seconds it takes to react once it sees one (higher = slower, easier to catch)
+@export_range(0.0, 1.0) var read_chance := 0.5   ## how often it reacts to an attack it sees (1 = every time, 0 = never)
+@export var read_cooldown := 3.0   ## after a sidestep, it can't react again for this many seconds: bait one, then take the shot
+@export var sidestep_speed := 15.0   ## how fast the sidestep moves it, in m/s
+@export var sidestep_time := 0.22   ## how long the sidestep lasts, in seconds
+
 var posture := 0.0
 var counters := 0                        ## this fight (tests, telemetry)
 
@@ -120,6 +130,10 @@ var _bumps := 0                        ## dashes in a row the level stopped (see
 var _cover_leap := false               ## this leap is to get over something
 var _detour_t := 0.0                   ## seconds spent walking round something toward you
 var nav := NavPath.new()               ## walking round walls (Lab > Game > pathfinding)
+var sense: ThreatSense                  ## sees your attacks coming (Reading you)
+var sidesteps := 0                     ## this fight (tests)
+var _sidestep_t := 0.0
+var _sidestep_v := Vector3.ZERO
 
 var _head: MeshInstance3D
 var _head_shape: CollisionShape3D   ## the head is its own hitbox: inside the body capsule a shot could never reach it
@@ -147,6 +161,7 @@ func _setup() -> void:
 	stars_height = 2.95
 	pop_height = 3.6
 	_build_body()
+	sense = ThreatSense.attach(self, ThreatReader.CHARGE | ThreatReader.WEAK | ThreatReader.DASH, _on_attack_seen)
 
 
 func _register_attacks() -> void:
@@ -182,6 +197,7 @@ func _attack_weights(dist: float) -> Dictionary:
 
 func _on_leave_state() -> void:
 	_thrust_t = 0.0
+	_sidestep_t = 0.0
 	_state_t = 0.0
 	_open = false
 	_hit_done = false
@@ -267,6 +283,11 @@ func _recover_update(delta: float) -> void:
 	var to := _flat_to_player()
 	var dist := to.length()
 	_face(to, delta, 6.0)
+	if _sidestep_t > 0.0:   # stepping out of an attack it saw coming
+		_sidestep_t -= delta
+		velocity.x = _sidestep_v.x
+		velocity.z = _sidestep_v.z
+		return
 	_strafe_t -= delta
 	if _strafe_t <= 0.0:
 		_strafe = -_strafe if randf() < 0.6 else _strafe
@@ -301,6 +322,25 @@ func _recover_update(delta: float) -> void:
 	if _t >= _recover_len / _speed() and not (nav.detour and _detour_t < detour_patience):
 		_idle_anim(-1.0)
 		_go(_pick_attack(dist))
+
+
+## It saw an attack coming (ThreatSense): between attacks, sidestep across its path
+## (toward open floor). Mid-attack it's committed: no reaction.
+func _on_attack_seen(_kind: int, travel: Vector3) -> void:
+	if state_name() != &"recover" or not active or stunned or health.is_dead or _sidestep_t > 0.0:
+		return
+	var side := Vector3(-travel.z, 0, travel.x) * (1.0 if randf() < 0.5 else -1.0)
+	var reach := sidestep_speed * sidestep_time + 0.8
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.UP + side * reach)
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		side = -side   # a wall that way: the other way
+	_sidestep_v = side * sidestep_speed
+	_sidestep_t = sidestep_time
+	sidesteps += 1
+	Sfx.play("dash", global_position, 0.6, 1.1)
+	sense.acted()
 
 
 func _idle_anim(t: float) -> void:

@@ -666,6 +666,7 @@ func _initialize() -> void:
 	await _circuit_checks()
 	await _vertigo_checks()
 	await _leap_checks()
+	await _threat_checks()
 	await _arena_checks()
 	await _flicker_checks()
 	_sound_lab_checks()
@@ -2295,6 +2296,30 @@ func _duelist_checks() -> void:
 	boss.global_position = Vector3(0, 0, -20)
 	_put(player, Vector3(0, 0.05, 0))
 	await _frames(5)
+	# Reading you: between attacks it sidesteps a long aim at its head (once, then cools down).
+	boss.read_chance = 1.0
+	boss.read_time = 0.05
+	boss.recover_time = 99.0
+	boss.active = true
+	boss.force_attack(&"recover")
+	for i in 50:
+		_aim_at(player, boss.get_weak_spot()[0])
+		await physics_frame
+		if boss.sidesteps > 0:
+			break
+	var stepped: bool = boss.sidesteps == 1 and boss._sidestep_t > 0.0
+	for i in 40:
+		_aim_at(player, boss.get_weak_spot()[0])
+		await physics_frame
+	_check("pique reading: sidesteps a long aim at its head, then cools down", stepped and boss.sidesteps == 1 and boss.sense.last_kind == player.threat.WEAK, [boss.sidesteps, boss.sense.last_kind])
+	boss.active = false
+	boss.force_attack(&"idle")
+	for k: String in ["read_chance", "read_time", "recover_time"]:
+		lab.set_value("Boss", k, null)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	boss.global_position = Vector3(0, 0, -20)
+	await _frames(3)
 	var hp: float = boss.health.health
 	var body: Vector3 = boss.global_position + Vector3.UP * 1.0
 	var head: Vector3 = boss.get_weak_spot()[0]
@@ -2681,7 +2706,7 @@ func _codex_checks() -> void:
 	_check("codex: Tab opens it (paused) on the boss you're fighting", codex.is_open and paused \
 		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
-	_check("codex: guns, controller and hubs pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors"))
+	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
 	var no_title := []
 	var RunUI = load("res://scripts/ui/run_ui.gd")
 	for b in Modes.boss_names():
@@ -3501,3 +3526,125 @@ func _pad_checks(player) -> void:
 
 func Combat_center(n) -> Vector3:
 	return load("res://scripts/combat/combat.gd").center(n)
+
+
+## Point the player's view at a world point.
+func _aim_at(player, at: Vector3) -> void:
+	var d: Vector3 = at - player.head.global_position   # the camera rig trails a frame behind a teleport
+	player.rotation.y = atan2(-d.x, -d.z)
+	player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+
+
+## Reading your attacks (ThreatReader + ThreatSense): a held aim counts, a quick one
+## doesn't; a rail charge and a shot are seen at once; a hunter hops out of a held aim
+## (then cools down) but never mid-lunge; a floater swerves from a rail charge; the
+## master switch off = nobody reads you.
+func _threat_checks() -> void:
+	var o := Vector3(700, 0, 0)
+	var lvl = await _leap_level(o)
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	player.invulnerable = true
+	var reader = player.threat
+	var gun = player.gun
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var r = load("res://scripts/enemies/circuit/rusher.gd").new()
+	r.position = Vector3(-8, 0.05, -4)
+	lvl.add_child(r)
+	await physics_frame
+	r.set_physics_process(false)   # a still target
+	r.health.health = 100000.0
+	_put(player, o + Vector3(-8, 0.05, 8))
+	_aim_at(player, Combat.center(r))
+	await _frames(8)
+	var early: int = reader.read(r)
+	await _frames(20)
+	var held: int = reader.read(r)
+	player.rotation.y += 1.2
+	await _frames(2)
+	var away: int = reader.read(r)
+	_check("reading: a held aim counts, a quick one doesn't, looking away ends it", (early & player.threat.AIM) == 0 \
+		and (held & player.threat.AIM) != 0 and away == 0, [early, held, away])
+	_aim_at(player, Combat.center(r))
+	gun.set_physics_process(false)   # hold a charge without the mouse
+	gun.charging = true
+	await _frames(2)
+	var charged: int = reader.read(r)
+	gun.charging = false
+	gun.set_physics_process(true)
+	gun.shoot()
+	await physics_frame
+	var shot: int = reader.read(r)
+	await _frames(int(reader.flash_time * 60.0) + 3)
+	_check("reading: a rail charge at it is seen at once, a shot flashes briefly", (charged & player.threat.CHARGE) != 0 \
+		and (shot & player.threat.SHOT) != 0 and (reader.read(r) & player.threat.SHOT) == 0, [charged, shot, reader.read(r)])
+	r.queue_free()
+	# Hunter: hops out of a held aim, once (cooldown), never mid-lunge.
+	var h = load("res://scripts/enemies/circuit/hunter.gd").new()
+	h.position = Vector3(-8, 0.05, -6)
+	lvl.add_child(h)
+	await physics_frame
+	h.read_chance = 1.0
+	h.read_time = 0.1
+	h.aggro = true
+	h.state = h.S.CIRCLE
+	h._t = 99.0   # no turn to go in
+	var hopped := false
+	var was: Vector3 = h.global_position
+	for i in 60:
+		_aim_at(player, Combat.center(h))
+		await physics_frame
+		if h.sense.reacts > 0:
+			hopped = h.state == h.S.DODGE
+			break
+	await _frames(15)
+	var moved: float = h.global_position.distance_to(was)
+	h._t = 99.0
+	for i in 90:
+		if h.state == h.S.CIRCLE:
+			h._t = 99.0
+		_aim_at(player, Combat.center(h))
+		await physics_frame
+	_check("reading: a hunter hops out of a held aim, then cools down", hopped and moved > 1.0 and h.sense.reacts == 1 \
+		and h.sense.last_kind == player.threat.AIM, [hopped, moved, h.sense.reacts])
+	h.sense._cd = 0.0
+	h.state = h.S.LUNGE
+	h._on_attack_seen(player.threat.AIM, Vector3.FORWARD)
+	_check("reading: a hunter mid-lunge doesn't hop (that stays your window)", h.state == h.S.LUNGE and h.sense.reacts == 1, h.state)
+	h.state = h.S.CIRCLE
+	lab.set_value("Reading you", "enabled", false)
+	for i in 30:
+		_aim_at(player, Combat.center(h))
+		await physics_frame
+	_check("reading: off = no enemy reads you", reader.read(h) == 0 and h.sense.reacts == 1, [reader.read(h), h.sense.reacts])
+	lab.set_value("Reading you", "enabled", null)
+	h.queue_free()
+	# Floater: swerves from a rail charge.
+	var w = load("res://scripts/enemies/circuit/wisp.gd").new()
+	w.position = Vector3(-8, 6, -6)
+	w.orbit_radius = 0.0
+	w.flee_distance = 0.0
+	lvl.add_child(w)
+	await physics_frame
+	w.health.health = 100000.0
+	w.read_chance = 1.0
+	w.read_time = 0.05
+	w.aggro = true
+	gun.set_physics_process(false)
+	gun.charging = true
+	var swerved := false
+	for i in 30:
+		_aim_at(player, Combat.center(w))
+		await physics_frame
+		if w.sense.reacts > 0:
+			swerved = Vector2(w.velocity.x, w.velocity.z).length() > 5.0
+			break
+	gun.charging = false
+	gun.set_physics_process(true)
+	_check("reading: a floater swerves from a rail charge", swerved and w.sense.last_kind == player.threat.CHARGE, [swerved, w.sense.reacts])
+	w.queue_free()
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	lvl.queue_free()
+	await _frames(3)

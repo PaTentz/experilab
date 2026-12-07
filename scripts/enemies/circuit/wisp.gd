@@ -4,7 +4,7 @@ extends Critter
 ## Every few shots is a big GOLD one: parry it (F) and it flies back and hurts it.
 ## Get close and it darts away. Hook it and it holds still in the air while you're on the
 ## rope: a moving anchor to swing from (reel in for a hook punch). It shakes you off
-## after a few seconds.
+## after a few seconds. It swerves away from a rail charge or a dash aimed at it (Lab: Reading you).
 
 @export_group("Floater")
 @export var orbit_radius := 5.0   ## how far the floater circles from its spot, in metres
@@ -19,6 +19,12 @@ extends Critter
 @export var hold_rope := true   ## hooking a floater makes it stop and hold still, so you can swing from it like a hook point (off: the rope pulls you straight in for a hook punch)
 @export var hold_time := 4.0   ## seconds it holds you on the rope before shaking you off (0 = it never does)
 @export var hold_sag := 1.5   ## how far it sinks under your weight while holding you, in metres
+@export_group("Reading you")
+@export var reads_attacks := true   ## it sees a rail charge or a dash aimed at it and swerves sideways (not while it holds your rope)
+@export var read_time := 0.3   ## seconds it takes to react once it sees one (higher = slower, easier to catch)
+@export_range(0.0, 1.0) var read_chance := 0.6   ## how often it reacts to an attack it sees (1 = every time, 0 = never)
+@export var read_cooldown := 3.0   ## after a swerve, it can't react again for this many seconds: bait a swerve with a rail charge, then fire
+@export var swerve_speed := 11.0   ## how fast the swerve throws it sideways, in m/s
 
 var _orbit := 0.0
 var _t := 0.0
@@ -26,6 +32,7 @@ var _shots := 0
 var _bob := 0.0
 var _held := 0.0                     ## seconds it has been holding the rope
 var _hold_at := Vector3.ZERO
+var sense: ThreatSense
 
 
 func _init() -> void:
@@ -45,6 +52,7 @@ func _ready() -> void:
 	_orbit = randf() * TAU
 	_t = shot_interval * randf_range(0.5, 1.0)
 	_bob = randf() * TAU
+	sense = ThreatSense.attach(self, ThreatReader.CHARGE | ThreatReader.DASH, _on_attack_seen)
 
 
 func _think(delta: float) -> void:
@@ -120,3 +128,13 @@ func _shoot() -> void:
 	p.label = "floater"
 	get_tree().current_scene.add_child(p)
 	p.global_position = from
+
+
+## It saw a rail charge or a dash coming (ThreatSense): swerve across its path, a little up.
+func _on_attack_seen(_kind: int, travel: Vector3) -> void:
+	if not aggro or _on_rope() or health.is_dead:
+		return
+	var side := Vector3(-travel.z, 0, travel.x) * (1.0 if randf() < 0.5 else -1.0)
+	velocity = side * swerve_speed + Vector3.UP * 2.5
+	Sfx.play("dash", global_position, 0.4, 1.3)
+	sense.acted()

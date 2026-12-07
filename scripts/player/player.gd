@@ -142,6 +142,7 @@ var invert_y_setting := false
 var grapple: Grapple   ## built in _ready (hold Q)
 var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
+var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -220,6 +221,9 @@ func _ready() -> void:
 	sword.name = "Sword"
 	sword.player = self
 	camera.add_child(sword)
+	threat = ThreatReader.new()
+	threat.name = "ThreatReader"
+	add_child(threat)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

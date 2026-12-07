@@ -4,7 +4,7 @@ extends Critter
 ## the pack gives it the turn it runs in weaving side to side, crouches and glows for a
 ## moment, snaps a short lunge, then pulls back out to the ring - that pull-back is your
 ## window. Fragile: hit it and it hops aside. Jumps between floors on jump links, like
-## the charger.
+## the charger. Sees some attacks coming while it circles and hops aside (Lab: Reading you).
 
 @export_group("Hunter")
 @export var circle_speed := 8.0   ## how fast it moves round the ring, in m/s
@@ -22,6 +22,11 @@ extends Critter
 @export var leap_windup := 0.25   ## seconds it crouches before a jump
 @export var leap_clear := 1.2   ## how high above the landing its jump arcs, in metres
 @export var leap_cooldown := 1.0   ## seconds after landing before it can jump again
+@export_group("Reading you")
+@export var reads_attacks := true   ## it sees some attacks coming and hops out of the way while it circles: a long aim or a rail charge at it, a dash or a slam at it (never mid-lunge: that stays your window)
+@export var read_time := 0.25   ## seconds it takes to react once it sees one (higher = slower, easier to catch)
+@export_range(0.0, 1.0) var read_chance := 0.5   ## how often it reacts to an attack it sees (1 = every time, 0 = never)
+@export var read_cooldown := 2.5   ## after hopping away from one, it can't react again for this many seconds: bait a hop, then hit it
 
 enum S { IDLE, CIRCLE, RUN_IN, WINDUP, LUNGE, RETREAT, DODGE }
 var state := S.IDLE
@@ -34,6 +39,7 @@ var _hit_done := false
 var _dodge_cd := 0.0
 var _wander := Vector3.ZERO
 var _wander_t := 0.0
+var sense: ThreatSense
 
 
 func _init() -> void:
@@ -45,6 +51,11 @@ func _init() -> void:
 	max_health = 35.0
 	aggro_range = 30.0
 	forget_range = 50.0
+
+
+func _ready() -> void:
+	super._ready()
+	sense = ThreatSense.attach(self, ThreatReader.AIM | ThreatReader.CHARGE | ThreatReader.DASH | ThreatReader.SLAM, _on_attack_seen)
 
 
 func _build_visual() -> void:
@@ -172,9 +183,23 @@ func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
 	if health.is_dead or _dodge_cd > 0.0 or leaping or player == null:
 		return
 	_dodge_cd = dodge_cooldown
-	var to := player.global_position - global_position
-	var side := Vector3(-to.z, 0, to.x).normalized() * (1.0 if randf() < 0.5 else -1.0)
-	velocity = side * dodge_speed - Vector3(to.x, 0, to.z).normalized() * 3.0 + Vector3.UP * 4.5
+	_hop_aside(ThreatReader.flat(global_position - player.global_position))
+
+
+## It saw an attack coming (ThreatSense): hop out of its way - only while circling
+## (on its turn it's committed, and pulling back is your window).
+func _on_attack_seen(_kind: int, travel: Vector3) -> void:
+	if state != S.CIRCLE or leaping or not is_on_floor() or health.is_dead:
+		return
+	_hop_aside(travel)
+	Sfx.play("dash", global_position, 0.4, 1.4)
+	sense.acted()
+
+
+## Hop sideways across the attack's path (and a little back along it).
+func _hop_aside(travel: Vector3) -> void:
+	var side := Vector3(-travel.z, 0, travel.x) * (1.0 if randf() < 0.5 else -1.0)
+	velocity = side * dodge_speed + travel * 3.0 + Vector3.UP * 4.5
 	state = S.DODGE
 	_t = 0.2
 	tell(0.0)

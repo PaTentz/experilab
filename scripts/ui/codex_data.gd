@@ -50,6 +50,7 @@ static func entries() -> Array[Dictionary]:
 		["Combo", "steps in, 3 slashes, uneven timing", "dash away or through, punish after"],
 		["Daggers", "raises its off hand, fast knives", "PARRY them back: posture damage"],
 		["Leap", "you camp high, far or behind cover: it jumps, red disc = landing", "leave the disc, JUMP the ring"],
+		["Sidestep", "between attacks, sometimes: you charge the rail at it, hold your aim on its visor, or dash at it", "it needs a few seconds before it can again: bait one, then shoot"],
 		["Grab", "glows RED, \"!!\"", BAD + "can't be parried or countered" + END + ": DASH. A missed grab = longest opening"],
 		["Blade spin", "spinning wall of steel", "bullets bounce back! Hook in and PUNCH to break it (a HOOK PUNCH also slams its posture)"]],
 		"Faster, double lunges, longer combos, two dagger volleys, more grabs. Low cover stops its lunges."))
@@ -119,6 +120,8 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 		"Rings that roll out along the floor from slams and landings. Your feet need to be off the ground as they pass: jump, or stand on something."))
 	e.append(_page("Rules", "Souls rules",
 		"An experiment (Lab > Player > Souls rules, always on against PIQUE): no health regen, a few heals (X), one slower dash with i-frames."))
+	e.append(_page("Rules", "Enemies that read you",
+		"Some enemies see an attack coming and try to get out of the way: " + TELL + "hunters" + END + " hop aside while they circle (a long aim, a rail charge, a dash or a slam at them), " + TELL + "floaters" + END + " swerve from a rail charge or a dash, PIQUE sidesteps between attacks. They don't always react, they need a moment to, and after one dodge they can't dodge again for a few seconds: " + DO + "bait the dodge, then hit them" + END + ". Mid-attack they're committed and never dodge. Lab > Enemies > Reading you: the switch and what counts; each enemy has its own reaction time, chance and cooldown."))
 	e.append(_page("Rules", "Hubs & doors",
 		"CIRCUIT and VERTIGO are hubs: big levels to roam, with a door to each boss hidden somewhere. Walk up to a door and press E (Square) to fight that boss; a door in the arena takes you back out of the same door, and so does dying. PIQUE's door opens once the other four are beaten. Dark, sealed doors are kept for bosses still to come. In VERTIGO, glowing columns of air (updrafts) carry you up and give your air jumps back: one is never far away if you fall."))
 	e.append(_page("Rules", "The Lab & recordings",
