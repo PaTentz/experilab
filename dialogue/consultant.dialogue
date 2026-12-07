@@ -25,6 +25,8 @@ if him.first_time()
 # ------------------------------------------------------------------ greetings
 
 ~ greet
+if him.caught != ""
+	=>< caught
 if him.hurt > 0
 	=>< hurt_news
 if him.walked_off
@@ -664,3 +666,109 @@ else
 	% {{him.title()}}: About earlier. That was a test. You passed. I passed harder.
 	% {{him.title()}}: Did you hit me before? I didn't notice. Something tickled. I giggled. Macho giggle.
 $> him.forgive()
+=> END
+
+# ---------------------------------------------------------------- when nobody's talking to him
+# What he mutters while at it (idle_<act>), when you walk up on him (caught_<act>), the
+# pulled muscle at the end of the boxing, waking from a nap, and the next talk (caught).
+
+~ idle_mirror
+% Who's the most macho? You are. No, YOU are. ...We both are. Mwah.
+% Look at that. Look at THAT. Somebody call a doctor, it's too big.
+% Mirror mirror on the desk. Who's the realtor-est of them all?
+% Flex. Hold. Hold. ...Okay that's enough holding.
+% Hey handsome. Yeah, you. Buy a house from me. ...I will.
+% Gun show. Tickets are free. Nobody's coming. More gun for me.
+=> END
+
+~ idle_pushups
+% Ninety-eight... ninety-nine... one.
+% One. ...One. ...Still one.
+% These count double because I'm behind a desk.
+% Burn, baby. Burn. Is that a burn or a cramp. Cramp.
+% I'll just lie here. The floor is prime real estate.
+% Down here it smells like the {{him.home()}}. Homey.
+=> END
+
+~ idle_phone
+% Yeah, the {{him.home()}}. Mm-hm. Twelve million. Firm.
+% No, YOU hang up. No YOU hang up. ...Hello?
+% Tell the Sultan the {{him.home()}} is still available. He's on the list. The list is me.
+% Mm-hm. Mm-hm. ...Is this thing peeled? It's peeled. Ugh.
+% Hello, Ministry of Property? It's me. Your best guy. ...Hello?
+% Can you hear me now? It's a banana, Kevin. I know. Just answer.
+% Sell! Sell! Buy! Sell! ...What are we selling? Doesn't matter. SELL.
+=> END
+
+~ idle_boxing
+% Jab, jab, uppercut. Jab, jab, tax return.
+% Float like a butterfly. Sting like a... butterfly. Two butterflies.
+% Nobody can touch me. Nobody's trying. That's how good I am.
+% My shadow's been talking trash. My shadow's gonna learn.
+% Hoo! Hah! Hee! ...Hah! That last one was a sneeze.
+=> END
+
+~ idle_boxing_ow
+% OW. Ow ow ow. The muscle. The big one. Don't look.
+% I pulled something. It was a muscle. It was A muscle. I have one.
+% My shadow won. Don't tell anyone. Shadow, don't tell anyone.
+% Arm's stuck. It's fine. I'm waving. Hi everyone. Forever.
+=> END
+
+~ idle_nap
+% ...mmh... closing costs... mmh...
+% ...zzz... no, Mom, I AM a consultant... zzz...
+% ...five bedrooms... sea view... zzz...
+% ...hnnk... so big... so strong... hnnk...
+% ...zzz... the banana's for you... zzz...
+=> END
+
+~ idle_wake
+% I'M AWAKE. Closing! Closing! What are we closing?!
+% Wasn't asleep! Resting my eyes. Professionally.
+% Who's there! ...Oh. I was meditating. Macho meditating.
+% Huh?! No. Yes. The {{him.home()}}. It's available. What?
+=> END
+
+~ caught_mirror
+% Whoa! Hey! The mirror is for... checking the sign. It's a sign mirror.
+% You didn't see that. I was inspecting for smudges. On my biceps.
+% That kiss was for luck. Business luck. Shut up.
+=> END
+
+~ caught_pushups
+% Oh! Hey! Didn't see you. I was looking for a contact lens. I don't wear lenses.
+% You just missed a thousand push-ups. Nine hundred and ninety-nine of them.
+% I'm not lying on the floor, I'm inspecting the foundation.
+=> END
+
+~ caught_phone
+% Gotta go, a client's here. Bye, Sultan. ...He says hi.
+% Let me call you back, Kevin. ...It's a work banana.
+% Sorry, big call. Huge. Banana-sized.
+=> END
+
+~ caught_boxing
+% Oh, hey. I was just finishing. My shadow tapped out.
+% You saw that? That was the warm-up. You should see the real one. You won't.
+% Careful. These hands are registered weapons. Registered at my {{him.home()}}.
+=> END
+
+~ caught
+if him.caught == "mirror"
+	% {{him.title()}}: About the mirror. It's a tool. Like a hammer. A hammer that shows you how great you are.
+	% {{him.title()}}: So you saw me with the mirror. Everyone kisses their arm. Right? ...Right?
+elif him.caught == "pushups"
+	% {{him.title()}}: Sorry, I was doing push-ups. You can't tell because I'm not sweaty. That's how fit I am.
+	% {{him.title()}}: Hang on. Floor's a little... I was down there. Working. On the floor. For a client.
+elif him.caught == "phone"
+	% {{him.title()}}: Sorry, I was on a call. Big deal. Big banana. Big deal.
+	% {{him.title()}}: That was my agent. I have an agent. He's yellow.
+elif him.caught == "boxing"
+	% {{him.title()}}: You saw me training. Don't get ideas. You'd lose. To my shadow, even.
+	% {{him.title()}}: The arm's fine. It does that. It's showing off.
+elif him.caught == "nap"
+	% {{him.title()}}: I wasn't sleeping. I was visualising. Visualising a nap.
+	% {{him.title()}}: Did I say anything weird just now? About my mom? Forget it. Forget all of it.
+$> him.caught_done()
+=> END

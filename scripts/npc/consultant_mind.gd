@@ -73,6 +73,7 @@ var pushes := 0            ## titles given this sitting (he gets flustered the m
 var news := {}             ## what happened since you last spoke: {"boss", "won"} (from Progress.last_fight)
 var away := 0.0            ## seconds since the last talk (-1 = first time)
 var self_titled := false   ## he gave himself a title at the start of this talk
+var caught := ""           ## what you caught him doing just before this talk (mirror, pushups, phone, boxing, nap)
 var _ended_ok := false
 
 
@@ -186,6 +187,11 @@ func long_gone() -> bool:
 func got_hit() -> void:
 	hits += 1
 	hurt += 1
+
+
+## He's explained himself about what you caught him doing.
+func caught_done() -> void:
+	caught = ""
 
 
 ## He's brought it up: water under the bridge (he lives under a bridge now, maybe).

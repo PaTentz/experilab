@@ -14,6 +14,10 @@ extends StaticBody3D
 ##   - hit him with anything and he reacts (each weapon its own way: a jolt, a spin, a hop,
 ##     a shorter tie) with a line for it; keep going and he loses it. Nothing hurts him, and
 ##     next time you talk he brings it up (then forgives you)
+##   - when nobody's talking to him he gets up to things (ConsultantIdle): flexes in a hand
+##     mirror, push-ups behind the desk, a call on a banana, shadow-boxing (pulls a muscle), a
+##     nap standing up. Walk up and he's caught (an excuse, and he brings it up when you talk);
+##     a nap only ends with a scare or a hit
 ##   - enemies don't appear near his booth (quiet_radius)
 ## What he remembers is saved (Progress.npcs).
 
@@ -22,6 +26,7 @@ signal cue(sound: StringName)   ## a sound to play here (Sfx)
 const DIALOGUE_PATH := "res://dialogue/consultant.dialogue"   ## every word he says (loaded, not preloaded: the importer is a plugin)
 const ID := "consultant"
 const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
+const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 
 @export_group("Talk")
 @export var doubts_to_break := 3       ## while you're strangers, how many good pushes it takes to break his first titles (they count across visits)
@@ -48,6 +53,18 @@ const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
 @export var streak_at := 4             ## after this many hits in a row he starts begging (a "time out" line)
 @export var meltdown_at := 9           ## ...and after this many he falls apart completely
 @export var streak_reset := 5.0        ## seconds without a hit before the count starts over
+
+@export_group("Idle")
+@export var idle_acts := true          ## when nobody's talking to him he does things: flexes in a mirror, push-ups, a call on a banana, shadow-boxing, a nap
+@export var idle_gap := 5.0            ## seconds of standing around between two of them (a bit random)
+@export var idle_time := 16.0          ## how long each one goes on, in seconds (a bit random)
+@export var mutter_every := 4.5        ## while at it, a line to himself this often, in seconds
+@export var mutter_range := 22.0       ## ...shown only when you're within this many metres
+@export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)
+@export var do_pushups := true         ## push-ups behind the desk (gives up after three)
+@export var do_phone := true           ## a very important call on a banana
+@export var do_boxing := true          ## shadow-boxing, then he pulls a muscle
+@export var do_nap := true             ## naps standing up (only a scare or a hit wakes him; walking up doesn't)
 
 @export_group("Booth")
 @export var quiet_radius := 35.0       ## no enemy appears within this many metres of his booth
@@ -83,6 +100,15 @@ var _hop_v := 0.0
 var _duck := 0.0
 var _tie: MeshInstance3D
 var _hitbox: CollisionShape3D
+var idle := ConsultantIdle.new()
+var _idle_cd := 4.0
+var _mutter_t := 0.0
+var _caught := ""          ## what you just caught him doing (he brings it up if you talk soon)
+var _caught_t := 0.0
+var _mirror: MeshInstance3D
+var _banana: MeshInstance3D
+var _zzz: Label3D
+var _act_y := 0.0
 
 
 func _ready() -> void:
@@ -126,9 +152,15 @@ func interact(_by: Node = null) -> void:
 	if talking or Talk.is_open:
 		return
 	_tune()
+	if idle.act != "":   # caught in the act
+		_caught = idle.act
+		_caught_t = 20.0
+		_stop_act()
 	talking = true
 	_hide_bark()
 	mind.begin(_now(), Progress.last_fight)
+	mind.caught = _caught if _caught_t > 0.0 else ""
+	_caught = ""
 	Progress.last_fight = {}
 	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks})
 	Talk.start(dialogue, "start", [{"him": mind}])
@@ -183,6 +215,13 @@ func _show_title(animate: bool) -> void:
 func _on_threat(_kind: int, _travel: Vector3) -> void:
 	if talking or _flinch_t > 0.0:
 		return
+	if idle.act == "nap":   # startled awake (no duck, he just shoots up)
+		_wake()
+		cue.emit(&"squeak")
+		sense.acted()
+		_say_from("idle_wake", bark_time, true)
+		return
+	_stop_act()
 	_flinch_t = flinch_time
 	mind.flinches += 1
 	cue.emit(&"squeak")
@@ -238,6 +277,7 @@ func hit(kind: String, at: Vector3) -> void:
 	if frame == _hit_frame:
 		return
 	_hit_frame = frame
+	_wake()
 	_streak += 1
 	_streak_t = streak_reset
 	mind.got_hit()
@@ -307,6 +347,74 @@ func _tick_hits(delta: float) -> void:
 		_hop_v = 0.0
 
 
+# ---------------------------------------------------------------- idle (nobody's talking to him)
+
+## The kinds he may do now (Lab switches).
+func idle_allowed() -> Array:
+	var out := []
+	for a: String in ConsultantIdle.ACTS:
+		if bool(get("do_" + a)):
+			out.append(a)
+	return out
+
+
+## Start one (tests and the console can force any of them).
+func start_act(what: String) -> void:
+	if what == "":
+		return
+	idle.start(what, idle_time * randf_range(0.8, 1.25))
+	_mutter_t = 1.0
+	_hide_bark()
+	Telemetry.log_event("npc_idle", {"npc": ID, "act": what})
+
+
+func _stop_act() -> void:
+	idle.stop()
+	_idle_cd = idle_gap * randf_range(0.7, 1.4)
+
+
+func _tick_idle(delta: float) -> void:
+	_caught_t = maxf(_caught_t - delta, 0.0)
+	if talking or _flinch_t > 0.0 or _streak > 0:
+		return
+	var dist := _player.global_position.distance_to(global_position) if _player != null else 999.0
+	if idle.act == "":
+		if not idle_acts or dist <= bark_range + 3.0:   # not while you're right there
+			return
+		_idle_cd -= delta
+		if _idle_cd <= 0.0:
+			start_act(idle.pick(idle_allowed()))
+		return
+	match idle.tick(delta):
+		"ow":
+			cue.emit(&"squeak")
+			_say_from("idle_boxing_ow", OW_LINE_TIME, true)
+			_mutter_t = 99.0
+		"done":
+			_stop_act()
+			return
+	if dist <= bark_range and idle.act != "nap":   # you walked up on him
+		_caught = idle.act
+		_caught_t = 20.0
+		_say_from("caught_" + idle.act, bark_time, true)
+		_stop_act()
+		_bark_cd = bark_every
+		return
+	_mutter_t -= delta
+	if _mutter_t <= 0.0 and not idle.pulled_muscle():
+		_mutter_t = mutter_every
+		if dist <= mutter_range:
+			_say_from("idle_" + idle.act, minf(mutter_every - 0.5, bark_time))
+
+
+## Woken from a nap (a scare, a hit or a talk).
+func _wake() -> void:
+	if idle.act == "nap":
+		_caught = "nap"
+		_caught_t = 20.0
+	_stop_act()
+
+
 # ---------------------------------------------------------------- barks
 
 func _physics_process(delta: float) -> void:
@@ -314,13 +422,14 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	_flinch_t = maxf(_flinch_t - delta, 0.0)
 	_tick_hits(delta)
+	_tick_idle(delta)
 	_bark_cd -= delta
 	if _bark_t > 0.0:
 		_bark_t -= delta
 		if _bark_t <= 0.0:
 			_hide_bark()
 	_animate(delta)
-	if not barks or talking or _player == null or _bark_cd > 0.0 or _flinch_t > 0.0:
+	if not barks or talking or _player == null or _bark_cd > 0.0 or _flinch_t > 0.0 or idle.act != "":
 		return
 	if _player.global_position.distance_to(global_position) <= bark_range:
 		_bark_cd = bark_every
@@ -355,14 +464,29 @@ func _hide_bark() -> void:
 
 func _animate(delta: float) -> void:
 	# Ducks behind the desk while flinching; otherwise stands tall and puffs up a little.
+	# What he's up to (ConsultantIdle) adds its pose on top: arms, head, how high he is, a prop.
+	var p := idle.pose()
 	var duck := 1.0 if _flinch_t > 0.0 else 0.0
+	var k := 1.0 - exp(-12.0 * delta)
 	_duck = lerpf(_duck, -1.0 * duck, 1.0 - exp(-18.0 * delta))
-	_body.position.y = _duck + _hop
+	_act_y = lerpf(_act_y, float(p.body_y), k)
+	_body.position.y = _duck + _hop + _act_y
 	_hitbox.position.y = _body.position.y + 1.05 * SIZE   # his body moves with him (ducked: only the head shows)
 	var t := Time.get_ticks_msec() * 0.001
 	_body.scale = Vector3(SIZE, SIZE * (1.0 + (0.0 if duck > 0.0 else sin(t * 1.6) * 0.015)), SIZE)   # breathing (puffing up)
-	# Looks at you when you're close.
-	if _player != null and _player.global_position.distance_to(global_position) < 14.0:
+	for i in _muscles.size():
+		var to: Vector3 = p.arms[i]
+		_muscles[i].rotation = _muscles[i].rotation.lerp(to, 1.0 - exp(-16.0 * delta))
+	_head.rotation.x = lerpf(_head.rotation.x, float(p.head_x), k)
+	_mirror.visible = p.prop == "mirror"
+	_banana.visible = p.prop == "banana"
+	_zzz.visible = bool(p.zzz)
+	if _zzz.visible:   # z, z Z, z Z z... drifting up
+		_zzz.text = ["z", "z Z", "z Z z"][int(t * 1.5) % 3]
+		_zzz.position.y = 1.85 + fmod(t * 0.3, 0.3)
+	if p.head_y != null:   # busy: his head goes where the act puts it
+		_head.rotation.y = lerp_angle(_head.rotation.y, float(p.head_y), k)
+	elif _player != null and _player.global_position.distance_to(global_position) < 14.0:   # looks at you when you're close
 		var to := _player.global_position - _head.global_position
 		var yaw := atan2(-to.x, -to.z) - global_rotation.y
 		_head.rotation.y = lerp_angle(_head.rotation.y, clampf(wrapf(yaw, -PI, PI), -1.1, 1.1), 1.0 - exp(-6.0 * delta))
@@ -434,6 +558,16 @@ func _build() -> void:
 	_box(_head, Vector3(0.36, 0.42, 0.36), Vector3(0, 0.21, 0), skin)
 	_box(_head, Vector3(0.38, 0.1, 0.38), Vector3(0, 0.44, 0), _mat(Color(0.25, 0.15, 0.08)))   # hair, slicked
 	_box(_head, Vector3(0.4, 0.1, 0.04), Vector3(0, 0.27, -0.19), _mat(Color(0.05, 0.05, 0.08), 0.2))   # sunglasses
+	# Props for what he gets up to: a hand mirror (left hand), a banana phone (right hand), zzz.
+	_mirror = _box(_muscles[0], Vector3(0.26, 0.32, 0.03), Vector3(-0.32, -0.98, -0.08), _mat(Color(0.85, 0.92, 1.0), 0.05))
+	_mirror.rotation.x = -PI * 0.5   # its face turned to him when the arm is up
+	(_mirror.material_override as StandardMaterial3D).metallic = 1.0
+	_mirror.visible = false
+	_banana = _box(_muscles[1], Vector3(0.1, 0.42, 0.1), Vector3(0.3, -0.95, -0.12), _mat(Color(1.0, 0.88, 0.2)))
+	_banana.rotation = Vector3(PI * 0.5, 0.0, 0.25)   # runs up his cheek when the arm is raised
+	_banana.visible = false
+	_zzz = _label(_body, Vector3(0.5, 1.85, 0), 30, Color(0.75, 0.85, 1.0))
+	_zzz.visible = false
 	_tag = _label(_body, Vector3(0, 2.35, 0), 22, Color(1, 1, 1, 0.9))   # rides on his body (ducks with him)
 	_tag.visibility_range_end = 40.0   # (it shows through walls: only nearby)
 	_bark = _label(_body, Vector3(0, 2.65, 0), 26, UiStyle.GOLD)

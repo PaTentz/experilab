@@ -4011,10 +4011,71 @@ func _consultant_checks() -> void:
 	c.mind.talks = 3   # (not the first-meeting intro)
 	c.interact(player)
 	var hurt_line: String = await _hear(talk)
-	_check("consultant: next talk he brings up the hits (then forgives you)", (hurt_line.to_lower().contains("hit") or hurt_line.contains("shot")) and c.mind.hurt == 0, [hurt_line.left(120), c.mind.hurt])
+	_check("consultant: next talk he brings up the hits (then forgives you)", (hurt_line.to_lower().contains("hit") or hurt_line.contains("shot")) and c.mind.hurt == 0 and not hurt_line.contains("handsome") and talk.answers().has("See you around."), [hurt_line.left(120), c.mind.hurt])
 	talk.stop(true)
 	await process_frame
 	_check("consultant: ...and the tie's back after the talk", c._tie.scale.y == 1.0)
+	# Idle: nobody's talking to him, so he gets up to things; each has its pose and prop.
+	c.mind.from_dict({})
+	c.mind.talks = 3
+	c._streak = 0
+	c._streak_t = 0.0
+	c._flinch_t = 0.0
+	c.reads_attacks = false
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))   # in sight, not close
+	c._idle_cd = 0.0
+	await _frames(3)
+	var started: bool = c.idle.act != ""
+	var looks := {}
+	for a: String in ["mirror", "pushups", "phone", "boxing", "nap"]:
+		c.start_act(a)
+		c.idle.t = 1.25
+		await _frames(25)
+		match a:
+			"mirror":
+				looks[a] = c._mirror.visible and c._muscles[1].rotation.z > 0.8
+			"pushups":
+				looks[a] = c._body.position.y < -0.4
+			"phone":
+				looks[a] = c._banana.visible and c._muscles[1].rotation.x > 1.5
+			"boxing":
+				looks[a] = not c._mirror.visible and not c._banana.visible
+			"nap":
+				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
+	c._hide_bark()
+	c._mutter_t = 0.0
+	await _frames(6)
+	var muttered: bool = c._bark.visible
+	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
+	c.start_act("boxing")
+	c.idle.t = c.idle.length - 3.6
+	await _frames(10)
+	var ow: bool = c.idle.pulled_muscle() and c._bark.visible and c._muscles[1].rotation.z > 0.4
+	c.start_act("nap")
+	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	await _frames(20)
+	var slept_on: bool = c.idle.act == "nap"
+	c._on_threat(0, Vector3.ZERO)
+	await _frames(4)
+	_check("consultant: boxing ends in a pulled muscle; walking up doesn't wake a nap, a scare does", ow and slept_on and c.idle.act == "" and c._bark.visible and c._flinch_t == 0.0, [ow, slept_on, c.idle.act, c._bark.text])
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
+	await _frames(3)
+	c.start_act("mirror")
+	await _frames(3)
+	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	await _frames(6)
+	var caught: bool = c.idle.act == "" and c._caught == "mirror" and c._bark.visible
+	c.interact(player)
+	var excuse: String = await _hear(talk)
+	_check("consultant: walk up on him = caught (an excuse), and he explains himself when you talk", caught and excuse.contains("mirror") and c.mind.caught == "" and talk.answers().has("See you around."), [caught, excuse.left(120)])
+	talk.stop(false)
+	await process_frame
+	c.idle_acts = false
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
+	c._idle_cd = 0.0
+	await _frames(5)
+	_check("consultant: Lab switch off = he just stands there", c.idle.act == "")
+	c.idle_acts = true
 	Progress.npcs.erase("consultant")
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
