@@ -2365,6 +2365,11 @@ func _codex_checks() -> void:
 	_check("codex: Tab opens it (paused) on the boss you're fighting", codex.is_open and paused \
 		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
+	_check("codex: guns and controller pages", titles.has("Guns") and titles.has("Controller"))
+	var lab = root.get_node("Lab")
+	_check("stats overlay hides under the codex", not lab.stats_wanted())
+	_check("lab: knobs explain themselves (from the code's ## comment)",
+		lab.knob_doc("Grapple", "yank").contains("toward the hook") and lab.knob_doc("Grapple", "no_such_knob") == "")
 	var esc := InputEventAction.new()
 	esc.action = "ui_cancel"
 	esc.pressed = true

@@ -100,3 +100,43 @@ static func line(text: String, size := 14, color := DIM_TEXT) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
+
+
+static var _compact: Theme
+
+## The same look, smaller: for dense panels (the Lab), where every pixel holds a knob.
+static func compact_theme() -> Theme:
+	if _compact != null:
+		return _compact
+	var t := Theme.new()
+	var pad := func(s: StyleBoxFlat) -> StyleBoxFlat:
+		s.content_margin_left = 8
+		s.content_margin_right = 8
+		s.content_margin_top = 3
+		s.content_margin_bottom = 3
+		return s
+	for type: String in ["Button", "OptionButton"]:
+		t.set_stylebox("normal", type, pad.call(_box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.08), 1, 5)))
+		t.set_stylebox("hover", type, pad.call(_box(Color(1, 1, 1, 0.13), Color(1, 1, 1, 0.22), 1, 5)))
+		t.set_stylebox("pressed", type, pad.call(_box(Color(GOLD, 0.22), GOLD, 1, 5)))
+		t.set_stylebox("hover_pressed", type, pad.call(_box(Color(GOLD, 0.3), GOLD, 1, 5)))
+		t.set_stylebox("focus", type, pad.call(_box(Color(0, 0, 0, 0), Color(GOLD, 0.7), 1, 5)))
+		t.set_stylebox("disabled", type, pad.call(_box(Color(1, 1, 1, 0.03), Color(0, 0, 0, 0), 0, 5)))
+		t.set_color("font_color", type, Color(1, 1, 1, 0.85))
+		t.set_color("font_hover_color", type, Color.WHITE)
+		t.set_color("font_pressed_color", type, GOLD)
+		t.set_color("font_hover_pressed_color", type, GOLD)
+		t.set_color("font_focus_color", type, Color.WHITE)
+		t.set_font_size("font_size", type, 13)
+	var field := pad.call(_box(Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.1), 1, 5)) as StyleBoxFlat
+	t.set_stylebox("normal", "LineEdit", field)
+	t.set_stylebox("focus", "LineEdit", pad.call(_box(Color(0, 0, 0, 0.3), Color(GOLD, 0.7), 1, 5)))
+	t.set_font_size("font_size", "LineEdit", 13)
+	t.set_font_size("font_size", "Label", 13)
+	t.set_font_size("font_size", "CheckButton", 13)
+	t.set_stylebox("slider", "HSlider", _box(Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 0, 2))
+	t.set_stylebox("grabber_area", "HSlider", _box(Color(CYAN, 0.55), Color(0, 0, 0, 0), 0, 2))
+	t.set_stylebox("grabber_area_highlight", "HSlider", _box(Color(CYAN, 0.8), Color(0, 0, 0, 0), 0, 2))
+	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0))
+	_compact = t
+	return t

@@ -332,6 +332,7 @@ func _draw() -> void:
 			var p := row + Vector2((float(i) - float(dmax - 1) * 0.5) * 24.0, 0.0)
 			var fill := clampf(player.dash_charges - float(i), 0.0, 1.0)
 			draw_circle(p, 9.0, outline)
+			draw_arc(p, 6.0, 0.0, TAU, 24, Color(cyan, 0.25), 1.5)   # the empty slot, so a spent charge reads as empty
 			if fill >= 1.0:
 				draw_circle(p, 7.0, cyan)
 			elif fill > 0.0:
@@ -516,7 +517,7 @@ func _draw_sword_panel(outline: Color) -> void:
 	var right := size.x - 24.0
 	var pw := sw.power()
 	var heat := sw.heat()
-	var col := Color.WHITE.lerp(sw.hot_color, heat) if pw >= 0.99 else Color(1, 1, 1, 0.55)
+	var col := Color.WHITE.lerp(sw.hot_color, heat) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)   # below x1: pale, still readable
 	var text := "x%.1f" % pw
 	var sub := "  sword"
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x

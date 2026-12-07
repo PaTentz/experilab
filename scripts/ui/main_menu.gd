@@ -78,7 +78,7 @@ func _exit_tree() -> void:
 
 func _lab_stats(on: bool) -> void:
 	if Lab._stats_label != null:
-		Lab._stats_label.visible = on and Lab.show_stats
+		Lab._stats_label.visible = on and Lab.stats_wanted()
 
 
 ## Start this fight (a Lab play_mode id).

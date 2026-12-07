@@ -61,6 +61,16 @@ static func entries() -> Array[Dictionary]:
 		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "heal (Souls rules only)")
 		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2 / 3 / 4", "rifle / shotgun / rail / sword (or the mouse wheel)") + _row("LMB / RMB (sword)", "slash combo / guard") + _row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
+	e.append(_page("Your moves", "Controller",
+		"PlayStation names (Xbox in brackets). The \"parry first\" layout (Lab > Player > Controller) puts melee on R1, dash on Circle and slide on R3.\n[table=2]"
+		+ _row("L stick / R stick", "move / look") + _row("R2 (RT)", "shoot") + _row("L2 (LT)", "aim down sights / sword guard")
+		+ _row("Cross (A)", "jump") + _row("R1 (RB)", "dash") + _row("Circle (B)", "crouch, slide, slam")
+		+ _row("R3", "punch / parry") + _row("L3", "sprint") + _row("L1 (LB)", "grappling hook (hold)")
+		+ _row("Square (X)", "reload, or use a door (hold: heal, Souls rules)")
+		+ _row("Triangle (Y)", "tap: last weapon · hold: weapon wheel (right stick picks)")
+		+ _row("D-pad", "up rifle · right shotgun · left rail · down sword")
+		+ _row("Options (Menu)", "pause") + _row("Create (View)", "mark a moment in the recording") + _row("Touchpad (PS only)", "the Lab")
+		+ _row("Back paddles", "jump / slide") + "[/table]\nAim assist (rifle and rail) slows your aim near an enemy: Settings > aim assist."))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
 Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of the hook, knocked back)? Your jump is saved: press jump once in the air.
@@ -76,11 +86,23 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 	e.append(_page("Your moves", "Punch & parry",
 		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
 	e.append(_page("Your moves", "Sword",
-		"Key 4 (or the wheel). LMB slashes: right, back across, then a big " + DO + "OVERHEAD FINISHER" + END + " - keep clicking to carry the combo on. Aim at something close and the slash carries you the last metres to it (corner brackets show what it would lunge at).\n[b]Speed is damage[/b]: standing still a slash does x0.6; running x1; a dash, slide, swing or fall up to " + DO + "x2" + END + " (the number bottom right, the blade glows hotter). Dash, THEN slash: your top speed counts for a moment.\n[b]Guard[/b] (hold RMB): shots in front bounce off, hits in front mostly don't get through. Raise it just as it lands for a " + DO + "PERFECT GUARD" + END + ": no damage, the shot flies back at the boss hard, a little health back, and your next slash is a " + DO + "RIPOSTE" + END + " (x2). Grabs still get through.\nA slash also cuts shots out of the air, and the Duelist takes it like a punch (counters, spin breaks, finishers). The overhead finisher only cuts a strip down the middle: aim it.\n[b]Moves[/b]: slash " + DO + "while dashing" + END + " - a DASH CUT through everything along your path. Slash " + DO + "while sliding" + END + " - a low SWEEP that reaches beside and a little behind you. Slash " + DO + "in the air looking down" + END + " - PLUNGE blade-first, a heavy hit round where you land (on top of the slam). Slash " + DO + "an enemy you hooked" + END + " - a GRAPPLE STRIKE (x3); still flying in, it strikes the moment you arrive."))
+		"Key 4 (or the wheel). [b]Combo[/b]: LMB slashes right, back across, then a big " + DO + "OVERHEAD FINISHER" + END + " - keep clicking to carry the combo on. Aim at something close and the slash carries you the last metres to it (corner brackets show what it would lunge at).\n[b]Speed is damage[/b]: standing still a slash does x0.6; running x1; a dash, slide, swing or fall up to " + DO + "x2" + END + " (the number bottom right, the blade glows hotter). Dash, THEN slash: your top speed counts for a moment.\n[b]Guard[/b] (hold RMB): shots in front bounce off, hits in front mostly don't get through. Raise it just as it lands for a " + DO + "PERFECT GUARD" + END + ": no damage, the shot flies back at the boss hard, a little health back, and your next slash is a " + DO + "RIPOSTE" + END + " (x2). Grabs still get through.\n[b]Cuts[/b]: a slash also cuts shots out of the air, and the Duelist takes it like a punch (counters, spin breaks, finishers). The overhead finisher only cuts a strip down the middle: aim it.\n[b]Moves[/b]:
+  Slash " + DO + "while dashing" + END + " - a DASH CUT through everything along your path.
+  Slash " + DO + "while sliding" + END + " - a low SWEEP that reaches beside and a little behind you.
+  Slash " + DO + "in the air looking down" + END + " - PLUNGE blade-first, a heavy hit round where you land (on top of the slam).
+  Slash " + DO + "an enemy you hooked" + END + " - a GRAPPLE STRIKE (x3); still flying in, it strikes the moment you arrive."))
 	e.append(_page("Your moves", "Grappling hook",
-		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). A short yank pulls you in, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
-Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage, and a big posture hit on PIQUE).
-Let go = keep all your speed. Jump = let go with a kick up. Dash or slam cancels it."))
+		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank toward the hook, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
+[b]Let go[/b] = keep all your speed. Jump = let go with a kick up. Coming off the rope gives back your air jump, double jump and one dash, and a fresh wall-run.
+[b]Slingshot[/b]: let go at the bottom of a swing (or just before you arrive on a zip) for a burst of speed. The rope hums tighter as you near the spot.
+[b]On the rope[/b]: dash = a burst along the swing toward where you look (the rope stays on). Slam = drop off keeping half your swing, and hit harder.
+[b]Out of a slide[/b]: hooking keeps your slide speed (x1.2) in the swing. A kill makes the hook ready again.
+Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage, and a big posture hit on PIQUE)."))
+	e.append(_page("Your moves", "Guns",
+		"[b]Rifle[/b] (1): steady, accurate, the all-rounder.
+[b]Shotgun[/b] (2): " + DO + "close range" + END + ": pellets landing within about 4.5 m hit x1.6, and a full point-blank blast freezes the frame for a beat. Aim down and fire = " + DO + "blast jump" + END + " (twice in the air). Firing in the air or on the rope kicks you backwards.
+[b]Rail[/b] (3): hold to charge, let go to fire. A full charge goes through targets.
+[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
 	e.append(_page("Your moves", "Heals",
 		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
 	# ------------------------------------------------------------ rules

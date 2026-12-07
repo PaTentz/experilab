@@ -626,6 +626,7 @@ func _build_ui() -> void:
 	_panel_root = Control.new()
 	_panel_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_panel_root.theme = UiStyle.compact_theme()
 	add_child(_panel_root)
 
 	var panel := PanelContainer.new()
@@ -645,10 +646,17 @@ func _build_ui() -> void:
 	panel.add_child(v)
 
 	var title := Label.new()
-	title.text = "DEV LAB   (F1 / Esc to close)"
-	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", Color(0.4, 0.95, 1.0))
-	v.add_child(title)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	title.text = "LAB"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", UiStyle.GOLD)
+	title.add_theme_color_override("font_outline_color", UiStyle.INK)
+	title.add_theme_constant_override("outline_size", 6)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close_hint := UiStyle.line("F1 / Esc to close", 12)
+	head.add_child(close_hint)
 
 	_panel_stats = Label.new()
 	_panel_stats.add_theme_font_size_override("font_size", 12)
@@ -754,6 +762,14 @@ func _build_ui() -> void:
 	_search_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_view.add_child(_search_list)
 	v.add_child(_search_view)
+
+	_knob_hint = Label.new()   # what the knob under the mouse does
+	_knob_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_knob_hint.custom_minimum_size = Vector2(0, 36)
+	_knob_hint.add_theme_font_size_override("font_size", 12)
+	_knob_hint.add_theme_color_override("font_color", Color(UiStyle.CYAN, 0.9))
+	_knob_hint.text = "point at a knob to see what it does"
+	v.add_child(_knob_hint)
 
 
 ## Pick what to play from outside a fight (the main menu): no scene sections needed.
@@ -1217,6 +1233,9 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 	reset.pressed.connect(func() -> void: set_value(section, prop, null))
 	row.add_child(reset)
 
+	for c: Node in [row] + row.get_children():   # pointing at any part of the row explains it
+		(c as Control).mouse_entered.connect(_show_knob.bind(section, prop))
+		(c as Control).focus_entered.connect(_show_knob.bind(section, prop))
 	(into if into != null else _rows)["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label}
 	return row
 
@@ -1262,6 +1281,7 @@ func _refresh_all_rows() -> void:
 
 
 func _update_stats() -> void:
+	_stats_label.visible = stats_wanted()
 	if not (_stats_label.visible or is_open):
 		return
 	var text := "%d fps   %.1f ms   %d nodes   %d draws" % [
@@ -1288,3 +1308,68 @@ func _update_stats() -> void:
 func _sync_tab_buttons(i: int) -> void:
 	if _tab_buttons != null and i >= 0 and i < _tab_buttons.get_child_count():
 		(_tab_buttons.get_child(i) as Button).button_pressed = true   # toggles the group, unpressing the old tab
+
+
+## The corner stats overlay is for fights: hidden while any menu (Lab, pause, settings,
+## codex, main menu) is up, so it never draws over one.
+func stats_wanted() -> bool:
+	if not show_stats or is_open:
+		return false
+	var tree := get_tree()
+	if tree.get_first_node_in_group("main_menu") != null:
+		return false
+	var pause := get_node_or_null("/root/Pause")
+	var codex := get_node_or_null("/root/Codex")
+	return not ((pause != null and pause.is_open) or (codex != null and codex.is_open))
+
+
+# ---------------------------------------------------------------- knob docs
+
+var _docs := {}   ## script path -> {prop: its ## comment}
+
+## What a knob does, from the ## comment by its @export in the code ("" if it has none,
+## or in an export build where the source isn't shipped).
+func knob_doc(section: String, prop: String) -> String:
+	if not _sections.has(section):
+		return ""
+	var obj: Object = (_sections[section]["objects"] as Array)[0]
+	var s := obj.get_script() as Script
+	while s != null:
+		var d := _script_docs(s)
+		if d.has(prop):
+			return d[prop]
+		s = s.get_base_script()
+	return ""
+
+
+func _script_docs(s: Script) -> Dictionary:
+	if _docs.has(s.resource_path):
+		return _docs[s.resource_path]
+	var out := {}
+	var above: Array[String] = []   # ## lines just above a declaration
+	var re := RegEx.create_from_string(r"^\s*(?:@export\w*(?:\([^)]*\))?\s+)+var\s+(\w+)[^#]*(?:##\s*(.*))?$")
+	for line: String in s.source_code.split("\n"):
+		var t := line.strip_edges()
+		if t.begins_with("##"):
+			above.append(t.trim_prefix("##").strip_edges())
+			continue
+		var m := re.search(line)
+		if m != null:
+			var doc := m.get_string(2).strip_edges()
+			if doc == "" and not above.is_empty():
+				doc = " ".join(above)
+			if doc != "":
+				out[m.get_string(1)] = doc
+		if not t.begins_with("@export_group") and not t.begins_with("@export_subgroup"):
+			above.clear()
+	_docs[s.resource_path] = out
+	return out
+
+
+var _knob_hint: Label
+
+func _show_knob(section: String, prop: String) -> void:
+	if _knob_hint == null:
+		return
+	var doc := knob_doc(section, prop)
+	_knob_hint.text = "%s  ·  %s" % [prop.capitalize(), doc if doc != "" else "(no description yet)"]
