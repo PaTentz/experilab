@@ -15,4 +15,4 @@ lab_label = "Boss 6 — DROMO (momentum beast)"
 arena_name = "Velodrome"
 arena_script = "res://scripts/levels/arenas/velodrome.gd"
 door_color = Color(0.3, 0.85, 1, 1)
-door_gate = true
+door_gate = false

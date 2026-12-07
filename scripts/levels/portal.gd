@@ -3,7 +3,7 @@ extends Area3D
 ## A door: walk up, press E (interact) and the screen fades to another fight. In a hub level
 ## (CIRCUIT, VERTIGO) each boss has one, tucked away somewhere; in a boss arena one takes
 ## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
-## A gated door (PIQUE, DROMO, every later boss) stays locked until the four tutorial bosses are beaten once (Progress), or
+## A gated door (a hard boss: PIQUE) stays locked until the four tutorial bosses are beaten once (Progress), or
 ## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.

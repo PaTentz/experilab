@@ -14,3 +14,4 @@ lab_label = "Boss 4 — GLOOP (splitter)"
 arena_name = "Yard"
 arena_script = "res://scripts/levels/arenas/yard.gd"
 door_color = Color(0.45, 1, 0.5, 1)
+tutorial = true

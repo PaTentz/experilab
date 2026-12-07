@@ -14,3 +14,4 @@ lab_label = "Boss 3 — MOLTO (floor is lava)"
 arena_name = "Caldera"
 arena_script = "res://scripts/levels/arenas/caldera.gd"
 door_color = Color(1, 0.55, 0.2, 1)
+tutorial = true

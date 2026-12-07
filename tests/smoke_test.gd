@@ -2186,6 +2186,12 @@ func _vertigo_checks() -> void:
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
 	lab.set_value("Encounters", "enabled", false)   # quiet while the movement checks run
 	await _hub_door_checks("vertigo")
+	# DROMO is an easy boss: open from the start. PIQUE (hard) waits for the four tutorial bosses.
+	Progress.beaten.clear()
+	var open_now := get_nodes_in_group("portals").filter(func(d): return not d.locked()).map(func(d): return d.title)
+	_check("vertigo doors: the four tutorial bosses and DROMO open from the start, PIQUE locked; DROMO isn't needed to open it",
+		open_now.size() == 5 and open_now.has("dromo") and not open_now.has("pique") and Progress.GATE_NEEDS.size() == 4 \
+		and not Progress.GATE_NEEDS.has("DROMO"), [open_now, Progress.GATE_NEEDS])
 	# Updraft: carries you up, tops out near its top, gives air jumps back; Lab switch off.
 	var u = null
 	for c in get_nodes_in_group("updrafts"):

@@ -14,3 +14,4 @@ lab_label = "Boss 2 — SPINDL (parry boss)"
 arena_name = "Ring"
 arena_script = "res://scripts/levels/arenas/ring.gd"
 door_color = Color(0.3, 0.95, 1, 1)
+tutorial = true

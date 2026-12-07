@@ -28,7 +28,8 @@ extends Resource
 @export_group("Door")
 ## How this boss's door looks in every hub (where it stands is up to each hub level).
 @export var door_color := Color.WHITE
-@export var door_gate := false          ## opens once every boss without a gate is beaten
+@export var door_gate := false          ## its door stays locked until the four tutorial bosses are beaten (for the hard bosses)
+@export var tutorial := false           ## one of the four tutorial bosses: beating all of them opens the gated doors
 
 
 func is_boss() -> bool:

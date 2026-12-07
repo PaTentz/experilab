@@ -89,12 +89,12 @@ static func boss_names() -> Array[String]:
 	return out
 
 
-## The bosses a gated door waits for: every boss without a gate of its own (the four tutorial
-## bosses). Every boss after them (PIQUE, DROMO, ...) is gated by just these four.
+## The bosses a gated door waits for: the four tutorial bosses (ModeInfo.tutorial). The hard
+## bosses (PIQUE, ...) are gated by just these four; easy ones like DROMO are open from the start.
 static func gate_needs() -> Array[String]:
 	var out: Array[String] = []
 	for m in LIST:
-		if m.is_boss() and not m.door_gate:
+		if m.is_boss() and m.tutorial:
 			out.append(m.boss)
 	return out
 
