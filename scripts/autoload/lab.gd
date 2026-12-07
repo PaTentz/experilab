@@ -199,6 +199,7 @@ func _set_open(open: bool) -> void:
 	is_open = open
 	if open:
 		_ensure_tabs()
+		_warn_stale()
 	_panel_root.visible = open
 	_stats_label.visible = show_stats and not open
 	if pause_when_open or not open:
@@ -474,6 +475,75 @@ func _poll_active_file() -> void:
 		_apply_all()
 		_refresh_all_rows()
 	_flash_status("Reloaded tuning from active.json")
+
+
+# ---------------------------------------------------------------- stale tuning
+
+var _all_names := {}        ## every property name the project's scripts declare (built once, on demand)
+var _stale_warned := false
+
+
+## Saved values whose setting doesn't exist anymore (renamed or removed): "Section/prop".
+## A value for something that isn't in this scene (another boss's knob) is fine: only a
+## name that no script in the project has counts. Stale values stay in the file (nothing
+## is lost) until drop_stale(). `overrides`: a preset's data (default: the live tuning).
+func stale_keys(overrides: Variant = null) -> Array:
+	var data: Dictionary = overrides if overrides is Dictionary else _overrides
+	var out := []
+	for section: String in data:
+		if not data[section] is Dictionary:
+			continue
+		for prop: String in data[section]:
+			if _prop_info(section, prop).is_empty() and not _project_names().has(prop):
+				out.append("%s/%s" % [section, prop])
+	return out
+
+
+## Forget the stale values (console: stale_drop). Returns how many went.
+func drop_stale() -> int:
+	var gone := stale_keys()
+	for key: String in gone:
+		var parts := key.split("/")
+		(_overrides[parts[0]] as Dictionary).erase(parts[1])
+		if (_overrides[parts[0]] as Dictionary).is_empty():
+			_overrides.erase(parts[0])
+	if not gone.is_empty():
+		_write_active()
+	_stale_warned = false
+	return gone.size()
+
+
+## Once a session, when the Lab opens: say so if saved tuning points at nothing.
+func _warn_stale() -> void:
+	if _stale_warned or not is_instance_valid(_player):   # (main menu: nothing bound to check against)
+		return
+	_stale_warned = true
+	var st := stale_keys()
+	if not st.is_empty():
+		_flash_status("%d saved value(s) match no setting anymore (renamed?): %s  -  console: stale_drop" % [st.size(), ", ".join(st.slice(0, 4))])
+
+
+func _project_names() -> Dictionary:
+	if _all_names.is_empty():
+		_scan_names("res://scripts")
+	return _all_names
+
+
+func _scan_names(dir_path: String) -> void:
+	for d: String in DirAccess.get_directories_at(dir_path):
+		_scan_names(dir_path.path_join(d))
+	for f: String in DirAccess.get_files_at(dir_path):
+		# Exported games list scripts as .gdc / .gd.remap: load them by their .gd name.
+		var file := f.trim_suffix(".remap")
+		if file.ends_with(".gdc"):
+			file = file.trim_suffix(".gdc") + ".gd"
+		if not file.ends_with(".gd"):
+			continue
+		var s := load(dir_path.path_join(file)) as Script
+		if s == null:
+			continue
+		for p: Dictionary in s.get_script_property_list():
+			_all_names[String(p["name"])] = true
 
 
 # ---------------------------------------------------------------- presets

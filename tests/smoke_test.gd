@@ -615,6 +615,8 @@ func _initialize() -> void:
 	await _look_checks()
 	await _pause_checks()
 	await _codex_checks()
+	_stale_checks()
+	await _perf_checks()
 
 	print("SMOKE PASS" if _fails == 0 else "SMOKE FAIL (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)
@@ -1066,7 +1068,30 @@ func _telemetry_checks(tel) -> void:
 	var before: Dictionary = ctx.get("before", {})
 	_check("hitch report: what happened just before", ctx["ms"] == 120 and before.get("shots") == 1 and before.has("swap_shotgun")
 		and not before.has("gun_dmg") and int(ctx["spawned"]) >= 1, ctx)
+	# Errors on a friend's PC land in the recording: where, what, how often. One error firing
+	# every frame is written 3 times, then only counted (totals at the end of the session).
+	# (Fed straight to the logger: a real push_error would trip this runner's error check.)
+	var el = load("res://scripts/game/error_log.gd").new()
+	tel.errors = el
+	for i in 5:
+		el._log_error("_tick", "res://scripts/x.gd", 12, "", "boom every frame", false, 2, [])
+	el._log_error("", "core/thing.cpp", 40, "Condition \"p.d == 0\" is true.", "", false, 0, [])
+	tel._write_errors()
 	tel._close()
+	var etext: String = FileAccess.get_file_as_string(tel.path)
+	var boom := 0
+	var engine_err := false
+	var counted := 0
+	for line in etext.split("\n", false):
+		var e = JSON.parse_string(line)
+		if e["ev"] == "error" and e["msg"] == "boom every frame":
+			boom += 1
+		elif e["ev"] == "error" and String(e["msg"]).contains("p.d == 0") and e["kind"] == "error" and String(e["where"]).begins_with("core/thing.cpp:40"):
+			engine_err = true
+		elif e["ev"] == "error_counts":
+			counted = int(e["counts"].get("script|res://scripts/x.gd:12 @ _tick|boom every frame", 0))
+	tel.errors = null
+	_check("recorder: errors go in the recording (script + engine), repeats written 3x then counted", boom == 3 and engine_err and counted == 5, [boom, engine_err, counted])
 	tel.enabled = false
 	for f in DirAccess.get_files_at("user://test_runs"):
 		DirAccess.remove_absolute("user://test_runs/" + f)
@@ -2559,3 +2584,64 @@ func _pique_pathfinding(boss, player) -> void:
 	_check("pathfinding: courtyard navmesh bakes; PIQUE walks round the fountain (no attack into it), leaps over when kept there; off = straight",
 		baked and bends and off_ok and ground_attack == "" and went_round and leapt and cover,
 		[baked, bends, way, off_ok, ground_attack, went_round, leapt, cover])
+
+
+# Performance budgets: costs that once crept in unnoticed (the Lab rebuilding ~630 rows on
+# every load cost 1-2 s a load). Headless timings, limits ~4-6x today's (2026-12-07: load
+# frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
+const BUDGET_LOAD_FRAME_MS := 300.0   ## worst single frame while CIRCUIT (the biggest level) loads
+const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
+const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
+const BUDGET_NAV_BAKE_MS := 1000.0    ## CIRCUIT navmesh bake (on a thread, start to ready)
+
+
+func _perf_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab._set_open(false)
+	var worst := 0.0
+	lab.set_value("Lab", "play_mode", 6)
+	var lvl = null
+	for i in 300:
+		var f0 := Time.get_ticks_usec()
+		await process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - f0) / 1000.0)
+		lvl = current_scene.get_node_or_null("Circuit") if current_scene != null else null
+		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
+			break
+	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
+	var t0 := Time.get_ticks_usec()
+	lab._bind_scene()
+	var bind_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	lab._tabs_dirty = true
+	t0 = Time.get_ticks_usec()
+	lab._set_open(true)
+	var open_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	lab._set_open(false)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)
+	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, CIRCUIT navmesh < %d ms" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
+		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS,
+		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1)])
+
+
+# Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently
+# ignored; another boss's knob isn't stale; stale_drop forgets only the dead ones. Every
+# shared preset must only use knobs that exist.
+func _stale_checks() -> void:
+	var lab = root.get_node("Lab")
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	lab._overrides = {"Player": {"zz_renamed_knob": 1.0, "run_speed": 9.0}, "Boss": {"detour_patience": 2.0}, "Gone section": {"zz_other": 1}}
+	var st: Array = lab.stale_keys()
+	st.sort()
+	var flagged: bool = st == ["Gone section/zz_other", "Player/zz_renamed_knob"]
+	var dropped: int = lab.drop_stale()
+	var kept: bool = lab._overrides == {"Player": {"run_speed": 9.0}, "Boss": {"detour_patience": 2.0}}
+	lab._overrides = saved
+	var bad_presets := []
+	for f in DirAccess.get_files_at(lab.PRESET_DIR):
+		if f.ends_with(".json"):
+			var dead: Array = lab.stale_keys(lab._read_json(lab.PRESET_DIR + "/" + f))
+			if not dead.is_empty():
+				bad_presets.append([f, dead])
+	_check("lab: stale saved values flagged (another boss's knob is fine), stale_drop forgets only those; presets clean",
+		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])

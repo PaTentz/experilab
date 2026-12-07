@@ -16,6 +16,7 @@ extends Node
 
 const DIR := "res://lab/runs"
 const KEEP_FILES := 40
+const ErrorLog := preload("res://scripts/game/error_log.gd")
 
 @export var enabled := true
 @export var sample_rate := 4.0          ## state snapshots per second
@@ -41,6 +42,7 @@ var _spawned_prev := 0
 var _new := []             ## scenes seen for the first time this frame
 var _new_prev := []
 var _seen_scenes := {}
+var errors: Logger           ## catches errors/warnings while recording (see error_log.gd)
 
 
 func _ready() -> void:
@@ -52,12 +54,18 @@ func _ready() -> void:
 	if OS.has_feature("template"):
 		dir = "user://runs"
 	_t0 = Time.get_ticks_msec()
+	if enabled:   # errors and warnings go into the recording too
+		errors = ErrorLog.new()
+		OS.add_logger(errors)
 	# Hitch reports split a slow frame into game code, physics, CPU-side drawing and GPU time.
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _exit_tree() -> void:
 	_close()
+	if errors != null:
+		OS.remove_logger(errors)
+		errors = null
 
 
 func _notification(what: int) -> void:
@@ -124,6 +132,7 @@ func _process(delta: float) -> void:
 	if not enabled:
 		return
 	_bind()
+	_write_errors()
 	# Wall-clock frame time: delta is scaled by hit-stop, which faked "hitches".
 	var now_us := Time.get_ticks_usec()
 	var real_ms := (now_us - _last_us) / 1000.0 if _last_us > 0 else 0.0
@@ -370,6 +379,11 @@ func _open() -> void:
 
 
 func _close() -> void:
+	if _file != null and errors != null:
+		_write_errors()
+		var c: Dictionary = errors.call("counts")
+		if not c.is_empty():
+			log_event("error_counts", {"counts": c})
 	if _file != null:
 		_file.flush()
 		_file.close()
@@ -502,3 +516,11 @@ func _build_note() -> void:
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	v.add_child(hint)
+
+
+## Errors caught since last frame -> "error" events (kind, msg, where, n = how many times so far).
+func _write_errors() -> void:
+	if errors == null:
+		return
+	for e: Dictionary in errors.call("drain"):
+		log_event("error", e)

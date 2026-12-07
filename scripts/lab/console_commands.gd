@@ -50,6 +50,8 @@ func _register() -> void:
 		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | circuit | arena (restarts)"],
 		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
 		[cmd_progress, "progress", "Bosses beaten (opens PIQUE's door in CIRCUIT): progress | progress reset"],
+		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
+		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -333,3 +335,17 @@ func cmd_progress(what := "") -> void:
 		return
 	var done: Array = Progress.PIQUE_NEEDS.filter(func(b: String) -> bool: return Progress.has_beaten(b))
 	_out("Beaten: %s  (PIQUE's door: %d/%d)" % [", ".join(done) if not done.is_empty() else "none", done.size(), Progress.PIQUE_NEEDS.size()])
+
+
+func cmd_stale() -> void:
+	var st: Array = _lab().stale_keys()
+	if st.is_empty():
+		_out("No stale values: every saved value matches a setting")
+		return
+	for k: String in st:
+		_out("%s  (no setting has this name anymore)" % k)
+	_out("stale_drop forgets them")
+
+
+func cmd_stale_drop() -> void:
+	_out("Forgot %d stale value(s)" % _lab().drop_stale())
