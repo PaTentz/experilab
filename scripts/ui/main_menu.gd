@@ -45,7 +45,8 @@ func _ready() -> void:
 
 
 ## Launch option for checking a build: `EXPERILAB.exe -- --autoplay=6` skips the menu into
-## that mode (once per launch) and prints a status line a few seconds in.
+## that mode (once per launch) and prints a status line a few seconds in. Add --goto=gloop
+## (any boss) in a hub to start in front of that boss's door.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -55,6 +56,10 @@ func _autoplay() -> void:
 			var m := int(a.get_slice("=", 1))
 			play.call_deferred(m)
 			var tree := get_tree()   # the menu is gone by then: hold the tree, not self
+			for g: String in OS.get_cmdline_user_args():
+				if g.begins_with("--goto="):   # with a hub: start in front of that boss's door
+					tree.create_timer(1.0).timeout.connect(func() -> void:
+						Lab.get_node("ConsoleCommands").cmd_goto(g.get_slice("=", 1)))
 			tree.create_timer(4.0).timeout.connect(func() -> void:
 				var run := tree.get_first_node_in_group("run") as Run
 				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.mode if run else "?", run.arena if run else "?",

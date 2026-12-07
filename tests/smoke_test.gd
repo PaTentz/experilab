@@ -1895,7 +1895,7 @@ func _circuit_checks() -> void:
 		c.process_mode = Node.PROCESS_MODE_DISABLED
 	for t in get_nodes_in_group("turrets"):
 		t.active = false
-	_hub_door_checks("circuit")
+	await _hub_door_checks("circuit")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = false
 	player.max_health = 1000.0
@@ -2093,6 +2093,20 @@ func _hub_door_checks(hub: String) -> void:
 		if space.intersect_ray(ray).is_empty() or not space.intersect_shape(q, 1).is_empty():
 			bad.append("%s %s" % [d.name, at])
 	_check(hub + " doors: floor and headroom where you come out of every door", bad.is_empty(), bad)
+	# Console "goto <boss>": in front of that door, looking at it (it's what E would use).
+	var cmds = root.get_node("Lab/ConsoleCommands")
+	var player = get_first_node_in_group("player")
+	var at_all := true
+	var why := []
+	for t: String in cmds.goto_tokens():
+		var went: bool = cmds.cmd_goto(t)
+		at_all = at_all and went
+		await _frames(3)
+		var door = get_nodes_in_group("portals").filter(func(d): return d.title == t)[0]
+		at_all = at_all and player.interactor.current == door
+		why.append([t, went, player.interactor.current, player.global_position])
+	_check(hub + " console: goto <boss> stands you at that door, looking at it; a boss not here says so", at_all \
+		and cmds.goto_tokens().size() == get_nodes_in_group("portals").size() and not cmds.cmd_goto("nobody"), why)
 
 
 ## A level's lava field (LavaPool): standing in it burns you and bounces you up, and the HUD
@@ -2126,10 +2140,12 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 	_put(player, safe)
 	var quiet := true
 	var landed := false
-	for i in 20:
+	for i in 60:   # at least 20 frames on the island; up to 60 to settle (an earlier hit-pause can still slow time)
 		await physics_frame
 		quiet = quiet and pool.danger_under_player() == 0
 		landed = landed or player.is_on_floor()
+		if landed and i >= 20:
+			break
 	var safe_ok: bool = quiet and player.health == hp0 and landed
 	_check(tag + ": lava burns and bounces, HUD warns; an island in it is safe", burned and bounced and warned and safe_ok,
 		[burned, bounced, warned, quiet, landed, player.health, player.global_position])
@@ -2169,7 +2185,7 @@ func _vertigo_checks() -> void:
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
 	lab.set_value("Encounters", "enabled", false)   # quiet while the movement checks run
-	_hub_door_checks("vertigo")
+	await _hub_door_checks("vertigo")
 	# Updraft: carries you up, tops out near its top, gives air jumps back; Lab switch off.
 	var u = null
 	for c in get_nodes_in_group("updrafts"):

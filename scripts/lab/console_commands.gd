@@ -34,6 +34,7 @@ func _register() -> void:
 		[cmd_preset_load, "preset_load", "Load a named preset"],
 		[cmd_timescale, "timescale", "Slow-mo / fast-forward the whole game (1 = normal)"],
 		[cmd_respawn, "respawn", "Teleport the player back to spawn"],
+		[cmd_goto, "goto", "In a hub (VERTIGO, CIRCUIT): stand in front of a boss door, looking at it: goto <boss> (tab lists them)"],
 		[cmd_kill_all, "kill_all", "Pop every enemy (boss included)"],
 		[cmd_sprint, "sprint", "Sprint mode on/off (off = Shift dashes)"],
 		[cmd_viz, "viz", "Debug overlay on/off: viz <shots|velocity|walls|hitboxes|ground|all> [on|off]"],
@@ -62,6 +63,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return _boss_tokens())
 	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return Modes.keys())
+	_console.add_argument_autocomplete_source("goto", 0, func() -> Array: return goto_tokens())
 	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
 
 
@@ -342,3 +344,34 @@ func cmd_stale() -> void:
 
 func cmd_stale_drop() -> void:
 	_out("Forgot %d stale value(s)" % Lab.drop_stale())
+
+
+## Stand in front of a boss door in this hub, looking at it (playtesting doors and the
+## climbs to them). False if this hub has no such door.
+func cmd_goto(boss: String) -> bool:
+	var tree := get_tree()
+	var p := tree.get_first_node_in_group("player") as Player
+	var door: Portal = null
+	for d: Node in tree.get_nodes_in_group("portals"):
+		if (d as Portal).title == boss.to_lower():
+			door = d
+	if p == null or door == null:
+		_err("Use: goto " + " | ".join(goto_tokens()) + "  (in a hub)")
+		return false
+	p.global_position = door.global_position + door.global_basis.z.normalized() * 2.0 + Vector3.UP * 0.1   # within reach of E
+	p.velocity = Vector3.ZERO
+	p.rotation.y = door.exit_yaw() + PI
+	p.head.rotation.x = 0.0
+	p.reset_physics_interpolation()
+	_out("At %s's door" % boss)
+	return true
+
+
+## The boss doors in this hub, by name.
+func goto_tokens() -> Array:
+	var out: Array = []
+	for d: Node in get_tree().get_nodes_in_group("portals"):
+		var t := (d as Portal).title
+		if t != "" and not t.begins_with("back"):
+			out.append(t)
+	return out
