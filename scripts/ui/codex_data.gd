@@ -73,6 +73,18 @@ static func entries() -> Array[Dictionary]:
 		["Rush (blade)", "crouches, blades back, then dashes at you", "COUNTER as it arrives, or sidestep and shoot its back"],
 		["Camping", "you stay up on the lip", "shards come up after you"]],
 		"Phase 2 (2/3 health): faster, shorter shapes, and the outer floor falls into the lava (lift wells carry you out). Phase 3 (1/3): faster again, half the middle ring falls, and shards guard it in every shape, diving at you between its attacks."))
+	e.append(_boss("ARGOSY", "Boss 8 — the sky ray (HARDER)",
+		"A ray as wide as a street, with old stone ruins on its back, circling floating rocks over a sea of clouds. You fight it from the rocks and from its back. Fall into the clouds and they burn you and throw you back up toward a rock. Souls rules are on for this fight, with the usual heals.",
+		"From a rock, guns barely touch it. " + DO + "Shoot its fins" + END + " (the four glowing lanterns) to make it swoop low past your rock sooner: " + DO + "hook a gold ring or jump on" + END + " as it passes. It learns: every time you get on, the next swoop passes higher.\nOn its back, one of three vents opens at a time. " + DO + "SLAM an open vent" + END + " for the big hit (x10) and to seal it. Cuts and punches do x2, shots x0.5, anywhere else almost nothing. Seal all three in one ride and it " + TELL + "FALTERS" + END + ": everything on its back hits x1.5.\nA rope hooked to its rings holds you through a shake-off, but " + BAD + "hang on too long" + END + " and it plunges into the clouds.",
+		[["Swoop", "a ribbon shows its line, it calls and dives low", "hook a ring or jump on as it passes"],
+		["Strafe", "flies along a line past you, firing", "step off the line or put the rock between you"],
+		["Gust", "you stayed on one rock: its wings rise", "hook something (a rope holds you) or get behind cover"],
+		["Smash", "you stayed even longer: your rock pulses red, it tips nose down", "leave the rock: it dives through and breaks it"],
+		["Bank (riding)", "it tilts, you slide down its back", "run uphill or hold a rope"],
+		["Spines (riding)", "red strips glow across its back", "step off the strips before the spines come up"],
+		["Shake-off (riding)", "one wing lifts, a whistle", "hook a ring and hold on, or get thrown off"],
+		["Plunge (riding)", "you held a rope too long: it calls low and dives", "let go and jump off before the clouds"]],
+		"Phase 2 (2/3 health): THE STORM. The clouds rise and darken, the lowest rocks sink, lightning strikes the rock you're on (it flickers blue first) and it drops small fliers that dart at you. Phase 3 (1/3): IT HUNTS. Faster, shorter rides, and it bursts up from the clouds beside your rock (a ring shows where): don't stand over the ring, jump on while it hangs there."))
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")

@@ -18,7 +18,7 @@ extends HubLevel
 ##   low cover round the plaza and streets, a water tower to blast-jump up, and set pieces:
 ##   fixed fights in each district (see set_pieces), next to the enemies that wander in.
 ## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
-## the spire's base, a sewer, a hollow tower, an island in the sky. Four sealed doors wait
+## the spire's base, a sewer, a hollow tower, an island in the sky. Three sealed doors wait
 ## there for bosses that don't exist yet.
 ## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
@@ -668,7 +668,15 @@ func door_spots() -> Dictionary:
 		"pique": [Vector3(59.4, 30, 63), PI * 0.5, 1.8],   # crane cab, SE
 		"dromo": [Vector3(0, 40, -2.5), 0.0, 2.5],         # the spire's crown
 		"murmur": [Vector3(0, 62, -5), 0.0, 2.5],      # the sky island: the highest place in the city
+		"argosy": _sky_door(1),                        # a sky stepping stone (31 m), out over the east side
 	}
+
+
+## A door on sky stepping stone i (see _sky), at its outer edge, facing the spire.
+func _sky_door(i: int) -> Array:
+	var a := PI / 8.0 + i * PI / 4.0
+	var c := Vector3(37.5 * sin(a), 28.0 + 3.0 * (i % 2), 37.5 * cos(a))
+	return [c, atan2(-c.x, -c.z), 2.0]
 
 
 ## A door in a plaza corner, at street level, facing the spire.

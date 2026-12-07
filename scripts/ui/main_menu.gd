@@ -25,6 +25,7 @@ const MODE_INFO := {
 	"PIQUE": "a fast duelist; the hardest fight so far.",
 	"DROMO": "a runner that only gets faster: out-speed it to win a clash.",
 	"MURMUR": "a flock that keeps changing shape: every shape needs a different weapon.",
+	"ARGOSY": "a giant sky ray: board it as it swoops past and slam the vents on its back.",
 	"ARENA": "practice enemies and targets, no boss.",
 }
 

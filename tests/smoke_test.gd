@@ -665,6 +665,7 @@ func _initialize() -> void:
 	await _duelist_checks()
 	await _dromo_checks()
 	await _murmur_checks()
+	await _argosy_checks()
 	await _circuit_checks()
 	await _vertigo_checks()
 	await _consultant_checks()
@@ -1352,7 +1353,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -2170,7 +2171,7 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 	player.health = player.max_health
 
 
-## VERTIGO: the tall hub. Six boss doors + four sealed ones, spawn on the street, the
+## VERTIGO: the tall hub. Eight boss doors + three sealed ones, spawn on the street, the
 ## model city, updrafts (lift, top out, give air jumps back, Lab switch), time per height
 ## band, and a trip out of a door and back.
 func _vertigo_checks() -> void:
@@ -2180,7 +2181,7 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, seven boss doors, three sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 7 \
+	_check("vertigo: built, eight boss doors, three sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 8 \
 		and get_nodes_in_group("reserved_doors").size() == 3 and get_nodes_in_group("boss").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
@@ -2817,7 +2818,7 @@ func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
 func _arena_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab.set_value("Lab", "boss_arenas", null)
-	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard", 9: "Roost"}
+	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard", 9: "Roost", 10: "Shoals"}
 	var bad := []
 	for m: int in want:
 		lab.set_value("Lab", "play_mode", m)
@@ -2831,11 +2832,11 @@ func _arena_checks() -> void:
 		var boss = get_first_node_in_group("boss")
 		var tall: int = level.hook_points.filter(func(h: Vector3) -> bool: return h.y >= 10.0).size() if level != null else 0
 		var ok: bool = level != null and run_node.arena == want[m] and main.get_node_or_null("Arena") == null \
-			and get_nodes_in_group("targets").is_empty() and boss != null and absf(boss.global_position.y) < 0.6 \
-			and player.is_on_floor() and player.global_position.y < 0.3 and tall >= 2
+			and get_nodes_in_group("targets").is_empty() and boss != null and (absf(boss.global_position.y) < 0.6 or m == 10) \
+			and player.is_on_floor() and player.global_position.y < 0.3 and tall >= (1 if m == 10 else 2)   # (THE SHOALS: its high hooks are the spire band and ARGOSY's own rings)
 		if not ok:
 			bad.append([m, run_node.arena, boss.global_position if boss else null, player.global_position, tall])
-	_check("arenas: every boss gets its own (boss + player on its floor, tall hook points)", bad.is_empty(), bad)
+	_check("arenas: every boss gets its own (boss + player on its floor (ARGOSY flies), tall hook points)", bad.is_empty(), bad)
 	lab.set_value("Lab", "boss_arenas", false)   # restarts into the classic box
 	await _frames(8)
 	_check("arenas: switch off = classic box", current_scene.get_node_or_null("Arena") != null and get_first_node_in_group("run").arena == "Classic")
@@ -4612,6 +4613,351 @@ func _murmur_checks() -> void:
 	boss.camp_time = camp0
 	player.souls_rules = false
 	_clear("murmur_drones")
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
+
+
+# ---------------------------------------------------------------- Boss 8 ARGOSY (the sky ray)
+
+## Drop the player onto ARGOSY's back (body space at size 1) moving with it; once it lands,
+## the deck carries it. True when ARGOSY knows you're riding.
+func _argosy_board(boss, player, at := Vector3(2.0, 0.0, 1.8)) -> bool:
+	_put(player, boss.global_transform * (Vector3(at.x, boss.DECK_Y + 0.4, at.z) * boss.size))
+	player.velocity = boss.vel
+	for i in 60:
+		await physics_frame
+		if player.is_on_floor():
+			player.velocity = Vector3.ZERO   # standing on it: the deck carries you now
+			break
+	await _frames(3)
+	return boss.riding
+
+
+## A spot in ARGOSY's body space (size 1) in the world.
+func _argosy_at(boss, local: Vector3) -> Vector3:
+	return boss.global_transform * (local * boss.size)
+
+
+## Stand on rock i of THE SHOALS.
+func _argosy_rock(arena, player, i: int) -> void:
+	_put(player, (arena.perches[i]["top"] as Vector3) + Vector3(0, 0.05, 0))
+
+
+## ARGOSY: flies over THE SHOALS, size grows the deck, you ride it (the deck carries you),
+## vents (slam x10 seals, cuts x2, shots x0.5, shut/hide/belly almost nothing, fins lure a
+## swoop), three sealed = it falters, shake-off throws you unless a rope holds you, a rope
+## held too long = plunge, bank slides you, spines hit, swoops learn, camping = gust then
+## smash (never below min_rocks), clouds burn and bounce you to a rock, storm sinks the low
+## rocks and lightning strikes yours, remoras, breach, every attack ends, souls rules.
+func _argosy_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "boss_arenas", null)
+	lab.set_value("Lab", "play_mode", 10)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	var arena = current_scene.get_node_or_null("Shoals")
+	_check("argosy mode: only ARGOSY, in THE SHOALS, flying high over the clouds", boss != null and boss.boss_name == "ARGOSY" and arena != null \
+		and boss.global_position.y > arena.sea_y + 20.0 and arena.alive_count() == 12, [bosses.size(), arena])
+	if boss == null or arena == null:
+		return
+	var run_node = get_first_node_in_group("run")
+	run_node.enabled = false
+	run_node.state = run_node.State.SANDBOX
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var g = player.grapple
+	var hp := func() -> float: return boss.health.health
+	var top_up := func() -> void: boss.health.health = boss.health.max_health
+	boss.active = false
+	boss.force_attack(&"idle")
+	# Size: the deck's collision and the body grow together.
+	var deck_box: BoxShape3D = boss._deck.get_child(0).shape
+	var w1: float = deck_box.size.x
+	boss.size = 1.5
+	var deck_box2: BoxShape3D = boss._deck.get_child(0).shape
+	var grew: bool = is_equal_approx(deck_box2.size.x, w1 * 1.5) and is_equal_approx(boss.visual.scale.x / boss._rest_scale.x, 1.5)
+	boss.size = 1.0
+	_check("argosy size: the deck you stand on and the body grow together", grew, [w1, deck_box2.size.x])
+
+	# Riding: land on its back, it carries you (you stay put on the deck while it flies).
+	var on: bool = await _argosy_board(boss, player)
+	boss.force_attack(&"ride")
+	var lp0: Vector3 = boss.global_transform.affine_inverse() * player.global_position
+	var w0: Vector3 = player.global_position
+	await _frames(40)
+	var lp1: Vector3 = boss.global_transform.affine_inverse() * player.global_position
+	_check("argosy riding: land on its back = riding; the deck carries you (it moved, you stayed put on it)", on and boss.riding and boss.boards >= 1 \
+		and lp0.distance_to(lp1) < 0.25 and w0.distance_to(player.global_position) > 4.0, [on, lp0, lp1, w0.distance_to(player.global_position)])
+
+	# Vents: hits on an open vent by kind; shut vents, its hide, its belly; fins lure a swoop.
+	boss._vent_t = -99.0   # (vents stay as the test sets them)
+	for k in 3:
+		boss._set_vent(k, false)
+	var vent := func(k: int) -> Vector3: return _argosy_at(boss, Vector3(0, boss.DECK_Y, boss.VENT_Z[k]))
+	boss._set_vent(0, true)
+	var h0: float = hp.call()
+	boss.take_hit(10.0, vent.call(0))
+	var gun_d: float = h0 - hp.call()
+	h0 = hp.call()
+	player.last_slam_frame = Engine.get_physics_frames()
+	boss.take_hit(10.0, vent.call(0))
+	player.last_slam_frame = -1
+	var slam_d: float = h0 - hp.call()
+	var sealed0: bool = boss.vents_sealed[0] and not boss.vents_open[0]
+	h0 = hp.call()
+	var shut = boss.take_hit(10.0, vent.call(1))
+	var shut_d: float = h0 - hp.call()
+	boss._set_vent(1, true)
+	h0 = hp.call()
+	boss.take_punch(10.0, vent.call(1))
+	var cut_d: float = h0 - hp.call()
+	h0 = hp.call()
+	var hide = boss.take_hit(10.0, _argosy_at(boss, Vector3(4.5, 1.0, -1.0)))
+	var hide_d: float = h0 - hp.call()
+	h0 = hp.call()
+	boss.take_hit(10.0, _argosy_at(boss, Vector3(0, -1.5, 1.0)))
+	var belly_d: float = h0 - hp.call()
+	_check("argosy vents: open vent = slam x vent_slam_mult (and it seals), cut x vent_melee_mult, shot x vent_gun_mult; shut vent and hide x hide_mult, belly x belly_mult",
+		is_equal_approx(gun_d, 10.0 * boss.vent_gun_mult) and is_equal_approx(slam_d, 10.0 * boss.vent_slam_mult) and sealed0 \
+		and is_equal_approx(shut_d, 10.0 * boss.hide_mult) and shut.armored and is_equal_approx(cut_d, 10.0 * boss.vent_melee_mult) \
+		and is_equal_approx(hide_d, 10.0 * boss.hide_mult) and hide.armored and is_equal_approx(belly_d, 10.0 * boss.belly_mult),
+		[gun_d, slam_d, sealed0, shut_d, cut_d, hide_d, belly_d])
+	# Seal the other two: it falters (stunned); then a shot on its back does vent_gun_mult x open_mult.
+	for k in [1, 2]:
+		boss._set_vent(k, true)
+		player.last_slam_frame = Engine.get_physics_frames()
+		boss.take_hit(10.0, vent.call(k))
+	player.last_slam_frame = -1
+	var faltered: bool = boss.faltered and boss.stunned and boss.state_name() == &"stunned"
+	h0 = hp.call()
+	boss.take_hit(10.0, _argosy_at(boss, Vector3(1.5, boss.DECK_Y, -1.2)))
+	var open_d: float = h0 - hp.call()
+	_check("argosy: seal all three vents in one ride = it FALTERS (stunned); its back is open then", faltered and is_equal_approx(open_d, 10.0 * boss.vent_gun_mult * boss.open_mult),
+		[faltered, open_d])
+	await _hitstop_over()
+	boss.faltered = false
+	for k in 3:
+		boss.vents_sealed[k] = false
+	boss.force_attack(&"ride")
+	top_up.call()
+
+	# Its picks while you ride: a rope held past hold_limit = plunge; long on its back = shake-off.
+	boss._ride_t = 1.0
+	boss._hold_t = boss.hold_limit
+	var pick_plunge: StringName = boss._pick_attack(0.0)
+	boss._hold_t = 0.0
+	boss._ride_t = boss.shake_after
+	var pick_shake: StringName = boss._pick_attack(0.0)
+	boss._ride_t = 0.0
+	_check("argosy picks: a rope held past hold_limit = plunge; on its back past shake_after = shake-off", pick_plunge == &"plunge" and pick_shake == &"shake", [pick_plunge, pick_shake])
+
+	# Bank: you slide toward the low wing (no rope).
+	lp0 = boss.global_transform.affine_inverse() * player.global_position
+	boss.force_attack(&"bank")
+	var bank_side: float = boss._side
+	for f in 200:
+		await physics_frame
+		if boss.state_name() != &"bank":
+			break
+	lp1 = boss.global_transform.affine_inverse() * player.global_position
+	_check("argosy bank: it tilts and you slide toward the low wing; it ends", (lp1.x - lp0.x) * -bank_side > 1.5 and boss.state_name() != &"bank",
+		[lp0, lp1, bank_side, boss.state_name()])
+
+	# Spines: a row comes up under you = hurt (and bounced).
+	if not boss.riding:
+		await _argosy_board(boss, player)
+	boss.force_attack(&"ride")
+	_put(player, _argosy_at(boss, Vector3(1.0, boss.DECK_Y + 0.05, boss.SPINE_ROWS[4])))
+	player.velocity = boss.vel
+	await _frames(2)
+	player.velocity = Vector3.ZERO
+	player.invulnerable = false
+	player.health = player.max_health
+	var ph0: float = player.health
+	boss.force_attack(&"spines")
+	for f in 240:
+		await physics_frame
+		if boss.state_name() != &"spines":
+			break
+	_check("argosy spines: the row under you bursts up = spine_damage, once; the attack ends", is_equal_approx(ph0 - player.health, boss.spine_damage) and boss.state_name() != &"spines",
+		[ph0, player.health, boss.state_name()])
+	player.invulnerable = true
+	player.health = player.max_health
+
+	# Shake-off: no rope = thrown off; a rope hooked to its back = held on.
+	if not boss.riding:
+		await _argosy_board(boss, player)
+	boss.force_attack(&"ride")
+	var t0: int = boss.throws
+	boss.force_attack(&"shake")
+	for f in 200:
+		await physics_frame
+		if boss.state_name() != &"shake":
+			break
+	await _frames(60)
+	var thrown: bool = boss.throws == t0 + 1 and not boss.riding
+	await _argosy_board(boss, player)
+	boss.force_attack(&"ride")
+	g.enabled = false   # (no input: the rope stays hooked)
+	g._target = boss._deck
+	g._local = Vector3(boss.ANCHORS[0].x, boss.DECK_Y + boss.PILLAR_H, boss.ANCHORS[0].z) * boss.size
+	g.anchor = boss._deck.global_transform * g._local
+	g._rope_len = (g.anchor - player.global_position).length() + 1.0
+	g.state = g.HOOKED
+	await _frames(3)
+	var held0: bool = boss.holding
+	boss.force_attack(&"shake")
+	for f in 200:
+		await physics_frame
+		if boss.state_name() != &"shake":
+			break
+	var held: bool = held0 and boss.throws == t0 + 1 and boss.riding
+	g.release()
+	g.enabled = true
+	_check("argosy shake-off: without a rope you're thrown off; a rope hooked to its back holds you on", thrown and held, [thrown, held0, boss.throws - t0, boss.riding])
+
+	# Plunge (riding): it dives into the clouds and climbs back out; it ends.
+	if not boss.riding:
+		await _argosy_board(boss, player)
+	boss.force_attack(&"ride")
+	boss.force_attack(&"plunge")
+	var low := INF
+	for f in 900:
+		await physics_frame
+		low = minf(low, boss.global_position.y)
+		if boss.state_name() != &"plunge":
+			break
+	_check("argosy plunge: it dives into the clouds, then climbs out", low < arena.sea_y and boss.state_name() != &"plunge", [low, arena.sea_y, boss.state_name()])
+
+	# Clouds: falling in burns you and throws you back up toward a rock.
+	g.release()
+	await _frames(30)
+	player.invulnerable = false
+	player.health = player.max_health
+	var burns0: int = arena.burns
+	arena._cd = 0.0
+	_put(player, Vector3(0, arena.sea_y - 0.5, 12))
+	await _frames(2)
+	var up_v: float = player.velocity.y
+	var to_rock: Vector3 = (arena.perches[arena.nearest_perch(Vector3(0, arena.sea_y, 12), true)]["top"] as Vector3) - Vector3(0, 0, 12)
+	var toward: bool = Vector2(player.velocity.x, player.velocity.z).dot(Vector2(to_rock.x, to_rock.z)) > 0.0
+	_check("argosy clouds: falling in burns (CLOUD_DAMAGE) and throws you up toward the nearest rock", arena.burns == burns0 + 1 \
+		and is_equal_approx(player.max_health - player.health, arena.CLOUD_DAMAGE) and up_v > 15.0 and toward, [arena.burns - burns0, player.health, up_v, toward])
+	player.invulnerable = true
+	player.health = player.max_health
+
+	# Learning: board during a swoop = it passes higher next time; miss it = lower.
+	var x0: float = boss.swoop_extra
+	boss._boarded_this = true
+	boss._learn()
+	var up_x: float = boss.swoop_extra
+	boss._boarded_this = false
+	boss._learn()
+	boss._learn()
+	_check("argosy swoop learns: you boarded = learn_step higher; you missed = lower", is_equal_approx(up_x, x0 + boss.learn_step) \
+		and is_equal_approx(boss.swoop_extra, up_x - 2.0 * boss.learn_step), [x0, up_x, boss.swoop_extra])
+	boss.swoop_extra = 0.0
+
+	# Fins: shots lure it (fin_mult on it); enough = the next pick is a swoop.
+	boss.force_attack(&"idle")
+	_argosy_rock(arena, player, 4)
+	await _frames(20)
+	boss.lure = 0.0
+	h0 = hp.call()
+	boss.take_hit(100.0, _argosy_at(boss, boss._fin_local(1)))
+	var fin_d: float = h0 - hp.call()
+	var lured: float = boss.lure
+	boss.lure = boss.lure_need
+	_check("argosy fins: a shot on a fin = fin_mult on it and lure; full lure = it swoops next", is_equal_approx(fin_d, 100.0 * boss.fin_mult) \
+		and is_equal_approx(lured, 100.0) and boss._attack_weights(0.0).keys() == [&"swoop"], [fin_d, lured])
+	boss.lure = 0.0
+
+	# Camping: one rock too long = gust; still there = it smashes the rock (never below min_rocks).
+	boss.active = true
+	var recover0: float = boss.recover_time
+	boss.recover_time = 99.0
+	boss._camp_i = 4
+	boss._camp_t = boss.camp_time
+	boss._gusted = false
+	var camp_gust: Dictionary = boss._attack_weights(0.0)
+	boss._gusted = true
+	var camp_smash: Dictionary = boss._attack_weights(0.0)
+	var min0: int = boss.min_rocks
+	boss.min_rocks = arena.alive_count()
+	var camp_capped: Dictionary = boss._attack_weights(0.0)
+	boss.min_rocks = min0
+	_check("argosy camping: too long on a rock = gust, then smash; no smash if it would leave fewer than min_rocks", camp_gust.keys() == [&"gust"] \
+		and camp_smash.keys() == [&"smash"] and camp_capped.keys() == [&"gust"], [camp_gust, camp_smash, camp_capped])
+	boss._camp_t = 0.0
+
+	# Every attack from a rock runs and ends (smash breaks your rock; the spawn rock is last).
+	var stuck := []
+	var alive0: int = arena.alive_count()
+	for a: StringName in [&"strafe", &"gust", &"swoop", &"remoras", &"breach", &"smash"]:
+		_argosy_rock(arena, player, 4 if a != &"smash" else 1)
+		await _frames(3)
+		boss.force_attack(a)
+		var done := false
+		for f in 900:
+			await physics_frame
+			if boss.state_name() != a:
+				done = true
+				break
+			if boss.riding:   # (a pass can scoop you up: not what this checks)
+				_argosy_rock(arena, player, 4)
+		if not done:
+			stuck.append([a, boss.state_name()])
+		boss.force_attack(&"idle")
+	_check("argosy: every attack runs and ends; smash broke the rock; remoras came", stuck.is_empty() and arena.alive_count() == alive0 - 1 \
+		and not arena.perches[1]["alive"] and get_nodes_in_group("argosy_remoras").size() == boss.remoras, [stuck, arena.alive_count(), get_nodes_in_group("argosy_remoras").size()])
+	_clear("argosy_remoras")
+	_clear("projectiles")
+	boss.recover_time = recover0
+
+	# Phases: 2/3 = the storm (clouds rise, the low rocks sink, lightning hits your rock); 1/3 = it hunts.
+	_argosy_rock(arena, player, 4)
+	player.invulnerable = false
+	player.health = player.max_health
+	boss.active = false
+	boss.health.health = boss.health.max_health * 0.65
+	boss.take_hit(1.0, boss.global_position)
+	var p2: bool = boss.phase == 2
+	boss.active = true
+	boss.recover_time = 99.0
+	boss._strike_t = 0.0
+	var struck := false
+	for f in 360:
+		await physics_frame
+		if player.health < player.max_health:
+			struck = true
+		if not player.is_on_floor() and player.global_position.y < 1.0:
+			_argosy_rock(arena, player, 4)
+	await _frames(30)
+	var sunk: bool = not arena.perches[2]["alive"] and not arena.perches[6]["alive"] and arena.perches[4]["alive"]
+	_check("argosy phase 2: the storm raises the clouds, sinks the low rocks; lightning strikes the rock you're on", p2 and arena.sea_y > arena.SEA_Y + 5.0 \
+		and sunk and struck, [p2, arena.sea_y, sunk, struck, player.health])
+	player.invulnerable = true
+	boss.health.health = boss.health.max_health * 0.3
+	boss.take_hit(1.0, boss.global_position)
+	boss.riding = false
+	boss._camp_t = 0.0
+	_check("argosy phase 3: it hunts (breach is its likeliest pick)", boss.phase == 3 and boss._attack_weights(0.0).get(&"breach", 0.0) > 1.0, boss.phase)
+	boss.recover_time = recover0
+	boss.active = false
+	boss.force_attack(&"idle")
+
+	# Souls rules for the fight.
+	player.souls_rules = false
+	boss._souls_applied = false
+	boss.active = true
+	boss.force_attack(&"recover")
+	await _frames(3)
+	_check("argosy: souls rules on for the fight (the usual heals)", player.souls_rules and player.heals_left == player.heals, [player.souls_rules, player.heals_left])
+	boss.active = false
+	boss.force_attack(&"idle")
+	player.souls_rules = false
+	_clear("argosy_remoras")
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
 

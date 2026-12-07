@@ -338,6 +338,11 @@ func shell_state() -> Array:
 	return []
 
 
+## The words beside the shell pips.
+func shell_label() -> String:
+	return "SHELL — PARRY TO CRACK"
+
+
 ## A line next to the boss bar; "" = none (GLOOP counts its blobs).
 func status_text() -> String:
 	return ""

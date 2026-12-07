@@ -68,6 +68,12 @@ const BANK := {
 	"rev": ["boss", 0.0, {"w": "saw", "f0": 70.0, "f1": 340.0, "dur": 0.45, "vol": 0.35, "a": 0.03, "vib": 30.0, "vd": 0.05}, {"w": "noise", "dur": 0.3, "vol": 0.25, "lp": 0.2}],
 	"skid": ["boss", 0.0, {"w": "noise", "dur": 0.7, "vol": 0.45, "lp": 0.35, "a": 0.02}, {"w": "square", "f0": 900.0, "f1": 600.0, "dur": 0.5, "vol": 0.06, "vib": 40.0, "vd": 0.03}],
 	"clash": ["boss", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.6, "lp": 0.8}, {"w": "sine", "f0": 1400.0, "f1": 1300.0, "dur": 0.6, "vol": 0.2, "vib": 18.0, "vd": 0.01, "d": 0.01}, {"w": "sine", "f0": 120.0, "f1": 45.0, "dur": 0.4, "vol": 0.7}],
+	"call": ["boss", 0.5, {"w": "saw", "f0": 70.0, "f1": 150.0, "dur": 1.4, "vol": 0.35, "a": 0.3, "vib": 4.0, "vd": 0.06}, {"w": "sine", "f0": 140.0, "f1": 300.0, "dur": 1.3, "vol": 0.3, "a": 0.35, "vib": 4.0, "vd": 0.05}, {"w": "sine", "f0": 290.0, "f1": 210.0, "dur": 0.9, "vol": 0.12, "a": 0.2, "d": 0.5}],
+	"call_low": ["boss", 0.5, {"w": "saw", "f0": 55.0, "f1": 38.0, "dur": 1.6, "vol": 0.45, "a": 0.25, "vib": 3.0, "vd": 0.08}, {"w": "sine", "f0": 110.0, "f1": 70.0, "dur": 1.6, "vol": 0.35, "a": 0.25}],
+	"gust": ["boss", 0.1, {"w": "noise", "dur": 0.9, "vol": 0.55, "lp": 0.06, "a": 0.25}, {"w": "noise", "dur": 0.5, "vol": 0.3, "lp": 0.3, "a": 0.05, "d": 0.3}],
+	"thunder": ["boss", 0.1, {"w": "noise", "dur": 0.12, "vol": 0.8, "lp": 0.9}, {"w": "noise", "dur": 1.6, "vol": 0.6, "lp": 0.05, "d": 0.05}, {"w": "sine", "f0": 60.0, "f1": 28.0, "dur": 1.4, "vol": 0.6, "d": 0.05}],
+	"breach": ["boss", 0.2, {"w": "noise", "dur": 1.0, "vol": 0.6, "lp": 0.1, "a": 0.08}, {"w": "sine", "f0": 45.0, "f1": 120.0, "dur": 0.9, "vol": 0.6, "a": 0.1}],
+	"whistle": ["boss", 0.2, {"w": "sine", "f0": 700.0, "f1": 1500.0, "dur": 1.1, "vol": 0.14, "a": 0.6, "vib": 9.0, "vd": 0.02}, {"w": "noise", "dur": 1.1, "vol": 0.25, "lp": 0.2, "a": 0.7}],
 	"wall": ["boss", 0.0, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.3, "vol": 0.6}, {"w": "square", "f0": 320.0, "f1": 200.0, "dur": 0.15, "vol": 0.3}],
 	"bounce": ["boss", 0.05, {"w": "square", "f0": 230.0, "f1": 110.0, "dur": 0.12, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.3, "lp": 0.5}],
 	"crack": ["boss", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.7}, {"w": "square", "f0": 420.0, "f1": 150.0, "dur": 0.1, "vol": 0.3}],
@@ -113,6 +119,8 @@ const ATTACK_SOUND := {
 	&"drift": "windup_low", &"pounce": "charge_windup",
 	&"reform": "spin_up", &"quake": "charge_windup", &"barrage": "windup", &"dive": "windup", &"engulf": "rumble",
 	&"cleave": "draw", &"flurry": "windup_low", &"rush": "draw",
+	&"swoop": "call", &"strafe": "windup", &"gust": "windup_low", &"smash": "call_low", &"remoras": "call", &"breach": "call_low",
+	&"bank": "windup_low", &"shake": "whistle", &"spines": "windup", &"plunge": "call_low",
 }
 
 var _streams := {}
@@ -213,6 +221,7 @@ const BOSS_OF_SOUND := {
 	"draw": "PIQUE", "glint": "PIQUE", "slash": "PIQUE", "clang": "PIQUE", "grab_warn": "PIQUE",
 	"grab_hit": "PIQUE", "posture_break": "PIQUE", "finisher": "PIQUE",
 	"rev": "DROMO", "skid": "DROMO", "clash": "DROMO",
+	"call": "ARGOSY", "call_low": "ARGOSY", "gust": "ARGOSY", "thunder": "ARGOSY", "breach": "ARGOSY", "whistle": "ARGOSY",
 }
 
 

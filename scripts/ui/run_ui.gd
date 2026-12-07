@@ -85,7 +85,7 @@ func _draw() -> void:
 			var c := Vector2(x - float(needed - 1 - i) * (r * 2.0 + 6.0), bar.position.y - 14.0)
 			draw_circle(c, r + 2.0, OUTLINE)
 			draw_circle(c, r, Color(0.3, 0.95, 1.0) if i < int(sh[0]) else Color(1, 1, 1, 0.25))
-		var lbl := "SHELL — PARRY TO CRACK"
+		var lbl := boss.shell_label()
 		var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		_text(font, Vector2(x - float(needed - 1) * (r * 2.0 + 6.0) - r - 10.0 - lw, bar.position.y - 8), lbl, 14, Color(0.75, 0.95, 1.0, 0.9))
 	elif boss != null and boss.status_text() != "":
@@ -388,7 +388,7 @@ func _draw_timeline(font: Font, r: Rect2) -> void:
 ## The death screen's headline: each boss gets its own.
 const DEATH_TITLES := {
 	"BONK": "YOU GOT BONKED", "SPINDL": "YOU GOT SPUN", "MOLTO": "YOU GOT MELTED",
-	"GLOOP": "YOU GOT GLOOPED", "PIQUE": "YOU GOT PIQUED", "DROMO": "YOU GOT LAPPED", "MURMUR": "YOU GOT FLOCKED",
+	"GLOOP": "YOU GOT GLOOPED", "PIQUE": "YOU GOT PIQUED", "DROMO": "YOU GOT LAPPED", "MURMUR": "YOU GOT FLOCKED", "ARGOSY": "YOU GOT CAST ADRIFT",
 }
 
 static func death_title(boss: String) -> String:
