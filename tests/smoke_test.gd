@@ -2597,6 +2597,7 @@ func _sword_checks(player) -> void:
 	_check("plunge: dives and hits hard on landing", dove and not sw._plunging and h_pl - tgt.health.health > sw.damage * sw.plunge_mult * 0.5, "%s %.1f" % [dove, h_pl - tgt.health.health])
 	player.head.rotation.x = 0.0
 	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _sword_feel_checks(player, sw, tgt, place, slash_dmg)
 	# Sword only: no guns at all; off again gives the guns back. Turning the sword off drops it.
 	sw.sword_only = true
 	_check("sword only: just the sword", g.loadout() == [SWORD] and g.weapon == SWORD, g.loadout())
@@ -2614,6 +2615,83 @@ func _sword_checks(player) -> void:
 		proj.queue_free()
 	player.respawn()
 	await _frames(5)
+
+
+# How a cut feels (Sword > Feel): the snap swing, one-cut kills, flick-steered cuts, the reach glint,
+# a dash that cuts each body as you pass it.
+func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -> void:
+	# Snap: the blade is fastest in the middle of the cut (where it crosses the crosshair), not at the start.
+	sw.slash()
+	var s: float = sw.hit_start * sw._swing_len / sw.swing_time
+	var e: float = sw.hit_end * sw._swing_len / sw.swing_time
+	var speeds: Array = []
+	var prev := 0.0
+	for i in 11:
+		sw._swing_t = lerpf(s, e, i / 10.0)
+		var k: float = sw._cut_k()
+		if i > 0:
+			speeds.append(k - prev)
+		prev = k
+	var fastest: int = speeds.find(speeds.max())
+	_check("snap cut: coils back first, fastest mid-cut", sw.swing_style == 1 and sw._coil_k() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
+	sw._swing_t = -1.0
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -2.0)
+	tgt.health.max_health = 60.0
+	tgt.health.health = 60.0
+	sw._peak = 0.0
+	var weak: float = await slash_dmg.call()
+	var alive_after_still: bool = tgt.health.health > 0.0
+	tgt.health.health = 60.0
+	place.call(0.0)
+	sw._peak = player.run_speed
+	await slash_dmg.call()
+	_check("one cut kills a regular enemy on the move (not standing)", alive_after_still and weak < 60.0 and tgt.health.is_dead, [weak, tgt.health.health])
+	tgt.health.revive()
+	tgt.health.max_health = 100000.0
+	tgt.health.health = 100000.0
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	# Steering: a flick to the right as you click: the cut starts on the left and runs right.
+	place.call(0.0)
+	await _frames(3)
+	sw._flick = Vector2(20.0, 0.0)
+	sw.slash()
+	var steered: bool = sw._cut() == 6 and sw._cut_axis(6).x < -0.9
+	sw._swing_t = -1.0
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	sw._flick = Vector2.ZERO
+	sw.slash()
+	var plain_cut: int = sw._cut()
+	_check("a mouse flick steers the cut its way; no flick, the combo cut", steered and plain_cut != 6, [steered, plain_cut])
+	await _frames(int(sw._swing_len * 60.0) + 4)
+	await _hitstop_over()
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	# Reach glint: something in cutting reach in front lights the edge; nothing there, it doesn't.
+	place.call(0.0)
+	tgt.global_position = Vector3(300, 0, -2.0)
+	await _frames(10)
+	var lit: bool = sw._in_reach
+	tgt.global_position = Vector3(330, 0, 0)
+	await _frames(10)
+	_check("the edge glints when something is in reach", lit and not sw._in_reach, [lit, sw._in_reach])
+	# Dash: each body is cut as you pass it (blade still drawn), before the release.
+	place.call(0.0)
+	tgt.global_position = Vector3(301.2, 0, -3.0)
+	await _frames(2)
+	var during := [false]
+	sw.slashed.connect(func(_r) -> void: during[0] = sw._hold_draw, CONNECT_ONE_SHOT)
+	player._start_dash(Vector3.ZERO, Vector3(0, 0, -1))
+	sw.slash()
+	for i in 40:
+		await physics_frame
+		if not sw.swinging():
+			break
+	await _hitstop_over()
+	_check("dash cut: each body is cut as you pass it", during[0], during)
+	tgt.global_position = Vector3(300, 0, -2.0)
+	await _frames(int(sw.combo_window * 60.0) + 6)
 
 
 # Pathfinding (Lab > Game > pathfinding): the courtyard bakes a navmesh; PIQUE, kept on the

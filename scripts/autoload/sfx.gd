@@ -38,7 +38,8 @@ const BANK := {
 	"jam": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "dur": 0.28, "vol": 0.3, "vib": 18.0, "vd": 0.08}],
 	"swing": ["weapon", 0.0, {"w": "noise", "dur": 0.17, "vol": 0.42, "lp": 0.85, "a": 0.06}, {"w": "sine", "f0": 700.0, "f1": 220.0, "dur": 0.13, "vol": 0.06}],
 	"swing_big": ["weapon", 0.0, {"w": "noise", "dur": 0.26, "vol": 0.52, "lp": 0.88, "a": 0.08}, {"w": "sine", "f0": 380.0, "f1": 110.0, "dur": 0.22, "vol": 0.12}],
-	"sword_hit": ["weapon", 0.02, {"w": "noise", "dur": 0.07, "vol": 0.5, "lp": 0.15}, {"w": "square", "f0": 2100.0, "f1": 1100.0, "dur": 0.05, "vol": 0.12}, {"w": "sine", "f0": 240.0, "f1": 80.0, "dur": 0.14, "vol": 0.45}],
+	"sword_hit": ["weapon", 0.02, {"w": "noise", "dur": 0.035, "vol": 0.45, "lp": 0.55}, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.12}, {"w": "sine", "f0": 190.0, "f1": 55.0, "dur": 0.18, "vol": 0.55}, {"w": "sine", "f0": 2600.0, "f1": 2350.0, "dur": 0.09, "vol": 0.07, "d": 0.01}],
+	"sword_kill": ["weapon", 0.02, {"w": "noise", "dur": 0.05, "vol": 0.5, "lp": 0.6}, {"w": "noise", "dur": 0.2, "vol": 0.5, "lp": 0.1}, {"w": "sine", "f0": 150.0, "f1": 40.0, "dur": 0.28, "vol": 0.6}, {"w": "sine", "f0": 3100.0, "dur": 0.35, "vol": 0.1, "vib": 25.0, "vd": 0.004, "d": 0.02}, {"w": "sine", "f0": 4650.0, "dur": 0.25, "vol": 0.05, "d": 0.02}],
 	"sword_clang": ["weapon", 0.05, {"w": "square", "f0": 2300.0, "f1": 2150.0, "dur": 0.1, "vol": 0.12, "vib": 30.0, "vd": 0.01}, {"w": "sine", "f0": 3450.0, "dur": 0.32, "vol": 0.12, "d": 0.01}, {"w": "noise", "dur": 0.035, "vol": 0.35, "lp": 0.92}],
 	"guard_up": ["weapon", 0.05, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.7}, {"w": "square", "f0": 1400.0, "f1": 1100.0, "dur": 0.03, "vol": 0.06}],
 	"block": ["weapon", 0.03, {"w": "square", "f0": 820.0, "f1": 620.0, "dur": 0.07, "vol": 0.22}, {"w": "noise", "dur": 0.07, "vol": 0.4, "lp": 0.45}, {"w": "sine", "f0": 160.0, "f1": 80.0, "dur": 0.12, "vol": 0.35}],
@@ -369,7 +370,9 @@ func _bind() -> void:
 	if sword != null:   # whoosh pitched by your speed (faster = lower, heavier), a meaty hit, metal on walls
 		sword.swung.connect(func(_step: int, power: float) -> void:
 			play("swing_big" if sword.is_big() else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
-		sword.slashed.connect(func(_r: HitResult) -> void: play("sword_hit"))
+		# A kill rings out; each extra body in one slash (a dash through a crowd) pitches up.
+		sword.slashed.connect(func(r: HitResult) -> void:
+			play("sword_kill" if r.killed else "sword_hit", null, 1.0, 1.0 + 0.1 * clampi(sword.cut_count() - 1, 0, 5)))
 		sword.clanged.connect(func() -> void: play("sword_clang"))
 		sword.guard_raised.connect(func() -> void: play("guard_up"))
 		sword.deflected.connect(func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
