@@ -87,6 +87,9 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var trail_time := 0.13          ## seconds the arc lingers
 @export var sparks := true              ## sparks where the blade connects
 @export var cut_marks := true           ## a bright slash line across whatever the blade cuts
+@export var show_hand := true           ## a gloved fist on the grip and a forearm back to your shoulder
+@export var glove_color := Color(0.09, 0.08, 0.11)
+@export var sleeve_color := Color(0.15, 0.16, 0.22)
 
 @export_group("Moves")
 @export var dash_slash := true          ## slash during a dash (or just after): cuts everything along the dash's path
@@ -178,6 +181,13 @@ var _blade_mat: StandardMaterial3D
 var _blade_len := 0.9
 var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
+var _arm: Node3D               ## the forearm and upper arm (camera space, solved each frame)
+var _forearm: MeshInstance3D
+var _upper: MeshInstance3D
+var _cuff: MeshInstance3D
+var _hand: Array[MeshInstance3D] = []   ## the fist parts (ride on the blade)
+var _glove_mat: StandardMaterial3D
+var _sleeve_mat: StandardMaterial3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
 var _pose_xf := Transform3D()
 var _bob_t := 0.0
@@ -957,6 +967,7 @@ func _build_model() -> void:
 	var tip := _part(Vector3(0.03, 0.06, 0.012), Vector3(x - 0.006, y + 0.02, 0.0), _blade_mat, "Tip")
 	tip.rotation.z = 0.6
 	_blade_len = y
+	_build_hand()
 	# The slash trail: a ribbon in camera space, rebuilt every frame while it fades.
 	_trail_mesh = ImmediateMesh.new()
 	_trail_node = MeshInstance3D.new()
@@ -972,6 +983,98 @@ func _build_model() -> void:
 	tm.no_depth_test = false
 	_trail_node.material_override = tm
 	add_child(_trail_node)
+
+
+## The hand: a fist round the grip just under the guard (blade-local: knuckles face the
+## edge, +X; the back of the hand faces -Z, the thumb wraps over on +Z), and an arm from
+## the wrist back to a shoulder off the bottom right of the screen, bent at the elbow.
+const WRIST := Vector3(-0.045, -0.07, -0.005)   ## blade-local: where the forearm meets the fist
+const SHOULDER := Vector3(0.24, -0.32, 0.04)     ## camera space, off screen
+const ELBOW_POLE := Vector3(0.7, -0.7, 0.1)     ## the elbow bends out this way (down and right)
+const FOREARM_LEN := 0.3
+const UPPER_LEN := 0.28
+
+
+func _build_hand() -> void:
+	_glove_mat = StandardMaterial3D.new()
+	_glove_mat.albedo_color = glove_color
+	_glove_mat.roughness = 0.75
+	_sleeve_mat = StandardMaterial3D.new()
+	_sleeve_mat.albedo_color = sleeve_color
+	_sleeve_mat.roughness = 0.85
+	_hand.clear()
+	_hand.append(_part(Vector3(0.07, 0.088, 0.066), Vector3(-0.006, -0.068, -0.004), _glove_mat, "Fist"))
+	_hand.append(_part(Vector3(0.024, 0.084, 0.054), Vector3(0.03, -0.068, -0.002), _glove_mat, "Knuckles"))
+	_hand.append(_part(Vector3(0.05, 0.024, 0.024), Vector3(0.012, -0.03, 0.03), _glove_mat, "Thumb"))
+	_hand.append(_part(Vector3(0.075, 0.075, 0.03), Vector3(-0.012, -0.07, -0.036), _glove_mat, "BackOfHand"))
+	_arm = Node3D.new()
+	_arm.name = "Arm"
+	_arm.visible = false
+	add_child(_arm)
+	_forearm = _limb(Vector3(0.068, 0.062, 1.0), _sleeve_mat, "Forearm")
+	_upper = _limb(Vector3(0.085, 0.08, 1.0), _sleeve_mat, "UpperArm")
+	_cuff = _limb(Vector3(0.082, 0.076, 1.0), _glove_mat, "Cuff")   # the glove's cuff over the wrist
+
+
+func _limb(size: Vector3, mat: Material, n: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.name = n
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arm.add_child(mi)
+	return mi
+
+
+## A box (unit length along its local Z) stretched from a to b.
+static func _span(mi: MeshInstance3D, a: Vector3, b: Vector3, up_hint: Vector3) -> void:
+	var z := b - a
+	var len := z.length()
+	if len < 0.001:
+		return
+	z /= len
+	var x := up_hint.cross(z)
+	if x.length() < 0.001:
+		x = Vector3.UP.cross(z)
+	x = x.normalized()
+	mi.transform = Transform3D(Basis(x, z.cross(x), z * len), (a + b) * 0.5)
+
+
+## Where the elbow goes for a shoulder and a wrist (two-bone reach, bending toward the pole).
+static func elbow_for(s: Vector3, w: Vector3, a: float, b: float, pole: Vector3) -> Vector3:
+	var d := w - s
+	var dist := d.length()
+	if dist < 0.001:
+		return s + pole.normalized() * a
+	var dn := d / dist
+	if dist >= a + b:
+		return s + dn * dist * a / (a + b)   # out of reach: straight (the limbs stretch)
+	var cos_a := clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0)
+	var perp := pole - dn * pole.dot(dn)
+	if perp.length() < 0.001:
+		perp = Vector3.DOWN - dn * dn.y
+	return s + dn * a * cos_a + perp.normalized() * a * sqrt(1.0 - cos_a * cos_a)
+
+
+func _update_arm(show: bool) -> void:
+	for p in _hand:
+		p.visible = show_hand
+	_arm.visible = show and show_hand
+	if not _arm.visible:
+		return
+	_glove_mat.albedo_color = glove_color
+	_sleeve_mat.albedo_color = sleeve_color
+	var wrist := _pose_xf * WRIST
+	var back := _pose_xf.basis.x.normalized()   # the forearm leaves the fist opposite the knuckles
+	var wrist_out := wrist - back * 0.05         # the cuff covers the turn at the wrist
+	var shoulder := SHOULDER + Vector3(0.0, -0.45, 0.1) * (player.gun._swap_pose if player != null else 0.0)
+	var elbow := elbow_for(shoulder, wrist_out, UPPER_LEN, FOREARM_LEN, ELBOW_POLE)
+	var up := -_pose_xf.basis.z.normalized()
+	_span(_forearm, wrist_out, elbow, up)
+	_span(_upper, elbow, shoulder, up)
+	_span(_cuff, wrist, wrist_out + (wrist_out - elbow).normalized() * -0.02, up)
 
 
 func _part(size: Vector3, at: Vector3, mat: Material, n: String) -> MeshInstance3D:
@@ -1181,6 +1284,7 @@ func _process(delta: float) -> void:
 		_view = Vector3.ZERO
 		_hit_kick = Vector3.ZERO
 		_glint = 0.0
+		_update_arm(false)
 		_act_t = -1.0
 		if player != null and player.camera != null:
 			player.camera.melee_view = Vector3.ZERO
@@ -1282,6 +1386,7 @@ func _process(delta: float) -> void:
 	var k_follow := 1.0 - exp(-((130.0 if swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_pivot.transform = _pose_xf
+	_update_arm(true)
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
 	var heat_v := heat()
 	# Something in cutting reach: the edge glints (bright, a touch whiter), so you know a slash lands.
