@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## IDS ARE STABLE: they are saved (Lab tuning "play_mode", door trips, recordings). Never
 ## renumber or reuse one; a new mode takes the next free number. Order in LIST is only
-## display order (Lab list; the menu puts CIRCUIT first).
+## display order (Lab list; the menu puts the hubs first, VERTIGO on top).
 
 const BONK := 0
 const ARENA := 1
@@ -30,8 +30,8 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/gloop.tres"),
 	preload("res://resources/modes/pique.tres"),
 	preload("res://resources/modes/dromo.tres"),
-	preload("res://resources/modes/circuit.tres"),
 	preload("res://resources/modes/vertigo.tres"),
+	preload("res://resources/modes/circuit.tres"),
 	preload("res://resources/modes/arena.tres"),
 ]
 
@@ -104,7 +104,7 @@ static func lab_hint() -> String:
 	return ",".join(LIST.map(func(m: ModeInfo) -> String: return "%s:%d" % [m.lab_label, m.id]))
 
 
-## The main menu's order: the hubs first, then the rest as listed.
+## The main menu's order: the hubs first (VERTIGO, then CIRCUIT), then the rest as listed.
 static func menu_order() -> Array[ModeInfo]:
 	var out: Array[ModeInfo] = []
 	for first: bool in [true, false]:

@@ -125,7 +125,7 @@ func _build() -> void:
 	blurb = UiStyle.line("", 15, Color(1, 1, 1, 0.8))
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.custom_minimum_size = Vector2(460, 44)
-	for m in Modes.menu_order():   # CIRCUIT first (its doors lead to the bosses), then the Lab order
+	for m in Modes.menu_order():   # the hubs first (VERTIGO on top; their doors lead to the bosses), then the Lab order
 		var key := m.boss   # best times are kept per boss
 		var best: String = _time(float(bests[key])) if key != "" and bests.has(key) else ""
 		var id := m.id
