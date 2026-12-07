@@ -25,7 +25,6 @@ const MENU := "res://scenes/ui/main_menu.tscn"
 
 var _from_menu := false   ## settings opened from the main menu: Back closes the overlay
 var _dim: ColorRect
-var _quip: Label
 var _hint: Label
 var _set_hint: Label
 var _stamp: Label
@@ -76,7 +75,6 @@ func set_open(open: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or in_menu() else Input.MOUSE_MODE_CAPTURED
 	if open:
-		_quip.text = Quips.pick(Quips.PAUSE)
 		_hint.text = _keys("Esc to resume  ·  Tab codex  ·  F1 lab", "Options to resume  ·  Circle / B goes back")
 		show_settings(false)
 		_resume.grab_focus()
@@ -101,19 +99,17 @@ func _build() -> void:
 	center.add_child(box)
 	_main = box
 	box.add_child(UiStyle.title("PAUSED", 56))
-	_quip = UiStyle.line("", 15, Color(1, 1, 1, 0.7))
-	box.add_child(_quip)
 	box.add_child(_spacer(6))
 	_resume = _button(box, "Resume", func() -> void: set_open(false))
 	_button(box, "Restart run", _restart)
-	_button(box, "Codex", _open_codex).tooltip_text = "who's who, what hits you, and what to do about it"
-	_button(box, "Lab", _open_lab).tooltip_text = "every knob in the game. break things responsibly"
+	_button(box, "Codex", _open_codex).tooltip_text = "every enemy and boss: what it does and how to beat it"
+	_button(box, "Lab", _open_lab).tooltip_text = "every tuning knob in the game"
 	_button(box, "Settings", func() -> void: show_settings(true))
 	if Telemetry.enabled:
 		var rec := _button(box, "Recordings folder", func() -> void: OS.shell_open(Telemetry.folder()))
 		rec.tooltip_text = "every run is recorded here: zip the newest files and send them over"
 	_button(box, "Main menu", _to_menu)
-	_button(box, "Quit game", func() -> void: get_tree().quit()).tooltip_text = "rage quit, but politely"
+	_button(box, "Quit game", func() -> void: get_tree().quit())
 	box.add_child(_spacer(2))
 	_hint = UiStyle.line("", 13)
 	box.add_child(_hint)
@@ -227,21 +223,21 @@ func _build_settings(parent: Control) -> void:
 		_refresh_settings())
 	reset.custom_minimum_size = Vector2(200, 36)
 	reset.tooltip_text = "undo everything you touched here"
-	_settings_box.add_child(UiStyle.line("saved on this computer, just for you", 12, Color(1, 1, 1, 0.4)))
+	_settings_box.add_child(UiStyle.line("saved on this computer", 12, Color(1, 1, 1, 0.4)))
 
 
 ## What each setting does (shown under the list while it's focused or hovered).
 const SETTING_HINTS := {
-	"mouse_sensitivity": "how fast the mouse turns the view. crank it and you'll be aiming at god.",
-	"ads_sensitivity": "turn speed while aiming down sights, on top of the one above. lower = steadier.",
-	"invert_y": "mouse up looks down. for pilots and agents of chaos.",
+	"mouse_sensitivity": "how fast the mouse turns the view.",
+	"ads_sensitivity": "turn speed while aiming down sights, on top of mouse sensitivity. lower = steadier.",
+	"invert_y": "moving the mouse up looks down.",
 	"stick_sensitivity": "how fast the right stick turns the view (holding it sideways still speeds up).",
-	"invert_stick": "stick up looks down. you know who you are.",
-	"aim_assist": "the stick gently drags your aim onto enemies. 0% = raw dog it.",
-	"fullscreen": "the whole screen, as nature intended.",
-	"field_of_view": "how much you see. higher feels faster, and fishier.",
-	"sound": "everything on or off. the blob screams either way, you just won't hear it.",
-	"volume": "how loud. starts quiet so it doesn't jumpscare your neighbours.",
+	"invert_stick": "pushing the stick up looks down.",
+	"aim_assist": "how strongly the stick's aim is helped onto enemies (controller only). 0% = off.",
+	"fullscreen": "fill the whole screen.",
+	"field_of_view": "how much you see. higher feels faster but stretches the edges.",
+	"sound": "all game sound on or off.",
+	"volume": "overall volume.",
 }
 
 

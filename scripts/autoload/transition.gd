@@ -61,7 +61,6 @@ func go(path: String = "") -> void:
 	_target = path
 	if busy():
 		return   # already on the way: the newest target wins
-	_label.text = Quips.pick(Quips.LOADING)   # something to read in the dark
 	if not enabled or (DisplayServer.get_name() == "headless" and not force_fades):
 		_swap()
 		finished.emit()

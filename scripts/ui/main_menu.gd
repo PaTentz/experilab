@@ -14,6 +14,17 @@ var _game_res: Resource      ## the game scene, loaded in the background while y
 var blurb: Label             ## says what the focused button is about
 var keys_hint: Label
 
+## What each mode is, shown under the list when its button is focused or hovered.
+const MODE_INFO := {
+	"CIRCUIT": "a big arena with every enemy type and every move; its doors lead to the bosses.",
+	"BONK": "the tutorial boss: each attack teaches one of your moves.",
+	"SPINDL": "a boss built around parrying: send its shots back.",
+	"MOLTO": "the floor turns to lava; fight from the platforms.",
+	"GLOOP": "a boss that splits into smaller ones when hit.",
+	"PIQUE": "a fast duelist; the hardest fight so far.",
+	"ARENA": "practice enemies and targets, no boss.",
+}
+
 
 func _ready() -> void:
 	add_to_group("main_menu")
@@ -104,7 +115,7 @@ func _build() -> void:
 	center.add_child(box)
 
 	box.add_child(UiStyle.title("EXPERILAB", 64))
-	box.add_child(UiStyle.line(Quips.pick(Quips.TAGLINES), 16, Color(1, 1, 1, 0.65)))
+	box.add_child(UiStyle.line("a lab for play: build things, try them, keep what feels good", 16, Color(1, 1, 1, 0.65)))
 	box.add_child(_spacer(14))
 	box.add_child(UiStyle.line("CHOOSE AN EXPERIMENT", 13, Color(UiStyle.CYAN, 0.85)))
 
@@ -119,7 +130,7 @@ func _build() -> void:
 		var b := _button("%s   ·   %s" % [m.title, m.menu_note], func() -> void: play(id))
 		if best != "":
 			b.text += "      best " + best
-		var say: String = Quips.mode_blurb(m.title, m.menu_note)
+		var say: String = MODE_INFO.get(m.title.to_upper(), m.menu_note)
 		var show := func() -> void: blurb.text = say
 		b.focus_entered.connect(show)
 		b.mouse_entered.connect(show)
@@ -134,11 +145,11 @@ func _build() -> void:
 	box.add_child(row)
 	var settings := _button("Settings", _open_settings)
 	settings.custom_minimum_size = Vector2(223, 38)
-	settings.focus_entered.connect(func() -> void: blurb.text = "sensitivity, controller, screen, sound. the boring but important stuff.")
+	settings.focus_entered.connect(func() -> void: blurb.text = "mouse, controller, screen and sound.")
 	row.add_child(settings)
 	var quit := _button("Quit", func() -> void: get_tree().quit())
 	quit.custom_minimum_size = Vector2(223, 38)
-	quit.focus_entered.connect(func() -> void: blurb.text = "leave. the bosses will pretend they're not hurt.")
+	quit.focus_entered.connect(func() -> void: blurb.text = "close the game.")
 	row.add_child(quit)
 	box.add_child(_spacer(6))
 	keys_hint = UiStyle.line("", 13, Color(1, 1, 1, 0.45))

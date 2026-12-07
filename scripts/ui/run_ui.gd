@@ -6,8 +6,6 @@ const OUTLINE := Color(0, 0, 0, 0.85)
 
 var _run: Run
 var _chip := 1.0          ## trailing white "damage chip" on the boss bar
-var _said_for := -1       ## run state the lines below were picked for (picked once, no flicker)
-var _said: Array[String] = ["", ""]   ## [headline or "get ready" line, roast / win line]
 var _shown_frac := 1.0
 
 
@@ -113,23 +111,19 @@ func _draw() -> void:
 	if not ended:
 		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 24.0, bar.size.x, 9.0))
 
-	if int(_run.state) != _said_for:
-		_said_for = int(_run.state)
-		_pick_lines()
-
 	# --- countdown
 	if _run.state == Run.State.WARMUP:
 		var n := int(ceil(_run.warmup_left))
 		var t := "%d" % n if n > 0 else "GO!"
 		var s := 120.0 + 40.0 * fmod(_run.warmup_left, 1.0)
 		_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), Color(1.0, 0.85, 0.3))
-		_text_c(font, Vector2(cx, size.y * 0.42 - 130), _said[0], 22, Color(1, 1, 1, 0.85))
+		_text_c(font, Vector2(cx, size.y * 0.42 - 130), "get ready", 22, Color(1, 1, 1, 0.85))
 
 	# --- end screen
 	if _run.state == Run.State.WON or _run.state == Run.State.LOST:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 if not _run.end_summary else 0.55))
 		var won := _run.state == Run.State.WON
-		var title: String = "%s DOWN!" % _run.boss_label() if won else _said[0]
+		var title: String = "%s DOWN!" % _run.boss_label() if won else "YOU DIED"
 		var col := Color(1.0, 0.85, 0.3) if won else Color(1.0, 0.35, 0.45)
 		var top := size.y * (0.2 if _run.end_summary else 0.38)
 		_text_c(font, Vector2(cx, top), title, 46 if _run.end_summary else 72, col)
@@ -137,32 +131,19 @@ func _draw() -> void:
 		if won:
 			sub = Run.format_time(_run.time)
 			if _run.new_best:
-				sub += " · " + _said[1]
+				sub += " · new best!"
 			elif _run.best >= 0.0:
 				sub += " · best " + Run.format_time(_run.best)
 			if _run.tweaked:
 				sub += " · tweaked in the Lab, no best"
 		else:
 			sub = "boss had %d%% left · %s" % [int(round(_shown_frac * 100.0)), Run.format_time(_run.time)]
-		_text_c(font, Vector2(cx, top + 66), _said[1] if not (won and _run.new_best) else "", 18, Color(1.0, 0.85, 0.3, 0.95) if won else Color(1, 1, 1, 0.75))
 		_text_c(font, Vector2(cx, top + 36), sub, 17, Color(0.4, 1.0, 0.6) if won and _run.new_best else Color.WHITE)
 		var next_y := top + 130.0
 		if _run.end_summary:
 			next_y = _draw_summary(font, Vector2(cx, _summary_top())) + 28.0
 		if _run._end_t >= _run.end_restart_delay:
 			_text_c(font, Vector2(cx, next_y), ("Cross / A to go again" if Pad.using_pad else "space / click to go again  ·  click a title to fold it"), 15, Color(1, 1, 1, 0.85))
-
-
-## The lines for this moment, picked once: a "get ready" line; a death title and a roast
-## sized to how much the boss had left; a win line.
-func _pick_lines() -> void:
-	match _run.state:
-		Run.State.WARMUP:
-			_said = [Quips.pick(Quips.GET_READY), ""]
-		Run.State.LOST:
-			_said = [Quips.death_title(_run.boss_label()), Quips.roast(_shown_frac)]
-		Run.State.WON:
-			_said = ["", Quips.pick(Quips.NEW_BEST) if _run.new_best else Quips.pick(Quips.WIN)]
 
 
 ## Summary rows: [label, value, note], ["#", title, section] or ["~", free text].
@@ -181,7 +162,7 @@ func summary_rows() -> Array:
 	var hurt := []
 	var hs := s.hurt_sorted()
 	if hs.is_empty():
-		hurt.append(["~", "nothing. not one scratch. show-off."])
+		hurt.append(["~", "nothing. clean run!"])
 	for h: Array in hs:
 		hurt.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
 	sections.append(["what hurt you", hurt])
@@ -251,7 +232,7 @@ func _summary_view_h(top: float) -> float:
 
 
 func _summary_top() -> float:
-	return size.y * 0.2 + 96.0
+	return size.y * 0.2 + 72.0
 
 
 func scroll_summary(px: float) -> void:

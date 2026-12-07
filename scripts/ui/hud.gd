@@ -65,7 +65,6 @@ func _ready() -> void:
 
 ## Controls line follows the current sprint setting (changeable live in the Dev Lab).
 ## H folds it to a one-word reminder (remembered, like Lab groups).
-var _low_line := ""   ## the low-health line, picked once per scare
 var _help_pad := false
 
 
@@ -345,18 +344,10 @@ func _draw() -> void:
 		draw_rect(bar.grow(2.0), outline)
 		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
-		var hfont := get_theme_default_font()   # the number, and a word of encouragement when it's low
+		var hfont := get_theme_default_font()
 		var hp_txt := "%d" % ceili(player.health)
 		draw_string_outline(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
 		draw_string(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hp_col)
-		if frac <= 0.25 and frac > 0.0:
-			if _low_line == "":
-				_low_line = Quips.pick(Quips.LOW_HP)
-			var la := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
-			draw_string_outline(hfont, Vector2(bar.position.x, bar.position.y - 8.0), _low_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
-			draw_string(hfont, Vector2(bar.position.x, bar.position.y - 8.0), _low_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.35, 0.4, la))
-		elif frac > 0.4:
-			_low_line = ""
 		if player.souls_rules:
 			_draw_heals(bar, outline)
 
