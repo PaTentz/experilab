@@ -1179,6 +1179,18 @@ func _sound_lab_checks() -> void:
 	pause.set_open(false)
 	_check("settings: sensitivity, aim sensitivity, fov, invert, fullscreen, volume apply and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
 		[applied, back_to_default, esc_back])
+	# Defaults a new player gets: sound on at volume 0.2; fullscreen in the exported game only
+	# (dev runs from the editor stay windowed).
+	var sfx_d = root.get_node("Sfx")
+	var defaults_ok: bool = bool(sfx_d.get_script().get_property_default_value("enabled")) and st.default_of("sound") == true \
+		and is_equal_approx(float(st.default_of("volume")), 0.2) and st.default_of("fullscreen") == OS.has_feature("template")
+	_check("settings defaults: sound on, volume 0.2, fullscreen only in the exported game", defaults_ok,
+		[sfx_d.get_script().get_property_default_value("enabled"), st.default_of("sound"), st.default_of("volume"), st.default_of("fullscreen")])
+	# The exported game drops the godot_ai editor bridge (nothing to talk to).
+	var had_helper: bool = root.get_node_or_null("_mcp_game_helper") != null
+	lab._drop_dev_helpers()
+	await _frames(1)
+	_check("exported game: the editor bridge autoload gets removed", root.get_node_or_null("_mcp_game_helper") == null, had_helper)
 	# Main menu: the game opens on it; six fights (Lab order), picking one sets the play mode;
 	# Esc does nothing there; its Settings button opens just the settings page, Back returns.
 	var game_scene := current_scene

@@ -13,9 +13,9 @@ const SPEC := {
 	"ads_sensitivity": [1.0, 0.3, 2.0, 0.05],
 	"invert_y": [false],
 	"field_of_view": [DEFAULT_FOV, 70.0, 120.0, 1.0],
-	"sound": [false],
-	"volume": [0.8, 0.0, 1.0, 0.05],
-	"fullscreen": [false],
+	"sound": [true],
+	"volume": [0.2, 0.0, 1.0, 0.05],   # starts quiet; players turn it up
+	"fullscreen": [false],   # (exported builds: true, see default_of)
 }
 
 var values := {}
@@ -30,7 +30,7 @@ func _ready() -> void:
 	if _save_file:
 		_carry_over_old_name()
 	for k: String in SPEC:
-		values[k] = SPEC[k][0]
+		values[k] = default_of(k)
 	if _save_file:
 		var cfg := ConfigFile.new()
 		if cfg.load(PATH) == OK:
@@ -74,19 +74,40 @@ func set_value(key: String, v: Variant) -> void:
 	_saved_keys[key] = true
 	_apply_global()
 	_apply_player()
-	if _save_file:
-		var cfg := ConfigFile.new()
-		for k: String in values:
-			if k != "sound" or _has_saved("sound"):   # sound stays the game's default until picked
-				cfg.set_value("settings", k, values[k])
-		cfg.save(PATH)
+	_write(key, true)
 
 
-## Back to defaults (sound keeps the game's own default).
+## Save only what the player picked (one key at a time): anything they never touched keeps
+## following the game's default, even when that default changes in a later build.
+func _write(key: String, keep: bool) -> void:
+	if not _save_file:
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	if keep:
+		cfg.set_value("settings", key, values[key])
+	elif cfg.has_section_key("settings", key):
+		cfg.erase_section_key("settings", key)
+	cfg.save(PATH)
+
+
+## A setting's default. Fullscreen: on in the exported game (friends), off when run from
+## the editor (dev runs stay in a window).
+func default_of(key: String) -> Variant:
+	if key == "fullscreen":
+		return OS.has_feature("template")
+	return SPEC[key][0]
+
+
+## Back to defaults (sound keeps the player's pick): reset settings follow the defaults again.
 func reset() -> void:
 	for k: String in SPEC:
 		if k != "sound":
-			set_value(k, SPEC[k][0])
+			values[k] = default_of(k)
+			_saved_keys.erase(k)
+			_write(k, false)
+	_apply_global()
+	_apply_player()
 
 
 func _has_saved(key: String) -> bool:

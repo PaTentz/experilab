@@ -9,7 +9,7 @@ extends Node
 
 const RATE := 22050
 
-@export var enabled := false   ## off by default; turn on in Lab > Sound
+@export var enabled := true    ## on by default (Settings > sound turns it off per player)
 @export_range(0.0, 1.5, 0.01) var volume := 0.8
 @export_range(0.0, 1.5, 0.01) var weapon_volume := 0.7
 @export_range(0.0, 1.5, 0.01) var player_volume := 0.8

@@ -121,6 +121,7 @@ func _ready() -> void:
 	if OS.has_feature("template"):
 		for p: String in ["ACTIVE_PATH", "PRESET_DIR", "FOLDS_PATH", "AB_PATH"]:
 			set(p, String(get(p)).replace("res://lab", "user://lab"))
+		_drop_dev_helpers.call_deferred()
 	_build_ui()
 	viz = DebugViz.new()
 	viz.name = "DebugViz"
@@ -141,6 +142,14 @@ func _ready() -> void:
 	_sync_ab_ui()
 	_refresh_presets()
 	_set_open(false)
+
+
+## The exported game has no editor to talk to: take out the godot_ai editor bridge (it
+## would hook every log line and input event for nothing). Its own exit cleanup unhooks it.
+func _drop_dev_helpers() -> void:
+	var h := get_node_or_null("/root/_mcp_game_helper")
+	if h != null:
+		h.queue_free()
 
 
 # ---------------------------------------------------------------- loop
