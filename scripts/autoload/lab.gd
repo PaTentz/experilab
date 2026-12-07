@@ -266,6 +266,7 @@ func _bind_scene() -> void:
 	_add_section("Reading you", [p.get("threat")])
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
 	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
+	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
@@ -927,7 +928,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game"}
+const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

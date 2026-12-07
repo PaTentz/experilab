@@ -161,6 +161,7 @@ func _on_boss_defeated() -> void:
 	if state != State.FIGHT:
 		return
 	Progress.mark_beaten(boss_label())
+	Progress.note_fight(boss_label(), true)
 	tweaked = not Lab.tweaked().is_empty()
 	new_best = not tweaked and (best < 0.0 or time < best)
 	if new_best:
@@ -177,6 +178,8 @@ func _on_player_died() -> void:
 		boss.active = false
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
 	_end(State.LOST)
+	if boss != null:
+		Progress.note_fight(boss_label(), false)
 	if trip:   # died on a door trip: back to the hub after a moment
 		get_tree().create_timer(back_after_death).timeout.connect(func() -> void:
 			if is_inside_tree() and state == State.LOST:

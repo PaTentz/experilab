@@ -666,6 +666,7 @@ func _initialize() -> void:
 	await _dromo_checks()
 	await _circuit_checks()
 	await _vertigo_checks()
+	await _consultant_checks()
 	await _leap_checks()
 	await _threat_checks()
 	await _arena_checks()
@@ -3778,3 +3779,183 @@ func _dromo_checks() -> void:
 		lab.set_value("Boss", k, null)
 	g.switch_to(0)
 	await _frames(30)
+
+
+# ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)
+
+## Talk until answers show (or the talk ends). Returns the answers on screen.
+func _talk_to_answers(talk) -> Array:
+	for i in 400:
+		if not talk.is_open:
+			return []
+		if talk.line != null and not talk._typing and not talk.answers().is_empty():
+			return talk.answers()
+		if talk.line != null and not talk._busy:
+			talk.advance()
+		await process_frame
+	return []
+
+
+## Pick the answer containing `part`; false if it isn't there.
+func _say(talk, part: String) -> bool:
+	var ans: Array = await _talk_to_answers(talk)
+	for i in ans.size():
+		if String(ans[i]).contains(part):
+			talk.choose(i)
+			await process_frame
+			return true
+	return false
+
+
+## Every line he says from now until answers show or the talk ends, joined.
+func _hear(talk) -> String:
+	var said := []
+	var last = null
+	for i in 400:
+		if not talk.is_open:
+			break
+		if talk.line != null and talk.line != last:
+			last = talk.line
+			said.append(talk.line.text)
+		if talk.line != null and not talk._typing and not talk.answers().is_empty():
+			break
+		if talk.line != null and not talk._busy:
+			talk.advance()
+		await process_frame
+	return " | ".join(said)
+
+
+func _consultant_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var c = current_scene.find_child("Consultant", true, false)
+	var talk = root.get_node("Talk")
+	var player = get_first_node_in_group("player")
+	_check("consultant: in VERTIGO by the spawn, talkable, a quiet zone over the spawn", c != null and c.is_in_group("interactables") \
+		and c.global_position.distance_to(Vector3(0, 0, 82)) < c.quiet_radius and c.dialogue != null)
+	if c == null:
+		return
+	player.invulnerable = true
+	c.barks = false
+	c.reads_attacks = false
+	c.mind.from_dict({})
+	c._show_title(false)
+	_check("consultant: starts as Real Estate Consultant (sign + tag)", c._sign.text == "REAL ESTATE CONSULTANT" and c._tag.text == "Real Estate Consultant", c._sign.text)
+	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
+	c.interact(player)
+	var intro: String = await _hear(talk)
+	var menu: Array = talk.answers()
+	_check("consultant: first talk = the intro, then the menu (pauses the game)", talk.is_open and paused and intro.contains("ten-dollar square") \
+		and menu.has("What's your name?") and menu.has("Tell him what he really is") and not menu.has("Tell me about yourself."), [intro.left(60), menu])
+	# Phase 1: three good pushes break the first title (the speaker's name changes with it).
+	for step: Array in [["Tell him", "not a Real Estate"], ["REAL?", ""], ["Tell him", "And Estate"], ["Tell him", "Name one"], ["Exactly", ""]]:
+		await _say(talk, step[0])
+		if step[1] != "":
+			await _say(talk, step[1])
+	var flipped: String = await _hear(talk)
+	_check("consultant: three good pushes = Fake Hut Beginner (sign, tag, speaker, muscles deflate)", c.mind.title_i == 1 and c._sign.text == "FAKE HUT BEGINNER" \
+		and talk.line != null and talk.line.character == "Fake Hut Beginner" and c._muscles[0].scale.x < 1.0, [c.mind.title_i, c.mind.doubt, c._sign.text, flipped.left(80)])
+	# His name: never.
+	for i in 3:
+		await _say(talk, "your name")
+	var dodge: String = await _hear(talk)
+	_check("consultant: dodges his name, differently each time", c.mind.dodges == 3 and dodge.contains("Nice try"), [c.mind.dodges, dodge.left(80)])
+	await _say(talk, "See you around")
+	await _hear(talk)
+	_check("consultant: goodbye ends the talk properly (unpaused, saved)", not talk.is_open and not paused and not c.mind.walked_off \
+		and Progress.npc("consultant").get("title") == 1, Progress.npc("consultant"))
+	# Walking off mid-talk is remembered, and he brings it up.
+	c.interact(player)
+	await _talk_to_answers(talk)
+	talk.stop(true)
+	await process_frame
+	var off: bool = c.mind.walked_off
+	c.interact(player)
+	var back: String = await _hear(talk)
+	_check("consultant: walk off mid-talk = he brings it up next time", off and (back.contains("walked off") or back.contains("left in the middle") or back.contains("walking out")), back.left(80))
+	talk.stop(true)
+	await process_frame
+	# Phase 2: a title needs small talk first.
+	c.mind.from_dict({"title": 2, "rapport": 12, "talks": 5})
+	c._show_title(false)
+	c.interact(player)
+	await _say(talk, "Tell him")
+	var early: String = await _hear(talk)
+	var early_ok: bool = c.mind.title_i == 2 and c.mind.phase() == 2 and early.contains("warmed up") or early.contains("Small talk")
+	await _say(talk, "property")
+	await _say(talk, "Pass")
+	await _say(talk, "Tell him")
+	await _say(talk, "Where?")
+	await _say(talk, "Pretend Garage Intern")
+	await _hear(talk)
+	_check("consultant: getting to know him: chat first, then one good push (Pretend Garage Intern)", early_ok and c.mind.title_i == 3 and menu.size() > 0 \
+		and talk.answers().has("Tell me about yourself."), [early.left(60), c.mind.title_i, talk.answers()])
+	talk.stop(true)
+	await process_frame
+	# Phase 3: one line gives a title; or he names himself when you arrive.
+	c.mind.from_dict({"title": 10, "rapport": 40, "talks": 30})
+	c.self_title_chance = 0.0
+	c.interact(player)
+	await _say(talk, "You know what you are")
+	await _say(talk, "Cardboard-Box Guessologist")
+	var quick: String = await _hear(talk)
+	var quick_ok: bool = c.mind.title_i == 11 and quick.contains("Guessologist")
+	talk.stop(true)
+	await process_frame
+	c.self_title_chance = 1.0
+	c.interact(player)
+	var self_named: String = await _hear(talk)
+	_check("consultant: known: one line = a new title, or he names himself on arrival", quick_ok and c.mind.title_i == 12 and self_named.contains("Porta-Potty"), [quick.left(60), c.mind.title_i, self_named.left(90)])
+	talk.stop(true)
+	await process_frame
+	c.self_title_chance = 0.4
+	# Rock bottom: no more titles to give.
+	c.mind.from_dict({"title": 20, "rapport": 60, "talks": 50})
+	c._show_title(false)
+	c.interact(player)
+	await _hear(talk)
+	_check("consultant: rock bottom = Fake Nowhere Nonsense Merchant, no title option", c._sign.text == "FAKE NOWHERE NONSENSE MERCHANT" \
+		and not talk.answers().any(func(a: String) -> bool: return a.contains("Tell him") or a.contains("what you are")), talk.answers())
+	talk.stop(true)
+	await process_frame
+	# A boss fight since you last spoke: he brings it up.
+	Progress.note_fight("BONK", false)
+	c.mind.walked_off = false
+	c.interact(player)
+	var news: String = await _hear(talk)
+	_check("consultant: talks about your last boss fight", news.contains("BONK") and Progress.last_fight.is_empty(), news.left(90))
+	talk.stop(true)
+	await process_frame
+	# Every title has listing + flip lines that parse; the ladder is 21 long with 21 homes.
+	var cm = c.mind
+	_check("consultant: 20 titles + his real one, a home for each", cm.TITLES.size() == 21 and cm.HOMES.size() == 21 and cm.LAST == 20)
+	# Barks when you walk by; flinches when you aim at him (he ducks, says something).
+	c.mind.from_dict({})
+	c._show_title(false)
+	c.barks = true
+	c._bark_cd = 0.0
+	_put(player, c.global_position + Vector3(-5, 0.05, 0))
+	await _frames(20)
+	var barked: bool = c._bark.visible and c._bark.text != ""
+	c._hide_bark()
+	c.reads_attacks = true
+	c.read_time = 0.05
+	player.gun.switch_to(0)
+	await _frames(30)
+	var f0: int = c.mind.flinches
+	_aim_at(player, c.interact_point())
+	await _frames(40)   # longer than a held aim
+	var looked: bool = c.mind.flinches == f0   # just looking at him (to talk) doesn't scare him
+	for i in 30:
+		if i % 10 == 0:
+			player.gun.fired.emit()   # a shot right past him
+		await physics_frame
+		if c.mind.flinches > f0:
+			break
+	await _frames(6)
+	_check("consultant: barks as you pass; a look doesn't scare him, a shot past him does (ducks + a line)", barked and looked and c.mind.flinches > f0 and c._flinch_t > 0.0 and c._bark.visible, [barked, c.mind.flinches, c._bark.text])
+	c.barks = false
+	Progress.npcs.erase("consultant")
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)

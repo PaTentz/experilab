@@ -1,7 +1,7 @@
 class_name Progress
 extends RefCounted
 ## What the player has done, kept between scenes (static) and between sessions
-## (user://progress.json): which bosses were beaten at least once, and the door trip in
+## (user://progress.json): which bosses were beaten at least once, what NPCs remember, and the door trip in
 ## progress (which hub and which door you walked into, so you come back out of it).
 ## No file I/O when the game runs with --lab-defaults (tests).
 
@@ -12,6 +12,8 @@ static var beaten := {}          ## boss name -> true
 static var trip_mode := -1       ## boss mode reached through a hub's door (-1 = not on a trip)
 static var trip_from := -1       ## the hub that door is in (CIRCUIT, VERTIGO)
 static var return_to := ""       ## the door to come back out of
+static var npcs := {}           ## NPC id -> what it remembers (its own to_dict)
+static var last_fight := {}     ## the last boss fight this session: {"boss", "won"} (NPCs talk about it, then clear it)
 static var _loaded := false
 
 
@@ -29,6 +31,8 @@ static func load_once() -> void:
 	if data is Dictionary and data.get("beaten") is Array:
 		for b: Variant in data["beaten"]:
 			beaten[String(b)] = true
+	if data is Dictionary and data.get("npcs") is Dictionary:
+		npcs = (data["npcs"] as Dictionary).duplicate(true)
 
 
 static func has_beaten(boss: String) -> bool:
@@ -67,4 +71,22 @@ static func _save() -> void:
 		return
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"beaten": beaten.keys()}, "  "))
+		f.store_string(JSON.stringify({"beaten": beaten.keys(), "npcs": npcs}, "  "))
+
+
+## What an NPC remembers ({} the first time).
+static func npc(id: String) -> Dictionary:
+	load_once()
+	return (npcs.get(id, {}) as Dictionary).duplicate(true)
+
+
+static func save_npc(id: String, data: Dictionary) -> void:
+	load_once()
+	npcs[id] = data
+	_save()
+
+
+## A boss fight just ended (won or lost): NPCs back in the hub can bring it up.
+static func note_fight(boss: String, won: bool) -> void:
+	if boss != "":
+		last_fight = {"boss": boss, "won": won}

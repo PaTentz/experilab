@@ -1,0 +1,571 @@
+# THE REAL ESTATE CONSULTANT
+# Everything he says. `him` is his ConsultantMind (scripts/npc/consultant_mind.gd):
+# him.title() / him.home() / him.phase() (1 strangers, 2 getting to know him, 3 known),
+# him.flip() gives him the next title, him.push() is a good push while you're strangers,
+# him.talk_about("topic") counts a topic (rapport), him.done() = the talk ended properly.
+# Rule of thumb for writing him: he is ridiculous, never actually hurt, and always thinks
+# he's winning. Every new title is a promotion in his head.
+
+~ start
+if him.first_time()
+	=> meet
+=> greet
+
+
+# ------------------------------------------------------------------ first meeting
+
+~ meet
+{{him.title()}}: Whoa whoa whoa. Stop right there, champ.
+{{him.title()}}: You're standing on premium real estate. That's a ten-dollar square of sidewalk.
+{{him.title()}}: Name's... none of your business. Title's Real Estate Consultant. Strongest handshake in the city.
+{{him.title()}}: I bench-press mortgages. I eat foreclosures for breakfast. With a protein shake. Of foreclosures.
+=> menu
+
+
+# ------------------------------------------------------------------ greetings
+
+~ greet
+if him.walked_off
+	% {{him.title()}}: You just walked off last time. Mid-sentence. I finished the sentence alone. It was a great sentence.
+	% {{him.title()}}: Last time you left in the middle. Power move. I respect it. I hate it. I respect it.
+	% {{him.title()}}: Oh, NOW you're back. After walking out. I wasn't hurt. My desk was hurt.
+elif him.back_soon()
+	% {{him.title()}}: You were gone like a minute. You missed me. It's fine. Everyone does.
+	% {{him.title()}}: Back already? Can't get enough of the suit. Understandable.
+elif him.long_gone()
+	% {{him.title()}}: Where have you BEEN? I didn't worry. I worried a normal, macho amount.
+	% {{him.title()}}: Look who it is. I kept your spot warm. Your spot is the sidewalk.
+if him.news_boss() != ""
+	=>< fight_news
+if him.try_self_title()
+	=> self_title
+if him.phase() == 1
+	% {{him.title()}}: Back for more premium advice? Smart. Smart and weak. Mostly weak.
+	% {{him.title()}}: Hey, it's you. Don't touch the desk. It's mahogany. It's a picture of mahogany.
+	% {{him.title()}}: Champ! You look like a guy who needs a property. Or a protein shake. I sell both. I sell neither.
+	% {{him.title()}}: Make it quick, I've got a closing at three. A door. I'm closing a door at three.
+elif him.phase() == 2
+	% {{him.title()}}: Oh hey. Hey buddy. I was just flexing. In private. Normal stuff.
+	% {{him.title()}}: You again. Good. I mean, whatever. I'm busy. I'm not busy.
+	% {{him.title()}}: There he is. My favourite customer. My only customer. Same thing.
+	% {{him.title()}}: Hey. I practiced my handshake on a lamp post. The lamp post won. Anyway, hi.
+else
+	% {{him.title()}}: My guy! Get over here. Not too close. Personal space is a property too.
+	% {{him.title()}}: Hey hey hey, look who's here. Business is booming. Business is a pigeon. It left.
+	% {{him.title()}}: Partner! I'd hug you but the muscles are, you know. Resting.
+=> menu
+
+
+# He named himself (phase 3): him.try_self_title() already moved him down a rung.
+~ self_title
+% {{him.title()}}: Guess what I am today. Go on, guess. ...{{him.title()}}! Thought of it myself. In the shower. The shower is a hose.
+% {{him.title()}}: Big announcement. I promoted myself. Say hello to {{him.title()}}. No applause. Okay a little applause.
+% {{him.title()}}: Saved you the trouble. New title, my own work. {{him.title()}}. Tell me that's not genius. Don't tell me it is either, I already know.
+- That's actually perfect.
+	{{him.title()}}: I know. I'm a natural. At being whatever this is.
+- You stole my job, man.
+	{{him.title()}}: Learned from the best. You. Then I improved it. Also you.
+=> menu
+
+
+# A boss fight happened since you last spoke (jumped to and back from the greeting).
+~ fight_news
+if him.news_won()
+	% {{him.title()}}: You beat {{him.news_boss()}}? Pfft. I could've done that. One arm. The fake one.
+	% {{him.title()}}: {{him.news_boss()}} down, huh? I softened it up for you. Mentally. From here.
+	% {{him.title()}}: Heard you took out {{him.news_boss()}}. Nice. Tell people I trained you. I didn't. Tell them.
+else
+	% {{him.title()}}: {{him.news_boss()}} wrecked you, huh? Happens to the best. Never happened to me. I've never been in a fight. Strategically.
+	% {{him.title()}}: Lost to {{him.news_boss()}}? Want a pro tip? Don't lose. You're welcome.
+	% {{him.title()}}: {{him.news_boss()}} got you? Shake it off. Like I shake off pigeons. Screaming.
+=> END
+
+
+# ------------------------------------------------------------------ the menu
+
+~ menu
+if him.at_bottom()
+	% {{him.title()}}: What else can I do for you? Nothing? I'm great at nothing.
+	% {{him.title()}}: Ask away. Every answer comes from nowhere. Where I live.
+elif him.phase() == 1
+	% {{him.title()}}: What do you want? Property? Advice? An autograph? Pick one, I'm in demand.
+	% {{him.title()}}: Talk to me. Fast. Time is money and I have neither.
+	% {{him.title()}}: Go ahead. Ask the expert. That's me. I'm the expert.
+elif him.phase() == 2
+	% {{him.title()}}: So. What's up? Anything. I've got time. I've got so much time.
+	% {{him.title()}}: Ask me something. Anything. Please. I mean, if you want.
+else
+	% {{him.title()}}: What's it gonna be, partner?
+	% {{him.title()}}: Hit me. Not literally. Never literally.
+- Tell him what he really is [if not him.at_bottom() and him.phase() < 3 /] => flip
+- You know what you are now? [if not him.at_bottom() and him.phase() == 3 /] => flip
+- What's your name? => name
+- Got any property? => listing
+- Nice muscles. => muscles
+- Know anything about this city? => city
+- Tell me about yourself. [if him.phase() >= 2 /] => about
+- See you around. => bye
+
+
+# ------------------------------------------------------------------ titles
+
+~ flip
+if not him.can_flip()
+	=> not_yet
+if him.pushes >= 3
+	% {{him.title()}}: Again?! That's {{him.pushes}} today. My sign guy can't keep up. My sign guy is me.
+	% {{him.title()}}: Okay, at this point I'm just gonna buy a whiteboard.
+match him.title_i
+	when 0
+		=> flip_1
+	when 1
+		=> flip_2
+	when 2
+		=> flip_3
+	when 3
+		=> flip_4
+	when 4
+		=> flip_5
+	when 5
+		=> flip_6
+	when 6
+		=> flip_7
+	when 7
+		=> flip_8
+	when 8
+		=> flip_9
+	when 9
+		=> flip_10
+	else
+		=> quick_flip
+
+~ not_yet
+if him.phase() == 1
+	% {{him.title()}}: Whoa, slow down. We barely know each other. Ask me stuff first. Get to know the legend.
+	% {{him.title()}}: Easy, champ. You don't just walk up and tell a guy what he is. Buy him a coffee first. Or ask him things.
+else
+	% {{him.title()}}: Whoa, we're not even warmed up. Talk to me first. Ask me something. Then insult me. That's the order.
+	% {{him.title()}}: Hey, hey. Small talk first. I'm a professional. Of something.
+=> menu
+
+
+# Phase 1, title 1: Real Estate Consultant -> Fake Hut Beginner. Three good pushes, across visits.
+~ flip_1
+if him.doubt == 0
+	{{him.title()}}: You've got that look. Say it. Whatever it is. I can take it. I can take anything.
+	- You're not a Real Estate Consultant.
+		{{him.title()}}: Says who? Says you? You and what lease agreement?
+		- REAL? Your desk is printed on a poster.
+			$> him.push()
+			{{him.title()}}: It's a high-resolution poster. Very real-looking. That's basically real.
+			{{him.title()}}: Anyway. Moving on. Strongly.
+		- Fine. Forget it.
+			{{him.title()}}: That's what I thought. Respect the suit.
+	- Nothing. Never mind.
+		{{him.title()}}: Smart. Very smart. You almost had me scared. You didn't. But almost.
+elif him.doubt < him.doubts_to_break - 1
+	{{him.title()}}: Been thinking about the poster thing. It's a REAL poster. Real poster, real consultant. Checkmate.
+	- And Estate? You work out of a hut.
+		$> him.push()
+		{{him.title()}}: It's a compact estate. A boutique estate. An estate for one.
+		{{him.title()}}: With a hut-like design.
+		{{him.title()}}: Moving on.
+	- Sure, champ.
+		{{him.title()}}: Champ. That's right. Champ.
+else
+	{{him.title()}}: Okay. Okay okay okay. Fake desk, hut office. Big deal. I'm still a consultant. I consult. People ask me things.
+	- Name one person who asked you something.
+		{{him.title()}}: You. You're asking me things. Right now.
+		- Exactly. You're just starting out. A Fake Hut Beginner.
+			{{him.title()}}: A Fake... Hut... Beginner.
+			{{him.title()}}: ...
+			$> him.flip()
+			{{him.title()}}: Fake Hut Beginner. Yeah. YEAH. Best beginner in the city. Nobody begins like me.
+			{{him.title()}}: I'll get a new sign. I'll make it myself. I'm a beginner, I can begin things.
+		- Fair enough.
+			{{him.title()}}: Thank you. FINALLY someone gets it.
+	- Let's leave it.
+		{{him.title()}}: Leave it. Yes. Leave it where it belongs. Nowhere near me.
+=> menu
+
+
+# Phase 1, title 2: Fake Hut Beginner -> Fake Tent Misconsultant.
+~ flip_2
+if him.doubt == 0
+	{{him.title()}}: Fake Hut Beginner. I love it. It's growing on me. Like the mould.
+	- You moved out of the hut, man. That's a tent.
+		$> him.push()
+		{{him.title()}}: It's a hut. Made of fabric. A soft hut.
+		{{him.title()}}: With poles.
+	- Mould's a good look on you.
+		{{him.title()}}: Thank you. It's natural. Locally grown.
+elif him.doubt < him.doubts_to_break - 1
+	{{him.title()}}: Tent. Fine. TENT. Tents are for warriors. Spartans lived in tents. Probably.
+	- You're not even a beginner any more. You're worse.
+		$> him.push()
+		{{him.title()}}: Worse? Worse how?
+		{{him.title()}}: ...worse how, please?
+	- Spartans. Sure.
+		{{him.title()}}: Three hundred of them. Three hundred tents. All mine.
+else
+	{{him.title()}}: Okay, say it. I'm ready. I'm emotionally armoured. Armour-plated. Like a tank. A tent tank.
+	- You don't consult. You MIS-consult. Every tip you give is wrong.
+		{{him.title()}}: Name ONE wrong tip!
+		- You told me lava is a hot tub.
+			{{him.title()}}: It's a VERY hot tub.
+			{{him.title()}}: ...
+			$> him.flip()
+			{{him.title()}}: Fake Tent Misconsultant. Wrong advice, right attitude. Write it on the tent.
+			{{him.title()}}: In pen. Permanent. Like my commitment to being wrong.
+		- Okay, that one was fine.
+			{{him.title()}}: They're ALL fine. I'm a fine consultant. Very fine. Fine.
+	- Nah, you're good.
+		{{him.title()}}: I am good. I'm very good. The tent agrees.
+=> menu
+
+
+# Phase 2: a title comes out of a conversation (you have to chat first).
+~ flip_3
+{{him.title()}}: Big news. I moved my operation. Corporate headquarters.
+- Where?
+	{{him.title()}}: It's a garage.
+	{{him.title()}}: With a VISION.
+	- You're the intern of a garage that doesn't exist. Pretend Garage Intern.
+		$> him.flip()
+		{{him.title()}}: Intern. Interns are the future. I am the future. Fetching coffee is cardio.
+	- A garage with a vision. Nice.
+		{{him.title()}}: Twenty-twenty vision. Two windows.
+- Good for you.
+	{{him.title()}}: It IS good for me. Everything's good for me. I'm thriving.
+=> menu
+
+~ flip_4
+{{him.title()}}: Garage got repurposed. By the owner. Who owns it.
+- So where do you sleep now?
+	{{him.title()}}: On a couch. My cousin's. Executive couch. Leather. Pleather. It's a blanket.
+	- You're a freeloader on a fake couch. Bogus Couch Freeloader.
+		$> him.flip()
+		{{him.title()}}: Freeloader. Free. Loader. I load things for free. Generous AND strong.
+	- Your cousin's a saint.
+		{{him.title()}}: He's a landlord. Same thing. Opposite thing.
+- Rough.
+	{{him.title()}}: Rough is for sandpaper. I'm smooth. Smooth like a couch. Like the blanket on a couch.
+=> menu
+
+~ flip_5
+{{him.title()}}: Cousin found out. I'm in his basement now. Lower level. Like a bunker. For tough guys.
+- You also told me the moon is a lamp.
+	{{him.title()}}: It IS a lamp. Somebody has to turn it on every night. Think about it.
+	- You're a Misinformant. Unreal Basement Misinformant.
+		$> him.flip()
+		{{him.title()}}: Misinformant. Sounds like a spy. I'm basically a spy. In a basement. Spies love basements.
+	- ...who turns it on?
+		{{him.title()}}: Exactly. EXACTLY. Nobody asks the real questions.
+- A bunker. Nice.
+	{{him.title()}}: Thank you. It's moist. Moist is tactical.
+=> menu
+
+~ flip_6
+{{him.title()}}: Small development. The basement flooded. With the dog's water bowl. I live in the doghouse now.
+- The dog's training you, isn't it?
+	{{him.title()}}: He's very patient. I learned sit. I'm working on stay.
+	- Counterfeit Doghouse Trainee. Good boy.
+		$> him.flip()
+		{{him.title()}}: Trainee. Every legend starts as a trainee. And the dog says I'm a good boy. He said it with his eyes.
+	- Stay is the hard one.
+		{{him.title()}}: SO hard. Everything in me wants to go.
+- How's the dog taking it?
+	{{him.title()}}: He's the landlord now. He's strict. Very strict. Bites.
+=> menu
+
+~ flip_7
+{{him.title()}}: The dog kicked me out. So I built a shack. From scratch. And plywood. Mostly plywood.
+- Every time you talk, I get more confused.
+	{{him.title()}}: That's a gift! Confusion is a gift. You're welcome.
+	- You're a Confusionist. Unreal Shack Confusionist.
+		$> him.flip()
+		{{him.title()}}: Confusionist. Like an artist. Of confusion. Wait, what was I saying. Exactly. That.
+	- Thanks, I guess?
+		{{him.title()}}: You guess. See? It's working.
+- Did you build it yourself?
+	{{him.title()}}: Every board. With my bare hands. And a guy. The guy did the boards.
+=> menu
+
+~ flip_8
+{{him.title()}}: Shack blew away. Light breeze. I'm in a cave now. Caveman style. Very macho. Very ancient.
+- I heard you told the bats to invest in sunglasses.
+	{{him.title()}}: And they DIDN'T. Look at them now. Can't see a thing.
+	- You give the opposite of advice. Imaginary Cave Disadvisor.
+		$> him.flip()
+		{{him.title()}}: Disadvisor. I dis-advise. Professionally. Don't do anything I say. That's my advice. Don't do that either.
+	- The bats had it coming.
+		{{him.title()}}: Thank you! They never listen. They just hang there.
+- A caveman. Fitting.
+	{{him.title()}}: I invented fire in there. Well, a lighter. I found a lighter.
+=> menu
+
+~ flip_9
+{{him.title()}}: Bats evicted me. Unanimous vote. I live at the bus stop now. Great transport links.
+- I ask you anything and you just shrug.
+	{{him.title()}}: *shrugs*
+	- Alleged Bus-Stop Shrugologist.
+		$> him.flip()
+		{{him.title()}}: Shrugologist. A scientist. Of shrugs. *shrugs scientifically*
+	- ...yeah, like that.
+		{{him.title()}}: *shrugs harder*
+- Does the bus stop for you?
+	{{him.title()}}: Every time. It slows down to look at me. Respect.
+=> menu
+
+~ flip_10
+{{him.title()}}: The bus company said I'm not a bus. So now I'm in a sleeping bag. On somebody's porch. Temporarily. Permanently.
+- You're squatting, man.
+	{{him.title()}}: Squatting is a leg exercise! I'm working legs! Never skip leg day!
+	- Pretend Sleeping-Bag Squatter.
+		$> him.flip()
+		{{him.title()}}: Squatter. Legs of steel. Sleeping bag of polyester. Perfect balance.
+	- Do you even lift?
+		{{him.title()}}: I lift the sleeping bag. Every morning. It's heavy when it's wet.
+- Whose porch?
+	{{him.title()}}: Don't know. Haven't met. Very good neighbour. Never complains. Never home.
+=> menu
+
+
+# Phase 3: you know him. One line, he takes it.
+~ quick_flip
+{{him.title()}}: Hit me. What am I now?
+- You're a {{him.next_title()}}.
+	$> him.flip()
+	match him.title_i
+		when 11
+			{{him.title()}}: Guessologist. I guess that's right. See? Already working.
+		when 12
+			{{him.title()}}: Porta-potty. Private office. Lock on the door. My advice is don't come in.
+		when 13
+			{{him.title()}}: Amateur. Like the Olympics. Amateurs are pure. The dumpster's pure too. Pure something.
+		when 14
+			{{him.title()}}: Wrongsultant. Never once been right. That's consistency. That's a brand.
+		when 15
+			{{him.title()}}: Guesstimator. I estimate guesses. I'm guesstimating I'm awesome. Margin of error, total.
+		when 16
+			{{him.title()}}: Confusion Dealer. I've got the good stuff. Pure, uncut confusion. First one's free.
+		when 17
+			{{him.title()}}: Wild-Guess Analyst. I analyse wild guesses. Mostly mine. They're very wild.
+		when 18
+			{{him.title()}}: Disconsultant. I take consultations AWAY. You leave knowing less. Value for money.
+		when 19
+			{{him.title()}}: Cluelessologist. Doctorate in no idea. Doctor No Idea. That's a real doctor.
+		else
+			{{him.title()}}: Nowhere. You can't get evicted from nowhere. Nonsense Merchant. I sell nothing, and I'm sold out. Checkmate, landlords.
+- Actually, never mind.
+	{{him.title()}}: Tease.
+=> menu
+
+
+# ------------------------------------------------------------------ his name (he never says it)
+
+~ name
+$> him.dodge()
+$> him.talk_about("name")
+match him.dodges
+	when 1
+		{{him.title()}}: My name? Men like me don't have names. We have reputations.
+		{{him.title()}}: And restraining orders. Next question.
+	when 2
+		{{him.title()}}: Again with the name. It's classified. Government stuff. Very macho government stuff.
+	when 3
+		{{him.title()}}: It starts with a...
+		{{him.title()}}: No. Nice try. You almost had me.
+	when 4
+		{{him.title()}}: Fine. It's Brick.
+		{{him.title()}}: It's not Brick. But imagine. Imagine if it was.
+	else
+		% {{him.title()}}: My mom calls me sweetie. That's not my name. Don't call me that.
+		% {{him.title()}}: It's on my birth certificate. Which is in my house. Which is a {{him.home()}}. Go find it.
+		% {{him.title()}}: If I told you, I'd have to ask you very nicely not to tell anyone.
+		% {{him.title()}}: Write down whatever you want. I'll sign it. Not with my name, though.
+		% {{him.title()}}: My name is the sound a handshake makes. You wouldn't understand.
+		% {{him.title()}}: I forgot it. On purpose. It was holding me back.
+		% {{him.title()}}: You've asked {{him.dodges}} times. That's {{him.dodges}} times I said no. I'm undefeated.
+=> menu
+
+
+# ------------------------------------------------------------------ his listings (follow his home)
+
+~ listing
+$> him.talk_about("listing")
+match him.title_i
+	when 0
+		{{him.title()}}: Got a gorgeous estate. Pool, gym, helipad. The helipad is a drawing of a helicopter.
+	when 1
+		{{him.title()}}: Lovely hut. One room. Open plan. Open roof too, when it rains.
+	when 2
+		{{him.title()}}: Premium tent. Sleeps two. Sleeps one if it's me. The shoulders.
+	when 3
+		{{him.title()}}: Converted garage. Still has the car in it. The car is the bedroom.
+	when 4
+		{{him.title()}}: Luxury couch. My cousin's. He doesn't know yet.
+	when 5
+		{{him.title()}}: Basement apartment. Cosy. Moist. Moist is a feature.
+	when 6
+		{{him.title()}}: Doghouse. Two bowls, one dog. The dog has seniority.
+	when 7
+		{{him.title()}}: Rustic shack. Plywood walls. The toilet is decorative. Don't ask.
+	when 8
+		{{him.title()}}: Cave. Natural lighting at the entrance. Bat roommates. They pay rent, unlike some people.
+	when 9
+		{{him.title()}}: Bus stop. Great transport links. Literally the best transport links in the city.
+	when 10
+		{{him.title()}}: Sleeping bag. Fully portable. Zips up to the chin. Like a hug from a burrito.
+	when 11
+		{{him.title()}}: Cardboard box. It says THIS SIDE UP. Very clear instructions. Rare in this market.
+	when 12
+		{{him.title()}}: Porta-potty. Private. Locks from the inside. Smells like ambition.
+	when 13
+		{{him.title()}}: Dumpster. Free food every Tuesday. Gourmet on Fridays.
+	when 14
+		{{him.title()}}: Storm drain. Waterfront property. Sometimes the water's in the front. Sometimes everywhere.
+	when 15
+		{{him.title()}}: Shopping cart. Four wheels. Three work. Turns left on its own. Very independent.
+	when 16
+		{{him.title()}}: Treehouse. Sign says NO GIRLS ALLOWED. I didn't make the rules. I did make the sign.
+	when 17
+		{{him.title()}}: Blanket fort. Cushion walls. One load-bearing pillow. Do NOT touch the pillow.
+	when 18
+		{{him.title()}}: Puddle. You can see yourself in it. Reflective. Like me. Deep. Not like the puddle.
+	when 19
+		{{him.title()}}: Cardboard palace. Three boxes taped together. The tower is a cereal box.
+	else
+		{{him.title()}}: Nowhere. No rent. No walls. No neighbours. Best location in the city. Every location, really.
+- I'll take it.
+	% {{him.title()}}: Great! Sign here. Don't read that part. Or that part.
+	% {{him.title()}}: Sold! To you! I've never sold anything. I'm shaking. Macho shaking.
+	% {{him.title()}}: Wonderful. The keys are in the {{him.home()}}. The {{him.home()}} is locked. Keys are inside.
+- Pass.
+	% {{him.title()}}: Your loss. Big loss. Huge.
+	% {{him.title()}}: Smart. Too smart. I don't trust smart.
+	% {{him.title()}}: That's what the last guy said. The last guy was me.
+=> menu
+
+
+# ------------------------------------------------------------------ the muscles (they deflate as he falls)
+
+~ muscles
+$> him.talk_about("muscles")
+if him.title_i < 4
+	% {{him.title()}}: These? Natural. All natural. Grown on a farm.
+	% {{him.title()}}: Four hundred push-ups a day. Not in a row. Not on the same day. Not push-ups.
+	% {{him.title()}}: Feel this. Don't feel this. Okay, you can feel it. Don't squeeze. DON'T SQUEEZE.
+elif him.title_i < 12
+	% {{him.title()}}: They're a little... smaller lately. They're cutting. Muscles do that. They go on a diet.
+	% {{him.title()}}: Got these at a party store. Premium party store. They had balloons and abs.
+	% {{him.title()}}: Hear that hiss? That's not air. That's power escaping.
+else
+	% {{him.title()}}: They're resting. Muscles need rest. Mine are on a very long holiday.
+	% {{him.title()}}: Smaller arms, bigger heart. That's science. I made it up. Still science.
+	% {{him.title()}}: I don't need muscles any more. I have a title. Titles are muscles for the mind.
+- They look inflatable.
+	% {{him.title()}}: They're dense. Air is very dense. Scientifically.
+	% {{him.title()}}: That's how you know they're premium. Lightweight technology.
+- Respect.
+	% {{him.title()}}: Thank you. Finally someone with eyes.
+	% {{him.title()}}: I know. I know. Don't make it weird.
+=> menu
+
+
+# ------------------------------------------------------------------ the city (real hints, his way)
+
+~ city
+$> him.talk_about("city")
+% {{him.title()}}: There's a room inside the spire, right in the plaza. Slide in at the bottom. I've never been. I don't slide. Sliding is for kids. And winners.
+% {{him.title()}}: Sewer under the south street. Two dark holes go down, two glowing ones blow you back up. Smells like my office.
+% {{him.title()}}: Hollow tower up north-east. Low vent at the bottom. Get inside, the wind carries you out the top. I've seen pigeons do it. Brave pigeons.
+% {{him.title()}}: There's an island in the sky over the spire. Grapple it from the crown. I'd go, but I'm scared of clouds. Of heights. Of height-clouds.
+% {{him.title()}}: Four corners. Hooks north-east, wind north-west, canyons south-west, scaffolds south-east. I sold all of them. To myself. In my head.
+% {{him.title()}}: Updrafts everywhere. You can't get stuck up high. I got stuck up high. I'm the only one ever. They named a pigeon after me.
+% {{him.title()}}: The doors with bosses behind them? Don't go in. That's my advice. Go in. That's my other advice. One of them is right.
+=> menu
+
+
+# ------------------------------------------------------------------ about him (once you're getting to know him)
+
+~ about
+$> him.talk_about("about")
+match him.times("about")
+	when 1
+		{{him.title()}}: What am I scared of? Nothing. Pigeons. Escalators. Automatic doors. Doors in general. Those aren't fears, those are facts.
+	when 2
+		{{him.title()}}: I arm-wrestled a vending machine once. It won. It kept my coins too. Double loss. Rematch is pending.
+	when 3
+		{{him.title()}}: My gym membership? Lifetime. I went once. The lifetime was very short.
+	when 4
+		{{him.title()}}: I drive a scooter with flame stickers. Top speed, walking. Fast walking. Power walking.
+	when 5
+		{{him.title()}}: My dad was a consultant too. Consulted the TV, mostly. Very strong opinions about game shows.
+	when 6
+		{{him.title()}}: My handshake? Legendary. People talk about it. They say ow. Because I hurt my own hand.
+	when 7
+		{{him.title()}}: Cardio? I run from things. Pigeons, mostly. That's cardio. That's interval training.
+	when 8
+		{{him.title()}}: I have a girlfriend. She lives in Canada. She's a mannequin. In Canada.
+	when 9
+		{{him.title()}}: I have a tattoo. It says MOM. It's temporary. I'm keeping it forever.
+	when 10
+		{{him.title()}}: Black belt in karate. From a costume shop. Size small. Very tight. Cuts off the karate.
+	else
+		% {{him.title()}}: You know everything now. I'm an open book. A picture book. Mostly pictures of me.
+		% {{him.title()}}: That's all of me. There's no more. I'm like a puddle. Shallow. Reflective.
+		% {{him.title()}}: Ask me again tomorrow. I'll make something up. I mean remember something.
+=> menu
+
+
+# ------------------------------------------------------------------ goodbye
+
+~ bye
+if him.phase() == 1
+	% {{him.title()}}: Go. Tell your friends about me. Not my name. You don't have it.
+	% {{him.title()}}: Respect the suit. Bye.
+	% {{him.title()}}: Firm handshake? No? Fine. Firm wave.
+elif him.phase() == 2
+	% {{him.title()}}: See ya. Don't tell anyone about the pigeons.
+	% {{him.title()}}: Come back soon. Or don't. Come back soon.
+else
+	% {{him.title()}}: Later, my guy. I'll be here. Where else would I go. I live here. Sort of.
+	% {{him.title()}}: Go get 'em. I'll hold the fort. The blanket fort.
+$> him.done()
+=> END
+
+
+# ------------------------------------------------------------------ barks (over his head as you pass)
+
+~ bark
+if him.at_bottom()
+	% Nowhere! Open for viewings! Bring nothing!
+	% Nonsense for sale! Today only! Every day only!
+elif him.phase() == 1
+	% Hey, champ! Premium property! Don't look at the desk!
+	% Firm handshake, firmer prices!
+	% You! Yeah, you! You look like you rent!
+	% Real estate! REAL! Very real! Stop squinting at it!
+elif him.phase() == 2
+	% Psst. Buddy. Come talk. About property. Or pigeons.
+	% I'm not lonely. I'm available. Big difference.
+	% Got a new listing! It's worse!
+else
+	% My guy! {{him.title()}}, at your service!
+	% New sign coming soon. Same as the old sign, but worse.
+	% Ask me anything! I'll be wrong!
+=> END
+
+
+# ------------------------------------------------------------------ flinch (you aimed at him, swung, dashed...)
+
+~ flinch
+% ...dropped my pen.
+% Tactical duck. Very military. You wouldn't know.
+% I was checking the floor. For property.
+% WHO SAID THAT. ...oh, it's you. Cool. Cool cool cool.
+% Don't point that at the desk! The desk is a poster!
+% I sneezed. Downwards.
+% That's not a scream. That's my ringtone.
+=> END

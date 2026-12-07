@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
 	var seen := {}
-	for e: Node in Combat.enemies(get_tree()):
+	for e: Node in _targets():
 		if not (e is Node3D) or not Combat.is_alive(e):
 			continue
 		var id := e.get_instance_id()
@@ -152,7 +152,7 @@ func _on_fired() -> void:
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
-	for e: Node in Combat.enemies(get_tree()):
+	for e: Node in _targets():
 		if e is Node3D and Combat.is_alive(e):
 			var c := Combat.hit_capsule(e)
 			if _ray_on(eye, look, c[0], c[1], float(c[2]) + near_miss, e):
@@ -164,7 +164,7 @@ func _on_strike(reach: float) -> void:
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
-	for e: Node in Combat.enemies(get_tree()):
+	for e: Node in _targets():
 		if e is Node3D and Combat.is_alive(e) and Combat.surface_distance(e, eye) <= reach:
 			if look.dot((Combat.center(e) - eye).normalized()) > 0.2:
 				_add_flash(e, SWING)
@@ -193,3 +193,11 @@ func _ray_on(eye: Vector3, look: Vector3, a: Vector3, b: Vector3, r: float, e: N
 static func flat(v: Vector3) -> Vector3:
 	v.y = 0.0
 	return v.normalized() if v.length() > 0.001 else Vector3.FORWARD
+
+
+## What it reads: every enemy, plus anything else that wants to see your attacks coming
+## (group "threat_watchers": an NPC that flinches).
+func _targets() -> Array[Node]:
+	var out := Combat.enemies(get_tree())
+	out.append_array(get_tree().get_nodes_in_group("threat_watchers"))
+	return out

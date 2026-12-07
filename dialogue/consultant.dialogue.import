@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://d4ewp5rook88u"
+path="res://.godot/imported/consultant.dialogue-588cb007b74e2585f9fff0c4aea14d4c.tres"
+
+[deps]
+
+source_file="res://dialogue/consultant.dialogue"
+dest_files=["res://.godot/imported/consultant.dialogue-588cb007b74e2585f9fff0c4aea14d4c.tres"]
+
+[params]
+
+defaults=true

@@ -37,8 +37,8 @@ func _input(event: InputEvent) -> void:   # _input: a focused Tree would eat Tab
 		get_viewport().set_input_as_handled()
 
 
-func _lab_open() -> bool:
-	return Lab.is_open or Lab._console_open
+func _lab_open() -> bool:   # (or a conversation: Tab does nothing mid-talk)
+	return Lab.is_open or Lab._console_open or Talk.is_open
 
 
 func set_open(open: bool) -> void:

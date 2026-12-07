@@ -11,8 +11,9 @@ extends HubLevel
 ##   SW  CANYONS   tall blocks with narrow streets: roof-hop and wallrun
 ##   SE  SCAFFOLD  open steel frames to climb inside, two cranes
 ## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
-## the spire's base, a sewer, a hollow tower, an island in the sky. Five sealed doors wait
+## the spire's base, a sewer, a hollow tower, an island in the sky. Four sealed doors wait
 ## there for bosses that don't exist yet.
+## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
 
@@ -51,6 +52,7 @@ func _ready() -> void:
 	steel_mat.roughness = 0.6
 	super._ready()
 	_miniature()
+	_consultant()
 	encounters = Encounters.new()
 	encounters.name = "Encounters"
 	encounters.points = spawn_points
@@ -82,6 +84,16 @@ func _build() -> void:
 	block(-22, 0, 66, -16, 4, 74, BLOCK)
 	_make_links()
 	_street_and_sky_spots()
+
+
+## The Real Estate Consultant's booth: across the street from BONK's kiosk, facing the
+## street (west), the first thing you see from the spawn. No enemy appears near it.
+func _consultant() -> void:
+	var c := Consultant.new()
+	c.name = "Consultant"
+	c.position = Vector3(18, 0, 72)
+	c.rotation.y = PI * 0.5
+	add_child(c)
 
 
 ## The street (top y = 0), with the sewer holes left open (they all share one z band).

@@ -96,6 +96,10 @@ const BANK := {
 	"win": ["ui", 0.0, {"w": "square", "f0": 784.0, "dur": 0.12, "vol": 0.25}, {"w": "square", "f0": 988.0, "dur": 0.12, "vol": 0.25, "d": 0.13}, {"w": "square", "f0": 1175.0, "dur": 0.12, "vol": 0.25, "d": 0.26}, {"w": "square", "f0": 1568.0, "dur": 0.5, "vol": 0.28, "d": 0.39, "vib": 6.0, "vd": 0.01}],
 	"lose": ["ui", 0.0, {"w": "saw", "f0": 392.0, "f1": 370.0, "dur": 0.28, "vol": 0.25}, {"w": "saw", "f0": 370.0, "f1": 349.0, "dur": 0.28, "vol": 0.25, "d": 0.3}, {"w": "saw", "f0": 349.0, "f1": 330.0, "dur": 0.28, "vol": 0.25, "d": 0.6}, {"w": "saw", "f0": 330.0, "f1": 300.0, "dur": 0.8, "vol": 0.25, "d": 0.9, "vib": 5.0, "vd": 0.03}],
 	"mark": ["ui", 0.0, {"w": "sine", "f0": 1200.0, "dur": 0.05, "vol": 0.25}, {"w": "sine", "f0": 1600.0, "dur": 0.06, "vol": 0.25, "d": 0.06}],
+	# NPCs (the talk panel and the Real Estate Consultant)
+	"blip": ["ui", 0.045, {"w": "square", "f0": 520.0, "f1": 470.0, "dur": 0.03, "vol": 0.09}],
+	"squeak": ["boss", 0.0, {"w": "sine", "f0": 1300.0, "f1": 2300.0, "dur": 0.16, "vol": 0.3, "vib": 32.0, "vd": 0.06}, {"w": "sine", "f0": 2300.0, "f1": 1700.0, "dur": 0.12, "vol": 0.2, "d": 0.14}],
+	"title_up": ["ui", 0.0, {"w": "square", "f0": 392.0, "dur": 0.1, "vol": 0.2}, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.2, "d": 0.1}, {"w": "saw", "f0": 659.0, "f1": 520.0, "dur": 0.5, "vol": 0.2, "d": 0.2, "vib": 7.0, "vd": 0.04}],
 }
 
 ## What each boss attack sounds like when it starts (its telegraph).
@@ -126,6 +130,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool2d.append(p)
+	(func() -> void: Talk.blipped.connect(func() -> void: play("blip", null, 1.0, randf_range(0.9, 1.15)))).call_deferred()   # Talk loads after Sfx
 	for i in 10:
 		var p3 := AudioStreamPlayer3D.new()
 		p3.unit_size = 18.0          # stays loud across the arena, but you can hear where
@@ -410,6 +415,9 @@ func _bind() -> void:
 		b.cue.connect(func(c: StringName) -> void: play(String(c), b.global_position))
 		b.phase_changed.connect(func(_p: int) -> void: play("phase2", b.global_position))
 		b.defeated.connect(func() -> void: play("boss_death"))
+	for n: Node in get_tree().get_nodes_in_group("npcs"):
+		if n.has_signal("cue"):
+			n.cue.connect(func(c: StringName) -> void: play(String(c), (n as Node3D).global_position))
 	var run := get_tree().get_first_node_in_group("run") as Run
 	_bound_run = run
 	if run != null:

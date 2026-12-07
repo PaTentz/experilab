@@ -109,7 +109,7 @@ func spawn_one() -> bool:
 	for sp: Dictionary in order:
 		var pos: Vector3 = sp["pos"]
 		var d := pos.distance_to(_player.global_position)
-		if d < min_distance or d > max_distance or _seen(eye, look, pos):
+		if d < min_distance or d > max_distance or _seen(eye, look, pos) or _quiet(pos):
 			continue
 		var kind := _pick(sp)
 		if kind == "" or (kind == "hunters" and active() + PACK_SIZE > max_active):
@@ -218,3 +218,11 @@ func _despawn_far() -> void:
 		if idle:
 			spawned.erase(e)
 			e.queue_free()
+
+
+## Near a quiet zone (an NPC's booth: group "quiet_zones", with quiet_radius)? Nothing appears there.
+func _quiet(pos: Vector3) -> bool:
+	for q: Node in get_tree().get_nodes_in_group("quiet_zones"):
+		if (q as Node3D).global_position.distance_to(pos) < float(q.get("quiet_radius")):
+			return true
+	return false
