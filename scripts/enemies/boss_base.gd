@@ -200,9 +200,7 @@ func _face(dir: Vector3, delta: float, rate := 5.0) -> void:
 
 
 func _log(event: String, data := {}) -> void:
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null:
-		tel.call("log_event", event, data)
+	Telemetry.log_event(event, data)
 
 
 # ---------------------------------------------------------------- idle / recover

@@ -37,8 +37,7 @@ func _input(event: InputEvent) -> void:   # _input: a focused Tree would eat Tab
 
 
 func _lab_open() -> bool:
-	var lab := get_node_or_null("/root/Lab")
-	return lab != null and (bool(lab.get("is_open")) or bool(lab.get("_console_open")))
+	return Lab.is_open or Lab._console_open
 
 
 func set_open(open: bool) -> void:

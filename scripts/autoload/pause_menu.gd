@@ -43,7 +43,7 @@ func open_settings_from_menu() -> void:
 
 func _to_menu() -> void:
 	set_open(false)
-	get_node("/root/Transition").call("go", MENU)
+	Transition.go(MENU)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -51,8 +51,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if in_menu() and not is_open:
 		return   # nothing to pause on the menu
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null and (bool(lab.get("is_open")) or bool(lab.get("_console_open"))):
+	if Lab.is_open or Lab._console_open:
 		return
 	if is_open and _settings_box.visible:   # Esc on the settings page goes back, not out
 		show_settings(false)
@@ -108,9 +107,8 @@ func _build() -> void:
 	_button(box, "Codex (Tab)", _open_codex)
 	_button(box, "Lab (F1)", _open_lab)
 	_button(box, "Settings", func() -> void: show_settings(true))
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null and bool(tel.get("enabled")):
-		var rec := _button(box, "Recordings folder", func() -> void: OS.shell_open(String(tel.call("folder"))))
+	if Telemetry.enabled:
+		var rec := _button(box, "Recordings folder", func() -> void: OS.shell_open(Telemetry.folder()))
 		rec.tooltip_text = "every run is recorded here: zip the newest files and send them over"
 	_button(box, "Main menu", _to_menu)
 	_button(box, "Quit game", func() -> void: get_tree().quit())
@@ -122,7 +120,7 @@ func _build() -> void:
 	box.add_child(hint)
 	_build_settings(center)
 	var stamp := Label.new()   # which build this is, for bug reports
-	stamp.text = String(tel.call("build_id")) if tel != null else ""
+	stamp.text = Telemetry.build_id()
 	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	stamp.offset_left = -420.0
 	stamp.offset_top = -34.0
@@ -150,20 +148,16 @@ func _restart() -> void:
 	if run != null:
 		run.call("restart")
 	else:
-		get_node("/root/Transition").call("reload")
+		Transition.reload()
 
 
 func _open_codex() -> void:
-	var codex := get_node_or_null("/root/Codex")
-	if codex != null:
-		codex.call("set_open", true)
+	Codex.set_open(true)
 
 
 func _open_lab() -> void:
 	set_open(false)
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null:
-		lab.call("_set_open", true)
+	Lab._set_open(true)
 
 
 # ---------------------------------------------------------------- settings page
@@ -211,7 +205,7 @@ func _build_settings(parent: Control) -> void:
 	var back := _button(row, "Back", func() -> void: show_settings(false))
 	back.custom_minimum_size = Vector2(180, 34)
 	var reset := _button(row, "Defaults", func() -> void:
-		_settings().call("reset")
+		Settings.reset()
 		_refresh_settings())
 	reset.custom_minimum_size = Vector2(180, 34)
 	var note := Label.new()
@@ -220,10 +214,6 @@ func _build_settings(parent: Control) -> void:
 	note.add_theme_font_size_override("font_size", 13)
 	note.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	_settings_box.add_child(note)
-
-
-func _settings() -> Node:
-	return get_node("/root/Settings")
 
 
 func _row(label: String) -> HBoxContainer:
@@ -240,7 +230,7 @@ func _row(label: String) -> HBoxContainer:
 
 func _slider_row(label: String, key: String, fmt: Callable) -> void:
 	var row := _row(label)
-	var spec: Array = _settings().get("SPEC")[key]
+	var spec: Array = Settings.SPEC[key]
 	var s := HSlider.new()
 	s.min_value = spec[1]
 	s.max_value = spec[2]
@@ -255,14 +245,14 @@ func _slider_row(label: String, key: String, fmt: Callable) -> void:
 	row.add_child(v)
 	s.value_changed.connect(func(x: float) -> void:
 		v.text = fmt.call(x)
-		_settings().call("set_value", key, x))
+		Settings.set_value(key, x))
 	_rows[key] = [s, v, fmt]
 
 
 func _check_row(label: String, key: String) -> void:
 	var row := _row(label)
 	var c := CheckButton.new()
-	c.toggled.connect(func(on: bool) -> void: _settings().call("set_value", key, on))
+	c.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on))
 	row.add_child(c)
 	_rows[key] = [c, null, null]
 
@@ -271,7 +261,7 @@ func _check_row(label: String, key: String) -> void:
 func _refresh_settings() -> void:
 	for key: String in _rows:
 		var r: Array = _rows[key]
-		var val: Variant = _settings().call("get_value", key)
+		var val: Variant = Settings.get_value(key)
 		if r[0] is HSlider:
 			(r[0] as HSlider).set_value_no_signal(float(val))
 			(r[1] as Label).text = (r[2] as Callable).call(float(val))

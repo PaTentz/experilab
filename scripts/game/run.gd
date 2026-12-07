@@ -46,15 +46,12 @@ static var _boss_scene: PackedScene   ## the last boss fought, kept loaded betwe
 func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var lab := get_node_or_null("/root/Lab")
-	var arenas := true
-	if lab != null:
-		mode = lab.call("effective_play_mode") as Mode
-		if not Modes.has(mode):   # an id this build doesn't know (old save): the tutorial
-			mode = Mode.BONK
-		lab.set("scene_mode", mode)
-		arenas = bool(lab.call("effective_boss_arenas"))
-		lab.set("scene_arenas", int(arenas) if _has_own_arena(mode) else -1)   # -1: the switch changes nothing here
+	mode = Lab.effective_play_mode() as Mode
+	if not Modes.has(mode):   # an id this build doesn't know (old save): the tutorial
+		mode = Mode.BONK
+	Lab.scene_mode = mode
+	var arenas := Lab.effective_boss_arenas()
+	Lab.scene_arenas = int(arenas) if _has_own_arena(mode) else -1   # -1: the switch changes nothing here
 	if Progress.trip_mode >= 0 and Progress.trip_mode != mode:
 		Progress.trip_mode = -1   # picked something else (menu, Lab): not a door trip any more
 	trip = Progress.trip_mode == mode and Modes.boss_of(mode) != ""
@@ -127,10 +124,8 @@ func restart() -> void:
 	if trip:
 		back_to_circuit()
 		return
-	var fx := get_node_or_null("/root/Fx")
-	if fx != null:
-		fx.call("clear")
-	get_node("/root/Transition").call("reload")
+	Fx.clear()
+	Transition.reload()
 
 
 func _process(delta: float) -> void:
@@ -165,16 +160,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_boss_defeated() -> void:
 	if state != State.FIGHT:
 		return
-	var lab := get_node_or_null("/root/Lab")
 	Progress.mark_beaten(boss_label())
-	tweaked = lab != null and not (lab.call("tweaked") as Array).is_empty()
+	tweaked = not Lab.tweaked().is_empty()
 	new_best = not tweaked and (best < 0.0 or time < best)
 	if new_best:
 		_save_best(time)
 	_end(State.WON)
-	var fx := get_node_or_null("/root/Fx")
-	if fx != null and boss != null:
-		fx.call("finisher", boss.global_position + Vector3.UP * 2.0)
+	if boss != null:
+		Fx.finisher(boss.global_position + Vector3.UP * 2.0)
 
 
 func _on_player_died() -> void:
@@ -330,9 +323,7 @@ func _best_key() -> String:
 
 ## A door was walked into: CIRCUIT -> that boss (remember the door), or back to CIRCUIT.
 func _on_door(target: int, door: Node) -> void:
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null:
-		tel.call("log_event", "door", {"from": arena.to_lower(), "to": target, "door": String(door.name)})
+	Telemetry.log_event("door", {"from": arena.to_lower(), "to": target, "door": String(door.name)})
 	if mode == Mode.CIRCUIT:
 		Progress.trip_mode = target
 		Progress.return_to = door.name
@@ -348,14 +339,10 @@ func back_to_circuit() -> void:
 
 
 func _go_mode(m: int) -> void:
-	var fx := get_node_or_null("/root/Fx")
-	if fx != null:
-		fx.call("clear")
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null:
-		lab.call("choose_mode", m)   # a different mode: the Lab restarts the scene into it
-	if lab == null or int(lab.get("scene_mode")) == m:
-		get_node("/root/Transition").call("reload")
+	Fx.clear()
+	Lab.choose_mode(m)   # a different mode: the Lab restarts the scene into it
+	if Lab.scene_mode == m:
+		Transition.reload()
 
 
 ## The way back on a door trip: a door just behind where you start.

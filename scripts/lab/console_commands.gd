@@ -20,15 +20,11 @@ func _ready() -> void:
 	_register.call_deferred()   # LimboConsole autoload is registered after the Lab
 
 
-func _lab() -> Node:
-	return get_parent()
-
-
 func _register() -> void:
 	_console = get_node_or_null("/root/LimboConsole")
 	if _console == null:
 		return
-	_console.toggled.connect(func(shown: bool) -> void: _lab().set_console_open(shown))
+	_console.toggled.connect(func(shown: bool) -> void: Lab.set_console_open(shown))
 	var cmds := [
 		[cmd_set, "set", "Change a setting: set <section> <property> <value>  (e.g. set weapon damage 40)"],
 		[cmd_get, "get", "Show a setting: get <section> <property>"],
@@ -59,14 +55,14 @@ func _register() -> void:
 		_console.add_argument_autocomplete_source(cmd, 0, _section_tokens)
 		_console.add_argument_autocomplete_source(cmd, 1, _prop_tokens)
 	_console.add_argument_autocomplete_source("reset", 0, _section_tokens)
-	_console.add_argument_autocomplete_source("preset_load", 0, func() -> Array: return Array(_lab().preset_names()))
+	_console.add_argument_autocomplete_source("preset_load", 0, func() -> Array: return Array(Lab.preset_names()))
 	_console.add_argument_autocomplete_source("viz", 0, func() -> Array: return VIZ.keys() + ["all"])
 	_console.add_argument_autocomplete_source("viz", 1, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return _boss_tokens())
 	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return Modes.keys())
-	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return (get_node("/root/Sfx").get("BANK") as Dictionary).keys())
+	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
 
 
 # ---------------------------------------------------------------- helpers
@@ -91,20 +87,20 @@ func _token(section: String) -> String:
 
 
 func _section_tokens() -> Array:
-	return Array(_lab()._section_order).map(_token)
+	return Array(Lab._section_order).map(_token)
 
 
 func _prop_tokens() -> Array:
 	var names := {}
-	for section: String in _lab()._section_order:
-		for info: Dictionary in _lab()._sections[section]["props"]:
+	for section: String in Lab._section_order:
+		for info: Dictionary in Lab._sections[section]["props"]:
 			if not (info["usage"] & PROPERTY_USAGE_GROUP):
 				names[info["name"]] = true
 	return names.keys()
 
 
 func _find_section(token: String) -> String:
-	for section: String in _lab()._section_order:
+	for section: String in Lab._section_order:
 		if _token(section) == _token(token):
 			return section
 	_err("No section '%s'. Sections: %s" % [token, ", ".join(_section_tokens())])
@@ -140,7 +136,7 @@ func cmd_set(section: String, prop: String, value: String) -> void:
 	var s := _find_section(section)
 	if s.is_empty():
 		return
-	var info: Dictionary = _lab()._prop_info(s, prop)
+	var info: Dictionary = Lab._prop_info(s, prop)
 	if info.is_empty():
 		_err("'%s' has no setting '%s'" % [s, prop])
 		return
@@ -148,33 +144,33 @@ func cmd_set(section: String, prop: String, value: String) -> void:
 	if v == null:
 		_err("Can't read '%s' as %s" % [value, type_string(info["type"])])
 		return
-	_lab().set_value(s, prop, v)
-	_out("%s/%s = %s" % [s, prop, str(_lab().current_value(s, prop))])
+	Lab.set_value(s, prop, v)
+	_out("%s/%s = %s" % [s, prop, str(Lab.current_value(s, prop))])
 
 
 func cmd_get(section: String, prop: String) -> void:
 	var s := _find_section(section)
 	if s.is_empty():
 		return
-	if _lab()._prop_info(s, prop).is_empty():
+	if Lab._prop_info(s, prop).is_empty():
 		_err("'%s' has no setting '%s'" % [s, prop])
 		return
-	_out("%s/%s = %s   (default %s)" % [s, prop, str(_lab().current_value(s, prop)), str(_lab().default_value(s, prop))])
+	_out("%s/%s = %s   (default %s)" % [s, prop, str(Lab.current_value(s, prop)), str(Lab.default_value(s, prop))])
 
 
 func cmd_reset(section: String = "") -> void:
 	if section.is_empty():
-		_lab().reset_all()
+		Lab.reset_all()
 		_out("All settings back to defaults")
 		return
 	var s := _find_section(section)
 	if not s.is_empty():
-		_lab().reset_section(s)
+		Lab.reset_section(s)
 		_out("%s back to defaults" % s)
 
 
 func cmd_tweaks() -> void:
-	var ov: Dictionary = _lab()._overrides
+	var ov: Dictionary = Lab._overrides
 	if ov.is_empty():
 		_out("No tweaks - everything is at defaults")
 		return
@@ -184,19 +180,19 @@ func cmd_tweaks() -> void:
 
 
 func cmd_preset_save(preset_name: String) -> void:
-	if _lab().save_preset(preset_name):
+	if Lab.save_preset(preset_name):
 		_out("Saved preset '%s'" % preset_name)
 
 
 func cmd_preset_load(preset_name: String) -> void:
-	if _lab().load_preset(preset_name):
+	if Lab.load_preset(preset_name):
 		_out("Loaded preset '%s'" % preset_name)
 	else:
-		_err("No preset '%s'. Presets: %s" % [preset_name, ", ".join(_lab().preset_names())])
+		_err("No preset '%s'. Presets: %s" % [preset_name, ", ".join(Lab.preset_names())])
 
 
 func cmd_timescale(scale: float) -> void:
-	_lab().set_value("FX", "world_time_scale", scale)
+	Lab.set_value("FX", "world_time_scale", scale)
 	_out("Time scale %.2f" % Engine.time_scale)
 
 
@@ -220,7 +216,7 @@ func cmd_sprint(state: String = "on") -> void:
 	if on == null:
 		_err("Use: sprint on | sprint off")
 		return
-	_lab().set_value("Player", "sprint_mode", on)
+	Lab.set_value("Player", "sprint_mode", on)
 	_out("Sprint mode %s (%s)" % ["ON" if on else "OFF", "Shift sprints, V dashes" if on else "Shift dashes"])
 
 
@@ -231,9 +227,9 @@ func cmd_viz(overlay: String, state: String = "on") -> void:
 		return
 	if overlay == "all":
 		for prop: String in VIZ.values():
-			_lab().set_value("Debug", prop, on)
+			Lab.set_value("Debug", prop, on)
 	elif VIZ.has(overlay):
-		_lab().set_value("Debug", VIZ[overlay], on)
+		Lab.set_value("Debug", VIZ[overlay], on)
 	else:
 		_err("Unknown overlay '%s'. Try: %s, all" % [overlay, ", ".join(VIZ.keys())])
 		return
@@ -241,8 +237,8 @@ func cmd_viz(overlay: String, state: String = "on") -> void:
 
 
 func cmd_god() -> void:
-	var on: bool = not bool(_lab().current_value("Player", "invulnerable"))
-	_lab().set_value("Player", "invulnerable", on)
+	var on: bool = not bool(Lab.current_value("Player", "invulnerable"))
+	Lab.set_value("Player", "invulnerable", on)
 	_out("God mode %s" % ("ON" if on else "OFF"))
 
 
@@ -251,12 +247,12 @@ func cmd_turrets(state: String = "on") -> void:
 	if on == null:
 		_err("Use: turrets on | turrets off")
 		return
-	_lab().set_value("Turrets", "active", on)
+	Lab.set_value("Turrets", "active", on)
 	_out("Turrets %s" % ("on" if on else "off"))
 
 
 func cmd_lab() -> void:
-	_lab()._set_open(not _lab().is_open)
+	Lab._set_open(not Lab.is_open)
 
 
 func cmd_boss(what: String, value: String = "") -> void:
@@ -287,15 +283,14 @@ func cmd_restart() -> void:
 	if run != null:
 		run.call("restart")
 	else:
-		get_node("/root/Transition").call("reload")
+		Transition.reload()
 
 
 func cmd_mark(note: String = "") -> void:
-	var t := get_node_or_null("/root/Telemetry")
-	if t == null or not t.get("enabled"):
+	if not Telemetry.enabled:
 		_err("Recorder is off (Lab > Telemetry)")
 		return
-	t.call("mark", note)
+	Telemetry.mark(note)
 	_out("Marked: %s" % note)
 
 
@@ -304,7 +299,7 @@ func cmd_mode(what: String) -> void:
 	if id < 0:
 		_err("Use: mode " + " | ".join(Modes.keys()))
 		return
-	_lab().set_value("Lab", "play_mode", id)
+	Lab.set_value("Lab", "play_mode", id)
 	_out("Playing: %s" % what)
 
 
@@ -318,11 +313,10 @@ func _boss_tokens() -> Array:
 
 
 func cmd_sound(sound_name: String) -> void:
-	var sfx := get_node_or_null("/root/Sfx")
-	if sfx == null or not (sfx.get("BANK") as Dictionary).has(sound_name):
+	if not Sfx.BANK.has(sound_name):
 		_err("Unknown sound. Try tab for the list.")
 		return
-	sfx.call("play", sound_name)
+	Sfx.play(sound_name)
 	_out("♪ %s" % sound_name)
 
 
@@ -338,7 +332,7 @@ func cmd_progress(what := "") -> void:
 
 
 func cmd_stale() -> void:
-	var st: Array = _lab().stale_keys()
+	var st: Array = Lab.stale_keys()
 	if st.is_empty():
 		_out("No stale values: every saved value matches a setting")
 		return
@@ -348,4 +342,4 @@ func cmd_stale() -> void:
 
 
 func cmd_stale_drop() -> void:
-	_out("Forgot %d stale value(s)" % _lab().drop_stale())
+	_out("Forgot %d stale value(s)" % Lab.drop_stale())

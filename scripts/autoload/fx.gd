@@ -162,9 +162,7 @@ func toggle_key_slowmo() -> void:
 		return
 	_key_slow = not _key_slow
 	_apply_scale()
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null:
-		tel.call("log_event", "slowmo", {"on": _key_slow})
+	Telemetry.log_event("slowmo", {"on": _key_slow})
 
 
 func _input(event: InputEvent) -> void:

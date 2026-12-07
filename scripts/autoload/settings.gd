@@ -38,7 +38,7 @@ func _ready() -> void:
 				values[k] = cfg.get_value("settings", k, values[k])
 	# Sound defaults to whatever the game ships with, until the player picks.
 	if not _has_saved("sound"):
-		values["sound"] = bool(get_node("/root/Sfx").get("enabled"))
+		values["sound"] = Sfx.enabled
 	_apply_global()
 
 
@@ -121,9 +121,8 @@ func _has_saved(key: String) -> bool:
 
 func _apply_global() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(values["volume"]), 0.0001)))
-	var sfx := get_node_or_null("/root/Sfx")
-	if sfx != null and _has_saved("sound"):
-		sfx.set("enabled", bool(values["sound"]))
+	if _has_saved("sound"):
+		Sfx.enabled = bool(values["sound"])
 	apply_window()
 
 
@@ -144,14 +143,10 @@ func apply_window() -> void:
 
 
 func _lab_fullscreen() -> bool:
-	var lab := get_node_or_null("/root/Lab")
-	if lab == null:
-		return false
-	var es: Variant = lab.get("_engine_settings")
-	if es != null:
-		return bool(es.get("fullscreen"))
+	if Lab._engine_settings != null:
+		return bool(Lab._engine_settings.get("fullscreen"))
 	# Not bound yet (main menu): read the Lab's saved tuning directly.
-	return bool(((lab.get("_overrides") as Dictionary).get("Engine", {}) as Dictionary).get("fullscreen", false))
+	return bool((Lab._overrides.get("Engine", {}) as Dictionary).get("fullscreen", false))
 
 
 func _apply_player() -> void:

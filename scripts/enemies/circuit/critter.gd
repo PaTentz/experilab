@@ -229,9 +229,7 @@ func _on_died(crit: bool) -> void:
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.5)
 	Fx.kill_burst(global_position + Vector3.UP * body_height * 0.55, color)
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null:
-		tel.call("log_event", "kill", {"kind": kind, "crit": crit})
+	Telemetry.log_event("kill", {"kind": kind, "crit": crit})
 	_on_death()
 	get_tree().create_timer(respawn_time, false).timeout.connect(_respawn)
 

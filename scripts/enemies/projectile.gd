@@ -130,9 +130,7 @@ func _seg_dist(a1: Vector3, a2: Vector3, b1: Vector3, b2: Vector3) -> float:
 
 
 func _explode(at: Vector3, size: float) -> void:
-	var fx := get_node_or_null("/root/Fx")
-	if fx != null:
-		fx.impact(at, _ball.material_override.albedo_color.lightened(0.3), size * 2.0)
+	Fx.impact(at, _ball.material_override.albedo_color.lightened(0.3), size * 2.0)
 	queue_free()
 
 

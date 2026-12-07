@@ -192,14 +192,11 @@ func summary_rows() -> Array:
 
 ## Summary sections fold like Lab groups (same file: lab/folds.json, "Summary/<section>").
 func is_section_folded(section: String) -> bool:
-	var lab := get_node_or_null("/root/Lab")
-	return lab != null and bool(lab.call("is_folded", "Summary", section))
+	return Lab.is_folded("Summary", section)
 
 
 func toggle_section(section: String) -> void:
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null:
-		lab.call("set_folded", "Summary", section, not is_section_folded(section))
+	Lab.set_folded("Summary", section, not is_section_folded(section))
 	_scroll = clampf(_scroll, 0.0, summary_scroll_max(_summary_top()))
 
 
@@ -352,8 +349,7 @@ const TIMELINE_COLORS := {
 
 ## Lab "attack timeline": the boss's last few seconds, now at the right edge.
 func _draw_timeline(font: Font, r: Rect2) -> void:
-	var lab := get_node_or_null("/root/Lab")
-	var viz: Node = lab.get("viz") if lab != null else null
+	var viz := Lab.viz
 	if viz == null or not bool(viz.get("attack_timeline")):
 		return
 	var span := maxf(float(viz.get("timeline_seconds")), 0.5)

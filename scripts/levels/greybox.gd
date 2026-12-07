@@ -189,6 +189,4 @@ func _bake_nav() -> void:
 func _on_nav_baked() -> void:
 	nav_ready = true
 	nav_bake_ms = (Time.get_ticks_usec() - _bake_t0) / 1000.0
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null:
-		tel.call("log_event", "nav_baked", {"ms": snappedf(nav_bake_ms, 0.1), "polys": nav_region.navigation_mesh.get_polygon_count()})
+	Telemetry.log_event("nav_baked", {"ms": snappedf(nav_bake_ms, 0.1), "polys": nav_region.navigation_mesh.get_polygon_count()})

@@ -262,12 +262,12 @@ func _bind_scene() -> void:
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
-	_add_section("FX", [get_node("/root/Fx")])
-	_add_section("Transition", [get_node_or_null("/root/Transition")])
-	_add_section("Look", [get_node_or_null("/root/Look")])
+	_add_section("FX", [Fx])
+	_add_section("Transition", [Transition])
+	_add_section("Look", [Look])
 	_add_section("Engine", [_engine_settings])
-	_add_section("Sound", [get_node_or_null("/root/Sfx")])
-	_add_section("Telemetry", [get_node_or_null("/root/Telemetry")])
+	_add_section("Sound", [Sfx])
+	_add_section("Telemetry", [Telemetry])
 	_add_section("Debug", [viz])
 	_add_section("Lab", [self])
 
@@ -784,9 +784,7 @@ func effective_play_mode() -> int:
 ## A new scene came in: if nothing that pauses the game is open, it must not stay paused
 ## (a mode switch from an open Lab once left the game frozen).
 func _unstick_pause() -> void:
-	var pause := get_node_or_null("/root/Pause")
-	var codex := get_node_or_null("/root/Codex")
-	var held: bool = is_open or (pause != null and bool(pause.get("is_open"))) or (codex != null and bool(codex.get("is_open")))
+	var held: bool = is_open or Pause.is_open or Codex.is_open
 	if get_tree().paused and not held:
 		get_tree().paused = false
 
@@ -795,11 +793,9 @@ func _unstick_pause() -> void:
 func _restart_scene() -> void:
 	if is_open:
 		_set_open(false)
-	var fx := get_node_or_null("/root/Fx")
-	if fx != null:
-		fx.call("clear")
+	Fx.clear()
 	if get_tree().current_scene != null:
-		get_node("/root/Transition").call("reload")
+		Transition.reload()
 
 
 func _own_prop(prop: String) -> Dictionary:

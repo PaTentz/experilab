@@ -2,7 +2,8 @@ extends SceneTree
 ## Fast headless smoke test. Run via:  bash tests/run_smoke.sh
 ## Runs with --fixed-fps 60 and no frame cap, so simulated time is realistic
 ## (10 shots/s, 2 s casing life, respawn timers) but finishes in a few real seconds.
-## Untyped on purpose: typed refs to game classes would compile before autoloads exist in -s mode.
+## Untyped on purpose: naming a game class here compiles it before the autoloads exist (-s mode),
+## and any class that uses an autoload by name (Fx, Lab...) then fails. Load those by path at runtime.
 
 var _fails := 0
 
@@ -208,7 +209,7 @@ func _initialize() -> void:
 	_check("punch hits", near.health.health < near.health.max_health, near.health.health)
 	near.global_position = Vector3(230, 0, 0)   # out of the way
 	await _frames(30)
-	var proj = Projectile.new()
+	var proj = load("res://scripts/enemies/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
 	root.add_child(proj)
@@ -2176,10 +2177,11 @@ func _modes_checks(main) -> void:
 			bad.append(f + " not in Modes.LIST")
 	_check("modes: ids unique, keys find them, boss scenes and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
+	var run_mode: Dictionary = load("res://scripts/game/run.gd").Mode   # loaded, not named: Run uses autoloads (see top)
 	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "CIRCUIT": 6}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
-		return Run.Mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
-	_check("modes: saved ids never move (Run.Mode = Modes = the mode files)", moved.is_empty() and Run.Mode.size() == Modes.LIST.size(), moved)
+		return run_mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
+	_check("modes: saved ids never move (Run.Mode = Modes = the mode files)", moved.is_empty() and run_mode.size() == Modes.LIST.size(), moved)
 	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
 	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
 	_check("modes: PIQUE's door waits for the other four", Progress.PIQUE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.PIQUE_NEEDS)
@@ -2435,7 +2437,7 @@ func _sword_checks(player) -> void:
 	place.call(0.0)
 	tgt.global_position = Vector3(330, 0, 0)   # out of the way
 	await _frames(int(sw.guard_rearm * 60.0) + 4)
-	var proj = Projectile.new()
+	var proj = load("res://scripts/enemies/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
 	root.add_child(proj)

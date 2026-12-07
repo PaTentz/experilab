@@ -20,9 +20,8 @@ extends RefCounted
 @export var fullscreen := false:   ## the Settings "fullscreen" box flips this
 	set(v):
 		fullscreen = v
-		var s := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Settings")
-		if s != null:
-			s.call("apply_window")
+		if Settings.is_node_ready():   # the Lab applies saved tuning before Settings has started
+			Settings.apply_window()
 
 @export_group("Rendering")
 @export_range(0.25, 2.0) var render_scale := 1.0:     ## 3D resolution scale (lower = faster)

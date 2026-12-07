@@ -66,9 +66,7 @@ func _physics_process(delta: float) -> void:
 		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized(), label)
 	elif not _passed and radius > flat.length() + width * 0.5 + 0.4:
 		_passed = true   # it went past you without a hit
-		var tel := get_node_or_null("/root/Telemetry")
-		if tel != null:
-			tel.call("log_event", "ring_dodged", {"jumped": not (player as CharacterBody3D).is_on_floor()})
+		Telemetry.log_event("ring_dodged", {"jumped": not (player as CharacterBody3D).is_on_floor()})
 
 
 func _apply() -> void:

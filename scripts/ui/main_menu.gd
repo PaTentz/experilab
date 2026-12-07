@@ -16,10 +16,8 @@ var _game_res: Resource      ## the game scene, loaded in the background while y
 func _ready() -> void:
 	add_to_group("main_menu")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null:
-		lab.set("scene_mode", -1)   # no game running: picking a mode mustn't restart this scene
-		_lab_stats(false)           # the fps overlay is for fights
+	Lab.scene_mode = -1   # no game running: picking a mode mustn't restart this scene
+	_lab_stats(false)           # the fps overlay is for fights
 	get_tree().paused = false
 	_build()
 	if not fight_buttons.is_empty():
@@ -63,24 +61,20 @@ func _exit_tree() -> void:
 
 
 func _lab_stats(on: bool) -> void:
-	var lab := get_node_or_null("/root/Lab")
-	var l: Variant = lab.get("_stats_label") if lab != null else null
-	if l is Label:
-		(l as Label).visible = on and bool(lab.get("show_stats"))
+	if Lab._stats_label != null:
+		Lab._stats_label.visible = on and Lab.show_stats
 
 
 ## Start this fight (a Lab play_mode id).
 func play(mode: int) -> void:
 	Progress.clear_trip()   # from the menu: a straight fight, not a door trip
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null:
-		lab.call("choose_mode", mode)
+	Lab.choose_mode(mode)
 	if not dry_run:
 		# Keep the preloaded scene alive so the swap reuses it (if it's still loading, the
 		# swap's load waits for it behind the black screen).
 		if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_LOADED:
 			_game_res = ResourceLoader.load_threaded_get(GAME)
-		get_node("/root/Transition").call("go", GAME)
+		Transition.go(GAME)
 
 
 func _build() -> void:
@@ -135,21 +129,18 @@ func _build() -> void:
 	row.add_child(quit)
 
 	box.add_child(_label("in a fight:  Esc menu  ·  Tab codex  ·  F1 lab", 12, Color(1, 1, 1, 0.45)))
-	var tel := get_node_or_null("/root/Telemetry")
-	if tel != null and tel.has_method("build_id"):   # which build this is, for bug reports
-		var stamp := _label(String(tel.call("build_id")), 14, Color(1, 1, 1, 0.4))
-		stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-		stamp.offset_left = -420.0
-		stamp.offset_top = -34.0
-		stamp.offset_right = -16.0
-		add_child(stamp)
+	# Which build this is, for bug reports.
+	var stamp := _label(Telemetry.build_id(), 14, Color(1, 1, 1, 0.4))
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	stamp.offset_left = -420.0
+	stamp.offset_top = -34.0
+	stamp.offset_right = -16.0
+	add_child(stamp)
 
 
 func _open_settings() -> void:
-	var pause := get_node_or_null("/root/Pause")
-	if pause != null:
-		pause.call("open_settings_from_menu")
+	Pause.open_settings_from_menu()
 
 
 func _bests() -> Dictionary:

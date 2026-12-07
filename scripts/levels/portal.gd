@@ -98,8 +98,7 @@ func _build_visual() -> void:
 func locked() -> bool:
 	if not needs_pique_four:
 		return false
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null and bool(lab.get("doors_unlocked")):
+	if Lab.doors_unlocked:
 		return false
 	return Progress.pique_count() < Progress.PIQUE_NEEDS.size()
 
@@ -143,8 +142,7 @@ func exit_yaw() -> float:
 func _on_body(body: Node3D) -> void:
 	if not body.is_in_group("player"):
 		return
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null and bool(lab.get("doors_on_touch")):
+	if Lab.doors_on_touch:
 		interact(body)
 
 
@@ -164,14 +162,11 @@ func interact(_by: Node = null) -> void:
 	if locked():
 		if _nope_t <= 0.0:
 			_nope_t = 0.8
-			var fx := get_node_or_null("/root/Fx")
-			if fx != null:
-				fx.call("shake", 0.15)
+			Fx.shake(0.15)
 		return
 	if _armed > 0.0 or _used:
 		return
-	var tr := get_node_or_null("/root/Transition")
-	if tr != null and bool(tr.call("busy")):
+	if Transition.busy():
 		return
 	_used = true
 	entered_door.emit(target_mode)

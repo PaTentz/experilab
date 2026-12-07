@@ -80,13 +80,10 @@ func _notification(what: int) -> void:
 
 ## Drop a marker ("something weird just happened").
 func mark(note := "") -> void:
-	var sfx := get_node_or_null("/root/Sfx")
-	if sfx != null:
-		sfx.call("play", "mark")
+	Sfx.play("mark")
 	log_event("mark", {"note": note})
-	var fx := get_node_or_null("/root/Fx")
-	if _player != null and is_instance_valid(_player) and fx != null:
-		fx.call("shockwave", (_player as Node3D).global_position + Vector3.UP * 0.1, 2.5, Color(0.3, 1.0, 1.0))
+	if _player != null and is_instance_valid(_player):
+		Fx.shockwave((_player as Node3D).global_position + Vector3.UP * 0.1, 2.5, Color(0.3, 1.0, 1.0))
 
 
 ## Where recordings go, as a normal path (the pause menu opens it).
@@ -211,9 +208,8 @@ func _bind() -> void:
 		return
 	_boss = get_tree().get_first_node_in_group("boss")
 	_run = get_tree().get_first_node_in_group("run")
-	var lab := get_node_or_null("/root/Lab")
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
-		"mode": Modes.key_of(int(lab.get("scene_mode"))) if lab != null else "?",
+		"mode": Modes.key_of(Lab.scene_mode),
 		"arena": String(_run.get("arena")).to_lower() if _run != null else "?"})
 
 	_player.connect("hurt", func(amount: float) -> void:
@@ -302,8 +298,7 @@ func _on_run_state(s: int) -> void:
 	match s:
 		1:   # WARMUP
 			_run_stats = {}
-			var lab := get_node_or_null("/root/Lab")
-			log_event("run_start", {"tweaks": lab.get("_overrides") if lab != null else {},
+			log_event("run_start", {"tweaks": Lab._overrides,
 				"boss": _run.call("boss_label"), "best": _run.get("best")})
 		2:
 			log_event("fight")

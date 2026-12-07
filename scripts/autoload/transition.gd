@@ -124,10 +124,7 @@ func _show(a: float) -> void:
 ## The Lab only binds its sections inside a fight; on the main menu read its saved
 ## tuning for this section directly so the first fade already uses it.
 func _pull_lab_tuning() -> void:
-	var lab := get_node_or_null("/root/Lab")
-	if lab == null:
-		return
-	var ov: Variant = (lab.get("_overrides") as Dictionary).get("Transition", {})
+	var ov: Variant = Lab._overrides.get("Transition", {})
 	if ov is Dictionary:
 		for k: String in ov:
 			set(k, ov[k])

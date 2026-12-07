@@ -132,9 +132,7 @@ func _sweep() -> void:
 				if t.has_method("pop_word"):
 					t.call("pop_word", "HOOK PUNCH!", Color(1.0, 0.6, 0.2))
 				hook_punched.emit()
-				var tel := get_node_or_null("/root/Telemetry")
-				if tel != null:
-					tel.call("log_event", "hook_punch", {"dmg": snappedf(result.damage, 0.1)})
+				Telemetry.log_event("hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)

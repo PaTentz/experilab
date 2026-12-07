@@ -201,9 +201,7 @@ func _physics_process(delta: float) -> void:
 			if m.material_override != want:
 				m.material_override = want
 	if newly_hot:
-		var sfx := get_node_or_null("/root/Sfx")
-		if sfx != null:
-			sfx.call("play", "sizzle")
+		Sfx.play("sizzle")
 	_burn_player()
 
 

@@ -79,8 +79,7 @@ func _update_help() -> void:
 	if player != null and player.gun.weapon == Gun.SWORD:
 		attack = "LMB slash · RMB guard"
 	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
-	var lab := get_node_or_null("/root/Lab")
-	var ab := " · F2 A/B" if lab != null and String(lab.call("ab_slot")) != "" else ""
+	var ab := " · F2 A/B" if Lab.ab_slot() != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
 	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · E use\n" % [move, attack] \
 		+ "BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab%s · ` console · H hide this" % ab
@@ -100,14 +99,11 @@ func _place_help(open: bool) -> void:
 
 
 func hints_folded() -> bool:
-	var lab := get_node_or_null("/root/Lab")
-	return lab != null and bool(lab.call("is_folded", "HUD", "key hints"))
+	return Lab.is_folded("HUD", "key hints")
 
 
 func toggle_hints() -> void:
-	var lab := get_node_or_null("/root/Lab")
-	if lab != null:
-		lab.call("set_folded", "HUD", "key hints", not hints_folded())
+	Lab.set_folded("HUD", "key hints", not hints_folded())
 	_update_help()
 
 
