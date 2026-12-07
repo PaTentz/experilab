@@ -129,9 +129,9 @@ signal special(kind: String)                 ## a movement attack started: dash 
 ## (The overhead finisher, slide sweep, grapple strike and plunge keep their own moves.)
 @export_enum("raised", "trailing") var hold := 1
 ## near: the hilt low in the bottom-right corner where a gun's grip sits, cut off by the screen edge;
-## at rest the blade rises from there across the lower right, at speed it streams back out of view;
 ## cuts sweep the hands through close and low. far: held out in front at arm's length.
-## (near sets the rest and carry itself; hold still picks the whip and the recovery.)
+## (hold still picks the pose: trailing = the fist low in the corner, the blade streaming back;
+## raised = the blade rising up the right side.)
 @export_enum("far", "near") var grip := 1
 @export_range(0.0, 1.0) var whip := 1.0           ## trailing: how far the blade lags the fist before it snaps through (0 = none)
 @export_range(0.0, 60.0) var cross_lead := 30.0   ## snap: degrees the blade runs ahead of its hit line, so it crosses the crosshair lying across the screen (0 = pointing straight in, end-on)
@@ -1043,6 +1043,8 @@ const TRAIL_RECOVER_DIR := Vector3(0.1, -0.9, -0.3)
 # Near grip: the hilt low in the bottom-right corner (where a gun's grip sits), cut off by the edge.
 const NEAR_REST_POS := Vector3(0.3, -0.4, -0.36)
 const NEAR_REST_DIR := Vector3(0.33, 0.79, -0.51)     # rising up the right side of the view from the corner (clear of the crosshair)
+const NEAR_TRAIL_POS := Vector3(0.22, -0.33, -0.4)      # trailing: the fist a little up and in from the corner...
+const NEAR_TRAIL_DIR := Vector3(0.92, -0.12, 0.3)       # ...the blade streaming back off the right edge
 const NEAR_CARRY_POS := Vector3(0.3, -0.38, -0.32)
 const NEAR_CARRY_DIR := Vector3(0.75, -0.15, 0.5)     # at speed: low, streaming back past you
 const NEAR_DRAW_POS := Vector3(0.34, -0.34, -0.28)    # dash cut: cocked back at your right side, close
@@ -1309,8 +1311,11 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 
 
 ## The blade's resting pose (camera space), carry = 0 standing .. 1 at speed: [hand, dir, edge way].
-## near: rising from the corner, streaming back at speed. far: trailing or raised, by hold.
+## near: from the corner (trailing: streaming back; raised: rising up the right side). far: out in front.
 func rest_pose(carry: float) -> Array:
+	if grip == 1 and hold == 1:   # near + trailing: the fist low in the corner, the blade streaming back from it
+		return [NEAR_TRAIL_POS.lerp(NEAR_CARRY_POS, carry), NEAR_TRAIL_DIR.normalized().lerp(NEAR_CARRY_DIR.normalized(), carry).normalized(),
+			Vector3(0.0, 0.1, -1.0)]
 	if grip == 1:
 		return [NEAR_REST_POS.lerp(NEAR_CARRY_POS, carry), NEAR_REST_DIR.normalized().lerp(NEAR_CARRY_DIR.normalized(), carry).normalized(),
 			Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)]
@@ -1344,7 +1349,7 @@ func _process(delta: float) -> void:
 	var hs := player.get_horizontal_speed()
 	# Base pose: rest, blending into the low carry as you pick up speed.
 	var carry := smoothstep(player.run_speed * 0.95, player.run_speed * 1.7, hs) if carry_pose else 0.0
-	var trailing := hold == 1 and grip == 0   # (near: the way back to rest bows up to it, not under)
+	var trailing := hold == 1
 	var base := rest_pose(carry)
 	var base_hand: Vector3 = base[0]
 	var base_dir: Vector3 = base[1]
