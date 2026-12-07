@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 0
+key = "bonk"
+aliases = PackedStringArray("boss")
+title = "BONK"
+boss = "BONK"
+boss_scene = "res://scenes/enemies/boss0.tscn"
+menu_note = "tutorial"
+lab_label = "Boss 1 — BONK (tutorial)"
+has_door = true
+door_at = Vector3(0, 0, 81.5)
+door_yaw = 3.141592653589793
+door_exit = 3.0
+door_color = Color(1, 0.5, 0.7, 1)

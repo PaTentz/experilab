@@ -222,8 +222,8 @@ func _park(group: String) -> void:
 
 ## The boss this mode fights, and only that one (the others never load). It goes in
 ## right before the Run, where the scene used to hold the bosses (same update order).
-func _spawn_boss(m: Dictionary) -> void:
-	var path := String(m.get("scene", ""))
+func _spawn_boss(m: ModeInfo) -> void:
+	var path := m.boss_scene
 	if path == "":
 		return
 	if _boss_scene == null or _boss_scene.resource_path != path:
@@ -238,13 +238,15 @@ func _spawn_boss(m: Dictionary) -> void:
 
 ## A boss with an arena of its own (Lab > Game > boss_arenas; off = the classic box for all).
 func _has_own_arena(m: int) -> bool:
-	return Modes.boss_of(m) != "" and not (Modes.get_mode(m).get("arena", []) as Array).is_empty()
+	var info := Modes.get_mode(m)
+	return info.is_boss() and not info.arena().is_empty()
 
 
 ## Which built level this run uses: [name, script path], or [] for the classic arena.
 func level_for(m: Mode, boss_arenas: bool) -> Array:
-	var lv: Array = Modes.get_mode(m).get("arena", [])
-	if Modes.boss_of(m) != "" and not boss_arenas:
+	var info := Modes.get_mode(m)
+	var lv := info.arena()
+	if info.is_boss() and not boss_arenas:
 		return []
 	return lv
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 5
+key = "pique"
+aliases = PackedStringArray("duelist")
+title = "PIQUE"
+boss = "PIQUE"
+boss_scene = "res://scenes/enemies/duelist.tscn"
+menu_note = "duelist, hard"
+lab_label = "Boss 5 — PIQUE (duelist — HARD)"
+arena_name = "Courtyard"
+arena_script = "res://scripts/levels/arenas/courtyard.gd"
+has_door = true
+door_at = Vector3(82, 5, -80.5)
+door_exit = 3.0
+door_color = Color(1, 0.85, 0.3, 1)
+door_gate = true

@@ -112,11 +112,11 @@ func _build() -> void:
 	box.add_child(_label("choose an experiment", 14, Color(0.3, 0.95, 1.0, 0.9)))
 
 	var bests := _bests()
-	for m: Dictionary in Modes.menu_order():   # CIRCUIT first (its doors lead to the bosses), then the Lab order
-		var key := String(m["boss"])   # best times are kept per boss
+	for m in Modes.menu_order():   # CIRCUIT first (its doors lead to the bosses), then the Lab order
+		var key := m.boss   # best times are kept per boss
 		var best: String = _time(float(bests[key])) if key != "" and bests.has(key) else ""
-		var id := int(m["id"])
-		var b := _button("%s   ·   %s" % [m["title"], m["note"]], func() -> void: play(id))
+		var id := m.id
+		var b := _button("%s   ·   %s" % [m.title, m.menu_note], func() -> void: play(id))
 		if best != "":
 			b.text += "      best " + best
 		box.add_child(b)

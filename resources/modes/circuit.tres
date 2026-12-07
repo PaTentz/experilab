@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 6
+key = "circuit"
+title = "CIRCUIT"
+menu_note = "big arena, enemies, every move"
+lab_label = "Circuit (big arena — every move)"
+menu_first = true
+arena_name = "Circuit"
+arena_script = "res://scripts/levels/circuit.gd"

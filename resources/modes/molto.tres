@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 3
+key = "molto"
+title = "MOLTO"
+boss = "MOLTO"
+boss_scene = "res://scenes/enemies/molto.tscn"
+menu_note = "floor is lava"
+lab_label = "Boss 3 — MOLTO (floor is lava)"
+arena_name = "Caldera"
+arena_script = "res://scripts/levels/arenas/caldera.gd"
+has_door = true
+door_at = Vector3(83, 8, 40)
+door_yaw = 3.141592653589793
+door_exit = 3.0
+door_color = Color(1, 0.55, 0.2, 1)

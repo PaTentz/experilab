@@ -242,10 +242,9 @@ func _doors() -> void:
 	block(-48, -7, -27, -47, -1, 37, WALL)
 	block(-77, -7, 36, -47, -1, 37, WALL)
 	block(-76, -1.6, -26, -71, -1.2, -19)
-	for m: Dictionary in Modes.LIST:   # one door per boss, placed by its Modes entry
-		if m.has("door"):
-			var dd: Dictionary = m["door"]
-			_door("Door" + String(m["title"]).capitalize(), m["id"], m["key"], dd["color"], dd["at"], dd["yaw"], dd["exit"], dd.get("gate", false))
+	for m in Modes.LIST:   # one door per boss, placed by its ModeInfo
+		if m.has_door:
+			_door("Door" + m.title.capitalize(), m.id, m.key, m.door_color, m.door_at, m.door_yaw, m.door_exit, m.door_gate)
 
 
 func _door(door_name: String, target: int, label: String, c: Color, at: Vector3, yaw: float, exit := 3.0, needs_four := false) -> Portal:

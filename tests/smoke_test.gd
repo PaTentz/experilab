@@ -2156,22 +2156,30 @@ func _tick_checks(player) -> void:
 func _modes_checks(main) -> void:
 	var ids := {}
 	var bad := []
-	for m: Dictionary in Modes.LIST:
-		if ids.has(m["id"]):
-			bad.append("dup id %d" % m["id"])
-		ids[m["id"]] = true
-		if Modes.id_for_key(m["key"]) != m["id"]:
-			bad.append("key " + m["key"])
-		if m["boss"] != "":
-			var b = (load(m["scene"]) as PackedScene).instantiate()
-			if b.get("boss_name") != m["boss"]:
-				bad.append("%s scene is %s" % [m["boss"], b.get("boss_name")])
+	for m in Modes.LIST:
+		if ids.has(m.id):
+			bad.append("dup id %d" % m.id)
+		ids[m.id] = true
+		if Modes.id_for_key(m.key) != m.id:
+			bad.append("key " + m.key)
+		if m.is_boss():
+			var b = (load(m.boss_scene) as PackedScene).instantiate()
+			if b.get("boss_name") != m.boss:
+				bad.append("%s scene is %s" % [m.boss, b.get("boss_name")])
 			b.free()
-	_check("modes: ids unique, keys find them, each boss scene is that boss", bad.is_empty(), bad)
+		if m.arena_name != "" and not ResourceLoader.exists(m.arena_script):
+			bad.append("%s arena script missing" % m.key)
+	var listed := Modes.LIST.map(func(m: ModeInfo) -> String: return m.resource_path.get_file())
+	for f in DirAccess.get_files_at("res://resources/modes"):
+		f = f.trim_suffix(".remap")   # exported builds list remapped resources
+		if f.ends_with(".tres") and not listed.has(f):
+			bad.append(f + " not in Modes.LIST")
+	_check("modes: ids unique, keys find them, boss scenes and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
 	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "CIRCUIT": 6}
-	var moved := frozen.keys().filter(func(k: String) -> bool: return Run.Mode[k] != frozen[k] or consts.get(k) != frozen[k])
-	_check("modes: saved ids never move (Run.Mode = Modes)", moved.is_empty() and Run.Mode.size() == Modes.LIST.size(), moved)
+	var moved := frozen.keys().filter(func(k: String) -> bool:
+		return Run.Mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
+	_check("modes: saved ids never move (Run.Mode = Modes = the mode files)", moved.is_empty() and Run.Mode.size() == Modes.LIST.size(), moved)
 	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
 	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
 	_check("modes: PIQUE's door waits for the other four", Progress.PIQUE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.PIQUE_NEEDS)
