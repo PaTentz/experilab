@@ -15,6 +15,7 @@ var _text: RichTextLabel
 var _entries: Array[Dictionary] = []
 var _items := {}          ## title -> TreeItem
 var _was_paused := false
+var _hint: Label
 
 
 func _ready() -> void:
@@ -51,6 +52,7 @@ func set_open(open: bool) -> void:
 		if DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
+		_hint.text = "Circle / B to close" if Pad.using_pad else "Tab / Esc to close"
 		_tree.grab_focus()
 		opened.emit()
 	else:
@@ -106,9 +108,9 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
-	var dim := ColorRect.new()
-	dim.color = Color(0.06, 0.03, 0.12, 0.92)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.theme = UiStyle.theme()
+	var dim := UiStyle.backdrop()   # frosted, like the pause menu
+	(dim.material as ShaderMaterial).set_shader_parameter("tint", Color(0.06, 0.03, 0.12, 0.82))
 	_root.add_child(dim)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -131,6 +133,7 @@ func _build() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	var hint := Label.new()
+	_hint = hint
 	hint.text = "Tab / Esc to close"
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER

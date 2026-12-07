@@ -11,6 +11,8 @@ const INK := Color(0.2, 0.05, 0.3)
 var dry_run := false          ## tests: play() picks the mode but doesn't load the game
 var fight_buttons: Array[Button] = []
 var _game_res: Resource      ## the game scene, loaded in the background while you're on the menu
+var blurb: Label             ## says what the focused button is about
+var keys_hint: Label
 
 
 func _ready() -> void:
@@ -48,6 +50,9 @@ func _autoplay() -> void:
 
 
 func _process(_delta: float) -> void:
+	if keys_hint != null:   # in the words of whatever you last touched
+		keys_hint.text = "in a fight:  Options pause  ·  Triangle / Y swap  ·  touchpad lab" if Pad.using_pad \
+			else "in a fight:  Esc pause  ·  Tab codex  ·  F1 lab  ·  H shows every key"
 	# The Lab, codex or settings may have grabbed the mouse; the menu always wants it free.
 	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE and not get_tree().paused:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -78,6 +83,7 @@ func play(mode: int) -> void:
 
 
 func _build() -> void:
+	theme = UiStyle.theme()
 	var bg := TextureRect.new()   # deep purple into night blue
 	var grad := Gradient.new()
 	grad.set_color(0, Color(0.16, 0.06, 0.26))
@@ -94,18 +100,18 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 7)
 	center.add_child(box)
 
-	var title := _label("EXPERILAB", 50, GOLD)
-	title.add_theme_color_override("font_outline_color", INK)
-	title.add_theme_constant_override("outline_size", 16)
-	box.add_child(title)
-	box.add_child(_label("a lab for play: build things, try them, keep what feels good", 15, Color(1, 1, 1, 0.65)))
-	box.add_child(_spacer(12))
-	box.add_child(_label("choose an experiment", 14, Color(0.3, 0.95, 1.0, 0.9)))
+	box.add_child(UiStyle.title("EXPERILAB", 64))
+	box.add_child(UiStyle.line(Quips.pick(Quips.TAGLINES), 16, Color(1, 1, 1, 0.65)))
+	box.add_child(_spacer(14))
+	box.add_child(UiStyle.line("CHOOSE AN EXPERIMENT", 13, Color(UiStyle.CYAN, 0.85)))
 
 	var bests := _bests()
+	blurb = UiStyle.line("", 15, Color(1, 1, 1, 0.8))
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	blurb.custom_minimum_size = Vector2(460, 44)
 	for m in Modes.menu_order():   # CIRCUIT first (its doors lead to the bosses), then the Lab order
 		var key := m.boss   # best times are kept per boss
 		var best: String = _time(float(bests[key])) if key != "" and bests.has(key) else ""
@@ -113,28 +119,36 @@ func _build() -> void:
 		var b := _button("%s   ·   %s" % [m.title, m.menu_note], func() -> void: play(id))
 		if best != "":
 			b.text += "      best " + best
+		var say: String = Quips.mode_blurb(m.title, m.menu_note)
+		var show := func() -> void: blurb.text = say
+		b.focus_entered.connect(show)
+		b.mouse_entered.connect(show)
 		box.add_child(b)
 		fight_buttons.append(b)
+	box.add_child(_spacer(4))
+	box.add_child(blurb)
 
-	box.add_child(_spacer(10))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
 	box.add_child(row)
 	var settings := _button("Settings", _open_settings)
-	settings.custom_minimum_size = Vector2(180, 32)
+	settings.custom_minimum_size = Vector2(223, 38)
+	settings.focus_entered.connect(func() -> void: blurb.text = "sensitivity, controller, screen, sound. the boring but important stuff.")
 	row.add_child(settings)
 	var quit := _button("Quit", func() -> void: get_tree().quit())
-	quit.custom_minimum_size = Vector2(180, 32)
+	quit.custom_minimum_size = Vector2(223, 38)
+	quit.focus_entered.connect(func() -> void: blurb.text = "leave. the bosses will pretend they're not hurt.")
 	row.add_child(quit)
-
-	box.add_child(_label("in a fight:  Esc menu  ·  Tab codex  ·  F1 lab", 12, Color(1, 1, 1, 0.45)))
+	box.add_child(_spacer(6))
+	keys_hint = UiStyle.line("", 13, Color(1, 1, 1, 0.45))
+	box.add_child(keys_hint)
 	# Which build this is, for bug reports.
-	var stamp := _label(Telemetry.build_id(), 14, Color(1, 1, 1, 0.4))
+	var stamp := UiStyle.line(Telemetry.build_id(), 13, Color(1, 1, 1, 0.3))
 	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	stamp.offset_left = -420.0
-	stamp.offset_top = -34.0
+	stamp.offset_top = -32.0
 	stamp.offset_right = -16.0
 	add_child(stamp)
 
@@ -166,8 +180,8 @@ func _label(text: String, size: int, color: Color) -> Label:
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(400, 32)
-	b.add_theme_font_size_override("font_size", 15)
+	b.custom_minimum_size = Vector2(460, 38)
+	b.add_theme_font_size_override("font_size", 16)
 	b.pressed.connect(action)
 	return b
 

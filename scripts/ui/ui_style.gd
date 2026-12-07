@@ -1,0 +1,102 @@
+class_name UiStyle
+## One look for every menu (main menu, pause, settings, codex): rounded dark-glass buttons
+## that light up gold when hovered or focused (mouse and controller look the same), and a
+## frosted backdrop that blurs the game behind a menu instead of just dimming it.
+
+const GOLD := Color(1.0, 0.85, 0.3)
+const INK := Color(0.2, 0.05, 0.3)
+const CYAN := Color(0.3, 0.95, 1.0)
+const DIM_TEXT := Color(1, 1, 1, 0.55)
+
+static var _theme: Theme
+
+
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	t.set_stylebox("normal", "Button", _box(Color(0.1, 0.06, 0.18, 0.82), Color(1, 1, 1, 0.08), 1))
+	t.set_stylebox("hover", "Button", _box(Color(0.22, 0.14, 0.34, 0.92), Color(1, 1, 1, 0.25), 1))   # hover: lighter; focus: gold (the one Enter / Cross presses)
+	t.set_stylebox("pressed", "Button", _box(Color(0.32, 0.2, 0.08, 0.95), GOLD, 2))
+	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), GOLD, 2))
+	t.set_stylebox("hover_pressed", "Button", _box(Color(0.32, 0.2, 0.08, 0.95), GOLD, 2))
+	t.set_stylebox("disabled", "Button", _box(Color(0.1, 0.06, 0.18, 0.5), Color(1, 1, 1, 0.04), 1))
+	t.set_color("font_color", "Button", Color(1, 1, 1, 0.88))
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_focus_color", "Button", GOLD)
+	t.set_color("font_pressed_color", "Button", Color.WHITE)
+	t.set_color("font_hover_pressed_color", "Button", Color.WHITE)
+	t.set_font_size("font_size", "Button", 17)
+	t.set_font_size("font_size", "Label", 16)
+	# Check buttons and sliders keep their own looks, just a gold focus ring.
+	t.set_stylebox("focus", "CheckButton", _box(Color(0, 0, 0, 0), GOLD, 2))
+	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), Color(GOLD, 0.8), 1))
+	t.set_stylebox("slider", "HSlider", _box(Color(1, 1, 1, 0.14), Color(0, 0, 0, 0), 0, 3))
+	t.set_stylebox("grabber_area", "HSlider", _box(Color(GOLD, 0.75), Color(0, 0, 0, 0), 0, 3))
+	t.set_stylebox("grabber_area_highlight", "HSlider", _box(GOLD, Color(0, 0, 0, 0), 0, 3))
+	_theme = t
+	return t
+
+
+static func _box(bg: Color, border: Color, bw: int, radius := 8) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 5
+	s.content_margin_bottom = 5
+	s.anti_aliasing = true
+	return s
+
+
+const BLUR_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen: hint_screen_texture, filter_linear_mipmap;
+uniform vec4 tint: source_color = vec4(0.08, 0.04, 0.14, 0.62);
+uniform float lod = 2.6;
+void fragment() {
+	vec3 c = textureLod(screen, SCREEN_UV, lod).rgb;
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.35);   // a bit washed out: the menu is the star
+	COLOR = vec4(mix(c, tint.rgb, tint.a), 1.0);
+}
+"""
+static var _blur: Shader
+
+
+## Full-screen frosted glass: the game behind, blurred and tinted.
+static func backdrop() -> ColorRect:
+	if _blur == null:
+		_blur = Shader.new()
+		_blur.code = BLUR_SHADER
+	var r := ColorRect.new()
+	var m := ShaderMaterial.new()
+	m.shader = _blur
+	r.material = m
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_STOP
+	return r
+
+
+## A big gold title with the ink outline.
+static func title(text: String, size := 50) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", GOLD)
+	l.add_theme_color_override("font_outline_color", INK)
+	l.add_theme_constant_override("outline_size", maxi(size / 4, 8))
+	return l
+
+
+## A small line of text (hints, quips).
+static func line(text: String, size := 14, color := DIM_TEXT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l

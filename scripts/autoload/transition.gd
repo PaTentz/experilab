@@ -40,7 +40,7 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.text = "loading…"
 	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_label.offset_left = -220.0
+	_label.offset_left = -520.0
 	_label.offset_top = -56.0
 	_label.offset_right = -32.0
 	_label.offset_bottom = -28.0
@@ -61,6 +61,7 @@ func go(path: String = "") -> void:
 	_target = path
 	if busy():
 		return   # already on the way: the newest target wins
+	_label.text = Quips.pick(Quips.LOADING)   # something to read in the dark
 	if not enabled or (DisplayServer.get_name() == "headless" and not force_fades):
 		_swap()
 		finished.emit()

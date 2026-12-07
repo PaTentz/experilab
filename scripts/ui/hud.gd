@@ -65,6 +65,10 @@ func _ready() -> void:
 
 ## Controls line follows the current sprint setting (changeable live in the Dev Lab).
 ## H folds it to a one-word reminder (remembered, like Lab groups).
+var _low_line := ""   ## the low-health line, picked once per scare
+var _help_pad := false
+
+
 func _update_help() -> void:
 	if hints_folded():
 		help_label.text = "H  show keys"
@@ -78,6 +82,18 @@ func _update_help() -> void:
 	var attack := "LMB shoot%s · R reload" % aim
 	if player != null and player.gun.weapon == Gun.SWORD:
 		attack = "LMB slash · RMB guard"
+	_help_pad = Pad.using_pad
+	if Pad.using_pad:   # a controller: its own buttons
+		var parry_first: bool = Pad.layout == 1
+		help_label.text = "L stick move · Cross jump · %s · %s · R2 %s · L2 %s · L1 hook · %s · Square reload/use\n" % [
+			"R3 slide/slam" if parry_first else "Circle slide/slam", "Circle dash" if parry_first else "R1 dash",
+			"slash" if player != null and player.gun.weapon == Gun.SWORD else "shoot", "guard" if player != null and player.gun.weapon == Gun.SWORD else "aim",
+			"R1 punch/parry" if parry_first else "R3 punch/parry"] \
+			+ "Triangle last weapon (hold: wheel) · D-pad pick · Options pause · Create mark · touchpad lab · H hide this"
+		help_label.add_theme_font_size_override("font_size", 11)
+		help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_place_help(true)
+		return
 	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
 	var ab := " · F2 A/B" if Lab.ab_slot() != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
@@ -129,6 +145,8 @@ func _update_kills() -> void:
 
 
 func _process(delta: float) -> void:
+	if _help_pad != Pad.using_pad and player != null:   # switched mouse <-> controller: its keys
+		_update_help()
 	_hit = maxf(_hit - delta * 5.0, 0.0)
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	_parry = maxf(_parry - delta * 2.5, 0.0)
@@ -327,6 +345,18 @@ func _draw() -> void:
 		draw_rect(bar.grow(2.0), outline)
 		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+		var hfont := get_theme_default_font()   # the number, and a word of encouragement when it's low
+		var hp_txt := "%d" % ceili(player.health)
+		draw_string_outline(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
+		draw_string(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hp_col)
+		if frac <= 0.25 and frac > 0.0:
+			if _low_line == "":
+				_low_line = Quips.pick(Quips.LOW_HP)
+			var la := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
+			draw_string_outline(hfont, Vector2(bar.position.x, bar.position.y - 8.0), _low_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
+			draw_string(hfont, Vector2(bar.position.x, bar.position.y - 8.0), _low_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.35, 0.4, la))
+		elif frac > 0.4:
+			_low_line = ""
 		if player.souls_rules:
 			_draw_heals(bar, outline)
 

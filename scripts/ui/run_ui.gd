@@ -6,6 +6,8 @@ const OUTLINE := Color(0, 0, 0, 0.85)
 
 var _run: Run
 var _chip := 1.0          ## trailing white "damage chip" on the boss bar
+var _said_for := -1       ## run state the lines below were picked for (picked once, no flicker)
+var _said: Array[String] = ["", ""]   ## [headline or "get ready" line, roast / win line]
 var _shown_frac := 1.0
 
 
@@ -106,10 +108,14 @@ func _draw() -> void:
 	if not (ended and _run.end_summary):   # small, top-left corner: out of the way
 		_text(font, Vector2(24.0, 32.0), clock, 17, Color(1, 1, 1, 0.85))
 		if _run.best >= 0.0:
-			_text(font, Vector2(24.0, 50.0), "best " + Run.format_time(_run.best), 12, Color(1, 1, 1, 0.55))
+			_text(font, Vector2(24.0, 52.0), "best " + Run.format_time(_run.best), 14, Color(1.0, 0.85, 0.3, 0.9))
 
 	if not ended:
 		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 24.0, bar.size.x, 9.0))
+
+	if int(_run.state) != _said_for:
+		_said_for = int(_run.state)
+		_pick_lines()
 
 	# --- countdown
 	if _run.state == Run.State.WARMUP:
@@ -117,13 +123,13 @@ func _draw() -> void:
 		var t := "%d" % n if n > 0 else "GO!"
 		var s := 120.0 + 40.0 * fmod(_run.warmup_left, 1.0)
 		_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), Color(1.0, 0.85, 0.3))
-		_text_c(font, Vector2(cx, size.y * 0.42 - 130), "get ready", 20, Color(1, 1, 1, 0.8))
+		_text_c(font, Vector2(cx, size.y * 0.42 - 130), _said[0], 22, Color(1, 1, 1, 0.85))
 
 	# --- end screen
 	if _run.state == Run.State.WON or _run.state == Run.State.LOST:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 if not _run.end_summary else 0.55))
 		var won := _run.state == Run.State.WON
-		var title := "%s DOWN!" % _run.boss_label() if won else "YOU GOT BONKED"
+		var title: String = "%s DOWN!" % _run.boss_label() if won else _said[0]
 		var col := Color(1.0, 0.85, 0.3) if won else Color(1.0, 0.35, 0.45)
 		var top := size.y * (0.2 if _run.end_summary else 0.38)
 		_text_c(font, Vector2(cx, top), title, 46 if _run.end_summary else 72, col)
@@ -131,19 +137,32 @@ func _draw() -> void:
 		if won:
 			sub = Run.format_time(_run.time)
 			if _run.new_best:
-				sub += " · new best!"
+				sub += " · " + _said[1]
 			elif _run.best >= 0.0:
 				sub += " · best " + Run.format_time(_run.best)
 			if _run.tweaked:
 				sub += " · tweaked in the Lab, no best"
 		else:
 			sub = "boss had %d%% left · %s" % [int(round(_shown_frac * 100.0)), Run.format_time(_run.time)]
+		_text_c(font, Vector2(cx, top + 66), _said[1] if not (won and _run.new_best) else "", 18, Color(1.0, 0.85, 0.3, 0.95) if won else Color(1, 1, 1, 0.75))
 		_text_c(font, Vector2(cx, top + 36), sub, 17, Color(0.4, 1.0, 0.6) if won and _run.new_best else Color.WHITE)
 		var next_y := top + 130.0
 		if _run.end_summary:
 			next_y = _draw_summary(font, Vector2(cx, _summary_top())) + 28.0
 		if _run._end_t >= _run.end_restart_delay:
-			_text_c(font, Vector2(cx, next_y), "space / click to go again  ·  click a title to fold it", 14, Color(1, 1, 1, 0.8))
+			_text_c(font, Vector2(cx, next_y), ("Cross / A to go again" if Pad.using_pad else "space / click to go again  ·  click a title to fold it"), 15, Color(1, 1, 1, 0.85))
+
+
+## The lines for this moment, picked once: a "get ready" line; a death title and a roast
+## sized to how much the boss had left; a win line.
+func _pick_lines() -> void:
+	match _run.state:
+		Run.State.WARMUP:
+			_said = [Quips.pick(Quips.GET_READY), ""]
+		Run.State.LOST:
+			_said = [Quips.death_title(_run.boss_label()), Quips.roast(_shown_frac)]
+		Run.State.WON:
+			_said = ["", Quips.pick(Quips.NEW_BEST) if _run.new_best else Quips.pick(Quips.WIN)]
 
 
 ## Summary rows: [label, value, note], ["#", title, section] or ["~", free text].
@@ -162,7 +181,7 @@ func summary_rows() -> Array:
 	var hurt := []
 	var hs := s.hurt_sorted()
 	if hs.is_empty():
-		hurt.append(["~", "nothing. clean run!"])
+		hurt.append(["~", "nothing. not one scratch. show-off."])
 	for h: Array in hs:
 		hurt.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
 	sections.append(["what hurt you", hurt])
@@ -199,10 +218,10 @@ func toggle_section(section: String) -> void:
 	_scroll = clampf(_scroll, 0.0, summary_scroll_max(_summary_top()))
 
 
-const S_LINE := 16.0
+const S_LINE := 21.0
 const S_GAP := 6.0      ## extra space above a section header
-const S_COL := 150.0    ## value column (right edge)
-const S_PAD := 8.0
+const S_COL := 190.0    ## value column (right edge)
+const S_PAD := 12.0
 var _scroll := 0.0
 var _scroll_max := 0.0
 var _hdr_rects := {}   ## section -> its title's clickable rect (set while drawing)
@@ -232,7 +251,7 @@ func _summary_view_h(top: float) -> float:
 
 
 func _summary_top() -> float:
-	return size.y * 0.2 + 58.0
+	return size.y * 0.2 + 96.0
 
 
 func scroll_summary(px: float) -> void:
@@ -284,12 +303,12 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 	_scroll = clampf(_scroll, 0.0, _scroll_max)
 	_hdr_rects.clear()
 	var mouse := get_local_mouse_position()
-	var w := 330.0   # grows to fit the widest line
+	var w := 440.0   # grows to fit the widest line
 	for r: Array in rows:
 		if r[0] == "~":
-			w = maxf(w, font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 40.0)
+			w = maxf(w, font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 40.0)
 		elif r[0] != "#":
-			w = maxf(w, S_COL + 52.0 + font.get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+			w = maxf(w, S_COL + 60.0 + font.get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 	var box := Rect2(at.x - w * 0.5, at.y, w, view + S_PAD * 2.0)
 	draw_rect(box, Color(0.05, 0.03, 0.1, 0.86))
 	var x0 := box.position.x + 14.0
@@ -306,14 +325,14 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 			var hov := hr.has_point(mouse) and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 			if hov:
 				draw_rect(hr, Color(1, 1, 1, 0.06))
-			_plain(font, Vector2(x0, y), r[1], 10, Color(1.0, 0.92, 0.6) if hov else Color(1.0, 0.85, 0.3, 0.9))
+			_plain(font, Vector2(x0, y), r[1], 14, Color(1.0, 0.92, 0.6) if hov else Color(1.0, 0.85, 0.3, 0.9))
 		elif r[0] == "~":
-			_plain(font, Vector2(x0 + 6.0, y), r[1], 11, Color(1, 1, 1, 0.85))
+			_plain(font, Vector2(x0 + 6.0, y), r[1], 14, Color(1, 1, 1, 0.85))
 		else:
-			_plain(font, Vector2(x0 + 6.0, y), r[0], 12, Color(1, 1, 1, 0.9))
-			var vw := font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			_plain(font, Vector2(x0 + S_COL - vw, y), r[1], 12, Color.WHITE)
-			_plain(font, Vector2(x0 + S_COL + 14.0, y), r[2], 10, dim)
+			_plain(font, Vector2(x0 + 6.0, y), r[0], 15, Color(1, 1, 1, 0.9))
+			var vw := font.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			_plain(font, Vector2(x0 + S_COL - vw, y), r[1], 15, Color.WHITE)
+			_plain(font, Vector2(x0 + S_COL + 14.0, y), r[2], 13, dim)
 	if _scroll_max > 0.0:   # thin scrollbar + a hint
 		var track := Rect2(box.end.x - 6.0, box.position.y + S_PAD, 2.0, view)
 		draw_rect(track, Color(1, 1, 1, 0.12))
@@ -321,8 +340,8 @@ func _draw_summary(font: Font, at: Vector2) -> float:
 		var ty := track.position.y + (view - th) * (_scroll / _scroll_max)
 		draw_rect(Rect2(track.position.x - 1.0, ty, 4.0, th), Color(1, 1, 1, 0.55))
 		var hint := "mouse wheel / arrows: more" if _scroll < _scroll_max else "mouse wheel / arrows: back up"
-		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		_plain(font, Vector2(box.end.x - 14.0 - hw, box.end.y + 12.0), hint, 9, Color(1, 1, 1, 0.5))
+		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		_plain(font, Vector2(box.end.x - 14.0 - hw, box.end.y + 16.0), hint, 12, Color(1, 1, 1, 0.5))
 	return box.end.y
 
 
