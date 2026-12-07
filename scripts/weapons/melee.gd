@@ -105,7 +105,7 @@ func _sweep() -> void:
 		parried.emit(count)
 
 	# Punch enemies (once each per punch)
-	for t: Node in Combat.enemies(get_tree()):
+	for t: Node in Combat.hittables(get_tree()):
 		if _hit_this_punch.has(t) or not Combat.is_alive(t):
 			continue
 		var closest := Combat.closest_point(t, eye)

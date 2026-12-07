@@ -98,6 +98,7 @@ const BANK := {
 	"mark": ["ui", 0.0, {"w": "sine", "f0": 1200.0, "dur": 0.05, "vol": 0.25}, {"w": "sine", "f0": 1600.0, "dur": 0.06, "vol": 0.25, "d": 0.06}],
 	# NPCs (the talk panel and the Real Estate Consultant)
 	"blip": ["ui", 0.045, {"w": "square", "f0": 520.0, "f1": 470.0, "dur": 0.03, "vol": 0.09}],
+	"oof": ["boss", 0.0, {"w": "sine", "f0": 260.0, "f1": 140.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.15}],
 	"squeak": ["boss", 0.0, {"w": "sine", "f0": 1300.0, "f1": 2300.0, "dur": 0.16, "vol": 0.3, "vib": 32.0, "vd": 0.06}, {"w": "sine", "f0": 2300.0, "f1": 1700.0, "dur": 0.12, "vol": 0.2, "d": 0.14}],
 	"title_up": ["ui", 0.0, {"w": "square", "f0": 392.0, "dur": 0.1, "vol": 0.2}, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.2, "d": 0.1}, {"w": "saw", "f0": 659.0, "f1": 520.0, "dur": 0.5, "vol": 0.2, "d": 0.2, "vib": 7.0, "vd": 0.04}],
 }

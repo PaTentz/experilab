@@ -751,7 +751,7 @@ func _slam_land(fall: float) -> void:
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
 	Fx.shake(0.35 * power)
 	camera.land_impulse(fall * 0.6)
-	for t: Node in Combat.enemies(get_tree()):
+	for t: Node in Combat.hittables(get_tree()):
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
 		if d <= slam_radius and Combat.is_alive(t):
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)

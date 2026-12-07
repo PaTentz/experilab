@@ -11,6 +11,14 @@ static func enemies(tree: SceneTree) -> Array[Node]:
 	return tree.get_nodes_in_group("enemies")
 
 
+## What a punch, cut or slam lands on: the enemies, plus things that only react to being hit
+## (group "hittable": the Consultant). Lunges, aim assist and the threat reader stay on enemies.
+static func hittables(tree: SceneTree) -> Array[Node]:
+	var out := enemies(tree)
+	out.append_array(tree.get_nodes_in_group("hittable"))
+	return out
+
+
 ## [segment start, segment end, radius] in world space.
 static func hit_capsule(enemy: Node) -> Array:
 	if enemy.has_method("get_hit_capsule"):

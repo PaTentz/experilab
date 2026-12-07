@@ -3956,6 +3956,65 @@ func _consultant_checks() -> void:
 	await _frames(6)
 	_check("consultant: barks as you pass; a look doesn't scare him, a shot past him does (ducks + a line)", barked and looked and c.mind.flinches > f0 and c._flinch_t > 0.0 and c._bark.visible, [barked, c.mind.flinches, c._bark.text])
 	c.barks = false
+	# Getting hit: a real shot and a real punch land on him (no damage), every weapon its
+	# own reaction + line, a shotgun blast is one reaction, he escalates, then brings it up.
+	c.reads_attacks = false
+	c.mind.from_dict({})
+	c._hide_bark()
+	c._flinch_t = 0.0
+	await _frames(30)
+	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	await _frames(4)
+	_aim_at(player, c.global_position + Vector3.UP * 1.3)
+	await _frames(2)
+	player.gun.shoot()
+	await _frames(3)
+	var shot_line: String = c._bark.text
+	var shot_ok: bool = c.mind.hits == 1 and c._bark.visible and c._jolt_v.length() + c._jolt.length() > 0.01
+	_put(player, c.global_position + c.global_basis.z * -1.6 + Vector3(0, 0.05, 0))
+	await _frames(4)
+	_aim_at(player, c.global_position + Vector3.UP * 1.3)
+	await _frames(2)
+	player.melee.punch()
+	for i in 30:
+		await physics_frame
+		if c.mind.hits > 1:
+			break
+	_check("consultant: a real rifle shot and a real punch land on him (a line, a jolt, no damage)", shot_ok and c.mind.hits == 2, [c.mind.hits, shot_line])
+	var heard := {}
+	var lines := {}
+	for kind: String in ["bullet", "shotgun", "rail", "punch", "hook", "sword", "slam"]:
+		var l = await root.get_node("DialogueManager").get_next_dialogue_line(c.dialogue, "hit_" + kind, [{"him": c.mind}])
+		lines[kind] = l != null and l.text != ""
+	c._streak = 0
+	c._streak_t = 0.0
+	c._tier = 0
+	c._line_t = 99.0
+	var h0: int = c.mind.hits
+	c.hit("rail", c.global_position)
+	var spun: bool = c._spin > 6.0
+	c.hit("rail", c.global_position)   # the same frame (a pellet of the same blast): one reaction
+	var one: bool = c.mind.hits == h0 + 1
+	await physics_frame
+	c.hit("slam", c.global_position)
+	var hopped: bool = c._hop_v > 0.0
+	await physics_frame
+	c.hit("sword", c.global_position)
+	var tie: bool = c._tie.scale.y < 0.9
+	for i in c.meltdown_at:
+		await physics_frame
+		c.hit("bullet", c.global_position + Vector3.LEFT)
+	await _frames(3)
+	var melt: bool = c._tier == 2 and c._bark.visible
+	_check("consultant: each weapon its own lines + move (rail spins, slam hops, sword shortens the tie), one blast = one hit, keeps going = meltdown",
+		not lines.values().has(false) and spun and one and hopped and tie and melt, [lines, spun, one, hopped, tie, c._tier, c._bark.text])
+	c.mind.talks = 3   # (not the first-meeting intro)
+	c.interact(player)
+	var hurt_line: String = await _hear(talk)
+	_check("consultant: next talk he brings up the hits (then forgives you)", (hurt_line.to_lower().contains("hit") or hurt_line.contains("shot")) and c.mind.hurt == 0, [hurt_line.left(120), c.mind.hurt])
+	talk.stop(true)
+	await process_frame
+	_check("consultant: ...and the tie's back after the talk", c._tie.scale.y == 1.0)
 	Progress.npcs.erase("consultant")
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)

@@ -11,7 +11,10 @@ extends StaticBody3D
 ##   - fire near him, charge the rail at him, swing near him, dash at him: he squeaks and
 ##     ducks behind the desk (a plain aim doesn't count: you look at him to talk)
 ##     (a ThreatSense, like the enemies that read you; he only flinches)
-##   - enemies don't appear near his booth (quiet_radius), and nothing hurts him
+##   - hit him with anything and he reacts (each weapon its own way: a jolt, a spin, a hop,
+##     a shorter tie) with a line for it; keep going and he loses it. Nothing hurts him, and
+##     next time you talk he brings it up (then forgives you)
+##   - enemies don't appear near his booth (quiet_radius)
 ## What he remembers is saved (Progress.npcs).
 
 signal cue(sound: StringName)   ## a sound to play here (Sfx)
@@ -39,6 +42,13 @@ const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
 @export var read_cooldown := 2.5       ## seconds before he can flinch again
 @export var flinch_time := 1.4         ## how long he hides behind the desk
 
+@export_group("Hits")
+@export var hit_reactions := true      ## he reacts when you shoot, punch, cut or slam him (off: he takes it like a wall)
+@export var line_every := 1.2          ## a new line over his head at most this often while you keep hitting him, in seconds
+@export var streak_at := 4             ## after this many hits in a row he starts begging (a "time out" line)
+@export var meltdown_at := 9           ## ...and after this many he falls apart completely
+@export var streak_reset := 5.0        ## seconds without a hit before the count starts over
+
 @export_group("Booth")
 @export var quiet_radius := 35.0       ## no enemy appears within this many metres of his booth
 
@@ -59,6 +69,20 @@ var _bark_cd := 3.0
 var _flinch_t := 0.0
 var _player: Node3D
 var _fetching := false
+var _say_id := 0
+var _hit_frame := -1        ## the physics frame he last reacted on (a shotgun blast = one reaction)
+var _streak := 0
+var _streak_t := 0.0
+var _line_t := 0.0         ## seconds since the last hit line
+var _tier := 0             ## 0 one weapon, 1 streak, 2 meltdown
+var _jolt := Vector3.ZERO  ## knocked tilt (radians), springs back
+var _jolt_v := Vector3.ZERO
+var _spin := 0.0           ## a turn left to spin (rail, hook)
+var _hop := 0.0            ## height off the ground (slam)
+var _hop_v := 0.0
+var _duck := 0.0
+var _tie: MeshInstance3D
+var _hitbox: CollisionShape3D
 
 
 func _ready() -> void:
@@ -66,6 +90,7 @@ func _ready() -> void:
 	add_to_group("npcs")
 	add_to_group("threat_watchers")
 	add_to_group("quiet_zones")
+	add_to_group("hittable")   # punches, cuts and slams land on him (Combat.hittables)
 	collision_layer = 1
 	collision_mask = 0
 	dialogue = load(DIALOGUE_PATH) as DialogueResource
@@ -114,6 +139,7 @@ func _on_talk_ended(walked_off: bool) -> void:
 		return
 	talking = false
 	mind.end(_now())
+	_grow_tie()
 	_bark_cd = bark_every
 	_save()
 	Telemetry.log_event("npc_talk_end", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "walked_off": walked_off})
@@ -170,12 +196,124 @@ func get_hit_capsule() -> Array:
 	return [base + Vector3.UP * 0.6, base + Vector3.UP * 1.6, 0.6]
 
 
+# ---------------------------------------------------------------- getting hit
+
+## A bullet, a pellet, a rail beam or a slam. Nothing hurts him (damage 0).
+func take_hit(_amount: float, at: Vector3) -> HitResult:
+	var p := _player_node()
+	var kind := "bullet"
+	if p != null and int(p.get("last_slam_frame")) == Engine.get_physics_frames():
+		kind = "slam"
+	elif p != null and p.get("gun") != null:
+		match int(p.gun.weapon):
+			Gun.SHOTGUN:
+				kind = "shotgun"
+			Gun.RAIL:
+				kind = "rail"
+	hit(kind, at)
+	return HitResult.new()
+
+
+## A punch, or a sword cut (the sword calls this too).
+func take_punch(_amount: float, at: Vector3) -> HitResult:
+	var p := _player_node()
+	var sword := p != null and p.get("gun") != null and int(p.gun.weapon) == Gun.SWORD
+	hit("sword" if sword else "punch", at)
+	return HitResult.new()
+
+
+## Hooked and punched on arrival (or a grapple strike).
+func take_hook_punch(_amount: float, at: Vector3) -> HitResult:
+	hit("hook", at)
+	return HitResult.new()
+
+
+## React to a hit: kind is bullet, shotgun, rail, punch, hook, sword or slam.
+## Every hit moves him; a line shows at most every line_every seconds (or when he gets
+## more upset). Pellets of one blast (same physics frame) are one reaction.
+func hit(kind: String, at: Vector3) -> void:
+	if not hit_reactions or talking:
+		return
+	var frame := Engine.get_physics_frames()
+	if frame == _hit_frame:
+		return
+	_hit_frame = frame
+	_streak += 1
+	_streak_t = streak_reset
+	mind.got_hit()
+	var away := global_position - at
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else global_basis.z
+	var local := global_basis.inverse() * away   # which way he gets knocked, in his own space
+	var push := 0.25
+	match kind:
+		"shotgun":
+			push = 0.55
+		"rail":
+			_spin += TAU
+			push = 0.3
+		"punch":
+			push = 0.6
+		"hook":
+			_spin += TAU
+			push = 0.8
+		"sword":
+			push = 0.35
+			_tie.scale.y = maxf(_tie.scale.y * 0.7, 0.15)   # shorter every cut
+			_tie.position.y = 1.24 - 0.19 * _tie.scale.y
+		"slam":
+			_hop_v = 6.0
+			push = 0.2
+	_jolt_v += Vector3(local.z, 0.0, -local.x) * push * 14.0   # tips away from the hit
+	_flinch_t = 0.0   # he stands back up to complain
+	cue.emit(&"oof" if kind in ["punch", "hook", "slam"] else &"squeak")
+	var tier := 2 if _streak >= meltdown_at else (1 if _streak >= streak_at else 0)
+	Telemetry.log_event("npc_hit", {"npc": ID, "kind": kind, "streak": _streak})
+	if _line_t >= line_every or tier > _tier or not _bark.visible:
+		_tier = tier
+		_line_t = 0.0
+		_say_from(["hit_" + kind, "hit_streak", "hit_meltdown"][tier], bark_time, true)
+
+
+func _player_node() -> Node:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+	return _player
+
+
+## The jolt springs back, the spin finishes, the hop lands.
+func _tick_hits(delta: float) -> void:
+	_line_t += delta
+	if _streak_t > 0.0:
+		_streak_t -= delta
+		if _streak_t <= 0.0:
+			_streak = 0
+			_tier = 0
+			_save()   # (once he's calmed down, not every pellet)
+	_jolt_v += (-_jolt * 160.0 - _jolt_v * 9.0) * delta   # a wobbly spring
+	_jolt += _jolt_v * delta
+	_jolt = _jolt.limit_length(0.9)
+	if _spin > 0.0:
+		var step := minf(_spin, 16.0 * delta)
+		_spin -= step
+		_body.rotation.y = wrapf(_body.rotation.y + step, -PI, PI)
+	else:
+		_body.rotation.y = lerp_angle(_body.rotation.y, 0.0, 1.0 - exp(-10.0 * delta))
+	_body.rotation.x = _jolt.x
+	_body.rotation.z = _jolt.z
+	_hop_v -= 22.0 * delta
+	_hop = maxf(_hop + _hop_v * delta, 0.0)
+	if _hop <= 0.0:
+		_hop_v = 0.0
+
+
 # ---------------------------------------------------------------- barks
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	_flinch_t = maxf(_flinch_t - delta, 0.0)
+	_tick_hits(delta)
 	_bark_cd -= delta
 	if _bark_t > 0.0:
 		_bark_t -= delta
@@ -190,11 +328,16 @@ func _physics_process(delta: float) -> void:
 
 
 ## Show a line from a cue of his dialogue over his head (barks, flinches).
-func _say_from(cue_name: String, time: float) -> void:
-	if _fetching:
+## force: say it even if another line is on its way (that one is dropped).
+func _say_from(cue_name: String, time: float, force := false) -> void:
+	if _fetching and not force:
 		return
 	_fetching = true
+	_say_id += 1
+	var id := _say_id
 	var l: DialogueLine = await DialogueManager.get_next_dialogue_line(dialogue, cue_name, [{"him": mind}])
+	if id != _say_id:
+		return   # a newer line took over
 	_fetching = false
 	if l == null or not is_inside_tree():
 		return
@@ -213,7 +356,9 @@ func _hide_bark() -> void:
 func _animate(delta: float) -> void:
 	# Ducks behind the desk while flinching; otherwise stands tall and puffs up a little.
 	var duck := 1.0 if _flinch_t > 0.0 else 0.0
-	_body.position.y = lerpf(_body.position.y, -1.0 * duck, 1.0 - exp(-18.0 * delta))
+	_duck = lerpf(_duck, -1.0 * duck, 1.0 - exp(-18.0 * delta))
+	_body.position.y = _duck + _hop
+	_hitbox.position.y = _body.position.y + 1.05 * SIZE   # his body moves with him (ducked: only the head shows)
 	var t := Time.get_ticks_msec() * 0.001
 	_body.scale = Vector3(SIZE, SIZE * (1.0 + (0.0 if duck > 0.0 else sin(t * 1.6) * 0.015)), SIZE)   # breathing (puffing up)
 	# Looks at you when you're close.
@@ -232,6 +377,13 @@ func _build() -> void:
 	col.shape = shape
 	col.position = Vector3(0, 0.425, -0.75)
 	add_child(col)
+	_hitbox = CollisionShape3D.new()   # him (bullets hit him, not just the desk); follows him in _animate
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.38 * SIZE
+	cap.height = 2.0 * SIZE
+	_hitbox.shape = cap
+	_hitbox.position = Vector3(0, 1.05 * SIZE, 0)
+	add_child(_hitbox)
 	_visual = Node3D.new()
 	add_child(_visual)
 	var suit := _mat(Color(0.18, 0.2, 0.32))
@@ -267,7 +419,7 @@ func _build() -> void:
 		_box(_body, Vector3(0.16, 0.7, 0.18), Vector3(x, 0.35, 0), suit)
 	_box(_body, Vector3(0.55, 0.65, 0.32), Vector3(0, 1.0, 0), suit)
 	_box(_body, Vector3(0.2, 0.5, 0.02), Vector3(0, 1.05, -0.17), shirt)
-	_box(_body, Vector3(0.08, 0.38, 0.02), Vector3(0, 1.05, -0.185), _mat(Color(0.85, 0.15, 0.2)))   # the tie
+	_tie = _box(_body, Vector3(0.08, 0.38, 0.02), Vector3(0, 1.05, -0.185), _mat(Color(0.85, 0.15, 0.2)))   # the tie (sword cuts shorten it)
 	for side: float in [-1.0, 1.0]:
 		var m := Node3D.new()   # shoulder + arm, scaled as a block (they deflate)
 		m.position = Vector3(side * 0.3, 1.28, 0)
@@ -322,3 +474,9 @@ func _mat(c: Color, rough := 0.85) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.roughness = rough
 	return m
+
+
+## After a talk his tie is back to full length (he says he's growing it out).
+func _grow_tie() -> void:
+	_tie.scale.y = 1.0
+	_tie.position.y = 1.05

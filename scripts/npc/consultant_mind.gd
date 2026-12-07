@@ -61,6 +61,8 @@ var doubt := 0             ## good pushes toward the next title (phase 1)
 var talks := 0
 var dodges := 0            ## times he's dodged telling you his name
 var flinches := 0
+var hits := 0               ## times you've hit him, ever
+var hurt := 0               ## ...since you last talked (he brings it up, then forgives you)
 var topics := {}           ## topic -> times talked about
 var walked_off := false    ## you left the last talk in the middle
 var last_talk := 0.0       ## unix seconds of the last talk
@@ -180,6 +182,17 @@ func long_gone() -> bool:
 	return away > 3600.0 * 6.0
 
 
+## You hit him (any weapon).
+func got_hit() -> void:
+	hits += 1
+	hurt += 1
+
+
+## He's brought it up: water under the bridge (he lives under a bridge now, maybe).
+func forgive() -> void:
+	hurt = 0
+
+
 func first_time() -> bool:
 	return talks <= 1
 
@@ -222,7 +235,7 @@ func end(now: float) -> void:
 
 func to_dict() -> Dictionary:
 	return {"title": title_i, "rapport": rapport, "doubt": doubt, "talks": talks, "dodges": dodges,
-		"flinches": flinches, "topics": topics, "walked_off": walked_off, "last_talk": last_talk}
+		"flinches": flinches, "hits": hits, "hurt": hurt, "topics": topics, "walked_off": walked_off, "last_talk": last_talk}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -232,6 +245,8 @@ func from_dict(d: Dictionary) -> void:
 	talks = int(d.get("talks", 0))
 	dodges = int(d.get("dodges", 0))
 	flinches = int(d.get("flinches", 0))
+	hits = int(d.get("hits", 0))
+	hurt = int(d.get("hurt", 0))
 	topics = (d.get("topics", {}) as Dictionary).duplicate() if d.get("topics") is Dictionary else {}
 	walked_off = bool(d.get("walked_off", false))
 	last_talk = float(d.get("last_talk", 0.0))

@@ -25,6 +25,8 @@ if him.first_time()
 # ------------------------------------------------------------------ greetings
 
 ~ greet
+if him.hurt > 0
+	=>< hurt_news
 if him.walked_off
 	% {{him.title()}}: You just walked off last time. Mid-sentence. I finished the sentence alone. It was a great sentence.
 	% {{him.title()}}: Last time you left in the middle. Power move. I respect it. I hate it. I respect it.
@@ -569,3 +571,96 @@ else
 % I sneezed. Downwards.
 % That's not a scream. That's my ringtone.
 => END
+
+# ---------------------------------------------------------------- getting hit
+# Barks over his head when you hit him (any weapon; nothing hurts him). One pool per
+# weapon, then two pools for when you just keep going (hit_streak, then hit_meltdown).
+
+~ hit_bullet
+% Ow. OW. That was a mosquito. A big military mosquito.
+% Ha! Missed. ...Don't look at my shoulder.
+% That bounced off. Probably. Muscles are basically armour.
+% Is this a negotiation? Because I accept.
+% Rude! I'm wearing the good suit! The ONLY suit!
+% You can't shoot a realtor! There's a law! I think! I made one up!
+% I felt nothing. I feel nothing. That's the macho way. Ow.
+=> END
+
+~ hit_shotgun
+% ALL OF THEM? At ONCE?
+% That's not a handshake! That's like nine handshakes!
+% My suit has air conditioning now. Thanks. Thanks a lot.
+% I'm fine! I'm a colander now but I'm fine!
+% Okay that one I felt in my lunch.
+=> END
+
+~ hit_rail
+% WHAT WAS THAT. Was that a laser? Do you have a LASER?
+% I saw my whole career flash before my eyes. It was short.
+% I can see through myself. Is that normal? That's normal.
+% That beam went through me AND the poster. Do you know what posters cost?
+% I spun around on purpose. It's a sales technique. The spin close.
+=> END
+
+~ hit_punch
+% Ha! You punch like my mom. My mom punches really hard. OW.
+% Was that a punch or a high five for my face?
+% Nice try. I'm built like a fridge. An empty fridge. Ow.
+% Not the face! The face is the brand!
+% I'm gonna let that one go. Because I can't feel my nose.
+% Okay, we're even. You hit me, and I... we're even.
+=> END
+
+~ hit_hook
+% You FLEW at me! Who flies at a realtor?!
+% Rope AND a punch? That's two things! Pick one!
+% I've been tackled by happier customers. I've never been tackled.
+% Was that a hug? It felt like a hug. A violent hug.
+=> END
+
+~ hit_sword
+% My tie! You cut my tie! That was my power tie!
+% A SWORD? This is a place of business!
+% Careful, that suit's a rental! Was. Now it's yours. Pay for it.
+% Ha, missed! ...Why is my sleeve on the floor?
+% I'm not bleeding, that's ketchup. I keep ketchup in there. For emergencies.
+% You're shorter than me AND you have a sword. That's cheating.
+=> END
+
+~ hit_slam
+% THE GROUND HIT ME. The ground's on your side?!
+% Earthquake! Property values are crashing! Literally!
+% I jumped on purpose. I'm very bouncy. That's a muscle thing.
+% You fell out of the SKY onto my BOOTH?
+=> END
+
+~ hit_streak
+% Okay. Okay okay okay. Time out. Realtor time out.
+% You know I can't fight back, right? Because I'd win. Too much. Legally.
+% I'm counting these! I'm at... a lot! I can't count that high!
+% Is this about the listings? I can lower the price! It's free! It was already free!
+% Stop it! I'll tell my brother! I don't have a brother! I'll make one!
+% This is a crime against suits.
+=> END
+
+~ hit_meltdown
+% MOMMY.
+% I'm calling the police! The police is also me! I'm on hold with myself!
+% FINE! FINE! I'M NOT A REAL ESTATE CONSULTANT! ...I am, though. Stop.
+% I surrender! I surrender the property! I surrender the desk! Take the poster!
+% You win! Whatever this is, you win! Can I go home? I don't have a home!
+% I'm not crying! My eyes are just doing sales!
+=> END
+
+# Next talk after you hit him: he pretends it was nothing (him.hurt = hits since then).
+~ hurt_news
+if him.hurt >= 16
+	% {{him.title()}}: So. You shot me {{him.hurt}} times. I counted. I can count that high now. I practiced.
+	% {{him.title()}}: About the {{him.hurt}} times you hit me. I want you to know I've forgiven you. My suit has not.
+elif him.hurt >= 4
+	% {{him.title()}}: Hey. About before. The hitting. I let you do that. It's a strength thing.
+	% {{him.title()}}: We're cool about earlier, right? You hitting me {{him.hurt}} times? I barely noticed. I noticed every one.
+else
+	% {{him.title()}}: About earlier. That was a test. You passed. I passed harder.
+	% {{him.title()}}: Did you hit me before? I didn't notice. Something tickled. I giggled. Macho giggle.
+$> him.forgive()
