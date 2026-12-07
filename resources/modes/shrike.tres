@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 11
+key = "shrike"
+aliases = PackedStringArray("hunter", "rival")
+title = "SHRIKE"
+boss = "SHRIKE"
+boss_scene = "res://scenes/enemies/shrike.tscn"
+menu_note = "the hunter, harder"
+lab_label = "Boss 9 — SHRIKE (the hunter — HARDER)"
+arena_name = "Stacks"
+arena_script = "res://scripts/levels/arenas/stacks.gd"
+door_color = Color(0.95, 0.35, 0.3, 1)
+door_gate = true

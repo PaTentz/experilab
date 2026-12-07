@@ -1122,6 +1122,7 @@ func _throw() -> void:
 ## line shows each row just before. Jump them.
 var _spine_order: Array = []
 var _spine_fired: Array[bool] = []   ## rows that already came up this attack (each hits once)
+var _spine_got_you := false           ## one spine hit per attack (a bounce can land you on the next row)
 
 
 func _spines_enter() -> void:
@@ -1132,6 +1133,7 @@ func _spines_enter() -> void:
 		_spine_order = [[0, 2, 4, 6], [1, 3, 5]]
 	_spine_fired.clear()
 	_spine_fired.resize(SPINE_ROWS.size())
+	_spine_got_you = false
 
 
 func _spines_update(delta: float) -> void:
@@ -1163,7 +1165,8 @@ func _spine_hit(r: int) -> void:
 	if p == null or not riding:
 		return
 	var lp := (global_transform.affine_inverse() * p.global_position) / size
-	if absf(lp.z - float(SPINE_ROWS[r])) < 0.9 and absf(lp.x) < 3.6 and lp.y < DECK_Y + 0.7:
+	if not _spine_got_you and absf(lp.z - float(SPINE_ROWS[r])) < 0.9 and absf(lp.x) < 3.6 and lp.y < DECK_Y + 0.7:
+		_spine_got_you = true
 		p.take_hit(spine_damage, Vector3.UP, "argosy spines")
 		p.launch(Vector3(p.velocity.x, 6.0, p.velocity.z))
 

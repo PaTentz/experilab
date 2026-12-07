@@ -26,6 +26,7 @@ const MODE_INFO := {
 	"DROMO": "a runner that only gets faster: out-speed it to win a clash.",
 	"MURMUR": "a flock that keeps changing shape: every shape needs a different weapon.",
 	"ARGOSY": "a giant sky ray: board it as it swoops past and slam the vents on its back.",
+	"SHRIKE": "a rival with your moves and your guns, hunting you through a night port. Stay unseen, strike first.",
 	"ARENA": "practice enemies and targets, no boss.",
 }
 

@@ -96,6 +96,10 @@ const BANK := {
 	"posture_break": ["boss", 0.0, {"w": "noise", "dur": 0.4, "vol": 0.55, "lp": 0.6}, {"w": "square", "f0": 300.0, "f1": 80.0, "dur": 0.4, "vol": 0.3}],
 	"finisher": ["boss", 0.0, {"w": "sine", "f0": 90.0, "f1": 35.0, "dur": 0.7, "vol": 0.9}, {"w": "sine", "f0": 1760.0, "dur": 0.5, "vol": 0.25, "d": 0.05}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.4}],
 	"boss_death": ["boss", 0.0, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.3}, {"w": "square", "f0": 659.0, "dur": 0.1, "vol": 0.3, "d": 0.1}, {"w": "square", "f0": 784.0, "dur": 0.1, "vol": 0.3, "d": 0.2}, {"w": "square", "f0": 1046.0, "dur": 0.45, "vol": 0.3, "d": 0.3}, {"w": "noise", "dur": 0.5, "vol": 0.4, "lp": 0.3}],
+	"shrike_call": ["boss", 0.6, {"w": "sine", "f0": 1900.0, "f1": 2500.0, "dur": 0.09, "vol": 0.22, "vib": 40.0, "vd": 0.03}, {"w": "sine", "f0": 1900.0, "f1": 2600.0, "dur": 0.09, "vol": 0.22, "d": 0.16, "vib": 40.0, "vd": 0.03}, {"w": "noise", "dur": 0.08, "vol": 0.08, "lp": 0.8, "d": 0.16}],
+	"shrike_alert": ["boss", 0.3, {"w": "saw", "f0": 2400.0, "f1": 3200.0, "dur": 0.22, "vol": 0.22, "vib": 55.0, "vd": 0.05}, {"w": "square", "f0": 1200.0, "f1": 1600.0, "dur": 0.2, "vol": 0.12}],
+	"flask": ["boss", 0.2, {"w": "sine", "f0": 220.0, "f1": 330.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 240.0, "f1": 360.0, "dur": 0.12, "vol": 0.35, "d": 0.3}, {"w": "sine", "f0": 260.0, "f1": 400.0, "dur": 0.14, "vol": 0.35, "d": 0.62}],
+	"flare": ["boss", 0.1, {"w": "noise", "dur": 0.9, "vol": 0.35, "lp": 0.55, "a": 0.05}, {"w": "sine", "f0": 900.0, "f1": 300.0, "dur": 0.3, "vol": 0.2}],
 	# ui / run
 	"beep": ["ui", 0.0, {"w": "square", "f0": 660.0, "dur": 0.12, "vol": 0.28}],
 	"go": ["ui", 0.0, {"w": "square", "f0": 990.0, "dur": 0.3, "vol": 0.32}, {"w": "square", "f0": 1485.0, "dur": 0.3, "vol": 0.12}],
@@ -222,6 +226,7 @@ const BOSS_OF_SOUND := {
 	"grab_hit": "PIQUE", "posture_break": "PIQUE", "finisher": "PIQUE",
 	"rev": "DROMO", "skid": "DROMO", "clash": "DROMO",
 	"call": "ARGOSY", "call_low": "ARGOSY", "gust": "ARGOSY", "thunder": "ARGOSY", "breach": "ARGOSY", "whistle": "ARGOSY",
+	"shrike_call": "SHRIKE", "shrike_alert": "SHRIKE", "flask": "SHRIKE", "flare": "SHRIKE",
 }
 
 

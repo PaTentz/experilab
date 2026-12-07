@@ -666,6 +666,7 @@ func _initialize() -> void:
 	await _dromo_checks()
 	await _murmur_checks()
 	await _argosy_checks()
+	await _shrike_checks()
 	await _circuit_checks()
 	await _vertigo_checks()
 	await _consultant_checks()
@@ -1353,7 +1354,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -2171,7 +2172,7 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 	player.health = player.max_health
 
 
-## VERTIGO: the tall hub. Eight boss doors + three sealed ones, spawn on the street, the
+## VERTIGO: the tall hub. Nine boss doors + two sealed ones, spawn on the street, the
 ## model city, updrafts (lift, top out, give air jumps back, Lab switch), time per height
 ## band, and a trip out of a door and back.
 func _vertigo_checks() -> void:
@@ -2181,8 +2182,8 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, eight boss doors, three sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 8 \
-		and get_nodes_in_group("reserved_doors").size() == 3 and get_nodes_in_group("boss").is_empty(),
+	_check("vertigo: built, nine boss doors, two sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 9 \
+		and get_nodes_in_group("reserved_doors").size() == 2 and get_nodes_in_group("boss").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
@@ -2818,7 +2819,7 @@ func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
 func _arena_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab.set_value("Lab", "boss_arenas", null)
-	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard", 9: "Roost", 10: "Shoals"}
+	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard", 9: "Roost", 10: "Shoals", 11: "Stacks"}
 	var bad := []
 	for m: int in want:
 		lab.set_value("Lab", "play_mode", m)
@@ -5260,3 +5261,296 @@ func _consultant_checks() -> void:
 	Progress.npcs.erase("consultant")
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
+
+
+# Boss 9 SHRIKE (the hunter): what it sees (light, cone, walls, muzzle flash), noticing you
+# bit by bit, losing you and guessing where you went, hearing, UNSEEN / head / open hits,
+# wasting a flask, the sword counter, every attack ends, a real drink, the crane, phases
+# (lights out, echoes).
+func _shrike_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "boss_arenas", null)
+	lab.set_value("Lab", "play_mode", 11)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	var arena = current_scene.get_node_or_null("Stacks")
+	_check("shrike mode: only SHRIKE, in THE STACKS, floodlights on", boss != null and boss.boss_name == "SHRIKE" and arena != null and arena.power,
+		[bosses.size(), arena])
+	if boss == null or arena == null:
+		return
+	var run_node = get_first_node_in_group("run")
+	run_node.enabled = false
+	run_node.state = run_node.State.SANDBOX
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var top_up := func() -> void: boss.health.health = boss.health.max_health
+	boss.active = false
+	boss.force_attack(&"idle")
+	boss.process_mode = Node.PROCESS_MODE_DISABLED   # senses driven by hand below
+	boss.global_position = Vector3(0, 0, 30)
+	boss.rotation.y = 0.0   # facing -z, down the yard
+	await _frames(2)
+
+	# Find spots in front of it in plain sight: one lit, one dark (beyond its dark range),
+	# and one lit spot behind a container.
+	var eye: Vector3 = boss.global_position + Vector3.UP * boss.EYE
+	var space: PhysicsDirectSpaceState3D = boss.get_world_3d().direct_space_state
+	var lit_at = null
+	var dark_at = null
+	var hid_at = null
+	for x in range(-36, 37, 3):
+		for z in range(-36, 27, 3):
+			var p := Vector3(x, 0.05, z)
+			var d := p.distance_to(boss.global_position)
+			if arena.blocked(p, 0.8) or arena.top_at(p) > 0.1 or d < boss.sight_dark + 3.0 or d > boss.sight_lit - 5.0:
+				continue
+			if rad_to_deg((-boss.global_basis.z).angle_to(Vector3(p.x, 0, p.z - 30).normalized())) > boss.sight_cone - 10.0:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(eye, p + Vector3.UP * 1.25)
+			q.collision_mask = 1
+			q.exclude = [boss.get_rid(), player.get_rid()]
+			var clear: bool = space.intersect_ray(q).is_empty()
+			var lit: bool = arena.is_lit(p + Vector3.UP * 1.25)
+			if clear and lit and lit_at == null:
+				lit_at = p
+			elif clear and not lit and dark_at == null:
+				dark_at = p
+			elif not clear and lit and hid_at == null and d < 30.0:
+				hid_at = p
+	if lit_at == null or dark_at == null or hid_at == null:
+		_check("shrike sight: INVALID (no lit / dark / hidden spot found in its view)", false, [lit_at, dark_at, hid_at])
+		return
+	var sees := func(at: Vector3) -> bool:
+		_put(player, at)
+		await _frames(1)
+		return boss._can_see(player)
+	boss._flash_t = 0.0
+	var s_lit: bool = await sees.call(lit_at)
+	var s_dark: bool = await sees.call(dark_at)
+	boss._flash_t = 0.3   # your muzzle flash lights you up
+	var s_flash: bool = await sees.call(dark_at)
+	boss._flash_t = 0.0
+	var s_hid: bool = await sees.call(hid_at)
+	boss.rotation.y = PI   # looking away
+	var s_back: bool = await sees.call(lit_at)
+	boss.rotation.y = 0.0
+	_check("shrike sight: sees you lit from far, not in the dark (unless you fire), not behind a container, not behind it",
+		s_lit and not s_dark and s_flash and not s_hid and not s_back, [s_lit, s_dark, s_flash, s_hid, s_back, lit_at, dark_at, hid_at])
+
+	# Noticing builds up ("?" fills), then "!": spotted. Out of sight long enough: it loses
+	# you and guesses a bit along the way you were going; the ghost marks the guess.
+	boss.active = true
+	boss.aware = &"search"
+	boss.noticing = 0.0
+	_put(player, lit_at)
+	await _frames(1)
+	for i in 4:
+		boss._senses(0.05)
+	var early: bool = boss.aware == &"search" and boss.noticing > 0.05 and boss._mark.text == "?"
+	for i in 60:
+		boss._senses(0.05)
+	var spotted: bool = boss.aware == &"spotted" and boss.spotted_count == 1 and boss._mark.text == "!"
+	_put(player, hid_at)
+	player.velocity = Vector3(6, 0, 0)
+	var at_hide: Vector3 = player.global_position
+	for i in int((boss.forget_time + 0.3) / 0.05):
+		boss._senses(0.05)
+		player.velocity = Vector3(6, 0, 0)
+	var guess: Vector3 = boss.last_known - at_hide
+	_check("shrike notice: '?' builds up, then '!' spotted; out of sight it loses you and searches ahead of where you went (ghost shows it)",
+		early and spotted and boss.aware == &"search" and boss.lost_count == 1 and guess.x > 1.0 and boss._ghost.visible,
+		[early, spotted, boss.aware, boss.lost_count, guess])
+
+	# Hearing: a shot inside its hearing range points it at you (roughly); outside, nothing.
+	var d_dark: float = boss.global_position.distance_to(dark_at)
+	_put(player, dark_at)
+	boss.last_known = Vector3(0, 0, 30)
+	var h0: int = boss.heard
+	boss.hear_shot = d_dark - 3.0
+	player.gun.fired.emit()
+	var deaf: bool = boss.heard == h0
+	boss.hear_shot = d_dark + 3.0
+	player.gun.fired.emit()
+	_check("shrike hearing: hears a shot within range and goes to look near it; not from further",
+		deaf and boss.heard == h0 + 1 and boss.last_known.distance_to(dark_at) < d_dark * 0.12 * 1.5 + 0.1, [deaf, boss.heard - h0, boss.last_known, dark_at])
+	boss.hear_shot = 40.0
+	boss._flash_t = 0.0
+
+	# Damage: UNSEEN x2 (and that hit tells it where you are), head x2, open x1.5.
+	top_up.call()
+	boss.aware = &"search"
+	var body: Vector3 = boss.global_position + Vector3.UP * 1.0
+	var head: Vector3 = boss.global_position + Vector3.UP * boss.HEAD_Y
+	var r1 = boss.take_hit(100.0, body)
+	var alerted: bool = boss.aware == &"spotted"
+	var r2 = boss.take_hit(100.0, head)
+	boss.open = true
+	var r3 = boss.take_hit(100.0, body)
+	boss.open = false
+	var r4 = boss.take_hit(100.0, body)
+	top_up.call()
+	_check("shrike damage: UNSEEN x2 (it turns on you), head x2, open x1.5, plain x1",
+		is_equal_approx(r1.damage, 200.0) and alerted and is_equal_approx(r2.damage, 200.0) and is_equal_approx(r3.damage, 150.0) and is_equal_approx(r4.damage, 100.0),
+		[r1.damage, alerted, r2.damage, r3.damage, r4.damage])
+
+	# A hit while it drinks wastes the flask.
+	boss.force_attack(&"heal")
+	boss._step = 1
+	boss.drinking = true
+	boss.flasks_left = 3
+	boss.take_hit(10.0, body)
+	_check("shrike heal: hit it while it drinks and the flask is wasted (it stops drinking)",
+		boss.wasted == 1 and boss.flasks_left == 2 and not boss.drinking and boss.state_name() == &"recover", [boss.wasted, boss.flasks_left, boss.drinking, boss.state_name()])
+	top_up.call()
+
+	# Live now. Every attack ends; the guns fire; the sword hits; a counter staggers it.
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	boss.dodges = false
+	boss.flasks_left = 0
+	var place := func(b_at: Vector3, p_at: Vector3) -> void:
+		boss.global_position = b_at
+		boss.velocity = Vector3.ZERO
+		boss.rotation.y = atan2(-(p_at.x - b_at.x), -(p_at.z - b_at.z))
+		_put(player, p_at)
+		var to: Vector3 = b_at - p_at
+		player.rotation.y = atan2(-to.x, -to.z)
+		player.head.rotation.x = 0.0
+		boss.aware = &"spotted"
+		boss._flash_t = 99.0   # it sees you at any range here
+		boss._sight_t = 0.0
+		boss.dash_left = 0.0
+	var ends := {}
+	var fired := {}
+	var dist := {&"burst": 14.0, &"blast": 5.0, &"rail": 20.0, &"flare": 14.0}
+	for a: StringName in dist:
+		place.call(Vector3(0, 0, 30), Vector3(0, 0.05, 30 - dist[a]))
+		await _frames(2)
+		boss.force_attack(a)
+		var most := 0
+		var ok := false
+		for i in 420:
+			await physics_frame
+			most = maxi(most, get_nodes_in_group("projectiles").size() + get_nodes_in_group("shrike_flares").size())
+			if boss.state_name() != a:
+				ok = true
+				break
+		ends[a] = ok
+		fired[a] = most
+		boss.force_attack(&"idle")
+		boss.active = true
+		_clear("projectiles")
+		_clear("shrike_flares")
+	_check("shrike guns: burst, blast, rail and flare each fire and end", ends.values().all(func(v): return v) and fired.values().all(func(v): return v > 0), [ends, fired])
+
+	# Sword: no counter = it cuts you; a punch on the cut = it staggers.
+	boss.feint_chance = 0.0
+	player.invulnerable = false
+	player.health = player.max_health
+	place.call(Vector3(0, 0, 30), Vector3(0, 0.05, 28))
+	await _frames(2)
+	boss.force_attack(&"slash")
+	for i in 120:
+		await physics_frame
+		if boss.state_name() != &"slash":
+			break
+	var cut: float = player.max_health - player.health
+	player.health = player.max_health
+	place.call(Vector3(0, 0, 30), Vector3(0, 0.05, 28))
+	await _frames(2)
+	boss.force_attack(&"slash")
+	var staggered := false
+	for i in 120:
+		player.melee.since_punch = 0.0
+		await physics_frame
+		if boss.state_name() == &"stunned":
+			staggered = true
+			break
+	player.invulnerable = true
+	player.health = player.max_health
+	_check("shrike sword: the cut hurts; a punch on the cut staggers it (open)", cut > 0.0 and staggered and boss.parried == 1, [cut, staggered, boss.parried])
+	boss.force_attack(&"idle")
+	boss.active = true
+
+	# Drop: from a stack top onto you below.
+	var top_spot := Vector3(-29.75, 0, 0)
+	top_spot.y = arena.top_at(top_spot)
+	place.call(top_spot + Vector3.UP * 0.05, Vector3(-24.2, 0.05, 0))
+	await _frames(3)
+	boss.force_attack(&"drop")
+	var dropped := false
+	for i in 300:
+		await physics_frame
+		if boss.state_name() != &"drop":
+			dropped = true
+			break
+	_check("shrike drop: from up high it lands by you and ends (open after)", top_spot.y > 4.0 and dropped and boss.global_position.y < 1.0,
+		[top_spot.y, dropped, boss.global_position])
+
+	# A real drink: hurt, it runs off out of your sight and drinks a flask.
+	boss.force_attack(&"idle")
+	boss.active = true
+	place.call(Vector3(0, 0, 30), Vector3(0, 0.05, 16))
+	boss.flasks_left = 3
+	boss.health.health = boss.health.max_health * 0.7
+	boss._heal_from = 1.0
+	await _frames(3)
+	var drank := false
+	var hp_before: float = boss.health.health
+	for i in 720:
+		await physics_frame
+		if boss.drinks >= 1:
+			drank = true
+			break
+	_check("shrike heal: hurt, it runs to cover and drinks (a flask, health back)", drank and boss.flasks_left == 2 and boss.health.health > hp_before,
+		[drank, boss.drinks, boss.state_name(), boss.global_position, hp_before, boss.health.health])
+	boss.force_attack(&"idle")
+	top_up.call()
+
+	# The crane: stacks the west mover on its target, rebuilds the jump links.
+	var mover: Dictionary = arena.movers()[0]
+	var target: Dictionary = arena.move_target(0)
+	var links0: int = arena.jump_links.size()
+	arena.crane_move(0, 1.2)
+	await _frames(100)
+	_check("stacks crane: the container ends up on top of its target", arena.moved == 1 and is_equal_approx(float(mover["y"]), float(target["y"]) + arena.H * int(target["high"])) \
+		and arena.jump_links.size() > 0, [arena.moved, mover["y"], links0, arena.jump_links.size()])
+
+	# Phases: lights out (the yard goes dark but for lamps), then echoes and the next crane move.
+	boss.active = true
+	boss.force_attack(&"recover")
+	var lit_before: bool = arena.is_lit(lit_at + Vector3.UP * 1.25)
+	boss.aware = &"spotted"   # (an UNSEEN hit would do double and skip a phase)
+	boss.take_hit(boss.health.max_health * 0.45, body)
+	await _frames(2)
+	var dark_now: bool = not arena.is_lit(lit_at + Vector3.UP * 1.25)
+	_check("shrike phase 2: LIGHTS OUT, the floodlit spots go dark, the alarm is on", boss.phase == 2 and not arena.power and lit_before and dark_now,
+		[boss.phase, arena.power, lit_before, dark_now])
+	boss._trail.clear()
+	for i in 400:   # 40 s of your path to replay
+		boss._trail.append(Vector3(-20 + i * 0.1, 0.05, 30))
+	boss.aware = &"spotted"
+	boss.take_hit(boss.health.max_health * 0.3, body)
+	var echo = null
+	var got_echo := false
+	for i in 150:
+		await physics_frame
+		var es := get_nodes_in_group("shrike_echoes")
+		if not es.is_empty():
+			echo = es[0]
+			got_echo = true
+			break
+	var broke := false
+	if echo != null:
+		echo.take_hit(1.0, echo.global_position + Vector3.UP)
+		await _frames(2)
+		broke = not is_instance_valid(echo) or echo.is_queued_for_deletion() or echo.dead
+	_check("shrike phase 3: ECHOES of your path appear (one hit breaks one), the crane moves the next container",
+		boss.phase == 3 and got_echo and broke and (arena._busy or arena.moved == 2), [boss.phase, got_echo, broke, arena._busy, arena.moved])
+	boss.active = false
+	boss.force_attack(&"idle")
+	_clear("shrike_echoes")
+	_clear("projectiles")
+	_clear("shrike_flares")
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)

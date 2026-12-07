@@ -18,7 +18,7 @@ extends HubLevel
 ##   low cover round the plaza and streets, a water tower to blast-jump up, and set pieces:
 ##   fixed fights in each district (see set_pieces), next to the enemies that wander in.
 ## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
-## the spire's base, a sewer, a hollow tower, an island in the sky. Three sealed doors wait
+## the spire's base, a sewer, a hollow tower, an island in the sky. Two sealed doors wait
 ## there for bosses that don't exist yet.
 ## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
@@ -249,7 +249,7 @@ func _sky() -> void:
 		anchor(c, 1.0)
 
 
-## Under the south street: a tunnel between two dark holes, a side room with a sealed door,
+## Under the south street: a tunnel between two dark holes, a side room with SHRIKE's door,
 ## and two glowing holes whose updrafts carry you back up.
 func _sewer() -> void:
 	block(-44, -7, 60, 44, -6, 66, FLOOR)
@@ -669,6 +669,7 @@ func door_spots() -> Dictionary:
 		"dromo": [Vector3(0, 40, -2.5), 0.0, 2.5],         # the spire's crown
 		"murmur": [Vector3(0, 62, -5), 0.0, 2.5],      # the sky island: the highest place in the city
 		"argosy": _sky_door(1),                        # a sky stepping stone (31 m), out over the east side
+		"shrike": [Vector3(0, -6, 71.5), PI, 3.0],    # the sewer side room: the hunter waits in the dark
 	}
 
 
@@ -686,7 +687,6 @@ func _plaza_door(x: float, z: float) -> Array:
 
 func reserved_spots() -> Array:
 	return [
-		[Vector3(0, -6, 71.5), PI],          # sewer side room
 		[Vector3(74, 0, -78.5), 0.0],        # inside the hollow tower
 		[Vector3(0, 0, -6.7), 0.0],          # the room in the spire's base
 	]

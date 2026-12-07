@@ -13,7 +13,7 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 const BEST_PATH := "user://best_times.json"
 
 ## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
-enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10 }
+enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10, SHRIKE = 11 }
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start

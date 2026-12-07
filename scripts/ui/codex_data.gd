@@ -85,6 +85,17 @@ static func entries() -> Array[Dictionary]:
 		["Shake-off (riding)", "one wing lifts, a whistle", "hook a ring and hold on, or get thrown off"],
 		["Plunge (riding)", "you held a rope too long: it calls low and dives", "let go and jump off before the clouds"]],
 		"Phase 2 (2/3 health): THE STORM. The clouds rise and darken, the lowest rocks sink, lightning strikes the rock you're on (it flickers blue first) and it drops small fliers that dart at you. Phase 3 (1/3): IT HUNTS. Faster, shorter rides, and it bursts up from the clouds beside your rock (a ring shows where): don't stand over the ring, jump on while it hangs there."))
+	e.append(_boss("SHRIKE", "Boss 9 — the hunter (HARDER)",
+		"A rival your size with your moves, your dash and your four guns, hunting you through a container port at night. It is a game of hide and seek with guns. Souls rules are on for this fight, with the usual heals.",
+		"It has to " + TELL + "see you" + END + " to shoot you: in front of it, nothing in between. In the floodlights (and lamps, flares, your own muzzle flash) it sees you from far; in the dark only up close, less if you crouch. A " + TELL + "?" + END + " over its head fills while it notices you; " + TELL + "!" + END + " means it has you. It hears your shots, dashes, slams and hard landings.\nBreak its line of sight long enough and it loses you: a faint ghost of you shows where it thinks you are, and it goes there to look, then to the places you hide most. " + DO + "Hit it before it spots you" + END + ": UNSEEN, x2.\nIt plays by your rules: two dashes (pips over its head, it dodges long aims and rail charges with them), reloads, and three flasks. Hurt, it " + TELL + "runs off to drink" + END + ": " + DO + "find it and hit it" + END + " and the flask is wasted. Reloading, drinking, a missed cut and a drop leave it open (x1.5). Head shots x2.",
+		[["Rifle burst", "its orange rifle glints", "break line of sight or strafe"],
+		["Shotgun blast", "the pink shotgun, a pump; it dashes in", "keep your distance or get it first"],
+		["Rail shot", "a red laser follows you, then holds still and turns white", "move the moment it turns white"],
+		["Sword cut", "the pale blade raised; sometimes it stops short (a feint)", "punch or slash the real cut: it staggers"],
+		["Flare", "it throws a sputtering red light where it thinks you are", "move: it bursts, then lights the spot up"],
+		["Drop", "it crouches up high, a red disc under you", "leave the disc"],
+		["Heal", "it runs out of sight", "follow it and hit it while it drinks"]],
+		"Phase 2 (60% health): LIGHTS OUT. The floodlights die, only red alarm lights and the lamps in the tunnels and the cabin stay on: it sees less, so do you. The crane stacks one container on another (a red mark first: don't stand there). Phase 3 (30%): ECHOES. Echoes of you run the routes you ran earlier and shoot at you (one hit breaks one), and the crane moves another container."))
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
