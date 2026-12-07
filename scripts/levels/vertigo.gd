@@ -26,6 +26,11 @@ const SEWER_HOLES := [Rect2(-43, 61, 4, 4), Rect2(39, 61, 4, 4), Rect2(-14, 61, 
 var sky_mat: StandardMaterial3D
 var steel_mat: StandardMaterial3D
 var updrafts: Array[Updraft] = []
+## Where enemies may appear (the encounter director picks): {pos, slot, district}. Slots:
+## "ground" (street), "roof" (a rooftop or frame top), "air" (open sky, for floaters).
+var spawn_points: Array[Dictionary] = []
+var encounters: Encounters
+var _link_wants: Array = []          ## buildings to give a jump link once everything is built
 
 ## Time spent per height band this visit, for the run recordings (see _physics_process).
 var layer_time := {"street": 0.0, "city": 0.0, "scaffold": 0.0, "sky": 0.0, "air": 0.0}
@@ -46,11 +51,16 @@ func _ready() -> void:
 	steel_mat.roughness = 0.6
 	super._ready()
 	_miniature()
+	encounters = Encounters.new()
+	encounters.name = "Encounters"
+	encounters.points = spawn_points
+	add_child(encounters)
 
 
 # ---------------------------------------------------------------- layout
 
 func _build() -> void:
+	wants_nav = true   # enemies walk round buildings and jump links up to the roofs
 	_ground()
 	for w: Array in [[-91, -89, 91, -88], [-91, 88, 91, 89], [-91, -88, -90, 88], [90, -88, 91, 88]]:
 		block(w[0], 0, w[1], w[2], 70, w[3], WALL)   # outer walls: taller than anything to climb
@@ -70,6 +80,8 @@ func _build() -> void:
 	_updraft(Vector3(-46, 0, 0), 18.0)
 	# BONK: a street kiosk by the spawn.
 	block(-22, 0, 66, -16, 4, 74, BLOCK)
+	_make_links()
+	_street_and_sky_spots()
 
 
 ## The street (top y = 0), with the sewer holes left open (they all share one z band).
@@ -240,6 +252,74 @@ func _hollow_tower() -> void:
 	_updraft(Vector3(74, 0, -72), 36.0)
 
 
+# ---------------------------------------------------------------- where enemies go
+
+## Every roof gets a jump link from the street, on a side without balconies (an arc over
+## them could clip one) whose street spot is open sky: nothing above it up to the roof.
+func _make_links() -> void:
+	for w: Array in _link_wants:
+		var c: Vector3 = w[0]
+		var half: float = w[1]
+		var solid: float = w[2]
+		var face: Vector3 = w[3]
+		var side := Vector3(face.z, 0, -face.x)
+		for dir: Vector3 in [side, -side, -face]:
+			var street := c + dir * (half + 2.5)
+			if _open_above(street, solid + 3.0):
+				jump_link(street, c + dir * (half - 2.0) + Vector3.UP * solid)
+				break
+
+
+## Nothing solid over point p (within a body's width) up to height `top`.
+func _open_above(p: Vector3, top: float) -> bool:
+	for part: Dictionary in parts:
+		var xf: Transform3D = part["xf"]
+		if not xf.basis.is_equal_approx(Basis()):
+			continue
+		var s: Vector3 = part["size"]
+		var lo := xf.origin - s * 0.5
+		var hi := xf.origin + s * 0.5
+		if hi.y > p.y + 0.5 and lo.y < top and p.x > lo.x - 0.8 and p.x < hi.x + 0.8 and p.z > lo.z - 0.8 and p.z < hi.z + 0.8:
+			return false
+	return true
+
+
+## Street spots mid-block (not at the crossings, where the updrafts are) and on the main
+## streets; sky spots over the crossings and the main streets.
+func _street_and_sky_spots() -> void:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			for a: float in [41.0, 63.0]:
+				for b: float in [30.0, 52.0, 74.0]:
+					_spot(Vector3(sx * a, 0, sz * b), "ground")
+					_spot(Vector3(sx * b, 0, sz * a), "ground")
+			_spot(Vector3(sx * 14, 0, sz * 14), "ground")
+			_spot(Vector3(sx * 41, 20, sz * 41), "air")
+			_spot(Vector3(sx * 63, 30, sz * 41), "air")
+			_spot(Vector3(sx * 41, 30, sz * 63), "air")
+	for p: Vector3 in [Vector3(0, 0, -30), Vector3(0, 0, -62), Vector3(30, 0, 0), Vector3(62, 0, 0), Vector3(-30, 0, 0), Vector3(-62, 0, 0), Vector3(0, 0, 30)]:
+		_spot(p, "ground")
+	for p: Vector3 in [Vector3(0, 18, -35), Vector3(0, 18, 35), Vector3(35, 18, 0), Vector3(-35, 18, 0)]:
+		_spot(p, "air")
+	# Not on a door (or a sealed one).
+	var doors: Array = door_spots().values().map(func(s: Array) -> Vector3: return s[0])
+	doors.append_array(reserved_spots().map(func(s: Array) -> Vector3: return s[0]))
+	spawn_points.assign(spawn_points.filter(func(sp: Dictionary) -> bool:
+		return doors.all(func(d: Vector3) -> bool: return d.distance_to(sp["pos"]) > 5.0)))
+
+
+func _spot(p: Vector3, slot: String) -> void:
+	spawn_points.append({"pos": p, "slot": slot, "district": district_of(p)})
+
+
+## Which part of the map a point is in: ne / nw / sw / se, or "plaza" (the main streets
+## and the middle).
+static func district_of(p: Vector3) -> String:
+	if absf(p.x) < 22.0 or absf(p.z) < 22.0:
+		return "plaza"
+	return ("n" if p.z < 0.0 else "s") + ("e" if p.x > 0.0 else "w")
+
+
 # ---------------------------------------------------------------- building kit
 
 ## A building on lot (cx, cz), half-width `half`: solid up to CITY_TOP, then an open steel
@@ -253,6 +333,9 @@ func tower(cx: float, cz: float, half: float, h: float, mat: Material, face := V
 	balconies(cx, cz, half, solid, face)
 	if h > solid:
 		frame(cx, cz, half, solid, h)
+	elif solid >= 3.0:   # a plain roof: enemies can stand on it, and jump up to it
+		_spot(Vector3(cx, solid, cz), "roof")
+		_link_wants.append([Vector3(cx, 0, cz), half, solid, face])
 
 
 ## Balconies up one face: 3 m wide, 1.5 m deep, every STORY m, stepping side to side so
@@ -290,6 +373,7 @@ func frame(cx: float, cz: float, half: float, y0: float, y1: float) -> void:
 		block(cx - f, y - 0.4, z0, cx + f, y, z1, steel_mat)
 		y += STORY
 		k += 1
+	_spot(Vector3(cx, y1, cz), "roof")   # the whole top floor
 
 
 ## A crane: a hook-coloured mast with steps round it every STORY m, a steel cab platform at

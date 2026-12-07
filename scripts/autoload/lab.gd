@@ -256,14 +256,15 @@ func _bind_scene() -> void:
 			healths.append(h)
 	_add_section("Target Health", healths)
 	_add_section("Turrets", get_tree().get_nodes_in_group("turrets"))
-	_add_section("Chargers", get_tree().get_nodes_in_group("rushers"))
-	_add_section("Snipers", get_tree().get_nodes_in_group("lancers"))
-	_add_section("Floaters", get_tree().get_nodes_in_group("wisps"))
-	_add_section("Shield brutes", get_tree().get_nodes_in_group("bulwarks"))
-	_add_section("Mortars", get_tree().get_nodes_in_group("mortars"))
-	_add_section("Hunters", get_tree().get_nodes_in_group("hunters"))
-	_add_section("Hunter packs", get_tree().get_nodes_in_group("hunter_packs"))
+	_add_section("Chargers", _enemies("rushers"))
+	_add_section("Snipers", _enemies("lancers"))
+	_add_section("Floaters", _enemies("wisps"))
+	_add_section("Shield brutes", _enemies("bulwarks"))
+	_add_section("Mortars", _enemies("mortars"))
+	_add_section("Hunters", _enemies("hunters"))
+	_add_section("Hunter packs", _enemies("hunter_packs"))
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
+	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
@@ -290,6 +291,29 @@ func _bind_scene() -> void:
 	_apply_all()
 	_tabs_dirty = true
 	_ensure_tabs()   # only builds if the Lab is open (a load with it closed costs nothing)
+
+
+## An enemy kind's nodes in the scene, plus the stand-in an encounter director keeps for
+## it (enemies it sends later copy their numbers from that, so the section exists, and
+## tunes them, even before the first one arrives).
+func _enemies(group: String) -> Array:
+	var out: Array = get_tree().get_nodes_in_group(group)
+	for e: Node in get_tree().get_nodes_in_group("encounters"):
+		var t: Variant = (e.get("templates") as Dictionary).get(group)
+		if t != null:
+			out.push_front(t)
+	return out
+
+
+## An enemy sent in after the scene was bound: it joins the section its stand-in is in,
+## so live changes reach it too (it already copied the stand-in's numbers).
+func adopt(template: Object, obj: Object) -> void:
+	for section: String in _section_order:
+		var objs: Array = (_sections[section]["objects"] as Array).filter(func(o: Variant) -> bool: return is_instance_valid(o))
+		if objs.has(template):
+			objs.append(obj)
+			_orig[obj.get_instance_id()] = _orig[template.get_instance_id()]
+		_sections[section]["objects"] = objs
 
 
 func _add_section(section: String, objects: Array) -> void:
@@ -350,7 +374,7 @@ func _prop_info(section: String, prop: String) -> Dictionary:
 
 ## Set one property on every object in a section (null value = back to each object's original).
 func _apply(section: String, prop: String, value: Variant) -> void:
-	for o: Object in _sections[section]["objects"]:
+	for o: Variant in _sections[section]["objects"]:   # untyped: an enemy in it may be gone
 		if not is_instance_valid(o):
 			continue
 		var v: Variant = value
@@ -902,7 +926,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Updrafts": "Game"}
+const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Updrafts": "Game", "Encounters": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

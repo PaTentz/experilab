@@ -2004,11 +2004,12 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, five boss doors, five sealed, no enemies or boss", lvl != null and get_nodes_in_group("portals").size() == 5 \
-		and get_nodes_in_group("reserved_doors").size() == 5 and get_nodes_in_group("critters").is_empty() and get_nodes_in_group("boss").is_empty(),
+	_check("vertigo: built, five boss doors, five sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 5 \
+		and get_nodes_in_group("reserved_doors").size() == 5 and get_nodes_in_group("boss").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
+	lab.set_value("Encounters", "enabled", false)   # quiet while the movement checks run
 	_hub_door_checks("vertigo")
 	# Updraft: carries you up, tops out near its top, gives air jumps back; Lab switch off.
 	var u = null
@@ -2034,6 +2035,53 @@ func _vertigo_checks() -> void:
 	var lt: Dictionary = lvl.layer_time
 	_check("vertigo: time per height band is counted (street / city / scaffold / sky / air)", lt["city"] > 0.0 and lt["scaffold"] > 0.0 \
 		and lt["air"] > 0.0 and lvl.layer_of(0.0) == "street" and lvl.layer_of(40.0) == "sky", lt)
+	# Encounters: enemies arrive out of sight, within range, from that part of the map's mix,
+	# never more than the cap; the Lab tunes ones already out and ones still to come; the
+	# dead are removed (not respawned); off sends them all away.
+	var enc = lvl.encounters
+	for i in 900:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	_check("vertigo: navmesh bakes, roofs have jump links", lvl.nav_ready and lvl.jump_links.size() >= 15 \
+		and lvl.spawn_points.size() > 60, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
+	_put(player, Vector3(0, 0.05, 30))
+	lab.set_value("Encounters", "spawn_every", 0.1)
+	lab.set_value("Encounters", "max_active", 6)
+	lab.set_value("Encounters", "enabled", null)
+	var most := 0
+	for i in 150:
+		await physics_frame
+		most = maxi(most, enc.active())
+	var bad: Array = []
+	for h: Dictionary in enc.history:
+		var pool: Dictionary = enc.POOLS[h["district"]]
+		if h["seen"] or h["distance"] < enc.min_distance or h["distance"] > enc.max_distance or not pool.has(h["kind"]) \
+				or not (h["slot"] in enc.SLOTS[h["kind"]]):
+			bad.append(h)
+	_check("vertigo: enemies arrive out of sight, in range, from the district's mix, up to the cap", enc.history.size() >= 2 \
+		and most <= 6 and enc.active() >= 4 and bad.is_empty(), [enc.history.size(), most, enc.active(), bad.slice(0, 2)])
+	lab.set_value("Chargers", "run_speed", 3.0)
+	var c = enc._make("charger", Vector3(60, 0, 30))
+	enc.spawned.append(c)
+	var tuned: bool = c.run_speed == 3.0 and get_nodes_in_group("rushers").all(func(r): return r.run_speed == 3.0)
+	lab.set_value("Chargers", "run_speed", 5.0)
+	tuned = tuned and c.run_speed == 5.0
+	lab.set_value("Chargers", "run_speed", null)
+	_check("vertigo: the Lab tunes enemies sent in (out now and still to come)", tuned and c.run_speed == 7.5, [c.run_speed])
+	var n0: int = enc.active()
+	c.take_hit(10000.0, c.global_position + Vector3.UP * 0.5)
+	for i in 400:   # (the kill's hit-pause slows game time for a moment)
+		await physics_frame
+		if not is_instance_valid(c):
+			break
+	_check("vertigo: a killed enemy is removed, not respawned", not is_instance_valid(c) and enc.active() <= n0 - 1, [enc.active(), n0])
+	lab.set_value("Encounters", "enabled", false)
+	await _frames(3)
+	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
+		and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion()), [enc.spawned.size()])
+	lab.set_value("Encounters", "spawn_every", null)
+	lab.set_value("Encounters", "max_active", null)
 	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
 	var went: bool = await _circuit_enter("DoorBonk")
 	var run_node = get_first_node_in_group("run")
@@ -2045,6 +2093,7 @@ func _vertigo_checks() -> void:
 	player = get_first_node_in_group("player")
 	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
 		and player.global_position.distance_to(Vector3(-12.8, 0.1, 70)) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
+	lab.set_value("Encounters", "enabled", null)
 	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)

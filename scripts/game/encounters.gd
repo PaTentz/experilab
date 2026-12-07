@@ -1,0 +1,220 @@
+class_name Encounters
+extends Node3D
+## Sends enemies into a big level as you roam it, so there's always something around
+## without the whole map being full. Every few seconds, while fewer than max_active are
+## out, it picks a spot you can't see (behind a wall, or behind you), not too near and
+## not too far, and puts there a random enemy from that part of the map's mix (each part
+## has its own: VERTIGO's NE has snipers and floaters, SW chargers and hunters...).
+## Enemies it placed don't come back when they die; it sends new ones instead. Ones left
+## far behind you that never noticed you are taken away to make room.
+## The level gives the spots (points: {pos, slot, district}); slot says what fits there:
+## "ground" = walkers, "roof" = snipers / mortars / chargers, "air" = floaters.
+
+@export var enabled := true   ## enemies keep arriving (off: none, and the ones out now leave)
+@export var max_active := 10   ## at most this many enemies out at once (a hunter counts as one; a pack of three as three)
+@export var spawn_every := 2.5   ## seconds between new enemies while there's room
+@export var min_distance := 22.0   ## new enemies appear at least this many metres from you...
+@export var max_distance := 70.0   ## ...and at most this many
+@export var despawn_distance := 95.0   ## an enemy this far away that never noticed you is taken away (makes room nearer you)
+@export var chargers := true   ## send chargers
+@export var shield_brutes := true   ## send shield brutes
+@export var snipers := true   ## send snipers
+@export var floaters := true   ## send floaters
+@export var mortars := true   ## send mortars
+@export var hunters := true   ## send hunter packs
+
+## What each part of the map sends, with weights (higher = more often).
+const POOLS := {
+	"ne": {"hunters": 2, "sniper": 2, "floater": 3, "charger": 1},
+	"nw": {"floater": 3, "mortar": 2, "charger": 2},
+	"sw": {"charger": 3, "hunters": 2, "sniper": 1},
+	"se": {"mortar": 2, "brute": 2, "charger": 1, "floater": 1},
+	"plaza": {"brute": 2, "charger": 2, "hunters": 1, "floater": 1},
+}
+## Which spots each kind can stand on.
+const SLOTS := {
+	"charger": ["ground", "roof"], "brute": ["ground"], "hunters": ["ground"],
+	"sniper": ["roof"], "mortar": ["roof"], "floater": ["air"],
+}
+const PACK_SIZE := 3
+
+var points: Array[Dictionary] = []
+## One unspawned stand-in per kind (group -> node): the Lab tunes these, and every enemy
+## sent copies its numbers from its kind's stand-in.
+var templates := {}
+var spawned: Array[Node3D] = []      ## enemies (and packs) out now
+var history: Array[Dictionary] = []  ## every spawn: {kind, pos, district, slot, seen, distance} (tests)
+
+var _t := 1.0
+var _sweep := 0.0
+var _player: Node3D
+
+
+func _ready() -> void:
+	add_to_group("encounters")
+	templates = {"rushers": Rusher.new(), "bulwarks": Bulwark.new(), "lancers": Lancer.new(), "wisps": Wisp.new(),
+		"mortars": Mortar.new(), "hunters": Hunter.new(), "hunter_packs": HunterPack.new()}
+
+
+func _exit_tree() -> void:
+	for t: Node in templates.values():
+		t.free()   # never in the tree: freed by hand
+	templates.clear()
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+		if _player == null:
+			return
+	_prune()
+	if not enabled:
+		if not spawned.is_empty():
+			clear()
+		return
+	_sweep -= delta
+	if _sweep <= 0.0:
+		_sweep = 2.0
+		_despawn_far()
+	_t -= delta
+	if _t <= 0.0:
+		_t = spawn_every
+		if active() < max_active:
+			spawn_one()
+
+
+## Enemies standing now (each hunter in a pack counts).
+func active() -> int:
+	var n := 0
+	_prune()
+	for e: Node3D in spawned:
+		n += e.alive().size() if e is HunterPack else (0 if (e as Critter).health.is_dead else 1)
+	return n
+
+
+## Take every enemy it placed away.
+func clear() -> void:
+	for e: Node3D in spawned:
+		e.queue_free()
+	spawned.clear()
+
+
+## Put one enemy (or pack) at a spot out of sight. False if no spot or kind fits now.
+func spawn_one() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	var eye := cam.global_position if cam != null else _player.global_position + Vector3.UP * 1.6
+	var look := -cam.global_basis.z if cam != null else Vector3.FORWARD
+	var order := points.duplicate()
+	order.shuffle()
+	for sp: Dictionary in order:
+		var pos: Vector3 = sp["pos"]
+		var d := pos.distance_to(_player.global_position)
+		if d < min_distance or d > max_distance or _seen(eye, look, pos):
+			continue
+		var kind := _pick(sp)
+		if kind == "" or (kind == "hunters" and active() + PACK_SIZE > max_active):
+			continue
+		var e := _make(kind, pos)
+		spawned.append(e)
+		history.append({"kind": kind, "pos": pos, "district": sp["district"], "slot": sp["slot"], "seen": false, "distance": d})
+		return true
+	return false
+
+
+## Can you see this spot right now? In front of you and nothing solid in between.
+func _seen(eye: Vector3, look: Vector3, pos: Vector3) -> bool:
+	var at := pos + Vector3.UP * 1.0
+	if look.dot((at - eye).normalized()) < 0.2:
+		return false   # behind you, or far off to the side
+	var q := PhysicsRayQueryParameters3D.create(eye, at)
+	q.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## A random kind from the spot's part of the map that fits the spot and is switched on.
+func _pick(sp: Dictionary) -> String:
+	var pool: Dictionary = POOLS.get(sp["district"], POOLS["plaza"])
+	var total := 0.0
+	var fits := {}
+	for kind: String in pool:
+		if sp["slot"] in SLOTS[kind] and _allowed(kind):
+			fits[kind] = float(pool[kind])
+			total += fits[kind]
+	var roll := randf() * total
+	for kind: String in fits:
+		roll -= fits[kind]
+		if roll <= 0.0:
+			return kind
+	return ""
+
+
+func _allowed(kind: String) -> bool:
+	match kind:
+		"charger": return chargers
+		"brute": return shield_brutes
+		"sniper": return snipers
+		"floater": return floaters
+		"mortar": return mortars
+		"hunters": return hunters
+	return false
+
+
+func _make(kind: String, pos: Vector3) -> Node3D:
+	var e: Node3D
+	match kind:
+		"hunters":
+			var p := HunterPack.new()
+			p.size = PACK_SIZE
+			p.respawns = false
+			p.prepare = _tune
+			e = p
+		_:
+			var c: Critter
+			match kind:
+				"charger": c = Rusher.new()
+				"brute": c = Bulwark.new()
+				"sniper": c = Lancer.new()
+				"mortar": c = Mortar.new()
+				_: c = Wisp.new()
+			c.respawns = false
+			e = c
+	e.position = pos + Vector3.UP * 0.05
+	_tune(e)
+	add_child(e)
+	return e
+
+
+## Give a new enemy its kind's tuned numbers (from the stand-in) and hand it to the Lab.
+func _tune(e: Node) -> void:
+	var t: Node = templates.get(_group_of(e))
+	if t == null:
+		return
+	for info: Dictionary in t.get_property_list():
+		if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR:
+			e.set(info["name"], t.get(info["name"]))
+	Lab.adopt(t, e)
+
+
+static func _group_of(e: Node) -> String:
+	if e is HunterPack:
+		return "hunter_packs"
+	return (e as Critter).kind + "s"
+
+
+## Forget enemies that are gone (killed and removed).
+func _prune() -> void:
+	spawned.assign(spawned.filter(func(e: Variant) -> bool: return is_instance_valid(e)))
+
+
+## Enemies far behind you that never noticed you: taken away, out of sight.
+func _despawn_far() -> void:
+	for e: Node3D in spawned.duplicate():
+		var bodies: Array = e.alive() if e is HunterPack else [e]
+		var idle := true
+		for b: Variant in bodies:
+			var c := b as Critter
+			if c.aggro or c.global_position.distance_to(_player.global_position) < despawn_distance:
+				idle = false
+		if idle:
+			spawned.erase(e)
+			e.queue_free()

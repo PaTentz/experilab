@@ -33,6 +33,7 @@ var _shape: CollisionShape3D
 var _squash: Tween
 var _see_t := 0.0
 var nav := NavPath.new()                 ## walking round walls (Lab > Game > pathfinding)
+var respawns := true                     ## comes back at its spot after respawn_time (off: removed when it dies)
 
 
 func _ready() -> void:
@@ -299,7 +300,10 @@ func _on_died(crit: bool) -> void:
 	Fx.kill_burst(global_position + Vector3.UP * body_height * 0.55, color)
 	Telemetry.log_event("kill", {"kind": kind, "crit": crit})
 	_on_death()
-	get_tree().create_timer(respawn_time, false).timeout.connect(_respawn)
+	if respawns:
+		get_tree().create_timer(respawn_time, false).timeout.connect(_respawn)
+	else:   # placed by an encounter director: gone for good (it sends new ones)
+		get_tree().create_timer(0.5, false).timeout.connect(queue_free)
 
 
 ## Extra cleanup when it dies (override: beams, shields).
