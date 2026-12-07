@@ -80,6 +80,7 @@ extends BossBase
 @export var leap_height_trigger := 3.0   ## you standing this much higher makes it leap
 @export var stuck_bumps := 2            ## dashes stopped by the level (with it still in the way) before it leaps over instead
 @export var cover_leap_height := 2.5    ## extra arc height for that leap (clears the fountain's spout)
+@export var detour_patience := 3.0      ## pathfinding on: seconds walking round something before it leaps over instead
 
 @export_group("Grab")
 @export var grab_windup := 0.75
@@ -117,6 +118,8 @@ var _thrust_t := 0.0                   ## time in the current lunge / grab dash
 var _state_t := 0.0                    ## time in the current state (watchdog)
 var _bumps := 0                        ## dashes in a row the level stopped (see _walled)
 var _cover_leap := false               ## this leap is to get over something
+var _detour_t := 0.0                   ## seconds spent walking round something toward you
+var nav := NavPath.new()               ## walking round walls (Lab > Game > pathfinding)
 
 var _head: MeshInstance3D
 var _head_shape: CollisionShape3D   ## the head is its own hitbox: inside the body capsule a shot could never reach it
@@ -159,7 +162,7 @@ func _register_attacks() -> void:
 func _attack_weights(dist: float) -> Dictionary:
 	var p := _player()
 	var high := p != null and p.global_position.y - global_position.y > leap_height_trigger
-	if _walled():   # stuck behind something low: leap it (ground attacks would only hit it again)
+	if _walled() or _detour_t >= detour_patience:   # stuck behind something, or you keep it on the far side: leap it
 		return {&"leap": 1.0}
 	var w := {}
 	if high or dist > 26.0:
@@ -274,6 +277,15 @@ func _recover_update(delta: float) -> void:
 		move += fwd
 	elif dist < keep_distance - 3.0:
 		move -= fwd
+	# Something between you (the fountain, a pillar): walk round it, not into it.
+	var way := nav.next(self, global_position + to, delta)
+	if nav.detour:
+		_detour_t += delta
+		var w := way - global_position
+		w.y = 0.0
+		move = w.normalized()
+	else:
+		_detour_t = 0.0
 	velocity.x = move.x * move_speed
 	velocity.z = move.z * move_speed
 	_idle_anim(_t)
@@ -285,7 +297,8 @@ func _recover_update(delta: float) -> void:
 		_log("heal_punished")
 		_go(&"daggers" if dist > 14.0 else &"lunge")
 		return
-	if _t >= _recover_len / _speed():
+	# Still walking round something: no attack into the wall yet (patience runs out = it leaps).
+	if _t >= _recover_len / _speed() and not (nav.detour and _detour_t < detour_patience):
 		_idle_anim(-1.0)
 		_go(_pick_attack(dist))
 
@@ -572,7 +585,10 @@ func _throw_daggers() -> void:
 # ---------------------------------------------------------------- leap
 
 func _leap_enter() -> void:
-	_cover_leap = _walled()
+	_cover_leap = _walled() or _detour_t >= detour_patience
+	if _cover_leap:
+		_log("boss_cover_leap", {"walled": _bumps >= stuck_bumps})
+	_detour_t = 0.0
 	_bumps = 0
 	_begin_attack(&"leap")
 

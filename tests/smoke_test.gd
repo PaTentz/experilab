@@ -1999,6 +1999,7 @@ func _duelist_checks() -> void:
 		route_shut and walled and stayed and over and leapt and landed < 2.5 and cleared,
 		[route_shut, walled, stayed, over, leapt, landed, cleared])
 	_clear("hazards")
+	await _pique_pathfinding(boss, player)
 	# Posture break -> kneels; punch = finisher.
 	boss.force_attack(&"idle")
 	await _hitstop_over()
@@ -2458,3 +2459,91 @@ func _sword_checks(player) -> void:
 		proj.queue_free()
 	player.respawn()
 	await _frames(5)
+
+
+# Pathfinding (Lab > Game > pathfinding): the courtyard bakes a navmesh; PIQUE, kept on the
+# far side of the fountain, walks round it instead of attacking into it, then leaps if you
+# keep it there; off = straight at you like before. Walking only: attacks stay straight.
+func _pique_pathfinding(boss, player) -> void:
+	# The real courtyard, built off to the side (the tests run in the classic arena).
+	var o := Vector3(400, 0, 0)
+	var lvl = load("res://scripts/levels/arenas/courtyard.gd").new()
+	lvl.position = o
+	current_scene.add_child(lvl)
+	for i in 90:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	var baked: bool = lvl.nav_ready and lvl.nav_region.navigation_mesh.get_polygon_count() > 20
+	var souls_was: bool = player.souls_rules
+	boss.force_attack(&"idle")
+	boss.global_position = o + Vector3(0, 0.05, 4.5)
+	_put(player, o + Vector3(0, 0.05, -10.0))
+	boss._bumps = 0
+	boss._detour_t = 0.0
+	boss.nav.reset()
+	await _frames(3)
+	# The way to you bends round the basin (x -4..4, z -6..2): its next corner is off to a side.
+	var way: Vector3 = boss.nav.next(boss, player.global_position, 0.016)
+	var bends: bool = boss.nav.detour and absf(way.x - o.x) > 3.5
+	# Off: straight at you, no detour.
+	root.get_node("Lab").set_value("Lab", "pathfinding", false)
+	boss.nav.reset()
+	var straight: Vector3 = boss.nav.next(boss, player.global_position, 0.016)
+	var off_ok: bool = not boss.nav.detour and straight == player.global_position
+	root.get_node("Lab").set_value("Lab", "pathfinding", null)
+	# Live: it walks round (no ground attack into the rim), then leaps once its patience is out.
+	var patience: float = boss.detour_patience
+	boss.detour_patience = 2.0
+	boss.active = true
+	boss.force_attack(&"recover")
+	var ground_attack := ""
+	var went_round := false
+	var leapt := false
+	for i in 240:   # 4 s
+		await physics_frame
+		player.global_position = o + Vector3(0, 0.05, -10.0)   # you stay put on the far side
+		var a := String(boss.current_attack)
+		if a == "leap":
+			leapt = true
+			break
+		if a in ["lunge", "grab", "combo", "spin", "daggers"]:
+			ground_attack = a
+			break
+		if absf(boss.global_position.x - o.x) > 3.0:
+			went_round = true
+	var cover: bool = boss._cover_leap
+	boss.active = false
+	boss.force_attack(&"idle")
+	boss.detour_patience = patience
+	boss._souls_applied = false
+	player.souls_rules = souls_was
+	# A charger (CIRCUIT) chasing you across the fountain goes round the basin, then winds up.
+	boss.global_position = Vector3(0, 0, -20)
+	var ch = load("res://scripts/enemies/circuit/rusher.gd").new()
+	ch.position = o + Vector3(0, 0.05, 4.5)   # north of the basin, you south of it
+	current_scene.add_child(ch)
+	_put(player, o + Vector3(0, 0.05, -9.5))
+	ch.aggro = true
+	ch.state = ch.S.CHASE
+	var ch_detour := false
+	var ch_reached := false
+	var ch_round := false
+	for i in 240:
+		await physics_frame
+		player.global_position = o + Vector3(0, 0.05, -9.5)
+		ch_round = ch_round or absf(ch.global_position.x - o.x) > 4.0
+		ch.aggro = true
+		ch_detour = ch_detour or ch.nav.detour
+		if ch.state == ch.S.WINDUP:
+			ch_reached = true
+			break
+	ch.queue_free()
+	_check("pathfinding: a charger chasing you across the fountain goes round the basin and reaches you", ch_detour and ch_round and ch_reached, [ch_detour, ch_round, ch_reached, ch.global_position - o])
+	_put(player, Vector3(0, 0.05, 0))
+	lvl.queue_free()
+	_clear("hazards")
+	await _frames(2)
+	_check("pathfinding: courtyard navmesh bakes; PIQUE walks round the fountain (no attack into it), leaps over when kept there; off = straight",
+		baked and bends and off_ok and ground_attack == "" and went_round and leapt and cover,
+		[baked, bends, way, off_ok, ground_attack, went_round, leapt, cover])

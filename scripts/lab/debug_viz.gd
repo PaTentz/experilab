@@ -10,6 +10,7 @@ extends Node
 @export var show_wall_probes := false   ## the 4 wall checks used for wall-run / wall-kick
 @export var show_hitboxes := false      ## target colliders + headshot line
 @export var show_ground_normal := false
+@export var show_nav := false          ## pathfinding: the walkable floor (blue edges) and each walker's route (orange = walking round something)
 
 @export_group("Boss Attacks")
 ## Red = where a boss attack can hit you right now (only while it can), orange = a landing / slam that just checked.
@@ -38,6 +39,8 @@ var _tl_boss: Node
 var _tl_attack: StringName = &""
 var _tl_landed := false        ## the current attack has already been able to hit
 var _tl_tick := -1
+var _nav_edges := PackedVector3Array()   ## edges of the shown navmesh, built once per bake
+var _nav_mesh: NavigationMesh
 
 
 func _ready() -> void:
@@ -105,6 +108,9 @@ func _process(_delta: float) -> void:
 
 	if show_attack_zones:
 		_draw_zones(p)
+
+	if show_nav:
+		_draw_nav()
 
 
 func _on_shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool) -> void:
@@ -225,3 +231,31 @@ func _record_timeline(delta: float) -> void:
 		timeline.pop_front()
 	while not timeline_marks.is_empty() and timeline_marks[0][0] < cut:
 		timeline_marks.pop_front()
+
+
+# ---------------------------------------------------------------- pathfinding
+
+func _draw_nav() -> void:
+	var region: NavigationRegion3D = null
+	for r: Node in get_tree().current_scene.find_children("Nav", "NavigationRegion3D", true, false):
+		region = r as NavigationRegion3D
+	if region != null and region.navigation_mesh != null:
+		var nm := region.navigation_mesh
+		if nm != _nav_mesh or _nav_edges.is_empty():   # (re)built: collect its edges once
+			_nav_mesh = nm
+			_nav_edges.clear()
+			var v := nm.get_vertices()
+			for i in nm.get_polygon_count():
+				var poly := nm.get_polygon(i)
+				for k in poly.size():
+					_nav_edges.append(v[poly[k]] + Vector3.UP * 0.05)
+					_nav_edges.append(v[poly[(k + 1) % poly.size()]] + Vector3.UP * 0.05)
+		if not _nav_edges.is_empty():
+			DebugDraw3D.draw_lines(_nav_edges, Color(0.3, 0.6, 1.0, 0.6))
+	for e: Node in get_tree().get_nodes_in_group("enemies"):
+		var np: Variant = e.get("nav")
+		if np == null or not (np is RefCounted):
+			continue
+		var path: PackedVector3Array = np.get("path")
+		if path.size() >= 2:
+			DebugDraw3D.draw_line_path(path, Color(1.0, 0.55, 0.1) if bool(np.get("detour")) else Color(0.4, 1.0, 0.5))

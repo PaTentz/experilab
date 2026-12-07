@@ -32,6 +32,7 @@ var _mat: StandardMaterial3D
 var _shape: CollisionShape3D
 var _squash: Tween
 var _see_t := 0.0
+var nav := NavPath.new()                 ## walking round walls (Lab > Game > pathfinding)
 
 
 func _ready() -> void:
@@ -156,7 +157,10 @@ func forward() -> Vector3:
 
 
 ## Walk toward a point: steer around walls, hop low steps, accelerate smoothly.
-func walk_toward(at: Vector3, speed: float, delta: float, accel := 40.0) -> void:
+## use_nav: follow the navmesh round whatever is in the way (chasing you, not wandering).
+func walk_toward(at: Vector3, speed: float, delta: float, accel := 40.0, use_nav := false) -> void:
+	if use_nav:
+		at = nav.next(self, at, delta)
 	var to := at - global_position
 	to.y = 0.0
 	var dir := to.normalized() if to.length() > 0.3 else Vector3.ZERO
@@ -248,6 +252,7 @@ func _go_home() -> void:
 	global_position = home
 	velocity = Vector3.ZERO
 	aggro = false
+	nav.reset()
 
 
 func _on_revived() -> void:

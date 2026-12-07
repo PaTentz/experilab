@@ -21,6 +21,7 @@ const PANEL_WIDTH := 480.0
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
 const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
+const NavPathScript := preload("res://scripts/game/nav_path.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
@@ -42,6 +43,11 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 			d.call("_refresh")
 
 @export var doors_on_touch := false   ## doors open the moment you touch them (off = walk up and press interact, E)
+
+@export var pathfinding := true:   ## enemies walk round walls on the level navmesh (PIQUE, CIRCUIT chargers + shield brutes); walking only, attacks stay straight lines
+	set(v):
+		pathfinding = v
+		NavPathScript.enabled = v
 
 @export_group("Lab")
 @export var show_stats := true          ## small stats overlay (top-right) while the lab is closed

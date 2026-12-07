@@ -56,8 +56,8 @@ func _think(delta: float) -> void:
 				var side := Vector3(-to.z, 0, to.x).normalized()
 				walk_toward(global_position + side * 3.0, 3.0, delta)
 			else:
-				walk_toward(player.global_position, run_speed, delta)
-			face(player.global_position, delta)
+				walk_toward(player.global_position, run_speed, delta, 40.0, true)
+			face(global_position + velocity if nav.detour else player.global_position, delta)   # round a corner: look where it runs
 			if flat < lunge_range and absf(to.y) < 1.8 and is_on_floor():
 				state = S.WINDUP
 				_t = windup

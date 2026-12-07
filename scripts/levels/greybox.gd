@@ -19,7 +19,15 @@ var hook_mat: StandardMaterial3D
 var lava_mat: StandardMaterial3D
 var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + debug)
 
+## Levels whose walkers use pathfinding set this in _build(): the navmesh is baked from
+## the geometry right after, on a thread (walkers go straight until it's ready).
+var wants_nav := false
+var nav_region: NavigationRegion3D
+var nav_ready := false
+var nav_bake_ms := 0.0             ## how long the last bake took (start to ready)
+
 var _world: StaticBody3D
+var _bake_t0 := 0
 
 
 func _ready() -> void:
@@ -37,6 +45,8 @@ func _ready() -> void:
 	lava_mat.emission = Color(1.0, 0.3, 0.05)
 	lava_mat.emission_energy_multiplier = 1.4
 	_build()
+	if wants_nav:
+		_bake_nav()
 
 
 ## Build the level (override).
@@ -142,3 +152,43 @@ func wall_z(x0: float, x1: float, z_from: float, z_to: float, h: float, holes: A
 		z = hole[1]
 	if z < z_to:
 		block(x0, 0, z, x1, h, z_to, mat)
+
+
+# ---------------------------------------------------------------- navmesh
+
+const NAV_CELL := 0.25        ## = the navigation map's default cell size
+const NAV_RADIUS := 0.5       ## walkers this wide fit (chargers 0.5, PIQUE 0.55; local steering covers the rest)
+const NAV_HEIGHT := 2.0
+const NAV_CLIMB := 0.25       ## no climbing: a 0.8 m rim is a wall to walk round
+
+
+## Bake the walkable floor from the level's solid geometry (boxes on layer 1).
+func _bake_nav() -> void:
+	var group := StringName("nav_src_%d" % get_instance_id())
+	_world.add_to_group(group)
+	var nm := NavigationMesh.new()
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_collision_mask = 1
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nm.geometry_source_group_name = group
+	nm.cell_size = NAV_CELL
+	nm.cell_height = NAV_CELL
+	nm.agent_radius = NAV_RADIUS
+	nm.agent_height = NAV_HEIGHT
+	nm.agent_max_climb = NAV_CLIMB
+	nm.agent_max_slope = 40.0
+	nav_region = NavigationRegion3D.new()
+	nav_region.name = "Nav"
+	nav_region.navigation_mesh = nm
+	add_child(nav_region)
+	nav_region.bake_finished.connect(_on_nav_baked)
+	_bake_t0 = Time.get_ticks_usec()
+	nav_region.bake_navigation_mesh(true)
+
+
+func _on_nav_baked() -> void:
+	nav_ready = true
+	nav_bake_ms = (Time.get_ticks_usec() - _bake_t0) / 1000.0
+	var tel := get_node_or_null("/root/Telemetry")
+	if tel != null:
+		tel.call("log_event", "nav_baked", {"ms": snappedf(nav_bake_ms, 0.1), "polys": nav_region.navigation_mesh.get_polygon_count()})

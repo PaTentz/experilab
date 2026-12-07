@@ -36,6 +36,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- layout
 
 func _build() -> void:
+	wants_nav = true   # chargers and shield brutes walk round walls
 	# Ground (top y = 0), leaving out the canyon pit and the lava.
 	block(-90, -1, -85, 90, 0, -26, FLOOR)       # north strip (rail lane + shore)
 	block(-90, -1, 42, 90, 0, 90, FLOOR)         # south strip (close quarters)

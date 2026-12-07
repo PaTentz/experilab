@@ -73,7 +73,8 @@ func _think(delta: float) -> void:
 			if not aggro:
 				state = S.IDLE
 				return
-			face(player.global_position, delta, turn_speed)
+			var goal := nav.next(self, player.global_position, delta)   # round walls; straight at you once it can
+			face(goal, delta, turn_speed)
 			var to := player.global_position - global_position
 			var flat := Vector2(to.x, to.z).length()
 			if flat > 2.5:

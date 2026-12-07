@@ -7,6 +7,7 @@ extends Greybox
 
 
 func _build() -> void:
+	wants_nav = true   # PIQUE walks round the fountain and the pillars
 	ground()
 	spawn = Vector3(0, 0.1, 27)
 	box_walls(-32, -42, 32, 32, 9.0)
