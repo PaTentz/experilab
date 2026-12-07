@@ -12,6 +12,7 @@ extends Node3D
 signal fired
 signal attached(distance: float)
 signal released
+signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
 
 @export_group("Hook")
 @export var enabled := true
@@ -43,6 +44,14 @@ signal released
 @export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching an enemy: keep this much speed (land in punch range, don't fly past)
 @export var enemy_release_distance := 1.3   ## hooked an enemy: ride in this close (punch range)
 
+@export_group("Feel")
+@export var yank := 11.0                 ## m/s burst toward the hook the instant it catches (0 = only the gradual pull)
+@export var living_rope := true          ## the rope flies out in a wave, snaps taut with a twang when it catches, shivers under tension, sags when slack (off: a straight line)
+@export var slingshot := true            ## let go at the sweet spot (the bottom of a swing, or just before you arrive on a zip) for a burst of speed
+@export_range(0.0, 1.0) var slingshot_boost := 0.3   ## ...this share of your speed on top
+@export var slingshot_up := 2.5          ## ...plus this much upward (m/s)
+@export var catch_cue := true            ## an extremely faint dot where the hook would catch (only when there's something in range)
+
 @export_group("Hook punch")
 @export var hook_punch := true           ## punch an enemy you hooked (on the rope or just after): a big hit
 @export var hook_punch_mult := 3.0       ## punch damage x this
@@ -67,7 +76,12 @@ var _punch_t := 0.0           ## hook-punch window left after arriving
 var _normal := Vector3.UP       ## surface normal at the hook point
 var _rope: MeshInstance3D
 var _hook: MeshInstance3D
-var _rope_mesh: CylinderMesh
+var _rope_mesh: ImmediateMesh
+var _snap_t := 9.0             ## seconds since the rope went taut (the twang)
+var _fly_from := 0.0          ## how far the hook had to fly (the wave settles as it gets there)
+var _time := 0.0
+var aim_point := Vector3.ZERO ## where the hook would catch (HUD cue), valid while aim_hit
+var slingshots := 0           ## sweet-spot releases so far (tests, recording)
 
 
 func _ready() -> void:
@@ -75,11 +89,8 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1.0, 0.85, 0.3)
-	_rope_mesh = CylinderMesh.new()
-	_rope_mesh.top_radius = 0.014
-	_rope_mesh.bottom_radius = 0.014
-	_rope_mesh.height = 1.0
-	_rope_mesh.radial_segments = 6
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_rope_mesh = ImmediateMesh.new()   # a ribbon facing the camera, rebuilt every frame (it bends)
 	_rope = MeshInstance3D.new()
 	_rope.mesh = _rope_mesh
 	_rope.material_override = mat
@@ -139,15 +150,18 @@ func _physics_process(delta: float) -> void:
 		return
 	_cd = maxf(_cd - delta, 0.0)
 	_punch_t = maxf(_punch_t - delta, 0.0)
-	aim_hit = enabled and state == IDLE and not _find_target().is_empty()
+	var aim := _find_target() if enabled and state == IDLE else {}
+	aim_hit = not aim.is_empty()
+	if aim_hit:
+		aim_point = aim["position"]
 	if enabled and InputMap.has_action("grapple"):
 		if Input.is_action_just_pressed("grapple"):
 			if state == IDLE:
 				fire()
 			elif not hold_to_hang:
-				release()
+				release(true)
 		elif hold_to_hang and not Input.is_action_pressed("grapple") and (state == FLYING or state == HOOKED):
-			release()
+			release(true)
 	match state:
 		FLYING:
 			var to := anchor - _head
@@ -169,7 +183,7 @@ func _physics_process(delta: float) -> void:
 					anchor = _target.global_transform * _local
 				else:
 					release()
-	_update_visuals()
+	_update_visuals(delta)
 
 
 ## Shoot the hook at what's under the crosshair (or a miss that flies out and back).
@@ -180,6 +194,7 @@ func fire() -> bool:
 	var cam := _player.camera.global_transform
 	_head = _hand()
 	_target = null
+	_snap_t = 9.0
 	if hit.is_empty():
 		anchor = cam.origin - cam.basis.z * grapple_range
 		state = FLYING
@@ -193,13 +208,17 @@ func fire() -> bool:
 			_local = col.global_transform.affine_inverse() * anchor
 		state = FLYING
 		_rope_len = 0.0
+	_fly_from = maxf(_head.distance_to(anchor), 0.1)
 	fired.emit()
 	return true
 
 
-func release() -> void:
+## Let go. by_player: you let go yourself (key up, a jump): a sweet-spot release slingshots you.
+func release(by_player := false) -> void:
 	if state == HOOKED or state == FLYING:
 		var was_hooked := state == HOOKED
+		if by_player and was_hooked:
+			_try_slingshot()
 		state = RETRACTING
 		if _target != _punch_target:
 			_punch_target = null
@@ -215,8 +234,45 @@ func release() -> void:
 func jump_release() -> void:
 	if state != HOOKED:
 		return
+	_try_slingshot()   # judged on how you were moving before the kick
 	_player.velocity.y = maxf(_player.velocity.y, jump_release_up)
 	release()
+
+
+## Is letting go right now the sweet spot? The bottom of a swing (below the hook, moving across
+## the rope, fast), or the end of a zip (rushing at the hook, nearly there). Not on an enemy.
+func sweet_spot() -> bool:
+	if not slingshot or state != HOOKED or (_punch_target != null and _target == _punch_target):
+		return false
+	var v := _player.velocity
+	var speed := v.length()
+	if speed < 8.0:
+		return false
+	var to := anchor - _body_point()
+	var dist := to.length()
+	if dist < 0.01:
+		return false
+	var dir := to / dist
+	var along := v.dot(dir) / speed   # 1 = straight at the hook, 0 = across the rope
+	var bottom := dir.y > 0.5 and absf(along) < 0.45   # under the hook, swinging through
+	var zip_end := along > 0.8 and dist < 6.0
+	return bottom or zip_end
+
+
+func _try_slingshot() -> bool:
+	if not sweet_spot():
+		return false
+	var v := _player.velocity
+	var boost := v.length() * slingshot_boost
+	v += v.normalized() * boost
+	v.y += slingshot_up
+	_player.velocity = v.limit_length(maxf(max_speed * 1.5, _player.velocity.length()))
+	slingshots += 1
+	_player.camera.punch_fov(9.0)
+	_player.camera.add_trauma(0.12)
+	Telemetry.log_event("slingshot", {"speed": snappedf(_player.velocity.length(), 0.1)})
+	slingshot_fired.emit(boost)
+	return true
 
 
 func _attach() -> void:
@@ -236,6 +292,9 @@ func _attach() -> void:
 	_player.end_slide()
 	_player.camera.punch_fov(6.0)
 	_player.camera.add_trauma(0.15)
+	_snap_t = 0.0
+	if yank > 0.0:   # the catch yanks you: a burst toward the hook, on top of your momentum
+		_player.velocity += (anchor - _body_point()).normalized() * yank
 	attached.emit(_rope_len)
 
 
@@ -338,7 +397,9 @@ func _find_target() -> Dictionary:
 	return best
 
 
-func _update_visuals() -> void:
+func _update_visuals(delta: float) -> void:
+	_time += delta
+	_snap_t += delta
 	var vis := state != IDLE
 	_rope.visible = vis
 	_hook.visible = vis
@@ -352,10 +413,47 @@ func _update_visuals() -> void:
 		_rope.visible = false
 		return
 	_hook.global_position = head
-	_rope_mesh.height = span_len
-	var up := span / span_len
-	var side := up.cross(Vector3.UP)
-	if side.length_squared() < 0.001:
-		side = up.cross(Vector3.RIGHT)
-	side = side.normalized()
-	_rope.global_transform = Transform3D(Basis(side, up, side.cross(up)), from + span * 0.5)
+	_rope.global_transform = Transform3D.IDENTITY
+	var cam := _player.camera.global_position
+	var axis := span / span_len
+	var across := axis.cross(cam - (from + span * 0.5))   # sideways on screen
+	across = across.normalized() if across.length_squared() > 1e-6 else Vector3.RIGHT
+	var reeling := state == HOOKED and is_reeling()
+	var width := 0.018 if reeling else 0.028
+	var n := 28 if living_rope else 1
+	# Shape: the hook flies out with a wave that settles as it gets there; the catch twangs;
+	# reeling shivers under tension; swinging closer than the rope's length sags.
+	var wave := 0.0
+	var twang := 0.0
+	var sag := 0.0
+	if living_rope:
+		if state == FLYING:
+			var left := clampf(head.distance_to(anchor) / maxf(_fly_from, 0.1), 0.0, 1.0)
+			wave = 0.18 * (0.3 + 0.7 * left)
+		elif state == RETRACTING:
+			wave = 0.12
+		elif state == HOOKED:
+			var k := clampf(1.0 - _snap_t / 0.18, 0.0, 1.0)
+			twang = 0.12 * k * k
+			if not reeling and _rope_len > 0.0:
+				sag = clampf((_rope_len - _body_point().distance_to(anchor)) * 0.5, 0.0, 1.5)
+	_rope_mesh.clear_surfaces()
+	_rope_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var prev := from
+	for i in n + 1:
+		var t := float(i) / n
+		var p := from + span * t
+		if living_rope and i > 0 and i < n:
+			var env := sin(PI * t)
+			p += across * (wave * env * sin(t * TAU * 2.0 - _time * 30.0))
+			p += across * (twang * env * sin(3.0 * PI * t + _time * 60.0))
+			if reeling:
+				p += across * (0.008 * env * sin(_time * 90.0 + t * 40.0))
+			p += Vector3.DOWN * (sag * 4.0 * t * (1.0 - t))
+		var tangent := (p - prev) if i > 0 else axis
+		prev = p
+		var side := tangent.cross(cam - p)
+		side = side.normalized() * width * 0.5 if side.length_squared() > 1e-8 else across * width * 0.5
+		_rope_mesh.surface_add_vertex(p - side)
+		_rope_mesh.surface_add_vertex(p + side)
+	_rope_mesh.surface_end()

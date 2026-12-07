@@ -382,6 +382,7 @@ func _bind() -> void:
 		hook.fired.connect(func() -> void: play("hook_fire"))
 		hook.attached.connect(func(_d: float) -> void: play("hook_hit"))
 		hook.released.connect(func() -> void: play("hook_release"))
+		hook.slingshot_fired.connect(func(_b: float) -> void: play("hook_release", null, 1.4, 1.7))
 	var b := get_tree().get_first_node_in_group("boss") as BossBase
 	_bound_boss = b
 	if b != null:

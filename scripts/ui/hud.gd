@@ -270,6 +270,13 @@ func _draw() -> void:
 		elif g.is_pulling():
 			draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.5), 2.0)
 
+	# Grapple catch cue: an extremely faint amber speck where the hook would catch (catch_cue)
+	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.catch_cue:
+		var gc: Grapple = player.grapple
+		var cam3: Camera3D = player.camera
+		if gc.aim_hit and gc.cooldown_left() <= 0.0 and not cam3.is_position_behind(gc.aim_point):
+			draw_circle(cam3.unproject_position(gc.aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
+
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0

@@ -1556,6 +1556,7 @@ func _grapple_checks(player) -> void:
 	var len_end := -1.0
 	var max_over := 0.0
 	var swung := 0.0
+	var rope_verts := -1
 	for i in 70:
 		await physics_frame
 		if g.is_pulling() and g._hooked_t > g.zip_time + 0.05:
@@ -1564,6 +1565,8 @@ func _grapple_checks(player) -> void:
 			len_end = g._rope_len
 			max_over = maxf(max_over, (g.anchor - g._body_point()).length() - g._rope_len)
 			swung = maxf(swung, player.velocity.length())
+			rope_verts = g._rope_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if g._rope_mesh.get_surface_count() > 0 else 0
+	_check("grapple: the living rope is a bending ribbon while hooked", rope_verts == 58, rope_verts)
 	_check("grapple swing: without W the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0, [len_at, len_end, max_over, swung])
 	g.release()
 	_put(player, Vector3(-30, 0.05, 30))
@@ -1599,6 +1602,37 @@ func _grapple_checks(player) -> void:
 	await _frames(3)
 	g.jump_release()
 	_check("grapple: jump releases with a kick", not g.is_pulling() and player.velocity.y >= g.jump_release_up - 0.5, player.velocity.y)
+	# Feel set, judged synchronously (no physics frame in between): the catch yanks you toward
+	# the hook; letting go at the bottom of a swing or the end of a zip slingshots you.
+	await _frames(int(g.cooldown * 60.0) + 15)
+	var body: Vector3 = g._body_point()
+	g._target = null
+	g._punch_target = null
+	g.anchor = body + Vector3(0, 8, 0)
+	g.state = g.FLYING
+	g._rope_len = 0.0
+	player.velocity = Vector3.ZERO
+	g._attach()
+	_check("grapple feel: the catch yanks you toward the hook", player.velocity.y >= g.yank - 0.01 and g._snap_t == 0.0, player.velocity)
+	player.velocity = Vector3(3, 0, 0)
+	var slow: bool = g.sweet_spot()
+	player.velocity = Vector3(12, 0, 0)
+	var bottom: bool = g.sweet_spot()
+	g.anchor = body + Vector3(0, 0, -4)
+	player.velocity = Vector3(0, 0, -14)
+	var zip_end: bool = g.sweet_spot()
+	g._target = box
+	g._punch_target = box
+	var on_enemy: bool = g.sweet_spot()
+	g._target = null
+	g._punch_target = null
+	_check("grapple feel: sweet spot at a swing's bottom and a zip's end, not slow or on an enemy", bottom and zip_end and not slow and not on_enemy, [bottom, zip_end, slow, on_enemy])
+	g.anchor = body + Vector3(0, 8, 0)
+	player.velocity = Vector3(12, 0, 0)
+	var n0: int = g.slingshots
+	g.release(true)
+	_check("grapple feel: a sweet-spot release slingshots you", g.slingshots == n0 + 1 and player.velocity.length() > 12.0 * (1.0 + g.slingshot_boost) - 0.1 and player.velocity.y > 1.0, player.velocity)
+	player.velocity = Vector3.ZERO
 	# A miss (sky) flies out and comes back without hooking.
 	box.queue_free()
 	_put(player, Vector3(-30, 0.05, 30))
