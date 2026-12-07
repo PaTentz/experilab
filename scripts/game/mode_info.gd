@@ -1,8 +1,8 @@
 class_name ModeInfo
 extends Resource
-## One way to play (a boss fight, CIRCUIT, the practice arena), one .tres in
-## res://resources/modes/. Modes lists them; the run, Lab, menu, console, recorder and
-## CIRCUIT's doors read them. Editable in the Inspector.
+## One way to play (a boss fight, a hub level, the practice arena), one .tres in
+## res://resources/modes/. Modes lists them; the run, Lab, menu, console, recorder and the
+## hubs' doors read them. Editable in the Inspector.
 
 ## Saved (Lab tuning, door trips, recordings): never change or reuse one. A new mode
 ## takes the next free number. A test checks they match Run.Mode.
@@ -15,17 +15,18 @@ extends Resource
 @export_file("*.tscn") var boss_scene := ""
 @export var menu_note := ""             ## menu line ("duelist, hard")
 @export var lab_label := ""             ## Lab PLAY list entry
-@export var menu_first := false         ## goes to the top of the main menu (CIRCUIT)
+@export var menu_first := false         ## goes to the top of the main menu (the hubs)
+## A level you roam, with doors to the bosses (CIRCUIT, VERTIGO). Its level script extends
+## HubLevel and says where each boss's door stands; a boss entered through one sends you
+## back to the hub you came from.
+@export var hub := false
 
 @export_group("Arena")
 @export var arena_name := ""            ## node name of the built level; "" = the classic box
 @export_file("*.gd") var arena_script := ""
 
-@export_group("CIRCUIT door")
-@export var has_door := false
-@export var door_at := Vector3.ZERO
-@export_range(-360, 360, 0.1, "radians_as_degrees") var door_yaw := 0.0
-@export var door_exit := 3.0            ## how far in front of the door you come back out
+@export_group("Door")
+## How this boss's door looks in every hub (where it stands is up to each hub level).
 @export var door_color := Color.WHITE
 @export var door_gate := false          ## opens once every boss without a gate is beaten
 

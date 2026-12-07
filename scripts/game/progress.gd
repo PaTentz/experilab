@@ -1,16 +1,17 @@
 class_name Progress
 extends RefCounted
 ## What the player has done, kept between scenes (static) and between sessions
-## (user://progress.json): which bosses were beaten at least once, and the CIRCUIT door
-## trip in progress (which door you walked into, so you come back out of it).
+## (user://progress.json): which bosses were beaten at least once, and the door trip in
+## progress (which hub and which door you walked into, so you come back out of it).
 ## No file I/O when the game runs with --lab-defaults (tests).
 
 const PATH := "user://progress.json"
 static var PIQUE_NEEDS: Array = Modes.gate_needs()   ## beat these to open PIQUE's door (every boss whose door has no gate)
 
 static var beaten := {}          ## boss name -> true
-static var trip_mode := -1       ## boss mode reached through a CIRCUIT door (-1 = not on a trip)
-static var return_to := ""       ## CIRCUIT door to come back out of
+static var trip_mode := -1       ## boss mode reached through a hub's door (-1 = not on a trip)
+static var trip_from := -1       ## the hub that door is in (CIRCUIT, VERTIGO)
+static var return_to := ""       ## the door to come back out of
 static var _loaded := false
 
 
@@ -57,6 +58,7 @@ static func reset() -> void:
 
 static func clear_trip() -> void:
 	trip_mode = -1
+	trip_from = -1
 	return_to = ""
 
 

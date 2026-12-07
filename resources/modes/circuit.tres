@@ -10,5 +10,6 @@ title = "CIRCUIT"
 menu_note = "big arena, enemies, every move"
 lab_label = "Circuit (big arena — every move)"
 menu_first = true
+hub = true
 arena_name = "Circuit"
 arena_script = "res://scripts/levels/circuit.gd"

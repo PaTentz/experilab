@@ -17,6 +17,7 @@ var keys_hint: Label
 ## What each mode is, shown under the list when its button is focused or hovered.
 const MODE_INFO := {
 	"CIRCUIT": "a big arena with every enemy type and every move; its doors lead to the bosses.",
+	"VERTIGO": "a tall city to roam freely, from the streets up into the sky; its doors lead to the bosses.",
 	"BONK": "the tutorial boss: each attack teaches one of your moves.",
 	"SPINDL": "a boss built around parrying: send its shots back.",
 	"MOLTO": "the floor turns to lava; fight from the platforms.",

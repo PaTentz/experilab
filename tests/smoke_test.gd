@@ -1294,7 +1294,7 @@ func _sound_lab_checks() -> void:
 	var preloads: bool = ResourceLoader.load_threaded_get_status(menu.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
-	var six: bool = menu.fight_buttons.size() == 7 and pause.in_menu() and menu.fight_buttons[0].text.begins_with("CIRCUIT")   # CIRCUIT on top
+	var six: bool = menu.fight_buttons.size() == Modes.LIST.size() and pause.in_menu() and menu.fight_buttons[0].text.begins_with("CIRCUIT") and menu.fight_buttons[1].text.begins_with("VERTIGO")   # the hubs on top
 	menu.play(3)
 	var picked: bool = lab.effective_play_mode() == 3
 	menu.play(0)   # back to the default: must win over the saved 3
@@ -1309,7 +1309,7 @@ func _sound_lab_checks() -> void:
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
-	_check("main menu: opens first, seven experiments (CIRCUIT on top), pick sets the mode (default too), esc ignored, settings + back, game scene preloads",
+	_check("main menu: opens first, every mode listed (the hubs on top), pick sets the mode (default too), esc ignored, settings + back, game scene preloads",
 		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back and preloads,
 		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back, preloads])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
@@ -1326,7 +1326,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Circuit (big arena — every move)=6", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -2490,11 +2490,11 @@ func _flicker_checks() -> void:
 		get_root().add_child(lvl)
 		await process_frame
 		var boxes: Array = []
-		for m: Node in lvl.get_node("Geometry").find_children("*", "MeshInstance3D", true, false):
-			var mi := m as MeshInstance3D
-			if mi.mesh is BoxMesh and mi.global_basis.is_equal_approx(Basis()):
-				var s: Vector3 = (mi.mesh as BoxMesh).size
-				boxes.append([AABB(mi.global_position - s * 0.5, s), mi.material_override])
+		for p: Dictionary in lvl.parts:   # the level's boxes (drawn merged, so read the list)
+			var xf: Transform3D = p["xf"]
+			if xf.basis.is_equal_approx(Basis()):
+				var s: Vector3 = p["size"]
+				boxes.append([AABB(lvl.global_transform * xf.origin - s * 0.5, s), p["mat"]])
 		var bad: Array = []
 		for i in boxes.size():
 			for j in range(i + 1, boxes.size()):

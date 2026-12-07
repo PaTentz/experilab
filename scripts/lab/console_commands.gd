@@ -43,9 +43,9 @@ func _register() -> void:
 		[cmd_boss, "boss", "Boss: boss <attack> forces an attack (tab lists them), boss on|off toggles its AI, boss hp <0-100> sets health %"],
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
-		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | circuit | arena (restarts)"],
+		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | circuit | vertigo | arena (restarts)"],
 		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
-		[cmd_progress, "progress", "Bosses beaten (opens PIQUE's door in CIRCUIT): progress | progress reset"],
+		[cmd_progress, "progress", "Bosses beaten (opens PIQUE's door): progress | progress reset"],
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
 	]

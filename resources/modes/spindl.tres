@@ -13,7 +13,4 @@ menu_note = "parry boss"
 lab_label = "Boss 2 — SPINDL (parry boss)"
 arena_name = "Ring"
 arena_script = "res://scripts/levels/arenas/ring.gd"
-has_door = true
-door_at = Vector3(0, 14.4, -1.4)
-door_exit = 1.6
 door_color = Color(0.3, 0.95, 1, 1)

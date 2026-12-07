@@ -26,7 +26,7 @@ const ModesScript := preload("res://scripts/game/modes.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export var play_mode := 0:   ## what you play: a boss, CIRCUIT or the practice arena (changing it restarts)
+@export var play_mode := 0:   ## what you play: a boss, CIRCUIT, VERTIGO or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
@@ -37,7 +37,7 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		if scene_arenas >= 0 and int(v) != scene_arenas:
 			_restart_scene.call_deferred()
 
-@export var doors_unlocked := false:   ## in CIRCUIT, every boss door is open (normally PIQUE's door needs the other four beaten)
+@export var doors_unlocked := false:   ## every boss door is open (normally PIQUE's door needs the other four beaten)
 	set(v):
 		doors_unlocked = v
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):

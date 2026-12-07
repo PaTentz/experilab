@@ -1,5 +1,5 @@
 class_name CircuitLevel
-extends Greybox
+extends HubLevel
 ## CIRCUIT: a big greybox loop built so each move is the clean answer somewhere.
 ## Built from code (boxes) so it's quick to reshape. Districts around the hub:
 ##   HUB (centre)   courtyard + SPIRE: 2.6 m tier (jump + climb), 4 m tier (double jump
@@ -28,9 +28,9 @@ var _player: Player
 
 func _ready() -> void:
 	spawn = Vector3(0, 0.1, 30)   # facing north (-Z), at the spire
+	shadow_distance = 120.0
 	super._ready()
 	_enemies()
-	_doors()
 
 
 # ---------------------------------------------------------------- layout
@@ -38,6 +38,7 @@ func _ready() -> void:
 func _build() -> void:
 	wants_nav = true   # chargers and shield brutes walk round walls
 	# Ground (top y = 0), leaving out the canyon pit and the lava.
+	_pit_walls()
 	block(-90, -1, -85, 90, 0, -26, FLOOR)       # north strip (rail lane + shore)
 	block(-90, -1, 42, 90, 0, 90, FLOOR)         # south strip (close quarters)
 	block(-90, -1, -26, -76, 0, 42, FLOOR)       # far west rim
@@ -233,29 +234,22 @@ func in_lava(p: Vector3) -> bool:
 ##   MOLTO   on the lava overlook, 8 m up: cross the lava, grapple or blast up
 ##   GLOOP   a nook at the bottom of the canyon pit: drop in instead of wallrunning over
 ##   PIQUE   on the snipers' balcony at the far end of the rail lane
-func _doors() -> void:
-	# The canyon pit gets side walls (it was open underneath) and a roofed nook. They stop
-	# under the ground slabs (y -1): reaching y 0 put a wall face on a floor face, and the two
-	# colours flickered (z-fighting).
+func door_spots() -> Dictionary:
+	return {
+		"bonk": [Vector3(0, 0, 81.5), PI, 3.0],
+		"spindl": [Vector3(0, 14.4, -1.4), 0.0, 1.6],
+		"molto": [Vector3(83, 8, 40), PI, 3.0],
+		"gloop": [Vector3(-75.3, -6, -22), PI * 0.5, 2.5],
+		"pique": [Vector3(82, 5, -80.5), 0.0, 3.0],
+	}
+
+
+## The canyon pit's side walls (it was open underneath) and GLOOP's roofed nook. They stop
+## under the ground slabs (y -1): reaching y 0 put a wall face on a floor face, and the two
+## colours flickered (z-fighting).
+func _pit_walls() -> void:
 	block(-77, -7, -27, -47, -1, -26, WALL)
 	block(-77, -7, -27, -76, -1, 37, WALL)
 	block(-48, -7, -27, -47, -1, 37, WALL)
 	block(-77, -7, 36, -47, -1, 37, WALL)
 	block(-76, -1.6, -26, -71, -1.2, -19)
-	for m in Modes.LIST:   # one door per boss, placed by its ModeInfo
-		if m.has_door:
-			_door("Door" + m.title.capitalize(), m.id, m.key, m.door_color, m.door_at, m.door_yaw, m.door_exit, m.door_gate)
-
-
-func _door(door_name: String, target: int, label: String, c: Color, at: Vector3, yaw: float, exit := 3.0, needs_four := false) -> Portal:
-	var d := Portal.new()
-	d.name = door_name
-	d.target_mode = target
-	d.title = label
-	d.color = c
-	d.exit_distance = exit
-	d.needs_pique_four = needs_four
-	add_child(d)
-	d.position = at
-	d.rotation.y = yaw
-	return d

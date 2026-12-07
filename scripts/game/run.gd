@@ -13,18 +13,18 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 const BEST_PATH := "user://best_times.json"
 
 ## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
-enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6 }
+enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6, VERTIGO = 7 }
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which arena this run is in (Classic = the practice box)
-var trip := false          ## came through a CIRCUIT door: leaving, dying or restarting goes back there
+var trip := false          ## came through a hub's door: leaving, dying or restarting goes back there
 @export var countdown := 3.0   ## seconds of countdown before a fight starts
 @export var practice_targets_in_fight := false   ## the practice targets stay during the boss fight
 @export var turrets_in_fight := false            ## the practice turrets stay during the boss fight
 @export var end_restart_delay := 0.8             ## seconds after the end screen appears before jump or shoot can restart
 @export var end_summary := true                 ## the end screen shows a summary: what hit you, your aim, your moves
-@export var back_after_death := 2.5            ## after dying in a boss you entered from CIRCUIT, seconds before you're back in CIRCUIT
+@export var back_after_death := 2.5            ## after dying in a boss you entered through a door, seconds before you're back where you came from
 
 var state := State.SANDBOX
 var time := 0.0            ## fight clock (seconds)
@@ -77,7 +77,7 @@ func _setup() -> void:
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
 	best = _load_best()
-	if enabled and boss != null and mode != Mode.ARENA and mode != Mode.CIRCUIT:
+	if enabled and boss != null and Modes.boss_of(mode) != "":
 		start_warmup()
 	else:
 		_set_state(State.SANDBOX)
@@ -122,7 +122,7 @@ func start_fight() -> void:
 
 func restart() -> void:
 	if trip:
-		back_to_circuit()
+		back_to_hub()
 		return
 	Fx.clear()
 	Transition.reload()
@@ -177,10 +177,10 @@ func _on_player_died() -> void:
 		boss.active = false
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
 	_end(State.LOST)
-	if trip:   # died on a door trip: back to CIRCUIT after a moment
+	if trip:   # died on a door trip: back to the hub after a moment
 		get_tree().create_timer(back_after_death).timeout.connect(func() -> void:
 			if is_inside_tree() and state == State.LOST:
-				back_to_circuit())
+				back_to_hub())
 
 
 func _end(s: State) -> void:
@@ -260,10 +260,11 @@ func _build_level(level_name: String, path: String) -> void:
 	var level: Node3D = load(path).new()
 	level.name = level_name
 	main.add_child(level)
-	if level_name == "Circuit":
+	var shadows: float = level.get("shadow_distance") if "shadow_distance" in level else 0.0
+	if shadows > 0.0:   # big levels: shadows reach further
 		var sun := main.get_node_or_null("Sun") as DirectionalLight3D
 		if sun != null:
-			sun.directional_shadow_max_distance = 120.0
+			sun.directional_shadow_max_distance = shadows
 	var p := main.get_node_or_null("Player") as CharacterBody3D
 	if p != null:
 		p.global_position = level.get("spawn")
@@ -271,13 +272,14 @@ func _build_level(level_name: String, path: String) -> void:
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
 		p.set("_spawn", p.global_transform)
-		var back := level.find_child(Progress.return_to, false, false) as Node3D if Progress.return_to != "" and mode == Mode.CIRCUIT else null
+		var back := level.find_child(Progress.return_to, false, false) as Node3D if Progress.return_to != "" and mode == Progress.trip_from else null
 		if back != null and back.has_method("exit_point"):   # back from a boss door: out of that door
 			p.global_position = back.call("exit_point")
 			p.rotation.y = back.call("exit_yaw")
 			p.reset_physics_interpolation()
-		if mode == Mode.CIRCUIT:
+		if Modes.is_hub(mode):
 			Progress.return_to = ""
+			Progress.trip_from = -1
 
 
 func _clear_group(group: String) -> void:
@@ -319,23 +321,31 @@ func _best_key() -> String:
 	return boss_label() if arena == "Classic" else "%s @ %s" % [boss_label(), arena]
 
 
-# ---------------------------------------------------------------- doors (CIRCUIT <-> bosses)
+# ---------------------------------------------------------------- doors (hubs <-> bosses)
 
-## A door was walked into: CIRCUIT -> that boss (remember the door), or back to CIRCUIT.
+## A door was walked into: a hub -> that boss (remember the hub and the door), or back to
+## the hub.
 func _on_door(target: int, door: Node) -> void:
 	Telemetry.log_event("door", {"from": arena.to_lower(), "to": target, "door": String(door.name)})
-	if mode == Mode.CIRCUIT:
+	if Modes.is_hub(mode):
 		Progress.trip_mode = target
+		Progress.trip_from = mode
 		Progress.return_to = door.name
 		_go_mode(target)
 	else:
-		back_to_circuit()
+		back_to_hub()
 
 
-## Leave a door trip: the boss fight is dropped (fresh next time), CIRCUIT reloads.
-func back_to_circuit() -> void:
+## Leave a door trip: the boss fight is dropped (fresh next time), the hub you came from
+## reloads (CIRCUIT if that's unknown).
+func back_to_hub() -> void:
 	Progress.trip_mode = -1
-	_go_mode(Mode.CIRCUIT)
+	_go_mode(hub_of_trip())
+
+
+## The hub this trip started from.
+func hub_of_trip() -> int:
+	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Mode.CIRCUIT
 
 
 func _go_mode(m: int) -> void:
@@ -349,8 +359,8 @@ func _go_mode(m: int) -> void:
 func _add_return_door() -> void:
 	var door: Area3D = load("res://scripts/levels/portal.gd").new()
 	door.name = "DoorBack"
-	door.set("target_mode", Mode.CIRCUIT)
-	door.set("title", "back to circuit")
+	door.set("target_mode", hub_of_trip())
+	door.set("title", "back to " + Modes.key_of(hub_of_trip()))
 	door.set("color", Color(0.4, 0.95, 1.0))
 	door.set("exit_distance", 3.5)
 	get_parent().add_child(door)

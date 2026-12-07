@@ -1,9 +1,11 @@
 class_name Portal
 extends Area3D
-## A door: walk up, press E (interact) and the screen fades to another fight. In CIRCUIT each boss has
-## one, tucked away somewhere; in a boss arena one takes you back to CIRCUIT (that fight
-## is dropped: the boss is fresh next time). PIQUE's door stays locked until the other
-## four bosses are beaten once (Progress), or Lab > Game > doors_unlocked.
+## A door: walk up, press E (interact) and the screen fades to another fight. In a hub level
+## (CIRCUIT, VERTIGO) each boss has one, tucked away somewhere; in a boss arena one takes
+## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
+## PIQUE's door stays locked until the other four bosses are beaten once (Progress), or
+## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
+## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.
 
 signal entered_door(target_mode: int)
@@ -13,6 +15,7 @@ signal entered_door(target_mode: int)
 @export var title := ""             ## the small text over the door
 @export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
 @export var needs_pique_four := false   ## the door only opens once the other four bosses are beaten
+@export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
 
 var _sign: Label3D
 var _pane_mat: StandardMaterial3D
@@ -26,6 +29,10 @@ const H := 3.2
 
 
 func _ready() -> void:
+	if sealed:
+		add_to_group("reserved_doors")
+		_build_visual()
+		return
 	collision_layer = 0
 	collision_mask = 4   # the player
 	monitoring = true
@@ -67,6 +74,10 @@ func _build_visual() -> void:
 	pane.material_override = _pane_mat
 	pane.position = Vector3(0, H * 0.5, 0)
 	add_child(pane)
+	if sealed:   # just the frame and a dark pane: no light, no sign
+		_pane_mat.albedo_color = Color(0.06, 0.05, 0.09, 0.95)
+		set_process(false)
+		return
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.omni_range = 7.0
@@ -96,6 +107,8 @@ func _build_visual() -> void:
 
 
 func locked() -> bool:
+	if sealed:
+		return true
 	if not needs_pique_four:
 		return false
 	if Lab.doors_unlocked:

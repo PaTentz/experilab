@@ -1,7 +1,7 @@
 class_name Modes
 extends RefCounted
-## Every way to play, in ONE list: the five bosses, CIRCUIT and the practice arena.
-## The run, the Lab's PLAY list, the main menu, the console, CIRCUIT's doors, the
+## Every way to play, in ONE list: the bosses, the hub levels (CIRCUIT, VERTIGO) and the
+## practice arena. The run, the Lab's PLAY list, the main menu, the console, the hubs' doors, the
 ## recorder, the codex test and the sound groups all read it. Adding a boss = one ModeInfo
 ## .tres in resources/modes/ and a line in LIST (+ its scene, codex page and arena script).
 ##
@@ -16,6 +16,7 @@ const MOLTO := 3
 const GLOOP := 4
 const PIQUE := 5
 const CIRCUIT := 6
+const VERTIGO := 7
 
 const BOSS_SPAWN := Vector3(0, 0, -20)
 
@@ -28,6 +29,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/gloop.tres"),
 	preload("res://resources/modes/pique.tres"),
 	preload("res://resources/modes/circuit.tres"),
+	preload("res://resources/modes/vertigo.tres"),
 	preload("res://resources/modes/arena.tres"),
 ]
 
@@ -42,6 +44,12 @@ static func get_mode(id: int) -> ModeInfo:
 
 static func has(id: int) -> bool:
 	return get_mode(id) != null
+
+
+## A level you roam, with boss doors (CIRCUIT, VERTIGO).
+static func is_hub(id: int) -> bool:
+	var m := get_mode(id)
+	return m != null and m.hub
 
 
 ## Which boss this mode fights ("" for none).
@@ -93,7 +101,7 @@ static func lab_hint() -> String:
 	return ",".join(LIST.map(func(m: ModeInfo) -> String: return "%s:%d" % [m.lab_label, m.id]))
 
 
-## The main menu's order: CIRCUIT first, then the rest as listed.
+## The main menu's order: the hubs first, then the rest as listed.
 static func menu_order() -> Array[ModeInfo]:
 	var out: Array[ModeInfo] = []
 	for first: bool in [true, false]:

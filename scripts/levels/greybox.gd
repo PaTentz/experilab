@@ -63,6 +63,7 @@ func block(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, mat
 	_box(Transform3D(Basis(), center), size, mat)
 
 
+## Every box: its own collision shape now; its looks wait to be merged (see _merge_meshes).
 func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -70,13 +71,50 @@ func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	cs.shape = shape
 	cs.transform = xf
 	_world.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var m := BoxMesh.new()
-	m.size = size
-	mi.mesh = m
-	mi.material_override = mat
-	mi.transform = xf
-	_world.add_child(mi)
+	parts.append({"xf": xf, "size": size, "mat": mat})
+	if _pending.is_empty():
+		_merge_meshes.call_deferred()
+	_pending.append(parts.size() - 1)
+
+
+# ---------------------------------------------------------------- merged meshes
+
+## Boxes drawn as one mesh per material per CHUNK x CHUNK m patch of the map, instead of
+## one MeshInstance each: a big level is a handful of draw calls, and patches still get
+## culled when they're off screen. The grid materials are world-triplanar, so merging
+## doesn't change how anything looks.
+const CHUNK := 48.0
+
+var parts: Array[Dictionary] = []   ## every box: {xf, size, mat} (tests read these)
+var _pending: Array[int] = []       ## boxes added since the last merge
+
+
+## Build meshes for the boxes added since the last merge. Runs deferred, so a level can
+## keep adding boxes after _build() (doors, nooks) and they still get merged.
+func _merge_meshes() -> void:
+	var groups := {}   # [material, chunk] -> SurfaceTool
+	var shapes := {}   # size -> BoxMesh (no scaling: normals stay right)
+	for i in _pending:
+		var p := parts[i]
+		var xf: Transform3D = p["xf"]
+		var key := [p["mat"], Vector2i(floori(xf.origin.x / CHUNK), floori(xf.origin.z / CHUNK))]
+		if not groups.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[key] = st
+		var size: Vector3 = p["size"]
+		if not shapes.has(size):
+			var bm := BoxMesh.new()
+			bm.size = size
+			shapes[size] = bm
+		(groups[key] as SurfaceTool).append_from(shapes[size], 0, xf)
+	_pending.clear()
+	for key: Array in groups:
+		var st: SurfaceTool = groups[key]
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = key[0]
+		_world.add_child(mi)
 
 
 ## A ramp whose top surface runs from `a` to `b` (both on the walking surface).
