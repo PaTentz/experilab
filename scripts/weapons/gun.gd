@@ -650,7 +650,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			break
 		end_point = hit["position"]
 		var collider: Object = hit["collider"]
-		if not collider.has_method("take_hit"):
+		if not collider.has_method("take_hit") or (collider is Node and not Combat.can_hurt(collider as Node)):   # (the countdown: it glances off)
 			Fx.impact(end_point)
 			Fx.bullet_hole(end_point, hit["normal"])
 			hit_world = true

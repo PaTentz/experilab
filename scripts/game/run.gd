@@ -194,6 +194,11 @@ func _end(s: State) -> void:
 	_set_state(s)
 
 
+## The 3-2-1 before a fight: your hits don't land yet (Combat.can_hurt asks).
+func in_countdown() -> bool:
+	return state == State.WARMUP
+
+
 func _set_state(s: State) -> void:
 	state = s
 	state_changed.emit(s)

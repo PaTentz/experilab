@@ -753,7 +753,7 @@ func _slam_land(fall: float) -> void:
 	camera.land_impulse(fall * 0.6)
 	for t: Node in Combat.hittables(get_tree()):
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
-		if d <= slam_radius and Combat.is_alive(t):
+		if d <= slam_radius and Combat.can_hurt(t):
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
 			var result: HitResult = t.call("take_hit", dmg, Combat.closest_point(t, at))
 			if result.damage > 0.0:

@@ -598,7 +598,7 @@ func _on_slammed(fall: float) -> void:
 	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
 	_power = power_at(fall) if count_speed_once else clampf(fall / maxf(player.slam_speed, 1.0), 0.5, 1.5)
 	for t: Node in Combat.hittables(get_tree()):
-		if not Combat.is_alive(t) or Combat.surface_distance(t, at) > plunge_radius:
+		if not Combat.can_hurt(t) or Combat.surface_distance(t, at) > plunge_radius:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
@@ -720,7 +720,7 @@ func _sweep(final := false) -> int:
 	if move == "dash" and not final and phi_now > 0.0 and not passing:
 		return 1   # the draw cut: what's left is cut as the blade crosses the middle
 	for t: Node in Combat.hittables(get_tree()):
-		if _hit_list.has(t) or not Combat.is_alive(t):
+		if _hit_list.has(t) or not Combat.can_hurt(t):
 			continue
 		var at := Combat.closest_point(t, eye)
 		var dist := Combat.surface_distance(t, eye)

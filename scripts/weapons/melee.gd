@@ -106,7 +106,7 @@ func _sweep() -> void:
 
 	# Punch enemies (once each per punch)
 	for t: Node in Combat.hittables(get_tree()):
-		if _hit_this_punch.has(t) or not Combat.is_alive(t):
+		if _hit_this_punch.has(t) or not Combat.can_hurt(t):
 			continue
 		var closest := Combat.closest_point(t, eye)
 		var to := closest - eye

@@ -883,9 +883,39 @@ func _run_checks(main, player) -> void:
 	_put(player, Vector3(0, 1, 34))
 	player.health = player.max_health
 	run.enabled = true
-	run.countdown = 0.2
+	run.countdown = 0.3
 	run.start_warmup()
 	_check("run warmup", run.state == 1 and not player.respawn_on_death)
+	# The 3-2-1: your shots and punches don't hurt the boss yet; after GO they do.
+	var b_hp0: float = boss.health.health
+	var p_was: Vector3 = player.global_position
+	var b_was: Vector3 = boss.global_position
+	for c in boss.get_children():   # (an earlier death check switched its hitbox off)
+		if c is CollisionShape3D:
+			c.disabled = false
+	boss.global_position = Vector3(0, 0, 24)   # (on the floor near the start: an earlier check may leave it elsewhere)
+	boss.velocity = Vector3.ZERO
+	_put(player, Vector3(0, 0.05, 33))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _frames(1)
+	player.gun.shoot()
+	player.melee.punch()
+	await _frames(3)
+	var cd_safe: bool = run.state == 1 and is_equal_approx(boss.health.health, b_hp0) and not load("res://scripts/combat/combat.gd").can_hurt(boss)
+	for i in 60:
+		if run.state == 2:
+			break
+		await physics_frame
+	await _frames(12)   # (the gun's fire rate)
+	player.gun.shoot()
+	await _frames(3)
+	_check("run countdown: hits during the 3-2-1 don't hurt the boss; after GO they do", cd_safe and boss.health.health < b_hp0, [cd_safe, b_hp0, boss.health.health])
+	boss.health.revive()
+	_put(player, p_was)
+	boss.global_position = b_was
+	run.stats.reset()   # (these test shots aren't the summary's)
+	run.stats.counting(true)
 	await _frames(20)
 	_check("run fight starts", run.state == 2 and boss.active, run.state)
 	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())

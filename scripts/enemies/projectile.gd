@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_parried:
 		for t: Node in Combat.enemies(get_tree()):
-			if not Combat.is_alive(t):
+			if not Combat.can_hurt(t):
 				continue
 			var cap := Combat.hit_capsule(t)
 			if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):

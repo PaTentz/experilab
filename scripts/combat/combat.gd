@@ -37,6 +37,15 @@ static func is_alive(enemy: Node) -> bool:
 	return h == null or not h.get("is_dead")
 
 
+## Can your hit land on it right now? Alive, and not during the run's 3-2-1 countdown.
+## Every place that hands out your damage (gun, punch, sword, slam, parried shots) asks this.
+static func can_hurt(enemy: Node) -> bool:
+	if not is_alive(enemy):
+		return false
+	var run := enemy.get_tree().get_first_node_in_group("run") if enemy.is_inside_tree() else null
+	return run == null or not run.call("in_countdown")
+
+
 ## Closest point on the enemy's body to a point (for punches, explosions).
 static func closest_point(enemy: Node, to: Vector3) -> Vector3:
 	var c := hit_capsule(enemy)
