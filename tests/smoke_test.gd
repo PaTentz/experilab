@@ -2634,6 +2634,14 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 		prev = k
 	var fastest: int = speeds.find(speeds.max())
 	_check("snap cut: coils back first, fastest mid-cut", sw.swing_style == 1 and sw._coil_k() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
+	# Trailing hold: the fist leads; the blade starts streaming back behind you and has whipped
+	# round to point ahead by the time it crosses the crosshair. Raised: no lag.
+	var t_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
+	var t_hit: Vector3 = sw._arc_pose(0, sw._arc_start(0))[1]
+	sw.hold = 0
+	var r_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
+	sw.hold = 1
+	_check("trailing hold: blade trails back, whips ahead by the hit (raised: no lag)", t_start.z > 0.2 and t_hit.z < -0.5 and r_start.z < 0.0, [t_start, t_hit, r_start])
 	sw._swing_t = -1.0
 	await _frames(int(sw.combo_window * 60.0) + 6)
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.

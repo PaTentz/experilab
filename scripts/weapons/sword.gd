@@ -124,7 +124,13 @@ signal special(kind: String)                 ## a movement attack started: dash 
 ## snap: a quick coil back past the start, the blade fastest as it crosses the crosshair, the
 ## hand carried across your body. classic: the old swing (fastest at the start, turning in place).
 @export_enum("classic", "snap") var swing_style := 1
-@export_range(0.0, 0.4) var coil := 0.14          ## snap: how far it pulls back past the start before the cut (share of the arc)
+## trailing: the fist forward, the blade streaming back off the bottom-right corner; a cut is led by
+## the fist and the blade whips through after it. raised: held up in front, swung from the shoulder.
+## (The overhead finisher, slide sweep, grapple strike and plunge keep their own moves.)
+@export_enum("raised", "trailing") var hold := 1
+@export_range(0.0, 1.0) var whip := 1.0           ## trailing: how far the blade lags the fist before it snaps through (0 = none)
+@export_range(0.0, 60.0) var cross_lead := 30.0   ## snap: degrees the blade runs ahead of its hit line, so it crosses the crosshair lying across the screen (0 = pointing straight in, end-on)
+@export_range(0.0, 0.4) var coil := 0.14        ## snap: how far it pulls back past the start before the cut (share of the arc)
 @export_range(0.0, 0.4) var hand_travel := 0.2    ## snap: metres the hand moves across your body during a cut
 @export_range(0.0, 1.0) var speed_swing := 1.0    ## your speed shapes the cut: wider arc, longer travel, more view roll at top speed (0 = same at any speed)
 @export var blade_drag := 0.04       ## seconds the blade slows going through a body (it bites, then tears free)
@@ -525,8 +531,8 @@ func _tick_swing(delta: float) -> void:
 				_sweep(false)   # cuts each body as your path passes it
 			return
 		_hold_draw = false
-		_from_hand = DRAW_POS
-		_from_dir = DRAW_DIR
+		_from_hand = _draw_pos()
+		_from_dir = _draw_dir()
 		if _hits_this > 0:   # the release: one big hit for everything you went through
 			Fx.hitstop(minf(0.05 + 0.025 * _hits_this, 0.16))
 			player.camera.add_trauma(minf(0.15 + 0.08 * _hits_this, 0.5))
@@ -993,6 +999,17 @@ const REST_POS := Vector3(0.32, -0.38, -0.48)
 const CARRY_DIR := Vector3(0.8, 0.12, 0.05)
 const CARRY_POS := Vector3(0.26, -0.22, -0.5)
 const RECOVER_LIFT := Vector3(0.04, 0.16, 0.06)   ## the way back to rest bows up and in
+# Trailing hold: the fist forward at the bottom right, the blade streaming back off the corner
+# of the screen, tip behind you. Cuts are led by the fist; the blade trails, then whips through.
+const TRAIL_REST_POS := Vector3(0.26, -0.24, -0.5)
+const TRAIL_REST_DIR := Vector3(0.85, -0.35, 0.4)
+const TRAIL_CARRY_POS := Vector3(0.24, -0.21, -0.47)   # at speed it streams further back
+const TRAIL_CARRY_DIR := Vector3(0.7, -0.4, 0.6)
+const TRAIL_DRAW_POS := Vector3(0.34, -0.26, -0.38)    # dash cut: cocked back at your right side
+const TRAIL_DRAW_DIR := Vector3(0.6, -0.25, 0.76)
+const TRAIL_RECOVER_LIFT := Vector3(0.04, -0.06, 0.06) # the way back dips low (the blade turns under)
+const TRAIL_RECOVER_DIR := Vector3(0.1, -0.9, -0.3)
+const TRAIL_CUTS := [0, 1, 4, 6]   ## the cuts the trailing hold leads with the fist (not the chop, sweep, strike)
 # How the view follows each cut: [pitch, yaw, roll] in degrees.
 const VIEW_KICK := [Vector3(-0.4, 1.2, 2.6), Vector3(-0.4, -1.2, -2.6), Vector3(-2.2, 0.0, 0.6), Vector3(-1.5, 1.2, 3.5), Vector3(0.0, -1.8, -3.6), Vector3(-1.8, 1.4, 4.0)]
 const SWEEP_ANGLE := -4.0   ## the slide sweep: flat...
@@ -1014,6 +1031,15 @@ const FLICK_POS := Vector3(0.34, -0.08, -0.52)
 const FLICK_DIR := Vector3(0.75, 0.45, -0.5)
 const GUARD_DIR := Vector3(-1.0, 0.22, -0.12)
 const GUARD_POS := Vector3(0.3, -0.17, -0.5)
+
+
+## Where the dash cut holds the blade while you dash (left hip raised, right side trailing).
+func _draw_pos() -> Vector3:
+	return TRAIL_DRAW_POS if hold == 1 else DRAW_POS
+
+
+func _draw_dir() -> Vector3:
+	return TRAIL_DRAW_DIR if hold == 1 else DRAW_DIR
 
 
 func _bezier(a: Vector3, b: Vector3, c: Vector3, t: float) -> Vector3:
@@ -1047,6 +1073,8 @@ func _cut_frame(i: int) -> Array:
 	i = clampi(i, 0, 5)
 	var ang := deg_to_rad([cut1_angle, cut2_angle, finisher_angle, SWEEP_ANGLE, 0.0, GRAPPLE_ANGLE][i])
 	var side: float = CUT_SIDE[i]
+	if i == 4 and hold == 1:   # trailing: the dash cut is drawn from your right side
+		side = 1.0
 	var height := cut_height + (SWEEP_DROP if i == 3 else 0.0)
 	var f := (Vector3(0.0, height, -1.4) - ARC_PIVOT).normalized()
 	var u := Vector3(cos(ang) * side, sin(ang), 0.0)
@@ -1096,7 +1124,10 @@ func _view_kick(cut: int) -> Vector3:
 	if cut == 6:
 		var u := _steer_u
 		return Vector3(-u.y * 2.2, u.x * 1.2, u.x * 2.6)
-	return VIEW_KICK[clampi(cut, 0, 5)]
+	var kick: Vector3 = VIEW_KICK[clampi(cut, 0, 5)]
+	if cut == 4 and hold == 1:   # the dash cut runs the other way
+		kick = Vector3(kick.x, -kick.y, -kick.z)
+	return kick
 
 
 ## Hand, blade direction and the way the edge moves, k (0..1, a little past 1 = follow-through)
@@ -1106,13 +1137,22 @@ func _arc_pose(i: int, k: float) -> Array:
 	var f: Vector3 = fr[0]
 	var u: Vector3 = fr[1]
 	var phi := _cut_phi(i, k)
+	if swing_style == 1:   # lie across the view as it crosses the crosshair, not end-on into the screen
+		phi -= deg_to_rad(cross_lead)
 	var dir := f * cos(phi) + u * sin(phi)
 	var motion := f * sin(phi) - u * cos(phi)   # phi falls over the cut
 	var pivot := ARC_PIVOT
 	if swing_style == 1:   # the hand is carried across the body and pushed out as it cuts
 		var travel := hand_travel * (1.0 + 0.6 * speed_swing * _swing_heat)
 		pivot += u * travel * (0.5 - clampf(k, -0.2, 1.2)) + f * 0.07 * sin(PI * clampf(k, 0.0, 1.0))
-	return [pivot + dir * ARC_HAND, dir, motion]
+	var hand := pivot + dir * ARC_HAND   # the fist follows the arc...
+	if hold == 1 and whip > 0.0 and i in TRAIL_CUTS:
+		# ...but the blade trails behind it (back, and behind the way it's going), then whips
+		# round to point along the arc just as it reaches the crosshair.
+		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()   # out low and back, on the side it starts from
+		var w := smoothstep(_coil_k(), _arc_start(i) * 0.85, k)
+		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
+	return [hand, dir, motion]
 
 
 ## A bright slash line across what the blade cut, along the cut (world-space axis).
@@ -1149,9 +1189,12 @@ func _process(delta: float) -> void:
 	var hs := player.get_horizontal_speed()
 	# Base pose: rest, blending into the low carry as you pick up speed.
 	var carry := smoothstep(player.run_speed * 0.95, player.run_speed * 1.7, hs) if carry_pose else 0.0
-	var base_hand := REST_POS.lerp(CARRY_POS, carry)
-	var base_dir := REST_DIR.normalized().lerp(CARRY_DIR.normalized(), carry).normalized()
-	var xf := Transform3D(_blade_basis(base_dir, Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)), base_hand)
+	var trailing := hold == 1
+	var base_hand := (TRAIL_REST_POS.lerp(TRAIL_CARRY_POS, carry)) if trailing else REST_POS.lerp(CARRY_POS, carry)
+	var base_dir := (TRAIL_REST_DIR.normalized().lerp(TRAIL_CARRY_DIR.normalized(), carry) if trailing \
+		else REST_DIR.normalized().lerp(CARRY_DIR.normalized(), carry)).normalized()
+	var edge_way := Vector3(0.0, 0.1, -1.0) if trailing else Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)
+	var xf := Transform3D(_blade_basis(base_dir, edge_way), base_hand)
 	var cutting := false
 	var view_want := Vector3.ZERO
 	var recovering := false
@@ -1164,7 +1207,7 @@ func _process(delta: float) -> void:
 		var s := hit_start * scale_t
 		var e := hit_end * scale_t
 		if _hold_draw:   # dash cut: drawn back at the hip while you dash through
-			xf = Transform3D(_blade_basis(DRAW_DIR, Vector3(0.0, 0.2, -1.0)), DRAW_POS)
+			xf = Transform3D(_blade_basis(_draw_dir(), Vector3(0.0, 0.2, -1.0)), _draw_pos())
 			view_want = -kick * 0.35
 		elif _swing_t < s:   # wind up from wherever the blade is (rest, or the end of the last cut)
 			var k := smoothstep(0.0, 1.0, clampf(_swing_t / maxf(s, 0.001), 0.0, 1.0))
@@ -1214,8 +1257,8 @@ func _process(delta: float) -> void:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.
 		recovering = true
 		var t := smoothstep(0.0, 1.0, _since_end / maxf(recover_time, 0.001))
-		var mid := (_end_hand + base_hand) * 0.5 + RECOVER_LIFT
-		var up := Vector3(0.1, 1.0, -0.3)
+		var mid := (_end_hand + base_hand) * 0.5 + (TRAIL_RECOVER_LIFT if trailing else RECOVER_LIFT)
+		var up := TRAIL_RECOVER_DIR if trailing else Vector3(0.1, 1.0, -0.3)
 		var t2 := minf(t + 0.05, 1.0)
 		var dir := _bezier(_end_dir, up, base_dir, t).normalized()
 		var dir2 := _bezier(_end_dir, up, base_dir, t2).normalized()
