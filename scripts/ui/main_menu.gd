@@ -24,6 +24,7 @@ const MODE_INFO := {
 	"GLOOP": "a boss that splits into smaller ones when hit.",
 	"PIQUE": "a fast duelist; the hardest fight so far.",
 	"DROMO": "a runner that only gets faster: out-speed it to win a clash.",
+	"MURMUR": "a flock that keeps changing shape: every shape needs a different weapon.",
 	"ARENA": "practice enemies and targets, no boss.",
 }
 

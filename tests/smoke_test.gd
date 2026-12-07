@@ -664,6 +664,7 @@ func _initialize() -> void:
 	await _gloop_checks()
 	await _duelist_checks()
 	await _dromo_checks()
+	await _murmur_checks()
 	await _circuit_checks()
 	await _vertigo_checks()
 	await _consultant_checks()
@@ -1351,7 +1352,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -2179,8 +2180,8 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, six boss doors, four sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 6 \
-		and get_nodes_in_group("reserved_doors").size() == 4 and get_nodes_in_group("boss").is_empty(),
+	_check("vertigo: built, seven boss doors, three sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 7 \
+		and get_nodes_in_group("reserved_doors").size() == 3 and get_nodes_in_group("boss").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
@@ -2816,7 +2817,7 @@ func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
 func _arena_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab.set_value("Lab", "boss_arenas", null)
-	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard"}
+	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard", 9: "Roost"}
 	var bad := []
 	for m: int in want:
 		lab.set_value("Lab", "play_mode", m)
@@ -4345,6 +4346,274 @@ func _dromo_checks() -> void:
 		lab.set_value("Boss", k, null)
 	g.switch_to(0)
 	await _frames(30)
+
+
+# ---------------------------------------------------------------- Boss 7 MURMUR (the flock)
+
+## Switch the gun in hand and wait out the swap.
+func _hold_weapon(player, w: int, pin: Node3D = null) -> void:
+	await _hitstop_over()
+	player.gun.switch_to(w)
+	for i in 120:
+		if player.gun.weapon == w and not player.gun.swapping:
+			break
+		await physics_frame
+	await _frames(5)
+	if pin != null:   # (it turns to face you while it waits: put it back)
+		pin.rotation.y = 0.0
+		pin.velocity = Vector3.ZERO
+
+
+## MURMUR changes into a shape (and settles there, waiting).
+func _murmur_shape(boss, shape: StringName) -> void:
+	boss.force_attack(&"reform")
+	boss._next = shape
+	for i in 120:
+		await physics_frame
+		if boss.stance == shape and boss.state_name() != &"reform":
+			break
+	boss.force_attack(&"idle")
+
+
+## MURMUR: shapes (shell plates: rail cracks, parry breaks, others glance; swarm: pellets
+## shred shards, shards cost it health, thinning the flock drops the core OPEN; blade: guns
+## glance off the front not the back, a cut on the flash counters it), it adapts to a
+## favourite weapon and picks shapes away from it, every attack runs, phases drop the floor,
+## camping brings shards up, size grows everything, souls rules for the fight.
+func _murmur_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "boss_arenas", null)
+	lab.set_value("Lab", "play_mode", 9)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	_check("murmur mode: only MURMUR, in THE ROOST", boss != null and boss.boss_name == "MURMUR" and current_scene.get_node_or_null("Roost") != null, bosses.size())
+	if boss == null:
+		return
+	var arena = current_scene.get_node("Roost")
+	var cap = boss.get_node("CollisionShape3D").shape
+	_check("murmur size: shapes, collision and hitbox grow together", is_equal_approx(cap.radius, 2.1 * boss.size) \
+		and is_equal_approx(boss.get_hit_capsule()[2], cap.radius) and is_equal_approx(boss.visual.scale.x, boss.size), [cap.radius, boss.size, boss.visual.scale])
+	var run_node = get_first_node_in_group("run")
+	run_node.enabled = false
+	run_node.state = run_node.State.SANDBOX
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_put(player, Vector3(0, 0.05, 6))
+	boss.global_position = Vector3(0, 0, -4)
+	boss.rotation.y = 0.0
+	var adapt_min0: float = boss.adapt_min
+	boss.adapt_min = 1e9   # no adapting until its own check
+	await _frames(3)
+	var core: Vector3 = boss.global_position + Vector3.UP * boss.core_y()
+	var front: Vector3 = core + Vector3(0, 0.6, 1).normalized() * 2.5 * boss.size   # on the upper front plate
+	var hp := func() -> float: return boss.health.health
+
+	# SHELL: a rifle bullet glances off a plate, a full rail shot breaks it, then the core is open there.
+	await _hold_weapon(player, 0, boss)
+	var i: int = boss._plate_at(front)
+	var h0: float = hp.call()
+	var glance = boss.take_hit(22.0, front)
+	var plate_after: float = boss._plate_hp[i]
+	_check("murmur shell: a bullet glances off a plate (a tenth on the plate, nothing on the core)", glance.armored and is_equal_approx(plate_after, boss.plate_hp - 2.2) \
+		and hp.call() == h0, [glance.armored, plate_after, hp.call() - h0])
+	await _hold_weapon(player, 2, boss)
+	var left0: int = boss.plates_left()
+	boss.take_hit(200.0, front)
+	var broke: bool = boss._plate_hp[i] <= 0.0 and boss.plates_left() == left0 - 1
+	var cost: float = h0 - hp.call()
+	await _hold_weapon(player, 0, boss)
+	var h1: float = hp.call()
+	var through = boss.take_hit(22.0, front)
+	_check("murmur shell: a full rail shot breaks a plate (it costs MURMUR plate_break_damage); there, bullets reach the core",
+		broke and is_equal_approx(cost, boss.plate_break_damage) and not through.armored and is_equal_approx(h1 - hp.call(), 22.0), [broke, cost, through.armored, h1 - hp.call()])
+	# A parried shard breaks the plate it hits outright.
+	var back: Vector3 = core + Vector3(0, -0.4, -1).normalized() * 2.5 * boss.size
+	var j: int = boss._plate_at(back)
+	boss.take_parry_hit(20.0, back)
+	_check("murmur shell: a parried shard breaks a plate outright", j != i and boss._plate_hp[j] <= 0.0, [i, j, boss._plate_hp[j]])
+	# Last plate gone: OPEN, then it changes shape.
+	boss.active = true
+	await _hold_weapon(player, 2, boss)
+	for k in boss._plate_hp.size():
+		if boss._plate_hp[k] > 0.0:
+			boss.take_hit(200.0, core + boss.global_basis * boss._plate_dirs[k] * 2.5 * boss.size)
+	var opened: bool = boss.stunned and boss.plates_left() == 0
+	var h2: float = hp.call()
+	boss.take_hit(100.0, core)
+	var open_dmg: float = h2 - hp.call()
+	var reformed := false
+	for f in int(boss.stun_time * 60.0) + 90:
+		await physics_frame
+		if boss.state_name() == &"reform" or boss.stance != &"shell":
+			reformed = true
+			break
+	_check("murmur shell: no plates left = OPEN (everything x open_mult), then it changes shape", opened and is_equal_approx(open_dmg, 100.0 * boss.open_mult) and reformed,
+		[opened, open_dmg, reformed, boss.state_name()])
+	boss.active = false
+
+	# SWARM: shards fly free; the core hides; pellets shred shards; thin the flock = core OPEN.
+	boss.health.health = boss.health.max_health   # (each part starts at full health: no phase change)
+	await _murmur_shape(boss, &"swarm")
+	var flock: int = boss.swarm_drones().size()
+	var h3: float = hp.call()
+	await _hold_weapon(player, 0)
+	var hid = boss.take_hit(100.0, boss.global_position + Vector3.UP * boss.core_y())
+	_check("murmur swarm: the flock flies free; the core hides (hits do shroud_mult)", flock == boss.swarm_shards and hid.armored \
+		and is_equal_approx(h3 - hp.call(), 100.0 * boss.shroud_mult), [flock, hid.armored, h3 - hp.call()])
+	var d0 = boss.swarm_drones()[0]
+	var rifle_kill: bool = d0.take_hit(22.0, d0.global_position).killed
+	await _hold_weapon(player, 1)
+	var d1 = boss.swarm_drones()[0]
+	var h4: float = hp.call()
+	var pellet_kill: bool = d1.take_hit(16.0, d1.global_position).killed
+	_check("murmur swarm: one rifle bullet doesn't kill a shard, one pellet (x pellet_mult) does; a shard costs it shard_share",
+		not rifle_kill and pellet_kill and is_equal_approx(h4 - hp.call(), boss.shard_share), [rifle_kill, pellet_kill, h4 - hp.call()])
+	var need: int = int(ceil(boss._swarm_total * boss.expose_at))
+	for d in boss.swarm_drones():
+		if boss.swarm_drones().size() <= need or boss.stunned:
+			break
+		d.take_hit(100.0, d.global_position)
+	_check("murmur swarm: thin the flock to expose_at and the core drops OPEN", boss.stunned and boss._exposed, [boss.swarm_drones().size(), need, boss.stunned])
+	await _frames(int(boss.stun_time * 60.0) + 10)
+
+	# BLADE: guns glance off its front, not its back; a cut on the flash counters it.
+	boss.health.health = boss.health.max_health
+	await _murmur_shape(boss, &"blade")
+	boss.global_position = Vector3(0, 0, -4)
+	boss.rotation.y = 0.0
+	await _hold_weapon(player, 0)
+	var fwd: Vector3 = -boss.global_basis.z
+	var h5: float = hp.call()
+	var f_hit = boss.take_hit(100.0, boss.global_position + Vector3.UP * 3.0 + fwd * 0.8)
+	var f_dmg: float = h5 - hp.call()
+	var h6: float = hp.call()
+	var b_hit = boss.take_hit(100.0, boss.global_position + Vector3.UP * 3.0 - fwd * 0.8)
+	_check("murmur blade: guns glance off its front (guard_mult), land full from behind", f_hit.armored and is_equal_approx(f_dmg, 100.0 * boss.guard_mult) \
+		and not b_hit.armored and is_equal_approx(h6 - hp.call(), 100.0), [f_dmg, h6 - hp.call()])
+	_put(player, boss.global_position + fwd * 3.0)
+	boss.active = true
+	boss.force_attack(&"cleave")
+	var flashed := false
+	for f in 90:
+		await physics_frame
+		if boss._counter_open:
+			flashed = true
+			break
+	await _hold_weapon(player, 3)
+	boss.force_attack(&"cleave")
+	for f in 90:
+		await physics_frame
+		if boss._counter_open:
+			break
+	var c0: int = boss.counters
+	boss.take_punch(40.0, boss.global_position + Vector3.UP * 3.0)
+	_check("murmur blade: its strike flashes before it lands; a cut then COUNTERS it (OPEN, and it keeps its shape)", flashed and boss.counters == c0 + 1 \
+		and boss.stunned and not boss._force_reform, [flashed, boss.counters, boss.stunned, boss._force_reform])
+	boss.active = false
+	boss.force_attack(&"idle")
+	await _hold_weapon(player, 0)
+
+	# Reading you: one weapon doing most of the damage = it adapts (that weapon does half);
+	# its next shape leans away from your favourite weapon's answer.
+	boss.health.health = boss.health.max_health   # (no phase change from these hits)
+	boss.adapt_min = adapt_min0
+	for t: String in boss.habit:
+		boss.habit[t] = 0.0
+	boss.adapted = ""
+	for n in 6:
+		boss.take_hit(200.0, boss.global_position + Vector3.UP * 3.0 - fwd * 0.8)
+	var h7: float = hp.call()
+	boss.take_hit(100.0, boss.global_position + Vector3.UP * 3.0 - fwd * 0.8)
+	_check("murmur reading: rifle doing most of the damage = ADAPTED to the rifle (it does adapt_mult)", boss.adapted == "rifle" \
+		and is_equal_approx(h7 - hp.call(), 100.0 * boss.adapt_mult), [boss.adapted, h7 - hp.call(), player.gun.weapon, player.gun.swapping, boss.melee_incoming, boss.habit])
+	boss.adapted = ""
+	for t: String in boss.habit:
+		boss.habit[t] = 0.0
+	boss.habit["shotgun"] = 5000.0
+	boss.stance = &"shell"
+	var picks := {&"swarm": 0, &"blade": 0}
+	for n in 300:
+		picks[boss._choose_next()] += 1
+	_check("murmur reading: you lean on the shotgun = it mostly avoids SWARM (the shotgun's shape)", picks[&"blade"] > picks[&"swarm"] * 3, picks)
+	for t: String in boss.habit:
+		boss.habit[t] = 0.0
+
+	# Every attack runs and ends (player standing in front, invulnerable).
+	await _murmur_shape(boss, &"shell")
+	var stuck := []
+	var recover0: float = boss.recover_time
+	for a: StringName in [&"quake", &"barrage", &"dive", &"engulf", &"cleave", &"flurry", &"rush"]:
+		var shape: StringName = boss._stance_of(a)
+		if boss.stance != shape:
+			await _murmur_shape(boss, shape)
+		boss.global_position = Vector3(0, 0, -4)
+		_put(player, Vector3(0, 0.05, 2))
+		boss.active = true
+		boss.recover_time = 99.0
+		boss.force_attack(a)
+		var done := false
+		for f in 360:
+			await physics_frame
+			if boss.state_name() == &"recover":
+				done = true
+				break
+		if not done:
+			stuck.append([a, boss.state_name()])
+		boss.active = false
+		boss.force_attack(&"idle")
+	boss.recover_time = recover0
+	_check("murmur: every attack runs and ends", stuck.is_empty(), stuck)
+	_clear("projectiles")
+
+	# Phases: 2/3 health = phase 2 (the outer floor falls), 1/3 = phase 3 (half the middle ring falls, escort shards).
+	await _murmur_shape(boss, &"blade")
+	var outer_pt := Vector3(sin(PI / 3.0), 0, cos(PI / 3.0)) * 22.0   # between two lift wells
+	var mid0: Vector3 = Vector3(sin(TAU / 16.0), 0, cos(TAU / 16.0)) * 14.0   # in "mid0"
+	var mid1: Vector3 = Vector3(sin(TAU * 3.0 / 16.0), 0, cos(TAU * 3.0 / 16.0)) * 14.0   # in "mid1"
+	var floor_before: bool = arena.floor_at(outer_pt) and arena.floor_at(mid0)
+	boss.health.health = boss.health.max_health * 0.67
+	boss.take_hit(200.0, boss.global_position + Vector3.UP * 3.0 - fwd * 0.8)
+	var p2: bool = boss.phase == 2
+	await _frames(150)
+	var outer_gone: bool = not arena.floor_at(outer_pt) and arena.floor_at(mid0) and arena.floor_at(Vector3.ZERO)
+	boss.health.health = boss.health.max_health * 0.34
+	boss.take_hit(200.0, boss.global_position + Vector3.UP * 3.0 - fwd * 0.8)
+	var p3: bool = boss.phase == 3
+	var guards: int = boss.drones.filter(func(d): return is_instance_valid(d) and d.get_meta("escort", false)).size()
+	await _frames(150)
+	var half_mid: bool = not arena.floor_at(mid0) and arena.floor_at(mid1) and arena.floor_at(Vector3.ZERO)
+	_check("murmur phases: 2/3 = phase 2, the outer floor falls; 1/3 = phase 3, half the middle ring falls, escort shards; the middle stays",
+		floor_before and p2 and outer_gone and p3 and half_mid and guards == boss.escorts, [floor_before, p2, outer_gone, p3, half_mid, guards])
+	# Lift wells: three updrafts out of the lava, up past the lip.
+	var wells: Array = get_nodes_in_group("updrafts").filter(func(c): return arena.is_ancestor_of(c))
+	_check("murmur arena: three lift wells from the lava to over the lip, holes in the floor there", wells.size() == 3 \
+		and wells.all(func(u): return u.global_position.y + u.height > arena.LIP_Y and not arena.floor_at(u.global_position)), wells.size())
+
+	# Camping on the lip brings shards up; souls rules for the fight.
+	player.souls_rules = false
+	_put(player, Vector3(0, arena.LIP_Y + 0.05, -(arena.R - 1.5)))
+	boss.active = true
+	var camp0: float = boss.camp_time
+	boss.camp_time = 0.5
+	boss._souls_applied = false
+	await _frames(20)   # land on the lip
+	boss.force_attack(&"recover")
+	var campers := false
+	for f in 120:
+		await physics_frame
+		if boss.drones.any(func(d): return is_instance_valid(d) and d.has_meta("life")):
+			campers = true
+			break
+	_check("murmur: camping up on the lip sends shards after you; souls rules on for the fight (same heals)", campers and player.souls_rules \
+		and player.heals_left == player.heals, [campers, player.global_position, player.souls_rules, player.heals_left])
+	boss.active = false
+	boss.force_attack(&"idle")
+	boss.camp_time = camp0
+	player.souls_rules = false
+	_clear("murmur_drones")
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
 
 
 # ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)

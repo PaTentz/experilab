@@ -62,6 +62,17 @@ static func entries() -> Array[Dictionary]:
 		["Pounce", "crouches, leaps, red disc = landing", "leave the disc, JUMP the ring; it lands OPEN"],
 		["Reads you", "you close in, dash or swing at it: faster than you it turns INTO the clash, slower it swerves away", "it can only turn so fast at speed: come from inside its turn"]],
 		"Gold-hot and much faster, charges come in twos, and it leaves a burning wake behind it for a few seconds: don't run in its track."))
+	e.append(_boss("MURMUR", "Boss 7 — the flock (HARDER)",
+		"A flock of dark glass shards round a bright core, building itself into one shape after another. Each shape has its own answer, and it watches what you use. The shape and its answer show under the health bar. Souls rules are on for this fight, with the same heals as PIQUE.",
+		"[b]SHELL[/b] (blue): armour plates shrug off almost everything. " + DO + "The RAIL cracks a plate" + END + " (a full charge breaks one), and a parried gold shard breaks one outright. Where a plate is gone, every weapon hits the core. All plates gone: " + TELL + "OPEN" + END + ".\n[b]SWARM[/b] (green): the core hides in the flock. Kill the shards: each one takes a chunk of its health, and " + DO + "shotgun pellets shred them" + END + ". Thin the flock enough and the core drops " + TELL + "OPEN" + END + ".\n[b]BLADE[/b] (red): guns glance off its front, not its back. Its strikes flash white just before they land: " + DO + "cut or punch it then to COUNTER" + END + " and it staggers " + TELL + "OPEN" + END + ". While OPEN everything does x1.5.\n" + BAD + "It adapts" + END + ": it picks its next shape away from your favourite weapon, and if one weapon does most of your damage, that weapon does half for a while. Switch.",
+		[["Quake (shell)", "rises over a red disc, slams down", "leave the disc, JUMP the ring"],
+		["Barrage (shell)", "a fan of shards; the gold ones glow", "PARRY a gold one back: it breaks a plate"],
+		["Dive (swarm)", "a few shards glow hot", "dash sideways as they come; cut them as they pass"],
+		["Engulf (swarm)", "the flock gathers, then closes round where you stand", "get out: dash, hook away, ride an updraft, or blast a hole"],
+		["Cleave / Flurry (blade)", "raises a blade; it flashes white just before it lands", "COUNTER on the flash with a cut or punch"],
+		["Rush (blade)", "crouches, blades back, then dashes at you", "COUNTER as it arrives, or sidestep and shoot its back"],
+		["Camping", "you stay up on the lip", "shards come up after you"]],
+		"Phase 2 (2/3 health): faster, shorter shapes, and the outer floor falls into the lava (lift wells carry you out). Phase 3 (1/3): faster again, half the middle ring falls, and shards guard it in every shape, diving at you between its attacks."))
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")

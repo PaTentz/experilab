@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 9
+key = "murmur"
+aliases = PackedStringArray("flock", "swarm")
+title = "MURMUR"
+boss = "MURMUR"
+boss_scene = "res://scenes/enemies/murmur.tscn"
+menu_note = "the flock, harder"
+lab_label = "Boss 7 — MURMUR (the flock — HARDER)"
+arena_name = "Roost"
+arena_script = "res://scripts/levels/arenas/roost.gd"
+door_color = Color(1, 0.4, 0.85, 1)
+door_gate = true

@@ -667,6 +667,7 @@ func door_spots() -> Dictionary:
 		"gloop": _plaza_door(-19, 19),    # SW
 		"pique": [Vector3(59.4, 30, 63), PI * 0.5, 1.8],   # crane cab, SE
 		"dromo": [Vector3(0, 40, -2.5), 0.0, 2.5],         # the spire's crown
+		"murmur": [Vector3(0, 62, -5), 0.0, 2.5],      # the sky island: the highest place in the city
 	}
 
 
@@ -679,7 +680,6 @@ func reserved_spots() -> Array:
 	return [
 		[Vector3(0, -6, 71.5), PI],          # sewer side room
 		[Vector3(74, 0, -78.5), 0.0],        # inside the hollow tower
-		[Vector3(0, 62, -5), 0.0],           # the sky island
 		[Vector3(0, 0, -6.7), 0.0],          # the room in the spire's base
 	]
 

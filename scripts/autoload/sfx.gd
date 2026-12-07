@@ -111,6 +111,8 @@ const ATTACK_SOUND := {
 	&"spray": "windup", &"stomp": "charge_windup", &"rally": "windup_low",
 	&"lunge": "draw", &"combo": "windup_low", &"daggers": "windup", &"leap": "charge_windup", &"grab": "grab_warn", &"spin": "spin_up",
 	&"drift": "windup_low", &"pounce": "charge_windup",
+	&"reform": "spin_up", &"quake": "charge_windup", &"barrage": "windup", &"dive": "windup", &"engulf": "rumble",
+	&"cleave": "draw", &"flurry": "windup_low", &"rush": "draw",
 }
 
 var _streams := {}
