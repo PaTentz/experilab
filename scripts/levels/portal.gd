@@ -3,7 +3,7 @@ extends Area3D
 ## A door: walk up, press E (interact) and the screen fades to another fight. In a hub level
 ## (CIRCUIT, VERTIGO) each boss has one, tucked away somewhere; in a boss arena one takes
 ## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
-## PIQUE's door stays locked until the other four bosses are beaten once (Progress), or
+## A gated door (PIQUE, DROMO, every later boss) stays locked until the four tutorial bosses are beaten once (Progress), or
 ## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.
@@ -14,7 +14,7 @@ signal entered_door(target_mode: int)
 @export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
 @export var title := ""             ## the small text over the door
 @export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
-@export var needs_pique_four := false   ## the door only opens once the other four bosses are beaten
+@export var gated := false   ## the door only opens once the four tutorial bosses (BONK, SPINDL, MOLTO, GLOOP) are beaten
 @export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
 
 var _sign: Label3D
@@ -92,11 +92,11 @@ func _build_visual() -> void:
 	_sign.position = Vector3(0, H + 0.75, 0)
 	_sign.visibility_range_end = 18.0   # read it when you're close: found, not advertised
 	add_child(_sign)
-	if needs_pique_four:
+	if gated:
 		var orb := SphereMesh.new()
 		orb.radius = 0.13
 		orb.height = 0.26
-		for i in Progress.PIQUE_NEEDS.size():
+		for i in Progress.GATE_NEEDS.size():
 			var p := MeshInstance3D.new()
 			p.mesh = orb
 			p.material_override = StandardMaterial3D.new()
@@ -109,20 +109,20 @@ func _build_visual() -> void:
 func locked() -> bool:
 	if sealed:
 		return true
-	if not needs_pique_four:
+	if not gated:
 		return false
 	if Lab.doors_unlocked:
 		return false
-	return Progress.pique_count() < Progress.PIQUE_NEEDS.size()
+	return Progress.gate_count() < Progress.GATE_NEEDS.size()
 
 
 func _refresh() -> void:
 	var shut := locked()
 	_pane_mat.albedo_color = Color(0.25, 0.25, 0.3, 0.85) if shut else Color(color, 0.55)
-	_sign.text = ("%s · locked %d/%d" % [title, Progress.pique_count(), Progress.PIQUE_NEEDS.size()]) if shut else title
+	_sign.text = ("%s · locked %d/%d" % [title, Progress.gate_count(), Progress.GATE_NEEDS.size()]) if shut else title
 	_sign.modulate = Color(0.75, 0.75, 0.8) if shut else color.lightened(0.4)
 	for i in _pips.size():
-		var on := Progress.has_beaten(Progress.PIQUE_NEEDS[i])
+		var on := Progress.has_beaten(Progress.GATE_NEEDS[i])
 		var m := _pips[i].material_override as StandardMaterial3D
 		m.albedo_color = color if on else Color(0.2, 0.2, 0.22)
 		m.emission_enabled = on
@@ -167,7 +167,7 @@ func interact_point() -> Vector3:
 
 func interact_prompt() -> String:
 	if locked():
-		return "%s · locked %d/%d" % [title, Progress.pique_count(), Progress.PIQUE_NEEDS.size()]
+		return "%s · locked %d/%d" % [title, Progress.gate_count(), Progress.GATE_NEEDS.size()]
 	return title if title.begins_with("back") else "enter " + title
 
 

@@ -38,7 +38,7 @@ func _place_doors() -> void:
 			d.title = m.key
 			d.color = m.door_color
 			d.exit_distance = float(s[2]) if s.size() > 2 else 3.0
-			d.needs_pique_four = m.door_gate
+			d.gated = m.door_gate
 			add_child(d)
 			d.position = s[0]
 			d.rotation.y = s[1]

@@ -45,7 +45,7 @@ func _register() -> void:
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
 		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | circuit | vertigo | arena (restarts)"],
 		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
-		[cmd_progress, "progress", "Bosses beaten (opens PIQUE's door): progress | progress reset"],
+		[cmd_progress, "progress", "Bosses beaten (the four tutorial bosses open the gated doors): progress | progress reset"],
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
 	]
@@ -324,10 +324,10 @@ func cmd_progress(what := "") -> void:
 		Progress.reset()
 		for d: Node in get_tree().get_nodes_in_group("portals"):
 			d.call("_refresh")
-		_out("Progress cleared: PIQUE's door is locked again")
+		_out("Progress cleared: the gated doors are locked again")
 		return
-	var done: Array = Progress.PIQUE_NEEDS.filter(func(b: String) -> bool: return Progress.has_beaten(b))
-	_out("Beaten: %s  (PIQUE's door: %d/%d)" % [", ".join(done) if not done.is_empty() else "none", done.size(), Progress.PIQUE_NEEDS.size()])
+	var done: Array = Progress.GATE_NEEDS.filter(func(b: String) -> bool: return Progress.has_beaten(b))
+	_out("Beaten: %s  (gated doors: %d/%d)" % [", ".join(done) if not done.is_empty() else "none", done.size(), Progress.GATE_NEEDS.size()])
 
 
 func cmd_stale() -> void:

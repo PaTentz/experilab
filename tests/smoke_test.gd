@@ -1927,7 +1927,7 @@ func _circuit_checks() -> void:
 	_check("circuit: lava burns and bounces", player.health < 1000.0 and player.last_hurt_source == "lava" and bounced, [player.health, bounced])
 	player.max_health = 100.0
 	player.health = 100.0
-	# Boss doors: one per boss; PIQUE's opens when the other four are beaten (or the Lab knob).
+	# Boss doors: one per boss; gated ones open when the four tutorial bosses are beaten (or the Lab knob).
 	var pique_door = current_scene.find_child("DoorPique", true, false)
 	var shut0: bool = pique_door.locked()
 	for b: String in ["BONK", "SPINDL", "MOLTO"]:
@@ -2685,7 +2685,7 @@ func _modes_checks(main) -> void:
 	_check("modes: saved ids never move (Run.Mode = Modes = the mode files)", moved.is_empty() and run_mode.size() == Modes.LIST.size(), moved)
 	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
 	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
-	_check("modes: PIQUE's door waits for the other four", Progress.PIQUE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.PIQUE_NEEDS)
+	_check("modes: gated doors wait for the four tutorial bosses", Progress.GATE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.GATE_NEEDS)
 
 
 # Codex (Tab): every boss has a page, opens on the current boss, Esc goes back.

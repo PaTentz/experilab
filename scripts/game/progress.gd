@@ -6,7 +6,7 @@ extends RefCounted
 ## No file I/O when the game runs with --lab-defaults (tests).
 
 const PATH := "user://progress.json"
-static var PIQUE_NEEDS: Array = Modes.gate_needs()   ## beat these to open PIQUE's door (every boss whose door has no gate)
+static var GATE_NEEDS: Array = Modes.gate_needs()   ## the four tutorial bosses: beat them to open every gated door (PIQUE, DROMO, every boss after them)
 
 static var beaten := {}          ## boss name -> true
 static var trip_mode := -1       ## boss mode reached through a hub's door (-1 = not on a trip)
@@ -44,10 +44,10 @@ static func mark_beaten(boss: String) -> void:
 	_save()
 
 
-## How many of PIQUE's four are beaten.
-static func pique_count() -> int:
+## How many of the four tutorial bosses are beaten (gated doors open at all four).
+static func gate_count() -> int:
 	load_once()
-	return PIQUE_NEEDS.filter(func(b: String) -> bool: return beaten.has(b)).size()
+	return GATE_NEEDS.filter(func(b: String) -> bool: return beaten.has(b)).size()
 
 
 static func reset() -> void:

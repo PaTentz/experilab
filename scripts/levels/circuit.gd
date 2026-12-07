@@ -239,7 +239,7 @@ func in_lava(p: Vector3) -> bool:
 # ---------------------------------------------------------------- boss doors
 
 ## One door per boss, each tucked where only that district's move gets you. Walk in:
-## that boss. PIQUE's opens once the other four are beaten (lights on its lintel).
+## that boss. PIQUE's opens once the four tutorial bosses are beaten (lights on its lintel).
 ##   BONK    south-middle room of the close quarters: slide a vent or drop through a skylight
 ##   SPINDL  on the spire cap, 14 m up: grapple
 ##   MOLTO   on the lava overlook, 8 m up: cross the lava, grapple or blast up
