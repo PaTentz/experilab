@@ -2887,8 +2887,26 @@ func _sword_checks(player) -> void:
 	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.model.visible and sw._pivot.visible and g.stats == g.sword_stats)
 	var hud = get_first_node_in_group("hud")
 	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
-	_check("momentum: still / run / top", is_equal_approx(sw.power_at(0.0), sw.still_mult) and is_equal_approx(sw.power_at(player.run_speed), 1.0) \
-		and is_equal_approx(sw.power_at(sw.max_mult_speed), sw.max_mult) and is_equal_approx(sw.power_at(200.0), sw.max_mult))
+	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)
+	_check("momentum: still / run / dash speed / climbing slower to top speed / no further", is_equal_approx(sw.power_at(0.0), sw.still_mult) \
+		and is_equal_approx(sw.power_at(player.run_speed), 1.0) and is_equal_approx(sw.power_at(sw.max_mult_speed), sw.max_mult) \
+		and mid > sw.max_mult and mid < sw.top_mult and is_equal_approx(sw.power_at(sw.top_mult_speed), sw.top_mult) \
+		and is_equal_approx(sw.power_at(200.0), sw.top_mult), mid)
+	# Count speed once: moves that are speed get no bonus on top; skill moves keep theirs; one cap on the total.
+	var once: bool = sw.move_bonus("dash") == 1.0 and sw.move_bonus("sweep") == 1.0 and sw.move_bonus("plunge") == 1.0 \
+		and sw.move_bonus("grapple", false, true) == sw.grapple_strike_mult and sw.move_bonus("", true) == sw.finisher_mult
+	sw.count_speed_once = false
+	var stacked: bool = sw.move_bonus("dash") == sw.dash_slash_mult and sw.move_bonus("plunge") == sw.plunge_mult
+	sw.count_speed_once = true
+	var capped: bool = is_equal_approx(sw.cut_damage(sw.top_mult, sw.grapple_strike_mult, true), sw.damage * sw.max_total) \
+		and is_equal_approx(sw.cut_damage(1.0, 1.0), sw.damage)
+	var mt: float = sw.max_total
+	sw.max_total = 0.0
+	capped = capped and sw.cut_damage(sw.top_mult, sw.grapple_strike_mult, true) > sw.damage * mt
+	sw.max_total = mt
+	_check("sword damage: speed counts once (off = the old stacking), one cap on the total", once and stacked and capped, [once, stacked, capped])
+	_check("sword glow: cyan, orange at dash speed, gold at top speed", sw.top_heat(sw.max_mult) == 0.0 and sw.top_heat(sw.top_mult) == 1.0 \
+		and sw.glow_color(1.0) == sw.edge_color and sw.glow_color(sw.max_mult) == sw.hot_color and sw.glow_color(sw.top_mult) == sw.top_color)
 	var slash_dmg := func() -> float:
 		var h0: float = tgt.health.health
 		sw.slash()
@@ -3053,7 +3071,7 @@ func _sword_checks(player) -> void:
 	player.grapple._punch_target = tgt
 	player.grapple._punch_t = 0.5
 	var strike: float = await slash_dmg.call()
-	_check("grapple strike hits huge", sw.move == "grapple" and strike > still * 2.5 and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
+	_check("grapple strike hits harder (its bonus on top of the rope speed)", sw.move == "grapple" and strike > still * (sw.grapple_strike_mult - 0.1) and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -8.0)
 	player.grapple._punch_target = tgt

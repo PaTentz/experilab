@@ -53,8 +53,12 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export_group("Momentum")
 @export var momentum := true            ## the faster you move, the harder you hit (off: always normal damage)
 @export var still_mult := 0.6           ## damage when standing still, compared with running (0.6 = 40% less)
-@export var max_mult := 2.0             ## damage at top speed, compared with running (2 = double)
-@export var max_mult_speed := 24.0      ## the speed (m/s) that gives top damage; running is 9.5, a dash about 26
+@export var max_mult := 2.0             ## damage at dash speed (max_mult_speed), compared with running (2 = double)
+@export var max_mult_speed := 24.0      ## the speed (m/s) that gives max_mult; running is 9.5, a dash about 26
+@export var top_mult := 3.0             ## damage at top speed (top_mult_speed): past dash speed it keeps climbing, more slowly (set it to max_mult to stop at dash speed)
+@export var top_mult_speed := 40.0      ## the speed (m/s) that gives top_mult; grapple swings, dashes off the rope and slam dives get there
+@export var count_speed_once := true    ## moves that ARE speed (dash cut, slide sweep, plunge) get only the speed bonus, nothing extra on top (off: the old stacking: dash x1.25, sweep x1.2, plunge x2.5 growing with fall speed)
+@export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
 @export var momentum_memory := 0.35     ## seconds your fastest recent speed still counts after you slow down, so you can dash and then slash
 
 @export_group("Lunge")
@@ -82,7 +86,8 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export_group("Look")
 @export var blade_color := Color(0.86, 0.9, 1.0)   ## the colour of the blade
 @export var edge_color := Color(0.3, 0.95, 1.0)      ## the colour of the glowing edge when you're slow
-@export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at top speed
+@export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
+@export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold): past dash speed the hits also land heavier (a longer freeze, a deeper sound)
 @export var trail := true               ## a slash leaves a glowing arc behind it
 @export var trail_time := 0.13          ## seconds the glowing arc stays visible
 @export var sparks := true              ## sparks fly where the blade hits
@@ -92,17 +97,17 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
 @export var dash_slash_grace := 0.12    ## a slash this many seconds after a dash ends still counts as a dash cut
 @export var dash_slash_width := 1.6     ## how many metres either side of your path a dash cut reaches
-@export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash
+@export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash (only with count_speed_once off: the dash speed already counts)
 @export var plunge := true              ## slash in the air while looking down to dive blade-first (like a slam, with the sword)
 @export_range(10.0, 80.0) var plunge_pitch := 35.0   ## how far down you must look to plunge, in degrees
 @export var plunge_radius := 2.6        ## a plunge hits everything within this many metres of where you land
-@export var plunge_mult := 2.5          ## plunge damage compared with a normal slash (it grows with fall speed; the slam's shockwave hits too)
+@export var plunge_mult := 2.5          ## plunge damage compared with a normal slash, growing with fall speed (only with count_speed_once off; on, the dive's fall speed is the speed bonus; the slam's shockwave hits too either way)
 @export var slide_sweep := true         ## slash while sliding for a low, wide cut around your feet
 @export_range(-1.0, 1.0) var sweep_arc := -0.3   ## how wide the slide sweep cuts: lower = wider (-0.3 is about 215 degrees, reaching a little behind you)
 @export var sweep_reach_bonus := 0.8    ## how many metres further the slide sweep reaches than a normal slash
-@export var sweep_mult := 1.2   ## slide sweep damage compared with a normal slash
+@export var sweep_mult := 1.2   ## slide sweep damage compared with a normal slash (only with count_speed_once off: the slide speed already counts)
 @export var grapple_strike := true      ## slash an enemy you've hooked (on the rope or just arrived) for a huge hit
-@export var grapple_strike_mult := 3.0   ## grapple strike damage compared with a normal slash
+@export var grapple_strike_mult := 1.5   ## grapple strike damage compared with a normal slash, on top of the speed the rope gave you (the rope speed counts as speed)
 @export var grapple_strike_wait := 0.7  ## if you slash while still flying in on the rope, the strike waits up to this many seconds for you to arrive
 
 @export_group("Cuts")
@@ -328,7 +333,14 @@ func power_at(speed: float) -> float:
 	var run := maxf(player.run_speed, 0.1)
 	if speed <= run:
 		return lerpf(still_mult, 1.0, speed / run)
-	return lerpf(1.0, max_mult, clampf((speed - run) / maxf(max_mult_speed - run, 0.1), 0.0, 1.0))
+	if speed <= max_mult_speed:
+		return lerpf(1.0, max_mult, clampf((speed - run) / maxf(max_mult_speed - run, 0.1), 0.0, 1.0))
+	return lerpf(max_mult, maxf(top_mult, max_mult), clampf((speed - max_mult_speed) / maxf(top_mult_speed - max_mult_speed, 0.1), 0.0, 1.0))
+
+
+## The speed multiplier locked in by the slash in progress (or the last one).
+func swing_power() -> float:
+	return _power
 
 
 ## The multiplier a slash would get right now (your recent top speed).
@@ -336,9 +348,45 @@ func power() -> float:
 	return power_at(maxf(_peak, player.velocity.length() if player != null else 0.0))
 
 
-## 0..1 of the way from normal to top damage (the HUD and the blade glow read it).
-func heat() -> float:
-	return clampf((power() - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
+## 0..1 of the way from running to dash-speed damage (the HUD and the blade glow read it).
+func heat(p := -1.0) -> float:
+	return clampf(((power() if p < 0.0 else p) - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
+
+
+## 0..1 of the way from dash-speed to top-speed damage: the gold tier.
+func top_heat(p := -1.0) -> float:
+	if top_mult <= max_mult:
+		return 0.0
+	return clampf(((power() if p < 0.0 else p) - max_mult) / (top_mult - max_mult), 0.0, 1.0)
+
+
+## The edge colour for a damage multiplier (default: right now): cyan, orange at dash speed, gold at top speed.
+func glow_color(p := -1.0) -> Color:
+	return edge_color.lerp(hot_color, heat(p)).lerp(top_color, top_heat(p))
+
+
+## A move's own bonus on top of the speed bonus. With count_speed_once, moves that are
+## speed themselves (dash cut, sweep, plunge) get none: their speed is already counted.
+func move_bonus(mv: String, finisher := false, strike := false) -> float:
+	match mv:
+		"dash":
+			return 1.0 if count_speed_once else dash_slash_mult
+		"sweep":
+			return 1.0 if count_speed_once else sweep_mult
+		"plunge":
+			return 1.0 if count_speed_once else plunge_mult
+		"grapple":
+			return grapple_strike_mult if strike else 1.0
+	return finisher_mult if finisher else 1.0
+
+
+## Damage of one cut: slash damage x speed bonus x the move's bonus (x riposte), never more
+## than max_total times the slash damage.
+func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
+	var m := speed_mult * bonus * (riposte_mult if riposte else 1.0)
+	if max_total > 0.0:
+		m = minf(m, max_total)
+	return damage * m
 
 
 func _loadout_changed() -> void:
@@ -542,12 +590,13 @@ func _on_slammed(fall: float) -> void:
 	_act([[0.0, PLUNGE_POS, PLUNGE_DIR], [0.05, drive, PLUNGE_DIR], [0.26, drive + Vector3(0.0, 0.02, 0.01), PLUNGE_DIR]],
 		Vector3(-5.0, 0.0, 0.0), false, true)
 	var at := player.global_position
-	var fall_power := clampf(fall / maxf(player.slam_speed, 1.0), 0.5, 1.5)
+	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
+	_power = power_at(fall) if count_speed_once else clampf(fall / maxf(player.slam_speed, 1.0), 0.5, 1.5)
 	for t: Node in Combat.enemies(get_tree()):
 		if not Combat.is_alive(t) or Combat.surface_distance(t, at) > plunge_radius:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
-		var dmg := damage * plunge_mult * fall_power
+		var dmg := cut_damage(_power, move_bonus("plunge"))
 		var result: HitResult = t.call("take_punch", dmg, hit_at) if t.has_method("take_punch") else t.call("take_hit", dmg, hit_at)
 		if result == null:
 			continue
@@ -560,7 +609,7 @@ func _on_slammed(fall: float) -> void:
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
 		if t.has_method("pop_word"):
 			t.call("pop_word", "PLUNGE!", Color(1.0, 0.75, 0.3))
-	Fx.shockwave(at + Vector3.UP * 0.05, plunge_radius, edge_color.lerp(hot_color, 0.5))
+	Fx.shockwave(at + Vector3.UP * 0.05, plunge_radius, glow_color(_power))
 
 
 func _tick_swing(delta: float) -> void:
@@ -689,17 +738,7 @@ func _sweep(final := false) -> int:
 			continue
 		_hit_list.append(t)
 		var is_strike := hooked != null and t == hooked
-		var mult := 1.0
-		match move:
-			"dash":
-				mult = dash_slash_mult
-			"sweep":
-				mult = sweep_mult
-			"grapple":
-				mult = grapple_strike_mult if is_strike else 1.0
-			_:
-				mult = finisher_mult if finisher else 1.0
-		var dmg := damage * _power * mult * (riposte_mult if _riposte_this else 1.0)
+		var dmg := cut_damage(_power, move_bonus(move, finisher, is_strike), _riposte_this)
 		# On the move, a slash goes straight through a regular enemy: one cut, one kill.
 		if one_cut_kills and _power >= one_cut_power and not t.is_in_group("boss"):
 			var hv: Variant = t.get("health")
@@ -725,7 +764,7 @@ func _sweep(final := false) -> int:
 		if passing:   # a quick bite per body as you go through; the big hit lands on the release
 			Fx.hitstop(0.025)
 			player.camera.add_trauma(0.08)
-			Fx.impact(at, edge_color.lerp(hot_color, heat()).lightened(0.3), 1.2)
+			Fx.impact(at, glow_color(_power).lightened(0.3), 1.2)
 		else:
 			_hit_fx(at, finisher or move != "")
 			_drag_t = blade_drag
@@ -760,7 +799,7 @@ func _log_hit(r: HitResult) -> void:
 
 func _hit_fx(at: Vector3, big: bool) -> void:
 	var cam: CameraRig = player.camera
-	Fx.hitstop(finisher_hitstop if big or _riposte_this else hitstop)
+	Fx.hitstop((finisher_hitstop if big or _riposte_this else hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
 	if hit_kick > 0.0:   # the view jolts along the cut, a touch of shake on top
 		var u: Vector3 = _cut_frame(_cut())[1] if move != "plunge" else Vector3.UP
 		_hit_kick += Vector3(-u.y * 2.0, u.x * 1.6, u.x * 1.4) * hit_kick * (1.5 if big else 1.0)
@@ -769,8 +808,8 @@ func _hit_fx(at: Vector3, big: bool) -> void:
 		cam.add_trauma(0.22 if big else 0.12)
 	if big or _power >= 1.5:
 		cam.punch_fov(2.0 if big else 1.2)
-	var col := edge_color.lerp(hot_color, heat())
-	Fx.impact(at, col.lightened(0.3), 1.6 if big else 1.1)
+	var col := glow_color(_power)
+	Fx.impact(at, col.lightened(0.3), (1.6 if big else 1.1) * (1.0 + 0.4 * top_heat(_power)))
 	if sparks:
 		var side := cam.global_basis.x * (1.0 if step % 2 == 0 else -1.0)
 		for i in 7:
@@ -1322,7 +1361,7 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 	var c := at + (eye - at).normalized() * minf(0.3, maxf(dist - 0.9, 0.0))
 	var near := clampf((dist - 0.4) / 1.6, 0.25, 1.0)
 	var half := axis.normalized() * (0.95 if big else 0.75) * near
-	var col := edge_color.lerp(hot_color, heat())
+	var col := glow_color()
 	Fx.tracer(c - half, c + half, col, (5.0 if big else 4.0) * near, 0.32)
 	Fx.tracer(c - half * 0.85, c + half * 0.85, Color(1.0, 1.0, 1.0), 1.5 * near, 0.24)
 
@@ -1477,10 +1516,10 @@ func _process(delta: float) -> void:
 	var heat_v := heat()
 	# Something in cutting reach: the edge glints (bright, a touch whiter), so you know a slash lands.
 	_glint = move_toward(_glint, 1.0 if _in_reach else 0.0, delta * (14.0 if _in_reach else 6.0))
-	var col := edge_color.lerp(hot_color, heat_v).lerp(Color.WHITE, maxf(_flash, _glint * 0.35))
+	var col := glow_color().lerp(Color.WHITE, maxf(_flash, _glint * 0.35))
 	_edge_mat.albedo_color = col
 	_edge_mat.emission = col
-	_edge_mat.emission_energy_multiplier = 0.8 + heat_v * 2.5 + _flash * 3.0 + _glint * 2.0 + (1.0 if guard_perfect() else 0.0)
+	_edge_mat.emission_energy_multiplier = 0.8 + heat_v * 2.5 + top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if guard_perfect() else 0.0)
 	_update_trail(delta, cutting, col)
 
 

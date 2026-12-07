@@ -467,12 +467,12 @@ func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 	if sw == null:
 		return
 	var heat := sw.heat()
-	var col := sw.edge_color.lerp(sw.hot_color, heat)
+	var col := sw.glow_color()
 	var white := Color(1, 1, 1, 0.95)
 	draw_circle(c, 3.0, outline)
 	draw_circle(c, 1.8, white)
-	var r := 13.0 + heat * 7.0
-	var w := 2.0 + heat * 1.5
+	var r := 13.0 + heat * 7.0 + sw.top_heat() * 4.0
+	var w := 2.0 + heat * 1.5 + sw.top_heat()
 	var span := deg_to_rad(38.0)
 	var arc_col := white.lerp(col, 0.35 + heat * 0.65)
 	for side: float in [0.0, PI]:
@@ -510,14 +510,14 @@ func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 
 
 ## Bottom right while the sword is out: the damage your speed gives right now ("x1.4"),
-## a momentum bar (tick = normal running), and the weapon list.
+## a momentum bar (ticks = running and dash speed; past the second it turns gold), and the weapon list.
 func _draw_sword_panel(outline: Color) -> void:
 	var sw: Sword = player.sword
 	var font := get_theme_default_font()
 	var right := size.x - 24.0
 	var pw := sw.power()
 	var heat := sw.heat()
-	var col := Color.WHITE.lerp(sw.hot_color, heat) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)   # below x1: pale, still readable
+	var col := Color.WHITE.lerp(sw.hot_color, heat).lerp(sw.top_color, sw.top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)   # below x1: pale, still readable
 	var text := "x%.1f" % pw
 	var sub := "  sword"
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
@@ -531,10 +531,12 @@ func _draw_sword_panel(outline: Color) -> void:
 		var bar := Rect2(Vector2(right - 220.0, size.y - 100.0), Vector2(220.0, 8.0))
 		draw_rect(bar.grow(2.0), outline)
 		draw_rect(bar, Color(0.15, 0.12, 0.25, 0.9))
-		var f := clampf(inverse_lerp(sw.still_mult, sw.max_mult, pw), 0.0, 1.0)
+		var top := maxf(sw.top_mult, sw.max_mult)
+		var f := clampf(inverse_lerp(sw.still_mult, top, pw), 0.0, 1.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(col, 0.9))
-		var one := bar.position.x + bar.size.x * clampf(inverse_lerp(sw.still_mult, sw.max_mult, 1.0), 0.0, 1.0)
-		draw_line(Vector2(one, bar.position.y - 4.0), Vector2(one, bar.end.y + 4.0), Color(1, 1, 1, 0.6), 2.0)
+		for m: float in [1.0, sw.max_mult]:   # ticks: running, dash speed
+			var x := bar.position.x + bar.size.x * clampf(inverse_lerp(sw.still_mult, top, m), 0.0, 1.0)
+			draw_line(Vector2(x, bar.position.y - 4.0), Vector2(x, bar.end.y + 4.0), Color(1, 1, 1, 0.6), 2.0)
 		draw_string_outline(font, bar.position + Vector2(0, -7), "momentum", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
 		draw_string(font, bar.position + Vector2(0, -7), "momentum", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.75))
 	_draw_loadout(font, right, outline)
