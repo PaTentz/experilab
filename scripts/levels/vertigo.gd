@@ -104,7 +104,7 @@ func _build() -> void:
 	# pit, the west one in the office block's atrium).
 	_updraft(Vector3(0, 0, -46), 18.0)
 	_updraft(Vector3(0, 0, 46), 18.0)
-	# BONK: a street kiosk by the spawn.
+	# A street kiosk by the spawn.
 	block(-22, 0, 66, -16, 4, 74, BLOCK)
 	_make_links()
 	_street_and_sky_spots()
@@ -112,7 +112,7 @@ func _build() -> void:
 	_drop_bad_spots()
 
 
-## The Real Estate Consultant's booth: across the street from BONK's kiosk, facing the
+## The Real Estate Consultant's booth: across the street from the kiosk, facing the
 ## street (west), the first thing you see from the spawn. No enemy appears near it.
 func _consultant() -> void:
 	var c := Consultant.new()
@@ -162,7 +162,7 @@ func _northwest() -> void:
 	_updraft(Vector3(-41, 0, -63), 21.0)
 	_updraft(Vector3(-63, 0, -63), 25.0)
 	# The spiral: five floating platforms climbing round the far crossing, each with a
-	# column up to the next one. MOLTO's door is on the top one.
+	# column up to the next one. The top one is a lookout over the city.
 	var tops := [22.0, 26.0, 30.0, 34.0, 38.0]
 	for i in tops.size():
 		var p := spiral_point(i)
@@ -183,12 +183,12 @@ func _southwest() -> void:
 	for t: Array in [[-30, 30, 12], [-74, 30, 15], [-52, 52, 15], [-74, 52, 12], [-52, 74, 12], [-74, 74, 18]]:
 		tower(t[0], t[1], 8.0, t[2], WALL)
 	tower(-52, 30, 8.0, BRIDGE_Y, WALL, Vector3.LEFT)
-	tower(-30, 74, 8.0, 15, WALL, Vector3.BACK)   # balconies away from BONK's kiosk
-	tower(-30, 52, 8.0, BRIDGE_Y, WALL, Vector3.LEFT)   # its balconies face GLOOP's ledge
+	tower(-30, 74, 8.0, 15, WALL, Vector3.BACK)   # balconies away from the kiosk
+	tower(-30, 52, 8.0, BRIDGE_Y, WALL, Vector3.LEFT)   # its balconies face the canyon ledge
 	for b: Array in [[Vector3(-38, 10, 41), Vector3(-66, 10, 41)], [Vector3(-41, 10, 22), Vector3(-41, 10, 82)],
 			[Vector3(-63, 10, 22), Vector3(-63, 10, 82)], [Vector3(-38, 10, 63), Vector3(-82, 10, 63)]]:
 		beam(b[0], b[1], 0.6)
-	block(-44, 5.6, 48, -41, 6, 56, PLATFORM)   # GLOOP's ledge, across the street from a balcony
+	block(-44, 5.6, 48, -41, 6, 56, PLATFORM)   # a canyon ledge, across the street from a balcony
 
 
 ## SE, scaffold: open steel frames you climb inside, two cranes. PIQUE's door is in a cab.
@@ -402,24 +402,23 @@ func _cover() -> void:
 # ---------------------------------------------------------------- set pieces
 
 ## The fixed fights, each built round a move (Lab > Game > Encounters > set_pieces):
-##   plaza    two shield brutes at the spire's foot (slam them from the ledges), a sniper
-##            on the spire's north face, a floater
+##   tower    two shield brutes at the water tower's foot in the north street (slam them off
+##            its top), a floater; the plaza stays calm: the boss doors are there
 ##   alley    four chargers in a line at the east end (rail them), snipers on the east
 ##            balcony, a mortar on the west perch, a hunter pack, a brute in the middle
-##   offices  a charger in every room, a mortar on the roof lobbing into the plaza
+##   offices  a charger in every room, a mortar on the roof's far west end
 ##   pit      chargers on the floor, a sniper on the rim
 ##   foundry  floaters over the lava, turrets on the frames and stacks (parry their shots)
-## Nothing within the Consultant's quiet zone, nothing that sees the spawn.
+## Nothing within the Consultant's quiet zone, nothing that sees the spawn or a door's exit.
 func set_pieces() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var add := func(kind: String, p: Vector3, extra := {}) -> void:
 		var d := {"kind": kind, "pos": p}
 		d.merge(extra)
 		out.append(d)
-	add.call("brute", Vector3(-13, 0, -4))
-	add.call("brute", Vector3(13, 0, -4))
-	add.call("sniper", Vector3(0, 14.7, -4.5))
-	add.call("floater", Vector3(-20, 9, -18))
+	add.call("brute", Vector3(-7, 0, -64))   # north street, round the water tower
+	add.call("brute", Vector3(7, 0, -62))
+	add.call("floater", Vector3(-12, 9, -66))
 	for i in 4:
 		add.call("charger", Vector3(62 + i * 3.0, 0, ALLEY_Z + (0.6 if i % 2 == 0 else -0.6)))
 	add.call("sniper", Vector3(86.5, 5, ALLEY_Z - 1.5))
@@ -429,10 +428,10 @@ func set_pieces() -> Array[Dictionary]:
 	add.call("brute", Vector3(0, 0, ALLEY_Z))
 	for c: Vector2 in office_rooms():
 		add.call("charger", Vector3(c.x - 2.5, 0, c.y + 3.0 * signf(c.y)))
-	add.call("mortar", Vector3(-30, OFFICE_H + 0.5, 13))
+	add.call("mortar", Vector3(-78, OFFICE_H + 0.5, 13))
 	add.call("charger", Vector3(31, PIT_FLOOR, -10))
 	add.call("charger", Vector3(72, PIT_FLOOR, 0))
-	add.call("sniper", Vector3(64, 4, -18.5))
+	add.call("sniper", Vector3(64, 4, -18.5), {"range": 40.0})   # covers the dig, not the plaza
 	add.call("floater", Vector3(63, 10, 30))   # over the wallrun wall
 	add.call("floater", Vector3(63, 9, 74))
 	add.call("floater", Vector3(74, 9, 63))
@@ -656,16 +655,24 @@ func _updraft(base: Vector3, height: float, radius := 1.8) -> void:
 
 # ---------------------------------------------------------------- doors
 
+## Where the boss doors stand, easy to find (playtest: a friend spent ~8 min hunting GLOOP's
+## old canyon ledge): the four tutorial bosses in the plaza's corners at street level, each
+## facing the spire, on its district's side, in sight down all four main streets (and
+## straight ahead from the spawn). DROMO and PIQUE on landmarks you see from anywhere.
 func door_spots() -> Dictionary:
-	var top := spiral_point(4)
 	return {
-		"bonk": [Vector3(-15.8, 0, 70), PI * 0.5, 3.0],    # street kiosk by the spawn
-		"gloop": [Vector3(-43.6, 6, 52), PI * 0.5, 1.8],   # canyon ledge, SW
-		"spindl": [Vector3(74, 30, -52), -PI * 0.5, 2.5],  # top of the tallest NE tower
-		"molto": [Vector3(top.x, 38, top.z - 2.5), 0.0, 2.5],   # top of the NW spiral
+		"bonk": _plaza_door(19, 19),      # SE corner, the spawn's side
+		"spindl": _plaza_door(19, -19),   # NE
+		"molto": _plaza_door(-19, -19),   # NW
+		"gloop": _plaza_door(-19, 19),    # SW
 		"pique": [Vector3(59.4, 30, 63), PI * 0.5, 1.8],   # crane cab, SE
 		"dromo": [Vector3(0, 40, -2.5), 0.0, 2.5],         # the spire's crown
 	}
+
+
+## A door in a plaza corner, at street level, facing the spire.
+func _plaza_door(x: float, z: float) -> Array:
+	return [Vector3(x, 0, z), atan2(-x, -z), 3.0]
 
 
 func reserved_spots() -> Array:

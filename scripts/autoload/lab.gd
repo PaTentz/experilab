@@ -45,6 +45,18 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export var doors_on_touch := false   ## doors open as soon as you touch them (off: walk up and press E)
 
+@export var door_beacons := true:   ## a beam of light in each boss door's colour rises into the sky above it in the hubs (CIRCUIT, VERTIGO), so you can spot the doors from anywhere; grey = still locked (off: find them by looking around)
+	set(v):
+		door_beacons = v
+		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
+			d.call("_refresh")
+
+@export_range(0.05, 1.0, 0.05) var door_beacon_strength := 0.1:   ## how strongly the door beams show: low = a faint hint you notice when you look for it, high = bold coloured pillars
+	set(v):
+		door_beacon_strength = v
+		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
+			d.call("_refresh")
+
 @export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and CIRCUIT's chargers and shield brutes); their attacks still fly straight
 	set(v):
 		pathfinding = v

@@ -48,7 +48,7 @@ const PACK_SIZE := 3
 const TURRET := preload("res://scenes/enemies/turret.tscn")
 
 var points: Array[Dictionary] = []
-var fixed: Array[Dictionary] = []    ## set pieces from the level: {kind, pos} (and "range" for a turret)
+var fixed: Array[Dictionary] = []    ## set pieces from the level: {kind, pos} (and "range": how far a turret shoots / how near you must be for an enemy to notice you)
 var fixed_out: Array[Node3D] = []    ## the set pieces standing now
 var _fixed_placed := false
 ## One unspawned stand-in per kind (group -> node): the Lab tunes these, and every enemy
@@ -135,8 +135,10 @@ func place_set_pieces() -> void:
 			for h: Node in e.get_children():
 				if h is Critter:
 					(h as Critter).respawns = true
-		elif e is Turret and f.has("range"):
+		if e is Turret and f.has("range"):
 			(e as Turret).max_range = f["range"]
+		elif e is Critter and f.has("range"):
+			(e as Critter).aggro_range = f["range"]   # notices you only this close (a sniper kept from seeing the plaza)
 		fixed_out.append(e)
 
 
@@ -285,7 +287,7 @@ func _despawn_far() -> void:
 			e.queue_free()
 
 
-## Near a quiet zone (an NPC's booth: group "quiet_zones", with quiet_radius)? Nothing appears there.
+## Near a quiet zone (an NPC's booth, a hub's boss doors: group "quiet_zones", with quiet_radius)? Nothing appears there.
 func _quiet(pos: Vector3) -> bool:
 	for q: Node in get_tree().get_nodes_in_group("quiet_zones"):
 		if (q as Node3D).global_position.distance_to(pos) < float(q.get("quiet_radius")):

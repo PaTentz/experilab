@@ -1,7 +1,7 @@
 class_name Portal
 extends Area3D
 ## A door: walk up, press E (interact) and the screen fades to another fight. In a hub level
-## (CIRCUIT, VERTIGO) each boss has one, tucked away somewhere; in a boss arena one takes
+## (CIRCUIT, VERTIGO) each boss has one, with a beam of light above it; in a boss arena one takes
 ## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
 ## A gated door (a hard boss: PIQUE) stays locked until the four tutorial bosses are beaten once (Progress), or
 ## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
@@ -16,8 +16,12 @@ signal entered_door(target_mode: int)
 @export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
 @export var gated := false   ## the door only opens once the four tutorial bosses (BONK, SPINDL, MOLTO, GLOOP) are beaten
 @export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
+@export var quiet_radius := 15.0       ## in a hub, no enemy is sent in this close to the door (you come out here, often right after a fight)
 
+var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > door_beacons)
 var _sign: Label3D
+var _beam: MeshInstance3D
+var _beam_mat: StandardMaterial3D
 var _pane_mat: StandardMaterial3D
 var _pips: Array[MeshInstance3D] = []
 var _armed := 0.6                   ## no entering in the first moments (you may spawn near one)
@@ -26,6 +30,7 @@ var _used := false
 
 const W := 2.4
 const H := 3.2
+const BEAM_H := 70.0   ## the beam rises this high above the door (higher than anything in the hubs)
 
 
 func _ready() -> void:
@@ -90,7 +95,7 @@ func _build_visual() -> void:
 	_sign.pixel_size = 0.006
 	_sign.outline_size = 10
 	_sign.position = Vector3(0, H + 0.75, 0)
-	_sign.visibility_range_end = 18.0   # read it when you're close: found, not advertised
+	_sign.visibility_range_end = 45.0 if beacon else 18.0   # hub doors: read the name from across the plaza
 	add_child(_sign)
 	if gated:
 		var orb := SphereMesh.new()
@@ -103,7 +108,34 @@ func _build_visual() -> void:
 			p.position = Vector3(-0.6 + i * 0.4, H + 0.15, 0.25)
 			add_child(p)
 			_pips.append(p)
+	if beacon:
+		_build_beam()
 	_refresh()
+
+
+## The beam: a glowing column from the door's top into the sky. Unshaded, see-through,
+## no fog (it's for finding the door from far away), no shadows.
+func _build_beam() -> void:
+	_beam = MeshInstance3D.new()
+	_beam.name = "Beam"
+	var m := CylinderMesh.new()
+	m.top_radius = 0.12
+	m.bottom_radius = 0.12
+	m.height = BEAM_H
+	m.radial_segments = 8
+	m.rings = 1
+	m.cap_top = false
+	m.cap_bottom = false
+	_beam.mesh = m
+	_beam_mat = StandardMaterial3D.new()
+	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_beam_mat.disable_fog = true
+	_beam.material_override = _beam_mat
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam.position = Vector3(0, H + 0.4 + BEAM_H * 0.5, 0)
+	add_child(_beam)
 
 
 func locked() -> bool:
@@ -121,6 +153,9 @@ func _refresh() -> void:
 	_pane_mat.albedo_color = Color(0.25, 0.25, 0.3, 0.85) if shut else Color(color, 0.55)
 	_sign.text = ("%s · locked %d/%d" % [title, Progress.gate_count(), Progress.GATE_NEEDS.size()]) if shut else title
 	_sign.modulate = Color(0.75, 0.75, 0.8) if shut else color.lightened(0.4)
+	if _beam != null:
+		_beam.visible = Lab.door_beacons
+		_beam_mat.albedo_color = Color(0.55, 0.55, 0.6, Lab.door_beacon_strength * 0.6) if shut else Color(color.darkened(0.1), Lab.door_beacon_strength)
 	for i in _pips.size():
 		var on := Progress.has_beaten(Progress.GATE_NEEDS[i])
 		var m := _pips[i].material_override as StandardMaterial3D

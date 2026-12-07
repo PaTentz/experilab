@@ -2192,6 +2192,43 @@ func _vertigo_checks() -> void:
 	_check("vertigo doors: the four tutorial bosses and DROMO open from the start, PIQUE locked; DROMO isn't needed to open it",
 		open_now.size() == 5 and open_now.has("dromo") and not open_now.has("pique") and Progress.GATE_NEEDS.size() == 4 \
 		and not Progress.GATE_NEEDS.has("DROMO"), [open_now, Progress.GATE_NEEDS])
+	# Findable doors: the four tutorial doors stand in the plaza corners; each door has a beam
+	# in its colour (grey while locked) that you see from the spawn; Lab switch hides them.
+	var doors: Array = get_nodes_in_group("portals")
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var eye: Vector3 = lvl.spawn + Vector3.UP * 1.7
+	var beams_ok := true
+	var unseen := []
+	for d in doors:
+		var b: MeshInstance3D = d.get_node_or_null("Beam")
+		var want: Color = Color(0.55, 0.55, 0.6) if d.locked() else d.color.darkened(0.1)
+		beams_ok = beams_ok and b != null and b.visible and b.material_override.albedo_color.to_html(false) == want.to_html(false)
+		var seen := false   # some stretch of the beam is in sight
+		for h in [10.0, 20.0, 30.0, 45.0, 60.0]:
+			var p: Vector3 = d.global_position + Vector3.UP * (d.H + h)
+			seen = seen or space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, p, 1)).is_empty()
+		if not seen:
+			unseen.append(d.title)
+	var plaza: bool = ["bonk", "spindl", "molto", "gloop"].all(func(t):
+		var d = doors.filter(func(x): return x.title == t)[0]
+		return absf(d.global_position.x) < 25.0 and absf(d.global_position.z) < 25.0 and d.global_position.y < 0.5)
+	lab.set_value("Lab", "door_beacons", false)
+	var hidden: bool = doors.all(func(d): return not d.get_node("Beam").visible)
+	lab.set_value("Lab", "door_beacons", null)
+	var shown: bool = doors.all(func(d): return d.get_node("Beam").visible)
+	var bonk_beam = doors.filter(func(x): return x.title == "bonk")[0].get_node("Beam")
+	var faint: float = bonk_beam.material_override.albedo_color.a
+	lab.set_value("Lab", "door_beacon_strength", 0.9)
+	var bold: float = bonk_beam.material_override.albedo_color.a
+	lab.set_value("Lab", "door_beacon_strength", null)
+	shown = shown and faint <= 0.15 and is_equal_approx(bold, 0.9) and lab.knob_doc("Lab", "door_beacon_strength") != ""
+	var circuit_no_beam: bool = get_nodes_in_group("reserved_doors").all(func(d): return d.get_node_or_null("Beam") == null)
+	_check("vertigo doors: tutorial four in the plaza corners; a beam in each door's colour (grey locked), every one seen from the spawn; Lab door_beacons off / on (described)",
+		beams_ok and unseen.is_empty() and plaza and hidden and shown and circuit_no_beam and lab.knob_doc("Lab", "door_beacons") != "",
+		[beams_ok, unseen, plaza, hidden, shown, circuit_no_beam])
+	var enc_q = current_scene.find_child("Encounters", true, false)
+	_check("vertigo doors: quiet zones (no enemy sent in by a door's exit)", doors.all(func(d): return enc_q._quiet(d.exit_point())),
+		doors.map(func(d): return d.title))
 	# Updraft: carries you up, tops out near its top, gives air jumps back; Lab switch off.
 	var u = null
 	for c in get_nodes_in_group("updrafts"):
@@ -2294,7 +2331,7 @@ func _vertigo_checks() -> void:
 	run_node = get_first_node_in_group("run")
 	player = get_first_node_in_group("player")
 	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
-		and player.global_position.distance_to(Vector3(-12.8, 0.1, 70)) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
+		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
 	lab.set_value("Encounters", "enabled", null)
 	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
@@ -2560,6 +2597,23 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	var line: Array = enc.fixed_out.filter(func(e): return e.is_in_group("rushers") and absf(e.global_position.z - lvl.ALLEY_Z) < 1.0 and e.global_position.x > 60.0)
 	_check("vertigo set pieces: all placed (chargers lined up in the alley, 3 turrets), none near the spawn or the Consultant",
 		placed and turrets.size() == 3 and line.size() == 4 and calm, [enc.fixed_out.size(), enc.fixed.size(), turrets.size(), line.size(), calm])
+	# Door exits are calm: no set piece both sees a door's exit and has it in range (you often
+	# come out with low health).
+	var sp_space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var watched := []
+	for e in enc.fixed_out:
+		var r = e.max_range if e.is_in_group("turrets") else e.get("aggro_range")
+		if r == null:   # not a hunter (it can't notice you from afar)
+			continue
+		var reach: float = r
+		for d in get_nodes_in_group("portals"):
+			var ex: Vector3 = d.exit_point() + Vector3.UP * 1.5
+			var from: Vector3 = e.global_position + Vector3.UP * 1.0
+			if from.distance_to(ex) < reach:
+				var hit: Dictionary = sp_space.intersect_ray(PhysicsRayQueryParameters3D.create(from, ex, 1))
+				if hit.is_empty():
+					watched.append([e.name, d.title, roundf(from.distance_to(ex))])
+	_check("vertigo set pieces: none sees a door's exit within its range", watched.is_empty(), watched)
 	# At the spawn for a while, set pieces out: nothing reaches you.
 	player.invulnerable = false
 	player.health = player.max_health

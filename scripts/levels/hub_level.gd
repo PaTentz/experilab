@@ -39,6 +39,8 @@ func _place_doors() -> void:
 			d.color = m.door_color
 			d.exit_distance = float(s[2]) if s.size() > 2 else 3.0
 			d.gated = m.door_gate
+			d.add_to_group("quiet_zones")   # nothing is sent in right by a door (Portal.quiet_radius)
+			d.beacon = true   # a beam of light above it: findable from anywhere
 			add_child(d)
 			d.position = s[0]
 			d.rotation.y = s[1]
