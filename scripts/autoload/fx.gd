@@ -43,6 +43,15 @@ const MAX_CASINGS := 24
 @export var casings_enabled := true
 @export var kill_bursts_enabled := true
 
+@export_group("Damage numbers")
+## Drawn on the screen over the hit, so they read the same near and far (a rail hit at 80 m too).
+@export var damage_numbers := true
+@export_range(8.0, 64.0, 1.0) var number_size := 26.0        ## pixels tall at 1080p, at any distance
+@export_range(1.0, 2.5, 0.05) var number_crit_scale := 1.5   ## crits this much bigger
+@export_range(0.0, 150.0, 1.0) var number_rise := 46.0       ## pixels it floats up
+@export_range(0.2, 2.0, 0.05) var number_time := 0.6         ## seconds on screen
+@export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## starts this much bigger and snaps down (1 = no pop)
+
 var _root: Node3D
 var _hitstop_until := 0.0
 var _in_hitstop := false
@@ -52,6 +61,8 @@ var _slowmo_tween: Tween
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
 var _num_last := {}   ## crit? -> the damage number still collecting hits from the same moment
+var _num_layer: CanvasLayer
+var _numbers: Array[Dictionary] = []   ## live numbers: label, at (world), age, crit, offset
 
 # Shared resources
 var _unshaded_cache: Dictionary = {}
@@ -76,6 +87,10 @@ func _ready() -> void:
 	_root.name = "FxRoot"
 	_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_root)
+	_num_layer = CanvasLayer.new()
+	_num_layer.name = "DamageNumbers"
+	_num_layer.layer = 5   # over the HUD, under the pause menu, codex and Lab
+	add_child(_num_layer)
 
 	_unit_box = BoxMesh.new()
 	_sphere_mesh = SphereMesh.new()
@@ -124,16 +139,21 @@ func _ready() -> void:
 	_casing_phys.bounce = 0.45
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _in_hitstop and _now() >= _hitstop_until:
 		_in_hitstop = false
 		Engine.time_scale = _base_scale()
+	_update_numbers(0.0 if get_tree().paused else delta)
 
 
 ## Drop every live effect and end any hit-stop (used on restart).
 func clear() -> void:
 	for c in _root.get_children():
 		c.queue_free()
+	for n in _numbers:
+		(n["label"] as Label).queue_free()
+	_numbers.clear()
+	_num_last.clear()
 	_decals.clear()
 	_casings.clear()
 	_in_hitstop = false
@@ -369,30 +389,68 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 ## Floating damage number (crits are bigger, orange, with "!").
 func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) -> void:
 	# Hits landing together (shotgun pellets) add up into one number instead of a pile.
+	if not damage_numbers:
+		return
 	var key := 1 if crit else 0
 	var last: Dictionary = _num_last.get(key, {})
 	if not last.is_empty() and is_instance_valid(last["label"]) and _now() - float(last["t"]) < 0.06 \
 			and (last["at"] as Vector3).distance_to(at) < 3.0:
 		last["amount"] = float(last["amount"]) + amount
-		(last["label"] as Label3D).text = str(int(round(float(last["amount"])))) + ("!" if crit else "")
+		var ml := last["label"] as Label
+		ml.text = str(int(round(float(last["amount"])))) + ("!" if crit else "")
+		ml.size = ml.get_minimum_size()
 		return
-	var l := Label3D.new()
-	_num_last[key] = {"label": l, "amount": amount, "t": _now(), "at": at}
+	var px := _px()
+	var font_px := number_size * (number_crit_scale if crit else 1.0) * scale_mult * px
+	var ls := LabelSettings.new()
+	ls.font_size = maxi(int(font_px), 6)
+	ls.font_color = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
+	ls.outline_size = maxi(int(font_px * 0.22), 2)
+	ls.outline_color = Color(0.15, 0.05, 0.2)
+	var l := Label.new()
+	l.label_settings = ls
 	l.text = str(int(round(amount))) + ("!" if crit else "")
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.font_size = int((110 if crit else 72) * scale_mult)
-	l.outline_size = int((22 if crit else 18) * scale_mult)
-	l.pixel_size = 0.004
-	l.modulate = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
-	l.outline_modulate = Color(0.15, 0.05, 0.2)
-	_root.add_child(l)
-	l.global_position = at + Vector3(randf_range(-0.3, 0.3), 0.3, randf_range(-0.3, 0.3))
-	var tw := l.create_tween().set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y + 1.2, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.2)
-	tw.tween_property(l, "outline_modulate:a", 0.0, 0.4).set_delay(0.2)
-	tw.chain().tween_callback(l.queue_free)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false   # placed on the next frame
+	_num_layer.add_child(l)
+	l.size = l.get_minimum_size()
+	_num_last[key] = {"label": l, "amount": amount, "t": _now(), "at": at}
+	_numbers.append({"label": l, "at": at + Vector3.UP * 0.3, "age": 0.0, "crit": crit,
+		"offset": Vector2(randf_range(-16.0, 16.0), randf_range(-8.0, 4.0)) * px})
+
+
+## Screen pixels per 1080p pixel (numbers keep their look at any resolution).
+func _px() -> float:
+	return maxf(get_viewport().get_visible_rect().size.y, 1.0) / 1080.0
+
+
+## Pin each number over its hit point on screen, float it up, pop it, fade it.
+func _update_numbers(delta: float) -> void:
+	if _numbers.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	var px := _px()
+	for i in range(_numbers.size() - 1, -1, -1):
+		var n := _numbers[i]
+		var l := n["label"] as Label
+		n["age"] = float(n["age"]) + delta
+		var k := float(n["age"]) / maxf(number_time, 0.05)
+		if k >= 1.0 or not is_instance_valid(l):
+			if is_instance_valid(l):
+				l.queue_free()
+			_numbers.remove_at(i)
+			continue
+		var at := n["at"] as Vector3
+		if cam == null or cam.is_position_behind(at):
+			l.visible = false
+			continue
+		var rise := number_rise * px * (1.0 - (1.0 - k) * (1.0 - k))   # ease out
+		var pop := lerpf(number_pop * (1.1 if n["crit"] else 1.0), 1.0, clampf(float(n["age"]) / 0.1, 0.0, 1.0))
+		l.pivot_offset = l.size * 0.5
+		l.scale = Vector2.ONE * pop
+		l.position = cam.unproject_position(at) + (n["offset"] as Vector2) - l.size * 0.5 + Vector2(0.0, -rise)
+		l.modulate.a = 1.0 - clampf((k - 0.33) / 0.67, 0.0, 1.0)
+		l.visible = true
 
 
 func confetti(center: Vector3) -> void:

@@ -597,6 +597,7 @@ func _initialize() -> void:
 	await _crouch_checks(player)
 	await _jump_checks(player)
 	await _tick_checks(player)
+	await _number_checks()
 	await _souls_checks(player)
 	await _grapple_checks(player)
 	await _sword_checks(player)
@@ -2154,6 +2155,34 @@ func _tick_checks(player) -> void:
 
 # Modes: the one list of ways to play. Ids are saved, so they must never move; every boss
 # entry's scene really is that boss; only the fought boss is in the scene.
+# Damage numbers are drawn on the screen over the hit: a hit 80 m away reads as big as one at 5 m.
+func _number_checks() -> void:
+	var fx = root.get_node("Fx")
+	var cam: Camera3D = root.get_viewport().get_camera_3d()
+	var fwd: Vector3 = -cam.global_basis.z
+	fx.clear()
+	fx.damage_number(cam.global_position + fwd * 5.0, 10.0, false)
+	await create_timer(0.1).timeout   # past the window where hits merge into one number
+	fx.damage_number(cam.global_position + fwd * 80.0, 20.0, false)
+	await process_frame
+	await process_frame
+	var near: Label = fx._numbers[0]["label"]
+	var far: Label = fx._numbers[1]["label"]
+	var centre: Vector2 = root.get_viewport().get_visible_rect().size * 0.5
+	var far_mid: Vector2 = far.position + far.size * 0.5
+	var tall: float = fx.number_size * fx._px() * 0.8
+	_check("damage numbers: far hit as big as a near one, over the hit", far.visible and near.visible
+		and far.size.y >= tall and absf(far.size.y - near.size.y) < 1.0 and far_mid.distance_to(centre) < 90.0 * fx._px(),
+		"near %.0f far %.0f px, far %.0f px from aim" % [near.size.y, far.size.y, far_mid.distance_to(centre)])
+	fx.damage_numbers = false
+	fx.damage_number(cam.global_position + fwd * 10.0, 5.0, true)
+	var off_ok: bool = fx._numbers.size() == 2
+	fx.damage_numbers = true
+	await create_timer(fx.number_time + 0.1).timeout
+	_check("damage numbers: off switch, gone after their time", off_ok and fx._numbers.is_empty() and fx._num_layer.get_child_count() == 0)
+	fx.clear()
+
+
 func _modes_checks(main) -> void:
 	var ids := {}
 	var bad := []
