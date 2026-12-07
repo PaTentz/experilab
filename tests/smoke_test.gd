@@ -2125,12 +2125,14 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 	player.health = hp0
 	_put(player, safe)
 	var quiet := true
+	var landed := false
 	for i in 20:
 		await physics_frame
 		quiet = quiet and pool.danger_under_player() == 0
-	var safe_ok: bool = quiet and player.health == hp0 and player.is_on_floor()
+		landed = landed or player.is_on_floor()
+	var safe_ok: bool = quiet and player.health == hp0 and landed
 	_check(tag + ": lava burns and bounces, HUD warns; an island in it is safe", burned and bounced and warned and safe_ok,
-		[burned, bounced, warned, quiet, player.health, player.global_position])
+		[burned, bounced, warned, quiet, landed, player.health, player.global_position])
 	var shader: bool = pool.surfaces.all(func(s): return s.material_override == look.lava_material()) and look.lava_material() is ShaderMaterial
 	lab.set_value("Look", "lava_shader", false)
 	lab.set_value("Look", "lava_embers", false)
@@ -2354,6 +2356,35 @@ func _vertigo_district_checks(lvl, enc) -> void:
 			z += 3.0
 		x += 3.0
 	_check("vertigo foundry: never stranded (every lava spot within 8 m of a ledge, the street or an updraft)", worst <= 8.0, [worst, worst_at])
+
+	# PIQUE's crane stands in the lava: from the island by its mast a hop lands on its first
+	# step; from the top step, jump then push forward and you're on the cab at the door.
+	var hop := func(from: Vector3, yaw: float, forward_after: int) -> Vector3:
+		_put(player, from + Vector3.UP * 0.1)
+		player.rotation.y = yaw
+		await _frames(6)
+		if forward_after == 0:
+			Input.action_press("move_forward")
+			await _frames(2)
+		Input.action_press("jump")
+		await _frames(3)
+		Input.action_release("jump")
+		await _frames(maxi(forward_after - 3, 0))
+		Input.action_press("move_forward")
+		var left := false
+		for f in 100:
+			await physics_frame
+			if not player.is_on_floor():
+				left = true
+			elif left:
+				break
+		Input.action_release("move_forward")
+		await _frames(6)
+		return player.global_position
+	var step1: Vector3 = await hop.call(Vector3(63, 2.0, 59.5), atan2(-0.65, -0.76), 0)
+	var cab: Vector3 = await hop.call(Vector3(67.5, 27.0, 63), atan2(1.0, 0.0), 10)
+	_check("vertigo foundry: PIQUE's crane: the island by its mast hops onto the first step; the top step gets you onto the cab",
+		absf(step1.y - 3.0) < 0.2 and absf(cab.y - 30.0) < 0.2 and absf(cab.x - 63.0) <= 4.0 and absf(cab.z - 63.0) <= 4.0, [step1, cab])
 
 	# The dig: floor 6 m down; a walker gets out up the ramp, you get out on the updraft.
 	var floor_hit: Dictionary = ray.call(Vector3(45, -2, 0), Vector3(45, -9, 0))

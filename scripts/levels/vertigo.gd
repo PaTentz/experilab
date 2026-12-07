@@ -299,7 +299,7 @@ func _foundry() -> void:
 	block(62.6, 0, 26, 63.4, 8, 38, WALL)
 	block(60.5, 0, 39, 65.5, 1.5, 44, steel_mat)
 	block(62.6, 0, 45, 63.4, 8, 55, WALL)
-	block(60.5, 0, 55.5, 65.5, 2.0, 58.5, steel_mat)
+	block(60.5, 0, 55.5, 65.5, 2.0, 61.9, steel_mat)   # up against the crane: its first step is a 1 m hop up
 	post(41, 52, 14.0)
 	post(30, 63, 14.0)
 	post(63, 74, 14.0)
