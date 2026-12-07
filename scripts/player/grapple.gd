@@ -5,7 +5,8 @@ extends Node3D
 ## can only get shorter, so with momentum you swing around the anchor.
 ##   let go of E  -> release, keep all your speed
 ##   jump         -> release with an upward kick
-##   dash / slam  -> cancel
+##   dash         -> a rope dash along the swing (rope_dash; off: cancel)
+##   slam         -> let go and dive (rope_slam keeps half the swing)
 ## A small aim assist checks a narrow cone around the crosshair; the HUD can show a
 ## ring on the crosshair when something is in range (show_ring). Every number is in the Lab.
 
@@ -37,7 +38,8 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var zip_time := 0.3              ## after hooking, it yanks you in for this long...
 @export var swing_gravity := 1.0         ## ...then the rope holds its length and you swing (gravity x this)
 @export var reel_with_forward := true    ## hold W (forward) to keep reeling in while swinging
-@export var max_swing_time := 6.0        ## let go by itself after this long on the rope
+@export var swing_timeout := false       ## on: let go by itself after max_swing_time (off: the rope holds until you let go or touch the floor)
+@export var max_swing_time := 6.0        ## ...this long on the rope
 
 @export_group("Arrival")
 @export var ledge_pop := 7.0             ## reaching a hook point up a wall: kick up this fast (clears the ledge)
@@ -47,10 +49,19 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_group("Feel")
 @export var yank := 11.0                 ## m/s burst toward the hook the instant it catches (0 = only the gradual pull)
 @export var living_rope := true          ## the rope flies out in a wave, snaps taut with a twang when it catches, shivers under tension, sags when slack (off: a straight line)
-@export var slingshot := true            ## let go at the sweet spot (the bottom of a swing, or just before you arrive on a zip) for a burst of speed
-@export_range(0.0, 1.0) var slingshot_boost := 0.3   ## ...this share of your speed on top
-@export var slingshot_up := 2.5          ## ...plus this much upward (m/s)
+@export var slingshot := true            ## let go near the sweet spot (the bottom of a swing, or just before you arrive on a zip) for a burst of speed: the closer, the bigger; the rope shivers harder as you get there
+@export_range(0.0, 1.0) var slingshot_boost := 0.3   ## ...up to this share of your speed on top
+@export var slingshot_up := 2.5          ## ...plus up to this much upward (m/s)
 @export var catch_cue := true            ## an extremely faint dot where the hook would catch (only when there's something in range)
+
+@export_group("Flow")
+@export var refund_on_release := true    ## coming off the rope (after a moment on it) gives back your air jump, double jump and one dash: never stranded
+@export var kill_resets := true          ## a kill makes the hook ready again
+@export var rope_dash := true            ## dash while hooked: a burst along the swing (toward where you look), the rope stays on
+@export var rope_dash_speed := 14.0
+@export var slide_hook := 1.2            ## hooking out of a slide: your ground speed x this (1 = no bonus)
+@export var rope_slam := true            ## slam off the rope: keep half your swing and dive harder (bigger shockwave)
+@export var rope_to_wall := true         ## letting go gives a fresh wallrun (catch a wall at full speed)
 
 @export_group("Hook punch")
 @export var hook_punch := true           ## punch an enemy you hooked (on the rope or just after): a big hit
@@ -82,10 +93,14 @@ var _fly_from := 0.0          ## how far the hook had to fly (the wave settles a
 var _time := 0.0
 var aim_point := Vector3.ZERO ## where the hook would catch (HUD cue), valid while aim_hit
 var slingshots := 0           ## sweet-spot releases so far (tests, recording)
+var rope_dashes := 0
 
 
 func _ready() -> void:
 	_player = get_parent() as Player
+	_player.hit_confirmed.connect(func(r: HitResult) -> void:
+		if kill_resets and r.killed:
+			_cd = 0.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1.0, 0.85, 0.3)
@@ -227,7 +242,41 @@ func release(by_player := false) -> void:
 		_target = null
 		_cd = cooldown
 		if was_hooked:
+			_refund()
 			released.emit()
+
+
+## Off the rope: never stranded. After a moment on it, your air jumps and a dash come back,
+## and a wall right after is a fresh wallrun.
+func _refund() -> void:
+	if refund_on_release and _hooked_t > 0.15:
+		_player._air_jump_ready = true
+		_player._double_ready = true
+		_player.dash_charges = minf(_player.dash_charges + 1.0, float(_player.dash_max()))
+	if rope_to_wall:
+		_player._wallrun_time = 0.0
+		_player._wallrun_cd = 0.0
+
+
+## Dash on the rope: a burst along the swing, toward where you look (the rope stays on).
+func do_rope_dash() -> void:
+	var dir := (anchor - _body_point()).normalized()
+	var fwd := -_player.camera.global_transform.basis.z
+	var t := fwd - dir * fwd.dot(dir)
+	if t.length() < 0.2:   # looking straight along the rope: keep going the way you swing
+		t = _player.velocity - dir * _player.velocity.dot(dir)
+	if t.length_squared() < 0.0001:
+		t = fwd
+	t = t.normalized()
+	var v := _player.velocity
+	var before := v.length()
+	v += t * (maxf(v.dot(t), 0.0) + rope_dash_speed - v.dot(t))
+	_player.velocity = v.limit_length(maxf(max_speed * 1.5, before))
+	_snap_t = 0.0   # the rope twangs with it
+	rope_dashes += 1
+	_player.camera.punch_fov(8.0)
+	_player.camera.add_trauma(0.2)
+	Telemetry.log_event("rope_dash", {"speed": snappedf(_player.velocity.length(), 0.1)})
 
 
 ## Jumping off the rope: let go with an upward kick.
@@ -239,38 +288,42 @@ func jump_release() -> void:
 	release()
 
 
-## Is letting go right now the sweet spot? The bottom of a swing (below the hook, moving across
-## the rope, fast), or the end of a zip (rushing at the hook, nearly there). Not on an enemy.
-func sweet_spot() -> bool:
+## How close letting go right now is to the sweet spot, 0..1: the bottom of a swing (below the
+## hook, moving across the rope), or the end of a zip (rushing at the hook, nearly there).
+## Needs speed; not on an enemy.
+func sweet_quality() -> float:
 	if not slingshot or state != HOOKED or (_punch_target != null and _target == _punch_target):
-		return false
+		return 0.0
 	var v := _player.velocity
 	var speed := v.length()
-	if speed < 8.0:
-		return false
 	var to := anchor - _body_point()
 	var dist := to.length()
-	if dist < 0.01:
-		return false
+	if speed < 5.0 or dist < 0.01:
+		return 0.0
 	var dir := to / dist
 	var along := v.dot(dir) / speed   # 1 = straight at the hook, 0 = across the rope
-	var bottom := dir.y > 0.5 and absf(along) < 0.45   # under the hook, swinging through
-	var zip_end := along > 0.8 and dist < 6.0
-	return bottom or zip_end
+	var bottom := clampf((dir.y - 0.3) / 0.5, 0.0, 1.0) * clampf(1.0 - absf(along) / 0.6, 0.0, 1.0)
+	var zip_end := clampf((along - 0.6) / 0.35, 0.0, 1.0) * clampf((8.0 - dist) / 4.0, 0.0, 1.0)
+	return maxf(bottom, zip_end) * smoothstep(5.0, 10.0, speed)
+
+
+func sweet_spot() -> bool:
+	return sweet_quality() >= 0.5
 
 
 func _try_slingshot() -> bool:
-	if not sweet_spot():
+	var q := sweet_quality()
+	if q < 0.15:
 		return false
 	var v := _player.velocity
-	var boost := v.length() * slingshot_boost
+	var boost := v.length() * slingshot_boost * q
 	v += v.normalized() * boost
-	v.y += slingshot_up
+	v.y += slingshot_up * q
 	_player.velocity = v.limit_length(maxf(max_speed * 1.5, _player.velocity.length()))
 	slingshots += 1
-	_player.camera.punch_fov(9.0)
-	_player.camera.add_trauma(0.12)
-	Telemetry.log_event("slingshot", {"speed": snappedf(_player.velocity.length(), 0.1)})
+	_player.camera.punch_fov(3.0 + 6.0 * q)
+	_player.camera.add_trauma(0.04 + 0.08 * q)
+	Telemetry.log_event("slingshot", {"speed": snappedf(_player.velocity.length(), 0.1), "q": snappedf(q, 0.01)})
 	slingshot_fired.emit(boost)
 	return true
 
@@ -289,6 +342,9 @@ func _attach() -> void:
 	_punch_target = _target if _target != null and _target.is_in_group("enemies") else null
 	_punch_t = 0.0
 	_player.slamming = false
+	if _player.sliding and slide_hook > 1.0:   # out of a slide: the ground speed carries into the swing
+		_player.velocity.x *= slide_hook
+		_player.velocity.z *= slide_hook
 	_player.end_slide()
 	_player.camera.punch_fov(6.0)
 	_player.camera.add_trauma(0.15)
@@ -325,7 +381,7 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 		return Vector3(v.x, 0.0, v.z)
 	# Rope went slack on the floor (swung to a stop, or hooked something low): let go.
 	_floor_t = _floor_t + delta if _player.is_on_floor() and not reeling else 0.0
-	if _reel_t > max_hook_time or _hooked_t > max_swing_time or _floor_t > 0.25:
+	if _reel_t > max_hook_time or (swing_timeout and _hooked_t > max_swing_time) or _floor_t > 0.25:
 		release()
 		return Vector3(v.x, 0.0, v.z)
 	var dir := to / dist
@@ -426,6 +482,7 @@ func _update_visuals(delta: float) -> void:
 	var wave := 0.0
 	var twang := 0.0
 	var sag := 0.0
+	var sweet := sweet_quality() if living_rope else 0.0   # the rope hums tighter as you near the sweet spot
 	if living_rope:
 		if state == FLYING:
 			var left := clampf(head.distance_to(anchor) / maxf(_fly_from, 0.1), 0.0, 1.0)
@@ -449,6 +506,7 @@ func _update_visuals(delta: float) -> void:
 			p += across * (twang * env * sin(3.0 * PI * t + _time * 60.0))
 			if reeling:
 				p += across * (0.008 * env * sin(_time * 90.0 + t * 40.0))
+			p += across * (0.02 * sweet * env * sin(_time * 120.0 + t * 55.0))
 			p += Vector3.DOWN * (sag * 4.0 * t * (1.0 - t))
 		var tangent := (p - prev) if i > 0 else axis
 		prev = p

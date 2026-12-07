@@ -1629,9 +1629,46 @@ func _grapple_checks(player) -> void:
 	_check("grapple feel: sweet spot at a swing's bottom and a zip's end, not slow or on an enemy", bottom and zip_end and not slow and not on_enemy, [bottom, zip_end, slow, on_enemy])
 	g.anchor = body + Vector3(0, 8, 0)
 	player.velocity = Vector3(12, 0, 0)
+	var q_full: float = g.sweet_quality()
+	player.velocity = Vector3(12, 0, 0).normalized() * 12.0 * 0.95 + Vector3(0, 12.0 * 0.31, 0)
+	var q_part: float = g.sweet_quality()
+	_check("grapple feel: the sweet spot is a scale (dead on = full, a bit off = less, not none)", q_full > 0.99 and q_part > 0.1 and q_part < 0.8, [q_full, q_part])
+	player.velocity = Vector3(12, 0, 0)
 	var n0: int = g.slingshots
+	g._hooked_t = 1.0
+	player.dash_charges = 0.0
+	player._air_jump_ready = false
+	player._double_ready = false
 	g.release(true)
 	_check("grapple feel: a sweet-spot release slingshots you", g.slingshots == n0 + 1 and player.velocity.length() > 12.0 * (1.0 + g.slingshot_boost) - 0.1 and player.velocity.y > 1.0, player.velocity)
+	_check("grapple flow: coming off the rope gives back the air jumps and a dash", player._air_jump_ready and player._double_ready and player.dash_charges >= 1.0, player.dash_charges)
+	var hr = load("res://scripts/combat/hit_result.gd").new()
+	hr.killed = true
+	g._cd = 5.0
+	player.hit_confirmed.emit(hr)
+	_check("grapple flow: a kill makes the hook ready again", g.cooldown_left() == 0.0, g.cooldown_left())
+	# Out of a slide, the ground speed carries into the swing.
+	g.anchor = body + Vector3(0, 8, 0)
+	g.state = g.FLYING
+	g._rope_len = 0.0
+	player.sliding = true
+	player.velocity = Vector3(10, 0, 0)
+	g._attach()
+	_check("grapple flow: hooking out of a slide keeps (and adds to) the slide speed", absf(player.velocity.x - 10.0 * g.slide_hook) < 0.01 and not player.sliding, player.velocity)
+	# Dash on the rope: a burst along the swing, the rope stays on.
+	player.velocity = Vector3.ZERO
+	g.do_rope_dash()
+	var rd: Vector3 = player.velocity
+	var radial: float = absf(rd.dot((g.anchor - g._body_point()).normalized()))
+	_check("grapple flow: a rope dash bursts across the rope and stays hooked", rd.length() >= g.rope_dash_speed - 0.1 and radial < 0.1 and g.is_pulling(), [rd, radial])
+	# Slam off the rope: keeps half the swing, dives harder.
+	player.velocity = Vector3(20, 0, 0)
+	player._start_slam()
+	_check("grapple flow: a slam off the rope keeps half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam_speed - 1.0, player.velocity)
+	player.slamming = false
+	player._slam_extra = 0.0
+	player.end_slide()
+	player._force_stand()
 	player.velocity = Vector3.ZERO
 	# A miss (sky) flies out and comes back without hooking.
 	box.queue_free()

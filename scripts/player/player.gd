@@ -175,6 +175,7 @@ var _sprint_latched := false
 var _shape: CapsuleShape3D
 var _spawn: Transform3D
 var _dash_timer := 0.0
+var _slam_extra := 0.0          ## a slam off the rope dives faster (more shockwave)
 var _dash_dir := Vector3.ZERO
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -274,7 +275,13 @@ func _physics_process(delta: float) -> void:
 	var dash_pressed := Input.is_action_just_pressed("dash") \
 		or (not sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
 	if dash_pressed and dash_charges >= 1.0 and not is_dashing() and not is_healing():
-		_start_dash(hvel, wish)
+		if grapple.is_pulling() and grapple.rope_dash:   # on the rope: a burst along the swing, rope stays on
+			dash_charges -= 1.0
+			grapple.do_rope_dash()
+			dash_flash = 1.0
+			dashed.emit()
+		else:
+			_start_dash(hvel, wish)
 	_update_heal(delta)
 
 	if grapple.is_pulling() and Input.is_action_just_pressed("jump"):
@@ -466,7 +473,7 @@ func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 
 func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> Vector3:
 	if slamming:
-		velocity.y = -slam_speed
+		velocity.y = -(slam_speed + _slam_extra)
 		return hvel
 	var along := hvel - wall_n * hvel.dot(wall_n)
 	var can_run := wall_n != Vector3.ZERO and wish != Vector3.ZERO and _wallrun_cd <= 0.0 \
@@ -698,11 +705,16 @@ func _can_slam() -> bool:
 
 func _start_slam() -> void:
 	slamming = true
+	var keep := slam_keep_horizontal
+	_slam_extra = 0.0
+	if grapple.is_pulling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
+		keep = maxf(keep, 0.5)
+		_slam_extra = minf(velocity.length() * 0.4, 16.0)
 	grapple.release()
 	wallrunning = false
-	velocity.x *= slam_keep_horizontal
-	velocity.z *= slam_keep_horizontal
-	velocity.y = -slam_speed
+	velocity.x *= keep
+	velocity.z *= keep
+	velocity.y = -(slam_speed + _slam_extra)
 	camera.punch_fov(-4.0)
 	camera.add_trauma(0.1)
 
