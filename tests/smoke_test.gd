@@ -2621,6 +2621,7 @@ func _sword_checks(player) -> void:
 # a dash that cuts each body as you pass it.
 func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -> void:
 	# Snap: the blade is fastest in the middle of the cut (where it crosses the crosshair), not at the start.
+	sw.quick_cut = false
 	sw.slash()
 	var s: float = sw.hit_start * sw._swing_len / sw.swing_time
 	var e: float = sw.hit_end * sw._swing_len / sw.swing_time
@@ -2634,6 +2635,22 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 		prev = k
 	var fastest: int = speeds.find(speeds.max())
 	_check("snap cut: coils back first, fastest mid-cut", sw.swing_style == 1 and sw._coil_k() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
+	# Quick cut: no coil, the blade crosses the crosshair within ~3 frames of the click.
+	sw.quick_cut = true
+	var cross_t := -1.0
+	for i in 30:
+		sw._swing_t = i * 0.004
+		if sw._cut_k() >= sw._arc_start(0):
+			cross_t = sw._swing_t
+			break
+	_check("quick cut: no coil, crosses the crosshair within 0.05 s", sw._coil_k() == 0.0 and cross_t > 0.0 and cross_t <= 0.05, cross_t)
+	# Sway: the blade trails a turn (turning left, it drifts right, tip yawed right), drops behind a
+	# jump, is pulled back by running; standing still with a still view it sits at rest.
+	var turn: Array = sw.sway_target(Vector2(3.0, 0.0), Vector3.ZERO)
+	var jump: Array = sw.sway_target(Vector2.ZERO, Vector3(0, 8.0, 0))
+	var run: Array = sw.sway_target(Vector2.ZERO, Vector3(0, 0, -20.0))
+	var still: Array = sw.sway_target(Vector2.ZERO, Vector3.ZERO)
+	_check("sway: trails the look, drops on a jump, pulled back by speed, still at rest", turn[0].x > 0.01 and turn[1].y < -0.05 and jump[0].y < -0.02 and run[0].z > 0.03 and still[0] == Vector3.ZERO and still[1] == Vector3.ZERO, [turn, jump, run])
 	# Trailing hold: the fist leads; the blade starts streaming back behind you and has whipped
 	# round to point ahead by the time it crosses the crosshair. Raised: no lag.
 	var t_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]

@@ -143,6 +143,19 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var one_cut_power := 0.9     ## ...if the slash's momentum is at least this (1 = running)
 @export var dash_cuts_each := true   ## a dash cut cuts each enemy as you pass it, then lands one big hit at the end (off = all at the end)
 @export var reach_glint := true      ## the edge flares when something is in cutting reach
+## quick: the cut lands the instant you click: no coil, the blade leaves at full speed and crosses
+## the crosshair ~2 frames in (snap/classic timing: ~6 frames). Overrides hit_start/hit_end/coil.
+@export var quick_cut := true
+
+@export_group("Sway")
+## The blade lives in your motion: it lags behind your look, leans and drifts with your speed,
+## drops behind on a jump and floats up as you fall, springing back with a little overshoot.
+@export var sway := true
+@export_range(0.0, 3.0) var look_lag := 1.0      ## how far the blade trails a turn of the view
+@export_range(0.0, 3.0) var move_lean := 1.0     ## how much running, strafing, dashing, jumping move it
+@export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast it springs back (lower = looser, floatier)
+@export_range(0.0, 1.0) var sway_bounce := 0.35  ## overshoot as it settles (0 = none)
+@export_range(0.0, 1.0) var sway_in_cut := 0.3   ## share of the sway kept during a cut (the cut stays sharp)
 
 const STEP_NAMES := ["right", "left", "overhead"]
 
@@ -210,6 +223,11 @@ var _hit_kick := Vector3.ZERO   ## view jolt along the cut (degrees: pitch, yaw,
 var _glint := 0.0
 var _glint_check := 0.0
 var _in_reach := false
+var _sway_p := Vector3.ZERO       ## sway: offset of the blade (camera space, metres)...
+var _sway_pv := Vector3.ZERO
+var _sway_r := Vector3.ZERO       ## ...and its turn round the hand (radians: pitch, yaw, roll)
+var _sway_rv := Vector3.ZERO
+var _sway_look := Vector2.INF     ## last frame's yaw / pitch
 
 
 func _ready() -> void:
@@ -546,8 +564,10 @@ func _tick_swing(delta: float) -> void:
 	if _lunge_t > 0.0:
 		_lunge_t -= delta
 		_lunge_step(delta)
-	var s := hit_start * (_swing_len / swing_time)
-	var e := hit_end * (_swing_len / swing_time)
+		if quick_cut and _lunge_t > 0.0:   # quick: the blade waits cocked until you arrive, then cuts at once
+			_swing_t = minf(_swing_t, _hit_s())
+	var s := _hit_s()
+	var e := _hit_e()
 	if _swing_t >= s and was <= (_swing_len if move == "dash" else e):   # a dash cuts all along its path
 		var pending := _sweep(_swing_t >= e)
 		# The blade reached the crosshair having cut nothing, with nothing left ahead: a wall?
@@ -1102,21 +1122,67 @@ func _cut_phi(i: int, k: float) -> float:
 	return lerpf(sweep * start, -sweep * (1.0 - start), k)
 
 
+## When the blade starts and stops cutting in this slash (seconds in; quick: at once).
+func _hit_s() -> float:
+	return (0.012 if quick_cut else hit_start) * (_swing_len / swing_time)
+
+
+func _hit_e() -> float:
+	return (minf(hit_end, 0.11) if quick_cut else hit_end) * (_swing_len / swing_time)
+
+
 ## How far through its cut the blade is. classic: 0..1, fastest at the start, easing out.
 ## snap: from -coil (pulled back past the start) to 1, fastest in the middle, as it crosses the crosshair.
 func _cut_k() -> float:
-	var scale_t := _swing_len / swing_time
-	var s := hit_start * scale_t
-	var e := hit_end * scale_t
+	var s := _hit_s()
+	var e := _hit_e()
 	var k := clampf((_swing_t - s) / maxf(e - s, 0.001), 0.0, 1.0)
-	if swing_style == 1:
+	if swing_style == 1 and not quick_cut:   # quick: leaves at full speed, easing out (crosses the crosshair at once)
 		return lerpf(-coil, 1.0, k * k * k * (k * (k * 6.0 - 15.0) + 10.0))
 	return 1.0 - pow(1.0 - k, 2.2)
 
 
+## Where the sway wants the blade this frame (camera space): [offset, turn].
+## look_rate: rad/s (x = yaw, + turning left; y = pitch, + looking up). vel: your velocity in camera space.
+func sway_target(look_rate: Vector2, vel: Vector3) -> Array:
+	var lr := look_rate.clamp(Vector2(-12.0, -12.0), Vector2(12.0, 12.0)) * look_lag
+	var fwd := maxf(-vel.z, 0.0)
+	# The offset: trails the look; drifts against a strafe, drops behind a jump, floats up in a
+	# fall, and is pulled back and down by running forward (more at dash speed).
+	var p := Vector3(lr.x * 0.006, -lr.y * 0.006, 0.0) \
+		+ Vector3(-vel.x * 0.0025, -vel.y * 0.004 - fwd * 0.0012, fwd * 0.0025) * move_lean
+	# The turn: the tip trails the look (yaw / pitch), and the blade rolls into a strafe.
+	var r := Vector3(-lr.y * 0.03, -lr.x * 0.035, -vel.x * 0.012 * move_lean)
+	return [p.clamp(Vector3(-0.08, -0.08, -0.04), Vector3(0.08, 0.08, 0.09)), r.clamp(Vector3(-0.3, -0.3, -0.3), Vector3(0.3, 0.3, 0.3))]
+
+
+## Spring the blade toward its sway target (a little overshoot as it settles).
+func _tick_sway(delta: float) -> void:
+	var look := Vector2(player.rotation.y, player.head.rotation.x)
+	var rate := Vector2.ZERO
+	if _sway_look != Vector2.INF and delta > 0.0:
+		rate = Vector2(angle_difference(_sway_look.x, look.x), look.y - _sway_look.y) / delta
+	_sway_look = look
+	if not sway or delta <= 0.0:
+		_sway_p = Vector3.ZERO
+		_sway_r = Vector3.ZERO
+		_sway_pv = Vector3.ZERO
+		_sway_rv = Vector3.ZERO
+		return
+	var vel: Vector3 = player.camera.global_basis.inverse() * player.velocity
+	var want := sway_target(rate, vel)
+	var k := sway_spring
+	var damp := 2.0 * k * (1.0 - 0.6 * sway_bounce)
+	var dt := minf(delta, 0.05)
+	_sway_pv += ((want[0] - _sway_p) * k * k - _sway_pv * damp) * dt
+	_sway_p += _sway_pv * dt
+	_sway_rv += ((want[1] - _sway_r) * k * k - _sway_rv * damp) * dt
+	_sway_r += _sway_rv * dt
+
+
 ## Where the wind-up ends (the cut starts there): snap pulls back past the start.
 func _coil_k() -> float:
-	return -coil if swing_style == 1 else 0.0
+	return -coil if swing_style == 1 and not quick_cut else 0.0
 
 
 ## How the view follows a cut: [pitch, yaw, roll] degrees (a steered cut: from its direction).
@@ -1182,6 +1248,11 @@ func _process(delta: float) -> void:
 		_hit_kick = Vector3.ZERO
 		_glint = 0.0
 		_act_t = -1.0
+		_sway_look = Vector2.INF
+		_sway_p = Vector3.ZERO
+		_sway_r = Vector3.ZERO
+		_sway_pv = Vector3.ZERO
+		_sway_rv = Vector3.ZERO
 		if player != null and player.camera != null:
 			player.camera.melee_view = Vector3.ZERO
 		return
@@ -1203,9 +1274,8 @@ func _process(delta: float) -> void:
 		snappy = true
 		var cut := _cut()
 		var kick := _view_kick(cut)
-		var scale_t := _swing_len / swing_time
-		var s := hit_start * scale_t
-		var e := hit_end * scale_t
+		var s := _hit_s()
+		var e := _hit_e()
 		if _hold_draw:   # dash cut: drawn back at the hip while you dash through
 			xf = Transform3D(_blade_basis(_draw_dir(), Vector3(0.0, 0.2, -1.0)), _draw_pos())
 			view_want = -kick * 0.35
@@ -1278,6 +1348,11 @@ func _process(delta: float) -> void:
 	if player.is_on_floor():
 		_bob_t += delta * hs * 1.1
 	var bob := Vector3(sin(_bob_t) * 0.01, -absf(cos(_bob_t)) * 0.012, 0.0) * clampf(hs / player.run_speed, 0.0, 1.5)
+	_tick_sway(delta)
+	if sway:
+		var m := sway_in_cut if snappy else 1.0
+		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
+		xf.origin += _sway_p * m
 	xf.origin += bob + Vector3(0.0, -0.45, 0.1) * g._swap_pose + Vector3(0.0, -player.camera.land_dip * 0.3, 0.0)
 	var k_follow := 1.0 - exp(-((130.0 if swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
