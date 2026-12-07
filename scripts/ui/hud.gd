@@ -383,7 +383,9 @@ func _draw() -> void:
 		draw_string_outline(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
 		draw_string(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hp_col)
 		if player.souls_rules:
-			_draw_heals(bar, outline)
+			# Flasks start after the number (sized for full health, so they don't shift as it drops).
+			var num_w := hfont.get_string_size("%d" % ceili(player.max_health), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			_draw_heals(bar.end.x + 8.0 + num_w + 18.0, bar.get_center().y, outline)
 
 	_draw_indicators()
 
@@ -395,11 +397,9 @@ func _draw() -> void:
 
 
 ## Souls rules: one flask per heal left (orange), the one being drunk fills up, "X" hint.
-func _draw_heals(bar: Rect2, outline: Color) -> void:
+func _draw_heals(x: float, y: float, outline: Color) -> void:
 	var amber := Color(1.0, 0.65, 0.15)
 	var font := get_theme_default_font()
-	var x := bar.end.x + 18.0
-	var y := bar.get_center().y
 	for i in player.heals:
 		var c := Vector2(x + float(i) * 20.0, y)
 		draw_circle(c, 8.0, outline)
