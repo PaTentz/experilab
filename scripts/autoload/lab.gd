@@ -26,34 +26,34 @@ const ModesScript := preload("res://scripts/game/modes.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export var play_mode := 0:   ## what you play (the list comes from Modes, see _validate_property); changing it restarts
+@export var play_mode := 0:   ## what you play: a boss, CIRCUIT or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
 			_restart_scene.call_deferred()
-@export var boss_arenas := true:   ## each boss fights in its own arena (off = the classic box for all); changing it restarts
+@export var boss_arenas := true:   ## each boss fights in its own arena (off: every boss in the classic box); changing it restarts
 	set(v):
 		boss_arenas = v
 		if scene_arenas >= 0 and int(v) != scene_arenas:
 			_restart_scene.call_deferred()
 
-@export var doors_unlocked := false:   ## CIRCUIT: every boss door opens (PIQUE needs the other four beaten otherwise)
+@export var doors_unlocked := false:   ## in CIRCUIT, every boss door is open (normally PIQUE's door needs the other four beaten)
 	set(v):
 		doors_unlocked = v
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
 			d.call("_refresh")
 
-@export var doors_on_touch := false   ## doors open the moment you touch them (off = walk up and press interact, E)
+@export var doors_on_touch := false   ## doors open as soon as you touch them (off: walk up and press E)
 
-@export var pathfinding := true:   ## enemies walk round walls on the level navmesh (PIQUE, CIRCUIT chargers + shield brutes); walking only, attacks stay straight lines
+@export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and CIRCUIT's chargers and shield brutes); their attacks still fly straight
 	set(v):
 		pathfinding = v
 		NavPathScript.enabled = v
 
 @export_group("Lab")
-@export var show_stats := true          ## small stats overlay (top-right) while the lab is closed
-@export var pause_when_open := true
-@export var fold_by_default := true:   ## Lab groups, end-summary sections and the key hints start folded (what you open is remembered)
+@export var show_stats := true          ## shows the small fps / speed readout in the top-right corner during play
+@export var pause_when_open := true   ## the game pauses while the Lab is open
+@export var fold_by_default := true:   ## Lab groups, end-screen sections and the key hints start folded (whatever you open stays open)
 	set(v):
 		fold_by_default = v
 		if _tabs != null:
@@ -1333,6 +1333,10 @@ func knob_doc(section: String, prop: String) -> String:
 	if not _sections.has(section):
 		return ""
 	var obj: Object = (_sections[section]["objects"] as Array)[0]
+	if obj.has_method("lab_knob_doc"):   # knobs made in code (e.g. one per sound) describe themselves
+		var own: String = obj.call("lab_knob_doc", prop)
+		if own != "":
+			return own
 	var s := obj.get_script() as Script
 	while s != null:
 		var d := _script_docs(s)
@@ -1347,7 +1351,7 @@ func _script_docs(s: Script) -> Dictionary:
 		return _docs[s.resource_path]
 	var out := {}
 	var above: Array[String] = []   # ## lines just above a declaration
-	var re := RegEx.create_from_string(r"^\s*(?:@export\w*(?:\([^)]*\))?\s+)+var\s+(\w+)[^#]*(?:##\s*(.*))?$")
+	var re := RegEx.create_from_string(r"^\s*(?:@export\w*(?:\((?:[^()]|\([^()]*\))*\))?\s+)+var\s+(\w+)[^#]*(?:##\s*(.*))?$")
 	for line: String in s.source_code.split("\n"):
 		var t := line.strip_edges()
 		if t.begins_with("##"):

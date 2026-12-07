@@ -13,42 +13,42 @@ extends BossBase
 ## and ricochets get common.
 
 @export_group("Shell")
-@export var shell_cracks_needed := 3
-@export var armor_mult := 0.1              ## damage that gets through the shell (bullets, punches, slams)
-@export var core_multiplier := 3.0         ## damage on the open core
-@export var armored_hint := true           ## pops "PARRY IT!" when you keep shooting the shell
+@export var shell_cracks_needed := 3   ## how many parried shots it takes to break SPINDL's shell open
+@export var armor_mult := 0.1              ## how much damage gets through the shell (bullets, punches, slams); 0.1 = 10%
+@export var core_multiplier := 3.0         ## damage on the open core (3 = triple)
+@export var armored_hint := true           ## shows "PARRY IT!" when you keep shooting the shell
 
 @export_group("Spiral")
-@export var spiral_windup := 0.5
-@export var spiral_time := 3.5
-@export var spiral_arms := 3
-@export var spiral_turn_deg := 80.0        ## how fast the arms rotate (deg/s)
-@export var spiral_rate := 0.13            ## seconds between shots on each arm
-@export var spiral_speed := 10.0
-@export var spiral_damage := 8.0
+@export var spiral_windup := 0.5   ## seconds of spin-up before the spiral attack
+@export var spiral_time := 3.5   ## how long the spiral attack lasts, in seconds
+@export var spiral_arms := 3   ## how many arms of shots the spiral has
+@export var spiral_turn_deg := 80.0        ## how fast the arms rotate, in degrees per second
+@export var spiral_rate := 0.13            ## seconds between shots on each arm (lower = denser)
+@export var spiral_speed := 10.0   ## how fast spiral shots fly, in m/s
+@export var spiral_damage := 8.0   ## damage of each spiral shot
 
 @export_group("Ring")
-@export var ring_windup := 0.6
-@export var ring_waves := 2
-@export var ring_count := 20
-@export var ring_gap_shots := 3            ## missing shots in each ring: the way through
-@export var ring_wave_gap := 0.6
-@export var ring_speed := 13.0
-@export var ring_damage := 10.0
+@export var ring_windup := 0.6   ## seconds before the ring attack
+@export var ring_waves := 2   ## how many rings of shots it fires
+@export var ring_count := 20   ## how many shots make up each ring
+@export var ring_gap_shots := 3            ## how many shots are missing from each ring: the gap you go through
+@export var ring_wave_gap := 0.6   ## seconds between rings
+@export var ring_speed := 13.0   ## how fast ring shots fly, in m/s
+@export var ring_damage := 10.0   ## damage of each ring shot
 
 @export_group("Gold Shot")
-@export var gold_windup := 0.8
-@export var gold_speed := 9.0
-@export var gold_damage := 18.0
-@export var gold_radius := 0.6
+@export var gold_windup := 0.8   ## seconds before the gold shot (the chime)
+@export var gold_speed := 9.0   ## how fast the gold shot flies, in m/s
+@export var gold_damage := 18.0   ## damage if the gold shot hits you
+@export var gold_radius := 0.6   ## how big the gold shot is, in metres
 
 @export_group("Ricochet")
-@export var ricochet_windup := 1.0
-@export var ricochet_time := 3.5
-@export var ricochet_speed := 20.0
-@export var ricochet_homing := 0.3         ## each bounce turns this much toward you (0..1)
-@export var ricochet_damage := 22.0
-@export var ricochet_knockback := 14.0
+@export var ricochet_windup := 1.0   ## seconds of spin-up before SPINDL starts bouncing around
+@export var ricochet_time := 3.5   ## how long it bounces around, in seconds
+@export var ricochet_speed := 20.0   ## how fast it moves while bouncing, in m/s
+@export var ricochet_homing := 0.3         ## how much each bounce turns toward you (0 = not at all, 1 = straight at you)
+@export var ricochet_damage := 22.0   ## damage if it hits you while bouncing
+@export var ricochet_knockback := 14.0   ## how hard that hit knocks you back
 
 const SHOT_HEIGHT := 1.1        ## shots fly at chest height
 const SCALE := 1.5              ## Visual is scaled up this much in the scene

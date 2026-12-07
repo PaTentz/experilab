@@ -19,117 +19,117 @@ signal dodged                  ## a hit passed through dash i-frames
 signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 
 @export_group("Run")
-@export var run_speed := 9.5          ## top ground speed (sprint speed when sprint mode is on)
-@export var ground_accel := 80.0
-@export var ground_decel := 60.0
-@export var overspeed_decel := 18.0     ## how fast extra speed bleeds off on the ground when not sliding
-@export var bhop_grace := 0.12          ## seconds after landing with NO speed loss
-@export var slide_min_speed := 4.5      ## need at least this speed to start a slide
+@export var run_speed := 9.5          ## your top running speed on the ground, in m/s (with sprint mode on, this is sprint speed)
+@export var ground_accel := 80.0   ## how quickly you reach full speed on the ground (higher = snappier starts)
+@export var ground_decel := 60.0   ## how quickly you stop on the ground when you let go of the keys (higher = less sliding)
+@export var overspeed_decel := 18.0     ## when you're faster than running speed on the ground (and not sliding), how quickly the extra speed fades
+@export var bhop_grace := 0.12          ## seconds after landing during which you lose no speed, so jumping again right away keeps your momentum
+@export var slide_min_speed := 4.5      ## you need to be moving at least this fast (m/s) to start a slide; slower, the key crouches
 
 @export_group("Sprint")
-@export var sprint_mode := false        ## off: always run_speed, Shift dashes. on: walk by default, hold Shift to sprint, V dashes
-@export var walk_speed := 6.0           ## ground speed when sprint mode is on and not sprinting
-@export var sprint_toggle := false      ## press once instead of hold (stops when you stop moving forward)
-@export var sprint_blocks_shooting := true
-@export var sprint_to_fire_delay := 0.15 ## seconds after sprint ends before the gun can fire
+@export var sprint_mode := false        ## off: you always run, and Shift dashes. on: you walk by default, hold Shift to sprint, and V dashes
+@export var walk_speed := 6.0           ## with sprint mode on: your speed when not sprinting, in m/s
+@export var sprint_toggle := false      ## with sprint mode on: press sprint once instead of holding it (it stops when you stop moving forward)
+@export var sprint_blocks_shooting := true   ## you can't shoot while sprinting
+@export var sprint_to_fire_delay := 0.15 ## seconds after you stop sprinting before you can shoot
 
 @export_group("Air")
-@export var air_accel := 7.0              ## how hard you can steer in the air (turning, correcting a jump; momentum is kept either way)
-@export var air_wish_cap := 9.0         ## air steering never pushes past this, but keeps extra momentum
-@export var jump_velocity := 8.8
-@export var gravity := 24.0
-@export var coyote_time := 0.12
-@export var jump_buffer_time := 0.13
-@export var saved_air_jump := true    ## left the ground WITHOUT jumping (walked off, launched, hooked, knocked back)? jump once in the air
-@export var double_jump := true         ## jump again in mid-air, once per airtime (landing or a wall-run gives it back)
-@export var double_jump_velocity := 8.0
-@export var double_jump_steer := 0.6    ## how much the second jump turns you toward the keys you hold (0 = keeps your path, 1 = full turn)
+@export var air_accel := 7.0              ## how strongly you can steer in the air (you keep your momentum either way)
+@export var air_wish_cap := 9.0         ## steering in the air can't push you faster than this (m/s), but you keep any extra speed you already have
+@export var jump_velocity := 8.8   ## how high you jump (upward speed in m/s)
+@export var gravity := 24.0   ## how strongly you fall (higher = heavier, shorter jumps)
+@export var coyote_time := 0.12   ## seconds after running off a ledge during which you can still jump
+@export var jump_buffer_time := 0.13   ## a jump pressed this many seconds before landing still happens when you land
+@export var saved_air_jump := true    ## if you leave the ground without jumping (walked off, launched, let go of the hook, knocked back), you can still jump once in the air
+@export var double_jump := true         ## jump a second time in mid-air, once per jump (landing or a wall-run gives it back)
+@export var double_jump_velocity := 8.0   ## how high the double jump goes (upward speed in m/s)
+@export var double_jump_steer := 0.6    ## how much the double jump turns you toward the keys you're holding (0 = keeps your path, 1 = fully turns)
 @export var variable_jump := false      ## let go of jump early for a shorter hop
-@export var jump_cut := 0.55            ## upward speed kept when you let go early (1 = no effect)
+@export var jump_cut := 0.55            ## with variable jump: how much upward speed you keep when you let go early (1 = no effect)
 
 @export_group("Slide")
-@export var slide_boost := 5.0
-@export var slide_boost_cooldown := 0.8
-@export var slide_friction := 3.0
-@export var slide_steer := 2.5
-@export var slope_accel := 30.0
-@export var slide_end_speed := 3.0
-@export var slide_jump_bonus := 1.5
+@export var slide_boost := 5.0   ## extra speed (m/s) you get when a slide starts
+@export var slide_boost_cooldown := 0.8   ## seconds before another slide can give the boost again
+@export var slide_friction := 3.0   ## how quickly a slide slows down on flat ground (lower = longer slides)
+@export var slide_steer := 2.5   ## how much you can steer while sliding
+@export var slope_accel := 30.0   ## how much a downhill slope speeds up your slide
+@export var slide_end_speed := 3.0   ## a slide ends when you slow below this speed (m/s)
+@export var slide_jump_bonus := 1.5   ## extra speed (m/s) for jumping out of a slide
 @export_group("Crouch")
-@export var crouch_enabled := true      ## Ctrl/C when slow = crouch (fast = slide, in the air = slam)
-@export var crouch_speed := 3.5        ## keep it under slide_min_speed
+@export var crouch_enabled := true      ## the crouch key crouches when you're slow (when fast it slides, in the air it slams)
+@export var crouch_speed := 3.5        ## how fast you move while crouched, in m/s (keep it below the slide start speed)
 
 @export_group("Dash")
-@export var dash_speed := 26.0
-@export var dash_time := 0.13
-@export var dash_exit_speed := 15.0
-@export var dash_charges_max := 2
-@export var dash_recharge := 1.2
+@export var dash_speed := 26.0   ## how fast a dash moves you, in m/s
+@export var dash_time := 0.13   ## how long a dash lasts, in seconds
+@export var dash_exit_speed := 15.0   ## the speed you keep when a dash ends, in m/s
+@export var dash_charges_max := 2   ## how many dashes you can do in a row before waiting
+@export var dash_recharge := 1.2   ## seconds for one dash to come back
 
 @export_group("Perfect Dodge")
-@export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, time slows, you get the dash back
-@export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count (any longer and it's just safe dashing)
-@export var perfect_dodge_slowmo := 0.3      ## game speed during the slow-mo
-@export var perfect_dodge_time := 0.7        ## real seconds of slow-mo (holds, then eases back to full speed)
-@export var perfect_dodge_refund := true     ## a perfect dodge gives back the dash it used
+@export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, time slows down, and you get the dash back
+@export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count for a perfect dodge (smaller = harder)
+@export var perfect_dodge_slowmo := 0.3      ## game speed during the perfect-dodge slow motion (0.3 = 30% speed)
+@export var perfect_dodge_time := 0.7        ## how long the slow motion lasts, in real seconds (it then eases back to normal)
+@export var perfect_dodge_refund := true     ## a perfect dodge gives back the dash you used
 
 @export_group("Wall")
-@export var wallrun_min_speed := 7.0
-@export var wallrun_max_time := 1.4
-@export var wallrun_gravity_scale := 0.15
-@export var wall_kick := 7.5
-@export var wall_jump_up := 7.5
+@export var wallrun_min_speed := 7.0   ## you need to be moving at least this fast (m/s) to run along a wall
+@export var wallrun_max_time := 1.4   ## the longest you can stay on a wall, in seconds
+@export var wallrun_gravity_scale := 0.15   ## how much gravity pulls you down during a wall-run (0.15 = 15% of normal)
+@export var wall_kick := 7.5   ## how hard jumping off a wall pushes you away from it (m/s)
+@export var wall_jump_up := 7.5   ## how high jumping off a wall sends you (upward speed in m/s)
 
 @export_group("Mantle")
-@export var mantle_enabled := true
-@export var mantle_reach := 1.6           ## highest ledge you can grab, measured from your feet
-@export var mantle_min_height := 0.25    ## lower than this you just step/jump over
-@export var mantle_time := 0.24
-@export var mantle_exit_speed := 7.0     ## at least this much forward speed when you come over the top
-@export var mantle_feel := true          ## the camera nods and rolls, the gun drops out of the way, a grab sound (off = just a small dip)
-@export var mantle_nod_deg := 7.0        ## camera looks down at the grab, then up a little as you come over
-@export var mantle_roll_deg := 6.0       ## camera roll during the climb (alternates sides, like left hand / right hand)
+@export var mantle_enabled := true   ## climb up ledges you can almost reach by moving into them
+@export var mantle_reach := 1.6           ## the highest ledge you can climb, in metres from your feet
+@export var mantle_min_height := 0.25    ## ledges lower than this (metres) you just step or jump over instead of climbing
+@export var mantle_time := 0.24   ## how long a climb takes, in seconds
+@export var mantle_exit_speed := 7.0     ## the forward speed (m/s) you have at least when you come over the top
+@export var mantle_feel := true          ## climbing has a camera nod and roll, the gun dips out of the way, and a grab sound (off: just a small dip)
+@export var mantle_nod_deg := 7.0        ## how far the camera looks down as you grab the ledge, in degrees
+@export var mantle_roll_deg := 6.0       ## how far the camera rolls during a climb, in degrees (alternating sides, like hand over hand)
 
 @export_group("Slam")
-@export var slam_enabled := true          ## slide key in mid-air
-@export var slam_min_height := 1.2       ## must be at least this high off the ground
-@export var slam_speed := 38.0
-@export var slam_keep_horizontal := 0.25 ## fraction of horizontal speed kept when the slam starts
-@export var slam_radius := 5.0
-@export var slam_damage := 50.0
-@export var slam_slide_ratio := 0.45     ## holding slide on landing: this much of the fall speed becomes slide speed
-@export var slam_slide_max := 24.0
+@export var slam_enabled := true          ## press the slide key in mid-air to slam down
+@export var slam_min_height := 1.2       ## you must be at least this high (metres) to slam
+@export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
+@export var slam_keep_horizontal := 0.25 ## how much of your sideways speed you keep when a slam starts (0.25 = 25%)
+@export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
+@export var slam_damage := 50.0   ## how much damage the slam does
+@export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
+@export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
 
 @export_group("Health")
-@export var max_health := 100.0
-@export var invulnerable := false
-@export var regen_delay := 3.0          ## seconds without getting hit before health refills
-@export var regen_rate := 30.0          ## health per second
-@export var hurt_knockback := 6.0
-@export var respawn_on_death := true    ## off during a run: dying ends it
+@export var max_health := 100.0   ## your full health
+@export var invulnerable := false   ## nothing can hurt you (for testing)
+@export var regen_delay := 3.0          ## seconds without being hit before your health starts coming back
+@export var regen_rate := 30.0          ## how much health comes back per second
+@export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
+@export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
 
 @export_group("Souls rules")
-@export var souls_rules := false        ## experiment: no regen, a few drinkable heals, one slower dash with i-frames
-@export_range(0, 10) var heals := 3     ## heals per fight (X)
-@export var heal_amount := 50.0
-@export var heal_time := 0.8            ## drinking: slowed, can't shoot or dash; the heal lands at the end
-@export var heal_move_mult := 0.35      ## walk speed while drinking (x run speed)
-@export var hit_cancels_heal := true    ## getting hit mid-drink wastes the heal
-@export_range(1, 4) var souls_dash_charges := 1
-@export var souls_dash_recharge := 1.0  ## seconds per dash charge
-@export var dash_iframes := 0.2         ## start of a dash: hits pass through you
+@export var souls_rules := false        ## an experiment: no health regen, a few heals you drink, and one slower dash that makes you briefly untouchable
+@export_range(0, 10) var heals := 3     ## how many heals you get per fight
+@export var heal_amount := 50.0   ## how much health a heal gives
+@export var heal_time := 0.8            ## seconds a heal takes to drink; you're slowed and can't shoot or dash, and it heals at the end
+@export var heal_move_mult := 0.35      ## how fast you move while drinking (0.35 = 35% of running speed)
+@export var hit_cancels_heal := true    ## getting hit while drinking wastes the heal
+@export_range(1, 4) var souls_dash_charges := 1   ## with souls rules: how many dashes you can do in a row
+@export var souls_dash_recharge := 1.0  ## with souls rules: seconds for one dash to come back
+@export var dash_iframes := 0.2         ## with souls rules: seconds at the start of a dash during which hits pass through you
 
 @export_group("Body")
-@export var stand_height := 1.8
-@export var slide_height := 0.9
-@export var eye_stand := 1.6
-@export var eye_slide := 0.75
-@export var kill_plane_y := -30.0
+@export var stand_height := 1.8   ## how tall you are standing, in metres
+@export var slide_height := 0.9   ## how tall you are crouched or sliding, in metres
+@export var eye_stand := 1.6   ## how high your eyes are when standing, in metres
+@export var eye_slide := 0.75   ## how high your eyes are when crouched or sliding, in metres
+@export var kill_plane_y := -30.0   ## falling below this height kills you (or respawns you)
 
 @export_group("Input")
-@export var mouse_sensitivity := 0.0022
-@export var ads_sensitivity := 0.85     ## aimed: on-screen turn speed vs hip-fire, zoom-matched (1 = the same, lower = slower, steadier)
-@export var invert_y := false
+@export var mouse_sensitivity := 0.0022   ## how fast the mouse turns the view (the Settings slider multiplies this)
+@export var ads_sensitivity := 0.85     ## how fast the view turns while aiming down sights, compared with normal (1 = same, lower = slower and steadier)
+@export var invert_y := false   ## moving the mouse up looks down
 ## Pause menu settings (not Lab knobs): scale / flip on top of the tuning.
 var sensitivity_scale := 1.0
 var ads_sensitivity_scale := 1.0

@@ -13,34 +13,34 @@ extends BossBase
 ## (brain, stun, death, phase 2) lives in BossBase.
 
 @export_group("Weak Spot")
-@export var weak_spot_multiplier := 2.5
-@export var stunned_weak_multiplier := 4.0
-@export var stun_eye_target := true       ## while stunned the eye turns yellow and pulses: shoot here
+@export var weak_spot_multiplier := 2.5   ## damage on BONK's eye (2.5 = two and a half times)
+@export var stunned_weak_multiplier := 4.0   ## damage on the eye while BONK is stunned
+@export var stun_eye_target := true       ## while BONK is stunned, its eye turns yellow and pulses to show where to shoot
 
 @export_group("Volley")
-@export var volley_bursts := 3
-@export var volley_shots := 5
-@export var volley_spread_deg := 24.0
-@export var volley_windup := 0.6
-@export var volley_gap := 0.5
-@export var volley_speed := 17.0
-@export var volley_damage := 10.0
+@export var volley_bursts := 3   ## how many fans of balls one volley fires
+@export var volley_shots := 5   ## how many balls in each fan
+@export var volley_spread_deg := 24.0   ## how wide each fan spreads, in degrees
+@export var volley_windup := 0.6   ## seconds the eye glows before a volley
+@export var volley_gap := 0.5   ## seconds between fans
+@export var volley_speed := 17.0   ## how fast the balls fly, in m/s
+@export var volley_damage := 10.0   ## damage of each ball
 
 @export_group("Shockwave")
-@export var slam_windup := 0.5
-@export var slam_jump := 13.0
-@export var ring_speed := 15.0
-@export var ring_height := 0.6             ## feet must be this high above the floor to clear it (full jump peaks ~1.7, a tap ~0.8)
-@export var ring_damage := 20.0
-@export var ring_max_radius := 45.0
-@export var ring_spare_rising := true      ## a player already jumping up is never hit (forgiving timing)
+@export var slam_windup := 0.5   ## seconds BONK crouches before jumping for a shockwave
+@export var slam_jump := 13.0   ## how high BONK jumps before slamming (upward speed in m/s)
+@export var ring_speed := 15.0   ## how fast the shock ring rolls out, in m/s
+@export var ring_height := 0.6             ## how high your feet must be off the floor to clear the ring, in metres (a full jump peaks about 1.7, a tap about 0.8)
+@export var ring_damage := 20.0   ## damage of the shock ring
+@export var ring_max_radius := 45.0   ## how far the ring travels before it fades, in metres
+@export var ring_spare_rising := true      ## if you're already jumping upward as the ring passes, it never hits you (forgiving timing)
 
 @export_group("Charge")
-@export var charge_windup := 0.9
-@export var charge_speed := 30.0
-@export var charge_distance := 34.0
-@export var charge_damage := 28.0
-@export var charge_knockback := 16.0
+@export var charge_windup := 0.9   ## seconds BONK turns red (with a red line on the floor) before charging
+@export var charge_speed := 30.0   ## how fast the charge moves, in m/s
+@export var charge_distance := 34.0   ## how far the charge goes, in metres
+@export var charge_damage := 28.0   ## damage if the charge hits you
+@export var charge_knockback := 16.0   ## how hard the charge knocks you back
 
 @onready var eye: Node3D = $Visual/Eye
 @onready var muzzle: Node3D = $Visual/Eye/Muzzle

@@ -24,152 +24,152 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var player: Player
 
 @export_group("Sword")
-@export var enabled := true:            ## in your loadout as weapon 4 (off = gone; you're back on the rifle)
+@export var enabled := true:            ## the sword is in your loadout as weapon 4 (off: no sword)
 	set(v):
 		enabled = v
 		_loadout_changed()
-@export var sword_only := false:        ## the sword is ALL you have: no guns (the honest melee test)
+@export var sword_only := false:        ## you get only the sword, no guns: a pure melee test
 	set(v):
 		sword_only = v
 		_loadout_changed()
 
 @export_group("Swing")
-@export var damage := 45.0              ## one slash at normal running speed (momentum scales it)
-@export_range(1, 5) var combo_hits := 3 ## slashes in a combo; the last is the big overhead finisher
-@export var swing_time := 0.3           ## seconds per slash (the next one can start after this)
-@export var hit_start := 0.05           ## the blade starts cutting this far into a slash
-@export var hit_end := 0.15             ## ...and stops cutting here
-@export var combo_window := 0.45        ## click again within this after a slash to carry the combo on
-@export var finisher_mult := 1.6        ## damage of the last hit of the combo
-@export var finisher_time_mult := 1.35  ## the finisher is a slower, bigger swing
-@export var reach := 3.0                ## metres from your eyes to the enemy's body
-@export_range(-1.0, 1.0) var arc := 0.3 ## how wide the cut is (dot vs your aim: 0.3 ~ 145 degrees across)
-@export var input_buffer := 0.2         ## a click this early (mid-slash) still comes out
-@export var hitstop := 0.045            ## world freeze on a connecting slash
-@export var finisher_hitstop := 0.09
-@export var cuts_shots := true          ## a slash also bats away enemy shots in the cut
-@export var finisher_width := 1.2       ## the overhead finisher only cuts this many metres either side of the crosshair (0 = as wide as the others)
+@export var damage := 45.0              ## damage of one slash at normal running speed (moving faster or slower changes it, see Momentum)
+@export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
+@export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
+@export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things
+@export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things
+@export var combo_window := 0.45        ## seconds you have after a slash to click again and continue the combo
+@export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
+@export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
+@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes
+@export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
+@export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
+@export var hitstop := 0.045            ## the game freezes for this many seconds when a slash connects, to make it feel heavy
+@export var finisher_hitstop := 0.09   ## the freeze, in seconds, when the finisher connects
+@export var cuts_shots := true          ## a slash also knocks enemy shots out of the air
+@export var finisher_width := 1.2       ## the finisher only hits this many metres either side of your crosshair, so you have to aim it (0 = as wide as a normal slash)
 
 @export_group("Momentum")
-@export var momentum := true            ## damage follows your speed (off = always 1x)
-@export var still_mult := 0.6           ## damage standing still
-@export var max_mult := 2.0             ## damage at top speed
-@export var max_mult_speed := 24.0      ## m/s for top damage (running is 9.5, a dash ~26)
-@export var momentum_memory := 0.35     ## seconds your top recent speed still counts (dash, THEN slash)
+@export var momentum := true            ## the faster you move, the harder you hit (off: always normal damage)
+@export var still_mult := 0.6           ## damage when standing still, compared with running (0.6 = 40% less)
+@export var max_mult := 2.0             ## damage at top speed, compared with running (2 = double)
+@export var max_mult_speed := 24.0      ## the speed (m/s) that gives top damage; running is 9.5, a dash about 26
+@export var momentum_memory := 0.35     ## seconds your fastest recent speed still counts after you slow down, so you can dash and then slash
 
 @export_group("Lunge")
-@export var lunge := true               ## a slash pulls you to the target you aim at
-@export var lunge_range := 6.0          ## from this far (metres to its body)
-@export_range(0.0, 1.0) var lunge_cone := 0.85   ## how directly you must aim at it (1 = dead centre)
-@export var lunge_speed := 20.0         ## m/s while lunging (doesn't add to your momentum)
-@export var lunge_time := 0.14          ## longest lunge (seconds)
+@export var lunge := true               ## a slash pulls you toward the enemy you're aiming at
+@export var lunge_range := 6.0          ## how far away (metres) an enemy can be for the slash to pull you to it
+@export_range(0.0, 1.0) var lunge_cone := 0.85   ## how directly you must aim at an enemy for the pull (1 = dead centre only, lower = more forgiving)
+@export var lunge_speed := 20.0         ## how fast the pull moves you, in m/s (it doesn't count toward momentum damage)
+@export var lunge_time := 0.14          ## the longest a pull lasts, in seconds
 
 @export_group("Guard")
-@export var guard_enabled := true       ## right mouse: block and deflect
-@export var guard_perfect_window := 0.2 ## seconds after raising the guard that count as PERFECT
-@export var guard_rearm := 0.35         ## lowered this long before a new perfect window (no mashing)
-@export_range(-1.0, 1.0) var guard_cone := 0.2   ## blocks what comes from in front of this (dot vs your look)
-@export var guard_block := 0.75         ## share of a body hit the guard takes (perfect: all of it)
-@export var guard_reach := 3.0          ## shots this close in front get deflected
-@export var deflect_speed_mult := 2.0
-@export var deflect_damage_mult := 1.0  ## a plain deflect flies back straight and weak
-@export var perfect_damage_mult := 4.0  ## a PERFECT deflect is aimed at the nearest enemy and hits hard
-@export var perfect_heal := 8.0         ## health back per perfect guard
-@export var riposte_window := 0.9       ## after a perfect guard, slash within this for a riposte
-@export var riposte_mult := 2.0
-@export var guard_move_mult := 0.7      ## ground speed while guarding
+@export var guard_enabled := true       ## hold right mouse to block hits and bounce shots back
+@export var guard_perfect_window := 0.2 ## seconds right after you raise the guard that count as a PERFECT guard
+@export var guard_rearm := 0.35         ## seconds the guard must be down before a new perfect guard is possible (stops mashing)
+@export_range(-1.0, 1.0) var guard_cone := 0.2   ## how wide the guard protects in front of you: lower = wider
+@export var guard_block := 0.75         ## how much of a hit the guard stops (0.75 = 75%; a perfect guard stops all of it)
+@export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
+@export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in
+@export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak)
+@export var perfect_damage_mult := 4.0  ## damage of a shot bounced by a perfect guard (it aims itself at the nearest enemy)
+@export var perfect_heal := 8.0         ## health you get back for each perfect guard
+@export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
+@export var riposte_mult := 2.0   ## riposte damage compared with a normal slash (2 = double)
+@export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
 
 @export_group("Look")
-@export var blade_color := Color(0.86, 0.9, 1.0)
-@export var edge_color := Color(0.3, 0.95, 1.0)      ## the glowing edge at low speed
-@export var hot_color := Color(1.0, 0.45, 0.25)      ## ...and at top speed
-@export var trail := true               ## the slash leaves a glowing arc
-@export var trail_time := 0.13          ## seconds the arc lingers
-@export var sparks := true              ## sparks where the blade connects
-@export var cut_marks := true           ## a bright slash line across whatever the blade cuts
+@export var blade_color := Color(0.86, 0.9, 1.0)   ## the colour of the blade
+@export var edge_color := Color(0.3, 0.95, 1.0)      ## the colour of the glowing edge when you're slow
+@export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at top speed
+@export var trail := true               ## a slash leaves a glowing arc behind it
+@export var trail_time := 0.13          ## seconds the glowing arc stays visible
+@export var sparks := true              ## sparks fly where the blade hits
+@export var cut_marks := true           ## a bright line flashes across whatever the blade cuts
 
 @export_group("Moves")
-@export var dash_slash := true          ## slash during a dash (or just after): cuts everything along the dash's path
-@export var dash_slash_grace := 0.12    ## a slash this soon after the dash ends still counts
-@export var dash_slash_width := 1.6     ## metres either side of your path that get cut
-@export var dash_slash_mult := 1.25
-@export var plunge := true              ## slash in mid-air while looking down: dive blade-first (a slam, with the sword)
-@export_range(10.0, 80.0) var plunge_pitch := 35.0   ## look at least this far down (degrees)
-@export var plunge_radius := 2.6        ## the blade hits everything this close to where you land...
-@export var plunge_mult := 2.5          ## ...this hard (x slash damage x fall power); the slam's shockwave lands too
-@export var slide_sweep := true         ## slash while sliding: a low, wide cut round your feet
-@export_range(-1.0, 1.0) var sweep_arc := -0.3   ## its width (dot vs your heading: -0.3 ~ 215 degrees across)
-@export var sweep_reach_bonus := 0.8    ## metres more reach than a normal cut
-@export var sweep_mult := 1.2
-@export var grapple_strike := true      ## slash an enemy you hooked (on the rope or just arrived): a huge hit
-@export var grapple_strike_mult := 3.0
-@export var grapple_strike_wait := 0.7  ## slashing while still flying in: the strike waits this long for you to arrive
+@export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
+@export var dash_slash_grace := 0.12    ## a slash this many seconds after a dash ends still counts as a dash cut
+@export var dash_slash_width := 1.6     ## how many metres either side of your path a dash cut reaches
+@export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash
+@export var plunge := true              ## slash in the air while looking down to dive blade-first (like a slam, with the sword)
+@export_range(10.0, 80.0) var plunge_pitch := 35.0   ## how far down you must look to plunge, in degrees
+@export var plunge_radius := 2.6        ## a plunge hits everything within this many metres of where you land
+@export var plunge_mult := 2.5          ## plunge damage compared with a normal slash (it grows with fall speed; the slam's shockwave hits too)
+@export var slide_sweep := true         ## slash while sliding for a low, wide cut around your feet
+@export_range(-1.0, 1.0) var sweep_arc := -0.3   ## how wide the slide sweep cuts: lower = wider (-0.3 is about 215 degrees, reaching a little behind you)
+@export var sweep_reach_bonus := 0.8    ## how many metres further the slide sweep reaches than a normal slash
+@export var sweep_mult := 1.2   ## slide sweep damage compared with a normal slash
+@export var grapple_strike := true      ## slash an enemy you've hooked (on the rope or just arrived) for a huge hit
+@export var grapple_strike_mult := 3.0   ## grapple strike damage compared with a normal slash
+@export var grapple_strike_wait := 0.7  ## if you slash while still flying in on the rope, the strike waits up to this many seconds for you to arrive
 
 @export_group("Cuts")
-@export_range(-90.0, 90.0) var cut1_angle := 15.0    ## first cut (right to left): how high it starts, degrees (0 = flat, 90 = straight down)
-@export_range(-90.0, 90.0) var cut2_angle := -35.0   ## second cut (left to right): - = it rises, from low on the left up to the right (12 = a shallow X with the first)
-@export_range(-90.0, 90.0) var finisher_angle := 90.0 ## the finisher: 90 = an overhead chop straight down
-@export_range(60.0, 240.0) var cut_arc := 150.0     ## degrees the blade sweeps in a cut
-@export_range(60.0, 240.0) var finisher_arc := 140.0
-@export_range(-0.4, 0.4) var cut_height := 0.0      ## metres: where the cuts cross, vs your crosshair (- = lower)
+@export_range(-90.0, 90.0) var cut1_angle := 15.0    ## the first slash's angle in degrees: 0 = flat across, 90 = straight down
+@export_range(-90.0, 90.0) var cut2_angle := -35.0   ## the second slash's angle in degrees; negative = it rises from low left to high right
+@export_range(-90.0, 90.0) var finisher_angle := 90.0 ## the finisher's angle in degrees: 90 = a straight overhead chop
+@export_range(60.0, 240.0) var cut_arc := 150.0     ## how many degrees the blade sweeps through in a slash (looks only)
+@export_range(60.0, 240.0) var finisher_arc := 140.0   ## how many degrees the blade sweeps through in the finisher (looks only)
+@export_range(-0.4, 0.4) var cut_height := 0.0      ## moves where the slashes cross, in metres above or below your crosshair (negative = lower)
 
 @export_group("Motion")
-@export var swing_camera := 1.0         ## the view rolls / turns with each cut (0 = only the blade moves)
-@export var recover_time := 0.22        ## seconds the blade takes to swing back up to rest after a cut
-@export var carry_pose := true          ## at speed the blade trails low at your side, ready
-@export var speed_tempo := 0.15         ## swings get this much quicker at top speed (0.15 = 15%)
-@export var speed_trail := 0.8          ## the trail lasts this much longer and runs wider at top speed
+@export var swing_camera := 1.0         ## how much the view rolls and turns with each slash (0 = only the blade moves)
+@export var recover_time := 0.22        ## seconds the blade takes to come back to rest after a slash
+@export var carry_pose := true          ## when you move fast, the blade trails low at your side
+@export var speed_tempo := 0.15         ## how much faster swings get at top speed (0.15 = 15% faster)
+@export var speed_trail := 0.8          ## how much longer and wider the glowing arc gets at top speed
 
 @export_group("Feel")
 ## snap: a quick coil back past the start, the blade fastest as it crosses the crosshair, the
 ## hand carried across your body. classic: the old swing (fastest at the start, turning in place).
-@export_enum("classic", "snap") var swing_style := 1
+@export_enum("classic", "snap") var swing_style := 1   ## how a slash moves. snap: pulls back a little, then is fastest as it crosses your crosshair. classic: the original swing, fastest at the start
 ## trailing: the fist forward, the blade streaming back off the bottom-right corner; a cut is led by
 ## the fist and the blade whips through after it. raised: held up in front, swung from the shoulder.
 ## (The overhead finisher, slide sweep, grapple strike and plunge keep their own moves.)
-@export_enum("raised", "trailing") var hold := 1
+@export_enum("raised", "trailing") var hold := 1   ## how the sword is held. trailing: fist forward, blade streaming back, and the blade whips through after the fist. raised: held up in front, swung from the shoulder
 ## near: the hilt low in the bottom-right corner where a gun's grip sits, cut off by the screen edge;
 ## cuts sweep the hands through close and low. far: held out in front at arm's length.
 ## (hold still picks the pose: trailing = the fist low in the corner, the blade streaming back;
 ## raised = the blade rising up the right side.)
-@export_enum("far", "near") var grip := 1
-@export_range(0.0, 1.0) var whip := 1.0           ## trailing: how far the blade lags the fist before it snaps through (0 = none)
-@export_range(0.0, 60.0) var cross_lead := 30.0   ## snap: degrees the blade runs ahead of its hit line, so it crosses the crosshair lying across the screen (0 = pointing straight in, end-on)
+@export_enum("far", "near") var grip := 1   ## where the hands are. near: low in the bottom-right corner where a gun's grip would be. far: out in front at arm's length
+@export_range(0.0, 1.0) var whip := 1.0           ## with the trailing hold: how far the blade lags behind your fist before it snaps through (0 = no lag)
+@export_range(0.0, 60.0) var cross_lead := 30.0   ## with the snap style: tilts the blade so it lies across the screen as it passes the crosshair, in degrees (0 = pointing straight ahead)
 ## through: the hands carry the handle across the screen, passing the middle as the blade crosses
 ## the crosshair (a real cut), whichever way it goes: across, down, up, diagonal, the low slide
 ## sweep. pivot: the blade swings round a point by your right shoulder.
-@export_enum("pivot", "through") var cut_path := 1
-@export_range(0.1, 0.6) var hand_sweep := 0.46    ## through: metres the hands travel either side of the middle
-@export_range(0.0, 1.0) var tip_lead := 0.5      ## through: metres the tip aims ahead along the cut (the blade lies across the view, not end-on)
-@export var recover_under := true  ## after a cut the blade drops out of view and comes back up into rest (off: it sweeps back across the screen)
-@export_range(0.0, 0.1) var far_windup := 0.05   ## quick cut starting far from where the blade is: up to this many seconds to get there, smeared (0 = it jumps)
-@export_range(0.0, 0.1) var body_dip := 0.035    ## metres the view drops into a cut, as if your body sinks into it (0 = off)
-@export_range(0.0, 0.4) var coil := 0.14       ## snap: how far it pulls back past the start before the cut (share of the arc)
-@export_range(0.0, 0.4) var hand_travel := 0.2    ## snap: metres the hand moves across your body during a cut
-@export_range(0.0, 1.0) var speed_swing := 1.0    ## your speed shapes the cut: wider arc, longer travel, more view roll at top speed (0 = same at any speed)
-@export var blade_drag := 0.04       ## seconds the blade slows going through a body (it bites, then tears free)
-@export_range(0.05, 1.0) var drag_speed := 0.2    ## blade speed while dragging
-@export var hit_kick := 1.0          ## the view jolts along the cut on a hit (0 = a random shake instead)
-@export var steer_cuts := true       ## flick the mouse as you click: the cut follows the flick (not the finisher)
-@export var steer_flick := 8.0       ## degrees of flick (over the last ~0.1 s) that steer a cut (8 ~ turning 130 deg/s: a flick, not tracking)
-@export var one_cut_kills := true    ## a slash on the move kills regular enemies outright (never bosses)
-@export var one_cut_health := 80.0   ## ...enemies with at most this much max health
-@export var one_cut_power := 0.9     ## ...if the slash's momentum is at least this (1 = running)
-@export var dash_cuts_each := true   ## a dash cut cuts each enemy as you pass it, then lands one big hit at the end (off = all at the end)
-@export var reach_glint := true      ## the edge flares when something is in cutting reach
+@export_enum("pivot", "through") var cut_path := 1   ## how the hands move. through: they carry the handle across the screen, like a real cut. pivot: the blade swings around a point by your right shoulder
+@export_range(0.1, 0.6) var hand_sweep := 0.46    ## with the "through" path: how many metres the hands travel either side of the middle
+@export_range(0.0, 1.0) var tip_lead := 0.5      ## with the "through" path: how far ahead the tip points along the cut, in metres, so the blade lies across the view
+@export var recover_under := true  ## after a slash the blade drops out of view and rises back into place (off: it sweeps back across the screen)
+@export_range(0.0, 0.1) var far_windup := 0.05   ## if a slash starts far from where the blade is, it takes up to this many seconds to get there, with a blur (0 = it jumps there)
+@export_range(0.0, 0.1) var body_dip := 0.035    ## how many metres the view dips into each slash, as if your body leans in (0 = no dip)
+@export_range(0.0, 0.4) var coil := 0.14       ## with the snap style: how far the blade pulls back before the slash
+@export_range(0.0, 0.4) var hand_travel := 0.2    ## with the snap style: how many metres your hand moves across your body during a slash
+@export_range(0.0, 1.0) var speed_swing := 1.0    ## how much your speed changes the look of a slash: wider, longer, more view roll at top speed (0 = the same at any speed)
+@export var blade_drag := 0.04       ## seconds the blade slows down while going through a body, so it feels like it bites before tearing free
+@export_range(0.05, 1.0) var drag_speed := 0.2    ## how fast the blade moves while it's going through a body (0.2 = 20% speed)
+@export var hit_kick := 1.0          ## the view jolts along the slash's direction when you hit (0 = a random shake instead)
+@export var steer_cuts := true       ## flick the mouse as you click and the slash follows the flick's direction (not the finisher)
+@export var steer_flick := 8.0       ## how big a mouse flick (in degrees) is needed to steer a slash; smaller = easier to steer by accident
+@export var one_cut_kills := true    ## a slash while moving kills regular enemies in one hit (never bosses)
+@export var one_cut_health := 80.0   ## ...only enemies with this much max health or less
+@export var one_cut_power := 0.9     ## ...only if you're moving at least this fast (1 = running speed)
+@export var dash_cuts_each := true   ## a dash cut hits each enemy as you pass it, then one big hit at the end (off: all hits land at the end)
+@export var reach_glint := true      ## the blade's edge flares when an enemy is within reach
 ## quick: the cut lands the instant you click: no coil, the blade leaves at full speed and crosses
 ## the crosshair ~2 frames in (snap/classic timing: ~6 frames). Overrides hit_start/hit_end/coil.
-@export var quick_cut := true
+@export var quick_cut := true   ## the slash hits the instant you click, with no pull-back (about 2 frames instead of about 6)
 
 @export_group("Sway")
 ## The blade lives in your motion: it lags behind your look, leans and drifts with your speed,
 ## drops behind on a jump and floats up as you fall, springing back with a little overshoot.
-@export var sway := true
-@export_range(0.0, 3.0) var look_lag := 1.0      ## how far the blade trails a turn of the view
-@export_range(0.0, 3.0) var move_lean := 1.0     ## how much running, strafing, dashing, jumping move it
-@export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast it springs back (lower = looser, floatier)
-@export_range(0.0, 1.0) var sway_bounce := 0.35  ## overshoot as it settles (0 = none)
-@export_range(0.0, 1.0) var sway_in_cut := 0.3   ## share of the sway kept during a cut (the cut stays sharp)
+@export var sway := true   ## the blade moves with you: it lags behind when you turn, leans when you run, drops when you jump, and springs back into place
+@export_range(0.0, 3.0) var look_lag := 1.0      ## how far the blade trails behind when you turn the view
+@export_range(0.0, 3.0) var move_lean := 1.0     ## how much running, strafing, dashing and jumping move the blade
+@export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the blade springs back into place (lower = looser and floatier)
+@export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the blade overshoots before settling (0 = no overshoot)
+@export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp)
 
 const STEP_NAMES := ["right", "left", "overhead"]
 

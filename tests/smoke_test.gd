@@ -431,7 +431,9 @@ func _initialize() -> void:
 				got[0] += r.damage / (dm.crit_multiplier if r.crit else 1.0)
 				got[1] += 1
 		gun.hit_confirmed.connect(on_hit)
-		gun.shoot()
+		for attempt in 3:   # the spread is random: a far blast can (rarely) miss with every pellet
+			if got[1] == 0:
+				gun.shoot()
 		gun.hit_confirmed.disconnect(on_hit)
 		per_pellet.append(got[0] / maxf(got[1], 1.0))
 		dm.queue_free()
@@ -2369,7 +2371,13 @@ func _codex_checks() -> void:
 	var lab = root.get_node("Lab")
 	_check("stats overlay hides under the codex", not lab.stats_wanted())
 	_check("lab: knobs explain themselves (from the code's ## comment)",
-		lab.knob_doc("Grapple", "yank").contains("toward the hook") and lab.knob_doc("Grapple", "no_such_knob") == "")
+		lab.knob_doc("Grapple", "yank").contains("toward it") and lab.knob_doc("Grapple", "no_such_knob") == "")
+	var undocumented := []
+	for section: String in lab._section_order:
+		for info: Dictionary in lab._sections[section]["props"]:
+			if not (int(info["usage"]) & PROPERTY_USAGE_GROUP) and lab.knob_doc(section, info["name"]) == "":
+				undocumented.append("%s/%s" % [section, info["name"]])
+	_check("lab: every knob has a description", undocumented.is_empty(), undocumented)
 	var esc := InputEventAction.new()
 	esc.action = "ui_cancel"
 	esc.pressed = true

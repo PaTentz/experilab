@@ -19,12 +19,12 @@ var enabled := true          ## tests switch the run off to get a sandbox with t
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which arena this run is in (Classic = the practice box)
 var trip := false          ## came through a CIRCUIT door: leaving, dying or restarting goes back there
-@export var countdown := 3.0
-@export var practice_targets_in_fight := false   ## keep the practice targets around during the fight
-@export var turrets_in_fight := false            ## keep the practice turrets around during the fight
-@export var end_restart_delay := 0.8             ## seconds before jump/shoot can restart from the end screen
-@export var end_summary := true                 ## end screen: what hit you, your aim, your moves
-@export var back_after_death := 2.5            ## door trip: seconds after dying before you are back in CIRCUIT
+@export var countdown := 3.0   ## seconds of countdown before a fight starts
+@export var practice_targets_in_fight := false   ## the practice targets stay during the boss fight
+@export var turrets_in_fight := false            ## the practice turrets stay during the boss fight
+@export var end_restart_delay := 0.8             ## seconds after the end screen appears before jump or shoot can restart
+@export var end_summary := true                 ## the end screen shows a summary: what hit you, your aim, your moves
+@export var back_after_death := 2.5            ## after dying in a boss you entered from CIRCUIT, seconds before you're back in CIRCUIT
 
 var state := State.SANDBOX
 var time := 0.0            ## fight clock (seconds)

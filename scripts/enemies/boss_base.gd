@@ -17,35 +17,35 @@ signal defeated
 signal cue(sound: StringName)   ## telegraphs and impacts, for sound (Sfx listens)
 
 @export var boss_name := "BOSS"
-@export var active := false             ## AI on/off (the run turns it on when the fight starts)
+@export var active := false             ## the boss is awake and fighting (the run turns it on when the fight starts)
 
 @export_group("Practice")
 ## Only this attack, over and over, to learn its tell ("off" = the normal mix). The list is this boss's attacks.
-@export var practice_attack := 0
+@export var practice_attack := 0   ## the boss uses only this attack, over and over, so you can learn its tell ("off" = its normal mix)
 
 @export_group("Body")
-@export var max_health := 4000.0:
+@export var max_health := 4000.0:   ## the boss's full health
 	set(v):
 		max_health = maxf(v, 1.0)
 		# Live-tunable from the Lab while the boss is untouched.
 		if is_node_ready() and not health.is_dead and health.health >= health.max_health:
 			health.max_health = max_health
 			health.health = max_health
-@export var gravity := 30.0
-@export var body_color := Color(0.55, 0.3, 0.95)
+@export var gravity := 30.0   ## how strongly the boss falls
+@export var body_color := Color(0.55, 0.3, 0.95)   ## the colour of the boss's body
 
 @export_group("Rhythm")
-@export var recover_time := 1.3         ## pause between attacks
-@export var phase2_at := 0.5            ## health fraction that starts phase 2
-@export var phase2_speed := 1.35        ## phase 2: wind-ups and pauses divided by this
-@export var move_speed := 5.0
-@export var keep_distance := 13.0       ## drifts to stay about this far from you between attacks
+@export var recover_time := 1.3         ## seconds the boss pauses between attacks
+@export var phase2_at := 0.5            ## phase 2 starts when the boss's health drops to this share (0.5 = half)
+@export var phase2_speed := 1.35        ## in phase 2, wind-ups and pauses are this much faster (1.35 = 35% faster)
+@export var move_speed := 5.0   ## how fast the boss moves between attacks, in m/s
+@export var keep_distance := 13.0       ## between attacks, the boss tries to stay about this many metres from you
 
 @export_group("Stun")
-@export var stun_time := 1.8
-@export var stun_stars := true            ## dizzy stars circling its head
-@export var stun_pop := true              ## big word when it starts
-@export var stun_bar := true              ## draining stun timer under the boss bar
+@export var stun_time := 1.8   ## how long a stun lasts, in seconds
+@export var stun_stars := true            ## dizzy stars circle a stunned boss's head
+@export var stun_pop := true              ## a big word pops up when the boss gets stunned
+@export var stun_bar := true              ## a timer under the boss bar shows how much stun is left
 
 ## Shown in the run UI while stunned / on the pop word.
 var stun_message := "STUNNED — HIT THE WEAK SPOT!"

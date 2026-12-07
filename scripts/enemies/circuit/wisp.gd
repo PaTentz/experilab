@@ -5,15 +5,15 @@ extends Critter
 ## Get close and it darts away - a grapple onto it rides you in for a hook punch.
 
 @export_group("Floater")
-@export var orbit_radius := 5.0
-@export var orbit_speed := 0.5          ## radians per second
-@export var fly_speed := 9.0
-@export var shot_interval := 2.2
-@export var windup := 0.5
-@export var shot_speed := 14.0
-@export var shot_damage := 10.0
-@export var gold_every := 3             ## every Nth shot is parry bait
-@export var flee_distance := 7.0        ## you get this close: it darts away
+@export var orbit_radius := 5.0   ## how far the floater circles from its spot, in metres
+@export var orbit_speed := 0.5          ## how fast it circles
+@export var fly_speed := 9.0   ## how fast it flies, in m/s
+@export var shot_interval := 2.2   ## seconds between its shots
+@export var windup := 0.5   ## seconds it glows before each shot
+@export var shot_speed := 14.0   ## how fast its shots fly, in m/s
+@export var shot_damage := 10.0   ## damage of each shot
+@export var gold_every := 3             ## every this-many shots is a gold one, made to be parried
+@export var flee_distance := 7.0        ## if you get this close (metres), it darts away
 
 var _orbit := 0.0
 var _t := 0.0

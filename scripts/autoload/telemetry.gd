@@ -18,9 +18,9 @@ const DIR := "res://lab/runs"
 const KEEP_FILES := 40
 const ErrorLog := preload("res://scripts/game/error_log.gd")
 
-@export var enabled := true
-@export var sample_rate := 4.0          ## state snapshots per second
-@export var hitch_ms := 50.0            ## log frames slower than this
+@export var enabled := true   ## every run is recorded to lab/runs, for looking back at later
+@export var sample_rate := 4.0          ## how many times per second the recording notes your position and state
+@export var hitch_ms := 50.0            ## frames slower than this many milliseconds are noted as stutters
 
 var dir := DIR
 var path := ""

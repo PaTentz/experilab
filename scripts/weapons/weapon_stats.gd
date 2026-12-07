@@ -4,79 +4,79 @@ extends Resource
 ## per weapon part that modifies these).
 
 @export_group("Damage")
-@export var damage := 22.0
-@export var fire_rate := 10.0           ## shots per second
-@export var max_range := 250.0
+@export var damage := 22.0   ## damage of one bullet (one pellet, for a shotgun)
+@export var fire_rate := 10.0           ## shots per second while holding the trigger
+@export var max_range := 250.0   ## the farthest a shot can hit, in metres
 
 @export_group("Pellets")
 @export var pellets := 1                ## bullets per shot (a shotgun fires a cone of them)
-@export var falloff_start := 0.0        ## metres: full damage up to here (0 = no falloff)
-@export var falloff_end := 0.0          ## metres: damage is down to falloff_min_mult from here on
-@export var falloff_min_mult := 1.0
+@export var falloff_start := 0.0        ## full damage up to this distance in metres, then it drops off (0 = no drop-off)
+@export var falloff_end := 0.0          ## from this distance (metres) on, damage is at its lowest
+@export var falloff_min_mult := 1.0   ## the lowest damage at long range (0.5 = half damage)
 
 @export_group("Accuracy")
-@export var spread_first := 0.002       ## first shot of a spray
-@export var spread_max := 0.012         ## spread once fully ramped
-@export var spread_ramp_shots := 6      ## shots to go from first to max
-@export var spread_air := 0.008         ## extra spread while airborne
+@export var spread_first := 0.002       ## how inaccurate the first shot is (0 = dead on)
+@export var spread_max := 0.012         ## how inaccurate shots get after holding the trigger for a while
+@export var spread_ramp_shots := 6      ## how many shots it takes to go from the first-shot accuracy to the worst
+@export var spread_air := 0.008         ## extra inaccuracy while you're in the air
 
 @export_group("Stance Spread")
-@export var spread_move := 0.02         ## extra spread when moving at full run speed (less when slower)
-@export var spread_crouch_mult := 0.6  ## crouched and slow: spread multiplied by this
-@export var spread_recover := 9.0      ## how fast spread follows your stance (higher = snappier)
+@export var spread_move := 0.02         ## extra inaccuracy while running at full speed (less when slower)
+@export var spread_crouch_mult := 0.6  ## accuracy bonus when crouched and slow (0.6 = 40% tighter)
+@export var spread_recover := 9.0      ## how quickly accuracy adjusts when you stop, crouch or land (higher = faster)
 
 @export_group("Crosshair")
-@export_enum("cross", "circle", "dot") var crosshair := 0   ## cross: gap = spread. circle: the cone itself (shotguns). dot: tiny, for precise guns
+@export_enum("cross", "circle", "dot") var crosshair := 0   ## crosshair style. cross: the gap shows the spread. circle: shows the cone (shotguns). dot: tiny, for precise guns
 
 @export_group("Recoil")
-@export var recoil_climb := 0.012       ## camera kick up per shot (radians)
-@export var recoil_climb_shots := 8     ## shots of full climb before it flattens
-@export var recoil_late_climb_scale := 0.35
-@export var recoil_wiggle := 0.006      ## sideways drift late in the spray
-@export var pattern_reset_time := 0.25  ## stop firing this long and the pattern restarts
-@export var shake_per_shot := 0.12
+@export var recoil_climb := 0.012       ## how far the view kicks up with each shot
+@export var recoil_climb_shots := 8     ## how many shots kick the view up fully before the climb flattens out
+@export var recoil_late_climb_scale := 0.35   ## how much the view still climbs after that (0.35 = 35% of the early kick)
+@export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
+@export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
+@export var shake_per_shot := 0.12   ## how much the screen shakes with each shot
 
 @export_group("Aim (ADS)")
-@export var ads_enabled := true         ## right mouse to aim down sights (off = hip-fire only)
-@export var ads_time := 0.12            ## seconds to fully raise / lower
-@export var ads_zoom := 0.72            ## FOV multiplier when fully aimed
-@export var ads_spread_mult := 0.35
-@export var ads_recoil_mult := 0.7
-@export var ads_move_mult := 0.6        ## ground speed multiplier while aimed
-@export var ads_sens_mult := 1.0        ## extra aimed-sensitivity for this gun, on top of zoom matching + the Settings slider (1 = none)
+@export var ads_enabled := true         ## hold right mouse to aim down sights (off: hip-fire only)
+@export var ads_time := 0.12            ## seconds to raise or lower the sights
+@export var ads_zoom := 0.72            ## how much aiming zooms in (0.72 = the view narrows to 72%)
+@export var ads_spread_mult := 0.35   ## accuracy while aiming (0.35 = shots spread 65% less)
+@export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less)
+@export var ads_move_mult := 0.6        ## how fast you move while aiming (0.6 = 60% of normal)
+@export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
 
 @export_group("Magazine")
-@export var magazine_enabled := true    ## off = infinite ammo, no reloads
-@export var magazine_size := 30
-@export var reload_time := 1.4
-@export var auto_reload := true         ## trying to fire on empty starts a reload
+@export var magazine_enabled := true    ## the gun has a magazine and needs reloading (off: infinite ammo)
+@export var magazine_size := 30   ## shots per magazine
+@export var reload_time := 1.4   ## seconds a reload takes
+@export var auto_reload := true         ## trying to shoot with an empty magazine starts a reload
 
 @export_group("Active Reload")
-@export var active_reload_enabled := true ## press reload again inside the sweet spot
-@export var perfect_start := 0.35       ## sweet spot start, as a fraction of the reload bar
-@export var perfect_width := 0.12
-@export var jam_slowdown := 1.6         ## missing the sweet spot makes the rest of the reload this much slower
-@export var perfect_damage_mult := 1.3
-@export var perfect_buff_time := 4.0
+@export var active_reload_enabled := true ## press reload again while the bar is in the sweet spot for an instant reload and a damage boost
+@export var perfect_start := 0.35       ## where the sweet spot starts along the reload bar (0.35 = 35% of the way)
+@export var perfect_width := 0.12   ## how wide the sweet spot is (0.12 = 12% of the bar)
+@export var jam_slowdown := 1.6         ## missing the sweet spot makes the rest of the reload this much slower (1.6 = 60% slower)
+@export var perfect_damage_mult := 1.3   ## damage boost after hitting the sweet spot (1.3 = 30% more)
+@export var perfect_buff_time := 4.0   ## how long the damage boost lasts, in seconds
 
 @export_group("Blast Jump")
-@export var blast_jump := 0.0           ## look down and fire: the blast launches you (m/s up, 0 = off)
-@export var blast_jump_angle := 40.0    ## how far below level you must aim (degrees) for the blast to lift you
-@export var blast_jump_push := 0.6      ## sideways shove from an angled shot, as a fraction of the lift
-@export var blast_jumps_in_air := 2     ## launches per airtime (landing refills them)
+@export var blast_jump := 0.0           ## look down and shoot: the blast launches you up at this speed in m/s (0 = off)
+@export var blast_jump_angle := 40.0    ## how far down (degrees) you must aim for the blast to launch you
+@export var blast_jump_push := 0.6      ## when aiming at an angle, how much the blast also pushes you sideways
+@export var blast_jumps_in_air := 2     ## how many blast jumps you get per jump (landing gives them back)
 
 @export_group("Charge")
-@export var charge_time := 0.0          ## hold fire this long for a full charge, release to shoot (0 = normal trigger)
-@export var charge_min := 0.3           ## damage of an instant (uncharged) release, as a fraction of full
-@export var charge_spread_mult := 0.15  ## spread at full charge (charging steadies your aim, the crosshair closes)
-@export var pierce := 0                 ## a FULL charge goes through this many targets (walls still stop it)
-@export var ads_scope := false          ## fully aimed: the gun hides and a scope frames the view
+@export var charge_time := 0.0          ## hold the trigger this many seconds for a full charge, let go to shoot (0 = a normal trigger)
+@export var charge_min := 0.3           ## damage of an uncharged shot (0.3 = 30% of a full charge)
+@export var charge_spread_mult := 0.15  ## accuracy at full charge (0.15 = 85% tighter; charging steadies your aim)
+@export var pierce := 0                 ## a fully charged shot goes through this many targets (walls still stop it)
+@export var ads_scope := false          ## when fully aimed, the gun hides and a scope frames the view
 
 @export_group("Point Blank")
-@export var close_range := 0.0          ## metres: pellets landing this close hit harder (0 = off)
-@export var close_mult := 1.0           ## ...damage x this
-@export var close_hitstop := 0.0        ## a blast that lands most of its pellets up close freezes the game this long (s): the meaty one
-@export var close_hitstop_pellets := 5  ## ...needs at least this many close pellets on targets
+@export var close_range := 0.0          ## pellets that land within this many metres do extra damage (0 = off)
+@export var close_mult := 1.0           ## the extra damage up close (1.6 = 60% more)
+@export var close_hitstop := 0.0        ## a blast landing many pellets up close freezes the game this many seconds, to make it feel heavy
+@export var close_hitstop_pellets := 5  ## how many close pellets must hit for that freeze
 
 @export_group("Air Kick")
-@export var air_kick := 0.0             ## fired in the air or on the grapple rope: the blast shoves you back this much (m/s). Never upward (that's the blast jump)
+@export var air_kick := 0.0             ## shooting in the air or on the grapple rope pushes you backward this hard (m/s); never upward (that's the blast jump)

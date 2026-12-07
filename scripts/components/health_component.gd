@@ -7,7 +7,7 @@ signal damaged(amount: float, at: Vector3, crit: bool)
 signal died(crit: bool)
 signal revived
 
-@export var max_health := 100.0
+@export var max_health := 100.0   ## full health
 
 var health := 0.0
 var is_dead := false

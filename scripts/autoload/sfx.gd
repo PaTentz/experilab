@@ -9,13 +9,13 @@ extends Node
 
 const RATE := 22050
 
-@export var enabled := true    ## on by default (Settings > sound turns it off per player)
-@export_range(0.0, 1.5, 0.01) var volume := 0.8
-@export_range(0.0, 1.5, 0.01) var weapon_volume := 0.7
-@export_range(0.0, 1.5, 0.01) var player_volume := 0.8
-@export_range(0.0, 1.5, 0.01) var boss_volume := 1.0
-@export_range(0.0, 1.5, 0.01) var ui_volume := 0.8
-@export var pitch_jitter := 0.06            ## random pitch per play so repeats don't sound robotic
+@export var enabled := true    ## game sound on (the Settings sound box turns it off)
+@export_range(0.0, 1.5, 0.01) var volume := 0.8   ## overall volume
+@export_range(0.0, 1.5, 0.01) var weapon_volume := 0.7   ## volume of guns, the sword, and the sounds of your hits and kills
+@export_range(0.0, 1.5, 0.01) var player_volume := 0.8   ## volume of your own body: jumps, landings, dashes, slams, punches, parries, the hook, getting hurt
+@export_range(0.0, 1.5, 0.01) var boss_volume := 1.0   ## volume of bosses and enemies: wind-ups, their shots, stuns, lava
+@export_range(0.0, 1.5, 0.01) var ui_volume := 0.8   ## volume of the countdown beeps, win and lose sounds, and recording marks
+@export var pitch_jitter := 0.06            ## each sound's pitch varies a little at random so repeats don't sound robotic (0 = always the same)
 
 ## name -> [category, min seconds between plays, layers...]
 ## layer: w (sine/square/saw/tri/noise), f0 -> f1 Hz (exponential slide), dur, vol,
@@ -251,6 +251,17 @@ func _set(property: StringName, value: Variant) -> bool:
 
 
 ## The Lab puts a play button on these rows.
+## What a per-sound knob does, for the Lab's description line.
+func lab_knob_doc(prop: String) -> String:
+	var snd := lab_preview_sound(prop)
+	if snd == "":
+		return ""
+	var nice := snd.replace("_", " ")
+	if prop.ends_with("_vol"):
+		return "volume of the \"%s\" sound (1 = normal, 0 = silent); press ▶ to hear it" % nice
+	return "pitch of the \"%s\" sound (1 = normal, higher = higher and shorter); press ▶ to hear it" % nice
+
+
 func lab_preview_sound(prop: String) -> String:
 	for suf: String in ["_vol", "_pitch"]:
 		if prop.ends_with(suf) and BANK.has(prop.trim_suffix(suf)):

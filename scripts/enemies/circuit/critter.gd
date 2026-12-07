@@ -7,11 +7,11 @@ extends CharacterBody3D
 ## shield brutes -> flank / slam / parried shot.
 
 @export_group("Body")
-@export var max_health := 60.0
-@export var respawn_time := 8.0          ## seconds after dying before it's back at home
-@export var aggro_range := 35.0          ## notices you this close (with line of sight)
-@export var forget_range := 55.0         ## gives up past this
-@export var crit_multiplier := 2.0
+@export var max_health := 60.0   ## the enemy's full health
+@export var respawn_time := 8.0          ## seconds after dying before it comes back at its spot
+@export var aggro_range := 35.0          ## it notices you within this many metres (if it can see you)
+@export var forget_range := 55.0         ## it gives up chasing beyond this many metres
+@export var crit_multiplier := 2.0   ## head shot damage (2 = double)
 
 var kind := "critter"
 var color := Color(1, 0.3, 0.3)

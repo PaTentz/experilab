@@ -11,20 +11,20 @@ signal hook_punched   ## punched an enemy you just hooked
 @export var player: Player
 
 @export_group("Punch")
-@export var enabled := true
-@export var damage := 35.0
-@export var reach := 2.6
-@export var cone := 0.55                ## dot product vs view direction (0.55 ~ 57 degrees wide)
-@export var active_time := 0.14         ## how long the hit / parry window stays open
-@export var cooldown := 0.45
+@export var enabled := true   ## you can punch (F)
+@export var damage := 35.0   ## damage of a punch
+@export var reach := 2.6   ## how far a punch reaches, in metres
+@export var cone := 0.55                ## how wide a punch hits in front of you: lower = wider (0.55 is about 57 degrees)
+@export var active_time := 0.14         ## how long a punch can hit and parry, in seconds
+@export var cooldown := 0.45   ## seconds before you can punch again
 
 @export_group("Parry")
-@export var parry_reach := 3.2          ## projectiles this close (and in front) can be parried
-@export var parry_speed_mult := 2.2
-@export var parry_damage_mult := 4.0
-@export var parry_aim_assist := 0.96    ## send it at a target within this dot of your aim, else straight ahead
-@export var parry_hitstop := 0.08
-@export var parry_heal := 10.0          ## health back per successful parry
+@export var parry_reach := 3.2          ## enemy shots within this many metres in front of you can be parried
+@export var parry_speed_mult := 2.2   ## how much faster a parried shot flies back (2.2 = a bit over twice as fast)
+@export var parry_damage_mult := 4.0   ## how much harder a parried shot hits (4 = four times)
+@export var parry_aim_assist := 0.96    ## how close to your crosshair an enemy must be for a parried shot to aim itself at it (closer to 1 = stricter); otherwise it flies straight ahead
+@export var parry_hitstop := 0.08   ## the game freezes for this many seconds on a parry, to make it feel heavy
+@export var parry_heal := 10.0          ## health you get back for each parry
 
 var _active := 0.0
 var since_punch := 99.0                  ## seconds since the last punch started (bosses read it for counters)

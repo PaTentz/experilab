@@ -7,8 +7,8 @@ extends Node
 ##   interact(by: Node) -> void    do it
 ## The one in reach that you look at most directly is current; the HUD shows its prompt.
 
-@export var reach := 3.0          ## metres from your eyes
-@export var aim_dot := 0.5        ## how directly you must look at it (1 = dead centre); right up close any angle works
+@export var reach := 3.0          ## you can use things (doors) within this many metres of your eyes
+@export var aim_dot := 0.5        ## how directly you must look at something to use it (1 = dead centre); right up close, any angle works
 
 var player: Node3D
 var current: Node3D = null

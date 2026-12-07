@@ -12,45 +12,45 @@ const MAX_DECALS := 80
 const MAX_CASINGS := 24
 
 @export_group("Feel")
-@export var hitstop_enabled := true
-@export var hitstop_duration_scale := 1.0   ## multiplies every hit-stop length
-@export var hitstop_time_scale := 0.03       ## how frozen the world gets during hit-stop
-@export var world_time_scale := 1.0:        ## slow-mo / fast-forward the whole game
+@export var hitstop_enabled := true   ## big hits freeze the game for a split second, to make them feel heavy
+@export var hitstop_duration_scale := 1.0   ## makes every hit freeze longer or shorter (1 = normal, 0 = none)
+@export var hitstop_time_scale := 0.03       ## how frozen the game gets during a hit freeze (0 = fully stopped, 1 = no slowdown)
+@export var world_time_scale := 1.0:        ## the speed of the whole game (1 = normal, below 1 = slow motion)
 	set(v):
 		world_time_scale = clampf(v, 0.05, 4.0)
 		if not _in_hitstop:
 			Engine.time_scale = _base_scale()
 
-@export var slowmo_key := false:          ## F3 toggles slow motion: watch a tell, learn a timing
+@export var slowmo_key := false:          ## F3 turns slow motion on and off, to study an attack or a timing
 	set(v):
 		slowmo_key = v
 		if not v:
 			_key_slow = false
 		_apply_scale()
-@export var slowmo_key_speed := 0.3:      ## game speed while F3 slow-mo is on
+@export var slowmo_key_speed := 0.3:      ## game speed while F3 slow motion is on (0.3 = 30% speed)
 	set(v):
 		slowmo_key_speed = clampf(v, 0.05, 1.0)
 		_apply_scale()
 
-@export var finisher_enabled := true        ## boss kill: slow-mo + zoom + confetti
-@export var finisher_slowmo := 0.2          ## time scale at the start of the finisher
-@export var finisher_time := 1.4            ## real seconds to ease back to normal speed
+@export var finisher_enabled := true        ## killing a boss plays slow motion, a zoom and confetti
+@export var finisher_slowmo := 0.2          ## how slow the game gets at the start of the boss kill (0.2 = 20% speed)
+@export var finisher_time := 1.4            ## seconds it takes to ease back to normal speed after a boss kill
 
 @export_group("Effects")
-@export var tracers_enabled := true
-@export var impacts_enabled := true
-@export var bullet_holes_enabled := true
-@export var casings_enabled := true
-@export var kill_bursts_enabled := true
+@export var tracers_enabled := true   ## shots leave a visible streak
+@export var impacts_enabled := true   ## hits make a puff and sparks where they land
+@export var bullet_holes_enabled := true   ## shots leave holes on walls and floors
+@export var casings_enabled := true   ## guns throw out empty shell casings
+@export var kill_bursts_enabled := true   ## enemies burst apart when they die
 
 @export_group("Damage numbers")
 ## Drawn on the screen over the hit, so they read the same near and far (a rail hit at 80 m too).
-@export var damage_numbers := true
-@export_range(8.0, 64.0, 1.0) var number_size := 26.0        ## pixels tall at 1080p, at any distance
-@export_range(1.0, 2.5, 0.05) var number_crit_scale := 1.5   ## crits this much bigger
-@export_range(0.0, 150.0, 1.0) var number_rise := 46.0       ## pixels it floats up
-@export_range(0.2, 2.0, 0.05) var number_time := 0.6         ## seconds on screen
-@export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## starts this much bigger and snaps down (1 = no pop)
+@export var damage_numbers := true   ## damage numbers pop up over what you hit (they stay readable at any distance)
+@export_range(8.0, 64.0, 1.0) var number_size := 26.0        ## how big damage numbers are, in pixels at 1080p
+@export_range(1.0, 2.5, 0.05) var number_crit_scale := 1.5   ## how much bigger critical-hit numbers are (1.5 = 50% bigger)
+@export_range(0.0, 150.0, 1.0) var number_rise := 46.0       ## how far damage numbers float up, in pixels
+@export_range(0.2, 2.0, 0.05) var number_time := 0.6         ## how long damage numbers stay on screen, in seconds
+@export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## damage numbers start this much bigger and snap down to size (1 = no pop)
 
 var _root: Node3D
 var _hitstop_until := 0.0

@@ -8,37 +8,37 @@ extends Node
 const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 
 @export_group("Outline")
-@export var outline := false:
+@export var outline := false:   ## draws dark outlines around shapes, like a cartoon
 	set(v):
 		outline = v
 		_sync_outline()
-@export_range(0.5, 5.0) var thickness := 2.0:            ## line width in pixels (at 1080p)
+@export_range(0.5, 5.0) var thickness := 2.0:            ## how thick the outlines are, in pixels (at 1080p)
 	set(v):
 		thickness = v
 		_param("thickness", v)
-@export var line_color := Color(0.13, 0.07, 0.2):
+@export var line_color := Color(0.13, 0.07, 0.2):   ## the colour of the outlines
 	set(v):
 		line_color = v
 		_param("line_color", v)
-@export_range(0.02, 2.0) var depth_sensitivity := 0.25:  ## lower = more silhouette lines
+@export_range(0.02, 2.0) var depth_sensitivity := 0.25:  ## how easily outlines appear around the edges of objects (lower = more lines)
 	set(v):
 		depth_sensitivity = v
 		_param("depth_sensitivity", v)
-@export_range(0.05, 1.5) var normal_sensitivity := 0.5:  ## lower = more crease lines (box corners)
+@export_range(0.05, 1.5) var normal_sensitivity := 0.5:  ## how easily lines appear on corners and creases (lower = more lines)
 	set(v):
 		normal_sensitivity = v
 		_param("normal_sensitivity", v)
-@export_range(5.0, 200.0) var fade_start := 40.0:        ## crease lines thin out past this many metres
+@export_range(5.0, 200.0) var fade_start := 40.0:        ## corner lines start thinning out beyond this many metres
 	set(v):
 		fade_start = v
 		_param("fade_start", v)
-@export_range(10.0, 300.0) var fade_end := 110.0:
+@export_range(10.0, 300.0) var fade_end := 110.0:   ## corner lines are gone beyond this many metres
 	set(v):
 		fade_end = v
 		_param("fade_end", v)
 
 @export_group("Toon shading")
-@export var toon := false:                                ## banded light + hard highlights
+@export var toon := false:                                ## cartoon lighting: light in flat bands with hard highlights
 	set(v):
 		toon = v
 		_apply_toon_all()

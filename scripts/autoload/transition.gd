@@ -5,13 +5,13 @@ extends CanvasLayer
 ## can't redraw mid-freeze, so it has to be up before). Tuned from the Lab's "Transition" section.
 ## Later the wait step can become threaded loading with real progress (big arenas).
 
-@export var enabled := true                                ## off = scenes swap instantly, like before
-@export_range(0.0, 1.0) var fade_out := 0.15               ## seconds to black
-@export_range(0.0, 1.0) var fade_in := 0.25                ## seconds from black back to the game
-@export_range(1, 20) var smooth_frames := 8                ## smooth frames in a row before fading in
-@export_range(0.1, 3.0) var max_wait := 2.0                ## give up waiting for smooth frames after this
-@export var loading_text := true                           ## "loading…" in the corner while the screen is black
-@export var color := Color(0.03, 0.02, 0.06)
+@export var enabled := true                                ## fade to black when switching scenes (off: they swap instantly)
+@export_range(0.0, 1.0) var fade_out := 0.15               ## seconds to fade to black
+@export_range(0.0, 1.0) var fade_in := 0.25                ## seconds to fade back in from black
+@export_range(1, 20) var smooth_frames := 8                ## waits for this many smooth frames in a row before fading back in, so you don't see the loading stutter
+@export_range(0.1, 3.0) var max_wait := 2.0                ## stops waiting for smooth frames after this many seconds
+@export var loading_text := true                           ## shows "loading…" in the corner while the screen is black
+@export var color := Color(0.03, 0.02, 0.06)   ## the colour of the fade
 
 signal swapped   ## the new scene is in (still black)
 signal finished  ## faded back in

@@ -15,42 +15,42 @@ extends BossBase
 ## follows the biggest blob (HUD arrow, pop words, sounds).
 
 @export_group("Blobs")
-@export var big_radius := 2.6
-@export var shrink := 0.68                 ## each split: radius x this
-@export var crit_mult := 1.5               ## hits on a blob's top
-@export var crawl_speed := 2.5             ## big blob; each smaller size x crawl_growth
-@export var crawl_growth := 1.3
-@export var hop_interval := 2.6            ## big blob's own hops; each smaller size x hop_shrink
-@export var hop_shrink := 0.78
-@export var hop_air_time := 0.75
-@export var squash_damage := 16.0          ## a blob landing on you (big); each smaller size x 0.7
-@export var squash_push := 10.0
-@export var split_fling := 7.0             ## how hard the halves fly apart
+@export var big_radius := 2.6   ## the size of the first, biggest blob (radius in metres)
+@export var shrink := 0.68                 ## each split makes the blobs this much smaller (0.68 = 68% of the size)
+@export var crit_mult := 1.5               ## damage on a blob's top, around the eyes (1.5 = 50% more)
+@export var crawl_speed := 2.5             ## how fast the biggest blob crawls, in m/s (smaller blobs are faster)
+@export var crawl_growth := 1.3   ## each smaller size crawls this much faster (1.3 = 30% faster)
+@export var hop_interval := 2.6            ## seconds between the biggest blob's hops (smaller blobs hop more often)
+@export var hop_shrink := 0.78   ## each smaller size waits this much less between hops (0.78 = 78% of the wait)
+@export var hop_air_time := 0.75   ## how long a hop stays in the air, in seconds
+@export var squash_damage := 16.0          ## damage when the biggest blob lands on you (smaller blobs do less)
+@export var squash_push := 10.0   ## how hard a blob landing on you pushes you away
+@export var split_fling := 7.0             ## how hard the two halves fly apart when a blob splits
 
 @export_group("Merge")
-@export var merge_enabled := true
-@export var merge_delay := 14.0            ## seconds a blob lives before it looks for a partner
-@export var merge_min_tier := 2            ## only this size and smaller merge (0 = big, 3 = smallest)
+@export var merge_enabled := true   ## small blobs that live too long pair up and merge back into a bigger one (which gives the boss health back)
+@export var merge_delay := 14.0            ## seconds a blob lives before it looks for a partner to merge with
+@export var merge_min_tier := 2            ## which sizes can merge: this size and smaller (0 = biggest, 3 = smallest)
 
 @export_group("Spray")
-@export var spray_windup := 0.6
-@export var spray_blobs := 4               ## at most this many blobs spit (the biggest)
-@export var spray_shots := 3
-@export var spray_spread_deg := 12.0
-@export var spray_speed := 16.0
-@export var spray_damage := 8.0
+@export var spray_windup := 0.6   ## seconds the blobs swell before spitting
+@export var spray_blobs := 4               ## at most this many of the biggest blobs spit at once
+@export var spray_shots := 3   ## how many globs each blob spits
+@export var spray_spread_deg := 12.0   ## how far apart the globs spread, in degrees
+@export var spray_speed := 16.0   ## how fast the globs fly, in m/s
+@export var spray_damage := 8.0   ## damage of each glob
 
 @export_group("Stomp")
-@export var stomp_windup := 0.45
-@export var stomp_air_time := 1.15
-@export var stomp_ring_speed := 14.0
-@export var stomp_ring_damage := 18.0
-@export var stomp_ring_height := 0.6
+@export var stomp_windup := 0.45   ## seconds before the biggest blob leaps at you
+@export var stomp_air_time := 1.15   ## how long the stomp leap stays in the air, in seconds
+@export var stomp_ring_speed := 14.0   ## how fast the stomp's shock ring rolls out, in m/s
+@export var stomp_ring_damage := 18.0   ## damage of the shock ring
+@export var stomp_ring_height := 0.6   ## how tall the shock ring is, in metres (jump higher than this to clear it)
 
 @export_group("Rally")
-@export var rally_windup := 0.5
-@export var rally_air_time := 0.95
-@export var rally_spread := 2.5            ## landing spots scatter this far around you
+@export var rally_windup := 0.5   ## seconds before every blob hops at you at once
+@export var rally_air_time := 0.95   ## how long the rally hops stay in the air, in seconds
+@export var rally_spread := 2.5            ## how far around you (metres) the landing spots scatter
 
 const TIERS := 4
 const ARENA_HALF := 43.0

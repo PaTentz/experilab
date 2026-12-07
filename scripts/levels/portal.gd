@@ -8,11 +8,11 @@ extends Area3D
 
 signal entered_door(target_mode: int)
 
-@export var target_mode := 0        ## Run.Mode to go to
-@export var color := Color(0.7, 0.45, 1.0)
-@export var title := ""             ## small text over the door
-@export var exit_distance := 3.0    ## coming back: you stand this far in front of it
-@export var needs_pique_four := false
+@export var target_mode := 0        ## which fight this door leads to
+@export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
+@export var title := ""             ## the small text over the door
+@export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
+@export var needs_pique_four := false   ## the door only opens once the other four bosses are beaten
 
 var _sign: Label3D
 var _pane_mat: StandardMaterial3D

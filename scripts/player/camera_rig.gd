@@ -8,34 +8,34 @@ extends Camera3D
 @export var head: Node3D
 
 @export_group("FOV")
-@export var base_fov := 95.0
-@export var max_fov := 115.0
-@export var fov_per_speed := 0.8        ## extra degrees per unit of speed above walk speed
-@export var max_speed_fov := 15.0
+@export var base_fov := 95.0   ## your normal field of view, in degrees (the Settings slider sets this)
+@export var max_fov := 115.0   ## the widest the view can get at high speed, in degrees
+@export var fov_per_speed := 0.8        ## how many degrees the view widens for each m/s above walking speed (makes speed feel faster)
+@export var max_speed_fov := 15.0   ## the most the view can widen from speed, in degrees
 
 @export_group("Tilt")
-@export var strafe_tilt_deg := 2.0
-@export var slide_tilt_deg := -4.0
-@export var wallrun_tilt_deg := 12.0
-@export var carve_strength := 0.00003   ## lean into mouse turns at speed
+@export var strafe_tilt_deg := 2.0   ## how far the view leans when you strafe, in degrees
+@export var slide_tilt_deg := -4.0   ## how far the view leans when you slide, in degrees
+@export var wallrun_tilt_deg := 12.0   ## how far the view leans away from the wall during a wall-run, in degrees
+@export var carve_strength := 0.00003   ## how much the view leans into mouse turns when you're moving fast
 
 @export_group("Recoil")
-@export var recoil_max_pitch := 0.2
-@export var recoil_max_yaw := 0.08
-@export var recoil_recover_firing := 1.0
-@export var recoil_recover := 12.0
+@export var recoil_max_pitch := 0.2   ## the most the view can be kicked up by recoil
+@export var recoil_max_yaw := 0.08   ## the most the view can be kicked sideways by recoil
+@export var recoil_recover_firing := 1.0   ## how quickly the view settles back from recoil while you're still shooting
+@export var recoil_recover := 12.0   ## how quickly the view settles back from recoil after you stop shooting
 
 @export_group("Shake")
-@export var shake_multiplier := 1.0     ## scales ALL screen shake (0 = off)
-@export var shake_decay := 1.8
-@export var shake_offset := 0.15
-@export var shake_angle := 0.03
-@export var shake_roll := 0.06
+@export var shake_multiplier := 1.0     ## scales all screen shake (0 = no shake at all)
+@export var shake_decay := 1.8   ## how quickly screen shake dies down (higher = shorter shakes)
+@export var shake_offset := 0.15   ## how far the camera moves during a shake
+@export var shake_angle := 0.03   ## how much the camera turns during a shake
+@export var shake_roll := 0.06   ## how much the camera rolls during a shake
 
 @export_group("Landing")
-@export var dip_stiffness := 180.0
-@export var dip_damping := 24.0
-@export var dip_per_fall_speed := 0.25
+@export var dip_stiffness := 180.0   ## how quickly the view springs back up after a landing dip
+@export var dip_damping := 24.0   ## how much the landing dip bounces (higher = less bounce)
+@export var dip_per_fall_speed := 0.25   ## how far the view dips when you land, per m/s of fall speed
 
 ## How far the view is currently dipped from a landing (the gun reads this too).
 var land_dip := 0.0

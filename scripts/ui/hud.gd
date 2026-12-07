@@ -6,23 +6,23 @@ extends Control
 @export var player: Player
 
 @export_group("Indicators")
-@export var show_speed := false           ## speed number under the crosshair
-@export var crosshair := true              ## draw the crosshair at all (off = nothing in the middle; hit markers and the grapple ring still show)
-@export var interact_prompt := true        ## "e  enter molto" under the crosshair when something usable is in reach
-@export_enum("Bar (bottom right)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows
-@export var reload_ring_radius := 36.0     ## ring style: distance from the centre of the screen (pixels)
-@export var weapon_crosshairs := true      ## each gun's own crosshair, growing and shrinking with its real spread (off = a fixed cross)
-@export var boss_arrow := true            ## edge arrow to the boss when it's off-screen (red while it winds up)
-@export var threat_arrows := true         ## red chevrons for enemy shots coming at you from off-screen
+@export var show_speed := false           ## shows your speed as a number under the crosshair
+@export var crosshair := true              ## shows a crosshair (off: nothing in the middle, but hit markers and the grapple dot still show)
+@export var interact_prompt := true        ## shows a prompt like "e  enter molto" when something you can use is in reach
+@export_enum("Bar (bottom right)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows: a bar at the bottom right, a ring around the crosshair, or both
+@export var reload_ring_radius := 36.0     ## how far the reload ring sits from the centre of the screen, in pixels
+@export var weapon_crosshairs := true      ## each gun has its own crosshair that grows and shrinks with its real accuracy (off: one fixed cross)
+@export var boss_arrow := true            ## an arrow at the screen edge points to the boss when it's off-screen (red while it's winding up an attack)
+@export var threat_arrows := true         ## red arrows warn you about enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
-@export var lava_warning := true          ## orange band at the bottom when the floor under you is about to turn to lava
-@export var damage_markers := true         ## red arc around the crosshair pointing at what just hit you
-@export var damage_marker_time := 1.2     ## how long a marker stays (seconds)
-@export var damage_marker_radius := 92.0  ## how far from the crosshair the arc sits (pixels)
-@export var damage_marker_width := 5.0    ## arc thickness (big hits add up to 3 more)
-@export var damage_marker_color := Color(1.0, 0.15, 0.2, 0.85)
-@export var damage_marker_shadow := true  ## dark edge behind the arc, so it reads on bright floors
-@export var kill_counter := true:   ## "popped: n" top-left, shown once you have popped something
+@export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava
+@export var damage_markers := true         ## a red arc around the crosshair points toward whatever just hit you
+@export var damage_marker_time := 1.2     ## how long the hit arc stays, in seconds
+@export var damage_marker_radius := 92.0  ## how far from the crosshair the hit arc sits, in pixels
+@export var damage_marker_width := 5.0    ## how thick the hit arc is, in pixels (big hits make it thicker)
+@export var damage_marker_color := Color(1.0, 0.15, 0.2, 0.85)   ## the colour of the hit arc
+@export var damage_marker_shadow := true  ## a dark edge behind the hit arc so it shows on bright floors
+@export var kill_counter := true:   ## shows "popped: n" in the top-left once you've killed something
 	set(v):
 		kill_counter = v
 		if kills_label != null:

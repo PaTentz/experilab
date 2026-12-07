@@ -3,14 +3,14 @@ extends StaticBody3D
 ## Test fixture: tracks the player and lobs slow glowing shots on a fixed
 ## rhythm, with a visible wind-up so you can time dodges and parries.
 
-@export var active := true
-@export var fire_interval := 1.8
-@export var windup := 0.4               ## head swells and glows this long before each shot
-@export var projectile_speed := 16.0
-@export var projectile_damage := 12.0
-@export var projectile_radius := 0.3
-@export var max_range := 55.0
-@export var turn_speed := 5.0
+@export var active := true   ## the turret shoots at you
+@export var fire_interval := 1.8   ## seconds between shots
+@export var windup := 0.4               ## seconds its head swells and glows before each shot
+@export var projectile_speed := 16.0   ## how fast its shots fly, in m/s
+@export var projectile_damage := 12.0   ## damage of each shot
+@export var projectile_radius := 0.3   ## how big its shots are, in metres
+@export var max_range := 55.0   ## it only shoots when you're within this many metres
+@export var turn_speed := 5.0   ## how fast it turns to follow you
 
 @onready var head: Node3D = $Head
 @onready var muzzle: Node3D = $Head/Muzzle

@@ -16,57 +16,57 @@ signal released
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
 
 @export_group("Hook")
-@export var enabled := true
-@export var grapple_range := 42.0
-@export var hook_speed := 140.0          ## how fast the hook flies out (m/s)
-@export var cooldown := 0.45
-@export var hold_to_hang := true         ## off: tap to hook, tap again to let go
-@export_range(0.0, 6.0) var aim_assist_deg := 2.5   ## cone around the crosshair that still finds a target
-@export var show_ring := false           ## amber ring on the crosshair when something is in hook range
+@export var enabled := true   ## you have the grappling hook (hold Q)
+@export var grapple_range := 42.0   ## how far the hook reaches, in metres
+@export var hook_speed := 140.0          ## how fast the hook flies out, in m/s
+@export var cooldown := 0.45   ## seconds before you can hook again after letting go
+@export var hold_to_hang := true         ## hold the key to stay on the rope (off: tap to hook, tap again to let go)
+@export_range(0.0, 6.0) var aim_assist_deg := 2.5   ## how far (degrees) from your crosshair the hook still finds something to catch
+@export var show_ring := false           ## an amber ring on the crosshair when something is in hook range
 
 @export_group("Reel")
-@export var pull_accel := 60.0           ## reel-in force
-@export var max_speed := 32.0
-@export_range(0.0, 1.0) var gravity_scale := 0.55   ## gravity while reeling in
-@export var steer_accel := 10.0          ## WASD nudges while hooked
-@export var release_distance := 2.2      ## let go this close to the hook point
-@export var max_hook_time := 2.5         ## let go after reeling this long
-@export var jump_release_up := 7.0       ## jumping off the rope: at least this much upward speed
+@export var pull_accel := 60.0           ## how hard reeling in pulls you
+@export var max_speed := 32.0   ## the fastest reeling in can pull you, in m/s
+@export_range(0.0, 1.0) var gravity_scale := 0.55   ## how much gravity pulls on you while reeling in (0.55 = 55%)
+@export var steer_accel := 10.0          ## how much your movement keys can nudge you while hooked
+@export var release_distance := 2.2      ## the rope lets go when you get this close (metres) to the hook point
+@export var max_hook_time := 2.5         ## with swinging off: the rope lets go after reeling in this many seconds
+@export var jump_release_up := 7.0       ## jumping off the rope gives you at least this much upward speed (m/s)
 
 @export_group("Swing")
-@export var swing_mode := true           ## off: the old hook (reels you in the whole time)
-@export var zip_time := 0.3              ## after hooking, it yanks you in for this long...
-@export var swing_gravity := 1.0         ## ...then the rope holds its length and you swing (gravity x this)
-@export var reel_with_forward := true    ## hold W (forward) to keep reeling in while swinging
-@export var swing_timeout := false       ## on: let go by itself after max_swing_time (off: the rope holds until you let go or touch the floor)
-@export var max_swing_time := 6.0        ## ...this long on the rope
+@export var swing_mode := true           ## after a short pull, the rope holds its length and you swing (off: the old hook that reels you in all the way)
+@export var zip_time := 0.3              ## seconds the hook pulls you in before you start swinging
+@export var swing_gravity := 1.0         ## how strongly gravity drives the swing (1 = normal)
+@export var reel_with_forward := true    ## hold forward (W) while swinging to keep reeling in
+@export var swing_timeout := false       ## the rope lets go by itself after a while (off: it holds until you let go or touch the ground)
+@export var max_swing_time := 6.0        ## with the timeout on: seconds on the rope before it lets go
 
 @export_group("Arrival")
-@export var ledge_pop := 7.0             ## reaching a hook point up a wall: kick up this fast (clears the ledge)
-@export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching an enemy: keep this much speed (land in punch range, don't fly past)
-@export var enemy_release_distance := 1.3   ## hooked an enemy: ride in this close (punch range)
+@export var ledge_pop := 7.0             ## reaching a hook point at the top of a wall kicks you up this fast (m/s) so you clear the ledge
+@export_range(0.0, 1.0) var enemy_arrive_keep := 0.25   ## reaching a hooked enemy, you keep this much of your speed (0.25 = 25%) so you stop in punch range instead of flying past
+@export var enemy_release_distance := 1.3   ## when you hook an enemy, the rope brings you this close (metres): punch range
 
 @export_group("Feel")
-@export var yank := 11.0                 ## m/s burst toward the hook the instant it catches (0 = only the gradual pull)
-@export var living_rope := true          ## the rope flies out in a wave, snaps taut with a twang when it catches, shivers under tension, sags when slack (off: a straight line)
-@export var slingshot := true            ## let go near the sweet spot (the bottom of a swing, or just before you arrive on a zip) for a burst of speed: the closer, the bigger; the rope shivers harder as you get there
-@export_range(0.0, 1.0) var slingshot_boost := 0.3   ## ...up to this share of your speed on top
-@export var slingshot_up := 2.5          ## ...plus up to this much upward (m/s)
-@export var catch_cue := true            ## an extremely faint dot where the hook would catch (only when there's something in range)
+@export var yank := 11.0                 ## the instant the hook catches, it pulls you toward it at this speed (m/s) (0 = only the gradual pull)
+@export var living_rope := true          ## the rope flies out in a wave, snaps tight with a twang, shivers when pulled and sags when slack (off: a straight line)
+@export var slingshot := true            ## let go at the sweet spot (the bottom of a swing, or just before you arrive) for a burst of speed; the closer you are, the bigger the burst
+@export_range(0.0, 1.0) var slingshot_boost := 0.3   ## the most extra speed the slingshot adds (0.3 = 30% more)
+@export var slingshot_up := 2.5          ## the most upward speed the slingshot adds, in m/s
+@export var catch_cue := true            ## a very faint dot shows where the hook would catch (only when something is in range)
 
 @export_group("Flow")
-@export var refund_on_release := true    ## coming off the rope (after a moment on it) gives back your air jump, double jump and one dash: never stranded
-@export var kill_resets := true          ## a kill makes the hook ready again
-@export var rope_dash := true            ## dash while hooked: a burst along the swing (toward where you look), the rope stays on
-@export var rope_dash_speed := 14.0
-@export var slide_hook := 1.2            ## hooking out of a slide: your ground speed x this (1 = no bonus)
-@export var rope_slam := true            ## slam off the rope: keep half your swing and dive harder (bigger shockwave)
-@export var rope_to_wall := true         ## letting go gives a fresh wallrun (catch a wall at full speed)
+@export var refund_on_release := true    ## coming off the rope (after a moment on it) gives back your air jump, double jump and one dash, so you're never stranded
+@export var kill_resets := true          ## a kill makes the hook ready again right away
+@export var rope_dash := true            ## dash while on the rope for a burst along the swing (toward where you look); the rope stays on
+@export var rope_dash_speed := 14.0   ## how fast the rope dash pushes you, in m/s
+@export var slide_hook := 1.2            ## hooking out of a slide multiplies your speed by this (1.2 = 20% faster; 1 = no bonus)
+@export var rope_slam := true            ## slam off the rope to keep half your swing speed and dive down harder (bigger shockwave)
+@export var rope_to_wall := true         ## letting go of the rope gives you a fresh wall-run
 
 @export_group("Hook punch")
-@export var hook_punch := true           ## punch an enemy you hooked (on the rope or just after): a big hit
-@export var hook_punch_mult := 3.0       ## punch damage x this
-@export var hook_punch_window := 0.6     ## seconds after arriving that the punch still counts
+@export var hook_punch := true           ## punch an enemy you've hooked (on the rope or just arrived) for a big hit
+@export var hook_punch_mult := 3.0       ## hook punch damage compared with a normal punch (3 = triple)
+@export var hook_punch_window := 0.6     ## seconds after you arrive during which a punch still counts as a hook punch
 
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 

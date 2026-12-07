@@ -5,12 +5,12 @@ extends Critter
 ## then and it misses. Breaking line of sight cancels the shot. Rail it back from range.
 
 @export_group("Sniper")
-@export var charge_time := 1.5          ## laser on you this long before the shot
-@export var lock_time := 0.3            ## the aim freezes for the last part of the charge
-@export var damage := 30.0
-@export var cooldown := 2.2
-@export var shot_range := 140.0
-@export var lose_sight_grace := 0.4     ## keeps charging this long after you break line of sight
+@export var charge_time := 1.5          ## seconds the sniper's laser stays on you before it fires
+@export var lock_time := 0.3            ## for the last this-many seconds of the charge, its aim freezes, so moving dodges the shot
+@export var damage := 30.0   ## damage of a sniper shot
+@export var cooldown := 2.2   ## seconds between shots
+@export var shot_range := 140.0   ## it only shoots when you're within this many metres
+@export var lose_sight_grace := 0.4     ## it keeps charging for this many seconds after you duck out of sight
 
 enum S { IDLE, CHARGE, COOL }
 var state := S.IDLE

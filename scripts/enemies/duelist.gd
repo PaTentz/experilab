@@ -22,77 +22,77 @@ extends BossBase
 ## Souls rules turn on for this fight (souls_rules_fight). Every number is in the Lab.
 
 @export_group("Guard")
-@export var guard_body_mult := 0.3       ## body shots while it's guarding
-@export var guard_head_mult := 1.2       ## head shots while it's guarding
-@export var open_body_mult := 1.0        ## during an opening (after attacks, staggered)
-@export var open_head_mult := 2.5
-@export var broken_head_mult := 4.0      ## head shots while it kneels (posture broken)
-@export var souls_rules_fight := true    ## turn the player's Souls rules on for this fight
-@export var punish_heals := true         ## drinking a heal in front of it starts an attack right away
+@export var guard_body_mult := 0.3       ## damage from body shots while PIQUE is on guard (0.3 = 30%)
+@export var guard_head_mult := 1.2       ## damage from head shots while PIQUE is on guard (1.2 = 20% extra)
+@export var open_body_mult := 1.0        ## damage from body shots while PIQUE is open (after an attack, or staggered)
+@export var open_head_mult := 2.5   ## damage from head shots while PIQUE is open
+@export var broken_head_mult := 4.0      ## damage from head shots while PIQUE kneels (posture broken)
+@export var souls_rules_fight := true    ## turn on Souls rules for you during this fight
+@export var punish_heals := true         ## drinking a heal in front of PIQUE makes it attack right away
 
 @export_group("Posture")
-@export var posture_max := 100.0
-@export var posture_per_crit := 0.05     ## posture per point of head-shot damage
-@export var posture_per_open_hit := 0.012   ## per point of body damage during openings
-@export var posture_counter := 38.0      ## punching its lunge at impact
-@export var posture_guard_break := 30.0  ## punching through its blade spin
-@export var posture_parry := 14.0        ## a parried dagger hitting it
-@export var posture_hook_punch := 25.0   ## hooked it and punched on arrival
-@export var posture_regen_delay := 2.5   ## no posture gained for this long -> it starts draining
-@export var posture_regen := 9.0         ## drained per second
-@export var finisher_damage := 900.0     ## punch it while it kneels
+@export var posture_max := 100.0   ## how much posture damage it takes to make PIQUE kneel
+@export var posture_per_crit := 0.05     ## posture damage per point of head-shot damage
+@export var posture_per_open_hit := 0.012   ## posture damage per point of body damage while PIQUE is open
+@export var posture_counter := 38.0      ## posture damage for countering its lunge (a punch right at impact)
+@export var posture_guard_break := 30.0  ## posture damage for punching through its blade spin
+@export var posture_parry := 14.0        ## posture damage when a dagger you parried hits it
+@export var posture_hook_punch := 25.0   ## posture damage for a hook punch (hook it, then punch on arrival)
+@export var posture_regen_delay := 2.5   ## seconds without posture damage before its posture starts draining back
+@export var posture_regen := 9.0         ## how much posture drains away per second
+@export var finisher_damage := 900.0     ## damage of the finisher (punch PIQUE while it kneels)
 
 @export_group("Lunge")
-@export var lunge_windup := 0.65
-@export var lunge_jitter := 0.45         ## random extra hold before the thrust (delays / feints)
-@export var lunge_speed := 32.0
-@export var lunge_distance := 20.0
-@export var lunge_damage := 30.0
-@export var lunge_knockback := 14.0
-@export var counter_window := 0.22       ## a punch started this long before impact counters it
-@export var lunge_open := 0.9            ## opening after a lunge
-@export var stagger_time := 1.3          ## opening after a counter / guard break
+@export var lunge_windup := 0.65   ## seconds PIQUE draws back before a lunge
+@export var lunge_jitter := 0.45         ## up to this many random extra seconds of holding before the lunge, so its timing is hard to read
+@export var lunge_speed := 32.0   ## how fast the lunge moves, in m/s
+@export var lunge_distance := 20.0   ## how far the lunge goes, in metres
+@export var lunge_damage := 30.0   ## damage of a lunge hit
+@export var lunge_knockback := 14.0   ## how hard a lunge knocks you back
+@export var counter_window := 0.22       ## a punch started up to this many seconds before the lunge lands counters it
+@export var lunge_open := 0.9            ## seconds PIQUE stays open after a lunge
+@export var stagger_time := 1.3          ## seconds PIQUE stays open after a counter or a guard break
 
 @export_group("Combo")
-@export var combo_hits := 3
-@export var combo_windup := 0.36
-@export var combo_jitter := 0.22
-@export var combo_reach := 3.6
-@export var combo_step := 2.6            ## steps forward with every slash
-@export var combo_damage := 18.0
-@export var combo_open := 1.1
+@export var combo_hits := 3   ## how many slashes are in its combo
+@export var combo_windup := 0.36   ## seconds before each combo slash
+@export var combo_jitter := 0.22   ## up to this many random extra seconds before each slash, so the rhythm is uneven
+@export var combo_reach := 3.6   ## how far each combo slash reaches, in metres
+@export var combo_step := 2.6            ## how many metres PIQUE steps forward with each slash
+@export var combo_damage := 18.0   ## damage of each combo slash
+@export var combo_open := 1.1   ## seconds PIQUE stays open after a combo
 
 @export_group("Daggers")
-@export var dagger_count := 3
-@export var dagger_spread_deg := 7.0
-@export var dagger_speed := 34.0
-@export var dagger_damage := 12.0
-@export var dagger_windup := 0.45
+@export var dagger_count := 3   ## how many daggers it throws at once
+@export var dagger_spread_deg := 7.0   ## how far apart the daggers spread, in degrees
+@export var dagger_speed := 34.0   ## how fast the daggers fly, in m/s
+@export var dagger_damage := 12.0   ## damage of each dagger
+@export var dagger_windup := 0.45   ## seconds PIQUE raises its hand before throwing
 
 @export_group("Leap")
-@export var leap_windup := 0.5
-@export var leap_time := 0.85            ## at least this long in the air
-@export var leap_height := 4.0          ## arc peak above the higher end (clears low cover and ramp edges)
-@export var leap_damage := 25.0          ## landing right on you
-@export var leap_radius := 3.2
-@export var leap_ring_damage := 18.0
-@export var leap_open := 1.0
-@export var leap_height_trigger := 3.0   ## you standing this much higher makes it leap
-@export var stuck_bumps := 2            ## dashes stopped by the level (with it still in the way) before it leaps over instead
-@export var cover_leap_height := 2.5    ## extra arc height for that leap (clears the fountain's spout)
-@export var detour_patience := 3.0      ## pathfinding on: seconds walking round something before it leaps over instead
+@export var leap_windup := 0.5   ## seconds before PIQUE jumps at you
+@export var leap_time := 0.85            ## the shortest time the leap spends in the air, in seconds
+@export var leap_height := 4.0          ## how high the leap arcs above the higher of the two ends, in metres (clears low cover)
+@export var leap_damage := 25.0          ## damage if the leap lands right on you
+@export var leap_radius := 3.2   ## the landing hits within this many metres
+@export var leap_ring_damage := 18.0   ## damage of the shock ring the landing sends out
+@export var leap_open := 1.0   ## seconds PIQUE stays open after landing
+@export var leap_height_trigger := 3.0   ## if you stand this many metres higher than PIQUE, it leaps up at you
+@export var stuck_bumps := 2            ## how many times its dash can be blocked by the level before it leaps over instead
+@export var cover_leap_height := 2.5    ## extra height (metres) for the leap over something in the way
+@export var detour_patience := 3.0      ## with pathfinding on: seconds PIQUE walks around an obstacle before leaping over it
 
 @export_group("Grab")
-@export var grab_windup := 0.75
-@export var grab_speed := 26.0
-@export var grab_distance := 11.0
-@export var grab_damage := 45.0
-@export var grab_open := 1.5
+@export var grab_windup := 0.75   ## seconds PIQUE glows red before the grab
+@export var grab_speed := 26.0   ## how fast the grab rushes at you, in m/s
+@export var grab_distance := 11.0   ## how far the grab reaches, in metres
+@export var grab_damage := 45.0   ## damage of a grab (it can't be parried or countered)
+@export var grab_open := 1.5   ## seconds PIQUE stays open after a missed grab
 
 @export_group("Blade spin")
-@export var spin_time := 2.2
-@export var spin_reflect_damage := 8.0
-@export var spin_reflect_interval := 0.15
+@export var spin_time := 2.2   ## how long the blade spin lasts, in seconds
+@export var spin_reflect_damage := 8.0   ## damage of each bullet the spin bounces back at you
+@export var spin_reflect_interval := 0.15   ## the spin bounces back at most one bullet every this many seconds
 
 var posture := 0.0
 var counters := 0                        ## this fight (tests, telemetry)

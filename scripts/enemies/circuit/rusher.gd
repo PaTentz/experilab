@@ -6,13 +6,13 @@ extends Critter
 ## a slam lands right on it.
 
 @export_group("Charger")
-@export var run_speed := 7.5
-@export var lunge_range := 4.0          ## starts the wind-up this close
-@export var windup := 0.45              ## the tell: squat + glow
-@export var lunge_speed := 15.0
-@export var lunge_time := 0.25
-@export var damage := 15.0
-@export var recover := 0.8              ## stands there after a lunge (your opening)
+@export var run_speed := 7.5   ## how fast the charger runs at you, in m/s
+@export var lunge_range := 4.0          ## it starts winding up a lunge when you're within this many metres
+@export var windup := 0.45              ## seconds it squats and glows before lunging: your warning
+@export var lunge_speed := 15.0   ## how fast the lunge moves, in m/s
+@export var lunge_time := 0.25   ## how long the lunge lasts, in seconds
+@export var damage := 15.0   ## damage of the lunge
+@export var recover := 0.8              ## seconds it stands still after a lunge: your chance to hit it
 
 enum S { IDLE, CHASE, WINDUP, LUNGE, RECOVER }
 var state := S.IDLE

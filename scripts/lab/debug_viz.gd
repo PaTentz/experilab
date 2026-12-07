@@ -4,28 +4,28 @@ extends Node
 ## Everything is off by default and costs nothing while off.
 
 @export_group("Debug Draw")
-@export var show_shots := false         ## every shot's ray: red = hit a target, yellow = world, gray = miss
-@export var shot_duration := 1.5
-@export var show_velocity := false      ## green = velocity, cyan = input direction
-@export var show_wall_probes := false   ## the 4 wall checks used for wall-run / wall-kick
-@export var show_hitboxes := false      ## target colliders + headshot line
-@export var show_ground_normal := false
-@export var show_nav := false          ## pathfinding: the walkable floor (blue edges) and each walker's route (orange = walking round something)
+@export var show_shots := false         ## draws every shot as a line: red = hit an enemy, yellow = hit the level, grey = missed
+@export var shot_duration := 1.5   ## how long shot lines stay visible, in seconds
+@export var show_velocity := false      ## draws arrows at your feet: green = where you're moving, cyan = where your keys are pushing
+@export var show_wall_probes := false   ## draws the four checks that find walls for wall-running and wall-kicks
+@export var show_hitboxes := false      ## draws enemy hitboxes and the line where head shots start
+@export var show_ground_normal := false   ## draws an arrow showing the slope of the ground under you
+@export var show_nav := false          ## draws the floor enemies can walk on (blue edges) and each walker's route (orange = going around something)
 
 @export_group("Boss Attacks")
 ## Red = where a boss attack can hit you right now (only while it can), orange = a landing / slam that just checked.
 ## Green ring at your feet: most attacks check that point, shots check a body this wide.
-@export var show_attack_zones := false:
+@export var show_attack_zones := false:   ## shows where a boss attack can hit you: red while it can, orange for a landing or slam that just checked. A green ring at your feet shows the point most attacks check
 	set(v):
 		show_attack_zones = v
 		_sync_zones()
 ## Strip under the boss bar: yellow = wind-up, red = can hit you, cyan = open. Marks your hits taken and dodges.
-@export var attack_timeline := false:
+@export var attack_timeline := false:   ## a strip under the boss bar: yellow = winding up, red = can hit you, cyan = open. It also marks hits you took and dodges
 	set(v):
 		attack_timeline = v
 		_sync_zones()
 		clear_timeline()
-@export var timeline_seconds := 6.0     ## how much history the strip shows (game time)
+@export var timeline_seconds := 6.0     ## how many seconds of history the strip shows
 
 var _player: Node
 var _gun: Node

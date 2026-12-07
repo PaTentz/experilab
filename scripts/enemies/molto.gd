@@ -14,45 +14,45 @@ extends BossBase
 ## Phase 2 (half health): faster, two sweeps, more spit, and it spits during floods.
 
 @export_group("Crust")
-@export var armor_mult := 0.25             ## damage through the rock crust (bullets, punches)
-@export var crater_multiplier := 2.5       ## stunned: hits on the crater (top)
-@export var crater_slam_damage := 350.0    ## slamming into the crater
-@export var burp_damage := 8.0             ## standing on its hot top
-@export var burp_push := 12.0
-@export var armored_hint := true           ## pops "SLAM THE CRATER!" when you keep shooting the crust
+@export var armor_mult := 0.25             ## how much damage gets through MOLTO's rock crust (bullets, punches); 0.25 = 25%
+@export var crater_multiplier := 2.5       ## while MOLTO is stunned: damage on the crater at the top (2.5 = two and a half times)
+@export var crater_slam_damage := 350.0    ## damage for slamming into the crater
+@export var burp_damage := 8.0             ## damage for standing on its hot top without slamming (it burps you off)
+@export var burp_push := 12.0   ## how hard the burp throws you off
+@export var armored_hint := true           ## shows "SLAM THE CRATER!" when you keep shooting the crust
 
 @export_group("Vents")
-@export var vent_distance := 11.0
-@export var vent_launch := 19.0            ## upward speed; the throw lands you over the crater
-@export var vent_cooldown := 0.6
+@export var vent_distance := 11.0   ## how far the steam vents are from MOLTO, in metres
+@export var vent_launch := 19.0            ## how hard a vent throws you up (m/s); the throw carries you over the crater
+@export var vent_cooldown := 0.6   ## seconds before the same vent can throw you again
 
 @export_group("Lava")
-@export var lava_damage := 14.0
-@export var lava_bounce := 10.0            ## hot-foot hop when you touch lava
+@export var lava_damage := 14.0   ## damage each time you touch lava
+@export var lava_bounce := 10.0            ## touching lava makes you hop up at this speed (m/s), like stepping on something hot
 
 @export_group("Rings")
-@export var rings_warn := 1.4
-@export var rings_hot := 2.6
-@export var rings_band := 2.0              ## band width in tiles
+@export var rings_warn := 1.4   ## seconds the ring bands glow orange before they turn to lava
+@export var rings_hot := 2.6   ## seconds the ring bands stay lava
+@export var rings_band := 2.0              ## how wide each ring band is, in floor tiles
 
 @export_group("Sweep")
-@export var sweep_warn := 0.9
-@export var sweep_hot := 0.6
-@export var sweep_step := 0.4              ## seconds between rows
+@export var sweep_warn := 0.9   ## seconds each row glows orange before it turns to lava
+@export var sweep_hot := 0.6   ## seconds each row stays lava
+@export var sweep_step := 0.4              ## seconds between rows as the sweep rolls across the floor
 
 @export_group("Flood")
-@export var flood_warn := 2.2
-@export var flood_hot := 3.0
-@export var flood_safe_tiles := 5
+@export var flood_warn := 2.2   ## seconds the whole floor glows before it turns to lava
+@export var flood_hot := 3.0   ## seconds the floor stays lava
+@export var flood_safe_tiles := 5   ## how many blue safe tiles stay cool during a flood
 
 @export_group("Spit")
-@export var spit_windup := 0.6
-@export var spit_volleys := 3
-@export var spit_shots := 3
-@export var spit_spread_deg := 9.0
-@export var spit_gap := 0.45
-@export var spit_speed := 18.0
-@export var spit_damage := 10.0
+@export var spit_windup := 0.6   ## seconds before MOLTO spits fireballs
+@export var spit_volleys := 3   ## how many volleys it spits
+@export var spit_shots := 3   ## how many fireballs in each volley
+@export var spit_spread_deg := 9.0   ## how far apart the fireballs spread, in degrees
+@export var spit_gap := 0.45   ## seconds between volleys
+@export var spit_speed := 18.0   ## how fast fireballs fly, in m/s
+@export var spit_damage := 10.0   ## damage of each fireball
 
 const TOP := 4.0          ## crater height
 const TOP_RADIUS := 2.4

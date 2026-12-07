@@ -23,26 +23,26 @@ signal charge_ended            ## rail: fired, or the charge was dropped
 
 @export var stats: WeaponStats
 @export var player: Player
-@export var rest_position := Vector3(0.32, -0.28, -0.55)
-@export var aim_position := Vector3(0.0, -0.24, -0.66)   ## viewmodel spot when aiming down sights
+@export var rest_position := Vector3(0.32, -0.28, -0.55)   ## where the gun sits on screen normally (looks only)
+@export var aim_position := Vector3(0.0, -0.24, -0.66)   ## where the gun sits on screen when aiming down sights (looks only)
 @export var shotgun_stats: WeaponStats = preload("res://resources/weapons/shotgun.tres")
 @export var rail_stats: WeaponStats = preload("res://resources/weapons/rail.tres")
 
 @export_group("Loadout")
-@export var shotgun_enabled := true:    ## second weapon: a pump shotgun, strong up close (key 2; off = not in your loadout)
+@export var shotgun_enabled := true:    ## the shotgun is in your loadout (key 2): strong up close
 	set(v):
 		shotgun_enabled = v
 		if not v and weapon == SHOTGUN and is_node_ready():
 			_set_weapon(RIFLE)   # turned off while holding it: back to the rifle
-@export var rail_enabled := true:       ## third weapon: a charge rail, hold to charge, huge single hits at range (key 3)
+@export var rail_enabled := true:       ## the rail is in your loadout (key 3): hold to charge, huge single hits at range
 	set(v):
 		rail_enabled = v
 		if not v and weapon == RAIL and is_node_ready():
 			_set_weapon(RIFLE)
-@export var swap_time := 0.3           ## seconds to put one gun away and raise the other (can't fire meanwhile)
-@export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this long before the gun is ready (mid-swap, cooling down) still fires
-@export var hot_swap := true            ## swap away from an empty (or reloading) gun and it reloads in the background; come back early and the reload carries on in your hands
-@export var hot_swap_time_mult := 1.0  ## background reload takes the gun's reload time x this
+@export var swap_time := 0.3           ## seconds to switch guns (you can't shoot meanwhile)
+@export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this many seconds before the gun is ready (mid-switch or between shots) still fires
+@export var hot_swap := true            ## switch away from an empty or reloading gun and it reloads in the background; come back early and the reload carries on in your hands
+@export var hot_swap_time_mult := 1.0  ## how long a background reload takes compared with a normal one (1 = the same)
 
 const RIFLE := 0
 const SHOTGUN := 1

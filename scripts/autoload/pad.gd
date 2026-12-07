@@ -13,42 +13,42 @@ extends Node
 ##   touchpad Lab · back paddles (Edge / Elite) jump and slide
 
 @export_group("Layout")
-@export_enum("movement first", "parry first") var layout := 0:
+@export_enum("movement first", "parry first") var layout := 0:   ## which button does what on a controller. movement first: R1 dash, Circle slide, R3 punch. parry first: R1 punch, Circle dash, R3 slide
 	set(v):
 		layout = v
 		if is_node_ready():
 			apply_layout()
 
 @export_group("Look")
-@export var turn_speed := 260.0          ## degrees/s turning at full tilt
-@export var pitch_speed := 190.0         ## degrees/s up/down at full tilt
-@export_range(0.0, 0.4) var deadzone := 0.12   ## round dead zone in the middle of the stick
-@export_range(1.0, 3.5) var curve := 2.0  ## response curve: higher = finer near the middle, same top speed
-@export var turn_boost := true           ## holding the stick all the way sideways ramps turning up (fast 180s)
-@export var boost_speed := 520.0         ## ...to this (degrees/s)
-@export var boost_delay := 0.12          ## ...after holding full tilt this long
-@export var boost_ramp := 0.22           ## ...over this long
-@export var invert_y := false
+@export var turn_speed := 260.0          ## how fast the right stick turns the view left and right at full tilt, in degrees per second
+@export var pitch_speed := 190.0         ## how fast the right stick turns the view up and down at full tilt, in degrees per second
+@export_range(0.0, 0.4) var deadzone := 0.12   ## how far you must push a stick before it does anything (stops drift)
+@export_range(1.0, 3.5) var curve := 2.0  ## how the stick responds: higher = finer control near the middle, same top speed
+@export var turn_boost := true           ## holding the right stick all the way sideways speeds turning up, for fast turnarounds
+@export var boost_speed := 520.0         ## the turning speed the boost reaches, in degrees per second
+@export var boost_delay := 0.12          ## seconds at full tilt before the boost starts
+@export var boost_ramp := 0.22           ## seconds the boost takes to reach full speed
+@export var invert_y := false   ## pushing the right stick up looks down
 
 @export_group("Aim Assist")
-@export var aim_assist := true           ## only with a controller: aim slows over an enemy and follows it a little while you move
-@export_range(1.0, 15.0) var assist_cone := 6.0   ## degrees around the crosshair it works in
-@export_range(0.0, 0.9) var assist_slowdown := 0.4   ## turning over an enemy: this much slower (dead centre)
-@export var assist_pull := 2.5           ## following: share of the aim error closed per second while you move or look
-@export var assist_range := 70.0
-@export_range(0.0, 2.0) var assist_rifle := 1.0
-@export_range(0.0, 2.0) var assist_shotgun := 0.0   ## the cone does the work
-@export_range(0.0, 2.0) var assist_rail := 1.0
-@export var grapple_assist_mult := 2.0   ## the grapple's aim-assist cone x this with a controller
+@export var aim_assist := true           ## with a controller only: your aim slows down over an enemy and follows it a little while you move
+@export_range(1.0, 15.0) var assist_cone := 6.0   ## how close (degrees) your crosshair must be to an enemy for aim assist to work
+@export_range(0.0, 0.9) var assist_slowdown := 0.4   ## how much turning slows over an enemy (0.4 = 40% slower, at dead centre)
+@export var assist_pull := 2.5           ## how strongly your aim follows an enemy while you move or look
+@export var assist_range := 70.0   ## aim assist only works on enemies within this many metres
+@export_range(0.0, 2.0) var assist_rifle := 1.0   ## aim assist strength with the rifle (0 = off, 1 = full)
+@export_range(0.0, 2.0) var assist_shotgun := 0.0   ## aim assist strength with the shotgun (off by default: the wide spread is help enough)
+@export_range(0.0, 2.0) var assist_rail := 1.0   ## aim assist strength with the rail (0 = off, 1 = full)
+@export var grapple_assist_mult := 2.0   ## with a controller, the hook finds things this much further from your crosshair (2 = twice as far)
 
 @export_group("Buttons")
-@export var hold_time := 0.28            ## Square held this long = heal (souls rules); Triangle = weapon wheel
-@export_range(0.05, 1.0) var wheel_time_scale := 0.3   ## game speed while the wheel is open
-@export var steer_flick_pad := 22.0      ## sword: degrees of flick that steer a cut with a stick (the mouse uses Sword > steer_flick)
+@export var hold_time := 0.28            ## seconds you hold Square (heal, with souls rules) or Triangle (weapon wheel) for the hold action
+@export_range(0.05, 1.0) var wheel_time_scale := 0.3   ## game speed while the weapon wheel is open (0.3 = 30% speed)
+@export var steer_flick_pad := 22.0      ## how far (degrees) you flick the right stick as you slash to steer the sword's cut (the mouse has its own setting under Sword)
 
 @export_group("Rumble")
-@export var rumble := true
-@export_range(0.0, 2.0) var rumble_strength := 1.0
+@export var rumble := true   ## the controller vibrates on shots, hits and other moments
+@export_range(0.0, 2.0) var rumble_strength := 1.0   ## how strong the vibration is
 
 ## Pause menu Settings scale these.
 var sens_scale := 1.0

@@ -3,15 +3,15 @@ extends StaticBody3D
 ## Cartoon target dummy: watches the player, squashes when hit, pops into
 ## confetti on death, respawns after a moment. Health lives in HealthComponent.
 
-@export var color := Color(1.0, 0.35, 0.35):
+@export var color := Color(1.0, 0.35, 0.35):   ## the colour of the target
 	set(value):
 		color = value
 		_apply_color()
-@export var move_amp := 0.0             ## side-to-side movement distance (0 = static)
-@export var move_speed := 1.5
-@export var respawn_time := 2.5
-@export var head_height := 1.25         ## hits above this height (from feet) are headshots
-@export var crit_multiplier := 2.0
+@export var move_amp := 0.0             ## how far the target slides side to side, in metres (0 = stands still)
+@export var move_speed := 1.5   ## how fast the target slides
+@export var respawn_time := 2.5   ## seconds before a destroyed target comes back
+@export var head_height := 1.25         ## hits above this height (metres from its feet) count as head shots
+@export var crit_multiplier := 2.0   ## head shot damage (2 = double)
 
 @onready var visual: Node3D = $Visual
 @onready var body_mesh: MeshInstance3D = $Visual/Body

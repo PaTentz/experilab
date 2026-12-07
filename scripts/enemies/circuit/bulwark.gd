@@ -6,18 +6,18 @@ extends Critter
 ## while). Up close it winds up a ground stomp: jump and the shockwave passes under you.
 
 @export_group("Shield brute")
-@export var walk_speed := 3.0
-@export var turn_speed := 1.6           ## slow on purpose: dash past it and you're behind it
-@export var shield_cover := 0.35        ## how wide the shield guards (dot with facing; lower = wider)
-@export var shield_damage_mult := 0.1   ## damage that still gets through the shield
-@export var shield_break_time := 6.0    ## a parried shot knocks the shield away this long
-@export var slam_mult := 1.5            ## slams hit harder
-@export var stagger_time := 1.5         ## after a slam: no turning, no stomp
-@export var stomp_range := 5.0
-@export var stomp_windup := 0.9
-@export var stomp_radius := 5.5
-@export var stomp_damage := 25.0
-@export var stomp_cooldown := 2.5
+@export var walk_speed := 3.0   ## how fast the shield brute walks, in m/s
+@export var turn_speed := 1.6           ## how fast it turns to face you (slow on purpose, so dashing past puts you behind it)
+@export var shield_cover := 0.35        ## how wide its shield protects: lower = wider
+@export var shield_damage_mult := 0.1   ## how much damage gets through the shield (0.1 = 10%)
+@export var shield_break_time := 6.0    ## a parried shot knocks its shield away for this many seconds
+@export var slam_mult := 1.5            ## how much harder your slams hit it (1.5 = 50% more)
+@export var stagger_time := 1.5         ## after you slam it, it can't turn or stomp for this many seconds
+@export var stomp_range := 5.0   ## it stomps when you're within this many metres
+@export var stomp_windup := 0.9   ## seconds it lifts its foot before stomping
+@export var stomp_radius := 5.5   ## the stomp hits within this many metres
+@export var stomp_damage := 25.0   ## damage of the stomp
+@export var stomp_cooldown := 2.5   ## seconds between stomps
 
 enum S { IDLE, WALK, WINDUP, STAGGER }
 var state := S.IDLE
