@@ -2368,6 +2368,12 @@ func _codex_checks() -> void:
 		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
 	_check("codex: guns and controller pages", titles.has("Guns") and titles.has("Controller"))
+	var no_title := []
+	var RunUI = load("res://scripts/ui/run_ui.gd")
+	for b in Modes.boss_names():
+		if RunUI.death_title(b) == "YOU DIED":
+			no_title.append(b)
+	_check("death screen: every boss has its own line", no_title.is_empty() and RunUI.death_title("") == "YOU DIED", no_title)
 	var lab = root.get_node("Lab")
 	_check("stats overlay hides under the codex", not lab.stats_wanted())
 	_check("lab: knobs explain themselves (from the code's ## comment)",

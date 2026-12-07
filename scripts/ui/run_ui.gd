@@ -126,7 +126,7 @@ func _draw() -> void:
 	if _run.state == Run.State.WON or _run.state == Run.State.LOST:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35 if not _run.end_summary else 0.55))
 		var won := _run.state == Run.State.WON
-		var title: String = "%s DOWN!" % _run.boss_label() if won else "YOU DIED"
+		var title: String = "%s DOWN!" % _run.boss_label() if won else death_title(_run.boss_label())
 		var col := Color(1.0, 0.85, 0.3) if won else Color(1.0, 0.35, 0.45)
 		var top := size.y * (0.2 if _run.end_summary else 0.38)
 		_text_c(font, Vector2(cx, top), title, 46 if _run.end_summary else 72, col)
@@ -379,3 +379,13 @@ func _draw_timeline(font: Font, r: Rect2) -> void:
 		lx -= 12.0
 	var hint := "white = you got hit, green = dodged"
 	_text(font, Vector2(r.position.x - 14.0 - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, r.end.y + 15.0), hint, 12, Color(1, 1, 1, 0.6))
+
+
+## The death screen's headline: each boss gets its own.
+const DEATH_TITLES := {
+	"BONK": "YOU GOT BONKED", "SPINDL": "YOU GOT SPUN", "MOLTO": "YOU GOT MELTED",
+	"GLOOP": "YOU GOT GLOOPED", "PIQUE": "YOU GOT PIQUED",
+}
+
+static func death_title(boss: String) -> String:
+	return DEATH_TITLES.get(boss.to_upper(), "YOU DIED")
