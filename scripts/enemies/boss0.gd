@@ -232,9 +232,8 @@ func _check_charge_hit() -> void:
 	var d := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z)
 	if d.length() < BODY_RADIUS + 0.6 and p.global_position.y < global_position.y + 4.0:
 		_charge_hit = true
-		p.call("take_hit", charge_damage, _charge_dir, "bonk charge")
-		var pv: Vector3 = p.get("velocity")
-		p.set("velocity", pv + _charge_dir * charge_knockback + Vector3.UP * 5.0)
+		p.take_hit(charge_damage, _charge_dir, "bonk charge")
+		p.velocity += _charge_dir * charge_knockback + Vector3.UP * 5.0
 
 
 func _end_charge(hit_wall: bool) -> void:

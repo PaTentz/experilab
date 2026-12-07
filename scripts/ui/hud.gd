@@ -593,10 +593,10 @@ func _draw_indicators() -> void:
 
 ## MOLTO: the floor under you is heating up (1) or is lava (2).
 func _draw_lava_warning() -> void:
-	var lava := get_tree().get_first_node_in_group("lava")
+	var lava := get_tree().get_first_node_in_group("lava") as LavaFloor
 	if lava == null:
 		return
-	var danger: int = lava.call("danger_under_player")
+	var danger := lava.danger_under_player()
 	if danger == 0:
 		return
 	var blink := fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6

@@ -34,10 +34,8 @@ func _process(delta: float) -> void:
 func _boss_frac() -> float:
 	if _run.boss == null or not is_instance_valid(_run.boss):
 		return 0.0
-	var h: Node = _run.boss.get_node_or_null("HealthComponent")
-	if h == null:
-		return 0.0
-	return clampf(float(h.get("health")) / maxf(float(h.get("max_health")), 1.0), 0.0, 1.0)
+	var h := _run.boss.health
+	return clampf(h.health / maxf(h.max_health, 1.0), 0.0, 1.0)
 
 
 func _draw() -> void:
@@ -51,29 +49,30 @@ func _draw() -> void:
 	var bar := Rect2(cx - w * 0.5, 34.0, w, 14.0)
 	draw_rect(bar.grow(3.0), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _chip, bar.size.y)), Color(1, 1, 1, 0.85))
-	var phase2 := int(_run.boss.get("phase")) == 2 if _run.boss != null else false
+	var boss: BossBase = _run.boss if _run.boss != null and is_instance_valid(_run.boss) else null
+	var phase2 := boss != null and boss.phase == 2
 	var fill := Color(1.0, 0.3, 0.45) if phase2 else Color(0.7, 0.4, 1.0)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _shown_frac, bar.size.y)), fill)
-	if _run.boss != null:
-		var mark_x := bar.position.x + bar.size.x * float(_run.boss.get("phase2_at"))
+	if boss != null:
+		var mark_x := bar.position.x + bar.size.x * boss.phase2_at
 		draw_line(Vector2(mark_x, bar.position.y - 4), Vector2(mark_x, bar.end.y + 4), Color(1, 1, 1, 0.9), 2.0)
 	_text(font, Vector2(bar.position.x, bar.position.y - 8), _run.boss_label(), 18, Color(1, 1, 1, 0.95))
-	if _run.boss != null and _run.boss.has_method("practice_name") and _run.boss.call("practice_name") != &"":
+	if boss != null and boss.practice_name() != &"":
 		var nw := font.get_string_size(_run.boss_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		_text(font, Vector2(bar.position.x + nw + 14.0, bar.position.y - 8), "practice: %s" % _run.boss.call("practice_name"), 14, Color(0.4, 0.95, 1.0, 0.95))
-	if _run.boss != null and bool(_run.boss.get("stunned")):
-		var left: float = _run.boss.call("stun_left")
+		_text(font, Vector2(bar.position.x + nw + 14.0, bar.position.y - 8), "practice: %s" % boss.practice_name(), 14, Color(0.4, 0.95, 1.0, 0.95))
+	if boss != null and boss.stunned:
+		var left := boss.stun_left()
 		var yellow := Color(1.0, 0.85, 0.15)
-		if bool(_run.boss.get("stun_bar")):
+		if boss.stun_bar:
 			var sb := Rect2(bar.position.x, bar.end.y + 5.0, bar.size.x * left, 7.0)
 			draw_rect(sb, yellow)
-		var msg := String(_run.boss.get("stun_message"))
+		var msg := boss.stun_message
 		var mw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var blink := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.02)
 		_text(font, Vector2(bar.end.x - mw, bar.position.y - 8), msg, 18, Color(yellow, blink))
-	elif _run.boss != null and _run.boss.has_method("shell_state"):
+	elif boss != null and not boss.shell_state().is_empty():
 		# Armored boss: one pip per crack needed, filled as parried shots crack it.
-		var sh: Array = _run.boss.call("shell_state")
+		var sh := boss.shell_state()
 		var needed := int(sh[1])
 		var r := 6.0
 		var x := bar.end.x - r
@@ -84,13 +83,13 @@ func _draw() -> void:
 		var lbl := "SHELL — PARRY TO CRACK"
 		var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		_text(font, Vector2(x - float(needed - 1) * (r * 2.0 + 6.0) - r - 10.0 - lw, bar.position.y - 8), lbl, 14, Color(0.75, 0.95, 1.0, 0.9))
-	elif _run.boss != null and _run.boss.has_method("status_text"):
-		var st := String(_run.boss.call("status_text"))
+	elif boss != null and boss.status_text() != "":
+		var st := boss.status_text()
 		var stw := font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		_text(font, Vector2(bar.end.x - stw, bar.position.y - 8), st, 16, Color(0.6, 1.0, 0.6, 0.95))
 	# Posture (the Duelist): grows from the middle out, orange -> red as it nears a break.
-	if _run.boss != null and _run.boss.has_method("posture_state") and not bool(_run.boss.get("stunned")):
-		var ps: Array = _run.boss.call("posture_state")
+	if boss != null and not boss.stunned and not boss.posture_state().is_empty():
+		var ps := boss.posture_state()
 		var pf := clampf(float(ps[0]) / maxf(float(ps[1]), 1.0), 0.0, 1.0)
 		var pw := bar.size.x * 0.6
 		var pb := Rect2(cx - pw * 0.5, bar.end.y + 6.0, pw, 6.0)
@@ -98,7 +97,7 @@ func _draw() -> void:
 		if pf > 0.0:
 			var pc := Color(1.0, 0.75, 0.2).lerp(Color(1.0, 0.2, 0.15), pf)
 			draw_rect(Rect2(cx - pw * 0.5 * pf, pb.position.y, pw * pf, pb.size.y), pc)
-		if bool(_run.boss.call("is_open")):
+		if boss.is_open():
 			_text(font, Vector2(pb.end.x + 10.0, pb.end.y + 3.0), "OPEN!", 14, Color(1.0, 0.9, 0.4, 0.95))
 
 	# --- clock (the end screen has its own time line)

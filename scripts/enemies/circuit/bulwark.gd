@@ -109,17 +109,17 @@ func _think(delta: float) -> void:
 func _stomp() -> void:
 	Fx.shockwave(global_position + Vector3.UP * 0.05, stomp_radius, Color(1.0, 0.6, 0.25))
 	Fx.shake(0.3)
-	var p := player as CharacterBody3D
+	var p := player
 	var d := p.global_position - global_position
 	if Vector2(d.x, d.z).length() < stomp_radius and absf(d.y) < 0.6 and p.is_on_floor():
-		p.call("take_hit", stomp_damage, Vector3(d.x, 0, d.z).normalized(), "shield brute")
+		p.take_hit(stomp_damage, Vector3(d.x, 0, d.z).normalized(), "shield brute")
 
 
 func take_hit(amount: float, at: Vector3) -> HitResult:
 	if health.is_dead:
 		return HitResult.new()
 	aggro = true
-	var slam := player != null and int(player.get("last_slam_frame")) == Engine.get_physics_frames()
+	var slam := player != null and player.last_slam_frame == Engine.get_physics_frames()
 	if slam:
 		var r := super.take_hit(amount * slam_mult, at)
 		state = S.STAGGER

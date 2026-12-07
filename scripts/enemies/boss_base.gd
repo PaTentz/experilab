@@ -179,8 +179,8 @@ func _speed() -> float:
 	return phase2_speed if phase == 2 else 1.0
 
 
-func _player() -> Node3D:
-	return get_tree().get_first_node_in_group("player") as Node3D
+func _player() -> Player:
+	return get_tree().get_first_node_in_group("player") as Player
 
 
 func _flat_to_player() -> Vector3:
@@ -329,6 +329,28 @@ func stun_left() -> float:
 	if not stunned:
 		return 0.0
 	return clampf(1.0 - _t / maxf(stun_time, 0.01), 0.0, 1.0)
+
+
+# ---------------------------------------------------------------- run UI (a boss overrides what it shows)
+
+## [cracks, needed] for shell pips under the boss bar; [] = no shell (SPINDL has one).
+func shell_state() -> Array:
+	return []
+
+
+## A line next to the boss bar; "" = none (GLOOP counts its blobs).
+func status_text() -> String:
+	return ""
+
+
+## [posture, max] for the posture bar; [] = no posture (PIQUE has one).
+func posture_state() -> Array:
+	return []
+
+
+## Open to a punish right now (shown next to the posture bar).
+func is_open() -> bool:
+	return false
 
 
 func _stun_fx(on: bool) -> void:

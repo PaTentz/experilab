@@ -256,9 +256,9 @@ func _recover_enter() -> void:
 	_recover_len = recover_time * randf_range(0.6, 1.3)
 	if not _souls_applied and souls_rules_fight and active:
 		var p := _player()
-		if p != null and "souls_rules" in p:
-			p.set("souls_rules", true)
-			p.set("heals_left", int(p.get("heals")))
+		if p != null:
+			p.souls_rules = true
+			p.heals_left = p.heals
 			_souls_applied = true
 
 
@@ -293,7 +293,7 @@ func _recover_update(delta: float) -> void:
 		_go(&"idle")
 		return
 	var p := _player()
-	if punish_heals and p != null and p.has_method("is_healing") and bool(p.call("is_healing")) and _t > 0.15:
+	if punish_heals and p != null and p.is_healing() and _t > 0.15:
 		_log("heal_punished")
 		_go(&"daggers" if dist > 14.0 else &"lunge")
 		return
@@ -448,17 +448,17 @@ func _player_countering() -> bool:
 	var p := _player()
 	if p == null:
 		return false
-	var cam: Node3D = p.get("camera")
+	var cam := p.camera
 	var to := (Combat.center(self) - cam.global_position).normalized()
 	var facing := to.dot(-cam.global_basis.z)
-	var melee: Node = p.get("melee")
-	if melee != null and bool(melee.get("enabled")) and float(melee.get("since_punch")) <= counter_window \
-			and facing >= float(melee.get("cone")) * 0.8:
+	var melee := p.melee
+	if melee != null and melee.enabled and melee.since_punch <= counter_window \
+			and facing >= melee.cone * 0.8:
 		return true
 	# A sword slash counts as a punch (its cut is wider, so its own arc decides).
-	var sword: Node = p.get("sword")
-	return sword != null and bool(sword.call("in_hand")) and float(sword.get("since_swing")) <= counter_window \
-		and facing >= maxf(float(sword.get("arc")), 0.3)
+	var sword := p.sword
+	return sword != null and sword.in_hand() and sword.since_swing <= counter_window \
+		and facing >= maxf(sword.arc, 0.3)
 
 
 func _countered() -> void:
@@ -471,7 +471,7 @@ func _countered() -> void:
 	Fx.impact(_blade_tip(), Color(0.7, 1.0, 1.0), 2.5)
 	var p := _player()
 	if p != null:
-		p.call("launch", -_dir * 6.0 + Vector3.UP * 3.0)   # small shove back
+		p.launch(-_dir * 6.0 + Vector3.UP * 3.0)   # small shove back
 	_go(&"staggered")
 	_add_posture(posture_counter)
 
@@ -937,15 +937,15 @@ func _hit_player(dmg: float, dir: Vector3, source: String) -> bool:
 	var p := _player()
 	if p == null:
 		return false
-	var before := float(p.get("health"))
-	p.call("take_hit", dmg, dir, source)
-	return float(p.get("health")) < before
+	var before := p.health
+	p.take_hit(dmg, dir, source)
+	return p.health < before
 
 
 func _knock(v: Vector3) -> void:
 	var p := _player()
-	if p != null and p.has_method("launch"):
-		p.call("launch", v)
+	if p != null:
+		p.launch(v)
 
 
 # ---------------------------------------------------------------- visuals

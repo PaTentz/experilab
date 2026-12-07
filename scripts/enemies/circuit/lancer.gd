@@ -99,7 +99,7 @@ func _fire() -> void:
 	if not hit.is_empty():
 		end = hit["position"]
 		if hit["collider"] == player:
-			player.call("take_hit", damage, dir, "sniper")
+			player.take_hit(damage, dir, "sniper")
 		else:
 			Fx.impact(end, Color(1.0, 0.4, 0.5), 1.6)
 	_draw_beam(end, 0.14, Color(1.0, 0.9, 0.95, 1.0), true)

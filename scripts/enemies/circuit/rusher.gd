@@ -83,7 +83,7 @@ func _think(delta: float) -> void:
 				var d := player.global_position - global_position
 				if Vector2(d.x, d.z).length() < body_radius + 1.0 and absf(d.y) < 1.6:
 					_hit_done = true
-					player.call("take_hit", damage, _lunge_dir, "charger")
+					player.take_hit(damage, _lunge_dir, "charger")
 			if _t <= 0.0:
 				state = S.RECOVER
 				_t = recover

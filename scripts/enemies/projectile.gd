@@ -98,18 +98,18 @@ func _physics_process(delta: float) -> void:
 					result = t.call("take_parry_hit", damage, hit_at, 2 if gold else 1)
 				else:
 					result = t.call("take_hit", damage, hit_at)
-				var player := get_tree().get_first_node_in_group("player")
+				var player := get_tree().get_first_node_in_group("player") as Player
 				if player != null and result.damage > 0.0:
 					player.emit_signal("hit_confirmed", result)
 				_explode(hit_at, 1.6)
 				return
 	else:
 		Combat.zone_sphere(to, radius)
-		var player := get_tree().get_first_node_in_group("player") as Node3D
+		var player := get_tree().get_first_node_in_group("player") as Player
 		if player != null:
 			var feet := player.global_position
 			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
-				player.call("take_hit", damage, velocity.normalized(), _source_label())
+				player.take_hit(damage, velocity.normalized(), _source_label())
 				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
 				return
 

@@ -271,7 +271,7 @@ func _spit_volley() -> void:
 func _check_vents() -> void:
 	if _vent_cd > 0.0:
 		return
-	var p := _player() as CharacterBody3D
+	var p := _player()
 	if p == null:
 		return
 	for v in vents:
@@ -282,18 +282,15 @@ func _check_vents() -> void:
 
 
 ## Throw the player from a vent so they peak right over the crater.
-func _launch_from(v: Node3D, p: CharacterBody3D) -> void:
+func _launch_from(v: Node3D, p: Player) -> void:
 	_vent_cd = vent_cooldown
 	_launched_t = 0.0
-	var g: float = p.get("gravity") if p.get("gravity") != null else 24.0
+	var g := p.gravity
 	var t_peak := vent_launch / g
 	var to := global_position - p.global_position
 	to.y = 0.0
 	var vel := to / t_peak + Vector3.UP * vent_launch
-	if p.has_method("launch"):
-		p.call("launch", vel)
-	else:
-		p.velocity = vel
+	p.launch(vel)
 	cue.emit(&"vent")
 	Fx.shockwave(v.global_position + Vector3.UP * 0.05, 2.5, Color(1.0, 0.9, 0.8))
 	for i in 2:
@@ -312,17 +309,16 @@ func _check_top() -> void:
 	if stunned or _burp_cd > 0.0:
 		return
 	Combat.zone_cylinder(global_position, TOP_RADIUS + 1.0, global_position.y + TOP - 0.6, global_position.y + TOP + 1.2)
-	var p := _player() as CharacterBody3D
+	var p := _player()
 	if p == null or not p.is_on_floor() or not _on_top(p):
 		return
-	if bool(p.get("slamming")):   # a slam landing resolves on the player's next tick: let it
+	if p.slamming:   # a slam landing resolves on the player's next tick: let it
 		return
 	_burp_cd = 0.8
 	var out := Vector3(p.global_position.x - global_position.x, 0.0, p.global_position.z - global_position.z)
 	out = out.normalized() if out.length_squared() > 0.01 else Vector3.BACK
-	p.call("take_hit", burp_damage, out, "molto burp")
-	if p.has_method("launch"):
-		p.call("launch", out * burp_push + Vector3.UP * 9.0)
+	p.take_hit(burp_damage, out, "molto burp")
+	p.launch(out * burp_push + Vector3.UP * 9.0)
 	cue.emit(&"burp")
 	Fx.kill_burst(global_position + Vector3.UP * (TOP + 0.5), Color(1.0, 0.45, 0.1))
 	if _launched_t < 3.0:

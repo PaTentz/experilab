@@ -330,88 +330,84 @@ func _mix_layer(buf: PackedFloat32Array, l: Dictionary) -> void:
 func _bind() -> void:
 	if is_instance_valid(_bound_player):
 		return
-	var player := get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null:
 		return
 	_bound_player = player
-	player.connect("jumped", func() -> void: play("jump"))
-	if player.has_signal("double_jumped"):
-		player.connect("double_jumped", func() -> void: play("jump", null, 0.8, 1.45))
-	player.connect("dashed", func() -> void: play("dash"))
-	if player.has_signal("mantled"):
-		player.connect("mantled", func() -> void:
-			if bool(player.get("mantle_feel")):
-				play("mantle"))
-	if player.has_signal("perfect_dodged"):
-		player.connect("perfect_dodged", func() -> void: play("perfect_dodge"))
-	player.connect("landed", func(fall: float) -> void:
+	player.jumped.connect(func() -> void: play("jump"))
+	player.double_jumped.connect(func() -> void: play("jump", null, 0.8, 1.45))
+	player.dashed.connect(func() -> void: play("dash"))
+	player.mantled.connect(func() -> void:
+		if player.mantle_feel:
+			play("mantle"))
+	player.perfect_dodged.connect(func() -> void: play("perfect_dodge"))
+	player.landed.connect(func(fall: float) -> void:
 		if fall > 6.0:
 			play("land", null, clampf(fall / 20.0, 0.3, 1.0)))
-	player.connect("slammed", func(_fall: float) -> void: play("slam"))
-	player.connect("hurt", func(_a: float) -> void: play("hurt"))
-	player.connect("died", func() -> void: play("death"))
-	player.connect("hit_confirmed", _on_hit)
-	var gun: Node = player.get("gun")
+	player.slammed.connect(func(_fall: float) -> void: play("slam"))
+	player.hurt.connect(func(_a: float) -> void: play("hurt"))
+	player.died.connect(func() -> void: play("death"))
+	player.hit_confirmed.connect(_on_hit)
+	var gun := player.gun
 	if gun != null:
-		gun.connect("fired", func() -> void: _on_fired(gun))
-		if gun.has_signal("charge_started"):   # rail: a hum that climbs with the charge, a ping when full
-			gun.connect("charge_started", func() -> void:
-				play("rail_charge", null, 1.0, 0.8 / maxf(float(gun.get("stats").charge_time), 0.05)))
-			gun.connect("charge_full", func() -> void: play("rail_ready"))
-			gun.connect("charge_ended", func() -> void: stop("rail_charge"))
-		gun.connect("hit_confirmed", _on_hit)
-		gun.connect("reload_started", func() -> void: play("reload"))
-		gun.connect("reloaded", func(perfect: bool) -> void: play("perfect" if perfect else "reloaded"))
-		if gun.has_signal("jammed"):
-			gun.connect("jammed", func() -> void: play("jam"))
-	var melee: Node = player.get("melee")
+		gun.fired.connect(func() -> void: _on_fired(gun))
+		# rail: a hum that climbs with the charge, a ping when full
+		gun.charge_started.connect(func() -> void:
+			play("rail_charge", null, 1.0, 0.8 / maxf(gun.stats.charge_time, 0.05)))
+		gun.charge_full.connect(func() -> void: play("rail_ready"))
+		gun.charge_ended.connect(func() -> void: stop("rail_charge"))
+		gun.hit_confirmed.connect(_on_hit)
+		gun.reload_started.connect(func() -> void: play("reload"))
+		gun.reloaded.connect(func(perfect: bool) -> void: play("perfect" if perfect else "reloaded"))
+		gun.jammed.connect(func() -> void: play("jam"))
+	var melee := player.melee
 	if melee != null:
-		melee.connect("punched", func() -> void: play("punch"))
-		melee.connect("parried", func(_n: int) -> void: play("parry"))
-		melee.connect("hook_punched", func() -> void: play("slam"))
-	var sword: Node = player.get("sword")
+		melee.punched.connect(func() -> void: play("punch"))
+		melee.parried.connect(func(_n: int) -> void: play("parry"))
+		melee.hook_punched.connect(func() -> void: play("slam"))
+	var sword := player.sword
 	if sword != null:   # whoosh pitched by your speed (faster = lower, heavier), a meaty hit, metal on walls
-		sword.connect("swung", func(_step: int, power: float) -> void:
-			var big := bool(sword.call("is_big"))
-			play("swing_big" if big else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
-		sword.connect("slashed", func(_r: HitResult) -> void: play("sword_hit"))
-		sword.connect("clanged", func() -> void: play("sword_clang"))
-		sword.connect("guard_raised", func() -> void: play("guard_up"))
-		sword.connect("deflected", func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
-		sword.connect("blocked", func(perfect: bool) -> void: play("parry" if perfect else "block"))
-	var hook: Node = player.get("grapple")
+		sword.swung.connect(func(_step: int, power: float) -> void:
+			play("swing_big" if sword.is_big() else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
+		sword.slashed.connect(func(_r: HitResult) -> void: play("sword_hit"))
+		sword.clanged.connect(func() -> void: play("sword_clang"))
+		sword.guard_raised.connect(func() -> void: play("guard_up"))
+		sword.deflected.connect(func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
+		sword.blocked.connect(func(perfect: bool) -> void: play("parry" if perfect else "block"))
+	var hook := player.grapple
 	if hook != null:
-		hook.connect("fired", func() -> void: play("hook_fire"))
-		hook.connect("attached", func(_d: float) -> void: play("hook_hit"))
-		hook.connect("released", func() -> void: play("hook_release"))
-	_bound_boss = get_tree().get_first_node_in_group("boss")
-	if _bound_boss != null:
-		var b := _bound_boss as Node3D
-		b.connect("attack_started", func(a: StringName) -> void:
+		hook.fired.connect(func() -> void: play("hook_fire"))
+		hook.attached.connect(func(_d: float) -> void: play("hook_hit"))
+		hook.released.connect(func() -> void: play("hook_release"))
+	var b := get_tree().get_first_node_in_group("boss") as BossBase
+	_bound_boss = b
+	if b != null:
+		b.attack_started.connect(func(a: StringName) -> void:
 			if ATTACK_SOUND.has(a):
 				play(ATTACK_SOUND[a], b.global_position))
-		b.connect("cue", func(c: StringName) -> void: play(String(c), b.global_position))
-		b.connect("phase_changed", func(_p: int) -> void: play("phase2", b.global_position))
-		b.connect("defeated", func() -> void: play("boss_death"))
-	_bound_run = get_tree().get_first_node_in_group("run")
-	if _bound_run != null:
-		_bound_run.connect("countdown_tick", func(n: int) -> void: play("go" if n <= 0 else "beep"))
-		_bound_run.connect("state_changed", func(s: int) -> void:
-			if s == 3:
+		b.cue.connect(func(c: StringName) -> void: play(String(c), b.global_position))
+		b.phase_changed.connect(func(_p: int) -> void: play("phase2", b.global_position))
+		b.defeated.connect(func() -> void: play("boss_death"))
+	var run := get_tree().get_first_node_in_group("run") as Run
+	_bound_run = run
+	if run != null:
+		run.countdown_tick.connect(func(n: int) -> void: play("go" if n <= 0 else "beep"))
+		run.state_changed.connect(func(s: int) -> void:
+			if s == Run.State.WON:
 				play("win")
-			elif s == 4:
+			elif s == Run.State.LOST:
 				play("lose"))
 
 
 ## Each gun its own bang: the shotgun booms then racks the pump, the rail cracks
 ## (a weak, early release is quieter and thinner).
-func _on_fired(gun: Node) -> void:
-	match int(gun.get("weapon")):
-		1:
+func _on_fired(gun: Gun) -> void:
+	match gun.weapon:
+		Gun.SHOTGUN:
 			play("shotgun")
 			play("pump")
-		2:
-			var c := float(gun.get("charge"))
+		Gun.RAIL:
+			var c := gun.charge
 			play("rail", null, lerpf(0.55, 1.0, c), lerpf(1.3, 1.0, c))
 		_:
 			play("shot")

@@ -124,7 +124,7 @@ func rate() -> float:
 	return _speed()
 
 
-func player_node() -> Node3D:
+func player_node() -> Player:
 	return _player()
 
 
@@ -305,16 +305,15 @@ func blob_landed(b: GloopBlob, kind: StringName) -> void:
 	cue.emit(&"boss_land" if kind == &"stomp" else &"squish")
 	Fx.shockwave(b.global_position + Vector3.UP * 0.05, b.radius + 1.0, Color(0.5, 1.0, 0.55))
 	Combat.zone_cylinder(b.global_position, b.radius + 0.7, b.global_position.y - 0.5, b.global_position.y + b.radius * 1.6, Combat.ZONE_HOLD)
-	var p := _player() as CharacterBody3D
+	var p := _player()
 	if p != null:
 		var to := p.global_position - b.global_position
 		var flat := Vector2(to.x, to.z).length()
 		if flat < b.radius + 0.7 and to.y < b.radius * 1.6 and to.y > -0.5:
 			var out := Vector3(to.x, 0.0, to.z)
 			out = out.normalized() if out.length_squared() > 0.01 else Vector3.BACK
-			p.call("take_hit", squash_damage * pow(0.7, b.tier), out, "gloop squash")
-			if p.has_method("launch"):
-				p.call("launch", out * squash_push + Vector3.UP * 6.0)
+			p.take_hit(squash_damage * pow(0.7, b.tier), out, "gloop squash")
+			p.launch(out * squash_push + Vector3.UP * 6.0)
 	if kind == &"stomp":
 		Fx.shake(0.6)
 		var r := ShockRing.new()

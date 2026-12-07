@@ -197,9 +197,9 @@ func cmd_timescale(scale: float) -> void:
 
 
 func cmd_respawn() -> void:
-	var p := get_tree().get_first_node_in_group("player")
+	var p := get_tree().get_first_node_in_group("player") as Player
 	if p != null:
-		p.call("respawn")
+		p.respawn()
 
 
 func cmd_kill_all() -> void:
@@ -256,32 +256,31 @@ func cmd_lab() -> void:
 
 
 func cmd_boss(what: String, value: String = "") -> void:
-	var boss := get_tree().get_first_node_in_group("boss")
+	var boss := get_tree().get_first_node_in_group("boss") as BossBase
 	if boss == null:
 		_err("No boss in this scene")
 		return
 	match what:
 		"on", "off":
-			boss.set("active", what == "on")
+			boss.active = what == "on"
 			_out("Boss AI %s" % what)
 		"hp":
-			var h: Node = boss.get_node("HealthComponent")
 			var pct := clampf(value.to_float(), 1.0, 100.0)
-			h.set("health", float(h.get("max_health")) * pct / 100.0)
+			boss.health.health = boss.health.max_health * pct / 100.0
 			_out("Boss health %d%%" % int(pct))
 		_:
-			var attacks: Array = Array(boss.call("attack_names")).map(func(a: StringName) -> String: return String(a))
+			var attacks: Array = boss.attack_names().map(func(a: StringName) -> String: return String(a))
 			if what in attacks:
-				boss.call("force_attack", StringName(what))
+				boss.force_attack(StringName(what))
 				_out("Boss: %s" % what)
 			else:
 				_err("Use: boss <%s> | on | off | hp <percent>" % " | ".join(attacks))
 
 
 func cmd_restart() -> void:
-	var run := get_tree().get_first_node_in_group("run")
+	var run := get_tree().get_first_node_in_group("run") as Run
 	if run != null:
-		run.call("restart")
+		run.restart()
 	else:
 		Transition.reload()
 
@@ -305,9 +304,9 @@ func cmd_mode(what: String) -> void:
 
 func _boss_tokens() -> Array:
 	var out: Array = ["on", "off", "hp"]
-	var boss := get_tree().get_first_node_in_group("boss")
+	var boss := get_tree().get_first_node_in_group("boss") as BossBase
 	if boss != null:
-		for a: StringName in boss.call("attack_names"):
+		for a: StringName in boss.attack_names():
 			out.append(String(a))
 	return out
 

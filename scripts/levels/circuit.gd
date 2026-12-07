@@ -23,7 +23,7 @@ var lava_damage := 12.0
 var lava_bounce := 10.0
 
 var _lava_cd := 0.0
-var _player: Node3D
+var _player: Player
 
 
 func _ready() -> void:
@@ -209,15 +209,15 @@ func _turret(at: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	_lava_cd -= delta
 	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
+		_player = get_tree().get_first_node_in_group("player") as Player
 		if _player == null:
 			return
 	var p := _player.global_position
 	if _lava_cd <= 0.0 and in_lava(p) and (_player as CharacterBody3D).is_on_floor():
 		_lava_cd = 0.4
-		_player.call("take_hit", lava_damage, Vector3.ZERO, "lava")
+		_player.take_hit(lava_damage, Vector3.ZERO, "lava")
 		var v: Vector3 = (_player as CharacterBody3D).velocity
-		_player.call("launch", Vector3(v.x, lava_bounce, v.z))
+		_player.launch(Vector3(v.x, lava_bounce, v.z))
 
 
 func in_lava(p: Vector3) -> bool:

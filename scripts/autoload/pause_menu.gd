@@ -144,9 +144,9 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 
 func _restart() -> void:
 	set_open(false)
-	var run := get_tree().get_first_node_in_group("run")
+	var run := get_tree().get_first_node_in_group("run") as Run
 	if run != null:
-		run.call("restart")
+		run.restart()
 	else:
 		Transition.reload()
 

@@ -204,7 +204,7 @@ func _ground(delta: float) -> void:
 	_hop_cd -= delta * gloop.rate()
 	if _hop_cd <= 0.0:
 		_hop_cd = gloop.hop_cooldown(tier) * randf_range(0.85, 1.15)
-		var lead := Vector3(p.get("velocity")) * 0.25
+		var lead := p.velocity * 0.25
 		lead.y = 0.0
 		hop_to(gloop.clamp_arena(p.global_position + lead), gloop.hop_air_time)
 

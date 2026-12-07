@@ -41,10 +41,10 @@ func _autoplay() -> void:
 			play.call_deferred(m)
 			var tree := get_tree()   # the menu is gone by then: hold the tree, not self
 			tree.create_timer(4.0).timeout.connect(func() -> void:
-				var run := tree.get_first_node_in_group("run")
-				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.get("mode") if run else "?", run.get("arena") if run else "?",
+				var run := tree.get_first_node_in_group("run") as Run
+				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.mode if run else "?", run.arena if run else "?",
 					tree.get_nodes_in_group("enemies").size(), tree.get_nodes_in_group("portals").size(),
-					run.call("boss_label") if run else "?"]))
+					run.boss_label() if run else "?"]))
 
 
 func _process(_delta: float) -> void:

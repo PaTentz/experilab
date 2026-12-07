@@ -22,7 +22,7 @@ var flying := false
 var gravity := 24.0
 
 var home := Vector3.ZERO
-var player: Node3D
+var player: Player
 var health: HealthComponent
 var aggro := false
 var sees := false                        ## line of sight to the player (checked a few times a second)
@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	if health.is_dead:
 		return
 	if player == null or not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player") as Node3D
+		player = get_tree().get_first_node_in_group("player") as Player
 		if player == null:
 			return
 	_see_t -= delta

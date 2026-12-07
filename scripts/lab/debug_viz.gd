@@ -196,7 +196,7 @@ func _mark(kind: StringName) -> void:
 
 
 func _record_timeline(delta: float) -> void:
-	var boss := get_tree().get_first_node_in_group("boss")
+	var boss := get_tree().get_first_node_in_group("boss") as BossBase
 	if boss != _tl_boss:
 		_tl_boss = boss
 		clear_timeline()
@@ -205,8 +205,8 @@ func _record_timeline(delta: float) -> void:
 	timeline_clock += delta
 	var danger := Combat.last_zone_tick > _tl_tick
 	_tl_tick = Engine.get_physics_frames()
-	var attack: StringName = boss.get("current_attack")
-	var state := StringName(boss.call("state_name"))
+	var attack := boss.current_attack
+	var state := boss.state_name()
 	var label := ""
 	if attack != _tl_attack:
 		_tl_attack = attack

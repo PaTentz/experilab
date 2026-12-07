@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		Combat.zone_ring(global_position, radius - width * 0.5 - 0.4, radius + width * 0.5 + 0.4, global_position.y - ring_below, global_position.y + height)
 	if _hit:
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null:
 		return
 	var flat := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
@@ -63,7 +63,7 @@ func _physics_process(delta: float) -> void:
 	var rising: bool = spare_rising and (player as CharacterBody3D).velocity.y > 0.5
 	if in_band and low and not rising:
 		_hit = true
-		player.call("take_hit", damage, Vector3(flat.x, 0.0, flat.y).normalized(), label)
+		player.take_hit(damage, Vector3(flat.x, 0.0, flat.y).normalized(), label)
 	elif not _passed and radius > flat.length() + width * 0.5 + 0.4:
 		_passed = true   # it went past you without a hit
 		Telemetry.log_event("ring_dodged", {"jumped": not (player as CharacterBody3D).is_on_floor()})

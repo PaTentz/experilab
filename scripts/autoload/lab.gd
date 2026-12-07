@@ -678,7 +678,7 @@ func _build_ui() -> void:
 			reset_section(s)))
 	row1.add_child(_button("Respawn", func() -> void:
 		if is_instance_valid(_player):
-			_player.call("respawn")))
+			(_player as Player).respawn()))
 
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
@@ -1269,17 +1269,17 @@ func _update_stats() -> void:
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 	if is_instance_valid(_player):
-		var p := _player
+		var p := _player as Player
 		var flags: Array[String] = []
 		for f: String in ["sprinting", "sliding", "crouching", "wallrunning"]:
 			if p.get(f):
 				flags.append(f)
-		if p.call("is_dashing"):
+		if p.is_dashing():
 			flags.append("dashing")
-		if not p.call("is_on_floor"):
+		if not p.is_on_floor():
 			flags.append("air")
 		text += "\nspeed %.1f   dash %.1f   time x%.2f\n%s" % [
-			p.call("get_horizontal_speed"), p.get("dash_charges"), Engine.time_scale, " ".join(flags)]
+			p.get_horizontal_speed(), p.dash_charges, Engine.time_scale, " ".join(flags)]
 	_stats_label.text = text
 	_panel_stats.text = text
 

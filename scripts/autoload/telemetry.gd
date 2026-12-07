@@ -29,8 +29,8 @@ var _t0 := 0
 var _sample_in := 0.0
 var _flush_in := 2.0
 var _player: Node
-var _boss: Node
-var _run: Node
+var _boss: BossBase
+var _run: Run
 var _run_stats := {}
 var _last_us := 0
 var _was_paused := false
@@ -101,7 +101,7 @@ func log_event(kind: String, data := {}) -> void:
 			return
 	var e := {"t": _now(), "ev": kind}
 	if _run != null and is_instance_valid(_run):
-		e["run_t"] = snappedf(float(_run.get("time")), 0.01)
+		e["run_t"] = snappedf(_run.time, 0.01)
 	e.merge(data)
 	_file.store_line(JSON.stringify(e))
 	if not kind in ["s", "hitch", "pause", "unpause"]:
@@ -190,10 +190,10 @@ func _sample() -> void:
 	if gun != null:
 		s["ammo"] = gun.get("ammo")
 	if _boss != null and is_instance_valid(_boss) and _boss.is_inside_tree():
-		s["b"] = _v((_boss as Node3D).global_position)
-		s["bst"] = String(_boss.call("state_name"))
-		s["bhp"] = roundi(float(_boss.get_node("HealthComponent").get("health")))
-		s["dist"] = snappedf((_boss as Node3D).global_position.distance_to(p.global_position), 0.1)
+		s["b"] = _v(_boss.global_position)
+		s["bst"] = String(_boss.state_name())
+		s["bhp"] = roundi(_boss.health.health)
+		s["dist"] = snappedf(_boss.global_position.distance_to(p.global_position), 0.1)
 	log_event("s", s)
 
 
@@ -206,8 +206,8 @@ func _bind() -> void:
 	_player = get_tree().get_first_node_in_group("player")
 	if _player == null:
 		return
-	_boss = get_tree().get_first_node_in_group("boss")
-	_run = get_tree().get_first_node_in_group("run")
+	_boss = get_tree().get_first_node_in_group("boss") as BossBase
+	_run = get_tree().get_first_node_in_group("run") as Run
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
 		"mode": Modes.key_of(Lab.scene_mode),
 		"arena": String(_run.get("arena")).to_lower() if _run != null else "?"})
@@ -280,17 +280,17 @@ func _bind() -> void:
 			if perfect:
 				log_event("perfect_guard", {"shots": 0}))
 	if _boss != null:
-		_boss.connect("attack_started", func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
-		_boss.connect("phase_changed", func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))
-		_boss.get_node("HealthComponent").connect("damaged", func(amount: float, _at: Vector3, crit: bool) -> void:
+		_boss.attack_started.connect(func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
+		_boss.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))
+		_boss.health.damaged.connect(func(amount: float, _at: Vector3, crit: bool) -> void:
 			_count("boss_dmg", amount)
-			if bool(_boss.get("stunned")):
+			if _boss.stunned:
 				_count("boss_dmg_while_stunned", amount)
 			if crit:
 				_count("boss_crit_hits"))
 	if _run != null:
-		_run.connect("state_changed", _on_run_state)
-		if int(_run.get("state")) == 1:   # countdown already started before we bound
+		_run.state_changed.connect(_on_run_state)
+		if _run.state == Run.State.WARMUP:   # countdown already started before we bound
 			_on_run_state(1)
 
 
@@ -299,15 +299,15 @@ func _on_run_state(s: int) -> void:
 		1:   # WARMUP
 			_run_stats = {}
 			log_event("run_start", {"tweaks": Lab._overrides,
-				"boss": _run.call("boss_label"), "best": _run.get("best")})
+				"boss": _run.boss_label(), "best": _run.best})
 		2:
 			log_event("fight")
 		3, 4:
 			var boss_hp := -1.0
 			if _boss != null and is_instance_valid(_boss):
-				boss_hp = float(_boss.get_node("HealthComponent").get("health"))
-			log_event("run_end", {"result": "won" if s == 3 else "lost", "time": snappedf(float(_run.get("time")), 0.01),
-				"boss_hp_left": maxi(roundi(boss_hp), 0), "new_best": _run.get("new_best"), "stats": _rounded(_run_stats)})
+				boss_hp = _boss.health.health
+			log_event("run_end", {"result": "won" if s == 3 else "lost", "time": snappedf(_run.time, 0.01),
+				"boss_hp_left": maxi(roundi(boss_hp), 0), "new_best": _run.new_best, "stats": _rounded(_run_stats)})
 			if _file != null:
 				_file.flush()
 

@@ -154,7 +154,7 @@ func busy() -> bool:
 
 ## 0 = fine, 1 = the floor under you is about to burn, 2 = it's lava (HUD warning).
 func danger_under_player() -> int:
-	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var p := get_tree().get_first_node_in_group("player") as Player
 	if p == null or p.global_position.y > 1.5:
 		return 0
 	return state(tile_at(p.global_position))
@@ -208,13 +208,13 @@ func _physics_process(delta: float) -> void:
 func _burn_player() -> void:
 	if _burn_cd > 0.0:
 		return
-	var p := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	var p := get_tree().get_first_node_in_group("player") as Player
 	if p == null or p.global_position.y > floor_height:
 		return
 	if state(tile_at(p.global_position)) != HOT:
 		return
 	_burn_cd = burn_cooldown
-	p.call("take_hit", damage, Vector3.ZERO, "lava")
+	p.take_hit(damage, Vector3.ZERO, "lava")
 	p.velocity.y = maxf(p.velocity.y, bounce)
 	Fx.kill_burst(p.global_position + Vector3.UP * 0.2, Color(1.0, 0.45, 0.1))
 	player_burned.emit()

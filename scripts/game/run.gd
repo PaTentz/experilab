@@ -32,8 +32,8 @@ var warmup_left := 0.0
 var best := -1.0           ## best time for this boss before this run
 var new_best := false
 var tweaked := false        ## the Lab changed the fight: this run can't set a best
-var boss: Node3D
-var player: Node3D
+var boss: BossBase
+var player: Player
 var stats := RunStats.new()   ## this run's numbers (end-of-run summary)
 
 var _end_t := 0.0
@@ -65,12 +65,12 @@ func _ready() -> void:
 
 
 func _setup() -> void:
-	boss = get_tree().get_first_node_in_group("boss") as Node3D
-	player = get_tree().get_first_node_in_group("player") as Node3D
+	boss = get_tree().get_first_node_in_group("boss") as BossBase
+	player = get_tree().get_first_node_in_group("player") as Player
 	if boss != null:
-		boss.connect("defeated", _on_boss_defeated)
+		boss.defeated.connect(_on_boss_defeated)
 	if player != null:
-		player.connect("died", _on_player_died)
+		player.died.connect(_on_player_died)
 	stats.bind(player, boss)
 	if trip:
 		_add_return_door()
@@ -91,7 +91,7 @@ func _exit_tree() -> void:
 
 
 func boss_label() -> String:
-	return String(boss.get("boss_name")) if boss != null else ""
+	return boss.boss_name if boss != null else ""
 
 
 # ---------------------------------------------------------------- flow
@@ -106,7 +106,7 @@ func start_warmup() -> void:
 	new_best = false
 	tweaked = false
 	if player != null:
-		player.set("respawn_on_death", false)
+		player.respawn_on_death = false
 	stats.reset()
 	_set_state(State.WARMUP)
 
@@ -114,7 +114,7 @@ func start_warmup() -> void:
 func start_fight() -> void:
 	_park_practice()
 	if boss != null:
-		boss.set("active", true)
+		boss.active = true
 	stats.counting(true)
 	_set_state(State.FIGHT)
 	countdown_tick.emit(0)
@@ -174,7 +174,7 @@ func _on_player_died() -> void:
 	if state != State.FIGHT and state != State.WARMUP:
 		return
 	if boss != null:
-		boss.set("active", false)
+		boss.active = false
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
 	_end(State.LOST)
 	if trip:   # died on a door trip: back to CIRCUIT after a moment
