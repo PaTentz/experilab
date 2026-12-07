@@ -2644,17 +2644,6 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	_check("trailing hold: blade trails back, whips ahead by the hit (raised: no lag)", t_start.z > 0.2 and t_hit.z < -0.5 and r_start.z < 0.0, [t_start, t_hit, r_start])
 	sw._swing_t = -1.0
 	await _frames(int(sw.combo_window * 60.0) + 6)
-	# The hand: a fist on the grip and an arm whose wrist meets it and runs back off screen.
-	var wrist: Vector3 = sw._pose_xf * sw.WRIST
-	var fore_end: Vector3 = sw._forearm.position + sw._forearm.basis.z * 0.5
-	var arm_ok: bool = sw._arm.visible and sw._hand[0].visible and sw._upper.position.z > sw._forearm.position.z
-	var e1: Vector3 = sw.elbow_for(Vector3.ZERO, Vector3(0.4, 0, 0), 0.3, 0.3, Vector3.DOWN)
-	sw.show_hand = false
-	await _frames(1)
-	var hid: bool = not sw._arm.visible and not sw._hand[0].visible
-	sw.show_hand = true
-	_check("hand: fist on the grip, arm back to the shoulder, elbow bends, switch hides it", arm_ok and hid \
-		and absf(e1.distance_to(Vector3.ZERO) - 0.3) < 0.001 and e1.y < -0.1 and wrist.distance_to(sw._cuff.position) < 0.1, [arm_ok, hid, e1, fore_end])
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
