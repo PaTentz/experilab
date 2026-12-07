@@ -130,7 +130,13 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export_enum("raised", "trailing") var hold := 1
 @export_range(0.0, 1.0) var whip := 1.0           ## trailing: how far the blade lags the fist before it snaps through (0 = none)
 @export_range(0.0, 60.0) var cross_lead := 30.0   ## snap: degrees the blade runs ahead of its hit line, so it crosses the crosshair lying across the screen (0 = pointing straight in, end-on)
-@export_range(0.0, 0.4) var coil := 0.14        ## snap: how far it pulls back past the start before the cut (share of the arc)
+## through: the hands carry the handle across the screen, passing the middle as the blade crosses
+## the crosshair (a real cut). pivot: the blade swings round a point by your right shoulder.
+## (The slide sweep and grapple strike keep the pivot.)
+@export_enum("pivot", "through") var cut_path := 1
+@export_range(0.1, 0.6) var hand_sweep := 0.34    ## through: metres the hands travel either side of the middle
+@export_range(0.0, 1.0) var tip_lead := 0.5      ## through: metres the tip aims ahead along the cut (the blade lies across the view, not end-on)
+@export_range(0.0, 0.4) var coil := 0.14       ## snap: how far it pulls back past the start before the cut (share of the arc)
 @export_range(0.0, 0.4) var hand_travel := 0.2    ## snap: metres the hand moves across your body during a cut
 @export_range(0.0, 1.0) var speed_swing := 1.0    ## your speed shapes the cut: wider arc, longer travel, more view roll at top speed (0 = same at any speed)
 @export var blade_drag := 0.04       ## seconds the blade slows going through a body (it bites, then tears free)
@@ -1199,6 +1205,8 @@ func _view_kick(cut: int) -> Vector3:
 ## Hand, blade direction and the way the edge moves, k (0..1, a little past 1 = follow-through)
 ## along cut `i` (0 / 1 combo, 2 overhead, 3 slide sweep, 4 dash cut).
 func _arc_pose(i: int, k: float) -> Array:
+	if cut_path == 1 and i in THROUGH_CUTS:
+		return _through_pose(i, k)
 	var fr := _cut_frame(i)
 	var f: Vector3 = fr[0]
 	var u: Vector3 = fr[1]
@@ -1219,6 +1227,44 @@ func _arc_pose(i: int, k: float) -> Array:
 		var w := smoothstep(_coil_k(), _arc_start(i) * 0.85, k)
 		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
 	return [hand, dir, motion]
+
+
+const THROUGH_CUTS := [0, 1, 2, 4, 6]   ## the cuts the hands carry across (not the sweep or the grapple strike)
+const THROUGH_MID := Vector3(0.05, -0.2, -0.42)   ## where the hands pass as the blade crosses the crosshair (below it)
+const THROUGH_TIP_DEPTH := -0.9                    ## the tip aims along the cut line this far out
+
+
+## A cut carried by the hands: the handle travels along the cut from the side it starts on,
+## through the middle (as the blade crosses the crosshair), out the far side; the hands bow
+## out in the middle. The blade aims from the hands at a point running along the cut line
+## further out (and a little ahead), so it fans through wider than the hands go.
+func _through_pose(i: int, k: float) -> Array:
+	var fr := _cut_frame(i)
+	var f: Vector3 = fr[0]
+	var u: Vector3 = fr[1]
+	var start := _arc_start(i)
+	var span := hand_sweep * (1.0 + 0.3 * speed_swing * _swing_heat)
+	var s := (start - k) * 2.0   # +0.9 at the start, 0 at the crosshair, about -1.1 at the end
+	var bow := sin(PI * clampf(k, 0.0, 1.0))
+	# An up-down cut comes down a little right of the crosshair, so the blade reads as a diagonal
+	# instead of pointing straight into the screen.
+	var side := Vector3(0.13, 0.0, 0.0) * absf(u.y)
+	var hand := THROUGH_MID + side + Vector3(0.0, cut_height, 0.0) + u * span * s + f * (0.09 * bow - 0.04)
+	# The tip runs along the cut line further out. Away from the crosshair it drops to where it
+	# sits level with the hands on screen: a tip twice as far out at the same height looks
+	# higher (it points up at the horizon), so the blade would stand up instead of lying across.
+	var tip := Vector3(0.0, cut_height, THROUGH_TIP_DEPTH) + u * (span * 2.2 * s - tip_lead)
+	# ...and comes in toward the hands' depth: the blade swings out to the side (a tip still
+	# far out lines up with your line of sight and the blade vanishes end-on).
+	tip.z = lerpf(tip.z, hand.z - 0.1, minf(absf(s), 1.0) * 0.75)
+	var level_y := hand.y * tip.z / minf(hand.z, -0.05)
+	tip.y = lerpf(tip.y, minf(tip.y, level_y), minf(absf(s), 1.0) * (1.0 - absf(u.y)))
+	var dir := (tip - hand).normalized()
+	if hold == 1 and whip > 0.0:   # the blade trails the hands, then whips round to the cut
+		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()
+		var w := smoothstep(_coil_k(), start * 0.85, k)
+		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
+	return [hand, dir, -u]
 
 
 ## A bright slash line across what the blade cut, along the cut (world-space axis).
