@@ -4,17 +4,6 @@ extends Control
 ## play mode and loads the game, exactly like the Lab's PLAY dropdown.
 
 const GAME := "res://scenes/main.tscn"
-## [label, note, Lab play_mode id, best-times key]. CIRCUIT first: it's the one to start with
-## (its doors lead to the bosses); then the bosses in the Lab's order.
-const FIGHTS := [
-	["CIRCUIT", "big arena, enemies, every move", 6, ""],
-	["BONK", "tutorial", 0, "BONK"],
-	["SPINDL", "parry boss", 2, "SPINDL"],
-	["MOLTO", "floor is lava", 3, "MOLTO"],
-	["GLOOP", "splitter", 4, "GLOOP"],
-	["PIQUE", "duelist, hard", 5, "PIQUE"],
-	["ARENA", "practice, no boss", 1, ""],
-]
 const BEST_PATH := "user://best_times.json"
 const GOLD := Color(1.0, 0.85, 0.3)
 const INK := Color(0.2, 0.05, 0.3)
@@ -123,9 +112,11 @@ func _build() -> void:
 	box.add_child(_label("choose an experiment", 14, Color(0.3, 0.95, 1.0, 0.9)))
 
 	var bests := _bests()
-	for f: Array in FIGHTS:
-		var best: String = _time(float(bests[f[3]])) if f[3] != "" and bests.has(f[3]) else ""
-		var b := _button("%s   ·   %s" % [f[0], f[1]], func() -> void: play(int(f[2])))
+	for m: Dictionary in Modes.menu_order():   # CIRCUIT first (its doors lead to the bosses), then the Lab order
+		var key := String(m["boss"])   # best times are kept per boss
+		var best: String = _time(float(bests[key])) if key != "" and bests.has(key) else ""
+		var id := int(m["id"])
+		var b := _button("%s   ·   %s" % [m["title"], m["note"]], func() -> void: play(id))
 		if best != "":
 			b.text += "      best " + best
 		box.add_child(b)

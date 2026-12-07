@@ -595,9 +595,11 @@ func _initialize() -> void:
 	await _crawl_checks(player)
 	await _crouch_checks(player)
 	await _jump_checks(player)
+	await _tick_checks(player)
 	await _souls_checks(player)
 	await _grapple_checks(player)
 	await _sword_checks(player)
+	_modes_checks(main)
 	await _boss_checks(main, player)
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
@@ -711,7 +713,7 @@ func _clear(group: String) -> void:
 
 # Boss 0: each attack does its job, weak spot crits, phase 2 at half, death.
 func _boss_checks(main, player) -> void:
-	var boss = main.get_node("Boss0")
+	var boss = main.get_tree().get_first_node_in_group("boss")
 	var b: Vector3 = boss.global_position
 	var home := b
 	player.invulnerable = false
@@ -813,7 +815,7 @@ func _boss_checks(main, player) -> void:
 # Run loop: countdown -> fight (practice stuff parked) -> lose on death; win on boss kill; restart.
 func _run_checks(main, player) -> void:
 	var run = main.get_node("Run")
-	var boss = main.get_node("Boss0")
+	var boss = main.get_tree().get_first_node_in_group("boss")
 	boss.health.revive()
 	boss.phase = 1
 	boss.force_attack(&"idle")
@@ -2098,13 +2100,90 @@ func _duelist_checks() -> void:
 	await _frames(3)
 
 
+# Tick-rate independence: the Lab lets physics run at 30-240 Hz, so moves must cover the
+# same ground at 120 Hz as at 60 (anything counting frames instead of seconds breaks here).
+# Same simulated time at each rate: jump peak, a short run, a dash.
+func _tick_checks(player) -> void:
+	var res := {}
+	for hz: int in [60, 120]:
+		Engine.physics_ticks_per_second = hz
+		var secs := func(s: float) -> int: return int(round(s * hz))
+		_put(player, Vector3(0, 1, 34))
+		player.rotation.y = 0.0
+		await _frames(secs.call(0.5))
+		var y0: float = player.global_position.y
+		var peak := y0
+		Input.action_press("jump")
+		for i in secs.call(0.9):
+			await physics_frame
+			if i == 1:
+				Input.action_release("jump")
+			peak = maxf(peak, player.global_position.y)
+		await _frames(secs.call(0.6))
+		_put(player, Vector3(0, 1, 34))
+		await _frames(secs.call(0.3))
+		var z0: float = player.global_position.z
+		Input.action_press("move_forward")
+		await _frames(secs.call(0.6))
+		Input.action_release("move_forward")
+		var run: float = z0 - player.global_position.z
+		_put(player, Vector3(0, 1, 34))
+		await _frames(secs.call(0.3))
+		z0 = player.global_position.z
+		Input.action_press("move_forward")
+		await physics_frame
+		Input.action_press("dash")
+		await physics_frame
+		Input.action_release("dash")
+		await _frames(secs.call(0.3))
+		Input.action_release("move_forward")
+		var dash: float = z0 - player.global_position.z
+		res[hz] = [peak - y0, run, dash]
+		_put(player, Vector3(0, 1, 34))
+		await _frames(secs.call(0.8))   # dash cooldown, stand still
+	Engine.physics_ticks_per_second = 60
+	var off := []
+	for i in 3:
+		var a: float = res[60][i]
+		var b: float = res[120][i]
+		if a < 0.5 or absf(b - a) / a > 0.06:
+			off.append(["jump", "run", "dash"][i])
+	_check("tick rate: jump, run and dash match at 60 and 120 Hz", off.is_empty(), [off, res])
+
+
+# Modes: the one list of ways to play. Ids are saved, so they must never move; every boss
+# entry's scene really is that boss; only the fought boss is in the scene.
+func _modes_checks(main) -> void:
+	var ids := {}
+	var bad := []
+	for m: Dictionary in Modes.LIST:
+		if ids.has(m["id"]):
+			bad.append("dup id %d" % m["id"])
+		ids[m["id"]] = true
+		if Modes.id_for_key(m["key"]) != m["id"]:
+			bad.append("key " + m["key"])
+		if m["boss"] != "":
+			var b = (load(m["scene"]) as PackedScene).instantiate()
+			if b.get("boss_name") != m["boss"]:
+				bad.append("%s scene is %s" % [m["boss"], b.get("boss_name")])
+			b.free()
+	_check("modes: ids unique, keys find them, each boss scene is that boss", bad.is_empty(), bad)
+	var consts: Dictionary = (Modes as Script).get_script_constant_map()
+	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "CIRCUIT": 6}
+	var moved := frozen.keys().filter(func(k: String) -> bool: return Run.Mode[k] != frozen[k] or consts.get(k) != frozen[k])
+	_check("modes: saved ids never move (Run.Mode = Modes)", moved.is_empty() and Run.Mode.size() == Modes.LIST.size(), moved)
+	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
+	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
+	_check("modes: PIQUE's door waits for the other four", Progress.PIQUE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.PIQUE_NEEDS)
+
+
 # Codex (Tab): every boss has a page, opens on the current boss, Esc goes back.
 func _codex_checks() -> void:
 	var codex = root.get_node("Codex")
 	var pause = root.get_node("Pause")
 	var titles: Array = codex.entry_titles()
 	var missing := []
-	for b in Run.MODE_BOSS.values():
+	for b in Modes.boss_names():
 		if not titles.has(b):
 			missing.append(b)
 	_check("codex: a page for every boss", missing.is_empty(), missing)

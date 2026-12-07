@@ -212,7 +212,7 @@ func sound_groups() -> Array:
 				own.append(sound)
 		out.append([CATEGORY_TITLE[cat], own])
 		if cat == "boss":
-			for boss: String in ["BONK", "SPINDL", "MOLTO", "GLOOP", "PIQUE"]:
+			for boss: String in Modes.boss_names():
 				out.append(["%s sounds" % boss, BANK.keys().filter(func(k: String) -> bool: return BOSS_OF_SOUND.get(k, "") == boss)])
 	return out
 

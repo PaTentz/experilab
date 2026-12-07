@@ -6,7 +6,7 @@ extends RefCounted
 ## No file I/O when the game runs with --lab-defaults (tests).
 
 const PATH := "user://progress.json"
-const PIQUE_NEEDS := ["BONK", "SPINDL", "MOLTO", "GLOOP"]   ## beat these to open PIQUE's door
+static var PIQUE_NEEDS: Array = Modes.gate_needs()   ## beat these to open PIQUE's door (every boss whose door has no gate)
 
 static var beaten := {}          ## boss name -> true
 static var trip_mode := -1       ## boss mode reached through a CIRCUIT door (-1 = not on a trip)

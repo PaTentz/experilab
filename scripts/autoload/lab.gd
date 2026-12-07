@@ -22,10 +22,11 @@ const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
 const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const NavPathScript := preload("res://scripts/game/nav_path.gd")
+const ModesScript := preload("res://scripts/game/modes.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export_enum("Boss 1 — BONK (tutorial):0", "Boss 2 — SPINDL (parry boss):2", "Boss 3 — MOLTO (floor is lava):3", "Boss 4 — GLOOP (splitter):4", "Boss 5 — PIQUE (duelist — HARD):5", "Circuit (big arena — every move):6", "Arena (practice — no boss):1") var play_mode := 0:   ## what you play; changing it restarts
+@export var play_mode := 0:   ## what you play (the list comes from Modes, see _validate_property); changing it restarts
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
@@ -151,6 +152,13 @@ func _drop_dev_helpers() -> void:
 	if h != null:
 		h.queue_free()
 
+
+
+## The PLAY list is built from Modes (the one list of ways to play), not typed out here.
+func _validate_property(property: Dictionary) -> void:
+	if property["name"] == "play_mode":
+		property["hint"] = PROPERTY_HINT_ENUM
+		property["hint_string"] = ModesScript.lab_hint()
 
 # ---------------------------------------------------------------- loop
 

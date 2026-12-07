@@ -12,8 +12,8 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
 const BEST_PATH := "user://best_times.json"
 
-enum Mode { BONK, ARENA, SPINDL, MOLTO, GLOOP, PIQUE, CIRCUIT }
-const MODE_BOSS := {Mode.BONK: "BONK", Mode.SPINDL: "SPINDL", Mode.MOLTO: "MOLTO", Mode.GLOOP: "GLOOP", Mode.PIQUE: "PIQUE"}   ## which boss each mode fights
+## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
+enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6 }
 
 var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
@@ -40,6 +40,7 @@ var _end_t := 0.0
 var _parked: Array[Node] = []     ## practice stuff taken out of the tree during the fight
 var _save_files := true
 var _last_count := -1
+static var _boss_scene: PackedScene   ## the last boss fought, kept loaded between retries
 
 
 func _ready() -> void:
@@ -49,13 +50,15 @@ func _ready() -> void:
 	var arenas := true
 	if lab != null:
 		mode = lab.call("effective_play_mode") as Mode
+		if not Modes.has(mode):   # an id this build doesn't know (old save): the tutorial
+			mode = Mode.BONK
 		lab.set("scene_mode", mode)
 		arenas = bool(lab.call("effective_boss_arenas"))
-		lab.set("scene_arenas", int(arenas) if BOSS_ARENAS.has(mode) else -1)   # -1: the switch changes nothing here
+		lab.set("scene_arenas", int(arenas) if _has_own_arena(mode) else -1)   # -1: the switch changes nothing here
 	if Progress.trip_mode >= 0 and Progress.trip_mode != mode:
 		Progress.trip_mode = -1   # picked something else (menu, Lab): not a door trip any more
-	trip = Progress.trip_mode == mode and MODE_BOSS.has(mode)
-	_keep_boss(MODE_BOSS.get(mode, ""))
+	trip = Progress.trip_mode == mode and Modes.boss_of(mode) != ""
+	_spawn_boss.call_deferred(Modes.get_mode(mode))
 	var lv := level_for(mode, arenas)
 	arena = lv[0] if not lv.is_empty() else "Classic"
 	if not lv.is_empty():
@@ -217,36 +220,33 @@ func _park(group: String) -> void:
 		_parked.append(n)
 
 
-## Keep only the boss this mode fights (none in the arena). The rest leave every
-## group right away, so nothing targets or binds them, then get freed.
-func _keep_boss(boss_name: String) -> void:
-	for b: Node in get_tree().get_nodes_in_group("boss"):
-		if String(b.get("boss_name")) == boss_name:
-			continue
-		(b as Node3D).visible = false
-		b.process_mode = Node.PROCESS_MODE_DISABLED
-		(b as CollisionObject3D).collision_layer = 0
-		b.remove_from_group("boss")
-		b.remove_from_group("enemies")
-		b.queue_free()
+## The boss this mode fights, and only that one (the others never load). It goes in
+## right before the Run, where the scene used to hold the bosses (same update order).
+func _spawn_boss(m: Dictionary) -> void:
+	var path := String(m.get("scene", ""))
+	if path == "":
+		return
+	if _boss_scene == null or _boss_scene.resource_path != path:
+		_boss_scene = load(path)   # kept (static): a retry of the same fight doesn't load it again
+	var b := _boss_scene.instantiate() as Node3D
+	b.position = Modes.BOSS_SPAWN   # set before it enters: bosses note where they start in _ready
+	var main := get_parent()
+	main.add_child(b)
+	main.move_child(b, get_index())
+	b.reset_physics_interpolation()
 
 
-## Each boss's own arena (Lab > Game > boss_arenas; off = everyone in the classic box).
-const BOSS_ARENAS := {
-	Mode.SPINDL: ["Ring", "res://scripts/levels/arenas/ring.gd"],
-	Mode.MOLTO: ["Caldera", "res://scripts/levels/arenas/caldera.gd"],
-	Mode.GLOOP: ["Yard", "res://scripts/levels/arenas/yard.gd"],
-	Mode.PIQUE: ["Courtyard", "res://scripts/levels/arenas/courtyard.gd"],
-}
+## A boss with an arena of its own (Lab > Game > boss_arenas; off = the classic box for all).
+func _has_own_arena(m: int) -> bool:
+	return Modes.boss_of(m) != "" and not (Modes.get_mode(m).get("arena", []) as Array).is_empty()
 
 
 ## Which built level this run uses: [name, script path], or [] for the classic arena.
 func level_for(m: Mode, boss_arenas: bool) -> Array:
-	if m == Mode.CIRCUIT:
-		return ["Circuit", "res://scripts/levels/circuit.gd"]
-	if boss_arenas and BOSS_ARENAS.has(m):
-		return BOSS_ARENAS[m]
-	return []
+	var lv: Array = Modes.get_mode(m).get("arena", [])
+	if Modes.boss_of(m) != "" and not boss_arenas:
+		return []
+	return lv
 
 
 ## Swap the classic arena (and its practice targets / turrets) for a level built in code.
