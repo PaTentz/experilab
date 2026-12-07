@@ -168,6 +168,6 @@ func die() -> void:
 	dead = true
 	remove_from_group("enemies")
 	collision_layer = 0
-	Fx.kill_burst(global_position + Vector3.UP, Color(0.45, 0.95, 1.0))
+	Fx.kill_burst(global_position + Vector3.UP, Color(0.45, 0.95, 1.0), [Color(0.45, 0.95, 1.0), Color(0.8, 1.0, 1.0)])   # glass shards
 	Sfx.play("pop", global_position)
 	queue_free()

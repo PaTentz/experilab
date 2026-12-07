@@ -330,7 +330,8 @@ func bullet_hole(at: Vector3, normal: Vector3) -> void:
 	tw.tween_callback(m.queue_free)
 
 
-func kill_burst(at: Vector3, color: Color) -> void:
+## bits: the colours of the bits that fly out (empty = the usual party confetti).
+func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
 	if not kill_bursts_enabled:
 		return
 	var light := OmniLight3D.new()
@@ -361,7 +362,7 @@ func kill_burst(at: Vector3, color: Color) -> void:
 	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.35)
 	rt.chain().tween_callback(ring.queue_free)
 
-	confetti(at)
+	confetti(at, bits)
 
 
 ## Flat expanding ring + dust puff on the ground (ground slam).
@@ -453,9 +454,10 @@ func _update_numbers(delta: float) -> void:
 		l.visible = true
 
 
-func confetti(center: Vector3) -> void:
+func confetti(center: Vector3, colors: Array = []) -> void:
+	var own: Array = colors.map(func(c: Color) -> StandardMaterial3D: return unshaded(c))
 	for i in 14:
-		var m := _instance(_confetti_mesh, _confetti_mats[randi() % _confetti_mats.size()])
+		var m := _instance(_confetti_mesh, own[i % own.size()] if not own.is_empty() else _confetti_mats[randi() % _confetti_mats.size()])
 		m.global_position = center
 		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(0.2, 1.2), randf_range(-1.0, 1.0)).normalized()
 		var tw := m.create_tween().set_parallel(true)

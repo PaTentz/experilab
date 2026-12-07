@@ -1181,7 +1181,7 @@ func _heal_update(delta: float) -> void:
 				flasks_left -= 1
 				drinks += 1
 				_heal_from = health.health / health.max_health
-				Fx.kill_burst(global_position + Vector3.UP * 1.2, Color(0.4, 1.0, 0.5))
+				Fx.kill_burst(global_position + Vector3.UP * 1.2, Color(0.4, 1.0, 0.5), [Color(0.4, 1.0, 0.5), Color(0.7, 1.0, 0.75)])
 				Fx.damage_number(global_position + Vector3.UP * 2.2, gain, false, 1.0)
 				_log("shrike_drank", {"left": flasks_left})
 				_stop_drink()
@@ -1232,7 +1232,7 @@ func _spawn_echo() -> void:
 	get_tree().current_scene.add_child(e)
 	echoes_made += 1
 	Sfx.play("whistle", seg[0], 0.6, 1.6)
-	_hint("echo", "ONE HIT BREAKS THEM", Color(0.5, 0.95, 1.0))
+	_hint("echo", "ONE HIT BREAKS THEM", Color(0.5, 0.95, 1.0), seg[0] + Vector3.UP * 2.4)   # over the echo, not over SHRIKE (that would give it away through walls)
 
 
 # ---------------------------------------------------------------- damage
@@ -1349,7 +1349,7 @@ func _death_anim(delta: float) -> void:
 	if _dead_t > 1.6 and visual.visible:
 		visual.visible = false
 		for i in 3:
-			Fx.kill_burst(global_position + Vector3(randf_range(-0.4, 0.4), 0.6 + i * 0.4, randf_range(-0.4, 0.4)), [GREY, PALE, BLACK][i])
+			Fx.kill_burst(global_position + Vector3(randf_range(-0.4, 0.4), 0.6 + i * 0.4, randf_range(-0.4, 0.4)), [GREY, PALE, BLACK][i], [GREY, PALE, BLACK])   # feathers
 
 
 # ---------------------------------------------------------------- run UI
@@ -1386,11 +1386,15 @@ func get_hit_capsule() -> Array:
 	return [base + Vector3.UP * 0.45, base + Vector3.UP * 1.45, 0.42]
 
 
-func _hint(key: String, text: String, color: Color) -> void:   # once per fight, short (the status line by the boss bar says the rest)
+func _hint(key: String, text: String, color: Color, at = null) -> void:   # once per fight, short (the status line by the boss bar says the rest)
 	if hints.has(key):
 		return
 	hints[key] = true
 	pop_word(text, color)
+	if at is Vector3:   # (pop_word puts its label over SHRIKE: move it)
+		var l := get_child(get_child_count() - 1) as Label3D
+		if l != null:
+			l.global_position = at
 
 
 func _idle_anim(_t2: float) -> void:
@@ -1734,7 +1738,10 @@ func _animate(delta: float) -> void:
 			grip = chest + Vector3(0.1, -0.15, -0.3)
 		if _swap_t > 0.0:
 			grip = chest + Vector3(0.2, -0.35, -0.1)
-		var gb := Basis.looking_at(aim_dir if not reloading else Vector3(0.3, -0.5, -0.8).normalized(), Vector3.UP)
+		var low := reloading or drinking
+		if drinking:   # the gun down at its side, out of the way of the flask
+			grip = chest + Vector3(0.26, -0.38, -0.12)
+		var gb := Basis.looking_at(aim_dir if not low else Vector3(0.3, -0.5, -0.8).normalized(), Vector3.UP)
 		gun_t = Transform3D(gb, grip)
 	if _arm_pose > 0.0 and current_attack == &"flare":   # throwing arm up
 		gun_t.origin += Vector3(0, 0.25, 0.1) * _arm_pose
@@ -1744,10 +1751,10 @@ func _animate(delta: float) -> void:
 	var hand_l := gun_t * Vector3(0, -0.04, -0.35)
 	if weapon == SWORD or drinking or _swap_t > 0.0:
 		hand_l = chest + Vector3(-0.22, -0.3, -0.12)
-	if drinking:   # the flask to its mouth
-		hand_l = _head.position + Vector3(-0.04, -0.12, -0.18)
-		_flask.position = hand_l + Vector3(0, 0.06, 0)
-		_flask.rotation.x = -1.1
+	if drinking:   # the flask tipped up in front of its beak, neck to its mouth, held from below
+		_flask.position = _head.position + Vector3(-0.02, -0.02, -0.36)
+		_flask.basis = Basis(Quaternion(Vector3.UP, Vector3(0, -0.45, 0.89).normalized()))
+		hand_l = _flask.position + Vector3(-0.02, 0.06, -0.08)
 	for side in [["r", shoulder_r, hand_r, 1.0], ["l", shoulder_l, hand_l, -1.0]]:
 		var arm := _ik(side[1], side[2], 0.27, 0.26, Vector3(float(side[3]) * 0.6, -1.0, 0.5))
 		_place_bone("upper_" + side[0], side[1], arm[0])
