@@ -2665,6 +2665,12 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	var hm: Vector3 = sw._arc_pose(0, sw._arc_start(0))[0]
 	var h1: Vector3 = sw._arc_pose(0, 1.0)[0]
 	_check("through cut: the handle crosses the screen at arm's length", h0.x > 0.25 and absf(hm.x) < 0.12 and hm.z < -0.4 and h1.x < -0.2, [h0, hm, h1])
+	# Near grip: at rest the hilt sits low and close, in the corner, like a gun's grip (far: out in front).
+	sw.grip = 0
+	var far_at: Vector3 = sw.rest_pose(0.0)[0]
+	sw.grip = 1
+	var near_at: Vector3 = sw.rest_pose(0.0)[0]
+	_check("near grip: the hilt rests low and close in the corner (far: out in front)", near_at.y < far_at.y - 0.1 and near_at.z > far_at.z + 0.08, [near_at, far_at])
 	# ...the same up and down: the overhead brings the handle down, the second cut and an upward
 	# flick carry it up; the slide sweep and grapple strike travel too.
 	sw._steer_u = Vector3(0, -1, 0)
