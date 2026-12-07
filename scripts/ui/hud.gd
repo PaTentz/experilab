@@ -15,7 +15,7 @@ extends Control
 @export var boss_arrow := true            ## an arrow at the screen edge points to the boss when it's off-screen (red while it's winding up an attack)
 @export var threat_arrows := true         ## red arrows warn you about enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
-@export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava
+@export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava, or you are in lava
 @export var damage_markers := true         ## a red arc around the crosshair points toward whatever just hit you
 @export var damage_marker_time := 1.2     ## how long the hit arc stays, in seconds
 @export var damage_marker_radius := 92.0  ## how far from the crosshair the hit arc sits, in pixels
@@ -652,12 +652,12 @@ func _draw_indicators() -> void:
 		_draw_lava_warning()
 
 
-## MOLTO: the floor under you is heating up (1) or is lava (2).
+## MOLTO's floor under you is heating up (1), or you're in lava (2): MOLTO's, or a lava
+## field in a level (anything in group "lava" with danger_under_player()).
 func _draw_lava_warning() -> void:
-	var lava := get_tree().get_first_node_in_group("lava") as LavaFloor
-	if lava == null:
-		return
-	var danger := lava.danger_under_player()
+	var danger := 0
+	for lava: Node in get_tree().get_nodes_in_group("lava"):
+		danger = maxi(danger, int(lava.call("danger_under_player")))
 	if danger == 0:
 		return
 	var blink := fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6

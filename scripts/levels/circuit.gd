@@ -22,9 +22,6 @@ const LAVA_RECT := Rect2(38, -26, 48, 68)   ## x, z, width, depth (top at y = 0)
 var lava_damage := 12.0
 var lava_bounce := 10.0
 
-var _lava_cd := 0.0
-var _player: Player
-
 
 func _ready() -> void:
 	spawn = Vector3(0, 0.1, 30)   # facing north (-Z), at the spire
@@ -91,7 +88,7 @@ func _rail_lane() -> void:
 
 
 func _lava() -> void:
-	block(LAVA_RECT.position.x, -1, LAVA_RECT.position.y, LAVA_RECT.end.x, 0, LAVA_RECT.end.y, lava_mat)
+	lava([LAVA_RECT], lava_damage, lava_bounce)   # its own floor: walkers go round it
 	# Hub side: a 3 m wall (jump + climb over) with a gate onto a safe step.
 	wall_z(36, 38, -26, 42, 3.0, [[0, 6, 0.0]])
 	block(38, 0, -2, 44, 1.0, 8, PLATFORM)        # entry step
@@ -214,26 +211,6 @@ func _turret(at: Vector3) -> void:
 	var t := TURRET.instantiate() as Node3D
 	t.position = at
 	add_child(t)
-
-
-# ---------------------------------------------------------------- lava
-
-func _physics_process(delta: float) -> void:
-	_lava_cd -= delta
-	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Player
-		if _player == null:
-			return
-	var p := _player.global_position
-	if _lava_cd <= 0.0 and in_lava(p) and (_player as CharacterBody3D).is_on_floor():
-		_lava_cd = 0.4
-		_player.take_hit(lava_damage, Vector3.ZERO, "lava")
-		var v: Vector3 = (_player as CharacterBody3D).velocity
-		_player.launch(Vector3(v.x, lava_bounce, v.z))
-
-
-func in_lava(p: Vector3) -> bool:
-	return LAVA_RECT.has_point(Vector2(p.x, p.z)) and p.y < 0.3
 
 
 # ---------------------------------------------------------------- boss doors

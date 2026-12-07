@@ -1,7 +1,10 @@
 class_name LavaFloor
 extends Node3D
 ## The arena floor as a grid of tiles that MOLTO heats up. Each tile is COOL, then
-## WARN (glowing orange, pulsing: get off it) and then HOT (lava). Only the ground
+## WARN (a crust cracking open, glowing more and pulsing faster until it burns: get off
+## it) and then HOT (molten lava). Drawn with Look's lava material: each tile tells the
+## shader its own heat (0 -> 1 through the warning, 1 = molten) and gets a glowing rim, so
+## you see which tiles are which (Lab > Look > lava_shader off: the old flat orange). Only the ground
 ## floor burns: ramps, towers, pillars, covers and vents above it are always safe.
 ## Touching lava hurts and pops you up in the air ("hot foot"), so you can always
 ## get out. No collision: it's a flat glow on the floor plus a height check.
@@ -152,6 +155,15 @@ func busy() -> bool:
 	return false
 
 
+## How far tile i is through its warning: 0 when it starts glowing, just under 1 when it
+## burns (the shader opens the cracks wider and pulses faster as this rises).
+func warn_progress(i: int) -> float:
+	var span := _hot_from[i] - _warn_from[i]
+	if span <= 0.0:
+		return 0.99
+	return clampf((_clock - _warn_from[i]) / span, 0.0, 0.99)
+
+
 ## 0 = fine, 1 = the floor under you is about to burn, 2 = it's lava (HUD warning).
 func danger_under_player() -> int:
 	var p := get_tree().get_first_node_in_group("player") as Player
@@ -198,6 +210,10 @@ func _physics_process(delta: float) -> void:
 			m.visible = show
 		if show:
 			var want: Material = _hot_mat if s == HOT else (_warn_mat if s == WARN else _safe_mat)
+			if s != COOL and Look.lava_shader:
+				want = Look.lava_material()
+				m.set_instance_shader_parameter("heat", 1.0 if s == HOT else warn_progress(i))
+				m.set_instance_shader_parameter("rim", 1.0)
 			if m.material_override != want:
 				m.material_override = want
 	if newly_hot:

@@ -1387,6 +1387,33 @@ func _molto_checks() -> void:
 	_check("lava burns + hot-foot hop", player.health < player.max_health and top > 0.5, [player.health, top])
 	lava.cool_all()
 	player.invulnerable = true
+	# Lava look: a warning tile tells the shader how far through its warning it is (rising),
+	# a molten one says 1; both use the one shared lava material, with a rim. Lab switch off:
+	# the old flat materials; a cool tile is hidden either way.
+	var look = root.get_node("Look")
+	var wt := Vector2i(2, 2)
+	var ht := Vector2i(3, 2)
+	var wi: int = wt.y * lava.grid + wt.x
+	var hi: int = ht.y * lava.grid + ht.x
+	lava.heat([wt], 1.0, 5.0)
+	lava.heat([ht], 0.0, 5.0)
+	await _frames(10)
+	var h0: float = lava._tiles[wi].get_instance_shader_parameter("heat")
+	await _frames(25)
+	var h1: float = lava._tiles[wi].get_instance_shader_parameter("heat")
+	var shared_mat: bool = lava._tiles[wi].material_override == look.lava_material() and lava._tiles[hi].material_override == look.lava_material() \
+		and look.lava_material() is ShaderMaterial and lava._tiles[hi].get_instance_shader_parameter("heat") == 1.0 \
+		and lava._tiles[wi].get_instance_shader_parameter("rim") == 1.0
+	root.get_node("Lab").set_value("Look", "lava_shader", false)
+	await _frames(2)
+	var flat: bool = lava._tiles[wi].material_override == lava._warn_mat and lava._tiles[hi].material_override == lava._hot_mat
+	root.get_node("Lab").set_value("Look", "lava_shader", null)
+	await _frames(2)
+	_check("molto: warning tiles count their heat up (shader), molten = 1, one shared material; Lab switch off = old look",
+		h0 > 0.0 and h1 > h0 and h1 < 1.0 and shared_mat and flat and lava._tiles[wi].material_override == look.lava_material(),
+		[h0, h1, shared_mat, flat])
+	lava.cool_all()
+	await _frames(2)
 	# Floor attacks place lava (short warnings to keep the test fast).
 	boss.rings_warn = 0.15
 	boss.sweep_warn = 0.15
@@ -1939,14 +1966,8 @@ func _circuit_checks() -> void:
 	_check("circuit: shield brute blocks the front, not the back; slam staggers; parry breaks the shield", front.armored \
 		and not back.armored and not slam.armored and slam.damage > back.damage and staggered and up_before and not brute.shield_up(),
 		[front.armored, back.armored, slam.damage, back.damage, staggered, brute.shield_up()])
-	# Lava: standing in it burns and bounces you up.
-	_put(player, Vector3(68, 0.05, 0))
-	player.health = 1000.0
-	var bounced := false
-	for i in 20:
-		await physics_frame
-		bounced = bounced or player.velocity.y > 3.0
-	_check("circuit: lava burns and bounces", player.health < 1000.0 and player.last_hurt_source == "lava" and bounced, [player.health, bounced])
+	# Lava: burns and bounces, HUD warning, safe on an island, the shared look, no navmesh on it.
+	await _lava_field_checks("circuit", current_scene.get_node("Circuit"), Vector3(68, 0.05, 0), Vector3(50.5, 1.6, 7.5))
 	player.max_health = 100.0
 	player.health = 100.0
 	# Boss doors: one per boss; gated ones open when the four tutorial bosses are beaten (or the Lab knob).
@@ -2015,6 +2036,62 @@ func _hub_door_checks(hub: String) -> void:
 		if space.intersect_ray(ray).is_empty() or not space.intersect_shape(q, 1).is_empty():
 			bad.append("%s %s" % [d.name, at])
 	_check(hub + " doors: floor and headroom where you come out of every door", bad.is_empty(), bad)
+
+
+## A level's lava field (LavaPool): standing in it burns you and bounces you up, and the HUD
+## says LAVA! meanwhile; on an island inside it (`safe`) nothing burns and the HUD is quiet;
+## it's drawn with the shared lava shader (Lab > Look > lava_shader off: the old flat
+## orange; embers switch off too); the navmesh has no floor over it (walkers go round).
+func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var look = root.get_node("Look")
+	var pool = null
+	for l in lvl.lava_pools:
+		if l.contains(hot):
+			pool = l
+	if pool == null:
+		_check(tag + ": a lava field at %s" % hot, false)
+		return
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	var hp0: float = player.max_health
+	player.health = hp0
+	_put(player, hot)
+	var bounced := false
+	var warned := false
+	for i in 20:
+		await physics_frame
+		bounced = bounced or player.velocity.y > 3.0
+		warned = warned or pool.danger_under_player() == 2
+	var burned: bool = player.health < hp0 and player.last_hurt_source == "lava"
+	player.health = hp0
+	_put(player, safe)
+	var quiet := true
+	for i in 20:
+		await physics_frame
+		quiet = quiet and pool.danger_under_player() == 0
+	var safe_ok: bool = quiet and player.health == hp0 and player.is_on_floor()
+	_check(tag + ": lava burns and bounces, HUD warns; an island in it is safe", burned and bounced and warned and safe_ok,
+		[burned, bounced, warned, quiet, player.health, player.global_position])
+	var shader: bool = pool.surfaces.all(func(s): return s.material_override == look.lava_material()) and look.lava_material() is ShaderMaterial
+	lab.set_value("Look", "lava_shader", false)
+	lab.set_value("Look", "lava_embers", false)
+	var flat: bool = pool.surfaces.all(func(s): return s.material_override is StandardMaterial3D) and pool.embers.all(func(e): return not e.emitting)
+	lab.set_value("Look", "lava_shader", null)
+	lab.set_value("Look", "lava_embers", null)
+	var back: bool = pool.surfaces.all(func(s): return s.material_override is ShaderMaterial) and pool.embers.all(func(e): return e.emitting) \
+		and lab.knob_doc("Look", "lava_shader") != ""
+	for i in 900:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(lvl.nav_region.get_navigation_map(), hot)
+	var off_nav: float = Vector2(near.x - hot.x, near.z - hot.z).length()
+	_check(tag + ": lava drawn with the shared shader (Lab switch: old look, embers off); no navmesh on it", shader and flat and back \
+		and lvl.nav_ready and (off_nav > 1.5 or near.y > hot.y + 0.8), [shader, flat, back, lvl.nav_ready, near])
+	player.invulnerable = inv
+	player.health = player.max_health
 
 
 ## VERTIGO: the tall hub. Six boss doors + four sealed ones, spawn on the street, the

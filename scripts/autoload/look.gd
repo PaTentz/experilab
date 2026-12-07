@@ -4,6 +4,8 @@ extends Node
 ##             assets/shaders/outline.gdshader)
 ##   Toon    - banded light and hard highlights on every lit material (StandardMaterial3D
 ##             diffuse/specular "toon" modes), including things spawned mid-fight
+##   Lava    - the one lava material (assets/shaders/lava.gdshader) every lava surface uses:
+##             MOLTO's tiles, CIRCUIT's field, VERTIGO's foundry (on by default)
 
 const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 
@@ -42,6 +44,35 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 	set(v):
 		toon = v
 		_apply_toon_all()
+
+@export_group("Lava")
+@export var lava_shader := true:   ## lava drawn so it reads as "this hurts": molten, churning, crust plates; warning tiles crack open and glow before they burn (off: the old flat orange)
+	set(v):
+		lava_shader = v
+		lava_look_changed.emit()
+@export_range(0.5, 8.0) var lava_plate_size := 2.4:   ## how big the crust plates and cracks are, in metres (bigger = calmer, chunkier lava)
+	set(v):
+		lava_plate_size = v
+		_lava_param("plate_size", v)
+@export_range(0.0, 2.0) var lava_flow := 0.35:   ## how fast molten lava churns (0 = frozen still)
+	set(v):
+		lava_flow = v
+		_lava_param("flow_speed", v)
+@export_range(0.2, 3.0) var lava_glow := 1.0:   ## how bright lava glows (higher = more blinding, more bloom)
+	set(v):
+		lava_glow = v
+		_lava_param("glow", v)
+@export var lava_embers := true:   ## sparks drift up off big lava fields (CIRCUIT, VERTIGO's foundry)
+	set(v):
+		lava_embers = v
+		lava_look_changed.emit()
+
+## The lava look switched or changed (lava surfaces swap their material / embers).
+signal lava_look_changed
+
+const LAVA_SHADER := preload("res://assets/shaders/lava.gdshader")
+var _lava_mat: ShaderMaterial
+var _lava_flat: StandardMaterial3D
 
 var _mat: ShaderMaterial
 var _quad: MeshInstance3D
@@ -84,6 +115,27 @@ func _sync_outline() -> void:
 		if _quad.get_parent() != null:
 			_quad.get_parent().remove_child(_quad)
 		cam.add_child(_quad)
+
+
+## The one lava material every lava surface uses (the shader, or the old flat orange when
+## the Lab's lava_shader is off). Each surface sets its own `heat` (see lava.gdshader).
+func lava_material() -> Material:
+	if _lava_mat == null:
+		_lava_mat = ShaderMaterial.new()
+		_lava_mat.shader = LAVA_SHADER
+		for p: Array in [["plate_size", lava_plate_size], ["flow_speed", lava_flow], ["glow", lava_glow]]:
+			_lava_mat.set_shader_parameter(p[0], p[1])
+		_lava_flat = StandardMaterial3D.new()
+		_lava_flat.albedo_color = Color(1.0, 0.35, 0.08)
+		_lava_flat.emission_enabled = true
+		_lava_flat.emission = Color(1.0, 0.3, 0.05)
+		_lava_flat.emission_energy_multiplier = 1.4
+	return _lava_mat if lava_shader else _lava_flat
+
+
+func _lava_param(p: String, v: Variant) -> void:
+	if _lava_mat != null:
+		_lava_mat.set_shader_parameter(p, v)
 
 
 func outline_active() -> bool:

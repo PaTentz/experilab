@@ -16,7 +16,7 @@ const BLOCK := preload("res://assets/materials/grid_block.tres")
 var spawn := Vector3(0, 0.1, 34)
 var spawn_yaw := 0.0
 var hook_mat: StandardMaterial3D
-var lava_mat: StandardMaterial3D
+var lava_pools: Array[LavaPool] = []   ## the level's lava fields (see lava())
 var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + debug)
 
 ## Levels whose walkers use pathfinding set this in _build(): the navmesh is baked from
@@ -40,11 +40,6 @@ func _ready() -> void:
 	hook_mat.emission_enabled = true
 	hook_mat.emission = Color(0.55, 0.3, 1.0)
 	hook_mat.emission_energy_multiplier = 0.35
-	lava_mat = StandardMaterial3D.new()
-	lava_mat.albedo_color = Color(1.0, 0.35, 0.08)
-	lava_mat.emission_enabled = true
-	lava_mat.emission = Color(1.0, 0.3, 0.05)
-	lava_mat.emission_energy_multiplier = 1.4
 	_build()
 	if wants_nav:
 		_bake_nav()
@@ -142,6 +137,60 @@ func beam(a: Vector3, b: Vector3, thick := 1.0, mat: Material = null) -> void:
 func post(x: float, z: float, h: float, w := 2.0, y0 := 0.0) -> void:
 	block(x - w * 0.5, y0, z - w * 0.5, x + w * 0.5, h, z + w * 0.5, hook_mat)
 	hook_points.append(Vector3(x, h, z))
+
+
+## A lava field over these x/z rectangles, surface at `top` (see LavaPool). Leave its
+## rectangles out of your floor: it brings its own (so the navmesh leaves it out).
+func lava(rects: Array[Rect2], damage := 12.0, bounce := 10.0, top := 0.0) -> LavaPool:
+	var pool := LavaPool.new()
+	pool.name = "Lava%d" % (lava_pools.size() + 1)
+	pool.rects = rects
+	pool.damage = damage
+	pool.bounce = bounce
+	pool.top = top
+	add_child(pool)
+	lava_pools.append(pool)
+	return pool
+
+
+## Is p over any lava field (x/z)?
+func in_lava(p: Vector3) -> bool:
+	return lava_pools.any(func(l: LavaPool) -> bool: return l.contains(p))
+
+
+## A slab (y0..y1) over `area` with rectangular holes left open (sewer holes, a pit, lava).
+func slab(area: Rect2, y0: float, y1: float, holes: Array = [], mat: Material = FLOOR) -> void:
+	for r: Rect2 in rects_minus(area, holes):
+		block(r.position.x, y0, r.position.y, r.end.x, y1, r.end.y, mat)
+
+
+## `area` with the holes cut out, as a few rectangles: cut into bands along z wherever a
+## hole starts or ends, then each band into the stretches along x that no hole covers.
+## Holes may overlap each other and stick out of the area.
+static func rects_minus(area: Rect2, holes: Array) -> Array[Rect2]:
+	var cuts: Array[float] = [area.position.y, area.end.y]
+	for h: Rect2 in holes:
+		for z: float in [h.position.y, h.end.y]:
+			if z > area.position.y and z < area.end.y and not cuts.has(z):
+				cuts.append(z)
+	cuts.sort()
+	var out: Array[Rect2] = []
+	for i in cuts.size() - 1:
+		var z0 := cuts[i]
+		var z1 := cuts[i + 1]
+		var spans: Array = []   # x ranges the holes cover in this band, merged
+		for h: Rect2 in holes:
+			if h.position.y < z1 - 0.001 and h.end.y > z0 + 0.001:
+				spans.append([maxf(h.position.x, area.position.x), minf(h.end.x, area.end.x)])
+		spans.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var x := area.position.x
+		for s: Array in spans:
+			if s[0] > x + 0.001:
+				out.append(Rect2(x, z0, s[0] - x, z1 - z0))
+			x = maxf(x, s[1])
+		if x < area.end.x - 0.001:
+			out.append(Rect2(x, z0, area.end.x - x, z1 - z0))
+	return out
 
 
 ## Flat floor (top at y = 0) covering x/z in [-half, half].
