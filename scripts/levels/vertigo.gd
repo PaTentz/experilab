@@ -9,7 +9,14 @@ extends HubLevel
 ##   NE  ANCHORS   slim towers, steel tops, swing bars and hook cubes high up
 ##   NW  UPDRAFTS  low terraces, air columns in the streets, a floating spiral
 ##   SW  CANYONS   tall blocks with narrow streets: roof-hop and wallrun
-##   SE  SCAFFOLD  open steel frames to climb inside, two cranes
+##   SE  FOUNDRY   open steel frames to climb inside, two cranes, molten steel in the streets
+## Everything CIRCUIT has is here too, fitted into the city:
+##   FOUNDRY (SE)      CIRCUIT's lava: islands, a wallrun wall, grapple posts, turrets to parry
+##   THE DIG (east)    CIRCUIT's canyon: a 6 m pit, wallrun walls along it, chargers waiting
+##   OFFICES (west)    CIRCUIT's close quarters: rooms, doors, slide vents, skylights to slam through
+##   THE ALLEY (north) CIRCUIT's rail lane: 176 m straight, chargers come down it in a line
+##   low cover round the plaza and streets, a water tower to blast-jump up, and set pieces:
+##   fixed fights in each district (see set_pieces), next to the enemies that wander in.
 ## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
 ## the spire's base, a sewer, a hollow tower, an island in the sky. Four sealed doors wait
 ## there for bosses that don't exist yet.
@@ -23,6 +30,16 @@ const BRIDGE_Y := 15.0
 ## Holes in the street down into the sewer (x, z, width, depth; all in one row, z 61-65). The first two are dark drops
 ## in, the last two have an updraft that carries you back out.
 const SEWER_HOLES := [Rect2(-43, 61, 4, 4), Rect2(39, 61, 4, 4), Rect2(-14, 61, 4, 4), Rect2(10, 61, 4, 4)]
+## The districts CIRCUIT has, rebuilt for the city (x, z, width, depth):
+const FOUNDRY := Rect2(24, 24, 66, 64)    ## SE: the streets under the steel frames are molten steel
+const PIT := Rect2(28, -14, 56, 28)       ## the east main street: a construction pit, floor 6 m down
+const PIT_FLOOR := -6.0
+const OFFICES := Rect2(-84, -16, 56, 32)  ## the west main street: an office block (rooms, vents, skylights), inside its walls
+const OFFICE_H := 5.0                     ## its walls; the roof is 0.5 m on top
+const ALLEY := Rect2(-88, -88, 176, 6)    ## along the north wall, end to end: the long alley
+const ALLEY_Z := -85.0                    ## the alley's middle line (kept clear end to end: a straight shot)
+const TOWER := Vector3(0, 0, -72)         ## the water tower in the north street: blast-jump (or grapple) up
+const TOWER_TOP := 6.5
 
 var sky_mat: StandardMaterial3D
 var steel_mat: StandardMaterial3D
@@ -56,6 +73,7 @@ func _ready() -> void:
 	encounters = Encounters.new()
 	encounters.name = "Encounters"
 	encounters.points = spawn_points
+	encounters.fixed.assign(set_pieces())
 	add_child(encounters)
 
 
@@ -75,15 +93,22 @@ func _build() -> void:
 	_sky()
 	_sewer()
 	_hollow_tower()
-	# Recovery columns in the four main streets, next to the bridges.
+	_foundry()
+	_pit()
+	_offices()
+	_alley()
+	_water_tower()
+	_cover()
+	# Recovery columns in the main streets, next to the bridges (the east one is in the
+	# pit, the west one in the office block's atrium).
 	_updraft(Vector3(0, 0, -46), 18.0)
 	_updraft(Vector3(0, 0, 46), 18.0)
-	_updraft(Vector3(46, 0, 0), 18.0)
-	_updraft(Vector3(-46, 0, 0), 18.0)
 	# BONK: a street kiosk by the spawn.
 	block(-22, 0, 66, -16, 4, 74, BLOCK)
 	_make_links()
 	_street_and_sky_spots()
+	_district_spots()
+	_drop_bad_spots()
 
 
 ## The Real Estate Consultant's booth: across the street from BONK's kiosk, facing the
@@ -96,19 +121,10 @@ func _consultant() -> void:
 	add_child(c)
 
 
-## The street (top y = 0), with the sewer holes left open (they all share one z band).
+## The street (top y = 0), with the sewer holes and the pit left open, and the foundry's
+## lava (it brings its own floor, so walkers go round it).
 func _ground() -> void:
-	var z0: float = SEWER_HOLES[0].position.y
-	var z1: float = SEWER_HOLES[0].end.y
-	block(-90, -1, -88, 90, 0, z0, FLOOR)
-	block(-90, -1, z1, 90, 0, 88, FLOOR)
-	var holes := SEWER_HOLES.duplicate()
-	holes.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
-	var x := -90.0
-	for h: Rect2 in holes:
-		block(x, -1, z0, h.position.x, 0, z1, FLOOR)
-		x = h.end.x
-	block(x, -1, z0, 90, 0, z1, FLOOR)
+	slab(Rect2(-90, -88, 180, 176), -1, 0, SEWER_HOLES + [PIT, FOUNDRY])
 
 
 ## Bridges at 15 m over the four main streets, between the buildings at their ends.
@@ -264,6 +280,167 @@ func _hollow_tower() -> void:
 	_updraft(Vector3(74, 0, -72), 36.0)
 
 
+# ---------------------------------------------------------------- CIRCUIT's districts, city-sized
+
+## SE, the foundry: the streets under the steel frames are molten steel (CIRCUIT's lava).
+## Out of it: the frames' first floors (3 m: jump + grab), ingot stacks to hop between, two
+## updrafts, the sewer hole (a drop out). A wallrun wall runs down the middle street with a
+## landing island halfway and one at the end, by the crane up to PIQUE's cab. Grapple posts
+## stand in the lava; turrets on the frames and stacks lob shots to parry.
+func _foundry() -> void:
+	lava(rects_minus(FOUNDRY, SEWER_HOLES), 12.0, 10.0)
+	_updraft(Vector3(86, 0, 52), 18.0)
+	_updraft(Vector3(52, 0, 85), 18.0)
+	for s: Vector3 in [Vector3(41, 1.5, 30), Vector3(86, 1.5, 30), Vector3(30, 1.5, 85), Vector3(74, 1.5, 85), Vector3(86, 1.5, 74), Vector3(86, 1.5, 63), Vector3(41, 1.5, 85),
+			Vector3(86, 1.5, 41), Vector3(63, 1.5, 85), Vector3(86, 1.5, 85)]:
+		block(s.x - 2, 0, s.z - 2, s.x + 2, s.y, s.z + 2, steel_mat)   # ingot stacks
+	# Wallrun down the middle street (x 63): wall, island, wall, island at the crane.
+	block(62.6, 0, 26, 63.4, 8, 38, WALL)
+	block(60.5, 0, 39, 65.5, 1.5, 44, steel_mat)
+	block(62.6, 0, 45, 63.4, 8, 55, WALL)
+	block(60.5, 0, 55.5, 65.5, 2.0, 58.5, steel_mat)
+	post(41, 52, 14.0)
+	post(30, 63, 14.0)
+	post(63, 74, 14.0)
+
+
+## The east main street, the dig: a 6 m construction pit (CIRCUIT's canyon). Two tall walls
+## down its length to chain wallruns along (pillars to land on between them); fall in and
+## chargers are waiting. Out: the ramp at the east end, or the updraft at the west end. A
+## sniper perch on the north rim.
+func _pit() -> void:
+	var x0 := PIT.position.x
+	var x1 := PIT.end.x
+	var z0 := PIT.position.y
+	var z1 := PIT.end.y
+	block(x0, PIT_FLOOR - 1, z0, x1, PIT_FLOOR, z1, FLOOR)
+	# Sides, under the street slabs (they stop at y -1: a wall face on a floor face flickers).
+	block(x0 - 1, PIT_FLOOR - 1, z0 - 1, x1 + 1, -1, z0, WALL)
+	block(x0 - 1, PIT_FLOOR - 1, z1, x1 + 1, -1, z1 + 1, WALL)
+	block(x0 - 1, PIT_FLOOR - 1, z0, x0, -1, z1, WALL)
+	block(x1, PIT_FLOOR - 1, z0, x1 + 1, -1, z1, WALL)
+	block(34, PIT_FLOOR, -6.5, 78, 7, -5.5, WALL)
+	block(34, PIT_FLOOR, 5.5, 78, 7, 6.5, WALL)
+	block(49, PIT_FLOOR, -1.5, 52, 0, 1.5, PLATFORM)    # pillars between the walls
+	block(63, PIT_FLOOR, -1.5, 66, 1, 1.5, PLATFORM)
+	ramp(Vector3(56, PIT_FLOOR, 10), Vector3(x1, 0, 10), 5.0)
+	_updraft(Vector3(40, PIT_FLOOR, 0), 24.0)
+	block(62, 0, -21, 66, 4, -16, BLOCK)                # sniper perch, north rim
+	jump_link(Vector3(70, PIT_FLOOR, -10), Vector3(70, 0, -18.5))   # chargers leap in and out
+	jump_link(Vector3(31, PIT_FLOOR, 10), Vector3(31, 0, 18.5))
+
+
+## The west main street, the office block (CIRCUIT's close quarters): rooms joined by 3 m
+## doors and 1 m slide vents, a roof with a skylight over every room (drop through and
+## slam), and an open atrium in the middle whose updraft carries you out. Doors from the
+## plaza and both side streets, a vent from the west; crates up to the roof at two corners.
+## Rooms: A | B | atrium | D, west to east; A, B and D split north / south.
+func _offices() -> void:
+	var h := OFFICE_H
+	var x0 := OFFICES.position.x
+	var x1 := OFFICES.end.x
+	var z0 := OFFICES.position.y
+	var z1 := OFFICES.end.y
+	wall_x(z0 - 1, z0, x0 - 1, x1 + 1, h, [[-81, -77, 3.0], [-51, -47, 3.0]])   # north: A-north, atrium
+	wall_x(z1, z1 + 1, x0 - 1, x1 + 1, h, [[-67, -63, 3.0], [-51, -47, 3.0]])   # south: B-south, atrium
+	wall_z(x0 - 1, x0, z0, z1, h, [[-12, -9, 1.0]])                            # west: a vent into A-north
+	wall_z(x1, x1 + 1, z0, z1, h, [[-11, -7, 3.0], [7, 11, 3.0]])              # east, the plaza: D-north, D-south
+	wall_z(-70.5, -69.5, z0, z1, h, [[-12, -9, 3.0], [5, 8, 1.0]])             # A | B
+	wall_z(-56.5, -55.5, z0, z1, h, [[-7, -4, 1.0], [9, 12, 3.0]])             # B | atrium
+	wall_z(-42.5, -41.5, z0, z1, h, [[-11, -8, 3.0], [3, 6, 1.0]])             # atrium | D
+	wall_x(-0.5, 0.5, x0, -56.5, h, [[-80, -77, 3.0], [-64, -61, 1.0]])         # A-north | A-south, B-north | B-south
+	wall_x(-0.5, 0.5, -41.5, x1, h, [[-37, -34, 1.0]])                         # D-north | D-south
+	var lights: Array = []
+	for c: Vector2 in office_rooms():
+		lights.append(Rect2(c.x - 2, c.y - 2, 4, 4))
+	slab(Rect2(x0 - 1, z0 - 1, -55.5 - (x0 - 1), z1 - z0 + 2), h, h + 0.5, lights, PLATFORM)   # roof over A and B
+	slab(Rect2(-42.5, z0 - 1, x1 + 1 + 42.5, z1 - z0 + 2), h, h + 0.5, lights, PLATFORM)        # roof over D
+	_updraft(Vector3(-46, 0, 0), 18.0)              # the atrium's column
+	block(x1 + 1, 0, -2, x1 + 4, 2.6, 2, BLOCK)       # crates up to the roof: plaza side...
+	block(x0 - 5, 0, 8, x0 - 1, 2.6, 12, BLOCK)       # ...and the west end
+
+
+## The middle of each room under a skylight (A-north, A-south, B-north, B-south, D-north, D-south).
+static func office_rooms() -> Array[Vector2]:
+	return [Vector2(-77, -8), Vector2(-77, 8), Vector2(-63, -8), Vector2(-63, 8), Vector2(-35, -8), Vector2(-35, 8)]
+
+
+## Along the north wall, end to end: the long alley (CIRCUIT's rail lane). Pillars stand
+## on either side, never on the middle line, so chargers coming down it line up for the
+## rail. Snipers on a balcony at the east end (ramp up); a perch to snipe back from at the
+## west end (2.6, 5.2, 9 m: jump, jump, double jump).
+func _alley() -> void:
+	var xs := [-70.0, -56.0, -42.0, -28.0, 28.0, 42.0, 56.0]
+	for i in xs.size():
+		var z := ALLEY_Z - 1.6 if i % 2 == 0 else ALLEY_Z + 1.6
+		block(xs[i] - 0.8, 0, z - 0.8, xs[i] + 0.8, 5, z + 0.8, BLOCK)
+	block(83, 0, -88, 90, 5, -81, BLOCK)                              # east balcony
+	ramp(Vector3(74, 0, ALLEY_Z), Vector3(83, 5, ALLEY_Z), 3.0)
+	block(-80, 0, -88, -77, 2.6, -85, PLATFORM)                       # west perch
+	block(-83, 0, -88, -80, 5.2, -85, PLATFORM)
+	block(-90, 0, -88, -83, 9.0, -82, BLOCK)
+
+
+## The water tower in the north street: 6.5 m of sheer sides, too tall to jump and grab
+## (4.5 m at best). Blast-jump up (shotgun, look down and fire; from the crate beside it one
+## blast does, from the street two) or grapple its edge. A view down the street on top.
+func _water_tower() -> void:
+	block(TOWER.x - 3, 0, TOWER.z - 3, TOWER.x + 3, TOWER_TOP, TOWER.z + 3, BLOCK)
+	block(TOWER.x + 4.5, 0, TOWER.z - 1.5, TOWER.x + 7.5, 1.2, TOWER.z + 1.5, BLOCK)   # the crate to blast from
+
+
+## Low cover (1.2 m: crouch behind it, hop over it) round the plaza and down the north and
+## south streets, clear of the spawn's view, the updrafts and the sewer holes.
+func _cover() -> void:
+	for c: Array in [[-16, 17, -10, 18], [10, 17, 16, 18], [-16, -18, -10, -17], [10, -18, 16, -17],
+			[-15, -31, -9, -30], [8, -38, 14, -37], [-12, -60, -6, -59], [6, -66, 12, -65],
+			[-15, 31, -9, 32], [9, 36, 15, 37], [-8, 56, -2, 57]]:
+		block(c[0], 0, c[1], c[2], 1.2, c[3], BLOCK)
+
+
+# ---------------------------------------------------------------- set pieces
+
+## The fixed fights, each built round a move (Lab > Game > Encounters > set_pieces):
+##   plaza    two shield brutes at the spire's foot (slam them from the ledges), a sniper
+##            on the spire's north face, a floater
+##   alley    four chargers in a line at the east end (rail them), snipers on the east
+##            balcony, a mortar on the west perch, a hunter pack, a brute in the middle
+##   offices  a charger in every room, a mortar on the roof lobbing into the plaza
+##   pit      chargers on the floor, a sniper on the rim
+##   foundry  floaters over the lava, turrets on the frames and stacks (parry their shots)
+## Nothing within the Consultant's quiet zone, nothing that sees the spawn.
+func set_pieces() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var add := func(kind: String, p: Vector3, extra := {}) -> void:
+		var d := {"kind": kind, "pos": p}
+		d.merge(extra)
+		out.append(d)
+	add.call("brute", Vector3(-13, 0, -4))
+	add.call("brute", Vector3(13, 0, -4))
+	add.call("sniper", Vector3(0, 14.7, -4.5))
+	add.call("floater", Vector3(-20, 9, -18))
+	for i in 4:
+		add.call("charger", Vector3(62 + i * 3.0, 0, ALLEY_Z + (0.6 if i % 2 == 0 else -0.6)))
+	add.call("sniper", Vector3(86.5, 5, ALLEY_Z - 1.5))
+	add.call("sniper", Vector3(86.5, 5, ALLEY_Z + 1.5))
+	add.call("mortar", Vector3(-86.5, 9, ALLEY_Z))
+	add.call("hunters", Vector3(-50, 0, ALLEY_Z))
+	add.call("brute", Vector3(0, 0, ALLEY_Z))
+	for c: Vector2 in office_rooms():
+		add.call("charger", Vector3(c.x - 2.5, 0, c.y + 3.0 * signf(c.y)))
+	add.call("mortar", Vector3(-30, OFFICE_H + 0.5, 13))
+	add.call("charger", Vector3(31, PIT_FLOOR, -10))
+	add.call("charger", Vector3(72, PIT_FLOOR, 0))
+	add.call("sniper", Vector3(64, 4, -18.5))
+	add.call("floater", Vector3(63, 10, 30))   # over the wallrun wall
+	add.call("floater", Vector3(63, 9, 74))
+	add.call("floater", Vector3(74, 9, 63))
+	add.call("turret", Vector3(74, 6, 74), {"range": 35.0})    # on a frame's top
+	add.call("turret", Vector3(86, 1.5, 30), {"range": 35.0})   # on an ingot stack
+	add.call("turret", Vector3(74, 12, 30), {"range": 35.0})    # on a frame's top, over the pit's end
+	return out
+
+
 # ---------------------------------------------------------------- where enemies go
 
 ## Every roof gets a jump link from the street, on a side without balconies (an arc over
@@ -309,26 +486,76 @@ func _street_and_sky_spots() -> void:
 			_spot(Vector3(sx * 41, 20, sz * 41), "air")
 			_spot(Vector3(sx * 63, 30, sz * 41), "air")
 			_spot(Vector3(sx * 41, 30, sz * 63), "air")
-	for p: Vector3 in [Vector3(0, 0, -30), Vector3(0, 0, -62), Vector3(30, 0, 0), Vector3(62, 0, 0), Vector3(-30, 0, 0), Vector3(-62, 0, 0), Vector3(0, 0, 30)]:
+	for p: Vector3 in [Vector3(0, 0, -30), Vector3(0, 0, -62), Vector3(0, 0, 30)]:
 		_spot(p, "ground")
 	for p: Vector3 in [Vector3(0, 18, -35), Vector3(0, 18, 35), Vector3(35, 18, 0), Vector3(-35, 18, 0)]:
 		_spot(p, "air")
-	# Not on a door (or a sealed one).
+
+
+## Spots in the districts taken from CIRCUIT: the pit's floor and its perch, the office
+## rooms and roof, the alley and its two ends.
+func _district_spots() -> void:
+	var f := PIT_FLOOR
+	for p: Vector3 in [Vector3(31, f, -10), Vector3(31, f, 10), Vector3(45, f, 0), Vector3(58, f, 0), Vector3(72, f, 0), Vector3(45, f, 10), Vector3(72, f, -10)]:
+		_spot(p, "ground")
+	_spot(Vector3(64, 4, -18.5), "roof")
+	for c: Vector2 in office_rooms():
+		_spot(Vector3(c.x + 2.5, 0, c.y - 4.0 * signf(c.y)), "ground")   # beside the skylight, not under it
+	_spot(Vector3(-49, 0, -12), "ground")
+	_spot(Vector3(-49, 0, 12), "ground")
+	for p: Vector3 in [Vector3(-63, OFFICE_H + 0.5, -13), Vector3(-35, OFFICE_H + 0.5, 13), Vector3(-77, OFFICE_H + 0.5, 0)]:
+		_spot(p, "roof")
+	for x: float in [-65.0, -35.0, 0.0, 35.0, 65.0]:
+		_spot(Vector3(x, 0, ALLEY_Z), "ground")
+	_spot(Vector3(86.5, 5, ALLEY_Z), "roof")
+	_spot(Vector3(-86.5, 9, ALLEY_Z), "roof")
+
+
+## Drop spots nobody can stand in: on or by a door, in the lava (walkers), or inside
+## something solid (a crane mast, a wall).
+func _drop_bad_spots() -> void:
 	var doors: Array = door_spots().values().map(func(s: Array) -> Vector3: return s[0])
 	doors.append_array(reserved_spots().map(func(s: Array) -> Vector3: return s[0]))
 	spawn_points.assign(spawn_points.filter(func(sp: Dictionary) -> bool:
-		return doors.all(func(d: Vector3) -> bool: return d.distance_to(sp["pos"]) > 5.0)))
+		var p: Vector3 = sp["pos"]
+		if not doors.all(func(d: Vector3) -> bool: return d.distance_to(p) > 5.0):
+			return false
+		if sp["slot"] == "ground" and in_lava(p):
+			return false
+		return not inside_solid(p + Vector3.UP * 1.0, 0.6 if sp["slot"] != "air" else 1.5)))
+
+
+## Is p inside (or within `margin` of) any of the level's boxes? Rotated ones (ramps,
+## beams) count by their bounding box.
+func inside_solid(p: Vector3, margin := 0.0) -> bool:
+	for part: Dictionary in parts:
+		var xf: Transform3D = part["xf"]
+		var s: Vector3 = part["size"]
+		var b := xf.basis
+		var ext := (b.x * s.x * 0.5).abs() + (b.y * s.y * 0.5).abs() + (b.z * s.z * 0.5).abs()   # half-size of its bounding box
+		var d := (p - xf.origin).abs() - ext
+		if d.x < margin and d.y < margin and d.z < margin:
+			return true
+	return false
 
 
 func _spot(p: Vector3, slot: String) -> void:
 	spawn_points.append({"pos": p, "slot": slot, "district": district_of(p)})
 
 
-## Which part of the map a point is in: ne / nw / sw / se, or "plaza" (the main streets
-## and the middle).
+## Which part of the map a point is in: pit / offices / alley (CIRCUIT's districts), the
+## corners ne / nw / sw / foundry (SE), or "plaza" (the main streets and the middle).
 static func district_of(p: Vector3) -> String:
+	if PIT.grow(1.0).has_point(Vector2(p.x, p.z)):
+		return "pit"
+	if OFFICES.grow(1.5).has_point(Vector2(p.x, p.z)):
+		return "offices"
+	if p.z < ALLEY.end.y:
+		return "alley"
 	if absf(p.x) < 22.0 or absf(p.z) < 22.0:
 		return "plaza"
+	if p.x > 0.0 and p.z > 0.0:
+		return "foundry"
 	return ("n" if p.z < 0.0 else "s") + ("e" if p.x > 0.0 else "w")
 
 
@@ -476,6 +703,20 @@ func _miniature() -> void:
 			bm.size = size
 			shapes[size] = bm
 		(tools[mat] as SurfaceTool).append_from(shapes[size], 0, at * (p["xf"] as Transform3D))
+	# The lava, as thin orange slabs (it isn't part of the boxes).
+	var lava_look := StandardMaterial3D.new()
+	lava_look.albedo_color = Color(1.0, 0.4, 0.08)
+	lava_look.emission_enabled = true
+	lava_look.emission = Color(1.0, 0.35, 0.05)
+	var lava_tool := SurfaceTool.new()
+	lava_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pool in lava_pools:
+		for r in pool.rects:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(r.size.x, 0.4, r.size.y)
+			lava_tool.append_from(bm, 0, at * Transform3D(Basis(), Vector3(r.get_center().x, pool.top + 0.2, r.get_center().y)))
+	looks[lava_look] = lava_look
+	tools[lava_look] = lava_tool
 	var model := Node3D.new()
 	model.name = "ModelCity"
 	add_child(model)

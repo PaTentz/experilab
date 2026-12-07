@@ -9,6 +9,9 @@ extends Node3D
 ## far behind you that never noticed you are taken away to make room.
 ## The level gives the spots (points: {pos, slot, district}); slot says what fits there:
 ## "ground" = walkers, "roof" = snipers / mortars / chargers, "air" = floaters.
+## Set pieces: the level can also give fixed fights (fixed: [{kind, pos}], CIRCUIT-style:
+## chargers lined up down VERTIGO's alley, turrets in the foundry...). Those stand at their
+## spots from the start and come back there after dying, apart from the cap.
 
 @export var enabled := true   ## enemies keep arriving (off: none, and the ones out now leave)
 @export var max_active := 10   ## at most this many enemies out at once (a hunter counts as one; a pack of three as three)
@@ -22,23 +25,32 @@ extends Node3D
 @export var floaters := true   ## send floaters
 @export var mortars := true   ## send mortars
 @export var hunters := true   ## send hunter packs
+@export var turrets := true   ## place turrets (set pieces only: they never wander in)
+@export var set_pieces := true   ## the fixed fights: each district's own enemies waiting at their spots (chargers lined up in the alley, turrets in the foundry, chargers in the office rooms...); they come back after dying (off: only the ones that wander in)
 
 ## What each part of the map sends, with weights (higher = more often).
 const POOLS := {
 	"ne": {"hunters": 2, "sniper": 2, "floater": 3, "charger": 1},
 	"nw": {"floater": 3, "mortar": 2, "charger": 2},
 	"sw": {"charger": 3, "hunters": 2, "sniper": 1},
-	"se": {"mortar": 2, "brute": 2, "charger": 1, "floater": 1},
+	"foundry": {"floater": 3, "mortar": 2, "sniper": 2},
 	"plaza": {"brute": 2, "charger": 2, "hunters": 1, "floater": 1},
+	"pit": {"charger": 3, "hunters": 2, "brute": 1, "sniper": 1},
+	"offices": {"charger": 3, "hunters": 2, "brute": 1, "mortar": 1},
+	"alley": {"charger": 3, "hunters": 1, "brute": 1, "sniper": 1, "mortar": 1},
 }
 ## Which spots each kind can stand on.
 const SLOTS := {
 	"charger": ["ground", "roof"], "brute": ["ground"], "hunters": ["ground"],
-	"sniper": ["roof"], "mortar": ["roof"], "floater": ["air"],
+	"sniper": ["roof"], "mortar": ["roof"], "floater": ["air"], "turret": ["roof"],
 }
 const PACK_SIZE := 3
+const TURRET := preload("res://scenes/enemies/turret.tscn")
 
 var points: Array[Dictionary] = []
+var fixed: Array[Dictionary] = []    ## set pieces from the level: {kind, pos} (and "range" for a turret)
+var fixed_out: Array[Node3D] = []    ## the set pieces standing now
+var _fixed_placed := false
 ## One unspawned stand-in per kind (group -> node): the Lab tunes these, and every enemy
 ## sent copies its numbers from its kind's stand-in.
 var templates := {}
@@ -70,9 +82,14 @@ func _physics_process(delta: float) -> void:
 			return
 	_prune()
 	if not enabled:
-		if not spawned.is_empty():
+		if not spawned.is_empty() or _fixed_placed:
 			clear()
 		return
+	if set_pieces != _fixed_placed:
+		if set_pieces:
+			place_set_pieces()
+		else:
+			clear_set_pieces()
 	_sweep -= delta
 	if _sweep <= 0.0:
 		_sweep = 2.0
@@ -93,11 +110,42 @@ func active() -> int:
 	return n
 
 
-## Take every enemy it placed away.
+## Take every enemy it placed away (set pieces too).
 func clear() -> void:
 	for e: Node3D in spawned:
 		e.queue_free()
 	spawned.clear()
+	clear_set_pieces()
+
+
+## Put every set piece at its spot (kinds switched off are left out). They come back at
+## their spot after dying.
+func place_set_pieces() -> void:
+	clear_set_pieces()
+	_fixed_placed = true
+	for f: Dictionary in fixed:
+		var kind: String = f["kind"]
+		if not _allowed(kind):
+			continue
+		var e := _make(kind, f["pos"])
+		if e is Critter:
+			(e as Critter).respawns = true
+		elif e is HunterPack:
+			(e as HunterPack).respawns = true
+			for h: Node in e.get_children():
+				if h is Critter:
+					(h as Critter).respawns = true
+		elif e is Turret and f.has("range"):
+			(e as Turret).max_range = f["range"]
+		fixed_out.append(e)
+
+
+func clear_set_pieces() -> void:
+	for e: Node3D in fixed_out:
+		if is_instance_valid(e):
+			e.queue_free()
+	fixed_out.clear()
+	_fixed_placed = false
 
 
 ## Put one enemy (or pack) at a spot out of sight. False if no spot or kind fits now.
@@ -157,12 +205,18 @@ func _allowed(kind: String) -> bool:
 		"floater": return floaters
 		"mortar": return mortars
 		"hunters": return hunters
+		"turret": return turrets
 	return false
 
 
 func _make(kind: String, pos: Vector3) -> Node3D:
 	var e: Node3D
 	match kind:
+		"turret":
+			var t := TURRET.instantiate() as Node3D
+			t.position = pos
+			add_child(t)
+			return t
 		"hunters":
 			var p := HunterPack.new()
 			p.size = PACK_SIZE

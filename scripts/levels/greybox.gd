@@ -180,8 +180,10 @@ static func rects_minus(area: Rect2, holes: Array) -> Array[Rect2]:
 		var z1 := cuts[i + 1]
 		var spans: Array = []   # x ranges the holes cover in this band, merged
 		for h: Rect2 in holes:
-			if h.position.y < z1 - 0.001 and h.end.y > z0 + 0.001:
-				spans.append([maxf(h.position.x, area.position.x), minf(h.end.x, area.end.x)])
+			var a := maxf(h.position.x, area.position.x)
+			var b := minf(h.end.x, area.end.x)
+			if h.position.y < z1 - 0.001 and h.end.y > z0 + 0.001 and b > a:
+				spans.append([a, b])
 		spans.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		var x := area.position.x
 		for s: Array in spans:

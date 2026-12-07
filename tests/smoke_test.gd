@@ -2145,6 +2145,7 @@ func _vertigo_checks() -> void:
 		await physics_frame
 	_check("vertigo: navmesh bakes, roofs have jump links", lvl.nav_ready and lvl.jump_links.size() >= 15 \
 		and lvl.spawn_points.size() > 60, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
+	await _vertigo_district_checks(lvl, enc)
 	_put(player, Vector3(0, 0.05, 30))
 	lab.set_value("Encounters", "spawn_every", 0.1)
 	lab.set_value("Encounters", "max_active", 6)
@@ -2216,6 +2217,267 @@ func _vertigo_checks() -> void:
 	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
+
+
+## VERTIGO's districts from CIRCUIT: the foundry's lava (burns, islands safe, never more
+## than a few metres from a way out), the dig (floor 6 m down, out by ramp or updraft), the
+## offices (every room reachable on foot, vents only by sliding, skylights to drop through),
+## the alley (a clear line end to end), low cover, the water tower (blast jump yes, jump +
+## grab no), every enemy spot sane, and the set pieces (placed, respawn, Lab switch, a calm
+## spawn, turrets that shoot in range only).
+func _vertigo_district_checks(lvl, enc) -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var map: RID = lvl.nav_region.get_navigation_map()
+	var space := root.get_world_3d().direct_space_state
+	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(a, b)
+		q.collision_mask = 1
+		return space.intersect_ray(q)
+	var path_to := func(a: Vector3, b: Vector3) -> bool:   # walkable all the way (the path ends where you asked)
+		var p: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true)
+		return p.size() > 1 and p[-1].distance_to(b) < 1.0 and p[0].distance_to(a) < 1.0
+	_check("vertigo: districts by place (pit, offices, alley, foundry)", lvl.district_of(Vector3(50, -6, 0)) == "pit" \
+		and lvl.district_of(Vector3(-60, 0, 5)) == "offices" and lvl.district_of(Vector3(10, 0, -85)) == "alley" \
+		and lvl.district_of(Vector3(60, 0, 60)) == "foundry" and lvl.district_of(Vector3(-60, 0, 60)) == "sw")
+
+	# Foundry: CIRCUIT's lava field check, then "never stranded": every spot in the lava is
+	# within 8 m of a way out (a ledge you can jump + grab, 0.4-3.2 m up; the street; an
+	# updraft; the sewer hole).
+	await _lava_field_checks("vertigo foundry", lvl, Vector3(52, 0.05, 41), Vector3(30, 1.6, 85))
+	var outs: Array[Vector3] = []
+	for part in lvl.parts:
+		var top: float = part["xf"].origin.y + part["size"].y * 0.5
+		if top >= 0.4 and top <= 3.2 and part["xf"].basis.is_equal_approx(Basis()):
+			var c: Vector3 = part["xf"].origin
+			var s: Vector3 = part["size"]
+			for fx in [-0.5, 0.0, 0.5]:
+				for fz in [-0.5, 0.0, 0.5]:
+					outs.append(Vector3(c.x + s.x * fx, 0, c.z + s.z * fz))
+	for u in lvl.updrafts:
+		outs.append(Vector3(u.global_position.x, 0, u.global_position.z))
+	var worst := 0.0
+	var worst_at := Vector3.ZERO
+	var x := 25.0
+	while x < 90.0:
+		var z := 25.0
+		while z < 88.0:
+			var p := Vector3(x, 0, z)
+			if lvl.in_lava(p):
+				var d := minf(minf(p.x, p.z) - 24.0, 99.0)   # to the street at the foundry's edge
+				for o: Vector3 in outs:
+					d = minf(d, Vector2(o.x - p.x, o.z - p.z).length())
+				if d > worst:
+					worst = d
+					worst_at = p
+			z += 3.0
+		x += 3.0
+	_check("vertigo foundry: never stranded (every lava spot within 8 m of a ledge, the street or an updraft)", worst <= 8.0, [worst, worst_at])
+
+	# The dig: floor 6 m down; a walker gets out up the ramp, you get out on the updraft.
+	var floor_hit: Dictionary = ray.call(Vector3(45, -2, 0), Vector3(45, -9, 0))
+	var walk_out: bool = path_to.call(Vector3(31, -6, -10), Vector3(31, 0, -18.5))
+	_put(player, Vector3(40, -5.9, 0))
+	var top_y := -6.0
+	for i in 120:
+		await physics_frame
+		top_y = maxf(top_y, player.global_position.y)
+	_check("vertigo dig: floor 6 m down, walkers climb out by the ramp, the updraft carries you out", not floor_hit.is_empty() \
+		and absf(floor_hit["position"].y + 6.0) < 0.05 and walk_out and top_y > 4.0, [floor_hit.get("position"), walk_out, top_y])
+
+	# Offices: every room on foot from the plaza; a vent lets a slide through, not a walk;
+	# a skylight lets you drop in, the roof round it holds you.
+	var rooms_ok := true
+	for c: Vector2 in lvl.office_rooms():
+		rooms_ok = rooms_ok and path_to.call(Vector3(-19, 0, 0), Vector3(c.x + 2.5, 0, c.y))
+	var vent_low: bool = ray.call(Vector3(-72, 0.5, 6.5), Vector3(-68, 0.5, 6.5)).is_empty()
+	var vent_high: bool = not ray.call(Vector3(-72, 1.5, 6.5), Vector3(-68, 1.5, 6.5)).is_empty()
+	player.rotation.y = -PI * 0.5   # facing +x, at the A | B vent from the A side
+	player.head.rotation.x = 0.0
+	_put(player, Vector3(-73.5, 0.05, 6.5))
+	Input.action_press("move_forward")
+	for i in 50:
+		await physics_frame
+	var walked: float = player.global_position.x
+	Input.action_press("slide")
+	for i in 60:
+		await physics_frame
+		if player.global_position.x > -68.0:
+			break
+	var slid: float = player.global_position.x
+	Input.action_release("slide")
+	Input.action_release("move_forward")
+	await _frames(10)
+	var sky: Vector2 = lvl.office_rooms()[0]
+	_put(player, Vector3(sky.x, lvl.OFFICE_H + 2.0, sky.y))
+	await _frames(50)
+	var dropped: float = player.global_position.y
+	_put(player, Vector3(sky.x + 4.0, lvl.OFFICE_H + 1.0, sky.y))
+	await _frames(40)
+	var held: float = player.global_position.y
+	_check("vertigo offices: every room reachable on foot; a vent: walk no, slide yes; drop through a skylight, the roof holds",
+		rooms_ok and vent_low and vent_high and walked < -70.6 and slid > -68.0 and dropped < 0.5 and absf(held - lvl.OFFICE_H - 0.5) < 0.2,
+		[rooms_ok, vent_low, vent_high, walked, slid, dropped, held])
+
+	# Alley: nothing on the middle line, end to end (a straight rail shot), and walkable.
+	var clear: bool = ray.call(Vector3(-76, 1.0, lvl.ALLEY_Z), Vector3(72, 1.0, lvl.ALLEY_Z)).is_empty()
+	_check("vertigo alley: 148 m straight with nothing in the way, walkable end to end, a perch and a balcony at the ends", clear \
+		and path_to.call(Vector3(-70, 0, lvl.ALLEY_Z), Vector3(70, 0, lvl.ALLEY_Z)) and lvl.inside_solid(Vector3(-86.5, 8.5, lvl.ALLEY_Z)) \
+		and lvl.inside_solid(Vector3(86.5, 4.5, lvl.ALLEY_Z)), [clear])
+
+	# Low cover: 1.2 m blocks (crouch behind, hop over), ground on both sides.
+	var covers: Array = lvl.parts.filter(func(p): return is_equal_approx(p["size"].y, 1.2) and absf(p["xf"].origin.y - 0.6) < 0.01)
+	var cover_ok: bool = covers.size() >= 10
+	for cv in covers:
+		var o: Vector3 = cv["xf"].origin
+		var s: Vector3 = cv["size"]
+		var side := Vector3(0, 0, s.z * 0.5 + 1.0) if s.x > s.z else Vector3(s.x * 0.5 + 1.0, 0, 0)
+		for sgn: float in [-1.0, 1.0]:
+			var at: Vector3 = o + side * sgn
+			cover_ok = cover_ok and not ray.call(at + Vector3.UP * 2.0, at + Vector3.DOWN * 1.0).is_empty() \
+				and ray.call(at + Vector3.UP * 2.0, at + Vector3.DOWN * 1.0)["position"].y > -0.05
+	_check("vertigo: low cover (1.2 m) round the plaza and streets, ground on both sides", cover_ok, covers.size())
+
+	# Water tower: from the crate beside it, jump + double jump + grab can't reach its top;
+	# with a blast jump in between (shotgun, looking down) you climb onto it.
+	var gun = player.gun
+	var tw: Vector3 = lvl.TOWER
+	var reach_top := func(blast: bool) -> float:
+		_put(player, Vector3(tw.x + 6.0, 1.25, tw.z))
+		player.rotation.y = PI * 0.5   # facing -x, the tower
+		player.head.rotation.x = 0.0
+		await _frames(15)
+		gun.blast_jumps_left = gun.stats.blast_jumps_in_air
+		Input.action_press("move_forward")
+		Input.action_press("jump")
+		for i in 3:   # held a moment: the player reads it in its own physics step
+			await physics_frame
+		Input.action_release("jump")
+		# 0 taking off, 1 rising, 2 blasted (waiting to rise), 3 rising again, 4 double-jumped
+		var stage := 0
+		for i in 180:
+			await physics_frame
+			var vy: float = player.velocity.y
+			match stage:
+				0:
+					if vy > 2.0:
+						stage = 1
+				1:
+					if vy < 0.5:   # the top of the jump: blast, or straight to the double jump
+						if blast:
+							player.head.rotation.x = -1.45
+							await physics_frame   # the camera rig copies the head's pitch once a frame; the gun aims with the camera
+							gun.ammo = gun.stats.magazine_size
+							gun._cooldown = 0.0
+							gun.try_fire()
+							player.head.rotation.x = 0.0
+							stage = 2
+						else:
+							Input.action_press("jump")   # double jump, held (reaching for the ledge)
+							stage = 4
+				2:
+					if vy > 2.0:
+						stage = 3
+				3:
+					if vy < 0.5:
+						Input.action_press("jump")
+						stage = 4
+				4:
+					if player.is_on_floor():
+						break
+		Input.action_release("jump")
+		Input.action_release("move_forward")
+		await _frames(30)
+		return player.global_position.y
+	gun.switch_to(gun.SHOTGUN)
+	await _frames(40)
+	var no_blast: float = await reach_top.call(false)
+	var with_blast: float = await reach_top.call(true)
+	gun.switch_to(gun.RIFLE)
+	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < lvl.TOWER_TOP - 1.0 \
+		and absf(with_blast - lvl.TOWER_TOP) < 0.3, [no_blast, with_blast, lvl.TOWER_TOP])
+
+	# Every enemy spot: not inside anything, standing on something (ground and roof), not in
+	# lava, in a district with a mix.
+	var bad := []
+	for sp: Dictionary in lvl.spawn_points:
+		var p: Vector3 = sp["pos"]
+		var under: Dictionary = ray.call(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.7)
+		if lvl.inside_solid(p + Vector3.UP * 1.0, 0.3) or not enc.POOLS.has(sp["district"]) \
+				or (sp["slot"] != "air" and (under.is_empty() or (sp["slot"] == "ground" and lvl.in_lava(p)))):
+			bad.append(sp)
+	_check("vertigo: every enemy spot clear, standing on something, out of the lava, in a district with a mix", bad.is_empty() \
+		and lvl.spawn_points.any(func(s): return s["district"] == "pit") and lvl.spawn_points.any(func(s): return s["district"] == "alley")
+		and lvl.spawn_points.any(func(s): return s["district"] == "offices"), [bad.size(), bad.slice(0, 3)])
+
+	# Set pieces: all placed, kinds where they belong, away from the spawn's calm; they come
+	# back after dying; the Lab switch takes them away and puts them back.
+	lab.set_value("Encounters", "max_active", 0)   # nobody wanders in: only the set pieces
+	lab.set_value("Encounters", "enabled", null)
+	await _frames(5)
+	var placed: bool = enc.fixed_out.size() == enc.fixed.size() and enc.fixed.size() >= 25
+	var turrets: Array = enc.fixed_out.filter(func(e): return e.is_in_group("turrets"))
+	var cons = current_scene.find_child("Consultant", true, false)
+	var spawn_at: Vector3 = lvl.spawn
+	var calm := true
+	for f: Dictionary in enc.fixed:
+		var d: float = minf(f["pos"].distance_to(cons.global_position), f["pos"].distance_to(spawn_at))
+		calm = calm and d > cons.quiet_radius and (f["kind"] != "turret" or d > f["range"] + 10.0)
+	var line: Array = enc.fixed_out.filter(func(e): return e.is_in_group("rushers") and absf(e.global_position.z - lvl.ALLEY_Z) < 1.0 and e.global_position.x > 60.0)
+	_check("vertigo set pieces: all placed (chargers lined up in the alley, 3 turrets), none near the spawn or the Consultant",
+		placed and turrets.size() == 3 and line.size() == 4 and calm, [enc.fixed_out.size(), enc.fixed.size(), turrets.size(), line.size(), calm])
+	# At the spawn for a while, set pieces out: nothing reaches you.
+	player.invulnerable = false
+	player.health = player.max_health
+	_put(player, spawn_at)
+	await _frames(240)
+	var spawn_calm: bool = player.health == player.max_health
+	player.invulnerable = true
+	# A turret in range shoots (its shots can be parried), out of range it doesn't.
+	var tur = turrets.filter(func(t): return t.global_position.is_equal_approx(Vector3(86, 1.5, 30)))[0]
+	tur.fire_interval = 0.3
+	tur.windup = 0.1
+	var count_shots := func() -> int:   # its shots seen over a second (each is gone once it lands)
+		var seen := {}
+		tur._timer = 0.2
+		for i in 60:
+			await physics_frame
+			for s in get_nodes_in_group("projectiles"):
+				if s.get("source") == tur and s.has_method("parry"):
+					seen[s] = true
+		return seen.size()
+	_clear("projectiles")
+	_put(player, Vector3(86, 0.05, 18))
+	var near_shots: int = await count_shots.call()
+	_clear("projectiles")
+	_put(player, Vector3(86, 0.05, -16.5))
+	var far_shots: int = await count_shots.call()
+	_check("vertigo turrets: in range they shoot (parryable), out of range they don't", near_shots > 0 and far_shots == 0,
+		[near_shots, far_shots])
+	# Respawn: a set-piece charger comes back at its spot.
+	lab.set_value("Chargers", "respawn_time", 0.5)
+	var ch = line[0]
+	var home: Vector3 = ch.home
+	ch.take_hit(10000.0, ch.global_position + Vector3.UP * 0.5)
+	var died: bool = ch.health.is_dead
+	for i in 300:
+		await physics_frame
+		if is_instance_valid(ch) and not ch.health.is_dead:
+			break
+	var back: bool = is_instance_valid(ch) and not ch.health.is_dead and ch.global_position.distance_to(home) < 2.0
+	lab.set_value("Chargers", "respawn_time", null)
+	lab.set_value("Encounters", "set_pieces", false)
+	await _frames(3)
+	var gone: bool = enc.fixed_out.is_empty() and get_nodes_in_group("turrets").is_empty()
+	lab.set_value("Encounters", "set_pieces", null)
+	await _frames(3)
+	var again: bool = enc.fixed_out.size() == enc.fixed.size()
+	_check("vertigo set pieces: the spawn stays calm; a killed one comes back at its spot; Lab switch off / on (and described)",
+		spawn_calm and died and back and gone and again and lab.knob_doc("Encounters", "set_pieces") != "",
+		[spawn_calm, player.health, died, back, gone, again])
+	lab.set_value("Encounters", "enabled", false)
+	lab.set_value("Encounters", "max_active", null)
+	await _frames(3)
 
 
 ## A small code-built level far off: street, a 6 m roof, a jump link between them (navmesh
