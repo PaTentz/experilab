@@ -250,8 +250,7 @@ func release(by_player := false) -> void:
 ## and a wall right after is a fresh wallrun.
 func _refund() -> void:
 	if refund_on_release and _hooked_t > 0.15:
-		_player._air_jump_ready = true
-		_player._double_ready = true
+		_player.refresh_air()
 		_player.dash_charges = minf(_player.dash_charges + 1.0, float(_player.dash_max()))
 	if rope_to_wall:
 		_player._wallrun_time = 0.0

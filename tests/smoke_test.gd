@@ -664,6 +664,7 @@ func _initialize() -> void:
 	await _gloop_checks()
 	await _duelist_checks()
 	await _circuit_checks()
+	await _vertigo_checks()
 	await _arena_checks()
 	await _flicker_checks()
 	_sound_lab_checks()
@@ -1786,6 +1787,7 @@ func _circuit_checks() -> void:
 		c.process_mode = Node.PROCESS_MODE_DISABLED
 	for t in get_nodes_in_group("turrets"):
 		t.active = false
+	_hub_door_checks("circuit")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = false
 	player.max_health = 1000.0
@@ -1880,6 +1882,82 @@ func _circuit_checks() -> void:
 	player = get_first_node_in_group("player")
 	_check("circuit doors: dying on a trip goes back to CIRCUIT at that door", in_bonk and run_node.mode == 6 \
 		and player.global_position.distance_to(Vector3(0, 0.1, 78.5)) < 1.5, [in_bonk, run_node.mode, player.global_position])
+	Progress.clear_trip()
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
+
+
+## Every door in a hub (boss doors and sealed ones): where you come back out of it there's
+## floor under your feet and room to stand.
+func _hub_door_checks(hub: String) -> void:
+	var space: PhysicsDirectSpaceState3D = get_first_node_in_group("player").get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.7
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule
+	q.collision_mask = 1
+	var bad: Array = []
+	for d in get_nodes_in_group("portals") + get_nodes_in_group("reserved_doors"):
+		var at: Vector3 = d.exit_point()
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 1.0, 1)
+		q.transform = Transform3D(Basis(), at + Vector3.UP * 1.0)
+		if space.intersect_ray(ray).is_empty() or not space.intersect_shape(q, 1).is_empty():
+			bad.append("%s %s" % [d.name, at])
+	_check(hub + " doors: floor and headroom where you come out of every door", bad.is_empty(), bad)
+
+
+## VERTIGO: the tall hub. Five boss doors + five sealed ones, spawn on the street, the
+## model city, updrafts (lift, top out, give air jumps back, Lab switch), time per height
+## band, and a trip out of a door and back.
+func _vertigo_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var lvl = current_scene.get_node_or_null("Vertigo")
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_check("vertigo: built, five boss doors, five sealed, no enemies or boss", lvl != null and get_nodes_in_group("portals").size() == 5 \
+		and get_nodes_in_group("reserved_doors").size() == 5 and get_nodes_in_group("critters").is_empty() and get_nodes_in_group("boss").is_empty(),
+		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
+	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
+		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
+	_hub_door_checks("vertigo")
+	# Updraft: carries you up, tops out near its top, gives air jumps back; Lab switch off.
+	var u = null
+	for c in get_nodes_in_group("updrafts"):
+		if c.global_position.is_equal_approx(Vector3(0, 0, 12)):
+			u = c
+	_put(player, u.global_position + Vector3.UP * 0.2)
+	player._air_jump_ready = false
+	player._double_ready = false
+	await _frames(45)
+	var rising: bool = player.global_position.y > 6.0 and player._double_ready and player._air_jump_ready
+	await _frames(150)
+	var y_top: float = player.global_position.y
+	_check("vertigo: an updraft lifts you, gives your air jumps back, lets you float off its top", rising \
+		and y_top > u.height - 4.0 and y_top < u.height + 2.5, [rising, y_top, u.height])
+	lab.set_value("Updrafts", "enabled", false)
+	_put(player, u.global_position + Vector3.UP * 0.2)
+	await _frames(30)
+	var off_y: float = player.global_position.y
+	lab.set_value("Updrafts", "enabled", null)
+	_check("vertigo: Lab > Updrafts switch turns them off (and has a description)", off_y < 1.0 and u.enabled \
+		and lab.knob_doc("Updrafts", "lift_speed") != "", [off_y])
+	var lt: Dictionary = lvl.layer_time
+	_check("vertigo: time per height band is counted (street / city / scaffold / sky / air)", lt["city"] > 0.0 and lt["scaffold"] > 0.0 \
+		and lt["air"] > 0.0 and lvl.layer_of(0.0) == "street" and lvl.layer_of(40.0) == "sky", lt)
+	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
+	var went: bool = await _circuit_enter("DoorBonk")
+	var run_node = get_first_node_in_group("run")
+	var in_bonk: bool = went and run_node.mode == 0 and run_node.trip
+	await _frames(40)
+	var back_ok: bool = await _use_door(current_scene.find_child("DoorBack", true, false))
+	await _frames(10)
+	run_node = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
+		and player.global_position.distance_to(Vector3(-12.8, 0.1, 70)) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
 	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
@@ -2483,7 +2561,7 @@ func _crouch_checks(player) -> void:
 ## No flickering surfaces: in every code-built level, two boxes of different colours must
 ## never put a face on the same plane facing the same way (z-fighting).
 func _flicker_checks() -> void:
-	for path: String in ["res://scripts/levels/circuit.gd", "res://scripts/levels/arenas/ring.gd",
+	for path: String in ["res://scripts/levels/circuit.gd", "res://scripts/levels/vertigo.gd", "res://scripts/levels/arenas/ring.gd",
 			"res://scripts/levels/arenas/caldera.gd", "res://scripts/levels/arenas/yard.gd",
 			"res://scripts/levels/arenas/courtyard.gd"]:
 		var lvl: Node3D = load(path).new()

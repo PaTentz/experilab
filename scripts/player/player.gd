@@ -695,6 +695,13 @@ func _perfect_dodge() -> void:
 	perfect_dodged.emit()
 
 
+## Give back the jumps you have in the air (the saved air jump and the double jump): the
+## grapple's release and updrafts use it, so you're never stranded up there.
+func refresh_air() -> void:
+	_air_jump_ready = true
+	_double_ready = true
+
+
 ## Throw the player (jump pads, vents). Cancels slides, slams and dashes.
 func launch(v: Vector3) -> void:
 	velocity = v
