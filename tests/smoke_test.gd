@@ -2665,6 +2665,13 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	var hm: Vector3 = sw._arc_pose(0, sw._arc_start(0))[0]
 	var h1: Vector3 = sw._arc_pose(0, 1.0)[0]
 	_check("through cut: the handle crosses the screen at arm's length", h0.x > 0.25 and absf(hm.x) < 0.12 and hm.z < -0.4 and h1.x < -0.2, [h0, hm, h1])
+	# ...the same up and down: the overhead brings the handle down, the second cut and an upward
+	# flick carry it up; the slide sweep and grapple strike travel too.
+	sw._steer_u = Vector3(0, -1, 0)
+	var ys := []
+	for c in [2, 1, 6, 3, 5]:
+		ys.append([sw._arc_pose(c, 0.0)[0], sw._arc_pose(c, 1.0)[0]])
+	_check("through cut: down (overhead), up (second cut, flick up), the sweep and grapple strike travel", ys[0][0].y - ys[0][1].y > 0.4 and ys[1][1].y - ys[1][0].y > 0.25 and ys[2][1].y - ys[2][0].y > 0.4 and ys[3][0].x - ys[3][1].x > 0.4 and ys[4][0].distance_to(ys[4][1]) > 0.5, ys)
 	sw._swing_t = -1.0
 	await _frames(int(sw.combo_window * 60.0) + 6)
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.

@@ -107,7 +107,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 
 @export_group("Cuts")
 @export_range(-90.0, 90.0) var cut1_angle := 15.0    ## first cut (right to left): how high it starts, degrees (0 = flat, 90 = straight down)
-@export_range(-90.0, 90.0) var cut2_angle := 12.0    ## second cut (left to right), the same way: the two make a shallow X
+@export_range(-90.0, 90.0) var cut2_angle := -35.0   ## second cut (left to right): - = it rises, from low on the left up to the right (12 = a shallow X with the first)
 @export_range(-90.0, 90.0) var finisher_angle := 90.0 ## the finisher: 90 = an overhead chop straight down
 @export_range(60.0, 240.0) var cut_arc := 150.0     ## degrees the blade sweeps in a cut
 @export_range(60.0, 240.0) var finisher_arc := 140.0
@@ -131,8 +131,8 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export_range(0.0, 1.0) var whip := 1.0           ## trailing: how far the blade lags the fist before it snaps through (0 = none)
 @export_range(0.0, 60.0) var cross_lead := 30.0   ## snap: degrees the blade runs ahead of its hit line, so it crosses the crosshair lying across the screen (0 = pointing straight in, end-on)
 ## through: the hands carry the handle across the screen, passing the middle as the blade crosses
-## the crosshair (a real cut). pivot: the blade swings round a point by your right shoulder.
-## (The slide sweep and grapple strike keep the pivot.)
+## the crosshair (a real cut), whichever way it goes: across, down, up, diagonal, the low slide
+## sweep. pivot: the blade swings round a point by your right shoulder.
 @export_enum("pivot", "through") var cut_path := 1
 @export_range(0.1, 0.6) var hand_sweep := 0.46    ## through: metres the hands travel either side of the middle
 @export_range(0.0, 1.0) var tip_lead := 0.5      ## through: metres the tip aims ahead along the cut (the blade lies across the view, not end-on)
@@ -1229,7 +1229,7 @@ func _arc_pose(i: int, k: float) -> Array:
 	return [hand, dir, motion]
 
 
-const THROUGH_CUTS := [0, 1, 2, 4, 6]   ## the cuts the hands carry across (not the sweep or the grapple strike)
+const THROUGH_CUTS := [0, 1, 2, 3, 4, 5, 6]   ## the cuts the hands carry across (all of them)
 const THROUGH_MID := Vector3(0.05, -0.2, -0.42)   ## where the hands pass as the blade crosses the crosshair (below it)
 const THROUGH_TIP_DEPTH := -0.9                    ## the tip aims along the cut line this far out
 
@@ -1249,11 +1249,16 @@ func _through_pose(i: int, k: float) -> Array:
 	# An up-down cut comes down a little right of the crosshair, so the blade reads as a diagonal
 	# instead of pointing straight into the screen.
 	var side := Vector3(0.13, 0.0, 0.0) * absf(u.y)
-	var hand := THROUGH_MID + side + Vector3(0.0, cut_height, 0.0) + u * span * s + f * (0.12 * bow - 0.05)
+	var low := cut_height + (SWEEP_DROP if i == 3 else 0.0)   # the slide sweep runs low, round your feet
+	# (the hands stay higher than the blade on the sweep, or they'd be off the bottom of the screen)
+	var hand := THROUGH_MID + side + Vector3(0.0, low - (SWEEP_DROP * 0.5 if i == 3 else 0.0), 0.0) + u * span * s + f * (0.12 * bow - 0.05)
+	# Up-down cuts lead less: with the hands right of the crosshair, a tip far ahead below it
+	# would turn the blade flat; leading less keeps it a diagonal crossing the crosshair.
+	var lead := tip_lead * (1.0 - 0.8 * absf(u.y))
 	# The tip runs along the cut line further out. Away from the crosshair it drops to where it
 	# sits level with the hands on screen: a tip twice as far out at the same height looks
 	# higher (it points up at the horizon), so the blade would stand up instead of lying across.
-	var tip := Vector3(0.0, cut_height, THROUGH_TIP_DEPTH) + u * (span * 2.2 * s - tip_lead)
+	var tip := Vector3(0.0, low, THROUGH_TIP_DEPTH) + u * (span * 2.2 * s - lead)
 	# ...and comes in toward the hands' depth: the blade swings out to the side (a tip still
 	# far out lines up with your line of sight and the blade vanishes end-on).
 	tip.z = lerpf(tip.z, hand.z - 0.1, minf(absf(s), 1.0) * 0.75)
