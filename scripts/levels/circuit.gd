@@ -172,6 +172,7 @@ func _enemies() -> void:
 	_add(Lancer.new(), Vector3(74, 5, -73))
 	_add(Bulwark.new(), Vector3(0, 0, -60))
 	_add(Mortar.new(), Vector3(-81, 9, -69))   # on the west perch: lobs down the lane
+	_add_pack(Vector3(-50, 0, -58), 3)          # a hunter pack in the west half of the lane
 	# Lava: floaters overhead, turrets on islands.
 	_add(Wisp.new(), Vector3(56, 8, 0))
 	_add(Wisp.new(), Vector3(70, 9, 6))
@@ -189,6 +190,14 @@ func _enemies() -> void:
 	_add(Rusher.new(), Vector3(-22, 0, 76))
 	_add(Rusher.new(), Vector3(0, 0, 78))
 	_add(Mortar.new(), Vector3(0, 5.5, 48))     # on the roof's front edge: lobs into the hub
+
+
+## A pack of `n` hunters gathered at `at` (they live under the pack node).
+func _add_pack(at: Vector3, n: int) -> void:
+	var p := HunterPack.new()
+	p.size = n
+	p.position = at
+	add_child(p)
 
 
 func _add(c: Critter, at: Vector3) -> void:

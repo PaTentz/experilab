@@ -20,16 +20,13 @@ extends Critter
 @export var leap_clear := 1.5   ## how high above the landing spot its jump arcs, in metres (higher = a slower, floatier jump)
 @export var leap_cooldown := 1.5   ## seconds after landing before it can jump again
 
-enum S { IDLE, CHASE, WINDUP, LUNGE, RECOVER, LEAP_WINDUP, LEAP }
+enum S { IDLE, CHASE, WINDUP, LUNGE, RECOVER }
 var state := S.IDLE
 var _t := 0.0
 var _lunge_dir := Vector3.FORWARD
 var _hit_done := false
 var _wander := Vector3.ZERO
 var _wander_t := 0.0
-var _leap_cd := 0.0
-var _leap_to := Vector3.ZERO
-var leaps := 0                       ## jumps made (tests)
 
 
 func _init() -> void:
@@ -43,7 +40,11 @@ func _init() -> void:
 
 func _think(delta: float) -> void:
 	_t -= delta
-	_leap_cd -= delta
+	if leaping:   # jumping a link: landed = a short stumble, then the chase again
+		if update_leap(delta, leap_windup, leap_clear, leap_cooldown):
+			state = S.RECOVER
+			_t = 0.25
+		return
 	match state:
 		S.IDLE:
 			tell(0.0)
@@ -63,11 +64,7 @@ func _think(delta: float) -> void:
 			var flat := Vector2(to.x, to.z).length()
 			var step := nav.next(self, player.global_position, delta)
 			var jump := can_leap and nav.leap
-			if jump and _leap_cd <= 0.0 and is_on_floor() and NavPath._flat(global_position, nav.leap_from) < 1.0:
-				state = S.LEAP_WINDUP   # at the take-off: crouch, then jump
-				_t = leap_windup
-				_leap_to = nav.leap_to
-				Sfx.play("windup_low", global_position, 0.5)
+			if jump and start_leap_if_ready(leap_windup):   # at the take-off: crouch, then jump
 				return
 			if to.y > 2.0 and flat < 5.0 and not jump:
 				# You're up on something it can't reach: pace underneath, waiting.
@@ -112,27 +109,6 @@ func _think(delta: float) -> void:
 			velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 			if _t <= 0.0:
 				state = S.CHASE if aggro else S.IDLE
-		S.LEAP_WINDUP:
-			velocity.x = move_toward(velocity.x, 0.0, 40.0 * delta)
-			velocity.z = move_toward(velocity.z, 0.0, 40.0 * delta)
-			face(_leap_to, delta, 14.0)
-			tell(1.0 - _t / leap_windup)
-			visual.scale = Vector3(1.2, 0.7, 1.2)
-			if _t <= 0.0:
-				velocity = leap_velocity(_leap_to, leap_clear)
-				state = S.LEAP
-				_t = 0.15   # leaving the floor
-				leaps += 1
-				visual.scale = Vector3(0.85, 1.2, 0.85)
-		S.LEAP:
-			tell(0.6)
-			if _t <= 0.0 and is_on_floor():   # landed: a short stumble, then a fresh path
-				visual.scale = Vector3(1.2, 0.8, 1.2)
-				state = S.RECOVER
-				_t = 0.25
-				_leap_cd = leap_cooldown
-				Sfx.play("boss_land", global_position, 0.35)
-				nav.reset()
 
 
 func _on_death() -> void:

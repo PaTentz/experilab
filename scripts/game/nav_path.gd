@@ -80,6 +80,9 @@ func _query(map: RID, from: Vector3, to: Vector3) -> void:
 	NavigationServer3D.query_path(_params, _result)
 	path = _result.path
 	_types = _result.path_types
+	if not path.is_empty() and (_flat(path[0], from) > 2.0 or absf(path[0].y - from.y) > 2.5):
+		path.clear()   # it stands off the navmesh (knocked off, a test pad): no path, go straight
+		_types.clear()
 
 
 ## Point i is where a jump link starts (the next point is where it lands).

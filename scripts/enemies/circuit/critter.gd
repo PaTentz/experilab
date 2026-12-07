@@ -101,6 +101,7 @@ func _sphere(r: float, mat: Material) -> MeshInstance3D:
 func _physics_process(delta: float) -> void:
 	if health.is_dead:
 		return
+	_leap_cd -= delta
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Player
 		if player == null:
@@ -169,6 +170,60 @@ func walk_toward(at: Vector3, speed: float, delta: float, accel := 40.0, use_nav
 	var want := dir * speed
 	velocity.x = move_toward(velocity.x, want.x, accel * delta)
 	velocity.z = move_toward(velocity.z, want.z, accel * delta)
+
+
+# ---------------------------------------------------------------- jumping between floors
+# For walkers that can (charger, hunter): the level's jump links (NavPath.leap). The kind
+# keeps its own knobs (windup, arc, cooldown) and calls these from its chase.
+
+var leaps := 0                       ## jumps made (tests)
+var leaping := false                 ## crouching for a jump, or in the air
+var _leap_air := false
+var _leap_t := 0.0
+var _leap_cd := 0.0
+var _leap_to := Vector3.ZERO
+
+
+## Call while chasing, right after nav.next(): standing at a jump link's take-off and
+## rested, it starts crouching for the jump. True = it's jumping now (skip the chase).
+func start_leap_if_ready(windup: float) -> bool:
+	if not nav.leap or _leap_cd > 0.0 or not is_on_floor() or NavPath._flat(global_position, nav.leap_from) > 1.0:
+		return false
+	leaping = true
+	_leap_air = false
+	_leap_t = windup
+	_leap_to = nav.leap_to
+	Sfx.play("windup_low", global_position, 0.5)
+	return true
+
+
+## Runs a jump while `leaping`: crouch and glow for `windup`, a high arc `clear` m above
+## the landing, a stumble on landing. True on the frame it lands.
+func update_leap(delta: float, windup: float, clear: float, cooldown: float) -> bool:
+	_leap_t -= delta
+	if not _leap_air:
+		velocity.x = move_toward(velocity.x, 0.0, 40.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 40.0 * delta)
+		face(_leap_to, delta, 14.0)
+		tell(1.0 - _leap_t / maxf(windup, 0.01))
+		visual.scale = Vector3(1.2, 0.7, 1.2)
+		if _leap_t <= 0.0:
+			velocity = leap_velocity(_leap_to, clear)
+			_leap_air = true
+			_leap_t = 0.15   # leaving the floor
+			leaps += 1
+			visual.scale = Vector3(0.85, 1.2, 0.85)
+		return false
+	tell(0.6)
+	if _leap_t > 0.0 or not is_on_floor():
+		return false
+	visual.scale = Vector3(1.2, 0.8, 1.2)
+	create_tween().tween_property(visual, "scale", Vector3.ONE, 0.2)
+	leaping = false
+	_leap_cd = cooldown
+	Sfx.play("boss_land", global_position, 0.35)
+	nav.reset()
+	return true
 
 
 ## The launch velocity for a jump from where it stands to `to`: an arc whose top is
@@ -264,6 +319,7 @@ func _go_home() -> void:
 	velocity = Vector3.ZERO
 	aggro = false
 	nav.reset()
+	leaping = false
 
 
 func _on_revived() -> void:

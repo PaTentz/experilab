@@ -1780,7 +1780,7 @@ func _circuit_checks() -> void:
 	await _frames(8)
 	var crits := get_nodes_in_group("critters")
 	var kinds := []
-	for g: String in ["rushers", "lancers", "wisps", "bulwarks", "mortars"]:
+	for g: String in ["rushers", "lancers", "wisps", "bulwarks", "mortars", "hunters"]:
 		kinds.append(get_nodes_in_group(g).size())
 	_check("circuit: arena built, every enemy kind, no boss / old targets", current_scene.get_node_or_null("Circuit") != null \
 		and crits.size() >= 20 and not kinds.has(0) and get_nodes_in_group("boss").is_empty() and get_nodes_in_group("targets").is_empty(), [crits.size(), kinds])
@@ -1851,6 +1851,49 @@ func _circuit_checks() -> void:
 	_check("mortar: too close, it can't fire and shuffles away", mortar.shells == fired1 \
 		and mortar.global_position.distance_to(player.global_position) > 4.5, [mortar.shells - fired1, mortar.global_position.distance_to(player.global_position)])
 	mortar.process_mode = Node.PROCESS_MODE_DISABLED
+	player.health = 1000.0
+	# Hunter pack: one notices you = all do; they ring you and only one goes in at a time;
+	# its lunge hurts; hit one and it hops aside (dropping its turn); lose one and the rest
+	# hang back wider.
+	var pk = load("res://scripts/enemies/circuit/hunter_pack.gd").new()
+	pk.size = 3
+	pk.position = Vector3(300, 0, -15)
+	current_scene.add_child(pk)
+	await physics_frame
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	pk.members[0].aggro = true
+	await _frames(10)
+	var all_on: bool = pk.members.all(func(m): return m.aggro)
+	var most := 0
+	for i in 420:
+		await physics_frame
+		var n := 0
+		for m in pk.members:
+			if m.state in [m.S.RUN_IN, m.S.WINDUP, m.S.LUNGE]:
+				n += 1
+		most = maxi(most, n)
+	_check("hunters: one notices = the pack does; one goes in at a time; its lunge hurts", all_on and most == 1 \
+		and pk.strikes >= 2 and player.health < 1000.0 and player.last_hurt_source == "hunter", [all_on, most, pk.strikes, player.health, player.last_hurt_source])
+	var h = null
+	for i in 120:
+		for m in pk.members:
+			if m.state == m.S.CIRCLE and m._dodge_cd <= 0.0:
+				h = m
+		if h != null:
+			break
+		await physics_frame
+	var was: Vector3 = h.global_position
+	h.take_hit(5.0, h.global_position + Vector3.UP)
+	var dodged: bool = h.state == h.S.DODGE and pk.striker != h
+	await _frames(20)
+	_check("hunters: hit one and it hops aside", dodged and h.global_position.distance_to(was) > 1.0, [dodged, h.global_position.distance_to(was)])
+	var r0: float = pk.slot_for(pk.members[1], Vector3.ZERO).length()
+	pk.members[0].take_hit(1000.0, pk.members[0].global_position + Vector3.UP * 0.5)
+	await physics_frame
+	var r1: float = pk.slot_for(pk.members[1], Vector3.ZERO).length()
+	_check("hunters: lose one and the rest circle wider for a while", pk._wary > 0.0 and r1 > r0 * 1.3 and pk.striker == null, [r0, r1])
+	pk.queue_free()
 	player.health = 1000.0
 	# Shield brute: front hits barely land, back hits do, a slam staggers, a parry drops the shield.
 	var brute = get_nodes_in_group("bulwarks")[0]
@@ -2043,7 +2086,7 @@ func _leap_checks() -> void:
 	var top := 0.0
 	for i in 300:
 		await physics_frame
-		crouched = crouched or c.state == c.S.LEAP_WINDUP
+		crouched = crouched or (c.leaping and c.leaps == 0)
 		top = maxf(top, c.global_position.y)
 		if c.global_position.y > 5.5 and c.is_on_floor():
 			break
