@@ -57,6 +57,8 @@ func prompt() -> String:
 
 ## The key bound to an action, lowercase ("e"), for on-screen hints.
 static func key_name(action: String) -> String:
+	if Pad.using_pad:
+		return Pad.button_name(action)
 	if InputMap.has_action(action):
 		for e: InputEvent in InputMap.action_get_events(action):
 			if e is InputEventKey:

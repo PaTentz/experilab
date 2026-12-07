@@ -433,7 +433,7 @@ func _find_target() -> Dictionary:
 	var best_err := INF
 	var dirs: Array[Vector3] = [fwd]
 	if aim_assist_deg > 0.0:
-		var a := deg_to_rad(aim_assist_deg)
+		var a := deg_to_rad(aim_assist_deg * (Pad.grapple_assist_mult if Pad.using_pad else 1.0))   # a stick aims coarser
 		for i in 8:
 			var axis := (cam.basis.x * cos(TAU * i / 8.0) + cam.basis.y * sin(TAU * i / 8.0)).normalized()
 			dirs.append(fwd.rotated(axis, a))

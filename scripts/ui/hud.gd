@@ -175,6 +175,8 @@ func _update_streaks(delta: float) -> void:
 func _draw() -> void:
 	var c := size * 0.5
 	var outline := Color(0.1, 0.05, 0.2, 0.8)
+	if Pad.wheel_open and player != null:
+		_draw_wheel(c, outline)
 
 	# Speed lines
 	var edge := size.length() * 0.5
@@ -417,6 +419,27 @@ func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 ## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
 ## blade's hot colour as your speed climbs; combo pips under it; a bar across while
 ## guarding (bright in the perfect window); corner brackets on what a slash would lunge at.
+## Controller weapon wheel (hold Triangle / Y): four slots round the crosshair, the one
+## under the right stick lit; the same places as the D-pad.
+func _draw_wheel(c: Vector2, outline: Color) -> void:
+	var font := get_theme_default_font()
+	var owned: Array[int] = player.gun.loadout()
+	draw_circle(c, 120.0, Color(0.05, 0.02, 0.12, 0.45))
+	var at := [Vector2(0, -78), Vector2(78, 0), Vector2(-78, 0), Vector2(0, 78)]
+	for i in 4:
+		if not owned.has(i):
+			continue
+		var lit: bool = i == Pad.wheel_pick
+		var label: String = Gun.WEAPON_NAMES[i]
+		var fs := 20 if lit else 16
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var p: Vector2 = c + at[i] + Vector2(-w * 0.5, fs * 0.35)
+		if lit:
+			draw_circle(c + at[i], 34.0, Color(0.3, 0.95, 1.0, 0.25))
+		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
+		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else Color(1, 1, 1, 0.8))
+
+
 func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 	var sw: Sword = player.sword
 	if sw == null:

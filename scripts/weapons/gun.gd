@@ -53,6 +53,7 @@ const WEAPON_NAMES := ["rifle", "shotgun", "rail", "sword"]
 var rifle_stats: WeaponStats
 var sword_stats: WeaponStats   ## a stand-in so everything reading gun.stats keeps working: no aim, no magazine, the sword crosshair
 var weapon := RIFLE             ## the one in your hands
+var last_weapon := RIFLE        ## the one before (controller: Triangle / Y swaps back to it)
 var swapping := false
 var _swap_t := 0.0
 var _swap_to := RIFLE
@@ -212,6 +213,7 @@ func _set_weapon(w: int) -> void:
 		return
 	var old := weapon
 	_ammo_of[weapon] = ammo
+	last_weapon = old
 	var old_stats := stats
 	weapon = w
 	stats = stats_of(w)

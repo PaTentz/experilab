@@ -49,6 +49,8 @@ func _to_menu() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
+	if event is InputEventJoypadButton and not is_open:
+		return   # a controller pauses with Options (Pad); its Circle / B is a game button, only "back" in menus
 	if in_menu() and not is_open:
 		return   # nothing to pause on the menu
 	if Lab.is_open or Lab._console_open:
@@ -194,6 +196,9 @@ func _build_settings(parent: Control) -> void:
 	_slider_row("mouse sensitivity", "mouse_sensitivity", func(v: float) -> String: return "%.2fx" % v)
 	_slider_row("aim sensitivity", "ads_sensitivity", func(v: float) -> String: return "%.2fx" % v)
 	_check_row("invert mouse up / down", "invert_y")
+	_slider_row("controller sensitivity", "stick_sensitivity", func(v: float) -> String: return "%.2fx" % v)
+	_check_row("invert controller up / down", "invert_stick")
+	_slider_row("controller aim assist", "aim_assist", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
 	_check_row("fullscreen", "fullscreen")
 	_slider_row("field of view", "field_of_view", func(v: float) -> String: return "%d°" % roundi(v))
 	_check_row("sound", "sound")

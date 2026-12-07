@@ -463,7 +463,7 @@ func slash() -> void:
 		var carry := _since_end <= combo_window or swinging()
 		step = (step + 1) % maxi(combo_hits, 1) if carry and since_swing < 90.0 else 0
 	# A mouse flick as you click steers a combo cut along it (the finisher stays an overhead chop).
-	_steer = move == "" and steer_cuts and not is_finisher() and _flick.length() >= steer_flick
+	_steer = move == "" and steer_cuts and not is_finisher() and _flick.length() >= (Pad.steer_flick_pad if Pad.using_pad else steer_flick)   # a stick turns steadily fast: needs a bigger flick
 	if _steer:
 		var m := _flick.normalized()
 		_steer_u = Vector3(-m.x, -m.y, 0.0)   # it starts on the far side and runs the way you flicked

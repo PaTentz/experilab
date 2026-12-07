@@ -12,6 +12,9 @@ const SPEC := {
 	"mouse_sensitivity": [1.0, 0.2, 3.0, 0.05],
 	"ads_sensitivity": [1.0, 0.3, 2.0, 0.05],
 	"invert_y": [false],
+	"stick_sensitivity": [1.0, 0.2, 3.0, 0.05],   # controller look
+	"invert_stick": [false],
+	"aim_assist": [1.0, 0.0, 1.0, 0.05],   # controller only
 	"field_of_view": [DEFAULT_FOV, 70.0, 120.0, 1.0],
 	"sound": [true],
 	"volume": [0.2, 0.0, 1.0, 0.05],   # starts quiet; players turn it up
@@ -155,6 +158,9 @@ func _apply_player() -> void:
 	_player.set("sensitivity_scale", float(values["mouse_sensitivity"]))
 	_player.set("ads_sensitivity_scale", float(values["ads_sensitivity"]))
 	_player.set("invert_y_setting", bool(values["invert_y"]))
+	Pad.sens_scale = float(values["stick_sensitivity"])
+	Pad.invert_setting = bool(values["invert_stick"])
+	Pad.assist_scale = float(values["aim_assist"])
 	var cam: Node = _player.get("camera")
 	if cam != null:
 		cam.set("fov_offset", float(values["field_of_view"]) - DEFAULT_FOV)

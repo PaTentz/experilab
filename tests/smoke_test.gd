@@ -648,6 +648,7 @@ func _initialize() -> void:
 	await _number_checks()
 	await _souls_checks(player)
 	await _grapple_checks(player)
+	await _pad_checks(player)
 	await _sword_checks(player)
 	_modes_checks(main)
 	await _boss_checks(main, player)
@@ -3047,3 +3048,123 @@ func _stale_checks() -> void:
 				bad_presets.append([f, dead])
 	_check("lab: stale saved values flagged (another boss's knob is fine), stale_drop forgets only those; presets clean",
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
+
+
+## Controller: bindings for both layouts, stick look (dead zone, curve, turn boost), aim assist,
+## Square = reload, Triangle tap = last weapon / hold = wheel, Options pauses and Circle doesn't.
+func _pad_checks(player) -> void:
+	var pad = root.get_node("Pad")
+	var gun = player.gun
+	var has := func(action: String, button: int) -> bool:
+		for e in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton and e.button_index == button:
+				return true
+		return false
+	var keys_kept := false
+	for e in InputMap.action_get_events("jump"):
+		keys_kept = keys_kept or e is InputEventKey
+	var move_first: bool = has.call("jump", JOY_BUTTON_A) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) \
+		and has.call("slide", JOY_BUTTON_B) and has.call("melee", JOY_BUTTON_RIGHT_STICK) and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER)
+	pad.layout = 1
+	var parry_first: bool = has.call("melee", JOY_BUTTON_RIGHT_SHOULDER) and has.call("dash", JOY_BUTTON_B) \
+		and has.call("slide", JOY_BUTTON_RIGHT_STICK) and not has.call("dash", JOY_BUTTON_RIGHT_SHOULDER)
+	pad.layout = 0
+	_check("pad: both layouts bind (movement first / parry first), keyboard kept", keys_kept and move_first and parry_first and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER), [keys_kept, move_first, parry_first])
+	# Stick: nothing inside the dead zone, finer than linear at half tilt, full speed at full tilt.
+	var dz: Vector2 = pad.shape(Vector2(0.08, 0.0))
+	var half: Vector2 = pad.shape(Vector2(0.5, 0.0))
+	var full: Vector2 = pad.shape(Vector2(1.0, 0.0))
+	_check("pad stick: dead zone, response curve, full tilt = full speed", dz == Vector2.ZERO and half.x > 0.0 and half.x < 0.4 and is_equal_approx(full.x, 1.0), [dz, half, full])
+	pad.aim_assist = false
+	pad.using_pad = true
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	var first: Vector2 = pad.look(Vector2(1, 0), 0.1)
+	var turned: float = -player.rotation.y
+	var last := Vector2.ZERO
+	for i in 6:
+		last = pad.look(Vector2(1, 0), 0.1)
+	_check("pad look: full tilt turns at turn_speed, holding it boosts", absf(turned - deg_to_rad(pad.turn_speed * 0.1)) < 0.02 and last.x > first.x * 1.6, [rad_to_deg(turned), first.x, last.x])
+	pad._boost_t = 0.0
+	# Aim assist: an enemy just right of the crosshair slows a turn away from it and pulls toward it.
+	player.rotation.y = 0.0
+	await _frames(2)
+	var cam_xf: Transform3D = player.camera.global_transform
+	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(dummy)
+	dummy.add_to_group("enemies")
+	var aim_at: Vector3 = cam_xf.origin + (-cam_xf.basis.z).rotated(Vector3.UP, deg_to_rad(-3.0)) * 20.0
+	dummy.global_position = aim_at - (Combat_center(dummy) - dummy.global_position)
+	await _frames(2)
+	var off: Vector2 = pad.look(Vector2(-0.6, 0), 0.05)
+	player.rotation.y = 0.0
+	pad.aim_assist = true
+	var on: Vector2 = pad.look(Vector2(-0.6, 0), 0.05)
+	var found: bool = pad.assist_target == dummy
+	player.rotation.y = 0.0
+	gun._set_weapon(1)
+	var no_shotgun: bool = pad._assist_target().is_empty()
+	gun._set_weapon(0)
+	_check("pad aim assist: finds the enemy near the crosshair, slows and pulls toward it; none on the shotgun", found and on.x > off.x * 0.85 and no_shotgun, [found, off.x, on.x, no_shotgun])
+	dummy.queue_free()
+	player.rotation.y = 0.0
+	# Square / X: reload when there's nothing to use.
+	gun.ammo = 1
+	pad.use()
+	var reloads: bool = gun.reloading
+	gun.reloading = false
+	gun.ammo = gun.stats.magazine_size
+	# Triangle / Y: a tap goes back to the last weapon.
+	gun._set_weapon(1)
+	gun._set_weapon(0)
+	Input.action_press("pad_swap")
+	await _frames(3)
+	Input.action_release("pad_swap")
+	await _frames(2)
+	var tapped: bool = gun.swapping and gun._swap_to == 1
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	# Held: the wheel opens (time slows), the right stick picks, letting go swaps.
+	Input.action_press("pad_swap")
+	await _frames(int(pad.hold_time * 60.0) + 5)
+	var opened: bool = pad.wheel_open and Engine.time_scale < 0.9
+	Input.action_press("look_down", 1.0)
+	await _frames(3)
+	var picked: int = pad.wheel_pick
+	Input.action_release("look_down")
+	Input.action_release("pad_swap")
+	await _frames(2)
+	var swapped_to: bool = not pad.wheel_open and gun._swap_to == 3 and Engine.time_scale > 0.99
+	_check("pad: Square reloads, Triangle tap = last weapon, hold = wheel (slow time, stick picks)", reloads and tapped and opened and picked == 3 and swapped_to, [reloads, tapped, opened, picked, swapped_to])
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	# Options pauses; Circle / B (a game button) doesn't.
+	var pause = root.get_node("Pause")
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_B
+	b.pressed = true
+	Input.parse_input_event(b)
+	await _frames(2)
+	var b_ignored: bool = not pause.is_open
+	b.pressed = false
+	Input.parse_input_event(b)
+	var st := InputEventJoypadButton.new()
+	st.button_index = JOY_BUTTON_START
+	st.pressed = true
+	Input.parse_input_event(st)
+	await _frames(2)
+	var opts: bool = pause.is_open
+	st.pressed = false
+	Input.parse_input_event(st)
+	await _frames(1)
+	pause.set_open(false)
+	await _frames(2)
+	_check("pad: Options pauses, Circle / B doesn't", b_ignored and opts, [b_ignored, opts])
+	pad.using_pad = false
+	pad._boost_t = 0.0
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+
+
+func Combat_center(n) -> Vector3:
+	return load("res://scripts/combat/combat.gd").center(n)
