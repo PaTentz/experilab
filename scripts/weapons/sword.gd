@@ -134,7 +134,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 ## the crosshair (a real cut). pivot: the blade swings round a point by your right shoulder.
 ## (The slide sweep and grapple strike keep the pivot.)
 @export_enum("pivot", "through") var cut_path := 1
-@export_range(0.1, 0.6) var hand_sweep := 0.34    ## through: metres the hands travel either side of the middle
+@export_range(0.1, 0.6) var hand_sweep := 0.46    ## through: metres the hands travel either side of the middle
 @export_range(0.0, 1.0) var tip_lead := 0.5      ## through: metres the tip aims ahead along the cut (the blade lies across the view, not end-on)
 @export_range(0.0, 0.4) var coil := 0.14       ## snap: how far it pulls back past the start before the cut (share of the arc)
 @export_range(0.0, 0.4) var hand_travel := 0.2    ## snap: metres the hand moves across your body during a cut
@@ -1249,7 +1249,7 @@ func _through_pose(i: int, k: float) -> Array:
 	# An up-down cut comes down a little right of the crosshair, so the blade reads as a diagonal
 	# instead of pointing straight into the screen.
 	var side := Vector3(0.13, 0.0, 0.0) * absf(u.y)
-	var hand := THROUGH_MID + side + Vector3(0.0, cut_height, 0.0) + u * span * s + f * (0.09 * bow - 0.04)
+	var hand := THROUGH_MID + side + Vector3(0.0, cut_height, 0.0) + u * span * s + f * (0.12 * bow - 0.05)
 	# The tip runs along the cut line further out. Away from the crosshair it drops to where it
 	# sits level with the hands on screen: a tip twice as far out at the same height looks
 	# higher (it points up at the horizon), so the blade would stand up instead of lying across.
