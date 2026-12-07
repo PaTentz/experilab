@@ -291,6 +291,8 @@ func jump_release() -> void:
 ## hook, moving across the rope), or the end of a zip (rushing at the hook, nearly there).
 ## Needs speed; not on an enemy.
 func sweet_quality() -> float:
+	if state == HOOKED and towing():   # on a tow: the target says how built-up the release is
+		return clampf(float(_target.call("tow_quality")), 0.0, 1.0)
 	if not slingshot or state != HOOKED or _pulled_to_enemy():
 		return 0.0
 	var v := _player.velocity
@@ -315,7 +317,8 @@ func _try_slingshot() -> bool:
 	if q < 0.15:
 		return false
 	var v := _player.velocity
-	var boost := v.length() * slingshot_boost * q
+	var frac := float(_target.call("tow_bonus")) if towing() else slingshot_boost   # a tow sends you off faster than what towed you
+	var boost := v.length() * frac * q
 	v += v.normalized() * boost
 	v.y += slingshot_up * q
 	_player.velocity = v.limit_length(maxf(max_speed * 1.5, _player.velocity.length()))
@@ -355,6 +358,8 @@ func _attach() -> void:
 
 ## Reeling in right now: the opening yank, or (swinging) W held.
 func is_reeling() -> bool:
+	if towing():   # on a tow: no zip in, you trail on the rope (hold forward to reel in for a hit)
+		return reel_with_forward and InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
 	if not swing_mode or _hooked_t < zip_time:
 		return true
 	return reel_with_forward and InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
@@ -374,13 +379,13 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	var arrive_at := enemy_release_distance if on_enemy else release_distance
 	# Pressed against the enemy counts too (hooked its head from below...).
 	var at_enemy := on_enemy and Combat.surface_distance(_target, _player.camera.global_position) < 1.2
-	if dist < arrive_at or at_enemy:
+	if (dist < arrive_at or at_enemy) and (reeling or not towing()):   # a tow you trail on doesn't end because it swung close
 		_arrive()
 		v = _player.velocity
 		return Vector3(v.x, 0.0, v.z)
 	# Rope went slack on the floor (swung to a stop, or hooked something low): let go.
 	_floor_t = _floor_t + delta if _player.is_on_floor() and not reeling else 0.0
-	if _reel_t > max_hook_time or (swing_timeout and _hooked_t > max_swing_time) or _floor_t > 0.25:
+	if not towing() and (_reel_t > max_hook_time or (swing_timeout and _hooked_t > max_swing_time) or _floor_t > 0.25):   # a tow drags you along the floor on purpose
 		release()
 		return Vector3(v.x, 0.0, v.z)
 	var dir := to / dist
@@ -399,6 +404,13 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	v = v.limit_length(maxf(max_speed, Vector3(v.x, 0, v.z).length()))
 	_player.velocity = v
 	return Vector3(v.x, 0.0, v.z)
+
+
+## On the rope to something running that drags you along (DROMO): it says how much a
+## release sends you off with (tow_quality 0..1, tow_bonus), and you aren't dropped for
+## dragging along the floor. The target has tows() -> bool, tow_quality(), tow_bonus().
+func towing() -> bool:
+	return _target != null and is_instance_valid(_target) and _target.has_method("tows") and bool(_target.call("tows"))
 
 
 ## On the rope to an enemy that reels you in for a hook punch (not one that holds the

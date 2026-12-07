@@ -54,6 +54,14 @@ static func entries() -> Array[Dictionary]:
 		["Grab", "glows RED, \"!!\"", BAD + "can't be parried or countered" + END + ": DASH. A missed grab = longest opening"],
 		["Blade spin", "spinning wall of steel", "bullets bounce back! Hook in and PUNCH to break it (a HOOK PUNCH also slams its posture)"]],
 		"Faster, double lunges, longer combos, two dagger volleys, more grabs. Low cover stops its lunges."))
+	e.append(_boss("DROMO", "Boss 6 — the momentum beast",
+		"A long, low runner that laps its velodrome and only gets faster. The faster it runs, the wider it has to turn: get inside its turn. Its speed and yours show under the health bar.",
+		"While it runs, guns barely scratch it (x0.35). Meet it with the sword: a cut while it runs is a " + TELL + "CLASH" + END + " and the faster one wins. Be at least 3 m/s faster: it is knocked down " + TELL + "OPEN" + END + " and the cut does double. Slower: you take a hit and get thrown. Close: both bounce, and it loses most of its speed. While it's OPEN (stunned, skidding, landed) everything does x1.5.\n" + DO + "Hook it while it runs" + END + ": it drags you, and the longer you hold on the bigger the slingshot when you let go (it shakes you off after a few seconds). That's speed stolen for the next clash.",
+		[["Charge", "revs in place, then runs straight at where you'll be", "dodge sideways: it skids long and stays OPEN"],
+		["Drift", "slides sideways, tail swinging", "jump it or get out of reach"],
+		["Pounce", "crouches, leaps, red disc = landing", "leave the disc, JUMP the ring; it lands OPEN"],
+		["Reads you", "you close in, dash or swing at it: faster than you it turns INTO the clash, slower it swerves away", "it can only turn so fast at speed: come from inside its turn"]],
+		"Gold-hot and much faster, charges come in twos, and it leaves a burning wake behind it for a few seconds: don't run in its track."))
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")

@@ -23,6 +23,7 @@ const MODE_INFO := {
 	"MOLTO": "the floor turns to lava; fight from the platforms.",
 	"GLOOP": "a boss that splits into smaller ones when hit.",
 	"PIQUE": "a fast duelist; the hardest fight so far.",
+	"DROMO": "a runner that only gets faster: out-speed it to win a clash.",
 	"ARENA": "practice enemies and targets, no boss.",
 }
 

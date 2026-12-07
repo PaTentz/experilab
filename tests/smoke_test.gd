@@ -663,6 +663,7 @@ func _initialize() -> void:
 	await _molto_checks()
 	await _gloop_checks()
 	await _duelist_checks()
+	await _dromo_checks()
 	await _circuit_checks()
 	await _vertigo_checks()
 	await _leap_checks()
@@ -1329,7 +1330,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Circuit (big arena — every move)=6", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Circuit (big arena — every move)=6", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -1995,7 +1996,7 @@ func _hub_door_checks(hub: String) -> void:
 	_check(hub + " doors: floor and headroom where you come out of every door", bad.is_empty(), bad)
 
 
-## VERTIGO: the tall hub. Five boss doors + five sealed ones, spawn on the street, the
+## VERTIGO: the tall hub. Six boss doors + four sealed ones, spawn on the street, the
 ## model city, updrafts (lift, top out, give air jumps back, Lab switch), time per height
 ## band, and a trip out of a door and back.
 func _vertigo_checks() -> void:
@@ -2005,8 +2006,8 @@ func _vertigo_checks() -> void:
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	_check("vertigo: built, five boss doors, five sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 5 \
-		and get_nodes_in_group("reserved_doors").size() == 5 and get_nodes_in_group("boss").is_empty(),
+	_check("vertigo: built, six boss doors, four sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 6 \
+		and get_nodes_in_group("reserved_doors").size() == 4 and get_nodes_in_group("boss").is_empty(),
 		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
 	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
@@ -3666,3 +3667,114 @@ func _threat_checks() -> void:
 	player.head.rotation.x = 0.0
 	lvl.queue_free()
 	await _frames(3)
+
+
+## DROMO: laps and builds speed, its hide shrugs off guns while it runs, a sword cut while it
+## runs is a clash (faster by the margin wins, slower loses, close = both bounce), hooking it
+## while it runs = a tow (it drags you, no reel-in), and it reads you closing in.
+func _dromo_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 8)
+	await _frames(5)
+	var bosses = get_nodes_in_group("boss")
+	var boss = bosses[0] if bosses.size() == 1 else null
+	_check("dromo mode: only DROMO", boss != null and boss.boss_name == "DROMO", bosses.size())
+	if boss == null:
+		return
+	var cap = boss.get_node("CollisionShape3D").shape
+	_check("dromo size: body, collision and hitbox grow together", is_equal_approx(cap.radius, boss.BODY_R * boss.size) and is_equal_approx(boss.get_hit_capsule()[2], cap.radius) and is_equal_approx(boss.visual.scale.x, boss.size), [cap.radius, boss.size, boss.visual.scale])
+	var run_node = get_first_node_in_group("run")
+	run_node.enabled = false
+	run_node.state = run_node.State.SANDBOX
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_put(player, Vector3(0, 0.05, 0))
+	boss.reads_attacks = false
+	boss.recover_time = 99.0
+	boss.global_position = Vector3(0, 0.1, 28)
+	boss.active = true
+	boss.force_attack(&"recover")
+	await _frames(150)
+	var r: float = Vector2(boss.global_position.x, boss.global_position.z).length()
+	_check("dromo: laps the track and builds speed", boss.running() and boss.spd > boss.cruise_speed and r > 20.0 and r < 36.0, [boss.spd, r])
+	# Its turn rate drops with speed: a full turn-around takes longer at top speed.
+	var turn_slow: float = boss.turn_slow
+	var turn_fast: float = boss.turn_fast
+	_check("dromo: turns slower the faster it runs", turn_fast < turn_slow, [turn_slow, turn_fast])
+	# Its hide: a gun hit while it runs does gun_mult; the same hit while it's stunned does full.
+	var hp0: float = boss.health.health
+	boss.take_hit(100.0, boss.global_position + Vector3.UP)
+	var hide_dmg: float = hp0 - boss.health.health
+	_check("dromo hide: guns barely scratch it while it runs", is_equal_approx(hide_dmg, 100.0 * boss.gun_mult), hide_dmg)
+	# Clashes: the sword is out and a cut just started.
+	var g = player.gun
+	var sw = player.sword
+	g.switch_to(3)
+	await _frames(40)
+	var clash := func(you: float, it: float) -> String:
+		boss.force_attack(&"recover")
+		boss.spd = it
+		sw._peak = you
+		sw.since_swing = 0.0
+		player.velocity = Vector3.ZERO
+		var before: Dictionary = boss.clashes.duplicate()
+		boss.take_punch(50.0, boss.global_position + Vector3.UP)
+		for k: String in before:
+			if boss.clashes[k] > before[k]:
+				return k
+		return "none"
+	var hp1: float = boss.health.health
+	var won: String = clash.call(boss.spd + boss.clash_margin + 8.0, 14.0)
+	var won_dmg: float = hp1 - boss.health.health
+	var stunned: bool = boss.stunned
+	_check("dromo clash: faster by the margin wins (thrown OPEN, the cut lands x2 and more)", won == "won" and stunned and won_dmg >= 50.0 * boss.clash_win_mult - 0.01, [won, stunned, won_dmg])
+	await _frames(int(boss.stun_time * 60.0) + 10)
+	var lost: String = clash.call(5.0, 20.0)
+	var thrown: float = Vector2(player.velocity.x, player.velocity.z).length()
+	_check("dromo clash: slower loses (you're thrown, it takes nothing)", lost == "lost" and thrown > 8.0 and not boss.stunned, [lost, thrown])
+	var even: String = clash.call(15.0, 15.0)
+	_check("dromo clash: close = both bounce, it loses most of its speed", even == "even" and boss.spd <= 15.0 * 0.4 + 0.01, [even, boss.spd])
+	sw._peak = 0.0
+	sw.since_swing = 99.0
+	root.get_node("Fx").clear()   # the clash hitstop runs on real time: end it here
+	# The tow: on the rope to it while it runs, it drags you along (no reel-in, no slack release).
+	_put(player, boss.global_position + Vector3(0, 0, 6))
+	boss.force_attack(&"recover")
+	boss.spd = 16.0
+	var gr = player.grapple
+	gr.hold_to_hang = false   # the test hooks from code, not by holding E
+	gr._target = boss
+	gr._punch_target = boss
+	gr.anchor = boss.global_position + Vector3.UP
+	gr.state = gr.FLYING
+	gr._rope_len = 6.0
+	gr._attach()
+	await _frames(30)
+	var along: float = Vector3(player.velocity.x, 0, player.velocity.z).dot(boss.heading)
+	_check("dromo tow: hooked while it runs, it drags you along", gr.towing() and gr.is_pulling() and boss.tow_count >= 1 and along > 6.0 and gr.sweet_quality() > 0.3, [gr.towing(), along, gr.sweet_quality()])
+	await _frames(int(boss.shake_off * 60.0))
+	_check("dromo tow: it shakes you off after a while", not gr.is_pulling(), gr.state)
+	gr.hold_to_hang = true
+	# Reading you: you close in while slower than it = it turns into the clash.
+	boss.reads_attacks = true
+	boss.read_chance = 1.0
+	boss.read_time = 0.05
+	boss.force_attack(&"recover")
+	boss.spd = 18.0
+	var seeks0: int = boss.reacts["seek"]
+	for i in 40:
+		var to: Vector3 = boss.global_position - player.global_position
+		to.y = 0.0
+		player.global_position = boss.global_position - to.normalized() * 5.0
+		player.velocity = to.normalized() * 8.0
+		_aim_at(player, boss.global_position + Vector3.UP)
+		await physics_frame
+		if boss.reacts["seek"] > seeks0:
+			break
+	_check("dromo reading: you close in slower than it = it turns into the clash", boss.reacts["seek"] > seeks0, boss.reacts)
+	boss.active = false
+	boss.force_attack(&"idle")
+	for k: String in ["read_chance", "read_time", "recover_time", "reads_attacks"]:
+		lab.set_value("Boss", k, null)
+	g.switch_to(0)
+	await _frames(30)

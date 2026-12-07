@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 8
+key = "dromo"
+aliases = PackedStringArray("velodrome", "runner")
+title = "DROMO"
+boss = "DROMO"
+boss_scene = "res://scenes/enemies/dromo.tscn"
+menu_note = "momentum beast"
+lab_label = "Boss 6 — DROMO (momentum beast)"
+arena_name = "Velodrome"
+arena_script = "res://scripts/levels/arenas/velodrome.gd"
+door_color = Color(0.3, 0.85, 1, 1)
+door_gate = true

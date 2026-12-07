@@ -424,6 +424,7 @@ func door_spots() -> Dictionary:
 		"spindl": [Vector3(74, 30, -52), -PI * 0.5, 2.5],  # top of the tallest NE tower
 		"molto": [Vector3(top.x, 38, top.z - 2.5), 0.0, 2.5],   # top of the NW spiral
 		"pique": [Vector3(59.4, 30, 63), PI * 0.5, 1.8],   # crane cab, SE
+		"dromo": [Vector3(0, 40, -2.5), 0.0, 2.5],         # the spire's crown
 	}
 
 
@@ -433,7 +434,6 @@ func reserved_spots() -> Array:
 		[Vector3(74, 0, -78.5), 0.0],        # inside the hollow tower
 		[Vector3(0, 62, -5), 0.0],           # the sky island
 		[Vector3(0, 0, -6.7), 0.0],          # the room in the spire's base
-		[Vector3(0, 40, -2.5), 0.0],         # the spire's crown
 	]
 
 

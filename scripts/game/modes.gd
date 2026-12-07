@@ -17,6 +17,7 @@ const GLOOP := 4
 const PIQUE := 5
 const CIRCUIT := 6
 const VERTIGO := 7
+const DROMO := 8
 
 const BOSS_SPAWN := Vector3(0, 0, -20)
 
@@ -28,6 +29,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/molto.tres"),
 	preload("res://resources/modes/gloop.tres"),
 	preload("res://resources/modes/pique.tres"),
+	preload("res://resources/modes/dromo.tres"),
 	preload("res://resources/modes/circuit.tres"),
 	preload("res://resources/modes/vertigo.tres"),
 	preload("res://resources/modes/arena.tres"),

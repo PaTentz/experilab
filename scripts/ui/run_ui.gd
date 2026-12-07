@@ -384,7 +384,7 @@ func _draw_timeline(font: Font, r: Rect2) -> void:
 ## The death screen's headline: each boss gets its own.
 const DEATH_TITLES := {
 	"BONK": "YOU GOT BONKED", "SPINDL": "YOU GOT SPUN", "MOLTO": "YOU GOT MELTED",
-	"GLOOP": "YOU GOT GLOOPED", "PIQUE": "YOU GOT PIQUED",
+	"GLOOP": "YOU GOT GLOOPED", "PIQUE": "YOU GOT PIQUED", "DROMO": "YOU GOT LAPPED",
 }
 
 static func death_title(boss: String) -> String:

@@ -338,6 +338,11 @@ func power_at(speed: float) -> float:
 	return lerpf(max_mult, maxf(top_mult, max_mult), clampf((speed - max_mult_speed) / maxf(top_mult_speed - max_mult_speed, 0.1), 0.0, 1.0))
 
 
+## Your recent top speed, in m/s (what momentum reads; DROMO compares it in a clash).
+func recent_speed() -> float:
+	return maxf(_peak, player.velocity.length() if player != null else 0.0)
+
+
 ## The speed multiplier locked in by the slash in progress (or the last one).
 func swing_power() -> float:
 	return _power
@@ -345,7 +350,7 @@ func swing_power() -> float:
 
 ## The multiplier a slash would get right now (your recent top speed).
 func power() -> float:
-	return power_at(maxf(_peak, player.velocity.length() if player != null else 0.0))
+	return power_at(recent_speed())
 
 
 ## 0..1 of the way from running to dash-speed damage (the HUD and the blade glow read it).

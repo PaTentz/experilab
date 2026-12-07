@@ -65,6 +65,9 @@ const BANK := {
 	"gold": ["boss", 0.0, {"w": "sine", "f0": 1046.0, "dur": 0.15, "vol": 0.3}, {"w": "sine", "f0": 1318.0, "dur": 0.15, "vol": 0.3, "d": 0.1}, {"w": "sine", "f0": 1568.0, "dur": 0.35, "vol": 0.3, "d": 0.2}],
 	"boss_shot": ["boss", 0.07, {"w": "square", "f0": 520.0, "f1": 260.0, "dur": 0.09, "vol": 0.22}],
 	"boss_land": ["boss", 0.0, {"w": "sine", "f0": 75.0, "f1": 30.0, "dur": 0.55, "vol": 0.85}, {"w": "noise", "dur": 0.4, "vol": 0.5, "lp": 0.12}],
+	"rev": ["boss", 0.0, {"w": "saw", "f0": 70.0, "f1": 340.0, "dur": 0.45, "vol": 0.35, "a": 0.03, "vib": 30.0, "vd": 0.05}, {"w": "noise", "dur": 0.3, "vol": 0.25, "lp": 0.2}],
+	"skid": ["boss", 0.0, {"w": "noise", "dur": 0.7, "vol": 0.45, "lp": 0.35, "a": 0.02}, {"w": "square", "f0": 900.0, "f1": 600.0, "dur": 0.5, "vol": 0.06, "vib": 40.0, "vd": 0.03}],
+	"clash": ["boss", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.6, "lp": 0.8}, {"w": "sine", "f0": 1400.0, "f1": 1300.0, "dur": 0.6, "vol": 0.2, "vib": 18.0, "vd": 0.01, "d": 0.01}, {"w": "sine", "f0": 120.0, "f1": 45.0, "dur": 0.4, "vol": 0.7}],
 	"wall": ["boss", 0.0, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.3, "vol": 0.6}, {"w": "square", "f0": 320.0, "f1": 200.0, "dur": 0.15, "vol": 0.3}],
 	"bounce": ["boss", 0.05, {"w": "square", "f0": 230.0, "f1": 110.0, "dur": 0.12, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.3, "lp": 0.5}],
 	"crack": ["boss", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.7}, {"w": "square", "f0": 420.0, "f1": 150.0, "dur": 0.1, "vol": 0.3}],
@@ -102,6 +105,7 @@ const ATTACK_SOUND := {
 	&"rings": "rumble", &"sweep": "rumble", &"flood": "rumble", &"spit": "windup",
 	&"spray": "windup", &"stomp": "charge_windup", &"rally": "windup_low",
 	&"lunge": "draw", &"combo": "windup_low", &"daggers": "windup", &"leap": "charge_windup", &"grab": "grab_warn", &"spin": "spin_up",
+	&"drift": "windup_low", &"pounce": "charge_windup",
 }
 
 var _streams := {}
@@ -200,6 +204,7 @@ const BOSS_OF_SOUND := {
 	"split": "GLOOP", "pop": "GLOOP", "squish": "GLOOP", "merge": "GLOOP",
 	"draw": "PIQUE", "glint": "PIQUE", "slash": "PIQUE", "clang": "PIQUE", "grab_warn": "PIQUE",
 	"grab_hit": "PIQUE", "posture_break": "PIQUE", "finisher": "PIQUE",
+	"rev": "DROMO", "skid": "DROMO", "clash": "DROMO",
 }
 
 
