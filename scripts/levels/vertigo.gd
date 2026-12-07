@@ -134,7 +134,7 @@ func _northwest() -> void:
 ## Centre of spiral platform i (0 = lowest).
 func spiral_point(i: int) -> Vector3:
 	var a := PI * 0.25 + i * TAU / 5.0
-	return Vector3(-63 + 9.0 * sin(a), 0, -63 + 9.0 * cos(a))
+	return Vector3(-63 + 7.5 * sin(a), 0, -63 + 7.5 * cos(a))
 
 
 ## SW, canyons: full blocks, 6 m streets to wallrun, beams across at 10 m, GLOOP's ledge.
@@ -176,7 +176,7 @@ func _spire() -> void:
 	lamp.light_energy = 1.3
 	lamp.light_color = Color(1.0, 0.85, 0.65)
 	add_child(lamp)
-	block(-4, 0, 8, -1, 2.2, 11)     # crates up to the room's roof
+	block(-7, 0, 8, -4, 2.2, 11)     # crates up to the room's roof (clear of the plaza updraft)
 	block(-11, 0, -4, -8, 2.2, -1)
 	block(-5, 4.2, -5, 5, 7.2, 5, PLATFORM)
 	block(-3, 7.2, -3, 3, 40, 3, BLOCK)            # the shaft (its top is the crown)

@@ -118,6 +118,8 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 		"Rings that roll out along the floor from slams and landings. Your feet need to be off the ground as they pass: jump, or stand on something."))
 	e.append(_page("Rules", "Souls rules",
 		"An experiment (Lab > Player > Souls rules, always on against PIQUE): no health regen, a few heals (X), one slower dash with i-frames."))
+	e.append(_page("Rules", "Hubs & doors",
+		"CIRCUIT and VERTIGO are hubs: big levels to roam, with a door to each boss hidden somewhere. Walk up to a door and press E (Square) to fight that boss; a door in the arena takes you back out of the same door, and so does dying. PIQUE's door opens once the other four are beaten. Dark, sealed doors are kept for bosses still to come. In VERTIGO, glowing columns of air (updrafts) carry you up and give your air jumps back: one is never far away if you fall."))
 	e.append(_page("Rules", "The Lab & recordings",
 		"F1 opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks the boss. F2 compares two tunings: A is what you had, B a copy you change; F2 flips between them, even mid-fight. To learn one attack, pick it under Boss → practice attack: the boss then does only that. To see an attack clearly: Visuals → slow-mo key (then F3), and Tech → show attack zones (where it can hit you) and attack timeline (wind-up, can hit, open). Each run is recorded (lab/runs); press F9 to mark a moment and write what happened (it goes into the recording). Esc → Settings has mouse, field of view and sound."))
 	return e

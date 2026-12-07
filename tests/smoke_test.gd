@@ -2445,7 +2445,7 @@ func _codex_checks() -> void:
 	_check("codex: Tab opens it (paused) on the boss you're fighting", codex.is_open and paused \
 		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
-	_check("codex: guns and controller pages", titles.has("Guns") and titles.has("Controller"))
+	_check("codex: guns, controller and hubs pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors"))
 	var no_title := []
 	var RunUI = load("res://scripts/ui/run_ui.gd")
 	for b in Modes.boss_names():
