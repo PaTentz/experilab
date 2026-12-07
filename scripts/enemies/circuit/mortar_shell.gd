@@ -69,24 +69,13 @@ func mark(at: Vector3) -> void:
 	add_child(_marker)
 	_marker.global_position = at + Vector3.UP * 0.04
 	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = blast_radius - 0.18
-	tm.outer_radius = blast_radius
-	tm.rings = 32
-	tm.ring_segments = 4
-	ring.mesh = tm
+	ring.mesh = Shapes.torus(blast_radius - 0.18, blast_radius)
 	ring.scale = Vector3(1.0, 0.05, 1.0)
 	ring.material_override = _ring_mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.add_child(ring)
 	_fill = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = blast_radius
-	disc.bottom_radius = blast_radius
-	disc.height = 0.02
-	disc.radial_segments = 32
-	disc.rings = 1
-	_fill.mesh = disc
+	_fill.mesh = Shapes.cylinder(blast_radius, blast_radius, 0.02, 32)
 	_fill.material_override = _fill_mat
 	_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fill.scale = Vector3(0.05, 1.0, 0.05)

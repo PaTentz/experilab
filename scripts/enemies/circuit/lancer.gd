@@ -35,9 +35,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	_beam = MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3.ONE
-	_beam.mesh = b
+	_beam.mesh = Shapes.box(Vector3.ONE)   # (its material fades per lancer: its own)
 	_beam_mat = StandardMaterial3D.new()
 	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

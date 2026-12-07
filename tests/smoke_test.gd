@@ -608,7 +608,7 @@ func _initialize() -> void:
 			if r.killed:
 				player.gun.hit_confirmed.emit(r)
 		await physics_frame
-	_check("hud counted kills, counter hidden until the first", hud._kills - kills_before == 10 and hidden_at_zero and hud.kills_label.visible, [hud._kills - kills_before, hidden_at_zero])
+	_check("hud counted kills, counter hidden until the first (top-left: no run clock here)", hud._kills - kills_before == 10 and hidden_at_zero and hud.kills_label.visible and hud.kills_label.position.y == 18.0, [hud._kills - kills_before, hidden_at_zero, hud.kills_label.position.y])
 	var hkey := InputEventKey.new()
 	hkey.physical_keycode = KEY_H
 	hkey.pressed = true
@@ -888,6 +888,25 @@ func _run_checks(main, player) -> void:
 	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
 	await _frames(30)
 	_check("run clock ticks", run.time > 0.3, run.time)
+	# The kill counter sits under the run clock (and the best time), never on top of it.
+	var hud_c = main.get_node("UI/Hud")
+	var ui_c = main.get_node("UI/RunUI")
+	var kills_was: int = hud_c._kills
+	hud_c._kills = maxi(hud_c._kills, 1)
+	hud_c._update_kills()
+	var best_was: float = run.best
+	run.best = -1.0
+	await _frames(3)
+	var clock_only: float = hud_c.kills_label.position.y
+	var clock_used: float = ui_c.corner_used
+	run.best = 12.0
+	await _frames(3)
+	_check("hud: the kill counter moves under the run clock (and under the best time)", clock_used >= 22.0 and clock_only >= 18.0 + clock_used \
+		and ui_c.corner_used > clock_used and hud_c.kills_label.position.y >= 18.0 + ui_c.corner_used and hud_c.kills_label.visible,
+		[clock_used, clock_only, ui_c.corner_used, hud_c.kills_label.position.y])
+	run.best = best_was
+	hud_c._kills = kills_was
+	hud_c._update_kills()
 	# End-of-run summary numbers: count during the fight only.
 	var hr := HitResult.new()
 	hr.crit = true
@@ -2072,6 +2091,25 @@ func _vertigo_checks() -> void:
 	tuned = tuned and c.run_speed == 5.0
 	lab.set_value("Chargers", "run_speed", null)
 	_check("vertigo: the Lab tunes enemies sent in (out now and still to come)", tuned and c.run_speed == 7.5, [c.run_speed])
+	# Shared shapes: enemies of a kind share their meshes and eye materials (built once),
+	# but each has its own body material, so a hit flashes only the one you hit.
+	var c2 = enc._make("charger", Vector3(64, 0, 30))
+	enc.spawned.append(c2)
+	await physics_frame
+	var eyes := func(e) -> Array:
+		return e.visual.get_children().filter(func(m): return m is MeshInstance3D and m.mesh is SphereMesh)
+	var e1: Array = eyes.call(c)
+	var e2: Array = eyes.call(c2)
+	var same_meshes: bool = c.body_mesh.mesh == c2.body_mesh.mesh and e1.size() == 4 and e2.size() == 4 \
+		and e1[0].mesh == e2[0].mesh and e1[0].material_override == e2[0].material_override
+	var own_body: bool = c.body_mesh.material_override != c2.body_mesh.material_override
+	c2.take_hit(1.0, c2.global_position + Vector3.UP * 0.5)
+	var flash_alone: bool = c2._mat.albedo_color == Color.WHITE and c._mat.albedo_color != Color.WHITE
+	var S = load("res://scripts/combat/shapes.gd")
+	var cache_ok: bool = S.sphere(0.5) == S.sphere(0.5) and S.sphere(0.5) != S.sphere(0.6) and S.sphere(0.5) != S.sphere(0.5, 32) \
+		and S.unshaded(Color.RED) == S.unshaded(Color.RED) and S.unshaded(Color.RED) != S.unshaded(Color.BLUE)
+	_check("vertigo: enemies share meshes (built once), each flashes on its own; same size = same mesh, other size = other mesh",
+		same_meshes and own_body and flash_alone and cache_ok, [same_meshes, own_body, flash_alone, cache_ok])
 	var n0: int = enc.active()
 	c.take_hit(10000.0, c.global_position + Vector3.UP * 0.5)
 	for i in 400:   # (the kill's hit-pause slows game time for a moment)

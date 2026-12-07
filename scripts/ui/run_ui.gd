@@ -5,6 +5,7 @@ extends Control
 const OUTLINE := Color(0, 0, 0, 0.85)
 
 var _run: Run
+var corner_used := 0.0    ## how far down the top-left corner the clock (and best) reach, in pixels (the HUD puts its counter below)
 var _chip := 1.0          ## trailing white "damage chip" on the boss bar
 var _shown_frac := 1.0
 
@@ -39,6 +40,7 @@ func _boss_frac() -> float:
 
 
 func _draw() -> void:
+	corner_used = 0.0
 	if _run == null or _run.state == Run.State.SANDBOX:
 		return
 	var font := get_theme_default_font()
@@ -108,8 +110,10 @@ func _draw() -> void:
 	var clock := Run.format_time(_run.time)
 	if not (ended and _run.end_summary):   # small, top-left corner: out of the way
 		_text(font, Vector2(24.0, 32.0), clock, 17, Color(1, 1, 1, 0.85))
+		corner_used = 22.0
 		if _run.best >= 0.0:
 			_text(font, Vector2(24.0, 52.0), "best " + Run.format_time(_run.best), 14, Color(1.0, 0.85, 0.3, 0.9))
+			corner_used = 42.0
 
 	if not ended:
 		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 24.0, bar.size.x, 9.0))

@@ -47,11 +47,7 @@ func _build_visual() -> void:
 	_barrel_mat = StandardMaterial3D.new()
 	_barrel_mat.albedo_color = Color(0.25, 0.22, 0.2)
 	_barrel = MeshInstance3D.new()
-	var tube := CylinderMesh.new()
-	tube.top_radius = 0.22
-	tube.bottom_radius = 0.3
-	tube.height = 1.1
-	_barrel.mesh = tube
+	_barrel.mesh = Shapes.cylinder(0.22, 0.3, 1.1)   # (its material glows per mortar: its own)
 	_barrel.material_override = _barrel_mat
 	_barrel.position = Vector3(0, body_height * 0.85, 0)
 	visual.add_child(_barrel)

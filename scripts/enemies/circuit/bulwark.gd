@@ -41,14 +41,8 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	_shield = MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(2.0, 2.1, 0.25)
-	_shield.mesh = b
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.55, 0.6, 0.7)
-	m.metallic = 0.6
-	m.roughness = 0.35
-	_shield.material_override = m
+	_shield.mesh = Shapes.box(Vector3(2.0, 2.1, 0.25))
+	_shield.material_override = Shapes.lit(Color(0.55, 0.6, 0.7), 0.6, 0.35)
 	_shield.position = Vector3(0, 1.15, -(body_radius + 0.25))
 	visual.add_child(_shield)
 

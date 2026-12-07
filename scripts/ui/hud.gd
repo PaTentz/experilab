@@ -143,7 +143,14 @@ func _update_kills() -> void:
 	kills_label.visible = kill_counter and _kills > 0   # only once something is popped (targets, blobs)
 
 
+## Under the run clock when there is one (both live in the top-left corner).
+func _place_kills() -> void:
+	var ru := get_node_or_null("../RunUI")
+	kills_label.position.y = 18.0 + (float(ru.get("corner_used")) if ru != null else 0.0)
+
+
 func _process(delta: float) -> void:
+	_place_kills()
 	if _help_pad != Pad.using_pad and player != null:   # switched mouse <-> controller: its keys
 		_update_help()
 	_hit = maxf(_hit - delta * 5.0, 0.0)

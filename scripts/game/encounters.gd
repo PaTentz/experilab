@@ -48,6 +48,7 @@ var history: Array[Dictionary] = []  ## every spawn: {kind, pos, district, slot,
 var _t := 1.0
 var _sweep := 0.0
 var _player: Node3D
+var _knob_names := {}   ## stand-in -> its knob names (read once: the list never changes, only the values)
 
 
 func _ready() -> void:
@@ -189,10 +190,20 @@ func _tune(e: Node) -> void:
 	var t: Node = templates.get(_group_of(e))
 	if t == null:
 		return
-	for info: Dictionary in t.get_property_list():
-		if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR:
-			e.set(info["name"], t.get(info["name"]))
+	for k: StringName in _knobs_of(t):
+		e.set(k, t.get(k))
 	Lab.adopt(t, e)
+
+
+## A kind's knob names (its exported numbers), read once per kind.
+func _knobs_of(t: Node) -> Array:
+	if not _knob_names.has(t):
+		var names := []
+		for info: Dictionary in t.get_property_list():
+			if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR:
+				names.append(StringName(info["name"]))
+		_knob_names[t] = names
+	return _knob_names[t]
 
 
 static func _group_of(e: Node) -> String:

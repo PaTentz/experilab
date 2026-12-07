@@ -60,15 +60,10 @@ func _ready() -> void:
 
 func _build_visual() -> void:
 	super._build_visual()
-	var ear_mat := StandardMaterial3D.new()
-	ear_mat.albedo_color = color.darkened(0.3)
+	var ear_mat := Shapes.lit(color.darkened(0.3))
 	for side in [-1.0, 1.0]:
 		var ear := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.13
-		cone.height = 0.35
-		ear.mesh = cone
+		ear.mesh = Shapes.cylinder(0.0, 0.13, 0.35, 12)
 		ear.material_override = ear_mat
 		ear.position = Vector3(side * 0.2, body_height + 0.05, 0.0)
 		ear.rotation.z = -side * 0.35

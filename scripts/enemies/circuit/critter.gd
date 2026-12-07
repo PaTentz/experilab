@@ -68,18 +68,12 @@ func _build_visual() -> void:
 	_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	_mat.specular_mode = BaseMaterial3D.SPECULAR_TOON
 	body_mesh = MeshInstance3D.new()
-	var m := CapsuleMesh.new()
-	m.radius = body_radius
-	m.height = body_height
-	body_mesh.mesh = m
+	body_mesh.mesh = Shapes.capsule(body_radius, body_height)   # shared; the material is its own (hit flash)
 	body_mesh.material_override = _mat
 	body_mesh.position.y = body_height * 0.5
 	visual.add_child(body_mesh)
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = Color(0.05, 0.05, 0.12)
+	var white := Shapes.unshaded(Color.WHITE)
+	var dark := Shapes.unshaded(Color(0.05, 0.05, 0.12))
 	for side in [-1.0, 1.0]:
 		var eye := _sphere(body_radius * 0.28, white)
 		eye.position = Vector3(side * body_radius * 0.4, head_height + 0.1, -body_radius * 0.8)
@@ -91,10 +85,7 @@ func _build_visual() -> void:
 
 func _sphere(r: float, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2.0
-	mi.mesh = s
+	mi.mesh = Shapes.sphere(r)   # shared (every enemy's eyes use the same few)
 	mi.material_override = mat
 	return mi
 
