@@ -141,6 +141,9 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export_enum("pivot", "through") var cut_path := 1
 @export_range(0.1, 0.6) var hand_sweep := 0.46    ## through: metres the hands travel either side of the middle
 @export_range(0.0, 1.0) var tip_lead := 0.5      ## through: metres the tip aims ahead along the cut (the blade lies across the view, not end-on)
+@export var recover_under := true  ## after a cut the blade drops out of view and comes back up into rest (off: it sweeps back across the screen)
+@export_range(0.0, 0.1) var far_windup := 0.05   ## quick cut starting far from where the blade is: up to this many seconds to get there, smeared (0 = it jumps)
+@export_range(0.0, 0.1) var body_dip := 0.035    ## metres the view drops into a cut, as if your body sinks into it (0 = off)
 @export_range(0.0, 0.4) var coil := 0.14       ## snap: how far it pulls back past the start before the cut (share of the arc)
 @export_range(0.0, 0.4) var hand_travel := 0.2    ## snap: metres the hand moves across your body during a cut
 @export_range(0.0, 1.0) var speed_swing := 1.0    ## your speed shapes the cut: wider arc, longer travel, more view roll at top speed (0 = same at any speed)
@@ -178,6 +181,8 @@ var riposte_ready := false
 var lunge_target: Node = null  ## what the next slash would lunge at (the HUD brackets it)
 var _swing_t := -1.0           ## time into the current slash (-1 = not slashing)
 var _swing_len := 0.3
+var _windup := 0.0             ## extra seconds to reach a far cut start (quick cut)
+var _dip := 0.0                ## body dip into the cut (camera drop, metres)
 var _since_end := 99.0
 var _buffer_t := 0.0
 var _hit_list: Array = []
@@ -479,6 +484,13 @@ func slash() -> void:
 	if move == "dash":   # slashing as the dash starts: it's the dash's speed you hit with
 		_power = maxf(_power, power_at(player.dash_speed))
 	_swing_heat = clampf((_power - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
+	# A cut that starts far from where the blade is (the other side, above...) gets a moment to
+	# get there, smeared, instead of jumping; one that starts near it (the cocked rest) is instant.
+	_windup = 0.0
+	if quick_cut and far_windup > 0.0 and not _hold_draw:
+		var go := _arc_pose(_cut(), _coil_k())
+		var far := (_from_hand + _from_dir.normalized() * _blade_len * 0.7).distance_to(go[0] + go[1] * _blade_len * 0.7)
+		_windup = clampf((far - 0.45) * 0.08, 0.0, far_windup)
 	_drag_t = 0.0
 	_riposte_this = riposte_ready
 	riposte_ready = false
@@ -1152,11 +1164,11 @@ func _cut_phi(i: int, k: float) -> float:
 
 ## When the blade starts and stops cutting in this slash (seconds in; quick: at once).
 func _hit_s() -> float:
-	return (0.012 if quick_cut else hit_start) * (_swing_len / swing_time)
+	return (0.012 if quick_cut else hit_start) * (_swing_len / swing_time) + (_windup if quick_cut else 0.0)
 
 
 func _hit_e() -> float:
-	return (minf(hit_end, 0.11) if quick_cut else hit_end) * (_swing_len / swing_time)
+	return (minf(hit_end, 0.11) if quick_cut else hit_end) * (_swing_len / swing_time) + (_windup if quick_cut else 0.0)
 
 
 ## How far through its cut the blade is. classic: 0..1, fastest at the start, easing out.
@@ -1277,6 +1289,16 @@ func _through_pose(i: int, k: float) -> Array:
 	# Up-down cuts lead less: with the hands right of the crosshair, a tip far ahead below it
 	# would turn the blade flat; leading less keeps it a diagonal crossing the crosshair.
 	var lead := tip_lead * (1.0 - 0.8 * absf(u.y))
+	var dir := (_through_tip(u, s, span, lead, low, hand) - hand).normalized()
+	if hold == 1 and whip > 0.0:   # the blade trails the hands, then whips round to the cut
+		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()
+		var w := smoothstep(_coil_k(), start * 0.85, k)
+		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
+	return [hand, dir, -u]
+
+
+## Where a through cut's blade points at cut position s (+ the start side, 0 the crosshair, - past it).
+func _through_tip(u: Vector3, s: float, span: float, lead: float, low: float, hand: Vector3) -> Vector3:
 	# The tip runs along the cut line further out. Away from the crosshair it drops to where it
 	# sits level with the hands on screen: a tip twice as far out at the same height looks
 	# higher (it points up at the horizon), so the blade would stand up instead of lying across.
@@ -1286,12 +1308,7 @@ func _through_pose(i: int, k: float) -> Array:
 	tip.z = lerpf(tip.z, hand.z - 0.1, minf(absf(s), 1.0) * 0.75)
 	var level_y := hand.y * tip.z / minf(hand.z, -0.05)
 	tip.y = lerpf(tip.y, minf(tip.y, level_y), minf(absf(s), 1.0) * (1.0 - absf(u.y)))
-	var dir := (tip - hand).normalized()
-	if hold == 1 and whip > 0.0:   # the blade trails the hands, then whips round to the cut
-		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()
-		var w := smoothstep(_coil_k(), start * 0.85, k)
-		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
-	return [hand, dir, -u]
+	return tip
 
 
 ## A bright slash line across what the blade cut, along the cut (world-space axis).
@@ -1344,6 +1361,8 @@ func _process(delta: float) -> void:
 		_sway_rv = Vector3.ZERO
 		if player != null and player.camera != null:
 			player.camera.melee_view = Vector3.ZERO
+			player.camera.melee_dip = 0.0
+		_dip = 0.0
 		return
 	var g: Gun = player.gun
 	var hs := player.get_horizontal_speed()
@@ -1375,6 +1394,7 @@ func _process(delta: float) -> void:
 			var tip_go: Vector3 = go[0] + go[1] * _blade_len
 			xf = Transform3D(_blade_basis(_from_dir.normalized().lerp(go[1], k), tip_go - tip_now), _from_hand.lerp(go[0], k))
 			view_want = -kick * 0.25   # a hint of the wind-up the other way
+			cutting = _windup > 0.015   # travelling far and fast to the start: smeared
 		else:   # the cut (fast, easing out), then a little follow-through
 			var k := _cut_k()
 			if _swing_t > e:
@@ -1418,6 +1438,9 @@ func _process(delta: float) -> void:
 		var t := smoothstep(0.0, 1.0, _since_end / maxf(recover_time, 0.001))
 		var mid := (_end_hand + base_hand) * 0.5 + (TRAIL_RECOVER_LIFT if trailing else RECOVER_LIFT)
 		var up := TRAIL_RECOVER_DIR if trailing else Vector3(0.1, 1.0, -0.3)
+		if recover_under:   # down out of view, blade hanging, then back up into rest: no reverse sweep across the screen
+			mid = Vector3((_end_hand.x + base_hand.x) * 0.5, -0.95, -0.12)
+			up = Vector3(0.2, -0.9, 0.3)
 		var t2 := minf(t + 0.05, 1.0)
 		var dir := _bezier(_end_dir, up, base_dir, t).normalized()
 		var dir2 := _bezier(_end_dir, up, base_dir, t2).normalized()
@@ -1433,6 +1456,10 @@ func _process(delta: float) -> void:
 	if _hit_kick.length() < 0.01:
 		_hit_kick = Vector3.ZERO
 	player.camera.melee_view = _view + _hit_kick * deg_to_rad(1.0)
+	# The body sinks into the cut (in fast as the blade comes through, back up slower).
+	var dip_want := body_dip * (1.0 + 0.5 * _swing_heat) if swinging() and not _hold_draw and _swing_t <= _hit_e() + 0.05 else 0.0
+	_dip = lerpf(_dip, dip_want, 1.0 - exp(-(28.0 if dip_want > _dip else 7.0) * delta))
+	player.camera.melee_dip = _dip
 	# Bob with your steps, drop away during a weapon swap.
 	if player.is_on_floor():
 		_bob_t += delta * hs * 1.1

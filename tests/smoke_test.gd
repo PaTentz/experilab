@@ -2678,8 +2678,40 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	for c in [2, 1, 6, 3, 5]:
 		ys.append([sw._arc_pose(c, 0.0)[0], sw._arc_pose(c, 1.0)[0]])
 	_check("through cut: down (overhead), up (second cut, flick up), the sweep and grapple strike travel", ys[0][0].y - ys[0][1].y > 0.4 and ys[1][1].y - ys[1][0].y > 0.25 and ys[2][1].y - ys[2][0].y > 0.4 and ys[3][0].x - ys[3][1].x > 0.4 and ys[4][0].distance_to(ys[4][1]) > 0.5, ys)
+	# Far wind-up: a cut starting by the cocked rest is instant; one starting on the far side gets time.
 	sw._swing_t = -1.0
 	await _frames(int(sw.combo_window * 60.0) + 6)
+	var rp: Array = sw.rest_pose(0.0)
+	sw._pose_xf = Transform3D(sw._blade_basis(rp[1], rp[2]), rp[0])
+	sw.step = 2   # -> cut 0 (starts on the right, by the rest)
+	sw._since_end = 0.0
+	sw.slash()
+	var near_wind: float = sw._windup
+	sw._pose_xf = Transform3D(sw._blade_basis(rp[1], rp[2]), rp[0])
+	sw.slash()   # -> cut 1 (rises from low on the left)
+	var far_wind: float = sw._windup
+	# Body dip: the view sinks into the cut, then comes back up.
+	var dip_max := 0.0
+	for i in 12:
+		await process_frame
+		dip_max = maxf(dip_max, player.camera.melee_dip)
+	_check("far wind-up: instant from the cocked rest, a moment from the far side", near_wind < 0.01 and far_wind > 0.015 and far_wind <= sw.far_windup, [near_wind, far_wind])
+	sw._swing_t = -1.0
+	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _hitstop_over()
+	await _frames(30)
+	_check("body dip: the view sinks into a cut and comes back up", dip_max > 0.02 and player.camera.melee_dip < 0.005, [dip_max, player.camera.melee_dip])
+	# Recovery under: on the way back to rest the blade passes below the view (no sweep across it).
+	var ep: Array = sw._arc_pose(0, 1.1)
+	sw._end_hand = ep[0]
+	sw._end_dir = ep[1]
+	sw._recover_ok = true
+	sw._since_end = sw.recover_time * 0.5
+	sw._pose_xf = Transform3D()
+	await _frames(2)
+	var mid_y: float = sw._pose_xf.origin.y
+	sw._since_end = 99.0
+	_check("recovery: the blade drops out of view on the way back to rest", mid_y < -0.6, mid_y)
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
