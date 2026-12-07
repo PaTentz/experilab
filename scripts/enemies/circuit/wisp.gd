@@ -2,7 +2,9 @@ class_name Wisp
 extends Critter
 ## Floater: hovers and circles high up, lobs slow shots with a glow before each one.
 ## Every few shots is a big GOLD one: parry it (F) and it flies back and hurts it.
-## Get close and it darts away - a grapple onto it rides you in for a hook punch.
+## Get close and it darts away. Hook it and it holds still in the air while you're on the
+## rope: a moving anchor to swing from (reel in for a hook punch). It shakes you off
+## after a few seconds.
 
 @export_group("Floater")
 @export var orbit_radius := 5.0   ## how far the floater circles from its spot, in metres
@@ -14,11 +16,16 @@ extends Critter
 @export var shot_damage := 10.0   ## damage of each shot
 @export var gold_every := 3             ## every this-many shots is a gold one, made to be parried
 @export var flee_distance := 7.0        ## if you get this close (metres), it darts away
+@export var hold_rope := true   ## hooking a floater makes it stop and hold still, so you can swing from it like a hook point (off: the rope pulls you straight in for a hook punch)
+@export var hold_time := 4.0   ## seconds it holds you on the rope before shaking you off (0 = it never does)
+@export var hold_sag := 1.5   ## how far it sinks under your weight while holding you, in metres
 
 var _orbit := 0.0
 var _t := 0.0
 var _shots := 0
 var _bob := 0.0
+var _held := 0.0                     ## seconds it has been holding the rope
+var _hold_at := Vector3.ZERO
 
 
 func _init() -> void:
@@ -41,6 +48,11 @@ func _ready() -> void:
 
 
 func _think(delta: float) -> void:
+	if _on_rope():
+		_hold(delta)
+		return
+	_held = 0.0
+	visual.position = Vector3.ZERO
 	_orbit += orbit_speed * delta
 	_bob += delta * 2.0
 	var want := home + Vector3(cos(_orbit) * orbit_radius, sin(_bob) * 0.6, sin(_orbit) * orbit_radius)
@@ -63,6 +75,36 @@ func _think(delta: float) -> void:
 	if to.length() > 40.0:   # chased far off: drift back home
 		to = home - global_position
 	velocity = velocity.lerp(to.limit_length(fly_speed), 1.0 - exp(-3.0 * delta))
+
+
+## Does it hold the rope still (a swing point) rather than letting it reel you in?
+func holds_rope() -> bool:
+	return hold_rope and not health.is_dead
+
+
+func _on_rope() -> bool:
+	if not hold_rope or player == null:
+		return false
+	var g: Node = player.get("grapple")
+	return g != null and g.is_pulling() and g.hooked_enemy() == self
+
+
+## Hooked: brake to a stop, sink a little under your weight, no shooting; after hold_time
+## it shakes the rope off.
+func _hold(delta: float) -> void:
+	if _held == 0.0:
+		_hold_at = global_position
+		Sfx.play("hook_hit", global_position, 0.5)
+	_held += delta
+	var sink := _hold_at + Vector3.DOWN * hold_sag * minf(_held / 0.6, 1.0)
+	velocity = velocity.lerp((sink - global_position) * 6.0, 1.0 - exp(-10.0 * delta))
+	var shake := clampf((_held - (hold_time - 0.8)) / 0.8, 0.0, 1.0) if hold_time > 0.0 else 0.0
+	visual.position = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 0.08 * shake
+	tell(shake)
+	if hold_time > 0.0 and _held >= hold_time:
+		visual.position = Vector3.ZERO
+		player.get("grapple").call("release")
+		_t = maxf(_t, 0.6)   # a beat before it shoots again
 
 
 func _shoot() -> void:

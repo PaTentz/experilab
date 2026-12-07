@@ -97,7 +97,8 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 [b]Slingshot[/b]: let go at the bottom of a swing (or just before you arrive on a zip) for a burst of speed. The rope hums tighter as you near the spot.
 [b]On the rope[/b]: dash = a burst along the swing toward where you look (the rope stays on). Slam = drop off keeping half your swing, and hit harder.
 [b]Out of a slide[/b]: hooking keeps your slide speed (x1.2) in the swing. A kill makes the hook ready again.
-Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage, and a big posture hit on PIQUE)."))
+Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage, and a big posture hit on PIQUE).
+[b]Floaters[/b] hold still when hooked: swing from them like a hook point in the sky (hold W to reel in and punch). They shake you off after a few seconds."))
 	e.append(_page("Your moves", "Guns",
 		"[b]Rifle[/b] (1): steady, accurate, the all-rounder.
 [b]Shotgun[/b] (2): " + DO + "close range" + END + ": pellets landing within about 4.5 m hit x1.6, and a full point-blank blast freezes the frame for a beat. Aim down and fire = " + DO + "blast jump" + END + " (twice in the air). Firing in the air or on the rope kicks you backwards.

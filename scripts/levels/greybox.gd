@@ -25,6 +25,7 @@ var wants_nav := false
 var nav_region: NavigationRegion3D
 var nav_ready := false
 var nav_bake_ms := 0.0             ## how long the last bake took (start to ready)
+var jump_links: Array[NavigationLink3D] = []   ## jumps between floors (see jump_link)
 
 var _world: StaticBody3D
 var _bake_t0 := 0
@@ -222,6 +223,19 @@ func _bake_nav() -> void:
 	nav_region.bake_finished.connect(_on_nav_baked)
 	_bake_t0 = Time.get_ticks_usec()
 	nav_region.bake_navigation_mesh(true)
+
+
+## A jump between two floors at different heights (both points on walkable floor, ~1.5 m
+## in from any edge or wall), usable both ways. Walkers that can jump (the charger) take
+## it when it's on their way; the rest walk round. Only for levels with wants_nav.
+func jump_link(a: Vector3, b: Vector3) -> NavigationLink3D:
+	var link := NavigationLink3D.new()
+	link.start_position = a
+	link.end_position = b
+	link.bidirectional = true
+	add_child(link)
+	jump_links.append(link)
+	return link
 
 
 func _on_nav_baked() -> void:

@@ -5,6 +5,9 @@ extends RefCounted
 ## round it. Attacks (lunges, charges, grabs) never use it: they stay straight, readable
 ## lines. No navmesh (classic arena, still baking, switch off) = straight at the goal,
 ## exactly the old behaviour.
+## Jump links (Greybox.jump_link) join floors at different heights: when the way goes
+## through one, `leap` is set and leap_from / leap_to say where it starts and lands. A
+## walker that can jump (the charger) walks to leap_from and jumps; others ignore it.
 ##
 ## One per walker:  var nav := NavPath.new()   ...   walk_toward(nav.next(self, goal, delta), ...)
 
@@ -15,14 +18,22 @@ const CORNER_REACHED := 0.7  ## flat distance at which a corner counts as passed
 
 var path := PackedVector3Array()   ## last path (for the debug view)
 var detour := false                ## the way to the goal bends (a corner is being followed)
+var leap := false                  ## the next leg is a jump link
+var leap_from := Vector3.ZERO      ## where that jump starts (walk here first)
+var leap_to := Vector3.ZERO        ## where it lands
+var _types := PackedInt32Array()
 var _i := 1
 var _refresh := 0.0
+
+static var _params: NavigationPathQueryParameters3D
+static var _result: NavigationPathQueryResult3D
 
 
 ## Where to walk now to reach `goal`: the next corner of the path while the way bends,
 ## the goal itself once it's a straight run (or there's no navmesh).
 func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	detour = false
+	leap = false
 	if not enabled or not body.is_inside_tree():
 		path.clear()
 		return goal
@@ -33,22 +44,47 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	_refresh -= delta
 	if _refresh <= 0.0 or path.size() < 2:
 		_refresh = REFRESH
-		path = NavigationServer3D.map_get_path(map, pos, goal, true)
+		_query(map, pos, goal)
 		_i = 1
-	while _i < path.size() - 1 and _flat(pos, path[_i]) < CORNER_REACHED:
+	# Pass corners as they're reached, but never a jump's take-off: the walker jumps there.
+	while _i < path.size() - 1 and _flat(pos, path[_i]) < CORNER_REACHED and not _is_link(_i):
 		_i += 1
-	if path.size() < 2 or _i >= path.size() - 1:
+	if _i < path.size() - 1 and _is_link(_i):
+		leap = true
+		leap_from = path[_i]
+		leap_to = path[_i + 1]
+	if path.size() < 2 or (_i >= path.size() - 1 and not leap):
 		return goal   # last leg (or no path): straight at it, hops and all
 	detour = true
 	var c := path[_i]
 	return Vector3(c.x, pos.y, c.z)
 
 
-## Forget the current path (teleported home, new goal far away).
+## Forget the current path (teleported home, landed a jump, new goal far away).
 func reset() -> void:
 	path.clear()
+	_types.clear()
 	_refresh = 0.0
 	detour = false
+	leap = false
+
+
+func _query(map: RID, from: Vector3, to: Vector3) -> void:
+	if _params == null:
+		_params = NavigationPathQueryParameters3D.new()
+		_params.metadata_flags = NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES
+		_result = NavigationPathQueryResult3D.new()
+	_params.map = map
+	_params.start_position = from
+	_params.target_position = to
+	NavigationServer3D.query_path(_params, _result)
+	path = _result.path
+	_types = _result.path_types
+
+
+## Point i is where a jump link starts (the next point is where it lands).
+func _is_link(i: int) -> bool:
+	return i < _types.size() and _types[i] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:

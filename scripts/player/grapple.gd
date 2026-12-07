@@ -291,7 +291,7 @@ func jump_release() -> void:
 ## hook, moving across the rope), or the end of a zip (rushing at the hook, nearly there).
 ## Needs speed; not on an enemy.
 func sweet_quality() -> float:
-	if not slingshot or state != HOOKED or (_punch_target != null and _target == _punch_target):
+	if not slingshot or state != HOOKED or _pulled_to_enemy():
 		return 0.0
 	var v := _player.velocity
 	var speed := v.length()
@@ -370,7 +370,7 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	var reeling := is_reeling()
 	if reeling:
 		_reel_t += delta
-	var on_enemy := _punch_target != null and _target == _punch_target
+	var on_enemy := _pulled_to_enemy()
 	var arrive_at := enemy_release_distance if on_enemy else release_distance
 	# Pressed against the enemy counts too (hooked its head from below...).
 	var at_enemy := on_enemy and Combat.surface_distance(_target, _player.camera.global_position) < 1.2
@@ -401,13 +401,23 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
+## On the rope to an enemy that reels you in for a hook punch (not one that holds the
+## rope still as a swing point: a floater, see Wisp.holds_rope).
+func _pulled_to_enemy() -> bool:
+	if _punch_target == null or _target != _punch_target or not is_instance_valid(_target):
+		return false
+	return not (_target.has_method("holds_rope") and _target.call("holds_rope"))
+
+
 ## Reached the hook point. An enemy: brake so you land in punch range (hook punch
-## window opens). A wall above you: pop up so you clear the ledge instead of sticking.
+## window opens; an enemy that holds the rope, like a floater, doesn't brake you). A wall
+## above you: pop up so you clear the ledge instead of sticking.
 func _arrive() -> void:
 	var v := _player.velocity
 	if _punch_target != null and _target == _punch_target:
-		v *= enemy_arrive_keep
 		_punch_t = hook_punch_window
+		if _pulled_to_enemy():
+			v *= enemy_arrive_keep
 	elif anchor.y > _body_point().y - 0.3 and _normal.y > -0.5:   # a wall or a top, not a ceiling
 		v.y = maxf(v.y, ledge_pop)
 	_player.velocity = v

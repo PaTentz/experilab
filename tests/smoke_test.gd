@@ -665,6 +665,7 @@ func _initialize() -> void:
 	await _duelist_checks()
 	await _circuit_checks()
 	await _vertigo_checks()
+	await _leap_checks()
 	await _arena_checks()
 	await _flicker_checks()
 	_sound_lab_checks()
@@ -1961,6 +1962,106 @@ func _vertigo_checks() -> void:
 	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
+
+
+## A small code-built level far off: street, a 6 m roof, a jump link between them (navmesh
+## baked). Returns it once the navmesh is ready.
+func _leap_level(at: Vector3):
+	var s := GDScript.new()
+	s.source_code = "extends Greybox\nfunc _build() -> void:\n\twants_nav = true\n\tblock(-15, -1, -15, 15, 0, 15, FLOOR)\n\tblock(0, 0, -6, 12, 6, 6)\n\tjump_link(Vector3(-2, 0, 0), Vector3(3, 6, 0))\n"
+	s.reload()
+	var lvl = s.new()
+	lvl.position = at
+	current_scene.add_child(lvl)
+	for i in 240:
+		await physics_frame
+		if lvl.nav_ready:
+			break
+	await _frames(3)
+	return lvl
+
+
+## Charger: leaps up a jump link to reach you on a roof (crouch + glow first), leaps back
+## down when you're below, and with Lab > Chargers > can_leap off it only waits below.
+## Floater: hooked, it holds still in the air as a swing point (no shooting), then shakes
+## you off; with hold_rope off the rope reels you in as before.
+func _leap_checks() -> void:
+	var o := Vector3(600, 0, 0)
+	var lvl = await _leap_level(o)
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var c = load("res://scripts/enemies/circuit/rusher.gd").new()
+	c.position = Vector3(-10, 0.05, 0)   # in the level's space
+	lvl.add_child(c)
+	await physics_frame
+	_put(player, o + Vector3(8, 6.05, 0))
+	c.aggro = true
+	var crouched := false
+	var top := 0.0
+	for i in 300:
+		await physics_frame
+		crouched = crouched or c.state == c.S.LEAP_WINDUP
+		top = maxf(top, c.global_position.y)
+		if c.global_position.y > 5.5 and c.is_on_floor():
+			break
+	_check("charger: leaps up a jump link onto your roof (crouches first)", lvl.nav_ready and crouched and c.leaps >= 1 \
+		and c.global_position.y > 5.5, [lvl.nav_ready, crouched, c.leaps, c.global_position - o])
+	_put(player, o + Vector3(-10, 0.05, 6))
+	for i in 300:
+		await physics_frame
+		if c.global_position.y < 0.6 and c.is_on_floor() and c.leaps >= 2:
+			break
+	_check("charger: leaps back down when you're below", c.leaps >= 2 and c.global_position.y < 0.6, [c.leaps, c.global_position - o])
+	c.can_leap = false
+	_put(player, o + Vector3(8, 6.05, 0))
+	var before: int = c.leaps
+	await _frames(150)
+	_check("charger: can_leap off = it only waits below", c.leaps == before and c.global_position.y < 1.0, [c.leaps, c.global_position - o])
+	c.queue_free()
+	# Floater on the rope.
+	var w = load("res://scripts/enemies/circuit/wisp.gd").new()
+	w.position = Vector3(-8, 8, -12)
+	w.orbit_radius = 0.0
+	w.flee_distance = 0.0
+	lvl.add_child(w)
+	_put(player, o + Vector3(-8, 0.05, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(8.65 - 1.6, 12.0)
+	var g = player.grapple
+	g.hold_to_hang = false
+	await _frames(int(g.cooldown * 60.0) + 5)
+	var fired: bool = g.fire()
+	Input.action_press("move_forward")
+	await _frames(25)
+	Input.action_release("move_forward")
+	var hooked: bool = g.is_pulling() and g.hooked_enemy() == w
+	var at: Vector3 = w.global_position
+	var shots: int = w._shots
+	var still := true
+	for i in 60:
+		await physics_frame
+		still = still and w.global_position.distance_to(at) < w.hold_sag + 0.5
+	_check("floater: hooked, it holds still in the air (a swing point), no shooting", fired and hooked and still \
+		and w._shots == shots and g.is_pulling(), [fired, hooked, still, w._shots - shots, g.is_pulling()])
+	var freed := false
+	for i in int(w.hold_time * 60.0) + 30:
+		await physics_frame
+		if not g.is_pulling():
+			freed = true
+			break
+	_check("floater: shakes you off the rope after hold_time", freed and w._held < w.hold_time + 0.3, [freed, w._held])
+	w.hold_rope = false
+	_put(player, o + Vector3(-8, 0.05, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(w.global_position.y + 0.65 - 1.6, 12.0)
+	await _frames(int(g.cooldown * 60.0) + 5)
+	g.fire()
+	await _frames(12)
+	_check("floater: hold_rope off = the rope reels you in for a hook punch", g.is_pulling() and g._pulled_to_enemy(), [g.is_pulling()])
+	g.release()
+	g.hold_to_hang = true
+	lvl.queue_free()
+	await _frames(3)
 
 
 ## Walk into one of CIRCUIT's boss doors and wait for the boss scene.

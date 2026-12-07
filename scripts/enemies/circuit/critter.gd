@@ -171,6 +171,19 @@ func walk_toward(at: Vector3, speed: float, delta: float, accel := 40.0, use_nav
 	velocity.z = move_toward(velocity.z, want.z, accel * delta)
 
 
+## The launch velocity for a jump from where it stands to `to`: an arc whose top is
+## `clear` metres above the higher of the two points (so it clears a roof edge), under
+## this body's gravity.
+func leap_velocity(to: Vector3, clear := 1.5) -> Vector3:
+	var from := global_position
+	var rise := maxf(to.y - from.y, 0.0) + clear   # start -> top of the arc
+	var fall := rise - (to.y - from.y)               # top of the arc -> landing
+	var vy := sqrt(2.0 * gravity * rise)
+	var t := vy / gravity + sqrt(2.0 * fall / gravity)
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	return flat / t + Vector3.UP * vy
+
+
 func _steer(dir: Vector3) -> Vector3:
 	if not _blocked(dir, 0.5):
 		return dir
