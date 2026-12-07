@@ -1780,7 +1780,7 @@ func _circuit_checks() -> void:
 	await _frames(8)
 	var crits := get_nodes_in_group("critters")
 	var kinds := []
-	for g: String in ["rushers", "lancers", "wisps", "bulwarks"]:
+	for g: String in ["rushers", "lancers", "wisps", "bulwarks", "mortars"]:
 		kinds.append(get_nodes_in_group(g).size())
 	_check("circuit: arena built, every enemy kind, no boss / old targets", current_scene.get_node_or_null("Circuit") != null \
 		and crits.size() >= 20 and not kinds.has(0) and get_nodes_in_group("boss").is_empty() and get_nodes_in_group("targets").is_empty(), [crits.size(), kinds])
@@ -1809,6 +1809,49 @@ func _circuit_checks() -> void:
 	var shots := get_nodes_in_group("projectiles").filter(func(n): return n.get("label") == "floater")
 	_check("circuit: floater shoots", shots.size() > 0)
 	_clear("projectiles")
+	# Mortar: lobs a shell with a landing circle that hurts you in the open; a roof over you
+	# takes it; right next to it, it can't fire and shuffles away.
+	var mortar = get_nodes_in_group("mortars")[0]
+	mortar.lead = 0.0
+	mortar.spread = 0.0
+	mortar._t = 0.3
+	var marked := false
+	mortar.process_mode = Node.PROCESS_MODE_INHERIT
+	mortar.global_position = Vector3(300, 0.05, -20)
+	mortar.home = mortar.global_position
+	mortar.velocity = Vector3.ZERO
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	mortar.aggro = true
+	for i in 200:
+		await physics_frame
+		for s in get_nodes_in_group("mortar_shells"):
+			marked = marked or (s._marker != null and is_instance_valid(s._marker))
+		if player.health < 1000.0:
+			break
+	_check("mortar: lobs a shell with a landing circle, it hurts you in the open", mortar.shells >= 1 and marked \
+		and player.health < 1000.0 and player.last_hurt_source == "mortar", [mortar.shells, marked, player.health, player.last_hurt_source])
+	var roof = _test_box(Vector3(300, 3.2, 0), Vector3(6, 0.4, 6))
+	await _frames(40)
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	var fired0: int = mortar.shells
+	mortar._t = 0.3
+	for i in 160:
+		await physics_frame
+	_check("mortar: a roof over you takes the shell", mortar.shells > fired0 and player.health == 1000.0, [mortar.shells - fired0, player.health])
+	roof.queue_free()
+	_clear("mortar_shells")
+	mortar.global_position = Vector3(300, 0.05, -4)
+	mortar.velocity = Vector3.ZERO
+	_put(player, Vector3(300, 0.05, 0))
+	var fired1: int = mortar.shells
+	mortar._t = 0.3
+	await _frames(45)
+	_check("mortar: too close, it can't fire and shuffles away", mortar.shells == fired1 \
+		and mortar.global_position.distance_to(player.global_position) > 4.5, [mortar.shells - fired1, mortar.global_position.distance_to(player.global_position)])
+	mortar.process_mode = Node.PROCESS_MODE_DISABLED
+	player.health = 1000.0
 	# Shield brute: front hits barely land, back hits do, a slam staggers, a parry drops the shield.
 	var brute = get_nodes_in_group("bulwarks")[0]
 	brute.global_position = Vector3(300, 0.05, -6)

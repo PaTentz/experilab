@@ -171,6 +171,7 @@ func _enemies() -> void:
 	_add(Lancer.new(), Vector3(78, 5, -76))
 	_add(Lancer.new(), Vector3(74, 5, -73))
 	_add(Bulwark.new(), Vector3(0, 0, -60))
+	_add(Mortar.new(), Vector3(-81, 9, -69))   # on the west perch: lobs down the lane
 	# Lava: floaters overhead, turrets on islands.
 	_add(Wisp.new(), Vector3(56, 8, 0))
 	_add(Wisp.new(), Vector3(70, 9, 6))
@@ -187,6 +188,7 @@ func _enemies() -> void:
 	_add(Rusher.new(), Vector3(22, 0, 74))
 	_add(Rusher.new(), Vector3(-22, 0, 76))
 	_add(Rusher.new(), Vector3(0, 0, 78))
+	_add(Mortar.new(), Vector3(0, 5.5, 48))     # on the roof's front edge: lobs into the hub
 
 
 func _add(c: Critter, at: Vector3) -> void:
