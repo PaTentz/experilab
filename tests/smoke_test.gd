@@ -4958,16 +4958,18 @@ func _argosy_checks() -> void:
 	boss.recover_time = 99.0
 	boss._strike_t = 0.0
 	var struck := false
+	var rode := false
 	for f in 360:
 		await physics_frame
 		if player.health < player.max_health:
 			struck = true
+		rode = rode or boss.riding
 		if not player.is_on_floor() and player.global_position.y < 1.0:
 			_argosy_rock(arena, player, 4)
 	await _frames(30)
 	var sunk: bool = not arena.perches[2]["alive"] and not arena.perches[6]["alive"] and arena.perches[4]["alive"]
 	_check("argosy phase 2: the storm raises the clouds, sinks the low rocks; lightning strikes the rock you're on", p2 and arena.sea_y > arena.SEA_Y + 5.0 \
-		and sunk and struck, [p2, arena.sea_y, sunk, struck, player.health])
+		and sunk and struck, [p2, arena.sea_y, sunk, struck, player.health, "rode it: %s" % rode])
 	player.invulnerable = true
 	boss.health.health = boss.health.max_health * 0.3
 	boss.take_hit(1.0, boss.global_position)
