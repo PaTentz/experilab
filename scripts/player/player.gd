@@ -856,11 +856,6 @@ func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
 
-## 0..1 intensity for speed lines.
-func speed_fx() -> float:
-	return maxf(clampf((get_horizontal_speed() - 13.0) / 12.0, 0.0, 1.0), dash_flash)
-
-
 func respawn() -> void:
 	health = max_health
 	_since_dash = 99.0

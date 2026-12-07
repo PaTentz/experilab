@@ -28,6 +28,13 @@ extends Control
 		if kills_label != null:
 			_update_kills()
 
+@export_group("Speed lines")
+@export var speed_lines := true   ## white streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
+@export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
+@export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (40 = the sword's top-speed damage; lower = full streaks sooner)
+@export_range(0.0, 2.0) var speed_lines_strength := 1.0   ## how bright the streaks are (0 = none, 2 = twice as bright)
+@export var speed_lines_sword_colors := true   ## with the sword in hand the streaks take the blade's colour: orange once your speed doubles its damage, gold at top-speed damage (off: always white)
+
 @onready var speed_label: Label = $SpeedLabel
 @onready var kills_label: Label = $KillsLabel
 @onready var help_label: Label = $HelpLabel
@@ -173,10 +180,28 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## How strong the speed lines are right now, 0..1: from speed_lines_from to
+## speed_lines_full (eased, so a dash already shows plenty), and a burst on every dash.
+func speed_amount() -> float:
+	if player == null or not speed_lines:
+		return 0.0
+	var t := clampf((player.velocity.length() - speed_lines_from) / maxf(speed_lines_full - speed_lines_from, 0.1), 0.0, 1.0)
+	return maxf(pow(t, 0.6), player.dash_flash)
+
+
+## The streaks' colour: white, or with the sword in hand the blade's colour for the
+## damage your speed gives right now (orange = double, gold = top).
+func speed_lines_color() -> Color:
+	if speed_lines_sword_colors and player != null and player.sword != null and player.gun.weapon == Gun.SWORD:
+		var sw := player.sword
+		return Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat())
+	return Color.WHITE
+
+
 ## Speed-line streaks: each lives ~0.15 s, fades in/out and slides inward,
 ## so the effect flows instead of strobing every frame.
 func _update_streaks(delta: float) -> void:
-	var fxv := player.speed_fx() if player != null else 0.0
+	var fxv := speed_amount()
 	_streak_intensity = lerpf(_streak_intensity, fxv, 1.0 - exp(-12.0 * delta))
 	for i in range(_streaks.size() - 1, -1, -1):
 		var s := _streaks[i]
@@ -204,12 +229,13 @@ func _draw() -> void:
 
 	# Speed lines
 	var edge := size.length() * 0.5
+	var lines_col := speed_lines_color() if not _streaks.is_empty() else Color.WHITE
 	for s: Dictionary in _streaks:
 		var ang: float = s["ang"]
 		var dirv := Vector2(cos(ang), sin(ang))
 		var t: float = 1.0 - s["life"] / s["max"]
-		var a := sin(t * PI) * 0.3 * _streak_intensity
-		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, Color(1, 1, 1, a), s["w"])
+		lines_col.a = sin(t * PI) * 0.3 * _streak_intensity * speed_lines_strength
+		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
 
 	# Hurt flash
 	if _hurt > 0.0:

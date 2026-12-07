@@ -1610,6 +1610,63 @@ func _look_checks() -> void:
 	look.outline = false
 	look.toon = false
 	_check("look: switches back off, materials restored", not look.outline_active() and look.toon_count() == 0)
+	_check("look: no fog outside VERTIGO (it left with VERTIGO, the old environment is back)", look.fog_env() == null \
+		and root.find_children("*", "WorldEnvironment", true, false)[0].environment == load("res://assets/environment/arena_env.tres"))
+	await _speed_lines_checks()
+
+
+## Speed lines: build from speed_lines_from to speed_lines_full (falls count), a dash bursts
+## them, Lab switch; with the sword out they take the blade's colour (orange = double
+## damage, gold = top), with a gun they stay white.
+func _speed_lines_checks() -> void:
+	var lab = root.get_node("Lab")
+	var hud = get_first_node_in_group("hud")
+	var player = get_first_node_in_group("player")
+	var gun = player.gun
+	var sw = player.sword
+	var amt := func(v: Vector3) -> float:
+		player.velocity = v
+		player.dash_flash = 0.0
+		return hud.speed_amount()
+	var still: float = amt.call(Vector3.ZERO)
+	var run: float = amt.call(Vector3(9.5, 0, 0))
+	var dash: float = amt.call(Vector3(0, 0, -26))
+	var top: float = amt.call(Vector3(40, 0, 0))
+	var fall: float = amt.call(Vector3(0, -30, 0))
+	_check("speed lines: none standing or running, some at dash speed, full at top speed, falls count",
+		still == 0.0 and run == 0.0 and dash > 0.4 and dash < 0.85 and is_equal_approx(top, 1.0) and fall > dash,
+		[still, run, dash, top, fall])
+	player.velocity = Vector3.ZERO
+	player.dash_flash = 1.0
+	var burst: float = hud.speed_amount()
+	lab.set_value("HUD", "speed_lines", false)
+	var off: float = amt.call(Vector3(40, 0, 0))
+	lab.set_value("HUD", "speed_lines", null)
+	_check("speed lines: a dash bursts them; Lab switch off = none (described)", is_equal_approx(burst, 1.0) and off == 0.0 \
+		and lab.knob_doc("HUD", "speed_lines") != "" and lab.knob_doc("HUD", "speed_lines_sword_colors") != "", [burst, off])
+	var was: int = gun.weapon
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 6)
+	sw._peak = 0.0
+	player.velocity = Vector3(40, 0, 0)
+	var gun_col: Color = hud.speed_lines_color()
+	gun.switch_to(3)
+	await _frames(int(gun.swap_time * 60.0) + 6)
+	var cols := {}
+	for s: float in [9.5, 24.0, 40.0]:
+		sw._peak = 0.0
+		player.velocity = Vector3(s, 0, 0)
+		cols[s] = hud.speed_lines_color()
+	lab.set_value("HUD", "speed_lines_sword_colors", false)
+	var plain: Color = hud.speed_lines_color()
+	lab.set_value("HUD", "speed_lines_sword_colors", null)
+	player.velocity = Vector3.ZERO
+	sw._peak = 0.0
+	gun.switch_to(was)
+	await _frames(int(gun.swap_time * 60.0) + 6)
+	_check("speed lines: white with a gun; with the sword white running, orange at double damage, gold at top (switch: white)",
+		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.hot_color) \
+		and cols[40.0].is_equal_approx(sw.top_color) and plain == Color.WHITE, [gun_col, cols, plain])
 
 
 # Souls rules (Player > Souls rules): no regen, drinkable heals, one dash with i-frames.
@@ -2146,6 +2203,7 @@ func _vertigo_checks() -> void:
 	_check("vertigo: navmesh bakes, roofs have jump links", lvl.nav_ready and lvl.jump_links.size() >= 15 \
 		and lvl.spawn_points.size() > 60, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
 	await _vertigo_district_checks(lvl, enc)
+	await _vertigo_fog_checks()
 	_put(player, Vector3(0, 0.05, 30))
 	lab.set_value("Encounters", "spawn_every", 0.1)
 	lab.set_value("Encounters", "max_active", 6)
@@ -2225,6 +2283,29 @@ func _vertigo_checks() -> void:
 ## the alley (a clear line end to end), low cover, the water tower (blast jump yes, jump +
 ## grab no), every enemy spot sane, and the set pieces (placed, respawn, Lab switch, a calm
 ## spawn, turrets that shoot in range only).
+## VERTIGO's haze: on its own copy of the environment (the shared one stays clear, so other
+## levels have none), thicker low down, driven live by the Lab's Fog knobs.
+func _vertigo_fog_checks() -> void:
+	var look = root.get_node("Look")
+	var lab = root.get_node("Lab")
+	var env: Environment = look.fog_env()
+	var we: WorldEnvironment = root.find_children("*", "WorldEnvironment", true, false)[0]
+	var shared: Environment = load("res://assets/environment/arena_env.tres")
+	_check("vertigo fog: on, on VERTIGO's own environment, the sky left clear; the shared one stays clear",
+		env != null and we.environment == env and env.fog_enabled and is_equal_approx(env.fog_density, look.fog_density) \
+		and is_equal_approx(env.fog_height_density, look.fog_low) and env.fog_sky_affect == 0.0 and env != shared and not shared.fog_enabled,
+		[env, shared.fog_enabled])
+	lab.set_value("Look", "fog_density", 0.012)
+	var thick: float = env.fog_density
+	lab.set_value("Look", "fog", false)
+	var off: bool = not env.fog_enabled
+	lab.set_value("Look", "fog_density", null)
+	lab.set_value("Look", "fog", null)
+	_check("vertigo fog: Lab knobs change it live; switch off clears it, back on returns (described)",
+		is_equal_approx(thick, 0.012) and off and env.fog_enabled and is_equal_approx(env.fog_density, look.fog_density) \
+		and lab.knob_doc("Look", "fog") != "" and lab.knob_doc("Look", "fog_low") != "", [thick, off])
+
+
 func _vertigo_district_checks(lvl, enc) -> void:
 	var player = get_first_node_in_group("player")
 	var lab = root.get_node("Lab")

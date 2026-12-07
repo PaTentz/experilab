@@ -70,6 +70,7 @@ func _ready() -> void:
 	super._ready()
 	_miniature()
 	_consultant()
+	Look.use_fog(self)   # the haze (Lab > Look > Fog)
 	encounters = Encounters.new()
 	encounters.name = "Encounters"
 	encounters.points = spawn_points

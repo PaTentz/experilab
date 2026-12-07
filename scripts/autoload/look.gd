@@ -4,6 +4,7 @@ extends Node
 ##             assets/shaders/outline.gdshader)
 ##   Toon    - banded light and hard highlights on every lit material (StandardMaterial3D
 ##             diffuse/specular "toon" modes), including things spawned mid-fight
+##   Fog     - VERTIGO's haze: far things fade, low things fade more (Look.use_fog)
 ##   Lava    - the one lava material (assets/shaders/lava.gdshader) every lava surface uses:
 ##             MOLTO's tiles, CIRCUIT's field, VERTIGO's foundry (on by default)
 
@@ -66,6 +67,31 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 	set(v):
 		lava_embers = v
 		lava_look_changed.emit()
+
+@export_group("Fog (VERTIGO)")
+@export var fog := true:   ## VERTIGO only: a light haze, so far things fade into the sky and the streets look deep below you from up high (off: everything sharp to the horizon)
+	set(v):
+		fog = v
+		_apply_fog()
+@export_range(0.0, 0.03, 0.0005) var fog_density := 0.0025:   ## how thick the haze is (0.0025: things 100 m away are a fifth faded, so the street below the sky layer looks deep; higher = shorter view)
+	set(v):
+		fog_density = v
+		_apply_fog()
+@export_range(0.0, 0.3, 0.005) var fog_low := 0.0:   ## extra haze on everything below fog_height, near or far (it goes by height, not distance: standing down there you are in it too; 0 = none)
+	set(v):
+		fog_low = v
+		_apply_fog()
+@export_range(-10.0, 40.0) var fog_height := 0.0:   ## the height (m) below which fog_low's extra haze starts (the street is 0, the dig -6, roofs up to 15, the sky layer 28+)
+	set(v):
+		fog_height = v
+		_apply_fog()
+@export var fog_color := Color(0.82, 0.84, 1.0):   ## the haze's colour (close to VERTIGO's sky, so far things melt into it)
+	set(v):
+		fog_color = v
+		_apply_fog()
+
+var _fog_env: Environment   ## the fogged level's own copy of its environment (other levels keep theirs clear)
+var _fog_node: WorldEnvironment   ## the node using it: once that is gone (the level left), so is the haze
 
 ## The lava look switched or changed (lava surfaces swap their material / embers).
 signal lava_look_changed
@@ -136,6 +162,51 @@ func lava_material() -> Material:
 func _lava_param(p: String, v: Variant) -> void:
 	if _lava_mat != null:
 		_lava_mat.set_shader_parameter(p, v)
+
+
+## A level asks for the haze (VERTIGO's _ready). Its WorldEnvironment gets its own copy of
+## the environment (the shared .tres stays untouched), which the Fog knobs then drive.
+## When the level leaves (modes switch inside the same main scene, so the WorldEnvironment
+## stays), the original environment goes back. Returns the copy (null: no WorldEnvironment).
+func use_fog(level: Node) -> Environment:
+	var we: WorldEnvironment = null
+	for n: Node in level.get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		we = n as WorldEnvironment
+		break
+	if we == null or we.environment == null:
+		return null
+	var original := we.environment
+	_fog_env = original.duplicate() as Environment
+	we.environment = _fog_env
+	_fog_node = we
+	_apply_fog()
+	level.tree_exiting.connect(func() -> void:
+		if is_instance_valid(we) and we.environment == _fog_env:
+			we.environment = original
+		_fog_env = null
+		_fog_node = null, CONNECT_ONE_SHOT)
+	return _fog_env
+
+
+## The haze VERTIGO uses right now (null elsewhere, or once VERTIGO is gone).
+func fog_env() -> Environment:
+	return _fog_env if is_instance_valid(_fog_node) and _fog_node.environment == _fog_env else null
+
+
+func _apply_fog() -> void:
+	var e := fog_env()
+	if e == null:
+		return
+	e.fog_enabled = fog
+	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	e.fog_density = fog_density
+	e.fog_light_color = fog_color
+	e.fog_light_energy = 1.0
+	e.fog_sun_scatter = 0.0
+	e.fog_sky_affect = 0.0          # the sky stays clear; things in front of it fade into it
+	e.fog_aerial_perspective = 0.0
+	e.fog_height = fog_height
+	e.fog_height_density = fog_low
 
 
 func outline_active() -> bool:
