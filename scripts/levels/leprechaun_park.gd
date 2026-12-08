@@ -823,7 +823,7 @@ func _spots() -> void:
 		var f: Vector3 = b["f"]
 		spots.append({"act": "nap", "pos": b["pos"] + Vector3.UP * 0.45, "yaw": float(b["yaw"]) + PI * 0.5, "exit": b["pos"] + f * 0.9})
 	for p: Vector3 in [Vector3(-8, 0, 103), Vector3(8, 0, 130), Vector3(-14, 0, 128), Vector3(22, 0, 150), Vector3(-26, 0, 150)]:
-		spots.append({"act": "wander", "pos": p, "yaw": 0.0})
+		spots.append({"act": "wander", "pos": Vector3(p.x, ground_y(p.x, p.z), p.z), "yaw": 0.0})   # (-26, 150) is up on the hill
 
 
 # ---------------------------------------------------------------- the leprechauns

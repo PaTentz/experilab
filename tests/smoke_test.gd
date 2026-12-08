@@ -5640,6 +5640,39 @@ func _park_checks() -> void:
 	_check("park: saved as JSON and loaded back: count, splatters (drawn again) and what they remember", park.caught_count == saved_count \
 		and park.splats.size() == splat_n and park._splat_nodes.size() == splat_n and leps[0].mind.last == "maybe" and leps[0].mind.remembers(), \
 		[park.caught_count, saved_count, park.splats.size(), splat_n, leps[0].mind.last])
+	# Every spot is on the ground or on its thing (bench, swing, gazebo), never sunk inside the hill.
+	var sunk := []
+	for s: Dictionary in park.spots:
+		var p: Vector3 = s["pos"]
+		if p.y < park.ground_y(p.x, p.z) - 0.05:
+			sunk.append([s["act"], p])
+	# The walk home: all 18 let loose in the middle of the lawn find their own spot and get back to it
+	# (fishing, the jig on the gazebo floor, the swings, the bench naps, picnics, wandering).
+	_put(player, Vector3(0, 0.1, 70))   # out of the park: nobody notices you
+	await _frames(2)
+	for i in leps.size():
+		var l = leps[i]
+		l.snub_t = 0.0
+		l._pop_t = 0.0
+		l.noticed = false
+		if l.state == "popped":
+			l._come_back()
+		l.release()
+		l._leave_spot()
+		l.global_position = Vector3(-5.0 + float(i % 6) * 2.0, 0.05, 116.0 + float(i / 6) * 2.0)
+		l.velocity = Vector3.ZERO
+	var home_t := {}
+	var t0 := Time.get_ticks_usec()
+	for f in 60 * 45:
+		await physics_frame
+		for l in leps:
+			if l.state == "act" and not home_t.has(l.mind.name):
+				home_t[l.mind.name] = snappedf(float(f) / 60.0, 0.1)
+		if home_t.size() == leps.size():
+			break
+	var not_home := leps.filter(func(l) -> bool: return not home_t.has(l.mind.name)).map(func(l) -> Array: return [l.mind.name, l.home["act"], l.state, l.global_position])
+	print("park walk home: ", home_t, " in ", (Time.get_ticks_usec() - t0) / 1000, " ms")
+	_check("park: every spot on the ground (none inside the hill); all 18 walk home from the middle and sit back down", sunk.is_empty() and not_home.is_empty(), [sunk, not_home])
 	Progress.npcs.erase("leprechauns")
 
 
