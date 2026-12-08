@@ -669,11 +669,15 @@ func crane_move(k: int, time := 9.0, damage := 30.0, done := Callable()) -> void
 		_trolley.position.x = lerpf(from.x, dest.x, f)
 		body.position.x = lerpf(from.x, dest.x, f)
 		body.position.z = lerpf(from.z, dest.z, f), 0.0, 1.0, leg * 1.6).set_trans(Tween.TRANS_SINE)
+	var size: Vector2 = (c["rect"] as Rect2).size
+	var drop_r := Rect2(Vector2(dest.x, dest.z) - size * 0.5, size)
+	var hit: Array[Player] = []   # each player is hit once per drop
 	tw.tween_method(func(y: float) -> void:
 		body.position.y = y
+		_crush(drop_r, y, damage, hit)   # it comes down on you: hit as it reaches you, not after it has shoved you into the box below
 		_set_cable(CRANE_Y - H - 0.2 - y), lift_y, to_y, leg * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
-		_land(c, to, dest, damage)
+		_land(c, to, dest, damage, hit)
 		if done.is_valid():
 			done.call())
 	tw.tween_method(_set_cable, CRANE_Y - H - 0.2 - to_y, 8.0, leg * 0.6)
@@ -691,7 +695,7 @@ func _show_warn(r: Rect2, y: float, time: float) -> void:
 	get_tree().create_timer(time, true, true).timeout.connect(func() -> void: _warn.visible = false)
 
 
-func _land(c: Dictionary, onto: Dictionary, at: Vector3, damage: float) -> void:
+func _land(c: Dictionary, onto: Dictionary, at: Vector3, damage: float, hit: Array[Player] = []) -> void:
 	_warn.visible = false
 	c["rect"] = Rect2(Vector2(at.x, at.z) - (c["rect"] as Rect2).size * 0.5, (c["rect"] as Rect2).size)
 	c["y"] = at.y
@@ -700,17 +704,27 @@ func _land(c: Dictionary, onto: Dictionary, at: Vector3, damage: float) -> void:
 	Fx.shake(0.6)
 	Sfx.play("boss_land", at)
 	Fx.shockwave(at + Vector3.UP * 0.2, 8.0, Color(1.0, 0.6, 0.2))
-	for p: Player in Players.all():   # anyone under the container it set down
-		var lp := p.global_position
-		if (c["rect"] as Rect2).grow(0.4).has_point(Vector2(lp.x, lp.z)) and lp.y > at.y - 0.5 and lp.y < at.y + H + 0.5:
-			p.take_hit(damage, Vector3.UP, "crane")
-			var off := Vector3(lp.x - at.x, 0, lp.z - at.z)
-			off = off.normalized() if off.length() > 0.1 else Vector3.RIGHT
-			p.global_position = Vector3(lp.x, at.y + H + 0.1, lp.z)
-			p.launch(off * 12.0 + Vector3.UP * 7.0)
+	_crush(c["rect"], at.y, damage, hit)   # anyone who stepped in at the last moment
 	_rebuild_links()
 	if nav_region != null:   # the lanes changed: bake again (on a thread)
 		nav_region.bake_navigation_mesh(true)
+
+
+## Anyone the container (bottom at `bottom_y`, over `r`) overlaps: hit once, put on top
+## of it and thrown clear, away from its middle.
+func _crush(r: Rect2, bottom_y: float, damage: float, hit: Array[Player]) -> void:
+	for p: Player in Players.all():
+		var lp := p.global_position
+		if hit.has(p) or not r.grow(0.4).has_point(Vector2(lp.x, lp.z)):
+			continue
+		if lp.y + p.stand_height <= bottom_y or lp.y >= bottom_y + H + 0.5:
+			continue   # above it or below it: not in the way
+		hit.append(p)
+		p.take_hit(damage, Vector3.UP, "crane")
+		var off := Vector3(lp.x - r.get_center().x, 0, lp.z - r.get_center().y)
+		off = off.normalized() if off.length() > 0.1 else Vector3.RIGHT
+		p.global_position = Vector3(lp.x, bottom_y + H + 0.1, lp.z)
+		p.launch(off * 12.0 + Vector3.UP * 7.0)
 
 
 ## Cover spots for SHRIKE to drink behind: beside every container, on the floor.

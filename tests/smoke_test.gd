@@ -249,11 +249,39 @@ func _initialize() -> void:
 	_check("players: the one player is the local one, the nearest from anywhere, and the only one in all()", players.local() == player \
 		and players.nearest(Vector3(999, 0, -999)) == player and players.all() == [player])
 	await _hitstop_over()
+	var marked := [0]
+	var on_mark := func(_r) -> void: marked[0] += 1
+	player.hit_confirmed.connect(on_mark)
 	for i in 60:
 		await physics_frame
 		if far.health.health < far.health.max_health:
 			break
-	_check("parried shot hits target", far.health.health < far.health.max_health, far.health.health)
+	player.hit_confirmed.disconnect(on_mark)
+	_check("parried shot hits target, and the hit marker is the parrier's", far.health.health < far.health.max_health and marked[0] >= 1, [far.health.health, marked[0]])
+	# An enemy shot flying at you hits you (every player is checked now, not just "the" player).
+	player.respawn()
+	await _frames(3)
+	var hp_shot: float = player.health
+	var incoming = load("res://scripts/enemies/projectile.gd").new()
+	incoming.velocity = Vector3(0, 0, 20)
+	incoming.damage = 7.0
+	incoming.label = "test shot"
+	root.add_child(incoming)
+	incoming.global_position = player.global_position + Vector3(0, 1.0, -6)
+	await _frames(30)
+	await _hitstop_over()
+	_check("an enemy shot that reaches you hurts you (and says what it was)", player.health < hp_shot and player.last_hurt_source == "test shot", [hp_shot, player.health, player.last_hurt_source])
+	# SHRIKE's flare bursting next to you hurts you.
+	player.respawn()
+	await _frames(3)
+	var hp_flare: float = player.health
+	var flare = load("res://scripts/enemies/shrike_flare.gd").new()
+	root.add_child(flare)
+	flare.global_position = player.global_position + Vector3(1.0, 0, 0)
+	flare._burst()
+	await _frames(2)
+	_check("a flare bursting beside you hurts you", player.health < hp_flare and player.last_hurt_source == "shrike flare", [hp_flare, player.health, player.last_hurt_source])
+	flare.queue_free()
 	near.queue_free()
 	far.queue_free()
 	pad.queue_free()
@@ -6259,8 +6287,20 @@ func _shrike_checks() -> void:
 	var mover: Dictionary = arena.movers()[0]
 	var target: Dictionary = arena.move_target(0)
 	var links0: int = arena.jump_links.size()
+	var spot: Vector2 = (target["rect"] as Rect2).get_center()   # stand where it sets the container down
+	_put(player, Vector3(spot.x, float(target["y"]) + arena.H * int(target["high"]) + 0.05, spot.y))
+	player.invulnerable = false
+	player.health = player.max_health
 	arena.crane_move(0, 1.2)
 	await _frames(100)
+	var chest := PhysicsPointQueryParameters3D.new()
+	chest.position = player.global_position + Vector3.UP * 0.9
+	chest.exclude = [player.get_rid()]
+	var stuck_in: Array = player.get_world_3d().direct_space_state.intersect_point(chest)   # inside a container = something solid at your chest
+	var crushed: bool = player.last_hurt_source == "crane" and player.health < player.max_health and stuck_in.is_empty()
+	player.invulnerable = true
+	player.health = player.max_health
+	_check("stacks crane: anyone standing where it sets a container down is hit and thrown clear (not shoved inside the box below)", crushed, [player.last_hurt_source, stuck_in.size(), player.global_position])
 	_check("stacks crane: the container ends up on top of its target", arena.moved == 1 and is_equal_approx(float(mover["y"]), float(target["y"]) + arena.H * int(target["high"])) \
 		and arena.jump_links.size() > 0, [arena.moved, mover["y"], links0, arena.jump_links.size()])
 
