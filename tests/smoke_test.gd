@@ -1520,8 +1520,8 @@ func _sound_lab_checks() -> void:
 	lab._drop_dev_helpers()
 	await _frames(1)
 	_check("exported game: the editor bridge autoload gets removed", root.get_node_or_null("_mcp_game_helper") == null, had_helper)
-	# Main menu: the game opens on it; six fights (Lab order), picking one sets the play mode;
-	# Esc does nothing there; its Settings button opens just the settings page, Back returns.
+	# Main menu: the game opens on it; only VERTIGO (PLAY, focused: Enter plays it), online
+	# Join/Host greyed out until built, Settings, Quit: nothing else. Esc does nothing there; its Settings button opens just the settings page, Back returns.
 	var game_scene := current_scene
 	var lab_mode = lab.get("scene_mode")
 	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
@@ -1532,12 +1532,12 @@ func _sound_lab_checks() -> void:
 	var preloads: bool = ResourceLoader.load_threaded_get_status(menu.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
 	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
-	var six: bool = menu.fight_buttons.size() == Modes.LIST.size() and pause.in_menu() and menu.fight_buttons[0].text.begins_with("VERTIGO") and menu.fight_buttons[1].text.begins_with("CIRCUIT") \
-		and menu.fight_buttons[0].has_focus()   # the hubs on top, VERTIGO first and focused
-	menu.play(3)
-	var picked: bool = lab.effective_play_mode() == 3
-	menu.play(0)   # back to the default: must win over the saved 3
-	picked = picked and lab.effective_play_mode() == 0
+	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	var only_vertigo: bool = buttons == ["PLAY", "Join game", "Host game", "Settings", "Quit"] and pause.in_menu() \
+		and menu.play_button.has_focus() and menu.join_button.disabled and menu.host_button.disabled
+	lab.set_value("Lab", "play_mode", 3)   # a boss picked in the Lab before
+	menu.play_button.pressed.emit()
+	var picked: bool = lab.effective_play_mode() == 7
 	pause._unhandled_input(esc)
 	var esc_ignored: bool = not pause.is_open
 	menu._open_settings()
@@ -1548,9 +1548,9 @@ func _sound_lab_checks() -> void:
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
-	_check("main menu: opens first, every mode listed (the hubs on top), pick sets the mode (default too), esc ignored, settings + back, game scene preloads",
-		opens_on_menu and six and picked and esc_ignored and menu_settings and menu_back and preloads,
-		[opens_on_menu, menu.fight_buttons.size(), picked, esc_ignored, menu_settings, menu_back, preloads])
+	_check("main menu: opens first, only PLAY (VERTIGO, focused, wins over a Lab pick) + Join/Host (greyed out) + Settings + Quit, esc ignored, settings + back, game scene preloads",
+		opens_on_menu and only_vertigo and picked and esc_ignored and menu_settings and menu_back and preloads,
+		[opens_on_menu, buttons, picked, esc_ignored, menu_settings, menu_back, preloads])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
 	var tel = root.get_node("Telemetry")
 	tel.open_note()

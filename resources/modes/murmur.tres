@@ -10,7 +10,6 @@ aliases = PackedStringArray("flock", "swarm")
 title = "MURMUR"
 boss = "MURMUR"
 boss_scene = "res://scenes/enemies/murmur.tscn"
-menu_note = "the flock, harder"
 lab_label = "Boss 7 — MURMUR (the flock — HARDER)"
 arena_name = "Roost"
 arena_script = "res://scripts/levels/arenas/roost.gd"

@@ -10,7 +10,6 @@ aliases = PackedStringArray("duelist")
 title = "PIQUE"
 boss = "PIQUE"
 boss_scene = "res://scenes/enemies/duelist.tscn"
-menu_note = "duelist, hard"
 lab_label = "Boss 5 — PIQUE (duelist — HARD)"
 arena_name = "Courtyard"
 arena_script = "res://scripts/levels/arenas/courtyard.gd"

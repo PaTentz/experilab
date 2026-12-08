@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## IDS ARE STABLE: they are saved (Lab tuning "play_mode", door trips, recordings). Never
 ## renumber or reuse one; a new mode takes the next free number. Order in LIST is only
-## display order (Lab list; the menu puts the hubs first, VERTIGO on top).
+## display order (the Lab list). The main menu only offers VERTIGO (its doors lead to the rest).
 
 const BONK := 0
 const ARENA := 1
@@ -108,13 +108,3 @@ static func gate_needs() -> Array[String]:
 ## The Lab's PLAY list: "Label:id,Label:id,..." (an enum hint string).
 static func lab_hint() -> String:
 	return ",".join(LIST.map(func(m: ModeInfo) -> String: return "%s:%d" % [m.lab_label, m.id]))
-
-
-## The main menu's order: the hubs first (VERTIGO, then CIRCUIT), then the rest as listed.
-static func menu_order() -> Array[ModeInfo]:
-	var out: Array[ModeInfo] = []
-	for first: bool in [true, false]:
-		for m in LIST:
-			if m.menu_first == first:
-				out.append(m)
-	return out

@@ -10,7 +10,6 @@ aliases = PackedStringArray("hunter", "rival")
 title = "SHRIKE"
 boss = "SHRIKE"
 boss_scene = "res://scenes/enemies/shrike.tscn"
-menu_note = "the hunter, harder"
 lab_label = "Boss 9 — SHRIKE (the hunter — HARDER)"
 arena_name = "Stacks"
 arena_script = "res://scripts/levels/arenas/stacks.gd"

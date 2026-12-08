@@ -10,7 +10,6 @@ aliases = PackedStringArray("sky", "ray")
 title = "ARGOSY"
 boss = "ARGOSY"
 boss_scene = "res://scenes/enemies/argosy.tscn"
-menu_note = "the sky ray, harder"
 lab_label = "Boss 8 — ARGOSY (the sky ray — HARDER)"
 arena_name = "Shoals"
 arena_script = "res://scripts/levels/arenas/shoals.gd"

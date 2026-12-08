@@ -10,7 +10,6 @@ aliases = PackedStringArray("velodrome", "runner")
 title = "DROMO"
 boss = "DROMO"
 boss_scene = "res://scenes/enemies/dromo.tscn"
-menu_note = "momentum beast"
 lab_label = "Boss 6 — DROMO (momentum beast)"
 arena_name = "Velodrome"
 arena_script = "res://scripts/levels/arenas/velodrome.gd"

@@ -10,7 +10,6 @@ aliases = PackedStringArray("boss")
 title = "BONK"
 boss = "BONK"
 boss_scene = "res://scenes/enemies/boss0.tscn"
-menu_note = "tutorial"
 lab_label = "Boss 1 — BONK (tutorial)"
 door_color = Color(1, 0.5, 0.7, 1)
 tutorial = true

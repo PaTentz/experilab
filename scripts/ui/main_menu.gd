@@ -1,34 +1,17 @@
 extends Control
-## EXPERILAB main menu: the game opens here. Pick an experiment (your best time beside it),
-## change Settings (the pause menu's page) or quit. Picking a fight sets the Lab's
-## play mode and loads the game, exactly like the Lab's PLAY dropdown.
+## EXPERILAB main menu: the game opens here. PLAY goes to VERTIGO (its doors lead to every
+## boss); JOIN and HOST are online play with friends (greyed out until it's built);
+## Settings (the pause menu's page); Quit. The Lab's PLAY dropdown still reaches every mode.
 
 const GAME := "res://scenes/main.tscn"
-const BEST_PATH := "user://best_times.json"
-const GOLD := Color(1.0, 0.85, 0.3)
-const INK := Color(0.2, 0.05, 0.3)
 
 var dry_run := false          ## tests: play() picks the mode but doesn't load the game
-var fight_buttons: Array[Button] = []
+var play_button: Button
+var join_button: Button
+var host_button: Button
 var _game_res: Resource      ## the game scene, loaded in the background while you're on the menu
 var blurb: Label             ## says what the focused button is about
 var keys_hint: Label
-
-## What each mode is, shown under the list when its button is focused or hovered.
-const MODE_INFO := {
-	"CIRCUIT": "a big arena with every enemy type and every move; its doors lead to the bosses.",
-	"VERTIGO": "a tall city to roam freely, from the streets up into the sky; its doors lead to the bosses.",
-	"BONK": "the tutorial boss: each attack teaches one of your moves.",
-	"SPINDL": "a boss built around parrying: send its shots back.",
-	"MOLTO": "the floor turns to lava; fight from the platforms.",
-	"GLOOP": "a boss that splits into smaller ones when hit.",
-	"PIQUE": "a fast duelist; the hardest fight so far.",
-	"DROMO": "a runner that only gets faster: out-speed it to win a clash.",
-	"MURMUR": "a flock that keeps changing shape: every shape needs a different weapon.",
-	"ARGOSY": "a giant sky ray: board it as it swoops past and slam the vents on its back.",
-	"SHRIKE": "a rival with your moves and your guns, hunting you through a night port. Stay unseen, strike first.",
-	"ARENA": "practice enemies and targets, no boss.",
-}
 
 
 func _ready() -> void:
@@ -38,8 +21,7 @@ func _ready() -> void:
 	_lab_stats(false)           # the fps overlay is for fights
 	get_tree().paused = false
 	_build()
-	if not fight_buttons.is_empty():
-		fight_buttons[0].grab_focus()
+	play_button.grab_focus()   # Enter = play
 	_autoplay()
 	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
 	if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -127,39 +109,40 @@ func _build() -> void:
 	box.add_child(UiStyle.title("EXPERILAB", 64))
 	box.add_child(UiStyle.line("a lab for play: build things, try them, keep what feels good", 16, Color(1, 1, 1, 0.65)))
 	box.add_child(_spacer(14))
-	box.add_child(UiStyle.line("CHOOSE AN EXPERIMENT", 13, Color(UiStyle.CYAN, 0.85)))
 
-	var bests := _bests()
 	blurb = UiStyle.line("", 15, Color(1, 1, 1, 0.8))
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.custom_minimum_size = Vector2(460, 44)
-	for m in Modes.menu_order():   # the hubs first (VERTIGO on top; their doors lead to the bosses), then the Lab order
-		var key := m.boss   # best times are kept per boss
-		var best: String = _time(float(bests[key])) if key != "" and bests.has(key) else ""
-		var id := m.id
-		var b := _button("%s   ·   %s" % [m.title, m.menu_note], func() -> void: play(id))
-		if best != "":
-			b.text += "      best " + best
-		var say: String = MODE_INFO.get(m.title.to_upper(), m.menu_note)
-		var show := func() -> void: blurb.text = say
-		b.focus_entered.connect(show)
-		b.mouse_entered.connect(show)
-		box.add_child(b)
-		fight_buttons.append(b)
+
+	play_button = _button("PLAY", func() -> void: play(Modes.VERTIGO))
+	play_button.custom_minimum_size = Vector2(460, 58)
+	play_button.add_theme_font_size_override("font_size", 24)
+	_says(play_button, "VERTIGO: a tall city to roam, from the streets up into the sky. Its doors lead to every boss.")
+	box.add_child(play_button)
+	box.add_child(_spacer(10))
+
+	box.add_child(UiStyle.line("ONLINE WITH FRIENDS", 13, Color(UiStyle.CYAN, 0.85)))
+	var online := _row(box)
+	join_button = _button("Join game", func() -> void: pass)
+	_says(join_button, "join your friend's game: one click, nothing to type. Coming next.")
+	online.add_child(join_button)
+	host_button = _button("Host game", func() -> void: pass)
+	_says(host_button, "open your game for friends to join. Coming next.")
+	online.add_child(host_button)
+	for b: Button in [join_button, host_button]:   # (greyed out until online play is built)
+		b.custom_minimum_size = Vector2(223, 38)
+		b.disabled = true
 	box.add_child(_spacer(4))
 	box.add_child(blurb)
 
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	box.add_child(row)
+	var row := _row(box)
 	var settings := _button("Settings", _open_settings)
 	settings.custom_minimum_size = Vector2(223, 38)
-	settings.focus_entered.connect(func() -> void: blurb.text = "mouse, controller, screen and sound.")
+	_says(settings, "mouse, controller, screen and sound.")
 	row.add_child(settings)
 	var quit := _button("Quit", func() -> void: get_tree().quit())
 	quit.custom_minimum_size = Vector2(223, 38)
-	quit.focus_entered.connect(func() -> void: blurb.text = "close the game.")
+	_says(quit, "close the game.")
 	row.add_child(quit)
 	box.add_child(_spacer(6))
 	keys_hint = UiStyle.line("", 13, Color(1, 1, 1, 0.45))
@@ -178,24 +161,20 @@ func _open_settings() -> void:
 	Pause.open_settings_from_menu()
 
 
-func _bests() -> Dictionary:
-	if not FileAccess.file_exists(BEST_PATH):
-		return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BEST_PATH))
-	return data if data is Dictionary else {}
+## The line under the buttons says what this one does (focused or hovered; hover works on
+## greyed-out ones too).
+func _says(b: Button, text: String) -> void:
+	var show := func() -> void: blurb.text = text
+	b.focus_entered.connect(show)
+	b.mouse_entered.connect(show)
 
 
-func _time(t: float) -> String:
-	return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
-
-
-func _label(text: String, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	return l
+func _row(parent: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	return row
 
 
 func _button(text: String, action: Callable) -> Button:

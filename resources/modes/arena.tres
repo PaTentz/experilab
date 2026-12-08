@@ -7,5 +7,4 @@ script = ExtResource("1_mode")
 id = 1
 key = "arena"
 title = "ARENA"
-menu_note = "practice, no boss"
 lab_label = "Arena (practice — no boss)"
