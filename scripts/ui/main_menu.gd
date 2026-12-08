@@ -1,6 +1,6 @@
 extends Control
 ## EXPERILAB main menu: the game opens here. PLAY goes to VERTIGO (its doors lead to every
-## boss); JOIN and HOST are online play with friends (greyed out until it's built);
+## boss); JOIN and HOST are online play with friends (Net; Join greys out with no host address);
 ## Settings (the pause menu's page); Quit. The Lab's PLAY dropdown still reaches every mode.
 
 const GAME := "res://scenes/main.tscn"
@@ -11,6 +11,7 @@ var join_button: Button
 var host_button: Button
 var _game_res: Resource      ## the game scene, loaded in the background while you're on the menu
 var blurb: Label             ## says what the focused button is about
+var net_line: Label          ## online: connecting, joined, why it failed or ended (stays put while you hover)
 var keys_hint: Label
 
 
@@ -20,8 +21,14 @@ func _ready() -> void:
 	Lab.scene_mode = -1   # no game running: picking a mode mustn't restart this scene
 	_lab_stats(false)           # the fps overlay is for fights
 	get_tree().paused = false
+	Net.leave()   # back on the menu = out of any online session (hosting ends it for everyone)
 	_build()
 	play_button.grab_focus()   # Enter = play
+	Net.status_changed.connect(_on_net_status)
+	Net.joined.connect(_on_joined)
+	if Net.last_message != "":   # why the last online session ended or failed
+		net_line.text = Net.last_message
+		Net.last_message = ""
 	_autoplay()
 	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
 	if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -32,9 +39,14 @@ func _ready() -> void:
 ## Launch option for checking a build: `EXPERILAB.exe -- --autoplay=6` skips the menu into
 ## that mode (once per launch) and prints a status line a few seconds in. Add --goto=gloop
 ## (any boss) in a hub to start in front of that boss's door.
+## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
+## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
+## `--net-walk` walks forward once in.
 static var _autoplayed := false
 
 func _autoplay() -> void:
+	if not _autoplayed:
+		_net_launch()
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--autoplay=") and not _autoplayed:
 			_autoplayed = true
@@ -50,6 +62,59 @@ func _autoplay() -> void:
 				print("autoplay: mode %s arena %s enemies %d doors %d boss %s" % [run.mode if run else "?", run.arena if run else "?",
 					tree.get_nodes_in_group("enemies").size(), tree.get_nodes_in_group("portals").size(),
 					run.boss_label() if run else "?"]))
+
+
+func _net_launch() -> void:
+	var args := OS.get_cmdline_user_args()
+	var tree := get_tree()
+	for a: String in args:
+		if a == "--host":
+			_autoplayed = true
+			_host.call_deferred()
+		elif a.begins_with("--join="):
+			_autoplayed = true
+			_join.call_deferred(a.get_slice("=", 1))
+		elif a.begins_with("--net-report="):
+			tree.create_timer(float(a.get_slice("=", 1))).timeout.connect(func() -> void:
+				print("NET " + Net.report())
+				tree.create_timer(3.0).timeout.connect(tree.quit))   # (still here while the other game reports)
+		elif a == "--net-walk":
+			Net.joined.connect(func() -> void: tree.create_timer(2.0).timeout.connect(func() -> void: Input.action_press("move_forward")))
+			if args.has("--host"):
+				tree.create_timer(3.0).timeout.connect(func() -> void: Input.action_press("move_forward"))
+
+
+## Join game: one click (the host's address is built in). The line under the buttons
+## says how it goes; once in, VERTIGO loads.
+func _join(address := "") -> void:
+	_online_busy(true)
+	if not Net.join(address):
+		_online_busy(false)
+
+
+## Host game: open yours for friends, straight into VERTIGO.
+func _host() -> void:
+	if Net.host():
+		play(Modes.VERTIGO)
+
+
+func _on_net_status(text: String) -> void:
+	net_line.text = text
+	if Net.state == Net.State.OFFLINE:
+		_online_busy(false)
+
+
+func _on_joined() -> void:
+	play(Modes.VERTIGO)
+
+
+## While Join is trying: nothing else to press but Quit (it gives up by itself).
+func _online_busy(busy: bool) -> void:
+	for b: Button in [play_button, join_button, host_button]:
+		b.disabled = busy
+	join_button.disabled = busy or Net.host_address == ""
+	if not busy:
+		play_button.grab_focus()
 
 
 func _process(_delta: float) -> void:
@@ -123,15 +188,19 @@ func _build() -> void:
 
 	box.add_child(UiStyle.line("ONLINE WITH FRIENDS", 13, Color(UiStyle.CYAN, 0.85)))
 	var online := _row(box)
-	join_button = _button("Join game", func() -> void: pass)
-	_says(join_button, "join your friend's game: one click, nothing to type. Coming next.")
+	join_button = _button("Join game", func() -> void: _join())
+	_says(join_button, "join the host's game: one click, nothing to type." if Net.host_address != "" else "no host address in this build yet.")
 	online.add_child(join_button)
-	host_button = _button("Host game", func() -> void: pass)
-	_says(host_button, "open your game for friends to join. Coming next.")
+	host_button = _button("Host game", _host)
+	_says(host_button, "open your game for friends to join, and go to VERTIGO.")
 	online.add_child(host_button)
-	for b: Button in [join_button, host_button]:   # (greyed out until online play is built)
+	for b: Button in [join_button, host_button]:
 		b.custom_minimum_size = Vector2(223, 38)
-		b.disabled = true
+	join_button.disabled = Net.host_address == ""   # (greyed out until the build knows where the host is)
+	net_line = UiStyle.line("", 15, UiStyle.GOLD)
+	net_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	net_line.custom_minimum_size = Vector2(460, 0)
+	box.add_child(net_line)
 	box.add_child(_spacer(4))
 	box.add_child(blurb)
 

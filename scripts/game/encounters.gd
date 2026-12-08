@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		if _player == null:
 			return
 	_prune()
-	if not enabled:
+	if not enabled or Net.online():   # (online: no enemies yet, they aren't shared between games: each would see others)
 		if not spawned.is_empty() or _fixed_placed:
 			clear()
 		return

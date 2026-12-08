@@ -31,6 +31,7 @@ Transition="*res://scripts/autoload/transition.gd"
 LimboConsole="*res://addons/limbo_console/limbo_console.gd"
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 Talk="*res://scripts/autoload/talk.gd"
+Net="*res://scripts/autoload/net.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [debug_draw_3d]

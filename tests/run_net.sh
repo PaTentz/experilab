@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Online check: two real games on this PC (headless, real time), one hosting, one joining
+# over 127.0.0.1. ~1 minute. Each game prints a "NET ..." line (Net.report()) and quits.
+#   together   both walk: each sees the other's figure move
+#   version    a joiner of another version is refused, with the reason, back on the menu
+#   host_quit  the host closes its game: the joiner is back on the menu, told why
+#   no_host    Join with nobody hosting gives up by itself and says so
+# Usage: bash tests/run_net.sh               (override Godot with GODOT=/path/to/godot)
+# Runs with --lab-defaults: your saved Lab settings and run recordings are not touched.
+# (No --fixed-fps: that runs game time faster than real time, and networking is real time.)
+GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
+cd "$(dirname "$0")/.." || exit 1
+tmp=$(mktemp -d)
+fail=0
+
+game() {   # game <name> <timeout s> <args...>: runs one game, its output in $tmp/<name>
+	local name=$1 t=$2; shift 2
+	timeout "$t" "$GODOT" --headless --path . -- --lab-defaults "$@" > "$tmp/$name" 2>&1
+}
+net() { grep -m1 "^NET " "$tmp/$1"; }
+check() {   # check <label> <condition result 0/1> <details>
+	if [ "$2" = "0" ]; then echo "PASS  net: $1"; else echo "FAIL  net: $1   $3"; fail=1; fi
+	grep -hE "SCRIPT ERROR" -A2 "$tmp"/* 2>/dev/null | head -6
+}
+
+# together
+game host 40 --host --net-walk --net-report=17 &
+sleep 4
+game joiner 40 --join=127.0.0.1 --net-walk --net-report=13
+wait
+h=$(net host); j=$(net joiner)
+echo "$h" | grep -q "state=HOSTING" && echo "$h" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' \
+	&& echo "$j" | grep -q "state=JOINED" && echo "$j" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' && echo "$j" | grep -q "scene=Main"
+check "host and joiner each see the other walking (in VERTIGO)" $? "host: $h | joiner: $j"
+
+# version
+game host 30 --host --net-report=12 &
+sleep 4
+game joiner 30 --join=127.0.0.1 --net-version=old --net-report=6
+wait
+j=$(net joiner)
+echo "$j" | grep -q "state=OFFLINE" && echo "$j" | grep -q "message=The host has version" && echo "$j" | grep -q "scene=MainMenu"
+check "another version is refused, told why, stays on the menu" $? "joiner: $j"
+
+# host_quit
+game host 30 --host --net-report=6 &
+sleep 4
+game joiner 30 --join=127.0.0.1 --net-report=12
+wait
+j=$(net joiner)
+echo "$j" | grep -q "state=OFFLINE" && echo "$j" | grep -q "message=The host closed the game." && echo "$j" | grep -q "scene=MainMenu"
+check "the host closing (9 s in) sends the joiner back to the menu, told why" $? "joiner: $j"
+
+# no_host
+game joiner 30 --join=127.0.0.1 --net-report=11
+j=$(net joiner)
+echo "$j" | grep -q "state=OFFLINE" && echo "$j" | grep -q "isn't there right now"
+check "Join with nobody hosting gives up and says so" $? "joiner: $j"
+
+rm -rf "$tmp"
+[ $fail -eq 0 ] && echo "NET OK" || echo "NET FAILED"
+exit $fail

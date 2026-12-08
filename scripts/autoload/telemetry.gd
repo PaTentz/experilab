@@ -461,6 +461,12 @@ func _build_info() -> Dictionary:
 	return d if d is Dictionary else {}
 
 
+## The commit this game was built from ("09b3865"; "" if unknown). Online play only lets
+## games of the same commit play together.
+func commit() -> String:
+	return _git_commit()
+
+
 ## "build 09b3865 · 2026-12-06" in exports, "dev build 09b3865" from the editor.
 func build_id() -> String:
 	var info := _build_info()

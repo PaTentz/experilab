@@ -786,6 +786,9 @@ func _initialize() -> void:
 	if _want("saves"):
 		_save_file_checks()
 		_lap("saves")
+	if _want("net"):
+		_net_checks()
+		_lap("net")
 	if _want("leap"):
 		await _leap_checks()
 		_lap("leap")
@@ -1534,7 +1537,7 @@ func _sound_lab_checks() -> void:
 		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
 	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	var only_vertigo: bool = buttons == ["PLAY", "Join game", "Host game", "Settings", "Quit"] and pause.in_menu() \
-		and menu.play_button.has_focus() and menu.join_button.disabled and menu.host_button.disabled
+		and menu.play_button.has_focus() and menu.join_button.disabled == (root.get_node("Net").host_address == "") and not menu.host_button.disabled
 	lab.set_value("Lab", "play_mode", 3)   # a boss picked in the Lab before
 	menu.play_button.pressed.emit()
 	var picked: bool = lab.effective_play_mode() == 7
@@ -1548,7 +1551,7 @@ func _sound_lab_checks() -> void:
 	menu.queue_free()
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
-	_check("main menu: opens first, only PLAY (VERTIGO, focused, wins over a Lab pick) + Join/Host (greyed out) + Settings + Quit, esc ignored, settings + back, game scene preloads",
+	_check("main menu: opens first, only PLAY (VERTIGO, focused, wins over a Lab pick) + Join (greyed out without a host address) / Host + Settings + Quit, esc ignored, settings + back, game scene preloads",
 		opens_on_menu and only_vertigo and picked and esc_ignored and menu_settings and menu_back and preloads,
 		[opens_on_menu, buttons, picked, esc_ignored, menu_settings, menu_back, preloads])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
@@ -2534,6 +2537,19 @@ func _vertigo_checks() -> void:
 	await _frames(3)
 	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
 		and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion()), [enc.spawned.size()])
+	# Online (step 1) there are no enemies: they aren't shared between the games yet.
+	lab.set_value("Encounters", "enabled", null)
+	for i in 30:
+		await physics_frame
+		if enc.active() > 0:
+			break
+	var back_on: int = enc.active()
+	var net = root.get_node("Net")
+	net.state = net.State.HOSTING   # (as if hosting; no real connection needed for this)
+	await _frames(3)
+	var online_none: bool = enc.spawned.is_empty() and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion())
+	net.state = net.State.OFFLINE
+	_check("vertigo: online, the enemies leave (not shared yet); offline they're back", back_on > 0 and online_none, [back_on, enc.spawned.size()])
 	lab.set_value("Encounters", "spawn_every", null)
 	lab.set_value("Encounters", "max_active", null)
 	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
@@ -5838,6 +5854,36 @@ func _compile_checks() -> void:
 				if s == null or not s.can_instantiate():
 					bad.append(f)
 	_check("compile: every game script compiles (%d), even ones no test loads" % n, bad.is_empty() and n > 90, bad)
+
+
+## Online pieces that don't need two games (tests/run_net.sh runs two real ones): the
+## address Join understands, names, starting offline, and the smoothing of a friend's figure.
+func _net_checks() -> void:
+	var net = root.get_node("Net")
+	var N = load("res://scripts/autoload/net.gd")   # loaded, not named: it uses autoloads (see top)
+	var cases := {"something.ply.gg:12345": ["something.ply.gg", 12345], "1.2.3.4": ["1.2.3.4", N.PORT],
+		"::1": ["::1", N.PORT], "[::1]:999": ["::1", 999], "  host.example:80 ": ["host.example", 80], "": []}
+	var wrong := []
+	for text: String in cases:
+		if N.parse_address(text) != cases[text]:
+			wrong.append([text, N.parse_address(text)])
+	_check("net: Join reads host:port, a bare host (default port), IPv6 with and without a port", wrong.is_empty(), wrong)
+	_check("net: names are cleaned (blank = Player, at most 16 letters)", N.clean_name("   ") == "Player" \
+		and N.clean_name("A Very Long Name Indeed Yes").length() == 16 and N.my_name() != "", N.my_name())
+	_check("net: the game starts offline", net.state == net.State.OFFLINE and not net.online() \
+		and root.multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	var r = load("res://scripts/net/remote_player.gd").new()
+	r.setup("Friend", 2)
+	root.add_child(r)
+	var now: float = Time.get_ticks_msec() / 1000.0
+	r._delay = 0.1
+	r._snaps = [[now - 0.2, Vector3.ZERO, 0.0, 0.0, false], [now, Vector3(10, 0, 0), 1.0, 0.0, false]]
+	r.visible = true
+	r._process(0.0)
+	var x: float = r.global_position.x   # shown 0.1 s behind: halfway between the two
+	_check("net: a friend's figure is shown a little behind, smoothly between their positions", absf(x - 5.0) < 0.6 \
+		and r._tag.text == "Friend" and r.is_in_group("remote_players"), x)
+	r.queue_free()
 
 
 func _save_file_checks() -> void:
