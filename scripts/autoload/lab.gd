@@ -258,6 +258,7 @@ func _bind_scene() -> void:
 	_add_section("Sword", [p.get("sword")])
 	_add_section("Melee", [p.get("melee")])
 	_add_section("Grapple", [p.get("grapple")])
+	_add_section("Explosives", [p.get("throwables")])
 	_add_section("Controller", [Pad])
 	var targets := get_tree().get_nodes_in_group("targets")
 	_add_section("Targets", targets)
@@ -940,7 +941,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game"}
+const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
@@ -1100,7 +1101,7 @@ func ab_stop() -> void:
 
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
 ## A run with any of these won't set a best time.
-const FIGHT_SECTIONS := ["Player", "Weapon", "Loadout", "Shotgun", "Rail", "Sword", "Melee", "Grapple", "Boss"]
+const FIGHT_SECTIONS := ["Player", "Weapon", "Loadout", "Shotgun", "Rail", "Sword", "Melee", "Grapple", "Explosives", "Boss"]
 
 func tweaked() -> Array:
 	return FIGHT_SECTIONS.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())

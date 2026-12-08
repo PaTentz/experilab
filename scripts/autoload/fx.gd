@@ -374,6 +374,47 @@ func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
 	confetti(at, bits)
 
 
+## An explosion sized to what it hurts: a fireball that swells to most of `radius` and fades,
+## a white-hot core, a bright flash of light, and a puff of dark smoke that lingers a moment.
+func explosion(at: Vector3, radius: float, color: Color) -> void:
+	if not kill_bursts_enabled:
+		return
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.omni_range = radius * 3.0
+	light.light_energy = 10.0
+	_root.add_child(light)
+	light.global_position = at
+	var lt := light.create_tween()
+	lt.tween_property(light, "light_energy", 0.0, 0.35)
+	lt.tween_callback(light.queue_free)
+	var fire_mat := fading(Color(color, 1.0))
+	var fire := _instance(_sphere_mesh, fire_mat)
+	fire.global_position = at
+	fire.scale = Vector3.ONE * radius * 0.4
+	var ft := fire.create_tween().set_parallel(true)
+	ft.tween_property(fire, "scale", Vector3.ONE * radius * 1.5, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	ft.tween_property(fire_mat, "albedo_color:a", 0.0, 0.2).set_delay(0.08).set_ease(Tween.EASE_IN)
+	ft.chain().tween_callback(fire.queue_free)
+	var core_mat := fading(Color(1.0, 1.0, 0.9, 1.0))
+	var core := _instance(_sphere_mesh, core_mat)
+	core.global_position = at
+	core.scale = Vector3.ONE * radius * 0.5
+	var ct := core.create_tween().set_parallel(true)
+	ct.tween_property(core, "scale", Vector3.ONE * radius * 0.9, 0.1).set_ease(Tween.EASE_OUT)
+	ct.tween_property(core_mat, "albedo_color:a", 0.0, 0.12)
+	ct.chain().tween_callback(core.queue_free)
+	var smoke_mat := fading(Color(0.12, 0.1, 0.09, 0.8))
+	var smoke := _instance(_sphere_mesh, smoke_mat)
+	smoke.global_position = at
+	smoke.scale = Vector3.ONE * radius * 0.6
+	var st := smoke.create_tween().set_parallel(true)
+	st.tween_property(smoke, "scale", Vector3.ONE * radius * 1.3, 0.9).set_ease(Tween.EASE_OUT)
+	st.tween_property(smoke, "global_position", at + Vector3.UP * radius * 0.4, 0.9)
+	st.tween_property(smoke_mat, "albedo_color:a", 0.0, 0.9).set_delay(0.15)
+	st.chain().tween_callback(smoke.queue_free)
+
+
 ## Flat expanding ring + dust puff on the ground (ground slam).
 func shockwave(at: Vector3, radius: float, color: Color) -> void:
 	if not kill_bursts_enabled:

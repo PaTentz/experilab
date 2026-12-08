@@ -689,6 +689,9 @@ func _initialize() -> void:
 	if _want("grapple"):
 		await _grapple_checks(player)
 		_lap("grapple")
+	if _want("explosives"):
+		await _explosive_checks(player)
+		_lap("explosives")
 	if _want("pad"):
 		await _pad_checks(player)
 		_lap("pad")
@@ -885,6 +888,18 @@ func _boss_checks(main, player) -> void:
 	boss.force_attack(&"idle")
 	_clear("projectiles")
 	await _frames(2)
+
+	# An explosive thrown at a real boss lands through the same door as the slam.
+	var bh = boss.get_node("HealthComponent")
+	var blast_hp: float = bh.health
+	var bg = _new_grenade(player.throwables, load("res://scripts/combat/combat.gd").center(boss) + Vector3(0, 0, 4), Vector3(0, 0, -30))
+	for i in 20:
+		if not is_instance_valid(bg):
+			break
+		await physics_frame
+	_check("explosives: one thrown at the boss hits it", not is_instance_valid(bg) and bh.health < blast_hp, [blast_hp, bh.health])
+	bh.health = blast_hp
+	await _hitstop_over()
 
 	# Shockwave ring: hurts on the ground, passes under you if you're above it.
 	player.health = player.max_health
@@ -5815,4 +5830,163 @@ func _shrike_checks() -> void:
 	_clear("projectiles")
 	_clear("shrike_flares")
 	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)
+
+
+## A bare enemy for the explosive checks: a capsule that adds up what hits it.
+class BlastDummy extends Node3D:
+	var taken := 0.0
+	var hits := 0
+	func _ready() -> void:
+		add_to_group("enemies")
+	func get_hit_capsule() -> Array:
+		return [global_position + Vector3.UP * 0.5, global_position + Vector3.UP * 1.5, 0.5]
+	func take_hit(amount: float, _at: Vector3):
+		taken += amount
+		hits += 1
+		var r = load("res://scripts/combat/hit_result.gd").new()
+		r.damage = amount
+		return r
+
+
+func _blast_dummy(pos: Vector3) -> Node3D:
+	var d := BlastDummy.new()
+	root.add_child(d)
+	d.global_position = pos
+	return d
+
+
+func _new_grenade(belt, pos: Vector3, vel: Vector3, grav := 0.0) -> Node3D:
+	var g = load("res://scripts/combat/grenade.gd").new()
+	g.owner_thrower = belt
+	g.velocity = vel
+	g.gravity = grav
+	g.fuse = belt.fuse
+	root.add_child(g)
+	g.global_position = pos
+	return g
+
+
+func _explosive_checks(player) -> void:
+	var belt = player.throwables
+	var blasts := []
+	var on_blast := func(at: Vector3, hits: int) -> void: blasts.append([at, hits])
+	belt.blasted.connect(on_blast)
+	_check("explosives: on the belt (HUD and D-pad see one type)", player.throwable_count() == 1 and player.throwable_names() == ["impact"] and belt.charges == float(belt.charges_max), [player.throwable_count(), belt.charges])
+	# A thrown one goes off on the first body it touches, full damage at the centre.
+	_put(player, Vector3(-30, 0.05, 30))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	var dummy := _blast_dummy(Vector3(-30, 0.05, 22))
+	await _frames(3)
+	var g = belt.throw()
+	var flew := 0
+	while is_instance_valid(g) and flew < 60:
+		await physics_frame
+		flew += 1
+	await _hitstop_over()
+	_check("explosives: thrown, it goes off on touching an enemy (full damage, no dud)", blasts.size() == 1 and dummy.hits == 1 and dummy.taken > belt.damage * 0.85 and flew < 30, [blasts.size(), dummy.taken, flew])
+	_check("explosives: a throw spends a charge", belt.charges < float(belt.charges_max) and belt.charges >= float(belt.charges_max) - 1.0, belt.charges)
+	# Falloff: 2.5 m from the body's surface = halfway down to the edge share; past the radius = nothing.
+	dummy.taken = 0.0
+	dummy.hits = 0
+	_put(player, Vector3(-30, 0.05, 40))   # out of push range
+	belt.blast(Vector3(-30, 1.0, 22) + Vector3(0, 0, 0.5 + 2.5), 1.0, false)
+	var want: float = belt.damage * lerpf(1.0, belt.edge_damage, 0.5)
+	_check("explosives: damage falls off with distance", absf(dummy.taken - want) < 1.0, [dummy.taken, want])
+	dummy.taken = 0.0
+	belt.blast(Vector3(-30, 1.0, 22) + Vector3(0, 0, 0.5 + belt.blast_radius + 0.3), 1.0, false)
+	_check("explosives: nothing past the blast radius", dummy.taken == 0.0, dummy.taken)
+	# The 3-2-1 countdown: the blast can't hurt anything yet.
+	var run = get_first_node_in_group("run")
+	var was = run.state
+	run.state = run.State.WARMUP
+	belt.blast(Vector3(-30, 1.0, 22), 1.0, false)
+	run.state = was
+	await _hitstop_over()
+	_check("explosives: no damage during the countdown", dummy.taken == 0.0, dummy.taken)
+	# No duds: touching nothing, it still goes off when the fuse runs out (not before).
+	blasts.clear()
+	var hang = _new_grenade(belt, Vector3(-30, 60, 30), Vector3.ZERO)
+	await _frames(int(belt.fuse * 60.0) - 8)
+	var early := blasts.size()
+	await _frames(14)
+	_check("explosives: touching nothing, it goes off at the fuse (not before)", early == 0 and blasts.size() == 1 and not is_instance_valid(hang), [early, blasts.size()])
+	# Shoot it: it goes off where it hangs, bigger.
+	_put(player, Vector3(-30, 0.05, 30))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	player.gun.switch_to(0)
+	await _frames(40)
+	blasts.clear()
+	var eye: Vector3 = player.camera.global_position
+	var target = _new_grenade(belt, eye + Vector3(0, 0, -6), Vector3.ZERO)
+	var power := [-1.0]   # (a lambda gets a copy of a plain float)
+	target.exploded.connect(func(_at: Vector3, _h: int) -> void: power[0] = target.power)
+	await _frames(2)
+	player.gun.shoot()
+	await _frames(1)
+	_check("explosives: shot in the air, it goes off there, bigger", blasts.size() == 1 and power[0] == belt.shot_power and (blasts[0][0] as Vector3).distance_to(eye + Vector3(0, 0, -6)) < 0.3, [blasts.size(), power[0]])
+	await _hitstop_over()
+	# Punch it: it flies where you look, faster, stronger.
+	var ball = _new_grenade(belt, eye + Vector3(0.3, 0, -1.6), Vector3(0, 0, 3))
+	await _frames(int(player.melee.cooldown * 60.0) + 2)   # the punch cools down from nothing here
+	ball.global_position = eye + Vector3(0.3, 0, -1.6)
+	player.melee.punch()
+	await _frames(2)
+	_check("explosives: a punch bats it where you look, faster and stronger", is_instance_valid(ball) and ball.batted and ball.velocity.normalized().dot(Vector3.FORWARD) > 0.95 and absf(ball.velocity.length() - belt.bat_speed) < 1.0 and ball.power == belt.bat_power, [ball.batted if is_instance_valid(ball) else "gone", ball.velocity if is_instance_valid(ball) else null])
+	if is_instance_valid(ball):
+		ball.queue_free()
+	# Blast-jump: one at your feet throws you up, and doesn't hurt you.
+	_put(player, Vector3(-30, 0.05, 30))
+	await _frames(10)
+	await _hitstop_over()   # (the punch above froze time for a moment: the rise would be measured slowed)
+	var jump_h: float = player.jump_velocity * player.jump_velocity / (2.0 * player.gravity)
+	var hp: float = player.health
+	var y0: float = player.global_position.y
+	belt.blast(player.global_position + Vector3(0, 0.1, 0), 1.0, false)
+	var top := y0
+	for i in 60:
+		await physics_frame
+		top = maxf(top, player.global_position.y)
+	_check("explosives: blast-jump off your own feet (free: no damage)", top - y0 > 2.0 * jump_h and player.health == hp, [top - y0, jump_h, player.health])
+	# Wall hug: thrown point blank into a wall, it goes off right there (a wall blast-jump).
+	var wall := _test_box(Vector3(-30, 2, 29.0), Vector3(6, 4, 0.4))
+	_put(player, Vector3(-30, 0.05, 29.6))
+	player.rotation.y = 0.0
+	await _frames(3)
+	blasts.clear()
+	belt.charges = float(belt.charges_max)
+	var pb = belt.throw()
+	_check("explosives: point blank into a wall, it goes off there and pushes you back (never into the floor)", pb == null and blasts.size() == 1 and player.velocity.z > 5.0 and player.velocity.y >= 0.0, [pb, blasts.size(), player.velocity])
+	wall.queue_free()
+	# The button itself (G / Circle) throws one.
+	_put(player, Vector3(-30, 0.05, 30))
+	await _frames(25)   # past the throw cooldown
+	belt.charges = float(belt.charges_max)
+	Input.action_press("throw")
+	await _frames(2)
+	Input.action_release("throw")
+	_check("explosives: the throw button throws one", belt.charges < float(belt.charges_max), belt.charges)
+	await _frames(40)
+	await _hitstop_over()
+	# Charges run out and come back on their own.
+	belt.charges = 0.0
+	var spent: bool = not belt.can_throw()
+	var refill: float = belt.refill_time
+	belt.refill_time = 0.25
+	await _frames(20)
+	_check("explosives: out of charges, then they come back", spent and belt.charges >= 1.0, [spent, belt.charges])
+	belt.refill_time = refill
+	# The blast wipes enemy shots inside it.
+	var shot = load("res://scripts/enemies/projectile.gd").new()
+	root.add_child(shot)
+	shot.global_position = Vector3(-30, 40, 30)
+	belt.blast(Vector3(-30, 41, 30), 1.0, false)
+	await _frames(1)
+	_check("explosives: the blast wipes enemy shots inside it", not is_instance_valid(shot))
+	dummy.queue_free()
+	belt.blasted.disconnect(on_blast)
+	belt.refill()
+	player.respawn()
 	await _frames(5)

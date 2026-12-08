@@ -52,6 +52,8 @@ const BANK := {
 	"land": ["player", 0.08, {"w": "sine", "f0": 130.0, "f1": 50.0, "dur": 0.1, "vol": 0.4}, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.2}],
 	"dash": ["player", 0.0, {"w": "noise", "dur": 0.18, "vol": 0.35, "lp": 0.35, "a": 0.04}, {"w": "sine", "f0": 400.0, "f1": 950.0, "dur": 0.15, "vol": 0.1}],
 	"slam": ["player", 0.0, {"w": "sine", "f0": 95.0, "f1": 35.0, "dur": 0.45, "vol": 0.75}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.15}],
+	"throw": ["player", 0.05, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.45, "a": 0.03}, {"w": "sine", "f0": 300.0, "f1": 520.0, "dur": 0.08, "vol": 0.1}],
+	"blast": ["player", 0.08, {"w": "noise", "dur": 0.08, "vol": 0.6, "lp": 0.7}, {"w": "noise", "dur": 0.55, "vol": 0.6, "lp": 0.1}, {"w": "sine", "f0": 120.0, "f1": 30.0, "dur": 0.6, "vol": 0.8}],
 	"hurt": ["player", 0.1, {"w": "saw", "f0": 190.0, "f1": 90.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.1, "vol": 0.25, "lp": 0.4}],
 	"death": ["player", 0.0, {"w": "saw", "f0": 320.0, "f1": 55.0, "dur": 0.7, "vol": 0.5, "vib": 7.0, "vd": 0.05}],
 	"hook_fire": ["player", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.5, "a": 0.01}, {"w": "square", "f0": 900.0, "f1": 1600.0, "dur": 0.1, "vol": 0.12}],
@@ -417,6 +419,10 @@ func _bind() -> void:
 		sword.guard_raised.connect(func() -> void: play("guard_up"))
 		sword.deflected.connect(func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
 		sword.blocked.connect(func(perfect: bool) -> void: play("parry" if perfect else "block"))
+	var belt := player.throwables
+	if belt != null:   # the blast is positional: a far one sounds far
+		belt.thrown.connect(func() -> void: play("throw"))
+		belt.blasted.connect(func(at: Vector3, _hits: int) -> void: play("blast", at))
 	var hook := player.grapple
 	if hook != null:
 		hook.fired.connect(func() -> void: play("hook_fire"))

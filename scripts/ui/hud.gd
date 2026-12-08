@@ -105,7 +105,7 @@ func _update_help() -> void:
 	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
 	var ab := " · F2 A/B" if Lab.ab_slot() != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · E use\n" % [move, attack] \
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · G throw · E use\n" % [move, attack] \
 		+ "BKSP restart · ESC pause · TAB codex · F9 mark · F1 lab%s · ` console · H hide this" % ab
 	help_label.add_theme_font_size_override("font_size", 11)
 	help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN   # the second line goes up, not off the bottom
@@ -221,6 +221,14 @@ func _update_streaks(delta: float) -> void:
 			"max": max_life,
 			"w": randf_range(1.5, 4.0),
 		})
+
+
+## A diamond (square on its corner) around p; closed = repeat the first point (for outlines).
+func _diamond(p: Vector2, r: float, closed := false) -> PackedVector2Array:
+	var pts := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)])
+	if closed:
+		pts.append(pts[0])
+	return pts
 
 
 func _draw() -> void:
@@ -372,6 +380,21 @@ func _draw() -> void:
 				draw_circle(p, 7.0, cyan)
 			elif fill > 0.0:
 				draw_arc(p, 6.0, -PI * 0.5, -PI * 0.5 + TAU * fill, 24, Color(cyan, 0.8), 2.5)
+		# Explosive charges: orange diamonds on the same row, right of the dash pips
+		# (a refilling one grows from the middle).
+		var belt: Throwables = player.throwables
+		if belt != null and belt.count() > 0:
+			var orange := Color(1.0, 0.6, 0.15)
+			var x0 := row.x + float(dmax) * 12.0 + 22.0
+			for i in belt.charges_max:
+				var p := Vector2(x0 + float(i) * 22.0, row.y)
+				var fill := clampf(belt.charges - float(i), 0.0, 1.0)
+				draw_colored_polygon(_diamond(p, 10.0), outline)
+				draw_polyline(_diamond(p, 7.0, true), Color(orange, 0.3), 1.5)
+				if fill >= 1.0:
+					draw_colored_polygon(_diamond(p, 7.5), orange)
+				elif fill > 0.15:   # (a tinier diamond can't be drawn)
+					draw_colored_polygon(_diamond(p, 7.0 * fill), Color(orange, 0.55))
 
 	# Health bar: bottom-left, above the controls line
 	if player != null:

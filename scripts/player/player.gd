@@ -143,6 +143,7 @@ var grapple: Grapple   ## built in _ready (hold Q)
 var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
+var throwables: Throwables   ## built in _ready (G / Circle: the explosives belt)
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -224,6 +225,9 @@ func _ready() -> void:
 	threat = ThreatReader.new()
 	threat.name = "ThreatReader"
 	add_child(threat)
+	throwables = Throwables.new()
+	throwables.name = "Throwables"
+	add_child(throwables)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -852,6 +856,20 @@ func is_dashing() -> bool:
 	return _dash_timer > 0.0
 
 
+## The throwables belt (the HUD and the D-pad ask these).
+func throwable_count() -> int:
+	return throwables.count() if throwables != null else 0
+
+
+func throwable_names() -> Array:
+	return throwables.names() if throwables != null else []
+
+
+func cycle_throwable(dir: int) -> void:
+	if throwables != null:
+		throwables.cycle(dir)
+
+
 func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
@@ -864,6 +882,8 @@ func respawn() -> void:
 	_heal_t = 0.0
 	slamming = false
 	mantling = false
+	if throwables != null:
+		throwables.refill()
 	global_transform = _spawn
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()   # teleport, don't smear
