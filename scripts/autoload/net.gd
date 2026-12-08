@@ -349,9 +349,9 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.FOE_HIT:
 			if runs_here() and names.has(from) and m.size() >= 4 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3:
 				var e: Variant = foes.get(int(m[1]))
-				if e is Critter and is_instance_valid(e) and (e as Critter).is_inside_tree() and is_finite(float(m[2])):
+				if e is Node3D and is_instance_valid(e) and (e as Node).is_inside_tree() and (e as Node).has_method("take_hit") and is_finite(float(m[2])):
 					foe_hits_applied += 1
-					(e as Critter).take_hit(clampf(float(m[2]), 0.0, 500.0), m[3])
+					(e as Node).call("take_hit", clampf(float(m[2]), 0.0, 500.0), m[3])
 		Msg.FOE_HURT:
 			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
 				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
@@ -922,22 +922,17 @@ func _hold_player() -> void:
 # (FriendTarget); those hits go to the friend's game. An enemy's effects and sounds made on
 # the host show on friends' screens too (Fx.mirror).
 
-const FOE_KINDS := ["rusher", "bulwark", "lancer", "mortar", "wisp", "hunter", "turret"]
 const FOE_RATE := 20.0   ## enemy snapshots a second
 const FOE_DEAD := 1
 
 
-## Which kind an enemy is (FOE_KINDS index), or -1.
+## Which kind an enemy is (its number in Foes.all()), or -1.
 static func foe_kind(e: Node) -> int:
-	if e is Turret:
-		return 6
-	if e is Critter:
-		return FOE_KINDS.find((e as Critter).kind)
-	return -1
+	return Foes.number_of(e)
 
 
 ## Every enemy as bytes: [clock, place] then each one's id, kind, where, facing, dead?,
-## health left, glow and its kind's extra numbers (Critter.net_extra).
+## health left, glow and its kind's extra numbers (net_status, net_extra: the Foes contract).
 static func pack_foes(mode: int, list: Array) -> PackedByteArray:
 	var out := StreamPeerBuffer.new()
 	out.put_double(NetTracks.now())
@@ -952,10 +947,10 @@ static func pack_foes(mode: int, list: Array) -> PackedByteArray:
 		out.put_float(at.y)
 		out.put_float(at.z)
 		out.put_u16(int(wrapf(e.rotation.y, 0.0, TAU) / TAU * 65535.0))
-		var c := e as Critter
-		out.put_u8(FOE_DEAD if c != null and c.health.is_dead else 0)
-		out.put_u8(clampi(int(round(c.health.health / maxf(c.health.max_health, 0.01) * 255.0)), 0, 255) if c != null else 255)
-		out.put_u8(clampi(int(round((c.tell_k if c != null else 0.0) * 255.0)), 0, 255))
+		var st: Vector3 = e.call("net_status")
+		out.put_u8(FOE_DEAD if st.x > 0.5 else 0)
+		out.put_u8(clampi(int(round(st.y * 255.0)), 0, 255))
+		out.put_u8(clampi(int(round(st.z * 255.0)), 0, 255))
 		var extra: PackedFloat32Array = e.call("net_extra")
 		out.put_u8(mini(extra.size(), 32))
 		for k in mini(extra.size(), 32):
@@ -981,7 +976,7 @@ static func unpack_foes(bytes: PackedByteArray) -> Dictionary:
 		var hp := input.get_u8() / 255.0
 		var glow := input.get_u8() / 255.0
 		var n := input.get_u8()
-		if input.get_available_bytes() < n * 4 or kind >= FOE_KINDS.size() or not pos.is_finite():
+		if input.get_available_bytes() < n * 4 or kind >= Foes.count() or not pos.is_finite():
 			return {}
 		var extra := PackedFloat32Array()
 		for k in n:
@@ -993,7 +988,7 @@ static func unpack_foes(bytes: PackedByteArray) -> Dictionary:
 ## Host: every enemy in this place, numbered the same for everyone, 20 times a second.
 func _send_foes() -> void:
 	var list: Array = []
-	for e: Node in get_tree().get_nodes_in_group("critters") + get_tree().get_nodes_in_group("turrets"):
+	for e: Node in get_tree().get_nodes_in_group("foes"):
 		if not e.is_inside_tree() or e.is_queued_for_deletion() or foe_kind(e) < 0:
 			continue
 		if int(e.get("net_id")) == 0:
@@ -1045,25 +1040,10 @@ func _take_foes(bytes: PackedByteArray) -> void:
 
 ## A copy of one of the host's enemies: the same body, but it doesn't think.
 func _make_puppet(kind: int, at: Vector3, yaw: float, parent: Node) -> Node3D:
-	var e: Node3D
-	match FOE_KINDS[kind]:
-		"turret":
-			var t := Encounters.TURRET.instantiate() as Turret
-			t.puppet = true
-			t.active = false
-			e = t
-		_:
-			var c: Critter
-			match FOE_KINDS[kind]:
-				"rusher": c = Rusher.new()
-				"bulwark": c = Bulwark.new()
-				"lancer": c = Lancer.new()
-				"mortar": c = Mortar.new()
-				"hunter": c = Hunter.new()
-				_: c = Wisp.new()
-			c.puppet = true
-			c.respawns = false
-			e = c
+	var e := Foes.def(kind).make()
+	e.set("puppet", true)
+	if "respawns" in e:
+		e.set("respawns", false)
 	e.position = at
 	e.rotation.y = yaw
 	parent.add_child(e)
@@ -1084,10 +1064,9 @@ func _draw_foes() -> void:
 		if f.is_empty():
 			continue
 		var n := e as Node3D
-		if e is Critter:
-			n.global_position = f[1]
-			n.rotation.y = float(f[2])
-			(e as Critter).net_apply(int(f[4]) & FOE_DEAD != 0, float(f[5]), float(f[6]))
+		n.global_position = f[1]
+		n.rotation.y = float(f[2])
+		n.call("net_apply", int(f[4]) & FOE_DEAD != 0, float(f[5]), float(f[6]))
 		n.call("net_show", f[7])
 
 

@@ -274,14 +274,13 @@ func _bind_scene() -> void:
 		if h != null:
 			healths.append(h)
 	_add_section("Target Health", healths)
-	_add_section("Turrets", get_tree().get_nodes_in_group("turrets"))
-	_add_section("Chargers", _enemies("rushers"))
-	_add_section("Snipers", _enemies("lancers"))
-	_add_section("Floaters", _enemies("wisps"))
-	_add_section("Shield brutes", _enemies("bulwarks"))
-	_add_section("Mortars", _enemies("mortars"))
-	_add_section("Hunters", _enemies("hunters"))
-	_add_section("Hunter packs", _enemies("hunter_packs"))
+	for d in Foes.all():   # every enemy kind: its own section (live ones + the encounter stand-in)
+		_add_section(d.lab_section, _enemies(d.id + "s"))
+	for d in Foes.all():   # ...then the groups they come in (hunter packs)
+		if d.group_script != null and d.group_lab_section != "":
+			var g := d.make_group()
+			_add_section(d.group_lab_section, _enemies(str(g.get("kind")) + "s"))
+			g.free()
 	_add_section("Reading you", [p.threat])
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
 	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
@@ -635,6 +634,13 @@ const MOVED := {
 	"Player/hit_cancels_heal": "Heal flask/hit_cancels",
 	"Loadout/shotgun_enabled": "Shotgun/in_loadout",
 	"Loadout/rail_enabled": "Rail/in_loadout",
+	"Encounters/chargers": "Chargers/encounters_on",
+	"Encounters/shield_brutes": "Shield brutes/encounters_on",
+	"Encounters/snipers": "Snipers/encounters_on",
+	"Encounters/floaters": "Floaters/encounters_on",
+	"Encounters/mortars": "Mortars/encounters_on",
+	"Encounters/hunters": "Hunters/encounters_on",
+	"Encounters/turrets": "Turrets/encounters_on",
 }
 
 
@@ -970,7 +976,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Chargers": "Enemies", "Snipers": "Enemies", "Floaters": "Enemies", "Shield brutes": "Enemies", "Mortars": "Enemies", "Hunters": "Enemies", "Hunter packs": "Enemies", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game"}
+const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
@@ -1003,7 +1009,7 @@ func _rebuild_tabs() -> void:
 	_tab_fill.clear()
 	var tab_order: Array[String] = []
 	for section: String in _section_order:
-		var tab: String = TAB_OF.get(section, section)
+		var tab: String = TAB_OF.get(section, Foes.tab_of_section(section, section))
 		if not _tab_sections.has(tab):
 			_tab_sections[tab] = []
 			tab_order.append(tab)

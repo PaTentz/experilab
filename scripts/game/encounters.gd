@@ -19,16 +19,11 @@ extends Node3D
 @export var min_distance := 22.0   ## new enemies appear at least this many metres from you...
 @export var max_distance := 70.0   ## ...and at most this many
 @export var despawn_distance := 95.0   ## an enemy this far away that never noticed you is taken away (makes room nearer you)
-@export var chargers := true   ## send chargers
-@export var shield_brutes := true   ## send shield brutes
-@export var snipers := true   ## send snipers
-@export var floaters := true   ## send floaters
-@export var mortars := true   ## send mortars
-@export var hunters := true   ## send hunter packs
-@export var turrets := true   ## place turrets (set pieces only: they never wander in)
 @export var set_pieces := true   ## the fixed fights: each district's own enemies waiting at their spots (chargers lined up in the alley, turrets in the foundry, chargers in the office rooms...); they come back after dying (off: only the ones that wander in)
 
-## What each part of the map sends, with weights (higher = more often).
+## What each part of the map sends, with weights (higher = more often). The names are each
+## kind's FoeDef.encounter_name; whether a kind is sent at all is its own Lab section's
+## "encounters_on", and which spots fit it is its FoeDef.slots.
 const POOLS := {
 	"ne": {"hunters": 2, "sniper": 2, "floater": 3, "charger": 1},
 	"nw": {"floater": 3, "mortar": 2, "charger": 2},
@@ -39,13 +34,7 @@ const POOLS := {
 	"offices": {"charger": 3, "hunters": 2, "brute": 1, "mortar": 1},
 	"alley": {"charger": 3, "hunters": 1, "brute": 1, "sniper": 1, "mortar": 1},
 }
-## Which spots each kind can stand on.
-const SLOTS := {
-	"charger": ["ground", "roof"], "brute": ["ground"], "hunters": ["ground"],
-	"sniper": ["roof"], "mortar": ["roof"], "floater": ["air"], "turret": ["roof"],
-}
 const PACK_SIZE := 3
-const TURRET := preload("res://scenes/enemies/turret.tscn")
 
 var points: Array[Dictionary] = []
 var fixed: Array[Dictionary] = []    ## set pieces from the level: {kind, pos} (and "range": how far a turret shoots / how near you must be for an enemy to notice you)
@@ -65,8 +54,12 @@ var _knob_names := {}   ## stand-in -> its knob names (read once: the list never
 
 func _ready() -> void:
 	add_to_group("encounters")
-	templates = {"rushers": Rusher.new(), "bulwarks": Bulwark.new(), "lancers": Lancer.new(), "wisps": Wisp.new(),
-		"mortars": Mortar.new(), "hunters": Hunter.new(), "hunter_packs": HunterPack.new()}
+	for d in Foes.all():   # every kind's stand-in (and its group's, the hunter pack's)
+		var t := d.make()
+		templates[d.id + "s"] = t
+		var g := d.make_group()
+		if g != null:
+			templates[str(g.get("kind")) + "s"] = g
 
 
 func _exit_tree() -> void:
@@ -106,7 +99,7 @@ func active() -> int:
 	var n := 0
 	_prune()
 	for e: Node3D in spawned:
-		n += e.alive().size() if e is HunterPack else (0 if (e as Critter).health.is_dead else 1)
+		n += e.alive().size() if e.has_method("alive") else (0 if (e as Critter).health.is_dead else 1)
 	return n
 
 
@@ -128,17 +121,16 @@ func place_set_pieces() -> void:
 		if not _allowed(kind):
 			continue
 		var e := _make(kind, f["pos"])
-		if e is Critter:
-			(e as Critter).respawns = true
-		elif e is HunterPack:
-			(e as HunterPack).respawns = true
-			for h: Node in e.get_children():
-				if h is Critter:
-					(h as Critter).respawns = true
-		if e is Turret and f.has("range"):
-			(e as Turret).max_range = f["range"]
-		elif e is Critter and f.has("range"):
-			(e as Critter).aggro_range = f["range"]   # notices you only this close (a sniper kept from seeing the plaza)
+		if e == null:
+			continue
+		for n: Node in [e] + e.get_children():   # (a group: its members too)
+			if "respawns" in n:
+				n.set("respawns", true)
+		if f.has("range"):   # notices you only this close (a sniper kept from seeing the plaza); a turret shoots only this far
+			if "aggro_range" in e:
+				e.set("aggro_range", f["range"])
+			elif "max_range" in e:
+				e.set("max_range", f["range"])
 		fixed_out.append(e)
 
 
@@ -161,9 +153,12 @@ func spawn_one() -> bool:
 		if d < min_distance or d > max_distance or _seen_by_any(views, pos) or _quiet(pos):
 			continue
 		var kind := _pick(sp)
-		if kind == "" or (kind == "hunters" and active() + PACK_SIZE > max_active):
+		var fd := Foes.by_encounter_name(kind)
+		if kind == "" or (fd.group_script != null and active() + PACK_SIZE > max_active):
 			continue
 		var e := _make(kind, pos)
+		if e == null:
+			continue
 		spawned.append(e)
 		history.append({"kind": kind, "pos": pos, "district": sp["district"], "slot": sp["slot"], "seen": false, "distance": d})
 		return true
@@ -212,7 +207,8 @@ func _pick(sp: Dictionary) -> String:
 	var total := 0.0
 	var fits := {}
 	for kind: String in pool:
-		if sp["slot"] in SLOTS[kind] and _allowed(kind):
+		var d := Foes.by_encounter_name(kind)
+		if d != null and sp["slot"] in d.slots and _allowed(kind):
 			fits[kind] = float(pool[kind])
 			total += fits[kind]
 	var roll := randf() * total
@@ -223,43 +219,31 @@ func _pick(sp: Dictionary) -> String:
 	return ""
 
 
+## Is this kind sent? Its own Lab section's "encounters_on" (on its stand-in).
 func _allowed(kind: String) -> bool:
-	match kind:
-		"charger": return chargers
-		"brute": return shield_brutes
-		"sniper": return snipers
-		"floater": return floaters
-		"mortar": return mortars
-		"hunters": return hunters
-		"turret": return turrets
-	return false
+	var d := Foes.by_encounter_name(kind)
+	var t: Variant = templates.get(String(d.id) + "s") if d != null else null
+	return t != null and bool((t as Node).get("encounters_on"))
 
 
+## A new one of this kind (or its group) at `pos`, tuned and in the tree. Null: no such kind.
+## A group (the hunter pack) gets `size`, `respawns` and `prepare` (called with each member).
 func _make(kind: String, pos: Vector3) -> Node3D:
-	var e: Node3D
-	match kind:
-		"turret":
-			var t := TURRET.instantiate() as Node3D
-			t.position = pos
-			add_child(t)
-			return t
-		"hunters":
-			var p := HunterPack.new()
-			p.size = PACK_SIZE
-			p.respawns = false
-			p.prepare = _tune
-			e = p
-		_:
-			var c: Critter
-			match kind:
-				"charger": c = Rusher.new()
-				"brute": c = Bulwark.new()
-				"sniper": c = Lancer.new()
-				"mortar": c = Mortar.new()
-				_: c = Wisp.new()
-			c.respawns = false
-			e = c
-	e.position = pos + Vector3.UP * 0.05
+	var d := Foes.by_encounter_name(kind)
+	if d == null:
+		push_warning("Encounters: no enemy kind called '%s'" % kind)
+		return null
+	var e := d.make_group()
+	if e != null:
+		e.set("size", PACK_SIZE)
+		e.set("respawns", false)
+		e.set("prepare", _tune)
+	else:
+		e = d.make()
+		if "respawns" in e:
+			e.set("respawns", false)
+	# (walkers and fliers start a hair above the spot and settle; a fixed one sits right on it)
+	e.position = pos + (Vector3.UP * 0.05 if e is CharacterBody3D or d.group_script != null else Vector3.ZERO)
 	_tune(e)
 	add_child(e)
 	return e
@@ -287,9 +271,7 @@ func _knobs_of(t: Node) -> Array:
 
 
 static func _group_of(e: Node) -> String:
-	if e is HunterPack:
-		return "hunter_packs"
-	return (e as Critter).kind + "s"
+	return str(e.get("kind")) + "s"
 
 
 ## Forget enemies that are gone (killed and removed).
@@ -300,7 +282,7 @@ func _prune() -> void:
 ## Enemies far behind you that never noticed you: taken away, out of sight.
 func _despawn_far() -> void:
 	for e: Node3D in spawned.duplicate():
-		var bodies: Array = e.alive() if e is HunterPack else [e]
+		var bodies: Array = e.alive() if e.has_method("alive") else [e]
 		var idle := true
 		for b: Variant in bodies:
 			var c := b as Critter

@@ -11,12 +11,16 @@ extends StaticBody3D
 @export var projectile_radius := 0.3   ## how big its shots are, in metres
 @export var max_range := 55.0   ## it only shoots when you're within this many metres
 @export var turn_speed := 5.0   ## how fast it turns to follow you
+## The encounter director places this kind at its set-piece spots (off: none; ones a level
+## places by hand still stand).
+@export var encounters_on := true
 
 @onready var head: Node3D = $Head
 @onready var muzzle: Node3D = $Head/Muzzle
 @onready var ball: MeshInstance3D = $Head/Ball
 
 var _timer := 0.0
+var kind := "turret"   ## its Foes kind (FoeDef id)
 var puppet := false   ## online, a friend's PC: a copy of the host's turret (Net turns it; it never shoots)
 var net_id := 0
 var _charge := 0.0
@@ -25,6 +29,7 @@ var _ball_mat: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("turrets")
+	add_to_group("foes")
 	_timer = fire_interval * randf_range(0.5, 1.0)
 	_ball_mat = (ball.material_override as StandardMaterial3D).duplicate()
 	ball.material_override = _ball_mat
@@ -76,6 +81,15 @@ func _set_charge(c: float) -> void:
 	_charge = c
 	ball.scale = Vector3.ONE * (1.0 + c * 0.35)
 	_ball_mat.emission_energy_multiplier = 0.5 + c * 4.0
+
+
+## (Online) It can't be hurt or die: always standing, full health; its glow rides in net_extra.
+func net_status() -> Vector3:
+	return Vector3(0.0, 1.0, 0.0)
+
+
+func net_apply(_dead: bool, _health_left: float, _glow: float) -> void:
+	pass
 
 
 ## (Online) Where its head points and how charged it is, for friends' copies.

@@ -1,7 +1,10 @@
 class_name Critter
 extends CharacterBody3D
-## CIRCUIT enemy base: a greybox body (capsule + eyes), health, noticing the player,
-## dying and coming back home after a while. Each kind adds its behaviour in _think().
+## Small enemy base: a greybox body (capsule + eyes), health, noticing the player,
+## dying and coming back home after a while, and its online part (the Foes contract: friends
+## see copies, their hits come here). Each kind adds its behaviour in _think() and has a
+## FoeDef in Foes (resources/foes/): a new kind = a script extending this + a FoeDef + a line
+## at the end of Foes.FILES.
 ## Kinds are built so a move is the clean answer: chargers -> dash / height,
 ## snipers -> sidestep at the lock / rail back, floaters -> parry / hook punch,
 ## shield brutes -> flank / slam / parried shot.
@@ -12,6 +15,11 @@ extends CharacterBody3D
 @export var aggro_range := 35.0          ## it notices you within this many metres (if it can see you)
 @export var forget_range := 55.0         ## it gives up chasing beyond this many metres
 @export var crit_multiplier := 2.0   ## head shot damage (2 = double)
+
+@export_group("Encounters")
+## The roaming encounters send this kind, and its set pieces stand at their spots (off: none
+## of this kind appear on their own; ones a level places by hand still do).
+@export var encounters_on := true
 
 var kind := "critter"
 var color := Color(1, 0.3, 0.3)
@@ -45,6 +53,7 @@ var _my_kill := false                    ## (puppet) your hit took its last heal
 func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("critters")
+	add_to_group("foes")
 	add_to_group(kind + "s")
 	collision_layer = 1   # bullets, the grapple and the world all see it
 	collision_mask = 1
@@ -365,6 +374,11 @@ func net_extra() -> PackedFloat32Array:
 ## (Online, a friend's copy) Show those numbers. Override.
 func net_show(_extra: PackedFloat32Array) -> void:
 	pass
+
+
+## (Online, host) How it stands: dead (1) or not (0), health left 0..1, its glow 0..1.
+func net_status() -> Vector3:
+	return Vector3(1.0 if health.is_dead else 0.0, health.health / maxf(health.max_health, 0.01), tell_k)
 
 
 ## (Online, a friend's copy) The host says how it stands: alive or dead, how hurt, its glow.

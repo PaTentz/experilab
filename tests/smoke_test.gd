@@ -723,6 +723,9 @@ func _initialize() -> void:
 	if _want("weaponlist"):
 		await _weapon_list_checks(player)
 		_lap("weaponlist")
+	if _want("foes"):
+		await _foe_list_checks(player)
+		_lap("foes")
 	if _want("grapple"):
 		await _grapple_checks(player)
 		_lap("grapple")
@@ -2036,6 +2039,89 @@ func _weapon_list_checks(player) -> void:
 
 
 # The shared item system (Item / Items): what every item gets without its own code.
+# The shared small-enemy list (Foes / FoeDef): every kind keeps the same contract, so the
+# online copies, the encounter director and the Lab need nothing per kind.
+func _foe_list_checks(_player) -> void:
+	var lab = root.get_node("Lab")
+	var net = root.get_node("Net")
+	var bad := []
+	var ids := {}
+	var names := {}
+	var sections := {}
+	for i in Foes.count():
+		var d: FoeDef = Foes.def(i)
+		ids[d.id] = true
+		sections[d.lab_section] = true
+		if d.encounter_name != "":
+			names[d.encounter_name] = true
+			if Foes.by_encounter_name(d.encounter_name) != d or d.slots.is_empty():
+				bad.append([d.id, "encounter name / slots"])
+		if Foes.tab_of_section(d.lab_section, "?") != d.lab_tab:
+			bad.append([d.id, "Lab tab"])
+		var e: Node3D = d.make()
+		if e == null:
+			bad.append([d.id, "can't be made"])
+			continue
+		e.position = Vector3(600 + i * 4, 400, 600)
+		root.add_child(e)
+		e.set_physics_process(false)
+		for m in ["net_status", "net_apply", "net_extra", "net_show"]:
+			if not e.has_method(m):
+				bad.append([d.id, "no " + m])
+		if StringName(str(e.get("kind"))) != d.id or Foes.number_of(e) != i or not e.is_in_group("foes") or not e.is_in_group(String(d.id) + "s") \
+				or not ("puppet" in e) or not ("net_id" in e) or not ("encounters_on" in e):
+			bad.append([d.id, "kind / groups / online fields"])
+		var st: Vector3 = e.call("net_status")
+		if st.x != 0.0 or absf(st.y - 1.0) > 0.01:
+			bad.append([d.id, "a new one isn't standing at full health", st])
+		e.queue_free()
+		# A friend's copy, made from the number alone: the same kind, and it doesn't think.
+		var p: Node3D = net._make_puppet(i, Vector3(600 + i * 4, 400, 640), 0.0, root)
+		if Foes.number_of(p) != i or not bool(p.get("puppet")) or ("respawns" in p and bool(p.get("respawns"))):
+			bad.append([d.id, "friend's copy"])
+		p.queue_free()
+		if d.group_script != null:
+			var g: Node3D = d.make_group()
+			for k in ["kind", "size", "respawns", "prepare"]:
+				if not (k in g):
+					bad.append([d.id, "group has no " + k])
+			if d.group_lab_section == "" or Foes.tab_of_section(d.group_lab_section, "?") != d.lab_tab:
+				bad.append([d.id, "group's Lab section"])
+			g.free()
+	_check("foes: every enemy kind has its own id, Lab section and encounter name; each is made with the shared online part (kind, groups, status, a friend's copy)",
+		ids.size() == Foes.count() and sections.size() == Foes.count() and Foes.def(-1) == null and Foes.def(Foes.count()) == null
+		and Foes.number_of(null) == -1 and Foes.number_of(Node3D.new()) == -1 and Foes.by_encounter_name("nope") == null and bad.is_empty(), bad)
+	await process_frame
+	# The encounter director: a stand-in per kind (and per group), a kind's own switch decides
+	# if it's sent, and it makes each kind from the list.
+	var enc = load("res://scripts/game/encounters.gd").new()
+	enc.enabled = false
+	root.add_child(enc)
+	var have_all := true
+	for d: FoeDef in Foes.all():
+		have_all = have_all and enc.templates.has(String(d.id) + "s")
+	var charger: FoeDef = Foes.by_encounter_name("charger")
+	var on_before: bool = enc._allowed("charger")
+	enc.templates[String(charger.id) + "s"].set("encounters_on", false)
+	var off_now: bool = not enc._allowed("charger")
+	enc.templates[String(charger.id) + "s"].set("encounters_on", true)
+	var made: Node3D = enc._make("charger", Vector3(640, 400, 600))
+	var made_ok: bool = made != null and Foes.number_of(made) == Foes.all().find(charger) and not bool(made.get("respawns"))
+	var pack: Node3D = enc._make("hunters", Vector3(660, 400, 600))
+	var pack_ok: bool = pack != null and pack.has_method("alive") and pack.alive().size() == enc.PACK_SIZE
+	var turret: Node3D = enc._make("turret", Vector3(680, 400, 600))
+	var turret_ok: bool = turret != null and turret.position.is_equal_approx(Vector3(680, 400, 600))
+	enc.queue_free()
+	# Saved tuning from the old per-kind switches on the encounter director lands on each kind's own.
+	var old: Dictionary = lab._moved({"Encounters": {"chargers": false, "turrets": true, "max_active": 4}})
+	var migrated: bool = old.get("Chargers", {}).get("encounters_on") == false and old.get("Turrets", {}).get("encounters_on") == true \
+		and old.get("Encounters", {}) == {"max_active": 4}
+	_check("foes: the encounter director has every kind's stand-in, sends a kind only while its own switch is on, makes kinds and packs from the list; old switches migrate",
+		have_all and on_before and off_now and made_ok and pack_ok and turret_ok and migrated,
+		[have_all, on_before, off_now, made_ok, pack_ok, turret_ok, old])
+	await process_frame
+
+
 func _items_checks(player) -> void:
 	var items = player.items
 	var bomb = items.get_item(&"explosive")
@@ -2679,7 +2765,7 @@ func _vertigo_checks() -> void:
 	for h: Dictionary in enc.history:
 		var pool: Dictionary = enc.POOLS[h["district"]]
 		if h["seen"] or h["distance"] < enc.min_distance or h["distance"] > enc.max_distance or not pool.has(h["kind"]) \
-				or not (h["slot"] in enc.SLOTS[h["kind"]]):
+				or not (h["slot"] in Foes.by_encounter_name(h["kind"]).slots):
 			bad.append(h)
 	_check("vertigo: enemies arrive out of sight, in range, from the district's mix, up to the cap", enc.history.size() >= 2 \
 		and most <= 6 and enc.active() >= 4 and bad.is_empty(), [enc.history.size(), most, enc.active(), bad.slice(0, 2)])
@@ -6202,7 +6288,7 @@ func _net_checks() -> void:
 	var snap: Dictionary = N.unpack_foes(snap_bytes)
 	var f0: Array = snap.foes[0] if snap.has("foes") and not (snap.foes as Array).is_empty() else []
 	_check("net: the host's enemies read back the same on a friend's side (who, what, where, how hurt); junk is refused",
-		not f0.is_empty() and int(snap.mode) == lab_mode and int(f0[0]) == 77 and N.FOE_KINDS[int(f0[1])] == "rusher" \
+		not f0.is_empty() and int(snap.mode) == lab_mode and int(f0[0]) == 77 and Foes.def(int(f0[1])).id == &"rusher" \
 		and (f0[2] as Vector3).distance_to(real.position) < 0.01 and absf(float(f0[5]) - 0.5) < 0.01 \
 		and N.unpack_foes(snap_bytes.slice(0, snap_bytes.size() - 3)).is_empty(), f0)
 	# A friend gets a copy that doesn't think or move by itself; your hit shows on it at once; it goes with the host's.

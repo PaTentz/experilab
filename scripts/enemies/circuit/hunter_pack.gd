@@ -13,6 +13,7 @@ extends Node3D
 @export var wary_time := 3.0   ## after a hunter dies, the rest hang back this many seconds...
 @export var wary_mult := 1.5   ## ...circling this much wider (1.5 = half as far again)
 
+var kind := "hunter_pack"           ## (its group is "hunter_packs"; a pack isn't sent online, its hunters are)
 var size := 3                        ## hunters in the pack (set before it enters the tree)
 var respawns := true                 ## members come back after dying (off: placed by an encounter director; the pack goes when all are dead)
 var prepare := Callable()           ## called with each new hunter before it enters (an encounter director gives it tuned numbers)
