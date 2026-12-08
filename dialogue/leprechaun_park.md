@@ -251,7 +251,7 @@ If you hit it last time:
 # Built (2026-12-08)
 
 The park is in VERTIGO: through a 20 m arch in the city's south wall, right behind the spawn.
-Code: scripts/levels/leprechaun_park.gd (the place + the shared parts), scripts/npc/leprechaun.gd
+Code: scripts/levels/park/ (leprechaun_park.gd runs the crowd; park_grounds.gd the place; park_splats.gd, park_catch_screen.gd), scripts/npc/leprechaun.gd
 (one leprechaun), leprechaun_look.gd (its body), leprechaun_mind.gd (what it remembers),
 lines in dialogue/leprechauns.dialogue. Knobs: Lab > Game > Leprechauns.
 

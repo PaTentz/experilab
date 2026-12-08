@@ -42,6 +42,10 @@ var _col: CollisionShape3D
 
 const HEIGHT := 0.55
 
+static var _heart_mat: StandardMaterial3D
+static var _heart_ball: SphereMesh
+static var _heart_tip: CylinderMesh
+
 
 func _ready() -> void:
 	add_to_group("leprechauns")
@@ -100,8 +104,8 @@ func _physics_process(delta: float) -> void:
 		"grab":
 			_hold_on(delta)
 			return
-	if park.in_pond(global_position):   # in the pond: climbs out the nearest side, giggling
-		global_position = park.clamp_in(global_position) * Vector3(1, 0, 1) + Vector3.UP * 0.05
+	if ParkGrounds.in_pond(global_position):   # in the pond: climbs out the nearest side, giggling
+		global_position = ParkGrounds.clamp_in(global_position) * Vector3(1, 0, 1) + Vector3.UP * 0.05
 		velocity = Vector3.ZERO
 		cue.emit(&"giggle")
 	var player: Player = park.player
@@ -110,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	var to := player.global_position - global_position
 	to.y = 0.0
 	var d := to.length()
-	var player_in: bool = park.inside(player.global_position)
+	var player_in: bool = ParkGrounds.inside(player.global_position)
 	var heat := float(park.maybes())   # whole "maybe"s still warm, so 2 maybes stay 2 until one wears off
 	if not noticed and player_in and d < park.notice_range and snub_t <= 0.0:
 		noticed = true
@@ -166,11 +170,11 @@ func _follow(player: Node3D, d: float, delta: float, heat: float, player_in: boo
 	var ring := Vector3(sin(a), 0, cos(a)) * 0.5
 	var target := player.global_position + ring
 	if not player_in:   # you left the park: they crowd the gate and call after you
-		target = park.gate_point(grab_slot)
+		target = ParkGrounds.gate_point(grab_slot)
 	if mind.kind == "drunk":
 		_zig += delta * 2.3
 		target += Vector3(sin(_zig) * 1.2, 0, cos(_zig * 0.7) * 1.2)
-	_walk_to(park.clamp_in(target), _speed(heat), delta)
+	_walk_to(ParkGrounds.clamp_in(target), _speed(heat), delta)
 	# Close, and you're (nearly) standing still: it grabs on after a moment.
 	var slow: bool = park.player_speed() < park.still_speed
 	if player_in and d < park.grab_range and slow and _kick_t <= 0.0 and (mind.kind != "shy" or heat >= 2.0):
@@ -189,7 +193,7 @@ func _keep_away(player: Node3D, d: float, delta: float) -> void:
 		var away := global_position - player.global_position
 		away.y = 0.0
 		away = away.normalized() if away.length() > 0.1 else Vector3.BACK
-		_walk_to(park.clamp_in(global_position + away * 3.0), park.bold_speed, delta)
+		_walk_to(ParkGrounds.clamp_in(global_position + away * 3.0), park.bold_speed, delta)
 	else:
 		_stand(delta)
 		_face(player.global_position, delta)
@@ -216,7 +220,7 @@ func _at_spot(delta: float, d: float) -> void:
 		if _wander_t <= 0.0:
 			_wander_t = randf_range(4.0, 9.0)
 			var r := Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
-			_wander_to = park.clamp_in(home["pos"] + r)
+			_wander_to = ParkGrounds.clamp_in(home["pos"] + r)
 		if global_position.distance_to(_wander_to) > 0.5:
 			_walk_to(_wander_to, park.bold_speed * 0.45, delta)
 		else:
@@ -468,15 +472,16 @@ func _heart() -> void:
 	var h := Node3D.new()
 	add_child(h)
 	h.position = Vector3(0, look.top() + 0.12, 0)
-	var mat: StandardMaterial3D = park.heart_mat
+	_make_heart_parts()
+	var mat := _heart_mat
 	for side: float in [-1.0, 1.0]:
 		var s := MeshInstance3D.new()
-		s.mesh = park.heart_ball
+		s.mesh = _heart_ball
 		s.material_override = mat
 		s.position = Vector3(side * 0.045, 0.02, 0)
 		h.add_child(s)
 	var tip := MeshInstance3D.new()
-	tip.mesh = park.heart_tip
+	tip.mesh = _heart_tip
 	tip.material_override = mat
 	tip.position = Vector3(0, -0.035, 0)
 	tip.rotation.z = PI
@@ -487,6 +492,24 @@ func _heart() -> void:
 	tw.tween_property(h, "scale", Vector3.ONE * 1.1, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_property(h, "scale", Vector3.ONE * 0.01, 0.3)
 	tw.chain().tween_callback(h.queue_free)
+
+
+## The heart's parts, made once and shared by all of them.
+static func _make_heart_parts() -> void:
+	if _heart_mat != null:
+		return
+	_heart_mat = StandardMaterial3D.new()
+	_heart_mat.albedo_color = Color(1.0, 0.35, 0.6)
+	_heart_mat.emission_enabled = true
+	_heart_mat.emission = Color(1.0, 0.3, 0.55)
+	_heart_mat.emission_energy_multiplier = 0.6
+	_heart_ball = SphereMesh.new()
+	_heart_ball.radius = 0.06
+	_heart_ball.height = 0.12
+	_heart_tip = CylinderMesh.new()
+	_heart_tip.top_radius = 0.0
+	_heart_tip.bottom_radius = 0.1
+	_heart_tip.height = 0.1
 
 
 func heart() -> void:

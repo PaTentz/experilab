@@ -5424,7 +5424,7 @@ func _park_checks() -> void:
 	# The catch: enough on your legs = green, a bench, a splatter, the count (saved).
 	park.pile_size = 3
 	park.fade_time = 0.6
-	var splats0: int = park.splats.size()
+	var splats0: int = park.splatters.splats.size()
 	var count0: int = park.caught_count
 	var on := 0
 	for l in leps:
@@ -5438,19 +5438,19 @@ func _park_checks() -> void:
 		if not park.catching:
 			break
 	await _frames(2)
-	var benched: bool = park.benches.any(func(b: Dictionary) -> bool: return (b["pos"] as Vector3).distance_to(player.global_position * Vector3(1, 0, 1)) < 1.6)
+	var benched: bool = park.grounds.benches.any(func(b: Dictionary) -> bool: return (b["pos"] as Vector3).distance_to(player.global_position * Vector3(1, 0, 1)) < 1.6)
 	var saved: Dictionary = Progress.npc("leprechauns")
 	_check("park: caught = green-out, you wake on a bench, a new splatter, the count goes up, all saved", greened and not park.catching and benched \
-		and park.caught_count == count0 + 1 and park.splats.size() == splats0 + 1 and park._splat_nodes.size() == park.splats.size() \
+		and park.caught_count == count0 + 1 and park.splatters.splats.size() == splats0 + 1 and park.splatters.nodes.size() == park.splatters.splats.size() \
 		and park.grabbers.is_empty() and is_equal_approx(player.held_mult, 1.0) and int(saved.get("caught", 0)) == park.caught_count \
-		and (saved.get("splats", []) as Array).size() == park.splats.size() and (saved.get("leps", {}) as Dictionary).size() == 18 \
-		and park._sign_count.text == str(park.caught_count), [greened, benched, park.caught_count, park.splats.size(), saved.get("caught")])
+		and (saved.get("splats", []) as Array).size() == park.splatters.splats.size() and (saved.get("leps", {}) as Dictionary).size() == 18 \
+		and park.grounds.sign_count.text == str(park.caught_count), [greened, benched, park.caught_count, park.splatters.splats.size(), saved.get("caught")])
 	# Leaving the park: anyone on your legs lets go.
 	park.pile_size = 99
 	park.try_grab(leps[1])
 	_put(player, Vector3(0, 0.1, 80))
 	await _frames(3)
-	_check("park: walk out and they let go", park.grabbers.is_empty() and is_equal_approx(player.held_mult, 1.0) and not park.inside(player.global_position))
+	_check("park: walk out and they let go", park.grabbers.is_empty() and is_equal_approx(player.held_mult, 1.0) and not park.grounds.inside(player.global_position))
 	# Hit one: gold coins, gone, back a bit later. The gun's ray finds it.
 	var target = leps[2]
 	_put(player, target.global_position + Vector3(0, 0.1, -4))
@@ -5550,7 +5550,7 @@ func _park_checks() -> void:
 			leg = (leg + 1) % loop.size()
 		else:
 			at += to.normalized() * minf(4.5 / 60.0, to.length())
-		player.global_position = at + Vector3.UP * (park.ground_y(at.x, at.z) + 0.05)
+		player.global_position = at + Vector3.UP * (park.grounds.ground_y(at.x, at.z) + 0.05)
 		player.velocity = to.normalized() * 4.5
 		await physics_frame
 		if frame % 30 == 0:
@@ -5562,7 +5562,7 @@ func _park_checks() -> void:
 					worst = maxi(worst, stuck_for[l])
 				else:
 					stuck_for[l] = 0
-	var lost := leps.filter(func(l) -> bool: return not park.inside(l.global_position) or park.in_pond(l.global_position) or l.global_position.y < -0.5)
+	var lost := leps.filter(func(l) -> bool: return not park.grounds.inside(l.global_position) or park.grounds.in_pond(l.global_position) or l.global_position.y < -0.5)
 	var chasing := leps.filter(func(l) -> bool: return l.state == "follow")
 	var bold_chasers := chasing.filter(func(l) -> bool: return l.mind.kind == "bold")
 	var close := bold_chasers.filter(func(l) -> bool: return l.global_position.distance_to(player.global_position) < 15.0).size()
@@ -5638,22 +5638,22 @@ func _park_checks() -> void:
 	var text := JSON.stringify(Progress.npc("leprechauns"))
 	var back: Dictionary = JSON.parse_string(text)
 	var saved_count: int = park.caught_count
-	var splat_n: int = park.splats.size()
+	var splat_n: int = park.splatters.splats.size()
 	Progress.npcs["leprechauns"] = back
 	park.caught_count = 0
-	park.splats.clear()
+	park.splatters.splats.clear()
 	park._load()
-	park._show_splats()
+	park.splatters.redraw()
 	leps[0].mind.from_dict({})
 	leps[0].mind.from_dict((back["leps"] as Dictionary)[leps[0].mind.name])
 	_check("park: saved as JSON and loaded back: count, splatters (drawn again) and what they remember", park.caught_count == saved_count \
-		and park.splats.size() == splat_n and park._splat_nodes.size() == splat_n and leps[0].mind.last == "maybe" and leps[0].mind.remembers(), \
-		[park.caught_count, saved_count, park.splats.size(), splat_n, leps[0].mind.last])
+		and park.splatters.splats.size() == splat_n and park.splatters.nodes.size() == splat_n and leps[0].mind.last == "maybe" and leps[0].mind.remembers(), \
+		[park.caught_count, saved_count, park.splatters.splats.size(), splat_n, leps[0].mind.last])
 	# Every spot is on the ground or on its thing (bench, swing, gazebo), never sunk inside the hill.
 	var sunk := []
-	for s: Dictionary in park.spots:
+	for s: Dictionary in park.grounds.spots:
 		var p: Vector3 = s["pos"]
-		if p.y < park.ground_y(p.x, p.z) - 0.05:
+		if p.y < park.grounds.ground_y(p.x, p.z) - 0.05:
 			sunk.append([s["act"], p])
 	# The walk home: all 18 let loose in the middle of the lawn find their own spot and get back to it
 	# (fishing, the jig on the gazebo floor, the swings, the bench naps, picnics, wandering).
