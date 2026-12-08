@@ -1,6 +1,51 @@
-# Leprechaun park: dialogue draft (approved tone, 2026-12-08)
+# Leprechaun park: full design + dialogue draft (2026-12-08)
 
-Not built yet. These are the sample lines the user liked. The full set will be
+Not built yet. Leprechauns only (fantasy).
+
+## The park
+- A new small area behind a door in the VERTIGO plaza, open from the start (default; not objected to).
+- Bright green grass, rainbows, park benches, a fountain, swings, a gazebo, a hill, hedges, a pond with ducks and pigeons.
+- No pots of gold.
+
+## The leprechauns
+- NPCs living in the park, not enemies.
+- All knee-high.
+- Every one looks different, built from random parts:
+  - hats: top hat, bowler, flat cap, tricorn, flower crown, tiny crown, bald
+  - beards: ginger, white, black, braided, long, short, moustache only
+  - clothes: waistcoats, tailcoats, overalls in all shades of green, plus odd ones (purple, tartan)
+  - build: round or skinny (height stays knee-high)
+  - extras: pipe, glasses, shamrock badge, gold earring, walking stick
+- Names: random (Seamus, Paddy, Fergus...); recurring names show up in the lines.
+- Personalities: bold, shy, grumpy old, drunk. Bold ones come straight at you, shy ones giggle and hide, grumpy ones wave you off (but still want in), drunk ones forget what they were doing.
+
+## What they do when you're not there
+Picnics on blankets, fishing in the fountain, dancing a jig in a circle, on the swings, napping under their hats on a bench.
+
+## When you show up
+- They notice you: heads turn, little hearts / winks pop up, giggles.
+- The bolder ones drop what they're doing and follow you around; more join the longer you stay.
+- Keep moving and you're fine. Stand still, or get cornered, and they close in.
+
+## Talking
+- Passing lines: speech bubbles over their heads as you walk by (idle, noticing you, following you).
+- E to talk: the leprechaun says a line and you get few answers: "Not today, little man." / "...Maybe."
+- Each leprechaun has variety in what it says.
+- The joke: they all deeply want to suck your dick (said straight and implied, extreme). The player's joke that they already know about you: you will cum all over the park.
+
+## The catch (kept because it's funny)
+- The pile-on: they grab your legs and pile on; mash jump to shake them off.
+- Caught: the screen fades to green with giggling, you wake up on a bench.
+- White splatters: a fresh one appears somewhere in the park each time; they stay and pile up.
+- "Times caught" counter.
+- Splatters and the counter are saved between sessions (default; not objected to).
+
+## Hitting them
+They pop into a puff of gold coins and come back a few seconds later, giggling. No killing (default; not objected to).
+
+# Dialogue
+
+These are the sample lines the user liked. The full set will be
 15–20 per personality, plus the situation lines below.
 
 ## When they notice you
