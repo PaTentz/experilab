@@ -3,6 +3,7 @@
 # over 127.0.0.1. ~1 minute. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen and friendly fire lands
+#   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
@@ -47,6 +48,15 @@ h=$(net host); j=$(net joiner)
 echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE "taken=[1-9]" \
 	&& echo "$j" | grep -qE "shown=[1-9]" && echo "$j" | grep -qE "taken=[1-9]"
 check "both shoot each other: each sees the other's shots and takes their hits (friendly fire on)" $? "host: $h | joiner: $j"
+
+# enemies
+game host 45 --host --net-hunt --net-report=22 &
+sleep 4
+game joiner 45 --join=127.0.0.1 --net-hunt --net-report=18
+wait
+h=$(net host); j=$(net joiner)
+echo "$j" | grep -qE "foes=[1-9]" && echo "$h" | grep -qE "applied=[1-9]" && echo "$j" | grep -qE "fx=[1-9]"
+check "the host's enemies show on the joiner's screen (with their effects), and the joiner's hits on them land on the host" $? "host: $h | joiner: $j"
 
 # version
 game host 30 --host --net-report=12 &

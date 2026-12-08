@@ -22,7 +22,7 @@ var flying := false
 var gravity := 24.0
 
 var home := Vector3.ZERO
-var player: Player
+var player: Node3D                        ## who it goes after: a player, or online a friend's stand-in (FriendTarget)
 var health: HealthComponent
 var aggro := false
 var sees := false                        ## line of sight to the player (checked a few times a second)
@@ -34,6 +34,12 @@ var _squash: Tween
 var _see_t := 0.0
 var nav := NavPath.new()                 ## walking round walls (Lab > Game > pathfinding)
 var respawns := true                     ## comes back at its spot after respawn_time (off: removed when it dies)
+## Online, on a friend's PC: a copy of the host's enemy. It doesn't think or move by itself
+## (Net places it from the host's snapshots); your hits on it go to the host.
+var puppet := false
+var net_id := 0                          ## (online) which enemy this is, the same on every PC
+var tell_k := 0.0                        ## how much it glows right now (tell): snapshots carry it
+var _my_kill := false                    ## (puppet) your hit took its last health
 
 
 func _ready() -> void:
@@ -91,10 +97,10 @@ func _sphere(r: float, mat: Material) -> MeshInstance3D:
 
 
 func _physics_process(delta: float) -> void:
-	if health.is_dead:
+	if health.is_dead or puppet:
 		return
 	_leap_cd -= delta
-	player = Players.nearest(global_position)   # whoever is closest, every frame
+	player = Players.nearest_target(global_position)   # whoever is closest, every frame (online: friends too)
 	if player == null:
 		return
 	_see_t -= delta
@@ -106,7 +112,9 @@ func _physics_process(delta: float) -> void:
 			aggro = true
 		elif aggro and d > forget_range:
 			aggro = false
+	Fx.mirror += 1   # (online, host: its effects and sounds show on friends' screens too)
 	_think(delta)
+	Fx.mirror -= 1
 	if not flying:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
@@ -262,9 +270,16 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
-	aggro = true
 	r.crit = at.y - global_position.y > head_height
 	r.damage = amount * (crit_multiplier if r.crit else 1.0)
+	if puppet:   # online, a friend's PC: show it now, the host does the real damage
+		r.killed = health.health - r.damage <= 0.0
+		_my_kill = _my_kill or r.killed
+		health.health -= r.damage
+		_on_damaged(r.damage, at, r.crit)
+		Net.hit_enemy(net_id, amount, at)
+		return r
+	aggro = true
 	r.killed = health.take_damage(r.damage, at, r.crit)
 	return r
 
@@ -285,9 +300,15 @@ func _on_died(crit: bool) -> void:
 	visual.visible = false
 	velocity = Vector3.ZERO
 	aggro = false
+	Fx.kill_burst(global_position + Vector3.UP * body_height * 0.55, color)
+	if puppet:   # (the host keeps the score and brings it back; the freeze only for your own kill)
+		if _my_kill:
+			Fx.hitstop(0.09 if crit else 0.06)
+			Fx.shake(0.5)
+		_on_death()
+		return
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.5)
-	Fx.kill_burst(global_position + Vector3.UP * body_height * 0.55, color)
 	Telemetry.log_event("kill", {"kind": kind, "crit": crit})
 	_on_death()
 	if respawns:
@@ -326,7 +347,36 @@ func _on_revived() -> void:
 
 ## Glow toward white while winding up an attack (0..1).
 func tell(t: float) -> void:
+	tell_k = t
 	_mat.albedo_color = color.lerp(Color(1, 1, 0.85), clampf(t, 0.0, 1.0) * 0.7)
 	_mat.emission_enabled = t > 0.0
 	_mat.emission = Color(1, 0.9, 0.6)
 	_mat.emission_energy_multiplier = t * 2.0
+
+
+# ---------------------------------------------------------------- online
+
+## (Online, host) What its friends' copies need beyond where it is and how it glows:
+## a few numbers (a sniper's beam, a mortar's barrel, a brute's shield). Override.
+func net_extra() -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
+## (Online, a friend's copy) Show those numbers. Override.
+func net_show(_extra: PackedFloat32Array) -> void:
+	pass
+
+
+## (Online, a friend's copy) The host says how it stands: alive or dead, how hurt, its glow.
+func net_apply(dead: bool, health_left: float, glow: float) -> void:
+	if dead and not health.is_dead:
+		health.health = 0.0
+		health.is_dead = true
+		health.died.emit(false)
+	elif not dead and health.is_dead:
+		_my_kill = false
+		health.revive()
+	if not dead:
+		health.health = health_left * health.max_health
+		if absf(glow - tell_k) > 0.02:
+			tell(glow)

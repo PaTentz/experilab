@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		if _player == null:
 			return
 	_prune()
-	if not enabled or Net.online():   # (online: no enemies yet, they aren't shared between games: each would see others)
+	if not enabled or (Net.online() and not Net.is_host()):   # (online: the host's game runs the enemies; friends see copies)
 		if not spawned.is_empty() or _fixed_placed:
 			clear()
 		return
@@ -152,15 +152,13 @@ func clear_set_pieces() -> void:
 
 ## Put one enemy (or pack) at a spot out of sight. False if no spot or kind fits now.
 func spawn_one() -> bool:
-	var cam := get_viewport().get_camera_3d()
-	var eye := cam.global_position if cam != null else _player.global_position + Vector3.UP * 1.6
-	var look := -cam.global_basis.z if cam != null else Vector3.FORWARD
+	var views := _views()
 	var order := points.duplicate()
 	order.shuffle()
 	for sp: Dictionary in order:
 		var pos: Vector3 = sp["pos"]
-		var d := pos.distance_to(_player.global_position)
-		if d < min_distance or d > max_distance or _seen(eye, look, pos) or _quiet(pos):
+		var d := _nearest_player(pos)
+		if d < min_distance or d > max_distance or _seen_by_any(views, pos) or _quiet(pos):
 			continue
 		var kind := _pick(sp)
 		if kind == "" or (kind == "hunters" and active() + PACK_SIZE > max_active):
@@ -170,6 +168,32 @@ func spawn_one() -> bool:
 		history.append({"kind": kind, "pos": pos, "district": sp["district"], "slot": sp["slot"], "seen": false, "distance": d})
 		return true
 	return false
+
+
+## Every player's eyes and look: yours, and online your friends' too. [[eye, look], ...]
+func _views() -> Array:
+	var cam := get_viewport().get_camera_3d()
+	var out: Array = [[cam.global_position, -cam.global_basis.z] if cam != null \
+			else [_player.global_position + Vector3.UP * 1.6, Vector3.FORWARD]]
+	for r: Variant in Net.remotes.values():
+		if r is RemotePlayer and is_instance_valid(r) and (r as Node).is_inside_tree():
+			out.append([(r as RemotePlayer).eye(), (r as RemotePlayer).look()])
+	return out
+
+
+func _seen_by_any(views: Array, pos: Vector3) -> bool:
+	for v: Array in views:
+		if _seen(v[0], v[1], pos):
+			return true
+	return false
+
+
+## How far the closest player is (online: friends count).
+func _nearest_player(pos: Vector3) -> float:
+	var best := INF
+	for t: Node3D in Players.targets():
+		best = minf(best, pos.distance_to(t.global_position))
+	return best if best < INF else pos.distance_to(_player.global_position)
 
 
 ## Can you see this spot right now? In front of you and nothing solid in between.
@@ -280,7 +304,7 @@ func _despawn_far() -> void:
 		var idle := true
 		for b: Variant in bodies:
 			var c := b as Critter
-			if c.aggro or c.global_position.distance_to(_player.global_position) < despawn_distance:
+			if c.aggro or _nearest_player(c.global_position) < despawn_distance:
 				idle = false
 		if idle:
 			spawned.erase(e)

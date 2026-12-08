@@ -2537,7 +2537,7 @@ func _vertigo_checks() -> void:
 	await _frames(3)
 	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
 		and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion()), [enc.spawned.size()])
-	# Online (step 1) there are no enemies: they aren't shared between the games yet.
+	# Online the host's game runs the enemies (they stay there); a friend's own ones leave (they see the host's copies).
 	lab.set_value("Encounters", "enabled", null)
 	for i in 30:
 		await physics_frame
@@ -2547,9 +2547,12 @@ func _vertigo_checks() -> void:
 	var net = root.get_node("Net")
 	net.state = net.State.HOSTING   # (as if hosting; no real connection needed for this)
 	await _frames(3)
-	var online_none: bool = enc.spawned.is_empty() and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion())
+	var host_keeps: bool = enc.active() > 0
+	net.state = net.State.JOINED
+	await _frames(3)
+	var friend_none: bool = enc.spawned.is_empty() and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion() or x.puppet)
 	net.state = net.State.OFFLINE
-	_check("vertigo: online, the enemies leave (not shared yet); offline they're back", back_on > 0 and online_none, [back_on, enc.spawned.size()])
+	_check("vertigo: online the host keeps its enemies, a friend's own leave (they see the host's)", back_on > 0 and host_keeps and friend_none, [back_on, host_keeps, enc.spawned.size()])
 	lab.set_value("Encounters", "spawn_every", null)
 	lab.set_value("Encounters", "max_active", null)
 	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
@@ -6004,6 +6007,56 @@ func _net_checks() -> void:
 	net._show_event(2, "swing", [1, 1.0])
 	net.remotes.erase(2)
 	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.events_shown == shown_before + 1)
+	# Step C: the host's game runs the enemies; friends see copies. A snapshot reads back the same.
+	var lab_mode: int = root.get_node("Lab").scene_mode
+	var real = load("res://scripts/enemies/circuit/rusher.gd").new()
+	real.respawns = false
+	real.position = Vector3(500, 300, 500)
+	root.add_child(real)
+	real.set_physics_process(false)
+	real.net_id = 77
+	real.health.health = real.health.max_health * 0.5
+	var snap_bytes: PackedByteArray = N.pack_foes(lab_mode, [real])
+	var snap: Dictionary = N.unpack_foes(snap_bytes)
+	var f0: Array = snap.foes[0] if snap.has("foes") and not (snap.foes as Array).is_empty() else []
+	_check("net: the host's enemies read back the same on a friend's side (who, what, where, how hurt); junk is refused",
+		not f0.is_empty() and int(snap.mode) == lab_mode and int(f0[0]) == 77 and N.FOE_KINDS[int(f0[1])] == "rusher" \
+		and (f0[2] as Vector3).distance_to(real.position) < 0.01 and absf(float(f0[5]) - 0.5) < 0.01 \
+		and N.unpack_foes(snap_bytes.slice(0, snap_bytes.size() - 3)).is_empty(), f0)
+	# A friend gets a copy that doesn't think or move by itself; your hit shows on it at once; it goes with the host's.
+	net.state = net.State.JOINED
+	net._take_foes(snap_bytes)
+	var copy = net.foes.get(77)
+	var copy_ok: bool = copy != null and is_instance_valid(copy) and copy.puppet and not copy.respawns and copy.kind == "rusher"
+	var stood := Vector3.ZERO
+	var hit_shown := false
+	if copy_ok:
+		stood = copy.global_position
+		copy._physics_process(0.5)
+		var before: float = copy.health.health
+		net.state = net.State.OFFLINE   # (the hit would go to the host: no host here)
+		copy.take_hit(5.0, copy.global_position + Vector3.UP)
+		hit_shown = copy.health.health < before
+		copy.net_apply(true, 0.0, 0.0)
+		net.state = net.State.JOINED
+	var died_shown: bool = copy_ok and copy.health.is_dead
+	net._take_foes(N.pack_foes(lab_mode, []))
+	var gone: bool = net.foes.is_empty() and (not is_instance_valid(copy) or copy.is_queued_for_deletion())
+	net.state = net.State.OFFLINE
+	_check("net: a friend sees a copy of the host's enemy: it stands still on its own, shows your hit, dies when the host's does, goes with it",
+		copy_ok and copy.global_position == stood and hit_shown and died_shown and gone, [copy_ok, hit_shown, died_shown, gone])
+	real.free()
+	# On the host, enemies chase friends through a stand-in at their figure.
+	r.global_position = Vector3(600, 300, 600)
+	var stand_in = load("res://scripts/net/friend_target.gd").new()
+	stand_in.friend = r
+	r.add_child(stand_in)
+	var P = load("res://scripts/player/players.gd")
+	var count_with: int = P.targets().size()
+	var listed: bool = P.targets().has(stand_in) and P.nearest_target(Vector3(600, 300, 603)) == stand_in and stand_in.collision_layer == 4
+	stand_in.free()
+	_check("net: on the host, enemies find a friend (their stand-in is a target, the nearest one there); it goes with them",
+		listed and P.targets().size() == count_with - 1)
 	r.queue_free()
 
 

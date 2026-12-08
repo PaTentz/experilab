@@ -19,6 +19,10 @@ var source: Node3D
 var label := ""             ## what hit the player, for the recording (default: boss volley / turret)
 var glow_light := true      ## off for bullet-hell patterns (dozens of lights get expensive)
 var gold := false           ## parry bait: big, slow, golden; worth extra shell cracks when parried
+## Online, a friend's PC: a copy of the host's shot. It flies the same way and bursts on walls,
+## but hurts nobody (the host's shot does that); parrying it asks the host to parry the real one.
+var cosmetic := false
+var net_id := 0
 
 static var _mesh: SphereMesh
 static var _mat_enemy: StandardMaterial3D
@@ -65,6 +69,8 @@ static func _glow(c: Color) -> StandardMaterial3D:
 
 ## Send it back where the player is aiming.
 func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
+	if cosmetic:
+		Net.parry_shot(net_id, direction, speed_mult, damage_mult)
 	is_parried = true
 	parried_by = by
 	velocity = direction.normalized() * velocity.length() * speed_mult
@@ -79,6 +85,22 @@ func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player
 	parried_shot.emit()
 
 
+## A copy: the host's shot was sent back. Fly the new way, in the parried colour.
+func show_parried(new_velocity: Vector3) -> void:
+	if not new_velocity.is_finite():
+		return
+	if not is_parried:
+		is_parried = true
+		radius *= 1.4
+		life = 4.0
+		_ball.material_override = _mat_parried
+		_ball.scale = Vector3.ONE * radius * 2.0
+		if _light != null:
+			_light.light_color = _mat_parried.albedo_color
+			_light.light_energy = 3.0
+	velocity = new_velocity
+
+
 func _physics_process(delta: float) -> void:
 	life -= delta
 	if life <= 0.0:
@@ -87,7 +109,9 @@ func _physics_process(delta: float) -> void:
 	var from := global_position
 	var to := from + velocity * delta
 
-	if is_parried:
+	if cosmetic:
+		pass   # (a copy: the host's shot does the hurting)
+	elif is_parried:
 		for t: Node in Combat.enemies(get_tree()):
 			if not Combat.can_hurt(t):
 				continue
@@ -106,10 +130,10 @@ func _physics_process(delta: float) -> void:
 				return
 	else:
 		Combat.zone_sphere(to, radius)
-		for player: Player in Players.all():
+		for player: Node3D in Players.targets():   # (online, host: friends' stand-ins too)
 			var feet := player.global_position
 			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
-				player.take_hit(damage, velocity.normalized(), _source_label())
+				player.call("take_hit", damage, velocity.normalized(), _source_label())
 				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
 				return
 
@@ -118,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	if source != null and not is_parried and source is CollisionObject3D:
 		q.exclude = [(source as CollisionObject3D).get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
+	if not hit.is_empty() and not (cosmetic and (hit["collider"] as Node).is_in_group("enemies") or cosmetic and (hit["collider"] as Node).is_in_group("turrets")):
 		_explode(hit["position"], 1.0)
 		return
 	global_position = to

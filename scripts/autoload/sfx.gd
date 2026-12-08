@@ -175,6 +175,8 @@ func _process(_delta: float) -> void:
 
 ## Play a sound by name; at = world position for positional (boss) sounds.
 func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
+	if Fx.mirror > 0 and at is Vector3:   # (online, host: an enemy's sound, heard by friends too)
+		Net.mirror_fx("sound", [sound, at, gain, pitch])
 	if not enabled or not BANK.has(sound):
 		return
 	var spec: Array = BANK[sound]

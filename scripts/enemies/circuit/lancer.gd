@@ -97,7 +97,7 @@ func _fire() -> void:
 	if not hit.is_empty():
 		end = hit["position"]
 		if hit["collider"] == player:
-			player.take_hit(damage, dir, "sniper")
+			player.call("take_hit", damage, dir, "sniper")
 		else:
 			Fx.impact(end, Color(1.0, 0.4, 0.5), 1.6)
 	_draw_beam(end, 0.14, Color(1.0, 0.9, 0.95, 1.0), true)
@@ -128,3 +128,23 @@ func _on_death() -> void:
 	state = S.IDLE
 	_beam.visible = false
 	tell(0.0)
+
+
+## Its beam (aim line or shot) for friends' copies: shown?, then where it is and its colour.
+func net_extra() -> PackedFloat32Array:
+	if not _beam.visible:
+		return PackedFloat32Array([0.0])
+	var t := _beam.global_transform
+	var c := _beam_mat.albedo_color
+	return PackedFloat32Array([1.0, t.origin.x, t.origin.y, t.origin.z, t.basis.x.x, t.basis.x.y, t.basis.x.z,
+		t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, c.r, c.g, c.b, c.a])
+
+
+func net_show(extra: PackedFloat32Array) -> void:
+	if extra.size() < 17 or extra[0] < 0.5:
+		_beam.visible = false
+		return
+	_beam.visible = true
+	_beam.global_transform = Transform3D(Basis(Vector3(extra[4], extra[5], extra[6]), Vector3(extra[7], extra[8], extra[9]),
+		Vector3(extra[10], extra[11], extra[12])), Vector3(extra[1], extra[2], extra[3]))
+	_beam_mat.albedo_color = Color(extra[13], extra[14], extra[15], extra[16])

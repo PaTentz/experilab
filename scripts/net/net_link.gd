@@ -35,6 +35,7 @@ var _inbox: Array[Array] = []   # [release ms, from, message, arrival number]
 var _last_release := 0
 var _arrivals := 0
 var _rng := RandomNumberGenerator.new()
+var _live := {}   # peer ids ENet has connected right now (asking ENet about a gone one prints an error)
 
 
 func _ready() -> void:
@@ -86,6 +87,7 @@ func close() -> void:
 		_peer.close()
 	_peer = null
 	_inbox.clear()
+	_live.clear()
 	_last_release = 0
 	_was_connected = false
 
@@ -109,9 +111,9 @@ func send(to: int, message: Array, reliable := true) -> void:
 		return
 	# Someone who just left may still have messages in the (fake-lagged) inbox: ENet has
 	# forgotten them already, so don't name them.
-	if to > 0 and _is_host and _peer.get_peer(to) == null:
+	if to > 0 and _is_host and not _live.has(to):
 		return
-	if to < 0 and _peer.get_peer(-to) == null:
+	if to < 0 and not _live.has(-to):
 		to = ALL
 	_peer.transfer_channel = _EVENTS if reliable else _STREAM
 	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable \
@@ -122,13 +124,13 @@ func send(to: int, message: Array, reliable := true) -> void:
 
 ## Host: drop one player (after telling them why).
 func kick(id: int) -> void:
-	if _peer != null and _is_host:
+	if _peer != null and _is_host and _live.has(id):
 		_peer.disconnect_peer(id)
 
 
 ## The measured round trip to a peer, in milliseconds (0 if unknown). Fake lag not included.
 func round_trip_ms(id: int) -> int:
-	if _peer == null:
+	if _peer == null or not _live.has(id):
 		return 0
 	var other := _peer.get_peer(id)
 	return int(other.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)) if other != null else 0
@@ -137,8 +139,13 @@ func round_trip_ms(id: int) -> int:
 # ENet reports joins and leaves from inside poll(); they go into the inbox and are acted on
 # after it returns (closing the peer from inside its own poll crashes the engine, SPLICE found).
 func _hook() -> void:
-	_peer.peer_connected.connect(func(id: int) -> void: _queue(id, [_JOINED], true))
-	_peer.peer_disconnected.connect(func(id: int) -> void: _queue(id, [_LEFT], true))
+	_live.clear()
+	_peer.peer_connected.connect(func(id: int) -> void:
+		_live[id] = true
+		_queue(id, [_JOINED], true))
+	_peer.peer_disconnected.connect(func(id: int) -> void:
+		_live.erase(id)
+		_queue(id, [_LEFT], true))
 
 
 func _queue(from: int, message: Array, reliable: bool) -> void:

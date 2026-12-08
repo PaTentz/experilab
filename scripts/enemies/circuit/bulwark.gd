@@ -105,15 +105,17 @@ func _stomp() -> void:
 	Fx.shake(0.3)
 	var p := player
 	var d := p.global_position - global_position
-	if Vector2(d.x, d.z).length() < stomp_radius and absf(d.y) < 0.6 and p.is_on_floor():
-		p.take_hit(stomp_damage, Vector3(d.x, 0, d.z).normalized(), "shield brute")
+	if Vector2(d.x, d.z).length() < stomp_radius and absf(d.y) < 0.6 and p.call("is_on_floor"):
+		p.call("take_hit", stomp_damage, Vector3(d.x, 0, d.z).normalized(), "shield brute")
 
 
 func take_hit(amount: float, at: Vector3) -> HitResult:
+	if puppet:   # (online, a friend's copy: the host works out the shield)
+		return super.take_hit(amount, at)
 	if health.is_dead:
 		return HitResult.new()
 	aggro = true
-	var slam := player != null and player.last_slam_frame == Engine.get_physics_frames()
+	var slam := player != null and int(player.get("last_slam_frame")) == Engine.get_physics_frames()
 	if slam:
 		var r := super.take_hit(amount * slam_mult, at)
 		state = S.STAGGER
@@ -151,3 +153,12 @@ func _on_death() -> void:
 	visual.scale = Vector3.ONE
 	visual.rotation.z = 0.0
 	tell(0.0)
+
+
+func net_extra() -> PackedFloat32Array:
+	return PackedFloat32Array([1.0 if _shield.visible else 0.0])
+
+
+func net_show(extra: PackedFloat32Array) -> void:
+	if extra.size() >= 1:
+		_shield.visible = extra[0] > 0.5

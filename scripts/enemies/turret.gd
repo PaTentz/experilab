@@ -17,6 +17,9 @@ extends StaticBody3D
 @onready var ball: MeshInstance3D = $Head/Ball
 
 var _timer := 0.0
+var puppet := false   ## online, a friend's PC: a copy of the host's turret (Net turns it; it never shoots)
+var net_id := 0
+var _charge := 0.0
 var _ball_mat: StandardMaterial3D
 
 
@@ -28,7 +31,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var player := Players.nearest(global_position)
+	if puppet:
+		return
+	var player := Players.nearest_target(global_position)   # (online: friends too)
 	if player == null or not active:
 		_set_charge(0.0)
 		return
@@ -68,5 +73,18 @@ func _fire(aim_at: Vector3) -> void:
 
 
 func _set_charge(c: float) -> void:
+	_charge = c
 	ball.scale = Vector3.ONE * (1.0 + c * 0.35)
 	_ball_mat.emission_energy_multiplier = 0.5 + c * 4.0
+
+
+## (Online) Where its head points and how charged it is, for friends' copies.
+func net_extra() -> PackedFloat32Array:
+	var q := head.global_basis.get_rotation_quaternion()
+	return PackedFloat32Array([q.x, q.y, q.z, q.w, _charge])
+
+
+func net_show(extra: PackedFloat32Array) -> void:
+	if extra.size() >= 5:
+		head.global_basis = Basis(Quaternion(extra[0], extra[1], extra[2], extra[3]).normalized())
+		_set_charge(extra[4])

@@ -56,6 +56,9 @@ var _root: Node3D
 var _hitstop_until := 0.0
 var _in_hitstop := false
 var _key_slow := false       ## F3 slow-mo is on
+## Online, host: above 0 while an enemy thinks (Critter); the effects and positional sounds made
+## then are passed on to friends' screens too (Net.mirror_fx).
+var mirror := 0
 var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
 var _wheel_slow := 1.0        ## the weapon wheel's own slow-down (Pad.wheel_time_scale; 1 = none), kept apart so it never cuts a dodge or finisher slow-mo short
 var _slowmo_tween: Tween
@@ -292,6 +295,8 @@ func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
 # ---------------------------------------------------------------- effects
 
 func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07) -> void:
+	if mirror > 0:
+		Net.mirror_fx("tracer", [from, to, color, width, life])
 	if not tracers_enabled:
 		return
 	var length := from.distance_to(to)
@@ -309,6 +314,8 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 
 
 func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
+	if mirror > 0:
+		Net.mirror_fx("impact", [at, color, size])
 	if not impacts_enabled:
 		return
 	var m := _instance(_sphere_mesh, unshaded(color))
@@ -375,6 +382,8 @@ func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
 ## An explosion sized to what it hurts: a fireball that swells to most of `radius` and fades,
 ## a white-hot core, a bright flash of light, and a puff of dark smoke that lingers a moment.
 func explosion(at: Vector3, radius: float, color: Color) -> void:
+	if mirror > 0:
+		Net.mirror_fx("explosion", [at, radius, color])
 	if not kill_bursts_enabled:
 		return
 	var light := OmniLight3D.new()
@@ -415,6 +424,8 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 
 ## Flat expanding ring + dust puff on the ground (ground slam).
 func shockwave(at: Vector3, radius: float, color: Color) -> void:
+	if mirror > 0:
+		Net.mirror_fx("shockwave", [at, radius, color])
 	if not kill_bursts_enabled:
 		return
 	var mat := fading(color)

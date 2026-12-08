@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in.
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects).
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -100,6 +100,40 @@ func _net_launch() -> void:
 				me.rotation.y = atan2(-d.x, -d.z)
 				me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 				me.gun.try_fire())
+		elif a == "--net-hunt":   # (joiner) goes up to the host's nearest enemy (its copy here) and shoots it
+			var wait_left := [-1.0]   # (stands by the first one a moment: it notices them and attacks, so its effects are seen)
+			var hunt := Timer.new()
+			hunt.wait_time = 0.2
+			hunt.autostart = true
+			tree.root.add_child.call_deferred(hunt)
+			hunt.timeout.connect(func() -> void:
+				var me := Players.local()
+				if me != null and Net.is_host():   # (host) an enemy-made effect now and then: friends must see it
+					Fx.mirror += 1
+					Fx.impact(me.global_position + Vector3.UP * 2.0, Color.RED, 0.5)
+					Fx.mirror -= 1
+				if me == null or not Net.online() or Net.is_host():
+					return
+				var best: Node3D = null
+				for e: Variant in Net.foes.values():
+					if e is Critter and is_instance_valid(e) and not (e as Critter).health.is_dead \
+							and (best == null or (e as Node3D).global_position.distance_to(me.global_position) < best.global_position.distance_to(me.global_position)):
+						best = e
+				if best == null:
+					return
+				var to := best.global_position - me.global_position
+				if Vector2(to.x, to.z).length() > 7.0:
+					var side := Vector3(to.x, 0.0, to.z).normalized()
+					me.global_position = best.global_position - side * 5.0 + Vector3.UP * 0.5
+					me.velocity = Vector3.ZERO
+					if wait_left[0] < -0.5:
+						wait_left[0] = 2.0
+				var d: Vector3 = best.global_position + Vector3.UP * 0.8 - me.head.global_position
+				me.rotation.y = atan2(-d.x, -d.z)
+				me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+				wait_left[0] -= 0.2
+				if wait_left[0] <= 0.0:
+					me.gun.try_fire())
 
 
 ## Join game: one click (the host's address is built in). The line under the buttons

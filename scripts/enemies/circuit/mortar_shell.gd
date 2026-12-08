@@ -13,6 +13,10 @@ var blast_radius := 3.5
 var knock := 9.0              ## shove speed from the middle of the blast, in m/s
 var flight_time := 1.8        ## for the circle's fill
 var source: Node3D
+## Online, a friend's PC: a copy of the host's shell (it falls the same way and bursts, but
+## hurts nobody: the host's shell does that).
+var cosmetic := false
+var net_id := 0
 
 var _t := 0.0
 var _marker: Node3D
@@ -60,6 +64,11 @@ static func _flat(c: Color) -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.no_depth_test = false
 	return m
+
+
+## Where the landing circle sits (the shell's own spot if it has none).
+func landing() -> Vector3:
+	return _marker.global_position - Vector3.UP * 0.04 if _marker != null else global_position
 
 
 ## The landing circle at `at` (the floor where the shell will come down).
@@ -118,11 +127,13 @@ func _burst(at: Vector3, real: bool) -> void:
 ## Damage the player if the blast reaches them: full in the inner half, down to half at
 ## the edge; walls between block it.
 func _hurt(at: Vector3) -> void:
-	for p: Player in Players.all():
+	if cosmetic:
+		return
+	for p: Node3D in Players.targets():   # (online, host: friends' stand-ins too)
 		_hurt_one(at, p)
 
 
-func _hurt_one(at: Vector3, player: Player) -> void:
+func _hurt_one(at: Vector3, player: Node3D) -> void:
 	var chest := player.global_position + Vector3.UP * 1.0
 	var d := at.distance_to(chest)
 	if d > blast_radius + 0.5:
@@ -135,7 +146,12 @@ func _hurt_one(at: Vector3, player: Player) -> void:
 	var away := chest - at
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.1 else Vector3.ZERO
-	var hp := player.health
-	player.take_hit(damage * lerpf(1.0, 0.5, k), away if away != Vector3.ZERO else Vector3.DOWN, "mortar")
-	if player.health < hp:   # it landed (not dodged): shove
-		player.launch(player.velocity * 0.3 + away * knock * (1.0 - 0.5 * k) + Vector3.UP * 5.0)
+	if player is FriendTarget:   # (their game takes it; the shove only if it lands)
+		(player as FriendTarget).take_hit_and_launch(damage * lerpf(1.0, 0.5, k), away if away != Vector3.ZERO else Vector3.DOWN, "mortar",
+			away * knock * (1.0 - 0.5 * k) + Vector3.UP * 5.0)
+		return
+	var p := player as Player
+	var hp := p.health
+	p.take_hit(damage * lerpf(1.0, 0.5, k), away if away != Vector3.ZERO else Vector3.DOWN, "mortar")
+	if p.health < hp:   # it landed (not dodged): shove
+		p.launch(p.velocity * 0.3 + away * knock * (1.0 - 0.5 * k) + Vector3.UP * 5.0)

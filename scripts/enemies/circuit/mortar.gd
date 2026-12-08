@@ -99,7 +99,7 @@ func _glow(k: float) -> void:
 ## Where the shell should land: ahead of you by `lead` of your run during its flight,
 ## with a little random miss, dropped onto the floor below that point.
 func landing_spot() -> Vector3:
-	var run := player.velocity
+	var run: Vector3 = player.get("velocity")
 	run.y = 0.0
 	var at := player.global_position + run * flight_time * lead
 	var miss := Vector2.from_angle(randf() * TAU) * randf() * spread
@@ -133,3 +133,12 @@ func _fire() -> void:
 
 func _on_death() -> void:
 	_glow(0.0)
+
+
+func net_extra() -> PackedFloat32Array:
+	return PackedFloat32Array([_aim_pitch])
+
+
+func net_show(extra: PackedFloat32Array) -> void:
+	if extra.size() >= 1 and absf(extra[0] - _aim_pitch) > 0.001:
+		_set_pitch(extra[0])

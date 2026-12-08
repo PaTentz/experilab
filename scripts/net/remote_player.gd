@@ -288,6 +288,15 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 
 # ---------------------------------------------------------------- moving
 
+## Where their eyes are and which way they look (the enemies' spawner keeps out of their sight).
+func eye() -> Vector3:
+	return global_position + Vector3.UP * (HEIGHT - 0.2)
+
+
+func look() -> Vector3:
+	return Basis.from_euler(Vector3(_pitch, _root.rotation.y, 0.0)) * Vector3.FORWARD
+
+
 ## Where Net draws them now (already smoothed from their game's frames):
 ## [time, pos, yaw, pitch, mode, flags, flags2, weapon, rope point or null].
 func place(f: Array) -> void:
