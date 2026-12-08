@@ -4138,13 +4138,29 @@ func _pad_checks(player) -> void:
 	var keys_kept := false
 	for e in InputMap.action_get_events("jump"):
 		keys_kept = keys_kept or e is InputEventKey
-	var move_first: bool = has.call("jump", JOY_BUTTON_A) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) \
-		and has.call("slide", JOY_BUTTON_B) and has.call("melee", JOY_BUTTON_RIGHT_STICK) and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER)
+	# The three layouts put every action where the table in pad.gd says.
+	var std: bool = has.call("jump", JOY_BUTTON_A) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) and has.call("throw", JOY_BUTTON_B) \
+		and has.call("slide", JOY_BUTTON_LEFT_STICK) and has.call("melee", JOY_BUTTON_RIGHT_STICK) and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) \
+		and has.call("pad_swap", JOY_BUTTON_Y) and has.call("pad_use", JOY_BUTTON_X) and has.call("throwable_next", JOY_BUTTON_DPAD_RIGHT) \
+		and has.call("item_next", JOY_BUTTON_DPAD_DOWN) and InputMap.action_get_events("sprint").filter(func(e): return e is InputEventJoypadButton).is_empty()
 	pad.layout = 1
-	var parry_first: bool = has.call("melee", JOY_BUTTON_RIGHT_SHOULDER) and has.call("dash", JOY_BUTTON_B) \
-		and has.call("slide", JOY_BUTTON_RIGHT_STICK) and not has.call("dash", JOY_BUTTON_RIGHT_SHOULDER)
+	var classic: bool = has.call("throw", JOY_BUTTON_RIGHT_SHOULDER) and has.call("slide", JOY_BUTTON_B) and has.call("dash", JOY_BUTTON_LEFT_STICK) \
+		and not has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER)
+	pad.layout = 2
+	var wheel_l1: bool = has.call("pad_swap", JOY_BUTTON_LEFT_SHOULDER) and has.call("grapple", JOY_BUTTON_Y) and not has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) \
+		and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) and has.call("throw", JOY_BUTTON_B)
+	var names_l1: Array = [pad.button_for("pad_swap", -1, 1), pad.button_for("grapple", -1, 0), pad.page_buttons()]
 	pad.layout = 0
-	_check("pad: both layouts bind (movement first / parry first), keyboard kept", keys_kept and move_first and parry_first and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER), [keys_kept, move_first, parry_first])
+	var names: Array = [pad.button_for("throw", -1, 1), pad.button_for("throw", -1, 0), pad.button_for("fire", -1, 1), pad.button_for("slide", -1, 1)]
+	_check("pad: three layouts bind (standard / shooter classic / wheel on L1), keyboard kept, names follow", keys_kept and std and classic and wheel_l1 \
+		and names == ["Circle", "B", "R2", "L3"] and names_l1[0] == "L1" and names_l1[1] == "Y", [keys_kept, std, classic, wheel_l1, names, names_l1])
+	# New keyboard keys: G throws, T / Z cycle the belts.
+	var key_has := func(action: String, key: int) -> bool:
+		for e in InputMap.action_get_events(action):
+			if e is InputEventKey and e.physical_keycode == key:
+				return true
+		return false
+	_check("keys: G throw, T cycles throwables, Z cycles consumables", key_has.call("throw", KEY_G) and key_has.call("throwable_next", KEY_T) and key_has.call("item_next", KEY_Z))
 	# Stick: nothing inside the dead zone, finer than linear at half tilt, full speed at full tilt.
 	var dz: Vector2 = pad.shape(Vector2(0.08, 0.0))
 	var half: Vector2 = pad.shape(Vector2(0.5, 0.0))
@@ -4198,20 +4214,52 @@ func _pad_checks(player) -> void:
 	await _frames(2)
 	var tapped: bool = gun.swapping and gun._swap_to == 1
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	# Held: the wheel opens (time slows), the right stick picks, letting go swaps.
+	# Held: the wheel opens (no slow-down: it isn't free slow motion), L1 / R1 become its page
+	# buttons (no grapple, no dash while it's up), the right stick picks, letting go swaps.
 	Input.action_press("pad_swap")
 	await _frames(int(pad.hold_time * 60.0) + 5)
-	var opened: bool = pad.wheel_open and Engine.time_scale < 0.9
+	var opened: bool = pad.wheel_open and Engine.time_scale > 0.99
+	var paged_keys: bool = has.call("wheel_page_next", JOY_BUTTON_RIGHT_SHOULDER) and has.call("wheel_page_prev", JOY_BUTTON_LEFT_SHOULDER) \
+		and not has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) and not has.call("dash", JOY_BUTTON_RIGHT_SHOULDER)
 	Input.action_press("look_down", 1.0)
 	await _frames(3)
 	var picked: int = pad.wheel_pick
 	Input.action_release("look_down")
 	Input.action_release("pad_swap")
 	await _frames(2)
-	var swapped_to: bool = not pad.wheel_open and gun._swap_to == 3 and Engine.time_scale > 0.99
-	_check("pad: Square reloads, Triangle tap = last weapon, hold = wheel (slow time, stick picks)", reloads and tapped and opened and picked == 3 and swapped_to, [reloads, tapped, opened, picked, swapped_to])
+	var swapped_to: bool = not pad.wheel_open and gun._swap_to == 3
+	var restored: bool = has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) \
+		and InputMap.action_get_events("wheel_page_next").filter(func(e): return e is InputEventJoypadButton).is_empty()
+	_check("pad: Square reloads, Triangle tap = last weapon, hold = wheel (full speed, L1/R1 page it, stick picks, buttons come back)",
+		reloads and tapped and opened and paged_keys and picked == 3 and swapped_to and restored, [reloads, tapped, opened, paged_keys, picked, swapped_to, restored])
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	# 8 slots (up, then clockwise); a weapon on slot 9 makes a second page that R1 flips to.
+	var dirs: Array = [pad.wheel_slot(Vector2(0, -1)), pad.wheel_slot(Vector2(1, 0)), pad.wheel_slot(Vector2(0, 1)), pad.wheel_slot(Vector2(-1, 0)), pad.wheel_slot(Vector2(0.7, -0.7))]
+	var settings = root.get_node("Settings")
+	settings.set_wheel([0, -1, 1, -1, -1, -1, 2, -1, -1, 3, -1, -1, -1, -1, -1, -1])
+	var two_pages: bool = pad.wheel_pages() == 2
+	pad._open_wheel()
+	pad.wheel_page = 0
+	Input.action_press("wheel_page_next")
+	await _frames(3)
+	var flipped: bool = pad.wheel_page == 1 and pad.wheel_weapon(1) == 3
+	Input.action_release("wheel_page_next")
+	pad._close_wheel(false)
+	settings.set_wheel([])
+	_check("pad wheel: 8 slots clockwise from up, a second page appears and flips", dirs == [0, 2, 4, 6, 1] and two_pages and flipped and pad.wheel_pages() == 1, [dirs, two_pages, flipped])
+	# Slow-downs stack instead of replacing each other: the wheel (if the Lab slows it) can't cut a finisher slow-mo short.
+	var fx = root.get_node("Fx")
+	pad.wheel_time_scale = 0.5
+	fx.slowmo(0.2, 3.0)
+	pad._open_wheel()
+	var both_slow: float = Engine.time_scale
+	pad._close_wheel(false)
+	var still_slow: float = Engine.time_scale
+	pad.wheel_time_scale = 1.0
+	fx.clear()
+	_check("time: the wheel's slow-down multiplies with a slow-mo, and closing it keeps the slow-mo", absf(both_slow - 0.1) < 0.02 and absf(still_slow - 0.2) < 0.02 and Engine.time_scale == 1.0, [both_slow, still_slow, Engine.time_scale])
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	# Options pauses; Circle / B (a game button) doesn't.
 	var pause = root.get_node("Pause")
@@ -4235,6 +4283,76 @@ func _pad_checks(player) -> void:
 	pause.set_open(false)
 	await _frames(2)
 	_check("pad: Options pauses, Circle / B doesn't", b_ignored and opts, [b_ignored, opts])
+	# Circle closes the pause menu (back); that same press must not throw once the game resumes.
+	pause.set_open(true)
+	await _frames(2)
+	b.pressed = true
+	Input.parse_input_event(b)   # held down, not let go
+	await physics_frame
+	await physics_frame
+	var closed_by_b: bool = not pause.is_open
+	var no_throw: bool = not Input.is_action_pressed("throw")
+	b.pressed = false
+	Input.parse_input_event(b)
+	await _frames(1)
+	_check("pad: Circle backing out of the pause menu doesn't throw as the game resumes", closed_by_b and no_throw, [closed_by_b, no_throw])
+	# Pause menu tabs: R1 flips game -> loadout -> settings, L1 back (wraps).
+	pause.set_open(true)
+	await _frames(1)
+	var r1 := InputEventJoypadButton.new()
+	r1.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	r1.pressed = true
+	var l1 := InputEventJoypadButton.new()
+	l1.button_index = JOY_BUTTON_LEFT_SHOULDER
+	l1.pressed = true
+	pause._tab_input(r1)
+	var on_loadout: bool = pause._page == 1 and pause._loadout_box.visible and not pause._main.visible
+	# Loadout: pressing the up slot puts the next weapon there; the one it replaced takes its place.
+	pause._cycle_slot(0)
+	var arranged: Array = settings.get_wheel()
+	var label_ok: bool = pause._slot_buttons[0].text == "shotgun" and pause._slot_buttons[2].text == "rifle"
+	settings.set_wheel([])
+	pause._tab_input(r1)
+	var on_settings: bool = pause._page == 2 and pause._settings_box.visible
+	pause._tab_input(r1)
+	pause._tab_input(l1)
+	var wrapped: bool = pause._page == 2
+	pause.set_open(false)
+	await _frames(1)
+	_check("pause: L1 / R1 flip tabs (game, loadout, settings, wrapping); Loadout arranges the wheel (swap)", on_loadout and arranged.slice(0, 3) == [1, -1, 0] \
+		and label_ok and on_settings and wrapped, [on_loadout, arranged.slice(0, 3), label_ok, on_settings, wrapped])
+	# Settings > layout picks the controller layout; Defaults hands it back to the Lab.
+	settings.set_value("controller_layout", 2)
+	var picked_l1: bool = pad.layout == 2 and has.call("pad_swap", JOY_BUTTON_LEFT_SHOULDER)
+	settings.reset()
+	_check("settings: controller layout picks Pad.layout, Defaults returns to the Lab's", picked_l1 and pad.layout == 0 and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER), [picked_l1, pad.layout])
+	# The drawn controller and the Codex page read the layout (nothing hand-written to drift).
+	var map = load("res://scripts/ui/controller_map.gd").new()
+	map.which = 2
+	var l1_word: String = map._labels().get("L1", "")
+	map.which = 0
+	var circle_word: String = map._labels().get(JOY_BUTTON_B, "")
+	map.free()
+	pad.layout = 2
+	var codex_l1: String = load("res://scripts/ui/codex_data.gd")._controller_page()
+	pad.layout = 0
+	_check("controller picture + Codex page follow the layout", l1_word.contains("wheel") and circle_word == "throw" and codex_l1.contains("wheel on L1") \
+		and codex_l1.contains("L1 (LB)"), [l1_word, circle_word])
+	# Sprint mode on a controller: the stick pushed all the way forward sprints, half way doesn't.
+	var sm: bool = player.sprint_mode
+	player.sprint_mode = true
+	pad.using_pad = true
+	_put(player, Vector3(0, 0.05, 30))
+	Input.action_press("move_forward", 1.0)
+	await _frames(6)
+	var full_sprint: bool = player.sprinting
+	Input.action_press("move_forward", 0.6)
+	await _frames(6)
+	var half_sprint: bool = player.sprinting
+	Input.action_release("move_forward")
+	player.sprint_mode = sm
+	await _frames(2)
+	_check("pad sprint mode: stick all the way forward sprints, half way walks", full_sprint and not half_sprint, [full_sprint, half_sprint])
 	pad.using_pad = false
 	pad._boost_t = 0.0
 	player.rotation.y = 0.0

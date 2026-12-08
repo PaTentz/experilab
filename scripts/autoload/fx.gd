@@ -57,6 +57,7 @@ var _hitstop_until := 0.0
 var _in_hitstop := false
 var _key_slow := false       ## F3 slow-mo is on
 var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
+var _wheel_slow := 1.0        ## the weapon wheel's own slow-down (Pad.wheel_time_scale; 1 = none), kept apart so it never cuts a dodge or finisher slow-mo short
 var _slowmo_tween: Tween
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
@@ -160,11 +161,12 @@ func clear() -> void:
 	if _slowmo_tween != null:
 		_slowmo_tween.kill()
 	_slowmo = 1.0
+	_wheel_slow = 1.0
 	Engine.time_scale = _base_scale()
 
 
 func _base_scale() -> float:
-	return world_time_scale * _slowmo * (slowmo_key_speed if _key_slow else 1.0)
+	return world_time_scale * _slowmo * _wheel_slow * (slowmo_key_speed if _key_slow else 1.0)
 
 
 func _apply_scale() -> void:
@@ -218,6 +220,13 @@ func slowmo(scale: float, time: float) -> void:
 	_slowmo_tween = create_tween().set_ignore_time_scale(true)
 	_slowmo_tween.tween_interval(time * 0.35)
 	_slowmo_tween.tween_method(_set_slowmo, scale, 1.0, time * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## The weapon wheel's slow-down (1 = full speed). Multiplies with every other slow-down.
+func set_wheel_slow(v: float) -> void:
+	_wheel_slow = clampf(v, 0.05, 1.0)
+	if not _in_hitstop:
+		Engine.time_scale = _base_scale()
 
 
 func _set_slowmo(v: float) -> void:

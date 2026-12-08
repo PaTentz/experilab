@@ -101,19 +101,10 @@ static func entries() -> Array[Dictionary]:
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
 		+ _row("Shift", "dash (V in sprint mode)") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
-		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "heal (Souls rules only)")
-		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause") + _row("Backspace", "restart the run")
+		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "use the selected consumable (the heal flask, Souls rules)") + _row("Z", "cycle consumables") + _row("G", "throw the selected throwable (hold: cook it)") + _row("T", "cycle throwables")
+		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause (Q / E flip its tabs: game, loadout, settings)") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2 / 3 / 4", "rifle / shotgun / rail / sword (or the mouse wheel)") + _row("LMB / RMB (sword)", "slash combo / guard") + _row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
-	e.append(_page("Your moves", "Controller",
-		"PlayStation names (Xbox in brackets). The \"parry first\" layout (Lab > Player > Controller) puts melee on R1, dash on Circle and slide on R3.\n[table=2]"
-		+ _row("L stick / R stick", "move / look") + _row("R2 (RT)", "shoot") + _row("L2 (LT)", "aim down sights / sword guard")
-		+ _row("Cross (A)", "jump") + _row("R1 (RB)", "dash") + _row("Circle (B)", "crouch, slide, slam")
-		+ _row("R3", "punch / parry") + _row("L3", "sprint") + _row("L1 (LB)", "grappling hook (hold)")
-		+ _row("Square (X)", "reload, or use a door (hold: heal, Souls rules)")
-		+ _row("Triangle (Y)", "tap: last weapon · hold: weapon wheel (right stick picks)")
-		+ _row("D-pad", "up rifle · right shotgun · left rail · down sword")
-		+ _row("Options (Menu)", "pause") + _row("Create (View)", "mark a moment in the recording") + _row("Touchpad (PS only)", "the Lab")
-		+ _row("Back paddles", "jump / slide") + "[/table]\nAim assist (rifle and rail) slows your aim near an enemy: Settings > aim assist."))
+	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
 Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of the hook, knocked back)? Your jump is saved: press jump once in the air.
@@ -186,3 +177,22 @@ static func _page(cat: String, title: String, body: String) -> Dictionary:
 
 static func _row(k: String, v: String) -> String:
 	return "[cell][b]%s[/b]    [/cell][cell]%s[/cell]" % [k, v]
+
+
+## The Controller page, read from the layout you play with (pause menu > Settings > layout).
+static func _controller_page() -> String:
+	var b := func(a: String) -> String: return Pad.button_for(a, -1, 1)
+	var x := func(a: String) -> String: return Pad.button_for(a, -1, 0)
+	var both := func(a: String) -> String: return "%s (%s)" % [b.call(a), x.call(a)]
+	var pages: String = "L2 / R2" if Pad.layout == 2 else "L1 / R1"
+	return ("PlayStation names (Xbox in brackets). Layout: " + TELL + Pad.LAYOUTS[Pad.layout] + END
+		+ " (pause menu > Settings > layout: standard, shooter classic, wheel on L1).\n[table=2]"
+		+ _row("L stick / R stick", "move / look") + _row(both.call("fire"), "shoot") + _row(both.call("aim"), "aim down sights / sword guard")
+		+ _row(both.call("jump"), "jump") + _row(both.call("dash"), "dash") + _row(both.call("slide"), "crouch, slide, slam")
+		+ _row(both.call("melee"), "punch / parry") + _row(both.call("grapple"), "grappling hook (hold)")
+		+ _row(both.call("throw"), "throw the selected throwable (hold: cook it)")
+		+ _row(both.call("pad_use"), "reload, or use a door / talk · hold: use the selected consumable (the heal flask, Souls rules)")
+		+ _row(both.call("pad_swap"), "tap: last weapon · hold: the weapon wheel (8 a page, right stick picks, %s flip pages)" % pages)
+		+ _row("D-pad left / right", "cycle throwables") + _row("D-pad up / down", "cycle consumables")
+		+ _row("Options (Menu)", "pause: L1 / R1 flip its tabs (game, loadout, settings)") + _row("Create (View)", "mark a moment in the recording") + _row("Touchpad (PS only)", "the Lab")
+		+ _row("Back paddles", "jump / slide") + "[/table]\nSprint mode: push the left stick all the way forward to sprint.\nAim assist (rifle and rail) slows your aim near an enemy: Settings > aim assist.")

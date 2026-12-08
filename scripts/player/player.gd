@@ -644,9 +644,9 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 				_sprint_latched = not _sprint_latched
 			if not forward:
 				_sprint_latched = false
-			sprinting = _sprint_latched and not is_low()
+			sprinting = (_sprint_latched or Pad.auto_sprint()) and not is_low()
 		else:
-			sprinting = Input.is_action_pressed("sprint") and forward and not is_low() and not aiming
+			sprinting = (Input.is_action_pressed("sprint") or Pad.auto_sprint()) and forward and not is_low() and not aiming   # a controller sprints by pushing the stick all the way
 	_since_sprint = 0.0 if sprinting else minf(_since_sprint + delta, 99.0)
 
 

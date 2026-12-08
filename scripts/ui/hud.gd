@@ -89,13 +89,15 @@ func _update_help() -> void:
 	if player != null and player.gun.weapon == Gun.SWORD:
 		attack = "LMB slash · RMB guard"
 	_help_pad = Pad.using_pad
-	if Pad.using_pad:   # a controller: its own buttons
-		var parry_first: bool = Pad.layout == 1
-		help_label.text = "L stick move · Cross jump · %s · %s · R2 %s · L2 %s · L1 hook · %s · Square reload/use\n" % [
-			"R3 slide/slam" if parry_first else "Circle slide/slam", "Circle dash" if parry_first else "R1 dash",
-			"slash" if player != null and player.gun.weapon == Gun.SWORD else "shoot", "guard" if player != null and player.gun.weapon == Gun.SWORD else "aim",
-			"R1 punch/parry" if parry_first else "R3 punch/parry"] \
-			+ "Triangle last weapon (hold: wheel) · D-pad pick · Options pause · Create mark · touchpad lab · H hide this"
+	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
+		var bf := Pad.button_for
+		var sword: bool = player != null and player.gun.weapon == Gun.SWORD
+		var throws: bool = player != null and player.has_method("throwable_count") and int(player.call("throwable_count")) > 0
+		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
+			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), "slash" if sword else "shoot",
+			bf.call("aim"), "guard" if sword else "aim", bf.call("grapple"), bf.call("melee"),
+			(" · %s throw" % bf.call("throw")) if throws else "", bf.call("pad_use")] \
+			+ "%s last weapon (hold: wheel) · %s pause · %s mark · H hide this" % [bf.call("pad_swap"), bf.call("pad_pause"), bf.call("pad_mark")]
 		help_label.add_theme_font_size_override("font_size", 11)
 		help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_place_help(true)
@@ -474,25 +476,40 @@ func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 ## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
 ## blade's hot colour as your speed climbs; combo pips under it; a bar across while
 ## guarding (bright in the perfect window); corner brackets on what a slash would lunge at.
-## Controller weapon wheel (hold Triangle / Y): four slots round the crosshair, the one
-## under the right stick lit; the same places as the D-pad.
+## Controller weapon wheel (hold Triangle / Y, or L1): eight slots round the crosshair (up,
+## then clockwise), the one under the right stick lit, the weapon in your hands marked. More
+## than one page: dots under it, and which buttons flip them.
 func _draw_wheel(c: Vector2, outline: Color) -> void:
 	var font := get_theme_default_font()
-	var owned: Array[int] = player.gun.loadout()
-	draw_circle(c, 120.0, Color(0.05, 0.02, 0.12, 0.45))
-	var at := [Vector2(0, -78), Vector2(78, 0), Vector2(-78, 0), Vector2(0, 78)]
-	for i in 4:
-		if not owned.has(i):
+	var radius := 104.0
+	draw_circle(c, radius + 44.0, Color(0.05, 0.02, 0.12, 0.5))
+	draw_arc(c, radius + 44.0, 0.0, TAU, 64, Color(1, 1, 1, 0.12), 1.5)
+	for i in Pad.SLOTS:
+		var dir := Vector2(sin(TAU * i / Pad.SLOTS), -cos(TAU * i / Pad.SLOTS))
+		var at := c + dir * radius
+		var w: int = Pad.wheel_weapon(i)
+		if w < 0:
+			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
 			continue
-		var lit: bool = i == Pad.wheel_pick
-		var label: String = Gun.WEAPON_NAMES[i]
+		var lit: bool = w == Pad.wheel_pick
+		var held: bool = w == player.gun.weapon
+		var label: String = Gun.WEAPON_NAMES[w] if w < Gun.WEAPON_NAMES.size() else "?"
 		var fs := 20 if lit else 16
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var p: Vector2 = c + at[i] + Vector2(-w * 0.5, fs * 0.35)
+		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if lit:
-			draw_circle(c + at[i], 34.0, Color(0.3, 0.95, 1.0, 0.25))
+			draw_circle(at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
+			draw_line(c + dir * 22.0, c + dir * (radius - 40.0), Color(0.3, 0.95, 1.0, 0.5), 2.0)
+		var p := at + Vector2(-sw * 0.5, fs * 0.35)
 		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
-		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else Color(1, 1, 1, 0.8))
+		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
+	var pages: int = Pad.wheel_pages()
+	if pages > 1:
+		for i in pages:
+			draw_circle(c + Vector2((float(i) - float(pages - 1) * 0.5) * 14.0, radius + 30.0), 4.0, UiStyle.GOLD if i == Pad.wheel_page else Color(1, 1, 1, 0.3))
+		var hint := "%s / %s page" % Pad.page_buttons()
+		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string_outline(font, c + Vector2(-hw * 0.5, radius + 56.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, outline)
+		draw_string(font, c + Vector2(-hw * 0.5, radius + 56.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.7))
 
 
 func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:

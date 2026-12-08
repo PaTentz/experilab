@@ -19,6 +19,7 @@ const SPEC := {
 	"sound": [true],
 	"volume": [0.2, 0.0, 1.0, 0.05],   # starts quiet; players turn it up
 	"fullscreen": [false],   # (exported builds: true, see default_of)
+	"controller_layout": [0, 0, 2, 1],   # Pad.LAYOUTS: standard / shooter classic / wheel on L1 (until picked, the Lab's Controller layout decides)
 }
 
 var values := {}
@@ -102,6 +103,38 @@ func default_of(key: String) -> Variant:
 	return SPEC[key][0]
 
 
+## Your weapon wheel arrangement (pause menu > Loadout): weapon id per slot, 8 a page, -1 =
+## empty. Empty = never arranged (the wheel uses its default). Saved apart from the settings
+## above (it's a list, not a knob); Defaults doesn't touch it, the Loadout page has its own reset.
+var _wheel: Array = []
+var _wheel_loaded := false
+
+
+func get_wheel() -> Array:
+	if not _wheel_loaded:
+		_wheel_loaded = true
+		if _save_file:
+			var cfg := ConfigFile.new()
+			if cfg.load(PATH) == OK:
+				_wheel = cfg.get_value("loadout", "wheel", [])
+	return _wheel.duplicate()
+
+
+func set_wheel(slots: Array) -> void:
+	_wheel = slots.duplicate()
+	_wheel_loaded = true
+	if not _save_file:
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	if slots.is_empty():
+		if cfg.has_section_key("loadout", "wheel"):
+			cfg.erase_section_key("loadout", "wheel")
+	else:
+		cfg.set_value("loadout", "wheel", slots)
+	cfg.save(PATH)
+
+
 ## Back to defaults (sound keeps the player's pick): reset settings follow the defaults again.
 func reset() -> void:
 	for k: String in SPEC:
@@ -109,6 +142,8 @@ func reset() -> void:
 			values[k] = default_of(k)
 			_saved_keys.erase(k)
 			_write(k, false)
+	# The layout goes back to whatever the Lab says (its Controller section, default standard).
+	Pad.layout = int((Lab._overrides.get("Controller", {}) as Dictionary).get("layout", 0))
 	_apply_global()
 	_apply_player()
 
@@ -161,6 +196,8 @@ func _apply_player() -> void:
 	Pad.sens_scale = float(values["stick_sensitivity"])
 	Pad.invert_setting = bool(values["invert_stick"])
 	Pad.assist_scale = float(values["aim_assist"])
+	if _has_saved("controller_layout") and Pad.layout != int(values["controller_layout"]):
+		Pad.layout = int(values["controller_layout"])
 	var cam: Node = _player.get("camera")
 	if cam != null:
 		cam.set("fov_offset", float(values["field_of_view"]) - DEFAULT_FOV)

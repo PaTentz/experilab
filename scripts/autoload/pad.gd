@@ -1,21 +1,26 @@
 extends Node
 ## Autoload "Pad": playing with a controller (PS5 / Xbox / any SDL gamepad). Adds the gamepad
-## bindings to the input actions (two layouts), turns the right stick into look (response
+## bindings to the input actions (three layouts), turns the right stick into look (response
 ## curve, turn boost, aim assist), and does the buttons that mean different things in
-## different moments: Square/X (reload, use, hold: heal), Triangle/Y (tap: last weapon,
-## hold: weapon wheel), the D-pad picks, Options (pause), Create/View (recording mark).
-## Positions, PS names first:
-##   L stick move · R stick look · R2 fire · L2 aim/guard · L1 grapple · Cross jump
-##   movement first (default): R1 dash · Circle slide/slam · R3 melee/parry
-##   parry first:              R1 melee/parry · Circle dash · R3 slide/slam
-##   L3 sprint · Square reload/use (hold: heal) · Triangle last weapon (hold: wheel)
-##   D-pad up rifle, right shotgun, left rail, down sword · Options pause · Create mark
-##   touchpad Lab · back paddles (Edge / Elite) jump and slide
+## different moments: Square/X (tap: reload or use, hold: the selected consumable),
+## Triangle/Y (tap: last weapon, hold: the weapon wheel), Options (pause), Create (mark).
+## Built to grow: weapons live on a paged wheel (8 a page, L1/R1 flip pages), throwables
+## and consumables each have a use button and a D-pad pair that cycles them.
+## Positions, PS names first (standard layout):
+##   L stick move · R stick look · R2 fire · L2 aim/guard · L1 grapple · R1 dash · Cross jump
+##   Circle throw · R3 punch/parry · L3 slide/slam · Square reload/use (hold: consumable)
+##   Triangle last weapon (hold: wheel) · D-pad left/right throwable, up/down consumable
+##   Options pause · Create mark · touchpad Lab · back paddles (Edge / Elite) jump and slide
+## shooter classic: R1 throw, Circle slide/slam, L3 dash (Call of Duty hands).
+## wheel on L1: L1 last weapon (hold: wheel), Triangle grapple; the wheel flips pages with L2/R2.
+## Sprint (sprint mode only) has no button: push the left stick all the way forward.
+
+const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 
 @export_group("Layout")
-@export_enum("movement first", "parry first") var layout := 0:   ## which button does what on a controller. movement first: R1 dash, Circle slide, R3 punch. parry first: R1 punch, Circle dash, R3 slide
+@export_enum("standard", "shooter classic", "wheel on L1") var layout := 0:   ## which button does what on a controller. standard: R1 dash, Circle throw, L3 slide. shooter classic: R1 throw, Circle slide, L3 dash. wheel on L1: hold L1 for the weapon wheel, Triangle is the grapple
 	set(v):
-		layout = v
+		layout = clampi(v, 0, LAYOUTS.size() - 1)
 		if is_node_ready():
 			apply_layout()
 
@@ -43,7 +48,8 @@ extends Node
 
 @export_group("Buttons")
 @export var hold_time := 0.28            ## seconds you hold Square (heal, with souls rules) or Triangle (weapon wheel) for the hold action
-@export_range(0.05, 1.0) var wheel_time_scale := 0.3   ## game speed while the weapon wheel is open (0.3 = 30% speed)
+@export_range(0.05, 1.0) var wheel_time_scale := 1.0   ## game speed while the weapon wheel is open (1 = no slow-down: picking a weapon costs real time, so it can't be used as free slow motion in a fight)
+@export var auto_sprint_at := 0.92   ## sprint mode on a controller: push the left stick at least this far (and mostly forward) to sprint
 @export var steer_flick_pad := 22.0      ## how far (degrees) you flick the right stick as you slash to steer the sword's cut (the mouse has its own setting under Sword)
 
 @export_group("Rumble")
@@ -58,26 +64,56 @@ var assist_scale := 1.0
 var using_pad := false        ## the last thing you touched was a controller (prompts, assist, sword steer)
 var device := 0
 var wheel_open := false
-var wheel_pick := -1          ## weapon under the stick while the wheel is open
+var wheel_pick := -1          ## weapon under the stick while the wheel is open (-1 = none)
+var wheel_page := 0           ## which page of the wheel shows (8 weapons a page)
 var assist_target: Node       ## what the aim assist is on (tests, HUD)
 var _player: Node
 var _boost_t := 0.0
 var _use_t := -1.0            ## Square held for (-1 = up)
 var _swap_t := -1.0
 var _wheel_stick := Vector2.ZERO
+var _was_blocked := false     ## a menu (or anything that frees the mouse) was up last physics frame
 
+## Every action a controller drives. weapon_1..4 are gone from the D-pad (it cycles items now).
 const JOY_ACTIONS := ["move_left", "move_right", "move_forward", "move_back", "look_left", "look_right",
 	"look_up", "look_down", "fire", "aim", "grapple", "jump", "slide", "dash", "melee", "sprint", "lab_toggle",
-	"pad_use", "pad_swap", "pad_pause", "pad_mark", "weapon_1", "weapon_2", "weapon_3", "weapon_4"]
+	"pad_use", "pad_swap", "pad_pause", "pad_mark", "throw", "throwable_next", "throwable_prev",
+	"item_next", "item_prev", "wheel_page_next", "wheel_page_prev"]
+## Buttons that do something in the game: one pressed to close a menu is let go of before the
+## game sees it (Circle backs out of the pause menu; it must not throw a grenade as it closes).
+const GAME_BUTTONS := ["fire", "aim", "grapple", "jump", "slide", "dash", "melee", "sprint", "throw",
+	"pad_use", "pad_swap", "heal", "reload", "interact", "throwable_next", "throwable_prev", "item_next", "item_prev"]
+## Keyboard keys for the new actions (the rest live in the project's input map).
+const KEYS := {"throw": KEY_G, "throwable_next": KEY_T, "item_next": KEY_Z}
+const SLOTS := 8              ## weapons on one page of the wheel
+## Wheel slots: 0 = up, then clockwise every 45°. The four weapons sit where the D-pad had them.
+const DEFAULT_WHEEL := [0, -1, 1, -1, 3, -1, 2, -1]   # rifle up, shotgun right, sword down, rail left
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_physics_priority = -1000   # before the player reads its buttons (see _physics_process)
+	for action: String in KEYS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.2)
+		var k := InputEventKey.new()
+		k.physical_keycode = KEYS[action]
+		InputMap.action_add_event(action, k)
+	# Menus: Cross / A confirms, Circle / B goes back. This Godot ships ui_accept / ui_cancel
+	# with keys only, so without these a controller could move through menus but never pick
+	# or leave anything.
+	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var found := false
+		for e: InputEvent in InputMap.action_get_events(pair[0]):
+			found = found or (e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == pair[1])
+		if not found:
+			InputMap.action_add_event(pair[0], _btn(pair[1]))
 	apply_layout()
 
 
-## (Re)bind every gamepad event for the current layout; keyboard and mouse stay as they are.
-func apply_layout() -> void:
+## The buttons of a layout: action -> events. The wheel's page buttons replace whatever
+## those buttons do while the wheel is open (`wheel`).
+func bindings(which: int, wheel := false) -> Dictionary:
 	var b := {
 		"move_left": [_axis(JOY_AXIS_LEFT_X, -1.0)], "move_right": [_axis(JOY_AXIS_LEFT_X, 1.0)],
 		"move_forward": [_axis(JOY_AXIS_LEFT_Y, -1.0)], "move_back": [_axis(JOY_AXIS_LEFT_Y, 1.0)],
@@ -85,25 +121,52 @@ func apply_layout() -> void:
 		"look_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0)], "look_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0)],
 		"fire": [_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)], "aim": [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
 		"grapple": [_btn(JOY_BUTTON_LEFT_SHOULDER)],
+		"dash": [_btn(JOY_BUTTON_RIGHT_SHOULDER)],
 		"jump": [_btn(JOY_BUTTON_A), _btn(JOY_BUTTON_PADDLE1)],
-		"sprint": [_btn(JOY_BUTTON_LEFT_STICK)],
-		"lab_toggle": [_btn(JOY_BUTTON_TOUCHPAD)],
+		"throw": [_btn(JOY_BUTTON_B)],
+		"slide": [_btn(JOY_BUTTON_LEFT_STICK), _btn(JOY_BUTTON_PADDLE2)],
+		"melee": [_btn(JOY_BUTTON_RIGHT_STICK)],
 		"pad_use": [_btn(JOY_BUTTON_X)], "pad_swap": [_btn(JOY_BUTTON_Y)],
+		"throwable_prev": [_btn(JOY_BUTTON_DPAD_LEFT)], "throwable_next": [_btn(JOY_BUTTON_DPAD_RIGHT)],
+		"item_prev": [_btn(JOY_BUTTON_DPAD_UP)], "item_next": [_btn(JOY_BUTTON_DPAD_DOWN)],
+		"lab_toggle": [_btn(JOY_BUTTON_TOUCHPAD)],
 		"pad_pause": [_btn(JOY_BUTTON_START)], "pad_mark": [_btn(JOY_BUTTON_BACK)],
-		"weapon_1": [_btn(JOY_BUTTON_DPAD_UP)], "weapon_2": [_btn(JOY_BUTTON_DPAD_RIGHT)],
-		"weapon_3": [_btn(JOY_BUTTON_DPAD_LEFT)], "weapon_4": [_btn(JOY_BUTTON_DPAD_DOWN)],
 	}
-	if layout == 1:   # parry first
-		b["melee"] = [_btn(JOY_BUTTON_RIGHT_SHOULDER)]
-		b["dash"] = [_btn(JOY_BUTTON_B)]
-		b["slide"] = [_btn(JOY_BUTTON_RIGHT_STICK), _btn(JOY_BUTTON_PADDLE2)]
-	else:             # movement first
-		b["dash"] = [_btn(JOY_BUTTON_RIGHT_SHOULDER)]
+	if which == 1:     # shooter classic: grenade on R1 like Call of Duty, slide on Circle, dash on L3
+		b["throw"] = [_btn(JOY_BUTTON_RIGHT_SHOULDER)]
 		b["slide"] = [_btn(JOY_BUTTON_B), _btn(JOY_BUTTON_PADDLE2)]
-		b["melee"] = [_btn(JOY_BUTTON_RIGHT_STICK)]
+		b["dash"] = [_btn(JOY_BUTTON_LEFT_STICK)]
+	elif which == 2:   # wheel on L1: L1 tap = last weapon / hold = wheel (GTA hands), grapple on Triangle
+		b["pad_swap"] = [_btn(JOY_BUTTON_LEFT_SHOULDER)]
+		b["grapple"] = [_btn(JOY_BUTTON_Y)]
+	if wheel:   # the wheel is open: its page buttons stop doing their usual job
+		var flip: Array = [b["fire"][0], b["aim"][0]] if which == 2 else [_btn(JOY_BUTTON_RIGHT_SHOULDER), _btn(JOY_BUTTON_LEFT_SHOULDER)]
+		for action: String in b:
+			b[action] = (b[action] as Array).filter(func(e: InputEvent) -> bool: return not _same(e, flip[0]) and not _same(e, flip[1]))
+		b["wheel_page_next"] = [flip[0]]
+		b["wheel_page_prev"] = [flip[1]]
+	return b
+
+
+static func _same(a: InputEvent, b: InputEvent) -> bool:
+	if a is InputEventJoypadButton and b is InputEventJoypadButton:
+		return (a as InputEventJoypadButton).button_index == (b as InputEventJoypadButton).button_index
+	if a is InputEventJoypadMotion and b is InputEventJoypadMotion:
+		return (a as InputEventJoypadMotion).axis == (b as InputEventJoypadMotion).axis \
+			and signf((a as InputEventJoypadMotion).axis_value) == signf((b as InputEventJoypadMotion).axis_value)
+	return false
+
+
+## (Re)bind every gamepad event for the current layout; keyboard and mouse stay as they are.
+func apply_layout(wheel := false) -> void:
+	var b := bindings(layout, wheel)
 	for action: String in JOY_ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.2)
+		var now := InputMap.action_get_events(action).filter(func(e: InputEvent) -> bool: return e is InputEventJoypadButton or e is InputEventJoypadMotion)
+		var want: Array = b.get(action, [])
+		if now.size() == want.size() and range(now.size()).all(func(i: int) -> bool: return _same(now[i], want[i])):
+			continue   # unchanged: touching it would let go of a button you're holding (the wheel's own)
 		for e: InputEvent in InputMap.action_get_events(action):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, e)
@@ -152,13 +215,42 @@ func _toggle_pause() -> void:
 
 # ---------------------------------------------------------------- every frame
 
+## A menu is up (paused), or something freed the mouse (the Lab, a dialog): the game's
+## buttons don't count.
+func blocked() -> bool:
+	return get_tree().paused or (Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless")
+
+
+## Runs before the player each physics frame (priority -1000). The frame a menu closes, every
+## game button still held is let go of: the press that closed the menu (Circle = back, Cross =
+## confirm) mustn't also throw or jump. Holding it doesn't press it again; you press anew.
+func _physics_process(_delta: float) -> void:
+	var now := blocked()
+	if _was_blocked and not now:
+		swallow_buttons()
+	_was_blocked = now
+
+
+func swallow_buttons() -> void:
+	for action: String in GAME_BUTTONS:
+		if InputMap.has_action(action) and Input.is_action_pressed(action):
+			Input.action_release(action)
+
+
+## Sprint mode on a controller: the left stick pushed (almost) all the way, mostly forward.
+func auto_sprint() -> bool:
+	if not using_pad:
+		return false
+	var m := Input.get_vector("move_left", "move_right", "move_forward", "move_back", 0.0)
+	return m.length() >= auto_sprint_at and -m.y > absf(m.x)
+
 func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player) or not _player.is_inside_tree():
 		_bind()
 		if _player == null:
 			return
 	var real := delta / maxf(Engine.time_scale, 0.01)   # look and buttons run on real time (slow-mo, hit-stop)
-	if get_tree().paused or (Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless"):
+	if blocked():
 		_close_wheel(false)
 		_use_t = -1.0
 		_swap_t = -1.0
@@ -307,10 +399,12 @@ func _tick_buttons(dt: float) -> void:
 				gun.call("switch_to", int(gun.get("last_weapon")))
 			_close_wheel(true)
 			_swap_t = -1.0
-	# D-pad: direct picks.
-	for i in 4:
-		if Input.is_action_just_pressed("weapon_%d" % (i + 1)) and gun != null:
-			gun.call("switch_to", i)
+	# D-pad: cycles throwables (left / right) and consumables (up / down): the player's belts.
+	for pair: Array in [["throwable_next", "cycle_throwable", 1], ["throwable_prev", "cycle_throwable", -1],
+			["item_next", "cycle_item", 1], ["item_prev", "cycle_item", -1]]:
+		if Input.is_action_just_pressed(pair[0]) and _player.has_method(pair[1]):
+			_player.call(pair[1], pair[2])
+			buzz(0.15, 0.0, 0.04)
 
 
 ## Square / X: use what's in front of you, else reload.
@@ -324,43 +418,160 @@ func use() -> void:
 		gun.call("press_reload")
 
 
+# ---------------------------------------------------------------- the weapon wheel
+
+## Which weapon sits in each wheel slot (8 a page; -1 = empty). Your own arrangement
+## (pause menu > Loadout) if you made one, else DEFAULT_WHEEL; weapons you carry that have no
+## slot yet fill the first empty ones, so a new weapon always shows up.
+func wheel_slots() -> Array:
+	var slots: Array = Settings.get_wheel()
+	if slots.is_empty():
+		slots = DEFAULT_WHEEL.duplicate()
+	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
+	var owned: Array = gun.call("loadout") if gun != null else []
+	for w: int in owned:
+		if not slots.has(w):
+			var free := slots.find(-1)
+			if free < 0:
+				slots.append_array([-1, -1, -1, -1, -1, -1, -1, -1])
+				free = slots.find(-1)
+			slots[free] = w
+	return slots
+
+
+## How many pages the wheel has right now (pages with nothing you carry don't count).
+func wheel_pages() -> int:
+	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
+	var owned: Array = gun.call("loadout") if gun != null else []
+	var slots := wheel_slots()
+	var pages := 1
+	for i in slots.size():
+		if owned.has(slots[i]):
+			pages = maxi(pages, i / SLOTS + 1)
+	return pages
+
+
+## The weapon in this slot of the page showing, if you carry it (else -1).
+func wheel_weapon(slot: int) -> int:
+	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
+	var slots := wheel_slots()
+	var i := wheel_page * SLOTS + slot
+	if gun == null or i >= slots.size() or not (gun.call("loadout") as Array).has(slots[i]):
+		return -1
+	return slots[i]
+
+
 func _open_wheel() -> void:
 	wheel_open = true
 	wheel_pick = -1
 	_wheel_stick = Vector2.ZERO
-	Fx._set_slowmo(wheel_time_scale)
+	var gun: Node = _player.get("gun")
+	var slots := wheel_slots()
+	var at := slots.find(int(gun.get("weapon"))) if gun != null else -1
+	wheel_page = clampi(at / SLOTS if at >= 0 else 0, 0, wheel_pages() - 1)   # opens on the page you're holding
+	for a: String in GAME_BUTTONS:   # whatever the page buttons were doing stops now (not the wheel's own button)
+		if a == "pad_swap":
+			continue
+		if Input.is_action_pressed(a):
+			Input.action_release(a)
+	apply_layout(true)
+	Fx.set_wheel_slow(wheel_time_scale)
+	buzz(0.1, 0.0, 0.03)
 
 
 func _close_wheel(pick: bool) -> void:
 	if not wheel_open:
 		return
 	wheel_open = false
-	Fx._set_slowmo(1.0)
+	apply_layout(false)
+	Fx.set_wheel_slow(1.0)
 	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
 	if pick and wheel_pick >= 0 and gun != null:
 		gun.call("switch_to", wheel_pick)
 
 
-## The wheel: up rifle, right shotgun, left rail, down sword (same as the D-pad).
+## Wheel open: the right stick points at a slot (8 directions), L1 / R1 flip pages
+## (L2 / R2 in the wheel-on-L1 layout).
 func _tick_wheel() -> void:
-	Fx._set_slowmo(wheel_time_scale)
+	var pages := wheel_pages()
+	if pages > 1:
+		var flip := int(Input.is_action_just_pressed("wheel_page_next")) - int(Input.is_action_just_pressed("wheel_page_prev"))
+		if flip != 0:
+			wheel_page = posmod(wheel_page + flip, pages)
+			wheel_pick = -1
+			_wheel_stick = Vector2.ZERO
+			buzz(0.2, 0.0, 0.03)
 	var s := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.0)
 	if s.length() > 0.5:
 		_wheel_stick = s
-		wheel_pick = wheel_slot(s)
+		var pick := wheel_weapon(wheel_slot(s))
+		if pick != wheel_pick and pick >= 0:
+			buzz(0.08, 0.0, 0.02)
+		wheel_pick = pick
 
 
+## The slot a stick direction points at: 0 = up, then clockwise every 45°.
 static func wheel_slot(s: Vector2) -> int:
-	if absf(s.x) > absf(s.y):
-		return 1 if s.x > 0.0 else 2
-	return 0 if s.y < 0.0 else 3
+	var a := atan2(s.x, -s.y)   # 0 = up, + = clockwise (screen y is down)
+	return posmod(roundi(a / (TAU / SLOTS)), SLOTS)
+
+
+# ---------------------------------------------------------------- button names
+
+## Is this a PlayStation controller (names: Cross / Circle...) or another (A / B...)?
+func is_playstation() -> bool:
+	var n := Input.get_joy_name(device).to_lower()
+	return n.contains("ps") or n.contains("dualsense") or n.contains("playstation") or n.contains("dualshock")
+
+
+const PS_NAMES := {JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
+	JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_START: "Options", JOY_BUTTON_BACK: "Create",
+	JOY_BUTTON_TOUCHPAD: "touchpad", JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down",
+	JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right"}
+const XBOX_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_LEFT_STICK: "LS",
+	JOY_BUTTON_RIGHT_STICK: "RS", JOY_BUTTON_START: "Menu", JOY_BUTTON_BACK: "View",
+	JOY_BUTTON_TOUCHPAD: "touchpad", JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down",
+	JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right"}
+
+
+## The controller button for an action in a layout ("R1", "Circle"...; Xbox names on other
+## pads, or `ps` to force). Paddles aren't named (not every pad has them).
+func button_for(action: String, which := -1, ps := -1) -> String:
+	var playstation := is_playstation() if ps < 0 else ps == 1
+	for e: InputEvent in bindings(layout if which < 0 else which).get(action, []):
+		if e is InputEventJoypadButton:
+			var bi := (e as InputEventJoypadButton).button_index
+			var names: Dictionary = PS_NAMES if playstation else XBOX_NAMES
+			if names.has(bi):
+				return names[bi]
+		elif e is InputEventJoypadMotion:
+			var ax := (e as InputEventJoypadMotion).axis
+			if ax == JOY_AXIS_TRIGGER_RIGHT:
+				return "R2" if playstation else "RT"
+			if ax == JOY_AXIS_TRIGGER_LEFT:
+				return "L2" if playstation else "LT"
+	return ""
+
+
+## The buttons that flip wheel pages in this layout: [previous, next] ("L1", "R1"...).
+func page_buttons() -> Array:
+	var b := bindings(layout, true)
+	var names := []
+	for action: String in ["wheel_page_prev", "wheel_page_next"]:
+		var e: InputEvent = b[action][0]
+		if e is InputEventJoypadMotion:
+			var left := (e as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT
+			names.append(("L2" if left else "R2") if is_playstation() else ("LT" if left else "RT"))
+		else:
+			names.append((PS_NAMES if is_playstation() else XBOX_NAMES)[(e as InputEventJoypadButton).button_index])
+	return names
 
 
 ## On-screen name of a pad button for prompts ("square" on PlayStation, "x" elsewhere).
 func button_name(action: String) -> String:
-	var ps := Input.get_joy_name(device).to_lower().contains("ps") or Input.get_joy_name(device).to_lower().contains("dualsense") \
-		or Input.get_joy_name(device).to_lower().contains("playstation")
 	match action:
 		"interact":
-			return "square" if ps else "x"
+			return button_for("pad_use").to_lower()
 	return action

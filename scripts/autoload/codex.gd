@@ -49,6 +49,9 @@ func set_open(open: bool) -> void:
 	if open:
 		_was_paused = get_tree().paused
 		get_tree().paused = true
+		for en: Dictionary in _entries:   # the Controller page follows the layout you play with now
+			if en.get("title", "") == "Controller":
+				en["body"] = CodexData._controller_page()
 		if DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
