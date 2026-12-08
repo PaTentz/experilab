@@ -139,6 +139,12 @@ func cooldown_left() -> float:
 	return _cd
 
 
+## Where the rope ends right now: the hook flying out or coming back, or where it holds.
+## (Online: friends draw your rope to here.)
+func rope_end() -> Vector3:
+	return anchor if state == HOOKED else _head
+
+
 ## Is a punch on `enemy` right now a hook punch? (on the rope to it, or just arrived.)
 func hook_punch_ready(enemy: Node) -> bool:
 	if not hook_punch or enemy == null or enemy != _punch_target:

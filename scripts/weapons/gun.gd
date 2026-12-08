@@ -638,7 +638,7 @@ func _air_kick(dir: Vector3) -> void:
 ## `pierce` = how many targets it carries on through (a full rail charge); walls stop it.
 func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce := 0) -> void:
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * stats.max_range)
-	query.collision_mask = 1   # world + targets, not casings
+	query.collision_mask = 1 | RemotePlayer.FRIEND_LAYER   # world + targets + friends online, not casings
 	var skip: Array[RID] = [player.get_rid()]
 	var end_point := origin + dir * stats.max_range
 	var hit_target := false

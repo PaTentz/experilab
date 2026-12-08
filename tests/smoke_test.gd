@@ -787,7 +787,7 @@ func _initialize() -> void:
 		_save_file_checks()
 		_lap("saves")
 	if _want("net"):
-		_net_checks()
+		await _net_checks()
 		_lap("net")
 	if _want("leap"):
 		await _leap_checks()
@@ -5895,12 +5895,23 @@ func _net_checks() -> void:
 	_check("net: late frames: a friend keeps going only briefly (0.15 s), and a teleport jumps instead of sliding",
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
 	var N2 = load("res://scripts/autoload/net.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, true)
+	var RP = load("res://scripts/net/remote_player.gd")
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE, 2)
 	var back: Array = N2.unpack_state(bytes)
+	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7))
+	var back_rope: Array = N2.unpack_state(roped)
 	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
-	_check("net: your player's update reads back the same on the other side (27 bytes); junk is refused",
-		bytes.size() == 27 and back.size() == 6 and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
-		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == true and junk.is_empty(), [bytes.size(), back])
+	_check("net: your player's update (where, look, pose, weapon, rope end) reads back the same on the other side; junk is refused",
+		bytes.size() == 29 and back.size() == 9 and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
+		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
+		and back[6] == RP.G_CHARGE and back[7] == 2 and back[8] == null and roped.size() == 41 and back_rope[8] == Vector3(5, 6, 7) \
+		and back_rope[5] & RP.F_ROPE and junk.is_empty(), [bytes.size(), back, back_rope])
+	var pl = root.get_tree().get_first_node_in_group("player")
+	var was_sliding: bool = pl.sliding
+	pl.sliding = true
+	var pf: Array = N2.player_flags(pl)
+	pl.sliding = was_sliding
+	_check("net: your slide goes out in your update (as a slide, and low)", pf[0] & RP.F_SLIDE and pf[0] & RP.F_LOW, pf)
 	# The fake bad connection keeps reliable messages in order, even with jitter.
 	var link = load("res://scripts/net/net_link.gd").new()
 	link.lag_ms = 150
@@ -5913,13 +5924,86 @@ func _net_checks() -> void:
 	_check("net: fake lag delays messages, and reliable ones keep their order under jitter", times == sorted_times \
 		and int(times[0]) >= Time.get_ticks_msec() + 50, times.slice(0, 4))
 	link.free()
-	var r = load("res://scripts/net/remote_player.gd").new()
+	# A friend's body: hidden until their first frame; holds what they hold; crouches; slides.
+	var r = RP.new()
 	r.setup("Friend", 2)
 	root.add_child(r)
 	var hidden_first: bool = not r.visible
-	r.place(Vector3(3, 0, 4), 1.0, 0.2, false)
-	_check("net: a friend's figure stays hidden until their first position, then stands there with their name",
-		hidden_first and r.visible and r.global_position == Vector3(3, 0, 4) and r._tag.text == "Friend" and r.is_in_group("remote_players"))
+	var stand := [0.0, Vector3(3, 0, 4), 1.0, 0.2, 0, RP.F_FLOOR, 0, 1, null]
+	r.place(stand)
+	var shown: Array = r._weapons.map(func(w: Node3D) -> bool: return w.visible)
+	_check("net: a friend appears at their first position with their name, holding what they hold (a shotgun: only the shotgun)",
+		hidden_first and r.visible and r.global_position == Vector3(3, 0, 4) and r._tag.text == "Friend" \
+		and r.is_in_group("remote_players") and shown == [false, true, false, false] \
+		and r.muzzle().distance_to(r.global_position + Vector3.UP * 1.3) < 1.0, [shown, r.muzzle()])
+	for i in 40:
+		r._process(0.016)
+	var hips_up: float = r._hips.position.y
+	var crouched := stand.duplicate()
+	crouched[5] = RP.F_FLOOR | RP.F_LOW
+	r.place(crouched)
+	for i in 40:
+		r._process(0.016)
+	var hips_low: float = r._hips.position.y
+	var sliding := stand.duplicate()
+	sliding[5] = RP.F_FLOOR | RP.F_LOW | RP.F_SLIDE
+	r.place(sliding)
+	for i in 40:
+		r._process(0.016)
+	_check("net: a friend's body crouches (hips down) and leans back in a slide, like they do",
+		hips_up - hips_low > 0.2 and r._torso.rotation.x > 0.3, [hips_up, hips_low, r._torso.rotation.x])
+	var roping := stand.duplicate()
+	roping[5] = RP.F_ROPE
+	roping[8] = Vector3(3, 20, -10)
+	r.place(roping)
+	r._process(0.016)
+	_check("net: a friend's grapple rope runs from their wrist to where their hook is", r._rope.visible \
+		and absf(r._rope.global_basis.y.length() - r._wrist.global_position.distance_to(Vector3(3, 20, -10))) < 0.05)
+	# Friendly fire: their hitbox is on the friends' layer (guns see it, nothing walks into it).
+	var aloft := stand.duplicate()
+	aloft[1] = Vector3(3, 300, 4)
+	r.place(aloft)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(3, 301, 10), Vector3(3, 301, -2))   # (up in the air: nothing else in the way)
+	q.collision_mask = 1 | RP.FRIEND_LAYER
+	await root.get_tree().physics_frame
+	var ray_on: Dictionary = r.get_world_3d().direct_space_state.intersect_ray(q)
+	var layer_on: int = r._hitbox.collision_layer
+	r.set_hittable(false)
+	await root.get_tree().physics_frame
+	var ray_off: Dictionary = r.get_world_3d().direct_space_state.intersect_ray(q)
+	var off_hit = r.take_hit(10.0, Vector3(3, 1, 4))
+	_check("net: friendly fire on: your bullets find a friend; off: they pass through and nothing lands",
+		ray_on.get("collider") != null and (ray_on.get("collider") as Object).get_script() == load("res://scripts/net/remote_hitbox.gd") and layer_on == RP.FRIEND_LAYER and r._hitbox.collision_layer == 0 \
+		and ray_off.is_empty() and off_hit.damage == 0.0 and not r.is_in_group("hittable") \
+		and r._hitbox.collision_mask == 0, [ray_on.get("collider"), ray_off])
+	# The host's two switches: friendly fire, and friendly fire in boss fights.
+	var bosses: Array = root.get_tree().get_nodes_in_group("boss")   # (the test scene has one: out of the group for this)
+	for b: Node in bosses:
+		b.remove_from_group("boss")
+	var was_rules: Array = net._rules
+	net.state = net.State.JOINED
+	var verdicts := []
+	for rules: Array in [[true, true], [true, false], [false, true]]:
+		net._rules = rules
+		verdicts.append(net.friendly_fire_here())
+	var boss := Node.new()
+	boss.add_to_group("boss")
+	root.add_child(boss)
+	for rules: Array in [[true, true], [true, false]]:
+		net._rules = rules
+		verdicts.append(net.friendly_fire_here())
+	boss.free()
+	net.state = net.State.OFFLINE
+	net._rules = was_rules
+	for b: Node in bosses:
+		b.add_to_group("boss")
+	_check("net: the host's switches: friendly fire on/off, and on/off in boss fights", verdicts == [true, true, false, true, false], verdicts)
+	# A friend's move plays on their body (a sword cut), and is counted as shown.
+	net.remotes[2] = r
+	var shown_before: int = net.events_shown
+	net._show_event(2, "swing", [1, 1.0])
+	net.remotes.erase(2)
+	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.events_shown == shown_before + 1)
 	r.queue_free()
 
 

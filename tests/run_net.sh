@@ -2,6 +2,7 @@
 # Online check: two real games on this PC (headless, real time), one hosting, one joining
 # over 127.0.0.1. ~1 minute. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
+#   duel       both shoot each other: shots are seen and friendly fire lands
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
@@ -36,6 +37,16 @@ echo "$h" | grep -q "state=HOSTING" && echo "$h" | grep -qE 'seen=\{ "[^"]+": ([
 	&& echo "$j" | grep -q "state=JOINED" && echo "$j" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' && echo "$j" | grep -q "scene=Main" \
 	&& echo "$h" | grep -q "lag=150 loss=0.15" && echo "$j" | grep -q "lag=150 loss=0.15"
 check "host and joiner each see the other walking (in VERTIGO), over the fake bad connection" $? "host: $h | joiner: $j"
+
+# duel
+game host 40 --host --net-duel --net-report=16 &
+sleep 4
+game joiner 40 --join=127.0.0.1 --net-duel --net-report=12
+wait
+h=$(net host); j=$(net joiner)
+echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE "taken=[1-9]" \
+	&& echo "$j" | grep -qE "shown=[1-9]" && echo "$j" | grep -qE "taken=[1-9]"
+check "both shoot each other: each sees the other's shots and takes their hits (friendly fire on)" $? "host: $h | joiner: $j"
 
 # version
 game host 30 --host --net-report=12 &

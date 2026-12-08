@@ -82,6 +82,24 @@ func _net_launch() -> void:
 			Net.joined.connect(func() -> void: tree.create_timer(2.0).timeout.connect(func() -> void: Input.action_press("move_forward")))
 			if args.has("--host"):
 				tree.create_timer(3.0).timeout.connect(func() -> void: Input.action_press("move_forward"))
+		elif a == "--net-duel":   # the joiner backs off; then both turn to the other and shoot
+			if not args.has("--host"):
+				Net.joined.connect(func() -> void: tree.create_timer(1.5).timeout.connect(func() -> void:
+					Input.action_press("move_back")
+					tree.create_timer(1.0).timeout.connect(func() -> void: Input.action_release("move_back"))))
+			var duel := Timer.new()
+			duel.wait_time = 0.2
+			duel.autostart = true
+			tree.root.add_child.call_deferred(duel)
+			duel.timeout.connect(func() -> void:
+				var me := Players.local()
+				var them: Array = tree.get_nodes_in_group("remote_players").filter(func(r: Node) -> bool: return (r as Node3D).visible)
+				if me == null or them.is_empty() or Input.is_action_pressed("move_back"):
+					return
+				var d: Vector3 = (them[0] as Node3D).global_position + Vector3.UP * 1.0 - me.head.global_position
+				me.rotation.y = atan2(-d.x, -d.z)
+				me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+				me.gun.try_fire())
 
 
 ## Join game: one click (the host's address is built in). The line under the buttons

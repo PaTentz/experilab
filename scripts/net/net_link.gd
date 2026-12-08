@@ -107,6 +107,12 @@ func my_id() -> int:
 func send(to: int, message: Array, reliable := true) -> void:
 	if _peer == null or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
+	# Someone who just left may still have messages in the (fake-lagged) inbox: ENet has
+	# forgotten them already, so don't name them.
+	if to > 0 and _is_host and _peer.get_peer(to) == null:
+		return
+	if to < 0 and _peer.get_peer(-to) == null:
+		to = ALL
 	_peer.transfer_channel = _EVENTS if reliable else _STREAM
 	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable \
 			else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
