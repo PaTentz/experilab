@@ -700,8 +700,7 @@ func _land(c: Dictionary, onto: Dictionary, at: Vector3, damage: float) -> void:
 	Fx.shake(0.6)
 	Sfx.play("boss_land", at)
 	Fx.shockwave(at + Vector3.UP * 0.2, 8.0, Color(1.0, 0.6, 0.2))
-	var p := get_tree().get_first_node_in_group("player") as Player
-	if p != null:
+	for p: Player in Players.all():   # anyone under the container it set down
 		var lp := p.global_position
 		if (c["rect"] as Rect2).grow(0.4).has_point(Vector2(lp.x, lp.z)) and lp.y > at.y - 0.5 and lp.y < at.y + H + 0.5:
 			p.take_hit(damage, Vector3.UP, "crane")

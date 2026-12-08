@@ -263,7 +263,7 @@ func _process(delta: float) -> void:
 
 
 func _bind() -> void:
-	_player = get_tree().get_first_node_in_group("player")
+	_player = Players.local()
 	if _player == null:
 		return
 	var gun: Node = _player.get("gun")

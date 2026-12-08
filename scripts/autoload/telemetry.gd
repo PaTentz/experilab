@@ -207,7 +207,7 @@ func _sample() -> void:
 func _bind() -> void:
 	if _player != null and is_instance_valid(_player):
 		return
-	_player = get_tree().get_first_node_in_group("player")
+	_player = Players.local()
 	if _player == null:
 		return
 	_boss = get_tree().get_first_node_in_group("boss") as BossBase

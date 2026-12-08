@@ -788,7 +788,7 @@ func _sweep(final := false) -> int:
 				continue
 			var to := proj.global_position - eye
 			if to.length() <= reach + 0.5 and (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
-				proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, maxf(deflect_damage_mult, 2.0))
+				proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, maxf(deflect_damage_mult, 2.0), player)
 				n += 1
 		if n > 0:
 			Fx.hitstop(hitstop)
@@ -913,9 +913,9 @@ func _guard_shots() -> void:
 		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):
 			continue
 		if perfect:
-			proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, perfect_damage_mult)
+			proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, perfect_damage_mult, player)
 		else:
-			proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult)
+			proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult, player)
 		n += 1
 	if n > 0:
 		if perfect:

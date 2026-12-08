@@ -180,7 +180,7 @@ func _speed() -> float:
 
 
 func _player() -> Player:
-	return get_tree().get_first_node_in_group("player") as Player
+	return Players.nearest(global_position)
 
 
 func _flat_to_player() -> Vector3:

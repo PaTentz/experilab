@@ -316,8 +316,7 @@ func hit(kind: String, at: Vector3) -> void:
 
 
 func _player_node() -> Node:
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
+	_player = Players.nearest(global_position)
 	return _player
 
 
@@ -418,8 +417,7 @@ func _wake() -> void:
 # ---------------------------------------------------------------- barks
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
+	_player = Players.nearest(global_position)
 	_flinch_t = maxf(_flinch_t - delta, 0.0)
 	_tick_hits(delta)
 	_tick_idle(delta)

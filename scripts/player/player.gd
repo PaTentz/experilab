@@ -205,6 +205,14 @@ var _mantle_dir := Vector3.ZERO
 var _mantle_speed_in := 0.0
 
 
+func _enter_tree() -> void:
+	Players.join(self)
+
+
+func _exit_tree() -> void:
+	Players.leave(self)
+
+
 func _ready() -> void:
 	add_to_group("player")
 	_shape = collider.shape as CapsuleShape3D

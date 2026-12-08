@@ -49,7 +49,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player")
+		_player = Players.local()
 		if _player == null:
 			return
 		_gun = _player.get("gun")

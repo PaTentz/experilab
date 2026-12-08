@@ -118,9 +118,11 @@ func _burst(at: Vector3, real: bool) -> void:
 ## Damage the player if the blast reaches them: full in the inner half, down to half at
 ## the edge; walls between block it.
 func _hurt(at: Vector3) -> void:
-	var player := get_tree().get_first_node_in_group("player") as Player
-	if player == null:
-		return
+	for p: Player in Players.all():
+		_hurt_one(at, p)
+
+
+func _hurt_one(at: Vector3, player: Player) -> void:
 	var chest := player.global_position + Vector3.UP * 1.0
 	var d := at.distance_to(chest)
 	if d > blast_radius + 0.5:

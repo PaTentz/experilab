@@ -202,7 +202,7 @@ func finisher(at: Vector3) -> void:
 	slowmo(finisher_slowmo, finisher_time)
 	for i in 6:
 		confetti(at + Vector3(randf_range(-2.5, 2.5), randf_range(1.0, 5.0), randf_range(-2.5, 2.5)))
-	var p := get_tree().get_first_node_in_group("player")
+	var p := Players.local()
 	if p != null:
 		var cam: Node = p.get("camera")
 		if cam != null and cam.has_method("punch_fov"):

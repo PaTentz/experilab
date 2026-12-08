@@ -244,7 +244,10 @@ func _initialize() -> void:
 		if proj.global_position.distance_to(player.camera.global_position) < 2.5:
 			player.melee.punch()
 			break
-	_check("parry", parries[0] == 1 and proj.is_parried, parries[0])
+	_check("parry", parries[0] == 1 and proj.is_parried and proj.parried_by == player, [parries[0], proj.parried_by])
+	var players = load("res://scripts/player/players.gd")   # loaded, not named (see top)
+	_check("players: the one player is the local one, the nearest from anywhere, and the only one in all()", players.local() == player \
+		and players.nearest(Vector3(999, 0, -999)) == player and players.all() == [player])
 	await _hitstop_over()
 	for i in 60:
 		await physics_frame

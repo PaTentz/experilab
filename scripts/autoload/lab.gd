@@ -177,7 +177,7 @@ func _validate_property(property: Dictionary) -> void:
 func _process(delta: float) -> void:
 	# (Re)bind whenever a scene with a player appears (start, reload, scene change).
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player")
+		_player = Players.local()
 		if _player != null:
 			_bind_scene()
 			_unstick_pause()

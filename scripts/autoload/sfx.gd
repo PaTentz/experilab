@@ -374,7 +374,7 @@ func _mix_layer(buf: PackedFloat32Array, l: Dictionary) -> void:
 func _bind() -> void:
 	if is_instance_valid(_bound_player):
 		return
-	var player := get_tree().get_first_node_in_group("player") as Player
+	var player := Players.local()
 	if player == null:
 		return
 	_bound_player = player

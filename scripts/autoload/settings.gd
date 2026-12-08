@@ -62,7 +62,7 @@ func _carry_over_old_name() -> void:
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player")
+		_player = Players.local()
 		if _player != null:
 			_apply_player()
 

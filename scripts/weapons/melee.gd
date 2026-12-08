@@ -96,7 +96,7 @@ func _sweep() -> void:
 			continue
 		var to := proj.global_position - eye
 		if to.length() <= parry_reach and (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):
-			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult)
+			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
 			count += 1
 	if count > 0:
 		player.health = minf(player.health + parry_heal * count, player.max_health)

@@ -312,7 +312,7 @@ func _build_loadout(parent: Control) -> void:
 ## Put the next weapon you carry (after the one there now; then empty) into slot `i` of the
 ## first page. The weapon leaves its old slot, and what was here takes that place.
 func _cycle_slot(i: int) -> void:
-	var player := get_tree().get_first_node_in_group("player")
+	var player := Players.local()
 	if player == null:
 		return
 	var owned: Array = player.gun.loadout()
@@ -330,7 +330,7 @@ func _cycle_slot(i: int) -> void:
 
 
 func _refresh_loadout() -> void:
-	var player := get_tree().get_first_node_in_group("player")
+	var player := Players.local()
 	for i in _slot_buttons.size():
 		var w: int = Pad.wheel_weapon(i) if player != null else -1
 		_slot_buttons[i].text = Gun.WEAPON_NAMES[w] if w >= 0 and w < Gun.WEAPON_NAMES.size() else "—"

@@ -66,7 +66,7 @@ func _ready() -> void:
 
 func _setup() -> void:
 	boss = get_tree().get_first_node_in_group("boss") as BossBase
-	player = get_tree().get_first_node_in_group("player") as Player
+	player = Players.local()
 	if boss != null:
 		boss.defeated.connect(_on_boss_defeated)
 	if player != null:

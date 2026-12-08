@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	var at: Vector3 = (path[i] as Vector3).lerp(path[j], clampf(f - i, 0.0, 1.0))
 	var move: Vector3 = (path[j] as Vector3) - (path[i] as Vector3)
 	global_position = at
-	var p := get_tree().get_first_node_in_group("player") as Player
+	var p := Players.nearest(global_position)
 	var face := move
 	if p != null and _tell > 0.0:
 		face = p.global_position - at

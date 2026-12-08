@@ -297,12 +297,12 @@ func strike(i: int, time: float, damage: float) -> void:
 			return
 		_unwarn(i)
 		_bolt(t)
-		var p := get_tree().get_first_node_in_group("player") as Player
-		if player_on(i, p):
-			p.take_hit(damage, Vector3.UP, "argosy lightning")
-			if p.grapple != null and p.grapple.state == Grapple.HOOKED:
-				p.grapple.release()
-			p.launch(Vector3(p.velocity.x, 7.0, p.velocity.z)))
+		for p: Player in Players.all():
+			if player_on(i, p):
+				p.take_hit(damage, Vector3.UP, "argosy lightning")
+				if p.grapple != null and p.grapple.state == Grapple.HOOKED:
+					p.grapple.release()
+				p.launch(Vector3(p.velocity.x, 7.0, p.velocity.z)))
 
 
 ## A bolt of lightning from the sky down to `at`: a bright column, a flash on the clouds.
@@ -419,11 +419,16 @@ func _physics_process(delta: float) -> void:
 		_breach.scale = Vector3.ONE * lerpf(0.4, 1.0, k) * (1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.03))
 		_breach.visible = _breach_t > 0.0
 	_cd -= delta
-	var p := get_tree().get_first_node_in_group("player") as Player
-	if p == null or _cd > 0.0 or p.global_position.y > sea_y:
+	if _cd > 0.0:
 		return
-	# In the clouds: it burns, and throws you back up toward the nearest rock.
-	_cd = 0.5
+	for p: Player in Players.all():
+		if p.global_position.y <= sea_y:
+			_cd = 0.5
+			_cloud_burn(p)
+
+
+## In the clouds: it burns, and throws you back up toward the nearest rock.
+func _cloud_burn(p: Player) -> void:
 	burns += 1
 	var boss := get_tree().get_first_node_in_group("boss") as BossBase
 	var hurt := boss == null or not boss.health.is_dead

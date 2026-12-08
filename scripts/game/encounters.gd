@@ -77,7 +77,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
+		_player = Players.local()
 		if _player == null:
 			return
 	_prune()

@@ -199,7 +199,7 @@ func cmd_timescale(scale: float) -> void:
 
 
 func cmd_respawn() -> void:
-	var p := get_tree().get_first_node_in_group("player") as Player
+	var p := Players.local()
 	if p != null:
 		p.respawn()
 
@@ -350,7 +350,7 @@ func cmd_stale_drop() -> void:
 ## climbs to them). False if this hub has no such door.
 func cmd_goto(boss: String) -> bool:
 	var tree := get_tree()
-	var p := tree.get_first_node_in_group("player") as Player
+	var p := Players.local()
 	var door: Portal = null
 	for d: Node in tree.get_nodes_in_group("portals"):
 		if (d as Portal).title == boss.to_lower():

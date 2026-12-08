@@ -14,8 +14,8 @@ var color := Color(1.0, 0.3, 0.55)
 var label := "boss shockwave"   ## what hit the player, for the recording
 
 var radius := 0.5
-var _hit := false
-var _passed := false
+var _hit: Array[Player] = []      ## who it already hit (once each)
+var _passed: Array[Player] = []   ## who it already went past
 var _mesh: MeshInstance3D
 var _mat: StandardMaterial3D
 
@@ -49,24 +49,26 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_apply()
-	if not _hit:
-		Combat.zone_ring(global_position, radius - width * 0.5 - 0.4, radius + width * 0.5 + 0.4, global_position.y - ring_below, global_position.y + height)
-	if _hit:
+	var todo := Players.all().filter(func(p: Player) -> bool: return not _hit.has(p))
+	if todo.is_empty():
 		return
-	var player := get_tree().get_first_node_in_group("player") as Player
-	if player == null:
-		return
+	Combat.zone_ring(global_position, radius - width * 0.5 - 0.4, radius + width * 0.5 + 0.4, global_position.y - ring_below, global_position.y + height)
+	for player: Player in todo:
+		_check_player(player)
+
+
+func _check_player(player: Player) -> void:
 	var flat := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
 	var in_band := absf(flat.length() - radius) < width * 0.5 + 0.4
 	var dy := player.global_position.y - global_position.y
 	var low := dy < height and dy > -ring_below   # it rolls along ITS floor: not up in the air, not down a level
-	var rising: bool = spare_rising and (player as CharacterBody3D).velocity.y > 0.5
+	var rising: bool = spare_rising and player.velocity.y > 0.5
 	if in_band and low and not rising:
-		_hit = true
+		_hit.append(player)
 		player.take_hit(damage, Vector3(flat.x, 0.0, flat.y).normalized(), label)
-	elif not _passed and radius > flat.length() + width * 0.5 + 0.4:
-		_passed = true   # it went past you without a hit
-		Telemetry.log_event("ring_dodged", {"jumped": not (player as CharacterBody3D).is_on_floor()})
+	elif not _passed.has(player) and radius > flat.length() + width * 0.5 + 0.4:
+		_passed.append(player)   # it went past you without a hit
+		Telemetry.log_event("ring_dodged", {"jumped": not player.is_on_floor()})
 
 
 func _apply() -> void:

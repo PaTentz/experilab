@@ -50,8 +50,7 @@ func _physics_process(delta: float) -> void:
 		position = _base_pos + Vector3(sin(_t) * move_amp, 0.0, 0.0)
 	if health.is_dead:
 		return
-	if _player == null:
-		_player = get_tree().get_first_node_in_group("player") as Node3D
+	_player = Players.nearest(global_position)
 	if _player != null:
 		var d := _player.global_position - global_position
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-8.0 * delta))

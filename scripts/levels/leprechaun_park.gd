@@ -878,7 +878,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	if player == null or not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player") as Node3D
+		player = Players.local()
 		if player == null:
 			return
 		_hook_player()

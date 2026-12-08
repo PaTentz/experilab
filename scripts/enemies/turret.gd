@@ -28,7 +28,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var player := Players.nearest(global_position)
 	if player == null or not active:
 		_set_charge(0.0)
 		return

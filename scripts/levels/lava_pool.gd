@@ -20,7 +20,6 @@ var floor_body: StaticBody3D
 var surfaces: Array[MeshInstance3D] = []
 var embers: Array[GPUParticles3D] = []
 var _cd := 0.0
-var _player: Player
 
 
 func _ready() -> void:
@@ -65,7 +64,7 @@ func contains(p: Vector3) -> bool:
 ## For the HUD: 2 while you stand in the lava or hang just above it (nothing in between),
 ## else 0. (MOLTO's tiles also say 1 = heating up; this lava is always hot.)
 func danger_under_player() -> int:
-	var p := _find_player()
+	var p := Players.local()   # the HUD warning: yours
 	if p == null or not contains(p.global_position) or p.global_position.y > top + 1.5:
 		return 0
 	var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.1, p.global_position + Vector3.DOWN * 1.6)
@@ -80,20 +79,16 @@ func _physics_process(delta: float) -> void:
 		for r in rects:
 			var c := r.get_center()
 			Combat.zone_box(Vector3(c.x, top + 0.15, c.y), Vector3(r.size.x, 0.3, r.size.y))
-	var p := _find_player()
-	if p == null or _cd > 0.0 or not p.is_on_floor() or p.global_position.y > top + 0.3 or not contains(p.global_position):
+	if _cd > 0.0:
 		return
-	_cd = cooldown
-	p.take_hit(damage, Vector3.ZERO, "lava")
-	p.launch(Vector3(p.velocity.x, bounce, p.velocity.z))
-	Fx.kill_burst(p.global_position + Vector3.UP * 0.2, Color(1.0, 0.45, 0.1))
-	player_burned.emit()
-
-
-func _find_player() -> Player:
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Player
-	return _player
+	for p: Player in Players.all():   # everyone standing in it
+		if not p.is_on_floor() or p.global_position.y > top + 0.3 or not contains(p.global_position):
+			continue
+		_cd = cooldown
+		p.take_hit(damage, Vector3.ZERO, "lava")
+		p.launch(Vector3(p.velocity.x, bounce, p.velocity.z))
+		Fx.kill_burst(p.global_position + Vector3.UP * 0.2, Color(1.0, 0.45, 0.1))
+		player_burned.emit()
 
 
 ## The Lab switched the lava look: the shader or the old flat orange, embers on or off.

@@ -94,10 +94,9 @@ func _physics_process(delta: float) -> void:
 	if health.is_dead:
 		return
 	_leap_cd -= delta
-	if player == null or not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player") as Player
-		if player == null:
-			return
+	player = Players.nearest(global_position)   # whoever is closest, every frame
+	if player == null:
+		return
 	_see_t -= delta
 	if _see_t <= 0.0:
 		_see_t = 0.2

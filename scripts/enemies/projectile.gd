@@ -13,6 +13,7 @@ var velocity := Vector3.ZERO
 var damage := 10.0
 var radius := 0.3
 var is_parried := false
+var parried_by: Player      ## who sent it back (their hitmarker when it lands)
 var life := 6.0
 var source: Node3D
 var label := ""             ## what hit the player, for the recording (default: boss volley / turret)
@@ -63,8 +64,9 @@ static func _glow(c: Color) -> StandardMaterial3D:
 
 
 ## Send it back where the player is aiming.
-func parry(direction: Vector3, speed_mult: float, damage_mult: float) -> void:
+func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
 	is_parried = true
+	parried_by = by
 	velocity = direction.normalized() * velocity.length() * speed_mult
 	damage *= damage_mult
 	life = 4.0
@@ -98,15 +100,13 @@ func _physics_process(delta: float) -> void:
 					result = t.call("take_parry_hit", damage, hit_at, 2 if gold else 1)
 				else:
 					result = t.call("take_hit", damage, hit_at)
-				var player := get_tree().get_first_node_in_group("player") as Player
-				if player != null and result.damage > 0.0:
-					player.emit_signal("hit_confirmed", result)
+				if is_instance_valid(parried_by) and result.damage > 0.0:   # the hitmarker is the parrier's
+					parried_by.hit_confirmed.emit(result)
 				_explode(hit_at, 1.6)
 				return
 	else:
 		Combat.zone_sphere(to, radius)
-		var player := get_tree().get_first_node_in_group("player") as Player
-		if player != null:
+		for player: Player in Players.all():
 			var feet := player.global_position
 			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
 				player.take_hit(damage, velocity.normalized(), _source_label())
