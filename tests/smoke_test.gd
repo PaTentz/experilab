@@ -723,6 +723,9 @@ func _initialize() -> void:
 	if _want("weaponlist"):
 		await _weapon_list_checks(player)
 		_lap("weaponlist")
+	if _want("movetrace"):
+		await _move_trace_checks(player)
+		_lap("movetrace")
 	if _want("foes"):
 		await _foe_list_checks(player)
 		_lap("foes")
@@ -2039,6 +2042,233 @@ func _weapon_list_checks(player) -> void:
 
 
 # The shared item system (Item / Items): what every item gets without its own code.
+# ---------------------------------------------------------------- before/after move traces
+# Scripted dash and slam runs, recorded frame by frame (where you are, how fast, what you're
+# doing). The first run saves them (tests/golden/move_traces.json); every later run must match
+# them, so moving a move into its own script can't change how it feels. Delete the file to
+# re-record after a deliberate change. (Written against both the old and new player code.)
+
+const MT_FILE := "res://tests/golden/move_traces.json"
+const MT_ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jump", "dash", "slide", "sprint", "aim", "fire"]
+
+
+func _mt_charges(p) -> float:
+	return float(p.dash.charges) if p.get("dash") != null else float(p.dash_charges)
+
+
+func _mt_set_charges(p, v: float) -> void:
+	if p.get("dash") != null:
+		p.dash.charges = v
+	else:
+		p.dash_charges = v
+
+
+func _mt_slamming(p) -> bool:
+	return bool(p.slam.active()) if p.get("slam") != null else bool(p.slamming)
+
+
+func _mt_row(p) -> Array:
+	var r := []
+	for v in [p.global_position, p.velocity]:
+		r.append_array([snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)])
+	r.append_array([snappedf(_mt_charges(p), 0.0001), 1 if p.is_dashing() else 0, 1 if _mt_slamming(p) else 0,
+		1 if p.sliding else 0, snappedf(p.health, 0.01)])
+	return r
+
+
+## Same start every time: standing still on the trace floor under `at`, full dashes, all
+## timers settled; then lifted to `at` (still) if it's up in the air.
+func _mt_reset(p, at: Vector3) -> void:
+	if root.get_node_or_null("MoveTraceFloor") == null:   # its own floor, far from everything
+		var fl := StaticBody3D.new()
+		fl.name = "MoveTraceFloor"
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(80, 1, 80)
+		cs.shape = bs
+		fl.add_child(cs)
+		root.add_child(fl)
+		fl.global_position = Vector3(at.x, -0.5, at.z)
+	for a in MT_ACTIONS:
+		Input.action_release(a)
+	await _hitstop_over()
+	var fx = root.get_node("Fx")
+	if fx.get("_slowmo_tween") != null:
+		fx._slowmo_tween.kill()
+	fx._set_slowmo(1.0)
+	p.launch(Vector3.ZERO)
+	p.global_position = Vector3(at.x, 0.05, at.z)
+	p.velocity = Vector3.ZERO
+	p.rotation = Vector3.ZERO
+	p.head.rotation = Vector3.ZERO
+	p.health = p.max_health
+	p.reset_physics_interpolation()
+	await _frames(40)
+	p.global_position = at
+	p.velocity = Vector3.ZERO
+	p.reset_physics_interpolation()
+	_mt_set_charges(p, float(p.dash_max()) if p.has_method("dash_max") else float(p.dash.max_charges()))
+	p._slide_boost_cd = 0.0
+
+
+## Run one scenario: `steps` = [[frame, "press"/"release", action], ...], `n` frames, plus a
+## callback per frame (frame index) for anything else. Returns the frame rows.
+func _mt_run(p, at: Vector3, n: int, steps: Array, each := Callable()) -> Array:
+	await _mt_reset(p, at)
+	var rows := []
+	for f in n:
+		for s: Array in steps:
+			if s[0] == f:
+				if s[1] == "press":
+					Input.action_press(s[2])
+				else:
+					Input.action_release(s[2])
+		if each.is_valid():
+			each.call(f)
+		await physics_frame
+		rows.append(_mt_row(p))
+	for a in MT_ACTIONS:
+		Input.action_release(a)
+	return rows
+
+
+## Each scenario must show what it's for, or the comparison proves nothing.
+func _mt_sanity(t: Dictionary) -> Array:
+	var bad := []
+	var count := func(k: String, col: int) -> int:
+		var n := 0
+		for r: Array in t[k]:
+			if r[col]:
+				n += 1
+		return n
+	var min_col := func(k: String, col: int) -> float:
+		var m := 99.0
+		for r: Array in t[k]:
+			m = minf(m, float(r[col]))
+		return m
+	if min_col.call("dash_ground_twice", 6) > 0.5 or count.call("dash_ground_twice", 7) < 12:
+		bad.append("dash_ground_twice: two dashes")
+	if count.call("dash_air", 7) == 0 or count.call("dash_air", 8) > 0:
+		bad.append("dash_air: dashes, no slam")
+	for k in ["slam_plain", "slam_slide", "slam_slide_strafe", "slam_jump"]:
+		var n: int = count.call(k, 8)
+		if n == 0 or n > 20:
+			bad.append(k + ": slams and lands")
+	if count.call("slam_slide", 9) == 0 or count.call("slam_slide_strafe", 9) == 0 or count.call("slam_plain", 9) > 0:
+		bad.append("slam -> slide only when held")
+	var sd: Array = t["slam_dash_cancel"]
+	var cancelled := false
+	for i in range(1, sd.size()):
+		if sd[i - 1][8] and not sd[i][8] and sd[i][7]:
+			cancelled = true
+	if not cancelled:
+		bad.append("slam_dash_cancel: the dash ends the slam")
+	if count.call("dash_launched", 7) > 3:
+		bad.append("dash_launched: the launch ends the dash")
+	var o: Dictionary = t["outcomes"][0]
+	if float(o["perfect"][0]) != 100.0 or float(o["perfect"][1]) != 1.0 or float(o["late"][0]) >= 100.0 or float(o["souls_iframes"][0]) != 100.0 or float(o["souls_charges"]) != 1.0:
+		bad.append(["dodges", o])
+	return bad
+
+
+func _move_trace_checks(player) -> void:
+	var p = player
+	var spot := Vector3(700, 0.05, 700)
+	var high := Vector3(700, 7.0, 700)
+	var traces := {}
+	# Dash: on the ground forward, twice in a row (both charges), then recharging.
+	traces["dash_ground_twice"] = await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [5, "press", "dash"], [7, "release", "dash"], [20, "press", "dash"], [22, "release", "dash"], [26, "press", "dash"], [28, "release", "dash"]])
+	# Dash with no keys held: straight ahead. And sideways.
+	traces["dash_still"] = await _mt_run(p, spot, 40, [[3, "press", "dash"], [5, "release", "dash"]])
+	traces["dash_strafe"] = await _mt_run(p, spot, 40, [[0, "press", "move_left"], [3, "press", "dash"], [5, "release", "dash"]])
+	# In the air: jump, dash, fall; and a slam pressed during that air dash (refused).
+	traces["dash_air"] = await _mt_run(p, spot, 70, [[0, "press", "move_forward"], [2, "press", "jump"], [4, "release", "jump"], [14, "press", "dash"], [16, "release", "dash"], [16, "press", "slide"], [18, "release", "slide"]])
+	# Slam from high up: plain, then holding slide (turns the fall into a slide), then with
+	# keys held at landing, then a dash cancelling it half-way, then a jump pressed mid-slam.
+	traces["slam_plain"] = await _mt_run(p, high, 50, [[2, "press", "slide"], [4, "release", "slide"]])
+	traces["slam_slide"] = await _mt_run(p, high, 60, [[0, "press", "move_forward"], [3, "press", "slide"]])
+	traces["slam_slide_strafe"] = await _mt_run(p, high, 60, [[3, "press", "slide"], [8, "press", "move_right"]])
+	traces["slam_dash_cancel"] = await _mt_run(p, high + Vector3.UP * 6.0, 60, [[0, "press", "move_forward"], [2, "press", "slide"], [4, "release", "slide"], [8, "press", "dash"], [10, "release", "dash"]])
+	traces["slam_jump"] = await _mt_run(p, high, 50, [[2, "press", "slide"], [4, "release", "slide"], [8, "press", "jump"], [10, "release", "jump"]])
+	# A launch (jump pad) mid-dash ends the dash.
+	traces["dash_launched"] = await _mt_run(p, spot, 40, [[0, "press", "move_forward"], [3, "press", "dash"], [5, "release", "dash"]],
+		func(f: int) -> void:
+			if f == 6:
+				p.launch(Vector3(0, 9, 0)))
+	# Hits: one in the first moments of a dash (a perfect dodge: no damage, the dash back), one
+	# later in the dash (hurts), and with Souls rules one inside the dash's untouchable time.
+	var outcome := {}
+	await _mt_reset(p, spot)
+	var dodges := [0, 0]
+	var c1: Callable = func() -> void: dodges[0] += 1
+	var c2: Callable = func() -> void: dodges[1] += 1
+	p.dodged.connect(c1)
+	p.perfect_dodged.connect(c2)
+	Input.action_press("dash")
+	await _frames(2)
+	Input.action_release("dash")
+	var before_hit: float = _mt_charges(p)
+	p.take_hit(20.0, Vector3.FORWARD, "test")
+	outcome["perfect"] = [p.health, snappedf(_mt_charges(p) - before_hit, 0.01), dodges.duplicate()]
+	await _mt_reset(p, spot)
+	Input.action_press("dash")
+	await _frames(2)
+	Input.action_release("dash")
+	await _frames(int(p.perfect_dodge_window * 60.0) + 3 if "perfect_dodge_window" in p else int(p.dash.perfect_dodge_window * 60.0) + 3)
+	p.take_hit(20.0, Vector3.FORWARD, "test")
+	outcome["late"] = [p.health, dodges.duplicate()]
+	p.souls_rules = true
+	await _mt_reset(p, spot)
+	outcome["souls_charges"] = _mt_charges(p)
+	Input.action_press("dash")
+	await _frames(2)
+	Input.action_release("dash")
+	await _frames(int(p.perfect_dodge_window * 60.0) + 2 if "perfect_dodge_window" in p else int(p.dash.perfect_dodge_window * 60.0) + 2)
+	p.take_hit(20.0, Vector3.FORWARD, "test")
+	outcome["souls_iframes"] = [p.health, dodges.duplicate()]
+	p.souls_rules = false
+	p.dodged.disconnect(c1)
+	p.perfect_dodged.disconnect(c2)
+	await _mt_reset(p, spot)
+	root.get_node("MoveTraceFloor").queue_free()
+	traces["outcomes"] = [outcome]
+	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
+	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges)", sane.is_empty(), sane)
+	# Compare with the saved run (or save this one).
+	var now_json := JSON.stringify(traces)
+	if not FileAccess.file_exists(MT_FILE):
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/golden"))
+		var f := FileAccess.open(MT_FILE, FileAccess.WRITE)
+		f.store_string(now_json)
+		f.close()
+		_check("move traces: recorded (first run; later runs compare against these)", true, traces.keys())
+		return
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MT_FILE))
+	var now: Dictionary = JSON.parse_string(now_json)   # (through JSON too, so numbers compare alike)
+	var diffs := []
+	for k: String in saved:
+		var a: Array = saved[k]
+		var b: Array = now.get(k, [])
+		if a.size() != b.size():
+			diffs.append([k, "frames", a.size(), b.size()])
+			continue
+		for i in a.size():
+			if str(a[i]) != str(b[i]):
+				var worst := 0.0
+				if a[i] is Array and b[i] is Array and (a[i] as Array).size() == (b[i] as Array).size():
+					for j in (a[i] as Array).size():
+						if a[i][j] is float and b[i][j] is float:
+							worst = maxf(worst, absf(a[i][j] - b[i][j]))
+						elif str(a[i][j]) != str(b[i][j]):
+							worst = 999.0
+				else:
+					worst = 999.0
+				if worst > 0.002:
+					diffs.append([k, i, a[i], b[i]])
+					break
+	_check("move traces: dash and slam move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+
+
 # The shared small-enemy list (Foes / FoeDef): every kind keeps the same contract, so the
 # online copies, the encounter director and the Lab need nothing per kind.
 func _foe_list_checks(_player) -> void:
