@@ -150,7 +150,7 @@ func _draw_zones(p: Player) -> void:
 				_sector(c, z["f"], z["r"], z["dot"], z["h"], col)
 	# You: most checks use your feet, shots use a body this wide.
 	var feet := p.global_position + Vector3.UP * 0.03
-	var dodge := float(p._iframes) > 0.0 or bool(p.invulnerable)
+	var dodge := float(p.dash._iframes) > 0.0 or bool(p.invulnerable)
 	var you := Color(0.6, 0.6, 0.6) if dodge else Color(0.3, 1.0, 0.45)
 	_circle(feet, Projectile.PLAYER_RADIUS, you)
 	DebugDraw3D.draw_line(feet - Vector3.RIGHT * 0.15, feet + Vector3.RIGHT * 0.15, you)

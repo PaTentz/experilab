@@ -318,9 +318,9 @@ func _pick_move() -> String:
 		var h := _hooked_enemy()
 		if h != null and Combat.is_alive(h):
 			return "grapple" if Combat.surface_distance(h, player.camera.global_position) <= reach + 0.5 else "grapple_wait"
-	if plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(plunge_pitch) and player._can_slam():
+	if plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(plunge_pitch) and player.slam.can_slam():
 		return "plunge"
-	if dash_slash and (player.is_dashing() or player._since_dash <= player.dash_time + dash_slash_grace):
+	if dash_slash and (player.is_dashing() or player.dash._since <= player.dash.dash_time + dash_slash_grace):
 		return "dash"
 	if slide_sweep and player.sliding:
 		return "sweep"
@@ -418,7 +418,7 @@ func _physics_process(delta: float) -> void:
 	_track_flick(delta)
 	if _riposte_t <= 0.0:
 		riposte_ready = false
-	if _plunging and not player.slamming:   # the dive was cut short (a dash, a hook): no landing hit
+	if _plunging and not player.slam.active():   # the dive was cut short (a dash, a hook): no landing hit
 		_plunging = false
 	if not in_hand():
 		_drop_guard()
@@ -537,7 +537,7 @@ func slash() -> void:
 	_clang_checked = false
 	_power = power()
 	if move == "dash":   # slashing as the dash starts: it's the dash's speed you hit with
-		_power = maxf(_power, power_at(player.dash_speed))
+		_power = maxf(_power, power_at(player.dash.dash_speed))
 	_swing_heat = clampf((_power - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
 	# A cut that starts far from where the blade is (the other side, above...) gets a moment to
 	# get there, smeared, instead of jumping; one that starts near it (the cocked rest) is instant.
@@ -577,7 +577,7 @@ func _start_plunge() -> void:
 	_hits_this = 0
 	_power = power()
 	_trail_pts.clear()
-	player._start_slam()
+	player.slam.start()
 	player.camera.add_trauma(0.08)
 	# Raise it overhead, then drive it point-down for the dive.
 	_act([[0.0, _cur_hand(), _cur_dir()], [0.08, PLUNGE_RAISE_POS, PLUNGE_RAISE_DIR], [0.17, PLUNGE_POS, PLUNGE_DIR]],
@@ -598,7 +598,7 @@ func _on_slammed(fall: float) -> void:
 		Vector3(-5.0, 0.0, 0.0), false, true)
 	var at := player.global_position
 	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
-	_power = power_at(fall) if count_speed_once else clampf(fall / maxf(player.slam_speed, 1.0), 0.5, 1.5)
+	_power = power_at(fall) if count_speed_once else clampf(fall / maxf(player.slam.slam_speed, 1.0), 0.5, 1.5)
 	for t: Node in Combat.hittables(get_tree()):
 		if not Combat.can_hurt(t) or Combat.surface_distance(t, at) > plunge_radius:
 			continue

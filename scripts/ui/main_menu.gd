@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down. `--net-items` throws an explosive and drinks a heal, by turns.
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down. `--net-items` throws an explosive (with a dash and a slam) and drinks a heal, by turns.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -114,6 +114,10 @@ func _net_launch() -> void:
 				if turn[0] % 2 == 1:
 					me.head.rotation.x = 0.9
 					me.items.get_item(&"explosive").use(true)
+					me.dash.start(Vector3.ZERO, Vector3.ZERO)   # (and a dash: the host hears it)
+					me.global_position += Vector3.UP * 4.0   # (and from up there, a slam: the host sees it land)
+					me.velocity = Vector3.ZERO
+					me.slam.start()
 				else:
 					me.souls_rules = true   # (the heal flask is a Souls-rules item)
 					me.health = me.max_health * 0.5

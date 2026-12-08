@@ -1,9 +1,9 @@
 class_name Player
 extends CharacterBody3D
 ## Fast first-person controller: run, jump, slide (keeps and builds momentum
-## downhill), dash (charges, works in the air), wall-run, wall-kick,
-## quake-style air control, bunny-hop grace.
-## Camera effects live in CameraRig; the weapon lives in Gun.
+## downhill), wall-run, wall-kick, mantle, quake-style air control, bunny-hop grace.
+## Moves with their own script (the dash, the slam: scripts/abilities/) run from here
+## through `abilities`. Camera effects live in CameraRig; the weapon lives in Gun.
 
 signal dashed
 signal jumped
@@ -57,20 +57,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var crouch_enabled := true      ## the crouch key crouches when you're slow (when fast it slides, in the air it slams)
 @export var crouch_speed := 3.5        ## how fast you move while crouched, in m/s (keep it below the slide start speed)
 
-@export_group("Dash")
-@export var dash_speed := 26.0   ## how fast a dash moves you, in m/s
-@export var dash_time := 0.13   ## how long a dash lasts, in seconds
-@export var dash_exit_speed := 15.0   ## the speed you keep when a dash ends, in m/s
-@export var dash_charges_max := 2   ## how many dashes you can do in a row before waiting
-@export var dash_recharge := 1.2   ## seconds for one dash to come back
-
-@export_group("Perfect Dodge")
-@export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, time slows down, and you get the dash back
-@export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count for a perfect dodge (smaller = harder)
-@export var perfect_dodge_slowmo := 0.3      ## game speed during the perfect-dodge slow motion (0.3 = 30% speed)
-@export var perfect_dodge_time := 0.7        ## how long the slow motion lasts, in real seconds (it then eases back to normal)
-@export var perfect_dodge_refund := true     ## a perfect dodge gives back the dash you used
-
 @export_group("Wall")
 @export var wallrun_min_speed := 7.0   ## you need to be moving at least this fast (m/s) to run along a wall
 @export var wallrun_max_time := 1.4   ## the longest you can stay on a wall, in seconds
@@ -88,16 +74,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var mantle_nod_deg := 7.0        ## how far the camera looks down as you grab the ledge, in degrees
 @export var mantle_roll_deg := 6.0       ## how far the camera rolls during a climb, in degrees (alternating sides, like hand over hand)
 
-@export_group("Slam")
-@export var slam_enabled := true          ## press the slide key in mid-air to slam down
-@export var slam_min_height := 1.2       ## you must be at least this high (metres) to slam
-@export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
-@export var slam_keep_horizontal := 0.25 ## how much of your sideways speed you keep when a slam starts (0.25 = 25%)
-@export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
-@export var slam_damage := 50.0   ## how much damage the slam does
-@export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
-@export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
-
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
@@ -108,9 +84,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 
 @export_group("Souls rules")
 @export var souls_rules := false        ## an experiment: no health regen, a few heals you drink (the heal flask: its own Lab section), and one slower dash that makes you briefly untouchable
-@export_range(1, 4) var souls_dash_charges := 1   ## with souls rules: how many dashes you can do in a row
-@export var souls_dash_recharge := 1.0  ## with souls rules: seconds for one dash to come back
-@export var dash_iframes := 0.2         ## with souls rules: seconds at the start of a dash during which hits pass through you
 
 @export_group("Body")
 @export var stand_height := 1.8   ## how tall you are standing, in metres
@@ -137,6 +110,9 @@ var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var items: Items   ## built in _ready: your belts (G throws an explosive, X drinks a heal...)
+var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
+var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
+var slam: Slam
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
@@ -157,28 +133,17 @@ var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var wallrunning := false
 var wall_normal := Vector3.ZERO
-var dash_charges := 0.0
-var dash_flash := 0.0           ## 1.0 right after a dash, fades to 0
-var pre_dash_speed := 0.0
 var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 var mantling := false
-var slamming := false
-var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
-var _iframes := 0.0
-var _since_dash := 99.0        ## game seconds since the last dash started (perfect dodge window)
-var _dodge_refunded := false   ## one refund per dash, however many hits it slips
 
 var _since_sprint := 99.0
 var _sprint_latched := false
 
 var _shape: CapsuleShape3D
 var _spawn: Transform3D
-var _dash_timer := 0.0
-var _slam_extra := 0.0          ## a slam off the rope dives faster (more shockwave)
-var _dash_dir := Vector3.ZERO
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _air_jump_ready := false   ## the jump you haven't used since you left the ground
@@ -216,7 +181,6 @@ func _ready() -> void:
 	add_to_group("player")
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
-	dash_charges = float(dash_max())
 	health = max_health
 	grapple = Grapple.new()
 	grapple.name = "Grapple"
@@ -236,6 +200,11 @@ func _ready() -> void:
 	items.name = "Items"
 	items.player = self
 	add_child(items)
+	abilities = Abilities.new(self)
+	abilities.name = "Abilities"
+	add_child(abilities)
+	dash = abilities.get_ability(&"dash") as Dash
+	slam = abilities.get_ability(&"slam") as Slam
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -294,6 +263,7 @@ func _physics_process(delta: float) -> void:
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 
 	_tick_timers(delta, on_floor)
+	abilities.tick(delta, on_floor)
 	if on_floor and not _was_on_floor:
 		_on_land()
 		hvel = Vector3(velocity.x, 0.0, velocity.z)
@@ -301,28 +271,19 @@ func _physics_process(delta: float) -> void:
 	if mantling:
 		_mantle_move(delta)
 		return
-	if not on_floor and Input.is_action_just_pressed("slide") and _can_slam():
-		_start_slam()
-	if not on_floor and not slamming and not is_dashing() and _try_mantle(wish):
+	abilities.start(Ability.Phase.EARLY, on_floor, hvel, wish)   # (the slam)
+	if not on_floor and not abilities.any_active() and _try_mantle(wish):
 		return
 
 	_update_sprint(input, delta)
-	var dash_pressed := Input.is_action_just_pressed("dash") \
-		or (not sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
-	if dash_pressed and dash_charges >= 1.0 and not is_dashing() and not is_using_item():
-		if grapple.is_pulling() and grapple.rope_dash:   # on the rope: a burst along the swing, rope stays on
-			dash_charges -= 1.0
-			grapple.do_rope_dash()
-			dash_flash = 1.0
-			dashed.emit()
-		else:
-			_start_dash(hvel, wish)
+	abilities.start(Ability.Phase.LATE, on_floor, hvel, wish)   # (the dash)
 
 	if grapple.is_pulling() and Input.is_action_just_pressed("jump"):
 		grapple.jump_release()
 		_jump_buffer = 0.0   # that press was the rope jump, not your saved one
-	if is_dashing():
-		hvel = _dash_move(delta)
+	var driver := abilities.driver()
+	if driver != null:   # (dashing)
+		hvel = driver.drive(delta, hvel, wish)
 	elif grapple.is_pulling():
 		_launch_t = maxf(_launch_t, 0.05)   # being reeled in counts as airborne (no ground friction)
 		hvel = grapple.pull(delta, wish)
@@ -349,7 +310,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	var eye := eye_slide if is_low() else eye_stand
 	head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
-	dash_flash = maxf(dash_flash - delta * 4.0, 0.0)
+	abilities.frame(delta)
 
 
 # ---------------------------------------------------------------- movement
@@ -368,7 +329,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer = jump_buffer_time
 	if _jump_rising:
-		if velocity.y <= 0.0 or slamming or mantling:
+		if velocity.y <= 0.0 or abilities.stops_jumps() or mantling:
 			_jump_rising = false
 		elif variable_jump and not Input.is_action_pressed("jump"):
 			velocity.y *= jump_cut
@@ -377,58 +338,16 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
 	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
 	_since_hurt += delta
-	_iframes = maxf(_iframes - delta, 0.0)
-	_since_dash += delta
 	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
-	dash_charges = minf(dash_charges + delta / dash_recharge_time(), float(dash_max()))
-
-
-func _start_dash(hvel: Vector3, wish: Vector3) -> void:
-	slamming = false
-	grapple.release()
-	dash_charges -= 1.0
-	_dash_timer = dash_time
-	pre_dash_speed = hvel.length()
-	wallrunning = false
-	if wish != Vector3.ZERO:
-		_dash_dir = wish
-	else:
-		var f := -global_basis.z
-		f.y = 0.0
-		_dash_dir = f.normalized()
-	dash_flash = 1.0
-	_since_dash = 0.0
-	_dodge_refunded = false
-	if souls_rules:
-		_iframes = dash_iframes
-	camera.punch_fov(8.0)
-	camera.add_trauma(0.25)
-	dashed.emit()
 
 
 # ---------------------------------------------------------------- souls rules
-
-func dash_max() -> int:
-	return souls_dash_charges if souls_rules else dash_charges_max
-
-
-func dash_recharge_time() -> float:
-	return souls_dash_recharge if souls_rules else dash_recharge
-
 
 ## Using an item that takes time (drinking a heal): slowed, can't shoot or dash. Bosses that
 ## punish heals read this.
 func is_using_item() -> bool:
 	return items != null and items.busy() != null
-
-
-func _dash_move(delta: float) -> Vector3:
-	_dash_timer -= delta
-	velocity.y = 0.0
-	if _dash_timer <= 0.0:
-		return _dash_dir * maxf(dash_exit_speed, pre_dash_speed)
-	return _dash_dir * dash_speed
 
 
 func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
@@ -481,9 +400,9 @@ func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 
 
 func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> Vector3:
-	if slamming:
-		velocity.y = -(slam_speed + _slam_extra)
-		return hvel
+	var faller := abilities.faller()
+	if faller != null:   # (slamming)
+		return faller.fall(delta, hvel)
 	var along := hvel - wall_n * hvel.dot(wall_n)
 	var can_run := wall_n != Vector3.ZERO and wish != Vector3.ZERO and _wallrun_cd <= 0.0 \
 		and _wallrun_time < wallrun_max_time and along.length() > wallrun_min_speed
@@ -538,7 +457,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vecto
 		_jump_buffer = 0.0
 		camera.punch_fov(4.0)
 		camera.add_trauma(0.15)
-	elif saved_air_jump and _air_jump_ready and not mantling and not slamming:
+	elif saved_air_jump and _air_jump_ready and not mantling and not abilities.stops_jumps():
 		# You never jumped since leaving the ground: that jump is still yours.
 		velocity.y = maxf(velocity.y, jump_velocity)
 		_air_jump_ready = false
@@ -546,7 +465,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vecto
 		_jump_rising = Input.is_action_pressed("jump")
 		jumped.emit()
 		air_jumped.emit()
-	elif double_jump and _double_ready and not mantling and not slamming:
+	elif double_jump and _double_ready and not mantling and not abilities.stops_jumps():
 		# Second jump in the air: a fresh push up, and it turns you toward the keys you hold.
 		velocity.y = maxf(velocity.y, double_jump_velocity)
 		if wish != Vector3.ZERO:
@@ -562,8 +481,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vecto
 
 func _on_land() -> void:
 	var fall := -_air_vy
-	if slamming:
-		_slam_land(fall)
+	abilities.landed(fall)   # (a slam's shockwave)
 	camera.land_impulse(fall)
 	if fall > 9.0:
 		land_dust.restart()
@@ -650,11 +568,7 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if invulnerable or mantling or health <= 0.0:
 		return
-	if in_perfect_window() and source != "lava":   # the floor isn't an attack you can read
-		_perfect_dodge()
-		return
-	if _iframes > 0.0:   # Souls rules: dodged through it
-		dodged.emit()
+	if abilities.evades(source):   # (a dash: a perfect dodge, or Souls rules' untouchable start)
 		return
 	if sword != null:   # the sword's guard takes some (or, timed perfectly, all) of it
 		amount = sword.guard_hit(amount, from_dir, source)
@@ -676,22 +590,6 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 			respawn()
 
 
-## True in the first moments of a dash, when a hit becomes a perfect dodge.
-func in_perfect_window() -> bool:
-	return perfect_dodge and _since_dash <= perfect_dodge_window
-
-
-## Dashed into it at the last moment: no damage, time slows, the dash comes back.
-func _perfect_dodge() -> void:
-	if perfect_dodge_refund and not _dodge_refunded:
-		_dodge_refunded = true
-		dash_charges = minf(dash_charges + 1.0, float(dash_max()))
-	Fx.slowmo(perfect_dodge_slowmo, perfect_dodge_time)
-	camera.punch_fov(-6.0)
-	dodged.emit()
-	perfect_dodged.emit()
-
-
 ## Give back the jumps you have in the air (the saved air jump and the double jump): the
 ## grapple's release and updrafts use it, so you're never stranded up there.
 func refresh_air() -> void:
@@ -703,67 +601,8 @@ func refresh_air() -> void:
 func launch(v: Vector3) -> void:
 	velocity = v
 	_launch_t = 0.15
-	slamming = false
+	abilities.cancel_all()   # (a slam or a dash ends)
 	end_slide()
-	_dash_timer = 0.0
-
-
-# ---------------------------------------------------------------- ground slam
-
-func _can_slam() -> bool:
-	if not slam_enabled or slamming or is_dashing():
-		return false
-	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * slam_min_height)
-	q.collision_mask = 1
-	q.exclude = [get_rid()]
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
-
-
-func _start_slam() -> void:
-	slamming = true
-	var keep := slam_keep_horizontal
-	_slam_extra = 0.0
-	if grapple.is_pulling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
-		keep = maxf(keep, 0.5)
-		_slam_extra = minf(velocity.length() * 0.4, 16.0)
-	grapple.release()
-	wallrunning = false
-	velocity.x *= keep
-	velocity.z *= keep
-	velocity.y = -(slam_speed + _slam_extra)
-	camera.punch_fov(-4.0)
-	camera.add_trauma(0.1)
-
-
-## Landing from a slam: shockwave damage, and fall speed -> slide speed if slide is held.
-func _slam_land(fall: float) -> void:
-	slamming = false
-	last_slam_frame = Engine.get_physics_frames()
-	var at := global_position
-	var power := clampf(fall / slam_speed, 0.5, 1.5)
-	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
-	Fx.shake(0.35 * power)
-	camera.land_impulse(fall * 0.6)
-	for t: Node in Combat.hittables(get_tree()):
-		var d := maxf(Combat.surface_distance(t, at), 0.0)
-		if d <= slam_radius and Combat.can_hurt(t):
-			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
-			var result := Combat.strike(t, &"slam", dmg, Combat.closest_point(t, at))
-			if result.damage > 0.0:
-				hit_confirmed.emit(result)
-	if Input.is_action_pressed("slide"):
-		var dir := Vector3(velocity.x, 0.0, velocity.z)
-		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		if input != Vector2.ZERO:
-			dir = global_basis * Vector3(input.x, 0.0, input.y)
-		elif dir.length_squared() < 1.0:
-			dir = -global_basis.z
-		dir.y = 0.0
-		var carry := minf(maxf(dir.length(), fall * slam_slide_ratio), slam_slide_max)
-		dir = dir.normalized() * carry
-		velocity.x = dir.x
-		velocity.z = dir.z
-	slammed.emit(fall)
 
 
 # ---------------------------------------------------------------- mantle
@@ -842,7 +681,7 @@ func can_fire() -> bool:
 
 
 func is_dashing() -> bool:
-	return _dash_timer > 0.0
+	return dash != null and dash.active()
 
 
 ## Out of it: no health left (online in a fight together: down, a friend can bring you back).
@@ -856,9 +695,7 @@ func get_horizontal_speed() -> float:
 
 func respawn() -> void:
 	health = max_health
-	_since_dash = 99.0
-	_dash_timer = 0.0   # a dash in progress doesn't carry over the respawn
-	slamming = false
+	abilities.reset_all()
 	mantling = false
 	if items != null:
 		items.refill_all()

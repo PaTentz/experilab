@@ -115,7 +115,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	if health.is_dead:
 		return HitResult.new()
 	aggro = true
-	var slam := player != null and int(player.get("last_slam_frame")) == Engine.get_physics_frames()
+	var slam: bool = player != null and player.slam.last_slam_frame == Engine.get_physics_frames()
 	if slam:
 		var r := super.take_hit(amount * slam_mult, at)
 		state = S.STAGGER

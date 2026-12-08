@@ -1273,7 +1273,7 @@ func _hit(amount: float, at: Vector3) -> HitResult:
 		return r
 	var lp := (global_transform.affine_inverse() * at) / size
 	var p := hitter()
-	var slam: bool = Combat.slamming or (p != null and p.last_slam_frame == Engine.get_physics_frames())   # (a friend's slam: their hit says so)
+	var slam: bool = Combat.slamming or (p != null and p.slam.last_slam_frame == Engine.get_physics_frames())   # (a friend's slam: their hit says so)
 	var melee := _melee_incoming
 	var m := hide_mult
 	var part := "hide"

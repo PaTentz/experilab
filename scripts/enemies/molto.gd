@@ -312,7 +312,7 @@ func _check_top() -> void:
 	var p := _player()
 	if p == null or not p.is_on_floor() or not _on_top(p):
 		return
-	if p.slamming:   # a slam landing resolves on the player's next tick: let it
+	if p.slam.active():   # a slam landing resolves on the player's next tick: let it
 		return
 	_burp_cd = 0.8
 	var out := Vector3(p.global_position.x - global_position.x, 0.0, p.global_position.z - global_position.z)

@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 
 	# FOV: sustained speed only (dash burst ignored) + eased punch
 	var spd := player.get_horizontal_speed()
-	var fov_src := player.pre_dash_speed if player.is_dashing() else spd
+	var fov_src := player.dash.pre_dash_speed if player.is_dashing() else spd
 	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-5.0 * delta))
 	var target_fov := base_fov + fov_offset + clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov)
 	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))

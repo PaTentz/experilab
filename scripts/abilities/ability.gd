@@ -1,0 +1,91 @@
+class_name Ability
+extends Node
+## One move of yours (scripts/abilities/): the dash, the slam... Abilities (on the player)
+## runs every one inside the player's physics step, in a fixed order; each hook below is one
+## point of that step, so a new move plugs in without the player naming it.
+## A new move = a script extending this (set id, title, lab_section in _init, its knobs as
+## @exports, the hooks it needs) and a line at the END of Abilities.KINDS. Its knobs get
+## their own Lab section; friends see it through net_event -> show_remote.
+
+## (Online) Something friends should see: their game calls this kind's show_remote with it.
+signal net_event(kind: String, args: Array)
+
+## When it may start in the step: EARLY = before ledge grabs (the slam), LATE = after
+## sprinting is decided, right before you move (the dash).
+enum Phase { EARLY, LATE }
+
+var id := &""             ## stable: sent online and written in recordings. Never reuse one.
+var title := ""           ## its name
+var lab_section := ""     ## its section in the Lab
+var lab_tab := "Player"   ## the Lab tab that section sits in
+var phase := Phase.LATE
+var player: Player
+
+
+## Doing it right now.
+func active() -> bool:
+	return false
+
+
+## Every step, first: timers and recharges.
+func tick(_delta: float, _on_floor: bool) -> void:
+	pass
+
+
+## Every drawn frame (looks only: flashes that fade).
+func frame(_delta: float) -> void:
+	pass
+
+
+## At its phase: start if its key was pressed and it's allowed.
+func try_start(_on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
+	pass
+
+
+## While true, it moves you instead of running and air control (the player calls drive).
+func drives() -> bool:
+	return false
+
+
+## Your flat velocity this step while it drives.
+func drive(_delta: float, hvel: Vector3, _wish: Vector3) -> Vector3:
+	return hvel
+
+
+## While true, in the air it sets your fall instead of air control and wall-runs (fall).
+func holds_fall() -> bool:
+	return false
+
+
+func fall(_delta: float, hvel: Vector3) -> Vector3:
+	return hvel
+
+
+## While true: no air jumps, and a rising jump can't be cut short.
+func stops_jumps() -> bool:
+	return false
+
+
+## You just landed (fall = how fast you came down).
+func landed(_fall: float) -> void:
+	pass
+
+
+## A hit is about to land: true = it misses you (a dodge). `source` says what it is.
+func evades(_source: String) -> bool:
+	return false
+
+
+## Something ended it (a jump pad's launch, another move).
+func cancel() -> void:
+	pass
+
+
+## A respawn: as if it never happened.
+func reset() -> void:
+	cancel()
+
+
+## (Online, a friend's screen) Show what net_event said, on their stand-in `r` at `at`.
+func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
+	pass

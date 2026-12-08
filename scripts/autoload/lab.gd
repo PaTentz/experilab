@@ -87,6 +87,8 @@ var _console_open := false
 ## name -> { "objects": Array, "props": Array[Dictionary] (property infos, groups included) }
 var _sections := {}
 var _section_order: Array[String] = []
+var _section_tab := {}                ## section -> its tab, for sections a system adds (abilities, enemy kinds)
+var _fight_sections: Array[String] = []   ## sections a system marked as changing the fight (abilities, items)
 ## object instance id -> { prop: original value }  (per object: targets differ from each other)
 var _orig := {}
 ## section -> { prop: value }  - the tuning that differs from the scene defaults
@@ -250,6 +252,9 @@ func _bind_scene() -> void:
 
 	var p := _player
 	_add_section("Player", [p])
+	if p.abilities != null:   # every move with its own script: its own section (the dash, the slam...)
+		for a: Ability in p.abilities.all():
+			_add_section(a.lab_section, [a], a.lab_tab, true)
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:
@@ -264,7 +269,7 @@ func _bind_scene() -> void:
 	_add_section("Grapple", [p.grapple])
 	if p.items != null:   # every item: its own section (the explosive, the heal flask...)
 		for it: Item in p.items.all():
-			_add_section(it.lab_section, [it])
+			_add_section(it.lab_section, [it], "", true)
 	_add_section("Controller", [Pad])
 	var targets := get_tree().get_nodes_in_group("targets")
 	_add_section("Targets", targets)
@@ -275,11 +280,11 @@ func _bind_scene() -> void:
 			healths.append(h)
 	_add_section("Target Health", healths)
 	for d in Foes.all():   # every enemy kind: its own section (live ones + the encounter stand-in)
-		_add_section(d.lab_section, _enemies(d.id + "s"))
+		_add_section(d.lab_section, _enemies(d.id + "s"), d.lab_tab)
 	for d in Foes.all():   # ...then the groups they come in (hunter packs)
 		if d.group_script != null and d.group_lab_section != "":
 			var g := d.make_group()
-			_add_section(d.group_lab_section, _enemies(str(g.get("kind")) + "s"))
+			_add_section(d.group_lab_section, _enemies(str(g.get("kind")) + "s"), d.lab_tab)
 			g.free()
 	_add_section("Reading you", [p.threat])
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
@@ -338,10 +343,16 @@ func adopt(template: Object, obj: Object) -> void:
 		_sections[section]["objects"] = objs
 
 
-func _add_section(section: String, objects: Array) -> void:
+## `tab`: the Lab tab it sits in (empty: TAB_OF, else a tab of its own). `fight`: changing it
+## changes the fight itself (a run with it changed sets no best time).
+func _add_section(section: String, objects: Array, tab := "", fight := false) -> void:
 	var objs := objects.filter(func(o: Variant) -> bool: return o != null and is_instance_valid(o))
 	if objs.is_empty():
 		return
+	if tab != "":
+		_section_tab[section] = tab
+	if fight and not _fight_sections.has(section):
+		_fight_sections.append(section)
 	# Godot lists a derived script's properties before its base script's; flip the script
 	# blocks so shared settings (e.g. every boss's Body / Rhythm / Stun) come first.
 	var cur: Array = []
@@ -641,6 +652,27 @@ const MOVED := {
 	"Encounters/mortars": "Mortars/encounters_on",
 	"Encounters/hunters": "Hunters/encounters_on",
 	"Encounters/turrets": "Turrets/encounters_on",
+	"Player/dash_speed": "Dash/dash_speed",
+	"Player/dash_time": "Dash/dash_time",
+	"Player/dash_exit_speed": "Dash/dash_exit_speed",
+	"Player/dash_charges_max": "Dash/dash_charges_max",
+	"Player/dash_recharge": "Dash/dash_recharge",
+	"Player/perfect_dodge": "Dash/perfect_dodge",
+	"Player/perfect_dodge_window": "Dash/perfect_dodge_window",
+	"Player/perfect_dodge_slowmo": "Dash/perfect_dodge_slowmo",
+	"Player/perfect_dodge_time": "Dash/perfect_dodge_time",
+	"Player/perfect_dodge_refund": "Dash/perfect_dodge_refund",
+	"Player/souls_dash_charges": "Dash/souls_dash_charges",
+	"Player/souls_dash_recharge": "Dash/souls_dash_recharge",
+	"Player/dash_iframes": "Dash/dash_iframes",
+	"Player/slam_enabled": "Slam/slam_enabled",
+	"Player/slam_min_height": "Slam/slam_min_height",
+	"Player/slam_speed": "Slam/slam_speed",
+	"Player/slam_keep_horizontal": "Slam/slam_keep_horizontal",
+	"Player/slam_radius": "Slam/slam_radius",
+	"Player/slam_damage": "Slam/slam_damage",
+	"Player/slam_slide_ratio": "Slam/slam_slide_ratio",
+	"Player/slam_slide_max": "Slam/slam_slide_max",
 }
 
 
@@ -1009,7 +1041,7 @@ func _rebuild_tabs() -> void:
 	_tab_fill.clear()
 	var tab_order: Array[String] = []
 	for section: String in _section_order:
-		var tab: String = TAB_OF.get(section, Foes.tab_of_section(section, section))
+		var tab: String = _section_tab.get(section, TAB_OF.get(section, section))
 		if not _tab_sections.has(tab):
 			_tab_sections[tab] = []
 			tab_order.append(tab)
@@ -1139,7 +1171,7 @@ func ab_stop() -> void:
 const FIGHT_SECTIONS := ["Player", "Weapon", "Loadout", "Shotgun", "Rail", "Sword", "Melee", "Grapple", "Explosives", "Boss"]
 
 func tweaked() -> Array:
-	return FIGHT_SECTIONS.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
+	return (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
 
 
 func _tuning_only(ov: Dictionary) -> Dictionary:
@@ -1378,7 +1410,7 @@ func _update_stats() -> void:
 		if not p.is_on_floor():
 			flags.append("air")
 		text += "\nspeed %.1f   dash %.1f   time x%.2f\n%s" % [
-			p.get_horizontal_speed(), p.dash_charges, Engine.time_scale, " ".join(flags)]
+			p.get_horizontal_speed(), p.dash.charges, Engine.time_scale, " ".join(flags)]
 	_stats_label.text = text
 	_panel_stats.text = text
 

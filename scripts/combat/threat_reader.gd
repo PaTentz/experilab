@@ -125,9 +125,9 @@ func _physics_process(delta: float) -> void:
 		if player.is_dashing() and dist <= dash_range and flat_vel.length() > 0.1 and flat_vel.normalized().dot(to) > 0.8:
 			bits |= DASH
 			_dir[id] = flat_vel.normalized()
-		if player.slamming and player.global_position.y > (e as Node3D).global_position.y + 0.5:
+		if player.slam.active() and player.global_position.y > (e as Node3D).global_position.y + 0.5:
 			var flat_d := Vector2(e.global_position.x - player.global_position.x, e.global_position.z - player.global_position.z).length()
-			if flat_d <= player.slam_radius + slam_margin:
+			if flat_d <= player.slam.slam_radius + slam_margin:
 				bits |= SLAM
 		if hooked == e:
 			bits |= HOOK

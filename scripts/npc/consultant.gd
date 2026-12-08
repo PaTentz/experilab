@@ -267,7 +267,7 @@ func get_hit_capsule() -> Array:
 func take_hit(_amount: float, at: Vector3) -> HitResult:
 	var p := _player_node()
 	var kind := "bullet"
-	if p != null and int(p.last_slam_frame) == Engine.get_physics_frames():
+	if p != null and int(p.slam.last_slam_frame) == Engine.get_physics_frames():
 		kind = "slam"
 	elif p != null and p.gun != null and Weapons.def(int(p.gun.weapon)) != null and not Weapons.is_blade(int(p.gun.weapon)):
 		kind = Weapons.def(int(p.gun.weapon)).hit_word   # (what each weapon feels like: its WeaponDef says)

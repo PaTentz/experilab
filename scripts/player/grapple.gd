@@ -257,7 +257,7 @@ func release(by_player := false) -> void:
 func _refund() -> void:
 	if refund_on_release and _hooked_t > 0.15:
 		_player.refresh_air()
-		_player.dash_charges = minf(_player.dash_charges + 1.0, float(_player.dash_max()))
+		_player.dash.charges = minf(_player.dash.charges + 1.0, float(_player.dash.max_charges()))
 	if rope_to_wall:
 		_player._wallrun_time = 0.0
 		_player._wallrun_cd = 0.0
@@ -349,7 +349,7 @@ func _attach() -> void:
 	_rope_len = (anchor - _body_point()).length()
 	_punch_target = _target if _target != null and _target.is_in_group("enemies") else null
 	_punch_t = 0.0
-	_player.slamming = false
+	_player.slam.cancel()
 	if _player.sliding and slide_hook > 1.0:   # out of a slide: the ground speed carries into the swing
 		_player.velocity.x *= slide_hook
 		_player.velocity.z *= slide_hook

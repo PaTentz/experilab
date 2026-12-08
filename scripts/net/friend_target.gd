@@ -18,19 +18,26 @@ var friend: RemotePlayer
 var health := 100.0          ## (unknown here: their game keeps it)
 var max_health := 100.0
 var grapple = null           ## (their rope isn't here: enemies that grab ropes leave them be)
-var last_slam_frame := -1
-var slamming := false
 var souls_rules := false     ## (their game keeps its own fight rules)
 var gravity := 24.0          ## (the player's default: what a boss's throw arcs use)
 var camera: Node3D           ## where they look from, turned the way they look
 var sword := FriendSword.new()
 var melee := FriendMelee.new()
 var gun := FriendGun.new()
+var slam := FriendSlam.new()
 
 var _was_dash := false
 var _was_floor := true
 var _fall := 0.0
 var _shoved_at := -1000
+
+
+## ... their slam: when it last landed (bosses tell a slam hit from a shot by the frame).
+## Mid-dive is on their game, so here it never reads as diving.
+class FriendSlam:
+	var last_slam_frame := -1
+	func active() -> bool:
+		return false
 
 
 ## What a boss asks about the sword in a friend's hands.
@@ -168,7 +175,7 @@ func act(kind: String, power := 1.0, step := 0) -> void:
 		"kick":   # (a shot)
 			gun.fired.emit()
 		"slam":
-			last_slam_frame = Engine.get_physics_frames()
+			slam.last_slam_frame = Engine.get_physics_frames()
 			slammed.emit(20.0)
 
 

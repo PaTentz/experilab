@@ -4,7 +4,7 @@
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen and friendly fire lands
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
-#   items      the joiner throws explosives and drinks heals: the host sees it all
+#   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   boss       the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
 #   boss_friend_leads  the same with the joiner opening the door: the host is pulled into the joiner's fight
@@ -92,8 +92,8 @@ items() {
 	game joiner 40 --join=127.0.0.1 --net-items --net-report=22
 	wait
 	h=$(net host); j=$(net joiner)
-	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=[2-9]"
-	check "the joiner throws explosives and drinks heals: the host sees the throws and the blasts, and sees them drinking (the item system's one online path)" $? "host: $h | joiner: $j"
+	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=[2-9]" && echo "$h" | grep -qE "abilities_shown=([4-9]|[1-9][0-9])"
+	check "the joiner throws explosives, drinks heals, dashes and slams: the host sees the throws and the blasts, sees them drinking, hears the dashes and sees the slams land (the item and ability systems' online paths)" $? "host: $h | joiner: $j"
 }
 if [ "$1" = "items" ]; then
 	items

@@ -96,6 +96,7 @@ var _shot_weapon := 0
 var _shot_charge := 0.0
 var events_shown := 0          ## friends' moves drawn here (tests)
 var items_shown := 0   ## (tests) friends' item effects played here (their throws, blasts...)
+var abilities_shown := 0   ## (tests) friends' moves played here (Ability.show_remote)
 var hits_taken := 0            ## hits from friends taken here (tests)
 var foe_hits_taken := 0        ## hits from enemies on the host taken here (tests)
 var foe_hits_applied := 0      ## host: friends' hits on enemies applied (tests)
@@ -1211,8 +1212,10 @@ func _bind_player() -> void:
 	_bound = p
 	p.jumped.connect(func() -> void: send_event("jump", []))
 	p.double_jumped.connect(func() -> void: send_event("double_jump", [p.global_position]))
-	p.dashed.connect(func() -> void: send_event("dash", []))
-	p.slammed.connect(func(_fall: float) -> void: send_event("slam", [p.global_position, p.slam_radius]))
+	if p.abilities != null:   # every move: what it wants friends to see (Ability.net_event -> its show_remote there)
+		for a: Ability in p.abilities.all():
+			var aid := String(a.id)
+			a.net_event.connect(func(kind: String, args: Array) -> void: send_event("ability", [aid, kind] + args))
 	if p.gun != null:
 		p.gun.shot.connect(func(_from: Vector3, to: Vector3, _t: bool, _w: bool) -> void:
 			_shot_weapon = p.gun.weapon
@@ -1293,13 +1296,10 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"double_jump":
 			Fx.shockwave(r.global_position, 1.2, Color(0.75, 0.95, 1.0))
 			Sfx.play("jump", at, 0.7, 1.45)
-		"dash":
-			Sfx.play("dash", at)
-		"slam":
-			r.act("slam")   # (their stand-in: bosses hear it, ARGOSY feels it)
-			if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
-				Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), Color(1.0, 0.85, 0.5))
-				Sfx.play("slam", args[0])
+		"ability":   # [ability id, what, ...]: the move plays it (Ability.show_remote)
+			if args.size() >= 2 and args[0] is String and args[1] is String:
+				Abilities.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
+				abilities_shown += 1
 		"hook_fire":
 			Sfx.play("hook_fire", at)
 		"hook_hit":
@@ -1327,7 +1327,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, _shown(scene)]
 
 
 ## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).

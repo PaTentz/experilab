@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 	# Airborne float, landing dip, dash pull-back
 	var air_off := 0.0 if on_floor else clampf(-player.velocity.y * 0.004, -0.05, 0.06)
 	var land := player.camera.land_dip * 0.3
-	var dash_back := player.dash_flash * 0.1
+	var dash_back := player.dash.flash * 0.1
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
 	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
 	var target := rest_position.lerp(aim_position, aim) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose + Vector3(0.05 * player.mantle_side, -0.22, 0.1) * mantle_pose

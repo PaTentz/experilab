@@ -188,7 +188,7 @@ func speed_amount() -> float:
 	if player == null or not speed_lines:
 		return 0.0
 	var t := clampf((player.velocity.length() - speed_lines_from) / maxf(speed_lines_full - speed_lines_from, 0.1), 0.0, 1.0)
-	return maxf(pow(t, 0.6), player.dash_flash)
+	return maxf(pow(t, 0.6), player.dash.flash)
 
 
 ## The streaks' colour: white, or with the sword in hand the blade's colour for the
@@ -370,10 +370,10 @@ func _draw() -> void:
 	if player != null:
 		var cyan := Color(0.3, 0.95, 1.0)
 		var row := Vector2(size.x * 0.5, size.y - 64.0)
-		var dmax: int = player.dash_max()
+		var dmax: int = player.dash.max_charges()
 		for i in dmax:
 			var p := row + Vector2((float(i) - float(dmax - 1) * 0.5) * 24.0, 0.0)
-			var fill := clampf(player.dash_charges - float(i), 0.0, 1.0)
+			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
 			draw_circle(p, 9.0, outline)
 			draw_arc(p, 6.0, 0.0, TAU, 24, Color(cyan, 0.25), 1.5)   # the empty slot, so a spent charge reads as empty
 			if fill >= 1.0:

@@ -1,0 +1,124 @@
+class_name Slam
+extends Ability
+## The ground slam: the slide key in mid-air drives you straight down; landing hits everything
+## around you (more the faster you came down). Hold slide as you land and the fall becomes a
+## fast slide. Off the grapple rope it keeps half the swing and dives harder.
+
+@export_group("Slam")
+@export var slam_enabled := true          ## press the slide key in mid-air to slam down
+@export var slam_min_height := 1.2       ## you must be at least this high (metres) to slam
+@export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
+@export var slam_keep_horizontal := 0.25 ## how much of your sideways speed you keep when a slam starts (0.25 = 25%)
+@export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
+@export var slam_damage := 50.0   ## how much damage the slam does
+@export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
+@export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
+
+var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
+var _slamming := false
+var _extra := 0.0          ## a slam off the rope dives faster (more shockwave)
+
+
+func _init() -> void:
+	id = &"slam"
+	title = "slam"
+	lab_section = "Slam"
+	phase = Phase.EARLY
+
+
+func active() -> bool:
+	return _slamming
+
+
+func try_start(on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
+	if not on_floor and Input.is_action_just_pressed("slide") and can_slam():
+		start()
+
+
+## Allowed to slam now: on, not already, not mid-dash, high enough (the sword's plunge asks too).
+func can_slam() -> bool:
+	if not slam_enabled or _slamming or player.abilities.any_active(self):   # (not mid-dash)
+		return false
+	var q := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * slam_min_height)
+	q.collision_mask = 1
+	q.exclude = [player.get_rid()]
+	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Start diving down now (the sword's plunge starts one too).
+func start() -> void:
+	_slamming = true
+	var keep := slam_keep_horizontal
+	_extra = 0.0
+	var grapple := player.grapple
+	if grapple.is_pulling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
+		keep = maxf(keep, 0.5)
+		_extra = minf(player.velocity.length() * 0.4, 16.0)
+	grapple.release()
+	player.wallrunning = false
+	player.velocity.x *= keep
+	player.velocity.z *= keep
+	player.velocity.y = -(slam_speed + _extra)
+	player.camera.punch_fov(-4.0)
+	player.camera.add_trauma(0.1)
+
+
+func holds_fall() -> bool:
+	return _slamming
+
+
+func fall(_delta: float, hvel: Vector3) -> Vector3:
+	player.velocity.y = -(slam_speed + _extra)
+	return hvel
+
+
+func stops_jumps() -> bool:
+	return _slamming
+
+
+## Landing from a slam: shockwave damage, and fall speed -> slide speed if slide is held.
+func landed(fall_speed: float) -> void:
+	if not _slamming:
+		return
+	_slamming = false
+	last_slam_frame = Engine.get_physics_frames()
+	var at := player.global_position
+	var power := clampf(fall_speed / slam_speed, 0.5, 1.5)
+	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
+	Fx.shake(0.35 * power)
+	player.camera.land_impulse(fall_speed * 0.6)
+	for t: Node in Combat.hittables(get_tree()):
+		var d := maxf(Combat.surface_distance(t, at), 0.0)
+		if d <= slam_radius and Combat.can_hurt(t):
+			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
+			var result := Combat.strike(t, &"slam", dmg, Combat.closest_point(t, at))
+			if result.damage > 0.0:
+				player.hit_confirmed.emit(result)
+	if Input.is_action_pressed("slide"):
+		var dir := Vector3(player.velocity.x, 0.0, player.velocity.z)
+		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if input != Vector2.ZERO:
+			dir = player.global_basis * Vector3(input.x, 0.0, input.y)
+		elif dir.length_squared() < 1.0:
+			dir = -player.global_basis.z
+		dir.y = 0.0
+		var carry := minf(maxf(dir.length(), fall_speed * slam_slide_ratio), slam_slide_max)
+		dir = dir.normalized() * carry
+		player.velocity.x = dir.x
+		player.velocity.z = dir.z
+	player.slammed.emit(fall_speed)
+	net_event.emit("land", [player.global_position, slam_radius])
+
+
+func cancel() -> void:
+	_slamming = false
+
+
+func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
+	if kind != "land":
+		return
+	if r.has_method("act"):
+		r.call("act", "slam")   # (their stand-in: bosses hear it, ARGOSY feels it)
+	if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
+		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), Color(1.0, 0.85, 0.5))
+		Sfx.play("slam", args[0])

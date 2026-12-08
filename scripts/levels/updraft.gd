@@ -90,7 +90,10 @@ func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
 	for b in _inside:
-		if not is_instance_valid(b) or b.get("slamming") == true:
+		if not is_instance_valid(b):
+			continue
+		var slam: Object = b.get("slam")
+		if slam != null and slam.call("active"):
 			continue   # a slam goes straight through
 		var grapple: Node = b.get("grapple")
 		if grapple != null and grapple.has_method("is_pulling") and grapple.call("is_pulling"):

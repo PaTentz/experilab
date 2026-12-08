@@ -61,10 +61,3 @@ static func by_encounter_name(n: String) -> FoeDef:
 			return d
 	return null
 
-
-## The Lab tab a section sits in, if it's one of these kinds' (or their groups'); else `fallback`.
-static func tab_of_section(section: String, fallback: String) -> String:
-	for d in all():
-		if d.lab_section == section or (d.group_lab_section != "" and d.group_lab_section == section):
-			return d.lab_tab
-	return fallback

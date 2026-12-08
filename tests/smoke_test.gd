@@ -168,7 +168,7 @@ func _initialize() -> void:
 	await _frames(2)
 	Input.action_press("slide")
 	await _frames(2)
-	_check("slam starts", player.slamming)
+	_check("slam starts", player.slam.active())
 	var slam_fall := [0.0]
 	player.slammed.connect(func(f): slam_fall[0] = f, CONNECT_ONE_SHOT)
 	for i in 40:
@@ -603,14 +603,14 @@ func _initialize() -> void:
 	var pd_seen := [0]
 	var pd_count := func() -> void: pd_seen[0] += 1
 	player.perfect_dodged.connect(pd_count)
-	player.dash_charges = 2.0
-	player._start_dash(Vector3.ZERO, Vector3.ZERO)
+	player.dash.charges = 2.0
+	player.dash.start(Vector3.ZERO, Vector3.ZERO)
 	var hp0: float = player.health
-	var ch0: float = player.dash_charges
+	var ch0: float = player.dash.charges
 	player.take_hit(20.0, Vector3.FORWARD, "test")
 	var slowed: bool = Engine.time_scale < 0.5
 	player.take_hit(20.0, Vector3.FORWARD, "test")   # a second hit in the same window: no second refund
-	var pd_ok: bool = player.health == hp0 and pd_seen[0] == 2 and is_equal_approx(player.dash_charges, minf(ch0 + 1.0, 2.0)) and slowed
+	var pd_ok: bool = player.health == hp0 and pd_seen[0] == 2 and is_equal_approx(player.dash.charges, minf(ch0 + 1.0, 2.0)) and slowed
 	player.take_hit(5.0, Vector3.ZERO, "lava")
 	var lava_hurts: bool = player.health < hp0
 	await create_timer(1.0, true, false, true).timeout   # real seconds: the slow-mo eases out
@@ -618,15 +618,15 @@ func _initialize() -> void:
 	var hp1: float = player.health
 	player.take_hit(5.0, Vector3.FORWARD, "test")   # long after the dash: lands
 	var late_hurts: bool = player.health < hp1
-	lab.set_value("Player", "perfect_dodge", false)
-	player._start_dash(Vector3.ZERO, Vector3.ZERO)
+	lab.set_value("Dash", "perfect_dodge", false)
+	player.dash.start(Vector3.ZERO, Vector3.ZERO)
 	var hp2: float = player.health
 	player.take_hit(5.0, Vector3.FORWARD, "test")
 	var off_hurts: bool = player.health < hp2 and pd_seen[0] == 2
 	lab.reset_all()
 	player.perfect_dodged.disconnect(pd_count)
 	_check("perfect dodge: dash into a hit = miss + slow-mo + dash back (once); late, lava or off = hurt",
-		pd_ok and lava_hurts and back and late_hurts and off_hurts, [pd_ok, pd_seen[0], player.dash_charges, slowed, lava_hurts, back, late_hurts, off_hurts])
+		pd_ok and lava_hurts and back and late_hurts and off_hurts, [pd_ok, pd_seen[0], player.dash.charges, slowed, lava_hurts, back, late_hurts, off_hurts])
 	player.respawn()
 	await _frames(5)
 
@@ -723,12 +723,18 @@ func _initialize() -> void:
 	if _want("weaponlist"):
 		await _weapon_list_checks(player)
 		_lap("weaponlist")
+	if _want("abilities"):
+		await _ability_checks(player)
+		_lap("abilities")
 	if _want("movetrace"):
 		await _move_trace_checks(player)
 		_lap("movetrace")
 	if _want("foes"):
 		await _foe_list_checks(player)
 		_lap("foes")
+	if _want("names"):
+		_name_lookup_checks()
+		_lap("names")
 	if _want("grapple"):
 		await _grapple_checks(player)
 		_lap("grapple")
@@ -1874,7 +1880,7 @@ func _speed_lines_checks() -> void:
 	var sw = player.sword
 	var amt := func(v: Vector3) -> float:
 		player.velocity = v
-		player.dash_flash = 0.0
+		player.dash.flash = 0.0
 		return hud.speed_amount()
 	var still: float = amt.call(Vector3.ZERO)
 	var run: float = amt.call(Vector3(9.5, 0, 0))
@@ -1885,7 +1891,7 @@ func _speed_lines_checks() -> void:
 		still == 0.0 and run == 0.0 and dash > 0.4 and dash < 0.85 and is_equal_approx(top, 1.0) and fall > dash,
 		[still, run, dash, top, fall])
 	player.velocity = Vector3.ZERO
-	player.dash_flash = 1.0
+	player.dash.flash = 1.0
 	var burst: float = hud.speed_amount()
 	lab.set_value("HUD", "speed_lines", false)
 	var off: float = amt.call(Vector3(40, 0, 0))
@@ -1928,7 +1934,7 @@ func _souls_checks(player) -> void:
 	flask.refill()
 	_put(player, Vector3(0, 0.05, 34))
 	await _frames(3)
-	_check("souls: one dash charge", player.dash_max() == 1)
+	_check("souls: one dash charge", player.dash.max_charges() == 1)
 	player.health = 40.0
 	await _frames(20)
 	_check("souls: no regen", is_equal_approx(player.health, 40.0), player.health)
@@ -1948,7 +1954,7 @@ func _souls_checks(player) -> void:
 	for i in int(flask.use_time * 60.0) + 5:
 		await physics_frame
 	_check("souls: getting hit wastes the heal", wasted[0] and is_equal_approx(player.health, 25.0), player.health)
-	player._start_dash(Vector3.ZERO, Vector3.FORWARD)
+	player.dash.start(Vector3.ZERO, Vector3.FORWARD)
 	var hp: float = player.health
 	player.take_hit(10.0, Vector3.FORWARD, "test")
 	_check("souls: dash i-frames", is_equal_approx(player.health, hp))
@@ -2042,6 +2048,63 @@ func _weapon_list_checks(player) -> void:
 
 
 # The shared item system (Item / Items): what every item gets without its own code.
+# The shared ability system (Ability / Abilities): what every move gets without its own code.
+func _ability_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var AB = load("res://scripts/abilities/abilities.gd")
+	var ids := {}
+	var bad := []
+	for a in player.abilities.all():
+		ids[a.id] = true
+		if a.player != player or a.lab_section == "" or player.abilities.get_ability(a.id) != a:
+			bad.append([a.id, "player / Lab section / lookup"])
+		var knob := ""
+		for info: Dictionary in a.get_property_list():
+			if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR and info["type"] == TYPE_FLOAT:
+				knob = info["name"]
+				break
+		if knob == "" or lab.current_value(a.lab_section, knob) != a.get(knob):
+			bad.append([a.id, "its knobs in its Lab section", knob])
+	_check("abilities: every move is on the player with its own id and its knobs in its own Lab section",
+		ids.size() == AB.KINDS.size() and bad.is_empty() and player.dash == player.abilities.get_ability(&"dash") and player.slam == player.abilities.get_ability(&"slam"), bad)
+	# A move's knobs change the fight: a run with them changed sets no best time (items too).
+	lab.set_value("Dash", "dash_speed", 30.0)
+	lab.set_value("Heal flask", "amount", 60.0)
+	var tw: Array = lab.tweaked()
+	var live: bool = is_equal_approx(player.dash.dash_speed, 30.0)
+	lab.set_value("Dash", "dash_speed", null)
+	lab.set_value("Heal flask", "amount", null)
+	# Saved tuning from before the moves had their own scripts lands on the new knobs.
+	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "run_speed": 10.0}})
+	var migrated: bool = old.get("Dash", {}) == {"dash_speed": 30.0, "perfect_dodge": false} and old.get("Slam", {}) == {"slam_radius": 7.0} \
+		and old.get("Player", {}) == {"run_speed": 10.0}
+	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
+		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
+	# Online: what a move sends is played by that move on a friend's screen.
+	var stand_in = load("res://scripts/net/remote_player.gd").new()
+	root.add_child(stand_in)
+	var sent := []
+	var grab := func(kind: String, args: Array) -> void: sent.append([kind, args])
+	player.slam.net_event.connect(grab)
+	player.dash.net_event.connect(grab)
+	player.dash.start(Vector3.ZERO, Vector3.ZERO)
+	player.global_position += Vector3.UP * 4.0
+	player.velocity = Vector3.ZERO
+	player.slam.start()
+	for i in 60:
+		await physics_frame
+		if not player.slam.active():
+			break
+	player.slam.net_event.disconnect(grab)
+	player.dash.net_event.disconnect(grab)
+	AB.show_remote(&"slam", sent.back()[0], sent.back()[1], stand_in, player.global_position)
+	var played: bool = stand_in._act == "slam"
+	AB.show_remote(&"nope", "land", [], stand_in, player.global_position)   # (an unknown move: nothing, no error)
+	stand_in.queue_free()
+	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and the move plays it on a friend's screen",
+		sent.size() == 2 and sent[0][0] == "dash" and sent[1][0] == "land" and (sent[1][1] as Array).size() == 2 and played, [sent, played])
+
+
 # ---------------------------------------------------------------- before/after move traces
 # Scripted dash and slam runs, recorded frame by frame (where you are, how fast, what you're
 # doing). The first run saves them (tests/golden/move_traces.json); every later run must match
@@ -2053,18 +2116,15 @@ const MT_ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "ju
 
 
 func _mt_charges(p) -> float:
-	return float(p.dash.charges) if p.get("dash") != null else float(p.dash_charges)
+	return float(p.dash.charges)
 
 
 func _mt_set_charges(p, v: float) -> void:
-	if p.get("dash") != null:
-		p.dash.charges = v
-	else:
-		p.dash_charges = v
+	p.dash.charges = v
 
 
 func _mt_slamming(p) -> bool:
-	return bool(p.slam.active()) if p.get("slam") != null else bool(p.slamming)
+	return bool(p.slam.active())
 
 
 func _mt_row(p) -> Array:
@@ -2107,7 +2167,7 @@ func _mt_reset(p, at: Vector3) -> void:
 	p.global_position = at
 	p.velocity = Vector3.ZERO
 	p.reset_physics_interpolation()
-	_mt_set_charges(p, float(p.dash_max()) if p.has_method("dash_max") else float(p.dash.max_charges()))
+	_mt_set_charges(p, float(p.dash.max_charges()))
 	p._slide_boost_cd = 0.0
 
 
@@ -2269,6 +2329,83 @@ func _move_trace_checks(player) -> void:
 	_check("move traces: dash and slam move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
 
 
+# Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves
+# or is renamed: get() just returns null. Every such lookup on a receiver we know the type of
+# must name something that script (or its engine class) really has. Grow TYPED_RECEIVERS when
+# a new kind of thing is looked up by name.
+const TYPED_RECEIVERS := {
+	"player": "res://scripts/player/player.gd", "_player": "res://scripts/player/player.gd",
+	"gun": "res://scripts/weapons/gun.gd",
+}
+
+
+func _gd_files(dir: String, out: Array) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		if not d.begins_with(".") and d != "addons":
+			_gd_files(dir.path_join(d), out)
+
+
+func _script_members(path: String) -> Dictionary:
+	var out := {}
+	var s: Script = load(path)
+	var native := s.get_instance_base_type()
+	while s != null:
+		for p in s.get_script_property_list():
+			out[p.name] = true
+		for m in s.get_script_method_list():
+			out[m.name] = true
+		for sg in s.get_script_signal_list():
+			out[sg.name] = true
+		for k in s.get_script_constant_map():
+			out[k] = true
+		s = s.get_base_script()
+	for p in ClassDB.class_get_property_list(native):
+		out[p.name] = true
+	for m in ClassDB.class_get_method_list(native):
+		out[m.name] = true
+	return out
+
+
+## Scans every script (not addons) for name lookups on TYPED_RECEIVERS that name nothing real.
+func _bad_name_lookups(files: Array, texts: Dictionary) -> Array:
+	var mem := {}
+	for r in TYPED_RECEIVERS:
+		mem[r] = _script_members(TYPED_RECEIVERS[r])
+	var use := RegEx.create_from_string(r'(?<![\w.])(\w+)\.(get|set|call|call_deferred|has_method)\("(\w+)"')
+	var bad: Array = []
+	for f in files:
+		var lines: PackedStringArray = texts[f].split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("#"):
+				continue
+			for m in use.search_all(lines[i]):
+				var r := m.get_string(1)
+				if mem.has(r) and not mem[r].has(m.get_string(3)):
+					bad.append("%s:%d %s.%s(\"%s\")" % [f.get_file(), i + 1, r, m.get_string(2), m.get_string(3)])
+	return bad
+
+
+func _name_lookup_checks() -> void:
+	var files: Array = []
+	_gd_files("res://scripts", files)
+	_gd_files("res://tests", files)
+	var texts := {}
+	var looked := 0
+	for f in files:
+		texts[f] = FileAccess.get_file_as_string(f)
+		for r in TYPED_RECEIVERS:
+			looked += texts[f].count(r + ".get(\"") + texts[f].count(r + ".call(\"") + texts[f].count(r + ".has_method(\"")
+	var bad := _bad_name_lookups(files, texts)
+	# The checker itself: today's real bug (the slam field moved off the player) is caught.
+	var planted := {"res://planted.gd": "\tvar s := player.get(\"last_slam_frame\")\n\tgun.call(\"view\")\n"}
+	var caught := _bad_name_lookups(["res://planted.gd"], planted)
+	_check("names: every by-name lookup on the player/gun names something real (checker catches a moved field)",
+		bad.is_empty() and caught.size() == 1 and looked > 20, [bad, caught, looked])
+
+
 # The shared small-enemy list (Foes / FoeDef): every kind keeps the same contract, so the
 # online copies, the encounter director and the Lab need nothing per kind.
 func _foe_list_checks(_player) -> void:
@@ -2286,8 +2423,8 @@ func _foe_list_checks(_player) -> void:
 			names[d.encounter_name] = true
 			if Foes.by_encounter_name(d.encounter_name) != d or d.slots.is_empty():
 				bad.append([d.id, "encounter name / slots"])
-		if Foes.tab_of_section(d.lab_section, "?") != d.lab_tab:
-			bad.append([d.id, "Lab tab"])
+		if d.lab_section == "" or d.lab_tab == "":
+			bad.append([d.id, "Lab section / tab"])
 		var e: Node3D = d.make()
 		if e == null:
 			bad.append([d.id, "can't be made"])
@@ -2315,7 +2452,7 @@ func _foe_list_checks(_player) -> void:
 			for k in ["kind", "size", "respawns", "prepare"]:
 				if not (k in g):
 					bad.append([d.id, "group has no " + k])
-			if d.group_lab_section == "" or Foes.tab_of_section(d.group_lab_section, "?") != d.lab_tab:
+			if d.group_lab_section == "":
 				bad.append([d.id, "group's Lab section"])
 			g.free()
 	_check("foes: every enemy kind has its own id, Lab section and encounter name; each is made with the shared online part (kind, groups, status, a friend's copy)",
@@ -2525,12 +2662,12 @@ func _grapple_checks(player) -> void:
 	player.velocity = Vector3(12, 0, 0)
 	var n0: int = g.slingshots
 	g._hooked_t = 1.0
-	player.dash_charges = 0.0
+	player.dash.charges = 0.0
 	player._air_jump_ready = false
 	player._double_ready = false
 	g.release(true)
 	_check("grapple feel: a sweet-spot release slingshots you", g.slingshots == n0 + 1 and player.velocity.length() > 12.0 * (1.0 + g.slingshot_boost) - 0.1 and player.velocity.y > 1.0, player.velocity)
-	_check("grapple flow: coming off the rope gives back the air jumps and a dash", player._air_jump_ready and player._double_ready and player.dash_charges >= 1.0, player.dash_charges)
+	_check("grapple flow: coming off the rope gives back the air jumps and a dash", player._air_jump_ready and player._double_ready and player.dash.charges >= 1.0, player.dash.charges)
 	var hr = load("res://scripts/combat/hit_result.gd").new()
 	hr.killed = true
 	g._cd = 5.0
@@ -2552,10 +2689,10 @@ func _grapple_checks(player) -> void:
 	_check("grapple flow: a rope dash bursts across the rope and stays hooked", rd.length() >= g.rope_dash_speed - 0.1 and radial < 0.1 and g.is_pulling(), [rd, radial])
 	# Slam off the rope: keeps half the swing, dives harder.
 	player.velocity = Vector3(20, 0, 0)
-	player._start_slam()
-	_check("grapple flow: a slam off the rope keeps half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam_speed - 1.0, player.velocity)
-	player.slamming = false
-	player._slam_extra = 0.0
+	player.slam.start()
+	_check("grapple flow: a slam off the rope keeps half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam.slam_speed - 1.0, player.velocity)
+	player.slam.cancel()
+	player.slam._extra = 0.0
 	player.end_slide()
 	player._force_stand()
 	player.velocity = Vector3.ZERO
@@ -2731,9 +2868,9 @@ func _circuit_checks() -> void:
 	_put(player, Vector3(300, 0.05, 0))
 	var back = brute.take_hit(20.0, at)
 	_put(player, Vector3(300, 0.05, -12))
-	player.last_slam_frame = Engine.get_physics_frames()
+	player.slam.last_slam_frame = Engine.get_physics_frames()
 	var slam = brute.take_hit(20.0, at)
-	player.last_slam_frame = -1
+	player.slam.last_slam_frame = -1
 	var staggered: bool = brute.state == brute.S.STAGGER
 	brute.state = brute.S.IDLE
 	var up_before: bool = brute.shield_up()
@@ -2961,6 +3098,18 @@ func _vertigo_checks() -> void:
 	var y_top: float = player.global_position.y
 	_check("vertigo: an updraft lifts you, gives your air jumps back, lets you float off its top", rising \
 		and y_top > u.height - 4.0 and y_top < u.height + 2.5, [rising, y_top, u.height])
+	# A slam goes straight through: mid-slam, the updraft leaves your fall speed alone.
+	_put(player, u.global_position + Vector3.UP * 12.0)
+	await physics_frame
+	await physics_frame
+	var could: bool = player.slam.can_slam() and u._inside.has(player)
+	player.slam.start()
+	var vy_before: float = player.velocity.y
+	u._physics_process(0.1)
+	var vy_after: float = player.velocity.y
+	player.slam.cancel()
+	_check("vertigo: a slam goes straight through an updraft (the lift leaves its fall speed alone)", could and vy_before < -10.0 \
+		and is_equal_approx(vy_after, vy_before), [could, vy_before, vy_after])
 	lab.set_value("Updrafts", "enabled", false)
 	_put(player, u.global_position + Vector3.UP * 0.2)
 	await _frames(30)
@@ -4361,7 +4510,7 @@ func _sword_checks(player) -> void:
 	tgt.global_position = Vector3(301.5, 0, -6.0)
 	await _frames(2)
 	var h_dash: float = tgt.health.health
-	player._start_dash(Vector3.ZERO, Vector3(0, 0, -1))
+	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
 	sw.slash()
 	var dash_move: String = sw.move
 	var held: bool = sw._hold_draw
@@ -4416,7 +4565,7 @@ func _sword_checks(player) -> void:
 	await _frames(2)
 	var h_pl: float = tgt.health.health
 	sw.slash()
-	var dove: bool = sw._plunging and player.slamming
+	var dove: bool = sw._plunging and player.slam.active()
 	for i in 90:
 		await physics_frame
 		if not sw._plunging:
@@ -4586,7 +4735,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	await _frames(2)
 	var during := [false]
 	sw.slashed.connect(func(_r) -> void: during[0] = sw._hold_draw, CONNECT_ONE_SHOT)
-	player._start_dash(Vector3.ZERO, Vector3(0, 0, -1))
+	player.dash.start(Vector3.ZERO, Vector3(0, 0, -1))
 	sw.slash()
 	for i in 40:
 		await physics_frame
@@ -5567,9 +5716,9 @@ func _argosy_checks() -> void:
 	boss.take_hit(10.0, vent.call(0))
 	var gun_d: float = h0 - hp.call()
 	h0 = hp.call()
-	player.last_slam_frame = Engine.get_physics_frames()
+	player.slam.last_slam_frame = Engine.get_physics_frames()
 	boss.take_hit(10.0, vent.call(0))
-	player.last_slam_frame = -1
+	player.slam.last_slam_frame = -1
 	var slam_d: float = h0 - hp.call()
 	var sealed0: bool = boss.vents_sealed[0] and not boss.vents_open[0]
 	h0 = hp.call()
@@ -5593,9 +5742,9 @@ func _argosy_checks() -> void:
 	# Seal the other two: it falters (stunned); then a shot on its back does vent_gun_mult x open_mult.
 	for k in [1, 2]:
 		boss._set_vent(k, true)
-		player.last_slam_frame = Engine.get_physics_frames()
+		player.slam.last_slam_frame = Engine.get_physics_frames()
 		boss.take_hit(10.0, vent.call(k))
-	player.last_slam_frame = -1
+	player.slam.last_slam_frame = -1
 	var faltered: bool = boss.faltered and boss.stunned and boss.state_name() == &"stunned"
 	h0 = hp.call()
 	boss.take_hit(10.0, _argosy_at(boss, Vector3(1.5, boss.DECK_Y, -1.2)))
