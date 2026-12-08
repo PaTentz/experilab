@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss.
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -149,6 +149,21 @@ func _net_launch() -> void:
 					return
 				if not Net.fights.invite.is_empty() and boss_t[0] > 1.0:
 					Net.fights.answer(true)
+				if Net.down.down:   # down: nothing to do but wait (no healing: you'd be up)
+					return
+				for r: RemotePlayer in NetDown.friends_here():   # --net-medic: a friend down? go stand by them
+					if args.has("--net-medic") and NetDown.is_down(r) and run.state == Run.State.FIGHT:
+						me.global_position = r.global_position + Vector3(1.0, 0.3, 0.0)
+						me.velocity = Vector3.ZERO
+						return
+				var die_at := -1.0   # --net-die=S: S seconds into the fight, this bot goes down (once)
+				for x: String in args:
+					if x.begins_with("--net-die="):
+						die_at = float(x.get_slice("=", 1))
+				if die_at >= 0.0 and run.state == Run.State.FIGHT and run.time >= die_at and Net.down.downs == 0 and Net.fights_lost == 0:
+					me.invulnerable = false
+					me.take_hit(9999.0, Vector3.FORWARD, "test")
+					return
 				if (args.has("--net-lead") or Net.is_host() and not args.has("--net-follow")) and Modes.is_hub(run.mode) and Net.fights.fight.is_empty() \
 						and tree.get_nodes_in_group("remote_players").any(func(r: Node) -> bool: return (r as Node3D).visible):
 					for d: Node in tree.get_nodes_in_group("portals"):

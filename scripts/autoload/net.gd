@@ -84,6 +84,7 @@ var link: NetLink
 var tracks := NetTracks.new()
 var npcs := NetNpcs.new()   ## the NPC part of the wire (the consultant, the park)
 var fights := NetFights.new()   ## boss doors, invites and fights together
+var down := NetDown.new()   ## going down and being brought back in a fight together
 var peer_place := {}             ## host: where each player is now (their place)
 var _next_send := 0
 var _refused := false
@@ -113,6 +114,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	add_child(npcs)
 	add_child(fights)
+	add_child(down)
 	link = NetLink.new()
 	link.name = "Link"
 	add_child(link)
@@ -552,6 +554,8 @@ static func player_flags(p: Player) -> Array:
 		g |= RemotePlayer.G_SPRINT
 	if p.mantling:
 		g |= RemotePlayer.G_MANTLE
+	if p.health <= 0.0:
+		g |= RemotePlayer.G_DOWN
 	return [f, g]
 
 
@@ -565,6 +569,7 @@ func _process(_delta: float) -> void:
 	_send_rules()
 	_draw_remotes()
 	fights.tick()
+	down.tick()
 	if runs_here():
 		_send_new_shots()
 		_send_foes()
@@ -752,6 +757,7 @@ var boss_hits_applied := 0   ## (tests) friends' hits on the boss or its things 
 var boss_seen := 0           ## (tests) boss updates drawn here (a copy)
 var fight_run: Array = []    ## (copy) the runner's fight: [state, countdown left, clock] (Run follows it)
 var fights_won := 0           ## (tests) bosses beaten here in a fight together
+var fights_lost := 0          ## (tests) fights together lost here
 var _next_boss := 0
 
 
@@ -882,10 +888,11 @@ func is_paused() -> bool:
 func _hold_player() -> void:
 	var me := Players.local()
 	if me != null:
-		var mode := Node.PROCESS_MODE_DISABLED if _held and online() else Node.PROCESS_MODE_INHERIT
+		var hold := _held or me.health <= 0.0   # (paused online, or down / out: lying where you fell)
+		var mode := Node.PROCESS_MODE_DISABLED if hold and online() else Node.PROCESS_MODE_INHERIT
 		if me.process_mode != mode:
 			me.process_mode = mode
-			if _held:
+			if hold:
 				me.velocity = Vector3.ZERO
 
 
@@ -1331,7 +1338,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, _shown(scene)]
 
 
 func _exit_tree() -> void:

@@ -7,6 +7,8 @@
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   boss       the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
 #   boss_friend_leads  the same with the joiner opening the door: the host is pulled into the joiner's fight
+#   down       the joiner goes down in BONK, the host brings them back, both win
+#   all_down   the host goes down (BONK runs on), then the joiner dies: lost for both
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
@@ -111,6 +113,25 @@ h=$(net host); j=$(net joiner)
 echo "$h" | grep -q "invites=1 pulled=1" && echo "$h" | grep -qE "boss_seen=[1-9]" && echo "$j" | grep -qE "boss_hits=[1-9]" \
 	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1" && echo "$h" | grep -qE "foe_taken=[1-9]"
 check "the joiner opens BONK's door: the host is asked and pulled in; the joiner's game runs BONK (the host's hits get there, BONK hits the host), both win" $? "host: $h | joiner: $j"
+
+# down
+game host 55 --host --net-boss --net-medic --net-report=42 &
+sleep 4
+game joiner 55 --join=127.0.0.1 --net-boss --net-die=3 --net-report=38
+wait
+h=$(net host); j=$(net joiner)
+echo "$j" | grep -q "downs=1 revives=1" && echo "$h" | grep -q "lost=0" && echo "$j" | grep -q "lost=0" \
+	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1"
+check "in BONK together the joiner goes down (not out), the host stands by them and brings them back; the fight goes on and both win" $? "host: $h | joiner: $j"
+
+# all_down
+game host 45 --host --net-boss --net-die=3 --net-report=34 &
+sleep 4
+game joiner 45 --join=127.0.0.1 --net-boss --net-die=7 --net-report=30
+wait
+h=$(net host); j=$(net joiner)
+echo "$h" | grep -q "downs=1" && echo "$h" | grep -q "lost=1" && echo "$h" | grep -q "lost_all=1" && echo "$j" | grep -q "lost=1" && echo "$h" | grep -q "won=0"
+check "the host (who runs BONK) goes down and the fight goes on; then the joiner dies too: lost for both" $? "host: $h | joiner: $j"
 
 # version
 game host 30 --host --net-report=12 &

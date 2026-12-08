@@ -107,6 +107,11 @@ func is_on_floor() -> bool:
 	return is_instance_valid(friend) and friend.flags & RemotePlayer.F_FLOOR != 0
 
 
+## Down in the fight (NetDown): bosses leave them be while anyone else is standing.
+func is_down() -> bool:
+	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_DOWN != 0
+
+
 func is_healing() -> bool:
 	return false   # (their game decides; a boss's punish waits for them there)
 

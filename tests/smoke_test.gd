@@ -786,6 +786,9 @@ func _initialize() -> void:
 	if _want("bossfriend"):
 		await _boss_friend_checks()
 		_lap("bossfriend")
+	if _want("down"):
+		await _net_down_checks()
+		_lap("down")
 	if _want("fightnet"):
 		await _net_fight_checks()
 		_lap("fightnet")
@@ -7318,3 +7321,92 @@ func _boss_friend_checks() -> void:
 		await _frames(2)
 	_check("fight rules: a boss with its own rules (Souls: heals, no regen) turns them on for this game's player when the fight starts, a friend's copy too; the others don't (%d with rules)" % rules_on,
 		rules_bad.is_empty() and rules_on >= 4, [rules_on, rules_bad])
+
+
+## Online, a fight together (NetDown): die with a friend up = down, not out; the friend
+## standing by you brings you back; everyone down = lost for all; win while down = up.
+## The friend is fed through the real wire path (their updates, their figure, their stand-in).
+func _net_down_checks() -> void:
+	var lab = root.get_node("Lab")
+	var net = root.get_node("Net")
+	lab.set_value("Lab", "play_mode", 0)
+	await _frames(15)
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	var b = get_first_node_in_group("boss")
+	if run == null or player == null or b == null:
+		_check("down: BONK's fight is here", false)
+		return
+	var was: Array = [net.state, net.names.duplicate()]
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal"}
+	net.fights.fight = {id = 1, mode = 0, leader = me, roster = [me, 5], closed = true, hub = 7, door = "DoorBonk", entered = true}
+	run.start_warmup()   # (as a fight does: no respawning in it)
+	run.start_fight()
+	b.active = false   # (it stands still: this is about you two)
+	player.invulnerable = false
+	var pal: Array = [player.global_position + Vector3(20, 0, 0), 0]   # where the friend is, their flags2
+	await _down_feed(net, pal, 20)
+	var r = net.remotes.get(5)
+	var seen: bool = r != null and is_instance_valid(r) and r.visible
+	# You die with your friend up: down. The fight goes on, the boss goes after them.
+	player.take_hit(9999.0, Vector3.FORWARD, "test")
+	await _down_feed(net, pal, 3)
+	var stand_in = null
+	if r != null:
+		for c in r.get_children():
+			if c.has_method("is_down"):
+				stand_in = c
+	var went_down: bool = net.down.down and run.state == run.State.FIGHT and player.process_mode == Node.PROCESS_MODE_DISABLED \
+		and (net.player_flags(player)[1] & 16) != 0
+	var players_s = load("res://scripts/player/players.gd")
+	var left_be: bool = stand_in != null and players_s.nearest_target(player.global_position) == stand_in
+	# They stand by you for a few seconds: back up, with some health.
+	pal[0] = player.global_position + Vector3(1.2, 0, 0)
+	await _down_feed(net, pal, 230)
+	var back: bool = not net.down.down and player.process_mode == Node.PROCESS_MODE_INHERIT \
+		and is_equal_approx(player.health, player.max_health * 0.4) and net.down.revives >= 1
+	# Now they're down, next to you: your screen shows you bringing them back.
+	pal[1] = 16
+	await _down_feed(net, pal, 150)
+	var helping: bool = float(net.down.helping.get(5, 0.0)) > 0.2 and net.down._label.text.contains("Bringing Pal back")
+	# They get up and walk off; you go down; then they go down too: lost, for both.
+	pal[1] = 0
+	pal[0] = player.global_position + Vector3(20, 0, 0)
+	await _down_feed(net, pal, 60)
+	player.invulnerable = false
+	player.take_hit(9999.0, Vector3.FORWARD, "test")
+	await _down_feed(net, pal, 5)
+	var down_again: bool = net.down.down and run.state == run.State.FIGHT
+	pal[1] = 16
+	await _down_feed(net, pal, 40)
+	var lost: bool = run.state == run.State.LOST and net.down.lost_together >= 1
+	# Win while down: you won too, and you're up.
+	pal[1] = 0
+	run.start_fight()
+	player.health = 0.0
+	net.down.down = true
+	run._on_boss_defeated()
+	var won_up: bool = run.state == run.State.WON and not net.down.down and player.process_mode == Node.PROCESS_MODE_INHERIT and player.health >= player.max_health
+	_check("down (online, a fight together): die with a friend up = down (the fight goes on, bosses go for them); they stand by you = back up at 40%%; your screen shows you bringing them back; all down = lost; win while down = up",
+		seen and went_down and left_be and back and helping and down_again and lost and won_up,
+		[seen, went_down, left_be, back, helping, down_again, lost, won_up, player.health])
+	net._drop_remote(5)
+	net.fights.reset()
+	net.down.down = false
+	net.down.helping.clear()
+	net.down._label.visible = false
+	net.state = was[0]
+	net.names = was[1]
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.health = player.max_health
+	lab.set_value("Lab", "play_mode", 0)
+	await _frames(15)
+
+
+## The friend's updates, one a frame: where they are, their flags2 (16 = down).
+func _down_feed(net, pal: Array, n: int) -> void:
+	for i in n:
+		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal[0], 0.0, 0.0, net.place(), 4, pal[1], 0, null])
+		await physics_frame

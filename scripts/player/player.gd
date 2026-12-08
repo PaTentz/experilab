@@ -897,6 +897,11 @@ func cycle_throwable(dir: int) -> void:
 		throwables.cycle(dir)
 
 
+## Out of it: no health left (online in a fight together: down, a friend can bring you back).
+func is_down() -> bool:
+	return health <= 0.0
+
+
 func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 

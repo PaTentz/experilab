@@ -174,6 +174,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_boss_defeated() -> void:
 	if state != State.FIGHT:
 		return
+	if Net.down.down:   # won while down: you won too, up you get
+		Net.down.get_up(player, 1.0)
 	if Net.fights.in_fight():
 		Net.fights_won += 1
 	Progress.mark_beaten(boss_label())
@@ -190,6 +192,23 @@ func _on_boss_defeated() -> void:
 func _on_player_died() -> void:
 	if state != State.FIGHT and state != State.WARMUP:
 		return
+	if Net.down.can_go_down():   # a fight together, a friend still up: down, not out (NetDown)
+		Net.down.go_down(player)
+		return
+	_lose()
+
+
+## Online: you were down and now everyone is: the fight is lost (true if it just ended here).
+func lose_together() -> bool:
+	if state != State.FIGHT and state != State.WARMUP:
+		return false
+	_lose()
+	return true
+
+
+func _lose() -> void:
+	if Net.fights.in_fight():
+		Net.fights_lost += 1
 	if boss != null:
 		boss.active = false
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell

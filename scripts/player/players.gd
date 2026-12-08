@@ -72,12 +72,18 @@ static func nearest(at: Vector3) -> Player:
 
 
 ## The closest of targets() to `at`: who an enemy goes after (null when there's none).
+## Someone down (online, NetDown) is left be while anyone else is standing.
 static func nearest_target(at: Vector3) -> Node3D:
 	var best: Node3D = null
 	var bd := INF
+	var best_up: Node3D = null
+	var bd_up := INF
 	for p: Node3D in _targets:
 		var d := p.global_position.distance_squared_to(at)
 		if d < bd:
 			bd = d
 			best = p
-	return best
+		if d < bd_up and not (p.has_method("is_down") and p.call("is_down")):
+			bd_up = d
+			best_up = p
+	return best_up if best_up != null else best

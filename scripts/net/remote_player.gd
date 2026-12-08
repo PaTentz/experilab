@@ -29,6 +29,7 @@ const G_CHARGE := 1
 const G_GUARD := 2
 const G_SPRINT := 4
 const G_MANTLE := 8
+const G_DOWN := 16     ## down in a fight together (NetDown): lying there, a friend can bring them back
 
 var peer_id := 0
 var shown_name := ""
@@ -48,6 +49,7 @@ var _air := 0.0
 var _lean_side := 0.0      # wallrun roll
 var _dash := 0.0
 var _aim := 0.0
+var _down := 0.0           # 0 standing .. 1 lying down (G_DOWN)
 var _pitch := 0.0
 var _act := ""             # the move playing: "swing", "punch", "throw", "kick"
 var _act_t := 1.0
@@ -347,6 +349,10 @@ func _process(delta: float) -> void:
 	_aim = lerpf(_aim, 1.0 if flags & F_AIM else 0.0, k)
 	_act_t += delta
 	_animate(delta)
+	_down = lerpf(_down, 1.0 if flags2 & G_DOWN else 0.0, 1.0 - exp(-8.0 * delta))   # down: lying on their back
+	_root.rotation.x = -_down * 1.45
+	_root.position.y = _down * 0.3
+	_tag.text = ("DOWN  " + shown_name) if flags2 & G_DOWN else shown_name
 	_draw_rope()
 	if _coil_mat != null:
 		_coil_mat.emission_energy_multiplier = 4.0 if flags2 & G_CHARGE else 1.0
