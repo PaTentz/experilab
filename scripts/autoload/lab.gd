@@ -815,18 +815,13 @@ func _build_ui() -> void:
 
 
 ## Pick what to play from outside a fight (the main menu): no scene sections needed.
-## Saved like the PLAY dropdown (the default, BONK, is stored as "no override").
+## Saved like the PLAY dropdown. Always stored, BONK too: the next scene puts back the value
+## the Lab first saw where there's no override (a VERTIGO start, then BONK's door, bounced back).
 func choose_mode(mode: int) -> void:
 	play_mode = mode
 	var ov: Dictionary = _overrides.get("Lab", {})
-	if mode == 0:
-		ov.erase("play_mode")
-	else:
-		ov["play_mode"] = mode
-	if ov.is_empty():
-		_overrides.erase("Lab")
-	else:
-		_overrides["Lab"] = ov
+	ov["play_mode"] = mode
+	_overrides["Lab"] = ov
 	_save_in = 0.3
 
 

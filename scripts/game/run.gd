@@ -79,12 +79,14 @@ func _setup() -> void:
 	if player != null:
 		player.died.connect(_on_player_died)
 	stats.bind(player, boss)
+	if Net.fights.follower() and boss != null:   # (online) someone else runs this fight: their boss, their clock
+		boss.net_copy = true
 	if trip:
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
 	best = _load_best()
-	if enabled and boss != null and Modes.boss_of(mode) != "":
+	if enabled and boss != null and Modes.boss_of(mode) != "" and not boss.net_copy:
 		start_warmup()
 	else:
 		_set_state(State.SANDBOX)
@@ -136,16 +138,21 @@ func restart() -> void:
 
 
 func _process(delta: float) -> void:
-	if Net.is_paused():
+	if boss != null and boss.net_copy:
+		_follow_runner()
+	if Net.is_paused() and not Net.online():
 		return
 	match state:
 		State.WARMUP:
-			warmup_left -= delta
+			if Net.fights.waiting():   # (online) friends are still answering the door invite
+				warmup_left = countdown
+			elif boss == null or not boss.net_copy:
+				warmup_left -= delta
 			var n := int(ceil(warmup_left))
 			if n != _last_count and n > 0:
 				_last_count = n
 				countdown_tick.emit(n)
-			if warmup_left <= 0.0:
+			if warmup_left <= 0.0 and (boss == null or not boss.net_copy):
 				start_fight()
 		State.FIGHT:
 			time += delta
@@ -167,6 +174,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_boss_defeated() -> void:
 	if state != State.FIGHT:
 		return
+	if Net.fights.in_fight():
+		Net.fights_won += 1
 	Progress.mark_beaten(boss_label())
 	Progress.note_fight(boss_label(), true)
 	tweaked = not Lab.tweaked().is_empty()
@@ -348,6 +357,8 @@ func _best_key() -> String:
 func _on_door(target: int, door: Node) -> void:
 	Telemetry.log_event("door", {"from": arena.to_lower(), "to": target, "door": String(door.name)})
 	if Modes.is_hub(mode):
+		if Net.online():   # (online) your game runs this fight; friends here get asked to join
+			Net.fights.open(target, String(door.name), mode)
 		Progress.trip_mode = target
 		Progress.trip_from = mode
 		Progress.return_to = door.name
@@ -387,3 +398,19 @@ func _add_return_door() -> void:
 	var at := player.global_position if player != null else Vector3(0, 0, 34)
 	door.global_position = Vector3(at.x, 0.0, at.z) + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)
 	door.rotation.y = (player.rotation.y if player != null else 0.0) + PI   # its front (+Z) faces you
+
+
+## (online, a copy of someone else's fight) The 3-2-1 and the fight follow theirs.
+func _follow_runner() -> void:
+	var lr: Array = Net.fight_run
+	if lr.is_empty():
+		return
+	match int(lr[0]):
+		State.WARMUP:
+			if state == State.SANDBOX:
+				start_warmup()
+			if state == State.WARMUP:
+				warmup_left = float(lr[1])
+		State.FIGHT:
+			if state == State.SANDBOX or state == State.WARMUP:
+				start_fight()

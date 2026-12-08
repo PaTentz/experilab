@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun.
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss`: the host opens BONK's door (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -134,6 +134,40 @@ func _net_launch() -> void:
 				wait_left[0] -= 0.2
 				if wait_left[0] <= 0.0:
 					me.gun.try_fire())
+		elif a == "--net-boss":   # host (or whoever has --net-lead; --net-follow: not the host): opens BONK's door once the friend is seen; the other says yes. Then both shoot the boss.
+			var boss_t := [0.0]
+			var fightbot := Timer.new()
+			fightbot.wait_time = 0.2
+			fightbot.autostart = true
+			tree.root.add_child.call_deferred(fightbot)
+			fightbot.timeout.connect(func() -> void:
+				boss_t[0] += 0.2
+				var me := Players.local()
+				var run := tree.get_first_node_in_group("run") as Run
+				if me == null or run == null or not Net.online():
+					return
+				if not Net.fights.invite.is_empty() and boss_t[0] > 1.0:
+					Net.fights.answer(true)
+				if (args.has("--net-lead") or Net.is_host() and not args.has("--net-follow")) and Modes.is_hub(run.mode) and Net.fights.fight.is_empty() \
+						and tree.get_nodes_in_group("remote_players").any(func(r: Node) -> bool: return (r as Node3D).visible):
+					for d: Node in tree.get_nodes_in_group("portals"):
+						if int(d.get("target_mode")) == Modes.BONK:
+							d.emit_signal("entered_door", Modes.BONK)
+							break
+				me.health = me.max_health   # (bots stand still: they mustn't die before the win; hits still count)
+				var b := run.boss
+				if b == null or not is_instance_valid(b) or b.health.is_dead:
+					return
+				var to := b.global_position - me.global_position
+				if Vector2(to.x, to.z).length() > 14.0:   # (both stand 10 m off it, on their own sides)
+					var side := Vector3(to.x, 0.0, to.z).normalized().rotated(Vector3.UP, 0.6 if Net.is_host() else -0.6)
+					me.global_position = b.global_position - side * 10.0 + Vector3.UP * 0.5
+					me.global_position.y = maxf(me.global_position.y, 1.0)
+					me.velocity = Vector3.ZERO
+				var d: Vector3 = b.global_position + Vector3.UP * 1.2 - me.head.global_position
+				me.rotation.y = atan2(-d.x, -d.z)
+				me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+				me.gun.try_fire())
 		elif a == "--net-npcs" and not args.has("--host"):   # (joiner) talks to the consultant, hits him, pops a leprechaun
 			var step := [0]
 			var npcs := Timer.new()

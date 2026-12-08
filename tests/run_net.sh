@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Online check: two real games on this PC (headless, real time), one hosting, one joining
-# over 127.0.0.1. ~1 minute. Each game prints a "NET ..." line (Net.report()) and quits.
+# over 127.0.0.1. ~4 minutes. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen and friendly fire lands
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
+#   boss       the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
+#   boss_friend_leads  the same with the joiner opening the door: the host is pulled into the joiner's fight
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
@@ -67,6 +69,27 @@ wait
 h=$(net host); j=$(net joiner)
 echo "$h" | grep -qE "npc_talks=[1-9]" && echo "$h" | grep -qE "npc_hits=([7-9]|[1-9][0-9])" && echo "$j" | grep -qE "npc_said=[1-9]"
 check "the joiner talks to the host's consultant (the talk goes back to the host), hits him and pops a leprechaun there, and sees his lines" $? "host: $h | joiner: $j"
+
+# boss
+game host 55 --host --net-boss --net-report=40 &
+sleep 4
+game joiner 55 --join=127.0.0.1 --net-boss --net-report=36
+wait
+h=$(net host); j=$(net joiner)
+echo "$j" | grep -q "invites=1 pulled=1" && echo "$j" | grep -qE "boss_seen=[1-9]" && echo "$h" | grep -qE "boss_hits=[1-9]" \
+	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1" && echo "$j" | grep -qE "foe_taken=[1-9]" \
+	&& echo "$h" | grep -qE 'seen=\{ "[^"]+": [0-9]' && echo "$j" | grep -qE 'seen=\{ "[^"]+": [0-9]'
+check "the host opens BONK's door: the joiner is asked, says yes, is pulled in; both fight the host's BONK (the joiner's hits land there, BONK hits the joiner), both win" $? "host: $h | joiner: $j"
+
+# boss_friend_leads
+game host 55 --host --net-boss --net-follow --net-report=40 &
+sleep 4
+game joiner 55 --join=127.0.0.1 --net-boss --net-lead --net-report=36
+wait
+h=$(net host); j=$(net joiner)
+echo "$h" | grep -q "invites=1 pulled=1" && echo "$h" | grep -qE "boss_seen=[1-9]" && echo "$j" | grep -qE "boss_hits=[1-9]" \
+	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1" && echo "$h" | grep -qE "foe_taken=[1-9]"
+check "the joiner opens BONK's door: the host is asked and pulled in; the joiner's game runs BONK (the host's hits get there, BONK hits the host), both win" $? "host: $h | joiner: $j"
 
 # version
 game host 30 --host --net-report=12 &

@@ -780,6 +780,9 @@ func _initialize() -> void:
 	if _want("park"):
 		await _park_checks()
 		_lap("park")
+	if _want("fightnet"):
+		await _net_fight_checks()
+		_lap("fightnet")
 	if _want("npcnet"):
 		await _net_npc_checks()
 		_lap("npcnet")
@@ -6028,6 +6031,7 @@ func _net_checks() -> void:
 		and N.unpack_foes(snap_bytes.slice(0, snap_bytes.size() - 3)).is_empty(), f0)
 	# A friend gets a copy that doesn't think or move by itself; your hit shows on it at once; it goes with the host's.
 	net.state = net.State.JOINED
+	net._clear_foes()   # (an earlier hosting check numbered real enemies: one may be 77 already)
 	net._take_foes(snap_bytes)
 	var copy = net.foes.get(77)
 	var copy_ok: bool = copy != null and is_instance_valid(copy) and copy.puppet and not copy.respawns and copy.kind == "rusher"
@@ -6905,3 +6909,122 @@ func _explosive_checks(player) -> void:
 	belt.refill()
 	player.respawn()
 	await _frames(5)
+
+
+func _net_fight_checks() -> void:
+	var lab = root.get_node("Lab")
+	var net = root.get_node("Net")
+	var fights = net.fights
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	# A hub start, then BONK's door: the next scene stays BONK (the Lab once put the hub back,
+	# the value it first saw, and the game bounced into VERTIGO again).
+	var lab_orig: Dictionary = lab._orig[lab.get_instance_id()]
+	var orig_was: Variant = lab_orig.get("play_mode")
+	lab_orig["play_mode"] = 7
+	lab.choose_mode(0)
+	await _frames(30)
+	var stays: bool = lab.scene_mode == 0 and lab.play_mode == 0 and lab.effective_play_mode() == 0
+	lab_orig["play_mode"] = orig_was
+	_check("a hub start then BONK's door: the game stays in BONK (no bounce back to the hub)", stays, [lab.scene_mode, lab.play_mode])
+	# The door invite, on the host: friends in the same hub are asked; yes = in, no = not; the
+	# countdown waits until all have answered; a late answer does nothing.
+	var names_was: Dictionary = net.names.duplicate()
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal", 6: "Bud", 7: "Far"}
+	net.peer_place = {5: 7, 6: 7, 7: 6}   # Far is in CIRCUIT: not asked
+	fights.reset()
+	fights.open(0, "DoorBonk", 7)
+	var id: int = int(fights.fight.get("id", 0))
+	var reg: Dictionary = fights._reg.get(id, {})
+	var asked: bool = id > 0 and (reg.get("invited", []) as Array) == [5, 6] and fights.waiting()
+	fights.take(5, ["answer", id, true])
+	var still_waits: bool = fights.waiting() and (reg.roster as Array) == [me, 5]
+	fights.take(6, ["answer", id, false])
+	fights.take(7, ["answer", id, true])   # (never asked)
+	var settled: bool = not fights.waiting() and (reg.roster as Array) == [me, 5] and bool(reg.closed)
+	fights.take(6, ["answer", id, true])   # too late
+	var late_no: bool = (reg.roster as Array) == [me, 5]
+	# Nobody answers: the time runs out, the countdown goes on.
+	fights.open(0, "DoorBonk", 7)
+	var id2: int = int(fights.fight.get("id", 0))
+	var old_gone: bool = not fights._reg.has(id) and id2 != id
+	fights._reg[id2].until = 0
+	fights.tick()
+	var timed_out: bool = not fights.waiting() and (fights._reg[id2].roster as Array) == [me]
+	# A boss that isn't shared yet: nobody is asked.
+	fights.open(2, "DoorSpindl", 7)
+	var id3: int = int(fights.fight.get("id", 0))
+	var alone: bool = (fights._reg[id3].invited as Array).is_empty() and not fights.waiting()
+	# The leader's game closes: the fight is gone.
+	fights.peer_left(me)
+	var cleared: bool = fights._reg.is_empty()
+	_check("door invite (host): friends in the hub are asked, yes goes in, no stays, a late or stray answer does nothing; no answer = no; unshared bosses ask nobody",
+		asked and still_waits and settled and late_no and old_gone and timed_out and alone and cleared,
+		[asked, still_waits, settled, late_no, old_gone, timed_out, alone, cleared])
+	# A friend's screen: the invite shows, and no answer in time is a no.
+	net.state = net.State.JOINED
+	fights.reset()
+	fights.take(1, ["invite", 9, "Pal", 0, "DoorBonk", 0, 10.0, 5])
+	var shown: bool = fights._panel.visible and fights._text.text.contains("Pal") and fights._text.text.contains("BONK")
+	fights.invite.until = 0
+	fights.tick()
+	var hidden: bool = fights.invite.is_empty() and not fights._panel.visible
+	net.state = net.State.OFFLINE
+	net.names = names_was
+	net.peer_place = {}
+	fights.reset()
+	_check("door invite (friend): it shows who and which boss; no answer in time hides it (= no)", shown and hidden, [shown, hidden])
+	# The boss: a friend's copy stands, faces, bleeds and changes colour like the runner's; a hit on the copy doesn't count there.
+	var b = get_first_node_in_group("boss")
+	if b == null:
+		_check("fight together: BONK is here", false)
+		return
+	b.active = false
+	var spot: Vector3 = b.global_position + Vector3(3, 0, 2)
+	var hp_was: float = b.health.health
+	b.global_position = spot
+	b.rotation.y = 1.2
+	b.health.health = b.health.max_health * 0.4
+	var s: PackedFloat32Array = b.net_state()
+	var frame: Array = [0.0, Vector3(s[0], s[1], s[2]), s[3], 0.0]
+	for i in range(4, s.size()):
+		frame.append(s[i])
+	b.global_position = spot + Vector3(9, 0, 9)
+	b.rotation.y = 0.0
+	b.health.health = b.health.max_health
+	b.net_copy = true
+	b.net_apply(frame)
+	var copied: bool = b.global_position.distance_to(spot) < 0.01 and absf(b.rotation.y - 1.2) < 0.01 \
+		and absf(b.health.health - b.health.max_health * 0.4) < 1.0 and s.size() > b.NET_BASE
+	b.take_hit(50.0, b.global_position + Vector3.UP)
+	var not_counted: bool = absf(b.health.health - b.health.max_health * 0.4) < 1.0
+	b.net_copy = false
+	b.health.health = hp_was
+	_check("fight together: a friend's BONK is where the runner's is (facing, health, look); their hit on it isn't counted on the copy",
+		copied and not_counted, [copied, not_counted])
+	# The shockwave hits friends too (their stand-ins); a copied ring hurts nobody.
+	var gd := GDScript.new()
+	gd.source_code = "extends Node3D\nvar velocity := Vector3.ZERO\nvar hits := 0\nfunc take_hit(_a: float, _d: Vector3, _w := \"\") -> void:\n\thits += 1\n"
+	gd.reload()
+	var dummy: Node3D = gd.new()
+	current_scene.add_child(dummy)
+	dummy.global_position = Vector3(40, 0.2, 40)
+	var players_s = load("res://scripts/player/players.gd")
+	players_s.add_stand_in(dummy)
+	var player = get_first_node_in_group("player")
+	if player != null:
+		player.global_position = Vector3(-40, 1, -40)
+	for cosmetic: bool in [true, false]:
+		var ring = load("res://scripts/enemies/shock_ring.gd").new()
+		ring.cosmetic = cosmetic
+		ring.speed = 30.0
+		ring.max_radius = 8.0
+		current_scene.add_child(ring)
+		ring.global_position = Vector3(36, 0, 40)
+		await _frames(30)
+	var ring_hits: int = dummy.hits
+	players_s.remove_stand_in(dummy)
+	dummy.queue_free()
+	_check("fight together: the boss's shockwave hits a friend standing in it once; a copied ring hits nobody", ring_hits == 1, ring_hits)

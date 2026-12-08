@@ -51,6 +51,12 @@ enum Msg {
 	FX,       # host -> everyone: [mode, kind, args]: an enemy's effect or sound (Fx.mirror)
 	NPCS,     # host -> everyone (unreliable): [mode, clock, consultant, park]: the NPCs now (NetNpcs)
 	NPC,      # [mode, kind, args]: something to do with an NPC, either way (NetNpcs.take)
+	FWD,      # to the host: [to (a peer, or ALL), message]: pass it on (a fight leader isn't the host)
+	FWD_IN,   # host -> peer: [from, message]: passed on from them
+	FIGHT,    # [what, ...]: boss doors, invites, who's in (NetFights)
+	BOSS,     # the fight's runner -> everyone (unreliable): [place, clock, run state, countdown left, numbers] (BossBase.net_state)
+	BOSS_HIT, # -> the fight's runner: [place, damage, where]: your hit on their boss
+	FOE_HURT, # the place's runner -> one player: [damage, push direction, what, shove]: an enemy or boss hit you
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -73,6 +79,8 @@ var version_override := "" ## tests: pretend to be another version
 var link: NetLink
 var tracks := NetTracks.new()
 var npcs := NetNpcs.new()   ## the NPC part of the wire (the consultant, the park)
+var fights := NetFights.new()   ## boss doors, invites and fights together
+var peer_place := {}             ## host: where each player is now (their place)
 var _next_send := 0
 var _refused := false
 var _rules := [true, true]     ## joiner: the host's friendly fire switches
@@ -100,6 +108,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # keeps talking while you're paused
 	get_tree().node_added.connect(_on_node_added)
 	add_child(npcs)
+	add_child(fights)
 	link = NetLink.new()
 	link.name = "Link"
 	add_child(link)
@@ -215,6 +224,8 @@ func leave(why := "") -> void:
 	_shot_ends = PackedVector3Array()
 	_clear_foes()
 	npcs.reset()
+	fights.reset()
+	peer_place.clear()
 	for id: int in shots.keys():
 		if is_instance_valid(shots[id]) and bool((shots[id] as Node).get("cosmetic")):
 			(shots[id] as Node).queue_free()
@@ -264,6 +275,8 @@ func _on_peer_left(id: int) -> void:
 	_drop_remote(id)
 	if state == State.HOSTING:
 		npcs.friend_left(id)
+		fights.peer_left(id)
+		peer_place.erase(id)
 	tracks.forget(id)
 	if names.erase(id) and state == State.HOSTING:
 		link.send(NetLink.ALL, [Msg.NAMES, names])
@@ -302,6 +315,8 @@ func _on_received(from: int, m: Array) -> void:
 					var frame := unpack_state(m[1])
 					if not frame.is_empty():
 						tracks.file(whose, whose, frame)
+						if state == State.HOSTING:
+							peer_place[whose] = int(frame[4])
 		Msg.EVENT:
 			if m.size() >= 3 and m[1] is String and m[2] is Array:
 				var whose := _relay(from, m, true)
@@ -322,29 +337,32 @@ func _on_received(from: int, m: Array) -> void:
 				elif state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[5] is int:
 					_take_friend_hit(int(m[5]), float(m[2]), m[3], m[4], m[6] if m.size() >= 7 and m[6] is Vector3 else Vector3.ZERO)
 		Msg.FOES:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is PackedByteArray:
+			if from == authority() and not runs_here() and m.size() >= 2 and m[1] is PackedByteArray:
 				_take_foes(m[1])
 		Msg.FOE_HIT:
-			if state == State.HOSTING and names.has(from) and m.size() >= 4 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3:
+			if runs_here() and names.has(from) and m.size() >= 4 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3:
 				var e: Variant = foes.get(int(m[1]))
 				if e is Critter and is_instance_valid(e) and (e as Critter).is_inside_tree() and is_finite(float(m[2])):
 					foe_hits_applied += 1
 					(e as Critter).take_hit(clampf(float(m[2]), 0.0, 500.0), m[3])
+		Msg.FOE_HURT:
+			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
+				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
 		Msg.SHOT:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 12:
+			if from == authority() and not runs_here() and m.size() >= 12:
 				_copy_shot(m)
 		Msg.SHOT_GONE:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is int:
+			if from == authority() and not runs_here() and m.size() >= 2 and m[1] is int:
 				var s: Variant = shots.get(int(m[1]))
 				if s != null and is_instance_valid(s):
 					(s as Node).queue_free()
 				shots.erase(int(m[1]))
 		Msg.PARRY:
-			if state == State.HOSTING and names.has(from) and m.size() >= 5 and m[1] is int and m[2] is Vector3:
+			if runs_here() and names.has(from) and m.size() >= 5 and m[1] is int and m[2] is Vector3:
 				var p: Variant = shots.get(int(m[1]))
 				if p is Projectile and is_instance_valid(p) and not (p as Projectile).is_parried:
 					(p as Projectile).parry(m[2], clampf(float(m[3]), 0.5, 4.0), clampf(float(m[4]), 0.5, 10.0), null)
-			elif state == State.JOINED and from == NetLink.HOST and m.size() >= 3 and m[1] is int and m[2] is Vector3:
+			elif from == authority() and not runs_here() and m.size() >= 3 and m[1] is int and m[2] is Vector3:
 				var c: Variant = shots.get(int(m[1]))
 				if c is Projectile and is_instance_valid(c):
 					(c as Projectile).show_parried(m[2])
@@ -354,10 +372,28 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.NPC:
 			npcs.take(from, m)
 		Msg.FX:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 4 and m[1] is int and m[2] is String and m[3] is Array:
-				if int(m[1]) == Lab.scene_mode and Players.local() != null:
+			if from == authority() and not runs_here() and m.size() >= 4 and m[1] is int and m[2] is String and m[3] is Array:
+				if int(m[1]) == place() and Players.local() != null:
 					_show_fx(m[2], m[3])
-
+		Msg.FWD:
+			if state == State.HOSTING and names.has(from) and m.size() >= 3 and m[1] is int and m[2] is Array:
+				_forward(from, int(m[1]), m[2])
+		Msg.FWD_IN:
+			if state == State.JOINED and from == NetLink.HOST and m.size() >= 3 and m[1] is int and m[2] is Array \
+					and not (m[2] as Array).is_empty() and m[2][0] is int and not int(m[2][0]) in [Msg.FWD, Msg.FWD_IN]:
+				_on_received(int(m[1]), m[2])
+		Msg.FIGHT:
+			if m.size() >= 2 and m[1] is Array:
+				fights.take(from, m[1])
+		Msg.BOSS:
+			if from == authority() and not runs_here() and m.size() >= 7 and m[1] is int and int(m[1]) == place():
+				_take_boss(m)
+		Msg.BOSS_HIT:
+			if runs_here() and names.has(from) and m.size() >= 4 and m[1] is int and int(m[1]) == place() and (m[2] is float or m[2] is int) and m[3] is Vector3:
+				var b := get_tree().get_first_node_in_group("boss") as BossBase
+				if b != null and not b.net_copy and is_finite(float(m[2])):
+					boss_hits_applied += 1
+					b.take_hit(clampf(float(m[2]), 0.0, 2000.0), m[3])
 
 ## A player's update or move: the host passes it on to everyone else. Returns whose it is
 ## (0 = not to be used here).
@@ -478,11 +514,14 @@ func _process(_delta: float) -> void:
 	_flush_shots()
 	_send_rules()
 	_draw_remotes()
-	if state == State.HOSTING:
+	fights.tick()
+	if runs_here():
 		_send_new_shots()
 		_send_foes()
+		_send_boss()
 	else:
 		_draw_foes()
+		_draw_boss()
 	npcs.tick()
 	if names.size() < 2:
 		return
@@ -495,7 +534,7 @@ func _process(_delta: float) -> void:
 		return
 	var fl := player_flags(p)
 	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
-	var bytes := pack_state(Lab.scene_mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
+	var bytes := pack_state(place(), p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
 		p.gun.weapon if p.gun != null else 0, rope)
 	if state == State.HOSTING:
 		link.send(NetLink.ALL, [Msg.STATE, bytes, NetLink.HOST], false)
@@ -511,7 +550,7 @@ func _draw_remotes() -> void:
 		if id == _my_id():
 			continue
 		var f := tracks.sample(id, id)
-		if f.is_empty() or me == null or int(f[4]) != Lab.scene_mode:
+		if f.is_empty() or me == null or int(f[4]) != place():
 			_drop_remote(id)
 			continue
 		var r: RemotePlayer = remotes.get(id)
@@ -521,12 +560,24 @@ func _draw_remotes() -> void:
 			r.setup(String(names[id]), id)
 			me.get_parent().add_child(r)
 			remotes[id] = r
-			if state == State.HOSTING:   # the enemies (run here) chase and hit them through this
-				var t := FriendTarget.new()
-				t.friend = r
-				r.add_child(t)
 		r.place(f)
+		_stand_in(r, runs_here())
 		r.set_hittable(ff)
+
+
+## Where this place runs on your game, its enemies and boss chase and hit your friends
+## through a stand-in at each one's figure (FriendTarget); elsewhere they have none.
+func _stand_in(r: RemotePlayer, on: bool) -> void:
+	var t: FriendTarget = null
+	for c: Node in r.get_children():
+		if c is FriendTarget and not c.is_queued_for_deletion():
+			t = c
+	if on and t == null:
+		t = FriendTarget.new()
+		t.friend = r
+		r.add_child(t)
+	elif not on and t != null:
+		t.queue_free()
 
 
 # ---------------------------------------------------------------- friendly fire
@@ -573,6 +624,132 @@ func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: Stri
 		p.take_hit(minf(amount, 500.0), push_dir, "%s (%s)" % [String(names.get(shooter, "a friend")), what])
 	if launch != Vector3.ZERO and launch.is_finite() and p.health < hp:
 		p.launch(p.velocity * 0.3 + launch.limit_length(40.0))
+
+
+# ---------------------------------------------------------------- places and who runs them
+
+## Your id in the session (the host is 1; 0 offline).
+func my_id() -> int:
+	return _my_id() if online() else 0
+
+
+## Where you are, as the others see it: your mode (VERTIGO...), or a fight's own number.
+func place() -> int:
+	return fights.place()
+
+
+## Host: where another player is (their last update says).
+func place_of(peer: int) -> int:
+	return place() if peer == _my_id() else int(peer_place.get(peer, -1))
+
+
+## Who runs this place (its enemies, its boss, their shots): the host, or in a fight the
+## one who opened its door.
+func authority() -> int:
+	return fights.leader() if fights.in_fight() else NetLink.HOST
+
+
+## Does your game run this place?
+func runs_here() -> bool:
+	return online() and _my_id() == authority()
+
+
+## A message to one player (through the host if neither of you is it).
+func send_to(peer: int, m: Array, reliable := true) -> void:
+	if not online() or peer == _my_id():
+		return
+	if state == State.HOSTING or peer == NetLink.HOST:
+		link.send(peer, m, reliable)
+	else:
+		link.send(NetLink.HOST, [Msg.FWD, peer, m], reliable)
+
+
+## A message to everyone else (through the host if you aren't it).
+func send_all(m: Array, reliable := true) -> void:
+	if not online():
+		return
+	if state == State.HOSTING:
+		link.send(NetLink.ALL, m, reliable)
+	else:
+		link.send(NetLink.HOST, [Msg.FWD, NetLink.ALL, m], reliable)
+
+
+const _STREAMS := [Msg.STATE, Msg.FOES, Msg.BOSS, Msg.NPCS]
+
+
+## Host: pass a message on (Msg.FWD).
+func _forward(from: int, to: int, inner: Array) -> void:
+	if inner.is_empty() or not inner[0] is int or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES]:
+		return
+	var reliable := not int(inner[0]) in _STREAMS
+	if to == NetLink.ALL:
+		_on_received(from, inner)
+		link.send(-from, [Msg.FWD_IN, from, inner], reliable)
+	elif to == NetLink.HOST:
+		_on_received(from, inner)
+	elif names.has(to):
+		link.send(to, [Msg.FWD_IN, from, inner], reliable)
+
+
+# ---------------------------------------------------------------- the boss (a fight together)
+
+const BOSS_RATE := 20.0   ## boss updates a second (the fight's runner)
+var boss_hits_applied := 0   ## (tests) friends' hits on the boss taken here (runner)
+var boss_seen := 0           ## (tests) boss updates drawn here (a copy)
+var fight_run: Array = []    ## (copy) the runner's fight: [state, countdown left, clock] (Run follows it)
+var fights_won := 0           ## (tests) bosses beaten here in a fight together
+var _next_boss := 0
+
+
+## Your hit on a copy of the boss: to the fight's runner.
+func hit_boss(amount: float, at: Vector3) -> void:
+	if online() and not runs_here():
+		send_to(authority(), [Msg.BOSS_HIT, place(), amount, at])
+
+
+## Runner: the boss and the fight's clock for everyone in the fight.
+func _send_boss() -> void:
+	if not fights.in_fight() or names.size() < 2:
+		return
+	var b := get_tree().get_first_node_in_group("boss") as BossBase
+	var run := get_tree().get_first_node_in_group("run")
+	if b == null or b.net_copy or run == null:
+		return
+	var now := Time.get_ticks_msec()
+	if now < _next_boss:
+		return
+	_next_boss = now + int(1000.0 / BOSS_RATE)
+	send_all([Msg.BOSS, place(), NetTracks.now(), int(run.get("state")), float(run.get("warmup_left")), float(run.get("time")), b.net_state()], false)
+
+
+func _take_boss(m: Array) -> void:
+	if not m[2] is float or not m[6] is PackedFloat32Array or (m[6] as PackedFloat32Array).size() < BossBase.NET_BASE:
+		return
+	fight_run = [int(m[3]), float(m[4]), float(m[5])]
+	var a: PackedFloat32Array = m[6]
+	var at := Vector3(a[0], a[1], a[2])
+	if not at.is_finite():
+		return
+	var frame: Array = [float(m[2]), at, a[3], 0.0]
+	for i in range(4, a.size()):
+		frame.append(a[i])
+	tracks.file("boss", &"boss", frame)
+
+
+## Copy: the boss where the runner had it a moment ago.
+func _draw_boss() -> void:
+	if not fights.follower():
+		if not fight_run.is_empty():
+			fight_run = []
+			tracks.forget("boss")
+		return
+	var b := get_tree().get_first_node_in_group("boss") as BossBase
+	if b == null or not b.net_copy:
+		return
+	var f := tracks.sample("boss", &"boss")
+	if not f.is_empty():
+		boss_seen += 1
+		b.net_apply(f)
 
 
 # ---------------------------------------------------------------- pausing
@@ -703,7 +880,7 @@ func _send_foes() -> void:
 	if now < _next_foes:
 		return
 	_next_foes = now + int(1000.0 / FOE_RATE)
-	link.send(NetLink.ALL, [Msg.FOES, pack_foes(Lab.scene_mode, list)], false)
+	send_all([Msg.FOES, pack_foes(place(), list)], false)
 
 
 ## Friend: the host's enemies now. Copies appear, follow and go with them.
@@ -713,7 +890,7 @@ func _take_foes(bytes: PackedByteArray) -> void:
 		return
 	_foe_mode = int(snap.mode)
 	var me := Players.local()
-	if me == null or _foe_mode != Lab.scene_mode:
+	if me == null or _foe_mode != place():
 		_clear_foes()
 		return
 	var seen := {}
@@ -793,20 +970,20 @@ func _clear_foes() -> void:
 
 ## Friend: your hit on a copy goes to the host (Critter.take_hit).
 func hit_enemy(id: int, amount: float, at: Vector3) -> void:
-	if state == State.JOINED:
-		link.send(NetLink.HOST, [Msg.FOE_HIT, id, amount, at])
+	if online() and not runs_here():
+		send_to(authority(), [Msg.FOE_HIT, id, amount, at])
 
 
-## Host: an enemy hit a friend's stand-in (FriendTarget): their game takes it.
+## The place's runner: an enemy or the boss hit a friend's stand-in (FriendTarget): their game takes it.
 func enemy_hit(peer: int, amount: float, push_dir: Vector3, source: String, launch := Vector3.ZERO) -> void:
-	if state == State.HOSTING and names.has(peer):
-		link.send(peer, [Msg.HIT, peer, amount, push_dir, source, -1, launch])
+	if runs_here() and names.has(peer):
+		send_to(peer, [Msg.FOE_HURT, amount, push_dir, source, launch])
 
 
 ## Host: an effect or sound an enemy made, for friends' screens (Fx.mirror).
 func mirror_fx(kind: String, args: Array) -> void:
-	if state == State.HOSTING and names.size() >= 2:
-		link.send(NetLink.ALL, [Msg.FX, Lab.scene_mode, kind, args])
+	if runs_here() and names.size() >= 2:
+		send_all([Msg.FX, place(), kind, args])
 
 
 func _show_fx(kind: String, a: Array) -> void:
@@ -834,7 +1011,7 @@ func _show_fx(kind: String, a: Array) -> void:
 # The enemies' shots and shells: the host sends each one as it's fired; friends fly a copy.
 
 func _on_node_added(n: Node) -> void:
-	if state == State.HOSTING and (n is Projectile or n is MortarShell) and not bool(n.get("cosmetic")):
+	if runs_here() and (n is Projectile or n is MortarShell or n is ShockRing) and not bool(n.get("cosmetic")):
 		_new_shots.append(n as Node3D)
 
 
@@ -848,26 +1025,29 @@ func _send_new_shots() -> void:
 		shots[id] = n
 		n.tree_exiting.connect(func() -> void:
 			shots.erase(id)
-			if state == State.HOSTING:
-				link.send(NetLink.ALL, [Msg.SHOT_GONE, id]))
+			if runs_here():
+				send_all([Msg.SHOT_GONE, id]))
 		if names.size() < 2:
 			continue
 		if n is Projectile:
 			var p := n as Projectile
 			p.parried_shot.connect(func() -> void:
-				if state == State.HOSTING:
-					link.send(NetLink.ALL, [Msg.PARRY, id, p.velocity]))
-			link.send(NetLink.ALL, [Msg.SHOT, id, Lab.scene_mode, 0, p.global_position, p.velocity, p.radius, p.gold, 0.0, 0.0, 0.0, Vector3.ZERO])
+				if runs_here():
+					send_all([Msg.PARRY, id, p.velocity]))
+			send_all([Msg.SHOT, id, place(), 0, p.global_position, p.velocity, p.radius, p.gold, 0.0, 0.0, 0.0, Vector3.ZERO])
+		elif n is ShockRing:
+			var r := n as ShockRing
+			send_all([Msg.SHOT, id, place(), 2, r.global_position, Vector3(r.speed, r.height, r.max_radius), r.radius, false, 0.0, 0.0, 0.0, Vector3.ZERO])
 		else:
 			var s := n as MortarShell
-			link.send(NetLink.ALL, [Msg.SHOT, id, Lab.scene_mode, 1, s.global_position, s.velocity, 0.32, false, s.gravity, s.flight_time, s.blast_radius, s.landing()])
+			send_all([Msg.SHOT, id, place(), 1, s.global_position, s.velocity, 0.32, false, s.gravity, s.flight_time, s.blast_radius, s.landing()])
 	_new_shots.clear()
 
 
 ## Friend: a copy of the host's shot or shell, flying the same way.
 func _copy_shot(m: Array) -> void:
 	var me := Players.local()
-	if me == null or not m[1] is int or int(m[2]) != Lab.scene_mode or not m[4] is Vector3 or not m[5] is Vector3 \
+	if me == null or not m[1] is int or int(m[2]) != place() or not m[4] is Vector3 or not m[5] is Vector3 \
 			or not (m[4] as Vector3).is_finite() or not (m[5] as Vector3).is_finite():
 		return
 	var id := int(m[1])
@@ -879,6 +1059,15 @@ func _copy_shot(m: Array) -> void:
 		p.radius = clampf(float(m[6]), 0.05, 5.0)
 		p.gold = bool(m[7])
 		n = p
+	elif int(m[3]) == 2:
+		var r := ShockRing.new()
+		r.cosmetic = true
+		var v: Vector3 = m[5]
+		r.speed = clampf(v.x, 0.0, 200.0)
+		r.height = clampf(v.y, 0.05, 20.0)
+		r.max_radius = clampf(v.z, 1.0, 300.0)
+		r.radius = clampf(float(m[6]), 0.0, 300.0)
+		n = r
 	else:
 		var s := MortarShell.new()
 		s.cosmetic = true
@@ -899,8 +1088,8 @@ func _copy_shot(m: Array) -> void:
 
 ## Friend: you parried a copy: ask the host to parry the real one.
 func parry_shot(id: int, direction: Vector3, speed_mult: float, damage_mult: float) -> void:
-	if state == State.JOINED:
-		link.send(NetLink.HOST, [Msg.PARRY, id, direction, speed_mult, damage_mult])
+	if online() and not runs_here():
+		send_to(authority(), [Msg.PARRY, id, direction, speed_mult, damage_mult])
 
 
 # ---------------------------------------------------------------- your moves, for the others
@@ -1037,7 +1226,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, _shown(scene)]
 
 
 func _exit_tree() -> void:

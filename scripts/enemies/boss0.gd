@@ -109,7 +109,7 @@ func _volley_update(delta: float) -> void:
 
 
 func _fire_fan(count: int) -> void:
-	var p := _player()
+	var p := _prey()
 	if p == null:
 		return
 	var from := muzzle.global_position
@@ -226,14 +226,11 @@ func _check_charge_hit() -> void:
 	if _charge_hit:
 		return
 	Combat.zone_cylinder(global_position, BODY_RADIUS + 0.6, global_position.y - 1.0, global_position.y + 4.0)
-	var p := _player()
-	if p == null:
-		return
-	var d := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z)
-	if d.length() < BODY_RADIUS + 0.6 and p.global_position.y < global_position.y + 4.0:
-		_charge_hit = true
-		p.take_hit(charge_damage, _charge_dir, "bonk charge")
-		p.velocity += _charge_dir * charge_knockback + Vector3.UP * 5.0
+	for p: Node3D in Players.targets():   # whoever is in the way (online: friends too)
+		var d := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z)
+		if d.length() < BODY_RADIUS + 0.6 and p.global_position.y < global_position.y + 4.0:
+			_charge_hit = true
+			hurt(p, charge_damage, _charge_dir, "bonk charge", _charge_dir * charge_knockback + Vector3.UP * 5.0)
 
 
 func _end_charge(hit_wall: bool) -> void:
@@ -325,3 +322,25 @@ func _show_telegraph(on: bool, bright: bool) -> void:
 	_telegraph.global_transform = Transform3D(Basis.looking_at(_charge_dir, Vector3.UP), mid)
 	_telegraph.scale = Vector3(1.0, 1.0, charge_distance)
 	(_telegraph.material_override as StandardMaterial3D).albedo_color.a = 0.55 if bright else 0.25
+
+
+# ---------------------------------------------------------------- online (a copy, BossBase.net_apply)
+
+## [eye glow, eye size, eye stunned-yellow, charge line on, charge line bright, charge x, charge z]
+func net_extra() -> PackedFloat32Array:
+	return PackedFloat32Array([_eye_mat.emission_energy_multiplier, eye.scale.x, 1.0 if _eye_mat.albedo_color != _eye_albedo else 0.0,
+		1.0 if _telegraph.visible else 0.0, (_telegraph.material_override as StandardMaterial3D).albedo_color.a, _charge_dir.x, _charge_dir.z])
+
+
+func net_show(e: PackedFloat32Array) -> void:
+	if e.size() < 7:
+		return
+	_eye_mat.emission_energy_multiplier = e[0]
+	if not stunned:
+		eye.scale = Vector3.ONE * e[1]
+	_charge_dir = Vector3(e[5], 0.0, e[6])
+	if e[3] > 0.5 and _charge_dir.length() > 0.1:
+		_charge_dir = _charge_dir.normalized()
+		_show_telegraph(true, e[4] > 0.4)
+	else:
+		_telegraph.visible = false
