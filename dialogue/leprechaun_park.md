@@ -45,6 +45,12 @@ They pop into a puff of gold coins and come back a few seconds later, giggling. 
 
 # Dialogue
 
+Rules from the user:
+- Every line must make sense: THEY are the ones who want to suck you (no lines where they try to look suckable).
+- No mention of Ireland.
+- Every line needs a point; no random filler (removed: "Scientists came...").
+- No children in any line.
+
 These are the sample lines the user liked. The full set will be
 15–20 per personality, plus the situation lines below.
 
@@ -114,7 +120,6 @@ These are the sample lines the user liked. The full set will be
 - "Ah Jaysus, it's him. Somebody tell the ducks."
 - "Mammy always said a big lad would come along one day. She meant HIM."
 - "There he is. The reason we can't have nice benches."
-- "Quick, lads, look busy. Look SUCKABLE."
 - "Oh, he's lookin' over. Act natural. Lick yer lips naturally."
 
 ## Bold ones (sucking, said straight)
@@ -136,7 +141,6 @@ These are the sample lines the user liked. The full set will be
 - "Lemme have a look at yer magic wand. Up close. Very close."
 - "I'll make yer wish come true. Wish for somethin' wet."
 - "I hear ye've a sausage. I'm starvin'."
-- "Lie back, think of Ireland."
 
 ## The ones who know you'll cum all over the park
 - "Last time the pigeons couldn't fly for a week. Too heavy."
@@ -151,7 +155,6 @@ These are the sample lines the user liked. The full set will be
 - "We stopped buyin' glue. Don't need it now."
 - "When ye go off, the rainbows go white too."
 - "The statue in the middle? Used to be a man on a horse. Now it's a man on a horse WEARIN' YOU."
-- "Scientists came. SCIENTISTS. They left cryin'."
 - "Ye flooded the bandstand. The band played on. Heroes, all of them."
 - "I opened me mouth to yawn once and ye went off across the park. Best day of me life."
 
