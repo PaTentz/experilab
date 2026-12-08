@@ -290,6 +290,7 @@ func _bind_scene() -> void:
 	_add_section("Engine", [_engine_settings])
 	_add_section("Sound", [Sfx])
 	_add_section("Telemetry", [Telemetry])
+	_add_section("Online", [Net])
 	_add_section("Debug", [viz])
 	_add_section("Lab", [self])
 

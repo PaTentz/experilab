@@ -5870,19 +5870,56 @@ func _net_checks() -> void:
 	_check("net: Join reads host:port, a bare host (default port), IPv6 with and without a port", wrong.is_empty(), wrong)
 	_check("net: names are cleaned (blank = Player, at most 16 letters)", N.clean_name("   ") == "Player" \
 		and N.clean_name("A Very Long Name Indeed Yes").length() == 16 and N.my_name() != "", N.my_name())
-	_check("net: the game starts offline", net.state == net.State.OFFLINE and not net.online() \
-		and root.multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	_check("net: the game starts offline", net.state == net.State.OFFLINE and not net.online() and not net.link.is_open())
+	# A friend's figure is drawn a little behind, sliding between their positions by their own clock.
+	var T = load("res://scripts/net/net_tracks.gd")
+	var tr = T.new()
+	tr.delay = 0.1
+	var now: float = T.now()
+	tr.file(2, 2, [now - 0.2, Vector3.ZERO, 0.0, 0.0, 0, false])
+	tr.file(2, 2, [now, Vector3(4, 0, 0), 1.0, 0.0, 0, false])
+	var mid: Array = tr.sample(2, 2)
+	tr.file(2, 2, [now - 0.1, Vector3(-50, 0, 0), 0.0, 0.0, 0, false])   # late and out of order: ignored
+	var after_late: Array = tr.sample(2, 2)
+	_check("net: a friend is drawn 0.1 s behind, halfway between their last two positions; a late old one is ignored",
+		mid.size() == 6 and absf((mid[1] as Vector3).x - 2.0) < 0.25 and absf((after_late[1] as Vector3).x - 2.0) < 0.25, [mid, after_late])
+	var tp = T.new()
+	tp.delay = 0.0
+	var t0: float = T.now()
+	tp.file(3, 3, [t0 - 0.5, Vector3.ZERO, 0.0, 0.0, 0, false])
+	tp.file(3, 3, [t0 - 0.4, Vector3(1, 0, 0), 0.0, 0.0, 0, false])   # 10 m/s, then nothing for 0.4 s
+	tp._offsets[3] = 0.0   # (their clock is known to match ours: those frames are 0.4 s late now)
+	var ahead: Array = tp.sample(3, 3)
+	tp.file(3, 3, [t0 - 0.3, Vector3(40, 0, 0), 0.0, 0.0, 0, false])   # a teleport (boss door, respawn)
+	var jumped: Array = tp.sample(3, 3)
+	_check("net: late frames: a friend keeps going only briefly (0.15 s), and a teleport jumps instead of sliding",
+		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
+	var N2 = load("res://scripts/autoload/net.gd")
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, true)
+	var back: Array = N2.unpack_state(bytes)
+	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
+	_check("net: your player's update reads back the same on the other side (27 bytes); junk is refused",
+		bytes.size() == 27 and back.size() == 6 and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
+		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == true and junk.is_empty(), [bytes.size(), back])
+	# The fake bad connection keeps reliable messages in order, even with jitter.
+	var link = load("res://scripts/net/net_link.gd").new()
+	link.lag_ms = 150
+	link.jitter_ms = 60
+	for i in 30:
+		link._queue(1, [i], true)
+	var times: Array = link._inbox.map(func(e: Array) -> int: return int(e[0]))
+	var sorted_times := times.duplicate()
+	sorted_times.sort()
+	_check("net: fake lag delays messages, and reliable ones keep their order under jitter", times == sorted_times \
+		and int(times[0]) >= Time.get_ticks_msec() + 50, times.slice(0, 4))
+	link.free()
 	var r = load("res://scripts/net/remote_player.gd").new()
 	r.setup("Friend", 2)
 	root.add_child(r)
-	var now: float = Time.get_ticks_msec() / 1000.0
-	r._delay = 0.1
-	r._snaps = [[now - 0.2, Vector3.ZERO, 0.0, 0.0, false], [now, Vector3(10, 0, 0), 1.0, 0.0, false]]
-	r.visible = true
-	r._process(0.0)
-	var x: float = r.global_position.x   # shown 0.1 s behind: halfway between the two
-	_check("net: a friend's figure is shown a little behind, smoothly between their positions", absf(x - 5.0) < 0.6 \
-		and r._tag.text == "Friend" and r.is_in_group("remote_players"), x)
+	var hidden_first: bool = not r.visible
+	r.place(Vector3(3, 0, 4), 1.0, 0.2, false)
+	_check("net: a friend's figure stays hidden until their first position, then stands there with their name",
+		hidden_first and r.visible and r.global_position == Vector3(3, 0, 4) and r._tag.text == "Friend" and r.is_in_group("remote_players"))
 	r.queue_free()
 
 

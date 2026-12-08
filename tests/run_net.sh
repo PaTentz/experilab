@@ -5,6 +5,8 @@
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
+# Every game runs over a fake bad connection (BAD below): 150 ms each way (300 ms round trip,
+# what SPLICE measured through free playit), +-30 ms jitter, 15% of position updates lost.
 # Usage: bash tests/run_net.sh               (override Godot with GODOT=/path/to/godot)
 # Runs with --lab-defaults: your saved Lab settings and run recordings are not touched.
 # (No --fixed-fps: that runs game time faster than real time, and networking is real time.)
@@ -12,10 +14,11 @@ GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 tmp=$(mktemp -d)
 fail=0
+BAD="--net-lag=150 --net-jitter=30 --net-loss=0.15"
 
 game() {   # game <name> <timeout s> <args...>: runs one game, its output in $tmp/<name>
 	local name=$1 t=$2; shift 2
-	timeout "$t" "$GODOT" --headless --path . -- --lab-defaults "$@" > "$tmp/$name" 2>&1
+	timeout "$t" "$GODOT" --headless --path . -- --lab-defaults $BAD "$@" > "$tmp/$name" 2>&1
 }
 net() { grep -m1 "^NET " "$tmp/$1"; }
 check() {   # check <label> <condition result 0/1> <details>
@@ -30,8 +33,9 @@ game joiner 40 --join=127.0.0.1 --net-walk --net-report=13
 wait
 h=$(net host); j=$(net joiner)
 echo "$h" | grep -q "state=HOSTING" && echo "$h" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' \
-	&& echo "$j" | grep -q "state=JOINED" && echo "$j" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' && echo "$j" | grep -q "scene=Main"
-check "host and joiner each see the other walking (in VERTIGO)" $? "host: $h | joiner: $j"
+	&& echo "$j" | grep -q "state=JOINED" && echo "$j" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' && echo "$j" | grep -q "scene=Main" \
+	&& echo "$h" | grep -q "lag=150 loss=0.15" && echo "$j" | grep -q "lag=150 loss=0.15"
+check "host and joiner each see the other walking (in VERTIGO), over the fake bad connection" $? "host: $h | joiner: $j"
 
 # version
 game host 30 --host --net-report=12 &

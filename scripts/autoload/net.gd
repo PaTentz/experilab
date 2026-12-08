@@ -1,11 +1,13 @@
 extends Node
 ## Online play with friends. One person hosts (always the same one: their game is the
 ## host); friends press Join and type nothing, the host's address is built into the game.
-## Step 1: walking around together. Each game moves its own player and tells the others
-## where it is about 30 times a second; they show it as a RemotePlayer (a figure with a
-## name tag), smoothed a little behind real time so it doesn't jitter.
-## You only see someone who is in the same place as you (a friend who goes through a boss
-## door vanishes until they come back). Offline play never touches any of this.
+## Built the way SPLICE is: our own messages over plain ENet (NetLink), the host's game runs
+## the shared world, each game moves its own player and tells the host where it is about
+## 30 times a second; the host passes that on to everyone. Friends are drawn as a
+## RemotePlayer a little behind real time, smoothed by the sender's clock (NetTracks).
+## Now: walking around together. You only see someone who is in the same place as you (a
+## friend who goes through a boss door vanishes until they come back).
+## Offline play never touches any of this.
 
 signal status_changed(text: String)   ## for the menu's line: "Connecting...", why it failed
 signal joined                          ## connected and let in: load the level
@@ -14,9 +16,26 @@ const PORT := 24680            ## the UDP port the host listens on (playit.gg fo
 const MAX_FRIENDS := 7         ## besides the host
 const JOIN_TIMEOUT := 8.0      ## seconds Join waits for the host before giving up
 
-@export var host_address := ""   ## where Join connects: the host's playit.gg address, e.g. "something.ply.gg:12345" ("" = Join is greyed out)
+## Where Join connects: the host's playit.gg address, e.g. "something.ply.gg:12345"
+## ("" = Join is greyed out). Not a Lab knob on purpose: a saved Lab value would beat the
+## address in a new build.
+var host_address := ""
+
 @export var send_rate := 30.0    ## how many times a second your position goes out. More = smoother for the others, more traffic
-@export var smoothing := 0.1     ## seconds the others are shown behind real time, to smooth bumpy connections. More = smoother but later
+@export var smoothing := 0.1     ## seconds the others are drawn behind real time, to smooth a bumpy connection. More = smoother but later
+@export_group("Fake bad connection (testing)")
+@export_range(0, 1000, 10) var fake_lag_ms := 0      ## pretend every message from the others takes this many extra milliseconds to arrive (0 = off)
+@export_range(0, 300, 5) var fake_jitter_ms := 0     ## and arrives up to this much earlier or later at random (a bumpy line)
+@export_range(0.0, 0.5, 0.01) var fake_loss := 0.0   ## pretend this share of position updates gets lost on the way (0.15 = 15%)
+
+## Every message is [Msg, ...]. Joiner -> host unless marked.
+enum Msg {
+	HELLO,    # [version, name]
+	WELCOME,  # host -> joiner: [names]: you're in
+	REFUSE,   # host -> joiner: [why]: not let in
+	NAMES,    # host -> everyone: [names]: who's here now
+	STATE,    # [bytes] (unreliable); host -> everyone else: [bytes, whose]
+}
 
 enum State { OFFLINE, HOSTING, JOINING, JOINED }
 var state := State.OFFLINE
@@ -24,26 +43,41 @@ var last_message := ""     ## why the last session ended or failed (the menu sho
 var names := {}            ## peer id -> name, everyone in the session (you too)
 var remotes := {}          ## peer id -> RemotePlayer in the current scene
 var version_override := "" ## tests: pretend to be another version
-var _send_t := 0.0
-var _join_t := -1.0
+var link: NetLink
+var tracks := NetTracks.new()
+var _next_send := 0
 var _refused := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # keeps talking while you're paused
-	multiplayer.peer_connected.connect(_on_peer_connected)
-	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	multiplayer.connected_to_server.connect(_on_connected)
-	multiplayer.connection_failed.connect(_on_failed)
-	multiplayer.server_disconnected.connect(_on_server_gone)
+	link = NetLink.new()
+	link.name = "Link"
+	add_child(link)
+	link.connect_timeout = JOIN_TIMEOUT
+	link.peer_joined.connect(func(_id: int) -> void: pass)   # (the joiner says hello first: version and name)
+	link.peer_left.connect(_on_peer_left)
+	link.connected.connect(_on_connected)
+	link.disconnected.connect(_on_disconnected)
+	link.received.connect(_on_received)
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--net-version="):
 			version_override = a.get_slice("=", 1)
+		elif a.begins_with("--net-lag="):
+			fake_lag_ms = int(a.get_slice("=", 1))
+		elif a.begins_with("--net-jitter="):
+			fake_jitter_ms = int(a.get_slice("=", 1))
+		elif a.begins_with("--net-loss="):
+			fake_loss = float(a.get_slice("=", 1))
 
 
 ## In a session (hosting, or joined and let in).
 func online() -> bool:
 	return state == State.HOSTING or state == State.JOINED
+
+
+func is_host() -> bool:
+	return state == State.HOSTING
 
 
 ## Only the same build plays together (the commit it was made from).
@@ -87,13 +121,12 @@ static func parse_address(text: String) -> Array:
 ## Open your game for friends. False (and says why) if it can't.
 func host() -> bool:
 	leave()
-	var peer := ENetMultiplayerPeer.new()
-	if peer.create_server(PORT, MAX_FRIENDS) != OK:
+	_apply_fake()
+	if link.host(PORT, MAX_FRIENDS) != OK:
 		_say("Can't host: port %d is already in use (is the game open twice?)." % PORT)
 		return false
-	multiplayer.multiplayer_peer = peer
 	state = State.HOSTING
-	names = {1: my_name()}
+	names = {NetLink.HOST: my_name()}
 	_say("Hosting.")
 	last_message = ""   # (only endings and failures are kept for the menu)
 	return true
@@ -102,17 +135,15 @@ func host() -> bool:
 ## Join the host (the built-in address unless one is given). joined fires once you're in.
 func join(address := "") -> bool:
 	leave()
+	_apply_fake()
 	var at := parse_address(address if address != "" else host_address)
 	if at.is_empty():
 		_say("No host address in this build yet.")
 		return false
-	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(String(at[0]), int(at[1])) != OK:
+	if link.join(String(at[0]), int(at[1])) != OK:
 		_say("Can't reach the host's address.")
 		return false
-	multiplayer.multiplayer_peer = peer
 	state = State.JOINING
-	_join_t = JOIN_TIMEOUT
 	_refused = false
 	_say("Connecting to the host...")
 	return true
@@ -120,16 +151,20 @@ func join(address := "") -> bool:
 
 ## End the session (hosting ends it for everyone). `why` is kept for the menu.
 func leave(why := "") -> void:
-	if multiplayer.multiplayer_peer != null and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		multiplayer.multiplayer_peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	link.close()
 	state = State.OFFLINE
-	_join_t = -1.0
 	names.clear()
 	for id: int in remotes.keys():
 		_drop_remote(id)
+	tracks = NetTracks.new()
 	if why != "":
 		last_message = why
+
+
+func _apply_fake() -> void:
+	link.lag_ms = fake_lag_ms
+	link.jitter_ms = fake_jitter_ms
+	link.loss = fake_loss
 
 
 func _say(text: String) -> void:
@@ -149,114 +184,159 @@ func _back_to_menu(why: String) -> void:
 # ---------------------------------------------------------------- joining
 
 func _on_connected() -> void:
-	_hello.rpc_id(1, version(), my_name())
+	link.send(NetLink.HOST, [Msg.HELLO, version(), my_name()])
 
 
-func _on_failed() -> void:
-	leave()
-	_say("The host isn't there right now. Is the game being hosted?")
-
-
-func _on_server_gone() -> void:
+func _on_disconnected(reason: String) -> void:
 	if _refused:
 		return   # (the host said why already)
-	_back_to_menu("The host closed the game.")
+	if reason == "host_left":
+		_back_to_menu("The host closed the game.")
+	else:
+		leave()
+		_say("The host isn't there right now. Is the game being hosted?")
 
 
-func _on_peer_connected(_id: int) -> void:
-	pass   # (the joiner says hello first: version and name)
-
-
-func _on_peer_disconnected(id: int) -> void:
+func _on_peer_left(id: int) -> void:
 	_drop_remote(id)
+	tracks.forget(id)
 	if names.erase(id) and state == State.HOSTING:
-		_names.rpc(names)
+		link.send(NetLink.ALL, [Msg.NAMES, names])
+
+
+func _on_received(from: int, m: Array) -> void:
+	if not m[0] is int:
+		return
+	match int(m[0]):
+		Msg.HELLO:
+			if state == State.HOSTING and m.size() >= 3 and m[1] is String and m[2] is String:
+				_hello(from, m[1], m[2])
+		Msg.WELCOME:
+			if state == State.JOINING and from == NetLink.HOST and m.size() >= 2 and m[1] is Dictionary:
+				names = (m[1] as Dictionary).duplicate()
+				state = State.JOINED
+				_say("Joined.")
+				last_message = ""
+				joined.emit()
+		Msg.REFUSE:
+			if from == NetLink.HOST and m.size() >= 2 and m[1] is String:
+				_refused = true
+				leave()
+				_say(m[1])
+		Msg.NAMES:
+			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is Dictionary:
+				names = (m[1] as Dictionary).duplicate()
+				for id: int in remotes.keys():
+					if not names.has(id):
+						_drop_remote(id)
+						tracks.forget(id)
+		Msg.STATE:
+			if m.size() >= 2 and m[1] is PackedByteArray:
+				var whose := from
+				if state == State.HOSTING:
+					if not names.has(from):
+						return
+					link.send(-from, [Msg.STATE, m[1], from], false)   # to everyone else
+				elif state == State.JOINED and from == NetLink.HOST and m.size() >= 3 and m[2] is int:
+					whose = int(m[2])
+				elif not (state == State.JOINED and from == NetLink.HOST):
+					return
+				var frame := unpack_state(m[1])
+				if not frame.is_empty():
+					tracks.file(whose, whose, frame)
 
 
 ## Joiner -> host: who I am. Same version = in (everyone gets the new list); else refused.
-@rpc("any_peer", "call_remote", "reliable")
-func _hello(their_version: String, their_name: String) -> void:
-	if state != State.HOSTING:
-		return
-	var id := multiplayer.get_remote_sender_id()
+func _hello(id: int, their_version: String, their_name: String) -> void:
 	if their_version != version():
-		_refuse.rpc_id(id, "The host has version %s, you have %s. Get the newest version from the host." % [version(), their_version])
-		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer
-			if p != null and state == State.HOSTING:
-				p.disconnect_peer(id))
+		link.send(id, [Msg.REFUSE, "The host has version %s, you have %s. Get the newest version from the host." % [version(), their_version]])
+		get_tree().create_timer(0.5, true, false, true).timeout.connect(func() -> void:
+			if state == State.HOSTING:
+				link.kick(id))
 		return
 	names[id] = clean_name(their_name)
-	_welcome.rpc_id(id, names)
-	_names.rpc(names)
-
-
-## Host -> joiner: you're in.
-@rpc("authority", "call_remote", "reliable")
-func _welcome(all: Dictionary) -> void:
-	names = all.duplicate()
-	state = State.JOINED
-	_join_t = -1.0
-	_say("Joined.")
-	last_message = ""
-	joined.emit()
-
-
-## Host -> joiner: not with this version (or full...): back out, with the reason.
-@rpc("authority", "call_remote", "reliable")
-func _refuse(why: String) -> void:
-	_refused = true
-	leave()
-	_say(why)
-
-
-## Host -> everyone: who's here now.
-@rpc("authority", "call_remote", "reliable")
-func _names(all: Dictionary) -> void:
-	names = all.duplicate()
-	for id: int in remotes.keys():
-		if not names.has(id):
-			_drop_remote(id)
+	link.send(id, [Msg.WELCOME, names])
+	link.send(NetLink.ALL, [Msg.NAMES, names])
 
 
 # ---------------------------------------------------------------- where everyone is
 
-func _process(delta: float) -> void:
-	if _join_t > 0.0:
-		_join_t -= delta
-		if _join_t <= 0.0 and state == State.JOINING:
-			leave()
-			_say("The host isn't there right now. Is the game being hosted?")
-	if not online() or names.size() < 2:
+## Your player as bytes: [your clock, place, where you look, crouched].
+static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, low: bool) -> PackedByteArray:
+	var out := StreamPeerBuffer.new()
+	out.put_double(NetTracks.now())
+	out.put_u16(mode)
+	out.put_float(pos.x)
+	out.put_float(pos.y)
+	out.put_float(pos.z)
+	out.put_u16(int(wrapf(yaw, 0.0, TAU) / TAU * 65535.0))
+	out.put_half(pitch)
+	out.put_u8(1 if low else 0)
+	return out.data_array
+
+
+## Bytes -> [sender time, pos, yaw, pitch, mode, low], or [] if they don't read right.
+static func unpack_state(bytes: PackedByteArray) -> Array:
+	if bytes.size() != 27:
+		return []
+	var input := StreamPeerBuffer.new()
+	input.data_array = bytes
+	var sent := input.get_double()
+	var mode := input.get_u16()
+	var pos := Vector3(input.get_float(), input.get_float(), input.get_float())
+	var yaw := input.get_u16() / 65535.0 * TAU
+	var pitch := input.get_half()
+	var low := input.get_u8() == 1
+	if not pos.is_finite() or not is_finite(pitch):
+		return []
+	return [sent, pos, yaw, pitch, mode, low]
+
+
+func _process(_delta: float) -> void:
+	if not online():
 		return
-	_send_t -= delta
-	if _send_t > 0.0:
+	tracks.delay = smoothing
+	_draw_remotes()
+	if names.size() < 2:
 		return
-	_send_t = 1.0 / maxf(send_rate, 1.0)
+	var now := Time.get_ticks_msec()   # real clock: a hit freeze or slow-mo doesn't hold your position back
+	if now < _next_send:
+		return
+	_next_send = now + int(1000.0 / maxf(send_rate, 1.0))
 	var p := Players.local()
 	if p == null or not p.is_inside_tree():
 		return
-	_state.rpc(Lab.scene_mode, p.global_position, p.rotation.y, p.head.rotation.x, p.is_low())
+	var bytes := pack_state(Lab.scene_mode, p.global_position, p.rotation.y, p.head.rotation.x, p.is_low())
+	if state == State.HOSTING:
+		link.send(NetLink.ALL, [Msg.STATE, bytes, NetLink.HOST], false)
+	else:
+		link.send(NetLink.HOST, [Msg.STATE, bytes], false)
 
 
-## Someone's player, a few dozen times a second. Shown only if they're where you are.
-@rpc("any_peer", "call_remote", "unreliable_ordered")
-func _state(mode: int, pos: Vector3, yaw: float, pitch: float, low: bool) -> void:
-	var id := multiplayer.get_remote_sender_id()
-	if not names.has(id):
-		return
+## Everyone you can see, where they were `smoothing` seconds ago. Only if they're where you are.
+func _draw_remotes() -> void:
 	var me := Players.local()
-	if me == null or mode != Lab.scene_mode:
-		_drop_remote(id)
-		return
-	var r: RemotePlayer = remotes.get(id)
-	if r == null or not is_instance_valid(r) or not r.is_inside_tree():
-		r = RemotePlayer.new()
-		r.name = "Remote%d" % id
-		r.setup(String(names[id]), id)
-		me.get_parent().add_child(r)
-		remotes[id] = r
-	r.push(pos, yaw, pitch, low, smoothing)
+	for id: int in names:
+		if id == _my_id():
+			continue
+		var f := tracks.sample(id, id)
+		if f.is_empty() or me == null or int(f[4]) != Lab.scene_mode:
+			_drop_remote(id)
+			continue
+		var r: RemotePlayer = remotes.get(id)
+		if r == null or not is_instance_valid(r) or not r.is_inside_tree():
+			r = RemotePlayer.new()
+			r.name = "Remote%d" % id
+			r.setup(String(names[id]), id)
+			me.get_parent().add_child(r)
+			remotes[id] = r
+		r.place(f[1], f[2], f[3], f[5])
+
+
+func _my_id() -> int:
+	if state == State.HOSTING:
+		return NetLink.HOST
+	return link.my_id()
 
 
 func _drop_remote(id: int) -> void:
@@ -274,7 +354,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, _shown(scene)]
 
 
 func _exit_tree() -> void:

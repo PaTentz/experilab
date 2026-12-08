@@ -3,7 +3,7 @@ extends Node3D
 ## A friend's player as you see it online: a figure in their own colour, a visor showing
 ## where they look, their name over their head (seen through walls, so you can find each
 ## other). Moves through the positions their game sends, shown a little behind real time
-## (Net.smoothing) so a bumpy connection still looks smooth. Only a picture: nothing
+## (Net.smoothing, NetTracks) so a bumpy connection still looks smooth. Only a picture: nothing
 ## collides with it and nothing here can hurt it.
 
 const HEIGHT := 1.8
@@ -12,8 +12,7 @@ const LOW_HEIGHT := 1.0
 var peer_id := 0
 var shown_name := ""
 var travelled := 0.0       ## metres it has moved since it appeared (tests)
-var _snaps: Array = []   ## [arrival time, pos, yaw, pitch, low], oldest first
-var _delay := 0.1
+
 var _body: Node3D
 var _head: Node3D
 var _tag: Label3D
@@ -74,30 +73,10 @@ func _ready() -> void:
 	visible = false   # until the first position arrives
 
 
-## A new position from their game.
-func push(pos: Vector3, yaw: float, pitch: float, low: bool, delay: float) -> void:
-	_delay = delay
-	_snaps.append([_now(), pos, yaw, pitch, low])
-	if _snaps.size() > 40:
-		_snaps.pop_front()
-	if not visible:   # first one: be there at once
-		_place(pos, yaw, pitch, low)
-		visible = true
-
-
-func _process(_delta: float) -> void:
-	if _snaps.is_empty():
-		return
-	var t := _now() - _delay
-	while _snaps.size() >= 2 and float(_snaps[1][0]) <= t:
-		_snaps.pop_front()   # (keep the one just before t)
-	var a: Array = _snaps[0]
-	if _snaps.size() < 2 or t <= float(a[0]):
-		_place(a[1], a[2], a[3], a[4])
-		return
-	var b: Array = _snaps[1]
-	var k := clampf((t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
-	_place((a[1] as Vector3).lerp(b[1], k), lerp_angle(float(a[2]), float(b[2]), k), lerpf(float(a[3]), float(b[3]), k), bool(b[4]))
+## Where Net draws them now (already smoothed from their game's positions).
+func place(pos: Vector3, yaw: float, pitch: float, low: bool) -> void:
+	_place(pos, yaw, pitch, low)
+	visible = true   # (hidden until the first one, so they never show at the origin)
 
 
 func _place(pos: Vector3, yaw: float, pitch: float, low: bool) -> void:
@@ -110,5 +89,3 @@ func _place(pos: Vector3, yaw: float, pitch: float, low: bool) -> void:
 	_body.scale.y = _height / HEIGHT
 
 
-func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
