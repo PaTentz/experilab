@@ -48,7 +48,7 @@ They pop into a puff of gold coins and come back a few seconds later, giggling. 
 Rules from the user:
 - Every line must make sense: THEY are the ones who want to suck you (no lines where they try to look suckable).
 - No mention of Ireland.
-- Every line needs a point; no random filler (removed: "Scientists came...").
+- Cut by the user (didn't like that specific one): "Scientists came. SCIENTISTS. They left cryin'."
 - No children in any line.
 
 These are the sample lines the user liked. The full set will be
