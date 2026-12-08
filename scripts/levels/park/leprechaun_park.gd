@@ -231,7 +231,7 @@ func _hook_player() -> void:
 	var hook: Grapple = player.grapple
 	if hook != null:
 		hook.attached.connect(func(_d: float) -> void: _event("b_grapple"))
-	var belt: Throwables = player.throwables
+	var belt := player.items.get_item(&"explosive") as Explosive if player.items != null else null
 	if belt != null:
 		belt.blasted.connect(func(at: Vector3, _h: int) -> void:
 			if ParkGrounds.inside(at):

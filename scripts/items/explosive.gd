@@ -1,20 +1,14 @@
-class_name Throwables
-extends Node
-## Your throwables belt (G / Circle). For now one type: the impact explosive.
-## Charges come back on their own; no pickups. The blast hurts everything near it,
-## pushes you away (throw it at your feet or a wall beside you to blast-jump),
-## and wipes enemy shots it catches.
+class_name Explosive
+extends Item
+## The impact explosive (throwables belt: G / Circle). Charges come back on their own; no
+## pickups. The blast hurts everything near it, pushes you away (throw it at your feet or a
+## wall beside you to blast-jump), and wipes enemy shots it catches. Shoot it in the air and
+## it goes off early and bigger; punch or slash it and it flies where you look.
 
 signal thrown
 signal blasted(at: Vector3, hits: int)
 
-const TYPES := ["impact"]
-
 @export_group("Throw")
-@export var enabled := true               ## you can throw explosives (G / Circle)
-@export_range(1, 6) var charges_max := 2  ## how many you can throw in a row before waiting
-@export var refill_time := 8.0            ## seconds for one charge to come back
-@export var throw_cooldown := 0.35        ## seconds between two throws
 @export var throw_speed := 30.0           ## how fast it leaves your hand, in m/s (higher = flatter, reaches further)
 @export var throw_lift := 2.0             ## a small upward toss added to every throw, in m/s (more = higher arc)
 @export var inherit_speed := 1.0          ## how much of your own movement it keeps (1 = all: throwing while running or flying feels right)
@@ -39,62 +33,68 @@ const TYPES := ["impact"]
 @export var bat_power := 1.2              ## a punched or slashed one hits this much harder
 @export var bat_reach := 3.2              ## how far away you can punch or slash it, in metres
 
-var player: Player
-var charges := 0.0
-var selected := 0
-var _cd := 0.0
+var last: Grenade = null            ## the one thrown last (null if it went off in your face)
 var _batted_this: Dictionary = {}   ## grenade -> true: one bat per punch/slash
 
 
+func _init() -> void:
+	id = &"explosive"
+	title = "explosive"
+	belt = Item.THROW
+	lab_section = "Explosives"
+	color = Color(1.0, 0.6, 0.15)
+	verb = "throw"
+	charges_max = 2
+	refill_time = 8.0
+	cooldown = 0.35
+
+
 func _ready() -> void:
-	player = get_parent() as Player
-	charges = float(charges_max)
-	set_physics_process(player != null)
+	super()
 	if player != null and player.gun != null:
 		player.gun.shot.connect(_on_shot)
 
 
-func count() -> int:
-	return TYPES.size() if enabled else 0
-
-
-func names() -> Array:
-	return TYPES.duplicate() if enabled else []
-
-
-func cycle(dir: int) -> void:
-	selected = posmod(selected + dir, TYPES.size())
-
-
-func refill() -> void:
-	charges = float(charges_max)
-	_cd = 0.0
-
-
-func can_throw() -> bool:
-	return enabled and charges >= 1.0 and _cd <= 0.0 and player.health > 0.0 and not player.is_healing() \
-		and not Pad.blocked()   # (paused, or the mouse is out for a menu)
-
-
-func _physics_process(delta: float) -> void:
-	_cd -= delta
-	charges = minf(charges + delta / maxf(refill_time, 0.05), float(charges_max))
-	if InputMap.has_action("throw") and Input.is_action_just_pressed("throw") and can_throw():
-		throw()
+func _tick(_delta: float) -> void:
 	_try_bat()
 
 
-## Throw one now (also from tests / console). Returns it (null if blocked point blank and it went off).
+func _start() -> void:
+	last = _throw_now()
+
+
+## Throw one now, without the checks (tests / console). Returns it (null if blocked point
+## blank and it went off).
 func throw() -> Grenade:
-	charges -= 1.0
-	_cd = throw_cooldown
+	use(true)
+	return last
+
+
+## On a friend's screen: their arm throws, their blast goes off.
+func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
+	match kind:
+		"throw":
+			if r != null and r.has_method("act"):
+				r.call("act", "throw")
+			Sfx.play("throw", at)
+		"blast":
+			if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
+				var radius := clampf(float(args[1]), 0.5, 20.0)
+				Fx.explosion(args[0], radius, Color(1.0, 0.6, 0.15))
+				Fx.shockwave(args[0], radius, Color(1.0, 0.65, 0.25))
+				Sfx.play("blast", args[0])
+
+
+func _throw_now() -> Grenade:
 	var cam := player.camera
 	var eye := cam.global_position
 	var fwd := -cam.global_basis.z
 	var start := eye + fwd * 0.5 - cam.global_basis.y * 0.15 + cam.global_basis.x * 0.12
 	thrown.emit()
 	player.camera.add_trauma(0.05)
-	Telemetry.log_event("throw", {"type": TYPES[selected]})
+	Telemetry.log_event("throw", {"type": String(id)})
+	Sfx.play("throw")
+	net_event.emit("throw", [])
 	# Something right in your face (a wall you're hugging): it goes off there.
 	var q := PhysicsRayQueryParameters3D.create(eye, start)
 	q.collision_mask = 1
@@ -145,6 +145,8 @@ func blast(at: Vector3, power: float, batted: bool) -> int:
 	if hits > 0:
 		Fx.hitstop(0.04)
 	Telemetry.log_event("blast", {"hits": hits, "power": snappedf(power, 0.01), "batted": batted})
+	Sfx.play("blast", at)   # positional: a far one sounds far
+	net_event.emit("blast", [at, r])
 	blasted.emit(at, hits)
 	return hits
 

@@ -605,7 +605,7 @@ func _hunt_spotted(p: Node3D, delta: float) -> void:
 		return
 	_face_to(p.global_position, delta, 9.0)
 	# punish a heal it sees
-	if punish_heals and p.is_healing() and _t > 0.15:
+	if punish_heals and p.is_using_item() and _t > 0.15:
 		_log("heal_punished")
 		_go(&"rail" if dist > 20.0 else &"burst")
 		return

@@ -92,7 +92,7 @@ func _update_help() -> void:
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
 		var sword: bool = player != null and player.gun.weapon == Gun.SWORD
-		var throws: bool = player != null and player.has_method("throwable_count") and int(player.throwable_count()) > 0
+		var throws: bool = player != null and player.items != null and player.items.current(Item.THROW) != null
 		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
 			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), "slash" if sword else "shoot",
 			bf.call("aim"), "guard" if sword else "aim", bf.call("grapple"), bf.call("melee"),
@@ -380,11 +380,11 @@ func _draw() -> void:
 				draw_circle(p, 7.0, cyan)
 			elif fill > 0.0:
 				draw_arc(p, 6.0, -PI * 0.5, -PI * 0.5 + TAU * fill, 24, Color(cyan, 0.8), 2.5)
-		# Explosive charges: orange diamonds on the same row, right of the dash pips
-		# (a refilling one grows from the middle).
-		var belt: Throwables = player.throwables
-		if belt != null and belt.count() > 0:
-			var orange := Color(1.0, 0.6, 0.15)
+		# The selected throwable's charges (the explosive: orange diamonds) on the same row, right
+		# of the dash pips (a refilling one grows from the middle).
+		var belt: Item = player.items.current(Item.THROW) if player.items != null else null
+		if belt != null:
+			var orange := belt.color
 			var x0 := row.x + float(dmax) * 12.0 + 22.0
 			for i in belt.charges_max:
 				var p := Vector2(x0 + float(i) * 22.0, row.y)
@@ -407,10 +407,12 @@ func _draw() -> void:
 		var hp_txt := "%d" % ceili(player.health)
 		draw_string_outline(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
 		draw_string(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hp_col)
-		if player.souls_rules:
-			# Flasks start after the number (sized for full health, so they don't shift as it drops).
+		var drink: Item = player.items.current(Item.USE) if player.items != null else null
+		if drink != null:
+			# The selected consumable (the heal flask: Souls rules) starts after the number (sized
+			# for full health, so it doesn't shift as health drops).
 			var num_w := hfont.get_string_size("%d" % ceili(player.max_health), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			_draw_heals(bar.end.x + 8.0 + num_w + 18.0, bar.get_center().y, outline)
+			_draw_consumable(drink, bar.end.x + 8.0 + num_w + 18.0, bar.get_center().y, outline)
 
 	_draw_indicators()
 
@@ -421,22 +423,24 @@ func _draw() -> void:
 		_draw_ammo(outline)
 
 
-## Souls rules: one flask per heal left (orange), the one being drunk fills up, "X" hint.
-func _draw_heals(x: float, y: float, outline: Color) -> void:
-	var amber := Color(1.0, 0.65, 0.15)
+## The selected consumable: one pip per charge left (the heal flask: amber), the one being
+## used fills up, then the "X heal" hint.
+func _draw_consumable(it: Item, x: float, y: float, outline: Color) -> void:
+	var amber := it.color
 	var font := get_theme_default_font()
-	for i in player.heals:
+	var left := int(it.charges)
+	for i in it.charges_max:
 		var c := Vector2(x + float(i) * 20.0, y)
 		draw_circle(c, 8.0, outline)
-		if i < player.heals_left:
+		if i < left:
 			draw_circle(c, 6.0, amber)
-		elif i == player.heals_left and player.is_healing():
-			draw_arc(c, 5.0, -PI * 0.5, -PI * 0.5 + TAU * player.heal_progress(), 20, amber, 3.0)
+		elif i == left and it.in_use():
+			draw_arc(c, 5.0, -PI * 0.5, -PI * 0.5 + TAU * it.progress(), 20, amber, 3.0)
 		else:
 			draw_circle(c, 6.0, Color(1, 1, 1, 0.15))
-	var hint := "X heal" if player.heals_left > 0 else "no heals"
-	draw_string_outline(font, Vector2(x + float(player.heals) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
-	draw_string(font, Vector2(x + float(player.heals) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+	var hint := ("X " + it.verb) if left > 0 else it.none_left
+	draw_string_outline(font, Vector2(x + float(it.charges_max) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
+	draw_string(font, Vector2(x + float(it.charges_max) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
 
 
 func _draw_ammo(outline: Color) -> void:

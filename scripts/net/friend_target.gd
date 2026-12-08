@@ -21,8 +21,6 @@ var grapple = null           ## (their rope isn't here: enemies that grab ropes 
 var last_slam_frame := -1
 var slamming := false
 var souls_rules := false     ## (their game keeps its own fight rules)
-var heals := 0
-var heals_left := 0
 var gravity := 24.0          ## (the player's default: what a boss's throw arcs use)
 var camera: Node3D           ## where they look from, turned the way they look
 var sword := FriendSword.new()
@@ -112,8 +110,8 @@ func is_down() -> bool:
 	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_DOWN != 0
 
 
-func is_healing() -> bool:   ## drinking a heal (their game says so: G_HEAL)
-	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_HEAL != 0
+func is_using_item() -> bool:   ## drinking a heal (their game says so: the item byte)
+	return is_instance_valid(friend) and friend.using_item != &""
 
 
 ## Standing on the boss (ARGOSY's deck), on their screen.

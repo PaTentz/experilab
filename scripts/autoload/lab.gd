@@ -143,7 +143,7 @@ func _ready() -> void:
 	cmds.name = "ConsoleCommands"
 	add_child(cmds)
 	if _use_files:
-		_overrides = _read_json(ACTIVE_PATH)
+		_overrides = _moved(_read_json(ACTIVE_PATH))
 		_last_file_text = _read_text(ACTIVE_PATH)
 		var fd: Variant = _read_json(FOLDS_PATH).get("folds", {})
 		if fd is Dictionary:
@@ -151,6 +151,8 @@ func _ready() -> void:
 				_folded[String(k)] = bool(fd[k])
 		var ab := _read_json(AB_PATH)
 		if ab.get("on", "") in ["a", "b"] and ab.get("a") is Dictionary and ab.get("b") is Dictionary:
+			ab["a"] = _moved(ab["a"])
+			ab["b"] = _moved(ab["b"])
 			_ab = ab
 	_sync_ab_ui()
 	_refresh_presets()
@@ -258,7 +260,9 @@ func _bind_scene() -> void:
 	_add_section("Sword", [p.sword])
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
-	_add_section("Explosives", [p.throwables])
+	if p.items != null:   # every item: its own section (the explosive, the heal flask...)
+		for it: Item in p.items.all():
+			_add_section(it.lab_section, [it])
 	_add_section("Controller", [Pad])
 	var targets := get_tree().get_nodes_in_group("targets")
 	_add_section("Targets", targets)
@@ -618,6 +622,33 @@ func _load_preset() -> void:
 		load_preset(_preset_list.get_item_text(_preset_list.selected))
 
 
+## Knobs that moved (section/name) -> where they are now. Saved tuning and presets made
+## before the move still load: the old key becomes the new one.
+const MOVED := {
+	"Explosives/throw_cooldown": "Explosives/cooldown",
+	"Player/heals": "Heal flask/charges_max",
+	"Player/heal_amount": "Heal flask/amount",
+	"Player/heal_time": "Heal flask/use_time",
+	"Player/heal_move_mult": "Heal flask/use_move_mult",
+	"Player/hit_cancels_heal": "Heal flask/hit_cancels",
+}
+
+
+static func _moved(ov: Dictionary) -> Dictionary:
+	for old: String in MOVED:
+		var o := old.split("/")
+		var n := String(MOVED[old]).split("/")
+		var sec: Variant = ov.get(o[0])
+		if sec is Dictionary and (sec as Dictionary).has(o[1]):
+			if not ov.get(n[0]) is Dictionary:
+				ov[n[0]] = {}
+			ov[n[0]][n[1]] = sec[o[1]]
+			(sec as Dictionary).erase(o[1])
+			if (sec as Dictionary).is_empty():
+				ov.erase(o[0])
+	return ov
+
+
 ## Public (console, tools). Returns false if the name is empty.
 func save_preset(preset_name: String) -> bool:
 	var preset := preset_name.strip_edges().validate_filename()
@@ -635,7 +666,7 @@ func load_preset(preset_name: String) -> bool:
 	var path := "%s/%s.json" % [PRESET_DIR, preset_name.strip_edges()]
 	if not FileAccess.file_exists(path):
 		return false
-	_overrides = _read_json(path)
+	_overrides = _moved(_read_json(path))
 	_apply_all()
 	_refresh_all_rows()
 	_write_active()

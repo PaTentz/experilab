@@ -226,12 +226,14 @@ func _bind() -> void:
 	_player.landed.connect(func(_f: float) -> void: _note("land"))
 	_player.mantled.connect(func() -> void: _note("mantle"))
 	_player.air_jumped.connect(func() -> void: _count("air_jumps"); log_event("air_jump"))
-	_player.healed.connect(func(amount: float) -> void:
-		_count("heals")
-		log_event("heal", {"amount": roundi(amount), "hp": roundi(float(_player.health)), "left": _player.heals_left}))
-	_player.heal_wasted.connect(func() -> void:
-		_count("heals_wasted")
-		log_event("heal_wasted"))
+	if _player.items != null:   # every item: counted when it takes effect (it logs its own details)
+		for it: Item in _player.items.all():
+			if it.stat != "":
+				var stat := it.stat
+				it.finished.connect(func() -> void: _count(stat))
+				it.wasted.connect(func() -> void: _count(stat + "_wasted"))
+			var id := String(it.id)
+			it.wasted.connect(func() -> void: log_event(id + "_wasted"))
 	_player.dodged.connect(func() -> void: _count("dodges"))
 	_player.perfect_dodged.connect(func() -> void: _count("perfect_dodges"))
 	var hook: Grapple = _player.grapple

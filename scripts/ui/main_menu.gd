@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down.
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down. `--net-items` throws an explosive and drinks a heal, by turns.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -100,6 +100,24 @@ func _net_launch() -> void:
 				me.rotation.y = atan2(-d.x, -d.z)
 				me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 				me.gun.try_fire())
+		elif a == "--net-items":   # once a friend is seen: throws an explosive (up and away), then drinks a heal, and again
+			var turn := [0]
+			var itembot := Timer.new()
+			itembot.wait_time = 1.5
+			itembot.autostart = true
+			tree.root.add_child.call_deferred(itembot)
+			itembot.timeout.connect(func() -> void:
+				var me := Players.local()
+				if me == null or me.items == null or tree.get_nodes_in_group("remote_players").is_empty():
+					return
+				turn[0] += 1
+				if turn[0] % 2 == 1:
+					me.head.rotation.x = 0.9
+					me.items.get_item(&"explosive").use(true)
+				else:
+					me.souls_rules = true   # (the heal flask is a Souls-rules item)
+					me.health = me.max_health * 0.5
+					me.items.get_item(&"heal").use(true))
 		elif a == "--net-hunt":   # (joiner) goes up to the host's nearest enemy (its copy here) and shoots it
 			var wait_left := [-1.0]   # (stands by the first one a moment: it notices them and attacks, so its effects are seen)
 			var hunt := Timer.new()

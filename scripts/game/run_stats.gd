@@ -27,7 +27,6 @@ func bind(player: Player, boss: Node) -> void:
 		hurt[src] = [float(h[0]) + amount, int(h[1]) + 1])
 	_move(player, "dashed", "dashes")
 	_move(player, "air_jumped", "air jumps")
-	_move(player, "healed", "heals")
 	_move(player, "slammed", "slams")
 	_move(player, "dodged", "dodges")
 	var gun: Gun = player.gun
@@ -49,6 +48,10 @@ func bind(player: Player, boss: Node) -> void:
 		_move(melee, "parried", "parries")
 		_move(melee, "hook_punched", "hook punches")
 	_move(player.grapple, "attached", "grapples")
+	if player.items != null:   # every item with a count ("heals"): when it takes effect
+		for it: Item in player.items.all():
+			if it.stat != "":
+				_move(it, "finished", it.stat)
 	if boss != null:
 		boss.get_node("HealthComponent").connect("damaged", func(amount: float, _at: Vector3, _crit: bool) -> void:
 			if _on:

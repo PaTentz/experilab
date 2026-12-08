@@ -376,20 +376,20 @@ func _assist_target() -> Dictionary:
 
 func _tick_buttons(dt: float) -> void:
 	var gun: Gun = _player.gun
-	# Square / X: reload or use; held (souls rules) = heal.
-	var souls: bool = bool(_player.souls_rules)
+	# Square / X: reload or use; held (with a consumable on the belt, e.g. the heal flask) = use it.
+	var has_use: bool = _player.items != null and _player.items.current(Item.USE) != null
 	if Input.is_action_just_pressed("pad_use"):
 		_use_t = 0.0
-		if not souls:
+		if not has_use:
 			use()
 	elif _use_t >= 0.0:
 		if Input.is_action_pressed("pad_use"):
 			_use_t += dt
-			if souls and _use_t >= hold_time:
-				_player.try_heal()
+			if has_use and _use_t >= hold_time:
+				_player.items.use(Item.USE)
 				_use_t = -1.0
 		else:
-			if souls:
+			if has_use:
 				use()
 			_use_t = -1.0
 	# Triangle / Y: tap = back to the last weapon, hold = the wheel.
@@ -406,10 +406,10 @@ func _tick_buttons(dt: float) -> void:
 			_close_wheel(true)
 			_swap_t = -1.0
 	# D-pad: cycles throwables (left / right) and consumables (up / down): the player's belts.
-	for pair: Array in [["throwable_next", "cycle_throwable", 1], ["throwable_prev", "cycle_throwable", -1],
-			["item_next", "cycle_item", 1], ["item_prev", "cycle_item", -1]]:
-		if Input.is_action_just_pressed(pair[0]) and _player.has_method(pair[1]):
-			_player.call(pair[1], pair[2])
+	for pair: Array in [["throwable_next", Item.THROW, 1], ["throwable_prev", Item.THROW, -1],
+			["item_next", Item.USE, 1], ["item_prev", Item.USE, -1]]:
+		if Input.is_action_just_pressed(pair[0]) and _player.items != null:
+			_player.items.cycle(pair[1], pair[2])
 			buzz(0.15, 0.0, 0.04)
 
 

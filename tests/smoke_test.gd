@@ -717,6 +717,9 @@ func _initialize() -> void:
 	if _want("souls"):
 		await _souls_checks(player)
 		_lap("souls")
+	if _want("items"):
+		await _items_checks(player)
+		_lap("items")
 	if _want("grapple"):
 		await _grapple_checks(player)
 		_lap("grapple")
@@ -953,7 +956,7 @@ func _boss_checks(main, player) -> void:
 	# An explosive thrown at a real boss lands through the same door as the slam.
 	var bh = boss.get_node("HealthComponent")
 	var blast_hp: float = bh.health
-	var bg = _new_grenade(player.throwables, load("res://scripts/combat/combat.gd").center(boss) + Vector3(0, 0, 4), Vector3(0, 0, -30))
+	var bg = _new_grenade(player.items.get_item(&"explosive"), load("res://scripts/combat/combat.gd").center(boss) + Vector3(0, 0, 4), Vector3(0, 0, -30))
 	for i in 20:
 		if not is_instance_valid(bg):
 			break
@@ -1079,7 +1082,7 @@ func _run_checks(main, player) -> void:
 	for a: String in ["move_forward", "jump"]:
 		Input.action_release(a)
 	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
-	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.throwables].all(
+	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.items, player.items.get_item(&"explosive")].all(
 		func(n: Node) -> bool: return not n.can_process())
 	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off \
 		and not boss.active and not is_equal_approx(player.rotation.y, hold_yaw)
@@ -1912,7 +1915,8 @@ func _souls_checks(player) -> void:
 	player.invulnerable = false
 	player.souls_rules = true
 	player.regen_delay = 0.05
-	player.heals_left = player.heals
+	var flask = player.items.get_item(&"heal")
+	flask.refill()
 	_put(player, Vector3(0, 0.05, 34))
 	await _frames(3)
 	_check("souls: one dash charge", player.dash_max() == 1)
@@ -1920,31 +1924,112 @@ func _souls_checks(player) -> void:
 	await _frames(20)
 	_check("souls: no regen", is_equal_approx(player.health, 40.0), player.health)
 	var got := [0.0]
-	player.healed.connect(func(a): got[0] = a, CONNECT_ONE_SHOT)
-	_check("souls: heal starts, can't shoot while drinking", player.try_heal() and not player.can_fire() and player.heals_left == player.heals - 1)
-	for i in int(player.heal_time * 60.0) + 5:
+	flask.healed.connect(func(a): got[0] = a, CONNECT_ONE_SHOT)
+	_check("souls: the heal flask is on the consumables belt (only with Souls rules)", player.items.current(&"use") == flask)
+	_check("souls: heal starts, can't shoot while drinking", flask.use() and not player.can_fire() and int(flask.charges) == flask.charges_max - 1)
+	for i in int(flask.use_time * 60.0) + 5:
 		await physics_frame
-	_check("souls: heal lands at the end", is_equal_approx(player.health, 40.0 + player.heal_amount) and got[0] > 0.0, player.health)
+	_check("souls: heal lands at the end", is_equal_approx(player.health, 40.0 + flask.amount) and got[0] > 0.0, player.health)
 	player.health = 30.0
 	var wasted := [false]
-	player.heal_wasted.connect(func(): wasted[0] = true, CONNECT_ONE_SHOT)
-	player.try_heal()
+	flask.wasted.connect(func(): wasted[0] = true, CONNECT_ONE_SHOT)
+	flask.use()
 	await _frames(5)
 	player.take_hit(5.0, Vector3.FORWARD, "test")
-	for i in int(player.heal_time * 60.0) + 5:
+	for i in int(flask.use_time * 60.0) + 5:
 		await physics_frame
 	_check("souls: getting hit wastes the heal", wasted[0] and is_equal_approx(player.health, 25.0), player.health)
 	player._start_dash(Vector3.ZERO, Vector3.FORWARD)
 	var hp: float = player.health
 	player.take_hit(10.0, Vector3.FORWARD, "test")
 	_check("souls: dash i-frames", is_equal_approx(player.health, hp))
-	player.heals_left = 0
-	_check("souls: no heals left", not player.try_heal())
+	flask.charges = 0.0
+	_check("souls: no heals left", not flask.use())
 	player.souls_rules = false
+	_check("souls: no Souls rules, no heal flask on the belt", player.items.current(&"use") == null)
+	flask.refill()
 	player.regen_delay = delay
 	player.health = player.max_health
 	player.invulnerable = inv
 	await _frames(15)
+
+
+# The shared item system (Item / Items): what every item gets without its own code.
+func _items_checks(player) -> void:
+	var items = player.items
+	var bomb = items.get_item(&"explosive")
+	var flask = items.get_item(&"heal")
+	var lab = root.get_node("Lab")
+	var IT = load("res://scripts/items/items.gd")
+	var hz := float(Engine.physics_ticks_per_second)
+	# Every kind: its own id, its own Lab section, a number online that reads back.
+	var ids := {}
+	var sections_ok := true
+	var numbers_ok := true
+	for it in items.all():
+		ids[it.id] = true
+		sections_ok = sections_ok and it.lab_section != "" and lab.current_value(it.lab_section, "charges_max") == it.charges_max
+		numbers_ok = numbers_ok and IT.id_of_number(IT.number_of(it)) == it.id
+	_check("items: every kind is on the player, with its own id, Lab section and online number",
+		items.all().size() == IT.KINDS.size() and ids.size() == IT.KINDS.size() and sections_ok and numbers_ok
+		and IT.number_of(null) == 0 and IT.id_of_number(0) == &"" and IT.id_of_number(99) == &"",
+		[items.all().size(), ids.keys(), sections_ok, numbers_ok])
+	# Lab tuning saved before the move still lands on the new knobs.
+	var moved: Dictionary = lab._moved({"Player": {"heals": 5, "fov": 90}, "Explosives": {"throw_cooldown": 0.5}})
+	_check("items: old saved Lab knobs (heals on the player, the throw cooldown) load onto the items",
+		moved.get("Heal flask", {}).get("charges_max") == 5 and moved.get("Explosives", {}).get("cooldown") == 0.5
+		and not moved["Player"].has("heals") and moved["Player"].get("fov") == 90 and not moved["Explosives"].has("throw_cooldown"), moved)
+	_put(player, Vector3(-30, 0.05, 40))
+	player.rotation.y = PI   # (throws go away from everything)
+	await _hitstop_over()   # (a slow-motion left over from earlier tests)
+	await _frames(3)
+	# The cooldown: a second throw right after the first is refused, one later works.
+	bomb.refill()
+	var sent := []
+	var on_net := func(kind: String, _args: Array) -> void: sent.append(kind)
+	bomb.net_event.connect(on_net)
+	var first: bool = items.use(&"throw")
+	var again: bool = items.use(&"throw")
+	var waited := 0   # (game time: a slow-motion from earlier tests stretches it)
+	while bomb._cd > 0.0 and waited < 300:
+		await physics_frame
+		waited += 1
+	var later: bool = items.use(&"throw")
+	_check("items: the cooldown refuses a use right after one, not after it's over", first and not again and later and waited >= int(bomb.cooldown * hz) - 1, [first, again, later, waited])
+	# Charges come back on their own (refill_time).
+	await _hitstop_over()
+	bomb.charges = 0.0
+	for i in 20:
+		await physics_frame
+	var back: float = bomb.charges
+	_check("items: charges come back over time", back > 0.0 and back < 1.0 and back <= 20.0 / hz / bomb.refill_time + 0.01, back)
+	for i in 120:   # (let both blasts go off)
+		await physics_frame
+	await _hitstop_over()
+	bomb.net_event.disconnect(on_net)
+	_check("items: an item tells friends what it did (the explosive: the throws and the blasts)", sent.count("throw") == 2 and sent.count("blast") == 2, sent)
+	# Hands busy: while drinking you can't throw, you're slowed, and bosses see it.
+	player.souls_rules = true
+	flask.refill()
+	bomb.refill()
+	player.health = 30.0
+	var drank: bool = items.use(&"use")
+	var threw: bool = items.use(&"throw")
+	var slow: float = items.move_mult()
+	var seen: bool = player.is_using_item()
+	for i in int(flask.use_time * hz) + 4:
+		await physics_frame
+	_check("items: while drinking you can't throw, you're slowed, and bosses can see it (then it's over)",
+		drank and not threw and is_equal_approx(slow, flask.use_move_mult) and seen and not player.is_using_item() and items.move_mult() == 1.0,
+		[drank, threw, slow, seen])
+	# A respawn fills every belt.
+	bomb.charges = 0.0
+	flask.charges = 0.0
+	player.respawn()
+	_check("items: a respawn fills every item", bomb.charges == float(bomb.charges_max) and flask.charges == float(flask.charges_max), [bomb.charges, flask.charges])
+	player.souls_rules = false
+	player.health = player.max_health
+	await _frames(3)
 
 
 # Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
@@ -4992,7 +5077,7 @@ func _murmur_checks() -> void:
 			campers = true
 			break
 	_check("murmur: camping up on the lip sends shards after you; souls rules on for the fight (same heals)", campers and player.souls_rules \
-		and player.heals_left == player.heals, [campers, player.global_position, player.souls_rules, player.heals_left])
+		and int(player.items.get_item(&"heal").charges) == player.items.get_item(&"heal").charges_max, [campers, player.global_position, player.souls_rules, player.items.get_item(&"heal").charges])
 	boss.active = false
 	boss.force_attack(&"idle")
 	boss.camp_time = camp0
@@ -5353,7 +5438,7 @@ func _argosy_checks() -> void:
 	boss.active = true
 	boss.force_attack(&"recover")
 	await _frames(3)
-	_check("argosy: souls rules on for the fight (the usual heals)", player.souls_rules and player.heals_left == player.heals, [player.souls_rules, player.heals_left])
+	_check("argosy: souls rules on for the fight (the usual heals)", player.souls_rules and int(player.items.get_item(&"heal").charges) == player.items.get_item(&"heal").charges_max, [player.souls_rules, player.items.get_item(&"heal").charges])
 	boss.active = false
 	boss.force_attack(&"idle")
 	player.souls_rules = false
@@ -5615,7 +5700,7 @@ func _park_checks() -> void:
 				_aim_at(player, t.global_position + Vector3.UP * 0.3)
 				player.sword.slash()
 			"blast":
-				player.throwables.blast(t.global_position, 1.0, false)
+				player.items.get_item(&"explosive").blast(t.global_position, 1.0, false)
 		for i in 40:
 			await physics_frame
 			if t.state == "popped":
@@ -5691,7 +5776,7 @@ func _park_checks() -> void:
 			"b_grapple":
 				player.grapple.attached.emit(5.0)
 			"b_blast":
-				player.throwables.blasted.emit(Vector3(-8, 0, 141), 0)
+				player.items.get_item(&"explosive").blasted.emit(Vector3(-8, 0, 141), 0)
 			"b_sword":
 				player.gun.swapped.emit(3)
 		await _frames(4)
@@ -5914,16 +5999,17 @@ func _net_checks() -> void:
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
 	var N2 = load("res://scripts/autoload/net.gd")
 	var RP = load("res://scripts/net/remote_player.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE, 2)
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE, 2, null, 2)
 	var back: Array = N2.unpack_state(bytes)
-	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7))
+	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
 	var back_rope: Array = N2.unpack_state(roped)
 	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
-	_check("net: your player's update (where, look, pose, weapon, rope end) reads back the same on the other side; junk is refused",
-		bytes.size() == 29 and back.size() == 9 and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
+	var bad_item: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, null, 99))
+	_check("net: your player's update (where, look, pose, weapon, rope end, item in use) reads back the same on the other side; junk is refused",
+		bytes.size() == 30 and back.size() == 10 and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
 		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
-		and back[6] == RP.G_CHARGE and back[7] == 2 and back[8] == null and roped.size() == 41 and back_rope[8] == Vector3(5, 6, 7) \
-		and back_rope[5] & RP.F_ROPE and junk.is_empty(), [bytes.size(), back, back_rope])
+		and back[6] == RP.G_CHARGE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 42 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
+		and back_rope[5] & RP.F_ROPE and junk.is_empty() and bad_item.is_empty(), [bytes.size(), back, back_rope])
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var was_sliding: bool = pl.sliding
 	pl.sliding = true
@@ -6796,11 +6882,11 @@ func _new_grenade(belt, pos: Vector3, vel: Vector3, grav := 0.0) -> Node3D:
 
 
 func _explosive_checks(player) -> void:
-	var belt = player.throwables
+	var belt = player.items.get_item(&"explosive")
 	var blasts := []
 	var on_blast := func(at: Vector3, hits: int) -> void: blasts.append([at, hits])
 	belt.blasted.connect(on_blast)
-	_check("explosives: on the belt (HUD and D-pad see one type)", player.throwable_count() == 1 and player.throwable_names() == ["impact"] and belt.charges == float(belt.charges_max), [player.throwable_count(), belt.charges])
+	_check("explosives: on the throwables belt, selected (HUD and D-pad see it)", player.items.belt(&"throw").size() == 1 and player.items.belt(&"throw")[0] == belt and player.items.current(&"throw") == belt and belt.charges == float(belt.charges_max), [player.items.belt(&"throw").size(), belt.charges])
 	# A thrown one goes off on the first body it touches, full damage at the centre.
 	_put(player, Vector3(-30, 0.05, 30))
 	player.rotation.y = 0.0
@@ -6900,7 +6986,7 @@ func _explosive_checks(player) -> void:
 	await _hitstop_over()
 	# Charges run out and come back on their own.
 	belt.charges = 0.0
-	var spent: bool = not belt.can_throw()
+	var spent: bool = not belt.can_use()
 	var refill: float = belt.refill_time
 	belt.refill_time = 0.25
 	await _frames(20)
@@ -7296,11 +7382,11 @@ func _boss_friend_checks() -> void:
 		await _frames(2)
 		var picks_friend: bool = b._player() == t
 		player.souls_rules = false
-		player.heals_left = 0
+		player.items.get_item(&"heal").charges = 0.0
 		b.net_copy = true   # (a friend's copy: the rules still come on for its own player)
 		b.active = true
 		var rules_want: bool = b.get("souls_rules_fight") == true
-		if player.souls_rules != rules_want or (rules_want and player.heals_left != player.heals):
+		if player.souls_rules != rules_want or (rules_want and int(player.items.get_item(&"heal").charges) != player.items.get_item(&"heal").charges_max):
 			rules_bad.append(b.boss_name)
 		elif rules_want:
 			rules_on += 1
@@ -7438,9 +7524,11 @@ func _friend_gap_checks() -> void:
 	await _frames(15)
 	var player = get_first_node_in_group("player")
 	player.souls_rules = true
-	player.heals_left = 1
+	player.items.get_item(&"heal").charges = 1.0
 	player.health = player.max_health * 0.5
-	var drinking: bool = player.try_heal() and (net.player_flags(player)[1] & 32) != 0
+	var idle_item: int = net.unpack_state(net.state_of(player, 0))[9]
+	var drinking: bool = player.items.use(&"use") and idle_item == 0 \
+		and net.unpack_state(net.state_of(player, 0))[9] == player.items.KINDS.find(load("res://scripts/items/heal_flask.gd")) + 1
 	await _frames(90)
 	player.souls_rules = false
 	player.health = player.max_health
@@ -7454,10 +7542,13 @@ func _friend_gap_checks() -> void:
 		player = get_first_node_in_group("player")
 		player.global_position = Vector3(400, ground + 40.0, 400)
 		player.invulnerable = true
-		var f := _fake_friend(Vector3(b.global_position.x + 6.0, ground, b.global_position.z), 32 if heal else 0)
+		var f := _fake_friend(Vector3(b.global_position.x + 6.0, ground, b.global_position.z))
+		if heal:   # (their update said: using item 2, the heal flask)
+			f[0].using_item = load("res://scripts/items/items.gd").id_of_number(2)
 		await _frames(2)
 		b.active = true
 		b.force_attack(&"recover")
+		b._recover_len = 5.0   # (a long rest: only a punished heal ends it inside the window)
 		var hit_it := false
 		for i in 40:
 			await physics_frame

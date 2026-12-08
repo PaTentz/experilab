@@ -303,7 +303,7 @@ func _recover_update(delta: float) -> void:
 	if not active:
 		_go(&"idle")
 		return
-	if p != null and punish_heals and p.is_healing() and _t > 0.15:
+	if p != null and punish_heals and p.is_using_item() and _t > 0.15:
 		_log("heal_punished")
 		_go({&"shell": &"barrage", &"swarm": &"dive", &"blade": &"rush"}[stance])
 		return

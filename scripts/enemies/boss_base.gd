@@ -221,14 +221,14 @@ func _speed() -> float:
 	return phase2_speed if phase == 2 else 1.0
 
 
-## The fight starts: a boss whose fight has its own rules (souls_rules_fight: no regen, the
-## usual heals) turns them on for every player on this PC. Each game does its own (a friend's
+## The fight starts: a boss whose fight has its own rules (souls_rules_fight: no regen, a full
+## belt with the usual heals) turns them on for every player on this PC. Each game does its own (a friend's
 ## copy too), so everyone in the fight plays by them.
 func _fight_rules() -> void:
 	if get("souls_rules_fight") == true:
 		for p: Player in Players.all():
 			p.souls_rules = true
-			p.heals_left = p.heals
+			p.items.refill_all()   # (a full belt: the usual heals)
 
 
 ## Who it goes after: the nearest player, online friends in the fight too (their stand-ins

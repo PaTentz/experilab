@@ -307,7 +307,7 @@ func _recover_update(delta: float) -> void:
 		_go(&"idle")
 		return
 	var p := _player()
-	if punish_heals and p != null and p.is_healing() and _t > 0.15:
+	if punish_heals and p != null and p.is_using_item() and _t > 0.15:
 		_log("heal_punished")
 		_go(&"daggers" if dist > 14.0 else &"lunge")
 		return

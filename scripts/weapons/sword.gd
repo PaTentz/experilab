@@ -267,7 +267,7 @@ func in_hand() -> bool:
 
 
 func _can_act() -> bool:
-	return in_hand() and not player.gun.swapping and not player.is_healing() and player.health > 0.0 \
+	return in_hand() and not player.gun.swapping and not player.is_using_item() and player.health > 0.0 \
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 

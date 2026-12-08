@@ -424,10 +424,6 @@ func _bind() -> void:
 		sword.guard_raised.connect(func() -> void: play("guard_up"))
 		sword.deflected.connect(func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
 		sword.blocked.connect(func(perfect: bool) -> void: play("parry" if perfect else "block"))
-	var belt := player.throwables
-	if belt != null:   # the blast is positional: a far one sounds far
-		belt.thrown.connect(func() -> void: play("throw"))
-		belt.blasted.connect(func(at: Vector3, _hits: int) -> void: play("blast", at))
 	var hook := player.grapple
 	if hook != null:
 		hook.fired.connect(func() -> void: play("hook_fire"))

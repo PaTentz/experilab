@@ -72,7 +72,7 @@ const F_DASH := RemotePlayer.F_DASH
 const F_AIM := RemotePlayer.F_AIM
 const F_ROPE := RemotePlayer.F_ROPE
 const F_WALL_LEFT := RemotePlayer.F_WALL_LEFT
-const STATE_SIZE := 29   ## bytes in a player update (41 with the rope)
+const STATE_SIZE := 30   ## bytes in a player update (42 with the rope)
 
 enum State { OFFLINE, HOSTING, JOINING, JOINED }
 var state := State.OFFLINE
@@ -95,6 +95,7 @@ var _shot_ends := PackedVector3Array()   ## this frame's shot rays (a shotgun bl
 var _shot_weapon := 0
 var _shot_charge := 0.0
 var events_shown := 0          ## friends' moves drawn here (tests)
+var items_shown := 0   ## (tests) friends' item effects played here (their throws, blasts...)
 var hits_taken := 0            ## hits from friends taken here (tests)
 var foe_hits_taken := 0        ## hits from enemies on the host taken here (tests)
 var foe_hits_applied := 0      ## host: friends' hits on enemies applied (tests)
@@ -482,8 +483,9 @@ func _hello(id: int, their_version: String, their_name: String) -> void:
 # ---------------------------------------------------------------- where everyone is
 
 ## Your player as bytes: your clock, where you are and look, how you move (F_* flags, and
-## RemotePlayer.G_* in flags2), what you hold, and where your grapple rope ends (or null).
-static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags: int, flags2 := 0, weapon := 0, rope: Variant = null) -> PackedByteArray:
+## RemotePlayer.G_* in flags2), what you hold, where your grapple rope ends (or null), and the
+## item you're using (Items.number_of: 0 = none).
+static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags: int, flags2 := 0, weapon := 0, rope: Variant = null, item := 0) -> PackedByteArray:
 	var out := StreamPeerBuffer.new()
 	out.put_double(NetTracks.now())
 	out.put_u16(mode)
@@ -496,6 +498,7 @@ static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags:
 	out.put_u8((flags | F_ROPE) if has_rope else (flags & ~F_ROPE))
 	out.put_u8(flags2)
 	out.put_u8(weapon)
+	out.put_u8(item)
 	if has_rope:
 		out.put_float((rope as Vector3).x)
 		out.put_float((rope as Vector3).y)
@@ -503,7 +506,7 @@ static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags:
 	return out.data_array
 
 
-## Bytes -> [sender time, pos, yaw, pitch, mode, flags, flags2, weapon, rope or null], or []
+## Bytes -> [sender time, pos, yaw, pitch, mode, flags, flags2, weapon, rope or null, item], or []
 ## if they don't read right.
 static func unpack_state(bytes: PackedByteArray) -> Array:
 	if bytes.size() != STATE_SIZE and bytes.size() != STATE_SIZE + 12:
@@ -518,6 +521,7 @@ static func unpack_state(bytes: PackedByteArray) -> Array:
 	var flags := input.get_u8()
 	var flags2 := input.get_u8()
 	var weapon := input.get_u8()
+	var item := input.get_u8()
 	var rope: Variant = null
 	if flags & F_ROPE:
 		if bytes.size() != STATE_SIZE + 12:
@@ -525,9 +529,17 @@ static func unpack_state(bytes: PackedByteArray) -> Array:
 		rope = Vector3(input.get_float(), input.get_float(), input.get_float())
 		if not (rope as Vector3).is_finite():
 			return []
-	if not pos.is_finite() or not is_finite(pitch) or weapon > 3:
+	if not pos.is_finite() or not is_finite(pitch) or weapon > 3 or item > Items.KINDS.size():
 		return []
-	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope]
+	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope, item]
+
+
+## Your player's update, as sent (where you are, how you move, what you hold and use).
+static func state_of(p: Player, mode: int) -> PackedByteArray:
+	var fl := player_flags(p)
+	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
+	return pack_state(mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
+		p.gun.weapon if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0)
 
 
 ## How your player moves now, as the frame's flags: [flags, flags2].
@@ -558,8 +570,6 @@ static func player_flags(p: Player) -> Array:
 		g |= RemotePlayer.G_MANTLE
 	if p.health <= 0.0:
 		g |= RemotePlayer.G_DOWN
-	if p.is_healing():
-		g |= RemotePlayer.G_HEAL
 	for i in p.get_slide_collision_count():   # standing on the boss (ARGOSY's deck)
 		var c := p.get_slide_collision(i)
 		if c.get_normal().y > 0.5 and BossBase.part_of_boss(c.get_collider()):
@@ -598,10 +608,7 @@ func _process(_delta: float) -> void:
 	var p := Players.local()
 	if p == null or not p.is_inside_tree():
 		return
-	var fl := player_flags(p)
-	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
-	var bytes := pack_state(place(), p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
-		p.gun.weapon if p.gun != null else 0, rope)
+	var bytes := state_of(p, place())
 	if state == State.HOSTING:
 		link.send(NetLink.ALL, [Msg.STATE, bytes, NetLink.HOST], false)
 	else:
@@ -1236,9 +1243,10 @@ func _bind_player() -> void:
 		p.sword.swung.connect(func(step: int, power: float) -> void: send_event("swing", [step, power]))
 	if p.melee != null:
 		p.melee.punched.connect(func() -> void: send_event("punch", []))
-	if p.throwables != null:
-		p.throwables.thrown.connect(func() -> void: send_event("throw", []))
-		p.throwables.blasted.connect(func(at: Vector3, _hits: int) -> void: send_event("blast", [at, p.throwables.blast_radius]))
+	if p.items != null:   # every item: what it wants friends to see (Item.net_event -> its show_remote there)
+		for it: Item in p.items.all():
+			var id := String(it.id)
+			it.net_event.connect(func(kind: String, args: Array) -> void: send_event("item", [id, kind] + args))
 	if p.grapple != null:
 		p.grapple.fired.connect(func() -> void: send_event("hook_fire", []))
 		p.grapple.attached.connect(func(_d: float) -> void: send_event("hook_hit", []))
@@ -1302,15 +1310,10 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"punch":
 			r.act("punch")
 			Sfx.play("punch", at)
-		"throw":
-			r.act("throw")
-			Sfx.play("throw", at)
-		"blast":
-			if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
-				var radius := clampf(float(args[1]), 0.5, 20.0)
-				Fx.explosion(args[0], radius, Color(1.0, 0.6, 0.15))
-				Fx.shockwave(args[0], radius, Color(1.0, 0.65, 0.25))
-				Sfx.play("blast", args[0])
+		"item":   # [item id, what, ...]: the item plays it (Item.show_remote)
+			if args.size() >= 2 and args[0] is String and args[1] is String:
+				Items.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
+				items_shown += 1
 		"jump":
 			Sfx.play("jump", at, 0.8)
 		"double_jump":
@@ -1350,7 +1353,17 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), _shown(scene)]
+
+
+## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).
+func _drinks_seen() -> int:
+	var n := 0
+	for id: int in remotes:
+		var r: Variant = remotes[id]
+		if r != null and is_instance_valid(r):
+			n += (r as RemotePlayer).drinks_seen
+	return n
 
 
 func _exit_tree() -> void:

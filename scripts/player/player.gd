@@ -13,8 +13,6 @@ signal slammed(fall_speed: float)
 signal hit_confirmed(result: HitResult)
 signal hurt(amount: float)
 signal died
-signal healed(amount: float)   ## Souls rules: a heal landed
-signal heal_wasted             ## hit while drinking
 signal dodged                  ## a hit passed through dash i-frames
 signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 
@@ -109,12 +107,7 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
 
 @export_group("Souls rules")
-@export var souls_rules := false        ## an experiment: no health regen, a few heals you drink, and one slower dash that makes you briefly untouchable
-@export_range(0, 10) var heals := 3     ## how many heals you get per fight
-@export var heal_amount := 50.0   ## how much health a heal gives
-@export var heal_time := 0.8            ## seconds a heal takes to drink; you're slowed and can't shoot or dash, and it heals at the end
-@export var heal_move_mult := 0.35      ## how fast you move while drinking (0.35 = 35% of running speed)
-@export var hit_cancels_heal := true    ## getting hit while drinking wastes the heal
+@export var souls_rules := false        ## an experiment: no health regen, a few heals you drink (the heal flask: its own Lab section), and one slower dash that makes you briefly untouchable
 @export_range(1, 4) var souls_dash_charges := 1   ## with souls rules: how many dashes you can do in a row
 @export var souls_dash_recharge := 1.0  ## with souls rules: seconds for one dash to come back
 @export var dash_iframes := 0.2         ## with souls rules: seconds at the start of a dash during which hits pass through you
@@ -143,14 +136,14 @@ var grapple: Grapple   ## built in _ready (hold Q)
 var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
-var throwables: Throwables   ## built in _ready (G / Circle: the explosives belt)
+var items: Items   ## built in _ready: your belts (G throws an explosive, X drinks a heal...)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
 var controls_locked := false:
 	set(v):
 		controls_locked = v
-		for part: Node in [gun, melee, grapple, sword, interactor, throwables]:
+		for part: Node in [gun, melee, grapple, sword, interactor, items]:
 			if part != null:
 				part.process_mode = Node.PROCESS_MODE_DISABLED if v else Node.PROCESS_MODE_INHERIT
 @onready var collider: CollisionShape3D = $CollisionShape3D
@@ -174,8 +167,6 @@ var slamming := false
 var last_slam_frame := -1   ## physics frame of the last slam landing (enemies tell a slam from a shot)
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
-var heals_left := 0
-var _heal_t := 0.0      ## drinking time left
 var _iframes := 0.0
 var _since_dash := 99.0        ## game seconds since the last dash started (perfect dodge window)
 var _dodge_refunded := false   ## one refund per dash, however many hits it slips
@@ -226,7 +217,6 @@ func _ready() -> void:
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
 	dash_charges = float(dash_max())
-	heals_left = heals
 	health = max_health
 	grapple = Grapple.new()
 	grapple.name = "Grapple"
@@ -242,9 +232,10 @@ func _ready() -> void:
 	threat = ThreatReader.new()
 	threat.name = "ThreatReader"
 	add_child(threat)
-	throwables = Throwables.new()
-	throwables.name = "Throwables"
-	add_child(throwables)
+	items = Items.new()
+	items.name = "Items"
+	items.player = self
+	add_child(items)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -318,7 +309,7 @@ func _physics_process(delta: float) -> void:
 	_update_sprint(input, delta)
 	var dash_pressed := Input.is_action_just_pressed("dash") \
 		or (not sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
-	if dash_pressed and dash_charges >= 1.0 and not is_dashing() and not is_healing():
+	if dash_pressed and dash_charges >= 1.0 and not is_dashing() and not is_using_item():
 		if grapple.is_pulling() and grapple.rope_dash:   # on the rope: a burst along the swing, rope stays on
 			dash_charges -= 1.0
 			grapple.do_rope_dash()
@@ -326,7 +317,6 @@ func _physics_process(delta: float) -> void:
 			dashed.emit()
 		else:
 			_start_dash(hvel, wish)
-	_update_heal(delta)
 
 	if grapple.is_pulling() and Input.is_action_just_pressed("jump"):
 		grapple.jump_release()
@@ -338,8 +328,8 @@ func _physics_process(delta: float) -> void:
 		hvel = grapple.pull(delta, wish)
 	else:
 		hvel = _move(delta, on_floor, hvel, wish)
-		if is_healing():   # drinking: you can barely walk
-			hvel = hvel.limit_length(run_speed * heal_move_mult)
+		if items != null and items.move_mult() < 1.0:   # drinking: you can barely walk
+			hvel = hvel.limit_length(run_speed * items.move_mult())
 		if held_mult < 1.0:   # something on your legs (the leprechaun park)
 			hvel = hvel.limit_length(run_speed * held_mult)
 
@@ -427,37 +417,10 @@ func dash_recharge_time() -> float:
 	return souls_dash_recharge if souls_rules else dash_recharge
 
 
-func is_healing() -> bool:
-	return _heal_t > 0.0
-
-
-## 0..1 progress of the drink in hand (HUD).
-func heal_progress() -> float:
-	return 1.0 - _heal_t / maxf(heal_time, 0.01) if is_healing() else 0.0
-
-
-## Start drinking a heal (X). False if there's none left, you're full, or busy.
-func try_heal() -> bool:
-	if not souls_rules or heals_left <= 0 or is_healing() or health <= 0.0 or health >= max_health \
-			or is_dashing() or mantling:
-		return false
-	heals_left -= 1
-	_heal_t = heal_time
-	return true
-
-
-func _update_heal(delta: float) -> void:
-	if InputMap.has_action("heal") and Input.is_action_just_pressed("heal"):
-		try_heal()
-	if not is_healing():
-		return
-	_heal_t -= delta
-	if _heal_t <= 0.0:
-		_heal_t = 0.0
-		var before := health
-		health = minf(health + heal_amount, max_health)
-		Fx.kill_burst(global_position + Vector3.UP * 1.0, Color(1.0, 0.7, 0.2))
-		healed.emit(health - before)
+## Using an item that takes time (drinking a heal): slowed, can't shoot or dash. Bosses that
+## punish heals read this.
+func is_using_item() -> bool:
+	return items != null and items.busy() != null
 
 
 func _dash_move(delta: float) -> Vector3:
@@ -697,9 +660,8 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 		amount = sword.guard_hit(amount, from_dir, source)
 		if amount <= 0.0:
 			return
-	if is_healing() and hit_cancels_heal:
-		_heal_t = 0.0
-		heal_wasted.emit()
+	if items != null:   # a hit can waste what you're drinking
+		items.hurt()
 	last_hurt_source = source
 	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
 	health = maxf(health - amount, 0.0)
@@ -872,7 +834,7 @@ func max_ground_speed() -> float:
 
 
 func can_fire() -> bool:
-	if is_healing():
+	if is_using_item():
 		return false
 	if not sprint_mode or not sprint_blocks_shooting:
 		return true
@@ -881,20 +843,6 @@ func can_fire() -> bool:
 
 func is_dashing() -> bool:
 	return _dash_timer > 0.0
-
-
-## The throwables belt (the HUD and the D-pad ask these).
-func throwable_count() -> int:
-	return throwables.count() if throwables != null else 0
-
-
-func throwable_names() -> Array:
-	return throwables.names() if throwables != null else []
-
-
-func cycle_throwable(dir: int) -> void:
-	if throwables != null:
-		throwables.cycle(dir)
 
 
 ## Out of it: no health left (online in a fight together: down, a friend can bring you back).
@@ -910,12 +858,10 @@ func respawn() -> void:
 	health = max_health
 	_since_dash = 99.0
 	_dash_timer = 0.0   # a dash in progress doesn't carry over the respawn
-	heals_left = heals
-	_heal_t = 0.0
 	slamming = false
 	mantling = false
-	if throwables != null:
-		throwables.refill()
+	if items != null:
+		items.refill_all()
 	global_transform = _spawn
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()   # teleport, don't smear

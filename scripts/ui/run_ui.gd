@@ -174,7 +174,11 @@ func summary_rows() -> Array:
 		hurt.append([h[0], "%d" % roundi(h[1]), "%d hit%s" % [h[2], "" if h[2] == 1 else "s"]])
 	sections.append(["what hurt you", hurt])
 	var mv: Array[String] = []
-	for k: String in ["dashes", "grapples", "hook punches", "punches", "parries", "air jumps", "slams", "heals", "dodges"]:
+	var keys: Array = ["dashes", "grapples", "hook punches", "punches", "parries", "air jumps", "slams", "heals", "dodges"]
+	for k: String in s.moves:   # anything else counted (a new item's own count)
+		if not keys.has(k):
+			keys.append(k)
+	for k: String in keys:
 		if s.move_count(k) > 0:
 			mv.append("%s %d" % [k, s.move_count(k)])
 	if not mv.is_empty():

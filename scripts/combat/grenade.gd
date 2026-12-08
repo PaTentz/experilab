@@ -4,7 +4,7 @@ extends Node3D
 ## (never tunnels), and goes off on the first thing it touches: world, enemy, boss.
 ## Touches nothing for `fuse` seconds -> goes off anyway (no duds). Shoot it in the
 ## air and it goes off early and bigger; punch or slash it and it flies where you look.
-## The blast itself (damage, push, effects) is Throwables.blast().
+## The blast itself (damage, push, effects) is Explosive.blast().
 
 signal exploded(at: Vector3, hits: int)
 
@@ -12,7 +12,7 @@ var velocity := Vector3.ZERO
 var gravity := 12.0
 var fuse := 2.0
 var radius := 0.18          ## body size for touching things
-var owner_thrower: Throwables
+var owner_thrower: Explosive
 var power := 1.0            ## blast size/damage multiplier (shot early or batted = more)
 var batted := false
 var age := 0.0

@@ -4,6 +4,7 @@
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen and friendly fire lands
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
+#   items      the joiner throws explosives and drinks heals: the host sees it all
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   boss       the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
 #   boss_friend_leads  the same with the joiner opening the door: the host is pulled into the joiner's fight
@@ -83,6 +84,24 @@ wait
 h=$(net host); j=$(net joiner)
 echo "$j" | grep -qE "foes=[1-9]" && echo "$h" | grep -qE "applied=[1-9]" && echo "$j" | grep -qE "fx=[1-9]"
 check "the host's enemies show on the joiner's screen (with their effects), and the joiner's hits on them land on the host" $? "host: $h | joiner: $j"
+
+# items (`bash tests/run_net.sh items` stops right after it)
+items() {
+	game host 40 --host --net-report=26 &
+	sleep 4
+	game joiner 40 --join=127.0.0.1 --net-items --net-report=22
+	wait
+	h=$(net host); j=$(net joiner)
+	echo "$h" | grep -qE "items_shown=([4-9]|[1-9][0-9])" && echo "$h" | grep -qE "drinks_seen=[2-9]"
+	check "the joiner throws explosives and drinks heals: the host sees the throws and the blasts, and sees them drinking (the item system's one online path)" $? "host: $h | joiner: $j"
+}
+if [ "$1" = "items" ]; then
+	items
+	rm -rf "$tmp"
+	[ $fail = 0 ] && echo "NET OK" || echo "NET FAILED"
+	exit $fail
+fi
+items
 
 # npcs
 game host 45 --host --net-report=20 &

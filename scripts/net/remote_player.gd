@@ -30,7 +30,7 @@ const G_GUARD := 2
 const G_SPRINT := 4
 const G_MANTLE := 8
 const G_DOWN := 16     ## down in a fight together (NetDown): lying there, a friend can bring them back
-const G_HEAL := 32     ## drinking a heal (Souls rules): bosses that punish heals see it
+## (32 is free: drinking a heal is now the update's item byte, using_item)
 const G_ON_BOSS := 64  ## standing on the boss (ARGOSY's deck)
 const G_ROPE_BOSS := 128   ## their grapple is hooked into the boss
 
@@ -41,6 +41,8 @@ var travelled := 0.0       ## metres it has moved since it appeared (tests)
 var weapon := -1           ## the one in their hands (Gun.RIFLE...)
 var flags := 0
 var flags2 := 0
+var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
+var drinks_seen := 0       ## (tests) how many times they were seen starting to use one
 var rope_point = null      ## where their grapple is (Vector3), or null
 
 var _speed := 0.0          # smoothed ground speed (m/s), for the walk
@@ -318,6 +320,10 @@ func place(f: Array) -> void:
 	flags = int(f[5])
 	flags2 = int(f[6])
 	rope_point = f[8]
+	var was_using := using_item
+	using_item = Items.id_of_number(int(f[9])) if f.size() >= 10 else &""
+	if using_item != &"" and was_using == &"":
+		drinks_seen += 1
 	if int(f[7]) != weapon:
 		weapon = int(f[7])
 		for i in _weapons.size():
@@ -339,7 +345,7 @@ func act(kind: String, power := 1.0, step := 0) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	delta = minf(get_process_delta_time(), 0.1)   # (real time: a hit freeze on your screen doesn't freeze them)
+	delta = minf(delta / maxf(Engine.time_scale, 0.01), 0.1)   # (real time: a hit freeze on your screen doesn't freeze them)
 	var flat := Vector2(_vel.x, _vel.z).length()
 	_speed = lerpf(_speed, flat, 1.0 - exp(-10.0 * delta))
 	var k := 1.0 - exp(-14.0 * delta)

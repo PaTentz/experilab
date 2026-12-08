@@ -1,0 +1,41 @@
+class_name HealFlask
+extends Item
+## The heal flask (Souls rules only: no health regen, a few of these per fight). Drink it
+## (X, or hold Square on a pad): you're slowed and can't shoot for the drink, a hit wastes
+## it, and the health lands at the end.
+
+signal healed(amount: float)
+
+@export_group("Heal")
+@export var amount := 50.0   ## how much health one flask gives
+
+
+func _init() -> void:
+	id = &"heal"
+	title = "heal flask"
+	belt = Item.USE
+	lab_section = "Heal flask"
+	color = Color(1.0, 0.65, 0.15)
+	verb = "heal"
+	none_left = "no heals"
+	stat = "heals"
+	charges_max = 3
+	use_time = 0.8
+	use_move_mult = 0.35
+	hit_cancels = true
+
+
+func _allowed() -> bool:
+	return player != null and player.souls_rules
+
+
+func _ready_to_use() -> bool:
+	return player.health < player.max_health and not player.is_dashing() and not player.mantling
+
+
+func _finish() -> void:
+	var before := player.health
+	player.health = minf(player.health + amount, player.max_health)
+	Fx.kill_burst(player.global_position + Vector3.UP * 1.0, Color(1.0, 0.7, 0.2))
+	healed.emit(player.health - before)
+	Telemetry.log_event("heal", {"amount": roundi(player.health - before), "hp": roundi(player.health), "left": int(charges)})
