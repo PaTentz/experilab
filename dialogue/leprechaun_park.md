@@ -106,3 +106,103 @@ These are the sample lines the user liked. The full set will be
 10. After your answers: "Not today" -> "Tomorrow then. I'll wait. I've nowhere to be. Ever." / "Maybe" -> "MAYBE?! LADS, HE SAID MAYBE!" (the whole park turns)
 11. Remembering you: "Back again? Ye couldn't stay away."
 12. Entering / leaving: "HE'S HERE! Women and children to the high ground!" / "Come back! We've barely got started!"
+
+# Batch 2 (2026-12-08): more lines, same tone, some more extreme
+
+## When they notice you
+- "Code white! CODE WHITE! Everybody out of the splash zone!"
+- "Ah Jaysus, it's him. Somebody tell the ducks."
+- "Mammy always said a big lad would come along one day. She meant HIM."
+- "There he is. The reason we can't have nice benches."
+- "Quick, lads, look busy. Look SUCKABLE."
+- "Oh, he's lookin' over. Act natural. Lick yer lips naturally."
+
+## Bold ones (sucking, said straight)
+- "Ye've got a dick and I've got no plans. Let's make it happen."
+- "I've sucked a lot of things in me life, lad. Pipes, eggs, a whole goose once. Yours is next."
+- "I'll suck ye 'til yer ancestors feel it."
+- "Gimme that dick, I'll treat it better than me own wife."
+- "Ye won't even have to bend down. That's the beauty of me."
+- "One suck. Just one. And then another one. And then we'll see."
+- "I'm not askin' for the moon, lad. I'm askin' for the dick."
+- "Sure I'll suck it twice, once for luck."
+- "Me gob's been empty since Tuesday. TUESDAY, lad."
+- "Ye know what's better than a four-leaf clover? Yer dick in me mouth."
+
+## Bold ones (implied)
+- "Let me tune yer bagpipe."
+- "Fancy a wee trip to the gazebo? I've the key."
+- "I'll find the end of yer rainbow, lad, with me tongue."
+- "Lemme have a look at yer magic wand. Up close. Very close."
+- "I'll make yer wish come true. Wish for somethin' wet."
+- "I hear ye've a sausage. I'm starvin'."
+- "Lie back, think of Ireland."
+
+## The ones who know you'll cum all over the park
+- "Last time the pigeons couldn't fly for a week. Too heavy."
+- "The fountain's been squirtin' white ever since. We think it's possessed."
+- "We had a weather warning. For YOU. Specifically."
+- "Paddy got hit from forty feet. FORTY FEET, lad. He wears it like a medal."
+- "The grass grew back thicker where ye went off. We're sellin' it."
+- "I still have yer load in me hat from '15. Won't wash it. Can't."
+- "The swans left. The SWANS. They've seen everythin' and they LEFT."
+- "Ye painted the gazebo white and it was RED before."
+- "They put up a sign by the pond: 'Do not drink. He was here.'"
+- "We stopped buyin' glue. Don't need it now."
+- "When ye go off, the rainbows go white too."
+- "The statue in the middle? Used to be a man on a horse. Now it's a man on a horse WEARIN' YOU."
+- "Scientists came. SCIENTISTS. They left cryin'."
+- "Ye flooded the bandstand. The band played on. Heroes, all of them."
+- "I opened me mouth to yawn once and ye went off across the park. Best day of me life."
+
+## Shy ones
+- "*hides behind a bench* ...is he lookin'? ...he's lookin'. *faints*"
+- "H-hello... I-I made ye a daisy chain... can I... y'know... *points at your trousers* ...no? okay... *sobs happily*"
+- "*whispers* I'd suck it so gentle ye'd not even know... *giggles* ...ye'd know."
+- "*peeks out of a bush* ...can I just... hold it? Just for a minute?"
+- "I'm not like the others... I'd ask first. ...Can I? ...Please?"
+- "*blushes so hard the beard turns pink*"
+
+## Grumpy old ones
+- "I've been suckin' dicks in this park for three hundred years and never seen a mess like yours."
+- "Young people. No respect. No aim. ...Bring it here."
+- "Back in my day ye'd cum in a bucket like a gentleman."
+- "Me knees are shot, lad, but me gob still works fine."
+- "I'll suck it, but I'm complainin' the whole time."
+- "Every week. EVERY WEEK the park's white. I'm writin' to the council. ...After."
+- "I've no teeth left. Consider that a selling point."
+
+## Drunk ones
+- "*hic* I love ye. I love yer dick. I love the park. *falls over*"
+- "I'll suck it AND sing, lad. At the same time. Watch."
+- "Who spilled the milk all over the... oh. OH. It's YOU. Legend."
+- "*hic* ...why's everythin' spinnin'... is that yer dick or are there two..."
+- "I'm not drunk, I'm just practisin' me technique on this bottle."
+- "Fergus bet me a pint I couldn't fit it all. I've never lost a bet, lad."
+
+## Your answers (still few, but the wording varies each time)
+No:
+- "Not today, little man."
+- "Back off, Lucky Charms."
+- "Go find yer rainbow."
+- "Not a chance, shorty."
+Maybe:
+- "...Maybe."
+- "...Ask me later."
+- "...We'll see."
+
+## Their replies to "no"
+- "Fair enough. I'll be right here. On me knees. Already."
+- "Tomorrow then. I'll wait. I've nowhere to be. Ever."
+- "Grand. I'll just follow ye around 'til ye change yer mind."
+- "Ye'll be back. They all come back. Well, YOU come. All over."
+- "*sniffs* ...I'll just suck me thumb then... thinkin' of ye..."
+- "No? NO?! I've been gargling salt water all mornin' for this!"
+
+## Their replies to "maybe"
+- "MAYBE?! LADS, HE SAID MAYBE!" (the whole park turns)
+- "*drops everything* I'm stretchin' me jaw RIGHT NOW."
+- "Maybe means yes in leprechaun, lad. Ancient law."
+- "Somebody get the tarps! GET THE TARPS!"
+- "I'm cryin'. I'm actually cryin'. Paddy, I'm cryin'."
+- "Clear the swings! Children, run!"
