@@ -5559,6 +5559,87 @@ func _park_checks() -> void:
 	var close := bold_chasers.filter(func(l) -> bool: return l.global_position.distance_to(player.global_position) < 15.0).size()
 	_check("park: a chase round the park (8+ after you): nobody stuck over 1.5 s, nobody in the pond or out, the bold ones keep up", chasing.size() >= 8 and bold_chasers.size() >= 4 and worst <= 3 and lost.is_empty() and close == bold_chasers.size(), [chasing.size(), bold_chasers.size(), worst, lost.size(), close])
 	park.heat = 0.0
+	# Lines about what you do: a dash, the hook, an explosive, swapping to the sword.
+	park.bark_every = 9999.0
+	park.bark_gap = 0.0
+	var talker = null
+	for l in leps:
+		l.state = "go"
+		l.noticed = false
+		l.snub_t = 9999.0
+	talker = leps[5]
+	talker.global_position = Vector3(-8, 0, 140)
+	_put(player, Vector3(-8, 0.05, 143))
+	await _frames(3)
+	var said := {}
+	for ev in ["b_dash", "b_grapple", "b_blast", "b_sword"]:
+		for l in leps:
+			l.hide_line()
+		park._event_cd.clear()
+		match ev:
+			"b_dash":
+				player.dashed.emit()
+			"b_grapple":
+				player.grapple.attached.emit(5.0)
+			"b_blast":
+				player.throwables.blasted.emit(Vector3(-8, 0, 141), 0)
+			"b_sword":
+				player.gun.swapped.emit(3)
+		await _frames(4)
+		said[ev] = leps.any(func(l) -> bool: return l._bark.visible and l._bark.text != "")
+	player.gun.switch_to(0)
+	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
+	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
+	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
+	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
+	var drunk = leps.filter(func(l) -> bool: return l.mind.kind == "drunk")[0]
+	park.heat = 0.0
+	for l in [shy, grumpy, drunk]:
+		l.snub_t = 0.0
+		l.noticed = false
+		l.state = "go"
+	shy.global_position = Vector3(-10, 0, 122)   # open lawn (the hill starts at x -8)
+	grumpy.global_position = Vector3(20, 0, 150)
+	drunk.global_position = Vector3(-24, 0, 108)
+	_put(player, Vector3(-10, 0.05, 126))
+	await _frames(3)
+	var shy_d0: float = shy.global_position.distance_to(player.global_position)
+	await _frames(60)
+	var shy_ok: bool = shy.noticed and shy.state == "keep_away" and absf(shy.global_position.y) < 0.1 and shy.global_position.distance_to(player.global_position) > shy_d0 + 1.0
+	_put(player, Vector3(20, 0.05, 145))
+	await _frames(30)
+	var grumpy_stays: bool = grumpy.noticed and grumpy.state != "follow"
+	park.heat = 2.0
+	await _frames(20)
+	var grumpy_comes: bool = grumpy.state == "follow"
+	park.heat = 0.0
+	_put(player, Vector3(-24, 0.05, 116))
+	var side := []
+	for i in 90:
+		await physics_frame
+		if i % 10 == 0:
+			side.append(drunk.global_position.x)
+	var wobble: float = side.max() - side.min()
+	_check("park: shy backs off; grumpy stays put until you've said maybe twice; drunk wobbles after you", shy_ok and grumpy_stays and grumpy_comes \
+		and drunk.state == "follow" and wobble > 0.8, [shy_ok, grumpy_stays, grumpy_comes, drunk.state, wobble])
+	# Saving through the real file format (JSON text): the count, splatters and memories come back.
+	park.add_splat()
+	leps[0].mind.say("maybe")
+	park._save()
+	var text := JSON.stringify(Progress.npc("leprechauns"))
+	var back: Dictionary = JSON.parse_string(text)
+	var saved_count: int = park.caught_count
+	var splat_n: int = park.splats.size()
+	Progress.npcs["leprechauns"] = back
+	park.caught_count = 0
+	park.splats.clear()
+	park._load()
+	park._show_splats()
+	leps[0].mind.from_dict({})
+	leps[0].mind.from_dict((back["leps"] as Dictionary)[leps[0].mind.name])
+	_check("park: saved as JSON and loaded back: count, splatters (drawn again) and what they remember", park.caught_count == saved_count \
+		and park.splats.size() == splat_n and park._splat_nodes.size() == splat_n and leps[0].mind.last == "maybe" and leps[0].mind.remembers(), \
+		[park.caught_count, saved_count, park.splats.size(), splat_n, leps[0].mind.last])
 	Progress.npcs.erase("leprechauns")
 
 

@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	var d := to.length()
 	var player_in: bool = park.inside(player.global_position)
-	var heat: float = park.heat
+	var heat := float(park.maybes())   # whole "maybe"s still warm, so 2 maybes stay 2 until one wears off
 	if not noticed and player_in and d < park.notice_range and snub_t <= 0.0:
 		noticed = true
 		_heart()
@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	if wants and state in ["act", "go"]:
 		_leave_spot()
 		state = "follow"
-	elif not wants and state in ["follow", "keep_away"]:
+	elif not wants and (state == "follow" or state == "keep_away" and not noticed):   # a shy one backing off goes home on its own (_keep_away)
 		state = "go"
 	if noticed and mind.kind == "shy" and heat < 1.0 and state in ["act", "go"] and d < 6.0:
 		_leave_spot()

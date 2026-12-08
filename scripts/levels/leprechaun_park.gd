@@ -945,6 +945,11 @@ func gate_point(slot: int) -> Vector3:
 	return Vector3(-7.0 + float(slot % 8) * 2.0, 0, AREA.position.y + 2.2 + float(slot / 8) * 1.2)
 
 
+## How many "maybe"s are still warm. Heat wears off smoothly; each one counts until it's fully gone.
+func maybes() -> int:
+	return ceili(heat - 0.001)
+
+
 func nav_ready() -> bool:
 	return level != null and bool(level.get("nav_ready"))
 
