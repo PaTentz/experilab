@@ -30,6 +30,9 @@ const G_GUARD := 2
 const G_SPRINT := 4
 const G_MANTLE := 8
 const G_DOWN := 16     ## down in a fight together (NetDown): lying there, a friend can bring them back
+const G_HEAL := 32     ## drinking a heal (Souls rules): bosses that punish heals see it
+const G_ON_BOSS := 64  ## standing on the boss (ARGOSY's deck)
+const G_ROPE_BOSS := 128   ## their grapple is hooked into the boss
 
 var peer_id := 0
 var shown_name := ""

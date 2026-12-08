@@ -113,14 +113,23 @@ static func live_zones() -> Array:
 
 
 
+static var slamming := false   ## a ground slam is landing on what's being hit right now (strike &"slam")
+
+
 ## Every weapon hits through here: kind is &"hit" (a shot), &"punch" (a punch or a cut),
 ## &"hook" (a punch at the end of the grapple), &"parry" (a parried shot; extra = its
-## strength). Whatever the target answers to is used (a punch on something that only takes
-## hits is a hit). Online, a copy of something another game runs shows the hit and sends it
+## strength), &"slam" (a ground slam landing: a hit, with `slamming` true meanwhile).
+## Whatever the target answers to is used (a punch on something that only takes hits is
+## a hit). Online, a copy of something another game runs shows the hit and sends it
 ## there (NetLook.hit_copy): new weapons and new enemies get that by calling this.
 static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1) -> HitResult:
 	if t is Node and (t as Node).has_meta(&"net_copy"):
 		return NetLook.hit_copy(t as Node, kind, amount, at, extra)
+	if kind == &"slam":   # a hit that knows it's a slam (ARGOSY's vents ask)
+		slamming = true
+		var r := strike(t, &"hit", amount, at, extra)
+		slamming = false
+		return r
 	if kind == &"hook":
 		if t.has_method("take_hook_punch"):
 			return t.call("take_hook_punch", amount, at)

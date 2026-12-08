@@ -112,8 +112,18 @@ func is_down() -> bool:
 	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_DOWN != 0
 
 
-func is_healing() -> bool:
-	return false   # (their game decides; a boss's punish waits for them there)
+func is_healing() -> bool:   ## drinking a heal (their game says so: G_HEAL)
+	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_HEAL != 0
+
+
+## Standing on the boss (ARGOSY's deck), on their screen.
+func stands_on_boss() -> bool:
+	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_ON_BOSS != 0
+
+
+## Their grapple is hooked into the boss.
+func roped_to_boss() -> bool:
+	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_ROPE_BOSS != 0
 
 
 ## (A player's slide collisions: a friend's aren't here.)
@@ -155,6 +165,9 @@ func act(kind: String, power := 1.0, step := 0) -> void:
 			melee.punched.emit()
 		"kick":   # (a shot)
 			gun.fired.emit()
+		"slam":
+			last_slam_frame = Engine.get_physics_frames()
+			slammed.emit(20.0)
 
 
 ## An enemy hit them (charger, sniper, shot...).

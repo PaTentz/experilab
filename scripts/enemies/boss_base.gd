@@ -475,7 +475,8 @@ func _take(kind: StringName, amount: float, at: Vector3, extra: int) -> HitResul
 		var r := HitResult.new()
 		r.damage = amount * _damage_mult(at, r)
 		_on_damaged(r.damage, at, r.crit)
-		Net.hit_boss(String(kind), amount, at, extra, tool_of(Players.local()))
+		var how := "slam" if Combat.slamming and kind == &"hit" else String(kind)
+		Net.hit_boss(how, amount, at, extra, tool_of(Players.local()))
 		return r
 	_own_begin()
 	var r: HitResult
@@ -500,6 +501,16 @@ func hitter() -> Node3D:
 ## What they hit it with ("melee", "rifle"...).
 func hitter_tool() -> String:
 	return hit_tool if hit_by != null else tool_of(_player())
+
+
+## Is this the boss, or something of it (ARGOSY's deck), here or a friend's copy of it?
+static func part_of_boss(o: Object) -> bool:
+	var n := o as Node
+	while n != null:
+		if n.is_in_group("boss"):
+			return true
+		n = n.get_parent()
+	return false
 
 
 static func tool_of(p: Node3D) -> String:

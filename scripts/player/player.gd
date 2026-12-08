@@ -786,7 +786,7 @@ func _slam_land(fall: float) -> void:
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
 		if d <= slam_radius and Combat.can_hurt(t):
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
-			var result := Combat.strike(t, &"hit", dmg, Combat.closest_point(t, at))
+			var result := Combat.strike(t, &"slam", dmg, Combat.closest_point(t, at))
 			if result.damage > 0.0:
 				hit_confirmed.emit(result)
 	if Input.is_action_pressed("slide"):

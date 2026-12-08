@@ -410,6 +410,8 @@ func _on_received(from: int, m: Array) -> void:
 							b.take_hook_punch(amount, m[4])
 						"parry":
 							b.take_parry_hit(amount, m[4], clampi(int(m[5]), 0, 9))
+						"slam":
+							Combat.strike(b, &"slam", amount, m[4])
 						_:
 							b.take_hit(amount, m[4])
 					if is_instance_valid(b):
@@ -556,6 +558,15 @@ static func player_flags(p: Player) -> Array:
 		g |= RemotePlayer.G_MANTLE
 	if p.health <= 0.0:
 		g |= RemotePlayer.G_DOWN
+	if p.is_healing():
+		g |= RemotePlayer.G_HEAL
+	for i in p.get_slide_collision_count():   # standing on the boss (ARGOSY's deck)
+		var c := p.get_slide_collision(i)
+		if c.get_normal().y > 0.5 and BossBase.part_of_boss(c.get_collider()):
+			g |= RemotePlayer.G_ON_BOSS
+			break
+	if p.grapple != null and p.grapple.state == Grapple.HOOKED and BossBase.part_of_boss(p.grapple._target):
+		g |= RemotePlayer.G_ROPE_BOSS
 	return [f, g]
 
 
@@ -1308,6 +1319,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"dash":
 			Sfx.play("dash", at)
 		"slam":
+			r.act("slam")   # (their stand-in: bosses hear it, ARGOSY feels it)
 			if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
 				Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), Color(1.0, 0.85, 0.5))
 				Sfx.play("slam", args[0])

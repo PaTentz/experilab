@@ -789,6 +789,9 @@ func _initialize() -> void:
 	if _want("down"):
 		await _net_down_checks()
 		_lap("down")
+	if _want("gaps"):
+		await _friend_gap_checks()
+		_lap("gaps")
 	if _want("fightnet"):
 		await _net_fight_checks()
 		_lap("fightnet")
@@ -7410,3 +7413,111 @@ func _down_feed(net, pal: Array, n: int) -> void:
 	for i in n:
 		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal[0], 0.0, 0.0, net.place(), 4, pal[1], 0, null])
 		await physics_frame
+
+
+## A friend (their figure and stand-in, as the fight's runner has them), flags set by hand.
+func _fake_friend(at: Vector3, flags2 := 0) -> Array:
+	var r = load("res://scripts/net/remote_player.gd").new()
+	r.setup("Pal", 5)
+	current_scene.add_child(r)
+	r.global_position = at
+	r.flags2 = flags2
+	var t = load("res://scripts/net/friend_target.gd").new()
+	t.friend = r
+	r.add_child(t)
+	return [r, t]
+
+
+## Online, what bosses read off a friend: their heals (DUELIST punishes them), their slams
+## (SHRIKE hears them), riding ARGOSY (it knows, deals with them, and their slam seals a vent).
+func _friend_gap_checks() -> void:
+	var lab = root.get_node("Lab")
+	var net = root.get_node("Net")
+	# Your heal goes out in your updates.
+	lab.set_value("Lab", "play_mode", 5)
+	await _frames(15)
+	var player = get_first_node_in_group("player")
+	player.souls_rules = true
+	player.heals_left = 1
+	player.health = player.max_health * 0.5
+	var drinking: bool = player.try_heal() and (net.player_flags(player)[1] & 32) != 0
+	await _frames(90)
+	player.souls_rules = false
+	player.health = player.max_health
+	var ground: float = player.global_position.y
+	# DUELIST: a friend drinking in front of it gets punished (fast), one who isn't doesn't (yet).
+	var punished := []
+	for heal: bool in [false, true]:
+		lab.set_value("Lab", "play_mode", 5)
+		await _frames(15)
+		var b = get_first_node_in_group("boss")
+		player = get_first_node_in_group("player")
+		player.global_position = Vector3(400, ground + 40.0, 400)
+		player.invulnerable = true
+		var f := _fake_friend(Vector3(b.global_position.x + 6.0, ground, b.global_position.z), 32 if heal else 0)
+		await _frames(2)
+		b.active = true
+		b.force_attack(&"recover")
+		var hit_it := false
+		for i in 40:
+			await physics_frame
+			if b.state_name() in [&"daggers", &"lunge"]:
+				hit_it = true
+				break
+		punished.append(hit_it)
+		player.invulnerable = false
+		f[0].queue_free()
+		await _frames(2)
+	_check("online: a friend drinking a heal shows in your updates, and DUELIST punishes them for it (one not drinking isn't)",
+		drinking and punished == [false, true], [drinking, punished])
+	# SHRIKE: hears a friend's slam (their stand-in joined after it started listening).
+	lab.set_value("Lab", "play_mode", 11)
+	await _frames(15)
+	var s = get_first_node_in_group("boss")
+	player = get_first_node_in_group("player")
+	player.global_position = Vector3(400, ground + 40.0, 400)
+	player.invulnerable = true
+	var sf := _fake_friend(s.global_position + Vector3(8.0, 0.0, 0.0))
+	s.active = true
+	await _frames(3)
+	var heard0: int = s.heard
+	sf[1].act("slam")
+	var heard_slam: bool = s.heard > heard0
+	_check("online: SHRIKE hears a friend's slam", heard_slam, [heard0, s.heard])
+	player.invulnerable = false
+	sf[0].queue_free()
+	# ARGOSY: a friend standing on its back rides it; while they do, it deals with them; their
+	# slam on an open vent seals it (a shot doesn't).
+	lab.set_value("Lab", "play_mode", 10)
+	await _frames(15)
+	var a = get_first_node_in_group("boss")
+	player = get_first_node_in_group("player")
+	player.global_position = a.global_position + Vector3(30.0, -a.global_position.y + ground, 0.0)   # on the ground, nearer than the rider? no matter
+	player.invulnerable = true
+	var on_back: Vector3 = a.global_transform * (Vector3(0.0, a.DECK_Y + 0.2, 0.0) * a.size)
+	var af := _fake_friend(on_back, 64)
+	a.active = true
+	var rides := false
+	for i in 20:
+		af[0].global_position = a.global_transform * (Vector3(0.0, a.DECK_Y + 0.2, 0.0) * a.size)
+		await physics_frame
+		if a.riding:
+			rides = true
+	var deals: bool = a._player() == af[1]
+	a.faltered = false
+	a.stunned = false
+	a.vents_open.assign([true, true, false])
+	a.vents_sealed.assign([false, false, false])
+	var vent_at := func(k: int) -> Vector3: return a.global_transform * (Vector3(0.0, a.DECK_Y, a.VENT_Z[k]) * a.size)
+	var combat_s = load("res://scripts/combat/combat.gd")
+	a.hit_by = af[1]   # (as the runner takes a friend's hit)
+	combat_s.strike(a, &"hit", 20.0, vent_at.call(1))
+	combat_s.strike(a, &"slam", 20.0, vent_at.call(0))
+	a.hit_by = null
+	var sealed: bool = a.vents_sealed[0] and not a.vents_sealed[1]
+	_check("online: a friend on ARGOSY's back rides it, it deals with them while they do, and their slam (not a shot) seals an open vent",
+		rides and deals and sealed, [rides, deals, a.vents_sealed])
+	player.invulnerable = false
+	af[0].queue_free()
+	a.active = false
+	await _frames(2)

@@ -220,6 +220,9 @@ func _setup() -> void:
 	_last_pos = global_position
 
 
+var _listening := {}   ## instance ids of the players (and friends' stand-ins) it hears
+
+
 func _register_attacks() -> void:
 	_add_state(&"burst", _burst_enter, _burst_update)
 	_add_state(&"blast", _blast_enter, _blast_update)
@@ -238,8 +241,12 @@ func _speed() -> float:
 	return phase2_speed if phase >= 2 else 1.0
 
 
-## Its ears: your noises tell it where you are (roughly; less exactly from far).
+## Its ears: your noises tell it where you are (roughly; less exactly from far). Everyone it
+## could hunt, online friends too (their stand-ins come later: it starts listening then).
 func _listen(p: Node3D) -> void:
+	if _listening.has(p.get_instance_id()):
+		return
+	_listening[p.get_instance_id()] = true
 	if p.gun != null:
 		p.gun.fired.connect(func() -> void:
 			_flash_t = 0.35
@@ -261,6 +268,8 @@ func _tick(delta: float) -> void:
 	if health.is_dead:
 		_death_anim(delta)
 		return
+	for t: Node3D in Players.targets():
+		_listen(t)
 	if _arena == null:
 		_arena = get_tree().get_first_node_in_group("stacks")
 	_state_t += delta

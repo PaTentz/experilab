@@ -118,6 +118,7 @@ const HEART_COLOR := Color(1.0, 0.3, 0.55)
 # ---------------------------------------------------------------- state
 
 var riding := false             ## you're on its back (standing, or just jumped up from it)
+var _rider: Node3D = null      ## who rides it (you, or online a friend's stand-in)
 var holding := false            ## on its back with a rope hooked to it (rides out a shake-off)
 var lure := 0.0                 ## fin damage toward the next swoop
 var vents_open: Array[bool] = [false, false, false]
@@ -439,25 +440,60 @@ func _place() -> void:
 
 # ---------------------------------------------------------------- you, on its back
 
-func _read_rider(delta: float) -> void:
-	var p := _player()
+## While someone rides it, that's who it deals with (online: maybe a friend, not the nearest).
+func _player() -> Node3D:
+	if riding and is_instance_valid(_rider):
+		return _rider
+	return super()
+
+
+## Where a player is with its back: [standing on the deck, roped to it, close to it]. A
+## friend (their stand-in) says it from their game (on their copy of it).
+func _rider_of(p: Node3D) -> Array:
 	var on := false
-	if p != null:
+	var roped := false
+	if p is Player:
 		for i in p.get_slide_collision_count():
 			var c: KinematicCollision3D = p.get_slide_collision(i)
 			if c.get_collider() == _deck and c.get_normal().y > 0.5:
 				on = true
 				break
-	var g: Grapple = p.grapple if p != null else null
-	var roped := g != null and g.state == Grapple.HOOKED and g._target == _deck
-	_ride_seen = 0.0 if on else _ride_seen + delta
+		var g: Grapple = p.grapple
+		roped = g != null and g.state == Grapple.HOOKED and g._target == _deck
+	elif p != null and p.has_method("stands_on_boss"):
+		on = p.stands_on_boss()
+		roped = p.roped_to_boss()
 	var near := false
 	if p != null:
 		var lp := (global_transform.affine_inverse() * p.global_position) / size
 		near = absf(lp.x) < 14.0 and lp.z > -9.0 and lp.z < 9.0 and lp.y > -0.5 and lp.y < DECK_Y + 6.0
+	return [on, roped, near]
+
+
+## Riding or not, from where the player is (no side effects).
+func _ride_state(p: Node3D, delta: float) -> void:
+	var s := _rider_of(p)
+	_ride_seen = 0.0 if s[0] else _ride_seen + delta
+	riding = s[0] or (s[2] and (s[1] and _ride_seen < 3.0 or _ride_seen < 1.4))
+	holding = riding and s[1]
+
+
+## (a friend's copy) Whether you ride it here: its deck tows your rope like the runner's does.
+func _copy_tick(delta: float) -> void:
+	super(delta)
+	_ride_state(Players.local(), delta)
+
+
+func _read_rider(delta: float) -> void:
 	var was := riding
-	riding = on or (near and (roped and _ride_seen < 3.0 or _ride_seen < 1.4))
-	holding = riding and roped
+	var who := _player()
+	for t: Node3D in Players.targets():   # whoever is on its back (online: a friend too), else the nearest
+		var s := _rider_of(t)
+		if s[0] or (s[1] and s[2]):
+			who = t
+			break
+	_rider = who
+	_ride_state(who, delta)
 	if riding and not was:
 		_boarded()
 	elif was and not riding:
@@ -1236,8 +1272,8 @@ func _hit(amount: float, at: Vector3) -> HitResult:
 	if health.is_dead:
 		return r
 	var lp := (global_transform.affine_inverse() * at) / size
-	var p := _player()
-	var slam: bool = p != null and p.last_slam_frame == Engine.get_physics_frames()
+	var p := hitter()
+	var slam: bool = Combat.slamming or (p != null and p.last_slam_frame == Engine.get_physics_frames())   # (a friend's slam: their hit says so)
 	var melee := _melee_incoming
 	var m := hide_mult
 	var part := "hide"
