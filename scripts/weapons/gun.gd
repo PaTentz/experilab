@@ -265,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	_tick_swap(delta)
 	_tick_hot_reloads(delta)
 	_tick_stance(delta)
-	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrunning:   # not the frame you blasted off
+	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrun.active():   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
 	if holding_blade():   # the Sword node handles the mouse buttons
 		_fire_buffer_t = 0.0

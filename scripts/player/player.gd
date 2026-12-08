@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## Fast first-person controller: run, jump, slide (keeps and builds momentum
 ## downhill), wall-run, wall-kick, mantle, quake-style air control, bunny-hop grace.
-## Moves with their own script (the dash, the slam: scripts/abilities/) run from here
+## Moves with their own script (dash, slam, mantle, wall-run: scripts/abilities/) run from here
 ## through `abilities`. Camera effects live in CameraRig; the weapon lives in Gun.
 
 signal dashed
@@ -57,13 +57,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var crouch_enabled := true      ## the crouch key crouches when you're slow (when fast it slides, in the air it slams)
 @export var crouch_speed := 3.5        ## how fast you move while crouched, in m/s (keep it below the slide start speed)
 
-@export_group("Wall")
-@export var wallrun_min_speed := 7.0   ## you need to be moving at least this fast (m/s) to run along a wall
-@export var wallrun_max_time := 1.4   ## the longest you can stay on a wall, in seconds
-@export var wallrun_gravity_scale := 0.15   ## how much gravity pulls you down during a wall-run (0.15 = 15% of normal)
-@export var wall_kick := 7.5   ## how hard jumping off a wall pushes you away from it (m/s)
-@export var wall_jump_up := 7.5   ## how high jumping off a wall sends you (upward speed in m/s)
-
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
@@ -104,6 +97,7 @@ var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...
 var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
 var slam: Slam
 var mantle: Mantle
+var wallrun: Wallrun
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
@@ -122,10 +116,7 @@ var sliding := false
 var crouching := false     ## low and slow (Ctrl/C held while slow, or stuck under something)
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
-var wallrunning := false
-var wall_normal := Vector3.ZERO
 var sprinting := false
-var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
 
@@ -147,8 +138,6 @@ var _slide_boost_cd := 0.0
 var _was_on_floor := false
 var _air_vy := 0.0
 var _ground_time := 0.0
-var _wallrun_time := 0.0
-var _wallrun_cd := 0.0
 var _since_hurt := 99.0
 
 
@@ -189,6 +178,7 @@ func _ready() -> void:
 	dash = abilities.get_ability(&"dash") as Dash
 	slam = abilities.get_ability(&"slam") as Slam
 	mantle = abilities.get_ability(&"mantle") as Mantle
+	wallrun = abilities.get_ability(&"wallrun") as Wallrun
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -306,7 +296,6 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 		_air_jump_ready = true
 		_double_ready = true
 		_ground_time += delta
-		_wallrun_time = 0.0
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
 		_ground_time = 0.0
@@ -320,7 +309,6 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 			velocity.y *= jump_cut
 			_jump_rising = false
 	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
-	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
 	_since_hurt += delta
 	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
@@ -349,19 +337,17 @@ func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector
 	if crouching and not (held and crouch_enabled):
 		_try_stand()
 
-	var wall_n := Vector3.ZERO if on_floor else _find_wall()
-	last_wall_normal = wall_n
+	abilities.before_move(on_floor)   # (finds the wall you might run on or kick off)
 
 	if on_floor:
-		wallrunning = false
 		if crouching:   # also: stuck low under something after a slide (was frozen: a slide only steers)
 			hvel = hvel.move_toward(wish * crouch_speed, ground_accel * delta)
 		else:
 			hvel = _slide_move(delta, hvel, wish) if sliding else _ground_move(delta, hvel, wish)
 	else:
-		hvel = _air_move(delta, hvel, wish, wall_n)
+		hvel = _air_move(delta, hvel, wish)
 
-	return _handle_jump(hvel, wall_n, wish)
+	return _handle_jump(hvel, wish)
 
 
 func _ground_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
@@ -383,28 +369,13 @@ func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	return hvel
 
 
-func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> Vector3:
+func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var faller := abilities.faller()
 	if faller != null:   # (slamming)
 		return faller.fall(delta, hvel)
-	var along := hvel - wall_n * hvel.dot(wall_n)
-	var can_run := wall_n != Vector3.ZERO and wish != Vector3.ZERO and _wallrun_cd <= 0.0 \
-		and _wallrun_time < wallrun_max_time and along.length() > wallrun_min_speed
-	if can_run:
-		# Wall-run: stick to the wall, keep speed, barely fall
-		if not wallrunning:
-			velocity.y = maxf(velocity.y, 2.0)
-			wallran.emit(along.length())
-		wallrunning = true
-		_double_ready = true   # a wall gives the double jump back
-		wall_normal = wall_n
-		_wallrun_time += delta
-		velocity.y = maxf(velocity.y - gravity * wallrun_gravity_scale * delta, -1.5)
-		return along.normalized() * maxf(along.length(), hvel.length() * 0.9)
-
-	if wallrunning:
-		_wallrun_cd = 0.2
-	wallrunning = false
+	var took: Variant = abilities.air(delta, hvel, wish)
+	if took != null:   # (wall-running)
+		return took
 	if wish != Vector3.ZERO:
 		var add := air_wish_cap - hvel.dot(wish)
 		if add > 0.0:
@@ -413,9 +384,10 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3, wall_n: Vector3) -> V
 	return hvel
 
 
-func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vector3:
+func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 	if _jump_buffer <= 0.0:
 		return hvel
+	var own: Variant = abilities.jump(hvel, wish) if _coyote <= 0.0 else null   # (a wall kick)
 	if _coyote > 0.0:
 		velocity.y = jump_velocity
 		_jump_buffer = 0.0
@@ -429,18 +401,11 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vecto
 			_force_stand()
 			if hvel.length_squared() > 0.01:
 				hvel += hvel.normalized() * slide_jump_bonus
-	elif wall_n != Vector3.ZERO:
-		var keep := maxf(hvel.length(), run_speed)
-		hvel += wall_n * wall_kick
-		hvel = hvel.normalized() * maxf(hvel.length(), keep)   # never lose speed on a kick
-		velocity.y = wall_jump_up
+	elif own != null:
+		hvel = own
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		jumped.emit()
-		wallrunning = false
-		_wallrun_cd = 0.3
 		_jump_buffer = 0.0
-		camera.punch_fov(4.0)
-		camera.add_trauma(0.15)
 	elif saved_air_jump and _air_jump_ready and not abilities.stops_jumps():
 		# You never jumped since leaving the ground: that jump is still yours.
 		velocity.y = maxf(velocity.y, jump_velocity)
@@ -472,16 +437,6 @@ func _on_land() -> void:
 		land_dust.emitting = true
 		camera.add_trauma(clampf((fall - 9.0) * 0.03, 0.05, 0.4))
 	landed.emit(fall)
-
-
-func _find_wall() -> Vector3:
-	for d: Vector3 in [global_basis.x, -global_basis.x, -global_basis.z, global_basis.z]:
-		var c := move_and_collide(d * 0.35, true)
-		if c != null:
-			var n := c.get_normal()
-			if absf(n.y) < 0.3:
-				return Vector3(n.x, 0.0, n.z).normalized()
-	return Vector3.ZERO
 
 
 func _start_slide(hvel: Vector3) -> Vector3:
@@ -578,6 +533,11 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 ## grapple's release and updrafts use it, so you're never stranded up there.
 func refresh_air() -> void:
 	_air_jump_ready = true
+	_double_ready = true
+
+
+## Just the double jump back (a wall-run gives it).
+func refill_double_jump() -> void:
 	_double_ready = true
 
 

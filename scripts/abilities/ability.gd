@@ -27,6 +27,11 @@ func active() -> bool:
 	return false
 
 
+## While true, other moves can't start (default: while it's going on).
+func blocks_others() -> bool:
+	return active()
+
+
 ## Every step, first: timers and recharges.
 func tick(_delta: float, _on_floor: bool) -> void:
 	pass
@@ -59,6 +64,23 @@ func holds_fall() -> bool:
 
 func fall(_delta: float, hvel: Vector3) -> Vector3:
 	return hvel
+
+
+## Right before ordinary moving (each step it isn't taken over): look around (walls...).
+func before_move(_on_floor: bool) -> void:
+	pass
+
+
+## In the air, instead of air control: your new flat velocity, or null to leave it be.
+func air(_delta: float, _hvel: Vector3, _wish: Vector3) -> Variant:
+	return null
+
+
+## A jump press it answers with its own jump (after the ground jump, before air jumps):
+## your new flat velocity (it set the upward speed), or null. The player does the rest
+## (the jump sound, a jump you can cut short).
+func jump(_hvel: Vector3, _wish: Vector3) -> Variant:
+	return null
 
 
 ## While true it runs your whole step itself (step), instead of everything else: the player

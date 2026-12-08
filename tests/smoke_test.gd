@@ -2067,7 +2067,7 @@ func _ability_checks(player) -> void:
 			bad.append([a.id, "its knobs in its Lab section", knob])
 	_check("abilities: every move is on the player with its own id and its knobs in its own Lab section",
 		ids.size() == AB.KINDS.size() and bad.is_empty() and player.dash == player.abilities.get_ability(&"dash") and player.slam == player.abilities.get_ability(&"slam") \
-		and player.mantle == player.abilities.get_ability(&"mantle"), bad)
+		and player.mantle == player.abilities.get_ability(&"mantle") and player.wallrun == player.abilities.get_ability(&"wallrun"), bad)
 	# A move's knobs change the fight: a run with them changed sets no best time (items too).
 	lab.set_value("Dash", "dash_speed", 30.0)
 	lab.set_value("Heal flask", "amount", 60.0)
@@ -2076,9 +2076,9 @@ func _ability_checks(player) -> void:
 	lab.set_value("Dash", "dash_speed", null)
 	lab.set_value("Heal flask", "amount", null)
 	# Saved tuning from before the moves had their own scripts lands on the new knobs.
-	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "run_speed": 10.0}})
+	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "run_speed": 10.0}})
 	var migrated: bool = old.get("Dash", {}) == {"dash_speed": 30.0, "perfect_dodge": false} and old.get("Slam", {}) == {"slam_radius": 7.0} \
-		and old.get("Mantle", {}) == {"mantle_time": 0.3} \
+		and old.get("Mantle", {}) == {"mantle_time": 0.3} and old.get("Wall-run", {}) == {"wall_kick": 9.0} \
 		and old.get("Player", {}) == {"run_speed": 10.0}
 	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
 		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
@@ -2135,8 +2135,17 @@ func _mt_row(p) -> Array:
 		r.append_array([snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)])
 	r.append_array([snappedf(_mt_charges(p), 0.0001), 1 if p.is_dashing() else 0, 1 if _mt_slamming(p) else 0,
 		1 if p.sliding else 0, snappedf(p.health, 0.01),
-		1 if _mt_mantling(p) else 0, snappedf(p.camera.mantle_pitch, 0.0001), snappedf(p.gun.view.mantle_pose, 0.0001)])
+		1 if _mt_mantling(p) else 0, snappedf(p.camera.mantle_pitch, 0.0001), snappedf(p.gun.view.mantle_pose, 0.0001),
+		1 if _mt_wallrunning(p) else 0, snappedf(_mt_wall_normal(p).x, 0.0001)])
 	return r
+
+
+func _mt_wallrunning(p) -> bool:
+	return bool(p.wallrun.active())
+
+
+func _mt_wall_normal(p) -> Vector3:
+	return p.wallrun.wall_normal
 
 
 func _mt_mantling(p) -> bool:
@@ -2259,6 +2268,32 @@ func _mt_sanity(t: Dictionary) -> Array:
 		bad.append("mantle_hit: untouchable while climbing")
 	if count.call("mantle_off", 11) > 0 or top_y.call("mantle_off") > 2.0:
 		bad.append("mantle_off: switched off, no climb")
+	# Wall-run (columns 14-15: wall-running, the wall's normal x; the wall is on your right).
+	var wr: int = count.call("wallrun_run", 14)
+	if wr < 40 or wr > 90 or not (t["wallrun_run"] as Array).any(func(r: Array) -> bool: return r[14] and float(r[15]) < -0.9):
+		bad.append(["wallrun_run: runs along the wall", wr])
+	var kicked := func(k: String, from: int) -> bool:
+		var rows: Array = t[k]
+		for i in range(from, rows.size()):
+			if float(rows[i][3]) < -3.0 and float(rows[i][4]) > 4.0:
+				return true
+		return false
+	if count.call("wallrun_kick", 14) == 0 or not kicked.call("wallrun_kick", 50):
+		bad.append("wallrun_kick: runs, then jumps off away from the wall")
+	if count.call("wallrun_still_kick", 14) > 0 or not kicked.call("wallrun_still_kick", 20):
+		bad.append("wallrun_still_kick: no run when not moving along it, still kicks off")
+	var wm: Array = t["wallrun_mantle"]
+	var ran_then_climbed := false
+	for i in range(1, wm.size()):
+		ran_then_climbed = ran_then_climbed or (wm[i - 1][14] and wm[i][11])
+	if not ran_then_climbed or top_y.call("wallrun_mantle") < 4.5:
+		bad.append(["wallrun_mantle: from the wall-run straight into a ledge climb", ran_then_climbed, top_y.call("wallrun_mantle")])
+	for pair in [["wallrun_slam", 8], ["wallrun_dash", 7]]:
+		var k: String = pair[0]
+		var col: int = pair[1]
+		var both := (t[k] as Array).any(func(r: Array) -> bool: return r[14] and r[col])
+		if count.call(k, 14) == 0 or count.call(k, col) == 0 or both:
+			bad.append(k + ": wall-runs, then the move takes over (never both)")
 	var o: Dictionary = t["outcomes"][0]
 	if float(o["perfect"][0]) != 100.0 or float(o["perfect"][1]) != 1.0 or float(o["late"][0]) >= 100.0 or float(o["souls_iframes"][0]) != 100.0 or float(o["souls_charges"]) != 1.0:
 		bad.append(["dodges", o])
@@ -2314,6 +2349,23 @@ func _move_trace_checks(player) -> void:
 	_mt_set_mantle_on(p, true)
 	ledge.queue_free()
 	await physics_frame
+	# Wall-run: a long wall on your right (its face 0.6 m away), there only for these runs.
+	var wall := _test_box(spot + Vector3(0.8, 4.95, -14), Vector3(0.4, 10, 30))
+	await physics_frame
+	var along := [[0, "press", "move_forward"], [20, "press", "jump"], [22, "release", "jump"]]
+	traces["wallrun_run"] = await _mt_run(p, spot, 110, along)
+	traces["wallrun_kick"] = await _mt_run(p, spot, 80, along + [[50, "press", "jump"], [52, "release", "jump"]])
+	traces["wallrun_still_kick"] = await _mt_run(p, spot, 50, [[0, "press", "move_right"], [2, "press", "jump"], [4, "release", "jump"], [20, "press", "jump"], [22, "release", "jump"]])
+	traces["wallrun_slam"] = await _mt_run(p, spot, 80, along + [[50, "press", "slide"], [52, "release", "slide"]])
+	traces["wallrun_dash"] = await _mt_run(p, spot, 80, along + [[50, "press", "dash"], [52, "release", "dash"]])
+	# A ledge across the wall-run: climb it straight from the wall.
+	var cap := _test_box(spot + Vector3(-0.45, 2.25, -9), Vector3(2.1, 4.5, 4))
+	await physics_frame
+	traces["wallrun_mantle"] = await _mt_run(p, spot, 80, along + [[60, "release", "move_forward"]])
+	cap.queue_free()
+	await physics_frame
+	wall.queue_free()
+	await physics_frame
 	# Hits: one in the first moments of a dash (a perfect dodge: no damage, the dash back), one
 	# later in the dash (hurts), and with Souls rules one inside the dash's untouchable time.
 	var outcome := {}
@@ -2352,7 +2404,7 @@ func _move_trace_checks(player) -> void:
 	root.get_node("MoveTraceFloor").queue_free()
 	traces["outcomes"] = [outcome]
 	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
-	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable)", sane.is_empty(), sane)
+	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks)", sane.is_empty(), sane)
 	# Compare with the saved run (or save this one).
 	var now_json := JSON.stringify(traces)
 	if not FileAccess.file_exists(MT_FILE):
@@ -2385,7 +2437,7 @@ func _move_trace_checks(player) -> void:
 				if worst > 0.002:
 					diffs.append([k, i, a[i], b[i]])
 					break
-	_check("move traces: dash, slam and mantle move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+	_check("move traces: dash, slam, mantle and wall-run move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
 
 
 # Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves

@@ -123,8 +123,8 @@ func _process(delta: float) -> void:
 	if player.sprinting:
 		roll += 0.35
 	roll += _reload_pose * (0.5 + sin(gun.reload_progress * TAU * 2.0) * 0.1)
-	if player.wallrunning:
-		roll += -player.wall_normal.dot(player.global_basis.x) * 0.2
+	if player.wallrun.active():
+		roll += -player.wallrun.wall_normal.dot(player.global_basis.x) * 0.2
 	roll += mantle_pose * 0.45 * player.mantle.mantle_side
 	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, 1.0 - exp(-12.0 * delta))
 	rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6 - _swap_pose * 0.9 - mantle_pose * 0.5

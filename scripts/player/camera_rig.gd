@@ -108,8 +108,8 @@ func _process(delta: float) -> void:
 	var tilt := -Input.get_axis("move_left", "move_right") * deg_to_rad(strafe_tilt_deg) + _carve
 	if player.sliding:
 		tilt += deg_to_rad(slide_tilt_deg)
-	if player.wallrunning:
-		tilt += -player.wall_normal.dot(player.global_basis.x) * deg_to_rad(wallrun_tilt_deg)
+	if player.wallrun.active():
+		tilt += -player.wallrun.wall_normal.dot(player.global_basis.x) * deg_to_rad(wallrun_tilt_deg)
 	_roll = lerpf(_roll, tilt, 1.0 - exp(-10.0 * delta))
 
 	# Mantle: look down at the grab, up a little as you come over the top, roll toward

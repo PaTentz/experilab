@@ -681,6 +681,11 @@ const MOVED := {
 	"Player/mantle_feel": "Mantle/mantle_feel",
 	"Player/mantle_nod_deg": "Mantle/mantle_nod_deg",
 	"Player/mantle_roll_deg": "Mantle/mantle_roll_deg",
+	"Player/wallrun_min_speed": "Wall-run/wallrun_min_speed",
+	"Player/wallrun_max_time": "Wall-run/wallrun_max_time",
+	"Player/wallrun_gravity_scale": "Wall-run/wallrun_gravity_scale",
+	"Player/wall_kick": "Wall-run/wall_kick",
+	"Player/wall_jump_up": "Wall-run/wall_jump_up",
 }
 
 
@@ -1410,9 +1415,11 @@ func _update_stats() -> void:
 	if is_instance_valid(_player):
 		var p := _player
 		var flags: Array[String] = []
-		for f: String in ["sprinting", "sliding", "crouching", "wallrunning"]:
+		for f: String in ["sprinting", "sliding", "crouching"]:
 			if p.get(f):
 				flags.append(f)
+		if p.wallrun.active():
+			flags.append("wallrunning")
 		if p.is_dashing():
 			flags.append("dashing")
 		if not p.is_on_floor():

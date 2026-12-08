@@ -90,7 +90,7 @@ func start(hvel: Vector3, wish: Vector3) -> void:
 	charges -= 1.0
 	_timer = dash_time
 	pre_dash_speed = hvel.length()
-	player.wallrunning = false
+	player.wallrun.stop()
 	if wish != Vector3.ZERO:
 		_dir = wish
 	else:

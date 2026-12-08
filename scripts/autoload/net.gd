@@ -552,9 +552,9 @@ static func player_flags(p: Player) -> Array:
 		f |= F_SLIDE
 	if p.is_on_floor():
 		f |= F_FLOOR
-	if p.wallrunning:
+	if p.wallrun.active():
 		f |= F_WALLRUN
-		if p.wall_normal.dot(p.global_basis.x) > 0.0:   # the wall pushes you right: it's on your left
+		if p.wallrun.wall_normal.dot(p.global_basis.x) > 0.0:   # the wall pushes you right: it's on your left
 			f |= F_WALL_LEFT
 	if p.is_dashing():
 		f |= F_DASH

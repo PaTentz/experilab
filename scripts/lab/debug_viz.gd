@@ -78,7 +78,7 @@ func _process(_delta: float) -> void:
 			DebugDraw3D.draw_arrow(center, center + wish.normalized() * 1.5, Color(0.3, 0.9, 1.0), 0.12, true)
 
 	if show_wall_probes:
-		var wall_n: Vector3 = p.last_wall_normal
+		var wall_n: Vector3 = p.wallrun.last_wall_normal
 		for d: Vector3 in [p.global_basis.x, -p.global_basis.x, -p.global_basis.z, p.global_basis.z]:
 			var hit := wall_n != Vector3.ZERO and d.dot(-wall_n) > 0.7
 			DebugDraw3D.draw_line(center, center + d * 0.85, Color(1.0, 0.3, 0.2) if hit else Color(0.6, 0.6, 0.6))

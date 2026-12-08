@@ -37,7 +37,7 @@ func try_start(on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
 
 ## Allowed to slam now: on, not already, not mid-dash, high enough (the sword's plunge asks too).
 func can_slam() -> bool:
-	if not slam_enabled or _slamming or player.abilities.any_active(self):   # (not mid-dash)
+	if not slam_enabled or _slamming or player.abilities.busy(self):   # (not mid-dash)
 		return false
 	var q := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * slam_min_height)
 	q.collision_mask = 1
@@ -55,7 +55,7 @@ func start() -> void:
 		keep = maxf(keep, 0.5)
 		_extra = minf(player.velocity.length() * 0.4, 16.0)
 	grapple.release()
-	player.wallrunning = false
+	player.wallrun.stop()
 	player.velocity.x *= keep
 	player.velocity.z *= keep
 	player.velocity.y = -(slam_speed + _extra)

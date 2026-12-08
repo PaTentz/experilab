@@ -9,6 +9,7 @@ const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/slam.gd"),
 	preload("res://scripts/abilities/dash.gd"),
 	preload("res://scripts/abilities/mantle.gd"),
+	preload("res://scripts/abilities/wallrun.gd"),
 ]
 
 var player: Player
@@ -70,6 +71,29 @@ func faller() -> Ability:
 	return null
 
 
+func before_move(on_floor: bool) -> void:
+	for a in _list:
+		a.before_move(on_floor)
+
+
+## The first move that takes over air control this step (its flat velocity), or null.
+func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
+	for a in _list:
+		var v: Variant = a.air(delta, hvel, wish)
+		if v != null:
+			return v
+	return null
+
+
+## The first move that answers a jump press (its flat velocity), or null.
+func jump(hvel: Vector3, wish: Vector3) -> Variant:
+	for a in _list:
+		var v: Variant = a.jump(hvel, wish)
+		if v != null:
+			return v
+	return null
+
+
 ## The move running your whole step right now (null: none).
 func step_owner() -> Ability:
 	for a in _list:
@@ -92,10 +116,10 @@ func stops_jumps() -> bool:
 	return false
 
 
-## Any move going on (but `except`).
-func any_active(except: Ability = null) -> bool:
+## A move in the way of starting another (but `except`): mid-dash, mid-slam, mid-climb.
+func busy(except: Ability = null) -> bool:
 	for a in _list:
-		if a != except and a.active():
+		if a != except and a.blocks_others():
 			return true
 	return false
 

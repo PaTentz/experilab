@@ -46,7 +46,7 @@ func tick(delta: float, _on_floor: bool) -> void:
 
 ## Airborne + pushing into a wall whose top is within reach -> climb onto it.
 func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
-	if on_floor or player.abilities.any_active(self):
+	if on_floor or player.abilities.busy(self):
 		return
 	if not mantle_enabled or _cd > 0.0 or wish == Vector3.ZERO or player.is_low():
 		return
@@ -76,7 +76,7 @@ func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 	_climbing = true
 	player.grapple.release()
 	player.velocity = Vector3.ZERO
-	player.wallrunning = false
+	player.wallrun.stop()
 	player.camera.land_impulse(5.0)
 	mantle_side = -mantle_side
 	player.mantled.emit()

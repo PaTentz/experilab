@@ -259,8 +259,7 @@ func _refund() -> void:
 		_player.refresh_air()
 		_player.dash.charges = minf(_player.dash.charges + 1.0, float(_player.dash.max_charges()))
 	if rope_to_wall:
-		_player._wallrun_time = 0.0
-		_player._wallrun_cd = 0.0
+		_player.wallrun.fresh()
 
 
 ## Dash on the rope: a burst along the swing, toward where you look (the rope stays on).
