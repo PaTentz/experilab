@@ -15,7 +15,11 @@ const BEST_PATH := "user://best_times.json"
 ## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
 enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10, SHRIKE = 11 }
 
-var enabled := true          ## tests switch the run off to get a sandbox with the boss idle
+var enabled := true:         ## tests switch the run off to get a sandbox with the boss idle
+	set(v):
+		enabled = v
+		if not v and state == State.WARMUP:   # (a countdown already going ends: sandbox, hands free)
+			_set_state(State.SANDBOX)
 var mode := Mode.BONK    ## chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which arena this run is in (Classic = the practice box)
 var trip := false          ## came through a hub's door: leaving, dying or restarting goes back there
@@ -26,7 +30,10 @@ var trip := false          ## came through a hub's door: leaving, dying or resta
 @export var end_summary := true                 ## the end screen shows a summary: what hit you, your aim, your moves
 @export var back_after_death := 2.5            ## after dying in a boss you entered through a door, seconds before you're back where you came from
 
-var state := State.SANDBOX
+var state := State.SANDBOX:
+	set(v):
+		state = v
+		_hold(v == State.WARMUP)   # however it changes, the 3-2-1 hold follows it
 var time := 0.0            ## fight clock (seconds)
 var warmup_left := 0.0
 var best := -1.0           ## best time for this boss before this run
@@ -202,6 +209,14 @@ func in_countdown() -> bool:
 func _set_state(s: State) -> void:
 	state = s
 	state_changed.emit(s)
+
+
+## The 3-2-1 is the tension before the fight: you can look around, nothing else; GO lets
+## you go. (The boss isn't fighting yet either, active is off, but it keeps its own idle
+## life: ARGOSY cruises overhead, the others idle in their own way.)
+func _hold(on: bool) -> void:
+	if player != null and is_instance_valid(player):
+		player.controls_locked = on
 
 
 # ---------------------------------------------------------------- helpers

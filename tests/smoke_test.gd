@@ -1036,9 +1036,28 @@ func _run_checks(main, player) -> void:
 	_put(player, Vector3(0, 1, 34))
 	player.health = player.max_health
 	run.enabled = true
-	run.countdown = 0.3
+	run.countdown = 0.6
 	run.start_warmup()
 	_check("run warmup", run.state == 1 and not player.respawn_on_death)
+	# The 3-2-1 is tension: you can only look around (no moving, jumping, shooting, swapping),
+	# and the boss doesn't attack yet. GO lets you go.
+	await _frames(1)
+	var hold_p: Vector3 = player.global_position
+	var hold_yaw: float = player.rotation.y
+	for a: String in ["move_forward", "jump"]:   # (fire and the number keys need a captured mouse, which a headless run can't have: their parts are checked switched off instead)
+		Input.action_press(a)
+	await _frames(8)
+	player.turn(0.3, 0.0)   # what the mouse and the stick both turn you with
+	for a: String in ["move_forward", "jump"]:
+		Input.action_release(a)
+	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
+	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.throwables].all(
+		func(n: Node) -> bool: return not n.can_process())
+	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off \
+		and not boss.active and not is_equal_approx(player.rotation.y, hold_yaw)
+	_check("run countdown: you can only look around (no moving, jumping, shooting, using); the boss doesn't attack yet", held_still,
+		[run.state, moved_h, player.global_position.y - hold_p.y, parts_off, boss.active, player.rotation.y - hold_yaw])
+	player.rotation.y = hold_yaw
 	# The 3-2-1: your shots and punches don't hurt the boss yet; after GO they do.
 	var b_hp0: float = boss.health.health
 	var p_was: Vector3 = player.global_position
@@ -1070,7 +1089,8 @@ func _run_checks(main, player) -> void:
 	run.stats.reset()   # (these test shots aren't the summary's)
 	run.stats.counting(true)
 	await _frames(20)
-	_check("run fight starts", run.state == 2 and boss.active, run.state)
+	_check("run fight starts: GO lets you go", run.state == 2 and boss.active and not player.controls_locked \
+		and player.gun.process_mode == Node.PROCESS_MODE_INHERIT, [run.state, player.controls_locked, boss.active])
 	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
 	await _frames(30)
 	_check("run clock ticks", run.time > 0.3, run.time)
@@ -1805,6 +1825,7 @@ func _look_checks() -> void:
 ## them, Lab switch; with the sword out they take the blade's colour (orange = double
 ## damage, gold = top), with a gun they stay white.
 func _speed_lines_checks() -> void:
+	get_first_node_in_group("run").enabled = false   # sandbox: no 3-2-1 holding the weapon swaps below
 	var lab = root.get_node("Lab")
 	var hud = get_first_node_in_group("hud")
 	var player = get_first_node_in_group("player")
@@ -2976,9 +2997,18 @@ func _circuit_enter(door_name: String) -> bool:
 	return used
 
 
+## A fight's 3-2-1 still going: skip to GO (you can't do anything but look during it).
+func _countdown_over() -> void:
+	var r = get_first_node_in_group("run")
+	if r != null and r.state == r.State.WARMUP:
+		r.warmup_left = 0.0
+		await _frames(2)
+
+
 ## Stand in front of a door looking at it and press interact (E). False if it wasn't the
 ## thing in reach (no prompt).
 func _use_door(door) -> bool:
+	await _countdown_over()   # (hands are off during a fight's 3-2-1)
 	door._armed = 0.0
 	var player = get_first_node_in_group("player")
 	_put(player, door.global_position + door.global_basis.z * 2.0 + Vector3.UP * 0.1)
@@ -5839,6 +5869,13 @@ func _consultant_checks() -> void:
 	c.mind.from_dict({})
 	c._show_title(false)
 	_check("consultant: starts as Real Estate Consultant (sign + tag)", c._sign.text == "REAL ESTATE CONSULTANT" and c._tag.text == "Real Estate Consultant", c._sign.text)
+	var tr0: float = c.text_range
+	var near_only: bool = c.text_range == 10.0 and c._tag.visibility_range_end == 10.0 and c._bark.visibility_range_end == 10.0
+	c.text_range = 25.0   # (the Lab knob, live)
+	var follows: bool = c._tag.visibility_range_end == 25.0 and c._bark.visibility_range_end == 25.0
+	c.text_range = tr0
+	_check("consultant: what he says and his tag show only up close (10 m), the Lab knob moves both", near_only and follows,
+		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
 	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
 	c.interact(player)
 	var intro: String = await _hear(talk)
@@ -6040,9 +6077,11 @@ func _consultant_checks() -> void:
 			"nap":
 				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
 	c._hide_bark()
+	_put(player, c.global_position + c.global_basis.z * -9.5 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (bark_range)
 	c._mutter_t = 0.0
 	await _frames(6)
 	var muttered: bool = c._bark.visible
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
 	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
 	c.start_act("boxing")
 	c.idle.t = c.idle.length - 3.6

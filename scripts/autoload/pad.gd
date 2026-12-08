@@ -255,6 +255,12 @@ func _process(delta: float) -> void:
 		_use_t = -1.0
 		_swap_t = -1.0
 		return
+	if _player.controls_locked:   # the 3-2-1: the stick still looks, the buttons do nothing
+		_close_wheel(false)
+		_use_t = -1.0
+		_swap_t = -1.0
+		look(stick(), real)
+		return
 	_tick_buttons(real)
 	if wheel_open:
 		_tick_wheel()

@@ -39,6 +39,12 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var bark_range := 9.0          ## ...when you're within this many metres
 @export var bark_every := 9.0          ## ...at most once every this many seconds
 @export var bark_time := 3.5           ## how long a bark stays over his head, in seconds
+@export var text_range := 10.0:        ## what he says and the name tag over his head show only when you're this close, in metres (they show through walls). More = you read him from further away
+	set(v):
+		text_range = v
+		for l: Label3D in [_tag, _bark]:
+			if l != null:
+				l.visibility_range_end = v
 
 @export_group("Flinch")
 @export var reads_attacks := true      ## he flinches when you fire near him, charge the rail at him, swing or dash at him, slam near him or rush him with the sword (just looking at him with a gun out doesn't count)
@@ -567,12 +573,12 @@ func _build() -> void:
 	_zzz = _label(_body, Vector3(0.5, 1.85, 0), 30, Color(0.75, 0.85, 1.0))
 	_zzz.visible = false
 	_tag = _label(_body, Vector3(0, 2.35, 0), 22, Color(1, 1, 1, 0.9))   # rides on his body (ducks with him)
-	_tag.visibility_range_end = 40.0   # (it shows through walls: only nearby)
 	_bark = _label(_body, Vector3(0, 2.65, 0), 26, UiStyle.GOLD)
 	_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM   # grows upward, clear of his tag
 	_bark.visible = false
 	_bark.width = 520.0
 	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_range = text_range   # (they show through walls: only up close)
 
 
 func _label(parent: Node3D, at: Vector3, size: int, color: Color) -> Label3D:

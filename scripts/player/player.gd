@@ -145,6 +145,14 @@ var interactor: Interactor   ## built in _ready (E: doors and other usable thing
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var throwables: Throwables   ## built in _ready (G / Circle: the explosives belt)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
+## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
+## still works. The boss fight's 3-2-1 sets it (Run).
+var controls_locked := false:
+	set(v):
+		controls_locked = v
+		for part: Node in [gun, melee, grapple, sword, interactor, throwables]:
+			if part != null:
+				part.process_mode = Node.PROCESS_MODE_DISABLED if v else Node.PROCESS_MODE_INHERIT
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -277,7 +285,14 @@ func look_scale() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if controls_locked:   # stand where you are (gravity still holds you down)
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		move_and_slide()
+		return
+	var input :=Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := global_basis * Vector3(input.x, 0.0, input.y)
 	wish.y = 0.0
 	wish = wish.normalized() if wish.length_squared() > 0.001 else Vector3.ZERO
