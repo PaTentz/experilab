@@ -318,13 +318,12 @@ func _after_catch() -> void:
 # ---------------------------------------------------------------- splatters
 
 ## A new white splatter somewhere in the park (it lands on whatever's there: grass, a
-## bench, the statue, the gazebo roof, a tree; never on one of them or you).
+## bench, the statue, the gazebo roof, a tree; never on a leprechaun. Players are on
+## layer 4, which the drop never hits, so it can't land on you either).
 func add_splat() -> void:
 	var skip: Array[RID] = []
 	for l: Leprechaun in leps:
 		skip.append(l.get_rid())
-	for p: Player in Players.all():
-		skip.append(p.get_rid())
 	splatters.max_splatters = max_splatters
 	splatters.add(skip)
 

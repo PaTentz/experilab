@@ -5677,6 +5677,45 @@ func _park_checks() -> void:
 	_check("park: saved as JSON and loaded back: count, splatters (drawn again) and what they remember", park.caught_count == saved_count \
 		and park.splatters.splats.size() == splat_n and park.splatters.nodes.size() == splat_n and leps[0].mind.last == "maybe" and leps[0].mind.remembers(), \
 		[park.caught_count, saved_count, park.splatters.splats.size(), splat_n, leps[0].mind.last])
+	# A splatter skips what it's told to skip (the leprechauns): a slab over the whole park,
+	# skipped, lets it land below; not skipped, it lands on the slab.
+	var slab := StaticBody3D.new()
+	slab.collision_layer = 1
+	var slab_shape := CollisionShape3D.new()
+	var slab_box := BoxShape3D.new()
+	slab_box.size = Vector3(park.grounds.AREA.size.x + 10.0, 1.0, park.grounds.AREA.size.y + 10.0)
+	slab_shape.shape = slab_box
+	slab.add_child(slab_shape)
+	park.add_child(slab)
+	slab.global_position = Vector3(park.grounds.CENTER.x, 20.0, park.grounds.CENTER.z)
+	await physics_frame
+	var splat_keep: Array = park.splatters.splats.duplicate(true)
+	var skipped_ok: bool = park.splatters.add([slab.get_rid()] as Array[RID]) and float(park.splatters.splats[-1][1]) < 19.0
+	var on_slab: bool = park.splatters.add([] as Array[RID]) and absf(float(park.splatters.splats[-1][1]) - 20.5) < 0.05
+	_check("park: a splatter skips what it's told to (the leprechauns), lands on whatever else is there", skipped_ok and on_slab,
+		[skipped_ok, on_slab, park.splatters.splats.slice(-2)])
+	slab.queue_free()
+	park.splatters.splats = splat_keep
+	park.splatters.redraw()
+	# Pigeons: someone running past (over 5 m/s) flushes them; standing next to them doesn't.
+	var pigeon: Dictionary = park.grounds._pigeons[0]
+	for pg: Dictionary in park.grounds._pigeons:
+		pg["fly"] = 0.0
+	var pl_keep: Vector3 = player.global_position
+	player.set_physics_process(false)   # hold the velocity we set
+	player.global_position = (pigeon["node"] as Node3D).global_position
+	player.velocity = Vector3.ZERO
+	for i in 5:
+		await physics_frame
+	var stayed: bool = float(pigeon["fly"]) == 0.0
+	player.velocity = Vector3(8.0, 0, 0)
+	await physics_frame
+	await physics_frame
+	var flushed: bool = float(pigeon["fly"]) > 0.0
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(true)
+	player.global_position = pl_keep
+	_check("park: pigeons stay for someone standing by, fly off when someone runs past", stayed and flushed, [stayed, flushed, pigeon["fly"]])
 	# Every spot is on the ground or on its thing (bench, swing, gazebo), never sunk inside the hill.
 	var sunk := []
 	for s: Dictionary in park.grounds.spots:
