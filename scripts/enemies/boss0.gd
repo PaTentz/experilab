@@ -109,7 +109,7 @@ func _volley_update(delta: float) -> void:
 
 
 func _fire_fan(count: int) -> void:
-	var p := _prey()
+	var p := _player()
 	if p == null:
 		return
 	var from := muzzle.global_position

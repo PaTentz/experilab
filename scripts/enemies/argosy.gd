@@ -156,7 +156,6 @@ var _camp_t := 0.0
 var _gusted := false            ## this camp already got a gust
 var _strike_t := 0.0
 var _remora_t := 6.0
-var _souls_applied := false
 var _target := Vector3.ZERO     ## an attack's point (your rock, the pass line...)
 var _line := Vector3.ZERO       ## an attack's direction
 var _perch := -1
@@ -445,7 +444,7 @@ func _read_rider(delta: float) -> void:
 	var on := false
 	if p != null:
 		for i in p.get_slide_collision_count():
-			var c := p.get_slide_collision(i)
+			var c: KinematicCollision3D = p.get_slide_collision(i)
 			if c.get_collider() == _deck and c.get_normal().y > 0.5:
 				on = true
 				break
@@ -532,12 +531,6 @@ func _idle_update(delta: float) -> void:
 func _recover_enter() -> void:
 	current_attack = &""
 	_resync_circle()
-	if not _souls_applied and souls_rules_fight and active:
-		var p := _player()
-		if p != null:
-			p.souls_rules = true
-			p.heals_left = p.heals
-			_souls_applied = true
 
 
 func _recover_update(delta: float) -> void:
@@ -788,7 +781,7 @@ func _gust_update(delta: float) -> void:
 				_after_attack()
 
 
-func _blow(p: Player) -> void:
+func _blow(p: Node3D) -> void:
 	cue.emit(&"gust")
 	Fx.shake(0.4)
 	_gust_wave()
@@ -1062,7 +1055,7 @@ func _bank_update(delta: float) -> void:
 	var k := clampf(_t / 0.6, 0.0, 1.0) * (1.0 - clampf((_t - hold) / 0.5, 0.0, 1.0))
 	_roll_add = deg_to_rad(bank_angle) * _side * k
 	var p := _player()
-	if riding and not holding and p != null and k > 0.4:
+	if riding and not holding and p is Player and k > 0.4:   # (you, on its back here)
 		var down := global_basis.x * -_side
 		down.y = 0.0
 		p.move_and_collide(down.normalized() * bank_slide * k * delta)
@@ -1222,7 +1215,7 @@ func _storm_tick(delta: float) -> void:
 	if p == null or riding:
 		return
 	var i: int = _arena.perch_under(p.global_position)
-	var g := p.grapple
+	var g: Grapple = p.grapple
 	if i < 0 and g != null and g.state == Grapple.HOOKED:
 		for k in _arena.perches.size():
 			if _arena.player_on(k, p):
@@ -1244,7 +1237,7 @@ func _hit(amount: float, at: Vector3) -> HitResult:
 		return r
 	var lp := (global_transform.affine_inverse() * at) / size
 	var p := _player()
-	var slam := p != null and p.last_slam_frame == Engine.get_physics_frames()
+	var slam: bool = p != null and p.last_slam_frame == Engine.get_physics_frames()
 	var melee := _melee_incoming
 	var m := hide_mult
 	var part := "hide"

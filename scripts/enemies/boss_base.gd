@@ -17,7 +17,12 @@ signal defeated
 signal cue(sound: StringName)   ## telegraphs and impacts, for sound (Sfx listens)
 
 @export var boss_name := "BOSS"
-@export var active := false             ## the boss is awake and fighting (the run turns it on when the fight starts)
+@export var active := false:            ## the boss is awake and fighting (the run turns it on when the fight starts)
+	set(v):
+		var starts := v and not active
+		active = v
+		if starts and is_inside_tree():
+			_fight_rules()
 
 @export_group("Practice")
 ## Only this attack, over and over, to learn its tell ("off" = the normal mix). The list is this boss's attacks.
@@ -216,17 +221,25 @@ func _speed() -> float:
 	return phase2_speed if phase == 2 else 1.0
 
 
-func _player() -> Player:
-	return Players.nearest(global_position)
+## The fight starts: a boss whose fight has its own rules (souls_rules_fight: no regen, the
+## usual heals) turns them on for every player on this PC. Each game does its own (a friend's
+## copy too), so everyone in the fight plays by them.
+func _fight_rules() -> void:
+	if get("souls_rules_fight") == true:
+		for p: Player in Players.all():
+			p.souls_rules = true
+			p.heals_left = p.heals
 
 
-## Who it goes after: the nearest player (online: friends in the fight too).
-func _prey() -> Node3D:
+## Who it goes after: the nearest player, online friends in the fight too (their stand-ins
+## answer what it asks a player: FriendTarget). Every boss asks this, never Players.nearest.
+func _player() -> Node3D:
 	return Players.nearest_target(global_position)
 
 
+
 func _flat_to_player() -> Vector3:
-	var p := _prey()
+	var p := _player()
 	if p == null:
 		return Vector3.ZERO
 	var d := p.global_position - global_position
@@ -489,7 +502,7 @@ func hitter_tool() -> String:
 	return hit_tool if hit_by != null else tool_of(_player())
 
 
-static func tool_of(p: Player) -> String:
+static func tool_of(p: Node3D) -> String:
 	if p == null or p.gun == null:
 		return "other"
 	return "melee" if p.gun.weapon == Gun.SWORD else String(Gun.WEAPON_NAMES[p.gun.weapon])

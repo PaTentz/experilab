@@ -783,6 +783,9 @@ func _initialize() -> void:
 	if _want("bosslook"):
 		await _boss_look_checks()
 		_lap("bosslook")
+	if _want("bossfriend"):
+		await _boss_friend_checks()
+		_lap("bossfriend")
 	if _want("fightnet"):
 		await _net_fight_checks()
 		_lap("fightnet")
@@ -4162,7 +4165,6 @@ func _pique_pathfinding(boss, player) -> void:
 	boss.active = false
 	boss.force_attack(&"idle")
 	boss.detour_patience = patience
-	boss._souls_applied = false
 	player.souls_rules = souls_was
 	# A charger (CIRCUIT) chasing you across the fountain goes round the basin, then winds up.
 	boss.global_position = Vector3(0, 0, -20)
@@ -4975,7 +4977,6 @@ func _murmur_checks() -> void:
 	boss.active = true
 	var camp0: float = boss.camp_time
 	boss.camp_time = 0.5
-	boss._souls_applied = false
 	await _frames(20)   # land on the lip
 	boss.force_attack(&"recover")
 	var campers := false
@@ -5343,7 +5344,6 @@ func _argosy_checks() -> void:
 
 	# Souls rules for the fight.
 	player.souls_rules = false
-	boss._souls_applied = false
 	boss.active = true
 	boss.force_attack(&"recover")
 	await _frames(3)
@@ -6956,14 +6956,14 @@ func _net_fight_checks() -> void:
 	fights._reg[id2].until = 0
 	fights.tick()
 	var timed_out: bool = not fights.waiting() and (fights._reg[id2].roster as Array) == [me]
-	# A boss that isn't shared yet: nobody is asked.
+	# Every boss is shared now (one boss system): SPINDL asks the same friends.
 	fights.open(2, "DoorSpindl", 7)
 	var id3: int = int(fights.fight.get("id", 0))
-	var alone: bool = (fights._reg[id3].invited as Array).is_empty() and not fights.waiting()
+	var alone: bool = (fights._reg[id3].invited as Array) == [5, 6] and fights.waiting()
 	# The leader's game closes: the fight is gone.
 	fights.peer_left(me)
 	var cleared: bool = fights._reg.is_empty()
-	_check("door invite (host): friends in the hub are asked, yes goes in, no stays, a late or stray answer does nothing; no answer = no; unshared bosses ask nobody",
+	_check("door invite (host): friends in the hub are asked, yes goes in, no stays, a late or stray answer does nothing; no answer = no; every boss asks (SPINDL too)",
 		asked and still_waits and settled and late_no and old_gone and timed_out and alone and cleared,
 		[asked, still_waits, settled, late_no, old_gone, timed_out, alone, cleared])
 	# A friend's screen: the invite shows, and no answer in time is a no.
@@ -7259,3 +7259,62 @@ func _look_sync(b, c) -> int:
 		frame.append(s[i])
 	c.net_apply(frame)
 	return parts.size()
+
+
+## Every boss, online on the runner's game: a friend (their stand-in) is all it has to fight.
+## It aims at them and lands hits through all its attacks, and nothing it asks a player is
+## missing from the stand-in. No code per boss: a new boss is checked once it's on this list.
+func _boss_friend_checks() -> void:
+	var lab = root.get_node("Lab")
+	var gd := GDScript.new()
+	gd.source_code = "extends \"res://scripts/net/friend_target.gd\"\nvar hits := 0\nvar shoves := 0\nfunc take_hit(_a: float, _d: Vector3, _s := \"\") -> void:\n\thits += 1\nfunc take_hit_and_launch(_a: float, _d: Vector3, _s: String, _l: Vector3) -> void:\n\thits += 1\nfunc launch(_v: Vector3) -> void:\n\tshoves += 1\n"
+	gd.reload()
+	var rules_bad: Array = []
+	var rules_on := 0
+	for mode: int in [0, 2, 3, 4, 5, 8, 9, 10, 11]:
+		lab.set_value("Lab", "play_mode", mode)
+		await _frames(15)
+		var b = get_first_node_in_group("boss")
+		var player = get_first_node_in_group("player")
+		if b == null or player == null:
+			_check("friend fights: boss of mode %d is here" % mode, false)
+			continue
+		var ground: float = player.global_position.y
+		player.global_position = Vector3(400, ground + 40.0, 400)   # far off, out of it
+		player.invulnerable = true
+		var hp_was: float = player.health
+		var t = gd.new()
+		current_scene.add_child(t)
+		var near: Vector3 = b.global_position
+		t.global_position = Vector3(near.x + 7.0, ground, near.z + 5.0)
+		await _frames(2)
+		var picks_friend: bool = b._player() == t
+		player.souls_rules = false
+		player.heals_left = 0
+		b.net_copy = true   # (a friend's copy: the rules still come on for its own player)
+		b.active = true
+		var rules_want: bool = b.get("souls_rules_fight") == true
+		if player.souls_rules != rules_want or (rules_want and player.heals_left != player.heals):
+			rules_bad.append(b.boss_name)
+		elif rules_want:
+			rules_on += 1
+		b.net_copy = false
+		player.souls_rules = false
+		var attacks: Array = b.attack_names()
+		for a: StringName in attacks:
+			if not is_instance_valid(b) or b.health.is_dead:
+				break
+			b.force_attack(a)
+			for i in 90:
+				await physics_frame
+				if is_instance_valid(t) and is_instance_valid(b) and t.global_position.distance_to(b.global_position) > 40.0:
+					t.global_position = Vector3(b.global_position.x + 7.0, ground, b.global_position.z + 5.0)   # (it moves: keep the friend in reach)
+		var got: int = t.hits + t.shoves
+		var name_: String = b.boss_name if is_instance_valid(b) else "?"
+		_check("friend fights: %s goes after a friend's stand-in and lands hits on them through its %d attacks (you're far off and untouched)" % [name_, attacks.size()],
+			picks_friend and got > 0 and player.health >= hp_was, [picks_friend, t.hits, t.shoves, player.health, hp_was])
+		player.invulnerable = false
+		t.queue_free()
+		await _frames(2)
+	_check("fight rules: a boss with its own rules (Souls: heals, no regen) turns them on for this game's player when the fight starts, a friend's copy too; the others don't (%d with rules)" % rules_on,
+		rules_bad.is_empty() and rules_on >= 4, [rules_on, rules_bad])

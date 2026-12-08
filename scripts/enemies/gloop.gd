@@ -124,7 +124,7 @@ func rate() -> float:
 	return _speed()
 
 
-func player_node() -> Player:
+func player_node() -> Node3D:
 	return _player()
 
 
@@ -159,9 +159,10 @@ func _spawn(tier: int, at: Vector3) -> GloopBlob:
 
 ## Run UI line next to the boss bar.
 func status_text() -> String:
-	if blobs.size() <= 1 and not blobs.is_empty() and blobs[0].tier == 0:
+	var live := blobs.filter(func(b: Variant) -> bool: return is_instance_valid(b))   # (a friend's copy: the runner's come and go)
+	if live.size() <= 1 and not live.is_empty() and live[0].tier == 0:
 		return "HURT IT — IT SPLITS"
-	return "BLOBS ×%d — POP THEM BEFORE THEY MERGE" % blobs.size()
+	return "BLOBS ×%d — POP THEM BEFORE THEY MERGE" % live.size()
 
 
 # ---------------------------------------------------------------- damage

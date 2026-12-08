@@ -423,6 +423,7 @@ func _on_received(from: int, m: Array) -> void:
 					if t != null and is_instance_valid(t) and b != null:
 						b.hit_by = _stand_in_of(from)
 						b.hit_tool = String(m[8]).left(20)
+						boss_hits_applied += 1
 						Combat.strike(t, StringName(String(m[4]).left(8)), clampf(float(m[5]), 0.0, 2000.0), m[6], clampi(int(m[7]), 0, 9))
 						if is_instance_valid(b):
 							b.hit_by = null
@@ -662,7 +663,11 @@ func hit_friend(victim: int, amount: float, push_dir: Vector3, what: String) -> 
 ## hit (dodges, the guard and i-frames count). A blast's shove only if it landed.
 func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: String, launch := Vector3.ZERO) -> void:
 	var p := Players.local()
-	if p == null or amount <= 0.0 or not is_finite(amount):
+	if p == null or not is_finite(amount):
+		return
+	if amount <= 0.0:   # a shove alone (a boss threw you): it sets your speed, like it does for the runner's player
+		if launch != Vector3.ZERO and launch.is_finite():
+			p.launch(launch.limit_length(40.0))
 		return
 	var hp := p.health
 	if shooter < 0:
@@ -743,7 +748,7 @@ func _forward(from: int, to: int, inner: Array) -> void:
 # ---------------------------------------------------------------- the boss (a fight together)
 
 const BOSS_RATE := 20.0   ## boss updates a second (the fight's runner)
-var boss_hits_applied := 0   ## (tests) friends' hits on the boss taken here (runner)
+var boss_hits_applied := 0   ## (tests) friends' hits on the boss or its things taken here (runner)
 var boss_seen := 0           ## (tests) boss updates drawn here (a copy)
 var fight_run: Array = []    ## (copy) the runner's fight: [state, countdown left, clock] (Run follows it)
 var fights_won := 0           ## (tests) bosses beaten here in a fight together

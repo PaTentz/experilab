@@ -121,7 +121,6 @@ var _strafe := 1.0
 var _strafe_t := 0.0
 var _recover_len := 1.0
 var _reflect_cd := 0.0
-var _souls_applied := false
 var _land_at := Vector3.ZERO
 var _air := 0.85                       ## this leap's time in the air
 var _thrust_t := 0.0                   ## time in the current lunge / grab dash
@@ -270,12 +269,6 @@ func _recover_enter() -> void:
 	super._recover_enter()
 	_pose_rest()
 	_recover_len = recover_time * randf_range(0.6, 1.3)
-	if not _souls_applied and souls_rules_fight and active:
-		var p := _player()
-		if p != null:
-			p.souls_rules = true
-			p.heals_left = p.heals
-			_souls_applied = true
 
 
 func _recover_update(delta: float) -> void:
@@ -488,15 +481,15 @@ func _player_countering() -> bool:
 	var p := _player()
 	if p == null:
 		return false
-	var cam := p.camera
+	var cam: Node3D = p.camera
 	var to := (Combat.center(self) - cam.global_position).normalized()
 	var facing := to.dot(-cam.global_basis.z)
-	var melee := p.melee
+	var melee = p.melee
 	if melee != null and melee.enabled and melee.since_punch <= counter_window \
 			and facing >= melee.cone * 0.8:
 		return true
 	# A sword slash counts as a punch (its cut is wider, so its own arc decides).
-	var sword := p.sword
+	var sword = p.sword
 	return sword != null and sword.in_hand() and sword.since_swing <= counter_window \
 		and facing >= maxf(sword.arc, 0.3)
 
@@ -977,7 +970,7 @@ func _hit_player(dmg: float, dir: Vector3, source: String) -> bool:
 	var p := _player()
 	if p == null:
 		return false
-	var before := p.health
+	var before: float = p.health
 	p.take_hit(dmg, dir, source)
 	return p.health < before
 

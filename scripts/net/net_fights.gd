@@ -7,11 +7,10 @@ extends Node
 ## everyone has answered or the time is up; nobody joins after that.
 ## The host keeps the list of fights (who leads, who's in) and passes the messages on.
 ## Each fight is a place of its own (Net.place): two fights of the same boss don't mix.
-## Only bosses that are built to be shared get the invite (SHARED); the rest are fought alone.
+## Every boss can be fought together (BossBase + NetLook: one shared system, no per-boss code).
 
 const PLACE_BASE := 1000           ## a fight's place number is this + its own number
 const INVITE_TIME := 10.0          ## seconds to answer a door invite
-const SHARED := ["BONK"]           ## bosses that can be fought together (the others: alone, for now)
 
 var fight := {}                    ## the fight you're in or going to: {id, mode, leader, roster, closed, hub, door, entered}
 var invite := {}                   ## the invite on your screen: {id, until, mode, door, hub, leader}
@@ -56,8 +55,9 @@ func waiting() -> bool:
 	return Net.online() and not fight.is_empty() and leader() == Net.my_id() and not bool(fight.get("closed", true))
 
 
+## Can this mode be fought together? Every boss can.
 static func shared(mode: int) -> bool:
-	return Modes.boss_of(mode) in SHARED
+	return Modes.boss_of(mode) != ""
 
 
 # ---------------------------------------------------------------- opening a door (Run._on_door)

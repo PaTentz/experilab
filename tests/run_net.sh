@@ -10,6 +10,7 @@
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
+#   bosses     (only: `bash tests/run_net.sh bosses [modes]`, ~8 min; T=90 for longer runs) every other boss fought together: pulled in, seen, hits land both ways
 # Every game runs over a fake bad connection (BAD below): 150 ms each way (300 ms round trip,
 # what SPLICE measured through free playit), +-30 ms jitter, 15% of position updates lost.
 # Usage: bash tests/run_net.sh               (override Godot with GODOT=/path/to/godot)
@@ -30,6 +31,26 @@ check() {   # check <label> <condition result 0/1> <details>
 	if [ "$2" = "0" ]; then echo "PASS  net: $1"; else echo "FAIL  net: $1   $3"; fail=1; fi
 	grep -hE "SCRIPT ERROR" -A2 "$tmp"/* 2>/dev/null | head -6
 }
+
+# bosses (only with `bash tests/run_net.sh bosses`, ~8 minutes): every boss but BONK, fought together
+if [ "$1" = "bosses" ]; then
+	T=${T:-50}   # (seconds each game runs; T=90 for a longer look)
+	for m in ${2:-2 3 4 5 8 9 10 11}; do
+		t=$T
+		[ "$m" = 10 ] && t=$((T + 40))   # (ARGOSY flies a while before its first hit lands)
+		game host $t --host --net-boss=$m --net-report=$((t - 8)) &
+		sleep 4
+		game joiner $t --join=127.0.0.1 --net-boss=$m --net-report=$((t - 12))
+		wait
+		h=$(net host); j=$(net joiner)
+		echo "$j" | grep -q "invites=1 pulled=1" && echo "$j" | grep -qE "boss_seen=[1-9]" && echo "$h" | grep -qE "boss_hits=[1-9]" \
+			&& echo "$j" | grep -qE "foe_taken=[1-9]"
+		check "boss mode $m together: the joiner is pulled in, sees the host's boss, their hits land there, the boss hurts them" $? "host: $h | joiner: $j"
+	done
+	rm -rf "$tmp"
+	[ $fail -eq 0 ] && echo "NET OK" || echo "NET FAILED"
+	exit $fail
+fi
 
 # together
 game host 40 --host --net-walk --net-report=17 &

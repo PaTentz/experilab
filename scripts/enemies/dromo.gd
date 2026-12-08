@@ -299,7 +299,7 @@ func _charge_update(delta: float) -> void:
 					_go(&"recover")
 
 
-func _aim_charge(p: Player) -> void:
+func _aim_charge(p: Node3D) -> void:
 	_step = 1
 	_t = 0.0
 	_passed = 0.0
@@ -335,7 +335,7 @@ func _drift_update(delta: float) -> void:
 			Combat.zone_cylinder(global_position, tail_reach, global_position.y, global_position.y + 0.9)
 			if not _hit_done and p != null:
 				var d := p.global_position - global_position
-				var low := d.y < 0.9 and p.velocity.y <= 0.5   # jumped = it passes under you
+				var low: bool = d.y < 0.9 and p.velocity.y <= 0.5   # jumped = it passes under you
 				if Vector2(d.x, d.z).length() < tail_reach and low:
 					_hit_done = true
 					var away := Vector3(d.x, 0, d.z).normalized()
@@ -446,7 +446,7 @@ func _hit_player(dmg: float, dir: Vector3, source: String) -> bool:
 	var p := _player()
 	if p == null:
 		return false
-	var before := p.health
+	var before: float = p.health
 	p.take_hit(dmg, dir, source)
 	return p.health < before
 

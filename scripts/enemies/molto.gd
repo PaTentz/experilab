@@ -282,10 +282,10 @@ func _check_vents() -> void:
 
 
 ## Throw the player from a vent so they peak right over the crater.
-func _launch_from(v: Node3D, p: Player) -> void:
+func _launch_from(v: Node3D, p: Node3D) -> void:
 	_vent_cd = vent_cooldown
 	_launched_t = 0.0
-	var g := p.gravity
+	var g: float = p.gravity
 	var t_peak := vent_launch / g
 	var to := global_position - p.global_position
 	to.y = 0.0

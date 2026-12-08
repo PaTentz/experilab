@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 	if life <= 0.0:
 		die()
 		return
-	var p := Players.nearest(global_position)
+	var p := Players.nearest_target(global_position)
 	if p == null:
 		return
 	var me := p.global_position + Vector3.UP * 1.0

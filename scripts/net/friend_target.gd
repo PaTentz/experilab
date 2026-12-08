@@ -1,15 +1,69 @@
 class_name FriendTarget
 extends StaticBody3D
-## Online, on the host: what the enemies see of a friend. It stands where the friend's
-## figure is (it's a child of their RemotePlayer), on the player's physics layer so the
-## enemies' sight checks find it, and answers what enemies ask a player (where, how fast,
-## on the floor). Hits land here and go to the friend's game (Net), which takes them like
-## any hit: dodges, the guard and i-frames count there.
+## Online, on the game that runs the place: what the enemies and bosses see of a friend. It
+## stands where the friend's figure is (it's a child of their RemotePlayer), on the player's
+## physics layer so sight checks find it, and answers everything a boss asks a player: where,
+## how fast, on the floor, crouching, where they look (camera), what's in their hands and
+## when they last punched, slashed or fired (sword, melee, gun), and the same signals (dashed,
+## landed, slammed). Hits and shoves land here and go to the friend's game (Net), which takes
+## them like any hit: dodges, the guard and i-frames count there.
+## A new boss that asks a player something new: add it here too (the look test fights a
+## stand-in with every boss and fails on anything it can't answer).
+
+signal dashed
+signal landed(fall_speed: float)
+signal slammed(fall_speed: float)
 
 var friend: RemotePlayer
 var health := 100.0          ## (unknown here: their game keeps it)
+var max_health := 100.0
 var grapple = null           ## (their rope isn't here: enemies that grab ropes leave them be)
 var last_slam_frame := -1
+var slamming := false
+var souls_rules := false     ## (their game keeps its own fight rules)
+var heals := 0
+var heals_left := 0
+var gravity := 24.0          ## (the player's default: what a boss's throw arcs use)
+var camera: Node3D           ## where they look from, turned the way they look
+var sword := FriendSword.new()
+var melee := FriendMelee.new()
+var gun := FriendGun.new()
+
+var _was_dash := false
+var _was_floor := true
+var _fall := 0.0
+var _shoved_at := -1000
+
+
+## What a boss asks about the sword in a friend's hands.
+class FriendSword:
+	signal swung(step: int, power: float)
+	var held := false
+	var since_swing := 99.0
+	var arc := 0.3
+	var speed := 0.0
+	func in_hand() -> bool:
+		return held
+	func recent_speed() -> float:
+		return speed
+	func power_at(_speed: float) -> float:
+		return 1.0
+	func glow_color(_p := -1.0) -> Color:
+		return Color(0.4, 0.95, 1.0)
+
+
+## ... their fists.
+class FriendMelee:
+	signal punched
+	var enabled := true
+	var since_punch := 99.0
+	var cone := 0.55
+
+
+## ... their gun.
+class FriendGun:
+	signal fired
+	var weapon := 0
 
 
 func _ready() -> void:
@@ -22,6 +76,10 @@ func _ready() -> void:
 	shape.shape = cap
 	shape.position.y = RemotePlayer.HEIGHT * 0.5
 	add_child(shape)
+	camera = Node3D.new()
+	camera.name = "Eye"
+	camera.position.y = RemotePlayer.HEIGHT * 0.9
+	add_child(camera)
 	add_to_group("friend_targets")
 	Players.add_stand_in(self)
 
@@ -30,13 +88,68 @@ func _exit_tree() -> void:
 	Players.remove_stand_in(self)
 
 
-var velocity: Vector3:
+var velocity: Vector3:   ## (setting it, like a boss does to your player, throws them: at most 10 a second)
 	get:
 		return friend._vel if is_instance_valid(friend) else Vector3.ZERO
+	set(v):
+		var now := Time.get_ticks_msec()
+		if now - _shoved_at >= 100 and v.is_finite() and is_instance_valid(friend) and v.distance_to(friend._vel) > 0.5:
+			_shoved_at = now
+			launch(v)
+
+
+var crouching: bool:
+	get:
+		return is_instance_valid(friend) and friend.flags & RemotePlayer.F_LOW != 0
 
 
 func is_on_floor() -> bool:
 	return is_instance_valid(friend) and friend.flags & RemotePlayer.F_FLOOR != 0
+
+
+func is_healing() -> bool:
+	return false   # (their game decides; a boss's punish waits for them there)
+
+
+## (A player's slide collisions: a friend's aren't here.)
+func get_slide_collision_count() -> int:
+	return 0
+
+
+
+func _physics_process(delta: float) -> void:
+	sword.since_swing += delta
+	melee.since_punch += delta
+	if not is_instance_valid(friend):
+		return
+	camera.global_basis = Basis.from_euler(Vector3(friend._pitch, friend._root.rotation.y, 0.0))
+	sword.held = friend.weapon == Gun.SWORD
+	sword.speed = friend._vel.length()
+	gun.weapon = maxi(friend.weapon, 0)
+	var dash := friend.flags & RemotePlayer.F_DASH != 0
+	if dash and not _was_dash:
+		dashed.emit()
+	_was_dash = dash
+	var on_floor := is_on_floor()
+	if not on_floor:
+		_fall = maxf(_fall, -friend._vel.y)
+	elif not _was_floor:
+		landed.emit(_fall)
+		_fall = 0.0
+	_was_floor = on_floor
+
+
+## A move their game made (their figure got it from Net): bosses see it like a player's.
+func act(kind: String, power := 1.0, step := 0) -> void:
+	match kind:
+		"swing":
+			sword.since_swing = 0.0
+			sword.swung.emit(step, power)
+		"punch":
+			melee.since_punch = 0.0
+			melee.punched.emit()
+		"kick":   # (a shot)
+			gun.fired.emit()
 
 
 ## An enemy hit them (charger, sniper, shot...).
@@ -49,3 +162,9 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 func take_hit_and_launch(amount: float, from_dir: Vector3, source: String, launch: Vector3) -> void:
 	if is_instance_valid(friend):
 		Net.enemy_hit(friend.peer_id, amount, from_dir, source, launch)
+
+
+## A boss throws them (no damage): their game sets their speed to this.
+func launch(v: Vector3) -> void:
+	if is_instance_valid(friend):
+		Net.enemy_hit(friend.peer_id, 0.0, Vector3.ZERO, "shove", v)

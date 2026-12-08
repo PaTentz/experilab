@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	var at: Vector3 = (path[i] as Vector3).lerp(path[j], clampf(f - i, 0.0, 1.0))
 	var move: Vector3 = (path[j] as Vector3) - (path[i] as Vector3)
 	global_position = at
-	var p := Players.nearest(global_position)
+	var p := Players.nearest_target(global_position)
 	var face := move
 	if p != null and _tell > 0.0:
 		face = p.global_position - at
@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("glint", global_position, 0.6, 1.3)
 
 
-func _sees(p: Player) -> bool:
+func _sees(p: Node3D) -> bool:
 	var eye := global_position + Vector3.UP * 1.6
 	var q := PhysicsRayQueryParameters3D.create(eye, p.global_position + Vector3.UP * 1.0)
 	q.collision_mask = 1
@@ -132,7 +132,7 @@ func _sees(p: Player) -> bool:
 	return hit.is_empty() or hit["collider"] == p
 
 
-func _fire(p: Player) -> void:
+func _fire(p: Node3D) -> void:
 	_shot_t = shot_every
 	var from := global_position + Vector3.UP * 1.35
 	var to := p.global_position + Vector3.UP * 1.0

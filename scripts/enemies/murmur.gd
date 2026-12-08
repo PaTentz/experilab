@@ -127,7 +127,6 @@ var _swarm_total := 0
 var _camp_t := 0.0
 var _escort_t := 0.0
 var _touch_cd := 0.0
-var _souls_applied := false
 var _target := Vector3.ZERO
 var _from := Vector3.ZERO
 var _hits_left := 0
@@ -224,7 +223,7 @@ func _speed() -> float:
 	return phase2_speed if phase == 2 else 1.0
 
 
-func player_node() -> Player:
+func player_node() -> Node3D:
 	return _player()
 
 
@@ -271,16 +270,6 @@ func _ground_y() -> float:
 
 
 # ---------------------------------------------------------------- recover: per shape
-
-func _recover_enter() -> void:
-	super._recover_enter()
-	if not _souls_applied and souls_rules_fight and active:
-		var p := _player()
-		if p != null:
-			p.souls_rules = true
-			p.heals_left = p.heals
-			_souls_applied = true
-
 
 func _recover_update(delta: float) -> void:
 	_t += delta
@@ -484,7 +473,7 @@ func _fire_fan() -> void:
 	if p == null:
 		return
 	var from := global_position + Vector3.UP * core_y()
-	var aim := (p.global_position + Vector3.UP * 1.0 + p.velocity * 0.25 - from).normalized()
+	var aim: Vector3 = (p.global_position + Vector3.UP * 1.0 + p.velocity * 0.25 - from).normalized()
 	var n := barrage_count
 	for i in n:
 		var a := (float(i) - (n - 1) * 0.5) * 0.16

@@ -204,7 +204,7 @@ func _ground(delta: float) -> void:
 	_hop_cd -= delta * gloop.rate()
 	if _hop_cd <= 0.0:
 		_hop_cd = gloop.hop_cooldown(tier) * randf_range(0.85, 1.15)
-		var lead := p.velocity * 0.25
+		var lead: Vector3 = p.velocity * 0.25
 		lead.y = 0.0
 		hop_to(gloop.clamp_arena(p.global_position + lead), gloop.hop_air_time)
 
@@ -265,4 +265,5 @@ static func net_make(o: Node3D, d: Dictionary) -> Node3D:
 	var b := GloopBlob.new()
 	b.name = "Blob"
 	b.setup(o as Gloop, clampi(int(d.get("tier", 0)), 0, 9))
+	(o as Gloop).blobs.append(b)   # (its status line counts them)
 	return b

@@ -326,6 +326,9 @@ func act(kind: String, power := 1.0, step := 0) -> void:
 	_act_t = 0.0
 	_swing_step = step
 	_act_len = {"swing": 0.26, "punch": 0.2, "throw": 0.32, "kick": 0.12}.get(kind, 0.25) * (1.25 if power > 1.5 else 1.0)
+	for c: Node in get_children():   # their stand-in (where your game runs the place): bosses see the move
+		if c.has_method("act"):
+			c.call("act", kind, power, step)
 
 
 func _process(delta: float) -> void:

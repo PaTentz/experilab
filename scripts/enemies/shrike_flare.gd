@@ -86,7 +86,7 @@ func _burst() -> void:
 	Fx.shockwave(global_position + Vector3.UP * 0.1, radius, Color(1.0, 0.3, 0.2))
 	Fx.kill_burst(global_position, Color(1.0, 0.45, 0.25), [Color(1.0, 0.3, 0.15), Color(1.0, 0.6, 0.2), Color(1.0, 0.9, 0.5)])   # sparks, not confetti
 	Sfx.play("boss_shot", global_position, 1.2, 0.5)
-	for p: Player in Players.all():
+	for p: Node3D in Players.targets():
 		if p.global_position.distance_to(global_position) < radius + 0.4:
 			p.take_hit(damage, (p.global_position - global_position).normalized(), "shrike flare")
 

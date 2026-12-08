@@ -161,7 +161,6 @@ var _aim_at := Vector3.ZERO
 var _shots_left := 0
 var _feint := false
 var _hit_done := false
-var _souls_applied := false
 var _state_t := 0.0
 var _cover := Vector3.ZERO
 var _dead_t := -1.0
@@ -240,7 +239,7 @@ func _speed() -> float:
 
 
 ## Its ears: your noises tell it where you are (roughly; less exactly from far).
-func _listen(p: Player) -> void:
+func _listen(p: Node3D) -> void:
 	if p.gun != null:
 		p.gun.fired.connect(func() -> void:
 			_flash_t = 0.35
@@ -346,7 +345,7 @@ func _timers(delta: float) -> void:
 
 ## Can it see you right now? Range by light (lit / dark / crouched), inside its cone (all
 ## round once it has spotted you and you're close), nothing in between.
-func _can_see(p: Player) -> bool:
+func _can_see(p: Node3D) -> bool:
 	var eye := global_position + Vector3.UP * EYE
 	var at := p.global_position + Vector3.UP * (0.8 if p.crouching else 1.2)
 	var d := eye.distance_to(at)
@@ -432,7 +431,7 @@ func _lose() -> void:
 	# it guesses where you went: a bit along the way you were heading
 	var p := _player()
 	if p != null:
-		var v := p.velocity
+		var v: Vector3 = p.velocity
 		v.y = 0.0
 		last_known += v.limit_length(8.0) * 0.6
 	_search_spots.clear()
@@ -561,12 +560,6 @@ func _face_to(at: Vector3, delta: float, rate := 10.0) -> void:
 func _recover_enter() -> void:
 	current_attack = &""
 	_recover_len = recover_time * randf_range(0.7, 1.3)
-	if not _souls_applied and souls_rules_fight and active:
-		var p := _player()
-		if p != null:
-			p.souls_rules = true
-			p.heals_left = p.heals
-			_souls_applied = true
 
 
 func _recover_update(delta: float) -> void:
@@ -590,7 +583,7 @@ func _recover_update(delta: float) -> void:
 
 
 ## It has you: keep the range its gun wants, strafing, and fire when it can.
-func _hunt_spotted(p: Player, delta: float) -> void:
+func _hunt_spotted(p: Node3D, delta: float) -> void:
 	var to := p.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
@@ -622,7 +615,7 @@ func _hunt_spotted(p: Player, delta: float) -> void:
 		_go(_pick_attack(dist))
 
 
-func _keep_range(p: Player, to: Vector3, dist: float, keep: float, delta: float) -> void:
+func _keep_range(p: Node3D, to: Vector3, dist: float, keep: float, delta: float) -> void:
 	_strafe_t -= delta
 	if _strafe_t <= 0.0:
 		_strafe = -_strafe if randf() < 0.6 else _strafe
@@ -643,7 +636,7 @@ func _keep_range(p: Player, to: Vector3, dist: float, keep: float, delta: float)
 
 ## It doesn't have you: go to where it thinks you are, look round there, then the spots
 ## you like best. Lights a doubtful corner with a flare now and then.
-func _hunt_search(p: Player, delta: float) -> void:
+func _hunt_search(p: Node3D, delta: float) -> void:
 	_search_t += delta
 	var target := last_known
 	if _search_t > search_time:   # gave up on that spot: your favourite places
@@ -786,7 +779,7 @@ func _glint() -> void:
 
 
 ## Fire one bullet (a visible tracer) at you, leading you a little.
-func _fire_bullet(p: Player, dmg: float, spd: float, spread_deg: float, color: Color, sound: String) -> void:
+func _fire_bullet(p: Node3D, dmg: float, spd: float, spread_deg: float, color: Color, sound: String) -> void:
 	var from := _muzzle()
 	var at := p.global_position + Vector3.UP * 1.0
 	at += p.velocity * (from.distance_to(at) / spd) * 0.5
@@ -1010,12 +1003,12 @@ func _slash_update(delta: float) -> void:
 
 
 ## Your punch or slash met its cut: staggered (stunned), open.
-func _player_countering(p: Player) -> bool:
-	var to := (global_position + Vector3.UP - p.camera.global_position).normalized()
-	var facing := to.dot(-p.camera.global_basis.z)
+func _player_countering(p: Node3D) -> bool:
+	var to: Vector3 = (global_position + Vector3.UP - p.camera.global_position).normalized()
+	var facing: float = to.dot(-p.camera.global_basis.z)
 	if p.melee != null and p.melee.enabled and p.melee.since_punch <= 0.25 and facing >= p.melee.cone * 0.8:
 		return true
-	var sw := p.sword
+	var sw = p.sword
 	return sw != null and sw.in_hand() and sw.since_swing <= 0.25 and facing >= maxf(sw.arc, 0.3)
 
 

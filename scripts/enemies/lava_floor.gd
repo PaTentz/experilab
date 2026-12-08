@@ -274,7 +274,7 @@ func _tile_index(t: Vector2i) -> int:
 func _burn_player() -> void:
 	if _burn_cd > 0.0:
 		return
-	for p: Player in Players.all():   # everyone on a hot tile
+	for p: Node3D in Players.targets():   # everyone on a hot tile
 		if p.global_position.y > floor_height or state(tile_at(p.global_position)) != HOT:
 			continue
 		_burn_cd = burn_cooldown
