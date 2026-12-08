@@ -69,7 +69,7 @@ These are the sample lines the user liked. The full set will be
 ## The ones who know you'll cum all over the park
 - "Last time he went off, the ducks moved to another park."
 - "The council's still scrapin' him off the statue."
-- "Ye coated the swings, lad. Children can't use them. EVER AGAIN."
+- "Ye coated the swings, lad. Nobody can use them. EVER AGAIN."
 - "Seamus took one to the face in '09 and he's never been the same. Look at him. Happiest man alive."
 - "They had to close the fountain. It's not water anymore."
 - "We call that hill Mount Splooge now. After you."
@@ -105,7 +105,7 @@ These are the sample lines the user liked. The full set will be
 9. Your bosses: "Heard ye beat BONK. Ye can bonk ME next." / "MOLTO melted. I'm meltin' too, lad."
 10. After your answers: "Not today" -> "Tomorrow then. I'll wait. I've nowhere to be. Ever." / "Maybe" -> "MAYBE?! LADS, HE SAID MAYBE!" (the whole park turns)
 11. Remembering you: "Back again? Ye couldn't stay away."
-12. Entering / leaving: "HE'S HERE! Women and children to the high ground!" / "Come back! We've barely got started!"
+12. Entering / leaving: "HE'S HERE! Ducks and pigeons to the high ground!" / "Come back! We've barely got started!"
 
 # Batch 2 (2026-12-08): more lines, same tone, some more extreme
 
@@ -205,4 +205,4 @@ Maybe:
 - "Maybe means yes in leprechaun, lad. Ancient law."
 - "Somebody get the tarps! GET THE TARPS!"
 - "I'm cryin'. I'm actually cryin'. Paddy, I'm cryin'."
-- "Clear the swings! Children, run!"
+- "Clear the swings! Ducks, RUN!"
