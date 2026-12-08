@@ -780,6 +780,9 @@ func _initialize() -> void:
 	if _want("park"):
 		await _park_checks()
 		_lap("park")
+	if _want("npcnet"):
+		await _net_npc_checks()
+		_lap("npcnet")
 	if _want("compile"):
 		_compile_checks()
 		_lap("compile")
@@ -6078,6 +6081,100 @@ func _save_file_checks() -> void:
 	for n: String in DirAccess.get_files_at("user://"):
 		if n.begins_with("_smoke_safe.json"):
 			DirAccess.remove_absolute("user://" + n)
+
+
+func _net_npc_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var net = root.get_node("Net")
+	var player = get_first_node_in_group("player")
+	var c = current_scene.find_child("Consultant", true, false)
+	var park = current_scene.find_child("LeprechaunPark", true, false)
+	if c == null or park == null or player == null:
+		_check("online NPCs: VERTIGO has the consultant and the park", false)
+		return
+	player.invulnerable = true
+	# Online a menu or a talk can't stop the shared world: only your player waits.
+	net.state = net.State.HOSTING
+	net.set_paused(true)
+	await _frames(2)
+	var held: bool = not paused and player.process_mode == Node.PROCESS_MODE_DISABLED and net.is_paused()
+	net.set_paused(false)
+	await _frames(2)
+	var free_again: bool = player.process_mode == Node.PROCESS_MODE_INHERIT and not net.is_paused()
+	net.state = net.State.OFFLINE
+	net.set_paused(true)
+	var offline_pauses: bool = paused
+	net.set_paused(false)
+	_check("online: a menu or talk holds only your player (the world goes on); offline it still pauses the game",
+		held and free_again and offline_pauses and not paused, [held, free_again, offline_pauses])
+	# The consultant: the host's state shows on a friend's copy; a friend's hit shows there and goes to the host.
+	c.barks = false
+	c.reads_attacks = false
+	c.mind.from_dict({"title": 3})
+	c._show_title(false)
+	c.start_act("phone")
+	var host_state: Array = c.net_state()
+	c.mind.from_dict({})
+	c._stop_act()
+	net.state = net.State.JOINED
+	await _frames(2)
+	c.net_apply(host_state)
+	await _frames(2)
+	var shows: bool = c.idle.act == "phone" and c.mind.title_i == 3 and c._banana.visible and c._sign.text == c.mind.title().to_upper()
+	var hits_before: int = c.mind.hits
+	var jolt_before: Vector3 = c._jolt_v
+	c.hit("punch", c.global_position + Vector3(0, 1, -1))
+	var hit_local: bool = c._jolt_v != jolt_before and c.mind.hits == hits_before and c._streak == 0
+	net.state = net.State.OFFLINE
+	await _frames(2)
+	var own_again: bool = c.idle.act == "" and not c._was_copy
+	_check("online NPCs: a friend's consultant does what the host's does (act, title); your hit moves him at once and is the host's to count",
+		shows and hit_local and own_again, [shows, hit_local, own_again])
+	c._grow_tie()
+	# The park: a friend's leprechauns stand, pose and hide where the host's are; the count and splatters are the host's.
+	var lep = park.leps[0]
+	net.state = net.State.JOINED
+	await _frames(2)
+	var spot: Vector3 = lep.global_position + Vector3(1.5, 0, 0)
+	park.net_place(0, [0.0, spot, 1.0, 0.0, 0.0, 2.0, 0.0, 0.2, 3.0])
+	var placed: bool = lep.global_position.distance_to(spot) < 0.01 and lep.look.pose == "sit" and lep.visible and lep.is_in_group("hittable")
+	park.net_place(0, [0.0, spot, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	var gone: bool = not lep.visible and not lep.is_in_group("hittable") and lep._col.disabled
+	var count_was: int = park.caught_count
+	park.net_take_state(count_was + 7, [[0.0, 1.0, 120.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0]])
+	var state_ok: bool = park.caught_count == count_was + 7 and park.splatters.splats.size() == 1
+	net.state = net.State.OFFLINE
+	await _frames(2)
+	_check("online NPCs: a friend's leprechauns are where the host's are (pose, hidden when popped); the host's count and splatters show; offline your own come back",
+		placed and gone and state_ok and park.caught_count == count_was and lep.visible, [placed, gone, state_ok, park.caught_count])
+	# On the host the leprechauns go after a friend too: enough on their legs and they're caught.
+	var r = load("res://scripts/net/remote_player.gd").new()
+	r.setup("Friend", 2)
+	current_scene.add_child(r)
+	var t = load("res://scripts/net/friend_target.gd").new()
+	t.friend = r
+	r.add_child(t)
+	r.global_position = park.CENTER + Vector3(4, 0.1, 4)
+	player.global_position = park.CENTER + Vector3(-30, 0.1, -30)   # (far: the friend is the nearest)
+	net.state = net.State.HOSTING
+	var picked: bool = park.target_for(r.global_position + Vector3(1, 0, 0)) == t
+	var pile_was: int = park.pile_size
+	park.pile_size = 4   # (an earlier check may have left it anywhere)
+	var caught_before: int = park.caught_count
+	for i in park.pile_size:
+		park.try_grab(park.leps[i + 1], t)
+	var on_legs: int = (park.friend_grabs.get(t, []) as Array).size()
+	await _frames(3)
+	var caught_ok: bool = park.caught_count == caught_before + 1 and (park.friend_grabs.get(t, []) as Array).is_empty() \
+		and park.grabbers.is_empty() and park.target_for(r.global_position) != t
+	net.state = net.State.OFFLINE
+	r.queue_free()
+	await _frames(2)
+	_check("online NPCs: on the host the leprechauns go after the nearest friend, grab their legs, and enough of them catch the friend",
+		picked and on_legs == park.pile_size and caught_ok, [picked, on_legs, park.caught_count - caught_before])
+	park.pile_size = pile_was
 
 
 func _consultant_checks() -> void:

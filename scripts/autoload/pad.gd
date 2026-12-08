@@ -202,7 +202,7 @@ func _input(event: InputEvent) -> void:
 		using_pad = false
 	if event.is_action_pressed("pad_pause"):
 		_toggle_pause()
-	elif event.is_action_pressed("pad_mark") and not get_tree().paused:
+	elif event.is_action_pressed("pad_mark") and not Net.is_paused():
 		Telemetry.mark("pad")
 
 
@@ -218,7 +218,7 @@ func _toggle_pause() -> void:
 ## A menu is up (paused), or something freed the mouse (the Lab, a dialog): the game's
 ## buttons don't count.
 func blocked() -> bool:
-	return get_tree().paused or (Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless")
+	return Net.is_paused() or (Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless")
 
 
 ## Runs before the player each physics frame (priority -1000). The frame a menu closes, every

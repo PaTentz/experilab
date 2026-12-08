@@ -36,6 +36,7 @@ var _last_release := 0
 var _arrivals := 0
 var _rng := RandomNumberGenerator.new()
 var _live := {}   # peer ids ENet has connected right now (asking ENet about a gone one prints an error)
+var _id := 0      # our id, kept for the moment after ENet closes
 
 
 func _ready() -> void:
@@ -87,6 +88,7 @@ func close() -> void:
 		_peer.close()
 	_peer = null
 	_inbox.clear()
+	_id = 0
 	_live.clear()
 	_last_release = 0
 	_was_connected = false
@@ -102,7 +104,10 @@ func is_host() -> bool:
 
 ## Your id in the session (the host is 1; 0 = not connected).
 func my_id() -> int:
-	return _peer.get_unique_id() if _peer != null else 0
+	if _peer == null or _peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
+		return _id
+	_id = _peer.get_unique_id()
+	return _id
 
 
 ## `to`: a peer id, or ALL. Reliable messages arrive once and in order; others may not arrive.
@@ -166,10 +171,12 @@ func _lost(reason: String) -> void:
 func _process(_delta: float) -> void:
 	if _peer == null:
 		return
-	_peer.poll()
+	var gone := _peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED and _was_connected
+	if not gone:   # (gone: ENet is closed; the "left" notice is still in the fake-lagged inbox)
+		_peer.poll()
 	if _peer == null:
 		return
-	while _peer.get_available_packet_count() > 0:
+	while not gone and _peer.get_available_packet_count() > 0:
 		var from := _peer.get_packet_peer()
 		var reliable := _peer.get_packet_mode() == MultiplayerPeer.TRANSFER_MODE_RELIABLE
 		var message: Variant = bytes_to_var(_peer.get_packet())

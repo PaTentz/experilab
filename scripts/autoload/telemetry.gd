@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 	var now_us := Time.get_ticks_usec()
 	var real_ms := (now_us - _last_us) / 1000.0 if _last_us > 0 else 0.0
 	_last_us = now_us
-	var paused := get_tree().paused
+	var paused := Net.is_paused()
 	if paused != _was_paused:
 		_was_paused = paused
 		log_event("pause" if paused else "unpause")
@@ -387,7 +387,7 @@ func _hitch_context(ms: int) -> Dictionary:
 		"calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))}
-	d["win"] = {"focus": DisplayServer.window_is_focused(), "mode": DisplayServer.window_get_mode(), "mouse": Input.mouse_mode, "paused": get_tree().paused}
+	d["win"] = {"focus": DisplayServer.window_is_focused(), "mode": DisplayServer.window_get_mode(), "mouse": Input.mouse_mode, "paused": Net.is_paused()}
 	return d
 
 
@@ -498,9 +498,9 @@ func open_note() -> void:
 	if _note_layer == null:
 		_build_note()
 	_note_mark_t = _now()
-	_note_was_paused = get_tree().paused
+	_note_was_paused = Net.is_paused()
 	_note_mouse = Input.mouse_mode
-	get_tree().paused = true
+	Net.set_paused(true)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_note_edit.text = ""
@@ -521,7 +521,7 @@ func close_note() -> void:
 		return
 	_note_layer.visible = false
 	_note_edit.release_focus()
-	get_tree().paused = _note_was_paused
+	Net.set_paused(_note_was_paused)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = _note_mouse
 

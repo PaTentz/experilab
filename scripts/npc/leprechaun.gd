@@ -25,6 +25,8 @@ var noticed := false
 var snub_t := 0.0               ## you said no: it leaves you alone this long
 var grab_slot := 0
 var talking := false
+var held_on: Node3D             ## whose legs it's on (you, or online on the host a friend's stand-in)
+var net_hide_until := 0         ## (online, a friend) you popped it: stays hidden this long (msec) though older updates still show it
 
 var _nav := NavPath.new()   ## the way round benches, trees and the pond (flat distances, like the enemies)
 var _bark: Label3D
@@ -89,6 +91,11 @@ func dress(seed_value: int) -> void:
 func _physics_process(delta: float) -> void:
 	if park == null or talking:
 		return
+	if NetNpcs.copies():   # (online, a friend) the host's game moves it; its lines come from there too
+		_bark_t -= delta
+		if _bark_t <= 0.0 and _bark.visible:
+			_bark.visible = false
+		return
 	_bark_t -= delta
 	if _bark_t <= 0.0 and _bark.visible:
 		_bark.visible = false
@@ -108,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		global_position = ParkGrounds.clamp_in(global_position) * Vector3(1, 0, 1) + Vector3.UP * 0.05
 		velocity = Vector3.ZERO
 		cue.emit(&"giggle")
-	var player: Player = park.player
+	var player: Node3D = park.target_for(global_position)   # (online on the host: friends too)
 	if player == null:
 		return
 	var to := player.global_position - global_position
@@ -176,11 +183,11 @@ func _follow(player: Node3D, d: float, delta: float, heat: float, player_in: boo
 		target += Vector3(sin(_zig) * 1.2, 0, cos(_zig * 0.7) * 1.2)
 	_walk_to(ParkGrounds.clamp_in(target), _speed(heat), delta)
 	# Close, and you're (nearly) standing still: it grabs on after a moment.
-	var slow: bool = park.player_speed() < park.still_speed
+	var slow: bool = park.speed_of(player) < park.still_speed
 	if player_in and d < park.grab_range and slow and _kick_t <= 0.0 and (mind.kind != "shy" or heat >= 2.0):
 		_still_t += delta
 		if _still_t >= park.grab_delay:
-			park.try_grab(self)
+			park.try_grab(self, player)
 	else:
 		_still_t = maxf(_still_t - delta, 0.0)
 	if d < 9.0 and _bark_cd <= 0.0:
@@ -322,7 +329,7 @@ func start_grab(slot: int) -> void:
 
 
 func _hold_on(_delta: float) -> void:
-	var player: Player = park.player
+	var player: Node3D = held_on if held_on != null and is_instance_valid(held_on) else park.player
 	if player == null:
 		return
 	var a := float(grab_slot) * TAU / 6.0 + 0.4
@@ -350,6 +357,7 @@ func kicked(from: Vector3) -> void:
 
 ## Let go (you got caught, or left): back to its spot.
 func release() -> void:
+	held_on = null
 	if state == "grab":
 		_col.disabled = false
 		_usable(true)
@@ -382,16 +390,20 @@ func get_hit_capsule() -> Array:
 
 
 ## A puff of gold coins; it's gone for a bit, then pops back somewhere in the park.
-func pop() -> void:
-	if state == "popped":
+## by: (online, host) the friend whose hit it was (they showed it already).
+func pop(by := 0) -> void:
+	if state == "popped" or NetNpcs.copies() and not visible:
+		return
+	if NetNpcs.copies():   # (online, a friend) it pops now on your screen; the host's game takes it
+		pop_fx()
+		Net.npcs.to_host("p_pop", [park.leps.find(self)])
 		return
 	if state == "grab":
 		park.let_go(self)
 	_leave_spot()
 	var at := global_position + Vector3.UP * 0.3
-	Fx.confetti(at, [Color(1.0, 0.82, 0.2), Color(1.0, 0.92, 0.45), Color(0.95, 0.7, 0.1)])
-	Fx.impact(at, Color(1.0, 0.85, 0.3), 1.6)
-	cue.emit(&"coins")
+	pop_fx()
+	Net.npcs.to_friends("p_popfx", [park.leps.find(self)], by)
 	if randf() < 0.6:
 		park.bark_text(at, "b_hit_self", mind)
 	state = "popped"
@@ -403,6 +415,17 @@ func pop() -> void:
 	noticed = false
 	mind.last = "hit"
 	park.on_popped(self)
+
+
+## The puff of gold coins (and gone from sight).
+func pop_fx() -> void:
+	if NetNpcs.copies():
+		net_hide_until = Time.get_ticks_msec() + 1500
+	var at := global_position + Vector3.UP * 0.3
+	Fx.confetti(at, [Color(1.0, 0.82, 0.2), Color(1.0, 0.92, 0.45), Color(0.95, 0.7, 0.1)])
+	Fx.impact(at, Color(1.0, 0.85, 0.3), 1.6)
+	cue.emit(&"coins")
+	visible = false
 
 
 func _come_back() -> void:
@@ -469,6 +492,8 @@ func _maybe_idle_bark(d: float) -> void:
 
 ## A little heart floats up (it noticed you, or you said maybe).
 func _heart() -> void:
+	if park != null:
+		Net.npcs.to_friends("p_heart", [park.leps.find(self)])
 	var h := Node3D.new()
 	add_child(h)
 	h.position = Vector3(0, look.top() + 0.12, 0)

@@ -49,6 +49,8 @@ enum Msg {
 	SHOT_GONE,  # host -> everyone: [id]
 	PARRY,    # friend -> host: [id, direction, speed x, damage x]; host -> everyone: [id, velocity]
 	FX,       # host -> everyone: [mode, kind, args]: an enemy's effect or sound (Fx.mirror)
+	NPCS,     # host -> everyone (unreliable): [mode, clock, consultant, park]: the NPCs now (NetNpcs)
+	NPC,      # [mode, kind, args]: something to do with an NPC, either way (NetNpcs.take)
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -70,6 +72,7 @@ var remotes := {}          ## peer id -> RemotePlayer in the current scene
 var version_override := "" ## tests: pretend to be another version
 var link: NetLink
 var tracks := NetTracks.new()
+var npcs := NetNpcs.new()   ## the NPC part of the wire (the consultant, the park)
 var _next_send := 0
 var _refused := false
 var _rules := [true, true]     ## joiner: the host's friendly fire switches
@@ -96,6 +99,7 @@ var _foe_mode := -1            ## friend: the place the host's enemies are in
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # keeps talking while you're paused
 	get_tree().node_added.connect(_on_node_added)
+	add_child(npcs)
 	link = NetLink.new()
 	link.name = "Link"
 	add_child(link)
@@ -198,6 +202,10 @@ func join(address := "") -> bool:
 func leave(why := "") -> void:
 	link.close()
 	state = State.OFFLINE
+	if _held:   # (a menu still up stays up: offline it pauses the game again)
+		_held = false
+		_hold_player()
+		get_tree().paused = true
 	names.clear()
 	for id: int in remotes.keys():
 		_drop_remote(id)
@@ -206,6 +214,7 @@ func leave(why := "") -> void:
 	_sent_rules = []
 	_shot_ends = PackedVector3Array()
 	_clear_foes()
+	npcs.reset()
 	for id: int in shots.keys():
 		if is_instance_valid(shots[id]) and bool((shots[id] as Node).get("cosmetic")):
 			(shots[id] as Node).queue_free()
@@ -253,6 +262,8 @@ func _on_disconnected(reason: String) -> void:
 
 func _on_peer_left(id: int) -> void:
 	_drop_remote(id)
+	if state == State.HOSTING:
+		npcs.friend_left(id)
 	tracks.forget(id)
 	if names.erase(id) and state == State.HOSTING:
 		link.send(NetLink.ALL, [Msg.NAMES, names])
@@ -294,6 +305,8 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.EVENT:
 			if m.size() >= 3 and m[1] is String and m[2] is Array:
 				var whose := _relay(from, m, true)
+				if whose > 0 and state == State.HOSTING:
+					npcs.friend_moved(whose, m[1])
 				if whose > 0:
 					_show_event(whose, m[1], m[2])
 		Msg.RULES:
@@ -335,6 +348,11 @@ func _on_received(from: int, m: Array) -> void:
 				var c: Variant = shots.get(int(m[1]))
 				if c is Projectile and is_instance_valid(c):
 					(c as Projectile).show_parried(m[2])
+		Msg.NPCS:
+			if from == NetLink.HOST:
+				npcs.take_state(m)
+		Msg.NPC:
+			npcs.take(from, m)
 		Msg.FX:
 			if state == State.JOINED and from == NetLink.HOST and m.size() >= 4 and m[1] is int and m[2] is String and m[3] is Array:
 				if int(m[1]) == Lab.scene_mode and Players.local() != null:
@@ -456,6 +474,7 @@ func _process(_delta: float) -> void:
 		return
 	tracks.delay = smoothing
 	_bind_player()
+	_hold_player()
 	_flush_shots()
 	_send_rules()
 	_draw_remotes()
@@ -464,6 +483,7 @@ func _process(_delta: float) -> void:
 		_send_foes()
 	else:
 		_draw_foes()
+	npcs.tick()
 	if names.size() < 2:
 		return
 	var now := Time.get_ticks_msec()   # real clock: a hit freeze or slow-mo doesn't hold your position back
@@ -553,6 +573,38 @@ func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: Stri
 		p.take_hit(minf(amount, 500.0), push_dir, "%s (%s)" % [String(names.get(shooter, "a friend")), what])
 	if launch != Vector3.ZERO and launch.is_finite() and p.health < hp:
 		p.launch(p.velocity * 0.3 + launch.limit_length(40.0))
+
+
+# ---------------------------------------------------------------- pausing
+
+var _held := false   ## online: a menu or a talk is up. The world goes on; only your player waits.
+
+
+## Menus and talks pause through here. Offline the game stops. Online it can't (the world is
+## shared): your player stands still and takes no input, the rest goes on.
+func set_paused(on: bool) -> void:
+	if not online():
+		_held = false
+		get_tree().paused = on
+		return
+	get_tree().paused = false
+	_held = on
+	_hold_player()
+
+
+## Is a menu or a talk holding the game (offline: paused; online: your player waits)?
+func is_paused() -> bool:
+	return _held if online() else get_tree().paused
+
+
+func _hold_player() -> void:
+	var me := Players.local()
+	if me != null:
+		var mode := Node.PROCESS_MODE_DISABLED if _held and online() else Node.PROCESS_MODE_INHERIT
+		if me.process_mode != mode:
+			me.process_mode = mode
+			if _held:
+				me.velocity = Vector3.ZERO
 
 
 # ---------------------------------------------------------------- the enemies (shared)
@@ -985,7 +1037,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, _shown(scene)]
 
 
 func _exit_tree() -> void:

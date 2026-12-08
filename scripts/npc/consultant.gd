@@ -91,7 +91,10 @@ var _bark: Label3D
 var _bark_t := 0.0
 var _bark_cd := 3.0
 var _flinch_t := 0.0
-var _player: Player
+var _player: Node3D          ## whoever is closest (online on the host: friends too)
+var _was_copy := false       ## (online, a friend) last frame he was the host's copy
+var _talk_here := false      ## (online, a friend) you are the one talking to him (on your PC)
+var _net_flinch := false
 var _fetching := false
 var _say_id := 0
 var _hit_frame := -1        ## the physics frame he last reacted on (a shotgun blast = one reaction)
@@ -158,6 +161,9 @@ func interact_prompt() -> String:
 func interact(_by: Node = null) -> void:
 	if talking or Talk.is_open:
 		return
+	if NetNpcs.copies():   # (the host has him: ask)
+		Net.npcs.to_host("c_talk")
+		return
 	_tune()
 	if idle.act != "":   # caught in the act
 		_caught = idle.act
@@ -174,6 +180,13 @@ func interact(_by: Node = null) -> void:
 
 
 func _on_talk_ended(walked_off: bool) -> void:
+	if _talk_here:   # (online, a friend) your talk with the host's consultant: what he thinks now goes back
+		_talk_here = false
+		talking = false
+		mind.end(_now())
+		_grow_tie()
+		Net.npcs.to_host("c_done", [mind.to_dict()])
+		return
 	if not talking:
 		return
 	talking = false
@@ -185,6 +198,8 @@ func _on_talk_ended(walked_off: bool) -> void:
 
 
 func _save() -> void:
+	if NetNpcs.copies():
+		return   # (the host's game remembers him, not yours)
 	Progress.save_npc(ID, mind.to_dict())
 
 
@@ -221,6 +236,10 @@ func _show_title(animate: bool) -> void:
 ## Something's pointed at him: squeak, duck, then pretend nothing happened.
 func _on_threat(_kind: int, _travel: Vector3) -> void:
 	if talking or _flinch_t > 0.0:
+		return
+	if NetNpcs.copies():   # (the host's game decides)
+		sense.acted()
+		Net.npcs.to_host("c_threat")
 		return
 	if idle.act == "nap":   # startled awake (no duck, he just shoots up)
 		_wake()
@@ -277,17 +296,34 @@ func take_hook_punch(_amount: float, at: Vector3) -> HitResult:
 ## React to a hit: kind is bullet, shotgun, rail, punch, hook, sword or slam.
 ## Every hit moves him; a line shows at most every line_every seconds (or when he gets
 ## more upset). Pellets of one blast (same physics frame) are one reaction.
-func hit(kind: String, at: Vector3) -> void:
+## by: (online, host) the friend whose hit it was (they showed it already).
+func hit(kind: String, at: Vector3, by := 0) -> void:
 	if not hit_reactions or talking:
 		return
 	var frame := Engine.get_physics_frames()
 	if frame == _hit_frame:
 		return
 	_hit_frame = frame
+	if NetNpcs.copies():   # (online, a friend) it shows now; the host's game takes it
+		react(kind, at)
+		Net.npcs.to_host("c_hit", [kind, at])
+		return
 	_wake()
 	_streak += 1
 	_streak_t = streak_reset
 	mind.got_hit()
+	react(kind, at)
+	Net.npcs.to_friends("c_react", [kind, at], by)
+	var tier := 2 if _streak >= meltdown_at else (1 if _streak >= streak_at else 0)
+	Telemetry.log_event("npc_hit", {"npc": ID, "kind": kind, "streak": _streak})
+	if _line_t >= line_every or tier > _tier or not _bark.visible:
+		_tier = tier
+		_line_t = 0.0
+		_say_from(["hit_" + kind, "hit_streak", "hit_meltdown"][tier], bark_time, true)
+
+
+## How a hit moves him (and the sound): the same on every screen.
+func react(kind: String, at: Vector3) -> void:
 	var away := global_position - at
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else global_basis.z
@@ -314,17 +350,10 @@ func hit(kind: String, at: Vector3) -> void:
 	_jolt_v += Vector3(local.z, 0.0, -local.x) * push * 14.0   # tips away from the hit
 	_flinch_t = 0.0   # he stands back up to complain
 	cue.emit(&"oof" if kind in ["punch", "hook", "slam"] else &"squeak")
-	var tier := 2 if _streak >= meltdown_at else (1 if _streak >= streak_at else 0)
-	Telemetry.log_event("npc_hit", {"npc": ID, "kind": kind, "streak": _streak})
-	if _line_t >= line_every or tier > _tier or not _bark.visible:
-		_tier = tier
-		_line_t = 0.0
-		_say_from(["hit_" + kind, "hit_streak", "hit_meltdown"][tier], bark_time, true)
 
 
 func _player_node() -> Player:
-	_player = Players.nearest(global_position)
-	return _player
+	return Players.nearest(global_position)
 
 
 ## The jolt springs back, the spin finishes, the hop lands.
@@ -424,7 +453,9 @@ func _wake() -> void:
 # ---------------------------------------------------------------- barks
 
 func _physics_process(delta: float) -> void:
-	_player = Players.nearest(global_position)
+	if _copy_tick(delta):
+		return
+	_player = Players.nearest_target(global_position)
 	_flinch_t = maxf(_flinch_t - delta, 0.0)
 	_tick_hits(delta)
 	_tick_idle(delta)
@@ -455,7 +486,13 @@ func _say_from(cue_name: String, time: float, force := false) -> void:
 	_fetching = false
 	if l == null or not is_inside_tree():
 		return
-	_bark.text = l.text
+	show_line(l.text, time)
+	Net.npcs.to_friends("c_say", [l.text, time])
+
+
+## A line over his head for `time` seconds.
+func show_line(text: String, time: float) -> void:
+	_bark.text = text
 	_bark.visible = true
 	_bark_t = time
 
@@ -619,3 +656,124 @@ func _mat(c: Color, rough := 0.85) -> StandardMaterial3D:
 func _grow_tie() -> void:
 	_tie.scale.y = 1.0
 	_tie.position.y = 1.05
+
+
+# ---------------------------------------------------------------- online (NetNpcs)
+# The host's game runs him. A friend's PC shows a copy: the host's act, flinch, title, tie and
+# lines; hits and scares there go to the host; a talk there runs on the friend's PC with his
+# mind as the host has it, and goes back at the end.
+
+## (friend) A frame as the host's copy: the look goes on, the thinking is the host's.
+## True while he's a copy (the rest of his frame is skipped).
+func _copy_tick(delta: float) -> bool:
+	var copy := NetNpcs.copies()
+	if copy != _was_copy:
+		_was_copy = copy
+		if not copy:   # back to your own game: he's yours again, as your save has him
+			mind.from_dict(Progress.npc(ID))
+			talking = false
+			_talk_here = false
+			idle.stop()
+			_show_title(false)
+			_grow_tie()
+	if not copy:
+		return false
+	_player = Players.nearest_target(global_position)
+	if idle.act != "":
+		idle.t += delta
+	_flinch_t = maxf(_flinch_t - delta, 0.0)
+	_tick_hits(delta)
+	if _bark_t > 0.0:
+		_bark_t -= delta
+		if _bark_t <= 0.0:
+			_hide_bark()
+	_animate(delta)
+	return true
+
+
+## (host) How he is now, for friends: [act, seconds into it, pulled muscle, flinching,
+## talking, title, tie length].
+func net_state() -> Array:
+	return [idle.act, idle.t, idle.pulled_muscle(), _flinch_t > 0.0, talking, mind.title_i, _tie.scale.y]
+
+
+## (friend) The host says how he is.
+func net_apply(s: Array) -> void:
+	if s.size() < 7 or not s[0] is String:
+		return
+	var act: String = s[0]
+	if act != idle.act:
+		if act == "" or not act in ConsultantIdle.ACTS:
+			idle.stop()
+		else:
+			idle.start(act, 9999.0)
+	if absf(idle.t - float(s[1])) > 0.3:
+		idle.t = float(s[1])
+	idle._ow = bool(s[2])
+	var flinching := bool(s[3])
+	if flinching and not _net_flinch:
+		cue.emit(&"squeak")
+	_net_flinch = flinching
+	_flinch_t = 0.3 if flinching else 0.0   # (kept up by every update while it lasts)
+	if not _talk_here:
+		talking = bool(s[4])
+		if talking:
+			_hide_bark()
+		var tie := clampf(float(s[6]), 0.1, 1.0)
+		if absf(tie - _tie.scale.y) > 0.01:
+			_tie.scale.y = tie
+			_tie.position.y = 1.24 - 0.19 * tie
+	var title := clampi(int(s[5]), 0, ConsultantMind.LAST)
+	if title != mind.title_i:
+		mind.title_i = title
+		_show_title(true)
+		cue.emit(&"title_up")
+
+
+## (host) A friend scared him (fired near him, dashed at him...).
+func net_threat() -> void:
+	_on_threat(0, Vector3.ZERO)
+
+
+## (host) A friend wants to talk: he's theirs now. Returns [his mind, what they caught him at].
+func net_talk_starts() -> Array:
+	_tune()
+	if idle.act != "":
+		_caught = idle.act
+		_caught_t = 20.0
+		_stop_act()
+	talking = true
+	_hide_bark()
+	var caught := _caught if _caught_t > 0.0 else ""
+	_caught = ""
+	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks, "friend": true})
+	return [mind.to_dict(), caught]
+
+
+## (friend) The host let you talk: the talk runs here, with his mind as the host has it.
+func net_talk(d: Dictionary, caught: String) -> void:
+	if Talk.is_open:
+		Net.npcs.to_host("c_done", [d])   # (can't now: give him back as he was)
+		return
+	mind.from_dict(d)
+	_show_title(false)
+	talking = true
+	_talk_here = true
+	_hide_bark()
+	mind.begin(_now(), Progress.last_fight)
+	mind.caught = caught
+	Progress.last_fight = {}
+	Talk.start(dialogue, "start", [{"him": mind}])
+
+
+## (host) A friend's talk ended: what he thinks now is what they left him with.
+func net_talk_ended(d: Dictionary) -> void:
+	var before := mind.title_i
+	mind.from_dict(d)
+	talking = false
+	_grow_tie()
+	_bark_cd = bark_every
+	if mind.title_i != before:
+		_on_title(mind.title_i)
+	else:
+		_save()

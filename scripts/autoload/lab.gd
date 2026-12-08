@@ -223,7 +223,7 @@ func _set_open(open: bool) -> void:
 	_panel_root.visible = open
 	_stats_label.visible = show_stats and not open
 	if pause_when_open or not open:
-		get_tree().paused = open and pause_when_open
+		Net.set_paused(open and pause_when_open)
 	_sync_mouse()
 
 
@@ -844,8 +844,8 @@ func effective_play_mode() -> int:
 ## (a mode switch from an open Lab once left the game frozen).
 func _unstick_pause() -> void:
 	var held: bool = is_open or Pause.is_open or Codex.is_open
-	if get_tree().paused and not held:
-		get_tree().paused = false
+	if Net.is_paused() and not held:
+		Net.set_paused(false)
 
 
 ## PLAY (or Restart): close the Lab and go - you picked something to play.

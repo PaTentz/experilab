@@ -47,8 +47,8 @@ func set_open(open: bool) -> void:
 	is_open = open
 	_root.visible = open
 	if open:
-		_was_paused = get_tree().paused
-		get_tree().paused = true
+		_was_paused = Net.is_paused()
+		Net.set_paused(true)
 		for en: Dictionary in _entries:   # the Controller page follows the layout you play with now
 			if en.get("title", "") == "Controller":
 				en["body"] = CodexData._controller_page()
@@ -59,7 +59,7 @@ func set_open(open: bool) -> void:
 		_tree.grab_focus()
 		opened.emit()
 	else:
-		get_tree().paused = _was_paused   # still paused if the pause menu is under us
+		Net.set_paused(_was_paused)   # still paused if the pause menu is under us
 		if not _was_paused and DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		closed.emit()

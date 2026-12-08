@@ -136,7 +136,7 @@ func restart() -> void:
 
 
 func _process(delta: float) -> void:
-	if get_tree().paused:
+	if Net.is_paused():
 		return
 	match state:
 		State.WARMUP:

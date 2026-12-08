@@ -48,8 +48,8 @@ func start(resource: DialogueResource, cue: String, states: Array = []) -> void:
 	_states = states
 	is_open = true
 	_root.visible = true
-	_was_paused = get_tree().paused
-	get_tree().paused = true
+	_was_paused = Net.is_paused()
+	Net.set_paused(true)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	started.emit()
@@ -64,7 +64,7 @@ func stop(walked_off := false) -> void:
 	_root.visible = false
 	line = null
 	_typing = false
-	get_tree().paused = _was_paused
+	Net.set_paused(_was_paused)
 	if not _was_paused and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	ended.emit(walked_off)

@@ -20,7 +20,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Lab.scene_mode = -1   # no game running: picking a mode mustn't restart this scene
 	_lab_stats(false)           # the fps overlay is for fights
-	get_tree().paused = false
+	Net.set_paused(false)
 	Net.leave()   # back on the menu = out of any online session (hosting ends it for everyone)
 	_build()
 	play_button.grab_focus()   # Enter = play
@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects).
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -134,6 +134,35 @@ func _net_launch() -> void:
 				wait_left[0] -= 0.2
 				if wait_left[0] <= 0.0:
 					me.gun.try_fire())
+		elif a == "--net-npcs" and not args.has("--host"):   # (joiner) talks to the consultant, hits him, pops a leprechaun
+			var step := [0]
+			var npcs := Timer.new()
+			npcs.wait_time = 0.5
+			npcs.autostart = true
+			tree.root.add_child.call_deferred(npcs)
+			npcs.timeout.connect(func() -> void:
+				var me := Players.local()
+				var c := NetNpcs.consultant(tree)
+				if me == null or c == null or not NetNpcs.copies():
+					return
+				step[0] += 1
+				var s: int = step[0]
+				if s == 2:   # in front of his desk
+					me.global_position = c.global_position + c.global_basis.z * 3.0 + Vector3.UP * 0.3
+					me.velocity = Vector3.ZERO
+				elif s == 4:
+					c.interact(me)
+				elif s == 9 and Talk.is_open:
+					Talk.stop(true)
+				elif s >= 11 and s <= 16:
+					c.hit("bullet", c.global_position + Vector3.UP * 1.2 + c.global_basis.z)
+				elif s == 18:
+					var p := NetNpcs.park(tree)
+					if p != null:
+						for l: Leprechaun in p.leps:
+							if l.visible:
+								l.take_hit(1.0, l.global_position)
+								break)
 
 
 ## Join game: one click (the host's address is built in). The line under the buttons
