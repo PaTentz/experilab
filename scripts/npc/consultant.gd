@@ -66,6 +66,7 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var idle_time := 16.0          ## how long each one goes on, in seconds (a bit random)
 @export var mutter_every := 4.5        ## while at it, a line to himself this often, in seconds
 @export var mutter_range := 22.0       ## ...shown only when you're within this many metres
+@export var catch_range := 5.0         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
 @export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)
 @export var do_pushups := true         ## push-ups behind the desk (gives up after three)
 @export var do_phone := true           ## a very important call on a banana
@@ -398,7 +399,7 @@ func _tick_idle(delta: float) -> void:
 		"done":
 			_stop_act()
 			return
-	if dist <= bark_range and idle.act != "nap":   # you walked up on him
+	if dist <= catch_range and idle.act != "nap":   # you walked up on him
 		_caught = idle.act
 		_caught_t = 20.0
 		_say_from("caught_" + idle.act, bark_time, true)

@@ -6076,13 +6076,14 @@ func _consultant_checks() -> void:
 				looks[a] = not c._mirror.visible and not c._banana.visible
 			"nap":
 				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
+	c.start_act("mirror")   # (not the nap: walking up never catches a nap)
 	c._hide_bark()
-	_put(player, c.global_position + c.global_basis.z * -9.5 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (bark_range)
+	_put(player, c.global_position + c.global_basis.z * -7.0 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (catch_range): you can watch
 	c._mutter_t = 0.0
 	await _frames(6)
-	var muttered: bool = c._bark.visible
+	var muttered: bool = c._bark.visible and c.idle.act != ""   # (still at it: not caught)
 	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
-	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
+	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters; you can watch from 7 m without catching him", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
 	c.start_act("boxing")
 	c.idle.t = c.idle.length - 3.6
 	await _frames(10)
