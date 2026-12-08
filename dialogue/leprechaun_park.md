@@ -3,8 +3,8 @@
 Not built yet. Leprechauns only (fantasy).
 
 ## The park
-- A new small area behind a door in the VERTIGO plaza, open from the start (default; not objected to).
-- Bright green grass, rainbows, park benches, a fountain, swings, a gazebo, a hill, hedges, a pond with ducks and pigeons.
+- NOT behind a door (user): an open place with fences and stuff. Where it sits in the world: not decided yet.
+- Bright green grass, trees, rainbows, park benches, a fountain, swings, a gazebo, a hill, hedges, a pond with ducks and pigeons.
 - No pots of gold.
 
 ## The leprechauns
@@ -209,3 +209,41 @@ Maybe:
 - "Somebody get the tarps! GET THE TARPS!"
 - "I'm cryin'. I'm actually cryin'. Paddy, I'm cryin'."
 - "Clear the swings! Ducks, RUN!"
+
+## Interaction plan (liked by the user so far)
+1. Walking past: passing lines in speech bubbles.
+2. E to talk: a line from its personality, then two answers (No / Maybe), wording varies.
+3. No: it replies and leaves you alone for a while (bold ones may trail behind, sulking).
+   Maybe: it shouts it across the park; nearby ones turn and come at you; the park gets more worked up with each Maybe.
+   Too many Maybes: pile-on, fade to green, bench, new splatter, counter up.
+4. Coming back to the same one: it remembers how you answered last time.
+5. Walk away mid-talk, or hit one (gold coins, comes back giggling).
+
+## 4. Remembering you (talk to the same one again)
+After you said no:
+- "Back again? Ye said no last time. I've been on me knees since. Me knees are GONE, lad."
+- "Ye turned me down yesterday. I cried into me hat. Then I drank out of it. Then I cried again."
+- "Oh, Mr. 'Not Today' is back. Is it today? Tell me it's today."
+- "I've practised on every bottle in the park since ye said no. I'm READY now."
+- "Ye broke me heart. Ye can make it up to me. With yer dick. In me mouth. Obviously."
+- "I told the lads ye said no. They laughed. Prove them wrong, lad. Give it here."
+- "Ye said no to me face. I've been dreamin' of yer dick every night since. Loud dreams. The lads complained."
+- "Back for more rejectin'? I'll take it. I'll take ANYTHIN' from ye. Especially that."
+After you said maybe:
+- "Back again? Ye said maybe last time, ye tease."
+- "Ye said maybe and then ran off. I've been sittin' here with me mouth open for two days. There's a bird in it now."
+- "Maybe last time. Today's a yes, I can feel it in me jaw."
+- "I told me whole family ye said maybe. We had a party. There's a cake shaped like yer dick. Want a slice?"
+- "Ye said maybe and I haven't closed me mouth since. Look. Still open. Flies and all."
+- "I've been savin' up me suck since ye said maybe. It's a BIG suck now, lad. Months of suck."
+After you got caught (by anyone):
+- "I heard what happened. The whole park heard. The next park over heard."
+- "I was there last time. I'm still findin' ye in me ears."
+- "Ye went off and I got none of it. NONE. Paddy got the lot. Ye owe me."
+- "Ye did the fountain AND the gazebo in one go last time. Ye're a hero to us."
+- "Last time I was at the back of the pile. Today I'm first. I've been queuin' since dawn."
+- "I still have a bit of ye on me hat. Lucky hat now."
+If you hit it last time:
+- "Ye popped me last time. Do it again. Then let me suck it. In that order."
+- "Ye hit me and I liked it. I'm confused, lad. Help me with yer dick."
+- "Oh, it's the puncher. I'll suck it with a black eye, I don't care."
