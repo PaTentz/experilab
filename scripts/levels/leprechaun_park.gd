@@ -1254,7 +1254,9 @@ func _chat(a: Leprechaun) -> void:
 		if l != a and l.state not in ["popped", "grab"] and l.global_position.distance_to(a.global_position) < best:
 			best = l.global_position.distance_to(a.global_position)
 			b = l
-	if b == null:
+	if b == null:   # nobody to talk to: a line of its own instead
+		_last_bark = -99.0
+		bark(a, "b_legend")
 		return
 	var l: DialogueLine = await DialogueManager.get_next_dialogue_line(dialogue, "chat", [{"lep": a.mind}])
 	if l == null:

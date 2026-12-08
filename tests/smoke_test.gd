@@ -5673,6 +5673,31 @@ func _park_checks() -> void:
 	var not_home := leps.filter(func(l) -> bool: return not home_t.has(l.mind.name)).map(func(l) -> Array: return [l.mind.name, l.home["act"], l.state, l.global_position])
 	print("park walk home: ", home_t, " in ", (Time.get_ticks_usec() - t0) / 1000, " ms")
 	_check("park: every spot on the ground (none inside the hill); all 18 walk home from the middle and sit back down", sunk.is_empty() and not_home.is_empty(), [sunk, not_home])
+	# Overheard chat: two sitting side by side, you nearby: sooner or later one says the first half
+	# and the other answers (the answer only comes through a chat: b can't bark on its own here).
+	var ca = leps.filter(func(l) -> bool: return not l.home.has("swing") and l.home["act"] != "wander")[0]
+	var cb = leps.filter(func(l) -> bool: return not l.home.has("swing") and l.home["act"] != "wander")[1]
+	for l in leps:
+		l.snub_t = 9999.0   # nobody comes over
+		l.hide_line()
+	ca.global_position = Vector3(0, 0, 118)
+	cb.global_position = Vector3(1.5, 0, 118)
+	_put(player, Vector3(0.7, 0.05, 122))
+	await _frames(2)
+	var b_said := ""
+	for f in 60 * 40:
+		await physics_frame
+		for l in [ca, cb]:
+			l.state = "act"
+			l.noticed = false
+		cb._bark_cd = 99.0
+		park._event_cd["b_splat"] = park._t
+		if ca._bark_cd > 1.0 and not ca._bark.visible:
+			ca._bark_cd = 0.0
+		if cb._bark.visible:
+			b_said = cb._bark.text
+			break
+	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
 	Progress.npcs.erase("leprechauns")
 
 

@@ -455,7 +455,10 @@ func _maybe_idle_bark(d: float) -> void:
 	if _bark_cd > 0.0 or d > 13.0 or state != "act":
 		return
 	var c := "b_legend"
-	if randf() < 0.5:
+	var r := randf()
+	if r < 0.3:
+		c = "chat"   # with a neighbour, if one's close (else the park says a legend line)
+	elif r < 0.65:
 		c = {"fish": "b_idle_fish", "nap": "b_idle_nap", "picnic": "b_idle_picnic", "jig": "b_idle_jig", "swing": "b_idle_swing"}.get(home["act"], "b_legend")
 	say(c)
 
