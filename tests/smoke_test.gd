@@ -749,6 +749,9 @@ func _initialize() -> void:
 	if _want("park"):
 		await _park_checks()
 		_lap("park")
+	if _want("saves"):
+		_save_file_checks()
+		_lap("saves")
 	if _want("leap"):
 		await _leap_checks()
 		_lap("leap")
@@ -5699,6 +5702,26 @@ func _park_checks() -> void:
 			break
 	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
 	Progress.npcs.erase("leprechauns")
+
+
+func _save_file_checks() -> void:
+	var p := "user://_smoke_safe.json"
+	for f in [p, p + ".tmp"]:
+		DirAccess.remove_absolute(f)
+	SafeFile.write_text(p, "{\"a\": 1}")
+	var wrote: bool = SafeFile.write_text(p, "{\"a\": 2}")
+	var back: Variant = SafeFile.read_json(p)
+	_check("saves: a save replaces the old file whole, no temp file left", wrote and back is Dictionary and int(back["a"]) == 2 and not FileAccess.file_exists(p + ".tmp"), back)
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string("{\"a\": 2, cut off mid-wri")
+	f.close()
+	var t0 := int(Time.get_unix_time_from_system())
+	var broken: Variant = SafeFile.read_json(p)
+	var kept: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-") and int(n.get_slice("-", 1)) >= t0)
+	_check("saves: a file that won't read comes back empty but is kept aside, not written over", broken == null and kept.size() == 1, kept)
+	for n: String in DirAccess.get_files_at("user://"):
+		if n.begins_with("_smoke_safe.json"):
+			DirAccess.remove_absolute("user://" + n)
 
 
 func _consultant_checks() -> void:

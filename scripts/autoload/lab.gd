@@ -499,11 +499,8 @@ func _read_json(path: String) -> Dictionary:
 func _write_json(path: String, data: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var text := JSON.stringify(data, "  ", true) + "\n"
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		push_warning("Lab: cannot write %s" % path)
+	if not SafeFile.write_text(path, text):
 		return ""
-	f.store_string(text)
 	return text
 
 

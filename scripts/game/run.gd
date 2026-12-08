@@ -308,14 +308,11 @@ func _save_best(t: float) -> void:
 	if not _save_files:
 		return
 	var data: Variant = {}
-	if FileAccess.file_exists(BEST_PATH):
-		data = JSON.parse_string(FileAccess.get_file_as_string(BEST_PATH))
+	data = SafeFile.read_json(BEST_PATH)
 	if not data is Dictionary:
 		data = {}
 	data[_best_key()] = t
-	var f := FileAccess.open(BEST_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data, "  "))
+	SafeFile.write_text(BEST_PATH, JSON.stringify(data, "  "))
 
 
 static func format_time(t: float) -> String:

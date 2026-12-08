@@ -6,6 +6,7 @@ extends RefCounted
 ## No file I/O when the game runs with --lab-defaults (tests).
 
 const PATH := "user://progress.json"
+const SAVE_VERSION := 1   ## bump when the save's shape changes, and convert older saves in load_once
 static var GATE_NEEDS: Array = Modes.gate_needs()   ## the four tutorial bosses: beat them to open every gated door (the hard bosses: PIQUE; easy ones like DROMO are open from the start)
 
 static var beaten := {}          ## boss name -> true
@@ -27,7 +28,7 @@ static func load_once() -> void:
 	_loaded = true
 	if not _files() or not FileAccess.file_exists(PATH):
 		return
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	var data: Variant = SafeFile.read_json(PATH)
 	if data is Dictionary and data.get("beaten") is Array:
 		for b: Variant in data["beaten"]:
 			beaten[String(b)] = true
@@ -69,9 +70,7 @@ static func clear_trip() -> void:
 static func _save() -> void:
 	if not _files():
 		return
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"beaten": beaten.keys(), "npcs": npcs}, "  "))
+	SafeFile.write_text(PATH, JSON.stringify({"version": SAVE_VERSION, "beaten": beaten.keys(), "npcs": npcs}, "  "))
 
 
 ## What an NPC remembers ({} the first time).
