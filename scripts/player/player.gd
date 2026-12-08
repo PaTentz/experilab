@@ -144,6 +144,7 @@ var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var throwables: Throwables   ## built in _ready (G / Circle: the explosives belt)
+var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -315,6 +316,8 @@ func _physics_process(delta: float) -> void:
 		hvel = _move(delta, on_floor, hvel, wish)
 		if is_healing():   # drinking: you can barely walk
 			hvel = hvel.limit_length(run_speed * heal_move_mult)
+		if held_mult < 1.0:   # something on your legs (the leprechaun park)
+			hvel = hvel.limit_length(run_speed * held_mult)
 
 	velocity.x = hvel.x
 	velocity.z = hvel.z

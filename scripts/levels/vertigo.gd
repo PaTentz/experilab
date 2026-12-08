@@ -21,6 +21,7 @@ extends HubLevel
 ## the spire's base, a sewer, a hollow tower, an island in the sky. Two sealed doors wait
 ## there for bosses that don't exist yet.
 ## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
+## Behind the spawn, through the arch in the south wall: the leprechaun park (see LeprechaunPark).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
 
@@ -40,6 +41,8 @@ const ALLEY := Rect2(-88, -88, 176, 6)    ## along the north wall, end to end: t
 const ALLEY_Z := -85.0                    ## the alley's middle line (kept clear end to end: a straight shot)
 const TOWER := Vector3(0, 0, -72)         ## the water tower in the north street: blast-jump (or grapple) up
 const TOWER_TOP := 6.5
+const PARK_GATE := Rect2(-10, 88, 20, 1)   ## the arch in the south wall, behind the spawn: through it, the leprechaun park
+const PARK_GATE_H := 9.0
 
 var sky_mat: StandardMaterial3D
 var steel_mat: StandardMaterial3D
@@ -48,6 +51,7 @@ var updrafts: Array[Updraft] = []
 ## "ground" (street), "roof" (a rooftop or frame top), "air" (open sky, for floaters).
 var spawn_points: Array[Dictionary] = []
 var encounters: Encounters
+var park: LeprechaunPark
 var _link_wants: Array = []          ## buildings to give a jump link once everything is built
 
 ## Time spent per height band this visit, for the run recordings (see _physics_process).
@@ -83,8 +87,10 @@ func _ready() -> void:
 func _build() -> void:
 	wants_nav = true   # enemies walk round buildings and jump links up to the roofs
 	_ground()
-	for w: Array in [[-91, -89, 91, -88], [-91, 88, 91, 89], [-91, -88, -90, 88], [90, -88, 91, 88]]:
+	for w: Array in [[-91, -89, 91, -88], [-91, -88, -90, 88], [90, -88, 91, 88]]:
 		block(w[0], 0, w[1], w[2], 70, w[3], WALL)   # outer walls: taller than anything to climb
+	wall_x(88, 89, -91, 91, 70, [[PARK_GATE.position.x, PARK_GATE.end.x, PARK_GATE_H]])   # the south wall, with the arch to the park
+	_park()
 	_bridges()
 	_northeast()
 	_northwest()
@@ -110,6 +116,15 @@ func _build() -> void:
 	_street_and_sky_spots()
 	_district_spots()
 	_drop_bad_spots()
+
+
+## The leprechaun park, through the arch behind the spawn (built here so its trees,
+## benches and walls are in the navmesh). See LeprechaunPark.
+func _park() -> void:
+	park = LeprechaunPark.new()
+	park.name = "LeprechaunPark"
+	add_child(park)
+	park.build(self)
 
 
 ## The Real Estate Consultant's booth: across the street from the kiosk, facing the
@@ -709,7 +724,7 @@ func _miniature() -> void:
 		var mat: Material = p["mat"]
 		if not looks.has(mat):
 			var m := StandardMaterial3D.new()
-			m.albedo_color = (mat as StandardMaterial3D).albedo_color if mat is StandardMaterial3D else Color(0.78, 0.8, 0.86)
+			m.albedo_color = mat.get_meta("mini_color", (mat as StandardMaterial3D).albedo_color if mat is StandardMaterial3D else Color(0.78, 0.8, 0.86))   # textured looks say what colour they are
 			looks[mat] = m
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)

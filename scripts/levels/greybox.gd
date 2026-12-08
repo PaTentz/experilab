@@ -59,6 +59,23 @@ func block(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, mat
 	_box(Transform3D(Basis(), center), size, mat)
 
 
+## A box of `size` centred on `center`, turned `yaw` radians round the vertical (benches,
+## a statue at an angle). Merged and solid like block().
+func turned_block(center: Vector3, size: Vector3, yaw: float, mat: Material = BLOCK) -> void:
+	_box(Transform3D(Basis(Vector3.UP, yaw), center), size, mat)
+
+
+## Something solid with no greybox look (props that draw themselves: trees, a fountain,
+## a hill). It's level geometry like any box: you stand on it, the hook catches it, and
+## the navmesh walks round it.
+func solid(shape: Shape3D, xf: Transform3D) -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.transform = xf
+	_world.add_child(cs)
+	return cs
+
+
 ## Every box: its own collision shape now; its looks wait to be merged (see _merge_meshes).
 func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	var cs := CollisionShape3D.new()
@@ -291,5 +308,27 @@ func jump_link(a: Vector3, b: Vector3) -> NavigationLink3D:
 
 func _on_nav_baked() -> void:
 	nav_ready = true
+	_make_sure_in_map()
 	nav_bake_ms = (Time.get_ticks_usec() - _bake_t0) / 1000.0
 	Telemetry.log_event("nav_baked", {"ms": snappedf(nav_bake_ms, 0.1), "polys": nav_region.navigation_mesh.get_polygon_count()})
+
+
+## After a bake the navigation server sometimes never takes the new mesh into the map (the
+## map stays empty: no paths anywhere, and nothing says so). Check a baked spot is findable;
+## if it isn't after a moment, hand the mesh over again (a few tries, a quarter second apart).
+func _make_sure_in_map() -> void:
+	var nm := nav_region.navigation_mesh
+	if nm == null or nm.get_polygon_count() == 0:
+		return
+	var spot: Vector3 = nav_region.global_transform * nm.get_vertices()[nm.get_polygon(0)[0]]
+	var map := nav_region.get_navigation_map()
+	for attempt in 12:
+		await get_tree().create_timer(0.25, true, true, true).timeout
+		if not is_inside_tree() or nav_region.navigation_mesh != nm:
+			return
+		if NavigationServer3D.map_get_iteration_id(map) == 0:
+			continue   # the map hasn't had its first update yet
+		if NavigationServer3D.map_get_closest_point(map, spot).distance_to(spot) < 0.5:
+			return
+		NavigationServer3D.region_set_navigation_mesh(nav_region.get_rid(), nm)
+	push_warning("Greybox: the navmesh never reached the navigation map (paths are off)")

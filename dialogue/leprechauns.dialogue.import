@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://duxcd80u4b2ne"
+path="res://.godot/imported/leprechauns.dialogue-96d0978f84ea7a99a4cbfa8f4f2397cd.tres"
+
+[deps]
+
+source_file="res://dialogue/leprechauns.dialogue"
+dest_files=["res://.godot/imported/leprechauns.dialogue-96d0978f84ea7a99a4cbfa8f4f2397cd.tres"]
+
+[params]
+
+defaults=true

@@ -247,3 +247,25 @@ If you hit it last time:
 - "Ye popped me last time. Do it again. Then let me suck it. In that order."
 - "Ye hit me and I liked it. I'm confused, lad. Help me with yer dick."
 - "Oh, it's the puncher. I'll suck it with a black eye, I don't care."
+
+# Built (2026-12-08)
+
+The park is in VERTIGO: through a 20 m arch in the city's south wall, right behind the spawn.
+Code: scripts/levels/leprechaun_park.gd (the place + the shared parts), scripts/npc/leprechaun.gd
+(one leprechaun), leprechaun_look.gd (its body), leprechaun_mind.gd (what it remembers),
+lines in dialogue/leprechauns.dialogue. Knobs: Lab > Game > Leprechauns.
+
+- The place: 72 x 72 m lawn, tall hedges on a low stone wall (an unseen wall above it, so it's
+  open to the sky), trees all round and inside, a statue of a man on a horse in the middle,
+  a fountain, a red-roofed gazebo, swings, a pond with ducks and lily pads, a grassy hill,
+  13 benches, picnic blankets, flowers, lamps, pigeons that fly off when you run past, a
+  rainbow over it all. A sign at the gate shows TIMES CAUGHT.
+- 18 leprechauns with fixed names (Seamus, Paddy, Fergus...), 7 bold, 4 shy, 3 grumpy,
+  4 drunk. Each looks the same every visit and different from the rest.
+- Heat: every "maybe" warms the park up (fades over ~45 s); shy ones join after one maybe,
+  grumpy ones after two, all of them rush after three.
+- Grabbing: stand still (slower than 3 m/s) near followers and they grab your legs (each one
+  slows you 20%). Jump or dash kicks one off. 4 at once = caught.
+- Caught: the screen goes green with "caught x N" and giggling, you wake on a bench, a new
+  white splatter lands somewhere (grass, a bench, the statue, a roof, a tree), the count
+  goes up. Count, splatters and each one's memory are saved.

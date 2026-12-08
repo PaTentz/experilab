@@ -1,0 +1,379 @@
+# THE LEPRECHAUNS (VERTIGO's park)
+# Everything they say. `lep` is the leprechaun you're talking to (LeprechaunMind):
+# lep.name, lep.is_kind("bold" / "shy" / "grumpy" / "drunk"), lep.remembers(), lep.last
+# ("no" / "maybe" / "hit"), lep.legend() (one talk in three), lep.caught(), lep.beaten("BONK"),
+# lep.no_text() / lep.maybe_text() (your answers, worded differently each time),
+# lep.say("no" / "maybe") records your answer.
+# Rules from the user: THEY are the ones who want to suck you; they all know you'll cum
+# all over the park. No mention of Ireland. No children in any line.
+# Design and the full line list: dialogue/leprechaun_park.md
+# Cues starting with b_ are barks (a bubble over one of them); "chat" lines are two
+# leprechauns talking, the two halves split by " || ".
+
+~ start
+if lep.remembers()
+	=> remember
+if lep.legend()
+	=> legend
+if lep.is_kind("bold")
+	=> bold
+if lep.is_kind("shy")
+	=> shy
+if lep.is_kind("grumpy")
+	=> grumpy
+=> drunk
+
+
+# ------------------------------------------------------------------ openers
+
+~ bold
+% {{lep.name}}: I'll suck yer dick so good ye'll see a rainbow. A REAL one.
+% {{lep.name}}: Whip it out, I've cleared me whole afternoon.
+% {{lep.name}}: Let me gobble it, I'm small, I'll fit anywhere. Under the bench even.
+% {{lep.name}}: I've no gold left, but I've a mouth, so.
+% {{lep.name}}: Three wishes? Nah. One wish. Yer dick. In me gob. Now.
+% {{lep.name}}: I'm knee-high for a REASON, lad. Think about it.
+% {{lep.name}}: Fancy a wee hummer behind the hedges?
+% {{lep.name}}: I'll polish yer shillelagh 'til it shines.
+% {{lep.name}}: C'mere, let me check yer pipes. Professionally.
+% {{lep.name}}: Ye've got a dick and I've got no plans. Let's make it happen.
+% {{lep.name}}: I've sucked a lot of things in me life, lad. Pipes, eggs, a whole goose once. Yours is next.
+% {{lep.name}}: I'll suck ye 'til yer ancestors feel it.
+% {{lep.name}}: Gimme that dick, I'll treat it better than me own wife.
+% {{lep.name}}: Ye won't even have to bend down. That's the beauty of me.
+% {{lep.name}}: One suck. Just one. And then another one. And then we'll see.
+% {{lep.name}}: I'm not askin' for the moon, lad. I'm askin' for the dick.
+% {{lep.name}}: Sure I'll suck it twice, once for luck.
+% {{lep.name}}: Me gob's been empty since Tuesday. TUESDAY, lad.
+% {{lep.name}}: Ye know what's better than a four-leaf clover? Yer dick in me mouth.
+% {{lep.name}}: Let me tune yer bagpipe.
+% {{lep.name}}: Fancy a wee trip to the gazebo? I've the key.
+% {{lep.name}}: I'll find the end of yer rainbow, lad, with me tongue.
+% {{lep.name}}: Lemme have a look at yer magic wand. Up close. Very close.
+% {{lep.name}}: I'll make yer wish come true. Wish for somethin' wet.
+% {{lep.name}}: I hear ye've a sausage. I'm starvin'.
+=> answers
+
+~ shy
+% {{lep.name}}: *giggles* ...he's so big... no YOU ask him...
+% {{lep.name}}: I-I'd like to... y'know... the mouth thing... *runs off*
+% {{lep.name}}: *hides behind a bench* ...is he lookin'? ...he's lookin'. *faints*
+% {{lep.name}}: H-hello... I-I made ye a daisy chain... can I... y'know... *points at your trousers* ...no? okay... *sobs happily*
+% {{lep.name}}: *whispers* I'd suck it so gentle ye'd not even know... *giggles* ...ye'd know.
+% {{lep.name}}: *peeks out of a bush* ...can I just... hold it? Just for a minute?
+% {{lep.name}}: I'm not like the others... I'd ask first. ...Can I? ...Please?
+% {{lep.name}}: *blushes so hard the beard turns pink*
+=> answers
+
+~ grumpy
+% {{lep.name}}: Bah. Ye'll paint the whole park white again. ...I'm first in line, though.
+% {{lep.name}}: In MY day we sucked dicks quietly.
+% {{lep.name}}: I've been suckin' dicks in this park for three hundred years and never seen a mess like yours.
+% {{lep.name}}: Young people. No respect. No aim. ...Bring it here.
+% {{lep.name}}: Back in my day ye'd cum in a bucket like a gentleman.
+% {{lep.name}}: Me knees are shot, lad, but me gob still works fine.
+% {{lep.name}}: I'll suck it, but I'm complainin' the whole time.
+% {{lep.name}}: Every week. EVERY WEEK the park's white. I'm writin' to the council. ...After.
+% {{lep.name}}: I've no teeth left. Consider that a selling point.
+=> answers
+
+~ drunk
+% {{lep.name}}: Is it the splooge man? It IS. Get in here, ye legend.
+% {{lep.name}}: *hic* I'll suck it, I'll suck the bench, I'll suck anythin' tonight.
+% {{lep.name}}: *hic* I love ye. I love yer dick. I love the park. *falls over*
+% {{lep.name}}: I'll suck it AND sing, lad. At the same time. Watch.
+% {{lep.name}}: Who spilled the milk all over the... oh. OH. It's YOU. Legend.
+% {{lep.name}}: *hic* ...why's everythin' spinnin'... is that yer dick or are there two...
+% {{lep.name}}: I'm not drunk, I'm just practisin' me technique on this bottle.
+% {{lep.name}}: Fergus bet me a pint I couldn't fit it all. I've never lost a bet, lad.
+=> answers
+
+~ legend
+% {{lep.name}}: Last time he went off, the ducks moved to another park.
+% {{lep.name}}: The council's still scrapin' ye off the statue.
+% {{lep.name}}: Ye coated the swings, lad. Nobody can use them. EVER AGAIN.
+% {{lep.name}}: Seamus took one to the face in '09 and he's never been the same. Look at him. Happiest man alive.
+% {{lep.name}}: They had to close the fountain. It's not water anymore.
+% {{lep.name}}: We call that hill Mount Splooge now. After you.
+% {{lep.name}}: I brought an umbrella. Not for rain.
+% {{lep.name}}: Fergus still finds bits of ye in his beard. Keeps them. Sentimental.
+% {{lep.name}}: Fire hoses, they said. FIRE HOSES couldn't do what you did to that gazebo.
+% {{lep.name}}: Last time the pigeons couldn't fly for a week. Too heavy.
+% {{lep.name}}: The fountain's been squirtin' white ever since. We think it's possessed.
+% {{lep.name}}: We had a weather warning. For YOU. Specifically.
+% {{lep.name}}: Paddy got hit from forty feet. FORTY FEET, lad. He wears it like a medal.
+% {{lep.name}}: The grass grew back thicker where ye went off. We're sellin' it.
+% {{lep.name}}: I still have yer load in me hat from '15. Won't wash it. Can't.
+% {{lep.name}}: The swans left. The SWANS. They've seen everythin' and they LEFT.
+% {{lep.name}}: Ye painted the gazebo white and it was RED before.
+% {{lep.name}}: They put up a sign by the pond: 'Do not drink. He was here.'
+% {{lep.name}}: We stopped buyin' glue. Don't need it now.
+% {{lep.name}}: When ye go off, the rainbows go white too.
+% {{lep.name}}: The statue in the middle? Used to be a man on a horse. Now it's a man on a horse WEARIN' YOU.
+% {{lep.name}}: Ye flooded the bandstand. The band played on. Heroes, all of them.
+% {{lep.name}}: I opened me mouth to yawn once and ye went off across the park. Best day of me life.
+=> answers
+
+
+# ------------------------------------------------------------------ it remembers you
+
+~ remember
+if lep.last == "no"
+	% {{lep.name}}: Back again? Ye said no last time. I've been on me knees since. Me knees are GONE, lad.
+	% {{lep.name}}: Ye turned me down yesterday. I cried into me hat. Then I drank out of it. Then I cried again.
+	% {{lep.name}}: Oh, Mr. 'Not Today' is back. Is it today? Tell me it's today.
+	% {{lep.name}}: I've practised on every bottle in the park since ye said no. I'm READY now.
+	% {{lep.name}}: Ye broke me heart. Ye can make it up to me. With yer dick. In me mouth. Obviously.
+	% {{lep.name}}: I told the lads ye said no. They laughed. Prove them wrong, lad. Give it here.
+	% {{lep.name}}: Ye said no to me face. I've been dreamin' of yer dick every night since. Loud dreams. The lads complained.
+	% {{lep.name}}: Back for more rejectin'? I'll take it. I'll take ANYTHIN' from ye. Especially that.
+elif lep.last == "maybe"
+	% {{lep.name}}: Back again? Ye said maybe last time, ye tease.
+	% {{lep.name}}: Ye said maybe and then ran off. I've been sittin' here with me mouth open for two days. There's a bird in it now.
+	% {{lep.name}}: Maybe last time. Today's a yes, I can feel it in me jaw.
+	% {{lep.name}}: I told me whole family ye said maybe. We had a party. There's a cake shaped like yer dick. Want a slice?
+	% {{lep.name}}: Ye said maybe and I haven't closed me mouth since. Look. Still open. Flies and all.
+	% {{lep.name}}: I've been savin' up me suck since ye said maybe. It's a BIG suck now, lad. Months of suck.
+elif lep.last == "hit"
+	% {{lep.name}}: Ye popped me last time. Do it again. Then let me suck it. In that order.
+	% {{lep.name}}: Ye hit me and I liked it. I'm confused, lad. Help me with yer dick.
+	% {{lep.name}}: Oh, it's the puncher. I'll suck it with a black eye, I don't care.
+=> answers
+
+
+# ------------------------------------------------------------------ your answers
+
+~ answers
+- {{lep.no_text()}} => said_no
+- {{lep.maybe_text()}} => said_maybe
+
+~ said_no
+$> lep.say("no")
+% {{lep.name}}: Fair enough. I'll be right here. On me knees. Already.
+% {{lep.name}}: Tomorrow then. I'll wait. I've nowhere to be. Ever.
+% {{lep.name}}: Grand. I'll just follow ye around 'til ye change yer mind.
+% {{lep.name}}: Ye'll be back. They all come back. Well, YOU come. All over.
+% {{lep.name}}: *sniffs* ...I'll just suck me thumb then... thinkin' of ye...
+% {{lep.name}}: No? NO?! I've been gargling salt water all mornin' for this!
+=> END
+
+~ said_maybe
+$> lep.say("maybe")
+% {{lep.name}}: MAYBE?! LADS, HE SAID MAYBE!
+% {{lep.name}}: *drops everything* I'm stretchin' me jaw RIGHT NOW.
+% {{lep.name}}: Maybe means yes in leprechaun, lad. Ancient law.
+% {{lep.name}}: Somebody get the tarps! GET THE TARPS!
+% {{lep.name}}: I'm cryin'. I'm actually cryin'. Paddy, I'm cryin'.
+% {{lep.name}}: Clear the swings! Ducks, RUN!
+=> END
+
+
+# ------------------------------------------------------------------ barks: you show up
+
+~ b_notice
+% LADS. Drop yer fiddles. The big lad's back.
+% Oh, he's here. Somebody get Fergus, he's been practisin' on carrots.
+% Smell that? That's the smell of a man about to ruin a park.
+% Code white! CODE WHITE! Everybody out of the splash zone!
+% Ah Jaysus, it's him. Somebody tell the ducks.
+% Mammy always said a big lad would come along one day. She meant HIM.
+% There he is. The reason we can't have nice benches.
+% Oh, he's lookin' over. Act natural. Lick yer lips naturally.
+
+~ b_enter
+% HE'S HERE! Ducks and pigeons to the high ground!
+% Tarps out, lads! He's through the gate!
+% Everybody open wide, the big lad's in the park!
+% He came back! I TOLD ye he'd come back!
+
+~ b_leave
+% Come back! We've barely got started!
+% Where are ye goin'?! Me mouth's still open!
+% He's leavin'! Somebody lie down in front of him!
+% Fine! GO! ...come back.
+
+
+# ------------------------------------------------------------------ barks: following you
+
+~ b_follow_bold
+% Whip it out, I've cleared me whole afternoon.
+% One suck. Just one. Then another one.
+% I'm right behind ye, lad. Right at the perfect height.
+% Slow down! Me mouth can't keep up!
+% Stand still for one second. ONE. That's all I need.
+% I'll suck it walkin', I'm not fussy.
+% Ye can run, lad. Me gob's patient.
+% Every step ye take, I'm thinkin' about yer dick. Every. Step.
+
+~ b_follow_shy
+% *giggles* ...he's so big... no YOU ask him...
+% *tiptoes after you* ...don't mind me... just... lookin'...
+% I-I'm not followin' ye... I just... happen to be... behind ye... *blushes*
+% ...if he stops... I might... *giggles* ...no I won't... I might.
+
+~ b_follow_grumpy
+% Slow down, me hips aren't what they were. Me mouth is, though.
+% Fine. FINE. I'm comin'. Don't make it a whole thing.
+% I'm too old to chase dick. ...And yet. Here I am.
+
+~ b_follow_drunk
+% *hic* Wait for me, ye gorgeous lamp post...
+% Which one of ye is the real one? I'll suck both, to be safe.
+% *hic* Hold still... no, the OTHER you...
+
+~ b_grab
+% GOT HIM! I GOT HIM, LADS!
+% Hold his legs! HOLD HIS LEGS!
+% I'm on! I'm on! Somebody get the other leg!
+% Nobody move! I've got a hold of the legend!
+
+~ b_shaken
+% Wheee! ...Again! Do that again!
+% He kicked me! Best day of me life!
+% Ye can't shake us off forever, lad!
+
+~ b_no_sulk
+% *sulks* ...I'll be here. On me knees. Waitin'.
+% He said no to me. ME. *sniffs loudly*
+% Not today, he says. It's always not today.
+
+~ b_maybe_shout
+% MAYBE?! LADS, HE SAID MAYBE!
+% HE SAID MAYBE! EVERYBODY UP!
+% Did ye hear that?! MAYBE! Get the tarps!
+
+
+# ------------------------------------------------------------------ barks: the ones who know
+
+~ b_legend
+% Last time he went off, the ducks moved to another park.
+% The council's still scrapin' him off the statue.
+% Mind the fountain this time, eh? We only just cleaned it.
+% Me cousin still has your last one in his beard.
+% They say when you go, ye go EVERYWHERE. Seamus lost a hat.
+% Oi! Tarps down, he's here!
+% We call that hill Mount Splooge now. After him.
+% I brought an umbrella. Not for rain.
+% They put up a sign by the pond\: 'Do not drink. He was here.'
+% The swans left. The SWANS.
+% Last time the pigeons couldn't fly for a week. Too heavy.
+% When he goes off, the rainbows go white too.
+
+
+# ------------------------------------------------------------------ barks: what they're doing
+
+~ b_idle_fish
+% Nothin' bitin' all day... until now.
+% Forget the fish. Somethin' bigger just walked in.
+% I'd put down this rod for yours, lad.
+
+~ b_idle_nap
+% *snore* ...mmh... suck... *snore*
+% *snore* ...not on the gazebo... *snore* ...ok on the gazebo...
+% *mumbles* ...big lad... big... *snore*
+
+~ b_idle_picnic
+% Sandwich? No? I'd rather a sausage meself.
+% Pass the cream. ...Never mind, HE'S here.
+% Picnic's off, lads. Dessert just walked in.
+
+~ b_idle_jig
+% Dance with us! ...Or just stand there and let us suck it.
+% Jig's better with a big lad in the middle!
+% Round and round and down on the... sorry, got carried away.
+
+~ b_idle_swing
+% Push me, lad! ...Then let me push somethin' of yours.
+% Higher! HIGHER! I can see yer whole package from up here!
+% These swings are still sticky from last time, ye know.
+
+
+# ------------------------------------------------------------------ barks: what you do
+
+~ b_dash
+% Ooh, he's quick. Doesn't matter, lad, we're patient.
+% Run all ye want! We know where ye'll end up!
+% Look at him go! Save some energy for the finish, lad!
+
+~ b_grapple
+% LOOK UP, LADS! Open wide, just in case!
+% He's swingin' overhead! Everybody under him!
+% Careful up there! If ye go off now it'll rain for a week!
+
+~ b_blast
+% He's launchin' himself now?! He'll spray the whole county from up there!
+% Explosions! He's warmin' up!
+% That's nothin'. Wait 'til he REALLY goes off.
+
+~ b_sword
+% Put that sword away, that's not the sword we're after.
+% Nice blade. Show us the OTHER one.
+
+~ b_shotgun
+% Big gun. Bet it's not the biggest thing ye're packin'.
+% Two barrels. We've heard yours is a hose.
+
+
+# ------------------------------------------------------------------ barks: hitting them
+
+~ b_hit_self
+% *poof* ...worth it, I'd do it again.
+% *poof* ...ooh. Rough. Me favourite.
+% *poof* ...I'll be back in a minute. With me mouth.
+
+~ b_hit_other
+% Rough. I like that. Do me next.
+% He popped Paddy! Lucky Paddy!
+% Me next! Pop ME, lad!
+
+
+# ------------------------------------------------------------------ barks: the splatters, the bench, the count
+
+~ b_splat
+% That's one of yours. We put a little fence round it.
+% Don't step there. That's Fergus's favourite.
+% Still warm, that one. Don't ask how I know.
+
+~ b_wake
+% Mornin', sunshine. Ye got the pond. AND the pigeons.
+% We've named that one. 'The Great Flood of Tuesday.'
+% Ye were out cold. The park wasn't. The park was WHITE.
+% Welcome back. The gazebo's gone white again.
+
+~ b_caught_0
+% They say he's never been caught. They say a lot of things.
+% Never been caught, that one. Yet.
+
+~ b_caught_few
+% {{lep.caught()}} times! We're makin' a calendar.
+% That's {{lep.caught()}} now. The statue's lost count. We haven't.
+
+~ b_caught_lots
+% We've stopped cleanin'. It's a nature reserve now. Of you.
+% {{lep.caught()}} times, lad. They're namin' a holiday after ye.
+
+
+# ------------------------------------------------------------------ barks: your bosses
+
+~ b_boss
+if lep.beaten("BONK")
+	% Heard ye beat BONK. Ye can bonk ME next.
+if lep.beaten("MOLTO")
+	% MOLTO melted. I'm meltin' too, lad.
+if lep.beaten("SPINDL")
+	% Ye spun SPINDL round. Spin me round. On it.
+if lep.beaten("GLOOP")
+	% Ye beat GLOOP. Speakin' of gloop...
+if lep.beaten("PIQUE")
+	% Ye beat PIQUE. My interest is PIQUED, lad. Down there.
+
+
+# ------------------------------------------------------------------ overheard: two of them talking
+
+~ chat
+% Is that him? || Aye. The Sprinkler.
+% D'ye think he'll do the slide again? || Pray to God, Seamus.
+% Ye goin' for it? || I've been goin' for it for three years.
+% Who gets the first suck? || Whoever's under him when he stops.
+% Did ye bring the tarp? || I AM the tarp today.
+% I can't feel me jaw. || Ye haven't even started.
