@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/rail_model.gd" id="1_lrex8"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_la1bq"]
+albedo_color = Color(0.55, 1, 0.3, 1)
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="BoxMesh_tr0s4"]
+size = Vector3(0.08, 0.1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_khaud"]
+resource_local_to_scene = true
+albedo_color = Color(0.3, 0.9, 1, 1)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.3, 0.9, 1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5uki5"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.035
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_x5jih"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.035
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_d7pog"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.035
+radial_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pkl7m"]
+albedo_color = Color(0.13, 0.14, 0.18, 1)
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="BoxMesh_gknu7"]
+size = Vector3(0.05, 0.12, 0.06)
+
+[node name="RailFriend" type="Node3D" unique_id=1835857476]
+script = ExtResource("1_lrex8")
+friend = true
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=591677411]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.16)
+material_override = SubResource("StandardMaterial3D_la1bq")
+mesh = SubResource("BoxMesh_tr0s4")
+
+[node name="Coil" type="MeshInstance3D" parent="." unique_id=771012419]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.04, -0.3)
+material_override = SubResource("StandardMaterial3D_khaud")
+mesh = SubResource("CylinderMesh_5uki5")
+
+[node name="Coil2" type="MeshInstance3D" parent="." unique_id=280249034]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.04, -0.39)
+material_override = SubResource("StandardMaterial3D_khaud")
+mesh = SubResource("CylinderMesh_x5jih")
+
+[node name="Coil3" type="MeshInstance3D" parent="." unique_id=2071628829]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.04, -0.48)
+material_override = SubResource("StandardMaterial3D_khaud")
+mesh = SubResource("CylinderMesh_d7pog")
+
+[node name="Grip" type="MeshInstance3D" parent="." unique_id=659334755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -0.02)
+material_override = SubResource("StandardMaterial3D_pkl7m")
+mesh = SubResource("BoxMesh_gknu7")
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=1776201790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, -0.62)

@@ -14,9 +14,6 @@ extends Node3D
 
 const HEIGHT := 1.8
 const FRIEND_LAYER := 16   ## physics layer value of friends' hitboxes: guns look for it, nothing walks into it
-## The weapon looks built here, in build order (_weapons, _muzzles). A weapon (WeaponDef.look)
-## with a look not here shows the rifle's (a blade: the sword's).
-const LOOKS: Array[StringName] = [&"rifle", &"shotgun", &"rail", &"sword"]
 
 # What the frame from their game says (Net.pack_state's flags).
 const F_LOW := 1
@@ -41,7 +38,6 @@ var shown_name := ""
 var colour := Color.WHITE
 var travelled := 0.0       ## metres it has moved since it appeared (tests)
 var weapon := -1           ## the slot in their hands (Weapons.def(weapon) is the weapon)
-var _look := 0             # which of LOOKS is in their hand
 var flags := 0
 var flags2 := 0
 var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
@@ -73,10 +69,7 @@ var _arm_l: Array
 var _leg_r: Array          # [hip, knee]
 var _leg_l: Array
 var _grip: Node3D          # in the right hand: the weapons hang here
-var _weapons: Array[Node3D] = []
-var _muzzles: Array[Node3D] = []
-var _coil_mat: StandardMaterial3D
-var _edge_mat: StandardMaterial3D
+var _weapons: Array[WeaponModel] = []   # by slot (null: no model)
 var _wrist: Node3D         # the grapple launcher (the rope starts here)
 var _rope: MeshInstance3D
 var _tag: Label3D
@@ -160,62 +153,33 @@ func _arm(at: Vector3) -> Array:
 
 # ---------------------------------------------------------------- what they hold
 
-## Each weapon in the hand, pointing forward (-Z), in the colours of your own.
+## Each weapon in the hand (its WeaponDef.friend_model, pointing forward, -Z), by slot. A
+## weapon with no friend model of its own shows the first one of its kind (gun or blade) that has one.
 func _build_weapons() -> void:
-	# rifle: gold body, dark barrel
-	var rifle := _weapon_root()
-	var gold := _mat(Color(1.0, 0.75, 0.25), 0.45)
-	_part(rifle, _box(Vector3(0.07, 0.1, 0.42)), gold, Vector3(0, 0.03, -0.12))
-	_part(rifle, _box(Vector3(0.05, 0.13, 0.06)), _dark, Vector3(0, -0.05, -0.02))
-	_part(rifle, _cyl(0.018, 0.018, 0.26), _dark, Vector3(0, 0.05, -0.44), Vector3.ONE, Vector3(PI / 2, 0, 0))
-	_part(rifle, _box(Vector3(0.05, 0.06, 0.18)), _dark, Vector3(0, 0.01, 0.15))
-	_muzzle(rifle, Vector3(0, 0.05, -0.58))
-	# shotgun: pink body, cyan forend, short and fat
-	var shotgun := _weapon_root()
-	_part(shotgun, _box(Vector3(0.09, 0.11, 0.36)), _mat(Color(1.0, 0.32, 0.6), 0.45), Vector3(0, 0.03, -0.08))
-	_part(shotgun, _cyl(0.03, 0.03, 0.3), _dark, Vector3(0, 0.06, -0.38), Vector3.ONE, Vector3(PI / 2, 0, 0))
-	_part(shotgun, _box(Vector3(0.08, 0.07, 0.14)), _mat(Color(0.3, 0.9, 1.0), 0.5), Vector3(0, -0.01, -0.36))
-	_part(shotgun, _box(Vector3(0.05, 0.12, 0.06)), _dark, Vector3(0, -0.05, -0.0))
-	_muzzle(shotgun, Vector3(0, 0.06, -0.54))
-	# rail: green body, glowing cyan coils, long
-	var rail := _weapon_root()
-	_part(rail, _box(Vector3(0.08, 0.1, 0.5)), _mat(Color(0.55, 1.0, 0.3), 0.45), Vector3(0, 0.03, -0.16))
-	_coil_mat = _mat(Color(0.3, 0.9, 1.0), 0.3)
-	_coil_mat.emission_enabled = true
-	_coil_mat.emission = Color(0.3, 0.9, 1.0)
-	for i in 3:
-		_part(rail, _cyl(0.05, 0.05, 0.035), _coil_mat, Vector3(0, 0.04, -0.3 - i * 0.09), Vector3.ONE, Vector3(PI / 2, 0, 0))
-	_part(rail, _box(Vector3(0.05, 0.12, 0.06)), _dark, Vector3(0, -0.05, -0.02))
-	_muzzle(rail, Vector3(0, 0.04, -0.62))
-	# sword: a long pale blade with a glowing edge, held low and trailing
-	var sword := _weapon_root()
-	_part(sword, _cyl(0.025, 0.025, 0.2), _dark, Vector3.ZERO)   # grip
-	_part(sword, _box(Vector3(0.2, 0.03, 0.05)), _dark, Vector3(0, 0.11, 0))   # guard
-	_part(sword, _box(Vector3(0.05, 0.95, 0.012)), _mat(Color(0.86, 0.9, 1.0), 0.25), Vector3(0, 0.6, 0))
-	_edge_mat = _mat(Color(0.3, 0.95, 1.0), 0.3)
-	_edge_mat.emission_enabled = true
-	_edge_mat.emission = Color(0.3, 0.95, 1.0)
-	_edge_mat.emission_energy_multiplier = 1.6
-	_part(sword, _box(Vector3(0.012, 0.95, 0.016)), _edge_mat, Vector3(0.03, 0.6, 0))
-	_muzzle(sword, Vector3(0, 1.05, 0))
-	for w in _weapons:
-		w.visible = false
+	for d in Weapons.LIST:
+		var scene := d.friend_model
+		if scene == null:
+			for o in Weapons.LIST:
+				if o.is_blade() == d.is_blade() and o.friend_model != null:
+					scene = o.friend_model
+					break
+		var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null
+		if m != null:
+			m.visible = false
+			_grip.add_child(m)
+		_weapons.append(m)
 
 
-func _weapon_root() -> Node3D:
-	var w := _joint(_grip, Vector3.ZERO)
-	_weapons.append(w)
-	return w
-
-
-func _muzzle(w: Node3D, at: Vector3) -> void:
-	_muzzles.append(_joint(w, at))
+## The model in their hand right now (null: none).
+func _held() -> WeaponModel:
+	return _weapons[weapon] if weapon >= 0 and weapon < _weapons.size() else null
 
 
 ## Where their shots come out (the muzzle of what they hold, as drawn).
 func muzzle() -> Vector3:
-	if weapon >= 0 and _look < _muzzles.size() and is_inside_tree():
-		return _muzzles[_look].global_position
+	var m := _held()
+	if m != null and is_inside_tree():
+		return m.muzzle().global_position
 	return global_position + Vector3.UP * 1.4
 
 
@@ -329,12 +293,9 @@ func place(f: Array) -> void:
 		drinks_seen += 1
 	if int(f[7]) != weapon:
 		weapon = int(f[7])
-		var d := Weapons.def(weapon)
-		_look = LOOKS.find(d.look) if d != null else 0
-		if _look < 0:
-			_look = LOOKS.find(&"sword") if d.is_blade() else 0
 		for i in _weapons.size():
-			_weapons[i].visible = i == _look
+			if _weapons[i] != null:
+				_weapons[i].visible = i == weapon
 	visible = true   # (hidden until the first one, so they never show at the origin)
 
 
@@ -370,10 +331,9 @@ func _process(delta: float) -> void:
 	_root.position.y = _down * 0.3
 	_tag.text = ("DOWN  " + shown_name) if flags2 & G_DOWN else shown_name
 	_draw_rope()
-	if _coil_mat != null:
-		_coil_mat.emission_energy_multiplier = 4.0 if flags2 & G_CHARGE else 1.0
-	if _edge_mat != null:
-		_edge_mat.emission_energy_multiplier = 3.0 if _act == "swing" and _act_t < _act_len else 1.6
+	var held := _held()
+	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing
+		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or (_act == "swing" and _act_t < _act_len))
 
 
 ## Joint angles. Limbs hang down, so a positive turn about X swings them forward; the torso

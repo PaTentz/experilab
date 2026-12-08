@@ -3,6 +3,17 @@ extends Resource
 ## All numbers that define how a gun behaves. One .tres per weapon (and later,
 ## per weapon part that modifies these).
 
+signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your hands if you held it)
+
+@export_group("Loadout")
+## You carry this gun (its number key and the mouse wheel reach it). Off: it's gone from your
+## loadout, and if it was in your hands you switch to the first gun you still carry.
+@export var in_loadout := true:
+	set(v):
+		if v != in_loadout:
+			in_loadout = v
+			loadout_changed.emit()
+
 @export_group("Damage")
 @export var damage := 22.0   ## damage of one bullet (one pellet, for a shotgun)
 @export var fire_rate := 10.0           ## shots per second while holding the trigger

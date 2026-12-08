@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponDef" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
 [ext_resource type="Resource" path="res://resources/weapons/shotgun.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/shotgun_hands.tscn" id="3_hands"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/shotgun_friend.tscn" id="4_friend"]
 
 [resource]
 script = ExtResource("1_def")
@@ -9,9 +11,7 @@ id = &"shotgun"
 title = "shotgun"
 stats = ExtResource("2_stats")
 lab_section = "Shotgun"
-loadout_knob = "shotgun_enabled"
-look = &"shotgun"
-muzzle_y = 0.02
-muzzle_z = -0.66
+hands_model = ExtResource("3_hands")
+friend_model = ExtResource("4_friend")
 shot_sounds = PackedStringArray("shotgun", "pump")
 hit_word = "shotgun"

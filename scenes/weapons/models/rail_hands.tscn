@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/rail_model.gd" id="1_u14nf"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o86xo"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.55, 1, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jfjql"]
+size = Vector3(0.14, 0.18, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wid3u"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.3, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wncy4"]
+size = Vector3(0.1, 0.2, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aphfj"]
+albedo_color = Color(0.2, 0.2, 0.28, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="BoxMesh_c54fu"]
+size = Vector3(0.025, 0.06, 0.62)
+
+[sub_resource type="BoxMesh" id="BoxMesh_aaj7g"]
+size = Vector3(0.025, 0.06, 0.62)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1rlg1"]
+resource_local_to_scene = true
+albedo_color = Color(0.3, 0.9, 1, 1)
+emission_enabled = true
+emission = Color(0.3, 0.9, 1, 1)
+emission_energy_multiplier = 0.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_pn2yb"]
+size = Vector3(0.11, 0.1, 0.035)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ka6w7"]
+size = Vector3(0.11, 0.1, 0.035)
+
+[sub_resource type="BoxMesh" id="BoxMesh_08bjh"]
+size = Vector3(0.11, 0.1, 0.035)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rw3ey"]
+size = Vector3(0.05, 0.05, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_efq3i"]
+size = Vector3(0.062, 0.062, 0.02)
+
+[node name="RailHands" type="Node3D" unique_id=478072410]
+script = ExtResource("1_u14nf")
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1938601975]
+material_override = SubResource("StandardMaterial3D_o86xo")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_jfjql")
+
+[node name="Grip" type="MeshInstance3D" parent="." unique_id=1254543407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.12)
+material_override = SubResource("StandardMaterial3D_wid3u")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_wncy4")
+
+[node name="ProngL" type="MeshInstance3D" parent="." unique_id=1802412697]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.03, 0.03, -0.55)
+material_override = SubResource("StandardMaterial3D_aphfj")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_c54fu")
+
+[node name="ProngR" type="MeshInstance3D" parent="." unique_id=772402149]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0.03, -0.55)
+material_override = SubResource("StandardMaterial3D_aphfj")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_aaj7g")
+
+[node name="Coil" type="MeshInstance3D" parent="." unique_id=1704368530]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.36)
+material_override = SubResource("StandardMaterial3D_1rlg1")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pn2yb")
+
+[node name="Coil2" type="MeshInstance3D" parent="." unique_id=1908493850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.5)
+material_override = SubResource("StandardMaterial3D_1rlg1")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ka6w7")
+
+[node name="Coil3" type="MeshInstance3D" parent="." unique_id=457299960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.64)
+material_override = SubResource("StandardMaterial3D_1rlg1")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_08bjh")
+
+[node name="Scope" type="MeshInstance3D" parent="." unique_id=1624493150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.22)
+material_override = SubResource("StandardMaterial3D_aphfj")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_rw3ey")
+
+[node name="ScopeLens" type="MeshInstance3D" parent="." unique_id=192696807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.32)
+material_override = SubResource("StandardMaterial3D_1rlg1")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_efq3i")
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=555726899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.86)

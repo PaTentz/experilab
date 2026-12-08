@@ -14,16 +14,14 @@ enum Kind { GUN, BLADE }
 @export var kind := Kind.GUN
 @export var stats: WeaponStats            ## (guns) how it shoots
 @export var lab_section := ""             ## (guns) its stats' section in the Lab
-## Always in your loadout (the rifle). Otherwise `loadout_knob` (a Lab knob on the Gun, like
-## "shotgun_enabled") says, or for a blade, the Sword's own on/off.
-@export var always := false
-@export var loadout_knob := ""
+## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
 @export_group("Looks")
-## Its model, in your hands and in a friend's (the Gun and RemotePlayer build each look).
-@export var look := &"rifle"
-@export var muzzle_y := 0.03              ## (first person) the muzzle's height on the model
-@export var muzzle_z := 0.0               ## (first person) how far forward the muzzle is (0 = the model's own)
+## Its model in your hands (first person, no shadow). Its "Muzzle" marker is where shots and
+## the flash leave. Blades leave it empty: the Sword draws itself.
+@export var hands_model: PackedScene
+## Its model in a friend's hand online (casts a shadow; points forward, -Z).
+@export var friend_model: PackedScene
 
 @export_group("Shots")
 @export var shot_color := Color(1.0, 0.92, 0.45)   ## its tracers

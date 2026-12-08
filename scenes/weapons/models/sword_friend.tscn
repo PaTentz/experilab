@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/sword_model.gd" id="1_d5nup"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pkl7m"]
+albedo_color = Color(0.13, 0.14, 0.18, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1qsv3"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.2
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="BoxMesh_r43ip"]
+size = Vector3(0.2, 0.03, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2cgf4"]
+albedo_color = Color(0.86, 0.9, 1, 1)
+roughness = 0.25
+
+[sub_resource type="BoxMesh" id="BoxMesh_8eatq"]
+size = Vector3(0.05, 0.95, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u44oa"]
+resource_local_to_scene = true
+albedo_color = Color(0.3, 0.95, 1, 1)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.3, 0.95, 1, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_ndx4y"]
+size = Vector3(0.012, 0.95, 0.016)
+
+[node name="SwordFriend" type="Node3D" unique_id=773147702]
+script = ExtResource("1_d5nup")
+
+[node name="Handle" type="MeshInstance3D" parent="." unique_id=1653829934]
+material_override = SubResource("StandardMaterial3D_pkl7m")
+mesh = SubResource("CylinderMesh_1qsv3")
+
+[node name="Guard" type="MeshInstance3D" parent="." unique_id=1593606864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
+material_override = SubResource("StandardMaterial3D_pkl7m")
+mesh = SubResource("BoxMesh_r43ip")
+
+[node name="Blade" type="MeshInstance3D" parent="." unique_id=1790662719]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+material_override = SubResource("StandardMaterial3D_2cgf4")
+mesh = SubResource("BoxMesh_8eatq")
+
+[node name="Edge" type="MeshInstance3D" parent="." unique_id=255188348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0.6, 0)
+material_override = SubResource("StandardMaterial3D_u44oa")
+mesh = SubResource("BoxMesh_ndx4y")
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=1802321814]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)

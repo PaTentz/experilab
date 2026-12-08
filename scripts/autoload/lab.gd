@@ -633,6 +633,8 @@ const MOVED := {
 	"Player/heal_time": "Heal flask/use_time",
 	"Player/heal_move_mult": "Heal flask/use_move_mult",
 	"Player/hit_cancels_heal": "Heal flask/hit_cancels",
+	"Loadout/shotgun_enabled": "Shotgun/in_loadout",
+	"Loadout/rail_enabled": "Rail/in_loadout",
 }
 
 

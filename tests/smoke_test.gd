@@ -146,7 +146,7 @@ func _initialize() -> void:
 		did_mantle = did_mantle or player.mantling
 		nod = minf(nod, player.camera.mantle_pitch)
 		lift = maxf(lift, player.camera.mantle_pitch)
-		tuck = maxf(tuck, player.gun.mantle_pose)
+		tuck = maxf(tuck, player.gun.view.mantle_pose)
 		if did_mantle and not player.mantling:
 			break
 	player.mantled.disconnect(count_mantle)
@@ -156,8 +156,8 @@ func _initialize() -> void:
 	_check("mantle onto ledge", did_mantle and player.global_position.y > 2.15 and player.is_on_floor(), player.global_position)
 	await _frames(15)
 	_check("mantle feel: view nods down then up, gun tucks away, all settle back after",
-		nod < -0.03 and lift > 0.005 and tuck > 0.5 and mantle_sounds[0] == 1 and absf(player.camera.mantle_pitch) < 0.005 and player.gun.mantle_pose < 0.05,
-		[nod, lift, tuck, mantle_sounds[0], player.camera.mantle_pitch, player.gun.mantle_pose])
+		nod < -0.03 and lift > 0.005 and tuck > 0.5 and mantle_sounds[0] == 1 and absf(player.camera.mantle_pitch) < 0.005 and player.gun.view.mantle_pose < 0.05,
+		[nod, lift, tuck, mantle_sounds[0], player.camera.mantle_pitch, player.gun.view.mantle_pose])
 	# Slam: dive from 6 m next to a target, hold slide -> damage + fast slide out
 	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
 	root.add_child(dummy)
@@ -384,11 +384,11 @@ func _initialize() -> void:
 
 	# Shotgun: on by default, start with the rifle; 1/2 swap with its own magazine, a cone of
 	# pellets, damage falling off with distance; the Lab can turn it off (rifle only).
-	var on_default: bool = gun.shotgun_enabled and gun.weapon == 0
-	lab.set_value("Loadout", "shotgun_enabled", false)
+	var on_default: bool = gun.stats_of(1).in_loadout and gun.weapon == 0
+	lab.set_value("Shotgun", "in_loadout", false)
 	gun.switch_to(1)
 	var stays_rifle: bool = on_default and gun.weapon == 0 and not gun.swapping
-	lab.set_value("Loadout", "shotgun_enabled", null)
+	lab.set_value("Shotgun", "in_loadout", null)
 	gun.ammo = 7
 	gun.switch_to(1)
 	var no_fire_mid_swap: bool = not gun.try_fire()
@@ -521,7 +521,7 @@ func _initialize() -> void:
 	_check("hot swap: an empty gun reloads while holstered; back early, its reload carries on", bg_started and refilled and carried, [bg_started, refilled, carried, gun.reload_progress])
 	gun.reloading = false
 	gun.ammo = gun.stats.magazine_size
-	lab.set_value("Loadout", "shotgun_enabled", false)
+	lab.set_value("Shotgun", "in_loadout", false)
 	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
 		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.weapon == 0,
 		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, ads_ok, rifle_kept, ring, worst, gun.weapon])
@@ -1964,7 +1964,8 @@ func _weapon_list_checks(player) -> void:
 	var N2 = load("res://scripts/autoload/net.gd")
 	var gun = player.gun
 	var lab = root.get_node("Lab")
-	# Every entry: its own id; a gun has stats and a Lab section; every look can be drawn.
+	# Every entry: its own id; a gun has stats, a Lab section and a model in your hands (with a
+	# muzzle); every weapon has a model friends see.
 	var ids := {}
 	var bad := []
 	for i in W.count():
@@ -1975,9 +1976,18 @@ func _weapon_list_checks(player) -> void:
 				bad.append([d.id, "blade stats"])
 		elif d.stats == null or gun.stats_of(i) == null or lab.current_value(d.lab_section, "damage") != gun.stats_of(i).damage:
 			bad.append([d.id, "gun stats / Lab"])
-		if not RP.LOOKS.has(d.look):
-			bad.append([d.id, "no look for friends"])
-	_check("weapons: every weapon in the list has its own id, its stats and Lab section (guns), and a look friends see",
+		var fm = d.friend_model.instantiate() if d.friend_model != null else null
+		if not fm is WeaponModel:
+			bad.append([d.id, "no model for friends"])
+		if fm != null:
+			fm.free()
+		if not d.is_blade():
+			var hm = d.hands_model.instantiate() if d.hands_model != null else null
+			if not hm is WeaponModel or hm.muzzle() == hm:
+				bad.append([d.id, "no hands model with a muzzle"])
+			if hm != null:
+				hm.free()
+	_check("weapons: every weapon in the list has its own id, its stats, Lab section and hands model (guns), and a model friends see",
 		ids.size() == W.count() and bad.is_empty() and W.def(-1) == null and W.def(W.count()) == null and W.slot_of(&"nope") == -1, bad)
 	# Number keys follow the list: key N = slot N-1 (each one you carry).
 	var keyed := []
@@ -1985,7 +1995,9 @@ func _weapon_list_checks(player) -> void:
 		gun.switch_to(gun.slot_for_key(KEY_1 + slot))
 		for f in int(gun.swap_time * 60.0) + 4:
 			await physics_frame
-		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.holding_blade() == W.is_blade(slot))
+		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.holding_blade() == W.is_blade(slot)
+			and (W.is_blade(slot) or (gun.view._shown == gun.view._models[slot] and gun.view._shown.visible
+				and gun.view.muzzle.position.is_equal_approx(gun.view._shown.muzzle().position))))
 	gun.switch_to(0)
 	for f in int(gun.swap_time * 60.0) + 4:
 		await physics_frame
@@ -1995,6 +2007,32 @@ func _weapon_list_checks(player) -> void:
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
 	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
 	_check("weapons: online, a weapon past the list is refused, the last one isn't", past.is_empty() and last.size() == 10, [past.size(), last.size()])
+	# The shotgun's model racks its pump after a shot, and it comes back forward.
+	var sg = W.def(W.slot_of(&"shotgun")).hands_model.instantiate()
+	root.add_child(sg)
+	var pump: Node3D = sg.get_node("Pump")
+	var rest_z := pump.position.z
+	sg.fired()
+	sg.show_state(0.2, 0.0, false)
+	var racked := pump.position.z - rest_z
+	sg.show_state(1.0, 0.0, false)
+	_check("weapons: the shotgun's pump slides back after a shot and returns", racked > 0.05 and is_equal_approx(pump.position.z, rest_z), [racked, pump.position.z, rest_z])
+	sg.queue_free()
+	# Each gun's own "in loadout" switch: off while holding it, you swap to the first one you
+	# still carry; saved tuning from the old Loadout switches lands on it.
+	var rifle_off_ok := false
+	lab.set_value("Weapon", "in_loadout", false)
+	rifle_off_ok = gun.weapon != 0 and not gun.loadout().has(0) and gun.loadout().size() > 0 and gun.weapon == gun.loadout()[0]
+	lab.set_value("Weapon", "in_loadout", null)
+	var back: bool = gun.loadout().has(0) and gun.stats_of(0).in_loadout
+	gun.switch_to(0)
+	for f in int(gun.swap_time * 60.0) + 4:
+		await physics_frame
+	var old_keys: Dictionary = lab._moved({"Loadout": {"shotgun_enabled": false, "rail_enabled": true, "swap_time": 0.2}})
+	var migrated: bool = old_keys.get("Shotgun", {}).get("in_loadout") == false and old_keys.get("Rail", {}).get("in_loadout") == true \
+		and old_keys.get("Loadout", {}) == {"swap_time": 0.2}
+	_check("weapons: a gun's in-loadout switch drops it (holding it: the first one you carry comes up); old saved switches migrate",
+		rifle_off_ok and back and gun.weapon == 0 and migrated, [rifle_off_ok, back, gun.weapon, old_keys])
 
 
 # The shared item system (Item / Items): what every item gets without its own code.
@@ -3851,7 +3889,7 @@ func _sword_checks(player) -> void:
 	g.switch_to(SWORD)
 	await _frames(int(g.swap_time * 60.0) + 6)
 	await process_frame
-	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.model.visible and sw._pivot.visible and g.stats == g.blade_stats)
+	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.stats == g.blade_stats)
 	var hud = get_first_node_in_group("hud")
 	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
 	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)
@@ -4082,7 +4120,7 @@ func _sword_checks(player) -> void:
 	sw.enabled = true
 	await process_frame
 	await process_frame   # process_frame fires before the nodes' _process: wait one more
-	_check("rifle back: gun model shows, blade hides", g.model.visible and not sw._pivot.visible)
+	_check("rifle back: gun model shows, blade hides", g.view.visible and not sw._pivot.visible)
 	tgt.queue_free()
 	pad.queue_free()
 	if is_instance_valid(proj):
