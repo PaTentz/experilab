@@ -26,7 +26,7 @@ var snub_t := 0.0               ## you said no: it leaves you alone this long
 var grab_slot := 0
 var talking := false
 
-var _agent: NavigationAgent3D
+var _nav := NavPath.new()   ## the way round benches, trees and the pond (flat distances, like the enemies)
 var _bark: Label3D
 var _bark_t := 0.0
 var _bark_cd := 0.0
@@ -37,6 +37,7 @@ var _wander_to := Vector3.ZERO
 var _seated := false
 var _still_t := 0.0             ## how long you've been near and slow (it grabs after a moment)
 var _zig := 0.0
+var _blocked_t := 0.0
 var _col: CollisionShape3D
 
 const HEIGHT := 0.55
@@ -55,12 +56,6 @@ func _ready() -> void:
 	_col.shape = cap
 	_col.position.y = HEIGHT * 0.5
 	add_child(_col)
-	_agent = NavigationAgent3D.new()
-	_agent.path_desired_distance = 0.6
-	_agent.target_desired_distance = 0.4
-	_agent.radius = 0.25
-	_agent.height = HEIGHT
-	add_child(_agent)
 	_bark = Label3D.new()
 	_bark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bark.fixed_size = true
@@ -105,6 +100,10 @@ func _physics_process(delta: float) -> void:
 		"grab":
 			_hold_on(delta)
 			return
+	if park.in_pond(global_position):   # in the pond: climbs out the nearest side, giggling
+		global_position = park.clamp_in(global_position) * Vector3(1, 0, 1) + Vector3.UP * 0.05
+		velocity = Vector3.ZERO
+		cue.emit(&"giggle")
 	var player: Node3D = park.player
 	if player == null:
 		return
@@ -249,12 +248,7 @@ func _leave_spot() -> void:
 
 
 func _walk_to(target: Vector3, speed: float, delta: float) -> void:
-	var next := target
-	if park.nav_ready():
-		if _agent.target_position.distance_to(target) > 0.5:
-			_agent.target_position = target
-		if not _agent.is_navigation_finished():
-			next = _agent.get_next_path_position()
+	var next := _nav.next(self, target, delta) if park.nav_ready() else target
 	var dir := next - global_position
 	dir.y = 0.0
 	var dist := dir.length()
@@ -264,6 +258,15 @@ func _walk_to(target: Vector3, speed: float, delta: float) -> void:
 	velocity.x = move_toward(velocity.x, want.x, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, want.z, 30.0 * delta)
 	_fall(delta)
+	# Blocked on a low edge (the gazebo floor, a kerb) while trying to walk: a little hop.
+	var got := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	if is_on_floor() and want.length() > 0.5 and got < want.length() * 0.25:
+		_blocked_t += delta
+		if _blocked_t > 0.35:
+			_blocked_t = 0.0
+			velocity.y = 4.2
+	else:
+		_blocked_t = 0.0
 	move_and_slide()
 	var hv := Vector2(velocity.x, velocity.z)
 	if hv.length() > 0.3:
@@ -311,6 +314,7 @@ func start_grab(slot: int) -> void:
 	look.pose = "grab"
 	_still_t = 0.0
 	cue.emit(&"giggle")
+	_usable(false)   # on your legs: no "talk" prompt (it's busy)
 
 
 func _hold_on(_delta: float) -> void:
@@ -326,6 +330,7 @@ func _hold_on(_delta: float) -> void:
 ## Kicked off (you jumped or dashed): flung away, giggling, no grabbing for a moment.
 func kicked(from: Vector3) -> void:
 	state = "follow"
+	_usable(true)
 	_col.disabled = false
 	_kick_t = park.kick_time
 	_still_t = 0.0
@@ -343,6 +348,7 @@ func kicked(from: Vector3) -> void:
 func release() -> void:
 	if state == "grab":
 		_col.disabled = false
+		_usable(true)
 		global_position += Vector3(randf_range(-1, 1), 0.05, randf_range(-1, 1))
 	state = "go"
 	noticed = false
@@ -387,6 +393,8 @@ func pop() -> void:
 	state = "popped"
 	_pop_t = park.pop_time
 	visible = false
+	remove_from_group("hittable")   # gone: nothing lands on it, no prompt
+	_usable(false)
 	_col.disabled = true
 	noticed = false
 	mind.last = "hit"
@@ -400,6 +408,8 @@ func _come_back() -> void:
 	visible = true
 	_col.disabled = false
 	state = "go"
+	add_to_group("hittable")
+	_usable(true)
 	Fx.impact(global_position + Vector3.UP * 0.3, Color(0.4, 1.0, 0.5), 1.2)
 	cue.emit(&"giggle")
 
@@ -478,3 +488,11 @@ func _heart() -> void:
 
 func heart() -> void:
 	_heart()
+
+
+## In or out of the things E can use (not while it's gone or hanging on your legs).
+func _usable(on: bool) -> void:
+	if on:
+		add_to_group("interactables")
+	else:
+		remove_from_group("interactables")

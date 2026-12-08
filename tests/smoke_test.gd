@@ -5454,6 +5454,111 @@ func _park_checks() -> void:
 	var gone: bool = target.state == "popped" and not target.visible and target.mind.last == "hit"
 	await _frames(30)
 	_check("park: a shot finds one; hit = it pops (gone), then comes back", hit.get("collider") == target and gone and target.visible and target.state != "popped", [hit.get("collider"), gone, target.state])
+	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
+	var near_one = leps[3]
+	for l in leps:
+		l.snub_t = 9999.0
+		l.noticed = false
+	near_one.release()
+	near_one.global_position = Vector3(20, 0, 118)
+	_put(player, Vector3(20, 0.05, 120))
+	await _frames(2)
+	_aim_at(player, near_one.interact_point())
+	await _frames(3)
+	var prompt_ok: bool = player.interactor.current == near_one and player.interactor.prompt().contains("talk")
+	park.pop_time = 999.0
+	near_one.pop()
+	await _frames(3)
+	_check("park: E prompt says talk when you look at one; none once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
+		and not near_one.is_in_group("hittable"), [prompt_ok, player.interactor.current])
+	# Every real weapon pops one, looking down at it: rifle, punch, sword, explosive.
+	var popped := {}
+	var weapons := ["rifle", "punch", "sword", "blast"]
+	for w in weapons:
+		var t = null
+		for l in leps:
+			if l.state != "popped" and l.state != "grab" and l != near_one:
+				t = l
+				break
+		t.global_position = Vector3(-20, 0, 118)
+		t.velocity = Vector3.ZERO
+		var dist: float = {"rifle": 4.0, "punch": 1.2, "sword": 1.4, "blast": 3.0}[w]
+		_put(player, Vector3(-20, 0.05, 118 + dist))
+		await _frames(2)
+		t.global_position = Vector3(-20, 0, 118)
+		_aim_at(player, t.global_position + Vector3.UP * 0.3)
+		await _frames(2)
+		match w:
+			"rifle":
+				player.gun.switch_to(0)
+				await _frames(30)
+				t.global_position = Vector3(-20, 0, 118)   # it wandered off during the swap
+				await physics_frame
+				_aim_at(player, t.global_position + Vector3.UP * 0.3)
+				player.gun.shoot()
+			"punch":
+				player.melee.punch()
+			"sword":
+				player.gun.switch_to(3)
+				await _frames(30)
+				t.global_position = Vector3(-20, 0, 118)   # it wandered off during the swap
+				await physics_frame
+				_aim_at(player, t.global_position + Vector3.UP * 0.3)
+				player.sword.slash()
+			"blast":
+				player.throwables.blast(t.global_position, 1.0, false)
+		for i in 40:
+			await physics_frame
+			if t.state == "popped":
+				break
+		popped[w] = t.state == "popped"
+		await _hitstop_over()
+	player.gun.switch_to(0)
+	_check("park: a real rifle shot, punch, sword cut and explosive each pop one (aimed down at it)", popped.values().all(func(v): return v), popped)
+	# A chase round the park (past the gazebo, benches, the hill and the pond): nobody gets
+	# stuck on anything, nobody ends up in the pond or outside the park.
+	while not park.level.nav_ready:
+		await physics_frame
+	park.pop_time = 0.1
+	for l in leps:   # the ones popped above come back now
+		l._pop_t = 0.0
+	await _frames(10)
+	park.grab_delay = 999.0
+	park.heat = 5.0
+	park.heat_fade = 99999.0
+	for l in leps:
+		l.snub_t = 0.0
+	var loop := [Vector3(-12, 0, 104), Vector3(-26, 0, 124), Vector3(-19, 0, 136), Vector3(-8, 0, 152), Vector3(31, 0, 150),
+		Vector3(19, 0, 128), Vector3(12, 0, 112), Vector3(12, 0, 95), Vector3(-12, 0, 104)]
+	var at: Vector3 = loop[0]
+	var leg := 0
+	var stuck_for := {}
+	var worst := 0
+	var last_at := {}
+	for frame in 60 * 25:
+		var to: Vector3 = loop[(leg + 1) % loop.size()] - at
+		if to.length() < 0.2:
+			leg = (leg + 1) % loop.size()
+		else:
+			at += to.normalized() * minf(4.5 / 60.0, to.length())
+		player.global_position = at + Vector3.UP * (park.ground_y(at.x, at.z) + 0.05)
+		player.velocity = to.normalized() * 4.5
+		await physics_frame
+		if frame % 30 == 0:
+			for l in leps:
+				var moved: float = l.global_position.distance_to(last_at.get(l, Vector3.INF))
+				last_at[l] = l.global_position
+				if l.state == "follow" and moved < 0.15 and l.global_position.distance_to(player.global_position) > 4.0:
+					stuck_for[l] = int(stuck_for.get(l, 0)) + 1
+					worst = maxi(worst, stuck_for[l])
+				else:
+					stuck_for[l] = 0
+	var lost := leps.filter(func(l) -> bool: return not park.inside(l.global_position) or park.in_pond(l.global_position) or l.global_position.y < -0.5)
+	var chasing := leps.filter(func(l) -> bool: return l.state == "follow")
+	var bold_chasers := chasing.filter(func(l) -> bool: return l.mind.kind == "bold")
+	var close := bold_chasers.filter(func(l) -> bool: return l.global_position.distance_to(player.global_position) < 15.0).size()
+	_check("park: a chase round the park (8+ after you): nobody stuck over 1.5 s, nobody in the pond or out, the bold ones keep up", chasing.size() >= 8 and bold_chasers.size() >= 4 and worst <= 3 and lost.is_empty() and close == bold_chasers.size(), [chasing.size(), bold_chasers.size(), worst, lost.size(), close])
+	park.heat = 0.0
 	Progress.npcs.erase("leprechauns")
 
 

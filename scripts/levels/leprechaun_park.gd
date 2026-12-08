@@ -921,8 +921,23 @@ func inside(p: Vector3) -> bool:
 	return AREA.has_point(Vector2(p.x, p.z))
 
 
+## A point inside the park, on dry land (out of the pond: pushed to its nearest side).
 func clamp_in(p: Vector3) -> Vector3:
-	return Vector3(clampf(p.x, AREA.position.x + 1.8, AREA.end.x - 1.8), p.y, clampf(p.z, AREA.position.y + 1.8, AREA.end.y - 1.8))
+	var q := Vector3(clampf(p.x, AREA.position.x + 1.8, AREA.end.x - 1.8), p.y, clampf(p.z, AREA.position.y + 1.8, AREA.end.y - 1.8))
+	var wet := POND.grow(1.0)
+	if wet.has_point(Vector2(q.x, q.z)):
+		var sides := [q.x - wet.position.x, wet.end.x - q.x, q.z - wet.position.y, wet.end.y - q.z]
+		match sides.find(sides.min()):
+			0: q.x = wet.position.x - 0.1
+			1: q.x = wet.end.x + 0.1
+			2: q.z = wet.position.y - 0.1
+			_: q.z = wet.end.y + 0.1
+	return q
+
+
+## In the pond (fell or hopped in)?
+func in_pond(p: Vector3) -> bool:
+	return p.y < -0.3 and POND.grow(0.2).has_point(Vector2(p.x, p.z))
 
 
 ## Where followers wait when you've left the park: spread along the inside of the arch.
