@@ -64,16 +64,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var wall_kick := 7.5   ## how hard jumping off a wall pushes you away from it (m/s)
 @export var wall_jump_up := 7.5   ## how high jumping off a wall sends you (upward speed in m/s)
 
-@export_group("Mantle")
-@export var mantle_enabled := true   ## climb up ledges you can almost reach by moving into them
-@export var mantle_reach := 1.6           ## the highest ledge you can climb, in metres from your feet
-@export var mantle_min_height := 0.25    ## ledges lower than this (metres) you just step or jump over instead of climbing
-@export var mantle_time := 0.24   ## how long a climb takes, in seconds
-@export var mantle_exit_speed := 7.0     ## the forward speed (m/s) you have at least when you come over the top
-@export var mantle_feel := true          ## climbing has a camera nod and roll, the gun dips out of the way, and a grab sound (off: just a small dip)
-@export var mantle_nod_deg := 7.0        ## how far the camera looks down as you grab the ledge, in degrees
-@export var mantle_roll_deg := 6.0       ## how far the camera rolls during a climb, in degrees (alternating sides, like hand over hand)
-
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
@@ -113,6 +103,7 @@ var items: Items   ## built in _ready: your belts (G throws an explosive, X drin
 var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
 var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
 var slam: Slam
+var mantle: Mantle
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
@@ -135,7 +126,6 @@ var wallrunning := false
 var wall_normal := Vector3.ZERO
 var sprinting := false
 var last_wall_normal := Vector3.ZERO   ## wall found by this frame's probes (debug overlays)
-var mantling := false
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var health := 100.0
 
@@ -148,7 +138,6 @@ var _coyote := 0.0
 var _jump_buffer := 0.0
 var _air_jump_ready := false   ## the jump you haven't used since you left the ground
 var _double_ready := false     ## the double jump, refilled on the ground or a wall
-var mantle_side := 1.0         ## which side the climb rolls toward (flips every mantle)
 signal air_jumped
 signal double_jumped
 signal mantled                 ## grabbed a ledge and started climbing
@@ -161,12 +150,6 @@ var _ground_time := 0.0
 var _wallrun_time := 0.0
 var _wallrun_cd := 0.0
 var _since_hurt := 99.0
-var _mantle_t := 0.0
-var _mantle_cd := 0.0
-var _mantle_from := Vector3.ZERO
-var _mantle_to := Vector3.ZERO
-var _mantle_dir := Vector3.ZERO
-var _mantle_speed_in := 0.0
 
 
 func _enter_tree() -> void:
@@ -205,6 +188,7 @@ func _ready() -> void:
 	add_child(abilities)
 	dash = abilities.get_ability(&"dash") as Dash
 	slam = abilities.get_ability(&"slam") as Slam
+	mantle = abilities.get_ability(&"mantle") as Mantle
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -268,11 +252,12 @@ func _physics_process(delta: float) -> void:
 		_on_land()
 		hvel = Vector3(velocity.x, 0.0, velocity.z)
 
-	if mantling:
-		_mantle_move(delta)
+	var stepper := abilities.step_owner()
+	if stepper != null:   # (climbing a ledge)
+		stepper.step(delta)
 		return
-	abilities.start(Ability.Phase.EARLY, on_floor, hvel, wish)   # (the slam)
-	if not on_floor and not abilities.any_active() and _try_mantle(wish):
+	abilities.start(Ability.Phase.EARLY, on_floor, hvel, wish)   # (the slam, then a ledge climb)
+	if abilities.step_owner() != null:   # (a climb just started)
 		return
 
 	_update_sprint(input, delta)
@@ -329,14 +314,13 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer = jump_buffer_time
 	if _jump_rising:
-		if velocity.y <= 0.0 or abilities.stops_jumps() or mantling:
+		if velocity.y <= 0.0 or abilities.stops_jumps():
 			_jump_rising = false
 		elif variable_jump and not Input.is_action_pressed("jump"):
 			velocity.y *= jump_cut
 			_jump_rising = false
 	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
 	_wallrun_cd = maxf(_wallrun_cd - delta, 0.0)
-	_mantle_cd = maxf(_mantle_cd - delta, 0.0)
 	_since_hurt += delta
 	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
@@ -457,7 +441,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vecto
 		_jump_buffer = 0.0
 		camera.punch_fov(4.0)
 		camera.add_trauma(0.15)
-	elif saved_air_jump and _air_jump_ready and not mantling and not abilities.stops_jumps():
+	elif saved_air_jump and _air_jump_ready and not abilities.stops_jumps():
 		# You never jumped since leaving the ground: that jump is still yours.
 		velocity.y = maxf(velocity.y, jump_velocity)
 		_air_jump_ready = false
@@ -465,7 +449,7 @@ func _handle_jump(hvel: Vector3, wall_n: Vector3, wish := Vector3.ZERO) -> Vecto
 		_jump_rising = Input.is_action_pressed("jump")
 		jumped.emit()
 		air_jumped.emit()
-	elif double_jump and _double_ready and not mantling and not abilities.stops_jumps():
+	elif double_jump and _double_ready and not abilities.stops_jumps():
 		# Second jump in the air: a fresh push up, and it turns you toward the keys you hold.
 		velocity.y = maxf(velocity.y, double_jump_velocity)
 		if wish != Vector3.ZERO:
@@ -566,7 +550,7 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 
 ## Called by enemy projectiles / attacks.
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
-	if invulnerable or mantling or health <= 0.0:
+	if invulnerable or abilities.untouchable() or health <= 0.0:
 		return
 	if abilities.evades(source):   # (a dash: a perfect dodge, or Souls rules' untouchable start)
 		return
@@ -605,66 +589,12 @@ func launch(v: Vector3) -> void:
 	end_slide()
 
 
-# ---------------------------------------------------------------- mantle
-
-## Airborne + pushing into a wall whose top is within reach -> climb onto it.
-func _try_mantle(wish: Vector3) -> bool:
-	if not mantle_enabled or _mantle_cd > 0.0 or wish == Vector3.ZERO or is_low():
-		return false
-	if not test_move(global_transform, wish * 0.4):
-		return false   # nothing in front
-	var pos := global_position
-	var probe := pos + wish * 0.75
-	var q := PhysicsRayQueryParameters3D.create(probe + Vector3.UP * (mantle_reach + 0.05), probe + Vector3.UP * mantle_min_height)
-	q.collision_mask = 1
-	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7:
-		return false
-	var ledge: Vector3 = hit["position"] + Vector3.UP * 0.03
-	# Room to rise straight up, then room to stand on the ledge.
-	if test_move(global_transform, Vector3.UP * (ledge.y - pos.y)):
-		return false
-	var up_xf := global_transform.translated(Vector3.UP * (ledge.y - pos.y))
-	if test_move(up_xf, Vector3(ledge.x - pos.x, 0.0, ledge.z - pos.z)):
-		return false
-	_mantle_from = pos
-	_mantle_to = ledge
-	_mantle_t = 0.0
-	_mantle_dir = wish
-	_mantle_speed_in = Vector2(velocity.x, velocity.z).length()
-	mantling = true
-	grapple.release()
-	velocity = Vector3.ZERO
-	wallrunning = false
-	camera.land_impulse(5.0)
-	mantle_side = -mantle_side
-	mantled.emit()
-	return true
-
-
-## 0..1 along the climb while mantling (camera and gun follow it), 0 otherwise.
-func mantle_phase() -> float:
-	return _mantle_t if mantling else 0.0
-
-
-## Scripted climb: mostly up first, then over the lip.
-func _mantle_move(delta: float) -> void:
-	_mantle_t = minf(_mantle_t + delta / mantle_time, 1.0)
-	var up_t := ease(clampf(_mantle_t / 0.7, 0.0, 1.0), 0.4)
-	var fwd_t := ease(clampf((_mantle_t - 0.4) / 0.6, 0.0, 1.0), 0.6)
-	var p := Vector3(lerpf(_mantle_from.x, _mantle_to.x, fwd_t),
-		lerpf(_mantle_from.y, _mantle_to.y, up_t),
-		lerpf(_mantle_from.z, _mantle_to.z, fwd_t))
-	global_position = p
-	if _mantle_t >= 1.0:
-		mantling = false
-		_mantle_cd = 0.3
-		velocity = _mantle_dir * maxf(_mantle_speed_in, mantle_exit_speed)
-		_was_on_floor = true
-
-
 # ---------------------------------------------------------------- API
+
+## (A move that set you down on a ledge) count as standing there this step: no landing.
+func mark_on_floor() -> void:
+	_was_on_floor = true
+
 
 ## Top speed for ordinary ground movement right now.
 func max_ground_speed() -> float:
@@ -696,7 +626,6 @@ func get_horizontal_speed() -> float:
 func respawn() -> void:
 	health = max_health
 	abilities.reset_all()
-	mantling = false
 	if items != null:
 		items.refill_all()
 	global_transform = _spawn

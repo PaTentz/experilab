@@ -8,6 +8,7 @@ extends Node
 const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/slam.gd"),
 	preload("res://scripts/abilities/dash.gd"),
+	preload("res://scripts/abilities/mantle.gd"),
 ]
 
 var player: Player
@@ -67,6 +68,21 @@ func faller() -> Ability:
 		if a.holds_fall():
 			return a
 	return null
+
+
+## The move running your whole step right now (null: none).
+func step_owner() -> Ability:
+	for a in _list:
+		if a.owns_step():
+			return a
+	return null
+
+
+func untouchable() -> bool:
+	for a in _list:
+		if a.untouchable():
+			return true
+	return false
 
 
 func stops_jumps() -> bool:

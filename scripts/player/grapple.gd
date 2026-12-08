@@ -209,7 +209,7 @@ func _physics_process(delta: float) -> void:
 
 ## Shoot the hook at what's under the crosshair (or a miss that flies out and back).
 func fire() -> bool:
-	if not enabled or state != IDLE or _cd > 0.0 or _player.mantling:
+	if not enabled or state != IDLE or _cd > 0.0 or _player.mantle.active():
 		return false
 	var hit := _find_target()
 	var cam := _player.camera.global_transform

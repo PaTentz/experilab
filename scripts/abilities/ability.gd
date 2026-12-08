@@ -61,6 +61,21 @@ func fall(_delta: float, hvel: Vector3) -> Vector3:
 	return hvel
 
 
+## While true it runs your whole step itself (step), instead of everything else: the player
+## skips moving, jumping and starting other moves (a ledge climb).
+func owns_step() -> bool:
+	return false
+
+
+func step(_delta: float) -> void:
+	pass
+
+
+## While true nothing can hurt you (checked before any dodge: no dodge fires).
+func untouchable() -> bool:
+	return false
+
+
 ## While true: no air jumps, and a rising jump can't be cut short.
 func stops_jumps() -> bool:
 	return false

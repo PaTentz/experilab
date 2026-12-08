@@ -673,6 +673,14 @@ const MOVED := {
 	"Player/slam_damage": "Slam/slam_damage",
 	"Player/slam_slide_ratio": "Slam/slam_slide_ratio",
 	"Player/slam_slide_max": "Slam/slam_slide_max",
+	"Player/mantle_enabled": "Mantle/mantle_enabled",
+	"Player/mantle_reach": "Mantle/mantle_reach",
+	"Player/mantle_min_height": "Mantle/mantle_min_height",
+	"Player/mantle_time": "Mantle/mantle_time",
+	"Player/mantle_exit_speed": "Mantle/mantle_exit_speed",
+	"Player/mantle_feel": "Mantle/mantle_feel",
+	"Player/mantle_nod_deg": "Mantle/mantle_nod_deg",
+	"Player/mantle_roll_deg": "Mantle/mantle_roll_deg",
 }
 
 

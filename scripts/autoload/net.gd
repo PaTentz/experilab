@@ -567,7 +567,7 @@ static func player_flags(p: Player) -> Array:
 		g |= RemotePlayer.G_GUARD
 	if p.sprinting:
 		g |= RemotePlayer.G_SPRINT
-	if p.mantling:
+	if p.mantle.active():
 		g |= RemotePlayer.G_MANTLE
 	if p.health <= 0.0:
 		g |= RemotePlayer.G_DOWN

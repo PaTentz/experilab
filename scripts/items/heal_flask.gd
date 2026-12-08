@@ -30,7 +30,7 @@ func _allowed() -> bool:
 
 
 func _ready_to_use() -> bool:
-	return player.health < player.max_health and not player.is_dashing() and not player.mantling
+	return player.health < player.max_health and not player.is_dashing() and not player.mantle.active()
 
 
 func _finish() -> void:

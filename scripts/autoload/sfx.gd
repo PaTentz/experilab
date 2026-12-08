@@ -384,7 +384,7 @@ func _bind() -> void:
 	player.double_jumped.connect(func() -> void: play("jump", null, 0.8, 1.45))
 	player.dashed.connect(func() -> void: play("dash"))
 	player.mantled.connect(func() -> void:
-		if player.mantle_feel:
+		if player.mantle.mantle_feel:
 			play("mantle"))
 	player.perfect_dodged.connect(func() -> void: play("perfect_dodge"))
 	player.landed.connect(func(fall: float) -> void:
