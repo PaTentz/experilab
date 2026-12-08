@@ -1044,6 +1044,13 @@ func _run_checks(main, player) -> void:
 	await _frames(1)
 	var hold_p: Vector3 = player.global_position
 	var hold_yaw: float = player.rotation.y
+	var go_lands := []   # a "landing" right at GO without a fall (you were standing all along)
+	var on_land := func(f: float) -> void:
+		if run.state == 2 and run.time < 0.3 and f < 0.5:
+			go_lands.append(f)
+	player.landed.connect(on_land)
+	player._was_on_floor = false   # (as a player freshly spawned into the fight: not stood anywhere yet, no fall)
+	player._air_vy = 0.0
 	for a: String in ["move_forward", "jump"]:   # (fire and the number keys need a captured mouse, which a headless run can't have: their parts are checked switched off instead)
 		Input.action_press(a)
 	await _frames(8)
@@ -1089,8 +1096,9 @@ func _run_checks(main, player) -> void:
 	run.stats.reset()   # (these test shots aren't the summary's)
 	run.stats.counting(true)
 	await _frames(20)
-	_check("run fight starts: GO lets you go", run.state == 2 and boss.active and not player.controls_locked \
-		and player.gun.process_mode == Node.PROCESS_MODE_INHERIT, [run.state, player.controls_locked, boss.active])
+	player.landed.disconnect(on_land)
+	_check("run fight starts: GO lets you go (no fake landing at GO)", run.state == 2 and boss.active and not player.controls_locked \
+		and player.gun.process_mode == Node.PROCESS_MODE_INHERIT and go_lands.is_empty(), [run.state, player.controls_locked, boss.active, go_lands])
 	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
 	await _frames(30)
 	_check("run clock ticks", run.time > 0.3, run.time)

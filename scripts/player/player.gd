@@ -291,6 +291,7 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		move_and_slide()
+		_was_on_floor = is_on_floor()   # (else GO reads as a fresh landing)
 		return
 	var input :=Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := global_basis * Vector3(input.x, 0.0, input.y)
