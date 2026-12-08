@@ -5670,6 +5670,8 @@ func _park_checks() -> void:
 		l._leave_spot()
 		l.global_position = Vector3(-5.0 + float(i % 6) * 2.0, 0.05, 116.0 + float(i / 6) * 2.0)
 		l.velocity = Vector3.ZERO
+	var walk0: float = park.bold_speed
+	park.bold_speed = walk0 * 2.0   # home at 4.8 m/s (they rush at 5.4): same paths, half the wait
 	var home_t := {}
 	var t0 := Time.get_ticks_usec()
 	for f in 60 * 45:
@@ -5679,6 +5681,7 @@ func _park_checks() -> void:
 				home_t[l.mind.name] = snappedf(float(f) / 60.0, 0.1)
 		if home_t.size() == leps.size():
 			break
+	park.bold_speed = walk0
 	var not_home := leps.filter(func(l) -> bool: return not home_t.has(l.mind.name)).map(func(l) -> Array: return [l.mind.name, l.home["act"], l.state, l.global_position])
 	print("park walk home: ", home_t, " in ", (Time.get_ticks_usec() - t0) / 1000, " ms")
 	_check("park: every spot on the ground (none inside the hill); all 18 walk home from the middle and sit back down", sunk.is_empty() and not_home.is_empty(), [sunk, not_home])
@@ -5694,6 +5697,9 @@ func _park_checks() -> void:
 	_put(player, Vector3(0.7, 0.05, 122))
 	await _frames(2)
 	var b_said := ""
+	var gap0: float = park.bark_gap
+	park.bark_gap = 0.0
+	ca._bark_cd = 0.0
 	for f in 60 * 40:
 		await physics_frame
 		for l in [ca, cb]:
@@ -5701,11 +5707,13 @@ func _park_checks() -> void:
 			l.noticed = false
 		cb._bark_cd = 99.0
 		park._event_cd["b_splat"] = park._t
-		if ca._bark_cd > 1.0 and not ca._bark.visible:
+		if ca._bark.visible:   # said its line (a chat opener or a line of its own): next try at once
+			ca.hide_line()
 			ca._bark_cd = 0.0
 		if cb._bark.visible:
 			b_said = cb._bark.text
 			break
+	park.bark_gap = gap0
 	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
 	Progress.npcs.erase("leprechauns")
 
