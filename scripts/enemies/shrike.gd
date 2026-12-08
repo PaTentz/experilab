@@ -258,7 +258,7 @@ func _listen(p: Player) -> void:
 
 # ---------------------------------------------------------------- the loop
 
-func _physics_process(delta: float) -> void:
+func _tick(delta: float) -> void:
 	if health.is_dead:
 		_death_anim(delta)
 		return
@@ -281,7 +281,7 @@ func _physics_process(delta: float) -> void:
 		_hsm.update(0.0)
 		_animate(delta)
 		return
-	super._physics_process(delta)
+	super(delta)
 	if _leaping and is_on_floor() and _leap_land_t <= 0.0:
 		_leaping = false
 		Sfx.play("land", global_position, 0.6, 0.9)
@@ -1237,7 +1237,7 @@ func _spawn_echo() -> void:
 
 # ---------------------------------------------------------------- damage
 
-func take_hit(amount: float, at: Vector3) -> HitResult:
+func _hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
@@ -1264,15 +1264,15 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	return r
 
 
-func take_punch(amount: float, at: Vector3) -> HitResult:
+func _punch(amount: float, at: Vector3) -> HitResult:
 	return take_hit(amount, at)
 
 
-func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+func _hook_punch(amount: float, at: Vector3) -> HitResult:
 	return take_hit(amount, at)
 
 
-func take_parry_hit(amount: float, at: Vector3, _kind := 1) -> HitResult:
+func _parry_hit(amount: float, at: Vector3, _kind := 1) -> HitResult:
 	return take_hit(amount, at)
 
 

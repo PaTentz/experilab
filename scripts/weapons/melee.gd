@@ -119,13 +119,7 @@ func _sweep() -> void:
 				dmg *= hook.hook_punch_mult
 				hook.consume_hook_punch()
 			# Bosses that care (the Duelist) can tell a punch from a bullet.
-			var result: HitResult
-			if hooked and t.has_method("take_hook_punch"):
-				result = t.call("take_hook_punch", dmg, Combat.center(t))
-			elif t.has_method("take_punch"):
-				result = t.call("take_punch", dmg, Combat.center(t))
-			else:
-				result = t.call("take_hit", dmg, Combat.center(t))
+			var result := Combat.strike(t, &"hook" if hooked else &"punch", dmg, Combat.center(t))
 			if hooked:
 				Fx.hitstop(0.12)
 				Fx.shake(0.6)

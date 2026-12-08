@@ -55,8 +55,12 @@ enum Msg {
 	FWD_IN,   # host -> peer: [from, message]: passed on from them
 	FIGHT,    # [what, ...]: boss doors, invites, who's in (NetFights)
 	BOSS,     # the fight's runner -> everyone (unreliable): [place, clock, run state, countdown left, numbers] (BossBase.net_state)
-	BOSS_HIT, # -> the fight's runner: [place, damage, where]: your hit on their boss
+	BOSS_HIT, # -> the fight's runner: [place, kind, damage, where, extra, weapon]: your hit on their boss
 	FOE_HURT, # the place's runner -> one player: [damage, push direction, what, shove]: an enemy or boss hit you
+	LOOK_NEW,  # the runner -> the fight: a part of the boss's look made just now (NetLook)
+	LOOK_GONE, # the runner -> the fight: that part is gone
+	LOOK_ASK,  # a copy -> the runner: send me every part made so far
+	PROP_HIT,  # -> the runner: [place, key, part id, kind, damage, where, extra, weapon]: your hit on one of its props
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -388,12 +392,57 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.BOSS:
 			if from == authority() and not runs_here() and m.size() >= 7 and m[1] is int and int(m[1]) == place():
 				_take_boss(m)
-		Msg.BOSS_HIT:
-			if runs_here() and names.has(from) and m.size() >= 4 and m[1] is int and int(m[1]) == place() and (m[2] is float or m[2] is int) and m[3] is Vector3:
+		Msg.BOSS_HIT:   # [place, kind (hit/punch/hook/parry), damage, where, extra, their weapon]
+			if runs_here() and names.has(from) and m.size() >= 7 and m[1] is int and int(m[1]) == place() and m[2] is String \
+					and (m[3] is float or m[3] is int) and m[4] is Vector3 and m[5] is int and m[6] is String and is_finite(float(m[3])):
 				var b := get_tree().get_first_node_in_group("boss") as BossBase
-				if b != null and not b.net_copy and is_finite(float(m[2])):
+				if b != null and not b.net_copy:
 					boss_hits_applied += 1
-					b.take_hit(clampf(float(m[2]), 0.0, 2000.0), m[3])
+					b.hit_by = _stand_in_of(from)
+					b.hit_tool = String(m[6]).left(20)
+					var amount := clampf(float(m[3]), 0.0, 2000.0)
+					match String(m[2]):
+						"punch":
+							b.take_punch(amount, m[4])
+						"hook":
+							b.take_hook_punch(amount, m[4])
+						"parry":
+							b.take_parry_hit(amount, m[4], clampi(int(m[5]), 0, 9))
+						_:
+							b.take_hit(amount, m[4])
+					if is_instance_valid(b):
+						b.hit_by = null
+						b.hit_tool = ""
+		Msg.PROP_HIT:   # [place, key, part id, kind, damage, where, extra, weapon]
+			if runs_here() and names.has(from) and m.size() >= 9 and m[1] is int and int(m[1]) == place() and m[3] is int and m[4] is String \
+					and (m[5] is float or m[5] is int) and m[6] is Vector3 and m[7] is int and m[8] is String and is_finite(float(m[5])):
+				var lk := _look_of(m[2])
+				if lk != null and not lk.copy and lk.props.has(int(m[3])):
+					var t: Variant = lk.nodes[int(m[3])]
+					var b := get_tree().get_first_node_in_group("boss") as BossBase
+					if t != null and is_instance_valid(t) and b != null:
+						b.hit_by = _stand_in_of(from)
+						b.hit_tool = String(m[8]).left(20)
+						Combat.strike(t, StringName(String(m[4]).left(8)), clampf(float(m[5]), 0.0, 2000.0), m[6], clampi(int(m[7]), 0, 9))
+						if is_instance_valid(b):
+							b.hit_by = null
+							b.hit_tool = ""
+		Msg.LOOK_NEW:   # the runner -> the fight: [place, key, part id, how to build it]
+			if from == authority() and not runs_here() and m.size() >= 5 and m[1] is int and int(m[1]) == place() and m[3] is int and m[4] is Dictionary:
+				var lk := _look_of(m[2])
+				if lk != null:
+					lk.make(int(m[3]), m[4])
+		Msg.LOOK_GONE:  # [place, key, part id]
+			if from == authority() and not runs_here() and m.size() >= 4 and m[1] is int and int(m[1]) == place() and m[3] is int:
+				var lk := _look_of(m[2])
+				if lk != null:
+					lk.drop(int(m[3]))
+		Msg.LOOK_ASK:   # a copy just came: [place, key]: every part made so far, to them
+			if runs_here() and names.has(from) and m.size() >= 3 and m[1] is int and int(m[1]) == place():
+				var lk := _look_of(m[2])
+				if lk != null and not lk.copy:
+					for id: int in lk.specs:
+						send_to(from, [Msg.LOOK_NEW, place(), m[2], id, lk.specs[id]])
 
 ## A player's update or move: the host passes it on to everyone else. Returns whose it is
 ## (0 = not to be used here).
@@ -701,25 +750,48 @@ var fights_won := 0           ## (tests) bosses beaten here in a fight together
 var _next_boss := 0
 
 
-## Your hit on a copy of the boss: to the fight's runner.
-func hit_boss(amount: float, at: Vector3) -> void:
+## Your hit on a copy of the boss: to the fight's runner, who takes it the same way
+## (kind: hit, punch, hook, parry; extra: a parried shot's strength; tool: your weapon).
+func hit_boss(kind: String, amount: float, at: Vector3, extra := 0, tool := "other") -> void:
 	if online() and not runs_here():
-		send_to(authority(), [Msg.BOSS_HIT, place(), amount, at])
+		send_to(authority(), [Msg.BOSS_HIT, place(), kind, amount, at, extra, tool])
 
 
-## Runner: the boss and the fight's clock for everyone in the fight.
+## Your hit on a copy of one of a boss's props (a blob, a drone): to the runner, who takes it.
+func hit_prop(key: String, id: int, kind: String, amount: float, at: Vector3, extra := 0, tool := "") -> void:
+	if online() and not runs_here():
+		if tool == "":
+			tool = BossBase.tool_of(Players.local())
+		send_to(authority(), [Msg.PROP_HIT, place(), key, id, kind, amount, at, extra, tool])
+
+
+## Runner: the boss, its look and the fight's clock for everyone in the fight.
 func _send_boss() -> void:
-	if not fights.in_fight() or names.size() < 2:
+	if not fights.in_fight():
 		return
 	var b := get_tree().get_first_node_in_group("boss") as BossBase
 	var run := get_tree().get_first_node_in_group("run")
 	if b == null or b.net_copy or run == null:
 		return
+	var lk := b.look
+	if lk != null and names.size() >= 2:   # parts made or gone: at once, reliably
+		for p: Array in lk.flush_new():
+			send_all([Msg.LOOK_NEW, place(), "boss", p[0], p[1]])
+		for id: int in lk.gone_parts:
+			send_all([Msg.LOOK_GONE, place(), "boss", id])
+	if lk != null:
+		lk.gone_parts.clear()
+	if names.size() < 2:
+		return
 	var now := Time.get_ticks_msec()
 	if now < _next_boss:
 		return
 	_next_boss = now + int(1000.0 / BOSS_RATE)
-	send_all([Msg.BOSS, place(), NetTracks.now(), int(run.get("state")), float(run.get("warmup_left")), float(run.get("time")), b.net_state()], false)
+	send_all([Msg.BOSS, place(), NetTracks.now(), int(run.get("state")), float(run.get("warmup_left")), float(run.get("time")), b.net_state(),
+		lk.pack() if lk != null else PackedFloat32Array(), lk.pack_props() if lk != null else []], false)
+
+
+var _asked_look := 0   ## (copy) the fight we asked the runner's look parts for
 
 
 func _take_boss(m: Array) -> void:
@@ -734,6 +806,34 @@ func _take_boss(m: Array) -> void:
 	for i in range(4, a.size()):
 		frame.append(a[i])
 	tracks.file("boss", &"boss", frame)
+	var lk := _look_of("boss")
+	if lk != null and lk.copy:
+		if m.size() >= 8 and m[7] is PackedFloat32Array:
+			lk.take(m[7])
+		if m.size() >= 9 and m[8] is Array:
+			lk.take_props(m[8])
+		if _asked_look != place():   # just came in: what was made before we were here
+			_asked_look = place()
+			send_to(authority(), [Msg.LOOK_ASK, place(), "boss"])
+
+
+## The look of something here by its key ("boss"; enemies later).
+func _look_of(key: Variant) -> NetLook:
+	if key is String and key == "boss":
+		var b := get_tree().get_first_node_in_group("boss") as BossBase
+		return b.look if b != null else null
+	return null
+
+
+## Host and runner: the stand-in of a friend (what enemies and bosses chase and hit).
+func _stand_in_of(peer: int) -> Node3D:
+	var r: Variant = remotes.get(peer)
+	if r == null or not is_instance_valid(r):
+		return null
+	for c: Node in (r as Node).get_children():
+		if c is FriendTarget and not c.is_queued_for_deletion():
+			return c
+	return null
 
 
 ## Copy: the boss where the runner had it a moment ago.

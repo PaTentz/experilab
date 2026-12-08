@@ -780,6 +780,9 @@ func _initialize() -> void:
 	if _want("park"):
 		await _park_checks()
 		_lap("park")
+	if _want("bosslook"):
+		await _boss_look_checks()
+		_lap("bosslook")
 	if _want("fightnet"):
 		await _net_fight_checks()
 		_lap("fightnet")
@@ -6997,7 +7000,7 @@ func _net_fight_checks() -> void:
 	b.net_copy = true
 	b.net_apply(frame)
 	var copied: bool = b.global_position.distance_to(spot) < 0.01 and absf(b.rotation.y - 1.2) < 0.01 \
-		and absf(b.health.health - b.health.max_health * 0.4) < 1.0 and s.size() > b.NET_BASE
+		and absf(b.health.health - b.health.max_health * 0.4) < 1.0 and s.size() >= b.NET_BASE
 	b.take_hit(50.0, b.global_position + Vector3.UP)
 	var not_counted: bool = absf(b.health.health - b.health.max_health * 0.4) < 1.0
 	b.net_copy = false
@@ -7028,3 +7031,231 @@ func _net_fight_checks() -> void:
 	players_s.remove_stand_in(dummy)
 	dummy.queue_free()
 	_check("fight together: the boss's shockwave hits a friend standing in it once; a copied ring hits nobody", ring_hits == 1, ring_hits)
+
+
+## Every boss, online: a copy fed only what goes over the wire (NetLook + net_state) looks
+## like the real one, part for part, through all its attacks. No code per boss: a new boss
+## is checked the moment it's added to this list.
+func _boss_look_checks() -> void:
+	var lab = root.get_node("Lab")
+	var look_s = load("res://scripts/net/net_look.gd")
+	for mode: int in [0, 2, 3, 4, 5, 8, 9, 10, 11]:
+		lab.set_value("Lab", "play_mode", mode)
+		await _frames(15)
+		var b = get_first_node_in_group("boss")
+		var player = get_first_node_in_group("player")
+		if b == null or player == null:
+			_check("online look: boss of mode %d is here" % mode, false)
+			continue
+		player.invulnerable = true
+		b.look = look_s.new(b, false)
+		b.look.start()
+		var c = load(b.scene_file_path).instantiate()
+		c.position = b.position
+		b.get_parent().add_child(c)
+		c.net_copy = true
+		c.collision_layer = 0
+		c.collision_mask = 0
+		c.look = look_s.new(c, true)
+		c.look.start()
+		_look_sync(b, c)   # (its things, like GLOOP's first blob, are sent: the copy may not have made them)
+		var same_start: bool = b.look.nodes.size() == c.look.nodes.size() and b.look.nodes.size() > 3
+		b.active = true
+		var made := 0
+		var attacks: Array = b.attack_names()
+		for a: StringName in attacks:
+			if not is_instance_valid(b) or b.health.is_dead:
+				break
+			b.force_attack(a)
+			for i in 45:
+				made += _look_sync(b, c)
+				await physics_frame
+		if mode == 0 and is_instance_valid(b):   # parts made mid-fight are built on the copy too, and go with the runner's
+			var own_part := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.7, 0.3, 1.9)
+			own_part.mesh = box
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.2, 0.9, 0.4)
+			own_part.material_override = mat
+			b.add_child(own_part)
+			own_part.position = Vector3(0, 3, 0)
+			b.look.begin()   # (as if in its update)
+			var loose := MeshInstance3D.new()
+			var ball := SphereMesh.new()
+			ball.radius = 0.9
+			loose.mesh = ball
+			current_scene.add_child(loose)
+			loose.global_position = b.global_position + Vector3(4, 1, 0)
+			b.look.end()
+			var stray := MeshInstance3D.new()   # not in its update: not its
+			current_scene.add_child(stray)
+			var sent: int = _look_sync(b, c)
+			var id_a: int = b.look._ids.get(own_part.get_instance_id(), 0)
+			var id_b: int = b.look._ids.get(loose.get_instance_id(), 0)
+			var ca = c.look.nodes[id_a] if id_a > 0 and id_a < c.look.nodes.size() else null
+			var cb = c.look.nodes[id_b] if id_b > 0 and id_b < c.look.nodes.size() else null
+			var built: bool = sent == 2 and ca != null and cb != null and ca.get_parent() == c and (ca.mesh as BoxMesh).size == box.size \
+				and (ca.material_override as StandardMaterial3D).albedo_color.is_equal_approx(mat.albedo_color) and is_equal_approx((cb.mesh as SphereMesh).radius, 0.9) \
+				and cb.global_position.distance_to(loose.global_position) < 0.01 and not b.look._ids.has(stray.get_instance_id())
+			var had_b: bool = cb != null
+			loose.queue_free()
+			stray.queue_free()
+			await physics_frame
+			_look_sync(b, c)
+			await physics_frame
+			var dropped: bool = had_b and not is_instance_valid(cb)
+			own_part.queue_free()
+			_check("online look: a part a boss makes mid-fight (its own, or put in the scene in its update) is built on the copy and goes with the runner's; others' aren't taken",
+				built and dropped, [sent, ca != null, had_b, dropped])
+		if mode == 4 and is_instance_valid(b):   # a hit on a copied blob: not taken there; the runner's blob takes it
+			var pid := -1
+			for id: int in c.look.props:
+				if is_instance_valid(c.look.nodes[id]) and id < b.look.nodes.size() and is_instance_valid(b.look.nodes[id]):
+					pid = id
+					break
+			var routed := false
+			var info: Array = [pid]
+			if pid > 0:
+				var cblob = c.look.nodes[pid]
+				var rblob = b.look.nodes[pid]
+				var chp: float = cblob.hp
+				var rhp: float = rblob.hp
+				load("res://scripts/combat/combat.gd").strike(cblob, &"hit", 5.0, cblob.global_position)
+				var copy_kept: bool = cblob.hp == chp and rblob.hp == rhp
+				var net = root.get_node("Net")
+				var was: Array = [net.state, net.names.duplicate()]
+				net.state = net.State.HOSTING
+				net.names = {net._my_id(): "Me", 5: "Pal"}
+				net._on_received(5, [net.Msg.PROP_HIT, net.place(), "boss", pid, "hit", 5.0, rblob.global_position, 0, "rifle"])
+				var taken: bool = rblob.hp < rhp - 4.0 and cblob.hp == chp
+				net.state = was[0]
+				net.names = was[1]
+				routed = copy_kept and taken
+				info = [pid, copy_kept, taken, rhp, rblob.hp]
+			_check("online: a friend's hit on a copy of a boss's thing (GLOOP's blob) isn't taken there; the runner's takes it", routed, info)
+		if mode == 3 and is_instance_valid(b):   # MOLTO's lava: heated tiles show the same on the copy
+			var lava_id := -1
+			for id: int in b.look.props:
+				if is_instance_valid(b.look.nodes[id]) and b.look.nodes[id].has_method("net_show"):
+					lava_id = id
+			var same := false
+			var lit := 0
+			if lava_id > 0 and is_instance_valid(c.look.nodes[lava_id]):
+				var lava = b.look.nodes[lava_id]
+				lava.heat([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1)], 0.3, 5.0)
+				lava.heat([Vector2i(5, 5), Vector2i(6, 5)], 5.0, 5.0)   # (still warning)
+				lava.mark_safe([Vector2i(9, 9)], 5.0)
+				for i in 30:
+					_look_sync(b, c)
+					await physics_frame
+				var va: Array = _shown(lava)
+				var vb: Array = _shown(c.look.nodes[lava_id])
+				same = va == vb
+				for k in range(0, va.size(), 2):
+					if va[k]:
+						lit += 1
+				lava.cool_all()
+				for i in 5:   # (it redraws in its own update)
+					_look_sync(b, c)
+					await physics_frame
+			_check("online: MOLTO's lava heats, warns and marks safe tiles the same on a friend's copy", same and lit >= 9, [lava_id, same, lit])
+		# Settle: the runner stops, everything goes once more, the copy catches up.
+		if is_instance_valid(b):
+			b.set_physics_process(false)
+			b.active = false
+			for id: int in b.look.props:   # its things run by themselves: they stop too
+				var pn = b.look.nodes[id]
+				if pn != null and is_instance_valid(pn):
+					pn.process_mode = Node.PROCESS_MODE_DISABLED
+			var full_props: Array = b.look.pack_props(true)
+			var full: PackedFloat32Array = b.look.pack(true)
+			_look_sync(b, c)
+			c.look.take(full)
+			c.look.take_props(full_props)
+		await _frames(40)
+		var compared := 0
+		var props_seen := 0
+		var shown_things := 0
+		var bad: Array = []
+		if is_instance_valid(b):
+			for id in range(1, b.look.nodes.size()):
+				var rn = b.look.nodes[id]
+				if rn == null or not is_instance_valid(rn):
+					continue
+				var cn = c.look.nodes[id] if id < c.look.nodes.size() else null
+				if cn == null or not is_instance_valid(cn):
+					if id >= c.look.nodes.size() or b.look.specs.has(id):
+						bad.append("missing %s" % rn.name)
+					continue
+				compared += 1
+				var e := _look_diff(look_s._read(rn), look_s._read(cn))
+				if e != "":
+					bad.append("%s %s" % [rn.name, e])
+				if b.look.props.has(id):   # one of its things (a blob, a drone): its own parts too
+					props_seen += 1
+					if not c.look.props.has(id):
+						bad.append("not a thing on the copy: %s" % rn.name)
+						continue
+					if rn.has_method("net_show"):   # it shows itself (MOLTO's lava): what's shown must match
+						var va: Array = _shown(rn)
+						var vb: Array = _shown(cn)
+						if va != vb:
+							bad.append("%s shows %d, its copy %d" % [rn.name, va.count(true), vb.count(true)])
+						shown_things += 1
+					var rl = b.look.props[id]
+					var cl = c.look.props[id]
+					if rl.nodes.size() != cl.nodes.size():
+						bad.append("%s has %d parts, its copy %d" % [rn.name, rl.nodes.size(), cl.nodes.size()])
+					for j in range(1, mini(rl.nodes.size(), cl.nodes.size())):
+						if rl.nodes[j] != null and cl.nodes[j] != null and is_instance_valid(rl.nodes[j]) and is_instance_valid(cl.nodes[j]):
+							var ej := _look_diff(look_s._read(rl.nodes[j]), look_s._read(cl.nodes[j]))
+							if ej != "":
+								bad.append("%s/%s %s" % [rn.name, rl.nodes[j].name, ej])
+		var hurt_none: bool = player.health >= player.max_health
+		_check("online look: %s's copy matches it part for part after all its attacks (%d attacks, %d parts, %d of them its own things (%d drawn by themselves), %d made mid-fight)" % [b.boss_name if is_instance_valid(b) else "?", attacks.size(), compared, props_seen, shown_things, made],
+			same_start and compared > 2 and bad.is_empty() and hurt_none, [same_start, b.look.nodes.size() if is_instance_valid(b) else -1, c.look.nodes.size(), bad.slice(0, 6), hurt_none])
+		player.invulnerable = false
+		c.queue_free()
+		if is_instance_valid(b):
+			b.set_physics_process(true)
+		await _frames(2)
+
+
+## Which of its pieces are showing, and with what material kind (in tree order).
+func _shown(n: Node) -> Array:
+	var out: Array = []
+	for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		out.append(c.visible)
+		var m = c.material_override
+		out.append(m.get_class() if m != null else "")
+	return out
+
+
+## Where two parts' numbers differ ("" = the same): [index] runner/copy.
+func _look_diff(x: PackedFloat32Array, y: PackedFloat32Array) -> String:
+	for k in mini(x.size(), y.size()):
+		var d := absf(x[k] - y[k])
+		if k >= 3 and k <= 5:
+			d = absf(angle_difference(x[k], y[k]))
+		if d > 0.05:
+			return "[%d] %.2f/%.2f" % [k, x[k], y[k]]
+	return ""
+
+
+## One update over the "wire": the runner's parts made/gone, what changed, where it is.
+func _look_sync(b, c) -> int:
+	var parts: Array = b.look.flush_new()
+	for p: Array in parts:
+		c.look.make(p[0], p[1])
+	for id: int in b.look.gone_parts:
+		c.look.drop(id)
+	b.look.gone_parts.clear()
+	c.look.take(b.look.pack())
+	c.look.take_props(b.look.pack_props())
+	var s: PackedFloat32Array = b.net_state()
+	var frame: Array = [0.0, Vector3(s[0], s[1], s[2]), s[3], 0.0]
+	for i in range(4, s.size()):
+		frame.append(s[i])
+	c.net_apply(frame)
+	return parts.size()

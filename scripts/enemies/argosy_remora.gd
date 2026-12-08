@@ -118,3 +118,15 @@ func die() -> void:
 	collision_layer = 0
 	Fx.kill_burst(global_position, Color(1.0, 0.55, 0.2))
 	queue_free()
+
+
+## Online: what the friends' games need to build their copy of this remora (NetLook props).
+func net_spawn() -> Dictionary:
+	return {}
+
+
+## Online: a friend's copy, built on their copy of ARGOSY. It sleeps there.
+static func net_make(o: Node3D, _d: Dictionary) -> Node3D:
+	var r := ArgosyRemora.new()
+	r.boss = o
+	return r

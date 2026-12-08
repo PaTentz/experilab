@@ -63,7 +63,7 @@ var _spiral_dir := 1.0
 var _ring_gap := 0.0
 var _ricochet_dir := Vector3.ZERO
 var _contact_cd := 0.0
-var _parry_hit := false
+var _by_parry := false
 var _armored_hits := 0
 var _hint_cd := 0.0
 
@@ -104,7 +104,7 @@ func shell_state() -> Array:
 	return [cracks, shell_cracks_needed]
 
 
-func _physics_process(delta: float) -> void:
+func _tick(delta: float) -> void:
 	super(delta)
 	if health.is_dead:
 		return
@@ -272,10 +272,10 @@ func get_weak_spot() -> Array:
 
 
 ## A parried projectile hit us: full damage, and it cracks the shell.
-func take_parry_hit(amount: float, at: Vector3, crack_value := 1) -> HitResult:
-	_parry_hit = true
+func _parry_hit(amount: float, at: Vector3, crack_value := 1) -> HitResult:
+	_by_parry = true
 	var r := take_hit(amount, at)
-	_parry_hit = false
+	_by_parry = false
 	if not r.killed and not stunned and not health.is_dead:
 		_crack(crack_value)
 	return r
@@ -285,7 +285,7 @@ func _damage_mult(at: Vector3, r: HitResult) -> float:
 	if stunned:   # shell open
 		r.crit = at.y - global_position.y >= CORE_LINE
 		return core_multiplier if r.crit else 1.0
-	if _parry_hit:
+	if _by_parry:
 		return 1.0
 	r.armored = true
 	_armored_hits += 1

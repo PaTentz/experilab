@@ -364,7 +364,7 @@ func _speed() -> float:
 
 # ---------------------------------------------------------------- the frame
 
-func _physics_process(delta: float) -> void:
+func _tick(delta: float) -> void:
 	if health.is_dead:
 		_death_fall(delta)
 		return
@@ -1238,7 +1238,7 @@ func _storm_tick(delta: float) -> void:
 
 ## Where a hit landed on it decides what it does: an open vent (slams are the big one), a fin
 ## (draws it in), its belly, or its hide (almost nothing).
-func take_hit(amount: float, at: Vector3) -> HitResult:
+func _hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
@@ -1287,18 +1287,18 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 var _melee_incoming := false
 
 
-func take_punch(amount: float, at: Vector3) -> HitResult:
+func _punch(amount: float, at: Vector3) -> HitResult:
 	_melee_incoming = true
 	var r := take_hit(amount, at)
 	_melee_incoming = false
 	return r
 
 
-func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+func _hook_punch(amount: float, at: Vector3) -> HitResult:
 	return take_punch(amount, at)
 
 
-func take_parry_hit(amount: float, at: Vector3, _cracks := 1) -> HitResult:
+func _parry_hit(amount: float, at: Vector3, _cracks := 1) -> HitResult:
 	return take_hit(amount, at)
 
 

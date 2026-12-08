@@ -111,3 +111,22 @@ static func live_zones() -> Array:
 	var now := Time.get_ticks_msec()
 	return _zones.filter(func(o: Dictionary) -> bool: return o["tick"] == tick or now < int(o["until"]))
 
+
+
+## Every weapon hits through here: kind is &"hit" (a shot), &"punch" (a punch or a cut),
+## &"hook" (a punch at the end of the grapple), &"parry" (a parried shot; extra = its
+## strength). Whatever the target answers to is used (a punch on something that only takes
+## hits is a hit). Online, a copy of something another game runs shows the hit and sends it
+## there (NetLook.hit_copy): new weapons and new enemies get that by calling this.
+static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1) -> HitResult:
+	if t is Node and (t as Node).has_meta(&"net_copy"):
+		return NetLook.hit_copy(t as Node, kind, amount, at, extra)
+	if kind == &"hook":
+		if t.has_method("take_hook_punch"):
+			return t.call("take_hook_punch", amount, at)
+		kind = &"punch"
+	if kind == &"punch" and t.has_method("take_punch"):
+		return t.call("take_punch", amount, at)
+	if kind == &"parry" and t.has_method("take_parry_hit"):
+		return t.call("take_parry_hit", amount, at, extra)
+	return t.call("take_hit", amount, at)

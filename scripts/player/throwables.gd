@@ -124,7 +124,7 @@ func blast(at: Vector3, power: float, batted: bool) -> int:
 		if d > r:
 			continue
 		var dmg := damage * power * lerpf(1.0, edge_damage, d / r)
-		var result: HitResult = t.call("take_hit", dmg, Combat.closest_point(t, at))
+		var result := Combat.strike(t, &"hit", dmg, Combat.closest_point(t, at))
 		hits += 1
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)

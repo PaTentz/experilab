@@ -171,3 +171,15 @@ func die() -> void:
 	Fx.kill_burst(global_position + Vector3.UP, Color(0.45, 0.95, 1.0), [Color(0.45, 0.95, 1.0), Color(0.8, 1.0, 1.0)])   # glass shards
 	Sfx.play("pop", global_position)
 	queue_free()
+
+
+## Online: what the friends' games need to build their copy of this echo (NetLook props).
+func net_spawn() -> Dictionary:
+	return {}
+
+
+## Online: a friend's copy, built on their copy of SHRIKE. It sleeps there.
+static func net_make(o: Node3D, _d: Dictionary) -> Node3D:
+	var e := ShrikeEcho.new()
+	e.boss = o
+	return e

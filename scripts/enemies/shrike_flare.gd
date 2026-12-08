@@ -94,3 +94,15 @@ func _burst() -> void:
 ## Is p lit up by this flare (burning or about to burst)?
 func lights(p: Vector3) -> bool:
 	return landed and p.distance_to(global_position) < (light_radius if burst else 5.0)
+
+
+## Online: what the friends' games need to build their copy of this flare (NetLook props).
+func net_spawn() -> Dictionary:
+	return {radius = radius}
+
+
+## Online: a friend's copy. It sleeps there; the runner's flare does the burning.
+static func net_make(_o: Node3D, d: Dictionary) -> Node3D:
+	var f := ShrikeFlare.new()
+	f.radius = clampf(float(d.get("radius", 3.5)), 0.5, 20.0)
+	return f

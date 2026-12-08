@@ -234,7 +234,7 @@ func glow_color() -> Color:
 
 # ---------------------------------------------------------------- frame
 
-func _physics_process(delta: float) -> void:
+func _tick(delta: float) -> void:
 	if health.is_dead:
 		_tick_looks(delta)
 		return
@@ -984,15 +984,10 @@ func _tool() -> String:
 		return "melee"
 	if parry_incoming:
 		return "parry"
-	var p := _player()
-	if p == null or p.gun == null:
-		return "other"
-	if p.gun.weapon == Gun.SWORD:
-		return "melee"
-	return Gun.WEAPON_NAMES[p.gun.weapon]
+	return hitter_tool()   # (online: a friend's hit names their weapon)
 
 
-func take_hit(amount: float, at: Vector3) -> HitResult:
+func _hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
@@ -1022,7 +1017,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 
 
 ## Cuts and punches (the sword and the fist call this): during a strike's flash, a counter.
-func take_punch(amount: float, at: Vector3) -> HitResult:
+func _punch(amount: float, at: Vector3) -> HitResult:
 	if health.is_dead:
 		return HitResult.new()
 	if stance == &"blade" and _counter_open and not stunned:
@@ -1033,12 +1028,12 @@ func take_punch(amount: float, at: Vector3) -> HitResult:
 	return r
 
 
-func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+func _hook_punch(amount: float, at: Vector3) -> HitResult:
 	return take_punch(amount, at)
 
 
 ## A parried shot coming back (a gold barrage shard breaks the plate it hits).
-func take_parry_hit(amount: float, at: Vector3, _cracks := 1) -> HitResult:
+func _parry_hit(amount: float, at: Vector3, _cracks := 1) -> HitResult:
 	parry_incoming = true
 	var r := take_hit(amount, at)
 	parry_incoming = false

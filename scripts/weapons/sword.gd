@@ -602,7 +602,7 @@ func _on_slammed(fall: float) -> void:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
-		var result: HitResult = t.call("take_punch", dmg, hit_at) if t.has_method("take_punch") else t.call("take_hit", dmg, hit_at)
+		var result := Combat.strike(t, &"punch", dmg, hit_at)
 		if result == null:
 			continue
 		_hits_this += 1
@@ -750,13 +750,7 @@ func _sweep(final := false) -> int:
 			if hv is HealthComponent and (hv as HealthComponent).max_health <= one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
 		# Bosses that care (the Duelist) treat a slash like a punch: counters, spin breaks, finishers.
-		var result: HitResult
-		if is_strike and t.has_method("take_hook_punch"):
-			result = t.call("take_hook_punch", dmg, at)
-		elif t.has_method("take_punch"):
-			result = t.call("take_punch", dmg, at)
-		else:
-			result = t.call("take_hit", dmg, at)
+		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at)
 		if is_strike:
 			player.grapple.consume_hook_punch()
 		if result == null:

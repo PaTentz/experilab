@@ -220,8 +220,8 @@ func _on_phase2() -> void:
 
 # ---------------------------------------------------------------- frame
 
-func _physics_process(delta: float) -> void:
-	super._physics_process(delta)
+func _tick(delta: float) -> void:
+	super(delta)
 	if health.is_dead:
 		return
 	_reflect_cd = maxf(_reflect_cd - delta, 0.0)
@@ -840,13 +840,13 @@ func _is_head(at: Vector3) -> bool:
 	return at.distance_to(_head.global_position) <= HEAD_R + 0.15
 
 
-func take_hit(amount: float, at: Vector3) -> HitResult:
+func _hit(amount: float, at: Vector3) -> HitResult:
 	if _spinning() and not health.is_dead:
 		var r := HitResult.new()
 		r.armored = true
 		_reflect(at)
 		return r
-	var res := super.take_hit(amount, at)
+	var res := super(amount, at)
 	if res.damage > 0.0 and not stunned:
 		if res.crit:
 			_add_posture(res.damage * posture_per_crit)
@@ -856,7 +856,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 
 
 ## The player's punch (Melee calls this instead of take_hit).
-func take_punch(amount: float, at: Vector3) -> HitResult:
+func _punch(amount: float, at: Vector3) -> HitResult:
 	if health.is_dead:
 		return HitResult.new()
 	if stunned:
@@ -871,7 +871,7 @@ func take_punch(amount: float, at: Vector3) -> HitResult:
 
 ## Hooked in and punched on arrival: a punch (counters, spin breaks, finishers all
 ## still work) that also slams its posture.
-func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+func _hook_punch(amount: float, at: Vector3) -> HitResult:
 	var was_stunned := stunned
 	var r := take_punch(amount, at)
 	if not was_stunned and not health.is_dead:
@@ -880,7 +880,7 @@ func take_hook_punch(amount: float, at: Vector3) -> HitResult:
 
 
 ## A parried dagger coming back.
-func take_parry_hit(amount: float, at: Vector3, _kind: int) -> HitResult:
+func _parry_hit(amount: float, at: Vector3, _kind := 1) -> HitResult:
 	var r := take_hit(amount, at)
 	_add_posture(posture_parry)
 	return r

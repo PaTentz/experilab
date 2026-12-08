@@ -121,7 +121,7 @@ func _attack_weights(_dist: float) -> Dictionary:
 	return w
 
 
-func _physics_process(delta: float) -> void:
+func _tick(delta: float) -> void:
 	super(delta)
 	if health.is_dead:
 		return

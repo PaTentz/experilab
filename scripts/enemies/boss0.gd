@@ -322,25 +322,3 @@ func _show_telegraph(on: bool, bright: bool) -> void:
 	_telegraph.global_transform = Transform3D(Basis.looking_at(_charge_dir, Vector3.UP), mid)
 	_telegraph.scale = Vector3(1.0, 1.0, charge_distance)
 	(_telegraph.material_override as StandardMaterial3D).albedo_color.a = 0.55 if bright else 0.25
-
-
-# ---------------------------------------------------------------- online (a copy, BossBase.net_apply)
-
-## [eye glow, eye size, eye stunned-yellow, charge line on, charge line bright, charge x, charge z]
-func net_extra() -> PackedFloat32Array:
-	return PackedFloat32Array([_eye_mat.emission_energy_multiplier, eye.scale.x, 1.0 if _eye_mat.albedo_color != _eye_albedo else 0.0,
-		1.0 if _telegraph.visible else 0.0, (_telegraph.material_override as StandardMaterial3D).albedo_color.a, _charge_dir.x, _charge_dir.z])
-
-
-func net_show(e: PackedFloat32Array) -> void:
-	if e.size() < 7:
-		return
-	_eye_mat.emission_energy_multiplier = e[0]
-	if not stunned:
-		eye.scale = Vector3.ONE * e[1]
-	_charge_dir = Vector3(e[5], 0.0, e[6])
-	if e[3] > 0.5 and _charge_dir.length() > 0.1:
-		_charge_dir = _charge_dir.normalized()
-		_show_telegraph(true, e[4] > 0.4)
-	else:
-		_telegraph.visible = false

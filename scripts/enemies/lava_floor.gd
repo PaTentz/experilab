@@ -183,10 +183,7 @@ func count(s: int) -> int:
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	_burn_cd = maxf(_burn_cd - delta, 0.0)
-	var pulse := 0.5 + 0.5 * sin(_clock * 14.0)
-	_warn_mat.emission_energy_multiplier = 0.6 + pulse * 1.6
-	_warn_mat.albedo_color.a = 0.6 + pulse * 0.35
-	_hot_mat.emission_energy_multiplier = 2.6 + sin(_clock * 3.0) * 0.6
+	_glow(_clock)
 	if _clock >= _beam_until:
 		for b in _beams:
 			b.visible = false
@@ -204,21 +201,74 @@ func _physics_process(delta: float) -> void:
 			Combat.zone_box(to_global(tile_center(Vector2i(i % grid, i / grid))) + Vector3.UP * floor_height * 0.5, Vector3(ts, floor_height, ts))
 		var safe := s == COOL and _clock < _safe_until[i]
 		_state[i] = s
-		var m := _tiles[i]
-		var show := s != COOL or safe
-		if m.visible != show:
-			m.visible = show
-		if show:
-			var want: Material = _hot_mat if s == HOT else (_warn_mat if s == WARN else _safe_mat)
-			if s != COOL and Look.lava_shader:
-				want = Look.lava_material()
-				m.set_instance_shader_parameter("heat", 1.0 if s == HOT else warn_progress(i))
-				m.set_instance_shader_parameter("rim", 1.0)
-			if m.material_override != want:
-				m.material_override = want
+		_draw(i, s, safe, warn_progress(i))
 	if newly_hot:
 		Sfx.play("sizzle")
 	_burn_player()
+
+
+## The warning and lava glow pulsing.
+func _glow(t: float) -> void:
+	var pulse := 0.5 + 0.5 * sin(t * 14.0)
+	_warn_mat.emission_energy_multiplier = 0.6 + pulse * 1.6
+	_warn_mat.albedo_color.a = 0.6 + pulse * 0.35
+	_hot_mat.emission_energy_multiplier = 2.6 + sin(t * 3.0) * 0.6
+
+
+## Tile i as it is now: cool (hidden, or blue while safe), warning (how far: 0..1) or lava.
+func _draw(i: int, s: int, safe: bool, progress: float) -> void:
+	var m := _tiles[i]
+	var show := s != COOL or safe
+	if m.visible != show:
+		m.visible = show
+	if show:
+		var want: Material = _hot_mat if s == HOT else (_warn_mat if s == WARN else _safe_mat)
+		if s != COOL and Look.lava_shader:
+			want = Look.lava_material()
+			m.set_instance_shader_parameter("heat", 1.0 if s == HOT else progress)
+			m.set_instance_shader_parameter("rim", 1.0)
+		if m.material_override != want:
+			m.material_override = want
+
+
+## Online: the floor as friends see it, one byte a tile (state, safe, how far the warning is),
+## then which tile each green beam stands on (255 = none).
+func net_state() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(_tiles.size() + _beams.size())
+	for i in _tiles.size():
+		var safe := _state[i] == COOL and _clock < _safe_until[i]
+		var prog := int(warn_progress(i) * 15.0) if _state[i] == WARN else 0
+		out[i] = _state[i] | (4 if safe else 0) | (prog << 3)
+	for j in _beams.size():
+		var b := _beams[j]
+		out[_tiles.size() + j] = 255 if not b.visible else _tile_index(tile_at(b.position))
+	return out
+
+
+## Online (a friend's copy): draw what the runner's floor is.
+func net_show(s: Variant) -> void:
+	if not s is PackedByteArray or (s as PackedByteArray).size() != _tiles.size() + _beams.size():
+		return
+	var a: PackedByteArray = s
+	_glow(Time.get_ticks_msec() * 0.001)
+	var newly_hot := false
+	for i in _tiles.size():
+		var was := _state[i]
+		_state[i] = clampi(a[i] & 3, COOL, HOT)
+		newly_hot = newly_hot or (_state[i] == HOT and was != HOT)
+		_draw(i, _state[i], (a[i] & 4) != 0, (a[i] >> 3) / 15.0)
+	for j in _beams.size():
+		var t := int(a[_tiles.size() + j])
+		_beams[j].visible = t < _tiles.size()
+		if t < _tiles.size():
+			_beams[j].position = tile_center(Vector2i(t % grid, t / grid)) + Vector3.UP * 7.0
+	if newly_hot:
+		Sfx.play("sizzle")
+
+
+func _tile_index(t: Vector2i) -> int:
+	return t.y * grid + t.x
 
 
 func _burn_player() -> void:

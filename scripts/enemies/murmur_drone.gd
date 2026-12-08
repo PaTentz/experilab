@@ -135,3 +135,17 @@ func die() -> void:
 	collision_layer = 0
 	Fx.kill_burst(global_position, murmur.glow_color() if murmur != null and is_instance_valid(murmur) else Color(1, 0.4, 0.8))
 	queue_free()
+
+
+## Online: what the friends' games need to build their copy of this shard (NetLook props).
+func net_spawn() -> Dictionary:
+	return {}
+
+
+## Online: a friend's copy, built on their copy of MURMUR. It sleeps there.
+static func net_make(o: Node3D, _d: Dictionary) -> Node3D:
+	if not o is Murmur:
+		return null
+	var d := MurmurDrone.new()
+	d.murmur = o as Murmur
+	return d

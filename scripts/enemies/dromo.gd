@@ -172,8 +172,8 @@ func _on_phase2() -> void:
 
 # ---------------------------------------------------------------- frame
 
-func _physics_process(delta: float) -> void:
-	super._physics_process(delta)
+func _tick(delta: float) -> void:
+	super(delta)
 	if health.is_dead:
 		return
 	_bump_cd -= delta
@@ -460,7 +460,7 @@ func get_hit_capsule() -> Array:
 
 
 ## Punches and sword cuts (the sword calls this). A cut while it runs is a clash.
-func take_punch(amount: float, at: Vector3) -> HitResult:
+func _punch(amount: float, at: Vector3) -> HitResult:
 	if _cutting() and running() and spd >= clash_min_speed:
 		return _clash(amount, at)
 	_melee = true
@@ -470,7 +470,7 @@ func take_punch(amount: float, at: Vector3) -> HitResult:
 
 
 ## A grapple strike or hook punch: a melee hit like any other.
-func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+func _hook_punch(amount: float, at: Vector3) -> HitResult:
 	return take_punch(amount, at)
 
 

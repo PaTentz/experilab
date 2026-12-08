@@ -77,6 +77,8 @@ var stationary := false          ## never moves (no gravity, no push-out from ov
 ## it's placed from their updates (net_apply) and your hits on it go to them.
 var net_copy := false
 var _net_dead := false
+## Online: how it looks, sent to (runner) or taken from (copy) the others in the fight.
+var look: NetLook
 
 
 func _ready() -> void:
@@ -92,6 +94,7 @@ func _ready() -> void:
 	body_mesh.material_override = _body_mat
 	_setup()
 	_build_brain()
+	net_copy = Net.fights.follower()   # (online) someone else runs this fight: this is a copy of their boss
 
 
 ## Subclass hook: build visuals etc. (before the brain exists).
@@ -168,21 +171,45 @@ func force_attack(attack: StringName) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if net_copy:
+	if look == null and Net.online():   # (online) its look goes to the others in the fight, or comes from the runner
+		look = NetLook.new(self, net_copy)
+		look.start()
+	if net_copy:   # (online) a copy doesn't think: the runner's boss is shown
 		_copy_tick(delta)
 		return
+	_own_begin()
+	_tick(delta)
+	_own_end()
+
+
+## Hook: the boss's own frame. The usual one falls, thinks and moves; a boss adds to it
+## (super(delta) first) or replaces it. Never runs on a copy (online).
+func _tick(delta: float) -> void:
 	if health.is_dead:   # collision is off once dead; don't fall through the world
 		return
-	Fx.mirror += 1   # (online: what it does is seen and heard by friends in the fight too)
 	if stationary:
 		_hsm.update(delta)
-		Fx.mirror -= 1
 		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	_hsm.update(delta)
-	Fx.mirror -= 1
 	move_and_slide()
+
+
+## Around anything the boss does by itself (its update, taking a hit): online, its effects
+## are mirrored and what it puts in the scene is a part of its look for the others.
+func _own_begin() -> void:
+	Fx.mirror += 1
+	if look != null:
+		look.begin()
+
+
+func _own_end() -> void:
+	Fx.mirror -= 1
+	if look != null:
+		look.end()
+
+
 
 
 func _speed() -> float:
@@ -400,14 +427,90 @@ func get_hit_capsule() -> Array:
 	return [base + Vector3.UP * 1.4, base + Vector3.UP * 3.0, 1.6]
 
 
+# Every way a boss can be hit comes in here (weapons call these). Online, on a copy the hit
+# shows at once and goes to the fight's runner, who takes it the same way; a boss only
+# fills the hooks below (_hit, _punch, _hook_punch, _parry_hit).
+
 func take_hit(amount: float, at: Vector3) -> HitResult:
-	var r := HitResult.new()
+	return _take(&"hit", amount, at, 0)
+
+
+## A punch or a sword cut.
+func take_punch(amount: float, at: Vector3) -> HitResult:
+	return _take(&"punch", amount, at, 0)
+
+
+## A punch on arriving at the end of the grapple.
+func take_hook_punch(amount: float, at: Vector3) -> HitResult:
+	return _take(&"hook", amount, at, 0)
+
+
+## A parried shot coming back (extra: 2 for a gold one).
+func take_parry_hit(amount: float, at: Vector3, extra := 1) -> HitResult:
+	return _take(&"parry", amount, at, extra)
+
+
+## Who landed the hit being taken now, and with what (online, a friend's hit names them).
+var hit_by: Node3D = null
+var hit_tool := ""
+
+
+func _take(kind: StringName, amount: float, at: Vector3, extra: int) -> HitResult:
 	if health.is_dead:
-		return r
+		return HitResult.new()
 	if net_copy:   # (online) it shows now; the fight's runner takes it
+		var r := HitResult.new()
 		r.damage = amount * _damage_mult(at, r)
 		_on_damaged(r.damage, at, r.crit)
-		Net.hit_boss(amount, at)
+		Net.hit_boss(String(kind), amount, at, extra, tool_of(Players.local()))
+		return r
+	_own_begin()
+	var r: HitResult
+	match kind:
+		&"punch":
+			r = _punch(amount, at)
+		&"hook":
+			r = _hook_punch(amount, at)
+		&"parry":
+			r = _parry_hit(amount, at, extra)
+		_:
+			r = _hit(amount, at)
+	_own_end()
+	return r
+
+
+## The one hitting it now: a friend (online), else you.
+func hitter() -> Node3D:
+	return hit_by if hit_by != null else _player()
+
+
+## What they hit it with ("melee", "rifle"...).
+func hitter_tool() -> String:
+	return hit_tool if hit_by != null else tool_of(_player())
+
+
+static func tool_of(p: Player) -> String:
+	if p == null or p.gun == null:
+		return "other"
+	return "melee" if p.gun.weapon == Gun.SWORD else String(Gun.WEAPON_NAMES[p.gun.weapon])
+
+
+func _punch(amount: float, at: Vector3) -> HitResult:
+	return take_hit(amount, at)
+
+
+func _hook_punch(amount: float, at: Vector3) -> HitResult:
+	return take_punch(amount, at)
+
+
+func _parry_hit(amount: float, at: Vector3, _extra := 1) -> HitResult:
+	return take_hit(amount, at)
+
+
+## Hook: a hit landing (the boss's own rules: armour, weak spots...).
+func _hit(amount: float, at: Vector3) -> HitResult:
+	var r := HitResult.new()
+	if health.is_dead:
 		return r
 	r.damage = amount * _damage_mult(at, r)
 	r.killed = health.take_damage(r.damage, at, r.crit)
@@ -546,43 +649,39 @@ func shoot(from: Vector3, vel: Vector3, damage: float, radius := 0.35, light := 
 
 # ---------------------------------------------------------------- online (a fight together)
 # The fight's runner (who opened the door) sends how the boss is, 20 times a second
-# (net_state); everyone else in the fight shows a copy (net_apply). A boss adds what only
-# it has (net_extra / net_show: BONK's eye and charge line...).
+# (net_state: where, health, phase, stun) and how it looks (NetLook: every part, made
+# by itself, no code per boss); everyone else in the fight shows a copy (net_apply). A boss
+# may add numbers only it has that aren't looks (net_extra / net_show).
 
-const NET_BASE := 17   ## numbers every boss sends (where, facing, health, phase, stun, look)
+const NET_BASE := 9   ## numbers every boss sends
 
 
-## (runner) [x, y, z, facing, health 0..1, phase, stunned, dead, Visual scale xyz, Visual
-## height, Visual tilt, body colour rgb, stun left] + net_extra().
+## (runner) [x, y, z, facing, health 0..1, phase, stunned, dead, stun left] + net_extra().
 func net_state() -> PackedFloat32Array:
 	var at := global_position
-	var c := _body_mat.albedo_color
 	var out := PackedFloat32Array([at.x, at.y, at.z, rotation.y, health.health / maxf(health.max_health, 1.0), float(phase),
-		1.0 if stunned else 0.0, 1.0 if health.is_dead else 0.0, visual.scale.x, visual.scale.y, visual.scale.z,
-		visual.position.y, visual.rotation.z, c.r, c.g, c.b, stun_left()])
+		1.0 if stunned else 0.0, 1.0 if health.is_dead else 0.0, stun_left()])
 	out.append_array(net_extra())
 	return out
 
 
-## Override: what only this boss shows (its eye, a telegraph...).
+## Override: numbers only this boss has that aren't how it looks.
 func net_extra() -> PackedFloat32Array:
 	return PackedFloat32Array()
 
 
-## Override: show those numbers on the copy.
+## Override: take those numbers on the copy.
 func net_show(_extra: PackedFloat32Array) -> void:
 	pass
 
 
 ## (copy) The runner's boss, as a NetTracks frame: [clock, where, facing, 0, the rest of net_state].
 func net_apply(f: Array) -> void:
-	if f.size() < 4 + NET_BASE - 4:
+	if f.size() < NET_BASE:
 		return
 	global_position = f[1]
 	rotation.y = float(f[2])
 	var r := f.slice(4)   # health onwards
-	if r.size() < NET_BASE - 4:
-		return
 	if r[3] > 0.5:
 		if not _net_dead:   # beaten: it goes like it does for the runner (and the fight is won here too)
 			_net_dead = true
@@ -591,36 +690,30 @@ func net_apply(f: Array) -> void:
 			health.died.emit(false)
 		return
 	health.health = clampf(float(r[0]), 0.0, 1.0) * health.max_health
-	if int(r[1]) == 2 and phase == 1:
-		phase = 2
+	if int(r[1]) >= 2 and phase < int(r[1]):
+		phase = int(r[1])
 		Fx.shake(0.7)
 		Fx.kill_burst(global_position + Vector3.UP * 2.5, Color(1.0, 0.3, 0.4))
-		phase_changed.emit(2)
+		phase_changed.emit(phase)
 	var s: bool = r[2] > 0.5
 	if s != stunned:
 		stunned = s
 		current_attack = &"stunned" if s else &""
-		_stun_fx(s)
 		if s:
 			cue.emit(&"stunned")
+			if stun_pop:   # (the stars and highlights are parts of its look: they come with it)
+				pop_word(stun_word)
 	if stunned:
-		_t = (1.0 - clampf(float(r[12]), 0.0, 1.0)) * stun_time   # (the stun bar)
-	visual.scale = Vector3(r[4], r[5], r[6])
-	visual.position.y = r[7]
-	visual.rotation.z = r[8]
-	_body_mat.albedo_color = Color(r[9], r[10], r[11])
+		_t = (1.0 - clampf(float(r[4]), 0.0, 1.0)) * stun_time   # (the stun bar)
 	if r.size() > NET_BASE - 4:
 		net_show(PackedFloat32Array(r.slice(NET_BASE - 4)))
 
 
-## (copy) Each frame: only the look moves on its own (dizzy stars).
+## (copy) Each frame: the look eases toward the runner's.
 func _copy_tick(delta: float) -> void:
-	if stunned and _stars != null and _stars.visible:
-		_stars.rotation.y += delta * 5.0
-		for s: Node3D in _stars.get_children():
-			s.rotation += Vector3(delta * 4.0, delta * 6.0, delta * 5.0)
-	if stunned:
-		_stun_tick(delta)
+	if look != null:
+		look.tick(delta)
+
 
 
 ## A hit on someone (you, or online on the runner's game a friend's stand-in): the
