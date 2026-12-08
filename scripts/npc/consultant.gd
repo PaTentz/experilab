@@ -269,12 +269,8 @@ func take_hit(_amount: float, at: Vector3) -> HitResult:
 	var kind := "bullet"
 	if p != null and int(p.last_slam_frame) == Engine.get_physics_frames():
 		kind = "slam"
-	elif p != null and p.gun != null:
-		match int(p.gun.weapon):
-			Gun.SHOTGUN:
-				kind = "shotgun"
-			Gun.RAIL:
-				kind = "rail"
+	elif p != null and p.gun != null and Weapons.def(int(p.gun.weapon)) != null and not Weapons.is_blade(int(p.gun.weapon)):
+		kind = Weapons.def(int(p.gun.weapon)).hit_word   # (what each weapon feels like: its WeaponDef says)
 	hit(kind, at)
 	return HitResult.new()
 
@@ -282,8 +278,8 @@ func take_hit(_amount: float, at: Vector3) -> HitResult:
 ## A punch, or a sword cut (the sword calls this too).
 func take_punch(_amount: float, at: Vector3) -> HitResult:
 	var p := _player_node()
-	var sword := p != null and p.gun != null and int(p.gun.weapon) == Gun.SWORD
-	hit("sword" if sword else "punch", at)
+	var blade: WeaponDef = Weapons.def(int(p.gun.weapon)) if p != null and p.gun != null else null
+	hit(blade.hit_word if blade != null and blade.is_blade() else "punch", at)
 	return HitResult.new()
 
 

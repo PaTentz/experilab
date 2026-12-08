@@ -333,7 +333,7 @@ func _refresh_loadout() -> void:
 	var player := Players.local()
 	for i in _slot_buttons.size():
 		var w: int = Pad.wheel_weapon(i) if player != null else -1
-		_slot_buttons[i].text = Gun.WEAPON_NAMES[w] if w >= 0 and w < Gun.WEAPON_NAMES.size() else "—"
+		_slot_buttons[i].text = Weapons.title_of(w) if Weapons.def(w) != null else "—"
 	var thr := "none yet"
 	var items := "none"
 	if player != null:

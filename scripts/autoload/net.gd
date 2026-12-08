@@ -529,7 +529,7 @@ static func unpack_state(bytes: PackedByteArray) -> Array:
 		rope = Vector3(input.get_float(), input.get_float(), input.get_float())
 		if not (rope as Vector3).is_finite():
 			return []
-	if not pos.is_finite() or not is_finite(pitch) or weapon > 3 or item > Items.KINDS.size():
+	if not pos.is_finite() or not is_finite(pitch) or weapon >= Weapons.count() or item > Items.KINDS.size():
 		return []
 	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope, item]
 
@@ -1284,25 +1284,20 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"shot":
 			if args.size() < 3 or not args[1] is PackedVector3Array:
 				return
-			var w := clampi(int(args[0]), 0, 2)
+			var d := Weapons.def(int(args[0]))
+			if d == null or d.is_blade():
+				return
 			var charge := clampf(float(args[2]), 0.0, 1.0)
 			r.act("kick")
 			for end: Vector3 in args[1]:
 				if not end.is_finite() or end.distance_to(r.global_position) > 600.0:
 					continue
-				if w == Gun.RAIL:
-					Fx.tracer(r.muzzle(), end, Color(0.4, 0.95, 1.0), 1.0 + charge * 3.0, 0.25)
+				if d.beam_by_charge:
+					Fx.tracer(r.muzzle(), end, d.shot_color, 1.0 + charge * 3.0, 0.25)
 				else:
-					Fx.tracer(r.muzzle(), end, Color(1.0, 0.92, 0.45))
+					Fx.tracer(r.muzzle(), end, d.shot_color)
 				Fx.impact(end)
-			match w:
-				Gun.SHOTGUN:
-					Sfx.play("shotgun", at)
-					Sfx.play("pump", at)
-				Gun.RAIL:
-					Sfx.play("rail", at, lerpf(0.55, 1.0, charge), lerpf(1.3, 1.0, charge))
-				_:
-					Sfx.play("shot", at)
+			Sfx.play_shot(d, charge, at)
 		"swing":
 			var power := float(args[1]) if args.size() >= 2 else 1.0
 			r.act("swing", power, int(args[0]) if args.size() >= 1 else 0)

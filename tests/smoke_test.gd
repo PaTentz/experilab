@@ -393,7 +393,7 @@ func _initialize() -> void:
 	gun.switch_to(1)
 	var no_fire_mid_swap: bool = not gun.try_fire()
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	var on_shotgun: bool = gun.weapon == 1 and gun.stats == gun.shotgun_stats and gun.ammo == gun.stats.magazine_size and not gun.swapping
+	var on_shotgun: bool = gun.weapon == 1 and gun.stats == gun.stats_of(1) and gun.ammo == gun.stats.magazine_size and not gun.swapping
 	var rays := [0]
 	var ends: Array[Vector3] = []
 	var count_ray := func(_a: Vector3, b: Vector3, _t: bool, _w: bool) -> void:
@@ -510,8 +510,8 @@ func _initialize() -> void:
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	var bg_started: bool = gun._bg_reload[1] > 0.0
-	await _frames(int(gun.shotgun_stats.reload_time * 60.0) + 10)
-	var refilled: bool = gun._ammo_of[1] == gun.shotgun_stats.magazine_size and gun.weapon == 0
+	await _frames(int(gun.stats_of(1).reload_time * 60.0) + 10)
+	var refilled: bool = gun._ammo_of[1] == gun.stats_of(1).magazine_size and gun.weapon == 0
 	gun.ammo = 0
 	gun.switch_to(1)
 	await _frames(int(gun.swap_time * 60.0) + 3)
@@ -548,7 +548,7 @@ func _initialize() -> void:
 	await _frames(5)
 	gun.switch_to(2)
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	var on_rail: bool = gun.weapon == 2 and gun.stats == gun.rail_stats and hud_x.crosshair_style() == 2
+	var on_rail: bool = gun.weapon == 2 and gun.stats == gun.stats_of(2) and hud_x.crosshair_style() == 2
 	var sfx_r = root.get_node("Sfx")
 	var sfx_was: bool = sfx_r.enabled
 	sfx_r.enabled = true
@@ -720,6 +720,9 @@ func _initialize() -> void:
 	if _want("items"):
 		await _items_checks(player)
 		_lap("items")
+	if _want("weaponlist"):
+		await _weapon_list_checks(player)
+		_lap("weaponlist")
 	if _want("grapple"):
 		await _grapple_checks(player)
 		_lap("grapple")
@@ -1954,6 +1957,46 @@ func _souls_checks(player) -> void:
 	await _frames(15)
 
 
+# The weapon list (Weapons / WeaponDef): every weapon is one entry, and the rest asks it.
+func _weapon_list_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var RP = load("res://scripts/net/remote_player.gd")
+	var N2 = load("res://scripts/autoload/net.gd")
+	var gun = player.gun
+	var lab = root.get_node("Lab")
+	# Every entry: its own id; a gun has stats and a Lab section; every look can be drawn.
+	var ids := {}
+	var bad := []
+	for i in W.count():
+		var d = W.def(i)
+		ids[d.id] = true
+		if d.is_blade():
+			if gun.stats_of(i) != gun.blade_stats:
+				bad.append([d.id, "blade stats"])
+		elif d.stats == null or gun.stats_of(i) == null or lab.current_value(d.lab_section, "damage") != gun.stats_of(i).damage:
+			bad.append([d.id, "gun stats / Lab"])
+		if not RP.LOOKS.has(d.look):
+			bad.append([d.id, "no look for friends"])
+	_check("weapons: every weapon in the list has its own id, its stats and Lab section (guns), and a look friends see",
+		ids.size() == W.count() and bad.is_empty() and W.def(-1) == null and W.def(W.count()) == null and W.slot_of(&"nope") == -1, bad)
+	# Number keys follow the list: key N = slot N-1 (each one you carry).
+	var keyed := []
+	for slot in gun.loadout():
+		gun.switch_to(gun.slot_for_key(KEY_1 + slot))
+		for f in int(gun.swap_time * 60.0) + 4:
+			await physics_frame
+		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.holding_blade() == W.is_blade(slot))
+	gun.switch_to(0)
+	for f in int(gun.swap_time * 60.0) + 4:
+		await physics_frame
+	_check("weapons: number keys pick the list's slots, and each slot puts its own stats in your hands (a blade stands the gun down)",
+		keyed.size() == gun.loadout().size() and not keyed.has(false) and gun.slot_for_key(KEY_0) == -1 and gun.slot_for_key(KEY_1 + W.count()) == -1, keyed)
+	# Online: a weapon number past the list is refused.
+	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
+	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
+	_check("weapons: online, a weapon past the list is refused, the last one isn't", past.is_empty() and last.size() == 10, [past.size(), last.size()])
+
+
 # The shared item system (Item / Items): what every item gets without its own code.
 func _items_checks(player) -> void:
 	var items = player.items
@@ -2897,11 +2940,11 @@ func _vertigo_district_checks(lvl, enc) -> void:
 		Input.action_release("move_forward")
 		await _frames(30)
 		return player.global_position.y
-	gun.switch_to(gun.SHOTGUN)
+	gun.switch_to(1)
 	await _frames(40)
 	var no_blast: float = await reach_top.call(false)
 	var with_blast: float = await reach_top.call(true)
-	gun.switch_to(gun.RIFLE)
+	gun.switch_to(0)
 	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < lvl.TOWER_TOP - 1.0 \
 		and absf(with_blast - lvl.TOWER_TOP) < 0.3, [no_blast, with_blast, lvl.TOWER_TOP])
 
@@ -3790,7 +3833,7 @@ func _sword_checks(player) -> void:
 	var sw = player.sword
 	const SWORD := 3
 	const RIFLE := 0
-	_check("sword exists, in loadout as 4", sw != null and g.loadout().has(SWORD) and g.get_script().get_script_constant_map()["WEAPON_NAMES"][SWORD] == "sword")
+	_check("sword exists, in loadout as 4 (a blade in the weapon list)", sw != null and g.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and load("res://scripts/weapons/weapons.gd").is_blade(SWORD))
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/enemies/target.tscn").instantiate()
@@ -3808,7 +3851,7 @@ func _sword_checks(player) -> void:
 	g.switch_to(SWORD)
 	await _frames(int(g.swap_time * 60.0) + 6)
 	await process_frame
-	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.model.visible and sw._pivot.visible and g.stats == g.sword_stats)
+	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.model.visible and sw._pivot.visible and g.stats == g.blade_stats)
 	var hud = get_first_node_in_group("hud")
 	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
 	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)

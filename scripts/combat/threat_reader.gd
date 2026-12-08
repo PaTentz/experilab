@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
-	var gun_out := player.gun != null and player.gun.weapon != Gun.SWORD
+	var gun_out := player.gun != null and not player.gun.holding_blade()
 	var sword_out := player.sword != null and player.sword.in_hand()
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null

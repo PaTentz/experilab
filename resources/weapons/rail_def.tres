@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://resources/weapons/rail.tres" id="2_stats"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rail"
+title = "rail"
+stats = ExtResource("2_stats")
+lab_section = "Rail"
+loadout_knob = "rail_enabled"
+look = &"rail"
+muzzle_z = -0.86
+shot_color = Color(0.4, 0.95, 1, 1)
+beam_by_charge = true
+shot_sounds = PackedStringArray("rail")
+sound_by_charge = true
+hit_word = "rail"

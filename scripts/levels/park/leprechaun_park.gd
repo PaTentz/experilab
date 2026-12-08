@@ -239,9 +239,9 @@ func _hook_player() -> void:
 	var gun: Gun = player.gun
 	if gun != null:
 		gun.swapped.connect(func(w: int) -> void:
-			if w == 3:
+			if w == Weapons.slot_of(&"sword"):
 				_event("b_sword")
-			elif w == 1:
+			elif w == Weapons.slot_of(&"shotgun"):
 				_event("b_shotgun"))
 
 

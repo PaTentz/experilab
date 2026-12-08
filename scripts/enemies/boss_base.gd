@@ -516,7 +516,8 @@ static func part_of_boss(o: Object) -> bool:
 static func tool_of(p: Node3D) -> String:
 	if p == null or p.gun == null:
 		return "other"
-	return "melee" if p.gun.weapon == Gun.SWORD else String(Gun.WEAPON_NAMES[p.gun.weapon])
+	var d: WeaponDef = Weapons.def(int(p.gun.weapon))
+	return "other" if d == null else ("melee" if d.is_blade() else String(d.id))
 
 
 func _punch(amount: float, at: Vector3) -> HitResult:

@@ -86,12 +86,12 @@ func _update_help() -> void:
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
 	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
 	var attack := "LMB shoot%s · R reload" % aim
-	if player != null and player.gun.weapon == Gun.SWORD:
+	if player != null and player.gun.holding_blade():
 		attack = "LMB slash · RMB guard"
 	_help_pad = Pad.using_pad
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
-		var sword: bool = player != null and player.gun.weapon == Gun.SWORD
+		var sword: bool = player != null and player.gun.holding_blade()
 		var throws: bool = player != null and player.items != null and player.items.current(Item.THROW) != null
 		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
 			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), "slash" if sword else "shoot",
@@ -194,7 +194,7 @@ func speed_amount() -> float:
 ## The streaks' colour: white, or with the sword in hand the blade's colour for the
 ## damage your speed gives right now (orange = double, gold = top).
 func speed_lines_color() -> Color:
-	if speed_lines_sword_colors and player != null and player.sword != null and player.gun.weapon == Gun.SWORD:
+	if speed_lines_sword_colors and player != null and player.sword != null and player.gun.holding_blade():
 		var sw := player.sword
 		return Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat())
 	return Color.WHITE
@@ -417,7 +417,7 @@ func _draw() -> void:
 	_draw_indicators()
 
 	# Ammo + active-reload bar: bottom-right
-	if player != null and player.sword != null and player.gun.weapon == Gun.SWORD:
+	if player != null and player.sword != null and player.gun.holding_blade():
 		_draw_sword_panel(outline)
 	elif player != null and player.gun.stats.magazine_enabled:
 		_draw_ammo(outline)
@@ -483,7 +483,7 @@ func _draw_ammo(outline: Color) -> void:
 		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))
 
 
-## "1 rifle   2 shotgun   3 rail   4 sword" along the bottom right, the one in your hands lit up.
+## "1 rifle   2 shotgun   3 rail   4 sword" (the Weapons list) along the bottom right, the one in your hands lit up.
 func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 	var gun := player.gun
 	var owned: Array[int] = gun.loadout()
@@ -492,7 +492,7 @@ func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 	var x := right
 	owned.reverse()
 	for i in owned:
-		var label := "%d %s" % [i + 1, Gun.WEAPON_NAMES[i]]
+		var label := "%d %s" % [i + 1, Weapons.title_of(i)]
 		x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
 		draw_string_outline(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
@@ -520,7 +520,7 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 			continue
 		var lit: bool = w == Pad.wheel_pick
 		var held: bool = w == player.gun.weapon
-		var label: String = Gun.WEAPON_NAMES[w] if w < Gun.WEAPON_NAMES.size() else "?"
+		var label: String = Weapons.title_of(w)
 		var fs := 20 if lit else 16
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if lit:

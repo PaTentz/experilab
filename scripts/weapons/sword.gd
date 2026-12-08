@@ -9,7 +9,8 @@ extends Node3D
 ## flies back at the boss, a little health back, and the next slash is a riposte).
 ## Movement attacks: slash during a dash (cuts along the path), in the air looking down
 ## (plunge), while sliding (a wide low sweep), or at an enemy you hooked (grapple strike).
-## Lives under the camera like the gun; the Gun owns the swap (Gun.SWORD) and stands down
+## Lives under the camera like the gun; the Gun owns the swap (the sword is a blade slot in
+## Weapons) and stands down
 ## while this is in your hands.
 
 signal swung(step: int, power: float)        ## a slash started (step 0..combo_hits-1)
@@ -263,7 +264,7 @@ func _ready() -> void:
 
 ## True while the sword is the weapon in your hands (and fully up).
 func in_hand() -> bool:
-	return player != null and player.gun != null and player.gun.weapon == Gun.SWORD
+	return player != null and player.gun != null and player.gun.holding_blade()
 
 
 func _can_act() -> bool:
@@ -398,10 +399,11 @@ func _loadout_changed() -> void:
 	if not is_node_ready() or player == null or player.gun == null:
 		return
 	var g: Gun = player.gun
+	var mine := Weapons.slot_of(&"sword")
 	if sword_only and enabled:
-		g._set_weapon(Gun.SWORD)
-	elif g.weapon == Gun.SWORD and not g.loadout().has(Gun.SWORD):
-		g._set_weapon(Gun.RIFLE)
+		g._set_weapon(mine)
+	else:
+		g._loadout_changed()   # (turned off while in your hands: back to the first weapon you carry)
 
 
 # ---------------------------------------------------------------- loop

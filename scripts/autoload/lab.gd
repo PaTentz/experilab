@@ -253,10 +253,12 @@ func _bind_scene() -> void:
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:
-		_add_section("Weapon", [gun.rifle_stats if gun.rifle_stats != null else gun.stats])
-		_add_section("Loadout", [gun])
-		_add_section("Shotgun", [gun.shotgun_stats])
-		_add_section("Rail", [gun.rail_stats])
+		for i in Weapons.count():   # every gun: its own stats section ("Weapon" is the rifle's), then the loadout
+			var d := Weapons.def(i)
+			if not d.is_blade() and gun.stats_of(i) != null:
+				_add_section(d.lab_section, [gun.stats_of(i)])
+				if i == 0:
+					_add_section("Loadout", [gun])
 	_add_section("Sword", [p.sword])
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])

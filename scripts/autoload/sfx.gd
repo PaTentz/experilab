@@ -453,18 +453,21 @@ func _bind() -> void:
 				play("lose"))
 
 
-## Each gun its own bang: the shotgun booms then racks the pump, the rail cracks
-## (a weak, early release is quieter and thinner).
+## Each gun its own bang (its WeaponDef's shot_sounds): the shotgun booms then racks the
+## pump, the rail cracks (a weak, early release is quieter and thinner).
 func _on_fired(gun: Gun) -> void:
-	match gun.weapon:
-		Gun.SHOTGUN:
-			play("shotgun")
-			play("pump")
-		Gun.RAIL:
-			var c := gun.charge
-			play("rail", null, lerpf(0.55, 1.0, c), lerpf(1.3, 1.0, c))
-		_:
-			play("shot")
+	play_shot(gun.def(), gun.charge)
+
+
+## A weapon's shot sounds (yours: `at` null; a friend's: where they are).
+func play_shot(d: WeaponDef, charge: float, at: Variant = null) -> void:
+	if d == null:
+		return
+	for i in d.shot_sounds.size():
+		if i == 0 and d.sound_by_charge:
+			play(d.shot_sounds[i], at, lerpf(0.55, 1.0, charge), lerpf(1.3, 1.0, charge))
+		else:
+			play(d.shot_sounds[i], at)
 
 
 ## Cut a sound that's still playing (the rail hum when you let go or it's cancelled).

@@ -14,7 +14,9 @@ extends Node3D
 
 const HEIGHT := 1.8
 const FRIEND_LAYER := 16   ## physics layer value of friends' hitboxes: guns look for it, nothing walks into it
-const WEAPON_NAMES := ["rifle", "shotgun", "rail", "sword"]
+## The weapon looks built here, in build order (_weapons, _muzzles). A weapon (WeaponDef.look)
+## with a look not here shows the rifle's (a blade: the sword's).
+const LOOKS: Array[StringName] = [&"rifle", &"shotgun", &"rail", &"sword"]
 
 # What the frame from their game says (Net.pack_state's flags).
 const F_LOW := 1
@@ -38,7 +40,8 @@ var peer_id := 0
 var shown_name := ""
 var colour := Color.WHITE
 var travelled := 0.0       ## metres it has moved since it appeared (tests)
-var weapon := -1           ## the one in their hands (Gun.RIFLE...)
+var weapon := -1           ## the slot in their hands (Weapons.def(weapon) is the weapon)
+var _look := 0             # which of LOOKS is in their hand
 var flags := 0
 var flags2 := 0
 var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
@@ -211,8 +214,8 @@ func _muzzle(w: Node3D, at: Vector3) -> void:
 
 ## Where their shots come out (the muzzle of what they hold, as drawn).
 func muzzle() -> Vector3:
-	if weapon >= 0 and weapon < _muzzles.size() and is_inside_tree():
-		return _muzzles[weapon].global_position
+	if weapon >= 0 and _look < _muzzles.size() and is_inside_tree():
+		return _muzzles[_look].global_position
 	return global_position + Vector3.UP * 1.4
 
 
@@ -326,8 +329,12 @@ func place(f: Array) -> void:
 		drinks_seen += 1
 	if int(f[7]) != weapon:
 		weapon = int(f[7])
+		var d := Weapons.def(weapon)
+		_look = LOOKS.find(d.look) if d != null else 0
+		if _look < 0:
+			_look = LOOKS.find(&"sword") if d.is_blade() else 0
 		for i in _weapons.size():
-			_weapons[i].visible = i == weapon
+			_weapons[i].visible = i == _look
 	visible = true   # (hidden until the first one, so they never show at the origin)
 
 
@@ -396,7 +403,7 @@ func _animate(delta: float) -> void:
 	var el_r: Node3D = _arm_r[1]
 	var sh_l: Node3D = _arm_l[0]
 	var el_l: Node3D = _arm_l[1]
-	if weapon == 3:   # sword: fist low in front, blade trailing back and down
+	if Weapons.is_blade(weapon):   # a blade: fist low in front, blade trailing back and down
 		sh_r.rotation = Vector3(0.5 + 0.3 * run, 0.0, 0.15)
 		el_r.rotation = Vector3(0.6, 0.0, 0.0)
 		_grip.rotation = Vector3(1.3, 0.0, 0.0)
@@ -431,7 +438,7 @@ func _animate(delta: float) -> void:
 	if flags2 & G_MANTLE:   # both hands up on the ledge
 		sh_l.rotation = Vector3(2.7, 0.0, 0.0)
 		el_l.rotation = Vector3(0.3, 0.0, 0.0)
-		if weapon == 3:
+		if Weapons.is_blade(weapon):
 			sh_r.rotation = Vector3(2.7, 0.0, 0.0)
 
 
