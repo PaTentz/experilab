@@ -337,10 +337,10 @@ func _refresh_loadout() -> void:
 	var thr := "none yet"
 	var items := "none"
 	if player != null:
-		if player.has_method("throwable_names") and (player.call("throwable_names") as Array).size() > 0:
-			thr = " → ".join(player.call("throwable_names"))
-		if bool(player.get("souls_rules")):
-			items = "heal flask ×%d" % int(player.get("heals_left"))
+		if player.has_method("throwable_names") and (player.throwable_names() as Array).size() > 0:
+			thr = " → ".join(player.throwable_names())
+		if bool(player.souls_rules):
+			items = "heal flask ×%d" % int(player.heals_left)
 	_belts.text = "THROWABLES  (%s cycles · %s throws):  %s\nCONSUMABLES  (%s cycles · hold %s to use):  %s" % [
 		"D-pad left / right" if Pad.using_pad else "T", Pad.button_for("throw") if Pad.using_pad else "G", thr,
 		"D-pad up / down" if Pad.using_pad else "Z", Pad.button_for("pad_use") if Pad.using_pad else "X", items]

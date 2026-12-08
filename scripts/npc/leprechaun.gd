@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 		global_position = park.clamp_in(global_position) * Vector3(1, 0, 1) + Vector3.UP * 0.05
 		velocity = Vector3.ZERO
 		cue.emit(&"giggle")
-	var player: Node3D = park.player
+	var player: Player = park.player
 	if player == null:
 		return
 	var to := player.global_position - global_position
@@ -318,7 +318,7 @@ func start_grab(slot: int) -> void:
 
 
 func _hold_on(_delta: float) -> void:
-	var player: Node3D = park.player
+	var player: Player = park.player
 	if player == null:
 		return
 	var a := float(grab_slot) * TAU / 6.0 + 0.4

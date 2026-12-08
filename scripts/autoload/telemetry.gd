@@ -28,7 +28,7 @@ var _file: FileAccess
 var _t0 := 0
 var _sample_in := 0.0
 var _flush_in := 2.0
-var _player: Node
+var _player: Player
 var _boss: BossBase
 var _run: Run
 var _run_stats := {}
@@ -177,22 +177,22 @@ func _input(event: InputEvent) -> void:
 func _sample() -> void:
 	if _player == null or not is_instance_valid(_player) or not _player.is_inside_tree():
 		return
-	var p := _player as CharacterBody3D
+	var p := _player
 	var s := {
 		"p": _v(p.global_position),
 		"spd": snappedf(Vector2(p.velocity.x, p.velocity.z).length(), 0.1),
 		"vy": snappedf(p.velocity.y, 0.1),
-		"hp": roundi(float(p.get("health"))),
+		"hp": roundi(float(p.health)),
 		"floor": p.is_on_floor(),
 		"fps": roundi(Engine.get_frames_per_second()),
 	}
-	if p.get("sliding"):
+	if p.sliding:
 		s["slide"] = true
-	if p.get("crouching"):
+	if p.crouching:
 		s["crouch"] = true
-	var gun: Node = p.get("gun")
+	var gun: Gun = p.gun
 	if gun != null:
-		s["ammo"] = gun.get("ammo")
+		s["ammo"] = gun.ammo
 	if _boss != null and is_instance_valid(_boss) and _boss.is_inside_tree():
 		s["b"] = _v(_boss.global_position)
 		s["bst"] = String(_boss.state_name())
@@ -216,40 +216,38 @@ func _bind() -> void:
 		"mode": Modes.key_of(Lab.scene_mode),
 		"arena": String(_run.get("arena")).to_lower() if _run != null else "?"})
 
-	_player.connect("hurt", func(amount: float) -> void:
-		_count("hurt_" + String(_player.get("last_hurt_source")), amount)
-		log_event("hurt", {"dmg": amount, "src": _player.get("last_hurt_source"), "hp": roundi(float(_player.get("health")))}))
-	_player.connect("died", func() -> void: log_event("died", {"src": _player.get("last_hurt_source")}))
-	_player.connect("dashed", func() -> void: _count("dashes"); log_event("dash", {"speed": snappedf(float(_player.call("get_horizontal_speed")), 0.1)}))
-	if _player.has_signal("wallran"):
-		_player.connect("wallran", func(speed: float) -> void: _count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
-	_player.connect("jumped", func() -> void: _note("jump"))
-	_player.connect("landed", func(_f: float) -> void: _note("land"))
-	_player.connect("mantled", func() -> void: _note("mantle"))
-	_player.connect("air_jumped", func() -> void: _count("air_jumps"); log_event("air_jump"))
-	_player.connect("healed", func(amount: float) -> void:
+	_player.hurt.connect(func(amount: float) -> void:
+		_count("hurt_" + String(_player.last_hurt_source), amount)
+		log_event("hurt", {"dmg": amount, "src": _player.last_hurt_source, "hp": roundi(float(_player.health))}))
+	_player.died.connect(func() -> void: log_event("died", {"src": _player.last_hurt_source}))
+	_player.dashed.connect(func() -> void: _count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1)}))
+	_player.wallran.connect(func(speed: float) -> void: _count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
+	_player.jumped.connect(func() -> void: _note("jump"))
+	_player.landed.connect(func(_f: float) -> void: _note("land"))
+	_player.mantled.connect(func() -> void: _note("mantle"))
+	_player.air_jumped.connect(func() -> void: _count("air_jumps"); log_event("air_jump"))
+	_player.healed.connect(func(amount: float) -> void:
 		_count("heals")
-		log_event("heal", {"amount": roundi(amount), "hp": roundi(float(_player.get("health"))), "left": _player.get("heals_left")}))
-	_player.connect("heal_wasted", func() -> void:
+		log_event("heal", {"amount": roundi(amount), "hp": roundi(float(_player.health)), "left": _player.heals_left}))
+	_player.heal_wasted.connect(func() -> void:
 		_count("heals_wasted")
 		log_event("heal_wasted"))
-	_player.connect("dodged", func() -> void: _count("dodges"))
-	if _player.has_signal("perfect_dodged"):
-		_player.connect("perfect_dodged", func() -> void: _count("perfect_dodges"))
-	var hook: Node = _player.get("grapple")
+	_player.dodged.connect(func() -> void: _count("dodges"))
+	_player.perfect_dodged.connect(func() -> void: _count("perfect_dodges"))
+	var hook: Grapple = _player.grapple
 	if hook != null:
-		hook.connect("attached", func(d: float) -> void: _count("grapples"); log_event("grapple", {"dist": snappedf(d, 0.1)}))
-	_player.connect("slammed", func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
-	_player.connect("hit_confirmed", func(r: Object) -> void: _count("other_hits"); _count("other_dmg", float(r.get("damage"))))
-	var gun: Node = _player.get("gun")
+		hook.attached.connect(func(d: float) -> void: _count("grapples"); log_event("grapple", {"dist": snappedf(d, 0.1)}))
+	_player.slammed.connect(func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
+	_player.hit_confirmed.connect(func(r: Object) -> void: _count("other_hits"); _count("other_dmg", float(r.get("damage"))))
+	var gun: Gun = _player.gun
 	if gun != null:
-		gun.connect("fired", func() -> void:
+		gun.fired.connect(func() -> void:
 			_count("shots")
-			var b := _burst_for(int(gun.get("weapon")))
+			var b := _burst_for(int(gun.weapon))
 			b["shots"] += 1
 			b["t"] = _now())
-		gun.connect("hit_confirmed", func(r: Object) -> void:
-			var b := _burst_for(int(gun.get("weapon")))
+		gun.hit_confirmed.connect(func(r: Object) -> void:
+			var b := _burst_for(int(gun.weapon))
 			b["hits"] += 1
 			b["dmg"] += float(r.get("damage"))
 			if r.get("killed"):
@@ -258,45 +256,44 @@ func _bind() -> void:
 			_count("gun_dmg", float(r.get("damage")))
 			if r.get("crit"):
 				_count("gun_crits"))
-		gun.connect("swapped", func(w: int) -> void:
+		gun.swapped.connect(func(w: int) -> void:
 			_flush_burst()
 			_count("swaps")
 			log_event("swap", {"to": GUNS[clampi(w, 0, 3)]}))
-		if gun.has_signal("hot_reloaded"):
-			gun.connect("hot_reloaded", func(w: int) -> void: log_event("hot_reload", {"w": GUNS[clampi(w, 0, 3)]}))
-		gun.connect("shot", func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
+		gun.hot_reloaded.connect(func(w: int) -> void: log_event("hot_reload", {"w": GUNS[clampi(w, 0, 3)]}))
+		gun.shot.connect(func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
 			if hit_target:
-				var bu := _burst_for(int(gun.get("weapon")))
+				var bu := _burst_for(int(gun.weapon))
 				bu["dist"].append(a.distance_to(b))
 				_note("impact_target")
 			elif hit_world:
 				_note("impact_world"))
-		gun.connect("reload_started", func() -> void: _note("reload_start"))
-		gun.connect("charge_started", func() -> void: _note("rail_charge"))
-		gun.connect("reloaded", func(perfect: bool) -> void:
+		gun.reload_started.connect(func() -> void: _note("reload_start"))
+		gun.charge_started.connect(func() -> void: _note("rail_charge"))
+		gun.reloaded.connect(func(perfect: bool) -> void:
 			_count("reloads")
 			if perfect:
 				_count("perfect_reloads"))
-	var melee: Node = _player.get("melee")
+	var melee: Melee = _player.melee
 	if melee != null:
-		melee.connect("punched", func() -> void: _count("punches"))
-		melee.connect("parried", func(n: int) -> void: _count("parries", n); log_event("parry", {"n": n}))
-	var sword: Node = _player.get("sword")
+		melee.punched.connect(func() -> void: _count("punches"))
+		melee.parried.connect(func(n: int) -> void: _count("parries", n); log_event("parry", {"n": n}))
+	var sword: Sword = _player.sword
 	if sword != null:
-		sword.connect("swung", func(_step: int, _power: float) -> void: _count("sword_swings"))
-		sword.connect("slashed", func(r: HitResult) -> void:
+		sword.swung.connect(func(_step: int, _power: float) -> void: _count("sword_swings"))
+		sword.slashed.connect(func(r: HitResult) -> void:
 			_count("sword_hits")
 			_count("sword_dmg", r.damage))
-		sword.connect("lunged", func() -> void: _count("lunges"))
-		sword.connect("special", func(kind: String) -> void:
+		sword.lunged.connect(func() -> void: _count("lunges"))
+		sword.special.connect(func(kind: String) -> void:
 			_count("sword_" + kind)
 			log_event("sword_move", {"kind": kind}))
-		sword.connect("deflected", func(n: int, perfect: bool) -> void:
+		sword.deflected.connect(func(n: int, perfect: bool) -> void:
 			_count("deflects", n)
 			if perfect:
 				_count("perfect_guards")
 				log_event("perfect_guard", {"shots": n}))
-		sword.connect("blocked", func(perfect: bool) -> void:
+		sword.blocked.connect(func(perfect: bool) -> void:
 			_count("perfect_guards" if perfect else "blocks")
 			if perfect:
 				log_event("perfect_guard", {"shots": 0}))

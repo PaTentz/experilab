@@ -93,7 +93,7 @@ func holds_rope() -> bool:
 func _on_rope() -> bool:
 	if not hold_rope or player == null:
 		return false
-	var g: Node = player.get("grapple")
+	var g := player.grapple
 	return g != null and g.is_pulling() and g.hooked_enemy() == self
 
 
@@ -111,7 +111,7 @@ func _hold(delta: float) -> void:
 	tell(shake)
 	if hold_time > 0.0 and _held >= hold_time:
 		visual.position = Vector3.ZERO
-		player.get("grapple").call("release")
+		player.grapple.release()
 		_t = maxf(_t, 0.6)   # a beat before it shoots again
 
 

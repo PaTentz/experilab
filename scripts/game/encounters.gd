@@ -59,7 +59,7 @@ var history: Array[Dictionary] = []  ## every spawn: {kind, pos, district, slot,
 
 var _t := 1.0
 var _sweep := 0.0
-var _player: Node3D
+var _player: Player
 var _knob_names := {}   ## stand-in -> its knob names (read once: the list never changes, only the values)
 
 

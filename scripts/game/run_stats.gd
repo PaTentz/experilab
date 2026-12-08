@@ -16,13 +16,13 @@ var _on := false
 
 
 ## Hook up to this run's player and boss. Counting runs only while counting() is on.
-func bind(player: Node, boss: Node) -> void:
+func bind(player: Player, boss: Node) -> void:
 	if player == null:
 		return
-	player.connect("hurt", func(amount: float) -> void:
+	player.hurt.connect(func(amount: float) -> void:
 		if not _on:
 			return
-		var src := String(player.get("last_hurt_source"))
+		var src := String(player.last_hurt_source)
 		var h: Array = hurt.get(src, [0.0, 0])
 		hurt[src] = [float(h[0]) + amount, int(h[1]) + 1])
 	_move(player, "dashed", "dashes")
@@ -30,12 +30,12 @@ func bind(player: Node, boss: Node) -> void:
 	_move(player, "healed", "heals")
 	_move(player, "slammed", "slams")
 	_move(player, "dodged", "dodges")
-	var gun: Node = player.get("gun")
+	var gun: Gun = player.gun
 	if gun != null:
-		gun.connect("fired", func() -> void:
+		gun.fired.connect(func() -> void:
 			if _on:
 				shots += 1)
-		gun.connect("hit_confirmed", func(r: HitResult) -> void:
+		gun.hit_confirmed.connect(func(r: HitResult) -> void:
 			if not _on:
 				return
 			hits += 1
@@ -43,12 +43,12 @@ func bind(player: Node, boss: Node) -> void:
 				crits += 1
 			if r.armored:
 				guarded += 1)
-	var melee: Node = player.get("melee")
+	var melee: Melee = player.melee
 	if melee != null:
 		_move(melee, "punched", "punches")
 		_move(melee, "parried", "parries")
 		_move(melee, "hook_punched", "hook punches")
-	_move(player.get("grapple"), "attached", "grapples")
+	_move(player.grapple, "attached", "grapples")
 	if boss != null:
 		boss.get_node("HealthComponent").connect("damaged", func(amount: float, _at: Vector3, _crit: bool) -> void:
 			if _on:

@@ -273,13 +273,13 @@ func _build_level(level_name: String, path: String) -> void:
 		var sun := main.get_node_or_null("Sun") as DirectionalLight3D
 		if sun != null:
 			sun.directional_shadow_max_distance = shadows
-	var p := main.get_node_or_null("Player") as CharacterBody3D
+	var p := main.get_node_or_null("Player") as Player
 	if p != null:
 		p.global_position = level.get("spawn")
 		p.rotation.y = level.get("spawn_yaw")
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
-		p.set("_spawn", p.global_transform)
+		p._spawn = p.global_transform
 		var back := level.find_child(Progress.return_to, false, false) as Node3D if Progress.return_to != "" and mode == Progress.trip_from else null
 		if back != null and back.has_method("exit_point"):   # back from a boss door: out of that door
 			p.global_position = back.call("exit_point")

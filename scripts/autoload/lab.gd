@@ -79,7 +79,7 @@ var scene_mode := -1
 var scene_arenas := -1
 
 var _use_files := true
-var _player: Node
+var _player: Player
 var _engine_settings: RefCounted
 ## Debug Draw 3D overlays ("Debug" tab, `viz` console command).
 var viz: Node
@@ -248,17 +248,17 @@ func _bind_scene() -> void:
 
 	var p := _player
 	_add_section("Player", [p])
-	_add_section("Camera", [p.get("camera")])
-	var gun: Node = p.get("gun")
+	_add_section("Camera", [p.camera])
+	var gun: Gun = p.gun
 	if gun != null:
-		_add_section("Weapon", [gun.get("rifle_stats") if gun.get("rifle_stats") != null else gun.get("stats")])
+		_add_section("Weapon", [gun.rifle_stats if gun.rifle_stats != null else gun.stats])
 		_add_section("Loadout", [gun])
-		_add_section("Shotgun", [gun.get("shotgun_stats")])
-		_add_section("Rail", [gun.get("rail_stats")])
-	_add_section("Sword", [p.get("sword")])
-	_add_section("Melee", [p.get("melee")])
-	_add_section("Grapple", [p.get("grapple")])
-	_add_section("Explosives", [p.get("throwables")])
+		_add_section("Shotgun", [gun.shotgun_stats])
+		_add_section("Rail", [gun.rail_stats])
+	_add_section("Sword", [p.sword])
+	_add_section("Melee", [p.melee])
+	_add_section("Grapple", [p.grapple])
+	_add_section("Explosives", [p.throwables])
 	_add_section("Controller", [Pad])
 	var targets := get_tree().get_nodes_in_group("targets")
 	_add_section("Targets", targets)
@@ -276,7 +276,7 @@ func _bind_scene() -> void:
 	_add_section("Mortars", _enemies("mortars"))
 	_add_section("Hunters", _enemies("hunters"))
 	_add_section("Hunter packs", _enemies("hunter_packs"))
-	_add_section("Reading you", [p.get("threat")])
+	_add_section("Reading you", [p.threat])
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
 	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
 	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
@@ -1331,7 +1331,7 @@ func _update_stats() -> void:
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 	if is_instance_valid(_player):
-		var p := _player as Player
+		var p := _player
 		var flags: Array[String] = []
 		for f: String in ["sprinting", "sliding", "crouching", "wallrunning"]:
 			if p.get(f):

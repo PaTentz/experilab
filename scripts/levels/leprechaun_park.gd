@@ -59,7 +59,7 @@ const KIND_OF := ["bold", "bold", "drunk", "shy", "bold", "grumpy", "bold", "shy
 @export var max_splatters := 60       ## the most white splatters kept in the park (the count keeps going)
 
 var level: Node                        ## the VertigoLevel that builds us (level geometry goes there)
-var player: Node3D
+var player: Player
 var heat := 0.0
 var caught_count := 0
 var splats: Array = []                 ## [[x, y, z, nx, ny, nz, spin, size, variant], ...]
@@ -892,7 +892,7 @@ func _physics_process(delta: float) -> void:
 		if not grabbers.is_empty() and not inside_now:
 			for g: Leprechaun in grabbers.duplicate():
 				let_go(g)
-		player.set("held_mult", maxf(1.0 - hold_slow * grabbers.size(), 0.1) if not grabbers.is_empty() else 1.0)
+		player.held_mult = maxf(1.0 - hold_slow * grabbers.size(), 0.1) if not grabbers.is_empty() else 1.0
 		if grabbers.size() >= pile_size:
 			_catch()
 	_tick_birds(delta)
@@ -957,27 +957,27 @@ func nav_ready() -> bool:
 func player_speed() -> float:
 	if player == null:
 		return 0.0
-	var v: Vector3 = player.get("velocity")
+	var v: Vector3 = player.velocity
 	return Vector2(v.x, v.z).length()
 
 
 func _hook_player() -> void:
 	for l: Leprechaun in leps:
 		(player as PhysicsBody3D).add_collision_exception_with(l)   # you walk through them (they're shin-high)
-	player.connect("jumped", _kick_one)
-	player.connect("dashed", _kick_one)
-	player.connect("dashed", func() -> void: _event("b_dash"))
-	var hook: Node = player.get("grapple")
+	player.jumped.connect(_kick_one)
+	player.dashed.connect(_kick_one)
+	player.dashed.connect(func() -> void: _event("b_dash"))
+	var hook: Grapple = player.grapple
 	if hook != null:
-		hook.connect("attached", func(_d: float) -> void: _event("b_grapple"))
-	var belt: Node = player.get("throwables")
+		hook.attached.connect(func(_d: float) -> void: _event("b_grapple"))
+	var belt: Throwables = player.throwables
 	if belt != null:
-		belt.connect("blasted", func(at: Vector3, _h: int) -> void:
+		belt.blasted.connect(func(at: Vector3, _h: int) -> void:
 			if inside(at):
 				_event("b_blast"))
-	var gun: Node = player.get("gun")
+	var gun: Gun = player.gun
 	if gun != null:
-		gun.connect("swapped", func(w: int) -> void:
+		gun.swapped.connect(func(w: int) -> void:
 			if w == 3:
 				_event("b_sword")
 			elif w == 1:
@@ -1030,7 +1030,7 @@ func _catch() -> void:
 	caught_count += 1
 	Telemetry.log_event("caught", {"count": caught_count, "on": grabbers.size()})
 	_build_overlay()
-	player.set("held_mult", 0.0)
+	player.held_mult = 0.0
 	_caught_label.text = "caught  x%d" % caught_count
 	var tw := create_tween()
 	tw.tween_property(_green, "color:a", 1.0, 0.45)
@@ -1057,12 +1057,9 @@ func _while_green() -> void:
 	var b: Dictionary = benches[randi() % benches.size()]
 	var f: Vector3 = b["f"]
 	var p: Vector3 = b["pos"] + f * 0.9 + Vector3.UP * 0.1
-	if player.has_method("teleport_to"):
-		player.call("teleport_to", p)
-	else:
-		player.global_position = p
-		player.set("velocity", Vector3.ZERO)
-		player.reset_physics_interpolation()
+	player.global_position = p
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
 	player.rotation.y = atan2(-f.x, -f.z)
 	add_splat()
 	_save()
@@ -1070,7 +1067,7 @@ func _while_green() -> void:
 
 func _after_catch() -> void:
 	catching = false
-	player.set("held_mult", 1.0)
+	player.held_mult = 1.0
 	var near := _nearest(player.global_position, 25.0)
 	if near != null:
 		bark(near, "b_wake", true)

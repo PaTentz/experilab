@@ -752,6 +752,9 @@ func _initialize() -> void:
 	if _want("park"):
 		await _park_checks()
 		_lap("park")
+	if _want("compile"):
+		_compile_checks()
+		_lap("compile")
 	if _want("saves"):
 		_save_file_checks()
 		_lap("saves")
@@ -5705,6 +5708,23 @@ func _park_checks() -> void:
 			break
 	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
 	Progress.npcs.erase("leprechauns")
+
+
+func _compile_checks() -> void:
+	var bad := []
+	var todo := ["res://scripts"]
+	var n := 0
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				n += 1
+				var s: Script = load(dir + "/" + f)
+				if s == null or not s.can_instantiate():
+					bad.append(f)
+	_check("compile: every game script compiles (%d), even ones no test loads" % n, bad.is_empty() and n > 90, bad)
 
 
 func _save_file_checks() -> void:

@@ -204,9 +204,7 @@ func finisher(at: Vector3) -> void:
 		confetti(at + Vector3(randf_range(-2.5, 2.5), randf_range(1.0, 5.0), randf_range(-2.5, 2.5)))
 	var p := Players.local()
 	if p != null:
-		var cam: Node = p.get("camera")
-		if cam != null and cam.has_method("punch_fov"):
-			cam.call("punch_fov", -14.0)
+		p.camera.punch_fov(-14.0)
 
 
 ## Drop to this game speed, hold, then ease back to full speed (`time` in real seconds).

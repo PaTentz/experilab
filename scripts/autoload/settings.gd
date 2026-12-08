@@ -23,7 +23,7 @@ const SPEC := {
 }
 
 var values := {}
-var _player: Node
+var _player: Player
 var _save_file := true
 var _saved_keys := {}   ## keys the player set this session (the file may not exist yet)
 
@@ -190,14 +190,14 @@ func _lab_fullscreen() -> bool:
 func _apply_player() -> void:
 	if not is_instance_valid(_player) or not _player.is_inside_tree():
 		return
-	_player.set("sensitivity_scale", float(values["mouse_sensitivity"]))
-	_player.set("ads_sensitivity_scale", float(values["ads_sensitivity"]))
-	_player.set("invert_y_setting", bool(values["invert_y"]))
+	_player.sensitivity_scale = float(values["mouse_sensitivity"])
+	_player.ads_sensitivity_scale = float(values["ads_sensitivity"])
+	_player.invert_y_setting = bool(values["invert_y"])
 	Pad.sens_scale = float(values["stick_sensitivity"])
 	Pad.invert_setting = bool(values["invert_stick"])
 	Pad.assist_scale = float(values["aim_assist"])
 	if _has_saved("controller_layout") and Pad.layout != int(values["controller_layout"]):
 		Pad.layout = int(values["controller_layout"])
-	var cam: Node = _player.get("camera")
+	var cam: CameraRig = _player.camera
 	if cam != null:
-		cam.set("fov_offset", float(values["field_of_view"]) - DEFAULT_FOV)
+		cam.fov_offset = float(values["field_of_view"]) - DEFAULT_FOV

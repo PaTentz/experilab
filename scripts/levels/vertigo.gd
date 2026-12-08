@@ -57,7 +57,7 @@ var _link_wants: Array = []          ## buildings to give a jump link once every
 ## Time spent per height band this visit, for the run recordings (see _physics_process).
 var layer_time := {"street": 0.0, "city": 0.0, "scaffold": 0.0, "sky": 0.0, "air": 0.0}
 var _layer_log_t := 0.0
-var _player: Node3D
+var _player: Player
 
 
 func _ready() -> void:

@@ -84,7 +84,7 @@ var _bark: Label3D
 var _bark_t := 0.0
 var _bark_cd := 3.0
 var _flinch_t := 0.0
-var _player: Node3D
+var _player: Player
 var _fetching := false
 var _say_id := 0
 var _hit_frame := -1        ## the physics frame he last reacted on (a shotgun blast = one reaction)
@@ -241,9 +241,9 @@ func get_hit_capsule() -> Array:
 func take_hit(_amount: float, at: Vector3) -> HitResult:
 	var p := _player_node()
 	var kind := "bullet"
-	if p != null and int(p.get("last_slam_frame")) == Engine.get_physics_frames():
+	if p != null and int(p.last_slam_frame) == Engine.get_physics_frames():
 		kind = "slam"
-	elif p != null and p.get("gun") != null:
+	elif p != null and p.gun != null:
 		match int(p.gun.weapon):
 			Gun.SHOTGUN:
 				kind = "shotgun"
@@ -256,7 +256,7 @@ func take_hit(_amount: float, at: Vector3) -> HitResult:
 ## A punch, or a sword cut (the sword calls this too).
 func take_punch(_amount: float, at: Vector3) -> HitResult:
 	var p := _player_node()
-	var sword := p != null and p.get("gun") != null and int(p.gun.weapon) == Gun.SWORD
+	var sword := p != null and p.gun != null and int(p.gun.weapon) == Gun.SWORD
 	hit("sword" if sword else "punch", at)
 	return HitResult.new()
 
@@ -315,7 +315,7 @@ func hit(kind: String, at: Vector3) -> void:
 		_say_from(["hit_" + kind, "hit_streak", "hit_meltdown"][tier], bark_time, true)
 
 
-func _player_node() -> Node:
+func _player_node() -> Player:
 	_player = Players.nearest(global_position)
 	return _player
 

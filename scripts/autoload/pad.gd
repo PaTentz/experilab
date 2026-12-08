@@ -67,7 +67,7 @@ var wheel_open := false
 var wheel_pick := -1          ## weapon under the stick while the wheel is open (-1 = none)
 var wheel_page := 0           ## which page of the wheel shows (8 weapons a page)
 var assist_target: Node       ## what the aim assist is on (tests, HUD)
-var _player: Node
+var _player: Player
 var _boost_t := 0.0
 var _use_t := -1.0            ## Square held for (-1 = up)
 var _swap_t := -1.0
@@ -266,20 +266,20 @@ func _bind() -> void:
 	_player = Players.local()
 	if _player == null:
 		return
-	var gun: Node = _player.get("gun")
+	var gun: Gun = _player.gun
 	if gun != null:
-		gun.connect("fired", func() -> void:
-			var w := int(gun.get("weapon"))
+		gun.fired.connect(func() -> void:
+			var w := int(gun.weapon)
 			buzz([0.15, 0.55, 0.7][clampi(w, 0, 2)], [0.0, 0.45, 0.6][clampi(w, 0, 2)], [0.05, 0.12, 0.15][clampi(w, 0, 2)]))
-	_player.connect("hurt", func(_a: float) -> void: buzz(0.4, 0.7, 0.2))
-	_player.connect("slammed", func(_f: float) -> void: buzz(0.6, 1.0, 0.25))
-	_player.connect("perfect_dodged", func() -> void: buzz(0.8, 0.2, 0.12))
-	var hook: Node = _player.get("grapple")
+	_player.hurt.connect(func(_a: float) -> void: buzz(0.4, 0.7, 0.2))
+	_player.slammed.connect(func(_f: float) -> void: buzz(0.6, 1.0, 0.25))
+	_player.perfect_dodged.connect(func() -> void: buzz(0.8, 0.2, 0.12))
+	var hook: Grapple = _player.grapple
 	if hook != null:
-		hook.connect("attached", func(_d: float) -> void: buzz(0.3, 0.5, 0.1))
-	var sw: Node = _player.get("sword")
+		hook.attached.connect(func(_d: float) -> void: buzz(0.3, 0.5, 0.1))
+	var sw: Sword = _player.sword
 	if sw != null:
-		sw.connect("slashed", func(_r: HitResult) -> void: buzz(0.5, 0.3, 0.08))
+		sw.slashed.connect(func(_r: HitResult) -> void: buzz(0.5, 0.3, 0.08))
 
 
 ## Rumble (controller only).
@@ -311,7 +311,7 @@ func look(s: Vector2, dt: float) -> Vector2:
 	_boost_t = _boost_t + dt if full else 0.0
 	var boost := clampf((_boost_t - boost_delay) / maxf(boost_ramp, 0.01), 0.0, 1.0)
 	var yaw_speed := lerpf(turn_speed, boost_speed, boost)
-	var scale: float = float(p.call("look_scale")) * sens_scale
+	var scale: float = float(p.look_scale()) * sens_scale
 	var slow := 1.0
 	var target := _assist_target() if aim_assist and using_pad else {}
 	assist_target = target.get("node")
@@ -326,20 +326,20 @@ func look(s: Vector2, dt: float) -> Vector2:
 		var k := clampf(assist_pull * float(target["close"]) * float(target["power"]) * assist_scale * wish * dt, 0.0, 0.5)
 		d += err * k
 	if d != Vector2.ZERO:
-		p.call("turn", d.x, d.y)
+		p.turn(d.x, d.y)
 	return d
 
 
 ## The enemy nearest the crosshair inside the assist cone (in sight): {node, err, close, power} or {}.
 func _assist_target() -> Dictionary:
-	var gun: Node = _player.get("gun")
+	var gun: Gun = _player.gun
 	if gun == null:
 		return {}
-	var w := int(gun.get("weapon"))
+	var w := int(gun.weapon)
 	var power: float = [assist_rifle, assist_shotgun, assist_rail, 0.0][clampi(w, 0, 3)] * assist_scale
 	if power <= 0.0:
 		return {}
-	var cam: Camera3D = _player.get("camera")
+	var cam: CameraRig = _player.camera
 	var xf := cam.global_transform
 	var inv := xf.affine_inverse()
 	var cone := deg_to_rad(assist_cone)
@@ -369,9 +369,9 @@ func _assist_target() -> Dictionary:
 # ---------------------------------------------------------------- context buttons
 
 func _tick_buttons(dt: float) -> void:
-	var gun: Node = _player.get("gun")
+	var gun: Gun = _player.gun
 	# Square / X: reload or use; held (souls rules) = heal.
-	var souls: bool = bool(_player.get("souls_rules"))
+	var souls: bool = bool(_player.souls_rules)
 	if Input.is_action_just_pressed("pad_use"):
 		_use_t = 0.0
 		if not souls:
@@ -380,7 +380,7 @@ func _tick_buttons(dt: float) -> void:
 		if Input.is_action_pressed("pad_use"):
 			_use_t += dt
 			if souls and _use_t >= hold_time:
-				_player.call("try_heal")
+				_player.try_heal()
 				_use_t = -1.0
 		else:
 			if souls:
@@ -396,7 +396,7 @@ func _tick_buttons(dt: float) -> void:
 				_open_wheel()
 		else:
 			if not wheel_open and gun != null:
-				gun.call("switch_to", int(gun.get("last_weapon")))
+				gun.switch_to(int(gun.last_weapon))
 			_close_wheel(true)
 			_swap_t = -1.0
 	# D-pad: cycles throwables (left / right) and consumables (up / down): the player's belts.
@@ -409,13 +409,13 @@ func _tick_buttons(dt: float) -> void:
 
 ## Square / X: use what's in front of you, else reload.
 func use() -> void:
-	var it: Node = _player.get("interactor")
-	if it != null and it.get("current") != null and is_instance_valid(it.get("current")):
-		it.get("current").call("interact", _player)
+	var it: Interactor = _player.interactor
+	if it != null and it.current != null and is_instance_valid(it.current):
+		it.current.call("interact", _player)
 		return
-	var gun: Node = _player.get("gun")
+	var gun: Gun = _player.gun
 	if gun != null:
-		gun.call("press_reload")
+		gun.press_reload()
 
 
 # ---------------------------------------------------------------- the weapon wheel
@@ -427,8 +427,8 @@ func wheel_slots() -> Array:
 	var slots: Array = Settings.get_wheel()
 	if slots.is_empty():
 		slots = DEFAULT_WHEEL.duplicate()
-	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
-	var owned: Array = gun.call("loadout") if gun != null else []
+	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
+	var owned: Array = gun.loadout() if gun != null else []
 	for w: int in owned:
 		if not slots.has(w):
 			var free := slots.find(-1)
@@ -441,8 +441,8 @@ func wheel_slots() -> Array:
 
 ## How many pages the wheel has right now (pages with nothing you carry don't count).
 func wheel_pages() -> int:
-	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
-	var owned: Array = gun.call("loadout") if gun != null else []
+	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
+	var owned: Array = gun.loadout() if gun != null else []
 	var slots := wheel_slots()
 	var pages := 1
 	for i in slots.size():
@@ -453,10 +453,10 @@ func wheel_pages() -> int:
 
 ## The weapon in this slot of the page showing, if you carry it (else -1).
 func wheel_weapon(slot: int) -> int:
-	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
+	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
 	var slots := wheel_slots()
 	var i := wheel_page * SLOTS + slot
-	if gun == null or i >= slots.size() or not (gun.call("loadout") as Array).has(slots[i]):
+	if gun == null or i >= slots.size() or not (gun.loadout() as Array).has(slots[i]):
 		return -1
 	return slots[i]
 
@@ -465,9 +465,9 @@ func _open_wheel() -> void:
 	wheel_open = true
 	wheel_pick = -1
 	_wheel_stick = Vector2.ZERO
-	var gun: Node = _player.get("gun")
+	var gun: Gun = _player.gun
 	var slots := wheel_slots()
-	var at := slots.find(int(gun.get("weapon"))) if gun != null else -1
+	var at := slots.find(int(gun.weapon)) if gun != null else -1
 	wheel_page = clampi(at / SLOTS if at >= 0 else 0, 0, wheel_pages() - 1)   # opens on the page you're holding
 	for a: String in GAME_BUTTONS:   # whatever the page buttons were doing stops now (not the wheel's own button)
 		if a == "pad_swap":
@@ -485,9 +485,9 @@ func _close_wheel(pick: bool) -> void:
 	wheel_open = false
 	apply_layout(false)
 	Fx.set_wheel_slow(1.0)
-	var gun: Node = _player.get("gun") if _player != null and is_instance_valid(_player) else null
+	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
 	if pick and wheel_pick >= 0 and gun != null:
-		gun.call("switch_to", wheel_pick)
+		gun.switch_to(wheel_pick)
 
 
 ## Wheel open: the right stick points at a slot (8 directions), L1 / R1 flip pages

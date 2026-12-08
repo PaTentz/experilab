@@ -92,7 +92,7 @@ func _update_help() -> void:
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
 		var sword: bool = player != null and player.gun.weapon == Gun.SWORD
-		var throws: bool = player != null and player.has_method("throwable_count") and int(player.call("throwable_count")) > 0
+		var throws: bool = player != null and player.has_method("throwable_count") and int(player.throwable_count()) > 0
 		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
 			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), "slash" if sword else "shoot",
 			bf.call("aim"), "guard" if sword else "aim", bf.call("grapple"), bf.call("melee"),

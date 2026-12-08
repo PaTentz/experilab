@@ -93,8 +93,8 @@ func _setup() -> void:
 
 func _bind_player() -> void:
 	var p := _player()
-	if p != null and p.has_signal("slammed") and not p.is_connected("slammed", _on_player_slammed):
-		p.connect("slammed", _on_player_slammed)
+	if p != null and not p.slammed.is_connected(_on_player_slammed):
+		p.slammed.connect(_on_player_slammed)
 
 
 func _register_attacks() -> void:

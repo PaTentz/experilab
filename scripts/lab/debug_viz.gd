@@ -27,7 +27,7 @@ extends Node
 		clear_timeline()
 @export var timeline_seconds := 6.0     ## how many seconds of history the strip shows
 
-var _player: Node
+var _player: Player
 var _gun: Node
 
 ## Attack timeline (read by the run UI): segments [kind, start, end, label], marks [time, kind].
@@ -52,18 +52,18 @@ func _process(_delta: float) -> void:
 		_player = Players.local()
 		if _player == null:
 			return
-		_gun = _player.get("gun")
+		_gun = _player.gun
 		if _gun != null and _gun.has_signal("shot"):
 			_gun.connect("shot", _on_shot)
-		_player.connect("hurt", func(_a: float) -> void: _mark(&"hurt"))
-		_player.connect("dodged", func() -> void: _mark(&"dodged"))
+		_player.hurt.connect(func(_a: float) -> void: _mark(&"hurt"))
+		_player.dodged.connect(func() -> void: _mark(&"dodged"))
 	if not _player.is_inside_tree():   # scene reload in progress
 		return
 	if attack_timeline and not get_tree().paused:
 		_record_timeline(_delta)
 
 	var _cfg = DebugDraw3D.new_scoped_config().set_thickness(0.0)   # thin 1 px lines (default is volumetric)
-	var p := _player as CharacterBody3D
+	var p := _player
 	# Low and slightly ahead, so first-person view sees them on the floor instead of through them.
 	var center := p.global_position + Vector3.UP * 0.15
 
@@ -78,7 +78,7 @@ func _process(_delta: float) -> void:
 			DebugDraw3D.draw_arrow(center, center + wish.normalized() * 1.5, Color(0.3, 0.9, 1.0), 0.12, true)
 
 	if show_wall_probes:
-		var wall_n: Vector3 = p.get("last_wall_normal")
+		var wall_n: Vector3 = p.last_wall_normal
 		for d: Vector3 in [p.global_basis.x, -p.global_basis.x, -p.global_basis.z, p.global_basis.z]:
 			var hit := wall_n != Vector3.ZERO and d.dot(-wall_n) > 0.7
 			DebugDraw3D.draw_line(center, center + d * 0.85, Color(1.0, 0.3, 0.2) if hit else Color(0.6, 0.6, 0.6))
@@ -131,7 +131,7 @@ func _sync_zones() -> void:
 	Combat.zones_on = show_attack_zones or attack_timeline
 
 
-func _draw_zones(p: CharacterBody3D) -> void:
+func _draw_zones(p: Player) -> void:
 	for z: Dictionary in Combat.live_zones():
 		var col := Color(1.0, 0.2, 0.2) if z["tick"] == Engine.get_physics_frames() else Color(1.0, 0.6, 0.15)
 		var c: Vector3 = z["c"]
@@ -150,7 +150,7 @@ func _draw_zones(p: CharacterBody3D) -> void:
 				_sector(c, z["f"], z["r"], z["dot"], z["h"], col)
 	# You: most checks use your feet, shots use a body this wide.
 	var feet := p.global_position + Vector3.UP * 0.03
-	var dodge := float(p.get("_iframes")) > 0.0 or bool(p.get("invulnerable"))
+	var dodge := float(p._iframes) > 0.0 or bool(p.invulnerable)
 	var you := Color(0.6, 0.6, 0.6) if dodge else Color(0.3, 1.0, 0.45)
 	_circle(feet, Projectile.PLAYER_RADIUS, you)
 	DebugDraw3D.draw_line(feet - Vector3.RIGHT * 0.15, feet + Vector3.RIGHT * 0.15, you)

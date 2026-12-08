@@ -21,7 +21,7 @@ extends StaticBody3D
 var _body_mat: StandardMaterial3D
 var _base_pos := Vector3.ZERO
 var _t := 0.0
-var _player: Node3D
+var _player: Player
 var _squash: Tween
 
 

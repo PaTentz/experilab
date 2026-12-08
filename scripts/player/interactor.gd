@@ -10,7 +10,7 @@ extends Node
 @export var reach := 3.0          ## you can use things (doors) within this many metres of your eyes
 @export var aim_dot := 0.5        ## how directly you must look at something to use it (1 = dead centre); right up close, any angle works
 
-var player: Node3D
+var player: Player
 var current: Node3D = null
 
 
@@ -21,9 +21,8 @@ func _physics_process(_delta: float) -> void:
 func _pick() -> Node3D:
 	if player == null:
 		return null
-	var head := player.get("head") as Node3D
-	var eye := head.global_position if head != null else player.global_position + Vector3.UP * 1.6
-	var fwd := -head.global_basis.z if head != null else -player.global_basis.z
+	var eye := player.head.global_position
+	var fwd := -player.head.global_basis.z
 	var best: Node3D = null
 	var best_score := -INF
 	for n: Node in get_tree().get_nodes_in_group("interactables"):
