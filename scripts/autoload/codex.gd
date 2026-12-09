@@ -1,11 +1,7 @@
 extends CanvasLayer
-## Codex (Tab, or from the pause menu): what every boss does and how to answer it,
-## your moves, the rules. Text lives in CodexData. Opens on the boss you're fighting.
-## It never freezes anything (offline or online): the game goes on and you keep moving
-## (WASD, jump...); the mouse is free for the page, so looking and shooting wait until you close it. Esc / Tab closes (back to the pause menu if
-## it came from there).
-## Online, Tab opens on the SCOREBOARD first (Scoreboard: kills, deaths, assists this session);
-## the CODEX tab next to it (a click, or Q / E) is the rest. Offline there's only the Codex.
+## Codex (pause menu > Codex): what every boss does and how to answer it, your moves, the
+## rules. Text lives in CodexData. Opens on the boss you're fighting. Esc (a pad's back button)
+## closes it, back to the pause menu. (Tab is the scoreboard online: NetScore.)
 
 signal opened
 signal closed
@@ -18,15 +14,6 @@ var _text: RichTextLabel
 var _entries: Array[Dictionary] = []
 var _items := {}          ## title -> TreeItem
 var _hint: Label
-var _title: Label
-var _body: Control         ## the Codex pages (the list and the text)
-var _board: Scoreboard     ## online: the scoreboard
-var _tabs: HBoxContainer
-var _tab_buttons: Array[Button] = []
-var page := CODEX          ## which one shows
-
-const SCOREBOARD := 0
-const CODEX := 1
 
 
 func _ready() -> void:
@@ -37,23 +24,10 @@ func _ready() -> void:
 	_root.visible = false
 
 
-func _input(event: InputEvent) -> void:   # _input: a focused Tree would eat Tab as focus-next
-	var tab: bool = event is InputEventKey and event.pressed and not event.echo \
-		and (event as InputEventKey).physical_keycode == KEY_TAB
-	var k := event as InputEventKey
-	if is_open and Net.online() and k != null and k.pressed and not k.echo and k.physical_keycode in [KEY_Q, KEY_E]:
-		show_page(CODEX if page == SCOREBOARD else SCOREBOARD)
-		get_viewport().set_input_as_handled()
-	elif is_open and (tab or event.is_action_pressed("ui_cancel")):
+func _input(event: InputEvent) -> void:   # (_input: before the pause menu, which is under us)
+	if is_open and event.is_action_pressed("ui_cancel"):
 		set_open(false)
 		get_viewport().set_input_as_handled()
-	elif not is_open and tab and not _lab_open():
-		set_open(true)
-		get_viewport().set_input_as_handled()
-
-
-func _lab_open() -> bool:   # (or a conversation: Tab does nothing mid-talk)
-	return Lab.is_open or Lab._console_open or Talk.is_open
 
 
 func set_open(open: bool) -> void:
@@ -68,30 +42,13 @@ func set_open(open: bool) -> void:
 		if DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
-		_hint.text = ("Circle / B to close" if Pad.using_pad else "Tab / Esc to close") + ("  ·  Q / E switch" if Net.online() else "")
-		show_page(SCOREBOARD if Net.online() else CODEX)
+		_hint.text = "Circle / B to close" if Pad.using_pad else "Esc to close"
+		_tree.grab_focus()
 		opened.emit()
 	else:
 		if not Net.is_paused() and DisplayServer.get_name() != "headless":   # (the pause menu under us keeps the mouse)
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		closed.emit()
-
-
-## SCOREBOARD (online only) or CODEX.
-func show_page(p: int) -> void:
-	page = p if Net.online() else CODEX
-	_board.visible = page == SCOREBOARD
-	_body.visible = page == CODEX
-	_tabs.visible = Net.online()
-	_title.visible = not Net.online()
-	for i in _tab_buttons.size():
-		var b := _tab_buttons[i]
-		b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if i == page else Color(1, 1, 1, 0.5))
-		b.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.3) if i == page else Color(1, 1, 1, 0.85))
-	if page == SCOREBOARD:
-		_board.refresh()
-	else:
-		_tree.grab_focus()
 
 
 ## Show one page by title (e.g. "PIQUE", "Dash").
@@ -161,27 +118,12 @@ func _build() -> void:
 	title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3))
 	title.add_theme_constant_override("outline_size", 14)
 	head.add_child(title)
-	_title = title
-	_tabs = HBoxContainer.new()   # (online: SCOREBOARD | CODEX, in the title's place)
-	_tabs.add_theme_constant_override("separation", 28)
-	for i in 2:
-		var b := Button.new()
-		b.text = ["SCOREBOARD", "CODEX"][i]
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 40)
-		b.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3))
-		b.add_theme_constant_override("outline_size", 12)
-		b.pressed.connect(func() -> void: show_page(i))
-		_tabs.add_child(b)
-		_tab_buttons.append(b)
-	head.add_child(_tabs)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	var hint := Label.new()
 	_hint = hint
-	hint.text = "Tab / Esc to close"
+	hint.text = "Esc to close"
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(hint)
@@ -189,10 +131,6 @@ func _build() -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 24)
 	col.add_child(row)
-	_body = row
-	_board = Scoreboard.new()
-	_board.visible = false
-	col.add_child(_board)
 	_tree = Tree.new()
 	_tree.hide_root = true
 	_tree.custom_minimum_size = Vector2(280, 0)

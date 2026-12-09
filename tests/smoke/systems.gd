@@ -834,9 +834,11 @@ func _codex_checks() -> void:
 	tab.physical_keycode = KEY_TAB
 	tab.pressed = true
 	codex._input(tab)
+	var tab_does_nothing: bool = not codex.is_open   # (Tab is the scoreboard online; the Codex is in the pause menu)
+	pause.set_open(true)
+	pause._open_codex()
 	var boss = get_first_node_in_group("boss")
-	var pl = get_first_node_in_group("player")
-	_check("codex: Tab opens it on the boss you're fighting, and nothing freezes (the game goes on, you can still move)", codex.is_open and not paused and pl.process_mode != Node.PROCESS_MODE_DISABLED \
+	_check("codex: Tab doesn't open it; the pause menu's Codex opens on the boss you're fighting", tab_does_nothing and codex.is_open \
 		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
@@ -859,10 +861,6 @@ func _codex_checks() -> void:
 	var esc := InputEventAction.new()
 	esc.action = "ui_cancel"
 	esc.pressed = true
-	codex._input(esc)
-	_check("codex: Esc closes it (still nothing paused)", not codex.is_open and not paused and not pause.is_open)
-	pause.set_open(true)
-	pause._open_codex()
 	codex._input(esc)
 	_check("codex: from the pause menu, Esc goes back to it", not codex.is_open and pause.is_open and paused)
 	pause.set_open(false)

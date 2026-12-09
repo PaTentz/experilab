@@ -1344,21 +1344,43 @@ func _net_score_checks() -> void:
 	for kind: StringName in [&"hit", &"punch", &"slam", &"hook", &"parry"]:
 		C.striking = kind
 		names_seen.append(score.weapon_name())
-	C.striking = &"hit"
-	C.source = &"explosive"
+	for src: StringName in [&"explosive", &"punch", &"hook punch"]:   # (an item or a punch says what it is)
+		C.striking = &"punch"
+		C.source = src
+		names_seen.append(score.weapon_name())
+	C.source = &""
+	pl.gun.weapon = W.slot_of(&"sword")   # sword in hand: a cut and the sword's strike are the sword; a punch is still a punch
+	for kind: StringName in [&"punch", &"hook"]:
+		C.striking = kind
+		names_seen.append(score.weapon_name())
+	C.striking = &"punch"
+	C.source = &"punch"
 	names_seen.append(score.weapon_name())
 	C.source = &""
 	C.striking = &""
 	pl.gun.weapon = weapon_was
-	var weapons_ok: bool = names_seen == ["rifle", "punch", "slam", "hook punch", "parried shot", "explosive"]
-	_check("kills: the weapon is named (gun in hand, punch, slam, hook punch, parried shot, explosive), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
-	# Online, Tab opens on the scoreboard; Q / E (or a click) flips to the Codex. Offline: the Codex.
-	codex.set_open(true)
+	var weapons_ok: bool = names_seen == ["rifle", "punch", "slam", "punch", "parried shot", "explosive", "punch", "hook punch", "sword", "sword", "punch"]
+	_check("kills: the weapon is named (gun in hand, slam, parried shot, explosive, a punch or hook punch whatever you hold, the sword's cuts and strikes), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
+	# Online, Tab shows the scoreboard over the game (nothing paused, everyone listed); Tab again
+	# hides it; the pause menu opening hides it too. Tab never opens the Codex.
+	var screen = score.screen
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	tab.pressed = true
+	screen._input(tab)
+	codex._input(tab)
 	await _frames(2)
-	var board_first: bool = codex.page == codex.SCOREBOARD and codex._board.visible and not codex._body.visible and codex._board.row_count() == 4 and not net.is_paused()   # (online too, Tab holds nobody: you keep moving)
-	codex.show_page(codex.CODEX)
-	var flips: bool = codex._body.visible and not codex._board.visible
-	codex.set_open(false)
+	var board_first: bool = screen.is_open and screen._panel.visible and screen.board.row_count() == 4 and not net.is_paused() \
+		and not codex.is_open and (screen._panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a < 0.8
+	screen._input(tab)
+	var flips: bool = not screen.is_open and not screen._panel.visible
+	screen._input(tab)
+	var pause = root.get_node("Pause")
+	pause.set_open(true)
+	await _frames(2)
+	flips = flips and not screen.is_open
+	pause.set_open(false)
+	await _frames(1)
 	# A friend's screen: the host's table is taken as it is.
 	net.state = net.State.JOINED
 	var t: Dictionary = score.table.duplicate(true)
@@ -1369,13 +1391,13 @@ func _net_score_checks() -> void:
 	score.take(5, ["died", "x"])   # (only the host referees)
 	friend_ok = friend_ok and score.deaths(5) == 0
 	net.state = net.State.OFFLINE
-	codex.set_open(true)
+	screen._input(tab)   # offline, Tab does nothing (the Codex is in the pause menu)
+	codex._input(tab)
 	await _frames(2)
-	var offline_codex: bool = codex.page == codex.CODEX and codex._body.visible and not codex._tabs.visible
-	codex.set_open(false)
+	var offline_codex: bool = not screen.is_open and not codex.is_open
 	net.names = names_was
 	score.reset()
-	_check("scoreboard: online Tab opens on it (everyone listed) and flips to the Codex; offline only the Codex; a friend takes the host's table, only the host referees",
+	_check("scoreboard: online Tab shows it over the game (see-through, nothing paused, everyone listed), Tab or the pause menu hides it; Tab never opens the Codex, offline Tab does nothing; a friend takes the host's table, only the host referees",
 		board_first and flips and offline_codex and friend_ok, [board_first, flips, offline_codex, friend_ok])
 
 
@@ -1448,8 +1470,19 @@ func _net_death_checks() -> void:
 	var safe: bool = death.protected() and pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) != 0
 	pl.gun.fired.emit()   # shooting ends it
 	var ended: bool = not death.protected() and not pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) == 0
-	_check("dying online: your hook and anyone's rope on you let go; down (can't move), the screen names who and with what, the view drops and turns to them; back after the Lab's delay at the spot away from them, full health",
-		knobs and down_now and fell and back, [knobs, down_now, fell, back, pl.global_position, death.last_spot])
+	# A friend's game goes by the host's times (sent with the friendly fire switches); junk is refused.
+	net.state = net.State.JOINED
+	var rules_before: Array = net._rules.duplicate()
+	net._on_received(1, [net.Msg.RULES, true, false, false, 6.0, 1.5])
+	var hosts_times: bool = is_equal_approx(net.respawn_delay_here(), 6.0) and is_equal_approx(net.spawn_protection_here(), 1.5)
+	net._on_received(1, [net.Msg.RULES, true, false, false, "x", 1.5])
+	net._on_received(7, [net.Msg.RULES, true, false, false, 9.0, 0.0])   # (not the host)
+	hosts_times = hosts_times and is_equal_approx(net.respawn_delay_here(), 6.0)
+	net._rules = rules_before
+	net.state = net.State.HOSTING
+	hosts_times = hosts_times and is_equal_approx(net.respawn_delay_here(), 1.0)   # (the host goes by its own Lab)
+	_check("dying online: your hook and anyone's rope on you let go; down (can't move), the screen names who and with what, the view drops and turns to them; back after the delay (the host's Lab counts for everyone) at the spot away from them, full health",
+		knobs and down_now and fell and back and hosts_times, [knobs, down_now, fell, back, hosts_times, pl.global_position, death.last_spot])
 	_check("spawn protection: on when you come back (the others are told), and your first shot ends it", safe and ended, [safe, ended])
 	net.remotes.erase(5)   # (Net's frame would drop a friend with no updates: keep this one to ourselves from here)
 	# The others' view of you: lying there, then blinking; neither can be hit.

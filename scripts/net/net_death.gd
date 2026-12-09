@@ -3,10 +3,10 @@ extends Node
 ## Dying online outside a fight (in the hub, where PvP is on). Offline, or in a fight together
 ## (NetDown: down, a friend can bring you back), nothing here happens.
 ## You drop: the view sinks to the floor and tips over, the screen goes dark red, and for
-## Net.respawn_delay seconds you can't move or shoot. The host names who took you out (NetScore):
+## Net.respawn_delay_here() seconds you can't move or shoot. The host names who took you out (NetScore):
 ## "Pal took you out" and the weapon, and your view turns to look at them. Then you're back, full
 ## health, at a random safe spot (one of the level's respawn_spots, away from the player who took
-## you out, other players and enemies), and nothing can hurt you for Net.spawn_protection seconds
+## you out, other players and enemies), and nothing can hurt you for Net.spawn_protection_here() seconds
 ## (shooting, swinging or punching ends that early). The others see you lying there (G_DEAD: they
 ## can't hit you) and blinking while you're protected (G_SAFE).
 ## The one who took you out gets the kill marker and sound, like an enemy kill, and "You took out
@@ -58,7 +58,7 @@ func die(p: Player, cause: String) -> void:
 	deaths += 1
 	killer = -1
 	_looked_now = false
-	_left = Net.respawn_delay
+	_left = Net.respawn_delay_here()
 	_player = weakref(p)
 	_end_safe()
 	if p.grapple != null:   # (your hook lets go: no hanging on, no pulling anyone in while you're down)
@@ -116,7 +116,7 @@ func tick(delta: float) -> void:
 		_clear()
 		return
 	_left -= delta
-	var t := clampf((Net.respawn_delay - _left) / FALL_TIME, 0.0, 1.0)
+	var t := clampf((Net.respawn_delay_here() - _left) / FALL_TIME, 0.0, 1.0)
 	var fall := 1.0 - (1.0 - t) * (1.0 - t)
 	var fallen := _cam_rest
 	fallen.origin = _cam_rest.origin + Vector3(0.0, -1.15, 0.0) * fall   # eyes near the floor
@@ -145,11 +145,11 @@ func _come_back(p: Player) -> void:
 	last_spot = spot.origin
 	p.respawn(spot)
 	_hide_screen()
-	if Net.spawn_protection > 0.0:
+	if Net.spawn_protection_here() > 0.0:
 		_was_invulnerable = p.invulnerable
 		p.invulnerable = true
 		_protecting = true
-		safe_left = Net.spawn_protection
+		safe_left = Net.spawn_protection_here()
 		for link: Array in _attack_signals(p):
 			var cb: Callable = _end_safe if int(link[1]) == 0 else _end_safe.unbind(int(link[1]))
 			var s: Signal = link[0]

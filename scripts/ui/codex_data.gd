@@ -102,7 +102,7 @@ static func entries() -> Array[Dictionary]:
 		+ _row("Shift", "dash (V in sprint mode)") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
 		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "use the selected consumable (the heal flask, Souls rules)") + _row("Z", "cycle consumables") + _row("G", "throw an explosive (goes off on touch; blast-jump off it)") + _row("T", "cycle throwables")
-		+ _row("Tab", "this Codex") + _row("H", "hide / show the key hints") + _row("Esc", "pause (Q / E flip its tabs: game, loadout, settings)") + _row("Backspace", "restart the run")
+		+ _row("Tab", "the scoreboard (online)") + _row("H", "hide / show the key hints") + _row("Esc", "pause (Q / E flip its tabs: game, loadout, settings)") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2 / 3 / 4", "rifle / shotgun / rail / sword (or the mouse wheel)") + _row("LMB / RMB (sword)", "slash combo / guard") + _row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",

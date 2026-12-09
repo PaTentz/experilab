@@ -27,11 +27,13 @@ var died_here_count := 0      ## (tests) deaths of your player sent to the host
 
 var _ui: CanvasLayer
 var _feed: VBoxContainer
+var screen := ScoreScreen.new()   ## Tab, online: the scoreboard over the game
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
+	add_child(screen)
 
 
 # ---------------------------------------------------------------- numbers
@@ -97,22 +99,22 @@ func _name_of(peer: int) -> String:
 	return String(table[peer].name) if table.has(peer) else "someone who left"
 
 
-## What is landing a hit on a player right now (RemotePlayer.take_hit asks, Combat.strike says).
+## What is landing a hit on a player right now (RemotePlayer.take_hit asks, Combat.strike says):
+## what set Combat.source (a punch, hook punch, explosive), else a slam or parried shot, else
+## what you hold (a cut or strike is the sword's).
 static func weapon_name() -> String:
 	if Combat.source != &"":
 		return String(Combat.source)
 	match Combat.striking:
 		&"slam":
 			return "slam"
-		&"hook":
-			return "hook punch"
 		&"parry":
 			return "parried shot"
 	var p := Players.local()
 	var d: WeaponDef = null
 	if p != null and p.gun != null:
 		d = Weapons.def(int(p.gun.weapon))
-	if Combat.striking == &"punch":
+	if Combat.striking == &"punch" or Combat.striking == &"hook":   # (a cut or the sword's strike: the blade; punches say so themselves, Melee sets Combat.source)
 		return d.title if d != null and d.is_blade() else "punch"
 	return d.title if d != null and d.title != "" else "a hit"
 
@@ -260,6 +262,7 @@ func peer_left(peer: int) -> void:
 
 
 func reset() -> void:
+	screen.set_open(false)
 	table = {}
 	_recent = {}
 	_sent_names = -1
@@ -268,6 +271,7 @@ func reset() -> void:
 
 
 func tick(delta: float) -> void:
+	_feed.visible = not screen.is_open   # (the scoreboard says it all; the feed would run into it)
 	if Net.is_host() and Net.names.size() != _sent_names:   # someone came or went: everyone gets the table
 		_send_table()
 	for l: Node in _feed.get_children():

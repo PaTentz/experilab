@@ -91,7 +91,7 @@ func set_open(open: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open or in_menu() else Input.MOUSE_MODE_CAPTURED
 	if open:
-		_hint.text = _keys("Esc to resume  ·  Q / E tabs  ·  Tab codex  ·  F1 lab", "%s to resume  ·  %s / %s tabs  ·  %s goes back" % [Pad.button_for("pad_pause"), "L1" if Pad.is_playstation() else "LB", "R1" if Pad.is_playstation() else "RB", "Circle" if Pad.is_playstation() else "B"])
+		_hint.text = _keys("Esc to resume  ·  Q / E tabs  ·  F1 lab", "%s to resume  ·  %s / %s tabs  ·  %s goes back" % [Pad.button_for("pad_pause"), "L1" if Pad.is_playstation() else "LB", "R1" if Pad.is_playstation() else "RB", "Circle" if Pad.is_playstation() else "B"])
 		show_settings(false)
 		_resume.grab_focus()
 		opened.emit()
@@ -187,7 +187,6 @@ func _restart() -> void:
 
 func _open_codex() -> void:
 	Codex.set_open(true)
-	Codex.show_page(Codex.CODEX)   # (the menu's button means the Codex itself, online too)
 
 
 func _open_lab() -> void:

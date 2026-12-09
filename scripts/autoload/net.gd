@@ -31,8 +31,8 @@ var friend_hitting := false   ## (host) a friend's hit is being applied right no
 @export var friendly_fire_bosses := false  ## ...also during boss fights (off: in a boss fight your shots pass through the others; the host's switch counts)
 @export var friendly_fire_party := false   ## ...also inside a party (off: partners can't hurt each other; the host's switch counts)
 @export_group("Dying (PvP, in the hub)")
-@export_range(0.5, 10.0, 0.5) var respawn_delay := 3.5    ## seconds you stay down after dying online (looking at who took you out) before you come back. More = deaths cost more
-@export_range(0.0, 6.0, 0.5) var spawn_protection := 2.5  ## seconds nothing can hurt you after you come back; shooting or swinging ends it early. 0 = none
+@export_range(0.5, 10.0, 0.5) var respawn_delay := 3.5    ## seconds you stay down after dying online (looking at who took you out) before you come back. More = deaths cost more. The host's number counts for everyone
+@export_range(0.0, 6.0, 0.5) var spawn_protection := 2.5  ## seconds nothing can hurt you after you come back; shooting or swinging ends it early. 0 = none. The host's number counts for everyone
 @export_group("Fake bad connection (testing)")
 @export_range(0, 1000, 10) var fake_lag_ms := 0      ## pretend every message from the others takes this many extra milliseconds to arrive (0 = off)
 @export_range(0, 300, 5) var fake_jitter_ms := 0     ## and arrives up to this much earlier or later at random (a bumpy line)
@@ -46,7 +46,7 @@ enum Msg {
 	NAMES,    # host -> everyone: [names]: who's here now
 	STATE,    # [bytes] (unreliable); host -> everyone else: [bytes, whose]
 	EVENT,    # [kind, args]: a move to show (shot, swing...); host -> everyone else: [kind, args, whose]
-	RULES,    # host -> everyone: [friendly fire (PvP), ...in boss fights, ...inside a party]
+	RULES,    # host -> everyone: [friendly fire (PvP), ...in boss fights, ...inside a party, respawn delay, spawn protection]
 	HIT,      # [victim, amount, push direction, what]: you hurt a friend; host -> victim: [..., shooter (-1 = an enemy), shove]
 	FOES,     # host -> everyone: [bytes] (unreliable): every enemy here (pack_foes)
 	FOE_HIT,  # [enemy id, damage, where]: your hit on an enemy, for the host to apply
@@ -103,7 +103,7 @@ var rope := NetRope.new()   ## your rope on friends, and theirs on you
 var peer_place := {}             ## host: where each player is now (their place)
 var _next_send := 0
 var _refused := false
-var _rules := [true, false, false]   ## joiner: the host's friendly fire switches (PvP, boss fights, parties)
+var _rules := [true, false, false, 3.5, 2.5]   ## joiner: the host's switches (friendly fire: PvP, boss fights, parties; dying: respawn delay, spawn protection)
 var _sent_rules := []          ## host: what everyone was last told
 var _sent_sky := []            ## host: the sky everyone was last told
 var _bound: Player             ## the player whose moves we pass on
@@ -253,7 +253,7 @@ func leave(why := "") -> void:
 	for id: int in remotes.keys():
 		_drop_remote(id)
 	tracks = NetTracks.new()
-	_rules = [true, false, false]
+	_rules = [true, false, false, 3.5, 2.5]
 	party.reset()
 	ask.clear()
 	score.reset()
@@ -367,8 +367,9 @@ func _on_received(from: int, m: Array) -> void:
 				if whose > 0:
 					_show_event(whose, m[1], m[2])
 		Msg.RULES:
-			if state == State.JOINED and from == NetLink.HOST and m.size() >= 4 and m[1] is bool and m[2] is bool and m[3] is bool:
-				_rules = [m[1], m[2], m[3]]
+			if state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[1] is bool and m[2] is bool and m[3] is bool \
+					and (m[4] is float or m[4] is int) and (m[5] is float or m[5] is int):
+				_rules = [m[1], m[2], m[3], clampf(float(m[4]), 0.5, 10.0), clampf(float(m[5]), 0.0, 6.0)]
 		Msg.SKY:
 			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is Array:
 				Skies.apply_sync(m[1])
@@ -532,7 +533,7 @@ func _hello(id: int, their_version: String, their_name: String) -> void:
 		return
 	names[id] = clean_name(their_name)
 	link.send(id, [Msg.WELCOME, names])
-	link.send(id, [Msg.RULES, friendly_fire, friendly_fire_bosses, friendly_fire_party])
+	link.send(id, [Msg.RULES] + _rules_now())
 	link.send(id, [Msg.SKY, Skies.sync_state()])
 	link.send(NetLink.ALL, [Msg.NAMES, names])
 
@@ -756,10 +757,24 @@ func _send_sky() -> void:
 func _send_rules() -> void:
 	if state != State.HOSTING:
 		return
-	var now := [friendly_fire, friendly_fire_bosses, friendly_fire_party]
+	var now := _rules_now()
 	if now != _sent_rules:
 		_sent_rules = now
-		link.send(NetLink.ALL, [Msg.RULES, friendly_fire, friendly_fire_bosses, friendly_fire_party])
+		link.send(NetLink.ALL, [Msg.RULES] + now)
+
+
+## The host's switches as they go out (Msg.RULES).
+func _rules_now() -> Array:
+	return [friendly_fire, friendly_fire_bosses, friendly_fire_party, respawn_delay, spawn_protection]
+
+
+## Seconds down after dying online, and of spawn protection after: the host's numbers count for everyone.
+func respawn_delay_here() -> float:
+	return respawn_delay if state != State.JOINED else float(_rules[3])
+
+
+func spawn_protection_here() -> float:
+	return spawn_protection if state != State.JOINED else float(_rules[4])
 
 
 ## One of your weapons landed on a friend (RemotePlayer.take_hit): their game takes it.
