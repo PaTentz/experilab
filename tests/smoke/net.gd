@@ -1355,7 +1355,7 @@ func _net_score_checks() -> void:
 	# Online, Tab opens on the scoreboard; Q / E (or a click) flips to the Codex. Offline: the Codex.
 	codex.set_open(true)
 	await _frames(2)
-	var board_first: bool = codex.page == codex.SCOREBOARD and codex._board.visible and not codex._body.visible and codex._board.row_count() == 4
+	var board_first: bool = codex.page == codex.SCOREBOARD and codex._board.visible and not codex._body.visible and codex._board.row_count() == 4 and not net.is_paused()   # (online too, Tab holds nobody: you keep moving)
 	codex.show_page(codex.CODEX)
 	var flips: bool = codex._body.visible and not codex._board.visible
 	codex.set_open(false)

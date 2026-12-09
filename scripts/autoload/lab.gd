@@ -948,7 +948,7 @@ func effective_play_mode() -> int:
 ## A new scene came in: if nothing that pauses the game is open, it must not stay paused
 ## (a mode switch from an open Lab once left the game frozen).
 func _unstick_pause() -> void:
-	var held: bool = is_open or Pause.is_open or Codex.is_open
+	var held: bool = is_open or Pause.is_open   # (the Codex never pauses)
 	if Net.is_paused() and not held:
 		Net.set_paused(false)
 

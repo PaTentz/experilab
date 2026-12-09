@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Codex (Tab, or from the pause menu): what every boss does and how to answer it,
-## your moves, the rules. Text lives in CodexData. Pauses the game while open and
-## opens on the boss you're fighting. Esc / Tab closes (back to the pause menu if
+## your moves, the rules. Text lives in CodexData. Opens on the boss you're fighting.
+## It never freezes anything (offline or online): the game goes on and you keep moving
+## (WASD, jump...); the mouse is free for the page, so looking and shooting wait until you close it. Esc / Tab closes (back to the pause menu if
 ## it came from there).
 ## Online, Tab opens on the SCOREBOARD first (Scoreboard: kills, deaths, assists this session);
 ## the CODEX tab next to it (a click, or Q / E) is the rest. Offline there's only the Codex.
@@ -16,7 +17,6 @@ var _tree: Tree
 var _text: RichTextLabel
 var _entries: Array[Dictionary] = []
 var _items := {}          ## title -> TreeItem
-var _was_paused := false
 var _hint: Label
 var _title: Label
 var _body: Control         ## the Codex pages (the list and the text)
@@ -62,8 +62,6 @@ func set_open(open: bool) -> void:
 	is_open = open
 	_root.visible = open
 	if open:
-		_was_paused = Net.is_paused()
-		Net.set_paused(true)
 		for en: Dictionary in _entries:   # the Controller page follows the layout you play with now
 			if en.get("title", "") == "Controller":
 				en["body"] = CodexData._controller_page()
@@ -74,8 +72,7 @@ func set_open(open: bool) -> void:
 		show_page(SCOREBOARD if Net.online() else CODEX)
 		opened.emit()
 	else:
-		Net.set_paused(_was_paused)   # still paused if the pause menu is under us
-		if not _was_paused and DisplayServer.get_name() != "headless":
+		if not Net.is_paused() and DisplayServer.get_name() != "headless":   # (the pause menu under us keeps the mouse)
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		closed.emit()
 

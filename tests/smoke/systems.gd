@@ -835,7 +835,8 @@ func _codex_checks() -> void:
 	tab.pressed = true
 	codex._input(tab)
 	var boss = get_first_node_in_group("boss")
-	_check("codex: Tab opens it (paused) on the boss you're fighting", codex.is_open and paused \
+	var pl = get_first_node_in_group("player")
+	_check("codex: Tab opens it on the boss you're fighting, and nothing freezes (the game goes on, you can still move)", codex.is_open and not paused and pl.process_mode != Node.PROCESS_MODE_DISABLED \
 		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
@@ -859,7 +860,7 @@ func _codex_checks() -> void:
 	esc.action = "ui_cancel"
 	esc.pressed = true
 	codex._input(esc)
-	_check("codex: Esc closes it and resumes", not codex.is_open and not paused and not pause.is_open)
+	_check("codex: Esc closes it (still nothing paused)", not codex.is_open and not paused and not pause.is_open)
 	pause.set_open(true)
 	pause._open_codex()
 	codex._input(esc)
