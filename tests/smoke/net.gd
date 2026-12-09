@@ -1099,3 +1099,112 @@ func _run_ui() -> Node:
 		if n.get_script() != null and String(n.get_script().resource_path).ends_with("run_ui.gd"):
 			return n
 	return null
+
+
+## Everything looks the same for everyone: a friend holds the very gun model you do (and the
+## same sword), their rope and hook look like yours, and what their game shows of their
+## moves is what yours shows of your own (shots' sparks and bullet holes, a thrown explosive
+## flying, the heal burst, slide sparks, the sword's arc).
+func _same_looks_checks() -> void:
+	var net = root.get_node("Net")
+	var fx = root.get_node("Fx")
+	var W = load("res://scripts/weapons/weapons.gd")
+	var G = load("res://scripts/player/grapple.gd")
+	var player = get_first_node_in_group("player")
+	# The models.
+	var bad := []
+	for i in W.count():
+		var d = W.def(i)
+		var fm = d.make_friend_model(W.def(0).hands_model)
+		root.add_child(fm)
+		var geo: Array = fm.find_children("*", "GeometryInstance3D", true, false).filter(func(g) -> bool: return g.name != "Trail")
+		if geo.is_empty() or not geo.all(func(g) -> bool: return g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON):
+			bad.append([d.id, "no shadow"])
+		if fm.muzzle() == fm:
+			bad.append([d.id, "no muzzle"])
+		if d.is_blade():
+			var mine: Array = player.sword._pivot.get_children().map(func(n) -> String: return String(n.name).rstrip("0123456789"))
+			var theirs: Array = geo.map(func(n) -> String: return String(n.name).rstrip("0123456789"))
+			mine.sort()
+			theirs.sort()
+			if mine != theirs:
+				bad.append([d.id, "sword parts differ", mine.size(), theirs.size()])
+		elif fm.scene_file_path != d.hands_model.resource_path or not fm.scale.is_equal_approx(Vector3.ONE * d.friend_scale):
+			bad.append([d.id, "not your model", fm.scene_file_path])
+		fm.queue_free()
+	_check("same looks: a friend holds the very model you hold, for every weapon (the sword: the same parts), sized to them and casting a shadow",
+		bad.is_empty(), bad)
+	# A friend here, in front of a wall.
+	var smooth0: float = net.smoothing
+	net.smoothing = 0.0
+	var was: Array = [net.state, net.names.duplicate()]
+	net.state = net.State.HOSTING
+	net.names = {net._my_id(): "Me", 5: "Pal"}
+	var ground := _test_box(Vector3(900, -0.5, 0), Vector3(40, 1, 40))
+	var wall := _test_box(Vector3(900, 2, -10), Vector3(12, 4, 1))   # face at z -9.5
+	_put(player, Vector3(905, 0.05, 6))
+	var pal := {pos = Vector3(900, 0.05, 0), flags = 4, flags2 = 0, rope = Vector3(900, 2, -9.5), vel = Vector3.ZERO}
+	await _rope_feed(net, pal, 15)
+	var r = net.remotes.get(5)
+	if r == null or not r.visible:
+		_check("same looks: the friend is shown", false)
+		net.smoothing = smooth0
+		net.state = was[0]
+		net.names = was[1]
+		return
+	# Their rope: your rope's colour, your hook at its end.
+	var rope_ok: bool = r._rope.visible and r._rope.material_override.albedo_color == G.ROPE_COLOR \
+		and r._hook.visible and r._hook.material_override.albedo_color == G.HOOK_COLOR and r._hook.global_position.is_equal_approx(pal.rope)
+	pal.rope = null
+	await _rope_feed(net, pal, 3)
+	var rope_off: bool = not r._rope.visible and not r._hook.visible
+	# Their shot hits the wall: a spark and a bullet hole, as yours makes; one into nothing: no mark.
+	net._show_event(5, "shot", [0, PackedVector3Array([Vector3(900, 1.5, -9.5), Vector3(900, 30, -80)]), 0.0, PackedByteArray([1, 0]), false])
+	var holes: int = fx._decals.filter(func(m) -> bool: return is_instance_valid(m) and (m.global_position.distance_to(Vector3(900, 1.5, -9.5)) < 0.1 or m.global_position.distance_to(Vector3(900, 30, -80)) < 1.0)).size()
+	# Their thrown explosive flies here (a copy that only looks) and goes when theirs blows.
+	net._show_event(5, "item", ["explosive", "throw", r.global_position + Vector3.UP * 1.5, Vector3(0, 3, -12), 12.0, 2.0])
+	await _rope_feed(net, pal, 1)
+	var ghosts: Array = get_nodes_in_group("ghost_grenades")
+	var g0: Vector3 = ghosts[0].global_position if not ghosts.is_empty() else Vector3.ZERO
+	await _rope_feed(net, pal, 10)
+	var flew: bool = ghosts.size() == 1 and is_instance_valid(ghosts[0]) and ghosts[0].global_position.z < g0.z - 1.0 \
+		and not ghosts[0].is_in_group("grenades")
+	net._show_event(5, "item", ["explosive", "blast", ghosts[0].global_position if flew else Vector3.ZERO, 3.0, false])
+	await _rope_feed(net, pal, 2)
+	var ghost_gone: bool = get_nodes_in_group("ghost_grenades").is_empty()
+	# Their heal: the burst yours makes.
+	var fx0: int = fx._root.get_child_count()
+	net._show_event(5, "item", ["heal", "healed"])
+	var burst: bool = fx._root.get_child_count() > fx0
+	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their explosive flies here and goes with their blast; their heal bursts",
+		rope_ok and rope_off and holes == 1 and flew and ghost_gone and burst, [rope_ok, rope_off, holes, flew, ghost_gone, burst])
+	# Sliding fast: sparks. Their sword swinging: the arc.
+	pal.flags = 4 | 2
+	pal.vel = Vector3(9, 0, 0)
+	await _rope_feed(net, pal, 10)
+	var sparks: bool = r._sparks.emitting
+	pal.vel = Vector3.ZERO
+	pal.flags = 4
+	await _rope_feed(net, pal, 5)
+	var sparks_off: bool = not r._sparks.emitting
+	var blade: int = -1
+	for i in W.count():
+		if W.def(i).is_blade():
+			blade = i
+	var arc := false
+	if blade >= 0:
+		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal.pos, 0.0, 0.0, net.place(), 4, 0, blade, null])
+		await _frames(2)
+		r.act("swing")
+		for i in 6:
+			await process_frame
+		arc = r._held()._trail_pts.size() >= 2
+	_check("same looks: a friend sliding fast throws your slide sparks (stopping: none); their sword swing leaves your sword's arc",
+		sparks and sparks_off and arc, [sparks, sparks_off, arc])
+	net._drop_remote(5)
+	net.smoothing = smooth0
+	net.state = was[0]
+	net.names = was[1]
+	ground.queue_free()
+	wall.queue_free()
+	await _frames(3)

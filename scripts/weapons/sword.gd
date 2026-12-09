@@ -85,8 +85,8 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
 
 @export_group("Look")
-@export var blade_color := Color(0.86, 0.9, 1.0)   ## the colour of the blade
-@export var edge_color := Color(0.3, 0.95, 1.0)      ## the colour of the glowing edge when you're slow
+@export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade
+@export var edge_color := SwordModel.EDGE_COLOR      ## the colour of the glowing edge when you're slow
 @export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
 @export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold): past dash speed the hits also land heavier (a longer freeze, a deeper sound)
 @export var trail := true               ## a slash leaves a glowing arc behind it
@@ -210,7 +210,7 @@ var _flash := 0.0              ## edge flash (perfect guard, riposte)
 var _pivot: Node3D
 var _edge_mat: StandardMaterial3D
 var _blade_mat: StandardMaterial3D
-var _blade_len := 0.9
+var _blade_len := SwordModel.LENGTH
 var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
@@ -999,75 +999,18 @@ func _build_model() -> void:
 	_pivot.name = "Pivot"
 	_pivot.visible = false
 	add_child(_pivot)
-	var grip_mat := StandardMaterial3D.new()
-	grip_mat.albedo_color = Color(0.22, 0.1, 0.32)
-	grip_mat.roughness = 0.9
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color(1.0, 0.78, 0.3)
-	gold.metallic = 0.8
-	gold.roughness = 0.3
-	_blade_mat = StandardMaterial3D.new()
-	_blade_mat.albedo_color = blade_color
-	_blade_mat.metallic = 0.85
-	_blade_mat.roughness = 0.18
-	_edge_mat = StandardMaterial3D.new()
-	_edge_mat.albedo_color = edge_color
-	_edge_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_edge_mat.emission_enabled = true
-	_edge_mat.emission = edge_color
-	# The blade runs along +Y from the hand (origin); the edge faces +X.
-	_part(Vector3(0.026, 0.2, 0.022), Vector3(0.0, -0.06, 0.0), grip_mat, "Grip")
-	for y: float in [-0.12, -0.07, -0.02]:   # wrap bands
-		_part(Vector3(0.03, 0.008, 0.026), Vector3(0.0, y + 0.02, 0.0), gold, "Wrap")
-	_part(Vector3(0.032, 0.018, 0.028), Vector3(0.0, -0.165, 0.0), gold, "Pommel")
-	_part(Vector3(0.085, 0.012, 0.064), Vector3(0.0, 0.045, 0.0), gold, "Guard")
-	_part(Vector3(0.04, 0.022, 0.018), Vector3(0.0, 0.062, 0.0), gold, "Collar")
-	# Curved blade: segments, each tipped a little further back (the edge side is convex).
-	var segs := 6
-	var seg_len := _blade_len / float(segs)
-	var y := 0.06
-	var x := 0.0
-	for i in segs:
-		var bend := 0.035 * float(i)
-		var w := lerpf(0.05, 0.036, float(i) / float(segs - 1))
-		var c := Vector3(x - sin(bend) * seg_len * 0.5, y + cos(bend) * seg_len * 0.5, 0.0)
-		var seg := _part(Vector3(w, seg_len * 1.04, 0.012), c, _blade_mat, "Blade")
-		seg.rotation.z = bend
-		var edge := _part(Vector3(0.008, seg_len * 1.04, 0.014), c + Vector3(w * 0.5, 0.0, 0.0).rotated(Vector3.FORWARD, -bend), _edge_mat, "Edge")
-		edge.rotation.z = bend
-		y += cos(bend) * seg_len
-		x -= sin(bend) * seg_len
-	var tip := _part(Vector3(0.03, 0.06, 0.012), Vector3(x - 0.006, y + 0.02, 0.0), _blade_mat, "Tip")
-	tip.rotation.z = 0.6
-	_blade_len = y
+	var parts := SwordModel.build(_pivot, blade_color, edge_color, _blade_len)   # (its look: the same one friends see)
+	_blade_mat = parts["blade"]
+	_edge_mat = parts["edge"]
+	_blade_len = parts["length"]
 	# The slash trail: a ribbon in camera space, rebuilt every frame while it fades.
 	_trail_mesh = ImmediateMesh.new()
 	_trail_node = MeshInstance3D.new()
 	_trail_node.name = "Trail"
 	_trail_node.mesh = _trail_mesh
 	_trail_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var tm := StandardMaterial3D.new()
-	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tm.blend_mode = BaseMaterial3D.BLEND_MODE_MIX   # additive vanished on the bright floors
-	tm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	tm.vertex_color_use_as_albedo = true
-	tm.no_depth_test = false
-	_trail_node.material_override = tm
+	_trail_node.material_override = SwordModel.trail_material()
 	add_child(_trail_node)
-
-
-func _part(size: Vector3, at: Vector3, mat: Material, n: String) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = at
-	mi.name = n
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_pivot.add_child(mi)
-	return mi
 
 
 ## Each cut is the blade swinging flat through one plane around a point in front of your
@@ -1533,15 +1476,4 @@ func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 	if trail and cutting:
 		var b := _pose_xf.basis
 		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
-	_trail_mesh.clear_surfaces()
-	if _trail_pts.size() < 2:
-		return
-	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for p: Array in _trail_pts:
-		var life := 1.0 - float(p[2]) / maxf(life_t, 0.01)
-		var a := life * life * (0.75 if _power < 1.5 else 0.9)
-		_trail_mesh.surface_set_color(Color(col, 0.0))   # clear at the inside, bright at the tip
-		_trail_mesh.surface_add_vertex(p[0])
-		_trail_mesh.surface_set_color(Color(col.lerp(Color.WHITE, 0.55), a))
-		_trail_mesh.surface_add_vertex(p[1])
-	_trail_mesh.surface_end()
+	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, col, 0.75 if _power < 1.5 else 0.9)   # (the same arc friends see)

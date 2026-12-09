@@ -73,6 +73,11 @@ var _grip: Node3D          # in the right hand: the weapons hang here
 var _weapons: Array[WeaponModel] = []   # by slot (null: no model)
 var _wrist: Node3D         # the grapple launcher (the rope starts here)
 var _rope: MeshInstance3D
+var _hook: MeshInstance3D   ## the hook at the rope's end
+var _sparks: CPUParticles3D   ## sliding fast: the same sparks yours throw
+var _dust: CPUParticles3D     ## a hard landing: the same dust as yours
+var _was_floor := true
+var _fall_vy := 0.0
 var _tag: Label3D
 var _hitbox: StaticBody3D
 var _rope_body: FriendRopeBody
@@ -102,6 +107,12 @@ func _ready() -> void:
 	_build_rope()
 	_build_tag()
 	_build_hitbox()
+	_sparks = (load("res://scenes/fx/slide_sparks.tscn") as PackedScene).instantiate()
+	_sparks.position.y = 0.05
+	add_child(_sparks)
+	_dust = (load("res://scenes/fx/land_dust.tscn") as PackedScene).instantiate()
+	_dust.position.y = 0.05
+	add_child(_dust)
 	_build_rope_body()
 	visible = false   # until the first position arrives
 
@@ -156,21 +167,29 @@ func _arm(at: Vector3) -> Array:
 
 # ---------------------------------------------------------------- what they hold
 
-## Each weapon in the hand (its WeaponDef.friend_model, pointing forward, -Z), by slot. A
-## weapon with no friend model of its own shows the first one of its kind (gun or blade) that has one.
+## Each weapon in the hand, by slot: the same model you hold (WeaponDef.make_friend_model).
+## A gun with no model of its own shows the first gun's.
 func _build_weapons() -> void:
+	var fallback: PackedScene = null
 	for d in Weapons.LIST:
-		var scene := d.friend_model
-		if scene == null:
-			for o in Weapons.LIST:
-				if o.is_blade() == d.is_blade() and o.friend_model != null:
-					scene = o.friend_model
-					break
-		var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null
+		if fallback == null and not d.is_blade():
+			fallback = d.hands_model
+	for d in Weapons.LIST:
+		var m := d.make_friend_model(fallback)
 		if m != null:
 			m.visible = false
 			_grip.add_child(m)
 		_weapons.append(m)
+
+
+## They fired (a shot event): the gun moves as yours does (the shotgun's pump) and throws its
+## casing, as yours does.
+func fired() -> void:
+	var m := _held()
+	if m == null or not is_inside_tree():
+		return
+	m.fired()
+	Fx.casing(m.global_position + m.global_basis.y * 0.05, m.global_basis.orthonormalized(), _vel)
 
 
 ## The model in their hand right now (null: none).
@@ -194,10 +213,26 @@ func _build_rope() -> void:
 	m.height = 1.0
 	m.radial_segments = 6
 	_rope.mesh = m
-	_rope.material_override = _glow
+	var mat := StandardMaterial3D.new()   # (the same rope and hook as yours: Grapple's look)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Grapple.ROPE_COLOR
+	_rope.material_override = mat
+	_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rope.visible = false
 	_rope.top_level = true
 	add_child(_rope)
+	var hm := SphereMesh.new()
+	hm.radius = Grapple.HOOK_RADIUS
+	hm.height = Grapple.HOOK_RADIUS * 2.0
+	_hook = MeshInstance3D.new()
+	_hook.mesh = hm
+	var hmat := mat.duplicate() as StandardMaterial3D
+	hmat.albedo_color = Grapple.HOOK_COLOR
+	_hook.material_override = hmat
+	_hook.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hook.visible = false
+	_hook.top_level = true
+	add_child(_hook)
 
 
 func _build_tag() -> void:
@@ -376,9 +411,22 @@ func _process(delta: float) -> void:
 	_root.position.y = _down * 0.3
 	_tag.text = ("DOWN  " + shown_name) if flags2 & G_DOWN else shown_name
 	_draw_rope()
+	_feet_fx()
 	var held := _held()
 	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing
 		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or (_act == "swing" and _act_t < _act_len))
+
+
+## Sliding fast throws sparks; a hard landing kicks up dust (as Player does it for you).
+func _feet_fx() -> void:
+	var on_ground := flags & F_FLOOR != 0
+	_sparks.emitting = flags & F_SLIDE != 0 and on_ground and ground_speed() > 5.0
+	if not on_ground:
+		_fall_vy = minf(_vel.y, 0.0) if _was_floor else minf(_fall_vy, _vel.y)
+	elif not _was_floor and -_fall_vy > 9.0:
+		_dust.restart()
+		_dust.emitting = true
+	_was_floor = on_ground
 
 
 ## Joint angles. Limbs hang down, so a positive turn about X swings them forward; the torso
@@ -450,6 +498,9 @@ func _animate(delta: float) -> void:
 func _draw_rope() -> void:
 	var on := flags & F_ROPE and rope_point is Vector3
 	_rope.visible = on
+	_hook.visible = on
+	if on:
+		_hook.global_position = rope_point
 	if not on:
 		return
 	var a := _wrist.global_position

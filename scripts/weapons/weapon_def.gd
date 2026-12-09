@@ -17,11 +17,12 @@ enum Kind { GUN, BLADE }
 ## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
 @export_group("Looks")
-## Its model in your hands (first person, no shadow). Its "Muzzle" marker is where shots and
-## the flash leave. Blades leave it empty: the Sword draws itself.
+## Its model (points forward, -Z). Its "Muzzle" marker is where shots and the flash leave; a
+## "Grip" part is where the hand holds it. The same model for everyone: in your hands (first
+## person, no shadow) and in a friend's hand online (friend_scale, casting a shadow).
+## Blades leave it empty: the sword's look is SwordModel.
 @export var hands_model: PackedScene
-## Its model in a friend's hand online (casts a shadow; points forward, -Z).
-@export var friend_model: PackedScene
+@export var friend_scale := 0.7   ## how big it is in a friend's hand compared with yours (yours sits right by the camera)
 
 @export_group("Shots")
 @export var shot_color := Color(1.0, 0.92, 0.45)   ## its tracers
@@ -34,3 +35,26 @@ enum Kind { GUN, BLADE }
 
 func is_blade() -> bool:
 	return kind == Kind.BLADE
+
+
+## Where a friend's hand holds the model (their figure's grip point; the model's Grip lands here).
+const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)
+
+
+## Its model as a friend holds it online: the very one you hold (a blade: SwordModel), sized to
+## their figure and casting a shadow. `fallback`: a gun's model when this gun has none.
+func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
+	if is_blade():
+		return SwordModel.new()
+	var scene := hands_model if hands_model != null else fallback
+	var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null
+	if m == null:
+		return null
+	m.scale = Vector3.ONE * friend_scale
+	var grip := m.get_node_or_null("Grip") as Node3D
+	m.position = FRIEND_HOLD - (grip.position * friend_scale if grip != null else Vector3.ZERO)
+	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if "friend" in m:   # (the rail: its coils burn while they charge, not by your charge)
+		m.set("friend", true)
+	return m

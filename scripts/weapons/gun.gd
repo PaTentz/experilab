@@ -36,6 +36,7 @@ signal charge_ended            ## rail: fired, or the charge was dropped
 var blade_stats: WeaponStats   ## a stand-in for blades, so everything reading gun.stats keeps working: no aim, no magazine, the sword crosshair
 var weapon := 0                 ## the slot in your hands (Weapons.def(weapon) is the weapon)
 var last_weapon := 0            ## the one before (controller: Triangle / Y swaps back to it)
+var last_boosted := false       ## the last shot was a perfect reload's boosted one (it glows orange; online, friends see it too)
 var _stats: Array[WeaponStats] = []   ## each slot's stats (blades: blade_stats)
 var swapping := false
 var _swap_t := 0.0
@@ -410,6 +411,7 @@ func shoot() -> void:
 	if stats.magazine_enabled:
 		ammo = maxi(ammo - 1, 0)
 	var boosted := perfect_buff > 0.0
+	last_boosted = boosted
 	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
 	var full := stats.charge_time > 0.0 and charge >= 1.0
 	var pierce := stats.pierce if full else 0

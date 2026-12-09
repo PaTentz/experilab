@@ -37,5 +37,11 @@ func _finish() -> void:
 	var before := player.health
 	player.health = minf(player.health + amount, player.max_health)
 	Fx.kill_burst(player.global_position + Vector3.UP * 1.0, Color(1.0, 0.7, 0.2))
+	net_event.emit("healed", [])   # (friends see the same burst)
 	healed.emit(player.health - before)
 	Telemetry.log_event("heal", {"amount": roundi(player.health - before), "hp": roundi(player.health), "left": int(charges)})
+
+
+func show_remote(kind: String, _args: Array, r: Node3D, _at: Vector3) -> void:
+	if kind == "healed" and r != null and r.is_inside_tree():
+		Fx.kill_burst(r.global_position + Vector3.UP * 1.0, Color(1.0, 0.7, 0.2))

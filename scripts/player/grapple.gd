@@ -95,6 +95,10 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 
+const ROPE_COLOR := Color(1.0, 0.85, 0.3)   ## the rope's look, the same for everyone (friends' ropes too)
+const HOOK_COLOR := Color(1.0, 0.5, 0.2)
+const HOOK_RADIUS := 0.14
+
 var state := IDLE
 var anchor := Vector3.ZERO
 var aim_hit := false          ## something hookable under the crosshair (HUD)
@@ -144,7 +148,7 @@ func _ready() -> void:
 			_cd = 0.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.85, 0.3)
+	mat.albedo_color = ROPE_COLOR
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_rope_mesh = ImmediateMesh.new()   # a ribbon facing the camera, rebuilt every frame (it bends)
 	_rope = MeshInstance3D.new()
@@ -155,12 +159,12 @@ func _ready() -> void:
 	_rope.visible = false
 	add_child(_rope)
 	var hm := SphereMesh.new()
-	hm.radius = 0.14
-	hm.height = 0.28
+	hm.radius = HOOK_RADIUS
+	hm.height = HOOK_RADIUS * 2.0
 	_hook = MeshInstance3D.new()
 	_hook.mesh = hm
 	var hmat := mat.duplicate() as StandardMaterial3D
-	hmat.albedo_color = Color(1.0, 0.5, 0.2)
+	hmat.albedo_color = HOOK_COLOR
 	_hook.material_override = hmat
 	_hook.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hook.top_level = true

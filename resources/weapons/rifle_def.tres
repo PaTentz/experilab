@@ -1,9 +1,8 @@
-[gd_resource type="Resource" script_class="WeaponDef" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
 [ext_resource type="Resource" path="res://resources/weapons/rifle.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/models/rifle_hands.tscn" id="3_hands"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/rifle_friend.tscn" id="4_friend"]
 
 [resource]
 script = ExtResource("1_def")
@@ -12,4 +11,3 @@ title = "rifle"
 stats = ExtResource("2_stats")
 lab_section = "Weapon"
 hands_model = ExtResource("3_hands")
-friend_model = ExtResource("4_friend")

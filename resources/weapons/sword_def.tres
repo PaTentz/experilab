@@ -1,13 +1,11 @@
-[gd_resource type="Resource" script_class="WeaponDef" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/sword_friend.tscn" id="4_friend"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"sword"
 title = "sword"
 kind = 1
-friend_model = ExtResource("4_friend")
 shot_sounds = PackedStringArray()
 hit_word = "sword"

@@ -69,7 +69,7 @@ func _weapon_list_checks(player) -> void:
 				bad.append([d.id, "blade stats"])
 		elif d.stats == null or gun.stats_of(i) == null or lab.current_value(d.lab_section, "damage") != gun.stats_of(i).damage:
 			bad.append([d.id, "gun stats / Lab"])
-		var fm = d.friend_model.instantiate() if d.friend_model != null else null
+		var fm = d.make_friend_model(W.def(0).hands_model)
 		if not fm is WeaponModel:
 			bad.append([d.id, "no model for friends"])
 		if fm != null:

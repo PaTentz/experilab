@@ -1,10 +1,10 @@
 class_name WeaponModel
 extends Node3D
-## A weapon's model: the one in your hands (first person) or the one in a friend's hand. One
-## scene per weapon and view (scenes/weapons/models/), linked from its WeaponDef
-## (hands_model, friend_model). Its "Muzzle" marker is where shots leave. Weapons whose model
-## moves get a script of their own on top of this (the shotgun's pump, the rail's coils, the
-## sword's edge).
+## A weapon's model: one scene per gun (scenes/weapons/models/), linked from its WeaponDef
+## (hands_model). The same model is in your hands and in a friend's hand
+## (WeaponDef.make_friend_model). Its "Muzzle" marker is where shots leave. Weapons whose
+## model moves get a script of their own on top of this (the shotgun's pump, the rail's
+## coils, the sword's edge: SwordModel, built in code).
 
 
 ## Where shots leave: the Muzzle marker (the model's own origin if it has none).

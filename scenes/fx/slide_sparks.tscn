@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0owmy"]
+shading_mode = 0
+albedo_color = Color(1, 0.75, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qek5x"]
+material = SubResource("StandardMaterial3D_0owmy")
+size = Vector3(0.07, 0.07, 0.07)
+
+[sub_resource type="Curve" id="Curve_5gtgg"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="SlideSparks" type="CPUParticles3D"]
+emitting = false
+amount = 32
+lifetime = 0.4
+mesh = SubResource("BoxMesh_qek5x")
+direction = Vector3(0, 1, 0)
+spread = 50.0
+gravity = Vector3(0, -12, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 4.0
+scale_amount_min = 0.6
+scale_amount_max = 1.4
+scale_amount_curve = SubResource("Curve_5gtgg")

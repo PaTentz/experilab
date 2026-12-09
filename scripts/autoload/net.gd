@@ -95,6 +95,8 @@ var _bound: Player             ## the player whose moves we pass on
 var _shot_ends := PackedVector3Array()   ## this frame's shot rays (a shotgun blast is one message)
 var _shot_weapon := 0
 var _shot_charge := 0.0
+var _shot_kinds := PackedByteArray()   ## each ray's end: 0 nothing, 1 the world, 2 something hit
+var _shot_boosted := false
 var events_shown := 0          ## friends' moves drawn here (tests)
 var items_shown := 0   ## (tests) friends' item effects played here (their throws, blasts...)
 var abilities_shown := 0   ## (tests) friends' moves played here (Ability.show_remote)
@@ -232,6 +234,7 @@ func leave(why := "") -> void:
 	_rules = [true, true]
 	_sent_rules = []
 	_shot_ends = PackedVector3Array()
+	_shot_kinds = PackedByteArray()
 	_clear_foes()
 	npcs.reset()
 	fights.reset()
@@ -1220,9 +1223,11 @@ func _bind_player() -> void:
 			var aid := String(a.id)
 			a.net_event.connect(func(kind: String, args: Array) -> void: send_event("ability", [aid, kind] + args))
 	if p.gun != null:
-		p.gun.shot.connect(func(_from: Vector3, to: Vector3, _t: bool, _w: bool) -> void:
+		p.gun.shot.connect(func(_from: Vector3, to: Vector3, t: bool, w: bool) -> void:
 			_shot_weapon = p.gun.weapon
 			_shot_charge = p.gun.charge
+			_shot_boosted = p.gun.last_boosted
+			_shot_kinds.append(2 if t else (1 if w else 0))
 			_shot_ends.append(to))
 	if p.sword != null:
 		p.sword.swung.connect(func(step: int, power: float) -> void: send_event("swing", [step, power]))
@@ -1242,10 +1247,13 @@ func _flush_shots() -> void:
 	if _shot_ends.is_empty():
 		return
 	var ends := _shot_ends
+	var kinds := _shot_kinds
 	_shot_ends = PackedVector3Array()
+	_shot_kinds = PackedByteArray()
 	if ends.size() > 32:
 		ends = ends.slice(0, 32)
-	send_event("shot", [_shot_weapon, ends, _shot_charge])
+		kinds = kinds.slice(0, 32)
+	send_event("shot", [_shot_weapon, ends, _shot_charge, kinds, _shot_boosted])
 
 
 ## Tell everyone else about a move of yours.
@@ -1273,15 +1281,27 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			if d == null or d.is_blade():
 				return
 			var charge := clampf(float(args[2]), 0.0, 1.0)
+			var kinds: PackedByteArray = args[3] if args.size() >= 4 and args[3] is PackedByteArray else PackedByteArray()
+			var boosted: bool = args.size() >= 5 and args[4] is bool and args[4]
 			r.act("kick")
-			for end: Vector3 in args[1]:
+			r.fired()
+			var ends: PackedVector3Array = args[1]
+			for i in ends.size():   # (the same effects their game made: Gun._fire_ray)
+				var end := ends[i]
 				if not end.is_finite() or end.distance_to(r.global_position) > 600.0:
 					continue
 				if d.beam_by_charge:
 					Fx.tracer(r.muzzle(), end, d.shot_color, 1.0 + charge * 3.0, 0.25)
 				else:
-					Fx.tracer(r.muzzle(), end, d.shot_color)
-				Fx.impact(end)
+					Fx.tracer(r.muzzle(), end, Color(1.0, 0.55, 0.15) if boosted else d.shot_color)
+				var k := int(kinds[i]) if i < kinds.size() else 1
+				if k == 2:   # (hit something)
+					Fx.impact(end, Color(1.0, 0.85, 0.4), 1.5 if d.stats == null or d.stats.pellets <= 1 else 0.8)
+				elif k == 1:   # (the world: a spark and a bullet hole)
+					Fx.impact(end)
+					var n: Variant = _surface_normal(r.eye(), end)
+					if n is Vector3:
+						Fx.bullet_hole(end, n)
 			Sfx.play_shot(d, charge, at)
 		"swing":
 			var power := float(args[1]) if args.size() >= 2 else 1.0
@@ -1362,3 +1382,12 @@ func _shown(scene: Node) -> String:
 	if scene != null and scene.is_in_group("main_menu") and scene.get("net_line") != null:
 		return (scene.get("net_line") as Label).text
 	return last_message
+
+
+## (a friend's shot) The surface at `end`, seen from `from`: its normal, or null when nothing's there.
+func _surface_normal(from: Vector3, end: Vector3) -> Variant:
+	var dir := (end - from).normalized()
+	var q := PhysicsRayQueryParameters3D.create(end - dir * 0.5, end + dir * 0.3)
+	q.collision_mask = 1
+	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["normal"] if not hit.is_empty() else null

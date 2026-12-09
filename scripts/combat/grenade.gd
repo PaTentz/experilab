@@ -16,6 +16,7 @@ var owner_thrower: Explosive
 var power := 1.0            ## blast size/damage multiplier (shot early or batted = more)
 var batted := false
 var age := 0.0
+var ghost := false          ## a friend's, flying on your screen (online): only looks - touches nothing, hurts nothing, vanishes when theirs goes off
 
 static var _mesh: SphereMesh
 static var _mat: StandardMaterial3D
@@ -27,7 +28,7 @@ var _done := false
 
 
 func _ready() -> void:
-	add_to_group("grenades")
+	add_to_group("ghost_grenades" if ghost else "grenades")   # (a ghost can't be shot or batted here: theirs is the real one)
 	if _mesh == null:
 		_mesh = SphereMesh.new()
 		_mesh.radius = 0.5
@@ -62,6 +63,15 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= gravity * delta
 	var from := global_position
 	var to := from + velocity * delta
+	if ghost:   # (flies on its arc until it touches the world; their blast clears it)
+		var gq := PhysicsRayQueryParameters3D.create(from, to)
+		gq.collision_mask = 1
+		if not get_world_3d().direct_space_state.intersect_ray(gq).is_empty():
+			queue_free()
+			_done = true
+			return
+		global_position = to
+		return
 
 	# Bodies first (a boss's capsule may not be on the physics layer).
 	for t: Node in Combat.hittables(get_tree()):
@@ -109,6 +119,18 @@ func explode(at: Vector3) -> void:
 		hits = owner_thrower.blast(at, power, batted)
 	exploded.emit(at, hits)
 	queue_free()
+
+
+## (online) A friend's grenade went off at `at`: its copy flying here goes.
+static func clear_ghost_near(at: Vector3, tree: SceneTree = null) -> void:
+	var t := tree if tree != null else Engine.get_main_loop() as SceneTree
+	var best: Node3D = null
+	for g: Node in t.get_nodes_in_group("ghost_grenades"):
+		var n := g as Node3D
+		if best == null or n.global_position.distance_to(at) < best.global_position.distance_to(at):
+			best = n
+	if best != null and best.global_position.distance_to(at) < 12.0:
+		best.queue_free()
 
 
 ## Is a line (a bullet's path) close enough to hit it?

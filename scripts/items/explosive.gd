@@ -73,15 +73,25 @@ func throw() -> Grenade:
 ## On a friend's screen: their arm throws, their blast goes off.
 func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 	match kind:
-		"throw":
+		"throw":   # [from, velocity, gravity, fuse]
 			if r != null and r.has_method("act"):
 				r.call("act", "throw")
 			Sfx.play("throw", at)
+			if args.size() >= 4 and args[0] is Vector3 and args[1] is Vector3 and (args[0] as Vector3).is_finite() and (args[1] as Vector3).is_finite() \
+					and r != null and r.is_inside_tree() and (args[0] as Vector3).distance_to(r.global_position) < 10.0:
+				var g := Grenade.new()
+				g.ghost = true
+				g.velocity = (args[1] as Vector3).limit_length(200.0)
+				g.gravity = clampf(float(args[2]), 0.0, 100.0)
+				g.fuse = clampf(float(args[3]), 0.1, 10.0)
+				r.get_tree().current_scene.add_child(g)
+				g.global_position = args[0]
 		"blast":
 			if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
 				var radius := clampf(float(args[1]), 0.5, 20.0)
-				Fx.explosion(args[0], radius, Color(1.0, 0.6, 0.15))
-				Fx.shockwave(args[0], radius, Color(1.0, 0.65, 0.25))
+				var hot: bool = args.size() >= 3 and args[2] is bool and args[2]
+				Grenade.clear_ghost_near(args[0])   # (its copy here, if it's still flying)
+				_blast_fx(args[0], radius, hot)
 				Sfx.play("blast", args[0])
 
 
@@ -94,7 +104,6 @@ func _throw_now() -> Grenade:
 	player.camera.add_trauma(0.05)
 	Telemetry.log_event("throw", {"type": String(id)})
 	Sfx.play("throw")
-	net_event.emit("throw", [])
 	# Something right in your face (a wall you're hugging): it goes off there.
 	var q := PhysicsRayQueryParameters3D.create(eye, start)
 	q.collision_mask = 1
@@ -107,6 +116,7 @@ func _throw_now() -> Grenade:
 	g.velocity = fwd * throw_speed + Vector3.UP * throw_lift + player.velocity * inherit_speed
 	player.get_parent().add_child(g)
 	g.global_position = start
+	net_event.emit("throw", [start, g.velocity, gravity, fuse])   # (friends see it fly: a copy that only looks)
 	if not hit.is_empty():
 		g.explode(hit["position"] + (hit["normal"] as Vector3) * 0.1)
 		return null
@@ -136,17 +146,14 @@ func blast(at: Vector3, power: float, batted: bool) -> int:
 				proj.queue_free()
 	_push_player(at, power)
 	# Effects
-	var hot := Color(1.0, 0.95, 0.6) if batted or power > 1.01 else Color(1.0, 0.6, 0.15)
-	Fx.explosion(at, r, hot)
-	Fx.confetti(at, [Color(1.0, 0.55, 0.1), Color(1.0, 0.85, 0.3), Color(0.25, 0.22, 0.2)])
-	Fx.shockwave(at, r, Color(1.0, 0.65, 0.25))
+	_blast_fx(at, r, batted or power > 1.01)
 	var near := clampf(1.0 - player.camera.global_position.distance_to(at) / 30.0, 0.0, 1.0)
 	Fx.shake(0.25 + 0.4 * near * power)
 	if hits > 0:
 		Fx.hitstop(0.04)
 	Telemetry.log_event("blast", {"hits": hits, "power": snappedf(power, 0.01), "batted": batted})
 	Sfx.play("blast", at)   # positional: a far one sounds far
-	net_event.emit("blast", [at, r])
+	net_event.emit("blast", [at, r, batted or power > 1.01])
 	blasted.emit(at, hits)
 	return hits
 
@@ -229,3 +236,10 @@ func _aim_dir(from: Vector3, fwd: Vector3) -> Vector3:
 			best_dot = d
 			best = c
 	return (best - from).normalized() if best != Vector3.ZERO else fwd
+
+
+## What a blast looks like (yours, and a friend's on your screen: the same).
+static func _blast_fx(at: Vector3, r: float, hot: bool) -> void:
+	Fx.explosion(at, r, Color(1.0, 0.95, 0.6) if hot else Color(1.0, 0.6, 0.15))
+	Fx.confetti(at, [Color(1.0, 0.55, 0.1), Color(1.0, 0.85, 0.3), Color(0.25, 0.22, 0.2)])
+	Fx.shockwave(at, r, Color(1.0, 0.65, 0.25))
