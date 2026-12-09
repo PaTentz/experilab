@@ -70,9 +70,7 @@ func _exhale() -> void:
 	skies.end_mood("fight_phase")
 	var k: float = skies.kill_flare
 	skies.mood("fight_exhale", {"pulse": 2.5 * k}, {"horizon_glow": 1.0 + 1.5 * k, "stars": 1.0 + k, "moon_bright": 1.0 + 0.6 * k}, 0.25, 0.08, 1.6)
-	var c: float = skies.cleared_calm
-	skies.mood("fight_cleared", {}, {"speed": 1.0 - 0.7 * c, "veins": 1.0 - 0.5 * c, "vein_glow": 1.0 - 0.3 * c,
-		"horizon_glow": 1.0 - 0.2 * c, "moon_bright": 1.0 + 0.2 * c, "stars": 1.0 + 0.3 * c}, INF, 3.0)
+	skies.mood("fight_cleared", {}, calm(skies.cleared_calm), INF, 3.0)
 
 
 ## How much colour the sky loses now (you, low on health).
@@ -84,3 +82,10 @@ func drain() -> float:
 		return 0.0
 	var r := p.health / p.max_health
 	return clampf((skies.low_health_at - r) / skies.low_health_at, 0.0, 1.0) * skies.low_health_drain
+
+
+## A world once its boss is beaten (`c` 0..1: how calm), as SkyLook values to scale by.
+## The cleared sky here, and a beaten boss's door window in the hub.
+static func calm(c: float) -> Dictionary:
+	return {"speed": 1.0 - 0.7 * c, "veins": 1.0 - 0.5 * c, "vein_glow": 1.0 - 0.3 * c,
+		"horizon_glow": 1.0 - 0.2 * c, "moon_bright": 1.0 + 0.2 * c, "stars": 1.0 + 0.3 * c}

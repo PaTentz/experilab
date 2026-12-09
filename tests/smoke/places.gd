@@ -522,12 +522,17 @@ func _vertigo_checks() -> void:
 	var run_node = get_first_node_in_group("run")
 	var in_bonk: bool = went and run_node.mode == 0 and run_node.trip
 	await _frames(40)
+	var back_door: Node = current_scene.find_child("DoorBack", true, false)
+	var back_window: bool = back_door != null and back_door._pane.material_override is ShaderMaterial \
+		and (back_door._pane.material_override as ShaderMaterial).get_shader_parameter("horizon_color") == load("res://resources/skies/hollow_city.tres").horizon_color
 	var back_ok: bool = await _use_door(current_scene.find_child("DoorBack", true, false))
 	await _frames(10)
 	run_node = get_first_node_in_group("run")
 	player = get_first_node_in_group("player")
 	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
 		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
+	_check("vertigo: the door back is a window into VERTIGO's own sky (the Hollow City)", back_window)
+	await _door_window_checks(lab)
 	# Touching a door does nothing (doors take E). A gated door opens once the four tutorial bosses
 	# are beaten (or the Lab knob): no door is gated now, so one is gated for the check.
 	var bonk_door = current_scene.find_child("DoorBonk", true, false)
@@ -1151,3 +1156,42 @@ func _fight_sky_checks(skies: Node) -> void:
 ## Gone, or going at the end of this frame (queue_free).
 func _gone(n: Node) -> bool:
 	return n == null or n.is_queued_for_deletion()
+
+
+## VERTIGO's boss doors are windows into the worlds behind them.
+func _door_window_checks(lab: Node) -> void:
+	var M = load("res://scripts/game/modes.gd")
+	var wrong := []
+	var doors := 0
+	for m in M.LIST:
+		var d: Node = current_scene.find_child("Door" + m.title.capitalize(), true, false)
+		if d == null or not m.is_boss() or m.sky == null:
+			continue
+		doors += 1
+		var mat = d._pane.material_override
+		if not (mat is ShaderMaterial and mat.shader.resource_path.ends_with("sky_window.gdshader") \
+				and mat.get_shader_parameter("top_color") == m.sky.top_color and mat.get_shader_parameter("noise") != null):
+			wrong.append(m.key)
+	_check("doors: every boss door in VERTIGO is a window into its own world's sky", doors >= 9 and wrong.is_empty(), [doors, wrong])
+	var molto: Node = current_scene.find_child("DoorMolto", true, false)
+	lab.set_value("Lab", "door_windows", false)
+	var plain: bool = molto._pane.material_override is StandardMaterial3D
+	lab.set_value("Lab", "door_windows", null)
+	_check("doors: Lab door_windows off gives the plain glowing pane back; on, the window again", plain and molto._pane.material_override is ShaderMaterial)
+	var W = load("res://scripts/fx/sky_window.gd")
+	var furnace = load("res://resources/skies/furnace.tres")
+	var angry = W.material(furnace, Vector3(0, 0.2, -1), Color.RED, false)
+	var calm = W.material(furnace, Vector3(0, 0.2, -1), Color.RED, true)
+	_check("doors: a beaten boss's window shows its world calm (slower, fewer veins, the moon brighter)",
+		calm.get_shader_parameter("speed") < angry.get_shader_parameter("speed") and calm.get_shader_parameter("veins") < angry.get_shader_parameter("veins") \
+		and calm.get_shader_parameter("moon_bright") > angry.get_shader_parameter("moon_bright"))
+	var skies = root.get_node("Skies")
+	skies.detail = 0
+	var plain_detail = W.material(furnace, Vector3(0, 0.2, -1), Color.RED, false)
+	await _frames(2)
+	var door_plain: float = molto._pane.material_override.get_shader_parameter("veins")
+	skies.detail = 2
+	await _frames(2)
+	var door_full: float = molto._pane.material_override.get_shader_parameter("veins")
+	_check("doors: windows follow the sky detail setting, right away (plain: no veins, no stars)",
+		plain_detail.get_shader_parameter("veins") == 0.0 and plain_detail.get_shader_parameter("stars") == 0.0 and door_plain == 0.0 and door_full > 0.0, [door_plain, door_full])

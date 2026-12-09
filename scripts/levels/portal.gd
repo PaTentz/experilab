@@ -19,10 +19,14 @@ signal entered_door(target_mode: int)
 @export var quiet_radius := 15.0       ## in a hub, no enemy is sent in this close to the door (you come out here, often right after a fight)
 
 var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > door_beacons)
+var world: SkyLook   ## the world behind the door: its pane is a window into that sky (Lab > door_windows; null: a plain pane in the door's colour)
+var cleared := false  ## that world's boss is beaten: the window shows its calm sky
 var _sign: Label3D
 var _beam: MeshInstance3D
 var _beam_mat: StandardMaterial3D
 var _pane_mat: StandardMaterial3D
+var _pane: MeshInstance3D
+var _window_mat: ShaderMaterial
 var _pips: Array[MeshInstance3D] = []
 var _armed := 0.6                   ## no entering in the first moments (you may spawn near one)
 var _nope_t := 0.0
@@ -69,9 +73,11 @@ func _build_visual() -> void:
 		mi.position = part[0]
 		add_child(mi)
 	var pane := MeshInstance3D.new()
+	_pane = pane
 	var q := QuadMesh.new()
 	q.size = Vector2(W - 0.3, H)
 	pane.mesh = q
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pane_mat = StandardMaterial3D.new()
 	_pane_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -108,10 +114,20 @@ func _build_visual() -> void:
 			p.position = Vector3(-0.6 + i * 0.4, H + 0.15, 0.25)
 			add_child(p)
 			_pips.append(p)
+	refresh_window()
 	if beacon:
 		_build_beam()
 	_refresh()
 
+
+
+## (Re)draw the window into the door's world (its sky knobs changed: Skies calls this).
+func refresh_window() -> void:
+	if world == null or sealed or _pane == null:
+		return
+	_window_mat = SkyWindow.material(world, Vector3(0.18, 0.22, -1.0), color, cleared)   # (the moon low behind the door, a little to the side)
+	if _sign != null:
+		_refresh()
 
 ## The beam: a glowing column from the door's top into the sky. Unshaded, see-through,
 ## no fog (it's for finding the door from far away), no shadows.
@@ -151,6 +167,7 @@ func locked() -> bool:
 func _refresh() -> void:
 	var shut := locked()
 	_pane_mat.albedo_color = Color(0.25, 0.25, 0.3, 0.85) if shut else Color(color, 0.55)
+	_pane.material_override = _window_mat if _window_mat != null and not shut and Lab.door_windows else _pane_mat
 	_sign.text = ("%s · locked %d/%d" % [title, Progress.gate_count(), Progress.GATE_NEEDS.size()]) if shut else title
 	_sign.modulate = Color(0.75, 0.75, 0.8) if shut else color.lightened(0.4)
 	if _beam != null:

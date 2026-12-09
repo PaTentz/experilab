@@ -88,6 +88,7 @@ var _host_sync := []            ## (joined online) the host's [seed, event, even
 var _hand: OmniLight3D           ## the hand light (on the camera, lighting the view layer only)
 var fight: SkyFight              ## the sky in a fight (phases, the kill, cleared, low health)
 var _flash_in := -1.0            ## a flare's flash comes in this many seconds (-1: none)
+var _window_knobs := []          ## the knobs the door windows were last drawn with
 
 
 func _ready() -> void:
@@ -148,6 +149,11 @@ func _put_back(level: Node) -> void:
 
 
 ## This place's sky is `world`'s. Returns false when there's no environment to put it on.
+## The shared noise every sky draws with (the windows into other worlds use it too).
+func noise() -> Texture2D:
+	return _noise
+
+
 func use(level: Node, world: SkyLook) -> bool:
 	var env := env_for(level)
 	if env == null or world == null:
@@ -346,6 +352,10 @@ func _joined() -> bool:
 # ---------------------------------------------------------------- every frame
 
 func _process(delta: float) -> void:
+	var knobs := [detail, veins_scale, stars_scale, moon_scale, speed_scale, cleared_calm]
+	if knobs != _window_knobs:   # (the windows into other worlds follow these too)
+		_window_knobs = knobs
+		get_tree().call_group("portals", "refresh_window")
 	if look == null or _env == null:
 		return
 	_age += delta

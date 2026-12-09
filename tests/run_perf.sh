@@ -23,12 +23,14 @@ run() {   # run <timeout s> <resolution> <script> <args...>: prints its result l
 if [ $quick -eq 1 ]; then
 	run 60 1920x1080 frames.gd mode=7 frames=600
 	run 60 1920x1080 sky.gd frames=200
+	run 60 1920x1080 door_windows.gd frames=120
 	run 60 1152x648 enemy_build.gd
 	run 90 1920x1080 crowd.gd enemies=30 secs=15 mode=8
 	run 90 1920x1080 boss_stress.gd mode=8 secs=20
 else
 	for m in 1 6 7 0 8; do run 60 1920x1080 frames.gd mode=$m; done
 	run 90 1920x1080 sky.gd frames=400
+	run 90 1920x1080 door_windows.gd frames=240
 	run 90 1920x1080 frames.gd mode=7 frames=300 scripts=1 | grep -v "^FRAMES mode"
 	run 60 1152x648 enemy_build.gd
 	run 120 1920x1080 crowd.gd enemies=30 secs=30 mode=8

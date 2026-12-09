@@ -38,6 +38,8 @@ func _place_doors() -> void:
 			d.gated = m.door_gate
 			d.add_to_group("quiet_zones")   # nothing is sent in right by a door (Portal.quiet_radius)
 			d.beacon = true   # a beam of light above it: findable from anywhere
+			d.world = m.sky   # (a window into its world: that sky, through the door)
+			d.cleared = Progress.has_beaten(m.boss)
 			add_child(d)
 			d.position = s[0]
 			d.rotation.y = s[1]

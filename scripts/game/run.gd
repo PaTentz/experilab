@@ -424,6 +424,8 @@ func _add_return_door() -> void:
 	door.title = "back to " + Modes.key_of(hub_of_trip())
 	door.color = Color(0.4, 0.95, 1.0)
 	door.exit_distance = 3.5
+	var hub := Modes.get_mode(hub_of_trip())
+	door.world = hub.sky if hub != null else null   # (the way back: the hub's own sky through it)
 	get_parent().add_child(door)
 	var at := player.global_position if player != null else Vector3(0, 0, 34)
 	door.global_position = Vector3(at.x, 0.0, at.z) + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)

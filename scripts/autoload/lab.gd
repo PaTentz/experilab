@@ -57,6 +57,12 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
 			d.call("_refresh")
 
+@export var door_windows := true:   ## each door is a window into the world behind it: you see that place's sky through it, calm once its boss is beaten (off: a plain glowing pane in the door's colour)
+	set(v):
+		door_windows = v
+		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
+			d.call("_refresh")
+
 @export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and the chargers and shield brutes); their attacks still fly straight
 	set(v):
 		pathfinding = v
