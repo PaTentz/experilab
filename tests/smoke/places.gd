@@ -857,6 +857,19 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	await _frames(240)
 	var spawn_calm: bool = player.health == player.max_health
 	player.invulnerable = true
+	# The odd spots (a sniper on the water tower, a brute on a sky platform...): after 4 s they're
+	# still up there (nobody fell off; the floater drifts a little in its tower).
+	var odd: Array = enc.fixed.filter(func(f): return f.get("odd", false))
+	var strays := []
+	for f: Dictionary in odd:
+		var near := 999.0
+		for e in enc.fixed_out:
+			for m in (e.alive() if e.has_method("alive") else [e]):
+				near = minf(near, m.global_position.distance_to(f["pos"]))
+		if near > (6.0 if f["kind"] == "floater" else 3.0):
+			strays.append([f["kind"], f["pos"], roundf(near)])
+	_check("vertigo odd spots: ten set pieces in strange places, all still standing where they were put", odd.size() == 10 and strays.is_empty(),
+		[odd.size(), strays])
 	# A turret in range shoots (its shots can be parried), out of range it doesn't.
 	var tur = turrets.filter(func(t): return t.global_position.is_equal_approx(Vector3(86, 1.5, 30)))[0]
 	tur.fire_interval = 0.3

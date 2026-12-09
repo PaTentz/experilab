@@ -424,6 +424,8 @@ func _cover() -> void:
 ##   offices  a charger in every room, a mortar on the roof's far west end
 ##   pit      chargers on the floor, a sniper on the rim
 ##   foundry  floaters over the lava, turrets on the frames and stacks (parry their shots)
+##   odd      ten in strange places (odd_spots): the water tower's top, both cranes, the spiral
+##            lookout, a swing beam, the spire's hidden room, the sewer, the hollow tower, a bridge, the sky
 ## Nothing within the Consultant's quiet zone, nothing that sees the spawn or a door's exit.
 func set_pieces() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -453,6 +455,29 @@ func set_pieces() -> Array[Dictionary]:
 	add.call("turret", Vector3(74, 6, 74), {"range": 35.0})    # on a frame's top
 	add.call("turret", Vector3(86, 1.5, 30), {"range": 35.0})   # on an ingot stack
 	add.call("turret", Vector3(74, 12, 30), {"range": 35.0})    # on a frame's top, over the pit's end
+	out.append_array(odd_spots())
+	return out
+
+
+## Set pieces in strange places: someone is always where you didn't expect. Each only
+## notices you close by (range), so they're surprises when you get there, not snipers on
+## the whole city.
+func odd_spots() -> Array[Dictionary]:
+	var ring4 := Vector3(36 * sin(PI / 8.0 + PI), 28.0, 36 * cos(PI / 8.0 + PI))   # a floating sky platform north of the spire
+	var look := spiral_point(4)
+	var out: Array[Dictionary] = []
+	for o: Array in [
+			["sniper", Vector3(0, TOWER_TOP, -72), 35.0],          # on top of the water tower
+			["sniper", Vector3(63, 35.0, 71.5), 9.0],              # on the big crane's counterweight (wakes only up there: PIQUE's cab is near)
+			["mortar", Vector3(34.5, 25.0, 41), 25.0],             # on the small crane's counterweight (short of ARGOSY's door)
+			["mortar", Vector3(look.x, 38.0, look.z), 35.0],       # on the spiral's lookout, 38 m up
+			["sniper", Vector3(41, 32.5, -41), 35.0],              # balanced on a swing beam in the anchors
+			["brute", Vector3(4.5, 0, -4.5), 8.0],                 # in the spire's hidden room, by the model city
+			["hunters", Vector3(-35, -6, 63), 12.0],               # down in the sewer tunnel (past the spawn's quiet zone)
+			["floater", Vector3(74, 14, -74), 10.0],               # inside the hollow tower, in its updraft
+			["brute", Vector3(0, BRIDGE_Y, -52), 20.0],            # blocking the north bridge, 15 m up
+			["brute", ring4, 15.0]]:                               # on a floating platform in the sky
+		out.append({"kind": o[0], "pos": o[1], "range": o[2], "odd": true})
 	return out
 
 

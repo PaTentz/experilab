@@ -14,8 +14,8 @@ extends Node3D
 ## spots from the start and come back there after dying, apart from the cap.
 
 @export var enabled := true   ## enemies keep arriving (off: none, and the ones out now leave)
-@export var max_active := 10   ## at most this many enemies out at once (a hunter counts as one; a pack of three as three)
-@export var spawn_every := 2.5   ## seconds between new enemies while there's room
+@export var max_active := 14   ## at most this many enemies out at once (a hunter counts as one; a pack of three as three)
+@export var spawn_every := 2.0   ## seconds between new enemies while there's room
 @export var min_distance := 22.0   ## new enemies appear at least this many metres from you...
 @export var max_distance := 70.0   ## ...and at most this many
 @export var despawn_distance := 95.0   ## an enemy this far away that never noticed you is taken away (makes room nearer you)
