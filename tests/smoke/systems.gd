@@ -292,8 +292,8 @@ func _sound_lab_checks() -> void:
 	_check("lab regroup: small tabs shared, practice + boss basics first, hook + per-boss sound groups",
 		lab._tab_sections.get("Game", []).has("Run") and lab._tab_sections["Game"].has("Lab")
 		and not lab._tab_sections.has("Run") and bg.slice(0, 4) == ["Practice", "Body", "Rhythm", "Stun"]
-		and groups.call("Grapple").slice(0, 3) == ["Hook", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
-		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 5), groups.call("Grapple").slice(0, 3)])
+		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
+		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 5), groups.call("Grapple").slice(0, 4)])
 
 	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
 	lab.search("air jump")

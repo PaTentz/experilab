@@ -715,6 +715,185 @@ func _grapple_checks(player) -> void:
 	await _frames(5)
 
 
+## Hook aim help, on a private pad: what's dead under the crosshair wins; a ledge just past the
+## crosshair still catches on its top (the old 9-ray aim missed it), and a near ledge beats the
+## far wall behind it; never a "ledge" that's a floor behind a wall going on up, or the floor at
+## your feet; a press a hair early (nothing in reach, or still cooling down) waits and then
+## throws; a miss that brushes an edge snags it; nothing catches on a wall running alongside.
+func _hook_aim_checks(player) -> void:
+	var g = player.grapple
+	var pad = root.get_node("Pad")
+	var was_pad: bool = pad.using_pad
+	pad.using_pad = false
+	g.hold_to_hang = false
+	var deg0: float = g.aim_assist_deg
+	var snag0: float = g.snag_distance
+	var ground := _test_box(Vector3(500, -0.5, -20), Vector3(60, 1, 90))
+	var block := _test_box(Vector3(500, 3, -12), Vector3(8, 6, 4))   # front face at z -10, top at 6 m
+	_put(player, Vector3(500, 0.05, 0))
+	await _frames(3)
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var eye: Vector3 = player.camera.global_position
+	# Just over the rim, sky behind it.
+	_aim_at(player, Vector3(500, 6.6, -10))
+	await _frames(2)
+	var t: Dictionary = g._find_target()
+	var on_top: bool = t.get("how") == "ledge" and absf(t["position"].y - 6.0) < 0.05 and t["position"].z < -10.1 and t["position"].z > -10.6
+	g.aim_assist_deg = 2.5
+	g.ledge_pick = false
+	var old_missed: bool = g._find_target().is_empty()
+	g.aim_assist_deg = deg0
+	g.ledge_pick = true
+	_check("hook aim: 0.6 m over a ledge's rim catches its top (the old 2.5° ring found nothing)", on_top and old_missed, [t.get("how"), t.get("position"), old_missed])
+	# Dead on the wall face: that's what you get.
+	_aim_at(player, Vector3(500, 5.0, -10))
+	await _frames(2)
+	t = g._find_target()
+	_check("hook aim: what's dead under the crosshair wins (the face, not the top above it)", t.get("how") == "aim" and absf(t["position"].z + 10.0) < 0.05 and absf(t["position"].y - 5.0) < 0.3, [t.get("how"), t.get("position")])
+	# Something plain far behind: aimed just past the near ledge = the near ledge; aimed well up = the far wall.
+	# (a tall pillar 1.2° to the side: not under the crosshair, only in the cone, nearer it than the
+	# ledge; then a wide wall dead under the crosshair. Both 34 m off, inside the hook's reach.)
+	var near_won := []
+	for h_far: float in [17.0, 40.0]:
+		var far := _test_box(Vector3(501.8, 20, -36), Vector3(2.4, 40, 4)) if h_far < 30.0 \
+			else _test_box(Vector3(500, 20, -36), Vector3(30, 40, 4))   # face at z -34
+		await physics_frame
+		_aim_at(player, Vector3(500, 6.6, -10))
+		await _frames(2)
+		var cam_now: Transform3D = player.camera.global_transform
+		var dead_on: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(cam_now.origin, cam_now.origin - cam_now.basis.z * 42.0)).is_empty()
+		t = g._find_target()
+		near_won.append([dead_on, t.get("how") == "ledge" and absf(t["position"].y - 6.0) < 0.05 and absf(t["position"].z + 10.3) < 0.05])
+		if h_far < 30.0:
+			far.queue_free()
+			await physics_frame
+		else:
+			_aim_at(player, Vector3(500, 24, -34))   # well up (8° over the ledge): the far wall itself
+			await _frames(2)
+			var t2: Dictionary = g._find_target()
+			far.queue_free()
+			_check("hook aim: just past a near ledge it beats a far wall in the cone or dead behind; aimed well up at the far wall, the far wall",
+				near_won == [[false, true], [true, true]] and t2.get("how") == "aim" and absf(t2["position"].z + 34.0) < 0.05, [near_won, t2.get("how"), t2.get("position")])
+	# Never a ledge: a floor behind a wall that goes on up (unit check on the ledge finder), or the floor at your feet.
+	var tall := _test_box(Vector3(520, 5, -10), Vector3(6, 10, 0.2))      # face at z -9.9
+	var shelf := _test_box(Vector3(520, 2.5, -11.5), Vector3(6, 0.4, 2.8))  # behind it, top at 2.7
+	await physics_frame
+	var feet: float = player.global_position.y
+	var behind: Dictionary = g._ledge(space, eye, {"position": Vector3(520, 2.3, -9.9), "normal": Vector3(0, 0, 1), "collider": tall}, feet)
+	var real: Dictionary = g._ledge(space, eye, {"position": Vector3(500, 5.5, -10), "normal": Vector3(0, 0, 1), "collider": block}, feet)
+	var flat_floor: Dictionary = g._ledge(space, eye, {"position": Vector3(500, 0.0, -6), "normal": Vector3.UP, "collider": ground}, feet)
+	_check("hook aim: a floor behind a wall that goes on up is no ledge, nor the floor at your feet; a real ledge is", behind.is_empty() and flat_floor.is_empty() and real.get("how") == "ledge", [behind, flat_floor, real.get("position")])
+	tall.queue_free()
+	shelf.queue_free()
+	# A press with nothing in reach waits, and throws the moment the ledge comes into the cone.
+	_aim_at(player, Vector3(500, 40, -2))
+	await _frames(2)
+	var sky: bool = g._find_target().is_empty()
+	var shots0: int = g.shots
+	g.press({})
+	var waited: bool = g.state == g.IDLE and g._buffer_t > 0.0
+	await physics_frame
+	_aim_at(player, Vector3(500, 6.6, -10))
+	for i in 10:
+		await physics_frame
+		if g.state != g.IDLE:
+			break
+	_check("hook press buffer: nothing in reach = it waits; the ledge comes into reach = it throws there", sky and waited and g.state != g.IDLE and g.last_catch == "buffer" and g.shots == shots0 + 1 and absf(g.anchor.y - 6.0) < 0.05, [sky, waited, g.state, g.last_catch, g.anchor])
+	g.release()
+	# Pressed while the hook is still cooling down (0.1 s left): it throws when it's ready.
+	g.state = g.IDLE
+	g._cd = 0.1
+	_aim_at(player, Vector3(500, 4.0, -10))
+	await _frames(2)
+	g._cd = 0.1
+	var thrown_at_once: bool = g.press(g._find_target())
+	var frames := 0
+	for i in 20:
+		await physics_frame
+		frames += 1
+		if g.state != g.IDLE:
+			break
+	_check("hook press buffer: pressed 0.1 s before it's ready = thrown when ready, not lost", not thrown_at_once and g.state != g.IDLE and frames >= 5 and frames <= 8, [thrown_at_once, g.state, frames])
+	g.release()
+	g.state = g.IDLE
+	g._cd = 0.0
+	# Nothing ever comes into reach: once the wait is up it's a miss (thrown, counted).
+	_aim_at(player, Vector3(500, 40, -2))
+	await _frames(2)
+	shots0 = g.shots
+	var misses0: int = g.misses
+	g.press({})
+	for i in 60:
+		await physics_frame
+		if g.misses > misses0:
+			break
+	_check("hook press buffer: nothing in reach before the wait is up = a plain miss (thrown and counted)", g.shots == shots0 + 1 and g.misses == misses0 + 1, [g.shots - shots0, g.misses - misses0])
+	await _frames(int(g.cooldown * 60.0) + 5)
+	# Snag: aim help off, the crosshair clears the rim by 0.35 m (sky behind) - the miss brushes
+	# the edge and catches on the top. Snag off: the same throw comes back empty.
+	g.aim_assist_deg = 0.0
+	g.snag_distance = 0.0
+	_put(player, Vector3(500, 0.05, 0))
+	_aim_at(player, Vector3(500, 6.35, -10))
+	await _frames(2)
+	var none_seen: bool = g._find_target().is_empty()
+	misses0 = g.misses
+	g.fire()
+	var ever := false
+	for i in 40:
+		await physics_frame
+		ever = ever or g.is_pulling()
+	var no_snag_missed: bool = not ever and g.misses == misses0 + 1
+	await _frames(int(g.cooldown * 60.0) + 5)
+	g.snag_distance = snag0
+	_put(player, Vector3(500, 0.05, 0))
+	_aim_at(player, Vector3(500, 6.35, -10))
+	await _frames(2)
+	g.fire()
+	var snagged := false
+	var snag_at := Vector3.ZERO
+	for i in 40:
+		await physics_frame
+		if g.is_pulling():
+			snagged = g.last_catch == "snag"
+			snag_at = g.anchor
+			break
+	_check("hook snag: a miss that brushes a ledge catches on its top (snag off: the same throw misses)", none_seen and no_snag_missed and snagged and absf(snag_at.y - 6.0) < 0.05,
+		[none_seen, no_snag_missed, snagged, g.last_catch, snag_at])
+	g.release()
+	g.aim_assist_deg = deg0
+	block.queue_free()
+	# A wall running alongside you: aiming ahead into the open finds nothing, and a miss doesn't snag it.
+	var side := _test_box(Vector3(499.2, 3, -20), Vector3(0.2, 6, 40))   # face at x 499.3, left of you
+	await _frames(int(g.cooldown * 60.0) + 5)
+	_put(player, Vector3(500, 0.05, 0))
+	_aim_at(player, Vector3(500, 1.6, -60))
+	await _frames(2)
+	var nothing_ahead: bool = g._find_target().is_empty()
+	misses0 = g.misses
+	g.fire()
+	ever = false
+	for i in 40:
+		await physics_frame
+		ever = ever or g.is_pulling()
+	_check("hook aim: a wall running alongside isn't caught (no help onto it, no snag on it)", nothing_ahead and not ever and g.misses == misses0 + 1, [nothing_ahead, ever, g.misses - misses0])
+	# The search stays cheap: it runs every frame (for the catch dot).
+	_aim_at(player, Vector3(500, 6.6, -10))
+	await _frames(2)
+	var t0 := Time.get_ticks_usec()
+	for i in 200:
+		g._find_target()
+	var us: float = (Time.get_ticks_usec() - t0) / 200.0
+	_check("hook aim: the search costs under 0.5 ms a frame", us < 500.0, "%.0f us" % us)
+	side.queue_free()
+	ground.queue_free()
+	g.hold_to_hang = true
+	pad.using_pad = was_pad
+	await _frames(int(g.cooldown * 60.0) + 5)
+	_put(player, Vector3(0, 0.05, 34))
+	await _frames(5)
+
+
 ## A small code-built level far off: street, a 6 m roof, a jump link between them (navmesh
 ## baked). Returns it once the navmesh is ready.
 func _leap_level(at: Vector3):

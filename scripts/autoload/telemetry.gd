@@ -238,7 +238,12 @@ func _bind() -> void:
 	_player.perfect_dodged.connect(func() -> void: _count("perfect_dodges"))
 	var hook: Grapple = _player.grapple
 	if hook != null:
-		hook.attached.connect(func(d: float) -> void: _count("grapples"); log_event("grapple", {"dist": snappedf(d, 0.1)}))
+		hook.attached.connect(func(d: float) -> void:   # how = aim / assist / ledge / snag / buffer (the aim help that caught it)
+			_count("grapples")
+			_count("grapple_" + hook.last_catch)
+			log_event("grapple", {"dist": snappedf(d, 0.1), "how": hook.last_catch}))
+		hook.fired.connect(func() -> void: _count("grapple_shots"))
+		hook.missed.connect(func() -> void: _count("grapple_misses"); log_event("grapple_miss"))
 	_player.slammed.connect(func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
 	_player.hit_confirmed.connect(func(r: HitResult) -> void: _count("other_hits"); _count("other_dmg", r.damage))
 	var gun: Gun = _player.gun

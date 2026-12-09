@@ -701,6 +701,9 @@ func _initialize() -> void:
 	if _want("grapple"):
 		await _grapple_checks(player)
 		_lap("grapple")
+	if _want("hookaim"):
+		await _hook_aim_checks(player)
+		_lap("hookaim")
 	if _want("explosives"):
 		await _explosive_checks(player)
 		_lap("explosives")

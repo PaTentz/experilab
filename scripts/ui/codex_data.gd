@@ -129,6 +129,7 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
   Slash " + DO + "an enemy you hooked" + END + " - a GRAPPLE STRIKE (x1.5 on top of the rope's speed); still flying in, it strikes the moment you arrive."))
 	e.append(_page("Your moves", "Grappling hook",
 		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank toward the hook, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
+[b]Aim help[/b]: just off a ledge, it still catches the ledge's top (a faint dot shows where it will catch). Pressed a moment early - nothing in reach yet, or still cooling down - it waits and throws as soon as it can. A hook that only just misses catches an edge it brushes on the way.
 [b]Let go[/b] = keep all your speed. Jump = let go with a kick up. Coming off the rope gives back your air jump, double jump and one dash, and a fresh wall-run.
 [b]Slingshot[/b]: let go at the bottom of a swing (or just before you arrive on a zip) for a burst of speed. The rope hums tighter as you near the spot.
 [b]On the rope[/b]: dash = a burst along the swing toward where you look (the rope stays on). Slam = drop off keeping half your swing, and hit harder.

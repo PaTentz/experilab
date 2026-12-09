@@ -13,6 +13,7 @@ extends Node3D
 signal fired
 signal attached(distance: float)
 signal released
+signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
 
 @export_group("Hook")
@@ -21,8 +22,13 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var hook_speed := 140.0          ## how fast the hook flies out, in m/s
 @export var cooldown := 0.45   ## seconds before you can hook again after letting go
 @export var hold_to_hang := true         ## hold the key to stay on the rope (off: tap to hook, tap again to let go)
-@export_range(0.0, 6.0) var aim_assist_deg := 2.5   ## how far (degrees) from your crosshair the hook still finds something to catch
 @export var show_ring := false           ## an amber ring on the crosshair when something is in hook range
+
+@export_group("Aim help")
+@export_range(0.0, 8.0) var aim_assist_deg := 4.0   ## when your crosshair is just off something, the hook still finds it this many degrees away (0 = only exactly what you aim at). More = more forgiving, less = more exact
+@export var ledge_pick := true           ## the hook prefers ledge tops and enemies near your crosshair over plain wall or floor, and catches a ledge you aimed just past even if something far behind it was under the crosshair (off: whatever is nearest the crosshair)
+@export_range(0.0, 0.4) var press_buffer := 0.15   ## press the hook while nothing is in reach (or it's still cooling down) and it waits this many seconds, firing the moment something is (0 = a press with nothing in reach is a miss)
+@export_range(0.0, 1.2) var snag_distance := 0.6   ## a hook that missed still catches any edge or wall it flies within this many metres of (0 = a miss always comes back)
 
 @export_group("Reel")
 @export var pull_accel := 60.0           ## how hard reeling in pulls you
@@ -94,6 +100,17 @@ var _time := 0.0
 var aim_point := Vector3.ZERO ## where the hook would catch (HUD cue), valid while aim_hit
 var slingshots := 0           ## sweet-spot releases so far (tests, recording)
 var rope_dashes := 0
+var last_catch := ""          ## how the last hook caught: aim (dead on), assist (near the crosshair), ledge (a ledge top), snag (a miss caught an edge), buffer (a press that waited)
+var shots := 0                ## hooks thrown (recording: shots vs catches = how often you miss)
+var misses := 0               ## hooks that came back with nothing
+
+const LEDGE_WEIGHT := 0.5     ## a ledge top or an enemy counts as this much nearer the crosshair than plain surface
+const LEDGE_UP := 1.2         ## a wall hit this far (metres) below a walkable top is a ledge
+const LEDGE_IN := 0.3         ## the hook catches a ledge this far in from its rim (on top)
+const NEAR_LEDGE := 0.5       ## a ledge beats what's dead under the crosshair when it's nearer than this share of its distance
+var _buffer_t := -1.0         ## a press is waiting (seconds left), -1 = none
+var _buffered := false        ## this throw came from a waiting press
+var _snag_from := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -178,11 +195,16 @@ func _physics_process(delta: float) -> void:
 	if enabled and InputMap.has_action("grapple"):
 		if Input.is_action_just_pressed("grapple"):
 			if state == IDLE:
-				fire()
+				press(aim)
 			elif not hold_to_hang:
 				release(true)
 		elif hold_to_hang and not Input.is_action_pressed("grapple") and (state == FLYING or state == HOOKED):
 			release(true)
+		elif hold_to_hang and not Input.is_action_pressed("grapple") and _buffer_t >= 0.0:
+			_buffer_t = -1.0   # let go while it waited: a quick tap with nothing in reach is a plain miss
+			if state == IDLE and _ready_to_fire():
+				_throw({})
+	_tick_buffer(delta, aim)
 	match state:
 		FLYING:
 			var to := anchor - _head
@@ -190,7 +212,10 @@ func _physics_process(delta: float) -> void:
 			if to.length() <= step:
 				_attach()
 			else:
+				_snag_from = _head
 				_head += to.normalized() * step
+				if _rope_len < 0.0:   # a miss on its way out: does it brush an edge?
+					_try_snag()
 		RETRACTING:
 			var back := _hand() - _head
 			var step2 := hook_speed * 1.5 * delta
@@ -207,31 +232,87 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 
 
-## Shoot the hook at what's under the crosshair (or a miss that flies out and back).
+## Shoot the hook right now at what's under (or near) the crosshair, or a miss that flies out
+## (and may still snag an edge on the way). False if it can't be thrown yet.
 func fire() -> bool:
-	if not enabled or state != IDLE or _cd > 0.0 or _player.mantle.active():
+	if not _ready_to_fire():
 		return false
-	var hit := _find_target()
+	_throw(_find_target())
+	return true
+
+
+## The hook key went down. Something in reach: thrown at once. Nothing yet (or still cooling
+## down for a moment): the press waits press_buffer seconds and throws the moment it can, so a
+## press a hair early (flying toward an edge, coming off the last rope) still catches.
+## `aim` = this frame's _find_target() (already worked out for the HUD).
+func press(aim: Dictionary = {}) -> bool:
+	if not enabled or state != IDLE:
+		return false
+	var ready := _ready_to_fire()
+	if ready and not aim.is_empty():
+		_throw(aim)
+		return true
+	if press_buffer > 0.0 and _cd <= press_buffer:
+		_buffer_t = press_buffer
+		return false
+	if ready:
+		_throw({})
+		return true
+	return false
+
+
+## A waiting press: throw at the first thing in reach, or (time up) throw the miss after all.
+func _tick_buffer(delta: float, aim: Dictionary) -> void:
+	if _buffer_t < 0.0:
+		return
+	if state != IDLE or not enabled:
+		_buffer_t = -1.0
+		return
+	if _ready_to_fire() and not aim.is_empty():
+		_buffer_t = -1.0
+		_buffered = true
+		_throw(aim)
+		return
+	_buffer_t -= delta
+	if _buffer_t < 0.0 and _ready_to_fire():
+		_throw({})
+
+
+func _ready_to_fire() -> bool:
+	return enabled and state == IDLE and _cd <= 0.0 and not _player.mantle.active()
+
+
+## Throw the hook at `hit` (a _find_target() result), or with {} a miss straight ahead.
+func _throw(hit: Dictionary) -> void:
 	var cam := _player.camera.global_transform
 	_head = _hand()
 	_target = null
 	_snap_t = 9.0
+	shots += 1
+	last_catch = ""
 	if hit.is_empty():
 		anchor = cam.origin - cam.basis.z * grapple_range
+		_normal = Vector3.BACK
 		state = FLYING
-		_rope_len = -1.0   # a miss: flies out, comes back
+		_rope_len = -1.0   # a miss: flies out, comes back (unless it snags something on the way)
 	else:
-		anchor = hit["position"]
-		_normal = hit["normal"]
-		var col := hit["collider"] as Node3D
-		if col is CharacterBody3D or col is RigidBody3D or col is AnimatableBody3D:
-			_target = col   # moving thing: the anchor rides along
-			_local = col.global_transform.affine_inverse() * anchor
-		state = FLYING
-		_rope_len = 0.0
+		_aim_at(hit)
+		last_catch = "buffer" if _buffered else str(hit.get("how", "aim"))
+	_buffered = false
 	_fly_from = maxf(_head.distance_to(anchor), 0.1)
 	fired.emit()
-	return true
+
+
+## Head for this catch point (the hook is out and flying).
+func _aim_at(hit: Dictionary) -> void:
+	anchor = hit["position"]
+	_normal = hit["normal"]
+	var col := hit["collider"] as Node3D
+	if col is CharacterBody3D or col is RigidBody3D or col is AnimatableBody3D:
+		_target = col   # moving thing: the anchor rides along
+		_local = col.global_transform.affine_inverse() * anchor
+	state = FLYING
+	_rope_len = 0.0
 
 
 ## Let go. by_player: you let go yourself (key up, a jump): a sweet-spot release slingshots you.
@@ -340,6 +421,8 @@ func _attach() -> void:
 	if _rope_len < 0.0:   # missed: nothing to hold
 		state = RETRACTING
 		_cd = cooldown * 0.5
+		misses += 1
+		missed.emit()
 		return
 	state = HOOKED
 	_hooked_t = 0.0
@@ -450,33 +533,172 @@ func _hand() -> Vector3:
 	return _player.camera.global_transform * Vector3(-0.3, -0.25, -0.7)
 
 
-## Something hookable under the crosshair (with a small aim-assist cone): ray result or {}.
+## The rings of directions searched around the crosshair: [share of aim_assist_deg, how many].
+const RINGS := [[0.34, 6], [0.67, 10], [1.0, 14]]
+
+
+## Where the hook would catch now (ray-result-like: position, normal, collider, plus "how":
+## aim / assist / ledge), or {}. Only things you can see from your eye count.
+## - What's dead under the crosshair wins - unless ledge_pick finds a ledge top near the
+##   crosshair at less than half its distance (you aimed just past a near ledge, and the far
+##   building behind it was what the crosshair touched).
+## - Nothing dead under it: the nearest thing within aim_assist_deg, where ledge tops (a wall
+##   hit just under a walkable top catches on that top) and enemies count as nearer.
 func _find_target() -> Dictionary:
 	var cam := _player.camera.global_transform
 	var space := _player.get_world_3d().direct_space_state
+	var eye := cam.origin
 	var fwd := -cam.basis.z
-	var best := {}
-	var best_err := INF
-	var dirs: Array[Vector3] = [fwd]
-	if aim_assist_deg > 0.0:
-		var a := deg_to_rad(aim_assist_deg * (Pad.grapple_assist_mult if Pad.using_pad else 1.0))   # a stick aims coarser
-		for i in 8:
-			var axis := (cam.basis.x * cos(TAU * i / 8.0) + cam.basis.y * sin(TAU * i / 8.0)).normalized()
-			dirs.append(fwd.rotated(axis, a))
-	for d in dirs:
-		var q := PhysicsRayQueryParameters3D.create(cam.origin, cam.origin + d * grapple_range)
-		q.collision_mask = 1
-		q.exclude = [_player.get_rid()]
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			continue
-		var err := d.angle_to(fwd)
-		if err < best_err:
-			best_err = err
-			best = hit
-		if d == fwd:
-			break   # straight-on hit wins
+	var straight := _ray(space, eye, eye + fwd * grapple_range)
+	if not straight.is_empty():
+		straight["how"] = "aim"
+	var cone := deg_to_rad(aim_assist_deg * (Pad.grapple_assist_mult if Pad.using_pad else 1.0))   # a stick aims coarser
+	if cone <= 0.0 or (not straight.is_empty() and not ledge_pick):
+		return straight
+	var found := []   # [angle, hit], nearest the crosshair first
+	for r in RINGS.size():
+		var a: float = cone * float(RINGS[r][0])
+		var n: int = RINGS[r][1]
+		for i in n:
+			var t := TAU * (float(i) + 0.5 * float(r % 2)) / float(n)   # rings staggered: no gaps lined up
+			var d := fwd.rotated((cam.basis.x * cos(t) + cam.basis.y * sin(t)).normalized(), a)
+			var h := _ray(space, eye, eye + d * grapple_range)
+			# (A surface the ray only grazes - the wall you run along - isn't something you were
+			# aiming near: help never pulls you sideways onto it.)
+			if not h.is_empty() and absf((h["normal"] as Vector3).dot(d)) > 0.2:
+				found.append([a, h])
+	var feet := _player.global_position.y
+	var best := straight
+	if straight.is_empty():
+		best = _nearest_in_cone(space, eye, found, feet)
+	# Plain wall or floor far behind (dead on or not): a ledge in the cone at less than half
+	# its distance is what you were going for. (An enemy you aim at stays your pick.)
+	if ledge_pick and not best.is_empty() and best["how"] != "ledge" and not _is_enemy(best["collider"]):
+		var near := eye.distance_to(best["position"]) * NEAR_LEDGE
+		for f: Array in found:
+			var h: Dictionary = f[1]
+			if eye.distance_to(h["position"]) < near:
+				var ledge := _ledge(space, eye, h, feet)
+				if not ledge.is_empty():
+					return ledge
 	return best
+
+
+## Nothing dead under the crosshair: the best thing in the cone, nearest the crosshair, where
+## a ledge top or an enemy counts as LEDGE_WEIGHT as far off.
+func _nearest_in_cone(space: PhysicsDirectSpaceState3D, eye: Vector3, found: Array, feet: float) -> Dictionary:
+	var best := {}
+	var best_score := INF
+	for f: Array in found:
+		var a: float = f[0]
+		if a * (LEDGE_WEIGHT if ledge_pick else 1.0) >= best_score:
+			break   # nothing further out can win any more
+		var h: Dictionary = f[1]
+		var good := {}
+		if ledge_pick:
+			good = h.duplicate() if _is_enemy(h["collider"]) else _ledge(space, eye, h, feet)
+		var score := a * LEDGE_WEIGHT if not good.is_empty() else a
+		if score < best_score:
+			best_score = score
+			best = good if not good.is_empty() else h
+			if good.is_empty():
+				best["how"] = "assist"
+			elif not good.has("how"):
+				best["how"] = "assist"   # an enemy near the crosshair
+	return best
+
+
+## If this hit is on a ledge you'd want (a walkable top above your feet, or a wall face just
+## under one), the catch point on that top, LEDGE_IN in from the rim; else {}. The point has
+## to be in view from your eye (never through a wall, never under a roof).
+func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet: float) -> Dictionary:
+	var p: Vector3 = h["position"]
+	var n: Vector3 = h["normal"]
+	var top := {}
+	if n.y > 0.7:
+		top = h   # the top itself (seen: a ray from your eye found it)
+	elif absf(n.y) < 0.5:   # a wall: is there a top just above, a little way in?
+		var flat := Vector3(n.x, 0.0, n.z).normalized()
+		var from := p - flat * LEDGE_IN + Vector3.UP * (LEDGE_UP + 0.1)
+		top = _ray(space, from, from + Vector3.DOWN * (LEDGE_UP + 0.2))
+		if top.is_empty() or (top["normal"] as Vector3).y <= 0.7 or (top["position"] as Vector3).y < p.y - 0.05:
+			return {}
+		# The wall really ends there: open air over the top from just outside the rim (not a
+		# floor behind a wall that goes on up), and that spot is in view from your eye.
+		var top_y: float = (top["position"] as Vector3).y + 0.1
+		var rim := Vector3(p.x, top_y, p.z) + flat * 0.1
+		if not _ray(space, rim, Vector3(p.x, top_y, p.z) - flat * LEDGE_IN).is_empty():
+			return {}
+		var seen := _ray(space, eye, rim)
+		if not seen.is_empty() and (seen["position"] as Vector3).distance_to(rim) > 0.15:
+			return {}
+	else:
+		return {}
+	var at: Vector3 = top["position"]
+	if at.y < feet + 0.5 or eye.distance_to(at) > grapple_range:
+		return {}   # a floor at your level (or out of reach): not a ledge to go for
+	return {"position": at, "normal": Vector3.UP, "collider": top["collider"], "how": "ledge"}
+
+
+func _is_enemy(n: Object) -> bool:
+	var node := n as Node
+	for i in 3:
+		if node == null:
+			return false
+		if node.is_in_group("enemies"):
+			return true
+		node = node.get_parent()
+	return false
+
+
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collision_mask = 1
+	q.exclude = [_player.get_rid()]
+	return space.intersect_ray(q)
+
+
+static var _snag_shape: SphereShape3D
+
+
+## A miss in flight: it catches the first edge or wall it passes within snag_distance of (a
+## ledge it brushes catches on its top). Not right by your hand (the wall you run along).
+func _try_snag() -> void:
+	if snag_distance <= 0.0:
+		return
+	var eye := _player.camera.global_position
+	if _head.distance_to(eye) < 3.0:
+		return
+	if _snag_shape == null:
+		_snag_shape = SphereShape3D.new()
+	_snag_shape.radius = snag_distance
+	var space := _player.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _snag_shape
+	q.transform = Transform3D(Basis.IDENTITY, _snag_from)
+	q.motion = _head - _snag_from
+	q.collision_mask = 1
+	q.exclude = [_player.get_rid()]
+	var frac := space.cast_motion(q)
+	if frac.is_empty() or frac[1] >= 1.0:
+		return
+	q.transform = Transform3D(Basis.IDENTITY, _snag_from + q.motion * frac[1])
+	q.motion = Vector3.ZERO
+	var info := space.get_rest_info(q)
+	if info.is_empty():
+		return
+	# Only what's ahead of it facing back (a wall in front, a block's face) or an edge/top it
+	# passes over: never a wall running alongside you, never the underside of something.
+	var n: Vector3 = info["normal"]
+	var travel := (anchor - _snag_from).normalized()
+	if n.dot(-travel) < 0.35 and n.y < 0.6:
+		return
+	var hit := {"position": info["point"], "normal": n, "collider": instance_from_id(info["collider_id"])}
+	var ledge := _ledge(space, eye, hit, _player.global_position.y)
+	_aim_at(ledge if not ledge.is_empty() else hit)
+	_head = _snag_from + (_head - _snag_from) * frac[1]
+	_fly_from = maxf(_head.distance_to(anchor), 0.1)
+	last_catch = "snag"
 
 
 func _update_visuals(delta: float) -> void:
