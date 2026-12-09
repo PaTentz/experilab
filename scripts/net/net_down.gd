@@ -50,7 +50,7 @@ static func friends_here() -> Array[RemotePlayer]:
 
 
 static func is_down(r: RemotePlayer) -> bool:
-	return r.flags2 & RemotePlayer.G_DOWN != 0
+	return r.is_down()
 
 
 ## Friends here still standing.

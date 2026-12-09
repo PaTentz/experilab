@@ -51,7 +51,7 @@ func start() -> void:
 	var keep := slam_keep_horizontal
 	_extra = 0.0
 	var grapple := player.grapple
-	if grapple.is_pulling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
+	if grapple.is_pulling() and not grapple.hauling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
 		keep = maxf(keep, 0.5)
 		_extra = minf(player.velocity.length() * 0.4, 16.0)
 	grapple.release()

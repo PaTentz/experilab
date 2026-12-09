@@ -5,6 +5,7 @@
 #   duel       both shoot each other: shots are seen and friendly fire lands
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
+#   rope       the host's hook catches the joiner: pulls them in, they break free once, then get flung
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   boss       the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
 #   boss_friend_leads  the same with the joiner opening the door: the host is pulled into the joiner's fight
@@ -55,6 +56,24 @@ if [ "$1" = "bosses" ]; then
 	exit $fail
 fi
 
+# rope (`bash tests/run_net.sh rope` runs just it; the full run does it after items)
+rope() {
+	game host 45 --host --net-rope --net-report=32 &
+	sleep 4
+	game joiner 45 --join=127.0.0.1 --net-rope --net-report=28
+	wait
+	h=$(net host); j=$(net joiner)
+	echo "$h" | grep -qE "rope_hauls=([3-9]|[1-9][0-9])" && echo "$h" | grep -qE "rope_cuts=[1-9]" \
+		&& echo "$j" | grep -qE "rope_pulled=([3-9]|[1-9][0-9])" && echo "$j" | grep -qE "rope_free=[1-9]" && echo "$j" | grep -qE "rope_flung=[1-9]"
+	check "the host's hook catches the joiner (over the bad connection): the joiner's game pulls them in, they break free once (the host's rope lets go), then the host's dash flings them" $? "host: $h | joiner: $j"
+}
+if [ "$1" = "rope" ]; then
+	rope
+	rm -rf "$tmp"
+	[ $fail = 0 ] && echo "NET OK" || echo "NET FAILED"
+	exit $fail
+fi
+
 # together
 game host 40 --host --net-walk --net-report=17 &
 sleep 4
@@ -102,6 +121,9 @@ if [ "$1" = "items" ]; then
 	exit $fail
 fi
 items
+
+# rope
+rope
 
 # npcs
 game host 45 --host --net-report=20 &

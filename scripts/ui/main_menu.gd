@@ -41,7 +41,7 @@ func _ready() -> void:
 ## (any boss) in a hub to start in front of that boss's door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down. `--net-items` throws an explosive (with a dash and a slam) and drinks a heal, by turns.
+## `--net-walk` walks forward once in; `--net-hunt` (joiner) goes after the host's enemies and shoots them (host: makes enemy-style effects). `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-boss` (or `--net-boss=MODE`): the host opens BONK's door (or that boss's) (`--net-lead` on the joiner and `--net-follow` on the host: the joiner does), the other says yes, both shoot the boss. `--net-die=S` goes down S seconds into the fight; `--net-medic` goes and stands by a friend who is down. `--net-items` throws an explosive (with a dash and a slam) and drinks a heal, by turns. `--net-rope`: the host hooks the joiner again and again (pulls, a break-free, then flings).
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -122,6 +122,35 @@ func _net_launch() -> void:
 					me.souls_rules = true   # (the heal flask is a Souls-rules item)
 					me.health = me.max_health * 0.5
 					me.items.get_item(&"heal").use(true))
+		elif a == "--net-rope":   # host: hooks the friend again and again (the 3rd time and on, dashes = flings them). Joiner: stands 10 m off the host; breaks free (jumps) the 2nd time it's pulled
+			var ropebot := Timer.new()
+			ropebot.wait_time = 0.2
+			ropebot.autostart = true
+			tree.root.add_child.call_deferred(ropebot)
+			ropebot.timeout.connect(func() -> void:
+				var me := Players.local()
+				var them: Array = tree.get_nodes_in_group("remote_players").filter(func(r: Node) -> bool: return (r as Node3D).visible)
+				if me == null or them.is_empty():
+					return
+				var pal := them[0] as RemotePlayer
+				var g := me.grapple
+				if Net.is_host():
+					if g.hauling() and Net.rope.hauls >= 3:
+						Input.action_press("dash")
+						tree.create_timer(0.1).timeout.connect(func() -> void: Input.action_release("dash"))
+					elif g.state == Grapple.IDLE and g.cooldown_left() <= 0.0 and pal.global_position.distance_to(me.global_position) > 5.0:
+						var d: Vector3 = pal.global_position + Vector3.UP * 0.9 - me.head.global_position
+						me.rotation.y = atan2(-d.x, -d.z)
+						me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+						g.hold_to_hang = false   # (the bot doesn't hold the key down)
+						tree.create_timer(0.05).timeout.connect(func() -> void: g.fire())   # (the camera follows the turn first)
+				else:
+					if Net.rope.pulls_you() and Net.rope.pulled == 2:
+						Input.action_press("jump")
+						tree.create_timer(0.1).timeout.connect(func() -> void: Input.action_release("jump"))
+					elif not Net.rope.pulls_you() and pal.global_position.distance_to(me.global_position) < 5.0 and me.is_on_floor():
+						me.global_position = pal.global_position + Vector3(10.0, 0.5, 0.0)
+						me.velocity = Vector3.ZERO)
 		elif a == "--net-hunt":   # (joiner) goes up to the host's nearest enemy (its copy here) and shoots it
 			var wait_left := [-1.0]   # (stands by the first one a moment: it notices them and attacks, so its effects are seen)
 			var hunt := Timer.new()

@@ -248,15 +248,23 @@ func _physics_process(delta: float) -> void:
 	_update_sprint(input, delta)
 	abilities.start(Ability.Phase.LATE, on_floor, hvel, wish)   # (the dash)
 
-	if grapple.is_pulling() and Input.is_action_just_pressed("jump"):
+	var roped := grapple.is_pulling() and not grapple.hauling()   # (pulling a friend in moves them, not you)
+	if roped and Input.is_action_just_pressed("jump"):
 		grapple.jump_release()
 		_jump_buffer = 0.0   # that press was the rope jump, not your saved one
+	var on_friends_rope := Net.rope.pulls_you()   # (online: a friend's rope is pulling you in)
+	if on_friends_rope and (Input.is_action_just_pressed("jump") or is_dashing()):
+		Net.rope.cut()   # break free (the jump or dash goes on as usual)
+		on_friends_rope = false
 	var driver := abilities.driver()
 	if driver != null:   # (dashing)
 		hvel = driver.drive(delta, hvel, wish)
-	elif grapple.is_pulling():
+	elif roped:
 		_launch_t = maxf(_launch_t, 0.05)   # being reeled in counts as airborne (no ground friction)
 		hvel = grapple.pull(delta, wish)
+	elif on_friends_rope:
+		_launch_t = maxf(_launch_t, 0.05)   # (off your feet: no ground friction)
+		hvel = Net.rope.pull(self, delta, wish)
 	else:
 		hvel = _move(delta, on_floor, hvel, wish)
 		if items != null and items.move_mult() < 1.0:   # drinking: you can barely walk

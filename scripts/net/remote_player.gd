@@ -14,6 +14,7 @@ extends Node3D
 
 const HEIGHT := 1.8
 const FRIEND_LAYER := 16   ## physics layer value of friends' hitboxes: guns look for it, nothing walks into it
+const HOOK_LAYER := 32     ## physics layer value of friends' rope bodies: only the grappling hook looks for it
 
 # What the frame from their game says (Net.pack_state's flags).
 const F_LOW := 1
@@ -74,6 +75,7 @@ var _wrist: Node3D         # the grapple launcher (the rope starts here)
 var _rope: MeshInstance3D
 var _tag: Label3D
 var _hitbox: StaticBody3D
+var _rope_body: FriendRopeBody
 var _suit: StandardMaterial3D
 var _dark: StandardMaterial3D
 var _glow: StandardMaterial3D
@@ -100,6 +102,7 @@ func _ready() -> void:
 	_build_rope()
 	_build_tag()
 	_build_hitbox()
+	_build_rope_body()
 	visible = false   # until the first position arrives
 
 
@@ -228,6 +231,48 @@ func _build_hitbox() -> void:
 	_hitbox.add_child(shape)
 	add_child(_hitbox)
 	set_hittable(true)
+
+
+## What your grappling hook catches on them (always, friendly fire or not): see FriendRopeBody.
+func _build_rope_body() -> void:
+	_rope_body = FriendRopeBody.new()
+	_rope_body.friend = self
+	_rope_body.sync_to_physics = false
+	_rope_body.collision_layer = HOOK_LAYER
+	_rope_body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.45
+	cap.height = HEIGHT
+	shape.shape = cap
+	shape.position.y = HEIGHT * 0.5
+	_rope_body.add_child(shape)
+	add_child(_rope_body)
+
+
+## Their speed over the ground (flat), as drawn here.
+func ground_velocity() -> Vector3:
+	return Vector3(_vel.x, 0.0, _vel.z)
+
+
+## How fast they're moving over the ground (m/s), as drawn here.
+func ground_speed() -> float:
+	return Vector2(_vel.x, _vel.z).length()
+
+
+## On the ground (not in the air, not on a wall), as their last update said.
+func on_floor() -> bool:
+	return flags & F_FLOOR != 0 and flags & F_WALLRUN == 0
+
+
+## Sliding, as their last update said.
+func sliding() -> bool:
+	return flags & F_SLIDE != 0
+
+
+## Down in a fight together (NetDown), as their last update said.
+func is_down() -> bool:
+	return flags2 & G_DOWN != 0
 
 
 ## Friendly fire on or off for this friend (Net decides from the host's switches).

@@ -791,6 +791,9 @@ func _initialize() -> void:
 	if _want("net"):
 		await _net_checks()
 		_lap("net")
+	if _want("friendrope"):
+		await _friend_rope_checks()
+		_lap("friendrope")
 	if _want("leap"):
 		await _leap_checks()
 		_lap("leap")

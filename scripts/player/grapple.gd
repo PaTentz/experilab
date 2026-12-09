@@ -74,6 +74,25 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var hook_punch_mult := 3.0       ## hook punch damage compared with a normal punch (3 = triple)
 @export var hook_punch_window := 0.6     ## seconds after you arrive during which a punch still counts as a hook punch
 
+@export_group("Friends")
+# Online, your hook catches friends too. What happens depends on what they're doing: in the
+# air = you catch them (they fly to you); down in a fight = you drag them to you; standing
+# while you stand = you yank them off their feet to you; standing while you're in the air =
+# they're your anchor (swing or zip to them); running fast = they tow you. Dash while one
+# hangs on your rope to fling them. They can always jump or dash to break free.
+@export var friend_hook := true          ## online: your hook catches friends (off: it goes through them)
+@export var friend_pull_speed := 16.0    ## how fast a friend you catch or yank flies to you (m/s). More = snappier, less = floatier
+@export var friend_yank_hop := 5.0       ## yanking a friend off the ground lifts them this fast (m/s) so they come off their feet
+@export var friend_drag_speed := 6.0     ## how fast a friend who's down is dragged to you along the ground (m/s)
+@export var friend_arrive := 1.8         ## a friend you pull in stops this far from you (metres) and the rope lets go
+@export var friend_haul_time := 3.0      ## the rope lets go of a friend you're pulling after this many seconds, wherever they are
+@export var friend_tow_speed := 7.0      ## a friend running faster than this (m/s, you run 9.5) tows you instead of being your anchor
+@export var friend_tow_grip := 3.0       ## how quickly a friend's tow brings you up to their speed. More = a hard tug, less = a stretchy rope
+@export var friend_tow_build := 1.2      ## seconds on a tow before letting go gives the full boost
+@export_range(0.0, 1.0) var friend_tow_boost := 0.35   ## letting go of a built-up tow sends you off this much faster than you were going (0.35 = 35%)
+@export var fling_speed := 20.0          ## dash while a friend hangs on your rope: they're thrown where you look at this speed (m/s)
+@export var fling_up := 6.0              ## ...and at least this fast upward (m/s)
+
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 
 var state := IDLE
@@ -101,6 +120,11 @@ var aim_point := Vector3.ZERO ## where the hook would catch (HUD cue), valid whi
 var slingshots := 0           ## sweet-spot releases so far (tests, recording)
 var rope_dashes := 0
 var last_catch := ""          ## how the last hook caught: aim (dead on), assist (near the crosshair), ledge (a ledge top), snag (a miss caught an edge), buffer (a press that waited)
+var friend_mode := ""         ## on the rope to a friend: anchor / tow (it moves you) or catch / yank / drag (it moves them); "" = not a friend
+var flings := 0               ## (tests, recording) friends thrown off your rope
+var _haul_t := 0.0            ## seconds pulling a friend in
+var _tow_t := 0.0             ## seconds being towed by a friend
+var _pal_id := 0              ## the friend your rope caught (their peer id), kept to tell their game when it lets go
 var shots := 0                ## hooks thrown (recording: shots vs catches = how often you miss)
 var misses := 0               ## hooks that came back with nothing
 
@@ -225,11 +249,84 @@ func _physics_process(delta: float) -> void:
 				_head += back.normalized() * step2
 		HOOKED:
 			if _target != null:
-				if is_instance_valid(_target) and _target.is_inside_tree():
+				if is_instance_valid(_target) and _target.is_inside_tree() and (friend_mode == "" or (hooked_friend() != null and hooked_friend().visible)):
 					anchor = _target.global_transform * _local
+					if friend_mode != "":
+						_tick_friend(delta)
 				else:
 					release()
 	_update_visuals(delta)
+
+
+## Is this your rope, and what's it on, right now (HOOKED), else null.
+func hooked_thing() -> Node3D:
+	return _target if state == HOOKED else null
+
+
+## The friend your rope is on (online), or null.
+func hooked_friend() -> RemotePlayer:
+	var b := _target as FriendRopeBody
+	return b.friend if state == HOOKED and b != null and is_instance_valid(b.friend) else null
+
+
+## Pulling a friend in on your rope (catch / yank / drag): it moves them, not you - your own
+## moves stay yours (Player skips the rope's pull), and a dash flings them.
+func hauling() -> bool:
+	return state == HOOKED and friend_mode in ["catch", "yank", "drag"]
+
+
+## 0..1: how built-up letting go of a friend's tow is (FriendRopeBody.tow_quality).
+func tow_quality() -> float:
+	return clampf(_tow_t / maxf(friend_tow_build, 0.01), 0.0, 1.0) if friend_mode == "tow" else 0.0
+
+
+## What the rope on friend `f` does now. Decided when it catches, from what they and you are
+## doing; after that it only changes within its kind: a pull stays a pull (a yanked friend in
+## the air is still coming to you), and they're your anchor or your tow by how fast they run.
+func friend_mode_for(f: RemotePlayer, now: String) -> String:
+	var fast := f.on_floor() and (f.ground_speed() > friend_tow_speed or f.sliding())
+	if now in ["catch", "yank", "drag"]:
+		return "drag" if f.is_down() else now
+	if now in ["anchor", "tow"]:
+		return "tow" if fast else "anchor"
+	if f.is_down():
+		return "drag"
+	if not f.on_floor():
+		return "catch"
+	if fast:
+		return "tow"
+	return "yank" if _player.is_on_floor() else "anchor"
+
+
+## Each frame on a friend: keep the mode right; a pull lets go once they've arrived (or after
+## friend_haul_time). The friend's game does the pulling itself (NetRope): Net tells it.
+func _tick_friend(delta: float) -> void:
+	var f := hooked_friend()
+	friend_mode = friend_mode_for(f, friend_mode)
+	_tow_t = _tow_t + delta if friend_mode == "tow" else 0.0
+	if friend_mode == "tow":   # they drag you along at their speed (as DROMO does)
+		var want := f.ground_velocity()
+		var k := 1.0 - exp(-friend_tow_grip * delta)
+		_player.velocity.x = lerpf(_player.velocity.x, want.x, k)
+		_player.velocity.z = lerpf(_player.velocity.z, want.z, k)
+	if hauling():
+		_haul_t += delta
+		var gap := f.global_position.distance_to(_player.global_position)
+		if gap <= friend_arrive or _haul_t >= friend_haul_time:
+			release()
+
+
+## Dash while a friend hangs on your rope: throw them where you look (and let go).
+func fling() -> void:
+	var f := hooked_friend()
+	if f == null or not hauling() or friend_mode == "drag":
+		return
+	var fwd := -_player.camera.global_basis.z
+	var v := fwd * fling_speed
+	v.y = maxf(v.y, fling_up)
+	flings += 1
+	Net.rope.fling(f.peer_id, v)
+	release()
 
 
 ## Shoot the hook right now at what's under (or near) the crosshair, or a miss that flies out
@@ -319,7 +416,8 @@ func _aim_at(hit: Dictionary) -> void:
 func release(by_player := false) -> void:
 	if state == HOOKED or state == FLYING:
 		var was_hooked := state == HOOKED
-		if by_player and was_hooked:
+		var was_haul := hauling()
+		if by_player and was_hooked and not was_haul:
 			_try_slingshot()
 		state = RETRACTING
 		if _target != _punch_target:
@@ -328,8 +426,12 @@ func release(by_player := false) -> void:
 			_punch_t = hook_punch_window   # let go of E just before arriving: still counts
 		_target = null
 		_cd = cooldown
+		friend_mode = ""
+		if was_haul:   # (pulling a friend in: tell their game to stop)
+			Net.rope.stop_haul(_pal_id)
 		if was_hooked:
-			_refund()
+			if not was_haul:   # (pulling a friend didn't move you: nothing to give back)
+				_refund()
 			released.emit()
 
 
@@ -377,6 +479,8 @@ func jump_release() -> void:
 ## hook, moving across the rope), or the end of a zip (rushing at the hook, nearly there).
 ## Needs speed; not on an enemy.
 func sweet_quality() -> float:
+	if hauling():
+		return 0.0
 	if state == HOOKED and towing():   # on a tow: the target says how built-up the release is
 		return clampf(float(_target.call("tow_quality")), 0.0, 1.0)
 	if not slingshot or state != HOOKED or _pulled_to_enemy():
@@ -431,6 +535,17 @@ func _attach() -> void:
 	_rope_len = (anchor - _body_point()).length()
 	_punch_target = _target if _target != null and _target.is_in_group("enemies") else null
 	_punch_t = 0.0
+	var pal := hooked_friend()
+	friend_mode = friend_mode_for(pal, "") if pal != null else ""
+	_pal_id = pal.peer_id if pal != null else 0
+	_haul_t = 0.0
+	_tow_t = 0.0
+	if hauling():   # a friend comes to you: their game pulls them (NetRope), you stay as you were
+		Net.rope.start_haul(_pal_id, friend_mode)
+		_player.camera.add_trauma(0.1)
+		_snap_t = 0.0
+		attached.emit(_rope_len)
+		return
 	_player.slam.cancel()
 	if _player.sliding and slide_hook > 1.0:   # out of a slide: the ground speed carries into the swing
 		_player.velocity.x *= slide_hook
@@ -463,7 +578,7 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	var reeling := is_reeling()
 	if reeling:
 		_reel_t += delta
-	var on_enemy := _pulled_to_enemy()
+	var on_enemy := _pulled_to_enemy() or friend_mode == "anchor"   # (a friend you zip to: you stop beside them, like an enemy)
 	var arrive_at := enemy_release_distance if on_enemy else release_distance
 	# Pressed against the enemy counts too (hooked its head from below...).
 	var at_enemy := on_enemy and Combat.surface_distance(_target, _player.camera.global_position) < 1.2
@@ -514,7 +629,9 @@ func _pulled_to_enemy() -> bool:
 ## above you: pop up so you clear the ledge instead of sticking.
 func _arrive() -> void:
 	var v := _player.velocity
-	if _punch_target != null and _target == _punch_target:
+	if friend_mode == "anchor":   # reached a friend: stop beside them
+		v *= enemy_arrive_keep
+	elif _punch_target != null and _target == _punch_target:
 		_punch_t = hook_punch_window
 		if _pulled_to_enemy():
 			v *= enemy_arrive_keep
@@ -549,7 +666,8 @@ func _find_target() -> Dictionary:
 	var space := _player.get_world_3d().direct_space_state
 	var eye := cam.origin
 	var fwd := -cam.basis.z
-	var straight := _ray(space, eye, eye + fwd * grapple_range)
+	var mask := _hook_mask()
+	var straight := _ray(space, eye, eye + fwd * grapple_range, mask)
 	if not straight.is_empty():
 		straight["how"] = "aim"
 	var cone := deg_to_rad(aim_assist_deg * (Pad.grapple_assist_mult if Pad.using_pad else 1.0))   # a stick aims coarser
@@ -562,7 +680,7 @@ func _find_target() -> Dictionary:
 		for i in n:
 			var t := TAU * (float(i) + 0.5 * float(r % 2)) / float(n)   # rings staggered: no gaps lined up
 			var d := fwd.rotated((cam.basis.x * cos(t) + cam.basis.y * sin(t)).normalized(), a)
-			var h := _ray(space, eye, eye + d * grapple_range)
+			var h := _ray(space, eye, eye + d * grapple_range, mask)
 			# (A surface the ray only grazes - the wall you run along - isn't something you were
 			# aiming near: help never pulls you sideways onto it.)
 			if not h.is_empty() and absf((h["normal"] as Vector3).dot(d)) > 0.2:
@@ -572,8 +690,8 @@ func _find_target() -> Dictionary:
 	if straight.is_empty():
 		best = _nearest_in_cone(space, eye, found, feet)
 	# Plain wall or floor far behind (dead on or not): a ledge in the cone at less than half
-	# its distance is what you were going for. (An enemy you aim at stays your pick.)
-	if ledge_pick and not best.is_empty() and best["how"] != "ledge" and not _is_enemy(best["collider"]):
+	# its distance is what you were going for. (An enemy or a friend you aim at stays your pick.)
+	if ledge_pick and not best.is_empty() and best["how"] != "ledge" and not _is_good(best["collider"]):
 		var near := eye.distance_to(best["position"]) * NEAR_LEDGE
 		for f: Array in found:
 			var h: Dictionary = f[1]
@@ -596,7 +714,7 @@ func _nearest_in_cone(space: PhysicsDirectSpaceState3D, eye: Vector3, found: Arr
 		var h: Dictionary = f[1]
 		var good := {}
 		if ledge_pick:
-			good = h.duplicate() if _is_enemy(h["collider"]) else _ledge(space, eye, h, feet)
+			good = h.duplicate() if _is_good(h["collider"]) else _ledge(space, eye, h, feet)
 		var score := a * LEDGE_WEIGHT if not good.is_empty() else a
 		if score < best_score:
 			best_score = score
@@ -640,6 +758,16 @@ func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet:
 	return {"position": at, "normal": Vector3.UP, "collider": top["collider"], "how": "ledge"}
 
 
+## An enemy or a friend (online): a catch worth more than plain wall, like a ledge.
+func _is_good(n: Object) -> bool:
+	return n is FriendRopeBody or _is_enemy(n)
+
+
+## What the hook catches on: the level and enemies (layer 1), and friends online (their rope bodies).
+func _hook_mask() -> int:
+	return 1 | (RemotePlayer.HOOK_LAYER if friend_hook else 0)
+
+
 func _is_enemy(n: Object) -> bool:
 	var node := n as Node
 	for i in 3:
@@ -651,9 +779,9 @@ func _is_enemy(n: Object) -> bool:
 	return false
 
 
-func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask := 1) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
-	q.collision_mask = 1
+	q.collision_mask = mask
 	q.exclude = [_player.get_rid()]
 	return space.intersect_ray(q)
 
@@ -677,7 +805,7 @@ func _try_snag() -> void:
 	q.shape = _snag_shape
 	q.transform = Transform3D(Basis.IDENTITY, _snag_from)
 	q.motion = _head - _snag_from
-	q.collision_mask = 1
+	q.collision_mask = _hook_mask()
 	q.exclude = [_player.get_rid()]
 	var frac := space.cast_motion(q)
 	if frac.is_empty() or frac[1] >= 1.0:

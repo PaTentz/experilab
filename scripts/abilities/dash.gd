@@ -73,6 +73,10 @@ func try_start(_on_floor: bool, hvel: Vector3, wish: Vector3) -> void:
 		or (not player.sprint_mode and InputMap.has_action("sprint") and Input.is_action_just_pressed("sprint"))
 	if not pressed or charges < 1.0 or active() or player.is_using_item():
 		return
+	if player.grapple.hauling() and player.grapple.friend_mode != "drag":   # a friend hangs on your rope: the dash throws them instead
+		player.grapple.fling()
+		flash = 1.0
+		return
 	if player.grapple.is_pulling() and player.grapple.rope_dash:   # on the rope: a burst along the swing, rope stays on
 		charges -= 1.0
 		player.grapple.do_rope_dash()

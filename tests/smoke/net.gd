@@ -813,3 +813,198 @@ func _friend_gap_checks() -> void:
 	af[0].queue_free()
 	a.active = false
 	await _frames(2)
+
+
+## Online, the rope between friends. Your hook catches a friend (friendly fire off too); what it
+## does follows what they and you are doing (catch / yank / drag move THEM, anchor / tow move
+## you). On their game: your rope pulls them in; jumping breaks free; your dash flings them.
+## (Their side is played here too: the same game is told "a friend's rope has you".)
+func _friend_rope_checks() -> void:
+	var net = root.get_node("Net")
+	var player = get_first_node_in_group("player")
+	var g = player.grapple
+	var hold0: bool = g.hold_to_hang
+	g.hold_to_hang = false
+	var smooth0: float = net.smoothing
+	net.smoothing = 0.0   # (friends are drawn behind in real time; headless runs faster than that)
+	var was: Array = [net.state, net.names.duplicate()]
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal"}
+	var ground := _test_box(Vector3(700, -0.5, 0), Vector3(80, 1, 80))
+	_put(player, Vector3(700, 0.05, 0))
+	var pal := {pos = Vector3(700, 3.0, -12), flags = 0, flags2 = 0, rope = null, vel = Vector3.ZERO}
+	await _rope_feed(net, pal, 20)
+	var r = net.remotes.get(5)
+	if r == null or not r.visible:
+		_check("friend rope: the friend is shown", false)
+		net.smoothing = smooth0
+		net.state = was[0]
+		net.names = was[1]
+		return
+	r.set_hittable(false)   # (friendly fire off: the hook still catches them)
+	# In the air: you CATCH them. The rope moves them, not you; it lets go when they've reached you.
+	_aim_at(player, r.global_position + Vector3.UP * 0.9)
+	await _rope_feed(net, pal, 2)
+	var aim_seen: bool = _is_rope_body(g._find_target().get("collider"))
+	g._cd = 0.0
+	g.fire()
+	await _rope_until(net, pal, func() -> bool: return g.state == g.HOOKED, 40)
+	var caught: bool = g.friend_mode == "catch" and g.hauling() and g.hooked_friend() == r
+	var p0: Vector3 = player.global_position
+	await _rope_feed(net, pal, 20)
+	var stayed: bool = player.global_position.distance_to(p0) < 0.3 and g.state == g.HOOKED
+	pal.pos = player.global_position + Vector3(0, 0.5, -1.2)   # (they arrive)
+	await _rope_feed(net, pal, 15)
+	var let_go: bool = g.state != g.HOOKED and g.friend_mode == ""
+	_check("friend rope: your hook catches a friend in the air (friendly fire off): it pulls them, you stay put; it lets go once they're with you",
+		aim_seen and caught and stayed and let_go, [aim_seen, caught, g.friend_mode, stayed, let_go, player.global_position.distance_to(p0)])
+	# What the rope does, by what they're doing (and you).
+	var modes := []
+	for c: Array in [[4, 0, Vector3.ZERO], [4, 16, Vector3.ZERO], [4, 0, Vector3(11, 0, 0)], [2 | 4, 0, Vector3(4, 0, 0)]]:
+		pal.pos = Vector3(700, 0.05, -12)
+		pal.flags = c[0]
+		pal.flags2 = c[1]
+		pal.vel = c[2]
+		await _rope_feed(net, pal, 20)
+		modes.append(g.friend_mode_for(r, ""))
+	pal.vel = Vector3.ZERO
+	pal.flags = 4
+	pal.flags2 = 0
+	pal.pos = Vector3(700, 0.05, -12)
+	await _rope_feed(net, pal, 20)
+	var mid_pull: String = g.friend_mode_for(r, "yank")   # (a yanked friend in the air is still coming)
+	pal.flags = 0
+	await _rope_feed(net, pal, 2)
+	var still_pull: String = g.friend_mode_for(r, "yank")
+	_check("friend rope: both standing = yank; they're down = drag; running fast = tow; sliding = tow; a pull stays a pull",
+		modes == ["yank", "drag", "tow", "tow"] and mid_pull == "yank" and still_pull == "yank", [modes, mid_pull, still_pull])
+	# You in the air, them standing: they're your ANCHOR - you zip to them and stop beside them.
+	pal.flags = 4
+	_put(player, Vector3(700, 6.0, 0))
+	await _rope_feed(net, pal, 2)
+	_aim_at(player, r.global_position + Vector3.UP * 0.9)
+	await _rope_feed(net, pal, 2)
+	g._cd = 0.0
+	g.fire()
+	await _rope_until(net, pal, func() -> bool: return g.state == g.HOOKED, 40)
+	var anchored: bool = g.friend_mode == "anchor" and not g.hauling()
+	await _rope_until(net, pal, func() -> bool: return g.state != g.HOOKED, 120)
+	var beside: float = Vector2(player.global_position.x - r.global_position.x, player.global_position.z - r.global_position.z).length()
+	var slow: float = player.velocity.length()
+	_check("friend rope: you in the air, them standing = your anchor: you zip to them and stop beside them",
+		anchored and beside < 3.5 and slow < 12.0, [anchored, beside, slow])
+	# Them running fast: they TOW you (you trail behind them on the rope, it doesn't reel you in).
+	_put(player, Vector3(700, 0.05, 0))
+	pal.pos = Vector3(700, 0.05, -12)
+	pal.vel = Vector3(10, 0, 0)
+	await _rope_feed(net, pal, 20)
+	_aim_at(player, r.global_position + Vector3.UP * 0.9 + Vector3(0.3, 0, 0))
+	await _rope_feed(net, pal, 2)
+	g._cd = 0.0
+	g.fire()
+	await _rope_until(net, pal, func() -> bool: return g.state == g.HOOKED, 40)
+	var towed: bool = g.friend_mode == "tow" and g.towing() and not g.hauling()
+	await _rope_feed(net, pal, 40)
+	var trailing: bool = g.state == g.HOOKED and g.friend_mode == "tow" and g.tow_quality() > 0.4 and player.velocity.x > 7.0
+	g.release(true)
+	pal.vel = Vector3.ZERO
+	_check("friend rope: a friend running fast tows you: you trail behind them, the tow builds up",
+		towed and trailing, [towed, trailing, g.friend_mode, g.tow_quality(), player.velocity])
+	await _rope_feed(net, pal, 30)
+	# Their rope on YOU (their game told yours): pulled toward them; jump = free.
+	_put(player, Vector3(700, 0.05, 0))
+	pal.pos = Vector3(700, 0.05, -14)
+	pal.rope = player.global_position + Vector3.UP
+	await _rope_feed(net, pal, 10)
+	net.rope.on_event(5, ["pull", me, "yank", 16.0, 5.0, 6.0, 1.8, 3.0])
+	await _rope_feed(net, pal, 2)
+	var hopped: bool = player.velocity.y > 2.0 and net.rope.pulls_you()
+	var d0: float = player.global_position.distance_to(r.global_position)
+	await _rope_feed(net, pal, 25)
+	var came: float = d0 - player.global_position.distance_to(r.global_position)
+	var cue: bool = net.rope._label.visible and net.rope._label.text.contains("Pal")
+	Input.action_press("jump")
+	await _rope_feed(net, pal, 2)
+	Input.action_release("jump")
+	var freed: bool = not net.rope.pulls_you() and net.rope.broke_free >= 1
+	_check("friend rope: a friend's yank hops you off your feet and pulls you to them (you see who has you); jump = free",
+		hopped and came > 3.0 and cue and freed, [hopped, came, cue, freed])
+	# No rope in their updates for a while (lost, or they left it): it lets go by itself.
+	await _rope_feed(net, pal, 30)
+	pal.rope = null
+	net.rope.on_event(5, ["pull", me, "catch", 16.0, 5.0, 6.0, 1.8, 3.0])
+	await _rope_feed(net, pal, 60)
+	var timed_out: bool = not net.rope.pulls_you()
+	# Their dash flings you.
+	_put(player, Vector3(700, 0.05, 0))
+	await _rope_feed(net, pal, 5)
+	net.rope.on_event(5, ["fling", me, Vector3(0, 6, -20)])
+	await _rope_feed(net, pal, 1)
+	var thrown: bool = net.rope.flung >= 1 and player.velocity.z < -15.0
+	# Junk in a rope event: nothing happens.
+	net.rope.on_event(5, ["pull", me, "catch", "fast", 5.0, 6.0, 1.8, 3.0])
+	net.rope.on_event(5, ["fling", me, "up"])
+	var junk_ok: bool = not net.rope.pulls_you()
+	_check("friend rope: no rope in their updates = it lets go; their dash flings you; junk events do nothing", timed_out and thrown and junk_ok, [timed_out, thrown, junk_ok])
+	# Your dash while they hang on your rope: thrown. Their jump (their game says "cut"): your rope lets go.
+	await _frames(60)
+	_put(player, Vector3(700, 0.05, 0))
+	pal.flags = 0
+	pal.pos = Vector3(700, 3.0, -12)
+	await _rope_feed(net, pal, 10)
+	var cut_ok := []
+	for how: String in ["dash", "cut"]:
+		_aim_at(player, r.global_position + Vector3.UP * 0.9)
+		await _rope_feed(net, pal, 2)
+		g._cd = 0.0
+		player.dash.charges = float(player.dash.max_charges())
+		g.fire()
+		await _rope_until(net, pal, func() -> bool: return g.state == g.HOOKED, 40)
+		var held: bool = g.hauling()
+		var flings0: int = g.flings
+		if how == "dash":
+			Input.action_press("dash")
+			await _rope_feed(net, pal, 2)
+			Input.action_release("dash")
+			cut_ok.append(held and g.flings == flings0 + 1 and g.state != g.HOOKED and not player.is_dashing())
+		else:
+			net.rope.on_event(5, ["cut", me])
+			cut_ok.append(held and g.state != g.HOOKED)
+		await _rope_feed(net, pal, 30)
+	# Hooking friends off: the hook goes through them.
+	g.friend_hook = false
+	_aim_at(player, r.global_position + Vector3.UP * 0.9)
+	await _rope_feed(net, pal, 2)
+	var through: bool = not (_is_rope_body(g._find_target().get("collider")))
+	g.friend_hook = true
+	_check("friend rope: your dash throws a friend off your rope; their breaking free lets go of yours; hooking friends off = the hook goes through them",
+		cut_ok == [true, true] and through, [cut_ok, through])
+	net._drop_remote(5)
+	net.rope._clear()
+	net.smoothing = smooth0
+	net.state = was[0]
+	net.names = was[1]
+	g.hold_to_hang = hold0
+	g.release()
+	ground.queue_free()
+	await _frames(5)
+
+
+## The friend's updates, one a physics frame: pal = {pos, flags, flags2, rope, vel} (vel moves pos).
+func _rope_feed(net, pal: Dictionary, n: int) -> void:
+	for i in n:
+		pal.pos += pal.vel / float(Engine.physics_ticks_per_second)
+		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal.pos, 0.0, 0.0, net.place(), (pal.flags | 64) if pal.rope != null else pal.flags, pal.flags2, 0, pal.rope])
+		await physics_frame
+
+
+func _rope_until(net, pal: Dictionary, done: Callable, most: int) -> void:
+	for i in most:
+		if done.call():
+			return
+		await _rope_feed(net, pal, 1)
+
+
+func _is_rope_body(c) -> bool:
+	return c is Object and is_instance_valid(c) and (c as Object).get_script() == load("res://scripts/net/friend_rope_body.gd")
