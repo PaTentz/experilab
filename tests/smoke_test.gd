@@ -719,7 +719,7 @@ func _initialize() -> void:
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
 	tel.enabled = true
-	if _want("run"):
+	if _want("run") or _want("telemetry"):   # (the telemetry checks read what this run recorded)
 		await _run_checks(main, player)
 		_lap("run")
 	if _want("telemetry"):

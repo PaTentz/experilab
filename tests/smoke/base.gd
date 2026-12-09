@@ -7,21 +7,36 @@ extends SceneTree
 var _fails := 0
 ## Pass `-- --only=argosy,shrike` to run just those sections (the setup checks always run), and
 ## `-- --times` to print how long each section took (wall clock), slowest first, at the end.
+## `-- --skip=park,vertigo` runs every section but those, and `-- --quiet-setup` leaves out the
+## setup checks' PASS lines (a FAIL still shows): run_smoke.sh uses both to run the sections
+## in a few processes at once, each doing the setup, only one printing it.
 var _only: PackedStringArray = []
+var _skip: PackedStringArray = []
 var _times := {}
 var _lap_ms := Time.get_ticks_msec()
 var _print_times := false
+var _quiet := false
+var _args_read := false
+
+
+func _read_args() -> void:
+	if _args_read:
+		return
+	_args_read = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			_only = a.trim_prefix("--only=").split(",")
+		elif a.begins_with("--skip="):
+			_skip = a.trim_prefix("--skip=").split(",")
+		_print_times = _print_times or a == "--times"
+		_quiet = _quiet or a == "--quiet-setup"
 
 
 func _want(section: String) -> bool:
-	if _only.is_empty() and not _print_times:
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("--only="):
-				_only = a.trim_prefix("--only=").split(",")
-			_print_times = _print_times or a == "--times"
+	_read_args()
 	if _times.is_empty():
 		_lap("setup")
-	return _only.is_empty() or section in _only
+	return (_only.is_empty() or section in _only) and not section in _skip
 
 
 func _lap(section: String) -> void:
@@ -31,6 +46,9 @@ func _lap(section: String) -> void:
 
 
 func _check(label: String, ok: bool, detail: Variant = "") -> void:
+	_read_args()
+	if ok and _quiet and _times.is_empty():   # a setup check, and another process prints those
+		return
 	print("%s  %s  %s" % ["PASS" if ok else "FAIL", label, str(detail)])
 	if not ok:
 		_fails += 1

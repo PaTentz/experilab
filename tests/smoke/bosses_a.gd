@@ -468,6 +468,7 @@ func _gloop_checks() -> void:
 # Boss 5 PIQUE (the Duelist): guard, openings, posture, counters, finisher, every attack.
 func _duelist_checks() -> void:
 	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "boss_arenas", false)   # placed for the classic box (also when run on its own)
 	lab.set_value("Lab", "play_mode", 5)
 	await _frames(5)
 	var bosses = get_nodes_in_group("boss")

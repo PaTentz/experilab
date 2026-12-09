@@ -961,6 +961,10 @@ func _pad_checks(player) -> void:
 	_check("pad look: full tilt turns at turn_speed, holding it boosts", absf(turned - deg_to_rad(pad.turn_speed * 0.1)) < 0.02 and last.x > first.x * 1.6, [rad_to_deg(turned), first.x, last.x])
 	pad._boost_t = 0.0
 	# Aim assist: an enemy just right of the crosshair slows a turn away from it and pulls toward it.
+	# (On a private pad, nothing in the way: wherever the last section left you, a wall could be.)
+	var aim_pad := _test_box(Vector3(300, -0.5, 0), Vector3(20, 1, 60))
+	var pad_keep: Vector3 = player.global_position
+	_put(player, Vector3(300, 0.05, 20))
 	player.rotation.y = 0.0
 	await _frames(2)
 	var cam_xf: Transform3D = player.camera.global_transform
@@ -981,6 +985,8 @@ func _pad_checks(player) -> void:
 	gun._set_weapon(0)
 	_check("pad aim assist: finds the enemy near the crosshair, slows and pulls toward it; none on the shotgun", found and on.x > off.x * 0.85 and no_shotgun, [found, off.x, on.x, no_shotgun])
 	dummy.queue_free()
+	aim_pad.queue_free()
+	_put(player, pad_keep)
 	player.rotation.y = 0.0
 	# Square / X: reload when there's nothing to use.
 	gun.ammo = 1
