@@ -125,7 +125,7 @@ func _build_visual() -> void:
 func refresh_window() -> void:
 	if world == null or sealed or _pane == null:
 		return
-	_window_mat = SkyWindow.material(world, Vector3(0.18, 0.22, -1.0), color, cleared)   # (the moon low behind the door, a little to the side)
+	_window_mat = SkyWindow.material(world, Vector3(0.1, 0.55, -1.0), color, cleared)   # (the moon up and to one side: clear of the prompt and your weapon)
 	if _sign != null:
 		_refresh()
 
