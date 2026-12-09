@@ -298,6 +298,7 @@ func _bind_scene() -> void:
 	_add_section("Kill moment", [Fx.kill_moment])
 	_add_section("Transition", [Transition])
 	_add_section("Look", [Look])
+	_add_section("Sky", [Skies])
 	_add_section("Engine", [_engine_settings])
 	_add_section("Sound", [Sfx])
 	_add_section("Telemetry", [Telemetry])
@@ -1036,7 +1037,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game"}
+const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

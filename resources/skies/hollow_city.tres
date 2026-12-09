@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SkyLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/sky_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+title = "The Hollow City"
+top_color = Color(0, 0.02, 0.012, 1)
+mid_color = Color(0, 0.075, 0.05, 1)
+horizon_color = Color(0, 0.24, 0.18, 1)
+below_color = Color(0.03, 0, 0.01, 1)
+horizon_glow = 1.0
+vein_a = Color(0.5, 0, 0.165, 1)
+vein_b = Color(0, 1, 0.705, 1)
+vein_mix = 0.15
+vein_thin = 22.0
+vein_glow = 1.8
+vein_cover = 0.38
+moon_color = Color(0.95, 0.35, 0.3, 1)
+halo_color = Color(0.3, 0, 0.08, 1)
+moon_size = 0.1
+moon_halo = 0.6
+moon_bright = 1.4
+moon_low = 40.0
+moon_high = 60.0
+skyline_color = Color(0, 0.03, 0.022, 1)
+window_color = Color(0, 1, 0.705, 1)
+cloud_sea = 0.6
+cloud_color = Color(0.03, 0.12, 0.09, 1)
+ambient_color = Color(0.32, 0.5, 0.48, 1)
+ambient_energy = 0.42
+moon_light_color = Color(0.9, 0.78, 0.82, 1)
+moon_light_energy = 0.6
+haze_color = Color(0, 0.2, 0.15, 1)
+glow_intensity = 1.0
+events = PackedStringArray("blood_moon", "aurora_storm", "eclipse", "lightning")

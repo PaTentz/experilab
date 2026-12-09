@@ -20,6 +20,7 @@ const SPEC := {
 	"volume": [0.2, 0.0, 1.0, 0.05],   # starts quiet; players turn it up
 	"fullscreen": [false],   # (exported builds: true, see default_of)
 	"controller_layout": [0, 0, 2, 1],   # Pad.LAYOUTS: standard / shooter classic / wheel on L1 (until picked, the Lab's Controller layout decides)
+	"sky_detail": [2, 0, 2, 1],   # Skies.detail: plain / light / full (until picked, the Lab's Sky detail decides)
 }
 
 var values := {}
@@ -158,6 +159,8 @@ func _has_saved(key: String) -> bool:
 
 
 func _apply_global() -> void:
+	if _has_saved("sky_detail"):
+		Skies.detail = int(values["sky_detail"])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(values["volume"]), 0.0001)))
 	if _has_saved("sound"):
 		Sfx.enabled = bool(values["sound"])

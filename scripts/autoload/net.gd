@@ -61,6 +61,7 @@ enum Msg {
 	LOOK_GONE, # the runner -> the fight: that part is gone
 	LOOK_ASK,  # a copy -> the runner: send me every part made so far
 	PROP_HIT,  # -> the runner: [place, key, part id, kind, damage, where, extra, weapon]: your hit on one of its props
+	SKY,       # host -> everyone: [seed, event, event count]: the host's sky (Skies.sync_state), so everyone sees the same
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -91,6 +92,7 @@ var _next_send := 0
 var _refused := false
 var _rules := [true, true]     ## joiner: the host's friendly fire switches
 var _sent_rules := []          ## host: what everyone was last told
+var _sent_sky := []            ## host: the sky everyone was last told
 var _bound: Player             ## the player whose moves we pass on
 var _shot_ends := PackedVector3Array()   ## this frame's shot rays (a shotgun blast is one message)
 var _shot_weapon := 0
@@ -233,6 +235,7 @@ func leave(why := "") -> void:
 	tracks = NetTracks.new()
 	_rules = [true, true]
 	_sent_rules = []
+	_sent_sky = []
 	_shot_ends = PackedVector3Array()
 	_shot_kinds = PackedByteArray()
 	_clear_foes()
@@ -340,6 +343,9 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.RULES:
 			if state == State.JOINED and from == NetLink.HOST and m.size() >= 3 and m[1] is bool and m[2] is bool:
 				_rules = [m[1], m[2]]
+		Msg.SKY:
+			if state == State.JOINED and from == NetLink.HOST and m.size() >= 2 and m[1] is Array:
+				Skies.apply_sync(m[1])
 		Msg.HIT:
 			if m.size() >= 5 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3 and m[4] is String:
 				if state == State.HOSTING and names.has(from):
@@ -483,6 +489,7 @@ func _hello(id: int, their_version: String, their_name: String) -> void:
 	names[id] = clean_name(their_name)
 	link.send(id, [Msg.WELCOME, names])
 	link.send(id, [Msg.RULES, friendly_fire, friendly_fire_bosses])
+	link.send(id, [Msg.SKY, Skies.sync_state()])
 	link.send(NetLink.ALL, [Msg.NAMES, names])
 
 
@@ -594,6 +601,7 @@ func _process(_delta: float) -> void:
 	_hold_player()
 	_flush_shots()
 	_send_rules()
+	_send_sky()
 	_draw_remotes()
 	fights.tick()
 	down.tick()
@@ -668,6 +676,16 @@ func friendly_fire_here() -> bool:
 	if not bool(rules[0]):
 		return false
 	return bool(rules[1]) or get_tree().get_first_node_in_group("boss") == null
+
+
+## (host) The sky changed (a new visit, an event): everyone gets it.
+func _send_sky() -> void:
+	if state != State.HOSTING:
+		return
+	var now := Skies.sync_state()
+	if now != _sent_sky:
+		_sent_sky = now
+		link.send(NetLink.ALL, [Msg.SKY, now])
 
 
 func _send_rules() -> void:
@@ -763,7 +781,7 @@ const _STREAMS := [Msg.STATE, Msg.FOES, Msg.BOSS, Msg.NPCS]
 
 ## Host: pass a message on (Msg.FWD).
 func _forward(from: int, to: int, inner: Array) -> void:
-	if inner.is_empty() or not inner[0] is int or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES]:
+	if inner.is_empty() or not inner[0] is int or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES, Msg.SKY]:
 		return
 	var reliable := not int(inner[0]) in _STREAMS
 	if to == NetLink.ALL:
@@ -1360,7 +1378,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, _shown(scene)]
 
 
 ## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).

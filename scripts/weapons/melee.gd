@@ -46,6 +46,7 @@ func _ready() -> void:
 	box.material = mat
 	_fist.mesh = box
 	_fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fist.layers |= WeaponModel.VIEW_LAYER   # (the hand light reaches it)
 	_fist.position = REST
 	_fist.visible = false
 	add_child(_fist)

@@ -758,6 +758,9 @@ func _initialize() -> void:
 	if _want("vertigo"):
 		await _vertigo_checks()
 		_lap("vertigo")
+	if _want("sky"):
+		await _sky_checks()
+		_lap("sky")
 	if _want("consultant"):
 		await _consultant_checks()
 		_lap("consultant")

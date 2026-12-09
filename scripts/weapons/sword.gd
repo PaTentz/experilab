@@ -1000,6 +1000,7 @@ func _build_model() -> void:
 	_pivot.visible = false
 	add_child(_pivot)
 	var parts := SwordModel.build(_pivot, blade_color, edge_color, _blade_len)   # (its look: the same one friends see)
+	WeaponModel.mark_view(_pivot)
 	_blade_mat = parts["blade"]
 	_edge_mat = parts["edge"]
 	_blade_len = parts["length"]

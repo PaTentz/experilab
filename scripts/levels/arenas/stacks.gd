@@ -81,9 +81,7 @@ var _cable: MeshInstance3D
 var _spreader: Node3D
 var _mats: Array[ShaderMaterial] = []
 var _warn: MeshInstance3D
-var _env: Environment
-var _env_was: Environment
-var _sun_was := {}
+const NIGHT_PORT := preload("res://resources/skies/night_port.tres")   ## the port's world: its sky and light
 var _alarm: Array[OmniLight3D] = []
 var _beacons: Array[OmniLight3D] = []
 var _busy := false
@@ -534,50 +532,18 @@ func _skyline() -> void:
 
 # ---------------------------------------------------------------- night
 
-## Night over the yard: a deep blue sky, a cold moon for the sun, a low blue haze. The
-## main scene's environment and sun come back when the level goes.
+## Night over the yard: the Night Port's sky (stars, a small cold moon - the light comes
+## from it - lights along the far shore) and a low blue haze. Skies puts the main scene's
+## environment and sun back when the level goes.
 func _night() -> void:
-	var we: WorldEnvironment = null
-	for n: Node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
-		we = n as WorldEnvironment
-		break
-	if we != null and we.environment != null:
-		_env_was = we.environment
-		_env = _env_was.duplicate(true) as Environment
-		var sky := _env.sky.sky_material as ProceduralSkyMaterial if _env.sky != null else null
-		if sky != null:
-			sky.sky_top_color = Color(0.015, 0.025, 0.07)
-			sky.sky_horizon_color = Color(0.13, 0.12, 0.2)
-			sky.ground_horizon_color = Color(0.13, 0.12, 0.2)
-			sky.ground_bottom_color = Color(0.02, 0.02, 0.04)
-			sky.sun_angle_max = 8.0
-		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		_env.ambient_light_color = Color(0.3, 0.36, 0.55)
-		_env.ambient_light_energy = 0.4
-		_env.fog_enabled = true
-		_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-		_env.fog_density = 0.006
-		_env.fog_light_color = Color(0.1, 0.12, 0.2)
-		_env.fog_sky_affect = 0.0
-		_env.glow_intensity = 0.9
-		we.environment = _env
-	var sun := get_tree().root.find_child("Sun", true, false) as DirectionalLight3D
-	if sun != null:
-		_sun_was = {"node": sun, "energy": sun.light_energy, "color": sun.light_color}
-		sun.light_energy = 0.32
-		sun.light_color = Color(0.55, 0.65, 1.0)
-	tree_exiting.connect(_day, CONNECT_ONE_SHOT)
-
-
-func _day() -> void:
-	for n: Node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
-		var we := n as WorldEnvironment
-		if we.environment == _env and _env_was != null:
-			we.environment = _env_was
-	if _sun_was.has("node") and is_instance_valid(_sun_was["node"]):
-		var sun := _sun_was["node"] as DirectionalLight3D
-		sun.light_energy = _sun_was["energy"]
-		sun.light_color = _sun_was["color"]
+	Skies.use(self, NIGHT_PORT)
+	var env := Skies.env_for(self)
+	if env != null:
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		env.fog_density = 0.006
+		env.fog_light_color = NIGHT_PORT.haze_color
+		env.fog_sky_affect = 0.0
 
 
 ## The alarm (phase 2 on): red lights on the masts, slowly pulsing.

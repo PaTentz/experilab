@@ -57,6 +57,7 @@ var _link_wants: Array = []          ## buildings to give a jump link once every
 ## Time spent per height band this visit, for the run recordings (see _physics_process).
 var layer_time := {"street": 0.0, "city": 0.0, "scaffold": 0.0, "sky": 0.0, "air": 0.0}
 var _layer_log_t := 0.0
+const HOLLOW_CITY := preload("res://resources/skies/hollow_city.tres")   ## VERTIGO's world: its sky and light
 var _player: Player
 
 
@@ -74,6 +75,7 @@ func _ready() -> void:
 	super._ready()
 	_miniature()
 	_consultant()
+	Skies.use(self, HOLLOW_CITY)   # the sky and the light (Lab > Sky)
 	Look.use_fog(self)   # the haze (Lab > Look > Fog)
 	encounters = Encounters.new()
 	encounters.name = "Encounters"

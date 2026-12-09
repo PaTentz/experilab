@@ -46,6 +46,7 @@ func _register() -> void:
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
 		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | dromo | murmur | argosy | shrike | vertigo | arena (restarts)"],
 		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
+		[cmd_sky, "sky", "The sky: sky (what's up) | sky <blood_moon|aurora_storm|eclipse|lightning> starts that event | sky reseed (a new visit's variation)"],
 		[cmd_progress, "progress", "Bosses beaten (the four tutorial bosses open the gated doors): progress | progress reset"],
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
@@ -65,6 +66,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return Modes.keys())
 	_console.add_argument_autocomplete_source("goto", 0, func() -> Array: return goto_tokens())
 	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
+	_console.add_argument_autocomplete_source("sky", 0, func() -> Array: return Skies.EVENTS.keys() + ["reseed"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -319,6 +321,21 @@ func cmd_sound(sound_name: String) -> void:
 		return
 	Sfx.play(sound_name)
 	_out("♪ %s" % sound_name)
+
+
+func cmd_sky(what := "") -> void:
+	if Skies.look == null:
+		_err("No world sky here (VERTIGO and the port have one).")
+		return
+	if what == "":
+		_out("%s, seed %d, event: %s" % [Skies.look.title, Skies.visit_seed, Skies.event if Skies.event != "" else "none"])
+	elif what == "reseed":
+		Skies.reseed()
+		_out("new variation (seed %d)" % Skies.visit_seed)
+	elif Skies.start_event(what):
+		_out("sky: %s" % what)
+	else:
+		_err("Unknown event. Try tab for the list.")
 
 
 func cmd_progress(what := "") -> void:

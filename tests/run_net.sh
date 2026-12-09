@@ -82,8 +82,9 @@ wait
 h=$(net host); j=$(net joiner)
 echo "$h" | grep -q "state=HOSTING" && echo "$h" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' \
 	&& echo "$j" | grep -q "state=JOINED" && echo "$j" | grep -qE 'seen=\{ "[^"]+": ([4-9]|[1-9][0-9]+)' && echo "$j" | grep -q "scene=Main" \
-	&& echo "$h" | grep -q "lag=150 loss=0.15" && echo "$j" | grep -q "lag=150 loss=0.15"
-check "host and joiner each see the other walking (in VERTIGO), over the fake bad connection" $? "host: $h | joiner: $j"
+	&& echo "$h" | grep -q "lag=150 loss=0.15" && echo "$j" | grep -q "lag=150 loss=0.15" \
+	&& hs=$(echo "$h" | grep -oE "sky=[0-9]+") && [ -n "$hs" ] && [ "$hs" = "$(echo "$j" | grep -oE "sky=[0-9]+")" ]
+check "host and joiner each see the other walking (in VERTIGO), over the fake bad connection, under the same sky (the host's variation)" $? "host: $h | joiner: $j"
 
 # duel
 game host 40 --host --net-duel --net-report=16 &

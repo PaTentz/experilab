@@ -929,3 +929,126 @@ func _arena_checks() -> void:
 	lab.set_value("Lab", "boss_arenas", null)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
+
+
+## The worlds' skies (Skies): VERTIGO gets the Hollow City's sky and light, the moon where the
+## light comes from, a hand light on your weapon only; events come and go; the Lab and the
+## setting change it live; online the host's seed and events win; leaving puts the plain
+## environment and the sun back; the port gets the Night Port.
+func _sky_checks() -> void:
+	var lab = root.get_node("Lab")
+	var skies = root.get_node("Skies")
+	var settings = root.get_node("Settings")
+	lab.set_value("Lab", "play_mode", 1)
+	await _frames(8)
+	var shared: Environment = load("res://assets/environment/arena_env.tres")
+	var we: WorldEnvironment = root.find_children("*", "WorldEnvironment", true, false)[0]
+	var sun: DirectionalLight3D = root.find_child("Sun", true, false)
+	var sun0 := [sun.light_energy, sun.light_color, sun.global_basis]
+	_check("sky: a place without a world keeps the plain environment", skies.look == null and we.environment == shared, [skies.look])
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	we = root.find_children("*", "WorldEnvironment", true, false)[0]   # (a new mode: a new main scene)
+	sun = root.find_child("Sun", true, false)
+	var env: Environment = we.environment
+	skies._tick(skies.fade_time + 0.1)   # (past the fade from wherever we were before)
+	var hc = load("res://resources/skies/hollow_city.tres")
+	var mat = env.sky.sky_material if env.sky != null else null
+	var to_moon: Vector3 = sun.global_basis.z
+	var up_deg := rad_to_deg(asin(clampf(to_moon.y, -1.0, 1.0)))
+	_check("sky: VERTIGO gets the Hollow City's sky on its own environment; the sky doesn't light the world (fixed ambient), the moonlight is the look's, the moon high enough",
+		skies.look == hc and env != shared and mat is ShaderMaterial and mat.shader.resource_path.ends_with("sky.gdshader") \
+		and env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and env.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED \
+		and env.ambient_light_energy > 0.2 and sun.light_color.is_equal_approx(hc.moon_light_color) and up_deg > hc.moon_low - 0.5 and up_deg < hc.moon_high + 0.5 \
+		and env.fog_light_color.is_equal_approx(hc.haze_color) and shared.sky.sky_material is ProceduralSkyMaterial,
+		[skies.look, mat, env.ambient_light_source, up_deg, env.fog_light_color])
+	var cam: Camera3D = root.get_viewport().get_camera_3d()
+	var hand: OmniLight3D = cam.get_node_or_null("HandLight")
+	var gun_layers: Array = get_first_node_in_group("player").gun.view.find_children("*", "GeometryInstance3D", true, false).map(func(g) -> int: return g.layers)
+	var friend = load("res://scripts/weapons/weapons.gd").def(0).make_friend_model()
+	var friend_layers: Array = friend.find_children("*", "GeometryInstance3D", true, false).map(func(g) -> int: return g.layers)
+	friend.free()
+	var vl: int = load("res://scripts/weapons/models/weapon_model.gd").VIEW_LAYER
+	_check("sky: the hand light sits on the camera and lights your own weapon only (it's on the view layer; a friend's model isn't)",
+		hand != null and hand.light_cull_mask == vl and hand.light_energy > 0.0 and not gun_layers.is_empty() \
+		and gun_layers.any(func(l: int) -> bool: return l & vl) and friend_layers.all(func(l: int) -> bool: return not (l & vl)),
+		[hand, gun_layers.slice(0, 3), friend_layers.slice(0, 3)])
+	# An event: fades in, changes the sky (the blood moon reddens it, its veins beat), then goes.
+	var moon0: Color = mat.get_shader_parameter("moon_color")
+	skies.start_event("blood_moon")
+	skies._tick(10.0)
+	var red: Color = mat.get_shader_parameter("moon_color")
+	var beats := 0.0
+	for i in 30:
+		skies._age += 0.05
+		skies._tick(0.0)
+		beats = maxf(beats, float(mat.get_shader_parameter("pulse")))
+	var during: String = skies.event
+	skies._tick(200.0)
+	skies._tick(0.0)
+	_check("sky: the blood moon comes (the moon reddens, the veins beat), then goes by itself",
+		during == "blood_moon" and red.g < moon0.g - 0.1 and beats > 0.3 and skies.event == "" \
+		and (mat.get_shader_parameter("moon_color") as Color).is_equal_approx(moon0) and skies.event_count >= 1,
+		[during, moon0, red, beats, skies.event])
+	# Lightning flashes the sky and lights the world for a moment.
+	skies.start_event("lightning")
+	var flashed := 0.0
+	var lit := 0.0
+	for i in 120:
+		skies._tick(1.0 / 30.0)
+		flashed = maxf(flashed, float(mat.get_shader_parameter("flash")))
+		lit = maxf(lit, env.ambient_light_energy)
+	skies._moods.clear()
+	skies._tick(0.0)
+	_check("sky: lightning flashes the veins and lights the city for a moment", flashed > 0.5 and lit > env.ambient_light_energy * 1.3, [flashed, lit])
+	# The Lab and the setting.
+	lab.set_value("Sky", "detail", 0)
+	skies._tick(0.0)
+	var plain_veins: float = mat.get_shader_parameter("veins")
+	var plain_moon: float = mat.get_shader_parameter("moon")
+	lab.set_value("Sky", "detail", null)
+	skies._tick(0.0)
+	var full_veins: float = mat.get_shader_parameter("veins")
+	lab.set_value("Sky", "enabled", false)
+	var off_ok: bool = env.sky == shared.sky and env.ambient_light_source == shared.ambient_light_source and hand.light_energy == 0.0
+	lab.set_value("Sky", "enabled", null)
+	skies._tick(0.0)
+	settings.set_value("sky_detail", 1)
+	var set_detail: int = skies.detail
+	settings.reset()
+	_check("sky: Lab knobs work live (detail plain: no veins, the moon stays; off: the old plain sky back, then on again); the setting picks the detail; every knob described",
+		plain_veins == 0.0 and plain_moon > 0.0 and full_veins > 0.0 and off_ok and env.sky.sky_material == mat and set_detail == 1 \
+		and lab._sections.has("Sky") and ["enabled", "detail", "tide", "events", "hand_light", "world_light"].all(func(k: String) -> bool: return lab.knob_doc("Sky", k) != ""),
+		[plain_veins, plain_moon, full_veins, off_ok, set_detail])
+	# Online: a joiner takes the host's seed (the moon moves there) and its event.
+	var basis0: Basis = sun.global_basis
+	skies.apply_sync([12345, "aurora_storm", 99])
+	_check("sky: online, the host's sky decides: its seed (the moon moves) and its event",
+		skies.visit_seed == 12345 and skies.event == "aurora_storm" and not sun.global_basis.is_equal_approx(basis0) \
+		and skies.sync_state() == [12345, "aurora_storm", skies.event_count], [skies.visit_seed, skies.event])
+	skies._moods.clear()
+	skies._host_sync = []
+	skies._tick(0.0)
+	# Leaving puts it all back; the port has its own world.
+	lab.set_value("Lab", "play_mode", 11)
+	await _frames(8)
+	we = root.find_children("*", "WorldEnvironment", true, false)[0]
+	sun = root.find_child("Sun", true, false)
+	var mid_fade: float = sun.light_energy   # (VERTIGO's sky turns into the port's over fade_time)
+	skies._tick(skies.fade_time + 0.1)
+	var np = load("res://resources/skies/night_port.tres")
+	var port_env: Environment = we.environment
+	_check("sky: the port gets the Night Port, fading in from VERTIGO's (then its dim cold moonlight, its blue ambient, its haze)",
+		mid_fade > np.moon_light_energy + 0.05 and skies.look == np and port_env != shared and is_equal_approx(sun.light_energy, np.moon_light_energy) \
+		and port_env.ambient_light_color.is_equal_approx(np.ambient_color) and port_env.fog_enabled, [skies.look, mid_fade, sun.light_energy])
+	lab.set_value("Lab", "play_mode", 1)
+	await _frames(8)
+	we = root.find_children("*", "WorldEnvironment", true, false)[0]
+	sun = root.find_child("Sun", true, false)
+	cam = root.get_viewport().get_camera_3d()
+	_check("sky: leaving puts the plain environment and the sun back (no hand light left)",
+		skies.look == null and we.environment == shared and is_equal_approx(sun.light_energy, sun0[0]) and sun.light_color.is_equal_approx(sun0[1]) \
+		and sun.global_basis.is_equal_approx(sun0[2]) and cam.get_node_or_null("HandLight") == null,
+		[skies.look, sun.light_energy, sun0[0]])
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(4)

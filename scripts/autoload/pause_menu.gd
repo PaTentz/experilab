@@ -374,12 +374,16 @@ func _build_settings(parent: Control) -> void:
 	_slider_row("sensitivity", "stick_sensitivity", func(v: float) -> String: return "%.2fx" % v)
 	_check_row("invert up / down", "invert_stick")
 	_slider_row("aim assist", "aim_assist", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
-	_option_row("layout", "controller_layout", Pad.LAYOUTS)
+	_option_row("layout", "controller_layout", Pad.LAYOUTS, func(i: int) -> void:
+		Pad.layout = i   # (a player who never picked follows the Lab; picking pins it)
+		if _pad_map != null:
+			_pad_map.which = i)
 	_pad_map = ControllerMap.new()
 	_list.add_child(_pad_map)
 	_header("SCREEN")
 	_check_row("fullscreen", "fullscreen")
 	_slider_row("field of view", "field_of_view", func(v: float) -> String: return "%d°" % roundi(v))
+	_option_row("sky detail", "sky_detail", ["plain", "light", "full"], func(i: int) -> void: Skies.detail = i)
 	_header("SOUND")
 	_check_row("sound", "sound")
 	_slider_row("volume", "volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
@@ -413,6 +417,7 @@ const SETTING_HINTS := {
 	"controller_layout": "which button does what on a controller: the picture shows the layout you pick.",
 	"fullscreen": "fill the whole screen.",
 	"field_of_view": "how much you see. higher feels faster but stretches the edges.",
+	"sky_detail": "how much of the sky is drawn. full: everything. light: no moving marble or clouds. plain: colours and the moon only. lower = a little faster.",
 	"sound": "all game sound on or off.",
 	"volume": "overall volume.",
 }
@@ -495,7 +500,8 @@ func _refresh_settings() -> void:
 
 
 
-func _option_row(label: String, key: String, options: Array) -> void:
+## `apply`: what picking an option does right away, besides saving it (gets the index).
+func _option_row(label: String, key: String, options: Array, apply := Callable()) -> void:
 	var row := _row(label)
 	var o := OptionButton.new()
 	for t: String in options:
@@ -503,9 +509,8 @@ func _option_row(label: String, key: String, options: Array) -> void:
 	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	o.item_selected.connect(func(i: int) -> void:
 		Settings.set_value(key, i)
-		Pad.layout = i   # (a player who never picked follows the Lab; picking pins it)
-		if _pad_map != null:
-			_pad_map.which = i)
+		if apply.is_valid():
+			apply.call(i))
 	row.add_child(o)
 	_explain(o, key)
 	_rows[key] = [o, null, null]

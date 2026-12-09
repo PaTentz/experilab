@@ -43,6 +43,7 @@ func setup(g: Gun) -> void:
 		if m != null:
 			m.visible = false
 			add_child(m)
+			WeaponModel.mark_view(m)
 		_models.append(m)
 	show_weapon(gun.weapon)
 	set_process(gun.player != null)

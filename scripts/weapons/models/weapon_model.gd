@@ -6,6 +6,16 @@ extends Node3D
 ## model moves get a script of their own on top of this (the shotgun's pump, the rail's
 ## coils, the sword's edge: SwordModel, built in code).
 
+const VIEW_LAYER := 2   ## (a render layer bit) what's in your own hands: the hand light (Skies) lights only this, so dark worlds keep your weapon readable
+
+
+## Put everything under `n` on the view layer too (your own hands' models, not friends').
+static func mark_view(n: Node) -> void:
+	for g: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).layers |= VIEW_LAYER
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).layers |= VIEW_LAYER
+
 
 ## Where shots leave: the Muzzle marker (the model's own origin if it has none).
 func muzzle() -> Node3D:

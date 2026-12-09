@@ -85,7 +85,7 @@ const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 	set(v):
 		fog_height = v
 		_apply_fog()
-@export var fog_color := Color(0.82, 0.84, 1.0):   ## the haze's colour (close to VERTIGO's sky, so far things melt into it)
+@export var fog_color := Color(0.82, 0.84, 1.0):   ## the haze's colour where the place has no world sky of its own (one with a sky uses its haze colour, Lab > Sky)
 	set(v):
 		fog_color = v
 		_apply_fog()
@@ -169,23 +169,22 @@ func _lava_param(p: String, v: Variant) -> void:
 ## When the level leaves (modes switch inside the same main scene, so the WorldEnvironment
 ## stays), the original environment goes back. Returns the copy (null: no WorldEnvironment).
 func use_fog(level: Node) -> Environment:
-	var we: WorldEnvironment = null
-	for n: Node in level.get_tree().root.find_children("*", "WorldEnvironment", true, false):
-		we = n as WorldEnvironment
-		break
-	if we == null or we.environment == null:
+	_fog_env = Skies.env_for(level)   # (the place's own copy: Skies puts the original back when it leaves)
+	if _fog_env == null:
 		return null
-	var original := we.environment
-	_fog_env = original.duplicate() as Environment
-	we.environment = _fog_env
-	_fog_node = we
+	_fog_node = _fog_env_holder()
 	_apply_fog()
 	level.tree_exiting.connect(func() -> void:
-		if is_instance_valid(we) and we.environment == _fog_env:
-			we.environment = original
 		_fog_env = null
 		_fog_node = null, CONNECT_ONE_SHOT)
 	return _fog_env
+
+
+func _fog_env_holder() -> WorldEnvironment:
+	for n: Node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		if (n as WorldEnvironment).environment == _fog_env:
+			return n
+	return null
 
 
 ## The haze VERTIGO uses right now (null elsewhere, or once VERTIGO is gone).
@@ -200,7 +199,7 @@ func _apply_fog() -> void:
 	e.fog_enabled = fog
 	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	e.fog_density = fog_density
-	e.fog_light_color = fog_color
+	e.fog_light_color = Skies.haze_color() if Skies.active() else fog_color   # (a world's sky brings its own haze colour)
 	e.fog_light_energy = 1.0
 	e.fog_sun_scatter = 0.0
 	e.fog_sky_affect = 0.0          # the sky stays clear; things in front of it fade into it
