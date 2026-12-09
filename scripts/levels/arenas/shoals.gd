@@ -282,6 +282,7 @@ func strike(i: int, time: float, damage: float) -> void:
 	if i < 0 or not perches[i]["alive"]:
 		return
 	warn(i, time, Color(0.45, 0.7, 1.0))
+	Skies.flare(Color(0.45, 0.6, 1.0), time, 0.8, true)   # (the sky builds as the rock crackles, and flashes with the bolt)
 	var t: Vector3 = perches[i]["top"]
 	var crackle := OmniLight3D.new()
 	crackle.light_color = Color(0.55, 0.75, 1.0)

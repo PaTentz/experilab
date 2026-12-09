@@ -73,6 +73,9 @@ uniform float grid_lines = 24.0;        // lines round the horizon (half as many
 uniform float flash = 0.0;
 uniform vec3 flash_color : source_color = vec3(0.8, 1.0, 0.95);
 
+// The colour draining out (you're low on health).
+uniform float drain = 0.0;
+
 
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
@@ -207,6 +210,7 @@ void sky() {
 				c = mix(c, skyline_color + window_color * lit * 1.5, skyline);
 			}
 		}
+		c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), clamp(drain, 0.0, 1.0));
 		COLOR = c;
 	}
 }

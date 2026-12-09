@@ -48,6 +48,17 @@ const EVENTS := {
 @export_range(0.0, 3.0) var moon_light := 1.0    ## the moonlight's strength (it casts the shadows), times the world's
 @export_range(0.0, 10.0) var fade_time := 2.0    ## seconds one world's sky takes to turn into the next one's
 @export_range(0.0, 3.0) var hand_light := 0.9   ## a soft light on what's in your hands only (your gun, sword, fist), so it stays readable in dark worlds (0: lit like the world)
+@export_group("Fights")
+@export var fight_sky := true                        ## the sky follows the fight: darker and faster each boss phase, a held breath and a bright pulse at the kill, calm once cleared; warnings before big attacks; colour draining when you're low on health
+@export_range(0.0, 0.8) var phase_dark := 0.3     ## how much darker the sky's top gets each boss phase (0: no change)
+@export_range(0.0, 2.0) var phase_speed := 0.6    ## how much faster the veins drift each boss phase
+@export_range(0.0, 2.0) var kill_freeze := 0.7    ## seconds the veins stop dead when the boss dies, before the sky lets go
+@export_range(0.0, 2.0) var kill_flare := 1.0     ## how bright the pulse is when the sky lets go after the kill (0: none)
+@export_range(0.0, 1.0) var cleared_calm := 0.6   ## how calm the sky gets once the boss is beaten (it stays like that until you leave)
+@export var flares := true                       ## bosses flush the sky as a warning before big attacks (MOLTO's flood, ARGOSY's lightning). Only ever on top of their own warnings
+@export_range(0.0, 1.0) var low_health_at := 0.35 ## below this much health the sky's colour starts draining (0: never)
+@export_range(0.0, 1.0) var low_health_drain := 0.6   ## how much colour it loses at the very end
+@export_group("")
 
 var look: SkyLook               ## the sky up now (null: none - the main scene's own)
 var visit_seed := 0                   ## this visit's seed (online: the host's)
@@ -75,6 +86,8 @@ var _strike_in := 0.0
 var _released_at := -100000   ## (msec) when the last sky went: a new one soon after fades from it
 var _host_sync := []            ## (joined online) the host's [seed, event, event_count] last heard
 var _hand: OmniLight3D           ## the hand light (on the camera, lighting the view layer only)
+var fight: SkyFight              ## the sky in a fight (phases, the kill, cleared, low health)
+var _flash_in := -1.0            ## a flare's flash comes in this many seconds (-1: none)
 
 
 func _ready() -> void:
@@ -95,6 +108,9 @@ func _ready() -> void:
 	_sky.sky_material = _mat
 	_sky.radiance_size = Sky.RADIANCE_SIZE_32   # (nothing is lit or reflects from it: the smallest)
 	_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	fight = SkyFight.new()
+	fight.name = "Fight"
+	add_child(fight)
 
 
 # ---------------------------------------------------------------- places
@@ -249,11 +265,24 @@ func haze_color() -> Color:
 # ---------------------------------------------------------------- moods and events
 
 ## Lay a change over the sky for a while: `set` puts values in, `mul` scales them (SkyLook's
-## names, and "eclipse"/"pulse"). It fades in over `fade`, stays `time`, fades out over `fade`.
-## The same name again restarts it.
-func mood(what: String, set_values: Dictionary, mul: Dictionary, time: float, fade := 1.0) -> void:
+## names, and "eclipse"/"pulse"/"drain"). It fades in over `fade`, stays `time` (INF: until
+## end_mood), fades out over `fade_out` (negative: the same as `fade`). The same name again
+## restarts it.
+func mood(what: String, set_values: Dictionary, mul: Dictionary, time: float, fade := 1.0, fade_out := -1.0) -> void:
 	_moods = _moods.filter(func(m: Dictionary) -> bool: return m["name"] != what)
-	_moods.append({"name": what, "set": set_values, "mul": mul, "t": 0.0, "time": time, "fade": maxf(fade, 0.01)})
+	_moods.append({"name": what, "set": set_values, "mul": mul, "t": 0.0, "time": time, "fade": maxf(fade, 0.01),
+		"out": maxf(fade if fade_out < 0.0 else fade_out, 0.01)})
+
+
+## Let a mood go now (it fades out over its own fade-out).
+func end_mood(what: String) -> void:
+	for m: Dictionary in _moods:
+		if m["name"] == what and float(m["time"]) > float(m["t"]) - float(m["fade"]):
+			m["time"] = maxf(float(m["t"]) - float(m["fade"]), 0.0)
+
+
+func has_mood(what: String) -> bool:
+	return _moods.any(func(m: Dictionary) -> bool: return m["name"] == what)
 
 
 ## Start a rare event now (EVENTS' names). Online, only the host's start it for everyone.
@@ -267,6 +296,27 @@ func start_event(what: String) -> bool:
 	_strike_in = 0.5
 	event_started.emit(what)
 	return true
+
+
+## A boss's warning before a big attack: the horizon floods `color` over `build` seconds,
+## holds a moment and drops (`then_flash`: and the sky flashes as it lands - lightning).
+## Online, the runner's flare shows on everyone's sky (Fx.mirror).
+func flare(color: Color, build: float, strength := 1.0, then_flash := false) -> void:
+	if Fx.mirror > 0:
+		Net.mirror_fx("sky", ["flare", color, build, strength, then_flash])
+	if not flares or not fight_sky or look == null:
+		return
+	_flash_in = build if then_flash else -1.0
+	mood("flare", {"horizon_color": color}, {"horizon_glow": 1.0 + 1.5 * strength, "vein_glow": 1.0 + 0.5 * strength}, 0.25, maxf(build, 0.05), 0.6)
+
+
+## A boss's lightning: the sky flashes once (online too, like flare).
+func strike(strength := 1.0) -> void:
+	if Fx.mirror > 0:
+		Net.mirror_fx("sky", ["strike", strength])
+	if not flares or not fight_sky or look == null:
+		return
+	_flash = maxf(_flash, clampf(strength, 0.0, 1.5))
 
 
 ## (online) The host's sky: [seed, event, event_count]. A joiner takes its seed and its events.
@@ -313,6 +363,7 @@ func _tick(delta: float) -> void:
 	var v := look.values()
 	v["eclipse"] = 0.0
 	v["pulse"] = 0.0
+	v["drain"] = fight.drain() if fight != null else 0.0   # (low on health: the colour drains)
 	# The tide: minutes long, the moon and the veins swell and calm.
 	var s := sin(TAU * _age / maxf(look.tide_period, 1.0)) * look.tide_depth * tide
 	v["veins"] *= 1.0 + 0.35 * s
@@ -324,8 +375,9 @@ func _tick(delta: float) -> void:
 	for m: Dictionary in _moods:
 		m["t"] = float(m["t"]) + delta
 		var t: float = m["t"]
-		var w := clampf(t / float(m["fade"]), 0.0, 1.0) * clampf((float(m["time"]) + float(m["fade"]) * 2.0 - t) / float(m["fade"]), 0.0, 1.0)
-		if t < float(m["time"]) + float(m["fade"]) * 2.0:
+		var end := float(m["fade"]) + float(m["time"]) + float(m["out"])
+		var w := clampf(t / float(m["fade"]), 0.0, 1.0) * clampf((end - t) / float(m["out"]), 0.0, 1.0)
+		if t < end:
 			keep.append(m)
 		var target := {}
 		for k: String in m["set"]:
@@ -342,6 +394,10 @@ func _tick(delta: float) -> void:
 		var beat := fmod(_age, 1.4)
 		v["pulse"] = 0.9 * (exp(-beat * 9.0) + 0.6 * exp(-maxf(beat - 0.25, 0.0) * 9.0) * float(beat > 0.25))
 	_flash = maxf(_flash - delta * 5.0, 0.0)
+	if _flash_in >= 0.0:
+		_flash_in -= delta
+		if _flash_in < 0.0:
+			_flash = 1.0
 	if event == "lightning":
 		_strike_in -= delta
 		if _strike_in <= 0.0:
@@ -365,7 +421,7 @@ func _tick(delta: float) -> void:
 	_clock += delta * float(v["speed"]) * speed_scale
 	for k: String in SkyLook.SHADER_KEYS:
 		_mat.set_shader_parameter(k, v[k])
-	for k: String in ["eclipse", "pulse", "flash"]:
+	for k: String in ["eclipse", "pulse", "flash", "drain"]:
 		_mat.set_shader_parameter(k, v[k])
 	_mat.set_shader_parameter("clock", _clock)
 	# The world's light.

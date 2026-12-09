@@ -1067,8 +1067,85 @@ func _sky_checks() -> void:
 	_check("sky: a boss arena gets its world from its mode (PIQUE: the Wrong Place, turning slowly)",
 		skies.look != null and skies.look.title == "The Wrong Place" and skies.look.turn != 0.0 and current_scene.get_node_or_null("Courtyard") != null,
 		[skies.look])
+	var fought: Node = get_first_node_in_group("boss")
+	await _fight_sky_checks(skies)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(4)
+	_check("sky: leaving the fight lets its moods go (the next place starts clean, following its own boss)",
+		not skies.has_mood("fight_cleared") and not skies.has_mood("fight_phase") and skies.fight.boss != fought and skies.fight.phase == 1 and not skies.fight.cleared,
+		[skies._moods.map(func(m: Dictionary) -> String: return m["name"])])
+
+
+## The sky follows the fight (in PIQUE's courtyard): phases, warnings, the kill, cleared, low health.
+func _fight_sky_checks(skies: Node) -> void:
+	var mat: ShaderMaterial = skies._mat
+	var boss: Node = get_first_node_in_group("boss")
+	var fight: Node = skies.fight
+	await _frames(2)
+	_check("sky fight: it follows the place's boss", boss != null and fight.boss == boss and fight.phase == 1 and not fight.cleared, [boss, fight.boss])
+	if boss == null:
+		return
+	var glow0: float = mat.get_shader_parameter("horizon_glow")
+	var top0: Color = mat.get_shader_parameter("top_color")
+	boss.phase_changed.emit(2)
+	skies._tick(2.0)
+	var glow2: float = mat.get_shader_parameter("horizon_glow")
+	var top2: Color = mat.get_shader_parameter("top_color")
+	_check("sky fight: a new phase darkens the top and burns the horizon brighter, and stays",
+		fight.phase == 2 and glow2 > glow0 * 1.3 and top2.v < top0.v * 0.8 and skies.has_mood("fight_phase"), [glow0, glow2, top0, top2])
+	boss.phase_changed.emit(2)
+	_check("sky fight: the same phase again changes nothing", fight.phase == 2)
+	# A warning: the horizon floods the boss's colour, then drops.
+	skies.flare(Color(1.0, 0.18, 0.04), 1.0)
+	skies._tick(1.0)
+	var flared: Color = mat.get_shader_parameter("horizon_color")
+	skies._tick(3.0)
+	_check("sky fight: a boss's warning floods the horizon its colour, then lets go",
+		flared.is_equal_approx(Color(1.0, 0.18, 0.04)) and not skies.has_mood("flare"), [flared])
+	skies.flares = false
+	skies.flare(Color.RED, 1.0)
+	var off_ok: bool = not skies.has_mood("flare")
+	skies.flares = true
+	skies.fight_sky = false
+	skies.flare(Color.RED, 1.0)
+	boss.phase_changed.emit(3)
+	_check("sky fight: Lab 'flares' or 'fight_sky' off: no warnings, no phase change", off_ok and not skies.has_mood("flare") and fight.phase == 2)
+	skies.fight_sky = true
+	root.get_node("Net")._show_fx("sky", ["flare", Color(0.2, 0.9, 0.6), 1.0, 1.0, false])
+	_check("sky fight: online, a friend's game shows the host's warning", skies.has_mood("flare"))
+	skies._tick(4.0)
+	# Lightning: the build, then one flash as it lands.
+	skies.flare(Color(0.45, 0.6, 1.0), 0.5, 0.8, true)
+	skies._tick(0.3)
+	var before: float = skies._flash
+	skies._tick(0.25)
+	_check("sky fight: a lightning warning flashes the sky when it lands, not before", before == 0.0 and skies._flash > 0.5, [before, skies._flash])
+	skies._tick(3.0)
+	# The kill: the veins stop dead, then one pulse, then calm until you leave.
+	boss.defeated.emit()
+	skies._tick(0.1)
+	var frozen: bool = skies.has_mood("fight_freeze") and fight.cleared and not skies.has_mood("fight_cleared")
+	fight._process(skies.kill_freeze + 0.05)
+	skies._tick(0.2)
+	var pulse: float = mat.get_shader_parameter("pulse")
+	skies._tick(8.0)
+	var glow_c: float = mat.get_shader_parameter("horizon_glow")
+	_check("sky fight: the kill holds the sky still, then lets go in a pulse, then stays calm (calmer than the fight)",
+		frozen and pulse > 1.0 and skies.has_mood("fight_cleared") and not skies.has_mood("fight_phase") and not skies.has_mood("fight_exhale") and glow_c < glow2,
+		[frozen, pulse, glow_c, glow2])
+	boss.phase_changed.emit(3)
+	_check("sky fight: once cleared, nothing more changes it", fight.phase == 2)
+	# Low on health: the colour drains (yours only); full: none.
+	var p: Node = get_first_node_in_group("player")
+	var hp: float = p.health
+	p.health = p.max_health * 0.05
+	var low: float = fight.drain()
+	skies._tick(0.05)
+	var drained: float = mat.get_shader_parameter("drain")
+	p.health = p.max_health * 0.9
+	var high: float = fight.drain()
+	p.health = hp
+	_check("sky fight: low on health, the sky's colour drains; healthy, it doesn't", low > 0.4 and is_equal_approx(drained, low) and high == 0.0, [low, drained, high])
 
 
 ## Gone, or going at the end of this frame (queue_free).

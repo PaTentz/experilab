@@ -1128,6 +1128,11 @@ func _show_fx(kind: String, a: Array) -> void:
 		"impact":
 			if a.size() >= 3 and a[1] is Color:
 				Fx.impact(a[0], a[1], float(a[2]))
+		"sky":   # [what, ...]: a boss's warning on the sky (Skies.flare / strike)
+			if a[0] == "flare" and a.size() >= 4 and a[1] is Color:
+				Skies.flare(a[1], clampf(float(a[2]), 0.0, 10.0), clampf(float(a[3]), 0.0, 3.0), a.size() >= 5 and a[4] is bool and a[4])
+			elif a[0] == "strike" and a.size() >= 2:
+				Skies.strike(clampf(float(a[1]), 0.0, 1.5))
 		"tracer":
 			if a.size() >= 5 and a[1] is Vector3 and a[2] is Color:
 				Fx.tracer(a[0], a[1], a[2], float(a[3]), float(a[4]))

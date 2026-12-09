@@ -213,6 +213,7 @@ func _flood_enter() -> void:
 			hot_tiles.append(t)
 	var warn := flood_warn / _speed()
 	lava.heat(hot_tiles, warn, flood_hot)
+	Skies.flare(Color(1.0, 0.18, 0.04), warn)   # (the sky reddens as the floor heats: on top of the floor's own glow)
 	lava.mark_safe(safe, warn + flood_hot)
 	_floor_end = warn
 	_step = 0
