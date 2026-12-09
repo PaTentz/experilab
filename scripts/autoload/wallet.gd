@@ -2,7 +2,8 @@ extends Node
 ## Autoload "Wallet": your coins, the game's one currency. Kept on this PC (user://wallet.json),
 ## never lost (dying costs nothing). Today only enemies pay (each kind's "coins" knob in its
 ## Lab section, paid to whoever's hit killed it: online each player has their own wallet).
-## Anything can pay into it (earn) or take from it (spend): shops, rewards, machines later.
+## Anything can pay into it (earn) or take from it (spend, take): the arcade machines bet it
+## (ArcadeWallet), shops and rewards later.
 
 const PATH := "user://wallet.json"
 
@@ -41,6 +42,17 @@ func spend(amount: int) -> bool:
 	_save()
 	changed.emit(coins, -amount)
 	return true
+
+
+## Take up to `amount`, as much as there is (a machine settling a bet it already showed); what
+## was taken.
+func take(amount: int) -> int:
+	var n := clampi(amount, 0, coins)
+	if n > 0:
+		coins -= n
+		_save()
+		changed.emit(coins, -n)
+	return n
 
 
 func can_afford(amount: int) -> bool:

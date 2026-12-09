@@ -45,6 +45,7 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
+var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
 @export var regen_delay := 3.0          ## seconds without being hit before your health starts coming back
 @export var regen_rate := 30.0          ## how much health comes back per second
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
@@ -421,7 +422,7 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 
 ## Called by enemy projectiles / attacks.
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
-	if invulnerable or abilities.untouchable() or health <= 0.0:
+	if invulnerable or at_machine or abilities.untouchable() or health <= 0.0:
 		return
 	if abilities.evades(source):   # (a dash: a perfect dodge, or Souls rules' untouchable start)
 		return

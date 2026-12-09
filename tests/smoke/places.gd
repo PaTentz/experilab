@@ -497,6 +497,7 @@ func _vertigo_checks() -> void:
 	_check("vertigo: a killed enemy is removed, not respawned", not is_instance_valid(c) and enc.active() <= n0 - 1, [enc.active(), n0])
 	await _squad_checks(lab, enc)
 	await _coin_checks(lab, enc)
+	await _arcade_checks()
 	lab.set_value("Encounters", "enabled", false)
 	await _frames(3)
 	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
@@ -519,7 +520,7 @@ func _vertigo_checks() -> void:
 	_check("vertigo: online the host keeps its enemies, a friend's own leave (they see the host's)", back_on > 0 and host_keeps and friend_none, [back_on, host_keeps, enc.spawned.size()])
 	lab.set_value("Encounters", "spawn_every", null)
 	lab.set_value("Encounters", "max_active", null)
-	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
+	# A trip: BONK's door, then the door back lands you at BONK's door in VERTIGO.
 	var went: bool = await _door_enter("DoorBonk")
 	var run_node = get_first_node_in_group("run")
 	var in_bonk: bool = went and run_node.mode == 0 and run_node.trip
@@ -1169,6 +1170,7 @@ func _sky_checks() -> void:
 		and (mat.get_shader_parameter("moon_color") as Color).is_equal_approx(moon0) and skies.event_count >= 1,
 		[during, moon0, red, beats, skies.event])
 	# Lightning flashes the sky and lights the world for a moment.
+	var calm := env.ambient_light_energy   # (before: right after, the last strike may still be fading)
 	skies.start_event("lightning")
 	var flashed := 0.0
 	var lit := 0.0
@@ -1178,7 +1180,7 @@ func _sky_checks() -> void:
 		lit = maxf(lit, env.ambient_light_energy)
 	skies._moods.clear()
 	skies._tick(0.0)
-	_check("sky: lightning flashes the veins and lights the city for a moment", flashed > 0.5 and lit > env.ambient_light_energy * 1.3, [flashed, lit])
+	_check("sky: lightning flashes the veins and lights the city for a moment", flashed > 0.5 and lit > calm * 1.3, [flashed, lit, calm])
 	# The Lab and the setting.
 	lab.set_value("Sky", "detail", 0)
 	skies._tick(0.0)
@@ -1348,3 +1350,131 @@ func _door_window_checks(lab: Node) -> void:
 	var door_full: float = molto._pane.material_override.get_shader_parameter("veins")
 	_check("doors: windows follow the sky detail setting, right away (plain: no veins, no stars)",
 		plain_detail.get_shader_parameter("veins") == 0.0 and plain_detail.get_shader_parameter("stars") == 0.0 and door_plain == 0.0 and door_full > 0.0, [door_plain, door_full])
+
+
+## Wait (real frames) until `ready_now` says so, at most `cap` frames; whether it did.
+func _until(ready_now: Callable, cap := 400) -> bool:
+	for i in cap:
+		if ready_now.call():
+			return true
+		await process_frame
+	return ready_now.call()
+
+
+## Press a key the way a player does (through the window: the cabinet hands it to its game).
+func _press(k: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		await process_frame
+
+
+## The arcade: THREE LEMONS on your coins. Idle it only looks (nobody's coins in it, playing by
+## itself); E plays it on your real coins (a spin's bet leaves your wallet, coins from elsewhere
+## meanwhile aren't overwritten); Esc / a pad's back button leaves; offline the world pauses,
+## online it goes on and you can't be hurt; pulled away mid-game you're let go; test runs
+## never write its save.
+func _arcade_checks() -> void:
+	var w = root.get_node("Wallet")
+	var net = root.get_node("Net")
+	var mu = root.get_node("Music")
+	var me = get_first_node_in_group("player")
+	var cabs := get_nodes_in_group("arcade_cabinets")
+	var cab = cabs[0] if cabs.size() == 1 else null
+	var enc = get_first_node_in_group("encounters")
+	var lvl = current_scene.find_child("Vertigo", true, false)
+	var arcade_rect: Rect2 = lvl.ARCADE if lvl != null else Rect2()
+	_check("arcade: one machine in VERTIGO's arcade by the spawn, its own quiet zone, its prompt, its sounds on its own bus",
+		cab != null and arcade_rect.has_point(Vector2(cab.global_position.x, cab.global_position.z)) and enc._quiet(cab.global_position)
+		and cab.interact_prompt().begins_with("play three lemons") and AudioServer.get_bus_index(cab._bus) > 0,
+		[cabs.size(), cab.global_position if cab != null else null])
+	if cab == null:
+		return
+	var save := "user://three_lemons_wallet.save"
+	var save_before: String = FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)"
+	var start: int = w.coins
+	var idle = cab.game
+	var players: Array = idle.find_children("*", "AudioStreamPlayer", true, false)
+	_check("arcade: nobody playing, it only looks: no coins in it (its 'no money' notice hidden), playing by itself, every sound on the machine's bus",
+		cab.wallet.read_only and int(idle.m.credits) == 0 and not idle.get("_over").visible and idle.get("_attract")
+		and players.size() > 0 and players.all(func(p): return p.bus == cab._bus) and w.coins == start,
+		[cab.wallet.read_only, idle.m.credits, idle.get("_attract"), players.size()])
+	# Far off (the street): its game stops and its screen keeps its last picture (no cost).
+	me.global_position = Vector3(0, 0.1, 82)
+	await process_frame
+	await process_frame
+	var far_off: bool = idle.process_mode == Node.PROCESS_MODE_DISABLED and cab.viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS
+	me.global_position = cab.global_position + cab.global_basis.z * 3.0 + Vector3.UP * 0.1
+	await process_frame
+	await process_frame
+	var near_on: bool = idle.process_mode == Node.PROCESS_MODE_ALWAYS and cab.viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+	_check("arcade: from the street the machine stands still (its game costs nothing); inside the arcade its screen runs", far_off and near_on, [far_off, near_on])
+	# Play it, offline.
+	w.earn(50)
+	me.global_position = cab.global_position + cab.global_basis.z * 1.6 + Vector3.UP * 0.1
+	var hp: float = me.health
+	cab.interact(me)
+	var in_ok: bool = await _until(func(): return not cab._entering)
+	var g = cab.game
+	_check("arcade: E plays it: the screen fills yours, the world pauses, you can't be hurt, the music dips, a fresh game on your real coins",
+		in_ok and cab.playing and paused and me.at_machine and mu._hush_want == 1.0 and cab._layer.visible and g != idle
+		and not cab.wallet.read_only and int(g.m.credits) == w.coins and cab._view.size.is_equal_approx(cab._full_rect().size),
+		[in_ok, paused, me.at_machine, g.m.credits, w.coins])
+	var before: int = w.coins
+	await _press(KEY_SPACE)
+	var spun: bool = await _until(func(): return int(g.m.total_spins) >= 1 and not g.get("busy"), 900)
+	w.earn(7)   # (a kill online pays you while you play: the machine mustn't overwrite it)
+	await _press(KEY_SPACE)
+	spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900)
+	var books: bool = w.coins == before - cab.wallet.lost + cab.wallet.won + 7 and cab.wallet.lost >= 2
+	_check("arcade: a spin's bet leaves your wallet and wins come back (coins earned meanwhile are kept); Esc and F1 don't reach the pause menu or the Lab",
+		spun and books and not root.get_node("Pause").is_open and not root.get_node("Lab").is_open,
+		[spun, before, w.coins, cab.wallet.lost, cab.wallet.won])
+	await _press(KEY_F1)   # (the game's help, not the Lab)
+	var lab_shut: bool = not root.get_node("Lab").is_open and g.get("_help").visible
+	await _press(KEY_ESCAPE)   # closes the help
+	await _press(KEY_ESCAPE)   # leaves
+	var out_ok: bool = await _until(func(): return not cab.playing)
+	_check("arcade: Esc leaves: back in the world (unpaused, hurtable, music up), the idle machine on the screen again; F1 was the game's help",
+		lab_shut and out_ok and not paused and not me.at_machine and mu._hush_want == 0.0 and not cab._layer.visible
+		and cab.wallet.read_only and cab.game != g and not root.get_node("Pause").is_open,
+		[lab_shut, out_ok, paused, me.at_machine])
+	# Online: the world goes on, you stand still and nothing hurts you; a pad's back button leaves.
+	net.state = net.State.JOINED
+	cab.interact(me)
+	in_ok = await _until(func(): return not cab._entering)
+	me.take_hit(25.0, Vector3.FORWARD, "test")
+	var held: bool = not paused and me.process_mode == Node.PROCESS_MODE_DISABLED and me.health == hp
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_B
+	var b_cancels: bool = pad.is_action("ui_cancel")
+	for down in [true, false]:
+		var b := InputEventJoypadButton.new()
+		b.button_index = JOY_BUTTON_B
+		b.pressed = down
+		Input.parse_input_event(b)
+		await process_frame
+	out_ok = await _until(func(): return not cab.playing)
+	var free_again: bool = me.process_mode == Node.PROCESS_MODE_INHERIT and not me.at_machine
+	net.state = net.State.OFFLINE
+	_check("arcade: online the world goes on, you wait at the machine and nothing hurts you; a pad's back button leaves",
+		in_ok and held and b_cancels and out_ok and free_again, [in_ok, held, b_cancels, out_ok, free_again, me.health])
+	# Pulled away mid-game (a scene change): you're let go, your coins as the game left them.
+	var extra = load("res://scripts/arcade/arcade_cabinet.gd").new().setup(cab.game_path, "test machine", Color.WHITE)
+	current_scene.add_child(extra)
+	extra.global_position = me.global_position + Vector3(0, 0, -3)
+	await process_frame
+	extra.interact(me)
+	await _until(func(): return not extra._entering)
+	var bus: String = extra._bus
+	extra.queue_free()
+	await process_frame
+	await process_frame
+	_check("arcade: pulled away mid-game (the scene goes): unpaused, hurtable, music up, its sound bus gone; test runs never write its save",
+		not paused and not me.at_machine and mu._hush_want == 0.0 and AudioServer.get_bus_index(bus) == -1
+		and (FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)") == save_before,
+		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
+	w.coins = start

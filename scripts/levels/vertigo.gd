@@ -22,6 +22,7 @@ extends HubLevel
 ## there for bosses that don't exist yet.
 ## By the spawn: the Real Estate Consultant, in his booth (the first NPC; see Consultant).
 ## Behind the spawn, through the arch in the south wall: the leprechaun park (see LeprechaunPark).
+## Across the street from the Consultant: the arcade, a machine that plays THREE LEMONS on your coins (see ArcadeCabinet).
 ## Rules: no fall damage, an updraft never far away (never stranded), at least two ways up
 ## every climb. Heights follow the player: jump + grab 3.2 m, double jump + grab 4.5 m.
 
@@ -43,6 +44,10 @@ const TOWER := Vector3(0, 0, -72)         ## the water tower in the north street
 const TOWER_TOP := 6.5
 const PARK_GATE := Rect2(-10, 88, 20, 1)   ## the arch in the south wall, behind the spawn: through it, the leprechaun park
 const PARK_GATE_H := 9.0
+## The arcade (x, z, width, depth), by the spawn, its doorway on the street (east). Room inside
+## for more machines along its north and south walls.
+const ARCADE := Rect2(-22, 66, 9, 12)   # (its back wall against the canyon tower)
+const ARCADE_H := 4.6
 
 var sky_mat: StandardMaterial3D
 var steel_mat: StandardMaterial3D
@@ -110,8 +115,7 @@ func _build() -> void:
 	# pit, the west one in the office block's atrium).
 	_updraft(Vector3(0, 0, -46), 18.0)
 	_updraft(Vector3(0, 0, 46), 18.0)
-	# A street kiosk by the spawn.
-	block(-22, 0, 66, -16, 4, 74, BLOCK)
+	_arcade()
 	_make_links()
 	_street_and_sky_spots()
 	_district_spots()
@@ -127,7 +131,56 @@ func _park() -> void:
 	park.build(self)
 
 
-## The Real Estate Consultant's booth: across the street from the kiosk, facing the
+## The arcade by the spawn (where the street kiosk stood): a low hall, its doorway on the street,
+## a mint ARCADE sign over it, dim purple light inside and one machine on the back wall, facing
+## the door (THREE LEMONS). No enemy appears near it (the machine is a quiet zone).
+func _arcade() -> void:
+	var a := ARCADE
+	var t := 0.4
+	block(a.position.x, 0, a.position.y, a.end.x, ARCADE_H, a.position.y + t, BLOCK)       # north wall
+	block(a.position.x, 0, a.end.y - t, a.end.x, ARCADE_H, a.end.y, BLOCK)                 # south wall
+	block(a.position.x, 0, a.position.y, a.position.x + t, ARCADE_H, a.end.y, BLOCK)       # back wall (west)
+	var door := Vector2(69.5, 74.5)   # the doorway (z), 3.4 m tall
+	block(a.end.x - t, 0, a.position.y, a.end.x, ARCADE_H, door.x, BLOCK)
+	block(a.end.x - t, 0, door.y, a.end.x, ARCADE_H, a.end.y, BLOCK)
+	block(a.end.x - t, 3.4, door.x, a.end.x, ARCADE_H, door.y, BLOCK)
+	block(a.position.x, ARCADE_H, a.position.y, a.end.x, ARCADE_H + 0.4, a.end.y, BLOCK)  # roof
+	var carpet := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = a.size - Vector2(t, t) * 2.0
+	carpet.mesh = pm
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.13, 0.05, 0.2)
+	cm.roughness = 1.0
+	carpet.material_override = cm
+	carpet.position = Vector3(a.get_center().x, 0.02, a.get_center().y)
+	add_child(carpet)
+	var board := Label3D.new()
+	board.name = "ArcadeSign"
+	board.text = "ARCADE"
+	board.font_size = 160
+	board.pixel_size = 0.006
+	board.outline_size = 24
+	board.modulate = Color(0.55, 1.0, 0.8)
+	board.outline_modulate = Color(0.05, 0.3, 0.22)
+	board.position = Vector3(a.end.x + 0.05, 4.0, (door.x + door.y) * 0.5)
+	board.rotation.y = PI * 0.5
+	add_child(board)
+	for l: Array in [[Vector3(-18.5, 3.6, 69), Color(0.7, 0.35, 1.0)], [Vector3(-18.5, 3.6, 75), Color(0.35, 1.0, 0.75)]]:
+		var o := OmniLight3D.new()
+		o.position = l[0]
+		o.light_color = l[1]
+		o.light_energy = 1.2
+		o.omni_range = 7.0
+		add_child(o)
+	var slot := ArcadeCabinet.new().setup("res://prototypes/three_lemons/three_lemons.tscn", "three lemons", Color(1.0, 0.85, 0.2))
+	slot.name = "ThreeLemons"
+	slot.position = Vector3(a.position.x + t + 0.55, 0, (door.x + door.y) * 0.5)
+	slot.rotation.y = PI * 0.5   # facing the door
+	add_child(slot)
+
+
+## The Real Estate Consultant's booth: across the street from the arcade, facing the
 ## street (west), the first thing you see from the spawn. No enemy appears near it.
 func _consultant() -> void:
 	var c := Consultant.new()

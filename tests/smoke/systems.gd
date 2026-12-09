@@ -623,9 +623,14 @@ func _name_lookup_checks() -> void:
 		bad.is_empty() and caught.size() == 1 and looked > 20, [bad, caught, looked])
 	# Everything else in the game code: lookups on things of many kinds (a hit handed to
 	# whatever got hit, "interact", the online hooks) must still name something that some
-	# script or the engine really has, so a rename on one side can't go quiet.
+	# script or the engine really has, so a rename on one side can't go quiet (the arcade's games included:
+	# a machine reaching into THREE LEMONS must name what its code really has).
 	var game: Array = files.filter(func(f: String) -> bool: return f.begins_with("res://scripts/"))
-	var known := _known_names(game, texts)
+	var hosted: Array = []   # (games our arcade machines run, with their own code: what they have counts too)
+	_gd_files("res://prototypes", hosted)
+	for f in hosted:
+		texts[f] = FileAccess.get_file_as_string(f)
+	var known := _known_names(game + hosted, texts)
 	var loose := _unknown_lookups(game, texts, known)
 	var planted2 := {"res://planted.gd": "\tt.call(\"take_hitt\", 5.0)\n\tif n.has_method(\"net_spawnn\"):\n\tvar k = d.get(\"nothing_like_it\", 0)\n\tadd.call(\"brute\")\n\tt.call(\"take_hit\", 5.0)\n"}
 	var caught2 := _unknown_lookups(["res://planted.gd"], planted2, known)

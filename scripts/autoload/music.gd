@@ -5,6 +5,7 @@ extends Node
 ##     beginning and fades in;
 ##   - you leave (any scene change: a door, a restart, the menu): it fades out;
 ##   - you die: it fades out; you're back (a respawn, or a friend gets you up): it fades in again.
+##   - you play an arcade machine: it dips under the machine (hushed), and comes back after.
 ## A fight lost stays quiet until you appear somewhere new. Tuned in the Lab's "Music" section;
 ## the pause menu's music slider and sound box scale / silence it (Settings).
 ## Later: a track per place (`track`), set by whoever builds that place.
@@ -15,6 +16,7 @@ const WORLD_THEME := preload("res://assets/Experilab-World-theme.wav")
 @export_range(0.0, 1.5, 0.01) var volume := 0.15          ## how loud the music is next to the game's sounds. more: it carries the mood; less: it stays in the background
 @export_range(0.1, 10.0, 0.1) var fade_in := 2.5          ## seconds the music takes to come up when you appear or get back up. more: a slow swell; less: it's simply there
 @export_range(0.05, 5.0, 0.05) var fade_out := 1.0        ## seconds it takes to die away when you die or leave. more: a long tail; less: it cuts out
+@export_range(0.0, 1.0, 0.05) var hushed_volume := 0.2   ## how loud the music stays while you play an arcade machine (its own sounds take over). 0: silent; 1: no dip
 
 var track: AudioStream = WORLD_THEME   ## what plays (a place may set its own; it starts at the next arrival)
 
@@ -22,6 +24,8 @@ var level := 0.0          ## the fade right now (0 silent .. 1 full)
 var want := 0.0           ## where the fade is headed
 var _restart := false     ## once silent: start the track over and fade in (a new arrival)
 var _back := false        ## once silent: fade in again, same place in the track (back up after a death)
+var hush := 0.0           ## the dip right now (0 none .. 1 full); hushed() sets where it goes
+var _hush_want := 0.0
 var _bound: Node          ## the player being followed (a new one = you appeared somewhere)
 var _last_us := 0
 var player: AudioStreamPlayer
@@ -48,6 +52,7 @@ func _process(_delta: float) -> void:
 func step(dt: float) -> void:
 	var rate := 1.0 / maxf(fade_in if want > level else fade_out, 0.01)
 	level = move_toward(level, want, dt * rate)
+	hush = move_toward(hush, _hush_want, dt * 2.0)   # (half a second either way)
 	if level <= 0.0:
 		if _restart:
 			_restart = false
@@ -65,7 +70,13 @@ func step(dt: float) -> void:
 func gain() -> float:
 	if not enabled or not Sfx.enabled:
 		return 0.0
-	return level * volume * float(Settings.get_value("music_volume"))
+	return level * volume * float(Settings.get_value("music_volume")) * lerpf(1.0, hushed_volume, hush)
+
+
+## Something else wants the room (an arcade machine you play): the music dips, and comes back
+## when it's done.
+func hushed(on: bool) -> void:
+	_hush_want = 1.0 if on else 0.0
 
 
 ## You appeared somewhere: the track from the top, fading in (after the old one has faded out).
