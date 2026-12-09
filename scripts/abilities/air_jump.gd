@@ -26,8 +26,9 @@ func tick(_delta: float, on_floor: bool) -> void:
 		_left = true
 
 
-func jumped_off_ground() -> void:
+func jumped_off_ground(hvel: Vector3) -> Vector3:
 	_left = false
+	return hvel
 
 
 func refill_air() -> void:

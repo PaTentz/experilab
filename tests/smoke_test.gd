@@ -2076,10 +2076,10 @@ func _ability_checks(player) -> void:
 	lab.set_value("Dash", "dash_speed", null)
 	lab.set_value("Heal flask", "amount", null)
 	# Saved tuning from before the moves had their own scripts lands on the new knobs.
-	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "double_jump_steer": 0.2, "run_speed": 10.0}})
+	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "double_jump_steer": 0.2, "slide_boost": 6.0, "run_speed": 10.0}})
 	var migrated: bool = old.get("Dash", {}) == {"dash_speed": 30.0, "perfect_dodge": false} and old.get("Slam", {}) == {"slam_radius": 7.0} \
 		and old.get("Mantle", {}) == {"mantle_time": 0.3} and old.get("Wall-run", {}) == {"wall_kick": 9.0} \
-		and old.get("Double jump", {}) == {"double_jump_steer": 0.2} \
+		and old.get("Double jump", {}) == {"double_jump_steer": 0.2} and old.get("Slide", {}) == {"slide_boost": 6.0} \
 		and old.get("Player", {}) == {"run_speed": 10.0}
 	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
 		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
@@ -2138,7 +2138,8 @@ func _mt_row(p) -> Array:
 		1 if p.sliding else 0, snappedf(p.health, 0.01),
 		1 if _mt_mantling(p) else 0, snappedf(p.camera.mantle_pitch, 0.0001), snappedf(p.gun.view.mantle_pose, 0.0001),
 		1 if _mt_wallrunning(p) else 0, snappedf(_mt_wall_normal(p).x, 0.0001),
-		1 if _mt_air_ready(p) else 0, 1 if _mt_double_ready(p) else 0])
+		1 if _mt_air_ready(p) else 0, 1 if _mt_double_ready(p) else 0,
+		snappedf(p._shape.height, 0.0001), 1 if p.crouching else 0])
 	return r
 
 
@@ -2203,7 +2204,7 @@ func _mt_reset(p, at: Vector3) -> void:
 	p.velocity = Vector3.ZERO
 	p.reset_physics_interpolation()
 	_mt_set_charges(p, float(p.dash.max_charges()))
-	p._slide_boost_cd = 0.0
+	p.slide._boost_cd = 0.0
 
 
 ## Run one scenario: `steps` = [[frame, "press"/"release", action], ...], `n` frames, plus a
@@ -2301,6 +2302,46 @@ func _mt_sanity(t: Dictionary) -> Array:
 	var kd: Array = t["wallrun_kick_double"]
 	if jumps.call("wallrun_kick_double", 60) != 1 or not kd[64][17] or kd[70][17]:
 		bad.append(["wallrun_kick_double: the wall gave the double jump back, used after the kick", kd[64], kd[70]])
+	# Slide and crouch (columns 9 sliding, 18 height, 19 crouching).
+	var hs := func(r: Array) -> float:
+		return Vector2(float(r[3]), float(r[5])).length()
+	var top_hs := func(k: String, from := 0, to := 9999) -> float:
+		var m := 0.0
+		var rows: Array = t[k]
+		for i in range(from, mini(to, rows.size())):
+			m = maxf(m, hs.call(rows[i]))
+		return m
+	var low_end := func(k: String) -> bool:
+		var r: Array = (t[k] as Array).back()
+		return r[19] and not r[9] and float(r[18]) < 1.0
+	var stand_end := func(k: String) -> bool:
+		var r: Array = (t[k] as Array).back()
+		return not r[19] and not r[9] and float(r[18]) > 1.7
+	if count.call("slide_hold", 9) < 10 or top_hs.call("slide_hold") < 13.0 or not low_end.call("slide_hold"):
+		bad.append(["slide_hold: a boosted slide that ends crouched (key held)", count.call("slide_hold", 9), top_hs.call("slide_hold")])
+	var sj: Array = t["slide_jump"]
+	if not sj[44][9] or not stand_end.call("slide_jump") or hs.call(sj[47]) < hs.call(sj[44]) + 1.0:
+		bad.append(["slide_jump: jumping out of a slide stands you up with a speed bonus", hs.call(sj[44]), hs.call(sj[47])])
+	if count.call("slide_release", 9) < 5 or not stand_end.call("slide_release"):
+		bad.append("slide_release: let go, you stand up")
+	var boosts := 0
+	var st: Array = t["slide_twice"]
+	for i in range(1, st.size()):
+		if hs.call(st[i]) > hs.call(st[i - 1]) + 3.0:
+			boosts += 1
+	if boosts != 1 or count.call("slide_twice", 9) < 10:
+		bad.append(["slide_twice: the second slide (too soon) gets no boost", boosts])
+	var ss: Array = t["slide_steer"]
+	if not ss[60][9] or float(ss[60][3]) < 0.5:
+		bad.append(["slide_steer: a slide steers toward the keys", ss[60]])
+	if count.call("crouch_walk", 19) < 20 or count.call("crouch_walk", 9) > 0 or top_hs.call("crouch_walk", 15, 44) > 3.6 or not stand_end.call("crouch_walk"):
+		bad.append(["crouch_walk: crouched (no slide), slow, stands up when let go", top_hs.call("crouch_walk", 15, 44)])
+	var cj: Array = t["crouch_jump"]
+	if not cj[14][19] or not stand_end.call("crouch_jump") or jumps.call("crouch_jump") != 1:
+		bad.append("crouch_jump: jumping from a crouch stands you up")
+	var dh: Array = t["slide_downhill"]
+	if count.call("slide_downhill", 9) < 20 or top_hs.call("slide_downhill", 40) < hs.call(dh[30]) + 2.0:
+		bad.append(["slide_downhill: a slide speeds up downhill", hs.call(dh[30]), top_hs.call("slide_downhill", 40)])
 	# Wall-run (columns 14-15: wall-running, the wall's normal x; the wall is on your right).
 	var wr: int = count.call("wallrun_run", 14)
 	if wr < 40 or wr > 90 or not (t["wallrun_run"] as Array).any(func(r: Array) -> bool: return r[14] and float(r[15]) < -0.9):
@@ -2368,6 +2409,22 @@ func _move_trace_checks(player) -> void:
 	_mt_set_jumps(p, false, false)
 	traces["jump_both_off"] = await _mt_run(p, high, 50, fall_presses)
 	_mt_set_jumps(p, true, true)
+	# Slide and crouch (one key: fast = slide, slow = crouch).
+	var run := [[0, "press", "move_forward"]]
+	traces["slide_hold"] = await _mt_run(p, spot, 280, run + [[30, "press", "slide"]])
+	traces["slide_jump"] = await _mt_run(p, spot, 80, run + [[30, "press", "slide"], [45, "press", "jump"], [47, "release", "jump"]])
+	traces["slide_release"] = await _mt_run(p, spot, 70, run + [[30, "press", "slide"], [45, "release", "slide"]])
+	traces["slide_twice"] = await _mt_run(p, spot, 90, run + [[30, "press", "slide"], [38, "release", "slide"], [44, "press", "slide"], [60, "release", "slide"]])
+	traces["slide_steer"] = await _mt_run(p, spot, 70, run + [[30, "press", "slide"], [34, "press", "move_right"]])
+	traces["crouch_walk"] = await _mt_run(p, spot, 70, [[3, "press", "slide"], [10, "press", "move_forward"], [45, "release", "slide"]])
+	traces["crouch_jump"] = await _mt_run(p, spot, 50, [[3, "press", "slide"], [15, "press", "jump"], [17, "release", "jump"]])
+	# Downhill: a 10° ramp (high end behind you), a slide speeds up on it.
+	var ramp := _test_box(spot + Vector3(20, 2.6, -12), Vector3(6, 0.5, 34))
+	ramp.rotation.x = deg_to_rad(-10.0)
+	await physics_frame
+	traces["slide_downhill"] = await _mt_run(p, spot + Vector3(20, 5.9, 2), 110, run + [[25, "press", "slide"]])
+	ramp.queue_free()
+	await physics_frame
 	# Mantle: a 2.2 m ledge (too high to jump onto) 2 m ahead, there only for these runs.
 	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))
 	await physics_frame
@@ -2449,7 +2506,7 @@ func _move_trace_checks(player) -> void:
 	root.get_node("MoveTraceFloor").queue_free()
 	traces["outcomes"] = [outcome]
 	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
-	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps)", sane.is_empty(), sane)
+	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps, slides and crouches)", sane.is_empty(), sane)
 	# Compare with the saved run (or save this one).
 	var now_json := JSON.stringify(traces)
 	if not FileAccess.file_exists(MT_FILE):
@@ -2482,7 +2539,7 @@ func _move_trace_checks(player) -> void:
 				if worst > 0.002:
 					diffs.append([k, i, a[i], b[i]])
 					break
-	_check("move traces: dash, slam, mantle, wall-run and air jumps move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
 
 
 # Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves
@@ -2849,8 +2906,8 @@ func _grapple_checks(player) -> void:
 	_check("grapple flow: a slam off the rope keeps half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam.slam_speed - 1.0, player.velocity)
 	player.slam.cancel()
 	player.slam._extra = 0.0
-	player.end_slide()
-	player._force_stand()
+	player.slide.end_slide()
+	player.slide.force_stand()
 	player.velocity = Vector3.ZERO
 	# A miss (sky) flies out and comes back without hooking.
 	box.queue_free()
@@ -4383,7 +4440,7 @@ func _crawl_checks(player) -> void:
 	_put(player, Vector3(38, 0.05, 30))
 	player.rotation.y = 0.0
 	await _frames(3)   # the box has to reach the physics world first
-	player._start_slide(Vector3.ZERO)   # low (0.9 m) ...
+	player.slide.start_slide(Vector3.ZERO)   # low (0.9 m) ...
 	_put(player, Vector3(30, 0.05, 30))   # ... and under it, at a standstill
 	await _frames(3)
 	var from: Vector3 = player.global_position
@@ -4410,7 +4467,7 @@ func _crouch_checks(player) -> void:
 	Input.action_press("move_forward")
 	await _frames(30)
 	var spd: float = Vector2(player.velocity.x, player.velocity.z).length()
-	_check("crouch: walking crouched is slow", player.crouching and spd <= player.crouch_speed + 0.01, spd)
+	_check("crouch: walking crouched is slow", player.crouching and spd <= player.slide.crouch_speed + 0.01, spd)
 	Input.action_release("move_forward")
 	Input.action_release("slide")
 	await _frames(3)

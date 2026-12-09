@@ -39,10 +39,11 @@ func tick(delta: float, on_floor: bool) -> void:
 	_cd = maxf(_cd - delta, 0.0)
 
 
-func before_move(on_floor: bool) -> void:
+func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 	last_wall_normal = Vector3.ZERO if on_floor else _find_wall()
 	if on_floor:
 		_running = false
+	return hvel
 
 
 func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:

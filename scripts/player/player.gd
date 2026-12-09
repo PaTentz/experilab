@@ -22,7 +22,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var ground_decel := 60.0   ## how quickly you stop on the ground when you let go of the keys (higher = less sliding)
 @export var overspeed_decel := 18.0     ## when you're faster than running speed on the ground (and not sliding), how quickly the extra speed fades
 @export var bhop_grace := 0.12          ## seconds after landing during which you lose no speed, so jumping again right away keeps your momentum
-@export var slide_min_speed := 4.5      ## you need to be moving at least this fast (m/s) to start a slide; slower, the key crouches
 
 @export_group("Sprint")
 @export var sprint_mode := false        ## off: you always run, and Shift dashes. on: you walk by default, hold Shift to sprint, and V dashes
@@ -41,17 +40,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var variable_jump := false      ## let go of jump early for a shorter hop
 @export var jump_cut := 0.55            ## with variable jump: how much upward speed you keep when you let go early (1 = no effect)
 
-@export_group("Slide")
-@export var slide_boost := 5.0   ## extra speed (m/s) you get when a slide starts
-@export var slide_boost_cooldown := 0.8   ## seconds before another slide can give the boost again
-@export var slide_friction := 3.0   ## how quickly a slide slows down on flat ground (lower = longer slides)
-@export var slide_steer := 2.5   ## how much you can steer while sliding
-@export var slope_accel := 30.0   ## how much a downhill slope speeds up your slide
-@export var slide_end_speed := 3.0   ## a slide ends when you slow below this speed (m/s)
-@export var slide_jump_bonus := 1.5   ## extra speed (m/s) for jumping out of a slide
-@export_group("Crouch")
-@export var crouch_enabled := true      ## the crouch key crouches when you're slow (when fast it slides, in the air it slams)
-@export var crouch_speed := 3.5        ## how fast you move while crouched, in m/s (keep it below the slide start speed)
 
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
@@ -96,6 +84,7 @@ var mantle: Mantle
 var wallrun: Wallrun
 var air_jump: AirJump
 var double_jump: DoubleJump
+var slide: Slide
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
@@ -110,8 +99,16 @@ var controls_locked := false:
 @onready var land_dust: CPUParticles3D = $LandDust
 
 # Read-only state for camera / gun / HUD
-var sliding := false
-var crouching := false     ## low and slow (Ctrl/C held while slow, or stuck under something)
+var sliding: bool:   ## (the slide ability's; bosses and friends' stand-ins read it here)
+	get:
+		return slide != null and slide.sliding
+	set(v):
+		slide.sliding = v
+var crouching: bool:   ## low and slow (Ctrl/C held while slow, or stuck under something)
+	get:
+		return slide != null and slide.crouching
+	set(v):
+		slide.crouching = v
 var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var sprinting := false
@@ -130,7 +127,6 @@ signal double_jumped
 signal mantled                 ## grabbed a ledge and started climbing
 signal wallran(speed: float)     ## started a wallrun (recording)
 var _jump_rising := false   ## in a jump that can still be cut short
-var _slide_boost_cd := 0.0
 var _was_on_floor := false
 var _air_vy := 0.0
 var _ground_time := 0.0
@@ -177,6 +173,7 @@ func _ready() -> void:
 	wallrun = abilities.get_ability(&"wallrun") as Wallrun
 	air_jump = abilities.get_ability(&"air_jump") as AirJump
 	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
+	slide = abilities.get_ability(&"slide") as Slide
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -304,7 +301,6 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 		elif variable_jump and not Input.is_action_pressed("jump"):
 			velocity.y *= jump_cut
 			_jump_rising = false
-	_slide_boost_cd = maxf(_slide_boost_cd - delta, 0.0)
 	_since_hurt += delta
 	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		health = minf(health + regen_rate * delta, max_health)
@@ -319,27 +315,11 @@ func is_using_item() -> bool:
 
 
 func _move(delta: float, on_floor: bool, hvel: Vector3, wish: Vector3) -> Vector3:
-	# Ctrl/C: fast = slide, slow = crouch (hold). A slide that ends while held = crouched.
-	# Low (slide or crouch) you stand up once it's released and there's room above you.
-	var held := Input.is_action_pressed("slide")
-	if on_floor and not sliding and held and hvel.length() > slide_min_speed:
-		crouching = false
-		hvel = _start_slide(hvel)
-	if sliding and (not held or (on_floor and hvel.length() < slide_end_speed)):
-		end_slide()
-	if on_floor and not sliding and not crouching and held and crouch_enabled:
-		crouching = true
-		_set_height(slide_height)
-	if crouching and not (held and crouch_enabled):
-		_try_stand()
-
-	abilities.before_move(on_floor)   # (finds the wall you might run on or kick off)
+	hvel = abilities.before_move(on_floor, hvel)   # (the slide key, then the wall you might run on)
 
 	if on_floor:
-		if crouching:   # also: stuck low under something after a slide (was frozen: a slide only steers)
-			hvel = hvel.move_toward(wish * crouch_speed, ground_accel * delta)
-		else:
-			hvel = _slide_move(delta, hvel, wish) if sliding else _ground_move(delta, hvel, wish)
+		var took: Variant = abilities.ground(delta, hvel, wish)   # (sliding, crouched)
+		hvel = took if took != null else _ground_move(delta, hvel, wish)
 	else:
 		hvel = _air_move(delta, hvel, wish)
 
@@ -353,16 +333,6 @@ func _ground_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 		# bunny-hop grace: no speed loss right after landing
 		accel = overspeed_decel if _ground_time > bhop_grace else 0.0
 	return hvel.move_toward(wish * top, accel * delta)
-
-
-func _slide_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
-	hvel = hvel.move_toward(Vector3.ZERO, slide_friction * delta)
-	var n := get_floor_normal()
-	hvel += Vector3(n.x, 0.0, n.z) * slope_accel * delta
-	if wish != Vector3.ZERO:
-		var spd := hvel.length()
-		hvel = (hvel + wish * slide_steer * spd * delta).limit_length(spd)
-	return hvel
 
 
 func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
@@ -390,13 +360,7 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		jumped.emit()
 		_coyote = 0.0
-		abilities.jumped_off_ground()   # (that was your saved jump)
-		if crouching:
-			_try_stand()   # jumping stands you up (if there's room)
-		if sliding:
-			_force_stand()
-			if hvel.length_squared() > 0.01:
-				hvel += hvel.normalized() * slide_jump_bonus
+		hvel = abilities.jumped_off_ground(hvel)   # (spends the saved jump; stands you up out of a slide or crouch)
 	elif own != null:
 		hvel = own
 	return hvel
@@ -413,44 +377,13 @@ func _on_land() -> void:
 	landed.emit(fall)
 
 
-func _start_slide(hvel: Vector3) -> Vector3:
-	sliding = true
-	_set_height(slide_height)
-	if _slide_boost_cd <= 0.0 and hvel.length_squared() > 0.01:
-		_slide_boost_cd = slide_boost_cooldown
-		camera.punch_fov(3.0)
-		return hvel + hvel.normalized() * slide_boost
-	return hvel
-
-
-## End a slide (released, too slow, launched, hooked): you stay low as crouched and
-## stand up when Ctrl/C is up and there's room (never with the short collider stuck on).
-func end_slide() -> void:
-	if sliding:
-		sliding = false
-		crouching = true
-
-
+## Low: sliding or crouched (shorter collider, eyes down, no sprinting).
 func is_low() -> bool:
-	return sliding or crouching
+	return slide != null and slide.is_low()
 
 
-func _try_stand() -> void:
-	if not sliding and not crouching:
-		return
-	# Don't stand up into a ceiling.
-	if test_move(global_transform, Vector3.UP * (stand_height - slide_height)):
-		return
-	_force_stand()
-
-
-func _force_stand() -> void:
-	sliding = false
-	crouching = false
-	_set_height(stand_height)
-
-
-func _set_height(h: float) -> void:
+## Your collider's height (a slide or crouch sets it low, standing up sets it back).
+func set_height(h: float) -> void:
 	_shape.height = h
 	collider.position.y = h * 0.5
 
@@ -522,7 +455,7 @@ func launch(v: Vector3) -> void:
 	velocity = v
 	_launch_t = 0.15
 	abilities.cancel_all()   # (a slam or a dash ends)
-	end_slide()
+	slide.end_slide()
 
 
 # ---------------------------------------------------------------- API

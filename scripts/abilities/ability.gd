@@ -66,9 +66,15 @@ func fall(_delta: float, hvel: Vector3) -> Vector3:
 	return hvel
 
 
-## Right before ordinary moving (each step it isn't taken over): look around (walls...).
-func before_move(_on_floor: bool) -> void:
-	pass
+## Right before ordinary moving (each step it isn't taken over): keys that change your
+## body (the slide key), looking around (walls...). Returns your flat velocity (changed or not).
+func before_move(_on_floor: bool, hvel: Vector3) -> Vector3:
+	return hvel
+
+
+## On the ground, instead of running: your new flat velocity, or null to leave it be.
+func ground(_delta: float, _hvel: Vector3, _wish: Vector3) -> Variant:
+	return null
 
 
 ## In the air, instead of air control: your new flat velocity, or null to leave it be.
@@ -83,9 +89,9 @@ func jump(_hvel: Vector3, _wish: Vector3) -> Variant:
 	return null
 
 
-## You jumped off the ground (or within coyote time).
-func jumped_off_ground() -> void:
-	pass
+## You jumped off the ground (or within coyote time). Returns your flat velocity.
+func jumped_off_ground(hvel: Vector3) -> Vector3:
+	return hvel
 
 
 ## Your air jumps come back (an updraft, the rope).

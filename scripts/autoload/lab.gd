@@ -690,6 +690,16 @@ const MOVED := {
 	"Player/double_jump": "Double jump/double_jump",
 	"Player/double_jump_velocity": "Double jump/double_jump_velocity",
 	"Player/double_jump_steer": "Double jump/double_jump_steer",
+	"Player/slide_min_speed": "Slide/slide_min_speed",
+	"Player/slide_boost": "Slide/slide_boost",
+	"Player/slide_boost_cooldown": "Slide/slide_boost_cooldown",
+	"Player/slide_friction": "Slide/slide_friction",
+	"Player/slide_steer": "Slide/slide_steer",
+	"Player/slope_accel": "Slide/slope_accel",
+	"Player/slide_end_speed": "Slide/slide_end_speed",
+	"Player/slide_jump_bonus": "Slide/slide_jump_bonus",
+	"Player/crouch_enabled": "Slide/crouch_enabled",
+	"Player/crouch_speed": "Slide/crouch_speed",
 }
 
 

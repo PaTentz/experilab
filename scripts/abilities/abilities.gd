@@ -3,12 +3,15 @@ extends Node
 ## Your moves (Ability), built from KINDS, run inside the player's physics step: the player
 ## calls each phase below at its place, and this asks every move in KINDS order.
 
-## Every move, in order (also the order they're asked in, and the number online: both games
-## run the same build). Add new ones at the END.
+## Every move, in the order they're asked (online they're known by id, so the order is free).
+## The order matters where moves meet: the slide key changes your height before the wall
+## probe; jumps go wall kick, then saved jump, then double jump. A new move: put it where its
+## hooks belong (usually the end).
 const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/slam.gd"),
 	preload("res://scripts/abilities/dash.gd"),
 	preload("res://scripts/abilities/mantle.gd"),
+	preload("res://scripts/abilities/slide.gd"),
 	preload("res://scripts/abilities/wallrun.gd"),
 	preload("res://scripts/abilities/air_jump.gd"),
 	preload("res://scripts/abilities/double_jump.gd"),
@@ -73,9 +76,19 @@ func faller() -> Ability:
 	return null
 
 
-func before_move(on_floor: bool) -> void:
+func before_move(on_floor: bool, hvel: Vector3) -> Vector3:
 	for a in _list:
-		a.before_move(on_floor)
+		hvel = a.before_move(on_floor, hvel)
+	return hvel
+
+
+## The first move that takes over ground movement this step (its flat velocity), or null.
+func ground(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
+	for a in _list:
+		var v: Variant = a.ground(delta, hvel, wish)
+		if v != null:
+			return v
+	return null
 
 
 ## The first move that takes over air control this step (its flat velocity), or null.
@@ -96,9 +109,10 @@ func jump(hvel: Vector3, wish: Vector3) -> Variant:
 	return null
 
 
-func jumped_off_ground() -> void:
+func jumped_off_ground(hvel: Vector3) -> Vector3:
 	for a in _list:
-		a.jumped_off_ground()
+		hvel = a.jumped_off_ground(hvel)
+	return hvel
 
 
 func refill_air() -> void:

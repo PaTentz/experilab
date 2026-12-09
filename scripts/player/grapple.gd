@@ -352,7 +352,7 @@ func _attach() -> void:
 	if _player.sliding and slide_hook > 1.0:   # out of a slide: the ground speed carries into the swing
 		_player.velocity.x *= slide_hook
 		_player.velocity.z *= slide_hook
-	_player.end_slide()
+	_player.slide.end_slide()
 	_player.camera.punch_fov(6.0)
 	_player.camera.add_trauma(0.15)
 	_snap_t = 0.0
