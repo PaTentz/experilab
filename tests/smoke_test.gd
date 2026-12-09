@@ -5102,6 +5102,8 @@ func _pique_pathfinding(boss, player) -> void:
 # Performance budgets: costs that once crept in unnoticed (the Lab rebuilding ~630 rows on
 # every load cost 1-2 s a load). Headless timings, limits ~4-6x today's (2026-12-07: load
 # frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
+# The load frame is never seen: Transition keeps the screen black ("loading…") until frames
+# run smoothly. Its budget only catches a load getting much slower (a longer loading screen).
 const BUDGET_LOAD_FRAME_MS := 600.0   ## worst single frame while VERTIGO (the biggest level) loads (2026-12-09: ~280 ms; CIRCUIT was ~70)
 const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
