@@ -116,6 +116,7 @@ var _shot_kinds := PackedByteArray()   ## each ray's end: 0 nothing, 1 the world
 var _shot_boosted := false
 var events_shown := 0          ## friends' moves drawn here (tests)
 var items_shown := 0   ## (tests) friends' item effects played here (their throws, blasts...)
+var blocks_seen := 0   ## (tests) friends' guard blocks and breaks played here
 var abilities_shown := 0   ## (tests) friends' moves played here (Ability.show_remote)
 var hits_taken := 0            ## hits from friends taken here (tests)
 var hit_numbers := 0          ## numbers shown for your hits on friends (tests)
@@ -1369,6 +1370,11 @@ func _bind_player() -> void:
 			_shot_ends.append(to))
 	if p.sword != null:
 		p.sword.swung.connect(func(step: int, power: float) -> void: send_event("swing", [step, power]))
+		p.sword.block_landed.connect(func(kind: String, _left: float) -> void: send_event("block", [kind]))   # (the shooter hears they hit a guard)
+		p.sword.blocked.connect(func(perfect: bool) -> void:
+			if perfect:
+				send_event("block", ["perfect"]))
+		p.sword.guard_broken.connect(func() -> void: send_event("guard_break", []))
 	if p.melee != null:
 		p.melee.punched.connect(func() -> void: send_event("punch", []))
 	if p.items != null:   # every item: what it wants friends to see (Item.net_event -> its show_remote there)
@@ -1448,6 +1454,16 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"punch":
 			r.act("punch")
 			Sfx.play("punch", at)
+		"block":   # [shot / cut / heavy / perfect]: their guard took a hit: its sound and a spark on the blade
+			var what := String(args[0]) if args.size() >= 1 and args[0] is String else ""
+			if what in ["shot", "cut", "heavy", "perfect"]:
+				Sfx.play("parry" if what == "perfect" else "block_" + what, at)
+				Fx.impact(r.eye() + r.look() * 0.6 + Vector3.DOWN * 0.35, Color(1.0, 0.95, 0.6) if what == "perfect" else Color(0.6, 0.9, 1.0), 1.2 if what == "perfect" else 0.7)
+				blocks_seen += 1
+		"guard_break":   # their guard broke: the crack, and a burst of sparks
+			Sfx.play("guard_break", at)
+			Fx.impact(r.eye() + r.look() * 0.6 + Vector3.DOWN * 0.35, Color(1.0, 0.35, 0.2), 1.8)
+			blocks_seen += 1
 		"item":   # [item id, what, ...]: the item plays it (Item.show_remote)
 			if args.size() >= 2 and args[0] is String and args[1] is String:
 				Items.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)

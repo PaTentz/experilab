@@ -1582,6 +1582,16 @@ func _pvp_damage_checks() -> void:
 	var no_bonus = r.take_hit(rifle.damage, head_at)   # (a sword cut, a slam: no head bonus)
 	var on_players: bool = head_hit.crit and is_equal_approx(head_hit.damage, rifle.damage * rifle.head_mult) \
 		and not body_hit.crit and is_equal_approx(body_hit.damage, rifle.damage) and not no_bonus.crit and is_equal_approx(no_bonus.damage, rifle.damage)
+	# Their guard: a block, a perfect guard and a break play here (sound and sparks); junk doesn't.
+	net.remotes[5] = r
+	r.visible = true
+	var seen0: int = net.blocks_seen
+	for ev: Array in [["block", ["shot"]], ["block", ["perfect"]], ["guard_break", []], ["block", ["nonsense"]], ["block", [7]]]:
+		net._show_event(5, ev[0], ev[1])
+	var guard_shown: bool = net.blocks_seen - seen0 == 3
+	net.remotes.erase(5)
+	_check("pvp damage: a friend's guard blocking, perfect guards and breaking play on your screen (sound and sparks), so you know you hit a guard",
+		guard_shown, net.blocks_seen - seen0)
 	r.queue_free()
 	var dm = load("res://scenes/enemies/target.tscn").instantiate()
 	current_scene.add_child(dm)

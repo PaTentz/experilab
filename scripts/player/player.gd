@@ -512,6 +512,8 @@ func respawn(where: Variant = null) -> void:
 	abilities.reset_all()
 	if grapple != null:   # (a hook from before you died doesn't pull you back there)
 		grapple.release()
+	if sword != null:   # (a guard broken before you died is whole again)
+		sword.reset_guard()
 	if items != null:
 		items.refill_all()
 	global_transform = where if where is Transform3D else _spawn

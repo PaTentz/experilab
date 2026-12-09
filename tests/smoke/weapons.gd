@@ -401,6 +401,41 @@ func _sword_checks(player) -> void:
 	var refilled: bool = sw.meter > m0 + sw.guard_refill * 0.15
 	_check("guard meter: a hit bigger than what's left breaks it (the rest gets through), no guard or slash for a moment, then it comes back; lowered, it fills back up",
 		is_equal_approx(through, 30.0) and stays_down and no_slash and back_up and refilled, [through, stays_down, no_slash, back_up, m0, sw.meter])
+	# Shots bouncing off it use it up too; the one that breaks it plays the break (no block
+	# knock or block sound after it), and it and the rest get through.
+	sw.meter = sw.guard_meter
+	sw.force_guard = true
+	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	var eye: Vector3 = player.camera.global_position
+	var fwd: Vector3 = -player.camera.global_basis.z
+	var volley: Array = []
+	for k in 3:
+		var sp = load("res://scripts/enemies/projectile.gd").new()
+		sp.damage = 20.0
+		root.add_child(sp)
+		sp.global_position = eye + fwd * 1.5 + Vector3.RIGHT * (0.1 * k)
+		volley.append(sp)
+	sw.meter = 20.0
+	var after_break := [0]
+	var broke2 := [false]
+	var on_block2 := func(_kind: String, _left: float) -> void:
+		if broke2[0]:
+			after_break[0] += 1
+	sw.block_landed.connect(on_block2)
+	sw.guard_broken.connect(func() -> void: broke2[0] = true, CONNECT_ONE_SHOT)
+	sw._guard_shots()
+	sw.block_landed.disconnect(on_block2)
+	var bounced: int = volley.filter(func(p) -> bool: return p.is_parried).size()
+	_check("guard meter: bounced shots use it up; the one that breaks it plays the break (no block after it) and it and the rest get through",
+		broke2[0] and after_break[0] == 0 and sw._act_keys.size() == 4 and bounced == 1 and sw.guard_broken_now(), [broke2[0], after_break[0], sw._act_keys.size(), bounced])
+	for sp in volley:
+		sp.queue_free()
+	await _hitstop_over()
+	# Coming back (dying, a restart): the guard is whole again.
+	sw.force_guard = false
+	player.respawn()
+	await _frames(2)
+	_check("guard meter: coming back gives you a full, unbroken guard", is_equal_approx(sw.meter, sw.guard_meter) and not sw.guard_broken_now(), [sw.meter, sw._broken_t])
 	sw.meter = sw.guard_meter
 	sw.force_guard = false
 	await _frames(2)

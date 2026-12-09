@@ -306,6 +306,9 @@ func _bind() -> void:
 			_count("perfect_guards" if perfect else "blocks")
 			if perfect:
 				log_event("perfect_guard", {"shots": 0}))
+		sword.guard_broken.connect(func() -> void:
+			_count("guard_breaks")
+			log_event("guard_break", {}))
 	if _boss != null:
 		_boss.attack_started.connect(func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
 		_boss.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))

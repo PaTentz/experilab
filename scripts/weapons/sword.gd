@@ -919,6 +919,7 @@ func _guard_shots() -> void:
 	var n := 0
 	var perfect := guard_perfect()
 	var proj_from := Vector3.INF   # (where the last bounced shot came from: the blade turns to it)
+	var broke := false
 	for p: Node in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p as Projectile
 		if proj == null or proj.is_parried:
@@ -933,6 +934,7 @@ func _guard_shots() -> void:
 			var stop := proj.damage * clampf(guard_block, 0.0, 1.0)
 			if stop >= meter:   # this one breaks the guard: it (and the rest) get through
 				_break_guard()
+				broke = true
 				break
 			meter -= stop
 			_last_stop = maxf(_last_stop, stop)
@@ -941,7 +943,7 @@ func _guard_shots() -> void:
 	if n > 0:
 		if perfect:
 			_perfect_guard()
-		else:
+		elif not broke:   # (a break plays its own knock-away)
 			player.camera.add_trauma(0.12)
 			_guard_knock(_last_stop, (proj_from - eye) if proj_from != Vector3.INF else Vector3.ZERO)
 			block_landed.emit("heavy" if _last_stop >= guard_heavy * guard_block else "shot", meter_left())
@@ -984,6 +986,13 @@ func _block_kind(amount: float, source: String) -> String:
 ## How full the guard meter is (0..1).
 func meter_left() -> float:
 	return clampf(meter / maxf(guard_meter, 0.01), 0.0, 1.0)
+
+
+## Back to a full, unbroken guard (you came back: respawn).
+func reset_guard() -> void:
+	meter = guard_meter
+	_broken_t = 0.0
+	_pose_i = 0
 
 
 ## A broken guard: knocked aside (true for a moment: guard_break_time).

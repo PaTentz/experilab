@@ -1429,6 +1429,11 @@ func _arcade_checks() -> void:
 	w.earn(7)   # (a kill online pays you while you play: the machine mustn't overwrite it)
 	await _press(KEY_SPACE)
 	spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900)
+	var tries := 0
+	while cab.wallet.lost < 1 and tries < 6:   # (both spins free spins, won by the first: spin on until one is a real bet)
+		tries += 1
+		await _press(KEY_SPACE)
+		spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 + tries and not g.get("busy"), 900)
 	var drawing: bool = cab.viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS   # (a frozen screen with the game running under it: the bug a friend build shipped with)
 	var books: bool = w.coins == before - cab.wallet.lost + cab.wallet.won + 7 and cab.wallet.lost >= 1   # (>= 1: a spin can win a free spin, which bets nothing)
 	_check("arcade: a spin's bet leaves your wallet and wins come back (coins earned meanwhile are kept), the screen draws every frame; Esc and F1 don't reach the pause menu or the Lab",
