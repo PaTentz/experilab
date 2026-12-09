@@ -13,6 +13,7 @@ extends CanvasLayer
 @export var loading_text := true                           ## shows "loading…" in the corner while the screen is black
 @export var color := Color(0.03, 0.02, 0.06)   ## the colour of the fade
 
+signal started   ## leaving this scene (the music fades out)
 signal swapped   ## the new scene is in (still black)
 signal finished  ## faded back in
 
@@ -58,6 +59,7 @@ func busy() -> bool:
 ## Load this scene (res:// path), or reload the current one with "".
 func go(path: String = "") -> void:
 	_pull_lab_tuning()
+	started.emit()
 	_target = path
 	if busy():
 		return   # already on the way: the newest target wins

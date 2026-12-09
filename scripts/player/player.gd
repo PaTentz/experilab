@@ -13,6 +13,7 @@ signal slammed(fall_speed: float)
 signal hit_confirmed(result: HitResult)
 signal hurt(amount: float)
 signal died
+signal respawned               ## back at the start after dying (or a friend got you up, online)
 signal dodged                  ## a hit passed through dash i-frames
 signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 
@@ -508,3 +509,4 @@ func respawn() -> void:
 	global_transform = _spawn
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()   # teleport, don't smear
+	respawned.emit()

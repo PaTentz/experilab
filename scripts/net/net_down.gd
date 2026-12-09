@@ -77,6 +77,7 @@ func get_up(p: Player, share := BACK_HEALTH) -> void:
 		return
 	p.process_mode = Node.PROCESS_MODE_INHERIT
 	p.health = maxf(p.health, p.max_health * share)
+	p.respawned.emit()   # (back in it: the music comes back up)
 	var was := p.invulnerable
 	p.invulnerable = true   # a moment to get your bearings
 	var ref: WeakRef = weakref(p)   # (the scene may change before the timer ends)

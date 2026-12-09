@@ -818,6 +818,9 @@ func _initialize() -> void:
 	if _want("sound_lab"):
 		_sound_lab_checks()
 		_lap("sound_lab")
+	if _want("music"):
+		_music_checks()
+		_lap("music")
 	if _want("look"):
 		await _look_checks()
 		_lap("look")

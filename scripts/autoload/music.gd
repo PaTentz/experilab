@@ -1,0 +1,105 @@
+extends Node
+## Autoload "Music": the game's music. One track plays wherever you are (VERTIGO, a boss's
+## arena); it lives above the scenes, so it carries across them and only does what this says:
+##   - you appear somewhere (the game starts, a door, a restart): the track starts from the
+##     beginning and fades in;
+##   - you leave (any scene change: a door, a restart, the menu): it fades out;
+##   - you die: it fades out; you're back (a respawn, or a friend gets you up): it fades in again.
+## A fight lost stays quiet until you appear somewhere new. Tuned in the Lab's "Music" section;
+## the pause menu's music slider and sound box scale / silence it (Settings).
+## Later: a track per place (`track`), set by whoever builds that place.
+
+const WORLD_THEME := preload("res://assets/Experilab-World-theme.wav")
+
+@export var enabled := true                               ## music on (off: silent, everything else the same)
+@export_range(0.0, 1.5, 0.01) var volume := 0.45          ## how loud the music is next to the game's sounds. more: it carries the mood; less: it stays in the background
+@export_range(0.1, 10.0, 0.1) var fade_in := 2.5          ## seconds the music takes to come up when you appear or get back up. more: a slow swell; less: it's simply there
+@export_range(0.05, 5.0, 0.05) var fade_out := 1.0        ## seconds it takes to die away when you die or leave. more: a long tail; less: it cuts out
+
+var track: AudioStream = WORLD_THEME   ## what plays (a place may set its own; it starts at the next arrival)
+
+var level := 0.0          ## the fade right now (0 silent .. 1 full)
+var want := 0.0           ## where the fade is headed
+var _restart := false     ## once silent: start the track over and fade in (a new arrival)
+var _back := false        ## once silent: fade in again, same place in the track (back up after a death)
+var _bound: Node          ## the player being followed (a new one = you appeared somewhere)
+var _last_us := 0
+var player: AudioStreamPlayer
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # (fades go on in the pause menu and while loading)
+	player = AudioStreamPlayer.new()
+	player.name = "Track"
+	add_child(player)
+	Transition.started.connect(leave)
+	_last_us = Time.get_ticks_usec()
+
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var dt := minf((now - _last_us) / 1e6, 0.25)   # real time: slow-mo and pause don't stretch a fade (a loading freeze doesn't jump it)
+	_last_us = now
+	_bind()
+	step(dt)
+
+
+## Move the fades on by dt seconds (tests call this directly).
+func step(dt: float) -> void:
+	var rate := 1.0 / maxf(fade_in if want > level else fade_out, 0.01)
+	level = move_toward(level, want, dt * rate)
+	if level <= 0.0:
+		if _restart:
+			_restart = false
+			_back = false
+			player.stream = track
+			player.play()
+			want = 1.0
+		elif _back:
+			_back = false
+			want = 1.0
+	player.volume_db = linear_to_db(maxf(gain(), 0.0001))
+
+
+## How loud it plays right now (0..), everything counted: the fade, the Lab, the pause menu.
+func gain() -> float:
+	if not enabled or not Sfx.enabled:
+		return 0.0
+	return level * volume * float(Settings.get_value("music_volume"))
+
+
+## You appeared somewhere: the track from the top, fading in (after the old one has faded out).
+func arrive() -> void:
+	_restart = true
+	want = 0.0
+
+
+## You're leaving (a scene change): fade out.
+func leave() -> void:
+	_restart = false
+	_back = false
+	want = 0.0
+
+
+## You died: fade out.
+func died() -> void:
+	_back = false
+	want = 0.0
+
+
+## You're back up: fade in again once it has faded out (so a death is always heard as a dip).
+func back() -> void:
+	if not _restart:
+		_back = true
+
+
+func _bind() -> void:
+	if is_instance_valid(_bound):
+		return
+	var p := Players.local()
+	if p == null:
+		return
+	_bound = p
+	p.died.connect(died)
+	p.respawned.connect(back)
+	arrive()

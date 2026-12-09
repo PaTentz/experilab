@@ -162,6 +162,9 @@ func _run_checks(main, player) -> void:
 	var run2 = get_first_node_in_group("run")
 	_check("restart reloads into countdown", run2 != null and run2 != run and run2.state == 1
 		and root.get_node("Fx").world().get_child_count() == 0, run2.state if run2 else null)
+	var mu = root.get_node("Music")
+	_check("music: a restart (a scene change) is a new arrival: the track will start over", mu._bound == run2.get_parent().get_node("Player")
+		and (mu._restart or (mu.want == 1.0 and mu.player.playing)), [mu._bound, mu._restart, mu.want])
 
 	# Scene changes fade: to black, swap, wait for smooth frames, back in.
 	var tr = root.get_node("Transition")
@@ -271,6 +274,84 @@ func _telemetry_checks(tel) -> void:
 	tel.enabled = false
 	for f in DirAccess.get_files_at("user://test_runs"):
 		DirAccess.remove_absolute("user://test_runs/" + f)
+
+
+# Music: the world theme follows you: in when you appear, a dip on death, out when you leave.
+func _music_checks() -> void:
+	var mu = root.get_node("Music")
+	var settings = root.get_node("Settings")
+	var sfx = root.get_node("Sfx")
+	var player = current_scene.get_node("Player")
+	var fin: float = mu.fade_in
+	var fout: float = mu.fade_out
+	_check("music: follows this scene's player, the world theme loops (whole track)", mu._bound == player and mu.track == mu.WORLD_THEME
+		and mu.track.loop_mode == AudioStreamWAV.LOOP_FORWARD and absf(mu.track.get_length() - 60.0) < 0.1
+		and root.get_node("Lab")._sections.has("Music"), [mu._bound, mu.track.loop_mode, mu.track.get_length()])
+	# Appearing: silent first (an old track fades out), then the track from the top, fading in.
+	mu.level = 0.8
+	mu.want = 1.0
+	mu.arrive()
+	mu.step(fout * 0.5)
+	var tail: bool = absf(mu.level - 0.3) < 0.01   # (the old one still dying away)
+	mu.step(fout)
+	var from_top: bool = mu.player.playing and mu.player.stream == mu.track and mu.want == 1.0 and mu.level == 0.0
+	mu.step(fin * 0.5)
+	var half: float = mu.level
+	mu.step(fin)
+	_check("music: arriving fades the old out, starts the track over, fades in over fade_in", tail and from_top
+		and absf(half - 0.5) < 0.02 and mu.level == 1.0, [tail, from_top, half, mu.level])
+	# Loudness: Lab volume x pause menu music slider; the sound box and the Lab switch silence it.
+	var full: float = mu.gain()
+	settings.values["music_volume"] = 0.5
+	var halved: float = mu.gain()
+	settings.values["music_volume"] = 1.0
+	sfx.enabled = false
+	var sound_off: float = mu.gain()
+	sfx.enabled = true
+	mu.enabled = false
+	var music_off: float = mu.gain()
+	mu.enabled = true
+	_check("music: Lab volume x music slider; sound box off or music off = silent", is_equal_approx(full, mu.volume)
+		and is_equal_approx(halved, mu.volume * 0.5) and sound_off == 0.0 and music_off == 0.0, [full, halved, sound_off, music_off])
+	# Dying: a dip (all the way out, even with an instant respawn), then back in; the track goes on.
+	# (the real signals: a death here could end a run, so the music is told directly, its hookup checked)
+	var hooked: bool = player.died.is_connected(mu.died) and player.respawned.is_connected(mu.back)
+	var was_at: Transform3D = player.global_transform
+	var backs := [0]
+	var count := func() -> void: backs[0] += 1
+	player.respawned.connect(count)
+	player.respawn()   # (says so: respawned)
+	player.respawned.disconnect(count)
+	player.global_transform = was_at
+	mu.level = 1.0
+	mu.want = 1.0
+	mu._back = false
+	mu.died()
+	mu.back()   # (outside a fight you.re back at once)
+	mu.step(fout * 0.5)
+	var dipping: bool = mu.want == 0.0 and mu.level > 0.3 and mu.level < 0.7
+	mu.step(fout * 0.6)
+	var bottom: bool = mu.level == 0.0 and mu.want == 1.0
+	mu.step(fin + 0.1)
+	_check("music: death fades it out, the respawn brings it back in (same track, not restarted)", hooked and backs[0] == 1 and dipping and bottom
+		and mu.level == 1.0 and not mu._restart and mu.player.stream == mu.track, [hooked, backs[0], dipping, bottom, mu.level])
+	# A fight lost: out, and it stays out (until you appear somewhere new).
+	mu.died()
+	mu.step(fout + fin + 5.0)
+	var stays: bool = mu.level == 0.0 and mu.want == 0.0
+	# Online, a friend gets you up: back in.
+	var net = root.get_node("Net")
+	net.down.get_up(player, 1.0)
+	mu.step(0.01)
+	mu.step(fin + 0.1)
+	_check("music: a lost fight stays silent; got up online = back in", stays and mu.level == 1.0, [stays, mu.level])
+	# Leaving (a door, a restart: any scene change): out, and no coming back without an arrival.
+	var tr = root.get_node("Transition")
+	tr.started.emit()
+	mu.step(fout + fin + 5.0)
+	_check("music: leaving fades it out and it stays out", mu.level == 0.0 and mu.want == 0.0, [mu.level, mu.want])
+	mu.arrive()   # (as you were)
+	mu.step(fout + fin + 0.1)
 
 
 func _sound_lab_checks() -> void:

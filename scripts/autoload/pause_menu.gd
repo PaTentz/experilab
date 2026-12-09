@@ -387,6 +387,7 @@ func _build_settings(parent: Control) -> void:
 	_header("SOUND")
 	_check_row("sound", "sound")
 	_slider_row("volume", "volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
+	_slider_row("music", "music_volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
 	_settings_box.add_child(_spacer(6))
 	_set_hint = UiStyle.line("", 14, Color(0.3, 0.95, 1.0, 0.85))   # what the focused row does
 	_set_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -420,6 +421,7 @@ const SETTING_HINTS := {
 	"sky_detail": "how much of the sky is drawn. full: everything. light: no moving marble or clouds. plain: colours and the moon only. lower = a little faster.",
 	"sound": "all game sound on or off.",
 	"volume": "overall volume.",
+	"music_volume": "how loud the music is, on top of the overall volume. 0% = no music.",
 }
 
 
