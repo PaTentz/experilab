@@ -1,0 +1,921 @@
+extends "res://tests/smoke/base.gd"
+## Smoke test, part: The game's systems: the run, telemetry, sounds, look, pause, modes, codex, perf, saved tuning, names.
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+
+
+# Run loop: countdown -> fight (practice stuff parked) -> lose on death; win on boss kill; restart.
+func _run_checks(main, player) -> void:
+	var run = main.get_node("Run")
+	var boss = main.get_tree().get_first_node_in_group("boss")
+	boss.health.revive()
+	boss.phase = 1
+	boss.force_attack(&"idle")
+	_put(player, Vector3(0, 1, 34))
+	player.health = player.max_health
+	run.enabled = true
+	run.countdown = 0.6
+	run.start_warmup()
+	_check("run warmup", run.state == 1 and not player.respawn_on_death)
+	# The 3-2-1 is tension: you can only look around (no moving, jumping, shooting, swapping),
+	# and the boss doesn't attack yet. GO lets you go.
+	await _frames(1)
+	var hold_p: Vector3 = player.global_position
+	var hold_yaw: float = player.rotation.y
+	var go_lands := []   # a "landing" right at GO without a fall (you were standing all along)
+	var on_land := func(f: float) -> void:
+		if run.state == 2 and run.time < 0.3 and f < 0.5:
+			go_lands.append(f)
+	player.landed.connect(on_land)
+	player._was_on_floor = false   # (as a player freshly spawned into the fight: not stood anywhere yet, no fall)
+	player._air_vy = 0.0
+	for a: String in ["move_forward", "jump"]:   # (fire and the number keys need a captured mouse, which a headless run can't have: their parts are checked switched off instead)
+		Input.action_press(a)
+	await _frames(8)
+	player.turn(0.3, 0.0)   # what the mouse and the stick both turn you with
+	for a: String in ["move_forward", "jump"]:
+		Input.action_release(a)
+	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
+	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.items, player.items.get_item(&"explosive")].all(
+		func(n: Node) -> bool: return not n.can_process())
+	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off \
+		and not boss.active and not is_equal_approx(player.rotation.y, hold_yaw)
+	_check("run countdown: you can only look around (no moving, jumping, shooting, using); the boss doesn't attack yet", held_still,
+		[run.state, moved_h, player.global_position.y - hold_p.y, parts_off, boss.active, player.rotation.y - hold_yaw])
+	player.rotation.y = hold_yaw
+	# The 3-2-1: your shots and punches don't hurt the boss yet; after GO they do.
+	var b_hp0: float = boss.health.health
+	var p_was: Vector3 = player.global_position
+	var b_was: Vector3 = boss.global_position
+	for c in boss.get_children():   # (an earlier death check switched its hitbox off)
+		if c is CollisionShape3D:
+			c.disabled = false
+	boss.global_position = Vector3(0, 0, 24)   # (on the floor near the start: an earlier check may leave it elsewhere)
+	boss.velocity = Vector3.ZERO
+	_put(player, Vector3(0, 0.05, 33))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _frames(1)
+	player.gun.shoot()
+	player.melee.punch()
+	await _frames(3)
+	var cd_safe: bool = run.state == 1 and is_equal_approx(boss.health.health, b_hp0) and not load("res://scripts/combat/combat.gd").can_hurt(boss)
+	for i in 60:
+		if run.state == 2:
+			break
+		await physics_frame
+	await _frames(12)   # (the gun's fire rate)
+	player.gun.shoot()
+	await _frames(3)
+	_check("run countdown: hits during the 3-2-1 don't hurt the boss; after GO they do", cd_safe and boss.health.health < b_hp0, [cd_safe, b_hp0, boss.health.health])
+	boss.health.revive()
+	_put(player, p_was)
+	boss.global_position = b_was
+	run.stats.reset()   # (these test shots aren't the summary's)
+	run.stats.counting(true)
+	await _frames(20)
+	player.landed.disconnect(on_land)
+	_check("run fight starts: GO lets you go (no fake landing at GO)", run.state == 2 and boss.active and not player.controls_locked \
+		and player.gun.process_mode == Node.PROCESS_MODE_INHERIT and go_lands.is_empty(), [run.state, player.controls_locked, boss.active, go_lands])
+	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
+	await _frames(30)
+	_check("run clock ticks", run.time > 0.3, run.time)
+	# The kill counter sits under the run clock (and the best time), never on top of it.
+	var hud_c = main.get_node("UI/Hud")
+	var ui_c = main.get_node("UI/RunUI")
+	var kills_was: int = hud_c._kills
+	hud_c._kills = maxi(hud_c._kills, 1)
+	hud_c._update_kills()
+	var best_was: float = run.best
+	run.best = -1.0
+	await _frames(3)
+	var clock_only: float = hud_c.kills_label.position.y
+	var clock_used: float = ui_c.corner_used
+	run.best = 12.0
+	await _frames(3)
+	_check("hud: the kill counter moves under the run clock (and under the best time)", clock_used >= 22.0 and clock_only >= 18.0 + clock_used \
+		and ui_c.corner_used > clock_used and hud_c.kills_label.position.y >= 18.0 + ui_c.corner_used and hud_c.kills_label.visible,
+		[clock_used, clock_only, ui_c.corner_used, hud_c.kills_label.position.y])
+	run.best = best_was
+	hud_c._kills = kills_was
+	hud_c._update_kills()
+	# End-of-run summary numbers: count during the fight only.
+	var hr := HitResult.new()
+	hr.crit = true
+	player.gun.fired.emit()
+	player.gun.fired.emit()
+	player.gun.hit_confirmed.emit(hr)
+	player.take_hit(10.0, Vector3.FORWARD, "test poke")
+	player.take_hit(9999.0, Vector3.FORWARD, "test poke")
+	await _frames(2)
+	player.gun.fired.emit()   # after the end: not counted
+	var st = run.stats
+	_check("run summary: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
+		and st.hurt_sorted()[0][0] == "test poke" and st.hurt_sorted()[0][2] == 2, [st.shots, st.hits, st.crits, st.hurt])
+	var ui = main.get_node("UI/RunUI")
+	for i in 120:   # taller than any screen
+		st.hurt["filler %d" % i] = [1.0, 1]
+	st.moves["dashes"] = 3
+	# Sections start folded: only their titles, with how many rows they hide.
+	var start_rows: Array = ui.summary_rows()
+	var hurt_title: Array = start_rows.filter(func(r): return r[0] == "#" and r[2] == "what hurt you")
+	_check("run summary: sections start folded (titles only)", start_rows.all(func(r): return r[0] == "#") and hurt_title.size() == 1 \
+		and String(hurt_title[0][1]).begins_with("▸"), start_rows)
+	ui.toggle_section("what hurt you")   # a click on its title
+	# Opened, a long section scrolls (wheel), and stops at its end.
+	var smax: float = ui.summary_scroll_max(ui._summary_top())
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	ui._input(wheel)
+	var after_wheel: float = ui.summary_scroll()
+	ui.scroll_summary(99999.0)
+	_check("run summary: long lists scroll, and stop at the end", smax > 0.0 and after_wheel > 0.0 \
+		and is_equal_approx(ui.summary_scroll(), smax) and ui.summary_rows().size() > 120, [smax, after_wheel, ui.summary_scroll()])
+	ui.toggle_section("what hurt you")
+	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
+	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
+
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.respawn()
+	run._set_state(2)
+	boss.take_hit(99999.0, boss.global_position)
+	await _hitstop_over()
+	_check("boss kill wins the run", run.state == 3 and run.new_best, run.state)
+	var labt = root.get_node("Lab")
+	labt.set_value("HUD", "kill_counter", false)
+	var cosmetic_ok: bool = labt.tweaked().is_empty()
+	labt.set_value("Boss", "recover_time", 9.0)
+	var fight_tweak: bool = labt.tweaked() == ["Boss"]
+	labt.set_value("Boss", "recover_time", null)
+	labt.set_value("HUD", "kill_counter", null)
+	_check("best times: looks don't count as a tweak, boss changes do", cosmetic_ok and fight_tweak and labt.tweaked().is_empty(), labt.tweaked())
+	labt.set_value("HUD", "crosshair", false)   # dev switch: no crosshair at all (a look, not a fight tweak)
+	var hud_x = get_first_node_in_group("hud")
+	hud_x.queue_redraw()
+	await process_frame
+	_check("hud: crosshair switch hides it, doesn't count as a tweak", not hud_x.crosshair and labt.tweaked().is_empty(), labt.tweaked())
+	labt.set_value("HUD", "crosshair", null)
+
+	run.restart()
+	await _frames(5)
+	var run2 = get_first_node_in_group("run")
+	_check("restart reloads into countdown", run2 != null and run2 != run and run2.state == 1
+		and root.get_node("Fx").world().get_child_count() == 0, run2.state if run2 else null)
+
+	# Scene changes fade: to black, swap, wait for smooth frames, back in.
+	var tr = root.get_node("Transition")
+	tr.force_fades = true
+	tr.fade_out = 0.05   # short, to keep the test fast
+	tr.fade_in = 0.05
+	tr.max_wait = 0.2
+	var swaps := [0]
+	var count_swap := func() -> void: swaps[0] += 1
+	tr.swapped.connect(count_swap)
+	tr.reload()
+	await _frames(1)
+	var still_old: bool = get_first_node_in_group("run") == run2 and tr.busy()
+	tr.reload()   # a second request while fading doesn't start another fade
+	var started_ms := Time.get_ticks_msec()
+	while tr.busy() and Time.get_ticks_msec() - started_ms < 3000:
+		await process_frame
+	var run_faded = get_first_node_in_group("run")
+	_check("transition: old scene fades out, swaps once, fades back in", still_old and swaps[0] == 1 and not tr.busy()
+		and run_faded != null and run_faded != run2 and not tr.visible, [still_old, swaps[0], tr.phase, Time.get_ticks_msec() - started_ms])
+	tr.swapped.disconnect(count_swap)
+	tr.force_fades = false
+	tr.fade_out = 0.15
+	tr.fade_in = 0.25
+	tr.max_wait = 2.0
+	run2 = run_faded
+
+	# Play mode (Lab PLAY menu): arena = no boss, practice stuff stays; back to boss run.
+	var lab = root.get_node("Lab")
+	lab._set_open(true)   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)
+	lab.set_value("Lab", "play_mode", 1)
+	await _frames(5)
+	var run3 = get_first_node_in_group("run")
+	_check("arena mode: no boss, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
+		and get_nodes_in_group("boss").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1 and not lab.is_open and not paused)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)
+	var run4 = get_first_node_in_group("run")
+	_check("back to boss run", run4 != run3 and run4.mode == 0 and run4.state == 1 and get_nodes_in_group("boss").size() == 1
+		and lab._overrides.is_empty(), [run4.mode, run4.state])
+
+
+# Run recorder: the run above must be readable from its file afterwards.
+func _telemetry_checks(tel) -> void:
+	tel.enabled = true   # the scene reloads above re-applied the Lab default (off in tests)
+	tel.mark("test")
+	await _frames(2)
+	tel._file.flush()
+	var text: String = FileAccess.get_file_as_string(tel.path)
+	var kinds := {}
+	var hurt_src := ""
+	for line in text.split("
+", false):
+		var e = JSON.parse_string(line)
+		kinds[e["ev"]] = true
+		if e["ev"] == "hurt":
+			hurt_src = e["src"]
+	_check("recorder logs the run", kinds.has("session") and kinds.has("run_start") and kinds.has("run_end") and kinds.has("s") and kinds.has("died") and kinds.has("mark"), kinds.keys())
+	_check("recorder knows what hurt you", hurt_src != "", hurt_src)
+	# Hitches say what just happened: shots, swaps, spawns, first-time scenes.
+	await process_frame
+	tel._count("shots")
+	tel._count("gun_dmg", 20.0)
+	tel._note("swap_shotgun")
+	var probe := Node.new()
+	root.add_child(probe)
+	var ctx: Dictionary = tel._hitch_context(120)
+	probe.queue_free()
+	var before: Dictionary = ctx.get("before", {})
+	_check("hitch report: what happened just before", ctx["ms"] == 120 and before.get("shots") == 1 and before.has("swap_shotgun")
+		and not before.has("gun_dmg") and int(ctx["spawned"]) >= 1, ctx)
+	# Guns: one "gun" event per burst (a different gun or a pause ends it), damage per weapon.
+	tel._burst = {}
+	var bu: Dictionary = tel._burst_for(1)
+	bu["shots"] += 2
+	bu["hits"] += 12
+	bu["dmg"] += 300.0
+	bu["dist"].append_array([2.0, 3.0, 9.0])
+	var sg_dmg := float(tel._run_stats.get("dmg_shotgun", 0.0))
+	tel._burst_for(0)
+	_check("recorder: one event per gun burst, damage per weapon", float(tel._run_stats.get("dmg_shotgun", 0.0)) - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
+	tel._burst = {}
+	# Errors on a friend's PC land in the recording: where, what, how often. One error firing
+	# every frame is written 3 times, then only counted (totals at the end of the session).
+	# (Fed straight to the logger: a real push_error would trip this runner's error check.)
+	var el = load("res://scripts/game/error_log.gd").new()
+	tel.errors = el
+	for i in 5:
+		el._log_error("_tick", "res://scripts/x.gd", 12, "", "boom every frame", false, 2, [])
+	el._log_error("", "core/thing.cpp", 40, "Condition \"p.d == 0\" is true.", "", false, 0, [])
+	tel._write_errors()
+	tel._close()
+	var etext: String = FileAccess.get_file_as_string(tel.path)
+	var boom := 0
+	var engine_err := false
+	var counted := 0
+	for line in etext.split("\n", false):
+		var e = JSON.parse_string(line)
+		if e["ev"] == "error" and e["msg"] == "boom every frame":
+			boom += 1
+		elif e["ev"] == "error" and String(e["msg"]).contains("p.d == 0") and e["kind"] == "error" and String(e["where"]).begins_with("core/thing.cpp:40"):
+			engine_err = true
+		elif e["ev"] == "error_counts":
+			counted = int(e["counts"].get("script|res://scripts/x.gd:12 @ _tick|boom every frame", 0))
+	tel.errors = null
+	_check("recorder: errors go in the recording (script + engine), repeats written 3x then counted", boom == 3 and engine_err and counted == 5, [boom, engine_err, counted])
+	tel.enabled = false
+	for f in DirAccess.get_files_at("user://test_runs"):
+		DirAccess.remove_absolute("user://test_runs/" + f)
+
+
+func _sound_lab_checks() -> void:
+	var lab = root.get_node("Lab")
+	var sfx = root.get_node("Sfx")
+	var names := []
+	for info in lab._sections["Sound"]["props"]:
+		names.append(String(info["name"]))
+	_check("sound tab: per-sound rows", names.has("shot_vol") and names.has("crack_pitch"), names.size())
+	_check("sound tab: no engine group header", not names.has("Editor Description"))
+	lab.set_value("Sound", "shot_vol", 0.0)
+	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
+	lab.set_value("Sound", "shot_vol", null)
+	_check("sound tab: reset restores 1.0", is_equal_approx(float(sfx.get("shot_vol")), 1.0))
+	_check("lab: tab buttons match tabs", lab._tab_buttons.get_child_count() == lab._tabs.get_tab_count())
+	var groups := func(section: String) -> Array:
+		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
+	var bg: Array = groups.call("Boss")
+	_check("lab regroup: small tabs shared, practice + boss basics first, hook + per-boss sound groups",
+		lab._tab_sections.get("Game", []).has("Run") and lab._tab_sections["Game"].has("Lab")
+		and not lab._tab_sections.has("Run") and bg.slice(0, 4) == ["Practice", "Body", "Rhythm", "Stun"]
+		and groups.call("Grapple").slice(0, 3) == ["Hook", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
+		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 5), groups.call("Grapple").slice(0, 3)])
+
+	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
+	lab.search("air jump")
+	var shown: bool = lab._search_view.visible and not lab._tabs.visible and lab._search_rows.has("Air jump/saved_air_jump")
+	lab.set_value("Air jump", "saved_air_jump", false)
+	var lbl: Label = lab._search_rows["Air jump/saved_air_jump"]["label"] if shown else null
+	var marked: bool = lbl != null and lbl.get_theme_color("font_color").g < 0.8   # orange = changed
+	lab.set_value("Air jump", "saved_air_jump", null)
+	var none: bool = lab.search_matches("zzzq").is_empty() and lab.search_matches("hook range").size() >= 1
+	lab.search("")
+	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab._tabs.visible and not lab._search_view.visible,
+		[shown, marked, none])
+
+	# A/B: A keeps the tuning you had, B is a copy you change; F2 flips; the Lab's own settings stay out.
+	var hud: Object = lab._sections["HUD"]["objects"][0]
+	var mode_before: int = lab.effective_play_mode()
+	var f2 := InputEventKey.new()
+	f2.keycode = KEY_F2
+	f2.pressed = true
+	lab._input(f2)   # in-game F2 with no A/B running: nothing happens
+	var no_surprise: bool = lab.ab_slot() == ""
+	lab.ab_swap()
+	var on_b: bool = lab.ab_slot() == "b" and lab._ab_tag.visible
+	lab.set_value("HUD", "damage_marker_width", 11.0)
+	lab.ab_swap()
+	var w_a := float(hud.get("damage_marker_width"))
+	lab.ab_swap()
+	var w_b := float(hud.get("damage_marker_width"))
+	lab.ab_stop()
+	var kept := float(hud.get("damage_marker_width"))
+	lab.set_value("HUD", "damage_marker_width", null)
+	_check("lab A/B: F2 flips between A and B, stop keeps the one you're on, stray F2 starts nothing", no_surprise and on_b and w_a == 5.0 and w_b == 11.0 and kept == 11.0
+		and lab.ab_slot() == "" and not lab._ab_tag.visible and lab.effective_play_mode() == mode_before, [on_b, w_a, w_b, kept])
+	# Pause menu settings scale the tuning (never replace it); Esc on the settings page goes back.
+	var st = root.get_node("Settings")
+	var pl = get_first_node_in_group("player")
+	st.set_value("mouse_sensitivity", 2.0)
+	st.set_value("ads_sensitivity", 0.5)
+	st.set_value("field_of_view", 110.0)
+	st.set_value("invert_y", true)
+	st.set_value("volume", 0.5)
+	st.set_value("fullscreen", true)
+	var full_flip: bool = st.wants_fullscreen()
+	lab.set_value("Engine", "fullscreen", true)   # the Lab twin says fullscreen: the setting flips it back
+	full_flip = full_flip and not st.wants_fullscreen()
+	lab.set_value("Engine", "fullscreen", null)
+	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.ads_sensitivity_scale, 0.5) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y_setting \
+		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5)) and full_flip
+	st.reset()
+	lab._ensure_tabs(true)   # the twins show once the panel is built
+	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.ads_sensitivity_scale, 1.0) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y_setting \
+		and not st.wants_fullscreen() and lab._rows.has("Engine/fullscreen")
+	# Every Settings item has its Lab twin (the tuning it scales or flips).
+	for k in ["mouse_sensitivity", "ads_sensitivity", "invert_y"]:
+		back_to_default = back_to_default and lab._rows.has("Player/" + k)
+	back_to_default = back_to_default and lab._rows.has("Camera/base_fov") and lab._rows.has("Sound/enabled") and lab._rows.has("Sound/volume")
+	var pause = root.get_node("Pause")
+	pause.set_open(true)
+	pause.show_settings(true)
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	pause._unhandled_input(esc)
+	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
+	pause.set_open(false)
+	_check("settings: sensitivity, aim sensitivity, fov, invert, fullscreen, volume apply and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
+		[applied, back_to_default, esc_back])
+	# Defaults a new player gets: sound on at volume 0.2; fullscreen in the exported game only
+	# (dev runs from the editor stay windowed).
+	var sfx_d = root.get_node("Sfx")
+	var defaults_ok: bool = bool(sfx_d.get_script().get_property_default_value("enabled")) and st.default_of("sound") == true \
+		and is_equal_approx(float(st.default_of("volume")), 0.2) and st.default_of("fullscreen") == OS.has_feature("template")
+	_check("settings defaults: sound on, volume 0.2, fullscreen only in the exported game", defaults_ok,
+		[sfx_d.get_script().get_property_default_value("enabled"), st.default_of("sound"), st.default_of("volume"), st.default_of("fullscreen")])
+	# The exported game drops the godot_ai editor bridge (nothing to talk to).
+	var had_helper: bool = root.get_node_or_null("_mcp_game_helper") != null
+	lab._drop_dev_helpers()
+	await _frames(1)
+	_check("exported game: the editor bridge autoload gets removed", root.get_node_or_null("_mcp_game_helper") == null, had_helper)
+	# Main menu: the game opens on it; only VERTIGO (PLAY, focused: Enter plays it), online
+	# Join/Host greyed out until built, Settings, Quit: nothing else. Esc does nothing there; its Settings button opens just the settings page, Back returns.
+	var game_scene := current_scene
+	var lab_mode = lab.get("scene_mode")
+	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
+	root.add_child(menu)
+	current_scene = menu
+	menu.dry_run = true
+	await _frames(2)
+	var preloads: bool = ResourceLoader.load_threaded_get_status(menu.GAME) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE   # game scene loads behind the menu
+	var opens_on_menu: bool = ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn" \
+		and ProjectSettings.get_setting("application/config/name") == "EXPERILAB"
+	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	var only_vertigo: bool = buttons == ["PLAY", "Join game", "Host game", "Settings", "Quit"] and pause.in_menu() \
+		and menu.play_button.has_focus() and menu.join_button.disabled == (root.get_node("Net").host_address == "") and not menu.host_button.disabled
+	lab.set_value("Lab", "play_mode", 3)   # a boss picked in the Lab before
+	menu.play_button.pressed.emit()
+	var picked: bool = lab.effective_play_mode() == 7
+	pause._unhandled_input(esc)
+	var esc_ignored: bool = not pause.is_open
+	menu._open_settings()
+	var menu_settings: bool = pause.is_open and pause._settings_box.visible
+	pause._unhandled_input(esc)   # Esc on that page = Back = straight to the menu
+	var menu_back: bool = not pause.is_open and not paused
+	current_scene = game_scene
+	menu.queue_free()
+	lab.set_value("Lab", "play_mode", null)
+	lab.set("scene_mode", lab_mode)
+	_check("main menu: opens first, only PLAY (VERTIGO, focused, wins over a Lab pick) + Join (greyed out without a host address) / Host + Settings + Quit, esc ignored, settings + back, game scene preloads",
+		opens_on_menu and only_vertigo and picked and esc_ignored and menu_settings and menu_back and preloads,
+		[opens_on_menu, buttons, picked, esc_ignored, menu_settings, menu_back, preloads])
+	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
+	var tel = root.get_node("Telemetry")
+	tel.open_note()
+	var froze: bool = paused and tel.note_open()
+	tel.submit_note("  grab came out of nowhere ")
+	var saved: bool = tel.last_note == "grab came out of nowhere" and not paused and not tel.note_open()
+	tel.open_note()
+	tel._input(esc)
+	var skipped: bool = not tel.note_open() and not paused and tel.last_note == "grab came out of nowhere"
+	_check("F9 note: freezes, enter saves, esc skips; build id shown", froze and saved and skipped and String(tel.build_id()).begins_with("dev build"), [froze, saved, skipped, tel.build_id()])
+	var ml = lab._mode_list
+	var items := []
+	for i in ml.item_count:
+		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
+
+
+func _look_checks() -> void:
+	var look = root.get_node("Look")
+	await _frames(2)
+	_check("look: off by default", not look.outline_active() and look.toon_count() == 0)
+	var lab = root.get_node("Lab")
+	_check("look: Lab tab", lab._sections.has("Look"))
+	look.outline = true
+	look.toon = true
+	await _frames(2)
+	_check("look: outline pass on the camera", look.outline_active() and look._quad.get_parent() == root.get_viewport().get_camera_3d())
+	_check("look: toon shading on lit materials", look.toon_count() > 5, look.toon_count())
+	look.outline = false
+	look.toon = false
+	_check("look: switches back off, materials restored", not look.outline_active() and look.toon_count() == 0)
+	_check("look: no fog outside VERTIGO (it left with VERTIGO, the old environment is back)", look.fog_env() == null \
+		and root.find_children("*", "WorldEnvironment", true, false)[0].environment == load("res://assets/environment/arena_env.tres"))
+	await _speed_lines_checks()
+
+
+## Speed lines: build from speed_lines_from to speed_lines_full (falls count), a dash bursts
+## them, Lab switch; with the sword out they take the blade's colour (orange = double
+## damage, gold = top), with a gun they stay white.
+func _speed_lines_checks() -> void:
+	get_first_node_in_group("run").enabled = false   # sandbox: no 3-2-1 holding the weapon swaps below
+	var lab = root.get_node("Lab")
+	var hud = get_first_node_in_group("hud")
+	var player = get_first_node_in_group("player")
+	var gun = player.gun
+	var sw = player.sword
+	var amt := func(v: Vector3) -> float:
+		player.velocity = v
+		player.dash.flash = 0.0
+		return hud.speed_amount()
+	var still: float = amt.call(Vector3.ZERO)
+	var run: float = amt.call(Vector3(9.5, 0, 0))
+	var dash: float = amt.call(Vector3(0, 0, -26))
+	var top: float = amt.call(Vector3(40, 0, 0))
+	var fall: float = amt.call(Vector3(0, -30, 0))
+	_check("speed lines: none standing or running, some at dash speed, full at top speed, falls count",
+		still == 0.0 and run == 0.0 and dash > 0.4 and dash < 0.85 and is_equal_approx(top, 1.0) and fall > dash,
+		[still, run, dash, top, fall])
+	player.velocity = Vector3.ZERO
+	player.dash.flash = 1.0
+	var burst: float = hud.speed_amount()
+	lab.set_value("HUD", "speed_lines", false)
+	var off: float = amt.call(Vector3(40, 0, 0))
+	lab.set_value("HUD", "speed_lines", null)
+	_check("speed lines: a dash bursts them; Lab switch off = none (described)", is_equal_approx(burst, 1.0) and off == 0.0 \
+		and lab.knob_doc("HUD", "speed_lines") != "" and lab.knob_doc("HUD", "speed_lines_sword_colors") != "", [burst, off])
+	var was: int = gun.weapon
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 6)
+	sw._peak = 0.0
+	player.velocity = Vector3(40, 0, 0)
+	var gun_col: Color = hud.speed_lines_color()
+	gun.switch_to(3)
+	await _frames(int(gun.swap_time * 60.0) + 6)
+	var cols := {}
+	for s: float in [9.5, 24.0, 40.0]:
+		sw._peak = 0.0
+		player.velocity = Vector3(s, 0, 0)
+		cols[s] = hud.speed_lines_color()
+	lab.set_value("HUD", "speed_lines_sword_colors", false)
+	var plain: Color = hud.speed_lines_color()
+	lab.set_value("HUD", "speed_lines_sword_colors", null)
+	player.velocity = Vector3.ZERO
+	sw._peak = 0.0
+	gun.switch_to(was)
+	await _frames(int(gun.swap_time * 60.0) + 6)
+	_check("speed lines: white with a gun; with the sword white running, orange at double damage, gold at top (switch: white)",
+		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.hot_color) \
+		and cols[40.0].is_equal_approx(sw.top_color) and plain == Color.WHITE, [gun_col, cols, plain])
+
+
+# Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves
+# or is renamed: get() just returns null. Every such lookup on a receiver we know the type of
+# must name something that script (or its engine class) really has. Grow TYPED_RECEIVERS when
+# a new kind of thing is looked up by name.
+const TYPED_RECEIVERS := {
+	"player": "res://scripts/player/player.gd", "_player": "res://scripts/player/player.gd",
+	"gun": "res://scripts/weapons/gun.gd",
+}
+
+
+## Scans every script (not addons) for name lookups on TYPED_RECEIVERS that name nothing real.
+func _bad_name_lookups(files: Array, texts: Dictionary) -> Array:
+	var mem := {}
+	for r in TYPED_RECEIVERS:
+		mem[r] = _script_members(TYPED_RECEIVERS[r])
+	var use := RegEx.create_from_string(r'(?<![\w.])(\w+)\.(get|set|call|call_deferred|has_method)\("(\w+)"')
+	var bad: Array = []
+	for f in files:
+		var lines: PackedStringArray = texts[f].split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("#"):
+				continue
+			for m in use.search_all(lines[i]):
+				var r := m.get_string(1)
+				if mem.has(r) and not mem[r].has(m.get_string(3)):
+					bad.append("%s:%d %s.%s(\"%s\")" % [f.get_file(), i + 1, r, m.get_string(2), m.get_string(3)])
+	return bad
+
+
+func _name_lookup_checks() -> void:
+	var files: Array = []
+	_gd_files("res://scripts", files)
+	_gd_files("res://tests", files)
+	var texts := {}
+	var looked := 0
+	for f in files:
+		texts[f] = FileAccess.get_file_as_string(f)
+		for r in TYPED_RECEIVERS:
+			looked += texts[f].count(r + ".get(\"") + texts[f].count(r + ".call(\"") + texts[f].count(r + ".has_method(\"")
+	var bad := _bad_name_lookups(files, texts)
+	# The checker itself: today's real bug (the slam field moved off the player) is caught.
+	var planted := {"res://planted.gd": "\tvar s := player.get(\"last_slam_frame\")\n\tgun.call(\"view\")\n"}
+	var caught := _bad_name_lookups(["res://planted.gd"], planted)
+	_check("names: every by-name lookup on the player/gun names something real (checker catches a moved field)",
+		bad.is_empty() and caught.size() == 1 and looked > 20, [bad, caught, looked])
+	# Everything else in the game code: lookups on things of many kinds (a hit handed to
+	# whatever got hit, "interact", the online hooks) must still name something that some
+	# script or the engine really has, so a rename on one side can't go quiet.
+	var game: Array = files.filter(func(f: String) -> bool: return f.begins_with("res://scripts/"))
+	var known := _known_names(game, texts)
+	var loose := _unknown_lookups(game, texts, known)
+	var planted2 := {"res://planted.gd": "\tt.call(\"take_hitt\", 5.0)\n\tif n.has_method(\"net_spawnn\"):\n\tvar k = d.get(\"nothing_like_it\", 0)\n\tadd.call(\"brute\")\n\tt.call(\"take_hit\", 5.0)\n"}
+	var caught2 := _unknown_lookups(["res://planted.gd"], planted2, known)
+	_check("names: every other by-name lookup in the game names something real (checker catches a renamed hit/hook)",
+		loose.is_empty() and caught2.size() == 2, [loose, caught2])
+
+
+## Receivers that aren't objects: lambdas (x.call("arg") passes "arg") and Dictionaries read
+## without a default (d.get("key")). A new one of those goes here.
+const NOT_LOOKUPS := ["add", "both", "bf", "spec", "data", "target", "info", "l", "f", "m", "e2", "_engine_settings", "_overrides", "Engine"]
+
+
+## Every name the game's scripts declare (func, var, signal, const, enum values aside) plus
+## every engine class member.
+func _known_names(files: Array, texts: Dictionary) -> Dictionary:
+	var out := {}
+	var decl := RegEx.create_from_string(r'\b(?:func|var|signal|const)\s+(\w+)')
+	for f in files:
+		for m in decl.search_all(texts[f]):
+			out[m.get_string(1)] = true
+	for c in ClassDB.get_class_list():
+		for p in ClassDB.class_get_property_list(c, true):
+			out[p.name] = true
+		for mm in ClassDB.class_get_method_list(c, true):
+			out[mm.name] = true
+		for s in ClassDB.class_get_signal_list(c, true):
+			out[s.name] = true
+	return out
+
+
+func _unknown_lookups(files: Array, texts: Dictionary, known: Dictionary) -> Array:
+	var use := RegEx.create_from_string(r'(?<![\w.])(\w+|\))\.(get|set|call|call_deferred|has_method)\("(\w+)"\s*([,)])')
+	var bad: Array = []
+	for f in files:
+		var lines: PackedStringArray = texts[f].split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("#"):
+				continue
+			for m in use.search_all(lines[i]):
+				var how := m.get_string(2)
+				if NOT_LOOKUPS.has(m.get_string(1)) or (how == "get" and m.get_string(4) == ","):
+					continue   # a lambda, or a Dictionary read with a default
+				if not known.has(m.get_string(3)):
+					bad.append("%s:%d %s.%s(\"%s\")" % [f.get_file(), i + 1, m.get_string(1), how, m.get_string(3)])
+	return bad
+
+
+func _pause_checks() -> void:
+	var pause = root.get_node("Pause")
+	var lab = root.get_node("Lab")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	pause._unhandled_input(esc)
+	_check("pause: Esc pauses + shows the menu", pause.is_open and paused and pause._root.visible)
+	pause._unhandled_input(esc)
+	_check("pause: Esc again resumes", not pause.is_open and not paused)
+	lab._set_open(true)
+	pause._unhandled_input(esc)
+	_check("pause: Esc leaves the open Lab alone", not pause.is_open)
+	lab._set_open(false)
+	pause.set_open(true)
+	pause._open_lab()
+	_check("pause: Lab button opens the Lab", not pause.is_open and lab.is_open)
+	lab._set_open(false)
+	await _frames(2)
+
+
+# Tick-rate independence: the Lab lets physics run at 30-240 Hz, so moves must cover the
+# same ground at 120 Hz as at 60 (anything counting frames instead of seconds breaks here).
+# Same simulated time at each rate: jump peak, a short run, a dash.
+func _tick_checks(player) -> void:
+	var res := {}
+	for hz: int in [60, 120]:
+		Engine.physics_ticks_per_second = hz
+		var secs := func(s: float) -> int: return int(round(s * hz))
+		_put(player, Vector3(0, 1, 34))
+		player.rotation.y = 0.0
+		await _frames(secs.call(0.5))
+		var y0: float = player.global_position.y
+		var peak := y0
+		Input.action_press("jump")
+		for i in secs.call(0.9):
+			await physics_frame
+			if i == 1:
+				Input.action_release("jump")
+			peak = maxf(peak, player.global_position.y)
+		await _frames(secs.call(0.6))
+		_put(player, Vector3(0, 1, 34))
+		await _frames(secs.call(0.3))
+		var z0: float = player.global_position.z
+		Input.action_press("move_forward")
+		await _frames(secs.call(0.6))
+		Input.action_release("move_forward")
+		var run: float = z0 - player.global_position.z
+		_put(player, Vector3(0, 1, 34))
+		await _frames(secs.call(0.3))
+		z0 = player.global_position.z
+		Input.action_press("move_forward")
+		await physics_frame
+		Input.action_press("dash")
+		await physics_frame
+		Input.action_release("dash")
+		await _frames(secs.call(0.3))
+		Input.action_release("move_forward")
+		var dash: float = z0 - player.global_position.z
+		res[hz] = [peak - y0, run, dash]
+		_put(player, Vector3(0, 1, 34))
+		await _frames(secs.call(0.8))   # dash cooldown, stand still
+	Engine.physics_ticks_per_second = 60
+	var off := []
+	for i in 3:
+		var a: float = res[60][i]
+		var b: float = res[120][i]
+		if a < 0.5 or absf(b - a) / a > 0.06:
+			off.append(["jump", "run", "dash"][i])
+	_check("tick rate: jump, run and dash match at 60 and 120 Hz", off.is_empty(), [off, res])
+
+
+# Modes: the one list of ways to play. Ids are saved, so they must never move; every boss
+# entry's scene really is that boss; only the fought boss is in the scene.
+# Damage numbers are drawn on the screen over the hit: a hit 80 m away reads as big as one at 5 m.
+func _number_checks() -> void:
+	var fx = root.get_node("Fx")
+	var cam: Camera3D = root.get_viewport().get_camera_3d()
+	var fwd: Vector3 = -cam.global_basis.z
+	fx.clear()
+	fx.damage_number(cam.global_position + fwd * 5.0, 10.0, false)
+	await create_timer(0.1).timeout   # past the window where hits merge into one number
+	fx.damage_number(cam.global_position + fwd * 80.0, 20.0, false)
+	await process_frame
+	await process_frame
+	var near: Label = fx._numbers[0]["label"]
+	var far: Label = fx._numbers[1]["label"]
+	var centre: Vector2 = root.get_viewport().get_visible_rect().size * 0.5
+	var far_mid: Vector2 = far.position + far.size * 0.5
+	var tall: float = fx.number_size * fx._px() * 0.8
+	_check("damage numbers: far hit as big as a near one, over the hit", far.visible and near.visible
+		and far.size.y >= tall and absf(far.size.y - near.size.y) < 1.0 and far_mid.distance_to(centre) < 90.0 * fx._px(),
+		"near %.0f far %.0f px, far %.0f px from aim" % [near.size.y, far.size.y, far_mid.distance_to(centre)])
+	fx.damage_numbers = false
+	fx.damage_number(cam.global_position + fwd * 10.0, 5.0, true)
+	var off_ok: bool = fx._numbers.size() == 2
+	fx.damage_numbers = true
+	await create_timer(fx.number_time + 0.1).timeout
+	_check("damage numbers: off switch, gone after their time", off_ok and fx._numbers.is_empty() and fx._num_layer.get_child_count() == 0)
+	fx.clear()
+
+
+func _modes_checks(main) -> void:
+	var ids := {}
+	var bad := []
+	for m in Modes.LIST:
+		if ids.has(m.id):
+			bad.append("dup id %d" % m.id)
+		ids[m.id] = true
+		if Modes.id_for_key(m.key) != m.id:
+			bad.append("key " + m.key)
+		if m.is_boss():
+			var b = (load(m.boss_scene) as PackedScene).instantiate()
+			if b.get("boss_name") != m.boss:
+				bad.append("%s scene is %s" % [m.boss, b.get("boss_name")])
+			b.free()
+		if m.arena_name != "" and not ResourceLoader.exists(m.arena_script):
+			bad.append("%s arena script missing" % m.key)
+		elif m.arena_name != "":   # the run reads it as a Greybox (spawn, shadows): it must be one
+			var s: Script = load(m.arena_script)
+			while s != null and s.resource_path != "res://scripts/levels/greybox.gd":
+				s = s.get_base_script()
+			if s == null:
+				bad.append("%s arena isn't a Greybox" % m.key)
+	var listed := Modes.LIST.map(func(m: ModeInfo) -> String: return m.resource_path.get_file())
+	for f in DirAccess.get_files_at("res://resources/modes"):
+		f = f.trim_suffix(".remap")   # exported builds list remapped resources
+		if f.ends_with(".tres") and not listed.has(f):
+			bad.append(f + " not in Modes.LIST")
+	_check("modes: ids unique, keys find them, boss scenes and arenas real, every mode file listed", bad.is_empty(), bad)
+	var consts: Dictionary = (Modes as Script).get_script_constant_map()
+	var run_mode: Dictionary = load("res://scripts/game/run.gd").Mode   # loaded, not named: Run uses autoloads (see top)
+	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "VERTIGO": 7}
+	var moved := frozen.keys().filter(func(k: String) -> bool:
+		return run_mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
+	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or run_mode.values().has(i))
+	_check("modes: saved ids never move or come back (Run.Mode = Modes = the mode files; retired ids stay unused)", moved.is_empty() and reused.is_empty() and run_mode.size() == Modes.LIST.size(), [moved, reused])
+	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
+	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
+	_check("modes: gated doors wait for the four tutorial bosses", Progress.GATE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.GATE_NEEDS)
+
+
+# Codex (Tab): every boss has a page, opens on the current boss, Esc goes back.
+func _codex_checks() -> void:
+	var codex = root.get_node("Codex")
+	var pause = root.get_node("Pause")
+	var titles: Array = codex.entry_titles()
+	var missing := []
+	for b in Modes.boss_names():
+		if not titles.has(b):
+			missing.append(b)
+	_check("codex: a page for every boss", missing.is_empty(), missing)
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	tab.pressed = true
+	codex._input(tab)
+	var boss = get_first_node_in_group("boss")
+	_check("codex: Tab opens it (paused) on the boss you're fighting", codex.is_open and paused \
+		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
+	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
+	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
+	var no_title := []
+	var RunUI = load("res://scripts/ui/run_ui.gd")
+	for b in Modes.boss_names():
+		if RunUI.death_title(b) == "YOU DIED":
+			no_title.append(b)
+	_check("death screen: every boss has its own line", no_title.is_empty() and RunUI.death_title("") == "YOU DIED", no_title)
+	var lab = root.get_node("Lab")
+	_check("stats overlay hides under the codex", not lab.stats_wanted())
+	_check("lab: knobs explain themselves (from the code's ## comment)",
+		lab.knob_doc("Grapple", "yank").contains("toward it") and lab.knob_doc("Grapple", "no_such_knob") == "")
+	var undocumented := []
+	for section: String in lab._section_order:
+		for info: Dictionary in lab._sections[section]["props"]:
+			if not (int(info["usage"]) & PROPERTY_USAGE_GROUP) and lab.knob_doc(section, info["name"]) == "":
+				undocumented.append("%s/%s" % [section, info["name"]])
+	_check("lab: every knob has a description", undocumented.is_empty(), undocumented)
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	codex._input(esc)
+	_check("codex: Esc closes it and resumes", not codex.is_open and not paused and not pause.is_open)
+	pause.set_open(true)
+	pause._open_codex()
+	codex._input(esc)
+	_check("codex: from the pause menu, Esc goes back to it", not codex.is_open and pause.is_open and paused)
+	pause.set_open(false)
+	await _frames(2)
+
+
+## No flickering surfaces: in every code-built level, two boxes of different colours must
+## never put a face on the same plane facing the same way (z-fighting).
+func _flicker_checks() -> void:
+	for path: String in ["res://scripts/levels/vertigo.gd", "res://scripts/levels/arenas/ring.gd",
+			"res://scripts/levels/arenas/caldera.gd", "res://scripts/levels/arenas/yard.gd",
+			"res://scripts/levels/arenas/courtyard.gd"]:
+		var lvl: Node3D = load(path).new()
+		get_root().add_child(lvl)
+		await process_frame
+		var boxes: Array = []
+		for p: Dictionary in lvl.parts:   # the level's boxes (drawn merged, so read the list)
+			var xf: Transform3D = p["xf"]
+			if xf.basis.is_equal_approx(Basis()):
+				var s: Vector3 = p["size"]
+				boxes.append([AABB(lvl.global_transform * xf.origin - s * 0.5, s), p["mat"]])
+		var bad: Array = []
+		for i in boxes.size():
+			for j in range(i + 1, boxes.size()):
+				if boxes[i][1] == boxes[j][1]:
+					continue
+				var a: AABB = boxes[i][0]
+				var b: AABB = boxes[j][0]
+				for ax in 3:
+					for side in 2:
+						var pa: float = a.position[ax] + (a.size[ax] if side == 1 else 0.0)
+						var pb: float = b.position[ax] + (b.size[ax] if side == 1 else 0.0)
+						if absf(pa - pb) > 0.002:
+							continue
+						var area := 1.0
+						for o in 3:
+							if o != ax:
+								area *= maxf(minf(a.end[o], b.end[o]) - maxf(a.position[o], b.position[o]), 0.0)
+						if area > 0.01:
+							bad.append("%s %s" % [a, b])
+		_check("no flickering faces in " + path.get_file().get_basename(), bad.is_empty(), bad.slice(0, 3))
+		lvl.queue_free()
+		await process_frame
+
+
+# Performance budgets: costs that once crept in unnoticed (the Lab rebuilding ~630 rows on
+# every load cost 1-2 s a load). Headless timings, limits ~4-6x today's (2026-12-07: load
+# frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
+# The load frame is never seen: Transition keeps the screen black ("loading…") until frames
+# run smoothly. Its budget only catches a load getting much slower (a longer loading screen).
+const BUDGET_LOAD_FRAME_MS := 600.0   ## worst single frame while VERTIGO (the biggest level) loads (2026-12-09: ~280 ms; CIRCUIT was ~70)
+const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
+const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
+const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
+
+
+func _perf_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab._set_open(false)
+	var worst := 0.0
+	lab.set_value("Lab", "play_mode", 7)
+	var lvl = null
+	for i in 300:
+		var f0 := Time.get_ticks_usec()
+		await process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - f0) / 1000.0)
+		lvl = current_scene.get_node_or_null("Vertigo") if current_scene != null else null
+		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
+			break
+	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
+	var t0 := Time.get_ticks_usec()
+	lab._bind_scene()
+	var bind_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	lab._tabs_dirty = true
+	t0 = Time.get_ticks_usec()
+	lab._set_open(true)
+	var open_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	lab._set_open(false)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)
+	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
+		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS,
+		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1)])
+
+
+# Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently
+# ignored; another boss's knob isn't stale; stale_drop forgets only the dead ones. Every
+# shared preset must only use knobs that exist.
+func _stale_checks() -> void:
+	var lab = root.get_node("Lab")
+	var saved: Dictionary = lab._overrides.duplicate(true)
+	lab._overrides = {"Player": {"zz_renamed_knob": 1.0, "run_speed": 9.0}, "Boss": {"detour_patience": 2.0}, "Gone section": {"zz_other": 1}}
+	var st: Array = lab.stale_keys()
+	st.sort()
+	var flagged: bool = st == ["Gone section/zz_other", "Player/zz_renamed_knob"]
+	var dropped: int = lab.drop_stale()
+	var kept: bool = lab._overrides == {"Player": {"run_speed": 9.0}, "Boss": {"detour_patience": 2.0}}
+	lab._overrides = saved
+	var bad_presets := []
+	for f in DirAccess.get_files_at(lab.PRESET_DIR):
+		if f.ends_with(".json"):
+			var dead: Array = lab.stale_keys(lab._read_json(lab.PRESET_DIR + "/" + f))
+			if not dead.is_empty():
+				bad_presets.append([f, dead])
+	_check("lab: stale saved values flagged (another boss's knob is fine), stale_drop forgets only those; presets clean",
+		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
+
+
+func _compile_checks() -> void:
+	var bad := []
+	var todo := ["res://scripts"]
+	var n := 0
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				n += 1
+				var s: Script = load(dir + "/" + f)
+				if s == null or not s.can_instantiate():
+					bad.append(f)
+	_check("compile: every game script compiles (%d), even ones no test loads" % n, bad.is_empty() and n > 90, bad)
+
+
+func _save_file_checks() -> void:
+	var p := "user://_smoke_safe.json"
+	for f in [p, p + ".tmp"]:
+		DirAccess.remove_absolute(f)
+	SafeFile.write_text(p, "{\"a\": 1}")
+	var wrote: bool = SafeFile.write_text(p, "{\"a\": 2}")
+	var back: Variant = SafeFile.read_json(p)
+	_check("saves: a save replaces the old file whole, no temp file left", wrote and back is Dictionary and int(back["a"]) == 2 and not FileAccess.file_exists(p + ".tmp"), back)
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string("{\"a\": 2, cut off mid-wri")
+	f.close()
+	var t0 := int(Time.get_unix_time_from_system())
+	var broken: Variant = SafeFile.read_json(p)
+	var kept: Array = Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("_smoke_safe.json.broken-") and int(n.get_slice("-", 1)) >= t0)
+	_check("saves: a file that won't read comes back empty but is kept aside, not written over", broken == null and kept.size() == 1, kept)
+	for n: String in DirAccess.get_files_at("user://"):
+		if n.begins_with("_smoke_safe.json"):
+			DirAccess.remove_absolute("user://" + n)

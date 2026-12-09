@@ -1,0 +1,931 @@
+extends "res://tests/smoke/weapons.gd"
+## Smoke test, part: Places: the small enemies, VERTIGO (doors, lava, districts), boss arenas.
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+
+
+# The shared small-enemy list (Foes / FoeDef): every kind keeps the same contract, so the
+# online copies, the encounter director and the Lab need nothing per kind.
+func _foe_list_checks(_player) -> void:
+	var lab = root.get_node("Lab")
+	var net = root.get_node("Net")
+	var bad := []
+	var ids := {}
+	var names := {}
+	var sections := {}
+	for i in Foes.count():
+		var d: FoeDef = Foes.def(i)
+		ids[d.id] = true
+		sections[d.lab_section] = true
+		if d.encounter_name != "":
+			names[d.encounter_name] = true
+			if Foes.by_encounter_name(d.encounter_name) != d or d.slots.is_empty():
+				bad.append([d.id, "encounter name / slots"])
+		if d.lab_section == "" or d.lab_tab == "":
+			bad.append([d.id, "Lab section / tab"])
+		var e: Node3D = d.make()
+		if e == null:
+			bad.append([d.id, "can't be made"])
+			continue
+		e.position = Vector3(600 + i * 4, 400, 600)
+		root.add_child(e)
+		e.set_physics_process(false)
+		for m in ["net_status", "net_apply", "net_extra", "net_show"]:
+			if not e.has_method(m):
+				bad.append([d.id, "no " + m])
+		if StringName(str(e.get("kind"))) != d.id or Foes.number_of(e) != i or not e.is_in_group("foes") or not e.is_in_group(String(d.id) + "s") \
+				or not ("puppet" in e) or not ("net_id" in e) or not ("encounters_on" in e):
+			bad.append([d.id, "kind / groups / online fields"])
+		var st: Vector3 = e.call("net_status")
+		if st.x != 0.0 or absf(st.y - 1.0) > 0.01:
+			bad.append([d.id, "a new one isn't standing at full health", st])
+		e.queue_free()
+		# A friend's copy, made from the number alone: the same kind, and it doesn't think.
+		var p: Node3D = net._make_puppet(i, Vector3(600 + i * 4, 400, 640), 0.0, root)
+		if Foes.number_of(p) != i or not bool(p.get("puppet")) or ("respawns" in p and bool(p.get("respawns"))):
+			bad.append([d.id, "friend's copy"])
+		p.queue_free()
+		if d.group_script != null:
+			var g: Node3D = d.make_group()
+			for k in ["kind", "size", "respawns", "prepare"]:
+				if not (k in g):
+					bad.append([d.id, "group has no " + k])
+			if d.group_lab_section == "":
+				bad.append([d.id, "group's Lab section"])
+			g.free()
+	_check("foes: every enemy kind has its own id, Lab section and encounter name; each is made with the shared online part (kind, groups, status, a friend's copy)",
+		ids.size() == Foes.count() and sections.size() == Foes.count() and Foes.def(-1) == null and Foes.def(Foes.count()) == null
+		and Foes.number_of(null) == -1 and Foes.number_of(Node3D.new()) == -1 and Foes.by_encounter_name("nope") == null and bad.is_empty(), bad)
+	await process_frame
+	# The encounter director: a stand-in per kind (and per group), a kind's own switch decides
+	# if it's sent, and it makes each kind from the list.
+	var enc = load("res://scripts/game/encounters.gd").new()
+	enc.enabled = false
+	root.add_child(enc)
+	var have_all := true
+	for d: FoeDef in Foes.all():
+		have_all = have_all and enc.templates.has(String(d.id) + "s")
+	var charger: FoeDef = Foes.by_encounter_name("charger")
+	var on_before: bool = enc._allowed("charger")
+	enc.templates[String(charger.id) + "s"].set("encounters_on", false)
+	var off_now: bool = not enc._allowed("charger")
+	enc.templates[String(charger.id) + "s"].set("encounters_on", true)
+	var made: Node3D = enc._make("charger", Vector3(640, 400, 600))
+	var made_ok: bool = made != null and Foes.number_of(made) == Foes.all().find(charger) and not bool(made.get("respawns"))
+	var pack: Node3D = enc._make("hunters", Vector3(660, 400, 600))
+	var pack_ok: bool = pack != null and pack.has_method("alive") and pack.alive().size() == enc.PACK_SIZE
+	var turret: Node3D = enc._make("turret", Vector3(680, 400, 600))
+	var turret_ok: bool = turret != null and turret.position.is_equal_approx(Vector3(680, 400, 600))
+	enc.queue_free()
+	# Saved tuning from the old per-kind switches on the encounter director lands on each kind's own.
+	var old: Dictionary = lab._moved({"Encounters": {"chargers": false, "turrets": true, "max_active": 4}})
+	var migrated: bool = old.get("Chargers", {}).get("encounters_on") == false and old.get("Turrets", {}).get("encounters_on") == true \
+		and old.get("Encounters", {}) == {"max_active": 4}
+	_check("foes: the encounter director has every kind's stand-in, sends a kind only while its own switch is on, makes kinds and packs from the list; old switches migrate",
+		have_all and on_before and off_now and made_ok and pack_ok and turret_ok and migrated,
+		[have_all, on_before, off_now, made_ok, pack_ok, turret_ok, old])
+	await process_frame
+
+
+# Small enemies, one at a time on a private pad (in VERTIGO, its own enemies sent away):
+# each kind does its thing; the mortar, the hunter pack, the shield brute's shield.
+func _foe_trial_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 6)   # an old save still set to CIRCUIT (removed): opens VERTIGO
+	await _frames(12)
+	var first_scene := current_scene
+	await _frames(30)   # it stays: the save now says VERTIGO, so the Lab doesn't restart it again
+	_check("modes: an old save set to a removed hub (CIRCUIT, 6) opens VERTIGO once and the save is fixed", get_first_node_in_group("run").mode == 7 \
+		and current_scene.get_node_or_null("Vertigo") != null and current_scene == first_scene and lab.effective_play_mode() == 7,
+		[get_first_node_in_group("run").mode, current_scene == first_scene, lab.effective_play_mode()])
+	lab.set_value("Encounters", "enabled", false)
+	await _frames(3)
+	var player = get_first_node_in_group("player")
+	player.invulnerable = false
+	player.max_health = 1000.0
+	_test_box(Vector3(300, -0.5, 0), Vector3(60, 1, 60))
+	var made := {}
+	for d in load("res://scripts/enemies/foes.gd").all():   # (by path: Foes uses autoloads)
+		if String(d.id) in ["rusher", "lancer", "wisp", "mortar", "bulwark"]:
+			var c: Node3D = d.make()
+			c.position = Vector3(300 + made.size() * 4.0, 0.05, -40)
+			current_scene.add_child(c)
+			made[String(d.id)] = c
+	await physics_frame
+	for c in made.values():
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	_check("foes: one of each kind made from its file, on the pad", made.size() == 5, made.keys())
+	# One at a time on the pad: does it hurt you within a few seconds?
+	var rusher = made["rusher"]
+	var lost: float = await _foe_trial(rusher, player, Vector3(300, 0.05, -10), 120)
+	var lost_src: String = player.last_hurt_source
+	var lancer = made["lancer"]
+	var beam: float = await _foe_trial(lancer, player, Vector3(300, 0.05, -25), 130)
+	var beam_src: String = player.last_hurt_source
+	_check("foes: charger runs in and lunges, sniper's beam lands", lost > 0.0 and lost_src == "charger" \
+		and beam > 0.0 and beam_src == "sniper", [lost, lost_src, beam, beam_src])
+	var wisp = made["wisp"]
+	wisp._t = 0.6
+	await _foe_trial(wisp, player, Vector3(300, 5, -14), 60)
+	var shots := get_nodes_in_group("projectiles").filter(func(n): return n.get("label") == "floater")
+	_check("foes: floater shoots", shots.size() > 0)
+	_clear("projectiles")
+	# Mortar: lobs a shell with a landing circle that hurts you in the open; a roof over you
+	# takes it; right next to it, it can't fire and shuffles away.
+	var mortar = made["mortar"]
+	mortar.lead = 0.0
+	mortar.spread = 0.0
+	mortar._t = 0.3
+	var marked := false
+	mortar.process_mode = Node.PROCESS_MODE_INHERIT
+	mortar.global_position = Vector3(300, 0.05, -20)
+	mortar.home = mortar.global_position
+	mortar.velocity = Vector3.ZERO
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	mortar.aggro = true
+	for i in 200:
+		await physics_frame
+		for s in get_nodes_in_group("mortar_shells"):
+			marked = marked or (s._marker != null and is_instance_valid(s._marker))
+		if player.health < 1000.0:
+			break
+	_check("mortar: lobs a shell with a landing circle, it hurts you in the open", mortar.shells >= 1 and marked \
+		and player.health < 1000.0 and player.last_hurt_source == "mortar", [mortar.shells, marked, player.health, player.last_hurt_source])
+	var roof = _test_box(Vector3(300, 3.2, 0), Vector3(6, 0.4, 6))
+	await _frames(40)
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	var fired0: int = mortar.shells
+	mortar._t = 0.3
+	for i in 160:
+		await physics_frame
+	_check("mortar: a roof over you takes the shell", mortar.shells > fired0 and player.health == 1000.0, [mortar.shells - fired0, player.health])
+	roof.queue_free()
+	_clear("mortar_shells")
+	mortar.global_position = Vector3(300, 0.05, -4)
+	mortar.velocity = Vector3.ZERO
+	_put(player, Vector3(300, 0.05, 0))
+	var fired1: int = mortar.shells
+	mortar._t = 0.3
+	await _frames(45)
+	_check("mortar: too close, it can't fire and shuffles away", mortar.shells == fired1 \
+		and mortar.global_position.distance_to(player.global_position) > 4.5, [mortar.shells - fired1, mortar.global_position.distance_to(player.global_position)])
+	mortar.process_mode = Node.PROCESS_MODE_DISABLED
+	player.health = 1000.0
+	# Hunter pack: one notices you = all do; they ring you and only one goes in at a time;
+	# its lunge hurts; hit one and it hops aside (dropping its turn); lose one and the rest
+	# hang back wider.
+	var pk = load("res://scripts/enemies/foes/hunter_pack.gd").new()
+	pk.size = 3
+	pk.position = Vector3(300, 0, -15)
+	current_scene.add_child(pk)
+	await physics_frame
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	pk.members[0].aggro = true
+	await _frames(10)
+	var all_on: bool = pk.members.all(func(m): return m.aggro)
+	var most := 0
+	for i in 420:
+		await physics_frame
+		var n := 0
+		for m in pk.members:
+			if m.state in [m.S.RUN_IN, m.S.WINDUP, m.S.LUNGE]:
+				n += 1
+		most = maxi(most, n)
+	_check("hunters: one notices = the pack does; one goes in at a time; its lunge hurts", all_on and most == 1 \
+		and pk.strikes >= 2 and player.health < 1000.0 and player.last_hurt_source == "hunter", [all_on, most, pk.strikes, player.health, player.last_hurt_source])
+	var h = null
+	for i in 120:
+		for m in pk.members:
+			if m.state == m.S.CIRCLE and m._dodge_cd <= 0.0:
+				h = m
+		if h != null:
+			break
+		await physics_frame
+	var was: Vector3 = h.global_position
+	h.take_hit(5.0, h.global_position + Vector3.UP)
+	var dodged: bool = h.state == h.S.DODGE and pk.striker != h
+	await _frames(20)
+	_check("hunters: hit one and it hops aside", dodged and h.global_position.distance_to(was) > 1.0, [dodged, h.global_position.distance_to(was)])
+	var r0: float = pk.slot_for(pk.members[1], Vector3.ZERO).length()
+	pk.members[0].take_hit(1000.0, pk.members[0].global_position + Vector3.UP * 0.5)
+	await physics_frame
+	var r1: float = pk.slot_for(pk.members[1], Vector3.ZERO).length()
+	_check("hunters: lose one and the rest circle wider for a while", pk._wary > 0.0 and r1 > r0 * 1.3 and pk.striker == null, [r0, r1])
+	pk.queue_free()
+	player.health = 1000.0
+	# Shield brute: front hits barely land, back hits do, a slam staggers, a parry drops the shield.
+	var brute = made["bulwark"]
+	brute.global_position = Vector3(300, 0.05, -6)
+	brute.rotation.y = 0.0   # faces -z
+	_put(player, Vector3(300, 0.05, -12))
+	await physics_frame
+	var at: Vector3 = brute.global_position + Vector3.UP
+	var front = brute.take_hit(20.0, at)
+	_put(player, Vector3(300, 0.05, 0))
+	var back = brute.take_hit(20.0, at)
+	_put(player, Vector3(300, 0.05, -12))
+	player.slam.last_slam_frame = Engine.get_physics_frames()
+	var slam = brute.take_hit(20.0, at)
+	player.slam.last_slam_frame = -1
+	var staggered: bool = brute.state == brute.S.STAGGER
+	brute.state = brute.S.IDLE
+	var up_before: bool = brute.shield_up()
+	brute.take_parry_hit(10.0, at)
+	_check("foes: shield brute blocks the front, not the back; slam staggers; parry breaks the shield", front.armored \
+		and not back.armored and not slam.armored and slam.damage > back.damage and staggered and up_before and not brute.shield_up(),
+		[front.armored, back.armored, slam.damage, back.damage, staggered, brute.shield_up()])
+	for c in made.values():
+		c.queue_free()
+	player.max_health = 100.0
+	player.health = 100.0
+	lab.set_value("Encounters", "enabled", null)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
+
+
+func _hub_door_checks(hub: String) -> void:
+	var space: PhysicsDirectSpaceState3D = get_first_node_in_group("player").get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.7
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule
+	q.collision_mask = 1
+	var bad: Array = []
+	for d in get_nodes_in_group("portals") + get_nodes_in_group("reserved_doors"):
+		var at: Vector3 = d.exit_point()
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 1.0, 1)
+		q.transform = Transform3D(Basis(), at + Vector3.UP * 1.0)
+		if space.intersect_ray(ray).is_empty() or not space.intersect_shape(q, 1).is_empty():
+			bad.append("%s %s" % [d.name, at])
+	_check(hub + " doors: floor and headroom where you come out of every door", bad.is_empty(), bad)
+	# Console "goto <boss>": in front of that door, looking at it (it's what E would use).
+	var cmds = root.get_node("Lab/ConsoleCommands")
+	var player = get_first_node_in_group("player")
+	var at_all := true
+	var why := []
+	for t: String in cmds.goto_tokens():
+		var went: bool = cmds.cmd_goto(t)
+		at_all = at_all and went
+		await _frames(3)
+		var door = get_nodes_in_group("portals").filter(func(d): return d.title == t)[0]
+		at_all = at_all and player.interactor.current == door
+		why.append([t, went, player.interactor.current, player.global_position])
+	_check(hub + " console: goto <boss> stands you at that door, looking at it; a boss not here says so", at_all \
+		and cmds.goto_tokens().size() == get_nodes_in_group("portals").size() and not cmds.cmd_goto("nobody"), why)
+
+
+## A level's lava field (LavaPool): standing in it burns you and bounces you up, and the HUD
+## says LAVA! meanwhile; on an island inside it (`safe`) nothing burns and the HUD is quiet;
+## it's drawn with the shared lava shader (Lab > Look > lava_shader off: the old flat
+## orange; embers switch off too); the navmesh has no floor over it (walkers go round).
+func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var look = root.get_node("Look")
+	var pool = null
+	for l in lvl.lava_pools:
+		if l.contains(hot):
+			pool = l
+	if pool == null:
+		_check(tag + ": a lava field at %s" % hot, false)
+		return
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	var hp0: float = player.max_health
+	player.health = hp0
+	_put(player, hot)
+	var bounced := false
+	var warned := false
+	for i in 20:
+		await physics_frame
+		bounced = bounced or player.velocity.y > 3.0
+		warned = warned or pool.danger_under_player() == 2
+	var burned: bool = player.health < hp0 and player.last_hurt_source == "lava"
+	player.health = hp0
+	_put(player, safe)
+	var quiet := true
+	var landed := false
+	for i in 60:   # at least 20 frames on the island; up to 60 to settle (an earlier hit-pause can still slow time)
+		await physics_frame
+		quiet = quiet and pool.danger_under_player() == 0
+		landed = landed or player.is_on_floor()
+		if landed and i >= 20:
+			break
+	var safe_ok: bool = quiet and player.health == hp0 and landed
+	_check(tag + ": lava burns and bounces, HUD warns; an island in it is safe", burned and bounced and warned and safe_ok,
+		[burned, bounced, warned, quiet, landed, player.health, player.global_position])
+	var shader: bool = pool.surfaces.all(func(s): return s.material_override == look.lava_material()) and look.lava_material() is ShaderMaterial
+	lab.set_value("Look", "lava_shader", false)
+	lab.set_value("Look", "lava_embers", false)
+	var flat: bool = pool.surfaces.all(func(s): return s.material_override is StandardMaterial3D) and pool.embers.all(func(e): return not e.emitting)
+	lab.set_value("Look", "lava_shader", null)
+	lab.set_value("Look", "lava_embers", null)
+	var back: bool = pool.surfaces.all(func(s): return s.material_override is ShaderMaterial) and pool.embers.all(func(e): return e.emitting) \
+		and lab.knob_doc("Look", "lava_shader") != ""
+	for i in 900:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(lvl.nav_region.get_navigation_map(), hot)
+	var off_nav: float = Vector2(near.x - hot.x, near.z - hot.z).length()
+	_check(tag + ": lava drawn with the shared shader (Lab switch: old look, embers off); no navmesh on it", shader and flat and back \
+		and lvl.nav_ready and (off_nav > 1.5 or near.y > hot.y + 0.8), [shader, flat, back, lvl.nav_ready, near])
+	player.invulnerable = inv
+	player.health = player.max_health
+
+
+## VERTIGO: the tall hub. Nine boss doors + two sealed ones, spawn on the street, the
+## model city, updrafts (lift, top out, give air jumps back, Lab switch), time per height
+## band, and a trip out of a door and back.
+func _vertigo_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var lvl = current_scene.get_node_or_null("Vertigo")
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	_check("vertigo: built, nine boss doors, two sealed, no boss", lvl != null and get_nodes_in_group("portals").size() == 9 \
+		and get_nodes_in_group("reserved_doors").size() == 2 and get_nodes_in_group("boss").is_empty(),
+		[lvl, get_nodes_in_group("portals").size(), get_nodes_in_group("reserved_doors").size()])
+	_check("vertigo: you start on the street, the spire's room holds the model city", player.is_on_floor() and absf(player.global_position.y) < 0.3 \
+		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
+	lab.set_value("Encounters", "enabled", false)   # quiet while the movement checks run
+	await _hub_door_checks("vertigo")
+	# Every boss door is open from the start (the user's call, 2026-12-09).
+	Progress.beaten.clear()
+	var open_now := get_nodes_in_group("portals").filter(func(d): return not d.locked()).map(func(d): return d.title)
+	_check("vertigo doors: every boss door is open from the start", open_now.size() == 9 \
+		and Modes.LIST.all(func(m): return not m.door_gate), open_now)
+	# Findable doors: the four tutorial doors stand in the plaza corners; each door has a beam
+	# in its colour (grey while locked) that you see from the spawn; Lab switch hides them.
+	var doors: Array = get_nodes_in_group("portals")
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var eye: Vector3 = lvl.spawn + Vector3.UP * 1.7
+	var beams_ok := true
+	var unseen := []
+	for d in doors:
+		var b: MeshInstance3D = d.get_node_or_null("Beam")
+		var want: Color = Color(0.55, 0.55, 0.6) if d.locked() else d.color.darkened(0.1)
+		beams_ok = beams_ok and b != null and b.visible and b.material_override.albedo_color.to_html(false) == want.to_html(false)
+		var seen := false   # some stretch of the beam is in sight
+		for h in [10.0, 20.0, 30.0, 45.0, 60.0]:
+			var p: Vector3 = d.global_position + Vector3.UP * (d.H + h)
+			seen = seen or space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, p, 1)).is_empty()
+		if not seen:
+			unseen.append(d.title)
+	var plaza: bool = ["bonk", "spindl", "molto", "gloop"].all(func(t):
+		var d = doors.filter(func(x): return x.title == t)[0]
+		return absf(d.global_position.x) < 25.0 and absf(d.global_position.z) < 25.0 and d.global_position.y < 0.5)
+	lab.set_value("Lab", "door_beacons", false)
+	var hidden: bool = doors.all(func(d): return not d.get_node("Beam").visible)
+	lab.set_value("Lab", "door_beacons", null)
+	var shown: bool = doors.all(func(d): return d.get_node("Beam").visible)
+	var bonk_beam = doors.filter(func(x): return x.title == "bonk")[0].get_node("Beam")
+	var faint: float = bonk_beam.material_override.albedo_color.a
+	lab.set_value("Lab", "door_beacon_strength", 0.9)
+	var bold: float = bonk_beam.material_override.albedo_color.a
+	lab.set_value("Lab", "door_beacon_strength", null)
+	shown = shown and faint <= 0.15 and is_equal_approx(bold, 0.9) and lab.knob_doc("Lab", "door_beacon_strength") != ""
+	var sealed_no_beam: bool = get_nodes_in_group("reserved_doors").all(func(d): return d.get_node_or_null("Beam") == null)
+	_check("vertigo doors: tutorial four in the plaza corners; a beam in each door's colour (grey locked), every one seen from the spawn; Lab door_beacons off / on (described)",
+		beams_ok and unseen.is_empty() and plaza and hidden and shown and sealed_no_beam and lab.knob_doc("Lab", "door_beacons") != "",
+		[beams_ok, unseen, plaza, hidden, shown, sealed_no_beam])
+	var enc_q = current_scene.find_child("Encounters", true, false)
+	_check("vertigo doors: quiet zones (no enemy sent in by a door's exit)", doors.all(func(d): return enc_q._quiet(d.exit_point())),
+		doors.map(func(d): return d.title))
+	# Updraft: carries you up, tops out near its top, gives air jumps back; Lab switch off.
+	var u = null
+	for c in get_nodes_in_group("updrafts"):
+		if c.global_position.is_equal_approx(Vector3(0, 0, 12)):
+			u = c
+	_put(player, u.global_position + Vector3.UP * 0.2)
+	player.air_jump._left = false
+	player.double_jump._left = false
+	await _frames(45)
+	var rising: bool = player.global_position.y > 6.0 and player.double_jump.is_ready() and player.air_jump.is_ready()
+	await _frames(150)
+	var y_top: float = player.global_position.y
+	_check("vertigo: an updraft lifts you, gives your air jumps back, lets you float off its top", rising \
+		and y_top > u.height - 4.0 and y_top < u.height + 2.5, [rising, y_top, u.height])
+	# A slam goes straight through: mid-slam, the updraft leaves your fall speed alone.
+	_put(player, u.global_position + Vector3.UP * 12.0)
+	await physics_frame
+	await physics_frame
+	var could: bool = player.slam.can_slam() and u._inside.has(player)
+	player.slam.start()
+	var vy_before: float = player.velocity.y
+	u._physics_process(0.1)
+	var vy_after: float = player.velocity.y
+	player.slam.cancel()
+	_check("vertigo: a slam goes straight through an updraft (the lift leaves its fall speed alone)", could and vy_before < -10.0 \
+		and is_equal_approx(vy_after, vy_before), [could, vy_before, vy_after])
+	lab.set_value("Updrafts", "enabled", false)
+	_put(player, u.global_position + Vector3.UP * 0.2)
+	await _frames(30)
+	var off_y: float = player.global_position.y
+	lab.set_value("Updrafts", "enabled", null)
+	_check("vertigo: Lab > Updrafts switch turns them off (and has a description)", off_y < 1.0 and u.enabled \
+		and lab.knob_doc("Updrafts", "lift_speed") != "", [off_y])
+	var lt: Dictionary = lvl.layer_time
+	_check("vertigo: time per height band is counted (street / city / scaffold / sky / air)", lt["city"] > 0.0 and lt["scaffold"] > 0.0 \
+		and lt["air"] > 0.0 and lvl.layer_of(0.0) == "street" and lvl.layer_of(40.0) == "sky", lt)
+	# Encounters: enemies arrive out of sight, within range, from that part of the map's mix,
+	# never more than the cap; the Lab tunes ones already out and ones still to come; the
+	# dead are removed (not respawned); off sends them all away.
+	var enc = lvl.encounters
+	for i in 900:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	_check("vertigo: navmesh bakes, roofs have jump links", lvl.nav_ready and lvl.jump_links.size() >= 15 \
+		and lvl.spawn_points.size() > 60, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
+	await _vertigo_district_checks(lvl, enc)
+	await _vertigo_fog_checks()
+	_put(player, Vector3(0, 0.05, 30))
+	lab.set_value("Encounters", "spawn_every", 0.1)
+	lab.set_value("Encounters", "max_active", 6)
+	lab.set_value("Encounters", "enabled", null)
+	var most := 0
+	for i in 150:
+		await physics_frame
+		most = maxi(most, enc.active())
+	var bad: Array = []
+	for h: Dictionary in enc.history:
+		var pool: Dictionary = enc.POOLS[h["district"]]
+		if h["seen"] or h["distance"] < enc.min_distance or h["distance"] > enc.max_distance or not pool.has(h["kind"]) \
+				or not (h["slot"] in Foes.by_encounter_name(h["kind"]).slots):
+			bad.append(h)
+	_check("vertigo: enemies arrive out of sight, in range, from the district's mix, up to the cap", enc.history.size() >= 2 \
+		and most <= 6 and enc.active() >= 4 and bad.is_empty(), [enc.history.size(), most, enc.active(), bad.slice(0, 2)])
+	lab.set_value("Chargers", "run_speed", 3.0)
+	var c = enc._make("charger", Vector3(60, 0, 30))
+	enc.spawned.append(c)
+	var tuned: bool = c.run_speed == 3.0 and get_nodes_in_group("rushers").all(func(r): return r.run_speed == 3.0)
+	lab.set_value("Chargers", "run_speed", 5.0)
+	tuned = tuned and c.run_speed == 5.0
+	lab.set_value("Chargers", "run_speed", null)
+	_check("vertigo: the Lab tunes enemies sent in (out now and still to come)", tuned and c.run_speed == 7.5, [c.run_speed])
+	# Shared shapes: enemies of a kind share their meshes and eye materials (built once),
+	# but each has its own body material, so a hit flashes only the one you hit.
+	var c2 = enc._make("charger", Vector3(64, 0, 30))
+	enc.spawned.append(c2)
+	await physics_frame
+	var eyes := func(e) -> Array:
+		return e.visual.get_children().filter(func(m): return m is MeshInstance3D and m.mesh is SphereMesh)
+	var e1: Array = eyes.call(c)
+	var e2: Array = eyes.call(c2)
+	var same_meshes: bool = c.body_mesh.mesh == c2.body_mesh.mesh and e1.size() == 4 and e2.size() == 4 \
+		and e1[0].mesh == e2[0].mesh and e1[0].material_override == e2[0].material_override
+	var own_body: bool = c.body_mesh.material_override != c2.body_mesh.material_override
+	c2.take_hit(1.0, c2.global_position + Vector3.UP * 0.5)
+	var flash_alone: bool = c2._mat.albedo_color == Color.WHITE and c._mat.albedo_color != Color.WHITE
+	var S = load("res://scripts/combat/shapes.gd")
+	var cache_ok: bool = S.sphere(0.5) == S.sphere(0.5) and S.sphere(0.5) != S.sphere(0.6) and S.sphere(0.5) != S.sphere(0.5, 32) \
+		and S.unshaded(Color.RED) == S.unshaded(Color.RED) and S.unshaded(Color.RED) != S.unshaded(Color.BLUE)
+	_check("vertigo: enemies share meshes (built once), each flashes on its own; same size = same mesh, other size = other mesh",
+		same_meshes and own_body and flash_alone and cache_ok, [same_meshes, own_body, flash_alone, cache_ok])
+	var n0: int = enc.active()
+	c.take_hit(10000.0, c.global_position + Vector3.UP * 0.5)
+	for i in 400:   # (the kill's hit-pause slows game time for a moment)
+		await physics_frame
+		if not is_instance_valid(c):
+			break
+	_check("vertigo: a killed enemy is removed, not respawned", not is_instance_valid(c) and enc.active() <= n0 - 1, [enc.active(), n0])
+	lab.set_value("Encounters", "enabled", false)
+	await _frames(3)
+	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
+		and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion()), [enc.spawned.size()])
+	# Online the host's game runs the enemies (they stay there); a friend's own ones leave (they see the host's copies).
+	lab.set_value("Encounters", "enabled", null)
+	for i in 30:
+		await physics_frame
+		if enc.active() > 0:
+			break
+	var back_on: int = enc.active()
+	var net = root.get_node("Net")
+	net.state = net.State.HOSTING   # (as if hosting; no real connection needed for this)
+	await _frames(3)
+	var host_keeps: bool = enc.active() > 0
+	net.state = net.State.JOINED
+	await _frames(3)
+	var friend_none: bool = enc.spawned.is_empty() and get_nodes_in_group("critters").all(func(x): return x.is_queued_for_deletion() or x.puppet)
+	net.state = net.State.OFFLINE
+	_check("vertigo: online the host keeps its enemies, a friend's own leave (they see the host's)", back_on > 0 and host_keeps and friend_none, [back_on, host_keeps, enc.spawned.size()])
+	lab.set_value("Encounters", "spawn_every", null)
+	lab.set_value("Encounters", "max_active", null)
+	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
+	var went: bool = await _door_enter("DoorBonk")
+	var run_node = get_first_node_in_group("run")
+	var in_bonk: bool = went and run_node.mode == 0 and run_node.trip
+	await _frames(40)
+	var back_ok: bool = await _use_door(current_scene.find_child("DoorBack", true, false))
+	await _frames(10)
+	run_node = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
+		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
+	# Touching a door does nothing (doors take E). A gated door opens once the four tutorial bosses
+	# are beaten (or the Lab knob): no door is gated now, so one is gated for the check.
+	var bonk_door = current_scene.find_child("DoorBonk", true, false)
+	bonk_door._armed = 0.0
+	_put(player, bonk_door.global_position + Vector3.UP * 0.1)
+	await _frames(5)
+	var touch_stays: bool = get_first_node_in_group("run").mode == 7
+	var pique_door = current_scene.find_child("DoorPique", true, false)
+	pique_door.gated = true   # (no door is gated now; the gate itself still works if one ever is)
+	Progress.beaten.clear()
+	for b: String in ["BONK", "SPINDL", "MOLTO"]:
+		Progress.beaten[b] = true
+	var shut3: bool = pique_door.locked()
+	Progress.beaten["GLOOP"] = true
+	var open4: bool = not pique_door.locked()
+	Progress.beaten.clear()
+	lab.set_value("Lab", "doors_unlocked", true)
+	var lab_open: bool = not pique_door.locked()
+	lab.set_value("Lab", "doors_unlocked", null)
+	var shut_again: bool = pique_door.locked()
+	pique_door.gated = false
+	_check("vertigo doors: touch does nothing; a gated door opens after BONK/SPINDL/MOLTO/GLOOP (not three), or by the Lab knob",
+		touch_stays and shut3 and open4 and lab_open and shut_again and not pique_door.locked(), [touch_stays, shut3, open4, lab_open, shut_again])
+	# Dying on a trip also takes you back, out of that door.
+	await _door_enter("DoorBonk")
+	player = get_first_node_in_group("player")
+	var died_in_bonk: bool = get_first_node_in_group("run").mode == 0
+	player.invulnerable = false
+	player.take_hit(10000.0, Vector3.ZERO, "test")
+	await _frames(int(get_first_node_in_group("run").back_after_death * 60.0) + 20)
+	run_node = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	_check("vertigo doors: dying on a trip goes back to VERTIGO at that door", died_in_bonk and run_node.mode == 7 \
+		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.5, [died_in_bonk, run_node.mode, player.global_position])
+	player.invulnerable = true
+	lab.set_value("Encounters", "enabled", null)
+	Progress.clear_trip()
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)
+
+
+## VERTIGO's districts: the foundry's lava (burns, islands safe, never more
+## than a few metres from a way out), the dig (floor 6 m down, out by ramp or updraft), the
+## offices (every room reachable on foot, vents only by sliding, skylights to drop through),
+## the alley (a clear line end to end), low cover, the water tower (blast jump yes, jump +
+## grab no), every enemy spot sane, and the set pieces (placed, respawn, Lab switch, a calm
+## spawn, turrets that shoot in range only).
+## VERTIGO's haze: on its own copy of the environment (the shared one stays clear, so other
+## levels have none), thicker low down, driven live by the Lab's Fog knobs.
+func _vertigo_fog_checks() -> void:
+	var look = root.get_node("Look")
+	var lab = root.get_node("Lab")
+	var env: Environment = look.fog_env()
+	var we: WorldEnvironment = root.find_children("*", "WorldEnvironment", true, false)[0]
+	var shared: Environment = load("res://assets/environment/arena_env.tres")
+	_check("vertigo fog: on, on VERTIGO's own environment, the sky left clear; the shared one stays clear",
+		env != null and we.environment == env and env.fog_enabled and is_equal_approx(env.fog_density, look.fog_density) \
+		and is_equal_approx(env.fog_height_density, look.fog_low) and env.fog_sky_affect == 0.0 and env != shared and not shared.fog_enabled,
+		[env, shared.fog_enabled])
+	lab.set_value("Look", "fog_density", 0.012)
+	var thick: float = env.fog_density
+	lab.set_value("Look", "fog", false)
+	var off: bool = not env.fog_enabled
+	lab.set_value("Look", "fog_density", null)
+	lab.set_value("Look", "fog", null)
+	_check("vertigo fog: Lab knobs change it live; switch off clears it, back on returns (described)",
+		is_equal_approx(thick, 0.012) and off and env.fog_enabled and is_equal_approx(env.fog_density, look.fog_density) \
+		and lab.knob_doc("Look", "fog") != "" and lab.knob_doc("Look", "fog_low") != "", [thick, off])
+
+
+func _vertigo_district_checks(lvl, enc) -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var map: RID = lvl.nav_region.get_navigation_map()
+	var space := root.get_world_3d().direct_space_state
+	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(a, b)
+		q.collision_mask = 1
+		return space.intersect_ray(q)
+	var path_to := func(a: Vector3, b: Vector3) -> bool:   # walkable all the way (the path ends where you asked)
+		var p: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true)
+		return p.size() > 1 and p[-1].distance_to(b) < 1.0 and p[0].distance_to(a) < 1.0
+	_check("vertigo: districts by place (pit, offices, alley, foundry)", lvl.district_of(Vector3(50, -6, 0)) == "pit" \
+		and lvl.district_of(Vector3(-60, 0, 5)) == "offices" and lvl.district_of(Vector3(10, 0, -85)) == "alley" \
+		and lvl.district_of(Vector3(60, 0, 60)) == "foundry" and lvl.district_of(Vector3(-60, 0, 60)) == "sw")
+
+	# Foundry: the lava field check, then "never stranded": every spot in the lava is
+	# within 8 m of a way out (a ledge you can jump + grab, 0.4-3.2 m up; the street; an
+	# updraft; the sewer hole).
+	await _lava_field_checks("vertigo foundry", lvl, Vector3(52, 0.05, 41), Vector3(30, 1.6, 85))
+	var outs: Array[Vector3] = []
+	for part in lvl.parts:
+		var top: float = part["xf"].origin.y + part["size"].y * 0.5
+		if top >= 0.4 and top <= 3.2 and part["xf"].basis.is_equal_approx(Basis()):
+			var c: Vector3 = part["xf"].origin
+			var s: Vector3 = part["size"]
+			for fx in [-0.5, 0.0, 0.5]:
+				for fz in [-0.5, 0.0, 0.5]:
+					outs.append(Vector3(c.x + s.x * fx, 0, c.z + s.z * fz))
+	for u in lvl.updrafts:
+		outs.append(Vector3(u.global_position.x, 0, u.global_position.z))
+	var worst := 0.0
+	var worst_at := Vector3.ZERO
+	var x := 25.0
+	while x < 90.0:
+		var z := 25.0
+		while z < 88.0:
+			var p := Vector3(x, 0, z)
+			if lvl.in_lava(p):
+				var d := minf(minf(p.x, p.z) - 24.0, 99.0)   # to the street at the foundry's edge
+				for o: Vector3 in outs:
+					d = minf(d, Vector2(o.x - p.x, o.z - p.z).length())
+				if d > worst:
+					worst = d
+					worst_at = p
+			z += 3.0
+		x += 3.0
+	_check("vertigo foundry: never stranded (every lava spot within 8 m of a ledge, the street or an updraft)", worst <= 8.0, [worst, worst_at])
+
+	# PIQUE's crane stands in the lava: from the island by its mast a hop lands on its first
+	# step; from the top step, jump then push forward and you're on the cab at the door.
+	var hop := func(from: Vector3, yaw: float, forward_after: int) -> Vector3:
+		_put(player, from + Vector3.UP * 0.1)
+		player.rotation.y = yaw
+		await _frames(6)
+		if forward_after == 0:
+			Input.action_press("move_forward")
+			await _frames(2)
+		Input.action_press("jump")
+		await _frames(3)
+		Input.action_release("jump")
+		await _frames(maxi(forward_after - 3, 0))
+		Input.action_press("move_forward")
+		var left := false
+		for f in 100:
+			await physics_frame
+			if not player.is_on_floor():
+				left = true
+			elif left:
+				break
+		Input.action_release("move_forward")
+		await _frames(6)
+		return player.global_position
+	var step1: Vector3 = await hop.call(Vector3(63, 2.0, 59.5), atan2(-0.65, -0.76), 0)
+	var cab: Vector3 = await hop.call(Vector3(67.5, 27.0, 63), atan2(1.0, 0.0), 10)
+	_check("vertigo foundry: PIQUE's crane: the island by its mast hops onto the first step; the top step gets you onto the cab",
+		absf(step1.y - 3.0) < 0.2 and absf(cab.y - 30.0) < 0.2 and absf(cab.x - 63.0) <= 4.0 and absf(cab.z - 63.0) <= 4.0, [step1, cab])
+
+	# The dig: floor 6 m down; a walker gets out up the ramp, you get out on the updraft.
+	var floor_hit: Dictionary = ray.call(Vector3(45, -2, 0), Vector3(45, -9, 0))
+	var walk_out: bool = path_to.call(Vector3(31, -6, -10), Vector3(31, 0, -18.5))
+	_put(player, Vector3(40, -5.9, 0))
+	var top_y := -6.0
+	for i in 120:
+		await physics_frame
+		top_y = maxf(top_y, player.global_position.y)
+	_check("vertigo dig: floor 6 m down, walkers climb out by the ramp, the updraft carries you out", not floor_hit.is_empty() \
+		and absf(floor_hit["position"].y + 6.0) < 0.05 and walk_out and top_y > 4.0, [floor_hit.get("position"), walk_out, top_y])
+
+	# Offices: every room on foot from the plaza; a vent lets a slide through, not a walk;
+	# a skylight lets you drop in, the roof round it holds you.
+	var rooms_ok := true
+	for c: Vector2 in lvl.office_rooms():
+		rooms_ok = rooms_ok and path_to.call(Vector3(-19, 0, 0), Vector3(c.x + 2.5, 0, c.y))
+	var vent_low: bool = ray.call(Vector3(-72, 0.5, 6.5), Vector3(-68, 0.5, 6.5)).is_empty()
+	var vent_high: bool = not ray.call(Vector3(-72, 1.5, 6.5), Vector3(-68, 1.5, 6.5)).is_empty()
+	player.rotation.y = -PI * 0.5   # facing +x, at the A | B vent from the A side
+	player.head.rotation.x = 0.0
+	_put(player, Vector3(-73.5, 0.05, 6.5))
+	Input.action_press("move_forward")
+	for i in 50:
+		await physics_frame
+	var walked: float = player.global_position.x
+	Input.action_press("slide")
+	for i in 60:
+		await physics_frame
+		if player.global_position.x > -68.0:
+			break
+	var slid: float = player.global_position.x
+	Input.action_release("slide")
+	Input.action_release("move_forward")
+	await _frames(10)
+	var sky: Vector2 = lvl.office_rooms()[0]
+	_put(player, Vector3(sky.x, lvl.OFFICE_H + 2.0, sky.y))
+	await _frames(50)
+	var dropped: float = player.global_position.y
+	_put(player, Vector3(sky.x + 4.0, lvl.OFFICE_H + 1.0, sky.y))
+	await _frames(40)
+	var held: float = player.global_position.y
+	_check("vertigo offices: every room reachable on foot; a vent: walk no, slide yes; drop through a skylight, the roof holds",
+		rooms_ok and vent_low and vent_high and walked < -70.6 and slid > -68.0 and dropped < 0.5 and absf(held - lvl.OFFICE_H - 0.5) < 0.2,
+		[rooms_ok, vent_low, vent_high, walked, slid, dropped, held])
+
+	# Alley: nothing on the middle line, end to end (a straight rail shot), and walkable.
+	var clear: bool = ray.call(Vector3(-76, 1.0, lvl.ALLEY_Z), Vector3(72, 1.0, lvl.ALLEY_Z)).is_empty()
+	_check("vertigo alley: 148 m straight with nothing in the way, walkable end to end, a perch and a balcony at the ends", clear \
+		and path_to.call(Vector3(-70, 0, lvl.ALLEY_Z), Vector3(70, 0, lvl.ALLEY_Z)) and lvl.inside_solid(Vector3(-86.5, 8.5, lvl.ALLEY_Z)) \
+		and lvl.inside_solid(Vector3(86.5, 4.5, lvl.ALLEY_Z)), [clear])
+
+	# Low cover: 1.2 m blocks (crouch behind, hop over), ground on both sides.
+	var covers: Array = lvl.parts.filter(func(p): return is_equal_approx(p["size"].y, 1.2) and absf(p["xf"].origin.y - 0.6) < 0.01)
+	var cover_ok: bool = covers.size() >= 10
+	for cv in covers:
+		var o: Vector3 = cv["xf"].origin
+		var s: Vector3 = cv["size"]
+		var side := Vector3(0, 0, s.z * 0.5 + 1.0) if s.x > s.z else Vector3(s.x * 0.5 + 1.0, 0, 0)
+		for sgn: float in [-1.0, 1.0]:
+			var at: Vector3 = o + side * sgn
+			cover_ok = cover_ok and not ray.call(at + Vector3.UP * 2.0, at + Vector3.DOWN * 1.0).is_empty() \
+				and ray.call(at + Vector3.UP * 2.0, at + Vector3.DOWN * 1.0)["position"].y > -0.05
+	_check("vertigo: low cover (1.2 m) round the plaza and streets, ground on both sides", cover_ok, covers.size())
+
+	# Water tower: from the crate beside it, jump + double jump + grab can't reach its top;
+	# with a blast jump in between (shotgun, looking down) you climb onto it.
+	var gun = player.gun
+	var tw: Vector3 = lvl.TOWER
+	var reach_top := func(blast: bool) -> float:
+		_put(player, Vector3(tw.x + 6.0, 1.25, tw.z))
+		player.rotation.y = PI * 0.5   # facing -x, the tower
+		player.head.rotation.x = 0.0
+		await _frames(15)
+		gun.blast_jumps_left = gun.stats.blast_jumps_in_air
+		Input.action_press("move_forward")
+		Input.action_press("jump")
+		for i in 3:   # held a moment: the player reads it in its own physics step
+			await physics_frame
+		Input.action_release("jump")
+		# 0 taking off, 1 rising, 2 blasted (waiting to rise), 3 rising again, 4 double-jumped
+		var stage := 0
+		for i in 180:
+			await physics_frame
+			var vy: float = player.velocity.y
+			match stage:
+				0:
+					if vy > 2.0:
+						stage = 1
+				1:
+					if vy < 0.5:   # the top of the jump: blast, or straight to the double jump
+						if blast:
+							player.head.rotation.x = -1.45
+							await physics_frame   # the camera rig copies the head's pitch once a frame; the gun aims with the camera
+							gun.ammo = gun.stats.magazine_size
+							gun._cooldown = 0.0
+							gun.try_fire()
+							player.head.rotation.x = 0.0
+							stage = 2
+						else:
+							Input.action_press("jump")   # double jump, held (reaching for the ledge)
+							stage = 4
+				2:
+					if vy > 2.0:
+						stage = 3
+				3:
+					if vy < 0.5:
+						Input.action_press("jump")
+						stage = 4
+				4:
+					if player.is_on_floor():
+						break
+		Input.action_release("jump")
+		Input.action_release("move_forward")
+		await _frames(30)
+		return player.global_position.y
+	gun.switch_to(1)
+	await _frames(40)
+	var no_blast: float = await reach_top.call(false)
+	var with_blast: float = await reach_top.call(true)
+	gun.switch_to(0)
+	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < lvl.TOWER_TOP - 1.0 \
+		and absf(with_blast - lvl.TOWER_TOP) < 0.3, [no_blast, with_blast, lvl.TOWER_TOP])
+
+	# Every enemy spot: not inside anything, standing on something (ground and roof), not in
+	# lava, in a district with a mix.
+	var bad := []
+	for sp: Dictionary in lvl.spawn_points:
+		var p: Vector3 = sp["pos"]
+		var under: Dictionary = ray.call(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.7)
+		if lvl.inside_solid(p + Vector3.UP * 1.0, 0.3) or not enc.POOLS.has(sp["district"]) \
+				or (sp["slot"] != "air" and (under.is_empty() or (sp["slot"] == "ground" and lvl.in_lava(p)))):
+			bad.append(sp)
+	_check("vertigo: every enemy spot clear, standing on something, out of the lava, in a district with a mix", bad.is_empty() \
+		and lvl.spawn_points.any(func(s): return s["district"] == "pit") and lvl.spawn_points.any(func(s): return s["district"] == "alley")
+		and lvl.spawn_points.any(func(s): return s["district"] == "offices"), [bad.size(), bad.slice(0, 3)])
+
+	# Set pieces: all placed, kinds where they belong, away from the spawn's calm; they come
+	# back after dying; the Lab switch takes them away and puts them back.
+	lab.set_value("Encounters", "max_active", 0)   # nobody wanders in: only the set pieces
+	lab.set_value("Encounters", "enabled", null)
+	await _frames(5)
+	var placed: bool = enc.fixed_out.size() == enc.fixed.size() and enc.fixed.size() >= 25
+	var turrets: Array = enc.fixed_out.filter(func(e): return e.is_in_group("turrets"))
+	var cons = current_scene.find_child("Consultant", true, false)
+	var spawn_at: Vector3 = lvl.spawn
+	var calm := true
+	for f: Dictionary in enc.fixed:
+		var d: float = minf(f["pos"].distance_to(cons.global_position), f["pos"].distance_to(spawn_at))
+		calm = calm and d > cons.quiet_radius and (f["kind"] != "turret" or d > f["range"] + 10.0)
+	var line: Array = enc.fixed_out.filter(func(e): return e.is_in_group("rushers") and absf(e.global_position.z - lvl.ALLEY_Z) < 1.0 and e.global_position.x > 60.0)
+	_check("vertigo set pieces: all placed (chargers lined up in the alley, 3 turrets), none near the spawn or the Consultant",
+		placed and turrets.size() == 3 and line.size() == 4 and calm, [enc.fixed_out.size(), enc.fixed.size(), turrets.size(), line.size(), calm])
+	# Door exits are calm: no set piece both sees a door's exit and has it in range (you often
+	# come out with low health).
+	var sp_space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var watched := []
+	for e in enc.fixed_out:
+		var r = e.max_range if e.is_in_group("turrets") else e.get("aggro_range")
+		if r == null:   # not a hunter (it can't notice you from afar)
+			continue
+		var reach: float = r
+		for d in get_nodes_in_group("portals"):
+			var ex: Vector3 = d.exit_point() + Vector3.UP * 1.5
+			var from: Vector3 = e.global_position + Vector3.UP * 1.0
+			if from.distance_to(ex) < reach:
+				var hit: Dictionary = sp_space.intersect_ray(PhysicsRayQueryParameters3D.create(from, ex, 1))
+				if hit.is_empty():
+					watched.append([e.name, d.title, roundf(from.distance_to(ex))])
+	_check("vertigo set pieces: none sees a door's exit within its range", watched.is_empty(), watched)
+	# At the spawn for a while, set pieces out: nothing reaches you.
+	player.invulnerable = false
+	player.health = player.max_health
+	_put(player, spawn_at)
+	await _frames(240)
+	var spawn_calm: bool = player.health == player.max_health
+	player.invulnerable = true
+	# A turret in range shoots (its shots can be parried), out of range it doesn't.
+	var tur = turrets.filter(func(t): return t.global_position.is_equal_approx(Vector3(86, 1.5, 30)))[0]
+	tur.fire_interval = 0.3
+	tur.windup = 0.1
+	var count_shots := func() -> int:   # its shots seen over a second (each is gone once it lands)
+		var seen := {}
+		tur._timer = 0.2
+		for i in 60:
+			await physics_frame
+			for s in get_nodes_in_group("projectiles"):
+				if s.get("source") == tur and s.has_method("parry"):
+					seen[s] = true
+		return seen.size()
+	_clear("projectiles")
+	_put(player, Vector3(86, 0.05, 18))
+	var near_shots: int = await count_shots.call()
+	_clear("projectiles")
+	_put(player, Vector3(86, 0.05, -16.5))
+	var far_shots: int = await count_shots.call()
+	_check("vertigo turrets: in range they shoot (parryable), out of range they don't", near_shots > 0 and far_shots == 0,
+		[near_shots, far_shots])
+	# Respawn: a set-piece charger comes back at its spot.
+	lab.set_value("Chargers", "respawn_time", 0.5)
+	var ch = line[0]
+	var home: Vector3 = ch.home
+	ch.take_hit(10000.0, ch.global_position + Vector3.UP * 0.5)
+	var died: bool = ch.health.is_dead
+	for i in 300:
+		await physics_frame
+		if is_instance_valid(ch) and not ch.health.is_dead:
+			break
+	var back: bool = is_instance_valid(ch) and not ch.health.is_dead and ch.global_position.distance_to(home) < 2.0
+	lab.set_value("Chargers", "respawn_time", null)
+	lab.set_value("Encounters", "set_pieces", false)
+	await _frames(3)
+	var gone: bool = enc.fixed_out.is_empty() and get_nodes_in_group("turrets").is_empty()
+	lab.set_value("Encounters", "set_pieces", null)
+	await _frames(3)
+	var again: bool = enc.fixed_out.size() == enc.fixed.size()
+	_check("vertigo set pieces: the spawn stays calm; a killed one comes back at its spot; Lab switch off / on (and described)",
+		spawn_calm and died and back and gone and again and lab.knob_doc("Encounters", "set_pieces") != "",
+		[spawn_calm, player.health, died, back, gone, again])
+	lab.set_value("Encounters", "enabled", false)
+	lab.set_value("Encounters", "max_active", null)
+	await _frames(3)
+
+
+# Boss arenas: each boss mode builds its own arena (classic box gone, no practice props),
+# the boss and player stand on its floor, and it has tall hook points. Off = the classic box again.
+func _arena_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "boss_arenas", null)
+	var want := {2: "Ring", 3: "Caldera", 4: "Yard", 5: "Courtyard", 9: "Roost", 10: "Shoals", 11: "Stacks"}
+	var bad := []
+	for m: int in want:
+		lab.set_value("Lab", "play_mode", m)
+		await _frames(8)
+		var main = current_scene
+		var run_node = get_first_node_in_group("run")
+		var level = main.get_node_or_null(want[m])
+		var player = get_first_node_in_group("player")
+		player.invulnerable = true
+		await _frames(40)   # settled: everyone on the floor
+		var boss = get_first_node_in_group("boss")
+		var tall: int = level.hook_points.filter(func(h: Vector3) -> bool: return h.y >= 10.0).size() if level != null else 0
+		var ok: bool = level != null and run_node.arena == want[m] and main.get_node_or_null("Arena") == null \
+			and get_nodes_in_group("targets").is_empty() and boss != null and (absf(boss.global_position.y) < 0.6 or m == 10) \
+			and player.is_on_floor() and player.global_position.y < 0.3 and tall >= (1 if m == 10 else 2)   # (THE SHOALS: its high hooks are the spire band and ARGOSY's own rings)
+		if not ok:
+			bad.append([m, run_node.arena, boss.global_position if boss else null, player.global_position, tall])
+	_check("arenas: every boss gets its own (boss + player on its floor (ARGOSY flies), tall hook points)", bad.is_empty(), bad)
+	lab.set_value("Lab", "boss_arenas", false)   # restarts into the classic box
+	await _frames(8)
+	_check("arenas: switch off = classic box", current_scene.get_node_or_null("Arena") != null and get_first_node_in_group("run").arena == "Classic")
+	lab.set_value("Lab", "boss_arenas", null)
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)

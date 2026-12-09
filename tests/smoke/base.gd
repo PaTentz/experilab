@@ -1,0 +1,193 @@
+extends SceneTree
+## Smoke test, part: Shared helpers and the run's bookkeeping (_check, _frames, _put, ...).
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+
+
+var _fails := 0
+## Pass `-- --only=argosy,shrike` to run just those sections (the setup checks always run), and
+## `-- --times` to print how long each section took (wall clock), slowest first, at the end.
+var _only: PackedStringArray = []
+var _times := {}
+var _lap_ms := Time.get_ticks_msec()
+var _print_times := false
+
+
+func _want(section: String) -> bool:
+	if _only.is_empty() and not _print_times:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--only="):
+				_only = a.trim_prefix("--only=").split(",")
+			_print_times = _print_times or a == "--times"
+	if _times.is_empty():
+		_lap("setup")
+	return _only.is_empty() or section in _only
+
+
+func _lap(section: String) -> void:
+	var now := Time.get_ticks_msec()
+	_times[section] = now - _lap_ms
+	_lap_ms = now
+
+
+func _check(label: String, ok: bool, detail: Variant = "") -> void:
+	print("%s  %s  %s" % ["PASS" if ok else "FAIL", label, str(detail)])
+	if not ok:
+		_fails += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _tap_jump() -> void:
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
+
+
+func _put(player, pos: Vector3) -> void:
+	player.global_position = pos
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+
+
+func _clear(group: String) -> void:
+	for n in get_nodes_in_group(group):
+		n.queue_free()
+
+
+## Static box on the world layer, for mechanic tests away from the arena.
+func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	col.shape = shape
+	body.add_child(col)
+	root.add_child(body)
+	body.global_position = pos
+	return body
+
+
+## Hit-stop runs on real time; uncapped headless frames would all land inside it.
+func _hitstop_over() -> void:
+	while Engine.time_scale < 1.0:
+		await process_frame
+
+
+func _gd_files(dir: String, out: Array) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		if not d.begins_with(".") and d != "addons":
+			_gd_files(dir.path_join(d), out)
+
+
+func _script_members(path: String) -> Dictionary:
+	var out := {}
+	var s: Script = load(path)
+	var native := s.get_instance_base_type()
+	while s != null:
+		for p in s.get_script_property_list():
+			out[p.name] = true
+		for m in s.get_script_method_list():
+			out[m.name] = true
+		for sg in s.get_script_signal_list():
+			out[sg.name] = true
+		for k in s.get_script_constant_map():
+			out[k] = true
+		s = s.get_base_script()
+	for p in ClassDB.class_get_property_list(native):
+		out[p.name] = true
+	for m in ClassDB.class_get_method_list(native):
+		out[m.name] = true
+	return out
+
+
+## Use a hub's boss door and wait for the boss scene.
+func _door_enter(door_name: String) -> bool:
+	for c in get_nodes_in_group("critters"):
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	var door = current_scene.find_child(door_name, true, false)
+	get_first_node_in_group("player").invulnerable = true
+	var used: bool = await _use_door(door)
+	await _frames(10)
+	get_first_node_in_group("player").invulnerable = true
+	return used
+
+
+## A fight's 3-2-1 still going: skip to GO (you can't do anything but look during it).
+func _countdown_over() -> void:
+	var r = get_first_node_in_group("run")
+	if r != null and r.state == r.State.WARMUP:
+		r.warmup_left = 0.0
+		await _frames(2)
+
+
+## Stand in front of a door looking at it and press interact (E). False if it wasn't the
+## thing in reach (no prompt).
+func _use_door(door) -> bool:
+	await _countdown_over()   # (hands are off during a fight's 3-2-1)
+	door._armed = 0.0
+	var player = get_first_node_in_group("player")
+	_put(player, door.global_position + door.global_basis.z * 2.0 + Vector3.UP * 0.1)
+	player.rotation.y = door.exit_yaw() + PI
+	player.head.rotation.x = 0.0
+	await _frames(3)
+	var ok: bool = player.interactor.current == door and player.interactor.prompt() != ""
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	player.interactor._unhandled_input(ev)
+	return ok
+
+
+## Wake one critter next to the player on the test pad; returns the damage it did.
+func _foe_trial(c, player, at: Vector3, frames: int) -> float:
+	c.process_mode = Node.PROCESS_MODE_INHERIT
+	c.global_position = at
+	c.home = at
+	c.velocity = Vector3.ZERO
+	_put(player, Vector3(300, 0.05, 0))
+	player.health = 1000.0
+	c.aggro = true
+	await _frames(frames)
+	c.process_mode = Node.PROCESS_MODE_DISABLED
+	return 1000.0 - player.health
+
+
+func Combat_center(n) -> Vector3:
+	return load("res://scripts/combat/combat.gd").center(n)
+
+
+## Point the player's view at a world point.
+func _aim_at(player, at: Vector3) -> void:
+	var d: Vector3 = at - player.head.global_position   # the camera rig trails a frame behind a teleport
+	player.rotation.y = atan2(-d.x, -d.z)
+	player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+
+
+# ---------------------------------------------------------------- Boss 7 MURMUR (the flock)
+
+## Switch the gun in hand and wait out the swap.
+func _hold_weapon(player, w: int, pin: Node3D = null) -> void:
+	await _hitstop_over()
+	player.gun.switch_to(w)
+	for i in 120:
+		if player.gun.weapon == w and not player.gun.swapping:
+			break
+		await physics_frame
+	await _frames(5)
+	if pin != null:   # (it turns to face you while it waits: put it back)
+		pin.rotation.y = 0.0
+		pin.velocity = Vector3.ZERO
+
+
+## The Combat helpers, loaded by path: combat.gd reads the Run, which uses autoloads, so
+## naming Combat here would break this script's compile (it compiles before the autoloads).
+func _combat():
+	return load("res://scripts/combat/combat.gd")

@@ -1,0 +1,862 @@
+extends "res://tests/smoke/places.gd"
+## Smoke test, part: People: the leprechaun park, the consultant, and both online.
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+
+
+# ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)
+
+## Talk until answers show (or the talk ends). Returns the answers on screen.
+func _talk_to_answers(talk) -> Array:
+	for i in 400:
+		if not talk.is_open:
+			return []
+		if talk.line != null and not talk._typing and not talk.answers().is_empty():
+			return talk.answers()
+		if talk.line != null and not talk._busy:
+			talk.advance()
+		await process_frame
+	return []
+
+
+## Pick the answer containing `part`; false if it isn't there.
+func _say(talk, part: String) -> bool:
+	var ans: Array = await _talk_to_answers(talk)
+	for i in ans.size():
+		if String(ans[i]).contains(part):
+			talk.choose(i)
+			await process_frame
+			return true
+	return false
+
+
+## Every line he says from now until answers show or the talk ends, joined.
+func _hear(talk) -> String:
+	var said := []
+	var last = null
+	for i in 400:
+		if not talk.is_open:
+			break
+		if talk.line != null and talk.line != last:
+			last = talk.line
+			said.append(talk.line.text)
+		if talk.line != null and not talk._typing and not talk.answers().is_empty():
+			break
+		if talk.line != null and not talk._busy:
+			talk.advance()
+		await process_frame
+	return " | ".join(said)
+
+
+## The leprechaun park (VERTIGO, through the arch behind the spawn): built and open, 18
+## different knee-high leprechauns, every line resolves, talking (no = left alone, maybe =
+## the park heats up), noticing + following, grabbing your legs, kicking one off, the catch
+## (green, a bench, a splatter, the count, all saved), popping into coins and coming back.
+func _park_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var park = current_scene.find_child("LeprechaunPark", true, false)
+	var player = get_first_node_in_group("player")
+	var talk = root.get_node("Talk")
+	_check("park: in VERTIGO, a quiet zone", park != null and park.is_in_group("quiet_zones") and park.quiet_radius > 0.0)
+	if park == null:
+		return
+	player.invulnerable = true
+	Progress.npcs.erase("leprechauns")
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var through := PhysicsRayQueryParameters3D.create(Vector3(0, 1.5, 86), Vector3(0, 1.5, 92))
+	through.exclude = [player.get_rid()]
+	var wall := PhysicsRayQueryParameters3D.create(Vector3(40, 1.5, 86), Vector3(40, 1.5, 92))
+	var roof := PhysicsRayQueryParameters3D.create(Vector3(0, 12, 86), Vector3(0, 12, 92))
+	var over := PhysicsRayQueryParameters3D.create(Vector3(0, 30, 160), Vector3(0, 30, 164))   # the unseen wall above the back hedge
+	_check("park: the arch is open, the city wall stands either side and above it, the park is walled in to the sky",
+		space.intersect_ray(through).is_empty() and not space.intersect_ray(wall).is_empty() and not space.intersect_ray(roof).is_empty() \
+		and not space.intersect_ray(over).is_empty())
+	var leps: Array = park.leps
+	var looks := {}
+	var tall := 0.0
+	for l in leps:
+		var k = l.look
+		looks[[k.hat, k.beard, k.outfit, k.coat_color, k.round_body, k.extras].hash()] = true
+		tall = maxf(tall, k.top())
+	var kinds := {}
+	for l in leps:
+		kinds[l.mind.kind] = int(kinds.get(l.mind.kind, 0)) + 1
+	_check("park: 18 leprechauns, every one looks different, all knee-high, 7 bold 4 shy 3 grumpy 4 drunk", leps.size() == 18 and looks.size() == 18 \
+		and tall < 0.7 and kinds == {"bold": 7, "shy": 4, "grumpy": 3, "drunk": 4}, [leps.size(), looks.size(), tall, kinds])
+	# Every cue the park and the leprechauns use has a line, with the {{...}} filled in.
+	var mind = leps[0].mind
+	mind.caught_total = 5
+	mind.bosses = ["BONK"]
+	var bad := []
+	for cue in ["b_notice", "b_enter", "b_leave", "b_follow_bold", "b_follow_shy", "b_follow_grumpy", "b_follow_drunk", "b_grab", "b_shaken",
+			"b_no_sulk", "b_maybe_shout", "b_legend", "b_idle_fish", "b_idle_nap", "b_idle_picnic", "b_idle_jig", "b_idle_swing", "b_dash",
+			"b_grapple", "b_blast", "b_sword", "b_shotgun", "b_hit_self", "b_hit_other", "b_splat", "b_wake", "b_caught_0", "b_caught_few",
+			"b_caught_lots", "b_boss", "chat"]:
+		var line = await root.get_node("DialogueManager").get_next_dialogue_line(park.dialogue, cue, [{"lep": mind}])
+		if line == null or line.text.strip_edges() == "" or line.text.contains("{{"):
+			bad.append(cue)
+	_check("park: every bark cue has a line, filled in", bad.is_empty(), bad)
+	var pile0: int = park.pile_size
+	lab.set_value("Leprechauns", "pile_size", 6)
+	_check("park: its knobs are in the Lab (Game tab: Leprechauns)", lab._sections.has("Leprechauns") and park.pile_size == 6 and lab.TAB_OF.get("Leprechauns") == "Game", park.pile_size)
+	lab.set_value("Leprechauns", "pile_size", pile0)
+	park.bark_every = 9999.0   # quiet from here on (lines don't get in the way of the checks)
+	for l in leps:
+		l._bark_cd = 9999.0
+	# Talking: no = that one leaves you alone for a while.
+	var lep = leps[0]
+	_put(player, park.CENTER + Vector3(0, 0.1, -12))
+	await _frames(2)
+	lep.mind.from_dict({})
+	lep.interact(player)
+	var ans: Array = await _talk_to_answers(talk)
+	_check("park: E on one = a talk (paused), two answers, worded in full", talk.is_open and paused and ans.size() == 2 \
+		and not ans.any(func(a: String) -> bool: return a.contains("{{") or a.strip_edges() == ""), ans)
+	talk.choose(0)
+	await _hear(talk)
+	await _frames(2)
+	_check("park: no = it leaves you alone a while, and remembers", not talk.is_open and lep.mind.answer == "no" and lep.mind.last == "no" \
+		and lep.snub_t > 10.0 and not lep.noticed, [lep.mind.answer, lep.snub_t])
+	# It remembers you next time (its own opener).
+	lep.interact(player)
+	var again: String = await _hear(talk)
+	await _talk_to_answers(talk)
+	var heat0: float = park.heat
+	talk.choose(1)
+	await _hear(talk)
+	await _frames(2)
+	var hearts := 0
+	for l in leps:
+		if l.noticed:
+			hearts += 1
+	_check("park: maybe = the park heats up, the others take notice", lep.mind.answer == "maybe" and park.heat >= heat0 + 0.99 and hearts >= 5, [park.heat, hearts, again.left(60)])
+	park.heat = 0.0
+	# Noticing + following: a bold one walks up to you.
+	var bold = null
+	for l in leps:
+		if l.mind.kind == "bold" and l != lep:
+			bold = l
+			break
+	for l in leps:
+		l.noticed = false
+		l.snub_t = 0.0
+		if l != bold:
+			l.snub_t = 9999.0   # only this one comes
+			l.release()
+	_put(player, bold.global_position + Vector3(6, 0.1, 0))
+	await _frames(3)
+	var d0: float = bold.global_position.distance_to(player.global_position)
+	await _frames(70)
+	var d1: float = bold.global_position.distance_to(player.global_position)
+	_check("park: a bold one notices you and comes after you", bold.noticed and bold.state == "follow" and d1 < d0 - 1.5, [bold.state, d0, d1])
+	# Standing still next to it: it grabs your legs and you slow down.
+	park.grab_delay = 0.1
+	for i in 120:
+		await physics_frame
+		if bold.state == "grab":
+			break
+	await _frames(2)
+	_check("park: stand still and it grabs your legs (you're slower)", bold.state == "grab" and park.grabbers.has(bold) and player.held_mult < 1.0, [bold.state, player.held_mult])
+	player.jumped.emit()
+	await _frames(2)
+	_check("park: jump = it's kicked off (waits before grabbing again)", bold.state == "follow" and not park.grabbers.has(bold) and bold._kick_t > 0.5 \
+		and is_equal_approx(player.held_mult, 1.0), [bold.state, player.held_mult])
+	# The catch: enough on your legs = green, a bench, a splatter, the count (saved).
+	park.pile_size = 3
+	park.fade_time = 0.6
+	var splats0: int = park.splatters.splats.size()
+	var count0: int = park.caught_count
+	var on := 0
+	for l in leps:
+		if l.state != "popped" and on < 3:
+			park.try_grab(l)
+			on += 1
+	await _frames(3)
+	var greened: bool = park.catching and player.held_mult == 0.0
+	for i in 200:
+		await physics_frame
+		if not park.catching:
+			break
+	await _frames(2)
+	var benched: bool = park.grounds.benches.any(func(b: Dictionary) -> bool: return (b["pos"] as Vector3).distance_to(player.global_position * Vector3(1, 0, 1)) < 1.6)
+	var saved: Dictionary = Progress.npc("leprechauns")
+	_check("park: caught = green-out, you wake on a bench, a new splatter, the count goes up, all saved", greened and not park.catching and benched \
+		and park.caught_count == count0 + 1 and park.splatters.splats.size() == splats0 + 1 and park.splatters.nodes.size() == park.splatters.splats.size() \
+		and park.grabbers.is_empty() and is_equal_approx(player.held_mult, 1.0) and int(saved.get("caught", 0)) == park.caught_count \
+		and (saved.get("splats", []) as Array).size() == park.splatters.splats.size() and (saved.get("leps", {}) as Dictionary).size() == 18 \
+		and park.grounds.sign_count.text == str(park.caught_count), [greened, benched, park.caught_count, park.splatters.splats.size(), saved.get("caught")])
+	# Leaving the park: anyone on your legs lets go.
+	park.pile_size = 99
+	park.try_grab(leps[1])
+	_put(player, Vector3(0, 0.1, 80))
+	await _frames(3)
+	_check("park: walk out and they let go", park.grabbers.is_empty() and is_equal_approx(player.held_mult, 1.0) and not park.grounds.inside(player.global_position))
+	# Hit one: gold coins, gone, back a bit later. The gun's ray finds it.
+	var target = leps[2]
+	_put(player, target.global_position + Vector3(0, 0.1, -2))
+	await _frames(2)
+	var ray := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP * 0.3, target.global_position + Vector3.UP * 0.3)
+	ray.exclude = [player.get_rid()]
+	var hit: Dictionary = space.intersect_ray(ray)
+	park.pop_time = 0.3
+	target.take_hit(10.0, target.global_position)
+	var gone: bool = target.state == "popped" and not target.visible and target.mind.last == "hit"
+	for i in 90:   # (pop_time, stretched by any hit-pause)
+		await physics_frame
+		if target.visible and target.state != "popped":
+			break
+	_check("park: a shot finds one; hit = it pops (gone), then comes back", hit.get("collider") == target and gone and target.visible and target.state != "popped", [hit.get("collider"), target, gone, target.visible, target.state])
+	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
+	var near_one = leps[3]
+	for l in leps:
+		l.snub_t = 9999.0
+		l.noticed = false
+	near_one.release()
+	near_one.global_position = Vector3(20, 0, 118)
+	_put(player, Vector3(20, 0.05, 120))
+	await _frames(2)
+	_aim_at(player, near_one.interact_point())
+	await _frames(3)
+	var prompt_ok: bool = player.interactor.current == near_one and player.interactor.prompt().contains("talk")
+	park.pop_time = 999.0
+	near_one.pop()
+	await _frames(3)
+	_check("park: E prompt says talk when you look at one; none once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
+		and not near_one.is_in_group("hittable"), [prompt_ok, player.interactor.current])
+	# Every real weapon pops one, looking down at it: rifle, punch, sword, explosive.
+	var popped := {}
+	var weapons := ["rifle", "punch", "sword", "blast"]
+	for w in weapons:
+		var t = null
+		for l in leps:
+			if l.state != "popped" and l.state != "grab" and l != near_one:
+				t = l
+				break
+		t.global_position = Vector3(-20, 0, 118)
+		t.velocity = Vector3.ZERO
+		var dist: float = {"rifle": 4.0, "punch": 1.2, "sword": 1.4, "blast": 3.0}[w]
+		_put(player, Vector3(-20, 0.05, 118 + dist))
+		await _frames(2)
+		t.global_position = Vector3(-20, 0, 118)
+		_aim_at(player, t.global_position + Vector3.UP * 0.3)
+		await _frames(2)
+		match w:
+			"rifle":
+				player.gun.switch_to(0)
+				await _frames(30)
+				t.global_position = Vector3(-20, 0, 118)   # it wandered off during the swap
+				await physics_frame
+				_aim_at(player, t.global_position + Vector3.UP * 0.3)
+				player.gun.shoot()
+			"punch":
+				player.melee.punch()
+			"sword":
+				player.gun.switch_to(3)
+				await _frames(30)
+				t.global_position = Vector3(-20, 0, 118)   # it wandered off during the swap
+				await physics_frame
+				_aim_at(player, t.global_position + Vector3.UP * 0.3)
+				player.sword.slash()
+			"blast":
+				player.items.get_item(&"explosive").blast(t.global_position, 1.0, false)
+		for i in 40:
+			await physics_frame
+			if t.state == "popped":
+				break
+		popped[w] = t.state == "popped"
+		await _hitstop_over()
+	player.gun.switch_to(0)
+	_check("park: a real rifle shot, punch, sword cut and explosive each pop one (aimed down at it)", popped.values().all(func(v): return v), popped)
+	# A chase round the park (past the gazebo, benches, the hill and the pond): nobody gets
+	# stuck on anything, nobody ends up in the pond or outside the park.
+	while not park.level.nav_ready:
+		await physics_frame
+	park.pop_time = 0.1
+	for l in leps:   # the ones popped above come back now
+		l._pop_t = 0.0
+	await _frames(10)
+	park.grab_delay = 999.0
+	park.heat = 5.0
+	park.heat_fade = 99999.0
+	for l in leps:
+		l.snub_t = 0.0
+	var loop := [Vector3(-12, 0, 104), Vector3(-26, 0, 124), Vector3(-19, 0, 136), Vector3(-8, 0, 152), Vector3(31, 0, 150),
+		Vector3(19, 0, 128), Vector3(12, 0, 112), Vector3(12, 0, 95), Vector3(-12, 0, 104)]
+	var at: Vector3 = loop[0]
+	var leg := 0
+	var stuck_for := {}
+	var worst := 0
+	var last_at := {}
+	for frame in 60 * 25:
+		var to: Vector3 = loop[(leg + 1) % loop.size()] - at
+		if to.length() < 0.2:
+			leg = (leg + 1) % loop.size()
+		else:
+			at += to.normalized() * minf(4.5 / 60.0, to.length())
+		player.global_position = at + Vector3.UP * (park.grounds.ground_y(at.x, at.z) + 0.05)
+		player.velocity = to.normalized() * 4.5
+		await physics_frame
+		if frame % 30 == 0:
+			for l in leps:
+				var moved: float = l.global_position.distance_to(last_at.get(l, Vector3.INF))
+				last_at[l] = l.global_position
+				if l.state == "follow" and moved < 0.15 and l.global_position.distance_to(player.global_position) > 4.0:
+					stuck_for[l] = int(stuck_for.get(l, 0)) + 1
+					worst = maxi(worst, stuck_for[l])
+				else:
+					stuck_for[l] = 0
+	var lost := leps.filter(func(l) -> bool: return not park.grounds.inside(l.global_position) or park.grounds.in_pond(l.global_position) or l.global_position.y < -0.5)
+	var chasing := leps.filter(func(l) -> bool: return l.state == "follow")
+	var bold_chasers := chasing.filter(func(l) -> bool: return l.mind.kind == "bold")
+	var close := bold_chasers.filter(func(l) -> bool: return l.global_position.distance_to(player.global_position) < 15.0).size()
+	_check("park: a chase round the park (8+ after you): nobody stuck over 1.5 s, nobody in the pond or out, the bold ones keep up", chasing.size() >= 8 and bold_chasers.size() >= 4 and worst <= 3 and lost.is_empty() and close == bold_chasers.size(), [chasing.size(), bold_chasers.size(), worst, lost.size(), close])
+	park.heat = 0.0
+	# Lines about what you do: a dash, the hook, an explosive, swapping to the sword.
+	park.bark_every = 9999.0
+	park.bark_gap = 0.0
+	var talker = null
+	for l in leps:
+		l.state = "go"
+		l.noticed = false
+		l.snub_t = 9999.0
+	talker = leps[5]
+	talker.global_position = Vector3(-8, 0, 140)
+	_put(player, Vector3(-8, 0.05, 143))
+	await _frames(3)
+	var said := {}
+	for ev in ["b_dash", "b_grapple", "b_blast", "b_sword"]:
+		for l in leps:
+			l.hide_line()
+		park._event_cd.clear()
+		match ev:
+			"b_dash":
+				player.dashed.emit()
+			"b_grapple":
+				player.grapple.attached.emit(5.0)
+			"b_blast":
+				player.items.get_item(&"explosive").blasted.emit(Vector3(-8, 0, 141), 0)
+			"b_sword":
+				player.gun.swapped.emit(3)
+		await _frames(4)
+		said[ev] = leps.any(func(l) -> bool: return l._bark.visible and l._bark.text != "")
+	player.gun.switch_to(0)
+	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
+	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
+	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
+	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
+	var drunk = leps.filter(func(l) -> bool: return l.mind.kind == "drunk")[0]
+	park.heat = 0.0
+	for l in [shy, grumpy, drunk]:
+		l.snub_t = 0.0
+		l.noticed = false
+		l.state = "go"
+	shy.global_position = Vector3(-10, 0, 122)   # open lawn (the hill starts at x -8)
+	grumpy.global_position = Vector3(20, 0, 150)
+	drunk.global_position = Vector3(-24, 0, 108)
+	_put(player, Vector3(-10, 0.05, 126))
+	await _frames(3)
+	var shy_d0: float = shy.global_position.distance_to(player.global_position)
+	await _frames(60)
+	var shy_ok: bool = shy.noticed and shy.state == "keep_away" and absf(shy.global_position.y) < 0.1 and shy.global_position.distance_to(player.global_position) > shy_d0 + 1.0
+	_put(player, Vector3(20, 0.05, 145))
+	await _frames(30)
+	var grumpy_stays: bool = grumpy.noticed and grumpy.state != "follow"
+	park.heat = 2.0
+	await _frames(20)
+	var grumpy_comes: bool = grumpy.state == "follow"
+	park.heat = 0.0
+	_put(player, Vector3(-24, 0.05, 116))
+	var side := []
+	for i in 90:
+		await physics_frame
+		if i % 10 == 0:
+			side.append(drunk.global_position.x)
+	var wobble: float = side.max() - side.min()
+	_check("park: shy backs off; grumpy stays put until you've said maybe twice; drunk wobbles after you", shy_ok and grumpy_stays and grumpy_comes \
+		and drunk.state == "follow" and wobble > 0.8, [shy_ok, grumpy_stays, grumpy_comes, drunk.state, wobble])
+	# Saving through the real file format (JSON text): the count, splatters and memories come back.
+	park.add_splat()
+	leps[0].mind.say("maybe")
+	park._save()
+	var text := JSON.stringify(Progress.npc("leprechauns"))
+	var back: Dictionary = JSON.parse_string(text)
+	var saved_count: int = park.caught_count
+	var splat_n: int = park.splatters.splats.size()
+	Progress.npcs["leprechauns"] = back
+	park.caught_count = 0
+	park.splatters.splats.clear()
+	park._load()
+	park.splatters.redraw()
+	leps[0].mind.from_dict({})
+	leps[0].mind.from_dict((back["leps"] as Dictionary)[leps[0].mind.name])
+	_check("park: saved as JSON and loaded back: count, splatters (drawn again) and what they remember", park.caught_count == saved_count \
+		and park.splatters.splats.size() == splat_n and park.splatters.nodes.size() == splat_n and leps[0].mind.last == "maybe" and leps[0].mind.remembers(), \
+		[park.caught_count, saved_count, park.splatters.splats.size(), splat_n, leps[0].mind.last])
+	# A splatter skips what it's told to skip (the leprechauns): a slab over the whole park,
+	# skipped, lets it land below; not skipped, it lands on the slab.
+	var slab := StaticBody3D.new()
+	slab.collision_layer = 1
+	var slab_shape := CollisionShape3D.new()
+	var slab_box := BoxShape3D.new()
+	slab_box.size = Vector3(park.grounds.AREA.size.x + 10.0, 1.0, park.grounds.AREA.size.y + 10.0)
+	slab_shape.shape = slab_box
+	slab.add_child(slab_shape)
+	park.add_child(slab)
+	slab.global_position = Vector3(park.grounds.CENTER.x, 20.0, park.grounds.CENTER.z)
+	await physics_frame
+	var splat_keep: Array = park.splatters.splats.duplicate(true)
+	var skipped_ok: bool = park.splatters.add([slab.get_rid()] as Array[RID]) and float(park.splatters.splats[-1][1]) < 19.0
+	var on_slab: bool = park.splatters.add([] as Array[RID]) and absf(float(park.splatters.splats[-1][1]) - 20.5) < 0.05
+	_check("park: a splatter skips what it's told to (the leprechauns), lands on whatever else is there", skipped_ok and on_slab,
+		[skipped_ok, on_slab, park.splatters.splats.slice(-2)])
+	slab.queue_free()
+	park.splatters.splats = splat_keep
+	park.splatters.redraw()
+	# Pigeons: someone running past (over 5 m/s) flushes them; standing next to them doesn't.
+	var pigeon: Dictionary = park.grounds._pigeons[0]
+	for pg: Dictionary in park.grounds._pigeons:
+		pg["fly"] = 0.0
+	var pl_keep: Vector3 = player.global_position
+	player.set_physics_process(false)   # hold the velocity we set
+	player.global_position = (pigeon["node"] as Node3D).global_position
+	player.velocity = Vector3.ZERO
+	for i in 5:
+		await physics_frame
+	var stayed: bool = float(pigeon["fly"]) == 0.0
+	player.velocity = Vector3(8.0, 0, 0)
+	await physics_frame
+	await physics_frame
+	var flushed: bool = float(pigeon["fly"]) > 0.0
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(true)
+	player.global_position = pl_keep
+	_check("park: pigeons stay for someone standing by, fly off when someone runs past", stayed and flushed, [stayed, flushed, pigeon["fly"]])
+	# Every spot is on the ground or on its thing (bench, swing, gazebo), never sunk inside the hill.
+	var sunk := []
+	for s: Dictionary in park.grounds.spots:
+		var p: Vector3 = s["pos"]
+		if p.y < park.grounds.ground_y(p.x, p.z) - 0.05:
+			sunk.append([s["act"], p])
+	# The walk home: all 18 let loose in the middle of the lawn find their own spot and get back to it
+	# (fishing, the jig on the gazebo floor, the swings, the bench naps, picnics, wandering).
+	_put(player, Vector3(0, 0.1, 70))   # out of the park: nobody notices you
+	await _frames(2)
+	for i in leps.size():
+		var l = leps[i]
+		l.snub_t = 0.0
+		l._pop_t = 0.0
+		l.noticed = false
+		if l.state == "popped":
+			l._come_back()
+		l.release()
+		l._leave_spot()
+		l.global_position = Vector3(-5.0 + float(i % 6) * 2.0, 0.05, 116.0 + float(i / 6) * 2.0)
+		l.velocity = Vector3.ZERO
+	var walk0: float = park.bold_speed
+	park.bold_speed = walk0 * 2.0   # home at 4.8 m/s (they rush at 5.4): same paths, half the wait
+	var home_t := {}
+	var t0 := Time.get_ticks_usec()
+	for f in 60 * 45:
+		await physics_frame
+		for l in leps:
+			if l.state == "act" and not home_t.has(l.mind.name):
+				home_t[l.mind.name] = snappedf(float(f) / 60.0, 0.1)
+		if home_t.size() == leps.size():
+			break
+	park.bold_speed = walk0
+	var not_home := leps.filter(func(l) -> bool: return not home_t.has(l.mind.name)).map(func(l) -> Array: return [l.mind.name, l.home["act"], l.state, l.global_position])
+	print("park walk home: ", home_t, " in ", (Time.get_ticks_usec() - t0) / 1000, " ms")
+	_check("park: every spot on the ground (none inside the hill); all 18 walk home from the middle and sit back down", sunk.is_empty() and not_home.is_empty(), [sunk, not_home])
+	# Overheard chat: two sitting side by side, you nearby: sooner or later one says the first half
+	# and the other answers (the answer only comes through a chat: b can't bark on its own here).
+	var ca = leps.filter(func(l) -> bool: return not l.home.has("swing") and l.home["act"] != "wander")[0]
+	var cb = leps.filter(func(l) -> bool: return not l.home.has("swing") and l.home["act"] != "wander")[1]
+	for l in leps:
+		l.snub_t = 9999.0   # nobody comes over
+		l.hide_line()
+	ca.global_position = Vector3(0, 0, 118)
+	cb.global_position = Vector3(1.5, 0, 118)
+	_put(player, Vector3(0.7, 0.05, 122))
+	await _frames(2)
+	var b_said := ""
+	var gap0: float = park.bark_gap
+	park.bark_gap = 0.0
+	ca._bark_cd = 0.0
+	for f in 60 * 40:
+		await physics_frame
+		for l in [ca, cb]:
+			l.state = "act"
+			l.noticed = false
+		cb._bark_cd = 99.0
+		park._event_cd["b_splat"] = park._t
+		if ca._bark.visible:   # said its line (a chat opener or a line of its own): next try at once
+			ca.hide_line()
+			ca._bark_cd = 0.0
+		if cb._bark.visible:
+			b_said = cb._bark.text
+			break
+	park.bark_gap = gap0
+	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
+	Progress.npcs.erase("leprechauns")
+
+
+func _net_npc_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var net = root.get_node("Net")
+	var player = get_first_node_in_group("player")
+	var c = current_scene.find_child("Consultant", true, false)
+	var park = current_scene.find_child("LeprechaunPark", true, false)
+	if c == null or park == null or player == null:
+		_check("online NPCs: VERTIGO has the consultant and the park", false)
+		return
+	player.invulnerable = true
+	# Online a menu or a talk can't stop the shared world: only your player waits.
+	net.state = net.State.HOSTING
+	net.set_paused(true)
+	await _frames(2)
+	var held: bool = not paused and player.process_mode == Node.PROCESS_MODE_DISABLED and net.is_paused()
+	net.set_paused(false)
+	await _frames(2)
+	var free_again: bool = player.process_mode == Node.PROCESS_MODE_INHERIT and not net.is_paused()
+	net.state = net.State.OFFLINE
+	net.set_paused(true)
+	var offline_pauses: bool = paused
+	net.set_paused(false)
+	_check("online: a menu or talk holds only your player (the world goes on); offline it still pauses the game",
+		held and free_again and offline_pauses and not paused, [held, free_again, offline_pauses])
+	# The consultant: the host's state shows on a friend's copy; a friend's hit shows there and goes to the host.
+	c.barks = false
+	c.reads_attacks = false
+	c.mind.from_dict({"title": 3})
+	c._show_title(false)
+	c.start_act("phone")
+	var host_state: Array = c.net_state()
+	c.mind.from_dict({})
+	c._stop_act()
+	net.state = net.State.JOINED
+	await _frames(2)
+	c.net_apply(host_state)
+	await _frames(2)
+	var shows: bool = c.idle.act == "phone" and c.mind.title_i == 3 and c._banana.visible and c._sign.text == c.mind.title().to_upper()
+	var hits_before: int = c.mind.hits
+	var jolt_before: Vector3 = c._jolt_v
+	c.hit("punch", c.global_position + Vector3(0, 1, -1))
+	var hit_local: bool = c._jolt_v != jolt_before and c.mind.hits == hits_before and c._streak == 0
+	net.state = net.State.OFFLINE
+	await _frames(2)
+	var own_again: bool = c.idle.act == "" and not c._was_copy
+	_check("online NPCs: a friend's consultant does what the host's does (act, title); your hit moves him at once and is the host's to count",
+		shows and hit_local and own_again, [shows, hit_local, own_again])
+	c._grow_tie()
+	# The park: a friend's leprechauns stand, pose and hide where the host's are; the count and splatters are the host's.
+	var lep = park.leps[0]
+	net.state = net.State.JOINED
+	await _frames(2)
+	var spot: Vector3 = lep.global_position + Vector3(1.5, 0, 0)
+	park.net_place(0, [0.0, spot, 1.0, 0.0, 0.0, 2.0, 0.0, 0.2, 3.0])
+	var placed: bool = lep.global_position.distance_to(spot) < 0.01 and lep.look.pose == "sit" and lep.visible and lep.is_in_group("hittable")
+	park.net_place(0, [0.0, spot, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	var gone: bool = not lep.visible and not lep.is_in_group("hittable") and lep._col.disabled
+	var count_was: int = park.caught_count
+	park.net_take_state(count_was + 7, [[0.0, 1.0, 120.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0]])
+	var state_ok: bool = park.caught_count == count_was + 7 and park.splatters.splats.size() == 1
+	net.state = net.State.OFFLINE
+	await _frames(2)
+	_check("online NPCs: a friend's leprechauns are where the host's are (pose, hidden when popped); the host's count and splatters show; offline your own come back",
+		placed and gone and state_ok and park.caught_count == count_was and lep.visible, [placed, gone, state_ok, park.caught_count])
+	# On the host the leprechauns go after a friend too: enough on their legs and they're caught.
+	var r = load("res://scripts/net/remote_player.gd").new()
+	r.setup("Friend", 2)
+	current_scene.add_child(r)
+	var t = load("res://scripts/net/friend_target.gd").new()
+	t.friend = r
+	r.add_child(t)
+	r.global_position = park.CENTER + Vector3(4, 0.1, 4)
+	player.global_position = park.CENTER + Vector3(-30, 0.1, -30)   # (far: the friend is the nearest)
+	net.state = net.State.HOSTING
+	var picked: bool = park.target_for(r.global_position + Vector3(1, 0, 0)) == t
+	var pile_was: int = park.pile_size
+	park.pile_size = 4   # (an earlier check may have left it anywhere)
+	var caught_before: int = park.caught_count
+	for i in park.pile_size:
+		park.try_grab(park.leps[i + 1], t)
+	var on_legs: int = (park.friend_grabs.get(t, []) as Array).size()
+	await _frames(3)
+	var caught_ok: bool = park.caught_count == caught_before + 1 and (park.friend_grabs.get(t, []) as Array).is_empty() \
+		and park.grabbers.is_empty() and park.target_for(r.global_position) != t
+	net.state = net.State.OFFLINE
+	r.queue_free()
+	await _frames(2)
+	_check("online NPCs: on the host the leprechauns go after the nearest friend, grab their legs, and enough of them catch the friend",
+		picked and on_legs == park.pile_size and caught_ok, [picked, on_legs, park.caught_count - caught_before])
+	park.pile_size = pile_was
+
+
+func _consultant_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	var c = current_scene.find_child("Consultant", true, false)
+	var talk = root.get_node("Talk")
+	var player = get_first_node_in_group("player")
+	_check("consultant: in VERTIGO by the spawn, talkable, a quiet zone over the spawn", c != null and c.is_in_group("interactables") \
+		and c.global_position.distance_to(Vector3(0, 0, 82)) < c.quiet_radius and c.dialogue != null)
+	if c == null:
+		return
+	player.invulnerable = true
+	c.barks = false
+	c.reads_attacks = false
+	c.mind.from_dict({})
+	c._show_title(false)
+	_check("consultant: starts as Real Estate Consultant (sign + tag)", c._sign.text == "REAL ESTATE CONSULTANT" and c._tag.text == "Real Estate Consultant", c._sign.text)
+	var tr0: float = c.text_range
+	var near_only: bool = c.text_range == 10.0 and c._tag.visibility_range_end == 10.0 and c._bark.visibility_range_end == 10.0
+	c.text_range = 25.0   # (the Lab knob, live)
+	var follows: bool = c._tag.visibility_range_end == 25.0 and c._bark.visibility_range_end == 25.0
+	c.text_range = tr0
+	_check("consultant: what he says and his tag show only up close (10 m), the Lab knob moves both", near_only and follows,
+		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
+	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
+	c.interact(player)
+	var intro: String = await _hear(talk)
+	var menu: Array = talk.answers()
+	_check("consultant: first talk = the intro, then the menu (pauses the game)", talk.is_open and paused and intro.contains("ten-dollar square") \
+		and menu.has("What's your name?") and menu.has("Tell him what he really is") and not menu.has("Tell me about yourself."), [intro.left(60), menu])
+	# Phase 1: three good pushes break the first title (the speaker's name changes with it).
+	for step: Array in [["Tell him", "not a Real Estate"], ["REAL?", ""], ["Tell him", "And Estate"], ["Tell him", "Name one"], ["Exactly", ""]]:
+		await _say(talk, step[0])
+		if step[1] != "":
+			await _say(talk, step[1])
+	var flipped: String = await _hear(talk)
+	_check("consultant: three good pushes = Fake Hut Beginner (sign, tag, speaker, muscles deflate)", c.mind.title_i == 1 and c._sign.text == "FAKE HUT BEGINNER" \
+		and talk.line != null and talk.line.character == "Fake Hut Beginner" and c._muscles[0].scale.x < 1.0, [c.mind.title_i, c.mind.doubt, c._sign.text, flipped.left(80)])
+	# His name: never.
+	for i in 3:
+		await _say(talk, "your name")
+	var dodge: String = await _hear(talk)
+	_check("consultant: dodges his name, differently each time", c.mind.dodges == 3 and dodge.contains("Nice try"), [c.mind.dodges, dodge.left(80)])
+	await _say(talk, "See you around")
+	await _hear(talk)
+	_check("consultant: goodbye ends the talk properly (unpaused, saved)", not talk.is_open and not paused and not c.mind.walked_off \
+		and Progress.npc("consultant").get("title") == 1, Progress.npc("consultant"))
+	# Walking off mid-talk is remembered, and he brings it up.
+	c.interact(player)
+	await _talk_to_answers(talk)
+	talk.stop(true)
+	await process_frame
+	var off: bool = c.mind.walked_off
+	c.interact(player)
+	var back: String = await _hear(talk)
+	_check("consultant: walk off mid-talk = he brings it up next time", off and (back.contains("walked off") or back.contains("left in the middle") or back.contains("walking out")), back.left(80))
+	talk.stop(true)
+	await process_frame
+	# Phase 2: a title needs small talk first.
+	c.mind.from_dict({"title": 2, "rapport": 12, "talks": 5})
+	c._show_title(false)
+	c.interact(player)
+	await _say(talk, "Tell him")
+	var early: String = await _hear(talk)
+	var early_ok: bool = c.mind.title_i == 2 and c.mind.phase() == 2 and early.contains("warmed up") or early.contains("Small talk")
+	await _say(talk, "property")
+	await _say(talk, "Pass")
+	await _say(talk, "Tell him")
+	await _say(talk, "Where?")
+	await _say(talk, "Pretend Garage Intern")
+	await _hear(talk)
+	_check("consultant: getting to know him: chat first, then one good push (Pretend Garage Intern)", early_ok and c.mind.title_i == 3 and menu.size() > 0 \
+		and talk.answers().has("Tell me about yourself."), [early.left(60), c.mind.title_i, talk.answers()])
+	talk.stop(true)
+	await process_frame
+	# Phase 3: one line gives a title; or he names himself when you arrive.
+	c.mind.from_dict({"title": 10, "rapport": 40, "talks": 30})
+	c.self_title_chance = 0.0
+	c.interact(player)
+	await _say(talk, "You know what you are")
+	await _say(talk, "Cardboard-Box Guessologist")
+	var quick: String = await _hear(talk)
+	var quick_ok: bool = c.mind.title_i == 11 and quick.contains("Guessologist")
+	talk.stop(true)
+	await process_frame
+	c.self_title_chance = 1.0
+	c.interact(player)
+	var self_named: String = await _hear(talk)
+	_check("consultant: known: one line = a new title, or he names himself on arrival", quick_ok and c.mind.title_i == 12 and self_named.contains("Porta-Potty"), [quick.left(60), c.mind.title_i, self_named.left(90)])
+	talk.stop(true)
+	await process_frame
+	c.self_title_chance = 0.4
+	# Rock bottom: no more titles to give.
+	c.mind.from_dict({"title": 20, "rapport": 60, "talks": 50})
+	c._show_title(false)
+	c.interact(player)
+	await _hear(talk)
+	_check("consultant: rock bottom = Fake Nowhere Nonsense Merchant, no title option", c._sign.text == "FAKE NOWHERE NONSENSE MERCHANT" \
+		and not talk.answers().any(func(a: String) -> bool: return a.contains("Tell him") or a.contains("what you are")), talk.answers())
+	talk.stop(true)
+	await process_frame
+	# A boss fight since you last spoke: he brings it up.
+	Progress.note_fight("BONK", false)
+	c.mind.walked_off = false
+	c.interact(player)
+	var news: String = await _hear(talk)
+	_check("consultant: talks about your last boss fight", news.contains("BONK") and Progress.last_fight.is_empty(), news.left(90))
+	talk.stop(true)
+	await process_frame
+	# Every title has listing + flip lines that parse; the ladder is 21 long with 21 homes.
+	var cm = c.mind
+	_check("consultant: 20 titles + his real one, a home for each", cm.TITLES.size() == 21 and cm.HOMES.size() == 21 and cm.LAST == 20)
+	# Barks when you walk by; flinches when you aim at him (he ducks, says something).
+	c.mind.from_dict({})
+	c._show_title(false)
+	c.barks = true
+	c._bark_cd = 0.0
+	_put(player, c.global_position + Vector3(-5, 0.05, 0))
+	await _frames(20)
+	var barked: bool = c._bark.visible and c._bark.text != ""
+	c._hide_bark()
+	c.reads_attacks = true
+	c.read_time = 0.05
+	player.gun.switch_to(0)
+	await _frames(30)
+	var f0: int = c.mind.flinches
+	_aim_at(player, c.interact_point())
+	await _frames(40)   # longer than a held aim
+	var looked: bool = c.mind.flinches == f0   # just looking at him (to talk) doesn't scare him
+	for i in 30:
+		if i % 10 == 0:
+			player.gun.fired.emit()   # a shot right past him
+		await physics_frame
+		if c.mind.flinches > f0:
+			break
+	await _frames(6)
+	_check("consultant: barks as you pass; a look doesn't scare him, a shot past him does (ducks + a line)", barked and looked and c.mind.flinches > f0 and c._flinch_t > 0.0 and c._bark.visible, [barked, c.mind.flinches, c._bark.text])
+	c.barks = false
+	# Getting hit: a real shot and a real punch land on him (no damage), every weapon its
+	# own reaction + line, a shotgun blast is one reaction, he escalates, then brings it up.
+	c.reads_attacks = false
+	c.mind.from_dict({})
+	c._hide_bark()
+	c._flinch_t = 0.0
+	await _frames(30)
+	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	await _frames(4)
+	_aim_at(player, c.global_position + Vector3.UP * 1.3)
+	await _frames(2)
+	player.gun.shoot()
+	await _frames(3)
+	var shot_line: String = c._bark.text
+	var shot_ok: bool = c.mind.hits == 1 and c._bark.visible and c._jolt_v.length() + c._jolt.length() > 0.01
+	_put(player, c.global_position + c.global_basis.z * -1.6 + Vector3(0, 0.05, 0))
+	await _frames(4)
+	_aim_at(player, c.global_position + Vector3.UP * 1.3)
+	await _frames(2)
+	player.melee.punch()
+	for i in 30:
+		await physics_frame
+		if c.mind.hits > 1:
+			break
+	_check("consultant: a real rifle shot and a real punch land on him (a line, a jolt, no damage)", shot_ok and c.mind.hits == 2, [c.mind.hits, shot_line])
+	var heard := {}
+	var lines := {}
+	for kind: String in ["bullet", "shotgun", "rail", "punch", "hook", "sword", "slam"]:
+		var l = await root.get_node("DialogueManager").get_next_dialogue_line(c.dialogue, "hit_" + kind, [{"him": c.mind}])
+		lines[kind] = l != null and l.text != ""
+	c._streak = 0
+	c._streak_t = 0.0
+	c._tier = 0
+	c._line_t = 99.0
+	var h0: int = c.mind.hits
+	c.hit("rail", c.global_position)
+	var spun: bool = c._spin > 6.0
+	c.hit("rail", c.global_position)   # the same frame (a pellet of the same blast): one reaction
+	var one: bool = c.mind.hits == h0 + 1
+	await physics_frame
+	c.hit("slam", c.global_position)
+	var hopped: bool = c._hop_v > 0.0
+	await physics_frame
+	c.hit("sword", c.global_position)
+	var tie: bool = c._tie.scale.y < 0.9
+	for i in c.meltdown_at:
+		await physics_frame
+		c.hit("bullet", c.global_position + Vector3.LEFT)
+	await _frames(3)
+	var melt: bool = c._tier == 2 and c._bark.visible
+	_check("consultant: each weapon its own lines + move (rail spins, slam hops, sword shortens the tie), one blast = one hit, keeps going = meltdown",
+		not lines.values().has(false) and spun and one and hopped and tie and melt, [lines, spun, one, hopped, tie, c._tier, c._bark.text])
+	c.mind.talks = 3   # (not the first-meeting intro)
+	c.interact(player)
+	var hurt_line: String = await _hear(talk)
+	_check("consultant: next talk he brings up the hits (then forgives you)", (hurt_line.to_lower().contains("hit") or hurt_line.contains("shot")) and c.mind.hurt == 0 and not hurt_line.contains("handsome") and talk.answers().has("See you around."), [hurt_line.left(120), c.mind.hurt])
+	talk.stop(true)
+	await process_frame
+	_check("consultant: ...and the tie's back after the talk", c._tie.scale.y == 1.0)
+	# Idle: nobody's talking to him, so he gets up to things; each has its pose and prop.
+	c.mind.from_dict({})
+	c.mind.talks = 3
+	c._streak = 0
+	c._streak_t = 0.0
+	c._flinch_t = 0.0
+	c.reads_attacks = false
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))   # in sight, not close
+	c._idle_cd = 0.0
+	await _frames(3)
+	var started: bool = c.idle.act != ""
+	var looks := {}
+	for a: String in ["mirror", "pushups", "phone", "boxing", "nap"]:
+		c.start_act(a)
+		c.idle.t = 1.25
+		await _frames(25)
+		match a:
+			"mirror":
+				looks[a] = c._mirror.visible and c._muscles[1].rotation.z > 0.8
+			"pushups":
+				looks[a] = c._body.position.y < -0.4
+			"phone":
+				looks[a] = c._banana.visible and c._muscles[1].rotation.x > 1.5
+			"boxing":
+				looks[a] = not c._mirror.visible and not c._banana.visible
+			"nap":
+				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
+	c.start_act("mirror")   # (not the nap: walking up never catches a nap)
+	c._hide_bark()
+	_put(player, c.global_position + c.global_basis.z * -7.0 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (catch_range): you can watch
+	c._mutter_t = 0.0
+	await _frames(6)
+	var muttered: bool = c._bark.visible and c.idle.act != ""   # (still at it: not caught)
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
+	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters; you can watch from 7 m without catching him", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
+	c.start_act("boxing")
+	c.idle.t = c.idle.length - 3.6
+	await _frames(10)
+	var ow: bool = c.idle.pulled_muscle() and c._bark.visible and c._muscles[1].rotation.z > 0.4
+	c.start_act("nap")
+	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	await _frames(20)
+	var slept_on: bool = c.idle.act == "nap"
+	c._on_threat(0, Vector3.ZERO)
+	await _frames(4)
+	_check("consultant: boxing ends in a pulled muscle; walking up doesn't wake a nap, a scare does", ow and slept_on and c.idle.act == "" and c._bark.visible and c._flinch_t == 0.0, [ow, slept_on, c.idle.act, c._bark.text])
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
+	await _frames(3)
+	c.start_act("mirror")
+	await _frames(3)
+	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	await _frames(6)
+	var caught: bool = c.idle.act == "" and c._caught == "mirror" and c._bark.visible
+	c.interact(player)
+	var excuse: String = await _hear(talk)
+	_check("consultant: walk up on him = caught (an excuse), and he explains himself when you talk", caught and excuse.contains("mirror") and c.mind.caught == "" and talk.answers().has("See you around."), [caught, excuse.left(120)])
+	talk.stop(false)
+	await process_frame
+	c.idle_acts = false
+	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
+	c._idle_cd = 0.0
+	await _frames(5)
+	_check("consultant: Lab switch off = he just stands there", c.idle.act == "")
+	c.idle_acts = true
+	Progress.npcs.erase("consultant")
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(8)

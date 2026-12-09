@@ -1,0 +1,1142 @@
+extends "res://tests/smoke/systems.gd"
+## Smoke test, part: Moving: jumps, abilities and the move traces, the grapple, walking, crouching, the controller, leaps.
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+
+
+# Variable jump: holding jump goes higher than a quick tap.
+func _jump_checks(player) -> void:
+	_check("variable jump off by default", not player.variable_jump)
+	player.variable_jump = true
+	var peaks := []
+	for hold in [30, 3]:
+		_put(player, Vector3(0, 1, 34))
+		await _frames(35)
+		var y0: float = player.global_position.y
+		Input.action_press("jump")
+		var peak := y0
+		for i in 60:
+			await physics_frame
+			if i == hold:
+				Input.action_release("jump")
+			peak = maxf(peak, player.global_position.y)
+		Input.action_release("jump")
+		peaks.append(peak - y0)
+	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
+	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
+	player.variable_jump = false
+	# Double jump (on by default): one more jump after a normal one, then no more till you land.
+	_check("double jump on by default", player.double_jump.double_jump)
+	_put(player, Vector3(0, 1, 34))
+	await _frames(35)
+	await _tap_jump()
+	await _frames(20)
+	var dj0: float = player.velocity.y
+	await _tap_jump()
+	var dj1: float = player.velocity.y
+	await _frames(10)
+	var dj2: float = player.velocity.y
+	await _tap_jump()
+	_check("double jump: once after a jump, then none", dj1 > dj0 + 3.0 and dj1 > player.double_jump.double_jump_velocity - 1.0 and player.velocity.y < dj2 + 0.5,
+		[dj0, dj1, dj2, player.velocity.y])
+	player.double_jump.double_jump = false   # the saved-jump checks below are about the saved jump alone
+	# Saved jump: left the ground without jumping (here: fell off) = one jump in the air.
+	_put(player, Vector3(0, 1, 34))
+	await _frames(20)
+	_put(player, Vector3(0, 9, 34))   # off a ledge: no jump used
+	await _frames(15)                 # past coyote time
+	await _tap_jump()
+	var vy1: float = player.velocity.y
+	await _frames(10)
+	await _tap_jump()
+	var vy2: float = player.velocity.y
+	_check("saved jump: fell off without jumping, can jump once in the air", vy1 > player.jump_velocity - 1.0 and vy2 < vy1 - 3.0, [vy1, vy2])
+	# A normal jump uses it up: no second jump.
+	_put(player, Vector3(0, 1, 34))
+	await _frames(35)
+	await _tap_jump()
+	await _frames(20)
+	var vy3: float = player.velocity.y
+	await _tap_jump()
+	_check("saved jump: a normal jump uses it up", player.velocity.y < vy3 + 0.5, [vy3, player.velocity.y])
+	player.air_jump.saved_air_jump = false
+	_put(player, Vector3(0, 1, 34))
+	await _frames(20)
+	_put(player, Vector3(0, 9, 34))
+	await _frames(15)
+	var vy4: float = player.velocity.y
+	await _tap_jump()
+	_check("saved jump: off in the Lab = no air jump", player.velocity.y < vy4, [vy4, player.velocity.y])
+	player.air_jump.saved_air_jump = true
+	player.double_jump.double_jump = true
+	_put(player, Vector3(0, 1, 34))
+	await _frames(20)
+
+
+# The shared item system (Item / Items): what every item gets without its own code.
+# The shared ability system (Ability / Abilities): what every move gets without its own code.
+func _ability_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var AB = load("res://scripts/abilities/abilities.gd")
+	var ids := {}
+	var bad := []
+	for a in player.abilities.all():
+		ids[a.id] = true
+		if a.player != player or a.lab_section == "" or player.abilities.get_ability(a.id) != a:
+			bad.append([a.id, "player / Lab section / lookup"])
+		var knob := ""
+		for info: Dictionary in a.get_property_list():
+			if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR and info["type"] in [TYPE_FLOAT, TYPE_BOOL]:
+				knob = info["name"]
+				break
+		if knob == "" or lab.current_value(a.lab_section, knob) != a.get(knob):
+			bad.append([a.id, "its knobs in its Lab section", knob])
+	_check("abilities: every move is on the player with its own id and its knobs in its own Lab section",
+		ids.size() == AB.KINDS.size() and bad.is_empty() \
+		and player.abilities.all().all(func(a) -> bool: return player.get(String(a.id)) == a), bad)   # (player.<id> is each move)
+	# A move's knobs change the fight: a run with them changed sets no best time (items too).
+	lab.set_value("Dash", "dash_speed", 30.0)
+	lab.set_value("Heal flask", "amount", 60.0)
+	var tw: Array = lab.tweaked()
+	var live: bool = is_equal_approx(player.dash.dash_speed, 30.0)
+	lab.set_value("Dash", "dash_speed", null)
+	lab.set_value("Heal flask", "amount", null)
+	# Saved tuning from before the moves had their own scripts lands on the new knobs.
+	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "double_jump_steer": 0.2, "slide_boost": 6.0, "run_speed": 10.0}})
+	var migrated: bool = old.get("Dash", {}) == {"dash_speed": 30.0, "perfect_dodge": false} and old.get("Slam", {}) == {"slam_radius": 7.0} \
+		and old.get("Mantle", {}) == {"mantle_time": 0.3} and old.get("Wall-run", {}) == {"wall_kick": 9.0} \
+		and old.get("Double jump", {}) == {"double_jump_steer": 0.2} and old.get("Slide", {}) == {"slide_boost": 6.0} \
+		and old.get("Player", {}) == {"run_speed": 10.0}
+	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
+		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
+	# Online: what a move sends is played by that move on a friend's screen.
+	var stand_in = load("res://scripts/net/remote_player.gd").new()
+	root.add_child(stand_in)
+	var sent := []
+	var grab := func(kind: String, args: Array) -> void: sent.append([kind, args])
+	player.slam.net_event.connect(grab)
+	player.dash.net_event.connect(grab)
+	player.dash.start(Vector3.ZERO, Vector3.ZERO)
+	player.global_position += Vector3.UP * 4.0
+	player.velocity = Vector3.ZERO
+	player.slam.start()
+	for i in 60:
+		await physics_frame
+		if not player.slam.active():
+			break
+	player.slam.net_event.disconnect(grab)
+	player.dash.net_event.disconnect(grab)
+	AB.show_remote(&"slam", sent.back()[0], sent.back()[1], stand_in, player.global_position)
+	var played: bool = stand_in._act == "slam"
+	AB.show_remote(&"nope", "land", [], stand_in, player.global_position)   # (an unknown move: nothing, no error)
+	stand_in.queue_free()
+	_check("abilities: a dash and a slam each send their own event (the slam its landing spot and size), and the move plays it on a friend's screen",
+		sent.size() == 2 and sent[0][0] == "dash" and sent[1][0] == "land" and (sent[1][1] as Array).size() == 2 and played, [sent, played])
+
+
+# ---------------------------------------------------------------- before/after move traces
+# Scripted dash and slam runs, recorded frame by frame (where you are, how fast, what you're
+# doing). The first run saves them (tests/golden/move_traces.json); every later run must match
+# them, so moving a move into its own script can't change how it feels. Delete the file to
+# re-record after a deliberate change. (Written against both the old and new player code.)
+
+const MT_FILE := "res://tests/golden/move_traces.json"
+const MT_ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jump", "dash", "slide", "sprint", "aim", "fire"]
+
+
+func _mt_charges(p) -> float:
+	return float(p.dash.charges)
+
+
+func _mt_set_charges(p, v: float) -> void:
+	p.dash.charges = v
+
+
+func _mt_slamming(p) -> bool:
+	return bool(p.slam.active())
+
+
+func _mt_row(p) -> Array:
+	var r := []
+	for v in [p.global_position, p.velocity]:
+		r.append_array([snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)])
+	r.append_array([snappedf(_mt_charges(p), 0.0001), 1 if p.is_dashing() else 0, 1 if _mt_slamming(p) else 0,
+		1 if p.sliding else 0, snappedf(p.health, 0.01),
+		1 if _mt_mantling(p) else 0, snappedf(p.camera.mantle_pitch, 0.0001), snappedf(p.gun.view.mantle_pose, 0.0001),
+		1 if _mt_wallrunning(p) else 0, snappedf(_mt_wall_normal(p).x, 0.0001),
+		1 if _mt_air_ready(p) else 0, 1 if _mt_double_ready(p) else 0,
+		snappedf(p._shape.height, 0.0001), 1 if p.crouching else 0])
+	return r
+
+
+func _mt_air_ready(p) -> bool:
+	return bool(p.air_jump.is_ready())
+
+
+func _mt_double_ready(p) -> bool:
+	return bool(p.double_jump.is_ready())
+
+
+func _mt_set_jumps(p, saved: bool, dbl: bool) -> void:
+	p.air_jump.saved_air_jump = saved
+	p.double_jump.double_jump = dbl
+
+
+func _mt_wallrunning(p) -> bool:
+	return bool(p.wallrun.active())
+
+
+func _mt_wall_normal(p) -> Vector3:
+	return p.wallrun.wall_normal
+
+
+func _mt_mantling(p) -> bool:
+	return bool(p.mantle.active())
+
+
+func _mt_set_mantle_on(p, on: bool) -> void:
+	p.mantle.mantle_enabled = on
+
+
+## Same start every time: standing still on the trace floor under `at`, full dashes, all
+## timers settled; then lifted to `at` (still) if it's up in the air.
+func _mt_reset(p, at: Vector3) -> void:
+	if root.get_node_or_null("MoveTraceFloor") == null:   # its own floor, far from everything
+		var fl := StaticBody3D.new()
+		fl.name = "MoveTraceFloor"
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(80, 1, 80)
+		cs.shape = bs
+		fl.add_child(cs)
+		root.add_child(fl)
+		fl.global_position = Vector3(at.x, -0.5, at.z)
+	for a in MT_ACTIONS:
+		Input.action_release(a)
+	await _hitstop_over()
+	var fx = root.get_node("Fx")
+	if fx.get("_slowmo_tween") != null:
+		fx._slowmo_tween.kill()
+	fx._set_slowmo(1.0)
+	p.launch(Vector3.ZERO)
+	p.global_position = Vector3(at.x, 0.05, at.z)
+	p.velocity = Vector3.ZERO
+	p.rotation = Vector3.ZERO
+	p.head.rotation = Vector3.ZERO
+	p.health = p.max_health
+	p.reset_physics_interpolation()
+	await _frames(40)
+	p.global_position = at
+	p.velocity = Vector3.ZERO
+	p.reset_physics_interpolation()
+	_mt_set_charges(p, float(p.dash.max_charges()))
+	p.slide._boost_cd = 0.0
+
+
+## Run one scenario: `steps` = [[frame, "press"/"release", action], ...], `n` frames, plus a
+## callback per frame (frame index) for anything else. Returns the frame rows.
+func _mt_run(p, at: Vector3, n: int, steps: Array, each := Callable()) -> Array:
+	await _mt_reset(p, at)
+	var rows := []
+	for f in n:
+		for s: Array in steps:
+			if s[0] == f:
+				if s[1] == "press":
+					Input.action_press(s[2])
+				else:
+					Input.action_release(s[2])
+		if each.is_valid():
+			each.call(f)
+		await physics_frame
+		rows.append(_mt_row(p))
+	for a in MT_ACTIONS:
+		Input.action_release(a)
+	return rows
+
+
+## Each scenario must show what it's for, or the comparison proves nothing.
+func _mt_sanity(t: Dictionary) -> Array:
+	var bad := []
+	var count := func(k: String, col: int) -> int:
+		var n := 0
+		for r: Array in t[k]:
+			if r[col]:
+				n += 1
+		return n
+	var min_col := func(k: String, col: int) -> float:
+		var m := 999.0
+		for r: Array in t[k]:
+			m = minf(m, float(r[col]))
+		return m
+	if min_col.call("dash_ground_twice", 6) > 0.5 or count.call("dash_ground_twice", 7) < 12:
+		bad.append("dash_ground_twice: two dashes")
+	if count.call("dash_air", 7) == 0 or count.call("dash_air", 8) > 0:
+		bad.append("dash_air: dashes, no slam")
+	for k in ["slam_plain", "slam_slide", "slam_slide_strafe", "slam_jump"]:
+		var n: int = count.call(k, 8)
+		if n == 0 or n > 20:
+			bad.append(k + ": slams and lands")
+	if count.call("slam_slide", 9) == 0 or count.call("slam_slide_strafe", 9) == 0 or count.call("slam_plain", 9) > 0:
+		bad.append("slam -> slide only when held")
+	var sd: Array = t["slam_dash_cancel"]
+	var cancelled := false
+	for i in range(1, sd.size()):
+		if sd[i - 1][8] and not sd[i][8] and sd[i][7]:
+			cancelled = true
+	if not cancelled:
+		bad.append("slam_dash_cancel: the dash ends the slam")
+	if count.call("dash_launched", 7) > 3:
+		bad.append("dash_launched: the launch ends the dash")
+	# Mantle (columns 11-13: climbing, camera nod, gun tuck).
+	var top_y := func(k: String) -> float:
+		var top := -99.0
+		for r: Array in t[k]:
+			top = maxf(top, float(r[1]))
+		return top
+	for k in ["mantle_jump", "mantle_run_in", "mantle_dash", "mantle_hit", "mantle_launched"]:
+		var n: int = count.call(k, 11)
+		if n < 8 or n > 25 or top_y.call(k) < 2.1:
+			bad.append([k + ": climbs onto the ledge", n, top_y.call(k)])
+	if min_col.call("mantle_jump", 12) > -0.03 or not (t["mantle_jump"] as Array).any(func(r: Array) -> bool: return float(r[13]) > 0.5):
+		bad.append("mantle_jump: the view nods and the gun tucks")
+	var overlap := false
+	var dashed_first := false
+	for r: Array in t["mantle_dash"]:
+		overlap = overlap or (r[7] and r[11])
+		dashed_first = dashed_first or (r[7] and count.call("mantle_dash", 11) > 0)
+	if overlap or not dashed_first:
+		bad.append("mantle_dash: dash first, then the climb, never both")
+	if min_col.call("mantle_hit", 10) < 100.0:
+		bad.append("mantle_hit: untouchable while climbing")
+	if count.call("mantle_off", 11) > 0 or top_y.call("mantle_off") > 2.0:
+		bad.append("mantle_off: switched off, no climb")
+	# Air jumps (columns 16-17: saved jump left, double jump left). A jump = upward speed
+	# jumping by more than 4 m/s from one frame to the next.
+	var jumps := func(k: String, from := 0) -> int:
+		var rows: Array = t[k]
+		var n := 0
+		for i in range(maxi(from, 1), rows.size()):
+			if float(rows[i][4]) > 4.0 and float(rows[i][4]) - float(rows[i - 1][4]) > 4.0:
+				n += 1
+		return n
+	var jd: Array = t["jump_double"]
+	if jumps.call("jump_double") != 2 or jd[30][16] or jd[30][17] or float(jd[30][3]) < 1.0:
+		bad.append(["jump_double: a jump, a steered double jump, then nothing", jumps.call("jump_double"), jd[30]])
+	if jumps.call("jump_saved") != 2 or jumps.call("jump_saved_off") != 1 or jumps.call("jump_both_off") != 0:
+		bad.append(["falling off: saved + double, saved off = one, both off = none",
+			jumps.call("jump_saved"), jumps.call("jump_saved_off"), jumps.call("jump_both_off")])
+	var kd: Array = t["wallrun_kick_double"]
+	if jumps.call("wallrun_kick_double", 60) != 1 or not kd[64][17] or kd[70][17]:
+		bad.append(["wallrun_kick_double: the wall gave the double jump back, used after the kick", kd[64], kd[70]])
+	# Slide and crouch (columns 9 sliding, 18 height, 19 crouching).
+	var hs := func(r: Array) -> float:
+		return Vector2(float(r[3]), float(r[5])).length()
+	var top_hs := func(k: String, from := 0, to := 9999) -> float:
+		var m := 0.0
+		var rows: Array = t[k]
+		for i in range(from, mini(to, rows.size())):
+			m = maxf(m, hs.call(rows[i]))
+		return m
+	var low_end := func(k: String) -> bool:
+		var r: Array = (t[k] as Array).back()
+		return r[19] and not r[9] and float(r[18]) < 1.0
+	var stand_end := func(k: String) -> bool:
+		var r: Array = (t[k] as Array).back()
+		return not r[19] and not r[9] and float(r[18]) > 1.7
+	if count.call("slide_hold", 9) < 10 or top_hs.call("slide_hold") < 13.0 or not low_end.call("slide_hold"):
+		bad.append(["slide_hold: a boosted slide that ends crouched (key held)", count.call("slide_hold", 9), top_hs.call("slide_hold")])
+	var sj: Array = t["slide_jump"]
+	if not sj[44][9] or not stand_end.call("slide_jump") or hs.call(sj[47]) < hs.call(sj[44]) + 1.0:
+		bad.append(["slide_jump: jumping out of a slide stands you up with a speed bonus", hs.call(sj[44]), hs.call(sj[47])])
+	if count.call("slide_release", 9) < 5 or not stand_end.call("slide_release"):
+		bad.append("slide_release: let go, you stand up")
+	var boosts := 0
+	var st: Array = t["slide_twice"]
+	for i in range(1, st.size()):
+		if hs.call(st[i]) > hs.call(st[i - 1]) + 3.0:
+			boosts += 1
+	if boosts != 1 or count.call("slide_twice", 9) < 10:
+		bad.append(["slide_twice: the second slide (too soon) gets no boost", boosts])
+	var ss: Array = t["slide_steer"]
+	if not ss[60][9] or float(ss[60][3]) < 0.5:
+		bad.append(["slide_steer: a slide steers toward the keys", ss[60]])
+	if count.call("crouch_walk", 19) < 20 or count.call("crouch_walk", 9) > 0 or top_hs.call("crouch_walk", 15, 44) > 3.6 or not stand_end.call("crouch_walk"):
+		bad.append(["crouch_walk: crouched (no slide), slow, stands up when let go", top_hs.call("crouch_walk", 15, 44)])
+	var cj: Array = t["crouch_jump"]
+	if not cj[14][19] or not stand_end.call("crouch_jump") or jumps.call("crouch_jump") != 1:
+		bad.append("crouch_jump: jumping from a crouch stands you up")
+	var dh: Array = t["slide_downhill"]
+	if count.call("slide_downhill", 9) < 20 or top_hs.call("slide_downhill", 40) < hs.call(dh[30]) + 2.0:
+		bad.append(["slide_downhill: a slide speeds up downhill", hs.call(dh[30]), top_hs.call("slide_downhill", 40)])
+	# Wall-run (columns 14-15: wall-running, the wall's normal x; the wall is on your right).
+	var wr: int = count.call("wallrun_run", 14)
+	if wr < 40 or wr > 90 or not (t["wallrun_run"] as Array).any(func(r: Array) -> bool: return r[14] and float(r[15]) < -0.9):
+		bad.append(["wallrun_run: runs along the wall", wr])
+	var kicked := func(k: String, from: int) -> bool:
+		var rows: Array = t[k]
+		for i in range(from, rows.size()):
+			if float(rows[i][3]) < -3.0 and float(rows[i][4]) > 4.0:
+				return true
+		return false
+	if count.call("wallrun_kick", 14) == 0 or not kicked.call("wallrun_kick", 50):
+		bad.append("wallrun_kick: runs, then jumps off away from the wall")
+	if count.call("wallrun_still_kick", 14) > 0 or not kicked.call("wallrun_still_kick", 20):
+		bad.append("wallrun_still_kick: no run when not moving along it, still kicks off")
+	var wm: Array = t["wallrun_mantle"]
+	var ran_then_climbed := false
+	for i in range(1, wm.size()):
+		ran_then_climbed = ran_then_climbed or (wm[i - 1][14] and wm[i][11])
+	if not ran_then_climbed or top_y.call("wallrun_mantle") < 4.5:
+		bad.append(["wallrun_mantle: from the wall-run straight into a ledge climb", ran_then_climbed, top_y.call("wallrun_mantle")])
+	for pair in [["wallrun_slam", 8], ["wallrun_dash", 7]]:
+		var k: String = pair[0]
+		var col: int = pair[1]
+		var both := (t[k] as Array).any(func(r: Array) -> bool: return r[14] and r[col])
+		if count.call(k, 14) == 0 or count.call(k, col) == 0 or both:
+			bad.append(k + ": wall-runs, then the move takes over (never both)")
+	var o: Dictionary = t["outcomes"][0]
+	if float(o["perfect"][0]) != 100.0 or float(o["perfect"][1]) != 1.0 or float(o["late"][0]) >= 100.0 or float(o["souls_iframes"][0]) != 100.0 or float(o["souls_charges"]) != 1.0:
+		bad.append(["dodges", o])
+	return bad
+
+
+func _move_trace_checks(player) -> void:
+	var p = player
+	var spot := Vector3(700, 0.05, 700)
+	var high := Vector3(700, 7.0, 700)
+	var traces := {}
+	# Dash: on the ground forward, twice in a row (both charges), then recharging.
+	traces["dash_ground_twice"] = await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [5, "press", "dash"], [7, "release", "dash"], [20, "press", "dash"], [22, "release", "dash"], [26, "press", "dash"], [28, "release", "dash"]])
+	# Dash with no keys held: straight ahead. And sideways.
+	traces["dash_still"] = await _mt_run(p, spot, 40, [[3, "press", "dash"], [5, "release", "dash"]])
+	traces["dash_strafe"] = await _mt_run(p, spot, 40, [[0, "press", "move_left"], [3, "press", "dash"], [5, "release", "dash"]])
+	# In the air: jump, dash, fall; and a slam pressed during that air dash (refused).
+	traces["dash_air"] = await _mt_run(p, spot, 70, [[0, "press", "move_forward"], [2, "press", "jump"], [4, "release", "jump"], [14, "press", "dash"], [16, "release", "dash"], [16, "press", "slide"], [18, "release", "slide"]])
+	# Slam from high up: plain, then holding slide (turns the fall into a slide), then with
+	# keys held at landing, then a dash cancelling it half-way, then a jump pressed mid-slam.
+	traces["slam_plain"] = await _mt_run(p, high, 50, [[2, "press", "slide"], [4, "release", "slide"]])
+	traces["slam_slide"] = await _mt_run(p, high, 60, [[0, "press", "move_forward"], [3, "press", "slide"]])
+	traces["slam_slide_strafe"] = await _mt_run(p, high, 60, [[3, "press", "slide"], [8, "press", "move_right"]])
+	traces["slam_dash_cancel"] = await _mt_run(p, high + Vector3.UP * 6.0, 60, [[0, "press", "move_forward"], [2, "press", "slide"], [4, "release", "slide"], [8, "press", "dash"], [10, "release", "dash"]])
+	traces["slam_jump"] = await _mt_run(p, high, 50, [[2, "press", "slide"], [4, "release", "slide"], [8, "press", "jump"], [10, "release", "jump"]])
+	# A launch (jump pad) mid-dash ends the dash.
+	traces["dash_launched"] = await _mt_run(p, spot, 40, [[0, "press", "move_forward"], [3, "press", "dash"], [5, "release", "dash"]],
+		func(f: int) -> void:
+			if f == 6:
+				p.launch(Vector3(0, 9, 0)))
+	# Air jumps: the double jump (steered), a third press does nothing; falling off: the saved
+	# jump then the double; each switched off.
+	var twice := [[0, "press", "move_forward"], [2, "press", "jump"], [4, "release", "jump"], [20, "press", "move_right"], [22, "press", "jump"], [24, "release", "jump"], [40, "press", "jump"], [42, "release", "jump"]]
+	traces["jump_double"] = await _mt_run(p, spot, 70, twice)
+	var fall_presses := [[15, "press", "jump"], [17, "release", "jump"], [30, "press", "jump"], [32, "release", "jump"]]
+	traces["jump_saved"] = await _mt_run(p, high, 50, fall_presses)
+	_mt_set_jumps(p, false, true)
+	traces["jump_saved_off"] = await _mt_run(p, high, 50, fall_presses)
+	_mt_set_jumps(p, false, false)
+	traces["jump_both_off"] = await _mt_run(p, high, 50, fall_presses)
+	_mt_set_jumps(p, true, true)
+	# Slide and crouch (one key: fast = slide, slow = crouch).
+	var run := [[0, "press", "move_forward"]]
+	traces["slide_hold"] = await _mt_run(p, spot, 280, run + [[30, "press", "slide"]])
+	traces["slide_jump"] = await _mt_run(p, spot, 80, run + [[30, "press", "slide"], [45, "press", "jump"], [47, "release", "jump"]])
+	traces["slide_release"] = await _mt_run(p, spot, 70, run + [[30, "press", "slide"], [45, "release", "slide"]])
+	traces["slide_twice"] = await _mt_run(p, spot, 90, run + [[30, "press", "slide"], [38, "release", "slide"], [44, "press", "slide"], [60, "release", "slide"]])
+	traces["slide_steer"] = await _mt_run(p, spot, 70, run + [[30, "press", "slide"], [34, "press", "move_right"]])
+	traces["crouch_walk"] = await _mt_run(p, spot, 70, [[3, "press", "slide"], [10, "press", "move_forward"], [45, "release", "slide"]])
+	traces["crouch_jump"] = await _mt_run(p, spot, 50, [[3, "press", "slide"], [15, "press", "jump"], [17, "release", "jump"]])
+	# Downhill: a 10° ramp (high end behind you), a slide speeds up on it.
+	var ramp := _test_box(spot + Vector3(20, 2.6, -12), Vector3(6, 0.5, 34))
+	ramp.rotation.x = deg_to_rad(-10.0)
+	await physics_frame
+	traces["slide_downhill"] = await _mt_run(p, spot + Vector3(20, 5.9, 2), 110, run + [[25, "press", "slide"]])
+	ramp.queue_free()
+	await physics_frame
+	# Mantle: a 2.2 m ledge (too high to jump onto) 2 m ahead, there only for these runs.
+	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))
+	await physics_frame
+	var climb := [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"], [34, "release", "move_forward"]]
+	traces["mantle_jump"] = await _mt_run(p, spot, 70, climb)
+	traces["mantle_run_in"] = await _mt_run(p, spot + Vector3(0, 0, 8), 90, [[0, "press", "move_forward"], [42, "press", "jump"], [60, "release", "jump"], [66, "release", "move_forward"]])
+	traces["mantle_dash"] = await _mt_run(p, spot + Vector3(0, 0, 4), 70, [[0, "press", "move_forward"], [2, "press", "jump"], [4, "release", "jump"], [14, "press", "dash"], [16, "release", "dash"], [50, "release", "move_forward"]])
+	var hit_once := [false]
+	traces["mantle_hit"] = await _mt_run(p, spot, 70, climb,
+		func(_f: int) -> void:
+			if _mt_mantling(p) and not hit_once[0]:
+				hit_once[0] = true
+				p.take_hit(20.0, Vector3.FORWARD, "test"))
+	# A jump pad mid-climb doesn't break the climb.
+	var launched := [false]
+	traces["mantle_launched"] = await _mt_run(p, spot, 70, climb,
+		func(_f: int) -> void:
+			if _mt_mantling(p) and not launched[0]:
+				launched[0] = true
+				p.launch(Vector3(0, 9, 0)))
+	_mt_set_mantle_on(p, false)
+	traces["mantle_off"] = await _mt_run(p, spot, 70, climb)
+	_mt_set_mantle_on(p, true)
+	ledge.queue_free()
+	await physics_frame
+	# Wall-run: a long wall on your right (its face 0.6 m away), there only for these runs.
+	var wall := _test_box(spot + Vector3(0.8, 4.95, -14), Vector3(0.4, 10, 30))
+	await physics_frame
+	var along := [[0, "press", "move_forward"], [20, "press", "jump"], [22, "release", "jump"]]
+	traces["wallrun_run"] = await _mt_run(p, spot, 110, along)
+	traces["wallrun_kick"] = await _mt_run(p, spot, 80, along + [[50, "press", "jump"], [52, "release", "jump"]])
+	traces["wallrun_kick_double"] = await _mt_run(p, spot, 90, along + [[50, "press", "jump"], [52, "release", "jump"], [66, "press", "jump"], [68, "release", "jump"]])
+	traces["wallrun_still_kick"] = await _mt_run(p, spot, 50, [[0, "press", "move_right"], [2, "press", "jump"], [4, "release", "jump"], [20, "press", "jump"], [22, "release", "jump"]])
+	traces["wallrun_slam"] = await _mt_run(p, spot, 80, along + [[50, "press", "slide"], [52, "release", "slide"]])
+	traces["wallrun_dash"] = await _mt_run(p, spot, 80, along + [[50, "press", "dash"], [52, "release", "dash"]])
+	# A ledge across the wall-run: climb it straight from the wall.
+	var cap := _test_box(spot + Vector3(-0.45, 2.25, -9), Vector3(2.1, 4.5, 4))
+	await physics_frame
+	traces["wallrun_mantle"] = await _mt_run(p, spot, 80, along + [[60, "release", "move_forward"]])
+	cap.queue_free()
+	await physics_frame
+	wall.queue_free()
+	await physics_frame
+	# Hits: one in the first moments of a dash (a perfect dodge: no damage, the dash back), one
+	# later in the dash (hurts), and with Souls rules one inside the dash's untouchable time.
+	var outcome := {}
+	await _mt_reset(p, spot)
+	var dodges := [0, 0]
+	var c1: Callable = func() -> void: dodges[0] += 1
+	var c2: Callable = func() -> void: dodges[1] += 1
+	p.dodged.connect(c1)
+	p.perfect_dodged.connect(c2)
+	Input.action_press("dash")
+	await _frames(2)
+	Input.action_release("dash")
+	var before_hit: float = _mt_charges(p)
+	p.take_hit(20.0, Vector3.FORWARD, "test")
+	outcome["perfect"] = [p.health, snappedf(_mt_charges(p) - before_hit, 0.01), dodges.duplicate()]
+	await _mt_reset(p, spot)
+	Input.action_press("dash")
+	await _frames(2)
+	Input.action_release("dash")
+	await _frames(int(p.dash.perfect_dodge_window * 60.0) + 3)
+	p.take_hit(20.0, Vector3.FORWARD, "test")
+	outcome["late"] = [p.health, dodges.duplicate()]
+	p.souls_rules = true
+	await _mt_reset(p, spot)
+	outcome["souls_charges"] = _mt_charges(p)
+	Input.action_press("dash")
+	await _frames(2)
+	Input.action_release("dash")
+	await _frames(int(p.dash.perfect_dodge_window * 60.0) + 2)
+	p.take_hit(20.0, Vector3.FORWARD, "test")
+	outcome["souls_iframes"] = [p.health, dodges.duplicate()]
+	p.souls_rules = false
+	p.dodged.disconnect(c1)
+	p.perfect_dodged.disconnect(c2)
+	await _mt_reset(p, spot)
+	root.get_node("MoveTraceFloor").queue_free()
+	traces["outcomes"] = [outcome]
+	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
+	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps, slides and crouches)", sane.is_empty(), sane)
+	# Compare with the saved run (or save this one).
+	var now_json := JSON.stringify(traces)
+	if not FileAccess.file_exists(MT_FILE):
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/golden"))
+		var f := FileAccess.open(MT_FILE, FileAccess.WRITE)
+		f.store_string(now_json)
+		f.close()
+		_check("move traces: recorded (first run; later runs compare against these)", true, traces.keys())
+		return
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MT_FILE))
+	var now: Dictionary = JSON.parse_string(now_json)   # (through JSON too, so numbers compare alike)
+	var diffs := []
+	for k: String in saved:
+		var a: Array = saved[k]
+		var b: Array = now.get(k, [])
+		if a.size() != b.size():
+			diffs.append([k, "frames", a.size(), b.size()])
+			continue
+		for i in a.size():
+			if str(a[i]) != str(b[i]):
+				var worst := 0.0
+				if a[i] is Array and b[i] is Array and (a[i] as Array).size() == (b[i] as Array).size():
+					for j in (a[i] as Array).size():
+						if a[i][j] is float and b[i][j] is float:
+							worst = maxf(worst, absf(a[i][j] - b[i][j]))
+						elif str(a[i][j]) != str(b[i][j]):
+							worst = 999.0
+				else:
+					worst = 999.0
+				if worst > 0.002:
+					diffs.append([k, i, a[i], b[i]])
+					break
+	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+
+
+# Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
+func _grapple_checks(player) -> void:
+	var g = player.grapple
+	g.hold_to_hang = false   # the test fires from code, not by holding E
+	var box := _test_box(Vector3(-30, 3.75, 18), Vector3(4, 7.5, 4))   # a tower: wall down to the floor
+	_put(player, Vector3(-30, 0.05, 30))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)   # the block's front face
+	await _frames(3)
+	_check("grapple: crosshair sees the block", g.aim_hit)
+	# Swing: after the opening yank the rope holds its length (no W = no reeling).
+	g.fire()
+	var len_at := -1.0
+	var len_end := -1.0
+	var max_over := 0.0
+	var swung := 0.0
+	var rope_verts := -1
+	for i in 70:
+		await physics_frame
+		if g.is_pulling() and g._hooked_t > g.zip_time + 0.05:
+			if len_at < 0.0:
+				len_at = g._rope_len
+			len_end = g._rope_len
+			max_over = maxf(max_over, (g.anchor - g._body_point()).length() - g._rope_len)
+			swung = maxf(swung, player.velocity.length())
+			rope_verts = g._rope_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() if g._rope_mesh.get_surface_count() > 0 else 0
+	_check("grapple: the living rope is a bending ribbon while hooked", rope_verts == 58, rope_verts)
+	_check("grapple swing: without W the rope keeps its length (and holds you)", len_at > 0.0 and is_equal_approx(len_at, len_end) and max_over < 0.5 and swung > 5.0, [len_at, len_end, max_over, swung])
+	g.release()
+	_put(player, Vector3(-30, 0.05, 30))
+	await _frames(int(g.cooldown * 60.0) + 15)
+	Input.action_press("move_forward")   # W reels in
+	var start: Vector3 = player.global_position
+	var fired: bool = g.fire()
+	var hooked := false
+	var top := 0.0
+	var fastest := 0.0
+	var pop := -99.0
+	for i in 120:
+		await physics_frame
+		hooked = hooked or g.is_pulling()
+		top = maxf(top, player.global_position.y)
+		fastest = maxf(fastest, player.velocity.length())
+		if hooked and not g.is_pulling():
+			pop = player.velocity.y
+			break
+	Input.action_release("move_forward")
+	var moved: float = Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
+	_check("grapple: reels you up to the block", fired and hooked and top > 3.0 and moved > 5.0, [hooked, top, moved])
+	_check("grapple: releases near the anchor, keeping speed", not g.is_pulling() and fastest > 15.0, fastest)
+	_check("grapple: arriving up a wall pops you up (clear the ledge)", pop >= g.ledge_pop - 1.0, pop)
+	# Jump off the rope: upward kick.
+	_put(player, Vector3(-30, 0.05, 30))
+	await _frames(int(g.cooldown * 60.0) + 15)
+	g.fire()
+	for i in 30:
+		await physics_frame
+		if g.is_pulling():
+			break
+	await _frames(3)
+	g.jump_release()
+	_check("grapple: jump releases with a kick", not g.is_pulling() and player.velocity.y >= g.jump_release_up - 0.5, player.velocity.y)
+	# Feel set, judged synchronously (no physics frame in between): the catch yanks you toward
+	# the hook; letting go at the bottom of a swing or the end of a zip slingshots you.
+	await _frames(int(g.cooldown * 60.0) + 15)
+	var body: Vector3 = g._body_point()
+	g._target = null
+	g._punch_target = null
+	g.anchor = body + Vector3(0, 8, 0)
+	g.state = g.FLYING
+	g._rope_len = 0.0
+	player.velocity = Vector3.ZERO
+	g._attach()
+	_check("grapple feel: the catch yanks you toward the hook", player.velocity.y >= g.yank - 0.01 and g._snap_t == 0.0, player.velocity)
+	player.velocity = Vector3(3, 0, 0)
+	var slow: bool = g.sweet_spot()
+	player.velocity = Vector3(12, 0, 0)
+	var bottom: bool = g.sweet_spot()
+	g.anchor = body + Vector3(0, 0, -4)
+	player.velocity = Vector3(0, 0, -14)
+	var zip_end: bool = g.sweet_spot()
+	g._target = box
+	g._punch_target = box
+	var on_enemy: bool = g.sweet_spot()
+	g._target = null
+	g._punch_target = null
+	_check("grapple feel: sweet spot at a swing's bottom and a zip's end, not slow or on an enemy", bottom and zip_end and not slow and not on_enemy, [bottom, zip_end, slow, on_enemy])
+	g.anchor = body + Vector3(0, 8, 0)
+	player.velocity = Vector3(12, 0, 0)
+	var q_full: float = g.sweet_quality()
+	player.velocity = Vector3(12, 0, 0).normalized() * 12.0 * 0.95 + Vector3(0, 12.0 * 0.31, 0)
+	var q_part: float = g.sweet_quality()
+	_check("grapple feel: the sweet spot is a scale (dead on = full, a bit off = less, not none)", q_full > 0.99 and q_part > 0.1 and q_part < 0.8, [q_full, q_part])
+	player.velocity = Vector3(12, 0, 0)
+	var n0: int = g.slingshots
+	g._hooked_t = 1.0
+	player.dash.charges = 0.0
+	player.air_jump._left = false
+	player.double_jump._left = false
+	g.release(true)
+	_check("grapple feel: a sweet-spot release slingshots you", g.slingshots == n0 + 1 and player.velocity.length() > 12.0 * (1.0 + g.slingshot_boost) - 0.1 and player.velocity.y > 1.0, player.velocity)
+	_check("grapple flow: coming off the rope gives back the air jumps and a dash", player.air_jump.is_ready() and player.double_jump.is_ready() and player.dash.charges >= 1.0, player.dash.charges)
+	var hr = load("res://scripts/combat/hit_result.gd").new()
+	hr.killed = true
+	g._cd = 5.0
+	player.hit_confirmed.emit(hr)
+	_check("grapple flow: a kill makes the hook ready again", g.cooldown_left() == 0.0, g.cooldown_left())
+	# Out of a slide, the ground speed carries into the swing.
+	g.anchor = body + Vector3(0, 8, 0)
+	g.state = g.FLYING
+	g._rope_len = 0.0
+	player.sliding = true
+	player.velocity = Vector3(10, 0, 0)
+	g._attach()
+	_check("grapple flow: hooking out of a slide keeps (and adds to) the slide speed", absf(player.velocity.x - 10.0 * g.slide_hook) < 0.01 and not player.sliding, player.velocity)
+	# Dash on the rope: a burst along the swing, the rope stays on.
+	player.velocity = Vector3.ZERO
+	g.do_rope_dash()
+	var rd: Vector3 = player.velocity
+	var radial: float = absf(rd.dot((g.anchor - g._body_point()).normalized()))
+	_check("grapple flow: a rope dash bursts across the rope and stays hooked", rd.length() >= g.rope_dash_speed - 0.1 and radial < 0.1 and g.is_pulling(), [rd, radial])
+	# Slam off the rope: keeps half the swing, dives harder.
+	player.velocity = Vector3(20, 0, 0)
+	player.slam.start()
+	_check("grapple flow: a slam off the rope keeps half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam.slam_speed - 1.0, player.velocity)
+	player.slam.cancel()
+	player.slam._extra = 0.0
+	player.slide.end_slide()
+	player.slide.force_stand()
+	player.velocity = Vector3.ZERO
+	# A miss (sky) flies out and comes back without hooking.
+	box.queue_free()
+	_put(player, Vector3(-30, 0.05, 30))
+	player.head.rotation.x = deg_to_rad(80)
+	await _frames(int(g.cooldown * 60.0) + 15)
+	g.fire()
+	var ever := false
+	for i in 60:
+		await physics_frame
+		ever = ever or g.is_pulling()
+	_check("grapple: a miss comes back", not ever and g.state == g.IDLE, g.state)
+	player.head.rotation.x = 0.0
+	g.hold_to_hang = true
+	_put(player, Vector3(0, 0.05, 34))
+	await _frames(5)
+
+
+## A small code-built level far off: street, a 6 m roof, a jump link between them (navmesh
+## baked). Returns it once the navmesh is ready.
+func _leap_level(at: Vector3):
+	var s := GDScript.new()
+	s.source_code = "extends Greybox\nfunc _build() -> void:\n\twants_nav = true\n\tblock(-15, -1, -15, 15, 0, 15, FLOOR)\n\tblock(0, 0, -6, 12, 6, 6)\n\tjump_link(Vector3(-2, 0, 0), Vector3(3, 6, 0))\n"
+	s.reload()
+	var lvl = s.new()
+	lvl.position = at
+	current_scene.add_child(lvl)
+	for i in 240:
+		await physics_frame
+		if lvl.nav_ready:
+			break
+	# The server builds the map on a thread, in real time, while --fixed-fps frames race
+	# ahead: wait (up to 3 s) until the floor is findable.
+	var m: RID = lvl.get_world_3d().navigation_map
+	var probe: Vector3 = at + Vector3(-10, 0, 0)
+	var t0 := Time.get_ticks_msec()
+	while (NavigationServer3D.map_get_iteration_id(m) == 0 or NavigationServer3D.map_get_closest_point(m, probe).distance_to(probe) > 1.0) and Time.get_ticks_msec() - t0 < 3000:
+		await physics_frame
+	await _frames(3)
+	return lvl
+
+
+## Charger: leaps up a jump link to reach you on a roof (crouch + glow first), leaps back
+## down when you're below, and with Lab > Chargers > can_leap off it only waits below.
+## Floater: hooked, it holds still in the air as a swing point (no shooting), then shakes
+## you off; with hold_rope off the rope reels you in as before.
+func _leap_checks() -> void:
+	var o := Vector3(600, 0, 0)
+	var lvl = await _leap_level(o)
+	var probe := o + Vector3(-10, 0, 0)
+	_check("nav: once baked, the floor is in the navigation map (paths work)", \
+		NavigationServer3D.map_get_closest_point(lvl.get_world_3d().navigation_map, probe).distance_to(probe) < 1.0)
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var c = load("res://scripts/enemies/foes/rusher.gd").new()
+	c.position = Vector3(-10, 0.05, 0)   # in the level's space
+	lvl.add_child(c)
+	await physics_frame
+	_put(player, o + Vector3(8, 6.05, 0))
+	c.aggro = true
+	var crouched := false
+	var top := 0.0
+	for i in 300:
+		await physics_frame
+		crouched = crouched or (c.leaping and c.leaps == 0)
+		top = maxf(top, c.global_position.y)
+		if c.global_position.y > 5.5 and c.is_on_floor():
+			break
+	_check("charger: leaps up a jump link onto your roof (crouches first)", lvl.nav_ready and crouched and c.leaps >= 1 \
+		and c.global_position.y > 5.5, [lvl.nav_ready, crouched, c.leaps, c.global_position - o])
+	_put(player, o + Vector3(-10, 0.05, 6))
+	for i in 300:
+		await physics_frame
+		if c.global_position.y < 0.6 and c.is_on_floor() and c.leaps >= 2:
+			break
+	_check("charger: leaps back down when you're below", c.leaps >= 2 and c.global_position.y < 0.6, [c.leaps, c.global_position - o])
+	c.can_leap = false
+	_put(player, o + Vector3(8, 6.05, 0))
+	var before: int = c.leaps
+	await _frames(150)
+	_check("charger: can_leap off = it only waits below", c.leaps == before and c.global_position.y < 1.0, [c.leaps, c.global_position - o])
+	c.queue_free()
+	# Floater on the rope.
+	var w = load("res://scripts/enemies/foes/wisp.gd").new()
+	w.position = Vector3(-8, 8, -12)
+	w.orbit_radius = 0.0
+	w.flee_distance = 0.0
+	lvl.add_child(w)
+	_put(player, o + Vector3(-8, 0.05, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(8.65 - 1.6, 12.0)
+	var g = player.grapple
+	g.hold_to_hang = false
+	await _frames(int(g.cooldown * 60.0) + 5)
+	var fired: bool = g.fire()
+	Input.action_press("move_forward")
+	await _frames(25)
+	Input.action_release("move_forward")
+	var hooked: bool = g.is_pulling() and g.hooked_enemy() == w
+	var at: Vector3 = w.global_position
+	var shots: int = w._shots
+	var still := true
+	for i in 60:
+		await physics_frame
+		still = still and w.global_position.distance_to(at) < w.hold_sag + 0.5
+	_check("floater: hooked, it holds still in the air (a swing point), no shooting", fired and hooked and still \
+		and w._shots == shots and g.is_pulling(), [fired, hooked, still, w._shots - shots, g.is_pulling()])
+	var freed := false
+	for i in int(w.hold_time * 60.0) + 30:
+		await physics_frame
+		if not g.is_pulling():
+			freed = true
+			break
+	_check("floater: shakes you off the rope after hold_time", freed and w._held < w.hold_time + 0.3, [freed, w._held])
+	w.hold_rope = false
+	_put(player, o + Vector3(-8, 0.05, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(w.global_position.y + 0.65 - 1.6, 12.0)
+	await _frames(int(g.cooldown * 60.0) + 5)
+	g.fire()
+	await _frames(12)
+	_check("floater: hold_rope off = the rope reels you in for a hook punch", g.is_pulling() and g._pulled_to_enemy(), [g.is_pulling()])
+	g.release()
+	g.hold_to_hang = true
+	lvl.queue_free()
+	await _frames(3)
+
+
+# Walking (just W) onto the pink launch ramp from the floor goes up it: no lip at the bottom.
+func _ramp_walk_checks(player) -> void:
+	_put(player, Vector3(0, 0.05, 17))
+	player.rotation.y = 0.0   # facing -Z, toward the ramp's low end (z ~ 13)
+	await _frames(3)
+	Input.action_press("move_forward")
+	var top := 0.0
+	for i in 90:
+		await physics_frame
+		top = maxf(top, player.global_position.y)
+	Input.action_release("move_forward")
+	_check("ramp: holding W walks up the launch ramp (no lip)", top > 1.0, top)
+	await _frames(2)
+
+
+# Slid under something low and stopped (can't stand up there): WASD still moves you (crawl).
+func _crawl_checks(player) -> void:
+	var ceiling := _test_box(Vector3(30, 1.2, 30), Vector3(6, 0.4, 6))   # underside at 1.0 m
+	_put(player, Vector3(38, 0.05, 30))
+	player.rotation.y = 0.0
+	await _frames(3)   # the box has to reach the physics world first
+	player.slide.start_slide(Vector3.ZERO)   # low (0.9 m) ...
+	_put(player, Vector3(30, 0.05, 30))   # ... and under it, at a standstill
+	await _frames(3)
+	var from: Vector3 = player.global_position
+	Input.action_press("move_forward")
+	await _frames(40)
+	Input.action_release("move_forward")
+	var moved: float = player.global_position.distance_to(from)
+	_check("crawl: stuck low under something, W still moves you (crouched)", player.crouching and moved > 0.5, [player.crouching, moved])
+	ceiling.free()
+	await _frames(3)
+	_check("crawl: out from under it you stand up again", not player.is_low() and is_equal_approx(player._shape.height, player.stand_height))
+	player.velocity = Vector3.ZERO
+
+
+# Ctrl/C: slow = crouch, running = slide (ends crouched if held), air = slam. Never stuck short.
+func _crouch_checks(player) -> void:
+	_put(player, Vector3(30, 0.05, 30))
+	player.rotation.y = 0.0
+	await _frames(3)
+	Input.action_press("slide")
+	await _frames(3)
+	_check("crouch: Ctrl standing still crouches (not a slide)", player.crouching and not player.sliding \
+		and is_equal_approx(player._shape.height, player.slide_height), [player.crouching, player.sliding])
+	Input.action_press("move_forward")
+	await _frames(30)
+	var spd: float = Vector2(player.velocity.x, player.velocity.z).length()
+	_check("crouch: walking crouched is slow", player.crouching and spd <= player.slide.crouch_speed + 0.01, spd)
+	Input.action_release("move_forward")
+	Input.action_release("slide")
+	await _frames(3)
+	_check("crouch: let go, you stand up", not player.is_low() and is_equal_approx(player._shape.height, player.stand_height))
+	# Running + Ctrl = slide; holding it until it slows = crouched.
+	_put(player, Vector3(30, 0.05, 30))
+	player.velocity = Vector3(0, 0, -9.0)
+	Input.action_press("slide")
+	await _frames(2)
+	_check("crouch: Ctrl while running slides", player.sliding, player.sliding)
+	for i in 240:
+		await physics_frame
+		if not player.sliding:
+			break
+	_check("crouch: a held slide ends crouched", player.crouching and not player.sliding, [player.crouching, player.sliding])
+	Input.action_release("slide")
+	await _frames(3)
+	# Launched (vent, PIQUE knockback) or hooked mid-slide used to leave you 0.9 m tall.
+	_put(player, Vector3(30, 0.05, 30))
+	player.velocity = Vector3(0, 0, -9.0)
+	Input.action_press("slide")
+	await _frames(2)
+	player.launch(Vector3(0, 6, 0))
+	Input.action_release("slide")
+	for i in 90:
+		await physics_frame
+		if player.is_on_floor() and i > 10:
+			break
+	await _frames(3)
+	_check("crouch: launched mid-slide, you end up standing (not stuck short)", not player.is_low() \
+		and is_equal_approx(player._shape.height, player.stand_height), [player.sliding, player.crouching, player._shape.height])
+	player.velocity = Vector3.ZERO
+
+
+## Controller: bindings for both layouts, stick look (dead zone, curve, turn boost), aim assist,
+## Square = reload, Triangle tap = last weapon / hold = wheel, Options pauses and Circle doesn't.
+func _pad_checks(player) -> void:
+	var pad = root.get_node("Pad")
+	var gun = player.gun
+	var has := func(action: String, button: int) -> bool:
+		for e in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton and e.button_index == button:
+				return true
+		return false
+	var keys_kept := false
+	for e in InputMap.action_get_events("jump"):
+		keys_kept = keys_kept or e is InputEventKey
+	# The three layouts put every action where the table in pad.gd says.
+	var std: bool = has.call("jump", JOY_BUTTON_A) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) and has.call("throw", JOY_BUTTON_B) \
+		and has.call("slide", JOY_BUTTON_LEFT_STICK) and has.call("melee", JOY_BUTTON_RIGHT_STICK) and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) \
+		and has.call("pad_swap", JOY_BUTTON_Y) and has.call("pad_use", JOY_BUTTON_X) and has.call("throwable_next", JOY_BUTTON_DPAD_RIGHT) \
+		and has.call("item_next", JOY_BUTTON_DPAD_DOWN) and InputMap.action_get_events("sprint").filter(func(e): return e is InputEventJoypadButton).is_empty()
+	pad.layout = 1
+	var classic: bool = has.call("throw", JOY_BUTTON_RIGHT_SHOULDER) and has.call("slide", JOY_BUTTON_B) and has.call("dash", JOY_BUTTON_LEFT_STICK) \
+		and not has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER)
+	pad.layout = 2
+	var wheel_l1: bool = has.call("pad_swap", JOY_BUTTON_LEFT_SHOULDER) and has.call("grapple", JOY_BUTTON_Y) and not has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) \
+		and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) and has.call("throw", JOY_BUTTON_B)
+	var names_l1: Array = [pad.button_for("pad_swap", -1, 1), pad.button_for("grapple", -1, 0), pad.page_buttons()]
+	pad.layout = 0
+	var names: Array = [pad.button_for("throw", -1, 1), pad.button_for("throw", -1, 0), pad.button_for("fire", -1, 1), pad.button_for("slide", -1, 1)]
+	_check("pad: three layouts bind (standard / shooter classic / wheel on L1), keyboard kept, names follow", keys_kept and std and classic and wheel_l1 \
+		and names == ["Circle", "B", "R2", "L3"] and names_l1[0] == "L1" and names_l1[1] == "Y", [keys_kept, std, classic, wheel_l1, names, names_l1])
+	# New keyboard keys: G throws, T / Z cycle the belts.
+	var key_has := func(action: String, key: int) -> bool:
+		for e in InputMap.action_get_events(action):
+			if e is InputEventKey and e.physical_keycode == key:
+				return true
+		return false
+	_check("keys: G throw, T cycles throwables, Z cycles consumables", key_has.call("throw", KEY_G) and key_has.call("throwable_next", KEY_T) and key_has.call("item_next", KEY_Z))
+	# Stick: nothing inside the dead zone, finer than linear at half tilt, full speed at full tilt.
+	var dz: Vector2 = pad.shape(Vector2(0.08, 0.0))
+	var half: Vector2 = pad.shape(Vector2(0.5, 0.0))
+	var full: Vector2 = pad.shape(Vector2(1.0, 0.0))
+	_check("pad stick: dead zone, response curve, full tilt = full speed", dz == Vector2.ZERO and half.x > 0.0 and half.x < 0.4 and is_equal_approx(full.x, 1.0), [dz, half, full])
+	pad.aim_assist = false
+	pad.using_pad = true
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	var first: Vector2 = pad.look(Vector2(1, 0), 0.1)
+	var turned: float = -player.rotation.y
+	var last := Vector2.ZERO
+	for i in 6:
+		last = pad.look(Vector2(1, 0), 0.1)
+	_check("pad look: full tilt turns at turn_speed, holding it boosts", absf(turned - deg_to_rad(pad.turn_speed * 0.1)) < 0.02 and last.x > first.x * 1.6, [rad_to_deg(turned), first.x, last.x])
+	pad._boost_t = 0.0
+	# Aim assist: an enemy just right of the crosshair slows a turn away from it and pulls toward it.
+	player.rotation.y = 0.0
+	await _frames(2)
+	var cam_xf: Transform3D = player.camera.global_transform
+	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(dummy)
+	dummy.add_to_group("enemies")
+	var aim_at: Vector3 = cam_xf.origin + (-cam_xf.basis.z).rotated(Vector3.UP, deg_to_rad(-3.0)) * 20.0
+	dummy.global_position = aim_at - (Combat_center(dummy) - dummy.global_position)
+	await _frames(2)
+	var off: Vector2 = pad.look(Vector2(-0.6, 0), 0.05)
+	player.rotation.y = 0.0
+	pad.aim_assist = true
+	var on: Vector2 = pad.look(Vector2(-0.6, 0), 0.05)
+	var found: bool = pad.assist_target == dummy
+	player.rotation.y = 0.0
+	gun._set_weapon(1)
+	var no_shotgun: bool = pad._assist_target().is_empty()
+	gun._set_weapon(0)
+	_check("pad aim assist: finds the enemy near the crosshair, slows and pulls toward it; none on the shotgun", found and on.x > off.x * 0.85 and no_shotgun, [found, off.x, on.x, no_shotgun])
+	dummy.queue_free()
+	player.rotation.y = 0.0
+	# Square / X: reload when there's nothing to use.
+	gun.ammo = 1
+	pad.use()
+	var reloads: bool = gun.reloading
+	gun.reloading = false
+	gun.ammo = gun.stats.magazine_size
+	# Triangle / Y: a tap goes back to the last weapon.
+	gun._set_weapon(1)
+	gun._set_weapon(0)
+	Input.action_press("pad_swap")
+	await _frames(3)
+	Input.action_release("pad_swap")
+	await _frames(2)
+	var tapped: bool = gun.swapping and gun._swap_to == 1
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	# Held: the wheel opens (no slow-down: it isn't free slow motion), L1 / R1 become its page
+	# buttons (no grapple, no dash while it's up), the right stick picks, letting go swaps.
+	Input.action_press("pad_swap")
+	await _frames(int(pad.hold_time * 60.0) + 5)
+	var opened: bool = pad.wheel_open and Engine.time_scale > 0.99
+	var paged_keys: bool = has.call("wheel_page_next", JOY_BUTTON_RIGHT_SHOULDER) and has.call("wheel_page_prev", JOY_BUTTON_LEFT_SHOULDER) \
+		and not has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) and not has.call("dash", JOY_BUTTON_RIGHT_SHOULDER)
+	Input.action_press("look_down", 1.0)
+	await _frames(3)
+	var picked: int = pad.wheel_pick
+	Input.action_release("look_down")
+	Input.action_release("pad_swap")
+	await _frames(2)
+	var swapped_to: bool = not pad.wheel_open and gun._swap_to == 3
+	var restored: bool = has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) \
+		and InputMap.action_get_events("wheel_page_next").filter(func(e): return e is InputEventJoypadButton).is_empty()
+	_check("pad: Square reloads, Triangle tap = last weapon, hold = wheel (full speed, L1/R1 page it, stick picks, buttons come back)",
+		reloads and tapped and opened and paged_keys and picked == 3 and swapped_to and restored, [reloads, tapped, opened, paged_keys, picked, swapped_to, restored])
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	# 8 slots (up, then clockwise); a weapon on slot 9 makes a second page that R1 flips to.
+	var dirs: Array = [pad.wheel_slot(Vector2(0, -1)), pad.wheel_slot(Vector2(1, 0)), pad.wheel_slot(Vector2(0, 1)), pad.wheel_slot(Vector2(-1, 0)), pad.wheel_slot(Vector2(0.7, -0.7))]
+	var settings = root.get_node("Settings")
+	settings.set_wheel([0, -1, 1, -1, -1, -1, 2, -1, -1, 3, -1, -1, -1, -1, -1, -1])
+	var two_pages: bool = pad.wheel_pages() == 2
+	pad._open_wheel()
+	pad.wheel_page = 0
+	Input.action_press("wheel_page_next")
+	await _frames(3)
+	var flipped: bool = pad.wheel_page == 1 and pad.wheel_weapon(1) == 3
+	Input.action_release("wheel_page_next")
+	pad._close_wheel(false)
+	settings.set_wheel([])
+	_check("pad wheel: 8 slots clockwise from up, a second page appears and flips", dirs == [0, 2, 4, 6, 1] and two_pages and flipped and pad.wheel_pages() == 1, [dirs, two_pages, flipped])
+	# Slow-downs stack instead of replacing each other: the wheel (if the Lab slows it) can't cut a finisher slow-mo short.
+	var fx = root.get_node("Fx")
+	pad.wheel_time_scale = 0.5
+	fx.slowmo(0.2, 3.0)
+	pad._open_wheel()
+	var both_slow: float = Engine.time_scale
+	pad._close_wheel(false)
+	var still_slow: float = Engine.time_scale
+	pad.wheel_time_scale = 1.0
+	fx.clear()
+	_check("time: the wheel's slow-down multiplies with a slow-mo, and closing it keeps the slow-mo", absf(both_slow - 0.1) < 0.02 and absf(still_slow - 0.2) < 0.02 and Engine.time_scale == 1.0, [both_slow, still_slow, Engine.time_scale])
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	# Options pauses; Circle / B (a game button) doesn't.
+	var pause = root.get_node("Pause")
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_B
+	b.pressed = true
+	Input.parse_input_event(b)
+	await _frames(2)
+	var b_ignored: bool = not pause.is_open
+	b.pressed = false
+	Input.parse_input_event(b)
+	var st := InputEventJoypadButton.new()
+	st.button_index = JOY_BUTTON_START
+	st.pressed = true
+	Input.parse_input_event(st)
+	await _frames(2)
+	var opts: bool = pause.is_open
+	st.pressed = false
+	Input.parse_input_event(st)
+	await _frames(1)
+	pause.set_open(false)
+	await _frames(2)
+	_check("pad: Options pauses, Circle / B doesn't", b_ignored and opts, [b_ignored, opts])
+	# Circle closes the pause menu (back); that same press must not throw once the game resumes.
+	pause.set_open(true)
+	await _frames(2)
+	b.pressed = true
+	Input.parse_input_event(b)   # held down, not let go
+	await physics_frame
+	await physics_frame
+	var closed_by_b: bool = not pause.is_open
+	var no_throw: bool = not Input.is_action_pressed("throw")
+	b.pressed = false
+	Input.parse_input_event(b)
+	await _frames(1)
+	_check("pad: Circle backing out of the pause menu doesn't throw as the game resumes", closed_by_b and no_throw, [closed_by_b, no_throw])
+	# Pause menu tabs: R1 flips game -> loadout -> settings, L1 back (wraps).
+	pause.set_open(true)
+	await _frames(1)
+	var r1 := InputEventJoypadButton.new()
+	r1.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	r1.pressed = true
+	var l1 := InputEventJoypadButton.new()
+	l1.button_index = JOY_BUTTON_LEFT_SHOULDER
+	l1.pressed = true
+	pause._tab_input(r1)
+	var on_loadout: bool = pause._page == 1 and pause._loadout_box.visible and not pause._main.visible
+	# Loadout: pressing the up slot puts the next weapon there; the one it replaced takes its place.
+	pause._cycle_slot(0)
+	var arranged: Array = settings.get_wheel()
+	var label_ok: bool = pause._slot_buttons[0].text == "shotgun" and pause._slot_buttons[2].text == "rifle"
+	settings.set_wheel([])
+	pause._tab_input(r1)
+	var on_settings: bool = pause._page == 2 and pause._settings_box.visible
+	pause._tab_input(r1)
+	pause._tab_input(l1)
+	var wrapped: bool = pause._page == 2
+	pause.set_open(false)
+	await _frames(1)
+	_check("pause: L1 / R1 flip tabs (game, loadout, settings, wrapping); Loadout arranges the wheel (swap)", on_loadout and arranged.slice(0, 3) == [1, -1, 0] \
+		and label_ok and on_settings and wrapped, [on_loadout, arranged.slice(0, 3), label_ok, on_settings, wrapped])
+	# Settings > layout picks the controller layout; Defaults hands it back to the Lab.
+	settings.set_value("controller_layout", 2)
+	var picked_l1: bool = pad.layout == 2 and has.call("pad_swap", JOY_BUTTON_LEFT_SHOULDER)
+	settings.reset()
+	_check("settings: controller layout picks Pad.layout, Defaults returns to the Lab's", picked_l1 and pad.layout == 0 and has.call("grapple", JOY_BUTTON_LEFT_SHOULDER), [picked_l1, pad.layout])
+	# The drawn controller and the Codex page read the layout (nothing hand-written to drift).
+	var map = load("res://scripts/ui/controller_map.gd").new()
+	map.which = 2
+	var l1_word: String = map._labels().get("L1", "")
+	map.which = 0
+	var circle_word: String = map._labels().get(JOY_BUTTON_B, "")
+	map.free()
+	pad.layout = 2
+	var codex_l1: String = load("res://scripts/ui/codex_data.gd")._controller_page()
+	pad.layout = 0
+	_check("controller picture + Codex page follow the layout", l1_word.contains("wheel") and circle_word == "throw" and codex_l1.contains("wheel on L1") \
+		and codex_l1.contains("L1 (LB)"), [l1_word, circle_word])
+	# Sprint mode on a controller: the stick pushed all the way forward sprints, half way doesn't.
+	var sm: bool = player.sprint_mode
+	player.sprint_mode = true
+	pad.using_pad = true
+	_put(player, Vector3(0, 0.05, 30))
+	Input.action_press("move_forward", 1.0)
+	await _frames(6)
+	var full_sprint: bool = player.sprinting
+	Input.action_press("move_forward", 0.6)
+	await _frames(6)
+	var half_sprint: bool = player.sprinting
+	Input.action_release("move_forward")
+	player.sprint_mode = sm
+	await _frames(2)
+	_check("pad sprint mode: stick all the way forward sprints, half way walks", full_sprint and not half_sprint, [full_sprint, half_sprint])
+	pad.using_pad = false
+	pad._boost_t = 0.0
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
