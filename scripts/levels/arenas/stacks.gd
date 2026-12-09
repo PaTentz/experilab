@@ -81,7 +81,6 @@ var _cable: MeshInstance3D
 var _spreader: Node3D
 var _mats: Array[ShaderMaterial] = []
 var _warn: MeshInstance3D
-const NIGHT_PORT := preload("res://resources/skies/night_port.tres")   ## the port's world: its sky and light
 var _alarm: Array[OmniLight3D] = []
 var _beacons: Array[OmniLight3D] = []
 var _busy := false
@@ -532,17 +531,15 @@ func _skyline() -> void:
 
 # ---------------------------------------------------------------- night
 
-## Night over the yard: the Night Port's sky (stars, a small cold moon - the light comes
-## from it - lights along the far shore) and a low blue haze. Skies puts the main scene's
-## environment and sun back when the level goes.
+## Night over the yard: a low haze (its colour, the sky and the light are the Night Port's:
+## resources/modes/shrike.tres names it, Run puts it up). Skies puts the main scene's
+## environment back when the level goes.
 func _night() -> void:
-	Skies.use(self, NIGHT_PORT)
 	var env := Skies.env_for(self)
 	if env != null:
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 		env.fog_density = 0.006
-		env.fog_light_color = NIGHT_PORT.haze_color
 		env.fog_sky_affect = 0.0
 
 

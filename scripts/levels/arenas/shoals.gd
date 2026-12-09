@@ -52,10 +52,10 @@ var _breach_t := 0.0
 const CLOUD_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-uniform vec3 top_col: source_color = vec3(0.99, 0.95, 0.99);
-uniform vec3 low_col: source_color = vec3(0.62, 0.66, 0.92);
-uniform vec3 storm_top: source_color = vec3(0.46, 0.45, 0.62);
-uniform vec3 storm_low: source_color = vec3(0.16, 0.15, 0.27);
+uniform vec3 top_col: source_color = vec3(0.17, 0.44, 0.36);    // (moonlit teal: the Drift's sky over it)
+uniform vec3 low_col: source_color = vec3(0.03, 0.12, 0.1);
+uniform vec3 storm_top: source_color = vec3(0.34, 0.06, 0.12);  // (the storm turns it crimson)
+uniform vec3 storm_low: source_color = vec3(0.07, 0.01, 0.03);
 uniform float storm = 0.0;
 uniform float flash = 0.0;
 uniform float speed = 0.012;
@@ -493,8 +493,8 @@ func _build_horizon() -> void:
 		var top := rng.randf_range(-10.0, 45.0)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w * rng.randf_range(0.6, 1.0)))
 		mm.set_instance_transform(i, Transform3D(b, Vector3(sin(a) * r, top - h * 0.5, cos(a) * r)))
-	var far := StandardMaterial3D.new()   # plain, bluish: far rock, no grid
-	far.albedo_color = Color(0.5, 0.55, 0.72)
+	var far := StandardMaterial3D.new()   # plain, dark teal-grey: far rock, no grid (melts into the Drift's haze)
+	far.albedo_color = Color(0.14, 0.22, 0.22)
 	far.roughness = 1.0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm

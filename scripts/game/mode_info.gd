@@ -28,6 +28,7 @@ extends Resource
 @export var door_color := Color.WHITE
 @export var door_gate := false          ## its door stays locked until the four tutorial bosses are beaten (no boss uses this now: every door is open, the user's call 2026-12-09)
 @export var tutorial := false           ## one of the four tutorial bosses: beating all of them opens the gated doors
+@export var sky: SkyLook                ## its world's sky and light (resources/skies/); bosses of the same world share one. None: the plain sky
 
 
 func is_boss() -> bool:

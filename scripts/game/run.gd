@@ -69,6 +69,8 @@ func _ready() -> void:
 	arena = lv[0] if not lv.is_empty() else "Classic"
 	if not lv.is_empty():
 		_build_level.call_deferred(lv[0], lv[1])
+	else:
+		_put_sky.call_deferred(get_parent().get_node_or_null("Arena"))   # (the classic box: its world's sky too)
 	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_setup.call_deferred()
 
@@ -297,6 +299,13 @@ func level_for(m: Mode, boss_arenas: bool) -> Array:
 	return lv
 
 
+## This mode's world's sky over `place` (ModeInfo.sky; Skies puts the plain one back when it goes).
+func _put_sky(place: Node) -> void:
+	var info := Modes.get_mode(mode)
+	if place != null and info != null and info.sky != null:
+		Skies.use(place, info.sky)
+
+
 ## Swap the classic arena (and its practice targets / turrets) for a level built in code.
 ## Loaded by path: Run compiles before the autoloads exist in tests.
 func _build_level(level_name: String, path: String) -> void:
@@ -313,6 +322,7 @@ func _build_level(level_name: String, path: String) -> void:
 	var level := load(path).new() as Greybox   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
+	_put_sky(level)
 	if level.shadow_distance > 0.0:   # big levels: shadows reach further
 		var sun := main.get_node_or_null("Sun") as DirectionalLight3D
 		if sun != null:

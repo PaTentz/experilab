@@ -435,8 +435,8 @@ func _look_checks() -> void:
 	look.outline = false
 	look.toon = false
 	_check("look: switches back off, materials restored", not look.outline_active() and look.toon_count() == 0)
-	_check("look: no fog outside VERTIGO (it left with VERTIGO, the old environment is back)", look.fog_env() == null \
-		and root.find_children("*", "WorldEnvironment", true, false)[0].environment == load("res://assets/environment/arena_env.tres"))
+	_check("look: no fog outside VERTIGO (it left with VERTIGO; this place's own environment has no haze)", look.fog_env() == null \
+		and not root.find_children("*", "WorldEnvironment", true, false)[0].environment.fog_enabled)
 	await _speed_lines_checks()
 
 

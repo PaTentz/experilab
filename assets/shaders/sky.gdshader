@@ -61,6 +61,14 @@ uniform vec3 cloud_color : source_color = vec3(0.05, 0.12, 0.1);
 uniform float aurora = 0.0;
 uniform vec3 aurora_color : source_color = vec3(0.0, 1.0, 0.7);
 
+// The sky turning slowly round you (veins, stars, aurora, grid; not the moon: the light stays put).
+uniform float turn = 0.0;               // turns per 1000 clock (0: still)
+
+// A faint grid on the sky (the Proving Sky: it feels like practice).
+uniform float grid = 0.0;
+uniform vec3 grid_color : source_color = vec3(0.3, 0.9, 1.0);
+uniform float grid_lines = 24.0;        // lines round the horizon (half as many up the sky)
+
 // A flash (lightning in the veins).
 uniform float flash = 0.0;
 uniform vec3 flash_color : source_color = vec3(0.8, 1.0, 0.95);
@@ -126,18 +134,26 @@ vec3 half_layers(vec3 d) {
 	return c;
 }
 
+vec3 turned(vec3 d) {
+	float a = clock * turn * 0.00628318;
+	float c = cos(a);
+	float s = sin(a);
+	return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 void sky() {
 	vec3 d = EYEDIR;
+	vec3 td = turn != 0.0 ? turned(d) : d;   // (the moon keeps d: it's where the light is)
 	if (AT_CUBEMAP_PASS) {   // the lighting's copy: plain and cheap
 		COLOR = gradient(d);
 	} else if (AT_HALF_RES_PASS) {
-		COLOR = half_layers(d);
+		COLOR = half_layers(td);
 		ALPHA = 1.0;
 	} else {
 		vec3 c = gradient(d) + HALF_RES_COLOR.rgb;
 		// Stars: one in some cells of a grid on the sphere, twinkling.
 		if (stars > 0.001 && d.y > 0.0) {
-			vec3 p = d * 90.0;
+			vec3 p = td * 90.0;
 			vec3 cell = floor(p);
 			float h = hash3(cell + vec3(seed, 0.0) * 7.0);
 			if (h > 1.0 - star_density) {
@@ -146,6 +162,17 @@ void sky() {
 				float tw = 0.6 + 0.4 * sin(clock * (1.0 + h * 3.0) + h * 80.0);
 				c += star_color * smoothstep(0.12, 0.0, r) * tw * stars * smoothstep(0.0, 0.2, d.y) * 1.5;
 			}
+		}
+		// The grid: lines of longitude and latitude, fading to the horizon and the top.
+		if (grid > 0.001 && d.y > 0.0) {
+			float lon = (atan(td.z, td.x) / TAU + 0.5) * grid_lines;
+			float lat = asin(clamp(d.y, 0.0, 1.0)) / (TAU * 0.25) * grid_lines * 0.5;
+			float w = 0.02;   // (line width, in grid cells)
+			float to_lon = abs(fract(lon + 0.5) - 0.5);   // (0 on a line)
+			float to_lat = abs(fract(lat + 0.5) - 0.5);
+			float lines = max(1.0 - to_lon / w, 1.0 - to_lat / w);
+			lines = max(lines, 0.0);
+			c += grid_color * lines * grid * smoothstep(0.0, 0.15, d.y) * smoothstep(1.0, 0.7, d.y);
 		}
 		// The moon.
 		if (moon > 0.001 && LIGHT0_ENABLED) {

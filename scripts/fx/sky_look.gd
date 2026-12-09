@@ -54,6 +54,9 @@ extends Resource
 @export_range(0.0, 2.0) var aurora := 0.0              ## aurora curtains up high (0: none; the aurora storm brings them)
 @export var aurora_color := Color(0.0, 1.0, 0.7)
 @export var flash_color := Color(0.8, 1.0, 0.95)       ## lightning in the veins
+@export_range(-3.0, 3.0) var turn := 0.0               ## the sky turning slowly round you (the veins, stars and grid; not the moon). 0: still, minus: the other way
+@export_range(0.0, 2.0) var grid := 0.0               ## a faint grid of lines on the sky (it feels like practice; 0: none)
+@export var grid_color := Color(0.3, 0.9, 1.0)
 
 @export_group("Light")
 @export var ambient_color := Color(0.35, 0.5, 0.48)    ## the light everything gets from everywhere (not from the sky)
@@ -75,7 +78,7 @@ const SHADER_KEYS := ["top_color", "mid_color", "horizon_color", "below_color", 
 	"stars", "star_color", "star_density",
 	"moon", "moon_color", "halo_color", "moon_size", "moon_halo", "moon_bright",
 	"skyline", "skyline_color", "window_color", "skyline_height",
-	"cloud_sea", "cloud_color", "aurora", "aurora_color", "flash_color"]
+	"cloud_sea", "cloud_color", "aurora", "aurora_color", "flash_color", "turn", "grid", "grid_color"]
 ## And the world's light.
 const LIGHT_KEYS := ["ambient_color", "ambient_energy", "moon_light_color", "moon_light_energy", "haze_color", "glow_intensity", "speed"]
 

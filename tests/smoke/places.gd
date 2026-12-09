@@ -939,13 +939,33 @@ func _sky_checks() -> void:
 	var lab = root.get_node("Lab")
 	var skies = root.get_node("Skies")
 	var settings = root.get_node("Settings")
+	var shared: Environment = load("res://assets/environment/arena_env.tres")
+	var main_scene: Node = load("res://scenes/main.tscn").instantiate()   # (the plain sun, before any world moves it)
+	var sun_plain: DirectionalLight3D = main_scene.get_node("Sun")
+	var sun0 := [sun_plain.light_energy, sun_plain.light_color, sun_plain.transform.basis]
+	main_scene.free()
+	# Every place has its world; places of one world share it.
+	var M = load("res://scripts/game/modes.gd")
+	var world := {}
+	for m in M.LIST:
+		world[m.key] = m.sky.resource_path.get_file().get_basename() if m.sky != null else ""
+	_check("sky: every place has its world (VERTIGO the Hollow City; MOLTO and MURMUR the Furnace; ARGOSY the Drift; PIQUE the Wrong Place; SHRIKE the Night Port; the tutorial bosses and practice the Proving Sky)",
+		world == {"bonk": "proving_sky", "spindl": "proving_sky", "molto": "furnace", "gloop": "proving_sky", "pique": "wrong_place", "dromo": "proving_sky",
+		"murmur": "furnace", "argosy": "drift", "shrike": "night_port", "vertigo": "hollow_city", "arena": "proving_sky"}, world)
+	# The classic box (practice) gets its world too; taking the place away puts the plain sky and sun back.
 	lab.set_value("Lab", "play_mode", 1)
 	await _frames(8)
-	var shared: Environment = load("res://assets/environment/arena_env.tres")
 	var we: WorldEnvironment = root.find_children("*", "WorldEnvironment", true, false)[0]
 	var sun: DirectionalLight3D = root.find_child("Sun", true, false)
-	var sun0 := [sun.light_energy, sun.light_color, sun.global_basis]
-	_check("sky: a place without a world keeps the plain environment", skies.look == null and we.environment == shared, [skies.look])
+	var box_world: String = skies.look.title if skies.look != null else ""
+	var box_env: bool = we.environment != shared and we.environment.sky.sky_material is ShaderMaterial
+	var box: Node = current_scene.get_node("Arena")
+	current_scene.remove_child(box)
+	var plain_back: bool = skies.look == null and we.environment == shared and is_equal_approx(sun.light_energy, sun0[0]) \
+		and sun.light_color.is_equal_approx(sun0[1]) and sun.global_basis.is_equal_approx(sun0[2]) and _gone(root.get_viewport().get_camera_3d().get_node_or_null("HandLight"))
+	current_scene.add_child(box)
+	_check("sky: the practice box gets the Proving Sky; when a place goes, the plain environment, the sun and no hand light are back",
+		box_world == "The Proving Sky" and box_env and plain_back, [box_world, box_env, plain_back, sun.light_energy, sun.light_color, sun0[1]])
 	lab.set_value("Lab", "play_mode", 7)
 	await _frames(12)
 	we = root.find_children("*", "WorldEnvironment", true, false)[0]   # (a new mode: a new main scene)
@@ -1041,14 +1061,16 @@ func _sky_checks() -> void:
 	_check("sky: the port gets the Night Port, fading in from VERTIGO's (then its dim cold moonlight, its blue ambient, its haze)",
 		mid_fade > np.moon_light_energy + 0.05 and skies.look == np and port_env != shared and is_equal_approx(sun.light_energy, np.moon_light_energy) \
 		and port_env.ambient_light_color.is_equal_approx(np.ambient_color) and port_env.fog_enabled, [skies.look, mid_fade, sun.light_energy])
-	lab.set_value("Lab", "play_mode", 1)
+	# A built arena gets its world from its mode: PIQUE's courtyard, the Wrong Place.
+	lab.set_value("Lab", "play_mode", 5)
 	await _frames(8)
-	we = root.find_children("*", "WorldEnvironment", true, false)[0]
-	sun = root.find_child("Sun", true, false)
-	cam = root.get_viewport().get_camera_3d()
-	_check("sky: leaving puts the plain environment and the sun back (no hand light left)",
-		skies.look == null and we.environment == shared and is_equal_approx(sun.light_energy, sun0[0]) and sun.light_color.is_equal_approx(sun0[1]) \
-		and sun.global_basis.is_equal_approx(sun0[2]) and cam.get_node_or_null("HandLight") == null,
-		[skies.look, sun.light_energy, sun0[0]])
+	_check("sky: a boss arena gets its world from its mode (PIQUE: the Wrong Place, turning slowly)",
+		skies.look != null and skies.look.title == "The Wrong Place" and skies.look.turn != 0.0 and current_scene.get_node_or_null("Courtyard") != null,
+		[skies.look])
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(4)
+
+
+## Gone, or going at the end of this frame (queue_free).
+func _gone(n: Node) -> bool:
+	return n == null or n.is_queued_for_deletion()

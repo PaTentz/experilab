@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ModeInfo" format=3]
 
 [ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+[ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="2_sky"]
 
 [resource]
 script = ExtResource("1_mode")
@@ -14,3 +15,4 @@ arena_name = "Yard"
 arena_script = "res://scripts/levels/arenas/yard.gd"
 door_color = Color(0.45, 1, 0.5, 1)
 tutorial = true
+sky = ExtResource("2_sky")

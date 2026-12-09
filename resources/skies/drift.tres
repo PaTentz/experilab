@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SkyLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/sky_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+title = "The Drift"
+top_color = Color(0, 0.02, 0.012, 1)
+mid_color = Color(0, 0.075, 0.05, 1)
+horizon_color = Color(0, 0.26, 0.19, 1)
+below_color = Color(0, 0.05, 0.035, 1)
+vein_a = Color(0.5, 0, 0.165, 1)
+vein_b = Color(0, 1, 0.705, 1)
+vein_mix = 0.3
+vein_thin = 22.0
+vein_glow = 1.8
+vein_cover = 0.3
+stars = 1.4
+moon_color = Color(0.95, 0.35, 0.3, 1)
+halo_color = Color(0.3, 0, 0.08, 1)
+moon_size = 0.17
+moon_halo = 0.6
+moon_bright = 1.4
+moon_low = 18.0
+moon_high = 30.0
+skyline = 0.0
+cloud_sea = 1.4
+cloud_color = Color(0.05, 0.2, 0.15, 1)
+ambient_color = Color(0.35, 0.55, 0.52, 1)
+ambient_energy = 0.55
+moon_light_color = Color(0.9, 0.78, 0.82, 1)
+moon_light_energy = 0.75
+haze_color = Color(0, 0.22, 0.16, 1)
+events = PackedStringArray("aurora_storm", "blood_moon")
