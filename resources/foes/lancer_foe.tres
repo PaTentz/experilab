@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="FoeDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/foe_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/enemies/circuit/lancer.gd" id="2_kind"]
+[ext_resource type="Script" path="res://scripts/enemies/foes/lancer.gd" id="2_kind"]
 
 [resource]
 script = ExtResource("1_def")

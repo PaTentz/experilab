@@ -20,7 +20,7 @@ func _initialize() -> void:
 		var tot := [0.0, 0.0, 0.0, 0.0]
 		for i in 10:
 			var t0 := Time.get_ticks_usec()
-			var e: Node3D = load("res://scripts/enemies/circuit/%s.gd" % scripts[kind]).new()
+			var e: Node3D = load("res://scripts/enemies/foes/%s.gd" % scripts[kind]).new()
 			if kind == "hunters":
 				e.set("size", 3)
 				e.set("prepare", Callable(enc, "_tune"))

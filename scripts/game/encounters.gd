@@ -9,7 +9,7 @@ extends Node3D
 ## far behind you that never noticed you are taken away to make room.
 ## The level gives the spots (points: {pos, slot, district}); slot says what fits there:
 ## "ground" = walkers, "roof" = snipers / mortars / chargers, "air" = floaters.
-## Set pieces: the level can also give fixed fights (fixed: [{kind, pos}], CIRCUIT-style:
+## Set pieces: the level can also give fixed fights (fixed: [{kind, pos}], placed by hand:
 ## chargers lined up down VERTIGO's alley, turrets in the foundry...). Those stand at their
 ## spots from the start and come back there after dying, apart from the cap.
 

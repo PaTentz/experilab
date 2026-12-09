@@ -14,7 +14,7 @@ extends Resource
 ## Path, not the scene itself: listing the modes must not load every boss.
 @export_file("*.tscn") var boss_scene := ""
 @export var lab_label := ""             ## Lab PLAY list entry
-## A level you roam, with doors to the bosses (CIRCUIT, VERTIGO). Its level script extends
+## A level you roam, with doors to the bosses (VERTIGO). Its level script extends
 ## HubLevel and says where each boss's door stands; a boss entered through one sends you
 ## back to the hub you came from.
 @export var hub := false

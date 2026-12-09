@@ -11,7 +11,7 @@ static var GATE_NEEDS: Array = Modes.gate_needs()   ## the four tutorial bosses:
 
 static var beaten := {}          ## boss name -> true
 static var trip_mode := -1       ## boss mode reached through a hub's door (-1 = not on a trip)
-static var trip_from := -1       ## the hub that door is in (CIRCUIT, VERTIGO)
+static var trip_from := -1       ## the hub that door is in (VERTIGO)
 static var return_to := ""       ## the door to come back out of
 static var npcs := {}           ## NPC id -> what it remembers (its own to_dict)
 static var last_fight := {}     ## the last boss fight this session: {"boss", "won"} (NPCs talk about it, then clear it)

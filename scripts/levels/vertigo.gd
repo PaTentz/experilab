@@ -1,6 +1,6 @@
 class_name VertigoLevel
 extends HubLevel
-## VERTIGO: a tall city to roam, the same size across as CIRCUIT (180 x 176 m), ~60 m of
+## VERTIGO: a tall city to roam, 180 x 176 m across, ~60 m of
 ## sky. The higher you go, the stranger it gets, everywhere on the map:
 ##   0 - 15 m   CITY        streets, solid buildings, balconies to climb, bridges at 15 m
 ##   15 - 28 m  SCAFFOLDING orange steel frames and cranes rising out of the rooftops
@@ -10,11 +10,11 @@ extends HubLevel
 ##   NW  UPDRAFTS  low terraces, air columns in the streets, a floating spiral
 ##   SW  CANYONS   tall blocks with narrow streets: roof-hop and wallrun
 ##   SE  FOUNDRY   open steel frames to climb inside, two cranes, molten steel in the streets
-## Everything CIRCUIT has is here too, fitted into the city:
-##   FOUNDRY (SE)      CIRCUIT's lava: islands, a wallrun wall, grapple posts, turrets to parry
-##   THE DIG (east)    CIRCUIT's canyon: a 6 m pit, wallrun walls along it, chargers waiting
-##   OFFICES (west)    CIRCUIT's close quarters: rooms, doors, slide vents, skylights to slam through
-##   THE ALLEY (north) CIRCUIT's rail lane: 176 m straight, chargers come down it in a line
+## Its districts, each built around a move:
+##   FOUNDRY (SE)      molten steel: islands, a wallrun wall, grapple posts, turrets to parry
+##   THE DIG (east)    a 6 m pit, wallrun walls along it, chargers waiting
+##   OFFICES (west)    rooms, doors, slide vents, skylights to slam through
+##   THE ALLEY (north) 176 m straight, chargers come down it in a line
 ##   low cover round the plaza and streets, a water tower to blast-jump up, and set pieces:
 ##   fixed fights in each district (see set_pieces), next to the enemies that wander in.
 ## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
@@ -31,7 +31,7 @@ const BRIDGE_Y := 15.0
 ## Holes in the street down into the sewer (x, z, width, depth; all in one row, z 61-65). The first two are dark drops
 ## in, the last two have an updraft that carries you back out.
 const SEWER_HOLES := [Rect2(-43, 61, 4, 4), Rect2(39, 61, 4, 4), Rect2(-14, 61, 4, 4), Rect2(10, 61, 4, 4)]
-## The districts CIRCUIT has, rebuilt for the city (x, z, width, depth):
+## The districts (x, z, width, depth):
 const FOUNDRY := Rect2(24, 24, 66, 64)    ## SE: the streets under the steel frames are molten steel
 const PIT := Rect2(28, -14, 56, 28)       ## the east main street: a construction pit, floor 6 m down
 const PIT_FLOOR := -6.0
@@ -296,9 +296,9 @@ func _hollow_tower() -> void:
 	_updraft(Vector3(74, 0, -72), 36.0)
 
 
-# ---------------------------------------------------------------- CIRCUIT's districts, city-sized
+# ---------------------------------------------------------------- the districts
 
-## SE, the foundry: the streets under the steel frames are molten steel (CIRCUIT's lava).
+## SE, the foundry: the streets under the steel frames are molten steel.
 ## Out of it: the frames' first floors (3 m: jump + grab), ingot stacks to hop between, two
 ## updrafts, the sewer hole (a drop out). A wallrun wall runs down the middle street with a
 ## landing island halfway and one at the end, by the crane up to PIQUE's cab. Grapple posts
@@ -320,7 +320,7 @@ func _foundry() -> void:
 	post(63, 74, 14.0)
 
 
-## The east main street, the dig: a 6 m construction pit (CIRCUIT's canyon). Two tall walls
+## The east main street, the dig: a 6 m construction pit. Two tall walls
 ## down its length to chain wallruns along (pillars to land on between them); fall in and
 ## chargers are waiting. Out: the ramp at the east end, or the updraft at the west end. A
 ## sniper perch on the north rim.
@@ -346,7 +346,7 @@ func _pit() -> void:
 	jump_link(Vector3(31, PIT_FLOOR, 10), Vector3(31, 0, 18.5))
 
 
-## The west main street, the office block (CIRCUIT's close quarters): rooms joined by 3 m
+## The west main street, the office block: rooms joined by 3 m
 ## doors and 1 m slide vents, a roof with a skylight over every room (drop through and
 ## slam), and an open atrium in the middle whose updraft carries you out. Doors from the
 ## plaza and both side streets, a vent from the west; crates up to the roof at two corners.
@@ -381,7 +381,7 @@ static func office_rooms() -> Array[Vector2]:
 	return [Vector2(-77, -8), Vector2(-77, 8), Vector2(-63, -8), Vector2(-63, 8), Vector2(-35, -8), Vector2(-35, 8)]
 
 
-## Along the north wall, end to end: the long alley (CIRCUIT's rail lane). Pillars stand
+## Along the north wall, end to end: the long alley. Pillars stand
 ## on either side, never on the middle line, so chargers coming down it line up for the
 ## rail. Snipers on a balcony at the east end (ramp up); a perch to snipe back from at the
 ## west end (2.6, 5.2, 9 m: jump, jump, double jump).
@@ -507,7 +507,7 @@ func _street_and_sky_spots() -> void:
 		_spot(p, "air")
 
 
-## Spots in the districts taken from CIRCUIT: the pit's floor and its perch, the office
+## Spots in the districts: the pit's floor and its perch, the office
 ## rooms and roof, the alley and its two ends.
 func _district_spots() -> void:
 	var f := PIT_FLOOR
@@ -558,7 +558,7 @@ func _spot(p: Vector3, slot: String) -> void:
 	spawn_points.append({"pos": p, "slot": slot, "district": district_of(p)})
 
 
-## Which part of the map a point is in: pit / offices / alley (CIRCUIT's districts), the
+## Which part of the map a point is in: pit / offices / alley (the districts), the
 ## corners ne / nw / sw / foundry (SE), or "plaza" (the main streets and the middle).
 static func district_of(p: Vector3) -> String:
 	if PIT.grow(1.0).has_point(Vector2(p.x, p.z)):

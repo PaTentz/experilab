@@ -1,6 +1,6 @@
 class_name LavaPool
 extends Node3D
-## A lava field in a level (CIRCUIT's east district, VERTIGO's foundry): always molten.
+## A lava field in a level (VERTIGO's foundry): always molten.
 ## It brings its own floor (top at `top`), outside the level's geometry, so the navmesh
 ## leaves it out: walkers go round it instead of strolling through. The grapple still
 ## hooks it (layer 1). Standing in it burns you and pops you up ("hot foot", like MOLTO's

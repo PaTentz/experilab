@@ -26,7 +26,7 @@ const ModesScript := preload("res://scripts/game/modes.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export_group("Game")
-@export var play_mode := 0:   ## what you play: a boss, CIRCUIT, VERTIGO or the practice arena (changing it restarts)
+@export var play_mode := 0:   ## what you play: a boss, VERTIGO or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
@@ -45,7 +45,7 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 
 @export var doors_on_touch := false   ## doors open as soon as you touch them (off: walk up and press E)
 
-@export var door_beacons := true:   ## a beam of light in each boss door's colour rises into the sky above it in the hubs (CIRCUIT, VERTIGO), so you can spot the doors from anywhere; grey = still locked (off: find them by looking around)
+@export var door_beacons := true:   ## a beam of light in each boss door's colour rises into the sky above it in VERTIGO, so you can spot the doors from anywhere; grey = still locked (off: find them by looking around)
 	set(v):
 		door_beacons = v
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
@@ -57,7 +57,7 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
 			d.call("_refresh")
 
-@export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and CIRCUIT's chargers and shield brutes); their attacks still fly straight
+@export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and the chargers and shield brutes); their attacks still fly straight
 	set(v):
 		pathfinding = v
 		NavPathScript.enabled = v

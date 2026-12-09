@@ -786,9 +786,9 @@ func _initialize() -> void:
 	if _want("shrike"):
 		await _shrike_checks()
 		_lap("shrike")
-	if _want("circuit"):
-		await _circuit_checks()
-		_lap("circuit")
+	if _want("foetrials"):
+		await _foe_trial_checks()
+		_lap("foetrials")
 	if _want("vertigo"):
 		await _vertigo_checks()
 		_lap("vertigo")
@@ -1604,7 +1604,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Vertigo (tall city — roam the sky)=7", "Circuit (big arena — every move)=6", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
 
 
 func _molto_checks() -> void:
@@ -2947,46 +2947,47 @@ func _pause_checks() -> void:
 	await _frames(2)
 
 
-# CIRCUIT: the big arena loads with all four enemy kinds; each one does its thing
-# (on a private pad, one at a time); the shield brute's shield, slam and parry; lava.
-func _circuit_checks() -> void:
+# Small enemies, one at a time on a private pad (in VERTIGO, its own enemies sent away):
+# each kind does its thing; the mortar, the hunter pack, the shield brute's shield.
+func _foe_trial_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 6)
-	await _frames(8)
-	var crits := get_nodes_in_group("critters")
-	var kinds := []
-	for g: String in ["rushers", "lancers", "wisps", "bulwarks", "mortars", "hunters"]:
-		kinds.append(get_nodes_in_group(g).size())
-	_check("circuit: arena built, every enemy kind, no boss / old targets", current_scene.get_node_or_null("Circuit") != null \
-		and crits.size() >= 20 and not kinds.has(0) and get_nodes_in_group("boss").is_empty() and get_nodes_in_group("targets").is_empty(), [crits.size(), kinds])
-	for c in crits:
-		c.process_mode = Node.PROCESS_MODE_DISABLED
-	for t in get_nodes_in_group("turrets"):
-		t.active = false
-	await _hub_door_checks("circuit")
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(12)
+	lab.set_value("Encounters", "enabled", false)
+	await _frames(3)
 	var player = get_first_node_in_group("player")
 	player.invulnerable = false
 	player.max_health = 1000.0
 	_test_box(Vector3(300, -0.5, 0), Vector3(60, 1, 60))
+	var made := {}
+	for d in load("res://scripts/enemies/foes.gd").all():   # (by path: Foes uses autoloads)
+		if String(d.id) in ["rusher", "lancer", "wisp", "mortar", "bulwark"]:
+			var c: Node3D = d.make()
+			c.position = Vector3(300 + made.size() * 4.0, 0.05, -40)
+			current_scene.add_child(c)
+			made[String(d.id)] = c
 	await physics_frame
+	for c in made.values():
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	_check("foes: one of each kind made from its file, on the pad", made.size() == 5, made.keys())
 	# One at a time on the pad: does it hurt you within a few seconds?
-	var rusher = get_nodes_in_group("rushers")[0]
-	var lost: float = await _circuit_trial(rusher, player, Vector3(300, 0.05, -10), 120)
+	var rusher = made["rusher"]
+	var lost: float = await _foe_trial(rusher, player, Vector3(300, 0.05, -10), 120)
 	var lost_src: String = player.last_hurt_source
-	var lancer = get_nodes_in_group("lancers")[0]
-	var beam: float = await _circuit_trial(lancer, player, Vector3(300, 0.05, -25), 130)
+	var lancer = made["lancer"]
+	var beam: float = await _foe_trial(lancer, player, Vector3(300, 0.05, -25), 130)
 	var beam_src: String = player.last_hurt_source
-	_check("circuit: charger runs in and lunges, sniper's beam lands", lost > 0.0 and lost_src == "charger" \
+	_check("foes: charger runs in and lunges, sniper's beam lands", lost > 0.0 and lost_src == "charger" \
 		and beam > 0.0 and beam_src == "sniper", [lost, lost_src, beam, beam_src])
-	var wisp = get_nodes_in_group("wisps")[0]
+	var wisp = made["wisp"]
 	wisp._t = 0.6
-	await _circuit_trial(wisp, player, Vector3(300, 5, -14), 60)
+	await _foe_trial(wisp, player, Vector3(300, 5, -14), 60)
 	var shots := get_nodes_in_group("projectiles").filter(func(n): return n.get("label") == "floater")
-	_check("circuit: floater shoots", shots.size() > 0)
+	_check("foes: floater shoots", shots.size() > 0)
 	_clear("projectiles")
 	# Mortar: lobs a shell with a landing circle that hurts you in the open; a roof over you
 	# takes it; right next to it, it can't fire and shuffles away.
-	var mortar = get_nodes_in_group("mortars")[0]
+	var mortar = made["mortar"]
 	mortar.lead = 0.0
 	mortar.spread = 0.0
 	mortar._t = 0.3
@@ -3030,7 +3031,7 @@ func _circuit_checks() -> void:
 	# Hunter pack: one notices you = all do; they ring you and only one goes in at a time;
 	# its lunge hurts; hit one and it hops aside (dropping its turn); lose one and the rest
 	# hang back wider.
-	var pk = load("res://scripts/enemies/circuit/hunter_pack.gd").new()
+	var pk = load("res://scripts/enemies/foes/hunter_pack.gd").new()
 	pk.size = 3
 	pk.position = Vector3(300, 0, -15)
 	current_scene.add_child(pk)
@@ -3071,7 +3072,7 @@ func _circuit_checks() -> void:
 	pk.queue_free()
 	player.health = 1000.0
 	# Shield brute: front hits barely land, back hits do, a slam staggers, a parry drops the shield.
-	var brute = get_nodes_in_group("bulwarks")[0]
+	var brute = made["bulwark"]
 	brute.global_position = Vector3(300, 0.05, -6)
 	brute.rotation.y = 0.0   # faces -z
 	_put(player, Vector3(300, 0.05, -12))
@@ -3088,63 +3089,18 @@ func _circuit_checks() -> void:
 	brute.state = brute.S.IDLE
 	var up_before: bool = brute.shield_up()
 	brute.take_parry_hit(10.0, at)
-	_check("circuit: shield brute blocks the front, not the back; slam staggers; parry breaks the shield", front.armored \
+	_check("foes: shield brute blocks the front, not the back; slam staggers; parry breaks the shield", front.armored \
 		and not back.armored and not slam.armored and slam.damage > back.damage and staggered and up_before and not brute.shield_up(),
 		[front.armored, back.armored, slam.damage, back.damage, staggered, brute.shield_up()])
-	# Lava: burns and bounces, HUD warning, safe on an island, the shared look, no navmesh on it.
-	await _lava_field_checks("circuit", current_scene.get_node("Circuit"), Vector3(68, 0.05, 0), Vector3(50.5, 1.6, 7.5))
+	for c in made.values():
+		c.queue_free()
 	player.max_health = 100.0
 	player.health = 100.0
-	# Boss doors: one per boss; gated ones open when the four tutorial bosses are beaten (or the Lab knob).
-	var pique_door = current_scene.find_child("DoorPique", true, false)
-	var shut0: bool = pique_door.locked()
-	for b: String in ["BONK", "SPINDL", "MOLTO"]:
-		Progress.beaten[b] = true
-	var shut3: bool = pique_door.locked()
-	Progress.beaten["GLOOP"] = true
-	var open4: bool = not pique_door.locked()
-	Progress.beaten.clear()
-	lab.set_value("Lab", "doors_unlocked", true)
-	var lab_open: bool = not pique_door.locked()
-	lab.set_value("Lab", "doors_unlocked", null)
-	_check("circuit doors: five, PIQUE's locked until BONK/SPINDL/MOLTO/GLOOP are beaten (Lab knob opens it)",
-		get_nodes_in_group("portals").size() == 5 and shut0 and shut3 and open4 and lab_open and pique_door.locked(), [shut0, shut3, open4, lab_open])
-	# Touching a door does nothing (doors take E); walking up and pressing E: SPINDL, with
-	# a door back -> CIRCUIT, standing on the spire at that door.
-	var sp_door = current_scene.find_child("DoorSpindl", true, false)
-	sp_door._armed = 0.0
-	_put(player, sp_door.global_position + Vector3.UP * 0.1)
-	await _frames(5)
-	var touch_stays: bool = get_first_node_in_group("run").mode == 6
-	var prompted: bool = await _circuit_enter("DoorSpindl")
-	var run_node = get_first_node_in_group("run")
-	var door_back = current_scene.find_child("DoorBack", true, false)
-	var went: bool = touch_stays and prompted and run_node.mode == 2 and run_node.trip and door_back != null
-	await _frames(40)   # past the door's arming
-	var back_prompted: bool = await _use_door(door_back)
-	await _frames(10)
-	run_node = get_first_node_in_group("run")
-	player = get_first_node_in_group("player")
-	var home: bool = back_prompted and run_node.mode == 6 and not run_node.trip and player.global_position.distance_to(Vector3(0, 14.5, 0.2)) < 1.0
-	_check("circuit doors: touch does nothing, E at SPINDL's door goes in, E at the door back returns you to it", went and home, [touch_stays, prompted, back_prompted, run_node.mode, player.global_position])
-	# Dying on a trip also takes you back (BONK's door).
-	await _circuit_enter("DoorBonk")
-	player = get_first_node_in_group("player")
-	var in_bonk: bool = get_first_node_in_group("run").mode == 0
-	player.invulnerable = false
-	player.take_hit(10000.0, Vector3.ZERO, "test")
-	await _frames(int(get_first_node_in_group("run").back_after_death * 60.0) + 20)
-	run_node = get_first_node_in_group("run")
-	player = get_first_node_in_group("player")
-	_check("circuit doors: dying on a trip goes back to CIRCUIT at that door", in_bonk and run_node.mode == 6 \
-		and player.global_position.distance_to(Vector3(0, 0.1, 78.5)) < 1.5, [in_bonk, run_node.mode, player.global_position])
-	Progress.clear_trip()
+	lab.set_value("Encounters", "enabled", null)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
 
 
-## Every door in a hub (boss doors and sealed ones): where you come back out of it there's
-## floor under your feet and room to stand.
 func _hub_door_checks(hub: String) -> void:
 	var space: PhysicsDirectSpaceState3D = get_first_node_in_group("player").get_world_3d().direct_space_state
 	var capsule := CapsuleShape3D.new()
@@ -3290,10 +3246,10 @@ func _vertigo_checks() -> void:
 	var bold: float = bonk_beam.material_override.albedo_color.a
 	lab.set_value("Lab", "door_beacon_strength", null)
 	shown = shown and faint <= 0.15 and is_equal_approx(bold, 0.9) and lab.knob_doc("Lab", "door_beacon_strength") != ""
-	var circuit_no_beam: bool = get_nodes_in_group("reserved_doors").all(func(d): return d.get_node_or_null("Beam") == null)
+	var sealed_no_beam: bool = get_nodes_in_group("reserved_doors").all(func(d): return d.get_node_or_null("Beam") == null)
 	_check("vertigo doors: tutorial four in the plaza corners; a beam in each door's colour (grey locked), every one seen from the spawn; Lab door_beacons off / on (described)",
-		beams_ok and unseen.is_empty() and plaza and hidden and shown and circuit_no_beam and lab.knob_doc("Lab", "door_beacons") != "",
-		[beams_ok, unseen, plaza, hidden, shown, circuit_no_beam])
+		beams_ok and unseen.is_empty() and plaza and hidden and shown and sealed_no_beam and lab.knob_doc("Lab", "door_beacons") != "",
+		[beams_ok, unseen, plaza, hidden, shown, sealed_no_beam])
 	var enc_q = current_scene.find_child("Encounters", true, false)
 	_check("vertigo doors: quiet zones (no enemy sent in by a door's exit)", doors.all(func(d): return enc_q._quiet(d.exit_point())),
 		doors.map(func(d): return d.title))
@@ -3418,7 +3374,7 @@ func _vertigo_checks() -> void:
 	lab.set_value("Encounters", "spawn_every", null)
 	lab.set_value("Encounters", "max_active", null)
 	# A trip: BONK's kiosk door, then the door back lands you at the kiosk in VERTIGO.
-	var went: bool = await _circuit_enter("DoorBonk")
+	var went: bool = await _door_enter("DoorBonk")
 	var run_node = get_first_node_in_group("run")
 	var in_bonk: bool = went and run_node.mode == 0 and run_node.trip
 	await _frames(40)
@@ -3428,13 +3384,45 @@ func _vertigo_checks() -> void:
 	player = get_first_node_in_group("player")
 	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
 		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
+	# Touching a door does nothing (doors take E). PIQUE's opens once the four tutorial bosses
+	# are beaten (or the Lab knob).
+	var bonk_door = current_scene.find_child("DoorBonk", true, false)
+	bonk_door._armed = 0.0
+	_put(player, bonk_door.global_position + Vector3.UP * 0.1)
+	await _frames(5)
+	var touch_stays: bool = get_first_node_in_group("run").mode == 7
+	var pique_door = current_scene.find_child("DoorPique", true, false)
+	Progress.beaten.clear()
+	for b: String in ["BONK", "SPINDL", "MOLTO"]:
+		Progress.beaten[b] = true
+	var shut3: bool = pique_door.locked()
+	Progress.beaten["GLOOP"] = true
+	var open4: bool = not pique_door.locked()
+	Progress.beaten.clear()
+	lab.set_value("Lab", "doors_unlocked", true)
+	var lab_open: bool = not pique_door.locked()
+	lab.set_value("Lab", "doors_unlocked", null)
+	_check("vertigo doors: touch does nothing; PIQUE's opens after BONK/SPINDL/MOLTO/GLOOP (not three), or by the Lab knob",
+		touch_stays and shut3 and open4 and lab_open and pique_door.locked(), [touch_stays, shut3, open4, lab_open])
+	# Dying on a trip also takes you back, out of that door.
+	await _door_enter("DoorBonk")
+	player = get_first_node_in_group("player")
+	var died_in_bonk: bool = get_first_node_in_group("run").mode == 0
+	player.invulnerable = false
+	player.take_hit(10000.0, Vector3.ZERO, "test")
+	await _frames(int(get_first_node_in_group("run").back_after_death * 60.0) + 20)
+	run_node = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	_check("vertigo doors: dying on a trip goes back to VERTIGO at that door", died_in_bonk and run_node.mode == 7 \
+		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.5, [died_in_bonk, run_node.mode, player.global_position])
+	player.invulnerable = true
 	lab.set_value("Encounters", "enabled", null)
 	Progress.clear_trip()
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(8)
 
 
-## VERTIGO's districts from CIRCUIT: the foundry's lava (burns, islands safe, never more
+## VERTIGO's districts: the foundry's lava (burns, islands safe, never more
 ## than a few metres from a way out), the dig (floor 6 m down, out by ramp or updraft), the
 ## offices (every room reachable on foot, vents only by sliding, skylights to drop through),
 ## the alley (a clear line end to end), low cover, the water tower (blast jump yes, jump +
@@ -3479,7 +3467,7 @@ func _vertigo_district_checks(lvl, enc) -> void:
 		and lvl.district_of(Vector3(-60, 0, 5)) == "offices" and lvl.district_of(Vector3(10, 0, -85)) == "alley" \
 		and lvl.district_of(Vector3(60, 0, 60)) == "foundry" and lvl.district_of(Vector3(-60, 0, 60)) == "sw")
 
-	# Foundry: CIRCUIT's lava field check, then "never stranded": every spot in the lava is
+	# Foundry: the lava field check, then "never stranded": every spot in the lava is
 	# within 8 m of a way out (a ledge you can jump + grab, 0.4-3.2 m up; the street; an
 	# updraft; the sewer hole).
 	await _lava_field_checks("vertigo foundry", lvl, Vector3(52, 0.05, 41), Vector3(30, 1.6, 85))
@@ -3800,7 +3788,7 @@ func _leap_checks() -> void:
 		NavigationServer3D.map_get_closest_point(lvl.get_world_3d().navigation_map, probe).distance_to(probe) < 1.0)
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
-	var c = load("res://scripts/enemies/circuit/rusher.gd").new()
+	var c = load("res://scripts/enemies/foes/rusher.gd").new()
 	c.position = Vector3(-10, 0.05, 0)   # in the level's space
 	lvl.add_child(c)
 	await physics_frame
@@ -3829,7 +3817,7 @@ func _leap_checks() -> void:
 	_check("charger: can_leap off = it only waits below", c.leaps == before and c.global_position.y < 1.0, [c.leaps, c.global_position - o])
 	c.queue_free()
 	# Floater on the rope.
-	var w = load("res://scripts/enemies/circuit/wisp.gd").new()
+	var w = load("res://scripts/enemies/foes/wisp.gd").new()
 	w.position = Vector3(-8, 8, -12)
 	w.orbit_radius = 0.0
 	w.flee_distance = 0.0
@@ -3874,8 +3862,8 @@ func _leap_checks() -> void:
 	await _frames(3)
 
 
-## Walk into one of CIRCUIT's boss doors and wait for the boss scene.
-func _circuit_enter(door_name: String) -> bool:
+## Use a hub's boss door and wait for the boss scene.
+func _door_enter(door_name: String) -> bool:
 	for c in get_nodes_in_group("critters"):
 		c.process_mode = Node.PROCESS_MODE_DISABLED
 	var door = current_scene.find_child(door_name, true, false)
@@ -3913,7 +3901,7 @@ func _use_door(door) -> bool:
 
 
 ## Wake one critter next to the player on the test pad; returns the damage it did.
-func _circuit_trial(c, player, at: Vector3, frames: int) -> float:
+func _foe_trial(c, player, at: Vector3, frames: int) -> float:
 	c.process_mode = Node.PROCESS_MODE_INHERIT
 	c.global_position = at
 	c.home = at
@@ -4362,10 +4350,11 @@ func _modes_checks(main) -> void:
 	_check("modes: ids unique, keys find them, boss scenes and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
 	var run_mode: Dictionary = load("res://scripts/game/run.gd").Mode   # loaded, not named: Run uses autoloads (see top)
-	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "CIRCUIT": 6}
+	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "VERTIGO": 7}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
 		return run_mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
-	_check("modes: saved ids never move (Run.Mode = Modes = the mode files)", moved.is_empty() and run_mode.size() == Modes.LIST.size(), moved)
+	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or run_mode.values().has(i))
+	_check("modes: saved ids never move or come back (Run.Mode = Modes = the mode files; retired ids stay unused)", moved.is_empty() and reused.is_empty() and run_mode.size() == Modes.LIST.size(), [moved, reused])
 	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
 	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
 	_check("modes: gated doors wait for the four tutorial bosses", Progress.GATE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.GATE_NEEDS)
@@ -4505,7 +4494,7 @@ func _crouch_checks(player) -> void:
 ## No flickering surfaces: in every code-built level, two boxes of different colours must
 ## never put a face on the same plane facing the same way (z-fighting).
 func _flicker_checks() -> void:
-	for path: String in ["res://scripts/levels/circuit.gd", "res://scripts/levels/vertigo.gd", "res://scripts/levels/arenas/ring.gd",
+	for path: String in ["res://scripts/levels/vertigo.gd", "res://scripts/levels/arenas/ring.gd",
 			"res://scripts/levels/arenas/caldera.gd", "res://scripts/levels/arenas/yard.gd",
 			"res://scripts/levels/arenas/courtyard.gd"]:
 		var lvl: Node3D = load(path).new()
@@ -5016,9 +5005,9 @@ func _pique_pathfinding(boss, player) -> void:
 	boss.force_attack(&"idle")
 	boss.detour_patience = patience
 	player.souls_rules = souls_was
-	# A charger (CIRCUIT) chasing you across the fountain goes round the basin, then winds up.
+	# A charger chasing you across the fountain goes round the basin, then winds up.
 	boss.global_position = Vector3(0, 0, -20)
-	var ch = load("res://scripts/enemies/circuit/rusher.gd").new()
+	var ch = load("res://scripts/enemies/foes/rusher.gd").new()
 	ch.position = o + Vector3(0, 0.05, 4.5)   # north of the basin, you south of it
 	current_scene.add_child(ch)
 	_put(player, o + Vector3(0, 0.05, -9.5))
@@ -5050,23 +5039,23 @@ func _pique_pathfinding(boss, player) -> void:
 # Performance budgets: costs that once crept in unnoticed (the Lab rebuilding ~630 rows on
 # every load cost 1-2 s a load). Headless timings, limits ~4-6x today's (2026-12-07: load
 # frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
-const BUDGET_LOAD_FRAME_MS := 300.0   ## worst single frame while CIRCUIT (the biggest level) loads
+const BUDGET_LOAD_FRAME_MS := 300.0   ## worst single frame while VERTIGO (the biggest level) loads
 const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
-const BUDGET_NAV_BAKE_MS := 1000.0    ## CIRCUIT navmesh bake (on a thread, start to ready)
+const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
 
 
 func _perf_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab._set_open(false)
 	var worst := 0.0
-	lab.set_value("Lab", "play_mode", 6)
+	lab.set_value("Lab", "play_mode", 7)
 	var lvl = null
 	for i in 300:
 		var f0 := Time.get_ticks_usec()
 		await process_frame
 		worst = maxf(worst, (Time.get_ticks_usec() - f0) / 1000.0)
-		lvl = current_scene.get_node_or_null("Circuit") if current_scene != null else null
+		lvl = current_scene.get_node_or_null("Vertigo") if current_scene != null else null
 		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
 			break
 	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
@@ -5080,7 +5069,7 @@ func _perf_checks() -> void:
 	lab._set_open(false)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(5)
-	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, CIRCUIT navmesh < %d ms" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
+	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
 		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS,
 		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1)])
 
@@ -5367,7 +5356,7 @@ func _threat_checks() -> void:
 	var gun = player.gun
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
-	var r = load("res://scripts/enemies/circuit/rusher.gd").new()
+	var r = load("res://scripts/enemies/foes/rusher.gd").new()
 	r.position = Vector3(-8, 0.05, -4)
 	lvl.add_child(r)
 	await physics_frame
@@ -5399,7 +5388,7 @@ func _threat_checks() -> void:
 		and (shot & player.threat.SHOT) != 0 and (reader.read(r) & player.threat.SHOT) == 0, [charged, shot, reader.read(r)])
 	r.queue_free()
 	# Hunter: hops out of a held aim, once (cooldown), never mid-lunge.
-	var h = load("res://scripts/enemies/circuit/hunter.gd").new()
+	var h = load("res://scripts/enemies/foes/hunter.gd").new()
 	h.position = Vector3(-8, 0.05, -6)
 	lvl.add_child(h)
 	await physics_frame
@@ -5439,7 +5428,7 @@ func _threat_checks() -> void:
 	lab.set_value("Reading you", "enabled", null)
 	h.queue_free()
 	# Floater: swerves from a rail charge.
-	var w = load("res://scripts/enemies/circuit/wisp.gd").new()
+	var w = load("res://scripts/enemies/foes/wisp.gd").new()
 	w.position = Vector3(-8, 6, -6)
 	w.orbit_radius = 0.0
 	w.flee_distance = 0.0
@@ -6869,7 +6858,7 @@ func _net_checks() -> void:
 	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.events_shown == shown_before + 1)
 	# Step C: the host's game runs the enemies; friends see copies. A snapshot reads back the same.
 	var lab_mode: int = root.get_node("Lab").scene_mode
-	var real = load("res://scripts/enemies/circuit/rusher.gd").new()
+	var real = load("res://scripts/enemies/foes/rusher.gd").new()
 	real.respawns = false
 	real.position = Vector3(500, 300, 500)
 	root.add_child(real)
@@ -7787,7 +7776,7 @@ func _net_fight_checks() -> void:
 	net.state = net.State.HOSTING
 	var me: int = net._my_id()
 	net.names = {me: "Me", 5: "Pal", 6: "Bud", 7: "Far"}
-	net.peer_place = {5: 7, 6: 7, 7: 6}   # Far is in CIRCUIT: not asked
+	net.peer_place = {5: 7, 6: 7, 7: 1}   # Far is in the practice arena: not asked
 	fights.reset()
 	fights.open(0, "DoorBonk", 7)
 	var id: int = int(fights.fight.get("id", 0))

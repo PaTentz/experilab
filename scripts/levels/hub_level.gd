@@ -1,6 +1,6 @@
 class_name HubLevel
 extends Greybox
-## A level you roam, with a door to each boss (CIRCUIT, VERTIGO). The subclass builds the
+## A level you roam, with a door to each boss (VERTIGO). The subclass builds the
 ## level and says where each door stands (door_spots); this places them. A boss's look
 ## (colour, PIQUE's gate) comes from its ModeInfo, so it matches in every hub.
 ## Walk in: that boss (Run remembers the door and the hub, and brings you back out of it).

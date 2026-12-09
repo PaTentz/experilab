@@ -1,6 +1,6 @@
 class_name Modes
 extends RefCounted
-## Every way to play, in ONE list: the bosses, the hub levels (CIRCUIT, VERTIGO) and the
+## Every way to play, in ONE list: the bosses, the hub level (VERTIGO) and the
 ## practice arena. The run, the Lab's PLAY list, the main menu, the console, the hubs' doors, the
 ## recorder, the codex test and the sound groups all read it. Adding a boss = one ModeInfo
 ## .tres in resources/modes/ and a line in LIST (+ its scene, codex page and arena script).
@@ -15,7 +15,8 @@ const SPINDL := 2
 const MOLTO := 3
 const GLOOP := 4
 const PIQUE := 5
-const CIRCUIT := 6
+## 6 was CIRCUIT (removed 2026-12-09; VERTIGO has all of it). Retired ids are never reused.
+const RETIRED: Array[int] = [6]
 const VERTIGO := 7
 const DROMO := 8
 const MURMUR := 9
@@ -37,7 +38,6 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/argosy.tres"),
 	preload("res://resources/modes/shrike.tres"),
 	preload("res://resources/modes/vertigo.tres"),
-	preload("res://resources/modes/circuit.tres"),
 	preload("res://resources/modes/arena.tres"),
 ]
 
@@ -54,7 +54,7 @@ static func has(id: int) -> bool:
 	return get_mode(id) != null
 
 
-## A level you roam, with boss doors (CIRCUIT, VERTIGO).
+## A level you roam, with boss doors (VERTIGO).
 static func is_hub(id: int) -> bool:
 	var m := get_mode(id)
 	return m != null and m.hub

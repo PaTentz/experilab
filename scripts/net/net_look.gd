@@ -490,7 +490,7 @@ func flush_new() -> Array:
 
 # ---------------------------------------------------------------- props (things with a script)
 
-const _SHOTS := ["res://scripts/enemies/projectile.gd", "res://scripts/enemies/circuit/mortar_shell.gd", "res://scripts/enemies/shock_ring.gd"]
+const _SHOTS := ["res://scripts/enemies/projectile.gd", "res://scripts/enemies/foes/mortar_shell.gd", "res://scripts/enemies/shock_ring.gd"]
 
 
 ## Shots, shells, rings: the online shot system sends those, not the look. (By path: this file

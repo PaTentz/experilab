@@ -13,7 +13,7 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 const BEST_PATH := "user://best_times.json"
 
 ## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
-enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, CIRCUIT = 6, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10, SHRIKE = 11 }
+enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10, SHRIKE = 11 }
 
 var enabled := true:         ## tests switch the run off to get a sandbox with the boss idle
 	set(v):
@@ -387,7 +387,7 @@ func _on_door(target: int, door: Node) -> void:
 
 
 ## Leave a door trip: the boss fight is dropped (fresh next time), the hub you came from
-## reloads (CIRCUIT if that's unknown).
+## reloads (VERTIGO if that's unknown).
 func back_to_hub() -> void:
 	Progress.trip_mode = -1
 	_go_mode(hub_of_trip())
@@ -395,7 +395,7 @@ func back_to_hub() -> void:
 
 ## The hub this trip started from.
 func hub_of_trip() -> int:
-	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Mode.CIRCUIT
+	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Mode.VERTIGO
 
 
 func _go_mode(m: int) -> void:
