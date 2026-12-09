@@ -800,6 +800,9 @@ func _initialize() -> void:
 	if _want("score"):
 		await _net_score_checks()
 		_lap("score")
+	if _want("death"):
+		await _net_death_checks()
+		_lap("death")
 	if _want("friendrope"):
 		await _friend_rope_checks()
 		_lap("friendrope")

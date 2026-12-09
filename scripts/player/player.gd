@@ -443,8 +443,11 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if health <= 0.0:
 		died.emit()
 		if respawn_on_death:
-			Net.score.died_here(source)   # (online: the host names who took you out, if a player did)
-			respawn()
+			if Net.online():
+				Net.death.die(self, source)   # a few seconds down, looking at who did it, then back somewhere safe
+				Net.score.died_here(source)   # (then the host names who took you out, if a player did: on the host, at once)
+			else:
+				respawn()
 
 
 ## Give back the jumps you have in the air (the saved air jump and the double jump): the
@@ -503,12 +506,13 @@ func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
 
-func respawn() -> void:
+## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
+func respawn(where: Variant = null) -> void:
 	health = max_health
 	abilities.reset_all()
 	if items != null:
 		items.refill_all()
-	global_transform = _spawn
+	global_transform = where if where is Transform3D else _spawn
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()   # teleport, don't smear
 	respawned.emit()

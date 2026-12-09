@@ -67,6 +67,7 @@ var _player: Player
 
 func _ready() -> void:
 	spawn = Vector3(0, 0.1, 82)   # south end of the main street, facing the spire (north)
+	add_to_group("respawn_spots")   # (online, players who die here come back at one of these: NetDeath)
 	shadow_distance = 160.0
 	sky_mat = StandardMaterial3D.new()
 	sky_mat.albedo_color = Color(0.84, 0.8, 1.0)
@@ -630,6 +631,16 @@ func inside_solid(p: Vector3, margin := 0.0) -> bool:
 		if d.x < margin and d.y < margin and d.z < margin:
 			return true
 	return false
+
+
+## Where a player can come back after dying online (NetDeath picks): the street and rooftop
+## spots enemies use (already clear of lava, doors and walls), not the ones up in the air.
+func respawn_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for sp: Dictionary in spawn_points:
+		if sp["slot"] != "air":
+			out.append(sp["pos"])
+	return out
 
 
 func _spot(p: Vector3, slot: String) -> void:

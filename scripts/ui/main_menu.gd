@@ -112,7 +112,7 @@ func _net_launch() -> void:
 					since[0] += 0.25
 					if since[0] >= after and Net.party.in_party():
 						Net.party.leave())
-		elif a == "--net-duel":   # the joiner backs off; then both turn to the other and shoot
+		elif a == "--net-duel":   # the joiner backs off; then both turn to the other and shoot (300 health each: both land hits before one goes down)
 			if not args.has("--host"):
 				Net.joined.connect(func() -> void: tree.create_timer(1.5).timeout.connect(func() -> void:
 					Input.action_press("move_back")
@@ -123,10 +123,16 @@ func _net_launch() -> void:
 			tree.root.add_child.call_deferred(duel)
 			duel.timeout.connect(func() -> void:
 				var me := Players.local()
+				if me != null and not me.has_meta(&"duel_tough"):
+					me.set_meta(&"duel_tough", true)
+					me.max_health = 300.0
+					me.health = 300.0
 				var them: Array = tree.get_nodes_in_group("remote_players").filter(func(r: Node) -> bool: return (r as Node3D).visible)
 				if me == null or them.is_empty() or Input.is_action_pressed("move_back"):
 					return
 				if args.has("--net-party-up") and Net.party.joins == 0:   # (a party test: no shots until the party is formed)
+					return
+				if Net.death.dead:   # (dead: wait to come back)
 					return
 				var d: Vector3 = (them[0] as Node3D).global_position + Vector3.UP * 1.0 - me.head.global_position
 				me.rotation.y = atan2(-d.x, -d.z)

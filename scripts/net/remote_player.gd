@@ -30,9 +30,10 @@ const G_GUARD := 2
 const G_SPRINT := 4
 const G_MANTLE := 8
 const G_DOWN := 16     ## down in a fight together (NetDown): lying there, a friend can bring them back
-## (32 is free: drinking a heal is now the update's item byte, using_item)
+const G_DEAD := 32     ## dead online in the hub (NetDeath): lying there until they come back; nobody can hit them
 const G_ON_BOSS := 64  ## standing on the boss (ARGOSY's deck)
 const G_ROPE_BOSS := 128   ## their grapple is hooked into the boss
+const G_SAFE := 256    ## just came back (spawn protection): blinking, nobody can hit them
 
 var peer_id := 0
 var shown_name := ""
@@ -57,6 +58,7 @@ var _lean_side := 0.0      # wallrun roll
 var _dash := 0.0
 var _aim := 0.0
 var _down := 0.0           # 0 standing .. 1 lying down (G_DOWN)
+var _blink := 0.0          # seconds blinking (G_SAFE)
 var _pitch := 0.0
 var _act := ""             # the move playing: "swing", "punch", "throw", "kick"
 var _act_t := 1.0
@@ -314,6 +316,11 @@ func is_down() -> bool:
 	return flags2 & G_DOWN != 0
 
 
+## Dead (in the hub, coming back soon) or just back and protected: nobody can hit them.
+func out_of_it() -> bool:
+	return flags2 & (G_DEAD | G_SAFE) != 0
+
+
 ## Friendly fire on or off for this friend (Net decides from the host's switches).
 ## In your party or not (Net decides from NetParty): a partner wears a small downward arrow
 ## over their head in the party colour, seen through walls, so you always know who's with you.
@@ -438,7 +445,9 @@ func _process(delta: float) -> void:
 	_aim = lerpf(_aim, 1.0 if flags & F_AIM else 0.0, k)
 	_act_t += delta
 	_animate(delta)
-	_down = lerpf(_down, 1.0 if flags2 & G_DOWN else 0.0, 1.0 - exp(-8.0 * delta))   # down: lying on their back
+	_down = lerpf(_down, 1.0 if flags2 & (G_DOWN | G_DEAD) else 0.0, 1.0 - exp(-8.0 * delta))   # down or dead: lying on their back
+	_blink = _blink + delta if flags2 & G_SAFE else 0.0
+	_root.visible = fmod(_blink, 0.24) < 0.16   # protected: blinking
 	_root.rotation.x = -_down * 1.45
 	_root.position.y = _down * 0.3
 	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)

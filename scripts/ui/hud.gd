@@ -159,7 +159,7 @@ func _on_hit_confirmed(result: HitResult) -> void:
 	_kill = result.killed
 	_crit = result.crit
 	_armored = result.armored
-	if result.killed:
+	if result.killed and not result.player:   # (a player taken out online isn't "popped")
 		_kills += 1
 		_update_kills()
 

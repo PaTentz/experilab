@@ -44,16 +44,16 @@ func _net_checks() -> void:
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
 	var N2 = load("res://scripts/autoload/net.gd")
 	var RP = load("res://scripts/net/remote_player.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE, 2, null, 2, 0.5)
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 2, 0.5)
 	var back: Array = N2.unpack_state(bytes)
 	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
 	var back_rope: Array = N2.unpack_state(roped)
 	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
 	var bad_item: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, null, 99))
 	_check("net: your player's update (where, look, pose, weapon, rope end, item in use, health) reads back the same on the other side; junk is refused",
-		bytes.size() == 31 and back.size() == 11 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
+		bytes.size() == 32 and back.size() == 11 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
 		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
-		and back[6] == RP.G_CHARGE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 43 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
+		and back[6] == RP.G_CHARGE | RP.G_SAFE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 44 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
 		and back_rope[5] & RP.F_ROPE and junk.is_empty() and bad_item.is_empty(), [bytes.size(), back, back_rope])
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var was_sliding: bool = pl.sliding
@@ -1377,3 +1377,120 @@ func _net_score_checks() -> void:
 	score.reset()
 	_check("scoreboard: online Tab opens on it (everyone listed) and flips to the Codex; offline only the Codex; a friend takes the host's table, only the host referees",
 		board_first and flips and offline_codex and friend_ok, [board_first, flips, offline_codex, friend_ok])
+
+
+## Dying online in the hub (NetDeath): down a few seconds, the screen names who did it and the
+## view turns to them, back at a safe spot away from them, protected until you shoot; the others
+## see you lying there, then blinking, and can't hit you meanwhile. The killer's kill marker and
+## "You took out NAME". A player's hit marks the side it came from.
+func _net_death_checks() -> void:
+	var net = root.get_node("Net")
+	var lab = root.get_node("Lab")
+	var death = net.death
+	var hud = root.get_tree().get_first_node_in_group("hud")
+	var pl = root.get_tree().get_first_node_in_group("player")
+	var ND = load("res://scripts/net/net_death.gd")
+	var RP = load("res://scripts/net/remote_player.gd")
+	# The spot: far enough from the killer first, then the farthest from any threat.
+	var spots: Array[Vector3] = [Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(80, 0, 0), Vector3(-80, 0, 0)]
+	var threats: Array[Vector3] = [Vector3(5, 0, 0), Vector3(-75, 0, 0)]
+	var picks := {}
+	for i in 20:
+		picks[ND.choose(spots, threats, Vector3(5, 0, 0))] = true
+	var far_pick: bool = picks.keys() == [Vector3(80, 0, 0)]
+	var none_far: Vector3 = ND.choose([Vector3(1, 0, 0), Vector3(2, 0, 0)] as Array[Vector3], [] as Array[Vector3], Vector3.ZERO)
+	_check("respawn spot: away from the one who took you out (30 m+), then the farthest from players and enemies; nowhere far = still somewhere",
+		far_pick and none_far.x > 0.0, [picks.keys(), none_far])
+	# A level with two spots; the killer stands by one of them.
+	var names_was: Dictionary = net.names.duplicate()
+	var rules_was: Array = net._rules.duplicate()
+	var delay_was: float = net.respawn_delay
+	var safe_was: float = net.spawn_protection
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal"}
+	net._rules = [true, true, false]
+	lab.set_value("Online", "respawn_delay", 1.0)
+	lab.set_value("Online", "spawn_protection", 2.0)
+	var knobs: bool = is_equal_approx(net.respawn_delay, 1.0) and is_equal_approx(net.spawn_protection, 2.0)
+	var level_src := GDScript.new()
+	level_src.source_code = "extends Node\nfunc respawn_spots() -> Array[Vector3]:\n\treturn [Vector3(60, 0.5, 60), Vector3(-60, 0.5, -60)]\n"
+	level_src.reload()
+	var level := Node.new()
+	level.set_script(level_src)
+	var other_levels: Array = root.get_tree().get_nodes_in_group("respawn_spots")   # (only ours counts here)
+	for l: Node in other_levels:
+		l.remove_from_group("respawn_spots")
+	level.add_to_group("respawn_spots")
+	current_scene.add_child(level)
+	var pal = _fake_friend(Vector3(58, 0.5, 58))[0]
+	net.remotes[5] = pal
+	pal.visible = true
+	var at_was: Vector3 = pl.global_position
+	var invulnerable_was: bool = pl.invulnerable
+	pl.invulnerable = false
+	var cam_was: Transform3D = pl.camera.transform
+	pl.health = 0.0
+	death.die(pl, "Pal (rifle)")
+	death.killed_by(5, "rifle")
+	var down_now: bool = death.dead and pl.process_mode == Node.PROCESS_MODE_DISABLED and death._title.text == "Pal took you out" \
+		and death._sub.text == "rifle" and death._shade.visible and (net.player_flags(pl)[1] & RP.G_DEAD) != 0
+	for i in 30:
+		death.tick(0.02)
+	var fell: bool = pl.camera.transform.origin.y < cam_was.origin.y - 0.8 and death.looked >= 1
+	for i in 30:
+		death.tick(0.02)
+	var back: bool = not death.dead and pl.health == pl.max_health and pl.process_mode == Node.PROCESS_MODE_INHERIT \
+		and pl.global_position.distance_to(Vector3(-60, 0.6, -60)) < 0.5 and not death._shade.visible and pl.camera.transform.is_equal_approx(cam_was)
+	var safe: bool = death.protected() and pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) != 0
+	pl.gun.fired.emit()   # shooting ends it
+	var ended: bool = not death.protected() and not pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) == 0
+	_check("dying online: down (can't move), the screen names who and with what, the view drops and turns to them; back after the Lab's delay at the spot away from them, full health",
+		knobs and down_now and fell and back, [knobs, down_now, fell, back, pl.global_position, death.last_spot])
+	_check("spawn protection: on when you come back (the others are told), and your first shot ends it", safe and ended, [safe, ended])
+	net.remotes.erase(5)   # (Net's frame would drop a friend with no updates: keep this one to ourselves from here)
+	# The others' view of you: lying there, then blinking; neither can be hit.
+	pal.flags2 = RP.G_DEAD
+	var dead_off: bool = pal.out_of_it()
+	await _frames(20)
+	var lying: bool = pal._down > 0.8 and not pal._tag.visible
+	pal.flags2 = RP.G_SAFE
+	var blinks := {}
+	for i in 12:   # (real time: a blink is 0.24 s)
+		await root.get_tree().create_timer(0.03).timeout
+		await _frames(1)
+		blinks[pal._root.visible] = true
+	var safe_off: bool = pal.out_of_it() and blinks.size() == 2
+	pal.flags2 = 0
+	var hittable_again: bool = not pal.out_of_it()
+	_check("a dead player lies there (no DOWN tag), a protected one blinks; neither can be hit; then they can", dead_off and lying and safe_off and hittable_again,
+		[dead_off, lying, safe_off, hittable_again])
+	# The killer: the kill marker and sound (not counted as popped), and "You took out Pal".
+	var popped_was: int = hud._kills
+	var took_was: int = death.took_out
+	death.you_took_out(5)
+	var marker: bool = hud._kill and hud._kills == popped_was and death._pop.visible and death._pop.text == "You took out Pal" and death.took_out == took_was + 1
+	# A player's hit marks the side it came from (the damage marker points at them).
+	pl.global_position = Vector3(0, 0.5, 0)
+	var marks_was: int = hud._dmg_marks.size()
+	pl.invulnerable = false
+	var boss_ff_was: bool = net.friendly_fire_bosses
+	net.friendly_fire_bosses = true   # (this scene has a boss in it: let the hit land)
+	net._take_friend_hit(5, 5.0, Vector3(0, 0.5, 0) - Vector3(30, 0.5, 0), "rifle")
+	var side: bool = pl.last_hurt_from.is_equal_approx(Vector3(1, 0, 0)) and hud._dmg_marks.size() >= mini(marks_was + 1, 6)
+	net.friendly_fire_bosses = boss_ff_was
+	_check("the killer gets the kill marker (not counted as popped) and \"You took out NAME\"; a player's hit marks the side it came from",
+		marker and side, [marker, side, pl.last_hurt_from])
+	pal.queue_free()
+	level.queue_free()
+	for l: Node in other_levels:
+		l.add_to_group("respawn_spots")
+	pl.invulnerable = invulnerable_was
+	death.reset()
+	pl.health = pl.max_health
+	pl.global_position = at_was
+	lab.set_value("Online", "respawn_delay", delay_was)
+	lab.set_value("Online", "spawn_protection", safe_was)
+	net._rules = rules_was
+	net.names = names_was
+	net.state = net.State.OFFLINE

@@ -88,17 +88,18 @@ echo "$h" | grep -q "state=HOSTING" && echo "$h" | grep -qE 'seen=\{ "[^"]+": ([
 check "host and joiner each see the other walking (in VERTIGO), over the fake bad connection, under the same sky (the host's variation)" $? "host: $h | joiner: $j"
 
 # duel
-game host 40 --host --net-duel --net-report=16 &
+game host 40 --host --net-duel --net-report=22 &
 sleep 4
-game joiner 40 --join=127.0.0.1 --net-duel --net-report=12
+game joiner 40 --join=127.0.0.1 --net-duel --net-report=18
 wait
 h=$(net host); j=$(net joiner)
 echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE " taken=[1-9]" && echo "$h" | grep -qE "hit_numbers=[1-9]" \
 	&& echo "$j" | grep -qE "shown=[1-9]" && echo "$j" | grep -qE " taken=[1-9]" && echo "$j" | grep -qE "hit_numbers=[1-9]"
 check "both shoot each other: each sees the other's shots, takes their hits and sees damage numbers on the other (friendly fire on)" $? "host: $h | joiner: $j"
-score() { echo "$1" | grep -qE " kills=[1-9][0-9]* deaths=[1-9][0-9]* assists=[0-9]+ feed=([2-9]|[1-9][0-9]+) kill_weapon=rifle "; }
-score "$h" && score "$j"
-check "the duel's kills: the host names the killer; the joiner's own K / D come from the host's table; both get the kill feed, with the weapon (rifle)" $? "host: $h | joiner: $j"
+# (whoever went down: down a few seconds, looked at the killer, came back 30 m or more from them; the other: "You took out")
+fell() { echo "$1" | grep -qE " deaths=[1-9][0-9]* .* respawns=[1-9][0-9]* looked=[1-9][0-9]* took_out=[0-9]+ spot_gap=([3-9][0-9]|[1-9][0-9][0-9]) " && echo "$2" | grep -qE " kills=[1-9][0-9]* .* took_out=[1-9]"; }
+echo "$h" | grep -qE "feed=[1-9][0-9]* kill_weapon=rifle " && echo "$j" | grep -qE "feed=[1-9][0-9]* kill_weapon=rifle " && { fell "$h" "$j" || fell "$j" "$h"; }
+check "the duel's kill: the host names the killer; both get the kill feed with the weapon (rifle); the one who went down looked at the killer and came back 30 m or more from them; the killer got \"You took out\"" $? "host: $h | joiner: $j"
 
 # party (`bash tests/run_net.sh party` runs just it)
 party() {

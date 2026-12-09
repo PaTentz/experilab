@@ -220,6 +220,10 @@ func _from_host(kind: String, a: Array) -> void:
 ## A line in the kill feed: "Pal took out Bud (Rifle)", or "Bud died (lava)".
 func _show_kill(killer: int, victim: int, weapon: String, cause: String) -> void:
 	var me := Net.my_id()
+	if victim == me:
+		Net.death.killed_by(killer, weapon)   # (your death screen names them; your view turns to them)
+	elif killer == me:
+		Net.death.you_took_out(victim)   # (the kill marker and sound, "You took out NAME")
 	var text := ""
 	if killer >= 0:
 		text = "%s  took out  %s   (%s)" % [_name_of(killer), _name_of(victim), weapon]

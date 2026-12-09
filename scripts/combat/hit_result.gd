@@ -6,3 +6,4 @@ var damage := 0.0
 var crit := false
 var killed := false
 var armored := false   ## bounced off armor (SPINDL shell): weak hit, different marker + sound
+var player := false    ## (online) it was a player taken out: the kill marker and sound, but not the "popped" count
