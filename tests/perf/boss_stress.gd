@@ -13,6 +13,7 @@ func _initialize() -> void:
 	var mode: int = P.arg("mode", 8)
 	var secs: float = P.arg("secs", 60.0)
 	var main: Node = await P.boot(self, mode)
+	var combat = load("res://scripts/combat/combat.gd")   # (by path: naming it would compile it before the autoloads exist)
 	var player: Node = main.get_node("Player")
 	player.set("invulnerable", true)
 	var gun: Node = player.get("gun")
@@ -36,7 +37,7 @@ func _initialize() -> void:
 			gun.call("switch_to", w)
 		var target := get_first_node_in_group("boss")
 		if target != null:
-			P.look(player, Combat.center(target))
+			P.look(player, combat.center(target))
 		if w == 2:
 			gun.set("charging", true)
 		if not gun.call("try_fire") and int(gun.get("ammo")) <= 0 and not gun.get("reloading"):
