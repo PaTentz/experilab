@@ -15,6 +15,8 @@ const BLOCK := preload("res://assets/materials/grid_block.tres")
 
 var spawn := Vector3(0, 0.1, 34)
 var spawn_yaw := 0.0
+## Shadows reach this far in this level (0 = the scene's default). Big levels need more.
+var shadow_distance := 0.0
 var hook_mat: StandardMaterial3D
 var lava_pools: Array[LavaPool] = []   ## the level's lava fields (see lava())
 var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + debug)

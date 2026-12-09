@@ -308,25 +308,24 @@ func _build_level(level_name: String, path: String) -> void:
 				c.remove_from_group(g)
 		main.remove_child(old)   # out now: a target sits right on the boss spawn
 		old.queue_free()
-	var level: Node3D = load(path).new()
+	var level := load(path).new() as Greybox   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
-	var shadows: float = level.get("shadow_distance") if "shadow_distance" in level else 0.0
-	if shadows > 0.0:   # big levels: shadows reach further
+	if level.shadow_distance > 0.0:   # big levels: shadows reach further
 		var sun := main.get_node_or_null("Sun") as DirectionalLight3D
 		if sun != null:
-			sun.directional_shadow_max_distance = shadows
+			sun.directional_shadow_max_distance = level.shadow_distance
 	var p := main.get_node_or_null("Player") as Player
 	if p != null:
-		p.global_position = level.get("spawn")
-		p.rotation.y = level.get("spawn_yaw")
+		p.global_position = level.spawn
+		p.rotation.y = level.spawn_yaw
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
 		p._spawn = p.global_transform
-		var back := level.find_child(Progress.return_to, false, false) as Node3D if Progress.return_to != "" and mode == Progress.trip_from else null
-		if back != null and back.has_method("exit_point"):   # back from a boss door: out of that door
-			p.global_position = back.call("exit_point")
-			p.rotation.y = back.call("exit_yaw")
+		var back := level.find_child(Progress.return_to, false, false) as Portal if Progress.return_to != "" and mode == Progress.trip_from else null
+		if back != null:   # back from a boss door: out of that door
+			p.global_position = back.exit_point()
+			p.rotation.y = back.exit_yaw()
 			p.reset_physics_interpolation()
 		if Modes.is_hub(mode):
 			Progress.return_to = ""

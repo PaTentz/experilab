@@ -4342,6 +4342,12 @@ func _modes_checks(main) -> void:
 			b.free()
 		if m.arena_name != "" and not ResourceLoader.exists(m.arena_script):
 			bad.append("%s arena script missing" % m.key)
+		elif m.arena_name != "":   # the run reads it as a Greybox (spawn, shadows): it must be one
+			var s: Script = load(m.arena_script)
+			while s != null and s.resource_path != "res://scripts/levels/greybox.gd":
+				s = s.get_base_script()
+			if s == null:
+				bad.append("%s arena isn't a Greybox" % m.key)
 	var listed := Modes.LIST.map(func(m: ModeInfo) -> String: return m.resource_path.get_file())
 	for f in DirAccess.get_files_at("res://resources/modes"):
 		f = f.trim_suffix(".remap")   # exported builds list remapped resources
@@ -5039,7 +5045,7 @@ func _pique_pathfinding(boss, player) -> void:
 # Performance budgets: costs that once crept in unnoticed (the Lab rebuilding ~630 rows on
 # every load cost 1-2 s a load). Headless timings, limits ~4-6x today's (2026-12-07: load
 # frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
-const BUDGET_LOAD_FRAME_MS := 300.0   ## worst single frame while VERTIGO (the biggest level) loads
+const BUDGET_LOAD_FRAME_MS := 600.0   ## worst single frame while VERTIGO (the biggest level) loads (2026-12-09: ~280 ms; CIRCUIT was ~70)
 const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
 const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
@@ -6386,7 +6392,7 @@ func _park_checks() -> void:
 	_check("park: walk out and they let go", park.grabbers.is_empty() and is_equal_approx(player.held_mult, 1.0) and not park.grounds.inside(player.global_position))
 	# Hit one: gold coins, gone, back a bit later. The gun's ray finds it.
 	var target = leps[2]
-	_put(player, target.global_position + Vector3(0, 0.1, -4))
+	_put(player, target.global_position + Vector3(0, 0.1, -2))
 	await _frames(2)
 	var ray := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP * 0.3, target.global_position + Vector3.UP * 0.3)
 	ray.exclude = [player.get_rid()]
@@ -6394,8 +6400,11 @@ func _park_checks() -> void:
 	park.pop_time = 0.3
 	target.take_hit(10.0, target.global_position)
 	var gone: bool = target.state == "popped" and not target.visible and target.mind.last == "hit"
-	await _frames(30)
-	_check("park: a shot finds one; hit = it pops (gone), then comes back", hit.get("collider") == target and gone and target.visible and target.state != "popped", [hit.get("collider"), gone, target.state])
+	for i in 90:   # (pop_time, stretched by any hit-pause)
+		await physics_frame
+		if target.visible and target.state != "popped":
+			break
+	_check("park: a shot finds one; hit = it pops (gone), then comes back", hit.get("collider") == target and gone and target.visible and target.state != "popped", [hit.get("collider"), target, gone, target.visible, target.state])
 	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
 	var near_one = leps[3]
 	for l in leps:

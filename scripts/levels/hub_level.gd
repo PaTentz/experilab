@@ -6,9 +6,6 @@ extends Greybox
 ## Walk in: that boss (Run remembers the door and the hub, and brings you back out of it).
 ## reserved_spots are sealed nooks kept free for bosses that don't exist yet.
 
-## Shadows reach this far in this level (0 = the scene's default). Big levels need more.
-var shadow_distance := 0.0
-
 
 func _ready() -> void:
 	super._ready()

@@ -54,7 +54,7 @@ const KIND_OF := ["bold", "bold", "drunk", "shy", "bold", "grumpy", "bold", "shy
 @export var max_splatters := 60       ## the most white splatters kept in the park (the count keeps going)
 
 
-var level: Node                        ## the VertigoLevel that builds us (level geometry goes there)
+var level: Greybox                        ## the VertigoLevel that builds us (level geometry goes there)
 var grounds: ParkGrounds               ## the place itself
 var splatters: ParkSplats
 var player: Player
@@ -81,7 +81,7 @@ var _net_talk := false           ## (online, a friend) the talk going on is with
 
 
 ## Build everything (called by VERTIGO's _build, so the solid parts make it into the navmesh).
-func build(lvl: Node) -> void:
+func build(lvl: Greybox) -> void:
 	level = lvl
 	position = CENTER
 	add_to_group("leprechaun_park")
@@ -212,7 +212,7 @@ func maybes() -> int:
 
 
 func nav_ready() -> bool:
-	return level != null and bool(level.get("nav_ready"))
+	return level != null and level.nav_ready
 
 
 func player_speed() -> float:
