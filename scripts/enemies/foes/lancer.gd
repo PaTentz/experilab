@@ -23,6 +23,7 @@ var _beam_mat: StandardMaterial3D
 
 func _init() -> void:
 	kind = "lancer"
+	coins = 3
 	color = Color(0.62, 0.38, 1.0)
 	body_radius = 0.42
 	body_height = 2.3

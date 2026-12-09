@@ -31,6 +31,7 @@ var _wander_t := 0.0
 
 func _init() -> void:
 	kind = "rusher"
+	coins = 1
 	color = Color(1.0, 0.32, 0.28)
 	body_radius = 0.5
 	body_height = 1.6

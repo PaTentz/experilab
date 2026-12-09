@@ -44,6 +44,7 @@ var sense: ThreatSense
 
 func _init() -> void:
 	kind = "hunter"
+	coins = 2
 	color = Color(0.62, 0.36, 0.95)
 	body_radius = 0.42
 	body_height = 1.35

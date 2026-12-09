@@ -29,6 +29,7 @@ var _shield: MeshInstance3D
 
 func _init() -> void:
 	kind = "bulwark"
+	coins = 4
 	color = Color(1.0, 0.62, 0.2)
 	body_radius = 0.85
 	body_height = 2.5

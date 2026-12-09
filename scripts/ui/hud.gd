@@ -27,6 +27,11 @@ extends Control
 		kill_counter = v
 		if kills_label != null:
 			_update_kills()
+@export var coin_counter := true:   ## shows your coins (gold) in the top-left, under the kill counter; it pops when you earn
+	set(v):
+		coin_counter = v
+		if coins_label != null:
+			_update_coins()
 
 @export_group("Speed lines")
 @export var speed_lines := true   ## white streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
@@ -44,6 +49,8 @@ var _kill := false
 var _crit := false
 var _armored := false
 var _kills := 0
+var coins_label: Label   ## your coins (Wallet), under the kill counter
+var _coin_pop: Tween
 var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
 var _hurt := 0.0
@@ -66,8 +73,18 @@ func _ready() -> void:
 		if player.sword != null:   # a perfect guard bursts the same cyan ring as a parry
 			player.sword.deflected.connect(func(_n: int, perfect: bool) -> void: _parry = 1.0 if perfect else _parry)
 			player.sword.blocked.connect(func(perfect: bool) -> void: _parry = 1.0 if perfect else _parry)
+	coins_label = Label.new()
+	coins_label.name = "CoinsLabel"
+	coins_label.add_theme_font_size_override("font_size", 17)
+	coins_label.add_theme_color_override("font_color", Fx.COIN_GOLD)
+	coins_label.add_theme_color_override("font_outline_color", Color(0.2, 0.1, 0.0))
+	coins_label.add_theme_constant_override("outline_size", 4)
+	coins_label.position = Vector2(24, 40)
+	add_child(coins_label)
+	Wallet.changed.connect(_on_coins)
 	_update_kills()
 	_update_help()
+	_update_coins()
 
 
 ## Controls line follows the current sprint setting (changeable live in the Dev Lab).
@@ -152,10 +169,29 @@ func _update_kills() -> void:
 	kills_label.visible = kill_counter and _kills > 0   # only once something is popped (targets, blobs)
 
 
-## Under the run clock when there is one (both live in the top-left corner).
+## Under the run clock when there is one (both live in the top-left corner); the coins under them.
 func _place_kills() -> void:
 	var ru := get_node_or_null("../RunUI")
 	kills_label.position.y = 18.0 + (float(ru.get("corner_used")) if ru != null else 0.0)
+	coins_label.position.y = kills_label.position.y + (24.0 if kills_label.visible else 0.0)
+
+
+func _update_coins() -> void:
+	coins_label.text = "coins: %d" % Wallet.coins
+	coins_label.visible = coin_counter and Wallet.coins > 0   # (from your first coin on)
+
+
+## Earned: the counter updates and pops.
+func _on_coins(_total: int, delta: int) -> void:
+	_update_coins()
+	if delta <= 0:
+		return
+	if _coin_pop != null:
+		_coin_pop.kill()
+	coins_label.pivot_offset = coins_label.size * Vector2(0.0, 0.5)
+	coins_label.scale = Vector2.ONE * 1.3
+	_coin_pop = create_tween()
+	_coin_pop.tween_property(coins_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:

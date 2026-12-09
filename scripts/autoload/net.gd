@@ -22,6 +22,7 @@ const JOIN_TIMEOUT := 8.0      ## seconds Join waits for the host before giving 
 ## ("" = Join is greyed out). Not a Lab knob on purpose: a saved Lab value would beat the
 ## address in a new build.
 var host_address := "dismissed-lightweight.tun.ply.gg:44954"
+var friend_hitting := false   ## (host) a friend's hit is being applied right now (their kill, their coins)
 
 @export var send_rate := 30.0    ## how many times a second your position goes out. More = smoother for the others, more traffic
 @export var smoothing := 0.1     ## seconds the others are drawn behind real time, to smooth a bumpy connection. More = smoother but later
@@ -363,7 +364,9 @@ func _on_received(from: int, m: Array) -> void:
 				var e: Variant = foes.get(int(m[1]))
 				if e is Node3D and is_instance_valid(e) and (e as Node).is_inside_tree() and (e as Node).has_method("take_hit") and is_finite(float(m[2])):
 					foe_hits_applied += 1
+					friend_hitting = true   # (its kill pays them, not the host)
 					(e as Node).call("take_hit", clampf(float(m[2]), 0.0, 500.0), m[3])
+					friend_hitting = false
 		Msg.FOE_HURT:
 			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
 				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)

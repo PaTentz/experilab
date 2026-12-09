@@ -496,6 +496,7 @@ func _vertigo_checks() -> void:
 			break
 	_check("vertigo: a killed enemy is removed, not respawned", not is_instance_valid(c) and enc.active() <= n0 - 1, [enc.active(), n0])
 	await _squad_checks(lab, enc)
+	await _coin_checks(lab, enc)
 	lab.set_value("Encounters", "enabled", false)
 	await _frames(3)
 	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
@@ -642,6 +643,81 @@ func _squad_checks(lab, enc) -> void:
 		if is_instance_valid(made[sq][0]):
 			made[sq][0].queue_free()
 	await _frames(2)
+
+
+## Coins: the wallet (earn, spend, not enough), a kill pays its kind's coins (Lab knob), a
+## friend's kill on the host pays nothing here, your kill on a friend's copy pays you; the
+## HUD counter and the gold +N.
+func _coin_checks(lab, enc) -> void:
+	var w = root.get_node("Wallet")
+	var fx = root.get_node("Fx")
+	var net = root.get_node("Net")
+	var start: int = w.coins
+	var file_before: String = FileAccess.get_file_as_string(w.PATH) if FileAccess.file_exists(w.PATH) else "(none)"
+	var seen := []
+	var on_change := func(total: int, delta: int) -> void: seen.append([total, delta])
+	w.changed.connect(on_change)
+	w.earn(10)
+	var broke: bool = not w.spend(start + 11)
+	var paid: bool = w.spend(4)
+	var wallet_ok: bool = w.coins == start + 6 and broke and paid and w.can_afford(start + 6) and not w.can_afford(start + 7) \
+		and seen == [[start + 10, 10], [start + 6, -4]] and (FileAccess.get_file_as_string(w.PATH) if FileAccess.file_exists(w.PATH) else "(none)") == file_before
+	_check("coins: the wallet earns, spends, refuses what you can't afford (nothing saved in test runs)", wallet_ok, [w.coins - start, broke, paid, seen])
+	var kill := func(kind: String, pos: Vector3):
+		var e = enc._make(kind, pos)
+		enc.spawned.append(e)
+		await physics_frame
+		e.take_hit(100000.0, e.global_position + Vector3.UP * 0.5)
+		await physics_frame
+		return e
+	var at := Vector3(14, 0, 14)
+	var c0: int = w.coins
+	var n0: int = fx._numbers.size()
+	await kill.call("charger", at)
+	var charger_paid: int = w.coins - c0
+	var gold: bool = fx._numbers.slice(n0).any(func(n): return is_instance_valid(n["label"]) and n["label"].text == "+1")
+	c0 = w.coins
+	await kill.call("brute", at)
+	var brute_paid: int = w.coins - c0
+	lab.set_value("Chargers", "coins", 5)
+	c0 = w.coins
+	await kill.call("charger", at)
+	var knob_paid: int = w.coins - c0
+	lab.set_value("Chargers", "coins", null)
+	# Online, host: a friend's hit killed it (their game pays them).
+	c0 = w.coins
+	var e = enc._make("charger", at)
+	enc.spawned.append(e)
+	await physics_frame
+	net.friend_hitting = true
+	e.take_hit(100000.0, e.global_position + Vector3.UP * 0.5)
+	net.friend_hitting = false
+	await physics_frame
+	var friend_paid: int = w.coins - c0
+	# Online, a friend's copy: your hit killed it, the host says it died: you're paid.
+	var p = enc._make("charger", at)
+	enc.spawned.append(p)
+	await physics_frame
+	p.puppet = true
+	c0 = w.coins
+	p.take_hit(100000.0, p.global_position + Vector3.UP * 0.5)   # (yours: it shows, the host does the real damage)
+	p.net_apply(true, 0.0, 0.0)
+	var puppet_paid: int = w.coins - c0
+	p.queue_free()
+	_check("coins: a kill pays its kind (charger 1, brute 4, Lab knob 5) with a gold +N; a friend's kill on the host pays you nothing; your kill on a friend's copy pays you",
+		charger_paid == 1 and brute_paid == 4 and knob_paid == 5 and gold and friend_paid == 0 and puppet_paid == 1,
+		[charger_paid, brute_paid, knob_paid, gold, friend_paid, puppet_paid])
+	var hud = get_first_node_in_group("hud")
+	await physics_frame
+	var shown: bool = hud.coins_label.visible
+	hud.coin_counter = false
+	var hidden: bool = not hud.coins_label.visible
+	hud.coin_counter = true
+	_check("coins: the HUD shows them in gold under the kill counter, from the first coin (Lab switch hides it)",
+		shown and hidden and hud.coins_label.visible and hud.coins_label.text == "coins: %d" % w.coins and hud.coins_label.position.y >= hud.kills_label.position.y
+		and hud.get("coin_counter") == true, [hud.coins_label.visible, hud.coins_label.text, w.coins])
+	w.changed.disconnect(on_change)
+	w.coins = start
 
 
 ## VERTIGO's haze: on its own copy of the environment (the shared one stays clear, so other

@@ -15,6 +15,7 @@ extends CharacterBody3D
 @export var aggro_range := 35.0          ## it notices you within this many metres (if it can see you)
 @export var forget_range := 55.0         ## it gives up chasing beyond this many metres
 @export var crit_multiplier := 2.0   ## head shot damage (2 = double)
+@export var coins := 1   ## coins you get for killing one (more: they pay better; 0: nothing)
 
 @export_group("Encounters")
 ## The roaming encounters send this kind, and its set pieces stand at their spots (off: none
@@ -48,6 +49,7 @@ var puppet := false
 var net_id := 0                          ## (online) which enemy this is, the same on every PC
 var tell_k := 0.0                        ## how much it glows right now (tell): snapshots carry it
 var _my_kill := false                    ## (puppet) your hit took its last health
+var _by_friend := false                  ## (online, host) a friend's hit took its last health: their coins, not yours
 
 
 func _ready() -> void:
@@ -289,6 +291,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 		Net.hit_enemy(net_id, amount, at)
 		return r
 	aggro = true
+	_by_friend = Net.friend_hitting   # (online, host: this hit came from a friend)
 	r.killed = health.take_damage(r.damage, at, r.crit)
 	return r
 
@@ -312,13 +315,17 @@ func _on_died(crit: bool) -> void:
 	Fx.kill_burst(global_position + Vector3.UP * body_height * 0.55, color)
 	if puppet:   # (the host keeps the score and brings it back; the freeze only for your own kill)
 		if _my_kill:
+			Wallet.earn(coins, global_position + Vector3.UP * body_height)
 			Fx.hitstop(0.09 if crit else 0.06)
 			Fx.shake(0.5)
 		_on_death()
 		return
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.5)
-	Telemetry.log_event("kill", {"kind": kind, "crit": crit})
+	var mine := not _by_friend
+	if mine:
+		Wallet.earn(coins, global_position + Vector3.UP * body_height)
+	Telemetry.log_event("kill", {"kind": kind, "crit": crit, "coins": coins if mine else 0})
 	_on_death()
 	if respawns:
 		get_tree().create_timer(respawn_time, false).timeout.connect(_respawn)

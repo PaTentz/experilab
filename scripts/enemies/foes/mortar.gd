@@ -28,6 +28,7 @@ var _aim_pitch := 0.9
 
 func _init() -> void:
 	kind = "mortar"
+	coins = 3
 	color = Color(0.85, 0.6, 0.25)
 	body_radius = 0.75
 	body_height = 1.2
