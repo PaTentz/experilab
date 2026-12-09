@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## Fast first-person controller: run, jump, slide (keeps and builds momentum
 ## downhill), wall-run, wall-kick, mantle, quake-style air control, bunny-hop grace.
-## Moves with their own script (dash, slam, mantle, wall-run: scripts/abilities/) run from here
+## Moves with their own script (dash, slam, mantle, wall-run, air jumps: scripts/abilities/) run from here
 ## through `abilities`. Camera effects live in CameraRig; the weapon lives in Gun.
 
 signal dashed
@@ -38,10 +38,6 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var gravity := 24.0   ## how strongly you fall (higher = heavier, shorter jumps)
 @export var coyote_time := 0.12   ## seconds after running off a ledge during which you can still jump
 @export var jump_buffer_time := 0.13   ## a jump pressed this many seconds before landing still happens when you land
-@export var saved_air_jump := true    ## if you leave the ground without jumping (walked off, launched, let go of the hook, knocked back), you can still jump once in the air
-@export var double_jump := true         ## jump a second time in mid-air, once per jump (landing or a wall-run gives it back)
-@export var double_jump_velocity := 8.0   ## how high the double jump goes (upward speed in m/s)
-@export var double_jump_steer := 0.6    ## how much the double jump turns you toward the keys you're holding (0 = keeps your path, 1 = fully turns)
 @export var variable_jump := false      ## let go of jump early for a shorter hop
 @export var jump_cut := 0.55            ## with variable jump: how much upward speed you keep when you let go early (1 = no effect)
 
@@ -98,6 +94,8 @@ var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read 
 var slam: Slam
 var mantle: Mantle
 var wallrun: Wallrun
+var air_jump: AirJump
+var double_jump: DoubleJump
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
@@ -127,8 +125,6 @@ var _shape: CapsuleShape3D
 var _spawn: Transform3D
 var _coyote := 0.0
 var _jump_buffer := 0.0
-var _air_jump_ready := false   ## the jump you haven't used since you left the ground
-var _double_ready := false     ## the double jump, refilled on the ground or a wall
 signal air_jumped
 signal double_jumped
 signal mantled                 ## grabbed a ledge and started climbing
@@ -179,6 +175,8 @@ func _ready() -> void:
 	slam = abilities.get_ability(&"slam") as Slam
 	mantle = abilities.get_ability(&"mantle") as Mantle
 	wallrun = abilities.get_ability(&"wallrun") as Wallrun
+	air_jump = abilities.get_ability(&"air_jump") as AirJump
+	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -293,8 +291,6 @@ func _process(delta: float) -> void:
 func _tick_timers(delta: float, on_floor: bool) -> void:
 	if on_floor:
 		_coyote = coyote_time
-		_air_jump_ready = true
-		_double_ready = true
 		_ground_time += delta
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
@@ -387,14 +383,14 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 	if _jump_buffer <= 0.0:
 		return hvel
-	var own: Variant = abilities.jump(hvel, wish) if _coyote <= 0.0 else null   # (a wall kick)
+	var own: Variant = abilities.jump(hvel, wish) if _coyote <= 0.0 else null   # (a wall kick, the saved jump, the double jump)
 	if _coyote > 0.0:
 		velocity.y = jump_velocity
 		_jump_buffer = 0.0
 		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		jumped.emit()
 		_coyote = 0.0
-		_air_jump_ready = false
+		abilities.jumped_off_ground()   # (that was your saved jump)
 		if crouching:
 			_try_stand()   # jumping stands you up (if there's room)
 		if sliding:
@@ -403,28 +399,6 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 				hvel += hvel.normalized() * slide_jump_bonus
 	elif own != null:
 		hvel = own
-		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
-		jumped.emit()
-		_jump_buffer = 0.0
-	elif saved_air_jump and _air_jump_ready and not abilities.stops_jumps():
-		# You never jumped since leaving the ground: that jump is still yours.
-		velocity.y = maxf(velocity.y, jump_velocity)
-		_air_jump_ready = false
-		_jump_buffer = 0.0
-		_jump_rising = Input.is_action_pressed("jump")
-		jumped.emit()
-		air_jumped.emit()
-	elif double_jump and _double_ready and not abilities.stops_jumps():
-		# Second jump in the air: a fresh push up, and it turns you toward the keys you hold.
-		velocity.y = maxf(velocity.y, double_jump_velocity)
-		if wish != Vector3.ZERO:
-			hvel = hvel.lerp(wish * hvel.length(), clampf(double_jump_steer, 0.0, 1.0))
-		_double_ready = false
-		_jump_buffer = 0.0
-		_jump_rising = Input.is_action_pressed("jump")
-		jumped.emit()
-		double_jumped.emit()
-		Fx.shockwave(global_position, 1.2, Color(0.75, 0.95, 1.0))
 	return hvel
 
 
@@ -532,13 +506,15 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 ## Give back the jumps you have in the air (the saved air jump and the double jump): the
 ## grapple's release and updrafts use it, so you're never stranded up there.
 func refresh_air() -> void:
-	_air_jump_ready = true
-	_double_ready = true
+	abilities.refill_air()
 
 
-## Just the double jump back (a wall-run gives it).
-func refill_double_jump() -> void:
-	_double_ready = true
+## A jump just happened (yours or a move's): the press is used, the jump sound plays, and
+## letting go of the key early can still cut it short.
+func jump_done() -> void:
+	_jump_buffer = 0.0
+	_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
+	jumped.emit()
 
 
 ## Throw the player (jump pads, vents). Cancels slides, slams and dashes.

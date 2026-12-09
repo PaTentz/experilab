@@ -686,6 +686,10 @@ const MOVED := {
 	"Player/wallrun_gravity_scale": "Wall-run/wallrun_gravity_scale",
 	"Player/wall_kick": "Wall-run/wall_kick",
 	"Player/wall_jump_up": "Wall-run/wall_jump_up",
+	"Player/saved_air_jump": "Air jump/saved_air_jump",
+	"Player/double_jump": "Double jump/double_jump",
+	"Player/double_jump_velocity": "Double jump/double_jump_velocity",
+	"Player/double_jump_steer": "Double jump/double_jump_steer",
 }
 
 

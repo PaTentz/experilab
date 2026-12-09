@@ -887,7 +887,7 @@ func _jump_checks(player) -> void:
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 	player.variable_jump = false
 	# Double jump (on by default): one more jump after a normal one, then no more till you land.
-	_check("double jump on by default", player.double_jump)
+	_check("double jump on by default", player.double_jump.double_jump)
 	_put(player, Vector3(0, 1, 34))
 	await _frames(35)
 	await _tap_jump()
@@ -898,9 +898,9 @@ func _jump_checks(player) -> void:
 	await _frames(10)
 	var dj2: float = player.velocity.y
 	await _tap_jump()
-	_check("double jump: once after a jump, then none", dj1 > dj0 + 3.0 and dj1 > player.double_jump_velocity - 1.0 and player.velocity.y < dj2 + 0.5,
+	_check("double jump: once after a jump, then none", dj1 > dj0 + 3.0 and dj1 > player.double_jump.double_jump_velocity - 1.0 and player.velocity.y < dj2 + 0.5,
 		[dj0, dj1, dj2, player.velocity.y])
-	player.double_jump = false   # the saved-jump checks below are about the saved jump alone
+	player.double_jump.double_jump = false   # the saved-jump checks below are about the saved jump alone
 	# Saved jump: left the ground without jumping (here: fell off) = one jump in the air.
 	_put(player, Vector3(0, 1, 34))
 	await _frames(20)
@@ -920,7 +920,7 @@ func _jump_checks(player) -> void:
 	var vy3: float = player.velocity.y
 	await _tap_jump()
 	_check("saved jump: a normal jump uses it up", player.velocity.y < vy3 + 0.5, [vy3, player.velocity.y])
-	player.saved_air_jump = false
+	player.air_jump.saved_air_jump = false
 	_put(player, Vector3(0, 1, 34))
 	await _frames(20)
 	_put(player, Vector3(0, 9, 34))
@@ -928,8 +928,8 @@ func _jump_checks(player) -> void:
 	var vy4: float = player.velocity.y
 	await _tap_jump()
 	_check("saved jump: off in the Lab = no air jump", player.velocity.y < vy4, [vy4, player.velocity.y])
-	player.saved_air_jump = true
-	player.double_jump = true
+	player.air_jump.saved_air_jump = true
+	player.double_jump.double_jump = true
 	_put(player, Vector3(0, 1, 34))
 	await _frames(20)
 
@@ -1483,11 +1483,11 @@ func _sound_lab_checks() -> void:
 
 	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
 	lab.search("air jump")
-	var shown: bool = lab._search_view.visible and not lab._tabs.visible and lab._search_rows.has("Player/saved_air_jump")
-	lab.set_value("Player", "saved_air_jump", false)
-	var lbl: Label = lab._search_rows["Player/saved_air_jump"]["label"] if shown else null
+	var shown: bool = lab._search_view.visible and not lab._tabs.visible and lab._search_rows.has("Air jump/saved_air_jump")
+	lab.set_value("Air jump", "saved_air_jump", false)
+	var lbl: Label = lab._search_rows["Air jump/saved_air_jump"]["label"] if shown else null
 	var marked: bool = lbl != null and lbl.get_theme_color("font_color").g < 0.8   # orange = changed
-	lab.set_value("Player", "saved_air_jump", null)
+	lab.set_value("Air jump", "saved_air_jump", null)
 	var none: bool = lab.search_matches("zzzq").is_empty() and lab.search_matches("hook range").size() >= 1
 	lab.search("")
 	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab._tabs.visible and not lab._search_view.visible,
@@ -2060,14 +2060,14 @@ func _ability_checks(player) -> void:
 			bad.append([a.id, "player / Lab section / lookup"])
 		var knob := ""
 		for info: Dictionary in a.get_property_list():
-			if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR and info["type"] == TYPE_FLOAT:
+			if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_EDITOR and info["type"] in [TYPE_FLOAT, TYPE_BOOL]:
 				knob = info["name"]
 				break
 		if knob == "" or lab.current_value(a.lab_section, knob) != a.get(knob):
 			bad.append([a.id, "its knobs in its Lab section", knob])
 	_check("abilities: every move is on the player with its own id and its knobs in its own Lab section",
-		ids.size() == AB.KINDS.size() and bad.is_empty() and player.dash == player.abilities.get_ability(&"dash") and player.slam == player.abilities.get_ability(&"slam") \
-		and player.mantle == player.abilities.get_ability(&"mantle") and player.wallrun == player.abilities.get_ability(&"wallrun"), bad)
+		ids.size() == AB.KINDS.size() and bad.is_empty() \
+		and player.abilities.all().all(func(a) -> bool: return player.get(String(a.id)) == a), bad)   # (player.<id> is each move)
 	# A move's knobs change the fight: a run with them changed sets no best time (items too).
 	lab.set_value("Dash", "dash_speed", 30.0)
 	lab.set_value("Heal flask", "amount", 60.0)
@@ -2076,9 +2076,10 @@ func _ability_checks(player) -> void:
 	lab.set_value("Dash", "dash_speed", null)
 	lab.set_value("Heal flask", "amount", null)
 	# Saved tuning from before the moves had their own scripts lands on the new knobs.
-	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "run_speed": 10.0}})
+	var old: Dictionary = lab._moved({"Player": {"dash_speed": 30.0, "slam_radius": 7.0, "perfect_dodge": false, "mantle_time": 0.3, "wall_kick": 9.0, "double_jump_steer": 0.2, "run_speed": 10.0}})
 	var migrated: bool = old.get("Dash", {}) == {"dash_speed": 30.0, "perfect_dodge": false} and old.get("Slam", {}) == {"slam_radius": 7.0} \
 		and old.get("Mantle", {}) == {"mantle_time": 0.3} and old.get("Wall-run", {}) == {"wall_kick": 9.0} \
+		and old.get("Double jump", {}) == {"double_jump_steer": 0.2} \
 		and old.get("Player", {}) == {"run_speed": 10.0}
 	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
 		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
@@ -2136,8 +2137,22 @@ func _mt_row(p) -> Array:
 	r.append_array([snappedf(_mt_charges(p), 0.0001), 1 if p.is_dashing() else 0, 1 if _mt_slamming(p) else 0,
 		1 if p.sliding else 0, snappedf(p.health, 0.01),
 		1 if _mt_mantling(p) else 0, snappedf(p.camera.mantle_pitch, 0.0001), snappedf(p.gun.view.mantle_pose, 0.0001),
-		1 if _mt_wallrunning(p) else 0, snappedf(_mt_wall_normal(p).x, 0.0001)])
+		1 if _mt_wallrunning(p) else 0, snappedf(_mt_wall_normal(p).x, 0.0001),
+		1 if _mt_air_ready(p) else 0, 1 if _mt_double_ready(p) else 0])
 	return r
+
+
+func _mt_air_ready(p) -> bool:
+	return bool(p.air_jump.is_ready())
+
+
+func _mt_double_ready(p) -> bool:
+	return bool(p.double_jump.is_ready())
+
+
+func _mt_set_jumps(p, saved: bool, dbl: bool) -> void:
+	p.air_jump.saved_air_jump = saved
+	p.double_jump.double_jump = dbl
 
 
 func _mt_wallrunning(p) -> bool:
@@ -2268,6 +2283,24 @@ func _mt_sanity(t: Dictionary) -> Array:
 		bad.append("mantle_hit: untouchable while climbing")
 	if count.call("mantle_off", 11) > 0 or top_y.call("mantle_off") > 2.0:
 		bad.append("mantle_off: switched off, no climb")
+	# Air jumps (columns 16-17: saved jump left, double jump left). A jump = upward speed
+	# jumping by more than 4 m/s from one frame to the next.
+	var jumps := func(k: String, from := 0) -> int:
+		var rows: Array = t[k]
+		var n := 0
+		for i in range(maxi(from, 1), rows.size()):
+			if float(rows[i][4]) > 4.0 and float(rows[i][4]) - float(rows[i - 1][4]) > 4.0:
+				n += 1
+		return n
+	var jd: Array = t["jump_double"]
+	if jumps.call("jump_double") != 2 or jd[30][16] or jd[30][17] or float(jd[30][3]) < 1.0:
+		bad.append(["jump_double: a jump, a steered double jump, then nothing", jumps.call("jump_double"), jd[30]])
+	if jumps.call("jump_saved") != 2 or jumps.call("jump_saved_off") != 1 or jumps.call("jump_both_off") != 0:
+		bad.append(["falling off: saved + double, saved off = one, both off = none",
+			jumps.call("jump_saved"), jumps.call("jump_saved_off"), jumps.call("jump_both_off")])
+	var kd: Array = t["wallrun_kick_double"]
+	if jumps.call("wallrun_kick_double", 60) != 1 or not kd[64][17] or kd[70][17]:
+		bad.append(["wallrun_kick_double: the wall gave the double jump back, used after the kick", kd[64], kd[70]])
 	# Wall-run (columns 14-15: wall-running, the wall's normal x; the wall is on your right).
 	var wr: int = count.call("wallrun_run", 14)
 	if wr < 40 or wr > 90 or not (t["wallrun_run"] as Array).any(func(r: Array) -> bool: return r[14] and float(r[15]) < -0.9):
@@ -2324,6 +2357,17 @@ func _move_trace_checks(player) -> void:
 		func(f: int) -> void:
 			if f == 6:
 				p.launch(Vector3(0, 9, 0)))
+	# Air jumps: the double jump (steered), a third press does nothing; falling off: the saved
+	# jump then the double; each switched off.
+	var twice := [[0, "press", "move_forward"], [2, "press", "jump"], [4, "release", "jump"], [20, "press", "move_right"], [22, "press", "jump"], [24, "release", "jump"], [40, "press", "jump"], [42, "release", "jump"]]
+	traces["jump_double"] = await _mt_run(p, spot, 70, twice)
+	var fall_presses := [[15, "press", "jump"], [17, "release", "jump"], [30, "press", "jump"], [32, "release", "jump"]]
+	traces["jump_saved"] = await _mt_run(p, high, 50, fall_presses)
+	_mt_set_jumps(p, false, true)
+	traces["jump_saved_off"] = await _mt_run(p, high, 50, fall_presses)
+	_mt_set_jumps(p, false, false)
+	traces["jump_both_off"] = await _mt_run(p, high, 50, fall_presses)
+	_mt_set_jumps(p, true, true)
 	# Mantle: a 2.2 m ledge (too high to jump onto) 2 m ahead, there only for these runs.
 	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))
 	await physics_frame
@@ -2355,6 +2399,7 @@ func _move_trace_checks(player) -> void:
 	var along := [[0, "press", "move_forward"], [20, "press", "jump"], [22, "release", "jump"]]
 	traces["wallrun_run"] = await _mt_run(p, spot, 110, along)
 	traces["wallrun_kick"] = await _mt_run(p, spot, 80, along + [[50, "press", "jump"], [52, "release", "jump"]])
+	traces["wallrun_kick_double"] = await _mt_run(p, spot, 90, along + [[50, "press", "jump"], [52, "release", "jump"], [66, "press", "jump"], [68, "release", "jump"]])
 	traces["wallrun_still_kick"] = await _mt_run(p, spot, 50, [[0, "press", "move_right"], [2, "press", "jump"], [4, "release", "jump"], [20, "press", "jump"], [22, "release", "jump"]])
 	traces["wallrun_slam"] = await _mt_run(p, spot, 80, along + [[50, "press", "slide"], [52, "release", "slide"]])
 	traces["wallrun_dash"] = await _mt_run(p, spot, 80, along + [[50, "press", "dash"], [52, "release", "dash"]])
@@ -2404,7 +2449,7 @@ func _move_trace_checks(player) -> void:
 	root.get_node("MoveTraceFloor").queue_free()
 	traces["outcomes"] = [outcome]
 	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
-	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks)", sane.is_empty(), sane)
+	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps)", sane.is_empty(), sane)
 	# Compare with the saved run (or save this one).
 	var now_json := JSON.stringify(traces)
 	if not FileAccess.file_exists(MT_FILE):
@@ -2437,7 +2482,7 @@ func _move_trace_checks(player) -> void:
 				if worst > 0.002:
 					diffs.append([k, i, a[i], b[i]])
 					break
-	_check("move traces: dash, slam, mantle and wall-run move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+	_check("move traces: dash, slam, mantle, wall-run and air jumps move exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
 
 
 # Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves
@@ -2774,11 +2819,11 @@ func _grapple_checks(player) -> void:
 	var n0: int = g.slingshots
 	g._hooked_t = 1.0
 	player.dash.charges = 0.0
-	player._air_jump_ready = false
-	player._double_ready = false
+	player.air_jump._left = false
+	player.double_jump._left = false
 	g.release(true)
 	_check("grapple feel: a sweet-spot release slingshots you", g.slingshots == n0 + 1 and player.velocity.length() > 12.0 * (1.0 + g.slingshot_boost) - 0.1 and player.velocity.y > 1.0, player.velocity)
-	_check("grapple flow: coming off the rope gives back the air jumps and a dash", player._air_jump_ready and player._double_ready and player.dash.charges >= 1.0, player.dash.charges)
+	_check("grapple flow: coming off the rope gives back the air jumps and a dash", player.air_jump.is_ready() and player.double_jump.is_ready() and player.dash.charges >= 1.0, player.dash.charges)
 	var hr = load("res://scripts/combat/hit_result.gd").new()
 	hr.killed = true
 	g._cd = 5.0
@@ -3201,10 +3246,10 @@ func _vertigo_checks() -> void:
 		if c.global_position.is_equal_approx(Vector3(0, 0, 12)):
 			u = c
 	_put(player, u.global_position + Vector3.UP * 0.2)
-	player._air_jump_ready = false
-	player._double_ready = false
+	player.air_jump._left = false
+	player.double_jump._left = false
 	await _frames(45)
-	var rising: bool = player.global_position.y > 6.0 and player._double_ready and player._air_jump_ready
+	var rising: bool = player.global_position.y > 6.0 and player.double_jump.is_ready() and player.air_jump.is_ready()
 	await _frames(150)
 	var y_top: float = player.global_position.y
 	_check("vertigo: an updraft lifts you, gives your air jumps back, lets you float off its top", rising \

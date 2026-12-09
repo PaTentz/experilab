@@ -55,7 +55,7 @@ func air(delta: float, hvel: Vector3, wish: Vector3) -> Variant:
 			player.velocity.y = maxf(player.velocity.y, 2.0)
 			player.wallran.emit(along.length())
 		_running = true
-		player.refill_double_jump()   # a wall gives the double jump back
+		player.double_jump.refill()   # a wall gives the double jump back
 		wall_normal = wall_n
 		_time += delta
 		player.velocity.y = maxf(player.velocity.y - player.gravity * wallrun_gravity_scale * delta, -1.5)
@@ -74,6 +74,7 @@ func jump(hvel: Vector3, _wish: Vector3) -> Variant:
 	hvel += last_wall_normal * wall_kick
 	hvel = hvel.normalized() * maxf(hvel.length(), keep)
 	player.velocity.y = wall_jump_up
+	player.jump_done()
 	_running = false
 	_cd = 0.3
 	player.camera.punch_fov(4.0)

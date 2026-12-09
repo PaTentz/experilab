@@ -76,11 +76,21 @@ func air(_delta: float, _hvel: Vector3, _wish: Vector3) -> Variant:
 	return null
 
 
-## A jump press it answers with its own jump (after the ground jump, before air jumps):
-## your new flat velocity (it set the upward speed), or null. The player does the rest
-## (the jump sound, a jump you can cut short).
+## A jump press it answers with its own jump (after the ground jump; KINDS order decides
+## between moves: the wall kick, then the saved jump, then the double jump): set the upward
+## speed, call player.jump_done(), and return your new flat velocity. null = not this one.
 func jump(_hvel: Vector3, _wish: Vector3) -> Variant:
 	return null
+
+
+## You jumped off the ground (or within coyote time).
+func jumped_off_ground() -> void:
+	pass
+
+
+## Your air jumps come back (an updraft, the rope).
+func refill_air() -> void:
+	pass
 
 
 ## While true it runs your whole step itself (step), instead of everything else: the player

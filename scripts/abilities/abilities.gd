@@ -10,6 +10,8 @@ const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/dash.gd"),
 	preload("res://scripts/abilities/mantle.gd"),
 	preload("res://scripts/abilities/wallrun.gd"),
+	preload("res://scripts/abilities/air_jump.gd"),
+	preload("res://scripts/abilities/double_jump.gd"),
 ]
 
 var player: Player
@@ -92,6 +94,16 @@ func jump(hvel: Vector3, wish: Vector3) -> Variant:
 		if v != null:
 			return v
 	return null
+
+
+func jumped_off_ground() -> void:
+	for a in _list:
+		a.jumped_off_ground()
+
+
+func refill_air() -> void:
+	for a in _list:
+		a.refill_air()
 
 
 ## The move running your whole step right now (null: none).
