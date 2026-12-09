@@ -457,7 +457,7 @@ func _vertigo_checks() -> void:
 	for h: Dictionary in enc.history:
 		var pool: Dictionary = enc.POOLS[h["district"]]
 		if h["seen"] or h["distance"] < enc.min_distance or h["distance"] > enc.max_distance or not pool.has(h["kind"]) \
-				or not (h["slot"] in Foes.by_encounter_name(h["kind"]).slots):
+				or not enc.fits_slot(h["kind"], h["slot"]):
 			bad.append(h)
 	_check("vertigo: enemies arrive out of sight, in range, from the district's mix, up to the cap", enc.history.size() >= 2 \
 		and most <= 6 and enc.active() >= 4 and bad.is_empty(), [enc.history.size(), most, enc.active(), bad.slice(0, 2)])
@@ -495,6 +495,7 @@ func _vertigo_checks() -> void:
 		if not is_instance_valid(c):
 			break
 	_check("vertigo: a killed enemy is removed, not respawned", not is_instance_valid(c) and enc.active() <= n0 - 1, [enc.active(), n0])
+	await _squad_checks(lab, enc)
 	lab.set_value("Encounters", "enabled", false)
 	await _frames(3)
 	_check("vertigo: Encounters off sends them all away", enc.spawned.is_empty() \
@@ -580,6 +581,69 @@ func _vertigo_checks() -> void:
 ## the alley (a clear line end to end), low cover, the water tower (blast jump yes, jump +
 ## grab no), every enemy spot sane, and the set pieces (placed, respawn, Lab switch, a calm
 ## spawn, turrets that shoot in range only).
+## Squads: each one arrives whole (its kinds, round its spot, nobody falling), counts as all
+## its members, one noticing you wakes them all, it's gone with its last member; the Lab switch.
+func _squad_checks(lab, enc) -> void:
+	var made := {}
+	var n0: int = enc.active()
+	for sq: String in enc.SQUADS:
+		var def: Dictionary = enc.SQUADS[sq]
+		var spots: Array = enc.points.filter(func(p): return p["slot"] == def["slot"] and p["pos"].distance_to(enc._player.global_position) < 60.0)   # (near: far idle ones are sent away)
+		var at: Vector3 = spots[(sq.hash() & 0xffff) % spots.size()]["pos"]
+		var s = enc._make_squad(sq, at)
+		enc.spawned.append(s)
+		made[sq] = [s, at]
+	await _frames(90)
+	var wrong := []
+	var size_sum := 0
+	for sq: String in made:
+		var s = made[sq][0]
+		var at: Vector3 = made[sq][1]
+		var want: Array = enc.SQUADS[sq]["members"]
+		size_sum += want.size()
+		var kinds: Array = s.members.map(func(m): return m.get_script())
+		var want_kinds: Array = want.map(func(k): return Foes.by_encounter_name(k).kind_script)
+		kinds.sort_custom(func(a, b): return a.resource_path < b.resource_path)
+		want_kinds.sort_custom(func(a, b): return a.resource_path < b.resource_path)
+		var far: float = s.members.map(func(m): return m.global_position.distance_to(at)).max()   # (they move a little: chargers step, floaters drift)
+		var low: float = s.members.map(func(m): return at.y - m.global_position.y).max()   # (dropped below the spot = fell off)
+		if kinds != want_kinds or far > float(enc.SQUADS[sq]["spread"]) + 8.0 or low > 1.5:
+			wrong.append([sq, at, kinds.size(), far, low])
+	_check("squads: each arrives whole (its kinds, round its spot, nobody fell) and counts as all its members", wrong.is_empty()
+		and enc.active() == n0 + size_sum and enc.size_of("escort") == 3 and enc.size_of("charger") == 1, [wrong, enc.active(), n0 + size_sum])
+	var esc = made["escort"][0]
+	for m in esc.members:
+		m.aggro = false
+		m.forget_range = 999.0
+	esc.members[0].aggro = true
+	await _frames(2)
+	var all_woke: bool = esc.members.all(func(m): return m.aggro)
+	for m in esc.members:
+		m.take_hit(100000.0, m.global_position + Vector3.UP * 0.5)
+	for i in 400:
+		await physics_frame
+		if not is_instance_valid(esc):
+			break
+	_check("squads: one notices you, they all do; gone with its last member", all_woke and not is_instance_valid(esc), [all_woke, is_instance_valid(esc)])
+	var plaza_ground: Dictionary = enc.points.filter(func(p): return p["slot"] == "ground" and p["district"] == "plaza")[0]
+	var picked_on := {}
+	for i in 300:
+		picked_on[enc._pick(plaza_ground)] = true
+	lab.set_value("Encounters", "squads", false)
+	var picked_off := {}
+	for i in 300:
+		picked_off[enc._pick(plaza_ground)] = true
+	lab.set_value("Encounters", "squads", null)
+	var sent_on: bool = picked_on.keys().any(func(k): return enc.SQUADS.has(k))
+	var sent_off: bool = picked_off.keys().any(func(k): return enc.SQUADS.has(k))
+	_check("squads: the plaza sends some; Lab switch off = none (and described)", sent_on and not sent_off
+		and lab.knob_doc("Encounters", "squads") != "", [picked_on.keys(), picked_off.keys()])
+	for sq: String in made:
+		if is_instance_valid(made[sq][0]):
+			made[sq][0].queue_free()
+	await _frames(2)
+
+
 ## VERTIGO's haze: on its own copy of the environment (the shared one stays clear, so other
 ## levels have none), thicker low down, driven live by the Lab's Fog knobs.
 func _vertigo_fog_checks() -> void:

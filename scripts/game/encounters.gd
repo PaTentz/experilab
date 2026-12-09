@@ -14,27 +14,37 @@ extends Node3D
 ## spots from the start and come back there after dying, apart from the cap.
 
 @export var enabled := true   ## enemies keep arriving (off: none, and the ones out now leave)
-@export var max_active := 14   ## at most this many enemies out at once (a hunter counts as one; a pack of three as three)
-@export var spawn_every := 2.0   ## seconds between new enemies while there's room
+@export var max_active := 22   ## at most this many enemies out at once (a hunter counts as one; a pack or squad of three as three)
+@export var spawn_every := 1.6   ## seconds between new enemies while there's room
 @export var min_distance := 22.0   ## new enemies appear at least this many metres from you...
 @export var max_distance := 70.0   ## ...and at most this many
 @export var despawn_distance := 95.0   ## an enemy this far away that never noticed you is taken away (makes room nearer you)
 @export var set_pieces := true   ## the fixed fights: each district's own enemies waiting at their spots (chargers lined up in the alley, turrets in the foundry, chargers in the office rooms...); they come back after dying (off: only the ones that wander in)
+@export var squads := true   ## groups of mixed enemies arrive together (a brute with two chargers, three floaters, a sniper with a mortar...) and fight together (off: only single enemies and hunter packs)
 
 ## What each part of the map sends, with weights (higher = more often). The names are each
-## kind's FoeDef.encounter_name; whether a kind is sent at all is its own Lab section's
-## "encounters_on", and which spots fit it is its FoeDef.slots.
+## kind's FoeDef.encounter_name, or a squad's name (SQUADS); whether a kind is sent at all is
+## its own Lab section's "encounters_on", and which spots fit it is its FoeDef.slots.
 const POOLS := {
-	"ne": {"hunters": 2, "sniper": 2, "floater": 3, "charger": 1},
-	"nw": {"floater": 3, "mortar": 2, "charger": 2},
-	"sw": {"charger": 3, "hunters": 2, "sniper": 1},
-	"foundry": {"floater": 3, "mortar": 2, "sniper": 2},
-	"plaza": {"brute": 2, "charger": 2, "hunters": 1, "floater": 1},
-	"pit": {"charger": 3, "hunters": 2, "brute": 1, "sniper": 1},
-	"offices": {"charger": 3, "hunters": 2, "brute": 1, "mortar": 1},
-	"alley": {"charger": 3, "hunters": 1, "brute": 1, "sniper": 1, "mortar": 1},
+	"ne": {"hunters": 2, "sniper": 2, "floater": 3, "charger": 1, "flock": 1, "nest": 1},
+	"nw": {"floater": 3, "mortar": 2, "charger": 2, "flock": 1, "stampede": 1},
+	"sw": {"charger": 3, "hunters": 2, "sniper": 1, "stampede": 1, "escort": 1},
+	"foundry": {"floater": 3, "mortar": 2, "sniper": 2, "flock": 2, "nest": 1},
+	"plaza": {"brute": 2, "charger": 2, "hunters": 1, "floater": 1, "escort": 1, "wall": 1},
+	"pit": {"charger": 3, "hunters": 2, "brute": 1, "sniper": 1, "stampede": 2, "escort": 1},
+	"offices": {"charger": 3, "hunters": 2, "brute": 1, "mortar": 1, "stampede": 1, "wall": 1},
+	"alley": {"charger": 3, "hunters": 1, "brute": 1, "sniper": 1, "mortar": 1, "stampede": 2, "escort": 1},
 }
 const PACK_SIZE := 3
+## Squads: mixed groups sent as one (see Squad). members = encounter names (all must fit the
+## spot's slot and be switched on); spread = how far apart they stand round the spot.
+const SQUADS := {
+	"stampede": {"members": ["charger", "charger", "charger"], "slot": "ground", "spread": 2.5},   # three chargers at once
+	"escort": {"members": ["brute", "charger", "charger"], "slot": "ground", "spread": 2.5},     # a shield brute walks in, chargers either side
+	"wall": {"members": ["brute", "brute", "charger"], "slot": "ground", "spread": 3.0},         # two shields and a runner
+	"flock": {"members": ["floater", "floater", "floater"], "slot": "air", "spread": 3.5},       # three floaters
+	"nest": {"members": ["sniper", "mortar"], "slot": "roof", "spread": 1.2},                   # a sniper and a mortar on one roof
+}
 
 var points: Array[Dictionary] = []
 var fixed: Array[Dictionary] = []    ## set pieces from the level: {kind, pos} (and "range": how far a turret shoots / how near you must be for an enemy to notice you)
@@ -153,10 +163,9 @@ func spawn_one() -> bool:
 		if d < min_distance or d > max_distance or _seen_by_any(views, pos) or _quiet(pos):
 			continue
 		var kind := _pick(sp)
-		var fd := Foes.by_encounter_name(kind)
-		if kind == "" or (fd.group_script != null and active() + PACK_SIZE > max_active):
+		if kind == "" or (size_of(kind) > 1 and active() + size_of(kind) > max_active):
 			continue
-		var e := _make(kind, pos)
+		var e := _make_squad(kind, pos) if SQUADS.has(kind) else _make(kind, pos)
 		if e == null:
 			continue
 		spawned.append(e)
@@ -207,8 +216,7 @@ func _pick(sp: Dictionary) -> String:
 	var total := 0.0
 	var fits := {}
 	for kind: String in pool:
-		var d := Foes.by_encounter_name(kind)
-		if d != null and sp["slot"] in d.slots and _allowed(kind):
+		if fits_slot(kind, sp["slot"]) and _allowed(kind):
 			fits[kind] = float(pool[kind])
 			total += fits[kind]
 	var roll := randf() * total
@@ -219,8 +227,27 @@ func _pick(sp: Dictionary) -> String:
 	return ""
 
 
-## Is this kind sent? Its own Lab section's "encounters_on" (on its stand-in).
+## Does this kind (or squad) fit a spot of this slot ("ground", "roof", "air")?
+func fits_slot(kind: String, slot: String) -> bool:
+	if SQUADS.has(kind):
+		return SQUADS[kind]["slot"] == slot and (SQUADS[kind]["members"] as Array).all(func(m: String) -> bool: return fits_slot(m, slot))
+	var d := Foes.by_encounter_name(kind)
+	return d != null and slot in d.slots
+
+
+## How many enemies sending this one puts out (a pack or a squad: all of them).
+func size_of(kind: String) -> int:
+	if SQUADS.has(kind):
+		return (SQUADS[kind]["members"] as Array).size()
+	var d := Foes.by_encounter_name(kind)
+	return PACK_SIZE if d != null and d.group_script != null else 1
+
+
+## Is this kind sent? Its own Lab section's "encounters_on" (on its stand-in). A squad: the
+## squads switch, and every member's kind.
 func _allowed(kind: String) -> bool:
+	if SQUADS.has(kind):
+		return squads and (SQUADS[kind]["members"] as Array).all(func(m: String) -> bool: return _allowed(m))
 	var d := Foes.by_encounter_name(kind)
 	var t: Variant = templates.get(String(d.id) + "s") if d != null else null
 	return t != null and bool((t as Node).get("encounters_on"))
@@ -228,7 +255,23 @@ func _allowed(kind: String) -> bool:
 
 ## A new one of this kind (or its group) at `pos`, tuned and in the tree. Null: no such kind.
 ## A group (the hunter pack) gets `size`, `respawns` and `prepare` (called with each member).
-func _make(kind: String, pos: Vector3) -> Node3D:
+## A squad (SQUADS) round `pos`: its members in a ring, `spread` apart, under one Squad.
+func _make_squad(squad: String, pos: Vector3) -> Node3D:
+	var def: Dictionary = SQUADS[squad]
+	var list: Array = def["members"]
+	var s := Squad.new()
+	s.squad_name = squad
+	add_child(s)
+	var turn := randf() * TAU
+	for i in list.size():
+		var a := turn + TAU * i / list.size()
+		var e := _make(list[i], pos + Vector3(cos(a), 0, sin(a)) * float(def["spread"]), s)
+		if e is Critter:
+			s.members.append(e)
+	return s
+
+
+func _make(kind: String, pos: Vector3, parent: Node = null) -> Node3D:
 	var d := Foes.by_encounter_name(kind)
 	if d == null:
 		push_warning("Encounters: no enemy kind called '%s'" % kind)
@@ -245,7 +288,7 @@ func _make(kind: String, pos: Vector3) -> Node3D:
 	# (walkers and fliers start a hair above the spot and settle; a fixed one sits right on it)
 	e.position = pos + (Vector3.UP * 0.05 if e is CharacterBody3D or d.group_script != null else Vector3.ZERO)
 	_tune(e)
-	add_child(e)
+	(parent if parent != null else self).add_child(e)
 	return e
 
 
