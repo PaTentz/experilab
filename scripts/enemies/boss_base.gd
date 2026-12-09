@@ -29,7 +29,7 @@ signal cue(sound: StringName)   ## telegraphs and impacts, for sound (Sfx listen
 @export var practice_attack := 0   ## the boss uses only this attack, over and over, so you can learn its tell ("off" = its normal mix)
 
 @export_group("Body")
-@export var max_health := 4000.0:   ## the boss's full health
+@export var max_health := 1800.0:   ## the boss's full health (weapons are tuned for fights between players: a boss's health is set to match)
 	set(v):
 		max_health = maxf(v, 1.0)
 		# Live-tunable from the Lab while the boss is untouched.

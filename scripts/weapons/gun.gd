@@ -509,7 +509,9 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 		if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
 			d *= stats.close_mult
 			_close_hits += 1
+		Combat.head_mult = stats.head_mult
 		var result := Combat.strike(collider, &"hit", d, end_point)
+		Combat.head_mult = 1.0
 		Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 		hit_confirmed.emit(result)
 		hit_target = true

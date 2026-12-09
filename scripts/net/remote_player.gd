@@ -13,6 +13,7 @@ extends Node3D
 ## friendly fire is on; the hit goes to their game, which takes it like any other.
 
 const HEIGHT := 1.8
+const HEAD_BAND := 0.22   ## hits within this many metres above or below the middle of their helmet are head hits (it follows crouches, slides, leans)
 const FRIEND_LAYER := 16   ## physics layer value of friends' hitboxes: guns look for it, nothing walks into it
 const HOOK_LAYER := 32     ## physics layer value of friends' rope bodies: only the grappling hook looks for it
 
@@ -361,6 +362,15 @@ func hittable() -> bool:
 	return is_in_group("hittable")
 
 
+## A hit here lands on their helmet (a head hit: the weapon's head bonus).
+func is_head(at: Vector3) -> bool:
+	if _head == null:
+		return false
+	var c := _head.global_transform * Vector3(0, 0.12, 0)
+	# (shots land on the hit capsule's skin, 0.4 m out: the height decides, with a little room for a lean)
+	return absf(at.y - c.y) <= HEAD_BAND and Vector2(at.x - c.x, at.z - c.z).length() <= 0.6
+
+
 ## Their body for punches, cuts and blasts (Combat): feet to head.
 func get_hit_capsule() -> Array:
 	var h := lerpf(HEIGHT, 1.1, _low)
@@ -372,9 +382,10 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if not hittable() or amount <= 0.0:
 		return r
-	r.damage = amount
+	r.crit = Combat.head_mult > 1.0 and is_head(at)   # (the weapon's head bonus: WeaponStats.head_mult)
+	r.damage = amount * (Combat.head_mult if r.crit else 1.0)
 	var from := at - (Players.local().global_position if Players.local() != null else at)
-	Net.hit_friend(peer_id, amount, from, NetScore.weapon_name())
+	Net.hit_friend(peer_id, r.damage, from, NetScore.weapon_name())
 	return r
 
 

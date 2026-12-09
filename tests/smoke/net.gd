@@ -1530,3 +1530,91 @@ func _net_death_checks() -> void:
 	net._rules = rules_was
 	net.names = names_was
 	net.state = net.State.OFFLINE
+
+
+## Weapon damage is tuned for fights between players: the numbers meet their targets (perfect
+## aim, 100 health), head hits take the weapon's own head bonus (players and enemies alike),
+## and online the host's fight numbers count on a friend's game (held, never saved, gone on leaving).
+func _pvp_damage_checks() -> void:
+	var pl = root.get_tree().get_first_node_in_group("player")
+	var gun = pl.gun
+	var W = load("res://scripts/weapons/weapons.gd")
+	var C = load("res://scripts/combat/combat.gd")
+	var T = load("res://scripts/combat/time_to_kill.gd")
+	var hp: float = pl.max_health
+	var rifle = gun.stats_of(W.slot_of(&"rifle"))
+	var shotgun = gun.stats_of(W.slot_of(&"shotgun"))
+	var rail = gun.stats_of(W.slot_of(&"rail"))
+	# The targets: rifle ~1 s on the body, faster to the head; shotgun never one shot to the body
+	# (point blank included) but a point-blank head blast is; rail: a full charge to the head
+	# kills, to the body it doesn't; a running sword combo kills; a hook punch doesn't one-shot.
+	var rifle_n: int = T.hits(rifle.damage, hp)
+	var rifle_s: float = T.seconds(rifle_n, 1.0 / rifle.fire_rate)
+	var rifle_head_s: float = T.seconds(T.hits(rifle.damage * rifle.head_mult, hp), 1.0 / rifle.fire_rate)
+	var blast: float = shotgun.damage * shotgun.pellets
+	var shotgun_ok: bool = blast * shotgun.close_mult < hp and blast * shotgun.close_mult * shotgun.head_mult >= hp and blast >= hp * 0.5
+	var rail_ok: bool = rail.damage < hp and rail.damage * rail.head_mult >= hp
+	var sword = pl.sword
+	var combo: float = sword.cut_damage(1.0, 1.0) * (sword.combo_hits - 1) + sword.cut_damage(1.0, sword.finisher_mult)
+	var sword_ok: bool = combo >= hp and sword.cut_damage(1.0, 1.0) * (sword.combo_hits - 1) < hp
+	var hook: float = pl.melee.damage * pl.grapple.hook_punch_mult
+	var targets: bool = rifle_s >= 0.7 and rifle_s <= 1.2 and rifle_head_s < rifle_s and shotgun_ok and rail_ok and sword_ok and hook < hp
+	var readouts: bool = rifle.lab_readout().contains("hits") and sword.lab_readout().contains("slashes") and pl.melee.lab_readout().contains("hook punch")
+	_check("pvp damage: rifle %.2f s body / %.2f s head; shotgun 2 to the body (point blank too), 1 to the head point blank; rail: a full charge kills to the head only; a running sword combo kills; a hook punch doesn't one-shot; the Lab shows each one's time to kill" % [rifle_s, rifle_head_s],
+		targets and readouts, [rifle_s, rifle_head_s, shotgun_ok, rail_ok, sword_ok, hook, readouts])
+	# Head hits: the weapon's bonus, on a player (their helmet, wherever their pose puts it) and an enemy.
+	var net = root.get_node("Net")
+	var state_was = net.state
+	var ff_was: bool = net.friendly_fire
+	net.state = net.State.HOSTING
+	net.friendly_fire = true
+	var pal: Array = _fake_friend(pl.global_position + Vector3(0, 0, -6))
+	var r = pal[0]
+	net.remotes.erase(5)   # (Net's drawing would free it)
+	await _frames(2)
+	var helmet: Vector3 = r._head.global_transform * Vector3(0, 0.12, 0)
+	var head_at: Vector3 = Vector3(helmet.x, helmet.y, helmet.z + 0.4)   # (on the hit capsule's skin)
+	var belly_at: Vector3 = r.global_position + Vector3(0, 0.9, 0.4)
+	C.head_mult = rifle.head_mult
+	var head_hit = r.take_hit(rifle.damage, head_at)
+	var body_hit = r.take_hit(rifle.damage, belly_at)
+	C.head_mult = 1.0
+	var no_bonus = r.take_hit(rifle.damage, head_at)   # (a sword cut, a slam: no head bonus)
+	var on_players: bool = head_hit.crit and is_equal_approx(head_hit.damage, rifle.damage * rifle.head_mult) \
+		and not body_hit.crit and is_equal_approx(body_hit.damage, rifle.damage) and not no_bonus.crit and is_equal_approx(no_bonus.damage, rifle.damage)
+	r.queue_free()
+	var dm = load("res://scenes/enemies/target.tscn").instantiate()
+	current_scene.add_child(dm)
+	dm.global_position = pl.global_position + Vector3(4, 0, -4)
+	await _frames(2)
+	var top: Vector3 = dm.global_position + Vector3.UP * (dm.visual.position.y + dm.head_height + 0.1)
+	C.head_mult = rail.head_mult
+	var e_head = dm.take_hit(5.0, top)
+	C.head_mult = 1.0
+	var e_flat = dm.take_hit(5.0, top)
+	var on_enemies: bool = e_head.crit and is_equal_approx(e_head.damage, 5.0 * rail.head_mult) and not e_flat.crit and is_equal_approx(e_flat.damage, 5.0)
+	dm.queue_free()
+	_check("pvp damage: a head hit takes the weapon's head bonus, on a player (their helmet) and on an enemy; a body hit or a weapon without one doesn't",
+		on_players and on_enemies, [head_hit.crit, head_hit.damage, body_hit.crit, no_bonus.crit, e_head.crit, e_head.damage, e_flat.crit])
+	# The host's fight numbers on a friend's game: held over their own, never saved, gone on leaving.
+	var lab = root.get_node("Lab")
+	var mine: Dictionary = net.tuning.values()
+	var has_all: bool = mine.has("Weapon/damage") and mine.has("Sword/damage") and mine.has("Melee/damage") and mine.has("Player/max_health") \
+		and not mine.keys().any(func(k: String) -> bool: return k.begins_with("Targets/") or k.begins_with("Boss/"))
+	net.state = net.State.JOINED
+	lab.set_value("Weapon", "damage", 99.0)   # (their own tweak)
+	net.tuning.take(1, [net.Msg.TUNING, {"Weapon/damage": 12.0, "Sword/damage": 30.0, "Weapon/crosshair": 2, "Targets/max_health": 1.0, "Weapon/head_mult": "x"}])
+	var held: bool = is_equal_approx(rifle.damage, 12.0) and is_equal_approx(sword.damage, 30.0) and lab.held("Weapon", "damage") \
+		and not lab.held("Weapon", "crosshair") and not lab.held("Weapon", "head_mult") and float(lab._overrides["Weapon"]["damage"]) == 99.0
+	lab.set_value("Weapon", "damage", 50.0)   # (tweaking it while in their game: theirs still counts)
+	var theirs_win: bool = is_equal_approx(rifle.damage, 12.0)
+	net.tuning.take(7, [net.Msg.TUNING, {"Weapon/damage": 500.0}])   # (not the host)
+	theirs_win = theirs_win and is_equal_approx(rifle.damage, 12.0)
+	net.tuning.reset()   # (leaving)
+	var mine_again: bool = is_equal_approx(rifle.damage, 50.0) and not lab.held("Weapon", "damage")
+	lab.set_value("Weapon", "damage", null)
+	var defaults_back: bool = is_equal_approx(rifle.damage, float(mine["Weapon/damage"])) and is_equal_approx(sword.damage, float(mine["Sword/damage"]))
+	net.state = state_was
+	net.friendly_fire = ff_was
+	_check("pvp damage: online the host's fight numbers count on a friend's game (held over their own tweaks, never saved; only fight knobs, only from the host); leaving gives theirs back",
+		has_all and held and theirs_win and mine_again and defaults_back, [has_all, held, theirs_win, mine_again, defaults_back])

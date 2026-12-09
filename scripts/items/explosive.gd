@@ -16,7 +16,7 @@ signal blasted(at: Vector3, hits: int)
 @export var fuse := 2.0                   ## if it touches nothing for this many seconds, it goes off anyway
 
 @export_group("Blast")
-@export var damage := 90.0                ## damage at the centre of the blast (falls off toward the edge)
+@export var damage := 60.0                ## damage at the centre of the blast (falls off toward the edge)
 @export var edge_damage := 0.35           ## how much of the damage is left at the edge of the blast (0.35 = 35%)
 @export var blast_radius := 5.0           ## how far the blast reaches, in metres
 @export var self_push := 17.0             ## how hard your own blast throws you, in m/s (blast-jump strength; 0 = no push)
@@ -245,3 +245,9 @@ static func _blast_fx(at: Vector3, r: float, hot: bool) -> void:
 	Fx.explosion(at, r, Color(1.0, 0.95, 0.6) if hot else Color(1.0, 0.6, 0.15))
 	Fx.confetti(at, [Color(1.0, 0.55, 0.1), Color(1.0, 0.85, 0.3), Color(0.25, 0.22, 0.2)])
 	Fx.shockwave(at, r, Color(1.0, 0.65, 0.25))
+
+
+## The Lab's line over the explosive's knobs (a player has TimeToKill.health()).
+func lab_readout() -> String:
+	return "Damage: %d in the middle, %d at the edge (%.1f m)  ·  a player has %d" % [
+		roundi(damage), roundi(damage * edge_damage), blast_radius, roundi(TimeToKill.health())]

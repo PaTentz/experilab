@@ -36,7 +36,7 @@ func _init() -> void:
 	body_radius = 0.5
 	body_height = 1.6
 	head_height = 1.15
-	max_health = 60.0
+	max_health = 27.0
 
 
 func _think(delta: float) -> void:

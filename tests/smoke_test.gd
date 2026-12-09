@@ -62,7 +62,7 @@ func _initialize() -> void:
 	lab.set_value("Weapon", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Weapon"]["damage"] == 50.0)
 	lab.reset_all()
-	_check("lab reset", player.gun.stats.damage == 22.0 and lab._overrides.is_empty(), lab._overrides)
+	_check("lab reset", player.gun.stats.damage == 10.0 and lab._overrides.is_empty(), lab._overrides)
 	lab._set_open(true)
 	_check("lab pauses", paused)
 	lab._set_open(false)
@@ -82,7 +82,7 @@ func _initialize() -> void:
 	await _frames(10)
 	con.execute_command("viz all off", true)
 	con.execute_command("reset", true)
-	_check("console reset", player.gun.stats.damage == 22.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
+	_check("console reset", player.gun.stats.damage == 10.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
 
 	# Mantle: jump at a 2.2 m block (too high to jump onto) on a private test pad, end up standing on it
 	var pad := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 20))
@@ -445,7 +445,7 @@ func _initialize() -> void:
 		var got := [0.0, 0]
 		var on_hit := func(r) -> void:
 			if r.damage > 0.0:   # not after it died; head hits counted as body hits
-				got[0] += r.damage / (dm.crit_multiplier if r.crit else 1.0)
+				got[0] += r.damage / (gun.stats.head_mult if r.crit else 1.0)   # (the gun's head bonus)
 				got[1] += 1
 		gun.hit_confirmed.connect(on_hit)
 		for attempt in 3:   # the spread is random: a far blast can (rarely) miss with every pellet
@@ -803,6 +803,9 @@ func _initialize() -> void:
 	if _want("death"):
 		await _net_death_checks()
 		_lap("death")
+	if _want("pvpdamage"):
+		await _pvp_damage_checks()
+		_lap("pvpdamage")
 	if _want("friendrope"):
 		await _friend_rope_checks()
 		_lap("friendrope")

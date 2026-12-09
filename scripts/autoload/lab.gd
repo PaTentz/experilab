@@ -99,6 +99,11 @@ var _fight_sections: Array[String] = []   ## sections a system marked as changin
 var _orig := {}
 ## section -> { prop: value }  - the tuning that differs from the scene defaults
 var _overrides := {}
+## section -> { prop: value }: numbers the host holds while you're online in their game (NetTuning).
+## They win over your own tuning, are never saved, and go when you leave (release_held).
+var _held := {}
+## section -> Label: a line some sections show over their knobs, worked out from them (lab_readout)
+var _readouts := {}
 ## "section/prop" -> { "set_ui": Callable, "label": Label }
 var _rows := {}
 var _save_in := -1.0
@@ -417,6 +422,8 @@ func _prop_info(section: String, prop: String) -> Dictionary:
 
 ## Set one property on every object in a section (null value = back to each object's original).
 func _apply(section: String, prop: String, value: Variant) -> void:
+	if _held.has(section) and (_held[section] as Dictionary).has(prop):   # (online: the host's number)
+		value = _held[section][prop]
 	for o: Variant in _sections[section]["objects"]:   # untyped: an enemy in it may be gone
 		if not is_instance_valid(o):
 			continue
@@ -466,6 +473,63 @@ func set_value(section: String, prop: String, value: Variant) -> void:
 	_refresh_row(section, prop)
 	_save_in = 0.3
 
+
+
+## Online in someone else's game: their numbers ({ "Section/knob": value }) win over yours
+## until release_held(). Knobs that aren't yours (or don't exist here) are skipped.
+func hold(values: Dictionary) -> void:
+	var had := _held
+	_held = {}
+	for key: String in values:
+		var section := key.get_slice("/", 0)
+		var prop := key.get_slice("/", 1)
+		if _is_players(section) and not _prop_info(section, prop).is_empty():
+			(_held.get_or_add(section, {}) as Dictionary)[prop] = values[key]
+	for section: String in had:   # (a knob the host no longer sends: back to yours)
+		for prop: String in had[section]:
+			if _sections.has(section) and not (_held.get(section, {}) as Dictionary).has(prop):
+				_apply(section, prop, _from_json(_overrides[section][prop], _prop_info(section, prop)["type"]) if (_overrides.get(section, {}) as Dictionary).has(prop) else null)
+	for section: String in _held:
+		for prop: String in _held[section]:
+			_apply(section, prop, null)
+	_refresh_all_rows()
+
+
+## Back to your own numbers (you left their game).
+func release_held() -> void:
+	if _held.is_empty():
+		return
+	_held = {}
+	_apply_all()
+	_refresh_all_rows()
+
+
+func held(section: String, prop: String) -> bool:
+	return (_held.get(section, {}) as Dictionary).has(prop)
+
+
+## Your numbers (the player's own sections: you, your guns, sword, punches, moves, items)
+## for these knob names: { "Section/knob": value }.
+func player_values(knobs: Array) -> Dictionary:
+	var out := {}
+	for section: String in _section_order:
+		if not _is_players(section):
+			continue
+		for info: Dictionary in _sections[section]["props"]:
+			if not (info["usage"] & PROPERTY_USAGE_GROUP) and knobs.has(String(info["name"])):
+				out["%s/%s" % [section, info["name"]]] = current_value(section, String(info["name"]))
+	return out
+
+
+## A section of the player's own (you, a gun's stats, the sword, a move, an item).
+func _is_players(section: String) -> bool:
+	if not _sections.has(section) or _player == null:
+		return false
+	var objs: Array = _sections[section]["objects"]
+	if objs.size() != 1 or not is_instance_valid(objs[0]):
+		return false
+	var o: Object = objs[0]
+	return o is WeaponStats or o == _player or (o is Node and _player.is_ancestor_of(o as Node))
 
 func reset_section(section: String) -> void:
 	for prop: String in (_overrides.get(section, {}) as Dictionary).keys():
@@ -1072,6 +1136,7 @@ func _rebuild_tabs() -> void:
 		_tabs.remove_child(c)
 		c.queue_free()
 	_rows.clear()
+	_readouts.clear()
 	_fold_boxes.clear()
 	_fold_headers.clear()
 	_tab_sections.clear()
@@ -1140,6 +1205,15 @@ func _fill_tab(i: int) -> void:
 ## One section's rows (in its groups) into a tab's list.
 func _add_section_rows(list: VBoxContainer, section: String) -> void:
 	var props: Array = _sections[section]["props"]
+	var objs: Array = _sections[section]["objects"]
+	if not objs.is_empty() and is_instance_valid(objs[0]) and (objs[0] as Object).has_method("lab_readout"):   # (e.g. a gun: how fast it takes out a player)
+		var line := Label.new()
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size", 12)
+		line.add_theme_color_override("font_color", Color(0.55, 1.0, 0.8))
+		line.text = str((objs[0] as Object).call("lab_readout"))
+		list.add_child(line)
+		_readouts[section] = line
 	var group_box: VBoxContainer = null   # rows of the current group (folds as one)
 	# Rows above the first group get a "General" group (only in sections that have groups).
 	var has_groups := props.any(func(p: Dictionary) -> bool: return p["usage"] & PROPERTY_USAGE_GROUP)
@@ -1409,6 +1483,10 @@ func _refresh_row(section: String, prop: String) -> void:
 		_syncing_ui = true
 		_mode_list.select(_mode_list.get_item_index(effective_play_mode()))
 		_syncing_ui = false
+	if _readouts.has(section) and is_instance_valid(_readouts[section]):
+		var objs: Array = _sections[section]["objects"]
+		if not objs.is_empty() and is_instance_valid(objs[0]):
+			(_readouts[section] as Label).text = str((objs[0] as Object).call("lab_readout"))
 	var key := "%s/%s" % [section, prop]
 	var changed := (_overrides.get(section, {}) as Dictionary).has(prop)
 	for rows: Dictionary in [_rows, _search_rows]:
@@ -1418,7 +1496,7 @@ func _refresh_row(section: String, prop: String) -> void:
 		_syncing_ui = true
 		(row["set_ui"] as Callable).call(current_value(section, prop))
 		_syncing_ui = false
-		(row["label"] as Label).add_theme_color_override("font_color", Color(1.0, 0.75, 0.3) if changed else Color(0.9, 0.9, 0.95))
+		(row["label"] as Label).add_theme_color_override("font_color", Color(0.45, 0.9, 1.0) if held(section, prop) else Color(1.0, 0.75, 0.3) if changed else Color(0.9, 0.9, 0.95))   # (blue: the host's number, online)
 
 
 func _refresh_all_rows() -> void:

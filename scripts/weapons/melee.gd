@@ -12,7 +12,7 @@ signal hook_punched   ## punched an enemy you just hooked
 
 @export_group("Punch")
 @export var enabled := true   ## you can punch (F)
-@export var damage := 35.0   ## damage of a punch
+@export var damage := 20.0   ## damage of a punch
 @export var reach := 2.6   ## how far a punch reaches, in metres
 @export var cone := 0.55                ## how wide a punch hits in front of you: lower = wider (0.55 is about 57 degrees)
 @export var active_time := 0.14         ## how long a punch can hit and parry, in seconds
@@ -21,7 +21,7 @@ signal hook_punched   ## punched an enemy you just hooked
 @export_group("Parry")
 @export var parry_reach := 3.2          ## enemy shots within this many metres in front of you can be parried
 @export var parry_speed_mult := 2.2   ## how much faster a parried shot flies back (2.2 = a bit over twice as fast)
-@export var parry_damage_mult := 4.0   ## how much harder a parried shot hits (4 = four times)
+@export var parry_damage_mult := 2.0   ## how much harder a parried shot hits (2 = twice as hard)
 @export var parry_aim_assist := 0.96    ## how close to your crosshair an enemy must be for a parried shot to aim itself at it (closer to 1 = stricter); otherwise it flies straight ahead
 @export var parry_hitstop := 0.08   ## the game freezes for this many seconds on a parry, to make it feel heavy
 @export var parry_heal := 10.0          ## health you get back for each parry
@@ -151,3 +151,10 @@ func _parry_direction(from: Vector3, fwd: Vector3) -> Vector3:
 	if best != Vector3.ZERO:
 		return (best - from).normalized()
 	return fwd
+
+
+## The Lab's line over the punch knobs.
+func lab_readout() -> String:
+	var hook := damage * (player.grapple.hook_punch_mult if player != null and player.grapple != null else 3.0)
+	return "Takes out a %d-health player:  %s  ·  %s" % [roundi(TimeToKill.health()),
+		TimeToKill.say("punch", damage, cooldown), TimeToKill.say("hook punch", hook, 1.0)]

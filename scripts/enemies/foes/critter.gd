@@ -10,11 +10,10 @@ extends CharacterBody3D
 ## shield brutes -> flank / slam / parried shot.
 
 @export_group("Body")
-@export var max_health := 60.0   ## the enemy's full health
+@export var max_health := 27.0   ## the enemy's full health
 @export var respawn_time := 8.0          ## seconds after dying before it comes back at its spot
 @export var aggro_range := 35.0          ## it notices you within this many metres (if it can see you)
 @export var forget_range := 55.0         ## it gives up chasing beyond this many metres
-@export var crit_multiplier := 2.0   ## head shot damage (2 = double)
 @export var coins := 1   ## coins you get for killing one (more: they pay better; 0: nothing)
 
 @export_group("Encounters")
@@ -281,14 +280,14 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
-	r.crit = at.y - global_position.y > head_height
-	r.damage = amount * (crit_multiplier if r.crit else 1.0)
+	r.crit = at.y - global_position.y > head_height and Combat.head_mult > 1.0   # (the weapon's head bonus: WeaponStats.head_mult)
+	r.damage = amount * (Combat.head_mult if r.crit else 1.0)
 	if puppet:   # online, a friend's PC: show it now, the host does the real damage
 		r.killed = health.health - r.damage <= 0.0
 		_my_kill = _my_kill or r.killed
 		health.health -= r.damage
 		_on_damaged(r.damage, at, r.crit)
-		Net.hit_enemy(net_id, amount, at)
+		Net.hit_enemy(net_id, amount, at, Combat.head_mult)
 		return r
 	aggro = true
 	_by_friend = Net.friend_hitting   # (online, host: this hit came from a friend)

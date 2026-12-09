@@ -70,6 +70,7 @@ enum Msg {
 	HIT_TAKEN, # [shooter, victim, damage, weapon]: what your hit on a friend really did (their dodge or guard can take some); the host passes it on and keeps score (NetScore.landed)
 	PARTY,     # [what, ...]: party invites, answers, leaving; host -> everyone: who is in which party, pings (NetParty)
 	SCORE,     # [what, ...]: "died" (a player -> host); host -> everyone: "kill" (the feed), "table" (K / D / A) (NetScore)
+	TUNING,    # host -> everyone: { "Section/knob": value }: the host's fight numbers count for everyone (NetTuning)
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -98,6 +99,7 @@ var fights := NetFights.new()   ## boss doors, invites and fights together
 var party := NetParty.new()     ## parties, partners on screen, names under your crosshair
 var score := NetScore.new()     ## kills, deaths, assists (the host referees), the kill feed
 var death := NetDeath.new()     ## dying in the hub online: a few seconds down, then back somewhere safe
+var tuning := NetTuning.new()   ## the host's fight numbers (damage, health...) count for everyone
 var down := NetDown.new()   ## going down and being brought back in a fight together
 var rope := NetRope.new()   ## your rope on friends, and theirs on you
 var peer_place := {}             ## host: where each player is now (their place)
@@ -139,6 +141,7 @@ func _ready() -> void:
 	add_child(party)
 	add_child(score)
 	add_child(death)
+	add_child(tuning)
 	add_child(down)
 	add_child(rope)
 	link = NetLink.new()
@@ -258,6 +261,7 @@ func leave(why := "") -> void:
 	ask.clear()
 	score.reset()
 	death.reset()
+	tuning.reset()
 	_sent_rules = []
 	_sent_sky = []
 	_shot_ends = PackedVector3Array()
@@ -401,7 +405,9 @@ func _on_received(from: int, m: Array) -> void:
 				if e is Node3D and is_instance_valid(e) and (e as Node).is_inside_tree() and (e as Node).has_method("take_hit") and is_finite(float(m[2])):
 					foe_hits_applied += 1
 					friend_hitting = true   # (its kill pays them, not the host)
+					Combat.head_mult = clampf(float(m[4]), 1.0, 4.0) if m.size() >= 5 and (m[4] is float or m[4] is int) else 1.0   # (their weapon's head bonus)
 					(e as Node).call("take_hit", clampf(float(m[2]), 0.0, 500.0), m[3])
+					Combat.head_mult = 1.0
 					friend_hitting = false
 		Msg.FOE_HURT:
 			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
@@ -449,6 +455,8 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.SCORE:
 			if m.size() >= 2 and m[1] is Array:
 				score.take(from, m[1])
+		Msg.TUNING:
+			tuning.take(from, m)
 		Msg.BOSS:
 			if from == authority() and not runs_here() and m.size() >= 7 and m[1] is int and int(m[1]) == place():
 				_take_boss(m)
@@ -534,6 +542,7 @@ func _hello(id: int, their_version: String, their_name: String) -> void:
 	names[id] = clean_name(their_name)
 	link.send(id, [Msg.WELCOME, names])
 	link.send(id, [Msg.RULES] + _rules_now())
+	tuning.send_to(id)
 	link.send(id, [Msg.SKY, Skies.sync_state()])
 	link.send(NetLink.ALL, [Msg.NAMES, names])
 
@@ -653,6 +662,7 @@ func _process(delta: float) -> void:
 	_flush_shots()
 	_send_rules()
 	_send_sky()
+	tuning.tick(delta)
 	_draw_remotes()
 	fights.tick()
 	party.tick(delta)
@@ -886,7 +896,7 @@ const _STREAMS := [Msg.STATE, Msg.FOES, Msg.BOSS, Msg.NPCS]
 
 ## Host: pass a message on (Msg.FWD).
 func _forward(from: int, to: int, inner: Array) -> void:
-	if inner.is_empty() or not inner[0] is int or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES, Msg.SKY]:
+	if inner.is_empty() or not inner[0] is int or int(inner[0]) in [Msg.FWD, Msg.FWD_IN, Msg.HELLO, Msg.WELCOME, Msg.REFUSE, Msg.NAMES, Msg.RULES, Msg.SKY, Msg.TUNING]:
 		return
 	var reliable := not int(inner[0]) in _STREAMS
 	if to == NetLink.ALL:
@@ -1208,9 +1218,9 @@ func _clear_foes() -> void:
 
 
 ## Friend: your hit on a copy goes to the host (Critter.take_hit).
-func hit_enemy(id: int, amount: float, at: Vector3) -> void:
+func hit_enemy(id: int, amount: float, at: Vector3, head := 1.0) -> void:
 	if online() and not runs_here():
-		send_to(authority(), [Msg.FOE_HIT, id, amount, at])
+		send_to(authority(), [Msg.FOE_HIT, id, amount, at, head])
 
 
 ## The place's runner: an enemy or the boss hit a friend's stand-in (FriendTarget): their game takes it.

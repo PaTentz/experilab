@@ -34,15 +34,15 @@ extends BossBase
 
 @export_group("Posture")
 @export var posture_max := 100.0   ## how much posture damage it takes to make PIQUE kneel
-@export var posture_per_crit := 0.05     ## posture damage per point of head-shot damage
-@export var posture_per_open_hit := 0.012   ## posture damage per point of body damage while PIQUE is open
+@export var posture_per_crit := 0.11     ## posture damage per point of head-shot damage
+@export var posture_per_open_hit := 0.027   ## posture damage per point of body damage while PIQUE is open
 @export var posture_counter := 38.0      ## posture damage for countering its lunge (a punch right at impact)
 @export var posture_guard_break := 30.0  ## posture damage for punching through its blade spin
 @export var posture_parry := 14.0        ## posture damage when a dagger you parried hits it
 @export var posture_hook_punch := 25.0   ## posture damage for a hook punch (hook it, then punch on arrival)
 @export var posture_regen_delay := 2.5   ## seconds without posture damage before its posture starts draining back
 @export var posture_regen := 9.0         ## how much posture drains away per second
-@export var finisher_damage := 900.0     ## damage of the finisher (punch PIQUE while it kneels)
+@export var finisher_damage := 400.0     ## damage of the finisher (punch PIQUE while it kneels)
 
 @export_group("Lunge")
 @export var lunge_windup := 0.65   ## seconds PIQUE draws back before a lunge

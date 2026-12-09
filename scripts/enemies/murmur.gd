@@ -36,10 +36,10 @@ extends BossBase
 
 @export_group("Shell")
 @export_range(2, 8) var plates := 8   ## armour plates on the shell
-@export var plate_hp := 180.0   ## how much a plate takes before it breaks (a full rail shot does 200)
+@export var plate_hp := 54.0   ## how much a plate takes before it breaks (a full rail shot does 60)
 @export var rail_plate_mult := 1.0   ## rail shots do this share of their damage to a plate
-@export var other_plate_mult := 0.1   ## rifle, shotgun, cuts and punches do this share to a plate (they glance off)
-@export var plate_break_damage := 260.0   ## breaking a plate hurts the core this much
+@export var other_plate_mult := 0.07   ## rifle, shotgun, cuts and punches do this share to a plate (they glance off)
+@export var plate_break_damage := 117.0   ## breaking a plate hurts the core this much
 @export var shell_open_time := 3.2   ## seconds it stays OPEN after its last plate breaks
 @export var quake_windup := 0.9   ## seconds it rises before slamming down (the red disc shows where)
 @export var quake_damage := 28.0   ## damage where it lands
@@ -52,9 +52,9 @@ extends BossBase
 @export_group("Swarm")
 @export_range(8, 40) var swarm_shards := 26   ## shards flying free in phase 1 (more later)
 @export_range(8, 40) var swarm_shards_late := 32   ## ...in phases 2 and 3
-@export var shard_hp := 30.0   ## a shard's health (a rifle bullet does 22)
+@export var shard_hp := 11.0   ## a shard's health (a rifle bullet does 10, a shotgun pellet 6 x pellet_mult)
 @export var pellet_mult := 2.0   ## shotgun pellets do this many times their damage to shards (one or two pellets each)
-@export var shard_share := 55.0   ## killing a shard takes this much from its health
+@export var shard_share := 25.0   ## killing a shard takes this much from its health
 @export var shroud_mult := 0.15   ## hits on the core while the flock hides it do this share
 @export var expose_at := 0.35   ## the core drops OPEN once this share of the flock is left
 @export var exposed_time := 2.8   ## seconds the core lies OPEN

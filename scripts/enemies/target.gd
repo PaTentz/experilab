@@ -11,7 +11,6 @@ extends StaticBody3D
 @export var move_speed := 1.5   ## how fast the target slides
 @export var respawn_time := 2.5   ## seconds before a destroyed target comes back
 @export var head_height := 1.25         ## hits above this height (metres from its feet) count as head shots
-@export var crit_multiplier := 2.0   ## head shot damage (2 = double)
 
 @onready var visual: Node3D = $Visual
 @onready var body_mesh: MeshInstance3D = $Visual/Body
@@ -62,8 +61,8 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
-	r.crit = at.y - global_position.y - visual.position.y > head_height
-	r.damage = amount * (crit_multiplier if r.crit else 1.0)
+	r.crit = at.y - global_position.y - visual.position.y > head_height and Combat.head_mult > 1.0   # (the weapon's head bonus)
+	r.damage = amount * (Combat.head_mult if r.crit else 1.0)
 	r.killed = health.take_damage(r.damage, at, r.crit)
 	return r
 

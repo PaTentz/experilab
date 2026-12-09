@@ -549,7 +549,7 @@ func _duelist_checks() -> void:
 	_check("pique spin: bullets bounce back at you", r.armored and r.damage == 0.0 and get_nodes_in_group("projectiles").size() >= 1, [r.damage, get_nodes_in_group("projectiles").size()])
 	_clear("projectiles")
 	var p_before: float = boss.posture
-	boss.take_punch(35.0, body)
+	boss.take_punch(player.melee.damage, body)
 	_check("pique spin: a punch breaks the guard", boss.state_name() == &"staggered" and boss.posture >= p_before + boss.posture_guard_break - 0.01, [boss.state_name(), boss.posture])
 	await _hitstop_over()
 	# Lunge: punching at impact counters it (no damage to you).
@@ -712,7 +712,7 @@ func _duelist_checks() -> void:
 	boss.take_hit(100.0, boss.get_weak_spot()[0])
 	_check("pique: full posture breaks it (kneels)", boss.stunned and boss.state_name() == &"stunned", boss.state_name())
 	var hp2: float = boss.health.health
-	r = boss.take_punch(35.0, body)
+	r = boss.take_punch(player.melee.damage, body)
 	await _hitstop_over()
 	_check("pique: punching a broken posture is a FINISHER", is_equal_approx(hp2 - boss.health.health, boss.finisher_damage) \
 		and not boss.stunned and boss.posture == 0.0, [hp2 - boss.health.health, boss.stunned, boss.posture])

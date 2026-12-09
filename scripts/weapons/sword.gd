@@ -35,7 +35,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 		_loadout_changed()
 
 @export_group("Swing")
-@export var damage := 45.0              ## damage of one slash at normal running speed (moving faster or slower changes it, see Momentum)
+@export var damage := 28.0              ## damage of one slash at normal running speed (moving faster or slower changes it, see Momentum)
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
 @export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things
@@ -78,7 +78,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
 @export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in
 @export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak)
-@export var perfect_damage_mult := 4.0  ## damage of a shot bounced by a perfect guard (it aims itself at the nearest enemy)
+@export var perfect_damage_mult := 2.0  ## damage of a shot bounced by a perfect guard (it aims itself at the nearest enemy)
 @export var perfect_heal := 8.0         ## health you get back for each perfect guard
 @export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
 @export var riposte_mult := 2.0   ## riposte damage compared with a normal slash (2 = double)
@@ -1478,3 +1478,21 @@ func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 		var b := _pose_xf.basis
 		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
 	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, col, 0.75 if _power < 1.5 else 0.9)   # (the same arc friends see)
+
+
+## The Lab's line over the sword's knobs: slashes (a combo, the last the finisher) to take out a player.
+func lab_readout() -> String:
+	var parts: Array[String] = []
+	for speed: Array in [["standing", still_mult], ["running", 1.0], ["dash speed", max_mult]]:
+		var hp := TimeToKill.health()
+		var dealt := 0.0
+		var t := 0.0
+		var n := 0
+		while dealt < hp and n < 50:
+			var fin := (n % combo_hits) == combo_hits - 1
+			dealt += cut_damage(float(speed[1]), finisher_mult if fin else 1.0)
+			n += 1
+			if dealt < hp:
+				t += swing_time * (finisher_time_mult if fin else 1.0)
+		parts.append("%s %d: %d slashes, %.2f s" % [speed[0], roundi(cut_damage(float(speed[1]), 1.0)), n, t + hit_start])
+	return "Takes out a %d-health player:  %s" % [roundi(TimeToKill.health()), "  ·  ".join(parts)]

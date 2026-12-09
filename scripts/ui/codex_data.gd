@@ -146,7 +146,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
 	# ------------------------------------------------------------ rules
 	e.append(_page("Rules", "Weak spots & crits",
-		"Every boss has a spot that takes extra damage (eye, core, crater, blob tops, visor). Crits show as big orange numbers with a \"!\", an orange hitmarker and a sharper chime."))
+		"Every boss has a spot that takes extra damage (eye, core, crater, blob tops, visor). Players and enemies take extra on the [b]head[/b]: how much depends on the gun (rifle and shotgun x1.5, rail x2; the sword, punches, slams and explosives none). Crits show as big orange numbers with a \"!\", an orange hitmarker and a sharper chime."))
 	e.append(_page("Rules", "Armor",
 		"Armored hits (small grey hitmarker, a dull tink) barely hurt. The boss is telling you to do something else: parry (SPINDL), slam (MOLTO), wait for an opening (PIQUE)."))
 	e.append(_page("Rules", "Stun & openings",

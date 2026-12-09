@@ -34,7 +34,7 @@ func _init() -> void:
 	body_radius = 0.85
 	body_height = 2.5
 	head_height = 1.95
-	max_health = 220.0
+	max_health = 100.0
 	aggro_range = 30.0
 	forget_range = 45.0
 

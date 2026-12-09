@@ -53,20 +53,22 @@ func _murmur_checks() -> void:
 	await _hold_weapon(player, 0, boss)
 	var i: int = boss._plate_at(front)
 	var h0: float = hp.call()
-	var glance = boss.take_hit(22.0, front)
+	var bullet: float = player.gun.stats_of(0).damage   # (the real numbers: a rifle bullet, a full rail charge)
+	var rail_shot: float = player.gun.stats_of(2).damage
+	var glance = boss.take_hit(bullet, front)
 	var plate_after: float = boss._plate_hp[i]
-	_check("murmur shell: a bullet glances off a plate (a tenth on the plate, nothing on the core)", glance.armored and is_equal_approx(plate_after, boss.plate_hp - 2.2) \
+	_check("murmur shell: a bullet glances off a plate (a small share on the plate, nothing on the core)", glance.armored and is_equal_approx(plate_after, boss.plate_hp - bullet * boss.other_plate_mult) \
 		and hp.call() == h0, [glance.armored, plate_after, hp.call() - h0])
 	await _hold_weapon(player, 2, boss)
 	var left0: int = boss.plates_left()
-	boss.take_hit(200.0, front)
+	boss.take_hit(rail_shot, front)
 	var broke: bool = boss._plate_hp[i] <= 0.0 and boss.plates_left() == left0 - 1
 	var cost: float = h0 - hp.call()
 	await _hold_weapon(player, 0, boss)
 	var h1: float = hp.call()
-	var through = boss.take_hit(22.0, front)
+	var through = boss.take_hit(bullet, front)
 	_check("murmur shell: a full rail shot breaks a plate (it costs MURMUR plate_break_damage); there, bullets reach the core",
-		broke and is_equal_approx(cost, boss.plate_break_damage) and not through.armored and is_equal_approx(h1 - hp.call(), 22.0), [broke, cost, through.armored, h1 - hp.call()])
+		broke and is_equal_approx(cost, boss.plate_break_damage) and not through.armored and is_equal_approx(h1 - hp.call(), bullet), [broke, cost, through.armored, h1 - hp.call()])
 	# A parried shard breaks the plate it hits outright.
 	var back: Vector3 = core + Vector3(0, -0.4, -1).normalized() * 2.5 * boss.size
 	var j: int = boss._plate_at(back)
@@ -77,7 +79,7 @@ func _murmur_checks() -> void:
 	await _hold_weapon(player, 2, boss)
 	for k in boss._plate_hp.size():
 		if boss._plate_hp[k] > 0.0:
-			boss.take_hit(200.0, core + boss.global_basis * boss._plate_dirs[k] * 2.5 * boss.size)
+			boss.take_hit(player.gun.stats_of(2).damage, core + boss.global_basis * boss._plate_dirs[k] * 2.5 * boss.size)
 	var opened: bool = boss.stunned and boss.plates_left() == 0
 	var h2: float = hp.call()
 	boss.take_hit(100.0, core)
@@ -102,11 +104,11 @@ func _murmur_checks() -> void:
 	_check("murmur swarm: the flock flies free; the core hides (hits do shroud_mult)", flock == boss.swarm_shards and hid.armored \
 		and is_equal_approx(h3 - hp.call(), 100.0 * boss.shroud_mult), [flock, hid.armored, h3 - hp.call()])
 	var d0 = boss.swarm_drones()[0]
-	var rifle_kill: bool = d0.take_hit(22.0, d0.global_position).killed
+	var rifle_kill: bool = d0.take_hit(player.gun.stats_of(0).damage, d0.global_position).killed   # (the real numbers)
 	await _hold_weapon(player, 1)
 	var d1 = boss.swarm_drones()[0]
 	var h4: float = hp.call()
-	var pellet_kill: bool = d1.take_hit(16.0, d1.global_position).killed
+	var pellet_kill: bool = d1.take_hit(player.gun.stats_of(1).damage, d1.global_position).killed
 	_check("murmur swarm: one rifle bullet doesn't kill a shard, one pellet (x pellet_mult) does; a shard costs it shard_share",
 		not rifle_kill and pellet_kill and is_equal_approx(h4 - hp.call(), boss.shard_share), [rifle_kill, pellet_kill, h4 - hp.call()])
 	var need: int = int(ceil(boss._swarm_total * boss.expose_at))

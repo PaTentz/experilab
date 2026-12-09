@@ -116,6 +116,7 @@ static func live_zones() -> Array:
 static var slamming := false   ## a ground slam is landing on what's being hit right now (strike &"slam")
 static var striking := &""     ## the kind of hit landing right now (strike's kind; a slam: &"slam"), "" between hits
 static var source := &""       ## what is hitting when it isn't what you hold (an item sets it: &"explosive"), "" otherwise
+static var head_mult := 1.0  ## the head bonus of what is hitting right now (the weapon sets it: WeaponStats.head_mult), 1 between hits
 
 
 ## Every weapon hits through here: kind is &"hit" (a shot), &"punch" (a punch or a cut),

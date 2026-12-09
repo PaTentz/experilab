@@ -10,7 +10,7 @@ extends Ability
 @export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
 @export var slam_keep_horizontal := 0.25 ## how much of your sideways speed you keep when a slam starts (0.25 = 25%)
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
-@export var slam_damage := 50.0   ## how much damage the slam does
+@export var slam_damage := 35.0   ## how much damage the slam does
 @export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
 
@@ -122,3 +122,9 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 	if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
 		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), Color(1.0, 0.85, 0.5))
 		Sfx.play("slam", args[0])
+
+
+## The Lab's line over the slam's knobs (a player has TimeToKill.health()).
+func lab_readout() -> String:
+	return "Damage in the middle: %d (short fall) to %d (long fall), half that at the edge  ·  a player has %d" % [
+		roundi(slam_damage * 0.5), roundi(slam_damage * 1.5), roundi(TimeToKill.health())]
