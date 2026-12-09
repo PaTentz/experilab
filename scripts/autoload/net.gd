@@ -21,7 +21,7 @@ const JOIN_TIMEOUT := 8.0      ## seconds Join waits for the host before giving 
 ## Where Join connects: the host's playit.gg address, e.g. "something.ply.gg:12345"
 ## ("" = Join is greyed out). Not a Lab knob on purpose: a saved Lab value would beat the
 ## address in a new build.
-var host_address := ""
+var host_address := "dismissed-lightweight.tun.ply.gg:44954"
 
 @export var send_rate := 30.0    ## how many times a second your position goes out. More = smoother for the others, more traffic
 @export var smoothing := 0.1     ## seconds the others are drawn behind real time, to smooth a bumpy connection. More = smoother but later
