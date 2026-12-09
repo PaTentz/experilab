@@ -14,7 +14,7 @@ extends Node
 signal status_changed(text: String)   ## for the menu's line: "Connecting...", why it failed
 signal joined                          ## connected and let in: load the level
 
-const PORT := 24680            ## the UDP port the host listens on (playit.gg forwards to it)
+const PORT := 24561            ## the UDP port the host listens on: playit.gg's tunnel (host_address) forwards friends to 127.0.0.1 on this port, so the two must match
 const MAX_FRIENDS := 7         ## besides the host
 const JOIN_TIMEOUT := 8.0      ## seconds Join waits for the host before giving up
 
@@ -176,7 +176,7 @@ static func parse_address(text: String) -> Array:
 	var t := text.strip_edges()
 	if t == "":
 		return []
-	if t.begins_with("["):   # IPv6 with a port: [::1]:24680
+	if t.begins_with("["):   # IPv6 with a port: [::1]:24561
 		var close := t.find("]")
 		if close > 0:
 			var rest := t.substr(close + 1)
