@@ -14,4 +14,3 @@ lab_label = "Boss 5 — PIQUE (duelist — HARD)"
 arena_name = "Courtyard"
 arena_script = "res://scripts/levels/arenas/courtyard.gd"
 door_color = Color(1, 0.85, 0.3, 1)
-door_gate = true

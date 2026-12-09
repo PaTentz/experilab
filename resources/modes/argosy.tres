@@ -14,4 +14,3 @@ lab_label = "Boss 8 — ARGOSY (the sky ray — HARDER)"
 arena_name = "Shoals"
 arena_script = "res://scripts/levels/arenas/shoals.gd"
 door_color = Color(0.4, 0.85, 1, 1)
-door_gate = true

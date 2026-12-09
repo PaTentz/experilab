@@ -26,7 +26,7 @@ extends Resource
 @export_group("Door")
 ## How this boss's door looks in every hub (where it stands is up to each hub level).
 @export var door_color := Color.WHITE
-@export var door_gate := false          ## its door stays locked until the four tutorial bosses are beaten (for the hard bosses)
+@export var door_gate := false          ## its door stays locked until the four tutorial bosses are beaten (no boss uses this now: every door is open, the user's call 2026-12-09)
 @export var tutorial := false           ## one of the four tutorial bosses: beating all of them opens the gated doors
 
 

@@ -7,7 +7,7 @@ extends RefCounted
 
 const PATH := "user://progress.json"
 const SAVE_VERSION := 1   ## bump when the save's shape changes, and convert older saves in load_once
-static var GATE_NEEDS: Array = Modes.gate_needs()   ## the four tutorial bosses: beat them to open every gated door (the hard bosses: PIQUE; easy ones like DROMO are open from the start)
+static var GATE_NEEDS: Array = Modes.gate_needs()   ## the four tutorial bosses: beat them to open every gated door (no boss is gated now: every door is open)
 
 static var beaten := {}          ## boss name -> true
 static var trip_mode := -1       ## boss mode reached through a hub's door (-1 = not on a trip)

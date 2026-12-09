@@ -37,7 +37,7 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		if scene_arenas >= 0 and int(v) != scene_arenas:
 			_restart_scene.call_deferred()
 
-@export var doors_unlocked := false:   ## every boss door is open (normally the hard bosses' doors - PIQUE - need the four tutorial bosses beaten)
+@export var doors_unlocked := false:   ## every boss door is open (they all are now; this also opens any door later marked gated)
 	set(v):
 		doors_unlocked = v
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):

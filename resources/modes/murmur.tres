@@ -14,4 +14,3 @@ lab_label = "Boss 7 — MURMUR (the flock — HARDER)"
 arena_name = "Roost"
 arena_script = "res://scripts/levels/arenas/roost.gd"
 door_color = Color(1, 0.4, 0.85, 1)
-door_gate = true

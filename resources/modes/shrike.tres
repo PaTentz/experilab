@@ -14,4 +14,3 @@ lab_label = "Boss 9 — SHRIKE (the hunter — HARDER)"
 arena_name = "Stacks"
 arena_script = "res://scripts/levels/arenas/stacks.gd"
 door_color = Color(0.95, 0.35, 0.3, 1)
-door_gate = true

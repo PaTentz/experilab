@@ -3210,12 +3210,11 @@ func _vertigo_checks() -> void:
 		and lvl.get_node("ModelCity").get_child_count() > 5, [player.global_position])
 	lab.set_value("Encounters", "enabled", false)   # quiet while the movement checks run
 	await _hub_door_checks("vertigo")
-	# DROMO is an easy boss: open from the start. PIQUE (hard) waits for the four tutorial bosses.
+	# Every boss door is open from the start (the user's call, 2026-12-09).
 	Progress.beaten.clear()
 	var open_now := get_nodes_in_group("portals").filter(func(d): return not d.locked()).map(func(d): return d.title)
-	_check("vertigo doors: the four tutorial bosses and DROMO open from the start, PIQUE locked; DROMO isn't needed to open it",
-		open_now.size() == 5 and open_now.has("dromo") and not open_now.has("pique") and Progress.GATE_NEEDS.size() == 4 \
-		and not Progress.GATE_NEEDS.has("DROMO"), [open_now, Progress.GATE_NEEDS])
+	_check("vertigo doors: every boss door is open from the start", open_now.size() == 9 \
+		and Modes.LIST.all(func(m): return not m.door_gate), open_now)
 	# Findable doors: the four tutorial doors stand in the plaza corners; each door has a beam
 	# in its colour (grey while locked) that you see from the spawn; Lab switch hides them.
 	var doors: Array = get_nodes_in_group("portals")
@@ -3384,14 +3383,15 @@ func _vertigo_checks() -> void:
 	player = get_first_node_in_group("player")
 	_check("vertigo: a door trip comes back to VERTIGO, out of the same door", in_bonk and back_ok and run_node.mode == 7 \
 		and player.global_position.distance_to(current_scene.find_child("DoorBonk", true, false).exit_point()) < 1.0, [in_bonk, back_ok, run_node.mode, player.global_position])
-	# Touching a door does nothing (doors take E). PIQUE's opens once the four tutorial bosses
-	# are beaten (or the Lab knob).
+	# Touching a door does nothing (doors take E). A gated door opens once the four tutorial bosses
+	# are beaten (or the Lab knob): no door is gated now, so one is gated for the check.
 	var bonk_door = current_scene.find_child("DoorBonk", true, false)
 	bonk_door._armed = 0.0
 	_put(player, bonk_door.global_position + Vector3.UP * 0.1)
 	await _frames(5)
 	var touch_stays: bool = get_first_node_in_group("run").mode == 7
 	var pique_door = current_scene.find_child("DoorPique", true, false)
+	pique_door.gated = true   # (no door is gated now; the gate itself still works if one ever is)
 	Progress.beaten.clear()
 	for b: String in ["BONK", "SPINDL", "MOLTO"]:
 		Progress.beaten[b] = true
@@ -3402,8 +3402,10 @@ func _vertigo_checks() -> void:
 	lab.set_value("Lab", "doors_unlocked", true)
 	var lab_open: bool = not pique_door.locked()
 	lab.set_value("Lab", "doors_unlocked", null)
-	_check("vertigo doors: touch does nothing; PIQUE's opens after BONK/SPINDL/MOLTO/GLOOP (not three), or by the Lab knob",
-		touch_stays and shut3 and open4 and lab_open and pique_door.locked(), [touch_stays, shut3, open4, lab_open])
+	var shut_again: bool = pique_door.locked()
+	pique_door.gated = false
+	_check("vertigo doors: touch does nothing; a gated door opens after BONK/SPINDL/MOLTO/GLOOP (not three), or by the Lab knob",
+		touch_stays and shut3 and open4 and lab_open and shut_again and not pique_door.locked(), [touch_stays, shut3, open4, lab_open, shut_again])
 	# Dying on a trip also takes you back, out of that door.
 	await _door_enter("DoorBonk")
 	player = get_first_node_in_group("player")
