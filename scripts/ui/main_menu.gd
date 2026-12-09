@@ -82,6 +82,36 @@ func _net_launch() -> void:
 			Net.joined.connect(func() -> void: tree.create_timer(2.0).timeout.connect(func() -> void: Input.action_press("move_forward")))
 			if args.has("--host"):
 				tree.create_timer(3.0).timeout.connect(func() -> void: Input.action_press("move_forward"))
+		elif a == "--net-party-up":   # the host invites every friend once they're in; everyone says yes to party invites
+			var invited := {}
+			var partybot := Timer.new()
+			partybot.wait_time = 0.3
+			partybot.autostart = true
+			tree.root.add_child.call_deferred(partybot)
+			partybot.timeout.connect(func() -> void:
+				if not Net.online():
+					return
+				if Net.ask.shown_key().begins_with("party"):
+					Net.ask.answer(true)
+				if Net.is_host():
+					for id: int in Net.names:
+						if id != Net.my_id() and not invited.has(id) and not Net.party.partner(id):
+							invited[id] = true
+							Net.party.invite(id))
+		elif a.begins_with("--net-party-leave="):   # S seconds after first being in a party, leave it
+			var after := float(a.get_slice("=", 1))
+			var leavebot := Timer.new()
+			leavebot.wait_time = 0.25
+			leavebot.autostart = true
+			tree.root.add_child.call_deferred(leavebot)
+			var since := [-1.0]
+			leavebot.timeout.connect(func() -> void:
+				if since[0] < 0.0 and Net.party.in_party():
+					since[0] = 0.0
+				elif since[0] >= 0.0:
+					since[0] += 0.25
+					if since[0] >= after and Net.party.in_party():
+						Net.party.leave())
 		elif a == "--net-duel":   # the joiner backs off; then both turn to the other and shoot
 			if not args.has("--host"):
 				Net.joined.connect(func() -> void: tree.create_timer(1.5).timeout.connect(func() -> void:
@@ -95,6 +125,8 @@ func _net_launch() -> void:
 				var me := Players.local()
 				var them: Array = tree.get_nodes_in_group("remote_players").filter(func(r: Node) -> bool: return (r as Node3D).visible)
 				if me == null or them.is_empty() or Input.is_action_pressed("move_back"):
+					return
+				if args.has("--net-party-up") and Net.party.joins == 0:   # (a party test: no shots until the party is formed)
 					return
 				var d: Vector3 = (them[0] as Node3D).global_position + Vector3.UP * 1.0 - me.head.global_position
 				me.rotation.y = atan2(-d.x, -d.z)
@@ -215,8 +247,9 @@ func _net_launch() -> void:
 					me.invulnerable = false
 					me.take_hit(9999.0, Vector3.FORWARD, "test")
 					return
+				# (only your party is asked through a boss door: the bots party up first, --net-party-up)
 				if (args.has("--net-lead") or Net.is_host() and not args.has("--net-follow")) and Modes.is_hub(run.mode) and Net.fights.fight.is_empty() \
-						and tree.get_nodes_in_group("remote_players").any(func(r: Node) -> bool: return (r as Node3D).visible):
+						and Net.party.in_party() and tree.get_nodes_in_group("remote_players").any(func(r: Node) -> bool: return (r as Node3D).visible):
 					for d: Portal in tree.get_nodes_in_group("portals"):
 						if d.target_mode == boss_mode:
 							d.entered_door.emit(boss_mode)

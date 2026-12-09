@@ -99,7 +99,7 @@ func _weapon_list_checks(player) -> void:
 	# Online: a weapon number past the list is refused.
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
 	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
-	_check("weapons: online, a weapon past the list is refused, the last one isn't", past.is_empty() and last.size() == 10, [past.size(), last.size()])
+	_check("weapons: online, a weapon past the list is refused, the last one isn't", past.is_empty() and not last.is_empty() and int(last[7]) == W.count() - 1, [past.size(), last.size()])
 	# The shotgun's model racks its pump after a shot, and it comes back forward.
 	var sg = W.def(W.slot_of(&"shotgun")).hands_model.instantiate()
 	root.add_child(sg)

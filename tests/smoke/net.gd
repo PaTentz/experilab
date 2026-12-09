@@ -44,16 +44,16 @@ func _net_checks() -> void:
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
 	var N2 = load("res://scripts/autoload/net.gd")
 	var RP = load("res://scripts/net/remote_player.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE, 2, null, 2)
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE, 2, null, 2, 0.5)
 	var back: Array = N2.unpack_state(bytes)
 	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
 	var back_rope: Array = N2.unpack_state(roped)
 	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
 	var bad_item: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, null, 99))
-	_check("net: your player's update (where, look, pose, weapon, rope end, item in use) reads back the same on the other side; junk is refused",
-		bytes.size() == 30 and back.size() == 10 and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
+	_check("net: your player's update (where, look, pose, weapon, rope end, item in use, health) reads back the same on the other side; junk is refused",
+		bytes.size() == 31 and back.size() == 11 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
 		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
-		and back[6] == RP.G_CHARGE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 42 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
+		and back[6] == RP.G_CHARGE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 43 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
 		and back_rope[5] & RP.F_ROPE and junk.is_empty() and bad_item.is_empty(), [bytes.size(), back, back_rope])
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var was_sliding: bool = pl.sliding
@@ -156,7 +156,8 @@ func _net_checks() -> void:
 	net._rules = was_rules
 	for b: Node in bosses:
 		b.add_to_group("boss")
-	_check("net: the host's switches: friendly fire on/off, and on/off in boss fights", verdicts == [true, true, false, true, false], verdicts)
+	var boss_off: bool = not net.friendly_fire_bosses and not net.friendly_fire_party and net.friendly_fire   # (the defaults: PvP on, off in boss fights and inside a party)
+	_check("net: the host's switches: friendly fire on/off, and on/off in boss fights; by default on, off in boss fights and parties", verdicts == [true, true, false, true, false] and boss_off, [verdicts, boss_off])
 	# A friend's move plays on their body (a sword cut), and is counted as shown.
 	net.remotes[2] = r
 	var shown_before: int = net.events_shown
@@ -238,8 +239,9 @@ func _net_fight_checks() -> void:
 	var names_was: Dictionary = net.names.duplicate()
 	net.state = net.State.HOSTING
 	var me: int = net._my_id()
-	net.names = {me: "Me", 5: "Pal", 6: "Bud", 7: "Far"}
-	net.peer_place = {5: 7, 6: 7, 7: 1}   # Far is in the practice arena: not asked
+	net.names = {me: "Me", 5: "Pal", 6: "Bud", 7: "Far", 8: "Other"}
+	net.peer_place = {5: 7, 6: 7, 7: 1, 8: 7}   # Far is in the practice arena: not asked
+	net.party.party_of = {me: 1, 5: 1, 6: 1, 7: 1, 8: 2}   # Other is in the hub but in another party: not asked (only your party is)
 	fights.reset()
 	fights.open(0, "DoorBonk", 7)
 	var id: int = int(fights.fight.get("id", 0))
@@ -266,19 +268,20 @@ func _net_fight_checks() -> void:
 	# The leader's game closes: the fight is gone.
 	fights.peer_left(me)
 	var cleared: bool = fights._reg.is_empty()
-	_check("door invite (host): friends in the hub are asked, yes goes in, no stays, a late or stray answer does nothing; no answer = no; every boss asks (SPINDL too)",
+	_check("door invite (host): your party in the hub is asked (not another party, not someone elsewhere), yes goes in, no stays, a late or stray answer does nothing; no answer = no; every boss asks (SPINDL too)",
 		asked and still_waits and settled and late_no and old_gone and timed_out and alone and cleared,
 		[asked, still_waits, settled, late_no, old_gone, timed_out, alone, cleared])
 	# A friend's screen: the invite shows, and no answer in time is a no.
 	net.state = net.State.JOINED
 	fights.reset()
 	fights.take(1, ["invite", 9, "Pal", 0, "DoorBonk", 0, 10.0, 5])
-	var shown: bool = fights._panel.visible and fights._text.text.contains("Pal") and fights._text.text.contains("BONK")
+	var shown: bool = net.ask._panel.visible and net.ask._text.text.contains("Pal") and net.ask._text.text.contains("BONK")
 	fights.invite.until = 0
 	fights.tick()
-	var hidden: bool = fights.invite.is_empty() and not fights._panel.visible
+	var hidden: bool = fights.invite.is_empty() and not net.ask._panel.visible
 	net.state = net.State.OFFLINE
 	net.names = names_was
+	net.party.reset()
 	net.peer_place = {}
 	fights.reset()
 	_check("door invite (friend): it shows who and which boss; no answer in time hides it (= no)", shown and hidden, [shown, hidden])
@@ -1218,3 +1221,73 @@ func _same_looks_checks() -> void:
 	ground.queue_free()
 	wall.queue_free()
 	await _frames(3)
+
+
+## Parties (NetParty), on the host: invites, answers, joining through a partner, leaving, a game
+## closing; who may hurt whom; and a friend's screen: the invite shows, the host's list is taken.
+func _net_party_checks() -> void:
+	var net = root.get_node("Net")
+	var party = net.party
+	var names_was: Dictionary = net.names.duplicate()
+	var party_fire_was: bool = net.friendly_fire_party
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal", 6: "Bud", 7: "Far"}
+	party.reset()
+	# You invite Pal, Pal says yes: a party of two. A stray answer (Bud was never asked) does nothing.
+	party.invite(5)
+	var waiting: bool = party._pending.has("%d>5" % me) and not party.in_party()
+	party.take(6, ["answer", me, true])
+	party.take(5, ["answer", me, true])
+	var paired: bool = party.same(me, 5) and party.partner(5) and not party.partner(6) and party.in_party() \
+		and party.partners() == [5] and not party.same(me, 6)
+	# Partners can't hurt each other (unless the host's party switch is on); anyone else can be hurt.
+	net.friendly_fire_party = false
+	var safe: bool = not party.can_hit(5) and party.can_hit(6) and party.can_hit(7)
+	net.friendly_fire_party = true
+	var switch: bool = party.can_hit(5)
+	net.friendly_fire_party = false
+	# Pal invites Bud, Bud says yes: Bud is in the same party (Pal's, which is yours).
+	party.take(5, ["invite", 6])
+	party.take(6, ["answer", 5, true])
+	var three: bool = party.partners() == [5, 6]
+	# An answer after the time ran out does nothing; inviting a partner again does nothing.
+	party.take(me, ["invite", 7])
+	party._pending["%d>7" % me] = 0
+	party.take(7, ["answer", me, true])
+	party.invite(5)
+	var late: bool = not party.same(me, 7) and not party._pending.has("%d>5" % me)
+	# Bud leaves; then Pal's game closes: a party of one is no party.
+	party.take(6, ["leave"])
+	var two_left: bool = party.partners() == [5] and not party.party_of.has(6)
+	party.peer_left(5)
+	var gone: bool = not party.in_party() and party.party_of.is_empty()
+	# No answer = no: an invite on someone's screen runs out by itself.
+	party.take(me, ["invite", 7])
+	var ran_out: bool = party._pending.has("%d>7" % me)
+	party._pending["%d>7" % me] = 0
+	party.tick(0.016)
+	ran_out = ran_out and not party._pending.has("%d>7" % me)
+	_check("party (host): an invite, a yes = a party; a stray, late or repeated answer does nothing; partners invite others in; leaving and a closed game shrink it; one left = no party; no answer runs out",
+		waiting and paired and three and late and two_left and gone and ran_out, [waiting, paired, three, late, two_left, gone, ran_out])
+	_check("party: partners can't hurt each other (the host's Lab switch can allow it), everyone else can be hurt", safe and switch, [safe, switch])
+	# A friend's screen: the invite shows who asks; the host's list says who's in your party.
+	net.state = net.State.JOINED
+	party.reset()
+	net.ask.clear()
+	party.take(1, ["asked", 5, "Pal"])
+	var asked: bool = net.ask.showing("party5") and net.ask._text.text.contains("Pal") and net.ask._panel.visible
+	net.ask.answer(false)
+	var my: int = net.my_id()
+	var joins_before: int = party.joins
+	party.take(1, ["roster", {my: 4, 5: 4, 6: 9}, {5: 80}])
+	var listed: bool = party.partner(5) and not party.partner(6) and int(party.ping_of.get(5, 0)) == 80 and party.joins == joins_before + 1
+	party.take(1, ["news", "Pal joined your party."])
+	var news: bool = party._news.visible and party.told == "Pal joined your party."
+	net.state = net.State.OFFLINE
+	net.names = names_was
+	net.friendly_fire_party = party_fire_was
+	party.reset()
+	net.ask.clear()
+	_check("party (friend): the invite shows who asks (Y / N), the host's list says who your partners are and their ping, party news shows",
+		asked and listed and news and not net.ask._panel.visible, [asked, listed, news])

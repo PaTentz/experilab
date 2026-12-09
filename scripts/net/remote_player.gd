@@ -38,6 +38,8 @@ var peer_id := 0
 var shown_name := ""
 var colour := Color.WHITE
 var travelled := 0.0       ## metres it has moved since it appeared (tests)
+var health_share := 1.0     ## their health, 0..1 (their updates carry it: a partner's box shows it)
+var partner := false       ## in your party: a marker over their head, seen through walls (NetParty)
 var weapon := -1           ## the slot in their hands (Weapons.def(weapon) is the weapon)
 var flags := 0
 var flags2 := 0
@@ -79,6 +81,7 @@ var _dust: CPUParticles3D     ## a hard landing: the same dust as yours
 var _was_floor := true
 var _fall_vy := 0.0
 var _tag: Label3D
+var _mark: MeshInstance3D   ## the partner marker
 var _hitbox: StaticBody3D
 var _rope_body: FriendRopeBody
 var _suit: StandardMaterial3D
@@ -312,6 +315,33 @@ func is_down() -> bool:
 
 
 ## Friendly fire on or off for this friend (Net decides from the host's switches).
+## In your party or not (Net decides from NetParty): a partner wears a small downward arrow
+## over their head in the party colour, seen through walls, so you always know who's with you.
+func set_partner(on: bool) -> void:
+	partner = on
+	if on and _mark == null:
+		_mark = MeshInstance3D.new()
+		var m := ArrayMesh.new()   # (a flat arrowhead pointing down at them)
+		var tri := [PackedVector3Array([Vector3(-0.015, 0.025, 0), Vector3(0.015, 0.025, 0), Vector3(0, 0, 0)])]   # (fixed size: ~14 pixels tall on screen)
+		tri.resize(Mesh.ARRAY_MAX)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tri)
+		_mark.mesh = m
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = NetParty.MARK_COLOUR
+		mat.no_depth_test = true
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		mat.fixed_size = true   # (the same size near and far)
+		mat.render_priority = 10
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mark.material_override = mat
+		_mark.position.y = 2.35
+		_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_mark)
+	if _mark != null:
+		_mark.visible = on
+
+
 func set_hittable(on: bool) -> void:
 	if on and not is_in_group("hittable"):
 		add_to_group("hittable")
@@ -353,7 +383,7 @@ func look() -> Vector3:
 
 
 ## Where Net draws them now (already smoothed from their game's frames):
-## [time, pos, yaw, pitch, mode, flags, flags2, weapon, rope point or null].
+## [time, pos, yaw, pitch, mode, flags, flags2, weapon, rope point or null, item, health 0..1].
 func place(f: Array) -> void:
 	var pos: Vector3 = f[1]
 	if visible and is_inside_tree():
@@ -370,6 +400,7 @@ func place(f: Array) -> void:
 	rope_point = f[8]
 	var was_using := using_item
 	using_item = Items.id_of_number(int(f[9])) if f.size() >= 10 else &""
+	health_share = clampf(float(f[10]), 0.0, 1.0) if f.size() >= 11 else 1.0
 	if using_item != &"" and was_using == &"":
 		drinks_seen += 1
 	if int(f[7]) != weapon:

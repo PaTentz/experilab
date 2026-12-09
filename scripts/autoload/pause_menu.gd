@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Esc pause menu: Resume / Restart / Codex / Lab / Settings / Recordings / Quit. Esc again (or Resume) carries on.
+## Esc pause menu: Resume / Restart / Online players (online) / Codex / Lab / Settings / Recordings / Quit. Esc again (or Resume) carries on.
 ## Esc belongs to the Lab or the console while one of those is open.
 
 signal opened
@@ -14,7 +14,9 @@ var _settings_box: VBoxContainer
 var _rows := {}   ## setting -> [control, value label or null]
 var _tabs: HBoxContainer
 var _tab_buttons: Array[Button] = []
-var _page := 0               ## 0 game, 1 loadout, 2 settings
+var _page := 0               ## 0 game, 1 loadout, 2 settings, 3 players (online)
+var _players: OnlinePlayers  ## the PLAYERS page
+var _players_button: Button
 var _loadout_box: VBoxContainer
 var _slot_buttons: Array[Button] = []
 var _belts: Label
@@ -22,7 +24,7 @@ var _pad_map: ControllerMap
 var _list: VBoxContainer       ## the settings rows (inside a scroll)
 var _tab_prev: Label
 var _tab_next: Label
-const PAGES := ["GAME", "LOADOUT", "SETTINGS"]
+const PAGES := ["GAME", "LOADOUT", "SETTINGS", "PLAYERS"]
 
 
 func _ready() -> void:
@@ -121,6 +123,8 @@ func _build() -> void:
 	box.add_child(_spacer(6))
 	_resume = _button(box, "Resume", func() -> void: set_open(false))
 	_button(box, "Restart run", _restart)
+	_players_button = _button(box, "Online players", func() -> void: show_page(3))
+	_players_button.tooltip_text = "who's here: invite them to your party"
 	_button(box, "Codex", _open_codex).tooltip_text = "every enemy and boss: what it does and how to beat it"
 	_button(box, "Lab", _open_lab).tooltip_text = "every tuning knob in the game"
 	_button(box, "Settings", func() -> void: show_settings(true))
@@ -134,6 +138,10 @@ func _build() -> void:
 	box.add_child(_hint)
 	_build_loadout(outer)
 	_build_settings(outer)
+	_players = OnlinePlayers.new()
+	_players.visible = false
+	_players.back.pressed.connect(func() -> void: show_page(0))
+	outer.add_child(_players)
 	var stamp := UiStyle.line(Telemetry.build_id(), 12, Color(1, 1, 1, 0.3))   # which build, for bug reports
 	_stamp = stamp
 	stamp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -197,17 +205,20 @@ func show_settings(on: bool) -> void:
 	show_page(2 if on else 0)
 
 
-## Flip to a page (0 game, 1 loadout, 2 settings). The tab strip shows which; from the main
-## menu only Settings exists, so the strip hides there.
+## Flip to a page (0 game, 1 loadout, 2 settings, 3 players: online only). The tab strip shows
+## which; from the main menu only Settings exists, so the strip hides there.
 func show_page(i: int) -> void:
-	_page = clampi(i, 0, PAGES.size() - 1)
+	_page = clampi(i, 0, _page_count() - 1)
 	_main.visible = _page == 0
 	_loadout_box.visible = _page == 1
 	_settings_box.visible = _page == 2
+	_players.visible = _page == 3
+	_players_button.visible = Net.online()
 	_stamp.visible = _page == 0   # the settings footer sits there
 	_tabs.visible = not _from_menu
 	for t in _tab_buttons.size():
 		var b := _tab_buttons[t]
+		b.visible = t < _page_count()
 		b.add_theme_color_override("font_color", UiStyle.GOLD if t == _page else Color(1, 1, 1, 0.55))
 		b.add_theme_color_override("font_hover_color", UiStyle.GOLD if t == _page else Color(1, 1, 1, 0.85))
 	match _page:
@@ -221,6 +232,14 @@ func show_page(i: int) -> void:
 			var first: Control = _rows["stick_sensitivity" if Pad.using_pad else "mouse_sensitivity"][0]
 			first.grab_focus()
 			_set_hint.text = SETTING_HINTS.get("stick_sensitivity" if Pad.using_pad else "mouse_sensitivity", "")
+		3:
+			_players.refresh()
+			_players.back.grab_focus()
+
+
+## The pages there are now: PLAYERS only while online.
+func _page_count() -> int:
+	return PAGES.size() if Net.online() else PAGES.size() - 1
 
 
 func _build_tabs() -> HBoxContainer:
@@ -260,7 +279,7 @@ func _tab_input(event: InputEvent) -> bool:
 			step = 1
 	if step == 0 or _from_menu:
 		return false
-	show_page(posmod(_page + step, PAGES.size()))
+	show_page(posmod(_page + step, _page_count()))
 	return true
 
 

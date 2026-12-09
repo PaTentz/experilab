@@ -1,7 +1,7 @@
 class_name NetFights
 extends Node
 ## Online boss fights (Net.fights). Whoever opens a boss door goes in at once and their game
-## runs that fight (the leader). Everyone else in the same hub gets asked, with a timer:
+## runs that fight (the leader). Their party in the same hub gets asked (only the party: NetParty), with a timer:
 ## "NAME is going in to fight BONK. Join?" Y yes / N no (no answer = no). The ones who say
 ## yes are pulled in through the same door; the others stay. The leader's 3-2-1 waits until
 ## everyone has answered or the time is up; nobody joins after that.
@@ -16,17 +16,12 @@ var fight := {}                    ## the fight you're in or going to: {id, mode
 var invite := {}                   ## the invite on your screen: {id, until, mode, door, hub, leader}
 var _reg := {}                     ## host: fight id -> {mode, leader, door, hub, roster, invited, answered, until, closed}
 var _next_id := 1
-var _ui: CanvasLayer
-var _panel: PanelContainer
-var _text: Label
-var _time: Label
 var invites_seen := 0              ## (tests) invites shown here
 var pulled := 0                    ## (tests) times you were pulled into a friend's fight
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_ui()
 
 
 # ---------------------------------------------------------------- where you are
@@ -62,7 +57,7 @@ static func shared(mode: int) -> bool:
 
 # ---------------------------------------------------------------- opening a door (Run._on_door)
 
-## You walked through a hub's boss door: your game runs that fight. Friends in this hub get asked.
+## You walked through a hub's boss door: your game runs that fight. Your party in this hub gets asked.
 func open(mode: int, door: String, hub: int) -> void:
 	fight = {id = 0, mode = mode, leader = Net.my_id(), roster = [Net.my_id()], closed = not shared(mode), hub = hub, door = door, entered = false}
 	_to_host(["open", mode, door, hub, shared(mode)])
@@ -110,7 +105,7 @@ func _host_take(from: int, kind: String, a: Array) -> void:
 			var invited: Array = []
 			if bool(a[3]):
 				for peer: int in Net.names:
-					if peer != from and Net.place_of(peer) == int(a[2]):
+					if peer != from and Net.place_of(peer) == int(a[2]) and Net.party.same(peer, from):   # (only their party is asked)
 						invited.append(peer)
 			var f := {mode = int(a[0]), leader = from, door = String(a[1]), hub = int(a[2]), roster = [from],
 				invited = invited, answered = {}, until = Time.get_ticks_msec() + int(INVITE_TIME * 1000.0), closed = invited.is_empty()}
@@ -255,8 +250,6 @@ func tick() -> void:
 		var left := (int(invite.until) - Time.get_ticks_msec()) / 1000.0
 		if left <= 0.0 or Lab.scene_mode != int(invite.hub):
 			answer(false)
-		else:
-			_time.text = "%d" % ceili(left)
 
 
 ## Host: a player's game closed: out of any fight (if they led one, it's over).
@@ -270,71 +263,15 @@ func reset() -> void:
 	_hide_invite()
 
 
-# ---------------------------------------------------------------- the invite on screen
-
-func _input(event: InputEvent) -> void:
-	if invite.is_empty() or not event is InputEventKey or not event.is_pressed() or event.is_echo():
-		return
-	var k := (event as InputEventKey).physical_keycode
-	if k == KEY_Y:
-		answer(true)
-		get_viewport().set_input_as_handled()
-	elif k == KEY_N:
-		answer(false)
-		get_viewport().set_input_as_handled()
-
+# ---------------------------------------------------------------- the invite on screen (Net.ask)
 
 func _show_invite() -> void:
 	var boss := Modes.boss_of(int(invite.mode))
-	_text.text = "%s is going in to fight %s.  Join?" % [invite.name, boss if boss != "" else Modes.key_of(int(invite.mode)).to_upper()]
-	_panel.visible = true
+	var left := maxf((int(invite.until) - Time.get_ticks_msec()) / 1000.0, 0.1)
+	Net.ask.ask("fight", "%s is going in to fight %s.  Join?" % [invite.name, boss if boss != "" else Modes.key_of(int(invite.mode)).to_upper()],
+		left, answer)
 
 
 func _hide_invite() -> void:
 	invite = {}
-	if _panel != null:
-		_panel.visible = false
-
-
-func _build_ui() -> void:
-	_ui = CanvasLayer.new()
-	_ui.layer = 80
-	add_child(_ui)
-	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_panel.position = Vector2(-260, 70)
-	_panel.custom_minimum_size = Vector2(520, 0)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.05, 0.06, 0.09, 0.88)
-	box.border_color = Color(0.4, 0.95, 1.0, 0.8)
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(6)
-	box.content_margin_left = 18
-	box.content_margin_right = 18
-	box.content_margin_top = 12
-	box.content_margin_bottom = 12
-	_panel.add_theme_stylebox_override("panel", box)
-	_ui.add_child(_panel)
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 8)
-	_panel.add_child(rows)
-	_text = Label.new()
-	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.add_theme_font_size_override("font_size", 22)
-	rows.add_child(_text)
-	var keys := HBoxContainer.new()
-	keys.alignment = BoxContainer.ALIGNMENT_CENTER
-	keys.add_theme_constant_override("separation", 28)
-	rows.add_child(keys)
-	for t: Array in [["Y  yes", Color(0.55, 1.0, 0.6)], ["N  no", Color(1.0, 0.6, 0.6)]]:
-		var l := Label.new()
-		l.text = t[0]
-		l.add_theme_font_size_override("font_size", 20)
-		l.add_theme_color_override("font_color", t[1])
-		keys.add_child(l)
-	_time = Label.new()
-	_time.add_theme_font_size_override("font_size", 20)
-	_time.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
-	keys.add_child(_time)
-	_panel.visible = false
+	Net.ask.drop("fight")
