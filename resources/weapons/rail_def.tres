@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="WeaponDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://basnhdc7lrwdh"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
 [ext_resource type="Resource" path="res://resources/weapons/rail.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/models/rail_hands.tscn" id="3_hands"]
 
