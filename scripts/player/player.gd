@@ -510,6 +510,8 @@ func get_horizontal_speed() -> float:
 func respawn(where: Variant = null) -> void:
 	health = max_health
 	abilities.reset_all()
+	if grapple != null:   # (a hook from before you died doesn't pull you back there)
+		grapple.release()
 	if items != null:
 		items.refill_all()
 	global_transform = where if where is Transform3D else _spawn

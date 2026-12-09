@@ -1431,9 +1431,12 @@ func _net_death_checks() -> void:
 	pl.invulnerable = false
 	var cam_was: Transform3D = pl.camera.transform
 	pl.health = 0.0
+	pl.grapple.state = pl.grapple.HOOKED   # (hanging on your hook, and on Pal's rope, when it happens)
+	net.rope.hauler = 5
 	death.die(pl, "Pal (rifle)")
+	var let_go: bool = pl.grapple.state != pl.grapple.HOOKED and net.rope.hauler == 0
 	death.killed_by(5, "rifle")
-	var down_now: bool = death.dead and pl.process_mode == Node.PROCESS_MODE_DISABLED and death._title.text == "Pal took you out" \
+	var down_now: bool = let_go and death.dead and pl.process_mode == Node.PROCESS_MODE_DISABLED and death._title.text == "Pal took you out" \
 		and death._sub.text == "rifle" and death._shade.visible and (net.player_flags(pl)[1] & RP.G_DEAD) != 0
 	for i in 30:
 		death.tick(0.02)
@@ -1445,7 +1448,7 @@ func _net_death_checks() -> void:
 	var safe: bool = death.protected() and pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) != 0
 	pl.gun.fired.emit()   # shooting ends it
 	var ended: bool = not death.protected() and not pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) == 0
-	_check("dying online: down (can't move), the screen names who and with what, the view drops and turns to them; back after the Lab's delay at the spot away from them, full health",
+	_check("dying online: your hook and anyone's rope on you let go; down (can't move), the screen names who and with what, the view drops and turns to them; back after the Lab's delay at the spot away from them, full health",
 		knobs and down_now and fell and back, [knobs, down_now, fell, back, pl.global_position, death.last_spot])
 	_check("spawn protection: on when you come back (the others are told), and your first shot ends it", safe and ended, [safe, ended])
 	net.remotes.erase(5)   # (Net's frame would drop a friend with no updates: keep this one to ourselves from here)

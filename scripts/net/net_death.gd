@@ -61,6 +61,9 @@ func die(p: Player, cause: String) -> void:
 	_left = Net.respawn_delay
 	_player = weakref(p)
 	_end_safe()
+	if p.grapple != null:   # (your hook lets go: no hanging on, no pulling anyone in while you're down)
+		p.grapple.release()
+	Net.rope.cut()   # (and someone else's rope on you lets go: nobody drags you around while you're down)
 	p.process_mode = Node.PROCESS_MODE_DISABLED   # lying where you fell: no moving, no shooting
 	p.velocity = Vector3.ZERO
 	_cam_rest = p.camera.transform
