@@ -16,6 +16,7 @@ const FIGHT := [
 	"finisher_mult", "still_mult", "max_mult", "max_mult_speed", "top_mult", "top_mult_speed",
 	"max_total", "plunge_mult", "sweep_mult", "swing_time", "reach",
 	"guard_block", "perfect_damage_mult", "perfect_heal", "parry_damage_mult",
+	"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill",
 	"hook_punch_mult", "slam_damage", "slam_radius",
 	"edge_damage", "blast_radius", "amount", "cooldown",
 	"max_health", "regen_delay", "regen_rate",

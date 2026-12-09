@@ -20,6 +20,8 @@ signal lunged                                ## a slash pulled you toward a targ
 signal guard_raised
 signal deflected(count: int, perfect: bool)  ## shots sent back by the guard or a slash
 signal blocked(perfect: bool)                ## a body hit landed on the guard
+signal block_landed(kind: String, meter_left: float)   ## a plain block: what it stopped ("shot", "cut", "heavy") and the guard meter left (0..1)
+signal guard_broken                          ## the guard meter ran out: the blade is knocked aside
 signal special(kind: String)                 ## a movement attack started: dash / plunge / sweep / grapple
 
 @export var player: Player
@@ -83,6 +85,14 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
 @export var riposte_mult := 2.0   ## riposte damage compared with a normal slash (2 = double)
 @export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
+
+@export_group("Guard meter")
+@export var guard_meter := 100.0        ## how much damage the guard can stop before it breaks (each block uses up what it stopped). More = you can hold it longer under fire
+@export var guard_refill := 50.0        ## how much of the meter comes back per second while the guard is down
+@export var guard_refill_delay := 0.6   ## seconds after lowering the guard before the meter starts coming back
+@export var guard_break_time := 0.8    ## seconds the blade is knocked aside when the guard breaks: no guard, no slashes. More = a break costs more
+@export var perfect_refill := 25.0     ## a perfect guard uses none of the meter and gives this much back
+@export var guard_heavy := 25.0        ## a hit this big or bigger sounds and kicks like a heavy one
 
 @export_group("Look")
 @export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade
@@ -205,6 +215,11 @@ var _lowered_t := 99.0         ## seconds since it came down
 var _perfect_ok := false
 var _riposte_t := 0.0
 var _flash := 0.0              ## edge flash (perfect guard, riposte)
+var meter := 100.0             ## what the guard can still stop (guard_meter when full)
+var _broken_t := 0.0           ## seconds left of a broken guard
+var _pose_i := 0               ## which guard pose the blade is in (GUARD_POSES): it changes with every block
+var _strain_t := 0.0           ## clock for the blade's tremble when the meter is low
+var _last_stop := 0.0          ## the biggest shot the guard stopped this frame (how hard the blade kicks)
 
 # Model
 var _pivot: Node3D
@@ -416,6 +431,7 @@ func _physics_process(delta: float) -> void:
 	_lowered_t += delta
 	_track_speed(delta)
 	_track_flick(delta)
+	_tick_meter(delta)
 	if _riposte_t <= 0.0:
 		riposte_ready = false
 	if _plunging and not player.slam.active():   # the dive was cut short (a dash, a hook): no landing hit
@@ -429,7 +445,7 @@ func _physics_process(delta: float) -> void:
 		lunge_target = null
 		_in_reach = false
 		return
-	var act := _can_act()
+	var act := _can_act() and _broken_t <= 0.0   # (a broken guard: the blade is knocked aside for a moment)
 	_glint_check -= delta
 	if _glint_check <= 0.0:
 		_glint_check = 0.1
@@ -449,7 +465,7 @@ func _physics_process(delta: float) -> void:
 		_buffer_t = 0.0
 		slash()
 	_tick_swing(delta)
-	var want_guard := (force_guard and guard_enabled) or act and guard_enabled and not swinging() and InputMap.has_action("aim") and Input.is_action_pressed("aim")
+	var want_guard := _broken_t <= 0.0 and ((force_guard and guard_enabled) or act and guard_enabled and not swinging() and InputMap.has_action("aim") and Input.is_action_pressed("aim"))
 	if want_guard and not guarding:
 		_raise_guard()
 	elif not want_guard and guarding:
@@ -500,7 +516,7 @@ func _track_speed(delta: float) -> void:
 
 ## Start a slash (also callable from tests / the console).
 func slash() -> void:
-	if player == null:
+	if player == null or _broken_t > 0.0:   # (knocked aside: wait)
 		return
 	_drop_guard()
 	var mv := _pick_move()
@@ -871,6 +887,7 @@ func _aim_dir(from: Vector3, fwd: Vector3) -> Vector3:
 func _raise_guard() -> void:
 	guarding = true
 	_guard_t = 0.0
+	_pose_i = 0   # (a fresh guard comes up the usual way; each block then moves it)
 	_perfect_ok = _lowered_t >= guard_rearm
 	guard_raised.emit()
 
@@ -901,6 +918,7 @@ func _guard_shots() -> void:
 	var fwd := -cam.global_basis.z
 	var n := 0
 	var perfect := guard_perfect()
+	var proj_from := Vector3.INF   # (where the last bounced shot came from: the blade turns to it)
 	for p: Node in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p as Projectile
 		if proj == null or proj.is_parried:
@@ -908,9 +926,16 @@ func _guard_shots() -> void:
 		var to := proj.global_position - eye
 		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):
 			continue
+		proj_from = proj.global_position
 		if perfect:
 			proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, perfect_damage_mult, player)
 		else:
+			var stop := proj.damage * clampf(guard_block, 0.0, 1.0)
+			if stop >= meter:   # this one breaks the guard: it (and the rest) get through
+				_break_guard()
+				break
+			meter -= stop
+			_last_stop = maxf(_last_stop, stop)
 			proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult, player)
 		n += 1
 	if n > 0:
@@ -918,8 +943,10 @@ func _guard_shots() -> void:
 			_perfect_guard()
 		else:
 			player.camera.add_trauma(0.12)
-			_guard_knock()
+			_guard_knock(_last_stop, (proj_from - eye) if proj_from != Vector3.INF else Vector3.ZERO)
+			block_landed.emit("heavy" if _last_stop >= guard_heavy * guard_block else "shot", meter_left())
 		deflected.emit(n, perfect)
+	_last_stop = 0.0
 
 
 ## A body hit is about to land (Player.take_hit asks): returns the damage left after the guard.
@@ -932,10 +959,65 @@ func guard_hit(amount: float, from_dir: Vector3, source: String) -> float:
 		_perfect_guard()
 		blocked.emit(true)
 		return 0.0
-	player.camera.add_trauma(0.2)
-	_guard_knock()
+	var stop := amount * clampf(guard_block, 0.0, 1.0)
+	if stop >= meter:   # it breaks: the guard stops what it had left, the rest gets through
+		var left := amount - meter
+		blocked.emit(false)
+		_break_guard()
+		return left
+	meter -= stop
+	player.camera.add_trauma(0.2 if amount < guard_heavy else 0.35)
+	_guard_knock(stop, -from_dir)
 	blocked.emit(false)
-	return amount * (1.0 - clampf(guard_block, 0.0, 1.0))
+	block_landed.emit(_block_kind(amount, source), meter_left())
+	return amount - stop
+
+
+## What a block sounds and kicks like: a blade or fist ("cut"), something big ("heavy"), else a shot.
+func _block_kind(amount: float, source: String) -> String:
+	for melee: String in ["sword", "punch", "hook", "slash", "claw", "lunge", "dagger", "combo", "grab"]:
+		if source.to_lower().contains(melee):
+			return "cut"
+	return "heavy" if amount >= guard_heavy else "shot"
+
+
+## How full the guard meter is (0..1).
+func meter_left() -> float:
+	return clampf(meter / maxf(guard_meter, 0.01), 0.0, 1.0)
+
+
+## A broken guard: knocked aside (true for a moment: guard_break_time).
+func guard_broken_now() -> bool:
+	return _broken_t > 0.0
+
+
+## The meter comes back while the guard is down; a broken guard counts down.
+func _tick_meter(delta: float) -> void:
+	_strain_t += delta
+	if _broken_t > 0.0:
+		_broken_t -= delta
+		return
+	meter = minf(meter, guard_meter)
+	if not guarding and _lowered_t >= guard_refill_delay:
+		meter = minf(meter + guard_refill * delta, guard_meter)
+
+
+## The meter ran out: the blade is knocked out wide and low, no guard or slash for a moment.
+func _break_guard() -> void:
+	meter = 0.0
+	guarding = false
+	_lowered_t = 0.0
+	_broken_t = guard_break_time
+	_buffer_t = 0.0
+	Fx.hitstop(0.06)
+	Fx.shake(0.45)
+	player.camera.add_trauma(0.5)
+	var p := _guard_pose()
+	var out := Vector3(0.62, -0.5, -0.3)
+	_act([[0.0, p[0], p[1]], [0.07, out, Vector3(0.45, -0.85, 0.25)], [guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [guard_break_time, _guard_pos() + Vector3(0.05, -0.12, 0.08), REST_DIR]],
+		Vector3(3.0, -1.6, -2.4), false, true)
+	_pose_i = 0
+	guard_broken.emit()
 
 
 func _perfect_guard() -> void:
@@ -944,19 +1026,77 @@ func _perfect_guard() -> void:
 	_riposte_t = riposte_window
 	_flash = 1.0
 	player.health = minf(player.health + perfect_heal, player.max_health)
+	meter = minf(meter + perfect_refill, guard_meter)
 	Fx.hitstop(0.08)
 	Fx.shake(0.3)
 	player.camera.punch_fov(-3.0)
 	# The flick: the blade snaps out across and up (sending it back), then settles into the guard.
-	_act([[0.0, _guard_pos(), GUARD_DIR], [0.05, FLICK_POS, FLICK_DIR], [0.13, FLICK_POS, FLICK_DIR], [0.27, _guard_pos(), GUARD_DIR]],
+	var p := _guard_pose()
+	_act([[0.0, p[0], p[1]], [0.05, FLICK_POS, FLICK_DIR], [0.13, FLICK_POS, FLICK_DIR], [0.27, p[0], p[1]]],
 		Vector3(0.6, -1.3, -3.2), true, false)
 
 
-## A plain block: the hit knocks the blade back toward you, and it comes back up.
-func _guard_knock() -> void:
-	var knocked := _guard_pos() + Vector3(0.03, 0.05, 0.08)
-	_act([[0.0, _guard_pos(), GUARD_DIR], [0.04, knocked, (GUARD_DIR + Vector3(0.0, 0.3, 0.2)).normalized()], [0.2, _guard_pos(), GUARD_DIR]],
-		Vector3(1.4, 0.0, 0.9), false, false)
+## A plain block: the hit knocks the blade back toward you (harder for a bigger hit, away from
+## where it came from), and it comes back up in a new guard pose, turned to meet that side.
+## `stopped`: the damage the guard took; `toward`: from you toward the hit (zero: straight ahead).
+func _guard_knock(stopped := 10.0, toward := Vector3.ZERO) -> void:
+	var was := _guard_pose()
+	_pose_i = _next_pose(toward)
+	var now := _guard_pose()
+	var force := clampf(stopped / 20.0, 0.35, 1.6)
+	var side := 0.0
+	if toward.length() > 0.01:
+		side = clampf((player.camera.global_basis.inverse() * toward.normalized()).x, -1.0, 1.0)
+	var knocked: Vector3 = (was[0] as Vector3) + Vector3(-side * 0.04, 0.04, 0.07) * force
+	var tilt: Vector3 = ((was[1] as Vector3) + Vector3(0.0, 0.3, 0.2) * force).normalized()
+	_act([[0.0, was[0], was[1]], [0.04, knocked, tilt], [0.1 + 0.06 * force, now[0], now[1]]],
+		Vector3(1.4, side * 0.6, 0.9) * force, false, false)
+
+
+## Guard poses: [hand offset from the guard spot, blade direction]. Every block moves the blade
+## to another one (a hit from above raises it, from low drops it, from a side turns it there).
+const GUARD_POSES := [
+	[Vector3.ZERO, Vector3(-1.0, 0.22, -0.12)],                # across, a little up (the first one)
+	[Vector3(-0.02, 0.05, 0.02), Vector3(-1.0, 0.04, -0.25)],  # higher and flat, tip forward (from above)
+	[Vector3(0.02, -0.05, 0.0), Vector3(-1.0, 0.42, -0.05)],   # lower and steeper (from below)
+	[Vector3(0.05, -0.02, 0.0), Vector3(-0.85, 0.5, -0.25)],   # hand to the right, blade rising (from the right)
+	[Vector3(-0.03, 0.02, 0.0), Vector3(-1.0, -0.08, -0.1)],   # hand in, tip dipping left (from the left)
+	[Vector3(0.04, 0.03, 0.01), Vector3(-0.95, 0.32, -0.38)],  # angled, tip pushed out ahead
+]
+const POSES_ABOVE := [1, 5]
+const POSES_BELOW := [2, 4]
+const POSES_RIGHT := [3, 5]
+const POSES_LEFT := [4, 0]
+
+
+## A new pose for the next block: one that faces the hit, never the one the blade is in.
+func _next_pose(toward: Vector3) -> int:
+	var pick: Array = range(GUARD_POSES.size())
+	if toward.length() > 0.01:
+		var v := player.camera.global_basis.inverse() * toward.normalized()
+		if v.y > 0.35:
+			pick = POSES_ABOVE
+		elif v.y < -0.3:
+			pick = POSES_BELOW
+		elif v.x > 0.3:
+			pick = POSES_RIGHT
+		elif v.x < -0.3:
+			pick = POSES_LEFT
+	pick = pick.filter(func(i: int) -> bool: return i != _pose_i)
+	if pick.is_empty():
+		pick = range(GUARD_POSES.size()).filter(func(i: int) -> bool: return i != _pose_i)
+	return pick.pick_random()
+
+
+## Where the blade is held in its current guard pose: [hand, blade direction]. Low on the
+## meter it trembles (more the emptier it is).
+func _guard_pose() -> Array:
+	var pose: Array = GUARD_POSES[_pose_i]
+	var hand: Vector3 = _guard_pos() + (pose[0] as Vector3)
+	var strain := clampf(1.0 - meter_left() / 0.35, 0.0, 1.0)
+	if strain > 0.0:
+		hand += Vector3(sin(_strain_t * 53.0), cos(_strain_t * 47.0), 0.0) * 0.005 * strain
+	return [hand, (pose[1] as Vector3).normalized()]
 
 
 # ---------------------------------------------------------------- blade actions
@@ -1414,7 +1554,8 @@ func _process(delta: float) -> void:
 		xf = Transform3D(_blade_basis(GRAPPLE_DIR, Vector3(-0.3, 0.6, -0.7)), GRAPPLE_POS)
 		view_want = Vector3(0.8, 0.4, -1.2)
 	elif guarding:
-		xf = Transform3D(_blade_basis(GUARD_DIR, Vector3(0.0, 0.25, -1.0)), _guard_pos())
+		var gp := _guard_pose()
+		xf = Transform3D(_blade_basis(gp[1], Vector3(0.0, 0.25, -1.0)), gp[0])
 		snappy = _guard_t < 0.12   # snaps up to meet it
 	elif _since_end < recover_time and _recover_ok:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.

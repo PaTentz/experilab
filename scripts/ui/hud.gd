@@ -375,6 +375,22 @@ func _draw() -> void:
 		if gc.aim_hit and gc.cooldown_left() <= 0.0 and not cam3.is_position_behind(gc.aim_point):
 			draw_circle(cam3.unproject_position(gc.aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
 
+	# Guard meter: an arc under the crosshair while you guard or it fills back up (amber, then
+	# red as it runs low; a broken guard flashes red).
+	if player != null and player.sword != null and player.sword.in_hand():
+		var sw: Sword = player.sword
+		var left := sw.meter_left()
+		if sw.guarding or left < 0.999 or sw.guard_broken_now():
+			var span := deg_to_rad(110.0)
+			var from := PI * 0.5 + span * 0.5   # (centred under the crosshair, filling from the left)
+			var gc := Color(0.45, 0.9, 1.0).lerp(Color(1.0, 0.75, 0.3), clampf(1.0 - left / 0.6, 0.0, 1.0)).lerp(Color(1.0, 0.25, 0.2), clampf(1.0 - left / 0.3, 0.0, 1.0))
+			var a := 0.9 if sw.guarding else 0.5
+			draw_arc(c, 30.0, from, from - span, 32, Color(outline, 0.6), 6.0)
+			if sw.guard_broken_now():
+				draw_arc(c, 30.0, from, from - span, 32, Color(1.0, 0.2, 0.15, 0.5 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.02))), 3.5)
+			elif left > 0.0:
+				draw_arc(c, 30.0, from, from - span * left, 32, Color(gc, a), 3.5)
+
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0

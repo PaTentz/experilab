@@ -359,6 +359,49 @@ func _sword_checks(player) -> void:
 	player.take_hit(30.0, Vector3(0, 0, 1), "test")
 	_check("perfect guard takes nothing and readies a riposte", player.health == player.max_health and sw.riposte_ready, player.health)
 	await _hitstop_over()
+	# Guard meter: each block uses up what it stopped, sounds like what it stopped (a shot, a
+	# heavy hit, a blade) and moves the blade to another pose; a hit bigger than what's left
+	# breaks it: the rest gets through, no guard or slash for a moment; lowered, it fills back.
+	var kinds: Array = []
+	var on_block := func(kind: String, _left: float) -> void: kinds.append(kind)
+	sw.block_landed.connect(on_block)
+	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	sw.meter = sw.guard_meter
+	var poses: Array = [sw._pose_i]
+	for hit: Array in [[20.0, "test"], [30.0, "test"], [20.0, "Pal (sword)"]]:
+		player.health = player.max_health
+		player.take_hit(hit[0], Vector3(0, 0, 1), hit[1])
+		poses.append(sw._pose_i)
+	sw.block_landed.disconnect(on_block)
+	var used: float = sw.guard_meter - sw.meter
+	var moved := true
+	for i in range(1, poses.size()):
+		moved = moved and poses[i] != poses[i - 1]
+	_check("guard meter: a block uses up what it stopped, each kind sounds its own (shot, heavy, blade), every block moves the blade to a new pose",
+		is_equal_approx(used, 70.0 * sw.guard_block) and kinds == ["shot", "heavy", "cut"] and moved, [used, kinds, poses])
+	await _hitstop_over()
+	sw.meter = 10.0
+	player.health = player.max_health
+	var broke := [false]
+	sw.guard_broken.connect(func() -> void: broke[0] = true, CONNECT_ONE_SHOT)
+	player.take_hit(40.0, Vector3(0, 0, 1), "test")
+	var through: float = player.max_health - player.health
+	await _hitstop_over()
+	await _frames(2)
+	var stays_down: bool = broke[0] and not sw.guarding and sw.guard_broken_now()
+	sw.slash()
+	var no_slash: bool = not sw.swinging()
+	await create_timer(sw.guard_break_time + 0.1).timeout
+	await _frames(2)
+	var back_up: bool = sw.guarding and not sw.guard_broken_now()
+	sw.force_guard = false
+	await _frames(2)
+	var m0: float = sw.meter
+	await create_timer(sw.guard_refill_delay + 0.3).timeout
+	var refilled: bool = sw.meter > m0 + sw.guard_refill * 0.15
+	_check("guard meter: a hit bigger than what's left breaks it (the rest gets through), no guard or slash for a moment, then it comes back; lowered, it fills back up",
+		is_equal_approx(through, 30.0) and stays_down and no_slash and back_up and refilled, [through, stays_down, no_slash, back_up, m0, sw.meter])
+	sw.meter = sw.guard_meter
 	sw.force_guard = false
 	await _frames(2)
 	place.call(0.0)

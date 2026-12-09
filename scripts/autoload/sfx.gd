@@ -43,6 +43,11 @@ const BANK := {
 	"sword_clang": ["weapon", 0.05, {"w": "square", "f0": 2300.0, "f1": 2150.0, "dur": 0.1, "vol": 0.12, "vib": 30.0, "vd": 0.01}, {"w": "sine", "f0": 3450.0, "dur": 0.32, "vol": 0.12, "d": 0.01}, {"w": "noise", "dur": 0.035, "vol": 0.35, "lp": 0.92}],
 	"guard_up": ["weapon", 0.05, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.7}, {"w": "square", "f0": 1400.0, "f1": 1100.0, "dur": 0.03, "vol": 0.06}],
 	"block": ["weapon", 0.03, {"w": "square", "f0": 820.0, "f1": 620.0, "dur": 0.07, "vol": 0.22}, {"w": "noise", "dur": 0.07, "vol": 0.4, "lp": 0.45}, {"w": "sine", "f0": 160.0, "f1": 80.0, "dur": 0.12, "vol": 0.35}],
+	"block_shot": ["weapon", 0.02, {"w": "sine", "f0": 2900.0, "f1": 2500.0, "dur": 0.16, "vol": 0.16, "vib": 40.0, "vd": 0.01}, {"w": "square", "f0": 1500.0, "f1": 1100.0, "dur": 0.035, "vol": 0.1}, {"w": "noise", "dur": 0.03, "vol": 0.3, "lp": 0.85}],
+	"block_cut": ["weapon", 0.03, {"w": "noise", "dur": 0.16, "vol": 0.32, "lp": 0.75, "a": 0.005}, {"w": "saw", "f0": 1900.0, "f1": 1300.0, "dur": 0.14, "vol": 0.08}, {"w": "sine", "f0": 3200.0, "dur": 0.3, "vol": 0.1, "d": 0.02, "vib": 22.0, "vd": 0.01}, {"w": "sine", "f0": 240.0, "f1": 110.0, "dur": 0.1, "vol": 0.25}],
+	"block_heavy": ["weapon", 0.05, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.3}, {"w": "square", "f0": 520.0, "f1": 300.0, "dur": 0.12, "vol": 0.2}, {"w": "sine", "f0": 110.0, "f1": 45.0, "dur": 0.26, "vol": 0.6}, {"w": "sine", "f0": 1700.0, "dur": 0.4, "vol": 0.07, "d": 0.03, "vib": 14.0, "vd": 0.02}],
+	"guard_strain": ["weapon", 0.12, {"w": "saw", "f0": 360.0, "f1": 420.0, "dur": 0.18, "vol": 0.1, "vib": 31.0, "vd": 0.05, "a": 0.03}, {"w": "noise", "dur": 0.12, "vol": 0.12, "lp": 0.2}],
+	"guard_break": ["weapon", 0.2, {"w": "noise", "dur": 0.08, "vol": 0.7, "lp": 0.9}, {"w": "square", "f0": 900.0, "f1": 180.0, "dur": 0.22, "vol": 0.24}, {"w": "sine", "f0": 140.0, "f1": 35.0, "dur": 0.38, "vol": 0.7}, {"w": "noise", "dur": 0.35, "vol": 0.3, "lp": 0.15, "d": 0.04}, {"w": "sine", "f0": 2600.0, "f1": 900.0, "dur": 0.3, "vol": 0.08, "d": 0.02}],
 	# player
 	"punch": ["player", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.4, "lp": 0.3, "a": 0.02}, {"w": "sine", "f0": 170.0, "f1": 70.0, "dur": 0.1, "vol": 0.35}],
 	"parry": ["player", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.4, "vol": 0.4, "vib": 9.0, "vd": 0.01}, {"w": "sine", "f0": 2640.0, "dur": 0.3, "vol": 0.22}, {"w": "noise", "dur": 0.04, "vol": 0.3}],
@@ -422,8 +427,17 @@ func _bind() -> void:
 			play("sword_kill" if r.killed else "sword_hit", null, 1.0 + 0.3 * top, (1.0 + 0.1 * clampi(sword.cut_count() - 1, 0, 5)) * lerpf(1.0, 0.8, top)))
 		sword.clanged.connect(func() -> void: play("sword_clang"))
 		sword.guard_raised.connect(func() -> void: play("guard_up"))
-		sword.deflected.connect(func(_n: int, perfect: bool) -> void: play("parry" if perfect else "block"))
-		sword.blocked.connect(func(perfect: bool) -> void: play("parry" if perfect else "block"))
+		sword.deflected.connect(func(_n: int, perfect: bool) -> void:
+			if perfect:
+				play("parry"))
+		sword.blocked.connect(func(perfect: bool) -> void:
+			if perfect:
+				play("parry"))
+		sword.block_landed.connect(func(kind: String, meter_left: float) -> void:   # each block its own sound; a low meter strains (higher the emptier)
+			play("block_" + kind, null, 1.0, randf_range(0.94, 1.06))
+			if meter_left < 0.35:
+				play("guard_strain", null, 1.0, lerpf(1.0, 1.4, 1.0 - meter_left / 0.35)))
+		sword.guard_broken.connect(func() -> void: play("guard_break"))
 	var hook := player.grapple
 	if hook != null:
 		hook.fired.connect(func() -> void: play("hook_fire"))

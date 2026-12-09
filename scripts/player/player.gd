@@ -46,8 +46,8 @@ signal perfect_dodged          ## a hit landed in the first moments of a dash: d
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
-@export var regen_delay := 3.0          ## seconds without being hit before your health starts coming back
-@export var regen_rate := 30.0          ## how much health comes back per second
+@export var regen_delay := 4.0          ## seconds without being hit before your health starts coming back
+@export var regen_rate := 20.0          ## how much health comes back per second
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
 
