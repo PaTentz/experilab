@@ -1291,3 +1291,89 @@ func _net_party_checks() -> void:
 	net.ask.clear()
 	_check("party (friend): the invite shows who asks (Y / N), the host's list says who your partners are and their ping, party news shows",
 		asked and listed and news and not net.ask._panel.visible, [asked, listed, news])
+
+
+## Kills (NetScore), on the host: the last player to land a hit within the window gets the kill,
+## the others an assist; an old hit or no hit = a death with no killer; the table says who took
+## out whom with what; the feed shows it; weapons are named by the hit's kind. A friend's screen
+## takes the host's table. Online, Tab opens on the scoreboard; offline, on the Codex.
+func _net_score_checks() -> void:
+	var net = root.get_node("Net")
+	var score = net.score
+	var codex = root.get_node("Codex")
+	var names_was: Dictionary = net.names.duplicate()
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal", 6: "Bud", 7: "Far"}
+	score.reset()
+	# Pal hits Bud, then Far, then Pal again: Pal's kill (the last), Far's assist; Pal's own two hits count once.
+	score.landed(5, 6, 30.0, "rifle")
+	score.landed(7, 6, 30.0, "shotgun")
+	score.landed(5, 6, 50.0, "sword")
+	score.take(6, ["died", "Pal (sword)"])
+	var named: bool = score.kills(5) == 1 and score.deaths(6) == 1 and score.assists(7) == 1 and score.assists(5) == 0 \
+		and score.kills(7) == 0 and score.last_weapon == "sword" and score.last_feed.contains("Pal") and score.last_feed.contains("Bud")
+	# A hit older than the window: no killer (a death all the same). No hits at all: the same.
+	score.landed(6, 7, 40.0, "rifle")
+	(score._recent[7] as Array)[0][1] = Time.get_ticks_msec() - int(score.KILL_WINDOW * 1000.0) - 100
+	score._died(7, "lava")
+	var stale: bool = score.deaths(7) == 1 and score.kills(6) == 0 and score.last_feed.contains("died") and score.last_feed.contains("lava")
+	score._died(me, "charger")
+	var alone: bool = score.deaths(me) == 1 and score.kills(5) == 1
+	# Your own hit on yourself isn't a kill; a hit from someone who left gives nobody the kill.
+	score.landed(6, 6, 90.0, "explosive")
+	score.landed(9, 6, 90.0, "rifle")
+	score._died(6, "explosive")
+	var no_credit: bool = score.kills(6) == 0 and score.deaths(6) == 2 and not score.table.has(9)
+	# The table: Pal is first; his story says whom, how often, with what.
+	var first: bool = score.ranked()[0] == 5
+	var story: String = score.details(5)
+	var told: bool = story.contains("1 kill,") and story.contains("Bud x1") and story.contains("sword x1")
+	var victim_story: bool = score.details(6).contains("Taken out by:  Pal x1")
+	_check("kills (host): the last player to hit within %d s gets the kill, others an assist; old or no hits = a death with no killer; no kill for hurting yourself or for someone gone" % int(score.KILL_WINDOW),
+		named and stale and alone and no_credit, [named, stale, alone, no_credit, score.table])
+	_check("kills: best first; each player's story says whom they took out, who took them out, with what", first and told and victim_story, [first, story])
+	var feed_shown: bool = score._feed.get_child_count() >= 3 and score.feed_lines >= 3
+	# The weapon named on a hit: what's in hand, or the hit's kind; an explosive says so.
+	var pl = root.get_tree().get_first_node_in_group("player")
+	var weapon_was: int = int(pl.gun.weapon)
+	var W = load("res://scripts/weapons/weapons.gd")
+	pl.gun.weapon = W.slot_of(&"rifle")
+	var C = load("res://scripts/combat/combat.gd")
+	var names_seen: Array = []
+	for kind: StringName in [&"hit", &"punch", &"slam", &"hook", &"parry"]:
+		C.striking = kind
+		names_seen.append(score.weapon_name())
+	C.striking = &"hit"
+	C.source = &"explosive"
+	names_seen.append(score.weapon_name())
+	C.source = &""
+	C.striking = &""
+	pl.gun.weapon = weapon_was
+	var weapons_ok: bool = names_seen == ["rifle", "punch", "slam", "hook punch", "parried shot", "explosive"]
+	_check("kills: the weapon is named (gun in hand, punch, slam, hook punch, parried shot, explosive), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
+	# Online, Tab opens on the scoreboard; Q / E (or a click) flips to the Codex. Offline: the Codex.
+	codex.set_open(true)
+	await _frames(2)
+	var board_first: bool = codex.page == codex.SCOREBOARD and codex._board.visible and not codex._body.visible and codex._board.row_count() == 4
+	codex.show_page(codex.CODEX)
+	var flips: bool = codex._body.visible and not codex._board.visible
+	codex.set_open(false)
+	# A friend's screen: the host's table is taken as it is.
+	net.state = net.State.JOINED
+	var t: Dictionary = score.table.duplicate(true)
+	score.reset()
+	score.take(1, ["table", t])
+	score.take(1, ["kill", 5, 6, "rifle", [7], ""])
+	var friend_ok: bool = score.kills(5) == 1 and score.deaths(6) == 2 and score.feed_lines >= 4
+	score.take(5, ["died", "x"])   # (only the host referees)
+	friend_ok = friend_ok and score.deaths(5) == 0
+	net.state = net.State.OFFLINE
+	codex.set_open(true)
+	await _frames(2)
+	var offline_codex: bool = codex.page == codex.CODEX and codex._body.visible and not codex._tabs.visible
+	codex.set_open(false)
+	net.names = names_was
+	score.reset()
+	_check("scoreboard: online Tab opens on it (everyone listed) and flips to the Codex; offline only the Codex; a friend takes the host's table, only the host referees",
+		board_first and flips and offline_codex and friend_ok, [board_first, flips, offline_codex, friend_ok])

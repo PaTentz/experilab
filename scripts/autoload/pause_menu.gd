@@ -187,6 +187,7 @@ func _restart() -> void:
 
 func _open_codex() -> void:
 	Codex.set_open(true)
+	Codex.show_page(Codex.CODEX)   # (the menu's button means the Codex itself, online too)
 
 
 func _open_lab() -> void:

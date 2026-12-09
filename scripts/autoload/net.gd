@@ -64,8 +64,9 @@ enum Msg {
 	LOOK_ASK,  # a copy -> the runner: send me every part made so far
 	PROP_HIT,  # -> the runner: [place, key, part id, kind, damage, where, extra, weapon]: your hit on one of its props
 	SKY,       # host -> everyone: [seed, event, event count]: the host's sky (Skies.sync_state), so everyone sees the same
-	HIT_TAKEN, # [shooter, victim, damage]: what your hit on a friend really did (their dodge or guard can take some); the host passes it on
+	HIT_TAKEN, # [shooter, victim, damage, weapon]: what your hit on a friend really did (their dodge or guard can take some); the host passes it on and keeps score (NetScore.landed)
 	PARTY,     # [what, ...]: party invites, answers, leaving; host -> everyone: who is in which party, pings (NetParty)
+	SCORE,     # [what, ...]: "died" (a player -> host); host -> everyone: "kill" (the feed), "table" (K / D / A) (NetScore)
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -92,6 +93,7 @@ var npcs := NetNpcs.new()   ## the NPC part of the wire (the consultant, the par
 var ask := NetAsk.new()         ## yes / no questions on screen (boss and party invites)
 var fights := NetFights.new()   ## boss doors, invites and fights together
 var party := NetParty.new()     ## parties, partners on screen, names under your crosshair
+var score := NetScore.new()     ## kills, deaths, assists (the host referees), the kill feed
 var down := NetDown.new()   ## going down and being brought back in a fight together
 var rope := NetRope.new()   ## your rope on friends, and theirs on you
 var peer_place := {}             ## host: where each player is now (their place)
@@ -131,6 +133,7 @@ func _ready() -> void:
 	add_child(ask)
 	add_child(fights)
 	add_child(party)
+	add_child(score)
 	add_child(down)
 	add_child(rope)
 	link = NetLink.new()
@@ -248,6 +251,7 @@ func leave(why := "") -> void:
 	_rules = [true, false, false]
 	party.reset()
 	ask.clear()
+	score.reset()
 	_sent_rules = []
 	_sent_sky = []
 	_shot_ends = PackedVector3Array()
@@ -307,6 +311,7 @@ func _on_peer_left(id: int) -> void:
 		npcs.friend_left(id)
 		fights.peer_left(id)
 		party.peer_left(id)
+		score.peer_left(id)
 		peer_place.erase(id)
 	tracks.forget(id)
 	if names.erase(id) and state == State.HOSTING:
@@ -373,6 +378,7 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.HIT_TAKEN:
 			if m.size() >= 4 and m[1] is int and m[2] is int and (m[3] is float or m[3] is int) and is_finite(float(m[3])):
 				if state == State.HOSTING and names.has(from):
+					score.landed(int(m[1]), from, float(m[3]), String(m[4]) if m.size() >= 5 and m[4] is String else "a hit")
 					if int(m[1]) == NetLink.HOST:
 						_show_hit_taken(from, float(m[3]))
 					elif names.has(int(m[1])):
@@ -433,6 +439,9 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.PARTY:
 			if m.size() >= 2 and m[1] is Array:
 				party.take(from, m[1])
+		Msg.SCORE:
+			if m.size() >= 2 and m[1] is Array:
+				score.take(from, m[1])
 		Msg.BOSS:
 			if from == authority() and not runs_here() and m.size() >= 7 and m[1] is int and int(m[1]) == place():
 				_take_boss(m)
@@ -636,6 +645,7 @@ func _process(delta: float) -> void:
 	_draw_remotes()
 	fights.tick()
 	party.tick(delta)
+	score.tick(delta)
 	down.tick()
 	rope.tick()
 	if runs_here():
@@ -775,17 +785,18 @@ func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: Stri
 		p.take_hit(minf(amount, 500.0), push_dir, "%s (%s)" % [String(names.get(shooter, "a friend")), what])
 		p.hurt.disconnect(count)
 		if got[0] > 0.0:
-			_tell_shooter(shooter, got[0])
+			_tell_shooter(shooter, got[0], what)
 	if launch != Vector3.ZERO and launch.is_finite() and p.health < hp:
 		p.launch(p.velocity * 0.3 + launch.limit_length(40.0))
 
 
 ## Your game took a friend's hit: tell their game how much really landed, so they see the number.
-func _tell_shooter(shooter: int, amount: float) -> void:
+func _tell_shooter(shooter: int, amount: float, what := "a hit") -> void:
 	if state == State.HOSTING:
+		score.landed(shooter, NetLink.HOST, amount, what)
 		link.send(shooter, [Msg.HIT_TAKEN, shooter, NetLink.HOST, amount])
 	elif state == State.JOINED:
-		link.send(NetLink.HOST, [Msg.HIT_TAKEN, shooter, my_id(), amount])
+		link.send(NetLink.HOST, [Msg.HIT_TAKEN, shooter, my_id(), amount, what])
 
 
 ## Your hit on a friend landed this hard: the number pops on them, like on an enemy.
@@ -1451,7 +1462,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d hit_numbers=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d partners=%d party_invites=%d party_joins=%d party_taken=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, hit_numbers, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, party.partners().size(), party.invites_seen, party.joins, party.taken_in_party, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d hit_numbers=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d partners=%d party_invites=%d party_joins=%d party_taken=%d kills=%d deaths=%d assists=%d feed=%d kill_weapon=%s boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, hit_numbers, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, party.partners().size(), party.invites_seen, party.joins, party.taken_in_party, score.kills(my_id()), score.deaths(my_id()), score.assists(my_id()), score.feed_lines, score.last_weapon.replace(" ", "_"), boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, _shown(scene)]
 
 
 ## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).

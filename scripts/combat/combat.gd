@@ -114,6 +114,8 @@ static func live_zones() -> Array:
 
 
 static var slamming := false   ## a ground slam is landing on what's being hit right now (strike &"slam")
+static var striking := &""     ## the kind of hit landing right now (strike's kind; a slam: &"slam"), "" between hits
+static var source := &""       ## what is hitting when it isn't what you hold (an item sets it: &"explosive"), "" otherwise
 
 
 ## Every weapon hits through here: kind is &"hit" (a shot), &"punch" (a punch or a cut),
@@ -130,12 +132,16 @@ static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extr
 		var r := strike(t, &"hit", amount, at, extra)
 		slamming = false
 		return r
-	if kind == &"hook":
-		if t.has_method("take_hook_punch"):
-			return t.call("take_hook_punch", amount, at)
-		kind = &"punch"
-	if kind == &"punch" and t.has_method("take_punch"):
-		return t.call("take_punch", amount, at)
-	if kind == &"parry" and t.has_method("take_parry_hit"):
-		return t.call("take_parry_hit", amount, at, extra)
-	return t.call("take_hit", amount, at)
+	var was := striking
+	striking = &"slam" if slamming else kind
+	var r: HitResult
+	if kind == &"hook" and t.has_method("take_hook_punch"):
+		r = t.call("take_hook_punch", amount, at)
+	elif (kind == &"punch" or kind == &"hook") and t.has_method("take_punch"):
+		r = t.call("take_punch", amount, at)
+	elif kind == &"parry" and t.has_method("take_parry_hit"):
+		r = t.call("take_parry_hit", amount, at, extra)
+	else:
+		r = t.call("take_hit", amount, at)
+	striking = was
+	return r

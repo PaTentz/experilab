@@ -2,7 +2,7 @@
 # Online check: two real games on this PC (headless, real time), one hosting, one joining
 # over 127.0.0.1. ~4 minutes. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
-#   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back
+#   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back; kills, deaths and the kill feed (with the weapon) reach both
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
 #   rope       the host's hook catches the joiner: pulls them in, they break free once, then get flung
@@ -96,6 +96,9 @@ h=$(net host); j=$(net joiner)
 echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE " taken=[1-9]" && echo "$h" | grep -qE "hit_numbers=[1-9]" \
 	&& echo "$j" | grep -qE "shown=[1-9]" && echo "$j" | grep -qE " taken=[1-9]" && echo "$j" | grep -qE "hit_numbers=[1-9]"
 check "both shoot each other: each sees the other's shots, takes their hits and sees damage numbers on the other (friendly fire on)" $? "host: $h | joiner: $j"
+score() { echo "$1" | grep -qE " kills=[1-9][0-9]* deaths=[1-9][0-9]* assists=[0-9]+ feed=([2-9]|[1-9][0-9]+) kill_weapon=rifle "; }
+score "$h" && score "$j"
+check "the duel's kills: the host names the killer; the joiner's own K / D come from the host's table; both get the kill feed, with the weapon (rifle)" $? "host: $h | joiner: $j"
 
 # party (`bash tests/run_net.sh party` runs just it)
 party() {

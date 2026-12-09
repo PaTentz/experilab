@@ -367,7 +367,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 		return r
 	r.damage = amount
 	var from := at - (Players.local().global_position if Players.local() != null else at)
-	Net.hit_friend(peer_id, amount, from, "friendly fire")
+	Net.hit_friend(peer_id, amount, from, NetScore.weapon_name())
 	return r
 
 

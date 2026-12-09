@@ -443,6 +443,7 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 	if health <= 0.0:
 		died.emit()
 		if respawn_on_death:
+			Net.score.died_here(source)   # (online: the host names who took you out, if a player did)
 			respawn()
 
 

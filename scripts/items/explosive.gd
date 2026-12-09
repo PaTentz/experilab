@@ -134,7 +134,9 @@ func blast(at: Vector3, power: float, batted: bool) -> int:
 		if d > r:
 			continue
 		var dmg := damage * power * lerpf(1.0, edge_damage, d / r)
+		Combat.source = &"explosive"   # (a player it hits is told what got them)
 		var result := Combat.strike(t, &"hit", dmg, Combat.closest_point(t, at))
+		Combat.source = &""
 		hits += 1
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)
