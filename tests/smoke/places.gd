@@ -1429,10 +1429,11 @@ func _arcade_checks() -> void:
 	w.earn(7)   # (a kill online pays you while you play: the machine mustn't overwrite it)
 	await _press(KEY_SPACE)
 	spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900)
+	var drawing: bool = cab.viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS   # (a frozen screen with the game running under it: the bug a friend build shipped with)
 	var books: bool = w.coins == before - cab.wallet.lost + cab.wallet.won + 7 and cab.wallet.lost >= 2
-	_check("arcade: a spin's bet leaves your wallet and wins come back (coins earned meanwhile are kept); Esc and F1 don't reach the pause menu or the Lab",
-		spun and books and not root.get_node("Pause").is_open and not root.get_node("Lab").is_open,
-		[spun, before, w.coins, cab.wallet.lost, cab.wallet.won])
+	_check("arcade: a spin's bet leaves your wallet and wins come back (coins earned meanwhile are kept), the screen draws every frame; Esc and F1 don't reach the pause menu or the Lab",
+		spun and books and drawing and not root.get_node("Pause").is_open and not root.get_node("Lab").is_open,
+		[spun, drawing, before, w.coins, cab.wallet.lost, cab.wallet.won])
 	await _press(KEY_F1)   # (the game's help, not the Lab)
 	var lab_shut: bool = not root.get_node("Lab").is_open and g.get("_help").visible
 	await _press(KEY_ESCAPE)   # closes the help

@@ -206,7 +206,7 @@ func _load_game(look_only: bool) -> void:
 		game.connect("closed", _on_closed)
 	if look_only:
 		_idle_show.call_deferred()
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if playing else SubViewport.UPDATE_ONCE   # (while you play it draws every frame; idle, _process decides)
 
 
 ## A machine nobody plays looks like a real one: nobody's coins in it (its "no money" notice
@@ -238,6 +238,8 @@ func _process(_delta: float) -> void:
 		_load_game(true)
 	var me := Players.local()
 	var d := global_position.distance_to(me.global_position) if me != null else INF
+	if playing:   # (one rule while you play: the screen draws every frame)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if not playing and is_instance_valid(game):
 		var near := d < live_distance
 		game.process_mode = Node.PROCESS_MODE_ALWAYS if near else Node.PROCESS_MODE_DISABLED
