@@ -479,12 +479,12 @@ func stop(sound: String) -> void:
 			p.stop()
 
 
-func _on_hit(r: Object) -> void:
-	if r.get("killed"):
+func _on_hit(r: HitResult) -> void:
+	if r.killed:
 		play("kill")
-	elif r.get("armored"):
+	elif r.armored:
 		play("armor")
-	elif r.get("crit"):
+	elif r.crit:
 		play("crit")
 	else:
 		play("hit")

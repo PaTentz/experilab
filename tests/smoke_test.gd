@@ -1313,7 +1313,7 @@ func _spindl_checks() -> void:
 	var p0: Vector3 = boss.global_position
 	player.invulnerable = false
 	player.health = player.max_health
-	var zones_off := Combat.live_zones().is_empty() and not Combat.zones_on
+	var zones_off: bool = _combat().live_zones().is_empty() and not _combat().zones_on
 	lab.viz.show_attack_zones = true
 	lab.viz.attack_timeline = true
 	_put(player, p0 + Vector3(0, 0, 6))
@@ -1323,7 +1323,7 @@ func _spindl_checks() -> void:
 	for i in 160:
 		await physics_frame
 		hurt = hurt or player.health < player.max_health
-		zone_seen = zone_seen or Combat._zones.any(func(z: Dictionary) -> bool: return z["k"] == "cyl")
+		zone_seen = zone_seen or _combat()._zones.any(func(z: Dictionary) -> bool: return z["k"] == "cyl")
 	_check("spindl ricochet moves and hits", hurt and boss.global_position.distance_to(p0) > 3.0, player.health)
 	var kinds := {}
 	var labels := []
@@ -1336,7 +1336,7 @@ func _spindl_checks() -> void:
 		zones_off and zone_seen and kinds.has(&"windup") and kinds.has(&"hit") and labels.has("ricochet") and marks.has(&"hurt"), [kinds.keys(), labels, marks])
 	lab.viz.show_attack_zones = false
 	lab.viz.attack_timeline = false
-	var zones_now_off: bool = not Combat.zones_on and lab.viz.timeline.is_empty()
+	var zones_now_off: bool = not _combat().zones_on and lab.viz.timeline.is_empty()
 	# F3 slow-mo: does nothing until turned on in the Lab, then toggles; turning it off resets the speed.
 	var fx = root.get_node("Fx")
 	fx.toggle_key_slowmo()
@@ -2617,6 +2617,56 @@ func _name_lookup_checks() -> void:
 	var caught := _bad_name_lookups(["res://planted.gd"], planted)
 	_check("names: every by-name lookup on the player/gun names something real (checker catches a moved field)",
 		bad.is_empty() and caught.size() == 1 and looked > 20, [bad, caught, looked])
+	# Everything else in the game code: lookups on things of many kinds (a hit handed to
+	# whatever got hit, "interact", the online hooks) must still name something that some
+	# script or the engine really has, so a rename on one side can't go quiet.
+	var game: Array = files.filter(func(f: String) -> bool: return f.begins_with("res://scripts/"))
+	var known := _known_names(game, texts)
+	var loose := _unknown_lookups(game, texts, known)
+	var planted2 := {"res://planted.gd": "\tt.call(\"take_hitt\", 5.0)\n\tif n.has_method(\"net_spawnn\"):\n\tvar k = d.get(\"nothing_like_it\", 0)\n\tadd.call(\"brute\")\n\tt.call(\"take_hit\", 5.0)\n"}
+	var caught2 := _unknown_lookups(["res://planted.gd"], planted2, known)
+	_check("names: every other by-name lookup in the game names something real (checker catches a renamed hit/hook)",
+		loose.is_empty() and caught2.size() == 2, [loose, caught2])
+
+
+## Receivers that aren't objects: lambdas (x.call("arg") passes "arg") and Dictionaries read
+## without a default (d.get("key")). A new one of those goes here.
+const NOT_LOOKUPS := ["add", "both", "bf", "spec", "data", "target", "info", "l", "f", "m", "e2", "_engine_settings", "_overrides", "Engine"]
+
+
+## Every name the game's scripts declare (func, var, signal, const, enum values aside) plus
+## every engine class member.
+func _known_names(files: Array, texts: Dictionary) -> Dictionary:
+	var out := {}
+	var decl := RegEx.create_from_string(r'\b(?:func|var|signal|const)\s+(\w+)')
+	for f in files:
+		for m in decl.search_all(texts[f]):
+			out[m.get_string(1)] = true
+	for c in ClassDB.get_class_list():
+		for p in ClassDB.class_get_property_list(c, true):
+			out[p.name] = true
+		for mm in ClassDB.class_get_method_list(c, true):
+			out[mm.name] = true
+		for s in ClassDB.class_get_signal_list(c, true):
+			out[s.name] = true
+	return out
+
+
+func _unknown_lookups(files: Array, texts: Dictionary, known: Dictionary) -> Array:
+	var use := RegEx.create_from_string(r'(?<![\w.])(\w+|\))\.(get|set|call|call_deferred|has_method)\("(\w+)"\s*([,)])')
+	var bad: Array = []
+	for f in files:
+		var lines: PackedStringArray = texts[f].split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("#"):
+				continue
+			for m in use.search_all(lines[i]):
+				var how := m.get_string(2)
+				if NOT_LOOKUPS.has(m.get_string(1)) or (how == "get" and m.get_string(4) == ","):
+					continue   # a lambda, or a Dictionary read with a default
+				if not known.has(m.get_string(3)):
+					bad.append("%s:%d %s.%s(\"%s\")" % [f.get_file(), i + 1, m.get_string(1), how, m.get_string(3)])
+	return bad
 
 
 # The shared small-enemy list (Foes / FoeDef): every kind keeps the same contract, so the
@@ -2953,8 +3003,11 @@ func _foe_trial_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab.set_value("Lab", "play_mode", 6)   # an old save still set to CIRCUIT (removed): opens VERTIGO
 	await _frames(12)
-	_check("modes: an old save set to a removed hub (CIRCUIT, 6) opens VERTIGO", get_first_node_in_group("run").mode == 7 \
-		and current_scene.get_node_or_null("Vertigo") != null, get_first_node_in_group("run").mode)
+	var first_scene := current_scene
+	await _frames(30)   # it stays: the save now says VERTIGO, so the Lab doesn't restart it again
+	_check("modes: an old save set to a removed hub (CIRCUIT, 6) opens VERTIGO once and the save is fixed", get_first_node_in_group("run").mode == 7 \
+		and current_scene.get_node_or_null("Vertigo") != null and current_scene == first_scene and lab.effective_play_mode() == 7,
+		[get_first_node_in_group("run").mode, current_scene == first_scene, lab.effective_play_mode()])
 	lab.set_value("Encounters", "enabled", false)
 	await _frames(3)
 	var player = get_first_node_in_group("player")
@@ -4220,7 +4273,7 @@ func _duelist_checks() -> void:
 		if was_hooked and not g.is_pulling():
 			break
 	Input.action_release("move_forward")
-	var gap: float = Combat.surface_distance(boss, player.camera.global_position)
+	var gap: float = _combat().surface_distance(boss, player.camera.global_position)
 	_check("hook to PIQUE: arrive braked, in punch range", fired and was_hooked and gap < player.melee.reach \
 		and player.velocity.length() < 12.0, [fired, was_hooked, gap, player.velocity.length()])
 	var hp3: float = boss.health.health
@@ -5373,7 +5426,7 @@ func _threat_checks() -> void:
 	r.set_physics_process(false)   # a still target
 	r.health.health = 100000.0
 	_put(player, o + Vector3(-8, 0.05, 8))
-	_aim_at(player, Combat.center(r))
+	_aim_at(player, _combat().center(r))
 	await _frames(8)
 	var early: int = reader.read(r)
 	await _frames(20)
@@ -5383,7 +5436,7 @@ func _threat_checks() -> void:
 	var away: int = reader.read(r)
 	_check("reading: a held aim counts, a quick one doesn't, looking away ends it", (early & player.threat.AIM) == 0 \
 		and (held & player.threat.AIM) != 0 and away == 0, [early, held, away])
-	_aim_at(player, Combat.center(r))
+	_aim_at(player, _combat().center(r))
 	gun.set_physics_process(false)   # hold a charge without the mouse
 	gun.charging = true
 	await _frames(2)
@@ -5410,7 +5463,7 @@ func _threat_checks() -> void:
 	var hopped := false
 	var was: Vector3 = h.global_position
 	for i in 60:
-		_aim_at(player, Combat.center(h))
+		_aim_at(player, _combat().center(h))
 		await physics_frame
 		if h.sense.reacts > 0:
 			hopped = h.state == h.S.DODGE
@@ -5421,7 +5474,7 @@ func _threat_checks() -> void:
 	for i in 90:
 		if h.state == h.S.CIRCLE:
 			h._t = 99.0
-		_aim_at(player, Combat.center(h))
+		_aim_at(player, _combat().center(h))
 		await physics_frame
 	_check("reading: a hunter hops out of a held aim, then cools down", hopped and moved > 1.0 and h.sense.reacts == 1 \
 		and h.sense.last_kind == player.threat.AIM, [hopped, moved, h.sense.reacts])
@@ -5432,7 +5485,7 @@ func _threat_checks() -> void:
 	h.state = h.S.CIRCLE
 	lab.set_value("Reading you", "enabled", false)
 	for i in 30:
-		_aim_at(player, Combat.center(h))
+		_aim_at(player, _combat().center(h))
 		await physics_frame
 	_check("reading: off = no enemy reads you", reader.read(h) == 0 and h.sense.reacts == 1, [reader.read(h), h.sense.reacts])
 	lab.set_value("Reading you", "enabled", null)
@@ -5452,7 +5505,7 @@ func _threat_checks() -> void:
 	gun.charging = true
 	var swerved := false
 	for i in 30:
-		_aim_at(player, Combat.center(w))
+		_aim_at(player, _combat().center(w))
 		await physics_frame
 		if w.sense.reacts > 0:
 			swerved = Vector2(w.velocity.x, w.velocity.z).length() > 5.0
@@ -8373,3 +8426,9 @@ func _friend_gap_checks() -> void:
 	af[0].queue_free()
 	a.active = false
 	await _frames(2)
+
+
+## The Combat helpers, loaded by path: combat.gd reads the Run, which uses autoloads, so
+## naming Combat here would break this script's compile (it compiles before the autoloads).
+func _combat():
+	return load("res://scripts/combat/combat.gd")

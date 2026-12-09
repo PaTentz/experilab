@@ -188,9 +188,9 @@ func _net_launch() -> void:
 					return
 				if (args.has("--net-lead") or Net.is_host() and not args.has("--net-follow")) and Modes.is_hub(run.mode) and Net.fights.fight.is_empty() \
 						and tree.get_nodes_in_group("remote_players").any(func(r: Node) -> bool: return (r as Node3D).visible):
-					for d: Node in tree.get_nodes_in_group("portals"):
-						if int(d.get("target_mode")) == boss_mode:
-							d.emit_signal("entered_door", boss_mode)
+					for d: Portal in tree.get_nodes_in_group("portals"):
+						if d.target_mode == boss_mode:
+							d.entered_door.emit(boss_mode)
 							break
 				me.health = me.max_health   # (bots stand still: they mustn't die before the win; hits still count)
 				var b := run.boss

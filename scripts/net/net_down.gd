@@ -109,8 +109,8 @@ func tick() -> void:
 			revives += 1
 			get_up(p)
 		elif friends_up().is_empty():   # everyone's down: lost, for all of you
-			var run := get_tree().get_first_node_in_group("run")
-			if run != null and run.has_method("lose_together") and bool(run.call("lose_together")):
+			var run := get_tree().get_first_node_in_group("run") as Run
+			if run != null and run.lose_together():
 				lost_together += 1
 	var seen := {}
 	for r: RemotePlayer in here:

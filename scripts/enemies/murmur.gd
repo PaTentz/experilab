@@ -891,9 +891,9 @@ func _check_phase() -> void:
 
 func _on_phase2() -> void:
 	pop_word("FASTER", Color(1.0, 0.3, 0.4))
-	var arena := get_tree().get_first_node_in_group("murmur_arena")
+	var arena := get_tree().get_first_node_in_group("murmur_arena") as RoostArena
 	if arena != null:
-		arena.call("drop", "outer", 2.0)
+		arena.drop("outer", 2.0)
 
 
 func _enter_phase3() -> void:
@@ -901,10 +901,10 @@ func _enter_phase3() -> void:
 	Fx.shake(0.8)
 	Fx.kill_burst(global_position + Vector3.UP * core_y(), CORE_COLOR)
 	pop_word("ALL OF US", CORE_COLOR)
-	var arena := get_tree().get_first_node_in_group("murmur_arena")
+	var arena := get_tree().get_first_node_in_group("murmur_arena") as RoostArena
 	if arena != null:
 		for i in [0, 2, 4, 6]:
-			arena.call("drop", "mid%d" % i, 2.0)
+			arena.drop("mid%d" % i, 2.0)
 	if stance != &"swarm":
 		_spawn_escorts()
 	phase_changed.emit(3)

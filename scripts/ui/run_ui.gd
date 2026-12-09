@@ -360,13 +360,13 @@ const TIMELINE_COLORS := {
 ## Lab "attack timeline": the boss's last few seconds, now at the right edge.
 func _draw_timeline(font: Font, r: Rect2) -> void:
 	var viz := Lab.viz
-	if viz == null or not bool(viz.get("attack_timeline")):
+	if viz == null or not viz.attack_timeline:
 		return
-	var span := maxf(float(viz.get("timeline_seconds")), 0.5)
-	var now := float(viz.get("timeline_clock"))
+	var span := maxf(viz.timeline_seconds, 0.5)
+	var now := viz.timeline_clock
 	var x_of := func(t: float) -> float: return r.end.x - clampf((now - t) / span, 0.0, 1.0) * r.size.x
 	draw_rect(r.grow(2.0), Color(0, 0, 0, 0.55))
-	for s: Array in viz.get("timeline"):
+	for s: Array in viz.timeline:
 		var x0: float = x_of.call(s[1])
 		var x1: float = x_of.call(s[2])
 		if x1 - x0 > 0.0:
@@ -374,7 +374,7 @@ func _draw_timeline(font: Font, r: Rect2) -> void:
 		if String(s[3]) != "" and x0 > r.position.x:
 			draw_line(Vector2(x0, r.position.y - 3.0), Vector2(x0, r.end.y + 3.0), Color(1, 1, 1, 0.8), 1.0)
 			_text(font, Vector2(x0 + 2.0, r.end.y + 15.0), String(s[3]), 12, Color(1, 1, 1, 0.8))
-	for m: Array in viz.get("timeline_marks"):
+	for m: Array in viz.timeline_marks:
 		var x: float = x_of.call(m[0])
 		var hurt: bool = m[1] == &"hurt"
 		draw_line(Vector2(x, r.position.y - 6.0), Vector2(x, r.end.y + 6.0), Color(1, 1, 1) if hurt else Color(0.3, 1.0, 0.45), 3.0)

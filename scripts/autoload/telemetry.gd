@@ -44,7 +44,7 @@ var _spawned_prev := 0
 var _new := []             ## scenes seen for the first time this frame
 var _new_prev := []
 var _seen_scenes := {}
-var errors: Logger           ## catches errors/warnings while recording (see error_log.gd)
+var errors: ErrorLog           ## catches errors/warnings while recording (see error_log.gd)
 
 
 func _ready() -> void:
@@ -214,7 +214,7 @@ func _bind() -> void:
 	_run = get_tree().get_first_node_in_group("run") as Run
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
 		"mode": Modes.key_of(Lab.scene_mode),
-		"arena": String(_run.get("arena")).to_lower() if _run != null else "?"})
+		"arena": _run.arena.to_lower() if _run != null else "?"})
 
 	_player.hurt.connect(func(amount: float) -> void:
 		_count("hurt_" + String(_player.last_hurt_source), amount)
@@ -240,7 +240,7 @@ func _bind() -> void:
 	if hook != null:
 		hook.attached.connect(func(d: float) -> void: _count("grapples"); log_event("grapple", {"dist": snappedf(d, 0.1)}))
 	_player.slammed.connect(func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
-	_player.hit_confirmed.connect(func(r: Object) -> void: _count("other_hits"); _count("other_dmg", float(r.get("damage"))))
+	_player.hit_confirmed.connect(func(r: HitResult) -> void: _count("other_hits"); _count("other_dmg", r.damage))
 	var gun: Gun = _player.gun
 	if gun != null:
 		gun.fired.connect(func() -> void:
@@ -248,15 +248,15 @@ func _bind() -> void:
 			var b := _burst_for(int(gun.weapon))
 			b["shots"] += 1
 			b["t"] = _now())
-		gun.hit_confirmed.connect(func(r: Object) -> void:
+		gun.hit_confirmed.connect(func(r: HitResult) -> void:
 			var b := _burst_for(int(gun.weapon))
 			b["hits"] += 1
-			b["dmg"] += float(r.get("damage"))
-			if r.get("killed"):
+			b["dmg"] += r.damage
+			if r.killed:
 				b["kills"] += 1
 			_count("gun_hits")
-			_count("gun_dmg", float(r.get("damage")))
-			if r.get("crit"):
+			_count("gun_dmg", r.damage)
+			if r.crit:
 				_count("gun_crits"))
 		gun.swapped.connect(func(w: int) -> void:
 			_flush_burst()
@@ -425,7 +425,7 @@ func _open() -> void:
 func _close() -> void:
 	if _file != null and errors != null:
 		_write_errors()
-		var c: Dictionary = errors.call("counts")
+		var c: Dictionary = errors.counts()
 		if not c.is_empty():
 			log_event("error_counts", {"counts": c})
 	if _file != null:
@@ -572,5 +572,5 @@ func _build_note() -> void:
 func _write_errors() -> void:
 	if errors == null:
 		return
-	for e: Dictionary in errors.call("drain"):
+	for e: Dictionary in errors.drain():
 		log_event("error", e)

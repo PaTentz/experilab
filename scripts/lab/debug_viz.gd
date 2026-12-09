@@ -214,7 +214,7 @@ func _record_timeline(delta: float) -> void:
 		if attack != &"" and attack != &"stunned":
 			label = String(attack)
 	var kind := &"rest"
-	if bool(boss.get("stunned")) or state == &"staggered":
+	if boss.stunned or state == &"staggered":
 		kind = &"open"
 	elif danger:
 		kind = &"hit"

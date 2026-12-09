@@ -337,7 +337,7 @@ func _refresh_loadout() -> void:
 	var thr := "none yet"
 	var items := "none"
 	if player != null:
-		var belts: Items = player.get("items")
+		var belts: Items = player.items
 		if belts != null:
 			if not belts.belt(Item.THROW).is_empty():
 				thr = " → ".join(belts.belt(Item.THROW).map(func(it: Item) -> String: return it.title))

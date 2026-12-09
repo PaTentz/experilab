@@ -7,7 +7,7 @@ extends AnimatableBody3D
 ## While you ride it, a rope hooked to it holds you on (a tow: you don't drop off the rope
 ## for standing on the deck), which is how you ride out its shake-off.
 
-var boss: Node   ## the Argosy
+var boss: Argosy
 
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func take_parry_hit(amount: float, at: Vector3, _cracks := 1) -> HitResult:
 ## The grapple asks: is this rope a tow (no zip in, no letting go for standing on the floor)?
 ## Only while you ride: then it's you holding on. Boarding from a rock is a normal hook.
 func tows() -> bool:
-	return boss != null and is_instance_valid(boss) and bool(boss.get("riding")) and not boss.health.is_dead
+	return boss != null and is_instance_valid(boss) and boss.riding and not boss.health.is_dead
 
 
 func holds_rope() -> bool:

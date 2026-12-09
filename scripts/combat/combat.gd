@@ -33,8 +33,8 @@ static func center(enemy: Node) -> Vector3:
 
 
 static func is_alive(enemy: Node) -> bool:
-	var h: Node = enemy.get_node_or_null("HealthComponent")
-	return h == null or not h.get("is_dead")
+	var h := enemy.get_node_or_null("HealthComponent") as HealthComponent
+	return h == null or not h.is_dead
 
 
 ## Can your hit land on it right now? Alive, and not during the run's 3-2-1 countdown.
@@ -42,8 +42,8 @@ static func is_alive(enemy: Node) -> bool:
 static func can_hurt(enemy: Node) -> bool:
 	if not is_alive(enemy):
 		return false
-	var run := enemy.get_tree().get_first_node_in_group("run") if enemy.is_inside_tree() else null
-	return run == null or not run.call("in_countdown")
+	var run := enemy.get_tree().get_first_node_in_group("run") as Run if enemy.is_inside_tree() else null
+	return run == null or not run.in_countdown()
 
 
 ## Closest point on the enemy's body to a point (for punches, explosions).

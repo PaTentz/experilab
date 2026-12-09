@@ -674,17 +674,17 @@ func _draw_indicators() -> void:
 	var cam: Camera3D = player.camera
 	var c := size * 0.5
 	if boss_arrow:
-		var boss := get_tree().get_first_node_in_group("boss") as Node3D
-		if boss != null and boss.visible and not bool(boss.get_node("HealthComponent").get("is_dead")):
+		var boss := get_tree().get_first_node_in_group("boss") as BossBase
+		if boss != null and boss.visible and not boss.health.is_dead:
 			var at := boss.global_position + Vector3.UP * 2.5
 			var edge: Variant = _edge_point(cam, at, 54.0)
 			if edge != null:
-				var attacking := String(boss.get("current_attack")) not in ["", "stunned"]
+				var attacking := String(boss.current_attack) not in ["", "stunned"]
 				var col := Color(1.0, 0.25, 0.3) if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else Color(0.75, 0.5, 1.0)
-				if bool(boss.get("stunned")):
+				if boss.stunned:
 					col = Color(1.0, 0.85, 0.15)
 				_arrow(edge[0], edge[1], 22.0, col)
-				var label := "%s %dm" % [String(boss.get("boss_name")), int(boss.global_position.distance_to(player.global_position))]
+				var label := "%s %dm" % [boss.boss_name, int(boss.global_position.distance_to(player.global_position))]
 				var font := get_theme_default_font()
 				var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 				# Label under the arrow (above it on the bottom edge), kept on screen and clear of the threat chevrons.
@@ -696,11 +696,11 @@ func _draw_indicators() -> void:
 	if threat_arrows:
 		var me := player.global_position + Vector3.UP * 0.9
 		var shown := 0
-		for p: Node in get_tree().get_nodes_in_group("projectiles"):
-			if shown >= 8 or bool(p.get("is_parried")):
+		for p: Projectile in get_tree().get_nodes_in_group("projectiles"):
+			if shown >= 8 or p.is_parried:
 				continue
-			var pos := (p as Node3D).global_position
-			var vel: Vector3 = p.get("velocity")
+			var pos := p.global_position
+			var vel: Vector3 = p.velocity
 			var to_me := me - pos
 			var closing := vel.dot(to_me.normalized())
 			if closing <= 0.5:

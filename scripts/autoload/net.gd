@@ -800,7 +800,7 @@ func _send_boss() -> void:
 	if not fights.in_fight():
 		return
 	var b := get_tree().get_first_node_in_group("boss") as BossBase
-	var run := get_tree().get_first_node_in_group("run")
+	var run := get_tree().get_first_node_in_group("run") as Run
 	if b == null or b.net_copy or run == null:
 		return
 	var lk := b.look
@@ -817,7 +817,7 @@ func _send_boss() -> void:
 	if now < _next_boss:
 		return
 	_next_boss = now + int(1000.0 / BOSS_RATE)
-	send_all([Msg.BOSS, place(), NetTracks.now(), int(run.get("state")), float(run.get("warmup_left")), float(run.get("time")), b.net_state(),
+	send_all([Msg.BOSS, place(), NetTracks.now(), int(run.state), run.warmup_left, run.time, b.net_state(),
 		lk.pack() if lk != null else PackedFloat32Array(), lk.pack_props() if lk != null else []], false)
 
 

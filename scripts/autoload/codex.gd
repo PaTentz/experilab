@@ -88,8 +88,8 @@ func current_text() -> String:
 
 
 func _current_boss() -> String:
-	var b := get_tree().get_first_node_in_group("boss") if is_inside_tree() else null
-	return String(b.get("boss_name")) if b != null else ""
+	var b := get_tree().get_first_node_in_group("boss") as BossBase if is_inside_tree() else null
+	return b.boss_name if b != null else ""
 
 
 func _show(title: String) -> void:

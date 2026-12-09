@@ -217,9 +217,9 @@ func _pulled(id: int, mode: int, door: String, hub: int, lead: int, roster: Arra
 	Progress.trip_mode = mode   # in through the same door: out of it again afterwards
 	Progress.trip_from = hub
 	Progress.return_to = door
-	var run := get_tree().get_first_node_in_group("run")
-	if run != null and run.has_method("_go_mode"):
-		run.call("_go_mode", mode)
+	var run := get_tree().get_first_node_in_group("run") as Run
+	if run != null:
+		run.go_mode(mode)
 
 
 ## The leader left (or their game closed): the fight is over for everyone in it.
@@ -229,11 +229,11 @@ func _fight_over() -> void:
 	if was.is_empty() or Lab.scene_mode != int(was.mode):
 		return
 	Net.last_message = "The fight ended: %s left it." % String(Net.names.get(int(was.leader), "the leader"))
-	var run := get_tree().get_first_node_in_group("run")
-	if run != null and run.has_method("back_to_hub"):
+	var run := get_tree().get_first_node_in_group("run") as Run
+	if run != null:
 		get_tree().create_timer(1.5).timeout.connect(func() -> void:
 			if is_instance_valid(run) and run.is_inside_tree():
-				run.call("back_to_hub"))
+				run.back_to_hub())
 
 
 # ---------------------------------------------------------------- each frame

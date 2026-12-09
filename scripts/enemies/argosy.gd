@@ -1411,7 +1411,7 @@ func _on_died(_crit: bool) -> void:
 		Fx.kill_burst((_vents[k]["core"] as Node3D).global_position, HEART_COLOR)
 	_dead_t = 0.0
 	for r in get_tree().get_nodes_in_group("argosy_remoras"):
-		r.call("die")
+		(r as ArgosyRemora).die()
 	defeated.emit()
 
 

@@ -57,6 +57,8 @@ func _ready() -> void:
 	if not Modes.has(mode):   # an id this build doesn't know (old save): a removed hub (CIRCUIT) -> VERTIGO, else the tutorial
 		mode = Mode.VERTIGO if Modes.RETIRED.has(int(mode)) else Mode.BONK
 	Lab.scene_mode = mode
+	if Lab.effective_play_mode() != mode:   # save the fix, or the Lab (still holding the old id) restarts the scene again
+		Lab.choose_mode(mode)
 	var arenas := Lab.effective_boss_arenas()
 	Lab.scene_arenas = int(arenas) if _has_own_arena(mode) else -1   # -1: the switch changes nothing here
 	if Progress.trip_mode >= 0 and Progress.trip_mode != mode:
@@ -380,7 +382,7 @@ func _on_door(target: int, door: Node) -> void:
 		Progress.trip_mode = target
 		Progress.trip_from = mode
 		Progress.return_to = door.name
-		_go_mode(target)
+		go_mode(target)
 	else:
 		back_to_hub()
 
@@ -389,7 +391,7 @@ func _on_door(target: int, door: Node) -> void:
 ## reloads (VERTIGO if that's unknown).
 func back_to_hub() -> void:
 	Progress.trip_mode = -1
-	_go_mode(hub_of_trip())
+	go_mode(hub_of_trip())
 
 
 ## The hub this trip started from.
@@ -397,7 +399,7 @@ func hub_of_trip() -> int:
 	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Mode.VERTIGO
 
 
-func _go_mode(m: int) -> void:
+func go_mode(m: int) -> void:
 	Fx.clear()
 	Lab.choose_mode(m)   # a different mode: the Lab restarts the scene into it
 	if Lab.scene_mode == m:
@@ -406,12 +408,12 @@ func _go_mode(m: int) -> void:
 
 ## The way back on a door trip: a door just behind where you start.
 func _add_return_door() -> void:
-	var door: Area3D = load("res://scripts/levels/portal.gd").new()
+	var door := Portal.new()
 	door.name = "DoorBack"
-	door.set("target_mode", hub_of_trip())
-	door.set("title", "back to " + Modes.key_of(hub_of_trip()))
-	door.set("color", Color(0.4, 0.95, 1.0))
-	door.set("exit_distance", 3.5)
+	door.target_mode = hub_of_trip()
+	door.title = "back to " + Modes.key_of(hub_of_trip())
+	door.color = Color(0.4, 0.95, 1.0)
+	door.exit_distance = 3.5
 	get_parent().add_child(door)
 	var at := player.global_position if player != null else Vector3(0, 0, 34)
 	door.global_position = Vector3(at.x, 0.0, at.z) + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)

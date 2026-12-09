@@ -1,3 +1,4 @@
+class_name RoostArena
 extends Greybox
 ## MURMUR's arena, THE ROOST: a round silo over lava. A floor of 4 m tiles over a lava pit
 ## 7 m down, a tall wall you can wallrun, a lip round the wall at 7 m and short ledges at

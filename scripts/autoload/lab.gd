@@ -82,7 +82,7 @@ var _use_files := true
 var _player: Player
 var _engine_settings: RefCounted
 ## Debug Draw 3D overlays ("Debug" tab, `viz` console command).
-var viz: Node
+var viz: DebugViz   ## (the preloaded script above is its type)
 var _console_open := false
 ## name -> { "objects": Array, "props": Array[Dictionary] (property infos, groups included) }
 var _sections := {}
@@ -305,8 +305,8 @@ func _bind_scene() -> void:
 	_add_section("Lab", [self])
 
 	# Attack practice is a list of this boss's attacks: a pick for another boss means nothing here.
-	var boss := get_tree().get_first_node_in_group("boss")
-	var boss_name := String(boss.get("boss_name")) if boss != null else ""
+	var boss := get_tree().get_first_node_in_group("boss") as BossBase
+	var boss_name := boss.boss_name if boss != null else ""
 	if _practice_boss != "" and boss_name != _practice_boss and (_overrides.get("Boss", {}) as Dictionary).has("practice_attack"):
 		_overrides["Boss"].erase("practice_attack")
 		if (_overrides["Boss"] as Dictionary).is_empty():
