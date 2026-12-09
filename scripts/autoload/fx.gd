@@ -62,6 +62,7 @@ var mirror := 0
 var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale
 var _wheel_slow := 1.0        ## the weapon wheel's own slow-down (Pad.wheel_time_scale; 1 = none), kept apart so it never cuts a dodge or finisher slow-mo short
 var _slowmo_tween: Tween
+var kill_moment := KillMoment.new()   ## a boss kill's moment: the view turns to it, the HUD fades, the end screen waits
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
 var _num_last := {}   ## crit? -> the damage number still collecting hits from the same moment
@@ -87,6 +88,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Effects are animated by tweens every rendered frame, so they must NOT be
 	# physics-interpolated (that would make them step at the physics rate).
+	add_child(kill_moment)
 	_root = Node3D.new()
 	_root.name = "FxRoot"
 	_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -199,7 +201,8 @@ func _input(event: InputEvent) -> void:
 
 ## Boss-kill finisher: drop into slow-mo, ease back to full speed on real time,
 ## confetti everywhere, camera zooms in.
-func finisher(at: Vector3) -> void:
+func finisher(at: Vector3, target: Node3D = null) -> void:
+	kill_moment.play(target, at)
 	if not finisher_enabled:
 		return
 	slowmo(finisher_slowmo, finisher_time)

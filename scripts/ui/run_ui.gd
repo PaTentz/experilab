@@ -25,7 +25,8 @@ func _process(delta: float) -> void:
 	_chip = frac if _chip < frac else move_toward(_chip, frac, delta * 0.5)
 	# End screen with a summary: show the cursor so section titles can be clicked.
 	var ended := _run.state == Run.State.WON or _run.state == Run.State.LOST
-	if ended and _run.end_summary and not _freed_mouse and DisplayServer.get_name() != "headless" \
+	modulate.a = Fx.kill_moment.shown() if _run.state == Run.State.WON else 1.0   # (a boss kill: the end screen waits out its moment)
+	if ended and _run.end_summary and not _freed_mouse and not Fx.kill_moment.active() and DisplayServer.get_name() != "headless" \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_freed_mouse = true
@@ -143,6 +144,9 @@ func _draw() -> void:
 				sub += " · best " + Run.format_time(_run.best)
 			if _run.tweaked:
 				sub += " · tweaked in the Lab, no best"
+			var who := Fx.kill_moment.finished_by   # (online: who landed the last hit)
+			if who != "":
+				sub += " · you finished it" if who == "you" else " · %s finished it" % who
 		else:
 			sub = "boss had %d%% left · %s" % [int(round(_shown_frac * 100.0)), Run.format_time(_run.time)]
 		_text_c(font, Vector2(cx, top + 36), sub, 17, Color(0.4, 1.0, 0.6) if won and _run.new_best else Color.WHITE)

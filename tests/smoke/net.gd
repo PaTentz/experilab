@@ -1008,3 +1008,94 @@ func _rope_until(net, pal: Dictionary, done: Callable, most: int) -> void:
 
 func _is_rope_body(c) -> bool:
 	return c is Object and is_instance_valid(c) and (c as Object).get_script() == load("res://scripts/net/friend_rope_body.gd")
+
+
+## A boss kill's moment: your view turns to the boss through the slow motion, the HUD and the
+## end screen fade away and come back after, you can't skip past it; online, everyone sees
+## who landed the last hit (a friend's hit names them, yours says "you").
+func _kill_moment_checks() -> void:
+	var lab = root.get_node("Lab")
+	var net = root.get_node("Net")
+	var km = root.get_node("Fx").kill_moment
+	var hold0: float = km.hold_time
+	km.hold_time = 0.6   # (real time: shorter here, same moment)
+	var looks := []
+	var hidden := []
+	var back := []
+	var names := []
+	for online: bool in [false, true]:
+		if online:   # (a fresh BONK: same place, reloaded)
+			var old = get_first_node_in_group("run")
+			old.restart()
+			for i in 400:
+				if get_first_node_in_group("run") != old and get_first_node_in_group("run") != null:
+					break
+				await physics_frame
+			await _frames(15)
+		else:
+			lab.set_value("Lab", "play_mode", 0)
+			await _frames(15)
+		var run = get_first_node_in_group("run")
+		var player = get_first_node_in_group("player")
+		var b = get_first_node_in_group("boss")
+		var hud = get_first_node_in_group("hud")
+		var ui = _run_ui()
+		if run == null or player == null or b == null or hud == null or ui == null:
+			_check("kill moment: BONK's fight, the HUD and the end screen are here", false, [run, player, b, hud, ui])
+			km.hold_time = hold0
+			return
+		var was: Array = [net.state, net.names.duplicate()]
+		var f := []
+		if online:
+			net.state = net.State.HOSTING
+			var me: int = net._my_id()
+			net.names = {me: "Me", 5: "Pal"}
+			net.fights.fight = {id = 1, mode = 0, leader = me, roster = [me, 5], closed = true, hub = 7, door = "DoorBonk", entered = true}
+			f = _fake_friend(b.global_position + Vector3(6, 0, 0))
+		run.start_warmup()
+		run.start_fight()
+		b.active = false
+		player.invulnerable = true
+		var mid: Vector3 = b.global_position + Vector3.UP * 2.0
+		_aim_at(player, player.head.global_position * 2.0 - mid)   # (looking away from it)
+		await _frames(3)
+		var away: float = rad_to_deg((-player.camera.global_basis.z).angle_to(mid - player.camera.global_position))
+		if online:
+			b.hit_by = f[1]   # (the last hit is the friend's, as Net applies it)
+		b.take_hit(999999.0, mid)
+		b.hit_by = null
+		var started: bool = km.active() and run.state == run.State.WON
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 450:
+			await physics_frame
+		hidden.append([snappedf(hud.modulate.a, 0.01), snappedf(ui.modulate.a, 0.01), km.active()])
+		while (km.active() or km.shown() < 1.0) and Time.get_ticks_msec() - t0 < 3000:
+			await physics_frame
+		var toward: float = rad_to_deg((-player.camera.global_basis.z).angle_to(mid - player.camera.global_position))
+		looks.append([started, roundi(away), roundi(toward)])
+		back.append([snappedf(hud.modulate.a, 0.01), snappedf(ui.modulate.a, 0.01)])
+		names.append(km.finished_by)
+		if online:
+			net.show_finisher(net._my_id())   # (your own last hit)
+			names.append(km.finished_by)
+			f[0].queue_free()
+			net.fights.reset()
+			net.state = was[0]
+			net.names = was[1]
+		player.invulnerable = false
+	km.hold_time = hold0
+	_check("kill moment: the boss dies, your view swings round to it (from behind you), the HUD and the end screen fade away and come back after",
+		looks.all(func(l: Array) -> bool: return l[0] and l[1] > 120 and l[2] < 15) \
+			and hidden.all(func(h: Array) -> bool: return h[0] < 0.1 and h[1] < 0.1 and h[2]) and back == [[1.0, 1.0], [1.0, 1.0]],
+		[looks, hidden, back])
+	_check("kill moment: online, everyone's told who finished it (a friend's last hit names them, yours says you); alone it says nothing",
+		names == ["", "Pal", "you"], names)
+	lab.set_value("Lab", "play_mode", 0)
+	await _frames(15)
+
+
+func _run_ui() -> Node:
+	for n in root.find_children("*", "Control", true, false):
+		if n.get_script() != null and String(n.get_script().resource_path).ends_with("run_ui.gd"):
+			return n
+	return null

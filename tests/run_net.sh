@@ -142,8 +142,9 @@ wait
 h=$(net host); j=$(net joiner)
 echo "$j" | grep -q "invites=1 pulled=1" && echo "$j" | grep -qE "boss_seen=[1-9]" && echo "$h" | grep -qE "boss_hits=[1-9]" \
 	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1" && echo "$j" | grep -qE "foe_taken=[1-9]" \
-	&& echo "$h" | grep -qE 'seen=\{ "[^"]+": [0-9]' && echo "$j" | grep -qE 'seen=\{ "[^"]+": [0-9]'
-check "the host opens BONK's door: the joiner is asked, says yes, is pulled in; both fight the host's BONK (the joiner's hits land there, BONK hits the joiner), both win" $? "host: $h | joiner: $j"
+	&& echo "$h" | grep -qE 'seen=\{ "[^"]+": [0-9]' && echo "$j" | grep -qE 'seen=\{ "[^"]+": [0-9]' \
+	&& [ "$(echo "$h $j" | grep -oE "finished_by=you" | wc -l)" = 1 ] && [ "$(echo "$h $j" | grep -oE "finished_by=[^ ]+" | wc -l)" = 2 ]
+check "the host opens BONK's door: the joiner is asked, says yes, is pulled in; both fight the host's BONK (the joiner's hits land there, BONK hits the joiner), both win; both are told who finished it (it's you on one screen, their name on the other)" $? "host: $h | joiner: $j"
 
 # boss_friend_leads
 game host 55 --host --net-boss --net-follow --net-report=40 &

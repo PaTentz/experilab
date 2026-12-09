@@ -166,7 +166,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Mode.ARENA):
 		restart()
 		return
-	if (state == State.WON or state == State.LOST) and _end_t >= end_restart_delay:
+	if (state == State.WON or state == State.LOST) and _end_t >= end_restart_delay and not Fx.kill_moment.active():
 		var go := event.is_action_pressed("jump") or event.is_action_pressed("fire") \
 			or event.is_action_pressed("ui_accept")
 		if go:
@@ -188,7 +188,7 @@ func _on_boss_defeated() -> void:
 		_save_best(time)
 	_end(State.WON)
 	if boss != null:
-		Fx.finisher(boss.global_position + Vector3.UP * 2.0)
+		Fx.finisher(boss.global_position + Vector3.UP * 2.0, boss)
 
 
 func _on_player_died() -> void:

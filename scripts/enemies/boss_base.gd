@@ -580,6 +580,12 @@ func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
 
 func _on_died(_crit: bool) -> void:
 	active = false
+	if not net_copy and Net.online() and Net.fights.in_fight():   # (online: everyone sees who landed the last hit)
+		var h := hitter()
+		var pal: Variant = h.get("friend") if h != null else null
+		var who: int = (pal as RemotePlayer).peer_id if pal is RemotePlayer and is_instance_valid(pal) else Net.my_id()
+		Net.send_event("boss_kill", [who])
+		Net.show_finisher(who)
 	_go(&"dead")
 	for c in get_children():   # every hitbox (PIQUE has a separate head)
 		if c is CollisionShape3D:

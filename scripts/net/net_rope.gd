@@ -105,11 +105,11 @@ func on_event(whose: int, args: Array) -> void:
 	var what: String = args[0]
 	if what == "cut":   # (they broke free of YOUR rope)
 		var g := _grapple()
-		if args[1] == Net._my_id() and g != null and g.hooked_friend() != null and g.hooked_friend().peer_id == whose:
+		if args[1] == Net.my_id() and g != null and g.hooked_friend() != null and g.hooked_friend().peer_id == whose:
 			cuts_seen += 1
 			g.release()
 		return
-	if args[1] != Net._my_id():
+	if args[1] != Net.my_id():
 		return
 	var p := Players.local()
 	if p == null:

@@ -794,6 +794,9 @@ func _initialize() -> void:
 	if _want("friendrope"):
 		await _friend_rope_checks()
 		_lap("friendrope")
+	if _want("killmoment"):
+		await _kill_moment_checks()
+		_lap("killmoment")
 	if _want("leap"):
 		await _leap_checks()
 		_lap("leap")
