@@ -2,7 +2,7 @@
 # Online check: two real games on this PC (headless, real time), one hosting, one joining
 # over 127.0.0.1. ~4 minutes. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
-#   duel       both shoot each other: shots are seen and friendly fire lands
+#   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
 #   rope       the host's hook catches the joiner: pulls them in, they break free once, then get flung
@@ -28,7 +28,7 @@ BAD="--net-lag=150 --net-jitter=30 --net-loss=0.15"
 
 game() {   # game <name> <timeout s> <args...>: runs one game, its output in $tmp/<name>
 	local name=$1 t=$2; shift 2
-	timeout "$t" "$GODOT" --headless --path . -- --lab-defaults $BAD "$@" > "$tmp/$name" 2>&1
+	timeout "$t" "$GODOT" --headless --path . -- --lab-defaults --net-port=24599 $BAD "$@" > "$tmp/$name" 2>&1
 }
 net() { grep -m1 "^NET " "$tmp/$1"; }
 check() {   # check <label> <condition result 0/1> <details>
@@ -92,9 +92,9 @@ sleep 4
 game joiner 40 --join=127.0.0.1 --net-duel --net-report=12
 wait
 h=$(net host); j=$(net joiner)
-echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE "taken=[1-9]" \
-	&& echo "$j" | grep -qE "shown=[1-9]" && echo "$j" | grep -qE "taken=[1-9]"
-check "both shoot each other: each sees the other's shots and takes their hits (friendly fire on)" $? "host: $h | joiner: $j"
+echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE " taken=[1-9]" && echo "$h" | grep -qE "hit_numbers=[1-9]" \
+	&& echo "$j" | grep -qE "shown=[1-9]" && echo "$j" | grep -qE " taken=[1-9]" && echo "$j" | grep -qE "hit_numbers=[1-9]"
+check "both shoot each other: each sees the other's shots, takes their hits and sees damage numbers on the other (friendly fire on)" $? "host: $h | joiner: $j"
 
 # enemies
 game host 45 --host --net-hunt --net-report=22 &

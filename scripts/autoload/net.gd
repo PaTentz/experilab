@@ -63,6 +63,7 @@ enum Msg {
 	LOOK_ASK,  # a copy -> the runner: send me every part made so far
 	PROP_HIT,  # -> the runner: [place, key, part id, kind, damage, where, extra, weapon]: your hit on one of its props
 	SKY,       # host -> everyone: [seed, event, event count]: the host's sky (Skies.sync_state), so everyone sees the same
+	HIT_TAKEN, # [shooter, victim, damage]: what your hit on a friend really did (their dodge or guard can take some); the host passes it on
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -82,6 +83,7 @@ var last_message := ""     ## why the last session ended or failed (the menu sho
 var names := {}            ## peer id -> name, everyone in the session (you too)
 var remotes := {}          ## peer id -> RemotePlayer in the current scene
 var version_override := "" ## tests: pretend to be another version
+var port := PORT              ## the port hosting and joining use (tests: --net-port=N, so they never meet a real game on PORT)
 var link: NetLink
 var tracks := NetTracks.new()
 var npcs := NetNpcs.new()   ## the NPC part of the wire (the consultant, the park)
@@ -104,6 +106,7 @@ var events_shown := 0          ## friends' moves drawn here (tests)
 var items_shown := 0   ## (tests) friends' item effects played here (their throws, blasts...)
 var abilities_shown := 0   ## (tests) friends' moves played here (Ability.show_remote)
 var hits_taken := 0            ## hits from friends taken here (tests)
+var hit_numbers := 0          ## numbers shown for your hits on friends (tests)
 var foe_hits_taken := 0        ## hits from enemies on the host taken here (tests)
 var foe_hits_applied := 0      ## host: friends' hits on enemies applied (tests)
 var fx_shown := 0               ## (tests) the host's enemy effects and sounds shown here
@@ -136,6 +139,8 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--net-version="):
 			version_override = a.get_slice("=", 1)
+		elif a.begins_with("--net-port="):
+			port = int(a.get_slice("=", 1))
 		elif a.begins_with("--net-lag="):
 			fake_lag_ms = int(a.get_slice("=", 1))
 		elif a.begins_with("--net-jitter="):
@@ -171,8 +176,8 @@ static func clean_name(n: String) -> String:
 	return n if n != "" else "Player"
 
 
-## "host:port" -> [host, port] (no port = PORT). [] if there's no host.
-static func parse_address(text: String) -> Array:
+## "host:port" -> [host, port] (no port = default_port). [] if there's no host.
+static func parse_address(text: String, default_port := PORT) -> Array:
 	var t := text.strip_edges()
 	if t == "":
 		return []
@@ -180,13 +185,13 @@ static func parse_address(text: String) -> Array:
 		var close := t.find("]")
 		if close > 0:
 			var rest := t.substr(close + 1)
-			return [t.substr(1, close - 1), int(rest.substr(1)) if rest.begins_with(":") and rest.substr(1).is_valid_int() else PORT]
+			return [t.substr(1, close - 1), int(rest.substr(1)) if rest.begins_with(":") and rest.substr(1).is_valid_int() else default_port]
 	if t.count(":") > 1:   # bare IPv6 (::1): no port in it
-		return [t, PORT]
+		return [t, default_port]
 	var i := t.rfind(":")
 	if i > 0 and t.substr(i + 1).is_valid_int():
 		return [t.left(i), int(t.substr(i + 1))]
-	return [t, PORT]
+	return [t, default_port]
 
 
 # ---------------------------------------------------------------- start / stop
@@ -195,8 +200,8 @@ static func parse_address(text: String) -> Array:
 func host() -> bool:
 	leave()
 	_apply_fake()
-	if link.host(PORT, MAX_FRIENDS) != OK:
-		_say("Can't host: port %d is already in use (is the game open twice?)." % PORT)
+	if link.host(port, MAX_FRIENDS) != OK:
+		_say("Can't host: port %d is already in use (is the game open twice?)." % port)
 		return false
 	state = State.HOSTING
 	names = {NetLink.HOST: my_name()}
@@ -209,7 +214,7 @@ func host() -> bool:
 func join(address := "") -> bool:
 	leave()
 	_apply_fake()
-	var at := parse_address(address if address != "" else host_address)
+	var at := parse_address(address if address != "" else host_address, port)
 	if at.is_empty():
 		_say("No host address in this build yet.")
 		return false
@@ -356,6 +361,15 @@ func _on_received(from: int, m: Array) -> void:
 						link.send(int(m[1]), [Msg.HIT, m[1], m[2], m[3], m[4], from])
 				elif state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[5] is int:
 					_take_friend_hit(int(m[5]), float(m[2]), m[3], m[4], m[6] if m.size() >= 7 and m[6] is Vector3 else Vector3.ZERO)
+		Msg.HIT_TAKEN:
+			if m.size() >= 4 and m[1] is int and m[2] is int and (m[3] is float or m[3] is int) and is_finite(float(m[3])):
+				if state == State.HOSTING and names.has(from):
+					if int(m[1]) == NetLink.HOST:
+						_show_hit_taken(from, float(m[3]))
+					elif names.has(int(m[1])):
+						link.send(int(m[1]), [Msg.HIT_TAKEN, m[1], from, m[3]])
+				elif state == State.JOINED and from == NetLink.HOST:
+					_show_hit_taken(int(m[2]), float(m[3]))
 		Msg.FOES:
 			if from == authority() and not runs_here() and m.size() >= 2 and m[1] is PackedByteArray:
 				_take_foes(m[1])
@@ -726,9 +740,31 @@ func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: Stri
 		p.take_hit(minf(amount, 500.0), push_dir, what)
 	else:
 		hits_taken += 1
+		var got := [0.0]   # (what really landed: a dodge, the guard or i-frames can take some or all)
+		var count := func(a: float) -> void: got[0] += a
+		p.hurt.connect(count)
 		p.take_hit(minf(amount, 500.0), push_dir, "%s (%s)" % [String(names.get(shooter, "a friend")), what])
+		p.hurt.disconnect(count)
+		if got[0] > 0.0:
+			_tell_shooter(shooter, got[0])
 	if launch != Vector3.ZERO and launch.is_finite() and p.health < hp:
 		p.launch(p.velocity * 0.3 + launch.limit_length(40.0))
+
+
+## Your game took a friend's hit: tell their game how much really landed, so they see the number.
+func _tell_shooter(shooter: int, amount: float) -> void:
+	if state == State.HOSTING:
+		link.send(shooter, [Msg.HIT_TAKEN, shooter, NetLink.HOST, amount])
+	elif state == State.JOINED:
+		link.send(NetLink.HOST, [Msg.HIT_TAKEN, shooter, my_id(), amount])
+
+
+## Your hit on a friend landed this hard: the number pops on them, like on an enemy.
+func _show_hit_taken(victim: int, amount: float) -> void:
+	var r: Variant = remotes.get(victim)
+	if r != null and is_instance_valid(r) and (r as Node3D).visible:
+		hit_numbers += 1
+		Fx.damage_number((r as Node3D).global_position + Vector3.UP * 1.4, amount, false)
 
 
 # ---------------------------------------------------------------- places and who runs them
@@ -1386,7 +1422,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d hit_numbers=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, hit_numbers, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, _shown(scene)]
 
 
 ## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).

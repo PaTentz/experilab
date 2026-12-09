@@ -17,3 +17,10 @@ mkdir -p "$dst"
 	cp "$src/$f" "$dst/$f"
 done
 echo "copied $(find "$dst" -type f | wc -l) files from $src"
+# Its symbol art is read as raw SVG (TLArt draws it at any size), but an export only packs
+# Godot's converted copy of an imported SVG: the reels came out blank in the friend build.
+# "Keep File" packs the SVG as it is.
+for imp in "$dst"/art/twemoji/*.svg.import; do
+	printf '[remap]\n\nimporter="keep"\n' > "$imp"
+done
+echo "symbol art set to Keep File (exported as raw SVG)"

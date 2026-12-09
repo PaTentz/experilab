@@ -81,12 +81,22 @@ func _net_checks() -> void:
 	var stand := [0.0, Vector3(3, 0, 4), 1.0, 0.2, 0, RP.F_FLOOR, 0, 1, null]
 	r.place(stand)
 	var shown: Array = r._weapons.map(func(w: Node3D) -> bool: return w.visible)
-	_check("net: a friend appears at their first position with their name, holding what they hold (a shotgun: only the shotgun)",
-		hidden_first and r.visible and r.global_position == Vector3(3, 0, 4) and r._tag.text == "Friend" \
+	_check("net: a friend appears at their first position, holding what they hold (a shotgun: only the shotgun)",
+		hidden_first and r.visible and r.global_position == Vector3(3, 0, 4) and r.shown_name == "Friend" \
 		and r.is_in_group("remote_players") and shown == [false, true, false, false] \
 		and r.muzzle().distance_to(r.global_position + Vector3.UP * 1.3) < 1.0, [shown, r.muzzle()])
 	for i in 40:
 		r._process(0.016)
+	var nameless: bool = not r._tag.visible
+	var downed := stand.duplicate()
+	downed[6] = RP.G_DOWN
+	r.place(downed)
+	r._process(0.016)
+	var says_down: bool = r._tag.visible and r._tag.text == "DOWN"
+	r.place(stand)
+	r._process(0.016)
+	_check("net: no name floats over a friend; only while they are down does DOWN show over them (no name)",
+		nameless and says_down and not r._tag.visible, [nameless, says_down])
 	var hips_up: float = r._hips.position.y
 	var crouched := stand.duplicate()
 	crouched[5] = RP.F_FLOOR | RP.F_LOW

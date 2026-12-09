@@ -1430,7 +1430,7 @@ func _arcade_checks() -> void:
 	await _press(KEY_SPACE)
 	spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900)
 	var drawing: bool = cab.viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS   # (a frozen screen with the game running under it: the bug a friend build shipped with)
-	var books: bool = w.coins == before - cab.wallet.lost + cab.wallet.won + 7 and cab.wallet.lost >= 2
+	var books: bool = w.coins == before - cab.wallet.lost + cab.wallet.won + 7 and cab.wallet.lost >= 1   # (>= 1: a spin can win a free spin, which bets nothing)
 	_check("arcade: a spin's bet leaves your wallet and wins come back (coins earned meanwhile are kept), the screen draws every frame; Esc and F1 don't reach the pause menu or the Lab",
 		spun and books and drawing and not root.get_node("Pause").is_open and not root.get_node("Lab").is_open,
 		[spun, drawing, before, w.coins, cab.wallet.lost, cab.wallet.won])

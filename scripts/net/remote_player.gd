@@ -237,7 +237,8 @@ func _build_rope() -> void:
 
 func _build_tag() -> void:
 	_tag = Label3D.new()
-	_tag.text = shown_name
+	_tag.text = "DOWN"   # (shown only while they are down: no names over heads)
+	_tag.visible = false
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.fixed_size = true
 	_tag.pixel_size = 0.0035
@@ -409,7 +410,7 @@ func _process(delta: float) -> void:
 	_down = lerpf(_down, 1.0 if flags2 & G_DOWN else 0.0, 1.0 - exp(-8.0 * delta))   # down: lying on their back
 	_root.rotation.x = -_down * 1.45
 	_root.position.y = _down * 0.3
-	_tag.text = ("DOWN  " + shown_name) if flags2 & G_DOWN else shown_name
+	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)
 	_draw_rope()
 	_feet_fx()
 	var held := _held()
