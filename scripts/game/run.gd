@@ -54,8 +54,8 @@ func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mode = Lab.effective_play_mode() as Mode
-	if not Modes.has(mode):   # an id this build doesn't know (old save): the tutorial
-		mode = Mode.BONK
+	if not Modes.has(mode):   # an id this build doesn't know (old save): a removed hub (CIRCUIT) -> VERTIGO, else the tutorial
+		mode = Mode.VERTIGO if Modes.RETIRED.has(int(mode)) else Mode.BONK
 	Lab.scene_mode = mode
 	var arenas := Lab.effective_boss_arenas()
 	Lab.scene_arenas = int(arenas) if _has_own_arena(mode) else -1   # -1: the switch changes nothing here

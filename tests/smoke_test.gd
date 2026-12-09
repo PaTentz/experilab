@@ -2951,8 +2951,10 @@ func _pause_checks() -> void:
 # each kind does its thing; the mortar, the hunter pack, the shield brute's shield.
 func _foe_trial_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 7)
+	lab.set_value("Lab", "play_mode", 6)   # an old save still set to CIRCUIT (removed): opens VERTIGO
 	await _frames(12)
+	_check("modes: an old save set to a removed hub (CIRCUIT, 6) opens VERTIGO", get_first_node_in_group("run").mode == 7 \
+		and current_scene.get_node_or_null("Vertigo") != null, get_first_node_in_group("run").mode)
 	lab.set_value("Encounters", "enabled", false)
 	await _frames(3)
 	var player = get_first_node_in_group("player")
