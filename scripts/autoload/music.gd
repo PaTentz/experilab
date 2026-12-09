@@ -12,7 +12,7 @@ extends Node
 const WORLD_THEME := preload("res://assets/Experilab-World-theme.wav")
 
 @export var enabled := true                               ## music on (off: silent, everything else the same)
-@export_range(0.0, 1.5, 0.01) var volume := 0.15          ## how loud the music is next to the game's sounds. more: it carries the mood; less: it stays in the background
+@export_range(0.0, 1.5, 0.01) var volume := 0.25          ## how loud the music is next to the game's sounds. more: it carries the mood; less: it stays in the background
 @export_range(0.1, 10.0, 0.1) var fade_in := 2.5          ## seconds the music takes to come up when you appear or get back up. more: a slow swell; less: it's simply there
 @export_range(0.05, 5.0, 0.05) var fade_out := 1.0        ## seconds it takes to die away when you die or leave. more: a long tail; less: it cuts out
 

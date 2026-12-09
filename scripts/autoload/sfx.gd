@@ -10,7 +10,7 @@ extends Node
 const RATE := 22050
 
 @export var enabled := true    ## game sound on (the Settings sound box turns it off)
-@export_range(0.0, 1.5, 0.01) var volume := 0.8   ## overall volume
+@export_range(0.0, 1.5, 0.01) var volume := 0.4   ## overall volume of the game's sounds (not the music: Music has its own)
 @export_range(0.0, 1.5, 0.01) var weapon_volume := 0.7   ## volume of guns, the sword, and the sounds of your hits and kills
 @export_range(0.0, 1.5, 0.01) var player_volume := 0.8   ## volume of your own body: jumps, landings, dashes, slams, punches, parries, the hook, getting hurt
 @export_range(0.0, 1.5, 0.01) var boss_volume := 1.0   ## volume of bosses and enemies: wind-ups, their shots, stuns, lava
