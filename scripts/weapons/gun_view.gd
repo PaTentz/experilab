@@ -8,8 +8,16 @@ extends Node3D
 ## Looks only: nothing here changes a shot. The Gun tells it about shots and swaps; the rest it
 ## reads from the Gun and the player each frame.
 
-@export var rest_position := Vector3(0.32, -0.28, -0.55)   ## where the gun sits on screen normally
+@export var rest_position := Vector3(0.32, -0.28, -0.55)   ## how far forward a gun is held (z; each gun's right / down comes from where its muzzle should land: Placement)
 @export var aim_position := Vector3(0.0, -0.24, -0.66)     ## where the gun sits on screen when aiming down sights
+
+@export_group("Placement")
+## Where every gun sits on screen: each is moved so its muzzle tip lands on the same spot (long
+## guns further back and right, short ones further in), drawn with its own field of view so it
+## never grows or shrinks with speed or the field-of-view setting. Aiming down sights is untouched.
+@export_range(40.0, 110.0, 1.0) var view_fov := 95.0   ## the gun's own field of view, degrees. Less = the gun looks bigger and closer; more = smaller and further off
+@export_range(0.0, 1.5, 0.01) var muzzle_right := 0.42  ## how far right of the middle every muzzle tip lands (in half screen heights: 0.42 is about 62% across on a wide screen). More = the guns sit further right, out of the middle
+@export_range(0.0, 1.0, 0.01) var muzzle_down := 0.3  ## how far below the middle every muzzle tip lands (in half screen heights: 0.3 is about 65% down). More = the guns sit lower
 
 @export_group("Motion")
 ## How every gun moves with you (each gun's own weight scales it: the Handling knobs in its section).
@@ -39,6 +47,7 @@ var _slide_pose := 0.0
 var _wall_roll := 0.0
 var _reload_pose := 0.0
 var _swap_pose := 0.0
+var _pos := Vector3.ZERO     ## where the gun is (before its own field of view is applied)
 
 @onready var muzzle: Node3D = $Muzzle
 @onready var eject_port: Node3D = $Eject
@@ -49,7 +58,7 @@ var _swap_pose := 0.0
 ## Called by the Gun once it's ready: builds every weapon's model and shows the one in hand.
 func setup(g: Gun) -> void:
 	gun = g
-	position = rest_position
+	_pos = rest_position
 	flash.visible = false
 	flash_light.visible = false
 	var fallback: PackedScene = null   # a gun with no model of its own shows the first gun's
@@ -139,19 +148,39 @@ func _process(delta: float) -> void:
 	var carry_r: Vector3 = stats.carry_turn if stats != null else Vector3.ZERO
 	var hold: Array = _shown.hold_pose() if _shown != null else [Vector3.ZERO, Vector3.ZERO]   # (the sniper rolls over to work its bolt)
 
-	var target: Vector3 = rest_position.lerp(aim_position, aim) + motion.offset * steady \
+	var rest := rest_for(_shown) if _shown != null else rest_position
+	var target: Vector3 = rest.lerp(aim_position, aim) + motion.offset * steady \
 		+ (carry_p * _sprint_pose + SLIDE_AT * _slide_pose) * (1.0 - aim) \
 		+ Vector3(0.0, 0.0, _kick * (1.0 - aim * 0.5)) \
 		+ RELOAD_AT * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose \
 		+ Vector3(0.05 * player.mantle.mantle_side, -0.22, 0.1) * mantle_pose + hold[0]
-	position = position.lerp(target, _ease(24.0, delta))
+	_pos = _pos.lerp(target, _ease(24.0, delta))
 	var pose_r: Vector3 = carry_r * _sprint_pose + SLIDE_TURN * _slide_pose
-	rotation.x = _kick * 2.5 + motion.turn.x * steady + pose_r.x + RELOAD_TURN.x * _reload_pose - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
-	rotation.y = motion.turn.y * steady + pose_r.y + RELOAD_TURN.y * _reload_pose + hold[1].y
-	rotation.z = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.05) \
+	var rx: float = _kick * 2.5 + motion.turn.x * steady + pose_r.x + RELOAD_TURN.x * _reload_pose - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
+	var ry: float = motion.turn.y * steady + pose_r.y + RELOAD_TURN.y * _reload_pose + hold[1].y
+	var rz: float = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.05) \
 		+ mantle_pose * 0.45 * player.mantle.mantle_side + hold[1].z
+	# Its own field of view: stretched across and up/down (not in depth) by how much wider the view
+	# is than the gun's, so it looks the same at any speed or setting. Aiming: the view's own, as before.
+	var k := lerpf(fov_squeeze(player.camera.fov), 1.0, aim)
+	transform = Transform3D(Basis.from_scale(Vector3(k, k, 1.0)), Vector3.ZERO) * Transform3D(Basis.from_euler(Vector3(rx, ry, rz)), _pos)
 
 
 ## How far to ease toward a target this frame at `rate` (1/s), the same at any frame rate.
 static func _ease(rate: float, delta: float) -> float:
 	return 1.0 - exp(-rate * delta)
+
+
+## How much the gun is stretched across and up/down so it looks drawn with view_fov while the
+## camera has `cam_fov` (both degrees): over 1 when the view is wider (a wider view shrinks things).
+func fov_squeeze(cam_fov: float) -> float:
+	return tan(deg_to_rad(cam_fov) * 0.5) / maxf(tan(deg_to_rad(view_fov) * 0.5), 0.01)
+
+
+## Where a gun is held so its muzzle tip lands on the shared spot (muzzle_right / muzzle_down),
+## held rest_position.z forward: longer guns sit further right and lower.
+func rest_for(m: WeaponModel) -> Vector3:
+	var mz := m.muzzle().position
+	var t := tan(deg_to_rad(view_fov) * 0.5)
+	var depth := maxf(-(rest_position.z + mz.z), 0.1)
+	return Vector3(muzzle_right * depth * t - mz.x, -muzzle_down * depth * t - mz.y, rest_position.z)

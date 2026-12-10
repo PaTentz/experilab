@@ -210,6 +210,31 @@ func _weapon_list_checks(player) -> void:
 	g._set_weapon(was)
 	_check("sounds: every gun its own shot and reload, step by step with its model (in order, all in the bank, no old beeps); a perfect reload still closes",
 		bank_ok and full_steps and closing, [bank_ok, full_steps, closing, heard])
+	# Placement: every gun's muzzle tip lands on the same spot on screen (long or short gun), and
+	# stays there when the view widens (speed, the field-of-view setting): the gun has its own.
+	var cam: Camera3D = player.camera
+	var vw = g.view
+	var spots := {}
+	var fov_was: float = cam.base_fov
+	for id in [&"rifle", &"shotgun", &"sniper"]:
+		g._set_weapon(W.slot_of(id))
+		var at := []
+		for f in [fov_was, fov_was + 25.0]:
+			cam.base_fov = f
+			for i in 50:
+				await _frames(1)
+			var half: float = cam.get_viewport().get_visible_rect().size.y * 0.5
+			var px: Vector2 = cam.unproject_position(vw.muzzle.global_position) - cam.get_viewport().get_visible_rect().size * 0.5
+			at.append(px / half)
+		spots[id] = at
+	cam.base_fov = fov_was
+	g._set_weapon(was)
+	var on_spot := true
+	for id in spots:
+		for p: Vector2 in spots[id]:
+			on_spot = on_spot and absf(p.x - vw.muzzle_right) < 0.04 and absf(p.y - vw.muzzle_down) < 0.04
+	_check("placement: every gun's muzzle lands on the same spot, and stays there when the view widens",
+		on_spot, spots)
 	# Each gun's own "in loadout" switch: off while holding it, you swap to the first one you
 	# still carry; saved tuning from the old Loadout switches lands on it.
 	var rifle_off_ok := false
