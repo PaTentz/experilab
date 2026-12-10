@@ -411,8 +411,7 @@ func _draw_end(font: Font, a: FightArena) -> void:
 # ---------------------------------------------------------------- text
 
 func _text(font: Font, at: Vector2, s: String, px: int, col: Color) -> void:
-	draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(OUTLINE, OUTLINE.a * col.a))
-	draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	UiStyle.hud_text(self, at, s, px, col, font)   # (the HUD's one look)
 
 
 func _text_c(font: Font, at: Vector2, s: String, px: int, col: Color) -> void:

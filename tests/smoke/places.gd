@@ -719,6 +719,7 @@ func _coin_checks(lab, enc) -> void:
 		and hud.get("coin_counter") == true, [hud.coins_label.visible, hud.coins_label.text, w.coins])
 	w.changed.disconnect(on_change)
 	w.coins = start
+	await _hud_panel_checks()
 
 
 ## VERTIGO's haze: on its own copy of the environment (the shared one stays clear, so other
@@ -1485,3 +1486,53 @@ func _arcade_checks() -> void:
 		and (FileAccess.get_file_as_string(save) if FileAccess.file_exists(save) else "(none)") == save_before,
 		[paused, me.at_machine, AudioServer.get_bus_index(bus)])
 	w.coins = start
+
+
+## The HUD overhaul: parts that don't change fade, changes bring them back, "always show"
+## (Lab or pause menu) keeps them, the crosshair ring follows its setting, kills say "kills".
+func _hud_panel_checks() -> void:
+	var hud: Node = null
+	for n in get_nodes_in_group("hud"):
+		if n.has_method("_draw_panel"):
+			hud = n
+	var Settings = root.get_node("Settings")
+	var player = get_first_node_in_group("player")
+	var was_always: bool = Settings.get_value("hud_always_show")
+	var was_ring: bool = Settings.get_value("crosshair_ring")
+	Settings.set_value("hud_always_show", false)
+	hud.always_show = false
+	hud._changed["weapon"] = hud._now() - 10.0
+	var faded: float = hud.shown("weapon")
+	hud._changed["weapon"] = hud._now()
+	var back: float = hud.shown("weapon")
+	hud._changed["weapon"] = hud._now() - hud.fade_after - 0.25
+	var mid: float = hud.shown("weapon")
+	# A real change: health drops -> the next frame notes it.
+	var t_before: float = hud._changed.get("health", -100.0)
+	player.health -= 1.0
+	await process_frame
+	await process_frame
+	var noted: bool = float(hud._changed.get("health", -100.0)) > t_before
+	player.health += 1.0
+	hud._changed["weapon"] = hud._now() - 10.0
+	Settings.set_value("hud_always_show", true)
+	var always_setting: float = hud.shown("weapon")
+	Settings.set_value("hud_always_show", false)
+	hud.always_show = true
+	var always_lab: float = hud.shown("weapon")
+	hud.always_show = false
+	Settings.set_value("crosshair_ring", false)
+	var ring_off: bool = not hud.crosshair_ring_on()
+	Settings.set_value("crosshair_ring", true)
+	var ring_on: bool = hud.crosshair_ring_on()
+	hud._kills = 3
+	hud._update_kills()
+	var kills_text: String = hud.kills_label.text
+	hud._kills = 0
+	hud._update_kills()
+	Settings.set_value("hud_always_show", was_always)
+	Settings.set_value("crosshair_ring", was_ring)
+	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting; kills read \"kills: n\"",
+		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and always_setting == 1.0 and always_lab == 1.0
+		and ring_off and ring_on and kills_text == "kills: 3",
+		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text])

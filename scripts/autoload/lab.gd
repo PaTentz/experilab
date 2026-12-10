@@ -69,7 +69,7 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 		NavPathScript.enabled = v
 
 @export_group("Lab")
-@export var show_stats := true          ## shows the small fps / speed readout in the top-right corner during play
+@export var show_stats := false         ## shows the small fps / speed readout in the top-right corner during play
 @export var pause_when_open := true   ## the game pauses while the Lab is open
 @export var fold_by_default := true:   ## Lab groups, end-screen sections and the key hints start folded (whatever you open stays open)
 	set(v):

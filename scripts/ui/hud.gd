@@ -33,6 +33,31 @@ extends Control
 		if coins_label != null:
 			_update_coins()
 
+@export_group("Panel")
+## Everything stays shown: nothing fades when it's not changing (the pause menu's "always
+## show the HUD" does the same).
+@export var always_show := false
+## Parts that only show when they change (the weapon list, a full magazine, coins, kills)
+## stay this many seconds, then fade.
+@export var fade_after := 2.0
+## Your health (left) and dash charges (right) as a thin ring round the crosshair, shown for
+## a moment when they change; low health stays (the pause menu's "crosshair ring" too).
+@export var crosshair_ring := true
+## How far from the centre that ring sits, in pixels.
+@export var ring_radius := 46.0
+## How long (seconds) the ring stays after a change before it fades.
+@export var ring_fade_after := 1.0
+## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
+## a quarter). 0 = never.
+@export_range(0.0, 1.0) var low_ammo_at := 0.25
+## The screen edges darken a little while your health is low.
+@export var low_health_edge := true
+## "Low health" is under this share of your health (0.3 = 30%).
+@export_range(0.0, 1.0) var low_health_at := 0.3
+## How dark that edge gets (0 = not at all, 1 = very). More = harder to miss, but it hides
+## more of the screen.
+@export_range(0.0, 1.0) var low_health_strength := 0.3
+
 @export_group("Speed lines")
 @export var speed_lines := true   ## white streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
 @export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
@@ -58,6 +83,8 @@ var _parry := 0.0
 var _perfect := 0.0
 var _dodge := 0.0              ## perfect dodge flash
 var _dmg_marks: Array[Dictionary] = []   ## { "dir": world direction toward the hit, "t": time left, "amount": damage }
+var _changed := {}   ## what changed when (real seconds): "health", "dash", "ammo", "weapon", "coins", "kills"
+var _seen := {}      ## their last values
 
 
 func _ready() -> void:
@@ -129,14 +156,14 @@ func _update_help() -> void:
 	_place_help(true)
 
 
-## Open: centred along the bottom, between the health bar and the ammo. Folded: the small
-## reminder in the bottom-left corner.
+## Open: centred along the bottom. Folded: the small reminder in the bottom-right corner
+## (the bottom left is the panel).
 func _place_help(open: bool) -> void:
-	help_label.anchor_left = 0.0
-	help_label.anchor_right = 1.0 if open else 0.0
-	help_label.offset_left = 0.0 if open else 16.0
-	help_label.offset_right = 0.0 if open else 1200.0
-	help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if open else HORIZONTAL_ALIGNMENT_LEFT
+	help_label.anchor_left = 0.0 if open else 1.0
+	help_label.anchor_right = 1.0
+	help_label.offset_left = 0.0 if open else -400.0
+	help_label.offset_right = 0.0 if open else -16.0
+	help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if open else HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func hints_folded() -> bool:
@@ -159,13 +186,13 @@ func _on_hit_confirmed(result: HitResult) -> void:
 	_kill = result.killed
 	_crit = result.crit
 	_armored = result.armored
-	if result.killed and not result.player:   # (a player taken out online isn't "popped")
+	if result.killed and not result.player:   # (a player taken out online isn't counted)
 		_kills += 1
 		_update_kills()
 
 
 func _update_kills() -> void:
-	kills_label.text = "popped: %d" % _kills
+	kills_label.text = "kills: %d" % _kills
 	kills_label.visible = kill_counter and _kills > 0   # only once something is popped (targets, blobs)
 
 
@@ -196,6 +223,7 @@ func _on_coins(_total: int, delta: int) -> void:
 
 func _process(delta: float) -> void:
 	_place_kills()
+	_track_changes()
 	if _help_pad != Pad.using_pad and player != null:   # switched mouse <-> controller: its keys
 		_update_help()
 	_hit = maxf(_hit - delta * 5.0, 0.0)
@@ -421,152 +449,16 @@ func _draw() -> void:
 			draw_line(c + n * r, c + n * (r + mark_len), outline, width + 2.0)
 			draw_line(c + n * r, c + n * (r + mark_len), hc, width)
 
-	# Dash charge pips: bottom center, under the speed readout (center stays crosshair-only)
-	if player != null:
-		var cyan := Color(0.3, 0.95, 1.0)
-		var row := Vector2(size.x * 0.5, size.y - 64.0)
-		var dmax: int = player.dash.max_charges()
-		for i in dmax:
-			var p := row + Vector2((float(i) - float(dmax - 1) * 0.5) * 24.0, 0.0)
-			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
-			draw_circle(p, 9.0, outline)
-			draw_arc(p, 6.0, 0.0, TAU, 24, Color(cyan, 0.25), 1.5)   # the empty slot, so a spent charge reads as empty
-			if fill >= 1.0:
-				draw_circle(p, 7.0, cyan)
-			elif fill > 0.0:
-				draw_arc(p, 6.0, -PI * 0.5, -PI * 0.5 + TAU * fill, 24, Color(cyan, 0.8), 2.5)
-		# The selected throwable's charges (the explosive: orange diamonds) on the same row, right
-		# of the dash pips (a refilling one grows from the middle).
-		var belt: Item = player.items.current(Item.THROW) if player.items != null else null
-		if belt != null:
-			var orange := belt.color
-			var x0 := row.x + float(dmax) * 12.0 + 22.0
-			for i in belt.charges_max:
-				var p := Vector2(x0 + float(i) * 22.0, row.y)
-				var fill := clampf(belt.charges - float(i), 0.0, 1.0)
-				draw_colored_polygon(_diamond(p, 10.0), outline)
-				draw_polyline(_diamond(p, 7.0, true), Color(orange, 0.3), 1.5)
-				if fill >= 1.0:
-					draw_colored_polygon(_diamond(p, 7.5), orange)
-				elif fill > 0.15:   # (a tinier diamond can't be drawn)
-					draw_colored_polygon(_diamond(p, 7.0 * fill), Color(orange, 0.55))
-
-	# Health bar: bottom-left, above the controls line
-	if player != null:
-		var bar := Rect2(Vector2(16.0, size.y - 46.0), Vector2(200.0, 10.0))
-		var frac := clampf(player.health / player.max_health, 0.0, 1.0)
-		draw_rect(bar.grow(2.0), outline)
-		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
-		var heal := player.healing
-		if heal != null and player.max_health > 0.0:
-			var per := bar.size.x / player.max_health
-			if heal.rally_amount > 0.0:   # rally: what hitting back can win back, lighter, right after your health
-				draw_rect(Rect2(bar.position.x + bar.size.x * frac, bar.position.y, heal.rally_amount * per, bar.size.y), Color(hp_col.lightened(0.5), 0.55))
-			if heal.hard_damage and heal.hard > 0.0:   # hard damage: the closed-off end, dark with a line
-				var hx := bar.end.x - heal.hard * per
-				draw_rect(Rect2(hx, bar.position.y, heal.hard * per, bar.size.y), Color(0.12, 0.02, 0.04, 0.9))
-				draw_line(Vector2(hx, bar.position.y - 2.0), Vector2(hx, bar.end.y + 2.0), Color(1.0, 0.3, 0.35, 0.9), 2.0)
-		var hfont := get_theme_default_font()
-		var hp_txt := "%d" % ceili(player.health)
-		draw_string_outline(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
-		draw_string(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, hp_col)
-		var drink: Item = player.items.current(Item.USE) if player.items != null else null
-		if drink != null:
-			# The selected consumable (the heal flask: Souls rules) starts after the number (sized
-			# for full health, so it doesn't shift as health drops).
-			var num_w := hfont.get_string_size("%d" % ceili(player.max_health), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			_draw_consumable(drink, bar.end.x + 8.0 + num_w + 18.0, bar.get_center().y, outline)
-
 	_draw_indicators()
-
-	# Ammo + active-reload bar: bottom-right
-	if player != null and player.sword != null and player.gun.holding_blade():
-		_draw_sword_panel(outline)
-	elif player != null and player.gun.stats.magazine_enabled:
-		_draw_ammo(outline)
-
-
-## The selected consumable: one pip per charge left (the heal flask: amber), the one being
-## used fills up, then the "X heal" hint.
-func _draw_consumable(it: Item, x: float, y: float, outline: Color) -> void:
-	var amber := it.color
-	var font := get_theme_default_font()
-	var left := int(it.charges)
-	for i in it.charges_max:
-		var c := Vector2(x + float(i) * 20.0, y)
-		draw_circle(c, 8.0, outline)
-		if i < left:
-			draw_circle(c, 6.0, amber)
-		elif i == left and it.in_use():
-			draw_arc(c, 5.0, -PI * 0.5, -PI * 0.5 + TAU * it.progress(), 20, amber, 3.0)
-		else:
-			draw_circle(c, 6.0, Color(1, 1, 1, 0.15))
-	var hint := ("X " + it.verb) if left > 0 else it.none_left
-	draw_string_outline(font, Vector2(x + float(it.charges_max) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
-	draw_string(font, Vector2(x + float(it.charges_max) * 20.0 + 2.0, y + 5.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+	if player != null:
+		_draw_panel(outline)
+		if crosshair_ring_on() and not scoped and not player.crawling:
+			_draw_crosshair_ring(c)
+		_draw_low_ammo(c)
+		if low_health_edge:
+			_draw_low_health()
 
 
-func _draw_ammo(outline: Color) -> void:
-	var gun := player.gun
-	var font := get_theme_default_font()
-	var right := size.x - 24.0
-	var buffed := gun.perfect_buff > 0.0
-	var ammo_col := Color(1.0, 0.6, 0.2) if buffed else (Color(1.0, 0.3, 0.3) if gun.ammo <= gun.stats.magazine_size / 5 else Color.WHITE)
-	var text := "%d" % gun.ammo
-	var sub := " / %d" % gun.stats.magazine_size
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-	var ws := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	var base := Vector2(right - ws - w, size.y - 48.0)
-	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, outline)
-	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ammo_col)
-	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
-	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
-	_draw_loadout(font, right, outline)
-
-	var bar := Rect2(Vector2(right - 220.0, size.y - 104.0), Vector2(220.0, 14.0))
-	if reload_style == 1:
-		return   # ring only
-	if gun.reloading:
-		draw_rect(bar.grow(2.0), outline)
-		draw_rect(bar, Color(0.15, 0.12, 0.25, 0.9))
-		if gun.stats.active_reload_enabled and not gun.reload_jammed:
-			var zone := Rect2(bar.position + Vector2(bar.size.x * gun.stats.perfect_start, 0.0), Vector2(bar.size.x * gun.stats.perfect_width, bar.size.y))
-			draw_rect(zone, Color(1.0, 0.6, 0.2, 0.9 if not gun.reload_tried else 0.3))
-		var fill_col := Color(1.0, 0.25, 0.3) if gun.reload_jammed else Color(0.85, 0.85, 0.95)
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(gun.reload_progress, 0.0, 1.0), bar.size.y)), Color(fill_col, 0.35))
-		var mx := bar.position.x + bar.size.x * clampf(gun.reload_progress, 0.0, 1.0)
-		draw_line(Vector2(mx, bar.position.y - 5.0), Vector2(mx, bar.end.y + 5.0), outline, 5.0)
-		draw_line(Vector2(mx, bar.position.y - 5.0), Vector2(mx, bar.end.y + 5.0), fill_col, 3.0)
-		var label := "JAMMED" if gun.reload_jammed else "RELOAD [R]"
-		draw_string_outline(font, bar.position + Vector2(0, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
-		draw_string(font, bar.position + Vector2(0, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, fill_col)
-	elif _perfect > 0.0:
-		var p := bar.position + Vector2(0, 10)
-		draw_string_outline(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(outline, _perfect))
-		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))
-
-
-## "1 sword   2 assault rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys: Weapons.ORDER) along the bottom right, the one in your hands lit up.
-func _draw_loadout(font: Font, right: float, outline: Color) -> void:
-	var gun := player.gun
-	var owned: Array[int] = gun.loadout()
-	if owned.size() <= 1:
-		return
-	var x := right
-	owned.reverse()
-	for i in owned:
-		var label := "%d %s" % [Weapons.key_of(i), Weapons.title_of(i)]
-		x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
-		draw_string_outline(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
-		draw_string(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.3, 0.95, 1.0) if held else Color(1, 1, 1, 0.45))
-		x -= 16.0
-
-
-## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
-## blade's hot colour as your speed climbs; combo pips under it; a bar across while
-## guarding (bright in the perfect window); corner brackets on what a slash would lunge at.
 ## Controller weapon wheel (hold Triangle / Y, or L1): eight slots round the crosshair (up,
 ## then clockwise), the one under the right stick lit, the weapon in your hands marked. More
 ## than one page: dots under it, and which buttons flip them.
@@ -603,6 +495,9 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 		draw_string(font, c + Vector2(-hw * 0.5, radius + 56.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.7))
 
 
+## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
+## blade's hot colour as your speed climbs; combo pips under it; a bar across while
+## guarding (bright in the perfect window); corner brackets on what a slash would lunge at.
 func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 	var sw: Sword = player.sword
 	if sw == null:
@@ -652,37 +547,6 @@ func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 
 ## Bottom right while the sword is out: the damage your speed gives right now ("x1.4"),
 ## a momentum bar (ticks = running and dash speed; past the second it turns gold), and the weapon list.
-func _draw_sword_panel(outline: Color) -> void:
-	var sw: Sword = player.sword
-	var font := get_theme_default_font()
-	var right := size.x - 24.0
-	var pw := sw.power()
-	var heat := sw.heat()
-	var col := Color.WHITE.lerp(sw.hot_color, heat).lerp(sw.top_color, sw.top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)   # below x1: pale, still readable
-	var text := "x%.1f" % pw
-	var sub := "  sword"
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-	var ws := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	var base := Vector2(right - ws - w, size.y - 48.0)
-	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, outline)
-	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, col)
-	draw_string_outline(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, outline)
-	draw_string(font, base + Vector2(w, 0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.7))
-	if sw.momentum:
-		var bar := Rect2(Vector2(right - 220.0, size.y - 100.0), Vector2(220.0, 8.0))
-		draw_rect(bar.grow(2.0), outline)
-		draw_rect(bar, Color(0.15, 0.12, 0.25, 0.9))
-		var top := maxf(sw.top_mult, sw.max_mult)
-		var f := clampf(inverse_lerp(sw.still_mult, top, pw), 0.0, 1.0)
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(col, 0.9))
-		for m: float in [1.0, sw.max_mult]:   # ticks: running, dash speed
-			var x := bar.position.x + bar.size.x * clampf(inverse_lerp(sw.still_mult, top, m), 0.0, 1.0)
-			draw_line(Vector2(x, bar.position.y - 4.0), Vector2(x, bar.end.y + 4.0), Color(1, 1, 1, 0.6), 2.0)
-		draw_string_outline(font, bar.position + Vector2(0, -7), "momentum", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, outline)
-		draw_string(font, bar.position + Vector2(0, -7), "momentum", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.75))
-	_draw_loadout(font, right, outline)
-
-
 # ---------------------------------------------------------------- off-screen indicators
 
 func _on_hurt(amount: float) -> void:
@@ -944,3 +808,276 @@ func _draw_reload_ring(c: Vector2, outline: Color) -> void:
 		var at := c + Vector2(-ww * 0.5, -r - 14.0 - k * 10.0)
 		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, _perfect))
 		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.7, 0.3, _perfect))
+
+
+# ---------------------------------------------------------------- the panel (bottom left)
+
+## Everything stays shown (the Lab's always_show, or the pause menu's setting).
+func always_on() -> bool:
+	return always_show or bool(Settings.get_value("hud_always_show"))
+
+
+## The crosshair ring is on (the Lab's switch and the pause menu's setting both).
+func crosshair_ring_on() -> bool:
+	return crosshair_ring and bool(Settings.get_value("crosshair_ring"))
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Notes what changed (for the parts that show on change), and fades the corner counters.
+func _track_changes() -> void:
+	if player == null:
+		return
+	var now := _now()
+	var vals := {
+		"health": snappedf(player.health, 0.5),
+		"dash": snappedf(player.dash.charges, 0.25) if player.dash != null else 0.0,
+		"ammo": player.gun.ammo,
+		"weapon": player.gun._swap_to if player.gun.swapping else player.gun.weapon,
+		"coins": Wallet.coins,
+		"kills": _kills,
+	}
+	for k: String in vals:
+		if not _seen.has(k) or _seen[k] != vals[k]:
+			if _seen.has(k):
+				_changed[k] = now
+			_seen[k] = vals[k]
+	kills_label.modulate.a = shown("kills")
+	coins_label.modulate.a = shown("coins")
+
+
+## How visible a show-on-change part is now (1 = just changed or always on, fading to 0).
+func shown(what: String, after := -1.0) -> float:
+	if always_on():
+		return 1.0
+	var wait := fade_after if after < 0.0 else after
+	var since := _now() - float(_changed.get(what, -100.0))
+	return clampf(1.0 - (since - wait) / 0.5, 0.0, 1.0)
+
+
+const PANEL_W := 300.0
+
+
+## Bottom left, on a light backing: what you are and carry. The weapon (its name and ammo,
+## or the sword's speed damage) on top, shown while it matters; your health; then one row of
+## charges: dash (circles), the explosive (diamonds), the heal flask (pips).
+func _draw_panel(outline: Color) -> void:
+	var font := get_theme_default_font()
+	var x0 := 16.0
+	var bottom := size.y - 16.0
+	var gun := player.gun
+	var blade: bool = player.sword != null and gun.holding_blade()
+	# The weapon part: shown while it isn't full / idle.
+	var wa := 1.0
+	if blade:
+		var sw: Sword = player.sword
+		wa = maxf(shown("weapon"), 1.0 if sw.power() > sw.still_mult + 0.05 else 0.0)
+	elif gun.stats.magazine_enabled:
+		var full: bool = gun.ammo >= gun.stats.magazine_size and not gun.reloading and _perfect <= 0.0
+		wa = 1.0 if not full else maxf(shown("weapon"), shown("ammo"))
+	else:
+		wa = shown("weapon")
+	var top := bottom - (86.0 if wa > 0.0 else 52.0)
+	UiStyle.hud_panel(self, Rect2(x0, top, PANEL_W, bottom - top))
+	if wa > 0.0:
+		_draw_weapon_part(font, Vector2(x0 + 12.0, bottom - 50.0), wa)
+	# Health.
+	var bar := Rect2(Vector2(x0 + 12.0, bottom - 38.0), Vector2(220.0, 10.0))
+	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
+	draw_rect(bar.grow(2.0), outline)
+	draw_rect(bar, Color(1, 1, 1, 0.08))
+	var hp_col := UiStyle.health_color(frac)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+	var heal := player.healing
+	if heal != null and player.max_health > 0.0:
+		var per := bar.size.x / player.max_health
+		if heal.rally_amount > 0.0:   # rally: what hitting back can win back, lighter, right after your health
+			draw_rect(Rect2(bar.position.x + bar.size.x * frac, bar.position.y, heal.rally_amount * per, bar.size.y), Color(hp_col.lightened(0.5), 0.55))
+		if heal.hard_damage and heal.hard > 0.0:   # hard damage: the closed-off end, dark with a line
+			var hx := bar.end.x - heal.hard * per
+			draw_rect(Rect2(hx, bar.position.y, heal.hard * per, bar.size.y), Color(0.12, 0.02, 0.04, 0.9))
+			draw_line(Vector2(hx, bar.position.y - 2.0), Vector2(hx, bar.end.y + 2.0), UiStyle.DANGER, 2.0)
+	UiStyle.hud_text(self, Vector2(bar.end.x + 10.0, bar.end.y + 1.0), "%d" % ceili(player.health), UiStyle.HUD_MID, hp_col, font)
+	# Charges: dash, then the throwable, then the drink.
+	var y := bottom - 13.0
+	var x := x0 + 18.0
+	if player.dash != null:
+		var dmax: int = player.dash.max_charges()
+		for i in dmax:
+			var p := Vector2(x, y)
+			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
+			draw_circle(p, 7.5, outline)
+			draw_arc(p, 5.0, 0.0, TAU, 20, Color(UiStyle.MOVE, 0.25), 1.5)
+			if fill >= 1.0:
+				draw_circle(p, 5.5, UiStyle.MOVE)
+			elif fill > 0.0:
+				draw_arc(p, 4.5, -PI * 0.5, -PI * 0.5 + TAU * fill, 20, Color(UiStyle.MOVE, 0.8), 2.5)
+			x += 19.0
+	var belt: Item = player.items.current(Item.THROW) if player.items != null else null
+	if belt != null:
+		x += 10.0
+		for i in belt.charges_max:
+			var p := Vector2(x, y)
+			var fill := clampf(belt.charges - float(i), 0.0, 1.0)
+			draw_colored_polygon(_diamond(p, 8.5), outline)
+			draw_polyline(_diamond(p, 6.0, true), Color(belt.color, 0.3), 1.5)
+			if fill >= 1.0:
+				draw_colored_polygon(_diamond(p, 6.5), belt.color)
+			elif fill > 0.15:
+				draw_colored_polygon(_diamond(p, 6.0 * fill), Color(belt.color, 0.55))
+			x += 19.0
+	var drink: Item = player.items.current(Item.USE) if player.items != null else null
+	if drink != null:
+		x += 10.0
+		var left := int(drink.charges)
+		for i in drink.charges_max:
+			var p := Vector2(x, y)
+			draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)).grow(2.0), outline)
+			if i < left:
+				draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)), drink.color)
+			elif i == left and drink.in_use():
+				var h := 14.0 * drink.progress()
+				draw_rect(Rect2(p + Vector2(-5, 7 - h), Vector2(10, h)), drink.color)
+			else:
+				draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)), Color(1, 1, 1, 0.12))
+			x += 16.0
+		var hint := ("X " + drink.verb) if left > 0 else drink.none_left
+		UiStyle.hud_text(self, Vector2(x + 2.0, y + 5.0), hint, UiStyle.HUD_SMALL, UiStyle.HUD_DIM, font)
+	# The weapon list, over the panel, when you switch.
+	var la := shown("weapon")
+	if la > 0.0:
+		_draw_loadout(font, Vector2(x0 + 4.0, top - 10.0), la)
+
+
+## The top of the panel: the weapon's name, then its ammo (big) and the magazine, with the
+## reload bar under them while reloading; the sword: its speed damage ("x1.4") and momentum.
+func _draw_weapon_part(font: Font, at: Vector2, a: float) -> void:
+	var gun := player.gun
+	var right := at.x + PANEL_W - 24.0
+	var title := Weapons.title_of(gun._swap_to if gun.swapping else gun.weapon)
+	UiStyle.hud_text(self, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
+	var bar := Rect2(Vector2(at.x, at.y + 5.0), Vector2(PANEL_W - 24.0, 4.0))
+	if player.sword != null and gun.holding_blade():
+		var sw: Sword = player.sword
+		var pw := sw.power()
+		var col := Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
+		var t := "x%.1f" % pw
+		UiStyle.hud_text(self, Vector2(right - UiStyle.hud_text_w(t, UiStyle.HUD_BIG, font), at.y + 2.0), t, UiStyle.HUD_BIG, Color(col, a), font)
+		if sw.momentum:
+			var top_m := maxf(sw.top_mult, sw.max_mult)
+			var f := clampf(inverse_lerp(sw.still_mult, top_m, pw), 0.0, 1.0)
+			draw_rect(bar, Color(1, 1, 1, 0.1 * a))
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(col, 0.9 * a))
+			for m: float in [1.0, sw.max_mult]:   # ticks: running, dash speed
+				var x := bar.position.x + bar.size.x * clampf(inverse_lerp(sw.still_mult, top_m, m), 0.0, 1.0)
+				draw_line(Vector2(x, bar.position.y - 2.0), Vector2(x, bar.end.y + 2.0), Color(1, 1, 1, 0.6 * a), 2.0)
+		return
+	if not gun.stats.magazine_enabled:
+		return
+	var buffed := gun.perfect_buff > 0.0
+	var low: bool = gun.ammo <= gun.stats.magazine_size / 5
+	var ammo_col := UiStyle.REWARD if buffed else (UiStyle.DANGER if low else UiStyle.INFO)
+	var n := "%d" % gun.ammo
+	var sub := " / %d" % gun.stats.magazine_size
+	var ws := UiStyle.hud_text_w(sub, UiStyle.HUD_SMALL, font)
+	var wn := UiStyle.hud_text_w(n, UiStyle.HUD_BIG, font)
+	UiStyle.hud_text(self, Vector2(right - ws - wn, at.y + 2.0), n, UiStyle.HUD_BIG, Color(ammo_col, a), font)
+	UiStyle.hud_text(self, Vector2(right - ws, at.y + 2.0), sub, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
+	if gun.reloading and reload_style != 1:
+		draw_rect(bar, Color(1, 1, 1, 0.1))
+		if gun.stats.active_reload_enabled and not gun.reload_jammed:
+			var zone := Rect2(bar.position + Vector2(bar.size.x * gun.stats.perfect_start, 0.0), Vector2(bar.size.x * gun.stats.perfect_width, bar.size.y))
+			draw_rect(zone, Color(UiStyle.REWARD, 0.9 if not gun.reload_tried else 0.3))
+		var fill_col := UiStyle.DANGER if gun.reload_jammed else UiStyle.INFO
+		var mx := bar.position.x + bar.size.x * clampf(gun.reload_progress, 0.0, 1.0)
+		draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), UiStyle.HUD_OUTLINE, 4.0)
+		draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), fill_col, 2.0)
+		var label := "jammed" if gun.reload_jammed else "reload: R in the gold"
+		var tw := UiStyle.hud_text_w(title, UiStyle.HUD_SMALL, font)
+		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), label, UiStyle.HUD_SMALL, fill_col if gun.reload_jammed else UiStyle.HUD_DIM, font)
+	elif _perfect > 0.0:
+		var tw := UiStyle.hud_text_w(title, UiStyle.HUD_SMALL, font)
+		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), "perfect", UiStyle.HUD_SMALL, Color(UiStyle.REWARD, _perfect), font)
+
+
+## "1 sword   2 assault rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys:
+## Weapons.ORDER) over the panel when you switch, the one in your hands lit.
+func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
+	var gun := player.gun
+	var owned: Array[int] = gun.loadout()
+	if owned.size() <= 1:
+		return
+	var x := at.x
+	for i in owned:
+		var label := "%d %s" % [Weapons.key_of(i), Weapons.title_of(i)]
+		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
+		UiStyle.hud_text(self, Vector2(x, at.y), label, UiStyle.HUD_SMALL, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
+		x += UiStyle.hud_text_w(label, UiStyle.HUD_SMALL, font) + 14.0
+
+
+# ---------------------------------------------------------------- round the crosshair
+
+## Your health as an arc on the crosshair's left (filling from the bottom) and your dash
+## charges as dots on its right; shown for a moment when they change, low health stays.
+func _draw_crosshair_ring(c: Vector2) -> void:
+	var now := _now()
+	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
+	var low := frac <= low_health_at
+	var a := 1.0 if always_on() else maxf(shown("health", ring_fade_after), shown("dash", ring_fade_after))
+	if low:
+		a = maxf(a, 0.85)
+	if a <= 0.0:
+		return
+	var r := ring_radius
+	var span := 1.3   # radians each side covers
+	var start := PI + span * 0.5   # lower left, filling upward
+	draw_arc(c, r, start, start - span, 24, Color(0, 0, 0, 0.45 * a), 5.0)
+	draw_arc(c, r, start, start - span, 24, Color(1, 1, 1, 0.12 * a), 2.5)
+	if frac > 0.0:
+		var col := UiStyle.health_color(frac)
+		if low:
+			col.a = 0.7 + 0.3 * sin(now * TAU * 1.5)
+		draw_arc(c, r, start, start - span * frac, 24, Color(col, col.a * a), 2.5)
+	if player.dash == null:
+		return
+	var dmax: int = player.dash.max_charges()
+	var da := 1.0 if always_on() else maxf(shown("dash", ring_fade_after), shown("health", ring_fade_after))
+	for i in dmax:
+		var t := 0.0 if dmax <= 1 else float(i) / float(dmax - 1)
+		var ang := span * 0.5 - span * 0.5 * t if dmax > 1 else 0.0   # bottom right upward
+		var p := c + Vector2(cos(ang), sin(ang)) * r
+		var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
+		draw_circle(p, 4.5, Color(0, 0, 0, 0.5 * da))
+		draw_circle(p, 3.0, Color(UiStyle.MOVE, (0.95 if fill >= 1.0 else 0.15 + 0.4 * fill) * da))
+
+
+## A small ammo count by the crosshair once the magazine runs low (not while reloading: the
+## reload ring is there then).
+func _draw_low_ammo(c: Vector2) -> void:
+	var gun := player.gun
+	if low_ammo_at <= 0.0 or gun.holding_blade() or not gun.stats.magazine_enabled or gun.reloading:
+		return
+	if float(gun.ammo) > float(gun.stats.magazine_size) * low_ammo_at:
+		return
+	var col := UiStyle.DANGER if gun.ammo <= maxi(gun.stats.magazine_size / 10, 1) else UiStyle.USE
+	var t := "%d" % gun.ammo if gun.ammo > 0 else "reload"
+	UiStyle.hud_text(self, c + Vector2(ring_radius * 0.55, ring_radius * 0.95), t, UiStyle.HUD_SMALL, col, get_theme_default_font())
+
+
+## Low health: the screen's edges darken a little, slowly breathing (not a red screen).
+func _draw_low_health() -> void:
+	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
+	if frac > low_health_at or player.health <= 0.0:
+		return
+	var k := (0.4 + 0.6 * (1.0 - frac / maxf(low_health_at, 0.01))) * (0.75 + 0.25 * sin(_now() * TAU * 0.8))
+	var w := minf(size.x, size.y) * 0.16
+	for i in 6:
+		var a := low_health_strength * k * (1.0 - i / 6.0)
+		var d := w * i / 6.0
+		var col := Color(0.25, 0.0, 0.03, a)
+		draw_rect(Rect2(0.0, d, size.x, w / 6.0), col)
+		draw_rect(Rect2(0.0, size.y - d - w / 6.0, size.x, w / 6.0), col)
+		draw_rect(Rect2(d, 0.0, w / 6.0, size.y), col)
+		draw_rect(Rect2(size.x - d - w / 6.0, 0.0, w / 6.0, size.y), col)

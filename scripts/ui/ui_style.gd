@@ -140,3 +140,53 @@ static func compact_theme() -> Theme:
 	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0))
 	_compact = t
 	return t
+
+
+# ---------------------------------------------------------------- the HUD's one look
+# Everything drawn over the game (the HUD, the fight UI) uses these: one font (the theme's),
+# three sizes, one outline, and colours that each mean one thing.
+
+const HUD_SMALL := 13    ## labels, hints, names
+const HUD_MID := 16      ## numbers you read (health), the death screen's lines
+const HUD_BIG := 28      ## the number you check most (ammo), titles
+const HUD_OUTLINE := Color(0, 0, 0, 0.85)
+const HUD_OUTLINE_PX := 4
+
+const MOVE := Color(0.3, 0.95, 1.0)      ## movement: dash, grapple, perfect dodge
+const USE := Color(1.0, 0.68, 0.22)      ## things you use up: the heal flask, explosives
+const DANGER := Color(1.0, 0.27, 0.3)    ## danger and damage: low health, low ammo, hits on you
+const REWARD := Color(1.0, 0.84, 0.32)   ## rewards: coins, the finisher, your best
+const INFO := Color(1, 1, 1, 0.92)       ## plain information
+const HUD_DIM := Color(1, 1, 1, 0.5)     ## secondary information
+const HEALTH := Color(0.42, 1.0, 0.6)    ## your health while it's fine (it turns DANGER low)
+const PANEL := Color(0.04, 0.03, 0.08, 0.42)   ## the light backing behind grouped HUD parts
+
+
+## Text over the game, outlined so it reads on bright and dark ground.
+static func hud_text(ci: CanvasItem, at: Vector2, s: String, px: int, col: Color, font: Font = null) -> void:
+	var f := font if font != null else ThemeDB.fallback_font
+	ci.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, HUD_OUTLINE_PX, Color(HUD_OUTLINE, HUD_OUTLINE.a * col.a))
+	ci.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+static func hud_text_w(s: String, px: int, font: Font = null) -> float:
+	var f := font if font != null else ThemeDB.fallback_font
+	return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+static var _panel_box: StyleBoxFlat
+
+
+## The light rounded backing behind a group of HUD parts.
+static func hud_panel(ci: CanvasItem, r: Rect2, alpha := 1.0) -> void:
+	if _panel_box == null:
+		_panel_box = StyleBoxFlat.new()
+		_panel_box.set_corner_radius_all(6)
+		_panel_box.anti_aliasing = true
+	_panel_box.bg_color = Color(PANEL, PANEL.a * alpha)
+	ci.draw_style_box(_panel_box, r)
+
+
+## Your health's colour at this fraction (0..1): HEALTH while fine, toward DANGER when low.
+static func health_color(frac: float) -> Color:
+	return HEALTH if frac > 0.5 else DANGER.lerp(Color(1.0, 0.85, 0.25), clampf((frac - 0.15) / 0.35, 0.0, 1.0))

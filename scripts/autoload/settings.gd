@@ -23,6 +23,8 @@ const SPEC := {
 	"controller_layout": [0, 0, 2, 1],   # Pad.LAYOUTS: standard / shooter classic / wheel on L1 (until picked, the Lab's Controller layout decides)
 	"sky_detail": [2, 0, 2, 1],   # Skies.detail: plain / light / full (until picked, the Lab's Sky detail decides)
 	"attack_warnings": [true],   # off-screen attack warnings in fights (the Lab's FightUI "warnings" must be on too)
+	"hud_always_show": [false],   # the HUD never fades parts (the Lab's HUD always_show does the same)
+	"crosshair_ring": [true],   # health + dash round the crosshair (the Lab's HUD crosshair_ring must be on too)
 }
 
 var values := {}
