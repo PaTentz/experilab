@@ -16,6 +16,7 @@ signal hit_confirmed(result: HitResult)
 signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
 signal reload_started
 signal reloaded(perfect: bool)
+signal reload_cue(sound: String)   ## a step of this gun's reload just happened (WeaponDef.reload_sounds)
 signal jammed
 signal swapped(weapon: int)   ## the slot now in your hands (Weapons.def(slot) says which weapon)
 signal blast_jumped            ## a shot aimed down launched you
@@ -86,6 +87,7 @@ var aim_amount := 0.0
 var ammo := 0
 var reloading := false
 var reload_progress := 0.0      ## 0..1 along the reload bar
+var _cue_i := 0                  ## the next reload sound to play (WeaponDef.reload_cues)
 var reload_tried := false
 var reload_jammed := false
 var perfect_buff := 0.0         ## seconds of perfect-reload damage boost left
@@ -237,6 +239,10 @@ func _set_weapon(w: int) -> void:
 	# A bolt gun put away mid-bolt: the bolt picks up where its cooldown says (it cools in the holster).
 	_bolt_t = 1.0 / maxf(stats.fire_rate, 0.05) - _cooldown if stats.bolt_action and _cooldown > 0.0 else -1.0
 	_hot_swap(old, old_stats, w)
+	_cue_i = 0   # (back mid-reload: carries on from the steps not heard yet)
+	var dw := def()
+	while dw != null and _cue_i < dw.reload_cues.size() and reload_progress > dw.reload_cues[_cue_i]:
+		_cue_i += 1
 	view.show_weapon(w)
 	swapped.emit(w)
 
@@ -422,6 +428,8 @@ func start_reload() -> void:
 	reload_jammed = false
 	_reload_duration = maxf(stats.reload_time, 0.05)
 	reload_started.emit()
+	_cue_i = 0
+	_tick_cues()
 
 
 func _tick_reload(delta: float) -> void:
@@ -432,11 +440,16 @@ func _tick_reload(delta: float) -> void:
 	ammo = mini(ammo, stats.magazine_size)
 	if reloading:
 		reload_progress += delta / _reload_duration
+		_tick_cues()
 		if reload_progress >= 1.0:
 			_finish_reload(false)
 
 
 func _finish_reload(perfect: bool) -> void:
+	var d := def()   # (cut short, a perfect one: its closing sound still plays)
+	if d != null and reloading and _cue_i < d.reload_sounds.size():
+		reload_cue.emit(d.reload_sounds[d.reload_sounds.size() - 1])
+	_cue_i = 999
 	reloading = false
 	reload_progress = 0.0
 	ammo = stats.magazine_size
@@ -707,3 +720,14 @@ static func feel_zoom(w: float) -> float:
 ## Share of the head-hit freeze: none for light (fast) guns, all of it for the heaviest.
 static func feel_head_freeze(w: float) -> float:
 	return smoothstep(0.3, 1.0, w)
+
+
+## The reload's sounds whose moment has come (each gun's own, WeaponDef.reload_cues).
+func _tick_cues() -> void:
+	var d := def()
+	if d == null:
+		return
+	var n := mini(d.reload_sounds.size(), d.reload_cues.size())
+	while _cue_i < n and reload_progress >= d.reload_cues[_cue_i]:
+		reload_cue.emit(d.reload_sounds[_cue_i])
+		_cue_i += 1

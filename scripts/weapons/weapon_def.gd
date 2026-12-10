@@ -31,6 +31,11 @@ enum Kind { GUN, BLADE }
 @export var beam_by_charge := false       ## the tracer thickens with the charge (the rail)
 @export var shot_sounds := PackedStringArray(["shot"])   ## played on each shot, in order
 @export var sound_by_charge := false      ## the first sound is louder and lower with more charge (the rail)
+## Its reload, heard: each sound plays when the reload gets this far (0..1), in step with what
+## the model shows (the rifle's magazine out / in / the handle, the shotgun's shells, the
+## sniper's bolt). Empty: the plain reload click and the "reloaded" beeps.
+@export var reload_sounds := PackedStringArray()
+@export var reload_cues := PackedFloat32Array()   ## how far through the reload each of reload_sounds plays (0..1, in order)
 ## What it feels like to be hit by it (the consultant answers each differently).
 @export var hit_word := "bullet"
 

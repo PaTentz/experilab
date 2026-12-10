@@ -170,6 +170,46 @@ func _weapon_list_checks(player) -> void:
 	g._set_weapon(was)
 	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by the table",
 		table and order and shot_ok and kick_ok, [table, ws, shot_ok, g.view._kick])
+	# Sounds: every gun has its own shot and its own reload, heard step by step in time with its
+	# model (in order, all in the sound bank, none of the old click / beeps); a reload cut short by a
+	# perfect one still plays its closing sound.
+	var sfx = root.get_node("Sfx")
+	var bank_ok := true
+	for id in [&"rifle", &"shotgun", &"sniper"]:
+		var dd = W.def(W.slot_of(id))
+		var cues: PackedFloat32Array = dd.reload_cues
+		bank_ok = bank_ok and not dd.shot_sounds.has("shot") and dd.reload_sounds.size() == cues.size() and cues.size() >= 3
+		for i in cues.size():
+			bank_ok = bank_ok and (i == 0 or cues[i] > cues[i - 1]) and cues[i] < 1.0
+		for s in Array(dd.shot_sounds) + Array(dd.reload_sounds):
+			bank_ok = bank_ok and sfx.BANK.has(s)
+	var heard: Array = []
+	var on_cue := func(s: String) -> void: heard.append(s)
+	g._set_weapon(W.slot_of(&"rifle"))
+	for i in 40:
+		if not g.swapping:
+			break
+		await _frames(1)
+	g.reload_cue.connect(on_cue)
+	var sfx_was: bool = sfx.enabled
+	sfx.enabled = true
+	sfx._last_play.clear()
+	g.ammo = 0
+	g.start_reload()
+	while g.reloading:
+		g._tick_reload(0.05)
+	var full_steps: bool = heard == Array(g.def().reload_sounds) and sfx._last_play.has("mag_in") and not sfx._last_play.has("reload") and not sfx._last_play.has("reloaded")
+	heard.clear()
+	g.ammo = 0
+	g.start_reload()
+	g._tick_reload(g._reload_duration * 0.2)
+	g._finish_reload(true)
+	var closing: bool = heard == ["mag_out", "charge_release"]
+	g.reload_cue.disconnect(on_cue)
+	sfx.enabled = sfx_was
+	g._set_weapon(was)
+	_check("sounds: every gun its own shot and reload, step by step with its model (in order, all in the bank, no old beeps); a perfect reload still closes",
+		bank_ok and full_steps and closing, [bank_ok, full_steps, closing, heard])
 	# Each gun's own "in loadout" switch: off while holding it, you swap to the first one you
 	# still carry; saved tuning from the old Loadout switches lands on it.
 	var rifle_off_ok := false

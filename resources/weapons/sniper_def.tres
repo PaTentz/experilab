@@ -16,3 +16,5 @@ tracer_width = 2.2
 tracer_time = 0.22
 shot_sounds = PackedStringArray("sniper", "bolt")
 hit_word = "sniper"
+reload_sounds = PackedStringArray("bolt_open", "round_in", "round_in", "round_in", "bolt_close")
+reload_cues = PackedFloat32Array(0.08, 0.32, 0.47, 0.62, 0.86)

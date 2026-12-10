@@ -23,8 +23,10 @@ const RATE := 22050
 const BANK := {
 	# weapon
 	"shot": ["weapon", 0.0, {"w": "noise", "dur": 0.07, "vol": 0.45, "lp": 0.45}, {"w": "square", "f0": 240.0, "f1": 90.0, "dur": 0.08, "vol": 0.3}],
-	"shotgun": ["weapon", 0.0, {"w": "noise", "dur": 0.24, "vol": 0.6, "lp": 0.3}, {"w": "sine", "f0": 125.0, "f1": 42.0, "dur": 0.28, "vol": 0.7}, {"w": "square", "f0": 320.0, "f1": 95.0, "dur": 0.07, "vol": 0.25}],
-	"pump": ["weapon", 0.0, {"w": "noise", "dur": 0.04, "vol": 0.3, "lp": 0.55, "d": 0.16}, {"w": "square", "f0": 520.0, "f1": 400.0, "dur": 0.03, "vol": 0.16, "d": 0.16}, {"w": "noise", "dur": 0.04, "vol": 0.32, "lp": 0.5, "d": 0.31}, {"w": "square", "f0": 760.0, "f1": 640.0, "dur": 0.03, "vol": 0.18, "d": 0.31}],
+	"rifle": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.5, "lp": 0.35}, {"w": "square", "f0": 900.0, "f1": 200.0, "dur": 0.04, "vol": 0.16}, {"w": "sine", "f0": 150.0, "f1": 60.0, "dur": 0.12, "vol": 0.45}, {"w": "noise", "dur": 0.14, "vol": 0.1, "lp": 0.9, "d": 0.02}, {"w": "square", "f0": 1800.0, "f1": 1500.0, "dur": 0.012, "vol": 0.07, "d": 0.035}],
+	"shotgun": ["weapon", 0.0, {"w": "noise", "dur": 0.24, "vol": 0.6, "lp": 0.3}, {"w": "sine", "f0": 125.0, "f1": 42.0, "dur": 0.28, "vol": 0.7}, {"w": "square", "f0": 320.0, "f1": 95.0, "dur": 0.07, "vol": 0.25}, {"w": "noise", "dur": 0.5, "vol": 0.16, "lp": 0.93, "a": 0.03, "d": 0.05}],
+	# (the pump, timed to ShotgunModel: slides back, then slams home)
+	"pump": ["weapon", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.3, "lp": 0.55, "d": 0.08}, {"w": "square", "f0": 520.0, "f1": 380.0, "dur": 0.04, "vol": 0.14, "d": 0.16}, {"w": "noise", "dur": 0.06, "vol": 0.34, "lp": 0.5, "d": 0.3}, {"w": "square", "f0": 780.0, "f1": 640.0, "dur": 0.03, "vol": 0.2, "d": 0.38}, {"w": "sine", "f0": 200.0, "f1": 120.0, "dur": 0.05, "vol": 0.18, "d": 0.38}],
 	"rail_charge": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "f1": 440.0, "dur": 0.8, "vol": 0.2, "vib": 14.0, "vd": 0.03, "a": 0.25}, {"w": "sine", "f0": 220.0, "f1": 880.0, "dur": 0.8, "vol": 0.18, "a": 0.25}],
 	"rail_ready": ["weapon", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.12, "vol": 0.25}, {"w": "sine", "f0": 2640.0, "dur": 0.22, "vol": 0.2, "d": 0.05, "vib": 12.0, "vd": 0.01}],
 	"rail": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.55}, {"w": "square", "f0": 2400.0, "f1": 260.0, "dur": 0.2, "vol": 0.28}, {"w": "sine", "f0": 95.0, "f1": 34.0, "dur": 0.4, "vol": 0.65}, {"w": "sine", "f0": 1320.0, "f1": 1100.0, "dur": 0.35, "vol": 0.1, "d": 0.03, "vib": 20.0, "vd": 0.02}],
@@ -38,6 +40,15 @@ const BANK := {
 	"crit": ["weapon", 0.03, {"w": "sine", "f0": 1400.0, "f1": 1900.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 2100.0, "dur": 0.1, "vol": 0.15, "d": 0.02}],
 	"armor": ["weapon", 0.05, {"w": "square", "f0": 2700.0, "f1": 2400.0, "dur": 0.05, "vol": 0.14}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.9}],
 	"kill": ["weapon", 0.02, {"w": "sine", "f0": 450.0, "f1": 1300.0, "dur": 0.12, "vol": 0.45}, {"w": "square", "f0": 1300.0, "f1": 1900.0, "dur": 0.08, "vol": 0.18, "d": 0.06}],
+	# reload steps, each gun's own (WeaponDef.reload_sounds, in step with its model)
+	"mag_out": ["weapon", 0.0, {"w": "square", "f0": 520.0, "f1": 360.0, "dur": 0.03, "vol": 0.2}, {"w": "noise", "dur": 0.07, "vol": 0.25, "lp": 0.5, "d": 0.02}, {"w": "sine", "f0": 260.0, "f1": 160.0, "dur": 0.06, "vol": 0.12, "d": 0.02}],
+	"mag_in": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.32, "lp": 0.4}, {"w": "square", "f0": 700.0, "f1": 520.0, "dur": 0.025, "vol": 0.18}, {"w": "square", "f0": 980.0, "f1": 820.0, "dur": 0.02, "vol": 0.22, "d": 0.07}, {"w": "noise", "dur": 0.03, "vol": 0.22, "lp": 0.55, "d": 0.07}],
+	"charge_pull": ["weapon", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.25, "lp": 0.6, "a": 0.01}, {"w": "square", "f0": 420.0, "f1": 300.0, "dur": 0.05, "vol": 0.1}],
+	"charge_release": ["weapon", 0.0, {"w": "square", "f0": 1100.0, "f1": 900.0, "dur": 0.02, "vol": 0.24}, {"w": "noise", "dur": 0.04, "vol": 0.3, "lp": 0.5}, {"w": "sine", "f0": 220.0, "f1": 120.0, "dur": 0.06, "vol": 0.2}],
+	"shell_in": ["weapon", 0.0, {"w": "noise", "dur": 0.035, "vol": 0.28, "lp": 0.45}, {"w": "square", "f0": 820.0, "f1": 600.0, "dur": 0.02, "vol": 0.14}, {"w": "sine", "f0": 260.0, "f1": 180.0, "dur": 0.04, "vol": 0.12}],
+	"bolt_open": ["weapon", 0.0, {"w": "square", "f0": 980.0, "f1": 760.0, "dur": 0.022, "vol": 0.2}, {"w": "noise", "dur": 0.1, "vol": 0.26, "lp": 0.45, "d": 0.06}, {"w": "square", "f0": 430.0, "f1": 300.0, "dur": 0.05, "vol": 0.1, "d": 0.08}],
+	"round_in": ["weapon", 0.0, {"w": "square", "f0": 1200.0, "f1": 1000.0, "dur": 0.015, "vol": 0.16}, {"w": "noise", "dur": 0.03, "vol": 0.22, "lp": 0.6}],
+	"bolt_close": ["weapon", 0.0, {"w": "noise", "dur": 0.1, "vol": 0.28, "lp": 0.5}, {"w": "square", "f0": 300.0, "f1": 470.0, "dur": 0.05, "vol": 0.1}, {"w": "square", "f0": 1150.0, "f1": 1000.0, "dur": 0.025, "vol": 0.26, "d": 0.12}, {"w": "noise", "dur": 0.035, "vol": 0.22, "lp": 0.55, "d": 0.12}],
 	"reload": ["weapon", 0.0, {"w": "square", "f0": 600.0, "f1": 480.0, "dur": 0.03, "vol": 0.2}, {"w": "noise", "dur": 0.04, "vol": 0.15, "lp": 0.6, "d": 0.05}],
 	"reloaded": ["weapon", 0.0, {"w": "square", "f0": 900.0, "dur": 0.03, "vol": 0.2}, {"w": "square", "f0": 1300.0, "dur": 0.035, "vol": 0.2, "d": 0.06}],
 	"perfect": ["weapon", 0.0, {"w": "sine", "f0": 880.0, "dur": 0.08, "vol": 0.3}, {"w": "sine", "f0": 1320.0, "dur": 0.08, "vol": 0.3, "d": 0.07}, {"w": "sine", "f0": 1760.0, "dur": 0.18, "vol": 0.3, "d": 0.14}],
@@ -414,8 +425,16 @@ func _bind() -> void:
 		gun.charge_full.connect(func() -> void: play("rail_ready"))
 		gun.charge_ended.connect(func() -> void: stop("rail_charge"))
 		gun.hit_confirmed.connect(_on_hit)
-		gun.reload_started.connect(func() -> void: play("reload"))
-		gun.reloaded.connect(func(perfect: bool) -> void: play("perfect" if perfect else "reloaded"))
+		# A gun with its own reload sounds plays them step by step (reload_cue); the rest click and beep.
+		gun.reload_started.connect(func() -> void:
+			if gun.def() == null or gun.def().reload_sounds.is_empty():
+				play("reload"))
+		gun.reload_cue.connect(func(sound: String) -> void: play(sound))
+		gun.reloaded.connect(func(perfect: bool) -> void:
+			if perfect:
+				play("perfect")
+			elif gun.def() == null or gun.def().reload_sounds.is_empty():
+				play("reloaded"))
 		gun.hot_reloaded.connect(func(_w: int) -> void: play("reloaded", null, 0.45, 1.15))   # quiet: it happened in the holster
 		gun.jammed.connect(func() -> void: play("jam"))
 	var melee := player.melee

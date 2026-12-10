@@ -11,3 +11,6 @@ title = "rifle"
 stats = ExtResource("2_stats")
 lab_section = "Weapon"
 hands_model = ExtResource("3_hands")
+shot_sounds = PackedStringArray("rifle")
+reload_sounds = PackedStringArray("mag_out", "mag_in", "charge_pull", "charge_release")
+reload_cues = PackedFloat32Array(0.1, 0.58, 0.72, 0.83)
