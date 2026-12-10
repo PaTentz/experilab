@@ -1,0 +1,199 @@
+# The Fight Kit: how every new enemy and boss is built
+
+The blueprint for the shared system that every NEW enemy is made with, from the plainest
+street enemy to a five-phase boss. It sums up the boss talk of 2026-12-10 (the decisions
+are the user's; the build plan and the Godot layout are proposals, written to be checked).
+
+Today's bosses and enemies are left exactly as they are. The kit is proven on a test dummy
+while it is built, then on a brand-new boss. What happens to the old ones is decided after.
+
+---
+
+## 1. What we want (decided)
+
+- **Hard and fair, Souls-like.** Even the easiest boss takes a first-timer 10 tries or more.
+  Hard comes from reading the enemy, never from guessing or from what you couldn't see.
+- **Four tiers, one kit:** normal enemies, stronger normal enemies, mini-bosses, bosses.
+  They differ only in how much of the kit they use.
+- **Any body.** Simple block brutes to intricate things (a swarm that builds shapes), small
+  or huge, walking, flying or rooted. One fighter can be one body or many.
+- **Phases: any number (2 to 5).** A phase can bring new moves, twist old ones, change the
+  arena, or answer the way you've been fighting.
+- **Reflexes** on human timing for the quick ones; **poise** for the heavy ones.
+- **Hits that hurt:** damage per move, plus one Lab knob for all of it. Guide: heavy 40-60%
+  of your health, medium 20-30%, light 8-12%. No single hit kills you from full health; only
+  eating a whole combo can.
+- **Feints and delays:** 1-3 per boss, mostly mid-combo, each with a held pose and a held
+  sound you can learn. Never on a phase's first move, never a pure guess.
+- **Breakable parts:** most bosses have at least one. Breaking one changes the fight for good.
+- **The arena is designed with its boss** (boss design and level design go hand in hand).
+- **Healing is open.** Every source becomes a switch to try (regen, flasks, rally, healing up
+  close, earned orbs, parry heals). The kit never assumes one.
+- **Dying:** instant retry (about 2 s), then a short screen: damage done, phase reached,
+  time, what killed you, try count, best try. No penalty.
+- **Your weapons and abilities will change.** Enemies never know a weapon or ability by
+  name; both sides talk through one shared language (section 3).
+- **Your defence:** perfect dodge and perfect guard always work and are the core skills.
+  The untouchable start of a dash is a Lab switch, off by default.
+- **Look:** simple block parts animated in the editor's timeline (like the guns), or more
+  intricate bodies; moves point at parts by name, so a part can be swapped for a model later.
+- **Tell sounds:** a recipe (as today's synthesised sounds) or a sound file.
+- **Everything is editable data** (scenes, resources, animations), for the user and Claude.
+
+---
+
+## 2. How a fight plays (the loop the kit runs)
+
+    sees you -> picks a move -> TELL (wind-up: pose, sound, off-screen warning)
+             -> STRIKE (hit shapes live; it stops turning)
+             -> maybe a FOLLOW-UP (a combo's next hit, maybe delayed or a feint)
+             -> RECOVERY (your opening) -> picks again ...
+    meanwhile: REFLEXES answer what you do (with a human delay, a chance, a budget)
+               POSTURE fills from your good play; full = it breaks (your big window)
+               PARTS break and take moves with them
+               PHASES change the rules (and the arena) at set health marks
+
+---
+
+## 3. The shared language (player kit <-> fight kit)
+
+Three small vocabularies. A new weapon or ability speaks them; every enemy understands them.
+
+**What you DO: threats** (`ThreatReader`, exists). AIM, WEAK (aiming at its weak spot),
+CHARGE, SHOT, CLOSING, SWING, DASH, SLAM, HOOK. To add: HEAL (drinking or healing),
+LOB (a slow projectile: an arrow, a boomerang), BLAST (an explosion coming), BLINK (a
+teleport), ABOVE (you're over it). New weapons and abilities declare which threats they
+make; the reader stops knowing guns by name.
+
+**What your hits ARE: tags.** Every hit carries tags: `melee`, `bullet`, `precise`,
+`explosive`, `fire`, `parry`, `slam`, `hook`... and its own posture damage. A weapon lists
+its tags in its WeaponDef; a move or item adds its own. Weak spots, armour and breakable
+parts answer tags, never weapons ("cracks from explosives", "takes double from precise").
+
+**What enemy moves ARE: flags.** Each hit of a move says what it allows: `parryable`,
+`blockable`, `dodgeable`, `interruptible`, `unblockable grab`... Your side checks the flags
+(your perfect dodge works on anything dodgeable). Today "can't dodge lava" is a name check
+(`source == "lava"`); it becomes a flag.
+
+**The hit itself: `HitInfo`** (one object, both directions): amount, posture damage, tags,
+flags, where from, who/what (a name for the recordings and "what killed you").
+`Combat.strike` builds one for every hit you deal; `player.take_hit(amount, dir, source)`
+stays as a thin wrapper that builds one, so nothing old breaks.
+
+---
+
+## 4. The pieces (Godot layout)
+
+Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
+
+**A fighter = a scene + a definition.**
+
+- `Fighter` (CharacterBody3D, the scene's root): health, the hit entry point
+  (`receive_hit(HitInfo)`), the move runner, situations, phases. Tier-agnostic.
+- `FighterDef` (.tres): name, tier, health, posture, its moves, its phases, its senses, its
+  feel (intro, death, music levels). The scene points at it; the Lab tunes it.
+- Children are optional components, found by name (the same rule as weapon scenes):
+  - `Moves` (AnimationPlayer): one animation per move.
+  - `Body` (Node3D): the parts you see; `BodyPart` nodes mark hurt shapes, weak spots,
+    armour, breakables (each with tag rules and, if breakable, its own health and the moves
+    it takes away when broken).
+  - `HitShapes`: named shapes a move switches on during its strike.
+  - `Mover`: how it gets around (`WalkMover`, `FlyMover`, `RootedMover`; a swarm or a giant
+    gets its own mover, not a new fighter type).
+  - `Senses`: sight (cone, range, light) + `ThreatSense` (reflexes).
+  - `Posture`, `Warnings` (off-screen cues), `Feel` (hit reactions, hit-stop, finisher).
+- **Many bodies:** a fighter can own child fighters (twins, a swarm's shards, a rider and
+  its mount) that share or split its health; the brain runs on the owner.
+
+**A move = `MoveDef` (.tres) + an animation in the fighter's `Moves` player.**
+
+- When it may be picked: range band, angle to you, situation, phase, cooldown (its own and
+  a global one), needs a part that isn't broken, needs an arena spot.
+- How often: a base weight, raised or lowered by the situation (response curves); picked
+  weighted-random among the allowed ones (never "always the best": some moves would
+  never show).
+- Its hits (`HitDef` each): which hit shape, damage, posture damage, tags, flags, knockback.
+- Tracking: how fast it turns toward you during the tell, locked during the strike.
+- Its tell: sound (recipe or file), warning on/off, a held pose for delays.
+- Follow-ups: which moves can chain after it, with chances; delayed and feint variants.
+- Spawns: projectiles, rings, hazards, as scenes.
+- **The animation does the timing** (as FromSoft's animation events do): method tracks in
+  the move's animation call `tell()`, `strike_on("ArmL")`, `strike_off("ArmL")`,
+  `recover()`, `spawn("ring")`, `chain()`. Timing is edited on the timeline, not in code.
+
+**The brain.**
+
+- Situations (a LimboAI state machine, as today's bosses): searching, fighting, staggered,
+  posture-broken, phase change, dead. Each situation has its own move pool.
+- `MovePicker`: the weighted pick above.
+- `Reflexes`: `ThreatSense` sees a threat (after its read time, if its chance rolls, if its
+  budget allows), then picks from the reflex moves made for that threat (a sidestep for AIM,
+  a backstep or counter for CLOSING, a punish for HEAL, a cut for HOOK).
+- Habits: counts how you fight (distance, melee vs ranged, how much you move), not which
+  weapon; a phase can switch on its answer to your habit.
+
+**Body and phases.**
+
+- `Posture`: a bar filled by posture damage (parries, counters, slams, charged hits, weak
+  spots). Heavy fighters: big bar, slow fill, ignore light hits (no flinch). Light ones:
+  small bar, quick refill, flinch. Full = broken: kneels or topples, takes extra damage,
+  and the finisher opens.
+- `PhaseDef` (.tres): the health mark where it starts, moves added or removed, speed, an
+  opening move, arena events to fire, music level, the habit answer to switch on.
+
+**The arena (designed with its fighter).**
+
+- An editable scene that ships with its boss (replacing today's arenas built in code).
+- `ArenaSpot` markers with a kind: perch, hook point, cover, drop zone, orb spot, spawn.
+  Moves can ask for them ("leap to the nearest perch").
+- `ArenaPiece`: something that breaks or changes (cover, a pillar, a floor), used sparingly.
+- Arena events: named changes a phase fires ("floor_falls"), set up in the arena scene.
+
+**Readability (first person).**
+
+- Every move hit has a tell sound and a held pose for delays (a test enforces it).
+- Off-screen warnings only when a hit is about to come (Witchfire's lesson): screen-edge cue,
+  top and bottom for behind you; never for enemies merely around. Allowed to hit you from
+  behind, never without a warning. (How it looks: the UI talk.)
+
+**Feel and spectacle.** Hit-stop on big hits (both ways), the fighter reacting to your
+blows (by poise), impact sound and effects, the posture-break finisher, an entrance and a
+death moment, music rising with the phases.
+
+**Healing switches** (shared, not part of fighters): regen, flasks, rally, healing up
+close, earned orbs (dropped by parries / posture breaks / broken parts at arena orb spots),
+parry heals. Lab switches, mixable, set per place (city vs boss fight).
+
+**Tuning tools.** Practice one move over and over (exists for old bosses), jump to any
+phase, see hit shapes live (the Lab's hitbox view exists: kit shapes report to it), per-
+fighter stats from the run recordings (tries, what killed you, time), instant retry.
+
+**Tests (automatic).** Every MoveDef: its animation exists, it calls tell/strike/recover,
+its hit shapes exist, it has a tell sound. The picker respects cooldowns and conditions.
+Reflex timing, posture fill and break, parts breaking and removing moves, phases switching.
+HitInfo flags against dodge and guard. Every weapon's time to kill a reference fighter stays
+inside a band (catches the next "the sword does everything").
+
+---
+
+## 5. Build order (each step tested and committed on its own)
+
+1. **The shared language.** `HitInfo`; weapon tags in WeaponDef; `Combat.strike` builds a
+   HitInfo and hands it to anything with `receive_hit`; `player.receive_hit` with the
+   dodge/guard flags (`take_hit` becomes its wrapper, "lava" a flag); the dash's
+   untouchable start as its own switch; the new threat kinds.
+2. **The fighter core** on a plain test dummy: Fighter, FighterDef, MoveDef, HitDef, the
+   move runner driven by animation method tracks, hit shapes, the picker, situations,
+   WalkMover. A dev-only "kit test" place to fight it.
+3. **Body:** BodyPart (tags, weak, armour, breakable), Posture, PhaseDef, Reflexes, habits.
+4. **Readability:** tell sounds as data (recipe or file), warnings (after the UI talk).
+5. **Feel:** hit-stop, reactions, finisher, entrance and death, music by phase.
+6. **Arena kit:** arena scene, spots, pieces, events.
+7. **Healing switches, the retry screen and stats** (after the UI talk), the weapon test,
+   jump-to-phase.
+8. **Then** the first new boss, designed with its arena, and tuned by playing it.
+
+## 6. Left for later, on purpose
+
+The UI talk (boss bar, posture, phases, warnings, retry screen), each boss's idea and arena,
+the healing pick (after trying the switches), what to do with today's bosses and enemies.
