@@ -5,7 +5,7 @@
 #   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back; kills, deaths and the kill feed (with the weapon) reach both
 #   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land; a stagger (hook punch) reels them on both
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
-#   rope       the host's hook catches the joiner: pulls them in, they break free once, then get flung
+#   rope       the host's hook catches the joiner: pulls them in, a hook punch staggers them, they break free once, then get flung
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   party      the host invites the joiner, they say yes: partners shoot each other and nothing lands; the joiner leaves the party: now it does
 #   boss       (the two party up first: only your party is asked) the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
@@ -65,8 +65,8 @@ rope() {
 	wait
 	h=$(net host); j=$(net joiner)
 	echo "$h" | grep -qE "rope_hauls=([3-9]|[1-9][0-9])" && echo "$h" | grep -qE "rope_cuts=[1-9]" \
-		&& echo "$j" | grep -qE "rope_pulled=([3-9]|[1-9][0-9])" && echo "$j" | grep -qE "rope_free=[1-9]" && echo "$j" | grep -qE "rope_flung=[1-9]"
-	check "the host's hook catches the joiner (over the bad connection): the joiner's game pulls them in, they break free once (the host's rope lets go), then the host's dash flings them" $? "host: $h | joiner: $j"
+		&& echo "$j" | grep -qE "rope_pulled=([3-9]|[1-9][0-9])" && echo "$j" | grep -qE "rope_free=[1-9]" && echo "$j" | grep -qE "rope_flung=[1-9]" && echo "$j" | grep -qE "reeled=[1-9]"
+	check "the host's hook catches the joiner (over the bad connection): the joiner's game pulls them in, the host's hook punch staggers them, they break free once (the host's rope lets go), then the host's dash flings them" $? "host: $h | joiner: $j"
 }
 if [ "$1" = "rope" ]; then
 	rope

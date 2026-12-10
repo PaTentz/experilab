@@ -161,6 +161,7 @@ func _net_launch() -> void:
 					me.health = me.max_health * 0.5
 					me.items.get_item(&"heal").use(true))
 		elif a == "--net-rope":   # host: hooks the friend again and again (the 3rd time and on, dashes = flings them). Joiner: stands 10 m off the host; breaks free (jumps) the 2nd time it's pulled
+			var punched := [false]   # (one hook punch: two would take them out)
 			var ropebot := Timer.new()
 			ropebot.wait_time = 0.2
 			ropebot.autostart = true
@@ -173,7 +174,13 @@ func _net_launch() -> void:
 				var pal := them[0] as RemotePlayer
 				var g := me.grapple
 				if Net.is_host():
-					if g.hauling() and Net.rope.hauls >= 3:
+					if not punched[0] and g.hook_punch_ready(pal) and pal.global_position.distance_to(me.global_position) < 2.4:   # (the first pull: punch them as they come in, a hook punch)
+						var f: Vector3 = pal.global_position + Vector3.UP * 1.0 - me.head.global_position
+						me.rotation.y = atan2(-f.x, -f.z)
+						me.head.rotation.x = atan2(f.y, Vector2(f.x, f.z).length())
+						punched[0] = true
+						tree.create_timer(0.03).timeout.connect(func() -> void: me.melee.punch())
+					elif g.hauling() and Net.rope.hauls >= 3:
 						Input.action_press("dash")
 						tree.create_timer(0.1).timeout.connect(func() -> void: Input.action_release("dash"))
 					elif g.state == Grapple.IDLE and g.cooldown_left() <= 0.0 and pal.global_position.distance_to(me.global_position) > 5.0:

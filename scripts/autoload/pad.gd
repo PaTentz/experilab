@@ -256,7 +256,7 @@ func _process(delta: float) -> void:
 		_use_t = -1.0
 		_swap_t = -1.0
 		return
-	if _player.controls_locked:   # the 3-2-1: the stick still looks, the buttons do nothing
+	if _player.controls_locked or _player.stagger_left > 0.0:   # the 3-2-1 or staggered: the stick still looks, the buttons do nothing
 		_close_wheel(false)
 		_use_t = -1.0
 		_swap_t = -1.0

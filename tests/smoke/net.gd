@@ -1534,6 +1534,42 @@ func _net_death_checks() -> void:
 	net.friendly_fire_bosses = boss_ff_was
 	_check("the killer gets the kill marker (not counted as popped) and \"You took out NAME\"; a player's hit marks the side it came from",
 		marker and side, [marker, side, pl.last_hurt_from])
+	# A player's hook punch that lands staggers you: hands off, no moving (a small shove, then
+	# a stop), the view reels, for hook_stagger_player s, then you're back; a plain punch doesn't.
+	# The others see stars on you (G_STAGGER). Your punch on a player your rope is on (or just
+	# was) is a hook punch, once.
+	pl.health = pl.max_health
+	net.friendly_fire_bosses = true
+	net._take_friend_hit(5, 5.0, Vector3(0, 0.5, 0) - Vector3(30, 0.5, 0), "punch")
+	var plain_no: bool = pl.stagger_left == 0.0
+	net._take_friend_hit(5, 15.0, Vector3(0, 0.5, 0) - Vector3(30, 0.5, 0), "hook punch")
+	var reels: bool = absf(pl.stagger_left - pl.grapple.hook_stagger_player) < 0.05 and pl.gun.process_mode == Node.PROCESS_MODE_DISABLED
+	var flagged: bool = int(net.player_flags(pl)[1]) & RP.G_STAGGER != 0
+	pl.velocity = Vector3.ZERO   # (the punches' shove aside: does walking move you?)
+	var at0: Vector3 = pl.global_position
+	Input.action_press("move_forward")
+	await _frames(20)
+	var rolled: bool = absf(pl.head.rotation.z) > 0.0
+	var moved: float = Vector2(pl.global_position.x - at0.x, pl.global_position.z - at0.z).length()
+	Input.action_release("move_forward")
+	await _frames(30)
+	var came_round: bool = pl.stagger_left == 0.0 and pl.gun.process_mode == Node.PROCESS_MODE_INHERIT
+	net.friendly_fire_bosses = boss_ff_was
+	pal.flags2 = RP.G_STAGGER
+	await _frames(3)
+	var stars: bool = pal._stars != null and pal._stars.visible
+	pal.flags2 = 0
+	await _frames(2)
+	var stars_off: bool = not pal._stars.visible
+	var g = pl.grapple
+	g._punch_pal = pal
+	g._punch_t = 0.3
+	var counts: bool = g.hook_punch_ready(pal)
+	g.consume_hook_punch()
+	var once: bool = not g.hook_punch_ready(pal)
+	_check("a player's hook punch staggers you (hands off, you stop, the view reels, then back); a plain punch doesn't; the others see stars on you; your punch on a player your rope is on is a hook punch, once",
+		plain_no and reels and flagged and rolled and moved < 0.05 and came_round and stars and stars_off and counts and once,
+		[plain_no, reels, flagged, rolled, moved, came_round, stars, stars_off, counts, once])
 	pal.queue_free()
 	level.queue_free()
 	for l: Node in other_levels:

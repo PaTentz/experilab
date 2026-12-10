@@ -74,6 +74,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var hook_punch_mult := 3.0       ## hook punch damage compared with a normal punch (3 = triple)
 @export var hook_punch_window := 0.6     ## seconds after you arrive during which a punch still counts as a hook punch
 @export var hook_stagger := 1.2          ## a hook punch staggers a regular enemy this many seconds: what it was winding up is called off, it reels and can't move or attack (bosses keep their own rules). More: longer to follow up; 0 = no stagger
+@export var hook_stagger_player := 0.6   ## online: a hook punch on another player staggers them this many seconds (they can't move, shoot or use moves; looking still works). 0 = no stagger
 
 @export_group("Friends")
 # Online, your hook catches friends too. What happens depends on what they're doing: in the
@@ -106,6 +107,7 @@ var aim_hit := false          ## something hookable under the crosshair (HUD)
 var _player: Player
 var _target: Node3D           ## anchor follows this (moving bodies, e.g. a boss)
 var _local := Vector3.ZERO    ## anchor in _target's space
+var _punch_pal: RemotePlayer     ## online: the player your rope is on (or just was, up close): a punch on them is a hook punch
 var _head := Vector3.ZERO     ## hook head position (flying / retracting)
 var _rope_len := 0.0
 var _hooked_t := 0.0
@@ -191,8 +193,11 @@ func rope_end() -> Vector3:
 	return anchor if state == HOOKED else _head
 
 
-## Is a punch on `enemy` right now a hook punch? (on the rope to it, or just arrived.)
+## Is a punch on `enemy` right now a hook punch? (on the rope to it, or just arrived. Online,
+## another player counts too: your rope on them, you zipping to them or pulling them in.)
 func hook_punch_ready(enemy: Node) -> bool:
+	if hook_punch and enemy != null and enemy is RemotePlayer:
+		return enemy == _punch_pal and is_instance_valid(_punch_pal) and (hooked_friend() == enemy or _punch_t > 0.0)
 	if not hook_punch or enemy == null or enemy != _punch_target:
 		return false
 	return (state == HOOKED and _target == enemy) or _punch_t > 0.0
@@ -209,6 +214,7 @@ func hooked_enemy() -> Node3D:
 ## The punch landed: one hook punch per hook.
 func consume_hook_punch() -> void:
 	_punch_target = null
+	_punch_pal = null
 	_punch_t = 0.0
 
 
@@ -420,6 +426,7 @@ func _aim_at(hit: Dictionary) -> void:
 ## Let go. by_player: you let go yourself (key up, a jump): a sweet-spot release slingshots you.
 func release(by_player := false) -> void:
 	if state == HOOKED or state == FLYING:
+		var pal_was := hooked_friend()
 		var was_hooked := state == HOOKED
 		var was_haul := hauling()
 		if by_player and was_hooked and not was_haul:
@@ -429,6 +436,10 @@ func release(by_player := false) -> void:
 			_punch_target = null
 		elif _punch_t <= 0.0 and anchor.distance_to(_body_point()) < 6.0:
 			_punch_t = hook_punch_window   # let go of E just before arriving: still counts
+		if pal_was != null and pal_was == _punch_pal and pal_was.global_position.distance_to(_player.global_position) < 6.0:
+			_punch_t = hook_punch_window   # (a player you zipped to or pulled in: a punch now still counts)
+		elif pal_was != null:
+			_punch_pal = null
 		_target = null
 		_cd = cooldown
 		friend_mode = ""
@@ -541,6 +552,7 @@ func _attach() -> void:
 	_punch_target = _target if _target != null and _target.is_in_group("enemies") else null
 	_punch_t = 0.0
 	var pal := hooked_friend()
+	_punch_pal = pal
 	friend_mode = friend_mode_for(pal, "") if pal != null else ""
 	_pal_id = pal.peer_id if pal != null else 0
 	_haul_t = 0.0

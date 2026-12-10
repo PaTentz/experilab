@@ -35,6 +35,7 @@ const G_DEAD := 32     ## dead online in the hub (NetDeath): lying there until t
 const G_ON_BOSS := 64  ## standing on the boss (ARGOSY's deck)
 const G_ROPE_BOSS := 128   ## their grapple is hooked into the boss
 const G_SAFE := 256    ## just came back (spawn protection): blinking, nobody can hit them
+const G_STAGGER := 512 ## staggered (a hook punch): reeling, stars round their head
 
 var peer_id := 0
 var shown_name := ""
@@ -85,6 +86,7 @@ var _dust: CPUParticles3D     ## a hard landing: the same dust as yours
 var _was_floor := true
 var _fall_vy := 0.0
 var _tag: Label3D
+var _stars: DizzyStars     # staggered (G_STAGGER): stars round their head
 var _mark: MeshInstance3D   ## the partner marker
 var _hitbox: StaticBody3D
 var _rope_body: FriendRopeBody
@@ -469,6 +471,7 @@ func _process(delta: float) -> void:
 	_root.position.y = _down * 0.3
 	_crawl_pose(delta)
 	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)
+	_show_stagger(delta)
 	_draw_rope()
 	_feet_fx()
 	var held := _held()
@@ -653,3 +656,18 @@ static func _box(size: Vector3) -> BoxMesh:
 	var m := BoxMesh.new()
 	m.size = size
 	return m
+
+
+## Staggered (a hook punch, G_STAGGER): stars circle their head and they rock a little.
+func _show_stagger(delta: float) -> void:
+	var on := flags2 & G_STAGGER != 0
+	if on and _stars == null:
+		_stars = DizzyStars.make(0.45, 0.11)
+		_stars.position = Vector3.UP * (HEIGHT + 0.3)
+		add_child(_stars)
+	if _stars != null:
+		_stars.visible = on
+		if on:
+			_stars.spin(delta)
+	if on:   # (over their lean while it lasts; the lean eases back after)
+		_root.rotation.z = sin(Time.get_ticks_msec() * 0.018) * 0.12

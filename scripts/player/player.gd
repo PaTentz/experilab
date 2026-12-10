@@ -110,6 +110,10 @@ var crawling := false:
 			slide.end_slide()
 		_sync_hands()
 var _crawl_t := 0.0
+## Staggered (online: another player's hook punch landed): for these seconds you can't move,
+## jump, shoot, punch or use moves; you slide to a stop, the view reels, looking still works.
+var stagger_left := 0.0
+var _stagger_len := 0.0
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -231,7 +235,7 @@ func look_scale() -> float:
 
 ## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
 func _sync_hands() -> void:
-	var off := controls_locked or crawling
+	var off := controls_locked or crawling or stagger_left > 0.0
 	for part: Node in [gun, melee, grapple, sword, interactor, items]:
 		if part != null:
 			part.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
@@ -243,6 +247,18 @@ func _sync_hands() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if stagger_left > 0.0:   # reeling: no moves, you slide to a stop (gravity still holds you down)
+		stagger_left = maxf(stagger_left - delta, 0.0)
+		var slow := 18.0 * delta
+		velocity.x = move_toward(velocity.x, 0.0, slow)
+		velocity.z = move_toward(velocity.z, 0.0, slow)
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		move_and_slide()
+		_was_on_floor = is_on_floor()
+		if stagger_left <= 0.0:
+			_sync_hands()
+		return
 	if controls_locked:   # stand where you are (gravity still holds you down)
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -322,6 +338,8 @@ func _process(delta: float) -> void:
 	if crawling:   # low, rocking a little with each pull along the ground
 		eye = eye_crawl + sin(_crawl_t * 2.0) * crawl_sway
 		head.rotation.z = lerpf(head.rotation.z, sin(_crawl_t) * crawl_sway * 0.6, 1.0 - exp(-8.0 * delta))
+	elif stagger_left > 0.0:   # reeling: the view rocks, fading as you come round
+		head.rotation.z = sin(stagger_left * 18.0) * 0.07 * stagger_left / maxf(_stagger_len, 0.01)
 	elif head.rotation.z != 0.0:
 		head.rotation.z = lerpf(head.rotation.z, 0.0, 1.0 - exp(-10.0 * delta))
 	head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
@@ -506,6 +524,27 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 				respawn()
 
 
+## Staggered for `time` seconds (another player's hook punch), shoved along `push`. Down,
+## dead or untouchable: nothing.
+func stagger(time: float, push := Vector3.ZERO) -> void:
+	if time <= 0.0 or health <= 0.0 or invulnerable or crawling:
+		return
+	stagger_left = maxf(stagger_left, time)
+	_stagger_len = stagger_left
+	if abilities != null:
+		abilities.cancel_all()
+	if slide != null:
+		slide.end_slide()
+	if grapple != null:
+		grapple.release()
+	var flat := Vector3(push.x, 0.0, push.z)
+	if flat.length() > 0.01:
+		velocity += flat.normalized() * 3.0
+	camera.add_trauma(0.4)
+	Sfx.play("dazed")
+	_sync_hands()
+
+
 ## Give back the jumps you have in the air (the saved air jump and the double jump): the
 ## grapple's release and updrafts use it, so you're never stranded up there.
 func refresh_air() -> void:
@@ -565,6 +604,9 @@ func get_horizontal_speed() -> float:
 ## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
 func respawn(where: Variant = null) -> void:
 	health = max_health
+	if stagger_left > 0.0:
+		stagger_left = 0.0
+		_sync_hands()
 	if crawling:   # (crawled off the edge: back up, whole)
 		crawling = false
 		Net.down.clear_down()
