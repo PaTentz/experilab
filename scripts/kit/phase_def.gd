@@ -20,3 +20,5 @@ extends Resource
 ## From now on its moves made for one of your habits come more often when you have that
 ## habit (MoveDef.habit): it adapts to how you fight.
 @export var answers_habits := false
+## Music from this phase on (the fight's track changes: louder, faster). Empty = no change.
+@export var music: AudioStream

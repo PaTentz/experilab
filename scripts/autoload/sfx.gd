@@ -165,6 +165,7 @@ var _bound_boss: Node
 var _bound_run: Node
 var _sound_vol := {}     ## per-sound volume (0 = muted), shown in the Lab under each category
 var _sound_pitch := {}   ## per-sound pitch
+var _def_streams := {}   ## SoundDef instance id -> its synthesized recipe (fight kit sounds)
 
 
 func _ready() -> void:
@@ -224,6 +225,45 @@ func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 		var p := _free2d()
 		p.stream = _streams[sound]
 		p.volume_db = db
+		p.pitch_scale = ps
+		p.play()
+
+
+## Play a SoundDef (fight kit data: a file, a recipe of layers, or one of BANK's names), as
+## a boss sound. A recipe is synthesized once and kept.
+func play_def(d: SoundDef, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
+	if d == null or not d.is_set():
+		return
+	if d.file == null and d.layers.is_empty():
+		play(d.named, at, gain * d.volume, pitch * d.pitch)
+		return
+	if not enabled:
+		return
+	var stream: AudioStream = d.file
+	if stream == null:
+		var key := d.get_instance_id()
+		if not _def_streams.has(key):
+			var spec: Array = ["boss", 0.0]
+			for l in d.layers:
+				if l != null:
+					spec.append(l.to_recipe())
+			_def_streams[key] = _build(spec)
+		stream = _def_streams[key]
+	var vol := volume * gain * d.volume * boss_volume
+	if vol <= 0.001:
+		return
+	var ps := pitch * d.pitch * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
+	if at is Vector3 and get_viewport().get_camera_3d() != null:
+		var p3 := _free3d()
+		p3.stream = stream
+		p3.volume_db = linear_to_db(vol)
+		p3.pitch_scale = ps
+		p3.global_position = at
+		p3.play()
+	else:
+		var p := _free2d()
+		p.stream = stream
+		p.volume_db = linear_to_db(vol)
 		p.pitch_scale = ps
 		p.play()
 

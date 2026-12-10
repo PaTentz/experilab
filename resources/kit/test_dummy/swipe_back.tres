@@ -1,12 +1,17 @@
 [gd_resource type="Resource" script_class="MoveDef" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="2"]
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("2")
 shape = &"ArmR"
 damage = 14.0
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("3")
+named = "windup"
 
 [resource]
 script = ExtResource("1")
@@ -17,3 +22,4 @@ cooldown = 0.0
 weight = 0.0
 hits = Array[ExtResource("2")]([SubResource("hit")])
 track_tell = 120.0
+tell = SubResource("tell")

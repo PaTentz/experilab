@@ -17,6 +17,7 @@ func _kit_checks(player) -> void:
 	await _kit_fighter_checks(player)
 	_kit_reflex_habit_checks()
 	await _kit_body_checks(player)
+	await _kit_feel_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -230,8 +231,11 @@ func _kit_fighter_data_checks() -> void:
 			for hs: StringName in hit_shapes:
 				if not on_shapes.has(hs):
 					bad.append([n, m.id, "its hit on %s is never switched on (strike_on)" % hs])
-			if m.tell_sound == "" or not sfx.BANK.has(m.tell_sound):
-				bad.append([n, m.id, "tell sound '%s' isn't a sound" % m.tell_sound])
+			for sd in [m.tell, m.swing]:
+				if sd != null and sd.file == null and sd.layers.is_empty() and sd.named != "" and not sfx.BANK.has(sd.named):
+					bad.append([n, m.id, "sound '%s' isn't one of the game's sounds" % sd.named])
+			if m.tell == null or not m.tell.is_set():
+				bad.append([n, m.id, "needs a wind-up sound (tell)"])
 			for fu: StringName in m.followups:
 				if not f.def.moves.any(func(o) -> bool: return o != null and o.id == fu):
 					bad.append([n, m.id, "follow-up %s isn't one of its moves" % fu])
@@ -326,7 +330,7 @@ func _kit_fighter_checks(player) -> void:
 	sw.followup_chance = 0.0
 	var started: bool = f.force_move(&"swipe")
 	var tell_first: bool = f.stage == f.Stage.TELL
-	await _frames(int(1.5 * 60))
+	await _kit_until_idle(f)
 	var lost: float = player.max_health - player.health
 	_check("kit fighter: a move winds up first, then its hit lands on you exactly once (18), then it ends",
 		started and tell_first and lost == 18.0 and log.size() == 3 and log[1][0] == "struck" and log[2] == ["end", &"swipe"] and f.move == null,
@@ -336,7 +340,7 @@ func _kit_fighter_checks(player) -> void:
 	_put(player, Vector3(f.global_position.x, 1.0, f.global_position.z + 6.0))
 	player.health = player.max_health
 	f.force_move(&"swipe")
-	await _frames(int(1.5 * 60))
+	await _kit_until_idle(f)
 	_check("kit fighter: out of reach, the swing misses (its hit shape decides, not the distance)",
 		player.health == player.max_health and not log.any(func(e) -> bool: return e[0] == "struck"), log)
 	# A follow-up chains in at chain().
@@ -345,7 +349,7 @@ func _kit_fighter_checks(player) -> void:
 	_put(player, Vector3(f.global_position.x, 1.0, f.global_position.z + 2.0))
 	player.health = player.max_health
 	f.force_move(&"swipe")
-	await _frames(int(2.6 * 60))
+	await _kit_until_idle(f)
 	sw.followup_chance = chance_was
 	var starts: Array = log.filter(func(e) -> bool: return e[0] == "start").map(func(e) -> StringName: return e[1])
 	var hits: int = log.filter(func(e) -> bool: return e[0] == "struck").size()
@@ -394,7 +398,7 @@ func _kit_fighter_checks(player) -> void:
 	var kill_r = CB.strike(f, &"hit", 9999.0, f.global_position + Vector3.UP)
 	var dead_state: bool = f.situation == &"dead"
 	var ref: WeakRef = weakref(f)
-	await create_timer(f.corpse_time + 0.3).timeout
+	await create_timer(f.corpse_time + 0.9 + 0.3).timeout   # (its death animation, then the corpse time)
 	_check("kit fighter: it dies (killed, dead, gone after its corpse time)", kill_r.killed and died[0] and dead_state and ref.get_ref() == null,
 		[kill_r.killed, died[0], dead_state])
 	await _hitstop_over()
@@ -565,7 +569,8 @@ func _kit_body_checks(player) -> void:
 		and is_equal_approx(f.get_node("Moves").speed_scale, 1.25),
 		[still_one, phases, f.phase, f.speed, started, f.answering])
 	# A reflex through the real threat reader: you aim at it, it sidesteps.
-	await _frames(int(2.0 * 60))   # (the slam ends)
+	await _kit_until_idle(f)
+	f.cancel_move()
 	var side = f.get_node("Reflexes").reflexes[1]
 	var chance_was: float = side.chance
 	side.chance = 1.0
@@ -599,3 +604,126 @@ func _kit_body_checks(player) -> void:
 	player.velocity = Vector3.ZERO
 	if boss != null:
 		boss.active = boss_was
+
+
+# Sounds as data, and how a fight feels: a recipe of layers is synthesized once; hit-stop
+# when its hit lands on you; a flash on its body when you hit it; a heavy blow makes it
+# flinch out of a move (not a light one, not a hyper-armoured one); the finisher on a broken
+# fighter (melee x3, ends the break); its entrance when it first sees you, with its fight
+# music; its death animation before it goes, and the music back.
+func _kit_feel_checks(player) -> void:
+	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var CB = load("res://scripts/combat/combat.gd")
+	var sfx = root.get_node("Sfx")
+	var music = root.get_node("Music")
+	var fx = root.get_node("Fx")
+	# Sounds.
+	var slam = load("res://resources/kit/test_dummy/slam.tres")
+	sfx.play_def(slam.swing, Vector3.ZERO)
+	var built: bool = sfx._def_streams.has(slam.swing.get_instance_id()) and sfx._def_streams[slam.swing.get_instance_id()].get_length() > 0.4
+	var SD = load("res://scripts/kit/sound_def.gd")
+	var file_def = SD.new()
+	file_def.file = sfx._def_streams[slam.swing.get_instance_id()]
+	sfx.play_def(file_def)
+	var file_played: bool = sfx._pool2d.any(func(p) -> bool: return p.playing and p.stream == file_def.file)
+	_check("kit sounds: a recipe of layers is synthesized (once) and plays; a file plays as it is",
+		built and file_played and not sfx._def_streams.has(file_def.get_instance_id()), [built, file_played])
+	var boss = get_first_node_in_group("boss")
+	var boss_was = boss.active if boss != null else false
+	if boss != null:
+		boss.active = false
+	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	player.rotation.y = 0.0
+	_put(player, Vector3(300, 1, 300))
+	await _frames(3)
+	# Its entrance and its music: a fresh one, with a track and an entrance move of its own.
+	var track_was = music.track
+	var fight_track := AudioStreamWAV.new()
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	f.def = f.def.duplicate()
+	f.def.music = fight_track
+	f.brain_on = false
+	root.add_child(f)
+	f.global_position = Vector3(300, 0.5, 293)
+	f.get_node("Feel").entrance_move = &"slam"
+	await _frames(20)
+	var started := []
+	f.move_started.connect(func(id: StringName) -> void: started.append(id))
+	var noticed := [false]
+	f.noticed.connect(func() -> void: noticed[0] = true)
+	f.brain_on = true
+	await _frames(3)
+	var music_on: bool = music.track == fight_track
+	_check("kit feel: when it first sees you, its entrance move and its own fight music",
+		noticed[0] and started == [&"slam"] and music_on, [noticed[0], started, music_on])
+	f.brain_on = false
+	await _frames(int(2.2 * 60))
+	f.cancel_move()
+	# Hit-stop on you, the flash on it.
+	f.get_node("Feel").hit_you(20.0)
+	var froze: bool = Engine.time_scale < 1.0
+	await _hitstop_over()
+	var torso: MeshInstance3D = f.get_node("Body/Torso")
+	CB.strike(f, &"hit", 5.0, f.global_position + Vector3.UP * 0.9)
+	var flashed: bool = torso.material_overlay != null
+	await create_timer(0.3).timeout
+	var flash_gone: bool = torso.material_overlay == null
+	_check("kit feel: its hit on you freezes the game a moment; your hit flashes its body, then it fades",
+		froze and flashed and flash_gone, [froze, flashed, flash_gone])
+	# Flinches: a heavy blow stops its swipe; a light one doesn't; the hyper-armoured slam goes on.
+	var fl := [0]
+	f.flinched.connect(func() -> void: fl[0] += 1)
+	f.force_move(&"swipe")
+	CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	var light_kept: bool = f.move != null and f.move.id == &"swipe" and fl[0] == 0
+	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
+	var heavy_stopped: bool = f.move == null and f.situation == &"flinch" and fl[0] == 1
+	await create_timer(0.7).timeout
+	var back: bool = f.situation != &"flinch"
+	f.force_move(&"slam")
+	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
+	var hyper_kept: bool = f.move != null and f.move.id == &"slam" and fl[0] == 1
+	f.cancel_move()
+	_check("kit feel: a heavy blow (poise) makes it flinch out of a move, then it's back; a light one doesn't; hyper armour goes on",
+		light_kept and heavy_stopped and back and hyper_kept, [light_kept, heavy_stopped, back, hyper_kept, fl[0]])
+	# The finisher.
+	await _hitstop_over()
+	var post = f.get_node("Posture")
+	post.push(post.max_posture, PackedStringArray())
+	var broken_before: bool = post.is_broken
+	var fin := [false]
+	f.finished.connect(func() -> void: fin[0] = true)
+	var r = CB.strike(f, &"punch", 10.0, f.global_position + Vector3.UP * 0.9)
+	_check("kit feel: a melee hit on a broken fighter is the finisher (x3) and gets it back up",
+		broken_before and fin[0] and is_equal_approx(r.damage, 30.0) and not post.is_broken and f.situation != &"broken",
+		[broken_before, fin[0], r.damage, post.is_broken, f.situation])
+	await _hitstop_over()
+	# Its death: the topple, then gone; the music back.
+	CB.strike(f, &"hit", 99999.0, f.global_position + Vector3.UP * 0.9)
+	await create_timer(0.45).timeout
+	var body: Node3D = f.get_node("Body")
+	var toppling: bool = body.visible and body.rotation.x > 0.3
+	var music_back: bool = music.track == track_was
+	var ref: WeakRef = weakref(f)
+	await create_timer(0.9 + f.corpse_time).timeout
+	_check("kit feel: it dies in its death animation (it topples), then bursts and goes; the place's music comes back",
+		toppling and music_back and ref.get_ref() == null, [toppling, music_back, ref.get_ref() == null])
+	await _hitstop_over()
+	floor_box.queue_free()
+	player.health = player.max_health
+	player.invulnerable = inv
+	if boss != null:
+		boss.active = boss_was
+
+
+# Wait until the fighter's move (and any follow-up) is over, hit-stops included (they run on
+# real time and slow the game), at most `limit` physics frames.
+func _kit_until_idle(f, limit := 600) -> void:
+	for i in limit:
+		await physics_frame
+		if f.move == null and Engine.time_scale >= 1.0 and i > 3:
+			await _frames(2)
+			if f.move == null:
+				return

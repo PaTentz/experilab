@@ -463,7 +463,7 @@ func _initialize() -> void:
 				got[0] += r.damage / (gun.stats.head_mult if r.crit else 1.0)   # (the gun's head bonus)
 				got[1] += 1
 		gun.hit_confirmed.connect(on_hit)
-		for attempt in 3:   # the spread is random: a far blast can (rarely) miss with every pellet
+		for attempt in 8:   # the spread is random: a far blast can (rarely) miss with every pellet
 			if got[1] == 0:
 				gun._cooldown = 0.0   # (a real retry: not swallowed by the last shot's cooldown)
 				gun.shoot()

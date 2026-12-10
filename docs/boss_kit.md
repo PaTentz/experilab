@@ -193,7 +193,13 @@ inside a band (catches the next "the sword does everything").
    chance once per sighting, budget), Habits (close/far, melee/ranged, mobile/still; MoveDef
    .habit). Melee and explosions still find parts by the closest point on the body capsule.
 4. **Readability:** tell sounds as data (recipe or file), warnings (after the UI talk).
+   Built: SoundDef (a named sound, a recipe of SoundLayers, or a file; Sfx.play_def), MoveDef
+   .tell (required) and .swing. Warnings: still waiting for the UI talk.
 5. **Feel:** hit-stop, reactions, finisher, entrance and death, music by phase.
+   Built: the Feel node (FighterFeel: hit-stop both ways, flash, twitch, flinch by poise,
+   entrance move, death animation, kill moment), MoveDef.hyper_armour, Posture finisher
+   (melee on a broken fighter: x3, ends the break), FighterDef.music + PhaseDef.music
+   (Music.fight / fight_over).
 6. **Arena kit:** arena scene, spots, pieces, events.
 7. **Healing switches, the retry screen and stats** (after the UI talk), the weapon test,
    jump-to-phase.

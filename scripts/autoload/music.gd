@@ -29,6 +29,7 @@ var _hush_want := 0.0
 var _bound: Node          ## the player being followed (a new one = you appeared somewhere)
 var _last_us := 0
 var player: AudioStreamPlayer
+var _calm: AudioStream     ## the place's track while a fight's own one plays (fight())
 
 
 func _ready() -> void:
@@ -86,8 +87,33 @@ func arrive() -> void:
 	want = 0.0
 
 
+## A fight's own music (a boss, a phase of it): the track fades out, this one fades in from
+## the top. fight_over() brings the place's track back.
+func fight(s: AudioStream) -> void:
+	if s == null or s == track:
+		return
+	if _calm == null:
+		_calm = track
+	track = s
+	_restart = true
+	want = 0.0
+
+
+## The fight is over: back to the place's track (fading over).
+func fight_over() -> void:
+	if _calm == null:
+		return
+	track = _calm
+	_calm = null
+	_restart = true
+	want = 0.0
+
+
 ## You're leaving (a scene change): fade out.
 func leave() -> void:
+	if _calm != null:   # (a fight's track doesn't follow you out)
+		track = _calm
+		_calm = null
 	_restart = false
 	_back = false
 	want = 0.0

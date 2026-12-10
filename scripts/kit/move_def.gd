@@ -49,11 +49,16 @@ extends Resource
 ## How fast it still turns during the hit itself (usually 0: once it swings, it's locked,
 ## so stepping aside at the right moment makes it miss).
 @export var track_strike := 0.0
+## Hyper armour: your hits don't make it flinch out of this move (a heavy committed swing). Its
+## posture still fills.
+@export var hyper_armour := false
 
 @export_group("Tell")
-## The sound of its wind-up (a sound effect's name, see the console's `sound` list). Every
-## move needs one: you should be able to fight it by ear.
-@export var tell_sound := "windup"
+## The sound of its wind-up (a named sound, a recipe of your own, or a file). Every move needs
+## one: you should be able to fight it by ear, even what's behind you.
+@export var tell: SoundDef
+## Optional: the sound when its hit goes live (strike_on): the swing, the whoosh.
+@export var swing: SoundDef
 
 @export_group("Follow-ups")
 ## Moves that can come straight after it, at the moment its animation calls chain().

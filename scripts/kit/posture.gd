@@ -24,6 +24,11 @@ signal recovered
 @export var break_time := 3.0
 ## Damage it takes while broken, times this.
 @export var broken_damage_mult := 1.5
+## While it's broken, a melee hit (a cut, a punch) is the finisher: damage times this (instead
+## of broken_damage_mult), and it ends the break. 0 = no finisher.
+@export var finisher_mult := 3.0
+## Seconds the game freezes on the finisher.
+@export var finisher_hitstop := 0.14
 
 var value := 0.0
 var is_broken := false
@@ -46,6 +51,13 @@ func push(amount: float, tags: PackedStringArray) -> bool:
 	_broken_left = break_time
 	broke.emit()
 	return true
+
+
+## The break ends now (the finisher landed).
+func end_break() -> void:
+	if is_broken:
+		_broken_left = 0.0
+		tick(0.0)
 
 
 ## 0..1 (for a bar).

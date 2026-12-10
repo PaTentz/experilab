@@ -1,6 +1,11 @@
 [gd_resource type="Resource" script_class="MoveDef" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="3"]
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("3")
+named = "dash"
 
 [resource]
 script = ExtResource("1")
@@ -11,4 +16,4 @@ situations = PackedStringArray()
 cooldown = 0.0
 weight = 0.0
 track_tell = 0.0
-tell_sound = "dash"
+tell = SubResource("tell")

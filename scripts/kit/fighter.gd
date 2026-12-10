@@ -30,6 +30,9 @@ signal part_broken(part: BodyPart)
 signal posture_broke
 signal phase_changed(phase: int)
 signal phase_event(event: String)   ## a phase asks its arena for a change ("floor_falls")
+signal flinched
+signal finished   ## your finisher landed on it while it was broken
+signal noticed    ## it saw you for the first time (its entrance)
 signal died
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
@@ -44,6 +47,7 @@ enum Stage { NONE, TELL, STRIKE, RECOVER }
 var health: HealthComponent
 var posture: Posture          ## (null: it never breaks)
 var reflexes: Reflexes        ## (null: no reflexes)
+var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
@@ -68,6 +72,7 @@ var _landed := {}             ## shape name -> true once it hit you this time it
 var _rest := 0.0
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
 var _opening := &""           ## a phase's opening move, waiting for it to be free
+var _flinch_left := 0.0
 var _reader: ThreatReader
 var _hsm: LimboHSM
 var _states := {}
@@ -103,6 +108,7 @@ func _ready() -> void:
 		posture.broke.connect(_on_posture_broke)
 		posture.recovered.connect(_on_posture_back)
 	reflexes = get_node_or_null("Reflexes") as Reflexes
+	feel = get_node_or_null("Feel") as FighterFeel
 	for n in find_children("*", "HitShape", true, false):
 		_hit_shapes[StringName(n.name)] = n
 	for n in find_children("*", "BodyPart", true, false):
@@ -119,6 +125,7 @@ func _build_brain() -> void:
 	_add_state(&"idle", func() -> void: pass, _idle_update)
 	_add_state(&"fight", func() -> void: pass, _fight_update)
 	_add_state(&"move", func() -> void: pass, _move_update)
+	_add_state(&"flinch", func() -> void: pass, _flinch_update)
 	_add_state(&"broken", func() -> void: pass, func(d: float) -> void: _hold(d))
 	_add_state(&"dead", func() -> void: velocity = Vector3.ZERO, func(_d: float) -> void: pass)
 	for s: StringName in _states:
@@ -161,7 +168,7 @@ func _physics_process(delta: float) -> void:
 func _idle_update(delta: float) -> void:
 	_hold(delta)
 	if brain_on and target != null and _dist() <= def.sight_range:
-		_go(&"fight")
+		notice()
 
 
 func _fight_update(delta: float) -> void:
@@ -267,15 +274,17 @@ func cancel_move() -> void:
 ## The wind-up starts: its sound, and it tracks you at the move's tell speed.
 func tell() -> void:
 	stage = Stage.TELL
-	if move != null and move.tell_sound != "":
-		Sfx.play(move.tell_sound, global_position + Vector3.UP)
+	if move != null:
+		Sfx.play_def(move.tell, global_position + Vector3.UP)
 
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
 func strike_on(shape: StringName) -> void:
-	stage = Stage.STRIKE
 	if move == null:
 		return
+	if stage != Stage.STRIKE:   # (the first shape of this swing: its sound)
+		Sfx.play_def(move.swing, global_position + Vector3.UP)
+	stage = Stage.STRIKE
 	for h in move.hits:
 		if h != null and h.shape == shape:
 			_live[shape] = h
@@ -358,6 +367,9 @@ func _check_hit(shape: StringName) -> void:
 		var hp_before: float = p.get("health")
 		struck.emit(h)
 		p.call("receive_hit", h)
+		var lost := hp_before - float(p.get("health"))
+		if feel != null and lost > 0.0:
+			feel.hit_you(lost)
 		if hd.knockback > 0.0 and float(p.get("health")) < hp_before and p is CharacterBody3D:
 			(p as CharacterBody3D).velocity += from * hd.knockback
 
@@ -366,7 +378,8 @@ func _check_hit(shape: StringName) -> void:
 
 ## Every hit from your side (Combat.strike builds it). Where it lands picks the body part
 ## (its multipliers, armour, a critical on a head); it wears down a breakable part, pushes
-## posture, and can start the next phase.
+## posture (a melee hit while it's broken is the finisher), may make it flinch (its Feel's
+## poise), and can start the next phase.
 func receive_hit(hit: HitInfo) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
@@ -379,19 +392,33 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	elif not _has_crit_part():
 		r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
 	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
+	var finisher := false
 	if posture != null and posture.is_broken:
-		r.damage *= posture.broken_damage_mult
+		finisher = posture.finisher_mult > 0.0 and hit.has("melee")
+		r.damage *= posture.finisher_mult if finisher else posture.broken_damage_mult
 	if situation == &"idle":
-		_go(&"fight")   # (it noticed)
+		notice()
 	habits.hit_by(hit.tags)
 	Fx.damage_number(hit.at, r.damage, r.crit)
+	if feel != null:
+		feel.hit_it(r.damage, hit.from_dir)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
+	if finisher:
+		Fx.hitstop(posture.finisher_hitstop)
+		Sfx.play("finisher", Combat.center(self))
+		finished.emit()
 	if r.killed:
 		return r
+	if finisher:
+		posture.end_break()
 	if part != null:
 		part.wear(r.damage, hit.tags)
-	if posture != null:
-		posture.push(hit.posture * (part.posture_mult if part != null else 1.0), hit.tags)
+	var push := hit.posture * (part.posture_mult if part != null else 1.0)
+	if posture != null and not finisher:
+		posture.push(push, hit.tags)
+	if feel != null and feel.flinches(push) and situation != &"broken" and situation != &"dead" \
+			and not (move != null and (move.hyper_armour or stage == Stage.STRIKE)):
+		flinch()
 	_check_phase()
 	return r
 
@@ -461,6 +488,8 @@ func enter_phase(p: PhaseDef) -> void:
 		moves = moves.filter(func(m: MoveDef) -> bool: return m.id != id)
 	speed = p.speed
 	answering = answering or p.answers_habits
+	if p.music != null:
+		Music.fight(p.music)
 	for e: String in p.events:
 		phase_event.emit(e)
 	if p.opening_move != &"":
@@ -486,8 +515,6 @@ func get_hit_capsule() -> Array:
 
 func _die() -> void:
 	_end_strikes()
-	if _anim != null:
-		_anim.stop()
 	move = null
 	stage = Stage.NONE
 	_go(&"dead")
@@ -495,11 +522,28 @@ func _die() -> void:
 		_shape.set_deferred("disabled", true)
 	for p in parts:
 		p.set_shootable(false)
+	if def.music != null:
+		Music.fight_over()
+	if feel != null and feel.kill_moment:
+		Fx.finisher(Combat.center(self), self)
+	died.emit()
+	# Its death animation first (if it has one), then it bursts and is gone.
+	var dying := 0.0
+	if _anim != null:
+		_anim.stop()
+		if feel != null and feel.death_animation != &"" and _anim.has_animation(feel.death_animation):
+			_anim.speed_scale = 1.0
+			_anim.play(feel.death_animation)
+			dying = _anim.get_animation(feel.death_animation).length
+	var t := get_tree().create_timer(dying, false)
+	t.timeout.connect(_burst)
+
+
+func _burst() -> void:
 	var body := get_node_or_null("Body") as Node3D
 	if body != null:
 		body.visible = false
 	Fx.kill_burst(Combat.center(self), Color(0.85, 0.3, 0.3))
-	died.emit()
 	get_tree().create_timer(corpse_time, false).timeout.connect(queue_free)
 
 
@@ -552,3 +596,36 @@ func _hold(delta: float) -> void:
 func _target_alive() -> bool:
 	var hp: Variant = target.get("health")
 	return not (hp is float and float(hp) <= 0.0)
+
+
+## It sees you for the first time: the fight starts (its music, its entrance move).
+func notice() -> void:
+	if situation != &"idle":
+		return
+	_go(&"fight")
+	if def.music != null:
+		Music.fight(def.music)
+	noticed.emit()
+	if feel != null and feel.entrance_move != &"" and brain_on:
+		force_move(feel.entrance_move)
+
+
+## A heavy blow makes it flinch: it stops what it was doing for a moment (its "flinch"
+## animation if it has one, else its Feel's flinch_time).
+func flinch() -> void:
+	cancel_move()
+	_flinch_left = feel.flinch_time if feel != null else 0.4
+	if _anim != null and _anim.has_animation(&"flinch"):
+		_anim.speed_scale = speed
+		_anim.play(&"flinch")
+		_flinch_left = _anim.get_animation(&"flinch").length / maxf(speed, 0.01)
+	_go(&"flinch")
+	flinched.emit()
+
+
+func _flinch_update(delta: float) -> void:
+	_hold(delta)
+	_flinch_left -= delta
+	if _flinch_left <= 0.0:
+		_rest = def.rest_min / speed
+		_go(&"fight" if brain_on else &"idle")

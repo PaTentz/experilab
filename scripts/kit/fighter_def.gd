@@ -38,6 +38,10 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var rest_min := 0.4
 @export var rest_max := 1.0
 
+@export_group("Music")
+## Its own fight music, from when it notices you until it dies (a boss). Empty = the place's.
+@export var music: AudioStream
+
 @export_group("Phases")
 ## Its phases after the first, in order (each starts at its health mark).
 @export var phases: Array[PhaseDef] = []
