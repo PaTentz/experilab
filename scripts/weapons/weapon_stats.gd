@@ -56,7 +56,8 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less)
 @export var ads_move_mult := 0.6        ## how fast you move while aiming (0.6 = 60% of normal)
 @export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
-@export_range(0.0, 1.0, 0.05) var ads_keeps_move := 0.0   ## how much of the running and jumping inaccuracy aiming does NOT take away. 0: aiming steadies everything; 1: aiming still won't make a shot on the run or in the air land (a sniper: stop to shoot)
+@export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
+@export_range(0.0, 1.0, 0.05) var ads_keeps_air := 0.0   ## the same in the air (jumping, falling, on the rope). 0: fully aimed, an air shot lands where you aim; 1: aiming doesn't help in the air
 
 @export_group("Magazine")
 @export var magazine_enabled := true    ## the gun has a magazine and needs reloading (off: infinite ammo)
@@ -84,6 +85,12 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var charge_spread_mult := 0.15  ## accuracy at full charge (0.15 = 85% tighter; charging steadies your aim)
 @export var pierce := 0                 ## a fully charged shot goes through this many targets (walls still stop it)
 @export var ads_scope := false          ## when fully aimed, the gun hides and a scope frames the view
+
+@export_group("Bullet Drop")
+## Past `drop_start` metres the shot bends down (it still lands at once: no travel time). The
+## drop grows faster the further it goes: drop_at_200 metres lower at 200 m, more beyond.
+@export var drop_start := 0.0           ## metres the shot flies dead straight before it starts to drop (0 = no drop at all)
+@export var drop_at_200 := 0.0          ## how far below where you aimed it lands at 200 m, in metres. More: long shots need more aiming high; 0 = no drop
 
 @export_group("Bolt Action")
 ## After each shot you work the bolt (the time between shots, `fire_rate`): the casing flies
@@ -118,3 +125,11 @@ func lab_readout() -> String:
 	if falloff_end > 0.0 and falloff_min_mult < 1.0:
 		out += "  ·  " + TimeToKill.say("past %d m" % roundi(falloff_end), shot * falloff_min_mult, gap, first, mag, reload_time)
 	return out
+
+
+## How far below the aim line a shot is after flying `dist` metres (bullet drop; 0 before
+## drop_start). The shot's real path, the scope's aim-point ticks and the tracers all use this.
+func drop_at(dist: float) -> float:
+	if drop_start <= 0.0 or drop_at_200 <= 0.0 or dist <= drop_start:
+		return 0.0
+	return drop_at_200 * pow((dist - drop_start) / maxf(200.0 - drop_start, 1.0), 1.5)

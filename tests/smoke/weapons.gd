@@ -983,8 +983,8 @@ func _explosive_checks(player) -> void:
 	await _frames(5)
 
 
-## The sniper (key 4): from the hip it sprays wide; scoped and still it's dead on; scoped on
-## the run it isn't. A scoped head hit takes out a 100-health target in one shot (x3), a body
+## The sniper (key 4): from the hip it sprays wide; fully scoped it's dead on, standing,
+## running or in the air. A scoped head hit takes out a 100-health target in one shot (x3), a body
 ## hit does its plain damage, and nothing goes through. After the shot the bolt works: you
 ## drop out of the scope, the casing flies as the bolt comes back, the gun can't fire again
 ## until the bolt is home, and holding aim puts you back in the scope.
@@ -1019,16 +1019,27 @@ func _sniper_checks(gun, hud_x) -> void:
 	await _frames(int(gun.stats.ads_time * 60.0) + 6)
 	var still: float = gun.current_spread()
 	var scope_ok: bool = gun.aim_amount >= 0.95 and not gun.view.visible and hip >= 0.08 and still < 0.002 and hud_x.crosshair_style() == 2
-	# Scoped, on the run: aiming doesn't take the running spread away.
+	# Scoped, on the run and in the air: still dead on (the hip spread there is wide).
 	Input.action_press("move_left")
 	await _frames(30)
 	var running: float = gun.current_spread()
+	var run_raw: float = gun._move_add
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(12)
+	var airborne: bool = not player.is_on_floor() and gun._air_add > 0.03
+	var flying: float = gun.current_spread()
 	Input.action_release("move_left")
+	for f in 120:
+		if player.is_on_floor():
+			break
+		await physics_frame
 	player.velocity = Vector3.ZERO
 	player.global_position = Vector3(260, 0.05, 0)
 	player.reset_physics_interpolation()
 	await _frames(40)
-	var run_ok: bool = running > still * 5.0 and running > 0.005
+	var run_ok: bool = run_raw > 0.005 and running < 0.0001 and airborne and flying < 0.0001
 	# A scoped head shot: one shot, one kill; nothing behind it is touched.
 	var results := []
 	var grab := func(r: HitResult) -> void: results.append(r)
@@ -1088,9 +1099,9 @@ func _sniper_checks(gun, hud_x) -> void:
 	gun.hit_confirmed.disconnect(grab)
 	gun.bolt_pulled.disconnect(on_pull)
 	await _frames(int(cycle * 60.0) + 5)
-	_check("sniper: hip fire wide, scoped + still dead on, scoped on the run not; scoped head shot one-shots 100 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
+	_check("sniper: hip fire wide; fully scoped dead on (still, running, in the air); scoped head shot one-shots 100 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
 		on_sniper and scope_ok and run_ok and head and sounds and bolt_ok and body,
-		[on_sniper, scope_ok, hip, still, run_ok, running, head, results.size(), sounds, out_of_scope, tilted, bolt_back, early, rescoped, home, hitstop, mid, body])
+		[on_sniper, scope_ok, hip, still, run_ok, run_raw, running, airborne, flying, head, results.size(), sounds, out_of_scope, tilted, bolt_back, early, rescoped, home, hitstop, mid, body])
 	near.queue_free()
 	behind.queue_free()
 	pad.queue_free()
@@ -1099,3 +1110,88 @@ func _sniper_checks(gun, hud_x) -> void:
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	player.respawn()
 	await _frames(5)
+
+
+## Sniper bullet drop: dead straight to 60 m; past that a level shot lands drop_at(d) low (a
+## wall at 40 m and one at 150 m). Holding the scope's 200 m tick on a head 200 m away hits it;
+## the same shot aimed level goes under. The scope's distance readout says 200 m.
+func _sniper_drop_checks(gun, hud_x) -> void:
+	var player = gun.player
+	var W = load("res://scripts/weapons/weapons.gd")
+	var s = gun.stats_of(W.slot_of(&"sniper"))
+	var curve_ok: bool = s.drop_at(60.0) == 0.0 and absf(s.drop_at(100.0) - 0.3) < 0.03 and absf(s.drop_at(150.0) - 1.0) < 0.06 \
+		and absf(s.drop_at(200.0) - s.drop_at_200) < 0.001 and s.drop_at(250.0) > s.drop_at(200.0)
+	var lane := _test_box(Vector3(600, -0.5, -130), Vector3(20, 1, 300))
+	player.global_position = Vector3(600, 0.05, 0)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	gun.switch_to(W.slot_of(&"sniper"))
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.ammo = gun.stats.magazine_size   # (four shots here; the last test used some)
+	Input.action_press("aim")
+	await _frames(40)
+	var ends := []
+	var grab := func(_from: Vector3, to: Vector3, _t: bool, _w: bool) -> void: ends.append(to)
+	gun.shot.connect(grab)
+	var eye_y: float = player.camera.global_position.y
+	# Walls: one inside the straight part, one well past it.
+	var lows := []
+	for dist: float in [40.0, 150.0]:
+		var wall := _test_box(Vector3(600, 5, -dist), Vector3(10, 20, 0.5))
+		await _frames(3)
+		ends.clear()
+		gun.try_fire()
+		lows.append(eye_y - (ends[0] as Vector3).y if not ends.is_empty() else -99.0)
+		wall.queue_free()
+		await _until_bolt_home(gun)
+	var walls_ok: bool = absf(lows[0]) < 0.05 and absf(lows[1] - s.drop_at(150.0 - 0.25)) < 0.08
+	# A target 200 m off: level aim goes under its head; the 200 m tick on its head hits it.
+	var far = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(far)
+	far.health.max_health = 100000.0
+	far.health.health = 100000.0
+	far.global_position = Vector3(600, 0, -200)
+	await _frames(5)
+	var results := []
+	var grab_hit := func(r: HitResult) -> void: results.append(r)
+	gun.hit_confirmed.connect(grab_hit)
+	var readout: float = hud_x.aim_distance()   # (the dot on it, level: how far it is)
+	ends.clear()
+	gun.try_fire()
+	var level_crit: bool = results.size() == 1 and results[0].crit
+	var level_end: Vector3 = ends[0] if not ends.is_empty() else Vector3.ZERO
+	await _until_bolt_home(gun)
+	await _frames(int(gun.stats.ads_time * 60.0) + 30)   # (back in the scope, the kick settled)
+	var half_fov: float = deg_to_rad(player.camera.fov) * 0.5
+	var tick_px: float = hud_x.holdover_px(200.0)
+	player.head.rotation.x = atan(tick_px / (hud_x.size.y * 0.5) * tan(half_fov))   # the 200 m tick put where the dot was
+	await _frames(3)
+	results.clear()
+	ends.clear()
+	gun.try_fire()
+	var tick_crit: bool = results.size() == 1 and results[0].crit
+	var tick_end: Vector3 = ends[0] if not ends.is_empty() else Vector3.ZERO
+	Input.action_release("aim")
+	gun.shot.disconnect(grab)
+	gun.hit_confirmed.disconnect(grab_hit)
+	_check("sniper drop: none to 60 m, ~0.3 m at 100, ~1 at 150, drop_at_200 at 200; a level shot lands that low on walls; the 200 m scope tick on a head 200 m off hits it, level aim doesn't; the readout says ~200 m",
+		curve_ok and walls_ok and not level_crit and tick_crit and tick_px > 0.0 and absf(readout - 200.0) < 2.0,
+		[curve_ok, lows, s.drop_at(150.0), level_crit, level_end, tick_crit, tick_end, tick_px, readout, eye_y, far.global_position, player.camera.global_position, player.head.rotation.x])
+	await _until_bolt_home(gun)
+	far.queue_free()
+	lane.queue_free()
+	player.head.rotation.x = 0.0
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	player.respawn()
+	await _frames(5)
+
+
+func _until_bolt_home(gun) -> void:
+	await _hitstop_over()
+	for f in 200:
+		if gun.bolt_progress() < 0.0 and gun._cooldown <= 0.0:
+			return
+		await physics_frame

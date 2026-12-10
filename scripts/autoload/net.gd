@@ -1437,7 +1437,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 				if d.beam_by_charge:
 					Fx.tracer(r.muzzle(), end, d.shot_color, 1.0 + charge * 3.0, 0.25)
 				else:
-					Fx.tracer(r.muzzle(), end, Color(1.0, 0.55, 0.15) if boosted else d.shot_color, d.tracer_width, d.tracer_time)
+					Gun.draw_tracer(r.muzzle(), end, d.stats, Color(1.0, 0.55, 0.15) if boosted else d.shot_color, d.tracer_width, d.tracer_time)   # (bent like theirs: the host's drop numbers)
 				var k := int(kinds[i]) if i < kinds.size() else 1
 				if k == 2:   # (hit something)
 					Fx.impact(end, Color(1.0, 0.85, 0.4), 1.5 if d.stats == null or d.stats.pellets <= 1 else 0.8)

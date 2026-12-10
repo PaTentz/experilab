@@ -303,8 +303,8 @@ func _draw() -> void:
 		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, _dodge))
 
 	# Scope (a scoped gun fully aimed): dark all round a round window, the lens darkening at
-	# its edge, a duplex reticle (thick outside, thin near the middle) with range ticks and a
-	# red dot. While your shot can't land true (moving, in the air) a ring shows how far off.
+	# its edge, a duplex reticle (thick outside, thin near the middle), a red dot, faint
+	# bullet-drop ticks under it, and how far away what you're aiming at is.
 	var scoped: bool = player != null and player.gun != null and player.gun.stats != null and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95
 	if scoped:
 		_draw_scope(c)
@@ -856,15 +856,45 @@ func _draw_scope(c: Vector2) -> void:
 	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
 		draw_line(c + d * gap, c + d * thin, ink, 1.2)
 		draw_line(c + d * thin, c + d * (r - 2.0), ink, 5.0 if d != Vector2.UP else 3.0)
-		for k in range(1, 5):   # range ticks on the thin wires
-			var at := c + d * (gap + (thin - gap) * k / 5.0)
-			var side := Vector2(-d.y, d.x) * (5.0 if k % 2 == 0 else 3.0)
-			draw_line(at - side, at + side, ink, 1.0)
+	# Bullet drop: a tick under the dot for each distance in SCOPE_TICKS (put it on the target
+	# at that range).
+	var font := get_theme_default_font()
+	for m: int in SCOPE_TICKS:
+		var y := holdover_px(float(m))
+		if y < 6.0 or y > thin:   # (closer than that it sits on the dot: at 100 m, hold the top of the head)
+			continue
+		draw_line(c + Vector2(-3.0, y), c + Vector2(3.0, y), ink, 1.0)
 	draw_circle(c, 2.6, Color(0, 0, 0, 0.8))
 	draw_circle(c, 1.7, Color(1.0, 0.22, 0.25))
-	var cone := spread_radius()
-	if cone > 4.0:   # moving or in the air: your shot won't land true; this is how far off it can go
-		draw_arc(c, minf(cone, r - 4.0), 0.0, TAU, 64, Color(1.0, 0.35, 0.3, 0.55), 1.5)
+	# How far away what's under the dot is (faint, off to the lower right).
+	var dist := aim_distance()
+	if dist > 0.0:
+		draw_string(font, c + Vector2(12.0, thin * 0.62), "%d m" % roundi(dist), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.03, 0.03, 0.05, 0.42))
+
+
+## Distances (metres) the scope marks for bullet drop.
+const SCOPE_TICKS := [100, 150, 200, 250]
+
+
+## Pixels under the dot where a target `dist` metres away must sit for a shot to land on it
+## (the gun's bullet drop at that distance, at the zoom right now). 0: no drop there.
+func holdover_px(dist: float) -> float:
+	if player == null or player.gun == null or player.gun.stats == null or dist <= 0.0:
+		return 0.0
+	var half_fov := deg_to_rad(player.camera.fov) * 0.5
+	return player.gun.stats.drop_at(dist) / dist / tan(half_fov) * size.y * 0.5
+
+
+## How far (metres) the first thing under your crosshair is, straight ahead (0: nothing in reach).
+func aim_distance() -> float:
+	if player == null or player.gun == null or player.gun.stats == null:
+		return 0.0
+	var cam: Camera3D = player.camera
+	var from := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * player.gun.stats.max_range, 1 | RemotePlayer.FRIEND_LAYER, [player.get_rid()])
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	return from.distance_to(hit["position"]) if not hit.is_empty() else 0.0
+
 
 
 ## Pixels from the centre to the edge of the live spread: every bullet lands inside.

@@ -577,6 +577,7 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(5)
 	await _sniper_checks(gun, hud_x)
+	await _sniper_drop_checks(gun, hud_x)
 
 	# Perfect dodge: a hit in the first moments of a dash misses, slows time and gives the
 	# dash back (once per dash); a late hit, lava, or the switch off still hurt.

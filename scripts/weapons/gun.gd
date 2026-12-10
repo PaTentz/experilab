@@ -30,6 +30,8 @@ signal bolt_pulled             ## a bolt-action gun: the bolt just came back (th
 ## (the casing flies), and it's locked again (scoped back in, if you hold aim) by BOLT_DONE.
 const BOLT_PULL := 0.36
 const BOLT_DONE := 0.68
+## Aimed this far (aim_amount) counts as fully aimed: a scope is up, the shot is as steady as it gets.
+const SCOPED_AT := 0.95
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -527,52 +529,96 @@ func _air_kick(dir: Vector3) -> void:
 	air_kicked.emit()
 
 
-## One bullet (or one pellet): ray from the eye, damage with distance falloff.
+## One bullet (or one pellet): ray from the eye, damage with distance falloff. A gun with
+## bullet drop (stats.drop_start) follows its bent path (shot_path), still all at once.
 ## `pierce` = how many targets it carries on through (a full rail charge); walls stop it.
 func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce := 0) -> void:
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * stats.max_range)
+	var path := shot_path(origin, dir, stats)
+	var query := PhysicsRayQueryParameters3D.new()
 	query.collision_mask = 1 | RemotePlayer.FRIEND_LAYER   # world + targets + friends online, not casings
 	var skip: Array[RID] = [player.get_rid()]
-	var end_point := origin + dir * stats.max_range
+	var end_point := path[path.size() - 1]
 	var hit_target := false
 	var hit_world := false
-	while true:
-		query.exclude = skip
-		var hit := get_world_3d().direct_space_state.intersect_ray(query)
-		if hit.is_empty():
+	var done := false
+	for seg in path.size() - 1:
+		query.from = path[seg]
+		query.to = path[seg + 1]
+		while true:
+			query.exclude = skip
+			var hit := get_world_3d().direct_space_state.intersect_ray(query)
+			if hit.is_empty():
+				break
+			end_point = hit["position"]
+			var collider: Object = hit["collider"]
+			if not collider.has_method("take_hit") or (collider is Node and not Combat.can_hurt(collider as Node)):   # (the countdown: it glances off)
+				Fx.impact(end_point)
+				Fx.bullet_hole(end_point, hit["normal"])
+				hit_world = true
+				done = true
+				break
+			var dist := origin.distance_to(end_point)
+			var d := dmg * falloff(dist)
+			if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
+				d *= stats.close_mult
+				_close_hits += 1
+			Combat.head_mult = stats.head_mult
+			var result := Combat.strike(collider, &"hit", d, end_point)
+			Combat.head_mult = 1.0
+			if result != null and result.crit and stats.crit_hitstop > 0.0:   # (a head hit lands hard)
+				Fx.hitstop(stats.crit_hitstop)
+			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
+			hit_confirmed.emit(result)
+			hit_target = true
+			if pierce <= 0:
+				done = true
+				break
+			pierce -= 1
+			skip.append(hit["rid"])
+			end_point = path[path.size() - 1]   # carries on until the next thing
+		if done:
 			break
-		end_point = hit["position"]
-		var collider: Object = hit["collider"]
-		if not collider.has_method("take_hit") or (collider is Node and not Combat.can_hurt(collider as Node)):   # (the countdown: it glances off)
-			Fx.impact(end_point)
-			Fx.bullet_hole(end_point, hit["normal"])
-			hit_world = true
-			break
-		var dist := origin.distance_to(end_point)
-		var d := dmg * falloff(dist)
-		if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
-			d *= stats.close_mult
-			_close_hits += 1
-		Combat.head_mult = stats.head_mult
-		var result := Combat.strike(collider, &"hit", d, end_point)
-		Combat.head_mult = 1.0
-		if result != null and result.crit and stats.crit_hitstop > 0.0:   # (a head hit lands hard)
-			Fx.hitstop(stats.crit_hitstop)
-		Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
-		hit_confirmed.emit(result)
-		hit_target = true
-		if pierce <= 0:
-			break
-		pierce -= 1
-		skip.append(hit["rid"])
-		end_point = origin + dir * stats.max_range   # carries on until the next thing
 
 	shot.emit(origin, end_point, hit_target, hit_world)
 	var look := def()
 	if look.beam_by_charge:   # the rail: a thick beam in its colour, fading slower
 		Fx.tracer(view.muzzle.global_position, end_point, look.shot_color, 1.0 + charge * 3.0, 0.25)
-	else:   # a perfect reload's boosted shots glow orange
-		Fx.tracer(view.muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else look.shot_color, look.tracer_width, look.tracer_time)
+	else:   # a perfect reload's boosted shots glow orange; a dropping shot's tracer bends with it
+		draw_tracer(view.muzzle.global_position, end_point, stats, Color(1.0, 0.55, 0.15) if boosted else look.shot_color, look.tracer_width, look.tracer_time)
+
+
+## Where a shot goes: straight from `origin` along `dir`, then (bullet drop) bending down past
+## s.drop_start, as points to cast between. Everything is worked out at once (no travel time).
+static func shot_path(origin: Vector3, dir: Vector3, s: WeaponStats) -> PackedVector3Array:
+	var pts := PackedVector3Array([origin])
+	if s.drop_start <= 0.0 or s.drop_at_200 <= 0.0 or s.drop_start >= s.max_range:
+		pts.append(origin + dir * s.max_range)
+		return pts
+	pts.append(origin + dir * s.drop_start)
+	var d := s.drop_start
+	while d < s.max_range:
+		d = minf(d + 10.0, s.max_range)
+		pts.append(origin + dir * d + Vector3.DOWN * s.drop_at(d))
+	return pts
+
+
+## A tracer from `from` to where the shot ended: straight, or bent like the shot (bullet drop)
+## over the same distance. Friends' games draw your shots with this too (from the end point).
+static func draw_tracer(from: Vector3, to: Vector3, s: WeaponStats, color: Color, width: float, life: float) -> void:
+	var total := from.distance_to(to)
+	var end_drop := s.drop_at(total) if s != null else 0.0
+	if end_drop <= 0.0:
+		Fx.tracer(from, to, color, width, life)
+		return
+	# The path sits above the straight line between its ends by drop(d) short of the even share.
+	var n := clampi(int(total / 12.0), 3, 24)
+	var last := from
+	for i in range(1, n + 1):
+		var t := float(i) / float(n)
+		var p := from.lerp(to, t) + Vector3.UP * (end_drop * t - s.drop_at(total * t))
+		Fx.tracer(last, p, color, width, life)
+		last = p
+
 
 
 ## Damage multiplier at this distance (1 = full).
@@ -590,13 +636,15 @@ func current_spread(i := -1) -> float:
 		i = _shot_index if _since_shot <= stats.pattern_reset_time else 0
 	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(maxi(stats.spread_ramp_shots, 1)), 0.0, 1.0))
 	spread *= _stance_mult
-	var moving := _move_add + _air_add
+	var run := _move_add
+	var air := _air_add
 	if stats.charge_time > 0.0:   # charging steadies the shot
 		var steady := lerpf(1.0, stats.charge_spread_mult, charge)
 		spread *= steady
-		moving *= steady
-	var ads := lerpf(1.0, stats.ads_spread_mult, aim_amount)
-	return spread * ads + moving * lerpf(ads, 1.0, stats.ads_keeps_move)   # (a sniper: aiming won't save a shot on the run)
+		run *= steady
+		air *= steady
+	var ads := lerpf(1.0, stats.ads_spread_mult, clampf(aim_amount / SCOPED_AT, 0.0, 1.0))   # (fully steady the moment you're in)
+	return spread * ads + run * lerpf(ads, 1.0, stats.ads_keeps_run) + air * lerpf(ads, 1.0, stats.ads_keeps_air)
 
 
 ## Where your stance pulls the spread to right now: [multiplier, moving extra, airborne extra].

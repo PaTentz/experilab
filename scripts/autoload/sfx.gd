@@ -29,11 +29,11 @@ const BANK := {
 	"rail_ready": ["weapon", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.12, "vol": 0.25}, {"w": "sine", "f0": 2640.0, "dur": 0.22, "vol": 0.2, "d": 0.05, "vib": 12.0, "vd": 0.01}],
 	"rail": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.55}, {"w": "square", "f0": 2400.0, "f1": 260.0, "dur": 0.2, "vol": 0.28}, {"w": "sine", "f0": 95.0, "f1": 34.0, "dur": 0.4, "vol": 0.65}, {"w": "sine", "f0": 1320.0, "f1": 1100.0, "dur": 0.35, "vol": 0.1, "d": 0.03, "vib": 20.0, "vd": 0.02}],
 	"sniper": ["weapon", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.75, "lp": 0.15}, {"w": "square", "f0": 1900.0, "f1": 180.0, "dur": 0.11, "vol": 0.22}, {"w": "sine", "f0": 88.0, "f1": 29.0, "dur": 0.6, "vol": 0.9}, {"w": "noise", "dur": 0.75, "vol": 0.2, "lp": 0.93, "a": 0.03, "d": 0.06}],
-	# (the bolt, timed to SniperModel at 1.2 s between shots: lift, pull back, push home, lock)
-	"bolt": ["weapon", 0.0, {"w": "square", "f0": 980.0, "f1": 760.0, "dur": 0.022, "vol": 0.2, "d": 0.2}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.6, "d": 0.2},
-		{"w": "noise", "dur": 0.13, "vol": 0.3, "lp": 0.45, "d": 0.31}, {"w": "square", "f0": 430.0, "f1": 300.0, "dur": 0.06, "vol": 0.12, "d": 0.33},
-		{"w": "noise", "dur": 0.11, "vol": 0.3, "lp": 0.5, "d": 0.53}, {"w": "square", "f0": 300.0, "f1": 470.0, "dur": 0.06, "vol": 0.12, "d": 0.55},
-		{"w": "square", "f0": 1150.0, "f1": 1000.0, "dur": 0.025, "vol": 0.26, "d": 0.77}, {"w": "noise", "dur": 0.035, "vol": 0.22, "lp": 0.55, "d": 0.77}],
+	# (the bolt, timed to SniperModel at 1.0 s between shots: lift, pull back, push home, lock)
+	"bolt": ["weapon", 0.0, {"w": "square", "f0": 980.0, "f1": 760.0, "dur": 0.022, "vol": 0.2, "d": 0.16}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.6, "d": 0.16},
+		{"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.45, "d": 0.26}, {"w": "square", "f0": 430.0, "f1": 300.0, "dur": 0.06, "vol": 0.12, "d": 0.28},
+		{"w": "noise", "dur": 0.11, "vol": 0.3, "lp": 0.5, "d": 0.44}, {"w": "square", "f0": 300.0, "f1": 470.0, "dur": 0.06, "vol": 0.12, "d": 0.46},
+		{"w": "square", "f0": 1150.0, "f1": 1000.0, "dur": 0.025, "vol": 0.26, "d": 0.64}, {"w": "noise", "dur": 0.035, "vol": 0.22, "lp": 0.55, "d": 0.64}],
 	"hit": ["weapon", 0.03, {"w": "square", "f0": 950.0, "f1": 700.0, "dur": 0.035, "vol": 0.22}],
 	"crit": ["weapon", 0.03, {"w": "sine", "f0": 1400.0, "f1": 1900.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 2100.0, "dur": 0.1, "vol": 0.15, "d": 0.02}],
 	"armor": ["weapon", 0.05, {"w": "square", "f0": 2700.0, "f1": 2400.0, "dur": 0.05, "vol": 0.14}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.9}],

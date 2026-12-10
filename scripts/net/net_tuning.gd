@@ -12,7 +12,7 @@ extends Node
 const FIGHT := [
 	"damage", "head_mult", "pellets", "fire_rate", "charge_time", "charge_min",
 	"falloff_start", "falloff_end", "falloff_min_mult", "close_range", "close_mult",
-	"max_range", "pierce", "magazine_size", "reload_time",
+	"max_range", "pierce", "magazine_size", "reload_time", "drop_start", "drop_at_200",
 	"finisher_mult", "still_mult", "max_mult", "max_mult_speed", "top_mult", "top_mult_speed",
 	"max_total", "plunge_mult", "sweep_mult", "swing_time", "reach",
 	"guard_block", "perfect_damage_mult", "perfect_heal", "parry_damage_mult",
