@@ -15,15 +15,16 @@ const PULL_BACK := 0.1        ## how far the bolt comes back, metres
 const LIFT_ANGLE := 1.25      ## how far the handle turns up, radians
 const BOLT_Z := -0.03         ## where the bolt handle sits when it's home
 
-const GRAPHITE := Color(0.3, 0.32, 0.38)
-const GREEN := Color(0.16, 0.4, 0.31)
-const BRASS := Color(0.9, 0.64, 0.3)
-const LENS := Color(0.95, 0.18, 0.24)
+const GRAPHITE := GunKit.GRAPHITE   ## (the shared palette: GunKit)
+const GREEN := GunKit.GREEN
+const BRASS := GunKit.BRASS
+const LENS := GunKit.LENS
 
 var friend := false   ## a friend's model (set before it's added)
 var _t := -1.0        ## seconds since the last shot (-1: resting)
 var _bolt: Node3D     ## the handle and knob (turns up, slides back)
 var _lens: StandardMaterial3D
+var _reload := 0.0   ## 0..1: how open the bolt is for a reload
 
 
 func _init() -> void:
@@ -39,20 +40,14 @@ func _init() -> void:
 	_cyl(0.021, 0.62, Vector3(0, 0.018, -0.76), metal)                        # barrel
 	_box(Vector3(0.056, 0.05, 0.085), Vector3(0, 0.018, -1.09), metal)        # muzzle brake
 	for x: float in [-0.029, 0.029]:
-		_box(Vector3(0.004, 0.032, 0.05), Vector3(x, 0.018, -1.09), _mat(Color(0.05, 0.05, 0.07), false))   # its vents
+		_box(Vector3(0.004, 0.032, 0.05), Vector3(x, 0.018, -1.09), _mat(GunKit.SLOT, false))   # its vents
 	# The scope: a tube on two rings, a wide front bell, a glint of lens.
 	_cyl(0.03, 0.34, Vector3(0, 0.118, -0.17), metal)
 	_cyl(0.046, 0.09, Vector3(0, 0.118, -0.37), metal)
 	_cyl(0.04, 0.07, Vector3(0, 0.118, 0.02), metal)
 	for z: float in [-0.25, -0.07]:
 		_box(Vector3(0.05, 0.07, 0.03), Vector3(0, 0.07, z), metal)
-	_lens = StandardMaterial3D.new()
-	_lens.albedo_color = LENS
-	_lens.emission_enabled = true
-	_lens.emission = LENS
-	_lens.emission_energy_multiplier = 0.7
-	_lens.metallic = 0.8
-	_lens.roughness = 0.15
+	_lens = GunKit.glow(LENS)
 	var lens := _cyl(0.04, 0.006, Vector3(0, 0.118, -0.418), _lens)
 	lens.name = "Lens"
 	# The bolt: a handle out to the right, a brass knob on the end.
@@ -78,8 +73,7 @@ func _init() -> void:
 	knob.material_override = brass
 	knob.position = Vector3(0.078, 0.0, 0.0)
 	_bolt.add_child(knob)
-	for g: Node in find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	GunKit.no_shadows(self)
 
 
 func _ready() -> void:
@@ -117,11 +111,19 @@ func show_state(delta: float, _charge: float, _busy: bool) -> void:
 	if k >= 0.0:
 		lift = _ease(k, LIFT) * (1.0 - _ease(k, LOCK))
 		back = _ease(k, PULL) * (1.0 - _ease(k, PUSH))
+	lift = maxf(lift, smoothstep(0.0, 0.5, _reload))   # reloading: the bolt stands open (lifted, back)
+	back = maxf(back, smoothstep(0.5, 1.0, _reload))
 	_bolt.rotation.x = 0.0
 	_bolt.rotation.z = lift * LIFT_ANGLE
 	_bolt.position.z = BOLT_Z + back * PULL_BACK
 	# The lens catches the light when the gun turns (a little shimmer while it's still).
 	_lens.emission_energy_multiplier = 0.7 + sin(Time.get_ticks_msec() * 0.002) * 0.15
+
+
+## Reloading: the bolt opens (up, back) for the rounds to go in, and closes at the end.
+func show_reload(on: bool, k: float, delta: float) -> void:
+	var want := 1.0 if on and k > 0.08 and k < 0.86 else 0.0
+	_reload = move_toward(_reload, want, delta * 5.0)
 
 
 ## Rolled over toward you to work the bolt, then back.
@@ -140,39 +142,13 @@ static func _ease(k: float, step: Vector2) -> float:
 
 
 func _mat(c: Color, metal: bool) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	if metal:
-		m.metallic = 0.65
-		m.roughness = 0.32
-	else:
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
-	return m
+	return GunKit.mat(c, metal)
 
 
 func _box(size: Vector3, at: Vector3, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	mi.mesh = b
-	mi.material_override = m
-	mi.position = at
-	add_child(mi)
-	return mi
+	return GunKit.box(self, size, at, m)
 
 
 ## A cylinder lying along the barrel (Z).
 func _cyl(r: float, length: float, at: Vector3, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = length
-	c.radial_segments = 16
-	mi.mesh = c
-	mi.material_override = m
-	mi.rotation.x = PI * 0.5
-	mi.position = at
-	add_child(mi)
-	return mi
+	return GunKit.cyl(self, r, length, at, m)

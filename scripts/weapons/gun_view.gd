@@ -24,6 +24,8 @@ extends Node3D
 
 const SLIDE_AT := Vector3(-0.06, -0.06, 0.05)   ## sliding: the gun pulled in low...
 const SLIDE_TURN := Vector3(-0.1, 0.05, 0.45)   ## ...and tilted hard
+const RELOAD_AT := Vector3(-0.05, -0.04, 0.03)    ## reloading: the gun comes in a little...
+const RELOAD_TURN := Vector3(-0.15, 0.25, 0.45)  ## ...and turns its side to you (each gun shows its own reload)
 
 var gun: Gun
 var motion := HeldMotion.new()   ## the shared motion (the sword has its own copy)
@@ -105,6 +107,7 @@ func _process(delta: float) -> void:
 	# Swap: the gun drops out of view and the other comes up (0 -> 1 at the half-way swap -> 0).
 	_swap_pose = 1.0 - absf(2.0 * gun.swap_progress() - 1.0) if gun.swapping else move_toward(_swap_pose, 0.0, delta * 8.0)
 	if _shown != null and _shown.visible:
+		_shown.show_reload(gun.reloading, gun.reload_progress, delta)
 		_shown.show_state(delta, gun.charge, false)
 	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.
 	visible = not (stats != null and stats.ads_scope and aim >= 0.95) and not gun.holding_blade()
@@ -138,13 +141,13 @@ func _process(delta: float) -> void:
 	var target: Vector3 = rest_position.lerp(aim_position, aim) + motion.offset * steady \
 		+ (carry_p * _sprint_pose + SLIDE_AT * _slide_pose) * (1.0 - aim) \
 		+ Vector3(0.0, 0.0, _kick * (1.0 - aim * 0.5)) \
-		+ Vector3(0.0, -0.12, 0.05) * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose \
+		+ RELOAD_AT * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose \
 		+ Vector3(0.05 * player.mantle.mantle_side, -0.22, 0.1) * mantle_pose + hold[0]
 	position = position.lerp(target, _ease(24.0, delta))
 	var pose_r: Vector3 = carry_r * _sprint_pose + SLIDE_TURN * _slide_pose
-	rotation.x = _kick * 2.5 + motion.turn.x * steady + pose_r.x - _reload_pose * 0.6 - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
-	rotation.y = motion.turn.y * steady + pose_r.y + hold[1].y
-	rotation.z = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (0.5 + sin(gun.reload_progress * TAU * 2.0) * 0.1) \
+	rotation.x = _kick * 2.5 + motion.turn.x * steady + pose_r.x + RELOAD_TURN.x * _reload_pose - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
+	rotation.y = motion.turn.y * steady + pose_r.y + RELOAD_TURN.y * _reload_pose + hold[1].y
+	rotation.z = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.05) \
 		+ mantle_pose * 0.45 * player.mantle.mantle_side + hold[1].z
 
 

@@ -1,64 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/weapons/models/weapon_model.gd" id="1_ciuyx"]
+[ext_resource type="Script" path="res://scripts/weapons/models/rifle_model.gd" id="1_rifle"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_onk8j"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(1, 0.45, 0.15, 1)
+[node name="RifleHands" type="Node3D"]
+script = ExtResource("1_rifle")
 
-[sub_resource type="BoxMesh" id="BoxMesh_tnwuy"]
-size = Vector3(0.14, 0.18, 0.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6d3pk"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.25, 0.25, 0.35, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_jy0ro"]
-size = Vector3(0.08, 0.08, 0.35)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jtxx5"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.3, 0.3, 0.4, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_7wlw1"]
-size = Vector3(0.1, 0.2, 0.12)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cq4k8"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.3, 0.9, 1, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_uh6qs"]
-size = Vector3(0.06, 0.06, 0.2)
-
-[node name="RifleHands" type="Node3D" unique_id=498078398]
-script = ExtResource("1_ciuyx")
-
-[node name="Body" type="MeshInstance3D" parent="." unique_id=1316848740]
-material_override = SubResource("StandardMaterial3D_onk8j")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_tnwuy")
-
-[node name="Barrel" type="MeshInstance3D" parent="." unique_id=920058285]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.38)
-material_override = SubResource("StandardMaterial3D_6d3pk")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_jy0ro")
-
-[node name="Grip" type="MeshInstance3D" parent="." unique_id=519551930]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.12)
-material_override = SubResource("StandardMaterial3D_jtxx5")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_7wlw1")
-
-[node name="Sight" type="MeshInstance3D" parent="." unique_id=1629151488]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
-material_override = SubResource("StandardMaterial3D_cq4k8")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_uh6qs")
-
-[node name="Muzzle" type="Marker3D" parent="." unique_id=2091067861]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.58)
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.76)
