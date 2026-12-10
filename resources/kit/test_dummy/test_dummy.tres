@@ -15,6 +15,7 @@
 [resource]
 script = ExtResource("1")
 title = "Test Dummy"
+tier = 3
 max_health = 400.0
 head_height = 1.5
 keep_distance = 2.0

@@ -502,12 +502,7 @@ func build_arena(arena_name: String) -> FightArena:
 		return null
 	a.position = ARENA_AT
 	p.get_parent().add_child(a)
-	var start := a.spots(ArenaSpot.Kind.START)
-	var at: Transform3D = start[0].global_transform if not start.is_empty() else a.global_transform
-	p.global_position = at.origin + Vector3.UP * 0.1
-	p.rotation.y = at.basis.get_euler().y
-	p.set("velocity", Vector3.ZERO)
-	p.reset_physics_interpolation()
+	a.put_player_at_start()
 	return a
 
 

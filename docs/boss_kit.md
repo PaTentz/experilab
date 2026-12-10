@@ -194,7 +194,7 @@ inside a band (catches the next "the sword does everything").
    .habit). Melee and explosions still find parts by the closest point on the body capsule.
 4. **Readability:** tell sounds as data (recipe or file), warnings (after the UI talk).
    Built: SoundDef (a named sound, a recipe of SoundLayers, or a file; Sfx.play_def), MoveDef
-   .tell (required) and .swing. Warnings: still waiting for the UI talk.
+   .tell (required) and .swing. Warnings: built with the fight UI (below).
 5. **Feel:** hit-stop, reactions, finisher, entrance and death, music by phase.
    Built: the Feel node (FighterFeel: hit-stop both ways, flash, twitch, flinch by poise,
    entrance move, death animation, kill moment), MoveDef.hyper_armour, Posture finisher
@@ -208,9 +208,24 @@ inside a band (catches the next "the sword does everything").
    event <name>, arena clear. scenes/kit/arenas/test_arena.tscn.
 7. **Healing switches, the retry screen and stats** (after the UI talk), the weapon test,
    jump-to-phase.
+   Built from it: the fight UI (UI talk 2026-12-11, researched: Witchfire's warning system,
+   Sekiro / Wo Long posture, Doom Eternal's stagger flash, Cuphead's death card). FightUi
+   (scripts/kit/fight_ui.gd, in main.tscn UI): boss bar bottom centre with phase notches and
+   a draining chip (mini-boss: smaller), PhaseDef.title renames it; posture bar under it,
+   only while it builds, orange pulse near full, gold while broken; small bars over normal
+   enemies for a while after a hit; off-screen warnings during a wind-up within reach (edge
+   glow + small arrow near the crosshair, top and bottom when right behind, at most 3,
+   purple for moves you can't block or parry, flashing onto the attacker as it comes into
+   view; Settings "attack warnings" + the Lab knob). On the body: FighterFeel.danger()
+   (purple flash + "danger" sound for unblockable/unparryable wind-ups), broken_glow (gold
+   pulse = finisher window, no word), BodyPart.cracks_at (crack shader before it breaks).
+   Death screen: FightArena counts tries per arena (this session), freezes you, shows TRY n,
+   how far you got on its bar with phase marks and your best, "Killed by: <MoveDef.label>";
+   after retry_delay (1.5 s) jump / click = a fresh arena, e = leave. A win shows tries and
+   time. Still to build in step 7: healing switches, the weapon test, jump-to-phase.
 8. **Then** the first new boss, designed with its arena, and tuned by playing it.
 
 ## 6. Left for later, on purpose
 
-The UI talk (boss bar, posture, phases, warnings, retry screen), each boss's idea and arena,
+Each boss's idea and arena,
 the healing pick (after trying the switches), what to do with today's bosses and enemies.

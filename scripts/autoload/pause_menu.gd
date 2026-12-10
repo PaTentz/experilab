@@ -403,6 +403,7 @@ func _build_settings(parent: Control) -> void:
 	_check_row("fullscreen", "fullscreen")
 	_slider_row("field of view", "field_of_view", func(v: float) -> String: return "%d°" % roundi(v))
 	_option_row("sky detail", "sky_detail", ["plain", "light", "full"], func(i: int) -> void: Skies.detail = i)
+	_check_row("attack warnings", "attack_warnings")
 	_header("SOUND")
 	_check_row("sound", "sound")
 	_slider_row("volume", "volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
@@ -438,6 +439,7 @@ const SETTING_HINTS := {
 	"fullscreen": "fill the whole screen.",
 	"field_of_view": "how much you see. higher feels faster but stretches the edges.",
 	"sky_detail": "how much of the sky is drawn. full: everything. light: no moving marble or clouds. plain: colours and the moon only. lower = a little faster.",
+	"attack_warnings": "in fights, a glow at the screen edge and a small arrow near the crosshair when something you can't see is about to hit you. off: you go by sound.",
 	"sound": "all game sound on or off.",
 	"volume": "overall volume.",
 	"music_volume": "how loud the music is, on top of the overall volume. 0% = no music.",

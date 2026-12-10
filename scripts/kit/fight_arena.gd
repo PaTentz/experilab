@@ -13,9 +13,29 @@ extends Node3D
 ## already placed in the scene stay as they are.
 
 signal event_fired(event: String)
+signal lost_fight   ## you died here: the death screen
+signal won_fight    ## its last fighter died
 
 ## Fighters that come in at its SPAWN spots, in order.
 @export var fighters: Array[PackedScene] = []
+
+@export_group("Retry")
+## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
+@export var retry_delay := 1.5
+
+## Tries, best and wins per arena scene: { path: {tries, best, best_phase, won, best_time} }
+## (this session).
+static var records := {}
+
+var time := 0.0          ## seconds of fighting this try
+var lost := false        ## you died this try
+var won := false         ## it's beaten
+var _end_t := 0.0        ## seconds since it was lost or won (game time: a pause doesn't count)
+var killed_by := ""      ## the move that last hit you ("lunge")
+var progress := 0.0      ## how much of its main fighter you took this try (0..1)
+var phase_reached := 1   ## the main fighter's phase when it ended
+var _player: Node3D
+var _player_respawned := true
 
 var _events: AnimationPlayer
 
@@ -32,9 +52,27 @@ func _ready() -> void:
 		f.global_transform = spawn[i].global_transform
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
+	_player = get_tree().get_first_node_in_group("player") as Node3D
+	if _player != null:
+		_player_respawned = bool(_player.get("respawn_on_death"))
+		_player.set("respawn_on_death", false)   # (dying here is the death screen, then a retry)
+		_player.connect("died", _on_player_died)
+
+
+func _exit_tree() -> void:
+	if _player != null and is_instance_valid(_player):
+		_player.set("respawn_on_death", _player_respawned)
+		if _player.is_connected("died", _on_player_died):
+			_player.disconnect("died", _on_player_died)
+		if _player.process_mode == Node.PROCESS_MODE_DISABLED:
+			_player.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _hook(f: Node) -> void:
+	if f.has_signal("struck") and not f.is_connected("struck", _on_struck):
+		f.connect("struck", _on_struck)
+	if f.has_signal("died") and not f.is_connected("died", _on_fighter_died):
+		f.connect("died", _on_fighter_died)
 	if f.has_signal("phase_event") and not f.is_connected("phase_event", fire):
 		f.connect("phase_event", fire)
 
@@ -85,3 +123,156 @@ func fire(event: String, again := false) -> void:
 ## Has this event happened?
 func fired(event: String) -> bool:
 	return has_meta("fired_" + event)
+
+
+# ---------------------------------------------------------------- tries
+
+## Its fighters (living or not), in scene order.
+func all_fighters() -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	for n in find_children("*", "Fighter", true, false):
+		out.append(n as Fighter)
+	return out
+
+
+## The fighter its fight is about: the first boss (or mini-boss), else the first fighter.
+func main_fighter() -> Fighter:
+	var all := all_fighters()
+	for f in all:
+		if f.def.tier >= FighterDef.Tier.MINI_BOSS:
+			return f
+	return all[0] if not all.is_empty() else null
+
+
+## This arena's record this session: {tries, best, best_phase, won, best_time}.
+func record() -> Dictionary:
+	var key := scene_file_path if scene_file_path != "" else String(name)
+	if not records.has(key):
+		records[key] = {"tries": 0, "best": 0.0, "best_phase": 1, "won": false, "best_time": -1.0}
+	return records[key]
+
+
+func _process(delta: float) -> void:
+	if lost or won:
+		_end_t += delta / maxf(Engine.time_scale, 0.05)   # (a kill moment's slow motion doesn't stretch it)
+		return
+	for f in all_fighters():
+		if is_instance_valid(f) and f.fighting():
+			time += delta
+			return
+
+
+func _on_struck(hit: HitInfo) -> void:
+	var f := main_fighter()
+	for n in all_fighters():   # (the one swinging now)
+		if n.move != null and n.stage == Fighter.Stage.STRIKE:
+			f = n
+			break
+	killed_by = Fighter.move_label(f.move) if f != null and f.move != null else hit.source
+
+
+func _on_player_died() -> void:
+	if lost or won:
+		return
+	lost = true
+	_end_t = 0.0
+	var m := main_fighter()
+	if m != null:
+		progress = 1.0 - clampf(m.health.health / maxf(m.health.max_health, 1.0), 0.0, 1.0)
+		phase_reached = m.phase
+	var r := record()
+	r["tries"] = int(r["tries"]) + 1
+	if progress > float(r["best"]):
+		r["best"] = progress
+		r["best_phase"] = phase_reached
+	for f in all_fighters():   # (it stops where it is)
+		if is_instance_valid(f) and not f.health.is_dead:
+			f.brain_on = false
+			f.cancel_move()
+	if _player != null:
+		_player.process_mode = Node.PROCESS_MODE_DISABLED   # down where you fell
+	lost_fight.emit()
+
+
+func _on_fighter_died() -> void:
+	if lost or won:
+		return
+	for f in all_fighters():
+		if is_instance_valid(f) and not f.health.is_dead:
+			return
+	won = true
+	_end_t = 0.0
+	progress = 1.0
+	var r := record()
+	r["tries"] = int(r["tries"]) + 1
+	r["best"] = 1.0
+	r["won"] = true
+	if float(r["best_time"]) < 0.0 or time < float(r["best_time"]):
+		r["best_time"] = time
+	won_fight.emit()
+
+
+## Seconds since it was lost or won.
+func since_end() -> float:
+	return _end_t
+
+
+## The death screen's key can take you back in now.
+func can_retry() -> bool:
+	return lost and since_end() >= retry_delay
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (lost or won) or since_end() < retry_delay:
+		return
+	if lost and (event.is_action_pressed("jump") or event.is_action_pressed("fire") or event.is_action_pressed("ui_accept")):
+		get_viewport().set_input_as_handled()
+		retry()
+	elif event.is_action_pressed("interact") or event.is_action_pressed("pad_use"):
+		get_viewport().set_input_as_handled()
+		leave()
+
+
+## Again: the arena as it was at the start (fresh fighters, pieces, events), you at its
+## start, whole. Returns the new arena.
+func retry() -> FightArena:
+	if scene_file_path == "":
+		return null
+	var parent := get_parent()
+	var at := transform
+	var fresh := (load(scene_file_path) as PackedScene).instantiate() as FightArena
+	fresh.transform = at
+	_unfreeze()
+	parent.remove_child(self)   # (not free(): this may be its own input callback)
+	queue_free()
+	parent.add_child(fresh)
+	fresh.put_player_at_start()
+	return fresh
+
+
+## Out of the fight: the arena goes, you're back at the level's start.
+func leave() -> void:
+	_unfreeze()
+	var p := _player
+	queue_free()
+	if p != null and p.has_method("respawn"):
+		p.call("respawn")
+	Music.fight_over()
+
+
+func _unfreeze() -> void:
+	if _player != null and is_instance_valid(_player):
+		_player.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## You at its START spot, whole, facing the way it faces.
+func put_player_at_start() -> void:
+	if _player == null:
+		return
+	var start := spots(ArenaSpot.Kind.START)
+	var at: Transform3D = start[0].global_transform if not start.is_empty() else global_transform
+	at.origin += Vector3.UP * 0.1
+	if _player.has_method("respawn"):
+		_player.call("respawn", Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin))
+	else:
+		_player.global_transform = at

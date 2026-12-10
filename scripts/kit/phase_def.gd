@@ -22,3 +22,6 @@ extends Resource
 @export var answers_habits := false
 ## Music from this phase on (the fight's track changes: louder, faster). Empty = no change.
 @export var music: AudioStream
+## A new name from this phase on, on its bar ("the hollow king" becomes "the king
+## unbound"); empty = it keeps its name.
+@export var title := ""

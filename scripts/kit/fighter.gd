@@ -77,6 +77,9 @@ var _opening := &""           ## a phase's opening move, waiting for it to be fr
 var _flinch_left := 0.0
 var _leap := {}               ## a leap in the air: from, to, t, time, height
 var _on_spot: ArenaSpot       ## the spot it stands on (others leave it free)
+var hurt_at := -100.0          ## when you last hurt it (seconds, real time): small bars show for a while after
+var phase_at := -100.0         ## when its last phase began (real time): its bar marks the moment
+var title := ""                ## its name now (the def's, or a phase's new one)
 var _reader: ThreatReader
 var _hsm: LimboHSM
 var _states := {}
@@ -95,6 +98,7 @@ func _ready() -> void:
 			_by_id[m.id] = m
 			moves.append(m)
 	answering = def.answers_habits
+	title = def.title
 	health = get_node_or_null("HealthComponent") as HealthComponent
 	if health == null:
 		health = HealthComponent.new()
@@ -295,6 +299,8 @@ func tell() -> void:
 	stage = Stage.TELL
 	if move != null:
 		Sfx.play_def(move.tell, global_position + Vector3.UP)
+		if feel != null and move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE):
+			feel.danger()
 
 
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
@@ -381,7 +387,7 @@ func _check_hit(shape: StringName) -> void:
 		var from := p.global_position - global_position
 		from.y = 0.0
 		from = from.normalized() if from.length() > 0.01 else -global_basis.z
-		var h := HitInfo.make(hd.damage, from, "%s %s" % [def.title.to_lower(), move.id], hd.flags, hd.tags)
+		var h := HitInfo.make(hd.damage, from, "%s %s" % [title.to_lower(), move_label(move)], hd.flags, hd.tags)
 		h.at = hs.global_position
 		var hp_before: float = p.get("health")
 		struck.emit(h)
@@ -422,6 +428,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	if feel != null:
 		feel.hit_it(r.damage, hit.from_dir)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
+	if r.damage > 0.0:
+		hurt_at = Time.get_ticks_msec() / 1000.0
 	if finisher:
 		Fx.hitstop(posture.finisher_hitstop)
 		Sfx.play("finisher", Combat.center(self))
@@ -477,6 +485,7 @@ func _on_part_broken(part: BodyPart) -> void:
 
 func _on_posture_broke() -> void:
 	cancel_move()
+	Sfx.play("posture_break", Combat.center(self))
 	_go(&"broken")
 	posture_broke.emit()
 
@@ -506,6 +515,9 @@ func enter_phase(p: PhaseDef) -> void:
 	for id: StringName in p.remove_moves:
 		moves = moves.filter(func(m: MoveDef) -> bool: return m.id != id)
 	speed = p.speed
+	if p.title != "":
+		title = p.title
+	phase_at = Time.get_ticks_msec() / 1000.0
 	answering = answering or p.answers_habits
 	if p.music != null:
 		Music.fight(p.music)
@@ -686,3 +698,35 @@ func _leap_tick(delta: float) -> void:
 	velocity = Vector3.ZERO
 	if k >= 1.0:
 		_leap.clear()
+
+
+## A move's name for you (its label, or its id with spaces).
+static func move_label(m: MoveDef) -> String:
+	if m == null:
+		return ""
+	return m.label if m.label != "" else String(m.id).replace("_", " ")
+
+
+## The health marks where its phases begin (0..1), in order.
+func phase_marks() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for p in def.phases:
+		if p != null:
+			out.append(p.at_health)
+	return out
+
+
+## The flags of the move it's winding up or swinging now, all its hits together
+## (HitInfo.UNDODGEABLE / UNBLOCKABLE / UNPARRYABLE); 0 when none.
+func move_flags() -> int:
+	var f := 0
+	if move != null:
+		for hd in move.hits:
+			if hd != null:
+				f |= hd.flags
+	return f
+
+
+## Is it in a fight with you (has seen you, alive)?
+func fighting() -> bool:
+	return situation != &"idle" and situation != &"dead" and not health.is_dead

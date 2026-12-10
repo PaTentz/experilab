@@ -19,6 +19,7 @@ func _kit_checks(player) -> void:
 	await _kit_body_checks(player)
 	await _kit_feel_checks(player)
 	await _kit_arena_checks(player)
+	await _kit_ui_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -809,6 +810,171 @@ func _kit_arena_checks(player) -> void:
 		f.phase == 2 and fired and fell, [f.phase, fired, fell, ledge.global_position.y])
 	await _hitstop_over()
 	cmds._clear_arenas()
+	_put(player, pos0)
+	player.invulnerable = inv
+	if boss != null:
+		boss.active = boss_was
+
+
+# What a fight shows (the UI talk, 2026-12-11): the boss bar is the arena's boss once it's
+# fighting, the part you took stays light for its delay then drains; it glows gold while broken
+# (and stops after); a move you can't block flashes its body; a breakable part cracks before
+# it breaks (and a hit flash goes back to the cracks); warnings: one from behind (top and
+# bottom), none in view (and the flash onto it when it turns into view), purple for the
+# unblockable slam, none with the setting off; dying: the death screen's try, what killed
+# you, frozen, then a retry brings a fresh arena with you at its start (tries kept); beating
+# it is a win with its tries.
+func _kit_ui_checks(player) -> void:
+	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var CB = load("res://scripts/combat/combat.gd")
+	var ui = null
+	for n in get_nodes_in_group("hud"):
+		if n.get_script() == load("res://scripts/kit/fight_ui.gd"):
+			ui = n
+	var settings = root.get_node("Settings")
+	var boss = get_first_node_in_group("boss")
+	var boss_was = boss.active if boss != null else false
+	if boss != null:
+		boss.active = false
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	var pos0: Vector3 = player.global_position
+	var a = cmds.build_arena("test_arena")
+	await _frames(20)
+	var f = a.main_fighter()
+	if ui == null or f == null:
+		_check("kit ui: the fight UI is in the game and the test arena has its fighter", false, [ui, f])
+		return
+	f.brain_on = false
+	f.target = player
+	# The boss bar and its chip.
+	f.situation = &"idle"   # (it may have seen you already from its spawn)
+	var before = ui.focus()
+	f.notice()
+	await _frames(3)
+	var after = ui.focus()
+	CB.strike(f, &"hit", 60.0, f.global_position + Vector3.UP * 0.9)
+	await _frames(3)
+	var b: Dictionary = ui._bars[f.get_instance_id()]
+	var light_left: bool = float(b["chip"]) > float(b["frac"]) + 0.05
+	await create_timer(ui.chip_delay + 1.0).timeout
+	b = ui._bars[f.get_instance_id()]
+	var drained: bool = is_equal_approx(float(b["chip"]), float(b["frac"]))
+	_check("kit ui: the boss bar is the arena's boss once it fights; the part you took stays light, then drains",
+		before == null and after == f and light_left and drained, [before, after, light_left, drained, b])
+	f.cancel_move()
+	await _kit_until_idle(f)
+	# The finisher glow.
+	f.posture.push(f.posture.max_posture * 2.0, PackedStringArray(["parry"]))
+	await _frames(3)
+	var glow_on: bool = f.feel.glowing()
+	f.posture.end_break()
+	await _frames(3)
+	var glow_off: bool = not f.feel.glowing()
+	_check("kit ui: broken, it glows for your finisher; back up, the glow stops", glow_on and glow_off, [glow_on, glow_off])
+	await _kit_until_idle(f)
+	# The danger flash on a move you can't block.
+	f.force_move(&"slam")
+	await _frames(2)
+	var mesh = f.feel._meshes[0]
+	var flashed: bool = mesh.material_overlay == f.feel._flash_mat and f.feel._flash_mat.albedo_color.b > 0.8 and f.feel._flash_mat.albedo_color.g < 0.5
+	f.cancel_move()
+	await _kit_until_idle(f)
+	await create_timer(f.feel.danger_time + 0.2).timeout
+	f.force_move(&"swipe")
+	await _frames(2)
+	var plain_no_flash: bool = mesh.material_overlay != f.feel._flash_mat or f.feel._flash_mat.albedo_color.g > 0.9
+	f.cancel_move()
+	await _kit_until_idle(f)
+	_check("kit ui: a move you can't block flashes its body purple as it winds up (a plain one doesn't)", flashed and plain_no_flash, [flashed, plain_no_flash])
+	# Cracks before a part breaks.
+	var arm = f.get_node("Body/ArmPivot/ArmGuard") if f.has_node("Body/ArmPivot/ArmGuard") else f.find_children("ArmGuard", "", true, false)[0]
+	var arm_mesh = arm._crack_meshes()[0] if not arm._crack_meshes().is_empty() else null
+	var whole: bool = arm.crack_amount() == 0.0
+	arm.wear(arm.break_health * 0.75, PackedStringArray(["explosive"]))
+	var cracked: bool = arm.crack_amount() > 0.0 and arm_mesh != null and arm_mesh.material_overlay is ShaderMaterial
+	f.feel.hit_it(5.0, Vector3.FORWARD)
+	await create_timer(f.feel.flash_time + 0.15).timeout
+	var back_to_cracks: bool = arm_mesh != null and arm_mesh.material_overlay is ShaderMaterial
+	_check("kit ui: a breakable part shows cracks once it's close to breaking (a hit flash goes back to them)",
+		whole and cracked and back_to_cracks, [whole, cracked, back_to_cracks])
+	# Warnings.
+	f.cancel_move()
+	await _kit_until_idle(f)
+	var fwd: Vector3 = -player.camera.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	f.global_position = player.global_position - fwd * 2.5
+	f.velocity = Vector3.ZERO
+	await _frames(2)
+	f.force_move(&"swipe")
+	await _frames(3)
+	var behind_w: Array = ui.shown_warnings.duplicate()
+	var from_behind: bool = behind_w.size() == 1 and behind_w[0]["behind"] and not behind_w[0]["danger"]
+	settings.set_value("attack_warnings", false)
+	await _frames(2)
+	var off_none: bool = ui.shown_warnings.is_empty()
+	settings.set_value("attack_warnings", true)
+	await _frames(2)
+	# It turns into view while winding up: no warning, a flash onto it.
+	player.rotation.y += PI
+	await _frames(3)
+	var in_view_none: bool = ui.shown_warnings.is_empty()
+	var flashed_onto: bool = not ui._flashes.is_empty()
+	f.cancel_move()
+	await _kit_until_idle(f)
+	player.rotation.y -= PI
+	await _frames(2)
+	f.global_position = player.global_position - fwd * 2.5
+	await _frames(2)
+	f.force_move(&"slam")
+	await _frames(3)
+	var slam_w: Array = ui.shown_warnings.duplicate()
+	var purple: bool = slam_w.size() == 1 and slam_w[0]["danger"]
+	f.cancel_move()
+	await _kit_until_idle(f)
+	_check("kit ui: warnings: one from behind (top and bottom), none with the setting off, none once in view (it flashes onto it), purple for a hit you can't block",
+		from_behind and off_none and in_view_none and flashed_onto and purple, [behind_w.size(), from_behind, off_none, in_view_none, flashed_onto, purple])
+	# Dying: the death screen, then a retry.
+	var tries0: int = int(a.record()["tries"])
+	player.invulnerable = false
+	player.health = 5.0
+	var h = load(HIT_INFO).make(50.0, fwd, "test dummy lunge", 0, PackedStringArray(["melee"]))
+	f.cancel_move()
+	f.move = f._by_id[&"lunge"]
+	f.stage = 2
+	a._on_struck(h)
+	player.receive_hit(h)
+	f.move = null
+	f.stage = 0
+	await _frames(2)
+	var died_ok: bool = a.lost and int(a.record()["tries"]) == tries0 + 1 and a.killed_by == "lunge" \
+		and player.process_mode == Node.PROCESS_MODE_DISABLED and not a.can_retry() and ui.shown_warnings.is_empty()
+	await create_timer(a.retry_delay + 0.1).timeout
+	var can: bool = a.can_retry()
+	var fresh = a.retry()
+	await _frames(10)
+	var start: Vector3 = fresh.spots(0)[0].global_position if fresh != null else Vector3.ZERO
+	var retried: bool = fresh != null and fresh != a and not fresh.lost \
+		and player.process_mode != Node.PROCESS_MODE_DISABLED and player.health == player.max_health \
+		and player.global_position.distance_to(start) < 1.0 and int(fresh.record()["tries"]) == tries0 + 1 \
+		and fresh.main_fighter() != null and fresh.main_fighter().health.health == fresh.main_fighter().health.max_health
+	_check("kit ui: dying in an arena: the death screen (try, what killed you, frozen, a breath before retry), then a retry: fresh arena, you at its start, whole, tries kept",
+		died_ok and can and retried, [died_ok, a.killed_by if is_instance_valid(a) else "", can, retried])
+	player.invulnerable = true
+	# Beating it.
+	var g = fresh.main_fighter()
+	g.health.health = 1.0
+	CB.strike(g, &"hit", 50.0, g.global_position + Vector3.UP * 0.9)
+	await _frames(3)
+	var won: bool = fresh.won and fresh.record()["won"] and int(fresh.record()["tries"]) == tries0 + 2
+	_check("kit ui: beating it is a win, with its tries counted", won, [fresh.won, fresh.record()])
+	await create_timer(1.6).timeout
+	await _hitstop_over()
+	var resp_flag = player.respawn_on_death
+	cmds._clear_arenas()
+	await _frames(2)
+	_check("kit ui: out of the arena, dying respawns you again", player.respawn_on_death == true and resp_flag == false, [resp_flag, player.respawn_on_death])
 	_put(player, pos0)
 	player.invulnerable = inv
 	if boss != null:

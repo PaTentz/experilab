@@ -20,6 +20,16 @@ extends Node
 ## How long the flash lasts, seconds.
 @export var flash_time := 0.09
 
+@export_group("Warnings")
+## Moves you can't block or can't parry flash its body this colour as they wind up (with
+## their own sound), so you know to get out of the way instead. Clear = no flash.
+@export var danger_color := Color(0.7, 0.25, 1.0, 0.75)
+## How long that flash lasts, in seconds.
+@export var danger_time := 0.3
+## While its posture is broken (your finisher window) its body glows this colour, pulsing.
+## Clear = no glow.
+@export var broken_glow := Color(1.0, 0.8, 0.25, 0.45)
+
 @export_group("Reactions")
 ## How much one hit has to push its posture to make it flinch (stop what it's doing). Less =
 ## it flinches easily (a light enemy); more = only heavy blows stagger it (a heavy one); 0 =
@@ -43,6 +53,7 @@ var _flash_mat: StandardMaterial3D
 var _meshes: Array[MeshInstance3D] = []
 var _tween: Tween
 var _twitch: Tween
+var _glow_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -54,6 +65,8 @@ func _ready() -> void:
 	if body != null:
 		for m in body.find_children("*", "MeshInstance3D", true, false):
 			_meshes.append(m as MeshInstance3D)
+	_glow_mat = _flash_mat.duplicate() as StandardMaterial3D
+	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 
 
 ## One of its hits landed on you for `damage`.
@@ -67,9 +80,7 @@ func hit_it(damage: float, from: Vector3) -> void:
 	if hitstop_on_it > 0.0 and damage >= big_hit:
 		Fx.hitstop(hitstop_on_it)
 	if flash_time > 0.0 and not _meshes.is_empty():
-		for m in _meshes:
-			if is_instance_valid(m):
-				m.material_overlay = _flash_mat
+		_overlay(_flash_mat)
 		if _tween != null:
 			_tween.kill()
 		_flash_mat.albedo_color = flash_color
@@ -98,6 +109,47 @@ func _do_twitch(from: Vector3) -> void:
 
 
 func _clear_flash() -> void:
+	_overlay(null)
+
+
+## A move you can't block or parry is winding up: its body flashes (danger_color), and the
+## danger sound plays.
+func danger() -> void:
+	Sfx.play("danger", get_parent().global_position + Vector3.UP)
+	if danger_color.a <= 0.0 or danger_time <= 0.0:
+		return
+	_overlay(_flash_mat)
+	if _tween != null:
+		_tween.kill()
+	_flash_mat.albedo_color = danger_color
+	_tween = create_tween()
+	_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, danger_time)
+	_tween.tween_callback(_clear_flash)
+
+
+func _process(_delta: float) -> void:
+	var f := get_parent() as Fighter
+	if f == null or broken_glow.a <= 0.0:
+		return
+	var on := f.posture != null and f.posture.is_broken and not f.health.is_dead
+	if on:
+		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.5)
+		_glow_mat.albedo_color = Color(broken_glow, broken_glow.a * pulse)
+		if _tween == null or not _tween.is_running():   # (a hit flash wins for its moment)
+			_overlay(_glow_mat)
+	elif _glow_mat.albedo_color.a > 0.0:
+		_glow_mat.albedo_color.a = 0.0
+		if _meshes.size() > 0 and _meshes[0].material_overlay == _glow_mat:
+			_overlay(null)
+
+
+## Is it glowing for your finisher now? (tests)
+func glowing() -> bool:
+	return not _meshes.is_empty() and _meshes[0].material_overlay == _glow_mat and _glow_mat.albedo_color.a > 0.0
+
+
+## Its meshes' overlay (null: back to their own, a cracked part's cracks).
+func _overlay(mat: Material) -> void:
 	for m in _meshes:
 		if is_instance_valid(m):
-			m.material_overlay = null
+			m.material_overlay = mat if mat != null else (m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null)

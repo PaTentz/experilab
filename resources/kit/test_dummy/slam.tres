@@ -10,6 +10,7 @@ script = ExtResource("2")
 shape = &"Ground"
 damage = 32.0
 tags = PackedStringArray("heavy")
+flags = 2
 knockback = 6.0
 
 [sub_resource type="Resource" id="tell"]

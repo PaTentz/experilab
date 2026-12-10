@@ -8,6 +8,8 @@ extends Resource
 
 ## Its name, and the name of its animation in the fighter's Moves player.
 @export var id := &""
+## Its name for you ("Killed by: overhead slam" on the death screen); empty = its id.
+@export var label := ""
 
 @export_group("When")
 ## It's only picked when you're at least this far (metres, centre to centre)...

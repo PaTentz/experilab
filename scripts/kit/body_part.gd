@@ -41,10 +41,14 @@ enum Kind { NORMAL, WEAK, ARMOUR }
 @export var removes_moves: Array[StringName] = []
 ## What disappears when it breaks (the arm's model); empty = nothing.
 @export var hides: Array[NodePath] = []
+## Below this much of its break health left, cracks show on it (and on what it hides): it's
+## about to go. 0 = never.
+@export_range(0.0, 1.0) var cracks_at := 0.4
 
 var part_health := 0.0
 var is_broken := false
 var _box: PartBox
+var _crack: ShaderMaterial
 
 
 func _ready() -> void:
@@ -123,8 +127,10 @@ func wear(amount: float, tags: PackedStringArray) -> bool:
 		return false
 	part_health -= amount
 	if part_health > 0.0:
+		_show_cracks()
 		return false
 	is_broken = true
+	_set_crack_overlay(null)
 	for p in hides:
 		var n := get_node_or_null(p) as Node3D
 		if n != null:
@@ -135,3 +141,46 @@ func wear(amount: float, tags: PackedStringArray) -> bool:
 	set_shootable(false)
 	broken.emit(self)
 	return true
+
+
+## How cracked it looks now (0 = whole, 1 = about to break).
+func crack_amount() -> float:
+	if not breakable or is_broken or cracks_at <= 0.0:
+		return 0.0
+	var left := part_health / maxf(break_health, 0.001)
+	return clampf((cracks_at - left) / cracks_at, 0.0, 1.0) if left < cracks_at else 0.0
+
+
+func _show_cracks() -> void:
+	var a := crack_amount()
+	if a <= 0.0:
+		return
+	if _crack == null:
+		_crack = ShaderMaterial.new()
+		_crack.shader = preload("res://resources/kit/crack.gdshader")
+		_set_crack_overlay(_crack)
+	_crack.set_shader_parameter("amount", 0.35 + 0.65 * a)
+
+
+## The meshes that crack: its own and those it hides.
+func _crack_meshes() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var roots: Array[Node] = [self]
+	for p in hides:
+		var n := get_node_or_null(p)
+		if n != null:
+			roots.append(n)
+	for r in roots:
+		if r is MeshInstance3D:
+			out.append(r as MeshInstance3D)
+		for m in r.find_children("*", "MeshInstance3D", true, false):
+			out.append(m as MeshInstance3D)
+	return out
+
+
+func _set_crack_overlay(mat: Material) -> void:
+	if mat == null and _crack == null:
+		return
+	for m in _crack_meshes():
+		m.set_meta("kit_overlay", mat)   # (what a Feel flash goes back to)
+		m.material_overlay = mat
