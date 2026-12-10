@@ -34,6 +34,8 @@ var _shot_t := -1.0      ## seconds since the last shot, while "Shot" plays (-1:
 var _reload_k := -1.0    ## how far through a reload, 0..1 (-1: not reloading)
 var _idle_t := 0.0
 var _resting := {}       ## channel name -> true once it was put back at rest
+var _in_hand := false     ## a friend's copy: "Hold" turns it round the grip in their hand
+var _hand_rest := Transform3D.IDENTITY
 
 
 ## Put everything under `n` on the view layer too (your own hands' models, not friends').
@@ -103,6 +105,13 @@ func hold_pose() -> Array:
 	return [h.position, h.rotation] if h != null else [Vector3.ZERO, Vector3.ZERO]
 
 
+## This copy is in a friend's hand (placed where it rests): from now on its "Hold" turns it
+## there, round the grip, the way the same gun turns in your view.
+func held_in_hand() -> void:
+	_in_hand = true
+	_hand_rest = transform
+
+
 ## Moves the animations on by `delta` and shows them. Later channels win where two move the same
 ## part (reload over shot).
 func animate(delta: float) -> void:
@@ -116,6 +125,12 @@ func animate(delta: float) -> void:
 			_shot_t = -1.0
 	_channel("Shot", shot_phase())
 	_channel("Reload", _reload_k)
+	if _in_hand:
+		var h := get_node_or_null("Hold") as Node3D
+		if h != null:
+			var g := get_node_or_null("Grip") as Node3D
+			var pivot := g.position if g != null else Vector3.ZERO
+			transform = _hand_rest * Transform3D(Basis.from_euler(h.rotation), pivot) * Transform3D(Basis.IDENTITY, -pivot)
 
 
 ## One channel: at `k` (0..1) while it plays, put back at rest once when it stops (k < 0).

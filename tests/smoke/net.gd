@@ -44,16 +44,16 @@ func _net_checks() -> void:
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
 	var N2 = load("res://scripts/autoload/net.gd")
 	var RP = load("res://scripts/net/remote_player.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 2, 0.5)
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 2, 0.5, 0.4)
 	var back: Array = N2.unpack_state(bytes)
 	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
 	var back_rope: Array = N2.unpack_state(roped)
 	var junk: Array = N2.unpack_state(PackedByteArray([1, 2, 3]))
 	var bad_item: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, null, 99))
-	_check("net: your player's update (where, look, pose, weapon, rope end, item in use, health) reads back the same on the other side; junk is refused",
-		bytes.size() == 32 and back.size() == 11 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
+	_check("net: your player's update (where, look, pose, weapon, rope end, item in use, health, reload) reads back the same on the other side; junk is refused",
+		bytes.size() == 33 and back.size() == 12 and absf(float(back[11]) - 0.4) < 0.005 and float(back_rope[11]) == -1.0 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
 		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
-		and back[6] == RP.G_CHARGE | RP.G_SAFE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 44 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
+		and back[6] == RP.G_CHARGE | RP.G_SAFE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 45 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
 		and back_rope[5] & RP.F_ROPE and junk.is_empty() and bad_item.is_empty(), [bytes.size(), back, back_rope])
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var was_sliding: bool = pl.sliding
@@ -135,6 +135,26 @@ func _net_checks() -> void:
 		ray_on.get("collider") != null and (ray_on.get("collider") as Object).get_script() == load("res://scripts/net/remote_hitbox.gd") and layer_on == RP.FRIEND_LAYER and r._hitbox.collision_layer == 0 \
 		and ray_off.is_empty() and off_hit.damage == 0.0 and not r.is_in_group("hittable") \
 		and r._hitbox.collision_mask == 0, [ray_on.get("collider"), ray_off])
+	# Everyone sees the same reload: a friend reloading shows their gun's own reload (the rifle's
+	# magazine out), turned in their hand round the grip like yours turns, and back at rest after.
+	var rifle_slot: int = load("res://scripts/weapons/weapons.gd").slot_of(&"rifle")
+	r.place([0.0, Vector3(3, 300, 4), 1.0, 0.0, 0, 0, 0, rifle_slot, null, 0, 1.0, 0.15])
+	await root.get_tree().process_frame
+	await root.get_tree().process_frame
+	var rm: WeaponModel = r._held()
+	var mag := rm.get_node("Mag") as Node3D
+	var fresh: Node3D = load("res://scenes/weapons/models/rifle_hands.tscn").instantiate()
+	var mag_rest: Vector3 = fresh.get_node("Mag").position
+	fresh.free()
+	var grip_world: Vector3 = (rm.get_node("Grip") as Node3D).global_position
+	var dropped: bool = mag.position.y < mag_rest.y - 0.1
+	var turned: bool = not rm.transform.basis.is_equal_approx(rm._hand_rest.basis)
+	r.place([0.0, Vector3(3, 300, 4), 1.0, 0.0, 0, 0, 0, rifle_slot, null, 0, 1.0, -1.0])
+	await root.get_tree().process_frame
+	await root.get_tree().process_frame
+	var settled: bool = mag.position.is_equal_approx(mag_rest) and rm.transform.is_equal_approx(rm._hand_rest)
+	_check("net: everyone sees the same reload: a friend's gun plays its own reload (rifle magazine out), turned in their hand, back at rest after",
+		rm.get_parent() != null and dropped and turned and settled and r.reload_k == -1.0, [dropped, turned, settled, grip_world])
 	# The host's two switches: friendly fire, and friendly fire in boss fights.
 	var bosses: Array = root.get_tree().get_nodes_in_group("boss")   # (the test scene has one: out of the group for this)
 	for b: Node in bosses:

@@ -46,6 +46,7 @@ var partner := false       ## in your party: a marker over their head, seen thro
 var weapon := -1           ## the slot in their hands (Weapons.def(weapon) is the weapon)
 var flags := 0
 var flags2 := 0
+var reload_k := -1.0         ## how far through a reload they are, 0..1 (-1: not reloading): their gun shows it
 var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
 var drinks_seen := 0       ## (tests) how many times they were seen starting to use one
 var rope_point = null      ## where their grapple is (Vector3), or null
@@ -427,6 +428,7 @@ func place(f: Array) -> void:
 	var was_using := using_item
 	using_item = Items.id_of_number(int(f[9])) if f.size() >= 10 else &""
 	health_share = clampf(float(f[10]), 0.0, 1.0) if f.size() >= 11 else 1.0
+	reload_k = float(f[11]) if f.size() >= 12 else -1.0
 	if using_item != &"" and was_using == &"":
 		drinks_seen += 1
 	if int(f[7]) != weapon:
@@ -475,7 +477,8 @@ func _process(delta: float) -> void:
 	_draw_rope()
 	_feet_fx()
 	var held := _held()
-	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing
+	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing; their reload shows
+		held.show_reload(reload_k >= 0.0, reload_k, delta)
 		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or (_act == "swing" and _act_t < _act_len))
 
 

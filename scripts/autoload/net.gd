@@ -83,7 +83,7 @@ const F_DASH := RemotePlayer.F_DASH
 const F_AIM := RemotePlayer.F_AIM
 const F_ROPE := RemotePlayer.F_ROPE
 const F_WALL_LEFT := RemotePlayer.F_WALL_LEFT
-const STATE_SIZE := 32   ## bytes in a player update (44 with the rope)
+const STATE_SIZE := 33   ## bytes in a player update (45 with the rope)
 
 enum State { OFFLINE, HOSTING, JOINING, JOINED }
 var state := State.OFFLINE
@@ -563,8 +563,9 @@ func _hello(id: int, their_version: String, their_name: String) -> void:
 
 ## Your player as bytes: your clock, where you are and look, how you move (F_* flags, and
 ## RemotePlayer.G_* in flags2), what you hold, where your grapple rope ends (or null), and the
-## item you're using (Items.number_of: 0 = none), and your health (0..1: partners see it).
-static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags: int, flags2 := 0, weapon := 0, rope: Variant = null, item := 0, health := 1.0) -> PackedByteArray:
+## item you're using (Items.number_of: 0 = none), your health (0..1: partners see it), and how
+## far through a reload you are (0..1; -1: not reloading), so everyone sees your gun's reload.
+static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags: int, flags2 := 0, weapon := 0, rope: Variant = null, item := 0, health := 1.0, reload := -1.0) -> PackedByteArray:
 	var out := StreamPeerBuffer.new()
 	out.put_double(NetTracks.now())
 	out.put_u16(mode)
@@ -579,6 +580,7 @@ static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags:
 	out.put_u8(weapon)
 	out.put_u8(item)
 	out.put_u8(clampi(int(round(health * 255.0)), 0, 255))
+	out.put_u8(0 if reload < 0.0 else 1 + clampi(int(round(reload * 254.0)), 0, 254))   # (0: not reloading)
 	if has_rope:
 		out.put_float((rope as Vector3).x)
 		out.put_float((rope as Vector3).y)
@@ -586,7 +588,8 @@ static func pack_state(mode: int, pos: Vector3, yaw: float, pitch: float, flags:
 	return out.data_array
 
 
-## Bytes -> [sender time, pos, yaw, pitch, mode, flags, flags2, weapon, rope or null, item, health 0..1], or []
+## Bytes -> [sender time, pos, yaw, pitch, mode, flags, flags2, weapon, rope or null, item, health 0..1,
+## reload 0..1 or -1], or []
 ## if they don't read right.
 static func unpack_state(bytes: PackedByteArray) -> Array:
 	if bytes.size() != STATE_SIZE and bytes.size() != STATE_SIZE + 12:
@@ -603,6 +606,8 @@ static func unpack_state(bytes: PackedByteArray) -> Array:
 	var weapon := input.get_u8()
 	var item := input.get_u8()
 	var health := input.get_u8() / 255.0
+	var rb := input.get_u8()
+	var reload := -1.0 if rb == 0 else (rb - 1) / 254.0
 	var rope: Variant = null
 	if flags & F_ROPE:
 		if bytes.size() != STATE_SIZE + 12:
@@ -612,7 +617,7 @@ static func unpack_state(bytes: PackedByteArray) -> Array:
 			return []
 	if not pos.is_finite() or not is_finite(pitch) or weapon >= Weapons.count() or item > Items.KINDS.size():
 		return []
-	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope, item, health]
+	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope, item, health, reload]
 
 
 ## Your player's update, as sent (where you are, how you move, what you hold and use).
@@ -620,7 +625,8 @@ static func state_of(p: Player, mode: int) -> PackedByteArray:
 	var fl := player_flags(p)
 	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
 	return pack_state(mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
-		p.gun.weapon if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0))
+		p.gun.weapon if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
+		p.gun.reload_progress if p.gun != null and p.gun.reloading else -1.0)
 
 
 ## How your player moves now, as the frame's flags: [flags, flags2].

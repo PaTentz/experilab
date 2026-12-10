@@ -84,4 +84,6 @@ static func _blend(a: Array, b: Array, weight: float) -> Array:
 	out[1] = (a[1] as Vector3).lerp(b[1], weight)
 	out[2] = lerp_angle(float(a[2]), float(b[2]), weight)
 	out[3] = lerpf(float(a[3]), float(b[3]), clampf(weight, 0.0, 1.0))
+	if a.size() > 11 and b.size() > 11 and float(a[11]) >= 0.0 and float(b[11]) >= float(a[11]):   # (a reload going on: smooth between updates)
+		out[11] = lerpf(float(a[11]), float(b[11]), clampf(weight, 0.0, 1.0))
 	return out

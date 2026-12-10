@@ -64,5 +64,6 @@ func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if "friend" in m:   # (the rail: its coils burn while they charge, not by your charge)
 		m.set("friend", true)
+	m.held_in_hand()   # (its "Hold" turns it in their hand, round the grip, as it turns in yours)
 	m.stats = stats
 	return m
