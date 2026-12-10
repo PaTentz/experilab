@@ -1043,7 +1043,7 @@ func _perfect_guard() -> void:
 	riposte_ready = true
 	_riposte_t = riposte_window
 	_flash = 1.0
-	player.health = minf(player.health + perfect_heal, player.max_health)
+	player.healing.give(perfect_heal, "parry")
 	meter = minf(meter + perfect_refill, guard_meter)
 	Fx.hitstop(0.08)
 	Fx.shake(0.3)

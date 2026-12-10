@@ -1,0 +1,118 @@
+class_name Healing
+extends Node
+## How you get health back (docs/boss_kit.md, step 7: healing switches). Every way in goes
+## through give(), so the rules here hold for all of them (regen, the heal flask, parries...).
+## Switches to try, mixable; the first set to test: rally + parry heals + finisher heals +
+## hard damage (heal by playing well, while getting hit still costs).
+
+## Rally (like Bloodborne): health a hit just took stays on your bar as a lighter part for a
+## while, and hitting back wins it back. Rewards fighting back right away instead of running.
+@export var rally := false
+## How long (seconds) the lighter part waits before it starts fading.
+@export var rally_hold := 1.0
+## How long (seconds) it then takes to fade away completely. More = more time to win it back.
+@export var rally_fade := 2.5
+## Health you win back per point of damage you deal (up to what's still lighter).
+## 0.5 = hitting for 20 wins back 10. More = rally is easier.
+@export var rally_per_damage := 0.5
+
+## Parry heals: a punch parry and a perfect sword guard give health back (the amounts are
+## the Melee's parry_heal and the Sword's perfect_heal). Off: parries don't heal.
+@export var parry_heals := true
+
+## Finisher heals: your finisher on a posture-broken enemy gives health back.
+@export var finisher_heals := false
+## How much one finisher gives back.
+@export var finisher_heal := 25.0
+
+## Hard damage (like Ultrakill): part of every hit can't be healed for a while: your bar's top
+## end is closed off (shown dark), then slowly opens again. Keeps the generous heals (rally,
+## parries, finishers) from erasing mistakes.
+@export var hard_damage := false
+## How much of each hit is hard (0.5 = half of it).
+@export_range(0.0, 1.0) var hard_share := 0.5
+## How long (seconds) after a hit before the closed-off part starts opening.
+@export var hard_hold := 3.0
+## How fast it opens again, in health per second.
+@export var hard_recover := 10.0
+
+var player: Player
+var rally_amount := 0.0   ## how much is still lighter on your bar (can be won back)
+var hard := 0.0           ## how much of the top of your bar is closed off
+var _rally_peak := 0.0
+var _rally_t := 0.0
+var _hard_t := 0.0
+
+
+func _ready() -> void:
+	add_to_group("healing")
+	if player == null:
+		player = get_parent() as Player
+	player.hurt.connect(_on_hurt)
+	player.hit_confirmed.connect(_on_dealt)
+	if player.gun != null:
+		player.gun.hit_confirmed.connect(_on_dealt)
+	player.respawned.connect(clear)
+
+
+## The most your health can be right now (full, minus hard damage).
+func cap() -> float:
+	return maxf(player.max_health - (hard if hard_damage else 0.0), 0.0)
+
+
+## Give `amount` health back (`why`: "regen", "flask", "parry", "rally", "finisher").
+## Returns how much you got. Nothing for the dead.
+func give(amount: float, why := "") -> float:
+	if amount <= 0.0 or player.health <= 0.0:
+		return 0.0
+	if why == "parry" and not parry_heals:
+		return 0.0
+	var before := player.health
+	player.health = minf(player.health + amount, maxf(cap(), player.health))
+	return player.health - before
+
+
+## Your finisher landed (a kit fighter's posture break, finished).
+func finisher() -> void:
+	if finisher_heals:
+		give(finisher_heal, "finisher")
+
+
+func clear() -> void:
+	rally_amount = 0.0
+	_rally_peak = 0.0
+	hard = 0.0
+
+
+func _on_hurt(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	if rally:
+		rally_amount = minf(rally_amount + amount, player.max_health - player.health)
+		_rally_peak = rally_amount
+		_rally_t = 0.0
+	if hard_damage:
+		hard = minf(hard + amount * hard_share, player.max_health)
+		_hard_t = 0.0
+
+
+func _on_dealt(r: HitResult) -> void:
+	if not rally or r == null or r.damage <= 0.0 or rally_amount <= 0.0:
+		return
+	var won := give(minf(r.damage * rally_per_damage, rally_amount), "rally")
+	rally_amount = maxf(rally_amount - maxf(won, 0.0), 0.0)
+	if won <= 0.0 and player.health >= cap():   # (nothing more can come back: hard damage)
+		rally_amount = minf(rally_amount, maxf(cap() - player.health, 0.0))
+
+
+func _process(delta: float) -> void:
+	if rally_amount > 0.0:
+		_rally_t += delta
+		if _rally_t > rally_hold:
+			rally_amount = maxf(rally_amount - _rally_peak / maxf(rally_fade, 0.05) * delta, 0.0)
+		rally_amount = minf(rally_amount, maxf(player.max_health - player.health, 0.0))
+	if hard > 0.0:
+		_hard_t += delta
+		if _hard_t > hard_hold:
+			hard = maxf(hard - hard_recover * delta, 0.0)
+		hard = minf(hard, player.max_health - player.health)   # (never over health you have)

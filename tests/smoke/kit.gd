@@ -20,6 +20,7 @@ func _kit_checks(player) -> void:
 	await _kit_feel_checks(player)
 	await _kit_arena_checks(player)
 	await _kit_ui_checks(player)
+	await _kit_heal_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -979,3 +980,88 @@ func _kit_ui_checks(player) -> void:
 	player.invulnerable = inv
 	if boss != null:
 		boss.active = boss_was
+
+
+# Healing switches (step 7): the game as before by default (only parry heals on); rally: a
+# hit leaves a lighter part, hitting back wins some back, it fades after its hold; hard
+# damage: part of a hit closes off the top of your bar (no heal goes past it, not even a
+# flask), then it opens again; parry heals off: a parry gives nothing; finisher heals: your
+# finisher on a broken kit fighter gives health back.
+func _kit_heal_checks(player) -> void:
+	var heal = player.healing
+	var H = load("res://scripts/player/healing.gd")
+	var fresh = H.new()
+	var defaults: bool = not fresh.rally and fresh.parry_heals and not fresh.finisher_heals and not fresh.hard_damage
+	fresh.free()
+	var keep := [heal.rally, heal.parry_heals, heal.finisher_heals, heal.hard_damage]
+	var inv: bool = player.invulnerable
+	var hp0: float = player.health
+	player.invulnerable = false
+	var hit := func(n: float) -> void:
+		player.receive_hit(load(HIT_INFO).make(n, Vector3.FORWARD, "test", 0, PackedStringArray()))
+	# Rally.
+	heal.clear()
+	heal.rally = true
+	heal.hard_damage = false
+	player.health = player.max_health
+	hit.call(30.0)
+	var lighter: float = heal.rally_amount
+	var r = HitResult.new()
+	r.damage = 20.0
+	player.hit_confirmed.emit(r)
+	var won: float = player.health - (player.max_health - 30.0)
+	await create_timer(heal.rally_hold + heal.rally_fade + 0.3).timeout
+	var faded: bool = heal.rally_amount == 0.0
+	r.damage = 20.0
+	var hp_before: float = player.health
+	player.hit_confirmed.emit(r)
+	var nothing_after: bool = player.health == hp_before
+	_check("kit heal: rally: a hit leaves a lighter part, hitting back wins some back (20 dealt = 10), then it fades",
+		is_equal_approx(lighter, 30.0) and is_equal_approx(won, 10.0) and faded and nothing_after, [lighter, won, faded, nothing_after])
+	# Hard damage.
+	heal.rally = false
+	heal.clear()
+	heal.hard_damage = true
+	player.health = player.max_health
+	hit.call(40.0)
+	var closed: float = heal.hard
+	var flask: float = heal.give(100.0, "flask")
+	var capped: bool = is_equal_approx(player.health, player.max_health - 20.0)
+	await create_timer(heal.hard_hold + 0.6).timeout
+	var opening: bool = heal.hard < 20.0 and heal.hard > 0.0
+	_check("kit heal: hard damage: half a hit closes off the top of your bar, no heal goes past it (a flask either), then it opens again",
+		is_equal_approx(closed, 20.0) and is_equal_approx(flask, 20.0) and capped and opening, [closed, flask, capped, heal.hard])
+	heal.hard_damage = false
+	heal.clear()
+	# Parry heals.
+	player.health = 50.0
+	heal.parry_heals = false
+	var off: float = heal.give(10.0, "parry")
+	heal.parry_heals = true
+	var on: float = heal.give(10.0, "parry")
+	_check("kit heal: parry heals switched off give nothing; on, they heal", off == 0.0 and on == 10.0, [off, on])
+	# Finisher heals.
+	heal.finisher_heals = true
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	root.add_child(f)
+	f.global_position = player.global_position + Vector3(0, 0, -6)
+	await _frames(3)
+	f.brain_on = false
+	f.target = player
+	f.posture.push(f.posture.max_posture * 2.0, PackedStringArray(["parry"]))
+	player.health = 40.0
+	var CB = load("res://scripts/combat/combat.gd")
+	CB.arm(null)
+	CB.strike(f, &"punch", 1.0, f.global_position + Vector3.UP * 0.9)
+	var got: float = player.health - 40.0
+	f.queue_free()
+	await _hitstop_over()
+	_check("kit heal: finisher heals: your finisher on a broken fighter gives health back", is_equal_approx(got, heal.finisher_heal), [got])
+	heal.rally = keep[0]
+	heal.parry_heals = keep[1]
+	heal.finisher_heals = keep[2]
+	heal.hard_damage = keep[3]
+	heal.clear()
+	player.health = hp0
+	player.invulnerable = inv
+	_check("kit heal: by default the game heals as before (only parry heals on)", defaults, [defaults])

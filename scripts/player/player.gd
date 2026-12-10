@@ -84,6 +84,7 @@ var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var items: Items   ## built in _ready: your belts (G throws an explosive, X drinks a heal...)
+var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
 var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
 var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
 var slam: Slam
@@ -184,6 +185,10 @@ func _ready() -> void:
 	items.name = "Items"
 	items.player = self
 	add_child(items)
+	healing = Healing.new()
+	healing.name = "Healing"
+	healing.player = self
+	add_child(healing)
 	abilities = Abilities.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
@@ -385,7 +390,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 			_jump_rising = false
 	_since_hurt += delta
 	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
-		health = minf(health + regen_rate * delta, max_health)
+		healing.give(regen_rate * delta, "regen")
 
 
 # ---------------------------------------------------------------- souls rules

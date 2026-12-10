@@ -458,6 +458,15 @@ func _draw() -> void:
 		draw_rect(bar.grow(2.0), outline)
 		var hp_col := Color(0.35, 1.0, 0.55) if frac > 0.5 else Color(1.0, 0.25, 0.3).lerp(Color(1.0, 0.85, 0.25), frac * 2.0)
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+		var heal := player.healing
+		if heal != null and player.max_health > 0.0:
+			var per := bar.size.x / player.max_health
+			if heal.rally_amount > 0.0:   # rally: what hitting back can win back, lighter, right after your health
+				draw_rect(Rect2(bar.position.x + bar.size.x * frac, bar.position.y, heal.rally_amount * per, bar.size.y), Color(hp_col.lightened(0.5), 0.55))
+			if heal.hard_damage and heal.hard > 0.0:   # hard damage: the closed-off end, dark with a line
+				var hx := bar.end.x - heal.hard * per
+				draw_rect(Rect2(hx, bar.position.y, heal.hard * per, bar.size.y), Color(0.12, 0.02, 0.04, 0.9))
+				draw_line(Vector2(hx, bar.position.y - 2.0), Vector2(hx, bar.end.y + 2.0), Color(1.0, 0.3, 0.35, 0.9), 2.0)
 		var hfont := get_theme_default_font()
 		var hp_txt := "%d" % ceili(player.health)
 		draw_string_outline(hfont, Vector2(bar.end.x + 8.0, bar.end.y + 1.0), hp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)

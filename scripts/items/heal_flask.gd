@@ -35,7 +35,7 @@ func _ready_to_use() -> bool:
 
 func _finish() -> void:
 	var before := player.health
-	player.health = minf(player.health + amount, player.max_health)
+	player.healing.give(amount, "flask")
 	Fx.kill_burst(player.global_position + Vector3.UP * 1.0, Color(1.0, 0.7, 0.2))
 	net_event.emit("healed", [])   # (friends see the same burst)
 	healed.emit(player.health - before)

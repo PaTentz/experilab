@@ -283,6 +283,7 @@ func _bind_scene() -> void:
 	_add_section("Sword", [p.sword])
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
+	_add_section("Healing", [p.healing])
 	if p.items != null:   # every item: its own section (the explosive, the heal flask...)
 		for it: Item in p.items.all():
 			_add_section(it.lab_section, [it], "", true)

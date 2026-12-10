@@ -100,7 +100,7 @@ func _sweep() -> void:
 			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
 			count += 1
 	if count > 0:
-		player.health = minf(player.health + parry_heal * count, player.max_health)
+		player.healing.give(parry_heal * count, "parry")
 		Fx.hitstop(parry_hitstop)
 		Fx.shake(0.3)
 		parried.emit(count)

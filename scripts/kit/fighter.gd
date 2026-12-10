@@ -433,6 +433,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	if finisher:
 		Fx.hitstop(posture.finisher_hitstop)
 		Sfx.play("finisher", Combat.center(self))
+		if target is Player:
+			(target as Player).healing.finisher()
 		finished.emit()
 	if r.killed:
 		return r

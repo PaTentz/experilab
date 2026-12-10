@@ -222,7 +222,11 @@ inside a band (catches the next "the sword does everything").
    Death screen: FightArena counts tries per arena (this session), freezes you, shows TRY n,
    how far you got on its bar with phase marks and your best, "Killed by: <MoveDef.label>";
    after retry_delay (1.5 s) jump / click = a fresh arena, e = leave. A win shows tries and
-   time. Still to build in step 7: healing switches, the weapon test, jump-to-phase.
+   time. Healing switches built (Healing node on the player, Lab section "Healing"; every heal
+   goes through Healing.give): rally (lighter part on your bar, won back by hitting), parry
+   heals (on by default, as before), finisher heals, hard damage (closes off the top of your
+   bar, then opens). Defaults keep the game as it was. Still to build in step 7: the weapon
+   test, jump-to-phase.
 8. **Then** the first new boss, designed with its arena, and tuned by playing it.
 
 ## 6. Left for later, on purpose
