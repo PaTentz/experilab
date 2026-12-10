@@ -474,7 +474,7 @@ func talk_to(lep: Leprechaun) -> void:
 	if not Talk.ended.is_connected(_on_talk_ended):
 		Talk.ended.connect(_on_talk_ended)
 	Telemetry.log_event("lep_talk", {"name": lep.mind.name, "kind": lep.mind.kind, "last": lep.mind.last})
-	Talk.start(dialogue, "start", [{"lep": lep.mind}])
+	Talk.start(dialogue, "start", [{"lep": lep.mind}], lep.line_label())   # (its lines over its head)
 
 
 func _on_talk_ended(_walked_off: bool) -> void:
@@ -709,7 +709,7 @@ func net_talk_starts(lep: Leprechaun) -> Array:
 
 ## (friend) The host let you talk to it: the talk runs here.
 func net_talk(lep: Leprechaun, d: Dictionary, count: int) -> void:
-	if Talk.is_open:
+	if Talk.busy():
 		Net.npcs.to_host("p_done", [leps.find(lep), d, ""])
 		return
 	lep.mind.from_dict(d)
@@ -722,7 +722,7 @@ func net_talk(lep: Leprechaun, d: Dictionary, count: int) -> void:
 	lep.mind.bosses = Progress.beaten.keys()
 	if not Talk.ended.is_connected(_on_talk_ended):
 		Talk.ended.connect(_on_talk_ended)
-	Talk.start(dialogue, "start", [{"lep": lep.mind}])
+	Talk.start(dialogue, "start", [{"lep": lep.mind}], lep.line_label())   # (its lines over its head)
 
 
 ## (host) A friend's talk with one ended: their answer counts like yours.

@@ -163,7 +163,7 @@ func interact_prompt() -> String:
 
 
 func interact(_by: Node = null) -> void:
-	if talking or Talk.is_open:
+	if talking or Talk.busy():
 		return
 	if NetNpcs.copies():   # (the host has him: ask)
 		Net.npcs.to_host("c_talk")
@@ -180,7 +180,7 @@ func interact(_by: Node = null) -> void:
 	_caught = ""
 	Progress.last_fight = {}
 	Telemetry.log_event("npc_talk", {"npc": ID, "title": mind.title_i, "phase": mind.phase(), "talks": mind.talks})
-	Talk.start(dialogue, "start", [{"him": mind}])
+	Talk.start(dialogue, "start", [{"him": mind}], _bark)   # (his lines over his head, in his bubble's look)
 
 
 func _on_talk_ended(walked_off: bool) -> void:
@@ -754,7 +754,7 @@ func net_talk_starts() -> Array:
 
 ## (friend) The host let you talk: the talk runs here, with his mind as the host has it.
 func net_talk(d: Dictionary, caught: String) -> void:
-	if Talk.is_open:
+	if Talk.busy():
 		Net.npcs.to_host("c_done", [d])   # (can't now: give him back as he was)
 		return
 	mind.from_dict(d)
@@ -765,7 +765,7 @@ func net_talk(d: Dictionary, caught: String) -> void:
 	mind.begin(_now(), Progress.last_fight)
 	mind.caught = caught
 	Progress.last_fight = {}
-	Talk.start(dialogue, "start", [{"him": mind}])
+	Talk.start(dialogue, "start", [{"him": mind}], _bark)   # (his lines over his head, in his bubble's look)
 
 
 ## (host) A friend's talk ended: what he thinks now is what they left him with.

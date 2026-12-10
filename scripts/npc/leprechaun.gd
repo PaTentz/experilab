@@ -90,7 +90,12 @@ func dress(seed_value: int) -> void:
 # ---------------------------------------------------------------- brain
 
 func _physics_process(delta: float) -> void:
-	if park == null or talking:
+	if park == null:
+		return
+	if talking:   # (you're talking to it: it stands and faces you)
+		var you := get_tree().get_first_node_in_group("player") as Node3D
+		if you != null and not NetNpcs.copies():
+			_face(you.global_position, delta)
 		return
 	if NetNpcs.copies():   # (online, a friend) the host's game moves it; its lines come from there too
 		_bark_t -= delta
@@ -453,7 +458,7 @@ func interact_prompt() -> String:
 
 
 func interact(_by: Node = null) -> void:
-	if talking or Talk.is_open or state in ["popped", "grab"]:
+	if talking or Talk.busy() or state in ["popped", "grab"]:
 		return
 	park.talk_to(self)
 
@@ -473,6 +478,11 @@ func show_line(text: String, time: float) -> void:
 	_bark.text = text
 	_bark.visible = true
 	_bark_t = maxf(time, Speech.read_time(text))   # (long enough to read)
+
+
+## Where its lines show (Talk puts a conversation there too).
+func line_label() -> Label3D:
+	return _bark
 
 
 func hide_line() -> void:

@@ -11,7 +11,7 @@ func _talk_to_answers(talk) -> Array:
 	for i in 400:
 		if not talk.is_open:
 			return []
-		if talk.line != null and not talk._typing and not talk.answers().is_empty():
+		if talk.line != null and not talk.answers().is_empty():
 			return talk.answers()
 		if talk.line != null and not talk._busy:
 			talk.advance()
@@ -40,7 +40,7 @@ func _hear(talk) -> String:
 		if talk.line != null and talk.line != last:
 			last = talk.line
 			said.append(talk.line.text)
-		if talk.line != null and not talk._typing and not talk.answers().is_empty():
+		if talk.line != null and not talk.answers().is_empty():
 			break
 		if talk.line != null and not talk._busy:
 			talk.advance()
@@ -133,7 +133,7 @@ func _park_checks() -> void:
 	lep.mind.from_dict({})
 	lep.interact(player)
 	var ans: Array = await _talk_to_answers(talk)
-	_check("park: E on one = a talk (paused), two answers, worded in full", talk.is_open and paused and ans.size() == 2 \
+	_check("park: E on one = a talk (the game runs on), two answers, worded in full", talk.is_open and not paused and talk.bubble == lep.line_label() and ans.size() == 2 \
 		and not ans.any(func(a: String) -> bool: return a.contains("{{") or a.strip_edges() == ""), ans)
 	talk.choose(0)
 	await _hear(talk)
@@ -647,11 +647,13 @@ func _consultant_checks() -> void:
 	var reads: bool = S.read_time("Hi.") >= 4.0 and S.read_time("x".repeat(100)) > 9.0
 	_check("consultant: what he says shows only within 5 m, compact (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
 		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
+	_put(player, c.global_position + Vector3(0, 0.1, -2.5))   # (talks end if you're further than Talk.walk_away_range)
+	await _frames(2)
 	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
 	c.interact(player)
 	var intro: String = await _hear(talk)
 	var menu: Array = talk.answers()
-	_check("consultant: first talk = the intro, then the menu (pauses the game)", talk.is_open and paused and intro.contains("ten-dollar square") \
+	_check("consultant: first talk = the intro, then the menu (the game runs on)", talk.is_open and not paused and intro.contains("ten-dollar square") \
 		and menu.has("What's your name?") and menu.has("Tell him what he really is") and not menu.has("Tell me about yourself."), [intro.left(60), menu])
 	# Phase 1: three good pushes break the first title (the speaker's name changes with it).
 	for step: Array in [["Tell him", "not a Real Estate"], ["REAL?", ""], ["Tell him", "And Estate"], ["Tell him", "Name one"], ["Exactly", ""]]:
@@ -670,6 +672,64 @@ func _consultant_checks() -> void:
 	await _hear(talk)
 	_check("consultant: goodbye ends the talk properly (unpaused, saved)", not talk.is_open and not paused and not c.mind.walked_off \
 		and Progress.npc("consultant").get("title") == 1, Progress.npc("consultant"))
+	# No freeze: mid-talk the game runs and you can move; his lines show over his head in his
+	# bubble's look (at the bottom with his name when he's off screen); answers sit under the
+	# crosshair and a number key says one (it's taken: no weapon swap); firing ends the talk,
+	# and so does walking off past walk_away_range.
+	var to_him: Vector3 = c.global_position - player.global_position
+	player.rotation.y = atan2(-to_him.x, -to_him.z)
+	player.head.rotation.x = 0.0
+	c.interact(player)
+	await _talk_to_answers(talk)
+	var runs: bool = talk.is_open and not paused and talk.choosing() and talk.bubble == c._bark
+	var head: bool = talk.over_head() and talk._text.get_theme_color("default_color") == c._bark.modulate and not talk._speaker.visible
+	var at0: Vector3 = player.global_position
+	Input.action_press("move_left")
+	await _frames(15)
+	Input.action_release("move_left")
+	var moved: bool = player.global_position.distance_to(at0) > 0.5 and talk.is_open
+	player.rotation.y += PI   # (back to him)
+	await _frames(2)
+	var bottom: bool = not talk.over_head() and talk._speaker.visible and talk._line_box.position.y > talk._root.size.y * 0.6
+	player.rotation.y -= PI
+	await _frames(2)
+	var before_line = talk.line
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_2
+	k.pressed = true
+	Input.parse_input_event(k)
+	await _frames(2)
+	k = k.duplicate()
+	k.pressed = false
+	Input.parse_input_event(k)
+	var number_says: bool = talk.line != before_line or not talk.is_open
+	talk.stop(true)
+	await process_frame
+	c.interact(player)
+	await _talk_to_answers(talk)
+	var fire := InputEventAction.new()
+	fire.action = "fire"
+	fire.pressed = true
+	player.head.rotation.x = 1.3   # (into the sky)
+	Input.parse_input_event(fire)
+	await _frames(2)
+	fire = fire.duplicate()
+	fire.pressed = false
+	Input.parse_input_event(fire)
+	player.head.rotation.x = 0.0
+	var fire_ends: bool = not talk.is_open
+	await _frames(2)
+	c.interact(player)
+	await _talk_to_answers(talk)
+	var near_open: bool = talk.is_open
+	_put(player, c.global_position + Vector3(0, 0.1, -(talk.walk_away_range + 1.0)))
+	await _frames(3)
+	var walk_ends: bool = near_open and not talk.is_open
+	await _frames(2)
+	_put(player, c.global_position + Vector3(0, 0.1, -2.5))
+	await _frames(2)
+	_check("talk: no freeze (game runs, you move), his lines over his head in his look (at the bottom with his name when off screen), a number key says an answer, firing or walking off ends it",
+		runs and head and moved and bottom and number_says and fire_ends and walk_ends, [runs, head, moved, bottom, number_says, fire_ends, walk_ends])
 	# Walking off mid-talk is remembered, and he brings it up.
 	c.interact(player)
 	await _talk_to_answers(talk)

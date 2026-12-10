@@ -379,7 +379,7 @@ func _tick_buttons(dt: float) -> void:
 	var gun: Gun = _player.gun
 	# Square / X: reload or use; held (with a consumable on the belt, e.g. the heal flask) = use it.
 	var has_use: bool = _player.items != null and _player.items.current(Item.USE) != null
-	if Input.is_action_just_pressed("pad_use"):
+	if Input.is_action_just_pressed("pad_use") and not Talk.busy():   # (mid-talk it goes on with the talk: Talk)
 		_use_t = 0.0
 		if not has_use:
 			use()
@@ -409,7 +409,7 @@ func _tick_buttons(dt: float) -> void:
 	# D-pad: cycles throwables (left / right) and consumables (up / down): the player's belts.
 	for pair: Array in [["throwable_next", Item.THROW, 1], ["throwable_prev", Item.THROW, -1],
 			["item_next", Item.USE, 1], ["item_prev", Item.USE, -1]]:
-		if Input.is_action_just_pressed(pair[0]) and _player.items != null:
+		if Input.is_action_just_pressed(pair[0]) and _player.items != null and not Talk.choosing():   # (answers up: the D-pad picks one)
 			_player.items.cycle(pair[1], pair[2])
 			buzz(0.15, 0.0, 0.04)
 

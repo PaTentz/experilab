@@ -348,7 +348,7 @@ func _draw() -> void:
 				draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
 
 	# Interact prompt under the crosshair ("e  enter molto")
-	if interact_prompt and player != null and player.interactor != null:
+	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)
 		var ptxt: String = player.interactor.prompt()
 		if ptxt != "":
 			var pfont := get_theme_default_font()
