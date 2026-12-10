@@ -26,6 +26,9 @@ signal won_fight    ## its last fighter died
 ## Tries, best and wins per arena scene: { path: {tries, best, best_phase, won, best_time} }
 ## (this session).
 static var records := {}
+## Practice: every try starts its main fighter at this phase (1 = from the start). Set with
+## the console: arena phase <n>.
+static var practice_phase := 1
 
 var time := 0.0          ## seconds of fighting this try
 var lost := false        ## you died this try
@@ -52,6 +55,10 @@ func _ready() -> void:
 		f.global_transform = spawn[i].global_transform
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
+	if practice_phase > 1:
+		var m := main_fighter()
+		if m != null:
+			m.skip_to_phase.call_deferred(practice_phase)
 	_player = get_tree().get_first_node_in_group("player") as Node3D
 	if _player != null:
 		_player_respawned = bool(_player.get("respawn_on_death"))

@@ -732,3 +732,16 @@ func move_flags() -> int:
 ## Is it in a fight with you (has seen you, alive)?
 func fighting() -> bool:
 	return situation != &"idle" and situation != &"dead" and not health.is_dead
+
+
+## Practice: straight to phase `n` (its health mark, its opening move and arena events, as if
+## you'd got there). Returns the phase it's in after.
+func skip_to_phase(n: int) -> int:
+	n = clampi(n, 1, def.phases.size() + 1)
+	while phase < n:
+		var p := def.phases[phase - 1]
+		if p == null:
+			break
+		health.health = minf(health.health, p.at_health * health.max_health)
+		enter_phase(p)
+	return phase

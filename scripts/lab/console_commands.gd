@@ -50,8 +50,8 @@ func _register() -> void:
 		[cmd_progress, "progress", "Bosses beaten (the four tutorial bosses open the gated doors): progress | progress reset"],
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
-		[cmd_fighter, "fighter", "Fight kit test: fighter <name> brings one in front of you (tab lists them) | fighter move <move> | fighter ai on|off | fighter clear"],
-		[cmd_arena, "arena", "Fight kit test: arena <name> builds a fight arena far away and puts you at its start (tab lists them) | arena event <name> | arena clear"],
+		[cmd_fighter, "fighter", "Fight kit test: fighter <name> brings one in front of you (tab lists them) | fighter move <move> | fighter ai on|off | fighter phase <n> (straight to that phase) | fighter clear"],
+		[cmd_arena, "arena", "Fight kit test: arena <name> builds a fight arena far away and puts you at its start (tab lists them) | arena phase <n>: practice, every try starts at that phase (1 = off) | arena event <name> | arena clear"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -69,9 +69,9 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("goto", 0, func() -> Array: return goto_tokens())
 	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
 	_console.add_argument_autocomplete_source("sky", 0, func() -> Array: return Skies.EVENTS.keys() + ["reseed"])
-	_console.add_argument_autocomplete_source("fighter", 0, func() -> Array: return fighter_names() + ["move", "ai", "clear"])
+	_console.add_argument_autocomplete_source("fighter", 0, func() -> Array: return fighter_names() + ["move", "ai", "phase", "clear"])
 	_console.add_argument_autocomplete_source("fighter", 1, func() -> Array: return _fighter_move_tokens())
-	_console.add_argument_autocomplete_source("arena", 0, func() -> Array: return arena_names() + ["event", "clear"])
+	_console.add_argument_autocomplete_source("arena", 0, func() -> Array: return arena_names() + ["phase", "event", "clear"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -459,6 +459,12 @@ func cmd_fighter(what: String, value: String = "") -> void:
 				f.queue_free()
 				n += 1
 			_out("Removed %d fighters" % n)
+		"phase":
+			var pf := _nearest_fighter()
+			if pf == null:
+				_err("No fighter here: fighter <name> brings one")
+			else:
+				_out("%s: phase %d" % [pf.def.title, pf.skip_to_phase(value.to_int())])
 		"move", "ai":
 			var f := _nearest_fighter()
 			if f == null:
@@ -519,6 +525,14 @@ func cmd_arena(what: String, value: String = "") -> void:
 			if p != null and p.has_method("respawn"):
 				p.call("respawn")
 			_out("Arena gone")
+		"phase":
+			var n := maxi(value.to_int(), 1)
+			FightArena.practice_phase = n
+			var here := get_tree().get_nodes_in_group("fight_arenas")
+			var m: Fighter = (here[0] as FightArena).main_fighter() if not here.is_empty() else null
+			if m != null and m.phase < n:
+				m.skip_to_phase(n)
+			_out("Practice: every try starts at phase %d" % n if n > 1 else "Practice off: tries start from the beginning (a retry starts over)")
 		"event":
 			var arenas := get_tree().get_nodes_in_group("fight_arenas")
 			if arenas.is_empty():

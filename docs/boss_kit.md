@@ -225,8 +225,16 @@ inside a band (catches the next "the sword does everything").
    time. Healing switches built (Healing node on the player, Lab section "Healing"; every heal
    goes through Healing.give): rally (lighter part on your bar, won back by hitting), parry
    heals (on by default, as before), finisher heals, hard damage (closes off the top of your
-   bar, then opens). Defaults keep the game as it was. Still to build in step 7: the weapon
-   test, jump-to-phase.
+   bar, then opens). Defaults keep the game as it was.
+   Weapon test: resources/kit/weapon_ttk.tres (TtkTargets: reference enemy 1000 health, guns
+   from 10 m, the shotgun from 5, the sword from 1.6; a time range per weapon). The kit smoke
+   test fires every loadout weapon for real (Gun.trigger_held; the sword slashes as soon as it
+   can), standing still, body hits, game time (hit-stop not counted); outside its range, or no
+   range, fails. 2026-12-11: sword 18.7 s (standing still: 60% damage), rifle 15.8, shotgun
+   16.4, sniper 26.9 (rail: not in the loadout, no range yet).
+   Skip to a phase: Fighter.skip_to_phase(n) (its mark, opening move, arena events); console
+   "fighter phase <n>", "arena phase <n>" (FightArena.practice_phase: every try and retry starts
+   there, 1 = off; the boss bar says "practice: phase n"). Step 7 done.
 8. **Then** the first new boss, designed with its arena, and tuned by playing it.
 
 ## 6. Left for later, on purpose

@@ -21,6 +21,8 @@ func _kit_checks(player) -> void:
 	await _kit_arena_checks(player)
 	await _kit_ui_checks(player)
 	await _kit_heal_checks(player)
+	await _kit_phase_checks(player)
+	await _kit_weapon_ttk(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -1065,3 +1067,127 @@ func _kit_heal_checks(player) -> void:
 	player.health = hp0
 	player.invulnerable = inv
 	_check("kit heal: by default the game heals as before (only parry heals on)", defaults, [defaults])
+
+
+# Skip to a phase (practice): a fighter goes straight to phase 2 (its health mark, its opening
+# move, the arena's event); an arena's practice phase starts every try there, retries too;
+# phase 1 turns it off.
+func _kit_phase_checks(player) -> void:
+	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var FA = load("res://scripts/kit/fight_arena.gd")
+	var boss = get_first_node_in_group("boss")
+	var boss_was = boss.active if boss != null else false
+	if boss != null:
+		boss.active = false
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	var pos0: Vector3 = player.global_position
+	var a = cmds.build_arena("test_arena")
+	await _frames(10)
+	var f = a.main_fighter()
+	f.brain_on = false
+	var went: int = f.skip_to_phase(2)
+	var at_mark: bool = f.health.health <= f.def.phases[0].at_health * f.health.max_health + 0.01
+	var opened: bool = f.move != null and f.move.id == f.def.phases[0].opening_move
+	var event: bool = a.fired("floor_falls")
+	_check("kit phase: a fighter goes straight to phase 2 (its health mark, its opening move, the arena's event)",
+		went == 2 and f.phase == 2 and at_mark and opened and event, [went, at_mark, opened, event])
+	cmds.cmd_arena("phase", "2")
+	var b = cmds.build_arena("test_arena")
+	await _frames(10)
+	var g = b.main_fighter()
+	var starts_there: bool = g.phase == 2
+	g.brain_on = false
+	b._on_player_died()
+	var c = b.retry()
+	await _frames(10)
+	var retry_there: bool = c.main_fighter().phase == 2
+	cmds.cmd_arena("phase", "1")
+	var d = c.retry()
+	await _frames(10)
+	var off: bool = d.main_fighter().phase == 1 and FA.practice_phase == 1
+	_check("kit phase: practice phase 2: every try starts there (a retry too); phase 1 turns it off",
+		starts_there and retry_there and off, [starts_there, retry_there, off])
+	await _hitstop_over()
+	cmds._clear_arenas()
+	await _frames(2)
+	_put(player, pos0)
+	player.invulnerable = inv
+	if boss != null:
+		boss.active = boss_was
+
+
+# The weapon test: every weapon fires for real (holding the trigger: its fire rate, reloads,
+# charge, bolt; the sword: attack spammed) at a reference enemy, body hits, you standing
+# still; how long it takes to kill must sit inside the weapon's range in
+# resources/kit/weapon_ttk.tres. A weapon without a range fails too (give it one).
+func _kit_weapon_ttk(player) -> void:
+	var targets = load("res://resources/kit/weapon_ttk.tres")
+	var W = load("res://scripts/weapons/weapons.gd")
+	var gun = player.gun
+	var w0: int = gun.weapon
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	var pos0: Vector3 = player.global_position
+	var times := {}
+	var bad := []
+	for slot: int in W.ordered():
+		if not gun.loadout().has(slot):
+			continue   # (not in your loadout: not tested)
+		var d = W.def(slot)
+		var blade: bool = W.is_blade(slot)
+		await _hold_weapon(player, slot)
+		if not blade:
+			gun.ammo = gun.stats.magazine_size
+			gun.perfect_buff = 0.0
+		_put(player, pos0)
+		await _frames(30)   # (settled: standing still is steadiest)
+		var f = load("res://scripts/kit/fighter.gd").new()
+		var fd = load("res://scripts/kit/fighter_def.gd").new()
+		fd.max_health = targets.enemy_health
+		fd.head_height = 99.0   # (no head hits: body damage)
+		f.def = fd
+		f.brain_on = false
+		var cs := CollisionShape3D.new()
+		cs.name = "Shape"
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.5
+		cap.height = 2.0
+		cs.shape = cap
+		cs.position = Vector3.UP
+		f.add_child(cs)
+		root.add_child(f)
+		var fwd: Vector3 = -player.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		f.global_position = player.global_position + fwd * (targets.sword_distance if blade else float(targets.distances.get(d.id, targets.gun_distance)))
+		await _frames(2)
+		_aim_at(player, f.global_position + Vector3.UP * 1.0)
+		await _frames(2)
+		var frames := 0
+		var t := 0.0   # game time: hit-stop freezes don't count (headless runs faster than real time)
+		gun.trigger_held = not blade
+		while frames < 60 * 60 and not f.health.is_dead:
+			if blade:
+				if not player.sword.swinging():   # (attack spammed: each slash as soon as the last ends)
+					player.sword.slash()
+			elif gun.stats.charge_time > 0.0:
+				gun.trigger_held = not (gun.charging and gun.charge >= 1.0)   # (let go at a full charge)
+			await physics_frame
+			frames += 1
+			t += 1.0 / 60.0 * Engine.time_scale
+		gun.trigger_held = false
+		if gun.weapon != slot:
+			bad.append([d.id, "not in hand"])
+		times[d.id] = snappedf(t, 0.01)
+		var rng: Variant = targets.ranges.get(d.id)
+		if rng == null or t < rng.x or t > rng.y:
+			bad.append([d.id, snappedf(t, 0.01), rng])
+		if is_instance_valid(f):
+			f.queue_free()
+		await _hitstop_over()
+	await _hold_weapon(player, w0)
+	_put(player, pos0)
+	player.invulnerable = inv
+	_check("kit weapons: every weapon kills the reference enemy (%d health) within its range (resources/kit/weapon_ttk.tres)" % int(targets.enemy_health),
+		bad.is_empty(), [times, bad])

@@ -68,6 +68,7 @@ var _hot_progress := -1.0      ## reload progress when a swap cancelled it (-1 =
 var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
+var trigger_held := false   ## code holds the trigger (the weapon test): fires like holding the mouse button
 var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on the ground)
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
 var _move_add := 0.0
@@ -302,7 +303,7 @@ func _physics_process(delta: float) -> void:
 	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
 		press_reload()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	var held := Input.is_action_pressed("fire") and captured
+	var held := (Input.is_action_pressed("fire") and captured) or trigger_held
 	if captured and Input.is_action_just_pressed("fire"):
 		_fire_buffer_t = fire_buffer
 	if stats.charge_time > 0.0:

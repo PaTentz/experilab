@@ -175,6 +175,10 @@ func _draw_boss_bar(font: Font, f: Fighter) -> void:
 			for r in 4:
 				draw_circle(Vector2(x, bar.get_center().y), 6.0 + r * 5.0, Color(1.0, 0.85, 0.6, 0.18 * g))
 	_text(font, Vector2(bar.position.x, bar.position.y - 9.0), f.title.to_upper(), 15, Color(1, 1, 1, 0.92 * fade))
+	if FightArena.practice_phase > 1 and _arena() != null:   # (practice: say so, small, at the right end)
+		var pt := "practice: phase %d" % FightArena.practice_phase
+		var pw := font.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		_text(font, Vector2(bar.end.x - pw, bar.position.y - 9.0), pt, 13, Color(0.4, 0.95, 1.0, 0.85 * fade))
 	if posture_bar and f.posture != null:
 		_draw_posture(f, bar, fade)
 

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="TtkTargets" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/ttk_targets.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+distances = Dictionary[StringName, float]({&"shotgun": 5.0})
+ranges = Dictionary[StringName, Vector2]({&"rifle": Vector2(12, 21.5), &"shotgun": Vector2(12.5, 22), &"sniper": Vector2(20, 36), &"sword": Vector2(14, 25.5)})
