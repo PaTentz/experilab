@@ -423,12 +423,49 @@ tracks/1/keys = {
 "values": [Vector3(0, 0, 0), Vector3(0, -0.3, 0.3)]
 }
 
+[sub_resource type="Animation" id="leap"]
+resource_name = "leap"
+length = 1.6
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5, 1.35),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [0.8, 3.0],
+"method": &"leap"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.45, 0.55, 1.3, 1.45, 1.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, -0.35, 0), Vector3(0, 0.1, 0), Vector3(0, 0, 0), Vector3(0, -0.25, 0), Vector3(0, 0, 0)]
+}
+
 [sub_resource type="AnimationLibrary" id="moves"]
 _data = {
 &"RESET": SubResource("RESET"),
 &"backstep": SubResource("backstep"),
 &"death": SubResource("death"),
 &"flinch": SubResource("flinch"),
+&"leap": SubResource("leap"),
 &"lunge": SubResource("lunge"),
 &"slam": SubResource("slam"),
 &"sidestep": SubResource("sidestep"),

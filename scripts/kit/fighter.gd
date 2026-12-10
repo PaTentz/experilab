@@ -61,6 +61,8 @@ var rng := RandomNumberGenerator.new()
 var cooling := {}             ## move id -> seconds before it may be used again
 var blocked := {}             ## move id -> true: it can't do it any more (a broken part)
 var moves: Array[MoveDef] = []   ## what it can pick from now (the def's, changed by phases)
+var arena: FightArena          ## the arena it fights in (null: anywhere, no spots)
+var spot: ArenaSpot            ## the spot the current move goes to (MoveDef.spot), or null
 
 var _by_id := {}
 var _anim: AnimationPlayer
@@ -73,6 +75,8 @@ var _rest := 0.0
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
 var _opening := &""           ## a phase's opening move, waiting for it to be free
 var _flinch_left := 0.0
+var _leap := {}               ## a leap in the air: from, to, t, time, height
+var _on_spot: ArenaSpot       ## the spot it stands on (others leave it free)
 var _reader: ThreatReader
 var _hsm: LimboHSM
 var _states := {}
@@ -109,6 +113,7 @@ func _ready() -> void:
 		posture.recovered.connect(_on_posture_back)
 	reflexes = get_node_or_null("Reflexes") as Reflexes
 	feel = get_node_or_null("Feel") as FighterFeel
+	arena = FightArena.of(self)
 	for n in find_children("*", "HitShape", true, false):
 		_hit_shapes[StringName(n.name)] = n
 	for n in find_children("*", "BodyPart", true, false):
@@ -158,7 +163,13 @@ func _physics_process(delta: float) -> void:
 	if target != null and situation != &"idle":
 		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_hsm.update(delta)
-	move_and_slide()
+	if not _leap.is_empty():
+		_leap_tick(delta)
+	else:
+		move_and_slide()
+	if _on_spot != null and _leap.is_empty() and global_position.distance_to(_on_spot.global_position) > 2.0:
+		_on_spot.taken_by = null   # (it walked off)
+		_on_spot = null
 	for s: StringName in _live:
 		_check_hit(s)
 
@@ -200,7 +211,7 @@ func _fight_update(delta: float) -> void:
 			return
 	_rest -= delta
 	if _rest <= 0.0:
-		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, blocked, habits.current() if answering else {})
+		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, blocked, habits.current() if answering else {}, _free_spots())
 		if m != null:
 			start_move(m)
 
@@ -229,6 +240,13 @@ func start_move(m: MoveDef) -> bool:
 	if m == null or situation == &"dead" or situation == &"broken" or blocked.has(m.id) \
 			or _anim == null or not _anim.has_animation(m.id):
 		return false
+	var to: ArenaSpot = null
+	if m.spot >= 0:
+		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng) if arena != null else null
+		if to == null:
+			return false
+	spot = to
+	_leap.clear()
 	_end_strikes()
 	if move != null and move != m:
 		move_ended.emit(move.id)
@@ -257,6 +275,7 @@ func move_names() -> Array:
 
 ## Stop the move it's doing (no recovery: a break or a phase change cut it).
 func cancel_move() -> void:
+	_leap.clear()   # (cut off mid-leap: it falls from there)
 	if move == null:
 		return
 	var was := move.id
@@ -514,6 +533,9 @@ func get_hit_capsule() -> Array:
 
 
 func _die() -> void:
+	_leap.clear()
+	if _on_spot != null:
+		_on_spot.taken_by = null
 	_end_strikes()
 	move = null
 	stage = Stage.NONE
@@ -629,3 +651,38 @@ func _flinch_update(delta: float) -> void:
 	if _flinch_left <= 0.0:
 		_rest = def.rest_min / speed
 		_go(&"fight" if brain_on else &"idle")
+
+
+## The kinds of arena spot free for it now (the picker skips moves that need one it hasn't).
+func _free_spots() -> Dictionary:
+	var out := {}
+	if arena == null:
+		return out
+	for s in arena.find_children("*", "ArenaSpot", true, false):
+		var a := s as ArenaSpot
+		if a.active and (a.taken_by == null or a.taken_by == self or not is_instance_valid(a.taken_by)):
+			out[a.kind] = true
+	return out
+
+
+## Called by a move's animation: it leaps to the move's spot (MoveDef.spot) in an arc over
+## `time` seconds, `height` metres above the straight line at the top.
+func leap(time: float, height := 3.0) -> void:
+	if spot == null:
+		return
+	if _on_spot != null:
+		_on_spot.taken_by = null
+	_on_spot = spot
+	spot.taken_by = self
+	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / speed, 0.05), "h": height}
+
+
+func _leap_tick(delta: float) -> void:
+	_leap["t"] = float(_leap["t"]) + delta
+	var k := clampf(float(_leap["t"]) / float(_leap["time"]), 0.0, 1.0)
+	var from: Vector3 = _leap["from"]
+	var to: Vector3 = _leap["to"]
+	global_position = from.lerp(to, k) + Vector3.UP * float(_leap["h"]) * 4.0 * k * (1.0 - k)
+	velocity = Vector3.ZERO
+	if k >= 1.0:
+		_leap.clear()

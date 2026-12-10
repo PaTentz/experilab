@@ -7,9 +7,12 @@ extends RefCounted
 
 ## Can `m` be picked now? `dist`: metres to you; `angle`: degrees between where it faces and
 ## you; `cooling`: move id -> seconds before it may be used again; `blocked`: move id -> true
-## for moves it can't do any more (a broken part took them).
-static func allowed(m: MoveDef, situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, blocked := {}) -> bool:
+## for moves it can't do any more (a broken part took them); `spots`: the kinds of arena spot
+## free for it now (ArenaSpot.Kind -> true).
+static func allowed(m: MoveDef, situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, blocked := {}, spots := {}) -> bool:
 	if m == null or m.weight <= 0.0 or not m.situations.has(String(situation)) or blocked.has(m.id):
+		return false
+	if m.spot >= 0 and not spots.has(m.spot):   # (its arena has none of the spots it needs free)
 		return false
 	if not m.phases.is_empty() and not m.phases.has(phase):
 		return false
@@ -31,11 +34,11 @@ static func weight_at(m: MoveDef, dist: float, habits := {}) -> float:
 
 
 ## One of `moves` allowed now, picked by weight; null if none is.
-static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}) -> MoveDef:
+static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}, spots := {}) -> MoveDef:
 	var pool: Array[MoveDef] = []
 	var weights := PackedFloat32Array()
 	for m in moves:
-		if allowed(m, situation, phase, dist, angle, cooling, blocked):
+		if allowed(m, situation, phase, dist, angle, cooling, blocked, spots):
 			var w := weight_at(m, dist, habits)
 			if w > 0.0:
 				pool.append(m)

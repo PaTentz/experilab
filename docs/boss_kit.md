@@ -201,6 +201,11 @@ inside a band (catches the next "the sword does everything").
    (melee on a broken fighter: x3, ends the break), FighterDef.music + PhaseDef.music
    (Music.fight / fight_over).
 6. **Arena kit:** arena scene, spots, pieces, events.
+   Built: FightArena (root; fighters come in at SPAWN spots; Events AnimationPlayer = named
+   events, fired by PhaseDef.events or ArenaPiece.event_on_break), ArenaSpot (START, SPAWN,
+   PERCH, HOOK, COVER, DROP, ORB; switchable), ArenaPiece (AnimatableBody3D: breakable,
+   set_there), MoveDef.spot + spot_pick and the leap() method. Console: arena <name>, arena
+   event <name>, arena clear. scenes/kit/arenas/test_arena.tscn.
 7. **Healing switches, the retry screen and stats** (after the UI talk), the weapon test,
    jump-to-phase.
 8. **Then** the first new boss, designed with its arena, and tuned by playing it.

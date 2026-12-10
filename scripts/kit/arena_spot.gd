@@ -1,0 +1,25 @@
+@tool
+class_name ArenaSpot
+extends Marker3D
+## A place in a fight arena that means something (docs/boss_kit.md, 4): where you start,
+## where its fighters come in, a perch it can leap to, a hook point, cover, where things drop,
+## where healing orbs can appear. Moves ask for spots ("leap to the nearest perch":
+## MoveDef.spot); the arena lists them.
+
+enum Kind { START, SPAWN, PERCH, HOOK, COVER, DROP, ORB }
+
+## What it is: START (you begin here, looking the way it faces), SPAWN (a fighter comes in
+## here), PERCH (somewhere up it can leap to), HOOK (a good grapple point), COVER (somewhere
+## to hide), DROP (where things fall), ORB (where a healing orb can appear).
+@export var kind := Kind.PERCH:
+	set(v):
+		kind = v
+		gizmo_extents = 0.6 if kind == Kind.PERCH or kind == Kind.SPAWN else 0.35
+## Off: nothing uses it (an arena event can switch it: a perch that crumbles).
+@export var active := true
+
+var taken_by: Node = null   ## a fighter standing on it (others pick another)
+
+
+func _ready() -> void:
+	add_to_group("arena_spots")

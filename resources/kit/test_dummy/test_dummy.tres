@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FighterDef" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="FighterDef" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://resources/kit/test_dummy/sidestep.tres" id="8"]
 [ext_resource type="Script" path="res://scripts/kit/phase_def.gd" id="9"]
 [ext_resource type="Resource" path="res://resources/kit/test_dummy/phase2.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/kit/test_dummy/leap.tres" id="11"]
 
 [resource]
 script = ExtResource("1")
@@ -17,5 +18,5 @@ title = "Test Dummy"
 max_health = 400.0
 head_height = 1.5
 keep_distance = 2.0
-moves = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+moves = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("11")])
 phases = Array[ExtResource("9")]([ExtResource("10")])

@@ -51,6 +51,7 @@ func _register() -> void:
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
 		[cmd_fighter, "fighter", "Fight kit test: fighter <name> brings one in front of you (tab lists them) | fighter move <move> | fighter ai on|off | fighter clear"],
+		[cmd_arena, "arena", "Fight kit test: arena <name> builds a fight arena far away and puts you at its start (tab lists them) | arena event <name> | arena clear"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -70,6 +71,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("sky", 0, func() -> Array: return Skies.EVENTS.keys() + ["reseed"])
 	_console.add_argument_autocomplete_source("fighter", 0, func() -> Array: return fighter_names() + ["move", "ai", "clear"])
 	_console.add_argument_autocomplete_source("fighter", 1, func() -> Array: return _fighter_move_tokens())
+	_console.add_argument_autocomplete_source("arena", 0, func() -> Array: return arena_names() + ["event", "clear"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -472,3 +474,66 @@ func cmd_fighter(what: String, value: String = "") -> void:
 				_err("No fighter '%s' (tab lists them)" % what)
 			else:
 				_out("%s is here" % f.def.title)
+
+
+const ARENA_DIR := "res://scenes/kit/arenas/"
+const ARENA_AT := Vector3(2000, 0, 2000)   ## where test arenas are built (far from any level)
+
+
+## The fight arenas you can build (every scene in scenes/kit/arenas/).
+static func arena_names() -> Array:
+	var out := []
+	for f: String in ResourceLoader.list_directory(ARENA_DIR):
+		if f.ends_with(".tscn"):
+			out.append(f.get_basename())
+	return out
+
+
+## Build a fight arena far away (its fighters come in at its spawn spots) and put you at its
+## start. Returns it (tests), null if none.
+func build_arena(arena_name: String) -> FightArena:
+	var path := ARENA_DIR + arena_name + ".tscn"
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null or not ResourceLoader.exists(path):
+		return null
+	_clear_arenas()
+	var a := (load(path) as PackedScene).instantiate() as FightArena
+	if a == null:
+		return null
+	a.position = ARENA_AT
+	p.get_parent().add_child(a)
+	var start := a.spots(ArenaSpot.Kind.START)
+	var at: Transform3D = start[0].global_transform if not start.is_empty() else a.global_transform
+	p.global_position = at.origin + Vector3.UP * 0.1
+	p.rotation.y = at.basis.get_euler().y
+	p.set("velocity", Vector3.ZERO)
+	p.reset_physics_interpolation()
+	return a
+
+
+func _clear_arenas() -> void:
+	for a in get_tree().get_nodes_in_group("fight_arenas"):
+		a.free()
+
+
+func cmd_arena(what: String, value: String = "") -> void:
+	match what:
+		"clear":
+			_clear_arenas()
+			var p := get_tree().get_first_node_in_group("player")
+			if p != null and p.has_method("respawn"):
+				p.call("respawn")
+			_out("Arena gone")
+		"event":
+			var arenas := get_tree().get_nodes_in_group("fight_arenas")
+			if arenas.is_empty():
+				_err("No arena: arena <name> builds one")
+			else:
+				(arenas[0] as FightArena).fire(value, true)
+				_out("Event: %s" % value)
+		_:
+			var a := build_arena(what)
+			if a == null:
+				_err("No arena '%s' (tab lists them)" % what)
+			else:
+				_out("Arena %s built" % what)

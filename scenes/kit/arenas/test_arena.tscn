@@ -1,0 +1,204 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fight_arena.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/kit/test_dummy.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/kit/arena_spot.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/kit/arena_piece.gd" id="4"]
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.36, 0.37, 0.4, 1)
+
+[sub_resource type="StandardMaterial3D" id="stone_dark"]
+albedo_color = Color(0.25, 0.26, 0.29, 1)
+
+[sub_resource type="StandardMaterial3D" id="cover_mat"]
+albedo_color = Color(0.5, 0.42, 0.33, 1)
+
+[sub_resource type="BoxMesh" id="floor_mesh"]
+material = SubResource("stone")
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxMesh" id="pillar_mesh"]
+material = SubResource("stone_dark")
+size = Vector3(2.4, 4, 2.4)
+
+[sub_resource type="BoxShape3D" id="pillar_shape"]
+size = Vector3(2.4, 4, 2.4)
+
+[sub_resource type="BoxMesh" id="ledge_mesh"]
+material = SubResource("stone_dark")
+size = Vector3(6, 1.5, 10)
+
+[sub_resource type="BoxShape3D" id="ledge_shape"]
+size = Vector3(6, 1.5, 10)
+
+[sub_resource type="BoxMesh" id="cover_mesh"]
+material = SubResource("cover_mat")
+size = Vector3(4, 2, 0.6)
+
+[sub_resource type="BoxShape3D" id="cover_shape"]
+size = Vector3(4, 2, 0.6)
+
+[sub_resource type="Animation" id="RESET"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Ledge:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(16, 0.75, 0)]
+}
+
+[sub_resource type="Animation" id="floor_falls"]
+resource_name = "floor_falls"
+length = 1.6
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Ledge:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.35, 1.5),
+"transitions": PackedFloat32Array(1, 1, 2, 1),
+"update": 0,
+"values": [Vector3(16, 0.75, 0), Vector3(16, 0.6, 0), Vector3(16, 0.65, 0), Vector3(16, -14, 0)]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Ledge")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(1.55),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [false],
+"method": &"set_there"
+}]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("LedgeOrb:active")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="AnimationLibrary" id="events"]
+_data = {
+&"RESET": SubResource("RESET"),
+&"floor_falls": SubResource("floor_falls")
+}
+
+[node name="TestArena" type="Node3D"]
+script = ExtResource("1")
+fighters = Array[PackedScene]([ExtResource("2")])
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("floor_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("floor_shape")
+
+[node name="PillarL" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 2, -6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PillarL"]
+mesh = SubResource("pillar_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="PillarL"]
+shape = SubResource("pillar_shape")
+
+[node name="PillarR" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, -6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PillarR"]
+mesh = SubResource("pillar_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="PillarR"]
+shape = SubResource("pillar_shape")
+
+[node name="Ledge" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.75, 0)
+script = ExtResource("4")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ledge"]
+mesh = SubResource("ledge_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Ledge"]
+shape = SubResource("ledge_shape")
+
+[node name="Cover" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 4)
+script = ExtResource("4")
+breakable = true
+
+[node name="Mesh" type="MeshInstance3D" parent="Cover"]
+mesh = SubResource("cover_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Cover"]
+shape = SubResource("cover_shape")
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
+script = ExtResource("3")
+kind = 0
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.1, -10)
+script = ExtResource("3")
+kind = 1
+
+[node name="PerchL" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 4, -6)
+script = ExtResource("3")
+
+[node name="PerchR" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 4, -6)
+script = ExtResource("3")
+
+[node name="HookL" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.8, -4.8)
+script = ExtResource("3")
+kind = 3
+
+[node name="CoverSpot" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.5)
+script = ExtResource("3")
+kind = 4
+
+[node name="Drop" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("3")
+kind = 5
+
+[node name="LedgeOrb" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1.5, 0)
+script = ExtResource("3")
+kind = 6
+
+[node name="Events" type="AnimationPlayer" parent="."]
+root_node = NodePath("..")
+callback_mode_process = 0
+callback_mode_method = 1
+libraries = {
+&"": SubResource("events")
+}

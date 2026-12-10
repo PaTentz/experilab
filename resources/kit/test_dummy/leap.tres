@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MoveDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="3"]
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("3")
+named = "charge_windup"
+
+[resource]
+script = ExtResource("1")
+id = &"leap"
+min_range = 4.0
+max_range = 30.0
+max_angle = 180.0
+cooldown = 10.0
+spot = 2
+weight = 0.5
+track_tell = 120.0
+hyper_armour = true
+tell = SubResource("tell")

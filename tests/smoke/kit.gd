@@ -18,6 +18,7 @@ func _kit_checks(player) -> void:
 	_kit_reflex_habit_checks()
 	await _kit_body_checks(player)
 	await _kit_feel_checks(player)
+	await _kit_arena_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -727,3 +728,88 @@ func _kit_until_idle(f, limit := 600) -> void:
 			await _frames(2)
 			if f.move == null:
 				return
+
+
+# The arena kit: an arena scene brings its fighters in at its spawn spots and puts you at its
+# start; its spots are listed and picked (nearest, farthest, not one another fighter holds);
+# a move that needs a perch leaps onto one (and is never picked without one); a breakable
+# piece breaks from your hits; a fighter's phase fires the arena's event (the ledge falls,
+# its orb spot goes out). Every arena has a start and a spawn spot per fighter.
+func _kit_arena_checks(player) -> void:
+	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var CB = load("res://scripts/combat/combat.gd")
+	var MP = load("res://scripts/kit/move_picker.gd")
+	var AS = load("res://scripts/kit/arena_spot.gd")
+	var boss = get_first_node_in_group("boss")
+	var boss_was = boss.active if boss != null else false
+	if boss != null:
+		boss.active = false
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	var pos0: Vector3 = player.global_position
+	# Every arena: a start, and a spawn spot for each of its fighters.
+	var bad := []
+	for n: String in cmds.arena_names():
+		var a0 = (load("res://scenes/kit/arenas/%s.tscn" % n) as PackedScene).instantiate()
+		var kinds := {}
+		for s in a0.find_children("*", "Marker3D", true, false):
+			if s.get_script() == AS:
+				kinds[s.kind] = int(kinds.get(s.kind, 0)) + 1
+		if int(kinds.get(AS.Kind.START, 0)) < 1 or int(kinds.get(AS.Kind.SPAWN, 0)) < a0.fighters.size():
+			bad.append([n, kinds])
+		a0.free()
+	var a = cmds.build_arena("test_arena")
+	await _frames(30)
+	var fighters: Array = a.find_children("*", "CharacterBody3D", true, false).filter(func(n) -> bool: return n.is_in_group("fighters"))
+	var f = fighters[0] if not fighters.is_empty() else null
+	var start: Vector3 = a.spots(AS.Kind.START)[0].global_position
+	var built: bool = f != null and f.arena == a and player.global_position.distance_to(start) < 1.0 \
+		and f.global_position.distance_to(a.spots(AS.Kind.SPAWN)[0].global_position) < 1.0
+	_check("kit arena: every arena has a start and a spawn spot per fighter; it brings its fighter in at its spawn and puts you at its start",
+		bad.is_empty() and built, [bad, built, player.global_position - start])
+	if f == null:
+		return
+	f.brain_on = false
+	f.target = player
+	# Spots.
+	var from: Vector3 = a.to_global(Vector3(-6, 0, -6))
+	var near = a.pick_spot(AS.Kind.PERCH, from, "nearest")
+	var far = a.pick_spot(AS.Kind.PERCH, from, "farthest")
+	_check("kit arena: spots by kind, nearest and farthest",
+		a.spots(AS.Kind.PERCH).size() == 2 and near.name == "PerchL" and far.name == "PerchR", [near.name, far.name])
+	# The leap: onto the nearest perch, holding it; never picked without a perch free.
+	var leap_def = f.def.moves.filter(func(m) -> bool: return m.id == &"leap")[0]
+	var no_arena_pick: bool = MP.allowed(leap_def, &"fight", 1, 10.0, 0.0, {}, {}, {})
+	var leapt: bool = f.force_move(&"leap")
+	await _kit_until_idle(f)
+	await _frames(10)
+	var perch = f.spot
+	var on_perch: bool = perch != null and f.global_position.distance_to(perch.global_position) < 0.6 and perch.taken_by == f
+	var other = a.pick_spot(AS.Kind.PERCH, perch.global_position, "nearest", null) if perch != null else null
+	_check("kit arena: a move that needs a perch leaps onto the nearest and holds it (others get the other one); never picked with no perch free",
+		leapt and on_perch and other != null and other != perch and not no_arena_pick,
+		[leapt, on_perch, perch.name if perch != null else null, other.name if other != null else null, no_arena_pick, f.global_position - (perch.global_position if perch != null else Vector3.ZERO)])
+	# A breakable piece.
+	var cover = a.get_node("Cover")
+	var r1 = CB.strike(cover, &"hit", 100.0, cover.global_position)
+	var standing: bool = cover.visible and not cover.is_broken
+	CB.strike(cover, &"hit", 100.0, cover.global_position)
+	await _frames(2)
+	var gone: bool = cover.is_broken and not cover.visible and cover.get_node("Shape").disabled
+	_check("kit arena: breakable cover takes your hits, then breaks (gone, no collision)", r1.damage == 100.0 and standing and gone, [standing, gone])
+	# Phase 2 fires the arena's event.
+	var ledge = a.get_node("Ledge")
+	var ledge_y: float = ledge.global_position.y
+	f.health.health = f.health.max_health * 0.5 + 1.0
+	CB.strike(f, &"hit", 5.0, f.global_position + Vector3.UP * 0.9)
+	var fired: bool = a.fired("floor_falls")
+	await create_timer(1.9).timeout
+	var fell: bool = ledge.global_position.y < ledge_y - 5.0 and not ledge.visible and not a.get_node("LedgeOrb").active
+	_check("kit arena: its fighter's phase 2 fires the arena's event: the ledge falls and its orb spot goes out",
+		f.phase == 2 and fired and fell, [f.phase, fired, fell, ledge.global_position.y])
+	await _hitstop_over()
+	cmds._clear_arenas()
+	_put(player, pos0)
+	player.invulnerable = inv
+	if boss != null:
+		boss.active = boss_was

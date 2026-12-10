@@ -23,6 +23,11 @@ extends Resource
 @export var phases := PackedInt32Array()
 ## Seconds before it can be picked again after it's used (it never repeats faster than this).
 @export var cooldown := 1.0
+## Only when its arena has a free spot of this kind (a perch to leap to, cover); the move's
+## animation goes there with leap(). None = it doesn't need one.
+@export_enum("None:-1", "Start:0", "Spawn:1", "Perch:2", "Hook:3", "Cover:4", "Drop:5", "Orb:6") var spot := -1
+## Which one: the nearest to it, the farthest, or any.
+@export_enum("nearest", "farthest", "random") var spot_pick := "nearest"
 
 @export_group("How often")
 ## How likely it is next to the other moves allowed right now (picked at random by weight:
