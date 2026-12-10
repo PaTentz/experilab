@@ -661,14 +661,22 @@ func _net_down_checks() -> void:
 		for c in r.get_children():
 			if c.has_method("is_down"):
 				stand_in = c
-	var went_down: bool = net.down.down and run.state == run.State.FIGHT and player.process_mode == Node.PROCESS_MODE_DISABLED \
+	var went_down: bool = net.down.down and run.state == run.State.FIGHT and player.crawling and player.gun.process_mode == Node.PROCESS_MODE_DISABLED \
 		and (net.player_flags(player)[1] & 16) != 0
 	var players_s = load("res://scripts/player/players.gd")
 	var left_be: bool = stand_in != null and players_s.nearest_target(player.global_position) == stand_in
+	# Down, you crawl: slowly, eyes low (no shooting: the hands are off).
+	await _down_feed(net, pal, 45)   # (the hit that put you down has stopped shoving you)
+	var crawl_from: Vector3 = player.global_position
+	Input.action_press("move_forward")
+	await _down_feed(net, pal, 60)
+	Input.action_release("move_forward")
+	var crawled_m: float = Vector2(player.global_position.x - crawl_from.x, player.global_position.z - crawl_from.z).length()
+	var crawled: bool = net.down.down and crawled_m > 0.4 and crawled_m < player.crawl_speed * 1.2 and player.head.position.y < player.eye_slide
 	# They stand by you for a few seconds: back up, with some health.
 	pal[0] = player.global_position + Vector3(1.2, 0, 0)
 	await _down_feed(net, pal, 230)
-	var back: bool = not net.down.down and player.process_mode == Node.PROCESS_MODE_INHERIT \
+	var back: bool = not net.down.down and not player.crawling and player.gun.process_mode == Node.PROCESS_MODE_INHERIT \
 		and is_equal_approx(player.health, player.max_health * 0.4) and net.down.revives >= 1
 	# Now they're down, next to you: your screen shows you bringing them back.
 	pal[1] = 16
@@ -691,10 +699,10 @@ func _net_down_checks() -> void:
 	player.health = 0.0
 	net.down.down = true
 	run._on_boss_defeated()
-	var won_up: bool = run.state == run.State.WON and not net.down.down and player.process_mode == Node.PROCESS_MODE_INHERIT and player.health >= player.max_health
-	_check("down (online, a fight together): die with a friend up = down (the fight goes on, bosses go for them); they stand by you = back up at 40%%; your screen shows you bringing them back; all down = lost; win while down = up",
-		seen and went_down and left_be and back and helping and down_again and lost and won_up,
-		[seen, went_down, left_be, back, helping, down_again, lost, won_up, player.health])
+	var won_up: bool = run.state == run.State.WON and not net.down.down and not player.crawling and player.health >= player.max_health
+	_check("down (online, a fight together): die with a friend up = down (the fight goes on, bosses go for them), you crawl slowly, eyes low; they stand by you = back up at 40%%; your screen shows you bringing them back; all down = lost; win while down = up",
+		seen and went_down and left_be and crawled and back and helping and down_again and lost and won_up,
+		[seen, went_down, left_be, crawled, crawled_m, back, helping, down_again, lost, won_up, player.health])
 	net._drop_remote(5)
 	net.fights.reset()
 	net.down.down = false

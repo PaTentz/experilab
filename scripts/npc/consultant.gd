@@ -36,15 +36,19 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 
 @export_group("Barks")
 @export var barks := true              ## he calls out to you when you walk past
-@export var bark_range := 9.0          ## ...when you're within this many metres
+@export var bark_range := 5.0          ## ...when you're within this many metres (close enough to read it: Speech.RANGE)
 @export var bark_every := 9.0          ## ...at most once every this many seconds
 @export var bark_time := 3.5           ## how long a bark stays over his head, in seconds
-@export var text_range := 10.0:        ## what he says and the name tag over his head show only when you're this close, in metres (they show through walls). More = you read him from further away
+@export var text_range := Speech.RANGE:   ## what he says shows only when you're this close, in metres (it shows through walls). More = you read him from further away
 	set(v):
 		text_range = v
-		for l: Label3D in [_tag, _bark]:
-			if l != null:
-				l.visibility_range_end = v
+		if _bark != null:
+			_bark.visibility_range_end = v
+@export var tag_range := 10.0:        ## the name tag over his head shows only when you're this close, in metres
+	set(v):
+		tag_range = v
+		if _tag != null:
+			_tag.visibility_range_end = v
 
 @export_group("Flinch")
 @export var reads_attacks := true      ## he flinches when you fire near him, charge the rail at him, swing or dash at him, slam near him or rush him with the sword (just looking at him with a gun out doesn't count)
@@ -65,8 +69,8 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var idle_gap := 5.0            ## seconds of standing around between two of them (a bit random)
 @export var idle_time := 16.0          ## how long each one goes on, in seconds (a bit random)
 @export var mutter_every := 4.5        ## while at it, a line to himself this often, in seconds
-@export var mutter_range := 22.0       ## ...shown only when you're within this many metres
-@export var catch_range := 5.0         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
+@export var mutter_range := 5.0       ## ...shown only when you're within this many metres
+@export var catch_range := 3.5         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
 @export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)
 @export var do_pushups := true         ## push-ups behind the desk (gives up after three)
 @export var do_phone := true           ## a very important call on a banana
@@ -490,7 +494,7 @@ func _say_from(cue_name: String, time: float, force := false) -> void:
 func show_line(text: String, time: float) -> void:
 	_bark.text = text
 	_bark.visible = true
-	_bark_t = time
+	_bark_t = maxf(time, Speech.read_time(text))   # (long enough to read)
 
 
 func _hide_bark() -> void:
@@ -608,11 +612,11 @@ func _build() -> void:
 	_zzz.visible = false
 	_tag = _label(_body, Vector3(0, 2.35, 0), 22, Color(1, 1, 1, 0.9))   # rides on his body (ducks with him)
 	_bark = _label(_body, Vector3(0, 2.65, 0), 26, UiStyle.GOLD)
+	Speech.style(_bark)   # (compact; how long and how far: Speech)
 	_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM   # grows upward, clear of his tag
 	_bark.visible = false
-	_bark.width = 520.0
-	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_range = text_range   # (they show through walls: only up close)
+	tag_range = tag_range
 
 
 func _label(parent: Node3D, at: Vector3, size: int, color: Color) -> Label3D:

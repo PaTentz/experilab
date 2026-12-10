@@ -1,8 +1,8 @@
 class_name NetDown
 extends Node
 ## Online, in a boss fight together (Net.down): dying puts you DOWN instead of ending the
-## fight, while a friend in it is still standing. You lie where you fell and the bosses leave
-## you be. A standing friend who stays next to you for a few seconds brings you back (each
+## fight, while a friend in it is still standing. You drop to the ground and can crawl (slowly, eyes low, looking
+## around; no shooting or moves: Player.crawling) and the bosses leave you be. A standing friend who stays next to you for a few seconds brings you back (each
 ## game watches it itself: you get up on yours, they see the progress on theirs). Only when
 ## everyone in the fight is down is it lost, for all. Win while down: you win too.
 ## Being down travels in your regular updates (RemotePlayer.G_DOWN), so nothing is lost on
@@ -67,7 +67,13 @@ func go_down(p: Player) -> void:
 	down = true
 	revive = 0.0
 	downs += 1
-	p.process_mode = Node.PROCESS_MODE_DISABLED   # lying where you fell
+	p.crawling = true   # on the ground: you can crawl and look around, nothing else
+
+
+## You're up some other way (crawled off the edge and came back whole: Player.respawn).
+func clear_down() -> void:
+	down = false
+	revive = 0.0
 
 
 func get_up(p: Player, share := BACK_HEALTH) -> void:
@@ -75,7 +81,7 @@ func get_up(p: Player, share := BACK_HEALTH) -> void:
 	revive = 0.0
 	if p == null or not is_instance_valid(p):
 		return
-	p.process_mode = Node.PROCESS_MODE_INHERIT
+	p.crawling = false
 	p.health = maxf(p.health, p.max_health * share)
 	p.respawned.emit()   # (back in it: the music comes back up)
 	var was := p.invulnerable
@@ -93,7 +99,7 @@ func tick() -> void:
 	var delta := get_process_delta_time()
 	var p := Players.local()
 	if not Net.fights.in_fight() or p == null:
-		if down and p != null and is_instance_valid(p) and p.process_mode == Node.PROCESS_MODE_DISABLED:
+		if down and p != null and is_instance_valid(p) and p.crawling:
 			get_up(p, 1.0)   # out of the fight (it ended, you left): you're whole again
 		down = false
 		helping.clear()
@@ -132,7 +138,7 @@ func _show(here: Array[RemotePlayer]) -> void:
 			lines.append("GETTING UP  %d%%" % roundi(revive * 100.0))
 		else:
 			lines.append("DOWN")
-			lines.append("A friend can bring you back by standing next to you")
+			lines.append("Crawl to a friend (WASD / left stick): one standing next to you brings you back")
 	else:
 		for r: RemotePlayer in here:
 			if not helping.has(r.peer_id):

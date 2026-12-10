@@ -1047,7 +1047,7 @@ func is_paused() -> bool:
 func _hold_player() -> void:
 	var me := Players.local()
 	if me != null:
-		var hold := _held or me.health <= 0.0   # (paused online, or down / out: lying where you fell)
+		var hold := _held or (me.health <= 0.0 and not me.crawling)   # (paused online, or out: lying where you fell; down in a fight you crawl: Player.crawling)
 		var mode := Node.PROCESS_MODE_DISABLED if hold and online() else Node.PROCESS_MODE_INHERIT
 		if me.process_mode != mode:
 			me.process_mode = mode

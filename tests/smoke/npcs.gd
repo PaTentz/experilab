@@ -343,6 +343,10 @@ func _park_checks() -> void:
 		said[ev] = leps.any(func(l) -> bool: return l._bark.visible and l._bark.text != "")
 	player.gun.switch_to(0)
 	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
+	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
+	var S = load("res://scripts/npc/speech.gd")
+	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == S.FONT \
+		and said_by._bark.visibility_range_end == 5.0 and said_by._bark_t >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark_t, said_by._bark.text])
 	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
 	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
 	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
@@ -614,11 +618,13 @@ func _consultant_checks() -> void:
 	c._show_title(false)
 	_check("consultant: starts as Real Estate Consultant (sign + tag)", c._sign.text == "REAL ESTATE CONSULTANT" and c._tag.text == "Real Estate Consultant", c._sign.text)
 	var tr0: float = c.text_range
-	var near_only: bool = c.text_range == 10.0 and c._tag.visibility_range_end == 10.0 and c._bark.visibility_range_end == 10.0
+	var near_only: bool = c.text_range == 5.0 and c._bark.visibility_range_end == 5.0 and c._tag.visibility_range_end == c.tag_range and c._bark.font_size < 26 and c.catch_range < c.text_range and c.bark_range <= c.text_range
 	c.text_range = 25.0   # (the Lab knob, live)
-	var follows: bool = c._tag.visibility_range_end == 25.0 and c._bark.visibility_range_end == 25.0
+	var follows: bool = c._bark.visibility_range_end == 25.0 and c._tag.visibility_range_end == c.tag_range
 	c.text_range = tr0
-	_check("consultant: what he says and his tag show only up close (10 m), the Lab knob moves both", near_only and follows,
+	var S = load("res://scripts/npc/speech.gd")
+	var reads: bool = S.read_time("Hi.") >= 4.0 and S.read_time("x".repeat(100)) > 9.0
+	_check("consultant: what he says shows only within 5 m, compact (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
 		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
 	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
 	c.interact(player)
@@ -822,12 +828,12 @@ func _consultant_checks() -> void:
 				looks[a] = c._zzz.visible and c._head.rotation.x < -0.3
 	c.start_act("mirror")   # (not the nap: walking up never catches a nap)
 	c._hide_bark()
-	_put(player, c.global_position + c.global_basis.z * -7.0 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (catch_range): you can watch
+	_put(player, c.global_position + c.global_basis.z * -4.4 + Vector3(0, 0.05, 0))   # close enough to read him (text_range), not caught yet (catch_range): you can watch
 	c._mutter_t = 0.0
 	await _frames(6)
 	var muttered: bool = c._bark.visible and c.idle.act != ""   # (still at it: not caught)
 	_put(player, c.global_position + c.global_basis.z * -16.0 + Vector3(0, 0.05, 0))
-	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters; you can watch from 7 m without catching him", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
+	_check("consultant: alone, he gets up to things (mirror, push-ups behind the desk, banana phone, boxing, nap) and mutters; you can watch (and read him) from 4.4 m without catching him", started and not looks.values().has(false) and muttered, [started, looks, c._bark.text])
 	c.start_act("boxing")
 	c.idle.t = c.idle.length - 3.6
 	await _frames(10)
@@ -843,7 +849,7 @@ func _consultant_checks() -> void:
 	await _frames(3)
 	c.start_act("mirror")
 	await _frames(3)
-	_put(player, c.global_position + c.global_basis.z * -4.0 + Vector3(0, 0.05, 0))
+	_put(player, c.global_position + c.global_basis.z * -3.0 + Vector3(0, 0.05, 0))
 	await _frames(6)
 	var caught: bool = c.idle.act == "" and c._caught == "mirror" and c._bark.visible
 	c.interact(player)

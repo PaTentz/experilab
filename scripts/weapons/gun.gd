@@ -297,6 +297,7 @@ func try_fire() -> bool:
 	if not _ready_to_fire():
 		return false
 	_cooldown = 1.0 / stats.fire_rate
+	_fire_buffer_t = 0.0   # (the click that fired this is used up: a quick tap fires one shot, not a second when the gun is ready again)
 	shoot()
 	return true
 

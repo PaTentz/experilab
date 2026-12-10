@@ -61,6 +61,11 @@ var at_machine := false   ## playing an arcade machine: nothing can hurt you (on
 @export var eye_slide := 0.75   ## how high your eyes are when crouched or sliding, in metres
 @export var kill_plane_y := -30.0   ## falling below this height kills you (or respawns you)
 
+@export_group("Down")
+@export var crawl_speed := 1.4   ## online, down in a boss fight: how fast you crawl, in m/s (a friend still has to come to you)
+@export var eye_crawl := 0.4    ## how high your eyes are while you crawl, in metres
+@export var crawl_sway := 0.05  ## how much the view rocks as you drag yourself along (0 = none)
+
 @export_group("Input")
 @export var mouse_sensitivity := 0.0022   ## how fast the mouse turns the view (the Settings slider multiplies this)
 @export var ads_sensitivity := 0.85     ## how fast the view turns while aiming down sights, compared with normal (1 = same, lower = slower and steadier)
@@ -93,9 +98,18 @@ var held_mult := 1.0   ## something is holding your legs: your top speed times t
 var controls_locked := false:
 	set(v):
 		controls_locked = v
-		for part: Node in [gun, melee, grapple, sword, interactor, items]:
-			if part != null:
-				part.process_mode = Node.PROCESS_MODE_DISABLED if v else Node.PROCESS_MODE_INHERIT
+		_sync_hands()
+## Down (online, in a boss fight together: NetDown): you crawl, slowly, eyes low, and look
+## around; no jumping, shooting, swinging, items or moves. A friend can still bring you back.
+var crawling := false:
+	set(v):
+		crawling = v
+		_crawl_t = 0.0
+		if v and abilities != null:
+			abilities.cancel_all()
+			slide.end_slide()
+		_sync_hands()
+var _crawl_t := 0.0
 @onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var slide_sparks: CPUParticles3D = $SlideSparks
 @onready var land_dust: CPUParticles3D = $LandDust
@@ -215,6 +229,14 @@ func look_scale() -> float:
 	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity * ads_sensitivity_scale, a)
 
 
+## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
+func _sync_hands() -> void:
+	var off := controls_locked or crawling
+	for part: Node in [gun, melee, grapple, sword, interactor, items]:
+		if part != null:
+			part.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
+
+
 func _physics_process(delta: float) -> void:
 	if controls_locked:   # stand where you are (gravity still holds you down)
 		velocity.x = 0.0
@@ -223,6 +245,9 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= gravity * delta
 		move_and_slide()
 		_was_on_floor = is_on_floor()   # (else GO reads as a fresh landing)
+		return
+	if crawling:
+		_crawl(delta)
 		return
 	var input :=Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := global_basis * Vector3(input.x, 0.0, input.y)
@@ -289,11 +314,37 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var eye := eye_slide if is_low() else eye_stand
+	if crawling:   # low, rocking a little with each pull along the ground
+		eye = eye_crawl + sin(_crawl_t * 2.0) * crawl_sway
+		head.rotation.z = lerpf(head.rotation.z, sin(_crawl_t) * crawl_sway * 0.6, 1.0 - exp(-8.0 * delta))
+	elif head.rotation.z != 0.0:
+		head.rotation.z = lerpf(head.rotation.z, 0.0, 1.0 - exp(-10.0 * delta))
 	head.position.y = lerpf(head.position.y, eye, 1.0 - exp(-16.0 * delta))
 	abilities.frame(delta)
 
 
 # ---------------------------------------------------------------- movement
+
+## Down: drag yourself along the ground (slowly; a friend's rope drags you instead: NetRope).
+func _crawl(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	if Net.rope.pulls_you():
+		return
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var wish := global_basis * Vector3(input.x, 0.0, input.y)
+	wish.y = 0.0
+	var want := wish.limit_length(1.0) * crawl_speed
+	var hvel := Vector3(velocity.x, 0.0, velocity.z).move_toward(want, 12.0 * delta)
+	velocity.x = hvel.x
+	velocity.z = hvel.z
+	if hvel.length() > 0.2:
+		_crawl_t += delta * TAU * 0.9 * (hvel.length() / maxf(crawl_speed, 0.1))   # (a pull a little under every second)
+	move_and_slide()
+	_was_on_floor = is_on_floor()
+	if global_position.y < kill_plane_y:
+		respawn()
+
 
 func _tick_timers(delta: float, on_floor: bool) -> void:
 	if on_floor:
@@ -509,6 +560,9 @@ func get_horizontal_speed() -> float:
 ## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
 func respawn(where: Variant = null) -> void:
 	health = max_health
+	if crawling:   # (crawled off the edge: back up, whole)
+		crawling = false
+		Net.down.clear_down()
 	abilities.reset_all()
 	if grapple != null:   # (a hook from before you died doesn't pull you back there)
 		grapple.release()

@@ -999,7 +999,8 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	var spawn_calm: bool = player.health == player.max_health
 	player.invulnerable = true
 	# The odd spots (a sniper on the water tower, a brute on a sky platform...): after 4 s they're
-	# still up there (nobody fell off; the floater drifts a little in its tower).
+	# still up there (nobody fell off; the floater drifts a little in its tower, the hunter pack
+	# prowls its sewer tunnel).
 	var odd: Array = enc.fixed.filter(func(f): return f.get("odd", false))
 	var strays := []
 	for f: Dictionary in odd:
@@ -1007,7 +1008,7 @@ func _vertigo_district_checks(lvl, enc) -> void:
 		for e in enc.fixed_out:
 			for m in (e.alive() if e.has_method("alive") else [e]):
 				near = minf(near, m.global_position.distance_to(f["pos"]))
-		if near > (6.0 if f["kind"] == "floater" else 3.0):
+		if near > {"floater": 6.0, "hunters": 8.0}.get(f["kind"], 3.0):   # (the floater drifts; a hunter pack prowls its tunnel)
 			strays.append([f["kind"], f["pos"], roundf(near)])
 	_check("vertigo odd spots: ten set pieces in strange places, all still standing where they were put", odd.size() == 10 and strays.is_empty(),
 		[odd.size(), strays])

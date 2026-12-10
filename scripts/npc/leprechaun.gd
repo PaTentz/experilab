@@ -72,6 +72,7 @@ func _ready() -> void:
 	_bark.outline_modulate = Color(0.05, 0.25, 0.1, 0.95)
 	_bark.width = 520.0
 	_bark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Speech.style(_bark)   # (compact, only within Speech.RANGE)
 	_bark.no_depth_test = true
 	_bark.visible = false
 	add_child(_bark)
@@ -471,7 +472,7 @@ func say(cue_name: String, extra_gap := 0.0, force := false) -> void:
 func show_line(text: String, time: float) -> void:
 	_bark.text = text
 	_bark.visible = true
-	_bark_t = time
+	_bark_t = maxf(time, Speech.read_time(text))   # (long enough to read)
 
 
 func hide_line() -> void:

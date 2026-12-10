@@ -410,6 +410,19 @@ func _initialize() -> void:
 	gun.switch_to(0)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
+	# A quick tap fires exactly one bullet: the click (kept a moment in case the gun isn't ready)
+	# is used up by the shot it fired, so letting go before the next is ready fires no second one.
+	gun.reload_jammed = false
+	gun.ammo = gun.stats.magazine_size
+	await _frames(int(60.0 / gun.stats.fire_rate) + 2)
+	var tap_ammo: int = gun.ammo
+	gun._fire_buffer_t = gun.fire_buffer   # (what a click does)
+	gun.try_fire()                         # (held that frame: it fires)
+	for i in int(gun.fire_buffer * 60.0) + 6:   # (let go: the gun gets ready again while the click would still be kept)
+		await physics_frame
+		gun.tick_fire_buffer()
+	_check("rifle: a quick tap fires exactly one bullet (holding fires full auto)", tap_ammo - gun.ammo == 1, tap_ammo - gun.ammo)
+	gun.ammo = 7
 	gun.switch_to(1)
 	await _frames(int(gun.swap_time * 60.0) + 3)
 	# Each gun has its own cooldown: a shotgun blast doesn't lock the rifle you swap to, and
