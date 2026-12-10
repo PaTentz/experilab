@@ -33,7 +33,6 @@ var _boss: BossBase
 var _run: Run
 var _run_stats := {}
 var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
-const GUNS := ["rifle", "shotgun", "rail", "sword"]
 var _last_us := 0
 var _was_paused := false
 ## What happened recently, for hitch reports: this frame and the one before.
@@ -268,8 +267,8 @@ func _bind() -> void:
 		gun.swapped.connect(func(w: int) -> void:
 			_flush_burst()
 			_count("swaps")
-			log_event("swap", {"to": GUNS[clampi(w, 0, 3)]}))
-		gun.hot_reloaded.connect(func(w: int) -> void: log_event("hot_reload", {"w": GUNS[clampi(w, 0, 3)]}))
+			log_event("swap", {"to": gun_name(w)}))
+		gun.hot_reloaded.connect(func(w: int) -> void: log_event("hot_reload", {"w": gun_name(w)}))
 		gun.shot.connect(func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
 			if hit_target:
 				var bu := _burst_for(int(gun.weapon))
@@ -360,7 +359,7 @@ func _flush_burst() -> void:
 		return
 	var b := _burst
 	_burst = {}
-	var name: String = GUNS[clampi(int(b["w"]), 0, 3)]
+	var name: String = gun_name(int(b["w"]))
 	var e := {"w": name, "shots": b["shots"], "hits": b["hits"], "dmg": roundi(float(b["dmg"])), "kills": b["kills"]}
 	var d: Array = b["dist"]
 	if not d.is_empty():
@@ -584,3 +583,9 @@ func _write_errors() -> void:
 		return
 	for e: Dictionary in errors.drain():
 		log_event("error", e)
+
+
+## A weapon's name in recordings (its WeaponDef id: rifle, shotgun, sniper, sword, rail).
+static func gun_name(slot: int) -> String:
+	var d := Weapons.def(slot)
+	return String(d.id) if d != null else "other"

@@ -83,7 +83,7 @@ func _net_checks() -> void:
 	var shown: Array = r._weapons.map(func(w: Node3D) -> bool: return w.visible)
 	_check("net: a friend appears at their first position, holding what they hold (a shotgun: only the shotgun)",
 		hidden_first and r.visible and r.global_position == Vector3(3, 0, 4) and r.shown_name == "Friend" \
-		and r.is_in_group("remote_players") and shown == [false, true, false, false] \
+		and r.is_in_group("remote_players") and shown == range(load("res://scripts/weapons/weapons.gd").count()).map(func(i: int) -> bool: return i == 1) \
 		and r.muzzle().distance_to(r.global_position + Vector3.UP * 1.3) < 1.0, [shown, r.muzzle()])
 	for i in 40:
 		r._process(0.016)

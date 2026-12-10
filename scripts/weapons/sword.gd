@@ -1,6 +1,6 @@
 class_name Sword
 extends Node3D
-## The sword: a fourth weapon (key 4, or the wheel), or the only one (Lab "sword only").
+## The sword: a weapon (key 1, or the wheel), or the only one (Lab "sword only").
 ## Left click slashes: a 3-hit combo (right-to-left, back across, an overhead finisher).
 ## Speed is the weapon: a slash's damage follows how fast you were moving (standing is weak,
 ## a sprint / dash / slide / swing / fall hits hard). A small lunge carries you the last

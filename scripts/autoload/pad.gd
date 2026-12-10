@@ -44,6 +44,7 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 @export_range(0.0, 2.0) var assist_rifle := 1.0   ## aim assist strength with the rifle (0 = off, 1 = full)
 @export_range(0.0, 2.0) var assist_shotgun := 0.0   ## aim assist strength with the shotgun (off by default: the wide spread is help enough)
 @export_range(0.0, 2.0) var assist_rail := 1.0   ## aim assist strength with the rail (0 = off, 1 = full)
+@export_range(0.0, 2.0) var assist_sniper := 1.0   ## aim assist strength with the sniper (0 = off, 1 = full)
 @export var grapple_assist_mult := 2.0   ## with a controller, the hook finds things this much further from your crosshair (2 = twice as far)
 
 @export_group("Buttons")
@@ -87,7 +88,7 @@ const GAME_BUTTONS := ["fire", "aim", "grapple", "jump", "slide", "dash", "melee
 const KEYS := {"throw": KEY_G, "throwable_next": KEY_T, "item_next": KEY_Z}
 const SLOTS := 8              ## weapons on one page of the wheel
 ## Wheel slots: 0 = up, then clockwise every 45°. The four weapons sit where the D-pad had them.
-const DEFAULT_WHEEL := [0, -1, 1, -1, 3, -1, 2, -1]   # rifle up, shotgun right, sword down, rail left
+const DEFAULT_WHEEL := [0, -1, 1, -1, 3, -1, 4, -1]   # rifle up, shotgun right, sword down, sniper left (the rail, if carried, takes a free one)
 
 
 func _ready() -> void:
@@ -341,8 +342,8 @@ func _assist_target() -> Dictionary:
 	var gun: Gun = _player.gun
 	if gun == null:
 		return {}
-	var w := int(gun.weapon)
-	var power: float = [assist_rifle, assist_shotgun, assist_rail, 0.0][clampi(w, 0, 3)] * assist_scale
+	var d := Weapons.def(int(gun.weapon))
+	var power: float = float({&"rifle": assist_rifle, &"shotgun": assist_shotgun, &"rail": assist_rail, &"sniper": assist_sniper}.get(d.id if d != null else &"", 0.0)) * assist_scale
 	if power <= 0.0:
 		return {}
 	var cam: CameraRig = _player.camera

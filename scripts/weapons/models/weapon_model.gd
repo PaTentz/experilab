@@ -4,9 +4,11 @@ extends Node3D
 ## (hands_model). The same model is in your hands and in a friend's hand
 ## (WeaponDef.make_friend_model). Its "Muzzle" marker is where shots leave. Weapons whose
 ## model moves get a script of their own on top of this (the shotgun's pump, the rail's
-## coils, the sword's edge: SwordModel, built in code).
+## coils, the sniper's bolt, the sword's edge: SwordModel, built in code).
 
 const VIEW_LAYER := 2   ## (a render layer bit) what's in your own hands: the hand light (Skies) lights only this, so dark worlds keep your weapon readable
+
+var stats: WeaponStats   ## the gun's numbers (set by whoever builds the model: timings that follow the Lab)
 
 
 ## Put everything under `n` on the view layer too (your own hands' models, not friends').
@@ -23,7 +25,7 @@ func muzzle() -> Node3D:
 	return m if m != null else self
 
 
-## A shot just left (the shotgun racks its pump).
+## A shot just left (the shotgun racks its pump, the sniper works its bolt).
 func fired() -> void:
 	pass
 
@@ -31,3 +33,9 @@ func fired() -> void:
 ## Every frame: `charge` 0..1 (yours, on a charge gun), `busy` (a friend charging or swinging).
 func show_state(_delta: float, _charge: float, _busy: bool) -> void:
 	pass
+
+
+## How the hands move the whole gun right now (in your view): [offset, tilt in radians].
+## The sniper rolls the gun over to work the bolt.
+func hold_pose() -> Array:
+	return [Vector3.ZERO, Vector3.ZERO]

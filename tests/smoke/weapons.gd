@@ -82,10 +82,17 @@ func _weapon_list_checks(player) -> void:
 				hm.free()
 	_check("weapons: every weapon in the list has its own id, its stats, Lab section and hands model (guns), and a model friends see",
 		ids.size() == W.count() and bad.is_empty() and W.def(-1) == null and W.def(W.count()) == null and W.slot_of(&"nope") == -1, bad)
-	# Number keys follow the list: key N = slot N-1 (each one you carry).
+	# Number keys follow Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 the rail in the
+	# freezer): each one you carry; the rail is off by default, so 5 picks nothing.
 	var keyed := []
+	var sniper: int = W.slot_of(&"sniper")
+	var rail: int = W.slot_of(&"rail")
+	var sword: int = W.slot_of(&"sword")
+	var keys_ok: bool = gun.slot_for_key(KEY_1) == sword and gun.slot_for_key(KEY_2) == 0 and gun.slot_for_key(KEY_3) == 1 and gun.slot_for_key(KEY_4) == sniper \
+		and gun.slot_for_key(KEY_5) == rail and gun.loadout() == [sword, 0, 1, sniper] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 4
+	keyed.append(keys_ok)
 	for slot in gun.loadout():
-		gun.switch_to(gun.slot_for_key(KEY_1 + slot))
+		gun.switch_to(gun.slot_for_key(KEY_1 + W.key_of(slot) - 1))
 		for f in int(gun.swap_time * 60.0) + 4:
 			await physics_frame
 		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.holding_blade() == W.is_blade(slot)
@@ -94,8 +101,8 @@ func _weapon_list_checks(player) -> void:
 	gun.switch_to(0)
 	for f in int(gun.swap_time * 60.0) + 4:
 		await physics_frame
-	_check("weapons: number keys pick the list's slots, and each slot puts its own stats in your hands (a blade stands the gun down)",
-		keyed.size() == gun.loadout().size() and not keyed.has(false) and gun.slot_for_key(KEY_0) == -1 and gun.slot_for_key(KEY_1 + W.count()) == -1, keyed)
+	_check("weapons: number keys go by Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper; the frozen rail off), each slot puts its own stats in your hands (a blade stands the gun down)",
+		keyed.size() == gun.loadout().size() + 1 and not keyed.has(false) and gun.slot_for_key(KEY_0) == -1 and gun.slot_for_key(KEY_1 + W.count()) == -1, keyed)
 	# Online: a weapon number past the list is refused.
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
 	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
@@ -213,7 +220,7 @@ func _sword_checks(player) -> void:
 	var sw = player.sword
 	const SWORD := 3
 	const RIFLE := 0
-	_check("sword exists, in loadout as 4 (a blade in the weapon list)", sw != null and g.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and load("res://scripts/weapons/weapons.gd").is_blade(SWORD))
+	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and load("res://scripts/weapons/weapons.gd").is_blade(SWORD))
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/enemies/target.tscn").instantiate()
@@ -972,5 +979,113 @@ func _explosive_checks(player) -> void:
 	dummy.queue_free()
 	belt.blasted.disconnect(on_blast)
 	belt.refill()
+	player.respawn()
+	await _frames(5)
+
+
+## The sniper (key 4): from the hip it sprays wide; scoped and still it's dead on; scoped on
+## the run it isn't. A scoped head hit takes out a 100-health target in one shot (x3), a body
+## hit does its plain damage, and nothing goes through. After the shot the bolt works: you
+## drop out of the scope, the casing flies as the bolt comes back, the gun can't fire again
+## until the bolt is home, and holding aim puts you back in the scope.
+func _sniper_checks(gun, hud_x) -> void:
+	var player = gun.player
+	var W = load("res://scripts/weapons/weapons.gd")
+	var SNIPER: int = W.slot_of(&"sniper")
+	var pad := _test_box(Vector3(260, -0.5, 0), Vector3(20, 1, 80))
+	var near = load("res://scenes/enemies/target.tscn").instantiate()
+	var behind = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(near)
+	root.add_child(behind)
+	near.health.max_health = 100.0
+	near.health.health = 100.0
+	behind.health.max_health = 100000.0
+	behind.health.health = 100000.0
+	near.global_position = Vector3(260, 0, -30)
+	behind.global_position = Vector3(260, 0, -36)
+	player.global_position = Vector3(260, 0.05, 0)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await _frames(5)
+	gun.switch_to(SNIPER)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var on_sniper: bool = gun.weapon == SNIPER and gun.def().id == &"sniper" and gun.stats.bolt_action and gun.stats.magazine_size == 5 \
+		and gun.stats.pierce == 0 and gun.stats.damage * gun.stats.head_mult >= 100.0
+	await _frames(20)
+	var hip: float = gun.current_spread()
+	Input.action_press("aim")
+	await _frames(int(gun.stats.ads_time * 60.0) + 6)
+	var still: float = gun.current_spread()
+	var scope_ok: bool = gun.aim_amount >= 0.95 and not gun.view.visible and hip >= 0.08 and still < 0.002 and hud_x.crosshair_style() == 2
+	# Scoped, on the run: aiming doesn't take the running spread away.
+	Input.action_press("move_left")
+	await _frames(30)
+	var running: float = gun.current_spread()
+	Input.action_release("move_left")
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(260, 0.05, 0)
+	player.reset_physics_interpolation()
+	await _frames(40)
+	var run_ok: bool = running > still * 5.0 and running > 0.005
+	# A scoped head shot: one shot, one kill; nothing behind it is touched.
+	var results := []
+	var grab := func(r: HitResult) -> void: results.append(r)
+	gun.hit_confirmed.connect(grab)
+	var sfx = root.get_node("Sfx")
+	var sfx_was: bool = sfx.enabled
+	sfx.enabled = true
+	sfx._last_play.clear()
+	var pulls := [0]
+	var on_pull := func() -> void: pulls[0] += 1
+	gun.bolt_pulled.connect(on_pull)
+	var behind_h: float = behind.health.health
+	var fired: bool = gun.try_fire()
+	var head: bool = fired and results.size() == 1 and results[0].crit and results[0].killed and is_equal_approx(results[0].damage, gun.stats.damage * gun.stats.head_mult) \
+		and behind.health.health == behind_h
+	var sounds: bool = sfx._last_play.has("sniper") and sfx._last_play.has("bolt") and not sfx._last_play.has("shot")
+	sfx.enabled = sfx_was
+	# The bolt: out of the scope at once, the casing at the pull, no second shot before it's home.
+	var cycle: float = 1.0 / gun.stats.fire_rate
+	var hitstop: bool = Engine.time_scale < 1.0   # (a head kill freezes a beat: crit_hitstop)
+	var until_bolt := func(k: float) -> void:
+		for f in 400:
+			if gun.bolt_progress() >= k or gun.bolt_progress() < 0.0:
+				return
+			await physics_frame
+	await until_bolt.call(0.3)
+	var out_of_scope: bool = gun.aim_amount < 0.95 and gun.view.visible and gun.bolt_unscoped() and pulls[0] == 0
+	var tilted: bool = (gun.view._shown.hold_pose()[1] as Vector3).z > 0.1
+	await until_bolt.call(gun.BOLT_PULL + 0.03)
+	var mid: float = gun.bolt_progress()
+	var bolt_back: bool = gun.view._shown._bolt.position.z > gun.view._shown.BOLT_Z + 0.05 and pulls[0] == 1
+	var early: bool = gun.try_fire()
+	await until_bolt.call(1.0)
+	await physics_frame
+	var home: bool = gun.bolt_progress() < 0.0 and gun._cooldown <= 0.0
+	await _frames(int(gun.stats.ads_time * 60.0) + 4)
+	var rescoped: bool = gun.aim_amount >= 0.95 and not gun.view.visible and gun.ammo == gun.stats.magazine_size - 1
+	var bolt_ok: bool = out_of_scope and tilted and bolt_back and not early and rescoped and home and hitstop
+	# A body shot (aimed at the chest of the target behind): its plain damage, no crit.
+	player.head.rotation.x = -atan2(1.0, 36.0)
+	await _frames(3)
+	results.clear()
+	var body_h: float = behind.health.health
+	gun.try_fire()
+	var body: bool = results.size() == 1 and not results[0].crit and is_equal_approx(body_h - behind.health.health, gun.stats.damage)
+	Input.action_release("aim")
+	gun.hit_confirmed.disconnect(grab)
+	gun.bolt_pulled.disconnect(on_pull)
+	await _frames(int(cycle * 60.0) + 5)
+	_check("sniper: hip fire wide, scoped + still dead on, scoped on the run not; scoped head shot one-shots 100 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
+		on_sniper and scope_ok and run_ok and head and sounds and bolt_ok and body,
+		[on_sniper, scope_ok, hip, still, run_ok, running, head, results.size(), sounds, out_of_scope, tilted, bolt_back, early, rescoped, home, hitstop, mid, body])
+	near.queue_free()
+	behind.queue_free()
+	pad.queue_free()
+	player.head.rotation.x = 0.0
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
 	player.respawn()
 	await _frames(5)

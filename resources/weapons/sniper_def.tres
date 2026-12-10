@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://resources/weapons/sniper.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/sniper_hands.tscn" id="3_hands"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sniper"
+title = "sniper"
+stats = ExtResource("2_stats")
+lab_section = "Sniper"
+hands_model = ExtResource("3_hands")
+shot_color = Color(1, 0.93, 0.78, 1)
+tracer_width = 2.2
+tracer_time = 0.22
+shot_sounds = PackedStringArray("sniper", "bolt")
+hit_word = "sniper"

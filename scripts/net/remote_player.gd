@@ -196,6 +196,11 @@ func fired() -> void:
 	if m == null or not is_inside_tree():
 		return
 	m.fired()
+	if m.stats != null and m.stats.bolt_action:   # (the casing flies as their bolt comes back, as yours does)
+		get_tree().create_timer(Gun.BOLT_PULL / maxf(m.stats.fire_rate, 0.05)).timeout.connect(func() -> void:
+			if is_instance_valid(m) and m.is_inside_tree() and m.is_visible_in_tree():
+				Fx.casing(m.global_position + m.global_basis.y * 0.05, m.global_basis.orthonormalized(), _vel))
+		return
 	Fx.casing(m.global_position + m.global_basis.y * 0.05, m.global_basis.orthonormalized(), _vel)
 
 

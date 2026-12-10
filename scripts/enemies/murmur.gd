@@ -3,7 +3,7 @@ extends BossBase
 ## MURMUR - the flock. A swarm of dark glass shards round a bright core, building itself
 ## into one shape after another. Each shape has its own answer, and it watches what you use:
 ##   SHELL  - a closed seed of armour plates (blue). Plates shrug off almost everything;
-##            the RAIL cracks one per full-charge shot, and a parried gold shard breaks one
+##            the SNIPER cracks one per shot (so does a full rail charge), a parried gold shard breaks one
 ##            outright. Where a plate is gone, every weapon hits the core. All plates gone:
 ##            it's OPEN. Attacks: quake (rises, red disc, slams: jump the ring), barrage
 ##            (a fan of shards; the gold ones can be parried back).
@@ -36,8 +36,8 @@ extends BossBase
 
 @export_group("Shell")
 @export_range(2, 8) var plates := 8   ## armour plates on the shell
-@export var plate_hp := 54.0   ## how much a plate takes before it breaks (a full rail shot does 60)
-@export var rail_plate_mult := 1.0   ## rail shots do this share of their damage to a plate
+@export var plate_hp := 48.0   ## how much a plate takes before it breaks (a sniper shot does 50, a full rail shot 60)
+@export var rail_plate_mult := 1.0   ## sniper and rail shots do this share of their damage to a plate
 @export var other_plate_mult := 0.07   ## rifle, shotgun, cuts and punches do this share to a plate (they glance off)
 @export var plate_break_damage := 117.0   ## breaking a plate hurts the core this much
 @export var shell_open_time := 3.2   ## seconds it stays OPEN after its last plate breaks
@@ -99,7 +99,9 @@ extends BossBase
 const CORE_Y := 3.0
 const PLATE_R := 2.45      ## plates sit this far out from the core (just outside the shards)
 const SHARDS := 40
-const ANSWER := {&"shell": "rail", &"swarm": "shotgun", &"blade": "melee"}
+## The long guns: what cracks the shell (MURMUR counts them as one, "long").
+const LONG_GUNS := ["sniper", "rail"]
+const ANSWER := {&"shell": "long", &"swarm": "shotgun", &"blade": "melee"}
 const STANCE_COLOR := {&"shell": Color(0.55, 0.82, 1.0), &"swarm": Color(0.55, 1.0, 0.35), &"blade": Color(1.0, 0.22, 0.32)}
 const CORE_COLOR := Color(1.0, 0.4, 0.85)
 const ARENA_R := 25.0
@@ -107,8 +109,9 @@ const ARENA_R := 25.0
 var stance: StringName = &"shell"
 var melee_incoming := false   ## the hit being taken is a cut or a punch (drones set it too)
 var parry_incoming := false
-var habit := {"rifle": 0.0, "shotgun": 0.0, "rail": 0.0, "melee": 0.0, "parry": 0.0, "other": 0.0}
+var habit := {"rifle": 0.0, "shotgun": 0.0, "long": 0.0, "melee": 0.0, "parry": 0.0, "other": 0.0}
 var adapted := ""            ## the weapon it's adapted to right now ("" = none)
+var _long_name := "sniper"   ## the long gun that last hit it (what "long" is called on screen)
 var adapt_left := 0.0
 var drones: Array[MurmurDrone] = []
 var counters := 0            ## (tests, recording)
@@ -483,14 +486,14 @@ func _fire_fan() -> void:
 		s.label = "murmur barrage"
 
 
-## A hit on the shell: the plate on that side takes it (rail: full, a parried shard: breaks
+## A hit on the shell: the plate on that side takes it (a long gun: full, a parried shard: breaks
 ## it), or the core if that plate is gone.
 func _hit_plate(i: int, amount: float, tool: String, at: Vector3) -> HitResult:
 	var r := HitResult.new()
-	var d := amount * (rail_plate_mult if tool == "rail" else other_plate_mult)
+	var d := amount * (rail_plate_mult if tool == "long" else other_plate_mult)
 	if tool == "parry":
 		d = _plate_hp[i]
-	r.armored = tool != "rail" and tool != "parry"
+	r.armored = tool != "long" and tool != "parry"
 	_plate_hp[i] -= d
 	r.damage = d
 	Fx.damage_number(at, d, false, 0.8)
@@ -967,13 +970,18 @@ func _tick_camping(delta: float) -> void:
 
 # ---------------------------------------------------------------- damage
 
-## What dealt the hit being taken: rifle, shotgun, rail, melee (cut / punch), parry, other.
+## What dealt the hit being taken: rifle, shotgun, long (the sniper or the rail), melee (cut /
+## punch), parry, other.
 func _tool() -> String:
 	if melee_incoming:
 		return "melee"
 	if parry_incoming:
 		return "parry"
-	return hitter_tool()   # (online: a friend's hit names their weapon)
+	var t := hitter_tool()   # (online: a friend's hit names their weapon)
+	if t in LONG_GUNS:
+		_long_name = t
+		return "long"
+	return t
 
 
 func _hit(amount: float, at: Vector3) -> HitResult:
@@ -1042,7 +1050,7 @@ func _note(tool: String, amount: float) -> void:
 	if total >= adapt_min and float(habit[tool]) / total >= adapt_share:
 		adapted = tool
 		adapt_left = adapt_time
-		pop_word("ADAPTED: " + tool.to_upper(), Color(1.0, 0.85, 0.3))
+		pop_word("ADAPTED: " + _say(tool).to_upper(), Color(1.0, 0.85, 0.3))
 		_log("murmur_adapt", {"tool": tool})
 
 
@@ -1141,13 +1149,13 @@ func status_text() -> String:
 	var s := ""
 	match stance:
 		&"shell":
-			s = "SHELL · %d/%d plates · the rail cracks them" % [plates_left(), _plate_hp.size()]
+			s = "SHELL · %d/%d plates · the sniper cracks them" % [plates_left(), _plate_hp.size()]
 		&"swarm":
 			s = "SWARM · %d shards · pellets shred them" % swarm_drones().size()
 		_:
 			s = "BLADE · counter its flash with a cut or a punch"
 	if adapted != "":
-		s += "  ·  adapted to %s (%d s)" % [adapted, ceili(adapt_left)]
+		s += "  ·  adapted to %s (%d s)" % [_say(adapted), ceili(adapt_left)]
 	return s
 
 
@@ -1462,3 +1470,8 @@ func _tick_looks(delta: float) -> void:
 		_shard_pos[i] = _shard_pos[i].lerp(slot.origin, 1.0 - exp(-rate * delta))
 		_shard_basis[i] = _shard_basis[i].slerp(slot.basis.orthonormalized(), 1.0 - exp(-maxf(rate, 4.0) * delta))
 		mm.set_instance_transform(i, Transform3D(_shard_basis[i].scaled(Vector3.ONE * 1.25 * size), _shard_pos[i]))
+
+
+## A weapon kind as the player reads it ("long": the long gun that last hit it).
+func _say(tool: String) -> String:
+	return _long_name if tool == "long" else tool

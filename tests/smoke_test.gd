@@ -505,6 +505,8 @@ func _initialize() -> void:
 
 	# Rail: hold to charge (the spread and the crosshair close with it), let go to fire.
 	# A full charge goes through targets in a line; a weak one stops at the first.
+	# (The rail is in the freezer: off by default; its Lab section brings it back for this.)
+	lab.set_value("Rail", "in_loadout", true)
 	player.respawn()
 	var rp := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
 	var r1 = load("res://scenes/enemies/target.tscn").instantiate()
@@ -568,11 +570,13 @@ func _initialize() -> void:
 	_check("rail: hold to charge (spread + crosshair close), full charge pierces, own sounds (shotgun too), early release weaker, swap drops it",
 		on_rail and half_ok and full_ok and pierced and rail_sounds and weak and dropped,
 		[on_rail, half_ok, full_ok, pierced, rail_sounds, d1, weak, dropped, h1 - r1.health.health, h2 - r2.health.health, lerpf(gun.stats.charge_min, 1.0, 0.25)])
+	lab.set_value("Rail", "in_loadout", false)
 	r1.queue_free()
 	r2.queue_free()
 	rp.queue_free()
 	player.respawn()
 	await _frames(5)
+	await _sniper_checks(gun, hud_x)
 
 	# Perfect dodge: a hit in the first moments of a dash misses, slows time and gives the
 	# dash back (once per dash); a late hit, lava, or the switch off still hurt.

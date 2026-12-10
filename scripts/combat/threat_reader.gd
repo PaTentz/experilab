@@ -5,11 +5,13 @@ extends Node
 ## frame it works out, for every enemy, which of your attacks point at it right now; an
 ## enemy's ThreatSense asks it with read(enemy) and decides what (if anything) to do.
 ## It only looks at what an enemy could plausibly see: where your crosshair is, a rail
-## charging, a shot or swing that just went off, you closing in, dashing or slamming.
+## charging, a scope held on it, a shot or swing that just went off, you closing in, dashing
+## or slamming.
 ## Kinds of threat (bit flags, an enemy watches a mix of them):
 ##   AIM     your crosshair has stayed on it for a moment (a gun in your hands)
 ##   WEAK    ...on its weak spot (its head), same rule
-##   CHARGE  a rail charge aimed at it (no wait: a charging rail is loud)
+##   CHARGE  a big shot lined up at it: a rail charging (no wait: it's loud), or a scope held
+##           on it for aim_hold (a quick flick and shoot beats it)
 ##   SHOT    a shot just went off at it, or close past it (a short flash)
 ##   CLOSING you're coming at it with the sword out, close and fast
 ##   SWING   a sword slash or a punch just started within reach of it (a short flash)
@@ -38,6 +40,7 @@ var player: Player
 var _mask := {}     ## enemy id -> threat bits this frame
 var _dir := {}      ## enemy id -> flat direction the threat travels (from you toward it)
 var _aim_t := {}    ## enemy id -> seconds the crosshair has been on it
+var _scope_t := {}  ## enemy id -> seconds a scope has been on it
 var _weak_t := {}   ## enemy id -> seconds the crosshair has been on its weak spot
 var _flash := {}    ## enemy id -> {bit: seconds left} for SHOT / SWING
 
@@ -85,6 +88,7 @@ func _physics_process(delta: float) -> void:
 	_dir.clear()
 	if not enabled or player == null or player.health <= 0.0:
 		_aim_t.clear()
+		_scope_t.clear()
 		_weak_t.clear()
 		_flash.clear()
 		return
@@ -110,7 +114,9 @@ func _physics_process(delta: float) -> void:
 		_aim_t[id] = float(_aim_t.get(id, 0.0)) + delta if on_body else 0.0
 		if _aim_t[id] >= aim_hold:
 			bits |= AIM
-		if on_body and player.gun.charging:
+		var scoped: bool = on_body and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95
+		_scope_t[id] = float(_scope_t.get(id, 0.0)) + delta if scoped else 0.0
+		if on_body and (player.gun.charging or _scope_t[id] >= aim_hold):
 			bits |= CHARGE
 		var on_weak := false
 		if gun_out and e.has_method("get_weak_spot"):
@@ -141,7 +147,7 @@ func _physics_process(delta: float) -> void:
 				bits |= b
 		if bits != 0:
 			_mask[id] = bits
-	for d: Dictionary in [_aim_t, _weak_t, _flash]:
+	for d: Dictionary in [_aim_t, _scope_t, _weak_t, _flash]:
 		for id: int in d.keys():
 			if not seen.has(id):
 				d.erase(id)

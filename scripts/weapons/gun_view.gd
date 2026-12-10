@@ -42,6 +42,7 @@ func setup(g: Gun) -> void:
 		var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null
 		if m != null:
 			m.visible = false
+			m.stats = d.stats
 			add_child(m)
 			WeaponModel.mark_view(m)
 		_models.append(m)
@@ -62,7 +63,7 @@ func show_weapon(slot: int) -> void:
 		muzzle.position = _shown.muzzle().position
 
 
-## A shot just left: kick and flash (`big`: the shotgun and the rail kick harder and flash wider).
+## A shot just left: kick and flash (`big`: the shotgun, the rail and the sniper kick harder and flash wider).
 func shot(big: bool, kick_scale: float) -> void:
 	_kick = (0.2 if big else 0.09) * kick_scale
 	_flash_time = 0.07 if big else 0.045
@@ -115,6 +116,8 @@ func _process(delta: float) -> void:
 	var slide_off := Vector3(-0.06, -0.03, 0.0) if player.sliding else Vector3.ZERO
 	var sprint_off := Vector3(-0.08, -0.1, 0.05) if player.sprinting else Vector3.ZERO
 	var target := rest_position.lerp(aim_position, aim) + (bob + slide_off + sprint_off + Vector3(_sway.x, _sway.y + air_off - land, 0.0)) * steady + Vector3(0.0, 0.0, _kick * (1.0 - aim * 0.5) + dash_back) + Vector3(0.0, -0.12, 0.05) * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose + Vector3(0.05 * player.mantle.mantle_side, -0.22, 0.1) * mantle_pose
+	var hold: Array = _shown.hold_pose() if _shown != null else [Vector3.ZERO, Vector3.ZERO]   # (the sniper rolls over to work its bolt)
+	target += hold[0]
 	position = position.lerp(target, 1.0 - exp(-20.0 * delta))
 
 	# Kick pitches up, lags behind turns, tilts into strafes / slides / wall-runs
@@ -128,6 +131,6 @@ func _process(delta: float) -> void:
 		roll += -player.wallrun.wall_normal.dot(player.global_basis.x) * 0.2
 	roll += mantle_pose * 0.45 * player.mantle.mantle_side
 	_sprint_pose = lerpf(_sprint_pose, 1.0 if player.sprinting else 0.0, 1.0 - exp(-12.0 * delta))
-	rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6 - _swap_pose * 0.9 - mantle_pose * 0.5
-	rotation.y = lerpf(rotation.y, -_sway.x * 2.0, 1.0 - exp(-15.0 * delta))
-	rotation.z = lerpf(rotation.z, roll, 1.0 - exp(-10.0 * delta))
+	rotation.x = _kick * 2.5 + air_off * 1.5 - _sprint_pose * 0.35 - _reload_pose * 0.6 - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
+	rotation.y = lerpf(rotation.y, -_sway.x * 2.0 + hold[1].y, 1.0 - exp(-15.0 * delta))
+	rotation.z = lerpf(rotation.z, roll + hold[1].z, 1.0 - exp(-10.0 * delta))

@@ -1,20 +1,43 @@
 class_name Weapons
 extends RefCounted
 ## Every weapon you can carry, in ONE list (WeaponDef .tres files). The position in the list
-## is the weapon's slot: its number key (1, 2, 3...), its place on the HUD, the wheel and the
-## scroll order, and its number online (both games run the same build). Add new ones at the
-## END; never reorder (tests and saved things count on the slots).
+## is the weapon's slot: its number online and in saved things (both games run the same
+## build). Add new ones at the END; never reorder (tests and saved things count on the slots).
+## ORDER is how they line up for you: number keys (1, 2, 3...), the HUD list, the mouse
+## wheel. Keys stay put whatever you carry: a weapon you don't carry leaves its key unused.
 
 const LIST: Array[WeaponDef] = [
 	preload("res://resources/weapons/rifle_def.tres"),
 	preload("res://resources/weapons/shotgun_def.tres"),
-	preload("res://resources/weapons/rail_def.tres"),
+	preload("res://resources/weapons/rail_def.tres"),   # (in the freezer: off by default, Lab "Rail" turns it back on)
 	preload("res://resources/weapons/sword_def.tres"),
+	preload("res://resources/weapons/sniper_def.tres"),
 ]
+
+## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail. A weapon left out goes last.
+const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail"]
 
 
 static func count() -> int:
 	return LIST.size()
+
+
+## Every slot in key order (first = key 1).
+static func ordered() -> Array[int]:
+	var out: Array[int] = []
+	for id in ORDER:
+		var s := slot_of(id)
+		if s >= 0:
+			out.append(s)
+	for i in LIST.size():
+		if not out.has(i):
+			out.append(i)
+	return out
+
+
+## The number key of a slot (1 = the first in ORDER), 0 if none.
+static func key_of(slot: int) -> int:
+	return ordered().find(slot) + 1
 
 
 ## The weapon in a slot (null for a slot that doesn't exist).

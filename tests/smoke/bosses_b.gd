@@ -15,7 +15,7 @@ func _murmur_shape(boss, shape: StringName) -> void:
 	boss.force_attack(&"idle")
 
 
-## MURMUR: shapes (shell plates: rail cracks, parry breaks, others glance; swarm: pellets
+## MURMUR: shapes (shell plates: the sniper cracks, parry breaks, others glance; swarm: pellets
 ## shred shards, shards cost it health, thinning the flock drops the core OPEN; blade: guns
 ## glance off the front not the back, a cut on the flash counters it), it adapts to a
 ## favourite weapon and picks shapes away from it, every attack runs, phases drop the floor,
@@ -49,25 +49,26 @@ func _murmur_checks() -> void:
 	var front: Vector3 = core + Vector3(0, 0.6, 1).normalized() * 2.5 * boss.size   # on the upper front plate
 	var hp := func() -> float: return boss.health.health
 
-	# SHELL: a rifle bullet glances off a plate, a full rail shot breaks it, then the core is open there.
+	# SHELL: a rifle bullet glances off a plate, a sniper shot breaks it, then the core is open there.
+	var SNIPER: int = load("res://scripts/weapons/weapons.gd").slot_of(&"sniper")
 	await _hold_weapon(player, 0, boss)
 	var i: int = boss._plate_at(front)
 	var h0: float = hp.call()
-	var bullet: float = player.gun.stats_of(0).damage   # (the real numbers: a rifle bullet, a full rail charge)
-	var rail_shot: float = player.gun.stats_of(2).damage
+	var bullet: float = player.gun.stats_of(0).damage   # (the real numbers: a rifle bullet, a sniper shot)
+	var sniper_shot: float = player.gun.stats_of(SNIPER).damage
 	var glance = boss.take_hit(bullet, front)
 	var plate_after: float = boss._plate_hp[i]
 	_check("murmur shell: a bullet glances off a plate (a small share on the plate, nothing on the core)", glance.armored and is_equal_approx(plate_after, boss.plate_hp - bullet * boss.other_plate_mult) \
 		and hp.call() == h0, [glance.armored, plate_after, hp.call() - h0])
-	await _hold_weapon(player, 2, boss)
+	await _hold_weapon(player, SNIPER, boss)
 	var left0: int = boss.plates_left()
-	boss.take_hit(rail_shot, front)
+	boss.take_hit(sniper_shot, front)
 	var broke: bool = boss._plate_hp[i] <= 0.0 and boss.plates_left() == left0 - 1
 	var cost: float = h0 - hp.call()
 	await _hold_weapon(player, 0, boss)
 	var h1: float = hp.call()
 	var through = boss.take_hit(bullet, front)
-	_check("murmur shell: a full rail shot breaks a plate (it costs MURMUR plate_break_damage); there, bullets reach the core",
+	_check("murmur shell: a sniper shot breaks a plate (it costs MURMUR plate_break_damage); there, bullets reach the core",
 		broke and is_equal_approx(cost, boss.plate_break_damage) and not through.armored and is_equal_approx(h1 - hp.call(), bullet), [broke, cost, through.armored, h1 - hp.call()])
 	# A parried shard breaks the plate it hits outright.
 	var back: Vector3 = core + Vector3(0, -0.4, -1).normalized() * 2.5 * boss.size
@@ -76,10 +77,10 @@ func _murmur_checks() -> void:
 	_check("murmur shell: a parried shard breaks a plate outright", j != i and boss._plate_hp[j] <= 0.0, [i, j, boss._plate_hp[j]])
 	# Last plate gone: OPEN, then it changes shape.
 	boss.active = true
-	await _hold_weapon(player, 2, boss)
+	await _hold_weapon(player, SNIPER, boss)
 	for k in boss._plate_hp.size():
 		if boss._plate_hp[k] > 0.0:
-			boss.take_hit(player.gun.stats_of(2).damage, core + boss.global_basis * boss._plate_dirs[k] * 2.5 * boss.size)
+			boss.take_hit(player.gun.stats_of(SNIPER).damage, core + boss.global_basis * boss._plate_dirs[k] * 2.5 * boss.size)
 	var opened: bool = boss.stunned and boss.plates_left() == 0
 	var h2: float = hp.call()
 	boss.take_hit(100.0, core)

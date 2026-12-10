@@ -319,7 +319,8 @@ func hit(kind: String, at: Vector3, by := 0) -> void:
 	if _line_t >= line_every or tier > _tier or not _bark.visible:
 		_tier = tier
 		_line_t = 0.0
-		_say_from(["hit_" + kind, "hit_streak", "hit_meltdown"][tier], bark_time, true)
+		var own := "hit_" + kind if dialogue.get_cues().has("hit_" + kind) else "hit_bullet"   # (a weapon with no lines of its own: the bullet ones)
+		_say_from([own, "hit_streak", "hit_meltdown"][tier], bark_time, true)
 
 
 ## How a hit moves him (and the sound): the same on every screen.
@@ -332,7 +333,7 @@ func react(kind: String, at: Vector3) -> void:
 	match kind:
 		"shotgun":
 			push = 0.55
-		"rail":
+		"rail", "sniper":
 			_spin += TAU
 			push = 0.3
 		"punch":

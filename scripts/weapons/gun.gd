@@ -3,9 +3,10 @@ extends Node3D
 ## Hitscan gun driven by a WeaponStats resource: firing, the learnable recoil pattern,
 ## spread, reloads, swaps, tracers, casings and bullet holes. How it looks on screen (models,
 ## bob, sway, kick, flash) is its GunView (the "Model" child, `view`).
-## The weapons are the Weapons list (WeaponDef files): the rifle, a pump shotgun, a charge
-## rail and the sword (each gun's Lab section can take it out of your loadout). The number
-## keys (1 = the first slot...) or the mouse wheel swap; `stats` is always the one in your
+## The weapons are the Weapons list (WeaponDef files): the rifle, a pump shotgun, a bolt-action
+## sniper, the sword, and the charge rail (in the freezer: off unless its Lab section turns it
+## on). Each gun's Lab section can take it out of your loadout. The number keys (Weapons.ORDER:
+## 1 sword, 2 rifle, 3 shotgun, 4 sniper) or the mouse wheel swap; `stats` is always the one in your
 ## hands, so everything that reads gun.stats (HUD, aim, recoil) follows the swap. A blade (the
 ## sword) is worked by the Sword node while this stands down.
 
@@ -23,6 +24,12 @@ signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloa
 signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
 signal charge_ended            ## rail: fired, or the charge was dropped
+signal bolt_pulled             ## a bolt-action gun: the bolt just came back (the casing flies)
+
+## A bolt-action gun's cycle, as shares of the time between shots: the bolt comes back here
+## (the casing flies), and it's locked again (scoped back in, if you hold aim) by BOLT_DONE.
+const BOLT_PULL := 0.36
+const BOLT_DONE := 0.68
 
 @export var stats: WeaponStats
 @export var player: Player
@@ -55,6 +62,7 @@ var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on 
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
 var _move_add := 0.0
 var _air_add := 0.0
+var _bolt_t := -1.0              ## seconds since a bolt-action shot (-1: the bolt is home)
 
 @onready var view: GunView = $Model   ## how it looks on screen (models, bob, sway, kick, flash)
 
@@ -121,17 +129,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The number key for a slot: 1 = the first, 2 = the second... (-1: not a weapon key).
 static func slot_for_key(keycode: Key) -> int:
-	var slot := int(keycode) - int(KEY_1)
-	return slot if slot >= 0 and slot < mini(Weapons.count(), 9) else -1
+	var n := int(keycode) - int(KEY_1)
+	var order := Weapons.ordered()
+	return order[n] if n >= 0 and n < mini(order.size(), 9) else -1
 
 
-## The slots you carry right now, in order (each gun's own `in_loadout`, a blade's Sword
-## on/off). The Sword's "sword only" leaves just the blades.
+## The slots you carry right now, in key order (Weapons.ORDER; each gun's own `in_loadout`, a
+## blade's Sword on/off). The Sword's "sword only" leaves just the blades.
 func loadout() -> Array[int]:
 	var sw: Sword = player.sword if player != null else null
 	var blades_only: bool = sw != null and sw.enabled and sw.sword_only
 	var out: Array[int] = []
-	for i in Weapons.count():
+	for i in Weapons.ordered():
 		var d := Weapons.def(i)
 		if blades_only and not d.is_blade():
 			continue
@@ -210,6 +219,7 @@ func _set_weapon(w: int) -> void:
 	stats = stats_of(w)
 	ammo = _ammo_of[w]
 	_cancel_charge()
+	_bolt_t = -1.0   # (its cooldown carries on in the holster; the bolt is home when it comes back)
 	reloading = false
 	reload_progress = 0.0
 	_shot_index = 0
@@ -259,6 +269,7 @@ func _physics_process(delta: float) -> void:
 		_cool_of[i] -= delta
 	_fire_buffer_t -= delta
 	_since_shot += delta
+	_tick_bolt(delta)
 	perfect_buff = maxf(perfect_buff - delta, 0.0)
 	if _since_shot > stats.pattern_reset_time:
 		_shot_index = 0
@@ -340,6 +351,34 @@ func _cancel_charge() -> void:
 	charge = 0.0
 
 
+## A bolt-action gun works its bolt after each shot: the casing flies as the bolt comes back.
+func _tick_bolt(delta: float) -> void:
+	if _bolt_t < 0.0:
+		return
+	var before := bolt_progress()
+	_bolt_t += delta
+	var now := bolt_progress()
+	if before < BOLT_PULL and now >= BOLT_PULL:
+		Fx.casing(view.eject_port.global_position, player.camera.global_basis, player.velocity)
+		player.camera.add_trauma(0.08)
+		bolt_pulled.emit()
+	if now >= 1.0:
+		_bolt_t = -1.0
+
+
+## How far the bolt is through its cycle (0 = just fired, 1 = home); -1 when it's home.
+func bolt_progress() -> float:
+	if _bolt_t < 0.0 or stats == null:
+		return -1.0
+	return clampf(_bolt_t * maxf(stats.fire_rate, 0.05), 0.0, 1.0)
+
+
+## Working the bolt has you out of the scope (stats.bolt_unscopes) until it's locked again.
+func bolt_unscoped() -> bool:
+	var k := bolt_progress()
+	return stats != null and stats.bolt_action and stats.bolt_unscopes and k >= 0.0 and k < BOLT_DONE
+
+
 ## How much of the full shot this one is: 1 on normal guns, the charge on charge guns.
 func shot_power() -> float:
 	return lerpf(stats.charge_min, 1.0, charge) if stats.charge_time > 0.0 else 1.0
@@ -399,7 +438,7 @@ func _finish_reload(perfect: bool) -> void:
 
 func _process(delta: float) -> void:
 	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
-	var want_aim := stats != null and stats.ads_enabled and Input.is_action_pressed("aim") and not player.sprinting and not reloading
+	var want_aim := stats != null and stats.ads_enabled and Input.is_action_pressed("aim") and not player.sprinting and not reloading and not bolt_unscoped()
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 
 
@@ -432,7 +471,10 @@ func shoot() -> void:
 		if pellets > 1:   # a round cone, evenly filled (a square one reads wrong on walls)
 			off = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
 		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted, pierce)
-	Fx.casing(view.eject_port.global_position, b, player.velocity)
+	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
+		_bolt_t = 0.0
+	else:
+		Fx.casing(view.eject_port.global_position, b, player.velocity)
 
 	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
 	var climb := stats.recoil_climb if i < stats.recoil_climb_shots else stats.recoil_climb * stats.recoil_late_climb_scale
@@ -441,9 +483,9 @@ func shoot() -> void:
 	cam.add_recoil(climb, wiggle)
 	cam.add_trauma(stats.shake_per_shot)
 
-	var big := stats.pellets > 1 or stats.charge_time > 0.0   # shotgun and rail kick harder and flash wider
-	view.shot(big, lerpf(0.5, 1.0, charge) if stats.charge_time > 0.0 else 1.0)
-	if full:
+	var big := stats.pellets > 1 or stats.charge_time > 0.0 or stats.bolt_action   # shotgun, rail and sniper kick harder and flash wider
+	view.shot(big, lerpf(0.5, 1.0, charge) if stats.charge_time > 0.0 else (1.4 if stats.bolt_action else 1.0))
+	if full or stats.bolt_action:
 		player.camera.punch_fov(2.0)
 	if stats.close_hitstop > 0.0 and _close_hits >= stats.close_hitstop_pellets:   # point blank: the meaty one
 		Fx.hitstop(stats.close_hitstop)
@@ -513,6 +555,8 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 		Combat.head_mult = stats.head_mult
 		var result := Combat.strike(collider, &"hit", d, end_point)
 		Combat.head_mult = 1.0
+		if result != null and result.crit and stats.crit_hitstop > 0.0:   # (a head hit lands hard)
+			Fx.hitstop(stats.crit_hitstop)
 		Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 		hit_confirmed.emit(result)
 		hit_target = true
@@ -527,7 +571,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 	if look.beam_by_charge:   # the rail: a thick beam in its colour, fading slower
 		Fx.tracer(view.muzzle.global_position, end_point, look.shot_color, 1.0 + charge * 3.0, 0.25)
 	else:   # a perfect reload's boosted shots glow orange
-		Fx.tracer(view.muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else look.shot_color)
+		Fx.tracer(view.muzzle.global_position, end_point, Color(1.0, 0.55, 0.15) if boosted else look.shot_color, look.tracer_width, look.tracer_time)
 
 
 ## Damage multiplier at this distance (1 = full).
@@ -544,10 +588,14 @@ func current_spread(i := -1) -> float:
 	if i < 0:
 		i = _shot_index if _since_shot <= stats.pattern_reset_time else 0
 	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(maxi(stats.spread_ramp_shots, 1)), 0.0, 1.0))
-	spread = spread * _stance_mult + _move_add + _air_add
+	spread *= _stance_mult
+	var moving := _move_add + _air_add
 	if stats.charge_time > 0.0:   # charging steadies the shot
-		spread *= lerpf(1.0, stats.charge_spread_mult, charge)
-	return spread * lerpf(1.0, stats.ads_spread_mult, aim_amount)
+		var steady := lerpf(1.0, stats.charge_spread_mult, charge)
+		spread *= steady
+		moving *= steady
+	var ads := lerpf(1.0, stats.ads_spread_mult, aim_amount)
+	return spread * ads + moving * lerpf(ads, 1.0, stats.ads_keeps_move)   # (a sniper: aiming won't save a shot on the run)
 
 
 ## Where your stance pulls the spread to right now: [multiplier, moving extra, airborne extra].

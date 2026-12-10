@@ -56,6 +56,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var ads_recoil_mult := 0.7   ## recoil while aiming (0.7 = 30% less)
 @export var ads_move_mult := 0.6        ## how fast you move while aiming (0.6 = 60% of normal)
 @export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
+@export_range(0.0, 1.0, 0.05) var ads_keeps_move := 0.0   ## how much of the running and jumping inaccuracy aiming does NOT take away. 0: aiming steadies everything; 1: aiming still won't make a shot on the run or in the air land (a sniper: stop to shoot)
 
 @export_group("Magazine")
 @export var magazine_enabled := true    ## the gun has a magazine and needs reloading (off: infinite ammo)
@@ -83,6 +84,13 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var charge_spread_mult := 0.15  ## accuracy at full charge (0.15 = 85% tighter; charging steadies your aim)
 @export var pierce := 0                 ## a fully charged shot goes through this many targets (walls still stop it)
 @export var ads_scope := false          ## when fully aimed, the gun hides and a scope frames the view
+
+@export_group("Bolt Action")
+## After each shot you work the bolt (the time between shots, `fire_rate`): the casing flies
+## out as the bolt comes back. Off: the gun cycles by itself and the casing flies at once.
+@export var bolt_action := false
+@export var bolt_unscopes := true       ## working the bolt takes you out of the scope; still holding aim brings you back in as it closes. Off: you stay scoped
+@export var crit_hitstop := 0.0         ## a head hit freezes the game this many seconds, to make it land hard (0 = off)
 
 @export_group("Point Blank")
 @export var close_range := 0.0          ## pellets that land within this many metres do extra damage (0 = off)

@@ -26,6 +26,8 @@ enum Kind { GUN, BLADE }
 
 @export_group("Shots")
 @export var shot_color := Color(1.0, 0.92, 0.45)   ## its tracers
+@export var tracer_width := 1.0           ## how thick its tracers are (1 = the rifle's)
+@export var tracer_time := 0.07           ## seconds its tracers hang in the air
 @export var beam_by_charge := false       ## the tracer thickens with the charge (the rail)
 @export var shot_sounds := PackedStringArray(["shot"])   ## played on each shot, in order
 @export var sound_by_charge := false      ## the first sound is louder and lower with more charge (the rail)
@@ -57,4 +59,5 @@ func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if "friend" in m:   # (the rail: its coils burn while they charge, not by your charge)
 		m.set("friend", true)
+	m.stats = stats
 	return m

@@ -302,18 +302,16 @@ func _draw() -> void:
 		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, _dodge))
 		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, _dodge))
 
-	# Scope (rail fully aimed): dark all round a round window, thin lines to the centre.
-	if player != null and player.gun != null and player.gun.stats != null and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95:
-		var r := size.y * 0.44
-		var w := size.length()
-		draw_arc(c, r + w * 0.5, 0.0, TAU, 96, Color(0.03, 0.02, 0.08, 0.96), w)
-		draw_arc(c, r, 0.0, TAU, 96, Color(0.3, 0.9, 1.0, 0.8), 3.0)
-		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-			draw_line(c + d * 14.0, c + d * r, Color(0.05, 0.03, 0.12, 0.7), 1.5)
+	# Scope (a scoped gun fully aimed): dark all round a round window, the lens darkening at
+	# its edge, a duplex reticle (thick outside, thin near the middle) with range ticks and a
+	# red dot. While your shot can't land true (moving, in the air) a ring shows how far off.
+	var scoped: bool = player != null and player.gun != null and player.gun.stats != null and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95
+	if scoped:
+		_draw_scope(c)
 
 	# Crosshair: each weapon's own style, sized from its live spread (stance, spray, aim),
 	# so it grows when you run or jump and tightens when you stop, crouch or aim.
-	if crosshair and not (player != null and player.crawling):   # (crawling, down: nothing to aim)
+	if crosshair and not scoped and not (player != null and player.crawling):   # (crawling, down: nothing to aim; scoped: the reticle is the crosshair)
 		var style := crosshair_style()
 		var cone := spread_radius()
 		if style == 1:   # circle: the cone itself, every pellet lands inside
@@ -338,6 +336,11 @@ func _draw() -> void:
 				var cyan := Color(0.3, 0.95, 1.0)
 				draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
 				draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
+			var bolt := g.bolt_progress()
+			if bolt >= 0.0:   # working the bolt: a thin arc fills clockwise; gone = ready to fire
+				var br := 9.0
+				draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
+				draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
 			var gap := maxf(2.0, cone) if style == 0 else 5.0
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
@@ -535,7 +538,7 @@ func _draw_ammo(outline: Color) -> void:
 		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))
 
 
-## "1 rifle   2 shotgun   3 rail   4 sword" (the Weapons list) along the bottom right, the one in your hands lit up.
+## "1 sword   2 rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys: Weapons.ORDER) along the bottom right, the one in your hands lit up.
 func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 	var gun := player.gun
 	var owned: Array[int] = gun.loadout()
@@ -544,7 +547,7 @@ func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 	var x := right
 	owned.reverse()
 	for i in owned:
-		var label := "%d %s" % [i + 1, Weapons.title_of(i)]
+		var label := "%d %s" % [Weapons.key_of(i), Weapons.title_of(i)]
 		x -= font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
 		draw_string_outline(font, Vector2(x, size.y - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, outline)
@@ -835,6 +838,33 @@ func crosshair_style() -> int:
 	if not weapon_crosshairs or player == null or player.gun == null or player.gun.stats == null:
 		return -1
 	return player.gun.stats.crosshair
+
+
+## The scope's view (see where it's called).
+func _draw_scope(c: Vector2) -> void:
+	var r := size.y * 0.44
+	var w := size.length()
+	draw_arc(c, r + w * 0.5, 0.0, TAU, 96, Color(0.02, 0.02, 0.04, 0.97), w)
+	for i in 14:   # the lens darkens toward its rim
+		var t := float(i) / 14.0
+		draw_arc(c, r - 2.0 - t * 28.0, 0.0, TAU, 128, Color(0.02, 0.02, 0.04, 0.16 * (1.0 - t) * (1.0 - t)), 2.6)
+	draw_arc(c, r, 0.0, TAU, 128, Color(0.0, 0.0, 0.0, 0.9), 4.0)
+	draw_arc(c, r - 2.5, 0.0, TAU, 128, Color(1.0, 0.9, 0.8, 0.18), 1.0)
+	var ink := Color(0.03, 0.03, 0.05, 0.92)
+	var gap := 7.0
+	var thin := r * 0.34   # thin wires from the gap to here, then thick posts to the rim
+	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		draw_line(c + d * gap, c + d * thin, ink, 1.2)
+		draw_line(c + d * thin, c + d * (r - 2.0), ink, 5.0 if d != Vector2.UP else 3.0)
+		for k in range(1, 5):   # range ticks on the thin wires
+			var at := c + d * (gap + (thin - gap) * k / 5.0)
+			var side := Vector2(-d.y, d.x) * (5.0 if k % 2 == 0 else 3.0)
+			draw_line(at - side, at + side, ink, 1.0)
+	draw_circle(c, 2.6, Color(0, 0, 0, 0.8))
+	draw_circle(c, 1.7, Color(1.0, 0.22, 0.25))
+	var cone := spread_radius()
+	if cone > 4.0:   # moving or in the air: your shot won't land true; this is how far off it can go
+		draw_arc(c, minf(cone, r - 4.0), 0.0, TAU, 64, Color(1.0, 0.35, 0.3, 0.55), 1.5)
 
 
 ## Pixels from the centre to the edge of the live spread: every bullet lands inside.
