@@ -672,11 +672,11 @@ func _net_down_checks() -> void:
 	await _down_feed(net, pal, 60)
 	Input.action_release("move_forward")
 	var crawled_m: float = Vector2(player.global_position.x - crawl_from.x, player.global_position.z - crawl_from.z).length()
-	var crawled: bool = net.down.down and crawled_m > 0.4 and crawled_m < player.crawl_speed * 1.2 and player.head.position.y < player.eye_slide
+	var crawled: bool = net.down.down and crawled_m > 0.4 and crawled_m < player.crawl_speed * 1.2 and player.head.position.y < player.eye_slide and not player.gun.view.visible
 	# They stand by you for a few seconds: back up, with some health.
 	pal[0] = player.global_position + Vector3(1.2, 0, 0)
 	await _down_feed(net, pal, 230)
-	var back: bool = not net.down.down and not player.crawling and player.gun.process_mode == Node.PROCESS_MODE_INHERIT \
+	var back: bool = not net.down.down and not player.crawling and player.gun.process_mode == Node.PROCESS_MODE_INHERIT and player.gun.view.visible \
 		and is_equal_approx(player.health, player.max_health * 0.4) and net.down.revives >= 1
 	# Now they're down, next to you: your screen shows you bringing them back.
 	pal[1] = 16
@@ -692,7 +692,7 @@ func _net_down_checks() -> void:
 	var down_again: bool = net.down.down and run.state == run.State.FIGHT
 	pal[1] = 16
 	await _down_feed(net, pal, 40)
-	var lost: bool = run.state == run.State.LOST and net.down.lost_together >= 1
+	var lost: bool = run.state == run.State.LOST and net.down.lost_together >= 1 and not player.crawling and player.process_mode == Node.PROCESS_MODE_DISABLED   # (lost: no more crawling)
 	# Win while down: you won too, and you're up.
 	pal[1] = 0
 	run.start_fight()

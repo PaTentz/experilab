@@ -82,6 +82,7 @@ func get_up(p: Player, share := BACK_HEALTH) -> void:
 	if p == null or not is_instance_valid(p):
 		return
 	p.crawling = false
+	p.process_mode = Node.PROCESS_MODE_INHERIT   # (frozen by a lost fight: back on)
 	p.health = maxf(p.health, p.max_health * share)
 	p.respawned.emit()   # (back in it: the music comes back up)
 	var was := p.invulnerable
@@ -99,7 +100,7 @@ func tick() -> void:
 	var delta := get_process_delta_time()
 	var p := Players.local()
 	if not Net.fights.in_fight() or p == null:
-		if down and p != null and is_instance_valid(p) and p.crawling:
+		if down and p != null and is_instance_valid(p) and (p.crawling or p.process_mode == Node.PROCESS_MODE_DISABLED):
 			get_up(p, 1.0)   # out of the fight (it ended, you left): you're whole again
 		down = false
 		helping.clear()

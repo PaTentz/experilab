@@ -235,6 +235,11 @@ func _sync_hands() -> void:
 	for part: Node in [gun, melee, grapple, sword, interactor, items]:
 		if part != null:
 			part.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
+	if crawling:   # (hands on the ground: no gun or blade in view; each shows itself again when you're up)
+		if gun != null and gun.view != null:
+			gun.view.visible = false
+		if sword != null and sword.get("_pivot") != null:
+			sword._pivot.visible = false
 
 
 func _physics_process(delta: float) -> void:

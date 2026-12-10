@@ -44,6 +44,7 @@ const TOWER := Vector3(0, 0, -72)         ## the water tower in the north street
 const TOWER_TOP := 6.5
 const PARK_GATE := Rect2(-10, 88, 20, 1)   ## the arch in the south wall, behind the spawn: through it, the leprechaun park
 const PARK_GATE_H := 9.0
+const PARK_WALL_H := 12.0   ## the south wall over the park is only this tall (the arch and a lintel): from up high in the city you can drop over it into the park
 ## The arcade (x, z, width, depth), by the spawn, its doorway on the street (east). Room inside
 ## for more machines along its north and south walls.
 const ARCADE := Rect2(-22, 66, 9, 12)   # (its back wall against the canyon tower)
@@ -95,7 +96,12 @@ func _build() -> void:
 	_ground()
 	for w: Array in [[-91, -89, 91, -88], [-91, -88, -90, 88], [90, -88, 91, 88]]:
 		block(w[0], 0, w[1], w[2], 70, w[3], WALL)   # outer walls: taller than anything to climb
-	wall_x(88, 89, -91, 91, 70, [[PARK_GATE.position.x, PARK_GATE.end.x, PARK_GATE_H]])   # the south wall, with the arch to the park
+	# The south wall: full height either side of the park, low over it (with the arch), so you
+	# can drop in from above; the park's own unseen walls close its other sides to the sky.
+	var px := ParkGrounds.AREA.end.x + 1.0
+	wall_x(88, 89, -91, -px, 70)
+	wall_x(88, 89, -px, px, PARK_WALL_H, [[PARK_GATE.position.x, PARK_GATE.end.x, PARK_GATE_H]])
+	wall_x(88, 89, px, 91, 70)
 	_park()
 	_bridges()
 	_northeast()

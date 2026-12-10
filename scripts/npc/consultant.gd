@@ -68,7 +68,7 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var idle_acts := true          ## when nobody's talking to him he does things: flexes in a mirror, push-ups, a call on a banana, shadow-boxing, a nap
 @export var idle_gap := 5.0            ## seconds of standing around between two of them (a bit random)
 @export var idle_time := 16.0          ## how long each one goes on, in seconds (a bit random)
-@export var mutter_every := 4.5        ## while at it, a line to himself this often, in seconds
+@export var mutter_every := 6.0        ## while at it, a line to himself this often, in seconds (each stays up long enough to read: Speech)
 @export var mutter_range := 5.0       ## ...shown only when you're within this many metres
 @export var catch_range := 3.5         ## walk this close (metres) and you catch him at it: he stops and covers for himself. Less = you can stand and watch (and read his lines) longer before he notices
 @export var do_mirror := true          ## flexing in a hand mirror (kisses his bicep)

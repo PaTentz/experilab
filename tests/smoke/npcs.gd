@@ -68,11 +68,25 @@ func _park_checks() -> void:
 	var through := PhysicsRayQueryParameters3D.create(Vector3(0, 1.5, 86), Vector3(0, 1.5, 92))
 	through.exclude = [player.get_rid()]
 	var wall := PhysicsRayQueryParameters3D.create(Vector3(40, 1.5, 86), Vector3(40, 1.5, 92))
-	var roof := PhysicsRayQueryParameters3D.create(Vector3(0, 12, 86), Vector3(0, 12, 92))
+	var roof := PhysicsRayQueryParameters3D.create(Vector3(0, 11, 86), Vector3(0, 11, 92))
 	var over := PhysicsRayQueryParameters3D.create(Vector3(0, 30, 160), Vector3(0, 30, 164))   # the unseen wall above the back hedge
+	var side_high := PhysicsRayQueryParameters3D.create(Vector3(-34, 30, 120), Vector3(-39, 30, 120))   # the unseen wall above a side hedge
+	var beside_high := PhysicsRayQueryParameters3D.create(Vector3(40, 30, 86), Vector3(40, 30, 92))   # the city wall past the park, up high
 	_check("park: the arch is open, the city wall stands either side and above it, the park is walled in to the sky",
 		space.intersect_ray(through).is_empty() and not space.intersect_ray(wall).is_empty() and not space.intersect_ray(roof).is_empty() \
-		and not space.intersect_ray(over).is_empty())
+		and not space.intersect_ray(over).is_empty() and not space.intersect_ray(side_high).is_empty() and not space.intersect_ray(beside_high).is_empty())
+	# From up high in the city you can drop over the (low) wall into the park.
+	player.velocity = Vector3.ZERO
+	_put(player, Vector3(20, 40, 80))
+	var dropped_in := false
+	for i in 300:
+		player.velocity.z = 8.0   # (drifting south as you fall, as you'd steer)
+		await physics_frame
+		if player.is_on_floor():
+			dropped_in = load("res://scripts/levels/park/park_grounds.gd").inside(player.global_position)
+			break
+	player.velocity = Vector3.ZERO
+	_check("park: falling from high in the city over the south wall lands you in the park", dropped_in, player.global_position)
 	var leps: Array = park.leps
 	var looks := {}
 	var tall := 0.0

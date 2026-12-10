@@ -313,7 +313,7 @@ func _draw() -> void:
 
 	# Crosshair: each weapon's own style, sized from its live spread (stance, spray, aim),
 	# so it grows when you run or jump and tightens when you stop, crouch or aim.
-	if crosshair:
+	if crosshair and not (player != null and player.crawling):   # (crawling, down: nothing to aim)
 		var style := crosshair_style()
 		var cone := spread_radius()
 		if style == 1:   # circle: the cone itself, every pellet lands inside

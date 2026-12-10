@@ -215,6 +215,7 @@ func _lose() -> void:
 		Net.fights_lost += 1
 	if boss != null:
 		boss.active = false
+	player.crawling = false   # (no more crawling: it's over)
 	player.process_mode = Node.PROCESS_MODE_DISABLED   # down, frozen where they fell
 	_end(State.LOST)
 	if boss != null:
