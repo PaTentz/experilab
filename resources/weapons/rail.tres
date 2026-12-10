@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
+handling_weight = 1.3
 in_loadout = false
 damage = 60.0
 head_mult = 2.0

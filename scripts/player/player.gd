@@ -203,21 +203,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens := mouse_sensitivity * look_scale() * sensitivity_scale
 		turn(rel.x * sens, rel.y * sens * (-1.0 if invert_y != invert_y_setting else 1.0), false)
 		camera.add_look_delta(rel.x)
-		gun.view.add_sway(rel)
 	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 
 
-## Turn the view: dx + = right, dy + = down (radians). The mouse passes its own sway;
-## anything else (the controller stick, aim assist) gets the camera and gun sway from here.
+## Turn the view: dx + = right, dy + = down (radians). The mouse passes its own camera sway;
+## anything else (the controller stick, aim assist) gets it from here. (The weapons read the turn itself.)
 func turn(dx: float, dy: float, sway := true) -> void:
 	rotate_y(-dx)
 	head.rotation.x = clampf(head.rotation.x - dy, deg_to_rad(-89.0), deg_to_rad(89.0))
 	if sway:
 		var px := Vector2(dx, dy) / maxf(mouse_sensitivity, 0.0001)   # as if the mouse had moved this far
 		camera.add_look_delta(px.x)
-		gun.view.add_sway(px)
 
 
 ## Mouse turn multiplier while aiming. Zoom-matched: the picture moves across the screen

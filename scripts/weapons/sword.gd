@@ -178,14 +178,18 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var quick_cut := true   ## the slash hits the instant you click, with no pull-back (about 2 frames instead of about 6)
 
 @export_group("Sway")
-## The blade lives in your motion: it lags behind your look, leans and drifts with your speed,
-## drops behind on a jump and floats up as you fall, springing back with a little overshoot.
+## The blade lives in your motion (the same HeldMotion every gun uses): it lags behind your look,
+## leans and drifts with your speed, steps with you, breathes when still, drops behind on a jump,
+## floats up as you fall, jolts on landings, dashes, hits and the hook, springing back.
 @export var sway := true   ## the blade moves with you: it lags behind when you turn, leans when you run, drops when you jump, and springs back into place
 @export_range(0.0, 3.0) var look_lag := 1.0      ## how far the blade trails behind when you turn the view
 @export_range(0.0, 3.0) var move_lean := 1.0     ## how much running, strafing, dashing and jumping move the blade
 @export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the blade springs back into place (lower = looser and floatier)
 @export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the blade overshoots before settling (0 = no overshoot)
 @export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp)
+@export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
+@export_range(0.0, 3.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
+@export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
 
 const STEP_NAMES := ["right", "left", "overhead"]
 
@@ -230,7 +234,6 @@ var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
 var _pose_xf := Transform3D()
-var _bob_t := 0.0
 var _from_hand := Vector3.ZERO  ## where the blade was when this slash began (a chained cut starts there)
 var _from_dir := Vector3.UP
 var _end_hand := Vector3.ZERO   ## where the last cut finished (the recovery arcs back from there)
@@ -261,10 +264,8 @@ var _glint := 0.0
 var _glint_check := 0.0
 var _in_reach := false
 var _sway_p := Vector3.ZERO       ## sway: offset of the blade (camera space, metres)...
-var _sway_pv := Vector3.ZERO
 var _sway_r := Vector3.ZERO       ## ...and its turn round the hand (radians: pitch, yaw, roll)
-var _sway_rv := Vector3.ZERO
-var _sway_look := Vector2.INF     ## last frame's yaw / pitch
+var _motion := HeldMotion.new()   ## the shared motion (the guns have their own copy)
 
 
 func _ready() -> void:
@@ -273,6 +274,7 @@ func _ready() -> void:
 	set_process(player != null)
 	if player != null:
 		player.slammed.connect(_on_slammed)
+		_motion.attach(player)
 
 
 # ---------------------------------------------------------------- state
@@ -1315,42 +1317,26 @@ func _cut_k() -> float:
 	return 1.0 - pow(1.0 - k, 2.2)
 
 
-## Where the sway wants the blade this frame (camera space): [offset, turn].
-## look_rate: rad/s (x = yaw, + turning left; y = pitch, + looking up). vel: your velocity in camera space.
+## Where the sway wants the blade this frame (camera space): [offset, turn] (HeldMotion's,
+## with the sword's knobs). look_rate: rad/s (x = yaw, + turning left; y = pitch, + looking up).
+## vel: your velocity in camera space.
 func sway_target(look_rate: Vector2, vel: Vector3) -> Array:
-	var lr := look_rate.clamp(Vector2(-12.0, -12.0), Vector2(12.0, 12.0)) * look_lag
-	var fwd := maxf(-vel.z, 0.0)
-	# The offset: trails the look; drifts against a strafe, drops behind a jump, floats up in a
-	# fall, and is pulled back and down by running forward (more at dash speed).
-	var p := Vector3(lr.x * 0.006, -lr.y * 0.006, 0.0) \
-		+ Vector3(-vel.x * 0.0025, -vel.y * 0.004 - fwd * 0.0012, fwd * 0.0025) * move_lean
-	# The turn: the tip trails the look (yaw / pitch), and the blade rolls into a strafe.
-	var r := Vector3(-lr.y * 0.03, -lr.x * 0.035, -vel.x * 0.012 * move_lean)
-	return [p.clamp(Vector3(-0.08, -0.08, -0.04), Vector3(0.08, 0.08, 0.09)), r.clamp(Vector3(-0.3, -0.3, -0.3), Vector3(0.3, 0.3, 0.3))]
+	return HeldMotion.sway_target(look_rate, vel, look_lag, move_lean)
 
 
-## Spring the blade toward its sway target (a little overshoot as it settles).
+## The shared motion with the sword's knobs (the blade's own weight: medium).
 func _tick_sway(delta: float) -> void:
-	var look := Vector2(player.rotation.y, player.head.rotation.x)
-	var rate := Vector2.ZERO
-	if _sway_look != Vector2.INF and delta > 0.0:
-		rate = Vector2(angle_difference(_sway_look.x, look.x), look.y - _sway_look.y) / delta
-	_sway_look = look
-	if not sway or delta <= 0.0:
-		_sway_p = Vector3.ZERO
-		_sway_r = Vector3.ZERO
-		_sway_pv = Vector3.ZERO
-		_sway_rv = Vector3.ZERO
-		return
-	var vel: Vector3 = player.camera.global_basis.inverse() * player.velocity
-	var want := sway_target(rate, vel)
-	var k := sway_spring
-	var damp := 2.0 * k * (1.0 - 0.6 * sway_bounce)
-	var dt := minf(delta, 0.05)
-	_sway_pv += ((want[0] - _sway_p) * k * k - _sway_pv * damp) * dt
-	_sway_p += _sway_pv * dt
-	_sway_rv += ((want[1] - _sway_r) * k * k - _sway_rv * damp) * dt
-	_sway_r += _sway_rv * dt
+	_motion.enabled = sway
+	_motion.look_lag = look_lag
+	_motion.move_lean = move_lean
+	_motion.spring = sway_spring
+	_motion.bounce = sway_bounce
+	_motion.steps = step_bob
+	_motion.breathing = breathing
+	_motion.jolts = jolts
+	_motion.tick(delta)
+	_sway_p = _motion.offset
+	_sway_r = _motion.turn
 
 
 ## Where the wind-up ends (the cut starts there): snap pulls back past the start.
@@ -1487,11 +1473,9 @@ func _process(delta: float) -> void:
 		_hit_kick = Vector3.ZERO
 		_glint = 0.0
 		_act_t = -1.0
-		_sway_look = Vector2.INF
+		_motion.reset()
 		_sway_p = Vector3.ZERO
 		_sway_r = Vector3.ZERO
-		_sway_pv = Vector3.ZERO
-		_sway_rv = Vector3.ZERO
 		if player != null and player.camera != null:
 			player.camera.melee_view = Vector3.ZERO
 			player.camera.melee_dip = 0.0
@@ -1594,16 +1578,13 @@ func _process(delta: float) -> void:
 	var dip_want := body_dip * (1.0 + 0.5 * _swing_heat) if swinging() and not _hold_draw and _swing_t <= _hit_e() + 0.05 else 0.0
 	_dip = lerpf(_dip, dip_want, 1.0 - exp(-(28.0 if dip_want > _dip else 7.0) * delta))
 	player.camera.melee_dip = _dip
-	# Bob with your steps, drop away during a weapon swap.
-	if player.is_on_floor():
-		_bob_t += delta * hs * 1.1
-	var bob := Vector3(sin(_bob_t) * 0.01, -absf(cos(_bob_t)) * 0.012, 0.0) * clampf(hs / player.run_speed, 0.0, 1.5)
+	# The shared motion (look, steps, breathing, jolts); drop away during a weapon swap.
 	_tick_sway(delta)
 	if sway:
 		var m := sway_in_cut if snappy else 1.0
 		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
 		xf.origin += _sway_p * m
-	xf.origin += bob + Vector3(0.0, -0.45, 0.1) * g._swap_pose + Vector3(0.0, -player.camera.land_dip * 0.3, 0.0)
+	xf.origin += Vector3(0.0, -0.45, 0.1) * g._swap_pose
 	var k_follow := 1.0 - exp(-((130.0 if swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_pivot.transform = _pose_xf

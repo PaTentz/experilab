@@ -590,6 +590,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	var run: Array = sw.sway_target(Vector2.ZERO, Vector3(0, 0, -20.0))
 	var still: Array = sw.sway_target(Vector2.ZERO, Vector3.ZERO)
 	_check("sway: trails the look, drops on a jump, pulled back by speed, still at rest", turn[0].x > 0.01 and turn[1].y < -0.05 and jump[0].y < -0.02 and run[0].z > 0.03 and still[0] == Vector3.ZERO and still[1] == Vector3.ZERO, [turn, jump, run])
+	_held_motion_checks(player)
 	# Trailing hold: the fist leads; the blade starts streaming back behind you and has whipped
 	# round to point ahead by the time it crosses the crosshair. Raised: no lag.
 	var t_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
@@ -1212,3 +1213,78 @@ func _until_bolt_home(gun) -> void:
 		if gun.bolt_progress() < 0.0 and gun._cooldown <= 0.0:
 			return
 		await physics_frame
+
+
+## The shared motion every weapon in your hands uses (HeldMotion): a heavier weapon trails a turn
+## wider and settles later; a big fall dips it more than a hop; a hit from the left knocks it
+## right; standing still it breathes (a small drift, never frozen, never big). Each gun has its
+## own weight (sniper > shotgun > rifle) and its own sprint carry.
+func _held_motion_checks(player) -> void:
+	var HM = load("res://scripts/weapons/held_motion.gd")
+	var make := func(w: float):
+		var m = HM.new()
+		m.player = player
+		m.weight = w
+		m.breathing = 0.0
+		m.steps = 0.0
+		return m
+	var vel_was: Vector3 = player.velocity
+	var yaw_was: float = player.rotation.y
+	player.velocity = Vector3.ZERO
+	var light = make.call(1.0)
+	var heavy = make.call(1.6)
+	var dt := 1.0 / 60.0
+	for i in 20:   # turn left at 3 rad/s for a third of a second
+		player.rotation.y += 3.0 * dt
+		light.tick(dt)
+		heavy.tick(dt)
+	var wider: bool = heavy.offset.x > light.offset.x and light.offset.x > 0.005
+	var settled := [-1, -1]
+	for i in 120:   # stop: how long each takes to settle
+		light.tick(dt)
+		heavy.tick(dt)
+		if settled[0] < 0 and light.offset.length() < 0.0015 and light._pv.length() < 0.01:
+			settled[0] = i
+		if settled[1] < 0 and heavy.offset.length() < 0.0015 and heavy._pv.length() < 0.01:
+			settled[1] = i
+	var later: bool = settled[0] >= 0 and settled[1] > settled[0]
+	var hop = make.call(1.0)
+	var fall = make.call(1.0)
+	hop.tick(dt)
+	fall.tick(dt)
+	hop._on_land(4.0)
+	fall._on_land(25.0)
+	var dips := [0.0, 0.0]
+	for i in 20:
+		hop.tick(dt)
+		fall.tick(dt)
+		dips[0] = minf(dips[0], hop.offset.y)
+		dips[1] = minf(dips[1], fall.offset.y)
+	var landing: bool = dips[1] < dips[0] * 2.5 and dips[0] < -0.001
+	var hit = make.call(1.0)
+	hit.tick(dt)
+	player.last_hurt_from = -player.camera.global_basis.x   # (it came from your left)
+	hit._on_hurt(10.0)
+	for i in 5:
+		hit.tick(dt)
+	var knocked: bool = hit.offset.x > 0.003
+	var calm = make.call(1.0)
+	calm.breathing = 1.0
+	var lo := 1.0
+	var hi := -1.0
+	var floor_ok: bool = player.is_on_floor()
+	for i in 240:
+		calm.tick(dt)
+		lo = minf(lo, calm.offset.y)
+		hi = maxf(hi, calm.offset.y)
+	var breathes: bool = not floor_ok or (hi - lo > 0.001 and hi - lo < 0.012)
+	player.velocity = vel_was
+	player.rotation.y = yaw_was
+	var rifle = load("res://resources/weapons/rifle.tres")
+	var shotgun = load("res://resources/weapons/shotgun.tres")
+	var sniper = load("res://resources/weapons/sniper.tres")
+	var weights: bool = sniper.handling_weight > shotgun.handling_weight and shotgun.handling_weight > rifle.handling_weight
+	var carries: bool = rifle.carry_turn != shotgun.carry_turn and shotgun.carry_turn != sniper.carry_turn and rifle.carry_turn != sniper.carry_turn
+	_check("held motion: a heavier weapon trails a turn wider and settles later; a big fall dips it more than a hop; a hit from the left knocks it right; still, it breathes; each gun its own weight and sprint carry",
+		wider and later and landing and knocked and breathes and weights and carries,
+		[wider, light.offset.x, heavy.offset.x, settled, dips, knocked, hit.offset.x, floor_ok, hi - lo, weights, carries])

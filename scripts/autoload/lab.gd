@@ -275,6 +275,7 @@ func _bind_scene() -> void:
 				_add_section(d.lab_section, [gun.stats_of(i)])
 				if i == 0:
 					_add_section("Loadout", [gun])
+		_add_section("Gun motion", [gun.view])
 	_add_section("Sword", [p.sword])
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])

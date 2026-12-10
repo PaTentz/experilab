@@ -4,6 +4,9 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
+handling_weight = 1.25
+carry_offset = Vector3(0.1, -0.03, 0.12)
+carry_turn = Vector3(0.6, -0.2, -0.35)
 damage = 6.0
 fire_rate = 1.25
 max_range = 60.0

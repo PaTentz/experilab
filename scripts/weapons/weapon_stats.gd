@@ -62,6 +62,12 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_air := 0.0   ## the same in the air (jumping, falling, on the rope). 0: fully aimed, an air shot lands where you aim; 1: aiming doesn't help in the air
 
+@export_group("Handling")
+## How the gun moves in your hands (looks only, never the shot).
+@export_range(0.5, 2.5, 0.05) var handling_weight := 1.0   ## how heavy it feels in your hands: more = it follows your turns and moves slower, swings wider and settles later; less = snappy
+@export var carry_offset := Vector3(-0.08, -0.1, 0.05)   ## sprinting: where the gun is carried (metres from where it sits: right, up, back)
+@export var carry_turn := Vector3(-0.35, 0.0, 0.35)      ## sprinting: how it is turned (pitch up, yaw left, roll left, radians)
+
 @export_group("Magazine")
 @export var magazine_enabled := true    ## the gun has a magazine and needs reloading (off: infinite ammo)
 @export var magazine_size := 30   ## shots per magazine
