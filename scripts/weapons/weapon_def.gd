@@ -39,6 +39,16 @@ enum Kind { GUN, BLADE }
 ## What it feels like to be hit by it (the consultant answers each differently).
 @export var hit_word := "bullet"
 
+@export_group("Hits")
+## What its hits ARE, in the shared language (docs/boss_kit.md, 3): "bullet", "precise",
+## "melee", "blade", "beam", "explosive", "fire"... Enemies built on the fight kit answer these
+## words (a weak spot that takes double from "precise", armour that cracks from "explosive"),
+## never the weapon's name, so a new weapon works on every enemy from day one.
+@export var hit_tags := PackedStringArray()
+## How hard its hits push an enemy's posture (the bar that breaks it), per point of damage: 1 =
+## as much as the damage. More = it staggers enemies sooner; less = it only wears down health.
+@export var posture_mult := 1.0
+
 
 func is_blade() -> bool:
 	return kind == Kind.BLADE

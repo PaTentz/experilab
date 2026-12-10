@@ -1,4 +1,4 @@
-extends "res://tests/smoke/net.gd"
+extends "res://tests/smoke/kit.gd"
 ## Fast headless smoke test. Run via:  bash tests/run_smoke.sh
 ## Runs with --fixed-fps 60 and no frame cap, so simulated time is realistic
 ## (10 shots/s, 2 s casing life, respawn timers) but finishes in a few real seconds.
@@ -716,6 +716,9 @@ func _initialize() -> void:
 	if _want("movetrace"):
 		await _move_trace_checks(player)
 		_lap("movetrace")
+	if _want("kit"):
+		await _kit_checks(player)
+		_lap("kit")
 	if _want("foes"):
 		await _foe_list_checks(player)
 		_lap("foes")

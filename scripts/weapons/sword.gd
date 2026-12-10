@@ -622,7 +622,9 @@ func _on_slammed(fall: float) -> void:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
+		Combat.arm(_blade_def())   # (what its cuts are: tags + posture, for enemies on the fight kit)
 		var result := Combat.strike(t, &"punch", dmg, hit_at)
+		Combat.disarm()
 		if result == null:
 			continue
 		_hits_this += 1
@@ -770,7 +772,9 @@ func _sweep(final := false) -> int:
 			if hv is HealthComponent and (hv as HealthComponent).max_health <= one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
 		# Bosses that care (the Duelist) treat a slash like a punch: counters, spin breaks, finishers.
+		Combat.arm(_blade_def())
 		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at)
+		Combat.disarm()
 		if is_strike:
 			player.grapple.consume_hook_punch()
 		if result == null:
@@ -953,13 +957,17 @@ func _guard_shots() -> void:
 	_last_stop = 0.0
 
 
-## A body hit is about to land (Player.take_hit asks): returns the damage left after the guard.
-func guard_hit(amount: float, from_dir: Vector3, source: String) -> float:
-	if not guarding or source == "lava" or source.contains("grab"):
+## A body hit is about to land (Player.receive_hit asks): returns the damage left after the
+## guard. It reads the hit's flags: an unblockable one (a grab, the floor) goes straight through,
+## an unparryable one is only ever blocked, never perfect-guarded.
+func guard_hit(hit: HitInfo) -> float:
+	var amount := hit.amount
+	var from_dir := hit.from_dir
+	if not guarding or not hit.can_block():
 		return amount
 	if from_dir.length() > 0.01 and not _in_front(-from_dir):
 		return amount   # from behind / the side: the guard faces the other way
-	if guard_perfect():
+	if guard_perfect() and hit.can_parry():
 		_perfect_guard()
 		blocked.emit(true)
 		return 0.0
@@ -973,16 +981,15 @@ func guard_hit(amount: float, from_dir: Vector3, source: String) -> float:
 	player.camera.add_trauma(0.2 if amount < guard_heavy else 0.35)
 	_guard_knock(stop, -from_dir)
 	blocked.emit(false)
-	block_landed.emit(_block_kind(amount, source), meter_left())
+	block_landed.emit(_block_kind(hit), meter_left())
 	return amount - stop
 
 
 ## What a block sounds and kicks like: a blade or fist ("cut"), something big ("heavy"), else a shot.
-func _block_kind(amount: float, source: String) -> String:
-	for melee: String in ["sword", "punch", "hook", "slash", "claw", "lunge", "dagger", "combo", "grab"]:
-		if source.to_lower().contains(melee):
-			return "cut"
-	return "heavy" if amount >= guard_heavy else "shot"
+func _block_kind(hit: HitInfo) -> String:
+	if hit.has("melee"):
+		return "cut"
+	return "heavy" if hit.amount >= guard_heavy else "shot"
 
 
 ## How full the guard meter is (0..1).
@@ -1627,3 +1634,9 @@ func lab_readout() -> String:
 				t += swing_time * (finisher_time_mult if fin else 1.0)
 		parts.append("%s %d: %d slashes, %.2f s" % [speed[0], roundi(cut_damage(float(speed[1]), 1.0)), n, t + hit_start])
 	return "Takes out a %d-health player:  %s" % [roundi(TimeToKill.health()), "  ·  ".join(parts)]
+
+
+## The sword's WeaponDef (its hit tags and posture push), or null.
+func _blade_def() -> WeaponDef:
+	var slot := Weapons.slot_of(&"sword")
+	return Weapons.def(slot) if slot >= 0 else null

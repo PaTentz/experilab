@@ -16,3 +16,5 @@ beam_by_charge = true
 shot_sounds = PackedStringArray("rail")
 sound_by_charge = true
 hit_word = "rail"
+hit_tags = PackedStringArray("beam", "precise")
+posture_mult = 1.5

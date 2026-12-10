@@ -156,9 +156,9 @@ func landed(fall: float) -> void:
 
 
 ## A hit is coming: does a move make it miss?
-func evades(source: String) -> bool:
+func evades(hit: HitInfo) -> bool:
 	for a in _list:
-		if a.evades(source):
+		if a.evades(hit):
 			return true
 	return false
 

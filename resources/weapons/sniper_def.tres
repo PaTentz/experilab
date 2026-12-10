@@ -18,3 +18,5 @@ shot_sounds = PackedStringArray("sniper", "bolt")
 hit_word = "sniper"
 reload_sounds = PackedStringArray("bolt_open", "round_in", "round_in", "round_in", "bolt_close")
 reload_cues = PackedFloat32Array(0.08, 0.32, 0.47, 0.62, 0.86)
+hit_tags = PackedStringArray("bullet", "precise")
+posture_mult = 1.5

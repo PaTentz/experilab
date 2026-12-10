@@ -9,3 +9,5 @@ title = "sword"
 kind = 1
 shot_sounds = PackedStringArray()
 hit_word = "sword"
+hit_tags = PackedStringArray("melee", "blade")
+posture_mult = 1.0

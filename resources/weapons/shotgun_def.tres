@@ -15,3 +15,5 @@ shot_sounds = PackedStringArray("shotgun", "pump")
 hit_word = "shotgun"
 reload_sounds = PackedStringArray("shell_in", "shell_in", "shell_in", "shell_in")
 reload_cues = PackedFloat32Array(0.2, 0.41, 0.62, 0.84)
+hit_tags = PackedStringArray("bullet")
+posture_mult = 1.0

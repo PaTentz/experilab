@@ -1,0 +1,74 @@
+class_name HitInfo
+extends RefCounted
+## One hit, in the shared language between your side and the fight kit (docs/boss_kit.md, 3).
+## The same object travels both ways: an enemy's move hitting you (Player.receive_hit), and
+## your weapons hitting an enemy built on the kit (Combat.strike hands it to receive_hit).
+## Nothing here names a weapon or an enemy: what a hit IS lives in its tags and flags, so a
+## new weapon, ability or enemy works with everything that already exists.
+
+## What a hit allows (on enemy moves; your side checks them). A hit is dodgeable, blockable
+## and parryable unless it says otherwise.
+enum {
+	UNDODGEABLE = 1,   ## a dash's perfect dodge (or untouchable start) doesn't get you out of it
+	UNBLOCKABLE = 2,   ## the sword's guard doesn't stop it (a grab, the floor)
+	UNPARRYABLE = 4,   ## a perfect guard doesn't send it back
+}
+
+## Words a hit's source can contain that mean a body blow (a block sounds like a cut).
+const MELEE_WORDS: Array[String] = ["sword", "punch", "hook", "slash", "claw", "lunge", "dagger", "combo", "grab"]
+
+var amount := 0.0              ## health it takes, before anything stops some of it
+var posture := 0.0             ## posture damage it does (enemies on the kit: their bar)
+var tags := PackedStringArray()   ## what it is: "melee", "bullet", "precise", "explosive", "fire", "parry", "slam", "hook"...
+var flags := 0                 ## what it allows (UNDODGEABLE, UNBLOCKABLE, UNPARRYABLE)
+var from_dir := Vector3.ZERO   ## the way it travels (from the attacker toward what it hits); zero = from nowhere (the floor)
+var at := Vector3.ZERO         ## where it lands (world)
+var source := ""               ## who or what it is, in words: recordings, "what got you", the kill feed
+var kind := &""                ## how your side delivered it: &"hit" (a shot), &"punch", &"hook", &"parry", &"slam"
+var head_mult := 1.0           ## the head bonus of what's hitting (a gun's WeaponStats.head_mult)
+var extra := 1                 ## a parried shot's strength (a golden one counts twice)
+
+
+static func make(amount_: float, from_dir_: Vector3, source_: String, flags_ := 0, tags_ := PackedStringArray()) -> HitInfo:
+	var h := HitInfo.new()
+	h.amount = amount_
+	h.posture = amount_
+	h.from_dir = from_dir_
+	h.source = source_
+	h.flags = flags_
+	h.tags = tags_
+	return h
+
+
+## A hit from code that still speaks in names (Player.take_hit's amount + direction + source):
+## the old name rules become flags and tags. The floor (lava) can't be dodged or blocked; a
+## grab can't be blocked; a body blow is "melee".
+static func from_source(amount_: float, from_dir_: Vector3, source_: String) -> HitInfo:
+	var flags_ := 0
+	var tags_ := PackedStringArray()
+	var low := source_.to_lower()
+	if low == "lava":
+		flags_ |= UNDODGEABLE | UNBLOCKABLE
+	if low.contains("grab"):
+		flags_ |= UNBLOCKABLE
+	for w: String in MELEE_WORDS:
+		if low.contains(w):
+			tags_.append("melee")
+			break
+	return make(amount_, from_dir_, source_, flags_, tags_)
+
+
+func has(tag: String) -> bool:
+	return tags.has(tag)
+
+
+func can_dodge() -> bool:
+	return flags & UNDODGEABLE == 0
+
+
+func can_block() -> bool:
+	return flags & UNBLOCKABLE == 0
+
+
+func can_parry() -> bool:
+	return flags & (UNBLOCKABLE | UNPARRYABLE) == 0

@@ -124,8 +124,9 @@ func landed(_fall: float) -> void:
 	pass
 
 
-## A hit is about to land: true = it misses you (a dodge). `source` says what it is.
-func evades(_source: String) -> bool:
+## A hit is about to land: true = it misses you (a dodge). Read the hit's flags (HitInfo:
+## can_dodge), never who threw it.
+func evades(_hit: HitInfo) -> bool:
 	return false
 
 

@@ -492,14 +492,25 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 
 # ---------------------------------------------------------------- health
 
-## Called by enemy projectiles / attacks.
+## Called by enemy projectiles / attacks that speak in names (the old ones): the name's rules
+## (the floor can't be dodged, a grab can't be blocked) become the hit's flags.
 func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
+	receive_hit(HitInfo.from_source(amount, from_dir, source))
+
+
+## Every hit that reaches you lands here (docs/boss_kit.md, 3). What gets you out of it reads
+## the hit's flags, never who threw it: a move can dodge what's dodgeable, the guard can stop
+## what's blockable.
+func receive_hit(hit: HitInfo) -> void:
 	if invulnerable or at_machine or abilities.untouchable() or health <= 0.0:
 		return
-	if abilities.evades(source):   # (a dash: a perfect dodge, or Souls rules' untouchable start)
+	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
 		return
+	var amount := hit.amount
+	var from_dir := hit.from_dir
+	var source := hit.source
 	if sword != null:   # the sword's guard takes some (or, timed perfectly, all) of it
-		amount = sword.guard_hit(amount, from_dir, source)
+		amount = sword.guard_hit(hit)
 		if amount <= 0.0:
 			return
 	if items != null:   # a hit can waste what you're drinking

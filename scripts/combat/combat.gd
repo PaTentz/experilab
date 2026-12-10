@@ -117,6 +117,55 @@ static var slamming := false   ## a ground slam is landing on what's being hit r
 static var striking := &""     ## the kind of hit landing right now (strike's kind; a slam: &"slam"), "" between hits
 static var source := &""       ## what is hitting when it isn't what you hold (an item sets it: &"explosive"), "" otherwise
 static var head_mult := 1.0  ## the head bonus of what is hitting right now (the weapon sets it: WeaponStats.head_mult), 1 between hits
+static var hit_tags := PackedStringArray()   ## what the weapon hitting right now IS (its WeaponDef.hit_tags; arm()), empty between hits
+static var posture_mult := 1.0   ## how hard the weapon hitting right now pushes posture (WeaponDef.posture_mult), 1 between hits
+
+
+## Around a weapon's hits: say what it is (its tags and posture push), for the shared language.
+## Then disarm() once its hits are dealt.
+static func arm(def: WeaponDef) -> void:
+	hit_tags = def.hit_tags if def != null else PackedStringArray()
+	posture_mult = def.posture_mult if def != null else 1.0
+
+
+static func disarm() -> void:
+	hit_tags = PackedStringArray()
+	posture_mult = 1.0
+
+
+## The hit being dealt, in the shared language (docs/boss_kit.md, 3): what it is (the armed
+## weapon's tags plus the way it lands: a punch or cut is "melee", a slam "slam"...), how hard it
+## pushes posture, where from. Enemies built on the fight kit get this (receive_hit).
+static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -> HitInfo:
+	var tags := hit_tags.duplicate()
+	var more: Array[String] = []
+	match kind:
+		&"punch":
+			more = ["melee"]
+		&"hook":
+			more = ["melee", "hook"]
+		&"parry":
+			more = ["parry"]
+	if slamming:
+		more.append("slam")
+	if source != &"":
+		more.append(String(source))
+	for w: String in more:
+		if not tags.has(w):
+			tags.append(w)
+	var from := Vector3.ZERO
+	var tree := Engine.get_main_loop() as SceneTree
+	var p := tree.get_first_node_in_group("player") as Node3D if tree != null else null
+	if p != null:
+		from = at - p.global_position
+		from = from.normalized() if from.length() > 0.01 else Vector3.ZERO
+	var h := HitInfo.make(amount, from, String(source) if source != &"" else String(kind), 0, tags)
+	h.posture = amount * posture_mult
+	h.at = at
+	h.kind = kind
+	h.head_mult = head_mult
+	h.extra = extra
+	return h
 
 
 ## Every weapon hits through here: kind is &"hit" (a shot), &"punch" (a punch or a cut),
@@ -136,7 +185,9 @@ static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extr
 	var was := striking
 	striking = &"slam" if slamming else kind
 	var r: HitResult
-	if kind == &"hook" and t.has_method("take_hook_punch"):
+	if t.has_method("receive_hit"):   # an enemy on the fight kit: one hit, in the shared language
+		r = t.call("receive_hit", hit_info(kind, amount, at, extra))
+	elif kind == &"hook" and t.has_method("take_hook_punch"):
 		r = t.call("take_hook_punch", amount, at)
 	elif (kind == &"punch" or kind == &"hook") and t.has_method("take_punch"):
 		r = t.call("take_punch", amount, at)

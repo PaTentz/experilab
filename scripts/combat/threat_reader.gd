@@ -18,10 +18,18 @@ extends Node
 ##   DASH    you're dashing at it
 ##   SLAM    you're slamming down and will land on or near it
 ##   HOOK    it's on the end of your grapple
+##   HEAL    you're healing (drinking) within heal_range of it
+##   ABOVE   you're over it (within above_range sideways, above_height over its top)
+##   LOB     a slow projectile is coming down on it (an arrow, a boomerang: announce())
+##   BLAST   an explosion is about to go off on it (announce())
+##   BLINK   you just teleported near it (announce())
+## New weapons and abilities don't teach the reader their names: what they do is one of these
+## kinds, and one-off ones (a lob, a blast, a blink) announce() themselves where they happen.
 
-enum { AIM = 1, WEAK = 2, CHARGE = 4, SHOT = 8, CLOSING = 16, SWING = 32, DASH = 64, SLAM = 128, HOOK = 256 }
+enum { AIM = 1, WEAK = 2, CHARGE = 4, SHOT = 8, CLOSING = 16, SWING = 32, DASH = 64, SLAM = 128, HOOK = 256,
+	HEAL = 512, ABOVE = 1024, LOB = 2048, BLAST = 4096, BLINK = 8192 }
 const NAMES := {AIM: "aim", WEAK: "weak", CHARGE: "charge", SHOT: "shot", CLOSING: "closing", SWING: "swing",
-	DASH: "dash", SLAM: "slam", HOOK: "hook"}
+	DASH: "dash", SLAM: "slam", HOOK: "hook", HEAL: "heal", ABOVE: "above", LOB: "lob", BLAST: "blast", BLINK: "blink"}
 
 @export var enabled := true   ## enemies can see your attacks coming (off: no enemy reads you, whatever its own switch says)
 @export var aim_hold := 0.35   ## seconds your crosshair must stay on an enemy before it counts as aiming at it (quick sweeps across don't count)
@@ -33,6 +41,9 @@ const NAMES := {AIM: "aim", WEAK: "weak", CHARGE: "charge", SHOT: "shot", CLOSIN
 @export var dash_range := 12.0   ## a dash pointed at an enemy within this many metres counts
 @export var slam_margin := 1.5   ## a slam counts for enemies within its blast plus this many metres of where you'll land
 @export var flash_time := 0.3   ## a shot or a swing stays "seen" this many seconds: enemies slower than that to react miss it
+@export var heal_range := 40.0   ## enemies within this many metres see you heal (drinking): the ones that punish heals come for you
+@export var above_range := 5.0   ## you count as over an enemy within this many metres of it sideways...
+@export var above_height := 2.0   ## ...and at least this many metres higher than the top of its body
 @export var show_reads := false   ## a tag over each enemy that reads attacks: what it sees you doing now, and a flash when it reacts
 
 var player: Player
@@ -99,6 +110,7 @@ func _physics_process(delta: float) -> void:
 	var sword_out := player.sword != null and player.sword.in_hand()
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
+	var healing := player.is_using_item()
 	var seen := {}
 	for e: Node in _targets():
 		if not (e is Node3D) or not Combat.is_alive(e):
@@ -137,6 +149,12 @@ func _physics_process(delta: float) -> void:
 				bits |= SLAM
 		if hooked == e:
 			bits |= HOOK
+		if healing and dist <= heal_range:
+			bits |= HEAL
+		var top := maxf((c[0] as Vector3).y, (c[1] as Vector3).y) + float(c[2])
+		var side := Vector2(player.global_position.x - (e as Node3D).global_position.x, player.global_position.z - (e as Node3D).global_position.z).length()
+		if side <= above_range and player.global_position.y >= top + above_height:
+			bits |= ABOVE
 		# Flashes (shots, swings) still running.
 		var f: Dictionary = _flash.get(id, {})
 		for b: int in f.keys():
@@ -176,10 +194,19 @@ func _on_strike(reach: float) -> void:
 				_add_flash(e, SWING)
 
 
-func _add_flash(e: Node, bit: int) -> void:
+## Something one-off is happening at `at` (a lob coming down, a blast about to go off, a blink):
+## every enemy within `radius` of it sees `kind` for `time` seconds (flash_time if < 0). New
+## weapons and abilities call this; the reader never needs to know them.
+func announce(kind: int, at: Vector3, radius: float, time := -1.0) -> void:
+	for e: Node in _targets():
+		if e is Node3D and Combat.is_alive(e) and Combat.surface_distance(e, at) <= radius:
+			_add_flash(e, kind, time)
+
+
+func _add_flash(e: Node, bit: int, time := -1.0) -> void:
 	var id := e.get_instance_id()
 	var f: Dictionary = _flash.get(id, {})
-	f[bit] = flash_time
+	f[bit] = time if time >= 0.0 else flash_time
 	_flash[id] = f
 
 

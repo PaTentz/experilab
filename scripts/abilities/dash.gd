@@ -20,10 +20,14 @@ extends Ability
 @export var perfect_dodge_time := 0.7        ## how long the slow motion lasts, in real seconds (it then eases back to normal)
 @export var perfect_dodge_refund := true     ## a perfect dodge gives back the dash you used
 
+## Every dash starts with a moment (dash_iframes) where hits pass right through you. Off: only
+## the perfect dodge gets you out of a hit (timing is the skill). Souls rules turn it on too.
+@export var untouchable_start := false
+
 @export_group("Souls rules")
 @export_range(1, 4) var souls_dash_charges := 1   ## with souls rules (Player section): how many dashes you can do in a row
 @export var souls_dash_recharge := 1.0  ## with souls rules: seconds for one dash to come back
-@export var dash_iframes := 0.2         ## with souls rules: seconds at the start of a dash during which hits pass through you
+@export var dash_iframes := 0.2         ## with the untouchable start (or souls rules): seconds at the start of a dash during which hits pass through you (more = more forgiving)
 
 var charges := 0.0
 var flash := 0.0           ## 1.0 right after a dash, fades to 0 (camera, gun, HUD)
@@ -104,7 +108,7 @@ func start(hvel: Vector3, wish: Vector3) -> void:
 	flash = 1.0
 	_since = 0.0
 	_refunded = false
-	if player.souls_rules:
+	if untouchable_start or player.souls_rules:
 		_iframes = dash_iframes
 	player.camera.punch_fov(8.0)
 	player.camera.add_trauma(0.25)
@@ -129,11 +133,13 @@ func in_perfect_window() -> bool:
 	return perfect_dodge and _since <= perfect_dodge_window
 
 
-func evades(source: String) -> bool:
-	if in_perfect_window() and source != "lava":   # the floor isn't an attack you can read
+func evades(hit: HitInfo) -> bool:
+	if not hit.can_dodge():   # (the floor, or a move made to be undodgeable: not an attack you can slip)
+		return false
+	if in_perfect_window():
 		_perfect_dodge()
 		return true
-	if _iframes > 0.0:   # Souls rules: dodged through it
+	if _iframes > 0.0:   # the untouchable start: dodged through it
 		player.dodged.emit()
 		return true
 	return false
