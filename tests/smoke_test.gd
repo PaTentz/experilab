@@ -465,6 +465,7 @@ func _initialize() -> void:
 		gun.hit_confirmed.connect(on_hit)
 		for attempt in 3:   # the spread is random: a far blast can (rarely) miss with every pellet
 			if got[1] == 0:
+				gun._cooldown = 0.0   # (a real retry: not swallowed by the last shot's cooldown)
 				gun.shoot()
 		gun.hit_confirmed.disconnect(on_hit)
 		per_pellet.append(got[0] / maxf(got[1], 1.0))

@@ -118,31 +118,6 @@ func _weapon_list_checks(player) -> void:
 	sg.show_state(1.0, 0.0, false)
 	_check("weapons: the shotgun's pump slides back after a shot and returns", racked > 0.05 and is_equal_approx(pump.position.z, rest_z), [racked, pump.position.z, rest_z])
 	sg.queue_free()
-	# Every gun is built from the shared parts and palette (the same graphite metal), and shows its
-	# own reload: the rifle's magazine drops out and comes back, the shotgun feeds a shell, the
-	# sniper's bolt stands open; all back as they were once the reload ends.
-	var kit_metal = load("res://scripts/weapons/models/gun_kit.gd").mat(Color(0.3, 0.32, 0.38), true)
-	var reloads := {}
-	for id in [&"rifle", &"shotgun", &"sniper"]:
-		var gm = W.def(W.slot_of(id)).hands_model.instantiate()
-		gm.stats = W.def(W.slot_of(id)).stats
-		root.add_child(gm)
-		var shared: bool = gm.find_children("*", "MeshInstance3D", true, false).any(func(m) -> bool: return m.material_override == kit_metal)
-		var watch: Node3D = gm.get_node({&"rifle": "Mag", &"shotgun": "Shell", &"sniper": "Bolt"}[id])
-		var rest_xf: Transform3D = watch.transform
-		var rest_vis: bool = watch.visible
-		for i in 30:   # (the sniper's bolt eases open)
-			gm.show_reload(true, 0.45, 1.0 / 60.0)
-			gm.show_state(1.0 / 60.0, 0.0, false)
-		var mid: bool = not watch.transform.is_equal_approx(rest_xf) or watch.visible != rest_vis
-		for i in 30:
-			gm.show_reload(false, 0.0, 1.0 / 60.0)
-			gm.show_state(1.0 / 60.0, 0.0, false)
-		var after: bool = watch.transform.is_equal_approx(rest_xf) and watch.visible == rest_vis
-		reloads[id] = [shared, mid, after]
-		gm.queue_free()
-	_check("weapons: every gun is built from the shared parts and palette and shows its own reload (rifle magazine, shotgun shell, sniper bolt), back as it was after",
-		reloads.values().all(func(r: Array) -> bool: return r == [true, true, true]), reloads)
 	# Shot feel: one table for every gun, by how heavy its shot is. Heavier kicks and shakes more;
 	# only medium and heavy shots punch the view in; a head hit freezes only with heavy guns (a
 	# fast rifle never stutters). The guns sit in order: rifle light, shotgun heavy, sniper heaviest.

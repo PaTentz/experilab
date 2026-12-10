@@ -2,8 +2,80 @@
 
 [ext_resource type="Script" path="res://scripts/weapons/models/shotgun_model.gd" id="1_1cbwo"]
 
-[node name="ShotgunHands" type="Node3D"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ecb5e"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.32, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_q0oty"]
+size = Vector3(0.14, 0.18, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fbgij"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.3, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h7srx"]
+size = Vector3(0.1, 0.2, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5lbal"]
+albedo_color = Color(0.22, 0.22, 0.3, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_vnoxd"]
+size = Vector3(0.075, 0.075, 0.46)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p7ylc"]
+size = Vector3(0.075, 0.075, 0.46)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8hkol"]
+albedo_color = Color(0.3, 0.9, 1, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_kqku4"]
+size = Vector3(0.17, 0.1, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_py8yo"]
+size = Vector3(0.03, 0.03, 0.03)
+
+[node name="ShotgunHands" type="Node3D" unique_id=1057394798]
 script = ExtResource("1_1cbwo")
 
-[node name="Muzzle" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.72)
+[node name="Body" type="MeshInstance3D" parent="." unique_id=172979650]
+material_override = SubResource("StandardMaterial3D_ecb5e")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_q0oty")
+
+[node name="Grip" type="MeshInstance3D" parent="." unique_id=778485980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.12)
+material_override = SubResource("StandardMaterial3D_fbgij")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_h7srx")
+
+[node name="BarrelL" type="MeshInstance3D" parent="." unique_id=1513218304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0384, 0.03, -0.42)
+material_override = SubResource("StandardMaterial3D_5lbal")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_vnoxd")
+
+[node name="BarrelR" type="MeshInstance3D" parent="." unique_id=634366477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0384, 0.03, -0.42)
+material_override = SubResource("StandardMaterial3D_5lbal")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_p7ylc")
+
+[node name="Pump" type="MeshInstance3D" parent="." unique_id=370081168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, -0.4)
+material_override = SubResource("StandardMaterial3D_8hkol")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_kqku4")
+
+[node name="Bead" type="MeshInstance3D" parent="." unique_id=1340746771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.6)
+material_override = SubResource("StandardMaterial3D_5lbal")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_py8yo")
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=1842794830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.66)

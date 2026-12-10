@@ -3,9 +3,8 @@ extends Node3D
 ## A weapon's model: one scene per gun (scenes/weapons/models/), linked from its WeaponDef
 ## (hands_model). The same model is in your hands and in a friend's hand
 ## (WeaponDef.make_friend_model). Its "Muzzle" marker is where shots leave. Weapons whose
-## model moves get a script of their own on top of this (the rifle's bolt and magazine, the
-## shotgun's pump and shells, the rail's coils, the sniper's bolt, the sword's edge). The guns are
-## built in code from the shared parts and palette (GunKit), so they all look of one world.
+## model moves get a script of their own on top of this (the shotgun's pump, the rail's
+## coils, the sniper's bolt, the sword's edge: SwordModel, built in code).
 
 const VIEW_LAYER := 2   ## (a render layer bit) what's in your own hands: the hand light (Skies) lights only this, so dark worlds keep your weapon readable
 
@@ -41,8 +40,8 @@ func show_state(_delta: float, _charge: float, _busy: bool) -> void:
 	pass
 
 
-## Reloading (`on`), `k` 0..1 through it: the gun shows its own reload (the rifle swaps its
-## magazine, the shotgun feeds shells, the sniper opens its bolt).
+## Reloading (`on`), `k` 0..1 through it: a gun can show its own reload (none do yet: the
+## shared reload pose dips and tilts every gun).
 func show_reload(_on: bool, _k: float, _delta: float) -> void:
 	pass
 

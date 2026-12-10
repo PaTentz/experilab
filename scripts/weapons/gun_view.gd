@@ -16,8 +16,8 @@ extends Node3D
 ## guns further back and right, short ones further in), drawn with its own field of view so it
 ## never grows or shrinks with speed or the field-of-view setting. Aiming down sights is untouched.
 @export_range(40.0, 110.0, 1.0) var view_fov := 95.0   ## the gun's own field of view, degrees. Less = the gun looks bigger and closer; more = smaller and further off
-@export_range(0.0, 1.5, 0.01) var muzzle_right := 0.42  ## how far right of the middle every muzzle tip lands (in half screen heights: 0.42 is about 62% across on a wide screen). More = the guns sit further right, out of the middle
-@export_range(0.0, 1.0, 0.01) var muzzle_down := 0.3  ## how far below the middle every muzzle tip lands (in half screen heights: 0.3 is about 65% down). More = the guns sit lower
+@export_range(0.0, 1.5, 0.01) var muzzle_right := 0.26  ## how far right of the middle every muzzle tip lands (in half screen heights: 0.26 is where the rifle always sat, about 57% across on a wide screen). More = the guns sit further right, out of the middle
+@export_range(0.0, 1.0, 0.01) var muzzle_down := 0.2  ## how far below the middle every muzzle tip lands (in half screen heights: 0.2 is where the rifle always sat, about 60% down). More = the guns sit lower
 
 @export_group("Motion")
 ## How every gun moves with you (each gun's own weight scales it: the Handling knobs in its section).
@@ -32,8 +32,8 @@ extends Node3D
 
 const SLIDE_AT := Vector3(-0.06, -0.06, 0.05)   ## sliding: the gun pulled in low...
 const SLIDE_TURN := Vector3(-0.1, 0.05, 0.45)   ## ...and tilted hard
-const RELOAD_AT := Vector3(-0.05, -0.04, 0.03)    ## reloading: the gun comes in a little...
-const RELOAD_TURN := Vector3(-0.15, 0.25, 0.45)  ## ...and turns its side to you (each gun shows its own reload)
+const RELOAD_AT := Vector3(0.0, -0.12, 0.05)    ## reloading: the gun dips...
+const RELOAD_TURN := Vector3(-0.6, 0.0, 0.5)     ## ...and tilts
 
 var gun: Gun
 var motion := HeldMotion.new()   ## the shared motion (the sword has its own copy)
@@ -158,7 +158,7 @@ func _process(delta: float) -> void:
 	var pose_r: Vector3 = carry_r * _sprint_pose + SLIDE_TURN * _slide_pose
 	var rx: float = _kick * 2.5 + motion.turn.x * steady + pose_r.x + RELOAD_TURN.x * _reload_pose - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
 	var ry: float = motion.turn.y * steady + pose_r.y + RELOAD_TURN.y * _reload_pose + hold[1].y
-	var rz: float = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.05) \
+	var rz: float = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.1) \
 		+ mantle_pose * 0.45 * player.mantle.mantle_side + hold[1].z
 	# Its own field of view: stretched across and up/down (not in depth) by how much wider the view
 	# is than the gun's, so it looks the same at any speed or setting. Aiming: the view's own, as before.
@@ -180,7 +180,7 @@ func fov_squeeze(cam_fov: float) -> float:
 ## Where a gun is held so its muzzle tip lands on the shared spot (muzzle_right / muzzle_down),
 ## held rest_position.z forward: longer guns sit further right and lower.
 func rest_for(m: WeaponModel) -> Vector3:
-	var mz := m.muzzle().position
+	var mz := m.basis * m.muzzle().position   # (in case a model is scaled)
 	var t := tan(deg_to_rad(view_fov) * 0.5)
 	var depth := maxf(-(rest_position.z + mz.z), 0.1)
 	return Vector3(muzzle_right * depth * t - mz.x, -muzzle_down * depth * t - mz.y, rest_position.z)

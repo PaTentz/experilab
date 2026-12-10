@@ -33,6 +33,7 @@ var player: AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # (fades go on in the pause menu and while loading)
+	_looped(track)
 	player = AudioStreamPlayer.new()
 	player.name = "Track"
 	add_child(player)
@@ -57,7 +58,7 @@ func step(dt: float) -> void:
 		if _restart:
 			_restart = false
 			_back = false
-			player.stream = track
+			player.stream = _looped(track)
 			player.play()
 			want = 1.0
 		elif _back:
@@ -114,3 +115,14 @@ func _bind() -> void:
 	p.died.connect(died)
 	p.respawned.connect(back)
 	arrive()
+
+
+## Every track loops, whole: a WAV is set to loop from start to end here, so replacing the file
+## (and its import settings resetting) can never make the music stop after one play.
+static func _looped(s: AudioStream) -> AudioStream:
+	var w := s as AudioStreamWAV
+	if w != null and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	return s

@@ -1159,7 +1159,7 @@ func _same_looks_checks() -> void:
 			theirs.sort()
 			if mine != theirs:
 				bad.append([d.id, "sword parts differ", mine.size(), theirs.size()])
-		elif fm.scene_file_path != d.hands_model.resource_path or not fm.scale.is_equal_approx(Vector3.ONE * d.friend_scale):
+		elif fm.scene_file_path != d.hands_model.resource_path or not fm.scale.is_equal_approx(_built_scale(d) * d.friend_scale):
 			bad.append([d.id, "not your model", fm.scene_file_path])
 		fm.queue_free()
 	_check("same looks: a friend holds the very model you hold, for every weapon (the sword: the same parts), sized to them and casting a shadow",
@@ -1681,3 +1681,11 @@ func _pvp_damage_checks() -> void:
 	net.friendly_fire = ff_was
 	_check("pvp damage: online the host's fight numbers count on a friend's game (held over their own tweaks, never saved; only fight knobs, only from the host); leaving gives theirs back",
 		has_all and held and theirs_win and mine_again and defaults_back, [has_all, held, theirs_win, mine_again, defaults_back])
+
+
+## The scale a weapon's model is built at in your hands (in case a model is scaled).
+func _built_scale(d) -> Vector3:
+	var m: Node3D = d.hands_model.instantiate()
+	var s := m.scale
+	m.free()
+	return s
