@@ -285,7 +285,8 @@ func _music_checks() -> void:
 	var fin: float = mu.fade_in
 	var fout: float = mu.fade_out
 	_check("music: follows this scene's player, the world theme loops (whole track)", mu._bound == player and mu.track == mu.WORLD_THEME
-		and mu.track.loop_mode == AudioStreamWAV.LOOP_FORWARD and absf(mu.track.get_length() - 60.0) < 0.1
+		and mu.track.loop_mode == AudioStreamWAV.LOOP_FORWARD and mu.track.loop_begin == 0 and mu.track.get_length() > 120.0
+		and absf(mu.track.loop_end - mu.track.get_length() * mu.track.mix_rate) < 2.0
 		and root.get_node("Lab")._sections.has("Music"), [mu._bound, mu.track.loop_mode, mu.track.get_length()])
 	# Appearing: silent first (an old track fades out), then the track from the top, fading in.
 	mu.level = 0.8
