@@ -30,6 +30,11 @@ func fired() -> void:
 	pass
 
 
+## Back in your hands part-way through what a shot set going (`progress` 0..1; -1: nothing).
+func resume(_progress: float) -> void:
+	pass
+
+
 ## Every frame: `charge` 0..1 (yours, on a charge gun), `busy` (a friend charging or swinging).
 func show_state(_delta: float, _charge: float, _busy: bool) -> void:
 	pass

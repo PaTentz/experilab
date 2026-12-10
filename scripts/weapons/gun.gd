@@ -219,12 +219,13 @@ func _set_weapon(w: int) -> void:
 	stats = stats_of(w)
 	ammo = _ammo_of[w]
 	_cancel_charge()
-	_bolt_t = -1.0   # (its cooldown carries on in the holster; the bolt is home when it comes back)
 	reloading = false
 	reload_progress = 0.0
 	_shot_index = 0
 	_cool_of[old] = _cooldown
 	_cooldown = maxf(_cool_of[w], 0.0)   # the new gun's own cooldown, not the one you just put away
+	# A bolt gun put away mid-bolt: the bolt picks up where its cooldown says (it cools in the holster).
+	_bolt_t = 1.0 / maxf(stats.fire_rate, 0.05) - _cooldown if stats.bolt_action and _cooldown > 0.0 else -1.0
 	_hot_swap(old, old_stats, w)
 	view.show_weapon(w)
 	swapped.emit(w)

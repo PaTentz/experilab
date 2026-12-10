@@ -92,6 +92,10 @@ func fired() -> void:
 	_t = 0.0
 
 
+func resume(progress: float) -> void:
+	_t = progress * cycle() if progress >= 0.0 else -1.0
+
+
 ## The time between shots right now (the bolt's whole cycle).
 func cycle() -> float:
 	return 1.0 / maxf(stats.fire_rate, 0.05) if stats != null else 1.2

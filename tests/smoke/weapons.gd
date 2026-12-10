@@ -1075,6 +1075,16 @@ func _sniper_checks(gun, hud_x) -> void:
 	gun.try_fire()
 	var body: bool = results.size() == 1 and not results[0].crit and is_equal_approx(body_h - behind.health.health, gun.stats.damage)
 	Input.action_release("aim")
+	# Swapped away mid-bolt and back: the bolt (and its arc) carries on where it got to.
+	await _hitstop_over()
+	gun.switch_to(0)
+	await _frames(int(gun.swap_time * 60.0) + 3)
+	var away_clean: bool = gun.bolt_progress() < 0.0   # (the rifle has no bolt)
+	gun.switch_to(SNIPER)
+	await _frames(int(gun.swap_time * 0.5 * 60.0) + 2)
+	var back_k: float = gun.bolt_progress()
+	var resumed: bool = away_clean and back_k > 0.3 and back_k < 1.0 and absf(gun.view._shown.phase() - back_k) < 0.05 and not gun.try_fire()
+	body = body and resumed
 	gun.hit_confirmed.disconnect(grab)
 	gun.bolt_pulled.disconnect(on_pull)
 	await _frames(int(cycle * 60.0) + 5)

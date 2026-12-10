@@ -60,6 +60,7 @@ func show_weapon(slot: int) -> void:
 	_shown = _models[slot] if slot >= 0 and slot < _models.size() else null
 	if _shown != null:
 		_shown.visible = true
+		_shown.resume(gun.bolt_progress())   # (back mid-bolt: the bolt shows where it is)
 		muzzle.position = _shown.muzzle().position
 
 
