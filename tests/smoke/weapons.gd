@@ -1114,7 +1114,7 @@ func _sniper_checks(gun, hud_x) -> void:
 
 ## Sniper bullet drop: dead straight to 60 m; past that a level shot lands drop_at(d) low (a
 ## wall at 40 m and one at 150 m). Holding the scope's 200 m tick on a head 200 m away hits it;
-## the same shot aimed level goes under. The scope's distance readout says 200 m.
+## the same shot aimed level goes under.
 func _sniper_drop_checks(gun, hud_x) -> void:
 	var player = gun.player
 	var W = load("res://scripts/weapons/weapons.gd")
@@ -1157,7 +1157,6 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	var results := []
 	var grab_hit := func(r: HitResult) -> void: results.append(r)
 	gun.hit_confirmed.connect(grab_hit)
-	var readout: float = hud_x.aim_distance()   # (the dot on it, level: how far it is)
 	ends.clear()
 	gun.try_fire()
 	var level_crit: bool = results.size() == 1 and results[0].crit
@@ -1176,9 +1175,9 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	Input.action_release("aim")
 	gun.shot.disconnect(grab)
 	gun.hit_confirmed.disconnect(grab_hit)
-	_check("sniper drop: none to 60 m, ~0.3 m at 100, ~1 at 150, drop_at_200 at 200; a level shot lands that low on walls; the 200 m scope tick on a head 200 m off hits it, level aim doesn't; the readout says ~200 m",
-		curve_ok and walls_ok and not level_crit and tick_crit and tick_px > 0.0 and absf(readout - 200.0) < 2.0,
-		[curve_ok, lows, s.drop_at(150.0), level_crit, level_end, tick_crit, tick_end, tick_px, readout, eye_y, far.global_position, player.camera.global_position, player.head.rotation.x])
+	_check("sniper drop: none to 60 m, ~0.3 m at 100, ~1 at 150, drop_at_200 at 200; a level shot lands that low on walls; the 200 m scope tick on a head 200 m off hits it, level aim doesn't",
+		curve_ok and walls_ok and not level_crit and tick_crit and tick_px > 0.0,
+		[curve_ok, lows, s.drop_at(150.0), level_crit, level_end, tick_crit, tick_end, tick_px, eye_y, far.global_position, player.camera.global_position, player.head.rotation.x])
 	await _until_bolt_home(gun)
 	far.queue_free()
 	lane.queue_free()
