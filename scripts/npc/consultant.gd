@@ -611,6 +611,7 @@ func _build() -> void:
 	_zzz = _label(_body, Vector3(0.5, 1.85, 0), 30, Color(0.75, 0.85, 1.0))
 	_zzz.visible = false
 	_tag = _label(_body, Vector3(0, 2.35, 0), 22, Color(1, 1, 1, 0.9))   # rides on his body (ducks with him)
+	_tag.pixel_size = Speech.PIXEL   # (as compact as his lines)
 	_bark = _label(_body, Vector3(0, 2.65, 0), 26, UiStyle.GOLD)
 	Speech.style(_bark)   # (compact; how long and how far: Speech)
 	_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM   # grows upward, clear of his tag
