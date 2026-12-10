@@ -1376,7 +1376,7 @@ func _net_score_checks() -> void:
 	C.source = &""
 	C.striking = &""
 	pl.gun.weapon = weapon_was
-	var weapons_ok: bool = names_seen == ["rifle", "punch", "slam", "punch", "parried shot", "explosive", "punch", "hook punch", "sword", "sword", "punch"]
+	var weapons_ok: bool = names_seen == ["assault rifle", "punch", "slam", "punch", "parried shot", "explosive", "punch", "hook punch", "sword", "sword", "punch"]
 	_check("kills: the weapon is named (gun in hand, slam, parried shot, explosive, a punch or hook punch whatever you hold, the sword's cuts and strikes), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
 	# Online, Tab shows the scoreboard over the game (nothing paused, everyone listed); Tab again
 	# hides it; the pause menu opening hides it too. Tab never opens the Codex.
@@ -1662,21 +1662,21 @@ func _pvp_damage_checks() -> void:
 	# The host's fight numbers on a friend's game: held over their own, never saved, gone on leaving.
 	var lab = root.get_node("Lab")
 	var mine: Dictionary = net.tuning.values()
-	var has_all: bool = mine.has("Weapon/damage") and mine.has("Sword/damage") and mine.has("Melee/damage") and mine.has("Player/max_health") \
+	var has_all: bool = mine.has("Assault rifle/damage") and mine.has("Sword/damage") and mine.has("Melee/damage") and mine.has("Player/max_health") \
 		and not mine.keys().any(func(k: String) -> bool: return k.begins_with("Targets/") or k.begins_with("Boss/"))
 	net.state = net.State.JOINED
-	lab.set_value("Weapon", "damage", 99.0)   # (their own tweak)
-	net.tuning.take(1, [net.Msg.TUNING, {"Weapon/damage": 12.0, "Sword/damage": 30.0, "Weapon/crosshair": 2, "Targets/max_health": 1.0, "Weapon/head_mult": "x"}])
-	var held: bool = is_equal_approx(rifle.damage, 12.0) and is_equal_approx(sword.damage, 30.0) and lab.held("Weapon", "damage") \
-		and not lab.held("Weapon", "crosshair") and not lab.held("Weapon", "head_mult") and float(lab._overrides["Weapon"]["damage"]) == 99.0
-	lab.set_value("Weapon", "damage", 50.0)   # (tweaking it while in their game: theirs still counts)
+	lab.set_value("Assault rifle", "damage", 99.0)   # (their own tweak)
+	net.tuning.take(1, [net.Msg.TUNING, {"Assault rifle/damage": 12.0, "Sword/damage": 30.0, "Assault rifle/crosshair": 2, "Targets/max_health": 1.0, "Assault rifle/head_mult": "x"}])
+	var held: bool = is_equal_approx(rifle.damage, 12.0) and is_equal_approx(sword.damage, 30.0) and lab.held("Assault rifle", "damage") \
+		and not lab.held("Assault rifle", "crosshair") and not lab.held("Assault rifle", "head_mult") and float(lab._overrides["Assault rifle"]["damage"]) == 99.0
+	lab.set_value("Assault rifle", "damage", 50.0)   # (tweaking it while in their game: theirs still counts)
 	var theirs_win: bool = is_equal_approx(rifle.damage, 12.0)
-	net.tuning.take(7, [net.Msg.TUNING, {"Weapon/damage": 500.0}])   # (not the host)
+	net.tuning.take(7, [net.Msg.TUNING, {"Assault rifle/damage": 500.0}])   # (not the host)
 	theirs_win = theirs_win and is_equal_approx(rifle.damage, 12.0)
 	net.tuning.reset()   # (leaving)
-	var mine_again: bool = is_equal_approx(rifle.damage, 50.0) and not lab.held("Weapon", "damage")
-	lab.set_value("Weapon", "damage", null)
-	var defaults_back: bool = is_equal_approx(rifle.damage, float(mine["Weapon/damage"])) and is_equal_approx(sword.damage, float(mine["Sword/damage"]))
+	var mine_again: bool = is_equal_approx(rifle.damage, 50.0) and not lab.held("Assault rifle", "damage")
+	lab.set_value("Assault rifle", "damage", null)
+	var defaults_back: bool = is_equal_approx(rifle.damage, float(mine["Assault rifle/damage"])) and is_equal_approx(sword.damage, float(mine["Sword/damage"]))
 	net.state = state_was
 	net.friendly_fire = ff_was
 	_check("pvp damage: online the host's fight numbers count on a friend's game (held over their own tweaks, never saved; only fight knobs, only from the host); leaving gives theirs back",

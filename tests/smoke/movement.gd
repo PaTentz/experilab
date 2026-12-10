@@ -1278,7 +1278,7 @@ func _pad_checks(player) -> void:
 	# Loadout: pressing the up slot puts the next weapon there; the one it replaced takes its place.
 	pause._cycle_slot(0)
 	var arranged: Array = settings.get_wheel()
-	var label_ok: bool = pause._slot_buttons[0].text == "shotgun" and pause._slot_buttons[2].text == "rifle"
+	var label_ok: bool = pause._slot_buttons[0].text == "shotgun" and pause._slot_buttons[2].text == "assault rifle"
 	settings.set_wheel([])
 	pause._tab_input(r1)
 	var on_settings: bool = pause._page == 2 and pause._settings_box.visible

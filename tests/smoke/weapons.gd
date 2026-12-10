@@ -213,9 +213,9 @@ func _weapon_list_checks(player) -> void:
 	# Each gun's own "in loadout" switch: off while holding it, you swap to the first one you
 	# still carry; saved tuning from the old Loadout switches lands on it.
 	var rifle_off_ok := false
-	lab.set_value("Weapon", "in_loadout", false)
+	lab.set_value("Assault rifle", "in_loadout", false)
 	rifle_off_ok = gun.weapon != 0 and not gun.loadout().has(0) and gun.loadout().size() > 0 and gun.weapon == gun.loadout()[0]
-	lab.set_value("Weapon", "in_loadout", null)
+	lab.set_value("Assault rifle", "in_loadout", null)
 	var back: bool = gun.loadout().has(0) and gun.stats_of(0).in_loadout
 	gun.switch_to(0)
 	for f in int(gun.swap_time * 60.0) + 4:

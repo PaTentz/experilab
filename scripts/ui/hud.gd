@@ -538,7 +538,7 @@ func _draw_ammo(outline: Color) -> void:
 		draw_string(font, p, "PERFECT!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.6, 0.2, _perfect))
 
 
-## "1 sword   2 rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys: Weapons.ORDER) along the bottom right, the one in your hands lit up.
+## "1 sword   2 assault rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys: Weapons.ORDER) along the bottom right, the one in your hands lit up.
 func _draw_loadout(font: Font, right: float, outline: Color) -> void:
 	var gun := player.gun
 	var owned: Array[int] = gun.loadout()

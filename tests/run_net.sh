@@ -98,8 +98,8 @@ echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE " taken=[1-9]" && ech
 check "both shoot each other: each sees the other's shots, takes their hits and sees damage numbers on the other (friendly fire on)" $? "host: $h | joiner: $j"
 # (whoever went down: down a few seconds, looked at the killer, came back 30 m or more from them; the other: "You took out")
 fell() { echo "$1" | grep -qE " deaths=[1-9][0-9]* .* respawns=[1-9][0-9]* looked=[1-9][0-9]* took_out=[0-9]+ spot_gap=([3-9][0-9]|[1-9][0-9][0-9]) " && echo "$2" | grep -qE " kills=[1-9][0-9]* .* took_out=[1-9]"; }
-echo "$h" | grep -qE "feed=[1-9][0-9]* kill_weapon=rifle " && echo "$j" | grep -qE "feed=[1-9][0-9]* kill_weapon=rifle " && { fell "$h" "$j" || fell "$j" "$h"; }
-check "the duel's kill: the host names the killer; both get the kill feed with the weapon (rifle); the one who went down looked at the killer and came back 30 m or more from them; the killer got \"You took out\"" $? "host: $h | joiner: $j"
+echo "$h" | grep -qE "feed=[1-9][0-9]* kill_weapon=assault_rifle " && echo "$j" | grep -qE "feed=[1-9][0-9]* kill_weapon=assault_rifle " && { fell "$h" "$j" || fell "$j" "$h"; }
+check "the duel's kill: the host names the killer; both get the kill feed with the weapon (assault rifle); the one who went down looked at the killer and came back 30 m or more from them; the killer got \"You took out\"" $? "host: $h | joiner: $j"
 
 # party (`bash tests/run_net.sh party` runs just it)
 party() {

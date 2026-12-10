@@ -7,9 +7,9 @@
 [resource]
 script = ExtResource("1_def")
 id = &"rifle"
-title = "rifle"
+title = "assault rifle"
 stats = ExtResource("2_stats")
-lab_section = "Weapon"
+lab_section = "Assault rifle"
 hands_model = ExtResource("3_hands")
 shot_sounds = PackedStringArray("rifle")
 reload_sounds = PackedStringArray("mag_out", "mag_in", "charge_pull", "charge_release")

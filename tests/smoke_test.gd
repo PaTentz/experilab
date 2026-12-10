@@ -47,7 +47,7 @@ func _initialize() -> void:
 	var lab = root.get_node("Lab")
 	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab._tabs_dirty, lab._rows.size())
 	lab._ensure_tabs(true)   # build every tab, as opening each one would
-	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Weapon/damage"), lab._rows.size())
+	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Assault rifle/damage"), lab._rows.size())
 	# Groups start folded; one you open stays open when the tabs are rebuilt (scene reload).
 	var gbox = lab._fold_boxes.get("Grapple/Swing")
 	var folded_default: bool = gbox != null and not gbox.visible and lab._fold_headers["Grapple/Swing"].text.begins_with("▸")
@@ -59,8 +59,8 @@ func _initialize() -> void:
 	lab.set_folded("Grapple", "Swing", true)
 	_check("lab: groups start folded, open on click, stay open on rebuild", folded_default and shown and kept \
 		and not lab._fold_boxes["Grapple/Swing"].visible, [folded_default, shown, kept])
-	lab.set_value("Weapon", "damage", 50.0)
-	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Weapon"]["damage"] == 50.0)
+	lab.set_value("Assault rifle", "damage", 50.0)
+	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Assault rifle"]["damage"] == 50.0)
 	lab.reset_all()
 	_check("lab reset", player.gun.stats.damage == 10.0 and lab._overrides.is_empty(), lab._overrides)
 	lab._set_open(true)
@@ -70,8 +70,10 @@ func _initialize() -> void:
 
 	# Console commands route through the Lab; debug overlays draw without errors
 	var con = root.get_node_or_null("LimboConsole")
-	con.execute_command("set weapon damage 40", true)
+	con.execute_command("set assault_rifle damage 40", true)
 	_check("console set", player.gun.stats.damage == 40.0, player.gun.stats.damage)
+	con.execute_command("set weapon damage 30", true)   # (the old section name still finds it)
+	_check("console set: an old section name finds the renamed one", player.gun.stats.damage == 30.0, player.gun.stats.damage)
 	con.execute_command("sprint on", true)
 	_check("console sprint", player.sprint_mode)
 	con.execute_command("viz all on", true)
@@ -253,11 +255,11 @@ func _initialize() -> void:
 
 	# ADS (on by default, the Lab can turn it off): aiming zooms, steadies and slows you
 	_check("ads on by default", player.gun.stats.ads_enabled)
-	lab.set_value("Weapon", "ads_enabled", false)
+	lab.set_value("Assault rifle", "ads_enabled", false)
 	Input.action_press("aim")
 	await _frames(15)
 	_check("no ads when disabled", player.gun.aim_amount == 0.0)
-	lab.set_value("Weapon", "ads_enabled", null)
+	lab.set_value("Assault rifle", "ads_enabled", null)
 	Input.action_press("move_forward")
 	await _frames(40)
 	_check("ads raises", player.gun.aim_amount == 1.0 and player.camera.fov < player.camera.base_fov * 0.8, player.camera.fov)
@@ -311,7 +313,7 @@ func _initialize() -> void:
 	lab.set_value("HUD", "reload_style", null)
 	while gun.reloading:
 		await physics_frame
-	lab.set_value("Weapon", "magazine_enabled", false)
+	lab.set_value("Assault rifle", "magazine_enabled", false)
 	gun.shoot()
 	await physics_frame
 	_check("magazine off = infinite", gun.ammo == gun.stats.magazine_size and not gun.reloading)

@@ -219,7 +219,7 @@ func _from_host(kind: String, a: Array) -> void:
 				_show_kill(a[0], a[1], a[2], a[4])
 
 
-## A line in the kill feed: "Pal took out Bud (Rifle)", or "Bud died (lava)".
+## A line in the kill feed: "Pal took out Bud (assault rifle)", or "Bud died (lava)".
 func _show_kill(killer: int, victim: int, weapon: String, cause: String) -> void:
 	var me := Net.my_id()
 	if victim == me:

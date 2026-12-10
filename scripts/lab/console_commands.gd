@@ -26,7 +26,7 @@ func _register() -> void:
 		return
 	_console.toggled.connect(func(shown: bool) -> void: Lab.set_console_open(shown))
 	var cmds := [
-		[cmd_set, "set", "Change a setting: set <section> <property> <value>  (e.g. set weapon damage 40)"],
+		[cmd_set, "set", "Change a setting: set <section> <property> <value>  (e.g. set assault_rifle damage 40)"],
 		[cmd_get, "get", "Show a setting: get <section> <property>"],
 		[cmd_reset, "reset", "Reset one section (or everything if none given) to defaults"],
 		[cmd_tweaks, "tweaks", "List every setting that differs from the defaults"],
@@ -104,6 +104,9 @@ func _prop_tokens() -> Array:
 
 
 func _find_section(token: String) -> String:
+	for old: String in Lab.MOVED_SECTIONS:   # (an old name still finds the renamed section)
+		if _token(old) == _token(token):
+			token = Lab.MOVED_SECTIONS[old]
 	for section: String in Lab._section_order:
 		if _token(section) == _token(token):
 			return section

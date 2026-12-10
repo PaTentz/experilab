@@ -161,7 +161,11 @@ func _ready() -> void:
 		var fd: Variant = _read_json(FOLDS_PATH).get("folds", {})
 		if fd is Dictionary:
 			for k: Variant in fd:
-				_folded[String(k)] = bool(fd[k])
+				var fk := String(k)
+				for old: String in MOVED_SECTIONS:   # (a renamed section keeps its folds)
+					if fk.begins_with(old + "/"):
+						fk = MOVED_SECTIONS[old] + fk.substr(old.length())
+				_folded[fk] = bool(fd[k])
 		var ab := _read_json(AB_PATH)
 		if ab.get("on", "") in ["a", "b"] and ab.get("a") is Dictionary and ab.get("b") is Dictionary:
 			ab["a"] = _moved(ab["a"])
@@ -269,7 +273,7 @@ func _bind_scene() -> void:
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:
-		for i in Weapons.count():   # every gun: its own stats section ("Weapon" is the rifle's), then the loadout
+		for i in Weapons.count():   # every gun: its own stats section, then the loadout
 			var d := Weapons.def(i)
 			if not d.is_blade() and gun.stats_of(i) != null:
 				_add_section(d.lab_section, [gun.stats_of(i)])
@@ -711,6 +715,9 @@ func _load_preset() -> void:
 
 ## Knobs that moved (section/name) -> where they are now. Saved tuning and presets made
 ## before the move still load: the old key becomes the new one.
+## Sections renamed: old name -> new (saved tuning under the old name moves over).
+const MOVED_SECTIONS := {"Weapon": "Assault rifle"}
+
 const MOVED := {
 	"Explosives/throw_cooldown": "Explosives/cooldown",
 	"Player/heals": "Heal flask/charges_max",
@@ -779,6 +786,15 @@ const MOVED := {
 
 
 static func _moved(ov: Dictionary) -> Dictionary:
+	for old: String in MOVED_SECTIONS:   # (a whole section renamed: its tuning comes along)
+		var was: Variant = ov.get(old)
+		if was is Dictionary:
+			if not ov.get(MOVED_SECTIONS[old]) is Dictionary:
+				ov[MOVED_SECTIONS[old]] = {}
+			for k: Variant in was:
+				if not (ov[MOVED_SECTIONS[old]] as Dictionary).has(k):
+					ov[MOVED_SECTIONS[old]][k] = was[k]
+			ov.erase(old)
 	for old: String in MOVED:
 		var o := old.split("/")
 		var n := String(MOVED[old]).split("/")
@@ -1110,7 +1126,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Sniper": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game"}
+const TAB_OF := {"Controller": "Player", "Assault rifle": "Weapon", "Gun motion": "Weapon", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Sniper": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
@@ -1280,7 +1296,7 @@ func ab_stop() -> void:
 
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
 ## A run with any of these won't set a best time.
-const FIGHT_SECTIONS := ["Player", "Weapon", "Loadout", "Shotgun", "Sniper", "Rail", "Sword", "Melee", "Grapple", "Explosives", "Boss"]
+const FIGHT_SECTIONS := ["Player", "Assault rifle", "Loadout", "Shotgun", "Sniper", "Rail", "Sword", "Melee", "Grapple", "Explosives", "Boss"]
 
 func tweaked() -> Array:
 	return (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
