@@ -3,7 +3,7 @@
 # over 127.0.0.1. ~4 minutes. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back; kills, deaths and the kill feed (with the weapon) reach both
-#   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land
+#   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land; a stagger (hook punch) reels them on both
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
 #   rope       the host's hook catches the joiner: pulls them in, they break free once, then get flung
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
@@ -127,8 +127,8 @@ sleep 4
 game joiner 45 --join=127.0.0.1 --net-hunt --net-report=18
 wait
 h=$(net host); j=$(net joiner)
-echo "$j" | grep -qE "foes=[1-9]" && echo "$h" | grep -qE "applied=[1-9]" && echo "$j" | grep -qE "fx=[1-9]"
-check "the host's enemies show on the joiner's screen (with their effects), and the joiner's hits on them land on the host" $? "host: $h | joiner: $j"
+echo "$j" | grep -qE "foes=[1-9]" && echo "$h" | grep -qE "applied=[1-9]" && echo "$j" | grep -qE "fx=[1-9]" && echo "$h" | grep -qE "staggered=[1-9]" && echo "$j" | grep -qE "stagger_seen=[1-9]"
+check "the host's enemies show on the joiner's screen (with their effects), the joiner's hits on them land on the host, and a joiner's stagger reels the host's enemy (seen on both)" $? "host: $h | joiner: $j"
 
 # items (`bash tests/run_net.sh items` stops right after it)
 items() {

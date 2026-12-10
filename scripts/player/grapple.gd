@@ -73,6 +73,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var hook_punch := true           ## punch an enemy you've hooked (on the rope or just arrived) for a big hit
 @export var hook_punch_mult := 3.0       ## hook punch damage compared with a normal punch (3 = triple)
 @export var hook_punch_window := 0.6     ## seconds after you arrive during which a punch still counts as a hook punch
+@export var hook_stagger := 1.2          ## a hook punch staggers a regular enemy this many seconds: what it was winding up is called off, it reels and can't move or attack (bosses keep their own rules). More: longer to follow up; 0 = no stagger
 
 @export_group("Friends")
 # Online, your hook catches friends too. What happens depends on what they're doing: in the

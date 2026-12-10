@@ -149,3 +149,10 @@ func net_show(extra: PackedFloat32Array) -> void:
 	_beam.global_transform = Transform3D(Basis(Vector3(extra[4], extra[5], extra[6]), Vector3(extra[7], extra[8], extra[9]),
 		Vector3(extra[10], extra[11], extra[12])), Vector3(extra[1], extra[2], extra[3]))
 	_beam_mat.albedo_color = Color(extra[13], extra[14], extra[15], extra[16])
+
+
+## Staggered (a hook punch): the beam goes out; it has to charge up from nothing again.
+func _on_stagger() -> void:
+	state = S.IDLE
+	_t = 0.0
+	_beam.visible = false

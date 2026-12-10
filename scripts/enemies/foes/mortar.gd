@@ -143,3 +143,9 @@ func net_extra() -> PackedFloat32Array:
 func net_show(extra: PackedFloat32Array) -> void:
 	if extra.size() >= 1 and absf(extra[0] - _aim_pitch) > 0.001:
 		_set_pitch(extra[0])
+
+
+## Staggered (a hook punch): the shell it was glowing up for is off; a full wait before the next.
+func _on_stagger() -> void:
+	_t = fire_interval
+	_glow(0.0)

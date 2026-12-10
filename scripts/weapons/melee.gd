@@ -123,6 +123,8 @@ func _sweep() -> void:
 			Combat.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
 			var result := Combat.strike(t, &"hook" if hooked else &"punch", dmg, Combat.center(t))
 			Combat.source = &""
+			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (a regular enemy reels: Critter.stagger)
+				t.call("stagger", hook.hook_stagger, player.global_position)
 			if hooked:
 				Fx.hitstop(0.12)
 				Fx.shake(0.6)

@@ -163,3 +163,11 @@ func net_extra() -> PackedFloat32Array:
 func net_show(extra: PackedFloat32Array) -> void:
 	if extra.size() >= 1:
 		_shield.visible = extra[0] > 0.5
+
+
+## Staggered (a hook punch): its stomp wind-up is off.
+func _on_stagger() -> void:
+	if state == S.WINDUP:
+		state = S.WALK
+		_t = 0.0
+		visual.scale = Vector3.ONE

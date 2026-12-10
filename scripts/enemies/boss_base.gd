@@ -75,7 +75,7 @@ var _last_attack: StringName = &""
 var _queued: StringName = &""
 var _body_mat: StandardMaterial3D
 var _squash: Tween
-var _stars: Node3D
+var _stars: DizzyStars
 var _rest_scale := Vector3.ONE   ## Visual's scale in the scene (bosses can be scaled up)
 var stationary := false          ## never moves (no gravity, no push-out from overlapping debris) - e.g. MOLTO
 ## Online, in a fight someone else runs (NetFights): a copy of their boss. It doesn't think;
@@ -366,9 +366,7 @@ func _stunned_update(delta: float) -> void:
 	_t += delta
 	visual.rotation.z = sin(_t * 18.0) * 0.12 * (1.0 - _t / stun_time)
 	if _stars != null and _stars.visible:
-		_stars.rotation.y += delta * 5.0
-		for s: Node3D in _stars.get_children():
-			s.rotation += Vector3(delta * 4.0, delta * 6.0, delta * 5.0)
+		_stars.spin(delta)
 	_stun_tick(delta)
 	if _t >= stun_time:
 		_go(&"recover")
@@ -613,29 +611,9 @@ func _pulse(to: Vector3) -> void:
 
 
 func _build_stars() -> void:
-	_stars = Node3D.new()
-	_stars.name = "Stars"
+	_stars = DizzyStars.make(1.5, 0.38)
 	_stars.position = Vector3(0, stars_height, 0)
 	visual.add_child(_stars)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.9, 0.2)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.8, 0.1)
-	m.emission_energy_multiplier = 2.0
-	var box := BoxMesh.new()
-	box.size = Vector3(0.38, 0.38, 0.38)
-	for i in 4:
-		var star := Node3D.new()   # two crossed cubes = sparkly star
-		var a := TAU * i / 4.0
-		star.position = Vector3(cos(a), sin(a * 2.0) * 0.15, sin(a)) * 1.5
-		for r in [0.0, PI / 4.0]:
-			var mi := MeshInstance3D.new()
-			mi.mesh = box
-			mi.material_override = m
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.rotation.z = r
-			star.add_child(mi)
-		_stars.add_child(star)
 
 
 ## Big billboard word above the boss ("STUNNED!", "ARMORED!").

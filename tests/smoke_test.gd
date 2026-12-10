@@ -835,6 +835,7 @@ func _initialize() -> void:
 		_lap("killmoment")
 	if _want("leap"):
 		await _leap_checks()
+		await _stagger_checks()
 		_lap("leap")
 	if _want("threat"):
 		await _threat_checks()

@@ -185,7 +185,7 @@ func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
 ## It saw an attack coming (ThreatSense): hop out of its way - only while circling
 ## (on its turn it's committed, and pulling back is your window).
 func _on_attack_seen(_kind: int, travel: Vector3) -> void:
-	if state != S.CIRCLE or leaping or not is_on_floor() or health.is_dead:
+	if state != S.CIRCLE or leaping or not is_on_floor() or health.is_dead or staggered():
 		return
 	_hop_aside(travel)
 	Sfx.play("dash", global_position, 0.4, 1.4)
@@ -210,3 +210,11 @@ func _on_death() -> void:
 	visual.scale = Vector3.ONE
 	if pack != null:
 		pack.member_died(self)
+
+
+## Staggered (a hook punch): the lunge or its wind-up is off; it starts over.
+func _on_stagger() -> void:
+	state = S.IDLE
+	_t = 0.0
+	_hit_done = true
+	visual.scale = Vector3.ONE

@@ -221,6 +221,8 @@ func _net_launch() -> void:
 				me.rotation.y = atan2(-d.x, -d.z)
 				me.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 				wait_left[0] -= 0.2
+				if wait_left[0] <= 0.0 and wait_left[0] > -0.25:   # (once, as if hook-punched: the host's enemy must reel, and we see it)
+					(best as Critter).stagger(1.0, me.global_position)
 				if wait_left[0] <= 0.0:
 					me.gun.try_fire())
 		elif a == "--net-boss" or a.begins_with("--net-boss="):   # host (or whoever has --net-lead; --net-follow: not the host): opens the boss's door (BONK, or --net-boss=MODE) once the friend is seen; the other says yes. Then both shoot the boss.

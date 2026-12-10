@@ -1325,3 +1325,81 @@ func _pad_checks(player) -> void:
 	pad._boost_t = 0.0
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
+
+
+## Hook punch stagger: hook a charger winding up its lunge, ride in, punch: x3 damage, its
+## lunge is called off (no glow, not lunging), it's shoved back, reels with stars, can't
+## move or attack for hook_stagger s, then gets back to it. A plain punch doesn't stagger;
+## the boss's own rules aren't touched (bosses have no stagger()).
+func _stagger_checks() -> void:
+	var o := Vector3(760, 0, 0)
+	var floor_box := _test_box(o + Vector3(0, -0.5, -10), Vector3(30, 1, 40))
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var c = load("res://scripts/enemies/foes/rusher.gd").new()
+	c.max_health = 500.0
+	c.position = o + Vector3(0, 0.05, -14)
+	root.add_child(c)
+	await _frames(3)
+	_put(player, o + Vector3(0, 0.05, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = atan2(1.0 - 1.6, 14.0)
+	c.aggro = true
+	c.state = c.S.WINDUP   # (mid wind-up when the punch lands)
+	c._t = 0.0
+	c.player = player
+	var g = player.grapple
+	g.hold_to_hang = false
+	await _frames(int(g.cooldown * 60.0) + 5)
+	c.global_position = o + Vector3(0, 0.05, -14)
+	c.velocity = Vector3.ZERO
+	c.state = c.S.WINDUP
+	c._t = 0.0
+	await physics_frame   # (its body is where we put it before the hook flies)
+	await physics_frame
+	Input.action_press("move_forward")
+	var fired: bool = g.fire()
+	var hooked := false
+	for i in 90:
+		await physics_frame
+		hooked = hooked or g.is_pulling()
+		c.state = c.S.WINDUP   # (kept winding up until the punch)
+		c._t = 0.0
+		if hooked and not g.is_pulling():
+			break
+	Input.action_release("move_forward")
+	var hp: float = c.health.health
+	var ready: bool = g.hook_punch_ready(c)
+	player.melee.punch()
+	await _frames(2)
+	var hit: float = hp - c.health.health
+	var on: bool = c.staggered() and c.stagger_left > g.hook_stagger - 0.2 and c._stars != null and c._stars.visible
+	var called_off: bool = c.state == c.S.IDLE and c.tell_k == 0.0
+	var shoved: bool = c.velocity.length() > 1.0
+	await _hitstop_over()
+	var at: Vector3 = c.global_position
+	await _frames(40)
+	var still: bool = c.staggered() and c.state == c.S.IDLE and Vector2(c.global_position.x - at.x, c.global_position.z - at.z).length() < 0.6
+	for i in 120:
+		if not c.staggered():
+			break
+		await physics_frame
+	await _frames(20)
+	var back: bool = not c.staggered() and c._stars != null and not c._stars.visible and c.visual.rotation.z == 0.0 and c.state != c.S.IDLE
+	# A plain punch (no hook) doesn't stagger.
+	_put(player, c.global_position + Vector3(0, 0.05, 1.6))
+	player.rotation.y = 0.0
+	player.head.rotation.x = -0.3
+	await _frames(int(player.melee.cooldown * 60.0) + 5)
+	var hp2: float = c.health.health
+	player.melee.punch()
+	await _frames(2)
+	var plain: bool = c.health.health < hp2 and not c.staggered()
+	g.hold_to_hang = true
+	_check("hook punch stagger: hooked + punched = x3, its wind-up called off, shoved, reels with stars, stays put, then back at it; a plain punch doesn't stagger",
+		fired and ready and is_equal_approx(hit, player.melee.damage * g.hook_punch_mult) and on and called_off and shoved and still and back and plain,
+		[fired, ready, hit, on, called_off, shoved, still, back, plain, c.state])
+	c.queue_free()
+	floor_box.queue_free()
+	player.respawn()
+	await _frames(5)

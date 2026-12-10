@@ -71,6 +71,7 @@ enum Msg {
 	PARTY,     # [what, ...]: party invites, answers, leaving; host -> everyone: who is in which party, pings (NetParty)
 	SCORE,     # [what, ...]: "died" (a player -> host); host -> everyone: "kill" (the feed), "table" (K / D / A) (NetScore)
 	TUNING,    # host -> everyone: { "Section/knob": value }: the host's fight numbers count for everyone (NetTuning)
+	FOE_STAGGER,  # [enemy id, seconds, from]: your hook punch staggered an enemy, for the host to apply (Critter.stagger)
 }
 
 ## What the frame flags say (RemotePlayer reads them the same way).
@@ -125,6 +126,8 @@ var foe_hits_applied := 0      ## host: friends' hits on enemies applied (tests)
 var fx_shown := 0               ## (tests) the host's enemy effects and sounds shown here
 var shots_copied := 0           ## (tests) the host's enemy shots and shells flown here
 var foes := {}                 ## enemy id -> enemy: host: every enemy here; friend: the copies
+var foe_staggers := 0          ## (host) friends' hook-punch staggers applied to enemies here (tests)
+var staggers_seen := 0         ## (friend) the host's enemies seen reeling (tests)
 var shots := {}                ## shot id -> host's shot, or a friend's copy of it
 var _next_foe_id := 1
 var _next_shot_id := 1
@@ -410,6 +413,13 @@ func _on_received(from: int, m: Array) -> void:
 					(e as Node).call("take_hit", clampf(float(m[2]), 0.0, 500.0), m[3])
 					Combat.head_mult = 1.0
 					friend_hitting = false
+		Msg.FOE_STAGGER:
+			if runs_here() and names.has(from) and m.size() >= 4 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3:
+				var e: Variant = foes.get(int(m[1]))
+				if e is Node3D and is_instance_valid(e) and (e as Node).has_method("stagger") and is_finite(float(m[2])):
+					var mult: float = maxf(float((e as Node).get("stagger_mult")), 0.01)
+					(e as Node).call("stagger", clampf(float(m[2]), 0.0, 5.0) / mult, m[3])   # (their time already counts its kind)
+					foe_staggers += 1
 		Msg.FOE_HURT:
 			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
 				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
@@ -1224,6 +1234,12 @@ func hit_enemy(id: int, amount: float, at: Vector3, head := 1.0) -> void:
 		send_to(authority(), [Msg.FOE_HIT, id, amount, at, head])
 
 
+## Your hook punch staggered an enemy whose game is the host's: it staggers there too.
+func stagger_enemy(id: int, time: float, from: Vector3) -> void:
+	if online() and not runs_here():
+		send_to(authority(), [Msg.FOE_STAGGER, id, time, from])
+
+
 ## The place's runner: an enemy or the boss hit a friend's stand-in (FriendTarget): their game takes it.
 func enemy_hit(peer: int, amount: float, push_dir: Vector3, source: String, launch := Vector3.ZERO) -> void:
 	if runs_here() and names.has(peer):
@@ -1241,6 +1257,11 @@ func _show_fx(kind: String, a: Array) -> void:
 		return
 	fx_shown += 1
 	match kind:
+		"foe_stagger":   # [enemy id, seconds]: the host's enemy reels (Critter.stagger)
+			var e: Variant = foes.get(int(String(a[0]))) if a.size() >= 2 and String(a[0]).is_valid_int() else null
+			if e is Node3D and is_instance_valid(e) and (e as Node).has_method("show_stagger"):
+				(e as Node).call("show_stagger", float(a[1]))
+				staggers_seen += 1
 		"impact":
 			if a.size() >= 3 and a[1] is Color:
 				Fx.impact(a[0], a[1], float(a[2]))
@@ -1514,7 +1535,7 @@ func report() -> String:
 		if r != null and is_instance_valid(r):
 			seen[(r as RemotePlayer).shown_name] = snappedf((r as RemotePlayer).travelled, 0.1)
 	var scene := get_tree().current_scene
-	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d hit_numbers=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d partners=%d party_invites=%d party_joins=%d party_taken=%d kills=%d deaths=%d assists=%d feed=%d kill_weapon=%s respawns=%d looked=%d took_out=%d spot_gap=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, hit_numbers, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, party.partners().size(), party.invites_seen, party.joins, party.taken_in_party, score.kills(my_id()), score.deaths(my_id()), score.assists(my_id()), score.feed_lines, score.last_weapon.replace(" ", "_"), death.respawns, death.looked, death.took_out, int(death.spot_gap), boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, _shown(scene)]
+	return "state=%s names=%s seen=%s scene=%s lag=%d loss=%s shown=%d taken=%d hit_numbers=%d foes=%d applied=%d foe_taken=%d fx=%d copied=%d npc_said=%d npc_talks=%d npc_hits=%d invites=%d pulled=%d partners=%d party_invites=%d party_joins=%d party_taken=%d kills=%d deaths=%d assists=%d feed=%d kill_weapon=%s respawns=%d looked=%d took_out=%d spot_gap=%d boss_seen=%d boss_hits=%d won=%d lost=%d downs=%d revives=%d lost_all=%d items_shown=%d drinks_seen=%d abilities_shown=%d rope_hauls=%d rope_cuts=%d rope_pulled=%d rope_free=%d rope_flung=%d finished_by=%s sky=%d staggered=%d stagger_seen=%d message=%s" % [State.keys()[state], names.values(), seen, scene.name if scene != null else "", link.lag_ms, link.loss, events_shown, hits_taken, hit_numbers, foes.size(), foe_hits_applied, foe_hits_taken, fx_shown, shots_copied, npcs.said, npcs.friend_talks, npcs.friend_hits, fights.invites_seen, fights.pulled, party.partners().size(), party.invites_seen, party.joins, party.taken_in_party, score.kills(my_id()), score.deaths(my_id()), score.assists(my_id()), score.feed_lines, score.last_weapon.replace(" ", "_"), death.respawns, death.looked, death.took_out, int(death.spot_gap), boss_seen, boss_hits_applied, fights_won, fights_lost, down.downs, down.revives, down.lost_together, items_shown, _drinks_seen(), abilities_shown, rope.hauls, rope.cuts_seen, rope.pulled, rope.broke_free, rope.flung, Fx.kill_moment.finished_by.replace(" ", "_"), Skies.visit_seed if Skies.look != null else -1, foe_staggers, staggers_seen, _shown(scene)]
 
 
 ## (tests) How many times a friend was seen starting to drink a heal (their update's item byte).

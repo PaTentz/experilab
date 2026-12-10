@@ -133,9 +133,14 @@ func _shoot() -> void:
 
 ## It saw a rail charge or a dash coming (ThreatSense): swerve across its path, a little up.
 func _on_attack_seen(_kind: int, travel: Vector3) -> void:
-	if not aggro or _on_rope() or health.is_dead:
+	if not aggro or _on_rope() or health.is_dead or staggered():
 		return
 	var side := Vector3(-travel.z, 0, travel.x) * (1.0 if randf() < 0.5 else -1.0)
 	velocity = side * swerve_speed + Vector3.UP * 2.5
 	Sfx.play("dash", global_position, 0.4, 1.3)
 	sense.acted()
+
+
+## Staggered (a hook punch): the shot it was glowing up for is off; a full wait before the next.
+func _on_stagger() -> void:
+	_t = shot_interval

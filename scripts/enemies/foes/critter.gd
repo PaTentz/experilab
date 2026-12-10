@@ -16,6 +16,12 @@ extends CharacterBody3D
 @export var forget_range := 55.0         ## it gives up chasing beyond this many metres
 @export var coins := 1   ## coins you get for killing one (more: they pay better; 0: nothing)
 
+@export_group("Stagger")
+## A hook punch (hook it with the grapple, punch it on the rope or as you land) staggers it:
+## whatever it was winding up is called off, it stops, reels with dizzy stars, then starts over.
+@export var stagger_mult := 1.0   ## how long a stagger lasts on this kind, times the grapple's hook_stagger (0 = it can't be staggered)
+@export var stagger_knock := 4.0  ## how hard the punch shoves it back as it's staggered (m/s)
+
 @export_group("Encounters")
 ## The roaming encounters send this kind, and its set pieces stand at their spots (off: none
 ## of this kind appear on their own; ones a level places by hand still do).
@@ -49,6 +55,9 @@ var net_id := 0                          ## (online) which enemy this is, the sa
 var tell_k := 0.0                        ## how much it glows right now (tell): snapshots carry it
 var _my_kill := false                    ## (puppet) your hit took its last health
 var _by_friend := false                  ## (online, host) a friend's hit took its last health: their coins, not yours
+var stagger_left := 0.0                 ## seconds of stagger left (0 = not staggered)
+var _stagger_len := 0.0
+var _stars: DizzyStars
 
 
 func _ready() -> void:
@@ -107,6 +116,8 @@ func _sphere(r: float, mat: Material) -> MeshInstance3D:
 
 
 func _physics_process(delta: float) -> void:
+	if stagger_left > 0.0:
+		_tick_stagger(delta)
 	if health.is_dead or puppet:
 		return
 	_leap_cd -= delta
@@ -122,15 +133,86 @@ func _physics_process(delta: float) -> void:
 			aggro = true
 		elif aggro and d > forget_range:
 			aggro = false
-	Fx.mirror += 1   # (online, host: its effects and sounds show on friends' screens too)
-	_think(delta)
-	Fx.mirror -= 1
+	if stagger_left > 0.0:   # staggered: no thinking, it slides to a stop
+		var slow := 14.0 * delta
+		velocity.x = move_toward(velocity.x, 0.0, slow)
+		velocity.z = move_toward(velocity.z, 0.0, slow)
+		if flying:
+			velocity.y = move_toward(velocity.y, 0.0, slow)
+	else:
+		Fx.mirror += 1   # (online, host: its effects and sounds show on friends' screens too)
+		_think(delta)
+		Fx.mirror -= 1
 	if not flying:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 	move_and_slide()
 	if global_position.y < -25.0:   # fell out of the world: back home
 		_go_home()
+
+
+
+# ---------------------------------------------------------------- stagger
+
+## Staggered for `time` seconds (times stagger_mult), shoved away from `from`. Online, on a
+## friend's copy it shows now and asks the host, whose enemy it really is.
+func stagger(time: float, from: Vector3) -> void:
+	time *= stagger_mult
+	if time <= 0.0 or health.is_dead:
+		return
+	if puppet:
+		Net.stagger_enemy(net_id, time, from)
+		show_stagger(time)
+		return
+	var away := global_position - from
+	away.y = 0.0
+	if away.length() > 0.01:
+		velocity = away.normalized() * stagger_knock + Vector3(0.0, velocity.y if flying else 0.0, 0.0)
+	leaping = false
+	_on_stagger()
+	tell(0.0)
+	show_stagger(time)
+	Net.mirror_fx("foe_stagger", [str(net_id), time])   # (online, host: friends see it reel too)
+	Telemetry.log_event("stagger", {"kind": kind, "time": snappedf(time, 0.01)})
+
+
+## Is it staggered right now?
+func staggered() -> bool:
+	return stagger_left > 0.0
+
+
+## The look of it: reeling, stars round its head (also on friends' copies).
+func show_stagger(time: float) -> void:
+	stagger_left = maxf(stagger_left, time)
+	_stagger_len = stagger_left
+	if _stars == null:
+		_stars = DizzyStars.make(body_radius * 1.1, 0.16)
+		visual.add_child(_stars)
+	_stars.position = Vector3.UP * (body_height + 0.25)
+	_stars.visible = true
+	Sfx.play("dazed", global_position + Vector3.UP * body_height)
+
+
+## What it was doing is called off (override: back to a calm state, wind-ups reset).
+func _on_stagger() -> void:
+	pass
+
+
+func _tick_stagger(delta: float) -> void:
+	stagger_left = maxf(stagger_left - delta, 0.0)
+	var k := stagger_left / maxf(_stagger_len, 0.01)
+	visual.rotation.z = sin(stagger_left * 16.0) * 0.22 * k   # (the reel fades as it comes round)
+	if _stars != null:
+		_stars.spin(delta)
+	if stagger_left <= 0.0:
+		_end_stagger()
+
+
+func _end_stagger() -> void:
+	stagger_left = 0.0
+	visual.rotation.z = 0.0
+	if _stars != null:
+		_stars.visible = false
 
 
 ## Behaviour, every physics tick while alive (override).
@@ -307,6 +389,7 @@ func _on_damaged(amount: float, at: Vector3, crit: bool) -> void:
 
 
 func _on_died(crit: bool) -> void:
+	_end_stagger()
 	_shape.set_deferred("disabled", true)
 	visual.visible = false
 	velocity = Vector3.ZERO

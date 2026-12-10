@@ -116,3 +116,11 @@ func _on_death() -> void:
 	state = S.IDLE
 	tell(0.0)
 	visual.scale = Vector3.ONE
+
+
+## Staggered (a hook punch): the lunge or its wind-up is off; it starts over from the chase.
+func _on_stagger() -> void:
+	state = S.IDLE
+	_t = 0.0
+	_hit_done = true
+	visual.scale = Vector3.ONE
