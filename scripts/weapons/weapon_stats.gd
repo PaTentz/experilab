@@ -36,6 +36,9 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var spread_move := 0.02         ## extra inaccuracy while running at full speed (less when slower)
 @export var spread_crouch_mult := 0.6  ## accuracy bonus when crouched and slow (0.6 = 40% tighter)
 @export var spread_recover := 9.0      ## how quickly accuracy adjusts when you stop, crouch or land (higher = faster)
+@export_range(0.0, 1.0, 0.01) var spread_still_mult := 1.0         ## how tight hip fire gets once you stand still a moment (0.3 = 70% tighter; 1 = standing still doesn't help)
+@export_range(0.0, 1.0, 0.01) var spread_still_crouch_mult := 1.0  ## the same crouched and still, on top of the crouch bonus (lower = tighter; 1 = no extra)
+@export var still_settle_time := 0.35   ## seconds of standing still before that full steadiness is reached (it builds up; moving loses it fast). Less: stop-and-shoot works sooner
 
 @export_group("Crosshair")
 @export_enum("cross", "circle", "dot") var crosshair := 0   ## crosshair style. cross: the gap shows the spread. circle: shows the cone (shotguns). dot: tiny, for precise guns

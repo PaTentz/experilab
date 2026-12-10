@@ -63,6 +63,7 @@ var charging := false
 var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on the ground)
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
 var _move_add := 0.0
+var _still_t := 0.0   ## 0..1: how settled your hip aim is from standing still (stats.still_settle_time)
 var _air_add := 0.0
 var _bolt_t := -1.0              ## seconds since a bolt-action shot (-1: the bolt is home)
 
@@ -635,7 +636,7 @@ func current_spread(i := -1) -> float:
 	if i < 0:
 		i = _shot_index if _since_shot <= stats.pattern_reset_time else 0
 	var spread := lerpf(stats.spread_first, stats.spread_max, clampf(float(i) / float(maxi(stats.spread_ramp_shots, 1)), 0.0, 1.0))
-	spread *= _stance_mult
+	spread *= _stance_mult * still_mult()
 	var run := _move_add
 	var air := _air_add
 	if stats.charge_time > 0.0:   # charging steadies the shot
@@ -665,3 +666,13 @@ func _tick_stance(delta: float) -> void:
 	_stance_mult = lerpf(_stance_mult, want[0], k)
 	_move_add = lerpf(_move_add, want[1], k)
 	_air_add = lerpf(_air_add, want[2], k)
+	# Standing still steadies the hip shot, building up over still_settle_time; moving loses it fast.
+	var still: bool = player != null and player.is_on_floor() and not player.sliding and player.get_horizontal_speed() < 0.6
+	var settle := maxf(stats.still_settle_time, 0.01)
+	_still_t = clampf(_still_t + (delta / settle if still else -4.0 * delta / settle), 0.0, 1.0)
+
+
+## How much standing still tightens the hip spread right now (1 = not at all).
+func still_mult() -> float:
+	var low: bool = player != null and player.crouching and not player.sliding
+	return lerpf(1.0, stats.spread_still_crouch_mult if low else stats.spread_still_mult, _still_t)

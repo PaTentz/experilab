@@ -860,7 +860,7 @@ func _draw_scope(c: Vector2) -> void:
 	# at that range).
 	for m: int in SCOPE_TICKS:
 		var y := holdover_px(float(m))
-		if y < 6.0 or y > thin:   # (closer than that it sits on the dot: at 100 m, hold the top of the head)
+		if y < 4.0 or y > thin:   # (closer than that it sits on the dot)
 			continue
 		draw_line(c + Vector2(-3.0, y), c + Vector2(3.0, y), ink, 1.0)
 	draw_circle(c, 2.6, Color(0, 0, 0, 0.8))
@@ -868,7 +868,7 @@ func _draw_scope(c: Vector2) -> void:
 
 
 ## Distances (metres) the scope marks for bullet drop.
-const SCOPE_TICKS := [100, 150, 200, 250]
+const SCOPE_TICKS := [200, 250, 300]
 
 
 ## Pixels under the dot where a target `dist` metres away must sit for a shot to land on it
