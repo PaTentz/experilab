@@ -37,3 +37,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## next one. Less = more relentless; more = more room to hit back.
 @export var rest_min := 0.4
 @export var rest_max := 1.0
+
+@export_group("Phases")
+## Its phases after the first, in order (each starts at its health mark).
+@export var phases: Array[PhaseDef] = []
+## It answers your habits from the start (otherwise only from a phase that does).
+@export var answers_habits := false

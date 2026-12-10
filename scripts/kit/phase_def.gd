@@ -1,0 +1,22 @@
+class_name PhaseDef
+extends Resource
+## A phase of a fighter after its first (docs/boss_kit.md, 4): the FighterDef lists them in
+## order. When its health falls to `at_health`, the rules change: moves come and go, it gets
+## faster, it opens with a move, the arena changes (events), it starts answering how you fight.
+
+## Starts when its health falls to this share of its full health (0.5 = half).
+@export_range(0.0, 1.0) var at_health := 0.5
+## Moves it gets from now on (each needs its animation in the Moves player, like any move).
+@export var add_moves: Array[MoveDef] = []
+## Moves it stops using from now on.
+@export var remove_moves: Array[StringName] = []
+## How fast it is from now on: its moves' animations and its walking, times this (1.2 = 20%
+## faster: shorter wind-ups, less time to read them).
+@export var speed := 1.0
+## The move it opens the phase with (a roar, a leap away); empty = none.
+@export var opening_move := &""
+## Named changes it asks of its arena ("floor_falls"); the arena kit answers them.
+@export var events := PackedStringArray()
+## From now on its moves made for one of your habits come more often when you have that
+## habit (MoveDef.habit): it adapts to how you fight.
+@export var answers_habits := false

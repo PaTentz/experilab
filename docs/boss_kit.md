@@ -188,6 +188,10 @@ inside a band (catches the next "the sword does everything").
    in scenes/kit/ in front of you, anywhere (`fighter move <move>`, `fighter ai on|off`,
    `fighter clear`). Built: scenes/kit/test_dummy.tscn + resources/kit/test_dummy/.
 3. **Body:** BodyPart (tags, weak, armour, breakable), Posture, PhaseDef, Reflexes, habits.
+   Built: BodyPart (+ PartBox: a body for your shots only, layer 64, so limbs sticking out
+   of the body can be shot), Posture node, PhaseDef, ReflexDef + Reflexes node (read time,
+   chance once per sighting, budget), Habits (close/far, melee/ranged, mobile/still; MoveDef
+   .habit). Melee and explosions still find parts by the closest point on the body capsule.
 4. **Readability:** tell sounds as data (recipe or file), warnings (after the UI talk).
 5. **Feel:** hit-stop, reactions, finisher, entrance and death, music by phase.
 6. **Arena kit:** arena scene, spots, pieces, events.

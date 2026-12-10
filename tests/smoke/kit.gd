@@ -15,6 +15,8 @@ func _kit_checks(player) -> void:
 	await _kit_fighter_data_checks()
 	_kit_picker_checks()
 	await _kit_fighter_checks(player)
+	_kit_reflex_habit_checks()
+	await _kit_body_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -223,8 +225,11 @@ func _kit_fighter_data_checks() -> void:
 			for s: StringName in on_shapes:
 				if not shapes.has(s) or not hit_shapes.has(s):
 					bad.append([n, m.id, "strike_on %s: no such HitShape or no hit for it" % s])
-			if not calls.has(&"tell") or not calls.has(&"recover") or on_shapes.is_empty():
-				bad.append([n, m.id, "needs tell, strike_on and recover", calls.keys()])
+			if not calls.has(&"tell") or not calls.has(&"recover"):
+				bad.append([n, m.id, "needs tell and recover", calls.keys()])
+			for hs: StringName in hit_shapes:
+				if not on_shapes.has(hs):
+					bad.append([n, m.id, "its hit on %s is never switched on (strike_on)" % hs])
 			if m.tell_sound == "" or not sfx.BANK.has(m.tell_sound):
 				bad.append([n, m.id, "tell sound '%s' isn't a sound" % m.tell_sound])
 			for fu: StringName in m.followups:
@@ -392,6 +397,201 @@ func _kit_fighter_checks(player) -> void:
 	await create_timer(f.corpse_time + 0.3).timeout
 	_check("kit fighter: it dies (killed, dead, gone after its corpse time)", kill_r.killed and died[0] and dead_state and ref.get_ref() == null,
 		[kill_r.killed, died[0], dead_state])
+	await _hitstop_over()
+	floor_box.queue_free()
+	player.health = player.max_health
+	player.invulnerable = inv
+	player.velocity = Vector3.ZERO
+	if boss != null:
+		boss.active = boss_was
+
+
+# Reflexes like a person: nothing before its read time, then once per sighting (if the chance
+# rolls), within its budget. Habits: what you keep doing becomes your habit; a move made
+# for it weighs more when the fighter answers habits.
+func _kit_reflex_habit_checks() -> void:
+	var RX = load("res://scripts/kit/reflexes.gd")
+	var RD = load("res://scripts/kit/reflex_def.gd")
+	var rx = RX.new()
+	var r = RD.new()
+	r.threats = 16   # closing in
+	r.move = &"backstep"
+	r.read_time = 0.3
+	r.chance = 1.0
+	r.cooldown = 0.0
+	rx.reflexes.append(r)
+	rx.budget = 2
+	rx.budget_time = 10.0
+	var rng := RandomNumberGenerator.new()
+	var got := []
+	for i in 30:   # 0.5 s of you closing in
+		got.append(rx.tick(16, 3.0, 1.0 / 60.0, rng) != null)
+	var first: int = got.find(true)
+	var fired_once: bool = got.count(true) == 1
+	rx.tick(0, 3.0, 1.0 / 60.0, rng)   # (it stops)
+	var again := []
+	for i in 30:
+		again.append(rx.tick(16, 3.0, 1.0 / 60.0, rng) != null)
+	rx.tick(0, 3.0, 1.0 / 60.0, rng)
+	var third := []
+	for i in 30:
+		third.append(rx.tick(16, 3.0, 1.0 / 60.0, rng) != null)
+	r.chance = 0.0
+	var rx2 = RX.new()
+	rx2.reflexes.append(r)
+	var never := []
+	for i in 60:
+		never.append(rx2.tick(16, 3.0, 1.0 / 60.0, rng) != null)
+	rx.free()
+	rx2.free()
+	_check("kit reflexes: none before its read time, once per sighting, again next time, never past its budget; chance 0 never",
+		first >= 17 and first <= 19 and fired_once and again.count(true) == 1 and third.count(true) == 0 and never.count(true) == 0,
+		[first, got.count(true), again.count(true), third.count(true), never.count(true)])
+	var HB = load("res://scripts/kit/habits.gd")
+	var h = HB.new()
+	for i in 600:
+		h.watch(2.0, 6.0, 1.0 / 60.0)   # close and moving, 10 s
+	for i in 5:
+		h.hit_by(PackedStringArray(["melee", "blade"]))
+	var now: Dictionary = h.current()
+	for i in 3600:
+		h.watch(12.0, 0.0, 1.0 / 60.0)   # then far and still for a minute
+	var later: Dictionary = h.current()
+	var MP = load("res://scripts/kit/move_picker.gd")
+	var slam = load("res://resources/kit/test_dummy/slam.tres")
+	var plain: float = MP.weight_at(slam, 1.0)
+	var answered: float = MP.weight_at(slam, 1.0, {"close": true})
+	_check("kit habits: close, moving and melee become your habits, then fade into far and still; a move made for your habit weighs more",
+		now.has("close") and now.has("mobile") and now.has("melee") and later.has("far") and later.has("still") and not later.has("close") \
+		and is_equal_approx(answered, plain * slam.habit_mult),
+		[now.keys(), later.keys(), plain, answered])
+
+
+# The body: where a hit lands picks the part (a head crits, a weak back takes double, an
+# armoured arm takes less but cracks from explosives); shots find a part sticking out of the
+# body; breaking the arm takes its moves away. Posture fills from hits (a parry harder),
+# breaks it (it stops, takes more), and it gets back up. At half health the next phase:
+# faster, opening with its slam, answering your habits.
+func _kit_body_checks(player) -> void:
+	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
+	var CB = load("res://scripts/combat/combat.gd")
+	var boss = get_first_node_in_group("boss")
+	var boss_was = boss.active if boss != null else false
+	if boss != null:
+		boss.active = false
+	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	player.rotation.y = 0.0
+	_put(player, Vector3(300, 1, 300))
+	await _frames(3)
+	var f = cmds.spawn_fighter("test_dummy")
+	f.target = player
+	f.brain_on = false
+	f.get_node("Posture").max_posture = 9999.0   # (no break while the parts are tested)
+	f.health.max_health = 4000.0   # (no phase change before its own check)
+	f.health.health = 4000.0
+	await _frames(30)
+	var head: Vector3 = f.get_node("Body/Head").global_position
+	var back: Vector3 = f.get_node("Body/Back").global_position
+	var arm: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").global_position
+	var res := {}
+	CB.head_mult = 2.0
+	res["head"] = CB.strike(f, &"hit", 10.0, head)
+	res["body_hm"] = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	CB.head_mult = 1.0
+	res["back"] = CB.strike(f, &"hit", 10.0, back)
+	res["arm"] = CB.strike(f, &"hit", 10.0, arm)
+	var dmg := {}
+	for k: String in res:
+		dmg[k] = [snappedf(res[k].damage, 0.01), res[k].crit, res[k].armored]
+	var parts_ok: bool = dmg["head"] == [20.0, true, false] and dmg["body_hm"] == [10.0, false, false] \
+		and dmg["back"] == [20.0, false, false] and dmg["arm"] == [4.0, false, true]
+	# A shot finds the arm where it sticks out of the body.
+	var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
+	var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0))
+	q.collision_mask = 1 | load("res://scripts/kit/part_box.gd").LAYER
+	var ray: Dictionary = f.get_world_3d().direct_space_state.intersect_ray(q)
+	var shot_finds: bool = not ray.is_empty() and ray["collider"].get("fighter") == f
+	_check("kit body: a head hit crits (only on the head), the weak back takes double, the armoured arm a third (armour marker), and shots find the arm outside the body",
+		parts_ok and shot_finds, [dmg, ray.get("collider")])
+	# Breaking the arm: explosives crack it (x3), it takes its moves.
+	var broke := []
+	f.part_broken.connect(func(p) -> void: broke.append(p.name))
+	CB.source = &"explosive"
+	var boom = CB.strike(f, &"hit", 30.0, arm)   # 30 x 0.4 x 3 = 36 (with the 4 before: 40 of 60)
+	var boom2 = CB.strike(f, &"hit", 30.0, arm)  # 76: broken
+	CB.source = &""
+	var swipe_ok: bool = f.force_move(&"swipe")
+	var slam_ok: bool = f.force_move(&"slam")
+	f.cancel_move()
+	var arm_hidden: bool = not f.get_node("Body/ArmPivot/Arm").visible
+	var after_break = CB.strike(f, &"hit", 10.0, arm)
+	_check("kit body: explosives crack the armoured arm (x3) until it breaks: its swipes and lunge are gone, the slam stays, the arm disappears, hits there land on the body",
+		is_equal_approx(boom.damage, 36.0) and broke == [&"ArmGuard"] and not swipe_ok and slam_ok and arm_hidden and not after_break.armored,
+		[boom.damage, boom2.damage, broke, swipe_ok, slam_ok, arm_hidden, after_break.damage])
+	# Posture.
+	var post = f.get_node("Posture")
+	post.max_posture = 120.0
+	post.value = 0.0
+	var broke_p := [false]
+	f.posture_broke.connect(func() -> void: broke_p[0] = true)
+	f.force_move(&"slam")
+	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
+	var after_one: float = post.value
+	CB.strike(f, &"parry", 30.0, f.global_position + Vector3.UP * 0.9)   # a parry pushes x3: 30 + 90 = full
+	var broken_now: bool = broke_p[0] and f.situation == &"broken" and f.move == null
+	var hit_broken = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	var can_move: bool = f.force_move(&"slam")
+	await create_timer(post.break_time + 0.3).timeout
+	var back_up: bool = f.situation != &"broken" and not post.is_broken and post.value == 0.0
+	_check("kit posture: hits fill it (a parry x3), full breaks it (its move stops, it can't act, it takes x1.5), then it gets back up",
+		after_one == 30.0 and broken_now and is_equal_approx(hit_broken.damage, 15.0) and not can_move and back_up,
+		[after_one, broken_now, hit_broken.damage, can_move, back_up, f.situation])
+	# Phase 2 at half health.
+	post.max_posture = 9999.0
+	f.health.max_health = 400.0
+	f.health.health = 400.0
+	var started := []
+	f.move_started.connect(func(id: StringName) -> void: started.append(id))
+	var phases := []
+	f.phase_changed.connect(func(p: int) -> void: phases.append(p))
+	var to_half: float = f.health.health - f.health.max_health * 0.5 + 1.0
+	CB.strike(f, &"hit", to_half - 2.0, f.global_position + Vector3.UP * 0.9)
+	var still_one: bool = f.phase == 1
+	CB.strike(f, &"hit", 2.0, f.global_position + Vector3.UP * 0.9)
+	_check("kit phases: at half health phase 2 starts: faster (x1.25), opens with its slam, answers your habits",
+		still_one and phases == [2] and f.phase == 2 and f.speed == 1.25 and started == [&"slam"] and f.answering \
+		and is_equal_approx(f.get_node("Moves").speed_scale, 1.25),
+		[still_one, phases, f.phase, f.speed, started, f.answering])
+	# A reflex through the real threat reader: you aim at it, it sidesteps.
+	await _frames(int(2.0 * 60))   # (the slam ends)
+	var side = f.get_node("Reflexes").reflexes[1]
+	var chance_was: float = side.chance
+	side.chance = 1.0
+	var reflexed := []
+	f.reflexed.connect(func(id: StringName) -> void: reflexed.append(id))
+	_put(player, Vector3(f.global_position.x, 1.0, f.global_position.z + 6.0))
+	player.rotation.y = 0.0
+	player.camera.rotation.x = 0.0
+	f.rotation.y = PI   # (facing you)
+	f.cooling.clear()
+	f._rest = 99.0   # (no attacks: only reflexes)
+	f.brain_on = true
+	f._go(&"fight")
+	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
+	var seen_bits := 0
+	for i in 120:
+		seen_bits |= reader.read(f)
+		await physics_frame
+		if not reflexed.is_empty():
+			break
+	f.brain_on = false
+	side.chance = chance_was
+	_check("kit reflexes: aiming at it (the threat reader), it sidesteps after its read time",
+		reflexed == [&"sidestep"], [reflexed, reader.names_of(seen_bits)])
+	f.queue_free()
+	await _frames(2)
 	await _hitstop_over()
 	floor_box.queue_free()
 	player.health = player.max_health

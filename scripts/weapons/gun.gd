@@ -556,7 +556,7 @@ func _air_kick(dir: Vector3) -> void:
 func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce := 0) -> void:
 	var path := shot_path(origin, dir, stats)
 	var query := PhysicsRayQueryParameters3D.new()
-	query.collision_mask = 1 | RemotePlayer.FRIEND_LAYER   # world + targets + friends online, not casings
+	query.collision_mask = 1 | RemotePlayer.FRIEND_LAYER | PartBox.LAYER   # world + targets + friends online + kit enemies' body parts, not casings
 	var skip: Array[RID] = [player.get_rid()]
 	var end_point := path[path.size() - 1]
 	var hit_target := false
@@ -598,6 +598,8 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 				break
 			pierce -= 1
 			skip.append(hit["rid"])
+			if collider.has_method("also_skip"):   # (a body part: not its fighter again either)
+				skip.append(collider.call("also_skip"))
 			end_point = path[path.size() - 1]   # carries on until the next thing
 		if done:
 			break

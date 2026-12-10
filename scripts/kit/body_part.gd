@@ -1,0 +1,137 @@
+class_name BodyPart
+extends Area3D
+## A part of a fighter's body your hits can land on (docs/boss_kit.md, 4): a head, a weak
+## spot, an armoured plate, a limb that breaks. Put one under the fighter (on the bone or
+## node it belongs to, so it follows the animation), give it a CollisionShape3D child that
+## covers that part of the body. Where one of your hits lands decides the part; no part
+## there = a plain hit. It never blocks or detects anything by itself.
+##
+## A part answers what your hit IS (its tags: "precise", "explosive", "melee"...), never
+## which weapon it was, so new weapons work on every part from day one.
+
+signal broken(part: BodyPart)
+
+enum Kind { NORMAL, WEAK, ARMOUR }
+
+## Normal, a weak spot (shown as one: the critical marker) or armour (the armour marker).
+@export var kind := Kind.NORMAL
+## Damage taken here, times this (2 = double, 0.3 = most of it bounces off).
+@export var damage_mult := 1.0
+## Per tag: more or less on top (a tag on the hit that's in here multiplies again).
+## "precise": 1.5 = a sniper or rail does 50% more here; "explosive": 3 = armour that cracks
+## from explosions; "melee": 0.5 = blades glance off.
+@export var tag_mults: Dictionary[String, float] = {}
+## Your weapon's head bonus applies here (a critical): a head, an eye.
+@export var crit := false
+## How much a hit here pushes its posture, times this (a weak spot can stagger faster).
+@export var posture_mult := 1.0
+## Your shots can hit it even where it sticks out of the body (an arm, a tail). Off: only hits
+## on the body itself count for it.
+@export var shootable := true
+
+@export_group("Breaking")
+## It can be broken off: past break_health it's gone and takes moves with it.
+@export var breakable := false
+## How much damage breaks it (what's dealt here, after its multipliers).
+@export var break_health := 100.0
+## Only hits with one of these tags wear it down ("explosive": only explosions crack it).
+## Empty = any hit.
+@export var break_tags := PackedStringArray()
+## The moves it can't do any more once this is broken (an arm gone: no more swipes).
+@export var removes_moves: Array[StringName] = []
+## What disappears when it breaks (the arm's model); empty = nothing.
+@export var hides: Array[NodePath] = []
+
+var part_health := 0.0
+var is_broken := false
+var _box: PartBox
+
+
+func _ready() -> void:
+	monitoring = false
+	monitorable = false
+	collision_layer = 0
+	collision_mask = 0
+	part_health = break_health
+	if shootable:
+		_box = PartBox.new()
+		_box.name = "PartBox"
+		_box.collision_layer = PartBox.LAYER
+		_box.collision_mask = 0
+		var f := get_parent()
+		while f != null and not f.has_method("part_at"):
+			f = f.get_parent()
+		_box.fighter = f
+		for c in get_children():
+			if c is CollisionShape3D:
+				var cs := CollisionShape3D.new()
+				cs.shape = (c as CollisionShape3D).shape
+				cs.transform = (c as CollisionShape3D).transform
+				_box.add_child(cs)
+		add_child(_box)
+
+
+## Shots stop (or start) finding it (it broke, the fighter died).
+func set_shootable(on: bool) -> void:
+	if _box != null:
+		_box.collision_layer = PartBox.LAYER if on else 0
+
+
+## How much a hit with these tags is multiplied by here.
+func mult_for(tags: PackedStringArray) -> float:
+	var m := damage_mult
+	for t: String in tags:
+		if tag_mults.has(t):
+			m *= tag_mults[t]
+	return m
+
+
+## How far `at` is from this part's surface (negative = inside), metres. INF if it has no shape.
+func distance_to(at: Vector3) -> float:
+	var best := INF
+	for c in get_children():
+		var cs := c as CollisionShape3D
+		if cs == null or cs.shape == null or cs.disabled:
+			continue
+		var local := cs.global_transform.affine_inverse() * at
+		var s := cs.shape
+		var d := INF
+		if s is SphereShape3D:
+			d = local.length() - (s as SphereShape3D).radius
+		elif s is BoxShape3D:
+			var q := local.abs() - (s as BoxShape3D).size * 0.5
+			d = Vector3(maxf(q.x, 0.0), maxf(q.y, 0.0), maxf(q.z, 0.0)).length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
+		elif s is CapsuleShape3D:
+			var cap := s as CapsuleShape3D
+			var half := maxf(cap.height * 0.5 - cap.radius, 0.0)
+			d = Vector3(local.x, local.y - clampf(local.y, -half, half), local.z).length() - cap.radius
+		elif s is CylinderShape3D:
+			var cyl := s as CylinderShape3D
+			var r := Vector2(local.x, local.z).length() - cyl.radius
+			var h := absf(local.y) - cyl.height * 0.5
+			d = Vector2(maxf(r, 0.0), maxf(h, 0.0)).length() + minf(maxf(r, h), 0.0)
+		best = minf(best, d)
+	return best
+
+
+## A hit dealt `amount` here: wears it down if it's breakable and the hit's tags count.
+## True if this hit broke it.
+func wear(amount: float, tags: PackedStringArray) -> bool:
+	if not breakable or is_broken:
+		return false
+	if not break_tags.is_empty() and not Array(break_tags).any(func(t: String) -> bool: return tags.has(t)):
+		return false
+	part_health -= amount
+	if part_health > 0.0:
+		return false
+	is_broken = true
+	for p in hides:
+		var n := get_node_or_null(p) as Node3D
+		if n != null:
+			n.visible = false
+	for c in get_children():
+		if c is CollisionShape3D:
+			(c as CollisionShape3D).disabled = true   # (hits there land on the body now)
+	set_shootable(false)
+	broken.emit(self)
+	return true

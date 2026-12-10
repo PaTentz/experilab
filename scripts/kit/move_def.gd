@@ -32,6 +32,11 @@ extends Resource
 ## right = at max_range; the curve's height multiplies the weight (0 there = not picked
 ## there). Empty = the same everywhere.
 @export var weight_by_range: Curve
+## Optional: one of your habits this move is made to answer ("close", "far", "melee",
+## "ranged", "mobile", "still"). Once a phase answers habits and you have that one, its
+## weight is times habit_mult (it adapts to how you fight).
+@export_enum("none:", "close", "far", "melee", "ranged", "mobile", "still") var habit := ""
+@export var habit_mult := 2.5
 
 @export_group("Hits")
 ## Its hits: each names the hit shape that deals it while the animation has it switched on.

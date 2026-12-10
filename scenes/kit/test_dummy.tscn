@@ -1,9 +1,13 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/kit/test_dummy/test_dummy.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/kit/walk_mover.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/kit/posture.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/kit/reflexes.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="8"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.5
@@ -247,11 +251,116 @@ tracks/1/keys = {
 "values": [Vector3(-0.5, 0, 0), Vector3(1.6, 0, 0), Vector3(1.6, 0, 0), Vector3(-1.0, 0, 0), Vector3(-0.5, 0, 0)]
 }
 
+[sub_resource type="Animation" id="backstep"]
+resource_name = "backstep"
+length = 0.6
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.3, 0.35),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [-9.0],
+"method": &"step"
+}, {
+"args": [],
+"method": &"stop"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.3, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, -0.15, 0.1), Vector3(0, -0.15, 0.1), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="sidestep"]
+resource_name = "sidestep"
+length = 0.6
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.3, 0.35),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [8.0],
+"method": &"step_aside"
+}, {
+"args": [],
+"method": &"stop"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.3, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, -0.15, 0), Vector3(0, -0.15, 0), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="SphereShape3D" id="head_shape"]
+radius = 0.38
+
+[sub_resource type="BoxShape3D" id="back_shape"]
+size = Vector3(0.8, 0.8, 0.3)
+
+[sub_resource type="BoxShape3D" id="arm_shape"]
+size = Vector3(0.4, 0.4, 1.7)
+
+[sub_resource type="Resource" id="reflex_back"]
+script = ExtResource("8")
+threats = 80
+move = &"backstep"
+read_time = 0.15
+chance = 0.5
+cooldown = 4.0
+max_range = 4.0
+
+[sub_resource type="Resource" id="reflex_side"]
+script = ExtResource("8")
+threats = 1
+move = &"sidestep"
+read_time = 0.8
+chance = 0.35
+cooldown = 5.0
 [sub_resource type="AnimationLibrary" id="moves"]
 _data = {
 &"RESET": SubResource("RESET"),
+&"backstep": SubResource("backstep"),
 &"lunge": SubResource("lunge"),
 &"slam": SubResource("slam"),
+&"sidestep": SubResource("sidestep"),
 &"swipe": SubResource("swipe"),
 &"swipe_back": SubResource("swipe_back")
 }
@@ -305,3 +414,47 @@ callback_mode_method = 1
 libraries = {
 &"": SubResource("moves")
 }
+
+[node name="Head" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+script = ExtResource("5")
+crit = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Head"]
+shape = SubResource("head_shape")
+
+[node name="Back" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.42)
+script = ExtResource("5")
+kind = 1
+damage_mult = 2.0
+posture_mult = 2.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Back"]
+shape = SubResource("back_shape")
+
+[node name="ArmGuard" type="Area3D" parent="Body/ArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+script = ExtResource("5")
+kind = 2
+damage_mult = 0.4
+tag_mults = Dictionary[String, float]({
+"explosive": 3.0
+})
+breakable = true
+break_health = 60.0
+removes_moves = Array[StringName]([&"swipe", &"swipe_back", &"lunge"])
+hides = Array[NodePath]([NodePath("../Arm")])
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/ArmPivot/ArmGuard"]
+shape = SubResource("arm_shape")
+
+[node name="Posture" type="Node" parent="."]
+script = ExtResource("6")
+max_posture = 120.0
+drain_delay = 2.0
+drain_rate = 25.0
+
+[node name="Reflexes" type="Node" parent="."]
+script = ExtResource("7")
+reflexes = Array[ExtResource("8")]([SubResource("reflex_back"), SubResource("reflex_side")])

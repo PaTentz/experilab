@@ -1,14 +1,15 @@
 class_name MovePicker
 extends RefCounted
 ## Which move next (docs/boss_kit.md, 4): of the moves allowed right now (range, angle,
-## situation, phase, cooldown), one at random by weight. Never "always the best one": the
-## best one would always win and the rest would never show.
+## situation, phase, cooldown, not taken away by a broken part), one at random by weight.
+## Never "always the best one": the best one would always win and the rest would never show.
 
 
 ## Can `m` be picked now? `dist`: metres to you; `angle`: degrees between where it faces and
-## you; `cooling`: move id -> seconds before it may be used again.
-static func allowed(m: MoveDef, situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary) -> bool:
-	if m == null or m.weight <= 0.0 or not m.situations.has(String(situation)):
+## you; `cooling`: move id -> seconds before it may be used again; `blocked`: move id -> true
+## for moves it can't do any more (a broken part took them).
+static func allowed(m: MoveDef, situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, blocked := {}) -> bool:
+	if m == null or m.weight <= 0.0 or not m.situations.has(String(situation)) or blocked.has(m.id):
 		return false
 	if not m.phases.is_empty() and not m.phases.has(phase):
 		return false
@@ -17,22 +18,25 @@ static func allowed(m: MoveDef, situation: StringName, phase: int, dist: float, 
 	return float(cooling.get(m.id, 0.0)) <= 0.0
 
 
-## Its weight at that distance (the base weight times its range curve, if it has one).
-static func weight_at(m: MoveDef, dist: float) -> float:
+## Its weight at that distance (the base weight times its range curve, if it has one), times
+## its habit_mult when it answers one of `habits` (habit -> true; empty = not answering).
+static func weight_at(m: MoveDef, dist: float, habits := {}) -> float:
 	var w := m.weight
 	if m.weight_by_range != null:
 		var span := maxf(m.max_range - m.min_range, 0.001)
 		w *= maxf(m.weight_by_range.sample_baked(clampf((dist - m.min_range) / span, 0.0, 1.0)), 0.0)
+	if m.habit != "" and habits.has(m.habit):
+		w *= m.habit_mult
 	return w
 
 
 ## One of `moves` allowed now, picked by weight; null if none is.
-static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, rng: RandomNumberGenerator) -> MoveDef:
+static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}) -> MoveDef:
 	var pool: Array[MoveDef] = []
 	var weights := PackedFloat32Array()
 	for m in moves:
-		if allowed(m, situation, phase, dist, angle, cooling):
-			var w := weight_at(m, dist)
+		if allowed(m, situation, phase, dist, angle, cooling, blocked):
+			var w := weight_at(m, dist, habits)
 			if w > 0.0:
 				pool.append(m)
 				weights.append(w)
@@ -42,13 +46,13 @@ static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist:
 
 
 ## A follow-up of `m`, by the follow-ups' weights (a weight of 0, "only as a follow-up",
-## counts as 1 here); null if it has none that exist in `by_id`.
-static func pick_followup(m: MoveDef, by_id: Dictionary, rng: RandomNumberGenerator) -> MoveDef:
+## counts as 1 here); null if it has none that exist in `by_id` and aren't `blocked`.
+static func pick_followup(m: MoveDef, by_id: Dictionary, rng: RandomNumberGenerator, blocked := {}) -> MoveDef:
 	var pool: Array[MoveDef] = []
 	var weights := PackedFloat32Array()
 	for id: StringName in m.followups:
 		var f := by_id.get(id) as MoveDef
-		if f != null:
+		if f != null and not blocked.has(id):
 			pool.append(f)
 			weights.append(f.weight if f.weight > 0.0 else 1.0)
 	if pool.is_empty():

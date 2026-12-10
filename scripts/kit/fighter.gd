@@ -3,23 +3,33 @@ extends CharacterBody3D
 ## Every enemy and boss built on the fight kit (docs/boss_kit.md): the root of its scene. Any
 ## tier, any body. What it is comes from its FighterDef (`def`); its parts are children found
 ## by name:
-##   Shape    the CollisionShape3D of its body (a capsule: where your hits land)
-##   Body     what you see (the animations move it)
-##   Moves    an AnimationPlayer with one animation per move, named like the move's id
-##   Mover    how it gets around (WalkMover...; none = it stands its ground)
-##   HitShape nodes anywhere under it: where its moves hit (named; HitDef.shape)
+##   Shape     the CollisionShape3D of its body (a capsule: where your hits land)
+##   Body      what you see (the animations move it)
+##   Moves     an AnimationPlayer with one animation per move, named like the move's id
+##   Mover     how it gets around (WalkMover...; none = it stands its ground)
+##   Posture   its posture bar (none = it never breaks)
+##   Reflexes  what it answers when it sees you do something (none = it only attacks)
+##   HitShape  nodes anywhere under it: where its moves hit (named; HitDef.shape)
+##   BodyPart  nodes anywhere under it: heads, weak spots, armour, parts that break
 ##
 ## The loop: it notices you, walks to its distance, picks a move (MovePicker). The move's
 ## animation does the timing: its method track calls tell() (the wind-up starts: its sound),
-## strike_on("Shape") / strike_off("Shape") (the hit is live), step(speed) / stop() (it
-## moves with the swing), chain() (a follow-up may start here) and recover() (your opening).
-## When the animation ends it rests a moment and picks again.
+## strike_on("Shape") / strike_off("Shape") (the hit is live), step(speed, side) / stop()
+## (it moves with the swing), chain() (a follow-up may start here) and recover() (your
+## opening). When the animation ends it rests a moment and picks again. Between moves its
+## reflexes may answer what you do. Its phases (FighterDef.phases) change the rules at
+## health marks; a full posture bar breaks it for a while.
 ##
 ## Your hits arrive as one HitInfo (receive_hit), from Combat.strike like every weapon's.
 
 signal move_started(id: StringName)
 signal move_ended(id: StringName)
 signal struck(hit: HitInfo)   ## one of its hits landed on you (before your dodge or guard: see hit.amount vs what you lost)
+signal reflexed(id: StringName)   ## it answered something you did with this move
+signal part_broken(part: BodyPart)
+signal posture_broke
+signal phase_changed(phase: int)
+signal phase_event(event: String)   ## a phase asks its arena for a change ("floor_falls")
 signal died
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
@@ -32,13 +42,21 @@ enum Stage { NONE, TELL, STRIKE, RECOVER }
 @export var corpse_time := 1.0
 
 var health: HealthComponent
+var posture: Posture          ## (null: it never breaks)
+var reflexes: Reflexes        ## (null: no reflexes)
+var habits := Habits.new()    ## how you fight it
+var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
-var situation := &"idle"      ## idle (hasn't seen you), fight, move (doing one), dead
-var phase := 1                ## its phase (PhaseDef comes with the body step)
+var situation := &"idle"      ## idle (hasn't seen you), fight, move (doing one), broken (posture), dead
+var phase := 1                ## 1 = the first; FighterDef.phases bring the next ones
+var speed := 1.0              ## its moves' animations and its walking, times this (phases)
+var answering := false        ## its moves made for your habits come more (a phase or the def turns it on)
 var move: MoveDef             ## the move it's doing, or null
 var stage := Stage.NONE       ## where in that move it is
 var rng := RandomNumberGenerator.new()
 var cooling := {}             ## move id -> seconds before it may be used again
+var blocked := {}             ## move id -> true: it can't do it any more (a broken part)
+var moves: Array[MoveDef] = []   ## what it can pick from now (the def's, changed by phases)
 
 var _by_id := {}
 var _anim: AnimationPlayer
@@ -48,7 +66,9 @@ var _hit_shapes := {}         ## name -> HitShape
 var _live := {}               ## shape name -> HitDef (switched on now)
 var _landed := {}             ## shape name -> true once it hit you this time it's on
 var _rest := 0.0
-var _step := 0.0
+var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
+var _opening := &""           ## a phase's opening move, waiting for it to be free
+var _reader: ThreatReader
 var _hsm: LimboHSM
 var _states := {}
 
@@ -64,6 +84,8 @@ func _ready() -> void:
 	for m in def.moves:
 		if m != null:
 			_by_id[m.id] = m
+			moves.append(m)
+	answering = def.answers_habits
 	health = get_node_or_null("HealthComponent") as HealthComponent
 	if health == null:
 		health = HealthComponent.new()
@@ -76,8 +98,16 @@ func _ready() -> void:
 		_anim.animation_finished.connect(_on_anim_done)
 	_mover = get_node_or_null("Mover") as Mover
 	_shape = get_node_or_null("Shape") as CollisionShape3D
+	posture = get_node_or_null("Posture") as Posture
+	if posture != null:
+		posture.broke.connect(_on_posture_broke)
+		posture.recovered.connect(_on_posture_back)
+	reflexes = get_node_or_null("Reflexes") as Reflexes
 	for n in find_children("*", "HitShape", true, false):
 		_hit_shapes[StringName(n.name)] = n
+	for n in find_children("*", "BodyPart", true, false):
+		parts.append(n as BodyPart)
+		(n as BodyPart).broken.connect(_on_part_broken)
 	_build_brain()
 
 
@@ -89,6 +119,7 @@ func _build_brain() -> void:
 	_add_state(&"idle", func() -> void: pass, _idle_update)
 	_add_state(&"fight", func() -> void: pass, _fight_update)
 	_add_state(&"move", func() -> void: pass, _move_update)
+	_add_state(&"broken", func() -> void: pass, func(d: float) -> void: _hold(d))
 	_add_state(&"dead", func() -> void: velocity = Vector3.ZERO, func(_d: float) -> void: pass)
 	for s: StringName in _states:
 		_hsm.add_transition(_hsm.ANYSTATE, _states[s], s)
@@ -115,6 +146,10 @@ func _physics_process(delta: float) -> void:
 		target = get_tree().get_first_node_in_group("player") as Node3D
 	for id: StringName in cooling.keys():
 		cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
+	if posture != null:
+		posture.tick(delta)
+	if target != null and situation != &"idle":
+		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_hsm.update(delta)
 	move_and_slide()
 	for s: StringName in _live:
@@ -133,17 +168,32 @@ func _fight_update(delta: float) -> void:
 	if not brain_on or target == null:
 		_hold(delta)
 		return
+	if _opening != &"":   # a new phase opens with its move as soon as it's free
+		var o := _opening
+		_opening = &""
+		if force_move(o):
+			return
 	_turn_to_target(def.turn_speed, delta)
 	var d := _dist()
 	if d > def.keep_distance + 0.5:
-		_walk(target.global_position, def.walk_speed, delta)
+		_walk(target.global_position, def.walk_speed * speed, delta)
 	elif d < def.keep_distance * 0.5:   # much too close: a step back
-		_walk(global_position + _flat_to_target() * -2.0, def.walk_speed * 0.6, delta)
+		_walk(global_position + _flat_to_target() * -2.0, def.walk_speed * speed * 0.6, delta)
 	else:
 		_hold(delta)
+	if not _target_alive():
+		return
+	if reflexes != null:
+		if _reader == null or not is_instance_valid(_reader):
+			_reader = ThreatReader.find(get_tree())
+		var bits := _reader.read(self) if _reader != null else 0
+		var r := reflexes.tick(bits, d, delta, rng)
+		if r != null and not blocked.has(r.move) and force_move(r.move):
+			reflexed.emit(r.move)
+			return
 	_rest -= delta
-	if _rest <= 0.0 and _target_alive():
-		var m := MovePicker.pick(def.moves, &"fight", phase, d, angle_to_target(), cooling, rng)
+	if _rest <= 0.0:
+		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, blocked, habits.current() if answering else {})
 		if m != null:
 			start_move(m)
 
@@ -154,10 +204,10 @@ func _move_update(delta: float) -> void:
 			_turn_to_target(move.track_tell if move != null else 0.0, delta)
 		Stage.STRIKE:
 			_turn_to_target(move.track_strike if move != null else 0.0, delta)
-	if _step != 0.0:
-		var fwd := -global_basis.z
-		velocity.x = fwd.x * _step
-		velocity.z = fwd.z * _step
+	if _step != Vector2.ZERO:
+		var v := -global_basis.z * _step.x + global_basis.x * _step.y
+		velocity.x = v.x * speed
+		velocity.z = v.z * speed
 		if _mover != null:
 			_mover.fall(self, delta)
 	else:
@@ -166,34 +216,50 @@ func _move_update(delta: float) -> void:
 
 # ---------------------------------------------------------------- moves
 
-## Start a move now (the picker does this; practice and tests can too). False if it has no
-## animation or it's dead.
+## Start a move now (the picker does this; reflexes, phases, practice and tests can too).
+## False if it has no animation, it's dead or broken, or a broken part took it.
 func start_move(m: MoveDef) -> bool:
-	if m == null or situation == &"dead" or _anim == null or not _anim.has_animation(m.id):
+	if m == null or situation == &"dead" or situation == &"broken" or blocked.has(m.id) \
+			or _anim == null or not _anim.has_animation(m.id):
 		return false
 	_end_strikes()
 	if move != null and move != m:
 		move_ended.emit(move.id)
 	move = m
 	stage = Stage.NONE
-	_step = 0.0
+	_step = Vector2.ZERO
 	cooling[m.id] = m.cooldown
 	if situation != &"move":
 		_go(&"move")
 	_anim.stop()
+	_anim.speed_scale = speed
 	_anim.play(m.id)
 	_anim.advance(0.0)   # (its first keys - the wind-up's tell() - fire now, not a tick late)
 	move_started.emit(m.id)
 	return true
 
 
-## Start the move with this id (console, tests).
+## Start the move with this id (console, tests, reflexes, phase openings).
 func force_move(id: StringName) -> bool:
 	return start_move(_by_id.get(id) as MoveDef)
 
 
 func move_names() -> Array:
 	return _by_id.keys()
+
+
+## Stop the move it's doing (no recovery: a break or a phase change cut it).
+func cancel_move() -> void:
+	if move == null:
+		return
+	var was := move.id
+	_end_strikes()
+	if _anim != null:
+		_anim.stop()
+	move = null
+	stage = Stage.NONE
+	_step = Vector2.ZERO
+	move_ended.emit(was)
 
 
 # Called by the move animations' method tracks:
@@ -223,19 +289,25 @@ func strike_off(shape: StringName) -> void:
 	_live.erase(shape)
 
 
-## It moves forward (negative: back) at `speed` metres per second, with the swing.
-func step(speed: float) -> void:
-	_step = speed
+## It moves with the swing: `forward` metres per second ahead (negative: back) and `side`
+## to its right (negative: left), until stop().
+func step(forward: float, side := 0.0) -> void:
+	_step = Vector2(forward, side)
+
+
+## It steps aside at `speed` metres per second, to a random side (a dodge), until stop().
+func step_aside(speed: float) -> void:
+	_step = Vector2(0.0, speed if rng.randf() < 0.5 else -speed)
 
 
 func stop() -> void:
-	_step = 0.0
+	_step = Vector2.ZERO
 
 
 ## The hit is over: your opening. It stops turning and moving.
 func recover() -> void:
 	stage = Stage.RECOVER
-	_step = 0.0
+	_step = Vector2.ZERO
 	_end_strikes()
 
 
@@ -243,7 +315,7 @@ func recover() -> void:
 func chain() -> void:
 	if move == null or move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
-	var next := MovePicker.pick_followup(move, _by_id, rng)
+	var next := MovePicker.pick_followup(move, _by_id, rng, blocked)
 	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
 		start_move.call_deferred(next)
 
@@ -255,8 +327,8 @@ func _on_anim_done(anim: StringName) -> void:
 	_end_strikes()
 	move = null
 	stage = Stage.NONE
-	_step = 0.0
-	_rest = rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min))
+	_step = Vector2.ZERO
+	_rest = rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min)) / speed
 	_go(&"fight" if brain_on else &"idle")
 	move_ended.emit(done)
 
@@ -292,23 +364,113 @@ func _check_hit(shape: StringName) -> void:
 
 # ---------------------------------------------------------------- being hit
 
-## Every hit from your side (Combat.strike builds it).
+## Every hit from your side (Combat.strike builds it). Where it lands picks the body part
+## (its multipliers, armour, a critical on a head); it wears down a breakable part, pushes
+## posture, and can start the next phase.
 func receive_hit(hit: HitInfo) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
-	r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
-	r.damage = hit.amount * (hit.head_mult if r.crit else 1.0)
+	var part := part_at(hit.at)
+	var mult := part.mult_for(hit.tags) if part != null else 1.0
+	if part != null:
+		r.crit = part.crit and hit.head_mult > 1.0
+		r.armored = part.kind == BodyPart.Kind.ARMOUR or mult < 1.0
+	elif not _has_crit_part():
+		r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
+	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
+	if posture != null and posture.is_broken:
+		r.damage *= posture.broken_damage_mult
 	if situation == &"idle":
 		_go(&"fight")   # (it noticed)
+	habits.hit_by(hit.tags)
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
+	if r.killed:
+		return r
+	if part != null:
+		part.wear(r.damage, hit.tags)
+	if posture != null:
+		posture.push(hit.posture * (part.posture_mult if part != null else 1.0), hit.tags)
+	_check_phase()
 	return r
 
 
 ## The old way in (anything that calls take_hit directly): one plain hit.
 func take_hit(amount: float, at: Vector3) -> HitResult:
 	return receive_hit(Combat.hit_info(&"hit", amount, at))
+
+
+## The body part a hit at `at` lands on: the one it's inside (or within a hand's width of),
+## the closest if several; null = the plain body.
+func part_at(at: Vector3) -> BodyPart:
+	var best: BodyPart = null
+	var best_d := 0.2   # (a hit on the capsule's surface just outside a part's shape still counts)
+	for p in parts:
+		if p.is_broken:
+			continue
+		var d := p.distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _has_crit_part() -> bool:
+	return parts.any(func(p: BodyPart) -> bool: return p.crit)
+
+
+func _on_part_broken(part: BodyPart) -> void:
+	for id: StringName in part.removes_moves:
+		blocked[id] = true
+	if move != null and blocked.has(move.id):
+		cancel_move()
+		_go(&"fight" if brain_on else &"idle")
+	part_broken.emit(part)
+
+
+func _on_posture_broke() -> void:
+	cancel_move()
+	_go(&"broken")
+	posture_broke.emit()
+
+
+func _on_posture_back() -> void:
+	if situation == &"broken":
+		_rest = def.rest_min / speed
+		_go(&"fight" if brain_on else &"idle")
+
+
+func _check_phase() -> void:
+	while phase - 1 < def.phases.size():
+		var p := def.phases[phase - 1]
+		if p == null or health.health > p.at_health * health.max_health:
+			return
+		enter_phase(p)
+
+
+## The next phase starts now (its health mark was reached; practice and tests can call it).
+func enter_phase(p: PhaseDef) -> void:
+	phase += 1
+	for m in p.add_moves:
+		if m != null:
+			_by_id[m.id] = m
+			if not moves.has(m):
+				moves.append(m)
+	for id: StringName in p.remove_moves:
+		moves = moves.filter(func(m: MoveDef) -> bool: return m.id != id)
+	speed = p.speed
+	answering = answering or p.answers_habits
+	for e: String in p.events:
+		phase_event.emit(e)
+	if p.opening_move != &"":
+		if situation == &"broken":
+			_opening = p.opening_move   # (after it gets back up)
+		else:
+			cancel_move()
+			if not force_move(p.opening_move):
+				_opening = p.opening_move
+	phase_changed.emit(phase)
 
 
 ## [segment start, segment end, radius]: where your hits land (its Shape capsule).
@@ -331,6 +493,8 @@ func _die() -> void:
 	_go(&"dead")
 	if _shape != null:
 		_shape.set_deferred("disabled", true)
+	for p in parts:
+		p.set_shootable(false)
 	var body := get_node_or_null("Body") as Node3D
 	if body != null:
 		body.visible = false
@@ -366,12 +530,12 @@ func _turn_to_target(deg_per_s: float, delta: float) -> void:
 	if target == null or deg_per_s <= 0.0:
 		return
 	var d := _flat_to_target()
-	rotation.y = rotate_toward(rotation.y, atan2(-d.x, -d.z), deg_to_rad(deg_per_s) * delta)
+	rotation.y = rotate_toward(rotation.y, atan2(-d.x, -d.z), deg_to_rad(deg_per_s * speed) * delta)
 
 
-func _walk(goal: Vector3, speed: float, delta: float) -> void:
+func _walk(goal: Vector3, walk_speed: float, delta: float) -> void:
 	if _mover != null:
-		_mover.drive(self, goal, speed, delta)
+		_mover.drive(self, goal, walk_speed, delta)
 	else:
 		_hold(delta)
 
