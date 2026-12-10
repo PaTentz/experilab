@@ -110,7 +110,8 @@ func _process(delta: float) -> void:
 	var stats := gun.stats
 	var aim := gun.aim_amount
 	var steady := 1.0 - aim * 0.85   # aiming: the motion mostly calms (a little of the gun's weight stays)
-	_reload_pose = lerpf(_reload_pose, 1.0 if gun.reloading else 0.0, _ease(14.0, delta))
+	var dips: bool = gun.reloading and not (_shown != null and _shown.has_own_reload())   # (a gun with its own reload animation shows that instead)
+	_reload_pose = lerpf(_reload_pose, 1.0 if dips else 0.0, _ease(14.0, delta))
 	# Mantle: the gun drops and rolls away (your hand is on the ledge), back up as you come over.
 	var climbing: bool = player.mantle.active() and player.mantle.mantle_feel and player.mantle.phase_t() < 0.7
 	mantle_pose = lerpf(mantle_pose, 1.0 if climbing else 0.0, _ease(22.0, delta))

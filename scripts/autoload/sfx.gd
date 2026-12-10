@@ -25,13 +25,13 @@ const BANK := {
 	"shot": ["weapon", 0.0, {"w": "noise", "dur": 0.07, "vol": 0.45, "lp": 0.45}, {"w": "square", "f0": 240.0, "f1": 90.0, "dur": 0.08, "vol": 0.3}],
 	"rifle": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.5, "lp": 0.35}, {"w": "square", "f0": 900.0, "f1": 200.0, "dur": 0.04, "vol": 0.16}, {"w": "sine", "f0": 150.0, "f1": 60.0, "dur": 0.12, "vol": 0.45}, {"w": "noise", "dur": 0.14, "vol": 0.1, "lp": 0.9, "d": 0.02}, {"w": "square", "f0": 1800.0, "f1": 1500.0, "dur": 0.012, "vol": 0.07, "d": 0.035}],
 	"shotgun": ["weapon", 0.0, {"w": "noise", "dur": 0.24, "vol": 0.6, "lp": 0.3}, {"w": "sine", "f0": 125.0, "f1": 42.0, "dur": 0.28, "vol": 0.7}, {"w": "square", "f0": 320.0, "f1": 95.0, "dur": 0.07, "vol": 0.25}, {"w": "noise", "dur": 0.5, "vol": 0.16, "lp": 0.93, "a": 0.03, "d": 0.05}],
-	# (the pump, timed to ShotgunModel: slides back, then slams home)
+	# (the pump, timed to the shotgun scene's "Shot" animation: slides back, then slams home)
 	"pump": ["weapon", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.3, "lp": 0.55, "d": 0.08}, {"w": "square", "f0": 520.0, "f1": 380.0, "dur": 0.04, "vol": 0.14, "d": 0.16}, {"w": "noise", "dur": 0.06, "vol": 0.34, "lp": 0.5, "d": 0.3}, {"w": "square", "f0": 780.0, "f1": 640.0, "dur": 0.03, "vol": 0.2, "d": 0.38}, {"w": "sine", "f0": 200.0, "f1": 120.0, "dur": 0.05, "vol": 0.18, "d": 0.38}],
 	"rail_charge": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "f1": 440.0, "dur": 0.8, "vol": 0.2, "vib": 14.0, "vd": 0.03, "a": 0.25}, {"w": "sine", "f0": 220.0, "f1": 880.0, "dur": 0.8, "vol": 0.18, "a": 0.25}],
 	"rail_ready": ["weapon", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.12, "vol": 0.25}, {"w": "sine", "f0": 2640.0, "dur": 0.22, "vol": 0.2, "d": 0.05, "vib": 12.0, "vd": 0.01}],
 	"rail": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.55}, {"w": "square", "f0": 2400.0, "f1": 260.0, "dur": 0.2, "vol": 0.28}, {"w": "sine", "f0": 95.0, "f1": 34.0, "dur": 0.4, "vol": 0.65}, {"w": "sine", "f0": 1320.0, "f1": 1100.0, "dur": 0.35, "vol": 0.1, "d": 0.03, "vib": 20.0, "vd": 0.02}],
 	"sniper": ["weapon", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.75, "lp": 0.15}, {"w": "square", "f0": 1900.0, "f1": 180.0, "dur": 0.11, "vol": 0.22}, {"w": "sine", "f0": 88.0, "f1": 29.0, "dur": 0.6, "vol": 0.9}, {"w": "noise", "dur": 0.75, "vol": 0.2, "lp": 0.93, "a": 0.03, "d": 0.06}],
-	# (the bolt, timed to SniperModel at 1.0 s between shots: lift, pull back, push home, lock)
+	# (the bolt, timed to the sniper scene's "Shot" animation at 1.0 s between shots: lift, pull back, push home, lock)
 	"bolt": ["weapon", 0.0, {"w": "square", "f0": 980.0, "f1": 760.0, "dur": 0.022, "vol": 0.2, "d": 0.16}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.6, "d": 0.16},
 		{"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.45, "d": 0.26}, {"w": "square", "f0": 430.0, "f1": 300.0, "dur": 0.06, "vol": 0.12, "d": 0.28},
 		{"w": "noise", "dur": 0.11, "vol": 0.3, "lp": 0.5, "d": 0.44}, {"w": "square", "f0": 300.0, "f1": 470.0, "dur": 0.06, "vol": 0.12, "d": 0.46},

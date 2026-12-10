@@ -34,6 +34,109 @@ albedo_color = Color(0.3, 0.9, 1, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_uh6qs"]
 size = Vector3(0.06, 0.06, 0.2)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ciuyx"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.25, 0.25, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_onk8j"]
+size = Vector3(0.08, 0.14, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tnwuy"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.9, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6d3pk"]
+size = Vector3(0.03, 0.03, 0.05)
+
+[sub_resource type="Animation" id="Animation_jy0ro"]
+length = 0.09
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Handle:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.0225, 0.09),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.085, 0.04, -0.06), Vector3(-0.085, 0.04, -0.014999997), Vector3(-0.085, 0.04, -0.06)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_jtxx5"]
+_data = {
+&"shot": SubResource("Animation_jy0ro")
+}
+
+[sub_resource type="Animation" id="Animation_7wlw1"]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mag:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.1, 0.2, 0.36, 0.52, 0.58, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, -0.15, -0.1), Vector3(0, -0.15, -0.1), Vector3(0, -0.18, -0.1), Vector3(0, -0.45000002, -0.08), Vector3(0, -0.45000002, -0.08), Vector3(0, -0.19, -0.1), Vector3(0, -0.15, -0.1), Vector3(0, -0.15, -0.1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mag:visible")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.22, 0.34),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Handle:position")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.66, 0.72, 0.8, 0.84, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.085, 0.04, -0.06), Vector3(-0.085, 0.04, -0.06), Vector3(-0.085, 0.04, 0.030000005), Vector3(-0.085, 0.04, 0.030000005), Vector3(-0.085, 0.04, -0.06), Vector3(-0.085, 0.04, -0.06)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Hold:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-0.012499999, 0.0062499996, 0.0031249998), Vector3(-0.04, 0.02, 0.01), Vector3(-0.067499995, 0.033749998, 0.016874999), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.08, 0.04, 0.02), Vector3(-0.074074075, 0.037037037, 0.018518519), Vector3(-0.054687493, 0.027343746, 0.013671873), Vector3(-0.03009259, 0.015046295, 0.0075231474), Vector3(-0.008969907, 0.0044849534, 0.0022424767), Vector3(0, 0, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Hold:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.03125, 0.0234375, -0.125), Vector3(0.1, 0.075, -0.4), Vector3(0.16875, 0.1265625, -0.675), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.2, 0.15, -0.8), Vector3(0.18518518, 0.1388889, -0.7407407), Vector3(0.13671874, 0.102539055, -0.54687494), Vector3(0.07523148, 0.05642361, -0.3009259), Vector3(0.022424767, 0.016818576, -0.08969907), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cq4k8"]
+_data = {
+&"reload": SubResource("Animation_7wlw1")
+}
+
 [node name="RifleHands" type="Node3D" unique_id=498078398]
 script = ExtResource("1_ciuyx")
 
@@ -62,3 +165,23 @@ mesh = SubResource("BoxMesh_uh6qs")
 
 [node name="Muzzle" type="Marker3D" parent="." unique_id=2091067861]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.58)
+
+[node name="Mag" type="MeshInstance3D" parent="." unique_id=542446486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -0.1)
+material_override = SubResource("StandardMaterial3D_ciuyx")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_onk8j")
+
+[node name="Handle" type="MeshInstance3D" parent="." unique_id=1578543281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0.04, -0.06)
+material_override = SubResource("StandardMaterial3D_tnwuy")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_6d3pk")
+
+[node name="Hold" type="Node3D" parent="." unique_id=1442857685]
+
+[node name="Shot" type="AnimationPlayer" parent="." unique_id=982955784]
+libraries/ = SubResource("AnimationLibrary_jtxx5")
+
+[node name="Reload" type="AnimationPlayer" parent="." unique_id=1346153118]
+libraries/ = SubResource("AnimationLibrary_cq4k8")

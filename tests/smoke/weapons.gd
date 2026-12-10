@@ -118,6 +118,44 @@ func _weapon_list_checks(player) -> void:
 	sg.show_state(1.0, 0.0, false)
 	_check("weapons: the shotgun's pump slides back after a shot and returns", racked > 0.05 and is_equal_approx(pump.position.z, rest_z), [racked, pump.position.z, rest_z])
 	sg.queue_free()
+	# Each gun's own reload, from the "Reload" animation in its scene, in step with the reload:
+	# the rifle's magazine drops and its handle is pulled, the shotgun's shells go in, the
+	# sniper's bolt opens and rounds go in. Every part is back at rest after (the "Hold" too),
+	# and a gun with its own reload skips the shared dip.
+	var reloads := {}
+	var probes := {   # gun: [[k, part, what to check]]
+		&"rifle": [[0.15, "Mag", "down"], [0.76, "Handle", "back"]],
+		&"shotgun": [[0.15, "Shell", "shown"], [0.55, "Shell", "shown"]],
+		&"sniper": [[0.3, "Bolt", "back"], [0.3, "Round", "shown"]],
+	}
+	for id: StringName in probes:
+		var m: WeaponModel = W.def(W.slot_of(id)).hands_model.instantiate()
+		root.add_child(m)
+		var rest := {}
+		for n: Node in m.find_children("*", "Node3D", true, false):
+			rest[n.name] = [n.position, n.rotation, n.visible]
+		var got := [m.has_own_reload()]
+		for p: Array in probes[id]:
+			m.show_reload(true, p[0], 0.016)
+			m.show_state(0.016, 0.0, false)
+			var part := m.get_node(String(p[1])) as Node3D
+			var was: Array = rest[part.name]
+			match p[2]:
+				"down": got.append(part.position.y < was[0].y - 0.1)
+				"back": got.append(part.position.z > was[0].z + 0.04)
+				"shown": got.append(part.visible and not was[2])
+		got.append((m.hold_pose()[1] as Vector3).length() > 0.1)   # turned while reloading
+		m.show_reload(false, 0.0, 0.016)
+		m.show_state(0.016, 0.0, false)
+		var back := true
+		for n: Node in m.find_children("*", "Node3D", true, false):
+			var r: Array = rest[n.name]
+			back = back and n.position.is_equal_approx(r[0]) and n.rotation.is_equal_approx(r[1]) and n.visible == r[2]
+		got.append(back)
+		reloads[id] = got
+		m.queue_free()
+	_check("weapons: each gun's own reload comes from its scene's animation (rifle magazine + handle, shotgun shells, sniper bolt + rounds, the gun turned), all back at rest after",
+		reloads.values().all(func(r: Array) -> bool: return not r.has(false)), reloads)
 	# Shot feel: one table for every gun, by how heavy its shot is. Heavier kicks and shakes more;
 	# only medium and heavy shots punch the view in; a head hit freezes only with heavy guns (a
 	# fast rifle never stutters). The guns sit in order: rifle light, shotgun heavy, sniper heaviest.
@@ -1182,7 +1220,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	var tilted: bool = (gun.view._shown.hold_pose()[1] as Vector3).z > 0.1
 	await until_bolt.call(gun.BOLT_PULL + 0.03)
 	var mid: float = gun.bolt_progress()
-	var bolt_back: bool = gun.view._shown._bolt.position.z > gun.view._shown.BOLT_Z + 0.05 and pulls[0] == 1
+	var bolt_back: bool = (gun.view._shown.get_node("Bolt") as Node3D).position.z > -0.03 + 0.05 and pulls[0] == 1   # (rest: z -0.03)
 	var early: bool = gun.try_fire()
 	await until_bolt.call(1.0)
 	await physics_frame
@@ -1206,7 +1244,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	gun.switch_to(SNIPER)
 	await _frames(int(gun.swap_time * 0.5 * 60.0) + 2)
 	var back_k: float = gun.bolt_progress()
-	var resumed: bool = away_clean and back_k > 0.3 and back_k < 1.0 and absf(gun.view._shown.phase() - back_k) < 0.05 and not gun.try_fire()
+	var resumed: bool = away_clean and back_k > 0.3 and back_k < 1.0 and absf(gun.view._shown.shot_phase() - back_k) < 0.05 and not gun.try_fire()
 	body = body and resumed
 	gun.hit_confirmed.disconnect(grab)
 	gun.bolt_pulled.disconnect(on_pull)
