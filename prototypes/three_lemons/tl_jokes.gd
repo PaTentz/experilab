@@ -248,6 +248,8 @@ const POO_LOSE := ["POO.", "IT WAS POO.", "SMELLS LIKE BANKRUPTCY", "YOU PICKED 
 const SKILL_STOP := ["SKILL STOP!", "NICE REFLEXES (USELESS)", "STOPPED WITH SKILL (NOT REALLY)"]
 const NEAR_MISS := ["SO CLOSE IT HURTS", "THE LEMON WAS RIGHT THERE", "ONE NOTCH!!", "NEXT TIME FOR SURE"]
 const LDW := ["WINNER!!*", "YOU WON!!*", "WINNER WINNER!!*"]
+## A "win" that only gives your bet back (3 junk, 2 cherries): celebrated anyway.
+const PUSH := ["MONEY BACK!!*", "YOU WON!!* (YOUR OWN)", "BREAK EVEN!! WOW!!", "WINNER!!* (SORT OF)", "YOUR BET IS BACK!!"]
 
 
 static func pick(key: String) -> String:

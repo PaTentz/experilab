@@ -4,7 +4,7 @@ extends RefCounted
 ## Reactions themselves live in TLMachine (fixed order, see there).
 
 const DATA := {
-	&"blank": {"icon": "", "name": "Nothing", "pay3": 0, "desc": "An empty slot. Pure disappointment. Smells faintly of beans."},
+	&"blank": {"icon": "", "name": "Nothing", "pay3": 0, "desc": "A hole. It never lasts: junk drops in."},
 	&"cherry": {"icon": "🍒", "name": "Cherry", "pay3": 5, "fruit": true, "desc": "3 on a line pay x{p}, 2 pay x1. The reliable, boring one. Pigeons love it TOO much."},
 	&"bell": {"icon": "🔔", "name": "Bell", "pay3": 10, "desc": "3 on a line pay x{p}. It's a bell. It does nothing. Respect it."},
 	&"seven": {"icon": "7️⃣", "name": "Lucky 7", "pay3": 25, "desc": "3 on a line pay x{p}. Lucky for someone, probably."},
@@ -24,11 +24,18 @@ const DATA := {
 	&"candle": {"icon": "🕯️", "name": "Candle", "pay3": 8, "desc": "Sets fire to everything touching it. If Grandma touches it, she blows it out and makes a wish: x3."},
 	&"gift": {"icon": "🎁", "name": "Present", "pay3": 0, "desc": "Mystery! Every present on screen unwraps into the SAME random symbol. Could be a lemon. Could be poop."},
 	&"tooth": {"icon": "🦷", "name": "Grandma's Teeth", "pay3": 12, "desc": "Touching Grandma: she puts them in and smiles. Any line through her pays DOUBLE."},
-	&"rat": {"icon": "🐀", "name": "Rat", "pay3": 6, "desc": "Two rats touching breed a third into an empty spot. A rat touching the Ring steals it."},
+	&"rat": {"icon": "🐀", "name": "Rat", "pay3": 6, "desc": "Two rats touching breed a third onto junk next to them. A rat touching the Ring steals it."},
 	&"croc": {"icon": "🐊", "name": "Sewer Croc", "pay3": 20, "desc": "Eats every Rat touching it (x2 each). The rats become bones. Nobody flushed this one."},
 	&"ring": {"icon": "💍", "name": "Lost Ring", "pay3": 60, "desc": "Somebody flushed their wedding ring. 3 on a line pay x{p}. Rats steal it."},
 	&"tp": {"icon": "🧻", "name": "Toilet Paper", "pay3": 5, "desc": "Clogs any Toilet touching it: that toilet flushes nothing. Too much paper. Classic."},
 	&"coin": {"icon": "🪙", "name": "Grandma's Coin", "pay3": 0, "desc": "Exactly 3 anywhere: GRANDMA'S HANDBAG (pick pockets). 4 or more: GRANDMA'S PURSE. The coins stick, 3 respins, every new coin resets them. Fill the grid: GRAND."},
+	&"sock": {"icon": "🧦", "name": "Odd Sock", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p} (your bet back). Where the other one went is the real jackpot."},
+	&"banana": {"icon": "🍌", "name": "Banana", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p}. Not a fruit, says the machine, legally."},
+	&"can": {"icon": "🥫", "name": "Tin Can", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p}. Beans, probably. Expired, definitely."},
+	&"balloon": {"icon": "🎈", "name": "Balloon", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p}. Slowly losing the will to float."},
+	&"candy": {"icon": "🍬", "name": "Hard Candy", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p}. From the bottom of Grandma's bag. Since 1987."},
+	&"party": {"icon": "🎉", "name": "Party Popper", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p}. Already popped."},
+	&"worm": {"icon": "🪱", "name": "Worm", "pay3": 1, "junk": true, "desc": "Junk. 3 on a line pay x{p}. Lives here. Pays rent."},
 	&"clown": {"icon": "🤡", "name": "Clown", "pay3": 10, "desc": "Two or more Clowns: the whole grid turns a quarter turn before anything pays (columns become rows). Honk."},
 }
 
@@ -50,6 +57,11 @@ static func desc(id: StringName) -> String:
 
 static func pay3(id: StringName) -> int:
 	return DATA[id]["pay3"]
+
+
+## Junk fills the reels where an old machine had blanks: it pays a little and never reacts.
+static func is_junk(id: StringName) -> bool:
+	return DATA.get(id, {}).get("junk", false)
 
 
 static func is_fruit(id: StringName) -> bool:

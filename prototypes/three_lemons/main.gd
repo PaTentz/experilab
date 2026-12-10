@@ -39,6 +39,7 @@ const GREEN := Color("6ee7a0")
 const SOUND := {"fart": "fart", "flush": "flush", "boom": "boom", "defused": "cry", "cat": "crunch", "pigeon": "splat", "spread": "splat", "clown": "honk", "mirror": "ding",
 	"unwrap": "ding", "fire": "boom", "wish": "bell", "teeth": "crunch", "croc": "crunch", "steal": "slide", "breed": "plop", "clog": "honk", "sneeze": "honk", "stand": "crunch"}
 ## Each game's cabinet colour and neon, and each event's cabinet colour.
+const JUNK_TIP := "JUNK fills the reels (where an old fruit machine has empty gaps). 3 of the SAME junk on a line pay x1: your bet back. Grandma doesn't count as junk. Junk never reacts, and when something gets blown up, flushed or eaten, junk drops into the hole."
 const LINES_TIP := "The 5 lines: 3 rows and 2 diagonals. 3 in a line pays."
 const GAME_COL := {"classic": Color("5c0d18"), "birthday": Color("6b1450"), "sewer": Color("1f3a1c"), "vip": Color("1c1608")}
 const GAME_NEON := {"classic": Color("ff3fa4"), "birthday": Color("ff7ac8"), "sewer": Color("7dff6e"), "vip": Color("ffd23f")}
@@ -219,6 +220,8 @@ var _nudge_req := -1  # the reel asked for (-1 none)
 var _nudge_done := false
 var _nudge_bits: Array = []  # the bar and the peeks (freed when it ends)
 var _nudge_peeks: Array = []  # per reel: the icon of what comes in next
+var _junk_chip: HBoxContainer  # this game's junk: 3 of the same on a line pay x1
+var _refill_told := false
 var _lines_chip: HBoxContainer  # "5 PAYLINES"; in LEMONS VIP it also says NUDGES
 var _book: PanelContainer  # GRANDMA'S NOTEBOOK (N)
 var _gamble: PanelContainer
@@ -339,7 +342,7 @@ const REACTIONS := [
 	[[&"candle"], "burns neighbours (Grandma: wish, x3)", ["fire", "wish"], "burns neighbours"],
 	[[&"tooth", &"grandma"], "teeth in: her lines pay x2", ["teeth"], "her lines pay x2"],
 	[[&"croc", &"rat"], "croc eats rats (x2 each)", ["croc"], "eats rats, x2 each"],
-	[[&"rat", &"rat"], "breed into an empty spot", ["breed"], "rats breed"],
+	[[&"rat", &"rat"], "breed onto junk", ["breed"], "rats breed"],
 	[[&"rat", &"ring"], "a rat steals the ring", ["steal"], "rat steals the ring"],
 	[[&"tp", &"toilet"], "clogged: that toilet won't flush", ["clog"], "clog: no flush"],
 ]
@@ -808,7 +811,7 @@ func _pull() -> void:
 		await _announce("THE SOUR POT DROPPED! %d" % res["pot_drop_full"], GOLD)
 		var dpct := int(round(res["pot_share"] * 100.0))
 		if dpct < 100:
-			_explain("pot_share", "YOUR SHARE: the jackpot pays your bet ÷ your max bet. You bet %d of a possible %d, so you got %d%%. The rest stays in for next time." % [res["bet"], TLMachine.BETS[m.max_bet_index()], dpct],
+			_explain("pot_share", "YOUR SHARE: at your max bet you win the whole jackpot, smaller bets win a slice. You bet %d of a possible %d, so you got %d%%. The rest stays in for next time." % [res["bet"], TLMachine.BETS[m.max_bet_index()], dpct],
 				func() -> Rect2: return _pot_label.get_parent().get_global_rect())
 			_popup("YOUR SHARE %d%%: +%d" % [dpct, res["pot_drop"]], _cell_center(Vector2i(1, 1)), GOLD, 40)
 			_popup(TLJokes.pick("pot_rest"), _cell_center(Vector2i(1, 2)), TEXT, 22)
@@ -841,7 +844,7 @@ func _pull() -> void:
 	if m.game == "vip" and res["total"] > 0 and _rng.randf() < 0.5:
 		_say("[color=#ffd23f]Butler:[/color] " + TLJokes.VIP_BUTLER.pick_random())
 	await _wait(0.25)
-	_celebrate(res["total"], res["bet"])
+	_celebrate(res["total"], res["bet"], res["free"])
 	await _rollup(start_credits, m.credits - res["rank_bonus"], res["total"] / maxi(res["bet"], 1), res["bet"])
 	if res["grandma_cut"] > 0:
 		_explain("grandma_cut", "GRANDMA'S CUT: she took half of that win. She does that until you've paid back what she lent you. Left to pay: %d." % m.owed(),
@@ -914,6 +917,9 @@ func _pull() -> void:
 ## One stage of a spin: the reactions replay, then the lines pay. Returns the WIN meter.
 func _play_step(events: Array, lines: Array, mult: float, chain: int, running: int) -> int:
 	for e in events:
+		if e["kind"] == "refill":
+			await _refill_show(e)
+			continue
 		await _wait(0.42)
 		var changed := _changed_cells(e["grid"])
 		var said := _event_text(e)  # before the grid changes: it names what got eaten
@@ -1385,6 +1391,26 @@ func _nudge_hover(col: int) -> void:
 			(_cell_bg[c][r] as ColorRect).color = REEL.lerp(GOLD, 0.5) if c == col and m.nudge_reels().has(c) else REEL
 
 
+## FILLED REELS: junk drops into every hole the reactions left (the machine hates a hole).
+func _refill_show(e: Dictionary) -> void:
+	await _wait(0.25)
+	_show_grid(e["grid"])
+	var i := 0
+	for cell in e["cells"]:
+		var tr: TextureRect = _cells[cell.x][cell.y]
+		tr.position = ICON_POS - Vector2(0, CELL * 0.45)
+		tr.modulate.a = 0.0
+		var tw := tr.create_tween().set_parallel()
+		tw.tween_property(tr, "position", ICON_POS, 0.24).set_delay(0.05 * i).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(tr, "modulate:a", 1.0, 0.1).set_delay(0.05 * i)
+		i += 1
+	sfx.play("plop", 0.8)
+	if not _refill_told:
+		_refill_told = true
+		_say("[color=#c9b6ff]JUNK REFILL:[/color] the machine hates a hole, so junk drops in. 3 of the same junk on a line pay x1.")
+	await _wait(0.3)
+
+
 ## A TUMBLE: the winners pop, the columns drop, the reel refills from above. Chains climb.
 func _tumble_show(st: Dictionary, running: int) -> int:
 	_chain_pace = maxf(0.45, _chain_pace * 0.8)
@@ -1828,7 +1854,7 @@ func _spill_set(col: Color, amt: float) -> void:
 		mat.set_shader_parameter("glow_amt", amt)
 
 
-func _celebrate(total: int, bet: int) -> void:
+func _celebrate(total: int, bet: int, free := false) -> void:
 	var x := total / maxi(bet, 1)  # the win as a multiple of the bet
 	var text := "WIN %d" % total
 	_win_label.text = str(total)
@@ -1853,6 +1879,14 @@ func _celebrate(total: int, bet: int) -> void:
 		_spill(GOLD, 0.5, 1.2)
 		sfx.play("bell", 1.2)
 		_say("[color=#ffd23f]*You won %d on a %d bet: a loss of %d.[/color] The lights don't care." % [total, bet, bet - total])
+	elif total == bet and not free:
+		# Your own bet back: the machine celebrates it anyway. So do real ones.
+		_nope_streak = 0
+		text = TLJokes.PUSH.pick_random()
+		_marquee.party(1.0)
+		_spill(GOLD, 0.45, 1.1)
+		sfx.play("bell", 1.25)
+		_say("[color=#ffd23f]*You won %d on a %d bet: your own money back.[/color] The machine threw a party anyway." % [total, bet])
 	else:
 		_nope_streak = 0
 		_win_streak += 1
@@ -2288,7 +2322,11 @@ func _fill_tables() -> void:
 		_pay_grid.remove_child(ch)
 		ch.queue_free()
 	_pay_rows.clear()
-	var ids: Array = have.filter(func(id: StringName) -> bool: return TLSymbols.pay3(id) > 0)
+	var ids: Array = have.filter(func(id: StringName) -> bool: return TLSymbols.pay3(id) > 0 and not TLSymbols.is_junk(id))
+	if _junk_chip != null:
+		var junk: Array = TLMachine.FILLER["classic" if m.game == "vip" else m.game]
+		for i in junk.size():
+			(_junk_chip.get_child(3 + i) as TextureRect).texture = TLArt.tex(String(junk[i]), 16)  # after 2 cherries and "x1"
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return TLSymbols.pay3(a) > TLSymbols.pay3(b))
 	for id in ids:
 		var row := HBoxContainer.new()
@@ -3114,7 +3152,7 @@ const REACT_TIP := {
 	"burns neighbours": "A candle burns what touches it. If it touches Grandma, she blows it out and makes a wish: x3.",
 	"her lines pay x2": "Teeth touching Grandma: she puts them in, and every line through her pays x2.",
 	"eats rats, x2 each": "A croc eats every rat touching it, and each rat eaten pays x2. The rats become bones.",
-	"rats breed": "Two rats touching breed a third rat into an empty spot.",
+	"rats breed": "Two rats touching breed a third rat onto a piece of junk next to them.",
 	"rat steals the ring": "A rat touching the ring steals it.",
 	"clog: no flush": "Toilet paper touching a toilet clogs it: that toilet can't flush.",
 }
@@ -3502,7 +3540,17 @@ func _build_paytable(parent: Node) -> void:
 	_lines_chip = lines_chip
 	_chip(chips, [&"grandma"], "WILD, EXPANDS", "GRANDMA is WILD: she counts as any symbol. Now and then she stands up and fills her whole reel (an EXPANDING WILD).")
 	_chip(chips, [&"lemon", &"lemon", &"lemon"], "JACKPOT", "3 lemons in a line win the JACKPOT (your share of it).")
-	_chip(chips, [&"cherry", &"cherry"], "PAY x1", "2 cherries in a line pay your bet back.")
+	_junk_chip = _chip(chips, TLMachine.FILLER["classic"], "x1", JUNK_TIP)
+	var cherries := _chip(chips, [&"cherry", &"cherry"], "x1 ", "")
+	# one chip, two ways to get your bet back: 2 cherries, or 3 of the same junk
+	var at := 0
+	for ch in cherries.get_children():
+		cherries.remove_child(ch)
+		_junk_chip.add_child(ch)
+		_junk_chip.move_child(ch, at)
+		at += 1
+	cherries.queue_free()
+	_tip(_junk_chip, ["YOUR BET BACK (x1)", "2 cherries in a line pay x1. " + JUNK_TIP])
 	_chip(chips, [&"bell", &"bell", &"bell"], "BONUS WHEEL", "A bell on each reel: spin the BONUS WHEEL.")
 	_chip(chips, [&"coin"], "3 PICK · 4+ HOLD&SPIN", "Exactly 3 COINS: GRANDMA'S HANDBAG, a pick bonus. 4 or more: HOLD & SPIN (Grandma's Purse).")
 	_chip(chips, [&"toilet", &"toilet", &"toilet"], "7 FREE x2", "A toilet on each reel: 7 FREE SPINS, all wins x2.")
@@ -3718,7 +3766,7 @@ func _build() -> void:
 	(_coins_label.get_parent().get_child(0) as Label).text = _currency()
 	_pot_label.get_parent().mouse_filter = Control.MOUSE_FILTER_PASS
 	_tip(_pot_label.get_parent(), func() -> Array:
-		return ["JACKPOT (the Sour Pot)", "Every bet adds a little to it. 3 lemons in a line win it, and it must drop before it reaches %d anyway. You get a share: your bet ÷ your max bet. Right now that's %d%%. Max bet gets all of it." % [int(m.pot_cap()), _pot_pct()]])
+		return ["JACKPOT (the Sour Pot)", "Every bet adds a little to it. 3 lemons in a line win it, and it must drop before it reaches %d anyway. At your max bet you win all of it; smaller bets win a slice (right now %d%%)." % [int(m.pot_cap()), _pot_pct()]])
 	_tip(_coins_label.get_parent(), func() -> Array:
 		if wallet != null:
 			return [_currency(), "Your money: the same money you carry outside. Every spin takes your bet straight out of it; every win goes straight in. Walk away any time (Esc)."]
@@ -4332,39 +4380,31 @@ func _update_dim() -> void:
 
 func _build_help() -> void:
 	var box: VBoxContainer = _help.get_child(0)
-	_label(box, "HOW THIS MACHINE WORKS  (F1 closes)", 26, GOLD)
+	box.add_theme_constant_override("separation", 10)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var title := _label(head, "HOW THIS MACHINE WORKS", 26, GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close := _label(head, "F1 or ESC closes", 14, DIM)
+	close.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	close.size_flags_vertical = Control.SIZE_FILL
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 30)
 	box.add_child(cols)
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 6)
+	left.add_theme_constant_override("separation", 13)
 	cols.add_child(left)
 	_label(left, "PLAY", 18, GOLD)
 	for step in [
 		"1.  Pick a bet (Up / Down). Every spin costs it.",
 		"2.  SPIN (Space, or yank the lever).",
-		"3.  3 in a line on any of the 5 PAYLINES pays (paytable).\n     GRANDMA is WILD: she counts as any symbol.",
-		"4.  Symbols that touch REACT first (fart, flush, boom...).",
-		"5.  Click a symbol to HOLD it for the next spin\n     (not the same spot twice in a row, never Grandma).",
+		"3.  3 the same in a line pays (paytable). The 5 lines: 3 rows, 2 diagonals. 2 cherries pay your bet back. GRANDMA is WILD.",
+		"4.  JUNK (socks, cans...) fills the reels: 3 of the same pay x1.",
+		"5.  Symbols that touch REACT first (fart, flush, boom...). What they destroy, junk refills.",
+		"6.  Click a symbol to HOLD it for the next spin (not the same spot twice, never Grandma).",
 		"Broke? Grandma lends you money (up to 3 IOUs) and takes half your wins until you pay her back. Then her pension: 100 every 4 hours." if wallet == null else
 		"This is your real money: bets come straight out of it, wins go straight in. Broke is broke. Esc walks away (nothing to cash out)."]:
 		_label(left, step, 15, TEXT, 400)
-	_label(left, "KEYS", 18, GOLD)
-	for k in [["SPACE", "spin / stop the reels / skip the count"], ["UP DOWN", "bet"], ["M", "max bet"],
-			["A", "auto spin"], ["G", "gamble a win"], ["1 2 3 4", "pick a game"], ["F", "turbo"], ["E", "effects loud / calm"], ["L", "everything that happened"],
-			["N", "Grandma's notebook (your records)"], ["ESC", "save and quit"]]:
-		var row := HBoxContainer.new()
-		left.add_child(row)
-		var cap := _label(row, k[0], 13, Color("1b1426"))
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color("e8e0f5")
-		st.set_corner_radius_all(4)
-		st.content_margin_left = 6
-		st.content_margin_right = 6
-		cap.add_theme_stylebox_override("normal", st)
-		cap.custom_minimum_size.x = 80
-		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label(row, k[1], 14, TEXT)
 	var right_col := VBoxContainer.new()
 	right_col.add_theme_constant_override("separation", 8)
 	cols.add_child(right_col)
@@ -4372,23 +4412,24 @@ func _build_help() -> void:
 	var right := GridContainer.new()
 	right.columns = 2
 	right.add_theme_constant_override("h_separation", 20)
-	right.add_theme_constant_override("v_separation", 10)
+	right.add_theme_constant_override("v_separation", 8)
 	right_col.add_child(right)
+	# every text fits 2 lines at this width, so the rows line up
 	for h in [
-		["moneybag", "JACKPOT (the Sour Pot)", "Progressive: every bet feeds it. 3 lemons win it, and it MUST DROP before the cap. You get your share: bet / max bet."],
+		["moneybag", "JACKPOT (the Sour Pot)", "Every bet feeds it, 3 lemons win it, it MUST drop before the cap. Max bet wins all of it."],
 		["toilet", "FREE SPINS (Flush Frenzy)", "A toilet on all 3 reels: 7 free spins, every win x2."],
 		["pigeon", "MYSTERY PIGEON", "Once in a blue moon it poops coins on you. No reason."],
 		["pig", "PIGGY BANK (Grandma's)", "4%% of every bet drops in. It MUST break within %d spins, and then it's all yours." % TLMachine.PIG_MAX],
-		["pin", "FREE SPIN METER (Due-o-meter)", "Losing spins in a row fill it (a win empties it). Full = 3 free spins. (Mostly a lie. Partly not.)"],
+		["pin", "FREE SPIN METER (Due-o-meter)", "Losing spins in a row fill it (a win empties it). Full = 3 free spins."],
 		["boom", "MULTIPLIER (Fever)", "Spin without stopping: line wins up to x1.5. Stop for %d s and it resets." % int(FEVER_IDLE)],
 		["poop", "GAMBLE (Double or Poo)", "After a win (G): pick a lid. Lemon doubles it, poo takes it."],
-		["sparkles", "RANKS", "Bet more, unlock bigger bets and new games (1-4). The last, LEMONS VIP, has the butler's NUDGES."],
-		["coin", "HOLD & SPIN (Grandma's Purse)", "4+ coins anywhere: the coins stick, 3 respins, every new coin resets them. Fill all 9: THE GRAND."],
-		["tooth", "PICK BONUS (Grandma's Handbag)", "Exactly 3 coins: pick pockets, each one pays, until you find her teeth (2 of 9)."],
-		["grandma", "EXPANDING WILD (Grandma stands up)", "Now and then she stands up and fills her reel: all 3 wild. She's stretching her back."],
-		["sparkles", "TUMBLES (cascades)", "Winning symbols pop and the reels refill from above. New lines pay again: x1, then x2, x3..."],
+		["sparkles", "RANKS", "Betting unlocks bigger bets and new games. LEMONS VIP: the butler NUDGES reels."],
+		["coin", "HOLD & SPIN (Grandma's Purse)", "4+ coins: they stick, 3 respins, a new coin resets them. Fill all 9: THE GRAND."],
+		["tooth", "PICK BONUS (Grandma's Handbag)", "Exactly 3 coins: pick pockets, each one pays, until you find her teeth."],
+		["grandma", "EXPANDING WILD (Grandma stands up)", "Now and then she stands up and her whole reel turns wild."],
+		["sparkles", "TUMBLES (cascades)", "Winners pop and new symbols drop in. New lines pay again: x1, then x2, x3..."],
 		["bell", "BONUS WHEEL", "A bell on every reel: spin the wheel. x5 to x50. Or Grandma takes it."],
-		["flashlight", "THE MACHINE HAS A DAY", "Now and then: happy hour, power cut, pigeon flock, a cold, Grandma, the inspector."]]:
+		["flashlight", "THE MACHINE HAS A DAY", "Now and then: happy hour, power cut, pigeon flock, a cold, the inspector."]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		right.add_child(row)
@@ -4402,11 +4443,35 @@ func _build_help() -> void:
 		row.add_child(v)
 		_label(v, h[1], 15, GOLD, 330)
 		_label(v, h[2], 13, TEXT, 330)
-	var foot := _label(right_col, "Hover anything to see what it does. It saves when you quit.
-" + (
-		"It's all fake money. Grandma is real." if wallet == null else "It's your real money. 1 on the display = 1 in your pocket."), 13, DIM)
-	foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	foot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	# the keys: one full-width strip, 6 even columns
+	var line := ColorRect.new()
+	line.color = Color(GOLD, 0.35)
+	line.custom_minimum_size.y = 2
+	box.add_child(line)
+	var keys := GridContainer.new()
+	keys.columns = 6
+	keys.add_theme_constant_override("h_separation", 8)
+	keys.add_theme_constant_override("v_separation", 6)
+	box.add_child(keys)
+	for k in [["SPACE", "spin / stop"], ["UP DOWN", "bet"], ["M", "max bet"], ["A", "auto spin"], ["F", "turbo"], ["G", "gamble a win"],
+			["CLICK", "hold a symbol"], ["1 2 3 4", "game · VIP nudge"], ["N", "notebook"], ["L", "full log"], ["E", "calm effects"], ["ESC", "save and quit"]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.custom_minimum_size.x = 191
+		keys.add_child(row)
+		var cap := _label(row, k[0], 13, Color("1b1426"))
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color("e8e0f5")
+		st.set_corner_radius_all(4)
+		st.content_margin_left = 6
+		st.content_margin_right = 6
+		cap.add_theme_stylebox_override("normal", st)
+		cap.custom_minimum_size.x = 70
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label(row, k[1], 14, TEXT)
+	var foot := _label(box, "Hover anything on the machine to see what it does.   ·   It saves when you quit.   ·   " + (
+		"It's all fake money. Grandma is real." if wallet == null else "It's your real money: 1 on the display = 1 in your pocket."), 13, DIM)
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _label(parent: Node, text: String, size: int, col: Color, wrap_width := 0) -> Label:

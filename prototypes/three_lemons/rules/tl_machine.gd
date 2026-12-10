@@ -56,6 +56,12 @@ extends RefCounted
 ##   her, she takes HALF of every win until it's paid back. At most 3 IOUs open; pay one off and she
 ##   lends again. Every IOU you pay off raises her trust, so her next loan is bigger. With 3 open and
 ##   no money, her PENSION is the safety net: a free 100 every 4 real hours.
+## - FILLED REELS (modern video-slot style, owner 2026-12-10): no empty gaps on the strips. Where an
+##   old fruit machine has blanks, these reels have cheap JUNK (a few kinds per game) that pays a
+##   little and never reacts, like the A K Q J 10 of a modern slot. What the reactions destroy is
+##   stuffed with junk straight after they're done (a "refill" event), so the screen is never left
+##   with holes. Junk pays only 3 of the SAME on a line (Grandma doesn't stand in for junk) and a junk
+##   line doesn't pop or tumble. In a tumble a line pays again only if a NEW symbol is on it.
 ## Each reaction is recorded as an event with a grid snapshot, so the screen can replay it.
 
 const START_CREDITS := 100
@@ -87,6 +93,7 @@ const MYSTERY_PAYS: Array[int] = [2, 3, 5, 5, 8, 10, 10, 15, 25, 50]
 const FEVER_MAX := 10
 const GAMBLE_MAX := 5
 const MAX_TUMBLES := 8
+const CHAIN_MAX := 8  # the chain multiplier stops climbing here
 const PURSE_TRIGGER := 4  # coins that start GRANDMA'S PURSE
 const PURSE_COINS := 2  # coins per reel, every game, as ONE stack (so the purse rate never depends on the layout)
 const PURSE_RESPINS := 3
@@ -129,7 +136,7 @@ var _pend: Dictionary = {}
 const BOOK := {"since": 0, "seconds": 0.0, "spins": 0, "nudges": 0, "nudge_wins": 0, "since_wagered": 0, "won": 0, "dry": 0, "dry_best": 0, "best_x": 0,
 	"chain_best": 0, "stood": 0, "bags": 0, "bag_best": 0, "purses": 0, "grands": 0, "pigs": 0,
 	"pots": 0, "wheels": 0, "frenzies": 0, "lemons": 0, "poos": 0}
-const REFILL_HOLES := false  # true: what reactions destroy also refills (measured: far too generous)
+const REFILL_HOLES := true  # what reactions destroy refills from above, after the reactions (see _fill_holes)
 ## [total wagered needed, title, highest bet index allowed]
 const RANKS := [
 	[0, "Curious Tourist", 3],
@@ -187,11 +194,14 @@ const BIRTHDAY_REEL := [&"cherry", &"cherry", &"cherry", &"bell", &"bell", &"sev
 const SEWER_REEL := [&"cherry", &"cherry", &"cherry", &"bell", &"bell", &"seven", &"lemon", &"rat", &"rat", &"rat",
 	&"croc", &"ring", &"tp", &"tp", &"toilet", &"toilet", &"poop", &"poop", &"fish", &"fish", &"pigeon", &"grandma",
 	&"bean", &"bean"]
-## Blanks per reel, per game.
-const BLANKS := {"classic": 25, "birthday": 27, "sewer": 22}
+## JUNK per reel, per game (it fills the gaps a fruit machine leaves blank), split evenly between
+## that game's kinds of junk (FILLER). The tuning knob for each game's payback, as blanks used to be.
+const BLANKS := {"classic": 28, "birthday": 27, "sewer": 28}
+const FILLER := {"classic": [&"sock", &"banana", &"can", &"worm"], "birthday": [&"balloon", &"candy", &"party", &"sock"],
+	"sewer": [&"worm", &"can", &"sock", &"banana"]}
 ## Reel-strip order per game (see _build_strips), picked with tests/rtp_long.gd -- seeds=...
-const STRIP_SEEDS := {"classic": 7, "birthday": 5, "sewer": 8}
-## Tuning only (tests/rtp_long.gd blanks=...): overrides BLANKS.
+const STRIP_SEEDS := {"classic": 6, "birthday": 8, "sewer": 8}
+## Tuning only (tests/rtp_long.gd blanks=...): overrides BLANKS (the junk count).
 static var blanks_override: Dictionary = {}
 
 var rng := RandomNumberGenerator.new()
@@ -203,6 +213,11 @@ var event_kind := ""
 var event_left := 0
 var events_on := true
 var _double: Dictionary = {}  # Grandma cells with her teeth in this spin
+var _dropped_in: Dictionary = {}  # cells the last _tumble filled from the reel (new symbols)
+static var chain_cap := 0  # tuning only: the highest chain multiplier (0 = CHAIN_MAX)
+static var junk_pays := true  # tuning only
+static var junk_wild := false  # tuning only: does Grandma stand in for junk on a line?
+static var junk_pops := false  # tuning only: does a junk line pop and tumble?
 var _top: Array = [0, 0, 0]  # per column: the strip index of the top cell (tumbles refill from above it)
 ## strips[reel] = Array of symbol ids, top to bottom (it wraps).
 var strips: Array = [[], [], []]
@@ -315,8 +330,9 @@ static func reels_of(id: String) -> Array:
 			r.append(CLASSIC_MIDDLE.get(sym, sym) if g == "classic" and i == 1 else sym)
 		for k in PURSE_COINS:
 			r.append(&"coin")
+		var junk: Array = FILLER.get(g, FILLER["classic"])
 		for k in blanks:
-			r.append(&"blank")
+			r.append(junk[k % junk.size()])
 		out.append(r)
 	return out
 
@@ -752,28 +768,33 @@ func spin_settle() -> Dictionary:
 		_sneeze(ev)
 	if happening != "inspector":
 		_react(ev)
+	_fill_holes(ev, result["landed"])
 	result["lines"] = _pay_lines()
 	# TUMBLES: pop the winners and the holes, drop, refill, react and pay again.
 	var steps: Array = []
 	var before: Array = result["landed"]
 	var lines_now: Array = result["lines"]
+	var chain := 0
 	while steps.size() < MAX_TUMBLES:
 		var holes := _holes(before, lines_now)
 		if holes.is_empty():
 			break
-		var settled := _snap()
+		if _won_cells(lines_now) > 0:
+			chain += 1
 		_tumble(holes)
+		var fresh: Dictionary = _dropped_in.duplicate()  # new from the reel (not what only fell)
 		var dropped := _snap()
 		var tev: Array = []
 		if happening != "inspector":
 			_react(tev)
-		var fresh := {}
+		_fill_holes(tev, dropped)
 		for c in 3:
 			for r in 3:
-				if grid[c][r] != settled[c][r]:
+				if grid[c][r] != dropped[c][r]:
 					fresh[Vector2i(c, r)] = true
 		lines_now = _pay_lines(fresh)
-		steps.append({"removed": holes, "grid": dropped, "events": tev, "lines": lines_now, "chain": steps.size() + 1})
+		var cap := chain_cap if chain_cap > 0 else CHAIN_MAX
+		steps.append({"removed": holes, "grid": dropped, "events": tev, "lines": lines_now, "chain": clampi(chain, 1, cap)})
 		before = dropped
 	result["tumbles"] = steps
 	var mult := fever_mult() if not free else 1.0
@@ -1241,7 +1262,7 @@ func _crocs(ev: Array) -> void:
 		_event(ev, "croc", [cell] + rats, 2 * rats.size())
 
 
-## Rats steal the ring, then two rats touching breed a third into an empty spot.
+## Rats steal the ring, then two rats touching breed a third into an empty spot or onto junk.
 func _rats(ev: Array) -> void:
 	for cell in _cells_of(&"rat"):
 		for n in _neighbours_of(cell, &"ring"):
@@ -1256,7 +1277,7 @@ func _rats(ev: Array) -> void:
 			if not _inside(mate) or grid[mate.x][mate.y] != &"rat" or bred.has(mate):
 				continue
 			for n in _neighbours(cell) + _neighbours(mate):
-				if grid[n.x][n.y] == &"blank":
+				if grid[n.x][n.y] == &"blank" or TLSymbols.is_junk(grid[n.x][n.y]):
 					grid[n.x][n.y] = &"rat"
 					bred[cell] = true
 					bred[mate] = true
@@ -1299,7 +1320,8 @@ func _pay_lines(fresh: Dictionary = {}) -> Array:
 			if s == target or s == &"grandma":
 				matches += 1
 		var lemons := syms.count(&"lemon")
-		if matches == 3 and TLSymbols.pay3(target) > 0:
+		var junk_ok := not TLSymbols.is_junk(target) or (junk_pays and (junk_wild or syms.count(target) == 3))
+		if matches == 3 and TLSymbols.pay3(target) > 0 and junk_ok:
 			var coins := TLSymbols.pay3(target)
 			for cell in LINES[li]:
 				if _double.has(cell):
@@ -1370,7 +1392,9 @@ func _pick_drop() -> void:
 
 # --- tumbles ---
 
-## In a tumble, a line counts only if one of its cells changed (so nothing pays twice for free).
+## In a tumble, a line counts only if one of its cells is NEW: dropped in from the reel, or changed by
+## a reaction. (Symbols that only fell don't count: two sticky Grandmas sliding down a line would
+## otherwise pay it again every tumble, with junk on the reels that was a 500% leak.)
 ## An empty `fresh` at step 0 means every line counts; in a tumble `fresh` is never empty.
 func _tumbling_filter(fresh: Dictionary, li: int) -> bool:
 	if fresh.is_empty():
@@ -1381,22 +1405,60 @@ func _tumbling_filter(fresh: Dictionary, li: int) -> bool:
 	return true
 
 
-## Cells that pop: the winning symbols on paid lines (not Grandma) and everything the reactions
-## destroyed (a symbol in `before` that is a blank now).
+## How many winning cells would pop (not counting what the reactions destroyed).
+func _won_cells(lines: Array) -> int:
+	return _holes([], lines).size()
+
+
+## Cells that pop in a tumble: the winning symbols on paid lines (not Grandma). (What the reactions
+## destroyed has already refilled: _fill_holes.)
 func _holes(before: Array, lines: Array) -> Array:
 	var out := {}
 	for l in lines:
-		if l["kind"] == "lemon2" or l["coins"] <= 0:
+		if l["kind"] == "lemon2" or l["coins"] <= 0 or (not junk_pops and TLSymbols.is_junk(l["symbol"])):
 			continue
 		for cell in LINES[l["line"]]:
 			if grid[cell.x][cell.y] == l["symbol"] and l["symbol"] != &"grandma":
 				out[cell] = true
-	if REFILL_HOLES:
-		for c in 3:
-			for r in 3:
-				if before[c][r] != &"blank" and grid[c][r] == &"blank":
-					out[Vector2i(c, r)] = true
 	return out.keys()
+
+
+## FILLED REELS: the machine hates a hole. Whatever the reactions left empty gets stuffed with junk
+## of this game, in place (rolled on the events dice, so the reels never shift). Junk never reacts.
+## (Refilling from the reel instead paid ~23 points more: every hole was a fresh chance at a line.)
+func _fill_holes(ev: Array, before: Array) -> void:
+	if not REFILL_HOLES:
+		return
+	var holes: Array = []  # what the reactions emptied (a blank that LANDED, on a rigged test strip, stays)
+	for c in 3:
+		for r in 3:
+			if grid[c][r] == &"blank" and before[c][r] != &"blank":
+				holes.append(Vector2i(c, r))
+	if holes.is_empty():
+		return
+	var junk: Array = FILLER.get("classic" if game == "vip" else game, FILLER["classic"])
+	for h in holes:
+		grid[h.x][h.y] = &"blank"
+	for h in holes:
+		# never the kind that would finish a junk line (stuffing isn't winning); random among the rest
+		var ok: Array = junk.filter(func(j: StringName) -> bool: return not _completes_line(h, j))
+		var pool: Array = ok if not ok.is_empty() else junk
+		grid[h.x][h.y] = pool[ev_rng.randi_range(0, pool.size() - 1)]
+	_event(ev, "refill", holes, 0)
+
+
+## Would `id` at `cell` make 3 of it on a line?
+func _completes_line(cell: Vector2i, id: StringName) -> bool:
+	for line in LINES:
+		if not line.has(cell):
+			continue
+		var same := 0
+		for c in line:
+			if c != cell and grid[c.x][c.y] == id:
+				same += 1
+		if same == 2:
+			return true
+	return false
 
 
 ## Pop the holes, let each column drop, refill from the reel above. Grandma's teeth fall with her.
@@ -1405,6 +1467,7 @@ func _tumble(holes: Array) -> void:
 	for h in holes:
 		gone[h] = true
 	var new_double := {}
+	_dropped_in = {}
 	for c in 3:
 		var keep: Array = []  # [symbol, src, old row], top to bottom
 		for r in 3:
@@ -1419,6 +1482,7 @@ func _tumble(holes: Array) -> void:
 			_top[c] = (_top[c] - 1 + s.size()) % s.size()
 			idx.push_front(_top[c])
 		for i in idx:
+			_dropped_in[Vector2i(c, col.size())] = true
 			col.append(s[i])
 			col_src.append(Vector2i(c, i))
 		for k in keep.size():
