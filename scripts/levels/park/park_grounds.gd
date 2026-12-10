@@ -175,8 +175,9 @@ func _ground() -> void:
 	level.block(POND.position.x, -1.2, POND.position.y, POND.end.x, -0.9, POND.end.y, stone)   # the pond's floor
 
 
-## The edge: a low stone wall behind the tall hedges, and above it an unseen wall as
-## tall as the city's (nothing to climb out over), so the park is open to the sky.
+## The edge: a low stone wall behind the tall hedges. Nothing unseen over or around the
+## park: it is open to the sky (drop in from the city; jump out over the hedges and you fall
+## off the world and come back, as anywhere else).
 func _walls() -> void:
 	var x0 := AREA.position.x
 	var x1 := AREA.end.x
@@ -185,9 +186,6 @@ func _walls() -> void:
 	level.block(x0 - 1, -1, z0, x0, 1.4, z1 + 1, stone)
 	level.block(x1, -1, z0, x1 + 1, 1.4, z1 + 1, stone)
 	level.block(x0 - 1, -1, z1, x1 + 1, 1.4, z1 + 1, stone)
-	for b: AABB in [AABB(Vector3(x0 - 1, 1.4, z0), Vector3(1, 68.6, z1 - z0 + 1)), AABB(Vector3(x1, 1.4, z0), Vector3(1, 68.6, z1 - z0 + 1)),
-			AABB(Vector3(x0 - 1, 1.4, z1), Vector3(x1 - x0 + 2, 68.6, 1))]:
-		level.solid(_box_shape(b.size), Transform3D(Basis(), b.get_center()))
 
 
 func _hedges() -> void:

@@ -682,6 +682,15 @@ func _net_down_checks() -> void:
 	pal[1] = 16
 	await _down_feed(net, pal, 150)
 	var helping: bool = float(net.down.helping.get(5, 0.0)) > 0.2 and net.down._label.text.contains("Bringing Pal back")
+	# Down and moving, their figure crawls: no weapon, the arms reach ahead.
+	var fig = net.remotes.get(5)
+	var reach_max := 0.0
+	for i in 40:
+		pal[0] += Vector3(0.02, 0, 0)
+		await _down_feed(net, pal, 1)
+		reach_max = maxf(reach_max, absf(fig._arm_r[0].rotation.x - fig._arm_l[0].rotation.x))
+	var fig_crawls: bool = not fig._grip.visible and fig._arm_r[0].rotation.x > 2.0 and reach_max > 0.2
+	helping = helping and fig_crawls
 	# They get up and walk off; you go down; then they go down too: lost, for both.
 	pal[1] = 0
 	pal[0] = player.global_position + Vector3(20, 0, 0)

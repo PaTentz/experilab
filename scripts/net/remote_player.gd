@@ -52,6 +52,7 @@ var rope_point = null      ## where their grapple is (Vector3), or null
 var _speed := 0.0          # smoothed ground speed (m/s), for the walk
 var _vel := Vector3.ZERO
 var _phase := 0.0
+var _crawl_ph := 0.0       # down and crawling: where in the pull they are
 var _low := 0.0            # 0 standing .. 1 crouched
 var _slide := 0.0
 var _air := 0.0
@@ -459,14 +460,35 @@ func _process(delta: float) -> void:
 	_down = lerpf(_down, 1.0 if flags2 & (G_DOWN | G_DEAD) else 0.0, 1.0 - exp(-8.0 * delta))   # down or dead: lying on their back
 	_blink = _blink + delta if flags2 & G_SAFE else 0.0
 	_root.visible = fmod(_blink, 0.24) < 0.16   # protected: blinking
-	_root.rotation.x = -_down * 1.45
+	_root.rotation.x = -_down * 1.45   # (face down, head the way they face)
 	_root.position.y = _down * 0.3
+	_crawl_pose(delta)
 	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)
 	_draw_rope()
 	_feet_fx()
 	var held := _held()
 	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing
 		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or (_act == "swing" and _act_t < _act_len))
+
+
+## Down in a fight (NetDown), they crawl (Player.crawling): no weapon in hand, arms reaching
+## ahead one after the other and legs pushing while they move, still when they stop.
+func _crawl_pose(delta: float) -> void:
+	var down := flags2 & G_DOWN != 0
+	_grip.visible = not down
+	if not down or _down < 0.5:
+		return
+	var moving := clampf(_speed / 1.0, 0.0, 1.0)
+	_crawl_ph += delta * TAU * 0.9 * moving   # (a pull a little under every second, as on their screen)
+	var s := sin(_crawl_ph) * moving
+	(_arm_r[0] as Node3D).rotation = Vector3(2.5 + s * 0.45, 0.0, 0.15)
+	(_arm_l[0] as Node3D).rotation = Vector3(2.5 - s * 0.45, 0.0, -0.15)
+	(_arm_r[1] as Node3D).rotation = Vector3(0.3 + maxf(0.0, -s) * 0.6, 0.0, 0.0)
+	(_arm_l[1] as Node3D).rotation = Vector3(0.3 + maxf(0.0, s) * 0.6, 0.0, 0.0)
+	(_leg_r[0] as Node3D).rotation.x = -s * 0.25
+	(_leg_l[0] as Node3D).rotation.x = s * 0.25
+	(_leg_r[1] as Node3D).rotation.x = -maxf(0.0, s) * 0.5
+	(_leg_l[1] as Node3D).rotation.x = -maxf(0.0, -s) * 0.5
 
 
 ## Sliding fast throws sparks; a hard landing kicks up dust (as Player does it for you).

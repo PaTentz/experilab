@@ -97,7 +97,7 @@ func _build() -> void:
 	for w: Array in [[-91, -89, 91, -88], [-91, -88, -90, 88], [90, -88, 91, 88]]:
 		block(w[0], 0, w[1], w[2], 70, w[3], WALL)   # outer walls: taller than anything to climb
 	# The south wall: full height either side of the park, low over it (with the arch), so you
-	# can drop in from above; the park's own unseen walls close its other sides to the sky.
+	# can drop in from above; the park is open to the sky (nothing unseen over it).
 	var px := ParkGrounds.AREA.end.x + 1.0
 	wall_x(88, 89, -91, -px, 70)
 	wall_x(88, 89, -px, px, PARK_WALL_H, [[PARK_GATE.position.x, PARK_GATE.end.x, PARK_GATE_H]])

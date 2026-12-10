@@ -69,12 +69,19 @@ func _park_checks() -> void:
 	through.exclude = [player.get_rid()]
 	var wall := PhysicsRayQueryParameters3D.create(Vector3(40, 1.5, 86), Vector3(40, 1.5, 92))
 	var roof := PhysicsRayQueryParameters3D.create(Vector3(0, 11, 86), Vector3(0, 11, 92))
-	var over := PhysicsRayQueryParameters3D.create(Vector3(0, 30, 160), Vector3(0, 30, 164))   # the unseen wall above the back hedge
-	var side_high := PhysicsRayQueryParameters3D.create(Vector3(-34, 30, 120), Vector3(-39, 30, 120))   # the unseen wall above a side hedge
+	var over := PhysicsRayQueryParameters3D.create(Vector3(0, 30, 158), Vector3(0, 30, 166))   # out over the back hedge
+	var side_high := PhysicsRayQueryParameters3D.create(Vector3(-34, 30, 120), Vector3(-42, 30, 120))   # out over a side hedge
 	var beside_high := PhysicsRayQueryParameters3D.create(Vector3(40, 30, 86), Vector3(40, 30, 92))   # the city wall past the park, up high
-	_check("park: the arch is open, the city wall stands either side and above it, the park is walled in to the sky",
+	# Nothing unseen over the park: straight down from 70 m to 20 m, over it and its edges, hits nothing.
+	var clear_above := true
+	for gx in range(-40, 41, 5):
+		for gz in range(90, 166, 5):
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(gx, 70, gz), Vector3(gx, 20, gz))).is_empty():
+				clear_above = false
+	_check("park: the arch is open, the city wall stands either side and above it (full height past the park); nothing unseen over or around the park",
 		space.intersect_ray(through).is_empty() and not space.intersect_ray(wall).is_empty() and not space.intersect_ray(roof).is_empty() \
-		and not space.intersect_ray(over).is_empty() and not space.intersect_ray(side_high).is_empty() and not space.intersect_ray(beside_high).is_empty())
+		and space.intersect_ray(over).is_empty() and space.intersect_ray(side_high).is_empty() and not space.intersect_ray(beside_high).is_empty() and clear_above,
+		[space.intersect_ray(over).is_empty(), space.intersect_ray(side_high).is_empty(), clear_above])
 	# From up high in the city you can drop over the (low) wall into the park.
 	player.velocity = Vector3.ZERO
 	_put(player, Vector3(20, 40, 80))
