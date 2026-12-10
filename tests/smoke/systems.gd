@@ -779,6 +779,30 @@ func _number_checks() -> void:
 	await create_timer(fx.number_time + 0.1).timeout
 	_check("damage numbers: off switch, gone after their time", off_ok and fx._numbers.is_empty() and fx._num_layer.get_child_count() == 0)
 	fx.clear()
+	# The whole damage in one number: a blast's pellets landing together on a target (some to the
+	# body, some to the head) show ONE number, the health it really lost, critical (head hits in).
+	fx.clear()
+	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(tg)
+	tg.global_position = cam.global_position + fwd * 6.0 + Vector3.DOWN * 1.0
+	await process_frame
+	var hp0: float = tg.health.health
+	var CB = load("res://scripts/combat/combat.gd")
+	var was_mult: float = CB.head_mult
+	CB.head_mult = 2.0
+	var body_at: Vector3 = tg.global_position + Vector3.UP * 0.3
+	var head_at: Vector3 = tg.global_position + Vector3.UP * (tg.head_height + 0.2)
+	var crits := 0
+	for at: Vector3 in [body_at, body_at, head_at, body_at, head_at]:
+		crits += 1 if tg.take_hit(4.0, at).crit else 0
+	CB.head_mult = was_mult
+	var lost: float = hp0 - tg.health.health
+	var shown: Array = fx._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
+	var orange: bool = not fx._numbers.is_empty() and (fx._numbers[0]["label"] as Label).label_settings.font_color.is_equal_approx(Color(1.0, 0.4, 0.15))
+	_check("damage numbers: pellets landing together (head and body) show one number, the whole damage, critical",
+		crits == 2 and is_equal_approx(lost, 28.0) and shown == ["28!"] and orange and fx._numbers[0]["crit"], [crits, lost, shown, orange])
+	tg.queue_free()
+	fx.clear()
 
 
 func _modes_checks(main) -> void:

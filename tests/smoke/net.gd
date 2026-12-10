@@ -155,6 +155,25 @@ func _net_checks() -> void:
 	var settled: bool = mag.position.is_equal_approx(mag_rest) and rm.transform.is_equal_approx(rm._hand_rest)
 	_check("net: everyone sees the same reload: a friend's gun plays its own reload (rifle magazine out), turned in their hand, back at rest after",
 		rm.get_parent() != null and dropped and turned and settled and r.reload_k == -1.0, [dropped, turned, settled, grip_world])
+	# Your head hit on a friend: the damage that landed comes back with "head hit", and its
+	# number on them is critical (a body hit's isn't).
+	var fxn = root.get_node("Fx")
+	fxn.clear()
+	var had_remote: Variant = net.remotes.get(r.peer_id)
+	net.remotes[r.peer_id] = r
+	net.state = net.State.JOINED
+	net._on_received(1, [net.Msg.HIT_TAKEN, net.my_id(), r.peer_id, 30.0, "sniper", true])
+	OS.delay_msec(100)   # (a later shot: past the moment hits add up into one number, in real time)
+	net._on_received(1, [net.Msg.HIT_TAKEN, net.my_id(), r.peer_id, 12.0, "rifle", false])
+	var pvp_numbers: Array = fxn._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
+	net.state = net.State.OFFLINE
+	if had_remote == null:
+		net.remotes.erase(r.peer_id)
+	else:
+		net.remotes[r.peer_id] = had_remote
+	fxn.clear()
+	_check("net: your head hit on a friend shows its whole damage as a critical number; a body hit a plain one",
+		pvp_numbers == ["30!", "12"], pvp_numbers)
 	# The host's two switches: friendly fire, and friendly fire in boss fights.
 	var bosses: Array = root.get_tree().get_nodes_in_group("boss")   # (the test scene has one: out of the group for this)
 	for b: Node in bosses:

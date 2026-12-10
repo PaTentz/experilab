@@ -47,7 +47,7 @@ enum Msg {
 	STATE,    # [bytes] (unreliable); host -> everyone else: [bytes, whose]
 	EVENT,    # [kind, args]: a move to show (shot, swing...); host -> everyone else: [kind, args, whose]
 	RULES,    # host -> everyone: [friendly fire (PvP), ...in boss fights, ...inside a party, respawn delay, spawn protection]
-	HIT,      # [victim, amount, push direction, what]: you hurt a friend; host -> victim: [..., shooter (-1 = an enemy), shove]
+	HIT,      # [victim, amount, push direction, what, -, -, head hit]: you hurt a friend; host -> victim: [..., shooter (-1 = an enemy), shove, head hit]
 	FOES,     # host -> everyone: [bytes] (unreliable): every enemy here (pack_foes)
 	FOE_HIT,  # [enemy id, damage, where]: your hit on an enemy, for the host to apply
 	SHOT,     # host -> everyone: [id, mode, kind (0 shot, 1 shell), at, velocity, radius, gold, gravity, flight time, blast radius, lands at]
@@ -67,7 +67,7 @@ enum Msg {
 	LOOK_ASK,  # a copy -> the runner: send me every part made so far
 	PROP_HIT,  # -> the runner: [place, key, part id, kind, damage, where, extra, weapon]: your hit on one of its props
 	SKY,       # host -> everyone: [seed, event, event count]: the host's sky (Skies.sync_state), so everyone sees the same
-	HIT_TAKEN, # [shooter, victim, damage, weapon]: what your hit on a friend really did (their dodge or guard can take some); the host passes it on and keeps score (NetScore.landed)
+	HIT_TAKEN, # [shooter, victim, damage, weapon, head hit]: what your hit on a friend really did (their dodge or guard can take some); the host passes it on and keeps score (NetScore.landed)
 	PARTY,     # [what, ...]: party invites, answers, leaving; host -> everyone: who is in which party, pings (NetParty)
 	SCORE,     # [what, ...]: "died" (a player -> host); host -> everyone: "kill" (the feed), "table" (K / D / A) (NetScore)
 	TUNING,    # host -> everyone: { "Section/knob": value }: the host's fight numbers count for everyone (NetTuning)
@@ -385,22 +385,25 @@ func _on_received(from: int, m: Array) -> void:
 		Msg.HIT:
 			if m.size() >= 5 and m[1] is int and (m[2] is float or m[2] is int) and m[3] is Vector3 and m[4] is String:
 				if state == State.HOSTING and names.has(from):
+					var head: bool = m.size() >= 8 and m[7] is bool and m[7]   # (a head hit: the number they see is critical)
 					if int(m[1]) == NetLink.HOST:
-						_take_friend_hit(from, float(m[2]), m[3], m[4])
+						_take_friend_hit(from, float(m[2]), m[3], m[4], Vector3.ZERO, head)
 					elif names.has(int(m[1])):
-						link.send(int(m[1]), [Msg.HIT, m[1], m[2], m[3], m[4], from])
+						link.send(int(m[1]), [Msg.HIT, m[1], m[2], m[3], m[4], from, Vector3.ZERO, head])
 				elif state == State.JOINED and from == NetLink.HOST and m.size() >= 6 and m[5] is int:
-					_take_friend_hit(int(m[5]), float(m[2]), m[3], m[4], m[6] if m.size() >= 7 and m[6] is Vector3 else Vector3.ZERO)
+					_take_friend_hit(int(m[5]), float(m[2]), m[3], m[4], m[6] if m.size() >= 7 and m[6] is Vector3 else Vector3.ZERO,
+						m.size() >= 8 and m[7] is bool and m[7])
 		Msg.HIT_TAKEN:
 			if m.size() >= 4 and m[1] is int and m[2] is int and (m[3] is float or m[3] is int) and is_finite(float(m[3])):
 				if state == State.HOSTING and names.has(from):
 					score.landed(int(m[1]), from, float(m[3]), String(m[4]) if m.size() >= 5 and m[4] is String else "a hit")
+					var head: bool = m.size() >= 6 and m[5] is bool and m[5]
 					if int(m[1]) == NetLink.HOST:
-						_show_hit_taken(from, float(m[3]))
+						_show_hit_taken(from, float(m[3]), head)
 					elif names.has(int(m[1])):
-						link.send(int(m[1]), [Msg.HIT_TAKEN, m[1], from, m[3]])
+						link.send(int(m[1]), [Msg.HIT_TAKEN, m[1], from, m[3], "", head])
 				elif state == State.JOINED and from == NetLink.HOST:
-					_show_hit_taken(int(m[2]), float(m[3]))
+					_show_hit_taken(int(m[2]), float(m[3]), m.size() >= 6 and m[5] is bool and m[5])
 		Msg.FOES:
 			if from == authority() and not runs_here() and m.size() >= 2 and m[1] is PackedByteArray:
 				_take_foes(m[1])
@@ -808,18 +811,18 @@ func spawn_protection_here() -> float:
 
 
 ## One of your weapons landed on a friend (RemotePlayer.take_hit): their game takes it.
-func hit_friend(victim: int, amount: float, push_dir: Vector3, what: String) -> void:
+func hit_friend(victim: int, amount: float, push_dir: Vector3, what: String, crit := false) -> void:
 	if not online() or not can_hurt(victim):
 		return
 	if state == State.HOSTING:
-		link.send(victim, [Msg.HIT, victim, amount, push_dir, what, NetLink.HOST])
+		link.send(victim, [Msg.HIT, victim, amount, push_dir, what, NetLink.HOST, Vector3.ZERO, crit])
 	else:
-		link.send(NetLink.HOST, [Msg.HIT, victim, amount, push_dir, what])
+		link.send(NetLink.HOST, [Msg.HIT, victim, amount, push_dir, what, -1, Vector3.ZERO, crit])   # (5, 6: the host fills in who and no shove)
 
 
 ## A friend (or, from the host, an enemy: shooter -1) hurt you: your player takes it like any
 ## hit (dodges, the guard and i-frames count). A blast's shove only if it landed.
-func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: String, launch := Vector3.ZERO) -> void:
+func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: String, launch := Vector3.ZERO, head := false) -> void:
 	var p := Players.local()
 	if p == null or not is_finite(amount):
 		return
@@ -841,7 +844,7 @@ func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: Stri
 		p.take_hit(minf(amount, 500.0), push_dir, "%s (%s)" % [String(names.get(shooter, "a friend")), what])
 		p.hurt.disconnect(count)
 		if got[0] > 0.0:
-			_tell_shooter(shooter, got[0], what)
+			_tell_shooter(shooter, got[0], what, head)
 			if what == "hook punch" and p.grapple != null:   # (their hook punch landed: you reel; the host's number)
 				p.stagger(p.grapple.hook_stagger_player, push_dir)
 				staggered_by_players += 1
@@ -850,20 +853,21 @@ func _take_friend_hit(shooter: int, amount: float, push_dir: Vector3, what: Stri
 
 
 ## Your game took a friend's hit: tell their game how much really landed, so they see the number.
-func _tell_shooter(shooter: int, amount: float, what := "a hit") -> void:
+func _tell_shooter(shooter: int, amount: float, what := "a hit", head := false) -> void:
 	if state == State.HOSTING:
 		score.landed(shooter, NetLink.HOST, amount, what)
-		link.send(shooter, [Msg.HIT_TAKEN, shooter, NetLink.HOST, amount])
+		link.send(shooter, [Msg.HIT_TAKEN, shooter, NetLink.HOST, amount, what, head])
 	elif state == State.JOINED:
-		link.send(NetLink.HOST, [Msg.HIT_TAKEN, shooter, my_id(), amount, what])
+		link.send(NetLink.HOST, [Msg.HIT_TAKEN, shooter, my_id(), amount, what, head])
 
 
-## Your hit on a friend landed this hard: the number pops on them, like on an enemy.
-func _show_hit_taken(victim: int, amount: float) -> void:
+## Your hit on a friend landed this hard: the number pops on them, like on an enemy (the whole
+## damage that landed; critical if it was a head hit).
+func _show_hit_taken(victim: int, amount: float, head := false) -> void:
 	var r: Variant = remotes.get(victim)
 	if r != null and is_instance_valid(r) and (r as Node3D).visible:
 		hit_numbers += 1
-		Fx.damage_number((r as Node3D).global_position + Vector3.UP * 1.4, amount, false)
+		Fx.damage_number((r as Node3D).global_position + Vector3.UP * 1.4, amount, head)
 
 
 # ---------------------------------------------------------------- places and who runs them

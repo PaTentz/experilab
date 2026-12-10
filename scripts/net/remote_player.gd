@@ -394,7 +394,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	r.crit = Combat.head_mult > 1.0 and is_head(at)   # (the weapon's head bonus: WeaponStats.head_mult)
 	r.damage = amount * (Combat.head_mult if r.crit else 1.0)
 	var from := at - (Players.local().global_position if Players.local() != null else at)
-	Net.hit_friend(peer_id, r.damage, from, NetScore.weapon_name())
+	Net.hit_friend(peer_id, r.damage, from, NetScore.weapon_name(), r.crit)
 	return r
 
 

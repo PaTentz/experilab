@@ -67,7 +67,7 @@ var _slowmo_tween: Tween
 var kill_moment := KillMoment.new()   ## a boss kill's moment: the view turns to it, the HUD fades, the end screen waits
 var _decals: Array = []    ## untyped: entries may already be freed by their own timers
 var _casings: Array = []
-var _num_last := {}   ## crit? -> the damage number still collecting hits from the same moment
+var _num_last := {}   ## the damage number still collecting hits from the same moment (label, amount, crit...)
 var _num_layer: CanvasLayer
 var _numbers: Array[Dictionary] = []   ## live numbers: label, at (world), age, crit, offset
 
@@ -451,27 +451,27 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 	pt.chain().tween_callback(puff.queue_free)
 
 
-## Floating damage number (crits are bigger, orange, with "!").
+## Floating damage number: the whole damage a hit did (head bonus included). Crits are bigger,
+## orange, with "!". Hits landing together on one spot (shotgun pellets, head and body alike)
+## add up into ONE number, the blast's whole damage; it turns critical if any of it was a head hit.
 func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) -> void:
-	# Hits landing together (shotgun pellets) add up into one number instead of a pile.
 	if not damage_numbers:
 		return
-	var key := 1 if crit else 0
-	var last: Dictionary = _num_last.get(key, {})
+	var last: Dictionary = _num_last
 	if not last.is_empty() and is_instance_valid(last["label"]) and _now() - float(last["t"]) < 0.06 \
 			and (last["at"] as Vector3).distance_to(at) < 3.0:
 		last["amount"] = float(last["amount"]) + amount
 		var ml := last["label"] as Label
-		ml.text = str(int(round(float(last["amount"])))) + ("!" if crit else "")
+		if crit and not bool(last["crit"]):   # a head hit joined: the whole number turns critical
+			last["crit"] = true
+			(last["entry"] as Dictionary)["crit"] = true
+			_style_number(ml.label_settings, true, float(last["scale"]))
+		ml.text = str(int(round(float(last["amount"])))) + ("!" if bool(last["crit"]) else "")
 		ml.size = ml.get_minimum_size()
 		return
 	var px := _px()
-	var font_px := number_size * (number_crit_scale if crit else 1.0) * scale_mult * px
 	var ls := LabelSettings.new()
-	ls.font_size = maxi(int(font_px), 6)
-	ls.font_color = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
-	ls.outline_size = maxi(int(font_px * 0.22), 2)
-	ls.outline_color = Color(0.15, 0.05, 0.2)
+	_style_number(ls, crit, scale_mult)
 	var l := Label.new()
 	l.label_settings = ls
 	l.text = str(int(round(amount))) + ("!" if crit else "")
@@ -479,9 +479,19 @@ func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) ->
 	l.visible = false   # placed on the next frame
 	_num_layer.add_child(l)
 	l.size = l.get_minimum_size()
-	_num_last[key] = {"label": l, "amount": amount, "t": _now(), "at": at}
-	_numbers.append({"label": l, "at": at + Vector3.UP * 0.3, "age": 0.0, "crit": crit,
-		"offset": Vector2(randf_range(-16.0, 16.0), randf_range(-8.0, 4.0)) * px})
+	var entry := {"label": l, "at": at + Vector3.UP * 0.3, "age": 0.0, "crit": crit,
+		"offset": Vector2(randf_range(-16.0, 16.0), randf_range(-8.0, 4.0)) * px}
+	_numbers.append(entry)
+	_num_last = {"label": l, "amount": amount, "t": _now(), "at": at, "crit": crit, "scale": scale_mult, "entry": entry}
+
+
+## A damage number's look: its size (bigger for crits, times `scale_mult`) and colour.
+func _style_number(ls: LabelSettings, crit: bool, scale_mult: float) -> void:
+	var font_px := number_size * (number_crit_scale if crit else 1.0) * scale_mult * _px()
+	ls.font_size = maxi(int(font_px), 6)
+	ls.font_color = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
+	ls.outline_size = maxi(int(font_px * 0.22), 2)
+	ls.outline_color = Color(0.15, 0.05, 0.2)
 
 
 ## Coins earned at a kill: a gold "+N" rising from it (with the damage numbers' motion).
