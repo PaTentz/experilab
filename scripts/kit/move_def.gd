@@ -1,0 +1,58 @@
+class_name MoveDef
+extends Resource
+## One move of a fighter (docs/boss_kit.md, 4): WHEN it may be picked and how often, WHAT its
+## hits are. HOW it plays (the timing: the wind-up, the hit, the recovery) is the animation
+## with the same name in the fighter's Moves AnimationPlayer: its method track calls tell(),
+## strike_on("Shape"), strike_off("Shape"), step(speed), stop(), chain() and recover() on
+## the timeline, so timing is edited there, not in code.
+
+## Its name, and the name of its animation in the fighter's Moves player.
+@export var id := &""
+
+@export_group("When")
+## It's only picked when you're at least this far (metres, centre to centre)...
+@export var min_range := 0.0
+## ...and at most this far.
+@export var max_range := 3.0
+## ...and within this many degrees of where it faces (180 = anywhere, even behind it).
+@export_range(0.0, 180.0) var max_angle := 60.0
+## The situations it can be picked in ("fight" = the normal fight). Empty = only ever as a
+## follow-up of another move, never picked on its own.
+@export var situations := PackedStringArray(["fight"])
+## The phases it can be picked in (1 = the first). Empty = every phase.
+@export var phases := PackedInt32Array()
+## Seconds before it can be picked again after it's used (it never repeats faster than this).
+@export var cooldown := 1.0
+
+@export_group("How often")
+## How likely it is next to the other moves allowed right now (picked at random by weight:
+## 2 = twice as likely as a move with 1). 0 = never picked on its own (a follow-up only).
+@export var weight := 1.0
+## Optional: how the weight changes across its range: left of the curve = at min_range,
+## right = at max_range; the curve's height multiplies the weight (0 there = not picked
+## there). Empty = the same everywhere.
+@export var weight_by_range: Curve
+
+@export_group("Hits")
+## Its hits: each names the hit shape that deals it while the animation has it switched on.
+@export var hits: Array[HitDef] = []
+
+@export_group("Tracking")
+## How fast it keeps turning toward you during the wind-up, in degrees per second. More =
+## harder to sidestep the wind-up; 0 = it commits to where it faced at the start.
+@export var track_tell := 180.0
+## How fast it still turns during the hit itself (usually 0: once it swings, it's locked,
+## so stepping aside at the right moment makes it miss).
+@export var track_strike := 0.0
+
+@export_group("Tell")
+## The sound of its wind-up (a sound effect's name, see the console's `sound` list). Every
+## move needs one: you should be able to fight it by ear.
+@export var tell_sound := "windup"
+
+@export_group("Follow-ups")
+## Moves that can come straight after it, at the moment its animation calls chain().
+@export var followups: Array[StringName] = []
+## The chance (0..1) that one of them follows, picked by their weights (a follow-up with
+## weight 0 still counts as 1 here).
+@export_range(0.0, 1.0) var followup_chance := 0.0

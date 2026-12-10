@@ -1,0 +1,39 @@
+class_name FighterDef
+extends Resource
+## What a fighter IS (docs/boss_kit.md, 4): one .tres per enemy or boss, the fighter's scene
+## points at it. The scene is the body (how it looks, its hit shapes, its moves' animations);
+## this is the numbers and the move list. Any tier: a normal enemy, a stronger one, a
+## mini-boss, a boss - all the same kit.
+
+enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
+
+## Its name (shown in "what hit you" and the recordings).
+@export var title := "Fighter"
+## Normal enemy, a stronger normal enemy, a mini-boss or a boss.
+@export var tier := Tier.NORMAL
+## Its health.
+@export var max_health := 300.0
+## Hits landing higher than this above its feet (metres) count as head hits: the weapon's
+## head bonus (a critical). 0 = no head.
+@export var head_height := 1.5
+
+@export_group("Senses")
+## It notices you within this many metres, and fights you from then on.
+@export var sight_range := 30.0
+
+@export_group("Moving")
+## Walking speed, metres per second.
+@export var walk_speed := 4.5
+## How fast it turns toward you when not in a move, degrees per second.
+@export var turn_speed := 240.0
+## The distance it likes to fight from (metres, centre to centre): it walks in when you're
+## further, backs off a little when you're much closer.
+@export var keep_distance := 2.4
+
+@export_group("Moves")
+## Everything it can do. Each has an animation of the same name in its Moves player.
+@export var moves: Array[MoveDef] = []
+## After a move ends it waits a random time between these two (seconds) before picking the
+## next one. Less = more relentless; more = more room to hit back.
+@export var rest_min := 0.4
+@export var rest_max := 1.0

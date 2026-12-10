@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/kit/test_dummy/swipe.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/kit/test_dummy/swipe_back.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/kit/test_dummy/lunge.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/kit/test_dummy/slam.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+title = "Test Dummy"
+max_health = 400.0
+head_height = 1.5
+keep_distance = 2.0
+moves = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])

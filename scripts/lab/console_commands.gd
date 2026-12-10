@@ -50,6 +50,7 @@ func _register() -> void:
 		[cmd_progress, "progress", "Bosses beaten (the four tutorial bosses open the gated doors): progress | progress reset"],
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
+		[cmd_fighter, "fighter", "Fight kit test: fighter <name> brings one in front of you (tab lists them) | fighter move <move> | fighter ai on|off | fighter clear"],
 	]
 	for c: Array in cmds:
 		_console.register_command(c[0], c[1], c[2])
@@ -67,6 +68,8 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("goto", 0, func() -> Array: return goto_tokens())
 	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
 	_console.add_argument_autocomplete_source("sky", 0, func() -> Array: return Skies.EVENTS.keys() + ["reseed"])
+	_console.add_argument_autocomplete_source("fighter", 0, func() -> Array: return fighter_names() + ["move", "ai", "clear"])
+	_console.add_argument_autocomplete_source("fighter", 1, func() -> Array: return _fighter_move_tokens())
 
 
 # ---------------------------------------------------------------- helpers
@@ -395,3 +398,77 @@ func goto_tokens() -> Array:
 		if t != "" and not t.begins_with("back"):
 			out.append(t)
 	return out
+
+
+# ---------------------------------------------------------------- fight kit
+
+const FIGHTER_DIR := "res://scenes/kit/"
+
+
+## The fighters you can bring in (every scene in scenes/kit/).
+static func fighter_names() -> Array:
+	var out := []
+	for f: String in ResourceLoader.list_directory(FIGHTER_DIR):
+		if f.ends_with(".tscn"):
+			out.append(f.get_basename())
+	return out
+
+
+func _fighter_move_tokens() -> Array:
+	var f := _nearest_fighter()
+	return f.move_names() + ["on", "off"] if f != null else ["on", "off"]
+
+
+func _nearest_fighter() -> Fighter:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var best: Fighter = null
+	for n in get_tree().get_nodes_in_group("fighters"):
+		var f := n as Fighter
+		if f == null or f.situation == &"dead":
+			continue
+		if best == null or p == null or f.global_position.distance_to(p.global_position) < best.global_position.distance_to(p.global_position):
+			best = f
+	return best
+
+
+## Bring a fighter in 7 m in front of you, facing you. Returns it (tests), null if none.
+func spawn_fighter(fighter_name: String) -> Fighter:
+	var path := FIGHTER_DIR + fighter_name + ".tscn"
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null or not ResourceLoader.exists(path):
+		return null
+	var f := (load(path) as PackedScene).instantiate() as Fighter
+	if f == null:
+		return null
+	var fwd := -p.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	p.get_parent().add_child(f)
+	f.global_position = p.global_position + fwd * 7.0 + Vector3.UP * 0.5
+	f.rotation.y = atan2(fwd.x, fwd.z)   # (facing you)
+	return f
+
+
+func cmd_fighter(what: String, value: String = "") -> void:
+	match what:
+		"clear":
+			var n := 0
+			for f in get_tree().get_nodes_in_group("fighters"):
+				f.queue_free()
+				n += 1
+			_out("Removed %d fighters" % n)
+		"move", "ai":
+			var f := _nearest_fighter()
+			if f == null:
+				_err("No fighter here: fighter <name> brings one")
+			elif what == "ai":
+				f.brain_on = value != "off"
+				_out("%s: AI %s" % [f.def.title, "on" if f.brain_on else "off"])
+			elif not f.force_move(StringName(value)):
+				_err("%s has no move '%s' (tab lists them)" % [f.def.title, value])
+		_:
+			var f := spawn_fighter(what)
+			if f == null:
+				_err("No fighter '%s' (tab lists them)" % what)
+			else:
+				_out("%s is here" % f.def.title)

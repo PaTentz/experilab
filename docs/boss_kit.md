@@ -184,7 +184,9 @@ inside a band (catches the next "the sword does everything").
    untouchable start as its own switch; the new threat kinds.
 2. **The fighter core** on a plain test dummy: Fighter, FighterDef, MoveDef, HitDef, the
    move runner driven by animation method tracks, hit shapes, the picker, situations,
-   WalkMover. A dev-only "kit test" place to fight it.
+   WalkMover. A dev-only way to fight it: the console's `fighter <name>` brings any fighter
+   in scenes/kit/ in front of you, anywhere (`fighter move <move>`, `fighter ai on|off`,
+   `fighter clear`). Built: scenes/kit/test_dummy.tscn + resources/kit/test_dummy/.
 3. **Body:** BodyPart (tags, weak, armour, breakable), Posture, PhaseDef, Reflexes, habits.
 4. **Readability:** tell sounds as data (recipe or file), warnings (after the UI talk).
 5. **Feel:** hit-stop, reactions, finisher, entrance and death, music by phase.
