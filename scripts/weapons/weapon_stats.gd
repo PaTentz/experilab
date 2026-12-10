@@ -49,7 +49,6 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var recoil_late_climb_scale := 0.35   ## how much the view still climbs after that (0.35 = 35% of the early kick)
 @export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
 @export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
-@export var shake_per_shot := 0.12   ## how much the screen shakes with each shot
 
 @export_group("Aim (ADS)")
 @export var ads_enabled := true         ## hold right mouse to aim down sights (off: hip-fire only)
@@ -61,6 +60,13 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var ads_sens_mult := 1.0        ## extra turn-speed change while aiming with this gun, on top of the normal aiming sensitivity (1 = no change)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_air := 0.0   ## the same in the air (jumping, falling, on the rope). 0: fully aimed, an air shot lands where you aim; 1: aiming doesn't help in the air
+
+@export_group("Feel")
+## How heavy each shot feels. One number sets it all, by the same rules for every gun (Gun:
+## Shot feel): how far the gun jumps back in your hands, the screen shake, the zoom punch, the
+## size of the flash, and how hard a head hit lands (a brief freeze; light guns get none, so a
+## fast gun never stutters). Looks and feel only: the shot itself doesn't change.
+@export_range(0.0, 1.0, 0.05) var shot_weight := 0.15   ## how heavy each shot feels: 0 = a light tap, 1 = the heaviest (a sniper). More = more kick, shake, zoom punch, a bigger flash and a harder head hit
 
 @export_group("Handling")
 ## How the gun moves in your hands (looks only, never the shot).
@@ -106,7 +112,6 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 ## out as the bolt comes back. Off: the gun cycles by itself and the casing flies at once.
 @export var bolt_action := false
 @export var bolt_unscopes := true       ## working the bolt takes you out of the scope; still holding aim brings you back in as it closes. Off: you stay scoped
-@export var crit_hitstop := 0.0         ## a head hit freezes the game this many seconds, to make it land hard (0 = off)
 
 @export_group("Point Blank")
 @export var close_range := 0.0          ## pellets that land within this many metres do extra damage (0 = off)

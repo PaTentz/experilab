@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
+shot_weight = 0.9
 handling_weight = 1.3
 in_loadout = false
 damage = 60.0
@@ -17,7 +18,6 @@ spread_air = 0.05
 recoil_climb = 0.09
 recoil_climb_shots = 99
 recoil_wiggle = 0.0
-shake_per_shot = 0.5
 ads_time = 0.2
 ads_zoom = 0.4
 ads_spread_mult = 0.05

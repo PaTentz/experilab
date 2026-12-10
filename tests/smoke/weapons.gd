@@ -143,6 +143,33 @@ func _weapon_list_checks(player) -> void:
 		gm.queue_free()
 	_check("weapons: every gun is built from the shared parts and palette and shows its own reload (rifle magazine, shotgun shell, sniper bolt), back as it was after",
 		reloads.values().all(func(r: Array) -> bool: return r == [true, true, true]), reloads)
+	# Shot feel: one table for every gun, by how heavy its shot is. Heavier kicks and shakes more;
+	# only medium and heavy shots punch the view in; a head hit freezes only with heavy guns (a
+	# fast rifle never stutters). The guns sit in order: rifle light, shotgun heavy, sniper heaviest.
+	var G = load("res://scripts/weapons/gun.gd")
+	var ws := {}
+	for id in [&"rifle", &"shotgun", &"sniper"]:
+		ws[id] = W.def(W.slot_of(id)).stats.shot_weight
+	var table: bool = G.feel_kick(1.0) > G.feel_kick(0.5) and G.feel_kick(0.5) > G.feel_kick(0.0) \
+		and G.feel_shake(1.0) > G.feel_shake(0.0) and G.feel_zoom(0.3) == 0.0 and G.feel_zoom(1.0) == 1.0 \
+		and G.feel_head_freeze(ws[&"rifle"]) == 0.0 and G.feel_head_freeze(ws[&"sniper"]) == 1.0 \
+		and G.feel_head_freeze(ws[&"shotgun"]) > 0.0 and G.feel_head_freeze(ws[&"shotgun"]) < 1.0
+	var order: bool = ws[&"rifle"] < ws[&"shotgun"] and ws[&"shotgun"] < ws[&"sniper"]
+	# Live: a rifle shot jumps the gun back by exactly the table's kick for its weight.
+	var g = player.gun
+	var was: int = g.weapon
+	g._set_weapon(W.slot_of(&"rifle"))
+	for i in 40:
+		if not g.swapping:
+			break
+		await _frames(1)
+	g.ammo = g.stats.magazine_size
+	g._cooldown = 0.0
+	var shot_ok: bool = g.try_fire()
+	var kick_ok: bool = absf(g.view._kick - G.feel_kick(ws[&"rifle"]) * g.shot_kick) < 0.002
+	g._set_weapon(was)
+	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by the table",
+		table and order and shot_ok and kick_ok, [table, ws, shot_ok, g.view._kick])
 	# Each gun's own "in loadout" switch: off while holding it, you swap to the first one you
 	# still carry; saved tuning from the old Loadout switches lands on it.
 	var rifle_off_ok := false

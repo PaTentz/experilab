@@ -85,12 +85,13 @@ func show_weapon(slot: int) -> void:
 		muzzle.position = _shown.muzzle().position
 
 
-## A shot just left: kick and flash (`big`: the shotgun, the rail and the sniper kick harder and flash wider).
-func shot(big: bool, kick_scale: float) -> void:
-	_kick = (0.2 if big else 0.09) * kick_scale
-	_flash_time = 0.07 if big else 0.045
+## A shot just left: the gun jumps back `kick` metres and flashes (`weight` 0..1: how heavy the
+## shot is; heavier flashes longer and wider). Gun.feel_kick sets the kick for every gun.
+func shot(weight: float, kick: float) -> void:
+	_kick = kick
+	_flash_time = lerpf(0.045, 0.07, weight)
 	flash.rotation.z = randf() * TAU
-	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * (1.25 if big else 1.0)
+	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * lerpf(1.0, 1.25, weight)
 	if _shown != null:
 		_shown.fired()
 

@@ -36,6 +36,13 @@ const SCOPED_AT := 0.95
 @export var stats: WeaponStats
 @export var player: Player
 
+@export_group("Shot feel")
+## The same rules for every gun: each gun's shot_weight (its Feel knob) picks how much of these it gets.
+@export_range(0.0, 3.0) var shot_kick := 1.0     ## how far every gun jumps back in your hands on a shot
+@export_range(0.0, 3.0) var shot_shake := 1.0    ## how much every shot shakes the screen
+@export_range(0.0, 6.0) var shot_zoom := 2.0     ## degrees the heaviest shots punch the view in (medium ones a little, light ones none)
+@export_range(0.0, 0.15) var head_freeze := 0.05 ## seconds a head hit freezes the game with the heaviest guns (medium ones shorter, light ones none, so a fast gun never stutters)
+
 @export_group("Loadout")
 @export var swap_time := 0.3           ## seconds to switch guns (you can't shoot meanwhile)
 @export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this many seconds before the gun is ready (mid-switch or between shots) still fires
@@ -485,12 +492,12 @@ func shoot() -> void:
 	climb *= lerpf(1.0, stats.ads_recoil_mult, aim_amount)
 	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
 	cam.add_recoil(climb, wiggle)
-	cam.add_trauma(stats.shake_per_shot)
-
-	var big := stats.pellets > 1 or stats.charge_time > 0.0 or stats.bolt_action   # shotgun, rail and sniper kick harder and flash wider
-	view.shot(big, lerpf(0.5, 1.0, charge) if stats.charge_time > 0.0 else (1.4 if stats.bolt_action else 1.0))
-	if full or stats.bolt_action:
-		player.camera.punch_fov(2.0)
+	# How it feels: one table for every gun, by how heavy its shot is (a charge gun: by the charge).
+	var w := stats.shot_weight * (lerpf(0.5, 1.0, charge) if stats.charge_time > 0.0 else 1.0)
+	cam.add_trauma(feel_shake(w) * shot_shake)
+	view.shot(w, feel_kick(w) * shot_kick)
+	if feel_zoom(w) * shot_zoom > 0.05:
+		cam.punch_fov(feel_zoom(w) * shot_zoom)
 	if stats.close_hitstop > 0.0 and _close_hits >= stats.close_hitstop_pellets:   # point blank: the meaty one
 		Fx.hitstop(stats.close_hitstop)
 		cam.punch_fov(3.0)
@@ -566,8 +573,8 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			Combat.head_mult = stats.head_mult
 			var result := Combat.strike(collider, &"hit", d, end_point)
 			Combat.head_mult = 1.0
-			if result != null and result.crit and stats.crit_hitstop > 0.0:   # (a head hit lands hard)
-				Fx.hitstop(stats.crit_hitstop)
+			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
+				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 			hit_confirmed.emit(result)
 			hit_target = true
@@ -676,3 +683,27 @@ func _tick_stance(delta: float) -> void:
 func still_mult() -> float:
 	var low: bool = player != null and player.crouching and not player.sliding
 	return lerpf(1.0, stats.spread_still_crouch_mult if low else stats.spread_still_mult, _still_t)
+
+
+# ---------------------------------------------------------------- shot feel
+## One table for every gun: how heavy a shot is (WeaponStats.shot_weight, 0..1) sets how it
+## feels. The Shot feel knobs above scale the whole table.
+
+## How far the gun jumps back in your hands (metres): a light tap 0.06, the heaviest 0.28.
+static func feel_kick(w: float) -> float:
+	return 0.06 + 0.22 * w
+
+
+## Screen shake: a light tap 0.08, the heaviest 0.55.
+static func feel_shake(w: float) -> float:
+	return 0.08 + 0.47 * w
+
+
+## Share of the zoom punch: none for light shots, from medium up to all of it for the heaviest.
+static func feel_zoom(w: float) -> float:
+	return smoothstep(0.5, 1.0, w)
+
+
+## Share of the head-hit freeze: none for light (fast) guns, all of it for the heaviest.
+static func feel_head_freeze(w: float) -> float:
+	return smoothstep(0.3, 1.0, w)

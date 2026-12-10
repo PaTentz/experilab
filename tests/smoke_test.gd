@@ -555,7 +555,10 @@ func _initialize() -> void:
 	gun._set_weapon(2)
 	rail_sounds = rail_sounds and sfx_r._last_play.has("shotgun") and sfx_r._last_play.has("pump") and not sfx_r._last_play.has("shot")
 	sfx_r.enabled = sfx_was
-	await _frames(int(60.0 / gun.stats.fire_rate) + 3)
+	for i in 240:   # (ready again: a heavy head hit freezes a beat, so frames alone don't say)
+		if gun._cooldown <= 0.0 and Engine.time_scale >= 1.0:
+			break
+		await _frames(1)
 	h1 = r1.health.health
 	h2 = r2.health.health
 	gun.tick_charge(0.0, true)

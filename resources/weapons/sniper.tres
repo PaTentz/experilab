@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
+shot_weight = 1.0
 handling_weight = 1.6
 carry_offset = Vector3(-0.02, -0.15, 0.04)
 carry_turn = Vector3(-0.6, 0.25, 0.3)
@@ -24,7 +25,6 @@ crosshair = 2
 recoil_climb = 0.1
 recoil_climb_shots = 99
 recoil_wiggle = 0.0
-shake_per_shot = 0.55
 ads_time = 0.25
 ads_zoom = 0.3
 ads_spread_mult = 0.0
@@ -36,4 +36,3 @@ magazine_size = 5
 reload_time = 2.6
 ads_scope = true
 bolt_action = true
-crit_hitstop = 0.05
