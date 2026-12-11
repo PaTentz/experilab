@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = "attack_warnings"
 label = "attack warnings"
-section = "SCREEN"
+section = "HUD"
 hint = "in fights, a glow at the screen edge and a small arrow near the crosshair when something you can't see is about to hit you. off: you go by sound."
 kind = 1
 default_on = true

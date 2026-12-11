@@ -60,7 +60,7 @@ func get_value(id: String) -> Variant:
 		var t := d.targets[0].split("/")
 		var lab: Variant = Lab.lab_value(t[0], t[1])
 		if lab != null:
-			return _typed(d, lab)
+			return _typed(d, d.choice_of(lab) if d.kind == SettingDef.Kind.CHOICE else lab)
 	return values.get(id)
 
 

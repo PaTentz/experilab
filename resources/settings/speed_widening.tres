@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "speed_widening"
+label = "speed widening"
+section = "SCREEN"
+hint = "how much the view widens when you go fast. 0% = it stays as set above."
+kind = 0
+shown = 1
+targets = PackedStringArray("Camera/max_speed_fov")
+how = 0

@@ -526,6 +526,19 @@ func _sound_lab_checks() -> void:
 	lab._bind_scene()
 	_check("settings: before any level (the main menu) the sky, music and controller knobs are bound and settings work on them; Defaults puts them back",
 		menu_bound and menu_sky and menu_music and menu_reset, [menu_bound, menu_sky, menu_music, menu_reset])
+	# A choice with its own numbers (frame rate limit): unpicked it shows the Lab's number as its
+	# choice; "no limit" gives the engine 0.
+	var fps_lab: int = int(lab.lab_value("Engine", "max_fps"))
+	var fps_shown: int = int(st.get_value("frame_limit"))
+	var fps_def = SD.by_id("frame_limit")
+	st.set_value("frame_limit", fps_def.choices.size() - 1)
+	var no_limit: bool = Engine.max_fps == 0
+	st.set_value("frame_limit", 1)
+	var sixty: bool = Engine.max_fps == 60
+	st.reset()
+	var fps_back: bool = Engine.max_fps == fps_lab
+	_check("settings: frame rate limit shows the Lab's limit until picked (240 = '240', 0 = 'no limit'), 'no limit' = 0, 60 = 60, Defaults gives the Lab's back",
+		fps_def.choices[fps_shown] == ("no limit" if fps_lab == 0 else str(fps_lab)) and no_limit and sixty and fps_back, [fps_lab, fps_shown, no_limit, sixty, fps_back])
 	_check("settings: every one from its file: named, explained, a menu row that shows its value, a Lab twin per knob; set, its knobs get the Lab's value with it on top (the Lab keeps its own, no tweak); Defaults puts them back (%d settings)" % SD.LIST.size(),
 		sbad.is_empty() and no_tweak and SD.LIST.size() >= 16, [sbad, no_tweak])
 	# Defaults a new player gets: sound on at volume 0.5 (half); fullscreen in the exported game only

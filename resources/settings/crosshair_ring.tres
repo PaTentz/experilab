@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = "crosshair_ring"
 label = "crosshair ring"
-section = "SCREEN"
+section = "HUD"
 hint = "your health (left) and dash charges (right) as a thin ring round the crosshair, shown for a moment when they change. low health stays."
 kind = 1
 default_on = true

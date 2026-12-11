@@ -39,6 +39,9 @@ enum Shown { TIMES, PERCENT, DEGREES, PLAIN }
 @export var step := 0.05
 @export var shown := Shown.TIMES
 @export var choices := PackedStringArray()   ## choices: their names, in order
+## Choices whose knob takes other numbers than 0, 1, 2...: the knob's number for each choice, in
+## the same order (frame rate limit: 30, 60, ... 0 = no limit). Empty: the choice's place is the number.
+@export var choice_values := PackedFloat32Array()
 
 @export_group("Works on")
 ## The Lab knobs it works on, as "Section/knob" ("Player/mouse_sensitivity"). Usually one; a
@@ -90,8 +93,26 @@ func combine(lab: Variant, v: Variant, picked: bool) -> Variant:
 		How.EITHER:
 			return bool(lab) or bool(v)
 		How.PICK:
-			return _like(lab, v) if picked else lab
+			return _like(lab, knob_of(v)) if picked else lab
 	return lab
+
+
+## A choice's number for its knob (choice_values, if it has them).
+func knob_of(v: Variant) -> Variant:
+	if kind == Kind.CHOICE and not choice_values.is_empty():
+		return choice_values[clampi(int(v), 0, choice_values.size() - 1)]
+	return v
+
+
+## The choice that gives the knob this number (the nearest one), for a choice the Lab decides.
+func choice_of(knob: Variant) -> int:
+	if choice_values.is_empty():
+		return int(knob)
+	var best := 0
+	for i in choice_values.size():
+		if absf(choice_values[i] - float(knob)) < absf(choice_values[best] - float(knob)):
+			best = i
+	return best
 
 
 static func _like(lab: Variant, x: Variant) -> Variant:

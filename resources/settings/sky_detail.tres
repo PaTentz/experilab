@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = "sky_detail"
 label = "sky detail"
-section = "SCREEN"
+section = "GRAPHICS"
 hint = "how much of the sky is drawn. full: everything. light: no moving marble or clouds. plain: colours and the moon only. lower = a little faster."
 kind = 2
 default_value = 2.0

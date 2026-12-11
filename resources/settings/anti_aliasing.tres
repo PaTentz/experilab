@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "anti_aliasing"
+label = "anti-aliasing"
+section = "GRAPHICS"
+hint = "smooths jagged edges. higher = smoother, slower."
+kind = 2
+default_value = 0.0
+shown = 3
+choices = PackedStringArray("off", "2x", "4x", "8x")
+targets = PackedStringArray("Engine/msaa")
+how = 5

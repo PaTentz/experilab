@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "damage_numbers"
+label = "damage numbers"
+section = "HUD"
+hint = "numbers pop up over what you hit, showing the damage."
+kind = 1
+default_on = true
+shown = 3
+targets = PackedStringArray("FX/damage_numbers")
+how = 3

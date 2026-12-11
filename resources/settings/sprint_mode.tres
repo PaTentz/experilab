@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sprint_mode"
+label = "sprint mode"
+section = "MOVEMENT"
+hint = "off: you always run, and shift dashes. on: you walk, hold shift to sprint, and v dashes."
+kind = 1
+shown = 3
+targets = PackedStringArray("Player/sprint_mode")
+how = 5

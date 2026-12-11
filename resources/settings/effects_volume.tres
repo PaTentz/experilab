@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "effects_volume"
+label = "effects"
+section = "SOUND"
+hint = "how loud the game's sounds are (guns, hits, moves), on top of the overall volume. 0% = only music."
+kind = 0
+shown = 1
+targets = PackedStringArray("Sound/volume")
+how = 0
