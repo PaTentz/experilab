@@ -500,7 +500,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
+	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Kit — test dummy (Fight Kit test fight)=12", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
 
 
 func _look_checks() -> void:
@@ -814,7 +814,18 @@ func _modes_checks(main) -> void:
 		ids[m.id] = true
 		if Modes.id_for_key(m.key) != m.id:
 			bad.append("key " + m.key)
-		if m.is_boss():
+		if m.is_kit():   # a Fight Kit mode: its arena's main fighter is its fighter, named as its boss
+			var fa = (load(m.fight_arena) as PackedScene).instantiate() if ResourceLoader.exists(m.fight_arena) else null
+			var scene_def = null
+			if fa != null and not fa.fighters.is_empty():
+				var f0 = fa.fighters[0].instantiate()
+				scene_def = f0.def
+				f0.free()
+			if fa == null or m.fighter == null or scene_def != m.fighter or m.boss != m.fighter.title.to_upper():
+				bad.append("%s kit arena / fighter don't match" % m.key)
+			if fa != null:
+				fa.free()
+		elif m.is_boss():
 			var b = (load(m.boss_scene) as PackedScene).instantiate()
 			if b.get("boss_name") != m.boss:
 				bad.append("%s scene is %s" % [m.boss, b.get("boss_name")])

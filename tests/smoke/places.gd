@@ -1110,9 +1110,9 @@ func _sky_checks() -> void:
 	var world := {}
 	for m in M.LIST:
 		world[m.key] = m.sky.resource_path.get_file().get_basename() if m.sky != null else ""
-	_check("sky: every place has its world (VERTIGO the Hollow City; MOLTO and MURMUR the Furnace; ARGOSY the Drift; PIQUE the Wrong Place; SHRIKE the Night Port; the tutorial bosses and practice the Proving Sky)",
+	_check("sky: every place has its world (VERTIGO the Hollow City; MOLTO and MURMUR the Furnace; ARGOSY the Drift; PIQUE the Wrong Place; SHRIKE the Night Port; the tutorial bosses, practice and the kit test fight the Proving Sky)",
 		world == {"bonk": "proving_sky", "spindl": "proving_sky", "molto": "furnace", "gloop": "proving_sky", "pique": "wrong_place", "dromo": "proving_sky",
-		"murmur": "furnace", "argosy": "drift", "shrike": "night_port", "vertigo": "hollow_city", "arena": "proving_sky"}, world)
+		"murmur": "furnace", "argosy": "drift", "shrike": "night_port", "dummy": "proving_sky", "vertigo": "hollow_city", "arena": "proving_sky"}, world)
 	# The classic box (practice) gets its world too; taking the place away puts the plain sky and sun back.
 	lab.set_value("Lab", "play_mode", 1)
 	await _frames(8)

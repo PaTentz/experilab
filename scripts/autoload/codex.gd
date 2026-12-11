@@ -75,7 +75,10 @@ func current_text() -> String:
 
 func _current_boss() -> String:
 	var b := get_tree().get_first_node_in_group("boss") as BossBase if is_inside_tree() else null
-	return b.boss_name if b != null else ""
+	if b != null:
+		return b.boss_name
+	var run := get_tree().get_first_node_in_group("run") as Run if is_inside_tree() else null
+	return run.boss_label() if run != null and run.fight != null else ""   # (a Fight Kit boss)
 
 
 func _show(title: String) -> void:

@@ -40,6 +40,9 @@ layers = Array[ExtResource("4")]([SubResource("whoosh"), SubResource("thump")])
 [resource]
 script = ExtResource("1")
 id = &"slam"
+label = "slam"
+codex_tell = "purple flash, both arms up"
+codex_answer = "can't be blocked: get out of the way"
 max_range = 2.6
 max_angle = 45.0
 cooldown = 5.0

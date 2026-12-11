@@ -11,7 +11,7 @@ GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 SLOW=40      # seconds (75 with --serial): past this the run still passes but says to look at --times
 LIMIT=120    # seconds: past this it's stuck, not slow
-SHARD_A="park,argosy,sword,duelist,consultant"
+SHARD_A="park,argosy,sword,duelist,consultant,kitmode"
 SHARD_B="vertigo,bosslook,bossfriend,movetrace,foetrials"
 
 serial=0

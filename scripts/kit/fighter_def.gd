@@ -17,6 +17,19 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## head bonus (a critical). 0 = no head.
 @export var head_height := 1.5
 
+@export_group("Codex")
+## Kit bosses keep their codex page and death line here (with each move's label, codex_tell
+## and codex_answer). The line under its name ("Boss 10 - the duellist").
+@export var subtitle := ""
+## What it is, in a sentence or two.
+@export_multiline var about := ""
+## How to hurt it: its weak spots, what works.
+@export_multiline var hurt := ""
+## What changes in its later phases.
+@export_multiline var phase_text := ""
+## The death screen's headline when it kills you (empty = "YOU DIED").
+@export var death_title := ""
+
 @export_group("Senses")
 ## It notices you within this many metres, and fights you from then on.
 @export var sight_range := 30.0

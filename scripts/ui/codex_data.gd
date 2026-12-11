@@ -157,6 +157,9 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 		"Rings that roll out along the floor from slams and landings. Your feet need to be off the ground as they pass: jump, or stand on something."))
 	e.append(_page("Rules", "Souls rules",
 		"An experiment (Lab > Player > Souls rules, always on against PIQUE): no health regen, a few heals (X), one slower dash with i-frames."))
+	for m in Modes.LIST:   # Fight Kit bosses: their page comes from their own files (FighterDef + MoveDefs)
+		if m.is_kit() and m.fighter != null:
+			e.append(kit_boss(m.boss, m.fighter))
 	e.append(_page("Rules", "Enemies that read you",
 		"Some enemies see an attack coming and try to get out of the way: " + TELL + "hunters" + END + " hop aside while they circle (a long aim, a scope held on them, a dash or a slam at them), " + TELL + "floaters" + END + " swerve from a scope held on them or a dash, PIQUE sidesteps between attacks. They don't always react, they need a moment to, and after one dodge they can't dodge again for a few seconds: " + DO + "bait the dodge, then hit them" + END + ". Mid-attack they're committed and never dodge. Lab > Enemies > Reading you: the switch and what counts; each enemy has its own reaction time, chance and cooldown."))
 	e.append(_page("Rules", "Hubs & doors",
@@ -173,6 +176,16 @@ static func _boss(id: String, sub: String, about: String, hurt: String, attacks:
 		t += "[cell][b]%s[/b]  [/cell][cell]%s%s%s  [/cell][cell]%s%s%s[/cell]" % [a[0], TELL, a[1], END, DO, a[2], END]
 	t += "[/table]\n\n[b]Phase 2[/b]\n%s" % phase2
 	return {"cat": "Bosses", "title": id, "body": t, "boss": id}
+
+
+## A Fight Kit boss's page, from its FighterDef (subtitle, about, hurt, phase_text) and its
+## moves that have a codex_tell (label, tell, answer).
+static func kit_boss(id: String, d: FighterDef) -> Dictionary:
+	var attacks: Array = []
+	for mv in d.moves:
+		if mv != null and mv.codex_tell != "":
+			attacks.append([mv.label if mv.label != "" else String(mv.id), mv.codex_tell, mv.codex_answer])
+	return _boss(id, d.subtitle, d.about, d.hurt, attacks, d.phase_text)
 
 
 static func _page(cat: String, title: String, body: String) -> Dictionary:

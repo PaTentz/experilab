@@ -19,6 +19,14 @@ extends Resource
 ## back to the hub you came from.
 @export var hub := false
 
+@export_group("Fight Kit")
+## A Fight Kit arena (a FightArena scene): the run builds it instead of the classic box or a
+## built arena, and its main fighter is this mode's boss. Empty = an old-style mode.
+@export_file("*.tscn") var fight_arena := ""
+## That main fighter's FighterDef: the codex page, the death line and the door read it (a
+## test checks the arena's main fighter uses this one).
+@export var fighter: FighterDef
+
 @export_group("Arena")
 @export var arena_name := ""            ## node name of the built level; "" = the classic box
 @export_file("*.gd") var arena_script := ""
@@ -33,6 +41,11 @@ extends Resource
 
 func is_boss() -> bool:
 	return boss != ""
+
+
+## A Fight Kit mode (its fight runs in a FightArena).
+func is_kit() -> bool:
+	return fight_arena != ""
 
 
 ## [node name, level script] for a built arena, [] for the classic box.

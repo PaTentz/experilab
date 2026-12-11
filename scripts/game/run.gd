@@ -13,7 +13,7 @@ enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 const BEST_PATH := "user://best_times.json"
 
 ## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
-enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10, SHRIKE = 11 }
+enum Mode { BONK = 0, ARENA = 1, SPINDL = 2, MOLTO = 3, GLOOP = 4, PIQUE = 5, VERTIGO = 7, DROMO = 8, MURMUR = 9, ARGOSY = 10, SHRIKE = 11, DUMMY = 12 }
 
 var enabled := true:         ## tests switch the run off to get a sandbox with the boss idle
 	set(v):
@@ -40,6 +40,8 @@ var best := -1.0           ## best time for this boss before this run
 var new_best := false
 var tweaked := false        ## the Lab changed the fight: this run can't set a best
 var boss: BossBase
+## (a Fight Kit mode) the arena its fight runs in; its main fighter is the boss. Null otherwise.
+var fight: FightArena
 var player: Player
 var stats := RunStats.new()   ## this run's numbers (end-of-run summary)
 
@@ -64,13 +66,18 @@ func _ready() -> void:
 	if Progress.trip_mode >= 0 and Progress.trip_mode != mode:
 		Progress.trip_mode = -1   # picked something else (menu, Lab): not a door trip any more
 	trip = Progress.trip_mode == mode and Modes.boss_of(mode) != ""
-	_spawn_boss.call_deferred(Modes.get_mode(mode))
-	var lv := level_for(mode, arenas)
-	arena = lv[0] if not lv.is_empty() else "Classic"
-	if not lv.is_empty():
-		_build_level.call_deferred(lv[0], lv[1])
+	var info := Modes.get_mode(mode)
+	if info.is_kit():   # a Fight Kit fight: its own arena scene, its fighters inside it
+		arena = info.key
+		_build_fight.call_deferred(info)
 	else:
-		_put_sky.call_deferred(get_parent().get_node_or_null("Arena"))   # (the classic box: its world's sky too)
+		_spawn_boss.call_deferred(info)
+		var lv := level_for(mode, arenas)
+		arena = lv[0] if not lv.is_empty() else "Classic"
+		if not lv.is_empty():
+			_build_level.call_deferred(lv[0], lv[1])
+		else:
+			_put_sky.call_deferred(get_parent().get_node_or_null("Arena"))   # (the classic box: its world's sky too)
 	_save_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	_setup.call_deferred()
 
@@ -90,7 +97,10 @@ func _setup() -> void:
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
 	best = _load_best()
-	if enabled and boss != null and Modes.boss_of(mode) != "" and not boss.net_copy:
+	if enabled and fight != null:
+		_fighters_on(false)   # still through the 3-2-1
+		start_warmup()
+	elif enabled and boss != null and Modes.boss_of(mode) != "" and not boss.net_copy:
 		start_warmup()
 	else:
 		_set_state(State.SANDBOX)
@@ -104,6 +114,8 @@ func _exit_tree() -> void:
 
 
 func boss_label() -> String:
+	if fight != null:
+		return Modes.boss_of(mode)
 	return boss.boss_name if boss != null else ""
 
 
@@ -128,6 +140,7 @@ func start_fight() -> void:
 	_park_practice()
 	if boss != null:
 		boss.active = true
+	_fighters_on(true)
 	stats.counting(true)
 	_set_state(State.FIGHT)
 	countdown_tick.emit(0)
@@ -168,6 +181,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Mode.ARENA):
 		restart()
 		return
+	if fight != null:   # (a Fight Kit fight: its own screens take the keys after it ends)
+		return
 	if (state == State.WON or state == State.LOST) and _end_t >= end_restart_delay and not Fx.kill_moment.active():
 		var go := event.is_action_pressed("jump") or event.is_action_pressed("fire") \
 			or event.is_action_pressed("ui_accept")
@@ -194,6 +209,8 @@ func _on_boss_defeated() -> void:
 
 
 func _on_player_died() -> void:
+	if fight != null:   # (a Fight Kit fight: the arena sees it and says so: _on_kit_lost)
+		return
 	if state != State.FIGHT and state != State.WARMUP:
 		return
 	if Net.down.can_go_down():   # a fight together, a friend still up: down, not out (NetDown)
@@ -311,15 +328,7 @@ func _put_sky(place: Node) -> void:
 ## Loaded by path: Run compiles before the autoloads exist in tests.
 func _build_level(level_name: String, path: String) -> void:
 	var main := get_parent()
-	for n: String in ["Arena", "Targets", "Turrets"]:
-		var old := main.get_node_or_null(n)
-		if old == null:
-			continue
-		for c: Node in [old] + old.get_children():
-			for g: StringName in c.get_groups():
-				c.remove_from_group(g)
-		main.remove_child(old)   # out now: a target sits right on the boss spawn
-		old.queue_free()
+	_clear_classic()
 	var level := load(path).new() as Greybox   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
@@ -343,6 +352,87 @@ func _build_level(level_name: String, path: String) -> void:
 		if Modes.is_hub(mode):
 			Progress.return_to = ""
 			Progress.trip_from = -1
+
+
+## The classic box and its practice targets / turrets go: a built level or arena takes over.
+func _clear_classic() -> void:
+	var main := get_parent()
+	for n: String in ["Arena", "Targets", "Turrets"]:
+		var old := main.get_node_or_null(n)
+		if old == null:
+			continue
+		for c: Node in [old] + old.get_children():
+			for g: StringName in c.get_groups():
+				c.remove_from_group(g)
+		main.remove_child(old)   # out now: a target sits right on the boss spawn
+		old.queue_free()
+
+
+# ---------------------------------------------------------------- Fight Kit fights
+
+## A Fight Kit mode: its arena scene in place of the classic box, you at its start. The arena
+## runs the fight (tries, death and win screens, retry); the run keeps the mode (3-2-1, door
+## trips, Progress).
+func _build_fight(info: ModeInfo) -> void:
+	_clear_classic()
+	var a := (load(info.fight_arena) as PackedScene).instantiate() as FightArena
+	a.run_owned = true
+	get_parent().add_child(a)
+	_bind_fight(a)
+	a.put_player_at_start()
+	var p := get_parent().get_node_or_null("Player") as Player
+	if p != null:
+		p._spawn = p.global_transform   # (a respawn puts you here, not at the classic box)
+	_put_sky(a)
+
+
+func _bind_fight(a: FightArena) -> void:
+	fight = a
+	a.won_fight.connect(_on_kit_won)
+	a.lost_fight.connect(_on_kit_lost)
+	a.retried.connect(_on_kit_retried)
+	a.left.connect(_on_kit_left)
+
+
+## Its fighters fight (true) or stand still (false: the 3-2-1).
+func _fighters_on(on: bool) -> void:
+	if fight == null or not is_instance_valid(fight):
+		return
+	for f in fight.all_fighters():
+		if is_instance_valid(f):
+			f.brain_on = on
+
+
+func _on_kit_won() -> void:
+	if state != State.FIGHT:
+		return
+	Progress.mark_beaten(boss_label())
+	Progress.note_fight(boss_label(), true)
+	_end(State.WON)
+
+
+func _on_kit_lost() -> void:
+	if state != State.FIGHT and state != State.WARMUP:
+		return
+	Progress.note_fight(boss_label(), false)
+	_end(State.LOST)
+
+
+## A retry from the death screen: straight back in, no 3-2-1 (the user's pick 2026-12-11).
+func _on_kit_retried(fresh: FightArena) -> void:
+	_bind_fight(fresh)
+	time = 0.0
+	stats.reset()
+	start_fight()
+
+
+## "leave" on its screen: back to the hub you came from, else this mode afresh.
+func _on_kit_left() -> void:
+	if trip:
+		back_to_hub()
+	else:
+		Fx.clear()
+		Transition.reload()
 
 
 func _clear_group(group: String) -> void:

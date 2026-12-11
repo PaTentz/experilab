@@ -15,6 +15,8 @@ extends Node3D
 signal event_fired(event: String)
 signal lost_fight   ## you died here: the death screen
 signal won_fight    ## its last fighter died
+signal retried(fresh: FightArena)   ## a retry built this fresh arena in its place
+signal left            ## "leave" on its screen (in a run: the run decides where to)
 
 ## Fighters that come in at its SPAWN spots, in order.
 @export var fighters: Array[PackedScene] = []
@@ -23,9 +25,14 @@ signal won_fight    ## its last fighter died
 ## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
 @export var retry_delay := 1.5
 
-## Tries, best and wins per arena scene: { path: {tries, best, best_phase, won, best_time} }
-## (this session).
+## Tries, best and wins per arena scene: { path: {tries, best, best_phase, won, best_time} },
+## kept between sessions (RECORDS_PATH; the user's pick 2026-12-11).
 static var records := {}
+static var _records_loaded := false
+const RECORDS_PATH := "user://fight_records.json"
+## A run owns this fight (a Fight Kit mode): "leave" asks the run (left) instead of
+## respawning you at the level's start.
+var run_owned := false
 ## Practice: every try starts its main fighter at this phase (1 = from the start). Set with
 ## the console: arena phase <n>.
 static var practice_phase := 1
@@ -158,6 +165,7 @@ func main_fighter() -> Fighter:
 
 ## This arena's record this session: {tries, best, best_phase, won, best_time}.
 func record() -> Dictionary:
+	_load_records()
 	var key := scene_file_path if scene_file_path != "" else String(name)
 	if not records.has(key):
 		records[key] = {"tries": 0, "best": 0.0, "best_phase": 1, "won": false, "best_time": -1.0}
@@ -203,6 +211,7 @@ func _on_player_died() -> void:
 		if progress > float(r["best"]):
 			r["best"] = progress
 			r["best_phase"] = phase_reached
+		_save_records()
 	for f in all_fighters():   # (it stops where it is)
 		if is_instance_valid(f) and not f.health.is_dead:
 			f.brain_on = false
@@ -228,7 +237,27 @@ func _on_fighter_died() -> void:
 		r["won"] = true
 		if float(r["best_time"]) < 0.0 or time < float(r["best_time"]):
 			r["best_time"] = time
+		_save_records()
 	won_fight.emit()
+
+
+static func _load_records() -> void:
+	if _records_loaded:
+		return
+	_records_loaded = true
+	if FileAccess.file_exists(RECORDS_PATH):
+		var data: Variant = SafeFile.read_json(RECORDS_PATH)
+		if data is Dictionary:
+			for k: String in data:
+				if data[k] is Dictionary:
+					records[k] = data[k]
+
+
+## (scripted runs with --lab-defaults don't write: they'd push out the real records)
+static func _save_records() -> void:
+	if OS.get_cmdline_user_args().has("--lab-defaults"):
+		return
+	SafeFile.write_text(RECORDS_PATH, JSON.stringify(records, "  "))
 
 
 ## Seconds since it was lost or won.
@@ -261,11 +290,13 @@ func retry() -> FightArena:
 	var at := transform
 	var fresh := (load(scene_file_path) as PackedScene).instantiate() as FightArena
 	fresh.transform = at
+	fresh.run_owned = run_owned
 	_unfreeze()
 	parent.remove_child(self)   # (not free(): this may be its own input callback)
 	queue_free()
 	parent.add_child(fresh)
 	fresh.put_player_at_start()
+	retried.emit(fresh)
 	return fresh
 
 
@@ -273,6 +304,9 @@ func retry() -> FightArena:
 func leave() -> void:
 	practice_phase = 1   # (leaving ends practice: the next arena starts from the beginning)
 	_unfreeze()
+	if run_owned:   # (a run's fight: back to the hub, or the mode afresh: Run._on_kit_left)
+		left.emit()
+		return
 	var p := _player
 	queue_free()
 	if p != null and p.has_method("respawn"):

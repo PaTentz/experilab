@@ -235,7 +235,28 @@ inside a band (catches the next "the sword does everything").
    Skip to a phase: Fighter.skip_to_phase(n) (its mark, opening move, arena events); console
    "fighter phase <n>", "arena phase <n>" (FightArena.practice_phase: every try and retry starts
    there, 1 = off; the boss bar says "practice: phase n"). Step 7 done.
-8. **Then** the first new boss, designed with its arena, and tuned by playing it.
+8. **Kit fights are real modes** (systems plan #5, 2026-12-11, before the first new boss):
+   - **ModeInfo** gets `fight_arena`, a FightArena scene. The run builds it in place of the classic
+     box or a Greybox arena; its main fighter is the mode's boss. Its `fighter` (the main
+     FighterDef) is what the codex, the death line and the door read.
+   - **Kit bosses keep their info in their own files**: FighterDef `subtitle`, `about`, `hurt`,
+     `phase_text`, `death_title`; MoveDef `codex_tell` and `codex_answer` next to `label`. The codex page is
+     built from these.
+   - **The run** (Run) still owns the mode: door trips, Progress (beaten, fights), best times,
+     recordings. The arena runs the fight inside it.
+   - **The user's picks (2026-12-11):** the 3-2-1 when you come in, but a retry from the death
+     screen skips it. Death and win both use the fight UI; the old top bar, clock and end screen
+     stay hidden. Tries, best progress, phase and time are saved between sessions
+     (user://fight_records.json).
+   - **Leaving:** "leave" on the death screen goes back to the hub you came from; with no hub,
+     it restarts the mode fresh. Backspace restarts as everywhere.
+   - **Parts that only know old bosses** (HUD boss arrow, telemetry, sounds, net, the console)
+     read `as BossBase` and skip a kit boss safely. The run's recording gets the kit boss's
+     name, health and phase from the arena.
+   - **Offline only for now.**
+   - The test dummy is mode 12 ("dummy"): in the Lab's PLAY list and the console, no door in
+     VERTIGO. The tests prove the door route.
+9. **Then** the first new boss, designed with its arena, and tuned by playing it.
 
 ## 6. Left for later, on purpose
 

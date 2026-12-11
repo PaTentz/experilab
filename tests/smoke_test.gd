@@ -876,6 +876,9 @@ func _initialize() -> void:
 	if _want("perf"):
 		await _perf_checks()
 		_lap("perf")
+	if _want("kitmode"):   # (last: it switches the scene to the kit mode)
+		await _kit_mode_checks()
+		_lap("kitmode")
 
 	if _print_times:
 		var names := _times.keys()

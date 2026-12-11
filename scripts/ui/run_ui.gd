@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 	# End screen with a summary: show the cursor so section titles can be clicked.
 	var ended := _run.state == Run.State.WON or _run.state == Run.State.LOST
 	modulate.a = Fx.kill_moment.shown() if _run.state == Run.State.WON else 1.0   # (a boss kill: the end screen waits out its moment)
-	if ended and _run.end_summary and not _freed_mouse and not Fx.kill_moment.active() and DisplayServer.get_name() != "headless" \
+	if ended and _run.fight == null and _run.end_summary and not _freed_mouse and not Fx.kill_moment.active() and DisplayServer.get_name() != "headless" \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_freed_mouse = true
@@ -46,6 +46,9 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var cx := size.x * 0.5
+	if _run.fight != null:   # a Fight Kit fight: only the 3-2-1 here; its bar and screens are the fight UI's
+		_draw_countdown(font, cx)
+		return
 
 	# --- boss bar
 	var w := minf(size.x * 0.46, 760.0)
@@ -119,13 +122,7 @@ func _draw() -> void:
 	if not ended:
 		_draw_timeline(font, Rect2(bar.position.x, bar.end.y + 24.0, bar.size.x, 9.0))
 
-	# --- countdown
-	if _run.state == Run.State.WARMUP:
-		var n := int(ceil(_run.warmup_left))
-		var t := "%d" % n if n > 0 else "GO!"
-		var s := 120.0 + 40.0 * fmod(_run.warmup_left, 1.0)
-		_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), Color(1.0, 0.85, 0.3))
-		_text_c(font, Vector2(cx, size.y * 0.42 - 130), "get ready", 22, Color(1, 1, 1, 0.85))
+	_draw_countdown(font, cx)
 
 	# --- end screen
 	if _run.state == Run.State.WON or _run.state == Run.State.LOST:
@@ -258,8 +255,19 @@ func summary_scroll() -> float:
 	return _scroll
 
 
+## The 3-2-1 before a fight.
+func _draw_countdown(font: Font, cx: float) -> void:
+	if _run.state != Run.State.WARMUP:
+		return
+	var n := int(ceil(_run.warmup_left))
+	var t := "%d" % n if n > 0 else "GO!"
+	var s := 120.0 + 40.0 * fmod(_run.warmup_left, 1.0)
+	_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), Color(1.0, 0.85, 0.3))
+	_text_c(font, Vector2(cx, size.y * 0.42 - 130), "get ready", 22, Color(1, 1, 1, 0.85))
+
+
 func _input(event: InputEvent) -> void:
-	if _run == null or not is_instance_valid(_run) or not _run.end_summary \
+	if _run == null or not is_instance_valid(_run) or _run.fight != null or not _run.end_summary \
 			or not (_run.state == Run.State.WON or _run.state == Run.State.LOST):
 		return
 	var mb := event as InputEventMouseButton
@@ -400,4 +408,7 @@ const DEATH_TITLES := {
 }
 
 static func death_title(boss: String) -> String:
+	for m in Modes.LIST:   # a Fight Kit boss keeps its line in its FighterDef
+		if m.is_kit() and m.fighter != null and m.boss.to_upper() == boss.to_upper() and m.fighter.death_title != "":
+			return m.fighter.death_title
 	return DEATH_TITLES.get(boss.to_upper(), "YOU DIED")

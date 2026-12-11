@@ -10,6 +10,10 @@ extends Resource
 @export var id := &""
 ## Its name for you ("Killed by: overhead slam" on the death screen); empty = its id.
 @export var label := ""
+## The codex: what gives it away ("crouches, arm back"). Empty = not on its codex page.
+@export var codex_tell := ""
+## The codex: how to answer it ("dash through", "parry the second hit").
+@export var codex_answer := ""
 
 @export_group("When")
 ## It's only picked when you're at least this far (metres, centre to centre)...

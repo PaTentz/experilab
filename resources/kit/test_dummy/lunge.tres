@@ -17,6 +17,9 @@ named = "draw"
 [resource]
 script = ExtResource("1")
 id = &"lunge"
+label = "lunge"
+codex_tell = "a draw sound, it leans in from afar"
+codex_answer = "dash aside: it can't turn mid-lunge"
 min_range = 3.5
 max_range = 8.0
 max_angle = 25.0

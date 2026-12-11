@@ -30,6 +30,7 @@ var _sample_in := 0.0
 var _flush_in := 2.0
 var _player: Player
 var _boss: BossBase
+var _kit: Fighter   ## (a Fight Kit mode) its main fighter, recorded like a boss
 var _run: Run
 var _run_stats := {}
 var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
@@ -197,6 +198,11 @@ func _sample() -> void:
 		s["bst"] = String(_boss.state_name())
 		s["bhp"] = roundi(_boss.health.health)
 		s["dist"] = snappedf(_boss.global_position.distance_to(p.global_position), 0.1)
+	elif _kit_boss() != null:
+		s["b"] = _v(_kit.global_position)
+		s["bst"] = String(_kit.move.id) if _kit.move != null else String(_kit.situation)
+		s["bhp"] = roundi(_kit.health.health)
+		s["dist"] = snappedf(_kit.global_position.distance_to(p.global_position), 0.1)
 	log_event("s", s)
 
 
@@ -323,6 +329,23 @@ func _bind() -> void:
 			_on_run_state(1)
 
 
+## (a Fight Kit mode) The arena's main fighter, hooked up the first time it's seen (and again
+## after a retry builds a fresh one): its moves, phases and the damage it takes.
+func _kit_boss() -> Fighter:
+	if _run == null or not is_instance_valid(_run) or _run.fight == null or not is_instance_valid(_run.fight):
+		return null
+	var f := _run.fight.main_fighter()
+	if f != _kit and f != null:
+		_kit = f
+		f.move_started.connect(func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
+		f.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))
+		f.health.damaged.connect(func(amount: float, _at: Vector3, crit: bool) -> void:
+			_count("boss_dmg", amount)
+			if crit:
+				_count("boss_crit_hits"))
+	return _kit if is_instance_valid(_kit) else null
+
+
 func _on_run_state(s: int) -> void:
 	match s:
 		1:   # WARMUP
@@ -335,6 +358,8 @@ func _on_run_state(s: int) -> void:
 			var boss_hp := -1.0
 			if _boss != null and is_instance_valid(_boss):
 				boss_hp = _boss.health.health
+			elif _kit_boss() != null:
+				boss_hp = _kit.health.health
 			log_event("run_end", {"result": "won" if s == 3 else "lost", "time": snappedf(_run.time, 0.01),
 				"boss_hp_left": maxi(roundi(boss_hp), 0), "new_best": _run.new_best, "stats": _rounded(_run_stats)})
 			if _file != null:

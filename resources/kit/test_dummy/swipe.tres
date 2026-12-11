@@ -20,6 +20,9 @@ named = "swing_big"
 [resource]
 script = ExtResource("1")
 id = &"swipe"
+label = "swipe"
+codex_tell = "arm drawn back, close in"
+codex_answer = "step back, or block and hit back"
 max_range = 2.4
 cooldown = 1.2
 hits = Array[ExtResource("2")]([SubResource("hit")])

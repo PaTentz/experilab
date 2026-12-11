@@ -1274,3 +1274,79 @@ func _kit_review_checks(player, cmds) -> void:
 	else:
 		_check("kit review: found the heal flask item", false, player.items)
 	player.health = player.max_health
+
+
+## Systems plan #5: a Fight Kit fight is a real mode (the test dummy, mode 12). The run builds
+## its arena instead of the classic box, 3-2-1 with its fighters still, then they fight;
+## dying is the fight UI's death screen (the run's old screens stay out), a retry is straight
+## back in (no 3-2-1), a win marks it beaten; "leave" asks the run; its codex page and death
+## line come from its FighterDef.
+func _kit_mode_checks() -> void:
+	var lab = root.get_node("Lab")
+	var mode_was: int = lab.effective_play_mode()
+	lab.set_value("Lab", "play_mode", 12)
+	await _frames(20)
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	var main = current_scene
+	if run == null or player == null or run.fight == null:
+		_check("kit mode: the dummy mode builds its arena", false, [run, player, run.fight if run != null else null])
+		lab.set_value("Lab", "play_mode", mode_was)
+		await _frames(15)
+		return
+	var a = run.fight
+	var f = a.main_fighter()
+	var built: bool = a.is_inside_tree() and main.get_node_or_null("Arena") == null and a.run_owned \
+		and f != null and f.def == Modes.get_mode(12).fighter and run.boss_label() == "TEST DUMMY"
+	var start: Vector3 = a.spots(ArenaSpot.Kind.START)[0].global_position
+	var at_start: bool = player.global_position.distance_to(start) < 1.5
+	var warm: bool = run.state == run.State.WARMUP and not f.brain_on
+	_check("kit mode: the dummy mode builds its arena (no classic box), you at its start, its fighter is the boss, standing still through the 3-2-1",
+		built and at_start and warm, [built, at_start, run.state, f.brain_on])
+	run.warmup_left = 0.01
+	await _frames(4)
+	var fighting: bool = run.state == run.State.FIGHT and f.brain_on
+	# Dying: the arena's death screen; the run notes the loss but its old screen stays out.
+	player.invulnerable = false
+	player.take_hit(100000.0, player.global_position + Vector3.FORWARD)
+	await _frames(3)
+	var lost: bool = a.lost and run.state == run.State.LOST and player.process_mode == Node.PROCESS_MODE_DISABLED
+	var ui = get_first_node_in_group("run_ui") if get_first_node_in_group("run_ui") != null else main.find_child("RunUI", true, false)
+	var old_mouse_kept: bool = ui == null or not ui._freed_mouse
+	_check("kit mode: once the 3-2-1 is over it fights; dying is the arena's death screen (the run notes the loss, its own end screen stays out)",
+		fighting and lost and old_mouse_kept, [fighting, a.lost, run.state, old_mouse_kept])
+	# Retry: a fresh arena, straight back in (no 3-2-1), the run follows it.
+	var b = a.retry()
+	await _frames(4)
+	var g = b.main_fighter() if b != null else null
+	var retried: bool = b != null and run.fight == b and run.state == run.State.FIGHT and g != null and g.brain_on \
+		and player.process_mode != Node.PROCESS_MODE_DISABLED and player.health > 0.0
+	_check("kit mode: a retry is straight back in: a fresh arena, fighting at once (no 3-2-1), the run follows it",
+		retried, [b, run.fight == b, run.state, g.brain_on if g != null else null])
+	# A win: beaten, the run says won.
+	player.invulnerable = true
+	g.health.take_damage(g.health.max_health * 10.0, g.global_position)
+	await _frames(4)
+	var won: bool = b.won and run.state == run.State.WON and Progress.beaten.has("TEST DUMMY")
+	_check("kit mode: killing its boss wins the run and marks it beaten", won, [b.won, run.state, Progress.beaten])
+	# Leave: the run decides (a door trip: back to the hub), the arena doesn't respawn you.
+	var asked := [false]
+	b.left.connect(func() -> void: asked[0] = true)
+	var trip_was: bool = run.trip
+	run.trip = false
+	b.left.disconnect(run._on_kit_left)   # (the run would reload the scene: here just see it asks)
+	var pos: Vector3 = player.global_position
+	b.leave()
+	await _frames(2)
+	var leave_ok: bool = asked[0] and player.global_position.distance_to(pos) < 0.5
+	run.trip = trip_was
+	# Its codex page and death line come from its own files.
+	var RunUI = load("res://scripts/ui/run_ui.gd")
+	var page: Dictionary = load("res://scripts/ui/codex_data.gd").kit_boss("TEST DUMMY", Modes.get_mode(12).fighter)
+	var info_ok: bool = RunUI.death_title("TEST DUMMY") == "YOU GOT DUMMIED" and page["body"].contains("lunge") \
+		and page["body"].contains("dash aside") and page["body"].contains("At half health")
+	_check("kit mode: \"leave\" asks the run (not a respawn at the level's start); its codex page and death line come from its FighterDef and moves",
+		leave_ok and info_ok, [asked[0], info_ok])
+	Progress.beaten.erase("TEST DUMMY")
+	lab.set_value("Lab", "play_mode", mode_was)
+	await _frames(20)
