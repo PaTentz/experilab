@@ -155,7 +155,7 @@ func _draw_boss_bar(font: Font, f: Fighter) -> void:
 	if b.is_empty():
 		return
 	var mini := f.def.tier == FighterDef.Tier.MINI_BOSS
-	var w := minf(bar_width * (0.6 if mini else 1.0), size.x * 0.7)
+	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (UiStyle.HUD_PANEL_RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
 	var h := 7.0 if mini else 9.0
 	var fade := clampf((_now() - float(b["seen"])) / 0.4, 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0
 	var bar := Rect2((size.x - w) * 0.5, size.y - bar_bottom, w, h)

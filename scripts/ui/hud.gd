@@ -44,7 +44,7 @@ extends Control
 ## a moment when they change; low health stays (the pause menu's "crosshair ring" too).
 @export var crosshair_ring := true
 ## How far from the centre that ring sits, in pixels.
-@export var ring_radius := 46.0
+@export var ring_radius := 50.0
 ## How long (seconds) the ring stays after a change before it fades.
 @export var ring_fade_after := 1.0
 ## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
@@ -857,7 +857,7 @@ func shown(what: String, after := -1.0) -> float:
 	return clampf(1.0 - (since - wait) / 0.5, 0.0, 1.0)
 
 
-const PANEL_W := 300.0
+const PANEL_W := UiStyle.HUD_PANEL_W
 
 
 ## Bottom left, on a light backing: what you are and carry. The weapon (its name and ammo,
@@ -884,7 +884,7 @@ func _draw_panel(outline: Color) -> void:
 	if wa > 0.0:
 		_draw_weapon_part(font, Vector2(x0 + 12.0, bottom - 50.0), wa)
 	# Health.
-	var bar := Rect2(Vector2(x0 + 12.0, bottom - 38.0), Vector2(220.0, 10.0))
+	var bar := Rect2(Vector2(x0 + 12.0, bottom - 38.0), Vector2(PANEL_W - 80.0, 10.0))
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
 	draw_rect(bar.grow(2.0), outline)
 	draw_rect(bar, Color(1, 1, 1, 0.08))
@@ -957,7 +957,9 @@ func _draw_weapon_part(font: Font, at: Vector2, a: float) -> void:
 	var gun := player.gun
 	var right := at.x + PANEL_W - 24.0
 	var title := Weapons.title_of(gun._swap_to if gun.swapping else gun.weapon)
-	UiStyle.hud_text(self, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
+	var busy: bool = gun.reloading and reload_style != 1 and not (player.sword != null and gun.holding_blade())
+	if not busy:   # (while reloading, the reload line takes the name's place)
+		UiStyle.hud_text(self, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
 	var bar := Rect2(Vector2(at.x, at.y + 5.0), Vector2(PANEL_W - 24.0, 4.0))
 	if player.sword != null and gun.holding_blade():
 		var sw: Sword = player.sword
@@ -995,8 +997,7 @@ func _draw_weapon_part(font: Font, at: Vector2, a: float) -> void:
 		draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), UiStyle.HUD_OUTLINE, 4.0)
 		draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), fill_col, 2.0)
 		var label := "jammed" if gun.reload_jammed else "reload: R in the gold"
-		var tw := UiStyle.hud_text_w(title, UiStyle.HUD_SMALL, font)
-		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), label, UiStyle.HUD_SMALL, fill_col if gun.reload_jammed else UiStyle.HUD_DIM, font)
+		UiStyle.hud_text(self, at, label, UiStyle.HUD_SMALL, fill_col if gun.reload_jammed else UiStyle.HUD_DIM, font)
 	elif _perfect > 0.0:
 		var tw := UiStyle.hud_text_w(title, UiStyle.HUD_SMALL, font)
 		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), "perfect", UiStyle.HUD_SMALL, Color(UiStyle.REWARD, _perfect), font)
@@ -1009,12 +1010,19 @@ func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 	var owned: Array[int] = gun.loadout()
 	if owned.size() <= 1:
 		return
-	var x := at.x
+	var labels: Array[String] = []
+	var total := 0.0
 	for i in owned:
-		var label := "%d %s" % [Weapons.key_of(i), Weapons.title_of(i)]
+		labels.append("%d %s" % [Weapons.key_of(i), Weapons.title_of(i)])
+		total += UiStyle.hud_text_w(labels[-1], UiStyle.HUD_SMALL, font) + 10.0
+	var px := UiStyle.HUD_SMALL if total <= PANEL_W else UiStyle.HUD_SMALL - 2   # (stays over the panel, clear of the boss bar)
+	var x := at.x
+	for n in owned.size():
+		var i := owned[n]
+		var label := labels[n]
 		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
-		UiStyle.hud_text(self, Vector2(x, at.y), label, UiStyle.HUD_SMALL, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
-		x += UiStyle.hud_text_w(label, UiStyle.HUD_SMALL, font) + 14.0
+		UiStyle.hud_text(self, Vector2(x, at.y), label, px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
+		x += UiStyle.hud_text_w(label, px, font) + 10.0
 
 
 # ---------------------------------------------------------------- round the crosshair

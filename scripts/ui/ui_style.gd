@@ -160,6 +160,8 @@ const INFO := Color(1, 1, 1, 0.92)       ## plain information
 const HUD_DIM := Color(1, 1, 1, 0.5)     ## secondary information
 const HEALTH := Color(0.42, 1.0, 0.6)    ## your health while it's fine (it turns DANGER low)
 const PANEL := Color(0.04, 0.03, 0.08, 0.42)   ## the light backing behind grouped HUD parts
+const HUD_PANEL_W := 270.0   ## the bottom-left panel's width (it starts 16 px from the left)
+const HUD_PANEL_RIGHT := 16.0 + HUD_PANEL_W   ## where it ends: bottom-centre things (the boss bar) keep clear of it
 
 
 ## Text over the game, outlined so it reads on bright and dark ground.
