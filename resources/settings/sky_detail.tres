@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sky_detail"
+label = "sky detail"
+section = "SCREEN"
+hint = "how much of the sky is drawn. full: everything. light: no moving marble or clouds. plain: colours and the moon only. lower = a little faster."
+kind = 2
+default_value = 2.0
+shown = 3
+choices = PackedStringArray("plain", "light", "full")
+targets = PackedStringArray("Sky/detail")
+how = 5

@@ -1432,7 +1432,7 @@ func _arcade_checks() -> void:
 	await _press(KEY_SPACE)
 	spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900)
 	var tries := 0
-	while cab.wallet.lost < 1 and tries < 6:   # (both spins free spins, won by the first: spin on until one is a real bet)
+	while cab.wallet.lost < 1 and tries < 20:   # (free spins won in a row bet nothing: spin on until one is a real bet; 6 once ran out on a lucky streak)
 		tries += 1
 		await _press(KEY_SPACE)
 		spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 + tries and not g.get("busy"), 900)

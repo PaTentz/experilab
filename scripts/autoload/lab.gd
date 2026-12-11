@@ -177,6 +177,24 @@ func _ready() -> void:
 	_sync_ab_ui()
 	_refresh_presets()
 	_set_open(false)
+	_bind_globals.call_deferred()   # (once every autoload has started)
+
+
+## Before any level (the main menu): the always-there parts' knobs, with your tuning and your
+## Settings on them (the sky, sound, music, controller, window). A level with a player binds
+## them again with everything else (_bind_scene).
+func _bind_globals() -> void:
+	if is_instance_valid(_player):
+		return
+	_sections.clear()
+	_section_order.clear()
+	if _engine_settings == null:
+		_engine_settings = EngineSettings.new()
+	for s: Array in [["Controller", Pad], ["FX", Fx], ["Kill moment", Fx.kill_moment], ["Transition", Transition], ["Look", Look],
+			["Sky", Skies], ["Engine", _engine_settings], ["Sound", Sfx], ["Music", Music], ["Telemetry", Telemetry], ["Online", Net]]:
+		_add_section(s[0], [s[1]])
+	_apply_all()
+	_tabs_dirty = true
 
 
 ## The exported game has no editor to talk to: take out the godot_ai editor bridge (it
@@ -317,6 +335,7 @@ func _bind_scene() -> void:
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
+	_add_section("Fight UI", get_tree().get_nodes_in_group("fight_ui"))
 	_add_section("FX", [Fx])
 	_add_section("Kill moment", [Fx.kill_moment])
 	_add_section("Transition", [Transition])
@@ -447,6 +466,7 @@ func _apply(section: String, prop: String, value: Variant) -> void:
 		var v: Variant = value
 		if v == null:
 			v = _orig[o.get_instance_id()].get(prop)
+		v = Settings.on_top(section, prop, v)   # (a player setting on this knob goes on top: SettingDef)
 		o.set(prop, v)
 
 
@@ -461,9 +481,34 @@ func _apply_all() -> void:
 			_apply(section, prop, _from_json(ov[prop], info["type"]) if ov.has(prop) else null)
 
 
+## The knob's value as the Lab has it (a player setting on it is not counted: the game gets
+## the two together, the Lab shows and saves its own).
 func current_value(section: String, prop: String) -> Variant:
+	if Settings.works_on(section, prop):
+		return lab_value(section, prop)
 	var objs: Array = _sections[section]["objects"]
 	return (objs[0] as Object).get(prop)
+
+
+## The Lab's own value for a knob: online, the host's; else your tuning; else the default.
+## Null if the knob isn't known yet (its section not bound) and you haven't tuned it.
+func lab_value(section: String, prop: String) -> Variant:
+	if _held.has(section) and (_held[section] as Dictionary).has(prop):
+		return _held[section][prop]
+	var info := _prop_info(section, prop)
+	var ov: Dictionary = _overrides.get(section, {})
+	if ov.has(prop):
+		return _from_json(ov[prop], info["type"]) if not info.is_empty() else ov[prop]
+	return default_value(section, prop) if not info.is_empty() else null
+
+
+## Set a knob again as the Lab has it (a player setting on it changed: Settings).
+func reapply(section: String, prop: String) -> void:
+	var info := _prop_info(section, prop)
+	if info.is_empty():
+		return
+	var ov: Dictionary = _overrides.get(section, {})
+	_apply(section, prop, _from_json(ov[prop], info["type"]) if ov.has(prop) else null)
 
 
 func default_value(section: String, prop: String) -> Variant:
@@ -1142,7 +1187,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game"}
+const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Fight UI": "HUD"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

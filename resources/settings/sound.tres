@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sound"
+label = "sound"
+section = "SOUND"
+hint = "all game sound on or off."
+kind = 1
+default_on = true
+targets = PackedStringArray("Sound/enabled")
+how = 5
+reset_keeps = true

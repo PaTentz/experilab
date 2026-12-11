@@ -231,7 +231,7 @@ func show_page(i: int) -> void:
 			_refresh_settings()
 			var first: Control = _rows["stick_sensitivity" if Pad.using_pad else "mouse_sensitivity"][0]
 			first.grab_focus()
-			_set_hint.text = SETTING_HINTS.get("stick_sensitivity" if Pad.using_pad else "mouse_sensitivity", "")
+			_set_hint.text = hint_of("stick_sensitivity" if Pad.using_pad else "mouse_sensitivity")
 		3:
 			_players.refresh()
 			_players.back.grab_focus()
@@ -385,31 +385,22 @@ func _build_settings(parent: Control) -> void:
 	_list.add_theme_constant_override("separation", 4)
 	_list.custom_minimum_size = Vector2(560, 0)
 	scroll.add_child(_list)
-	_header("MOUSE")
-	_slider_row("sensitivity", "mouse_sensitivity", func(v: float) -> String: return "%.2fx" % v)
-	_slider_row("aiming sensitivity", "ads_sensitivity", func(v: float) -> String: return "%.2fx" % v)
-	_check_row("invert up / down", "invert_y")
-	_header("CONTROLLER")
-	_slider_row("sensitivity", "stick_sensitivity", func(v: float) -> String: return "%.2fx" % v)
-	_check_row("invert up / down", "invert_stick")
-	_slider_row("aim assist", "aim_assist", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
-	_option_row("layout", "controller_layout", Pad.LAYOUTS, func(i: int) -> void:
-		Pad.layout = i   # (a player who never picked follows the Lab; picking pins it)
-		if _pad_map != null:
-			_pad_map.which = i)
-	_pad_map = ControllerMap.new()
-	_list.add_child(_pad_map)
-	_header("SCREEN")
-	_check_row("fullscreen", "fullscreen")
-	_slider_row("field of view", "field_of_view", func(v: float) -> String: return "%d°" % roundi(v))
-	_option_row("sky detail", "sky_detail", ["plain", "light", "full"], func(i: int) -> void: Skies.detail = i)
-	_check_row("attack warnings", "attack_warnings")
-	_check_row("always show the HUD", "hud_always_show")
-	_check_row("crosshair ring", "crosshair_ring")
-	_header("SOUND")
-	_check_row("sound", "sound")
-	_slider_row("volume", "volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
-	_slider_row("music", "music_volume", func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
+	# Every setting's row, from its SettingDef (in SettingDefs.LIST order, a heading per section).
+	var heading := ""
+	for d in SettingDefs.LIST:
+		if d.section != heading:
+			heading = d.section
+			_header(heading)
+		match d.kind:
+			SettingDef.Kind.SWITCH:
+				_check_row(d)
+			SettingDef.Kind.CHOICE:
+				_option_row(d)
+			_:
+				_slider_row(d)
+		if d.id == "controller_layout":   # (the picture of the layout in use, under its row)
+			_pad_map = ControllerMap.new()
+			_list.add_child(_pad_map)
 	_settings_box.add_child(_spacer(6))
 	_set_hint = UiStyle.line("", 14, Color(0.3, 0.95, 1.0, 0.85))   # what the focused row does
 	_set_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -429,25 +420,10 @@ func _build_settings(parent: Control) -> void:
 	_settings_box.add_child(UiStyle.line("saved on this computer", 12, Color(1, 1, 1, 0.4)))
 
 
-## What each setting does (shown under the list while it's focused or hovered).
-const SETTING_HINTS := {
-	"mouse_sensitivity": "how fast the mouse turns the view.",
-	"ads_sensitivity": "turn speed while aiming down sights, on top of mouse sensitivity. lower = steadier.",
-	"invert_y": "moving the mouse up looks down.",
-	"stick_sensitivity": "how fast the right stick turns the view (holding it sideways still speeds up).",
-	"invert_stick": "pushing the stick up looks down.",
-	"aim_assist": "how strongly the stick's aim is helped onto enemies (controller only). 0% = off.",
-	"controller_layout": "which button does what on a controller: the picture shows the layout you pick.",
-	"fullscreen": "fill the whole screen.",
-	"field_of_view": "how much you see. higher feels faster but stretches the edges.",
-	"sky_detail": "how much of the sky is drawn. full: everything. light: no moving marble or clouds. plain: colours and the moon only. lower = a little faster.",
-	"attack_warnings": "in fights, a glow at the screen edge and a small arrow near the crosshair when something you can't see is about to hit you. off: you go by sound.",
-	"hud_always_show": "everything on the HUD stays shown. off: the weapon list, a full magazine, coins and kills show when they change, then fade.",
-	"crosshair_ring": "your health (left) and dash charges (right) as a thin ring round the crosshair, shown for a moment when they change. low health stays.",
-	"sound": "all game sound on or off.",
-	"volume": "overall volume.",
-	"music_volume": "how loud the music is, on top of the overall volume. 0% = no music.",
-}
+## What a setting does (its SettingDef's hint), shown under the list while it's focused or hovered.
+static func hint_of(id: String) -> String:
+	var d := SettingDefs.by_id(id)
+	return d.hint if d != null else ""
 
 
 func _header(text: String) -> void:
@@ -473,18 +449,17 @@ func _row(label: String) -> HBoxContainer:
 
 ## Focus or hover a row's control: the hint line explains it.
 func _explain(c: Control, key: String) -> void:
-	var show := func() -> void: _set_hint.text = SETTING_HINTS.get(key, "")
+	var show := func() -> void: _set_hint.text = hint_of(key)
 	c.focus_entered.connect(show)
 	c.mouse_entered.connect(show)
 
 
-func _slider_row(label: String, key: String, fmt: Callable) -> void:
-	var row := _row(label)
-	var spec: Array = Settings.SPEC[key]
+func _slider_row(d: SettingDef) -> void:
+	var row := _row(d.label)
 	var s := HSlider.new()
-	s.min_value = spec[1]
-	s.max_value = spec[2]
-	s.step = spec[3]
+	s.min_value = d.min_value
+	s.max_value = d.max_value
+	s.step = d.step
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.custom_minimum_size = Vector2(200, 22)
@@ -495,49 +470,51 @@ func _slider_row(label: String, key: String, fmt: Callable) -> void:
 	v.add_theme_font_size_override("font_size", 15)
 	row.add_child(v)
 	s.value_changed.connect(func(x: float) -> void:
-		v.text = fmt.call(x)
-		Settings.set_value(key, x))
-	_explain(s, key)
-	_rows[key] = [s, v, fmt]
+		v.text = d.text_of(x)
+		Settings.set_value(d.id, x))
+	_explain(s, d.id)
+	_rows[d.id] = [s, v, d]
 
 
-func _check_row(label: String, key: String) -> void:
-	var row := _row(label)
+func _check_row(d: SettingDef) -> void:
+	var row := _row(d.label)
 	var c := CheckButton.new()
-	c.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on))
+	c.toggled.connect(func(on: bool) -> void: Settings.set_value(d.id, on))
 	row.add_child(c)
-	_explain(c, key)
-	_rows[key] = [c, null, null]
+	_explain(c, d.id)
+	_rows[d.id] = [c, null, d]
 
 
-## Show the saved values without writing them back.
+func _option_row(d: SettingDef) -> void:
+	var row := _row(d.label)
+	var o := OptionButton.new()
+	for t: String in d.choices:
+		o.add_item(t)
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.item_selected.connect(func(i: int) -> void:
+		Settings.set_value(d.id, i)
+		_refresh_pad_map())
+	row.add_child(o)
+	_explain(o, d.id)
+	_rows[d.id] = [o, null, d]
+
+
+## Show the values in use without writing them back (a choice nobody picked: the Lab's).
 func _refresh_settings() -> void:
 	for key: String in _rows:
 		var r: Array = _rows[key]
 		var val: Variant = Settings.get_value(key)
 		if r[0] is HSlider:
 			(r[0] as HSlider).set_value_no_signal(float(val))
-			(r[1] as Label).text = (r[2] as Callable).call(float(val))
-		elif r[0] is OptionButton:   # the layout in use (the Lab's, until you pick one here)
-			(r[0] as OptionButton).select(Pad.layout)
-			if _pad_map != null:
-				_pad_map.which = Pad.layout
+			(r[1] as Label).text = (r[2] as SettingDef).text_of(float(val))
+		elif r[0] is OptionButton:
+			(r[0] as OptionButton).select(int(val))
 		else:
 			(r[0] as CheckButton).set_pressed_no_signal(bool(val))
+	_refresh_pad_map()
 
 
-
-## `apply`: what picking an option does right away, besides saving it (gets the index).
-func _option_row(label: String, key: String, options: Array, apply := Callable()) -> void:
-	var row := _row(label)
-	var o := OptionButton.new()
-	for t: String in options:
-		o.add_item(t)
-	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	o.item_selected.connect(func(i: int) -> void:
-		Settings.set_value(key, i)
-		if apply.is_valid():
-			apply.call(i))
-	row.add_child(o)
-	_explain(o, key)
-	_rows[key] = [o, null, null]
+## The controller picture shows the layout in use.
+func _refresh_pad_map() -> void:
+	if _pad_map != null:
+		_pad_map.which = Pad.layout

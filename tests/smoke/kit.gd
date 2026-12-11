@@ -831,7 +831,7 @@ func _kit_ui_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
 	var CB = load("res://scripts/combat/combat.gd")
 	var ui = null
-	for n in get_nodes_in_group("hud"):
+	for n in get_nodes_in_group("fight_ui"):
 		if n.get_script() == load("res://scripts/kit/fight_ui.gd"):
 			ui = n
 	var settings = root.get_node("Settings")

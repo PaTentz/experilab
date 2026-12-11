@@ -822,14 +822,14 @@ func _draw_reload_ring(c: Vector2, outline: Color) -> void:
 
 # ---------------------------------------------------------------- the panel (bottom left)
 
-## Everything stays shown (the Lab's always_show, or the pause menu's setting).
+## Everything stays shown (always_show: the Lab's, with the pause menu's setting on top).
 func always_on() -> bool:
-	return always_show or bool(Settings.get_value("hud_always_show"))
+	return always_show
 
 
-## The crosshair ring is on (the Lab's switch and the pause menu's setting both).
+## The crosshair ring is on (crosshair_ring: the Lab's, with the pause menu's setting on top).
 func crosshair_ring_on() -> bool:
-	return crosshair_ring and bool(Settings.get_value("crosshair_ring"))
+	return crosshair_ring
 
 
 ## The HUD's own clock: game time (it stops while paused, so pausing doesn't eat a fade).

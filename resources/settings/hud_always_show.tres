@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "hud_always_show"
+label = "always show the HUD"
+section = "SCREEN"
+hint = "everything on the HUD stays shown. off: the weapon list, a full magazine, coins and kills show when they change, then fade."
+kind = 1
+targets = PackedStringArray("HUD/always_show")
+how = 4

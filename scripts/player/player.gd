@@ -72,9 +72,6 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @export var ads_sensitivity := 0.85     ## how fast the view turns while aiming down sights, compared with normal (1 = same, lower = slower and steadier)
 @export var invert_y := false   ## moving the mouse up looks down
 ## Pause menu settings (not Lab knobs): scale / flip on top of the tuning.
-var sensitivity_scale := 1.0
-var ads_sensitivity_scale := 1.0
-var invert_y_setting := false
 
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
@@ -206,8 +203,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
-		var sens := mouse_sensitivity * look_scale() * sensitivity_scale
-		turn(rel.x * sens, rel.y * sens * (-1.0 if invert_y != invert_y_setting else 1.0), false)
+		var sens := mouse_sensitivity * look_scale()
+		turn(rel.x * sens, rel.y * sens * (-1.0 if invert_y else 1.0), false)
 		camera.add_look_delta(rel.x)
 	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -234,7 +231,7 @@ func look_scale() -> float:
 	var z := lerpf(1.0, gun.stats.ads_zoom, a)
 	var f := deg_to_rad(camera.fov) * 0.5
 	var match_zoom := tan(f) / tan(minf(f / z, deg_to_rad(89.0)))
-	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity * ads_sensitivity_scale, a)
+	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity, a)
 
 
 ## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.

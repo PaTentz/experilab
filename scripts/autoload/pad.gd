@@ -55,9 +55,6 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 @export_range(0.0, 2.0) var rumble_strength := 1.0   ## how strong the vibration is
 
 ## Pause menu Settings scale these.
-var sens_scale := 1.0
-var invert_setting := false
-var assist_scale := 1.0
 
 var using_pad := false        ## the last thing you touched was a controller (prompts, assist, sword steer)
 var device := 0
@@ -315,19 +312,19 @@ func look(s: Vector2, dt: float) -> Vector2:
 	_boost_t = _boost_t + dt if full else 0.0
 	var boost := clampf((_boost_t - boost_delay) / maxf(boost_ramp, 0.01), 0.0, 1.0)
 	var yaw_speed := lerpf(turn_speed, boost_speed, boost)
-	var scale: float = float(p.look_scale()) * sens_scale
+	var scale: float = float(p.look_scale())
 	var slow := 1.0
 	var target := _assist_target() if aim_assist and using_pad else {}
 	assist_target = target.get("node")
 	if not target.is_empty():
 		slow = 1.0 - assist_slowdown * float(target["close"]) * float(target["power"])
-	var inv := -1.0 if invert_y != invert_setting else 1.0
+	var inv := -1.0 if invert_y else 1.0
 	var d := Vector2(deg_to_rad(s.x * yaw_speed), deg_to_rad(s.y * pitch_speed * inv)) * scale * slow * dt
 	# Following: while you move or look, close a little of the gap to what's under the assist.
 	if not target.is_empty():
 		var wish: float = maxf(s.length(), Input.get_vector("move_left", "move_right", "move_forward", "move_back").length())
 		var err: Vector2 = target["err"]
-		var k := clampf(assist_pull * float(target["close"]) * float(target["power"]) * assist_scale * wish * dt, 0.0, 0.5)
+		var k := clampf(assist_pull * float(target["close"]) * float(target["power"]) * wish * dt, 0.0, 0.5)
 		d += err * k
 	if d != Vector2.ZERO:
 		p.turn(d.x, d.y)
@@ -340,8 +337,8 @@ func _assist_target() -> Dictionary:
 	if gun == null:
 		return {}
 	var s := gun.stats_of(int(gun.weapon))   # (the live stats: its Lab section edits these)
-	var power: float = (s.aim_assist if s != null else 0.0) * assist_scale
-	if power <= 0.0:
+	var power: float = s.aim_assist if s != null else 0.0
+	if power <= 0.0 or (assist_slowdown <= 0.0 and assist_pull <= 0.0):   # (0% in Settings scales both to nothing: off)
 		return {}
 	var cam: CameraRig = _player.camera
 	var xf := cam.global_transform

@@ -68,11 +68,11 @@ func step(dt: float) -> void:
 	player.volume_db = linear_to_db(maxf(gain(), 0.0001))
 
 
-## How loud it plays right now (0..), everything counted: the fade, the Lab, the pause menu.
+## How loud it plays right now (0..), everything counted: the fade, the Lab (its volume has the pause menu's music setting on top).
 func gain() -> float:
 	if not enabled or not Sfx.enabled:
 		return 0.0
-	return level * volume * float(Settings.get_value("music_volume")) * lerpf(1.0, hushed_volume, hush)
+	return level * volume * lerpf(1.0, hushed_volume, hush)
 
 
 ## Something else wants the room (an arcade machine you play): the music dips, and comes back

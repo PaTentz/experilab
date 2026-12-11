@@ -63,7 +63,7 @@ var shown_warnings: Array[Dictionary] = []   ## (tests) this frame's: {fighter, 
 
 
 func _ready() -> void:
-	add_to_group("hud")
+	add_to_group("fight_ui")   # (its own Lab section, "Fight UI"; the "hud" group is the HUD)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -230,9 +230,9 @@ func _draw_small_bars() -> void:
 
 # ---------------------------------------------------------------- warnings
 
-## Warnings on now: the pause menu's setting and the Lab's switch both.
+## Warnings on now (warnings: the Lab's switch, with the pause menu's setting on top).
 func warnings_on() -> bool:
-	return warnings and bool(Settings.get_value("attack_warnings"))
+	return warnings
 
 
 ## Which off-screen attackers to warn about now (every frame; _draw shows them).

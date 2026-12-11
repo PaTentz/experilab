@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "aim_assist"
+label = "aim assist"
+section = "CONTROLLER"
+hint = "how strongly the stick's aim is helped onto enemies (controller only). 0% = off."
+kind = 0
+shown = 1
+targets = PackedStringArray("Controller/assist_slowdown", "Controller/assist_pull")

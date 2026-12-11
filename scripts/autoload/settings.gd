@@ -1,36 +1,22 @@
 extends Node
-## Autoload "Settings": the few things a player sets for their own hands and ears
-## (pause menu > Settings). Saved per player in user://settings.cfg, applied on
-## every scene load. Kept apart from the Lab: these scale the Lab's values instead
-## of replacing them, so tuning and personal comfort never fight.
+## Autoload "Settings": the things a player sets for their own hands, eyes and ears (pause
+## menu > Settings). Each one is a SettingDef file (resources/settings/, in order in
+## SettingDefs.LIST): its row, help text, default, range, and the Lab knobs it works on.
+## Saved per player in user://settings.cfg (only what they picked: the rest keeps following
+## the game's defaults, even when a later build changes them).
+## Kept apart from the Lab's tuning: a setting goes ON TOP of a Lab knob (scales it, flips
+## it...) whenever the Lab sets that knob (on_top), so tuning and personal comfort never
+## fight, the Lab keeps its own number, and every setting has its Lab twin: the knob itself.
 
 const PATH := "user://settings.cfg"
-const DEFAULT_FOV := 95.0   ## the camera's base_fov default: "field of view" shifts from it
 
-## name -> [default, min, max, step]  (bools: [default])
-const SPEC := {
-	"mouse_sensitivity": [1.0, 0.2, 3.0, 0.05],
-	"ads_sensitivity": [1.0, 0.3, 2.0, 0.05],
-	"invert_y": [false],
-	"stick_sensitivity": [1.0, 0.2, 3.0, 0.05],   # controller look
-	"invert_stick": [false],
-	"aim_assist": [1.0, 0.0, 1.0, 0.05],   # controller only
-	"field_of_view": [DEFAULT_FOV, 70.0, 120.0, 1.0],
-	"sound": [true],
-	"volume": [0.5, 0.0, 1.0, 0.05],   # a first start: half
-	"music_volume": [1.0, 0.0, 1.0, 0.05],   # on top of volume (the Lab's Music volume sets the mix)
-	"fullscreen": [false],   # (exported builds: true, see default_of)
-	"controller_layout": [0, 0, 2, 1],   # Pad.LAYOUTS: standard / shooter classic / wheel on L1 (until picked, the Lab's Controller layout decides)
-	"sky_detail": [2, 0, 2, 1],   # Skies.detail: plain / light / full (until picked, the Lab's Sky detail decides)
-	"attack_warnings": [true],   # off-screen attack warnings in fights (the Lab's FightUI "warnings" must be on too)
-	"hud_always_show": [false],   # the HUD never fades parts (the Lab's HUD always_show does the same)
-	"crosshair_ring": [true],   # health + dash round the crosshair (the Lab's HUD crosshair_ring must be on too)
-}
+## What a setting does beyond its Lab knobs (the few that work on no knob): id -> method name.
+const HOOKS := {"volume": "_apply_volume"}
 
 var values := {}
-var _player: Player
 var _save_file := true
-var _saved_keys := {}   ## keys the player set this session (the file may not exist yet)
+var _saved_keys := {}   ## ids the player has set (from the file, or this session)
+var _knobs := {}        ## "Section/knob" -> true: some setting works on it (the Lab asks on_top only for these)
 
 
 func _ready() -> void:
@@ -38,17 +24,19 @@ func _ready() -> void:
 	_save_file = not OS.get_cmdline_user_args().has("--lab-defaults")
 	if _save_file:
 		_carry_over_old_name()
-	for k: String in SPEC:
-		values[k] = default_of(k)
+	for d in SettingDefs.LIST:
+		values[d.id] = d.start_value()
+		for t: String in d.targets:
+			_knobs[t] = true
 	if _save_file:
 		var cfg := ConfigFile.new()
 		if cfg.load(PATH) == OK:
-			for k: String in SPEC:
-				values[k] = cfg.get_value("settings", k, values[k])
-	# Sound defaults to whatever the game ships with, until the player picks.
-	if not _has_saved("sound"):
-		values["sound"] = Sfx.enabled
-	_apply_global()
+			for d in SettingDefs.LIST:
+				if cfg.has_section_key("settings", d.id):
+					values[d.id] = _typed(d, cfg.get_value("settings", d.id))
+					_saved_keys[d.id] = true
+	for d in SettingDefs.LIST:   # (the Lab started before us: put every setting on its knobs now)
+		_push(d)
 
 
 ## The game used to be called "Hostless", and Godot keeps save data per game name. The first
@@ -65,47 +53,98 @@ func _carry_over_old_name() -> void:
 			DirAccess.copy_absolute(from, to)
 
 
-func _process(_delta: float) -> void:
-	if not is_instance_valid(_player):
-		_player = Players.local()
-		if _player != null:
-			_apply_player()
+## A setting's value. A PICK setting nobody picked yet shows what the Lab has (that's what's on).
+func get_value(id: String) -> Variant:
+	var d := SettingDefs.by_id(id)
+	if d != null and d.how == SettingDef.How.PICK and not _saved_keys.has(id) and not d.targets.is_empty():
+		var t := d.targets[0].split("/")
+		var lab: Variant = Lab.lab_value(t[0], t[1])
+		if lab != null:
+			return _typed(d, lab)
+	return values.get(id)
 
 
-func get_value(key: String) -> Variant:
-	return values.get(key)
-
-
-func set_value(key: String, v: Variant) -> void:
-	if not SPEC.has(key):
+func set_value(id: String, v: Variant) -> void:
+	var d := SettingDefs.by_id(id)
+	if d == null:
 		return
-	values[key] = v
-	_saved_keys[key] = true
-	_apply_global()
-	_apply_player()
-	_write(key, true)
+	values[id] = _typed(d, v)
+	_saved_keys[id] = true
+	_push(d)
+	_write(id, true)
+
+
+## Has the player set this one (PICK settings follow the Lab until then)?
+func picked(id: String) -> bool:
+	return _saved_keys.has(id)
+
+
+## (Lab) Its value for this knob with every setting on it put on top. `lab`: the Lab's own.
+func on_top(section: String, knob: String, lab: Variant) -> Variant:
+	if not _knobs.has(section + "/" + knob):
+		return lab
+	for d in SettingDefs.on_knob(section, knob):
+		lab = d.combine(lab, values[d.id], _saved_keys.has(d.id))
+	return lab
+
+
+## (Lab) Does some setting work on this knob?
+func works_on(section: String, knob: String) -> bool:
+	return _knobs.has(section + "/" + knob)
+
+
+## The setting onto its knobs (the Lab sets each again, this setting on top) and its hook.
+func _push(d: SettingDef) -> void:
+	for t: String in d.targets:
+		var p := t.split("/")
+		Lab.reapply(p[0], p[1])
+	if HOOKS.has(d.id):
+		call(HOOKS[d.id])
+
+
+func _apply_volume() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(values["volume"]), 0.0001)))
 
 
 ## Save only what the player picked (one key at a time): anything they never touched keeps
 ## following the game's default, even when that default changes in a later build.
-func _write(key: String, keep: bool) -> void:
+func _write(id: String, keep: bool) -> void:
 	if not _save_file:
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
 	if keep:
-		cfg.set_value("settings", key, values[key])
-	elif cfg.has_section_key("settings", key):
-		cfg.erase_section_key("settings", key)
+		cfg.set_value("settings", id, values[id])
+	elif cfg.has_section_key("settings", id):
+		cfg.erase_section_key("settings", id)
 	cfg.save(PATH)
 
 
-## A setting's default. Fullscreen: on in the exported game (friends), off when run from
-## the editor (dev runs stay in a window).
-func default_of(key: String) -> Variant:
-	if key == "fullscreen":
-		return OS.has_feature("template")
-	return SPEC[key][0]
+## A setting's default (fullscreen: on in the exported game, off when run from the editor).
+func default_of(id: String) -> Variant:
+	var d := SettingDefs.by_id(id)
+	return d.start_value() if d != null else null
+
+
+## Back to defaults: each follows the game's default again (a PICK one: the Lab again). The
+## ones marked reset_keeps (sound) stay as the player left them.
+func reset() -> void:
+	for d in SettingDefs.LIST:
+		if d.reset_keeps:
+			continue
+		values[d.id] = d.start_value()
+		_saved_keys.erase(d.id)
+		_write(d.id, false)
+		_push(d)
+
+
+static func _typed(d: SettingDef, v: Variant) -> Variant:
+	match d.kind:
+		SettingDef.Kind.SWITCH:
+			return bool(v)
+		SettingDef.Kind.CHOICE:
+			return int(v)
+	return float(v)
 
 
 ## Your weapon wheel arrangement (pause menu > Loadout): weapon id per slot, 8 a page, -1 =
@@ -140,71 +179,21 @@ func set_wheel(slots: Array) -> void:
 	cfg.save(PATH)
 
 
-## Back to defaults (sound keeps the player's pick): reset settings follow the defaults again.
-func reset() -> void:
-	for k: String in SPEC:
-		if k != "sound":
-			values[k] = default_of(k)
-			_saved_keys.erase(k)
-			_write(k, false)
-	# The layout goes back to whatever the Lab says (its Controller section, default standard).
-	Pad.layout = int((Lab._overrides.get("Controller", {}) as Dictionary).get("layout", 0))
-	_apply_global()
-	_apply_player()
-
-
-func _has_saved(key: String) -> bool:
-	if _saved_keys.has(key):
-		return true
-	if not _save_file:
-		return false
-	var cfg := ConfigFile.new()
-	return cfg.load(PATH) == OK and cfg.has_section_key("settings", key)
-
-
-func _apply_global() -> void:
-	if _has_saved("sky_detail"):
-		Skies.detail = int(values["sky_detail"])
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(values["volume"]), 0.0001)))
-	if _has_saved("sound"):
-		Sfx.enabled = bool(values["sound"])
-	apply_window()
-
-
-## Fullscreen = the Lab's Engine "fullscreen" knob, flipped by this setting.
-func wants_fullscreen() -> bool:
-	return _lab_fullscreen() != bool(values.get("fullscreen", false))
-
-
+## The window follows the Lab's Engine "fullscreen" knob, which the fullscreen setting flips
+## (the knob's setter calls this). No real window in tests, or when the editor's game tab owns it.
 func apply_window() -> void:
 	if DisplayServer.get_name() == "headless" or (Engine.has_method("is_embedded_in_editor") and Engine.call("is_embedded_in_editor")):
-		return   # no real window (tests), or the editor's game tab owns it
+		return
 	var mode := DisplayServer.window_get_mode()
 	var full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
-	if wants_fullscreen() and not full:
+	var want := wants_fullscreen()
+	if want and not full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	elif not wants_fullscreen() and full:
+	elif not want and full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
 
-func _lab_fullscreen() -> bool:
+func wants_fullscreen() -> bool:
 	if Lab._engine_settings != null:
-		return bool(Lab._engine_settings.get("fullscreen"))
-	# Not bound yet (main menu): read the Lab's saved tuning directly.
-	return bool((Lab._overrides.get("Engine", {}) as Dictionary).get("fullscreen", false))
-
-
-func _apply_player() -> void:
-	if not is_instance_valid(_player) or not _player.is_inside_tree():
-		return
-	_player.sensitivity_scale = float(values["mouse_sensitivity"])
-	_player.ads_sensitivity_scale = float(values["ads_sensitivity"])
-	_player.invert_y_setting = bool(values["invert_y"])
-	Pad.sens_scale = float(values["stick_sensitivity"])
-	Pad.invert_setting = bool(values["invert_stick"])
-	Pad.assist_scale = float(values["aim_assist"])
-	if _has_saved("controller_layout") and Pad.layout != int(values["controller_layout"]):
-		Pad.layout = int(values["controller_layout"])
-	var cam: CameraRig = _player.camera
-	if cam != null:
-		cam.fov_offset = float(values["field_of_view"]) - DEFAULT_FOV
+		return bool(Lab._engine_settings.get("fullscreen"))   # (the Lab's knob, this setting on top)
+	return on_top("Engine", "fullscreen", bool((Lab._overrides.get("Engine", {}) as Dictionary).get("fullscreen", false)))

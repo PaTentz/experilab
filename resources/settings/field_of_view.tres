@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "field_of_view"
+label = "field of view"
+section = "SCREEN"
+hint = "how much you see. higher feels faster but stretches the edges."
+kind = 0
+default_value = 95.0
+min_value = 70.0
+max_value = 120.0
+step = 1.0
+shown = 2
+targets = PackedStringArray("Camera/base_fov")
+how = 1
+neutral = 95.0

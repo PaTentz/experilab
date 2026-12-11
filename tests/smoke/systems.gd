@@ -303,9 +303,10 @@ func _music_checks() -> void:
 		and absf(half - 0.5) < 0.02 and mu.level == 1.0, [tail, from_top, half, mu.level])
 	# Loudness: Lab volume x pause menu music slider; the sound box and the Lab switch silence it.
 	var full: float = mu.gain()
-	settings.values["music_volume"] = 0.5
+	settings.set_value("music_volume", 0.5)   # (the Lab's Music volume gets it on top)
 	var halved: float = mu.gain()
-	settings.values["music_volume"] = 1.0
+	settings.set_value("music_volume", 1.0)
+	settings._saved_keys.erase("music_volume")
 	sfx.enabled = false
 	var sound_off: float = mu.gain()
 	sfx.enabled = true
@@ -422,11 +423,15 @@ func _sound_lab_checks() -> void:
 	lab.set_value("Engine", "fullscreen", true)   # the Lab twin says fullscreen: the setting flips it back
 	full_flip = full_flip and not st.wants_fullscreen()
 	lab.set_value("Engine", "fullscreen", null)
-	var applied: bool = is_equal_approx(pl.sensitivity_scale, 2.0) and is_equal_approx(pl.ads_sensitivity_scale, 0.5) and is_equal_approx(pl.camera.fov_offset, 15.0) and pl.invert_y_setting \
+	var d_mouse: float = lab.lab_value("Player", "mouse_sensitivity")
+	var d_ads: float = lab.lab_value("Player", "ads_sensitivity")
+	var d_fov: float = lab.lab_value("Camera", "base_fov")
+	var applied: bool = is_equal_approx(pl.mouse_sensitivity, d_mouse * 2.0) and is_equal_approx(pl.ads_sensitivity, d_ads * 0.5) and is_equal_approx(pl.camera.base_fov, d_fov + 15.0) and pl.invert_y \
+		and is_equal_approx(lab.current_value("Player", "mouse_sensitivity"), d_mouse) and lab.tweaked().is_empty() \
 		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5)) and full_flip
 	st.reset()
 	lab._ensure_tabs(true)   # the twins show once the panel is built
-	var back_to_default: bool = is_equal_approx(pl.sensitivity_scale, 1.0) and is_equal_approx(pl.ads_sensitivity_scale, 1.0) and is_equal_approx(pl.camera.fov_offset, 0.0) and not pl.invert_y_setting \
+	var back_to_default: bool = is_equal_approx(pl.mouse_sensitivity, d_mouse) and is_equal_approx(pl.ads_sensitivity, d_ads) and is_equal_approx(pl.camera.base_fov, d_fov) and not pl.invert_y \
 		and not st.wants_fullscreen() and lab._rows.has("Engine/fullscreen")
 	# Every Settings item has its Lab twin (the tuning it scales or flips).
 	for k in ["mouse_sensitivity", "ads_sensitivity", "invert_y"]:
@@ -441,8 +446,88 @@ func _sound_lab_checks() -> void:
 	pause._unhandled_input(esc)
 	var esc_back: bool = pause.is_open and pause._main.visible and not pause._settings_box.visible
 	pause.set_open(false)
-	_check("settings: sensitivity, aim sensitivity, fov, invert, fullscreen, volume apply and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
+	_check("settings: sensitivity, aim sensitivity, fov, invert, fullscreen, volume go on top of their Lab knobs (the Lab keeps its own number, no tweak counted) and reset, each has a Lab twin; esc on the page goes back", applied and back_to_default and esc_back and not paused,
 		[applied, back_to_default, esc_back])
+	# Every setting, from its file (a new one is checked here the day it's added): a label, a
+	# heading and a help text; a row of its kind in the menu that shows its value; a Lab twin for
+	# each knob it works on; set, each knob gets the Lab's value with the setting on top (the Lab's
+	# own number unchanged, no tweak counted); Defaults puts each knob back to the Lab's.
+	var SD = load("res://scripts/settings/setting_defs.gd")
+	var pm = root.get_node("Pause")
+	var sbad: Array = []
+	var ids := {}
+	for d in SD.LIST:
+		if ids.has(d.id) or d.label == "" or d.section == "" or d.hint == "":
+			sbad.append([d.id, "named"])
+		ids[d.id] = true
+		var r: Array = pm._rows.get(d.id, [])
+		var widget_ok: bool = not r.is_empty() and ((d.kind == 0 and r[0] is HSlider) or (d.kind == 1 and r[0] is CheckButton) or (d.kind == 2 and r[0] is OptionButton))
+		if not widget_ok:
+			sbad.append([d.id, "row"])
+			continue
+		for t: String in d.targets:
+			var p := t.split("/")
+			if lab._prop_info(p[0], p[1]).is_empty():
+				sbad.append([d.id, "no Lab twin", t])
+		var start = d.start_value()
+		var tv: Variant
+		match d.kind:
+			1:
+				tv = not bool(start)
+			2:
+				tv = (int(start) + 1) % d.choices.size()
+			_:
+				tv = d.max_value if not is_equal_approx(float(start), d.max_value) else d.min_value
+		st.set_value(d.id, tv)
+		for t: String in d.targets:
+			var p := t.split("/")
+			if lab._prop_info(p[0], p[1]).is_empty():
+				continue
+			var labv = lab.lab_value(p[0], p[1])
+			var want = d.combine(labv, tv, true)
+			var got = lab._sections[p[0]]["objects"][0].get(p[1])
+			var same: bool = is_equal_approx(float(got), float(want)) if typeof(want) == TYPE_FLOAT else got == want
+			if not same or not (lab.current_value(p[0], p[1]) == labv):
+				sbad.append([d.id, t, "got", got, "want", want])
+		pm._refresh_settings()
+		var w = pm._rows[d.id][0]
+		var shows: bool = (w is HSlider and is_equal_approx(w.value, float(tv))) or (w is CheckButton and w.button_pressed == bool(tv)) or (w is OptionButton and w.selected == int(tv))
+		if not shows:
+			sbad.append([d.id, "menu shows", tv])
+	var no_tweak: bool = lab.tweaked().is_empty()
+	st.reset()
+	for d in SD.LIST:
+		if d.reset_keeps:   # (sound: Defaults keeps yours; put it back by hand)
+			st.set_value(d.id, d.start_value())
+			st._saved_keys.erase(d.id)
+			st._push(d)
+		for t: String in d.targets:
+			var p := t.split("/")
+			if lab._prop_info(p[0], p[1]).is_empty():
+				continue
+			var want = d.combine(lab.lab_value(p[0], p[1]), d.start_value(), false)
+			var got = lab._sections[p[0]]["objects"][0].get(p[1])
+			if not ((is_equal_approx(float(got), float(want))) if typeof(want) == TYPE_FLOAT else got == want):
+				sbad.append([d.id, t, "after Defaults", got, want])
+	# Before any level (the main menu: no player yet): the always-there parts' knobs are bound, so
+	# settings work there too (sky detail, music, the controller).
+	var keep_player = lab._player
+	lab._player = null
+	lab._bind_globals()
+	var menu_bound: bool = lab._sections.has("Sky") and lab._sections.has("Music") and lab._sections.has("Controller") and not lab._sections.has("Player")
+	var sk = root.get_node("Skies")
+	st.set_value("sky_detail", 0)
+	var menu_sky: bool = sk.detail == 0
+	st.set_value("music_volume", 0.5)
+	var menu_music: bool = is_equal_approx(root.get_node("Music").volume, float(lab.lab_value("Music", "volume")) * 0.5)
+	st.reset()
+	var menu_reset: bool = sk.detail == int(lab.lab_value("Sky", "detail"))
+	lab._player = keep_player
+	lab._bind_scene()
+	_check("settings: before any level (the main menu) the sky, music and controller knobs are bound and settings work on them; Defaults puts them back",
+		menu_bound and menu_sky and menu_music and menu_reset, [menu_bound, menu_sky, menu_music, menu_reset])
+	_check("settings: every one from its file: named, explained, a menu row that shows its value, a Lab twin per knob; set, its knobs get the Lab's value with it on top (the Lab keeps its own, no tweak); Defaults puts them back (%d settings)" % SD.LIST.size(),
+		sbad.is_empty() and no_tweak and SD.LIST.size() >= 16, [sbad, no_tweak])
 	# Defaults a new player gets: sound on at volume 0.5 (half); fullscreen in the exported game only
 	# (dev runs from the editor stay windowed).
 	var sfx_d = root.get_node("Sfx")
