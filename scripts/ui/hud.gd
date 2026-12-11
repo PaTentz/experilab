@@ -452,9 +452,11 @@ func _draw() -> void:
 	_draw_indicators()
 	if player != null:
 		_draw_panel(outline)
-		if crosshair_ring_on() and not scoped and not player.crawling:
+		var centre_free: bool = not scoped and not Pad.wheel_open   # (the scope and the wheel own the centre)
+		if crosshair_ring_on() and centre_free and not player.crawling:
 			_draw_crosshair_ring(c)
-		_draw_low_ammo(c)
+		if centre_free:
+			_draw_low_ammo(c)
 		if low_health_edge:
 			_draw_low_health()
 
