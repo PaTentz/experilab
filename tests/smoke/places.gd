@@ -1661,6 +1661,19 @@ func _level_part_checks() -> void:
 		if ResourceLoader.load_threaded_get_status(cab.game_path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			break
 		await _frames(1)
+	# The way back from a door trip finds its door even placed deep in the level's scene.
+	var rn = get_first_node_in_group("run")
+	var keep_ret: String = Progress.return_to
+	Progress.return_to = String(door.name)
+	var deep_ok: bool = rn != null and rn.return_door(lvl) == door
+	var deep_door = load("res://scenes/parts/boss_door.tscn").instantiate()
+	deep_door.name = "DeepDoor"
+	deep_door.mode_key = "bonk"
+	holder.add_child(deep_door)
+	Progress.return_to = "DeepDoor"
+	deep_ok = deep_ok and rn.return_door(lvl) == deep_door
+	Progress.return_to = keep_ret
+	_check("level parts: the way back from a door trip finds its door anywhere in the level (two levels deep too)", deep_ok)
 	lvl.queue_free()
 	await _frames(3)
 	lab._bind_scene()

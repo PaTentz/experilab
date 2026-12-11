@@ -1306,6 +1306,20 @@ func _kit_mode_checks() -> void:
 	run.warmup_left = 0.01
 	await _frames(4)
 	var fighting: bool = run.state == run.State.FIGHT and f.brain_on
+	# Recordings and the codex know the kit boss: its damage counts, the pause codex opens on it.
+	var tel = root.get_node("Telemetry")
+	var tel_run_was = tel._run
+	tel._run = run   # (recording is off in tests: hook it as a real game does when the fight starts; no file written)
+	tel._on_run_state(2)
+	var dmg0: float = float(tel._run_stats.get("boss_dmg", 0.0))
+	f.health.take_damage(5.0, f.global_position)
+	await _frames(1)
+	var recorded: bool = float(tel._run_stats.get("boss_dmg", 0.0)) >= dmg0 + 4.9 and tel._kit == f
+	var codex_on: bool = root.get_node("Codex")._current_boss() == "TEST DUMMY"
+	tel._run = tel_run_was
+	tel._kit = null
+	_check("kit mode: its recording counts damage on the kit boss from the first hit; the pause codex opens on its page", recorded and codex_on,
+		[recorded, tel._run_stats.get("boss_dmg", 0.0), codex_on])
 	# Dying: the arena's death screen; the run notes the loss but its old screen stays out.
 	player.invulnerable = false
 	player.take_hit(100000.0, player.global_position + Vector3.FORWARD)
@@ -1348,6 +1362,20 @@ func _kit_mode_checks() -> void:
 	_check("kit mode: \"leave\" asks the run (not a respawn at the level's start); its codex page and death line come from its FighterDef and moves",
 		leave_ok and info_ok, [asked[0], info_ok])
 	Progress.beaten.erase("TEST DUMMY")
+	# Records last between sessions: saved, then read back fresh (a throwaway file, not yours).
+	var FA = load("res://scripts/kit/fight_arena.gd")
+	var keep_recs: Dictionary = FA.records.duplicate(true)
+	FA.records_path = "user://test_fight_records.json"
+	FA.records = {"res://x.tscn": {"tries": 7, "best": 0.5, "best_phase": 2, "won": true, "best_time": 61.5}}
+	FA._save_records()
+	FA.records = {}
+	FA._records_loaded = false
+	FA._load_records()
+	var saved_ok: bool = int(FA.records.get("res://x.tscn", {}).get("tries", 0)) == 7 and is_equal_approx(float(FA.records["res://x.tscn"]["best_time"]), 61.5)
+	DirAccess.remove_absolute(FA.records_path)
+	FA.records_path = FA.RECORDS_PATH
+	FA.records = keep_recs
+	_check("kit mode: tries and bests are saved and read back in a later session", saved_ok, FA.records)
 	# The door route, for real: from VERTIGO through a door into the kit fight; the way back stands
 	# behind you at the arena's start (on its floor), "leave" takes you back to VERTIGO.
 	lab.set_value("Lab", "play_mode", 7)

@@ -344,7 +344,7 @@ func _build_level(level_name: String, path: String) -> void:
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
 		p._spawn = p.global_transform
-		var back := level.find_child(Progress.return_to, true, false) as Portal if Progress.return_to != "" and mode == Progress.trip_from else null
+		var back := return_door(level) if mode == Progress.trip_from else null
 		if back != null:   # back from a boss door: out of that door
 			p.global_position = back.exit_point()
 			p.rotation.y = back.exit_yaw()
@@ -352,6 +352,11 @@ func _build_level(level_name: String, path: String) -> void:
 		if Modes.is_hub(mode):
 			Progress.return_to = ""
 			Progress.trip_from = -1
+
+
+## The door you went through to a fight, anywhere in this level (placed deep in its scene too).
+func return_door(level: Node) -> Portal:
+	return level.find_child(Progress.return_to, true, false) as Portal if Progress.return_to != "" else null
 
 
 ## The classic box and its practice targets / turrets go: a built level or arena takes over.

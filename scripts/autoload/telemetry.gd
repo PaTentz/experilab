@@ -347,6 +347,7 @@ func _kit_boss() -> Fighter:
 
 
 func _on_run_state(s: int) -> void:
+	_kit_boss()   # (a Fight Kit fight: hook its boss now, not at the first sample: its first hits count too; a retry's fresh one on its FIGHT)
 	match s:
 		1:   # WARMUP
 			_run_stats = {}

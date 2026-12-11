@@ -30,6 +30,7 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 static var records := {}
 static var _records_loaded := false
 const RECORDS_PATH := "user://fight_records.json"
+static var records_path := RECORDS_PATH   ## (tests point this at a throwaway file)
 ## A run owns this fight (a Fight Kit mode): "leave" asks the run (left) instead of
 ## respawning you at the level's start.
 var run_owned := false
@@ -245,8 +246,8 @@ static func _load_records() -> void:
 	if _records_loaded:
 		return
 	_records_loaded = true
-	if FileAccess.file_exists(RECORDS_PATH):
-		var data: Variant = SafeFile.read_json(RECORDS_PATH)
+	if FileAccess.file_exists(records_path):
+		var data: Variant = SafeFile.read_json(records_path)
 		if data is Dictionary:
 			for k: String in data:
 				if data[k] is Dictionary:
@@ -255,9 +256,9 @@ static func _load_records() -> void:
 
 ## (scripted runs with --lab-defaults don't write: they'd push out the real records)
 static func _save_records() -> void:
-	if OS.get_cmdline_user_args().has("--lab-defaults"):
+	if records_path == RECORDS_PATH and OS.get_cmdline_user_args().has("--lab-defaults"):
 		return
-	SafeFile.write_text(RECORDS_PATH, JSON.stringify(records, "  "))
+	SafeFile.write_text(records_path, JSON.stringify(records, "  "))
 
 
 ## Seconds since it was lost or won.
