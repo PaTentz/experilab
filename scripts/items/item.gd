@@ -25,6 +25,7 @@ var id := &""             ## stable: sent online and written in recordings. Neve
 var title := ""           ## its name on the belts ("explosive", "heal flask")
 var belt := THROW
 var lab_section := ""     ## its section in the Lab
+var lab_tab := ""         ## the Lab tab that section sits in (empty: a tab of its own)
 var color := Color.WHITE  ## its HUD pips
 var verb := "use"         ## the HUD hint next to it ("X heal")
 var none_left := ""       ## the HUD hint when it's empty ("no heals"; "" = no hint)

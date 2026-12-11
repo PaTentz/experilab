@@ -42,6 +42,7 @@ func _init() -> void:
 	title = "explosive"
 	belt = Item.THROW
 	lab_section = "Explosives"
+	lab_tab = "Weapon"
 	color = Color(1.0, 0.6, 0.15)
 	verb = "throw"
 	charges_max = 2

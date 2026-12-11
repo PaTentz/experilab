@@ -101,6 +101,7 @@ func _ready() -> void:
 	blade_stats.ads_enabled = false
 	blade_stats.magazine_enabled = false
 	blade_stats.crosshair = 3
+	blade_stats.aim_assist = 0.0   # (a blade: no aim assist; the sword steers on its own)
 	for k: String in ["spread_first", "spread_max", "spread_air", "spread_move"]:
 		blade_stats.set(k, 0.0)
 	for d in Weapons.LIST:   # each slot: its stats (the first gun's can come from the scene), a full magazine

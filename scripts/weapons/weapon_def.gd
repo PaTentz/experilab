@@ -3,7 +3,8 @@ extends Resource
 ## One weapon you can carry (one .tres in res://resources/weapons/, Inspector-editable). Says
 ## what it is and who works it; everything else (the HUD, the D-pad wheel, the pause menu,
 ## online, bosses, sounds, the consultant) asks this instead of naming weapons.
-## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in Weapons.LIST.
+## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in Weapons.LIST: its
+## Lab section and tab, its aim assist and the rest come from those files, nothing else names it.
 
 enum Kind { GUN, BLADE }
 
@@ -13,7 +14,8 @@ enum Kind { GUN, BLADE }
 ## GUN: the Gun fires it with `stats`. BLADE: the Sword works it; the gun stands down.
 @export var kind := Kind.GUN
 @export var stats: WeaponStats            ## (guns) how it shoots
-@export var lab_section := ""             ## (guns) its stats' section in the Lab
+@export var lab_section := ""             ## its section in the Lab (a gun: its stats; a blade: the Sword)
+@export var lab_tab := "Weapon"           ## the Lab tab that section sits in
 ## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
 @export_group("Looks")

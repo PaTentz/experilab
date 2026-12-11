@@ -6,6 +6,7 @@
 script = ExtResource("1_def")
 id = &"sword"
 title = "sword"
+lab_section = "Sword"
 kind = 1
 shot_sounds = PackedStringArray()
 hit_word = "sword"

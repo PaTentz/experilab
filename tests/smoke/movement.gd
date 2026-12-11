@@ -109,6 +109,29 @@ func _ability_checks(player) -> void:
 		and old.get("Player", {}) == {"run_speed": 10.0}
 	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
 		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
+	# Weapons (systems plan #3): each weapon's section sits in the tab its WeaponDef names and
+	# counts as a fight change (the Explosives item too, by its own lab_tab); none named in the Lab.
+	var wbad: Array = []
+	for d in Weapons.LIST:
+		if lab._section_tab.get(d.lab_section, "") != d.lab_tab or not lab._sections.has(d.lab_section):
+			wbad.append([d.id, "tab"])
+		var wknob := "aim_assist" if not d.is_blade() else "combo_window"
+		if lab._prop_info(d.lab_section, wknob).is_empty():
+			wbad.append([d.id, "knob", wknob])
+			continue
+		var was = lab.current_value(d.lab_section, wknob)
+		lab.set_value(d.lab_section, wknob, (0.5 if not d.is_blade() else was * 1.5))
+		if not lab.tweaked().has(d.lab_section):
+			wbad.append([d.id, "not a fight change"])
+		lab.set_value(d.lab_section, wknob, null)
+	var wnames: bool = lab.TAB_OF.keys().all(func(s: String) -> bool: return Weapons.LIST.all(func(d) -> bool: return d.lab_section != s)) \
+		and Weapons.LIST.all(func(d) -> bool: return not lab.FIGHT_SECTIONS.has(d.lab_section))
+	var ex_tab: bool = lab._section_tab.get("Explosives", "") == "Weapon"
+	var wold: Dictionary = lab._moved({"Controller": {"assist_shotgun": 0.5, "assist_rifle": 0.8, "assist_cone": 7.0}})
+	var wmoved: bool = wold.get("Shotgun", {}) == {"aim_assist": 0.5} and wold.get("Assault rifle", {}) == {"aim_assist": 0.8} \
+		and wold.get("Controller", {}) == {"assist_cone": 7.0}
+	_check("weapons: each one's Lab section sits where its WeaponDef says and counts as a fight change (no weapon named in the Lab's tables; explosives by their item); old per-gun assist knobs move to each gun's aim_assist",
+		wbad.is_empty() and wnames and ex_tab and wmoved, [wbad, wnames, ex_tab, wold])
 	# Online: what a move sends is played by that move on a friend's screen.
 	var stand_in = load("res://scripts/net/remote_player.gd").new()
 	root.add_child(stand_in)
@@ -1161,8 +1184,22 @@ func _pad_checks(player) -> void:
 	player.rotation.y = 0.0
 	gun._set_weapon(1)
 	var no_shotgun: bool = pad._assist_target().is_empty()
+	# Each gun's strength is its own stats' knob (its Lab section): turned up, the shotgun gets it too.
+	var labp = root.get_node("Lab")
+	labp.set_value("Shotgun", "aim_assist", 1.0)
+	var shotgun_knob: bool = not pad._assist_target().is_empty()
+	labp.set_value("Shotgun", "aim_assist", 0.0)
+	var blade := -1
+	for i in Weapons.count():
+		if Weapons.def(i).is_blade():
+			blade = i
+	var no_blade := true
+	if blade >= 0:
+		gun._set_weapon(blade)
+		no_blade = pad._assist_target().is_empty()
 	gun._set_weapon(0)
-	_check("pad aim assist: finds the enemy near the crosshair, slows and pulls toward it; none on the shotgun", found and on.x > off.x * 0.85 and no_shotgun, [found, off.x, on.x, no_shotgun])
+	_check("pad aim assist: finds the enemy near the crosshair, slows and pulls toward it; none on the shotgun (its stats' aim_assist 0) until its Lab knob turns it up; none on the sword",
+		found and on.x > off.x * 0.85 and no_shotgun and shotgun_knob and no_blade, [found, off.x, on.x, no_shotgun, shotgun_knob, no_blade])
 	dummy.queue_free()
 	aim_pad.queue_free()
 	_put(player, pad_keep)

@@ -68,6 +68,11 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 ## fast gun never stutters). Looks and feel only: the shot itself doesn't change.
 @export_range(0.0, 1.0, 0.05) var shot_weight := 0.15   ## how heavy each shot feels: 0 = a light tap, 1 = the heaviest (a sniper). More = more kick, shake, zoom punch, a bigger flash and a harder head hit
 
+@export_group("Controller")
+## With a controller: how strongly aim assist helps with this gun (0 = off, 1 = full, 2 = double).
+## Off for the shotgun by default: its wide spread is help enough.
+@export_range(0.0, 2.0, 0.05) var aim_assist := 1.0
+
 @export_group("Handling")
 ## How the gun moves in your hands (looks only, never the shot).
 @export_range(0.5, 2.5, 0.05) var handling_weight := 1.0   ## how heavy it feels in your hands: more = it follows your turns and moves slower, swings wider and settles later; less = snappy

@@ -41,10 +41,7 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 @export_range(0.0, 0.9) var assist_slowdown := 0.4   ## how much turning slows over an enemy (0.4 = 40% slower, at dead centre)
 @export var assist_pull := 2.5           ## how strongly your aim follows an enemy while you move or look
 @export var assist_range := 70.0   ## aim assist only works on enemies within this many metres
-@export_range(0.0, 2.0) var assist_rifle := 1.0   ## aim assist strength with the rifle (0 = off, 1 = full)
-@export_range(0.0, 2.0) var assist_shotgun := 0.0   ## aim assist strength with the shotgun (off by default: the wide spread is help enough)
-@export_range(0.0, 2.0) var assist_rail := 1.0   ## aim assist strength with the rail (0 = off, 1 = full)
-@export_range(0.0, 2.0) var assist_sniper := 1.0   ## aim assist strength with the sniper (0 = off, 1 = full)
+## (Each gun's own aim-assist strength is in its stats: its Lab section, "aim_assist".)
 @export var grapple_assist_mult := 2.0   ## with a controller, the hook finds things this much further from your crosshair (2 = twice as far)
 
 @export_group("Buttons")
@@ -342,8 +339,8 @@ func _assist_target() -> Dictionary:
 	var gun: Gun = _player.gun
 	if gun == null:
 		return {}
-	var d := Weapons.def(int(gun.weapon))
-	var power: float = float({&"rifle": assist_rifle, &"shotgun": assist_shotgun, &"rail": assist_rail, &"sniper": assist_sniper}.get(d.id if d != null else &"", 0.0)) * assist_scale
+	var s := gun.stats_of(int(gun.weapon))   # (the live stats: its Lab section edits these)
+	var power: float = (s.aim_assist if s != null else 0.0) * assist_scale
 	if power <= 0.0:
 		return {}
 	var cam: CameraRig = _player.camera

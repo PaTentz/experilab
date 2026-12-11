@@ -273,20 +273,22 @@ func _bind_scene() -> void:
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:
-		for i in Weapons.count():   # every gun: its own stats section, then the loadout
+		for i in Weapons.count():   # every gun: its own stats section (its WeaponDef says where), then the loadout
 			var d := Weapons.def(i)
 			if not d.is_blade() and gun.stats_of(i) != null:
-				_add_section(d.lab_section, [gun.stats_of(i)])
+				_add_section(d.lab_section, [gun.stats_of(i)], d.lab_tab, true)
 				if i == 0:
 					_add_section("Loadout", [gun])
 		_add_section("Gun motion", [gun.view])
-	_add_section("Sword", [p.sword])
+	for d in Weapons.LIST:   # a blade: the Sword's knobs, where its WeaponDef says
+		if d.is_blade():
+			_add_section(d.lab_section, [p.sword], d.lab_tab, true)
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])
 	if p.items != null:   # every item: its own section (the explosive, the heal flask...)
 		for it: Item in p.items.all():
-			_add_section(it.lab_section, [it], "", true)
+			_add_section(it.lab_section, [it], it.lab_tab, true)
 	_add_section("Controller", [Pad])
 	var targets := get_tree().get_nodes_in_group("targets")
 	_add_section("Targets", targets)
@@ -720,6 +722,10 @@ func _load_preset() -> void:
 const MOVED_SECTIONS := {"Weapon": "Assault rifle"}
 
 const MOVED := {
+	"Controller/assist_rifle": "Assault rifle/aim_assist",   # (2026-12-11: each gun's aim assist is in its stats)
+	"Controller/assist_shotgun": "Shotgun/aim_assist",
+	"Controller/assist_rail": "Rail/aim_assist",
+	"Controller/assist_sniper": "Sniper/aim_assist",
 	"Explosives/throw_cooldown": "Explosives/cooldown",
 	"Player/heals": "Heal flask/charges_max",
 	"Player/heal_amount": "Heal flask/amount",
@@ -1127,7 +1133,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Assault rifle": "Weapon", "Gun motion": "Weapon", "Loadout": "Weapon", "Sword": "Weapon", "Explosives": "Weapon", "Shotgun": "Weapon", "Sniper": "Weapon", "Rail": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game"}
+const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
@@ -1297,7 +1303,8 @@ func ab_stop() -> void:
 
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
 ## A run with any of these won't set a best time.
-const FIGHT_SECTIONS := ["Player", "Assault rifle", "Loadout", "Shotgun", "Sniper", "Rail", "Sword", "Melee", "Grapple", "Explosives", "Boss"]
+## (every weapon's, ability's and item's own section is one too: they say so when added)
+const FIGHT_SECTIONS := ["Player", "Loadout", "Melee", "Grapple", "Boss"]
 
 func tweaked() -> Array:
 	return (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
