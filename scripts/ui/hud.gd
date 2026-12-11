@@ -162,13 +162,13 @@ func _update_help() -> void:
 	_place_help(true)
 
 
-## Open: centred along the bottom. Folded: the small reminder in the bottom-right corner
+## Open: along the bottom, right of the panel (centred in what's left). Folded: the small reminder in the bottom-right corner
 ## (the bottom left is the panel).
 func _place_help(open: bool) -> void:
 	help_label.anchor_left = 0.0 if open else 1.0
 	help_label.anchor_right = 1.0
-	help_label.offset_left = 0.0 if open else -400.0
-	help_label.offset_right = 0.0 if open else -16.0
+	help_label.offset_left = (UiStyle.HUD_PANEL_RIGHT + 16.0) if open else -400.0
+	help_label.offset_right = -16.0
 	help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if open else HORIZONTAL_ALIGNMENT_RIGHT
 
 
@@ -206,7 +206,7 @@ func _update_kills() -> void:
 func _place_kills() -> void:
 	var ru := get_node_or_null("../RunUI")
 	kills_label.position.y = 18.0 + (float(ru.get("corner_used")) if ru != null else 0.0)
-	coins_label.position.y = kills_label.position.y + (24.0 if kills_label.visible else 0.0)
+	coins_label.position.y = kills_label.position.y + (24.0 if kills_label.visible and kills_label.modulate.a > 0.0 else 0.0)   # (a faded-out kill counter leaves no gap)
 
 
 func _update_coins() -> void:
@@ -228,6 +228,7 @@ func _on_coins(_total: int, delta: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	_place_kills()
 	_track_changes()
 	if _help_pad != Pad.using_pad and player != null:   # switched mouse <-> controller: its keys
@@ -461,7 +462,7 @@ func _draw() -> void:
 		var centre_free: bool = not scoped and not Pad.wheel_open   # (the scope and the wheel own the centre)
 		if crosshair_ring_on() and centre_free and not player.crawling:
 			_draw_crosshair_ring(c)
-		if centre_free:
+		if centre_free and not player.crawling:
 			_draw_low_ammo(c)
 		if low_health_edge:
 			_draw_low_health()
@@ -831,8 +832,12 @@ func crosshair_ring_on() -> bool:
 	return crosshair_ring and bool(Settings.get_value("crosshair_ring"))
 
 
+## The HUD's own clock: game time (it stops while paused, so pausing doesn't eat a fade).
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return _clock
+
+
+var _clock := 1000.0
 
 
 ## Notes what changed (for the parts that show on change), and fades the corner counters.
@@ -1080,6 +1085,8 @@ func ring_r() -> float:
 ## How visible each side of the crosshair ring is now: x = health (left), y = dash (right).
 ## Each fades on its own after its own change; low health keeps the health side.
 func ring_alphas() -> Vector2:
+	if player != null and player.health <= 0.0:
+		return Vector2.ZERO   # (dead: nothing round the crosshair)
 	if always_on():
 		return Vector2.ONE
 	var a := shown("ring_health", ring_fade_after)

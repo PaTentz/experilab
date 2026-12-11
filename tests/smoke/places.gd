@@ -1507,13 +1507,17 @@ func _hud_panel_checks() -> void:
 	var back: float = hud.shown("weapon")
 	hud._changed["weapon"] = hud._now() - hud.fade_after - 0.25
 	var mid: float = hud.shown("weapon")
-	# A real change: health drops -> the next frame notes it.
-	var t_before: float = hud._changed.get("health", -100.0)
-	player.health -= 1.0
-	await process_frame
-	await process_frame
-	var noted: bool = float(hud._changed.get("health", -100.0)) > t_before
-	player.health += 1.0
+	# A real hit (the player's hurt signal) brings up the ring's health side.
+	hud._changed["ring_health"] = hud._now() - 10.0
+	var before_hit: float = hud.ring_alphas().x
+	player.hurt.emit(1.0)
+	var noted: bool = before_hit == 0.0 and hud.ring_alphas().x == 1.0
+	# Paused, the fade waits (the HUD's clock is game time).
+	var t0: float = hud._now()
+	paused = true
+	await create_timer(0.3, true).timeout
+	paused = false
+	var clock_waits: bool = hud._now() - t0 < 0.1
 	hud._changed["weapon"] = hud._now() - 10.0
 	Settings.set_value("hud_always_show", true)
 	var always_setting: float = hud.shown("weapon")
@@ -1574,7 +1578,7 @@ func _hud_panel_checks() -> void:
 	hud._update_kills()
 	Settings.set_value("hud_always_show", was_always)
 	Settings.set_value("crosshair_ring", was_ring)
-	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (a dash / a hit or real heal; dash refills and regen don't bring them back), low health keeps the health side, it sits outside every weapon's spread circle; kills read \"kills: n\"",
-		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and always_setting == 1.0 and always_lab == 1.0
+	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a hit brings up the ring's health side; pausing doesn't eat a fade; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (a dash / a hit or real heal; dash refills and regen don't bring them back), low health keeps the health side, it sits outside every weapon's spread circle; kills read \"kills: n\"",
+		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and clock_waits and always_setting == 1.0 and always_lab == 1.0
 		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok and clear,
-		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])
+		[faded, back, mid, noted, clock_waits, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])
