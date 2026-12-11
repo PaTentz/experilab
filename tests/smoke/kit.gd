@@ -1348,5 +1348,36 @@ func _kit_mode_checks() -> void:
 	_check("kit mode: \"leave\" asks the run (not a respawn at the level's start); its codex page and death line come from its FighterDef and moves",
 		leave_ok and info_ok, [asked[0], info_ok])
 	Progress.beaten.erase("TEST DUMMY")
+	# The door route, for real: from VERTIGO through a door into the kit fight; the way back stands
+	# behind you at the arena's start (on its floor), "leave" takes you back to VERTIGO.
+	lab.set_value("Lab", "play_mode", 7)
+	await _frames(20)
+	var hub_run = get_first_node_in_group("run")
+	var door: Node = get_nodes_in_group("portals")[0] if not get_nodes_in_group("portals").is_empty() else null
+	if hub_run == null or door == null:
+		_check("kit mode: a door trip from VERTIGO", false, [hub_run, door])
+	else:
+		hub_run._on_door(12, door)
+		await _frames(25)
+		var trun = get_first_node_in_group("run")
+		var tp = get_first_node_in_group("player")
+		var back: Node3D = null
+		for d in get_nodes_in_group("portals"):
+			if d.name == "DoorBack":
+				back = d
+		var on_floor := false
+		var near := false
+		if back != null and tp != null:
+			near = back.global_position.distance_to(tp.global_position) < 5.0
+			var q := PhysicsRayQueryParameters3D.create(back.global_position + Vector3.UP, back.global_position + Vector3.DOWN)
+			on_floor = not tp.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+		var has_back := back != null
+		var tripped: bool = trun != null and trun.trip and trun.fight != null and trun.mode == 12
+		if tripped:
+			trun.fight.leave()
+		await _frames(25)
+		var home: bool = lab.scene_mode == 7 and get_first_node_in_group("run") != null and get_first_node_in_group("run").mode == 7
+		_check("kit mode: a door trip from VERTIGO lands in the kit fight; the way back stands just behind you on the arena floor; \"leave\" takes you back to VERTIGO",
+			tripped and has_back and near and on_floor and home, [tripped, has_back, near, on_floor, home])
 	lab.set_value("Lab", "play_mode", mode_was)
 	await _frames(20)

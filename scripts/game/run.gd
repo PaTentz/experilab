@@ -92,7 +92,7 @@ func _setup() -> void:
 	stats.bind(player, boss)
 	if Net.fights.follower() and boss != null:   # (online) someone else runs this fight: their boss, their clock
 		boss.net_copy = true
-	if trip:
+	if trip:   # (a Fight Kit arena was built first: you already stand at its start)
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
 		d.connect("entered_door", _on_door.bind(d))
@@ -519,7 +519,7 @@ func _add_return_door() -> void:
 	door.world = hub.sky if hub != null else null   # (the way back: the hub's own sky through it)
 	get_parent().add_child(door)
 	var at := player.global_position if player != null else Vector3(0, 0, 34)
-	door.global_position = Vector3(at.x, 0.0, at.z) + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)
+	door.global_position = Vector3(at.x, at.y if fight != null else 0.0, at.z) + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)
 	door.rotation.y = (player.rotation.y if player != null else 0.0) + PI   # its front (+Z) faces you
 
 
