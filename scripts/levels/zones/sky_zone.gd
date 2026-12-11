@@ -1,0 +1,65 @@
+@tool
+class_name SkyZone
+extends LevelZone
+## Its own sky while you're in it (docs/zones.md): a sky look (a file in resources/skies/) fades
+## in as you walk in and fades back out when you leave. A cave can be pitch dark, a shrine
+## can glow. In zones inside zones, the one you walked into last shows. Only your own sky
+## changes. Lab > Sky zones switches them all off.
+
+const GROUP := "sky_zones"
+const MOOD := "sky_zone"
+
+static var _stack: Array[SkyZone] = []
+static var _shown: Array[String] = []   ## sky moods this started that are still showing
+
+@export var enabled := true   ## sky zones change the sky (off: the place's sky everywhere)
+
+@export_group("Placed")
+## The sky in it: a sky look file (resources/skies/).
+@export var sky: SkyLook
+## Seconds it takes to fade in and out.
+@export_range(0.1, 10.0, 0.1, "suffix:s") var fade := 1.5
+@export_group("")
+
+
+func zone_color() -> Color:
+	return Color(1.0, 0.6, 0.25)
+
+
+func _ready() -> void:
+	super()
+	if not Engine.is_editor_hint():
+		add_to_group(GROUP)
+
+
+func _on_enter(p: Player) -> void:
+	if p != Players.local() or not enabled or sky == null:
+		return
+	_stack.erase(self)
+	_stack.append(self)
+	_apply()
+
+
+func _on_leave(p: Player) -> void:
+	if p != Players.local() or not _stack.has(self):
+		return
+	_stack.erase(self)
+	_apply()
+
+
+## The newest zone you're in shows its sky; the others fade out (each zone is its own sky mood,
+## so going from one to the next blends).
+static func _apply() -> void:
+	_stack = _stack.filter(func(z: SkyZone) -> bool: return is_instance_valid(z) and z.is_inside_tree())
+	var top: SkyZone = _stack[-1] if not _stack.is_empty() else null
+	for m: String in _shown.duplicate():
+		if top == null or m != top.mood_name():
+			Skies.end_mood(m)
+			_shown.erase(m)
+	if top != null and not _shown.has(top.mood_name()):
+		Skies.mood(top.mood_name(), top.sky.values(), {}, INF, top.fade, top.fade)
+		_shown.append(top.mood_name())
+
+
+func mood_name() -> String:
+	return MOOD + str(get_instance_id())

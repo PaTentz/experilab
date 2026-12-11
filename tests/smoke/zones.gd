@@ -1,0 +1,135 @@
+extends "res://tests/smoke/hazards.gd"
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Level zones (docs/zones.md), on their test level (scenes/levels/zone_test.tscn).
+
+const ZN_AT := Vector3(0, 700, 0)   # (out of the way of the scene's own level)
+
+
+func _zone_checks() -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var music = root.get_node("Music")
+	var skies = root.get_node("Skies")
+	var home: Vector3 = player.global_position
+	var home_spawn: Transform3D = player._spawn
+	var own_line: float = player.kill_plane_y
+	var lvl = load("res://scenes/levels/zone_test.tscn").instantiate()
+	lvl.position = ZN_AT
+	root.add_child(lvl)
+	await _frames(3)
+	var at := ZN_AT
+	var away := at + Vector3(0, 0.1, 16)
+	lab._bind_scene()
+
+	# A straight-up pad: it throws you at its power and you fly where the editor's drawn path says.
+	var pad = lvl.get_node("JumpPad")
+	_put(player, pad.global_position + Vector3.UP * 0.05)
+	var top: float = pad.global_position.y
+	var vy := 0.0
+	for i in 400:   # (until it comes back down: game time, a slow-mo left over from before stretches it)
+		await physics_frame
+		vy = maxf(vy, player.velocity.y)
+		top = maxf(top, player.global_position.y)
+		if vy > 1.0 and player.velocity.y < -1.0:
+			break
+	var drawn := -INF
+	for p: Vector3 in pad.flight(player.gravity):
+		drawn = maxf(drawn, p.y)
+	_check("zones: a jump pad throws you up at its power, as high as the path it draws in the editor",
+		pad.throws == 1 and absf(vy - pad.power) < 0.6 and absf(top - drawn) < 0.4, [pad.throws, vy, top - at.y, drawn - at.y])
+
+	# A pad aimed along its arrow carries you onto the ledge in front of it.
+	var fwd = lvl.get_node("JumpPadForward")
+	_put(player, fwd.global_position + Vector3.UP * 0.05)
+	var flew := false
+	for i in 400:   # (until it lands again)
+		await physics_frame
+		flew = flew or not player.is_on_floor()
+		if flew and player.is_on_floor():
+			break
+	var on_ledge: bool = player.is_on_floor() and absf(player.global_position.y - (at.y + 6.0)) < 0.2 \
+		and player.global_position.z < at.z - 13.0 and player.global_position.z > at.z - 19.0
+	_check("zones: a pad aimed forward lands you on the ledge in front of it", fwd.throws == 1 and on_ledge, [fwd.throws, player.global_position - at])
+
+	# Checkpoints: walk in and that's where you come back (facing its way); falling below the
+	# fall line puts you there; a newer checkpoint takes over from the old one.
+	var cp = lvl.get_node("Checkpoint")
+	var cp2 = lvl.get_node("Checkpoint2")
+	_put(player, cp.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var took: bool = cp.taken_by.has(player) and player._spawn.origin.is_equal_approx(cp.spot().origin)
+	var line_set: bool = is_equal_approx(player.kill_plane_y, at.y - 12.0)
+	_put(player, at + Vector3(17, 0.5, 17))   # (over the hole)
+	var back := false
+	for i in 120:
+		await physics_frame
+		if player.global_position.distance_to(cp.spot().origin) < 0.5:
+			back = true
+			break
+	_put(player, cp2.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var facing: Vector3 = -player._spawn.basis.z
+	_check("zones: a checkpoint is where you come back; falling past the fall line puts you there; a newer one takes over (facing its way)",
+		took and line_set and back and cp2.taken_by.has(player) and not cp.taken_by.has(player) and facing.distance_to(Vector3.BACK) < 0.01,
+		[took, line_set, back, facing])
+
+	# An enemy below the fall line is gone.
+	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	lvl.add_child(dummy)
+	dummy.global_position = at + Vector3(0, -20, 0)
+	await _frames(3)
+	var fell_dead: bool = dummy.health.is_dead
+	dummy.queue_free()
+	_check("zones: an enemy that falls below the fall line dies", fell_dead)
+
+	# A music zone plays its own track and gives the place's back when you leave; a quiet zone
+	# takes the music down to nothing and back.
+	var mz = lvl.get_node("MusicZone")
+	var own_track := AudioStreamWAV.new()
+	mz.track = own_track
+	var place_track = music.track
+	_put(player, mz.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var playing_own: bool = music.track == own_track
+	_put(player, away)
+	await _frames(3)
+	var given_back: bool = music.track == place_track and music._zone_base == null
+	var qz = lvl.get_node("QuietZone")
+	_put(player, qz.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var quiet: bool = music._zone_want == 0.0 and music.track == place_track
+	_put(player, away)
+	await _frames(3)
+	_check("zones: a music zone plays its track, the place's comes back when you leave; a quiet zone silences it and lets it back",
+		playing_own and given_back and quiet and music._zone_want == 1.0, [playing_own, given_back, quiet, music._zone_want])
+
+	# A sky zone lays its sky over the place's while you're in it.
+	var sz = lvl.get_node("SkyZone")
+	sz.fade = 0.2
+	_put(player, sz.global_position + Vector3.UP * 0.1)
+	await _frames(3)
+	var sky_on: bool = skies.has_mood(sz.mood_name())
+	_put(player, away)
+	await _frames(3)
+	var fading: bool = skies._moods.filter(func(m: Dictionary) -> bool: return m["name"] == sz.mood_name()).all(func(m: Dictionary) -> bool: return float(m["time"]) < INF)   # (ending: a level with a world sky fades it out; this test level has none, so nothing ticks)
+	_check("zones: a sky zone shows its sky while you're in it, and lets it go when you leave", sky_on and fading and sz.sky != null,
+		[sky_on, fading])
+
+	# Lab > Jump pads can switch them off.
+	lab.set_value("Jump pads", "enabled", false)
+	_put(player, pad.global_position + Vector3.UP * 0.05)
+	await _frames(10)
+	var no_throw: bool = pad.throws == 1 and player.velocity.y < 1.0
+	lab.set_value("Jump pads", "enabled", null)
+	_check("zones: Lab > Jump pads switches them off (and its knobs say what they do)", no_throw and pad.enabled \
+		and lab.knob_doc("Jump pads", "power_scale") != "", [no_throw, pad.throws])
+
+	lvl.queue_free()
+	await _frames(2)
+	var line_back: bool = is_equal_approx(player.kill_plane_y, own_line)
+	player.set_respawn(home_spawn)
+	player.health = player.max_health
+	_put(player, home)
+	await _frames(2)
+	lab._bind_scene()
+	_check("zones: when the level is gone, your own fall line is back", line_back, player.kill_plane_y)

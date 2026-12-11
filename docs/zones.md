@@ -1,0 +1,73 @@
+# Zones: jump pads, checkpoints, the fall line, music and sky zones
+
+Things you place in a level that change what happens where you are. Event zones (they set off
+movers and hazards) are in docs/hazards.md; they're zones like these.
+
+## Box zones (LevelZone, scripts/levels/zones/level_zone.gd)
+
+Checkpoints, music zones, sky zones and event zones are boxes: `size` in the Inspector, origin
+at the middle of the bottom (like level pieces), turned with the node's rotation. In the editor
+each is a see-through box in its own colour (checkpoint green, music purple, sky orange, event
+blue); in the game they're invisible. A new kind of zone extends LevelZone and fills in
+_on_enter / _on_leave.
+
+## Jump pad (JumpPad, scenes/zones/jump_pad.tscn, jump_pad_forward.tscn)
+
+Land on it or walk over it and it throws you:
+
+- `power` up (m/s): about 16 = 5 m up, 24 = 12 m up.
+- `push` along its -Z, the arrow on the pad (0 = straight up). Straight up, you keep the
+  speed you came in with.
+- Tilt the pad to tilt the throw.
+- It gives your air jumps back, so you can steer at the top.
+
+In the editor it draws the path you'll fly, from the movement numbers in use (with the Lab's
+saved changes), so you can aim it at a ledge. The test checks the real flight matches the
+drawing.
+
+## Checkpoint (Checkpoint, scenes/zones/checkpoint.tscn)
+
+Walk in and this is where you come back from now on: after falling off the level, or dying.
+You face the way it faces (its -Z, the blue arrow in the editor). A ring on the floor shows it:
+dim until you take it, bright while it's yours. Taking another one moves your comeback there.
+
+## Fall line (FallLine, scenes/zones/fall_line.tscn)
+
+How far down you can fall in this level. Below its height you're out:
+
+- back at your last checkpoint (or the level's start), unhurt;
+- or, with `kills` on, a death.
+
+Without one, a level uses the player's own line (30 m below zero). Put one per level, just
+under the lowest place you can land. Enemies that fall below it die. In the editor it's a faint
+red sheet (`size` is only how big it's drawn: the line goes on forever). When the level is gone,
+your own line is back.
+
+## Music zone (MusicZone, scenes/zones/music_zone.tscn, quiet_zone.tscn)
+
+Its own music while you're in it:
+
+- `track`: another track (empty: the place's keeps playing);
+- `loudness`: 1 normal, 0.3 a murmur, 0 silent. A quiet zone is no track and loudness 0.
+
+Walk out and the place's music comes back. In zones inside zones, the one you walked into last
+plays. A fight's own music still plays over it (the zone's comes back after the fight). Only
+your own game's music changes.
+
+## Sky zone (SkyZone, scenes/zones/sky_zone.tscn)
+
+Its own sky while you're in it: `sky` is a sky look file (resources/skies/). It fades in over
+`fade` seconds as you walk in and back out when you leave. A cave can be pitch dark, a shrine
+can glow. In zones inside zones, the one you walked into last shows, and going from one to the
+next blends. Only your own sky changes.
+
+Test level: scenes/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section "zones").
+
+## In the Lab (Game tab)
+
+- **Jump pads**: on or off, throw strength times, give air jumps back or not.
+- **Checkpoints**: on or off (off: you always come back at the level's start).
+- **Music zones**: on or off.
+- **Sky zones**: on or off.
+
+Each zone's own numbers are in "Placed" (the Inspector), not the Lab.

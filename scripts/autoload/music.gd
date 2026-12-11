@@ -30,6 +30,9 @@ var _bound: Node          ## the player being followed (a new one = you appeared
 var _last_us := 0
 var player: AudioStreamPlayer
 var _calm: AudioStream     ## the place's track while a fight's own one plays (fight())
+var _zone_base: AudioStream   ## the place's own track while a music zone's plays (zone())
+var zone_level := 1.0          ## a music zone's loudness right now (1 normal .. 0 silent)
+var _zone_want := 1.0
 
 
 func _ready() -> void:
@@ -55,6 +58,7 @@ func step(dt: float) -> void:
 	var rate := 1.0 / maxf(fade_in if want > level else fade_out, 0.01)
 	level = move_toward(level, want, dt * rate)
 	hush = move_toward(hush, _hush_want, dt * 2.0)   # (half a second either way)
+	zone_level = move_toward(zone_level, _zone_want, dt)   # (a second either way)
 	if level <= 0.0:
 		if _restart:
 			_restart = false
@@ -72,7 +76,7 @@ func step(dt: float) -> void:
 func gain() -> float:
 	if not enabled or not Sfx.enabled:
 		return 0.0
-	return level * volume * lerpf(1.0, hushed_volume, hush)
+	return level * volume * lerpf(1.0, hushed_volume, hush) * zone_level
 
 
 ## Something else wants the room (an arcade machine you play): the music dips, and comes back
@@ -109,11 +113,41 @@ func fight_over() -> void:
 	want = 0.0
 
 
+## A music zone (docs/zones.md): its own track (null: the place's), and how loud (1 normal, 0
+## silent: a quiet zone, fight music too). zone(null) gives the place's track back. A fight's own
+## track still plays over the zone's (the zone's comes back after it).
+func zone(s: AudioStream, loud := 1.0) -> void:
+	_zone_want = clampf(loud, 0.0, 1.0)
+	if s != null:
+		if _zone_base == null:
+			_zone_base = _calm if _calm != null else track
+		_set_place_track(s)
+	elif _zone_base != null:
+		var back := _zone_base
+		_zone_base = null
+		_set_place_track(back)
+
+
+func _set_place_track(s: AudioStream) -> void:
+	if _calm != null:   # (a fight's music is playing: this is what comes back after it)
+		_calm = s
+		return
+	if track == s:
+		return
+	track = s
+	_restart = true
+	want = 0.0
+
+
 ## You're leaving (a scene change): fade out.
 func leave() -> void:
 	if _calm != null:   # (a fight's track doesn't follow you out)
 		track = _calm
 		_calm = null
+	if _zone_base != null:   # (nor a music zone's)
+		track = _zone_base
+		_zone_base = null
+	_zone_want = 1.0
 	_restart = false
 	_back = false
 	want = 0.0

@@ -613,6 +613,11 @@ func get_horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
 
+## Where a respawn (a fall, a death) puts you from now on: a checkpoint, a run's start.
+func set_respawn(where: Transform3D) -> void:
+	_spawn = where
+
+
 ## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
 ## Fell off the world: back to the start, or (fall_kills: a kit arena) a death like any
 ## other, so the fight sees it.

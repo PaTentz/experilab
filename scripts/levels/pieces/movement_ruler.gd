@@ -57,6 +57,16 @@ static func numbers(overrides: Dictionary) -> Dictionary:
 	return out
 
 
+## The movement numbers in use right now: defaults + the Lab's saved changes (res://lab/active.json).
+static func saved_numbers() -> Dictionary:
+	var ov := {}
+	if FileAccess.file_exists("res://lab/active.json"):
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://lab/active.json"))
+		if j is Dictionary:
+			ov = j
+	return numbers(ov)
+
+
 ## How far you get (metres), from numbers(): jump / double jump heights, the highest ledge you
 ## can climb onto, running jump distances (flat to flat), a wall-run's length, the hook's range.
 static func reach(n: Dictionary) -> Dictionary:
@@ -86,12 +96,7 @@ func _redraw() -> void:
 		_drawn.queue_free()
 	_drawn = Node3D.new()
 	add_child(_drawn, false, Node.INTERNAL_MODE_BACK)
-	var ov := {}
-	if FileAccess.file_exists("res://lab/active.json"):
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://lab/active.json"))
-		if j is Dictionary:
-			ov = j
-	var r := reach(numbers(ov))
+	var r := reach(saved_numbers())
 	_ring(r["jump_distance"], Color(0.4, 0.9, 1.0), "running jump %.1f m" % r["jump_distance"], 0)
 	_ring(r["double_jump_distance"], Color(0.5, 1.0, 0.5), "double jump %.1f m" % r["double_jump_distance"], 1)
 	_ring(r["dash_jump_distance"], Color(1.0, 0.8, 0.3), "+ dashes %.1f m" % r["dash_jump_distance"], 2)

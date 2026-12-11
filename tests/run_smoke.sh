@@ -4,8 +4,8 @@
 #        bash tests/run_smoke.sh --only=argosy,shrike   just those sections (setup always runs)
 #        bash tests/run_smoke.sh --times               how long each section took, slowest first
 #        bash tests/run_smoke.sh --serial              everything in one process (slower; the old way)
-# A full run is split over 3 Godot processes running at once (each does the setup first):
-# the two lists below hold the slow sections, the third process runs everything else, so a
+# A full run is split over 4 Godot processes running at once (each does the setup first):
+# the three lists below hold the slow sections, the fourth process runs everything else, so a
 # new section always runs somewhere. Rebalance with --times when one process gets much slower.
 GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
@@ -13,6 +13,7 @@ SLOW=40      # seconds (75 with --serial): past this the run still passes but sa
 LIMIT=120    # seconds: past this it's stuck, not slow
 SHARD_A="park,argosy,sword,duelist,consultant,kitmode"
 SHARD_B="vertigo,bosslook,bossfriend,movetrace,foetrials"
+SHARD_C="kit,killmoment,murmur"
 
 serial=0
 args=()
@@ -46,9 +47,10 @@ if [ $serial -eq 1 ]; then
 else
 	smoke "$tmp/1" --only=$SHARD_A "${args[@]}" &
 	smoke "$tmp/2" --only=$SHARD_B --quiet-setup "${args[@]}" &
-	smoke "$tmp/3" --skip=$SHARD_A,$SHARD_B --quiet-setup "${args[@]}" &
+	smoke "$tmp/3" --only=$SHARD_C --quiet-setup "${args[@]}" &
+	smoke "$tmp/4" --skip=$SHARD_A,$SHARD_B,$SHARD_C --quiet-setup "${args[@]}" &
 	wait
-	parts=("$tmp/1" "$tmp/2" "$tmp/3")
+	parts=("$tmp/1" "$tmp/2" "$tmp/3" "$tmp/4")
 fi
 took=$((SECONDS - start))
 

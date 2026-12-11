@@ -331,6 +331,10 @@ func _bind_scene() -> void:
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
 	_add_section("Hazards", get_tree().get_nodes_in_group("hazards"))
 	_add_section("Movers", get_tree().get_nodes_in_group("movers"))
+	_add_section("Jump pads", get_tree().get_nodes_in_group("jump_pads"))
+	_add_section("Checkpoints", get_tree().get_nodes_in_group("checkpoints"))
+	_add_section("Music zones", get_tree().get_nodes_in_group("music_zones"))
+	_add_section("Sky zones", get_tree().get_nodes_in_group("sky_zones"))
 	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
 	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
 	_add_section("Talking", [Talk], "Game")
@@ -1287,7 +1291,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Movers": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Fight UI": "HUD"}
+const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Fight UI": "HUD"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

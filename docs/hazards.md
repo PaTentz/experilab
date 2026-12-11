@@ -85,8 +85,8 @@ slams and thrown blasts set them off too.
 
 ## Event zones (EventZone, scripts/levels/hazards/event_zone.gd)
 
-A box (`size`, origin at the middle of its bottom) that fires its `event` word when you walk
-in: `once`, or every time you come back. Inside a fight arena it fires the arena's event (its
+A box zone (docs/zones.md: `size`, origin at the middle of its bottom) that fires its `event`
+word when you walk in: `once`, or every time you come back. Inside a fight arena it fires the arena's event (its
 Events animation plays, and movers and hazards hear it). Anywhere else it goes to LevelEvents.
 
 ## Level events (LevelEvents, scripts/levels/hazards/level_events.gd)
