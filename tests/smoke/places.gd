@@ -1685,3 +1685,55 @@ func _level_part_checks() -> void:
 	lvl.queue_free()
 	await _frames(3)
 	lab._bind_scene()
+
+
+# Level pieces (docs/level_pieces.md): a level made only of pieces placed in the editor
+# (scenes/levels/piece_test.tscn). In a Greybox level they become its geometry: solid where
+# they should be, open where their holes are, merged looks, enemy paths baked from them.
+func _piece_checks() -> void:
+	var lvl = load("res://scenes/levels/piece_test.tscn").instantiate()
+	var at := Vector3(0, 300, 0)   # (out of the way of the scene's own level)
+	lvl.position = at
+	root.add_child(lvl)
+	await _frames(3)
+	var space: PhysicsDirectSpaceState3D = lvl.get_world_3d().direct_space_state
+	var down := func(x: float, z: float) -> float:   # height of what's under (x, z), level space; -99 = nothing
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(x, 20, z), at + Vector3(x, -20, z), 1))
+		return (hit["position"].y - at.y) if not hit.is_empty() else -99.0
+	var across := func(a: Vector3, b: Vector3) -> bool:   # something solid between a and b
+		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + a, at + b, 1)).is_empty()
+	var left: int = lvl.find_children("*", "Piece", true, false).filter(func(p: Node) -> bool: return not p.is_queued_for_deletion()).size()
+	var taken: bool = lvl.pieces_taken == 7 and left == 0
+	var floor_ok: bool = absf(down.call(0.0, 15.0)) < 0.01 and down.call(10.0, 10.0) == -99.0   # the floor; its hole
+	var wall_ok: bool = not across.call(Vector3(0, 1, -5), Vector3(0, 1, -15)) and across.call(Vector3(5, 1, -5), Vector3(5, 1, -15)) \
+		and across.call(Vector3(0, 4, -5), Vector3(0, 4, -15))   # the door goes through, the wall and above the door don't
+	var ramp_ok: bool = absf(down.call(-12.0, 2.0) - 1.5) < 0.05   # half way up a 3 m ramp
+	var stairs_ok: bool = absf(down.call(12.0, 3.5) - 1.5) < 0.01   # the third of six steps (0.5 m each)
+	var turned_ok: bool = absf(down.call(6.0, -4.0) - 1.0) < 0.01 and absf(down.call(6.0 + 2.0, -4.0 - 2.0) - 1.0) < 0.01   # turned 45 degrees
+	var post_ok: bool = absf(down.call(0.0, 0.0) - 8.0) < 0.01
+	var w: Node = lvl.get_node("Geometry")
+	var meshes: int = w.find_children("*", "MeshInstance3D", false, false).size()
+	var hook_drawn: bool = w.find_children("*", "MeshInstance3D", false, false).any(func(m: MeshInstance3D) -> bool: return m.material_override == load("res://assets/materials/hook.tres"))
+	var merged: bool = meshes > 0 and meshes < lvl.parts.size() and hook_drawn and lvl.parts.size() >= 10   # (a mesh per surface per 48 m patch, not one per box)
+	var nav: bool = await _until(func(): return lvl.nav_ready, 600) and lvl.nav_region.navigation_mesh.get_polygon_count() > 0
+	_check("level pieces: a level of pieces (floor with a hole, wall with a door, ramp, stairs, a turned box, a hook post) is solid where it should be and open where it shouldn't; merged looks (fewer meshes than boxes); enemy paths baked; the piece nodes are gone",
+		taken and floor_ok and wall_ok and ramp_ok and stairs_ok and turned_ok and post_ok and merged and nav,
+		[taken, lvl.pieces_taken, left, floor_ok, wall_ok, ramp_ok, stairs_ok, turned_ok, post_ok, meshes, hook_drawn, nav])
+	lvl.queue_free()
+	# A piece outside a level (an arena) builds its own solid body; the editor's drawing of a
+	# piece has one box per box.
+	var box = load("res://scripts/levels/pieces/box_piece.gd").new()   # (by path: pieces lean on the autoloads)
+	box.size = Vector3(2, 2, 2)
+	box.position = Vector3(0, 320, 0)
+	root.add_child(box)
+	await _frames(2)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 330, 0), Vector3(0, 310, 0), 1))
+	var own: bool = not hit.is_empty() and absf(hit["position"].y - 322.0) < 0.01
+	var wall = load("res://scripts/levels/pieces/wall_piece.gd").new()
+	wall.openings = Array([Rect2(-1, 0, 2, 2)], TYPE_RECT2, "", null)
+	root.add_child(wall)
+	wall._redraw()
+	var drawn: bool = wall._preview.get_child_count() == wall.boxes().size() and wall.boxes().size() == 3
+	box.queue_free()
+	wall.queue_free()
+	_check("level pieces: one outside a level is solid by itself; the editor draws each of its boxes", own and drawn, [own, drawn])

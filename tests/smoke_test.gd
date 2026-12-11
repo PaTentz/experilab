@@ -855,6 +855,9 @@ func _initialize() -> void:
 	if _want("parts"):
 		await _level_part_checks()
 		_lap("parts")
+	if _want("pieces"):
+		await _piece_checks()
+		_lap("pieces")
 	if _want("flicker"):
 		await _flicker_checks()
 		_lap("flicker")

@@ -1,0 +1,51 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/slab.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/wall.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/ramp.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/stairs.tscn" id="6"]
+[ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="8"]
+
+[node name="PieceTest" type="Node3D"]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 12)
+wants_nav = true
+
+[node name="Floor" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+size = Vector3(40, 1, 40)
+holes = Array[Rect2]([Rect2(8, 8, 4, 4)])
+
+[node name="Wall" parent="." instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10)
+length = 20.0
+height = 5.0
+openings = Array[Rect2]([Rect2(-1.5, 0, 3, 3)])
+
+[node name="Ramp" parent="." instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 6)
+rise = 3.0
+run = 8.0
+
+[node name="Stairs" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 6)
+height = 3.0
+depth = 6.0
+steps = 6
+
+[node name="Platform" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2, -2)
+size = Vector3(4, 1, 4)
+surface = ExtResource("8")
+
+[node name="Post" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+size = Vector3(1, 8, 1)
+surface = ExtResource("7")
+
+[node name="Turned" parent="." instance=ExtResource("3")]
+transform = Transform3D(0.7071068, 0, 0.7071068, 0, 1, 0, -0.7071068, 0, 0.7071068, 6, 0, -4)
+size = Vector3(6, 1, 1)

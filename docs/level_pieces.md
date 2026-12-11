@@ -1,0 +1,37 @@
+# Level pieces: building levels in the editor
+
+Systems plan #6 part two (2026-12-11). Levels are built from pieces you place, size and turn in
+the editor, instead of code. (Parts that *do* something, like doors, enemy spots, NPCs and the
+arcade, are in docs/level_parts.md.)
+
+## The pieces (scenes/pieces/, or Add Node by class)
+
+| Piece | What | Numbers |
+|---|---|---|
+| Box (BoxPiece) | a block, platform, pillar, post, beam (turn it) | size |
+| Slab (SlabPiece) | a floor or roof with holes | size, holes (x/z rectangles from its middle) |
+| Wall (WallPiece) | a wall with openings | length, height, thickness, openings (x from its middle, y up) |
+| Ramp (RampPiece) | a slope toward -z | width, rise, run, thickness |
+| Stairs (StairsPiece) | steps toward -z | width, height, depth, steps |
+
+- **Origin:** the middle of its bottom (a ramp: its low end), so it sits on what you snap it to.
+- **Sizes** step by 0.5 m in the Inspector (typed numbers can be anything). Turn pieces with
+  the node's rotation; don't scale them (set the size instead).
+- **Live:** the editor redraws a piece as you change its numbers.
+
+## Surfaces (resources/surfaces/)
+
+What a piece is made of: one file per kind (floor, wall, ramp, platform, block, hook). Change
+the file and every piece with it changes. Only the look for now; what a surface allows (hook,
+wall-run...) can go in the same file later.
+
+## In the game
+
+A level is a scene whose root is a Greybox (scripts/levels/greybox.gd: spawn, spawn_yaw,
+wants_nav, shadow_distance are on the scene). Its pieces become its geometry at the start:
+one solid body (layer 1: you stand on it, the hook catches it), the looks merged into a mesh
+per surface per 48 m patch (as fast as the code-built levels), the enemy paths baked from it
+when wants_nav is on. The piece nodes are gone after. A piece outside a Greybox (an arena)
+builds its own solid body.
+
+Example: scenes/levels/piece_test.tscn (tested: tests/smoke/places.gd, section "pieces").

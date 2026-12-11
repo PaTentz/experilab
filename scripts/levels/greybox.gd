@@ -12,18 +12,19 @@ const WALL := preload("res://assets/materials/grid_wall.tres")
 const RAMP := preload("res://assets/materials/grid_ramp.tres")
 const PLATFORM := preload("res://assets/materials/grid_platform.tres")
 const BLOCK := preload("res://assets/materials/grid_block.tres")
+const HOOK := preload("res://assets/materials/hook.tres")   ## hook posts, beams, anchors (purple)
 
-var spawn := Vector3(0, 0.1, 34)
-var spawn_yaw := 0.0
+@export var spawn := Vector3(0, 0.1, 34)   ## where you appear
+@export var spawn_yaw := 0.0                ## which way you face there (radians)
 ## Shadows reach this far in this level (0 = the scene's default). Big levels need more.
-var shadow_distance := 0.0
+@export var shadow_distance := 0.0
 var hook_mat: StandardMaterial3D
 var lava_pools: Array[LavaPool] = []   ## the level's lava fields (see lava())
 var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + debug)
 
-## Levels whose walkers use pathfinding set this in _build(): the navmesh is baked from
-## the geometry right after, on a thread (walkers go straight until it's ready).
-var wants_nav := false
+## Levels whose walkers use pathfinding set this (in _build(), or on the scene): the navmesh
+## is baked from the geometry right after, on a thread (walkers go straight until it's ready).
+@export var wants_nav := false
 var nav_region: NavigationRegion3D
 var nav_ready := false
 var nav_bake_ms := 0.0             ## how long the last bake took (start to ready)
@@ -37,12 +38,9 @@ func _ready() -> void:
 	_world = StaticBody3D.new()
 	_world.name = "Geometry"
 	add_child(_world)
-	hook_mat = StandardMaterial3D.new()
-	hook_mat.albedo_color = Color(0.72, 0.42, 1.0)
-	hook_mat.emission_enabled = true
-	hook_mat.emission = Color(0.55, 0.3, 1.0)
-	hook_mat.emission_energy_multiplier = 0.35
+	hook_mat = HOOK
 	_build()
+	_take_pieces()
 	if wants_nav:
 		_bake_nav()
 
@@ -90,6 +88,30 @@ func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	if _pending.is_empty():
 		_merge_meshes.call_deferred()
 	_pending.append(parts.size() - 1)
+
+
+# ---------------------------------------------------------------- pieces
+
+## The level's placed pieces (Piece: boxes, slabs, walls, ramps, stairs from the editor)
+## become its geometry like the boxes its code builds: solid, merged, in the enemy paths. The
+## piece nodes are gone after (their boxes live on in the level).
+func _take_pieces() -> void:
+	var inv := global_transform.affine_inverse()
+	for p: Piece in find_children("*", "Piece", true, false):
+		if p.is_ancestor_of(_world) or _world.is_ancestor_of(p):
+			continue
+		var rel: Transform3D = inv * p.global_transform
+		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):
+			push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % p.get_path())
+			rel.basis = rel.basis.orthonormalized()
+		var mat := p.material()
+		for b: Array in p.boxes():
+			_box(rel * (b[0] as Transform3D), b[1], mat)
+		pieces_taken += 1
+		p.queue_free()
+
+
+var pieces_taken := 0   ## how many placed pieces this level took in (tests)
 
 
 # ---------------------------------------------------------------- merged meshes
