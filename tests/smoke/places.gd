@@ -1737,3 +1737,36 @@ func _piece_checks() -> void:
 	box.queue_free()
 	wall.queue_free()
 	_check("level pieces: one outside a level is solid by itself; the editor draws each of its boxes", own and drawn, [own, drawn])
+	# The movement ruler: its reach comes from the movement numbers in use, and matches a real
+	# jump; the Lab's changes count (a higher jump = a higher mark); gone in the game.
+	var R = load("res://scripts/levels/pieces/movement_ruler.gd")
+	var r: Dictionary = R.reach(R.numbers({}))
+	var player = get_first_node_in_group("player")
+	_put(player, Vector3(0, 1, 34))
+	await _frames(35)
+	var y0: float = player.global_position.y
+	Input.action_press("jump")
+	var peak := y0
+	for i in 60:
+		await physics_frame
+		peak = maxf(peak, player.global_position.y)
+	Input.action_release("jump")
+	await _frames(30)
+	var real_jump := peak - y0
+	var matches: bool = absf(real_jump - r["jump_height"]) < 0.12
+	var higher: Dictionary = R.reach(R.numbers({"Player": {"jump_velocity": 11.0}}))
+	var follows: bool = higher["jump_height"] > r["jump_height"] + 0.5 and higher["jump_distance"] > r["jump_distance"]
+	var sane: bool = r["double_jump_height"] > r["jump_height"] and r["ledge_height"] > r["double_jump_height"] \
+		and r["dash_jump_distance"] >= r["double_jump_distance"] and r["double_jump_distance"] > r["jump_distance"] and is_equal_approx(r["hook_range"], player.grapple.grapple_range)
+	var ruler = R.new()
+	root.add_child(ruler)
+	await _frames(2)
+	var gone: bool = not is_instance_valid(ruler) or ruler.is_queued_for_deletion()
+	var shown = R.new()
+	shown.show_in_game = true
+	root.add_child(shown)
+	await _frames(1)
+	var draws: bool = shown._drawn != null and shown._drawn.get_child_count() >= 10
+	shown.queue_free()
+	_check("movement ruler: its jump height matches a real jump; jump, double jump, highest ledge, distances and hook range make sense; Lab changes count; gone in the game unless asked",
+		matches and follows and sane and gone and draws, [real_jump, r["jump_height"], follows, sane, gone, draws, r])

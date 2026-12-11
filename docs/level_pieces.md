@@ -35,3 +35,14 @@ when wants_nav is on. The piece nodes are gone after. A piece outside a Greybox 
 builds its own solid body.
 
 Example: scenes/levels/piece_test.tscn (tested: tests/smoke/places.gd, section "pieces").
+
+## The movement ruler (MovementRuler)
+
+Drop one into a level (Add Node > MovementRuler) and move it to a gap or a ledge. It draws,
+from where it stands, how far you get with the movement numbers in use: the scripts' defaults
+with the Lab's saved changes on top (res://lab/active.json; it re-reads it every second, so a
+Lab change shows at once):
+- rings on the floor: a running jump, a double jump, a double jump with your dashes (flat to
+  flat, about), a wall-run's length, the hook's range;
+- marks going up: a jump, a double jump, the highest ledge you can still climb onto.
+Editor only; `show_in_game` keeps it while playing. Tested against a real jump.
