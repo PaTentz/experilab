@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/consultant.gd" id="1_npc"]
+[ext_resource type="Script" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.55, 0.6, 0.7, 1)
+
+[sub_resource type="CapsuleMesh" id="body"]
+radius = 0.35
+height = 1.8
+
+[node name="Consultant" type="StaticBody3D"]
+script = ExtResource("1_npc")
+
+[node name="EditorOnly" type="Node3D" parent="."]
+script = ExtResource("2_eo")
+
+[node name="Body" type="MeshInstance3D" parent="EditorOnly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("body")
+surface_material_override/0 = SubResource("skin")

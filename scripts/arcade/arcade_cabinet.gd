@@ -25,9 +25,11 @@ const CANVAS := Vector2i(1280, 720)   ## the size every cabinet game is drawn fo
 @export_range(0.05, 1.5, 0.05) var zoom_time := 0.35  ## seconds the screen takes to grow and fill yours (and to shrink back)
 @export var quiet_radius := 25.0           ## no enemy appears within this many metres of the machine
 
-var game_path := ""                  ## the game's scene
-var title := ""                      ## its name on the marquee and in the prompt ("three lemons")
-var neon := Color(1.0, 0.85, 0.2)    ## the marquee's colour
+@export_group("Placed")   # (its own game: set per cabinet in the editor, not in the Lab)
+@export_file("*.tscn") var game_path := ""   ## the game's scene (it plays on the screen)
+@export var title := ""                      ## its name on the marquee and in the prompt ("three lemons")
+@export var neon := Color(1.0, 0.85, 0.2)    ## the marquee's colour
+@export_group("")
 
 var playing := false                 ## you're at it (from the press to the end of the shrink back)
 var game: Node                       ## the game on the screen (idle: one that only looks)

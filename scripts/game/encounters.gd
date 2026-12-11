@@ -50,6 +50,7 @@ var points: Array[Dictionary] = []
 var fixed: Array[Dictionary] = []    ## set pieces from the level: {kind, pos} (and "range": how far a turret shoots / how near you must be for an enemy to notice you)
 var fixed_out: Array[Node3D] = []    ## the set pieces standing now
 var _fixed_placed := false
+var _spots_taken := false   ## the level's EnemySpots are read (once)
 ## One unspawned stand-in per kind (group -> node): the Lab tunes these, and every enemy
 ## sent copies its numbers from its kind's stand-in.
 var templates := {}
@@ -64,12 +65,29 @@ var _knob_names := {}   ## stand-in -> its knob names (read once: the list never
 
 func _ready() -> void:
 	add_to_group("encounters")
+	_take_spots.call_deferred()   # (the level's parts are all in by then; set pieces go out on the first physics frame)
 	for d in Foes.all():   # every kind's stand-in (and its group's, the hunter pack's)
 		var t := d.make()
 		templates[d.id + "s"] = t
 		var g := d.make_group()
 		if g != null:
 			templates[str(g.get("kind")) + "s"] = g
+
+
+## Every enemy spot placed in the level (EnemySpot, a level part): spots join `points`, set
+## pieces join `fixed`, next to the ones the level's code gives.
+func _take_spots() -> void:
+	if _spots_taken:
+		return
+	_spots_taken = true
+	for s: Node in get_tree().get_nodes_in_group("enemy_spots"):
+		var es := s as EnemySpot
+		if es == null or not es.is_inside_tree():
+			continue
+		if es.kind != "":
+			fixed.append(es.as_set_piece())
+		else:
+			points.append(es.as_point())
 
 
 func _exit_tree() -> void:
@@ -79,6 +97,7 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_take_spots()   # (before anything goes out, even on a physics frame ahead of the deferred call)
 	if not is_instance_valid(_player):
 		_player = Players.local()
 		if _player == null:

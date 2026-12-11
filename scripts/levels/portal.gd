@@ -10,6 +10,10 @@ extends Area3D
 
 signal entered_door(target_mode: int)
 
+## A boss door: that mode's key ("pique", "dummy"). Its target, colour, sign, gate, sky window,
+## beam and "beaten" look all come from the mode's ModeInfo (the exports below are then set
+## from it). Empty = a plain door, set by the exports. (A level part: scenes/parts/boss_door.tscn.)
+@export var mode_key := ""
 @export var target_mode := 0        ## which fight this door leads to
 @export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
 @export var title := ""             ## the small text over the door
@@ -38,6 +42,8 @@ const BEAM_H := 70.0   ## the beam rises this high above the door (higher than a
 
 
 func _ready() -> void:
+	if mode_key != "":
+		_take_mode()
 	if sealed:
 		add_to_group("reserved_doors")
 		_build_visual()
@@ -55,6 +61,25 @@ func _ready() -> void:
 	add_child(cs)
 	body_entered.connect(_on_body)
 	_build_visual()
+
+
+## A boss door: everything from its mode (an unknown key: a sealed frame, and a warning).
+func _take_mode() -> void:
+	var m := Modes.get_mode(Modes.id_for_key(mode_key))
+	if m == null or not m.is_boss():
+		push_warning("Portal %s: no boss mode \"%s\": sealed" % [name, mode_key])
+		sealed = true
+		color = Color(0.5, 0.5, 0.6)
+		return
+	target_mode = m.id
+	if title == "":
+		title = m.key
+	color = m.door_color
+	gated = m.door_gate
+	add_to_group("quiet_zones")   # nothing is sent in right by a door (quiet_radius)
+	beacon = true   # a beam of light above it: findable from anywhere
+	world = m.sky   # (a window into its world: that sky, through the door)
+	cleared = Progress.has_beaten(m.boss)
 
 
 func _build_visual() -> void:

@@ -24,6 +24,9 @@ const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
 const NavPathScript := preload("res://scripts/game/nav_path.gd")
 const ModesScript := preload("res://scripts/game/modes.gd")
 const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
+## An export group with this name holds one placed piece's own settings (a cabinet's game and
+## colour, a door's mode): set in the editor per piece, never a Lab knob (one knob would set every piece).
+const PLACED_GROUP := "Placed"
 
 @export_group("Game")
 @export var play_mode := 0:   ## what you play: a boss, VERTIGO or the practice arena (changing it restarts)
@@ -381,9 +384,11 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 	var cur: Array = []
 	var blocks: Array = [cur]
 	var script_blocks: Array = []
+	var placed := false   # inside a "Placed" group: that one piece's own settings, not tuning
 	for info: Dictionary in (objs[0] as Object).get_property_list():
 		var usage: int = info["usage"]
 		if usage & PROPERTY_USAGE_CATEGORY:   # a class/script boundary ends any engine group (e.g. "Editor Description")
+			placed = false
 			cur = [{"name": "", "usage": PROPERTY_USAGE_CATEGORY}]
 			if String(info.get("hint_string", "")).ends_with(".gd"):
 				script_blocks.push_front(cur)
@@ -391,7 +396,11 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 				blocks.append(cur)
 			continue
 		if usage & PROPERTY_USAGE_GROUP:
-			cur.append(info)
+			placed = info["name"] == PLACED_GROUP
+			if not placed:
+				cur.append(info)
+		elif placed:
+			continue
 		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]):
 			cur.append(info)
 	var props: Array[Dictionary] = []

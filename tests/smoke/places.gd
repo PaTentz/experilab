@@ -1582,3 +1582,85 @@ func _hud_panel_checks() -> void:
 		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and clock_waits and always_setting == 1.0 and always_lab == 1.0
 		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok and clear,
 		[faded, back, mid, noted, clock_waits, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])
+
+
+## Systems plan #6 part one: level parts placed like in the editor (scenes/parts). A small level
+## built from them: a boss door takes everything from its mode (an unknown key: sealed), enemy
+## spots join the level's Encounters (a spot, a set piece that waits there), the cabinet's game
+## is its own (and not a Lab knob), the Consultant stands where placed; no part keeps its
+## editor-only look in the game.
+func _level_part_checks() -> void:
+	var lab = root.get_node("Lab")
+	var lvl := Node3D.new()
+	lvl.name = "PartsTest"
+	var far := Vector3(0, 0, -400)   # (out of the way of the box)
+	var door = load("res://scenes/parts/boss_door.tscn").instantiate()
+	door.mode_key = "pique"
+	door.position = far
+	var bad_door = load("res://scenes/parts/boss_door.tscn").instantiate()
+	bad_door.name = "BadDoor"
+	bad_door.mode_key = "no_such_boss"
+	bad_door.position = far + Vector3(6, 0, 0)
+	var holder := Node3D.new()   # (a part placed deeper in the scene still counts)
+	holder.position = far
+	var spot = load("res://scenes/parts/enemy_spot.tscn").instantiate()
+	spot.slot = "roof"
+	spot.district = "alley"
+	spot.position = Vector3(10, 0, 0)
+	var piece = load("res://scenes/parts/enemy_spot.tscn").instantiate()
+	piece.name = "SetPiece"
+	piece.kind = "charger"
+	piece.notice_range = 12.0
+	piece.position = Vector3(-10, 0, 0)
+	holder.add_child(spot)
+	holder.add_child(piece)
+	var cab = load("res://scenes/parts/arcade_cabinet.tscn").instantiate()
+	cab.position = far + Vector3(0, 0, 8)
+	var npc = load("res://scenes/parts/consultant.tscn").instantiate()
+	npc.name = "PartsConsultant"
+	npc.position = far + Vector3(4, 0, 8)
+	for n: Node in [door, bad_door, holder, cab, npc]:
+		lvl.add_child(n)
+	var enc = load("res://scripts/game/encounters.gd").new()
+	enc.max_active = 0   # (only the set piece: nothing sent in)
+	lvl.add_child(enc)
+	current_scene.add_child(lvl)
+	await _frames(6)
+	lab._bind_scene()   # (as a scene load does: the cabinet's section)
+	var pique: ModeInfo = Modes.get_mode(Modes.id_for_key("pique"))
+	var door_ok: bool = door.target_mode == pique.id and door.color == pique.door_color and door.gated == pique.door_gate \
+		and door.title == "pique" and door.world == pique.sky and door.is_in_group("quiet_zones") and door.is_in_group("portals") and not door.sealed
+	var bad_ok: bool = bad_door.sealed and not bad_door.is_in_group("portals")
+	var pt := {}
+	for p: Dictionary in enc.points:
+		if (p["pos"] as Vector3).distance_to(far + Vector3(10, 0, 0)) < 0.01:
+			pt = p
+	var spot_ok: bool = pt.get("slot", "") == "roof" and pt.get("district", "") == "alley"
+	var fx := {}
+	for f: Dictionary in enc.fixed:
+		if (f["pos"] as Vector3).distance_to(far + Vector3(-10, 0, 0)) < 0.01:
+			fx = f
+	var placed_ok := false
+	for e in enc.fixed_out:
+		if is_instance_valid(e) and e.global_position.distance_to(far + Vector3(-10, 0, 0)) < 3.0:
+			placed_ok = true
+	var piece_ok: bool = fx.get("kind", "") == "charger" and is_equal_approx(float(fx.get("range", 0.0)), 12.0) and placed_ok
+	var cab_ok: bool = cab.game_path == "res://prototypes/three_lemons/three_lemons.tscn" and cab.title == "three lemons" \
+		and cab.is_in_group("arcade_cabinets") and lab._prop_info("Arcade", "neon").is_empty() and lab._prop_info("Arcade", "game_path").is_empty() \
+		and not lab._prop_info("Arcade", "live_distance").is_empty()
+	var npc_ok: bool = npc.is_in_group("npcs") and npc.global_position.distance_to(far + Vector3(4, 0, 8)) < 0.01
+	var editor_looks := 0
+	for n: Node in [door, bad_door, spot, piece, cab, npc]:
+		if n.get_node_or_null("EditorOnly") != null:
+			editor_looks += 1
+	_check("level parts: a boss door takes its mode (pique: target, colour, gate, sky, quiet zone; an unknown key is sealed); enemy spots join Encounters (a roof spot in the alley; a charger set piece that waits there, notices at 12 m)",
+		door_ok and bad_ok and spot_ok and piece_ok, [door_ok, bad_ok, pt, fx, placed_ok])
+	_check("level parts: the cabinet plays its own game (its game and colour aren't Lab knobs, its tuning is); the Consultant stands where placed; no editor-only look in the game",
+		cab_ok and npc_ok and editor_looks == 0, [cab_ok, npc_ok, editor_looks])
+	for i in 300:   # (its game loads on a thread: let it finish before the piece goes)
+		if ResourceLoader.load_threaded_get_status(cab.game_path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			break
+		await _frames(1)
+	lvl.queue_free()
+	await _frames(3)
+	lab._bind_scene()

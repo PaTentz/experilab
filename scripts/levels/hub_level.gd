@@ -31,15 +31,8 @@ func _place_doors() -> void:
 			var s: Array = spots[m.key]
 			var d := Portal.new()
 			d.name = "Door" + m.title.capitalize()
-			d.target_mode = m.id
-			d.title = m.key
-			d.color = m.door_color
+			d.mode_key = m.key   # (its look, gate and target: from the mode, as a door placed in the editor)
 			d.exit_distance = float(s[2]) if s.size() > 2 else 3.0
-			d.gated = m.door_gate
-			d.add_to_group("quiet_zones")   # nothing is sent in right by a door (Portal.quiet_radius)
-			d.beacon = true   # a beam of light above it: findable from anywhere
-			d.world = m.sky   # (a window into its world: that sky, through the door)
-			d.cleared = Progress.has_beaten(m.boss)
 			add_child(d)
 			d.position = s[0]
 			d.rotation.y = s[1]

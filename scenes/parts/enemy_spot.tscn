@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/enemy_spot.gd" id="1_spot"]
+[ext_resource type="Script" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+
+[sub_resource type="StandardMaterial3D" id="red"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.25, 0.3, 0.6)
+
+[sub_resource type="CylinderMesh" id="marker"]
+top_radius = 0.0
+bottom_radius = 0.5
+height = 1.8
+
+[node name="EnemySpot" type="Marker3D"]
+script = ExtResource("1_spot")
+
+[node name="EditorOnly" type="Node3D" parent="."]
+script = ExtResource("2_eo")
+
+[node name="Marker" type="MeshInstance3D" parent="EditorOnly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("marker")
+surface_material_override/0 = SubResource("red")

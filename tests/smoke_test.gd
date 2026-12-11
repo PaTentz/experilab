@@ -852,6 +852,9 @@ func _initialize() -> void:
 	if _want("arena"):
 		await _arena_checks()
 		_lap("arena")
+	if _want("parts"):
+		await _level_part_checks()
+		_lap("parts")
 	if _want("flicker"):
 		await _flicker_checks()
 		_lap("flicker")

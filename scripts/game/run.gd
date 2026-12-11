@@ -344,7 +344,7 @@ func _build_level(level_name: String, path: String) -> void:
 		p.velocity = Vector3.ZERO
 		p.reset_physics_interpolation()
 		p._spawn = p.global_transform
-		var back := level.find_child(Progress.return_to, false, false) as Portal if Progress.return_to != "" and mode == Progress.trip_from else null
+		var back := level.find_child(Progress.return_to, true, false) as Portal if Progress.return_to != "" and mode == Progress.trip_from else null
 		if back != null:   # back from a boss door: out of that door
 			p.global_position = back.exit_point()
 			p.rotation.y = back.exit_yaw()
