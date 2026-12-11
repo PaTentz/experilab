@@ -1040,7 +1040,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	var low := frac <= low_health_at
 	var side := ring_alphas()
 	var a := side.x
-	var r := ring_radius
+	var r := ring_r()
 	var span := 1.3   # radians each side covers
 	var start := PI + span * 0.5   # lower left, filling upward
 	if a > 0.0:
@@ -1059,6 +1059,15 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 		draw_circle(p, 3.0, Color(UiStyle.MOVE, (0.95 if fill >= 1.0 else 0.15 + 0.4 * fill) * da))
 
 
+
+
+## The crosshair ring's radius: ring_radius, pushed out past the weapon's spread circle when
+## that grows big (the sniper from the hip), so the two never sit on each other.
+func ring_r() -> float:
+	var r := ring_radius
+	if crosshair and crosshair_style() in [1, 2]:
+		r = maxf(r, spread_radius() + (19.0 if crosshair_style() == 1 else 12.0))   # (the circle's ticks reach 7 px out)
+	return r
 
 ## How visible each side of the crosshair ring is now: x = health (left), y = dash (right).
 ## Each fades on its own after its own change; low health keeps the health side.
@@ -1090,7 +1099,7 @@ func _draw_low_ammo(c: Vector2) -> void:
 		return
 	var col := UiStyle.DANGER if gun.ammo <= maxi(gun.stats.magazine_size / 10, 1) else UiStyle.USE
 	var t := "%d" % gun.ammo if gun.ammo > 0 else "reload"
-	UiStyle.hud_text(self, c + Vector2(ring_radius * 0.55, ring_radius * 0.95), t, UiStyle.HUD_SMALL, col, get_theme_default_font())
+	UiStyle.hud_text(self, c + Vector2(ring_r() * 0.55, ring_r() * 0.95), t, UiStyle.HUD_SMALL, col, get_theme_default_font())
 
 
 ## Low health: the screen's edges darken a little, slowly breathing (not a red screen).

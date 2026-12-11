@@ -1538,6 +1538,20 @@ func _hud_panel_checks() -> void:
 	var low_keeps: Vector2 = hud.ring_alphas()
 	player.health = player.max_health
 	var sides_ok: bool = dash_only == Vector2(0, 1) and health_only == Vector2(1, 0) and low_keeps.x > 0.5 and low_keeps.y == 0.0
+	# The ring stays outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
+	var clear := true
+	var radii := []
+	var held_was: int = player.gun.weapon
+	for w in player.gun.loadout():
+		player.gun.switch_to(w)
+		await _frames(40)
+		var st: int = hud.crosshair_style()
+		var sp: float = hud.spread_radius() + (7.0 if st == 1 else 0.0)
+		radii.append([w, st, snappedf(sp, 0.1), snappedf(hud.ring_r(), 0.1)])
+		if hud.ring_r() < hud.ring_radius or (st in [1, 2] and hud.ring_r() < sp + 8.0):
+			clear = false
+	player.gun.switch_to(held_was)
+	await _frames(40)
 	hud._kills = 3
 	hud._update_kills()
 	var kills_text: String = hud.kills_label.text
@@ -1545,7 +1559,7 @@ func _hud_panel_checks() -> void:
 	hud._update_kills()
 	Settings.set_value("hud_always_show", was_always)
 	Settings.set_value("crosshair_ring", was_ring)
-	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (dash / hit), low health keeps the health side; kills read \"kills: n\"",
+	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (dash / hit), low health keeps the health side, it sits outside every weapon's spread circle; kills read \"kills: n\"",
 		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and always_setting == 1.0 and always_lab == 1.0
-		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok,
-		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps])
+		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok and clear,
+		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])
