@@ -45,6 +45,8 @@ extends Control
 @export var crosshair_ring := true
 ## How far from the centre that ring sits, in pixels.
 @export var ring_radius := 50.0
+## How far apart the dash dots on the crosshair ring sit, in pixels.
+@export var dash_dot_gap := 11.0
 ## How long (seconds) the ring stays after a change before it fades.
 @export var ring_fade_after := 1.0
 ## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
@@ -1050,8 +1052,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	if da <= 0.0:
 		return
 	for i in dmax:
-		var t := 0.0 if dmax <= 1 else float(i) / float(dmax - 1)
-		var ang := span * 0.5 - span * 0.5 * t if dmax > 1 else 0.0   # bottom right upward
+		var ang := (float(i) - float(dmax - 1) * 0.5) * dash_dot_gap / r   # side by side round the right, centred
 		var p := c + Vector2(cos(ang), sin(ang)) * r
 		var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
 		draw_circle(p, 4.5, Color(0, 0, 0, 0.5 * da))
