@@ -1331,7 +1331,7 @@ func _kit_mode_checks() -> void:
 		fighting and lost and old_mouse_kept, [fighting, a.lost, run.state, old_mouse_kept])
 	# The Lab tunes the kit fight live: its arena, the fighter's feel, posture and reflexes have
 	# sections (fight changes), and a number set there reaches the fresh fighter after a retry.
-	var kit_secs: bool = lab._sections.has("Fight arena") and lab._sections.has("Fighter feel") and lab._sections.has("Fighter posture") \
+	var kit_secs: bool = lab._sections.has("Fight arena") and lab._sections.has("Fighter feel") and lab._sections.has("Fighter posture") and not lab._prop_info("Fighter movement", "accel").is_empty() \
 		and lab._section_tab.get("Fighter posture", "") == "Boss" and lab._fight_sections.has("Fighter posture")
 	lab.set_value("Fighter posture", "max_posture", 222.0)
 	var live_now: bool = is_equal_approx(f.posture.max_posture, 222.0) and lab.tweaked().has("Fighter posture")

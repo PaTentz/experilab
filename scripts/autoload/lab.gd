@@ -381,15 +381,16 @@ func _enemies(group: String) -> Array:
 	return out
 
 
-const KIT_SECTIONS := ["Fight arena", "Fighter feel", "Fighter posture", "Fighter reflexes"]
+const KIT_SECTIONS := ["Fight arena", "Fighter feel", "Fighter posture", "Fighter reflexes", "Fighter movement"]
 
-## The kit fight's parts (FightArena, its fighters' Feel, Posture and Reflexes): sections in the
+## The kit fight's parts (FightArena, its fighters' Feel, Posture, Reflexes and Mover): sections in the
 ## Boss tab, each a fight change. Their numbers start from the fighter's scene; the Lab tunes them live.
 func _kit_sections() -> void:
 	var arenas: Array = get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
 	var feels: Array = []
 	var postures: Array = []
 	var reflexes: Array = []
+	var movers: Array = []
 	for a: FightArena in arenas:
 		for f in a.all_fighters():
 			if f.feel != null:
@@ -398,10 +399,13 @@ func _kit_sections() -> void:
 				postures.append(f.posture)
 			if f.reflexes != null:
 				reflexes.append(f.reflexes)
+			if f._mover != null:
+				movers.append(f._mover)
 	_add_section("Fight arena", arenas, "Boss", true)
 	_add_section("Fighter feel", feels, "Boss", true)
 	_add_section("Fighter posture", postures, "Boss", true)
 	_add_section("Fighter reflexes", reflexes, "Boss", true)
+	_add_section("Fighter movement", movers, "Boss", true)
 
 
 ## A kit fight was built (or built again by a retry) after the scene was bound: its parts get
