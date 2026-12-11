@@ -1138,7 +1138,7 @@ func _kill_moment_checks() -> void:
 		while Time.get_ticks_msec() - t0 < 450:
 			await physics_frame
 		hidden.append([snappedf(hud.modulate.a, 0.01), snappedf(ui.modulate.a, 0.01), km.active()])
-		while (km.active() or km.shown() < 1.0) and Time.get_ticks_msec() - t0 < 3000:
+		while (km.active() or km.shown() < 1.0 or hud.modulate.a < 1.0 or ui.modulate.a < 1.0) and Time.get_ticks_msec() - t0 < 3000:   # (the HUD and the end screen fade back on their own frames)
 			await physics_frame
 		var toward: float = rad_to_deg((-player.camera.global_basis.z).angle_to(mid - player.camera.global_position))
 		looks.append([started, roundi(away), roundi(toward)])

@@ -1,9 +1,11 @@
+@tool
 class_name Updraft
 extends Area3D
 ## A column of rising air: stand or fly into it and it carries you up to its top, easing
 ## off near the top so you float out instead of being shot past it. Entering gives your air
 ## jumps back (refresh_air), so a column is also a way back up after a fall.
-## Its base is at its position; it rises `height` metres. Lab > Updrafts tunes them all.
+## Its base is at its position; it rises `height` metres. Place them in the editor (you see the
+## column there); Lab > Updrafts tunes them all.
 
 @export var enabled := true          ## updrafts lift you (off: they're just a glow)
 @export var lift_speed := 15.0       ## how fast the column carries you up, in m/s
@@ -11,8 +13,16 @@ extends Area3D
 @export var ease_top := 3.0          ## over the last this-many metres the lift fades out, so you float off the top
 @export var refresh_air := true      ## entering a column gives your air jump and double jump back
 
-var height := 10.0                   ## metres from its base to its top (set by the level)
-var radius := 1.8                    ## metres
+@export_group("Placed")
+@export_custom(PROPERTY_HINT_RANGE, "1,200,0.5,or_greater,suffix:m") var height := 10.0:   ## how high it carries you, from its base
+	set(v):
+		height = v
+		_preview()
+@export_custom(PROPERTY_HINT_RANGE, "0.5,10,0.1,suffix:m") var radius := 1.8:   ## how wide the column is
+	set(v):
+		radius = v
+		_preview()
+@export_group("")
 
 var _inside: Array[CharacterBody3D] = []
 
@@ -38,6 +48,9 @@ void fragment() {
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_preview()
+		return
 	add_to_group("updrafts")
 	collision_layer = 0
 	collision_mask = 4   # the player
@@ -54,7 +67,18 @@ func _ready() -> void:
 	_build_visual()
 
 
-func _build_visual() -> void:
+## In the editor: the column, redrawn as you change it.
+func _preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	for c in get_children(true):
+		if c.has_meta("preview"):
+			c.queue_free()
+	var mi := _build_visual()
+	mi.set_meta("preview", true)
+
+
+func _build_visual() -> MeshInstance3D:
 	if _mat == null:
 		var sh := Shader.new()
 		sh.code = SHADER
@@ -73,7 +97,8 @@ func _build_visual() -> void:
 	mi.material_override = _mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, height * 0.5, 0)
-	add_child(mi)
+	add_child(mi, false, Node.INTERNAL_MODE_BACK)
+	return mi
 
 
 func _on_enter(body: Node3D) -> void:
@@ -87,7 +112,7 @@ func _on_enter(body: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled:
+	if not enabled or Engine.is_editor_hint():
 		return
 	for b in _inside:
 		if not is_instance_valid(b):

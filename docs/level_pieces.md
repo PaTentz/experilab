@@ -46,3 +46,24 @@ Lab change shows at once):
   flat, about), a wall-run's length, the hook's range;
 - marks going up: a jump, a double jump, the highest ledge you can still climb onto.
 Editor only; `show_in_game` keeps it while playing. Tested against a real jump.
+
+## VERTIGO is a scene now
+
+scenes/levels/vertigo.tscn (2026-12-11, converted from its old code; the conversion was
+checked against the code version: ~53,000 rays, the enemy spots, jumps, updrafts, lava and
+doors all the same). Open it in the editor and change anything:
+- **City:** the pieces, grouped by district (Street, Outer walls, Bridges, Northeast...,
+  Offices, Alley, Cover). Walls keep their openings, the street slab its holes.
+- **Updrafts** (Updraft: height, radius in the Inspector; you see the column in the editor),
+  **FoundryLava** (LavaPool: its rectangles, top, damage, bounce; drawn orange in the editor),
+  **Lights**, **Arcade** (walls are pieces; carpet, sign, lights, the cabinet part).
+- **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **SetPieces** (Odd: the ten
+  in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
+  the **Consultant**. See docs/level_parts.md.
+- Still built by code (scripts/levels/vertigo.gd): the leprechaun park (round shapes: trees,
+  fountain, hill), the model city in the spire (made from the pieces, so it always matches),
+  the haze, the encounters.
+- Hook points (tests) come from the purple boxes 1.9 m or taller.
+
+A level can be a scene: a mode's `arena_scene` (ModeInfo), its root a Greybox (or a script
+extending one).

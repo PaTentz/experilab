@@ -16,9 +16,10 @@ written into the level's code. scenes/parts/ holds them.
   colour. You see it in the editor and it's gone in the game (scripts/levels/editor_only.gd),
   where the part builds its real look.
 - **Enemy spots:** a level's Encounters picks up every enemy spot in the scene when it starts,
-  next to the spots the level's code still gives (VERTIGO's today).
+  next to any spots a level's code still gives.
 - **Doors:** the way back from a door trip finds its door anywhere in the level (not only
   directly under it), so a door placed deep in a scene works.
 
-**Later (part two, when the user is back):** VERTIGO's own doors, spots, set pieces, cabinet
-and Consultant move from its code into these parts.
+**VERTIGO** (2026-12-11) is built from these parts: its doors, enemy spots, set pieces
+(SetPieces; Odd = the ten in strange places), cabinet and Consultant are placed in
+scenes/levels/vertigo.tscn.

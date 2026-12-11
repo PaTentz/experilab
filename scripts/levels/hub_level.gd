@@ -1,47 +1,46 @@
 class_name HubLevel
 extends Greybox
-## A level you roam, with a door to each boss (VERTIGO). The subclass builds the
-## level and says where each door stands (door_spots); this places them. A boss's look
-## (colour, PIQUE's gate) comes from its ModeInfo, so it matches in every hub.
+## A level you roam, with a door to each boss (VERTIGO). Its doors are Portals placed in the
+## scene (mode_key = the boss; sealed ones are nooks kept for bosses that don't exist yet). A
+## boss's look (colour, PIQUE's gate) comes from its ModeInfo, so it matches in every hub.
 ## Walk in: that boss (Run remembers the door and the hub, and brings you back out of it).
-## reserved_spots are sealed nooks kept free for bosses that don't exist yet.
 
 
-func _ready() -> void:
-	super._ready()
-	_place_doors()
-
-
-## Where each boss's door stands: mode key -> [position, yaw (radians), exit distance].
-## Bosses without a spot simply have no door here. Override.
+## Where each boss's door stands: mode key -> [position, yaw (radians), exit distance], in the
+## level's space. Read from the placed doors.
 func door_spots() -> Dictionary:
-	return {}
+	var out := {}
+	for d: Portal in _doors():
+		if d.mode_key != "" and not d.sealed:
+			var xf := _local(d)
+			out[d.mode_key] = [xf.origin, xf.basis.get_euler().y, d.exit_distance]
+	return out
 
 
-## Nooks kept for future bosses: [[position, yaw], ...]. Each gets a sealed door frame.
-## Override.
+## The sealed nooks: [[position, yaw], ...].
 func reserved_spots() -> Array:
-	return []
+	var out: Array = []
+	for d: Portal in _doors():
+		if d.sealed:
+			var xf := _local(d)
+			out.append([xf.origin, xf.basis.get_euler().y])
+	return out
 
 
-func _place_doors() -> void:
-	var spots := door_spots()
-	for m in Modes.LIST:
-		if m.is_boss() and spots.has(m.key):
-			var s: Array = spots[m.key]
-			var d := Portal.new()
-			d.name = "Door" + m.title.capitalize()
-			d.mode_key = m.key   # (its look, gate and target: from the mode, as a door placed in the editor)
-			d.exit_distance = float(s[2]) if s.size() > 2 else 3.0
-			add_child(d)
-			d.position = s[0]
-			d.rotation.y = s[1]
-	for i in reserved_spots().size():
-		var r: Array = reserved_spots()[i]
-		var d := Portal.new()
-		d.name = "Reserved%d" % (i + 1)
-		d.sealed = true
-		d.color = Color(0.5, 0.5, 0.6)
-		add_child(d)
-		d.position = r[0]
-		d.rotation.y = r[1]
+func _doors() -> Array:
+	return find_children("*", "Portal", true, false)
+
+
+func _local(n: Node3D) -> Transform3D:
+	return _rel(n)
+
+
+## n's transform relative to this level (works before and after it's in the tree).
+func _rel(n: Node3D) -> Transform3D:
+	var xf := n.transform
+	var p := n.get_parent()
+	while p != null and p != self:
+		if p is Node3D:
+			xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf

@@ -324,12 +324,14 @@ func _put_sky(place: Node) -> void:
 		Skies.use(place, info.sky)
 
 
-## Swap the classic arena (and its practice targets / turrets) for a level built in code.
+## Swap the classic arena (and its practice targets / turrets) for a built level (a scene, or a
+## script that builds it in code).
 ## Loaded by path: Run compiles before the autoloads exist in tests.
 func _build_level(level_name: String, path: String) -> void:
 	var main := get_parent()
 	_clear_classic()
-	var level := load(path).new() as Greybox   # (every place is one: a test checks)
+	var res: Resource = load(path)
+	var level := (res.instantiate() if res is PackedScene else res.new()) as Greybox   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
 	_put_sky(level)

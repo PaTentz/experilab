@@ -39,8 +39,10 @@ func _ready() -> void:
 	_world.name = "Geometry"
 	add_child(_world)
 	hook_mat = HOOK
+	_take_pieces()   # (first: the level's code may read the boxes)
+	_take_placed()
 	_build()
-	_take_pieces()
+	_take_pieces()   # (any its code added)
 	if wants_nav:
 		_bake_nav()
 
@@ -97,6 +99,7 @@ func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 ## piece nodes are gone after (their boxes live on in the level).
 func _take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
+	var taken: Array[Piece] = []
 	for p: Piece in find_children("*", "Piece", true, false):
 		if p.is_ancestor_of(_world) or _world.is_ancestor_of(p):
 			continue
@@ -107,8 +110,24 @@ func _take_pieces() -> void:
 		var mat := p.material()
 		for b: Array in p.boxes():
 			_box(rel * (b[0] as Transform3D), b[1], mat)
+		if p is BoxPiece and p.surface != null and p.surface.resource_path.get_file() == "hook.tres" and (p as BoxPiece).size.y >= 1.9:
+			hook_points.append(rel * Vector3(0, (p as BoxPiece).size.y, 0))   # a hook post or cube: its top
 		pieces_taken += 1
+		taken.append(p)
+	for p in taken:   # (gone now: taken once; a piece inside another goes with it)
+		if p.get_parent() != null:
+			p.get_parent().remove_child(p)
 		p.queue_free()
+
+
+## Lava fields and enemy jumps placed in the scene count as the level's own (lava(), jump_link()).
+func _take_placed() -> void:
+	for l: LavaPool in find_children("*", "LavaPool", true, false):
+		if not lava_pools.has(l):
+			lava_pools.append(l)
+	for j: NavigationLink3D in find_children("*", "NavigationLink3D", true, false):
+		if not jump_links.has(j):
+			jump_links.append(j)
 
 
 var pieces_taken := 0   ## how many placed pieces this level took in (tests)

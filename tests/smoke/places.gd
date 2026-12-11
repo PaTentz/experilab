@@ -443,6 +443,12 @@ func _vertigo_checks() -> void:
 		await physics_frame
 	_check("vertigo: navmesh bakes, roofs have jump links", lvl.nav_ready and lvl.jump_links.size() >= 15 \
 		and lvl.spawn_points.size() > 60, [lvl.nav_ready, lvl.nav_bake_ms, lvl.jump_links.size(), lvl.spawn_points.size()])
+	# Built in the editor (scenes/levels/vertigo.tscn): its pieces became the city (none left as
+	# nodes), the hook posts are counted from the purple ones, its doors are the placed parts.
+	var left_pieces: int = lvl.find_children("*", "Piece", true, false).size()
+	_check("vertigo: built from its scene: 400+ pieces taken in, none left; hook points from the purple posts; the placed doors (9 bosses, 2 sealed)",
+		lvl.pieces_taken > 400 and left_pieces == 0 and lvl.hook_points.size() >= 10 and lvl.door_spots().size() == 9 and lvl.reserved_spots().size() == 2,
+		[lvl.pieces_taken, left_pieces, lvl.hook_points.size(), lvl.door_spots().keys(), lvl.reserved_spots().size()])
 	await _vertigo_district_checks(lvl, enc)
 	await _vertigo_fog_checks()
 	_put(player, Vector3(0, 0.05, 30))
@@ -1002,7 +1008,8 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	# The odd spots (a sniper on the water tower, a brute on a sky platform...): after 4 s they're
 	# still up there (nobody fell off; the floater drifts a little in its tower, the hunter pack
 	# prowls its sewer tunnel).
-	var odd: Array = enc.fixed.filter(func(f): return f.get("odd", false))
+	var odd_at: Array = lvl.get_node("SetPieces/Odd").get_children().map(func(n): return n.global_position)   # (the scene's Odd group)
+	var odd: Array = enc.fixed.filter(func(f): return odd_at.any(func(p): return p.distance_to(f["pos"]) < 0.01))
 	var strays := []
 	for f: Dictionary in odd:
 		var near := 999.0
@@ -1737,23 +1744,12 @@ func _piece_checks() -> void:
 	box.queue_free()
 	wall.queue_free()
 	_check("level pieces: one outside a level is solid by itself; the editor draws each of its boxes", own and drawn, [own, drawn])
-	# The movement ruler: its reach comes from the movement numbers in use, and matches a real
-	# jump; the Lab's changes count (a higher jump = a higher mark); gone in the game.
+	# The movement ruler: its reach comes from the movement numbers in use (that it matches a real
+	# jump: the movement section); the Lab's changes count (a higher jump = a higher mark); gone in
+	# the game.
 	var R = load("res://scripts/levels/pieces/movement_ruler.gd")
 	var r: Dictionary = R.reach(R.numbers({}))
 	var player = get_first_node_in_group("player")
-	_put(player, Vector3(0, 1, 34))
-	await _frames(35)
-	var y0: float = player.global_position.y
-	Input.action_press("jump")
-	var peak := y0
-	for i in 60:
-		await physics_frame
-		peak = maxf(peak, player.global_position.y)
-	Input.action_release("jump")
-	await _frames(30)
-	var real_jump := peak - y0
-	var matches: bool = absf(real_jump - r["jump_height"]) < 0.12
 	var higher: Dictionary = R.reach(R.numbers({"Player": {"jump_velocity": 11.0}}))
 	var follows: bool = higher["jump_height"] > r["jump_height"] + 0.5 and higher["jump_distance"] > r["jump_distance"]
 	var sane: bool = r["double_jump_height"] > r["jump_height"] and r["ledge_height"] > r["double_jump_height"] \
@@ -1768,5 +1764,5 @@ func _piece_checks() -> void:
 	await _frames(1)
 	var draws: bool = shown._drawn != null and shown._drawn.get_child_count() >= 10
 	shown.queue_free()
-	_check("movement ruler: its jump height matches a real jump; jump, double jump, highest ledge, distances and hook range make sense; Lab changes count; gone in the game unless asked",
-		matches and follows and sane and gone and draws, [real_jump, r["jump_height"], follows, sane, gone, draws, r])
+	_check("movement ruler: jump, double jump, highest ledge, distances and hook range make sense; Lab changes count; gone in the game unless asked",
+		follows and sane and gone and draws, [follows, sane, gone, draws, r])

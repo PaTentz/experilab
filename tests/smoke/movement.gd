@@ -23,6 +23,8 @@ func _jump_checks(player) -> void:
 		Input.action_release("jump")
 		peaks.append(peak - y0)
 	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
+	var ruler: Dictionary = load("res://scripts/levels/pieces/movement_ruler.gd").reach(load("res://scripts/levels/pieces/movement_ruler.gd").numbers({}))
+	_check("movement ruler: its jump height matches a real jump", absf(peaks[0] - ruler["jump_height"]) < 0.12, [peaks[0], ruler["jump_height"]])
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 	player.variable_jump = false
 	# Double jump (on by default): one more jump after a normal one, then no more till you land.

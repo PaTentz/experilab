@@ -1,3 +1,4 @@
+@tool
 class_name LavaPool
 extends Node3D
 ## A lava field in a level (VERTIGO's foundry): always molten.
@@ -6,15 +7,21 @@ extends Node3D
 ## hooks it (layer 1). Standing in it burns you and pops you up ("hot foot", like MOLTO's
 ## lava), and the HUD says LAVA! while you're over it. Drawn with Look's lava material,
 ## with embers drifting off it.
-## Set `rects` (and the numbers) before adding it to the tree.
+## Place it in the editor (you see the field there) or set `rects` (and the numbers) before
+## adding it to the tree.
 
 signal player_burned
 
-var rects: Array[Rect2] = []   ## the field, as x/z rectangles
-var top := 0.0                 ## the lava's surface height
-var damage := 12.0             ## damage each time it burns you
-var bounce := 10.0             ## upward kick (m/s) when it burns you
-var cooldown := 0.4            ## seconds between burns while you stand in it
+@export_group("Placed")
+@export var rects: Array[Rect2] = []:   ## the field, as x/z rectangles (from its position)
+	set(v):
+		rects = v
+		_preview()
+@export var top := 0.0                 ## the lava's surface height (from its position)
+@export var damage := 12.0             ## damage each time it burns you
+@export var bounce := 10.0             ## upward kick (m/s) when it burns you
+@export var cooldown := 0.4            ## seconds between burns while you stand in it
+@export_group("")
 
 var floor_body: StaticBody3D
 var surfaces: Array[MeshInstance3D] = []
@@ -23,6 +30,9 @@ var _cd := 0.0
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_preview()
+		return
 	add_to_group("lava")
 	floor_body = StaticBody3D.new()
 	floor_body.name = "Floor"
@@ -48,15 +58,40 @@ func _ready() -> void:
 	_restyle()
 
 
+## In the editor: the field as flat orange, redrawn as you change it.
+func _preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	for c in get_children(true):
+		if c.has_meta("preview"):
+			c.queue_free()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.4, 0.08)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.35, 0.05)
+	for r in rects:
+		var mi := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = r.size
+		mi.mesh = plane
+		mi.material_override = m
+		mi.position = Vector3(r.get_center().x, top + 0.02, r.get_center().y)
+		mi.set_meta("preview", true)
+		add_child(mi, false, Node.INTERNAL_MODE_BACK)
+
+
 func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		return
 	if Look.lava_look_changed.is_connected(_restyle):
 		Look.lava_look_changed.disconnect(_restyle)
 
 
 ## Is this point over the field (x/z only)?
 func contains(p: Vector3) -> bool:
+	var o := global_position if is_inside_tree() else position
 	for r in rects:
-		if r.has_point(Vector2(p.x, p.z)):
+		if r.has_point(Vector2(p.x - o.x, p.z - o.z)):
 			return true
 	return false
 
@@ -65,7 +100,7 @@ func contains(p: Vector3) -> bool:
 ## else 0. (MOLTO's tiles also say 1 = heating up; this lava is always hot.)
 func danger_under_player() -> int:
 	var p := Players.local()   # the HUD warning: yours
-	if p == null or not contains(p.global_position) or p.global_position.y > top + 1.5:
+	if p == null or not contains(p.global_position) or p.global_position.y > global_position.y + top + 1.5:
 		return 0
 	var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.1, p.global_position + Vector3.DOWN * 1.6)
 	q.collision_mask = 1
@@ -74,15 +109,17 @@ func danger_under_player() -> int:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_cd -= delta
 	if Combat.zones_on:
 		for r in rects:
 			var c := r.get_center()
-			Combat.zone_box(Vector3(c.x, top + 0.15, c.y), Vector3(r.size.x, 0.3, r.size.y))
+			Combat.zone_box(global_position + Vector3(c.x, top + 0.15, c.y), Vector3(r.size.x, 0.3, r.size.y))
 	if _cd > 0.0:
 		return
 	for p: Player in Players.all():   # everyone standing in it
-		if not p.is_on_floor() or p.global_position.y > top + 0.3 or not contains(p.global_position):
+		if not p.is_on_floor() or p.global_position.y > global_position.y + top + 0.3 or not contains(p.global_position):
 			continue
 		_cd = cooldown
 		p.take_hit(damage, Vector3.ZERO, "lava")

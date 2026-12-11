@@ -943,10 +943,16 @@ func _modes_checks(main) -> void:
 			if b.get("boss_name") != m.boss:
 				bad.append("%s scene is %s" % [m.boss, b.get("boss_name")])
 			b.free()
-		if m.arena_name != "" and not ResourceLoader.exists(m.arena_script):
-			bad.append("%s arena script missing" % m.key)
+		var lv_path: String = m.arena()[1] if m.arena_name != "" else ""
+		if m.arena_name != "" and not ResourceLoader.exists(lv_path):
+			bad.append("%s arena missing" % m.key)
 		elif m.arena_name != "":   # the run reads it as a Greybox (spawn, shadows): it must be one
-			var s: Script = load(m.arena_script)
+			var lv_res: Resource = load(lv_path)
+			var s: Script = lv_res as Script
+			if lv_res is PackedScene:   # (a scene: its root's script)
+				var inst: Node = lv_res.instantiate()
+				s = inst.get_script()
+				inst.free()
 			while s != null and s.resource_path != "res://scripts/levels/greybox.gd":
 				s = s.get_base_script()
 			if s == null:

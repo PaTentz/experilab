@@ -29,7 +29,8 @@ extends Resource
 
 @export_group("Arena")
 @export var arena_name := ""            ## node name of the built level; "" = the classic box
-@export_file("*.gd") var arena_script := ""
+@export_file("*.tscn") var arena_scene := ""   ## the level as a scene (built in the editor: pieces)
+@export_file("*.gd") var arena_script := ""   ## ...or as a script that builds it in code (when there's no scene)
 
 @export_group("Door")
 ## How this boss's door looks in every hub (where it stands is up to each hub level).
@@ -48,6 +49,6 @@ func is_kit() -> bool:
 	return fight_arena != ""
 
 
-## [node name, level script] for a built arena, [] for the classic box.
+## [node name, level scene or script] for a built arena, [] for the classic box.
 func arena() -> Array:
-	return [arena_name, arena_script] if arena_name != "" else []
+	return [arena_name, arena_scene if arena_scene != "" else arena_script] if arena_name != "" else []
