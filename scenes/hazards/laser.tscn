@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+
+[node name="Laser" type="Node3D"]
+script = ExtResource("1")
+harm = 2
+look = 6
+damage = 12.0
+hit_every = 0.25
+knockback = 3.0
+trigger = 1
+on_time = 2.0
+off_time = 1.5

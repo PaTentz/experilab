@@ -139,6 +139,7 @@ func fire(event: String, again := false) -> void:
 	if _events != null and _events.has_animation(event):
 		_events.play(event)
 	event_fired.emit(event)
+	LevelEvents.fire(get_tree(), event)   # (movers and hazards in the arena set to this event)
 
 
 ## Has this event happened?

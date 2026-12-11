@@ -32,7 +32,8 @@ wants_nav, shadow_distance are on the scene). Its pieces become its geometry at 
 one solid body (layer 1: you stand on it, the hook catches it), the looks merged into a mesh
 per surface per 48 m patch (as fast as the code-built levels), the enemy paths baked from it
 when wants_nav is on. The piece nodes are gone after. A piece outside a Greybox (an arena)
-builds its own solid body.
+builds its own solid body. A piece under a LevelMover (docs/hazards.md) is not merged: it
+becomes the mover's own shape and moves with it.
 
 Example: scenes/levels/piece_test.tscn (tested: tests/smoke/places.gd, section "pieces").
 

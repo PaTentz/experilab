@@ -1,0 +1,230 @@
+extends "res://tests/smoke/kit.gd"
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Level movers and hazards (docs/hazards.md), on their test level (scenes/levels/hazard_test.tscn).
+
+const HZ_AT := Vector3(0, 500, 0)   # (out of the way of the scene's own level)
+
+
+func _hazard_checks() -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var home: Vector3 = player.global_position
+	var lvl = load("res://scenes/levels/hazard_test.tscn").instantiate()
+	lvl.position = HZ_AT
+	root.add_child(lvl)
+	await _frames(3)
+	var at := HZ_AT
+	var mp = lvl.get_node("MovingPlatform")
+	var fp = lvl.get_node("FallingPlatform")
+	var axe = lvl.get_node("Axe")
+	var sweep = lvl.get_node("SweepingLaser")
+
+	# Pieces on a mover move with it: the level merges only its own (floor, ceiling, wall), each
+	# mover makes its piece its own shape; hazards under a mover stay under it.
+	var left: int = 0
+	for m in [mp, fp, axe]:
+		left += m.find_children("*", "Piece", true, false).filter(func(p: Node) -> bool: return not p.is_queued_for_deletion()).size()
+	var shapes: int = mp.find_children("*", "CollisionShape3D", false, false).size()
+	_check("movers: pieces on a mover become its own shapes (not merged into the level); a hazard under it stays",
+		lvl.pieces_taken == 3 and mp.pieces_taken == 1 and fp.pieces_taken == 1 and axe.pieces_taken == 1 and shapes == 1 and left == 0 \
+		and axe.get_node_or_null("Blade") != null, [lvl.pieces_taken, mp.pieces_taken, fp.pieces_taken, axe.pieces_taken, shapes, left])
+
+	# Where a mover is over time: a slide goes out, waits, comes back, waits (3 s each way, 1 s
+	# waits, 8 m); a swing reaches its angle a quarter of the way in; a spin turns at its rate.
+	var o := func(t: float) -> float: return mp.pose(t).origin.z
+	var slide_ok: bool = absf(o.call(0.0)) < 0.01 and absf(o.call(1.5) - 4.0) < 0.01 and absf(o.call(3.0) - 8.0) < 0.01 \
+		and absf(o.call(3.5) - 8.0) < 0.01 and absf(o.call(5.5) - 4.0) < 0.01 and absf(o.call(7.5)) < 0.01
+	var swing: float = rad_to_deg(axe.pose(axe.time / 4.0).basis.get_euler().x)
+	var spun: Vector3 = sweep.pose(1.5).basis * Vector3.FORWARD
+	_check("movers: slide there-wait-back-wait, swing to its angle, spin at its rate", slide_ok and absf(swing - 65.0) < 0.5 \
+		and spun.distance_to(Vector3.LEFT) < 0.01, [o.call(1.5), o.call(5.5), swing, spun])
+
+	# Standing on a moving platform carries you; the hook catches it (it rides along).
+	mp.t = 0.0
+	await physics_frame
+	_put(player, mp.global_position + Vector3.UP * 0.05)
+	await _frames(4)
+	var p0: Vector3 = player.global_position
+	var m0: Vector3 = mp.global_position
+	await _frames(60)
+	var moved: float = mp.global_position.z - m0.z
+	var carried: float = player.global_position.z - p0.z
+	var hook_hit: Dictionary = lvl.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mp.global_position + Vector3(0, 10, 0), mp.global_position + Vector3.DOWN, 1))
+	_check("movers: a moving platform carries you, and it's what the hook catches", moved > 1.0 and absf(carried - moved) < 0.35 \
+		and not hook_hit.is_empty() and hook_hit["collider"] == mp, [moved, carried])
+
+	# A falling platform: stand on it and (after its wobble) it drops; empty again, it comes back.
+	fp.time = 0.5
+	fp.return_after = 0.5
+	fp.delay = 0.1
+	var fp_y: float = fp.global_position.y
+	_put(player, fp.global_position + Vector3.UP * 0.05)
+	await _frames(24)
+	var dropped: bool = fp.running and fp.global_position.y < fp_y - 1.0
+	_put(player, at + Vector3(0, 0.1, 24))
+	await _frames(110)
+	_check("movers: a falling platform drops when stood on, then comes back up", dropped and not fp.running \
+		and absf(fp.global_position.y - fp_y) < 0.01, [dropped, fp.running, fp.global_position.y - fp_y])
+
+	# A saw: touching it hurts (its damage, once until hit_every passes); its hit can be dodged
+	# but not parried; fire and blasts can't be blocked either.
+	var saw = lvl.get_node("Saw")
+	player.health = player.max_health
+	_put(player, saw.global_position - Vector3(0, 0.8, 0))
+	await _frames(2)
+	var first: float = player.max_health - player.health
+	await _frames(12)
+	var fire = lvl.get_node("Fire")
+	var flags_ok: bool = saw.hit_flags() & 1 == 0 and saw.hit_flags() & 4 != 0 and fire.hit_flags() & 2 != 0 and fire.hit_flags() & 4 != 0 \
+		and saw.hit_name() == "saw" and saw.hit_tags().has("hazard")
+	_check("hazards: a saw hurts what touches it (once, then not again until hit_every); dodgeable, not parryable; fire can't be blocked",
+		is_equal_approx(first, 20.0) and saw.hits_dealt == 1 and flags_ok, [first, saw.hits_dealt, flags_ok])
+	# The dash's untouchable start gets you through.
+	saw._cd.clear()
+	player.health = player.max_health
+	player.dash._iframes = 0.2
+	_put(player, saw.global_position - Vector3(0, 0.8, 0))
+	await _frames(2)
+	_check("hazards: the dash's untouchable start passes through a saw", is_equal_approx(player.health, player.max_health), player.health)
+
+	# Hazards hurt enemies too; Lab > Hazards can stop that, and switch them all off.
+	_put(player, at + Vector3(0, 0.1, 24))
+	saw._cd.clear()
+	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	lvl.add_child(dummy)
+	dummy.global_position = saw.global_position - Vector3(0, 0.8, 0)
+	var dh0: float = dummy.health.health
+	await _frames(3)
+	var dummy_hurt: bool = dummy.health.health < dh0
+	lab._bind_scene()
+	lab.set_value("Hazards", "hurts_enemies", false)
+	saw._cd.clear()
+	dummy.health.health = dh0
+	await _frames(3)
+	var spared: bool = is_equal_approx(dummy.health.health, dh0)
+	lab.set_value("Hazards", "hurts_enemies", null)
+	dummy.queue_free()
+	lab.set_value("Hazards", "on", false)
+	saw._cd.clear()
+	player.health = player.max_health
+	_put(player, saw.global_position - Vector3(0, 0.8, 0))
+	await _frames(3)
+	var off_ok: bool = is_equal_approx(player.health, player.max_health)
+	lab.set_value("Hazards", "on", null)
+	lab.set_value("Movers", "moving", false)
+	var still_at: Vector3 = mp.global_position
+	await _frames(10)
+	var stopped: bool = mp.global_position.is_equal_approx(still_at)
+	lab.set_value("Movers", "moving", null)
+	_check("hazards: they hurt enemies too; Lab > Hazards stops that or switches them off; Lab > Movers stops movers",
+		dummy_hurt and spared and off_ok and stopped and saw.on and lab.knob_doc("Hazards", "damage_scale") != "", [dummy_hurt, spared, off_ok, stopped])
+
+	# Timed spikes: up, down, a short peek before they come up again; up, they hurt.
+	var spikes = lvl.get_node("Spikes")
+	_put(player, at + Vector3(0, 0.1, 24))
+	var seen: Array = []
+	var down_harmless := true
+	for i in 430:
+		await physics_frame
+		if seen.is_empty() or seen[-1] != spikes.state:
+			seen.append(spikes.state)
+		if spikes.state == 0 and spikes._harmful():
+			down_harmless = false
+	var order_ok: bool = str(seen).contains("2, 0, 1, 2")   # on, off, warning, on
+	while spikes.state != 2:
+		await physics_frame
+	await _frames(20)   # (all the way up)
+	player.health = player.max_health
+	_put(player, spikes.global_position + Vector3.UP * 0.05)
+	await _frames(3)
+	_check("hazards: timed spikes go up, down, peek (warning) and up again; down they're harmless, up they hurt",
+		order_ok and down_harmless and is_equal_approx(player.max_health - player.health, 25.0), [seen, down_harmless, player.max_health - player.health])
+
+	# Fire hurts a little at a time while you stand in it.
+	_put(player, at + Vector3(0, 0.1, 24))
+	player.health = player.max_health
+	var fh0: int = fire.hits_dealt
+	_put(player, fire.global_position + Vector3.UP * 0.05)
+	await _frames(61)
+	var burned: float = player.max_health - player.health
+	_put(player, at + Vector3(0, 0.1, 24))
+	_check("hazards: fire hurts over time (every hit_every) while you're in it", fire.hits_dealt - fh0 >= 4 and burned >= 18.0 and burned <= 30.0,
+		[fire.hits_dealt - fh0, burned])
+
+	# A laser hurts what crosses it and stops at walls (behind the wall you're safe).
+	var laser = lvl.get_node("Laser")
+	while laser.state != 2:
+		await physics_frame
+	var ends: Array = laser._beam_ends()
+	var stops: bool = absf((ends[1] as Vector3).z - (at.z - 15.5)) < 0.05
+	laser._cd.clear()
+	player.health = player.max_health
+	_put(player, at + Vector3(4, 0.05, -17.5))
+	await _frames(10)
+	var behind_ok: bool = is_equal_approx(player.health, player.max_health)
+	_put(player, at + Vector3(4, 0.05, -10))
+	await _frames(3)
+	_check("hazards: a laser hurts what crosses it and stops at a wall", stops and behind_ok and player.health < player.max_health,
+		[ends[1], behind_ok, player.health])
+
+	# A falling rock: walk under it, it warns (shadow), falls and hurts you.
+	var rock = lvl.get_node("FallingRock")
+	player.health = player.max_health
+	_put(player, Vector3(rock.global_position.x, at.y + 0.05, rock.global_position.z))
+	var warned := false
+	for i in 200:
+		await physics_frame
+		warned = warned or (rock.state == 1 and rock._shadow.visible)
+		if rock.state == 3:
+			break
+	_check("hazards: a rock warns (its shadow) when you walk under it, falls and hurts you", warned and rock.state == 3 \
+		and is_equal_approx(player.max_health - player.health, 35.0), [warned, rock.state, player.max_health - player.health])
+
+	# An event zone: walk in, its event sets off what listens (a rock 6 m away: it falls, you're
+	# not under it).
+	var zone = lvl.get_node("RockZone")
+	var ev = lvl.get_node("EventRock")
+	player.health = player.max_health
+	_put(player, zone.global_position + Vector3.UP * 0.05)
+	for i in 160:
+		await physics_frame
+		if ev.state == 3:
+			break
+	_check("hazards: walking into an event zone fires its event; a hazard set to that event goes off (and misses you over there)",
+		zone.fired == 1 and ev.gone_off == 1 and ev.state == 3 and is_equal_approx(player.health, player.max_health), [zone.fired, ev.gone_off, ev.state, player.health])
+
+	# A barrel: your shots find it (a solid body); a hit sets it off after a blink; the blast hurts
+	# you less further out, throws you, and sets off the barrel next to it.
+	var barrel = lvl.get_node("Barrel")
+	var barrel2 = lvl.get_node("Barrel2")
+	var ray: Dictionary = lvl.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(barrel.global_position + Vector3(0, 0.6, 5), barrel.global_position + Vector3(0, 0.6, -5), 1))
+	var shootable: bool = not ray.is_empty() and ray["collider"].has_method("take_hit")
+	player.health = player.max_health
+	_put(player, barrel.global_position + Vector3(0, 0.05, -3))
+	await _frames(2)
+	if shootable:
+		ray["collider"].take_hit(5.0, ray["position"])
+	var blinked: bool = barrel.state == 1
+	for i in 90:
+		await physics_frame
+		if barrel.state == 3:
+			break
+	var lost: float = player.max_health - player.health   # (the first blast only: the second goes off a beat later)
+	var thrown: float = Vector2(player.velocity.x, player.velocity.z).length()
+	await _frames(30)
+	_check("hazards: a barrel takes your shots; it blinks, blows up (hurts less at range, throws you) and sets off the one next to it",
+		shootable and blinked and barrel.gone_off == 1 and barrel2.gone_off == 1 and lost > 15.0 and lost < 45.0 and thrown > 3.0 and barrel.state == 3,
+		[shootable, blinked, barrel.gone_off, barrel2.gone_off, lost, thrown])
+
+	# A mine goes off when you step near it.
+	var mine = lvl.get_node("Mine")
+	player.health = player.max_health
+	_put(player, mine.global_position + Vector3(0, 0.05, 0.5))
+	await _frames(50)
+	_check("hazards: a mine goes off when you come near", mine.gone_off == 1 and player.health < player.max_health, [mine.gone_off, player.health])
+
+	lvl.queue_free()
+	player.health = player.max_health
+	_put(player, home)
+	await _frames(2)
+	lab._bind_scene()   # (its Hazards and Movers sections held the test level's, gone now)

@@ -101,7 +101,7 @@ func _take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
 	var taken: Array[Piece] = []
 	for p: Piece in find_children("*", "Piece", true, false):
-		if p.is_ancestor_of(_world) or _world.is_ancestor_of(p):
+		if p.is_ancestor_of(_world) or _world.is_ancestor_of(p) or p.holder() != self:   # (a piece on a Mover moves with it)
 			continue
 		var rel: Transform3D = inv * p.global_transform
 		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):

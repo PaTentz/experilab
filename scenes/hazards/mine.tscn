@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+
+[node name="Mine" type="Node3D"]
+script = ExtResource("1")
+harm = 4
+look = 9
+radius = 3.5
+damage = 40.0
+knockback = 16.0
+trigger = 2
+near_radius = 1.2
+rearm = 8.0

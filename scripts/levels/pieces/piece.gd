@@ -38,7 +38,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_redraw()
 		return
-	if level() == null:   # (in a Greybox level, the level takes the boxes: Greybox._take_pieces)
+	if holder() == null:   # (in a Greybox level or a Mover, that takes the boxes: Greybox._take_pieces, Mover._take_pieces)
 		_build_own()
 
 
@@ -47,6 +47,17 @@ func level() -> Greybox:
 	var n := get_parent()
 	while n != null:
 		if n is Greybox:
+			return n
+		n = n.get_parent()
+	return null
+
+
+## What takes its boxes in the game: the nearest Mover above it (it moves with that), else
+## its Greybox level (merged into the level), else null (it builds its own body).
+func holder() -> Node:
+	var n := get_parent()
+	while n != null:
+		if n is Greybox or (n is AnimatableBody3D and n.has_method("take_pieces")):   # (a Mover)
 			return n
 		n = n.get_parent()
 	return null
