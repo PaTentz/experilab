@@ -6,7 +6,7 @@ written into the level's code. scenes/parts/ holds them.
 
 | Part | Scene | What you set |
 |---|---|---|
-| Boss door | boss_door.tscn (Portal) | `mode_key` ("pique", "dummy"...): the door takes its target, colour, sign, gate, sky window and beam from that mode's ModeInfo. `exit_distance`. Empty `mode_key` = a plain door with its own exports. |
+| Boss door | boss_door.tscn (Portal) | `mode_key` ("pique", "dummy"...): the door takes its target, colour, sign, gate, sky window and beam from that mode's ModeInfo. Its own size: `width`, `height` (Lab > Doors > size grows every door, for testing). `exit_distance`. Empty `mode_key` = a plain door with its own exports. |
 | Enemy spot | enemy_spot.tscn (EnemySpot) | `slot` (ground / roof / air: what fits there), `district` (whose enemy mix it sends: "plaza", "alley"... empty = plaza's). `kind` empty = enemies are sent here out of your sight now and then. `kind` set ("charger") = a set piece: that enemy waits here from the start and comes back after dying. `notice_range` (set pieces: how near you must be for it to notice you; a turret: how far it shoots; 0 = its own). |
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
 | The Consultant | consultant.tscn (Consultant) | Where he stands and faces. |

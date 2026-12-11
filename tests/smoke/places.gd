@@ -373,7 +373,7 @@ func _vertigo_checks() -> void:
 		beams_ok = beams_ok and b != null and b.visible and b.material_override.albedo_color.to_html(false) == want.to_html(false)
 		var seen := false   # some stretch of the beam is in sight
 		for h in [10.0, 20.0, 30.0, 45.0, 60.0]:
-			var p: Vector3 = d.global_position + Vector3.UP * (d.H + h)
+			var p: Vector3 = d.global_position + Vector3.UP * (d.height + h)
 			seen = seen or space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, p, 1)).is_empty()
 		if not seen:
 			unseen.append(d.title)
@@ -1651,6 +1651,11 @@ func _level_part_checks() -> void:
 	# The door's own settings (key, target, colour, sign) stay its own; its tuning is in Lab > Doors.
 	cab_ok = cab_ok and lab._prop_info("Doors", "mode_key").is_empty() and lab._prop_info("Doors", "target_mode").is_empty() \
 		and lab._prop_info("Doors", "color").is_empty() and not lab._prop_info("Doors", "exit_distance").is_empty()
+	# Door size: each door's width and height are its own; the Lab's size grows every door.
+	lab.set_value("Doors", "size", 2.0)
+	var doors_grow: bool = door.scale.is_equal_approx(Vector3.ONE * 2.0) and lab._prop_info("Doors", "width").is_empty() and lab._prop_info("Doors", "height").is_empty()
+	lab.set_value("Doors", "size", null)
+	cab_ok = cab_ok and doors_grow and door.scale.is_equal_approx(Vector3.ONE)
 	var npc_ok: bool = npc.is_in_group("npcs") and npc.global_position.distance_to(far + Vector3(4, 0, 8)) < 0.01
 	var editor_looks := 0
 	for n: Node in [door, bad_door, spot, piece, cab, npc]:

@@ -1308,7 +1308,7 @@ func _kit_mode_checks() -> void:
 	var fighting: bool = run.state == run.State.FIGHT and f.brain_on
 	# Recordings and the codex know the kit boss: its damage counts, the pause codex opens on it.
 	var tel = root.get_node("Telemetry")
-	var tel_run_was = tel._run
+	var tel_run_was = tel._run if is_instance_valid(tel._run) else null   # (an earlier section's run may be gone)
 	tel._run = run   # (recording is off in tests: hook it as a real game does when the fight starts; no file written)
 	tel._on_run_state(2)
 	var dmg0: float = float(tel._run_stats.get("boss_dmg", 0.0))
@@ -1329,21 +1329,39 @@ func _kit_mode_checks() -> void:
 	var old_mouse_kept: bool = ui == null or not ui._freed_mouse
 	_check("kit mode: once the 3-2-1 is over it fights; dying is the arena's death screen (the run notes the loss, its own end screen stays out)",
 		fighting and lost and old_mouse_kept, [fighting, a.lost, run.state, old_mouse_kept])
-	# The Lab tunes the kit fight live: its arena, the fighter's feel, posture and reflexes have
-	# sections (fight changes), and a number set there reaches the fresh fighter after a retry.
-	var kit_secs: bool = lab._sections.has("Fight arena") and lab._sections.has("Fighter feel") and lab._sections.has("Fighter posture") and not lab._prop_info("Fighter movement", "accel").is_empty() \
-		and lab._section_tab.get("Fighter posture", "") == "Boss" and lab._fight_sections.has("Fighter posture")
-	lab.set_value("Fighter posture", "max_posture", 222.0)
-	var live_now: bool = is_equal_approx(f.posture.max_posture, 222.0) and lab.tweaked().has("Fighter posture")
+	# The Lab has the kit fight, built from its files: the fighter gets a tab named after it with
+	# its stats, feel, posture, movement, each move and hit, each body part (own numbers each),
+	# the arena its own tab; all fight changes. Its "brain on" switch is no knob (the 3-2-1).
+	var T: String = f.def.title
+	var m0 = f.def.moves[0]
+	var kit_secs: bool = lab._sections.has(T) and lab._sections.has(T + ": stats") and lab._sections.has(T + ": posture") \
+		and not lab._prop_info(T + ": movement", "accel").is_empty() and lab._sections.has("%s: move %s" % [T, m0.id]) \
+		and (m0.hits.is_empty() or not lab._prop_info("%s: move %s hit 1" % [T, m0.id], "damage").is_empty()) \
+		and lab._sections.has(T + ": part Head") and lab._sections.has("Arena") and lab._section_tab.get(T + ": posture", "") == T \
+		and lab._fight_sections.has(T + ": posture") and lab._prop_info(T, "brain_on").is_empty() and not lab._prop_info(T, "corpse_time").is_empty()
+	# A body part keeps its own numbers: the head changed, the other parts not.
+	var head = f.parts.filter(func(p): return p.name == "Head")[0]
+	var others: Array = f.parts.filter(func(p): return p.name != "Head").map(func(p): return p.damage_mult)
+	lab.set_value(T + ": part Head", "damage_mult", 7.0)
+	var parts_own: bool = is_equal_approx(head.damage_mult, 7.0) and f.parts.filter(func(p): return p.name != "Head").map(func(p): return p.damage_mult) == others
+	lab.set_value(T + ": part Head", "damage_mult", null)
+	# Size: its body grows with it.
+	var body_scale: Vector3 = f.get_node("Body").scale
+	lab.set_value(T, "size", 2.0)
+	var grows: bool = f.get_node("Body").scale.is_equal_approx(body_scale * 2.0)
+	lab.set_value(T, "size", null)
+	grows = grows and f.get_node("Body").scale.is_equal_approx(body_scale)
+	lab.set_value(T + ": posture", "max_posture", 222.0)
+	var live_now: bool = is_equal_approx(f.posture.max_posture, 222.0) and lab.tweaked().has(T + ": posture")
 	# Retry: a fresh arena, straight back in (no 3-2-1), the run follows it.
 	var b = a.retry()
 	await _frames(4)
 	var g = b.main_fighter() if b != null else null
 	var kept_on_retry: bool = g != null and g.posture != null and is_equal_approx(g.posture.max_posture, 222.0)
-	lab.set_value("Fighter posture", "max_posture", null)
-	var lab_back: bool = g != null and not is_equal_approx(g.posture.max_posture, 222.0) and not lab.tweaked().has("Fighter posture")
-	_check("kit mode: the Lab has the kit fight (arena, the fighter's feel, posture, reflexes: Boss tab, fight changes); a number set there works now and on the fresh fighter after a retry; clearing it puts the scene's back",
-		kit_secs and live_now and kept_on_retry and lab_back, [kit_secs, live_now, kept_on_retry, lab_back])
+	lab.set_value(T + ": posture", "max_posture", null)
+	var lab_back: bool = g != null and not is_equal_approx(g.posture.max_posture, 222.0) and not lab.tweaked().has(T + ": posture")
+	_check("kit mode: the Lab has the kit fight from its files (a tab named after the fighter: stats, feel, posture, movement, each move and hit, each body part; the arena's tab; fight changes; no brain switch); a part keeps its own numbers; size grows its body; a number works now and on the fresh fighter after a retry; clearing puts the scene's back",
+		kit_secs and parts_own and grows and live_now and kept_on_retry and lab_back, [kit_secs, parts_own, grows, live_now, kept_on_retry, lab_back])
 	var retried: bool = b != null and run.fight == b and run.state == run.State.FIGHT and g != null and g.brain_on \
 		and player.process_mode != Node.PROCESS_MODE_DISABLED and player.health > 0.0
 	_check("kit mode: a retry is straight back in: a fresh arena, fighting at once (no 3-2-1), the run follows it",

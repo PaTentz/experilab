@@ -381,31 +381,79 @@ func _enemies(group: String) -> Array:
 	return out
 
 
-const KIT_SECTIONS := ["Fight arena", "Fighter feel", "Fighter posture", "Fighter reflexes", "Fighter movement"]
+var _kit_names: Array[String] = []   ## the kit fight's sections now (bind_fight rebuilds them)
 
-## The kit fight's parts (FightArena, its fighters' Feel, Posture, Reflexes and Mover): sections in the
-## Boss tab, each a fight change. Their numbers start from the fighter's scene; the Lab tunes them live.
+## The kit fight in the Lab, built from its files and scenes, so a new fighter, move, phase,
+## reflex, body part or arena piece shows up by itself. Each fighter (by its FighterDef) gets a
+## tab of its own, named after it:
+##   NAME              the fighter: corpse time, size
+##   NAME: stats       its FighterDef: health, senses, moving, rests
+##   NAME: feel / posture / reflexes / movement   its parts of those kinds
+##   NAME: move ID, NAME: move ID hit N            each move (MoveDef) and each of its hits (HitDef)
+##   NAME: phase N     each phase after the first (PhaseDef)
+##   NAME: reflex N    each reflex (ReflexDef)
+##   NAME: part NODE   each body part, by its node name (each keeps its own numbers)
+## and the arena an "Arena" tab: "Arena" (FightArena) and "Arena: NODE" for each arena piece.
+## All are fight changes (a run with one changed sets no best time). Resources (defs) are tuned
+## where they're loaded, so a retry's fresh fighter has the Lab's numbers too.
 func _kit_sections() -> void:
+	_kit_names.clear()
 	var arenas: Array = get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
-	var feels: Array = []
-	var postures: Array = []
-	var reflexes: Array = []
-	var movers: Array = []
+	var by_def := {}   # FighterDef -> its fighters
+	var pieces := {}   # piece node name -> pieces
 	for a: FightArena in arenas:
 		for f in a.all_fighters():
-			if f.feel != null:
-				feels.append(f.feel)
-			if f.posture != null:
-				postures.append(f.posture)
-			if f.reflexes != null:
-				reflexes.append(f.reflexes)
-			if f._mover != null:
-				movers.append(f._mover)
-	_add_section("Fight arena", arenas, "Boss", true)
-	_add_section("Fighter feel", feels, "Boss", true)
-	_add_section("Fighter posture", postures, "Boss", true)
-	_add_section("Fighter reflexes", reflexes, "Boss", true)
-	_add_section("Fighter movement", movers, "Boss", true)
+			if f.def != null and not f.is_queued_for_deletion():
+				if not by_def.has(f.def):
+					by_def[f.def] = []
+				by_def[f.def].append(f)
+		for n in a.find_children("*", "ArenaPiece", true, false):
+			if not pieces.has(n.name):
+				pieces[n.name] = []
+			pieces[n.name].append(n)
+	for def: FighterDef in by_def:
+		var fs: Array = by_def[def]
+		var t: String = def.title
+		_kit_add(t, fs, t)
+		_kit_add(t + ": stats", [def], t)
+		for kind: Array in [["feel", "feel"], ["posture", "posture"], ["reflexes", "reflexes"], ["movement", "_mover"]]:
+			_kit_add("%s: %s" % [t, kind[0]], fs.map(func(f: Fighter) -> Variant: return f.get(kind[1])), t)
+		var moves: Array[MoveDef] = []
+		for m in def.moves:
+			if m != null and not moves.has(m):
+				moves.append(m)
+		for ph in def.phases:
+			if ph != null:
+				for m in ph.add_moves:
+					if m != null and not moves.has(m):
+						moves.append(m)
+		for m in moves:
+			_kit_add("%s: move %s" % [t, m.id], [m], t)
+			for i in m.hits.size():
+				_kit_add("%s: move %s hit %d" % [t, m.id, i + 1], [m.hits[i]], t)
+		for i in def.phases.size():
+			_kit_add("%s: phase %d" % [t, i + 2], [def.phases[i]], t)
+		var rx: Reflexes = fs[0].reflexes
+		if rx != null:
+			for i in rx.reflexes.size():
+				_kit_add("%s: reflex %d" % [t, i + 1], [rx.reflexes[i]], t)
+		var parts := {}
+		for f: Fighter in fs:
+			for p in f.parts:
+				if not parts.has(p.name):
+					parts[p.name] = []
+				parts[p.name].append(p)
+		for pname in parts:
+			_kit_add("%s: part %s" % [t, pname], parts[pname], t)
+	_kit_add("Arena", arenas, "Arena")
+	for pname in pieces:
+		_kit_add("Arena: %s" % pname, pieces[pname], "Arena")
+
+
+func _kit_add(section: String, objects: Array, tab: String) -> void:
+	_add_section(section, objects, tab, true)
+	if _sections.has(section) and not _kit_names.has(section):
+		_kit_names.append(section)
 
 
 ## A kit fight was built (or built again by a retry) after the scene was bound: its parts get
@@ -413,13 +461,12 @@ func _kit_sections() -> void:
 func bind_fight() -> void:
 	if not is_instance_valid(_player):   # (not bound yet: _bind_scene picks the fight up)
 		return
-	for s: String in KIT_SECTIONS:
+	for s: String in _kit_names:
 		_sections.erase(s)
 		_section_order.erase(s)
 	_kit_sections()
-	for s: String in KIT_SECTIONS:
-		if _sections.has(s):
-			_apply_section(s)
+	for s: String in _kit_names:
+		_apply_section(s)
 	_tabs_dirty = true
 
 

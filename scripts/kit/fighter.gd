@@ -37,12 +37,21 @@ signal died
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
-@export var def: FighterDef
-## Off: it stands there and does nothing on its own (practice, tests). Moves can still be
-## started by hand (force_move).
-@export var brain_on := true
 ## Seconds the body stays after it dies (then it's gone).
 @export var corpse_time := 1.0
+## How big it is (1 = as built in its scene): its body, its hit shapes and the parts you hit all
+## grow with it, so its reach grows too. Its ranges (when it picks a move) stay as they are.
+@export_range(0.25, 4.0, 0.05) var size := 1.0:
+	set(v):
+		size = v
+		_apply_size()
+
+## This fighter's own settings (Inspector; the Lab leaves these alone).
+@export_group("Placed")
+@export var def: FighterDef
+## Off: it stands there and does nothing on its own (practice, tests, the 3-2-1). Moves can
+## still be started by hand (force_move).
+@export var brain_on := true
 
 var health: HealthComponent
 var posture: Posture          ## (null: it never breaks)
@@ -67,6 +76,7 @@ var spot: ArenaSpot            ## the spot the current move goes to (MoveDef.spo
 var _by_id := {}
 var _anim: AnimationPlayer
 var _mover: Mover
+var _built := {}   ## its 3D children as built: node -> [position, scale] (size works from these)
 var _shape: CollisionShape3D
 var _hit_shapes := {}         ## name -> HitShape
 var _live := {}               ## shape name -> HitDef (switched on now)
@@ -123,6 +133,10 @@ func _ready() -> void:
 	for n in find_children("*", "BodyPart", true, false):
 		parts.append(n as BodyPart)
 		(n as BodyPart).broken.connect(_on_part_broken)
+	for n in get_children():   # (what size grows: its body and its shapes, as built)
+		if n is Node3D:
+			_built[n] = [(n as Node3D).position, (n as Node3D).scale]
+	_apply_size()
 	_build_brain()
 
 
@@ -745,3 +759,11 @@ func skip_to_phase(n: int) -> int:
 		health.health = minf(health.health, p.at_health * health.max_health)
 		enter_phase(p)
 	return phase
+
+
+## Its body and shapes at `size` (from how its scene built them).
+func _apply_size() -> void:
+	for n: Node3D in _built:
+		if is_instance_valid(n):
+			n.position = (_built[n][0] as Vector3) * size
+			n.scale = (_built[n][1] as Vector3) * size

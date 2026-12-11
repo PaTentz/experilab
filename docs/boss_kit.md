@@ -262,3 +262,21 @@ inside a band (catches the next "the sword does everything").
 
 Each boss's idea and arena,
 the healing pick (after trying the switches), what to do with today's bosses and enemies.
+
+## In the Lab
+
+A kit fight puts itself in the Lab, built from its files and scenes (Lab._kit_sections), so a
+new fighter, move, phase, reflex, body part or arena piece shows up with no code. Each fighter
+gets a tab named after it (its FighterDef title):
+
+- **NAME**: the fighter (corpse time, size).
+- **NAME: stats**: its FighterDef (health, senses, moving, rests).
+- **NAME: feel / posture / reflexes / movement**: its parts of those kinds.
+- **NAME: move ID** and **NAME: move ID hit N**: each move and each of its hits.
+- **NAME: phase N** (2 and up), **NAME: reflex N**: each phase and reflex.
+- **NAME: part NODE**: each body part by its node name, each with its own numbers.
+
+The arena gets an "Arena" tab: the FightArena, and "Arena: NODE" per arena piece. All are fight
+changes (no best time with one changed). The fighter's `def` and `brain_on` sit in its
+"Placed" group, so the Lab leaves them alone. Defs are tuned where they're loaded: a retry's
+fresh fighter has the Lab's numbers (health from the def counts from the next fight or retry).

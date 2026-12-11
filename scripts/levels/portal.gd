@@ -12,6 +12,13 @@ signal entered_door(target_mode: int)
 
 @export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
 @export var quiet_radius := 15.0       ## in a hub, no enemy is sent in this close to the door (you come out here, often right after a fight)
+## Every door bigger or smaller (1 = as placed). The whole door grows: frame, window, sign,
+## the space you walk into. For trying out how easy doors are to spot; one door's own size is
+## its width and height (Inspector).
+@export_range(0.5, 3.0, 0.05) var size := 1.0:
+	set(v):
+		size = v
+		scale = Vector3.ONE * size
 
 ## This door's own settings (Inspector; the Lab leaves these alone).
 @export_group("Placed")
@@ -22,6 +29,8 @@ signal entered_door(target_mode: int)
 @export var target_mode := 0        ## which fight this door leads to
 @export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
 @export var title := ""             ## the small text over the door
+@export var width := 2.4    ## how wide this door is, in metres
+@export var height := 3.2   ## how tall this door is, in metres
 @export var gated := false   ## the door only opens once the four tutorial bosses (BONK, SPINDL, MOLTO, GLOOP) are beaten
 @export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
 
@@ -39,8 +48,6 @@ var _armed := 0.6                   ## no entering in the first moments (you may
 var _nope_t := 0.0
 var _used := false
 
-const W := 2.4
-const H := 3.2
 const BEAM_H := 70.0   ## the beam rises this high above the door (higher than anything in the hubs)
 
 
@@ -58,9 +65,9 @@ func _ready() -> void:
 	add_to_group("interactables")
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(W - 0.3, H - 0.2, 0.8)
+	box.size = Vector3(width - 0.3, height - 0.2, 0.8)
 	cs.shape = box
-	cs.position = Vector3(0, H * 0.5, 0)
+	cs.position = Vector3(0, height * 0.5, 0)
 	add_child(cs)
 	body_entered.connect(_on_body)
 	_build_visual()
@@ -91,8 +98,8 @@ func _build_visual() -> void:
 	frame.emission_enabled = true
 	frame.emission = color
 	frame.emission_energy_multiplier = 0.6
-	for part: Array in [[Vector3(-W * 0.5, H * 0.5, 0), Vector3(0.3, H, 0.4)], [Vector3(W * 0.5, H * 0.5, 0), Vector3(0.3, H, 0.4)],
-			[Vector3(0, H + 0.15, 0), Vector3(W + 0.3, 0.3, 0.4)]]:
+	for part: Array in [[Vector3(-width * 0.5, height * 0.5, 0), Vector3(0.3, height, 0.4)], [Vector3(width * 0.5, height * 0.5, 0), Vector3(0.3, height, 0.4)],
+			[Vector3(0, height + 0.15, 0), Vector3(width + 0.3, 0.3, 0.4)]]:
 		var mi := MeshInstance3D.new()
 		var m := BoxMesh.new()
 		m.size = part[1]
@@ -103,7 +110,7 @@ func _build_visual() -> void:
 	var pane := MeshInstance3D.new()
 	_pane = pane
 	var q := QuadMesh.new()
-	q.size = Vector2(W - 0.3, H)
+	q.size = Vector2(width - 0.3, height)
 	pane.mesh = q
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pane_mat = StandardMaterial3D.new()
@@ -111,7 +118,7 @@ func _build_visual() -> void:
 	_pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_pane_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pane.material_override = _pane_mat
-	pane.position = Vector3(0, H * 0.5, 0)
+	pane.position = Vector3(0, height * 0.5, 0)
 	add_child(pane)
 	if sealed:   # just the frame and a dark pane: no light, no sign
 		_pane_mat.albedo_color = Color(0.06, 0.05, 0.09, 0.95)
@@ -121,14 +128,14 @@ func _build_visual() -> void:
 	light.light_color = color
 	light.omni_range = 7.0
 	light.light_energy = 1.2
-	light.position = Vector3(0, H * 0.5, 0.8)
+	light.position = Vector3(0, height * 0.5, 0.8)
 	add_child(light)
 	_sign = Label3D.new()
 	_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_sign.font_size = 40
 	_sign.pixel_size = 0.006
 	_sign.outline_size = 10
-	_sign.position = Vector3(0, H + 0.75, 0)
+	_sign.position = Vector3(0, height + 0.75, 0)
 	_sign.visibility_range_end = 45.0 if beacon else 18.0   # hub doors: read the name from across the plaza
 	add_child(_sign)
 	if gated:
@@ -139,7 +146,7 @@ func _build_visual() -> void:
 			var p := MeshInstance3D.new()
 			p.mesh = orb
 			p.material_override = StandardMaterial3D.new()
-			p.position = Vector3(-0.6 + i * 0.4, H + 0.15, 0.25)
+			p.position = Vector3(-0.6 + i * 0.4, height + 0.15, 0.25)
 			add_child(p)
 			_pips.append(p)
 	refresh_window()
@@ -178,7 +185,7 @@ func _build_beam() -> void:
 	_beam_mat.disable_fog = true
 	_beam.material_override = _beam_mat
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.position = Vector3(0, H + 0.4 + BEAM_H * 0.5, 0)
+	_beam.position = Vector3(0, height + 0.4 + BEAM_H * 0.5, 0)
 	add_child(_beam)
 
 
