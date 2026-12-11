@@ -1527,17 +1527,32 @@ func _hud_panel_checks() -> void:
 	var ring_on: bool = hud.crosshair_ring_on()
 	# The crosshair ring's sides: a dash shows only the dash dots, a hit only the health arc.
 	player.health = player.max_health
-	hud._changed["health"] = hud._now() - 10.0
-	hud._changed["dash"] = hud._now()
+	var long_ago: float = hud._now() - 10.0
+	hud._changed["ring_health"] = long_ago
+	hud._changed["ring_dash"] = long_ago
+	await process_frame
+	# Real events: a dash spent shows the dots (its refill doesn't), a heal shows the arc (regen doesn't).
+	player.dash.charges = maxf(player.dash.charges - 1.0, 0.0)
+	await process_frame
+	await process_frame
 	var dash_only: Vector2 = hud.ring_alphas()
-	hud._changed["dash"] = hud._now() - 10.0
-	hud._changed["health"] = hud._now()
+	hud._changed["ring_dash"] = long_ago
+	player.dash.charges = minf(player.dash.charges + 0.5, float(player.dash.max_charges()))
+	await process_frame
+	await process_frame
+	var refill_quiet: bool = hud.ring_alphas().y == 0.0
+	player.health = player.max_health * 0.8
+	hud._changed["ring_health"] = long_ago
+	player.healing.give(5.0, "regen")
+	var regen_quiet: bool = hud.ring_alphas().x == 0.0
+	player.healing.give(5.0, "flask")
 	var health_only: Vector2 = hud.ring_alphas()
-	hud._changed["health"] = hud._now() - 10.0
+	hud._changed["ring_health"] = long_ago
+	player.health = player.max_health
 	player.health = player.max_health * 0.1
 	var low_keeps: Vector2 = hud.ring_alphas()
 	player.health = player.max_health
-	var sides_ok: bool = dash_only == Vector2(0, 1) and health_only == Vector2(1, 0) and low_keeps.x > 0.5 and low_keeps.y == 0.0
+	var sides_ok: bool = refill_quiet and regen_quiet and dash_only == Vector2(0, 1) and health_only == Vector2(1, 0) and low_keeps.x > 0.5 and low_keeps.y == 0.0
 	# The ring stays outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
 	var clear := true
 	var radii := []
@@ -1559,7 +1574,7 @@ func _hud_panel_checks() -> void:
 	hud._update_kills()
 	Settings.set_value("hud_always_show", was_always)
 	Settings.set_value("crosshair_ring", was_ring)
-	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (dash / hit), low health keeps the health side, it sits outside every weapon's spread circle; kills read \"kills: n\"",
+	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (a dash / a hit or real heal; dash refills and regen don't bring them back), low health keeps the health side, it sits outside every weapon's spread circle; kills read \"kills: n\"",
 		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and always_setting == 1.0 and always_lab == 1.0
 		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok and clear,
 		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])

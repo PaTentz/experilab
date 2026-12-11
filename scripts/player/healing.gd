@@ -5,6 +5,9 @@ extends Node
 ## Switches to try, mixable; the first set to test: rally + parry heals + finisher heals +
 ## hard damage (heal by playing well, while getting hit still costs).
 
+## Health came back: how much, and why ("regen", "flask", "parry", "finisher", "rally").
+signal healed(amount: float, why: String)
+
 ## Rally (like Bloodborne): health a hit just took stays on your bar as a lighter part for a
 ## while, and hitting back wins it back. Rewards fighting back right away instead of running.
 @export var rally := false
@@ -69,6 +72,8 @@ func give(amount: float, why := "") -> float:
 		return 0.0
 	var before := player.health
 	player.health = minf(player.health + amount, maxf(cap(), player.health))
+	if player.health > before:
+		healed.emit(player.health - before, why)
 	return player.health - before
 
 

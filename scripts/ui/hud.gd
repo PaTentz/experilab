@@ -96,6 +96,10 @@ func _ready() -> void:
 		player.gun.hit_confirmed.connect(_on_hit_confirmed)
 		player.hit_confirmed.connect(_on_hit_confirmed)
 		player.hurt.connect(_on_hurt)
+		if player.healing != null:   # the ring's health side shows on a real heal (not the slow regen or rally)
+			player.healing.healed.connect(func(_amount: float, why: String) -> void:
+				if why != "regen" and why != "rally":
+					_changed["ring_health"] = _now())
 		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
 		player.perfect_dodged.connect(func() -> void: _dodge = 1.0)
 		player.gun.reloaded.connect(func(perfect: bool) -> void: _perfect = 1.0 if perfect else _perfect)
@@ -554,6 +558,7 @@ func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 # ---------------------------------------------------------------- off-screen indicators
 
 func _on_hurt(amount: float) -> void:
+	_changed["ring_health"] = _now()
 	_hurt = 1.0
 	var dir: Vector3 = player.last_hurt_from
 	if not damage_markers or dir == Vector3.ZERO:
@@ -843,6 +848,8 @@ func _track_changes() -> void:
 		"coins": Wallet.coins,
 		"kills": _kills,
 	}
+	if _seen.has("dash") and float(vals["dash"]) < float(_seen["dash"]):   # a dash spent (not the refill)
+		_changed["ring_dash"] = now
 	for k: String in vals:
 		if not _seen.has(k) or _seen[k] != vals[k]:
 			if _seen.has(k):
@@ -1033,7 +1040,8 @@ func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 
 ## Your health as an arc on the crosshair's left (filling from the bottom) and your dash
 ## charges as dots on its right. Each side shows on its own for a moment when it changes
-## (a dash shows the dots, a hit the arc); low health keeps the arc.
+## (a dash shows the dots, a hit or a real heal the arc; the slow regen and dash refills
+## don't bring them back); low health keeps the arc.
 func _draw_crosshair_ring(c: Vector2) -> void:
 	var now := _now()
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
@@ -1052,7 +1060,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	if da <= 0.0:
 		return
 	for i in dmax:
-		var ang := (float(i) - float(dmax - 1) * 0.5) * dash_dot_gap / r   # side by side round the right, centred
+		var ang := (float(dmax - 1) * 0.5 - float(i)) * dash_dot_gap / r   # side by side round the right, centred; the first charge lowest (fills bottom up, like the health arc)
 		var p := c + Vector2(cos(ang), sin(ang)) * r
 		var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
 		draw_circle(p, 4.5, Color(0, 0, 0, 0.5 * da))
@@ -1074,10 +1082,10 @@ func ring_r() -> float:
 func ring_alphas() -> Vector2:
 	if always_on():
 		return Vector2.ONE
-	var a := shown("health", ring_fade_after)
+	var a := shown("ring_health", ring_fade_after)
 	if player != null and player.max_health > 0.0 and player.health / player.max_health <= low_health_at:
 		a = maxf(a, 0.85)
-	return Vector2(a, shown("dash", ring_fade_after))
+	return Vector2(a, shown("ring_dash", ring_fade_after))
 
 
 func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: float, low: bool, now: float, a: float) -> void:
