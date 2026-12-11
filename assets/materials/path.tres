@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[sub_resource type="Gradient" id="Gradient_opn47"]
+colors = PackedColorArray(0.74, 0.66, 0.5, 1, 0.86, 0.78, 0.6, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_wm0dm"]
+frequency = 0.08
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ttsr1"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_wm0dm")
+color_ramp = SubResource("Gradient_opn47")
+seamless = true
+
+[resource]
+albedo_texture = SubResource("NoiseTexture2D_ttsr1")
+roughness = 0.9
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+metadata/mini_color = Color(0.81200004, 0.732, 0.56, 1)

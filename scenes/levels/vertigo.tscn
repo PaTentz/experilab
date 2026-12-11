@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/npc/consultant.gd" id="19_3lqoh"]
 [ext_resource type="PackedScene" path="res://scenes/parts/boss_door.tscn" id="20_dpcd7"]
 [ext_resource type="PackedScene" path="res://scenes/parts/consultant.tscn" id="22_q85ox"]
+[ext_resource type="PackedScene" path="res://scenes/levels/park.tscn" id="23_park"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ejs31"]
 albedo_color = Color(0.13, 0.05, 0.2, 1)
@@ -3789,3 +3790,5 @@ notice_range = 35.0
 [node name="Consultant" type="StaticBody3D" parent="." unique_id=884149701 instance=ExtResource("22_q85ox")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 0, 72)
 script = ExtResource("19_3lqoh")
+
+[node name="Park" parent="." unique_id=1902215577 instance=ExtResource("23_park")]

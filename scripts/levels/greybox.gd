@@ -78,6 +78,13 @@ func solid(shape: Shape3D, xf: Transform3D) -> CollisionShape3D:
 	return cs
 
 
+## A look with no solid part (a round piece, a lamp's glass): merged with the boxes' looks.
+func look(mesh: Mesh, xf: Transform3D, mat: Material) -> void:
+	if _pending.is_empty() and _pending_looks.is_empty():
+		_merge_meshes.call_deferred()
+	_pending_looks.append([mesh, xf, mat])
+
+
 ## Every box: its own collision shape now; its looks wait to be merged (see _merge_meshes).
 func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	var cs := CollisionShape3D.new()
@@ -87,7 +94,7 @@ func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	cs.transform = xf
 	_world.add_child(cs)
 	parts.append({"xf": xf, "size": size, "mat": mat})
-	if _pending.is_empty():
+	if _pending.is_empty() and _pending_looks.is_empty():
 		_merge_meshes.call_deferred()
 	_pending.append(parts.size() - 1)
 
@@ -107,9 +114,15 @@ func _take_pieces() -> void:
 		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):
 			push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % p.get_path())
 			rel.basis = rel.basis.orthonormalized()
-		var mat := p.material()
-		for b: Array in p.boxes():
-			_box(rel * (b[0] as Transform3D), b[1], mat)
+		for part: Dictionary in p.parts():
+			var xf: Transform3D = rel * (part["xf"] as Transform3D)
+			if part.has("box") and part["shape"] != null and part["mesh"] != null:
+				_box(xf, part["box"], part["mat"])   # (a plain box: also in parts, the model city, inside_solid)
+				continue
+			if part["shape"] != null:
+				solid(part["shape"], xf)
+			if part["mesh"] != null:
+				look(part["mesh"], xf, part["mat"])
 		if p is BoxPiece and p.surface != null and p.surface.resource_path.get_file() == "hook.tres" and (p as BoxPiece).size.y >= 1.9:
 			hook_points.append(rel * Vector3(0, (p as BoxPiece).size.y, 0))   # a hook post or cube: its top
 		pieces_taken += 1
@@ -143,6 +156,7 @@ const CHUNK := 48.0
 
 var parts: Array[Dictionary] = []   ## every box: {xf, size, mat} (tests read these)
 var _pending: Array[int] = []       ## boxes added since the last merge
+var _pending_looks: Array = []        ## other looks added since the last merge: [mesh, xf, mat] (look())
 
 
 ## Build meshes for the boxes added since the last merge. Runs deferred, so a level can
@@ -164,7 +178,18 @@ func _merge_meshes() -> void:
 			bm.size = size
 			shapes[size] = bm
 		(groups[key] as SurfaceTool).append_from(shapes[size], 0, xf)
+	for l: Array in _pending_looks:
+		var lxf: Transform3D = l[1]
+		var lkey := [l[2], Vector2i(floori(lxf.origin.x / CHUNK), floori(lxf.origin.z / CHUNK))]
+		if not groups.has(lkey):
+			var lst := SurfaceTool.new()
+			lst.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[lkey] = lst
+		var lmesh: Mesh = l[0]
+		for s in lmesh.get_surface_count():
+			(groups[lkey] as SurfaceTool).append_from(lmesh, s, lxf)
 	_pending.clear()
+	_pending_looks.clear()
 	for key: Array in groups:
 		var st: SurfaceTool = groups[key]
 		var mi := MeshInstance3D.new()

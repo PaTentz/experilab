@@ -13,6 +13,15 @@ arcade, are in docs/level_parts.md.)
 | Wall (WallPiece) | a wall with openings | length, height, thickness, openings (x from its middle, y up) |
 | Ramp (RampPiece) | a slope toward -z | width, rise, run, thickness |
 | Stairs (StairsPiece) | steps toward -z | width, height, depth, steps |
+| Cylinder (CylinderPiece) | a pillar, a round platform, a basin; a cone with top_radius 0 (scenes: cylinder, cone) | radius, top_radius, height, sides |
+| Ball (BallPiece) | a ball; with a lower height only its top: a dome, a hill (scenes: ball, hill) | radius, height, sides |
+| Fence (FencePiece) | a picket fence along x, solid as one thin slab | length, height, spacing |
+| Tree (TreePiece) | a trunk and a crown of clumps (surface = bark, leaves = their colours) | trunk_height, trunk_radius, crown, variety, leaves |
+
+Every piece also has **solid** (off: a look only, like a path on the grass or a lamp's glass)
+and **drawn** (off: an invisible wall, or the rough solid shape of something other pieces draw,
+like a statue's body; the editor shows it pale). Few sides (3-12) make a faceted cylinder or
+ball: what you stand on is what you see. Round pieces merge with the boxes like any piece.
 
 - **Origin:** the middle of its bottom (a ramp: its low end), so it sits on what you snap it to.
 - **Sizes** step by 0.5 m in the Inspector (typed numbers can be anything). Turn pieces with
@@ -22,7 +31,9 @@ arcade, are in docs/level_parts.md.)
 ## Surfaces (resources/surfaces/)
 
 What a piece is made of: one file per kind (floor, wall, ramp, platform, block, hook). Change
-the file and every piece with it changes. Only the look for now; what a surface allows (hook,
+the file and every piece with it changes. Also: grass, path, stone, hedge, wood, white_wood,
+bark, leaves_1-4, iron, bronze, water, roof_red, gold, lamp_glow, lily_pad, seat_red, basket,
+sign_green (their materials are in assets/materials). Only the look for now; what a surface allows (hook,
 wall-run...) can go in the same file later.
 
 ## In the game
@@ -36,6 +47,19 @@ builds its own solid body. A piece under a LevelMover (docs/hazards.md) is not m
 becomes the mover's own shape and moves with it.
 
 Example: scenes/levels/piece_test.tscn (tested: tests/smoke/places.gd, section "pieces").
+
+## Grass and flowers (Scatter, scenes/decor/)
+
+Lots of small things sprinkled over a patch: grass tufts or flowers (kind). A round patch
+(radius, with an optional clear middle: hole) or a rectangle (size, when radius is 0); count,
+colours, sizes; variety shuffles where they go. Looks only, drawn in one go. Keep places clear
+with ScatterHole children (a circle or a rectangle, pale red in the editor). On a hill (a
+BallPiece cut to a dome, in the same scene) they sit on its slope.
+
+## Props (scenes/props/)
+
+Ready-made groups of pieces: bench (seat and back solid, legs only a look), lamp_post (solid
+as a thin pole), picnic (blanket and basket, looks only). Drop one in and turn it.
 
 ## The movement ruler (MovementRuler)
 
@@ -61,10 +85,33 @@ doors all the same). Open it in the editor and change anything:
 - **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **SetPieces** (Odd: the ten
   in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
   the **Consultant**. See docs/level_parts.md.
-- Still built by code (scripts/levels/vertigo.gd): the leprechaun park (round shapes: trees,
-  fountain, hill), the model city in the spire (made from the pieces, so it always matches),
-  the haze, the encounters.
+- **Park:** the leprechaun park is its own scene, scenes/levels/park.tscn, placed here (see
+  below).
+- Still built by code (scripts/levels/vertigo.gd): the leprechauns, the model city in the
+  spire (made from the pieces, so it always matches), the haze, the encounters.
 - Hook points (tests) come from the purple boxes 1.9 m or taller.
 
 A level can be a scene: a mode's `arena_scene` (ModeInfo), its root a Greybox (or a script
 extending one).
+
+## The leprechaun park is a scene
+
+scenes/levels/park.tscn (2026-12-11, converted from its old code and checked against it:
+~99,000 rays, every leprechaun spot, bench, swing and the sign the same). Open it on its own or
+inside VERTIGO. Groups: Ground (Lawn: a slab whose first hole is the pond; PondFloor), Walls,
+Hedges, Paths (look-only), Statue (bronze looks over an invisible solid body), Fountain (with
+its spray), Gazebo (the bandstand), Pond, Hill, Swings, Benches, Picnics, Fences, Trees, Lamps,
+Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Count), Spots.
+- **The leprechauns follow the scene:** the lawn, the pond (the Lawn's first hole) and the
+  Hill are read from it when it loads, so moving or resizing those moves where they walk,
+  where they climb out of the pond and how high the hill is under them.
+- **Spots** (ParkSpot): where they spend their time: act (picnic, fish, jig, swing, nap,
+  wander), facing the node's way; an "Exit" child is where they step off to; swing spots say
+  which swing (counting from 0, in the Swings group's order). Add, move or delete them.
+- **Swings** are nodes in group "swings" with a Seat child (they move, so not pieces);
+  **benches** are bench props (group "benches"); the sign's number is the Label3D in group
+  "park_count".
+- Changed on the way: the hill is a little rounder to stand on (up to 14 cm), the fountain's
+  basin is solid out to its drawn edge, and the bandstand's railings run between its posts
+  (the old code turned them sideways, so they stuck out as invisible 3 m walls).
+- Still code (scripts/levels/park/): the ducks and pigeons, the leprechauns themselves.

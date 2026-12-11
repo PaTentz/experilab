@@ -137,21 +137,19 @@ func take_pieces() -> void:
 	for p: Node in mine:
 		var rel: Transform3D = inv * (p as Node3D).global_transform
 		rel.basis = rel.basis.orthonormalized()
-		var mat: Material = p.call("material")
-		for b: Array in p.call("boxes"):
-			var cs := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = b[1]
-			cs.shape = shape
-			cs.transform = rel * (b[0] as Transform3D)
-			add_child(cs)
-			var mi := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = b[1]
-			mi.mesh = bm
-			mi.material_override = mat
-			mi.transform = cs.transform
-			add_child(mi)
+		for part: Dictionary in p.call("parts"):
+			var xf: Transform3D = rel * (part["xf"] as Transform3D)
+			if part["shape"] != null:
+				var cs := CollisionShape3D.new()
+				cs.shape = part["shape"]
+				cs.transform = xf
+				add_child(cs)
+			if part["mesh"] != null:
+				var mi := MeshInstance3D.new()
+				mi.mesh = part["mesh"]
+				mi.material_override = part["mat"]
+				mi.transform = xf
+				add_child(mi)
 		pieces_taken += 1
 	for p: Node in mine:
 		for c: Node in p.get_children():

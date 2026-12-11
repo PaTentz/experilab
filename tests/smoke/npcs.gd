@@ -62,9 +62,41 @@ func _park_checks() -> void:
 	_check("park: in VERTIGO, a quiet zone", park != null and park.is_in_group("quiet_zones") and park.quiet_radius > 0.0)
 	if park == null:
 		return
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	# The place is a scene (scenes/levels/park.tscn, placed in VERTIGO): its pieces became the
+	# level's; the lawn, pond and hill the leprechauns know come from them; spots, benches,
+	# swings and the sign from its nodes; the bandstand's railings run between its posts (the
+	# old code stuck them out sideways: a ray past its edge hit them).
+	var g = park.grounds
+	var G = load("res://scripts/levels/park/park_grounds.gd")
+	var placed: bool = g.scene_file_path == "res://scenes/levels/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
+	var shape: bool = G.AREA == Rect2(-36, 89, 72, 72) and G.POND == Rect2(10, 132, 18, 16) and G.HILL.is_equal_approx(Vector3(-19, 0, 146)) \
+		and is_equal_approx(G.HILL_R, 11.0) and is_equal_approx(G.HILL_H, 4.0) and is_equal_approx(G.ground_y(-19, 146), 4.0)
+	var copy = (load("res://scenes/levels/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else, its hill made taller: they follow)
+	copy.position = Vector3(100, 500, 0)
+	copy.get_node("Hill").height = 6.0
+	var keep := [G.AREA, G.POND, G.HILL, G.HILL_R, G.HILL_H]
+	root.add_child(copy)
+	var follows: bool = G.AREA.position.is_equal_approx(Vector2(64, 89)) and G.POND.position.is_equal_approx(Vector2(110, 132)) and G.HILL.is_equal_approx(Vector3(81, 500, 146)) \
+		and is_equal_approx(G.HILL_H, 6.0) and is_equal_approx(G.ground_y(81, 146), 506.0)
+	copy.queue_free()
+	G.AREA = keep[0]
+	G.POND = keep[1]
+	G.HILL = keep[2]
+	G.HILL_R = keep[3]
+	G.HILL_H = keep[4]
+	shape = shape and follows
+	var acts := {}
+	for s: Dictionary in g.spots:
+		acts[s["act"]] = int(acts.get(s["act"], 0)) + 1
+	var parts_ok: bool = acts == {"picnic": 5, "fish": 5, "jig": 4, "swing": 3, "nap": 3, "wander": 5} and g.benches.size() == 13 and g.swings.size() == 3 and g.sign_count != null
+	var bandstand := Vector3(19, 0.75, 106)
+	var rail_in: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand, bandstand + Vector3(0, 0, 6))).is_empty()
+	var rail_out: bool = space.intersect_ray(PhysicsRayQueryParameters3D.create(bandstand + Vector3(-7, 0, 5.2), bandstand + Vector3(7, 0, 5.2))).is_empty()
+	_check("park: the place is the placed scene (pieces taken in), the leprechauns' lawn, pond and hill come from it, 25 spots, 13 benches, 3 swings, the sign; the bandstand's railings run between its posts",
+		placed and shape and parts_ok and rail_in and rail_out, [placed, shape, follows, acts, g.benches.size(), g.swings.size(), rail_in, rail_out])
 	player.invulnerable = true
 	Progress.npcs.erase("leprechauns")
-	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var through := PhysicsRayQueryParameters3D.create(Vector3(0, 1.5, 86), Vector3(0, 1.5, 92))
 	through.exclude = [player.get_rid()]
 	var wall := PhysicsRayQueryParameters3D.create(Vector3(40, 1.5, 86), Vector3(40, 1.5, 92))

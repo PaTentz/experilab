@@ -1710,7 +1710,7 @@ func _piece_checks() -> void:
 	var across := func(a: Vector3, b: Vector3) -> bool:   # something solid between a and b
 		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + a, at + b, 1)).is_empty()
 	var left: int = lvl.find_children("*", "Piece", true, false).filter(func(p: Node) -> bool: return not p.is_queued_for_deletion()).size()
-	var taken: bool = lvl.pieces_taken == 7 and left == 0
+	var taken: bool = lvl.pieces_taken == 15 and left == 0
 	var floor_ok: bool = absf(down.call(0.0, 15.0)) < 0.01 and down.call(10.0, 10.0) == -99.0   # the floor; its hole
 	var wall_ok: bool = not across.call(Vector3(0, 1, -5), Vector3(0, 1, -15)) and across.call(Vector3(5, 1, -5), Vector3(5, 1, -15)) \
 		and across.call(Vector3(0, 4, -5), Vector3(0, 4, -15))   # the door goes through, the wall and above the door don't
@@ -1718,14 +1718,30 @@ func _piece_checks() -> void:
 	var stairs_ok: bool = absf(down.call(12.0, 3.5) - 1.5) < 0.01   # the third of six steps (0.5 m each)
 	var turned_ok: bool = absf(down.call(6.0, -4.0) - 1.0) < 0.01 and absf(down.call(6.0 + 2.0, -4.0 - 2.0) - 1.0) < 0.01   # turned 45 degrees
 	var post_ok: bool = absf(down.call(0.0, 0.0) - 8.0) < 0.01
+	# Round ones: a pillar is round to stand on (its middle and 0.9 m out, not its "corner"), a
+	# cone slopes, a ball, a hill (the top of a ball), a fence you can't walk through but can
+	# jump, a tree (trunk and crown), an invisible box (solid, not drawn), a look-only box.
+	var pillar_ok: bool = absf(down.call(-15.0, -15.0) - 3.0) < 0.01 and absf(down.call(-14.1, -15.0) - 3.0) < 0.01 and absf(down.call(-14.2, -14.2)) < 0.01
+	var cone_ok: bool = absf(down.call(15.0, -15.0) - 2.0) < 0.05 and absf(down.call(16.0, -15.0) - 1.0) < 0.1
+	var ball_ok: bool = absf(down.call(4.0, -15.0) - 2.0) < 0.01
+	var hill_ok: bool = absf(down.call(-6.0, 15.0) - 2.0) < 0.02 and absf(down.call(-4.0, 15.0) - 1.583) < 0.1 and absf(down.call(-1.5, 15.0)) < 0.01
+	var fence_ok: bool = across.call(Vector3(5, 0.5, 14), Vector3(5, 0.5, 16)) and not across.call(Vector3(5, 1.3, 14), Vector3(5, 1.3, 16))
+	var tree_top: float = down.call(16.0, 16.0)
+	var tree_ok: bool = across.call(Vector3(14, 1, 16), Vector3(18, 1, 16)) and absf(tree_top - (3.8 + 2.3 * 0.5 + 2.3 * 0.85)) < 0.02
+	var ghost_ok: bool = absf(down.call(-6.0, -15.0) - 2.0) < 0.01 and absf(down.call(9.0, -15.0)) < 0.01
+	var round_ok: bool = pillar_ok and cone_ok and ball_ok and hill_ok and fence_ok and tree_ok and ghost_ok
 	var w: Node = lvl.get_node("Geometry")
 	var meshes: int = w.find_children("*", "MeshInstance3D", false, false).size()
 	var hook_drawn: bool = w.find_children("*", "MeshInstance3D", false, false).any(func(m: MeshInstance3D) -> bool: return m.material_override == load("res://assets/materials/hook.tres"))
-	var merged: bool = meshes > 0 and meshes < lvl.parts.size() and hook_drawn and lvl.parts.size() >= 10   # (a mesh per surface per 48 m patch, not one per box)
+	var surfaces := {}
+	for m: MeshInstance3D in w.find_children("*", "MeshInstance3D", false, false):
+		surfaces[m.material_override] = true
+	var merged: bool = meshes > 0 and meshes <= surfaces.size() * 2 and hook_drawn and lvl.parts.size() >= 10   # (a mesh per surface per 48 m patch, not one per box; this level spans two patches)
+	var leafy: bool = w.find_children("*", "MeshInstance3D", false, false).any(func(m: MeshInstance3D) -> bool: return m.material_override == load("res://assets/materials/leaves_1.tres") or m.material_override == load("res://assets/materials/leaves_2.tres") or m.material_override == load("res://assets/materials/leaves_3.tres") or m.material_override == load("res://assets/materials/leaves_4.tres"))   # (round looks merge too)
 	var nav: bool = await _until(func(): return lvl.nav_ready, 600) and lvl.nav_region.navigation_mesh.get_polygon_count() > 0
-	_check("level pieces: a level of pieces (floor with a hole, wall with a door, ramp, stairs, a turned box, a hook post) is solid where it should be and open where it shouldn't; merged looks (fewer meshes than boxes); enemy paths baked; the piece nodes are gone",
-		taken and floor_ok and wall_ok and ramp_ok and stairs_ok and turned_ok and post_ok and merged and nav,
-		[taken, lvl.pieces_taken, left, floor_ok, wall_ok, ramp_ok, stairs_ok, turned_ok, post_ok, meshes, hook_drawn, nav])
+	_check("level pieces: a level of pieces (floor with a hole, wall with a door, ramp, stairs, a turned box, a hook post, a pillar, a cone, a ball, a hill, a fence, a tree, an invisible box, a look-only box) is solid where it should be and open where it shouldn't; merged looks (fewer meshes than boxes, round ones too); enemy paths baked; the piece nodes are gone",
+		taken and floor_ok and wall_ok and ramp_ok and stairs_ok and turned_ok and post_ok and round_ok and merged and leafy and nav,
+		[taken, lvl.pieces_taken, left, floor_ok, wall_ok, ramp_ok, stairs_ok, turned_ok, post_ok, pillar_ok, cone_ok, ball_ok, hill_ok, fence_ok, tree_ok, tree_top, ghost_ok, meshes, hook_drawn, leafy, nav])
 	lvl.queue_free()
 	# A piece outside a level (an arena) builds its own solid body; the editor's drawing of a
 	# piece has one box per box.
@@ -1740,10 +1756,41 @@ func _piece_checks() -> void:
 	wall.openings = Array([Rect2(-1, 0, 2, 2)], TYPE_RECT2, "", null)
 	root.add_child(wall)
 	wall._redraw()
+	var drum = load("res://scripts/levels/pieces/cylinder_piece.gd").new()
+	drum.radius = 1.0
+	drum.height = 2.0
+	drum.position = Vector3(10, 320, 0)
+	root.add_child(drum)
+	var ghost = load("res://scripts/levels/pieces/box_piece.gd").new()
+	ghost.drawn = false
+	ghost.position = Vector3(20, 320, 0)
+	root.add_child(ghost)
+	await _frames(2)
+	var drum_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(10.9, 330, 0), Vector3(10.9, 310, 0), 1))
+	var drum_own: bool = not drum_hit.is_empty() and absf(drum_hit["position"].y - 322.0) < 0.01 and drum.get_node("Body").find_children("*", "MeshInstance3D", false, false).size() == 1
+	var ghost_own: bool = ghost.get_node("Body").find_children("*", "MeshInstance3D", false, false).is_empty() and ghost.get_node("Body").find_children("*", "CollisionShape3D", false, false).size() == 1
+	var tree = load("res://scripts/levels/pieces/tree_piece.gd").new()
+	root.add_child(tree)
+	tree._redraw()
+	var tree_drawn: bool = tree._preview.get_child_count() == 6   # trunk, the crown's solid ball (pale), four clumps
+	tree.queue_free()
+	var grass = load("res://scripts/levels/decor/scatter.gd").new()   # (a patch of grass; a hole in it leaves part bare)
+	grass.radius = 4.0
+	grass.count = 400
+	root.add_child(grass)
+	var all_in: int = grass.placed
+	var hole = load("res://scripts/levels/decor/scatter_hole.gd").new()
+	hole.radius = 2.0
+	grass.add_child(hole)
+	grass._rebuild()
+	var bare: bool = all_in == 400 and grass.placed < 340 and grass.placed > 250   # (a quarter of the area: about 100 left out)
+	grass.queue_free()
+	drum.queue_free()
+	ghost.queue_free()
 	var drawn: bool = wall._preview.get_child_count() == wall.boxes().size() and wall.boxes().size() == 3
 	box.queue_free()
 	wall.queue_free()
-	_check("level pieces: one outside a level is solid by itself; the editor draws each of its boxes", own and drawn, [own, drawn])
+	_check("level pieces: one outside a level is solid by itself (round ones too; an invisible one is solid, not drawn); the editor draws each of its parts; grass leaves its holes bare", own and drawn and drum_own and ghost_own and tree_drawn and bare, [own, drawn, drum_own, ghost_own, tree_drawn, bare])
 	# The movement ruler: its reach comes from the movement numbers in use (that it matches a real
 	# jump: the movement section); the Lab's changes count (a higher jump = a higher mark); gone in
 	# the game.

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="Surface" format=3]
+
+[ext_resource type="Material" path="res://assets/materials/water.tres" id="1_72lio"]
+[ext_resource type="Script" path="res://scripts/levels/pieces/surface.gd" id="2_cp5in"]
+
+[resource]
+script = ExtResource("2_cp5in")
+material = ExtResource("1_72lio")

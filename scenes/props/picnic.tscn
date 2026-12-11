@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materials/picnic_cloth.tres" id="1_05wku"]
+[ext_resource type="Script" path="res://scripts/levels/pieces/box_piece.gd" id="2_1ef0v"]
+[ext_resource type="Resource" path="res://resources/surfaces/basket.tres" id="3_1iaqq"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_uxpk1"]
+size = Vector2(2.6, 2)
+
+[node name="Picnic" type="Node3D" unique_id=594607058]
+
+[node name="Blanket" type="MeshInstance3D" parent="." unique_id=1968143651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = ExtResource("1_05wku")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_uxpk1")
+
+[node name="Basket" type="Node3D" parent="." unique_id=815547076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0.1)
+script = ExtResource("2_1ef0v")
+size = Vector3(0.45, 0.3, 0.32)
+surface = ExtResource("3_1iaqq")
+solid = false

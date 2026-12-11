@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/pieces/cylinder_piece.gd" id="1_h87xf"]
+[ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="2_khthp"]
+[ext_resource type="Resource" path="res://resources/surfaces/lamp_glow.tres" id="3_kdfvm"]
+
+[node name="LampPost" type="Node3D" unique_id=2142130383]
+
+[node name="Post" type="Node3D" parent="." unique_id=1516590011]
+script = ExtResource("1_h87xf")
+radius = 0.09
+top_radius = 0.06
+height = 3.2
+sides = 8
+surface = ExtResource("2_khthp")
+solid = false
+
+[node name="Glass" type="Node3D" parent="." unique_id=251886452]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.175, 0)
+script = ExtResource("1_h87xf")
+radius = 0.15
+top_radius = 0.22
+height = 0.35
+sides = 6
+surface = ExtResource("3_kdfvm")
+solid = false
+
+[node name="Cap" type="Node3D" parent="." unique_id=1092460483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.52, 0)
+script = ExtResource("1_h87xf")
+radius = 0.28
+top_radius = 0.0
+height = 0.2
+sides = 6
+surface = ExtResource("2_khthp")
+solid = false
+
+[node name="Pole" type="Node3D" parent="." unique_id=833281121]
+script = ExtResource("1_h87xf")
+radius = 0.12
+top_radius = 0.12
+height = 3.2
+surface = ExtResource("2_khthp")
+drawn = false

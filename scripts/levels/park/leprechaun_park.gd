@@ -5,8 +5,9 @@ extends Node3D
 ## them after you. Design: dialogue/leprechaun_park.md. Lines: dialogue/leprechauns.dialogue.
 ##
 ## Its parts:
-##   ParkGrounds      the place (lawn, statue, fountain, gazebo, pond, hill, swings, benches,
-##                    trees...), its shape, where they spend their time, ducks and pigeons
+##   ParkGrounds      the place (scenes/levels/park.tscn: lawn, statue, fountain, bandstand, pond,
+##                    hill, swings, benches, trees...), its shape, where they spend their time,
+##                    ducks and pigeons
 ##   ParkSplats       the white splatters, one more each time you're caught
 ##   ParkCatchScreen  the green-out
 ## This script runs the crowd:
@@ -20,7 +21,7 @@ signal caught(count: int)
 
 const ID := "leprechauns"
 const DIALOGUE_PATH := "res://dialogue/leprechauns.dialogue"
-const CENTER := ParkGrounds.CENTER
+const CENTER := ParkGrounds.CENTER   ## (the park's middle)
 const POSES := ["stand", "walk", "sit", "lie", "dance", "swing", "fish", "grab"]   ## (online) LeprechaunLook.pose, by number
 const NET_FLOATS := 9   ## (online) numbers per leprechaun: where (3), facing, swing tilt, pose, speed, head turn, shown
 const NAMES := ["Seamus", "Paddy", "Fergus", "Declan", "Finn", "Colm", "Ronan", "Eamon", "Cormac",
@@ -80,6 +81,16 @@ var _was_copy := false
 var _net_talk := false           ## (online, a friend) the talk going on is with one of the host's
 
 
+## The park placed in the level (scenes/levels/park.tscn); not there: added now (the level
+## takes its pieces in after its code has run).
+func _placed_grounds(lvl: Greybox) -> ParkGrounds:
+	for g: Node in lvl.find_children("*", "ParkGrounds", true, false):
+		return g as ParkGrounds
+	var g := (load("res://scenes/levels/park.tscn") as PackedScene).instantiate() as ParkGrounds
+	lvl.add_child(g)
+	return g
+
+
 ## Build everything (called by VERTIGO's _build, so the solid parts make it into the navmesh).
 func build(lvl: Greybox) -> void:
 	level = lvl
@@ -87,10 +98,7 @@ func build(lvl: Greybox) -> void:
 	add_to_group("leprechaun_park")
 	add_to_group("quiet_zones")
 	dialogue = load(DIALOGUE_PATH) as DialogueResource
-	grounds = ParkGrounds.new()
-	grounds.name = "Props"
-	grounds.position = -CENTER   # world coordinates
-	add_child(grounds)
+	grounds = _placed_grounds(lvl)
 	grounds.build(lvl)
 	splatters = ParkSplats.new()
 	splatters.name = "Splatters"

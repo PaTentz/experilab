@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/pieces/slab.tscn" id="2"]
@@ -8,6 +8,12 @@
 [ext_resource type="PackedScene" path="res://scenes/pieces/stairs.tscn" id="6"]
 [ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="7"]
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/cylinder.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/cone.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/ball.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/hill.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/fence.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/tree.tscn" id="14"]
 
 [node name="PieceTest" type="Node3D"]
 script = ExtResource("1")
@@ -49,3 +55,38 @@ surface = ExtResource("7")
 [node name="Turned" parent="." instance=ExtResource("3")]
 transform = Transform3D(0.7071068, 0, 0.7071068, 0, 1, 0, -0.7071068, 0, 0.7071068, 6, 0, -4)
 size = Vector3(6, 1, 1)
+
+[node name="Pillar" parent="." instance=ExtResource("9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -15)
+height = 3.0
+
+[node name="Cone" parent="." instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -15)
+radius = 2.0
+height = 2.0
+
+[node name="Ball" parent="." instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -15)
+
+[node name="Hill" parent="." instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 15)
+radius = 5.0
+height = 2.0
+sides = 24
+
+[node name="Fence" parent="." instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 15)
+length = 6.0
+
+[node name="Tree" parent="." instance=ExtResource("14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 16)
+
+[node name="Invisible" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -15)
+size = Vector3(2, 2, 2)
+drawn = false
+
+[node name="LookOnly" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -15)
+size = Vector3(2, 2, 2)
+solid = false

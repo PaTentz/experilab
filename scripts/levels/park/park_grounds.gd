@@ -1,30 +1,34 @@
 class_name ParkGrounds
 extends Node3D
-## The leprechaun park as a place: the lawn, its walls and hedges, the paths, the statue (a
-## man on a horse), the fountain, the red-roofed gazebo, the pond with ducks, the hill, the
-## swings, benches, picnic blankets, picket fences, trees, lamps, flowers, the rainbow, the
-## "times caught" sign at the gate, and the pigeons. Solid parts go into the level (so
-## they're in VERTIGO's navmesh); everything else hangs off this node, in world coordinates.
-## It also knows the park's shape (inside? on the ground? out of the pond?) and where the
-## leprechauns spend their time (spots). The crowd itself is LeprechaunPark's.
+## The leprechaun park as a place: scenes/levels/park.tscn, placed in VERTIGO (open it in the
+## editor and change anything). In it: the lawn, its walls and hedges, the paths, the statue
+## (a man on a horse), the fountain, the red-roofed bandstand, the pond, the hill, the swings,
+## benches, picnics, picket fences, trees, lamps, flowers and grass, the rainbow, the "times
+## caught" sign at the gate, and the Spots (ParkSpot: where the leprechauns spend their time).
+## Its pieces become VERTIGO's geometry like the city's (in the navmesh too).
+##
+## This script: the park's shape for the leprechauns (inside? on the ground? out of the
+## pond?), read from the placed Ground/Lawn (its first hole is the pond) and the Hill, so
+## moving those in the editor moves what the leprechauns know; the swings, benches, the sign's
+## number and the spots, for LeprechaunPark; and the ducks and pigeons. The crowd itself is
+## LeprechaunPark's.
 
-const AREA := Rect2(-36, 89, 72, 72)       ## the park's lawn (x, z): inside its walls
-const CENTER := Vector3(0, 0, 125)         ## the statue
+const CENTER := Vector3(0, 0, 125)         ## the park's middle (the statue)
 const GATE := Rect2(-10, 88, 20, 1)        ## the arch in the city's south wall
-const POND := Rect2(10, 132, 18, 16)
 const POND_WATER_Y := -0.25
-const HILL := Vector3(-19, 0, 146)         ## centre; base radius 11, 4 m tall
-const HILL_R := 11.0
-const HILL_H := 4.0
-const FOUNTAIN := Vector3(-18, 0, 104)
-const GAZEBO := Vector3(19, 0, 106)
-const SWINGS := Vector3(-26, 0, 116)
 
-var level: Node                        ## the level the solid parts go into (VertigoLevel)
-var benches: Array = []                ## [{pos, yaw, f}] (seat centre on the ground, yaw, facing)
+## Read from the scene when it loads (Ground/Lawn, its first hole, Hill); these are the
+## park's own numbers, kept in case it's built without them.
+static var AREA := Rect2(-36, 89, 72, 72)  ## the park's lawn (x, z): inside its walls
+static var POND := Rect2(10, 132, 18, 16)
+static var HILL := Vector3(-19, 0, 146)    ## the middle of its bottom
+static var HILL_R := 11.0                  ## how wide its bottom is
+static var HILL_H := 4.0
+
+var level: Node                        ## the level it's in (VertigoLevel)
+var benches: Array = []                ## [{pos, yaw, f}] (seat middle on the ground, yaw, facing)
 var swings: Array = []                 ## [{pivot: Node3D, seat: Node3D, lep}]
 var spots: Array = []                  ## where they spend their time: {act, pos, yaw, exit?, swing?}
-var picnic_spots: Array = []
 var sign_count: Label3D                ## the number on the "times caught" sign
 
 var _ducks: Array = []
@@ -32,30 +36,46 @@ var _pigeons: Array = []
 var _t := 0.0
 
 
-## Build the whole place. Call once this node is in the tree (it places things in world space).
+func _ready() -> void:
+	read_shape()
+
+
+## The lawn, pond and hill from the placed pieces (before the level takes them in).
+func read_shape() -> void:
+	var lawn := get_node_or_null("Ground/Lawn") as SlabPiece
+	if lawn != null:
+		var p := lawn.global_position
+		AREA = Rect2(p.x - lawn.size.x * 0.5, p.z - lawn.size.z * 0.5, lawn.size.x, lawn.size.z)
+		if not lawn.holes.is_empty():
+			var h: Rect2 = lawn.holes[0]
+			POND = Rect2(p.x + h.position.x, p.z + h.position.y, h.size.x, h.size.y)
+	var hill := get_node_or_null("Hill") as BallPiece
+	if hill != null:
+		HILL = hill.global_position
+		HILL_R = hill.base_radius()
+		HILL_H = minf(hill.height, hill.radius * 2.0)
+
+
+## Find its living parts (call once the level has taken its pieces in).
 func build(lvl: Node) -> void:
 	level = lvl
-	_mats()
-	_ground()
-	_walls()
-	_paths()
-	_statue()
-	_fountain()
-	_gazebo()
-	_pond()
-	_hill()
-	_swings()
-	_benches()
-	_picnics()
-	_fences()
-	_hedges()
-	_trees()
-	_lamps()
-	_flowers()
-	_rainbow()
-	_sign()
+	swings.clear()
+	for n: Node in get_tree().get_nodes_in_group("swings"):
+		if is_ancestor_of(n):
+			swings.append({"pivot": n, "seat": n.get_node("Seat"), "lep": null})
+	benches.clear()
+	for n: Node in get_tree().get_nodes_in_group("benches"):
+		if is_ancestor_of(n):
+			var b := n as Node3D
+			var f := -b.global_basis.z
+			benches.append({"pos": b.global_position, "yaw": atan2(-f.x, -f.z), "f": f})
+	for n: Node in get_tree().get_nodes_in_group("park_count"):
+		if is_ancestor_of(n):
+			sign_count = n
+	spots.clear()
+	for s: ParkSpot in find_children("*", "ParkSpot", true, false):
+		spots.append(s.as_spot())
 	_birds()
-	_spots()
 
 
 func show_count(n: int) -> void:
@@ -78,9 +98,9 @@ static func inside(p: Vector3) -> bool:
 static func ground_y(x: float, z: float) -> float:
 	var d := Vector2(x - HILL.x, z - HILL.z).length()
 	if d >= HILL_R:
-		return 0.0
+		return HILL.y
 	var r := (HILL_R * HILL_R + HILL_H * HILL_H) / (2.0 * HILL_H)
-	return sqrt(r * r - d * d) - (r - HILL_H)
+	return HILL.y + sqrt(r * r - d * d) - (r - HILL_H)
 
 
 ## A point inside the park, on dry land (out of the pond: pushed to its nearest side).
@@ -107,586 +127,6 @@ static func gate_point(slot: int) -> Vector3:
 	return Vector3(-7.0 + float(slot % 8) * 2.0, 0, AREA.position.y + 2.2 + float(slot / 8) * 1.2)
 
 
-# ---------------------------------------------------------------- materials
-
-var grass: StandardMaterial3D
-var path_mat: StandardMaterial3D
-var stone: StandardMaterial3D
-var wood: StandardMaterial3D
-var white_wood: StandardMaterial3D
-var hedge: StandardMaterial3D
-var water: StandardMaterial3D
-var bark_mat: StandardMaterial3D
-var roof_red: StandardMaterial3D
-var iron: StandardMaterial3D
-
-
-func _mats() -> void:
-	grass = _tex_mat(Color(0.36, 0.72, 0.3), Color(0.25, 0.58, 0.22), 0.4)
-	path_mat = _tex_mat(Color(0.86, 0.78, 0.6), Color(0.74, 0.66, 0.5), 1.2)
-	stone = _tex_mat(Color(0.78, 0.78, 0.76), Color(0.62, 0.62, 0.62), 1.6)
-	hedge = _tex_mat(Color(0.18, 0.5, 0.2), Color(0.1, 0.36, 0.14), 1.0)
-	wood = _plain(Color(0.55, 0.36, 0.2))
-	white_wood = _plain(Color(0.97, 0.96, 0.92))
-	bark_mat = _plain(Color(0.42, 0.29, 0.18))
-	roof_red = _plain(Color(0.8, 0.18, 0.15))
-	iron = _plain(Color(0.12, 0.2, 0.14), 0.5)
-	water = StandardMaterial3D.new()
-	water.albedo_color = Color(0.3, 0.62, 0.85, 0.78)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.roughness = 0.05
-	water.metallic = 0.25
-
-
-## A world-mapped material with a soft two-tone noise (grass, gravel, stone, leaves).
-func _tex_mat(a: Color, b: Color, scale: float) -> StandardMaterial3D:
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.08
-	var nt := NoiseTexture2D.new()
-	nt.noise = noise
-	nt.seamless = true
-	nt.width = 256
-	nt.height = 256
-	var g := Gradient.new()
-	g.set_color(0, b)
-	g.set_color(1, a)
-	nt.color_ramp = g
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = nt
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * scale * 0.25
-	m.roughness = 0.9
-	m.set_meta("mini_color", a.lerp(b, 0.4))   # VERTIGO's miniature draws it this colour
-	return m
-
-
-func _plain(c: Color, rough := 0.8) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	return m
-
-
-# ---------------------------------------------------------------- the ground and walls
-
-func _ground() -> void:
-	level.slab(AREA, -1, 0, [POND], grass)
-	level.block(POND.position.x, -1.2, POND.position.y, POND.end.x, -0.9, POND.end.y, stone)   # the pond's floor
-
-
-## The edge: a low stone wall behind the tall hedges. Nothing unseen over or around the
-## park: it is open to the sky (drop in from the city; jump out over the hedges and you fall
-## off the world and come back, as anywhere else).
-func _walls() -> void:
-	var x0 := AREA.position.x
-	var x1 := AREA.end.x
-	var z0 := AREA.position.y
-	var z1 := AREA.end.y
-	level.block(x0 - 1, -1, z0, x0, 1.4, z1 + 1, stone)
-	level.block(x1, -1, z0, x1 + 1, 1.4, z1 + 1, stone)
-	level.block(x0 - 1, -1, z1, x1 + 1, 1.4, z1 + 1, stone)
-
-
-func _hedges() -> void:
-	var x0 := AREA.position.x
-	var x1 := AREA.end.x
-	var z0 := AREA.position.y
-	var z1 := AREA.end.y
-	level.block(x0, 0, z0, x0 + 1.2, 3.4, z1, hedge)
-	level.block(x1 - 1.2, 0, z0, x1, 3.4, z1, hedge)
-	level.block(x0 + 1.2, 0, z1 - 1.2, x1 - 1.2, 3.4, z1, hedge)
-	level.block(x0 + 1.2, 0, z0, GATE.position.x, 3.4, z0 + 1.2, hedge)   # along the city wall, either side of the arch
-	level.block(GATE.end.x, 0, z0, x1 - 1.2, 3.4, z0 + 1.2, hedge)
-	# Low hedges lining the way in.
-	for side: float in [-1.0, 1.0]:
-		level.block(side * 3.4 - 0.5, 0, 91.5, side * 3.4 + 0.5, 0.9, 97.5, hedge)
-
-
-# ---------------------------------------------------------------- paths (looks only)
-
-func _paths() -> void:
-	_path(Vector3(0, 0, 89), Vector3(0, 0, 116), 4.0)                 # in from the arch
-	_path(Vector3(0, 0, 134), Vector3(0, 0, 158), 3.0)                # on to the back benches
-	_path(Vector3(-34, 0, 125), Vector3(-9, 0, 125), 3.0)             # west
-	_path(Vector3(9, 0, 125), Vector3(34, 0, 125), 3.0)               # east
-	_path(Vector3(-1.5, 0, 101), FOUNTAIN + Vector3(3.6, 0, 0.5), 2.5)
-	_path(Vector3(1.5, 0, 101), GAZEBO + Vector3(-4.6, 0, 0.5), 2.5)
-	_path(Vector3(0, 0, 150), Vector3(-9, 0, 146), 2.0)               # to the hill
-	# The ring round the statue.
-	var ring := _mesh_at(self, _cyl(9.2, 9.2, 0.02, 48), CENTER + Vector3.UP * 0.012, path_mat)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lawn := _mesh_at(self, _cyl(6.8, 6.8, 0.02, 48), CENTER + Vector3.UP * 0.02, grass)
-	lawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _path(a: Vector3, b: Vector3, width: float) -> void:
-	var d := b - a
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(width, 0.02, d.length())
-	mi.mesh = bm
-	mi.material_override = path_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	mi.global_position = (a + b) * 0.5 + Vector3.UP * 0.011
-	mi.rotation.y = atan2(d.x, d.z)
-
-
-# ---------------------------------------------------------------- the statue: a man on a horse
-
-func _statue() -> void:
-	var c := CENTER
-	level.block(c.x - 1.8, 0, c.z - 2.6, c.x + 1.8, 1.6, c.z + 2.6, stone)   # plinth
-	level.solid(_box_shape(Vector3(1.0, 1.7, 2.6)), Transform3D(Basis(), c + Vector3.UP * 2.45))   # the horse, roughly (solid; it draws itself)
-	var bronze := _plain(Color(0.42, 0.55, 0.45), 0.45)   # old green bronze
-	bronze.metallic = 0.5
-	var s := Node3D.new()
-	add_child(s)
-	s.global_position = c + Vector3.UP * 1.6
-	_box(s, Vector3(0.9, 0.9, 2.3), Vector3(0, 1.45, 0), bronze)                 # body
-	for p: Vector3 in [Vector3(-0.3, 0.5, -0.85), Vector3(0.3, 0.5, -0.85), Vector3(-0.3, 0.5, 0.85), Vector3(0.3, 0.6, 0.85)]:
-		_box(s, Vector3(0.22, 1.0, 0.22), p, bronze)                              # legs
-	var neck := _box(s, Vector3(0.45, 1.1, 0.5), Vector3(0, 2.05, -1.15), bronze)
-	neck.rotation.x = 0.5
-	var head := _box(s, Vector3(0.38, 0.42, 0.85), Vector3(0, 2.55, -1.6), bronze)
-	head.rotation.x = 0.35
-	var tail := _box(s, Vector3(0.14, 0.9, 0.14), Vector3(0, 1.3, 1.3), bronze)
-	tail.rotation.x = -0.4
-	_box(s, Vector3(0.55, 0.85, 0.4), Vector3(0, 2.3, 0.1), bronze)                # rider
-	_mesh_at(s, _sphere(0.2), Vector3(0, 2.92, 0.05), bronze, true)
-	_mesh_at(s, _cyl(0.24, 0.24, 0.08, 12), Vector3(0, 3.1, 0.05), bronze, true)   # hat brim
-	_mesh_at(s, _cyl(0.14, 0.15, 0.22, 12), Vector3(0, 3.24, 0.05), bronze, true)
-	var arm := _box(s, Vector3(0.14, 0.75, 0.14), Vector3(0.38, 2.7, -0.2), bronze)  # pointing ahead
-	arm.rotation.x = 1.2
-
-
-# ---------------------------------------------------------------- the fountain
-
-func _fountain() -> void:
-	var c := FOUNTAIN
-	level.solid(_cyl_shape(3.2, 0.6), Transform3D(Basis(), c + Vector3.UP * 0.3))
-	_mesh_at(self, _cyl(3.2, 3.3, 0.6, 32), c + Vector3.UP * 0.3, stone, true)
-	_mesh_at(self, _cyl(2.9, 2.9, 0.02, 32), c + Vector3.UP * 0.5, water)
-	level.solid(_cyl_shape(0.4, 1.7), Transform3D(Basis(), c + Vector3.UP * 1.45))
-	_mesh_at(self, _cyl(0.32, 0.45, 1.5, 16), c + Vector3.UP * 1.35, stone, true)
-	_mesh_at(self, _cyl(1.2, 0.6, 0.3, 24), c + Vector3.UP * 2.1, stone, true)
-	_mesh_at(self, _cyl(1.1, 1.1, 0.02, 24), c + Vector3.UP * 2.23, water)
-	_mesh_at(self, _cyl(0.12, 0.18, 0.6, 12), c + Vector3.UP * 2.5, stone, true)
-	_mesh_at(self, _sphere(0.2), c + Vector3.UP * 2.85, stone, true)
-	var spray := CPUParticles3D.new()
-	spray.amount = 90
-	spray.lifetime = 1.1
-	spray.direction = Vector3.UP
-	spray.spread = 25.0
-	spray.initial_velocity_min = 2.2
-	spray.initial_velocity_max = 3.0
-	spray.gravity = Vector3(0, -6.5, 0)
-	spray.scale_amount_min = 0.5
-	spray.scale_amount_max = 1.0
-	var drop := SphereMesh.new()
-	drop.radius = 0.05
-	drop.height = 0.1
-	drop.radial_segments = 6
-	drop.rings = 3
-	spray.mesh = drop
-	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.75, 0.9, 1.0, 0.8)
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.roughness = 0.05
-	spray.material_override = dm
-	add_child(spray)
-	spray.global_position = c + Vector3.UP * 3.0
-
-
-# ---------------------------------------------------------------- the gazebo (the bandstand)
-
-func _gazebo() -> void:
-	var c := GAZEBO
-	level.solid(_cyl_shape(4.6, 0.25), Transform3D(Basis(), c + Vector3.UP * 0.125))
-	var floor_mi := _mesh_at(self, _cyl(4.6, 4.7, 0.25, 8), c + Vector3.UP * 0.125, white_wood, true)
-	floor_mi.rotation.y = PI / 8.0
-	for i in 8:
-		var a := TAU * i / 8.0
-		var p := c + Vector3(sin(a), 0, cos(a)) * 4.2
-		level.solid(_box_shape(Vector3(0.22, 3.0, 0.22)), Transform3D(Basis(), p + Vector3.UP * 1.75))
-		_mesh_at(self, _cyl(0.11, 0.13, 3.0, 8), p + Vector3.UP * 1.75, white_wood, true)
-		# Railings between the posts, except the side facing the path (west) to walk in.
-		if i in [5, 6]:
-			continue
-		var b := TAU * (i + 0.5) / 8.0
-		var mid := c + Vector3(sin(b), 0, cos(b)) * 4.05
-		var rail := _box(self, Vector3(3.2, 0.08, 0.08), Vector3.ZERO, white_wood)
-		rail.global_position = mid + Vector3.UP * 1.0
-		rail.rotation.y = b + PI * 0.5
-		var low := _box(self, Vector3(3.2, 0.06, 0.06), Vector3.ZERO, white_wood)
-		low.global_position = mid + Vector3.UP * 0.55
-		low.rotation.y = b + PI * 0.5
-		level.solid(_box_shape(Vector3(3.2, 1.0, 0.15)), Transform3D(Basis(Vector3.UP, b + PI * 0.5), mid + Vector3.UP * 0.75))
-	var roof := _cyl(0.0, 5.6, 2.2, 8)
-	var roof_mi := _mesh_at(self, roof, c + Vector3.UP * 4.35, roof_red, true)
-	roof_mi.rotation.y = PI / 8.0
-	var cs := level.solid(roof.create_convex_shape(), Transform3D(Basis(Vector3.UP, PI / 8.0), c + Vector3.UP * 4.35)) as CollisionShape3D
-	cs.name = "GazeboRoof"
-	var eave := _mesh_at(self, _cyl(5.65, 5.65, 0.15, 8), c + Vector3.UP * 3.3, white_wood, true)
-	eave.rotation.y = PI / 8.0
-	_mesh_at(self, _sphere(0.25), c + Vector3.UP * 5.5, _plain(Color(1.0, 0.82, 0.3), 0.3), true)
-
-
-# ---------------------------------------------------------------- the pond, with ducks
-
-func _pond() -> void:
-	var p := POND
-	var t := 0.12
-	level.block(p.position.x - 0.6, 0, p.position.y - 0.6, p.end.x + 0.6, t, p.position.y, stone)
-	level.block(p.position.x - 0.6, 0, p.end.y, p.end.x + 0.6, t, p.end.y + 0.6, stone)
-	level.block(p.position.x - 0.6, 0, p.position.y, p.position.x, t, p.end.y, stone)
-	level.block(p.end.x, 0, p.position.y, p.end.x + 0.6, t, p.end.y, stone)
-	var plane := PlaneMesh.new()
-	plane.size = p.size
-	var w := _mesh_at(self, plane, Vector3(p.get_center().x, POND_WATER_Y, p.get_center().y), water)
-	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Lily pads
-	var pad_mat := _plain(Color(0.25, 0.6, 0.25))
-	for i in 7:
-		var at := Vector3(p.position.x + 1.5 + fmod(i * 7.3, p.size.x - 3.0), POND_WATER_Y + 0.01, p.position.y + 1.5 + fmod(i * 4.9, p.size.y - 3.0))
-		_mesh_at(self, _cyl(0.4 + 0.1 * (i % 3), 0.4, 0.02, 10), at, pad_mat)
-
-
-# ---------------------------------------------------------------- the hill (a grassy cap)
-
-func _hill() -> void:
-	# A slice off the top of a big sphere: 11 m across the base, 4 m tall.
-	var r := (HILL_R * HILL_R + HILL_H * HILL_H) / (2.0 * HILL_H)
-	var center := HILL + Vector3.UP * (HILL_H - r)
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 2.0
-	sm.radial_segments = 48
-	sm.rings = 32
-	var mi := _mesh_at(self, sm, center, grass, true)
-	mi.name = "Hill"
-	var pts := PackedVector3Array()
-	for ring in 9:
-		var y := HILL_H * float(ring) / 8.0
-		var rr := sqrt(maxf(r * r - (y - (HILL_H - r)) * (y - (HILL_H - r)), 0.0))
-		for k in 24:
-			var a := TAU * k / 24.0
-			pts.append(Vector3(sin(a) * rr, y - 0.02, cos(a) * rr))
-	var shape := ConvexPolygonShape3D.new()
-	shape.points = pts
-	level.solid(shape, Transform3D(Basis(), HILL))
-
-
-## Ground height at a point (the hill bulges; everywhere else 0).
-
-# ---------------------------------------------------------------- swings
-
-func _swings() -> void:
-	var c := SWINGS
-	var top := 2.7
-	for x: float in [-4.0, 4.0]:
-		for z: float in [-0.9, 0.9]:
-			var post := _box(self, Vector3(0.14, 3.0, 0.14), Vector3.ZERO, iron)
-			post.global_position = c + Vector3(x, 1.35, z * 0.55)
-			post.rotation.x = -z * 0.35
-		level.solid(_box_shape(Vector3(0.3, 2.8, 1.6)), Transform3D(Basis(), c + Vector3(x, 1.4, 0)))
-	var bar := _box(self, Vector3(8.2, 0.14, 0.14), Vector3.ZERO, iron)
-	bar.global_position = c + Vector3.UP * top
-	var seat_mat := _plain(Color(0.85, 0.25, 0.2))
-	for x: float in [-2.5, 0.0, 2.5]:
-		var pivot := Node3D.new()
-		add_child(pivot)
-		pivot.global_position = c + Vector3(x, top, 0)
-		for side: float in [-0.25, 0.25]:
-			var chain := _box(pivot, Vector3(0.03, top - 0.55, 0.03), Vector3(side, -(top - 0.55) * 0.5, 0), iron)
-			chain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var seat := _box(pivot, Vector3(0.6, 0.05, 0.25), Vector3(0, -(top - 0.55), 0), seat_mat)
-		swings.append({"pivot": pivot, "seat": seat, "lep": null})
-
-
-# ---------------------------------------------------------------- benches
-
-func _benches() -> void:
-	var list: Array = [
-		[Vector3(-4.2, 0, 101), Vector3.RIGHT], [Vector3(4.2, 0, 108), Vector3.LEFT], [Vector3(-4.2, 0, 112), Vector3.RIGHT],
-		[FOUNTAIN + Vector3(5.5, 0, -3.0), Vector3(-1, 0, 0.5)], [Vector3(8.0, 0, 140), Vector3.RIGHT],
-		[Vector3(-4, 0, 158.4), Vector3.FORWARD], [Vector3(4, 0, 158.4), Vector3.FORWARD],
-		[Vector3(-14, 0, 122.6), Vector3.BACK], [Vector3(14, 0, 127.4), Vector3.FORWARD]]
-	for a in [0.785, 2.356, 3.927, 5.498]:   # round the statue, facing it
-		var out := Vector3(sin(a), 0, cos(a))
-		list.append([CENTER + out * 10.4, -out])
-	for b: Array in list:
-		var f: Vector3 = (b[1] as Vector3).normalized()
-		var yaw := atan2(-f.x, -f.z)
-		var pos: Vector3 = b[0]
-		var basis := Basis(Vector3.UP, yaw)
-		level.turned_block(pos + Vector3.UP * 0.22 + basis * Vector3(0, 0, 0.05), Vector3(1.8, 0.44, 0.5), yaw, wood)   # seat (solid)
-		level.turned_block(pos + Vector3.UP * 0.75 + basis * Vector3(0, 0, 0.27), Vector3(1.8, 0.5, 0.08), yaw, wood)   # back
-		for x: float in [-0.8, 0.8]:
-			var leg := _box(self, Vector3(0.08, 0.95, 0.5), Vector3.ZERO, iron)
-			leg.global_position = pos + basis * Vector3(x, 0.47, 0.08)
-			leg.rotation.y = yaw
-		benches.append({"pos": pos, "yaw": yaw, "f": f})
-
-
-# ---------------------------------------------------------------- picnic blankets
-
-func _picnics() -> void:
-	var img := Image.create(8, 8, false, Image.FORMAT_RGB8)
-	for y in 8:
-		for x in 8:
-			img.set_pixel(x, y, Color(0.85, 0.15, 0.15) if (x + y) % 2 == 0 else Color(0.97, 0.95, 0.9))
-	var tex := ImageTexture.create_from_image(img)
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_texture = tex
-	cloth.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	cloth.roughness = 1.0
-	for p: Array in [[Vector3(-4, 0, 141), 0.3, 3], [Vector3(8, 0, 154), -0.4, 2], [Vector3(-28, 0, 132), 0.0, 0]]:
-		var at: Vector3 = p[0]
-		var plane := PlaneMesh.new()
-		plane.size = Vector2(2.6, 2.0)
-		var mi := _mesh_at(self, plane, at + Vector3.UP * 0.02, cloth)
-		mi.rotation.y = p[1]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var basket := _box(self, Vector3(0.45, 0.3, 0.32), Vector3.ZERO, _plain(Color(0.7, 0.5, 0.25)))
-		basket.global_position = at + Vector3(0.2, 0.15, 0.1)
-		basket.rotation.y = p[1]
-		for i in int(p[2]):
-			var a := float(p[1]) + PI * 0.5 + TAU * i / maxf(float(p[2]), 1.0)
-			var o := Vector3(sin(a), 0, cos(a)) * 0.85
-			picnic_spots.append({"act": "picnic", "pos": at + o, "yaw": atan2(o.x, o.z)})
-
-
-# ---------------------------------------------------------------- fences (white pickets)
-
-func _fences() -> void:
-	var runs: Array = []
-	# Round the swings, open on the east (toward the path).
-	var s := SWINGS
-	runs.append([s + Vector3(5.5, 0, -4), s + Vector3(-5.5, 0, -4)])
-	runs.append([s + Vector3(-5.5, 0, -4), s + Vector3(-5.5, 0, 4)])
-	runs.append([s + Vector3(-5.5, 0, 4), s + Vector3(5.5, 0, 4)])
-	runs.append([s + Vector3(5.5, 0, 4), s + Vector3(5.5, 0, 1.8)])
-	runs.append([s + Vector3(5.5, 0, -1.8), s + Vector3(5.5, 0, -4)])
-	# Along the pond's south and east sides (the north and west stay open for fishing).
-	runs.append([Vector3(POND.position.x - 1.4, 0, POND.end.y + 1.4), Vector3(POND.end.x + 1.4, 0, POND.end.y + 1.4)])
-	runs.append([Vector3(POND.end.x + 1.4, 0, POND.end.y + 1.4), Vector3(POND.end.x + 1.4, 0, POND.position.y - 1.4)])
-	# Either side of the way in, past the low hedges.
-	for side: float in [-1.0, 1.0]:
-		runs.append([Vector3(side * 3.4, 0, 98.5), Vector3(side * 3.4, 0, 99.8)])
-		runs.append([Vector3(side * 9.5, 0, 90.4), Vector3(side * 5.0, 0, 90.4)])
-	var picket := BoxMesh.new()
-	picket.size = Vector3(0.09, 0.95, 0.04)
-	var rail := BoxMesh.new()
-	rail.size = Vector3(1, 0.07, 0.03)
-	var xfs: Array[Transform3D] = []
-	for r: Array in runs:
-		var a: Vector3 = r[0]
-		var b: Vector3 = r[1]
-		var d := b - a
-		var n := maxi(int(d.length() / 0.22), 1)
-		var yaw := atan2(d.x, d.z) + PI * 0.5
-		for i in n + 1:
-			var p := a + d * (float(i) / n)
-			xfs.append(Transform3D(Basis(Vector3.UP, yaw), p + Vector3.UP * 0.47))
-		for h: float in [0.3, 0.72]:
-			var mi := MeshInstance3D.new()
-			mi.mesh = rail
-			mi.material_override = white_wood
-			add_child(mi)
-			mi.global_transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(d.length(), 1, 1)), (a + b) * 0.5 + Vector3.UP * h)
-		level.solid(_box_shape(Vector3(d.length(), 1.0, 0.12)), Transform3D(Basis(Vector3.UP, yaw), (a + b) * 0.5 + Vector3.UP * 0.5))
-	_multi(picket, white_wood, xfs)
-
-
-# ---------------------------------------------------------------- trees
-
-const TREES := [
-	# inside the park
-	[-10, 110], [10, 115], [-27, 103], [27, 96], [-12, 134], [30, 129], [-30, 128], [4, 140],
-	[14, 152], [-8, 119], [12, 119], [-22, 96], [24, 117], [-2, 150], [26, 156], [-32, 112]]
-
-
-func _trees() -> void:
-	var list: Array = TREES.duplicate()
-	var z := 95.0
-	while z < 158.0:   # a row along each side wall
-		list.append([-33.5, z])
-		list.append([33.5, z + 3.5])
-		z += 8.0
-	var x := -28.0
-	while x <= 28.0:   # and along the back
-		list.append([x, 158.5])
-		x += 8.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
-	var trunk_xf: Array[Transform3D] = []
-	var leaf_xf: Array[Transform3D] = []
-	var leaf_col: Array[Color] = []
-	var greens := [Color(0.2, 0.55, 0.22), Color(0.28, 0.65, 0.25), Color(0.16, 0.46, 0.2), Color(0.35, 0.68, 0.3)]
-	for t: Array in list:
-		var base := Vector3(t[0], 0, t[1])
-		var h := rng.randf_range(3.0, 4.6)
-		var r := rng.randf_range(0.22, 0.36)
-		trunk_xf.append(Transform3D(Basis().scaled(Vector3(r, h, r)), base + Vector3.UP * h * 0.5))
-		level.solid(_cyl_shape(r, h), Transform3D(Basis(), base + Vector3.UP * h * 0.5))
-		var big := rng.randf_range(1.9, 2.7)
-		level.solid(_sphere_shape(big * 0.85), Transform3D(Basis(), base + Vector3.UP * (h + big * 0.5)))   # the crown: stand on it, hook it
-		for k in 4:
-			var o := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.0, 0.9), rng.randf_range(-1, 1)) * big * 0.55
-			var s := big * rng.randf_range(0.65, 1.0)
-			leaf_xf.append(Transform3D(Basis().scaled(Vector3(s, s * 0.9, s)), base + Vector3.UP * (h + big * 0.5) + o))
-			leaf_col.append(greens[rng.randi() % greens.size()])
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.75
-	trunk.bottom_radius = 1.0
-	trunk.height = 1.0
-	trunk.radial_segments = 10
-	_multi(trunk, bark_mat, trunk_xf)
-	var leaf := SphereMesh.new()
-	leaf.radius = 1.0
-	leaf.height = 2.0
-	leaf.radial_segments = 14
-	leaf.rings = 8
-	var lm := StandardMaterial3D.new()
-	lm.vertex_color_use_as_albedo = true
-	lm.vertex_color_is_srgb = true   # the colours below are picked by eye (sRGB)
-	lm.roughness = 0.95
-	_multi(leaf, lm, leaf_xf, leaf_col)
-
-
-# ---------------------------------------------------------------- lamps, flowers, grass
-
-func _lamps() -> void:
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(1.0, 0.9, 0.6)
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.8, 0.45)
-	glow.emission_energy_multiplier = 1.5
-	for p: Vector3 in [Vector3(-2.8, 0, 104), Vector3(2.8, 0, 104), Vector3(-2.8, 0, 113), Vector3(2.8, 0, 113),
-			Vector3(-20, 0, 127.2), Vector3(20, 0, 122.8), Vector3(-2.2, 0, 140), Vector3(2.2, 0, 152)]:
-		_mesh_at(self, _cyl(0.06, 0.09, 3.2, 8), p + Vector3.UP * 1.6, iron, true)
-		_mesh_at(self, _cyl(0.22, 0.15, 0.35, 6), p + Vector3.UP * 3.35, glow)
-		_mesh_at(self, _cyl(0.0, 0.28, 0.2, 6), p + Vector3.UP * 3.62, iron, true)
-		level.solid(_cyl_shape(0.12, 3.2), Transform3D(Basis(), p + Vector3.UP * 1.6))
-
-
-func _flowers() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	var xfs: Array[Transform3D] = []
-	var cols: Array[Color] = []
-	var stems: Array[Transform3D] = []
-	var colors := [Color(1.0, 0.4, 0.55), Color(1.0, 0.9, 0.3), Color(0.75, 0.5, 1.0), Color(1, 1, 1), Color(1.0, 0.55, 0.2)]
-	var beds: Array = []   # [centre, radius, count]
-	beds.append([CENTER, 6.2, 160])
-	beds.append([FOUNTAIN, 4.6, 60])
-	beds.append([Vector3(-6.5, 0, 94), 2.0, 30])
-	beds.append([Vector3(6.5, 0, 95.5), 2.0, 30])
-	beds.append([GAZEBO + Vector3(0, 0, -6.2), 2.2, 30])
-	for bed: Array in beds:
-		for i in int(bed[2]):
-			var a := rng.randf() * TAU
-			var d: float = sqrt(rng.randf()) * float(bed[1])
-			var p: Vector3 = bed[0] + Vector3(sin(a), 0, cos(a)) * d
-			if p.distance_to(CENTER) < 2.8 or (bed[0] == FOUNTAIN and p.distance_to(FOUNTAIN) < 3.5):
-				continue
-			var s := rng.randf_range(0.06, 0.1)
-			var h := 0.14 + rng.randf() * 0.12
-			xfs.append(Transform3D(Basis().scaled(Vector3.ONE * s), p + Vector3.UP * h))
-			stems.append(Transform3D(Basis.from_scale(Vector3(0.012, h, 0.012)), p + Vector3.UP * h * 0.5))
-			cols.append(colors[rng.randi() % colors.size()])
-	var fm := StandardMaterial3D.new()
-	fm.vertex_color_use_as_albedo = true
-	fm.vertex_color_is_srgb = true   # the colours below are picked by eye (sRGB)
-	fm.roughness = 0.7
-	var ball := SphereMesh.new()
-	ball.radius = 1.0
-	ball.height = 2.0
-	ball.radial_segments = 6
-	ball.rings = 3
-	_multi(ball, fm, xfs, cols)
-	var stem := CylinderMesh.new()
-	stem.top_radius = 1.0
-	stem.bottom_radius = 1.0
-	stem.height = 1.0
-	stem.radial_segments = 4
-	stem.rings = 1
-	var stem_mmi := _multi(stem, _plain(Color(0.2, 0.5, 0.18)), stems)
-	stem_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Tufts of grass over the lawn (not on paths, the pond or the hill's steep sides).
-	var tufts: Array[Transform3D] = []
-	var tc: Array[Color] = []
-	var blade := CylinderMesh.new()
-	blade.top_radius = 0.0
-	blade.bottom_radius = 1.0
-	blade.height = 1.0
-	blade.radial_segments = 4
-	for i in 2200:
-		var p := Vector3(rng.randf_range(AREA.position.x + 1.5, AREA.end.x - 1.5), 0, rng.randf_range(AREA.position.y + 1.5, AREA.end.y - 1.5))
-		if absf(p.x) < 2.6 or absf(p.z - 125.0) < 2.0 or POND.grow(1.0).has_point(Vector2(p.x, p.z)) or p.distance_to(CENTER) < 9.5 \
-				or p.distance_to(FOUNTAIN) < 3.6 or p.distance_to(GAZEBO) < 5.0:
-			continue
-		p.y = ground_y(p.x, p.z)
-		var s := rng.randf_range(0.05, 0.09)
-		tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)) * Basis.from_scale(Vector3(s, s * 3.5, s)), p + Vector3.UP * s * 1.6))
-		tc.append(Color(0.22, 0.55, 0.2).lerp(Color(0.36, 0.66, 0.26), rng.randf()))
-	var gm := StandardMaterial3D.new()
-	gm.vertex_color_use_as_albedo = true
-	gm.vertex_color_is_srgb = true   # the colours below are picked by eye (sRGB)
-	gm.roughness = 1.0
-	var mmi := _multi(blade, gm, tufts, tc)
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-## A rainbow over the park: seven bands of a huge ring standing up, its feet in the walls.
-func _rainbow() -> void:
-	var colors := [Color(1, 0.2, 0.2), Color(1, 0.55, 0.15), Color(1, 0.9, 0.2), Color(0.3, 0.85, 0.3),
-		Color(0.25, 0.6, 1.0), Color(0.35, 0.3, 0.85), Color(0.65, 0.35, 0.9)]
-	for i in colors.size():
-		var t := TorusMesh.new()
-		var r := 46.0 - i * 1.1
-		t.inner_radius = r - 1.1
-		t.outer_radius = r
-		t.rings = 96
-		t.ring_segments = 4
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(colors[i], 0.4)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var mi := _mesh_at(self, t, Vector3(0, -6, 150), m)
-		mi.rotation.x = PI * 0.5
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-# ---------------------------------------------------------------- the count, at the gate
-
-func _sign() -> void:
-	var at := Vector3(6.2, 0, 93.0)
-	_mesh_at(self, _cyl(0.07, 0.07, 1.6, 8), at + Vector3.UP * 0.8, wood, true)
-	var board := _box(self, Vector3(1.5, 0.75, 0.08), Vector3.ZERO, _plain(Color(0.1, 0.38, 0.18)))
-	board.global_position = at + Vector3.UP * 1.75
-	level.solid(_box_shape(Vector3(1.5, 2.2, 0.15)), Transform3D(Basis(), at + Vector3.UP * 1.1))
-	var title := Label3D.new()
-	title.text = "TIMES CAUGHT"
-	title.font_size = 40
-	title.pixel_size = 0.005
-	title.modulate = UiStyle.GOLD
-	title.outline_size = 0
-	add_child(title)
-	title.global_position = at + Vector3(0, 1.93, -0.05)
-	title.rotation.y = PI   # faces you as you come in from the city
-	sign_count = Label3D.new()
-	sign_count.font_size = 72
-	sign_count.pixel_size = 0.005
-	sign_count.outline_size = 0
-	add_child(sign_count)
-	sign_count.global_position = at + Vector3(0, 1.62, -0.05)
-	sign_count.rotation.y = PI
-
-
 # ---------------------------------------------------------------- ducks and pigeons
 
 func _birds() -> void:
@@ -696,16 +136,20 @@ func _birds() -> void:
 	var beak := _plain(Color(1.0, 0.6, 0.1))
 	for i in 4:
 		var d := Node3D.new()
+		d.name = "Duck%d" % (i + 1)
 		add_child(d)
 		var body_m := white if i % 2 == 0 else brown
 		_mesh_at(d, _sphere(1.0), Vector3(0, 0.08, 0), body_m).scale = Vector3(0.16, 0.1, 0.24)
 		_mesh_at(d, _sphere(1.0), Vector3(0, 0.22, -0.16), white if i % 2 == 0 else green_head).scale = Vector3.ONE * 0.08
-		_mesh_at(d, _box_mesh(Vector3(0.06, 0.025, 0.08)), Vector3(0, 0.21, -0.26), beak)
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.06, 0.025, 0.08)
+		_mesh_at(d, bm, Vector3(0, 0.21, -0.26), beak)
 		d.global_position = Vector3(POND.position.x + 3 + i * 3.5, POND_WATER_Y, POND.position.y + 4 + (i % 2) * 6)
 		_ducks.append({"node": d, "to": d.global_position, "t": 0.0})
 	var grey := _plain(Color(0.55, 0.57, 0.62))
 	for i in 7:
 		var b := Node3D.new()
+		b.name = "Pigeon%d" % (i + 1)
 		add_child(b)
 		_mesh_at(b, _sphere(1.0), Vector3(0, 0.07, 0), grey).scale = Vector3(0.07, 0.07, 0.11)
 		_mesh_at(b, _sphere(1.0), Vector3(0, 0.14, -0.08), _plain(Color(0.35, 0.45, 0.5))).scale = Vector3.ONE * 0.045
@@ -750,63 +194,16 @@ func _tick_birds(delta: float) -> void:
 		n.rotation.x = 0.5 if fmod(float(p["peck"]), 0.6) < 0.12 else 0.0
 
 
-# ---------------------------------------------------------------- activity spots
-
-func _spots() -> void:
-	spots.clear()
-	spots.append_array(picnic_spots)
-	for x: float in [13.0, 19.0, 25.0]:   # fishing off the pond's north rim, facing the water
-		spots.append({"act": "fish", "pos": Vector3(x, 0, POND.position.y - 1.0), "yaw": PI})
-	for z: float in [137.0, 143.0]:
-		spots.append({"act": "fish", "pos": Vector3(POND.position.x - 1.0, 0, z), "yaw": -PI * 0.5})
-	for i in 4:   # the jig, in a ring on the gazebo floor
-		var a := TAU * i / 4.0
-		var p := GAZEBO + Vector3(sin(a), 0, cos(a)) * 1.6 + Vector3.UP * 0.25
-		spots.append({"act": "jig", "pos": p, "yaw": atan2(sin(a), cos(a)), "exit": GAZEBO + Vector3(-5.6, 0, 0.5)})
-	for i in swings.size():
-		var seat: Node3D = swings[i]["seat"]
-		spots.append({"act": "swing", "pos": seat.global_position + Vector3.UP * 0.03, "yaw": 0.0, "exit": seat.global_position * Vector3(1, 0, 1) + Vector3(0, 0, -1.2), "swing": i})
-	for i in [0, 5, 9]:   # naps along three benches
-		var b: Dictionary = benches[i]
-		var f: Vector3 = b["f"]
-		spots.append({"act": "nap", "pos": b["pos"] + Vector3.UP * 0.45, "yaw": float(b["yaw"]) + PI * 0.5, "exit": b["pos"] + f * 0.9})
-	for p: Vector3 in [Vector3(-8, 0, 103), Vector3(8, 0, 130), Vector3(-14, 0, 128), Vector3(22, 0, 150), Vector3(-26, 0, 150)]:
-		spots.append({"act": "wander", "pos": Vector3(p.x, ground_y(p.x, p.z), p.z), "yaw": 0.0})   # (-26, 150) is up on the hill
-
-
 # ---------------------------------------------------------------- little builders
 
-func _mesh_at(parent: Node3D, mesh: Mesh, at: Vector3, mat: Material, shadow := false) -> MeshInstance3D:
+func _mesh_at(parent: Node3D, mesh: Mesh, at: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
-	if parent == self:
-		mi.global_position = at
-	else:
-		mi.position = at
+	mi.position = at
 	return mi
-
-
-func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
-	return _mesh_at(parent, _box_mesh(size), at, mat, true)
-
-
-func _box_mesh(size: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = size
-	return b
-
-
-func _cyl(top: float, bottom: float, h: float, seg: int) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = top
-	c.bottom_radius = bottom
-	c.height = h
-	c.radial_segments = seg
-	c.rings = 1
-	return c
 
 
 func _sphere(r: float) -> SphereMesh:
@@ -818,39 +215,8 @@ func _sphere(r: float) -> SphereMesh:
 	return s
 
 
-func _cyl_shape(r: float, h: float) -> CylinderShape3D:
-	var c := CylinderShape3D.new()
-	c.radius = r
-	c.height = h
-	return c
-
-
-func _box_shape(size: Vector3) -> BoxShape3D:
-	var b := BoxShape3D.new()
-	b.size = size
-	return b
-
-
-func _sphere_shape(r: float) -> SphereShape3D:
-	var s := SphereShape3D.new()
-	s.radius = r
-	return s
-
-
-## Many copies of one mesh in one draw (pickets, trunks, leaves, flowers, grass).
-func _multi(mesh: Mesh, mat: Material, xfs: Array[Transform3D], colors: Array[Color] = []) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = not colors.is_empty()
-	mm.mesh = mesh
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-		if not colors.is_empty():
-			mm.set_instance_color(i, colors[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	add_child(mmi)
-	mmi.global_transform = Transform3D.IDENTITY
-	return mmi
+func _plain(c: Color, rough := 0.8) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	return m

@@ -28,8 +28,8 @@ extends HubLevel
 
 ## Built in the editor: scenes/levels/vertigo.tscn (City: the pieces by district; Updrafts,
 ## FoundryLava, Lights, Arcade, Doors, EnemySpots, SetPieces (Odd: the ten in strange places),
-## EnemyJumps, the Consultant). This script adds what isn't placed: the leprechaun park, the
-## model city, the haze, the encounters.
+## EnemyJumps, the Consultant, the Park: scenes/levels/park.tscn). This script adds what isn't
+## placed: the leprechauns (LeprechaunPark), the model city, the haze, the encounters.
 
 const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above
 const STORY := 3.0         ## balconies and steel floors are this far apart (jump + grab)
@@ -92,8 +92,8 @@ func _build() -> void:
 			spawn_points.append(s.as_point())
 
 
-## The leprechaun park, through the arch behind the spawn (built here so its trees,
-## benches and walls are in the navmesh). See LeprechaunPark.
+## The leprechauns, in the park through the arch behind the spawn (the place itself is the
+## placed Park). See LeprechaunPark.
 func _park() -> void:
 	park = LeprechaunPark.new()
 	park.name = "LeprechaunPark"
