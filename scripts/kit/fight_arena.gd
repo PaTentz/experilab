@@ -29,6 +29,8 @@ static var records := {}
 ## Practice: every try starts its main fighter at this phase (1 = from the start). Set with
 ## the console: arena phase <n>.
 static var practice_phase := 1
+var _practiced := false   ## this run started past phase 1 (practice): it isn't saved
+
 
 var time := 0.0          ## seconds of fighting this try
 var lost := false        ## you died this try
@@ -56,6 +58,7 @@ func _ready() -> void:
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
 	if practice_phase > 1:
+		_practiced = true
 		var m := main_fighter()
 		if m != null:
 			m.skip_to_phase.call_deferred(practice_phase)
@@ -63,12 +66,14 @@ func _ready() -> void:
 	if _player != null:
 		_player_respawned = bool(_player.get("respawn_on_death"))
 		_player.set("respawn_on_death", false)   # (dying here is the death screen, then a retry)
+		_player.set("fall_kills", true)   # (falling off is a death here too: the arena sees it)
 		_player.connect("died", _on_player_died)
 
 
 func _exit_tree() -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.set("respawn_on_death", _player_respawned)
+		_player.set("fall_kills", false)
 		if _player.is_connected("died", _on_player_died):
 			_player.disconnect("died", _on_player_died)
 		if _player.process_mode == Node.PROCESS_MODE_DISABLED:
@@ -107,7 +112,7 @@ func spots(kind: int) -> Array[ArenaSpot]:
 ## The spot of this kind for `who` standing at `from`: "nearest", "farthest" or "random"
 ## (`rng`); one another fighter stands on is skipped. Null if none.
 func pick_spot(kind: int, from: Vector3, how := "nearest", who: Node = null, rng: RandomNumberGenerator = null) -> ArenaSpot:
-	var free := spots(kind).filter(func(s: ArenaSpot) -> bool: return s.taken_by == null or s.taken_by == who or not is_instance_valid(s.taken_by))
+	var free := spots(kind).filter(func(s: ArenaSpot) -> bool: return (s.taken_by == null or not is_instance_valid(s.taken_by)) and (who == null or s.taken_by != who))   # (not the one it stands on: no leap in place)
 	if free.is_empty():
 		return null
 	if how == "random":
@@ -178,6 +183,11 @@ func _on_struck(hit: HitInfo) -> void:
 	killed_by = Fighter.move_label(f.move) if f != null and f.move != null else hit.source
 
 
+## A practice run (it skipped ahead): its tries and times don't go in the records.
+func practicing() -> bool:
+	return _practiced or practice_phase > 1
+
+
 func _on_player_died() -> void:
 	if lost or won:
 		return
@@ -187,11 +197,12 @@ func _on_player_died() -> void:
 	if m != null:
 		progress = 1.0 - clampf(m.health.health / maxf(m.health.max_health, 1.0), 0.0, 1.0)
 		phase_reached = m.phase
-	var r := record()
-	r["tries"] = int(r["tries"]) + 1
-	if progress > float(r["best"]):
-		r["best"] = progress
-		r["best_phase"] = phase_reached
+	if not practicing():   # (a practice run skipped ahead: it doesn't count)
+		var r := record()
+		r["tries"] = int(r["tries"]) + 1
+		if progress > float(r["best"]):
+			r["best"] = progress
+			r["best_phase"] = phase_reached
 	for f in all_fighters():   # (it stops where it is)
 		if is_instance_valid(f) and not f.health.is_dead:
 			f.brain_on = false
@@ -210,12 +221,13 @@ func _on_fighter_died() -> void:
 	won = true
 	_end_t = 0.0
 	progress = 1.0
-	var r := record()
-	r["tries"] = int(r["tries"]) + 1
-	r["best"] = 1.0
-	r["won"] = true
-	if float(r["best_time"]) < 0.0 or time < float(r["best_time"]):
-		r["best_time"] = time
+	if not practicing():
+		var r := record()
+		r["tries"] = int(r["tries"]) + 1
+		r["best"] = 1.0
+		r["won"] = true
+		if float(r["best_time"]) < 0.0 or time < float(r["best_time"]):
+			r["best_time"] = time
 	won_fight.emit()
 
 
@@ -259,6 +271,7 @@ func retry() -> FightArena:
 
 ## Out of the fight: the arena goes, you're back at the level's start.
 func leave() -> void:
+	practice_phase = 1   # (leaving ends practice: the next arena starts from the beginning)
 	_unfreeze()
 	var p := _player
 	queue_free()

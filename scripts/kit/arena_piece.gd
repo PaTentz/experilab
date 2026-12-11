@@ -30,6 +30,7 @@ func _ready() -> void:
 ## Your hits (Combat.strike: a HitInfo).
 func receive_hit(hit: HitInfo) -> HitResult:
 	var r := HitResult.new()
+	r.prop = true
 	if not breakable or is_broken:
 		return r
 	if not break_tags.is_empty() and not Array(break_tags).any(func(t: String) -> bool: return hit.has(t)):

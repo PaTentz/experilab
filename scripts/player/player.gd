@@ -50,6 +50,7 @@ var at_machine := false   ## playing an arcade machine: nothing can hurt you (on
 @export var regen_rate := 20.0          ## how much health comes back per second
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
+var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
 
 @export_group("Souls rules")
 @export var souls_rules := false        ## an experiment: no health regen, a few heals you drink (the heal flask: its own Lab section), and one slower dash that makes you briefly untouchable
@@ -333,7 +334,7 @@ func _physics_process(delta: float) -> void:
 	slide_sparks.emitting = sliding and on_floor and hvel.length() > 5.0
 
 	if global_position.y < kill_plane_y:
-		respawn()
+		_fell_out()
 
 
 func _process(delta: float) -> void:
@@ -369,7 +370,7 @@ func _crawl(delta: float) -> void:
 	move_and_slide()
 	_was_on_floor = is_on_floor()
 	if global_position.y < kill_plane_y:
-		respawn()
+		_fell_out()
 
 
 func _tick_timers(delta: float, on_floor: bool) -> void:
@@ -616,6 +617,18 @@ func get_horizontal_speed() -> float:
 
 
 ## Back on your feet, full health, at the start (or at `where`: online, a safe spot NetDeath picks).
+## Fell off the world: back to the start, or (fall_kills: a kit arena) a death like any
+## other, so the fight sees it.
+func _fell_out() -> void:
+	if not fall_kills or health <= 0.0:
+		respawn()
+		return
+	health = 0.0
+	velocity = Vector3.ZERO
+	hurt.emit(0.0)
+	died.emit()
+
+
 func respawn(where: Variant = null) -> void:
 	health = max_health
 	if stagger_left > 0.0:

@@ -30,7 +30,7 @@ func _allowed() -> bool:
 
 
 func _ready_to_use() -> bool:
-	return player.health < player.max_health and not player.is_dashing() and not player.mantle.active()
+	return player.health < (player.healing.cap() if player.healing != null else player.max_health) and not player.is_dashing() and not player.mantle.active()   # (hard damage: nothing to heal at the cap)
 
 
 func _finish() -> void:

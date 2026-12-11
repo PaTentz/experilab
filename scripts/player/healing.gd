@@ -102,7 +102,7 @@ func _on_hurt(amount: float) -> void:
 
 
 func _on_dealt(r: HitResult) -> void:
-	if not rally or r == null or r.damage <= 0.0 or rally_amount <= 0.0:
+	if not rally or r == null or r.prop or r.damage <= 0.0 or rally_amount <= 0.0:
 		return
 	var won := give(minf(r.damage * rally_per_damage, rally_amount), "rally")
 	rally_amount = maxf(rally_amount - maxf(won, 0.0), 0.0)
@@ -115,9 +115,9 @@ func _process(delta: float) -> void:
 		_rally_t += delta
 		if _rally_t > rally_hold:
 			rally_amount = maxf(rally_amount - _rally_peak / maxf(rally_fade, 0.05) * delta, 0.0)
-		rally_amount = minf(rally_amount, maxf(player.max_health - player.health, 0.0))
+		rally_amount = maxf(minf(rally_amount, player.max_health - player.health), 0.0)
 	if hard > 0.0:
 		_hard_t += delta
 		if _hard_t > hard_hold:
 			hard = maxf(hard - hard_recover * delta, 0.0)
-		hard = minf(hard, player.max_health - player.health)   # (never over health you have)
+		hard = maxf(minf(hard, player.max_health - player.health), 0.0)   # (never over health you have, never below 0)

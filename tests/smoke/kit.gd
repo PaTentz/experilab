@@ -1098,7 +1098,9 @@ func _kit_phase_checks(player) -> void:
 	var g = b.main_fighter()
 	var starts_there: bool = g.phase == 2
 	g.brain_on = false
+	var rec: Dictionary = b.record().duplicate()
 	b._on_player_died()
+	var not_recorded: bool = b.record() == rec   # (a practice run skipped ahead: no try, no best)
 	var c = b.retry()
 	await _frames(10)
 	var retry_there: bool = c.main_fighter().phase == 2
@@ -1106,8 +1108,13 @@ func _kit_phase_checks(player) -> void:
 	var d = c.retry()
 	await _frames(10)
 	var off: bool = d.main_fighter().phase == 1 and FA.practice_phase == 1
-	_check("kit phase: practice phase 2: every try starts there (a retry too); phase 1 turns it off",
-		starts_there and retry_there and off, [starts_there, retry_there, off])
+	FA.practice_phase = 3
+	d.leave()
+	await _frames(4)
+	var left_resets: bool = FA.practice_phase == 1
+	_check("kit phase: practice phase 2: every try starts there (a retry too), isn't saved as a try or a best; phase 1 or leaving turns it off",
+		starts_there and retry_there and off and not_recorded and left_resets, [starts_there, retry_there, off, not_recorded, left_resets])
+	await _kit_review_checks(player, cmds)
 	await _hitstop_over()
 	cmds._clear_arenas()
 	await _frames(2)
@@ -1191,3 +1198,79 @@ func _kit_weapon_ttk(player) -> void:
 	player.invulnerable = inv
 	_check("kit weapons: every weapon kills the reference enemy (%d health) within its range (resources/kit/weapon_ttk.tres)" % int(targets.enemy_health),
 		bad.is_empty(), [times, bad])
+
+
+## From the 2026-12-11 review: falling off an arena is a death the arena sees (not a quiet
+## respawn that leaves it running); cover doesn't feed the rally heal; the flask won't
+## start at the hard-damage cap.
+func _kit_review_checks(player, cmds) -> void:
+	var a = cmds.build_arena("test_arena")
+	await _frames(10)
+	a.main_fighter().brain_on = false
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	player.global_position = Vector3(player.global_position.x, player.kill_plane_y - 5.0, player.global_position.z)
+	await _frames(3)
+	var fell_lost: bool = a.lost and player.health <= 0.0 and player.process_mode == Node.PROCESS_MODE_DISABLED
+	cmds._clear_arenas()
+	await _frames(3)
+	player.respawn()
+	await _frames(3)
+	var respawns_after: bool = bool(player.respawn_on_death) and not player.fall_kills and player.health > 0.0
+	player.global_position = Vector3(player.global_position.x, player.kill_plane_y - 5.0, player.global_position.z)
+	await _frames(3)
+	var outside_respawns: bool = player.global_position.y > player.kill_plane_y and player.health > 0.0
+	_check("kit review: falling off an arena is a death it sees (the death screen, frozen); outside a fight a fall still just respawns you",
+		fell_lost and respawns_after and outside_respawns, [fell_lost, respawns_after, outside_respawns, player.health])
+	player.invulnerable = inv
+	# Rally: a hit on cover (a prop) wins nothing back; a hit on a foe does.
+	var heal = player.healing
+	var rally_was: bool = heal.rally
+	heal.rally = true
+	player.health = player.max_health * 0.5
+	heal.rally_amount = 20.0
+	var prop_hit := HitResult.new()
+	prop_hit.damage = 50.0
+	prop_hit.prop = true
+	var h0: float = player.health
+	heal._on_dealt(prop_hit)
+	var prop_nothing: bool = is_equal_approx(player.health, h0)
+	var foe_hit := HitResult.new()
+	foe_hit.damage = 50.0
+	heal._on_dealt(foe_hit)
+	var foe_heals: bool = player.health > h0
+	heal.rally = rally_was
+	heal.rally_amount = 0.0
+	var b = cmds.build_arena("test_arena")
+	await _frames(4)
+	var piece_flags := false
+	for n in b.find_children("*", "", true, false):
+		if n.has_method("receive_hit") and n.get("breakable") == true:
+			var hi = HitInfo.new()
+			hi.amount = 1.0
+			piece_flags = n.receive_hit(hi).prop
+			break
+	cmds._clear_arenas()
+	await _frames(2)
+	_check("kit review: rally wins health back from hitting a foe, not from shooting cover (ArenaPiece hits say prop)",
+		prop_nothing and foe_heals and piece_flags, [prop_nothing, foe_heals, piece_flags])
+	# The flask: at the hard-damage cap there's nothing to drink for.
+	var flask = null
+	if player.items != null:
+		flask = player.items.get_item(&"heal")
+	if flask != null:
+		var hd_was: bool = heal.hard_damage
+		heal.hard_damage = true
+		heal.hard = 30.0
+		player.health = player.max_health - 30.0
+		var at_cap_no: bool = not flask._ready_to_use()
+		heal.hard = 10.0
+		var below_cap_yes: bool = flask._ready_to_use() or player.is_dashing()
+		heal.hard = 0.0
+		heal.hard_damage = hd_was
+		player.health = player.max_health
+		_check("kit review: the heal flask won't start at the hard-damage cap (no charge spent for nothing), below it it will",
+			at_cap_no and below_cap_yes, [at_cap_no, below_cap_yes])
+	else:
+		_check("kit review: found the heal flask item", false, player.items)
+	player.health = player.max_health
