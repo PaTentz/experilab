@@ -1030,30 +1030,25 @@ func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 # ---------------------------------------------------------------- round the crosshair
 
 ## Your health as an arc on the crosshair's left (filling from the bottom) and your dash
-## charges as dots on its right; shown for a moment when they change, low health stays.
+## charges as dots on its right. Each side shows on its own for a moment when it changes
+## (a dash shows the dots, a hit the arc); low health keeps the arc.
 func _draw_crosshair_ring(c: Vector2) -> void:
 	var now := _now()
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
 	var low := frac <= low_health_at
-	var a := 1.0 if always_on() else maxf(shown("health", ring_fade_after), shown("dash", ring_fade_after))
-	if low:
-		a = maxf(a, 0.85)
-	if a <= 0.0:
-		return
+	var side := ring_alphas()
+	var a := side.x
 	var r := ring_radius
 	var span := 1.3   # radians each side covers
 	var start := PI + span * 0.5   # lower left, filling upward
-	draw_arc(c, r, start, start - span, 24, Color(0, 0, 0, 0.45 * a), 5.0)
-	draw_arc(c, r, start, start - span, 24, Color(1, 1, 1, 0.12 * a), 2.5)
-	if frac > 0.0:
-		var col := UiStyle.health_color(frac)
-		if low:
-			col.a = 0.7 + 0.3 * sin(now * TAU * 1.5)
-		draw_arc(c, r, start, start - span * frac, 24, Color(col, col.a * a), 2.5)
+	if a > 0.0:
+		_draw_health_arc(c, r, span, start, frac, low, now, a)
 	if player.dash == null:
 		return
 	var dmax: int = player.dash.max_charges()
-	var da := 1.0 if always_on() else maxf(shown("dash", ring_fade_after), shown("health", ring_fade_after))
+	var da := side.y
+	if da <= 0.0:
+		return
 	for i in dmax:
 		var t := 0.0 if dmax <= 1 else float(i) / float(dmax - 1)
 		var ang := span * 0.5 - span * 0.5 * t if dmax > 1 else 0.0   # bottom right upward
@@ -1062,6 +1057,27 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 		draw_circle(p, 4.5, Color(0, 0, 0, 0.5 * da))
 		draw_circle(p, 3.0, Color(UiStyle.MOVE, (0.95 if fill >= 1.0 else 0.15 + 0.4 * fill) * da))
 
+
+
+## How visible each side of the crosshair ring is now: x = health (left), y = dash (right).
+## Each fades on its own after its own change; low health keeps the health side.
+func ring_alphas() -> Vector2:
+	if always_on():
+		return Vector2.ONE
+	var a := shown("health", ring_fade_after)
+	if player != null and player.max_health > 0.0 and player.health / player.max_health <= low_health_at:
+		a = maxf(a, 0.85)
+	return Vector2(a, shown("dash", ring_fade_after))
+
+
+func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: float, low: bool, now: float, a: float) -> void:
+	draw_arc(c, r, start, start - span, 24, Color(0, 0, 0, 0.45 * a), 5.0)
+	draw_arc(c, r, start, start - span, 24, Color(1, 1, 1, 0.12 * a), 2.5)
+	if frac > 0.0:
+		var col := UiStyle.health_color(frac)
+		if low:
+			col.a = 0.7 + 0.3 * sin(now * TAU * 1.5)
+		draw_arc(c, r, start, start - span * frac, 24, Color(col, col.a * a), 2.5)
 
 ## A small ammo count by the crosshair once the magazine runs low (not while reloading: the
 ## reload ring is there then).

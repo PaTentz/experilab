@@ -1525,6 +1525,19 @@ func _hud_panel_checks() -> void:
 	var ring_off: bool = not hud.crosshair_ring_on()
 	Settings.set_value("crosshair_ring", true)
 	var ring_on: bool = hud.crosshair_ring_on()
+	# The crosshair ring's sides: a dash shows only the dash dots, a hit only the health arc.
+	player.health = player.max_health
+	hud._changed["health"] = hud._now() - 10.0
+	hud._changed["dash"] = hud._now()
+	var dash_only: Vector2 = hud.ring_alphas()
+	hud._changed["dash"] = hud._now() - 10.0
+	hud._changed["health"] = hud._now()
+	var health_only: Vector2 = hud.ring_alphas()
+	hud._changed["health"] = hud._now() - 10.0
+	player.health = player.max_health * 0.1
+	var low_keeps: Vector2 = hud.ring_alphas()
+	player.health = player.max_health
+	var sides_ok: bool = dash_only == Vector2(0, 1) and health_only == Vector2(1, 0) and low_keeps.x > 0.5 and low_keeps.y == 0.0
 	hud._kills = 3
 	hud._update_kills()
 	var kills_text: String = hud.kills_label.text
@@ -1532,7 +1545,7 @@ func _hud_panel_checks() -> void:
 	hud._update_kills()
 	Settings.set_value("hud_always_show", was_always)
 	Settings.set_value("crosshair_ring", was_ring)
-	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting; kills read \"kills: n\"",
+	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a health change is noticed; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (dash / hit), low health keeps the health side; kills read \"kills: n\"",
 		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and always_setting == 1.0 and always_lab == 1.0
-		and ring_off and ring_on and kills_text == "kills: 3",
-		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text])
+		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok,
+		[faded, back, mid, noted, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps])
