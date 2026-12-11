@@ -526,6 +526,21 @@ func _sound_lab_checks() -> void:
 	lab._bind_scene()
 	_check("settings: before any level (the main menu) the sky, music and controller knobs are bound and settings work on them; Defaults puts them back",
 		menu_bound and menu_sky and menu_music and menu_reset, [menu_bound, menu_sky, menu_music, menu_reset])
+	# Parts that had numbers outside the Lab: using things, talking (lines' reading time), doors
+	# (only their tuning: a door's key, target and colour are its own, not knobs), the hook's ledge
+	# aim, effect caps, the boss minions.
+	var new_knobs: bool = lab._prop_info("Using things", "reach").size() > 0 and lab._prop_info("Talking", "line_per_letter").size() > 0 \
+		and lab._prop_info("Grapple", "ledge_weight").size() > 0 and lab._prop_info("FX", "max_casings").size() > 0
+	var doors_ok: bool = not lab._sections.has("Doors") or (lab._prop_info("Doors", "exit_distance").size() > 0 and lab._prop_info("Doors", "target_mode").is_empty() and lab._prop_info("Doors", "mode_key").is_empty())
+	var t_was: float = Speech.read_time("hello there")
+	lab.set_value("Talking", "line_per_letter", 1.0)
+	var t_slow: float = Speech.read_time("hello there")
+	lab.set_value("Talking", "line_per_letter", null)
+	var talk_ok: bool = t_slow > t_was + 5.0 and is_equal_approx(Speech.read_time("hello there"), t_was)
+	var minions_ok: bool = load("res://scripts/enemies/argosy.gd").get_script_property_list().any(func(p: Dictionary) -> bool: return p["name"] == "remora_dart_speed") \
+		and load("res://scripts/enemies/murmur.gd").get_script_property_list().any(func(p: Dictionary) -> bool: return p["name"] == "shard_dive_speed")
+	_check("lab: using things, talking, doors (tuning only), the hook's ledge aim, effect caps and boss minions are knobs; talking's reading time changes how long lines stay",
+		new_knobs and doors_ok and talk_ok and minions_ok, [new_knobs, doors_ok, talk_ok, minions_ok])
 	# A choice with its own numbers (frame rate limit): unpicked it shows the Lab's number as its
 	# choice; "no limit" gives the engine 0.
 	var fps_lab: int = int(lab.lab_value("Engine", "max_fps"))

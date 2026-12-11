@@ -90,6 +90,11 @@ extends BossBase
 @export var strike_damage := 18.0
 @export var remoras := 3             ## small fliers it drops at once
 @export var remora_every := 15.0     ## seconds between drops
+@export var remora_hp := 40.0         ## a remora's health (a rifle bullet does about 10)
+@export var remora_life := 24.0       ## seconds a remora lasts before it gives up and falls away
+@export var remora_speed := 10.0      ## how fast remoras drift after you, in m/s
+@export var remora_dart_speed := 22.0 ## how fast a remora darts at you, in m/s (more = harder to dodge)
+@export var remora_damage := 8.0      ## damage of a remora that hits you
 
 @export_group("Hunt (phase 3)")
 @export var breach_warn := 1.6       ## seconds the ring shows on the clouds before it bursts up
@@ -942,6 +947,11 @@ func _remoras_update(delta: float) -> void:
 		for i in remoras:
 			var r := ArgosyRemora.new()
 			r.boss = self
+			r.hp = remora_hp
+			r.life = remora_life
+			r.speed = remora_speed
+			r.dart_speed = remora_dart_speed
+			r.damage = remora_damage
 			get_tree().current_scene.add_child(r)
 			r.global_position = global_transform * (Vector3((i - (remoras - 1) * 0.5) * 2.5, BELLY_Y - 1.0, 1.0) * size)
 		_hint("remoras", "SHOOT THE SMALL ONES", Color(1.0, 0.6, 0.25))

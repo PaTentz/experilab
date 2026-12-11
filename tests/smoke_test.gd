@@ -674,7 +674,7 @@ func _initialize() -> void:
 	player.velocity = Vector3.ZERO
 	player.invulnerable = inv
 	hud._dmg_marks.clear()
-	_check("casings capped", fx._casings.size() <= fx.MAX_CASINGS, fx._casings.size())
+	_check("casings capped", fx._casings.size() <= fx.max_casings, fx._casings.size())
 
 	# Cleanup: wait on the same (process) clock effects use. Longest-lived effect
 	# is a bullet hole (5.4 s), so 6 s after the last shot everything must be gone.

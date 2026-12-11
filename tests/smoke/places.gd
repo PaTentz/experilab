@@ -1648,6 +1648,9 @@ func _level_part_checks() -> void:
 	var cab_ok: bool = cab.game_path == "res://prototypes/three_lemons/three_lemons.tscn" and cab.title == "three lemons" \
 		and cab.is_in_group("arcade_cabinets") and lab._prop_info("Arcade", "neon").is_empty() and lab._prop_info("Arcade", "game_path").is_empty() \
 		and not lab._prop_info("Arcade", "live_distance").is_empty()
+	# The door's own settings (key, target, colour, sign) stay its own; its tuning is in Lab > Doors.
+	cab_ok = cab_ok and lab._prop_info("Doors", "mode_key").is_empty() and lab._prop_info("Doors", "target_mode").is_empty() \
+		and lab._prop_info("Doors", "color").is_empty() and not lab._prop_info("Doors", "exit_distance").is_empty()
 	var npc_ok: bool = npc.is_in_group("npcs") and npc.global_position.distance_to(far + Vector3(4, 0, 8)) < 0.01
 	var editor_looks := 0
 	for n: Node in [door, bad_door, spot, piece, cab, npc]:

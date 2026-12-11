@@ -1329,10 +1329,21 @@ func _kit_mode_checks() -> void:
 	var old_mouse_kept: bool = ui == null or not ui._freed_mouse
 	_check("kit mode: once the 3-2-1 is over it fights; dying is the arena's death screen (the run notes the loss, its own end screen stays out)",
 		fighting and lost and old_mouse_kept, [fighting, a.lost, run.state, old_mouse_kept])
+	# The Lab tunes the kit fight live: its arena, the fighter's feel, posture and reflexes have
+	# sections (fight changes), and a number set there reaches the fresh fighter after a retry.
+	var kit_secs: bool = lab._sections.has("Fight arena") and lab._sections.has("Fighter feel") and lab._sections.has("Fighter posture") \
+		and lab._section_tab.get("Fighter posture", "") == "Boss" and lab._fight_sections.has("Fighter posture")
+	lab.set_value("Fighter posture", "max_posture", 222.0)
+	var live_now: bool = is_equal_approx(f.posture.max_posture, 222.0) and lab.tweaked().has("Fighter posture")
 	# Retry: a fresh arena, straight back in (no 3-2-1), the run follows it.
 	var b = a.retry()
 	await _frames(4)
 	var g = b.main_fighter() if b != null else null
+	var kept_on_retry: bool = g != null and g.posture != null and is_equal_approx(g.posture.max_posture, 222.0)
+	lab.set_value("Fighter posture", "max_posture", null)
+	var lab_back: bool = g != null and not is_equal_approx(g.posture.max_posture, 222.0) and not lab.tweaked().has("Fighter posture")
+	_check("kit mode: the Lab has the kit fight (arena, the fighter's feel, posture, reflexes: Boss tab, fight changes); a number set there works now and on the fresh fighter after a retry; clearing it puts the scene's back",
+		kit_secs and live_now and kept_on_retry and lab_back, [kit_secs, live_now, kept_on_retry, lab_back])
 	var retried: bool = b != null and run.fight == b and run.state == run.State.FIGHT and g != null and g.brain_on \
 		and player.process_mode != Node.PROCESS_MODE_DISABLED and player.health > 0.0
 	_check("kit mode: a retry is straight back in: a fresh arena, fighting at once (no 3-2-1), the run follows it",

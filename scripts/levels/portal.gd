@@ -10,6 +10,11 @@ extends Area3D
 
 signal entered_door(target_mode: int)
 
+@export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
+@export var quiet_radius := 15.0       ## in a hub, no enemy is sent in this close to the door (you come out here, often right after a fight)
+
+## This door's own settings (Inspector; the Lab leaves these alone).
+@export_group("Placed")
 ## A boss door: that mode's key ("pique", "dummy"). Its target, colour, sign, gate, sky window,
 ## beam and "beaten" look all come from the mode's ModeInfo (the exports below are then set
 ## from it). Empty = a plain door, set by the exports. (A level part: scenes/parts/boss_door.tscn.)
@@ -17,10 +22,8 @@ signal entered_door(target_mode: int)
 @export var target_mode := 0        ## which fight this door leads to
 @export var color := Color(0.7, 0.45, 1.0)   ## the colour of the door
 @export var title := ""             ## the small text over the door
-@export var exit_distance := 3.0    ## when you come back, you appear this many metres in front of the door
 @export var gated := false   ## the door only opens once the four tutorial bosses (BONK, SPINDL, MOLTO, GLOOP) are beaten
 @export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
-@export var quiet_radius := 15.0       ## in a hub, no enemy is sent in this close to the door (you come out here, often right after a fight)
 
 var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > door_beacons)
 var world: SkyLook   ## the world behind the door: its pane is a window into that sky (Lab > door_windows; null: a plain pane in the door's colour)

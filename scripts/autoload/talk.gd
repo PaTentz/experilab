@@ -16,6 +16,11 @@ signal line_shown(line: DialogueLine)
 
 @export var walk_away_range := 6.0     ## walk this far (metres) from who you're talking to and the talk ends. More = you can wander further mid-talk
 
+@export_group("Lines over heads")
+@export var line_min_time := 4.0     ## the shortest time an NPC's line stays over its head, in seconds
+@export var line_base_time := 3.3    ## seconds every line gets... (more = everyone talks slower)
+@export var line_per_letter := 0.068 ## ...plus this much per letter (0.068 = about 15 letters a second; more = slower readers keep up)
+
 var is_open := false
 var line: DialogueLine               ## the line on screen (tests)
 var pick := 0                        ## the answer picked with scroll / D-pad (E says it)

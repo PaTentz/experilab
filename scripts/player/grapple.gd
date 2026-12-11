@@ -30,6 +30,19 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 0.4) var press_buffer := 0.15   ## press the hook while nothing is in reach (or it's still cooling down) and it waits this many seconds, firing the moment something is (0 = a press with nothing in reach is a miss)
 @export_range(0.0, 1.2) var snag_distance := 0.6   ## a hook that missed still catches any edge or wall it flies within this many metres of (0 = a miss always comes back)
 
+## How much the hook prefers ledge tops and enemies over plain wall near your crosshair. They count
+## as this share of their real distance from it (0.5 = as if half as far). Less = it grabs ledges
+## and enemies from further off; 1 = no preference.
+@export_range(0.1, 1.0) var ledge_weight := 0.5
+## How far below a walkable top (metres) a wall hit still counts as that ledge, so aiming a bit
+## low on a wall still hooks the top. More = it pulls you up onto ledges from lower aims.
+@export var ledge_up := 1.2
+## How far in from the rim (metres) the hook catches a ledge top. More = you land further onto it.
+@export var ledge_in := 0.3
+## A ledge wins over what's right under your crosshair when the ledge is nearer than this share
+## of that thing's distance. More = ledges win more often; 0 = never over what you aim at.
+@export_range(0.0, 1.0) var near_ledge := 0.5
+
 @export_group("Reel")
 @export var pull_accel := 60.0           ## how hard reeling in pulls you
 @export var max_speed := 32.0   ## the fastest reeling in can pull you, in m/s
@@ -135,10 +148,6 @@ var _pal_id := 0              ## the friend your rope caught (their peer id), ke
 var shots := 0                ## hooks thrown (recording: shots vs catches = how often you miss)
 var misses := 0               ## hooks that came back with nothing
 
-const LEDGE_WEIGHT := 0.5     ## a ledge top or an enemy counts as this much nearer the crosshair than plain surface
-const LEDGE_UP := 1.2         ## a wall hit this far (metres) below a walkable top is a ledge
-const LEDGE_IN := 0.3         ## the hook catches a ledge this far in from its rim (on top)
-const NEAR_LEDGE := 0.5       ## a ledge beats what's dead under the crosshair when it's nearer than this share of its distance
 var _buffer_t := -1.0         ## a press is waiting (seconds left), -1 = none
 var _buffered := false        ## this throw came from a waiting press
 var _snag_from := Vector3.ZERO
@@ -709,7 +718,7 @@ func _find_target() -> Dictionary:
 	# Plain wall or floor far behind (dead on or not): a ledge in the cone at less than half
 	# its distance is what you were going for. (An enemy or a friend you aim at stays your pick.)
 	if ledge_pick and not best.is_empty() and best["how"] != "ledge" and not _is_good(best["collider"]):
-		var near := eye.distance_to(best["position"]) * NEAR_LEDGE
+		var near := eye.distance_to(best["position"]) * near_ledge
 		for f: Array in found:
 			var h: Dictionary = f[1]
 			if eye.distance_to(h["position"]) < near:
@@ -720,19 +729,19 @@ func _find_target() -> Dictionary:
 
 
 ## Nothing dead under the crosshair: the best thing in the cone, nearest the crosshair, where
-## a ledge top or an enemy counts as LEDGE_WEIGHT as far off.
+## a ledge top or an enemy counts as ledge_weight as far off.
 func _nearest_in_cone(space: PhysicsDirectSpaceState3D, eye: Vector3, found: Array, feet: float) -> Dictionary:
 	var best := {}
 	var best_score := INF
 	for f: Array in found:
 		var a: float = f[0]
-		if a * (LEDGE_WEIGHT if ledge_pick else 1.0) >= best_score:
+		if a * (ledge_weight if ledge_pick else 1.0) >= best_score:
 			break   # nothing further out can win any more
 		var h: Dictionary = f[1]
 		var good := {}
 		if ledge_pick:
 			good = h.duplicate() if _is_good(h["collider"]) else _ledge(space, eye, h, feet)
-		var score := a * LEDGE_WEIGHT if not good.is_empty() else a
+		var score := a * ledge_weight if not good.is_empty() else a
 		if score < best_score:
 			best_score = score
 			best = good if not good.is_empty() else h
@@ -744,7 +753,7 @@ func _nearest_in_cone(space: PhysicsDirectSpaceState3D, eye: Vector3, found: Arr
 
 
 ## If this hit is on a ledge you'd want (a walkable top above your feet, or a wall face just
-## under one), the catch point on that top, LEDGE_IN in from the rim; else {}. The point has
+## under one), the catch point on that top, ledge_in in from the rim; else {}. The point has
 ## to be in view from your eye (never through a wall, never under a roof).
 func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet: float) -> Dictionary:
 	var p: Vector3 = h["position"]
@@ -754,15 +763,15 @@ func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet:
 		top = h   # the top itself (seen: a ray from your eye found it)
 	elif absf(n.y) < 0.5:   # a wall: is there a top just above, a little way in?
 		var flat := Vector3(n.x, 0.0, n.z).normalized()
-		var from := p - flat * LEDGE_IN + Vector3.UP * (LEDGE_UP + 0.1)
-		top = _ray(space, from, from + Vector3.DOWN * (LEDGE_UP + 0.2))
+		var from := p - flat * ledge_in + Vector3.UP * (ledge_up + 0.1)
+		top = _ray(space, from, from + Vector3.DOWN * (ledge_up + 0.2))
 		if top.is_empty() or (top["normal"] as Vector3).y <= 0.7 or (top["position"] as Vector3).y < p.y - 0.05:
 			return {}
 		# The wall really ends there: open air over the top from just outside the rim (not a
 		# floor behind a wall that goes on up), and that spot is in view from your eye.
 		var top_y: float = (top["position"] as Vector3).y + 0.1
 		var rim := Vector3(p.x, top_y, p.z) + flat * 0.1
-		if not _ray(space, rim, Vector3(p.x, top_y, p.z) - flat * LEDGE_IN).is_empty():
+		if not _ray(space, rim, Vector3(p.x, top_y, p.z) - flat * ledge_in).is_empty():
 			return {}
 		var seen := _ray(space, eye, rim)
 		if not seen.is_empty() and (seen["position"] as Vector3).distance_to(rim) > 0.15:

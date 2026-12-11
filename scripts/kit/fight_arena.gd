@@ -65,6 +65,7 @@ func _ready() -> void:
 		f.global_transform = spawn[i].global_transform
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
+	Lab.bind_fight()   # (its parts in the Lab, with the Lab's numbers)
 	if practice_phase > 1:
 		_practiced = true
 		var m := main_fighter()

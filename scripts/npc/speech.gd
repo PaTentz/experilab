@@ -7,14 +7,14 @@ const RANGE := 5.0          ## a line shows only when you're this close, in metr
 const FONT := 20            ## its font size (on screen, it stays the same size at any distance)
 const WIDTH := 340.0        ## how wide a line gets before it wraps
 const PIXEL := 0.0028       ## how big it draws on screen (fixed size: the same at any distance)
-const MIN_TIME := 4.0       ## the shortest time a line stays up, in seconds
-const BASE_TIME := 3.3      ## seconds every line gets...
-const PER_LETTER := 0.068   ## ...plus this much per letter (about 15 letters a second)
 
 
-## Seconds a line stays up: enough to read it.
+## Seconds a line stays up: enough to read it (the timing is Talk's, Lab > Talking).
 static func read_time(text: String) -> float:
-	return maxf(MIN_TIME, BASE_TIME + text.length() * PER_LETTER)
+	var talk: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Talk")   # (by path: Speech loads without the autoloads too)
+	if talk == null:
+		return maxf(4.0, 3.3 + text.length() * 0.068)
+	return maxf(talk.line_min_time, talk.line_base_time + text.length() * talk.line_per_letter)
 
 
 ## Make a line label compact and only seen up close.

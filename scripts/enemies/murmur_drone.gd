@@ -23,8 +23,6 @@ var _spin := randf() * TAU
 var _hit_cd := 0.0
 var _mesh: Node3D
 
-const SPEED := 16.0
-const DIVE_SPEED := 24.0
 
 
 func _ready() -> void:
@@ -71,12 +69,12 @@ func fly(target: Vector3, delta: float, speed_mult := 1.0) -> void:
 	_hit_cd -= delta
 	if diving:
 		dive_t -= delta
-		velocity = dive_dir * DIVE_SPEED * speed_mult
+		velocity = dive_dir * murmur.shard_dive_speed * speed_mult
 		if dive_t <= 0.0:
 			diving = false
 	else:
 		var to := target - global_position
-		var want := to.normalized() * minf(to.length() * 3.0, SPEED * speed_mult)
+		var want := to.normalized() * minf(to.length() * 3.0, murmur.shard_speed * speed_mult)
 		_vel = _vel.lerp(want, 1.0 - exp(-4.0 * delta))
 		velocity = _vel
 	global_position += velocity * delta
@@ -89,7 +87,7 @@ func start_dive(at: Vector3, time: float) -> void:
 	diving = true
 	dive_dir = (at - global_position).normalized()
 	dive_t = time
-	_vel = dive_dir * DIVE_SPEED
+	_vel = dive_dir * murmur.shard_dive_speed
 
 
 func _look(delta: float) -> void:

@@ -191,7 +191,7 @@ func _bind_globals() -> void:
 	if _engine_settings == null:
 		_engine_settings = EngineSettings.new()
 	for s: Array in [["Controller", Pad], ["FX", Fx], ["Kill moment", Fx.kill_moment], ["Transition", Transition], ["Look", Look],
-			["Sky", Skies], ["Engine", _engine_settings], ["Sound", Sfx], ["Music", Music], ["Telemetry", Telemetry], ["Online", Net]]:
+			["Sky", Skies], ["Engine", _engine_settings], ["Sound", Sfx], ["Music", Music], ["Talking", Talk], ["Telemetry", Telemetry], ["Online", Net]]:
 		_add_section(s[0], [s[1]])
 	_apply_all()
 	_tabs_dirty = true
@@ -307,6 +307,7 @@ func _bind_scene() -> void:
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])
+	_add_section("Using things", [p.interactor], "Player")
 	if p.items != null:   # every item: its own section (the explosive, the heal flask...)
 		for it: Item in p.items.all():
 			_add_section(it.lab_section, [it], it.lab_tab, true)
@@ -330,9 +331,12 @@ func _bind_scene() -> void:
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
 	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
 	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
+	_add_section("Talking", [Talk], "Game")
+	_add_section("Doors", get_tree().get_nodes_in_group("portals"), "Game")
 	_add_section("Leprechauns", get_tree().get_nodes_in_group("leprechaun_park"))
 	_add_section("Arcade", get_tree().get_nodes_in_group("arcade_cabinets"))
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
+	_kit_sections()
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
 	_add_section("Fight UI", get_tree().get_nodes_in_group("fight_ui"))
@@ -375,6 +379,44 @@ func _enemies(group: String) -> Array:
 		if t != null:
 			out.push_front(t)
 	return out
+
+
+const KIT_SECTIONS := ["Fight arena", "Fighter feel", "Fighter posture", "Fighter reflexes"]
+
+## The kit fight's parts (FightArena, its fighters' Feel, Posture and Reflexes): sections in the
+## Boss tab, each a fight change. Their numbers start from the fighter's scene; the Lab tunes them live.
+func _kit_sections() -> void:
+	var arenas: Array = get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
+	var feels: Array = []
+	var postures: Array = []
+	var reflexes: Array = []
+	for a: FightArena in arenas:
+		for f in a.all_fighters():
+			if f.feel != null:
+				feels.append(f.feel)
+			if f.posture != null:
+				postures.append(f.posture)
+			if f.reflexes != null:
+				reflexes.append(f.reflexes)
+	_add_section("Fight arena", arenas, "Boss", true)
+	_add_section("Fighter feel", feels, "Boss", true)
+	_add_section("Fighter posture", postures, "Boss", true)
+	_add_section("Fighter reflexes", reflexes, "Boss", true)
+
+
+## A kit fight was built (or built again by a retry) after the scene was bound: its parts get
+## their sections now, with the Lab's numbers on them.
+func bind_fight() -> void:
+	if not is_instance_valid(_player):   # (not bound yet: _bind_scene picks the fight up)
+		return
+	for s: String in KIT_SECTIONS:
+		_sections.erase(s)
+		_section_order.erase(s)
+	_kit_sections()
+	for s: String in KIT_SECTIONS:
+		if _sections.has(s):
+			_apply_section(s)
+	_tabs_dirty = true
 
 
 ## An enemy sent in after the scene was bound: it joins the section its stand-in is in,
@@ -473,12 +515,17 @@ func _apply(section: String, prop: String, value: Variant) -> void:
 ## Scene defaults + current overrides, for every known property.
 func _apply_all() -> void:
 	for section: String in _section_order:
-		var ov: Dictionary = _overrides.get(section, {})
-		for info: Dictionary in _sections[section]["props"]:
-			if info["usage"] & PROPERTY_USAGE_GROUP:
-				continue
-			var prop: String = info["name"]
-			_apply(section, prop, _from_json(ov[prop], info["type"]) if ov.has(prop) else null)
+		_apply_section(section)
+
+
+## Every knob of one section on the game: its Lab value, or the original.
+func _apply_section(section: String) -> void:
+	var ov: Dictionary = _overrides.get(section, {})
+	for info: Dictionary in _sections[section]["props"]:
+		if info["usage"] & PROPERTY_USAGE_GROUP:
+			continue
+		var prop: String = info["name"]
+		_apply(section, prop, _from_json(ov[prop], info["type"]) if ov.has(prop) else null)
 
 
 ## The knob's value as the Lab has it (a player setting on it is not counted: the game gets

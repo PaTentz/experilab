@@ -8,6 +8,9 @@ extends CharacterBody3D
 var boss: Node
 var hp := 40.0
 var life := 24.0
+var speed := 10.0              ## (these come from ARGOSY: Lab > ARGOSY, Storm)
+var dart_speed := 22.0
+var damage := 8.0
 var dead := false
 
 var _mesh: MeshInstance3D
@@ -19,9 +22,6 @@ var _hit_cd := 0.0
 var _flap := randf() * TAU
 var _wob := randf() * TAU
 
-const SPEED := 10.0
-const DART_SPEED := 22.0
-const DAMAGE := 8.0
 const SIZE := 0.14
 
 
@@ -88,12 +88,12 @@ func _physics_process(delta: float) -> void:
 		_wob += delta * 1.7
 		var around := Vector3(sin(_wob), 0.35 * sin(_wob * 1.3), cos(_wob)) * 6.0
 		var to := me + around - global_position
-		_vel = _vel.lerp(to.normalized() * minf(to.length() * 2.0, SPEED), 1.0 - exp(-3.0 * delta))
+		_vel = _vel.lerp(to.normalized() * minf(to.length() * 2.0, speed), 1.0 - exp(-3.0 * delta))
 		_heat = clampf(1.0 - _next_dart / 0.8, 0.0, 1.0)
 		if _next_dart <= 0.0:
 			_dart_t = 0.9
 			_next_dart = randf_range(2.6, 3.6)
-			_vel = (me - global_position).normalized() * DART_SPEED
+			_vel = (me - global_position).normalized() * dart_speed
 	global_position += _vel * delta
 	# looks: face where it flies, flap, glow hot before a dart
 	_flap += delta * (9.0 if _dart_t > 0.0 else 5.0)
@@ -105,7 +105,7 @@ func _physics_process(delta: float) -> void:
 	# touching you
 	if _hit_cd <= 0.0 and global_position.distance_to(me) < 1.4:
 		_hit_cd = 0.8
-		p.take_hit(DAMAGE, _vel.normalized(), "argosy remora")
+		p.take_hit(damage, _vel.normalized(), "argosy remora")
 		_dart_t = 0.0
 		_vel = -_vel.normalized() * 8.0
 

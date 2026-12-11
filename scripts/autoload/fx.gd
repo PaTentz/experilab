@@ -8,8 +8,6 @@ extends Node
 ## Camera rigs listen to this instead of Fx knowing about the player.
 signal shake_requested(amount: float)
 
-const MAX_DECALS := 80
-const MAX_CASINGS := 24
 const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the +N at a kill, the HUD counter)
 
 @export_group("Feel")
@@ -43,6 +41,8 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export var bullet_holes_enabled := true   ## shots leave holes on walls and floors
 @export var casings_enabled := true   ## guns throw out empty shell casings
 @export var kill_bursts_enabled := true   ## enemies burst apart when they die
+@export_range(0, 400) var max_bullet_holes := 80   ## the most bullet holes kept at once; the oldest goes when a new one comes. More = walls stay marked longer, a bit slower
+@export_range(0, 100) var max_casings := 24   ## the most shell casings lying around at once; the oldest goes first. More = messier floors, a bit slower
 
 @export_group("Damage numbers")
 ## Drawn on the screen over the hit, so they read the same near and far (a rail hit at 80 m too).
@@ -342,7 +342,7 @@ func bullet_hole(at: Vector3, normal: Vector3) -> void:
 	var up := Vector3.UP if absf(normal.y) < 0.99 else Vector3.FORWARD
 	m.look_at(at - normal, up)
 	m.rotate_object_local(Vector3.BACK, randf() * TAU)
-	_track(_decals, m, MAX_DECALS)
+	_track(_decals, m, max_bullet_holes)
 	var tw := m.create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.4)
@@ -585,7 +585,7 @@ func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	rb.global_basis = b
 	rb.linear_velocity = inherit_velocity + b.x * randf_range(2.5, 3.5) + b.y * randf_range(1.5, 2.5) + b.z * randf_range(0.0, 0.8)
 	rb.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
-	_track(_casings, rb, MAX_CASINGS)
+	_track(_casings, rb, max_casings)
 	get_tree().create_timer(2.0).timeout.connect(rb.queue_free)
 
 

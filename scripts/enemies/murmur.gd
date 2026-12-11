@@ -62,6 +62,8 @@ extends BossBase
 @export var dive_windup := 0.6   ## seconds diving shards glow hot first
 @export var dive_damage := 14.0   ## damage of a diving shard that hits you
 @export var touch_damage := 5.0   ## damage of flying into a drifting shard
+@export var shard_speed := 16.0   ## how fast shards fly to their places in the flock, in m/s
+@export var shard_dive_speed := 24.0   ## how fast a diving shard comes at you, in m/s (more = harder to dodge)
 @export var engulf_windup := 0.8   ## seconds the flock gathers before closing round you
 @export var engulf_time := 2.4   ## seconds the flock takes to close in (get out before it does)
 
