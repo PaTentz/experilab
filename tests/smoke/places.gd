@@ -278,7 +278,7 @@ func _hub_door_checks(hub: String) -> void:
 		and cmds.goto_tokens().size() == get_nodes_in_group("portals").size() and not cmds.cmd_goto("nobody"), why)
 
 
-## A level's lava field (LavaPool): standing in it burns you and bounces you up, and the HUD
+## A level's lava field (a Liquid of the lava kind): standing in it burns you and bounces you up, and the HUD
 ## says LAVA! meanwhile; on an island inside it (`safe`) nothing burns and the HUD is quiet;
 ## it's drawn with the shared lava shader (Lab > Look > lava_shader off: the old flat
 ## orange; embers switch off too); the navmesh has no floor over it (walkers go round).
@@ -287,7 +287,7 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 	var lab = root.get_node("Lab")
 	var look = root.get_node("Look")
 	var pool = null
-	for l in lvl.lava_pools:
+	for l in lvl.liquids:
 		if l.contains(hot):
 			pool = l
 	if pool == null:
@@ -593,6 +593,7 @@ func _vertigo_checks() -> void:
 ## its members, one noticing you wakes them all, it's gone with its last member; the Lab switch.
 func _squad_checks(lab, enc) -> void:
 	var made := {}
+	lab.set_value("Liquids", "hurts_enemies", false)   # (an enemy strolling over the foundry lava would burn and change the count)
 	var n0: int = enc.active()
 	for sq: String in enc.SQUADS:
 		var def: Dictionary = enc.SQUADS[sq]
@@ -619,6 +620,7 @@ func _squad_checks(lab, enc) -> void:
 			wrong.append([sq, at, kinds.size(), far, low])
 	_check("squads: each arrives whole (its kinds, round its spot, nobody fell) and counts as all its members", wrong.is_empty()
 		and enc.active() == n0 + size_sum and enc.size_of("escort") == 3 and enc.size_of("charger") == 1, [wrong, enc.active(), n0 + size_sum])
+	lab.set_value("Liquids", "hurts_enemies", null)
 	var esc = made["escort"][0]
 	for m in esc.members:
 		m.aggro = false

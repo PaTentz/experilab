@@ -29,6 +29,8 @@
 [ext_resource type="Resource" path="res://resources/surfaces/wood.tres" id="27_vjgyq"]
 [ext_resource type="Resource" path="res://resources/surfaces/sign_green.tres" id="28_6n3ik"]
 [ext_resource type="Script" path="res://scripts/levels/park/park_spot.gd" id="29_h4b65"]
+[ext_resource type="Script" path="res://scripts/levels/liquids/liquid.gd" id="30_liquid"]
+[ext_resource type="Resource" path="res://resources/liquids/water.tres" id="31_water"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w7e6p"]
 transparency = 1
@@ -840,11 +842,11 @@ size = Vector3(0.6, 0.12, 16)
 surface = ExtResource("5_2w86h")
 
 [node name="Water" type="Node3D" parent="Pond" unique_id=48197053]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.26999998, 140)
-script = ExtResource("4_euv5e")
-size = Vector3(18, 0.02, 16)
-surface = ExtResource("11_r8t3c")
-solid = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.26, 140)
+script = ExtResource("30_liquid")
+kind = ExtResource("31_water")
+rects = Array[Rect2]([Rect2(-9, -8, 18, 16)])
+depth = 0.85
 
 [node name="LilyPad0" type="Node3D" parent="Pond" unique_id=746235900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, -0.25, 133.5)

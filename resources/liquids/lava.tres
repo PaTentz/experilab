@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LiquidKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Lava"
+under_color = Color(1, 0.35, 0.05, 0.9)
+splash_color = Color(1, 0.45, 0.1, 1)
+sparks = true
+swim = false
+damage = 12.0
+hit_every = 0.4
+bounce = 10.0
+what = "lava"
+warning = "LAVA!"

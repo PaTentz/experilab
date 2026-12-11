@@ -175,20 +175,25 @@ func _miniature() -> void:
 			bm.size = size
 			shapes[size] = bm
 		(tools[mat] as SurfaceTool).append_from(shapes[size], 0, at * (p["xf"] as Transform3D))
-	# The lava, as thin orange slabs (it isn't part of the boxes).
-	var lava_look := StandardMaterial3D.new()
-	lava_look.albedo_color = Color(1.0, 0.4, 0.08)
-	lava_look.emission_enabled = true
-	lava_look.emission = Color(1.0, 0.35, 0.05)
-	var lava_tool := SurfaceTool.new()
-	lava_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for pool in lava_pools:
+	# The liquids (lava, the pond), as thin slabs in their colour (they aren't part of the boxes).
+	var inv := global_transform.affine_inverse()
+	for pool: Liquid in liquids:
+		var look_of := StandardMaterial3D.new()
+		if pool.kind.material == null or pool.kind.hurts():   # (lava: glowing orange)
+			look_of.albedo_color = Color(1.0, 0.4, 0.08)
+			look_of.emission_enabled = true
+			look_of.emission = Color(1.0, 0.35, 0.05)
+		else:
+			look_of.albedo_color = Color(pool.kind.under_color, 1.0).lightened(0.25)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rel := inv * pool.global_transform
 		for r in pool.rects:
 			var bm := BoxMesh.new()
 			bm.size = Vector3(r.size.x, 0.4, r.size.y)
-			lava_tool.append_from(bm, 0, at * Transform3D(Basis(), Vector3(r.get_center().x, pool.top + 0.2, r.get_center().y)))
-	looks[lava_look] = lava_look
-	tools[lava_look] = lava_tool
+			st.append_from(bm, 0, at * rel * Transform3D(Basis(), Vector3(r.get_center().x, pool.top + 0.2, r.get_center().y)))
+		looks[look_of] = look_of
+		tools[look_of] = st
 	var model := Node3D.new()
 	model.name = "ModelCity"
 	add_child(model)

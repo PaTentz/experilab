@@ -80,7 +80,7 @@ doors all the same). Open it in the editor and change anything:
 - **City:** the pieces, grouped by district (Street, Outer walls, Bridges, Northeast...,
   Offices, Alley, Cover). Walls keep their openings, the street slab its holes.
 - **Updrafts** (Updraft: height, radius in the Inspector; you see the column in the editor),
-  **FoundryLava** (LavaPool: its rectangles, top, damage, bounce; drawn orange in the editor),
+  **FoundryLava** (a Liquid of the lava kind: its rectangles and top; see docs/liquids.md),
   **Lights**, **Arcade** (walls are pieces; carpet, sign, lights, the cabinet part).
 - **Doors** (boss door parts; Reserved = sealed), **EnemySpots**, **SetPieces** (Odd: the ten
   in strange places), **EnemyJumps** (NavigationLink3D: the jumps walkers take up to roofs),
@@ -105,6 +105,7 @@ Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Coun
 - **The leprechauns follow the scene:** the lawn, the pond (the Lawn's first hole) and the
   Hill are read from it when it loads, so moving or resizing those moves where they walk,
   where they climb out of the pond and how high the hill is under them.
+- **Pond:** its water is a Liquid (water kind, 0.8 m deep: you wade through it).
 - **Spots** (ParkSpot): where they spend their time: act (picnic, fish, jig, swing, nap,
   wander), facing the node's way; an "Exit" child is where they step off to; swing spots say
   which swing (counting from 0, in the Swings group's order). Add, move or delete them.

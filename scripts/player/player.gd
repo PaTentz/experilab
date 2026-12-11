@@ -91,7 +91,9 @@ var wallrun: Wallrun
 var air_jump: AirJump
 var double_jump: DoubleJump
 var slide: Slide
+var swim: Swim   ## (swimming: deep water; also wading)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
+var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
 var controls_locked := false:
@@ -197,6 +199,7 @@ func _ready() -> void:
 	air_jump = abilities.get_ability(&"air_jump") as AirJump
 	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
 	slide = abilities.get_ability(&"slide") as Slide
+	swim = abilities.get_ability(&"swim") as Swim
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -320,6 +323,8 @@ func _physics_process(delta: float) -> void:
 			hvel = hvel.limit_length(run_speed * items.move_mult())
 		if held_mult < 1.0:   # something on your legs (the leprechaun park)
 			hvel = hvel.limit_length(run_speed * held_mult)
+		if wade_mult < 1.0 and on_floor:   # wading: the water holds your legs back
+			hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * wade_mult)
 
 	velocity.x = hvel.x
 	velocity.z = hvel.z

@@ -14,7 +14,8 @@
 [ext_resource type="Script" path="res://scripts/levels/pieces/ramp_piece.gd" id="12_qflnb"]
 [ext_resource type="Resource" path="res://resources/surfaces/ramp.tres" id="13_ecmkx"]
 [ext_resource type="Script" path="res://scripts/levels/updraft.gd" id="14_85txp"]
-[ext_resource type="Script" path="res://scripts/levels/lava_pool.gd" id="15_55cg5"]
+[ext_resource type="Script" path="res://scripts/levels/liquids/liquid.gd" id="15_55cg5"]
+[ext_resource type="Resource" path="res://resources/liquids/lava.tres" id="24_lava"]
 [ext_resource type="PackedScene" path="res://scenes/parts/arcade_cabinet.tscn" id="16_o6res"]
 [ext_resource type="Script" path="res://scripts/arcade/arcade_cabinet.gd" id="16_tehsx"]
 [ext_resource type="Script" path="res://scripts/levels/enemy_spot.gd" id="17_t1q6j"]
@@ -2750,6 +2751,7 @@ height = 18.0
 
 [node name="FoundryLava" type="Node3D" parent="." unique_id=1008124317]
 script = ExtResource("15_55cg5")
+kind = ExtResource("24_lava")
 rects = Array[Rect2]([Rect2(24, 24, 66, 37), Rect2(24, 61, 15, 4), Rect2(43, 61, 47, 4), Rect2(24, 65, 66, 23)])
 
 [node name="Lights" type="Node3D" parent="." unique_id=134152215]

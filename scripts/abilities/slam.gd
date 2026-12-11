@@ -37,7 +37,7 @@ func try_start(on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
 
 ## Allowed to slam now: on, not already, not mid-dash, high enough (the sword's plunge asks too).
 func can_slam() -> bool:
-	if not slam_enabled or _slamming or player.abilities.busy(self):   # (not mid-dash)
+	if not slam_enabled or _slamming or player.abilities.busy(self) or (player.swim != null and player.swim.liquid != null):   # (not mid-dash, not in water)
 		return false
 	var q := PhysicsRayQueryParameters3D.create(player.global_position, player.global_position + Vector3.DOWN * slam_min_height)
 	q.collision_mask = 1

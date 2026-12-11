@@ -1,0 +1,242 @@
+extends "res://tests/smoke/zones.gd"
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Liquids and swimming (docs/liquids.md), on their test level (scenes/levels/liquid_test.tscn):
+## a pool 2.8 m deep (surface 0.2 m under the deck), a strip of waist-high water to wade
+## through, and a lava patch.
+
+const LQ_AT := Vector3(0, 900, 0)   # (out of the way of the scene's own level)
+
+
+func _liquid_checks() -> void:
+	var player = get_first_node_in_group("player")
+	var lab = root.get_node("Lab")
+	var home: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	var km = root.get_node("Fx").kill_moment
+	km._start = -100.0   # (a kill moment left from an earlier section would still be turning your view)
+	var lvl = load("res://scenes/levels/liquid_test.tscn").instantiate()
+	lvl.position = LQ_AT
+	root.add_child(lvl)
+	await _frames(3)
+	lab._bind_scene()
+	var at := LQ_AT
+	var pool = lvl.get_node("Pool")
+	var wade = lvl.get_node("Wade")
+	var swim = player.swim
+	var surf: float = pool.surface_y()
+	var rest: float = surf - swim.FLOAT_SUBMERGE
+
+	_check("liquids: the level counts its liquids; kinds are files (water swims, lava burns and holds you up)",
+		lvl.liquids.size() == 3 and pool.kind.resource_path.ends_with("water.tres") and pool.kind.swim \
+		and not lvl.get_node("Lava").kind.swim and lvl.get_node("Lava").kind.hurts() and not pool.kind.hurts() \
+		and lab._sections.has("Liquids") and lab._sections.has("Swimming"), [lvl.liquids.size(), lab._sections.has("Liquids"), lab._sections.has("Swimming")])
+
+	# Falling in: a splash, the water takes most of the fall (you don't hit the bottom 2.8 m
+	# down), then you drift up and float with your eyes just above the surface.
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	var splashes0: int = pool.splashes_made
+	_put(player, at + Vector3(0, 4.0, 0))
+	var swam := false
+	var soft := true
+	var low := INF
+	for i in 120:
+		await physics_frame
+		low = minf(low, player.global_position.y)
+		if swim.swimming() and not swam:
+			swam = true
+			soft = player.velocity.y > -6.0
+		if swam and i > 60:
+			break
+	for i in 180:
+		await physics_frame
+	var feet: float = player.global_position.y
+	var eye: float = player.camera.global_position.y
+	var floats: bool = absf(feet - rest) < 0.15 and eye > surf and eye < surf + 0.6 and absf(player.velocity.y) < 0.3
+	_check("liquids: falling in splashes and the water softens the fall (no hitting the bottom); idle you float, eyes just above the surface",
+		swam and soft and pool.splashes_made > splashes0 and low > at.y - 3.0 + 0.4 and floats and not swim._view_visible(),
+		[swam, soft, pool.splashes_made - splashes0, low - at.y, feet - rest, eye - surf, player.velocity.y])
+
+	# Under the surface: the view takes the water's colour and sounds go muffled.
+	_put(player, at + Vector3(0, -2.6, 0))
+	for i in 4:
+		await process_frame
+	var under_ok: bool = swim.eyes_under == pool and swim._view_visible() and swim._tint.color == pool.kind.under_color and swim._muffled()
+	_put(player, Vector3(at.x, rest, at.z))
+	for i in 4:
+		await process_frame
+	_check("liquids: eyes under the surface tint the view in the water's colour and muffle sound; above, both go",
+		under_ok and swim.eyes_under == null and not swim._view_visible() and not swim._muffled(), [under_ok, swim.eyes_under])
+
+	# Swimming level: about swim_speed (well under running speed), staying at the surface.
+	_put(player, at + Vector3(-4.5, rest - at.y, 0))
+	player.rotation.y = -PI / 2.0   # (facing +x)
+	Input.action_press("move_forward")
+	await _frames(70)
+	var sp: float = Vector2(player.velocity.x, player.velocity.z).length()
+	var level_y: float = player.global_position.y
+	Input.action_release("move_forward")
+	_check("liquids: swimming forward is about swim_speed (slower than running) and stays at the surface",
+		absf(sp - swim.swim_speed) < 0.6 and absf(level_y - rest) < 0.25 and swim.swimming(), [sp, level_y - rest])
+
+	# Dive: look down and push forward and you go down.
+	_put(player, Vector3(at.x - 4.5, rest, at.z))
+	player.head.rotation.x = deg_to_rad(-50.0)
+	Input.action_press("move_forward")
+	await _frames(60)
+	Input.action_release("move_forward")
+	var dived: float = rest - player.global_position.y
+	player.head.rotation.x = 0.0
+	_check("liquids: look down and swim forward to dive", dived > 1.0 and swim.swimming(), dived)
+
+	# The slam doesn't work in water (even with room under you).
+	var min_h: float = player.slam.slam_min_height
+	player.slam.slam_min_height = 0.3
+	_put(player, Vector3(at.x, rest - 0.5, at.z))
+	await _frames(2)
+	var slam_wet: bool = player.slam.can_slam()
+	_put(player, at + Vector3(10, 3.0, 12))
+	await _frames(2)
+	var slam_dry: bool = player.slam.can_slam()
+	player.slam.slam_min_height = min_h
+	_check("liquids: no slam in water (the same height in the air can)", not slam_wet and slam_dry, [slam_wet, slam_dry])
+
+	# Jump at the surface pushes you up out of the water.
+	_put(player, Vector3(at.x, rest, at.z))
+	await _frames(5)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	var top_feet := -INF
+	for i in 40:
+		await physics_frame
+		top_feet = maxf(top_feet, player.global_position.y)
+	_check("liquids: jump at the surface leaps you up out of the water", top_feet > surf + 0.4, top_feet - surf)
+
+	# Climb out: swim into the edge (0.2 m over the water) and you pull yourself onto the deck.
+	_put(player, at + Vector3(4.6, rest - at.y, 0))
+	player.rotation.y = -PI / 2.0
+	await _frames(20)
+	Input.action_press("move_forward")
+	var out := false
+	for i in 150:
+		await physics_frame
+		if player.is_on_floor() and absf(player.global_position.y - at.y) < 0.1 and player.global_position.x > at.x + 6.0:
+			out = true
+			break
+	Input.action_release("move_forward")
+	_check("liquids: swim into the pool's edge and you climb out onto the deck", out, player.global_position - at)
+
+	# Wading: waist-high water slows your walking (the kind's wade_speed, eased by depth).
+	_put(player, at + Vector3(14, 0.1, 6))
+	player.rotation.y = 0.0
+	await _frames(5)
+	Input.action_press("move_forward")
+	await _frames(70)
+	var wade_sp: float = Vector2(player.velocity.x, player.velocity.z).length()
+	Input.action_release("move_forward")
+	var want_sp: float = player.run_speed * player.wade_mult
+	_check("liquids: wading through waist-high water slows you (not swimming)", player.wade_mult < 0.85 and absf(wade_sp - want_sp) < 0.4 \
+		and wade_sp < player.run_speed - 1.5 and not swim.swimming() and player.is_on_floor(), [wade_sp, player.wade_mult, swim.swimming()])
+	_put(player, at + Vector3(0, 0.1, 16))
+	await _frames(3)
+	_check("liquids: back on dry land you walk at full speed", player.wade_mult == 1.0, player.wade_mult)
+
+	# Enemies: in deep water they float (their middle at the surface); wading slows them.
+	var body := CharacterBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position.y = 0.9
+	body.add_child(cs)
+	body.collision_mask = 1
+	body.collision_layer = 0
+	var mover = load("res://scripts/kit/mover.gd").new()
+	body.add_child(mover)
+	lvl.add_child(body)
+	body.global_position = at + Vector3(2, -2.6, 2)
+	for i in 240:
+		await physics_frame
+		mover.fall(body, 1.0 / 60.0)
+		body.move_and_slide()
+	var bob: float = surf - body.global_position.y
+	body.queue_free()
+	var liquid_cls = load("res://scripts/levels/liquids/liquid.gd")
+	var slow_wet: float = liquid_cls.wade_mult(at + Vector3(14, 0, 0))
+	var slow_dry: float = liquid_cls.wade_mult(at + Vector3(0, 0, 16))
+	_check("liquids: enemies float in deep water (feet ~0.9 m under) and wade slower in shallow water",
+		absf(bob - mover.FLOAT_DEPTH) < 0.2 and slow_wet < 0.85 and slow_dry == 1.0, [bob, slow_wet, slow_dry])
+
+	# Enemies' paths go round deep water but straight through the wading strip.
+	for i in 900:
+		if lvl.nav_ready:
+			break
+		await physics_frame
+	var map = lvl.nav_region.get_navigation_map()
+	var in_pool: Vector3 = NavigationServer3D.map_get_closest_point(map, at + Vector3(0, -3, 0))
+	var in_wade: Vector3 = NavigationServer3D.map_get_closest_point(map, at + Vector3(14, 0, 0))
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, at + Vector3(-9, 0, 0), at + Vector3(9, 0, 0), true)
+	var crosses := false
+	for i in path.size() - 1:
+		for k in 5:
+			var p: Vector3 = path[i].lerp(path[i + 1], k / 4.0) - at
+			crosses = crosses or (absf(p.x) < 5.5 and absf(p.z) < 5.5)
+	_check("liquids: enemies' paths go round the deep pool, through the shallow water",
+		lvl.nav_ready and Vector2(in_pool.x - at.x, in_pool.z - at.z).length() > 5.0 and Vector2(in_wade.x - at.x - 14.0, in_wade.z - at.z).length() < 0.4 \
+		and path.size() > 2 and not crosses, [lvl.nav_ready, in_pool - at, in_wade - at, path.size(), crosses])
+
+	# Lava is a liquid too: it burns you, bounces you, the HUD warns (same checks as VERTIGO's).
+	await _lava_field_checks("liquids test lava", lvl, at + Vector3(-14, 0.05, 0), at + Vector3(-14, 0.1, 9))
+	var lava = lvl.get_node("Lava")
+	# ...and it burns enemies standing in it (Lab: hurts_enemies), not when that's off.
+	var es := GDScript.new()
+	es.source_code = "extends CharacterBody3D\nvar hits := 0\nfunc receive_hit(h):\n\thits += 1\n"
+	es.reload()
+	var foe := CharacterBody3D.new()
+	foe.set_script(es)
+	var fcs := CollisionShape3D.new()
+	fcs.shape = cap
+	fcs.position.y = 0.9
+	foe.add_child(fcs)
+	foe.collision_layer = 0
+	foe.collision_mask = 1
+	lvl.add_child(foe)
+	foe.add_to_group("enemies")
+	foe.global_position = at + Vector3(-14, 0.05, 2)
+	for i in 30:
+		await physics_frame
+		foe.velocity.y -= 24.0 / 60.0
+		foe.move_and_slide()
+	var burned: int = foe.hits
+	lab.set_value("Liquids", "hurts_enemies", false)
+	foe.global_position = at + Vector3(-14, 0.05, 2)
+	foe.velocity = Vector3.ZERO
+	for i in 30:
+		await physics_frame
+		foe.velocity.y -= 24.0 / 60.0
+		foe.move_and_slide()
+	var spared: bool = foe.hits == burned
+	lab.set_value("Liquids", "hurts_enemies", null)
+	foe.queue_free()
+	_check("liquids: lava burns enemies standing in it too (Lab: hurts_enemies off spares them); its HUD words come from the kind",
+		burned >= 1 and spared and lava.warning_text() == "LAVA!" and lab.knob_doc("Liquids", "hurts_enemies") != "", [burned, spared])
+
+	# Online: a friend's splash shows on your screen.
+	var w = root.get_node("Fx").world()
+	var before: int = w.get_child_count() if w != null else 0
+	swim.show_remote("splash", [at + Vector3(0, -0.2, 0), 1.0, Color.WHITE], lvl, at)
+	var after: int = w.get_child_count() if w != null else 0
+	_check("liquids: a friend falling in shows their splash here", w != null and after >= before + 2, [before, after])
+
+	lvl.queue_free()
+	await _frames(2)
+	player.invulnerable = inv
+	player.health = player.max_health
+	player.head.rotation.x = 0.0
+	_put(player, home)
+	await _frames(3)
+	lab._bind_scene()
+	_check("liquids: when the level is gone, you're dry again", not swim.swimming() and player.wade_mult == 1.0 and not swim._view_visible(),
+		[swim.swimming(), player.wade_mult])

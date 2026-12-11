@@ -1,4 +1,4 @@
-extends "res://tests/smoke/zones.gd"
+extends "res://tests/smoke/liquids.gd"
 ## Fast headless smoke test. Run via:  bash tests/run_smoke.sh
 ## Runs with --fixed-fps 60 and no frame cap, so simulated time is realistic
 ## (10 shots/s, 2 s casing life, respawn timers) but finishes in a few real seconds.
@@ -864,6 +864,9 @@ func _initialize() -> void:
 	if _want("zones"):
 		await _zone_checks()
 		_lap("zones")
+	if _want("liquids"):
+		await _liquid_checks()
+		_lap("liquids")
 	if _want("flicker"):
 		await _flicker_checks()
 		_lap("flicker")

@@ -12,6 +12,7 @@ var nav := NavPath.new()
 func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
 	var to := nav.next(f, goal, delta) - f.global_position
 	to.y = 0.0
+	speed *= Liquid.wade_mult(f.global_position)   # (wading: slower)
 	var want := to.normalized() * speed if to.length() > arrive else Vector3.ZERO
 	f.velocity.x = move_toward(f.velocity.x, want.x, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, want.z, accel * delta)

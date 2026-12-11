@@ -19,7 +19,7 @@ const HOOK := preload("res://assets/materials/hook.tres")   ## hook posts, beams
 ## Shadows reach this far in this level (0 = the scene's default). Big levels need more.
 @export var shadow_distance := 0.0
 var hook_mat: StandardMaterial3D
-var lava_pools: Array[LavaPool] = []   ## the level's lava fields (see lava())
+var liquids: Array[Liquid] = []   ## the level's liquids: water, lava (placed Liquid nodes, and lava())
 var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + debug)
 
 ## Levels whose walkers use pathfinding set this (in _build(), or on the scene): the navmesh
@@ -133,11 +133,11 @@ func _take_pieces() -> void:
 		p.queue_free()
 
 
-## Lava fields and enemy jumps placed in the scene count as the level's own (lava(), jump_link()).
+## Liquids and enemy jumps placed in the scene count as the level's own (lava(), jump_link()).
 func _take_placed() -> void:
-	for l: LavaPool in find_children("*", "LavaPool", true, false):
-		if not lava_pools.has(l):
-			lava_pools.append(l)
+	for l: Liquid in find_children("*", "Liquid", true, false):
+		if not liquids.has(l):
+			liquids.append(l)
 	for j: NavigationLink3D in find_children("*", "NavigationLink3D", true, false):
 		if not jump_links.has(j):
 			jump_links.append(j)
@@ -224,23 +224,33 @@ func post(x: float, z: float, h: float, w := 2.0, y0 := 0.0) -> void:
 	hook_points.append(Vector3(x, h, z))
 
 
-## A lava field over these x/z rectangles, surface at `top` (see LavaPool). Leave its
-## rectangles out of your floor: it brings its own (so the navmesh leaves it out).
-func lava(rects: Array[Rect2], damage := 12.0, bounce := 10.0, top := 0.0) -> LavaPool:
-	var pool := LavaPool.new()
-	pool.name = "Lava%d" % (lava_pools.size() + 1)
+## A lava field over these x/z rectangles, surface at `top` (a Liquid of the lava kind).
+## Leave its rectangles out of your floor: it brings its own (so the navmesh leaves it out).
+## Other damage or bounce than the lava file's: this field gets its own copy of the kind.
+func lava(rects: Array[Rect2], damage := 12.0, bounce := 10.0, top := 0.0) -> Liquid:
+	var pool := Liquid.new()
+	pool.name = "Lava%d" % (liquids.size() + 1)
+	pool.kind = Liquid.LAVA
+	if damage != Liquid.LAVA.damage or bounce != Liquid.LAVA.bounce:
+		pool.kind = Liquid.LAVA.duplicate()
+		pool.kind.damage = damage
+		pool.kind.bounce = bounce
 	pool.rects = rects
-	pool.damage = damage
-	pool.bounce = bounce
 	pool.top = top
+	pool.depth = 1.0
 	add_child(pool)
-	lava_pools.append(pool)
+	liquids.append(pool)
 	return pool
 
 
-## Is p over any lava field (x/z)?
+## Is p over a liquid that hurts (lava; x/z)?
 func in_lava(p: Vector3) -> bool:
-	return lava_pools.any(func(l: LavaPool) -> bool: return l.contains(p))
+	return liquids.any(func(l: Liquid) -> bool: return l.kind.hurts() and l.contains(p))
+
+
+## Is p over any liquid (x/z)?
+func in_liquid(p: Vector3) -> bool:
+	return liquids.any(func(l: Liquid) -> bool: return l.contains(p))
 
 
 ## A slab (y0..y1) over `area` with rectangular holes left open (sewer holes, a pit, lava).
@@ -356,9 +366,30 @@ func _bake_nav() -> void:
 	nav_region.name = "Nav"
 	nav_region.navigation_mesh = nm
 	add_child(nav_region)
-	nav_region.bake_finished.connect(_on_nav_baked)
 	_bake_t0 = Time.get_ticks_usec()
-	nav_region.bake_navigation_mesh(true)
+	var deep := liquids.filter(func(l: Liquid) -> bool: return l.keeps_walkers_out())
+	if deep.is_empty():
+		nav_region.bake_finished.connect(_on_nav_baked)
+		nav_region.bake_navigation_mesh(true)
+		return
+	# Deep water: its area is cut out of the walkable floor (walkers go round the pool).
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	var inv := global_transform.affine_inverse()
+	for l: Liquid in deep:
+		var rel := inv * l.global_transform
+		for r: Rect2 in l.rects:
+			var outline := PackedVector3Array()
+			for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+				outline.append(rel * Vector3(c.x, 0.0, c.y))
+			var y0 := (rel * Vector3(0, l.top - l.depth - 0.5, 0)).y
+			src.add_projected_obstruction(outline, y0, l.depth + 1.0, false)
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
+		if not is_inside_tree():
+			return
+		nav_region.navigation_mesh = nm
+		NavigationServer3D.region_set_navigation_mesh(nav_region.get_rid(), nm)
+		_on_nav_baked())
 
 
 ## A jump between two floors at different heights (both points on walkable floor, ~1.5 m

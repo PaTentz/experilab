@@ -15,6 +15,7 @@ const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/wallrun.gd"),
 	preload("res://scripts/abilities/air_jump.gd"),
 	preload("res://scripts/abilities/double_jump.gd"),
+	preload("res://scripts/abilities/swim.gd"),
 ]
 
 var player: Player

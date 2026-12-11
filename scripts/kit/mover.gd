@@ -7,6 +7,8 @@ extends Node
 
 @export var gravity := 24.0   ## how fast it falls, metres per second per second
 
+const FLOAT_DEPTH := 0.9   ## in deep water it floats with its feet this far under the surface
+
 
 ## Head for `goal` at up to `speed` (metres per second). Sets the fighter's velocity; the
 ## fighter moves itself after.
@@ -21,7 +23,14 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 	fall(f, delta)
 
 
+## Falls (gravity). In deep water it floats instead: it bobs up until its middle is at the
+## surface (docs/liquids.md).
 func fall(f: CharacterBody3D, delta: float) -> void:
+	var l := Liquid.under(f.global_position)
+	if l != null and l.kind.swim and l.surface_y() - f.global_position.y > FLOAT_DEPTH - 0.15:
+		var rise := clampf((l.surface_y() - FLOAT_DEPTH - f.global_position.y) * 2.0, -2.0, 2.0)
+		f.velocity.y = move_toward(f.velocity.y, rise, 30.0 * delta)
+		return
 	if f.is_on_floor():
 		f.velocity.y = minf(f.velocity.y, 0.0)
 	else:
