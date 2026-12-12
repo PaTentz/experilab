@@ -102,8 +102,57 @@ func _surface_checks() -> void:
 	_check("surfaces: a piece outside any level (its own body) follows its surface's rules too",
 		t_lone.is_empty() and not seen.is_empty() and load(SF_SCRIPT).of(seen["collider"], seen["shape"]) == no_hook, [t_lone, seen.get("collider")])
 	lone.queue_free()
-	g.aim_assist_deg = assist
 	lvl.queue_free()
+	await _frames(2)
+	# A miss brushing a block's rim: snags on a plain block's top, flies on past a no-hook one.
+	var snag_got := []
+	var hang0: bool = g.hold_to_hang
+	g.hold_to_hang = false   # (else a throw with the key not held comes straight back)
+	for s in [steel, no_hook]:
+		var gnd := _test_box(Vector3(500, -0.5, -20), Vector3(60, 1, 90))
+		var blk = BP.new()
+		blk.size = Vector3(8, 6, 4)
+		blk.surface = s
+		root.add_child(blk)
+		blk.global_position = Vector3(500, 0, -12)   # face at z -10, top at 6 m
+		g.aim_assist_deg = 0.0
+		_put(player, Vector3(500, 0.05, 0))
+		await _frames(int(g.cooldown * 60.0) + 5)
+		_aim_at(player, Vector3(500, 6.35, -10))
+		await _frames(2)
+		var misses0: int = g.misses
+		g.fire()
+		var caught := false
+		for i in 40:
+			await physics_frame
+			caught = caught or g.is_pulling()
+		snag_got.append([caught, g.last_catch, g.misses - misses0])
+		g.release()
+		blk.queue_free()
+		gnd.queue_free()
+		await _frames(2)
+	_check("surfaces: a miss brushing a plain block's rim snags on its top; past a no-hook block it flies on and misses",
+		snag_got[0][0] and snag_got[0][1] == "snag" and not snag_got[1][0] and snag_got[1][2] == 1, snag_got)
+	g.aim_assist_deg = assist
+	g.hold_to_hang = hang0
+	# A real wall-run (the movement test's run: forward, jump, a long wall 0.6 m to your right):
+	# along a plain wall you run, along a no-wall-run wall you don't.
+	var ran := []
+	for s in [steel, no_run]:
+		var wall = BP.new()
+		wall.size = Vector3(0.4, 10, 30)
+		wall.surface = s
+		root.add_child(wall)
+		wall.global_position = SF_AT + Vector3(0.8, 0, -14)
+		await physics_frame
+		var frames := [0]
+		await _mt_run(player, SF_AT + Vector3(0, 0.05, 0), 110, [[0, "press", "move_forward"], [20, "press", "jump"], [22, "release", "jump"]],
+			func(_f: int) -> void: frames[0] += 1 if _mt_wallrunning(player) else 0)
+		ran.append(frames[0])
+		wall.queue_free()
+		await physics_frame
+	_check("surfaces: a real run along a plain wall wall-runs; the same run along a no-wall-run wall doesn't",
+		ran[0] >= 30 and ran[1] == 0, ran)
 	await _frames(2)
 	player.head.rotation.x = 0.0
 	_put(player, home)
