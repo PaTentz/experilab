@@ -337,7 +337,7 @@ func _pick_move() -> String:
 			return "grapple" if Combat.surface_distance(h, player.camera.global_position) <= reach + 0.5 else "grapple_wait"
 	if plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(plunge_pitch) and player.slam.can_slam():
 		return "plunge"
-	if dash_slash and (player.is_dashing() or player.dash._since <= player.dash.dash_time + dash_slash_grace):
+	if dash_slash and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + dash_slash_grace):
 		return "dash"
 	if slide_sweep and player.sliding:
 		return "sweep"

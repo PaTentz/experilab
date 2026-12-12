@@ -154,6 +154,7 @@ static var head_mult := 1.0  ## the head bonus of what is hitting right now (the
 static var hit_tags := PackedStringArray()   ## what the weapon hitting right now IS (its WeaponDef.hit_tags; arm()), empty between hits
 static var posture_mult := 1.0   ## how hard the weapon hitting right now pushes posture (WeaponDef.posture_mult), 1 between hits
 static var builds := {}   ## conditions the thing hitting right now builds up (ConditionDef -> amount; docs/conditions.md), empty between hits
+static var moves := -1   ## your state when what's hitting right now left you (a grenade: when thrown; PlayerState flags), -1 = read it now
 
 
 ## Around a weapon's hits: say what it is (its tags and posture push), for the shared language.
@@ -202,6 +203,10 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	h.extra = extra
 	h.by = p
 	h.build = builds.duplicate()
+	if moves >= 0:
+		h.moves = moves
+	elif p is Player and (p as Player).state != null:
+		h.moves = (p as Player).state.flags
 	if Conditions.test_build != null:   # (the Lab's test: every hit of yours builds it)
 		h.build[Conditions.test_build] = float(h.build.get(Conditions.test_build, 0.0)) + Conditions.test_amount
 	return h

@@ -280,11 +280,50 @@ What would break later if it isn't decided now:
 
 ## 5. Your state: what weapons can read about you
 
-One shared readout any weapon or effect can ask: in the air, falling fast, sliding, wall
-running, on the rope, mid-dash, just landed, crouched, standing still, your speed, just
-switched weapons, just parried / perfect-guarded, health low.
+(Revised 2026-12-12, before building phase 3. Built: docs/your_state.md.)
 
-The sword's speed-is-damage becomes one effect reading it. Examples it allows:
+One part on you, `PlayerState` (`player.state`), worked out at the end of your step every
+physics frame, so anything that reads it later in the frame (your guns, your sword, enemies)
+sees the step you just took. Three things in it:
+
+**1. What's true now (flags).** On the ground, in the air, rising, falling, falling fast,
+standing still, moving, sprinting, faster than you can run, crouched, sliding, wall-running,
+on the rope, dashing, slamming, climbing a ledge, swimming, wading, aiming down sights,
+reloading, guard up, drinking/using an item, staggered, down (crawling), low health,
+untouchable (a dash's untouchable start). Each is a bit with a stable name; new ones go at the
+end (30 fit).
+
+**2. Numbers.** Speed, flat speed, fall speed, seconds in the air, seconds on the ground,
+seconds standing still, health (0..1), the weapon in your hands and the one before it, hits
+since you switched.
+
+**3. What just happened (moments).** Every flag turning on or off is timed by itself ("just
+started sliding", "just landed" = the ground flag turned on). Moments that aren't flags:
+jumped, air jump, landed (and how hard), dashed, dodged, perfect dodge, slam landed, hooked
+something, slingshot, blast jump, switched weapon, reloaded, perfect reload, fired, swung,
+punch parry, guard block, perfect guard, hit something, took one out, got hurt, healed.
+A new moment is one line where it happens (`state.mark(&"name")`); nothing else to edit.
+
+**When-files (`StateCheck`).** "When does this weapon effect apply" as data, not code: flags
+that must all be on, any of, none of; a speed range; falling at least this fast; a moment
+within N seconds; at least N seconds in the air; health below; a condition on you (burning...).
+Each says itself in plain words ("while sliding, within 0.5 s of switching") for the Lab and
+the codex. Phase 4's weapon effects use them ("while sliding: spread x0.6").
+
+**Your hits carry it.** Every hit of yours carries the flags from the moment it left you
+(`HitInfo.moves`); a projectile keeps the ones from when it was fired, not when it lands.
+Effects and reactions can read "this hit came from the air / a slide".
+
+**Moved onto it now:** the guns' stance spread (crouched, in the air, moving, standing still).
+**Not moved, on purpose:** the sword's dash-slash window (a rope dash sends the same "dashed" but isn't a
+ground dash: the dash keeps its own clock, `Dash.since_start()`); the sword's speed damage keeps its
+own memory of your top speed until it becomes an effect in phase 4 (no change in feel); enemies
+reading your attacks (ThreatReader) stays its own thing: that's what you do *to them*.
+
+**Rules:** game time (slow-mo stretches it); a respawn forgets everything; no rays, one pass a
+frame; local only (friends already see your moves; nothing new goes online).
+
+Examples it allows (phase 4 and later):
 - a hammer during a slam: a bigger shockwave
 - the shotgun while sliding: a tighter spread
 - the whip on the rope: a longer swing
@@ -374,7 +413,7 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
    water, lava and fire hazards feed it; wave 1 conditions and reactions; the gunner dummy's
    element shots and the Lab's test on your hits. Not yet: world things (cover, ice floors),
    enemies reacting to their conditions.
-3. **Your state readout** (section 5).
+3. **Your state readout** (section 5; BUILT 2026-12-12, docs/your_state.md).
 4. **The weapon framework:** trigger, delivery, payload, effects as files; the four weapons
    moved onto it **with no change in feel** (tests compare before and after); player
    projectiles.

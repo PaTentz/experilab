@@ -112,6 +112,7 @@ func _throw_now() -> Grenade:
 	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
 	var g := Grenade.new()
 	g.owner_thrower = self
+	g.moves = player.state.flags if player.state != null else -1
 	g.gravity = gravity
 	g.fuse = fuse
 	g.velocity = fwd * throw_speed + Vector3.UP * throw_lift + player.velocity * inherit_speed
@@ -125,7 +126,7 @@ func _throw_now() -> Grenade:
 
 
 ## The explosion: damage with falloff, your push, effects. Returns how many things it hurt.
-func blast(at: Vector3, power: float, batted: bool) -> int:
+func blast(at: Vector3, power: float, batted: bool, moves := -1) -> int:
 	var r := blast_radius * sqrt(power)
 	var hits := 0
 	for t: Node in Combat.hittables(get_tree()):
@@ -138,8 +139,10 @@ func blast(at: Vector3, power: float, batted: bool) -> int:
 			continue
 		var dmg := damage * power * lerpf(1.0, edge_damage, d / r)
 		Combat.source = &"explosive"   # (a player it hits is told what got them)
+		Combat.moves = moves   # (what you were doing when you threw it)
 		var result := Combat.strike(t, &"hit", dmg, Combat.closest_point(t, at))
 		Combat.source = &""
+		Combat.moves = -1
 		hits += 1
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)

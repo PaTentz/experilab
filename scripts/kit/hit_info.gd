@@ -32,6 +32,7 @@ var by: Node                   ## who dealt it (credit: conditions it starts, re
 var build := {}
 var soft := false              ## a condition ticking (burning...): no shove, no shake, nothing interrupted
 var crit := false              ## show it as a critical (a reaction: a shatter)
+var moves := 0                 ## what you were doing when it left you (PlayerState flags: in the air, sliding...); 0 = not yours
 
 
 static func make(amount_: float, from_dir_: Vector3, source_: String, flags_ := 0, tags_ := PackedStringArray()) -> HitInfo:

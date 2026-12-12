@@ -704,12 +704,13 @@ func current_spread(i := -1) -> float:
 
 ## Where your stance pulls the spread to right now: [multiplier, moving extra, airborne extra].
 func stance_target() -> Array:
-	if player == null:
+	if player == null or player.state == null:
 		return [1.0, 0.0, 0.0]
+	var s := player.state   # (your state: worked out at the end of your step, just before this)
 	var run := maxf(player.run_speed, 0.1)
-	var moving := clampf(player.get_horizontal_speed() / run, 0.0, 1.5)
-	var low: bool = player.crouching and not player.sliding
-	var air := not player.is_on_floor()
+	var moving := clampf(s.flat_speed / run, 0.0, 1.5)
+	var low := s.is_on(PlayerState.CROUCHED)
+	var air := s.is_on(PlayerState.AIR)
 	return [stats.spread_crouch_mult if low else 1.0, stats.spread_move * moving, stats.spread_air if air else 0.0]
 
 
@@ -721,14 +722,14 @@ func _tick_stance(delta: float) -> void:
 	_move_add = lerpf(_move_add, want[1], k)
 	_air_add = lerpf(_air_add, want[2], k)
 	# Standing still steadies the hip shot, building up over still_settle_time; moving loses it fast.
-	var still: bool = player != null and player.is_on_floor() and not player.sliding and player.get_horizontal_speed() < 0.6
+	var still: bool = player != null and player.state != null and player.state.is_on(PlayerState.STILL)   # (on the ground, not sliding, under the state's still_speed)
 	var settle := maxf(stats.still_settle_time, 0.01)
 	_still_t = clampf(_still_t + (delta / settle if still else -4.0 * delta / settle), 0.0, 1.0)
 
 
 ## How much standing still tightens the hip spread right now (1 = not at all).
 func still_mult() -> float:
-	var low: bool = player != null and player.crouching and not player.sliding
+	var low: bool = player != null and player.state != null and player.state.is_on(PlayerState.CROUCHED)
 	return lerpf(1.0, stats.spread_still_crouch_mult if low else stats.spread_still_mult, _still_t)
 
 

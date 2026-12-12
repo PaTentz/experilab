@@ -54,6 +54,12 @@ func active() -> bool:
 	return _timer > 0.0
 
 
+## Game seconds since the last ground dash started (a rope dash doesn't count: it's a burst along
+## the swing). The perfect dodge and the sword's dash slash read it.
+func since_start() -> float:
+	return _since
+
+
 func max_charges() -> int:
 	return souls_dash_charges if player.souls_rules else dash_charges_max
 

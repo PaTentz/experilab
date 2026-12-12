@@ -1,4 +1,4 @@
-extends "res://tests/smoke/conditions.gd"
+extends "res://tests/smoke/your_state.gd"
 ## Smoke test, part: the fight kit (docs/boss_kit.md): the shared language between your side and
 ## the enemies built on the kit (HitInfo, hit tags, move flags, the threats the reader sees).
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)

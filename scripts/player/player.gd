@@ -94,6 +94,7 @@ var slide: Slide
 var swim: Swim   ## (swimming: deep water; also wading)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 var conditions: Conditions   ## burning, wet, frozen... on you now (built in _ready; docs/conditions.md)
+var state: PlayerState   ## what you're doing right now, for weapons and effects to read (built in _ready; docs/your_state.md)
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
@@ -205,6 +206,10 @@ func _ready() -> void:
 	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
 	slide = abilities.get_ability(&"slide") as Slide
 	swim = abilities.get_ability(&"swim") as Swim
+	state = PlayerState.new()   # (after the moves, the gun and the sword: it listens to them)
+	state.name = "State"
+	state.player = self
+	add_child(state)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -256,6 +261,13 @@ func _sync_hands() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	state.begin(delta)
+	_step(delta)
+	state.update(delta)   # (however the step went: staggered, climbing, a normal run)
+
+
+## One physics step of yours: moving, jumping, your moves.
+func _step(delta: float) -> void:
 	if stagger_left > 0.0:   # reeling: no moves, you slide to a stop (gravity still holds you down)
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		var slow := 18.0 * delta

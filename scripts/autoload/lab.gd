@@ -314,6 +314,7 @@ func _bind_scene() -> void:
 	if p.abilities != null:   # every move with its own script: its own section (the dash, the slam...)
 		for a: Ability in p.abilities.all():
 			_add_section(a.lab_section, [a], a.lab_tab, true)
+	_add_section("Your state", [p.state], "Player")   # (what weapons read about you; its box shows it live)
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:

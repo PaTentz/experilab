@@ -13,6 +13,7 @@ var gravity := 12.0
 var fuse := 2.0
 var radius := 0.18          ## body size for touching things
 var owner_thrower: Explosive
+var moves := -1             ## what you were doing when you threw it (PlayerState flags): its blast's hits carry it
 var power := 1.0            ## blast size/damage multiplier (shot early or batted = more)
 var batted := false
 var age := 0.0
@@ -140,7 +141,7 @@ func explode(at: Vector3) -> void:
 	_done = true
 	var hits := 0
 	if owner_thrower != null and is_instance_valid(owner_thrower):
-		hits = owner_thrower.blast(at, power, batted)
+		hits = owner_thrower.blast(at, power, batted, moves)
 	exploded.emit(at, hits)
 	queue_free()
 
