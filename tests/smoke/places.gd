@@ -3,6 +3,15 @@ extends "res://tests/smoke/weapons.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
+# What these tests expect of VERTIGO's placed pieces (scenes/levels/vertigo.tscn). Moving one of
+# these in the editor = update it here too (the test then checks the new spot still works).
+const VG_OFFICE_H := 5.0                    # the office walls (their roof is 0.5 m on top)
+const VG_ALLEY_Z := -85.0                   # the long alley's middle line (kept clear end to end)
+const VG_TOWER := Vector3(0, 0, -72)        # the water tower in the north street
+const VG_TOWER_TOP := 6.5
+const VG_ARCADE := Rect2(-22, 66, 9, 12)    # the arcade by the spawn (x, z, width, depth)
+const VG_OFFICE_ROOMS: Array[Vector2] = [Vector2(-77, -8), Vector2(-77, 8), Vector2(-63, -8), Vector2(-63, 8), Vector2(-35, -8), Vector2(-35, 8)]   # under each skylight
+
 
 # The shared small-enemy list (Foes / FoeDef): every kind keeps the same contract, so the
 # online copies, the encounter director and the Lab need nothing per kind.
@@ -765,9 +774,6 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	var path_to := func(a: Vector3, b: Vector3) -> bool:   # walkable all the way (the path ends where you asked)
 		var p: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true)
 		return p.size() > 1 and p[-1].distance_to(b) < 1.0 and p[0].distance_to(a) < 1.0
-	_check("vertigo: districts by place (pit, offices, alley, foundry)", lvl.district_of(Vector3(50, -6, 0)) == "pit" \
-		and lvl.district_of(Vector3(-60, 0, 5)) == "offices" and lvl.district_of(Vector3(10, 0, -85)) == "alley" \
-		and lvl.district_of(Vector3(60, 0, 60)) == "foundry" and lvl.district_of(Vector3(-60, 0, 60)) == "sw")
 
 	# Foundry: the lava field check, then "never stranded": every spot in the lava is
 	# within 8 m of a way out (a ledge you can jump + grab, 0.4-3.2 m up; the street; an
@@ -845,7 +851,7 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	# Offices: every room on foot from the plaza; a vent lets a slide through, not a walk;
 	# a skylight lets you drop in, the roof round it holds you.
 	var rooms_ok := true
-	for c: Vector2 in lvl.office_rooms():
+	for c: Vector2 in VG_OFFICE_ROOMS:
 		rooms_ok = rooms_ok and path_to.call(Vector3(-19, 0, 0), Vector3(c.x + 2.5, 0, c.y))
 	var vent_low: bool = ray.call(Vector3(-72, 0.5, 6.5), Vector3(-68, 0.5, 6.5)).is_empty()
 	var vent_high: bool = not ray.call(Vector3(-72, 1.5, 6.5), Vector3(-68, 1.5, 6.5)).is_empty()
@@ -865,22 +871,22 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	Input.action_release("slide")
 	Input.action_release("move_forward")
 	await _frames(10)
-	var sky: Vector2 = lvl.office_rooms()[0]
-	_put(player, Vector3(sky.x, lvl.OFFICE_H + 2.0, sky.y))
+	var sky: Vector2 = VG_OFFICE_ROOMS[0]
+	_put(player, Vector3(sky.x, VG_OFFICE_H + 2.0, sky.y))
 	await _frames(50)
 	var dropped: float = player.global_position.y
-	_put(player, Vector3(sky.x + 4.0, lvl.OFFICE_H + 1.0, sky.y))
+	_put(player, Vector3(sky.x + 4.0, VG_OFFICE_H + 1.0, sky.y))
 	await _frames(40)
 	var held: float = player.global_position.y
 	_check("vertigo offices: every room reachable on foot; a vent: walk no, slide yes; drop through a skylight, the roof holds",
-		rooms_ok and vent_low and vent_high and walked < -70.6 and slid > -68.0 and dropped < 0.5 and absf(held - lvl.OFFICE_H - 0.5) < 0.2,
+		rooms_ok and vent_low and vent_high and walked < -70.6 and slid > -68.0 and dropped < 0.5 and absf(held - VG_OFFICE_H - 0.5) < 0.2,
 		[rooms_ok, vent_low, vent_high, walked, slid, dropped, held])
 
 	# Alley: nothing on the middle line, end to end (a straight rail shot), and walkable.
-	var clear: bool = ray.call(Vector3(-76, 1.0, lvl.ALLEY_Z), Vector3(72, 1.0, lvl.ALLEY_Z)).is_empty()
+	var clear: bool = ray.call(Vector3(-76, 1.0, VG_ALLEY_Z), Vector3(72, 1.0, VG_ALLEY_Z)).is_empty()
 	_check("vertigo alley: 148 m straight with nothing in the way, walkable end to end, a perch and a balcony at the ends", clear \
-		and path_to.call(Vector3(-70, 0, lvl.ALLEY_Z), Vector3(70, 0, lvl.ALLEY_Z)) and lvl.inside_solid(Vector3(-86.5, 8.5, lvl.ALLEY_Z)) \
-		and lvl.inside_solid(Vector3(86.5, 4.5, lvl.ALLEY_Z)), [clear])
+		and path_to.call(Vector3(-70, 0, VG_ALLEY_Z), Vector3(70, 0, VG_ALLEY_Z)) and lvl.inside_solid(Vector3(-86.5, 8.5, VG_ALLEY_Z)) \
+		and lvl.inside_solid(Vector3(86.5, 4.5, VG_ALLEY_Z)), [clear])
 
 	# Low cover: 1.2 m blocks (crouch behind, hop over), ground on both sides.
 	var covers: Array = lvl.parts.filter(func(p): return is_equal_approx(p["size"].y, 1.2) and absf(p["xf"].origin.y - 0.6) < 0.01)
@@ -898,7 +904,7 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	# Water tower: from the crate beside it, jump + double jump + grab can't reach its top;
 	# with a blast jump in between (shotgun, looking down) you climb onto it.
 	var gun = player.gun
-	var tw: Vector3 = lvl.TOWER
+	var tw: Vector3 = VG_TOWER
 	var reach_top := func(blast: bool) -> float:
 		_put(player, Vector3(tw.x + 6.0, 1.25, tw.z))
 		player.rotation.y = PI * 0.5   # facing -x, the tower
@@ -951,8 +957,8 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	var no_blast: float = await reach_top.call(false)
 	var with_blast: float = await reach_top.call(true)
 	gun.switch_to(0)
-	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < lvl.TOWER_TOP - 1.0 \
-		and absf(with_blast - lvl.TOWER_TOP) < 0.3, [no_blast, with_blast, lvl.TOWER_TOP])
+	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < VG_TOWER_TOP - 1.0 \
+		and absf(with_blast - VG_TOWER_TOP) < 0.3, [no_blast, with_blast, VG_TOWER_TOP])
 
 	# Every enemy spot: not inside anything, standing on something (ground and roof), not in
 	# lava, in a district with a mix.
@@ -980,7 +986,7 @@ func _vertigo_district_checks(lvl, enc) -> void:
 	for f: Dictionary in enc.fixed:
 		var d: float = minf(f["pos"].distance_to(cons.global_position), f["pos"].distance_to(spawn_at))
 		calm = calm and d > cons.quiet_radius and (f["kind"] != "turret" or d > f["range"] + 10.0)
-	var line: Array = enc.fixed_out.filter(func(e): return e.is_in_group("rushers") and absf(e.global_position.z - lvl.ALLEY_Z) < 1.0 and e.global_position.x > 60.0)
+	var line: Array = enc.fixed_out.filter(func(e): return e.is_in_group("rushers") and absf(e.global_position.z - VG_ALLEY_Z) < 1.0 and e.global_position.x > 60.0)
 	_check("vertigo set pieces: all placed (chargers lined up in the alley, 3 turrets), none near the spawn or the Consultant",
 		placed and turrets.size() == 3 and line.size() == 4 and calm, [enc.fixed_out.size(), enc.fixed.size(), turrets.size(), line.size(), calm])
 	# Door exits are calm: no set piece both sees a door's exit and has it in range (you often
@@ -1396,8 +1402,7 @@ func _arcade_checks() -> void:
 	var cabs := get_nodes_in_group("arcade_cabinets")
 	var cab = cabs[0] if cabs.size() == 1 else null
 	var enc = get_first_node_in_group("encounters")
-	var lvl = current_scene.find_child("Vertigo", true, false)
-	var arcade_rect: Rect2 = lvl.ARCADE if lvl != null else Rect2()
+	var arcade_rect: Rect2 = VG_ARCADE
 	_check("arcade: one machine in VERTIGO's arcade by the spawn, its own quiet zone, its prompt, its sounds on its own bus",
 		cab != null and arcade_rect.has_point(Vector2(cab.global_position.x, cab.global_position.z)) and enc._quiet(cab.global_position)
 		and cab.interact_prompt().begins_with("play three lemons") and AudioServer.get_bus_index(cab._bus) > 0,

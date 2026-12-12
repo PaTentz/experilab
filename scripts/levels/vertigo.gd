@@ -29,31 +29,11 @@ extends HubLevel
 ## Built in the editor: scenes/levels/vertigo.tscn (City: the pieces by district; Updrafts,
 ## FoundryLava, Lights, Arcade, Doors, EnemySpots, SetPieces (Odd: the ten in strange places),
 ## EnemyJumps, the Consultant, the Park: scenes/levels/park.tscn). This script adds what isn't
-## placed: the leprechauns (LeprechaunPark), the model city, the haze, the encounters.
+## placed: the leprechauns (LeprechaunPark), the model city (built from the placed pieces, so it
+## always matches), the haze (the Lab's fog), the encounters. Districts: each enemy spot says
+## its own (EnemySpot.district, in the Inspector).
 
-const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above
-const STORY := 3.0         ## balconies and steel floors are this far apart (jump + grab)
-const BRIDGE_Y := 15.0
-## Holes in the street down into the sewer (x, z, width, depth; all in one row, z 61-65). The first two are dark drops
-## in, the last two have an updraft that carries you back out.
-const SEWER_HOLES := [Rect2(-43, 61, 4, 4), Rect2(39, 61, 4, 4), Rect2(-14, 61, 4, 4), Rect2(10, 61, 4, 4)]
-## The districts (x, z, width, depth):
-const FOUNDRY := Rect2(24, 24, 66, 64)    ## SE: the streets under the steel frames are molten steel
-const PIT := Rect2(28, -14, 56, 28)       ## the east main street: a construction pit, floor 6 m down
-const PIT_FLOOR := -6.0
-const OFFICES := Rect2(-84, -16, 56, 32)  ## the west main street: an office block (rooms, vents, skylights), inside its walls
-const OFFICE_H := 5.0                     ## its walls; the roof is 0.5 m on top
-const ALLEY := Rect2(-88, -88, 176, 6)    ## along the north wall, end to end: the long alley
-const ALLEY_Z := -85.0                    ## the alley's middle line (kept clear end to end: a straight shot)
-const TOWER := Vector3(0, 0, -72)         ## the water tower in the north street: blast-jump (or grapple) up
-const TOWER_TOP := 6.5
-const PARK_GATE := Rect2(-10, 88, 20, 1)   ## the arch in the south wall, behind the spawn: through it, the leprechaun park
-const PARK_GATE_H := 9.0
-const PARK_WALL_H := 12.0   ## the south wall over the park is only this tall (the arch and a lintel): from up high in the city you can drop over it into the park
-## The arcade (x, z, width, depth), by the spawn, its doorway on the street (east). Room inside
-## for more machines along its north and south walls.
-const ARCADE := Rect2(-22, 66, 9, 12)   # (its back wall against the canyon tower)
-const ARCADE_H := 4.6
+const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above (the recordings' height bands)
 
 var updrafts: Array[Updraft] = []
 ## Where enemies may appear (the encounter director picks): {pos, slot, district}. Slots:
@@ -101,11 +81,6 @@ func _park() -> void:
 	park.build(self)
 
 
-## The middle of each room under a skylight (A-north, A-south, B-north, B-south, D-north, D-south).
-static func office_rooms() -> Array[Vector2]:
-	return [Vector2(-77, -8), Vector2(-77, 8), Vector2(-63, -8), Vector2(-63, 8), Vector2(-35, -8), Vector2(-35, 8)]
-
-
 # ---------------------------------------------------------------- where enemies go
 
 ## Is p inside (or within `margin` of) any of the level's boxes? Rotated ones (ramps,
@@ -130,22 +105,6 @@ func respawn_spots() -> Array[Vector3]:
 		if sp["slot"] != "air":
 			out.append(sp["pos"])
 	return out
-
-
-## Which part of the map a point is in: pit / offices / alley (the districts), the
-## corners ne / nw / sw / foundry (SE), or "plaza" (the main streets and the middle).
-static func district_of(p: Vector3) -> String:
-	if PIT.grow(1.0).has_point(Vector2(p.x, p.z)):
-		return "pit"
-	if OFFICES.grow(1.5).has_point(Vector2(p.x, p.z)):
-		return "offices"
-	if p.z < ALLEY.end.y:
-		return "alley"
-	if absf(p.x) < 22.0 or absf(p.z) < 22.0:
-		return "plaza"
-	if p.x > 0.0 and p.z > 0.0:
-		return "foundry"
-	return ("n" if p.z < 0.0 else "s") + ("e" if p.x > 0.0 else "w")
 
 
 # ---------------------------------------------------------------- the model city

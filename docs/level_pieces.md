@@ -111,7 +111,11 @@ doors all the same). Open it in the editor and change anything:
 - **Park:** the leprechaun park is its own scene, scenes/levels/park.tscn, placed here (see
   below).
 - Still built by code (scripts/levels/vertigo.gd): the leprechauns, the model city in the
-  spire (made from the pieces, so it always matches), the haze, the encounters.
+  spire (made from the pieces, so it always matches), the haze (the Lab's fog), the encounters.
+  That's all: the old code's numbers (district rectangles, sewer holes, gate sizes...) are
+  gone (2026-12-12). Each enemy spot says its own district (EnemySpot.district). The few
+  facts the tests check (the water tower, the alley line, the office rooms, the arcade) are
+  in tests/smoke/places.gd (VG_...): move one of those in the editor and update it there.
 - Hook points (tests) come from the purple boxes 1.9 m or taller.
 
 A level can be a scene: a mode's `arena_scene` (ModeInfo), its root a Greybox (or a script
