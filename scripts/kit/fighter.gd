@@ -275,7 +275,7 @@ func _fight_update(delta: float) -> void:
 			reflexes.give_back(r)   # (couldn't start: not counted against it)
 	_rest -= delta
 	if _rest <= 0.0:
-		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, blocked, habits.current() if answering else {}, _free_spots())
+		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots())
 		if m != null:
 			start_move(m)
 
@@ -637,6 +637,18 @@ func shot_skips() -> Array[RID]:
 	for bp: BodyPart in parts:
 		if is_instance_valid(bp) and bp.box_rid().is_valid():
 			out.append(bp.box_rid())
+	return out
+
+
+## What it can't pick right now: its broken parts' moves, and, while a wall hides you, the
+## moves that need to see you.
+func _blocked_now() -> Dictionary:
+	if target == null or not is_instance_valid(target) or sees(target):
+		return blocked
+	var out := blocked.duplicate()
+	for m in moves:
+		if m != null and m.needs_sight:
+			out[m.id] = true
 	return out
 
 

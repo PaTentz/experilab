@@ -1867,7 +1867,6 @@ func _kit_shot_checks(player) -> void:
 		var a = anims.get_animation(m.id) if anims.has_animation(m.id) else null
 		if a == null or m.volleys.is_empty():
 			data_ok = false
-	fd.queue_free()
 	_check("projectiles: the gunner dummy's ring move fires 16 shots of its own; its heavy move counts as unparryable; every pattern has a shot and every move its animation",
 		from_muzzle and heavy_flags & HI.UNPARRYABLE != 0 and data_ok, [ring_shots.size(), muzzle, heavy_flags, data_ok])
 
@@ -1879,6 +1878,96 @@ func _kit_shot_checks(player) -> void:
 	await _frames(2)
 	_check("projectiles: a pattern fires the patterns it lists with it", both == 19, both)
 
+	# 10. Fixes from the second look: a dash goes through a shot (it flies on); a parried rock's
+	# blast hurts the enemy, not you; a waiting shot parried while it hangs still flies back; shots
+	# wear down breakable cover; a muzzle through a wall fires nothing; a move that needs to see
+	# you isn't picked while a wall hides you.
+	var dash = player.dash
+	_put(player, at + Vector3(0, -0.5, 4))
+	await _frames(3)
+	player.health = player.max_health
+	var thru = make.call(shot.call("orb"), at + Vector3(0, 0.4, 8), Vector3(0, 0, -12))
+	for i in 30:
+		dash._since = 0.0   # (held in its perfect window while the shot arrives)
+		await physics_frame
+	await _hitstop_over()
+	var dodge_ok: bool = player.health == player.max_health and is_instance_valid(thru) and thru.global_position.z < at.z + 3.0
+	if is_instance_valid(thru):
+		thru.queue_free()
+	fd.global_position = at + Vector3(12, -0.5, -12)
+	fd.health.health = fd.health.max_health
+	player.health = player.max_health
+	_put(player, at + Vector3(12, -0.5, -9))   # (close to it: an enemy's blast would reach you)
+	await _frames(3)
+	var prock = make.call(shot.call("rock"), at + Vector3(12, 0.6, -7.5), Vector3.ZERO)
+	prock.def = prock.def.duplicate()
+	prock.def.gravity = 0.0
+	await _frames(1)
+	prock.parry(Vector3(0, 0, -1), 1.0, 1.0, player)
+	await _frames(30)
+	await _hitstop_over()
+	var prock_ok: bool = fd.health.health < fd.health.max_health and player.health == player.max_health
+	var hang = make.call(shot.call("stop_go"), at + Vector3(-12, 0.6, 0), Vector3(0, 0, -9))
+	await _frames(36)   # (0.6 s: hanging still)
+	var hung_still: bool = hang.velocity.length() < 0.01
+	hang.parry(Vector3(0, 0, -1), 1.5, 1.0, player)
+	await _frames(3)
+	var hang_ok: bool = hung_still and hang.velocity.length() > 8.0 and hang.velocity.z < 0.0
+	hang.queue_free()
+	await _hitstop_over()
+	var piece = load("res://scripts/kit/arena_piece.gd").new()
+	var pcol := CollisionShape3D.new()
+	var pbox := BoxShape3D.new()
+	pbox.size = Vector3(3, 2, 0.5)
+	pcol.shape = pbox
+	piece.add_child(pcol)
+	piece.breakable = true
+	piece.max_health = 25.0
+	root.add_child(piece)
+	piece.global_position = at + Vector3(-20, 0.5, -3)
+	await _frames(2)
+	for k in 3:
+		make.call(shot.call("orb"), at + Vector3(-20, 0.5, 1.0 + k), Vector3(0, 0, -12))
+	await _frames(40)
+	var cover_ok: bool = piece.is_broken
+	piece.queue_free()
+	# (its muzzle sticks out 0.95 m in front; the shot count right as it fires, open, then walled)
+	fd.rotation = Vector3.ZERO
+	var fired_n := [-1]
+	var count_now := func(_v) -> void: fired_n[0] = get_nodes_in_group("kit_shots").filter(func(k) -> bool: return not k.is_queued_for_deletion()).size()
+	fd.shot_fired.connect(count_now)
+	_put(player, at + Vector3(12, -0.5, -22))   # (in front of it: it faces you, its muzzle toward the wall)
+	fd.target = player
+	VO.clear_all(self)
+	await _frames(2)
+	fd.force_move(&"aimed")
+	await create_timer(0.8, true, false, true).timeout
+	var open_n: int = fired_n[0]
+	fd.cancel_move()
+	VO.clear_all(self)
+	var side_wall: StaticBody3D = _test_box(fd.global_position + Vector3(0, 1.75, -0.75), Vector3(4, 1.5, 0.2))   # (between its chest and its muzzle)
+	await _frames(3)
+	fired_n[0] = -1
+	fd.force_move(&"aimed")
+	await create_timer(0.8, true, false, true).timeout
+	var muzzle_ok: bool = open_n == 1 and fired_n[0] == 0
+	fd.cancel_move()
+	fd.shot_fired.disconnect(count_now)
+	side_wall.global_position = at + Vector3(12, 1, -6.0)   # (now between it and you)
+	_put(player, at + Vector3(12, -0.5, -2))
+	fd.target = player
+	await _frames(3)
+	var hidden_bl: Dictionary = fd._blocked_now()
+	side_wall.queue_free()
+	await _frames(2)
+	var open_bl: Dictionary = fd._blocked_now()
+	var sight_ok: bool = hidden_bl.has(&"ring") and not hidden_bl.has(&"rain_on_you") and not open_bl.has(&"ring")
+	VO.clear_all(self)
+	await _frames(2)
+	_check("projectiles: a dash goes through a shot; a parried rock blasts its enemy, not you; a hanging shot parried flies back; shots break cover; a muzzle through a wall fires nothing; sight-only moves wait while a wall hides you",
+		dodge_ok and prock_ok and hang_ok and cover_ok and muzzle_ok and sight_ok, [dodge_ok, prock_ok, hang_ok, cover_ok, open_n, fired_n[0], sight_ok])
+
+	fd.queue_free()
 	# 9. Too many at once: the cap holds.
 	var was_cap: int = KS.max_alive
 	KS.max_alive = 20

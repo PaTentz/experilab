@@ -15,6 +15,7 @@ id = &"weave_fan"
 label = "weaving fan"
 max_range = 40.0
 max_angle = 180.0
+needs_sight = true
 cooldown = 6.0
 volleys = Array[ExtResource("4")]([ExtResource("3")])
 tell = SubResource("tell")

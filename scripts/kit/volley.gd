@@ -308,9 +308,21 @@ static func _mark(radius: float) -> MeshInstance3D:
 	return mi
 
 
+## Fired against a wall (its muzzle through it): the shot would start behind the wall, so it
+## isn't fired.
+func _walled(at: Vector3) -> bool:
+	var from: Vector3 = (shooter as Fighter)._chest()
+	var space := (shooter as Node3D).get_world_3d().direct_space_state
+	if not Combat.level_between(space, from, at):
+		return false
+	return true
+
+
 ## One projectile, at `at`, going `vel`. Null when there are too many in the air already.
 func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	if KitShot.alive >= KitShot.max_alive:
+		return null
+	if depth == 0 and is_instance_valid(shooter) and shooter is Fighter and _walled(at):
 		return null
 	var k := KitShot.new()
 	k.def = shot

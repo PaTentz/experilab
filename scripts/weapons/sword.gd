@@ -930,18 +930,20 @@ func _guard_shots() -> void:
 	var n := 0
 	var perfect := guard_perfect()
 	var proj_from := Vector3.INF   # (where the last bounced shot came from: the blade turns to it)
+	var sent := 0   # (sent back by a perfect guard: a shot that can't be parried is blocked instead)
 	var broke := false
 	for p: Node in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p as Projectile
-		if proj == null or proj.is_parried or not proj.blockable() or (perfect and not proj.parryable()):
+		if proj == null or proj.is_parried or not proj.blockable():
 			continue
 		var to := proj.global_position - eye
 		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):
 			continue
 		proj_from = proj.global_position
-		if perfect:
+		if perfect and proj.parryable():
 			proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, perfect_damage_mult, player)
-		else:
+			sent += 1
+		else:   # (a shot that can't be parried is only ever blocked: it stops on the blade)
 			var stop := proj.damage * clampf(guard_block, 0.0, 1.0)
 			if stop >= meter:   # this one breaks the guard: it (and the rest) get through
 				_break_guard()
@@ -949,16 +951,19 @@ func _guard_shots() -> void:
 				break
 			meter -= stop
 			_last_stop = maxf(_last_stop, stop)
-			proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult, player)
+			if proj.parryable():
+				proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult, player)
+			else:
+				proj.absorb()
 		n += 1
 	if n > 0:
-		if perfect:
+		if perfect and sent > 0:
 			_perfect_guard()
 		elif not broke:   # (a break plays its own knock-away)
 			player.camera.add_trauma(0.12)
 			_guard_knock(_last_stop, (proj_from - eye) if proj_from != Vector3.INF else Vector3.ZERO)
 			block_landed.emit("heavy" if _last_stop >= guard_heavy * guard_block else "shot", meter_left())
-		deflected.emit(n, perfect)
+		deflected.emit(n, perfect and sent > 0)
 	_last_stop = 0.0
 
 

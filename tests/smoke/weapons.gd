@@ -568,6 +568,42 @@ func _sword_checks(player) -> void:
 	for sp in volley:
 		sp.queue_free()
 	await _hitstop_over()
+	# A kit shot that can't be parried (the heavy orb) stops on a held guard instead of bouncing
+	# back; a plain one still bounces; a perfect guard doesn't send the heavy one back either.
+	await create_timer(sw.guard_break_time + 0.5).timeout
+	sw.meter = sw.guard_meter
+	sw.force_guard = true
+	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	eye = player.camera.global_position
+	fwd = -player.camera.global_basis.z
+	var KS = load("res://scripts/kit/kit_shot.gd")
+	var mk := func(n: String, side: float):
+		var k = KS.new()
+		k.def = load("res://resources/kit/shots/%s.tres" % n)
+		k.spawn_at = eye + fwd * 1.5 + Vector3.RIGHT * side
+		root.add_child(k)
+		return k
+	var heavy_k = mk.call("heavy", -0.2)
+	var orb_k = mk.call("orb", 0.2)
+	sw._guard_shots()
+	await _frames(1)
+	var held_ok: bool = not is_instance_valid(heavy_k) and is_instance_valid(orb_k) and orb_k.is_parried
+	if is_instance_valid(orb_k):
+		orb_k.queue_free()
+	sw.force_guard = false
+	await _frames(int(sw.guard_rearm * 60.0) + 4)
+	sw.force_guard = true
+	await _frames(1)
+	var heavy2 = mk.call("heavy", 0.0)
+	var perfect_now: bool = sw.guard_perfect()
+	var got_p := [false]
+	sw.deflected.connect(func(_n: int, p: bool) -> void: got_p[0] = p, CONNECT_ONE_SHOT)
+	sw._guard_shots()
+	await _frames(1)
+	var perfect_ok: bool = perfect_now and not is_instance_valid(heavy2) and not got_p[0]
+	_check("guard vs kit shots: one that can't be parried stops on the guard (held or perfect: never sent back, no perfect guard for it); a plain one bounces",
+		held_ok and perfect_ok, [held_ok, perfect_now, got_p[0]])
+	await _hitstop_over()
 	# Coming back (dying, a restart): the guard is whole again.
 	sw.force_guard = false
 	player.respawn()

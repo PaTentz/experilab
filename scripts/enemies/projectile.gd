@@ -82,6 +82,11 @@ func blockable() -> bool:
 	return true
 
 
+## Stopped dead (a guard that can't send it back): a puff, gone.
+func absorb() -> void:
+	_explode(global_position, 0.8)
+
+
 ## Send it back where the player is aiming.
 func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
 	if cosmetic:

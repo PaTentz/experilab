@@ -31,6 +31,7 @@ var _paused := false
 var _resumed := false
 var _ended := false
 var _has_light := false
+var _passed := {}   ## players who dashed through it (it doesn't hit them again)
 
 
 func _enter_tree() -> void:
@@ -81,6 +82,14 @@ func blockable() -> bool:
 	return def.flags & HitInfo.UNBLOCKABLE == 0
 
 
+## Sent back. One that was hanging still (a waiting shot) goes at its own speed.
+func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
+	if velocity.length() < 0.5:
+		velocity = direction.normalized() * maxf(def.speed, 8.0)
+	_resumed = true
+	super.parry(direction, speed_mult, damage_mult, by)
+
+
 func _physics_process(delta: float) -> void:
 	if _ended:
 		return
@@ -114,6 +123,9 @@ func _physics_process(delta: float) -> void:
 			_path = (hit["position"] as Vector3) + n * (radius + 0.02)
 			global_position = _path
 			return
+		var piece := hit["collider"] as ArenaPiece   # (breakable cover wears down under fire)
+		if piece != null and piece.breakable:
+			piece.receive_hit(HitInfo.make(damage, velocity.normalized(), _killer(), 0, def.tags))
 		_end(hit["position"], hit["normal"], true)
 		return
 	global_position = to
@@ -187,6 +199,8 @@ func _level_hit(a: Vector3, b: Vector3) -> Dictionary:
 
 func _hit_player(from: Vector3, to: Vector3) -> bool:
 	for p: Node3D in Players.targets():
+		if _passed.has(p):   # (dodged through it already: it flies on past you)
+			continue
 		var feet := p.global_position
 		if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) >= radius + PLAYER_RADIUS:
 			continue
@@ -196,6 +210,10 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 		if p.has_method("receive_hit"):
 			var h := HitInfo.make(def.damage * Fighter.damage_scale, dir, _killer(), def.flags, def.tags)
 			h.at = at
+			var ab: Variant = p.get("abilities")
+			if ab != null and ab.evades(h):   # a dash through it: it goes on (a dodge roll through a bullet)
+				_passed[p] = true
+				continue
 			p.call("receive_hit", h)
 		else:
 			p.call("take_hit", def.damage * Fighter.damage_scale, dir, _killer())
@@ -217,8 +235,7 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 			var result := Combat.strike(t, &"parry", damage, hit_at)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
-			_explode(hit_at, 1.6)
-			_ended = true
+			_end(hit_at, Vector3.ZERO, true)
 			return true
 	return false
 
@@ -229,38 +246,64 @@ func _killer() -> String:
 	return ("%s %s" % [who.to_lower(), def.title()]).strip_edges()
 
 
-## It ends here: its blast, its split, what it leaves, its sound; then it's gone.
+## It ends here: its blast, its split, what it leaves, its sound; then it's gone. Sent back
+## (parried), it's yours: its blast hurts enemies, not you, and it neither splits nor leaves
+## anything behind.
 func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if _ended:
 		return
 	_ended = true
 	var space := get_world_3d().direct_space_state
 	if def.blast_radius > 0.0:
+		_blast(space, at + normal * 0.1)
+		Fx.explosion(at, def.blast_radius * 0.6, def.color)
+	if not is_parried:
+		if def.split != null and depth < 3 and (struck or def.split_in_air):
+			var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD
+			if normal != Vector3.ZERO:
+				fwd = fwd.bounce(normal) if fwd.dot(normal) < 0.0 else fwd
+			Volley.start(def.split, shooter if is_instance_valid(shooter) else null, null, target, null, at + normal * (radius + 0.05), fwd, get_parent(), depth + 1)
+		if def.leave != "":
+			_leave(space, at)
+	if def.end_sound != null:
+		Sfx.play_def(def.end_sound, at)
+	Fx.impact(at, def.color.lightened(0.3), maxf(radius * 4.0, 0.8 if not is_parried else 1.6))
+	queue_free()
+
+
+## Its blast: less toward its edge, stopped by walls. It wears down breakable cover either way.
+func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
+	var tags := def.tags.duplicate()
+	if not tags.has("explosive"):
+		tags.append("explosive")
+	var r := def.blast_radius
+	var falloff := func(d: float) -> float: return lerpf(1.0, 0.4, clampf(d / r, 0.0, 1.0))
+	if is_parried:
+		for t: Node in Combat.enemies(get_tree()):
+			if not Combat.can_hurt(t) or not Combat.reaches(at, t):
+				continue
+			var d := Combat.center(t).distance_to(at)
+			if d > r + 1.0:
+				continue
+			var result := Combat.strike(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at))
+			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
+				parried_by.hit_confirmed.emit(result)
+	else:
 		for p: Node3D in Players.targets():
 			var c := p.global_position + Vector3.UP * 0.9
 			var d := maxf(c.distance_to(at) - PLAYER_RADIUS, 0.0)
-			if d > def.blast_radius or Combat.level_between(space, at + normal * 0.1, c, p):
+			if d > r or Combat.level_between(space, at, c, p) or not p.has_method("receive_hit"):
 				continue
 			var dir := (c - at).normalized() if c.distance_to(at) > 0.05 else Vector3.UP
-			var tags := def.tags.duplicate()
-			if not tags.has("explosive"):
-				tags.append("explosive")
-			var h := HitInfo.make(def.blast_damage * Fighter.damage_scale * lerpf(1.0, 0.4, d / def.blast_radius), dir, _killer(), def.flags, tags)
+			var h := HitInfo.make(def.blast_damage * Fighter.damage_scale * falloff.call(d), dir, _killer(), def.flags, tags)
 			h.at = c
-			if p.has_method("receive_hit"):
-				p.call("receive_hit", h)
-		Fx.explosion(at, def.blast_radius * 0.6, def.color)
-	if def.split != null and depth < 3 and (struck or def.split_in_air):
-		var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD
-		if normal != Vector3.ZERO:
-			fwd = fwd.bounce(normal) if fwd.dot(normal) < 0.0 else fwd
-		Volley.start(def.split, shooter if is_instance_valid(shooter) else null, null, target, null, at + normal * (radius + 0.05), fwd, get_parent(), depth + 1)
-	if def.leave != "":
-		_leave(space, at)
-	if def.end_sound != null:
-		Sfx.play_def(def.end_sound, at)
-	Fx.impact(at, def.color.lightened(0.3), maxf(radius * 4.0, 0.8))
-	queue_free()
+			p.call("receive_hit", h)
+	for piece: Node in get_tree().get_nodes_in_group("arena_pieces"):
+		var ap := piece as ArenaPiece
+		if ap != null and ap.breakable and not ap.is_broken and ap.global_position.distance_to(at) <= r + 1.5 \
+				and not Combat.level_between(space, at, ap.global_position, ap):
+			var h := HitInfo.make(def.blast_damage * falloff.call(ap.global_position.distance_to(at)), Vector3.ZERO, _killer(), 0, tags)
+			ap.receive_hit(h)
 
 
 ## What it leaves on the floor under where it ended (a fire patch), for leave_time.

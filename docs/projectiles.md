@@ -67,6 +67,20 @@ rain_spots, ring_and_aimed (two at once).
 each (`resources/kit/gunner_dummy/`). Its arena has pillars and low walls to hide behind and six
 Drop spots.
 
+## How it meets you
+
+- **Dash:** a dash's perfect dodge or untouchable start goes through a shot (unless it can't be
+  dodged); the shot flies on past you, like a dodge roll through a bullet.
+- **Guard:** the sword's guard stops what can be blocked. A shot that can be parried bounces off
+  (a perfect guard sends it where you aim); one that can't be parried stops on the blade, even on
+  a perfect guard (no perfect-guard reward for it). The punch parries only what can be parried.
+- **Parried:** it's yours. It hurts the enemies (the one that fired it too); its blast hurts them,
+  not you; it doesn't split or leave anything behind. A waiting shot parried while it hangs still
+  flies back at its own speed.
+- **Cover:** shots and their blasts wear down breakable arena pieces (ArenaPiece.breakable).
+- **Sight:** a move with **needs_sight** isn't picked while a wall hides you (the gunner
+  dummy's shots; its rain still comes). A muzzle pushed through a wall fires nothing.
+
 ## Safety and cost
 
 - Walls first: each tick a shot checks the level before you, so nothing behind a wall is hit.
