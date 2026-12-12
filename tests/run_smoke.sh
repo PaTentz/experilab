@@ -9,7 +9,7 @@
 # new section always runs somewhere. Rebalance with --times when one process gets much slower.
 GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
-SLOW=40      # seconds (75 with --serial): past this the run still passes but says to look at --times
+SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
 LIMIT=120    # seconds: past this it's stuck, not slow
 SHARD_A="park,argosy,sword,duelist,consultant,kitmode"
 SHARD_B="vertigo,bosslook,bossfriend,movetrace,foetrials"
@@ -40,6 +40,20 @@ smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code
 	echo $? > "$out.code"
 }
 
+# The editor: level scenes opened in a headless editor, one after another (two editors at once
+# fight over the addons' libraries), in the background while the game tests run. VERTIGO has
+# pieces of every kind, the park, lava and the parts; the test levels add hazards, zones and
+# water. Catches what only breaks in the editor (a script a @tool script calls that isn't @tool
+# itself...). Not with --only.
+edit_check=0
+if [ $serial -eq 0 ] || [ ${#args[@]} -eq 0 ]; then
+	edit_check=1
+	( for sc in vertigo hazard_test zone_test liquid_test piece_test; do
+		timeout 60 "$GODOT" --headless --editor --path . "scenes/levels/$sc.tscn" --quit-after 120 > "$tmp/ed_$sc.txt" 2>&1
+	done ) &
+	edit_pid=$!
+fi
+
 start=$SECONDS
 if [ $serial -eq 1 ]; then
 	smoke "$tmp/1" "${args[@]}"
@@ -52,6 +66,7 @@ else
 	wait
 	parts=("$tmp/1" "$tmp/2" "$tmp/3" "$tmp/4")
 fi
+if [ $edit_check -eq 1 ]; then wait $edit_pid; fi
 took=$((SECONDS - start))
 
 for p in "${parts[@]}"; do
@@ -71,6 +86,16 @@ for p in "${parts[@]}"; do
 	fi
 	if ! grep -q "^SMOKE PASS" "$p"; then fail=1; fi
 done
+if [ $edit_check -eq 1 ]; then
+	ed_fail=0
+	for e in "$tmp"/ed_*.txt; do
+		n=$(grep -E "SCRIPT ERROR|^ERROR" "$e" | grep -vc "godot_ai\|mcp")
+		if [ "$n" -gt 0 ]; then
+			echo "FAIL  editor: $(basename "$e" .txt | sed s/^ed_//) opens with $n errors:"; grep -E "SCRIPT ERROR|^ERROR" "$e" | grep -v "godot_ai\|mcp" | sort | uniq -c | head -5; ed_fail=1; fail=1
+		fi
+	done
+	[ $ed_fail -eq 0 ] && echo "PASS  editor: VERTIGO and the test levels open clean in the editor"
+fi
 fails=$(cat "${parts[@]}" | grep -c "^FAIL")
 [ $fail -eq 0 ] && echo "SMOKE PASS" || echo "SMOKE FAIL ($fails)"
 rm -rf "$tmp"

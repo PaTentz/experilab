@@ -1,3 +1,4 @@
+@tool
 class_name LiquidKind
 extends Resource
 ## What a liquid is (docs/liquids.md): one file per kind in res://resources/liquids/ (water,

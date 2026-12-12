@@ -62,6 +62,14 @@ func _liquid_checks() -> void:
 	for i in 4:
 		await process_frame
 	var under_ok: bool = swim.eyes_under == pool and swim._view_visible() and swim._tint.color == pool.kind.under_color and swim._muffled()
+	# Paused under water (pause menu, Lab): menus aren't muffled; un-paused, it's back.
+	paused_tree(true)
+	await process_frame
+	var pause_clear: bool = not swim._muffled()
+	paused_tree(false)
+	for i in 3:
+		await process_frame
+	under_ok = under_ok and pause_clear and swim._muffled()
 	_put(player, Vector3(at.x, rest, at.z))
 	for i in 4:
 		await process_frame
@@ -224,6 +232,7 @@ func _liquid_checks() -> void:
 		burned >= 1 and spared and lava.warning_text() == "LAVA!" and lab.knob_doc("Liquids", "hurts_enemies") != "", [burned, spared])
 
 	await _unaffected_checks(lvl, at, map)
+	await _liquid_extra_checks(lvl, at)
 
 	# Online: a friend's splash shows on your screen.
 	var w = root.get_node("Fx").world()
@@ -318,3 +327,38 @@ func _lq_dummy(lvl, where: Vector3, unaffected: Array):
 	lvl.add_child(f)
 	f.global_position = where
 	return f
+
+
+func paused_tree(on: bool) -> void:
+	paused = on
+
+
+# A turned liquid is where it looks (its area turns with it); lava burning a kit enemy isn't
+# you hitting it (no habit learnt, it doesn't notice you, never a finisher).
+func _liquid_extra_checks(lvl, at: Vector3) -> void:
+	var LQ = load("res://scripts/levels/liquids/liquid.gd")
+	var turned = LQ.new()
+	turned.rects.assign([Rect2(-1, -4, 2, 8)])   # long along its own z
+	turned.rotation.y = PI / 2.0                  # ...turned: long along the world's x
+	lvl.add_child(turned)
+	turned.global_position = at + Vector3(0, 0, 30)
+	var along_x: bool = turned.contains(at + Vector3(3, 0, 30))
+	var along_z: bool = turned.contains(at + Vector3(0, 0, 33))
+	turned.queue_free()
+	_check("liquids: a liquid turned in the editor is where it looks (its area turns with it)", along_x and not along_z, [along_x, along_z])
+	var f = _lq_dummy(lvl, at + Vector3(0, 0.1, 22), [])
+	await _frames(3)
+	var habits0: Dictionary = f.habits.current().duplicate()
+	f.posture.push(f.posture.max_posture * 2.0, PackedStringArray(["melee"]))   # broken: a melee hit now would be a finisher
+	var hit = load("res://scripts/kit/hit_info.gd").make(5.0, Vector3.ZERO, "lava", 0, PackedStringArray(["melee"]))
+	hit.kind = &"hazard"
+	hit.at = f.global_position + Vector3.UP
+	var fins := [0]
+	f.finished.connect(func() -> void: fins[0] += 1)
+	var hp0: float = f.health.health
+	f.receive_hit(hit)
+	var hurt: bool = f.health.health < hp0
+	_check("liquids/hazards: a hazard or lava hit hurts a kit enemy but isn't yours: no habit learnt, no noticing you, no finisher",
+		hurt and f.habits.current() == habits0 and f.situation != &"fight" and fins[0] == 0, [hurt, f.habits.current(), f.situation, fins[0]])
+	f.queue_free()
+	await _frames(2)

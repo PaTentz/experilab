@@ -418,8 +418,10 @@ func _check_hit(shape: StringName) -> void:
 ## Every hit from your side (Combat.strike builds it). Where it lands picks the body part
 ## (its multipliers, armour, a critical on a head); it wears down a breakable part, pushes
 ## posture (a melee hit while it's broken is the finisher), may make it flinch (its Feel's
-## poise), and can start the next phase.
+## poise), and can start the next phase. A hazard or lava (hit.kind &"hazard") only hurts it:
+## it doesn't count as you hitting it (no habits learnt, no noticing you, never a finisher).
 func receive_hit(hit: HitInfo) -> HitResult:
+	var yours := hit.kind != &"hazard"
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
@@ -433,11 +435,12 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
 	var finisher := false
 	if posture != null and posture.is_broken:
-		finisher = posture.finisher_mult > 0.0 and hit.has("melee")
+		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")
 		r.damage *= posture.finisher_mult if finisher else posture.broken_damage_mult
-	if situation == &"idle":
-		notice()
-	habits.hit_by(hit.tags)
+	if yours:
+		if situation == &"idle":
+			notice()
+		habits.hit_by(hit.tags)
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	if feel != null:
 		feel.hit_it(r.damage, hit.from_dir)

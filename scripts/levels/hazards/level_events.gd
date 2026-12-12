@@ -10,12 +10,15 @@ extends RefCounted
 const GROUP := "level_events"
 
 
-## Fire `event` in this tree: every listener gets it. Returns how many listened.
-static func fire(tree: SceneTree, event: String) -> int:
+## Fire `event` in this tree: every listener gets it (only those inside `within`, when given:
+## a fight arena's events stay in the arena). Returns how many listened.
+static func fire(tree: SceneTree, event: String, within: Node = null) -> int:
 	if tree == null or event == "":
 		return 0
 	var n := 0
 	for l: Node in tree.get_nodes_in_group(GROUP):
+		if within != null and not within.is_ancestor_of(l):
+			continue
 		if l.has_method("on_level_event"):
 			l.call("on_level_event", event)
 			n += 1

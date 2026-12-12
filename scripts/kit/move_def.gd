@@ -47,6 +47,8 @@ extends Resource
 ## "ranged", "mobile", "still"). Once a phase answers habits and you have that one, its
 ## weight is times habit_mult (it adapts to how you fight).
 @export_enum("none:", "close", "far", "melee", "ranged", "mobile", "still") var habit := ""
+## How much more often it picks this move while you have that habit (2.5 = two and a half
+## times as often; 1 = no change). More = it answers your habit sooner and harder.
 @export var habit_mult := 2.5
 
 @export_group("Hits")

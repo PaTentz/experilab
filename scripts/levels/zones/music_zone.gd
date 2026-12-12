@@ -10,7 +10,12 @@ const GROUP := "music_zones"
 
 static var _stack: Array[MusicZone] = []   ## the ones you're in, oldest first
 
-@export var enabled := true   ## music zones change the music (off: the place's music everywhere)
+@export var enabled := true:   ## music zones change the music (off: the place's music everywhere)
+	set(v):
+		enabled = v
+		if not v and _stack.has(self):   # (switched off while you're in it: back to the place's at once)
+			_stack.erase(self)
+			_apply()
 
 @export_group("Placed")
 ## Its track (empty: the place's track keeps playing, only the loudness changes).

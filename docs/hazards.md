@@ -22,6 +22,12 @@ How it moves (`kind`), all in its own directions (turn the mover to turn the rou
 | Path  | points, time, pause, smooth, loop | through the corners in order, steady speed |
 | Still | - | doesn't move by itself (an AnimationPlayer or an arena event can move it) |
 
+Moving it with your own AnimationPlayer (Still): set the player's Callback Mode Process to
+**Physics**, or what it carries jitters (it moves in step with physics).
+
+Wall-running on a moving wall isn't supported: a wall that moves runs away from you (decided:
+only if it can be made smooth; not done). Run on still walls.
+
 Loop: back and forth, around (a path goes from the last corner to the first), or once (it
 stays at the end, or comes back after `return_after` and can go again).
 

@@ -63,6 +63,12 @@ next blends. Only your own sky changes.
 
 Test level: scenes/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section "zones").
 
+## Updraft (Updraft, scenes/zones/updraft.tscn)
+
+A column of air that carries you up (height, radius in the Inspector; the column shows in the
+editor). Its air gives your air jump and double jump back. Lab > Updrafts: lift speed, how
+sharp, the ease at the top.
+
 ## In the Lab (Game tab)
 
 - **Jump pads**: on or off, throw strength times, give air jumps back or not.

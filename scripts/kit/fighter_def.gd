@@ -49,6 +49,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## After a move ends it waits a random time between these two (seconds) before picking the
 ## next one. Less = more relentless; more = more room to hit back.
 @export var rest_min := 0.4
+## The longest wait between moves (seconds; see rest_min). More = slower, more breathing room.
 @export var rest_max := 1.0
 
 @export_group("Music")

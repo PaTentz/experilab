@@ -554,8 +554,23 @@ func _sound_lab_checks() -> void:
 	var fps_back: bool = Engine.max_fps == fps_lab
 	_check("settings: frame rate limit shows the Lab's limit until picked (240 = '240', 0 = 'no limit'), 'no limit' = 0, 60 = 60, Defaults gives the Lab's back",
 		fps_def.choices[fps_shown] == ("no limit" if fps_lab == 0 else str(fps_lab)) and no_limit and sixty and fps_back, [fps_lab, fps_shown, no_limit, sixty, fps_back])
+	# Every file in resources/settings is in the list; a setting on no knob has its hook.
+	var files_n := 0
+	for fn: String in DirAccess.get_files_at("res://resources/settings"):
+		if fn.ends_with(".tres"):
+			files_n += 1
+	var hooks_ok: bool = SD.LIST.all(func(d) -> bool: return int(d.how) != 6 or st.HOOKS.has(d.id))
+	# The overall volume works on its Lab twin (Sound > master_volume): the whole mix.
+	st.set_value("volume", 0.25)
+	var vol_db: float = AudioServer.get_bus_volume_db(0)
+	lab.set_value("Sound", "master_volume", 0.5)
+	var vol_db2: float = AudioServer.get_bus_volume_db(0)
+	lab.set_value("Sound", "master_volume", null)
+	st.reset()
+	_check("settings: the overall volume sets the whole mix on top of its Lab twin (Sound > master_volume)",
+		absf(vol_db - linear_to_db(0.25)) < 0.05 and absf(vol_db2 - linear_to_db(0.125)) < 0.05, [vol_db, vol_db2])
 	_check("settings: every one from its file: named, explained, a menu row that shows its value, a Lab twin per knob; set, its knobs get the Lab's value with it on top (the Lab keeps its own, no tweak); Defaults puts them back (%d settings)" % SD.LIST.size(),
-		sbad.is_empty() and no_tweak and SD.LIST.size() >= 16, [sbad, no_tweak])
+		sbad.is_empty() and no_tweak and SD.LIST.size() == files_n and hooks_ok, [sbad, no_tweak, SD.LIST.size(), files_n, hooks_ok])
 	# Defaults a new player gets: sound on at volume 0.5 (half); fullscreen in the exported game only
 	# (dev runs from the editor stay windowed).
 	var sfx_d = root.get_node("Sfx")

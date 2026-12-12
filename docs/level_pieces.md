@@ -31,7 +31,7 @@ ball: what you stand on is what you see. Round pieces merge with the boxes like 
 ## Surfaces (resources/surfaces/)
 
 What a piece is made of: one file per kind (floor, wall, ramp, platform, block, hook). Change
-the file and every piece with it changes. Also: grass, path, stone, hedge, wood, white_wood,
+the file and every piece with it changes. Also: steel, sky, grass, path, stone, hedge, wood, white_wood,
 bark, leaves_1-4, iron, bronze, water, roof_red, gold, lamp_glow, lily_pad, seat_red, basket,
 sign_green (their materials are in assets/materials).
 

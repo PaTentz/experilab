@@ -30,7 +30,6 @@ var _leap_t := 0.0
 var _feet_was_in := false
 var _view: CanvasLayer
 var _tint: ColorRect
-var _muffle_idx := -1
 
 
 func _init() -> void:
@@ -175,21 +174,42 @@ func _show_under(l: Liquid) -> void:
 	_set_muffle(true)
 
 
-## Sounds go muffled under the surface (a low-pass on the master bus, added once).
+## Sounds go muffled under the surface: one low-pass on the master bus, shared by every
+## Swim (added the first time, found again by itself: never a second one).
+static var _muffle_fx: AudioEffectLowPassFilter
+
+
 func _set_muffle(on_: bool) -> void:
-	if _muffle_idx < 0:
+	var i := _muffle_index()
+	if i < 0:
 		if not on_:
 			return
-		var lp := AudioEffectLowPassFilter.new()
-		lp.cutoff_hz = 900.0
-		AudioServer.add_bus_effect(0, lp)
-		_muffle_idx = AudioServer.get_bus_effect_count(0) - 1
-	if _muffle_idx < AudioServer.get_bus_effect_count(0):
-		AudioServer.set_bus_effect_enabled(0, _muffle_idx, on_)
+		if _muffle_fx == null:
+			_muffle_fx = AudioEffectLowPassFilter.new()
+			_muffle_fx.cutoff_hz = 900.0
+		AudioServer.add_bus_effect(0, _muffle_fx)
+		i = AudioServer.get_bus_effect_count(0) - 1
+	AudioServer.set_bus_effect_enabled(0, i, on_)
+
+
+static func _muffle_index() -> int:
+	if _muffle_fx == null:
+		return -1
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) == _muffle_fx:
+			return i
+	return -1
 
 
 func _exit_tree() -> void:
 	_set_muffle(false)
+
+
+# Paused (the pause menu, the Lab, the arcade): menus sound normal; the next frame after
+# un-pausing puts it back if you're still under.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_set_muffle(false)
 
 
 ## (Online) A friend fell into a liquid: their splash.
@@ -205,4 +225,5 @@ func _view_visible() -> bool:
 
 ## (Tests) Sounds are muffled right now.
 func _muffled() -> bool:
-	return _muffle_idx >= 0 and _muffle_idx < AudioServer.get_bus_effect_count(0) and AudioServer.is_bus_effect_enabled(0, _muffle_idx)
+	var i := _muffle_index()
+	return i >= 0 and AudioServer.is_bus_effect_enabled(0, i)

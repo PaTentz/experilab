@@ -72,6 +72,13 @@ func _zone_checks() -> void:
 	_check("zones: a checkpoint is where you come back; falling past the fall line puts you there; a newer one takes over (facing its way)",
 		took and line_set and back and cp2.taken_by.has(player) and not cp.taken_by.has(player) and facing.distance_to(Vector3.BACK) < 0.01,
 		[took, line_set, back, facing])
+	# Lab > Checkpoints off while one is yours: you come back at the level's start again.
+	var lab_z = root.get_node("Lab")
+	lab_z.set_value("Checkpoints", "enabled", false)
+	var to_start: bool = player._spawn.origin.is_equal_approx(lvl.global_transform * lvl.spawn) and not cp2.taken_by.has(player)
+	lab_z.set_value("Checkpoints", "enabled", null)
+	_check("zones: switching checkpoints off (Lab) while one is yours puts your comeback back at the level's start",
+		to_start, [player._spawn.origin, lvl.global_transform * lvl.spawn])
 
 	# An enemy below the fall line is gone.
 	var dummy = load("res://scenes/enemies/target.tscn").instantiate()

@@ -12,7 +12,12 @@ const MOOD := "sky_zone"
 static var _stack: Array[SkyZone] = []
 static var _shown: Array[String] = []   ## sky moods this started that are still showing
 
-@export var enabled := true   ## sky zones change the sky (off: the place's sky everywhere)
+@export var enabled := true:   ## sky zones change the sky (off: the place's sky everywhere)
+	set(v):
+		enabled = v
+		if not v and _stack.has(self):   # (switched off while you're in it: back to the place's at once)
+			_stack.erase(self)
+			_apply()
 
 @export_group("Placed")
 ## The sky in it: a sky look file (resources/skies/).

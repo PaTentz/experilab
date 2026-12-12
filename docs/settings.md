@@ -10,13 +10,13 @@ setting on top of its own value:
 
 | how | what the game gets | example |
 |---|---|---|
-| SCALE | Lab value x setting | mouse sensitivity, stick sensitivity, music |
+| SCALE | Lab value x setting | mouse sensitivity, stick sensitivity, music, volume (Sound > master_volume) |
 | ADD | Lab value + (setting - neutral) | field of view (neutral 95) |
 | FLIP | the Lab's on/off, turned over when the setting is on | invert up / down, fullscreen |
 | BOTH | on only when the Lab's and the setting are both on | crosshair ring, attack warnings |
 | EITHER | on when either is on | always show the HUD |
 | PICK | the Lab's, until the player picks; then theirs | sky detail, controller layout, sound |
-| NONE | no knob: a hook in Settings.HOOKS does it | volume (the game's master volume) |
+| NONE | no knob: a hook in Settings.HOOKS does it | (none use it now) |
 
 So:
 - The game reads its knobs as always; no code anywhere asks Settings.
@@ -33,3 +33,10 @@ setting on its own: its row, its help text, its twins, its value on the knobs, a
 
 Saved per player in user://settings.cfg, under each setting's id. Only what they picked is
 saved; the rest follows the game's defaults.
+
+More in a SettingDef:
+- **choice_values**: a choice's own number for its knob, one per choice (frame limit: 30, 60,
+  ... 0 = no limit). A choice the Lab decides shows the Lab's number as its choice.
+- **on_in_builds**: a switch that's on in exported builds and off in the editor (fullscreen).
+- **reset_keeps**: Defaults leaves this one alone (sound on/off is yours).
+- The controller layout row also shows the controller picture under it (pause_menu.gd).

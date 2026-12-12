@@ -139,7 +139,7 @@ func fire(event: String, again := false) -> void:
 	if _events != null and _events.has_animation(event):
 		_events.play(event)
 	event_fired.emit(event)
-	LevelEvents.fire(get_tree(), event)   # (movers and hazards in the arena set to this event)
+	LevelEvents.fire(get_tree(), event, self)   # (movers and hazards in the arena set to this event; not the rest of the level)
 
 
 ## Has this event happened?
@@ -238,8 +238,8 @@ func _on_fighter_died() -> void:
 		r["tries"] = int(r["tries"]) + 1
 		r["best"] = 1.0
 		r["won"] = true
-		if float(r["best_time"]) < 0.0 or time < float(r["best_time"]):
-			r["best_time"] = time
+		if Lab.tweaked().is_empty() and (float(r["best_time"]) < 0.0 or time < float(r["best_time"])):
+			r["best_time"] = time   # (a fight the Lab changed can't set a best time, like the old bosses)
 		_save_records()
 	won_fight.emit()
 

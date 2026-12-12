@@ -7,7 +7,7 @@ extends Resource
 ## the knob as always, the Lab keeps its own number (your setting never ends up in the Lab's
 ## tuning), and every setting has its Lab twin by being built on one.
 ## A new setting = a file here + a line in SettingDefs.LIST. No code, unless it does something
-## no Lab knob does (the overall volume, the window): then Settings.HOOKS has a line for it.
+## no Lab knob does: then Settings.HOOKS has a line for it (none now).
 
 enum Kind { SLIDER, SWITCH, CHOICE }
 ## How it works on its knobs:

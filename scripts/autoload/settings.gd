@@ -10,8 +10,9 @@ extends Node
 
 const PATH := "user://settings.cfg"
 
-## What a setting does beyond its Lab knobs (the few that work on no knob): id -> method name.
-const HOOKS := {"volume": "_apply_volume"}
+## What a setting does beyond its Lab knobs (for one that can't work on a knob): id -> method
+## name. None now: the overall volume is Sound > master_volume.
+const HOOKS := {}
 
 var values := {}
 var _save_file := true
@@ -100,10 +101,6 @@ func _push(d: SettingDef) -> void:
 		Lab.reapply(p[0], p[1])
 	if HOOKS.has(d.id):
 		call(HOOKS[d.id])
-
-
-func _apply_volume() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(values["volume"]), 0.0001)))
 
 
 ## Save only what the player picked (one key at a time): anything they never touched keeps

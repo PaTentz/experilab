@@ -1,3 +1,4 @@
+@tool
 class_name Surface
 extends Resource
 ## What a level piece is made of: one file per kind (res://resources/surfaces/). Every piece
@@ -45,7 +46,7 @@ const RULES: Array[StringName] = [&"hook", &"wall_run"]
 		_look = null
 		emit_changed()
 
-## Lab > Game > surface_rules: off = every surface allows everything (to compare).
+## Lab > Lab > surface_rules: off = every surface allows everything (to compare).
 static var rules_on := true
 
 var _look: Material   # the material with its rule marks (made when first asked)

@@ -8,7 +8,11 @@ extends LevelZone
 
 const GROUP := "checkpoints"
 
-@export var enabled := true   ## checkpoints work (off: you always come back at the level's start)
+@export var enabled := true:   ## checkpoints work (off: you always come back at the level's start)
+	set(v):
+		enabled = v
+		if not v and is_inside_tree() and not Engine.is_editor_hint():
+			_back_to_start()
 
 var taken_by: Array[Player] = []   ## whose it is now (tests)
 var _ring_mat: StandardMaterial3D
@@ -43,6 +47,18 @@ func _on_enter(p: Player) -> void:
 func _lose(p: Player) -> void:
 	taken_by.erase(p)
 	_show()
+
+
+# Switched off: whoever had it comes back at the level's start again.
+func _back_to_start() -> void:
+	var g: Node = get_parent()
+	while g != null and not (g is Greybox):
+		g = g.get_parent()
+	for p: Player in taken_by.duplicate():
+		if g != null and is_instance_valid(p):
+			var lvl := g as Greybox
+			p.set_respawn(Transform3D(Basis(Vector3.UP, lvl.spawn_yaw), lvl.global_transform * lvl.spawn))
+		_lose(p)
 
 
 ## Where you come back: on its origin, facing its -Z (level, no tilt).

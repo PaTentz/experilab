@@ -30,7 +30,8 @@ signal player_burned   ## a hurting liquid just hurt you
 	set(v):
 		kind = v
 		_preview()
-## Its area, as x/z rectangles from its position (an L-shaped pool = two rectangles).
+## Its area, as x/z rectangles from its position (an L-shaped pool = two rectangles). Turn
+## the node round the vertical to turn it all (only that: no tilting, no scale).
 @export var rects: Array[Rect2] = [Rect2(-4, -4, 8, 8)]:
 	set(v):
 		rects = v
@@ -158,11 +159,13 @@ static func unaffected(n: Node, k: LiquidKind) -> bool:
 	return false
 
 
-## Is this point over its area (x/z only)?
+## Is this point over its area (x/z only; turned round the vertical with the node, like its
+## surfaces).
 func contains(p: Vector3) -> bool:
-	var o := global_position if is_inside_tree() else position
+	var xf := global_transform if is_inside_tree() else transform
+	var q := Basis(Vector3.UP, xf.basis.get_euler().y).inverse() * (p - xf.origin)
 	for r in rects:
-		if r.has_point(Vector2(p.x - o.x, p.z - o.z)):
+		if r.has_point(Vector2(q.x, q.z)):
 			return true
 	return false
 
@@ -263,6 +266,7 @@ func _hurt(n: Node) -> void:
 		player_burned.emit()
 	else:
 		var hit := HitInfo.from_source(dmg, Vector3.ZERO, what)
+		hit.kind = &"hazard"   # (not you hitting it: Fighter.receive_hit)
 		hit.at = at
 		if n.has_method("receive_hit"):
 			n.call("receive_hit", hit)

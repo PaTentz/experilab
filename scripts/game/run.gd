@@ -413,7 +413,8 @@ func _fighters_on(on: bool) -> void:
 func _on_kit_won() -> void:
 	if state != State.FIGHT:
 		return
-	Progress.mark_beaten(boss_label())
+	if not (fight != null and is_instance_valid(fight) and fight.practicing()):   # (a practice win doesn't count)
+		Progress.mark_beaten(boss_label())
 	Progress.note_fight(boss_label(), true)
 	_end(State.WON)
 
