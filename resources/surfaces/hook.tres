@@ -6,3 +6,4 @@
 [resource]
 script = ExtResource("1")
 material = ExtResource("2")
+hook_post = true

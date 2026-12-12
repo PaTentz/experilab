@@ -20,3 +20,5 @@ reload_sounds = PackedStringArray("bolt_open", "round_in", "round_in", "round_in
 reload_cues = PackedFloat32Array(0.08, 0.32, 0.47, 0.62, 0.86)
 hit_tags = PackedStringArray("bullet", "precise")
 posture_mult = 1.5
+full_name = "sniper"
+codex = "[b]Sniper[/b] ({key}): bolt action. Hold RMB to scope in, then fire: once you're in, the shot goes where the dot is, standing, running or in the air. From the hip: wild on the move; stand still a moment and it tightens, crouched and still tighter (good up close, never as good as the scope). Past 150 m the bullet drops: the three small ticks under the dot, top to bottom, are where to hold for 200, 250 and 300 m. A head hit takes out a player in one shot. After each shot you work the bolt (the arc round the dot), which drops you out of the scope; keep holding RMB and you go back in."

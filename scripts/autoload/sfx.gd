@@ -466,11 +466,21 @@ func _bind() -> void:
 	var gun := player.gun
 	if gun != null:
 		gun.fired.connect(func() -> void: _on_fired(gun))
-		# rail: a hum that climbs with the charge, a ping when full
+		# Charging (its WeaponDef's charge sounds): a hum that climbs with the charge, a ping when full.
+		var hum := [""]   # (the one playing, to stop it: the weapon may change mid-charge)
 		gun.charge_started.connect(func() -> void:
-			play("rail_charge", null, 1.0, 0.8 / maxf(gun.stats.charge_time, 0.05)))
-		gun.charge_full.connect(func() -> void: play("rail_ready"))
-		gun.charge_ended.connect(func() -> void: stop("rail_charge"))
+			var d := gun.def()
+			hum[0] = d.charge_sound if d != null else ""
+			if hum[0] != "":
+				play(hum[0], null, 1.0, 0.8 / maxf(gun.stats.charge_time, 0.05)))
+		gun.charge_full.connect(func() -> void:
+			var d := gun.def()
+			if d != null and d.charge_full_sound != "":
+				play(d.charge_full_sound))
+		gun.charge_ended.connect(func() -> void:
+			if hum[0] != "":
+				stop(hum[0])
+			hum[0] = "")
 		gun.hit_confirmed.connect(_on_hit)
 		# A gun with its own reload sounds plays them step by step (reload_cue); the rest click and beep.
 		gun.reload_started.connect(func() -> void:

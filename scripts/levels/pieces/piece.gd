@@ -64,7 +64,10 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_redraw()
 		return
-	if holder() == null:   # (in a Greybox level or a Mover, that takes the parts: Greybox._take_pieces, LevelMover.take_pieces)
+	var h := holder()
+	# (in a Greybox level or a Mover, that takes the parts as they start: Greybox._take_pieces,
+	# LevelMover.take_pieces; added after they started, nothing takes it: it builds its own)
+	if h == null or h.is_node_ready():
 		_build_own()
 
 

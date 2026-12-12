@@ -38,6 +38,10 @@ enum Kind { GUN, BLADE }
 ## sniper's bolt). Empty: the plain reload click and the "reloaded" beeps.
 @export var reload_sounds := PackedStringArray()
 @export var reload_cues := PackedFloat32Array()   ## how far through the reload each of reload_sounds plays (0..1, in order)
+## A charging weapon (charge_time above 0), heard: the hum while you hold (it climbs to full in
+## the charge time) and the ping when it's full. Empty: silent.
+@export var charge_sound := "rail_charge"
+@export var charge_full_sound := "rail_ready"
 ## What it feels like to be hit by it (the consultant answers each differently).
 @export var hit_word := "bullet"
 
@@ -50,6 +54,14 @@ enum Kind { GUN, BLADE }
 ## How hard its hits push an enemy's posture (the bar that breaks it), per point of damage: 1 =
 ## as much as the damage. More = it staggers enemies sooner; less = it only wears down health.
 @export var posture_mult := 1.0
+
+@export_group("Codex")
+## Its full name in the codex and the key list ("assault rifle"; empty: its title).
+@export var full_name := ""
+## What the codex says about it (pause menu > Codex > Your moves): a gun's line goes on the
+## Guns page, a blade gets a page of its own. BBCode; {key} = its number key, and {do} {tell}
+## {bad} ... {end} colour words like the rest of the codex. Empty: not in the codex.
+@export_multiline var codex := ""
 
 
 func is_blade() -> bool:

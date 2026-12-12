@@ -71,6 +71,11 @@ const PLACED_GROUP := "Placed"
 		pathfinding = v
 		NavPathScript.enabled = v
 
+@export_range(0.0, 3.0, 0.05) var enemy_damage := 1.0:   ## how hard the new enemies and bosses (the fight kit) hit you, all at once: 2 = twice as hard, 0.5 = half (each hit's own number stays in its file)
+	set(v):
+		enemy_damage = v
+		Fighter.damage_scale = v
+
 @export var surface_rules := true:   ## surfaces keep their rules (no hook, no wall-run: docs/level_pieces.md); off = you can hook and wall-run on every surface, to compare (their marks stay)
 	set(v):
 		surface_rules = v
@@ -299,12 +304,14 @@ func _bind_scene() -> void:
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:
+		var loadout := false
 		for i in Weapons.count():   # every gun: its own stats section (its WeaponDef says where), then the loadout
 			var d := Weapons.def(i)
 			if not d.is_blade() and gun.stats_of(i) != null:
 				_add_section(d.lab_section, [gun.stats_of(i)], d.lab_tab, true)
-				if i == 0:
+				if not loadout:   # (after the first gun, whichever slot it's in)
 					_add_section("Loadout", [gun])
+					loadout = true
 		_add_section("Gun motion", [gun.view])
 	for d in Weapons.LIST:   # a blade: the Sword's knobs, where its WeaponDef says
 		if d.is_blade():
@@ -423,6 +430,15 @@ func _kit_sections() -> void:
 			if not pieces.has(n.name):
 				pieces[n.name] = []
 			pieces[n.name].append(n)
+	# Kit enemies outside any arena (placed in a level, sent by the console): their tabs too.
+	for f: Node in get_tree().get_nodes_in_group("fighters"):
+		var fi := f as Fighter
+		if fi == null or fi.def == null or fi.is_queued_for_deletion() or fi.health == null or fi.health.is_dead:
+			continue
+		if not by_def.has(fi.def):
+			by_def[fi.def] = []
+		if not (by_def[fi.def] as Array).has(fi):
+			by_def[fi.def].append(fi)
 	for def: FighterDef in by_def:
 		var fs: Array = by_def[def]
 		var t: String = def.title
@@ -466,6 +482,18 @@ func _kit_add(section: String, objects: Array, tab: String) -> void:
 	_add_section(section, objects, tab, true)
 	if _sections.has(section) and not _kit_names.has(section):
 		_kit_names.append(section)
+
+
+## A kit enemy came or went outside a fight (Fighter): its tabs are rebuilt once this frame.
+func fighters_changed() -> void:
+	if not _fighters_pending:
+		_fighters_pending = true
+		(func() -> void:
+			_fighters_pending = false
+			bind_fight()).call_deferred()
+
+
+var _fighters_pending := false
 
 
 ## A kit fight was built (or built again by a retry) after the scene was bound: its parts get
@@ -1471,7 +1499,10 @@ func ab_stop() -> void:
 const FIGHT_SECTIONS := ["Player", "Loadout", "Melee", "Grapple", "Boss"]
 
 func tweaked() -> Array:
-	return (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
+	var out := (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
+	if (_overrides.get("Lab", {}) as Dictionary).has("enemy_damage"):   # (the one fight knob among the Lab's own)
+		out.append("Lab")
+	return out
 
 
 func _tuning_only(ov: Dictionary) -> Dictionary:

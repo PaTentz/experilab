@@ -53,6 +53,9 @@ To give one kind of piece a rule, make a new surface file (e.g. steel_no_hook.tr
 material, no_hook on) and use it on those pieces; changing steel.tres itself changes every
 steel piece in the game. Nothing in the game has a rule on yet.
 
+A surface's `hook_post` (on in hook.tres): a box made of it, 1.9 m tall or more, is a hook post;
+its top goes in the level's hook points (the tests and the debug view find posts by this).
+
 How it works: every solid shape a piece becomes (merged into a level, on a mover, or its own
 body) remembers its surface, so whatever a move touches can ask it (Surface.of / allows_hit).
 A new rule = a "no_<move>" switch and its "no_<move>_look" in scripts/levels/pieces/surface.gd,

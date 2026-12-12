@@ -43,6 +43,7 @@ func _ready() -> void:
 	_take_placed()
 	_build()
 	_take_pieces()   # (any its code added)
+	_take_start()
 	if wants_nav:
 		_bake_nav()
 
@@ -124,11 +125,17 @@ func _take_pieces() -> void:
 				Surface.tag(solid(part["shape"], xf), part.get("surface"))   # (its rules: Surface.of)
 			if part["mesh"] != null:
 				look(part["mesh"], xf, part["mat"])
-		if p is BoxPiece and p.surface != null and p.surface.resource_path.get_file() == "hook.tres" and (p as BoxPiece).size.y >= 1.9:
+		if p is BoxPiece and p.surface != null and p.surface.hook_post and (p as BoxPiece).size.y >= 1.9:
 			hook_points.append(rel * Vector3(0, (p as BoxPiece).size.y, 0))   # a hook post or cube: its top
 		pieces_taken += 1
 		taken.append(p)
 	for p in taken:   # (gone now: taken once; a piece inside another goes with it)
+		var keep_in: Node = p.get_parent()   # (anything else placed under it stays, where it was: a light, a zone...)
+		while keep_in is Piece and taken.has(keep_in):
+			keep_in = keep_in.get_parent()
+		for c: Node in p.get_children():
+			if not c is Piece and keep_in != null and c.owner != null:
+				c.reparent(keep_in, true)
 		if p.get_parent() != null:
 			p.get_parent().remove_child(p)
 		p.queue_free()
@@ -142,6 +149,15 @@ func _take_placed() -> void:
 	for j: NavigationLink3D in find_children("*", "NavigationLink3D", true, false):
 		if not jump_links.has(j):
 			jump_links.append(j)
+
+
+## A PlayerStart placed in the scene: where you appear, facing its way (over the code's numbers).
+func _take_start() -> void:
+	for s: PlayerStart in find_children("*", "PlayerStart", true, false):
+		var rel := global_transform.affine_inverse() * s.global_transform
+		spawn = rel.origin
+		spawn_yaw = rel.basis.get_euler().y
+		return
 
 
 var pieces_taken := 0   ## how many placed pieces this level took in (tests)

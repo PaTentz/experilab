@@ -23,6 +23,7 @@ func _kit_checks(player) -> void:
 	await _kit_heal_checks(player)
 	await _kit_phase_checks(player)
 	await _kit_weapon_ttk(player)
+	await _kit_fixes_1212(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -1438,3 +1439,67 @@ func _kit_mode_checks() -> void:
 			tripped and has_back and near and on_floor and home, [tripped, has_back, near, on_floor, home])
 	lab.set_value("Lab", "play_mode", mode_was)
 	await _frames(20)
+
+
+# The review's fixes (2026-12-12): a thrown explosive warns enemies' reflexes (LOB while it
+# flies over them, BLAST in its last moments); size grows the capsule hits land on; one Lab
+# knob for every kit enemy's damage (a fight change); a kit enemy outside a fight gets its Lab
+# tabs; the codex's weapon text comes from the weapon files.
+func _kit_fixes_1212(player) -> void:
+	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
+	var lab = root.get_node("Lab")
+	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	root.add_child(tg)
+	tg.global_position = Vector3(30, 0, -30)
+	_put(player, Vector3(30, 1, -10))
+	var belt = player.items.get_item(&"explosive")
+	var gr = _new_grenade(belt, tg.global_position + Vector3(0, 2.5, 0), Vector3.ZERO)
+	gr.fuse = 1.0
+	await _frames(3)
+	var lob: int = reader.read(tg)
+	await _frames(30)
+	var blast: int = reader.read(tg)
+	gr.free()
+	tg.free()
+	var warn_ok: bool = lob & reader.LOB != 0 and lob & reader.BLAST == 0 and blast & reader.BLAST != 0
+	# Size: the capsule your hits land on grows with it.
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	f.brain_on = false
+	root.add_child(f)
+	f.global_position = Vector3(40, 0, -40)
+	await _frames(3)
+	var cap1: Array = f.get_hit_capsule()
+	f.size = 2.0
+	var cap2: Array = f.get_hit_capsule()
+	var size_ok: bool = absf(float(cap2[2]) - float(cap1[2]) * 2.0) < 0.01 \
+		and absf((cap2[1] - cap2[0]).length() - (cap1[1] - cap1[0]).length() * 2.0) < 0.05
+	# Its Lab tabs (it isn't in a fight).
+	var ftitle: String = f.def.title
+	var tabs_ok: bool = lab._sections.has(ftitle)
+	f.queue_free()
+	await _frames(3)
+	tabs_ok = tabs_ok and not lab._sections.has(ftitle)   # (gone with it)
+	# Every kit enemy's damage, at once.
+	lab.set_value("Lab", "enemy_damage", 2.0)
+	var dmg_on: bool = is_equal_approx(load("res://scripts/kit/fighter.gd").damage_scale, 2.0) and lab.tweaked().has("Lab")
+	lab.set_value("Lab", "enemy_damage", null)
+	var dmg_off: bool = is_equal_approx(load("res://scripts/kit/fighter.gd").damage_scale, 1.0) and not lab.tweaked().has("Lab")
+	_check("kit: an explosive warns enemies (LOB flying over, BLAST about to go off); size grows the hit capsule; a loose kit enemy gets Lab tabs; Lab enemy_damage scales every kit hit (a fight change)",
+		warn_ok and size_ok and tabs_ok and dmg_on and dmg_off, [lob, blast, cap1[2], cap2[2], tabs_ok, dmg_on, dmg_off])
+	# The codex reads the weapon files: the Guns page has each carried gun's line with its key,
+	# the sword its own page, the key list what you carry.
+	var CD = load("res://scripts/ui/codex_data.gd")
+	var guns := ""
+	var sword := ""
+	for e: Dictionary in CD.entries():
+		if e["title"] == "Guns":
+			guns = e["body"]
+		elif e["title"] == "Sword":
+			sword = e["body"]
+	var keys := ""
+	for e: Dictionary in CD.entries():
+		if e["title"] == "Controls":
+			keys = e["body"]
+	_check("codex: weapon text comes from each weapon's file (key numbers filled in); only weapons you carry",
+		guns.contains("Assault rifle[/b] (2)") and guns.contains("Sniper[/b] (4)") and not guns.contains("Rail[/b]") \
+		and sword.begins_with("Key 1 ") and keys.contains("sword / assault rifle / shotgun / sniper"), [guns.left(80), sword.left(20)])

@@ -630,6 +630,7 @@ func _fell_out() -> void:
 	if not fall_kills or health <= 0.0:
 		respawn()
 		return
+	last_hurt_source = "a fall"   # (what got you: the fight's "killed by")
 	health = 0.0
 	velocity = Vector3.ZERO
 	hurt.emit(0.0)

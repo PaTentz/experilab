@@ -18,6 +18,9 @@ const RULES: Array[StringName] = [&"hook", &"wall_run"]
 		material = v
 		_look = null
 		emit_changed()
+## A tall box made of it (1.9 m or more) is a hook post: its top goes in the level's hook
+## points (the tests and the debug view find the posts by this).
+@export var hook_post := false
 
 @export_group("Rules")
 ## The grappling hook can't catch it (the hook aims past it, and a throw at it misses).

@@ -103,7 +103,7 @@ static func entries() -> Array[Dictionary]:
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
 		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "use the selected consumable (the heal flask, Souls rules)") + _row("Z", "cycle consumables") + _row("G", "throw an explosive (goes off on touch; blast-jump off it)") + _row("T", "cycle throwables")
 		+ _row("Tab", "the scoreboard (online)") + _row("H", "hide / show the key hints") + _row("Esc", "pause (Q / E flip its tabs: game, loadout, settings)") + _row("Backspace", "restart the run")
-		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _row("1 / 2 / 3 / 4", "sword / assault rifle / shotgun / sniper (or the mouse wheel)") + _row("LMB / RMB (sword)", "slash combo / guard") + _row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
+		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("LMB / RMB (sword)", "slash combo / guard") + (_row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
@@ -121,12 +121,10 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
 	e.append(_page("Your moves", "Explosives",
 		"G (or Circle / B) throws an explosive where you look. It " + DO + "goes off on the first thing it touches" + END + " - a wall, the floor, an enemy, a boss - and hurts everything near it. Touch nothing for 2 s and it goes off anyway.\nYou carry " + DO + "2" + END + "; each comes back on its own (the orange pips beside the dash pips).\n[b]Blast-jump[/b]: your own blast doesn't hurt you, it " + DO + "throws you" + END + ". Throw it at your feet, or at a wall beside you, and you launch.\n[b]Combos[/b]: " + DO + "shoot it" + END + " in the air - it goes off there, bigger. " + DO + "Punch or slash it" + END + " - it flies where you look, faster and harder. The blast also wipes enemy shots inside it."))
-	e.append(_page("Your moves", "Sword",
-		"Key 1 (or the wheel). [b]Combo[/b]: LMB slashes right, back across, then a big " + DO + "OVERHEAD FINISHER" + END + " - keep clicking to carry the combo on. Aim at something close and the slash carries you the last metres to it (corner brackets show what it would lunge at).\n[b]Speed is damage[/b]: standing still a slash does x0.6; running x1; a dash x2 (the blade glows orange); faster still - a rope swing, a dash off the rope, a slam dive - climbs to " + DO + "x3" + END + " at about 40 m/s (gold, heavier hits). The number bottom right shows it. Dash, THEN slash: your top speed counts for a moment. Speed counts once: moves that are speed (dash cut, sweep, plunge) get just the speed bonus, and no cut does more than x4.\n[b]Guard[/b] (hold RMB): shots in front bounce off, hits in front mostly don't get through. What it stops comes out of the [b]guard meter[/b] (the arc under the crosshair): run it dry and the guard " + TELL + "BREAKS" + END + " - the rest of that hit gets through and your blade is knocked aside for a moment. Lowered, the meter fills back. Raise it just as it lands for a " + DO + "PERFECT GUARD" + END + ": no damage, none off the meter (some back), the shot flies back hard, a little health back, and your next slash is a " + DO + "RIPOSTE" + END + " (x2). Grabs still get through.\n[b]Cuts[/b]: a slash also cuts shots out of the air, and the Duelist takes it like a punch (counters, spin breaks, finishers). The overhead finisher only cuts a strip down the middle: aim it.\n[b]Moves[/b]:
-  Slash " + DO + "while dashing" + END + " - a DASH CUT through everything along your path.
-  Slash " + DO + "while sliding" + END + " - a low SWEEP that reaches beside and a little behind you.
-  Slash " + DO + "in the air looking down" + END + " - PLUNGE blade-first, a heavy hit round where you land (on top of the slam).
-  Slash " + DO + "an enemy you hooked" + END + " - a GRAPPLE STRIKE (x1.5 on top of the rope's speed); still flying in, it strikes the moment you arrive."))
+	for slot in Weapons.ordered():   # a blade: a page of its own, from its WeaponDef
+		var bd := Weapons.def(slot)
+		if bd.is_blade() and bd.codex != "":
+			e.append(_page("Your moves", weapon_name(bd).capitalize(), weapon_text(bd, slot)))
 	e.append(_page("Your moves", "Grappling hook",
 		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank toward the hook, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
 [b]Aim help[/b]: just off a ledge, it still catches the ledge's top (a faint dot shows where it will catch). Pressed a moment early - nothing in reach yet, or still cooling down - it waits and throws as soon as it can. A hook that only just misses catches an edge it brushes on the way.
@@ -137,11 +135,12 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage; online, another player is staggered for a moment too; a regular enemy is staggered: whatever it was winding up is called off and it reels for a moment, stars round its head. Bosses keep their own rules: on PIQUE it is a big posture hit).
 [b]Floaters[/b] hold still when hooked: swing from them like a hook point in the sky (hold W to reel in and punch). They shake you off after a few seconds.
 [b]Friends[/b] (online): the hook catches them too. What it does depends on what they're doing. In the air: you " + DO + "CATCH" + END + " them (they fly to you). Standing while you stand: you " + DO + "YANK" + END + " them off their feet to you. Down in a fight: you drag them to you. Standing while you're in the air: they're your anchor (swing or zip to them). Running fast: they " + DO + "TOW" + END + " you. Dash while one hangs on your rope to " + DO + "FLING" + END + " them where you look. On a friend's rope, jump or dash to break free."))
-	e.append(_page("Your moves", "Guns",
-		"[b]Assault rifle[/b] (2): steady, accurate, the all-rounder.
-[b]Shotgun[/b] (3): " + DO + "close range" + END + ": pellets landing within about 4.5 m hit x1.6, and a full point-blank blast freezes the frame for a beat. Aim down and fire = " + DO + "blast jump" + END + " (twice in the air). Firing in the air or on the rope kicks you backwards.
-[b]Sniper[/b] (4): bolt action. Hold RMB to scope in, then fire: once you're in, the shot goes where the dot is, standing, running or in the air. From the hip: wild on the move; stand still a moment and it tightens, crouched and still tighter (good up close, never as good as the scope). Past 150 m the bullet drops: the three small ticks under the dot, top to bottom, are where to hold for 200, 250 and 300 m. A head hit takes out a player in one shot. After each shot you work the bolt (the arc round the dot), which drops you out of the scope; keep holding RMB and you go back in.
-[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
+	var guns := ""   # every gun you carry, its WeaponDef's line
+	for slot in Weapons.ordered():
+		var gd := Weapons.def(slot)
+		if not gd.is_blade() and gd.codex != "" and carried(gd):
+			guns += weapon_text(gd, slot) + "\n"
+	e.append(_page("Your moves", "Guns", guns + "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
 	e.append(_page("Your moves", "Heals",
 		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
 	# ------------------------------------------------------------ rules
@@ -186,6 +185,36 @@ static func kit_boss(id: String, d: FighterDef) -> Dictionary:
 		if mv != null and mv.codex_tell != "":
 			attacks.append([mv.label if mv.label != "" else String(mv.id), mv.codex_tell, mv.codex_answer])
 	return _boss(id, d.subtitle, d.about, d.hurt, attacks, d.phase_text)
+
+
+## A weapon's codex text (its WeaponDef), its number key and the codex colours filled in.
+static func weapon_text(d: WeaponDef, slot: int) -> String:
+	return d.codex.format({"key": str(Weapons.key_of(slot)), "do": DO, "tell": TELL, "bad": BAD, "end": END})
+
+
+static func weapon_name(d: WeaponDef) -> String:
+	return d.full_name if d.full_name != "" else d.title
+
+
+## Whether you carry it as the game starts (its file: a gun's in_loadout; a blade always).
+static func carried(d: WeaponDef) -> bool:
+	return d.is_blade() or (d.stats != null and d.stats.in_loadout)
+
+
+static func _carried_id(id: StringName) -> bool:
+	var s := Weapons.slot_of(id)
+	return s >= 0 and carried(Weapons.def(s))
+
+
+## "1 / 2 / 3 / 4  sword / assault rifle / ...": the number keys of what you carry.
+static func _weapon_keys_row() -> String:
+	var keys: Array[String] = []
+	var names: Array[String] = []
+	for slot in Weapons.ordered():
+		if carried(Weapons.def(slot)):
+			keys.append(str(Weapons.key_of(slot)))
+			names.append(weapon_name(Weapons.def(slot)))
+	return _row(" / ".join(keys), " / ".join(names) + " (or the mouse wheel)")
 
 
 static func _page(cat: String, title: String, body: String) -> Dictionary:

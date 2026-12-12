@@ -42,3 +42,12 @@ top_radius = 0.12
 height = 3.2
 surface = ExtResource("2_khthp")
 drawn = false
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+light_color = Color(1, 0.82, 0.55, 1)
+light_energy = 1.2
+omni_range = 7.0
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0

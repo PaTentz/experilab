@@ -365,22 +365,23 @@ func _draw() -> void:
 			draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
 			if cone > 6.0:
 				draw_arc(c, cone, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
-			var g: Gun = player.gun
-			if g.charging:   # charge: a cyan arc fills clockwise from the top; full = a solid ring
-				var rr := maxf(cone, 6.0) + 6.0
-				var cyan := Color(0.3, 0.95, 1.0)
-				draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
-				draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
-			var bolt := g.bolt_progress()
-			if bolt >= 0.0:   # working the bolt: a thin arc fills clockwise; gone = ready to fire
-				var br := 9.0
-				draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
-				draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
 			var gap := maxf(2.0, cone) if style == 0 else 5.0
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
 				draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
+		# Charge and bolt, the same on every style (a charge gun with a cross or circle too).
+		var g: Gun = player.gun if player != null else null
+		if g != null and g.charging:   # charge: a cyan arc fills clockwise from the top; full = a solid ring
+			var rr := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
+			var cyan := Color(0.3, 0.95, 1.0)
+			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
+			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
+		var bolt := g.bolt_progress() if g != null else -1.0
+		if bolt >= 0.0:   # working the bolt: a thin arc fills clockwise; gone = ready to fire
+			var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0
+			draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
+			draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)

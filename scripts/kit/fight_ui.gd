@@ -374,6 +374,9 @@ func _draw_end(font: Font, a: FightArena) -> void:
 		if t >= a.retry_delay:
 			_text_c(font, Vector2(cx, y + 110.0), "Square / X  leave" if Pad.using_pad else "e  leave", 14, soft)
 		return
+	var dt: String = m.def.death_title if m != null and m.def != null else ""
+	if dt != "":   # (its own death line, from its FighterDef)
+		_text_c(font, Vector2(cx, y - 46.0), dt, 22, Color(0.95, 0.35, 0.35, 0.95 * k))
 	_text_c(font, Vector2(cx, y), "TRY %d" % int(r["tries"]), 34, white)
 	# How far you got: the main fighter's bar, emptied as far as you took it, its phase marks.
 	var w := minf(440.0, size.x * 0.6)

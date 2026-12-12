@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="Sign" type="Label3D"]
+pixel_size = 0.01
+double_sided = true
+modulate = Color(1, 1, 1, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "SIGN"
+font_size = 96
+outline_size = 18

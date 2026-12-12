@@ -153,6 +153,7 @@ func _surface_checks() -> void:
 		await physics_frame
 	_check("surfaces: a real run along a plain wall wall-runs; the same run along a no-wall-run wall doesn't",
 		ran[0] >= 30 and ran[1] == 0, ran)
+	await _parts_checks(no_hook, steel)
 	await _frames(2)
 	player.head.rotation.x = 0.0
 	_put(player, home)
@@ -168,3 +169,70 @@ func both_marks_check(no_hook, no_run, steel) -> void:
 	var m: Material = both.look()
 	var two: bool = m.next_pass != null and m.next_pass.next_pass != null
 	_check("surfaces: two rules on one surface: both marks drawn", two and no_hook.look() != no_run.look(), [two])
+
+
+# Pieces and parts: a no-hook piece on a mover keeps its rule; a path mover goes through its
+# corners; a placed player start is where you appear; a piece added after its level started
+# builds its own body; something placed under a piece stays when the piece is merged.
+func _parts_checks(no_hook, steel) -> void:
+	var BP = load("res://scripts/levels/pieces/box_piece.gd")
+	var at := SF_AT + Vector3(0, 40, 60)
+	var lvl = load("res://scripts/levels/greybox.gd").new()
+	lvl.position = at
+	var start = load("res://scenes/parts/player_start.tscn").instantiate()
+	start.position = Vector3(3, 0, 5)
+	start.rotation.y = PI / 2.0
+	lvl.add_child(start)
+	var host = BP.new()   # a piece with a lamp placed under it
+	host.size = Vector3(2, 1, 2)
+	host.surface = steel
+	lvl.add_child(host)
+	var lamp = load("res://scenes/parts/lamp.tscn").instantiate()
+	host.add_child(lamp)
+	lamp.position = Vector3(0, 3, 0)
+	lamp.owner = lvl   # (placed in the scene, like the editor does)
+	var mover = load("res://scripts/levels/hazards/level_mover.gd").new()
+	mover.kind = 3   # (Path)
+	mover.points.assign([Vector3.ZERO, Vector3(6, 0, 0), Vector3(6, 0, 6)])
+	mover.time = 6.0
+	mover.pause = 0.0
+	mover.smooth = false
+	mover.loop = 1   # (around)
+	mover.position = Vector3(-12, 0, 0)
+	var ride = BP.new()
+	ride.size = Vector3(2, 0.5, 2)
+	ride.surface = no_hook
+	mover.add_child(ride)
+	lvl.add_child(mover)
+	root.add_child(lvl)
+	await _frames(3)
+	var start_ok: bool = lvl.spawn.is_equal_approx(Vector3(3, 0, 5)) and absf(lvl.spawn_yaw - PI / 2.0) < 0.01
+	var lamp_ok: bool = is_instance_valid(lamp) and lamp.get_parent() == lvl and lamp.global_position.is_equal_approx(at + Vector3(0, 3, 0))
+	# The path: through each corner, in order.
+	var near := [99.0, 99.0, 99.0]
+	for i in 1201:
+		var o: Vector3 = mover.pose(i * 0.01).origin
+		for c in 3:
+			near[c] = minf(near[c], o.distance_to(mover.points[c]))
+	var path_ok: bool = near.max() < 0.05 and mover.pose(0.0).origin.distance_to(Vector3.ZERO) < 0.01
+	# The no-hook piece on the mover: a ray down onto it says the hook can't catch it.
+	mover.moving = false
+	var top: Vector3 = mover.global_position + Vector3(0, 0.25, 0)
+	var hit: Dictionary = lvl.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(top + Vector3.UP * 5.0, top + Vector3.DOWN, 1))
+	var SF = load(SF_SCRIPT)
+	var rule_ok: bool = not hit.is_empty() and hit["collider"] == mover and not SF.allows_hit(hit, &"hook")
+	# A piece added now (the level started long ago): its own body, solid.
+	var late = BP.new()
+	late.size = Vector3(2, 2, 2)
+	late.surface = steel
+	late.position = Vector3(12, 0, 0)
+	lvl.add_child(late)
+	await _frames(2)
+	var late_hit: Dictionary = lvl.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(12, 6, 0), at + Vector3(12, -1, 0), 1))
+	var late_ok: bool = not late_hit.is_empty() and absf((late_hit["position"] as Vector3).y - (at.y + 2.0)) < 0.05
+	_check("level parts: a placed player start is where you appear (facing its way); a lamp under a piece stays; a piece added later is solid",
+		start_ok and lamp_ok and late_ok, [lvl.spawn, lvl.spawn_yaw, lamp_ok, late_hit.get("position")])
+	_check("movers: a path mover goes through each corner in order; a no-hook piece on a mover keeps its rule",
+		path_ok and rule_ok, [near, hit.get("collider"), rule_ok])
+	lvl.queue_free()
+	await _frames(2)

@@ -45,6 +45,7 @@ var lost := false        ## you died this try
 var won := false         ## it's beaten
 var _end_t := 0.0        ## seconds since it was lost or won (game time: a pause doesn't count)
 var killed_by := ""      ## the move that last hit you ("lunge")
+var _struck_source := ""   # (the source of the last hit a fighter landed)
 var progress := 0.0      ## how much of its main fighter you took this try (0..1)
 var phase_reached := 1   ## the main fighter's phase when it ended
 var _player: Node3D
@@ -192,6 +193,7 @@ func _on_struck(hit: HitInfo) -> void:
 			f = n
 			break
 	killed_by = Fighter.move_label(f.move) if f != null and f.move != null else hit.source
+	_struck_source = hit.source
 
 
 ## A practice run (it skipped ahead): its tries and times don't go in the records.
@@ -203,6 +205,10 @@ func _on_player_died() -> void:
 	if lost or won:
 		return
 	lost = true
+	# Not its hit that finished you (lava, a saw, a fall): that's what killed you.
+	var p := Players.local()
+	if p != null and p.last_hurt_source != "" and p.last_hurt_source != _struck_source:
+		killed_by = p.last_hurt_source
 	_end_t = 0.0
 	var m := main_fighter()
 	if m != null:

@@ -18,3 +18,5 @@ sound_by_charge = true
 hit_word = "rail"
 hit_tags = PackedStringArray("beam", "precise")
 posture_mult = 1.5
+full_name = "rail"
+codex = "[b]Rail[/b] ({key}): hold LMB to charge, let go to fire: a full charge goes through targets."

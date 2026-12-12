@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/lamp_glow.tres" id="1_glow"]
+
+[sub_resource type="SphereMesh" id="bulb"]
+radius = 0.15
+height = 0.3
+radial_segments = 12
+rings = 6
+
+[node name="Lamp" type="OmniLight3D"]
+light_color = Color(1, 0.82, 0.55, 1)
+light_energy = 1.5
+omni_range = 8.0
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0
+
+[node name="Bulb" type="MeshInstance3D" parent="."]
+mesh = SubResource("bulb")
+surface_material_override/0 = ExtResource("1_glow")
+cast_shadow = 0

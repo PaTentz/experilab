@@ -10,8 +10,21 @@ written into the level's code. scenes/parts/ holds them.
 | Enemy spot | enemy_spot.tscn (EnemySpot) | `slot` (ground / roof / air: what fits there), `district` (whose enemy mix it sends: "plaza", "alley"... empty = plaza's). `kind` empty = enemies are sent here out of your sight now and then. `kind` set ("charger") = a set piece: that enemy waits here from the start and comes back after dying. `notice_range` (set pieces: how near you must be for it to notice you; a turret: how far it shoots; 0 = its own). |
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
 | The Consultant | consultant.tscn (Consultant) | Where he stands and faces. |
+| Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
+| Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |
+| Lamp | lamp.tscn (an OmniLight3D) | `light_color`, `light_energy`, `omni_range`. A glowing bulb with its light; shadows off (cheap), fades out far away. |
+
+Zones (jump pads, checkpoints, fall lines, music, sky, updrafts) are in docs/zones.md, hazards
+and movers in docs/hazards.md, liquids in docs/liquids.md, the pieces themselves in
+docs/level_pieces.md.
+
+Not a part yet: an NPC spot (it waits for the shared NPC base).
 
 **How they work**
+- **Under a piece:** a part (or a light, a zone) placed under a level piece stays where it is
+  in the game; the piece itself is merged into the level.
+- **Added in the game:** a piece added after its level started builds its own body (a level
+  only takes the pieces it starts with).
 - **Editor look:** each part has an "EditorOnly" child, a rough stand-in shape in the part's
   colour. You see it in the editor and it's gone in the game (scripts/levels/editor_only.gd),
   where the part builds its real look.

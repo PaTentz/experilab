@@ -37,6 +37,9 @@ signal died
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
+## Lab > Lab > enemy_damage: every kit enemy's and boss's hits times this (all of them at once).
+static var damage_scale := 1.0
+
 ## Seconds the body stays after it dies (then it's gone).
 @export var corpse_time := 1.0
 ## How big it is (1 = as built in its scene): its body, its hit shapes and the parts you hit all
@@ -138,6 +141,13 @@ func _ready() -> void:
 			_built[n] = [(n as Node3D).position, (n as Node3D).scale]
 	_apply_size()
 	_build_brain()
+	if arena == null:   # (outside a fight: its tabs in the Lab; a fight binds its own)
+		Lab.fighters_changed()
+
+
+func _exit_tree() -> void:
+	if arena == null and is_instance_valid(Lab):
+		Lab.fighters_changed()
 
 
 func _build_brain() -> void:
@@ -401,7 +411,7 @@ func _check_hit(shape: StringName) -> void:
 		var from := p.global_position - global_position
 		from.y = 0.0
 		from = from.normalized() if from.length() > 0.01 else -global_basis.z
-		var h := HitInfo.make(hd.damage, from, "%s %s" % [title.to_lower(), move_label(move)], hd.flags, hd.tags)
+		var h := HitInfo.make(hd.damage * damage_scale, from, "%s %s" % [title.to_lower(), move_label(move)], hd.flags, hd.tags)
 		h.at = hs.global_position
 		var hp_before: float = p.get("health")
 		struck.emit(h)
@@ -559,8 +569,9 @@ func get_hit_capsule() -> Array:
 		return [global_position + Vector3.UP * 0.6, global_position + Vector3.UP * 1.6, 0.6]
 	var c := _shape.global_position
 	var up := _shape.global_basis.y.normalized()
-	var half := maxf(cap.height * 0.5 - cap.radius, 0.0)
-	return [c - up * half, c + up * half, cap.radius]
+	var s := _shape.global_basis.get_scale().x   # (its size: Fighter.size grows the shape node)
+	var half := maxf(cap.height * 0.5 - cap.radius, 0.0) * s
+	return [c - up * half, c + up * half, cap.radius * s]
 
 
 func _die() -> void:

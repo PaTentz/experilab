@@ -60,6 +60,7 @@ func _physics_process(delta: float) -> void:
 	if age >= fuse:
 		explode(global_position)
 		return
+	_warn(left)
 	velocity.y -= gravity * delta
 	var from := global_position
 	var to := from + velocity * delta
@@ -92,6 +93,29 @@ func _physics_process(delta: float) -> void:
 		explode(hit["position"] + (hit["normal"] as Vector3) * 0.1)
 		return
 	global_position = to
+
+
+# Enemies' reflexes see it coming (ThreatReader): LOB while it flies (around where it is now),
+# BLAST in its last moments (as far as the blast reaches).
+var _warn_t := 0.0
+
+
+func _warn(left: float) -> void:
+	if ghost:
+		return
+	_warn_t -= get_physics_process_delta_time()
+	if _warn_t > 0.0:
+		return
+	_warn_t = 0.1
+	var reader := ThreatReader.find(get_tree())
+	if reader == null:
+		return
+	var reach := 5.0 * sqrt(power)
+	if owner_thrower != null and is_instance_valid(owner_thrower):
+		reach = owner_thrower.blast_radius * sqrt(power)
+	reader.announce(ThreatReader.LOB, global_position, 3.0, 0.25)
+	if left < 0.6:
+		reader.announce(ThreatReader.BLAST, global_position, reach, 0.25)
 
 
 ## Knocked away by a punch or slash: flies along `dir`, faster, a bit stronger, fresh fuse.
