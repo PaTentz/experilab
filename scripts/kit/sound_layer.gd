@@ -20,7 +20,7 @@ extends Resource
 @export var delay := 0.0
 ## Wobble: how fast (Hz) and how deep (0.02 = 2% of the pitch). 0 = none.
 @export var vibrato_hz := 0.0
-@export var vibrato_depth := 0.0
+@export var vibrato_depth := 0.0   ## (how deep the wobble is: more = a wavering, warbling sound)
 ## Noise only: how smooth (0 = harsh hiss, 0.9 = a deep rumble).
 @export_range(0.0, 0.98) var smooth := 0.0
 

@@ -37,6 +37,8 @@ func _physics_process(_delta: float) -> void:
 		p.kill_plane_y = y
 		if kills:
 			p.fall_kills = true
+	if Engine.get_physics_frames() % 6 != 0:   # (enemies below it: looked for 10 times a second, plenty for a fall)
+		return
 	for e: Node in Combat.enemies(get_tree()):
 		if e is Node3D and (e as Node3D).global_position.y < y - 2.0 and not e.is_queued_for_deletion():
 			var h := e.get_node_or_null("HealthComponent") as HealthComponent

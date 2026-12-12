@@ -51,6 +51,7 @@ static var damage_scale := 1.0
 
 ## This fighter's own settings (Inspector; the Lab leaves these alone).
 @export_group("Placed")
+## What it is: its health, moves, phases, look and name (a FighterDef file, shared by every copy).
 @export var def: FighterDef
 ## Off: it stands there and does nothing on its own (practice, tests, the 3-2-1). Moves can
 ## still be started by hand (force_move).
@@ -87,6 +88,7 @@ var _landed := {}             ## shape name -> true once it hit you this time it
 var _rest := 0.0
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
 var _opening := &""           ## a phase's opening move, waiting for it to be free
+var _music: AudioStream   ## the music of the phase it's in (null: its def's)
 var _flinch_left := 0.0
 var _leap := {}               ## a leap in the air: from, to, t, time, height
 var _on_spot: ArenaSpot       ## the spot it stands on (others leave it free)
@@ -116,8 +118,9 @@ func _ready() -> void:
 	if health == null:
 		health = HealthComponent.new()
 		health.name = "HealthComponent"
-		health.max_health = def.max_health
 		add_child(health)
+	health.max_health = def.max_health   # (its def's health, even with its own HealthComponent node)
+	health.health = def.max_health
 	health.died.connect(func(_crit: bool) -> void: _die())
 	_anim = get_node_or_null("Moves") as AnimationPlayer
 	if _anim != null:
@@ -184,8 +187,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group("player") as Node3D
-	for id: StringName in cooling.keys():
-		cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
+	if not cooling.is_empty():
+		for id: StringName in cooling.keys():
+			cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
+	if reflexes != null:
+		reflexes.advance(delta)
 	if posture != null:
 		posture.tick(delta)
 	if target != null and situation != &"idle":
@@ -234,9 +240,11 @@ func _fight_update(delta: float) -> void:
 			_reader = ThreatReader.find(get_tree())
 		var bits := _reader.read(self) if _reader != null else 0
 		var r := reflexes.tick(bits, d, delta, rng)
-		if r != null and not blocked.has(r.move) and force_move(r.move):
-			reflexed.emit(r.move)
-			return
+		if r != null:
+			if not blocked.has(r.move) and force_move(r.move):
+				reflexed.emit(r.move)
+				return
+			reflexes.give_back(r)   # (couldn't start: not counted against it)
 	_rest -= delta
 	if _rest <= 0.0:
 		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, blocked, habits.current() if answering else {}, _free_spots())
@@ -528,7 +536,10 @@ func _on_posture_back() -> void:
 func _check_phase() -> void:
 	while phase - 1 < def.phases.size():
 		var p := def.phases[phase - 1]
-		if p == null or health.health > p.at_health * health.max_health:
+		if p == null:   # (an empty slot in its list: skipped, the phases after it still come)
+			phase += 1
+			continue
+		if health.health > p.at_health * health.max_health:
 			return
 		enter_phase(p)
 
@@ -541,25 +552,42 @@ func enter_phase(p: PhaseDef) -> void:
 			_by_id[m.id] = m
 			if not moves.has(m):
 				moves.append(m)
-	for id: StringName in p.remove_moves:
+	for id: StringName in p.remove_moves:   # (gone for good: not picked, and not as a follow-up, a reflex or an opening either)
 		moves = moves.filter(func(m: MoveDef) -> bool: return m.id != id)
-	speed = p.speed
+		_by_id.erase(id)
+	speed = maxf(p.speed, 0.1)   # (0 would freeze it for good)
 	if p.title != "":
 		title = p.title
 	phase_at = Time.get_ticks_msec() / 1000.0
 	answering = answering or p.answers_habits
 	if p.music != null:
-		Music.fight(p.music)
+		_music = p.music
+		if situation != &"idle":   # (not yet noticed you: notice() starts it)
+			Music.fight(p.music)
 	for e: String in p.events:
 		phase_event.emit(e)
 	if p.opening_move != &"":
 		if situation == &"broken":
 			_opening = p.opening_move   # (after it gets back up)
+		elif not brain_on:   # (the 3-2-1, practice skipping ahead: it opens once the fight starts)
+			_opening = p.opening_move
 		else:
 			cancel_move()
 			if not force_move(p.opening_move):
 				_opening = p.opening_move
+				if situation == &"move":   # (cut off mid-move with nothing to start: back to fighting)
+					_go(&"fight")
 	phase_changed.emit(phase)
+
+
+## What a shot that went through it shouldn't hit again: its body and every part's box (a
+## piercing shot hits a fighter once).
+func shot_skips() -> Array[RID]:
+	var out: Array[RID] = [get_rid()]
+	for bp: BodyPart in parts:
+		if is_instance_valid(bp) and bp.box_rid().is_valid():
+			out.append(bp.box_rid())
+	return out
 
 
 ## [segment start, segment end, radius]: where your hits land (its Shape capsule).
@@ -586,7 +614,7 @@ func _die() -> void:
 		_shape.set_deferred("disabled", true)
 	for p in parts:
 		p.set_shootable(false)
-	if def.music != null:
+	if def.music != null or _music != null:
 		Music.fight_over()
 	if feel != null and feel.kill_moment:
 		Fx.finisher(Combat.center(self), self)
@@ -604,6 +632,8 @@ func _die() -> void:
 
 
 func _burst() -> void:
+	if not is_inside_tree():   # (a retry took its arena away first)
+		return
 	var body := get_node_or_null("Body") as Node3D
 	if body != null:
 		body.visible = false
@@ -667,8 +697,9 @@ func notice() -> void:
 	if situation != &"idle":
 		return
 	_go(&"fight")
-	if def.music != null:
-		Music.fight(def.music)
+	var track: AudioStream = _music if _music != null else def.music   # (practice: the phase it skipped to)
+	if track != null:
+		Music.fight(track)
 	noticed.emit()
 	if feel != null and feel.entrance_move != &"" and brain_on:
 		force_move(feel.entrance_move)
@@ -678,6 +709,8 @@ func notice() -> void:
 ## animation if it has one, else its Feel's flinch_time).
 func flinch() -> void:
 	cancel_move()
+	if feel != null:
+		feel.stop_twitch()
 	_flinch_left = feel.flinch_time if feel != null else 0.4
 	if _anim != null and _anim.has_animation(&"flinch"):
 		_anim.speed_scale = speed
@@ -700,9 +733,8 @@ func _free_spots() -> Dictionary:
 	var out := {}
 	if arena == null:
 		return out
-	for s in arena.find_children("*", "ArenaSpot", true, false):
-		var a := s as ArenaSpot
-		if a.active and (a.taken_by == null or a.taken_by == self or not is_instance_valid(a.taken_by)):
+	for a in arena.all_spots():
+		if a.active and (a.taken_by == null or not is_instance_valid(a.taken_by)):   # (the one it stands on isn't free: no leap in place, as FightArena.pick_spot)
 			out[a.kind] = true
 	return out
 
@@ -768,8 +800,9 @@ func skip_to_phase(n: int) -> int:
 	n = clampi(n, 1, def.phases.size() + 1)
 	while phase < n:
 		var p := def.phases[phase - 1]
-		if p == null:
-			break
+		if p == null:   # (an empty slot: skipped)
+			phase += 1
+			continue
 		health.health = minf(health.health, p.at_health * health.max_health)
 		enter_phase(p)
 	return phase

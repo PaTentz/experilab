@@ -204,9 +204,15 @@ func _update_kills() -> void:
 
 ## Under the run clock when there is one (both live in the top-left corner); the coins under them.
 func _place_kills() -> void:
-	var ru := get_node_or_null("../RunUI")
+	if _run_ui == null or not is_instance_valid(_run_ui):
+		_run_ui = get_node_or_null("../RunUI")
+	var ru := _run_ui
 	kills_label.position.y = 18.0 + (float(ru.get("corner_used")) if ru != null else 0.0)
 	coins_label.position.y = kills_label.position.y + (24.0 if kills_label.visible and kills_label.modulate.a > 0.0 else 0.0)   # (a faded-out kill counter leaves no gap)
+
+
+var _run_ui: Node   # (looked up once)
+var _speed_col := Color(0, 0, 0, 0)
 
 
 func _update_coins() -> void:
@@ -238,17 +244,24 @@ func _process(delta: float) -> void:
 	_parry = maxf(_parry - delta * 2.5, 0.0)
 	_dodge = maxf(_dodge - delta * 2.0, 0.0)
 	_perfect = maxf(_perfect - delta * 1.2, 0.0)
-	for m: Dictionary in _dmg_marks:
-		m["t"] = float(m["t"]) - delta
-	_dmg_marks = _dmg_marks.filter(func(m: Dictionary) -> bool: return float(m["t"]) > 0.0)
+	if not _dmg_marks.is_empty():
+		for m: Dictionary in _dmg_marks:
+			m["t"] = float(m["t"]) - delta
+		_dmg_marks = _dmg_marks.filter(func(m: Dictionary) -> bool: return float(m["t"]) > 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
 			_update_help()
 		speed_label.visible = show_speed
-		var spd := player.get_horizontal_speed()
-		speed_label.text = "%d" % int(spd)
-		var t := clampf((spd - player.run_speed) / 15.0, 0.0, 1.0)
-		speed_label.add_theme_color_override("font_color", Color.WHITE.lerp(Color(1.0, 0.45, 0.2), t))
+		if show_speed:   # (only when shown, and only what changed: setting these re-lays the label)
+			var spd := player.get_horizontal_speed()
+			var st := "%d" % int(spd)
+			if speed_label.text != st:
+				speed_label.text = st
+			var t := clampf((spd - player.run_speed) / 15.0, 0.0, 1.0)
+			var col := Color.WHITE.lerp(Color(1.0, 0.45, 0.2), snappedf(t, 0.05))
+			if col != _speed_col:
+				_speed_col = col
+				speed_label.add_theme_color_override("font_color", col)
 	_update_streaks(delta)
 	queue_redraw()
 

@@ -65,6 +65,8 @@ var _bg_reload: Array[float] = []  ## seconds left on each holstered gun's backg
 var _bg_total: Array[float] = []
 var _close_hits := 0           ## pellets that landed point-blank this shot
 var _hot_progress := -1.0      ## reload progress when a swap cancelled it (-1 = wasn't reloading)
+var _tried_of: Array[bool] = []   ## (per gun) its active-reload try used, when a swap cut its reload short
+var _jammed_of: Array[bool] = []  ## (per gun) its reload jammed, when a swap cut it short (the jam stays)
 var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
@@ -112,6 +114,8 @@ func _ready() -> void:
 		_ammo_of.append(s.magazine_size if s != null and not d.is_blade() else 0)
 		_cool_of.append(0.0)
 		_bg_reload.append(0.0)
+		_tried_of.append(false)
+		_jammed_of.append(false)
 		_bg_total.append(1.0)
 		if s != null and s != blade_stats and not s.loadout_changed.is_connected(_loadout_changed):
 			s.loadout_changed.connect(_loadout_changed)
@@ -126,6 +130,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- weapon swap
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey or event is InputEventMouseButton):   # (mouse moves: nothing to do, cheaply)
+		return
 	var owned := loadout()
 	if owned.size() < 2 or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -185,23 +191,39 @@ func _loadout_changed() -> void:
 	if not is_node_ready():
 		return
 	var owned := loadout()
+	if swapping and not owned.has(_swap_to):   # (mid-swap to it: the swap stops)
+		swapping = false
 	if not owned.is_empty() and not owned.has(weapon):
 		_set_weapon(owned[0])
+
+
+## Hands locked (countdown, down, staggered): a charge in progress is dropped, not fired
+## the moment they're back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED:
+		_cancel_charge()
 
 
 ## Start putting this gun away and raising the other one.
 func switch_to(w: int) -> void:
 	if not loadout().has(w):
 		return
-	_cancel_charge()
 	if w == (_swap_to if swapping else weapon):
 		return
+	_cancel_charge()
 	if reloading:   # cancel the reload: the magazine stays as it was
 		_hot_progress = reload_progress   # hot swap: the background reload picks up from here
+		_tried_of[weapon] = reload_tried   # (a jam or a used try stays with the gun)
+		_jammed_of[weapon] = reload_jammed
 		reloading = false
 		reload_progress = 0.0
-	if swapping and w == weapon:   # changed your mind half-way: just come back up
+	if swapping and w == weapon:   # changed your mind half-way: just come back up (its reload too)
 		swapping = false
+		if _hot_progress >= 0.0:
+			reloading = true
+			reload_progress = _hot_progress
+			reload_tried = _tried_of[w]
+			reload_jammed = _jammed_of[w]
 		_hot_progress = -1.0
 		return
 	swapping = true
@@ -262,9 +284,9 @@ func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
 		var left: float = _bg_reload[w] / _bg_total[w]
 		_bg_reload[w] = 0.0
 		reloading = true
-		reload_tried = false
-		reload_jammed = false
-		_reload_duration = maxf(stats.reload_time, 0.05)
+		reload_tried = _tried_of[w]   # (a jam from before the swap stays, slow; a used try stays used)
+		reload_jammed = _jammed_of[w]
+		_reload_duration = maxf(stats.reload_time, 0.05) * (stats.jam_slowdown if reload_jammed else 1.0)
 		reload_progress = 1.0 - left
 		reload_started.emit()
 
@@ -276,6 +298,8 @@ func _tick_hot_reloads(delta: float) -> void:
 			_bg_reload[i] -= delta
 			if _bg_reload[i] <= 0.0:
 				_bg_reload[i] = 0.0
+				_tried_of[i] = false
+				_jammed_of[i] = false
 				var s := stats_of(i)
 				if s != null:
 					_ammo_of[i] = s.magazine_size
@@ -430,6 +454,8 @@ func start_reload() -> void:
 	reload_jammed = false
 	_reload_duration = maxf(stats.reload_time, 0.05)
 	reload_started.emit()
+	_tried_of[weapon] = false
+	_jammed_of[weapon] = false
 	_cue_i = 0
 	_tick_cues()
 
@@ -493,9 +519,9 @@ func shoot() -> void:
 	_close_hits = 0
 	var pellets := maxi(stats.pellets, 1)
 	for p in pellets:
-		var off := Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
-		if pellets > 1:   # a round cone, evenly filled (a square one reads wrong on walls)
-			off = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
+		# A round cone, evenly filled, for every gun: every shot lands inside the crosshair's
+		# spread (a square one went 1.4x wider on the diagonals, and reads wrong on walls).
+		var off := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
 		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted, pierce)
 	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
 		_bolt_t = 0.0
@@ -601,7 +627,9 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			pierce -= 1
 			skip.append(hit["rid"])
 			if collider.has_method("also_skip"):   # (a body part: not its fighter again either)
-				skip.append(collider.call("also_skip"))
+				skip.append_array(collider.call("also_skip"))
+			elif collider.has_method("shot_skips"):   # (a fighter: not its parts either)
+				skip.append_array(collider.call("shot_skips"))
 			end_point = path[path.size() - 1]   # carries on until the next thing
 		if done:
 			break

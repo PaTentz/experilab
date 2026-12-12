@@ -108,13 +108,36 @@ func _push(d: SettingDef) -> void:
 func _write(id: String, keep: bool) -> void:
 	if not _save_file:
 		return
+	# (Written a moment later, all at once: a slider being dragged changes it many times a
+	# second, and Defaults changes them all.)
+	_pending[id] = keep
+	if not _flush_queued and is_inside_tree():
+		_flush_queued = true
+		get_tree().create_timer(0.3, true, false, true).timeout.connect(_flush)
+
+
+var _pending := {}         # setting id -> keep it (false: back to the default) not written yet
+var _flush_queued := false
+
+
+func _flush() -> void:
+	_flush_queued = false
+	if _pending.is_empty():
+		return
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
-	if keep:
-		cfg.set_value("settings", id, values[id])
-	elif cfg.has_section_key("settings", id):
-		cfg.erase_section_key("settings", id)
+	for id: String in _pending:
+		if _pending[id]:
+			cfg.set_value("settings", id, values[id])
+		elif cfg.has_section_key("settings", id):
+			cfg.erase_section_key("settings", id)
+	_pending.clear()
 	cfg.save(PATH)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:   # (quitting right after a change: still saved)
+		_flush()
 
 
 ## A setting's default (fullscreen: on in the exported game, off when run from the editor).

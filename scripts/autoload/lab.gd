@@ -341,7 +341,7 @@ func _bind_scene() -> void:
 			g.free()
 	_add_section("Reading you", [p.threat])
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
-	_add_section("Hazards", get_tree().get_nodes_in_group("hazards"))
+	_add_section("Hazards", get_tree().get_nodes_in_group(Hazard.GROUP))
 	_add_section("Liquids", get_tree().get_nodes_in_group("liquids"))
 	_add_section("Movers", get_tree().get_nodes_in_group("movers"))
 	_add_section("Jump pads", get_tree().get_nodes_in_group("jump_pads"))
@@ -439,9 +439,17 @@ func _kit_sections() -> void:
 			by_def[fi.def] = []
 		if not (by_def[fi.def] as Array).has(fi):
 			by_def[fi.def].append(fi)
+	var titles := {}   # (two different kinds with the same title: each gets its own tabs, by its file)
+	for def: FighterDef in by_def:
+		titles[def.title] = int(titles.get(def.title, 0)) + 1
+	var nth := 0
 	for def: FighterDef in by_def:
 		var fs: Array = by_def[def]
+		nth += 1
 		var t: String = def.title
+		if int(titles[t]) > 1:
+			var file := def.resource_path.get_file().get_basename()
+			t = "%s (%s)" % [t, file if file != "" else str(nth)]
 		_kit_add(t, fs, t)
 		_kit_add(t + ": stats", [def], t)
 		for kind: Array in [["feel", "feel"], ["posture", "posture"], ["reflexes", "reflexes"], ["movement", "_mover"]]:
@@ -503,7 +511,11 @@ func bind_fight() -> void:
 		return
 	for s: String in _kit_names:
 		_sections.erase(s)
-		_section_order.erase(s)
+		while _section_order.has(s):
+			_section_order.erase(s)
+	for id: int in _orig.keys():   # (the fighters and parts of a fight that's gone)
+		if not is_instance_id_valid(id):
+			_orig.erase(id)
 	_kit_sections()
 	for s: String in _kit_names:
 		_apply_section(s)
@@ -732,6 +744,10 @@ func _is_players(section: String) -> bool:
 	return o is WeaponStats or o == _player or (o is Node and _player.is_ancestor_of(o as Node))
 
 func reset_section(section: String) -> void:
+	if not _sections.has(section):   # (not in this scene: its knobs can't be set, so drop its changes directly)
+		if _overrides.erase(section):
+			_save_in = 0.3
+		return
 	for prop: String in (_overrides.get(section, {}) as Dictionary).keys():
 		set_value(section, prop, null)
 
@@ -811,7 +827,7 @@ func _poll_active_file() -> void:
 	if not data is Dictionary:
 		_flash_status("active.json has a JSON error - ignored")
 		return
-	_overrides = data
+	_overrides = _moved(data)   # (old knob names in it: renamed, as at startup)
 	if is_instance_valid(_player):
 		_apply_all()
 		_refresh_all_rows()
@@ -1325,7 +1341,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Fight UI": "HUD"}
+const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Talking": "Game", "Fight UI": "HUD"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 
@@ -1470,10 +1486,16 @@ func ab_swap() -> void:
 	else:
 		var other := "a" if ab_slot() == "b" else "b"
 		_ab[ab_slot()] = _tuning_only(_overrides)
-		var lab_part: Variant = _overrides.get("Lab")
+		var lab_part: Dictionary = (_overrides.get("Lab", {}) as Dictionary).duplicate()   # (the Lab's own settings stay; its tuning knobs come from the slot)
+		for k: String in LAB_TUNING:
+			lab_part.erase(k)
 		_overrides = (_ab[other] as Dictionary).duplicate(true)
-		if lab_part != null:
-			_overrides["Lab"] = lab_part
+		var lab_now: Dictionary = (_overrides.get("Lab", {}) as Dictionary).duplicate()
+		lab_now.merge(lab_part, true)
+		if lab_now.is_empty():
+			_overrides.erase("Lab")
+		else:
+			_overrides["Lab"] = lab_now
 		_ab["on"] = other
 		_apply_all()
 		_refresh_all_rows()
@@ -1505,9 +1527,20 @@ func tweaked() -> Array:
 	return out
 
 
+## The Lab's own knobs that change the game (A/B compares them like any tuning); the rest of
+## the Lab section (what you play, folding...) stays out of A/B.
+const LAB_TUNING := ["enemy_damage", "surface_rules", "pathfinding"]
+
 func _tuning_only(ov: Dictionary) -> Dictionary:
 	var out := ov.duplicate(true)
+	var lab: Dictionary = out.get("Lab", {})
 	out.erase("Lab")
+	var keep := {}
+	for k: String in LAB_TUNING:
+		if lab.has(k):
+			keep[k] = lab[k]
+	if not keep.is_empty():
+		out["Lab"] = keep
 	return out
 
 
@@ -1725,10 +1758,17 @@ func _refresh_all_rows() -> void:
 		_refresh_row(parts[0], parts[1])
 
 
+var _stats_t := 0.0
+
+
 func _update_stats() -> void:
 	_stats_label.visible = stats_wanted()
 	if not (_stats_label.visible or is_open):
 		return
+	_stats_t -= get_process_delta_time()   # (4 times a second is plenty to read: less text layout)
+	if _stats_t > 0.0:
+		return
+	_stats_t = 0.25
 	var text := "%d fps   %.1f ms   %d nodes   %d draws" % [
 		Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,

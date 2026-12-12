@@ -27,7 +27,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var player: Player
 
 @export_group("Sword")
-@export var enabled := true:            ## the sword is in your loadout as weapon 4 (off: no sword)
+@export var enabled := true:            ## the sword is in your loadout (its number key: Weapons.ORDER, 1 now) (off: no sword)
 	set(v):
 		enabled = v
 		_loadout_changed()
@@ -418,6 +418,7 @@ func _loadout_changed() -> void:
 	var g: Gun = player.gun
 	var mine := Weapons.slot_of(&"sword")
 	if sword_only and enabled:
+		g.swapping = false   # (a swap to a gun on its way: called off)
 		g._set_weapon(mine)
 	else:
 		g._loadout_changed()   # (turned off while in your hands: back to the first weapon you carry)

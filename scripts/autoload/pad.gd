@@ -39,7 +39,7 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 @export var aim_assist := true           ## with a controller only: your aim slows down over an enemy and follows it a little while you move
 @export_range(1.0, 15.0) var assist_cone := 6.0   ## how close (degrees) your crosshair must be to an enemy for aim assist to work
 @export_range(0.0, 0.9) var assist_slowdown := 0.4   ## how much turning slows over an enemy (0.4 = 40% slower, at dead centre)
-@export var assist_pull := 2.5           ## how strongly your aim follows an enemy while you move or look
+@export var assist_pull := 2.5           ## how strongly your aim follows an enemy while you move or look. More = it sticks to them (easier, can feel like it aims for you); less = you do the tracking
 @export var assist_range := 70.0   ## aim assist only works on enemies within this many metres
 ## (Each gun's own aim-assist strength is in its stats: its Lab section, "aim_assist".)
 @export var grapple_assist_mult := 2.0   ## with a controller, the hook finds things this much further from your crosshair (2 = twice as far)
@@ -52,7 +52,7 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 
 @export_group("Rumble")
 @export var rumble := true   ## the controller vibrates on shots, hits and other moments
-@export_range(0.0, 2.0) var rumble_strength := 1.0   ## how strong the vibration is
+@export_range(0.0, 2.0) var rumble_strength := 1.0   ## how strong the vibration is (more = every shot and hit felt harder in your hands; less = a light buzz)
 
 ## Pause menu Settings scale these.
 

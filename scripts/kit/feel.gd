@@ -53,6 +53,7 @@ var _flash_mat: StandardMaterial3D
 var _meshes: Array[MeshInstance3D] = []
 var _tween: Tween
 var _twitch: Tween
+var _body_rest := Vector3.ZERO   ## the body's rotation before the twitch
 var _glow_mat: StandardMaterial3D
 
 
@@ -101,11 +102,22 @@ func _do_twitch(from: Vector3) -> void:
 		return
 	var local := body.global_basis.inverse() * Vector3(from.x, 0.0, from.z).normalized()
 	var tilt := Vector3(-local.z, 0.0, local.x) * twitch   # (leans the way the hit pushes)
-	if _twitch != null:
+	if _twitch != null and _twitch.is_running():
 		_twitch.kill()
+	else:
+		_body_rest = body.rotation   # (how it's built or posed now: it leans from there and comes back to it)
 	_twitch = create_tween()
-	_twitch.tween_property(body, "rotation", tilt, 0.05)
-	_twitch.tween_property(body, "rotation", Vector3.ZERO, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_twitch.tween_property(body, "rotation", _body_rest + tilt, 0.05)
+	_twitch.tween_property(body, "rotation", _body_rest, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A flinch took over (its own reaction): the twitch stops, the body back as it was.
+func stop_twitch() -> void:
+	if _twitch != null and _twitch.is_running():
+		_twitch.kill()
+		var body := get_parent().get_node_or_null("Body") as Node3D
+		if body != null:
+			body.rotation = _body_rest
 
 
 func _clear_flash() -> void:

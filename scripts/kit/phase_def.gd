@@ -8,11 +8,11 @@ extends Resource
 @export_range(0.0, 1.0) var at_health := 0.5
 ## Moves it gets from now on (each needs its animation in the Moves player, like any move).
 @export var add_moves: Array[MoveDef] = []
-## Moves it stops using from now on.
+## Moves it stops using from now on (picked, as follow-ups, by its reflexes, as openings).
 @export var remove_moves: Array[StringName] = []
 ## How fast it is from now on: its moves' animations and its walking, times this (1.2 = 20%
 ## faster: shorter wind-ups, less time to read them).
-@export var speed := 1.0
+@export_range(0.1, 3.0, 0.05) var speed := 1.0
 ## The move it opens the phase with (a roar, a leap away); empty = none.
 @export var opening_move := &""
 ## Named changes it asks of its arena ("floor_falls"); the arena kit answers them.

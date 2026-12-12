@@ -146,13 +146,22 @@ func _channel(channel: String, k: float) -> void:
 		_resting[channel] = true
 
 
+var _anims := {}     # channel -> its AnimationPlayer (or null), looked up once
+var _lengths := {}   # AnimationPlayer -> its animation's length, once
+
+
 func _anim(channel: String) -> AnimationPlayer:
-	return get_node_or_null(channel) as AnimationPlayer
+	if not _anims.has(channel):
+		_anims[channel] = get_node_or_null(channel) as AnimationPlayer
+	var p: AnimationPlayer = _anims[channel]
+	return p if is_instance_valid(p) else null
 
 
-static func _anim_length(p: AnimationPlayer) -> float:
-	var names := p.get_animation_list()
-	return p.get_animation(names[0]).length if not names.is_empty() else 0.0
+func _anim_length(p: AnimationPlayer) -> float:
+	if not _lengths.has(p):
+		var names := p.get_animation_list()
+		_lengths[p] = p.get_animation(names[0]).length if not names.is_empty() else 0.0
+	return _lengths[p]
 
 
 ## Shows `p`'s animation at `t` seconds (the model drives the time itself, so it never runs

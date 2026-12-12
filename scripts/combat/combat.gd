@@ -54,8 +54,8 @@ static func closest_point(enemy: Node, to: Vector3) -> Vector3:
 
 ## Distance from a point to the enemy's surface (negative = inside).
 static func surface_distance(enemy: Node, to: Vector3) -> float:
-	var c := hit_capsule(enemy)
-	return closest_point(enemy, to).distance_to(to) - float(c[2])
+	var c := hit_capsule(enemy)   # (once: some bodies work theirs out)
+	return Geometry3D.get_closest_point_to_segment(to, c[0], c[1]).distance_to(to) - float(c[2])
 
 
 # ---------------------------------------------------------------- attack zones

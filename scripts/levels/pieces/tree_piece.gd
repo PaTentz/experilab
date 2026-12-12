@@ -30,7 +30,15 @@ const LEAVES := [preload("res://resources/surfaces/leaves_1.tres"), preload("res
 ## The colours its clumps can be (surface files). Empty: four greens.
 @export var leaves: Array[Surface] = []:
 	set(v):
+		if Engine.is_editor_hint():
+			for s in leaves:
+				if s != null and s.changed.is_connected(_changed):
+					s.changed.disconnect(_changed)
 		leaves = v
+		if Engine.is_editor_hint():
+			for s in leaves:
+				if s != null and not s.changed.is_connected(_changed):
+					s.changed.connect(_changed)   # (a leaf colour file edited: drawn again)
 		_changed()
 
 static var _clump: SphereMesh

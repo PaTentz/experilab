@@ -86,6 +86,8 @@ func level() -> Greybox:
 func holder() -> Node:
 	var n := get_parent()
 	while n != null:
+		if n.has_method("main_fighter"):   # (in a fight arena: it builds its own, so a retry's fresh arena doesn't double it)
+			return null
 		if n is Greybox or (n is AnimatableBody3D and n.has_method("take_pieces")):   # (a Mover)
 			return n
 		n = n.get_parent()
@@ -116,6 +118,9 @@ func _build_own() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	add_child(body)
+	if not global_basis.get_scale().is_equal_approx(Vector3.ONE):   # (like in a level: the scale is left out)
+		push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % get_path())
+		body.global_transform = Transform3D(global_basis.orthonormalized(), global_position)
 	for p: Dictionary in parts():
 		if p["shape"] != null:
 			var cs := CollisionShape3D.new()

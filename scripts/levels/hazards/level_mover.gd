@@ -64,6 +64,7 @@ const GROUP := "movers"
 @export var loop := Loop.BACK_AND_FORTH:
 	set(v):
 		loop = v
+		_redraw()   # (an Around path draws back to its start)
 		notify_property_list_changed()
 ## Once: seconds at the end before it goes back to the start (0 = it stays). Back at the
 ## start, it can be set off again.
@@ -136,6 +137,8 @@ func take_pieces() -> void:
 			mine.append(p)
 	for p: Node in mine:
 		var rel: Transform3D = inv * (p as Node3D).global_transform
+		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):
+			push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % p.get_path())
 		rel.basis = rel.basis.orthonormalized()
 		for part: Dictionary in p.call("parts"):
 			var xf: Transform3D = rel * (part["xf"] as Transform3D)

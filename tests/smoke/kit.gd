@@ -24,6 +24,7 @@ func _kit_checks(player) -> void:
 	await _kit_phase_checks(player)
 	await _kit_weapon_ttk(player)
 	await _kit_fixes_1212(player)
+	await _kit_fixes_1212b(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -570,10 +571,18 @@ func _kit_body_checks(player) -> void:
 	CB.strike(f, &"hit", to_half - 2.0, f.global_position + Vector3.UP * 0.9)
 	var still_one: bool = f.phase == 1
 	CB.strike(f, &"hit", 2.0, f.global_position + Vector3.UP * 0.9)
-	_check("kit phases: at half health phase 2 starts: faster (x1.25), opens with its slam, answers your habits",
-		still_one and phases == [2] and f.phase == 2 and f.speed == 1.25 and started == [&"slam"] and f.answering \
+	# (Its brain is off: the slam waits for the fight to run, then opens it.)
+	var waited: bool = started.is_empty() and f._opening == &"slam"
+	if f.target == null:
+		f.target = player
+	f.brain_on = true
+	f._go(&"fight")
+	await _frames(2)
+	f.brain_on = false
+	_check("kit phases: at half health phase 2 starts: faster (x1.25), opens with its slam once it fights (waits while its brain is off), answers your habits",
+		still_one and phases == [2] and f.phase == 2 and f.speed == 1.25 and waited and started == [&"slam"] and f.answering \
 		and is_equal_approx(f.get_node("Moves").speed_scale, 1.25),
-		[still_one, phases, f.phase, f.speed, started, f.answering])
+		[still_one, phases, f.phase, f.speed, waited, started, f.answering])
 	# A reflex through the real threat reader: you aim at it, it sidesteps.
 	await _kit_until_idle(f)
 	f.cancel_move()
@@ -1107,12 +1116,19 @@ func _kit_phase_checks(player) -> void:
 	await _frames(10)
 	var f = a.main_fighter()
 	f.brain_on = false
+	f.cancel_move()   # (it may be mid-move after 10 frames of fighting)
 	var went: int = f.skip_to_phase(2)
 	var at_mark: bool = f.health.health <= f.def.phases[0].at_health * f.health.max_health + 0.01
-	var opened: bool = f.move != null and f.move.id == f.def.phases[0].opening_move
+	var queued: bool = f.move == null and f._opening == f.def.phases[0].opening_move   # (brain off, as in the 3-2-1: it waits)
+	f.target = player
+	f.brain_on = true
+	f._go(&"fight")
+	await _frames(2)
+	f.brain_on = false
+	var opened: bool = queued and f.move != null and f.move.id == f.def.phases[0].opening_move
 	var event: bool = a.fired("floor_falls")
-	_check("kit phase: a fighter goes straight to phase 2 (its health mark, its opening move, the arena's event)",
-		went == 2 and f.phase == 2 and at_mark and opened and event, [went, at_mark, opened, event])
+	_check("kit phase: a fighter goes straight to phase 2 (its health mark, its opening move once the fight starts, the arena's event)",
+		went == 2 and f.phase == 2 and at_mark and opened and event, [went, at_mark, queued, opened, event])
 	cmds.cmd_arena("phase", "2")
 	var b = cmds.build_arena("test_arena")
 	await _frames(10)
@@ -1523,3 +1539,71 @@ func _kit_fixes_1212(player) -> void:
 	_check("codex: weapon text comes from each weapon's file (key numbers filled in); only weapons you carry",
 		guns.contains("Assault rifle[/b] (2)") and guns.contains("Sniper[/b] (4)") and not guns.contains("Rail[/b]") \
 		and sword.begins_with("Key 1 ") and keys.contains("sword / assault rifle / shotgun / sniper"), [guns.left(80), sword.left(20)])
+
+
+# Second review (2026-12-12): two kinds with the same title get their own Lab tabs; a phase's
+# removed move is gone as a follow-up or reflex too; an empty phase slot is skipped; a twitch
+# comes back to how the body was posed; a piercing shot skips every box of a fighter; level
+# hazards aren't the fights' throwaway "hazards"; the Lab drops changes of a section not in the
+# scene; a charge is dropped when the hands lock.
+func _kit_fixes_1212b(player) -> void:
+	var lab = root.get_node("Lab")
+	var scene = load("res://scenes/kit/test_dummy.tscn")
+	var f1 = scene.instantiate()
+	f1.brain_on = false
+	var f2 = scene.instantiate()
+	f2.brain_on = false
+	var d2 = f1.def.duplicate()   # (another kind, same title)
+	var p_rm = load("res://scripts/kit/phase_def.gd").new()
+	p_rm.at_health = 0.9
+	p_rm.remove_moves.append(f1.def.moves[0].id)
+	d2.phases = Array([null, p_rm], TYPE_OBJECT, &"Resource", load("res://scripts/kit/phase_def.gd"))   # (its own list: the shared file's stays as it is)
+	f2.def = d2
+	root.add_child(f1)
+	root.add_child(f2)
+	f1.global_position = Vector3(50, 0, -50)
+	f2.global_position = Vector3(56, 0, -50)
+	await _frames(3)
+	var t: String = f1.def.title
+	var own := 0
+	for s: String in lab._sections:
+		if s.begins_with(t + " (") and not s.contains(":"):
+			own += 1
+	var tabs_ok: bool = own == 2 and not lab._sections.has(t)
+	# The empty slot is skipped: at 80% it's in phase 3 (the remover), the move gone everywhere.
+	var gone_id: StringName = f1.def.moves[0].id
+	f2.health.health = f2.health.max_health * 0.8
+	f2._check_phase()
+	var phase_ok: bool = f2.phase == 3 and not f2._by_id.has(gone_id) and not f2.force_move(gone_id) \
+		and not f2.moves.any(func(m) -> bool: return m.id == gone_id)
+	# A twitch leans from the body's pose and comes back to it.
+	var body: Node3D = f1.get_node("Body")
+	body.rotation = Vector3(0, 0.7, 0)
+	f1.feel._do_twitch(Vector3(1, 0, 0))
+	await _frames(2)
+	var leaned: bool = not body.rotation.is_equal_approx(Vector3(0, 0.7, 0))
+	await create_timer(0.4).timeout
+	var twitch_ok: bool = leaned and body.rotation.distance_to(Vector3(0, 0.7, 0)) < 0.01
+	# A piercing shot: its body and every part's box are skipped together.
+	var skips: Array = f1.shot_skips()
+	var skip_ok: bool = skips.has(f1.get_rid()) and skips.size() == 1 + f1.parts.filter(func(bp) -> bool: return bp.box_rid().is_valid()).size()
+	f1.queue_free()
+	f2.queue_free()
+	await _frames(3)
+	# Level hazards stay when a fight ends (it clears the group "hazards").
+	var group_ok: bool = load("res://scripts/levels/hazards/hazard.gd").GROUP != "hazards"
+	# Lab: a section that isn't in this scene can still be reset.
+	lab._overrides["Not here"] = {"x": 1}
+	lab.reset_section("Not here")
+	var reset_ok: bool = not lab._overrides.has("Not here")
+	# Hands locked mid-charge: the charge is dropped, not fired when they're back.
+	var gun = player.gun
+	gun.charging = true
+	gun.charge = 0.8
+	var pm = gun.process_mode
+	gun.process_mode = Node.PROCESS_MODE_DISABLED
+	var charge_ok: bool = not gun.charging and gun.charge == 0.0
+	gun.process_mode = pm
+	_check("kit review 2: same-title kinds get their own Lab tabs; an empty phase slot is skipped and a removed move is gone everywhere; a twitch comes back to the pose; a pierce skips all of a fighter; level hazards survive a fight's end; the Lab resets a section not in the scene; a charge drops when the hands lock",
+		tabs_ok and phase_ok and twitch_ok and skip_ok and group_ok and reset_ok and charge_ok,
+		[own, phase_ok, f2.phase if is_instance_valid(f2) else -1, leaned, twitch_ok, skip_ok, group_ok, reset_ok, charge_ok])

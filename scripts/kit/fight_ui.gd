@@ -377,7 +377,7 @@ func _draw_end(font: Font, a: FightArena) -> void:
 	var dt: String = m.def.death_title if m != null and m.def != null else ""
 	if dt != "":   # (its own death line, from its FighterDef)
 		_text_c(font, Vector2(cx, y - 46.0), dt, 22, Color(0.95, 0.35, 0.35, 0.95 * k))
-	_text_c(font, Vector2(cx, y), "TRY %d" % int(r["tries"]), 34, white)
+	_text_c(font, Vector2(cx, y), "PRACTICE" if a.practicing() else "TRY %d" % int(r["tries"]), 34, white)   # (practice tries aren't counted)
 	# How far you got: the main fighter's bar, emptied as far as you took it, its phase marks.
 	var w := minf(440.0, size.x * 0.6)
 	var bar := Rect2(cx - w * 0.5, y + 44.0, w, 10.0)

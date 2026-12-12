@@ -56,6 +56,8 @@ var _events: AnimationPlayer
 
 func _ready() -> void:
 	add_to_group("fight_arenas")
+	get_tree().node_added.connect(_on_node_moved)
+	get_tree().node_removed.connect(_on_node_moved)
 	_events = get_node_or_null("Events") as AnimationPlayer
 	var spawn := spots(ArenaSpot.Kind.SPAWN)
 	for i in mini(fighters.size(), spawn.size()):
@@ -112,11 +114,24 @@ static func of(n: Node) -> FightArena:
 ## Its spots of this kind that are switched on, in scene order.
 func spots(kind: int) -> Array[ArenaSpot]:
 	var out: Array[ArenaSpot] = []
-	for s in find_children("*", "ArenaSpot", true, false):
-		var a := s as ArenaSpot
+	for a in all_spots():
 		if a.kind == kind and a.active:
 			out.append(a)
 	return out
+
+
+## Every spot in it (switched on or not), found once and again only when one comes or goes.
+func all_spots() -> Array[ArenaSpot]:
+	if _spots_dirty or not is_inside_tree():
+		_spots_dirty = not is_inside_tree()
+		_spots.clear()
+		for s in find_children("*", "ArenaSpot", true, false):
+			_spots.append(s as ArenaSpot)
+	return _spots.filter(func(a: ArenaSpot) -> bool: return is_instance_valid(a) and not a.is_queued_for_deletion())
+
+
+var _spots: Array[ArenaSpot] = []
+var _spots_dirty := true
 
 
 ## The spot of this kind for `who` standing at `from`: "nearest", "farthest" or "random"
@@ -150,12 +165,26 @@ func fired(event: String) -> bool:
 
 # ---------------------------------------------------------------- tries
 
-## Its fighters (living or not), in scene order.
+## Its fighters (living or not), in scene order. (Found once, and again only when a fighter
+## comes or goes: the arena asks every frame.)
 func all_fighters() -> Array[Fighter]:
-	var out: Array[Fighter] = []
-	for n in find_children("*", "Fighter", true, false):
-		out.append(n as Fighter)
-	return out
+	if _fighters_dirty:
+		_fighters_dirty = false
+		_fighters.clear()
+		for n in find_children("*", "Fighter", true, false):
+			_fighters.append(n as Fighter)
+	return _fighters.filter(func(f: Fighter) -> bool: return is_instance_valid(f))
+
+
+var _fighters: Array[Fighter] = []
+var _fighters_dirty := true
+
+
+func _on_node_moved(n: Node) -> void:
+	if n is Fighter:
+		_fighters_dirty = true
+	elif n is ArenaSpot:
+		_spots_dirty = true
 
 
 ## The fighter its fight is about: the first boss (or mini-boss), else the first fighter.

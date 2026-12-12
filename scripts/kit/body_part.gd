@@ -51,6 +51,11 @@ var _box: PartBox
 var _crack: ShaderMaterial
 
 
+## Its box for your shots (invalid when it isn't shootable).
+func box_rid() -> RID:
+	return _box.get_rid() if is_instance_valid(_box) else RID()
+
+
 func _ready() -> void:
 	monitoring = false
 	monitorable = false

@@ -17,6 +17,7 @@ var _tab_buttons: Array[Button] = []
 var _page := 0               ## 0 game, 1 loadout, 2 settings, 3 players (online)
 var _players: OnlinePlayers  ## the PLAYERS page
 var _players_button: Button
+var _rec_button: Button
 var _loadout_box: VBoxContainer
 var _slot_buttons: Array[Button] = []
 var _belts: Label
@@ -128,9 +129,8 @@ func _build() -> void:
 	_button(box, "Codex", _open_codex).tooltip_text = "every enemy and boss: what it does and how to beat it"
 	_button(box, "Lab", _open_lab).tooltip_text = "every tuning knob in the game"
 	_button(box, "Settings", func() -> void: show_settings(true))
-	if Telemetry.enabled:
-		var rec := _button(box, "Recordings folder", func() -> void: OS.shell_open(Telemetry.folder()))
-		rec.tooltip_text = "every run is recorded here: zip the newest files and send them over"
+	_rec_button = _button(box, "Recordings folder", func() -> void: OS.shell_open(Telemetry.folder()))   # (shown while recording is on: show_page)
+	_rec_button.tooltip_text = "every run is recorded here: zip the newest files and send them over"
 	_button(box, "Main menu", _to_menu)
 	_button(box, "Quit game", func() -> void: get_tree().quit())
 	box.add_child(_spacer(2))
@@ -214,6 +214,7 @@ func show_page(i: int) -> void:
 	_settings_box.visible = _page == 2
 	_players.visible = _page == 3
 	_players_button.visible = Net.online()
+	_rec_button.visible = Telemetry.enabled
 	_stamp.visible = _page == 0   # the settings footer sits there
 	_tabs.visible = not _from_menu
 	for t in _tab_buttons.size():

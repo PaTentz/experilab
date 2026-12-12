@@ -17,13 +17,18 @@ func _ready() -> void:
 
 
 ## The bodies of players inside it right now.
+static var _q: PhysicsShapeQueryParameters3D
+
+
 func players_inside() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for c in get_children():
 		var cs := c as CollisionShape3D
 		if cs == null or cs.shape == null or cs.disabled:
 			continue
-		var q := PhysicsShapeQueryParameters3D.new()
+		if _q == null:   # (one query object, reused: this runs every tick of a strike)
+			_q = PhysicsShapeQueryParameters3D.new()
+		var q := _q
 		q.shape = cs.shape
 		q.transform = cs.global_transform
 		q.collision_mask = PLAYER_LAYER
@@ -36,19 +41,22 @@ func players_inside() -> Array[Node3D]:
 
 ## Show it in the Lab's hitbox view (viz hitboxes) while it's on.
 func show_zone() -> void:
+	if not Combat.zones_on:   # (the hitbox view is off: nothing to draw, no cost)
+		return
 	for c in get_children():
 		var cs := c as CollisionShape3D
 		if cs == null or cs.shape == null:
 			continue
 		var s := cs.shape
 		var at := cs.global_position
+		var k := cs.global_basis.get_scale().x   # (its fighter's size grows it)
 		if s is SphereShape3D:
-			Combat.zone_sphere(at, (s as SphereShape3D).radius)
+			Combat.zone_sphere(at, (s as SphereShape3D).radius * k)
 		elif s is BoxShape3D:
 			Combat.zone_box(at, (s as BoxShape3D).size * cs.global_basis.get_scale())
 		elif s is CapsuleShape3D:
 			var cap := s as CapsuleShape3D
-			Combat.zone_sphere(at, maxf(cap.radius, cap.height * 0.5))
+			Combat.zone_sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
 		elif s is CylinderShape3D:
 			var cyl := s as CylinderShape3D
-			Combat.zone_cylinder(at, cyl.radius, at.y - cyl.height * 0.5, at.y + cyl.height * 0.5)
+			Combat.zone_cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)

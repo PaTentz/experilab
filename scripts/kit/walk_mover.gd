@@ -14,7 +14,10 @@ func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> voi
 	if not _layers_set:
 		_layers_set = true
 		_set_layers(f)
-	var to := nav.next(f, goal, delta) - f.global_position
+	var step := nav.next(f, goal, delta)
+	if nav.leap:   # (the way goes over an enemy jump it can't take: it heads straight at the goal instead of waiting at the take-off)
+		step = goal
+	var to := step - f.global_position
 	to.y = 0.0
 	speed *= Liquid.wade_mult(f.global_position, f)   # (wading: slower)
 	var want := to.normalized() * speed if to.length() > arrive else Vector3.ZERO

@@ -22,8 +22,13 @@ static func count() -> int:
 	return LIST.size()
 
 
-## Every slot in key order (first = key 1).
+static var _ordered: Array[int] = []   # (worked out once: LIST and ORDER never change)
+
+
+## Every slot in key order (first = key 1). (A copy: change it freely.)
 static func ordered() -> Array[int]:
+	if not _ordered.is_empty():
+		return _ordered.duplicate()
 	var out: Array[int] = []
 	for id in ORDER:
 		var s := slot_of(id)
@@ -32,12 +37,15 @@ static func ordered() -> Array[int]:
 	for i in LIST.size():
 		if not out.has(i):
 			out.append(i)
+	_ordered = out.duplicate()
 	return out
 
 
 ## The number key of a slot (1 = the first in ORDER), 0 if none.
 static func key_of(slot: int) -> int:
-	return ordered().find(slot) + 1
+	if _ordered.is_empty():
+		ordered()
+	return _ordered.find(slot) + 1
 
 
 ## The weapon in a slot (null for a slot that doesn't exist).

@@ -23,9 +23,6 @@ var _clock := 0.0
 ## Watch for a tick; returns the reflex to answer with now, or null. `bits`: what the threat
 ## reader sees on its fighter right now; `dist`: metres to you.
 func tick(bits: int, dist: float, delta: float, rng: RandomNumberGenerator) -> ReflexDef:
-	_clock += delta
-	for k: int in _cool.keys():
-		_cool[k] = float(_cool[k]) - delta
 	for b: int in _seen.keys():
 		if bits & b == 0:
 			_seen.erase(b)
@@ -56,6 +53,25 @@ func tick(bits: int, dist: float, delta: float, rng: RandomNumberGenerator) -> R
 		_used.append(_clock)
 		return r
 	return null
+
+
+## Its clock (the budget) and cooldowns run all the time, in moves too (its fighter calls this
+## every tick), so "budget in budget_time seconds" and each cooldown are real seconds.
+func advance(delta: float) -> void:
+	_clock += delta
+	for k: int in _cool.keys():
+		_cool[k] = float(_cool[k]) - delta
+		if _cool[k] <= 0.0:
+			_cool.erase(k)
+
+
+## The reflex it picked couldn't start (no free spot, a broken part): its slot and cooldown back.
+func give_back(r: ReflexDef) -> void:
+	var i := reflexes.find(r)
+	if i >= 0:
+		_cool.erase(i)
+	if not _used.is_empty():
+		_used.pop_back()
 
 
 ## The longest any of these threats has been seen without a break.

@@ -107,12 +107,12 @@ Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
 
 **A move = `MoveDef` (.tres) + an animation in the fighter's `Moves` player.**
 
-- When it may be picked: range band, angle to you, situation, phase, cooldown (its own and
-  a global one), needs a part that isn't broken, needs an arena spot.
+- When it may be picked: range band, angle to you, situation, phase, cooldown (its own, and
+  the rest between moves), needs a part that isn't broken, needs an arena spot.
 - How often: a base weight, raised or lowered by the situation (response curves); picked
   weighted-random among the allowed ones (never "always the best": some moves would
   never show).
-- Its hits (`HitDef` each): which hit shape, damage, posture damage, tags, flags, knockback.
+- Its hits (`HitDef` each): which hit shape, damage, tags, flags, knockback.
 - Tracking: how fast it turns toward you during the tell, locked during the strike.
 - Its tell: sound (recipe or file), warning on/off, a held pose for delays.
 - Follow-ups: which moves can chain after it, with chances; delayed and feint variants.

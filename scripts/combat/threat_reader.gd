@@ -112,15 +112,21 @@ func _physics_process(delta: float) -> void:
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
 	var healing := player.is_using_item()
 	var seen := {}
+	var reach := maxf(maxf(aim_range, heal_range), maxf(dash_range, melee_range)) + 2.0   # (further: nothing here can count)
 	for e: Node in _targets():
 		if not (e is Node3D) or not Combat.is_alive(e):
 			continue
 		var id := e.get_instance_id()
 		seen[id] = true
 		var bits := 0
-		var c := Combat.hit_capsule(e)
-		var to := flat(Combat.center(e) - player.global_position)
-		var dist := Combat.surface_distance(e, eye)
+		var c := Combat.hit_capsule(e)   # (once per enemy: some bodies work it out each call)
+		var dist := Geometry3D.get_closest_point_to_segment(eye, c[0], c[1]).distance_to(eye) - float(c[2])
+		if dist > reach and not _flash.has(id):
+			_aim_t.erase(id)
+			_scope_t.erase(id)
+			_weak_t.erase(id)
+			continue
+		var to := flat((c[0] + c[1]) * 0.5 - player.global_position)
 		# Crosshair on it (held), on its weak spot (held), a rail charge at it.
 		var on_body := gun_out and _ray_on(eye, look, c[0], c[1], float(c[2]) + aim_margin, e)
 		_aim_t[id] = float(_aim_t.get(id, 0.0)) + delta if on_body else 0.0

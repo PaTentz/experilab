@@ -129,5 +129,5 @@ func _physics_process(delta: float) -> void:
 ## The upward speed the column pushes toward at this height: full speed, easing to zero
 ## over the last ease_top metres.
 func lift_at(y: float) -> float:
-	var left := global_position.y + height - y
+	var left := global_position.y + height * global_basis.get_scale().y - y   # (a scaled column: its top where it shows)
 	return lift_speed * clampf(left / maxf(ease_top, 0.01), 0.0, 1.0)

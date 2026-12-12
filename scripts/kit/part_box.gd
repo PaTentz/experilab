@@ -17,6 +17,6 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	return fighter.take_hit(amount, at) if is_instance_valid(fighter) else HitResult.new()
 
 
-## What a shot that went through it shouldn't hit again (the fighter's own body).
-func also_skip() -> RID:
-	return (fighter as CollisionObject3D).get_rid() if is_instance_valid(fighter) else RID()
+## What a shot that went through it shouldn't hit again: its fighter (body and every part).
+func also_skip() -> Array[RID]:
+	return fighter.shot_skips() if is_instance_valid(fighter) and fighter.has_method("shot_skips") else []

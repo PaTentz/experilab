@@ -26,7 +26,7 @@ enum Harm { TOUCH, AREA, BEAM, DROP, BLAST }
 enum Style { AUTO, SAW, BLADE, SPIKES, BLOCK, FIRE, LASER, ROCK, BARREL, MINE, NONE }
 enum Trigger { ALWAYS, TIMED, NEAR, SHOT, EVENT }
 
-const GROUP := "hazards"
+const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' throwaway shots, cleared when a fight ends)
 
 @export var on := true                 ## hazards hurt (off: they still move and show, but nothing hurts)
 @export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every hazard's damage times this (0.5 = half)
@@ -242,8 +242,8 @@ func _ready() -> void:
 	add_to_group(LevelEvents.GROUP)
 	_prev_pos = global_position
 	_next_at = delay + every
-	if harm == Harm.DROP:
-		_find_ground()
+	if harm == Harm.DROP:   # (a moment later: the level it's in builds its floor after this)
+		_find_ground.call_deferred()
 	elif _shadow != null:
 		_shadow.global_position = global_position + Vector3.UP * 0.04
 	if trigger == Trigger.ALWAYS:
@@ -264,6 +264,8 @@ func _changed() -> void:
 func set_off(warn := -1.0) -> void:
 	if state == State.WARN or state == State.SPENT or (state == State.ON and not one_shot()):
 		return
+	if harm == Harm.DROP:   # (where it lands now: the floor under it may have been built or moved since)
+		_find_ground()
 	var w := warning_time() if warn < 0.0 else warn
 	if w > 0.0:
 		_enter(State.WARN)
@@ -378,12 +380,19 @@ func _on_tick(delta: float) -> void:
 		return
 	if not on or not _harmful():
 		return
+	_ends_now = _beam_ends() if harm == Harm.BEAM else []   # (once this tick, not once per target)
+	var reach := (length if harm == Harm.BEAM else maxf(size.length(), radius * 2.0)) + 3.0   # (further off: can't touch it)
 	for tg: Array in _targets():
 		if _cd.has((tg[0] as Node).get_instance_id()):
+			continue
+		if (tg[1] as Vector3).distance_to(global_position) > reach:
 			continue
 		var at: Variant = _touch_point(tg[1], tg[2], tg[3])
 		if at != null:
 			_hurt(tg[0], at, damage, _push_dir(at))
+
+
+var _ends_now: Array = []   # (the beam's ends this tick)
 
 
 ## Can it hurt right now? (Spikes only once they're up.)
@@ -414,7 +423,7 @@ func _targets() -> Array:
 func _touch_point(a: Vector3, b: Vector3, r: float) -> Variant:
 	match harm:
 		Harm.BEAM:
-			var ends := _beam_ends()
+			var ends := _ends_now if not _ends_now.is_empty() else _beam_ends()
 			var pts := Geometry3D.get_closest_points_between_segments(a, b, ends[0], ends[1])
 			return pts[1] if pts[0].distance_to(pts[1]) <= width * 0.5 + r else null
 	var xf := global_transform.orthonormalized()
@@ -473,10 +482,10 @@ func _hurt(n: Node, at: Vector3, amount: float, dir: Vector3, push := -1.0) -> v
 
 
 func _someone_near() -> bool:
-	for tg: Array in _targets():
-		if not (tg[0] is Player):
+	for pl: Player in Players.all():   # (players only: no need to look through every enemy)
+		if pl.health <= 0.0:
 			continue
-		var p := (tg[0] as Node3D).global_position
+		var p := pl.global_position
 		if harm == Harm.DROP:
 			if Vector2(p.x - global_position.x, p.z - global_position.z).length() <= near_radius and p.y < global_position.y:
 				return true
@@ -592,7 +601,7 @@ func _explode() -> void:
 			_hurt(tg[0], c, damage * lerpf(1.0, 0.35, d / radius), away, knockback * lerpf(1.0, 0.4, d / radius))
 	for h: Node in get_tree().get_nodes_in_group(GROUP):   # other barrels in reach go up too, a beat later
 		var hz := h as Hazard
-		if hz != self and hz.harm == Harm.BLAST and hz.state == State.OFF and hz.global_position.distance_to(center) <= radius + 0.5:
+		if hz != null and hz != self and hz.harm == Harm.BLAST and hz.state == State.OFF and hz.global_position.distance_to(center) <= radius + 0.5:
 			hz.set_off(0.18)
 	Fx.explosion(center, radius * 0.6, Color(1.0, 0.55, 0.2))
 	_shake_near(center, 0.6)
@@ -632,7 +641,10 @@ func _process(delta: float) -> void:
 		Style.BARREL, Style.MINE:
 			if _light != null:
 				_light.light_energy = (2.0 if fmod(_t * 10.0, 1.0) < 0.5 else 0.0) if warn else 0.0
-	if harm == Harm.BEAM and _beam != null:
+	if harm == Harm.BEAM and _beam != null and not (active or warn):   # (off: hidden, no ray)
+		_beam.visible = false
+		_beam_end.visible = false
+	elif harm == Harm.BEAM and _beam != null:
 		var ends := _beam_ends()
 		var reach := (ends[0] as Vector3).distance_to(ends[1])
 		_beam.visible = active or warn

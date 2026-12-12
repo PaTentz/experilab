@@ -161,7 +161,7 @@ func summary_rows() -> Array:
 	var sections := []   # [name, rows]
 	var aim := []
 	var pct := func(a: int, b: int) -> String: return "%d%%" % roundi(100.0 * a / b) if b > 0 else "-"
-	aim.append(["hit rate", pct.call(s.hits, s.shots), "%d of %d shots" % [s.hits, s.shots]])
+	aim.append(["hit rate", pct.call(s.landed, s.shots), "%d of %d shots" % [s.landed, s.shots]])
 	aim.append(["weak-spot hits", pct.call(s.crits, s.hits), "of your hits"])
 	if s.guarded > 0:
 		aim.append(["blocked hits", pct.call(s.guarded, s.hits), "weak damage (guard / armor)"])

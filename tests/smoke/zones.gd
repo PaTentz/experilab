@@ -84,7 +84,8 @@ func _zone_checks() -> void:
 	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
 	lvl.add_child(dummy)
 	dummy.global_position = at + Vector3(0, -20, 0)
-	await _frames(3)
+	for i in 8:   # (the line looks 10 times a second)
+		await physics_frame
 	var fell_dead: bool = dummy.health.is_dead
 	dummy.queue_free()
 	_check("zones: an enemy that falls below the fall line dies", fell_dead)

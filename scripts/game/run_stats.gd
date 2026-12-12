@@ -5,7 +5,9 @@ extends RefCounted
 ## recorder keeps its own counts for the files).
 
 var shots := 0
-var hits := 0
+var hits := 0            ## bullets and pellets that hit (a shotgun blast: each pellet)
+var landed := 0          ## shots that hit something (a blast with any pellet on target: one)
+var _shot_landed := false
 var crits := 0           ## weak-spot hits (head, eye, core...)
 var guarded := 0         ## hits that bounced off armor / a guard
 var dmg_dealt := 0.0
@@ -33,11 +35,15 @@ func bind(player: Player, boss: Node) -> void:
 	if gun != null:
 		gun.fired.connect(func() -> void:
 			if _on:
-				shots += 1)
+				shots += 1
+				_shot_landed = false)
 		gun.hit_confirmed.connect(func(r: HitResult) -> void:
 			if not _on:
 				return
 			hits += 1
+			if not _shot_landed:
+				landed += 1
+				_shot_landed = true
 			if r.crit:
 				crits += 1
 			if r.armored:
@@ -89,7 +95,7 @@ func hurt_sorted() -> Array:
 func tip() -> String:
 	if hits >= 20 and float(guarded) / hits > 0.5:
 		return "most of your hits were blocked: aim for the weak spot, or shoot when it's open"
-	if shots >= 40 and float(hits) / shots < 0.35:
+	if shots >= 40 and float(landed) / shots < 0.35:
 		return "lots of misses: try aiming down sights (right mouse) at range"
 	var hs := hurt_sorted()
 	if not hs.is_empty() and int(hs[0][2]) >= 3:

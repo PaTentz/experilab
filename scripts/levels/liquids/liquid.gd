@@ -162,8 +162,7 @@ static func unaffected(n: Node, k: LiquidKind) -> bool:
 ## Is this point over its area (x/z only; turned round the vertical with the node, like its
 ## surfaces).
 func contains(p: Vector3) -> bool:
-	var xf := global_transform if is_inside_tree() else transform
-	var q := Basis(Vector3.UP, xf.basis.get_euler().y).inverse() * (p - xf.origin)
+	var q := _flat_inv() * p
 	for r in rects:
 		if r.has_point(Vector2(q.x, q.z)):
 			return true
@@ -171,6 +170,21 @@ func contains(p: Vector3) -> bool:
 
 
 ## Its surface height in the world.
+## Its turn (flat) and place, inverted: worked out once a physics tick (asked for every
+## enemy and player around it).
+func _flat_inv() -> Transform3D:
+	var f := Engine.get_physics_frames()
+	if f != _inv_frame or Engine.is_editor_hint() or not is_inside_tree():
+		var xf := global_transform if is_inside_tree() else transform
+		_inv = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin).affine_inverse()
+		_inv_frame = f if is_inside_tree() and not Engine.is_editor_hint() else -1
+	return _inv
+
+
+var _inv := Transform3D.IDENTITY
+var _inv_frame := -1
+
+
 func surface_y() -> float:
 	return (global_position.y if is_inside_tree() else position.y) + top
 
@@ -206,8 +220,10 @@ func keeps_walkers_out() -> bool:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	for id: int in _cd.keys():
+	for id: int in _cd.keys():   # (done ones go: the list doesn't grow with every enemy that ever touched it)
 		_cd[id] = float(_cd[id]) - delta
+		if _cd[id] <= 0.0:
+			_cd.erase(id)
 	if Combat.zones_on and kind.hurts():
 		for r in rects:
 			var c := r.get_center()
@@ -216,12 +232,24 @@ func _physics_process(delta: float) -> void:
 		for p: Player in Players.all():   # everyone in it
 			if p.health > 0.0 and _in_it(p, p.is_on_floor()):
 				_hurt(p)
+	# Enemies: a quick "near enough?" first (inside the box round all its parts, 1 m spare), so a
+	# big level full of enemies costs little.
+	var box := Rect2()
+	for i in rects.size():
+		box = rects[i] if i == 0 else box.merge(rects[i])
+	box = box.grow(1.0)
+	var inv := _flat_inv()
+	var sy := surface_y()
 	for e: Node in Combat.enemies(get_tree()):
 		if not (e is Node3D):
 			continue
 		var at := (e as Node3D).global_position
-		var inside := contains(at) and at.y < surface_y() and at.y > surface_y() - depth - 1.0
 		var id := e.get_instance_id()
+		var l := inv * at
+		if at.y > sy + 2.0 or not box.has_point(Vector2(l.x, l.z)):
+			_inside.erase(id)
+			continue
+		var inside := contains(at) and at.y < sy and at.y > sy - depth - 1.0
 		if inside and not _inside.has(id):
 			var vy: float = e.get("velocity").y if e is CharacterBody3D else 0.0
 			splash(Vector3(at.x, surface_y(), at.z), clampf(-vy / 10.0, 0.3, 1.0))
@@ -229,9 +257,9 @@ func _physics_process(delta: float) -> void:
 			_inside[id] = true
 		else:
 			_inside.erase(id)
-		if kind.hurts() and hurts_enemies and Combat.can_hurt(e) and affects(e, self):
+		if kind.hurts() and hurts_enemies:   # (in it first: the cheap check)
 			var floor_ok: bool = e is CharacterBody3D and (e as CharacterBody3D).is_on_floor()
-			if _in_it(e as Node3D, floor_ok):
+			if _in_it(e as Node3D, floor_ok) and Combat.can_hurt(e) and affects(e, self):
 				_hurt(e)
 
 

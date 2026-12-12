@@ -3,7 +3,7 @@ extends RefCounted
 ## Each setter applies straight to the running engine.
 
 @export_group("Frame rate")
-@export_range(0, 360) var max_fps := 240:              ## the highest frame rate allowed (0 = no limit)
+@export_range(0, 360) var max_fps := 240:              ## the highest frame rate allowed (0 = no limit). Higher = smoother aim on a fast screen; lower = a quieter, cooler computer
 	set(v):
 		max_fps = v
 		Engine.max_fps = v
@@ -11,7 +11,7 @@ extends RefCounted
 	set(v):
 		vsync = v
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v else DisplayServer.VSYNC_DISABLED)
-@export_range(30, 240) var physics_ticks := 60:   ## how many times per second movement and collisions are calculated
+@export_range(30, 240) var physics_ticks := 60:   ## how many times per second movement and collisions are calculated. More = steadier movement at high frame rates, costs more; fewer = cheaper, can feel steppy
 	set(v):
 		physics_ticks = v
 		Engine.physics_ticks_per_second = v

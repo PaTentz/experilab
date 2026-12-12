@@ -50,7 +50,7 @@ func _physics_process(_delta: float) -> void:
 			inside.erase(p)
 			_on_leave(p)
 			left.emit(p)
-	for p: Player in inside.duplicate():   # (gone: left the game, the level changed)
+	for p: Player in (inside.duplicate() if not inside.is_empty() else inside):   # (gone: left the game, the level changed)
 		if not is_instance_valid(p) or not Players.all().has(p):
 			inside.erase(p)
 

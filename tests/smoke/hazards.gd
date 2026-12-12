@@ -177,8 +177,10 @@ func _hazard_checks() -> void:
 		warned = warned or (rock.state == 1 and rock._shadow.visible)
 		if rock.state == 3:
 			break
-	_check("hazards: a rock warns (its shadow) when you walk under it, falls and hurts you", warned and rock.state == 3 \
-		and is_equal_approx(player.max_health - player.health, 35.0), [warned, rock.state, player.max_health - player.health])
+	# (It lands on the level's floor, its shadow on it: the floor is built after the rock is.)
+	_check("hazards: a rock warns (its shadow, on the floor) when you walk under it, falls onto the floor and hurts you", warned and rock.state == 3 \
+		and is_equal_approx(player.max_health - player.health, 35.0) and absf(rock._ground - at.y) < 0.3 and absf(rock._shadow.global_position.y - at.y) < 0.3,
+		[warned, rock.state, player.max_health - player.health, rock._ground - at.y])
 
 	# An event zone: walk in, its event sets off what listens (a rock 6 m away: it falls, you're
 	# not under it).

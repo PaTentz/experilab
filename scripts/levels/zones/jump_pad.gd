@@ -3,7 +3,7 @@ class_name JumpPad
 extends Node3D
 ## A pad that throws you when you land on it or walk over it (docs/zones.md): straight up, or
 ## up and along its -Z (`push`). Tilt the pad to tilt the throw. It gives your air jumps back,
-## so you can still steer at the top. Its origin is the middle of its top.
+## so you can still steer at the top. Its origin is the middle of its bottom (it sits on the floor).
 ## In the editor it draws the path you'll fly (from the movement numbers in use, with the Lab's
 ## saved changes), so you can aim it at a ledge. Lab > Jump pads tunes them all.
 
