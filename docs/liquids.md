@@ -60,6 +60,15 @@ steering, the leap out, how deep before you swim, how soft falling in is, the un
 In deep water they float (their middle at the surface); wading slows them like you. Their
 paths go round deep water. Hurting liquids hurt them too.
 
+**Unaffected by** (an enemy's data file, FighterDef, group Surroundings): drop liquid kind
+files in and those liquids do nothing to it. Lava on the list: lava doesn't burn it, and its
+paths go straight across lava (it gets its own navmesh with lava's floor walkable, on its
+own navigation layer, made only when such an enemy shows up in a level with lava), so it can
+chase you over lava or wait in the middle. Water on the list: it doesn't float or slow down,
+it walks along the bottom (its paths still go round deep water: it couldn't climb out). A
+copy of lava made in code (Greybox.lava with other numbers) still counts as lava. Empty list:
+everything affects it like everyone else.
+
 ## Lab > Game > Liquids
 
 Hurting on/off, damage scale, whether enemies get hurt, splashes on/off.

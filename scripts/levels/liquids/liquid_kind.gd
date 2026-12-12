@@ -43,3 +43,14 @@ extends Resource
 ## It hurts (damage over zero).
 func hurts() -> bool:
 	return damage > 0.0
+
+
+## Is this the kind `o` (the same file; a copy made from that file in code counts too: it
+## keeps the file's path in its "from" meta).
+func is_kind(o: LiquidKind) -> bool:
+	if o == null:
+		return false
+	if o == self:
+		return true
+	var mine: String = resource_path if resource_path != "" else str(get_meta("from", ""))
+	return mine != "" and (mine == o.resource_path or mine == str(o.get_meta("from", "")))

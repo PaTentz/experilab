@@ -24,6 +24,7 @@ var leap_to := Vector3.ZERO        ## where it lands
 var _types := PackedInt32Array()
 var _i := 1
 var _refresh := 0.0
+var layers := 1                    ## the navigation layers it paths on (Greybox.nav_layers_for: walkers lava can't hurt cross it)
 
 static var _params: NavigationPathQueryParameters3D
 static var _result: NavigationPathQueryResult3D
@@ -75,6 +76,7 @@ func _query(map: RID, from: Vector3, to: Vector3) -> void:
 		_params.metadata_flags = NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES
 		_result = NavigationPathQueryResult3D.new()
 	_params.map = map
+	_params.navigation_layers = layers
 	_params.start_position = from
 	_params.target_position = to
 	NavigationServer3D.query_path(_params, _result)

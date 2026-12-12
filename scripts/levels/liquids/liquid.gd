@@ -131,13 +131,31 @@ static func under(p: Vector3, above := 0.0) -> Liquid:
 
 
 ## How fast something standing at `p` walks here: 1 on dry land, down to the kind's
-## wade_speed at chest height (1.3 m) in a swimming kind. (Players and enemies alike.)
-static func wade_mult(p: Vector3) -> float:
+## wade_speed at chest height (1.3 m) in a swimming kind. (Players and enemies alike;
+## `who` given: 1 when that liquid doesn't affect it.)
+static func wade_mult(p: Vector3, who: Node = null) -> float:
 	var l := under(p)
-	if l == null or not l.kind.swim:
+	if l == null or not l.kind.swim or (who != null and not affects(who, l)):
 		return 1.0
 	var deep := l.surface_y() - p.y
 	return lerpf(1.0, l.kind.wade_speed, clampf((deep - 0.3) / 1.0, 0.0, 1.0))
+
+
+## Does liquid `l` do anything to `n` (hurt it, slow it, float it)? Everything it is in,
+## except an enemy whose data lists the kind under unaffected_by (FighterDef).
+static func affects(n: Node, l: Liquid) -> bool:
+	return not unaffected(n, l.kind)
+
+
+## Is `n` an enemy whose data lists this kind under unaffected_by?
+static func unaffected(n: Node, k: LiquidKind) -> bool:
+	var d: Variant = n.get("def") if n != null else null
+	if not (d is FighterDef):
+		return false
+	for u: LiquidKind in (d as FighterDef).unaffected_by:
+		if k.is_kind(u):
+			return true
+	return false
 
 
 ## Is this point over its area (x/z only)?
@@ -208,7 +226,7 @@ func _physics_process(delta: float) -> void:
 			_inside[id] = true
 		else:
 			_inside.erase(id)
-		if kind.hurts() and hurts_enemies and Combat.can_hurt(e):
+		if kind.hurts() and hurts_enemies and Combat.can_hurt(e) and affects(e, self):
 			var floor_ok: bool = e is CharacterBody3D and (e as CharacterBody3D).is_on_floor()
 			if _in_it(e as Node3D, floor_ok):
 				_hurt(e)

@@ -60,3 +60,11 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var phases: Array[PhaseDef] = []
 ## It answers your habits from the start (otherwise only from a phase that does).
 @export var answers_habits := false
+
+@export_group("Surroundings")
+## Liquids that do nothing to it (drop their files in: res://resources/liquids/lava.tres...).
+## Lava on the list: lava doesn't burn it, and its paths go straight across lava, so it can
+## chase you over it or wait in the middle where you can't follow. Water on the list: water
+## doesn't slow it down or float it (it walks along the bottom). Empty: everything affects it
+## like everyone else (lava burns it, water slows and floats it). docs/liquids.md.
+@export var unaffected_by: Array[LiquidKind] = []

@@ -223,6 +223,8 @@ func _liquid_checks() -> void:
 	_check("liquids: lava burns enemies standing in it too (Lab: hurts_enemies off spares them); its HUD words come from the kind",
 		burned >= 1 and spared and lava.warning_text() == "LAVA!" and lab.knob_doc("Liquids", "hurts_enemies") != "", [burned, spared])
 
+	await _unaffected_checks(lvl, at, map)
+
 	# Online: a friend's splash shows on your screen.
 	var w = root.get_node("Fx").world()
 	var before: int = w.get_child_count() if w != null else 0
@@ -240,3 +242,79 @@ func _liquid_checks() -> void:
 	lab._bind_scene()
 	_check("liquids: when the level is gone, you're dry again", not swim.swimming() and player.wade_mult == 1.0 and not swim._view_visible(),
 		[swim.swimming(), player.wade_mult])
+
+
+# An enemy's data can list liquids that do nothing to it (FighterDef.unaffected_by): lava
+# doesn't burn it and its paths cross lava; water doesn't float or slow it. Everyone else as
+# before (the same dummy without the list burns).
+func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
+	var GB = load("res://scripts/levels/greybox.gd")
+	var LQ = load("res://scripts/levels/liquids/liquid.gd")
+	var lava_kind = load("res://resources/liquids/lava.tres")
+	var water_kind = load("res://resources/liquids/water.tres")
+	var plain = _lq_dummy(lvl, at + Vector3(-15, 0.1, 2), [])
+	var proof = _lq_dummy(lvl, at + Vector3(-13, 0.1, -2), [lava_kind])
+	var hp_plain: float = plain.health.health
+	var hp_proof: float = proof.health.health
+	await _frames(40)
+	var burned: bool = plain.health.health < hp_plain
+	var unhurt: bool = proof.health.health == hp_proof
+	# A copy of lava made in code (Greybox.lava with other numbers) is still lava.
+	var copy = lava_kind.duplicate()
+	copy.set_meta("from", lava_kind.resource_path)
+	_check("liquids: lava burns an enemy, but not one whose data lists lava under unaffected_by (copies of lava too)",
+		burned and unhurt and LQ.unaffected(proof, copy) and not LQ.unaffected(plain, lava_kind), [burned, unhurt])
+
+	# Its paths cross the lava; everyone else's go round it (the floor's hole there).
+	var bit: int = GB.nav_layers_for(proof)
+	var plain_bit: int = GB.nav_layers_for(plain)
+	for i in 600:
+		if lvl._extra_ready.get(bit, false):
+			break
+		await physics_frame
+	await _frames(4)   # (the map takes the new mesh in on its next update)
+	var polys: int = lvl.nav_extra[bit].navigation_mesh.get_polygon_count() if lvl.nav_extra.has(bit) and lvl.nav_extra[bit].navigation_mesh != null else -1
+	var a := at + Vector3(-14, 0, -7)
+	var b := at + Vector3(-14, 0, 7)
+	var across: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true, bit)
+	var round_: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true, 1)
+	var widest := func(path: PackedVector3Array) -> float:
+		var w := 0.0
+		for p: Vector3 in path:
+			w = maxf(w, absf(p.x - at.x + 14.0))
+		return w
+	var w_across: float = widest.call(across)
+	var w_round: float = widest.call(round_)
+	var reaches: bool = across.size() >= 2 and Vector2(across[-1].x - b.x, across[-1].z - b.z).length() < 0.6
+	_check("liquids: an enemy lava can't hurt paths straight across the lava; everyone else's paths go round it",
+		bit > 1 and plain_bit == 1 and lvl._extra_ready.get(bit, false) and reaches and w_across < 1.0 and w_round > 4.0,
+		[bit, plain_bit, lvl._extra_ready.get(bit, false), reaches, w_across, w_round, across, polys])
+	plain.queue_free()
+	proof.queue_free()
+
+	# Water on the list: it doesn't float (walks the pool's bottom) or wade slower.
+	var diver = _lq_dummy(lvl, at + Vector3(2, -0.5, -2), [water_kind])
+	var floater = _lq_dummy(lvl, at + Vector3(-2, -0.5, 2), [])
+	await _frames(150)
+	var d_y: float = diver.global_position.y - at.y
+	var f_y: float = floater.global_position.y - at.y
+	var wade_proof: float = LQ.wade_mult(at + Vector3(14, 0, 0), diver)
+	var wade_plain: float = LQ.wade_mult(at + Vector3(14, 0, 0), floater)
+	_check("liquids: an enemy water can't affect sinks to the bottom and wades at full speed; others float and wade slower",
+		d_y < -2.6 and f_y > -1.4 and wade_proof == 1.0 and wade_plain < 0.85, [d_y, f_y, wade_proof, wade_plain])
+	diver.queue_free()
+	floater.queue_free()
+	await _frames(2)
+
+
+# A kit test dummy standing still (no brain), its data a copy listing `unaffected`.
+func _lq_dummy(lvl, where: Vector3, unaffected: Array):
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	f.def = f.def.duplicate()
+	var list: Array[LiquidKind] = []   # (a new list: duplicate() shares the old one)
+	list.assign(unaffected)
+	f.def.unaffected_by = list
+	f.brain_on = false
+	lvl.add_child(f)
+	f.global_position = where
+	return f

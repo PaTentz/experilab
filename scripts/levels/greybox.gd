@@ -233,6 +233,7 @@ func lava(rects: Array[Rect2], damage := 12.0, bounce := 10.0, top := 0.0) -> Li
 	pool.kind = Liquid.LAVA
 	if damage != Liquid.LAVA.damage or bounce != Liquid.LAVA.bounce:
 		pool.kind = Liquid.LAVA.duplicate()
+		pool.kind.set_meta("from", Liquid.LAVA.resource_path)   # (still lava: LiquidKind.is_kind)
 		pool.kind.damage = damage
 		pool.kind.bounce = bounce
 	pool.rects = rects
@@ -351,6 +352,28 @@ const NAV_CLIMB := 0.25       ## no climbing: a 0.8 m rim is a wall to walk roun
 func _bake_nav() -> void:
 	var group := StringName("nav_src_%d" % get_instance_id())
 	_world.add_to_group(group)
+	var nm := _nav_mesh(group)
+	nav_region = NavigationRegion3D.new()
+	nav_region.name = "Nav"
+	nav_region.navigation_mesh = nm
+	add_child(nav_region)
+	_bake_t0 = Time.get_ticks_usec()
+	if not liquids.any(func(l: Liquid) -> bool: return l.keeps_walkers_out()):
+		nav_region.bake_finished.connect(_on_nav_baked)
+		nav_region.bake_navigation_mesh(true)
+		return
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	_carve_deep(src)
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
+		if not is_inside_tree():
+			return
+		nav_region.navigation_mesh = nm
+		NavigationServer3D.region_set_navigation_mesh(nav_region.get_rid(), nm)
+		_on_nav_baked())
+
+
+func _nav_mesh(group: StringName) -> NavigationMesh:
 	var nm := NavigationMesh.new()
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = 1
@@ -362,21 +385,15 @@ func _bake_nav() -> void:
 	nm.agent_height = NAV_HEIGHT
 	nm.agent_max_climb = NAV_CLIMB
 	nm.agent_max_slope = 40.0
-	nav_region = NavigationRegion3D.new()
-	nav_region.name = "Nav"
-	nav_region.navigation_mesh = nm
-	add_child(nav_region)
-	_bake_t0 = Time.get_ticks_usec()
-	var deep := liquids.filter(func(l: Liquid) -> bool: return l.keeps_walkers_out())
-	if deep.is_empty():
-		nav_region.bake_finished.connect(_on_nav_baked)
-		nav_region.bake_navigation_mesh(true)
-		return
-	# Deep water: its area is cut out of the walkable floor (walkers go round the pool).
-	var src := NavigationMeshSourceGeometryData3D.new()
-	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	return nm
+
+
+## Deep water: its area is cut out of the walkable floor (walkers go round the pool).
+func _carve_deep(src: NavigationMeshSourceGeometryData3D) -> void:
 	var inv := global_transform.affine_inverse()
-	for l: Liquid in deep:
+	for l: Liquid in liquids:
+		if not l.keeps_walkers_out():
+			continue
 		var rel := inv * l.global_transform
 		for r: Rect2 in l.rects:
 			var outline := PackedVector3Array()
@@ -384,12 +401,93 @@ func _bake_nav() -> void:
 				outline.append(rel * Vector3(c.x, 0.0, c.y))
 			var y0 := (rel * Vector3(0, l.top - l.depth - 0.5, 0)).y
 			src.add_projected_obstruction(outline, y0, l.depth + 1.0, false)
+
+
+# Walkers that lava (or another liquid you stand on) doesn't affect (FighterDef.unaffected_by)
+# get their own paths that go across it: a second navmesh, on its own navigation layer, with
+# those liquids' floors walkable. Made only when such a walker shows up in a level with such
+# a liquid (no cost otherwise).
+
+static var _nav_sets := {}   # "lava.tres,..." -> its navigation layer (one bit; 1 = the normal one)
+var nav_extra := {}          ## navigation layer -> its NavigationRegion3D (tests)
+var _extra_ready := {}       # navigation layer -> baked
+var _extra_wait := {}        # navigation layer -> floors, waiting for the normal bake
+
+
+## The navigation layers walker `n` paths on: 1 (round lava, like everyone), or its own
+## layer when its data says a liquid you stand on doesn't affect it and its level has one.
+static func nav_layers_for(n: Node) -> int:
+	var lvls := {}
+	var files := PackedStringArray()
+	for l: Liquid in Liquid.all():
+		if l.is_inside_tree() and l.floor_body != null and Liquid.unaffected(n, l.kind):
+			var g := _level_of(l)
+			if g != null and g.nav_region != null:
+				lvls[g] = true
+				var f: String = l.kind.resource_path if l.kind.resource_path != "" else str(l.kind.get_meta("from", l.kind.title))
+				if not files.has(f):
+					files.append(f)
+	if lvls.is_empty():
+		return 1
+	files.sort()
+	var key := ",".join(files)
+	if not _nav_sets.has(key):
+		if _nav_sets.size() >= 30:
+			return 1
+		_nav_sets[key] = 1 << (_nav_sets.size() + 1)
+	var bit: int = _nav_sets[key]
+	for g: Greybox in lvls:
+		g._want_nav_set(bit, n)
+	return bit
+
+
+static func _level_of(n: Node) -> Greybox:
+	var p := n.get_parent()
+	while p != null and not (p is Greybox):
+		p = p.get_parent()
+	return p as Greybox
+
+
+func _want_nav_set(bit: int, walker: Node) -> void:
+	if nav_extra.has(bit):
+		return
+	var region := NavigationRegion3D.new()
+	region.name = "NavAcross%d" % bit
+	region.navigation_layers = bit
+	add_child(region)
+	nav_extra[bit] = region
+	for j: NavigationLink3D in jump_links:
+		j.navigation_layers |= bit
+	var floors: Array[StaticBody3D] = []
+	for l: Liquid in liquids:
+		if l.floor_body != null and Liquid.unaffected(walker, l.kind):
+			floors.append(l.floor_body)
+	if nav_ready:
+		_bake_extra(bit, floors)
+	else:
+		_extra_wait[bit] = floors   # (baked once the normal one is: _on_nav_baked)
+
+
+func _bake_extra(bit: int, floors: Array[StaticBody3D]) -> void:
+	if _extra_ready.has(bit) or not is_inside_tree():
+		return
+	_extra_ready[bit] = false
+	var group := StringName("nav_src_%d_%d" % [get_instance_id(), bit])
+	_world.add_to_group(group)
+	for fb: StaticBody3D in floors:
+		if is_instance_valid(fb):
+			fb.add_to_group(group)
+	var nm := _nav_mesh(group)
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	_carve_deep(src)
+	var region: NavigationRegion3D = nav_extra[bit]
 	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
-		if not is_inside_tree():
+		if not is_instance_valid(region) or not region.is_inside_tree():
 			return
-		nav_region.navigation_mesh = nm
-		NavigationServer3D.region_set_navigation_mesh(nav_region.get_rid(), nm)
-		_on_nav_baked())
+		region.navigation_mesh = nm
+		NavigationServer3D.region_set_navigation_mesh(region.get_rid(), nm)
+		_extra_ready[bit] = true)
 
 
 ## A jump between two floors at different heights (both points on walkable floor, ~1.5 m
@@ -408,6 +506,9 @@ func jump_link(a: Vector3, b: Vector3) -> NavigationLink3D:
 func _on_nav_baked() -> void:
 	nav_ready = true
 	_make_sure_in_map()
+	for bit: int in _extra_wait.keys():
+		_bake_extra(bit, _extra_wait[bit])
+	_extra_wait.clear()
 	nav_bake_ms = (Time.get_ticks_usec() - _bake_t0) / 1000.0
 	Telemetry.log_event("nav_baked", {"ms": snappedf(nav_bake_ms, 0.1), "polys": nav_region.navigation_mesh.get_polygon_count()})
 

@@ -27,7 +27,7 @@ func hold(f: CharacterBody3D, delta: float) -> void:
 ## surface (docs/liquids.md).
 func fall(f: CharacterBody3D, delta: float) -> void:
 	var l := Liquid.under(f.global_position)
-	if l != null and l.kind.swim and l.surface_y() - f.global_position.y > FLOAT_DEPTH - 0.15:
+	if l != null and l.kind.swim and Liquid.affects(f, l) and l.surface_y() - f.global_position.y > FLOAT_DEPTH - 0.15:
 		var rise := clampf((l.surface_y() - FLOAT_DEPTH - f.global_position.y) * 2.0, -2.0, 2.0)
 		f.velocity.y = move_toward(f.velocity.y, rise, 30.0 * delta)
 		return
