@@ -1,0 +1,395 @@
+# The weapons plan
+
+A plan, not built yet. Written 2026-12-12 after a long talk; to be read, marked up, and
+agreed before anything is built. Every "PICK" is a decision that's yours; my suggestion is
+written next to it.
+
+Offline is the main mode: everything here is designed for the solo fight. Online just has to
+keep working.
+
+---
+
+## 0. Where we are today (checked in the code)
+
+- **Weapons:** sword (key 1), assault rifle (2), shotgun (3), sniper (4); the rail is in the
+  freezer (Lab turns it back on). Each is a `WeaponDef` file; guns share one `Gun` that reads
+  `WeaponStats`; the sword is its own script (~1,650 lines).
+- **Guns are hitscan only.** Nothing you fire flies, bounces or explodes later.
+- **The sword** has speed-is-damage (x0.6 still up to x3 fast), a guard with a meter, perfect
+  guard, riposte, lunge, plunge, dash cut, sweep, and it cuts shots.
+- **Triggers that exist:** full auto with a tap firing one (rifle), pump (shotgun), bolt
+  (sniper), charge (rail). Active reload (perfect reload: damage buff that carries over a swap),
+  hot swap (a gun reloads in the background).
+- **Gun extras:** the shotgun's blast jump and air kick; the sniper's scope and bullet drop.
+- **Hazards** have a "hurts enemies" switch (off by default); liquids already affect kit
+  enemies (lava burns them, water slows them) unless their file says otherwise.
+- **Hit language:** every hit carries tags (`bullet`, `precise`, `melee`, `blade`, `explosive`,
+  `fire`...) and flags (can't dodge / block / parry). Enemy body parts can take more or less
+  from a tag.
+- **Numbers** were tuned for fights between players (2026-12-10); enemy and boss health was cut
+  to 45% as a stopgap.
+- **Switching:** number keys 1-5 and the mouse wheel; on a pad, a weapon wheel (8 a page).
+- **Your moves:** dash, slide, wall run, mantle, slam, air jump, double jump, swim, grapple.
+  **Items:** the explosive (G), the heal flask. **The punch** (its own key) works with any weapon and parries
+  shots. It stays as the always-there quick melee, whatever you carry.
+- **World:** liquids (water, lava), hazards (fire, saws, lasers, barrels...), breakable arena
+  cover.
+- **Enemy projectiles:** `ShotDef` + `VolleyDef` files (docs/projectiles.md). Only enemies use
+  them.
+- **Missing:** conditions (burning, wet...), player projectiles, melee other than the sword,
+  any weapon that isn't a gun or the sword, a shared way for weapons to read what you're doing
+  (in the air, sliding...).
+
+---
+
+## 1. The goals
+
+1. **A big arsenal** (Ratchet & Clank is the model: many inventive weapons that combine), from
+   files, not new code each time. Chainsaws, plasma whips, hammers, bouncing bombs, bows,
+   boomerangs... whatever fits.
+2. **Every weapon has a job** against the new enemies and bosses, visible on screen.
+3. **Synergy comes from shared rules,** never from hand-written pairs: weapons with weapons,
+   with your moves, with the world, with enemies, with your guard and parry.
+4. **Readable in first person:** every weapon, condition and reaction has its own look and
+   sound. The simple block style stays.
+5. **Everything is tunable** (Lab knobs with plain comments) and **tested** (each step proves
+   it didn't change what it shouldn't).
+
+---
+
+## 2. What a weapon is: trigger x delivery x payload (+ effects, + mods)
+
+A weapon is a `WeaponDef` that picks one of each part. Each part is a small file, shared by
+every weapon that uses it.
+
+### 2a. Trigger: how you use it
+
+| Trigger | Today | Example |
+|---|---|---|
+| Tap (one per click) | rifle tap | pistol, bow quick shot |
+| Hold (automatic) | rifle | SMG, minigun |
+| Pump / bolt (one, then a cycle) | shotgun, sniper | crossbow |
+| Charge and release | rail | bow draw, hammer wind-up |
+| Hold continuously (no cycle) | - | chainsaw, flamethrower, beam |
+| Combo string | sword | hammer, whip, gauntlets |
+| Throw (arc, cooks if held) | explosive (G) | bombs, glaive |
+| Place | - | mines, turret, wall |
+| **Alt-fire** (right mouse) | aim / guard | every weapon may have a second use instead of aiming |
+
+PICK: **alt-fire per weapon** (right mouse = aim for guns that aim, the weapon's second use for
+the rest). Suggestion: yes. Aiming stays for guns that need it; a hammer or a whip gets a real
+second move.
+
+### 2b. Delivery: how it reaches its target
+
+| Delivery | Today | Example |
+|---|---|---|
+| Hitscan | all guns | rifle, sniper, shotgun |
+| Projectile | enemies only | bows, launchers, bouncing bombs, plasma balls (**the same ShotDef files as enemy shots**, with a "whose side" switch) |
+| Melee shape | sword (own code) | hammer, axe, gauntlets: swings built like kit moves (an animation switching hit shapes on and off) |
+| Continuous | - | chainsaw (a short cone), flamethrower (a cone that leaves fire), beam (a line) |
+| Reach and pull | grapple (not a weapon) | plasma whip, chain hook: hits far, pulls it in or you to it |
+| Area pulse | slam (a move) | shockwave, gravity well, stomp |
+| Deployable | - | mine, turret, trap, a wall of cover |
+| Summon | - | a drone, a small helper |
+| Recallable | - | boomerang, glaive (comes back, hits on the way), raijin marker (throw it, teleport to it) |
+
+### 2c. Payload: what it does when it lands
+
+One `HitPayload` file, the same for every delivery:
+- damage, posture damage, head bonus, falloff
+- tags and flags (the shared hit language)
+- knockback, pull, lift
+- **condition build-up** (section 4): "fire 30, wet 10"
+- on hit / on kill / at the end: split, blast, leave something behind, chain to the next target
+
+### 2d. Effects: the jobs (section 3)
+
+A list of small effect files on the weapon ("interrupt", "clears shots"...). Built once, used
+by any weapon. An effect can also read **your state** (section 5) and **conditions** (section 4).
+
+### 2e. Mods: later (upgrades)
+
+A mod is a file that changes one weapon's parts ("+1 bounce", "fire instead of plain", "splits
+in two", "faster charge"). This is where upgrades can live, Ratchet & Clank style. Nothing is
+built now; the parts are made so mods can change them later. PICK later: how you find and
+spend them.
+
+---
+
+## 3. Jobs: what a weapon is FOR
+
+About 14 jobs. A weapon has 1-2 main jobs and a feel; many weapons share a job and differ in how.
+
+| Job | What it means | Example |
+|---|---|---|
+| Interrupt | steady hits build up and cut a wind-up (and the volley it was about to fire) | rifle, chainsaw |
+| Clear shots | deletes (or catches) enemy projectiles | shotgun blast, a deflector |
+| Break posture | fills the posture bar toward a finisher | sword, hammer |
+| Weak spots | more on parts and weak spots (the `precise` tag) | sniper |
+| Punish openings | big bonus on a broken or recovering enemy | sniper, hammer |
+| Crowd control | knockback, pull, gather | whip, gravity well |
+| Area denial | things left on the ground | fire bow, mines |
+| Setup | applies a condition | wet gun, oil sprayer, sniper mark |
+| Payoff | sets off a reaction | shock whip, fire bow |
+| Mobility | moves you | shotgun blast jump, whip pull, raijin marker |
+| Defense | shields, deflectors, catching shots | sword guard, a shield weapon |
+| Sustain | health back for something risky | parry heals (exists) |
+| Resource | feeds other weapons | a perfect parry reloads the gun (backlog idea) |
+| World tool | opens places | freeze water to walk on it, burn a blocker, hook a far anchor |
+
+**Visible:** every job has a cue (the rifle's build-up on the enemy, shots popping for the
+shotgun, a different flash on a weak spot for the sniper; the sword's orange/gold already does
+this).
+
+### The base four, with jobs
+
+| Weapon | Jobs | What changes |
+|---|---|---|
+| Sword | break posture, defense, mobility | nothing (it's the best-built weapon; giving the guns jobs keeps it from doing everything) |
+| Assault rifle | **interrupt** | steady hits on a fighter build up; full = it cuts its wind-up (and its volley) |
+| Shotgun | **clear shots**, mobility | its blast deletes enemy shots in a short cone in front |
+| Sniper | **weak spots, punish openings** | more on parts / weak spots; a big bonus on a broken or recovering enemy; can **mark** (section 4) |
+
+---
+
+## 4. Conditions and reactions: the synergy engine
+
+### 4a. How a condition works
+
+A `ConditionDef` file each:
+- **Build-up:** every hit adds to a hidden meter; full = the condition starts. A target's
+  resistance = how big its meter is. Small enemies have tiny meters (nearly instant), bosses
+  big ones (earned). Weapons differ in how much they build.
+- **How long, how it stacks** (refresh / add up to a cap / grow to a stronger stage, like
+  chilled to frozen).
+- **What it does** (damage over time, slower, can't heal, takes more...), checked a few times a
+  second, not every frame.
+- **Its look** (flames, frost, sparks, a wet sheen) - the body tells you first; **an icon** over
+  it (at most 3, strongest first); **a sound.**
+- **How it ends early** (water puts out burning, a dash through clears burning, the heal flask
+  clears poison).
+
+A `Conditions` part sits on everything that can have them: kit enemies, you, and things in the
+world (cover, puddles, shots). **Not** the old bosses and enemies.
+
+**Enemies use the same payload.** A kit enemy's swing (`HitDef`) and shot (`ShotDef`) get the same
+condition build-up field as your weapons: a fire boss sets you burning with the same rules,
+files and looks. One language both ways, like hit tags today.
+
+### 4b. Rules
+
+1. **Control wears off on bosses:** each time a stun, pin or freeze lands, its meter grows; after
+   a few, a short immunity. No stun-lock.
+2. **Strength by tier:** full on small enemies, less on elites, least on bosses (one setting in
+   their files).
+3. **Source:** every condition remembers who caused it. The death screen names it.
+4. **Your own reactions hurt you less** (PICK: suggestion x0.35).
+5. **Enemies react to conditions** through their reflexes: a burning one runs for water, a
+   blinded one swings wide, a frozen boss bursts free. (This is part of "smarter bosses".)
+6. **Conditions ride on shots and areas** too: a burning arrow, a toxic cloud, an oil puddle.
+7. **Performance:** only things with a condition tick; ticks are ~5 per second.
+8. **Conditions and posture:** shocked cuts a wind-up; frozen holds the posture bar (it doesn't
+   drain while frozen); staggered and launched enemies take more posture.
+9. **Your own blasts** (a shotgun blast jump, your bombs) follow the same rule as your
+   reactions: they can hurt you, less (PICK 2). Today's blast jump stays harmless.
+
+PICK: **conditions hit you too.** Suggestion: yes, a little weaker on you. The world's water and
+lava then mean something for you as well.
+
+### 4c. The conditions, in three waves
+
+**Wave 1 (with the conditions core, phase 2):**
+
+| Condition | Does | Comes from |
+|---|---|---|
+| Burning | damage over time | fire shots, lava, fire patches |
+| Wet | conducts shock, freezes faster, puts out fire | water, wet shots |
+| Shocked | short twitch: cuts a wind-up; chains through wet | electric weapons |
+| Chilled > Frozen | slower; frozen = can't act, a heavy hit shatters it | cold weapons |
+| Oiled | burns big | oil shots, oil puddles |
+| Marked | your next hits do more | sniper, precise hits |
+| Exposed | takes more damage and posture | reactions, some weapons |
+| Slowed | moves and turns slower | chill, some weapons |
+| Launched | knocked into the air | hammer up-swing, blasts |
+| *Your own buffs:* Empowered (today's perfect-reload buff), Riposte ready | | |
+| *Moved in:* Staggered (today's grapple-punch stagger), Flinched | | |
+
+**Wave 2 (with the first new weapons):** acid (eats armour, parts, cover), poison / toxic gas
+(damage, blocks healing), bleeding (hurts when it moves), pinned (can't move, can attack),
+pulled (drawn in), blinded (can't see you: its moves that need sight wait), revealed (seen
+through walls), stunned (full stop, strict boss rules).
+
+**Wave 3 (with summons, groups, bigger systems):** taunted, confused, floating, heavy, hasted,
+fortified, regenerating, enraged (one shared way for boss phases to get angrier), tracked,
+deafened.
+
+### 4d. Reactions (a `ReactionDef` file each: "A + B (or + a hit tag) = this")
+
+| Reaction | Result |
+|---|---|
+| Wet + shock | the shock chains to everything wet nearby (you too, weaker) |
+| Oiled + fire | a flare: big burn; burning oil spreads on the ground |
+| Frozen + heavy hit | shatters: big damage, posture |
+| Burning + wet | puts it out; a steam cloud that blocks sight both ways |
+| Wet + chill | freezes at once |
+| Frozen + fire | melts: wet, steam |
+| Marked + precise hit | a critical hit |
+| Launched + slam / hammer | spiked into the floor: big posture damage |
+| Knocked or pulled into a hazard | it takes the hazard's damage (saws, lava, fire, lasers). Today a hazard only hurts enemies with its "hurts enemies" switch on; arena hazards would turn it on |
+| Wave 2: toxic gas + fire | gas blast |
+| Wave 2: acid + armour or part | stripped, breaks faster |
+| Wave 2: shock + metal (a tag) | stun, conducts to nearby metal |
+| Wave 2: shock + pulled | pulled targets crash into each other |
+
+**World reactions:** chill on water makes an **ice floor** you can walk on (slippery); fire on
+ice makes water; fire on breakable cover burns it away; shock into water shocks everyone in it;
+**a shot through fire catches fire** (yours and theirs).
+
+---
+
+## 5. Your state: what weapons can read about you
+
+One shared readout any weapon or effect can ask: in the air, falling fast, sliding, wall
+running, on the rope, mid-dash, just landed, crouched, standing still, your speed, just
+switched weapons, just parried / perfect-guarded, health low.
+
+The sword's speed-is-damage becomes one effect reading it. Examples it allows:
+- a hammer during a slam: a bigger shockwave
+- the shotgun while sliding: a tighter spread
+- the whip on the rope: a longer swing
+- the rifle on a wall run: steadier
+- **swap combo:** a small bonus for the first hit right after switching weapons (rewards
+  rotating weapons)
+- **parry charge:** a perfect parry tops up your gun (the backlog's "parry reloads")
+
+---
+
+## 6. The five layers of synergy (all come from the shared rules above)
+
+1. **Weapon x weapon:** setup and payoff through conditions; swap combos.
+2. **Weapon x your moves:** your state (section 5).
+3. **Weapon x world:** liquids, hazards, cover, things on the ground, world reactions.
+4. **Weapon x enemy:** tags vs body parts (exists), armour kinds, resistances, conditions.
+5. **Weapon x guard and parry:** a perfect parry charges or reloads; a weapon that **catches**
+   enemy shots and fires them back.
+
+---
+
+## 7. Carrying, switching, ammo
+
+- PICK **how many you carry:** suggestion **5** (sword + 4), chosen at the hub (a loadout
+  rack), not mid-fight.
+- **Switching:** number keys for what you carry; **a quick-select wheel for mouse too** (hold
+  a key; the pad wheel already exists). Part of the gamepad talk.
+- PICK **ammo:** shared pool / per weapon / none.
+  Suggestion: **per weapon, generous, refilled by kills and pickups in fights** (Ratchet &
+  Clank). It quietly pushes you to rotate weapons, which is what makes synergy happen.
+  The sword never needs ammo.
+- Keep: hot swap, active reload.
+
+---
+
+## 8. Where weapons come from (PICK later)
+
+Your idea (2026-12-09): start bare, every ability and weapon comes from the boss built around
+it. It fits: **a boss's fight asks a question, its reward is a weapon that answers it** (or
+opens the next one). It also covers "boss rewards" from the design gaps. Other sources later:
+the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them).
+
+---
+
+## 9. Readability, feedback, info
+
+- Every weapon: its own shape, colour, sound, crosshair (the existing crosshair rule), held
+  motion, hit cue.
+- Every condition: a body look first, then an icon; every reaction a plain word ("SHATTER")
+  and a sound.
+- Your own conditions in the HUD panel (small, by your health).
+- **Codex pages** for weapons and conditions, built from their files (like the boss pages).
+- **A balance sheet** (docs): one row per weapon - damage per second, burst, range, effort,
+  jobs, conditions it builds. The Lab's time-to-kill readouts stay.
+- **A test range:** a dummy (or the gunner dummy) with condition and reaction readouts, to try
+  every weapon against every condition.
+
+---
+
+## 10. How it's built (the code side)
+
+- New files: `ConditionDef`, `ReactionDef`, `Conditions` (the part on things), `HitPayload`,
+  `WeaponEffect` (jobs), trigger and delivery parts, later `WeaponMod`.
+- `WeaponDef` gains: trigger, delivery, payload, effects, alt-fire. `WeaponStats` keeps the gun
+  numbers.
+- **The sword is moved onto melee parts** (guard, parry, riposte, speed-is-damage as reusable
+  pieces), without changing how it feels.
+- Player projectiles = `ShotDef` with a side switch; the projectile code learns "whose".
+- **Enemies read your new weapons:** every new delivery tells the threat reader what it is (a
+  beam on it, a whip coming, a mine near it), like shots, swings and dashes today, so kit
+  enemies' reflexes can answer them (smarter bosses).
+- New weapons are added at the END of `Weapons.LIST` (slots are saved and never reordered).
+- Settings: your own conditions' screen effects (burning edges, frost) follow the comfort and
+  flash settings, with Lab twins as always.
+- Lab: a tab per weapon (exists), a Conditions tab, per-condition sections; every knob with a
+  plain comment.
+- Every step: tests prove the old weapons still behave the same (numbers in, numbers out), the
+  full suite passes, then a commit.
+
+---
+
+## 11. Phases (each is tested and committed on its own)
+
+1. **This plan, agreed.**
+2. **Conditions core:** ConditionDef, ReactionDef, the Conditions part on kit enemies, you,
+   and world things; build-up meters, rules 1-7; move today's states in (perfect-reload buff,
+   riposte, grapple stagger, flinch); water and lava feed it. Wave 1 conditions and reactions,
+   on test shots first.
+3. **Your state readout** (section 5).
+4. **The weapon framework:** trigger, delivery, payload, effects as files; the four weapons
+   moved onto it **with no change in feel** (tests compare before and after); player
+   projectiles.
+5. **The base four's jobs** (section 3), with their cues.
+6. **Carrying and switching:** loadout rack, mouse wheel; with the gamepad talk.
+7. **First new weapons**, each chosen to prove a delivery and a synergy:
+   - **fire bow** (projectile, burning, leaves fire; replaces the G explosive, as you asked). G is
+     then free (the heal flask has its own key): PICK what goes there (suggestion: a
+     throwables slot: small things you throw that aren't weapons, like a decoy, a mine, a
+     water bomb to set up wet; or the mouse quick-select wheel)
+   - **hammer** (charge, melee, launch + spike, posture)
+   - **plasma whip** (reach and pull, shock: chains in water)
+   - **bouncing bomb launcher** (projectile, bounces, blast)
+   - **chainsaw** (continuous, interrupt)
+   - **boomerang** (recallable, hits two)
+8. **Tuning for the solo fight:** weapons first, then the new enemies around them.
+9. **Wave 2 conditions** with the next weapons; **ammo** and **where weapons come from**.
+10. **Later, your call:** mods and upgrades.
+
+---
+
+## 12. Risks
+
+- **Scope.** This is the biggest system in the game. That's why conditions come first and
+  every phase stands on its own.
+- **Moving the four weapons** could change how they feel. Tests compare numbers before and
+  after; you play them before anything new is added on top.
+- **Readability** in first person with many effects at once: the 3-icon cap, body looks first,
+  and the test range.
+- **Bosses breaking** under control effects: rule 1 and tier strength.
+- **Performance** with many conditions and shots: ticking 5 times a second, shared materials,
+  the shot cap.
+
+---
+
+## 13. Your picks (all in one place)
+
+| # | Pick | My suggestion |
+|---|---|---|
+| 1 | Conditions hit you too | yes, a little weaker on you |
+| 2 | Your own reactions hurt you | less (x0.35) |
+| 3 | Build-up meters (vs instant) | build-up, tiny on small enemies |
+| 4 | Alt-fire per weapon | yes |
+| 5 | How many you carry | 5 (sword + 4), chosen at the hub |
+| 6 | Ammo | per weapon, generous, refilled in fights; sword none |
+| 7 | Where weapons come from | later; bosses drop the answer to their fight |
+| 8 | Upgrades / mods | later, you think them through |
+| 9 | First new weapons | fire bow, hammer, plasma whip, bouncing bombs, chainsaw, boomerang |
+| 10 | What goes on G once the fire bow replaces the explosive | a throwables slot (decoy, mine, water bomb) |
