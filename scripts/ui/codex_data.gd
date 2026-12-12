@@ -159,6 +159,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 	for m in Modes.LIST:   # Fight Kit bosses: their page comes from their own files (FighterDef + MoveDefs)
 		if m.is_kit() and m.fighter != null:
 			e.append(kit_boss(m.boss, m.fighter))
+	e.append(_page("Rules", "Conditions", conditions_text()))
 	e.append(_page("Rules", "Enemies that read you",
 		"Some enemies see an attack coming and try to get out of the way: " + TELL + "hunters" + END + " hop aside while they circle (a long aim, a scope held on them, a dash or a slam at them), " + TELL + "floaters" + END + " swerve from a scope held on them or a dash, PIQUE sidesteps between attacks. They don't always react, they need a moment to, and after one dodge they can't dodge again for a few seconds: " + DO + "bait the dodge, then hit them" + END + ". Mid-attack they're committed and never dodge. Lab > Enemies > Reading you: the switch and what counts; each enemy has its own reaction time, chance and cooldown."))
 	e.append(_page("Rules", "Hubs & doors",
@@ -242,3 +243,17 @@ static func _controller_page() -> String:
 		+ _row("D-pad left / right", "cycle throwables") + _row("D-pad up / down", "cycle consumables")
 		+ _row("Options (Menu)", "pause: L1 / R1 flip its tabs (game, loadout, settings)") + _row("Create (View)", "mark a moment in the recording") + _row("Touchpad (PS only)", "the Lab")
 		+ _row("Back paddles", "jump / slide") + "[/table]\nSprint mode: push the left stick all the way forward to sprint.\nAim assist (assault rifle and sniper) slows your aim near an enemy: Settings > aim assist.")
+
+
+## The Conditions page (docs/conditions.md), from the book: each condition, then each reaction.
+static func conditions_text() -> String:
+	var book := ConditionBook.main()
+	var t := "Hits, shots, water, lava and fire build up hidden meters; a full meter starts a [b]condition[/b] (its name shows over the body, yours above your health). Bigger enemies take more to fill and shake conditions off sooner. Two conditions on one body (or a condition and the right kind of hit) set off a [b]reaction[/b].\n\n[table=2]"
+	for c in book.conditions:
+		if c != null:
+			t += _row("[color=#%s]%s[/color]" % [c.color.lightened(0.2).to_html(false), c.label()], c.about)
+	t += "[/table]\n\n[b]Reactions[/b]\n[table=2]"
+	for r in book.reactions:
+		if r != null:
+			t += _row("[color=#%s]%s[/color]" % [r.color.lightened(0.2).to_html(false), r.label()], r.about)
+	return t + "[/table]"

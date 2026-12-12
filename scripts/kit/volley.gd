@@ -44,7 +44,7 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	if shooter_ is Fighter:
 		var f := shooter_ as Fighter
 		if v.stops_with_move:
-			for s: Signal in [f.flinched, f.posture_broke, f.phase_changed]:
+			for s: Signal in [f.flinched, f.posture_broke, f.phase_changed, f.held]:
 				s.connect(vo._cut.unbind(1) if s == f.phase_changed else vo._cut, CONNECT_ONE_SHOT)
 		f.died.connect(vo._cut, CONNECT_ONE_SHOT)
 	vo._fire()
@@ -339,6 +339,6 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 ## A fight is over: every enemy projectile, volley still firing, rain mark and what shots
 ## left on the floor goes.
 static func clear_all(tree: SceneTree) -> void:
-	for g: String in ["kit_shots", "volleys", "volley_marks", "projectiles_left"]:
+	for g: String in ["kit_shots", "volleys", "volley_marks", "projectiles_left", ConditionCloud.GROUP]:
 		for n: Node in tree.get_nodes_in_group(g):
 			n.queue_free()

@@ -82,6 +82,8 @@ A hazard's hit is a HitInfo like an enemy's move:
 - the dash's untouchable start gets you through;
 - you can't parry a machine (`flags`, Can't parry, on by default);
 - fire and blasts can never be blocked or parried.
+- `gives` + `gives_amount`: a condition it builds up on what it hurts (fire: burning;
+  docs/conditions.md).
 
 ### Shootable ones
 

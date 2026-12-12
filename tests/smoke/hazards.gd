@@ -148,6 +148,7 @@ func _hazard_checks() -> void:
 	await _frames(61)
 	var burned: float = player.max_health - player.health
 	_put(player, at + Vector3(0, 0.1, 24))
+	player.conditions.clear()   # (the fire set you burning: not into the next checks)
 	_check("hazards: fire hurts over time (every hit_every) while you're in it", fire.hits_dealt - fh0 >= 4 and burned >= 18.0 and burned <= 30.0,
 		[fire.hits_dealt - fh0, burned])
 

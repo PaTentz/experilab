@@ -232,6 +232,10 @@ func _physics_process(delta: float) -> void:
 		for p: Player in Players.all():   # everyone in it
 			if p.health > 0.0 and _in_it(p, p.is_on_floor()):
 				_hurt(p)
+	if kind.gives != null and on:   # (water makes you wet, lava sets you burning: docs/conditions.md)
+		for p: Player in Players.all():
+			if p.health > 0.0 and p.conditions != null and _in_it(p, p.is_on_floor()):
+				p.conditions.build(kind.gives, kind.gives_per_s * delta)
 	# Enemies: a quick "near enough?" first (inside the box round all its parts, 1 m spare), so a
 	# big level full of enemies costs little.
 	var box := Rect2()
@@ -257,6 +261,10 @@ func _physics_process(delta: float) -> void:
 			_inside[id] = true
 		else:
 			_inside.erase(id)
+		if kind.gives != null and on and (hurts_enemies or not kind.hurts()):   # (a liquid that hurts only gives to enemies it may hurt)
+			var c := Conditions.of(e)
+			if c != null and _in_it(e as Node3D, e is CharacterBody3D and (e as CharacterBody3D).is_on_floor()) and affects(e, self):
+				c.build(kind.gives, kind.gives_per_s * delta)
 		if kind.hurts() and hurts_enemies:   # (in it first: the cheap check)
 			var floor_ok: bool = e is CharacterBody3D and (e as CharacterBody3D).is_on_floor()
 			if _in_it(e as Node3D, floor_ok) and Combat.can_hurt(e) and affects(e, self):

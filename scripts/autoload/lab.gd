@@ -166,6 +166,9 @@ var _practice_boss := ""   ## the boss the practice pick was made for
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	condition_tuning = ConditionTuning.new()
+	condition_tuning.name = "ConditionTuning"
+	add_child(condition_tuning)
 	_use_files = not OS.get_cmdline_user_args().has("--lab-defaults")
 	if OS.has_feature("template"):
 		for p: String in ["ACTIVE_PATH", "PRESET_DIR", "FOLDS_PATH", "AB_PATH"]:
@@ -370,6 +373,13 @@ func _bind_scene() -> void:
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
 	_add_section("Fight UI", get_tree().get_nodes_in_group("fight_ui"))
 	_add_section("FX", [Fx])
+	_add_section("Conditions", [condition_tuning], "Conditions")   # (docs/conditions.md: the shared numbers, then each condition and reaction file)
+	for d in ConditionBook.main().conditions:
+		if d != null:
+			_add_section("Condition: " + d.label(), [d], "Conditions")
+	for r in ConditionBook.main().reactions:
+		if r != null:
+			_add_section("Reaction: " + r.label(), [r], "Conditions")
 	_add_section("Kill moment", [Fx.kill_moment])
 	_add_section("Transition", [Transition])
 	_add_section("Look", [Look])
@@ -535,6 +545,7 @@ func fighters_changed() -> void:
 
 
 var _fighters_pending := false
+var condition_tuning: ConditionTuning   ## the Conditions tab's shared numbers (Conditions' statics)
 
 
 ## A kit fight was built (or built again by a retry) after the scene was bound: its parts get

@@ -210,6 +210,8 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 		if p.has_method("receive_hit"):
 			var h := HitInfo.make(def.damage * Fighter.damage_scale, dir, _killer(), def.flags, def.tags)
 			h.at = at
+			h.by = shooter if is_instance_valid(shooter) else null
+			h.build = def.builds
 			var ab: Variant = p.get("abilities")
 			if ab != null and ab.evades(h):   # a dash through it: it goes on (a dodge roll through a bullet)
 				_passed[p] = true
@@ -232,7 +234,9 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 		var cap := Combat.hit_capsule(t)
 		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
 			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
+			Combat.builds = def.builds
 			var result := Combat.strike(t, &"parry", damage, hit_at)
+			Combat.builds = {}
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 			_end(hit_at, Vector3.ZERO, true)
@@ -285,7 +289,9 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			var d := Combat.center(t).distance_to(at)
 			if d > r + 1.0:
 				continue
+			Combat.builds = _half_builds()
 			var result := Combat.strike(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at))
+			Combat.builds = {}
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 	else:
@@ -297,6 +303,8 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			var dir := (c - at).normalized() if c.distance_to(at) > 0.05 else Vector3.UP
 			var h := HitInfo.make(def.blast_damage * Fighter.damage_scale * falloff.call(d), dir, _killer(), def.flags, tags)
 			h.at = c
+			h.by = shooter if is_instance_valid(shooter) else null
+			h.build = _half_builds()
 			p.call("receive_hit", h)
 	for piece: Node in get_tree().get_nodes_in_group("arena_pieces"):
 		var ap := piece as ArenaPiece
@@ -373,3 +381,11 @@ static func _mat_for(c: Color) -> StandardMaterial3D:
 	if not _mats.has(key):
 		_mats[key] = _glow(c)
 	return _mats[key]
+
+
+## Its conditions at half (what its blast gives what it reaches).
+func _half_builds() -> Dictionary:
+	var out := {}
+	for c: Variant in def.builds:
+		out[c] = float(def.builds[c]) * 0.5
+	return out

@@ -73,3 +73,13 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## doesn't slow it down or float it (it walks along the bottom). Empty: everything affects it
 ## like everyone else (lava burns it, water slows and floats it). docs/liquids.md.
 @export var unaffected_by: Array[LiquidKind] = []
+
+@export_group("Conditions")
+## Its conditions' meters, times this (on top of its tier: the Lab's Conditions tab). Bigger =
+## harder to set burning, frozen...; smaller = it catches everything quickly.
+@export_range(0.1, 10.0, 0.05) var condition_meter := 1.0
+## How strong conditions are on it (damage, how long they last), times this (on top of its tier).
+@export_range(0.0, 3.0, 0.05) var condition_strength := 1.0
+## Per condition: 0 = immune, 0.5 = resistant, 2 = weak (its meter fills twice as fast).
+## Not listed = normal.
+@export var condition_resist: Dictionary[ConditionDef, float] = {}

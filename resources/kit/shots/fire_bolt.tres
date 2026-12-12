@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="c"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "fire bolt"
+color = Color(1, 0.45, 0.1, 1)
+fire_sound = SubResource("fire")
+builds = Dictionary[ExtResource("cd"), float]({
+ExtResource("c"): 70.0
+})
+shape = 1
+radius = 0.25
+speed = 16.0
+damage = 6.0

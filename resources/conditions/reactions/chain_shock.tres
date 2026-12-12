@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ReactionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="wet"]
+[ext_resource type="Resource" path="res://resources/conditions/shocked.tres" id="shocked"]
+
+[resource]
+script = ExtResource("1")
+id = &"chain_shock"
+title = "Chain shock"
+word = "CHAIN"
+about = "Shock on something wet jumps to everything wet within 7 m (you too, if you are in the water)."
+has = ExtResource("wet")
+meets = ExtResource("shocked")
+removes_has = false
+damage = 10.0
+radius = 7.0
+reaches_with = ExtResource("wet")
+reaches_give = ExtResource("shocked")
+reach_damage = 10.0
+color = Color(0.6, 0.88, 1, 1)
+sound = "chain"

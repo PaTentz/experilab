@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ConditionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shocked"
+title = "Shocked"
+about = "A jolt: it cuts what it was winding up and hurts a little. Through water it jumps to everything wet."
+meter = 100.0
+drain = 40.0
+duration = 1.2
+control = true
+priority = 6
+damage_per_s = 6.0
+speed_mult = 0.8
+cuts_windup = true
+color = Color(0.6, 0.88, 1, 1)
+particles = 3
+screen_tint = 0.2
+start_sound = "zap"
+net_slot = 2

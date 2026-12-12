@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shots/shock_orb.tres" id="shot"]
+
+[resource]
+script = ExtResource("1")
+shot = ExtResource("shot")
+repeats = 3
+every = 0.25

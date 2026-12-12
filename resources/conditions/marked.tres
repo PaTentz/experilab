@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ConditionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"marked"
+title = "Marked"
+about = "The next precise hit (a sniper shot) is a critical and ends it."
+meter = 100.0
+drain = 30.0
+duration = 8.0
+priority = 7
+color = Color(1, 0.3, 0.5, 1)
+particles = 5
+start_sound = "marked"

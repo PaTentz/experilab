@@ -68,6 +68,9 @@ extends Resource
 ## What it allows: a dash's perfect dodge, the sword's guard, a parry (a punch or a perfect
 ## guard sends it back). Ticked = it can't be.
 @export_flags("Can't dodge", "Can't block", "Can't parry") var flags := 0
+## Conditions it builds up on what it hits (and on what its blast reaches: half): burning,
+## wet... (docs/conditions.md), and how much each.
+@export var builds: Dictionary[ConditionDef, float] = {}
 
 @export_group("When it ends")
 ## Where it ends (on a wall, on you, or when its life runs out) it blasts everything round it

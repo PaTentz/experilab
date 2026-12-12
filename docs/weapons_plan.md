@@ -21,7 +21,7 @@ keep working.
   (sniper), charge (rail). Active reload (perfect reload: damage buff that carries over a swap),
   hot swap (a gun reloads in the background).
 - **Gun extras:** the shotgun's blast jump and air kick; the sniper's scope and bullet drop.
-- **Hazards** have a "hurts enemies" switch (off by default); liquids already affect kit
+- **Hazards** hurt enemies too (their "hurts enemies" switch is on by default); liquids affect kit
   enemies (lava burns them, water slows them) unless their file says otherwise.
 - **Hit language:** every hit carries tags (`bullet`, `precise`, `melee`, `blade`, `explosive`,
   `fire`...) and flags (can't dodge / block / parry). Enemy body parts can take more or less
@@ -36,7 +36,7 @@ keep working.
   cover.
 - **Enemy projectiles:** `ShotDef` + `VolleyDef` files (docs/projectiles.md). Only enemies use
   them.
-- **Missing:** conditions (burning, wet...), player projectiles, melee other than the sword,
+- **Missing:** player projectiles, melee other than the sword,
   any weapon that isn't a gun or the sword, a shared way for weapons to read what you're doing
   (in the air, sliding...).
 
@@ -212,8 +212,10 @@ lava then mean something for you as well.
 | Exposed | takes more damage and posture | reactions, some weapons |
 | Slowed | moves and turns slower | chill, some weapons |
 | Launched | knocked into the air | hammer up-swing, blasts |
-| *Your own buffs:* Empowered (today's perfect-reload buff), Riposte ready | | |
-| *Moved in:* Staggered (today's grapple-punch stagger), Flinched | | |
+
+*Moved in later, with the weapon framework (phase 4):* Empowered (today's perfect-reload buff) and
+Riposte ready, so the gun and the sword aren't changed twice. *Not moved:* a kit enemy's flinch
+is what it does, not a condition; the grapple-punch stagger belongs to the old enemies.
 
 **Wave 2 (with the first new weapons):** acid (eats armour, parts, cover), poison / toxic gas
 (damage, blocks healing), bleeding (hurts when it moves), pinned (can't move, can attack),
@@ -236,7 +238,7 @@ deafened.
 | Frozen + fire | melts: wet, steam |
 | Marked + precise hit | a critical hit |
 | Launched + slam / hammer | spiked into the floor: big posture damage |
-| Knocked or pulled into a hazard | it takes the hazard's damage (saws, lava, fire, lasers). Today a hazard only hurts enemies with its "hurts enemies" switch on; arena hazards would turn it on |
+| Knocked or pulled into a hazard | it takes the hazard's damage (saws, lava, fire, lasers). Hazards already hurt enemies (on by default): this works as soon as something knocks or pulls them |
 | Wave 2: toxic gas + fire | gas blast |
 | Wave 2: acid + armour or part | stripped, breaks faster |
 | Wave 2: shock + metal (a tag) | stun, conducts to nearby metal |
@@ -245,6 +247,34 @@ deafened.
 **World reactions:** chill on water makes an **ice floor** you can walk on (slippery); fire on
 ice makes water; fire on breakable cover burns it away; shock into water shocks everyone in it;
 **a shot through fire catches fire** (yours and theirs).
+
+### 4e. Built to grow (checked 2026-12-12, before building)
+
+What would break later if it isn't decided now:
+
+1. **Stable ids.** Every condition and reaction has an `id` that is never reused or renamed
+   (recordings, online and tests know them by it).
+2. **One book.** `resources/conditions/book.tres` lists every condition and reaction. A new one =
+   its file + a line in the book; the Lab, the codex, online and the tests read the book.
+3. **No names in code.** The code never says "burning": everything is a field (damage per
+   second, speed, stops acting...). A new condition needs no code unless it does something no
+   field covers yet (then the new field serves every later one too).
+4. **Loops are capped.** A reaction jumps at most 3 times; the same reaction can't go off on the
+   same body again within 1 s. A chain can't run forever or freeze the game.
+5. **Effects are capped.** Speed multiplies but never goes under 25%; "takes more" multiplies
+   but never past 2.5 times. Ten conditions at once can't make 0 or x50.
+6. **Many sources.** The newest one gets the credit; repeated starts refresh, stack or keep
+   (each condition says which).
+7. **Clean ends.** Death, a respawn and the end of a fight clear conditions and what they left
+   on the ground.
+8. **Online.** Conditions run where the body lives (your game for you). Friends see yours: 6
+   slots in the player update (a 7th visible condition needs a wider packet). Kit enemies'
+   conditions on friends' copies: not yet.
+9. **Old enemies.** They have no conditions: a hit with build-up on them does nothing, no error.
+10. **Game time.** Conditions follow game time (slow-mo and hit-stop stretch them).
+11. **Upgrades later** only change numbers on files (how much a weapon builds), no new code.
+12. **Cost.** A body with nothing on sleeps; damage ticks twice a second. Measured: 30 enemies
+    with 3 conditions each, ~4 ms frames.
 
 ---
 
@@ -339,10 +369,11 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
 ## 11. Phases (each is tested and committed on its own)
 
 1. **This plan, agreed.**
-2. **Conditions core:** ConditionDef, ReactionDef, the Conditions part on kit enemies, you,
-   and world things; build-up meters, rules 1-7; move today's states in (perfect-reload buff,
-   riposte, grapple stagger, flinch); water and lava feed it. Wave 1 conditions and reactions,
-   on test shots first.
+2. **Conditions core** (BUILT 2026-12-12, docs/conditions.md): ConditionDef, ReactionDef, the book,
+   the Conditions part on kit enemies and you, clouds on the ground; build-up meters, the rules;
+   water, lava and fire hazards feed it; wave 1 conditions and reactions; the gunner dummy's
+   element shots and the Lab's test on your hits. Not yet: world things (cover, ice floors),
+   enemies reacting to their conditions.
 3. **Your state readout** (section 5).
 4. **The weapon framework:** trigger, delivery, payload, effects as files; the four weapons
    moved onto it **with no change in feel** (tests compare before and after); player

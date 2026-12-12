@@ -31,6 +31,9 @@ const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' thro
 @export var on := true                 ## hazards hurt (off: they still move and show, but nothing hurts)
 @export_range(0.0, 4.0, 0.05) var damage_scale := 1.0   ## every hazard's damage times this (0.5 = half)
 @export var hurts_enemies := true      ## hazards hurt enemies too (lure them into a saw)
+## What it builds up on whatever it hurts (fire: burning; docs/conditions.md). Empty: nothing.
+@export var gives: ConditionDef
+@export_range(0.0, 500.0, 5.0) var gives_amount := 60.0   ## how much each time it hurts (about 100 fills a meter on you; more = it starts sooner)
 @export_range(0.0, 3.0, 0.05) var warning_scale := 1.0  ## every warning's time times this (more = more time to get out of the way)
 
 @export_group("Placed")
@@ -479,6 +482,10 @@ func _hurt(n: Node, at: Vector3, amount: float, dir: Vector3, push := -1.0) -> v
 		n.call("receive_hit", hit)
 	elif n.has_method("take_hit"):
 		n.call("take_hit", dmg, at)
+	if gives != null:
+		var c := Conditions.of(n)
+		if c != null:
+			c.build(gives, gives_amount)
 
 
 func _someone_near() -> bool:

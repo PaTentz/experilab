@@ -70,6 +70,8 @@ func give(amount: float, why := "") -> float:
 		return 0.0
 	if why == "parry" and not parry_heals:
 		return 0.0
+	if player.conditions != null and player.conditions.heal_blocked():   # (poisoned: nothing comes back)
+		return 0.0
 	var before := player.health
 	player.health = minf(player.health + amount, maxf(cap(), player.health))
 	if player.health > before:

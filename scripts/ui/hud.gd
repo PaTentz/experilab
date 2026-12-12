@@ -480,6 +480,7 @@ func _draw() -> void:
 			_draw_low_ammo(c)
 		if low_health_edge:
 			_draw_low_health()
+		_draw_condition_edge()
 
 
 ## Controller weapon wheel (hold Triangle / Y, or L1): eight slots round the crosshair (up,
@@ -918,6 +919,7 @@ func _draw_panel(outline: Color) -> void:
 		wa = shown("weapon")
 	var top := bottom - (86.0 if wa > 0.0 else 52.0)
 	UiStyle.hud_panel(self, Rect2(x0, top, PANEL_W, bottom - top))
+	_draw_conditions(font, x0, top - 6.0)
 	if wa > 0.0:
 		_draw_weapon_part(font, Vector2(x0 + 12.0, bottom - 50.0), wa)
 	# Health.
@@ -1153,3 +1155,49 @@ func _draw_low_health() -> void:
 		draw_rect(Rect2(0.0, size.y - d - w / 6.0, size.x, w / 6.0), col)
 		draw_rect(Rect2(d, 0.0, w / 6.0, size.y), col)
 		draw_rect(Rect2(size.x - d - w / 6.0, 0.0, w / 6.0, size.y), col)
+
+
+## Your conditions (docs/conditions.md), just above the panel: a small box each (the strongest
+## first), its colour, its name, and a line under it for the time it has left.
+func _draw_conditions(font: Font, x0: float, bottom: float) -> void:
+	var c: Conditions = player.conditions
+	if c == null or c.active.is_empty():
+		return
+	var x := x0
+	var h := 22.0
+	var n := 0
+	for d in c.shown():
+		if n >= 4:
+			break
+		n += 1
+		var label := d.label().to_upper()
+		var w := UiStyle.hud_text_w(label, UiStyle.HUD_SMALL, font) + 30.0
+		var r := Rect2(x, bottom - h, w, h)
+		UiStyle.hud_panel(self, r)
+		draw_circle(Vector2(r.position.x + 10.0, r.position.y + h * 0.5 - 1.0), 4.5, d.color)
+		UiStyle.hud_text(self, Vector2(r.position.x + 20.0, r.position.y + h * 0.5 + 4.0), label, UiStyle.HUD_SMALL, d.color.lightened(0.35), font)
+		draw_rect(Rect2(r.position.x + 4.0, r.end.y - 3.0, (w - 8.0) * c.left_frac(d), 2.0), Color(d.color, 0.9))
+		x += w + 6.0
+
+
+## The screen edges take the colour of your strongest condition (burning: orange, frozen: ice),
+## gently pulsing, like the low-health edge.
+func _draw_condition_edge() -> void:
+	var c: Conditions = player.conditions
+	if c == null or c.active.is_empty():
+		return
+	var best: ConditionDef = null
+	for d: ConditionDef in c.active:
+		if d.screen_tint > 0.0 and (best == null or d.screen_tint > best.screen_tint):
+			best = d
+	if best == null:
+		return
+	var k := best.screen_tint * (0.8 + 0.2 * sin(_now() * TAU * 1.2)) * minf(c.left_frac(best) * 4.0, 1.0)
+	var w := minf(size.x, size.y) * 0.12
+	for i in 5:
+		var col := Color(best.color, k * 0.55 * (1.0 - i / 5.0))
+		var d := w * i / 5.0
+		draw_rect(Rect2(0.0, d, size.x, w / 5.0), col)
+		draw_rect(Rect2(0.0, size.y - d - w / 5.0, size.x, w / 5.0), col)
+		draw_rect(Rect2(d, 0.0, w / 5.0, size.y), col)
+		draw_rect(Rect2(size.x - d - w / 5.0, 0.0, w / 5.0, size.y), col)

@@ -93,6 +93,8 @@ var double_jump: DoubleJump
 var slide: Slide
 var swim: Swim   ## (swimming: deep water; also wading)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
+var conditions: Conditions   ## burning, wet, frozen... on you now (built in _ready; docs/conditions.md)
+var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
 ## still works. The boss fight's 3-2-1 sets it (Run).
@@ -189,6 +191,9 @@ func _ready() -> void:
 	healing.name = "Healing"
 	healing.player = self
 	add_child(healing)
+	conditions = Conditions.new()
+	conditions.name = "Conditions"
+	add_child(conditions)
 	abilities = Abilities.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
@@ -325,6 +330,8 @@ func _physics_process(delta: float) -> void:
 			hvel = hvel.limit_length(run_speed * held_mult)
 		if wade_mult < 1.0 and on_floor:   # wading: the water holds your legs back
 			hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * wade_mult)
+		if conditions.speed_mult() < 1.0 and on_floor:   # chilled, slowed, frozen (0: you can't move)
+			hvel = hvel.limit_length(maxf(run_speed, max_ground_speed()) * conditions.speed_mult())
 
 	velocity.x = hvel.x
 	velocity.z = hvel.z
@@ -517,20 +524,27 @@ func receive_hit(hit: HitInfo) -> void:
 	var amount := hit.amount
 	var from_dir := hit.from_dir
 	var source := hit.source
-	if sword != null:   # the sword's guard takes some (or, timed perfectly, all) of it
+	if sword != null and not hit.soft:   # the sword's guard takes some (or, timed perfectly, all) of it
 		amount = sword.guard_hit(hit)
 		if amount <= 0.0:
 			return
-	if items != null:   # a hit can waste what you're drinking
+	amount *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off; exposed)
+	if items != null and not hit.soft:   # a hit can waste what you're drinking (not a burn ticking)
 		items.hurt()
 	last_hurt_source = source
 	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
 	health = maxf(health - amount, 0.0)
 	_since_hurt = 0.0
-	var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
-	velocity += push + Vector3.UP * hurt_knockback * 0.3
-	camera.add_trauma(0.35)
+	if not hit.soft:   # (a condition ticking doesn't shove you or shake the view)
+		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
+		velocity += push + Vector3.UP * hurt_knockback * 0.3
+		camera.add_trauma(0.35)
+	last_hit_soft = hit.soft
 	hurt.emit(amount)
+	if health > 0.0:
+		conditions.build_from(hit)
+	else:
+		conditions.clear()
 	if health <= 0.0:
 		died.emit()
 		if respawn_on_death:
@@ -600,6 +614,8 @@ func max_ground_speed() -> float:
 func can_fire() -> bool:
 	if is_using_item():
 		return false
+	if not conditions.acting():   # (frozen)
+		return false
 	if not sprint_mode or not sprint_blocks_shooting:
 		return true
 	return not sprinting and _since_sprint >= sprint_to_fire_delay
@@ -639,6 +655,7 @@ func _fell_out() -> void:
 
 func respawn(where: Variant = null) -> void:
 	health = max_health
+	conditions.clear()
 	if stagger_left > 0.0:
 		stagger_left = 0.0
 		_sync_hands()

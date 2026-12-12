@@ -165,5 +165,7 @@ func _on_land(fall: float) -> void:
 
 ## A hit: the weapon jolts away from the side it came from (as the red damage marker shows).
 func _on_hurt(_amount: float) -> void:
+	if player.last_hit_soft:   # (a condition ticking: no jolt)
+		return
 	var from: Vector3 = player.camera.global_basis.inverse() * player.last_hurt_from
 	_jolt(Vector3(-from.x * 0.9, 0.25, absf(from.z) * 0.3 + 0.3), Vector3(1.4, from.x * 1.5, from.x * 3.5))

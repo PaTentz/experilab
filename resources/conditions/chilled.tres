@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ConditionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/frozen.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"chilled"
+title = "Chilled"
+about = "Slower. Built up again while chilled, it freezes; wet and chilled freezes at once."
+meter = 100.0
+drain = 25.0
+duration = 6.0
+becomes = ExtResource("2")
+priority = 3
+speed_mult = 0.7
+color = Color(0.6, 0.9, 1, 1)
+particles = 4
+screen_tint = 0.15
+start_sound = "chill"
+net_slot = 3

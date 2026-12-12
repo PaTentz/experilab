@@ -20,3 +20,6 @@ extends Resource
 ## Extra shove when it lands, in metres per second, away from the fighter (0 = only the
 ## usual flinch). More = it throws you back further.
 @export var knockback := 0.0
+## Conditions it builds up on you when it lands (burning, wet...: docs/conditions.md), and how
+## much each (a condition's meter is about 100 on you; more = it starts sooner).
+@export var builds: Dictionary[ConditionDef, float] = {}

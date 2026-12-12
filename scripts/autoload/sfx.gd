@@ -145,6 +145,18 @@ const BANK := {
 	# the leprechaun park: a giggle (three quick rising hiccups) and a puff of coins
 	"giggle": ["boss", 0.12, {"w": "sine", "f0": 900.0, "f1": 1250.0, "dur": 0.07, "vol": 0.22, "vib": 30.0, "vd": 0.05}, {"w": "sine", "f0": 1000.0, "f1": 1400.0, "dur": 0.07, "vol": 0.22, "d": 0.1, "vib": 30.0, "vd": 0.05}, {"w": "sine", "f0": 1150.0, "f1": 1600.0, "dur": 0.09, "vol": 0.2, "d": 0.2, "vib": 30.0, "vd": 0.05}],
 	"coins": ["boss", 0.05, {"w": "square", "f0": 2100.0, "dur": 0.05, "vol": 0.12}, {"w": "square", "f0": 2800.0, "dur": 0.06, "vol": 0.12, "d": 0.05}, {"w": "sine", "f0": 3300.0, "dur": 0.12, "vol": 0.1, "d": 0.1}, {"w": "sine", "f0": 2500.0, "dur": 0.1, "vol": 0.08, "d": 0.17}, {"w": "noise", "dur": 0.06, "vol": 0.1, "lp": 0.95}],
+	# conditions and reactions (docs/conditions.md)
+	"ignite": ["weapon", 0.1, {"w": "noise", "dur": 0.35, "vol": 0.4, "lp": 0.35, "a": 0.04}, {"w": "saw", "f0": 140.0, "f1": 220.0, "dur": 0.25, "vol": 0.12}],
+	"douse": ["weapon", 0.1, {"w": "noise", "dur": 0.5, "vol": 0.35, "lp": 0.75, "a": 0.02}],
+	"zap": ["weapon", 0.08, {"w": "square", "f0": 2600.0, "f1": 900.0, "dur": 0.08, "vol": 0.18, "vib": 60.0, "vd": 0.2}, {"w": "noise", "dur": 0.06, "vol": 0.3, "lp": 0.9}],
+	"chill": ["weapon", 0.1, {"w": "sine", "f0": 2400.0, "f1": 1800.0, "dur": 0.2, "vol": 0.14, "vib": 20.0, "vd": 0.02}],
+	"freeze": ["weapon", 0.1, {"w": "noise", "dur": 0.2, "vol": 0.3, "lp": 0.85}, {"w": "sine", "f0": 3200.0, "f1": 2200.0, "dur": 0.3, "vol": 0.16, "vib": 25.0, "vd": 0.03}],
+	"shatter": ["weapon", 0.05, {"w": "noise", "dur": 0.25, "vol": 0.55, "lp": 0.92}, {"w": "square", "f0": 3400.0, "f1": 1500.0, "dur": 0.15, "vol": 0.18}, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.25, "vol": 0.4}],
+	"splat": ["weapon", 0.08, {"w": "noise", "dur": 0.12, "vol": 0.4, "lp": 0.2}, {"w": "sine", "f0": 220.0, "f1": 90.0, "dur": 0.1, "vol": 0.25}],
+	"marked": ["weapon", 0.08, {"w": "sine", "f0": 1500.0, "dur": 0.06, "vol": 0.2}, {"w": "sine", "f0": 2250.0, "dur": 0.1, "vol": 0.16, "d": 0.05}],
+	"flare_up": ["weapon", 0.05, {"w": "noise", "dur": 0.6, "vol": 0.6, "lp": 0.25, "a": 0.02}, {"w": "sine", "f0": 90.0, "f1": 45.0, "dur": 0.5, "vol": 0.5}],
+	"steam": ["weapon", 0.1, {"w": "noise", "dur": 0.9, "vol": 0.35, "lp": 0.88, "a": 0.05}],
+	"chain": ["weapon", 0.05, {"w": "saw", "f0": 1800.0, "f1": 400.0, "dur": 0.18, "vol": 0.16, "vib": 80.0, "vd": 0.3}, {"w": "noise", "dur": 0.1, "vol": 0.3, "lp": 0.95}],
 	"title_up": ["ui", 0.0, {"w": "square", "f0": 392.0, "dur": 0.1, "vol": 0.2}, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.2, "d": 0.1}, {"w": "saw", "f0": 659.0, "f1": 520.0, "dur": 0.5, "vol": 0.2, "d": 0.2, "vib": 7.0, "vd": 0.04}],
 }
 
@@ -460,7 +472,7 @@ func _bind() -> void:
 		if fall > 6.0:
 			play("land", null, clampf(fall / 20.0, 0.3, 1.0)))
 	player.slammed.connect(func(_fall: float) -> void: play("slam"))
-	player.hurt.connect(func(_a: float) -> void: play("hurt"))
+	player.hurt.connect(func(_a: float) -> void: if not player.last_hit_soft: play("hurt"))
 	player.died.connect(func() -> void: play("death"))
 	player.hit_confirmed.connect(_on_hit)
 	var gun := player.gun

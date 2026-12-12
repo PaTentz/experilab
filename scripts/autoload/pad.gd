@@ -272,7 +272,7 @@ func _bind() -> void:
 		gun.fired.connect(func() -> void:
 			var w := int(gun.weapon)
 			buzz([0.15, 0.55, 0.7][clampi(w, 0, 2)], [0.0, 0.45, 0.6][clampi(w, 0, 2)], [0.05, 0.12, 0.15][clampi(w, 0, 2)]))
-	_player.hurt.connect(func(_a: float) -> void: buzz(0.4, 0.7, 0.2))
+	_player.hurt.connect(func(_a: float) -> void: if not _player.last_hit_soft: buzz(0.4, 0.7, 0.2))
 	_player.slammed.connect(func(_f: float) -> void: buzz(0.6, 1.0, 0.25))
 	_player.perfect_dodged.connect(func() -> void: buzz(0.8, 0.2, 0.12))
 	var hook: Grapple = _player.grapple

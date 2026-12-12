@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ReactionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="wet"]
+[ext_resource type="Resource" path="res://resources/conditions/chilled.tres" id="chilled"]
+[ext_resource type="Resource" path="res://resources/conditions/frozen.tres" id="frozen"]
+
+[resource]
+script = ExtResource("1")
+id = &"flash_freeze"
+title = "Flash freeze"
+about = "Cold on something wet freezes it at once."
+has = ExtResource("wet")
+meets = ExtResource("chilled")
+removes_meets = true
+adds = ExtResource("frozen")
+burst = false
+color = Color(0.72, 0.93, 1, 1)

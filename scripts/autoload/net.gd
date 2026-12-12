@@ -666,6 +666,8 @@ static func player_flags(p: Player) -> Array:
 		g |= RemotePlayer.G_SAFE
 	if p.stagger_left > 0.0:
 		g |= RemotePlayer.G_STAGGER
+	if p.conditions != null:   # (what friends see on you: burning, wet...)
+		g |= p.conditions.net_bits() << RemotePlayer.G_COND_SHIFT
 	for i in p.get_slide_collision_count():   # standing on the boss (ARGOSY's deck)
 		var c := p.get_slide_collision(i)
 		if c.get_normal().y > 0.5 and BossBase.part_of_boss(c.get_collider()):

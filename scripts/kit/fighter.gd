@@ -35,6 +35,7 @@ signal finished   ## your finisher landed on it while it was broken
 signal noticed    ## it saw you for the first time (its entrance)
 signal died
 signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot())
+signal held   ## a condition stopped it (frozen, thrown up): what it was doing is cut (docs/conditions.md)
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
@@ -96,6 +97,7 @@ var _on_spot: ArenaSpot       ## the spot it stands on (others leave it free)
 var hurt_at := -100.0          ## when you last hurt it (seconds, real time): small bars show for a while after
 var phase_at := -100.0         ## when its last phase began (real time): its bar marks the moment
 var title := ""                ## its name now (the def's, or a phase's new one)
+var conditions: Conditions      ## burning, wet, frozen... on it now (built in _ready; docs/conditions.md)
 var _reader: ThreatReader
 var _hsm: LimboHSM
 var _states := {}
@@ -143,8 +145,13 @@ func _ready() -> void:
 	for n in get_children():   # (what size grows: its body and its shapes, as built)
 		if n is Node3D:
 			_built[n] = [(n as Node3D).position, (n as Node3D).scale]
+	conditions = Conditions.new()
+	conditions.name = "Conditions"
+	add_child(conditions)
+	conditions.changed.connect(_on_conditions_changed)
 	_apply_size()
 	_build_brain()
+	conditions.look = ConditionLook.put_on(self)
 	if arena == null:   # (outside a fight: its tabs in the Lab; a fight binds its own)
 		Lab.fighters_changed()
 
@@ -164,6 +171,7 @@ func _build_brain() -> void:
 	_add_state(&"move", func() -> void: pass, _move_update)
 	_add_state(&"flinch", func() -> void: pass, _flinch_update)
 	_add_state(&"broken", func() -> void: pass, func(d: float) -> void: _hold(d))
+	_add_state(&"held", func() -> void: pass, _held_update)
 	_add_state(&"dead", func() -> void: velocity = Vector3.ZERO, func(_d: float) -> void: pass)
 	for s: StringName in _states:
 		_hsm.add_transition(_hsm.ANYSTATE, _states[s], s)
@@ -191,10 +199,13 @@ func _physics_process(delta: float) -> void:
 	if not cooling.is_empty():
 		for id: StringName in cooling.keys():
 			cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
+	if not conditions.acting() and (situation == &"fight" or situation == &"move" or situation == &"flinch"):
+		condition_hold()   # (frozen while it was busy: it stops)
 	if reflexes != null:
 		reflexes.advance(delta)
 	if posture != null:
-		posture.tick(delta)
+		if not conditions.holds_posture():
+			posture.tick(delta)
 	if target != null and situation != &"idle":
 		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_hsm.update(delta)
@@ -239,7 +250,7 @@ func sees(who: Node3D) -> bool:
 	var eye: Vector3 = c[1]
 	var space := get_world_3d().direct_space_state
 	for at: Vector3 in [who.global_position + Vector3.UP * 1.5, who.global_position + Vector3.UP * 0.4]:   # (their head, or their feet round a low wall)
-		if not _hits_level(space, eye, at):
+		if not _hits_level(space, eye, at) and not ConditionCloud.sight_blocked(get_tree(), eye, at):
 			return true
 	return false
 
@@ -256,9 +267,9 @@ func _fight_update(delta: float) -> void:
 	_turn_to_target(def.turn_speed, delta)
 	var d := _dist()
 	if d > def.keep_distance + 0.5:
-		_walk(target.global_position, def.walk_speed * speed, delta)
+		_walk(target.global_position, def.walk_speed * pace(), delta)
 	elif d < def.keep_distance * 0.5:   # much too close: a step back
-		_walk(global_position + _flat_to_target() * -2.0, def.walk_speed * speed * 0.6, delta)
+		_walk(global_position + _flat_to_target() * -2.0, def.walk_speed * pace() * 0.6, delta)
 	else:
 		_hold(delta)
 	if not _target_alive():
@@ -288,8 +299,8 @@ func _move_update(delta: float) -> void:
 			_turn_to_target(move.track_strike if move != null else 0.0, delta)
 	if _step != Vector2.ZERO:
 		var v := -global_basis.z * _step.x + global_basis.x * _step.y
-		velocity.x = v.x * speed
-		velocity.z = v.z * speed
+		velocity.x = v.x * pace()
+		velocity.z = v.z * pace()
 		if _mover != null:
 			_mover.fall(self, delta)
 	else:
@@ -301,7 +312,7 @@ func _move_update(delta: float) -> void:
 ## Start a move now (the picker does this; reflexes, phases, practice and tests can too).
 ## False if it has no animation, it's dead or broken, or a broken part took it.
 func start_move(m: MoveDef) -> bool:
-	if m == null or situation == &"dead" or situation == &"broken" or blocked.has(m.id) \
+	if m == null or situation == &"dead" or situation == &"broken" or situation == &"held" or blocked.has(m.id) \
 			or _anim == null or not _anim.has_animation(m.id):
 		return false
 	var to: ArenaSpot = null
@@ -321,7 +332,7 @@ func start_move(m: MoveDef) -> bool:
 	if situation != &"move":
 		_go(&"move")
 	_anim.stop()
-	_anim.speed_scale = speed
+	_anim.speed_scale = pace()
 	_anim.play(m.id)
 	_anim.advance(0.0)   # (its first keys - the wind-up's tell() - fire now, not a tick late)
 	move_started.emit(m.id)
@@ -434,7 +445,7 @@ func _on_anim_done(anim: StringName) -> void:
 	move = null
 	stage = Stage.NONE
 	_step = Vector2.ZERO
-	_rest = rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min)) / speed
+	_rest = rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min)) / pace()
 	_go(&"fight" if brain_on else &"idle")
 	move_ended.emit(done)
 
@@ -471,6 +482,8 @@ func _check_hit(shape: StringName) -> void:
 		from = from.normalized() if from.length() > 0.01 else -global_basis.z
 		var h := HitInfo.make(hd.damage * damage_scale, from, "%s %s" % [title.to_lower(), move_label(move)], hd.flags, hd.tags)
 		h.at = hs.global_position
+		h.by = self
+		h.build = hd.builds
 		var hp_before: float = p.get("health")
 		struck.emit(h)
 		p.call("receive_hit", h)
@@ -489,7 +502,7 @@ func _check_hit(shape: StringName) -> void:
 ## poise), and can start the next phase. A hazard or lava (hit.kind &"hazard") only hurts it:
 ## it doesn't count as you hitting it (no habits learnt, no noticing you, never a finisher).
 func receive_hit(hit: HitInfo) -> HitResult:
-	var yours := hit.kind != &"hazard"
+	var yours := hit.kind != &"hazard" and hit.kind != &"condition"
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
@@ -501,6 +514,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 	elif not _has_crit_part():
 		r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
 	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
+	r.damage *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off: frozen + a slam shatters)
+	r.crit = r.crit or hit.crit   # (a reaction can make it one: a critical)
 	var finisher := false
 	if posture != null and posture.is_broken:
 		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")
@@ -523,14 +538,17 @@ func receive_hit(hit: HitInfo) -> HitResult:
 		finished.emit()
 	if r.killed:
 		return r
+	conditions.build_from(hit)
+	if health.is_dead:   # (a reaction it set off finished it)
+		return r
 	if finisher:
 		posture.end_break()
 	if part != null:
 		part.wear(r.damage, hit.tags)
-	var push := hit.posture * (part.posture_mult if part != null else 1.0)
+	var push := hit.posture * (part.posture_mult if part != null else 1.0) * conditions.posture_taken_mult()
 	if posture != null and not finisher:
 		posture.push(push, hit.tags)
-	if feel != null and feel.flinches(push) and situation != &"broken" and situation != &"dead" \
+	if feel != null and feel.flinches(push) and situation != &"broken" and situation != &"dead" and situation != &"held" \
 			and not (move != null and (move.hyper_armour or stage == Stage.STRIKE)):
 		flinch()
 	_check_phase()
@@ -672,6 +690,7 @@ func get_hit_capsule() -> Array:
 
 func _die() -> void:
 	_leap.clear()
+	conditions.clear()
 	if _on_spot != null:
 		_on_spot.taken_by = null
 	_end_strikes()
@@ -736,7 +755,7 @@ func _turn_to_target(deg_per_s: float, delta: float) -> void:
 	if target == null or deg_per_s <= 0.0:
 		return
 	var d := _flat_to_target()
-	rotation.y = rotate_toward(rotation.y, atan2(-d.x, -d.z), deg_to_rad(deg_per_s * speed) * delta)
+	rotation.y = rotate_toward(rotation.y, atan2(-d.x, -d.z), deg_to_rad(deg_per_s * pace()) * delta)
 
 
 func _walk(goal: Vector3, walk_speed: float, delta: float) -> void:
@@ -771,6 +790,61 @@ func notice() -> void:
 	noticed.emit()
 	if feel != null and feel.entrance_move != &"" and brain_on:
 		force_move(feel.entrance_move)
+
+
+## How fast it goes now: its phase speed, times what its conditions do (chilled, slowed).
+func pace() -> float:
+	return speed * (conditions.speed_mult() if conditions != null else 1.0)
+
+
+## A condition stopped it (frozen, thrown up): what it was doing is cut, it waits until the
+## condition lets go (docs/conditions.md).
+func condition_hold() -> void:
+	if situation == &"dead" or situation == &"broken":
+		return
+	cancel_move()
+	if feel != null:
+		feel.stop_twitch()
+	if _anim != null:
+		_anim.speed_scale = 0.0 if situation != &"held" else _anim.speed_scale
+	_go(&"held")
+	held.emit()
+
+
+## A condition cut its wind-up (shocked): a flinch, unless the move can't be stopped or it's
+## already past its tell.
+func condition_interrupt() -> void:
+	if move == null or situation != &"move" or move.hyper_armour or stage == Stage.STRIKE or stage == Stage.RECOVER:
+		return
+	flinch()
+
+
+func _held_update(delta: float) -> void:
+	if _lift_t > 0.0:   # (just thrown up: off the floor first, no snapping back down)
+		_lift_t -= delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+	else:
+		_hold(delta)
+	if conditions.acting():
+		if _anim != null:
+			_anim.speed_scale = pace()
+		_rest = def.rest_min / pace()
+		_go(&"fight" if brain_on else &"idle")
+
+
+## Thrown straight up at `v` m/s (launched): it leaves the floor this tick.
+func lift(v: float) -> void:
+	velocity.y = v
+	_lift_t = 0.1
+
+
+var _lift_t := 0.0
+
+
+func _on_conditions_changed() -> void:
+	if _anim != null and situation == &"move":
+		_anim.speed_scale = pace()
 
 
 ## A heavy blow makes it flinch: it stops what it was doing for a moment (its "flinch"

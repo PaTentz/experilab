@@ -37,7 +37,7 @@ can't be parried or blocked plays the danger cue on its tell, like an unblockabl
 |---|---|
 | Look | colour, size (its body and its hit), ball / bolt (stretched along its flight) / disc, its own light (only a few at once get one), or its own scene |
 | Flight | speed; speeding up or slowing (accel, min, max); falling (gravity: a lob); homing (how fast it turns, for how long); curving; weaving (how far, how often); stop-and-go (stops after X s, hangs Y s, then aims at you again at a new speed); bounces off walls, floors, ceilings; life |
-| Hit | damage (times the Lab's enemy_damage), knockback, tags ("fire", "explosive"...), flags (can't dodge / can't block / can't parry) |
+| Hit | damage (times the Lab's enemy_damage), knockback, tags ("fire", "explosive"...), flags (can't dodge / can't block / can't parry), conditions it builds up (`builds`: burning, wet... docs/conditions.md; its blast gives half) |
 | When it ends | a blast (radius, damage less toward its edge; walls stop it); a split into a new volley where it ends (in the air too, if asked); something left on the floor (a fire patch) for N seconds |
 | Sound | when fired (once per burst), when it ends |
 
@@ -55,12 +55,13 @@ can't be parried or blocked plays the danger cue on its tell, like an unblockabl
 **Shots:** orb, pellet, bolt, homing wisp, rock (lob + blast, can't parry), fire flask (lob,
 leaves fire), waiting orb (stop-and-go), curving orb, weaving orb, bouncing disc, speeding orb,
 heavy orb (big, slow, can't parry), falling star (rain, blast, can't block), bursting orb
-(splits into a ring of pellets).
+(splits into a ring of pellets). Element shots (they build a condition, docs/conditions.md): fire bolt
+(burning), water orb (wet), shock orb (shocked), frost shard (chilled), oil glob (oiled).
 
 **Volleys:** aimed, fan3, fan_gap, ring, spiral, flower (rings in rings), shotgun (cone),
 lead_bolts, sphere, wall (with a gap), hoop, line, wisps, rocks, fire_flask, burst,
 stop_go_ring, whirl (curving rings), weave_fan, bounce_fan, speeding_ring, heavy, rain_on_you,
-rain_spots, ring_and_aimed (two at once).
+rain_spots, ring_and_aimed (two at once). Element volleys: el_fire, el_water, el_shock, el_frost, el_oil.
 
 **The gunner dummy** (mode 13, "Kit — gunner dummy" in the Lab's PLAY list, or the console:
 `fighter gunner_dummy`, then `fighter move ring`) stands back and fires all of them, one move

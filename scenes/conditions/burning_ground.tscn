@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_cloud.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="2"]
+
+[node name="BurningGround" type="Node3D"]
+script = ExtResource("1")
+radius = 2.5
+height = 1.5
+life = 6.0
+gives = ExtResource("2")
+gives_per_s = 120.0
+color = Color(1, 0.5, 0.15, 0.9)
+style = 1

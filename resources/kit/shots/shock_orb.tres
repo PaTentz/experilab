@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Resource" path="res://resources/conditions/shocked.tres" id="c"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "shock orb"
+color = Color(0.6, 0.88, 1, 1)
+fire_sound = SubResource("fire")
+builds = Dictionary[ExtResource("cd"), float]({
+ExtResource("c"): 60.0
+})
+radius = 0.22
+speed = 20.0
+damage = 4.0

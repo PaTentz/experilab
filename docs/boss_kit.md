@@ -76,7 +76,9 @@ parts answer tags, never weapons ("cracks from explosives", "takes double from p
 (`source == "lava"`); it becomes a flag.
 
 **The hit itself: `HitInfo`** (one object, both directions): amount, posture damage, tags,
-flags, where from, who/what (a name for the recordings and "what killed you").
+flags, where from, who/what (a name for the recordings and "what killed you"),
+who dealt it (`by`), the conditions it builds up (`build`, docs/conditions.md), and whether it's a
+condition ticking (`soft`: no shove, no shake).
 `Combat.strike` builds one for every hit you deal; `player.take_hit(amount, dir, source)`
 stays as a thin wrapper that builds one, so nothing old breaks.
 

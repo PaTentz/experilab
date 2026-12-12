@@ -40,6 +40,13 @@ extends Resource
 ## The HUD's warning while you're in it ("LAVA!"); empty: no warning.
 @export var warning := ""
 
+@export_group("Conditions")
+## What being in it builds up on you and on enemies (water: wet, lava: burning;
+## docs/conditions.md). Empty: nothing.
+@export var gives: ConditionDef
+## How fast it builds it, per second in it (more = it starts sooner; about 100 fills a meter on you).
+@export_range(0.0, 2000.0, 5.0) var gives_per_s := 200.0
+
 
 ## It hurts (damage over zero).
 func hurts() -> bool:

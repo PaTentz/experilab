@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReactionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/launched.tres" id="launched"]
+
+[resource]
+script = ExtResource("1")
+id = &"spike"
+title = "Spike"
+word = "SPIKED"
+about = "A slam or an explosive on something in the air drives it into the floor: more damage and a big posture blow."
+has = ExtResource("launched")
+hit_tags = PackedStringArray("slam", "explosive", "heavy")
+hit_mult = 1.5
+posture = 80.0
+color = Color(0.9, 0.9, 1, 1)
+sound = "slam"

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ConditionBook" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_book.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="rd"]
+[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="c_burning"]
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="c_wet"]
+[ext_resource type="Resource" path="res://resources/conditions/shocked.tres" id="c_shocked"]
+[ext_resource type="Resource" path="res://resources/conditions/chilled.tres" id="c_chilled"]
+[ext_resource type="Resource" path="res://resources/conditions/frozen.tres" id="c_frozen"]
+[ext_resource type="Resource" path="res://resources/conditions/oiled.tres" id="c_oiled"]
+[ext_resource type="Resource" path="res://resources/conditions/marked.tres" id="c_marked"]
+[ext_resource type="Resource" path="res://resources/conditions/exposed.tres" id="c_exposed"]
+[ext_resource type="Resource" path="res://resources/conditions/slowed.tres" id="c_slowed"]
+[ext_resource type="Resource" path="res://resources/conditions/launched.tres" id="c_launched"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/chain_shock.tres" id="r_chain_shock"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/flare.tres" id="r_flare"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/steam.tres" id="r_steam"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/flash_freeze.tres" id="r_flash_freeze"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/thaw.tres" id="r_thaw"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/shatter.tres" id="r_shatter"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/critical.tres" id="r_critical"]
+[ext_resource type="Resource" path="res://resources/conditions/reactions/spike.tres" id="r_spike"]
+
+[resource]
+script = ExtResource("1")
+conditions = Array[ExtResource("cd")]([ExtResource("c_burning"), ExtResource("c_wet"), ExtResource("c_shocked"), ExtResource("c_chilled"), ExtResource("c_frozen"), ExtResource("c_oiled"), ExtResource("c_marked"), ExtResource("c_exposed"), ExtResource("c_slowed"), ExtResource("c_launched")])
+reactions = Array[ExtResource("rd")]([ExtResource("r_chain_shock"), ExtResource("r_flare"), ExtResource("r_steam"), ExtResource("r_flash_freeze"), ExtResource("r_thaw"), ExtResource("r_shatter"), ExtResource("r_critical"), ExtResource("r_spike")])

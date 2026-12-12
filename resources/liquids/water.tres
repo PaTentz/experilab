@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="LiquidKind" format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="cw"]
 [ext_resource type="Material" path="res://assets/materials/water_surface.tres" id="2"]
 
 [resource]
@@ -11,3 +12,5 @@ under_color = Color(0.06, 0.28, 0.34, 0.5)
 splash_color = Color(0.78, 0.92, 1, 1)
 swim = true
 wade_speed = 0.7
+gives = ExtResource("cw")
+gives_per_s = 300.0

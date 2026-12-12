@@ -1011,6 +1011,127 @@ tracks/1/keys = {
 }
 
 
+[sub_resource type="Animation" id="el_fire"]
+resource_name = "el_fire"
+length = 1.4
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [0, NodePath("Body/Muzzle")],
+"method": &"shoot"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+
+[sub_resource type="Animation" id="el_water"]
+resource_name = "el_water"
+length = 1.4
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [0, NodePath("Body/Muzzle")],
+"method": &"shoot"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+
+[sub_resource type="Animation" id="el_shock"]
+resource_name = "el_shock"
+length = 1.4
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [0, NodePath("Body/Muzzle")],
+"method": &"shoot"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+
+[sub_resource type="Animation" id="el_frost"]
+resource_name = "el_frost"
+length = 1.4
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [0, NodePath("Body/Muzzle")],
+"method": &"shoot"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+
+[sub_resource type="Animation" id="el_oil"]
+resource_name = "el_oil"
+length = 1.4
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"tell"
+}, {
+"args": [0, NodePath("Body/Muzzle")],
+"method": &"shoot"
+}, {
+"args": [],
+"method": &"recover"
+}]
+}
+
+
 [sub_resource type="AnimationLibrary" id="moves"]
 _data = {
 &"RESET": SubResource("RESET"),
@@ -1040,7 +1161,12 @@ _data = {
 &"heavy": SubResource("heavy"),
 &"rain_on_you": SubResource("rain_on_you"),
 &"rain_spots": SubResource("rain_spots"),
-&"ring_and_aimed": SubResource("ring_and_aimed")
+&"ring_and_aimed": SubResource("ring_and_aimed"),
+&"el_fire": SubResource("el_fire"),
+&"el_water": SubResource("el_water"),
+&"el_shock": SubResource("el_shock"),
+&"el_frost": SubResource("el_frost"),
+&"el_oil": SubResource("el_oil")
 }
 
 [node name="GunnerDummy" type="CharacterBody3D"]

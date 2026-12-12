@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ReactionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/frozen.tres" id="frozen"]
+
+[resource]
+script = ExtResource("1")
+id = &"shatter"
+title = "Shatter"
+word = "SHATTER"
+about = "A heavy hit (a slam, an explosive) on something frozen breaks the ice: two and a half times the damage and a big posture blow."
+has = ExtResource("frozen")
+hit_tags = PackedStringArray("slam", "explosive", "heavy")
+hit_mult = 2.5
+posture = 60.0
+crit = true
+color = Color(0.72, 0.93, 1, 1)
+sound = "shatter"

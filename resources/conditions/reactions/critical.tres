@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ReactionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/marked.tres" id="marked"]
+
+[resource]
+script = ExtResource("1")
+id = &"critical"
+title = "Critical"
+word = "CRITICAL"
+about = "A precise hit (a sniper shot) on something marked does 75% more and ends the mark."
+has = ExtResource("marked")
+hit_tags = PackedStringArray("precise")
+hit_mult = 1.75
+crit = true
+burst = false
+color = Color(1, 0.3, 0.5, 1)
+sound = "crit"

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ConditionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wet"
+title = "Wet"
+about = "Shock jumps between wet things; cold freezes it at once; it puts out fire."
+meter = 30.0
+drain = 60.0
+duration = 8.0
+priority = 2
+color = Color(0.35, 0.65, 1, 1)
+particles = 2
+coat = 0.12
+screen_tint = 0.12
+net_slot = 1

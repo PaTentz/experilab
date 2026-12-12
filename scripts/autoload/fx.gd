@@ -515,6 +515,28 @@ func coin_number(at: Vector3, amount: int) -> void:
 	_numbers.append({"label": l, "at": at + Vector3.UP * 0.6, "age": 0.0, "crit": false, "offset": Vector2.ZERO})
 
 
+## A word rising from a spot (a condition starting, a reaction: "SHATTER"), in its colour, with
+## the damage numbers' motion. Off with the damage numbers.
+func word(at: Vector3, text: String, color: Color) -> void:
+	if not damage_numbers or text == "":
+		return
+	var px := _px()
+	var font_px := number_size * 0.85 * px
+	var ls := LabelSettings.new()
+	ls.font_size = maxi(int(font_px), 6)
+	ls.font_color = color.lightened(0.1)
+	ls.outline_size = maxi(int(font_px * 0.22), 2)
+	ls.outline_color = Color(0.05, 0.03, 0.08)
+	var l := Label.new()
+	l.label_settings = ls
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false   # placed on the next frame
+	_num_layer.add_child(l)
+	l.size = l.get_minimum_size()
+	_numbers.append({"label": l, "at": at, "age": 0.0, "crit": false, "offset": Vector2(0.0, -10.0 * px)})
+
+
 ## Screen pixels per 1080p pixel (numbers keep their look at any resolution).
 func _px() -> float:
 	return maxf(get_viewport().get_visible_rect().size.y, 1.0) / 1080.0

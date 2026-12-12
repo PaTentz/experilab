@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ConditionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"launched"
+title = "Launched"
+about = "Thrown up into the air, helpless until it lands; takes more posture damage. A slam or an explosive on it spikes it into the floor."
+meter = 100.0
+drain = 30.0
+duration = 1.5
+control = true
+priority = 8
+posture_taken_mult = 1.5
+launch = 9.0
+ends_on_landing = true
+color = Color(0.9, 0.9, 1, 1)

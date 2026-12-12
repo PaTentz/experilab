@@ -36,6 +36,7 @@ const G_ON_BOSS := 64  ## standing on the boss (ARGOSY's deck)
 const G_ROPE_BOSS := 128   ## their grapple is hooked into the boss
 const G_SAFE := 256    ## just came back (spawn protection): blinking, nobody can hit them
 const G_STAGGER := 512 ## staggered (a hook punch): reeling, stars round their head
+const G_COND_SHIFT := 10   ## bits 10..15: their conditions (ConditionDef.net_slot 0..5): burning, wet... shown on them
 
 var peer_id := 0
 var shown_name := ""
@@ -88,6 +89,7 @@ var _was_floor := true
 var _fall_vy := 0.0
 var _tag: Label3D
 var _stars: DizzyStars     # staggered (G_STAGGER): stars round their head
+var _cond_look: ConditionLook   # their conditions (G_COND bits): flames, drips, ice... (docs/conditions.md)
 var _mark: MeshInstance3D   ## the partner marker
 var _hitbox: StaticBody3D
 var _rope_body: FriendRopeBody
@@ -474,6 +476,7 @@ func _process(delta: float) -> void:
 	_crawl_pose(delta)
 	_tag.visible = flags2 & G_DOWN != 0   # (no names over heads; only a friend who is down says so, to be found and revived)
 	_show_stagger(delta)
+	_show_conditions()
 	_draw_rope()
 	_feet_fx()
 	var held := _held()
@@ -674,3 +677,16 @@ func _show_stagger(delta: float) -> void:
 			_stars.spin(delta)
 	if on:   # (over their lean while it lasts; the lean eases back after)
 		_root.rotation.z = sin(Time.get_ticks_msec() * 0.018) * 0.12
+
+
+## Their conditions (bits 10..15 of flags2): the same look a kit enemy has, from the files.
+func _show_conditions() -> void:
+	var bits := (flags2 >> G_COND_SHIFT) & 63
+	if bits == 0 and _cond_look == null:
+		return
+	if _cond_look == null:
+		_cond_look = ConditionLook.new()
+		_cond_look.height = HEIGHT
+		_cond_look.radius = 0.4
+		add_child(_cond_look)
+	_cond_look.show_bits(bits)

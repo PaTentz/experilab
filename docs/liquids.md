@@ -34,6 +34,9 @@ kind changes. A new liquid (acid, slime, tar) = a new file, no code.
   speed times this: thicker = slower).
 - **Harm**: damage, how often, an upward kick (lava's hot foot), what got you in words, the
   HUD's warning ("LAVA!").
+- **Conditions**: what being in it builds up on you and on kit enemies (`gives`, `gives_per_s`):
+  water makes you wet, lava sets you burning (docs/conditions.md). A hurting liquid only gives it
+  to enemies it may hurt.
 
 Water: `water.tres` (look: `assets/materials/water_surface.tres`, the shader
 `assets/shaders/water.gdshader`: see-through when shallow, darker over deep water, ripples).

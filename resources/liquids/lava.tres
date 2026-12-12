@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="LiquidKind" format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="cb"]
 
 [resource]
 script = ExtResource("1")
@@ -14,3 +15,5 @@ hit_every = 0.4
 bounce = 10.0
 what = "lava"
 warning = "LAVA!"
+gives = ExtResource("cb")
+gives_per_s = 150.0
