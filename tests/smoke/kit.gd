@@ -965,13 +965,33 @@ func _kit_ui_checks(player) -> void:
 		and fresh.main_fighter() != null and fresh.main_fighter().health.health == fresh.main_fighter().health.max_health
 	_check("kit ui: dying in an arena: the death screen (try, what killed you, frozen, a breath before retry), then a retry: fresh arena, you at its start, whole, tries kept",
 		died_ok and can and retried, [died_ok, a.killed_by if is_instance_valid(a) else "", can, retried])
+	# Finished off by something else (a saw) after its hit: that's what killed you.
+	player.invulnerable = false
+	player.health = 30.0
+	var h2 = load(HIT_INFO).make(10.0, fwd, "test dummy lunge", 0, PackedStringArray(["melee"]))
+	var fm = fresh.main_fighter()
+	fm.move = fm._by_id[&"lunge"]
+	fm.stage = 2
+	fresh._on_struck(h2)
+	player.receive_hit(h2)
+	fm.move = null
+	fm.stage = 0
+	var saw = load(HIT_INFO).make(50.0, fwd, "saw", 0, PackedStringArray())
+	saw.kind = &"hazard"
+	player.receive_hit(saw)
+	await _frames(2)
+	var by_saw: String = fresh.killed_by
+	await create_timer(fresh.retry_delay + 0.1).timeout
+	fresh = fresh.retry()
+	await _frames(10)
+	_check("kit ui: hit by it, then finished off by a saw: the death screen says the saw killed you (a try like any other)", by_saw == "saw" and fresh != null, by_saw)
 	player.invulnerable = true
 	# Beating it.
 	var g = fresh.main_fighter()
 	g.health.health = 1.0
 	CB.strike(g, &"hit", 50.0, g.global_position + Vector3.UP * 0.9)
 	await _frames(3)
-	var won: bool = fresh.won and fresh.record()["won"] and int(fresh.record()["tries"]) == tries0 + 2
+	var won: bool = fresh.won and fresh.record()["won"] and int(fresh.record()["tries"]) == tries0 + 3
 	_check("kit ui: beating it is a win, with its tries counted", won, [fresh.won, fresh.record()])
 	await create_timer(1.6).timeout
 	await _hitstop_over()
