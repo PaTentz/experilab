@@ -111,6 +111,9 @@ func _find_wall() -> Vector3:
 		var c := player.move_and_collide(d * 0.35, true)
 		if c != null:
 			var n := c.get_normal()
+			var s := Surface.of(c.get_collider(), c.get_collider_shape_index())
+			if s != null and not s.allows(&"wall_run"):
+				continue   # a no-wall-run surface (docs/level_pieces.md): not a wall to run on or kick off
 			if absf(n.y) < 0.3:
 				return Vector3(n.x, 0.0, n.z).normalized()
 	return Vector3.ZERO

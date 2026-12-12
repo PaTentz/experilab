@@ -143,6 +143,7 @@ func take_pieces() -> void:
 				var cs := CollisionShape3D.new()
 				cs.shape = part["shape"]
 				cs.transform = xf
+				Surface.tag(cs, part.get("surface"))
 				add_child(cs)
 			if part["mesh"] != null:
 				var mi := MeshInstance3D.new()

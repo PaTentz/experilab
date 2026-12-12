@@ -694,6 +694,8 @@ func _find_target() -> Dictionary:
 	var fwd := -cam.basis.z
 	var mask := _hook_mask()
 	var straight := _ray(space, eye, eye + fwd * grapple_range, mask)
+	if not Surface.allows_hit(straight, &"hook"):
+		straight = {}   # (a no-hook surface under the crosshair: nothing to catch there)
 	if not straight.is_empty():
 		straight["how"] = "aim"
 	var cone := deg_to_rad(aim_assist_deg * (Pad.grapple_assist_mult if Pad.using_pad else 1.0))   # a stick aims coarser
@@ -741,6 +743,8 @@ func _nearest_in_cone(space: PhysicsDirectSpaceState3D, eye: Vector3, found: Arr
 		var good := {}
 		if ledge_pick:
 			good = h.duplicate() if _is_good(h["collider"]) else _ledge(space, eye, h, feet)
+		if good.is_empty() and not Surface.allows_hit(h, &"hook"):
+			continue   # a no-hook surface (its top might still be a ledge: above)
 		var score := a * ledge_weight if not good.is_empty() else a
 		if score < best_score:
 			best_score = score
@@ -778,10 +782,12 @@ func _ledge(space: PhysicsDirectSpaceState3D, eye: Vector3, h: Dictionary, feet:
 			return {}
 	else:
 		return {}
+	if not Surface.allows_hit(top, &"hook"):
+		return {}   # (a top you can't hook)
 	var at: Vector3 = top["position"]
 	if at.y < feet + 0.5 or eye.distance_to(at) > grapple_range:
 		return {}   # a floor at your level (or out of reach): not a ledge to go for
-	return {"position": at, "normal": Vector3.UP, "collider": top["collider"], "how": "ledge"}
+	return {"position": at, "normal": Vector3.UP, "collider": top["collider"], "shape": top.get("shape", -1), "how": "ledge"}
 
 
 ## An enemy or a friend (online): a catch worth more than plain wall, like a ledge.
@@ -847,8 +853,10 @@ func _try_snag() -> void:
 	var travel := (anchor - _snag_from).normalized()
 	if n.dot(-travel) < 0.35 and n.y < 0.6:
 		return
-	var hit := {"position": info["point"], "normal": n, "collider": instance_from_id(info["collider_id"])}
+	var hit := {"position": info["point"], "normal": n, "collider": instance_from_id(info["collider_id"]), "shape": info.get("shape", -1)}
 	var ledge := _ledge(space, eye, hit, _player.global_position.y)
+	if ledge.is_empty() and not Surface.allows_hit(hit, &"hook"):
+		return   # brushed a no-hook surface: flies on
 	_aim_at(ledge if not ledge.is_empty() else hit)
 	_head = _snag_from + (_head - _snag_from) * frac[1]
 	_fly_from = maxf(_head.distance_to(anchor), 0.1)

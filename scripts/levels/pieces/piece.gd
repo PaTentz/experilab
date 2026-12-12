@@ -16,10 +16,15 @@ extends Node3D
 
 const DEFAULT_SURFACE := preload("res://resources/surfaces/block.tres")
 
-## What it's made of (its look): a file in res://resources/surfaces/.
+## What it's made of (its look and rules: no hook, no wall-run...): a file in
+## res://resources/surfaces/.
 @export var surface: Surface:
 	set(v):
+		if Engine.is_editor_hint() and surface != null and surface.changed.is_connected(_changed):
+			surface.changed.disconnect(_changed)
 		surface = v
+		if Engine.is_editor_hint() and surface != null:
+			surface.changed.connect(_changed)   # (its look or rules edited: drawn again)
 		_changed()
 ## On: you bump into it, stand on it, the hook catches it, enemies walk round it. Off: it's
 ## only a look (a path on the grass, a lamp's glass, a statue's details).
@@ -49,9 +54,10 @@ func shapes() -> Array:
 	return []
 
 
+## How it's drawn: its surface's look, with the marks of the surface's rules.
 func material() -> Material:
 	var s := surface if surface != null else DEFAULT_SURFACE
-	return s.material
+	return s.look()
 
 
 func _ready() -> void:
@@ -83,21 +89,22 @@ func holder() -> Node:
 	return null
 
 
-## Every part as {xf, mesh, shape, mat} (boxes too), already filtered by solid/drawn: a
+## Every part as {xf, mesh, shape, mat, surface} (boxes too), already filtered by solid/drawn: a
 ## part's shape is null when the piece isn't solid, its mesh null when it isn't drawn. For
 ## whoever takes the piece (a level, a mover, the piece itself).
 func parts() -> Array:
 	var out: Array = []
 	var mat := material()
+	var sf := surface if surface != null else DEFAULT_SURFACE
 	for b: Array in boxes():
 		var shape: BoxShape3D = null
 		if solid:
 			shape = BoxShape3D.new()
 			shape.size = b[1]
-		out.append({"xf": b[0], "mesh": box_mesh(b[1]) if drawn else null, "shape": shape, "mat": mat, "box": b[1]})
+		out.append({"xf": b[0], "mesh": box_mesh(b[1]) if drawn else null, "shape": shape, "mat": mat, "box": b[1], "surface": sf})
 	for s: Dictionary in shapes():
 		out.append({"xf": s["xf"], "mesh": s.get("mesh") if drawn else null, "shape": s.get("shape") if solid else null,
-			"mat": s["mat"] if s.get("mat") != null else mat})
+			"mat": s["mat"] if s.get("mat") != null else mat, "surface": sf})
 	return out
 
 
@@ -111,6 +118,7 @@ func _build_own() -> void:
 			var cs := CollisionShape3D.new()
 			cs.shape = p["shape"]
 			cs.transform = p["xf"]
+			Surface.tag(cs, p["surface"])
 			body.add_child(cs)
 		if p["mesh"] != null:
 			body.add_child(_mesh_of(p["mesh"], p["xf"], p["mat"]))
@@ -142,6 +150,7 @@ func _redraw() -> void:
 	_preview = Node3D.new()
 	add_child(_preview, false, Node.INTERNAL_MODE_BACK)
 	var mat := material()
+	var sf := surface if surface != null else DEFAULT_SURFACE
 	var parts_seen: Array = []
 	for b: Array in boxes():
 		parts_seen.append({"xf": b[0], "mesh": box_mesh(b[1]), "mat": mat, "shown": true})

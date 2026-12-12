@@ -33,8 +33,31 @@ ball: what you stand on is what you see. Round pieces merge with the boxes like 
 What a piece is made of: one file per kind (floor, wall, ramp, platform, block, hook). Change
 the file and every piece with it changes. Also: grass, path, stone, hedge, wood, white_wood,
 bark, leaves_1-4, iron, bronze, water, roof_red, gold, lamp_glow, lily_pad, seat_red, basket,
-sign_green (their materials are in assets/materials). Only the look for now; what a surface allows (hook,
-wall-run...) can go in the same file later.
+sign_green (their materials are in assets/materials).
+
+### Surface rules
+
+A surface file also says what you can't do on it (group Rules, in the Inspector):
+
+- **no_hook**: the grappling hook can't catch it. Aimed at it, nothing is picked (the
+  crosshair says so, the aim help looks for something else near the crosshair); a miss
+  flying past doesn't snag on it. A hookable top above a no-hook wall still catches.
+- **no_wall_run**: you can't wall-run on it or kick off it.
+
+Each rule has its own mark drawn over the look (no_hook_look: dark diagonal stripes;
+no_wall_run_look: thin level lines; assets/materials/markers/, shader
+assets/shaders/surface_marker.gdshader), so you can tell from across the room. Clear a
+rule's look to have no mark, or point it at another material. The editor shows the marks too.
+
+To give one kind of piece a rule, make a new surface file (e.g. steel_no_hook.tres: same
+material, no_hook on) and use it on those pieces; changing steel.tres itself changes every
+steel piece in the game. Nothing in the game has a rule on yet.
+
+How it works: every solid shape a piece becomes (merged into a level, on a mover, or its own
+body) remembers its surface, so whatever a move touches can ask it (Surface.of / allows_hit).
+A new rule = a "no_<move>" switch and its "no_<move>_look" in scripts/levels/pieces/surface.gd,
+its name in Surface.RULES, and the move asking allows(&"<move>"). Lab > Lab > surface_rules
+off: every surface allows everything (to compare; the marks stay).
 
 ## In the game
 

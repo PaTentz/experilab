@@ -86,7 +86,7 @@ func look(mesh: Mesh, xf: Transform3D, mat: Material) -> void:
 
 
 ## Every box: its own collision shape now; its looks wait to be merged (see _merge_meshes).
-func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
+func _box(xf: Transform3D, size: Vector3, mat: Material) -> CollisionShape3D:
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -97,6 +97,7 @@ func _box(xf: Transform3D, size: Vector3, mat: Material) -> void:
 	if _pending.is_empty() and _pending_looks.is_empty():
 		_merge_meshes.call_deferred()
 	_pending.append(parts.size() - 1)
+	return cs
 
 
 # ---------------------------------------------------------------- pieces
@@ -117,10 +118,10 @@ func _take_pieces() -> void:
 		for part: Dictionary in p.parts():
 			var xf: Transform3D = rel * (part["xf"] as Transform3D)
 			if part.has("box") and part["shape"] != null and part["mesh"] != null:
-				_box(xf, part["box"], part["mat"])   # (a plain box: also in parts, the model city, inside_solid)
+				Surface.tag(_box(xf, part["box"], part["mat"]), part.get("surface"))   # (a plain box: also in parts, the model city, inside_solid)
 				continue
 			if part["shape"] != null:
-				solid(part["shape"], xf)
+				Surface.tag(solid(part["shape"], xf), part.get("surface"))   # (its rules: Surface.of)
 			if part["mesh"] != null:
 				look(part["mesh"], xf, part["mat"])
 		if p is BoxPiece and p.surface != null and p.surface.resource_path.get_file() == "hook.tres" and (p as BoxPiece).size.y >= 1.9:

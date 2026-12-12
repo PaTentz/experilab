@@ -71,6 +71,11 @@ const PLACED_GROUP := "Placed"
 		pathfinding = v
 		NavPathScript.enabled = v
 
+@export var surface_rules := true:   ## surfaces keep their rules (no hook, no wall-run: docs/level_pieces.md); off = you can hook and wall-run on every surface, to compare (their marks stay)
+	set(v):
+		surface_rules = v
+		Surface.rules_on = v
+
 @export_group("Lab")
 @export var show_stats := false         ## shows the small fps / speed readout in the top-right corner during play
 @export var pause_when_open := true   ## the game pauses while the Lab is open
