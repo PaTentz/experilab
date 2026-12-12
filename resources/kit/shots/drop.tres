@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "falling star"
+color = Color(1, 0.6, 0.2, 1)
+radius = 0.4
+shape = 1
+glow = true
+speed = 20.0
+damage = 10.0
+tags = PackedStringArray("shot", "explosive")
+flags = 2
+blast_radius = 1.8
+blast_damage = 14.0
+fire_sound = SubResource("fire")

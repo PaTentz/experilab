@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "bouncing disc"
+color = Color(1, 1, 0.5, 1)
+radius = 0.32
+shape = 2
+speed = 16.0
+bounces = 3
+damage = 10.0
+life = 6.0
+end_sound = SubResource("fire")
+fire_sound = SubResource("fire")

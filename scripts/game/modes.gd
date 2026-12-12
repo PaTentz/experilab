@@ -23,6 +23,7 @@ const MURMUR := 9
 const ARGOSY := 10
 const SHRIKE := 11
 const DUMMY := 12   ## the Fight Kit's test fight (no door in VERTIGO)
+const GUNNER := 13  ## the Fight Kit's projectile test fight (no door in VERTIGO)
 
 const BOSS_SPAWN := Vector3(0, 0, -20)
 
@@ -39,6 +40,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/argosy.tres"),
 	preload("res://resources/modes/shrike.tres"),
 	preload("res://resources/modes/dummy.tres"),
+	preload("res://resources/modes/gunner.tres"),
 	preload("res://resources/modes/vertigo.tres"),
 	preload("res://resources/modes/arena.tres"),
 ]

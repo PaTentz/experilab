@@ -93,7 +93,7 @@ func _sweep() -> void:
 	var count := 0
 	for p: Node in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p as Projectile
-		if proj == null or proj.is_parried:
+		if proj == null or proj.is_parried or not proj.parryable():
 			continue
 		var to := proj.global_position - eye
 		if to.length() <= parry_reach and (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):

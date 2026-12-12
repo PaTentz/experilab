@@ -807,7 +807,7 @@ func _sweep(final := false) -> int:
 		var n := 0
 		for p: Node in get_tree().get_nodes_in_group("projectiles"):
 			var proj := p as Projectile
-			if proj == null or proj.is_parried:
+			if proj == null or proj.is_parried or not proj.parryable():
 				continue
 			var to := proj.global_position - eye
 			if to.length() <= reach + 0.5 and (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
@@ -933,7 +933,7 @@ func _guard_shots() -> void:
 	var broke := false
 	for p: Node in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p as Projectile
-		if proj == null or proj.is_parried:
+		if proj == null or proj.is_parried or not proj.blockable() or (perfect and not proj.parryable()):
 			continue
 		var to := proj.global_position - eye
 		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):

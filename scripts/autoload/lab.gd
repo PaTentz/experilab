@@ -76,6 +76,16 @@ const PLACED_GROUP := "Placed"
 		enemy_damage = v
 		Fighter.damage_scale = v
 
+@export_range(0.25, 3.0, 0.05) var enemy_shot_speed := 1.0:   ## how fast the new enemies' and bosses' projectiles fly, all at once: 2 = twice as fast (harder to react to), 0.5 = half (easy to read and slip past); each shot's own speed stays in its file
+	set(v):
+		enemy_shot_speed = v
+		KitShot.speed_scale = v
+
+@export_range(20, 1000, 10) var enemy_shot_cap := 500:   ## the most enemy projectiles in the air at once (more are simply not fired): lower = lighter on slow PCs, but big patterns come out thinner
+	set(v):
+		enemy_shot_cap = v
+		KitShot.max_alive = v
+
 @export var surface_rules := true:   ## surfaces keep their rules (no hook, no wall-run: docs/level_pieces.md); off = you can hook and wall-run on every surface, to compare (their marks stay)
 	set(v):
 		surface_rules = v
@@ -415,6 +425,24 @@ var _kit_names: Array[String] = []   ## the kit fight's sections now (bind_fight
 ## and the arena an "Arena" tab: "Arena" (FightArena) and "Arena: NODE" for each arena piece.
 ## All are fight changes (a run with one changed sets no best time). Resources (defs) are tuned
 ## where they're loaded, so a retry's fresh fighter has the Lab's numbers too.
+## A pattern's projectile (and what it splits into, and the patterns fired with it): one tab per
+## projectile file, "NAME: shot LABEL", each shared by every pattern that fires it.
+func _kit_shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0) -> void:
+	if v == null or depth > 3:
+		return
+	for more: Variant in v.also:
+		if more is VolleyDef:
+			_kit_shots(more, t, seen, depth + 1)
+	var s := v.shot
+	if s == null or seen.has(s):
+		return
+	seen[s] = true
+	_kit_add("%s: shot %s" % [t, s.title()], [s], t)
+	if s.split != null:
+		_kit_add("%s: shot %s split" % [t, s.title()], [s.split], t)
+		_kit_shots(s.split, t, seen, depth + 1)
+
+
 func _kit_sections() -> void:
 	_kit_names.clear()
 	var arenas: Array = get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
@@ -454,6 +482,7 @@ func _kit_sections() -> void:
 		_kit_add(t + ": stats", [def], t)
 		for kind: Array in [["feel", "feel"], ["posture", "posture"], ["reflexes", "reflexes"], ["movement", "_mover"]]:
 			_kit_add("%s: %s" % [t, kind[0]], fs.map(func(f: Fighter) -> Variant: return f.get(kind[1])), t)
+		var shots_seen := {}   # (a shot used by many patterns: one tab)
 		var moves: Array[MoveDef] = []
 		for m in def.moves:
 			if m != null and not moves.has(m):
@@ -467,6 +496,10 @@ func _kit_sections() -> void:
 			_kit_add("%s: move %s" % [t, m.id], [m], t)
 			for i in m.hits.size():
 				_kit_add("%s: move %s hit %d" % [t, m.id, i + 1], [m.hits[i]], t)
+			for i in m.volleys.size():
+				if m.volleys[i] != null:
+					_kit_add("%s: move %s volley %d" % [t, m.id, i + 1], [m.volleys[i]], t)
+					_kit_shots(m.volleys[i], t, shots_seen)
 		for i in def.phases.size():
 			_kit_add("%s: phase %d" % [t, i + 2], [def.phases[i]], t)
 		var rx: Reflexes = fs[0].reflexes
@@ -1522,14 +1555,15 @@ const FIGHT_SECTIONS := ["Player", "Loadout", "Melee", "Grapple", "Boss"]
 
 func tweaked() -> Array:
 	var out := (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
-	if (_overrides.get("Lab", {}) as Dictionary).has("enemy_damage"):   # (the one fight knob among the Lab's own)
+	var lab_ov: Dictionary = _overrides.get("Lab", {})
+	if lab_ov.has("enemy_damage") or lab_ov.has("enemy_shot_speed"):   # (the fight knobs among the Lab's own)
 		out.append("Lab")
 	return out
 
 
 ## The Lab's own knobs that change the game (A/B compares them like any tuning); the rest of
 ## the Lab section (what you play, folding...) stays out of A/B.
-const LAB_TUNING := ["enemy_damage", "surface_rules", "pathfinding"]
+const LAB_TUNING := ["enemy_damage", "enemy_shot_speed", "enemy_shot_cap", "surface_rules", "pathfinding"]
 
 func _tuning_only(ov: Dictionary) -> Dictionary:
 	var out := ov.duplicate(true)

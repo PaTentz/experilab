@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/aimed.tres" id="m1"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/fan3.tres" id="m2"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/fan_gap.tres" id="m3"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/ring.tres" id="m4"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/spiral.tres" id="m5"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/flower.tres" id="m6"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/shotgun.tres" id="m7"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/lead_bolts.tres" id="m8"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/sphere.tres" id="m9"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/wall.tres" id="m10"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/hoop.tres" id="m11"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/line.tres" id="m12"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/wisps.tres" id="m13"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/rocks.tres" id="m14"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/fire_flask.tres" id="m15"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/burst.tres" id="m16"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/stop_go_ring.tres" id="m17"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/whirl.tres" id="m18"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/weave_fan.tres" id="m19"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/bounce_fan.tres" id="m20"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/speeding_ring.tres" id="m21"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/heavy.tres" id="m22"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/rain_on_you.tres" id="m23"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/rain_spots.tres" id="m24"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/ring_and_aimed.tres" id="m25"]
+
+[resource]
+script = ExtResource("1")
+title = "Gunner Dummy"
+tier = 3
+max_health = 600.0
+head_height = 1.5
+subtitle = "The Fight Kit's projectile tester"
+about = "Stands back and fires every kind of shot and pattern the kit has, one after another."
+hurt = "Anywhere. Hits above its shoulders are head hits. Hit it out of a wind-up and the shots it was about to fire never come."
+death_title = "YOU GOT GUNNED"
+keep_distance = 10.0
+walk_speed = 3.0
+moves = Array[ExtResource("2")]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8"), ExtResource("m9"), ExtResource("m10"), ExtResource("m11"), ExtResource("m12"), ExtResource("m13"), ExtResource("m14"), ExtResource("m15"), ExtResource("m16"), ExtResource("m17"), ExtResource("m18"), ExtResource("m19"), ExtResource("m20"), ExtResource("m21"), ExtResource("m22"), ExtResource("m23"), ExtResource("m24"), ExtResource("m25")])
+rest_min = 1.0
+rest_max = 1.8

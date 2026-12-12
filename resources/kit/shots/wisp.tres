@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "homing wisp"
+color = Color(0.7, 0.4, 1, 1)
+radius = 0.28
+glow = true
+speed = 8.0
+homing = 110.0
+homing_for = 2.5
+damage = 10.0
+life = 6.0
+fire_sound = SubResource("fire")

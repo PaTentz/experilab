@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="VolleyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shots/drop.tres" id="shot"]
+
+[resource]
+script = ExtResource("1")
+shot = ExtResource("shot")
+aim = 5
+count = 5
+width = 9.0
+warn_time = 0.9
+repeats = 3
+every = 0.6

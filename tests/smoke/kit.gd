@@ -26,6 +26,7 @@ func _kit_checks(player) -> void:
 	await _kit_fixes_1212(player)
 	await _kit_fixes_1212b(player)
 	await _kit_indoor_checks(player)
+	await _kit_shot_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -1643,3 +1644,252 @@ func _kit_indoor_checks(player) -> void:
 	await _frames(3)
 	_check("kit indoors: a leap lowers its arc under a roof, can't go through a wall, stays as asked outside; a fighter doesn't notice you through a wall, only once it sees you",
 		leap_ok and hidden and stayed and noticed, [under, blocked, open, hidden, stayed, noticed])
+
+
+# Projectiles (docs/projectiles.md): the shapes a volley makes, every way a shot can fly, what
+# it does when it lands (on you, through a wall, parried back, a blast, a split, fire left
+# behind), rain with its marks, a volley cut short, and the gunner dummy firing from its move.
+func _kit_shot_checks(player) -> void:
+	var KS = load("res://scripts/kit/kit_shot.gd")
+	var VO = load("res://scripts/kit/volley.gd")
+	var HI = load(HIT_INFO)
+	var shot := func(n: String) -> Resource: return load("res://resources/kit/shots/%s.tres" % n)
+	var vol := func(n: String) -> Resource: return load("res://resources/kit/volleys/%s.tres" % n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	# 1. Shapes (aim forward = -Z).
+	var f := Vector3.FORWARD
+	var r := Vector3.RIGHT
+	var u := Vector3.UP
+	var fan: Array = VO.shape_of(vol.call("fan3"), f, r, u, rng)
+	var fan_ok: bool = fan.size() == 3 and absf(rad_to_deg((fan[0][1] as Vector3).angle_to(fan[2][1])) - 30.0) < 0.5 \
+		and (fan[1][1] as Vector3).is_equal_approx(f)
+	var ring: Array = VO.shape_of(vol.call("ring"), f, r, u, rng)
+	var sum := Vector3.ZERO
+	for s in ring:
+		sum += s[1]
+	var ring_ok: bool = ring.size() == 16 and sum.length() < 0.01 and ring.all(func(s) -> bool: return absf((s[1] as Vector3).y) < 0.001)
+	var sph: Array = VO.shape_of(vol.call("sphere"), f, r, u, rng)
+	var ups := sph.filter(func(s) -> bool: return (s[1] as Vector3).y > 0.5).size()
+	var downs := sph.filter(func(s) -> bool: return (s[1] as Vector3).y < -0.5).size()
+	var sph_ok: bool = sph.size() == 48 and ups > 5 and ups == downs
+	var wall: Array = VO.shape_of(vol.call("wall"), f, r, u, rng)   # 11 x 3, one gap two columns wide
+	var line: Array = VO.shape_of(vol.call("line"), f, r, u, rng)
+	var hoop: Array = VO.shape_of(vol.call("hoop"), f, r, u, rng)
+	var hoop_ok: bool = hoop.size() == 16 and hoop.all(func(s) -> bool: return absf((s[0] as Vector3).length() - 2.5) < 0.01 and (s[1] as Vector3) == f)
+	var line_ok: bool = line.size() == 7 and is_equal_approx((line[0][0] as Vector3).x, -4.5) and is_equal_approx((line[6][0] as Vector3).x, 4.5)
+	var cone: Array = VO.shape_of(vol.call("shotgun"), f, r, u, rng)
+	var cone_ok: bool = cone.size() == 12 and cone.all(func(s) -> bool: return rad_to_deg((s[1] as Vector3).angle_to(f)) <= 11.01)
+	var gap_v = vol.call("ring").duplicate()
+	gap_v.gaps = 1
+	gap_v.gap_width = 3
+	var gapped: Array = VO.shape_of(gap_v, f, r, u, rng)
+	_check("projectiles: a volley's shapes: a fan's spread, a flat even ring, a sphere every way, a wall with a gap, a line, a hoop, a cone, a ring with a gap",
+		fan_ok and ring_ok and sph_ok and wall.size() == 27 and line_ok and hoop_ok and cone_ok and gapped.size() == 13,
+		[fan_ok, ring_ok, sph_ok, wall.size(), line_ok, hoop_ok, cone_ok, gapped.size()])
+
+	# 2. How it flies (high in empty air, away from you).
+	_put(player, Vector3(0, 2000, 900))
+	var at := Vector3(0, 1500, 0)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var make := func(d: Resource, pos: Vector3, vel: Vector3, tgt = null):
+		var k = KS.new()
+		k.def = d
+		k.spawn_at = pos
+		k.velocity = vel
+		k.target = tgt
+		holder.add_child(k)
+		return k
+	var straight = make.call(shot.call("orb"), at, Vector3(0, 0, -12))
+	var speeding = make.call(shot.call("rocket_orb"), at + Vector3(5, 0, 0), Vector3(0, 0, -3))
+	var lob = make.call(shot.call("rock"), at + Vector3(10, 0, 0), Vector3(0, 0, -17))
+	var curving = make.call(shot.call("curver"), at + Vector3(15, 0, 0), Vector3(0, 0, -9))
+	var bait := Node3D.new()   # (a target off to the side: homing and waiting shots turn to it)
+	holder.add_child(bait)
+	bait.global_position = at + Vector3(40, -0.9, 0)
+	var homing = make.call(shot.call("wisp"), at + Vector3(20, 0, 0), Vector3(0, 0, -8), bait)
+	var waiting = make.call(shot.call("stop_go"), at + Vector3(25, 0, 0), Vector3(0, 0, -9), bait)
+	var weaving = make.call(shot.call("weaver"), at + Vector3(30, 0, 0), Vector3(0, 0, -10))
+	var t0 := Time.get_ticks_msec()
+	await _frames(30)   # half a second
+	var gone: float = straight.global_position.distance_to(at)
+	var straight_ok: bool = absf(gone - 6.0) < 0.5 and absf(straight.global_position.x - at.x) < 0.01
+	var speed_ok: bool = speeding.velocity.length() > 12.0
+	var fell: float = at.y - lob.global_position.y
+	var lob_ok: bool = fell > 1.5 and lob.velocity.y < -8.0
+	var curve_ok: bool = absf(curving.velocity.x) > 2.0
+	var home_ok: bool = homing.velocity.x > 2.0
+	var wait_pos: Vector3 = waiting.global_position
+	await _frames(12)   # 0.7 s: it hangs still
+	var hung: bool = waiting.global_position.distance_to(wait_pos) < 0.05 and waiting.velocity.length() < 0.01
+	await _frames(30)   # then it goes at the bait, at its new speed
+	var went: bool = waiting.velocity.x > 15.0
+	var weave_ok: bool = absf(weaving.global_position.x - (at.x + 30.0)) > 0.3
+	_check("projectiles: flight: straight at its speed, speeding up, a lob falls, a curve turns, homing turns to its target, a waiting shot hangs then goes at its target, a weave sways",
+		straight_ok and speed_ok and lob_ok and curve_ok and home_ok and hung and went and weave_ok,
+		[gone, speeding.velocity.length(), fell, curving.velocity, homing.velocity, hung, waiting.velocity, weaving.global_position.x - at.x - 30.0])
+	for c in holder.get_children():
+		c.queue_free()
+	await _frames(2)
+
+	# 3. Bounce: off a wall and back; a plain one ends on the wall.
+	var wall_box: StaticBody3D = _test_box(at + Vector3(0, 0, -4), Vector3(6, 6, 0.4))
+	await _frames(2)
+	var bouncer = make.call(shot.call("bouncer"), at + Vector3(-1, 0, 0), Vector3(0, 0, -16))
+	var ender = make.call(shot.call("orb"), at + Vector3(1, 0, 0), Vector3(0, 0, -16))
+	await _frames(25)
+	var bounced: bool = is_instance_valid(bouncer) and bouncer.velocity.z > 10.0 and bouncer.global_position.z > at.z - 3.5
+	var ended: bool = not is_instance_valid(ender)
+	_check("projectiles: a bouncing shot comes back off a wall; a plain one ends on it", bounced and ended,
+		[bouncer.velocity if is_instance_valid(bouncer) else "gone", ended])
+	for c in holder.get_children():
+		c.queue_free()
+
+	# 4. On you: its damage (the enemy damage scale), flags reach your side; behind a wall you're safe.
+	var floor_box: StaticBody3D = _test_box(at + Vector3(0, -1, 0), Vector3(40, 1, 40))
+	_put(player, at + Vector3(0, -0.5, 4))
+	await _frames(3)
+	player.health = player.max_health
+	var got := []
+	var on_hit := func(h) -> void: got.append(h)
+	var orb = make.call(shot.call("orb"), at + Vector3(0, 0.4, 10), Vector3(0, 0, -12))
+	await _frames(40)
+	var lost: float = player.max_health - player.health
+	var hit_ok: bool = is_equal_approx(lost, 10.0 * load("res://scripts/kit/fighter.gd").damage_scale) and not is_instance_valid(orb)
+	player.health = player.max_health
+	_put(player, at + Vector3(0, -0.5, -5.5))   # (behind the wall)
+	await _frames(3)
+	var blocked = make.call(shot.call("bolt"), at + Vector3(0, 0.4, 3), Vector3(0, 0, -30))
+	await _frames(20)
+	var safe: bool = player.health == player.max_health and not is_instance_valid(blocked)
+	var heavy = make.call(shot.call("heavy"), at + Vector3(30, 0, 0), Vector3.ZERO)
+	var orb2 = make.call(shot.call("orb"), at + Vector3(32, 0, 0), Vector3.ZERO)
+	var drop = make.call(shot.call("drop"), at + Vector3(34, 0, 0), Vector3.ZERO)
+	var flags_ok: bool = not heavy.parryable() and heavy.blockable() and orb2.parryable() and orb2.blockable() and not drop.blockable() and not drop.parryable()
+	for c in holder.get_children():
+		c.queue_free()
+	_check("projectiles: a shot that reaches you takes its damage; a wall between keeps you safe; its flags say if it can be blocked or parried",
+		hit_ok and safe and flags_ok, [lost, safe, flags_ok])
+
+	# 5. Parried back: it hurts the enemy that fired it.
+	var fd = load("res://scenes/kit/gunner_dummy.tscn").instantiate()
+	fd.brain_on = false
+	root.add_child(fd)
+	fd.global_position = at + Vector3(12, -0.5, -12)   # (clear of the wall)
+	_put(player, at + Vector3(0, -0.5, 4))
+	await _frames(3)
+	var hp_f: float = fd.health.health
+	var back = make.call(shot.call("orb"), at + Vector3(12, 0.6, 0), Vector3(0, 0, 12))
+	back.shooter = fd
+	await _frames(1)
+	back.parry(Vector3(0, 0, -1), 1.5, 2.0, player)
+	await _frames(50)
+	await _hitstop_over()
+	var parried_ok: bool = fd.health.health < hp_f
+	_check("projectiles: a parried kit shot flies back and hurts its enemy", parried_ok, [hp_f, fd.health.health])
+
+	# 6. When it ends: a blast (walls stop it), a split into a new volley, fire left on the floor.
+	player.health = player.max_health
+	_put(player, at + Vector3(0, -0.5, 1.5))
+	await _frames(3)
+	var rock = make.call(shot.call("rock"), at + Vector3(0, 1.0, 0), Vector3(0, -10, 0))
+	await _frames(15)
+	var blast_lost: float = player.max_health - player.health
+	player.health = player.max_health
+	_put(player, at + Vector3(0, -0.5, -5.5))   # (behind the wall from the next blast)
+	await _frames(3)
+	var rock2 = make.call(shot.call("rock"), at + Vector3(0, 1.0, -2.0), Vector3(0, -10, 0))
+	await _frames(15)
+	var walled: bool = player.health == player.max_health
+	_put(player, at + Vector3(0, -0.5, 14))
+	await _frames(2)
+	var before: int = get_nodes_in_group("kit_shots").size()
+	var burst = make.call(shot.call("burst"), at + Vector3(10, 1, 6), Vector3(0, 0, 1))
+	await _frames(90)   # 1.3 s of life, then it bursts in the air
+	var pellets: int = get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.def.label == "pellet").size()
+	var flask = make.call(shot.call("fire_flask"), at + Vector3(-10, 1, 6), Vector3(0, -6, 0))
+	await _frames(20)
+	var left: Array = get_nodes_in_group("projectiles_left")
+	var fire_ok: bool = left.size() == 1 and absf((left[0] as Node3D).global_position.y - (at.y - 0.5)) < 0.1
+	_check("projectiles: a rock's blast hurts you near it but not past a wall; a bursting orb splits into its ring; a fire flask leaves fire where it lands",
+		blast_lost > 0.0 and walled and pellets == 10 and fire_ok, [blast_lost, walled, pellets, left.size()])
+	VO.clear_all(self)
+	for c in holder.get_children():
+		c.queue_free()
+	await _frames(2)
+
+	# 7. Volleys: repeats that turn (a spiral), cut short when its enemy flinches; rain marks first.
+	fd.target = player
+	var sp = VO.start(vol.call("spiral"), fd, null, player, null, at + Vector3(0, 1, -10), Vector3.BACK, holder)
+	await _frames(14)   # 0.23 s: three bursts of five
+	var spiral_n: int = get_nodes_in_group("kit_shots").size()
+	var dirs: Array = get_nodes_in_group("kit_shots").map(func(k) -> Vector3: return k.velocity.normalized())
+	fd.flinched.emit()
+	await _frames(20)
+	var after_cut: int = get_nodes_in_group("kit_shots").size()
+	var cut_ok: bool = not is_instance_valid(sp) and after_cut == spiral_n
+	VO.clear_all(self)
+	await _frames(2)
+	var rain = VO.start(vol.call("rain_on_you"), fd, null, player, null, at, Vector3.FORWARD, holder)
+	await _frames(3)
+	var marks: int = get_nodes_in_group("volley_marks").size()
+	var drops_early: int = get_nodes_in_group("kit_shots").size()
+	await create_timer(1.0, true, false, true).timeout
+	var drops: Array = get_nodes_in_group("kit_shots")
+	var from_above: bool = drops.size() >= 5 and drops.all(func(k) -> bool: return k.velocity.y < -10.0 and k.global_position.y > at.y + 2.0)
+	_check("projectiles: a spiral fires turning bursts and stops when its enemy flinches; rain shows its marks first, then drops fall from above",
+		spiral_n == 15 and cut_ok and marks == 5 and drops_early == 0 and from_above, [spiral_n, cut_ok, marks, drops_early, drops.size()])
+	VO.clear_all(self)
+	await _frames(2)
+
+	# 8. The gunner dummy: a move fires its ring from its muzzle; the move's flags count its shot's.
+	fd.global_position = at + Vector3(0, -0.5, -8)
+	await _frames(2)
+	fd.force_move(&"ring")
+	await create_timer(0.8, true, false, true).timeout
+	var ring_shots: Array = get_nodes_in_group("kit_shots")
+	var muzzle: Vector3 = fd.get_node("Body/Muzzle").global_position
+	var from_muzzle: bool = ring_shots.size() == 16 and ring_shots.all(func(k) -> bool: return k.shooter == fd)
+	fd.cancel_move()
+	fd.force_move(&"heavy")
+	var heavy_flags: int = fd.move_flags()
+	fd.cancel_move()
+	VO.clear_all(self)
+	await _frames(2)
+	# Every pattern file has a shot; every gunner move has its animation with a shoot() in it.
+	var data_ok := true
+	for fname in DirAccess.get_files_at("res://resources/kit/volleys"):
+		if fname.ends_with(".tres") and load("res://resources/kit/volleys/" + fname).shot == null:
+			data_ok = false
+	var anims = fd.get_node("Moves")
+	for m in fd.def.moves:
+		var a = anims.get_animation(m.id) if anims.has_animation(m.id) else null
+		if a == null or m.volleys.is_empty():
+			data_ok = false
+	fd.queue_free()
+	_check("projectiles: the gunner dummy's ring move fires 16 shots of its own; its heavy move counts as unparryable; every pattern has a shot and every move its animation",
+		from_muzzle and heavy_flags & HI.UNPARRYABLE != 0 and data_ok, [ring_shots.size(), muzzle, heavy_flags, data_ok])
+
+	# A pattern that fires another with it: a ring of 18 and a leading bolt at once.
+	VO.start(vol.call("ring_and_aimed"), null, null, player, null, at, Vector3.FORWARD, holder)
+	await _frames(1)
+	var both: int = get_nodes_in_group("kit_shots").size()
+	VO.clear_all(self)
+	await _frames(2)
+	_check("projectiles: a pattern fires the patterns it lists with it", both == 19, both)
+
+	# 9. Too many at once: the cap holds.
+	var was_cap: int = KS.max_alive
+	KS.max_alive = 20
+	VO.start(vol.call("sphere"), null, null, null, null, at, Vector3.FORWARD, holder)
+	await _frames(2)
+	var capped: int = get_nodes_in_group("kit_shots").size()
+	KS.max_alive = was_cap
+	VO.clear_all(self)
+	wall_box.queue_free()
+	floor_box.queue_free()
+	holder.queue_free()
+	await _frames(3)
+	player.health = player.max_health
+	_check("projectiles: no more than the cap fly at once", capped == 20, capped)

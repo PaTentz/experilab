@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "waiting orb"
+color = Color(0.3, 1, 0.75, 1)
+radius = 0.3
+speed = 9.0
+pause_after = 0.45
+pause_for = 0.6
+then_aim = true
+then_speed = 20.0
+damage = 10.0
+fire_sound = SubResource("fire")

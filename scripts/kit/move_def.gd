@@ -55,6 +55,11 @@ extends Resource
 ## Its hits: each names the hit shape that deals it while the animation has it switched on.
 @export var hits: Array[HitDef] = []
 
+@export_group("Shots")
+## What it fires (docs/projectiles.md): its animation calls shoot(0) for the first volley,
+## shoot(1) for the second, each at its own moment (from a node: shoot(0, "Body/Hand")).
+@export var volleys: Array[VolleyDef] = []
+
 @export_group("Tracking")
 ## How fast it keeps turning toward you during the wind-up, in degrees per second. More =
 ## harder to sidestep the wind-up; 0 = it commits to where it faced at the start.

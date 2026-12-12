@@ -255,6 +255,7 @@ func _on_player_died() -> void:
 		if is_instance_valid(f) and not f.health.is_dead:
 			f.brain_on = false
 			f.cancel_move()
+	Volley.clear_all(get_tree())
 	if _player != null:
 		_player.process_mode = Node.PROCESS_MODE_DISABLED   # down where you fell
 	lost_fight.emit()
@@ -277,6 +278,7 @@ func _on_fighter_died() -> void:
 		if Lab.tweaked().is_empty() and (float(r["best_time"]) < 0.0 or time < float(r["best_time"])):
 			r["best_time"] = time   # (a fight the Lab changed can't set a best time, like the old bosses)
 		_save_records()
+	Volley.clear_all(get_tree())
 	won_fight.emit()
 
 

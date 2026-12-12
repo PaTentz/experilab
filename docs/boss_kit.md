@@ -116,10 +116,10 @@ Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
 - Tracking: how fast it turns toward you during the tell, locked during the strike.
 - Its tell: sound (recipe or file), warning on/off, a held pose for delays.
 - Follow-ups: which moves can chain after it, with chances; delayed and feint variants.
-- Spawns: projectiles, rings, hazards, as scenes.
+- Shots: its volleys (docs/projectiles.md), fired by `shoot(N)` on its animation.
 - **The animation does the timing** (as FromSoft's animation events do): method tracks in
   the move's animation call `tell()`, `strike_on("ArmL")`, `strike_off("ArmL")`,
-  `recover()`, `spawn("ring")`, `chain()`. Timing is edited on the timeline, not in code.
+  `recover()`, `shoot(0)`, `chain()`. Timing is edited on the timeline, not in code.
 
 **The brain.**
 

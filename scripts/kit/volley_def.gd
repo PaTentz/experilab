@@ -1,0 +1,74 @@
+@tool
+class_name VolleyDef
+extends Resource
+## How an enemy fires (docs/projectiles.md): which projectile (a ShotDef), how many, in what
+## shape (a fan, a ring, a wall with a gap, a hoop, rain from above...), aimed how, and how
+## often it repeats (a turn each time makes spirals). A move fires its volleys from its
+## animation: shoot(0) fires its first, shoot(1) its second. Make a new pattern = a new file in
+## res://resources/kit/volleys/.
+
+## The projectile it fires.
+@export var shot: ShotDef
+
+@export_group("Aim")
+## Where it goes: at you, where you'll be (it leads you), the way the enemy faces, any way,
+## straight up, raining down on you from above, or raining down on the arena's drop spots.
+@export_enum("At you", "Lead you", "Facing", "Random", "Up", "Rain on you", "Rain on drop spots") var aim := 0
+## Rain: how high above the floor the drops start, in metres.
+@export_range(2.0, 60.0, 0.5) var rain_height := 14.0
+## Rain: seconds a mark shows on the floor where each drop will land before it falls. More =
+## fairer, easier to step out of.
+@export_range(0.0, 5.0, 0.05) var warn_time := 0.8
+
+@export_group("Shape")
+## The shape one burst makes:
+## Single: one. Fan: spread side to side. Ring: all round, a full circle. Cone: scattered at
+## random inside a cone. Sphere: every way at once, up and down too. Line: a row side by side,
+## all flying the same way. Grid: rows of them, a wall flying at you. Hoop: a circle flying at
+## you (stay in the middle).
+@export_enum("Single", "Fan", "Ring", "Cone", "Sphere", "Line", "Grid", "Hoop") var shape := 0
+## How many in one burst (a grid: how many across). Rain: how many drops.
+@export_range(1, 200, 1, "or_greater") var count := 1
+## Fan and cone: how wide, in degrees.
+@export_range(0.0, 360.0, 1.0) var spread := 40.0
+## Line, grid and hoop: how wide, in metres (the hoop: across). Rain on you: how wide the area
+## the drops land in.
+@export_range(0.0, 60.0, 0.1) var width := 8.0
+## Grid: how many rows high.
+@export_range(1, 20) var rows := 3
+## Ring: tipped up by this many degrees (0 = flat round the enemy; 90 = standing up, going
+## over and under you).
+@export_range(0.0, 90.0, 1.0) var tilt := 0.0
+## Gaps in the shape (fan, ring, line, grid, hoop): this many holes to slip through...
+@export_range(0, 10) var gaps := 0
+## ...each this many places wide (a grid: whole columns).
+@export_range(1, 20) var gap_width := 2
+## Layers: the same burst fired this many times at once, each a bit slower (rings inside rings).
+@export_range(1, 10) var layers := 1
+## Layers: each one this much slower than the one before (0.15 = 15% slower).
+@export_range(0.0, 0.9, 0.01) var layer_slow := 0.15
+## Each projectile's speed varies at random by up to this much (0.3 = up to 30% slower): a
+## burst that spreads out as it flies.
+@export_range(0.0, 0.9, 0.01) var speed_jitter := 0.0
+
+@export_group("Repeat")
+## Bursts in a row (1 = just one).
+@export_range(1, 200, 1, "or_greater") var repeats := 1
+## Seconds between bursts.
+@export_range(0.01, 5.0, 0.01) var every := 0.15
+## Each burst turned this many degrees from the last one: rings that turn make spirals.
+@export_range(-180.0, 180.0, 0.5) var turn := 0.0
+## Each burst aimed again at you (off: they all go where the first one went).
+@export var re_aim := true
+## The volley stops if its move is cut short (you made it flinch, broke its posture): a reason
+## to interrupt it. Off: it keeps firing.
+@export var stops_with_move := true
+
+@export_group("With it")
+## Other volleys fired at the same moment from the same place (a ring and an aimed burst at once).
+@export_custom(PROPERTY_HINT_TYPE_STRING, "24/17:VolleyDef") var also: Array = []   # (not Array[VolleyDef]: a script naming itself leaks at exit)
+
+
+## Its projectiles in one burst (rain: drops).
+func per_burst() -> int:
+	return count * (rows if shape == 6 else 1) * layers

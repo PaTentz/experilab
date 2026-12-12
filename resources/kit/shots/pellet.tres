@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("s")
+named = "boss_shot"
+
+[resource]
+script = ExtResource("1")
+label = "pellet"
+color = Color(1, 0.45, 0.7, 1)
+radius = 0.18
+speed = 10.0
+damage = 6.0
+life = 5.0
+fire_sound = SubResource("fire")

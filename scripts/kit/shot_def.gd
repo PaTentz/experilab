@@ -1,0 +1,99 @@
+@tool
+class_name ShotDef
+extends Resource
+## One kind of projectile an enemy fires (docs/projectiles.md): how it looks, how it flies, what
+## its hit is, and what happens when it ends. How many are fired at once, in what shape and
+## aimed how is a VolleyDef; a move fires volleys from its animation (Fighter.shoot). Make a new
+## projectile = a new file in res://resources/kit/shots/ (copy one that's close).
+
+## Its name for you ("Killed by: ember"); empty = the file's name.
+@export var label := ""
+
+@export_group("Look")
+## Its colour (it glows in it).
+@export var color := Color(1.0, 0.25, 0.55)
+## Its size: the radius of its body and of its hit, in metres. Bigger = easier to see, harder
+## to slip past.
+@export_range(0.05, 3.0, 0.01, "or_greater") var radius := 0.3
+## Its shape: a ball, a bolt stretched along its flight (fast, sharp shots), or a flat disc.
+@export_enum("Ball", "Bolt", "Disc") var shape := 0
+## Its own light on what it passes (pretty, costs more: only a few at a time get one).
+@export var glow := false
+## Optional: its own look (a scene), in place of the ball, bolt or disc.
+@export var look: PackedScene
+
+@export_group("Flight")
+## How fast it starts, metres per second. More = less time to react.
+@export_range(0.0, 200.0, 0.5, "or_greater") var speed := 14.0
+## Speed gained every second (minus = it slows down). Slow starts that speed up read well.
+@export_range(-100.0, 100.0, 0.5) var accel := 0.0
+## It never goes slower than this...
+@export_range(0.0, 200.0, 0.5, "or_greater") var min_speed := 0.0
+## ...or faster than this.
+@export_range(0.0, 400.0, 0.5, "or_greater") var max_speed := 120.0
+## Pull down, metres per second each second (0 = a straight line; ~20 = a lobbed rock).
+@export_range(0.0, 60.0, 0.5) var gravity := 0.0
+## How fast it turns toward you, degrees per second (0 = it doesn't home). More = harder to
+## shake off.
+@export_range(0.0, 720.0, 1.0) var homing := 0.0
+## For how many seconds it homes (after that it flies on straight: you can sidestep it late).
+@export_range(0.0, 20.0, 0.1) var homing_for := 2.0
+## It curves the whole way, degrees per second (minus = the other way). A ring of curving shots
+## makes a whirl.
+@export_range(-360.0, 360.0, 1.0) var curve := 0.0
+## It weaves side to side, this many metres each way (0 = no weave)...
+@export_range(0.0, 10.0, 0.05) var wave := 0.0
+## ...this many times a second.
+@export_range(0.0, 10.0, 0.05) var wave_rate := 1.0
+## It stops after this many seconds of flight (0 = never)...
+@export_range(0.0, 10.0, 0.05) var pause_after := 0.0
+## ...hangs there this long...
+@export_range(0.0, 10.0, 0.05) var pause_for := 0.5
+## ...then turns to where you are now before it goes on (off: it goes on the way it was going).
+@export var then_aim := true
+## ...at this speed (0 = its starting speed).
+@export_range(0.0, 200.0, 0.5) var then_speed := 0.0
+## Times it bounces off walls, floors and ceilings before it ends (0 = it ends on the first).
+@export_range(0, 20) var bounces := 0
+## Seconds it lives before it ends by itself.
+@export_range(0.1, 30.0, 0.1) var life := 6.0
+
+@export_group("Hit")
+## Health it takes from you (times the Lab's enemy_damage).
+@export var damage := 10.0
+## Pushes you back this hard (metres per second) when it hurts you.
+@export var knockback := 0.0
+## What it is, for what reads hits ("fire", "explosive"...).
+@export var tags := PackedStringArray(["shot"])
+## What it allows: a dash's perfect dodge, the sword's guard, a parry (a punch or a perfect
+## guard sends it back). Ticked = it can't be.
+@export_flags("Can't dodge", "Can't block", "Can't parry") var flags := 0
+
+@export_group("When it ends")
+## Where it ends (on a wall, on you, or when its life runs out) it blasts everything round it
+## within this many metres (0 = no blast). Walls stop the blast.
+@export_range(0.0, 20.0, 0.1) var blast_radius := 0.0
+## The blast's damage at its middle (less toward its edge).
+@export var blast_damage := 15.0
+## It breaks into this volley where it ends (a ball that bursts into a ring). Empty = none.
+@export var split: VolleyDef
+## Also when its life runs out in the air (off: only when it hits something).
+@export var split_in_air := true
+## It leaves this scene behind on the floor under where it ends (a fire patch, a puddle)... (a
+## file path, not the scene itself: loaded when it's first needed, so the game's helpers exist)
+@export_file("*.tscn") var leave := ""
+## ...for this many seconds.
+@export_range(0.5, 60.0, 0.5) var leave_time := 5.0
+
+@export_group("Sound")
+## When it's fired (once per burst of its volley, not per projectile).
+@export var fire_sound: SoundDef
+## When it ends.
+@export var end_sound: SoundDef
+
+
+func title() -> String:
+	if label != "":
+		return label
+	var f := resource_path.get_file().get_basename()
+	return f.replace("_", " ") if f != "" else "shot"

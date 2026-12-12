@@ -35,15 +35,7 @@ var _light: OmniLight3D
 
 func _ready() -> void:
 	add_to_group("projectiles")
-	if _mesh == null:
-		_mesh = SphereMesh.new()
-		_mesh.radius = 0.5
-		_mesh.height = 1.0
-		_mesh.radial_segments = 12
-		_mesh.rings = 6
-		_mat_enemy = _glow(Color(1.0, 0.25, 0.55))
-		_mat_parried = _glow(Color(0.3, 0.95, 1.0))
-		_mat_gold = _glow(Color(1.0, 0.8, 0.15))
+	_init_looks()
 	_ball = MeshInstance3D.new()
 	_ball.mesh = _mesh
 	_ball.material_override = _mat_gold if gold else _mat_enemy
@@ -58,6 +50,19 @@ func _ready() -> void:
 		add_child(_light)
 
 
+## The shared looks (made once).
+static func _init_looks() -> void:
+	if _mesh == null:
+		_mesh = SphereMesh.new()
+		_mesh.radius = 0.5
+		_mesh.height = 1.0
+		_mesh.radial_segments = 12
+		_mesh.rings = 6
+		_mat_enemy = _glow(Color(1.0, 0.25, 0.55))
+		_mat_parried = _glow(Color(0.3, 0.95, 1.0))
+		_mat_gold = _glow(Color(1.0, 0.8, 0.15))
+
+
 static func _glow(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
@@ -65,6 +70,16 @@ static func _glow(c: Color) -> StandardMaterial3D:
 	m.emission = c
 	m.emission_energy_multiplier = 2.5
 	return m
+
+
+## Can a punch or a perfect guard send it back? (Some enemy shots can't be: KitShot.)
+func parryable() -> bool:
+	return true
+
+
+## Does the sword's guard stop it?
+func blockable() -> bool:
+	return true
 
 
 ## Send it back where the player is aiming.
@@ -108,6 +123,15 @@ func _physics_process(delta: float) -> void:
 		return
 	var from := global_position
 	var to := from + velocity * delta
+	# The wall first: whatever is behind it this tick is out of reach (a thin wall indoors).
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collision_mask = 1
+	if source != null and not is_parried and source is CollisionObject3D:
+		q.exclude = [(source as CollisionObject3D).get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var reach := to
+	if not hit.is_empty() and not (hit["collider"] is CharacterBody3D):
+		reach = hit["position"]
 
 	if cosmetic:
 		pass   # (a copy: the host's shot does the hurting)
@@ -116,8 +140,8 @@ func _physics_process(delta: float) -> void:
 			if not Combat.can_hurt(t):
 				continue
 			var cap := Combat.hit_capsule(t)
-			if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
-				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
+			if _seg_dist(from, reach, cap[0], cap[1]) < radius + float(cap[2]):
+				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, reach)
 				# Bosses with armor (SPINDL) only crack from parried shots: tell them it was one.
 				var result := Combat.strike(t, &"parry", damage, hit_at, 2 if gold else 1)
 				if is_instance_valid(parried_by) and result.damage > 0.0:   # the hitmarker is the parrier's
@@ -128,16 +152,11 @@ func _physics_process(delta: float) -> void:
 		Combat.zone_sphere(to, radius)
 		for player: Node3D in Players.targets():   # (online, host: friends' stand-ins too)
 			var feet := player.global_position
-			if _seg_dist(from, to, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
+			if _seg_dist(from, reach, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
 				player.call("take_hit", damage, velocity.normalized(), _source_label())
 				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
 				return
 
-	var q := PhysicsRayQueryParameters3D.create(from, to)
-	q.collision_mask = 1
-	if source != null and not is_parried and source is CollisionObject3D:
-		q.exclude = [(source as CollisionObject3D).get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty() and not (cosmetic and (hit["collider"] as Node).is_in_group("enemies") or cosmetic and (hit["collider"] as Node).is_in_group("turrets")):
 		_explode(hit["position"], 1.0)
 		return

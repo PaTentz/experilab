@@ -34,6 +34,7 @@ signal flinched
 signal finished   ## your finisher landed on it while it was broken
 signal noticed    ## it saw you for the first time (its entrance)
 signal died
+signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot())
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
@@ -404,6 +405,18 @@ func recover() -> void:
 	_end_strikes()
 
 
+## It fires the move's volley number `which` (0 = the first of its volleys) from the node at
+## `from` (a hand, a mouth: a node under it; empty = its chest). The shots fly on their own.
+func shoot(which := 0, from := NodePath("")) -> void:
+	if move == null or which < 0 or which >= move.volleys.size() or move.volleys[which] == null:
+		push_warning("%s: move %s shoots volley %d but has none there" % [name, move.id if move != null else &"-", which])
+		return
+	var muzzle: Node3D = get_node_or_null(from) as Node3D if not from.is_empty() else null
+	var at := muzzle.global_position if muzzle != null else _chest()
+	Volley.start(move.volleys[which], self, muzzle, target, arena, at, -global_basis.z, get_parent())
+	shot_fired.emit(move.volleys[which])
+
+
 ## A follow-up may start right here (the move's followups, at its followup_chance).
 func chain() -> void:
 	if move == null or move.followups.is_empty() or rng.randf() >= move.followup_chance:
@@ -625,6 +638,12 @@ func shot_skips() -> Array[RID]:
 		if is_instance_valid(bp) and bp.box_rid().is_valid():
 			out.append(bp.box_rid())
 	return out
+
+
+## Its chest (where a shot comes from when a move names no node).
+func _chest() -> Vector3:
+	var c := get_hit_capsule()
+	return (c[0] as Vector3).lerp(c[1], 0.8)
 
 
 ## [segment start, segment end, radius]: where your hits land (its Shape capsule).
@@ -876,6 +895,9 @@ func move_flags() -> int:
 		for hd in move.hits:
 			if hd != null:
 				f |= hd.flags
+		for v in move.volleys:
+			if v != null and v.shot != null:
+				f |= v.shot.flags
 	return f
 
 

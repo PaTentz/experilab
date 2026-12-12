@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+[ext_resource type="Resource" path="res://resources/kit/gunner_dummy/gunner_dummy.tres" id="2_def"]
+[ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="3_sky"]
+
+[resource]
+script = ExtResource("1_mode")
+id = 13
+key = "gunner"
+title = "GUNNER DUMMY"
+boss = "GUNNER DUMMY"
+lab_label = "Kit — gunner dummy (every projectile and pattern)"
+fight_arena = "res://scenes/kit/arenas/gunner_arena.tscn"
+fighter = ExtResource("2_def")
+door_color = Color(1, 0.25, 0.55, 1)
+sky = ExtResource("3_sky")
