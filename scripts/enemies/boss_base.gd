@@ -515,7 +515,9 @@ static func tool_of(p: Node3D) -> String:
 	if p == null or p.gun == null:
 		return "other"
 	var d: WeaponDef = Weapons.def(int(p.gun.weapon))
-	return "other" if d == null else ("melee" if d.is_blade() else String(d.id))
+	if Combat.weapon != null:   # (a hit of something you fired earlier: that weapon, not what you hold now)
+		d = Combat.weapon
+	return "other" if d == null else ("melee" if d.is_close() else String(d.id))
 
 
 func _punch(amount: float, at: Vector3) -> HitResult:

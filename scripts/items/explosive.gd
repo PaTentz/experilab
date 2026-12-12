@@ -149,7 +149,7 @@ func blast(at: Vector3, power: float, batted: bool, moves := -1) -> int:
 	if clears_shots:
 		for p: Node in get_tree().get_nodes_in_group("projectiles"):
 			var proj := p as Projectile
-			if proj != null and not proj.is_parried and proj.global_position.distance_to(at) <= r:
+			if proj != null and not proj.on_your_side() and proj.global_position.distance_to(at) <= r:
 				Fx.impact(proj.global_position, Color(1.0, 0.6, 0.3), 1.0)
 				proj.queue_free()
 	_push_player(at, power)

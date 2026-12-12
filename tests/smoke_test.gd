@@ -725,6 +725,9 @@ func _initialize() -> void:
 	if _want("state"):
 		await _state_checks(player)
 		_lap("state")
+	if _want("framework"):
+		await _framework_checks(player)
+		_lap("framework")
 	if _want("foes"):
 		await _foe_list_checks(player)
 		_lap("foes")

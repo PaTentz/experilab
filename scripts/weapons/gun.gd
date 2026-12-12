@@ -1,5 +1,5 @@
 class_name Gun
-extends Node3D
+extends WeaponHandler
 ## Hitscan gun driven by a WeaponStats resource: firing, the learnable recoil pattern,
 ## spread, reloads, swaps, tracers, casings and bullet holes. How it looks on screen (models,
 ## bob, sway, kick, flash) is its GunView (the "Model" child, `view`).
@@ -7,8 +7,9 @@ extends Node3D
 ## sniper, the sword, and the charge rail (in the freezer: off unless its Lab section turns it
 ## on). Each gun's Lab section can take it out of your loadout. The number keys (Weapons.ORDER:
 ## 1 sword, 2 rifle, 3 shotgun, 4 sniper) or the mouse wheel swap; `stats` is always the one in your
-## hands, so everything that reads gun.stats (HUD, aim, recoil) follows the swap. A blade (the
-## sword) is worked by the Sword node while this stands down.
+## hands, so everything that reads gun.stats (HUD, aim, recoil) follows the swap. It is also the
+## holder of every weapon (the slot in your hands, swapping, the loadout); a weapon it doesn't
+## work (the sword) is worked by its own WeaponHandler while this stands down.
 
 signal fired
 signal hit_confirmed(result: HitResult)
@@ -35,7 +36,6 @@ const BOLT_DONE := 0.68
 const SCOPED_AT := 0.95
 
 @export var stats: WeaponStats
-@export var player: Player
 
 @export_group("Shot feel")
 ## The same rules for every gun: each gun's shot_weight (its Feel knob) picks how much of these it gets.
@@ -50,11 +50,11 @@ const SCOPED_AT := 0.95
 @export var hot_swap := true            ## switch away from an empty or reloading gun and it reloads in the background; come back early and the reload carries on in your hands
 @export var hot_swap_time_mult := 1.0  ## how long a background reload takes compared with a normal one (1 = the same)
 
-var blade_stats: WeaponStats   ## a stand-in for blades, so everything reading gun.stats keeps working: no aim, no magazine, the sword crosshair
+var stand_in_stats: WeaponStats   ## for weapons the Gun doesn't work (the sword), so everything reading gun.stats keeps working: no aim, no magazine, no spread
 var weapon := 0                 ## the slot in your hands (Weapons.def(weapon) is the weapon)
 var last_weapon := 0            ## the one before (controller: Triangle / Y swaps back to it)
 var last_boosted := false       ## the last shot was a perfect reload's boosted one (it glows orange; online, friends see it too)
-var _stats: Array[WeaponStats] = []   ## each slot's stats (blades: blade_stats)
+var _stats: Array[WeaponStats] = []   ## each slot's stats (weapons it doesn't work: stand_in_stats)
 var swapping := false
 var _swap_t := 0.0
 var _swap_to := 0
@@ -99,25 +99,24 @@ var _reload_duration := 1.0
 
 func _ready() -> void:
 	# Inert when opened on its own in the editor / without a player.
-	blade_stats = WeaponStats.new()
-	blade_stats.ads_enabled = false
-	blade_stats.magazine_enabled = false
-	blade_stats.crosshair = 3
-	blade_stats.aim_assist = 0.0   # (a blade: no aim assist; the sword steers on its own)
+	stand_in_stats = WeaponStats.new()   # (its crosshair and aim assist: the weapon's own file says)
+	stand_in_stats.ads_enabled = false
+	stand_in_stats.magazine_enabled = false
+	stand_in_stats.aim_assist = 0.0
 	for k: String in ["spread_first", "spread_max", "spread_air", "spread_move"]:
-		blade_stats.set(k, 0.0)
+		stand_in_stats.set(k, 0.0)
 	for d in Weapons.LIST:   # each slot: its stats (the first gun's can come from the scene), a full magazine
-		var s: WeaponStats = blade_stats if d.is_blade() else d.stats
-		if _stats.is_empty() and stats != null and not d.is_blade():
+		var s: WeaponStats = d.stats if works(d) else stand_in_stats
+		if _stats.is_empty() and stats != null and works(d):
 			s = stats
 		_stats.append(s)
-		_ammo_of.append(s.magazine_size if s != null and not d.is_blade() else 0)
+		_ammo_of.append(s.magazine_size if s != null and works(d) else 0)
 		_cool_of.append(0.0)
 		_bg_reload.append(0.0)
 		_tried_of.append(false)
 		_jammed_of.append(false)
 		_bg_total.append(1.0)
-		if s != null and s != blade_stats and not s.loadout_changed.is_connected(_loadout_changed):
+		if s != null and s != stand_in_stats and not s.loadout_changed.is_connected(_loadout_changed):
 			s.loadout_changed.connect(_loadout_changed)
 	if stats != null:
 		ammo = stats.magazine_size
@@ -154,22 +153,33 @@ static func slot_for_key(keycode: Key) -> int:
 	return order[n] if n >= 0 and n < mini(order.size(), 9) else -1
 
 
-## The slots you carry right now, in key order (Weapons.ORDER; each gun's own `in_loadout`, a
-## blade's Sword on/off). The Sword's "sword only" leaves just the blades.
+## The slots you carry right now, in key order (Weapons.ORDER): each one's handler says (a gun's
+## own `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
 func loadout() -> Array[int]:
 	var sw: Sword = player.sword if player != null else null
-	var blades_only: bool = sw != null and sw.enabled and sw.sword_only
+	var only_sword: bool = sw != null and sw.enabled and sw.sword_only
 	var out: Array[int] = []
 	for i in Weapons.ordered():
 		var d := Weapons.def(i)
-		if blades_only and not d.is_blade():
+		var h: WeaponHandler = player.handler_of(d) if player != null else (self as WeaponHandler if works(d) else null)
+		if h == null or (only_sword and h != sw):
 			continue
-		if d.is_blade():
-			if sw != null and sw.enabled:
-				out.append(i)
-		elif stats_of(i) != null and stats_of(i).in_loadout:
+		if h.carries(d, i):
 			out.append(i)
 	return out
+
+
+func works(d: WeaponDef) -> bool:
+	return d != null and d.kind == WeaponDef.Kind.GUN
+
+
+## A gun: in your loadout by its own stats (its Lab section's `in_loadout`).
+func carries(d: WeaponDef, slot: int) -> bool:
+	return works(d) and stats_of(slot) != null and stats_of(slot).in_loadout
+
+
+func lab_target(d: WeaponDef) -> Object:
+	return stats_of(Weapons.LIST.find(d))
 
 
 func stats_of(w: int) -> WeaponStats:
@@ -179,11 +189,6 @@ func stats_of(w: int) -> WeaponStats:
 ## The weapon in your hands.
 func def() -> WeaponDef:
 	return Weapons.def(weapon)
-
-
-## A blade in your hands (the sword): the gun stands down.
-func holding_blade() -> bool:
-	return Weapons.is_blade(weapon)
 
 
 ## A weapon was turned off: holding it, you go back to the first one you still carry.
@@ -276,7 +281,7 @@ func _set_weapon(w: int) -> void:
 func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
 	var progress := _hot_progress
 	_hot_progress = -1.0
-	if hot_swap and old_stats != null and old_stats.magazine_enabled and not Weapons.is_blade(old) \
+	if hot_swap and old_stats != null and old_stats.magazine_enabled and works(Weapons.def(old)) \
 			and _ammo_of[old] < old_stats.magazine_size and (_ammo_of[old] <= 0 or progress >= 0.0):
 		_bg_total[old] = maxf(old_stats.reload_time * hot_swap_time_mult, 0.05)
 		_bg_reload[old] = _bg_total[old] * (1.0 - maxf(progress, 0.0))
@@ -322,14 +327,15 @@ func _physics_process(delta: float) -> void:
 	_tick_stance(delta)
 	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrun.active():   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
-	if holding_blade():   # the Sword node handles the mouse buttons
+	if not in_hand():   # another handler works what you hold (the sword): the buttons are its
 		_fire_buffer_t = 0.0
 		return
-	if InputMap.has_action("reload") and Input.is_action_just_pressed("reload"):
+	var b := player.buttons
+	if b.reload_pressed(self):
 		press_reload()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	var held := (Input.is_action_pressed("fire") and captured) or trigger_held
-	if captured and Input.is_action_just_pressed("fire"):
+	var held := (b.fire_held(self) and captured) or trigger_held
+	if captured and b.fire_pressed(self):
 		_fire_buffer_t = fire_buffer
 	if stats.charge_time > 0.0:
 		tick_charge(delta, held)
@@ -490,7 +496,7 @@ func _finish_reload(perfect: bool) -> void:
 
 func _process(delta: float) -> void:
 	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
-	var want_aim := stats != null and stats.ads_enabled and Input.is_action_pressed("aim") and not player.sprinting and not reloading and not bolt_unscoped()
+	var want_aim := stats != null and stats.ads_enabled and player.buttons != null and player.buttons.alt_held(self) and not player.sprinting and not reloading and not bolt_unscoped()
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 
 
@@ -545,6 +551,7 @@ func shoot() -> void:
 	if not _blast_jump(-b.z):
 		_air_kick(-b.z)
 	fired.emit()
+	weapon_used.emit(def())
 
 
 ## Look down and fire: the blast throws you up (and away from where you aimed).
@@ -620,6 +627,8 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 			hit_confirmed.emit(result)
+			if result != null:
+				weapon_landed.emit(def(), result)
 			hit_target = true
 			if pierce <= 0:
 				done = true

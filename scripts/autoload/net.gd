@@ -1461,7 +1461,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			if args.size() < 3 or not args[1] is PackedVector3Array:
 				return
 			var d := Weapons.def(int(args[0]))
-			if d == null or d.is_blade():
+			if d == null or d.kind != WeaponDef.Kind.GUN:   # (tracers are the Gun's; other weapons send their own)
 				return
 			var charge := clampf(float(args[2]), 0.0, 1.0)
 			var kinds: PackedByteArray = args[3] if args.size() >= 4 and args[3] is PackedByteArray else PackedByteArray()
@@ -1486,6 +1486,20 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 					if n is Vector3:
 						Fx.bullet_hole(end, n)
 			Sfx.play_shot(d, charge, at)
+		"your_shot":   # [shot file, from, velocity, speed]: a projectile of theirs (KitShot.fire_yours): the same one flies here, hurting nobody
+			if args.size() < 4 or not args[0] is String or not args[1] is Vector3 or not args[2] is Vector3:
+				return
+			var path := String(args[0])
+			if not path.begins_with("res://resources/") or not path.ends_with(".tres") or not ResourceLoader.exists(path):
+				return
+			var sd := load(path) as ShotDef
+			var from: Vector3 = args[1]
+			var vel: Vector3 = args[2]
+			if sd == null or not from.is_finite() or not vel.is_finite() or vel.length() > 2000.0 or from.distance_to(r.global_position) > 30.0:
+				return
+			r.act("kick")
+			KitShot.show_theirs(sd, r.get_parent(), from, vel, clampf(float(args[3]), 0.05, 20.0))
+			shots_copied += 1
 		"swing":
 			var power := float(args[1]) if args.size() >= 2 else 1.0
 			r.act("swing", power, int(args[0]) if args.size() >= 1 else 0)

@@ -64,9 +64,9 @@ func _weapon_list_checks(player) -> void:
 	for i in W.count():
 		var d = W.def(i)
 		ids[d.id] = true
-		if d.is_blade():
-			if gun.stats_of(i) != gun.blade_stats:
-				bad.append([d.id, "blade stats"])
+		if not gun.works(d):
+			if gun.stats_of(i) != gun.stand_in_stats:
+				bad.append([d.id, "stand-in stats"])
 		elif d.stats == null or gun.stats_of(i) == null or lab.current_value(d.lab_section, "damage") != gun.stats_of(i).damage:
 			bad.append([d.id, "gun stats / Lab"])
 		var fm = d.make_friend_model(W.def(0).hands_model)
@@ -74,7 +74,7 @@ func _weapon_list_checks(player) -> void:
 			bad.append([d.id, "no model for friends"])
 		if fm != null:
 			fm.free()
-		if not d.is_blade():
+		if gun.works(d):
 			var hm = d.hands_model.instantiate() if d.hands_model != null else null
 			if not hm is WeaponModel or hm.muzzle() == hm:
 				bad.append([d.id, "no hands model with a muzzle"])
@@ -95,8 +95,8 @@ func _weapon_list_checks(player) -> void:
 		gun.switch_to(gun.slot_for_key(KEY_1 + W.key_of(slot) - 1))
 		for f in int(gun.swap_time * 60.0) + 4:
 			await physics_frame
-		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.holding_blade() == W.is_blade(slot)
-			and (W.is_blade(slot) or (gun.view._shown == gun.view._models[slot] and gun.view._shown.visible
+		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.in_hand() == gun.works(W.def(slot))
+			and (not gun.works(W.def(slot)) or (gun.view._shown == gun.view._models[slot] and gun.view._shown.visible
 				and gun.view.muzzle.position.is_equal_approx(gun.view._shown.muzzle().position))))
 	gun.switch_to(0)
 	for f in int(gun.swap_time * 60.0) + 4:
@@ -350,7 +350,7 @@ func _sword_checks(player) -> void:
 	var sw = player.sword
 	const SWORD := 3
 	const RIFLE := 0
-	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and load("res://scripts/weapons/weapons.gd").is_blade(SWORD))
+	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/enemies/target.tscn").instantiate()
@@ -368,7 +368,7 @@ func _sword_checks(player) -> void:
 	g.switch_to(SWORD)
 	await _frames(int(g.swap_time * 60.0) + 6)
 	await process_frame
-	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.stats == g.blade_stats)
+	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.stats == g.stand_in_stats)
 	var hud = get_first_node_in_group("hud")
 	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
 	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)

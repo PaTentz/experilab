@@ -1,0 +1,89 @@
+@tool
+class_name WeaponEffect
+extends Resource
+## Something extra a weapon's hits do, and when (docs/weapons.md): "x1.5 damage while sliding",
+## "builds burning in the air", "the first hit after switching is a critical". A weapon lists
+## its effects (WeaponDef.effects); every hit of that weapon checks each one, through the one
+## place all your hits go (Combat.strike). Nothing here names a weapon or an enemy, so any
+## weapon can use any effect file.
+
+## Which of its hits it's about (Combat's kinds of hit).
+const ON_SHOTS := 1
+const ON_CUTS := 2
+const ON_HOOKS := 4
+const ON_SLAMS := 8
+const ON_PARRIES := 16
+
+## Its name in plain words (codex, Lab): "air shot", "swap strike".
+@export var title := ""
+## When it applies, about you (in the air, sliding, just after a perfect dodge...). Empty: always.
+## For a thrown or flying thing: what you were doing when it left you.
+@export var when: StateCheck
+## Which of the weapon's hits it's about. None ticked: all of them.
+@export_flags("Shots", "Cuts and punches", "Hook punches", "Slams", "Parried shots") var on := 0
+
+@export_group("What it does")
+## Its hits' damage times this (1 = no change; 1.5 = half again).
+@export_range(0.0, 10.0, 0.05, "or_greater") var damage_mult := 1.0
+## How hard its hits push posture (the bar that breaks an enemy), times this.
+@export_range(0.0, 10.0, 0.05, "or_greater") var posture_mult := 1.0
+## Words added to what its hits are ("fire", "precise"...): enemies answer these.
+@export var add_tags := PackedStringArray()
+## Conditions its hits build up on top (burning, wet...), and how much each.
+@export var builds: Dictionary[ConditionDef, float] = {}
+## Its hits show as criticals (the big number, the critical sound).
+@export var crit := false
+
+
+## Does it apply to a hit of `kind` (&"hit", &"punch", &"hook", &"slam", &"parry"), with you
+## in state `s`, `moves` being what you were doing when the hit left you (-1: now)?
+func applies(s: Variant, kind: StringName, moves := -1) -> bool:   # (s: your PlayerState)
+	if on != 0 and on & kind_bit(kind) == 0:
+		return false
+	if when == null or when.is_empty():
+		return true
+	return when.test(s, moves)
+
+
+static func kind_bit(kind: StringName) -> int:
+	match kind:
+		&"hit":
+			return ON_SHOTS
+		&"punch":
+			return ON_CUTS
+		&"hook":
+			return ON_HOOKS
+		&"slam":
+			return ON_SLAMS
+		&"parry":
+			return ON_PARRIES
+	return 0
+
+
+## It in plain words: "x1.5 damage, builds burning 30 - while sliding".
+func describe() -> String:
+	var does := PackedStringArray()
+	if not is_equal_approx(damage_mult, 1.0):
+		does.append("x%s damage" % _num(damage_mult))
+	if not is_equal_approx(posture_mult, 1.0):
+		does.append("x%s posture" % _num(posture_mult))
+	if not add_tags.is_empty():
+		does.append("counts as " + ", ".join(add_tags))
+	for c: ConditionDef in builds:
+		if c != null:
+			does.append("builds %s %s" % [c.label().to_lower(), _num(builds[c])])
+	if crit:
+		does.append("critical hits")
+	var text := ", ".join(does) if not does.is_empty() else "nothing yet"
+	var hits := PackedStringArray()
+	for pair: Array in [[ON_SHOTS, "shots"], [ON_CUTS, "cuts and punches"], [ON_HOOKS, "hook punches"], [ON_SLAMS, "slams"], [ON_PARRIES, "parried shots"]]:
+		if on & int(pair[0]):
+			hits.append(pair[1])
+	if not hits.is_empty():
+		text += " (" + ", ".join(hits) + ")"
+	var w := when.describe() if when != null else "always"
+	return text if w == "always" else "%s - %s" % [text, w]
+
+
+static func _num(v: float) -> String:
+	return str(snappedf(v, 0.01)).trim_suffix(".0")

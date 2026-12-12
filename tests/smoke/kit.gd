@@ -1,4 +1,4 @@
-extends "res://tests/smoke/your_state.gd"
+extends "res://tests/smoke/weapon_framework.gd"
 ## Smoke test, part: the fight kit (docs/boss_kit.md): the shared language between your side and
 ## the enemies built on the kit (HitInfo, hit tags, move flags, the threats the reader sees).
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
@@ -1181,7 +1181,7 @@ func _kit_weapon_ttk(player) -> void:
 		if not gun.loadout().has(slot):
 			continue   # (not in your loadout: not tested)
 		var d = W.def(slot)
-		var blade: bool = W.is_blade(slot)
+		var blade: bool = not gun.works(d)   # (another handler works it: the sword)
 		await _hold_weapon(player, slot)
 		if not blade:
 			gun.ammo = gun.stats.magazine_size

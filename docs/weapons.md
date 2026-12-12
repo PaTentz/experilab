@@ -8,7 +8,7 @@ consultant all read these files.
 
 | File | What it is |
 |------|------------|
-| `NAME_def.tres` (WeaponDef) | what the weapon is: its id, name, kind (gun or blade), its model, shot looks and sounds, what its hits are (hit tags, posture), its codex text |
+| `NAME_def.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
 | `NAME.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, whether you carry it (`in_loadout`) |
 | `scenes/weapons/models/NAME_hands.tscn` (guns) | its model: points forward (-Z), a "Muzzle" marker where shots leave, a "Grip" part where the hand holds it |
 
@@ -41,7 +41,77 @@ codex says: a gun's line goes on the Guns page (only guns you carry from the sta
 gets a page of its own. `{key}` becomes its number key; `{do}`, `{tell}`, `{bad}` ... `{end}`
 colour words like the rest of the codex.
 
-## Not files yet
+## Handlers: who works a weapon
 
-- A second blade: the Sword (p.sword) is one node, so a second blade would share it; its
-  crosshair (the reach arcs) is the Sword's.
+A weapon's `kind` says which **handler** works it. A handler is a node on you that does the
+using: today the **Gun** (every hitscan gun, from its WeaponStats; it also holds your slots,
+the swap and each slot's ammo) and the **Sword** (its own code). Both extend `WeaponHandler`
+(scripts/weapons/weapon_handler.gd):
+
+- `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?
+- `in_hand()`: is what's in your hands one of its weapons?
+- `current_spread()`: the crosshair's size right now. `lab_target(def)`: what the Lab tunes.
+- signals `weapon_used(def)` (a shot, a swing) and `weapon_landed(def, result)` (a hit):
+  recordings count every weapon from these, by its id (`used_`, `landed_`, `dmg_`, `kills_`).
+
+`player.handlers` lists them; `player.handler_of(def)` and `player.held_handler()` find them.
+**A new family of weapons** (a bow that fires projectiles, a hammer swung by animation, a
+whip that reaches and pulls) is a new handler plus a new `kind`; **a new weapon in a family**
+is only files. When the first new swung weapon comes, its handler is built shared (any swung
+weapon, from files), with the sword's feel as the target.
+
+## The questions every weapon answers
+
+Nothing asks "is it the blade?" any more. The HUD, the hands view, friends online, kill
+credit, enemies reading you, the codex and the Consultant ask the weapon:
+
+| Setting | What it says |
+|---------|--------------|
+| `fights` | Ranged or Close (enemies read a close weapon as "sword out", credit says melee) |
+| `alt_use` | what right mouse does: Aim, Guard, Second use (nothing uses it yet), Nothing |
+| `fire_word` | the key list's word for left mouse ("shoot", "slash") |
+| `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = the blade's reach arcs |
+| `aim_assist` | aim help with a controller; -1 = from its gun stats |
+| `friend_hold` | how a friend online holds it (a gun, the blade) |
+| `codex_own_page` | its own codex page (the sword) instead of a line on the Guns page |
+
+## Buttons
+
+`player.buttons` (WeaponButtons) hands fire, right mouse and reload to the handler working
+what you hold, and only to it: the gun never fires with the sword out, the sword never swings
+with a gun out. They are read live, the same frame as before, so nothing feels different.
+While the Lab's test launcher is on, it takes right mouse.
+
+## What a hit does on top: build-up and effects
+
+- `builds`: condition build-up on every hit ("burning 10"); kit enemies fill their meters
+  from it (docs/conditions.md).
+- `effects`: **WeaponEffect** files (scripts/weapons/weapon_effect.gd), each "do this, when
+  that": a `when` (a StateCheck file about you: in the air, sliding, just after a perfect
+  dodge; empty = always), which hits (shots, cuts and punches, hook punches, slams, parried
+  shots), and what it does: `damage_mult`, `posture_mult`, `add_tags`, `builds`, `crit`. It
+  says itself in plain words (`describe()`: "x2 damage, counts as fire - while in the air").
+  Applied where all your hits go (Combat.strike), so damage counts on every target; tags,
+  conditions and criticals on kit enemies. For a projectile, "when" is what you were doing
+  when it left you. The base four have none yet (their jobs are phase 5).
+
+## Your projectiles
+
+A shot file (resources/kit/shots/, the same files enemies fire) fired by you
+(`KitShot.fire_yours`) is **yours**:
+- it hits like a gun's ray: heads and weak spots count (`head_mult`), it flies through you and
+  friends, walls stop it;
+- it carries its weapon's tags, build-up and effects plus the shot's own (a fire flask
+  counts as fire), and your state from when you fired it;
+- the hitmarker, your "hit" moment, kill credit ("killed with") and recordings go to the
+  weapon that fired it, even if you've switched since;
+- what it splits into is yours too; what it leaves (fire on the floor) never hurts you;
+- enemies see it coming before it lands (the threat reader's SHOT, as for a gun shot at them);
+- friends online see it fly (a copy that hurts nobody: your game does the hitting).
+
+## The Lab's test launcher
+
+Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
+(pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
+home on what you aim at). It's for trying projectile ideas before they're weapons; it isn't
+a weapon you carry (`test_launcher_def.tres`, not in Weapons.LIST).

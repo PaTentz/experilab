@@ -72,6 +72,12 @@ static func _glow(c: Color) -> StandardMaterial3D:
 	return m
 
 
+## On your side: sent back (parried), or yours to begin with (KitShot.yours). Warnings, punches,
+## guards and blasts leave these alone.
+func on_your_side() -> bool:
+	return is_parried
+
+
 ## Can a punch or a perfect guard send it back? (Some enemy shots can't be: KitShot.)
 func parryable() -> bool:
 	return true

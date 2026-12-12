@@ -64,8 +64,3 @@ static func slot_of(id: StringName) -> int:
 static func title_of(slot: int) -> String:
 	var d := def(slot)
 	return d.title if d != null else "?"
-
-
-static func is_blade(slot: int) -> bool:
-	var d := def(slot)
-	return d != null and d.is_blade()

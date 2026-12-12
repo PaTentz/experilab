@@ -6,6 +6,10 @@ extends Projectile
 ## Projectile, so a punch or a perfect guard sends it back (unless its def says it can't be),
 ## the HUD warns of it, and a fight's end clears it. Walls stop it (and what's behind them is
 ## safe); bodies don't.
+## It can also be YOURS (fire_yours: a weapon of yours, the Lab's test launcher): then it hits
+## what you'd hit with a gun, through the same ray (heads, weak spots, body parts, friends
+## online), as your weapon (its words, conditions and effects), with what you were doing when
+## you fired it; enemies see it coming; friends online see a copy of it fly (`cosmetic`).
 
 ## At most this many in the air at once (more are simply not fired): keeps a bullet storm cheap.
 static var max_alive := 500
@@ -33,6 +37,17 @@ var _ended := false
 var _has_light := false
 var _passed := {}   ## players who dashed through it (it doesn't hit them again)
 
+## Yours (fire_yours), and a friend's copy of theirs online (cosmetic): on your side, no warning.
+var yours := false
+var by_player: Player        ## (yours) who fired it: its hits are theirs
+var weapon: WeaponDef        ## (yours) what it is: tags, conditions, effects, credit (null: just its own file)
+var handler: WeaponHandler   ## (yours) told when it lands (weapon_landed: recordings)
+var moves := -1              ## (yours) what you were doing when you fired it (PlayerState flags)
+var head_mult := 1.0         ## (yours) its head / weak spot bonus, like a gun's
+var speed_k := 1.0           ## (yours) its file's speeds times this (enemies' shots: the Lab's enemy_shot_speed)
+var damage_k := 1.0          ## (yours) its file's damage times this
+var _warn_t := 0.0
+
 
 func _enter_tree() -> void:
 	alive += 1
@@ -44,7 +59,9 @@ func _ready() -> void:
 	_init_looks()
 	radius = def.radius
 	life = def.life
-	damage = def.damage
+	damage = def.damage * damage_k
+	if not yours:
+		speed_k = speed_scale
 	glow_light = false
 	global_position = spawn_at
 	_path = spawn_at
@@ -72,6 +89,10 @@ func _exit_tree() -> void:
 	if _has_light:
 		_lit -= 1
 		_has_light = false
+
+
+func on_your_side() -> bool:
+	return is_parried or yours
 
 
 func parryable() -> bool:
@@ -108,9 +129,15 @@ func _physics_process(delta: float) -> void:
 	# The level first (walls, floors, ceilings): nothing behind it this tick can be hit.
 	var hit := _level_hit(from, to)
 	var reach: Vector3 = to if hit.is_empty() else hit["position"]
-	if is_parried:
+	if cosmetic:
+		pass   # (a friend's copy: their game does the hitting)
+	elif is_parried:
 		if _hit_enemy(from, reach):
 			return
+	elif yours:
+		if _hit_yours(from, reach, hit.is_empty()):
+			return
+		_warn(delta)
 	else:
 		Combat.zone_sphere(reach, radius)
 		if _hit_player(from, reach):
@@ -124,7 +151,7 @@ func _physics_process(delta: float) -> void:
 			global_position = _path
 			return
 		var piece := hit["collider"] as ArenaPiece   # (breakable cover wears down under fire)
-		if piece != null and piece.breakable:
+		if piece != null and piece.breakable and not cosmetic:
 			piece.receive_hit(HitInfo.make(damage, velocity.normalized(), _killer(), 0, def.tags))
 		_end(hit["position"], hit["normal"], true)
 		return
@@ -144,7 +171,7 @@ func _steer(delta: float) -> void:
 			var dir := _dir_kept
 			if def.then_aim and _target_ok():
 				dir = (_aim_point() - global_position).normalized()
-			velocity = dir * (def.then_speed if def.then_speed > 0.0 else def.speed) * speed_scale
+			velocity = dir * (def.then_speed if def.then_speed > 0.0 else def.speed) * speed_k
 		if _paused and not _resumed:
 			return
 	var spd := velocity.length()
@@ -159,7 +186,7 @@ func _steer(delta: float) -> void:
 			dir = dir.slerp(want, minf(step / ang, 1.0)).normalized()
 	if def.curve != 0.0:
 		dir = dir.rotated(Vector3.UP, deg_to_rad(def.curve) * delta)
-	spd = clampf(spd + def.accel * speed_scale * delta, def.min_speed * speed_scale, def.max_speed * speed_scale)
+	spd = clampf(spd + def.accel * speed_k * delta, def.min_speed * speed_k, def.max_speed * speed_k)
 	velocity = dir * spd
 	velocity.y -= def.gravity * delta
 
@@ -244,6 +271,159 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 	return false
 
 
+# ---------------------------------------------------------------- yours
+
+## Fire `shot` as yours, from `from` along `dir`: a weapon of yours (or the Lab's test launcher,
+## `by`) as `weapon_` (null: just the file). `target_` is what a homing or re-aiming file
+## goes for. `speed` / `damage` / `head`: the file's speed and damage times these, and its
+## head bonus. Online, friends see a copy fly. Returns it, or null (too many in the air).
+static func fire_yours(shot: ShotDef, p: Player, weapon_: WeaponDef, from: Vector3, dir: Vector3, by: WeaponHandler = null,
+		target_: Node3D = null, speed := 1.0, damage_ := 1.0, head := 1.0) -> KitShot:
+	if shot == null or p == null or not p.is_inside_tree() or alive >= max_alive:
+		return null
+	var k := KitShot.new()
+	k.def = shot
+	k.yours = true
+	k.by_player = p
+	k.weapon = weapon_
+	k.handler = by
+	k.moves = p.state.flags if p.state != null else -1
+	k.shooter = p
+	k.target = target_
+	k.speed_k = speed
+	k.damage_k = damage_
+	k.head_mult = head
+	k.spawn_at = from
+	k.velocity = dir.normalized() * maxf(shot.speed * speed, 0.5)
+	p.get_parent().add_child(k)
+	if shot.fire_sound != null:
+		Sfx.play_def(shot.fire_sound, from)
+	Net.send_event("your_shot", [shot.resource_path, from, k.velocity, speed])
+	return k
+
+
+## A friend's shot of theirs, online: the same file flying the same way, hurting nobody (their
+## game does the hitting). It bursts where theirs does, splits the same, leaves nothing.
+static func show_theirs(shot: ShotDef, parent: Node, from: Vector3, vel: Vector3, speed: float) -> KitShot:
+	if shot == null or parent == null or alive >= max_alive:
+		return null
+	var k := KitShot.new()
+	k.def = shot
+	k.yours = true
+	k.cosmetic = true
+	k.speed_k = speed
+	k.spawn_at = from
+	k.velocity = vel
+	parent.add_child(k)
+	if shot.fire_sound != null:
+		Sfx.play_def(shot.fire_sound, from)
+	return k
+
+
+## Whose side it's on and how its hits land, for a split to carry on (Volley.start's `side`).
+func side() -> Dictionary:
+	if not yours:
+		return {}
+	return {"by_player": by_player, "weapon": weapon, "handler": handler, "moves": moves, "head_mult": head_mult,
+		"speed_k": speed_k, "damage_k": damage_k, "cosmetic": cosmetic}
+
+
+## Take the side another of yours was on (a split of it). Before it enters the tree.
+func take_side(s: Dictionary) -> void:
+	if s.is_empty():
+		return
+	yours = true
+	var p: Variant = s.get("by_player")
+	by_player = p as Player if p != null and is_instance_valid(p) else null
+	weapon = s.get("weapon") as WeaponDef
+	var h: Variant = s.get("handler")
+	handler = h as WeaponHandler if h != null and is_instance_valid(h) else null
+	moves = int(s.get("moves", -1))
+	head_mult = float(s.get("head_mult", 1.0))
+	speed_k = float(s.get("speed_k", 1.0))
+	damage_k = float(s.get("damage_k", 1.0))
+	cosmetic = bool(s.get("cosmetic", false))
+	if by_player == null and not cosmetic:   # (its shooter is gone: it can't be anyone's hit)
+		cosmetic = true
+
+
+## Yours: what's on its path this tick. First the ray a gun's bullet uses (the level, targets,
+## body parts with their heads and weak spots, friends online); then a body it only grazes
+## with its size (no head bonus for a graze).
+func _hit_yours(from: Vector3, to: Vector3, open := true) -> bool:
+	if by_player == null or not is_instance_valid(by_player):
+		return false
+	if from.distance_to(to) > 0.0001:   # (the ray reaches its size ahead, unless a wall stops it there: head-on, the precise hit comes before the graze)
+		var q := PhysicsRayQueryParameters3D.create(from, to + (to - from).normalized() * (radius if open else 0.0), 1 | RemotePlayer.FRIEND_LAYER | PartBox.LAYER)
+		var skip: Array[RID] = [by_player.get_rid()]
+		for i in 8:
+			q.exclude = skip
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if hit.is_empty():
+				break
+			var c: Object = hit["collider"]
+			if c.has_method("take_hit") and not (c is Node and not Combat.can_hurt(c as Node)):
+				_strike_yours(c, hit["position"], true)
+				return true
+			if c is CharacterBody3D or c is RigidBody3D:   # (a body that takes no hits: past it)
+				skip.append(hit["rid"])
+				continue
+			break   # the level: _level_hit ends it there
+	for t: Node in Combat.enemies(get_tree()):
+		if not Combat.can_hurt(t):
+			continue
+		var cap := Combat.hit_capsule(t)
+		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
+			_strike_yours(t, Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to), false)
+			return true
+	return false
+
+
+## One hit of yours on `t`, as your weapon: its words with the file's, both their conditions,
+## what you were doing when you fired, your weapon's effects; the hitmarker is yours.
+func _strike_yours(t: Object, at: Vector3, precise: bool) -> void:
+	_deal(t, &"hit", damage, at, def.builds, head_mult if precise else 1.0)
+	if def.knockback > 0.0 and t is CharacterBody3D and not (t is Player):
+		(t as CharacterBody3D).velocity += velocity.normalized() * def.knockback
+	_end(at, Vector3.ZERO, true)
+
+
+## A hit of yours through the one place all hits go, armed as your weapon. Returns its result.
+func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dictionary, head: float) -> HitResult:
+	Combat.arm(weapon)
+	var tags := Combat.hit_tags.duplicate()
+	for w: String in def.tags:
+		if w != "shot" and not tags.has(w):   # ("shot" is how your side reads an enemy's shot)
+			tags.append(w)
+	Combat.hit_tags = tags
+	var b := Combat.builds
+	for c: Variant in builds_:
+		b[c] = float(b.get(c, 0.0)) + float(builds_[c])
+	Combat.builds = b
+	Combat.moves = moves
+	Combat.head_mult = head
+	var r := Combat.strike(t, kind, amount, at)
+	Combat.head_mult = 1.0
+	Combat.moves = -1
+	Combat.disarm()
+	if r != null:
+		if r.damage > 0.0 and is_instance_valid(by_player):
+			by_player.hit_confirmed.emit(r)
+		if handler != null and is_instance_valid(handler):
+			handler.weapon_landed.emit(weapon, r)
+	return r
+
+
+## Yours, in flight: enemies about to be hit see it coming (ThreatReader SHOT), a few times a second.
+func _warn(delta: float) -> void:
+	_warn_t -= delta
+	if _warn_t > 0.0:
+		return
+	_warn_t = 0.1
+	var reader := ThreatReader.find(get_tree())
+	if reader != null:
+		reader.incoming(global_position, velocity, radius)
+
 ## "Killed by": the enemy's name and the projectile's.
 func _killer() -> String:
 	var who: String = shooter.get("title") if shooter != null and is_instance_valid(shooter) and shooter.get("title") != null else ""
@@ -252,21 +432,23 @@ func _killer() -> String:
 
 ## It ends here: its blast, its split, what it leaves, its sound; then it's gone. Sent back
 ## (parried), it's yours: its blast hurts enemies, not you, and it neither splits nor leaves
-## anything behind.
+## anything behind. Yours (fired by you): its blast hurts enemies, its split is yours too, and what
+## it leaves never hurts you. A friend's copy: the looks only (what it leaves can't hurt anyone).
 func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if _ended:
 		return
 	_ended = true
 	var space := get_world_3d().direct_space_state
 	if def.blast_radius > 0.0:
-		_blast(space, at + normal * 0.1)
+		if not cosmetic:
+			_blast(space, at + normal * 0.1)
 		Fx.explosion(at, def.blast_radius * 0.6, def.color)
 	if not is_parried:
 		if def.split != null and depth < 3 and (struck or def.split_in_air):
 			var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD
 			if normal != Vector3.ZERO:
 				fwd = fwd.bounce(normal) if fwd.dot(normal) < 0.0 else fwd
-			Volley.start(def.split, shooter if is_instance_valid(shooter) else null, null, target, null, at + normal * (radius + 0.05), fwd, get_parent(), depth + 1)
+			Volley.start(def.split, shooter if is_instance_valid(shooter) else null, null, target if _target_ok() else null, null, at + normal * (radius + 0.05), fwd, get_parent(), depth + 1, side())
 		if def.leave != "":
 			_leave(space, at)
 	if def.end_sound != null:
@@ -282,7 +464,14 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 		tags.append("explosive")
 	var r := def.blast_radius
 	var falloff := func(d: float) -> float: return lerpf(1.0, 0.4, clampf(d / r, 0.0, 1.0))
-	if is_parried:
+	if yours:
+		for t: Node in Combat.enemies(get_tree()):
+			if not Combat.can_hurt(t) or not Combat.reaches(at, t):
+				continue
+			var d := Combat.center(t).distance_to(at)
+			if d <= r + 1.0:
+				_deal(t, &"hit", def.blast_damage * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0)
+	elif is_parried:
 		for t: Node in Combat.enemies(get_tree()):
 			if not Combat.can_hurt(t) or not Combat.reaches(at, t):
 				continue
@@ -327,6 +516,13 @@ func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 	get_parent().add_child(n)
 	n.global_position = hit["position"]
 	n.add_to_group("projectiles_left")
+	if yours:   # (yours: it never hurts you; a friend's copy hurts nobody, their game does that)
+		if "spare" in n:
+			n.set("spare", by_player)
+		if "by" in n:
+			n.set("by", by_player)
+		if cosmetic and "harmless" in n:
+			n.set("harmless", true)
 	var t := Timer.new()   # (on it: cleared early, its timer goes with it)
 	t.one_shot = true
 	t.wait_time = def.leave_time

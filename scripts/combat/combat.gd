@@ -155,18 +155,25 @@ static var hit_tags := PackedStringArray()   ## what the weapon hitting right no
 static var posture_mult := 1.0   ## how hard the weapon hitting right now pushes posture (WeaponDef.posture_mult), 1 between hits
 static var builds := {}   ## conditions the thing hitting right now builds up (ConditionDef -> amount; docs/conditions.md), empty between hits
 static var moves := -1   ## your state when what's hitting right now left you (a grenade: when thrown; PlayerState flags), -1 = read it now
+static var weapon: WeaponDef   ## the weapon hitting right now (arm(): credit, its effects), null between hits
+static var effect_crit := false   ## a weapon effect makes the hit landing right now a critical
+static var _in_effects := false   ## (inside a strike its effects already changed)
 
 
 ## Around a weapon's hits: say what it is (its tags and posture push), for the shared language.
 ## Then disarm() once its hits are dealt.
 static func arm(def: WeaponDef) -> void:
+	weapon = def
 	hit_tags = def.hit_tags if def != null else PackedStringArray()
 	posture_mult = def.posture_mult if def != null else 1.0
+	builds = def.builds.duplicate() if def != null else {}
 
 
 static func disarm() -> void:
+	weapon = null
 	hit_tags = PackedStringArray()
 	posture_mult = 1.0
+	builds = {}
 
 
 ## The hit being dealt, in the shared language (docs/boss_kit.md, 3): what it is (the armed
@@ -207,6 +214,8 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 		h.moves = moves
 	elif p is Player and (p as Player).state != null:
 		h.moves = (p as Player).state.flags
+	if effect_crit:
+		h.crit = true
 	if Conditions.test_build != null:   # (the Lab's test: every hit of yours builds it)
 		h.build[Conditions.test_build] = float(h.build.get(Conditions.test_build, 0.0)) + Conditions.test_amount
 	return h
@@ -219,6 +228,8 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 ## a hit). Online, a copy of something another game runs shows the hit and sends it
 ## there (NetLook.hit_copy): new weapons and new enemies get that by calling this.
 static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1) -> HitResult:
+	if not _in_effects and weapon != null and not weapon.effects.is_empty():
+		return _strike_with_effects(t, kind, amount, at, extra)
 	if t is Node and (t as Node).has_meta(&"net_copy"):
 		return NetLook.hit_copy(t as Node, kind, amount, at, extra)
 	if kind == &"slam":   # a hit that knows it's a slam (ARGOSY's vents ask)
@@ -241,3 +252,48 @@ static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extr
 		r = t.call("take_hit", amount, at)
 	striking = was
 	return r
+
+
+## A hit of a weapon with effects (WeaponDef.effects): each one that applies now (its "when",
+## about you; a thrown or flying thing: what you did when it left you) changes the hit, then it
+## lands like any other. Every target gets the damage; enemies on the fight kit get the rest too.
+static func _strike_with_effects(t: Object, kind: StringName, amount: float, at: Vector3, extra: int) -> HitResult:
+	var tree := Engine.get_main_loop() as SceneTree
+	var p := tree.get_first_node_in_group("player") as Player if tree != null else null
+	var st: PlayerState = p.state if p != null else null
+	var mult := 1.0
+	var keep_tags := hit_tags
+	var keep_posture := posture_mult
+	var keep_builds := builds
+	var tags := hit_tags.duplicate()
+	var more := builds.duplicate()
+	var crit := false
+	var pm := 1.0
+	for e: WeaponEffect in weapon.effects:
+		if e == null or not e.applies(st, striking_kind(kind), moves):
+			continue
+		mult *= e.damage_mult
+		pm *= e.posture_mult
+		crit = crit or e.crit
+		for w: String in e.add_tags:
+			if not tags.has(w):
+				tags.append(w)
+		for c: ConditionDef in e.builds:
+			more[c] = float(more.get(c, 0.0)) + float(e.builds[c])
+	_in_effects = true
+	hit_tags = tags
+	posture_mult = keep_posture * pm
+	builds = more
+	effect_crit = crit
+	var r := strike(t, kind, amount * mult, at, extra)
+	hit_tags = keep_tags
+	posture_mult = keep_posture
+	builds = keep_builds
+	effect_crit = false
+	_in_effects = false
+	return r
+
+
+## The kind an effect sees: a slam landing counts as a slam, whatever carries it.
+static func striking_kind(kind: StringName) -> StringName:
+	return &"slam" if slamming else kind

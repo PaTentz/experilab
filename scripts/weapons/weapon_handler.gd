@@ -1,0 +1,43 @@
+class_name WeaponHandler
+extends Node3D
+## Who works one family of weapons (docs/weapons.md). A WeaponDef's `kind` says which handler
+## works it: the Gun (hitscan guns, each with its WeaponStats file), the Sword (its own code).
+## A new family of weapons (a launcher, swung weapons, a chainsaw, a whip...) is a new handler;
+## a new weapon in a family that exists is only files.
+## The Gun also holds your weapons (which slot is in your hands, swapping, the loadout): the
+## other handlers stand down while what's in your hands isn't theirs. Your buttons come through
+## Player.buttons, which hands them only to the handler working what you hold.
+## Everything else (the HUD, enemies reading you, recordings, friends online, the codex) asks
+## the WeaponDef what it has, or these signals, never "is it the gun / the sword?".
+
+## A weapon of this family was used (a shot, a slash): enemies see it coming, recordings count it.
+signal weapon_used(d: WeaponDef)
+## A hit of one of its weapons landed (a projectile's too, however much later): recordings.
+signal weapon_landed(d: WeaponDef, result: HitResult)
+
+@export var player: Player
+
+
+## Does this handler work `d`?
+func works(_d: WeaponDef) -> bool:
+	return false
+
+
+## Is `d` (in slot `slot`) in your loadout right now?
+func carries(_d: WeaponDef, _slot: int) -> bool:
+	return false
+
+
+## True while what's in your hands is one of this handler's weapons.
+func in_hand() -> bool:
+	return player != null and player.held_handler() == self
+
+
+## How far off-centre its hits can go right now (tangent units; the crosshair's size). 0 = dead on.
+func current_spread(_i := -1) -> float:
+	return 0.0
+
+
+## What `d`'s Lab section edits (a gun: its WeaponStats; the sword: the Sword itself).
+func lab_target(_d: WeaponDef) -> Object:
+	return self

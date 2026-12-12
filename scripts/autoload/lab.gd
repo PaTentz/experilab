@@ -321,15 +321,17 @@ func _bind_scene() -> void:
 		var loadout := false
 		for i in Weapons.count():   # every gun: its own stats section (its WeaponDef says where), then the loadout
 			var d := Weapons.def(i)
-			if not d.is_blade() and gun.stats_of(i) != null:
-				_add_section(d.lab_section, [gun.stats_of(i)], d.lab_tab, true)
+			if gun.works(d) and gun.stats_of(i) != null:
+				_add_section(d.lab_section, [gun.lab_target(d)], d.lab_tab, true)
 				if not loadout:   # (after the first gun, whichever slot it's in)
 					_add_section("Loadout", [gun])
 					loadout = true
 		_add_section("Gun motion", [gun.view])
-	for d in Weapons.LIST:   # a blade: the Sword's knobs, where its WeaponDef says
-		if d.is_blade():
-			_add_section(d.lab_section, [p.sword], d.lab_tab, true)
+	for d in Weapons.LIST:   # every other weapon: its handler's knobs (the sword: the Sword's), where its WeaponDef says
+		var h := p.handler_of(d)
+		if h != null and h != gun:
+			_add_section(d.lab_section, [h.lab_target(d)], d.lab_tab, true)
+	_add_section("Test launcher", [p.launcher], "Player")   # (your projectiles, before any weapon fires them)
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])

@@ -15,6 +15,7 @@ var arena: FightArena        ## for rain on drop spots
 var origin := Vector3.ZERO
 var forward := Vector3.FORWARD   ## "Facing" with no shooter; a split's way on
 var depth := 0               ## splits of splits
+var side := {}               ## a split of one of yours: whose it is (KitShot.side()), empty = an enemy's
 
 var _burst := 0
 var _wait := 0.0
@@ -26,7 +27,7 @@ var _sound_done := false
 ## Fire `v` from `origin` (or from `muzzle_` as it moves) at `target_`. Returns the volley
 ## (it frees itself when done), or null with no def or no shot.
 static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node3D, arena_: FightArena,
-		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0) -> Volley:
+		origin_: Vector3, forward_: Vector3, parent: Node, depth_ := 0, side_ := {}) -> Volley:
 	if v == null or v.shot == null or parent == null or not parent.is_inside_tree():
 		return null
 	var vo := Volley.new()
@@ -38,6 +39,7 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	vo.origin = origin_
 	vo.forward = forward_.normalized() if forward_.length() > 0.01 else Vector3.FORWARD
 	vo.depth = depth_
+	vo.side = side_
 	vo.name = "Volley"
 	parent.add_child(vo)
 	vo.add_to_group("volleys")
@@ -50,7 +52,7 @@ static func start(v: VolleyDef, shooter_: Node3D, muzzle_: Node3D, target_: Node
 	vo._fire()
 	for more: Variant in v.also:
 		if more is VolleyDef and more != v:
-			start(more, shooter_, muzzle_, target_, arena_, origin_, forward_, parent, depth_)
+			start(more, shooter_, muzzle_, target_, arena_, origin_, forward_, parent, depth_, side_)
 	return vo
 
 
@@ -260,6 +262,7 @@ func _drop_later(floor: Vector3, top: Vector3) -> void:
 	var who: WeakRef = weakref(shooter) if shooter != null and is_instance_valid(shooter) else null
 	var tgt: WeakRef = weakref(target) if _target_ok() else null
 	var d := depth
+	var s := side
 	var fire := func() -> void:
 		var holder := mark.get_parent()
 		mark.queue_free()
@@ -271,6 +274,7 @@ func _drop_later(floor: Vector3, top: Vector3) -> void:
 		k.target = tgt.get_ref() as Node3D if tgt != null else null
 		k.depth = d
 		k.spawn_at = top
+		k.take_side(s)
 		k.velocity = Vector3.DOWN * maxf(shot.speed * KitShot.speed_scale, 1.0)
 		holder.add_child(k)
 	if def.warn_time <= 0.0:
@@ -332,6 +336,7 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	k.depth = depth
 	k.spawn_at = at
 	k.velocity = vel
+	k.take_side(side)
 	get_parent().add_child(k)
 	return k
 

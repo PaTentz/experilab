@@ -117,12 +117,12 @@ func _ability_checks(player) -> void:
 	for d in Weapons.LIST:
 		if lab._section_tab.get(d.lab_section, "") != d.lab_tab or not lab._sections.has(d.lab_section):
 			wbad.append([d.id, "tab"])
-		var wknob := "aim_assist" if not d.is_blade() else "combo_window"
+		var wknob := "aim_assist" if d.kind == 0 else "combo_window"
 		if lab._prop_info(d.lab_section, wknob).is_empty():
 			wbad.append([d.id, "knob", wknob])
 			continue
 		var was = lab.current_value(d.lab_section, wknob)
-		lab.set_value(d.lab_section, wknob, (0.5 if not d.is_blade() else was * 1.5))
+		lab.set_value(d.lab_section, wknob, (0.5 if d.kind == 0 else was * 1.5))
 		if not lab.tweaked().has(d.lab_section):
 			wbad.append([d.id, "not a fight change"])
 		lab.set_value(d.lab_section, wknob, null)
@@ -1193,7 +1193,7 @@ func _pad_checks(player) -> void:
 	labp.set_value("Shotgun", "aim_assist", 0.0)
 	var blade := -1
 	for i in Weapons.count():
-		if Weapons.def(i).is_blade():
+		if Weapons.def(i).kind == 1:
 			blade = i
 	var no_blade := true
 	if blade >= 0:

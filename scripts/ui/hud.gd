@@ -134,18 +134,17 @@ func _update_help() -> void:
 	help_label.modulate.a = 1.0
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
-	var aim := " · RMB aim" if player != null and player.gun.stats.ads_enabled else ""
-	var attack := "LMB shoot%s · R reload" % aim
-	if player != null and player.gun.holding_blade():
-		attack = "LMB slash · RMB guard"
+	var held: WeaponDef = player.gun.def() if player != null else null   # (each weapon's own words: its file)
+	var alt := _alt_word(held)
+	var attack := "LMB %s%s%s" % [held.fire_word if held != null else "shoot", (" · RMB " + alt) if alt != "" else "",
+		" · R reload" if player != null and player.gun.stats.magazine_enabled else ""]
 	_help_pad = Pad.using_pad
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
-		var sword: bool = player != null and player.gun.holding_blade()
 		var throws: bool = player != null and player.items != null and player.items.current(Item.THROW) != null
 		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
-			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), "slash" if sword else "shoot",
-			bf.call("aim"), "guard" if sword else "aim", bf.call("grapple"), bf.call("melee"),
+			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), held.fire_word if held != null else "shoot",
+			bf.call("aim"), alt if alt != "" else "aim", bf.call("grapple"), bf.call("melee"),
 			(" · %s throw" % bf.call("throw")) if throws else "", bf.call("pad_use")] \
 			+ "%s last weapon (hold: wheel) · %s pause · %s mark · H hide this" % [bf.call("pad_swap"), bf.call("pad_pause"), bf.call("pad_mark")]
 		help_label.add_theme_font_size_override("font_size", 11)
@@ -278,7 +277,7 @@ func speed_amount() -> float:
 ## The streaks' colour: white, or with the sword in hand the blade's colour for the
 ## damage your speed gives right now (orange = double, gold = top).
 func speed_lines_color() -> Color:
-	if speed_lines_sword_colors and player != null and player.sword != null and player.gun.holding_blade():
+	if speed_lines_sword_colors and player != null and player.sword != null and player.sword.in_hand():
 		var sw := player.sword
 		return Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat())
 	return Color.WHITE
@@ -650,7 +649,7 @@ func _draw_indicators() -> void:
 		var me := player.global_position + Vector3.UP * 0.9
 		var shown := 0
 		for p: Projectile in get_tree().get_nodes_in_group("projectiles"):
-			if shown >= 8 or p.is_parried:
+			if shown >= 8 or p.on_your_side():
 				continue
 			var pos := p.global_position
 			var vel: Vector3 = p.velocity
@@ -737,12 +736,25 @@ func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:
 	draw_colored_polygon(inner, col)
 
 
-## The crosshair style of the gun in your hands (WeaponStats.crosshair); -1 = the plain
-## fixed cross (weapon crosshairs off).
+## The crosshair style of the weapon in your hands (its file: WeaponDef.crosshair, or its gun
+## stats'); -1 = the plain fixed cross (weapon crosshairs off).
 func crosshair_style() -> int:
 	if not weapon_crosshairs or player == null or player.gun == null or player.gun.stats == null:
 		return -1
-	return player.gun.stats.crosshair
+	var d := player.gun.def()
+	return d.crosshair_style(player.gun.stats) if d != null else player.gun.stats.crosshair
+
+
+## Its word for right mouse ("aim", "guard"); empty: right mouse does nothing with it (a gun that
+## can't aim says nothing).
+func _alt_word(d: WeaponDef) -> String:
+	if d == null or player == null:
+		return ""
+	if player.launcher != null and player.launcher.on:   # (the Lab's test launcher has right mouse)
+		return "test launcher"
+	if d.alt_use == WeaponDef.ALT_AIM and not player.gun.stats.ads_enabled:
+		return ""
+	return d.alt_word()
 
 
 ## The scope's view (see where it's called).
@@ -791,9 +803,9 @@ func holdover_px(dist: float) -> float:
 func spread_radius() -> float:
 	if crosshair_style() < 0:
 		return 0.0
-	var gun: Gun = player.gun
+	var h := player.held_handler()   # (the live spread of whoever works what you hold)
 	var half_fov := deg_to_rad(player.camera.fov) * 0.5   # Camera3D fov is vertical
-	return gun.current_spread() / tan(half_fov) * size.y * 0.5
+	return (h.current_spread() if h != null else 0.0) / tan(half_fov) * size.y * 0.5
 
 
 # ---------------------------------------------------------------- reload ring
@@ -906,7 +918,7 @@ func _draw_panel(outline: Color) -> void:
 	var x0 := 16.0
 	var bottom := size.y - 16.0
 	var gun := player.gun
-	var blade: bool = player.sword != null and gun.holding_blade()
+	var blade: bool = player.sword != null and player.sword.in_hand()
 	# The weapon part: shown while it isn't full / idle.
 	var wa := 1.0
 	if blade:
@@ -996,11 +1008,11 @@ func _draw_weapon_part(font: Font, at: Vector2, a: float) -> void:
 	var gun := player.gun
 	var right := at.x + PANEL_W - 24.0
 	var title := Weapons.title_of(gun._swap_to if gun.swapping else gun.weapon)
-	var busy: bool = gun.reloading and reload_style != 1 and not (player.sword != null and gun.holding_blade())
+	var busy: bool = gun.reloading and reload_style != 1 and not (player.sword != null and player.sword.in_hand())
 	if not busy:   # (while reloading, the reload line takes the name's place)
 		UiStyle.hud_text(self, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
 	var bar := Rect2(Vector2(at.x, at.y + 5.0), Vector2(PANEL_W - 24.0, 4.0))
-	if player.sword != null and gun.holding_blade():
+	if player.sword != null and player.sword.in_hand():
 		var sw: Sword = player.sword
 		var pw := sw.power()
 		var col := Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
@@ -1131,7 +1143,7 @@ func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: flo
 ## reload ring is there then).
 func _draw_low_ammo(c: Vector2) -> void:
 	var gun := player.gun
-	if low_ammo_at <= 0.0 or gun.holding_blade() or not gun.stats.magazine_enabled or gun.reloading:
+	if low_ammo_at <= 0.0 or not gun.in_hand() or not gun.stats.magazine_enabled or gun.reloading:
 		return
 	if float(gun.ammo) > float(gun.stats.magazine_size) * low_ammo_at:
 		return

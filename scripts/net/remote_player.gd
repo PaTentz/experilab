@@ -184,7 +184,7 @@ func _arm(at: Vector3) -> Array:
 func _build_weapons() -> void:
 	var fallback: PackedScene = null
 	for d in Weapons.LIST:
-		if fallback == null and not d.is_blade():
+		if fallback == null and d.kind == WeaponDef.Kind.GUN:
 			fallback = d.hands_model
 	for d in Weapons.LIST:
 		var m := d.make_friend_model(fallback)
@@ -544,7 +544,7 @@ func _animate(delta: float) -> void:
 	var el_r: Node3D = _arm_r[1]
 	var sh_l: Node3D = _arm_l[0]
 	var el_l: Node3D = _arm_l[1]
-	if Weapons.is_blade(weapon):   # a blade: fist low in front, blade trailing back and down
+	if _holds_blade():   # a blade: fist low in front, blade trailing back and down
 		sh_r.rotation = Vector3(0.5 + 0.3 * run, 0.0, 0.15)
 		el_r.rotation = Vector3(0.6, 0.0, 0.0)
 		_grip.rotation = Vector3(1.3, 0.0, 0.0)
@@ -579,8 +579,14 @@ func _animate(delta: float) -> void:
 	if flags2 & G_MANTLE:   # both hands up on the ledge
 		sh_l.rotation = Vector3(2.7, 0.0, 0.0)
 		el_l.rotation = Vector3(0.3, 0.0, 0.0)
-		if Weapons.is_blade(weapon):
+		if _holds_blade():
 			sh_r.rotation = Vector3(2.7, 0.0, 0.0)
+
+
+## What they hold is held like a blade (its file: friend_hold), not up in both hands like a gun.
+func _holds_blade() -> bool:
+	var d := Weapons.def(weapon)
+	return d != null and d.friend_hold == 1
 
 
 func _draw_rope() -> void:

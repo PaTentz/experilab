@@ -66,7 +66,7 @@ else
 	wait
 	parts=("$tmp/1" "$tmp/2" "$tmp/3" "$tmp/4")
 fi
-if [ $edit_check -eq 1 ]; then wait $edit_pid; fi
+if [ $edit_check -eq 1 ]; then wait $edit_pid 2>/dev/null; fi   # (the plain wait above may already have reaped it)
 took=$((SECONDS - start))
 
 for p in "${parts[@]}"; do

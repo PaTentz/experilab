@@ -414,7 +414,12 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
    element shots and the Lab's test on your hits. Not yet: world things (cover, ice floors),
    enemies reacting to their conditions.
 3. **Your state readout** (section 5; BUILT 2026-12-12, docs/your_state.md).
-4. **The weapon framework** (revised 2026-12-12 after checking the code; see 11b).
+4. **The weapon framework** (BUILT 2026-12-13, docs/weapons.md; revised after checking the code, see 11b):
+   handlers (Gun, Sword), weapons answer the questions, one button hand-off, crosshair and aim
+   help on every weapon, effect files, your projectiles done right with their online copy, the
+   Lab's test launcher, recordings per weapon. Feel unchanged: the whole test suite passes as
+   before. Not yet: the alt-fire slot has no user ("Second use"), the shared swung-weapon handler
+   (with the first new swung weapon).
 5. **The base four's jobs** (section 3), with their cues.
 6. **Carrying and switching:** loadout rack, mouse wheel; with the gamepad talk.
 7. **First new weapons**, each chosen to prove a delivery and a synergy:

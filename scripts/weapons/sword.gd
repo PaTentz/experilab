@@ -1,5 +1,5 @@
 class_name Sword
-extends Node3D
+extends WeaponHandler
 ## The sword: a weapon (key 1, or the wheel), or the only one (Lab "sword only").
 ## Left click slashes: a 3-hit combo (right-to-left, back across, an overhead finisher).
 ## Speed is the weapon: a slash's damage follows how fast you were moving (standing is weak,
@@ -9,9 +9,8 @@ extends Node3D
 ## flies back at the boss, a little health back, and the next slash is a riposte).
 ## Movement attacks: slash during a dash (cuts along the path), in the air looking down
 ## (plunge), while sliding (a wide low sweep), or at an enemy you hooked (grapple strike).
-## Lives under the camera like the gun; the Gun owns the swap (the sword is a blade slot in
-## Weapons) and stands down
-## while this is in your hands.
+## Lives under the camera like the gun. It is the WeaponHandler of blade weapons (WeaponDef kind
+## BLADE); the Gun holds the slots and the swap, and stands down while this is in your hands.
 
 signal swung(step: int, power: float)        ## a slash started (step 0..combo_hits-1)
 signal slashed(result: HitResult)            ## a slash connected (once per enemy per slash)
@@ -24,7 +23,6 @@ signal block_landed(kind: String, meter_left: float)   ## a plain block: what it
 signal guard_broken                          ## the guard meter ran out: the blade is knocked aside
 signal special(kind: String)                 ## a movement attack started: dash / plunge / sweep / grapple
 
-@export var player: Player
 
 @export_group("Sword")
 @export var enabled := true:            ## the sword is in your loadout (its number key: Weapons.ORDER, 1 now) (off: no sword)
@@ -275,13 +273,20 @@ func _ready() -> void:
 	if player != null:
 		player.slammed.connect(_on_slammed)
 		_motion.attach(player)
+	swung.connect(func(_s: int, _p: float) -> void: weapon_used.emit(_blade_def()))   # (recordings, enemies reading you: what any weapon tells)
+	slashed.connect(func(r: HitResult) -> void: weapon_landed.emit(_blade_def(), r))
 
 
 # ---------------------------------------------------------------- state
 
-## True while the sword is the weapon in your hands (and fully up).
-func in_hand() -> bool:
-	return player != null and player.gun != null and player.gun.holding_blade()
+## Blade weapons are the Sword's (WeaponDef kind BLADE). (in_hand(): one of them is in your hands.)
+func works(d: WeaponDef) -> bool:
+	return d != null and d.kind == WeaponDef.Kind.BLADE
+
+
+## In your loadout while the Sword is on (its Lab section).
+func carries(d: WeaponDef, _slot: int) -> bool:
+	return works(d) and enabled
 
 
 func _can_act() -> bool:
@@ -416,7 +421,7 @@ func _loadout_changed() -> void:
 	if not is_node_ready() or player == null or player.gun == null:
 		return
 	var g: Gun = player.gun
-	var mine := Weapons.slot_of(&"sword")
+	var mine := Weapons.LIST.find(_blade_def())
 	if sword_only and enabled:
 		g.swapping = false   # (a swap to a gun on its way: called off)
 		g._set_weapon(mine)
@@ -454,7 +459,7 @@ func _physics_process(delta: float) -> void:
 		_glint_check = 0.1
 		_in_reach = reach_glint and not swinging() and _reach_target()
 	lunge_target = _find_lunge_target() if lunge and act and not swinging() else (_lunge_to if swinging() else null)
-	if act and InputMap.has_action("fire") and Input.is_action_just_pressed("fire"):
+	if act and player.buttons.fire_pressed(self):
 		_buffer_t = input_buffer
 	if _strike_wait > 0.0:   # a grapple strike, waiting till you're there
 		_strike_wait -= delta
@@ -468,7 +473,7 @@ func _physics_process(delta: float) -> void:
 		_buffer_t = 0.0
 		slash()
 	_tick_swing(delta)
-	var want_guard := _broken_t <= 0.0 and ((force_guard and guard_enabled) or act and guard_enabled and not swinging() and InputMap.has_action("aim") and Input.is_action_pressed("aim"))
+	var want_guard := _broken_t <= 0.0 and ((force_guard and guard_enabled) or act and guard_enabled and not swinging() and player.buttons.alt_held(self))
 	if want_guard and not guarding:
 		_raise_guard()
 	elif not want_guard and guarding:
@@ -807,7 +812,7 @@ func _sweep(final := false) -> int:
 		var n := 0
 		for p: Node in get_tree().get_nodes_in_group("projectiles"):
 			var proj := p as Projectile
-			if proj == null or proj.is_parried or not proj.parryable():
+			if proj == null or proj.on_your_side() or not proj.parryable():
 				continue
 			var to := proj.global_position - eye
 			if to.length() <= reach + 0.5 and (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
@@ -934,7 +939,7 @@ func _guard_shots() -> void:
 	var broke := false
 	for p: Node in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p as Projectile
-		if proj == null or proj.is_parried or not proj.blockable():
+		if proj == null or proj.on_your_side() or not proj.blockable():
 			continue
 		var to := proj.global_position - eye
 		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):
@@ -1646,7 +1651,9 @@ func lab_readout() -> String:
 	return "Takes out a %d-health player:  %s" % [roundi(TimeToKill.health()), "  ·  ".join(parts)]
 
 
-## The sword's WeaponDef (its hit tags and posture push), or null.
+## The blade's WeaponDef (its hit tags and posture push): the first one it works, or null.
 func _blade_def() -> WeaponDef:
-	var slot := Weapons.slot_of(&"sword")
-	return Weapons.def(slot) if slot >= 0 else null
+	for d in Weapons.LIST:
+		if works(d):
+			return d
+	return null

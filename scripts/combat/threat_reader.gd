@@ -12,8 +12,9 @@ extends Node
 ##   WEAK    ...on its weak spot (its head), same rule
 ##   CHARGE  a big shot lined up at it: a rail charging (no wait: it's loud), or a scope held
 ##           on it for aim_hold (a quick flick and shoot beats it)
-##   SHOT    a shot just went off at it, or close past it (a short flash)
-##   CLOSING you're coming at it with the sword out, close and fast
+##   SHOT    a shot just went off at it, or close past it, or one of your projectiles is about to
+##           reach it (incoming(); a short flash)
+##   CLOSING you're coming at it with a close weapon out (the sword), close and fast
 ##   SWING   a sword slash or a punch just started within reach of it (a short flash)
 ##   DASH    you're dashing at it
 ##   SLAM    you're slamming down and will land on or near it
@@ -106,8 +107,9 @@ func _physics_process(delta: float) -> void:
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
-	var gun_out := player.gun != null and not player.gun.holding_blade()
-	var sword_out := player.sword != null and player.sword.in_hand()
+	var held: WeaponDef = player.gun.def() if player.gun != null else null
+	var gun_out := held != null and not held.is_close()   # (a ranged weapon in your hands: they watch your crosshair)
+	var sword_out := held != null and held.is_close()   # (a close one: they watch you closing in)
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
 	var healing := player.is_using_item()
@@ -191,6 +193,18 @@ func _on_fired() -> void:
 		if e is Node3D and Combat.is_alive(e):
 			var c := Combat.hit_capsule(e)
 			if _ray_on(eye, look, c[0], c[1], float(c[2]) + near_miss, e):
+				_add_flash(e, SHOT)
+
+
+## One of your projectiles at `at` flying `vel` (radius `r`): enemies it would reach in the next
+## moment (flash_time, at least 0.4 s) see it coming, like a shot that went off at them.
+func incoming(at: Vector3, vel: Vector3, r: float) -> void:
+	var ahead := at + vel * maxf(flash_time, 0.4)
+	for e: Node in _targets():
+		if e is Node3D and Combat.is_alive(e):
+			var c := Combat.hit_capsule(e)
+			var pts := Geometry3D.get_closest_points_between_segments(at, ahead, c[0], c[1])
+			if (pts[0] as Vector3).distance_to(pts[1]) <= r + float(c[2]) + near_miss:
 				_add_flash(e, SHOT)
 
 

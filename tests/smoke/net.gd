@@ -1191,7 +1191,7 @@ func _same_looks_checks() -> void:
 			bad.append([d.id, "no shadow"])
 		if fm.muzzle() == fm:
 			bad.append([d.id, "no muzzle"])
-		if d.is_blade():
+		if d.kind == 1:
 			var mine: Array = player.sword._pivot.get_children().map(func(n) -> String: return String(n.name).rstrip("0123456789"))
 			var theirs: Array = geo.map(func(n) -> String: return String(n.name).rstrip("0123456789"))
 			mine.sort()
@@ -1247,6 +1247,23 @@ func _same_looks_checks() -> void:
 	var burst: bool = fx._root.get_child_count() > fx0
 	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their explosive flies here and goes with their blast; their heal bursts",
 		rope_ok and rope_off and holes == 1 and flew and ghost_gone and burst, [rope_ok, rope_off, holes, flew, ghost_gone, burst])
+	# Their projectile (a weapon of theirs, the test launcher): the same file flies here, a copy that
+	# hurts nobody (their game does the hitting); a file from outside resources/ is ignored.
+	var me = get_first_node_in_group("player")
+	var my_hp: float = me.health if me != null else 0.0
+	var from_r: Vector3 = r.global_position + Vector3.UP * 1.5
+	net._show_event(5, "your_shot", ["res://resources/kit/shots/bolt.tres", from_r, Vector3(0, 0, -20), 1.0])
+	net._show_event(5, "your_shot", ["res://scripts/kit/kit_shot.gd", from_r, Vector3(0, 0, -20), 1.0])
+	var copies: Array = get_nodes_in_group("kit_shots").filter(func(n) -> bool: return n.cosmetic and n.yours)
+	var c0: Vector3 = copies[0].global_position if copies.size() == 1 else Vector3.ZERO
+	await _rope_feed(net, pal, 6)
+	var copy_flew: bool = copies.size() == 1 and is_instance_valid(copies[0]) and copies[0].global_position.z < c0.z - 1.0 \
+		and copies[0].on_your_side() and copies[0].def.resource_path.ends_with("bolt.tres")
+	for n in copies:
+		if is_instance_valid(n):
+			n.queue_free()
+	_check("same looks: a friend's projectile flies here as a copy of the same file that hurts nobody (their game does the hitting); a file from outside resources/ is ignored",
+		copy_flew and (me == null or me.health == my_hp), [copies.size(), copy_flew])
 	# Sliding fast: sparks. Their sword swinging: the arc.
 	pal.flags = 4 | 2
 	pal.vel = Vector3(9, 0, 0)
@@ -1258,7 +1275,7 @@ func _same_looks_checks() -> void:
 	var sparks_off: bool = not r._sparks.emitting
 	var blade: int = -1
 	for i in W.count():
-		if W.def(i).is_blade():
+		if W.def(i).kind == 1:
 			blade = i
 	var arc := false
 	if blade >= 0:

@@ -78,6 +78,10 @@ Drop spots.
 - **Parried:** it's yours. It hurts the enemies (the one that fired it too); its blast hurts them,
   not you; it doesn't split or leave anything behind. A waiting shot parried while it hangs still
   flies back at its own speed.
+- **Yours:** a shot file you fire (a weapon of yours, the Lab's test launcher) is yours from the
+  start, and hits like a gun's ray (heads, weak spots), with your weapon's tags and effects and
+  your state from when you fired it. Unlike a parried one it splits and leaves things (yours: they
+  never hurt you). See docs/weapons.md, "Your projectiles".
 - **Cover:** shots and their blasts wear down breakable arena pieces (ArenaPiece.breakable).
 - **Sight:** a move with **needs_sight** isn't picked while a wall hides you (the gunner
   dummy's shots; its rain still comes). A muzzle pushed through a wall fires nothing.

@@ -63,10 +63,10 @@ func setup(g: Gun) -> void:
 	flash_light.visible = false
 	var fallback: PackedScene = null   # a gun with no model of its own shows the first gun's
 	for d in Weapons.LIST:
-		if fallback == null and not d.is_blade():
+		if fallback == null and g.works(d):
 			fallback = d.hands_model
-	for d in Weapons.LIST:
-		var scene: PackedScene = null if d.is_blade() else (d.hands_model if d.hands_model != null else fallback)
+	for d in Weapons.LIST:   # (only the Gun's weapons: another handler draws its own, like the Sword)
+		var scene: PackedScene = (d.hands_model if d.hands_model != null else fallback) if g.works(d) else null
 		var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null
 		if m != null:
 			m.visible = false
@@ -82,7 +82,7 @@ func setup(g: Gun) -> void:
 
 ## Show this slot's model and move the muzzle (flash, tracers) to its tip.
 func show_weapon(slot: int) -> void:
-	if Weapons.is_blade(slot):   # the whole view hides (_process); the Sword draws itself
+	if not gun.works(Weapons.def(slot)):   # the whole view hides (_process); its own handler draws it (the Sword)
 		return
 	for m in _models:
 		if m != null:
@@ -121,7 +121,7 @@ func _process(delta: float) -> void:
 		_shown.show_reload(gun.reloading, gun.reload_progress, delta)
 		_shown.show_state(delta, gun.charge, false)
 	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.
-	visible = not (stats != null and stats.ads_scope and aim >= 0.95) and not gun.holding_blade()
+	visible = not (stats != null and stats.ads_scope and aim >= 0.95) and gun.in_hand()
 	_kick = lerpf(_kick, 0.0, _ease(18.0, delta))
 	_flash_time -= delta
 	flash.visible = _flash_time > 0.0

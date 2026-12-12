@@ -41,7 +41,7 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 @export_range(0.0, 0.9) var assist_slowdown := 0.4   ## how much turning slows over an enemy (0.4 = 40% slower, at dead centre)
 @export var assist_pull := 2.5           ## how strongly your aim follows an enemy while you move or look. More = it sticks to them (easier, can feel like it aims for you); less = you do the tracking
 @export var assist_range := 70.0   ## aim assist only works on enemies within this many metres
-## (Each gun's own aim-assist strength is in its stats: its Lab section, "aim_assist".)
+## (Each weapon's own aim-assist strength: its WeaponDef; a gun's is in its stats: its Lab section, "aim_assist".)
 @export var grapple_assist_mult := 2.0   ## with a controller, the hook finds things this much further from your crosshair (2 = twice as far)
 
 @export_group("Buttons")
@@ -337,7 +337,8 @@ func _assist_target() -> Dictionary:
 	if gun == null:
 		return {}
 	var s := gun.stats_of(int(gun.weapon))   # (the live stats: its Lab section edits these)
-	var power: float = s.aim_assist if s != null else 0.0
+	var d := gun.def()
+	var power: float = d.assist_power(s) if d != null else (s.aim_assist if s != null else 0.0)   # (each weapon's own file says; a gun's: its stats)
 	if power <= 0.0 or (assist_slowdown <= 0.0 and assist_pull <= 0.0):   # (0% in Settings scales both to nothing: off)
 		return {}
 	var cam: CameraRig = _player.camera

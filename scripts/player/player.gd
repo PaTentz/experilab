@@ -95,6 +95,9 @@ var swim: Swim   ## (swimming: deep water; also wading)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 var conditions: Conditions   ## burning, wet, frozen... on you now (built in _ready; docs/conditions.md)
 var state: PlayerState   ## what you're doing right now, for weapons and effects to read (built in _ready; docs/your_state.md)
+var handlers: Array[WeaponHandler] = []   ## who works your weapons (the gun, the sword; a new family of weapons adds its own): handler_of()
+var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
+var launcher: TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
@@ -167,6 +170,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	add_to_group("player")
+	buttons = WeaponButtons.new(self)
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
 	health = max_health
@@ -181,6 +185,11 @@ func _ready() -> void:
 	sword.name = "Sword"
 	sword.player = self
 	camera.add_child(sword)
+	handlers = [gun, sword]   # (the Gun first: it also holds the slots)
+	launcher = TestLauncher.new()
+	launcher.name = "TestLauncher"
+	launcher.player = self
+	camera.add_child(launcher)
 	threat = ThreatReader.new()
 	threat.name = "ThreatReader"
 	add_child(threat)
@@ -503,7 +512,7 @@ func _update_sprint(input: Vector2, delta: float) -> void:
 		_sprint_latched = false
 	else:
 		var forward := input.y < -0.3
-		var aiming: bool = gun.stats.ads_enabled and InputMap.has_action("aim") and Input.is_action_pressed("aim")
+		var aiming: bool = buttons.aiming()
 		if aiming:
 			_sprint_latched = false
 		if sprint_toggle:
@@ -621,6 +630,26 @@ func mark_on_floor() -> void:
 func max_ground_speed() -> float:
 	var top := run_speed if (not sprint_mode or sprinting) else walk_speed
 	return top * lerpf(1.0, gun.stats.ads_move_mult, gun.aim_amount) * (sword.guard_move_mult if sword != null and sword.guarding else 1.0)
+
+
+## Who works `d` (null: no handler works it).
+func handler_of(d: WeaponDef) -> WeaponHandler:
+	if d == null:
+		return null
+	if handlers.is_empty():   # (before _ready: the two that are always there)
+		for h: WeaponHandler in [gun, sword]:
+			if h != null and h.works(d):
+				return h
+		return null
+	for h in handlers:
+		if h.works(d):
+			return h
+	return null
+
+
+## Who works what's in your hands right now (null: nothing in your hands has a handler).
+func held_handler() -> WeaponHandler:
+	return handler_of(gun.def()) if gun != null else null
 
 
 func can_fire() -> bool:

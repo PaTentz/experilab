@@ -40,23 +40,11 @@ const DOWN := 1 << 23
 const LOW_HEALTH := 1 << 24
 const UNTOUCHABLE := 1 << 25
 
-## Each flag in plain words, in bit order (the Lab's readout, StateCheck's sentences).
-const TITLES: PackedStringArray = ["on the ground", "in the air", "rising", "falling", "falling fast",
-	"standing still", "moving", "sprinting", "faster than you run", "crouched", "sliding", "wall-running",
-	"on the rope", "dashing", "slamming", "climbing a ledge", "swimming", "wading", "aiming down sights",
-	"reloading", "guard up", "using an item", "staggered", "down", "low on health", "untouchable"]
-
-## The moments marked today, each in plain words ("within 0.5 s of a perfect dodge"). Any other
-## name works too (mark it where it happens; add it here for its words and the Lab's list).
-const MOMENTS := {
-	&"jumped": "a jump", &"air_jump": "an air jump", &"landed": "landing", &"dashed": "a dash",
-	&"dodged": "a dodge", &"perfect_dodge": "a perfect dodge", &"slam_landed": "a slam landing",
-	&"hooked": "hooking something", &"slingshot": "a slingshot", &"blast_jump": "a blast jump",
-	&"switched": "switching weapons", &"reloaded": "a reload", &"perfect_reload": "a perfect reload",
-	&"fired": "a shot", &"swung": "a slash", &"punched": "a punch", &"punch_parry": "a punch parry",
-	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",
-	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing",
-}
+## Each flag in plain words, in bit order, and the moments marked today in plain words: kept in
+## StateCheck (the "when" files read them without loading this, which loads the player). A new
+## flag or moment gets its words there.
+const TITLES := StateCheck.TITLES
+const MOMENTS := StateCheck.MOMENTS
 
 const NEVER := 1.0e6   ## since() for something that hasn't happened (since the last respawn)
 
@@ -180,11 +168,7 @@ func within(what: StringName, seconds: float) -> bool:
 
 ## The flags in `bits`, in plain words.
 static func names(bits: int) -> PackedStringArray:
-	var out := PackedStringArray()
-	for i in TITLES.size():
-		if bits & (1 << i):
-			out.append(TITLES[i])
-	return out
+	return StateCheck.names(bits)
 
 
 # ---------------------------------------------------------------- keeping it
@@ -244,7 +228,7 @@ func update(delta: float) -> void:
 	if p.wade_mult < 1.0:
 		f |= WADING
 	var gun := p.gun
-	if gun != null and not gun.holding_blade():
+	if gun != null and gun.in_hand():   # (aiming and reloading are the gun's)
 		if gun.aim_amount >= Gun.SCOPED_AT:
 			f |= AIMING
 		if gun.reloading:

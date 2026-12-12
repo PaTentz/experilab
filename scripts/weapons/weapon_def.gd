@@ -6,7 +6,16 @@ extends Resource
 ## A new weapon = a WeaponDef (+ its WeaponStats if it's a gun) and a line in Weapons.LIST: its
 ## Lab section and tab, its aim assist and the rest come from those files, nothing else names it.
 
+## Who works it (its WeaponHandler, docs/weapons.md). New families of weapons add a kind here
+## (at the END: files store the number) and a handler that works it.
 enum Kind { GUN, BLADE }
+
+## What right mouse does with it (`alt_use`).
+const ALT_AIM := 0
+const ALT_GUARD := 1
+const ALT_SECOND := 2
+const ALT_NONE := 3
+const ALT_WORDS := ["aim", "guard", "second use", ""]
 
 ## Stable: written in recordings and used by code that cares which weapon it is. Never reuse.
 @export var id := &""
@@ -18,6 +27,25 @@ enum Kind { GUN, BLADE }
 @export var lab_tab := "Weapon"           ## the Lab tab that section sits in
 ## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
+@export_group("Use")
+## How it's fought with. Ranged: enemies watch your crosshair on them (and their weak spot).
+## Close: enemies watch you closing in with it; boss records count it as "melee".
+@export_enum("Ranged", "Close") var fights := 0
+## What right mouse does with it: aim down its sights (a gun that aims), guard (the sword), its
+## own second use (its handler's), or nothing.
+@export_enum("Aim", "Guard", "Second use", "Nothing") var alt_use := 0
+## Its word for left mouse on the key list: "shoot", "slash", "throw"...
+@export var fire_word := "shoot"
+
+@export_group("Aim")
+## Its crosshair (sized by its live spread). "From its gun stats": each gun's own crosshair knob
+## in its Lab section. Cross: the gap shows the spread. Circle: the cone (shotguns). Dot: tiny,
+## for precise guns. Blade reach: the sword's arcs, heating up with your speed.
+@export_enum("From its gun stats:-1", "Cross:0", "Circle:1", "Dot:2", "Blade reach:3") var crosshair := -1
+## Controller aim help for it: 1 = normal, 0 = none. Below 0 = from its gun stats (each gun's own
+## aim_assist knob in its Lab section).
+@export_range(-1.0, 2.0, 0.05) var aim_assist := -1.0
+
 @export_group("Looks")
 ## Its model (points forward, -Z). Its "Muzzle" marker is where shots and the flash leave; a
 ## "Grip" part is where the hand holds it. The same model for everyone: in your hands (first
@@ -25,6 +53,8 @@ enum Kind { GUN, BLADE }
 ## Blades leave it empty: the sword's look is SwordModel.
 @export var hands_model: PackedScene
 @export var friend_scale := 0.7   ## how big it is in a friend's hand compared with yours (yours sits right by the camera)
+## How a friend's figure holds it online: a gun up in both hands, or a blade trailing low.
+@export_enum("Gun", "Blade") var friend_hold := 0
 
 @export_group("Shots")
 @export var shot_color := Color(1.0, 0.92, 0.45)   ## its tracers
@@ -54,19 +84,53 @@ enum Kind { GUN, BLADE }
 ## How hard its hits push an enemy's posture (the bar that breaks it), per point of damage: 1 =
 ## as much as the damage. More = it staggers enemies sooner; less = it only wears down health.
 @export var posture_mult := 1.0
+## Conditions its hits build up on what they hit (burning, wet...: docs/conditions.md), and how
+## much each (a condition's meter on an enemy is about 100; more = it starts sooner).
+@export var builds: Dictionary[ConditionDef, float] = {}
+## Extra things its hits do, and when ("more damage while sliding"): one WeaponEffect file each,
+## checked on every hit of it. Empty: its hits are just its hits.
+@export var effects: Array[WeaponEffect] = []
 
 @export_group("Codex")
 ## Its full name in the codex and the key list ("assault rifle"; empty: its title).
 @export var full_name := ""
 ## What the codex says about it (pause menu > Codex > Your moves): a gun's line goes on the
-## Guns page, a blade gets a page of its own. BBCode; {key} = its number key, and {do} {tell}
+## Guns page, or a page of its own (codex_own_page). BBCode; {key} = its number key, and {do} {tell}
 ## {bad} ... {end} colour words like the rest of the codex. Empty: not in the codex.
 @export_multiline var codex := ""
 
 
-func is_blade() -> bool:
-	return kind == Kind.BLADE
+## Its codex text gets a page of its own (the sword). Off: a line on the Guns page.
+@export var codex_own_page := false
 
+
+## Close-range weapon (fights = Close): enemies watch you closing in, records say "melee".
+func is_close() -> bool:
+	return fights == 1
+
+
+## Its crosshair style now (see `crosshair`): its own, else its gun stats' (`s`: the live ones).
+func crosshair_style(s: WeaponStats) -> int:
+	if crosshair >= 0:
+		return crosshair
+	return s.crosshair if s != null else 0
+
+
+## How strong a controller's aim help is with it (see `aim_assist`; `s`: the live gun stats).
+func assist_power(s: WeaponStats) -> float:
+	if aim_assist >= 0.0:
+		return aim_assist
+	return s.aim_assist if s != null else 0.0
+
+
+## Its word for right mouse on the key list ("aim", "guard"; empty: right mouse does nothing).
+func alt_word() -> String:
+	return ALT_WORDS[clampi(alt_use, 0, ALT_WORDS.size() - 1)]
+
+
+## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).
+func starts_carried() -> bool:
+	return stats.in_loadout if stats != null else true
 
 ## Where a friend's hand holds the model (their figure's grip point; the model's Grip lands here).
 const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)
@@ -75,7 +139,7 @@ const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)
 ## Its model as a friend holds it online: the very one you hold (a blade: SwordModel), sized to
 ## their figure and casting a shadow. `fallback`: a gun's model when this gun has none.
 func make_friend_model(fallback: PackedScene = null) -> WeaponModel:
-	if is_blade():
+	if kind == Kind.BLADE and hands_model == null:   # (the Sword builds its look in code: SwordModel)
 		return SwordModel.new()
 	var scene := hands_model if hands_model != null else fallback
 	var m: WeaponModel = scene.instantiate() as WeaponModel if scene != null else null

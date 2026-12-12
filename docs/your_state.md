@@ -36,8 +36,8 @@ Enemies and anything else running later in the frame do too.
 | `UNTOUCHABLE` | a dash's untouchable start |
 
 `is_on(bits)` (all), `any(bits)`, `names(bits)` (plain words). The bits are stable: new ones go at
-the end of the list (and of `TITLES`, and of StateCheck's three flag lists; a test checks they
-match). 30 fit.
+the end of the list (and of `TITLES`, which StateCheck owns since phase 4 so weapon files can
+read them without a loop; and of StateCheck's three flag lists; a test checks they match). 30 fit.
 
 ### Numbers
 
@@ -55,7 +55,7 @@ match). 30 fit.
   up), reloaded, perfect_reload, fired, swung, punched, punch_parry, blocked, perfect_guard, hit,
   killed, hurt, healed.
 - **A new moment** is one line where it happens: `player.state.mark(&"name")`. Add it to
-  `PlayerState.MOMENTS` for its plain words and the file editor's list.
+  `StateCheck.MOMENTS` (PlayerState.MOMENTS points there) for its plain words and the file editor's list.
 - "landed" comes one step after the ground flag turns on (the player handles a landing at the
   start of its next step).
 - Never happened since the last respawn: `PlayerState.NEVER`.

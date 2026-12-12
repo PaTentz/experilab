@@ -5,6 +5,25 @@ extends Resource
 ## "within 0.5 s of a perfect dodge", "the first hit after switching"). Asks your PlayerState
 ## (docs/your_state.md). Everything left at its default doesn't matter: an empty one is "always".
 
+## Your flags in plain words, in bit order (PlayerState's bits; the Lab's readout, these sentences).
+## Kept here, not in PlayerState: weapon files load this, and PlayerState loads the player.
+const TITLES: PackedStringArray = ["on the ground", "in the air", "rising", "falling", "falling fast",
+	"standing still", "moving", "sprinting", "faster than you run", "crouched", "sliding", "wall-running",
+	"on the rope", "dashing", "slamming", "climbing a ledge", "swimming", "wading", "aiming down sights",
+	"reloading", "guard up", "using an item", "staggered", "down", "low on health", "untouchable"]
+
+## The moments marked today, each in plain words ("within 0.5 s of a perfect dodge"). Any other
+## name works too (mark it where it happens; add it here for its words and the Lab's list).
+const MOMENTS := {
+	&"jumped": "a jump", &"air_jump": "an air jump", &"landed": "landing", &"dashed": "a dash",
+	&"dodged": "a dodge", &"perfect_dodge": "a perfect dodge", &"slam_landed": "a slam landing",
+	&"hooked": "hooking something", &"slingshot": "a slingshot", &"blast_jump": "a blast jump",
+	&"switched": "switching weapons", &"reloaded": "a reload", &"perfect_reload": "a perfect reload",
+	&"fired": "a shot", &"swung": "a slash", &"punched": "a punch", &"punch_parry": "a punch parry",
+	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",
+	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing",
+}
+
 ## Every one of these must be true.
 @export_flags("On the ground", "In the air", "Rising", "Falling", "Falling fast", "Standing still", "Moving",
 	"Sprinting", "Faster than you run", "Crouched", "Sliding", "Wall-running", "On the rope", "Dashing",
@@ -34,7 +53,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var health_below := 1.0
 
 @export_group("Just happened")
-## Something that must have just happened (empty: nothing). The list: PlayerState.MOMENTS.
+## Something that must have just happened (empty: nothing). The list: MOMENTS.
 @export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hooked,slingshot,blast_jump,switched,reloaded,perfect_reload,fired,swung,punched,punch_parry,blocked,perfect_guard,hit,killed,hurt,healed") var moment := ""
 ## ...within this many seconds.
 @export_range(0.0, 10.0, 0.05, "or_greater", "suffix:s") var within := 0.5
@@ -46,15 +65,17 @@ extends Resource
 @export var has_condition: ConditionDef
 
 
-## Does it apply now? (null state: only an empty check does)
-func test(s: PlayerState) -> bool:
+## Does it apply now? (null state: only an empty check does.) `flags`: what you were doing when
+## a thrown or flying thing left you (HitInfo.moves); -1 = now. Numbers and moments are always now.
+func test(s: Variant, flags := -1) -> bool:   # (s: a PlayerState; untyped so weapon files don't load the player)
 	if s == null:
 		return is_empty()
-	if s.flags & all_of != all_of:
+	var f: int = s.flags if flags < 0 else flags
+	if f & all_of != all_of:
 		return false
-	if any_of != 0 and s.flags & any_of == 0:
+	if any_of != 0 and f & any_of == 0:
 		return false
-	if s.flags & none_of != 0:
+	if f & none_of != 0:
 		return false
 	if min_speed > 0.0 and s.speed < min_speed:
 		return false
@@ -71,8 +92,9 @@ func test(s: PlayerState) -> bool:
 	if first_hits > 0 and s.hits_since_switch >= first_hits:
 		return false
 	if has_condition != null:
-		var c: Conditions = s.player.conditions if s.player != null else null
-		if c == null or not c.has(has_condition):
+		var p: Node = s.player
+		var c: Node = p.get("conditions") if p != null else null   # (untyped: Conditions loads the player)
+		if c == null or not c.call("has", has_condition):
 			return false
 	return true
 
@@ -90,11 +112,11 @@ func describe() -> String:
 		return "always"
 	var parts := PackedStringArray()
 	if all_of != 0:
-		parts.append("while " + " and ".join(PlayerState.names(all_of)))
+		parts.append("while " + " and ".join(names(all_of)))
 	if any_of != 0:
-		parts.append("while " + " or ".join(PlayerState.names(any_of)))
+		parts.append("while " + " or ".join(names(any_of)))
 	if none_of != 0:
-		parts.append("not while " + " or ".join(PlayerState.names(none_of)))
+		parts.append("not while " + " or ".join(names(none_of)))
 	if min_speed > 0.0 and max_speed > 0.0:
 		parts.append("going %s to %s m/s" % [_num(min_speed), _num(max_speed)])
 	elif min_speed > 0.0:
@@ -108,7 +130,7 @@ func describe() -> String:
 	if health_below < 1.0:
 		parts.append("at %d%% health or less" % roundi(health_below * 100.0))
 	if moment != "":
-		parts.append("within %s s of %s" % [_num(within), PlayerState.MOMENTS.get(StringName(moment), moment.replace("_", " "))])
+		parts.append("within %s s of %s" % [_num(within), MOMENTS.get(StringName(moment), moment.replace("_", " "))])
 	if first_hits == 1:
 		parts.append("the first hit after switching")
 	elif first_hits > 1:
@@ -120,3 +142,12 @@ func describe() -> String:
 
 static func _num(v: float) -> String:
 	return str(snappedf(v, 0.01)).trim_suffix(".0")
+
+
+## Flag bits in plain words (TITLES), in bit order.
+static func names(bits: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in TITLES.size():
+		if bits & (1 << i):
+			out.append(TITLES[i])
+	return out

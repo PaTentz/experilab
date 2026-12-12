@@ -4,6 +4,7 @@ extends Node
 ## session afterwards instead of you describing it.
 ##
 ##   events   hurt (with source), boss hits, boss attacks/phase, dash, slam, parry,
+##            every weapon by its id in the run stats (used_, landed_, dmg_, kills_),
 ##            reload, deaths, run start/end, frame hitches, your marks
 ##   hitches  also say what happened in the 2 frames before ("before": shots, hits, swaps,
 ##            jumps…), how many nodes spawned, and which scenes appeared for the first
@@ -314,6 +315,26 @@ func _bind() -> void:
 		sword.guard_broken.connect(func() -> void:
 			_count("guard_breaks")
 			log_event("guard_break", {}))
+	# Every weapon the same way, whatever works it (a gun, the sword, the Lab's test launcher, new
+	# families later): used_<id>, landed_<id>, dmg_<id>, kills_<id> (its WeaponDef id). A
+	# projectile's hit counts for the weapon that fired it, however much later it lands.
+	var workers: Array = _player.handlers.duplicate()
+	if _player.launcher != null:
+		workers.append(_player.launcher)
+	for h: WeaponHandler in workers:
+		if h == null:
+			continue
+		h.weapon_used.connect(func(d: WeaponDef) -> void:
+			if d != null:
+				_count("used_" + String(d.id)))
+		h.weapon_landed.connect(func(d: WeaponDef, r: HitResult) -> void:
+			if d == null or r == null:
+				return
+			var wid := String(d.id)
+			_count("landed_" + wid)
+			_count("dmg_" + wid, r.damage)
+			if r.killed:
+				_count("kills_" + wid))
 	if _boss != null:
 		_boss.attack_started.connect(func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
 		_boss.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))

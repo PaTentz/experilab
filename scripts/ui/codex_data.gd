@@ -121,9 +121,9 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
 	e.append(_page("Your moves", "Explosives",
 		"G (or Circle / B) throws an explosive where you look. It " + DO + "goes off on the first thing it touches" + END + " - a wall, the floor, an enemy, a boss - and hurts everything near it. Touch nothing for 2 s and it goes off anyway.\nYou carry " + DO + "2" + END + "; each comes back on its own (the orange pips beside the dash pips).\n[b]Blast-jump[/b]: your own blast doesn't hurt you, it " + DO + "throws you" + END + ". Throw it at your feet, or at a wall beside you, and you launch.\n[b]Combos[/b]: " + DO + "shoot it" + END + " in the air - it goes off there, bigger. " + DO + "Punch or slash it" + END + " - it flies where you look, faster and harder. The blast also wipes enemy shots inside it."))
-	for slot in Weapons.ordered():   # a blade: a page of its own, from its WeaponDef
+	for slot in Weapons.ordered():   # a weapon with a page of its own (the sword), from its WeaponDef
 		var bd := Weapons.def(slot)
-		if bd.is_blade() and bd.codex != "":
+		if bd.codex_own_page and bd.codex != "":
 			e.append(_page("Your moves", weapon_name(bd).capitalize(), weapon_text(bd, slot)))
 	e.append(_page("Your moves", "Grappling hook",
 		"Hold Q: the hook flies to what's under the crosshair (walls, towers, ramps - and bosses). It catches with a yank toward the hook, then the rope holds its length and you " + DO + "SWING" + END + ". Hold W to keep reeling in.
@@ -138,7 +138,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 	var guns := ""   # every gun you carry, its WeaponDef's line
 	for slot in Weapons.ordered():
 		var gd := Weapons.def(slot)
-		if not gd.is_blade() and gd.codex != "" and carried(gd):
+		if not gd.codex_own_page and gd.codex != "" and carried(gd):
 			guns += weapon_text(gd, slot) + "\n"
 	e.append(_page("Your moves", "Guns", guns + "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
 	e.append(_page("Your moves", "Heals",
@@ -197,9 +197,9 @@ static func weapon_name(d: WeaponDef) -> String:
 	return d.full_name if d.full_name != "" else d.title
 
 
-## Whether you carry it as the game starts (its file: a gun's in_loadout; a blade always).
+## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).
 static func carried(d: WeaponDef) -> bool:
-	return d.is_blade() or (d.stats != null and d.stats.in_loadout)
+	return d.starts_carried()
 
 
 static func _carried_id(id: StringName) -> bool:

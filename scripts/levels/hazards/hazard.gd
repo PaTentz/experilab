@@ -115,6 +115,9 @@ enum State { OFF, WARN, ON, SPENT }
 var state := State.OFF
 var gone_off := 0          ## times it went off (Drop, Blast) or turned on (tests, recordings)
 var hits_dealt := 0        ## how many hurts it dealt (tests)
+var spare: Node            ## never hurts this one (what your own shot leaves: not you), set at run time
+var by: Node               ## who it counts as (what your shot leaves: you, for credit and conditions it starts)
+var harmless := false      ## looks only, hurts nobody (a friend's copy online: their game does the hurting)
 var _t := 0.0              ## seconds in the current state
 var _clock := 0.0          ## seconds since it started (Timed)
 var _next_at := 0.0        ## Timed Drop and Blast: when it next goes off (on _clock)
@@ -411,8 +414,10 @@ func _harmful() -> bool:
 ## them) each enemy.
 func _targets() -> Array:
 	var out: Array = []
+	if harmless:
+		return out
 	for p: Player in Players.all():
-		if p.health > 0.0:
+		if p.health > 0.0 and p != spare:
 			out.append([p, p.global_position + Vector3.UP * 0.4, p.global_position + Vector3.UP * 1.4, 0.4])
 	if hurts_enemies:
 		for e: Node in Combat.enemies(get_tree()):
@@ -471,6 +476,8 @@ func _hurt(n: Node, at: Vector3, amount: float, dir: Vector3, push := -1.0) -> v
 	var hit := HitInfo.make(dmg, dir, hit_name(), hit_flags(), hit_tags())
 	hit.at = at
 	hit.kind = &"hazard"
+	if by != null and is_instance_valid(by):
+		hit.by = by
 	hits_dealt += 1
 	if n is Player:
 		var p := n as Player
