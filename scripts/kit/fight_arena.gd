@@ -136,8 +136,9 @@ var _spots_dirty := true
 
 ## The spot of this kind for `who` standing at `from`: "nearest", "farthest" or "random"
 ## (`rng`); one another fighter stands on is skipped. Null if none.
-func pick_spot(kind: int, from: Vector3, how := "nearest", who: Node = null, rng: RandomNumberGenerator = null) -> ArenaSpot:
-	var free := spots(kind).filter(func(s: ArenaSpot) -> bool: return (s.taken_by == null or not is_instance_valid(s.taken_by)) and (who == null or s.taken_by != who))   # (not the one it stands on: no leap in place)
+func pick_spot(kind: int, from: Vector3, how := "nearest", who: Node = null, rng: RandomNumberGenerator = null, ok := Callable()) -> ArenaSpot:
+	var free := spots(kind).filter(func(s: ArenaSpot) -> bool: return (s.taken_by == null or not is_instance_valid(s.taken_by)) and (who == null or s.taken_by != who) \
+		and (not ok.is_valid() or ok.call(s)))   # (not the one it stands on: no leap in place; `ok`: one it can get to)
 	if free.is_empty():
 		return null
 	if how == "random":

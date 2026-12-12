@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/slab.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/wall.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/zones/indoor_zone.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/parts/room_lamp.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="6"]
+
+[node name="IndoorTest" type="Node3D"]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 16)
+
+[node name="Floor" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+size = Vector3(60, 1, 60)
+
+[node name="Hall" type="Node3D" parent="."]
+
+[node name="North" parent="Hall" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.5)
+length = 22.0
+height = 6.0
+
+[node name="South" parent="Hall" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.5)
+length = 22.0
+height = 6.0
+openings = Array[Rect2]([Rect2(-1.5, 0, 3, 3)])
+
+[node name="West" parent="Hall" instance=ExtResource("3")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10.5, 0, 0)
+length = 16.0
+height = 6.0
+
+[node name="East" parent="Hall" instance=ExtResource("3")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 10.5, 0, 0)
+length = 16.0
+height = 6.0
+openings = Array[Rect2]([Rect2(-1.5, 0, 3, 3)])
+
+[node name="Roof" parent="Hall" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+size = Vector3(22, 1, 18)
+holes = Array[Rect2]([Rect2(-2, -2, 4, 4)])
+
+[node name="Pillar" parent="Hall" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -3)
+size = Vector3(1.5, 6, 1.5)
+
+[node name="Lamp" parent="Hall" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 5, 4)
+
+[node name="Lamp2" parent="Hall" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 5, -4)
+
+[node name="Inside" parent="Hall" instance=ExtResource("4")]
+size = Vector3(20, 6, 16)
+
+[node name="SideRoom" type="Node3D" parent="."]
+
+[node name="North" parent="SideRoom" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -5.5)
+length = 10.0
+height = 3.5
+
+[node name="South" parent="SideRoom" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 5.5)
+length = 10.0
+height = 3.5
+
+[node name="East" parent="SideRoom" instance=ExtResource("3")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 19.5, 0, 0)
+length = 10.0
+height = 3.5
+
+[node name="Roof" parent="SideRoom" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 3.5, 0)
+size = Vector3(10, 0.5, 12)
+
+[node name="Lamp" parent="SideRoom" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 3, 0)
+light_color = Color(0.55, 0.9, 1, 1)
+
+[node name="Inside" parent="SideRoom" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 0)
+size = Vector3(8, 3.5, 10)

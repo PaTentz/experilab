@@ -31,8 +31,12 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var death_title := ""
 
 @export_group("Senses")
-## It notices you within this many metres, and fights you from then on.
+## It notices you within this many metres when it can see you (not through walls), and fights
+## you from then on. More = it spots you from further away; less = you can get closer unseen.
 @export var sight_range := 30.0
+## It notices you this close even when it can't see you (it hears you behind the wall). More =
+## harder to sneak past or hide from; less = you can creep right up to it.
+@export var hear_range := 5.0
 
 @export_group("Moving")
 ## Walking speed, metres per second.

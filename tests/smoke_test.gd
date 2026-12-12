@@ -863,6 +863,7 @@ func _initialize() -> void:
 		_lap("hazards")
 	if _want("zones"):
 		await _zone_checks()
+		await _indoor_zone_checks()
 		_lap("zones")
 	if _want("liquids"):
 		await _liquid_checks()

@@ -25,6 +25,7 @@ func _kit_checks(player) -> void:
 	await _kit_weapon_ttk(player)
 	await _kit_fixes_1212(player)
 	await _kit_fixes_1212b(player)
+	await _kit_indoor_checks(player)
 
 
 # Old hits speak in names: the names' rules become flags and tags (the floor can't be dodged
@@ -1607,3 +1608,38 @@ func _kit_fixes_1212b(player) -> void:
 	_check("kit review 2: same-title kinds get their own Lab tabs; an empty phase slot is skipped and a removed move is gone everywhere; a twitch comes back to the pose; a pierce skips all of a fighter; level hazards survive a fight's end; the Lab resets a section not in the scene; a charge drops when the hands lock",
 		tabs_ok and phase_ok and twitch_ok and skip_ok and group_ok and reset_ok and charge_ok,
 		[own, phase_ok, f2.phase if is_instance_valid(f2) else -1, leaned, twitch_ok, skip_ok, group_ok, reset_ok, charge_ok])
+
+
+# Indoors (scenes/levels/indoor_test.tscn): a leap lowers its arc under a ceiling, a spot
+# behind a wall can't be leapt to, out in the open the arc stays as asked; a fighter doesn't
+# notice you through a wall (only when it sees you, or hears you close by).
+func _kit_indoor_checks(player) -> void:
+	var at := Vector3(0, 1100, 0)
+	var lvl = load("res://scenes/levels/indoor_test.tscn").instantiate()
+	lvl.position = at
+	root.add_child(lvl)
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	f.brain_on = false
+	root.add_child(f)
+	f.global_position = at + Vector3(15, 0, 0)   # (in the side room)
+	_put(player, at + Vector3(8, 0.1, -7))       # (in the hall, behind the wall beside its doorway)
+	await _frames(4)
+	var under: float = f.leap_height(at + Vector3(-6, 0, 4), at + Vector3(6, 0, 4), 6.0)   # (hall: roof at 6 m)
+	var blocked: float = f.leap_height(at + Vector3(0, 0, 0), at + Vector3(0, 0, -14), 3.0)   # (through the north wall)
+	var open: float = f.leap_height(at + Vector3(-6, 0, 16), at + Vector3(6, 0, 16), 3.0)   # (outside)
+	var leap_ok: bool = under >= 0.0 and under < 6.0 and is_equal_approx(blocked, -1.0) and is_equal_approx(open, 3.0)
+	# Sight: it can't see you through the wall; it waits; then you step into its doorway's line.
+	var hidden: bool = not f.sees(player)
+	f.target = player
+	f.brain_on = true
+	await create_timer(0.6).timeout
+	var stayed: bool = f.situation == &"idle"
+	_put(player, at + Vector3(4, 0.1, 0))   # (in line with the doorway, in sight)
+	await create_timer(0.5).timeout
+	var noticed: bool = f.situation != &"idle"
+	f.brain_on = false
+	f.queue_free()
+	lvl.queue_free()
+	await _frames(3)
+	_check("kit indoors: a leap lowers its arc under a roof, can't go through a wall, stays as asked outside; a fighter doesn't notice you through a wall, only once it sees you",
+		leap_ok and hidden and stayed and noticed, [under, blocked, open, hidden, stayed, noticed])

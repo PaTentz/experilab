@@ -13,6 +13,7 @@ written into the level's code. scenes/parts/ holds them.
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
 | Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |
 | Lamp | lamp.tscn (an OmniLight3D) | `light_color`, `light_energy`, `omni_range`. A glowing bulb with its light; shadows off (cheap), fades out far away. |
+| Room lamp | room_lamp.tscn (an OmniLight3D) | Like the lamp, with shadows on: its light stops at walls, so a lamp in one room doesn't light the next. Use it indoors (a few per room; each costs more than a plain lamp). |
 
 Zones (jump pads, checkpoints, fall lines, music, sky, updrafts) are in docs/zones.md, hazards
 and movers in docs/hazards.md, liquids in docs/liquids.md, the pieces themselves in

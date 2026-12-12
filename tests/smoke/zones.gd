@@ -141,3 +141,30 @@ func _zone_checks() -> void:
 	await _frames(2)
 	lab._bind_scene()
 	_check("zones: when the level is gone, your own fall line is back", line_back, player.kill_plane_y)
+
+
+# Indoors (scenes/levels/indoor_test.tscn): an indoor zone changes only the light (the sky
+# through the skylight stays the place's); walking into the side room switches to its zone.
+func _indoor_zone_checks() -> void:
+	var player = get_first_node_in_group("player")
+	var skies = root.get_node("Skies")
+	var home: Vector3 = player.global_position
+	var lvl = load("res://scenes/levels/indoor_test.tscn").instantiate()
+	lvl.position = ZN_AT + Vector3(200, 0, 0)
+	root.add_child(lvl)
+	await _frames(3)
+	var hall = lvl.get_node("Hall/Inside")
+	var side = lvl.get_node("SideRoom/Inside")
+	_put(player, hall.global_position + Vector3(0, 0.1, 4))
+	await _frames(3)
+	var mood: Array = skies._moods.filter(func(m: Dictionary) -> bool: return m["name"] == hall.mood_name())
+	var light_only: bool = mood.size() == 1 and (mood[0]["set"] as Dictionary).has("ambient_energy") \
+		and not (mood[0]["set"] as Dictionary).has("top_color") and not (mood[0]["set"] as Dictionary).has("speed")
+	_put(player, side.global_position + Vector3(0, 0.1, 0))
+	await _frames(3)
+	var switched: bool = skies.has_mood(side.mood_name()) and lvl.get_node("SideRoom/Lamp").shadow_enabled
+	_put(player, home)
+	lvl.queue_free()
+	await _frames(3)
+	_check("zones: an indoor zone changes only the light (the sky outside stays); the next room's zone takes over; room lamps cast shadows",
+		light_only and switched, [light_only, switched])

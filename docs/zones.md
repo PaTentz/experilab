@@ -61,6 +61,12 @@ Its own sky while you're in it: `sky` is a sky look file (resources/skies/). It 
 can glow. In zones inside zones, the one you walked into last shows, and going from one to the
 next blends. Only your own sky changes.
 
+**Indoors** (scenes/zones/indoor_zone.tscn): a sky zone with `light_only` on and the ready
+indoor light (resources/skies/indoor.tres). Only the light changes as you walk in: the light
+everything gets, the moonlight, the haze and the glow. The sky you see through windows and doors
+stays the place's. Make the box the room's size; put lamps (scenes/parts/lamp.tscn) inside.
+For a room with its own mood, copy indoor.tres and change its Light group.
+
 Test level: scenes/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section "zones").
 
 ## Updraft (Updraft, scenes/zones/updraft.tscn)

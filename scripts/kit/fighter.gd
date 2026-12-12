@@ -212,8 +212,35 @@ func _physics_process(delta: float) -> void:
 
 func _idle_update(delta: float) -> void:
 	_hold(delta)
-	if brain_on and target != null and _dist() <= def.sight_range:
+	if not brain_on or target == null:
+		return
+	var d := _dist()
+	if d > def.sight_range:
+		return
+	if d <= def.hear_range:   # (this close it hears you, wall or not)
 		notice()
+		return
+	_look_in -= delta   # (looking costs a ray: 5 times a second is plenty)
+	if _look_in <= 0.0:
+		_look_in = 0.2
+		if sees(target):
+			notice()
+
+
+var _look_in := 0.0
+
+
+## Nothing of the level between its eyes and `who` (a wall, a floor, a ceiling): it can see them.
+func sees(who: Node3D) -> bool:
+	if not is_inside_tree() or who == null:
+		return false
+	var c := get_hit_capsule()
+	var eye: Vector3 = c[1]
+	var space := get_world_3d().direct_space_state
+	for at: Vector3 in [who.global_position + Vector3.UP * 1.5, who.global_position + Vector3.UP * 0.4]:   # (their head, or their feet round a low wall)
+		if not _hits_level(space, eye, at):
+			return true
+	return false
 
 
 func _fight_update(delta: float) -> void:
@@ -278,7 +305,7 @@ func start_move(m: MoveDef) -> bool:
 		return false
 	var to: ArenaSpot = null
 	if m.spot >= 0:
-		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng) if arena != null else null
+		to = arena.pick_spot(m.spot, global_position, m.spot_pick, self, rng, can_reach) if arena != null else null
 		if to == null:
 			return false
 	spot = to
@@ -734,9 +761,61 @@ func _free_spots() -> Dictionary:
 	if arena == null:
 		return out
 	for a in arena.all_spots():
-		if a.active and (a.taken_by == null or not is_instance_valid(a.taken_by)):   # (the one it stands on isn't free: no leap in place, as FightArena.pick_spot)
+		if out.has(a.kind):
+			continue
+		if a.active and (a.taken_by == null or not is_instance_valid(a.taken_by)) and can_reach(a):   # (the one it stands on isn't free: no leap in place, as FightArena.pick_spot)
 			out[a.kind] = true
 	return out
+
+
+## Can it get to this spot: a leap that clears the walls and ceilings on the way (indoors, a
+## spot behind a wall or under a low roof it can't arc to is skipped).
+func can_reach(a: ArenaSpot) -> bool:
+	return leap_height(global_position, a.global_position, 3.0) >= 0.0   # (any arc up to the usual 3 m)
+
+
+## The highest arc up to `want` metres (over the straight line, at its top) from `from` to `to`
+## that its body fits through: lower under a ceiling; -1 when even a low one hits a wall.
+func leap_height(from: Vector3, to: Vector3, want: float) -> float:
+	if not is_inside_tree():
+		return want
+	var c := get_hit_capsule()
+	var mid: Vector3 = (c[0] + c[1]) * 0.5
+	var low := mid - global_position + Vector3.UP * 0.1   # (its middle, a little up off the floor)
+	var top: Vector3 = c[1] + Vector3.UP * float(c[2]) - global_position   # (the top of its head)
+	var space := get_world_3d().direct_space_state
+	for h in [want, want * 0.6, want * 0.3, minf(want, 0.3)]:
+		if _arc_clear(space, from, to, h, [low, top]):
+			return h
+	return -1.0
+
+
+const _ARC_STEPS := 8
+
+## A ray hits the level (walls, floors, ceilings), not a body (it, you, other fighters).
+func _hits_level(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var skip: Array[RID] = [get_rid()]
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		if not (hit["collider"] is CharacterBody3D):
+			return true
+		skip.append(hit["rid"])
+	return false
+
+func _arc_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, h: float, offsets: Array) -> bool:
+	for off: Vector3 in offsets:
+		var prev := from + off
+		for i in range(1, _ARC_STEPS + 1):
+			var k := float(i) / _ARC_STEPS
+			var p := from.lerp(to, k) + Vector3.UP * h * 4.0 * k * (1.0 - k) + off
+			if _hits_level(space, prev, p):
+				return false
+			prev = p
+	return true
 
 
 ## Called by a move's animation: it leaps to the move's spot (MoveDef.spot) in an arc over
@@ -748,7 +827,8 @@ func leap(time: float, height := 3.0) -> void:
 		_on_spot.taken_by = null
 	_on_spot = spot
 	spot.taken_by = self
-	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / speed, 0.05), "h": height}
+	var h := leap_height(global_position, spot.global_position, height)   # (lower under a ceiling)
+	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / speed, 0.05), "h": maxf(h, 0.0)}
 
 
 func _leap_tick(delta: float) -> void:

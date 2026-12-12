@@ -145,7 +145,9 @@ Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
 
 - An editable scene that ships with its boss (replacing today's arenas built in code).
 - `ArenaSpot` markers with a kind: perch, hook point, cover, drop zone, orb spot, spawn.
-  Moves can ask for them ("leap to the nearest perch").
+  Moves can ask for them ("leap to the nearest perch"). Indoors too: a leap lowers its arc
+  under a ceiling, and a spot it can't arc to (behind a wall, under a roof too low) isn't
+  picked (Fighter.leap_height, can_reach).
 - `ArenaPiece`: something that breaks or changes (cover, a pillar, a floor), used sparingly.
 - Arena events: named changes a phase fires ("floor_falls"), set up in the arena scene.
 

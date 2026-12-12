@@ -48,7 +48,7 @@ smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code
 edit_check=0
 if [ $serial -eq 0 ] || [ ${#args[@]} -eq 0 ]; then
 	edit_check=1
-	( for sc in vertigo hazard_test zone_test liquid_test piece_test; do
+	( for sc in vertigo hazard_test zone_test liquid_test piece_test indoor_test; do
 		timeout 60 "$GODOT" --headless --editor --path . "scenes/levels/$sc.tscn" --quit-after 120 > "$tmp/ed_$sc.txt" 2>&1
 	done ) &
 	edit_pid=$!
