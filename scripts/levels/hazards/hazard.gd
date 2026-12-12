@@ -587,6 +587,7 @@ func _rearm() -> void:
 
 func _explode() -> void:
 	var center := global_position + global_basis.y * 0.5
+	var space := get_world_3d().direct_space_state
 	if on:
 		for tg: Array in _targets():
 			var a: Vector3 = tg[1]
@@ -596,12 +597,15 @@ func _explode() -> void:
 			var d := maxf(c.distance_to(center) - r, 0.0)
 			if d > radius:
 				continue
+			if Combat.level_between(space, center, c, tg[0]) and Combat.level_between(space, center, (a + b) * 0.5, tg[0]):   # (a wall between: it doesn't get through)
+				continue
 			var away := c - center
 			away = away.normalized() if away.length() > 0.05 else Vector3.UP
 			_hurt(tg[0], c, damage * lerpf(1.0, 0.35, d / radius), away, knockback * lerpf(1.0, 0.4, d / radius))
 	for h: Node in get_tree().get_nodes_in_group(GROUP):   # other barrels in reach go up too, a beat later
 		var hz := h as Hazard
-		if hz != null and hz != self and hz.harm == Harm.BLAST and hz.state == State.OFF and hz.global_position.distance_to(center) <= radius + 0.5:
+		if hz != null and hz != self and hz.harm == Harm.BLAST and hz.state == State.OFF and hz.global_position.distance_to(center) <= radius + 0.5 \
+				and not Combat.level_between(space, center, hz.global_position + hz.global_basis.y * 0.5, hz):
 			hz.set_off(0.18)
 	Fx.explosion(center, radius * 0.6, Color(1.0, 0.55, 0.2))
 	_shake_near(center, 0.6)

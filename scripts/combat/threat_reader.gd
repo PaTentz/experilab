@@ -111,6 +111,7 @@ func _physics_process(delta: float) -> void:
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
 	var healing := player.is_using_item()
+	var space := player.get_world_3d().direct_space_state
 	var seen := {}
 	var reach := maxf(maxf(aim_range, heal_range), maxf(dash_range, melee_range)) + 2.0   # (further: nothing here can count)
 	for e: Node in _targets():
@@ -161,6 +162,10 @@ func _physics_process(delta: float) -> void:
 		var side := Vector2(player.global_position.x - (e as Node3D).global_position.x, player.global_position.z - (e as Node3D).global_position.z).length()
 		if side <= above_range and player.global_position.y >= top + above_height:
 			bits |= ABOVE
+		# What it would only see (closing in, a dash, a heal): not through a wall.
+		var sight_bits := CLOSING | DASH | HEAL
+		if bits & sight_bits and Combat.level_between(space, eye, (c[0] + c[1]) * 0.5, e):
+			bits &= ~sight_bits
 		# Flashes (shots, swings) still running.
 		var f: Dictionary = _flash.get(id, {})
 		for b: int in f.keys():

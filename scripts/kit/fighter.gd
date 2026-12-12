@@ -431,6 +431,14 @@ func _end_strikes() -> void:
 	_landed.clear()
 
 
+## A wall (the level) between it and `p`: from its middle and from the hit shape, both blocked.
+func _walled_off(hs: Node3D, p: Node3D) -> bool:
+	var space := get_world_3d().direct_space_state
+	var to := p.global_position + Vector3.UP * 0.9
+	var c := get_hit_capsule()
+	return Combat.level_between(space, (c[0] + c[1]) * 0.5, to, p) and Combat.level_between(space, hs.global_position, to, p)
+
+
 func _check_hit(shape: StringName) -> void:
 	if _landed.has(shape) or not _hit_shapes.has(shape):
 		return
@@ -441,6 +449,8 @@ func _check_hit(shape: StringName) -> void:
 		return
 	for p: Node3D in hs.players_inside():
 		if not p.has_method("receive_hit"):
+			continue
+		if _walled_off(hs, p):   # (inside its shape, but a wall between: no hit)
 			continue
 		_landed[shape] = true
 		var from := p.global_position - global_position

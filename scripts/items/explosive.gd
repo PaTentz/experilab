@@ -134,6 +134,8 @@ func blast(at: Vector3, power: float, batted: bool) -> int:
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
 		if d > r:
 			continue
+		if not Combat.reaches(at, t):   # (a wall between: it doesn't get through)
+			continue
 		var dmg := damage * power * lerpf(1.0, edge_damage, d / r)
 		Combat.source = &"explosive"   # (a player it hits is told what got them)
 		var result := Combat.strike(t, &"hit", dmg, Combat.closest_point(t, at))
@@ -167,6 +169,8 @@ func _push_player(at: Vector3, power: float) -> void:
 	var d := center.distance_to(at)
 	var pr := push_radius * sqrt(power)
 	if d > pr:
+		return
+	if player.is_inside_tree() and Combat.level_between(player.get_world_3d().direct_space_state, at, center):   # (a wall between: no push)
 		return
 	var away := (center - at).normalized() if d > 0.05 else Vector3.UP
 	var dir := away.lerp(Vector3.UP, push_up_bias).normalized()

@@ -66,6 +66,10 @@ indoor light (resources/skies/indoor.tres). Only the light changes as you walk i
 everything gets, the moonlight, the haze and the glow. The sky you see through windows and doors
 stays the place's. Make the box the room's size; put lamps (scenes/parts/lamp.tscn) inside.
 For a room with its own mood, copy indoor.tres and change its Light group.
+Walls hold indoors: blasts, slams, sword cuts, punches and a kit boss's hits don't go through
+the level (Combat.reaches); kit enemies only notice you when they see you (or hear you close);
+they don't read your dash, sword rush or heal through a wall; the hook lets go when a corner comes
+between you and it. Test level: scenes/levels/indoor_test.tscn.
 
 Test level: scenes/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section "zones").
 

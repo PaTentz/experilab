@@ -52,6 +52,40 @@ static func closest_point(enemy: Node, to: Vector3) -> Vector3:
 	return Geometry3D.get_closest_point_to_segment(to, c[0], c[1])
 
 
+## Can a hit from `from` (a blast, a slam, a cut, a punch) reach `t`, or is the level in the way
+## (a wall, a floor, a ceiling)? Clear to its nearest point or its middle = it reaches; bodies
+## (you, enemies) never block. Indoors this keeps hits from going through walls.
+static func reaches(from: Vector3, t: Node) -> bool:
+	var n := t as Node3D
+	if n == null or not n.is_inside_tree():
+		return true
+	var space := n.get_world_3d().direct_space_state
+	for to: Vector3 in [closest_point(t, from), center(t)]:
+		if not level_between(space, from, to, n):
+			return true
+	return false
+
+
+## Is there level geometry (layer 1, not a body) between a and b?
+static func level_between(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, target: Node = null) -> bool:
+	if a.distance_squared_to(b) < 0.0001:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		var c: Object = hit["collider"]
+		if target != null and (c == target or (c is Node and target.is_ancestor_of(c))):
+			return false   # (reached the target itself)
+		if not (c is CharacterBody3D or c is RigidBody3D):
+			return true
+		skip.append(hit["rid"])
+	return false
+
+
 ## Distance from a point to the enemy's surface (negative = inside).
 static func surface_distance(enemy: Node, to: Vector3) -> float:
 	var c := hit_capsule(enemy)   # (once: some bodies work theirs out)

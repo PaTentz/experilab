@@ -499,7 +499,7 @@ func _reach_target() -> bool:
 			continue
 		var at := Combat.closest_point(t, eye)
 		var dist := Combat.surface_distance(t, eye)
-		if dist <= reach and (dist <= 0.4 or (at - eye).normalized().dot(fwd) >= arc):
+		if dist <= reach and (dist <= 0.4 or (at - eye).normalized().dot(fwd) >= arc) and Combat.reaches(eye, t):
 			return true
 	return false
 
@@ -619,7 +619,7 @@ func _on_slammed(fall: float) -> void:
 	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
 	_power = power_at(fall) if count_speed_once else clampf(fall / maxf(player.slam.slam_speed, 1.0), 0.5, 1.5)
 	for t: Node in Combat.hittables(get_tree()):
-		if not Combat.can_hurt(t) or Combat.surface_distance(t, at) > plunge_radius:
+		if not Combat.can_hurt(t) or Combat.surface_distance(t, at) > plunge_radius or not Combat.reaches(at + Vector3.UP * 0.5, t):
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
@@ -695,6 +695,8 @@ func _find_lunge_target() -> Node:
 		var d := Combat.surface_distance(t, eye)
 		if d > lunge_range:
 			continue
+		if not Combat.reaches(eye, t):   # (behind a wall: no lunge at it)
+			continue
 		var dir := (Combat.center(t) - eye).normalized()
 		var dot := dir.dot(fwd)
 		if dot > best_dot:
@@ -751,6 +753,8 @@ func _sweep(final := false) -> int:
 		var in_arc := not passing and dist <= r and (dist <= 0.4 or to.normalized().dot(look) >= cone)
 		if in_arc and finisher and finisher_width > 0.0 and absf(to.dot(right)) > finisher_width:
 			in_arc = false   # the overhead chop only cuts a strip down the middle
+		if in_arc and not Combat.reaches(eye, t):
+			in_arc = false   # a wall between: the blade doesn't cut through it
 		if in_arc and not final and move != "dash":
 			var d: Vector3 = to_cam * (Combat.center(t) - eye)
 			if phi_now > atan2(d.dot(fr[1]), d.dot(fr[0])):

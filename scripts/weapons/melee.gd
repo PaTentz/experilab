@@ -111,7 +111,7 @@ func _sweep() -> void:
 			continue
 		var closest := Combat.closest_point(t, eye)
 		var to := closest - eye
-		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone:
+		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone and Combat.reaches(eye, t):
 			_hit_this_punch.append(t)
 			var dmg := damage
 			var hook: Grapple = player.grapple

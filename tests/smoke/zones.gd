@@ -163,8 +163,24 @@ func _indoor_zone_checks() -> void:
 	_put(player, side.global_position + Vector3(0, 0.1, 0))
 	await _frames(3)
 	var switched: bool = skies.has_mood(side.mood_name()) and lvl.get_node("SideRoom/Lamp").shadow_enabled
+	# Hits don't go through walls: a blast in the hall right by the wall doesn't hurt a target
+	# behind it in the side room; the same blast in its room does.
+	var o: Vector3 = lvl.global_position
+	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	lvl.add_child(tg)
+	tg.global_position = o + Vector3(12.5, 0, -3)
+	_put(player, o + Vector3(-8, 0.1, 6))
+	await _frames(3)
+	var belt = player.items.get_item(&"explosive")
+	var hp0: float = tg.health.health
+	var through_wall: bool = not load("res://scripts/combat/combat.gd").reaches(o + Vector3(9, 1, -3), tg)
+	belt.blast(o + Vector3(9, 1, -3), 1.0, false)   # (3.5 m away, the wall between)
+	var blocked: bool = is_equal_approx(tg.health.health, hp0)
+	belt.blast(o + Vector3(14, 1, -3), 1.0, false)   # (in its room, as far)
+	var hurt: bool = tg.health.health < hp0 or tg.health.is_dead
+	tg.queue_free()
 	_put(player, home)
 	lvl.queue_free()
 	await _frames(3)
-	_check("zones: an indoor zone changes only the light (the sky outside stays); the next room's zone takes over; room lamps cast shadows",
-		light_only and switched, [light_only, switched])
+	_check("zones: an indoor zone changes only the light (the sky outside stays); the next room's zone takes over; room lamps cast shadows; a blast doesn't hurt through a wall, the same blast in the room does",
+		light_only and switched and through_wall and blocked and hurt, [light_only, switched, through_wall, blocked, hurt])

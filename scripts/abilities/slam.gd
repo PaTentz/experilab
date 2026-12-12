@@ -89,7 +89,7 @@ func landed(fall_speed: float) -> void:
 	player.camera.land_impulse(fall_speed * 0.6)
 	for t: Node in Combat.hittables(get_tree()):
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
-		if d <= slam_radius and Combat.can_hurt(t):
+		if d <= slam_radius and Combat.can_hurt(t) and Combat.reaches(at + Vector3.UP * 0.3, t):   # (not through a wall)
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
 			var result := Combat.strike(t, &"slam", dmg, Combat.closest_point(t, at))
 			if result.damage > 0.0:

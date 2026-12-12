@@ -127,6 +127,7 @@ var _hooked_t := 0.0
 var _cd := 0.0
 var _reel_t := 0.0             ## time spent reeling (zip + W held)
 var _floor_t := 0.0            ## swinging but standing on the floor (rope slack)
+var _cut_t := 0.0              ## seconds a corner has been between you and the hook
 var _punch_target: Node3D     ## the enemy you hooked: a punch on it is a hook punch
 var _punch_t := 0.0           ## hook-punch window left after arriving
 var _normal := Vector3.UP       ## surface normal at the hook point
@@ -434,6 +435,7 @@ func _aim_at(hit: Dictionary) -> void:
 
 ## Let go. by_player: you let go yourself (key up, a jump): a sweet-spot release slingshots you.
 func release(by_player := false) -> void:
+	_cut_t = 0.0
 	if state == HOOKED or state == FLYING:
 		var pal_was := hooked_friend()
 		var was_hooked := state == HOOKED
@@ -615,6 +617,14 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	# Rope went slack on the floor (swung to a stop, or hooked something low): let go.
 	_floor_t = _floor_t + delta if _player.is_on_floor() and not reeling else 0.0
 	if not towing() and (_reel_t > max_hook_time or (swing_timeout and _hooked_t > max_swing_time) or _floor_t > 0.25):   # a tow drags you along the floor on purpose
+		release()
+		return Vector3(v.x, 0.0, v.z)
+	# A corner came between you and the hook (indoors: round a doorway): the rope lets go instead
+	# of pulling you into the wall.
+	var short := anchor - to.normalized() * 0.4 if dist > 0.5 else anchor
+	_cut_t = _cut_t + delta if Combat.level_between(_player.get_world_3d().direct_space_state, _body_point(), short, _target) else 0.0
+	if _cut_t > 0.2:
+		_cut_t = 0.0
 		release()
 		return Vector3(v.x, 0.0, v.z)
 	var dir := to / dist
