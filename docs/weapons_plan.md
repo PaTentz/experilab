@@ -414,9 +414,7 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
    element shots and the Lab's test on your hits. Not yet: world things (cover, ice floors),
    enemies reacting to their conditions.
 3. **Your state readout** (section 5; BUILT 2026-12-12, docs/your_state.md).
-4. **The weapon framework:** trigger, delivery, payload, effects as files; the four weapons
-   moved onto it **with no change in feel** (tests compare before and after); player
-   projectiles.
+4. **The weapon framework** (revised 2026-12-12 after checking the code; see 11b).
 5. **The base four's jobs** (section 3), with their cues.
 6. **Carrying and switching:** loadout rack, mouse wheel; with the gamepad talk.
 7. **First new weapons**, each chosen to prove a delivery and a synergy:
@@ -432,6 +430,58 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
 8. **Tuning for the solo fight:** weapons first, then the new enemies around them.
 9. **Wave 2 conditions** with the next weapons; **ammo** and **where weapons come from**.
 10. **Later, your call:** mods and upgrades.
+
+### 11b. Phase 4, checked against the code (2026-12-12)
+
+**What's really there:**
+- **Guns are already files.** One Gun script plus a WeaponStats file per gun with 86 settings
+  (pellets, charge, bolt, drop, pierce, blast jump, air kick, ADS, magazine, active reload,
+  crosshair, aim assist). Weapon names are almost never written in code.
+- **The sword is all code:** about 1,650 lines, nothing in files.
+- **Every hit already goes through one place** (`Combat.hit_info`): tags, posture, condition
+  build-up and your state reach every weapon today.
+
+**The gaps the earlier plan missed:**
+1. **Only two kinds of weapon exist: "gun" or "the blade".** About 25 places ask "is it the
+   blade?": the HUD (ammo, reload, crosshair, the sword's heat), the hands view, friends'
+   stand-ins and their hands online, kill credit ("killed with"), enemies reading your aim, the
+   codex, the Consultant, recordings. A bow, hammer or whip would be treated as one of the two.
+   **Fix:** those places ask the weapon what it has instead (does it aim, use ammo, show a model,
+   which HUD readout, which crosshair, what to call it in credit).
+2. **The buttons are split by hand.** The gun reads fire and aim unless the blade is out; the
+   sword reads them itself. **Fix:** one place hands the buttons (fire, alt-fire, reload) to
+   whatever is in your hands.
+3. **Crosshair and aim assist live only in gun stats.** Every weapon needs them (your rule:
+   a fitting crosshair whose size follows the spread). **Fix:** they move to the weapon.
+4. **Your projectiles:** enemy shot files can already switch sides (a parried shot), and the
+   HUD warnings, punch parry and sword guard already skip shots on your side. But a fired
+   arrow would hit as a "parry" (wrong tag and credit), and it only checks bodies, not heads
+   or weak spots the way the gun's ray does. **Fix:** a real "yours" mode: your weapon's tags,
+   your state from when you fired it, heads and weak spots.
+5. **Online:** friends see your gun shots (a tracer message) and your sword swings, nothing else.
+   Each new way of attacking needs its own message, built with it (your rule: everyone sees
+   the same, in the same change).
+6. **Recordings** count gun bursts and sword hits separately; new weapons need a place there.
+
+**So phase 4 becomes (no change in feel, tests compare before and after):**
+1. **Weapon handlers.** WeaponDef's two kinds become "who works it": the Gun (hitscan, its
+   WeaponStats untouched), the Sword (its own code, untouched), and later the new ones
+   (projectile launcher, melee by animation, continuous, reach-and-pull...). A new handler is
+   a new family of weapons; a new weapon in a family is only files.
+2. **The ~25 blade questions become questions to the weapon** (gap 1).
+3. **One input hand-off** (gap 2) and an **alt-fire slot** (guns keep aiming; nothing uses it
+   yet).
+4. **Crosshair and aim assist on every weapon** (gap 3).
+5. **Payload and effects as files:** what a hit does on top (build-up, tags, extra), effects
+   with "when" rules (StateCheck). The four keep exactly what they do now: no jobs yet
+   (phase 5).
+6. **Your projectiles** done right (gap 4) and their online message (gap 5), proven by a test
+   launcher in the Lab (not a weapon you carry): the fire bow in phase 7 is then only files.
+7. **Recordings** know every weapon (gap 6).
+
+**Not splitting the guns' settings into trigger / delivery / payload files:** they work, they
+are already data, and splitting 86 settings would only risk their feel. New families get their
+own parts; the hitscan family keeps its file.
 
 ---
 
