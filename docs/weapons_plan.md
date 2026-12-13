@@ -633,6 +633,27 @@ slots per category), to try and compare.
 - **What still waits on game flow:** how categories limit a loadout (free / per category / a
   power slot) stays a Lab switch to try; nothing here needs that decided first.
 
+### 14c+. Third check (user: "so you're sure now? anything else?"), checked in the code
+
+16. **A push would be overwritten.** A kit fighter sets its own speed every step from its
+    moves (fighter.gd: `velocity.x = v.x * pace()`), so a shove added to its velocity is gone
+    the next step. Hits that move (14a 3) need their own layer: a "being moved" speed that
+    fades out on its own and that the fighter's moves add to, not replace.
+17. **Friends only know four moves.** Your copy on a friend's screen plays "swing", "punch",
+    "throw" or "kick" (remote_player.gd act()). A hammer charge, a whip pull or a chainsaw
+    held would show as one of those or nothing. The shared events (14a 2) must carry what
+    friends need to draw each weapon's own action (everyone sees the same).
+18. **Free tags need one known list.** A typo ("lancher") would silently match nothing. Tags
+    come from one file of known tags (like the conditions book); a test fails on an unknown
+    one.
+19. **Swings as editor data.** New swung weapons should be built like kit moves (an animation
+    turning hit shapes on and off: plan 2b), so you can shape a swing in the editor; the
+    swing handler (7) is built that way, not in code like the sword.
+
+What can't be known until it's built: the foundation pass (14e step 1) touches the most
+code (online, the controller, tests), so surprises would show there first; any are written
+here before going on.
+
 ### 14d. Not now (seen, left on purpose)
 
 - 19 different take_hit scripts: most are the old bosses and enemies (out of scope); the kit
