@@ -282,8 +282,13 @@ func _bind() -> void:
 			b["shots"] += 1
 			b["t"] = _now())
 		gun.shots_cleared.connect(func(n: int) -> void: _count("shots_cleared", n))
-		gun.hit_confirmed.connect(func(r: HitResult) -> void:
-			var b := _burst_for(int(gun.player.arsenal.weapon))
+		# What landed, from the holder: a bullet, and also a flying shot (arrow, bomb, boomerang) and its
+		# blast, which the gun's own hit signal never saw (they all read 0 damage before, 2026-12-13).
+		# Credited to the weapon that fired it, even after a switch.
+		gun.player.arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:
+			if d == null or r == null or d.kind != WeaponDef.Kind.GUN:
+				return
+			var b := _burst_for(Weapons.slot_of(d.id))
 			b["hits"] += 1
 			b["dmg"] += r.damage
 			if r.killed:

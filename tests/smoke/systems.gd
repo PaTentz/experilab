@@ -104,7 +104,7 @@ func _run_checks(main, player) -> void:
 	hr.crit = true
 	player.gun.fired.emit()
 	player.gun.fired.emit()
-	player.gun.hit_confirmed.emit(hr)
+	player.arsenal.landed.emit(Weapons.def(0), &"fire", hr)
 	player.take_hit(10.0, Vector3.FORWARD, "test poke")
 	player.take_hit(9999.0, Vector3.FORWARD, "test poke")
 	await _frames(2)
@@ -246,6 +246,21 @@ func _telemetry_checks(tel) -> void:
 	var sg_dmg := float(tel._run_stats.get("dmg_shotgun", 0.0))
 	tel._burst_for(0)
 	_check("recorder: one event per gun burst, damage per weapon", float(tel._run_stats.get("dmg_shotgun", 0.0)) - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
+	# A flying shot's hit (arrow, bomb, boomerang, and their blasts) counts in its own gun's burst:
+	# before, only bullets did (a session online, 2026-12-13: the fire bow read 0 damage over 38 arrows).
+	tel._flush_burst()
+	var fb := HitResult.new()
+	fb.damage = 40.0
+	var fb_slot: int = Weapons.slot_of(&"fire_bow")
+	tel._player.arsenal.landed.emit(Weapons.def(fb_slot), &"fire", fb)
+	var fbb: Dictionary = tel._burst.duplicate()
+	var sw_hr := HitResult.new()
+	sw_hr.damage = 30.0
+	tel._player.arsenal.landed.emit(Weapons.def(Weapons.slot_of(&"sword")), &"fire", sw_hr)
+	var sword_kept_out: bool = tel._burst.get("dmg", -1.0) == 40.0
+	_check("recorder: a flying shot's hit counts for the gun that fired it (not the sword's)", int(fbb.get("w", -1)) == fb_slot and int(fbb.get("hits", 0)) == 1
+		and is_equal_approx(float(fbb.get("dmg", 0.0)), 40.0) and sword_kept_out, [fbb, tel._burst])
+	tel._burst = {}
 	tel._burst = {}
 	# Errors on a friend's PC land in the recording: where, what, how often. One error firing
 	# every frame is written 3 times, then only counted (totals at the end of the session).

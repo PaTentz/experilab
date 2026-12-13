@@ -432,6 +432,12 @@ func _vertigo_checks() -> void:
 	player.slam.cancel()
 	_check("vertigo: a slam goes straight through an updraft (the lift leaves its fall speed alone)", could and vy_before < -10.0 \
 		and is_equal_approx(vy_after, vy_before), [could, vy_before, vy_after])
+	# Something else leaving it (a friend's body is a StaticBody3D): ignored, you stay in its list
+	# (it threw a typed-array error each time: 83 in a session online, 2026-12-13).
+	var other := StaticBody3D.new()
+	u.body_exited.emit(other)
+	other.free()
+	_check("vertigo: something that isn't a player leaving an updraft is ignored (you stay lifted)", u._inside.has(player))
 	lab.set_value("Updrafts", "enabled", false)
 	_put(player, u.global_position + Vector3.UP * 0.2)
 	await _frames(30)

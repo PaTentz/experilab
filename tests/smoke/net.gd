@@ -999,6 +999,19 @@ func _friend_rope_checks() -> void:
 	var freed: bool = not net.rope.pulls_you() and net.rope.broke_free >= 1
 	_check("friend rope: a friend's yank hops you off your feet and pulls you to them (you see who has you); jump = free",
 		hopped and came > 3.0 and cue and freed, [hopped, came, cue, freed])
+	# Paused online while a friend has you on a rope (your session 2026-12-13, 896 s): your body is held
+	# out of the physics world, so the rope doesn't drag it (that threw "space is null" each frame).
+	_put(player, Vector3(700, 0.05, 0))
+	pal.rope = player.global_position + Vector3.UP
+	net.rope.on_event(5, ["pull", me, "catch", 16.0, 5.0, 6.0, 1.8, 3.0])
+	net.set_paused(true)
+	var held_at: Vector3 = player.global_position
+	var roped: bool = net.rope.pulls_you()
+	await _rope_feed(net, pal, 10)
+	var held_still: bool = roped and player.global_position.distance_to(held_at) < 0.01 and player.process_mode == Node.PROCESS_MODE_DISABLED
+	net.set_paused(false)
+	net.rope._clear()
+	_check("friend rope: paused online with a friend's rope on you, you stay held (no drag on a parked body)", held_still, [roped, player.global_position - held_at, player.process_mode])
 	# No rope in their updates for a while (lost, or they left it): it lets go by itself.
 	await _rope_feed(net, pal, 30)
 	pal.rope = null

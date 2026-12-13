@@ -63,7 +63,9 @@ func _ready() -> void:
 	cs.position = Vector3(0, height * 0.5, 0)
 	add_child(cs)
 	body_entered.connect(_on_enter)
-	body_exited.connect(func(b: Node3D) -> void: _inside.erase(b))
+	body_exited.connect(func(b: Node3D) -> void:
+		if b is CharacterBody3D:   # (only those can be in the list: a friend's body, a StaticBody, leaving threw an error each time)
+			_inside.erase(b))
 	_build_visual()
 
 

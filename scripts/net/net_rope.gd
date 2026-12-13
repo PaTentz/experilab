@@ -158,7 +158,7 @@ func tick() -> void:
 			or r.global_position.distance_to(p.global_position) <= _arrive * 0.8:
 		_clear()
 		return
-	if p.process_mode == Node.PROCESS_MODE_DISABLED or p.crawling:   # down: dragged along the ground
+	if p.crawling and p.process_mode != Node.PROCESS_MODE_DISABLED:   # down: dragged along the ground (a parked body - paused online, or out - is out of the physics world: no drag, it would only error)
 		var to := r.global_position - p.global_position
 		to.y = 0.0
 		p.velocity = Vector3(to.normalized().x * _drag_speed, -4.0, to.normalized().z * _drag_speed) if to.length() > 0.01 else Vector3.ZERO

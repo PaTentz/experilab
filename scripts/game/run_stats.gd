@@ -37,8 +37,8 @@ func bind(player: Player, boss: Node) -> void:
 			if _on:
 				shots += 1
 				_shot_landed = false)
-		gun.hit_confirmed.connect(func(r: HitResult) -> void:
-			if not _on:
+		player.arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:   # (a gun's bullets, flying shots and their blasts alike)
+			if not _on or d == null or r == null or d.kind != WeaponDef.Kind.GUN:
 				return
 			hits += 1
 			if not _shot_landed:
