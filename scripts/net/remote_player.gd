@@ -433,8 +433,9 @@ func place(f: Array) -> void:
 	reload_k = float(f[11]) if f.size() >= 12 else -1.0
 	if using_item != &"" and was_using == &"":
 		drinks_seen += 1
-	if int(f[7]) != weapon:
-		weapon = int(f[7])
+	var w := -1 if int(f[7]) == Net.NO_WEAPON else int(f[7])   # (their hands empty: nothing shows)
+	if w != weapon:
+		weapon = w
 		for i in _weapons.size():
 			if _weapons[i] != null:
 				_weapons[i].visible = i == weapon

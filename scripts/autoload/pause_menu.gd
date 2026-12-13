@@ -406,7 +406,11 @@ func _cycle_item(kind: StringName) -> void:
 
 ## The first button of whichever part shows (a controller's focus).
 func _loadout_focus() -> Control:
-	return _carry_buttons[0] if _carry_part.visible else _slot_buttons[0]
+	if _carry_part.visible and _carry_buttons[0].visible:
+		return _carry_buttons[0]
+	if _items_part.visible:
+		return _throw_button
+	return _slot_buttons[0]
 
 
 ## Put the next weapon you carry (after the one there now; then empty) into slot `i` of the
@@ -440,7 +444,11 @@ func _refresh_loadout() -> void:
 	var why := lo.why_not() if lo != null else ""
 	_why.text = why
 	_why.visible = why != "" and _carry_part.visible
-	if lo != null and lo.at_rack and why == "":
+	if lo != null and not carrying and why == "":   # (nothing to pick: say so, and where to change that)
+		_why.text = "you carry every weapon  ·  Lab > Carrying > carry: a loadout, to pick your own"
+		_why.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+		_why.visible = true
+	elif lo != null and lo.at_rack and why == "":
 		_why.text = "at a loadout rack"
 		_why.add_theme_color_override("font_color", Color(UiStyle.GOLD, 0.9))
 		_why.visible = true

@@ -618,9 +618,13 @@ static func unpack_state(bytes: PackedByteArray) -> Array:
 		rope = Vector3(input.get_float(), input.get_float(), input.get_float())
 		if not (rope as Vector3).is_finite():
 			return []
-	if not pos.is_finite() or not is_finite(pitch) or weapon >= Weapons.count() or item > Items.KINDS.size():
+	if not pos.is_finite() or not is_finite(pitch) or (weapon >= Weapons.count() and weapon != NO_WEAPON) or item > Items.KINDS.size():
 		return []
 	return [sent, pos, yaw, pitch, mode, flags, flags2, weapon, rope, item, health, reload]
+
+
+## The weapon number sent while your hands are empty (a loadout with nothing in it).
+const NO_WEAPON := 255
 
 
 ## Your player's update, as sent (where you are, how you move, what you hold and use).
@@ -628,7 +632,7 @@ static func state_of(p: Player, mode: int) -> PackedByteArray:
 	var fl := player_flags(p)
 	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
 	return pack_state(mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
-		p.gun.weapon if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
+		(NO_WEAPON if p.gun.bare() else p.gun.weapon) if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
 		p.gun.reload_progress if p.gun != null and p.gun.reloading else -1.0)
 
 

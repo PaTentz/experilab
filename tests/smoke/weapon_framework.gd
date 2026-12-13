@@ -846,10 +846,22 @@ func _carrying_checks(player) -> void:
 	await _frames(3)
 	var bare_ok: bool = gun.bare() and player.held_handler() == null and gun.process_mode == Node.PROCESS_MODE_DISABLED \
 		and not gun.view.visible and player.melee.process_mode != Node.PROCESS_MODE_DISABLED
+	# Friends see your hands empty (the update sends "nothing"; their copy of you shows no weapon);
+	# a punch borrows no weapon's effects (there's none in your hands).
+	var NetS = root.get_node("Net")
+	var sent: Array = NetS.unpack_state(NetS.state_of(player, 0))
+	var r = load("res://scripts/net/remote_player.gd").new()
+	r.setup("Pal", 5)
+	current_scene.add_child(r)
+	r.place(sent)
+	var friends_see: bool = not sent.is_empty() and int(sent[7]) == NetS.NO_WEAPON and r.weapon == -1 and r._held() == null
+	r.queue_free()
+	var no_borrow: bool = gun.def() == null and _combat()._held_def() == null
+	bare_ok = bare_ok and friends_see and no_borrow
 	lo.set_slot(0, &"shotgun")
 	await _frames(5)
 	var back_ok: bool = not gun.bare() and gun.coming() == shotgun and gun.process_mode != Node.PROCESS_MODE_DISABLED and player.held_handler() == gun
-	_check("carrying nothing: no gun or blade in your hands (the punch stays); put one in a slot and it's yours again",
+	_check("carrying nothing: no gun or blade in your hands (the punch stays, borrowing no weapon's effects; friends online see your hands empty); put one in a slot and it's yours again",
 		bare_ok and back_ok, [bare_ok, back_ok])
 
 	# 5. Items set in your loadout: only the one you picked of each kind (none = none).
@@ -887,6 +899,13 @@ func _carrying_checks(player) -> void:
 	await process_frame
 	var pause = root.get_node("Pause")
 	var rack_yes: bool = pause.is_open and lo.at_rack and lo.can_change() and pause._carry_part.visible and pause._carry_buttons[0].visible and not pause._carry_buttons[0].disabled
+	lo.carry = 0   # (carrying everything, items set: the page says so and the items get the focus)
+	lo.items = 1
+	pause._refresh_loadout()
+	var all_page: bool = pause._why.visible and pause._why.text.contains("every weapon") and pause._loadout_focus() == pause._throw_button
+	lo.items = 0
+	lo.carry = 1
+	rack_yes = rack_yes and all_page
 	pause.set_open(false)
 	var rack_ends: bool = not lo.at_rack and not lo.can_change()
 	var fa = load("res://scripts/kit/fight_arena.gd").new()

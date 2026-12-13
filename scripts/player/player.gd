@@ -666,8 +666,6 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 
 ## Who works what's in your hands right now (null: nothing in your hands has a handler).
 func held_handler() -> WeaponHandler:
-	if gun != null and loadout != null and loadout.carry == Loadout.Carry.LOADOUT and gun.bare():   # (carrying nothing)
-		return null
 	return handler_of(gun.def()) if gun != null else null
 
 

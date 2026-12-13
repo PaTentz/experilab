@@ -269,9 +269,9 @@ func stats_of(w: int) -> WeaponStats:
 	return _stats[w] if w >= 0 and w < _stats.size() else null
 
 
-## The weapon in your hands.
+## The weapon in your hands (null while you carry nothing: an empty loadout).
 func def() -> WeaponDef:
-	return Weapons.def(weapon)
+	return null if player != null and player.loadout != null and player.loadout.carry == Loadout.Carry.LOADOUT and bare() else Weapons.def(weapon)
 
 
 ## A weapon was turned off: holding it, you go back to the first one you still carry.
