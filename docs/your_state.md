@@ -77,6 +77,10 @@ read them without a loop; and of StateCheck's three flag lists; a test checks th
 `test(state)` says yes or no. `describe()` says it in plain words ("while sliding or
 wall-running, not while dashing, going at least 12 m/s"). An empty one is "always".
 
+`test()` also takes a **frozen copy**: `player.state.frozen()` is all of you at one moment
+(flags, numbers, moments, conditions) that never changes. A projectile keeps one from when you
+fired it, so its effects read you back then, not when it lands.
+
 ## Your hits carry it
 
 `HitInfo.moves` holds the flags from the moment the hit left you; `Combat.hit_info` fills it.

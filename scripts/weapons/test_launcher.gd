@@ -20,7 +20,7 @@ const SHOTS: Array[String] = [
 ## Its own weapon file: what its hits are and who gets the credit.
 const DEF := preload("res://resources/weapons/test_launcher_def.tres")
 
-## On: right mouse fires the test shot instead of aiming or guarding. Off: right mouse is your weapon's again.
+## On: right mouse fires the test shot instead of aiming or guarding. Off: right mouse is your weapon's again. Every start has it off (it isn't saved).
 @export var on := false
 ## Which projectile file it fires (the same files enemies fire, now yours).
 @export_enum("bolt", "bouncer", "burst", "curver", "drop", "fire bolt", "fire flask", "frost orb", "heavy", "oil glob", "orb", "pellet", "rock", "rocket orb", "shock orb", "stop and go", "water orb", "weaver", "wisp") var shot := 0
@@ -93,3 +93,9 @@ func _target_near(eye: Vector3, look: Vector3) -> Node3D:
 			best_dot = d
 			best = e as Node3D
 	return best
+
+
+## (Lab) knobs kept for this session only: every start has the launcher off, so right mouse is
+## always your weapon's when the game opens.
+func lab_not_saved() -> PackedStringArray:
+	return PackedStringArray(["on"])

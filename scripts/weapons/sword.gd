@@ -289,6 +289,22 @@ func carries(d: WeaponDef, _slot: int) -> bool:
 	return works(d) and enabled
 
 
+## The HUD's weapon part (WeaponHandler.readout): the damage your speed gives right now
+## ("x1.4", in the blade's heat colour once it's past running) and, with momentum on, a bar
+## from standing still to top speed with ticks at running and dash speed. Shown while it's
+## above the standing-still damage.
+func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
+	var pw := power()
+	var col := Color.WHITE.lerp(hot_color, heat()).lerp(top_color, top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
+	var r := {show = pw > still_mult + 0.05, big = "x%.1f" % pw, big_color = col}
+	if momentum:
+		var top_m := maxf(top_mult, max_mult)
+		r.bar = clampf(inverse_lerp(still_mult, top_m, pw), 0.0, 1.0)
+		r.bar_color = Color(col, 0.9)
+		r.ticks = [clampf(inverse_lerp(still_mult, top_m, 1.0), 0.0, 1.0), clampf(inverse_lerp(still_mult, top_m, max_mult), 0.0, 1.0)]
+	return r
+
+
 func _can_act() -> bool:
 	return in_hand() and not player.gun.swapping and not player.is_using_item() and player.health > 0.0 \
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED

@@ -182,6 +182,37 @@ func lab_target(d: WeaponDef) -> Object:
 	return stats_of(Weapons.LIST.find(d))
 
 
+## The HUD's weapon part (WeaponHandler.readout): the ammo, big, and the magazine; while
+## reloading, the active-reload bar (its gold zone, where you are) in place of the name; the
+## word "perfect" after a perfect reload. No magazine: only the name.
+func readout(_d: WeaponDef, hud: Node) -> Dictionary:
+	if not stats.magazine_enabled:
+		return {}
+	var flash: float = float(hud.get("_perfect")) if hud != null else 0.0
+	var on_bar: bool = hud == null or int(hud.get("reload_style")) != 1
+	var low := ammo <= stats.magazine_size / 5
+	var r := {
+		show = ammo < stats.magazine_size or reloading or flash > 0.0,
+		counts = true,
+		big = "%d" % ammo,
+		big_color = UiStyle.REWARD if perfect_buff > 0.0 else (UiStyle.DANGER if low else UiStyle.INFO),
+		sub = " / %d" % stats.magazine_size,
+	}
+	if reloading and on_bar:
+		r.bar = -1.0
+		if stats.active_reload_enabled and not reload_jammed:
+			r.zone = Vector2(stats.perfect_start, stats.perfect_width)
+			r.zone_color = Color(UiStyle.REWARD, 0.9 if not reload_tried else 0.3)
+		r.marker = clampf(reload_progress, 0.0, 1.0)
+		r.marker_color = UiStyle.DANGER if reload_jammed else UiStyle.INFO
+		r.label = "jammed" if reload_jammed else "reload: R in the gold"
+		r.label_color = UiStyle.DANGER if reload_jammed else UiStyle.HUD_DIM
+	elif flash > 0.0:
+		r.note = "perfect"
+		r.note_color = Color(UiStyle.REWARD, flash)
+	return r
+
+
 func stats_of(w: int) -> WeaponStats:
 	return _stats[w] if w >= 0 and w < _stats.size() else null
 

@@ -917,23 +917,16 @@ func _draw_panel(outline: Color) -> void:
 	var font := get_theme_default_font()
 	var x0 := 16.0
 	var bottom := size.y - 16.0
-	var gun := player.gun
-	var blade: bool = player.sword != null and player.sword.in_hand()
-	# The weapon part: shown while it isn't full / idle.
-	var wa := 1.0
-	if blade:
-		var sw: Sword = player.sword
-		wa = maxf(shown("weapon"), 1.0 if sw.power() > sw.still_mult + 0.05 else 0.0)
-	elif gun.stats.magazine_enabled:
-		var full: bool = gun.ammo >= gun.stats.magazine_size and not gun.reloading and _perfect <= 0.0
-		wa = 1.0 if not full else maxf(shown("weapon"), shown("ammo"))
-	else:
-		wa = shown("weapon")
+	# The weapon part: what the handler in your hands says (WeaponHandler.readout), on screen
+	# while it asks (a magazine not full, the sword past standing still), else after a switch.
+	var held := player.held_handler()
+	var ro: Dictionary = held.readout(player.gun.def(), self) if held != null else {}
+	var wa := 1.0 if ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if ro.get("counts", false) else 0.0)
 	var top := bottom - (86.0 if wa > 0.0 else 52.0)
 	UiStyle.hud_panel(self, Rect2(x0, top, PANEL_W, bottom - top))
 	_draw_conditions(font, x0, top - 6.0)
 	if wa > 0.0:
-		_draw_weapon_part(font, Vector2(x0 + 12.0, bottom - 50.0), wa)
+		_draw_weapon_part(font, Vector2(x0 + 12.0, bottom - 50.0), wa, ro)
 	# Health.
 	var bar := Rect2(Vector2(x0 + 12.0, bottom - 38.0), Vector2(PANEL_W - 80.0, 10.0))
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
@@ -1002,56 +995,51 @@ func _draw_panel(outline: Color) -> void:
 		_draw_loadout(font, Vector2(x0 + 4.0, top - 10.0), la)
 
 
-## The top of the panel: the weapon's name, then its ammo (big) and the magazine, with the
-## reload bar under them while reloading; the sword: its speed damage ("x1.4") and momentum.
-func _draw_weapon_part(font: Font, at: Vector2, a: float) -> void:
+## The top of the panel: the weapon's name, then what its handler reports (WeaponHandler.readout):
+## a big number on the right (a gun's ammo and magazine, the sword's speed damage "x1.4"), a
+## thin bar under them (the reload with its gold zone, the sword's momentum with its ticks), a
+## line in place of the name (reloading) or a word after it ("perfect"). The same for any weapon.
+func _draw_weapon_part(font: Font, at: Vector2, a: float, ro: Dictionary) -> void:
 	var gun := player.gun
 	var right := at.x + PANEL_W - 24.0
 	var title := Weapons.title_of(gun._swap_to if gun.swapping else gun.weapon)
-	var busy: bool = gun.reloading and reload_style != 1 and not (player.sword != null and player.sword.in_hand())
-	if not busy:   # (while reloading, the reload line takes the name's place)
+	if ro.has("label"):   # (it takes the name's place)
+		var lc: Color = ro.get("label_color", UiStyle.HUD_DIM)
+		UiStyle.hud_text(self, at, String(ro.label), UiStyle.HUD_SMALL, Color(lc, lc.a * a), font)
+	else:
 		UiStyle.hud_text(self, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
-	var bar := Rect2(Vector2(at.x, at.y + 5.0), Vector2(PANEL_W - 24.0, 4.0))
-	if player.sword != null and player.sword.in_hand():
-		var sw: Sword = player.sword
-		var pw := sw.power()
-		var col := Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
-		var t := "x%.1f" % pw
-		UiStyle.hud_text(self, Vector2(right - UiStyle.hud_text_w(t, UiStyle.HUD_BIG, font), at.y + 2.0), t, UiStyle.HUD_BIG, Color(col, a), font)
-		if sw.momentum:
-			var top_m := maxf(sw.top_mult, sw.max_mult)
-			var f := clampf(inverse_lerp(sw.still_mult, top_m, pw), 0.0, 1.0)
-			draw_rect(bar, Color(1, 1, 1, 0.1 * a))
-			draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(col, 0.9 * a))
-			for m: float in [1.0, sw.max_mult]:   # ticks: running, dash speed
-				var x := bar.position.x + bar.size.x * clampf(inverse_lerp(sw.still_mult, top_m, m), 0.0, 1.0)
-				draw_line(Vector2(x, bar.position.y - 2.0), Vector2(x, bar.end.y + 2.0), Color(1, 1, 1, 0.6 * a), 2.0)
-		return
-	if not gun.stats.magazine_enabled:
-		return
-	var buffed := gun.perfect_buff > 0.0
-	var low: bool = gun.ammo <= gun.stats.magazine_size / 5
-	var ammo_col := UiStyle.REWARD if buffed else (UiStyle.DANGER if low else UiStyle.INFO)
-	var n := "%d" % gun.ammo
-	var sub := " / %d" % gun.stats.magazine_size
-	var ws := UiStyle.hud_text_w(sub, UiStyle.HUD_SMALL, font)
-	var wn := UiStyle.hud_text_w(n, UiStyle.HUD_BIG, font)
-	UiStyle.hud_text(self, Vector2(right - ws - wn, at.y + 2.0), n, UiStyle.HUD_BIG, Color(ammo_col, a), font)
-	UiStyle.hud_text(self, Vector2(right - ws, at.y + 2.0), sub, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
-	if gun.reloading and reload_style != 1:
-		draw_rect(bar, Color(1, 1, 1, 0.1))
-		if gun.stats.active_reload_enabled and not gun.reload_jammed:
-			var zone := Rect2(bar.position + Vector2(bar.size.x * gun.stats.perfect_start, 0.0), Vector2(bar.size.x * gun.stats.perfect_width, bar.size.y))
-			draw_rect(zone, Color(UiStyle.REWARD, 0.9 if not gun.reload_tried else 0.3))
-		var fill_col := UiStyle.DANGER if gun.reload_jammed else UiStyle.INFO
-		var mx := bar.position.x + bar.size.x * clampf(gun.reload_progress, 0.0, 1.0)
-		draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), UiStyle.HUD_OUTLINE, 4.0)
-		draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), fill_col, 2.0)
-		var label := "jammed" if gun.reload_jammed else "reload: R in the gold"
-		UiStyle.hud_text(self, at, label, UiStyle.HUD_SMALL, fill_col if gun.reload_jammed else UiStyle.HUD_DIM, font)
-	elif _perfect > 0.0:
+	if ro.has("big"):
+		var n := String(ro.big)
+		var sub := String(ro.get("sub", ""))
+		var ws := UiStyle.hud_text_w(sub, UiStyle.HUD_SMALL, font) if sub != "" else 0.0
+		var wn := UiStyle.hud_text_w(n, UiStyle.HUD_BIG, font)
+		var bc: Color = ro.get("big_color", UiStyle.INFO)
+		UiStyle.hud_text(self, Vector2(right - ws - wn, at.y + 2.0), n, UiStyle.HUD_BIG, Color(bc, bc.a * a), font)
+		if sub != "":
+			UiStyle.hud_text(self, Vector2(right - ws, at.y + 2.0), sub, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
+	if ro.has("bar"):
+		var bar := Rect2(Vector2(at.x, at.y + 5.0), Vector2(PANEL_W - 24.0, 4.0))
+		draw_rect(bar, Color(1, 1, 1, 0.1 * a))
+		if ro.has("zone"):
+			var z: Vector2 = ro.zone
+			var zc: Color = ro.get("zone_color", UiStyle.REWARD)
+			draw_rect(Rect2(bar.position + Vector2(bar.size.x * z.x, 0.0), Vector2(bar.size.x * z.y, bar.size.y)), Color(zc, zc.a * a))
+		var f := float(ro.bar)
+		if f > 0.0:
+			var fc: Color = ro.get("bar_color", UiStyle.INFO)
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(fc, fc.a * a))
+		for t: float in ro.get("ticks", []):
+			var x := bar.position.x + bar.size.x * t
+			draw_line(Vector2(x, bar.position.y - 2.0), Vector2(x, bar.end.y + 2.0), Color(1, 1, 1, 0.6 * a), 2.0)
+		if ro.has("marker"):
+			var mx := bar.position.x + bar.size.x * float(ro.marker)
+			var mc: Color = ro.get("marker_color", UiStyle.INFO)
+			draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), Color(UiStyle.HUD_OUTLINE, UiStyle.HUD_OUTLINE.a * a), 4.0)
+			draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), Color(mc, mc.a * a), 2.0)
+	if ro.has("note") and not ro.has("label"):
 		var tw := UiStyle.hud_text_w(title, UiStyle.HUD_SMALL, font)
-		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), "perfect", UiStyle.HUD_SMALL, Color(UiStyle.REWARD, _perfect), font)
+		var nc: Color = ro.get("note_color", UiStyle.REWARD)
+		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), String(ro.note), UiStyle.HUD_SMALL, Color(nc, nc.a * a), font)
 
 
 ## "1 sword   2 assault rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys:

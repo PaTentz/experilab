@@ -65,9 +65,10 @@ const MOMENTS := {
 @export var has_condition: ConditionDef
 
 
-## Does it apply now? (null state: only an empty check does.) `flags`: what you were doing when
-## a thrown or flying thing left you (HitInfo.moves); -1 = now. Numbers and moments are always now.
-func test(s: Variant, flags := -1) -> bool:   # (s: a PlayerState; untyped so weapon files don't load the player)
+## Does it apply? `s`: your PlayerState (now), or a PlayerState.Frozen copy (what you were doing
+## when a thrown or flying thing left you: everything is read from back then). Null: only an
+## empty check applies. `flags`: only the flags from back then (HitInfo.moves); -1 = from `s`.
+func test(s: Variant, flags := -1) -> bool:   # (s: untyped so weapon files don't load the player)
 	if s == null:
 		return is_empty()
 	var f: int = s.flags if flags < 0 else flags
@@ -91,11 +92,8 @@ func test(s: Variant, flags := -1) -> bool:   # (s: a PlayerState; untyped so we
 		return false
 	if first_hits > 0 and s.hits_since_switch >= first_hits:
 		return false
-	if has_condition != null:
-		var p: Node = s.player
-		var c: Node = p.get("conditions") if p != null else null   # (untyped: Conditions loads the player)
-		if c == null or not c.call("has", has_condition):
-			return false
+	if has_condition != null and not s.has_condition(has_condition):
+		return false
 	return true
 
 

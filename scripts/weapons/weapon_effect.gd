@@ -19,7 +19,9 @@ const ON_PARRIES := 16
 ## When it applies, about you (in the air, sliding, just after a perfect dodge...). Empty: always.
 ## For a thrown or flying thing: what you were doing when it left you.
 @export var when: StateCheck
-## Which of the weapon's hits it's about. None ticked: all of them.
+## Which hits it's about. None ticked: the weapon's own hits (a gun's shots, the sword's cuts).
+## Punches, hook punches, slams and parried shots while it's in your hands count only when
+## ticked (they keep their own tags and credit; only this effect is added).
 @export_flags("Shots", "Cuts and punches", "Hook punches", "Slams", "Parried shots") var on := 0
 
 @export_group("What it does")
@@ -36,9 +38,13 @@ const ON_PARRIES := 16
 
 
 ## Does it apply to a hit of `kind` (&"hit", &"punch", &"hook", &"slam", &"parry"), with you
-## in state `s`, `moves` being what you were doing when the hit left you (-1: now)?
-func applies(s: Variant, kind: StringName, moves := -1) -> bool:   # (s: your PlayerState)
-	if on != 0 and on & kind_bit(kind) == 0:
+## in state `s`, `moves` being what you were doing when the hit left you (-1: now)? `own`: the
+## weapon's own hit (false: a punch, slam or parried shot while it's in your hands).
+func applies(s: Variant, kind: StringName, moves := -1, own := true) -> bool:   # (s: your PlayerState)
+	if on == 0:
+		if not own:
+			return false
+	elif on & kind_bit(kind) == 0:
 		return false
 	if when == null or when.is_empty():
 		return true

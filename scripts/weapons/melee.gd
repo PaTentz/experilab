@@ -121,7 +121,7 @@ func _sweep() -> void:
 				hook.consume_hook_punch()
 			# Bosses that care (the Duelist) can tell a punch from a bullet.
 			Combat.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
-			var result := Combat.strike(t, &"hook" if hooked else &"punch", dmg, Combat.center(t))
+			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t))   # (the weapon in your hands adds its punch effects)
 			Combat.source = &""
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (a regular enemy reels: Critter.stagger)
 				t.call("stagger", hook.hook_stagger, player.global_position)

@@ -155,9 +155,11 @@ static var hit_tags := PackedStringArray()   ## what the weapon hitting right no
 static var posture_mult := 1.0   ## how hard the weapon hitting right now pushes posture (WeaponDef.posture_mult), 1 between hits
 static var builds := {}   ## conditions the thing hitting right now builds up (ConditionDef -> amount; docs/conditions.md), empty between hits
 static var moves := -1   ## your state when what's hitting right now left you (a grenade: when thrown; PlayerState flags), -1 = read it now
+static var back_then: RefCounted   ## your whole state when what's hitting right now left you (PlayerState.Frozen: a projectile, a grenade), null = read it now
 static var weapon: WeaponDef   ## the weapon hitting right now (arm(): credit, its effects), null between hits
 static var effect_crit := false   ## a weapon effect makes the hit landing right now a critical
 static var _in_effects := false   ## (inside a strike its effects already changed)
+static var _bare := false   ## (strike_bare: a punch, slam or parried shot, lent the held weapon's effects)
 
 
 ## Around a weapon's hits: say what it is (its tags and posture push), for the shared language.
@@ -228,8 +230,10 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 ## a hit). Online, a copy of something another game runs shows the hit and sends it
 ## there (NetLook.hit_copy): new weapons and new enemies get that by calling this.
 static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1) -> HitResult:
-	if not _in_effects and weapon != null and not weapon.effects.is_empty():
-		return _strike_with_effects(t, kind, amount, at, extra)
+	if not _in_effects:
+		var fx := weapon if weapon != null else (_held_def() if _bare else null)
+		if fx != null and not fx.effects.is_empty():
+			return _strike_with_effects(fx, weapon != null, t, kind, amount, at, extra)
 	if t is Node and (t as Node).has_meta(&"net_copy"):
 		return NetLook.hit_copy(t as Node, kind, amount, at, extra)
 	if kind == &"slam":   # a hit that knows it's a slam (ARGOSY's vents ask)
@@ -257,10 +261,10 @@ static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extr
 ## A hit of a weapon with effects (WeaponDef.effects): each one that applies now (its "when",
 ## about you; a thrown or flying thing: what you did when it left you) changes the hit, then it
 ## lands like any other. Every target gets the damage; enemies on the fight kit get the rest too.
-static func _strike_with_effects(t: Object, kind: StringName, amount: float, at: Vector3, extra: int) -> HitResult:
+static func _strike_with_effects(fx: WeaponDef, own: bool, t: Object, kind: StringName, amount: float, at: Vector3, extra: int) -> HitResult:
 	var tree := Engine.get_main_loop() as SceneTree
 	var p := tree.get_first_node_in_group("player") as Player if tree != null else null
-	var st: PlayerState = p.state if p != null else null
+	var st: Variant = back_then if back_then != null else (p.state if p != null else null)   # (a projectile: you when it left you)
 	var mult := 1.0
 	var keep_tags := hit_tags
 	var keep_posture := posture_mult
@@ -269,9 +273,11 @@ static func _strike_with_effects(t: Object, kind: StringName, amount: float, at:
 	var more := builds.duplicate()
 	var crit := false
 	var pm := 1.0
-	for e: WeaponEffect in weapon.effects:
-		if e == null or not e.applies(st, striking_kind(kind), moves):
+	for e: WeaponEffect in fx.effects:
+		if e == null or not e.applies(st, striking_kind(kind), moves, own):
 			continue
+		if p != null:
+			p.effect_applied.emit(e)   # (recordings count it)
 		mult *= e.damage_mult
 		pm *= e.posture_mult
 		crit = crit or e.crit
@@ -297,3 +303,21 @@ static func _strike_with_effects(t: Object, kind: StringName, amount: float, at:
 ## The kind an effect sees: a slam landing counts as a slam, whatever carries it.
 static func striking_kind(kind: StringName) -> StringName:
 	return &"slam" if slamming else kind
+
+
+## A hit that isn't a weapon's own: a punch, a hook punch, a slam landing, a parried shot. It
+## keeps its own tags and credit, and the weapon in your hands adds the effects that tick its
+## kind (WeaponEffect.on). Otherwise the same as strike().
+static func strike_bare(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1) -> HitResult:
+	var was := _bare
+	_bare = true
+	var r := strike(t, kind, amount, at, extra)
+	_bare = was
+	return r
+
+
+## The weapon in your hands (for strike_bare), null if there's no player.
+static func _held_def() -> WeaponDef:
+	var tree := Engine.get_main_loop() as SceneTree
+	var p := tree.get_first_node_in_group("player") as Player if tree != null else null
+	return p.gun.def() if p != null and p.gun != null else null

@@ -41,3 +41,20 @@ func current_spread(_i := -1) -> float:
 ## What `d`'s Lab section edits (a gun: its WeaponStats; the sword: the Sword itself).
 func lab_target(_d: WeaponDef) -> Object:
 	return self
+
+
+## What the HUD's weapon part shows for `d` while it's in your hands (bottom left, over your
+## health). The HUD draws it the same way for every handler; any key can be left out:
+##   show (bool)     on screen right now (else it fades in only when you switch)
+##   counts (bool)   it also comes up for a moment when its count changes (ammo)
+##   big / big_color the big number on the right ("24", "x1.4")
+##   sub             small dim text after it (" / 30")
+##   label / label_color   a line in place of the weapon's name ("reload: R in the gold")
+##   note / note_color     a word after the name ("perfect")
+##   bar (0..1)      a thin bar under it, filled this far (-1: no fill, only the track)
+##   bar_color, ticks (Array of 0..1 marks), zone (Vector2 start, width) + zone_color,
+##   marker (0..1, a line across) + marker_color
+## `hud` is the HUD, for its own settings and flashes (its reload_style, its "perfect" flash).
+## Empty: only the weapon's name.
+func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
+	return {}

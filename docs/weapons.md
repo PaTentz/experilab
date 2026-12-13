@@ -51,6 +51,10 @@ the swap and each slot's ammo) and the **Sword** (its own code). Both extend `We
 - `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?
 - `in_hand()`: is what's in your hands one of its weapons?
 - `current_spread()`: the crosshair's size right now. `lab_target(def)`: what the Lab tunes.
+- `readout(def, hud)`: what the HUD's weapon part shows (bottom left): a big number (ammo,
+  the sword's "x1.4"), small text after it, a thin bar with ticks, a zone and a marker, a line
+  in place of the name ("reload: R in the gold"), a word after it ("perfect"). The HUD draws it
+  the same way for every handler, so a new family gets its readout by filling this in.
 - signals `weapon_used(def)` (a shot, a swing) and `weapon_landed(def, result)` (a hit):
   recordings count every weapon from these, by its id (`used_`, `landed_`, `dmg_`, `kills_`).
 
@@ -93,7 +97,13 @@ While the Lab's test launcher is on, it takes right mouse.
   says itself in plain words (`describe()`: "x2 damage, counts as fire - while in the air").
   Applied where all your hits go (Combat.strike), so damage counts on every target; tags,
   conditions and criticals on kit enemies. For a projectile, "when" is what you were doing
-  when it left you. The base four have none yet (their jobs are phase 5).
+  when it left you: all of you back then (flags, speed, health, moments, conditions; a frozen
+  copy, PlayerState.frozen()). The base four have none yet (their jobs are phase 5).
+- **Which hits:** none ticked = the weapon's own hits (a gun's shots, the sword's cuts). A
+  punch, hook punch, slam or parried shot while it's in your hands keeps its own tags and
+  credit; the weapon adds only the effects that tick that kind ("slams": x3 on slams).
+- **Seen:** the codex lists each weapon's effects in their plain words; recordings count each
+  effect that changed a hit (`effect_<title>`).
 
 ## Your projectiles
 
@@ -113,5 +123,6 @@ A shot file (resources/kit/shots/, the same files enemies fire) fired by you
 
 Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
 (pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
-home on what you aim at). It's for trying projectile ideas before they're weapons; it isn't
+home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
+is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't
 a weapon you carry (`test_launcher_def.tres`, not in Weapons.LIST).

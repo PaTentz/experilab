@@ -166,6 +166,50 @@ func within(what: StringName, seconds: float) -> bool:
 	return since(what) <= seconds
 
 
+## The condition `def` is on you now (StateCheck asks; a Frozen copy answers for back then).
+func has_condition(def: ConditionDef) -> bool:
+	return player != null and player.conditions != null and player.conditions.has(def)
+
+
+## A copy of it right now that never changes, for something that leaves you and hits later (a
+## projectile, a thrown explosive): its effects then read what you were doing when it left you
+## (flags, numbers, moments, conditions), not when it lands. StateCheck reads either the same way.
+func frozen() -> Frozen:
+	var z := Frozen.new()
+	z.flags = flags
+	z.speed = speed
+	z.fall_speed = fall_speed
+	z.air_time = air_time
+	z.health = health
+	z.hits_since_switch = hits_since_switch
+	for m: StringName in _moments:
+		z.times[m] = since(m)
+	if player != null and player.conditions != null:
+		z.conditions = player.conditions.active.keys()
+	return z
+
+
+## (PlayerState.frozen(): your state at one moment, answering like PlayerState does.)
+class Frozen extends RefCounted:
+	var flags := 0
+	var speed := 0.0
+	var fall_speed := 0.0
+	var air_time := 0.0
+	var health := 1.0
+	var hits_since_switch := 0
+	var times := {}        ## moment -> seconds since it, back then
+	var conditions := []   ## the ConditionDefs on you back then
+
+	func since(what: StringName) -> float:
+		return float(times.get(what, NEVER))
+
+	func within(what: StringName, seconds: float) -> bool:
+		return since(what) <= seconds
+
+	func has_condition(def: ConditionDef) -> bool:
+		return def != null and conditions.has(def)
+
+
 ## The flags in `bits`, in plain words.
 static func names(bits: int) -> PackedStringArray:
 	return StateCheck.names(bits)

@@ -91,7 +91,7 @@ func landed(fall_speed: float) -> void:
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
 		if d <= slam_radius and Combat.can_hurt(t) and Combat.reaches(at + Vector3.UP * 0.3, t):   # (not through a wall)
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
-			var result := Combat.strike(t, &"slam", dmg, Combat.closest_point(t, at))
+			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at))   # (the weapon in your hands adds its slam effects)
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 	if Input.is_action_pressed("slide"):

@@ -720,6 +720,9 @@ func set_value(section: String, prop: String, value: Variant) -> void:
 		push_warning("Lab: unknown setting %s/%s" % [section, prop])
 		return
 	_apply(section, prop, value)
+	if _not_saved(section, prop):   # (a switch that's only for now: the next start has it as it was)
+		_refresh_row(section, prop)
+		return
 	var ov: Dictionary = _overrides.get(section, {})
 	if value == null or _same(value, default_value(section, prop)):
 		ov.erase(prop)
@@ -733,6 +736,16 @@ func set_value(section: String, prop: String, value: Variant) -> void:
 	_save_in = 0.3
 
 
+
+
+## A knob its object keeps for this session only (its lab_not_saved() lists it): changing it is
+## never written to active.json, so the game always starts with it as its script has it.
+func _not_saved(section: String, prop: String) -> bool:
+	var objs: Array = (_sections.get(section, {}) as Dictionary).get("objects", [])
+	for o: Object in objs:
+		if is_instance_valid(o) and o.has_method("lab_not_saved") and (o.call("lab_not_saved") as PackedStringArray).has(prop):
+			return true
+	return false
 
 ## Online in someone else's game: their numbers ({ "Section/knob": value }) win over yours
 ## until release_held(). Knobs that aren't yours (or don't exist here) are skipped.

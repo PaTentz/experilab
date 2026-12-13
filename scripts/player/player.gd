@@ -11,6 +11,7 @@ signal landed(fall_speed: float)
 signal slammed(fall_speed: float)
 ## Damage this player dealt without the gun (slam, punch, parried shots) - the HUD listens.
 signal hit_confirmed(result: HitResult)
+signal effect_applied(effect: WeaponEffect)   ## a weapon effect changed a hit of yours (Combat; recordings count it)
 signal hurt(amount: float)
 signal died
 signal respawned               ## back at the start after dying (or a friend got you up, online)

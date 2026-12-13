@@ -188,9 +188,14 @@ static func kit_boss(id: String, d: FighterDef) -> Dictionary:
 	return _boss(id, d.subtitle, d.about, d.hurt, attacks, d.phase_text)
 
 
-## A weapon's codex text (its WeaponDef), its number key and the codex colours filled in.
+## A weapon's codex text (its WeaponDef), its number key and the codex colours filled in; then
+## its effects (WeaponDef.effects), each in its own plain words ("x2 damage - while in the air").
 static func weapon_text(d: WeaponDef, slot: int) -> String:
-	return d.codex.format({"key": str(Weapons.key_of(slot)), "do": DO, "tell": TELL, "bad": BAD, "end": END})
+	var t := d.codex.format({"key": str(Weapons.key_of(slot)), "do": DO, "tell": TELL, "bad": BAD, "end": END})
+	for e: WeaponEffect in d.effects:
+		if e != null:
+			t += "\n  " + DO + (e.title.capitalize() + ": " if e.title != "" else "") + e.describe() + END
+	return t
 
 
 static func weapon_name(d: WeaponDef) -> String:

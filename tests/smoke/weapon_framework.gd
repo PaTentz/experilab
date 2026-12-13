@@ -300,6 +300,41 @@ func _framework_checks(player) -> void:
 	_check("your projectiles: what you were doing when you fired it counts (an 'x3 in the air' effect: fired in the air, landing after you're down = x3; fired on the ground = x1)",
 		was_air and ground_at_hit and absf(air_dmg - 24.0) < 0.01 and absf(ground_dmg - 8.0) < 0.01, [was_air, ground_at_hit, air_dmg, ground_dmg])
 
+	# 6b. The rest of you counts from then too: an effect "x3 while wet" on the launcher. Fired wet
+	# and dried before it lands = x3; fired dry and soaked before it lands = x1.
+	var wet = load(BOOK).find(&"wet")
+	var wet3 = load(WEFFECT).new()
+	wet3.when = load(SCHECK).new()
+	wet3.when.has_condition = wet
+	wet3.damage_mult = 3.0
+	tdef.effects.append(wet3)
+	var wet_shot := func(wet_at_fire: bool) -> float:
+		player.conditions.clear()
+		if wet_at_fire:
+			player.conditions.apply(wet)
+		_aim_at(player, base + Vector3(0, 1.0, 0))
+		await _frames(2)
+		marks.clear()
+		lau.fire()
+		await _frames(1)
+		if wet_at_fire:
+			player.conditions.clear()
+		else:
+			player.conditions.apply(wet)
+		for i in 40:
+			if not marks.is_empty():
+				break
+			await physics_frame
+		return marks[0].damage if not marks.is_empty() else -1.0
+	await _frames(25)
+	var wet_then: float = await wet_shot.call(true)
+	var dry_then: float = await wet_shot.call(false)
+	player.conditions.clear()
+	tdef.effects.clear()
+	_check("your projectiles: all of you when you fired it counts, conditions too (an 'x3 while wet' effect: fired wet, dry when it lands = x3; fired dry, wet when it lands = x1)",
+		absf(wet_then - 24.0) < 0.01 and absf(dry_then - 8.0) < 0.01, [wet_then, dry_then])
+
+
 	# 7. Enemies see it coming (the threat reader's SHOT) before it lands.
 	var reader = player.threat
 	var saw := false
@@ -374,6 +409,69 @@ func _framework_checks(player) -> void:
 	var credit_ok: bool = absf(credit_box.got - 8.0) < 0.01 and credit_box.credit == "test launcher"
 	_check("your projectiles: a split is yours too; the fire it leaves doesn't hurt you; a target that isn't on the kit is hit by the same ray and the credit is the weapon that fired it, not the one you hold",
 		split_ok and leave_ok and credit_ok, [split_ok, leave_ok, patch != null, credit_box.got, credit_box.credit])
+
+	# 9. Punches, slams and parried shots with a weapon in your hands: they keep their own tags and
+	# credit, and the weapon adds only the effects that tick their kind. On the rifle: "x3 on
+	# slams" and an unticked "x2" (its own shots only). A slam: x3; a punch: x1; a shot: x2.
+	_put(player, base + Vector3(0, 0.1, -10))
+	await _hold_weapon(player, rifle)
+	var rdef = W.def(rifle)
+	var slam3 = load(WEFFECT).new()
+	slam3.title = "slam boost"
+	slam3.on = 8   # (slams)
+	slam3.damage_mult = 3.0
+	var own2 = load(WEFFECT).new()
+	own2.damage_mult = 2.0
+	rdef.effects.append(slam3)
+	rdef.effects.append(own2)
+	tel._bind()
+	var fx0: float = float(tel._run_stats.get("effect_slam_boost", 0.0))
+	CB.strike_bare(kt, &"slam", 10.0, base)
+	var slam_info = kt.info
+	var slam_credit = CB.weapon
+	CB.strike_bare(kt, &"punch", 10.0, base)
+	var punch_info = kt.info
+	CB.arm(rdef)
+	CB.strike(kt, &"hit", 10.0, base)
+	CB.disarm()
+	var shot_info = kt.info
+	var codex_line: String = load("res://scripts/ui/codex_data.gd").weapon_text(rdef, rifle)
+	rdef.effects.erase(slam3)
+	rdef.effects.erase(own2)
+	var bare_ok: bool = slam_info != null and is_equal_approx(slam_info.amount, 30.0) and not slam_info.has("bullet") and slam_credit == null \
+		and punch_info != null and is_equal_approx(punch_info.amount, 10.0) and shot_info != null and is_equal_approx(shot_info.amount, 20.0) and shot_info.has("bullet")
+	var shown_ok: bool = codex_line.contains("Slam Boost: x3 damage (slams)") and codex_line.contains("x2 damage") \
+		and float(tel._run_stats.get("effect_slam_boost", 0.0)) == fx0 + 1.0
+	_check("weapons: a punch, slam or parried shot keeps its own tags and credit, and the weapon in your hands adds only the effects that tick its kind (slam x3: yes; its own-shots x2: not on a punch, yes on a shot); the codex lists them; recordings count each",
+		bare_ok and shown_ok, [bare_ok, shown_ok, slam_info.amount if slam_info != null else -1.0, punch_info.amount if punch_info != null else -1.0, codex_line.right(80)])
+
+	# 10. The HUD's weapon part comes from the handler in your hands: the rifle's ammo and, while
+	# reloading, the reload bar with its gold zone in place of the name; the sword's speed damage.
+	var lab = root.get_node("Lab")
+	var gro: Dictionary = gun.readout(rdef, hud)
+	gun.ammo = gun.stats.magazine_size
+	var full_ro: Dictionary = gun.readout(rdef, hud)
+	gun.ammo = 3
+	gun.start_reload()
+	await _frames(2)
+	var rel_ro: Dictionary = gun.readout(rdef, hud)
+	await _hold_weapon(player, sword)
+	var sro: Dictionary = sw.readout(W.def(sword), hud)
+	var held_is_sword: bool = player.held_handler() == sw
+	await _hold_weapon(player, rifle)
+	var ro_ok: bool = not full_ro.get("show", true) and full_ro.get("counts", false) and String(full_ro.get("big", "")) == str(gun.stats.magazine_size) \
+		and gro.has("sub") and (not gun.reloading or (rel_ro.get("show", false) and String(rel_ro.get("label", "")).begins_with("reload") and rel_ro.has("marker"))) \
+		and String(sro.get("big", "")).begins_with("x") and held_is_sword and (not sw.momentum or sro.has("ticks"))
+	var reload_seen: bool = rel_ro.has("label")
+	gun.ammo = gun.stats.magazine_size
+	gun.reloading = false
+	# 11. The test launcher's switch is for now only: turned on in the Lab, it isn't saved.
+	lab.set_value("Test launcher", "on", true)
+	var on_now: bool = lau.on
+	var saved: bool = (lab._overrides.get("Test launcher", {}) as Dictionary).has("on")
+	lab.set_value("Test launcher", "on", null)
+	_check("weapons: the HUD's weapon part is what the handler in your hands reports (the rifle: ammo, the reload bar with its gold zone; the sword: its speed damage); the test launcher's switch is never saved",
+		ro_ok and reload_seen and on_now and not saved and not lau.on, [ro_ok, reload_seen, full_ro, rel_ro.get("label", ""), sro.get("big", ""), on_now, saved])
 
 	player.hit_confirmed.disconnect(on_hit)
 	lau.weapon_landed.disconnect(on_landed)

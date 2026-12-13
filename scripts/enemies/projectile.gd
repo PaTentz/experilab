@@ -154,7 +154,7 @@ func _physics_process(delta: float) -> void:
 			if _seg_dist(from, reach, cap[0], cap[1]) < radius + float(cap[2]):
 				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, reach)
 				# Bosses with armor (SPINDL) only crack from parried shots: tell them it was one.
-				var result := Combat.strike(t, &"parry", damage, hit_at, 2 if gold else 1)
+				var result := Combat.strike_bare(t, &"parry", damage, hit_at, 2 if gold else 1)
 				if is_instance_valid(parried_by) and result.damage > 0.0:   # the hitmarker is the parrier's
 					parried_by.hit_confirmed.emit(result)
 				_explode(hit_at, 1.6)

@@ -43,6 +43,7 @@ var by_player: Player        ## (yours) who fired it: its hits are theirs
 var weapon: WeaponDef        ## (yours) what it is: tags, conditions, effects, credit (null: just its own file)
 var handler: WeaponHandler   ## (yours) told when it lands (weapon_landed: recordings)
 var moves := -1              ## (yours) what you were doing when you fired it (PlayerState flags)
+var back_then: RefCounted    ## (yours) all of you when you fired it (PlayerState.Frozen: speed, moments, conditions): its effects read this
 var head_mult := 1.0         ## (yours) its head / weak spot bonus, like a gun's
 var speed_k := 1.0           ## (yours) its file's speeds times this (enemies' shots: the Lab's enemy_shot_speed)
 var damage_k := 1.0          ## (yours) its file's damage times this
@@ -262,7 +263,7 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
 			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
 			Combat.builds = def.builds
-			var result := Combat.strike(t, &"parry", damage, hit_at)
+			var result := Combat.strike_bare(t, &"parry", damage, hit_at)
 			Combat.builds = {}
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
@@ -288,6 +289,7 @@ static func fire_yours(shot: ShotDef, p: Player, weapon_: WeaponDef, from: Vecto
 	k.weapon = weapon_
 	k.handler = by
 	k.moves = p.state.flags if p.state != null else -1
+	k.back_then = p.state.frozen() if p.state != null else null
 	k.shooter = p
 	k.target = target_
 	k.speed_k = speed
@@ -324,7 +326,7 @@ static func show_theirs(shot: ShotDef, parent: Node, from: Vector3, vel: Vector3
 func side() -> Dictionary:
 	if not yours:
 		return {}
-	return {"by_player": by_player, "weapon": weapon, "handler": handler, "moves": moves, "head_mult": head_mult,
+	return {"by_player": by_player, "weapon": weapon, "handler": handler, "moves": moves, "back_then": back_then, "head_mult": head_mult,
 		"speed_k": speed_k, "damage_k": damage_k, "cosmetic": cosmetic}
 
 
@@ -339,6 +341,7 @@ func take_side(s: Dictionary) -> void:
 	var h: Variant = s.get("handler")
 	handler = h as WeaponHandler if h != null and is_instance_valid(h) else null
 	moves = int(s.get("moves", -1))
+	back_then = s.get("back_then") as RefCounted
 	head_mult = float(s.get("head_mult", 1.0))
 	speed_k = float(s.get("speed_k", 1.0))
 	damage_k = float(s.get("damage_k", 1.0))
@@ -401,10 +404,12 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 		b[c] = float(b.get(c, 0.0)) + float(builds_[c])
 	Combat.builds = b
 	Combat.moves = moves
+	Combat.back_then = back_then
 	Combat.head_mult = head
 	var r := Combat.strike(t, kind, amount, at)
 	Combat.head_mult = 1.0
 	Combat.moves = -1
+	Combat.back_then = null
 	Combat.disarm()
 	if r != null:
 		if r.damage > 0.0 and is_instance_valid(by_player):
@@ -479,7 +484,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			if d > r + 1.0:
 				continue
 			Combat.builds = _half_builds()
-			var result := Combat.strike(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at))
+			var result := Combat.strike_bare(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at))
 			Combat.builds = {}
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)

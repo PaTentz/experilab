@@ -4,7 +4,8 @@ extends Node
 ## session afterwards instead of you describing it.
 ##
 ##   events   hurt (with source), boss hits, boss attacks/phase, dash, slam, parry,
-##            every weapon by its id in the run stats (used_, landed_, dmg_, kills_),
+##            every weapon by its id in the run stats (used_, landed_, dmg_, kills_), each
+##            weapon effect that changed a hit (effect_<its title>),
 ##            reload, deaths, run start/end, frame hitches, your marks
 ##   hitches  also say what happened in the 2 frames before ("before": shots, hits, swaps,
 ##            jumps…), how many nodes spawned, and which scenes appeared for the first
@@ -232,6 +233,8 @@ func _bind() -> void:
 	_player.landed.connect(func(_f: float) -> void: _note("land"))
 	_player.mantled.connect(func() -> void: _note("mantle"))
 	_player.air_jumped.connect(func() -> void: _count("air_jumps"); log_event("air_jump"))
+	_player.effect_applied.connect(func(e: WeaponEffect) -> void:   # each weapon effect that changed a hit, by its title (or file)
+		_count("effect_" + (e.title if e.title != "" else (e.resource_path.get_file().get_basename() if e.resource_path != "" else "unnamed")).replace(" ", "_")))
 	if _player.items != null:   # every item: counted when it takes effect (it logs its own details)
 		for it: Item in _player.items.all():
 			if it.stat != "":
