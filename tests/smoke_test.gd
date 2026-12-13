@@ -904,7 +904,7 @@ func _initialize() -> void:
 		await _flicker_checks()
 		_lap("flicker")
 	if _want("sound_lab"):
-		_sound_lab_checks()
+		await _sound_lab_checks()
 		_lap("sound_lab")
 	if _want("music"):
 		_music_checks()

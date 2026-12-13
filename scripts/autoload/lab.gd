@@ -151,6 +151,9 @@ var _syncing_ui := false
 var _folded := {}          ## "Section/Group" -> folded? (only what you changed; the rest follows fold_by_default)
 var _fold_boxes := {}      ## "Section/Group" -> the box holding its rows
 var _fold_headers := {}    ## "Section/Group" -> its header button
+const PRESETS_FOLD := ["Lab panel", "Presets"]   ## the presets fold, remembered like the groups
+var _presets_head: Button
+var _presets_box: VBoxContainer
 # The panel is built lazily: thousands of rows cost ~1 s, and every arena load re-binds.
 # A load only marks the tabs stale; opening the Lab builds them, each tab's rows on first view.
 var _tabs_dirty := true
@@ -207,6 +210,7 @@ func _ready() -> void:
 					if fk.begins_with(old + "/"):
 						fk = MOVED_SECTIONS[old] + fk.substr(old.length())
 				_folded[fk] = bool(fd[k])
+			_show_presets_fold()   # (the panel was built before your folds were read)
 		var ab := _read_json(AB_PATH)
 		if ab.get("on", "") in ["a", "b"] and ab.get("a") is Dictionary and ab.get("b") is Dictionary:
 			ab["a"] = _moved(ab["a"])
@@ -1159,6 +1163,7 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -PANEL_WIDTH
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # if anything ever needs more room, the panel widens leftward, never off the screen
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.06, 0.11, 0.94)
 	sb.content_margin_left = 12
@@ -1198,6 +1203,7 @@ func _build_ui() -> void:
 	row0.add_child(play)
 	_mode_list = OptionButton.new()
 	_mode_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fit_list(_mode_list)
 	for pair: Array in _enum_pairs(_own_prop("play_mode")):
 		_mode_list.add_item(pair[0], pair[1])
 	_mode_list.item_selected.connect(func(i: int) -> void:
@@ -1208,16 +1214,36 @@ func _build_ui() -> void:
 
 	var row1 := HBoxContainer.new()
 	v.add_child(row1)
-	row1.add_child(_button("Reset ALL", reset_all))
-	row1.add_child(_button("Reset tab", func() -> void:
-		for s: String in current_tab_sections():
-			reset_section(s)))
 	row1.add_child(_button("Respawn", func() -> void:
 		if is_instance_valid(_player):
 			(_player as Player).respawn()))
+	var push := Control.new()   # the resets sit apart on the right, away from Respawn
+	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row1.add_child(push)
+	row1.add_child(_button("Reset tab", func() -> void:
+		for s: String in current_tab_sections():
+			reset_section(s)))
+	row1.add_child(_button("Reset ALL", reset_all))
+
+	# Presets fold away (two rows the knobs get back); the A/B row stays out.
+	_presets_head = Button.new()
+	_presets_head.flat = true
+	_presets_head.focus_mode = Control.FOCUS_NONE
+	_presets_head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_presets_head.add_theme_font_size_override("font_size", 13)
+	for st: String in ["font_color", "font_pressed_color", "font_focus_color"]:
+		_presets_head.add_theme_color_override(st, Color(1.0, 0.55, 0.3))
+	_presets_head.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.5))
+	_presets_head.tooltip_text = "save the whole tuning under a name, or load one back"
+	_presets_head.pressed.connect(func() -> void:
+		set_folded(PRESETS_FOLD[0], PRESETS_FOLD[1], not is_folded(PRESETS_FOLD[0], PRESETS_FOLD[1]))
+		_show_presets_fold())
+	v.add_child(_presets_head)
+	_presets_box = VBoxContainer.new()
+	v.add_child(_presets_box)
 
 	var row2 := HBoxContainer.new()
-	v.add_child(row2)
+	_presets_box.add_child(row2)
 	_preset_name = LineEdit.new()
 	_preset_name.placeholder_text = "preset name"
 	_preset_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1225,9 +1251,10 @@ func _build_ui() -> void:
 	row2.add_child(_button("Save preset", _save_preset))
 
 	var row3 := HBoxContainer.new()
-	v.add_child(row3)
+	_presets_box.add_child(row3)
 	_preset_list = OptionButton.new()
 	_preset_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fit_list(_preset_list)
 	row3.add_child(_preset_list)
 	row3.add_child(_button("Load preset", _load_preset))
 
@@ -1261,7 +1288,9 @@ func _build_ui() -> void:
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)
 	_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+	_status.visible = false   # only while it says something (an empty line still took a row)
 	v.add_child(_status)
+	_show_presets_fold()
 
 	_search = LineEdit.new()
 	_search.placeholder_text = "search all settings   (e.g. jump, hook, gravity)"
@@ -1364,10 +1393,27 @@ func _button(text: String, cb: Callable) -> Button:
 
 func _flash_status(text: String) -> void:
 	_status.text = text
+	_status.visible = true
 	var tw := _status.create_tween()
 	_status.modulate.a = 1.0
 	tw.tween_interval(2.5)
 	tw.tween_property(_status, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(_status.hide)
+
+
+## A drop-down sized by the panel, not by its longest entry (long fight names used to push
+## the whole Lab past the right edge of the screen); a long name is cut, the list shows it whole.
+func _fit_list(list: OptionButton) -> void:
+	list.fit_to_longest_item = false
+	list.clip_text = true
+	list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	list.custom_minimum_size.x = 120.0
+
+
+func _show_presets_fold() -> void:
+	var folded := is_folded(PRESETS_FOLD[0], PRESETS_FOLD[1])
+	_presets_box.visible = not folded
+	_presets_head.text = ("▸  PRESETS" if folded else "▾  PRESETS")
 
 
 # ---------------------------------------------------------------- folding groups
@@ -1729,6 +1775,7 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 		TYPE_INT when int(info["hint"]) == PROPERTY_HINT_ENUM:
 			var ob := OptionButton.new()
 			ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_fit_list(ob)
 			for pair: Array in _enum_pairs(info):
 				ob.add_item(pair[0], pair[1])
 			ob.item_selected.connect(func(i: int) -> void:

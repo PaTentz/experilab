@@ -631,7 +631,40 @@ func _sound_lab_checks() -> void:
 	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Kit — test dummy (Fight Kit test fight)=12", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
 
 
+## The Lab panel stays on the screen: every tab (all groups open) and the presets, nothing
+## past the right edge (long fight names in the PLAY list used to push the panel off it).
+func _lab_fits_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab._set_open(true)
+	var was_folded: bool = lab.is_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1])
+	lab.set_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1], false)
+	lab._show_presets_fold()
+	var vp := root.get_visible_rect().size
+	var panel: Control = lab._panel_root.get_child(0)
+	var off: Array[String] = []
+	var widest := 0.0
+	for b: Node in lab._tab_buttons.get_children():
+		(b as Button).pressed.emit()
+		await _frames(1)
+		for key: String in lab._fold_boxes.keys():
+			(lab._fold_boxes[key] as Control).visible = true   # (shown only: your folds stay as they were)
+		await _frames(2)
+		widest = maxf(widest, panel.size.x)
+		if panel.size.x > lab.PANEL_WIDTH + 0.5 and off.size() < 4:
+			off.append("%s widens the panel to %d" % [(b as Button).text, panel.size.x])
+		for c: Node in panel.find_children("*", "Control", true, false):
+			var ctl := c as Control
+			if ctl.is_visible_in_tree() and ctl.get_global_rect().end.x > vp.x + 0.5 and off.size() < 4:
+				off.append("%s: %s %s" % [(b as Button).text, ctl.get_class(), ctl.get_global_rect()])
+	var presets_shown: bool = lab._presets_box.is_visible_in_tree()
+	lab.set_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1], was_folded)
+	lab._show_presets_fold()
+	lab._set_open(false)
+	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= lab.PANEL_WIDTH + 0.5 and lab._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
+
+
 func _look_checks() -> void:
+	await _lab_fits_checks()
 	var look = root.get_node("Look")
 	await _frames(2)
 	_check("look: off by default", not look.outline_active() and look.toon_count() == 0)
