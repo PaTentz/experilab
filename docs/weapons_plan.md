@@ -616,6 +616,23 @@ picked in each WeaponDef, so the list grows with no code; a weapon can sit on th
 whip: melee, reach). Loadout rules by category become one more Lab switch (free slots /
 slots per category), to try and compare.
 
+**Rechecked the same day (user: "ARE YOU SURE you've thought this through?"), two flaws:**
+- **"Heavy" was a different axis.** Melee / ranged is HOW it reaches; heavy is HOW STRONG and
+  how scarce (the rail is precise hitscan, the bomb launcher a launcher: both "heavy"). Mixing
+  the two in one list breaks as soon as there's a heavy melee weapon. Heavy is a tag (or a
+  loadout slot rule: one "power" weapon), not a category.
+- **A strict tree (category > subcategory) breaks on weapons on the line** (a whip, a
+  boomerang, a hammer that also sends a shockwave, later a gun-blade). Better: **one main
+  category** (melee / ranged: only for grouping on the ring, HUD, codex and loadout rules)
+  **plus free weapon tags** (blade, heavy, reach, spread, precise, launcher, thrown, power,
+  fire...), as many as fit. Families, upgrades ("+1 bounce: launcher"), enemies reading you
+  and loadout rules all read tags. The same idea as the hit tags already in every weapon
+  file (hit_tags: "bullet", "precise", "melee", "blade"): weapon tags say what the WEAPON is,
+  hit tags what its HITS are.
+- **Enemies read reach (metres) + tags,** not the category.
+- **What still waits on game flow:** how categories limit a loadout (free / per category / a
+  power slot) stays a Lab switch to try; nothing here needs that decided first.
+
 ### 14d. Not now (seen, left on purpose)
 
 - 19 different take_hit scripts: most are the old bosses and enemies (out of scope); the kit
