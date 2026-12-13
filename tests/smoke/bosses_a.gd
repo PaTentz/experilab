@@ -892,7 +892,7 @@ func _dromo_checks() -> void:
 	# Clashes: the sword is out and a cut just started.
 	var g = player.gun
 	var sw = player.sword
-	g.switch_to(3)
+	g.player.arsenal.switch_to(3)
 	await _frames(40)
 	var clash := func(you: float, it: float) -> String:
 		boss.force_attack(&"recover")
@@ -959,5 +959,5 @@ func _dromo_checks() -> void:
 	boss.force_attack(&"idle")
 	for k: String in ["read_chance", "read_time", "recover_time", "reads_attacks"]:
 		lab.set_value("Boss", k, null)
-	g.switch_to(0)
+	g.player.arsenal.switch_to(0)
 	await _frames(30)

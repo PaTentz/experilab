@@ -66,7 +66,7 @@ func _physics_process(delta: float) -> void:
 func uses(slot: int) -> bool:
 	if mode == Mode.MAGAZINES or player == null or player.gun == null:
 		return false
-	var s: WeaponStats = player.gun.stats_of(slot)
+	var s: WeaponStats = player.arsenal.stats_of(slot)
 	return s != null and s.magazine_enabled and player.gun.works(Weapons.def(slot))
 
 
@@ -118,7 +118,7 @@ func give(share: float, picked := true) -> void:
 		return
 	var left := share * reserve_mags
 	var guns: Array[int] = []
-	for s in player.gun.loadout():
+	for s in player.arsenal.loadout():
 		if uses(s):
 			guns.append(s)
 	guns.sort_custom(func(a: int, b: int) -> bool: return fullness(a) < fullness(b))
@@ -135,7 +135,7 @@ func give(share: float, picked := true) -> void:
 func all_full() -> bool:
 	if mode == Mode.SHARED_POOL:
 		return pool >= pool_mags - 0.001
-	for s in player.gun.loadout():
+	for s in player.arsenal.loadout():
 		if uses(s) and float(_reserve.get(s, 0.0)) < reserve_mags - 0.001:
 			return false
 	return true
@@ -146,4 +146,4 @@ func _mags_left(slot: int) -> float:
 
 
 func _mag(slot: int) -> int:
-	return maxi(player.gun.stats_of(slot).magazine_size, 1)
+	return maxi(player.arsenal.stats_of(slot).magazine_size, 1)

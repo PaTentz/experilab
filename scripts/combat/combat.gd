@@ -343,4 +343,4 @@ static func strike_bare(t: Object, kind: StringName, amount: float, at: Vector3,
 static func _held_def() -> WeaponDef:
 	var tree := Engine.get_main_loop() as SceneTree
 	var p := tree.get_first_node_in_group("player") as Player if tree != null else null
-	return p.gun.def() if p != null and p.gun != null else null
+	return p.arsenal.def() if p != null and p.gun != null else null

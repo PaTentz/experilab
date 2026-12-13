@@ -1409,9 +1409,9 @@ func _net_score_checks() -> void:
 	var feed_shown: bool = score._feed.get_child_count() >= 3 and score.feed_lines >= 3
 	# The weapon named on a hit: what's in hand, or the hit's kind; an explosive says so.
 	var pl = root.get_tree().get_first_node_in_group("player")
-	var weapon_was: int = int(pl.gun.weapon)
+	var weapon_was: int = int(pl.arsenal.weapon)
 	var W = load("res://scripts/weapons/weapons.gd")
-	pl.gun.weapon = W.slot_of(&"rifle")
+	pl.arsenal.weapon = W.slot_of(&"rifle")
 	var C = load("res://scripts/combat/combat.gd")
 	var names_seen: Array = []
 	for kind: StringName in [&"hit", &"punch", &"slam", &"hook", &"parry"]:
@@ -1422,7 +1422,7 @@ func _net_score_checks() -> void:
 		C.source = src
 		names_seen.append(score.weapon_name())
 	C.source = &""
-	pl.gun.weapon = W.slot_of(&"sword")   # sword in hand: a cut and the sword's strike are the sword; a punch is still a punch
+	pl.arsenal.weapon = W.slot_of(&"sword")   # sword in hand: a cut and the sword's strike are the sword; a punch is still a punch
 	for kind: StringName in [&"punch", &"hook"]:
 		C.striking = kind
 		names_seen.append(score.weapon_name())
@@ -1431,7 +1431,7 @@ func _net_score_checks() -> void:
 	names_seen.append(score.weapon_name())
 	C.source = &""
 	C.striking = &""
-	pl.gun.weapon = weapon_was
+	pl.arsenal.weapon = weapon_was
 	var weapons_ok: bool = names_seen == ["assault rifle", "punch", "slam", "punch", "parried shot", "explosive", "punch", "hook punch", "sword", "sword", "punch"]
 	_check("kills: the weapon is named (gun in hand, slam, parried shot, explosive, a punch or hook punch whatever you hold, the sword's cuts and strikes), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
 	# Online, Tab shows the scoreboard over the game (nothing paused, everyone listed); Tab again

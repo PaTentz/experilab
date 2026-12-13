@@ -275,12 +275,12 @@ func _bind() -> void:
 	if gun != null:
 		gun.fired.connect(func() -> void:
 			_count("shots")
-			var b := _burst_for(int(gun.weapon))
+			var b := _burst_for(int(gun.player.arsenal.weapon))
 			b["shots"] += 1
 			b["t"] = _now())
 		gun.shots_cleared.connect(func(n: int) -> void: _count("shots_cleared", n))
 		gun.hit_confirmed.connect(func(r: HitResult) -> void:
-			var b := _burst_for(int(gun.weapon))
+			var b := _burst_for(int(gun.player.arsenal.weapon))
 			b["hits"] += 1
 			b["dmg"] += r.damage
 			if r.killed:
@@ -289,14 +289,14 @@ func _bind() -> void:
 			_count("gun_dmg", r.damage)
 			if r.crit:
 				_count("gun_crits"))
-		gun.swapped.connect(func(w: int) -> void:
+		gun.player.arsenal.swapped.connect(func(w: int) -> void:
 			_flush_burst()
 			_count("swaps")
 			log_event("swap", {"to": gun_name(w)}))
 		gun.hot_reloaded.connect(func(w: int) -> void: log_event("hot_reload", {"w": gun_name(w)}))
 		gun.shot.connect(func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
 			if hit_target:
-				var bu := _burst_for(int(gun.weapon))
+				var bu := _burst_for(int(gun.player.arsenal.weapon))
 				bu["dist"].append(a.distance_to(b))
 				_note("impact_target")
 			elif hit_world:

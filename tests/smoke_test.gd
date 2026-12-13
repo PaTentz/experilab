@@ -349,16 +349,16 @@ func _initialize() -> void:
 
 	# Shotgun: on by default, start with the rifle; 1/2 swap with its own magazine, a cone of
 	# pellets, damage falling off with distance; the Lab can turn it off (rifle only).
-	var on_default: bool = gun.stats_of(1).in_loadout and gun.weapon == 0
+	var on_default: bool = gun.stats_of(1).in_loadout and gun.player.arsenal.weapon == 0
 	lab.set_value("Shotgun", "in_loadout", false)
-	gun.switch_to(1)
-	var stays_rifle: bool = on_default and gun.weapon == 0 and not gun.swapping
+	gun.player.arsenal.switch_to(1)
+	var stays_rifle: bool = on_default and gun.player.arsenal.weapon == 0 and not gun.player.arsenal.swapping
 	lab.set_value("Shotgun", "in_loadout", null)
 	gun.ammo = 7
-	gun.switch_to(1)
+	gun.player.arsenal.switch_to(1)
 	var no_fire_mid_swap: bool = not gun.try_fire()
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var on_shotgun: bool = gun.weapon == 1 and gun.stats == gun.stats_of(1) and gun.ammo == gun.stats.magazine_size and not gun.swapping
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var on_shotgun: bool = gun.player.arsenal.weapon == 1 and gun.stats == gun.stats_of(1) and gun.ammo == gun.stats.magazine_size and not gun.player.arsenal.swapping
 	var rays := [0]
 	var ends: Array[Vector3] = []
 	var count_ray := func(_a: Vector3, b: Vector3, _t: bool, _w: bool) -> void:
@@ -409,9 +409,9 @@ func _initialize() -> void:
 		level_still and lifted and capped, [level_still, rise, lifted, gun.blast_jumps_left, vy2, player.velocity.y])
 	player.respawn()
 	await _frames(5)
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var rifle_kept: bool = gun.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var rifle_kept: bool = gun.player.arsenal.weapon == 0 and gun.ammo == 7 and gun.stats.pellets == 1 and gun.falloff(200.0) == 1.0 and hud_x.crosshair_style() == 0
 	# A quick tap fires exactly one bullet: the click (kept a moment in case the gun isn't ready)
 	# is used up by the shot it fired, so letting go before the next is ready fires no second one.
 	gun.reload_jammed = false
@@ -425,19 +425,19 @@ func _initialize() -> void:
 		gun.tick_fire_buffer()
 	_check("rifle: a quick tap fires exactly one bullet (holding fires full auto)", tap_ammo - gun.ammo == 1, tap_ammo - gun.ammo)
 	gun.ammo = 7
-	gun.switch_to(1)
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(1)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	# Each gun has its own cooldown: a shotgun blast doesn't lock the rifle you swap to, and
 	# swapping back doesn't skip the shotgun's; a click just before it's ready still fires.
 	gun.reload_jammed = false
 	gun.ammo = gun.stats.magazine_size
 	var blasted: bool = gun.try_fire()
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var rifle_free: bool = gun.weapon == 0 and gun.try_fire()
-	gun.switch_to(1)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var still_cooling: bool = gun.weapon == 1 and not gun.try_fire()
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var rifle_free: bool = gun.player.arsenal.weapon == 0 and gun.try_fire()
+	gun.player.arsenal.switch_to(1)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var still_cooling: bool = gun.player.arsenal.weapon == 1 and not gun.try_fire()
 	var shells: int = gun.ammo
 	gun._fire_buffer_t = gun.fire_buffer   # an early click
 	var buffered := false
@@ -486,24 +486,24 @@ func _initialize() -> void:
 	# Hot swap: put the shotgun away empty, it reloads while holstered; put the rifle away empty
 	# and come straight back, its reload carries on in your hands.
 	gun.ammo = 0
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var bg_started: bool = gun._bg_reload[1] > 0.0
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var bg_started: bool = gun.player.arsenal.instance(1).bg_reload > 0.0
 	await _frames(int(gun.stats_of(1).reload_time * 60.0) + 10)
-	var refilled: bool = gun._ammo_of[1] == gun.stats_of(1).magazine_size and gun.weapon == 0
+	var refilled: bool = gun.player.arsenal.instance(1).ammo == gun.stats_of(1).magazine_size and gun.player.arsenal.weapon == 0
 	gun.ammo = 0
-	gun.switch_to(1)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var carried: bool = gun.weapon == 0 and gun.reloading and gun.reload_progress > 0.1
+	gun.player.arsenal.switch_to(1)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var carried: bool = gun.player.arsenal.weapon == 0 and gun.reloading and gun.reload_progress > 0.1
 	_check("hot swap: an empty gun reloads while holstered; back early, its reload carries on", bg_started and refilled and carried, [bg_started, refilled, carried, gun.reload_progress])
 	gun.reloading = false
 	gun.ammo = gun.stats.magazine_size
 	lab.set_value("Shotgun", "in_loadout", false)
 	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
-		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.weapon == 0,
-		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, ads_ok, rifle_kept, ring, worst, gun.weapon])
+		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.player.arsenal.weapon == 0,
+		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, ads_ok, rifle_kept, ring, worst, gun.player.arsenal.weapon])
 	lab.reset_all()
 
 	# Rail: hold to charge (the spread and the crosshair close with it), let go to fire.
@@ -527,9 +527,9 @@ func _initialize() -> void:
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
 	await _frames(5)
-	gun.switch_to(2)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var on_rail: bool = gun.weapon == 2 and gun.stats == gun.stats_of(2) and hud_x.crosshair_style() == 2
+	gun.player.arsenal.switch_to(2)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var on_rail: bool = gun.player.arsenal.weapon == 2 and gun.stats == gun.stats_of(2) and hud_x.crosshair_style() == 2
 	var sfx_r = root.get_node("Sfx")
 	var sfx_was: bool = sfx_r.enabled
 	sfx_r.enabled = true
@@ -553,9 +553,9 @@ func _initialize() -> void:
 		hum_cut = hum_cut and not (p.playing and p.stream == sfx_r._streams.get("rail_charge"))
 	var rail_sounds: bool = hum_cut and sfx_r._last_play.has("rail_charge") and sfx_r._last_play.has("rail_ready") \
 		and sfx_r._last_play.has("rail") and not sfx_r._last_play.has("shot")
-	gun._set_weapon(1)
+	gun.player.arsenal.set_weapon(1)
 	sfx_r._on_fired(gun)
-	gun._set_weapon(2)
+	gun.player.arsenal.set_weapon(2)
 	rail_sounds = rail_sounds and sfx_r._last_play.has("shotgun") and sfx_r._last_play.has("pump") and not sfx_r._last_play.has("shot")
 	sfx_r.enabled = sfx_was
 	for i in 240:   # (ready again: a heavy head hit freezes a beat, so frames alone don't say)
@@ -570,9 +570,9 @@ func _initialize() -> void:
 	var weak: bool = is_equal_approx((h1 - r1.health.health) / d1, lerpf(gun.stats.charge_min, 1.0, 0.25)) and r2.health.health == h2
 	await _frames(int(60.0 / gun.stats.fire_rate) + 3)
 	gun.tick_charge(0.0, true)
-	gun.switch_to(0)   # swapping drops the charge
+	gun.player.arsenal.switch_to(0)   # swapping drops the charge
 	var dropped: bool = not gun.charging and gun.charge == 0.0
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	_check("rail: hold to charge (spread + crosshair close), full charge pierces, own sounds (shotgun too), early release weaker, swap drops it",
 		on_rail and half_ok and full_ok and pierced and rail_sounds and weak and dropped,
 		[on_rail, half_ok, full_ok, pierced, rail_sounds, d1, weak, dropped, h1 - r1.health.health, h2 - r2.health.health, lerpf(gun.stats.charge_min, 1.0, 0.25)])
@@ -737,6 +737,9 @@ func _initialize() -> void:
 	if _want("carrying"):
 		await _carrying_checks(player)
 		_lap("carrying")
+	if _want("holder"):
+		await _holder_checks(player)
+		_lap("holder")
 	if _want("ammo"):
 		await _ammo_checks(player)
 		_lap("ammo")

@@ -3,13 +3,12 @@ extends WeaponHandler
 ## Hitscan gun driven by a WeaponStats resource: firing, the learnable recoil pattern,
 ## spread, reloads, swaps, tracers, casings and bullet holes. How it looks on screen (models,
 ## bob, sway, kick, flash) is its GunView (the "Model" child, `view`).
-## The weapons are the Weapons list (WeaponDef files): the rifle, a pump shotgun, a bolt-action
-## sniper, the sword, and the charge rail (in the freezer: off unless its Lab section turns it
-## on). Each gun's Lab section can take it out of your loadout. The number keys (Weapons.ORDER:
-## 1 sword, 2 rifle, 3 shotgun, 4 sniper) or the mouse wheel swap; `stats` is always the one in your
-## hands, so everything that reads gun.stats (HUD, aim, recoil) follows the swap. It is also the
-## holder of every weapon (the slot in your hands, swapping, the loadout); a weapon it doesn't
-## work (the sword) is worked by its own WeaponHandler while this stands down.
+## It works every weapon whose WeaponDef is a gun (the rifle, the pump shotgun, the bolt-action
+## sniper, the charge rail: in the freezer, off unless its Lab section turns it on); each gun's
+## Lab section can take it out of what you carry. Your weapons are held by the Arsenal
+## (player.arsenal: the slot in your hands, switching); it tells this when your hands change, and
+## `stats` follows: the numbers of the gun in your hands (a stand-in with no aim, no magazine and
+## no spread while you hold something it doesn't work, so readers of gun.stats keep working).
 
 signal fired
 signal hit_confirmed(result: HitResult)
@@ -19,7 +18,6 @@ signal reload_started
 signal reloaded(perfect: bool)
 signal reload_cue(sound: String)   ## a step of this gun's reload just happened (WeaponDef.reload_sounds)
 signal jammed
-signal swapped(weapon: int)   ## the slot now in your hands (Weapons.def(slot) says which weapon)
 signal blast_jumped            ## a shot aimed down launched you
 signal air_kicked              ## a shot in the air / on the rope shoved you back
 signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloading in the background
@@ -46,28 +44,14 @@ const SCOPED_AT := 0.95
 @export_range(0.0, 0.15) var head_freeze := 0.05 ## seconds a head hit freezes the game with the heaviest guns (medium ones shorter, light ones none, so a fast gun never stutters)
 
 @export_group("Loadout")
-@export var swap_time := 0.3           ## seconds to switch guns (you can't shoot meanwhile)
 @export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this many seconds before the gun is ready (mid-switch or between shots) still fires
 @export var hot_swap := true            ## switch away from an empty or reloading gun and it reloads in the background; come back early and the reload carries on in your hands
 @export var hot_swap_time_mult := 1.0  ## how long a background reload takes compared with a normal one (1 = the same)
 
 var stand_in_stats: WeaponStats   ## for weapons the Gun doesn't work (the sword), so everything reading gun.stats keeps working: no aim, no magazine, no spread
-var weapon := 0                 ## the slot in your hands (Weapons.def(weapon) is the weapon)
-var last_weapon := 0            ## the one before (controller: Triangle / Y swaps back to it)
 var last_boosted := false       ## the last shot was a perfect reload's boosted one (it glows orange; online, friends see it too)
-var _stats: Array[WeaponStats] = []   ## each slot's stats (weapons it doesn't work: stand_in_stats)
-var swapping := false
-var _swap_t := 0.0
-var _swap_to := 0
-var _swap_pose := 0.0
-var _ammo_of: Array[int] = []      ## each gun keeps its own magazine (by slot)
-var _cool_of: Array[float] = []    ## each gun keeps its own cooldown (holstered ones keep cooling)
-var _bg_reload: Array[float] = []  ## seconds left on each holstered gun's background reload (hot swap)
-var _bg_total: Array[float] = []
 var _close_hits := 0           ## pellets that landed point-blank this shot
-var _hot_progress := -1.0      ## reload progress when a swap cancelled it (-1 = wasn't reloading)
-var _tried_of: Array[bool] = []   ## (per gun) its active-reload try used, when a swap cut its reload short
-var _jammed_of: Array[bool] = []  ## (per gun) its reload jammed, when a swap cut it short (the jam stays)
+var _hot_progress := -1.0      ## reload progress when a switch cancelled it (-1 = wasn't reloading)
 var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
@@ -107,20 +91,7 @@ func _ready() -> void:
 	stand_in_stats.aim_assist = 0.0
 	for k: String in ["spread_first", "spread_max", "spread_air", "spread_move"]:
 		stand_in_stats.set(k, 0.0)
-	for d in Weapons.LIST:   # each slot: its stats (the first gun's can come from the scene), a full magazine
-		var s: WeaponStats = d.stats if works(d) else stand_in_stats
-		if _stats.is_empty() and stats != null and works(d):
-			s = stats
-		_stats.append(s)
-		_ammo_of.append(s.magazine_size if s != null and works(d) else 0)
-		_cool_of.append(0.0)
-		_bg_reload.append(0.0)
-		_tried_of.append(false)
-		_jammed_of.append(false)
-		_bg_total.append(1.0)
-		if s != null and s != stand_in_stats and not s.loadout_changed.is_connected(_loadout_changed):
-			s.loadout_changed.connect(_loadout_changed)
-	if stats != null:
+	if stats != null:   # (the scene's: the first slot's gun until the Arsenal says what's in your hands)
 		ammo = stats.magazine_size
 	view.setup(self)
 	set_physics_process(player != null and stats != null)
@@ -128,70 +99,30 @@ func _ready() -> void:
 	set_process_unhandled_input(player != null)
 
 
-# ---------------------------------------------------------------- weapon swap
+# ---------------------------------------------------------------- the holder (Arsenal)
 
-## (The keys, the mouse wheel and the ring that switch weapons are the player's Loadout.)
-
-## The weapon on a number key: 1 = the first, 2 = the second... (-1: none there).
-func slot_for_key(keycode: Key) -> int:
-	var n := int(keycode) - int(KEY_1) + 1
-	if player != null and player.loadout != null:
-		return player.loadout.weapon_on_key(n)
-	var order := Weapons.ordered()
-	return order[n - 1] if n >= 1 and n <= mini(order.size(), 9) else -1
+## The holder of your weapons (null before the player has one: opened on its own).
+func _ars() -> Arsenal:
+	return player.arsenal if player != null else null
 
 
-## The number key of a weapon you carry (0: none): the Loadout says.
-func key_of(slot: int) -> int:
-	return player.loadout.key_of(slot) if player != null and player.loadout != null else Weapons.key_of(slot)
+## The slot in your hands (the Arsenal's).
+func _slot() -> int:
+	var a := _ars()
+	return a.weapon if a != null else 0
 
 
-## The weapon in your hands, or the one coming up mid-switch.
-func coming() -> int:
-	return _swap_to if swapping else weapon
-
-
-## You carry nothing (a loadout with every slot empty): hands empty, only your punch.
-func bare() -> bool:
-	return loadout().is_empty()
-
-
-## What you carry right now, in key order. Carrying everything: every weapon that's on
-## (weapons_on). A loadout: what's in its slots (and on), in slot order.
-func loadout() -> Array[int]:
-	var on := weapons_on()
-	var lo: Loadout = player.loadout if player != null else null
-	if lo == null or lo.carry == Loadout.Carry.EVERYTHING:
-		return on
-	var out: Array[int] = []
-	for id in lo.slot_ids():
-		var s := Weapons.slot_of(id)
-		if s >= 0 and on.has(s) and not out.has(s):
-			out.append(s)
-	return out
-
-
-## Every weapon that's on, in key order (Weapons.ORDER): each one's handler says (a gun's
-## own `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
-func weapons_on() -> Array[int]:
-	var sw: Sword = player.sword if player != null else null
-	var only_sword: bool = sw != null and sw.enabled and sw.sword_only
-	var out: Array[int] = []
-	for i in Weapons.ordered():
-		var d := Weapons.def(i)
-		var h: WeaponHandler = player.handler_of(d) if player != null else (self as WeaponHandler if works(d) else null)
-		if h == null or (only_sword and h != sw):
-			continue
-		if h.carries(d, i):
-			out.append(i)
-	return out
+## A switch is under way (you can't shoot meanwhile).
+func _switching() -> bool:
+	var a := _ars()
+	return a != null and a.swapping
 
 
 func works(d: WeaponDef) -> bool:
 	return d != null and d.kind == WeaponDef.Kind.GUN
 
 
-## A gun: in your loadout by its own stats (its Lab section's `in_loadout`).
+## A gun: carried by its own stats (its Lab section's `in_loadout`).
 func carries(d: WeaponDef, slot: int) -> bool:
 	return works(d) and stats_of(slot) != null and stats_of(slot).in_loadout
 
@@ -209,7 +140,7 @@ func readout(_d: WeaponDef, hud: Node) -> Dictionary:
 	var flash: float = float(hud.get("_perfect")) if hud != null else 0.0
 	var on_bar: bool = hud == null or int(hud.get("reload_style")) != 1
 	var low := ammo <= stats.magazine_size / 5
-	var spare: int = player.ammo.rounds(weapon) if player != null and player.ammo != null else -1   # (-1: reloads never run out)
+	var spare: int = player.ammo.rounds(_slot()) if player != null and player.ammo != null else -1   # (-1: reloads never run out)
 	var r := {
 		show = ammo < stats.magazine_size or reloading or flash > 0.0 or (spare >= 0 and spare < stats.magazine_size),
 		counts = true,
@@ -265,24 +196,21 @@ func clear_shots(from: Vector3, forward: Vector3) -> int:
 	return n
 
 
+## A slot's gun numbers (the Arsenal's instance; the stand-in for weapons it doesn't work).
 func stats_of(w: int) -> WeaponStats:
-	return _stats[w] if w >= 0 and w < _stats.size() else null
+	var a := _ars()
+	if a == null:
+		var d := Weapons.def(w)
+		return (d.stats if works(d) else stand_in_stats) if d != null else null
+	if a.instance(w) == null:
+		return null
+	return a.stats_of(w) if a.stats_of(w) != null else stand_in_stats
 
 
-## The weapon in your hands (null while you carry nothing: an empty loadout).
+## The weapon this gun is working: the one in your hands (null while you carry nothing).
 func def() -> WeaponDef:
-	return null if player != null and player.loadout != null and player.loadout.carry == Loadout.Carry.LOADOUT and bare() else Weapons.def(weapon)
-
-
-## A weapon was turned off: holding it, you go back to the first one you still carry.
-func _loadout_changed() -> void:
-	if not is_node_ready():
-		return
-	var owned := loadout()
-	if swapping and not owned.has(_swap_to):   # (mid-swap to it: the swap stops)
-		swapping = false
-	if not owned.is_empty() and not owned.has(weapon):
-		_set_weapon(owned[0])
+	var a := _ars()
+	return a.def() if a != null else Weapons.def(0)
 
 
 ## Hands locked (countdown, down, staggered): a charge in progress is dropped, not fired
@@ -292,62 +220,46 @@ func _notification(what: int) -> void:
 		_cancel_charge()
 
 
-## Start putting this gun away and raising the other one.
-func switch_to(w: int) -> void:
-	if not loadout().has(w):
-		return
-	if w == (_swap_to if swapping else weapon):
-		return
+## (Arsenal) A switch away started: a charge is dropped; a reload stops, the magazine stays as
+## it was, and (hot swap) the background reload picks up from where it got to.
+func putting_away(slot: int) -> void:
 	_cancel_charge()
-	if reloading:   # cancel the reload: the magazine stays as it was
-		_hot_progress = reload_progress   # hot swap: the background reload picks up from here
-		_tried_of[weapon] = reload_tried   # (a jam or a used try stays with the gun)
-		_jammed_of[weapon] = reload_jammed
+	if reloading:
+		_hot_progress = reload_progress
+		var inst := _ars().instance(slot)
+		inst.tried = reload_tried   # (a jam or a used try stays with the gun)
+		inst.jammed = reload_jammed
 		reloading = false
 		reload_progress = 0.0
-	if swapping and w == weapon:   # changed your mind half-way: just come back up (its reload too)
-		swapping = false
-		if _hot_progress >= 0.0:
-			reloading = true
-			reload_progress = _hot_progress
-			reload_tried = _tried_of[w]
-			reload_jammed = _jammed_of[w]
-		_hot_progress = -1.0
-		return
-	swapping = true
-	_swap_to = w
-	_swap_t = 0.0
 
 
-func _tick_swap(delta: float) -> void:
-	if not swapping:
-		return
-	var before := _swap_t
-	_swap_t += delta
-	var half := swap_time * 0.5
-	if before < half and _swap_t >= half:   # gun is out of view: change it
-		_set_weapon(_swap_to)
-	if _swap_t >= swap_time:
-		swapping = false
+## (Arsenal) Changed your mind half-way: it comes back up, its reload carrying on.
+func kept(slot: int) -> void:
+	if _hot_progress >= 0.0:
+		var inst := _ars().instance(slot)
+		reloading = true
+		reload_progress = _hot_progress
+		reload_tried = inst.tried
+		reload_jammed = inst.jammed
+	_hot_progress = -1.0
 
 
-## Change the gun in your hands right now (no animation).
-func _set_weapon(w: int) -> void:
-	if w == weapon or _stats.is_empty():
-		return
-	var old := weapon
-	_ammo_of[weapon] = ammo
-	last_weapon = old
+## (Arsenal) Your hands changed: the gun's own state goes with the old one (its magazine, its
+## cooldown) and comes back with the new one; `stats` follows.
+func hands_changed(old: int, w: int) -> void:
+	var a := _ars()
+	var oi := a.instance(old)
+	var ni := a.instance(w)
+	oi.ammo = ammo
 	var old_stats := stats
-	weapon = w
 	stats = stats_of(w)
-	ammo = _ammo_of[w]
+	ammo = ni.ammo
 	_cancel_charge()
 	reloading = false
 	reload_progress = 0.0
 	_shot_index = 0
-	_cool_of[old] = _cooldown
-	_cooldown = maxf(_cool_of[w], 0.0)   # the new gun's own cooldown, not the one you just put away
+	oi.cooldown = _cooldown
+	_cooldown = maxf(ni.cooldown, 0.0)   # the new gun's own cooldown, not the one you just put away
 	# A bolt gun put away mid-bolt: the bolt picks up where its cooldown says (it cools in the holster).
 	_bolt_t = 1.0 / maxf(stats.fire_rate, 0.05) - _cooldown if stats.bolt_action and _cooldown > 0.0 else -1.0
 	_hot_swap(old, old_stats, w)
@@ -356,7 +268,6 @@ func _set_weapon(w: int) -> void:
 	while dw != null and _cue_i < dw.reload_cues.size() and reload_progress > dw.reload_cues[_cue_i]:
 		_cue_i += 1
 	view.show_weapon(w)
-	swapped.emit(w)
 
 
 ## Hot swap: the gun you put away empty (or mid-reload) reloads in the background; the one
@@ -364,17 +275,19 @@ func _set_weapon(w: int) -> void:
 func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
 	var progress := _hot_progress
 	_hot_progress = -1.0
+	var oi := _ars().instance(old)
+	var ni := _ars().instance(w)
 	if hot_swap and old_stats != null and old_stats.magazine_enabled and works(Weapons.def(old)) \
-			and _ammo_of[old] < old_stats.magazine_size and (_ammo_of[old] <= 0 or progress >= 0.0) \
+			and oi.ammo < old_stats.magazine_size and (oi.ammo <= 0 or progress >= 0.0) \
 			and (player.ammo == null or player.ammo.rounds(old) != 0):
-		_bg_total[old] = maxf(old_stats.reload_time * hot_swap_time_mult, 0.05)
-		_bg_reload[old] = _bg_total[old] * (1.0 - maxf(progress, 0.0))
-	if _bg_reload[w] > 0.0:   # (mid-swap, so set the reload up directly: start_reload refuses while swapping)
-		var left: float = _bg_reload[w] / _bg_total[w]
-		_bg_reload[w] = 0.0
+		oi.bg_total = maxf(old_stats.reload_time * hot_swap_time_mult, 0.05)
+		oi.bg_reload = oi.bg_total * (1.0 - maxf(progress, 0.0))
+	if ni.bg_reload > 0.0:   # (mid-switch, so set the reload up directly: start_reload refuses while switching)
+		var left: float = ni.bg_reload / ni.bg_total
+		ni.bg_reload = 0.0
 		reloading = true
-		reload_tried = _tried_of[w]   # (a jam from before the swap stays, slow; a used try stays used)
-		reload_jammed = _jammed_of[w]
+		reload_tried = ni.tried   # (a jam from before the switch stays, slow; a used try stays used)
+		reload_jammed = ni.jammed
 		_reload_duration = maxf(stats.reload_time, 0.05) * (stats.jam_slowdown if reload_jammed else 1.0)
 		reload_progress = 1.0 - left
 		reload_started.emit()
@@ -382,23 +295,27 @@ func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
 
 ## Background reloads of holstered guns tick down; a finished one fills that magazine.
 func _tick_hot_reloads(delta: float) -> void:
-	for i in _bg_reload.size():
-		if _bg_reload[i] > 0.0 and i != weapon:
-			_bg_reload[i] -= delta
-			if _bg_reload[i] <= 0.0:
-				_bg_reload[i] = 0.0
-				_tried_of[i] = false
-				_jammed_of[i] = false
-				var s := stats_of(i)
-				if s != null:
-					_ammo_of[i] = _filled(i, _ammo_of[i])
+	var a := _ars()
+	if a == null:
+		return
+	for i in Weapons.count():
+		var inst := a.instance(i)
+		if inst.bg_reload > 0.0 and i != a.weapon:
+			inst.bg_reload -= delta
+			if inst.bg_reload <= 0.0:
+				inst.bg_reload = 0.0
+				inst.tried = false
+				inst.jammed = false
+				if inst.stats != null:
+					inst.ammo = _filled(i, inst.ammo)
 					hot_reloaded.emit(i)
 
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
-	for i in _cool_of.size():
-		_cool_of[i] -= delta
+	if _ars() != null:   # (holstered guns keep cooling)
+		for i in Weapons.count():
+			_ars().instance(i).cooldown -= delta
 	_fire_buffer_t -= delta
 	_since_shot += delta
 	_tick_bolt(delta)
@@ -406,7 +323,6 @@ func _physics_process(delta: float) -> void:
 	if _since_shot > stats.pattern_reset_time:
 		_shot_index = 0
 	_tick_reload(delta)
-	_tick_swap(delta)
 	_tick_hot_reloads(delta)
 	_tick_stance(delta)
 	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrun.active():   # not the frame you blasted off
@@ -431,7 +347,7 @@ func _physics_process(delta: float) -> void:
 
 ## A click that came a little early (mid-swap, still cooling) fires once the gun is ready.
 func tick_fire_buffer() -> void:
-	if _fire_buffer_t > 0.0 and stats.charge_time <= 0.0 and not swapping and _cooldown <= 0.0:
+	if _fire_buffer_t > 0.0 and stats.charge_time <= 0.0 and not _switching() and _cooldown <= 0.0:
 		_fire_buffer_t = 0.0
 		try_fire()
 
@@ -447,7 +363,7 @@ func try_fire() -> bool:
 
 
 func _ready_to_fire() -> bool:
-	if _cooldown > 0.0 or not player.can_fire() or reloading or swapping:
+	if _cooldown > 0.0 or not player.can_fire() or reloading or _switching():
 		return false
 	if stats.magazine_enabled and ammo <= 0:
 		if stats.auto_reload:
@@ -459,7 +375,7 @@ func _ready_to_fire() -> bool:
 ## Charge guns: holding fire builds the charge, letting go fires it (an early release
 ## fires a weaker shot). Anything that stops you shooting drops the charge.
 func tick_charge(delta: float, held: bool) -> void:
-	if charging and (reloading or swapping or not player.can_fire()):
+	if charging and (reloading or _switching() or not player.can_fire()):
 		_cancel_charge()
 	if held:
 		if charging:
@@ -536,9 +452,9 @@ func press_reload() -> void:
 
 
 func start_reload() -> void:
-	if reloading or swapping or not stats.magazine_enabled or ammo >= stats.magazine_size:
+	if reloading or _switching() or not stats.magazine_enabled or ammo >= stats.magazine_size:
 		return
-	if player != null and player.ammo != null and player.ammo.rounds(weapon) == 0:   # (no ammo left to reload with)
+	if player != null and player.ammo != null and player.ammo.rounds(_slot()) == 0:   # (no ammo left to reload with)
 		_dry()
 		return
 	reloading = true
@@ -547,8 +463,9 @@ func start_reload() -> void:
 	reload_jammed = false
 	_reload_duration = maxf(stats.reload_time, 0.05)
 	reload_started.emit()
-	_tried_of[weapon] = false
-	_jammed_of[weapon] = false
+	if _ars() != null:
+		_ars().instance(_slot()).tried = false
+		_ars().instance(_slot()).jammed = false
 	_cue_i = 0
 	_tick_cues()
 
@@ -578,16 +495,16 @@ func _dry() -> void:
 		return
 	_dry_ms = Time.get_ticks_msec()
 	Sfx.play("dry_click", global_position)
-	player.ammo.ran_dry.emit(weapon)
+	player.ammo.ran_dry.emit(_slot())
 
 
 ## Every magazine full again (a respawn with ammo on).
 func refill_magazines() -> void:
-	for i in _ammo_of.size():
-		var s := stats_of(i)
-		if s != null and works(Weapons.def(i)):
-			_ammo_of[i] = s.magazine_size
-		_bg_reload[i] = 0.0
+	for i in Weapons.count():
+		var inst := _ars().instance(i)
+		if inst.stats != null:
+			inst.ammo = inst.stats.magazine_size
+		inst.bg_reload = 0.0
 	ammo = stats.magazine_size if stats != null else ammo
 	reloading = false
 	reload_progress = 0.0
@@ -600,7 +517,7 @@ func _finish_reload(perfect: bool) -> void:
 	_cue_i = 999
 	reloading = false
 	reload_progress = 0.0
-	ammo = _filled(weapon, ammo)
+	ammo = _filled(_slot(), ammo)
 	if perfect:
 		perfect_buff = stats.perfect_buff_time
 		player.camera.punch_fov(3.0)
@@ -612,11 +529,6 @@ func _process(delta: float) -> void:
 	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
 	var want_aim := stats != null and stats.ads_enabled and player.buttons != null and player.buttons.alt_held(self) and not player.sprinting and not reloading and not bolt_unscoped()
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
-
-
-## How far along the swap is, 0..1 (the view drops one gun and raises the other).
-func swap_progress() -> float:
-	return clampf(_swap_t / maxf(swap_time, 0.01), 0.0, 1.0)
 
 
 func shoot() -> void:

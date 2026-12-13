@@ -114,7 +114,7 @@ func set_slot(i: int, id: StringName) -> void:
 ## Slot `i` takes the next weapon you could carry (then empty), going round.
 func cycle_slot(i: int, dir := 1) -> void:
 	var options: Array[StringName] = []
-	for s: int in player.gun.weapons_on():
+	for s: int in player.arsenal.weapons_on():
 		options.append(Weapons.def(s).id)
 	options.append(&"")
 	var now := slot_ids()[i] if i < slot_count else &""
@@ -132,7 +132,7 @@ func weapon_on_key(n: int) -> int:
 	if n > ids.size():
 		return -1
 	var s := Weapons.slot_of(ids[n - 1])
-	return s if player.gun.loadout().has(s) else -1
+	return s if player.arsenal.loadout().has(s) else -1
 
 
 ## The number key a weapon is on (0: none).
@@ -216,7 +216,7 @@ func _on_death_screen() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null or player.gun == null or not _mouse_ours():
 		return
-	if not player.gun.can_process() and not player.gun.bare():   # (hands locked: no switching)
+	if not player.arsenal.can_process() and not player.arsenal.bare():   # (hands locked: no switching)
 		return
 	var k := event as InputEventKey
 	if k != null and k.pressed and not k.echo and number_keys:
@@ -230,9 +230,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and scroll_cycles and not radial_open \
 			and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		var owned := player.gun.loadout()
+		var owned := player.arsenal.loadout()
 		if owned.size() >= 2:
-			var at := maxi(owned.find(player.gun.coming()), 0)
+			var at := maxi(owned.find(player.arsenal.coming()), 0)
 			_switch(owned[posmod(at + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), owned.size())], "scroll")
 
 
@@ -253,7 +253,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if radial and _radial_key(event) and event.is_pressed() and not event.is_echo() \
-			and _mouse_ours() and player.gun.can_process() and player.gun.loadout().size() >= 2:
+			and _mouse_ours() and player.arsenal.can_process() and player.arsenal.loadout().size() >= 2:
 		open_radial()
 		get_viewport().set_input_as_handled()
 
@@ -272,8 +272,8 @@ func _radial_key(event: InputEvent) -> bool:
 func radial_weapons() -> Array[int]:
 	var out: Array[int] = []
 	if carry == Carry.EVERYTHING:
-		return player.gun.loadout()
-	var owned := player.gun.loadout()
+		return player.arsenal.loadout()
+	var owned := player.arsenal.loadout()
 	for id in slot_ids():
 		var s := Weapons.slot_of(id)
 		out.append(s if owned.has(s) else -1)
@@ -309,12 +309,12 @@ func _radial_point(v: Vector2) -> int:
 
 
 func _switch(w: int, how: String) -> void:
-	if w == player.gun.coming():
+	if w == player.arsenal.coming():
 		return
-	player.gun.switch_to(w)
+	player.arsenal.switch_to(w)
 	switched.emit(how)
 
 
 func _process(_delta: float) -> void:
-	if radial_open and (player == null or not player.gun.can_process() or not _mouse_ours()):
+	if radial_open and (player == null or not player.arsenal.can_process() or not _mouse_ours()):
 		close_radial(false)   # (hands locked, a menu opened: the ring goes without switching)

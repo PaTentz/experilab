@@ -1184,7 +1184,7 @@ func _pad_checks(player) -> void:
 	var on: Vector2 = pad.look(Vector2(-0.6, 0), 0.05)
 	var found: bool = pad.assist_target == dummy
 	player.rotation.y = 0.0
-	gun._set_weapon(1)
+	gun.player.arsenal.set_weapon(1)
 	var no_shotgun: bool = pad._assist_target().is_empty()
 	# Each gun's strength is its own stats' knob (its Lab section): turned up, the shotgun gets it too.
 	var labp = root.get_node("Lab")
@@ -1197,9 +1197,9 @@ func _pad_checks(player) -> void:
 			blade = i
 	var no_blade := true
 	if blade >= 0:
-		gun._set_weapon(blade)
+		gun.player.arsenal.set_weapon(blade)
 		no_blade = pad._assist_target().is_empty()
-	gun._set_weapon(0)
+	gun.player.arsenal.set_weapon(0)
 	_check("pad aim assist: finds the enemy near the crosshair, slows and pulls toward it; none on the shotgun (its stats' aim_assist 0) until its Lab knob turns it up; none on the sword",
 		found and on.x > off.x * 0.85 and no_shotgun and shotgun_knob and no_blade, [found, off.x, on.x, no_shotgun, shotgun_knob, no_blade])
 	dummy.queue_free()
@@ -1213,14 +1213,14 @@ func _pad_checks(player) -> void:
 	gun.reloading = false
 	gun.ammo = gun.stats.magazine_size
 	# Triangle / Y: a tap goes back to the last weapon.
-	gun._set_weapon(1)
-	gun._set_weapon(0)
+	gun.player.arsenal.set_weapon(1)
+	gun.player.arsenal.set_weapon(0)
 	Input.action_press("pad_swap")
 	await _frames(3)
 	Input.action_release("pad_swap")
 	await _frames(2)
-	var tapped: bool = gun.swapping and gun._swap_to == 1
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	var tapped: bool = gun.player.arsenal.swapping and gun.player.arsenal.swap_to == 1
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	# Held: the wheel opens (no slow-down: it isn't free slow motion), L1 / R1 become its page
 	# buttons (no grapple, no dash while it's up), the right stick picks, letting go swaps.
 	Input.action_press("pad_swap")
@@ -1234,14 +1234,14 @@ func _pad_checks(player) -> void:
 	Input.action_release("look_down")
 	Input.action_release("pad_swap")
 	await _frames(2)
-	var swapped_to: bool = not pad.wheel_open and gun._swap_to == 3
+	var swapped_to: bool = not pad.wheel_open and gun.player.arsenal.swap_to == 3
 	var restored: bool = has.call("grapple", JOY_BUTTON_LEFT_SHOULDER) and has.call("dash", JOY_BUTTON_RIGHT_SHOULDER) \
 		and InputMap.action_get_events("wheel_page_next").filter(func(e): return e is InputEventJoypadButton).is_empty()
 	_check("pad: Square reloads, Triangle tap = last weapon, hold = wheel (full speed, L1/R1 page it, stick picks, buttons come back)",
 		reloads and tapped and opened and paged_keys and picked == 3 and swapped_to and restored, [reloads, tapped, opened, paged_keys, picked, swapped_to, restored])
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	# 8 slots (up, then clockwise); a weapon on slot 9 makes a second page that R1 flips to.
 	var dirs: Array = [pad.wheel_slot(Vector2(0, -1)), pad.wheel_slot(Vector2(1, 0)), pad.wheel_slot(Vector2(0, 1)), pad.wheel_slot(Vector2(-1, 0)), pad.wheel_slot(Vector2(0.7, -0.7))]
 	var settings = root.get_node("Settings")
@@ -1267,7 +1267,7 @@ func _pad_checks(player) -> void:
 	pad.wheel_time_scale = 1.0
 	fx.clear()
 	_check("time: the wheel's slow-down multiplies with a slow-mo, and closing it keeps the slow-mo", absf(both_slow - 0.1) < 0.02 and absf(still_slow - 0.2) < 0.02 and Engine.time_scale == 1.0, [both_slow, still_slow, Engine.time_scale])
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	# Options pauses; Circle / B (a game button) doesn't.
 	var pause = root.get_node("Pause")
 	var b := InputEventJoypadButton.new()

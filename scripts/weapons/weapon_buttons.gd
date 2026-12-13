@@ -49,5 +49,5 @@ func reload_pressed(h: Node) -> bool:
 func aiming() -> bool:
 	if player == null or player.gun == null:
 		return false
-	var d := player.gun.def()
+	var d := player.arsenal.def()
 	return d != null and d.alt_use == WeaponDef.ALT_AIM and player.gun.stats.ads_enabled and alt_held(player.gun)

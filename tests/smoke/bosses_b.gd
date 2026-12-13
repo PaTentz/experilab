@@ -169,7 +169,7 @@ func _murmur_checks() -> void:
 	var h7: float = hp.call()
 	boss.take_hit(100.0, boss.global_position + Vector3.UP * 3.0 - fwd * 0.8)
 	_check("murmur reading: rifle doing most of the damage = ADAPTED to the rifle (it does adapt_mult)", boss.adapted == "rifle" \
-		and is_equal_approx(h7 - hp.call(), 100.0 * boss.adapt_mult), [boss.adapted, h7 - hp.call(), player.gun.weapon, player.gun.swapping, boss.melee_incoming, boss.habit])
+		and is_equal_approx(h7 - hp.call(), 100.0 * boss.adapt_mult), [boss.adapted, h7 - hp.call(), player.arsenal.weapon, player.arsenal.swapping, boss.melee_incoming, boss.habit])
 	boss.adapted = ""
 	for t: String in boss.habit:
 		boss.habit[t] = 0.0

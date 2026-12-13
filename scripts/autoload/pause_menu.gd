@@ -419,7 +419,7 @@ func _cycle_slot(i: int) -> void:
 	var player := Players.local()
 	if player == null:
 		return
-	var owned: Array = player.gun.loadout()
+	var owned: Array = player.arsenal.loadout()
 	var slots: Array = Pad.wheel_slots()
 	var now: int = slots[i]
 	var options: Array = owned.duplicate()

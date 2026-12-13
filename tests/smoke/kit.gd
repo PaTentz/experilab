@@ -1171,14 +1171,14 @@ func _kit_weapon_ttk(player) -> void:
 	var targets = load("res://resources/kit/weapon_ttk.tres")
 	var W = load("res://scripts/weapons/weapons.gd")
 	var gun = player.gun
-	var w0: int = gun.weapon
+	var w0: int = gun.player.arsenal.weapon
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pos0: Vector3 = player.global_position
 	var times := {}
 	var bad := []
 	for slot: int in W.ordered():
-		if not gun.loadout().has(slot):
+		if not gun.player.arsenal.loadout().has(slot):
 			continue   # (not in your loadout: not tested)
 		var d = W.def(slot)
 		var blade: bool = not gun.works(d)   # (another handler works it: the sword)
@@ -1223,7 +1223,7 @@ func _kit_weapon_ttk(player) -> void:
 			frames += 1
 			t += 1.0 / 60.0 * Engine.time_scale
 		gun.trigger_held = false
-		if gun.weapon != slot:
+		if gun.player.arsenal.weapon != slot:
 			bad.append([d.id, "not in hand"])
 		times[d.id] = snappedf(t, 0.01)
 		var rng: Variant = targets.ranges.get(d.id)

@@ -107,7 +107,7 @@ func _framework_checks(player) -> void:
 	gun.trigger_held = false
 	var rifle_fired: bool = gun.ammo < ammo0 and used.has(&"rifle") and not used.has(&"sword")
 	await _hold_weapon(player, sword)
-	var mag: int = gun._ammo_of[rifle]
+	var mag: int = gun.player.arsenal.instance(rifle).ammo
 	used.clear()
 	Input.action_press("fire")
 	await _frames(2)
@@ -116,7 +116,7 @@ func _framework_checks(player) -> void:
 	gun.trigger_held = true
 	await _frames(10)
 	gun.trigger_held = false
-	var stood_down: bool = gun._ammo_of[rifle] == mag and not used.has(&"rifle")
+	var stood_down: bool = gun.player.arsenal.instance(rifle).ammo == mag and not used.has(&"rifle")
 	sw.slash()
 	await _frames(2)
 	var slashed: bool = used == [&"sword"]
@@ -752,9 +752,9 @@ func _carrying_checks(player) -> void:
 	for i in 4:
 		lo.set_slot(i, [&"shotgun", &"", &"sniper", &"sword"][i])
 	await _frames(20)
-	var carried_ok: bool = gun.loadout() == [shotgun, sniper, sword] and lo.weapon_on_key(1) == shotgun and lo.weapon_on_key(2) == -1 \
-		and lo.weapon_on_key(3) == sniper and lo.weapon_on_key(4) == sword and lo.weapon_on_key(5) == -1 and gun.coming() == shotgun
-	var keys_ok: bool = gun.key_of(sniper) == 3 and gun.key_of(rifle) == 0 \
+	var carried_ok: bool = gun.player.arsenal.loadout() == [shotgun, sniper, sword] and lo.weapon_on_key(1) == shotgun and lo.weapon_on_key(2) == -1 \
+		and lo.weapon_on_key(3) == sniper and lo.weapon_on_key(4) == sword and lo.weapon_on_key(5) == -1 and gun.player.arsenal.coming() == shotgun
+	var keys_ok: bool = gun.player.arsenal.key_of(sniper) == 3 and gun.player.arsenal.key_of(rifle) == 0 \
 		and load("res://scripts/ui/codex_data.gd").weapon_text(W.def(sniper), sniper).contains("3)") and load("res://scripts/ui/codex_data.gd")._weapon_keys_row().contains("1 / 3 / 4")
 	await _hitstop_over()
 	var sw0: float = stat.call("switch_key")
@@ -762,19 +762,19 @@ func _carrying_checks(player) -> void:
 	await _frames(2)
 	_key_event(KEY_3, false)
 	for i in 60:
-		if gun.weapon == sniper and not gun.swapping:
+		if gun.player.arsenal.weapon == sniper and not gun.player.arsenal.swapping:
 			break
 		await physics_frame
-	var key_switch: bool = gun.weapon == sniper and stat.call("switch_key") - sw0 == 1.0
+	var key_switch: bool = gun.player.arsenal.weapon == sniper and stat.call("switch_key") - sw0 == 1.0
 	_key_event(KEY_2, true)   # (an empty slot)
 	await _frames(2)
 	_key_event(KEY_2, false)
 	await _frames(20)
-	var empty_key: bool = gun.weapon == sniper and not gun.swapping
+	var empty_key: bool = gun.player.arsenal.weapon == sniper and not gun.player.arsenal.swapping
 	lo.set_slot(0, &"sniper")   # (sniper was in slot 3: shotgun goes there)
 	var traded: bool = lo.slot_ids() == [&"sniper", &"", &"shotgun", &"sword"]
 	_check("loadout: only what's in its slots; keys 1, 2, 3 are the slots (an empty one does nothing; the codex says them); what you no longer carry is put away; a weapon put in another slot trades places",
-		carried_ok and keys_ok and key_switch and empty_key and traded, [carried_ok, keys_ok, key_switch, empty_key, traded, gun.loadout()])
+		carried_ok and keys_ok and key_switch and empty_key and traded, [carried_ok, keys_ok, key_switch, empty_key, traded, gun.player.arsenal.loadout()])
 
 	# 2. The mouse wheel steps through what you carry (Lab switch); the number keys too.
 	var wheel := func(down: bool) -> void:
@@ -785,18 +785,18 @@ func _carrying_checks(player) -> void:
 	var sc0: float = stat.call("switch_scroll")
 	wheel.call(true)   # sniper -> shotgun (slot order: sniper, shotgun, sword)
 	await _frames(25)
-	var scrolled: bool = gun.coming() == shotgun and stat.call("switch_scroll") - sc0 == 1.0
+	var scrolled: bool = gun.player.arsenal.coming() == shotgun and stat.call("switch_scroll") - sc0 == 1.0
 	lo.scroll_cycles = false
 	wheel.call(true)
 	await _frames(25)
-	var scroll_off: bool = gun.coming() == shotgun
+	var scroll_off: bool = gun.player.arsenal.coming() == shotgun
 	lo.scroll_cycles = true
 	lo.number_keys = false
 	_key_event(KEY_1, true)
 	await _frames(2)
 	_key_event(KEY_1, false)
 	await _frames(25)
-	var keys_off: bool = gun.coming() == shotgun
+	var keys_off: bool = gun.player.arsenal.coming() == shotgun
 	lo.number_keys = true
 	_check("switching: the mouse wheel steps through what you carry, in slot order; the wheel and the number keys each have a Lab switch",
 		scrolled and scroll_off and keys_off, [scrolled, scroll_off, keys_off])
@@ -817,21 +817,21 @@ func _carrying_checks(player) -> void:
 	var picked: int = lo.radial_pick
 	_key_event(KEY_B, false)
 	for i in 60:
-		if gun.weapon == rifle and not gun.swapping:
+		if gun.player.arsenal.weapon == rifle and not gun.player.arsenal.swapping:
 			break
 		await physics_frame
-	var ring_switch: bool = gun.weapon == rifle and not lo.radial_open and stat.call("switch_radial") - rd0 == 1.0
+	var ring_switch: bool = gun.player.arsenal.weapon == rifle and not lo.radial_open and stat.call("switch_radial") - rd0 == 1.0
 	_key_event(KEY_B, true)
 	await _frames(2)
 	_key_event(KEY_B, false)
 	await _frames(20)
-	var no_move: bool = gun.coming() == rifle and not lo.radial_open
+	var no_move: bool = gun.player.arsenal.coming() == rifle and not lo.radial_open
 	_key_event(KEY_B, true)
 	await _frames(2)
 	player.controls_locked = true
 	player._sync_hands()
 	await _frames(3)
-	var locked_closes: bool = not lo.radial_open and gun.coming() == rifle
+	var locked_closes: bool = not lo.radial_open and gun.player.arsenal.coming() == rifle
 	player.controls_locked = false
 	player._sync_hands()
 	_key_event(KEY_B, false)
@@ -844,7 +844,7 @@ func _carrying_checks(player) -> void:
 	for i in 4:
 		lo.set_slot(i, &"")
 	await _frames(3)
-	var bare_ok: bool = gun.bare() and player.held_handler() == null and gun.process_mode == Node.PROCESS_MODE_DISABLED \
+	var bare_ok: bool = gun.player.arsenal.bare() and player.held_handler() == null and gun.process_mode == Node.PROCESS_MODE_DISABLED \
 		and not gun.view.visible and player.melee.process_mode != Node.PROCESS_MODE_DISABLED
 	# Friends see your hands empty (the update sends "nothing"; their copy of you shows no weapon);
 	# a punch borrows no weapon's effects (there's none in your hands).
@@ -860,7 +860,7 @@ func _carrying_checks(player) -> void:
 	bare_ok = bare_ok and friends_see and no_borrow
 	lo.set_slot(0, &"shotgun")
 	await _frames(5)
-	var back_ok: bool = not gun.bare() and gun.coming() == shotgun and gun.process_mode != Node.PROCESS_MODE_DISABLED and player.held_handler() == gun
+	var back_ok: bool = not gun.player.arsenal.bare() and gun.player.arsenal.coming() == shotgun and gun.process_mode != Node.PROCESS_MODE_DISABLED and player.held_handler() == gun
 	_check("carrying nothing: no gun or blade in your hands (the punch stays, borrowing no weapon's effects; friends online see your hands empty); put one in a slot and it's yours again",
 		bare_ok and back_ok, [bare_ok, back_ok])
 
@@ -1020,17 +1020,59 @@ func _ammo_checks(player) -> void:
 	gun.ammo = 0
 	await _hold_weapon(player, shotgun)   # (the empty rifle reloads in the background)
 	for i in 300:
-		if gun._bg_reload[rifle] <= 0.0:
+		if gun.player.arsenal.instance(rifle).bg_reload <= 0.0:
 			break
 		await physics_frame
-	var bg_ok: bool = gun._ammo_of[rifle] == int(mag_r * 0.5) and am.pool < 0.01
+	var bg_ok: bool = gun.player.arsenal.instance(rifle).ammo == int(mag_r * 0.5) and am.pool < 0.01
 	player.respawn(player.global_transform)
-	var refilled: bool = is_equal_approx(am.pool, 1.0) and gun._ammo_of[rifle] == mag_r
+	var refilled: bool = is_equal_approx(am.pool, 1.0) and gun.player.arsenal.instance(rifle).ammo == mag_r
 	_check("shared pool: one pool for every gun (a rifle reload leaves less for the shotgun), background reloads draw from it too; a respawn fills it all",
-		pooled and bg_ok and refilled, [pooled, bg_ok, refilled, gun._ammo_of[rifle]])
+		pooled and bg_ok and refilled, [pooled, bg_ok, refilled, gun.player.arsenal.instance(rifle).ammo])
 
 	am.mode = 0
 	am.reserve_mags = 4.0
 	am.pool_mags = 12.0
 	await _hold_weapon(player, rifle)
 	floor_box.queue_free()
+
+
+# The holder (Arsenal, weapons_plan 14g step 2): the Gun holds no slots any more; every handler
+# hears your hands change; each weapon keeps its own magazine through switches; every weapon's
+# view drops out for a switch (the sword's used to stay up: it read a pose nothing set).
+func _holder_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ars = player.arsenal
+	var gun = player.gun
+	var rifle: int = W.slot_of(&"rifle")
+	var shotgun: int = W.slot_of(&"shotgun")
+	var sword: int = W.slot_of(&"sword")
+	_put(player, Vector3(0, 0.1, 0))
+	ars.set_weapon(rifle)
+	await _frames(2)
+	gun.refill_magazines()   # (earlier checks used them: each keeps its own magazine, as it should)
+	var own_ok: bool = not ("weapon" in gun) and ars.instance(rifle).def == W.def(rifle) \
+		and gun.stats == ars.stats_of(rifle)
+	gun.ammo = 5
+	ars.set_weapon(shotgun)
+	var shot_full: bool = gun.ammo == ars.stats_of(shotgun).magazine_size and gun.stats == ars.stats_of(shotgun)
+	ars.set_weapon(sword)
+	var stood_down: bool = gun.stats == gun.stand_in_stats and player.held_handler() == player.sword
+	ars.set_weapon(rifle)
+	var kept_mag: bool = gun.ammo == 5 and ars.instance(rifle).ammo == 5
+	gun.refill_magazines()
+	_check("holder: the Arsenal holds your weapons (the Gun has no slots); the Gun follows your hands, each gun keeps its own magazine through switches",
+		own_ok and shot_full and stood_down and kept_mag, [own_ok, shot_full, stood_down, kept_mag])
+	# The sword drops out of view for a switch, like a gun.
+	ars.set_weapon(sword)
+	await _frames(20)
+	var rest_y: float = player.sword._pivot.position.y
+	ars.switch_to(rifle)
+	var low := 0.0
+	for i in int(ars.swap_time * 60.0 * 0.45):
+		await physics_frame
+		await process_frame
+		low = maxf(low, rest_y - player.sword._pivot.position.y)
+	for i in int(ars.swap_time * 60.0) + 4:
+		await physics_frame
+	_check("holder: a switch drops the sword out of view too (the holder's swap pose), then the next weapon is in your hands",
+		low > 0.1 and ars.weapon == rifle and not ars.swapping, [low, ars.weapon])

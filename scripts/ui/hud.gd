@@ -134,7 +134,7 @@ func _update_help() -> void:
 	help_label.modulate.a = 1.0
 	var sprint_mode: bool = player != null and player.sprint_mode
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
-	var held: WeaponDef = player.gun.def() if player != null else null   # (each weapon's own words: its file)
+	var held: WeaponDef = player.arsenal.def() if player != null else null   # (each weapon's own words: its file)
 	var alt := _alt_word(held)
 	var attack := "LMB %s%s%s" % [held.fire_word if held != null else "shoot", (" · RMB " + alt) if alt != "" else "",
 		" · R reload" if player != null and player.gun.stats.magazine_enabled else ""]
@@ -500,7 +500,7 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
 			continue
 		var lit: bool = w == Pad.wheel_pick
-		var held: bool = w == player.gun.weapon
+		var held: bool = w == player.arsenal.weapon
 		var label: String = Weapons.title_of(w)
 		var fs := 20 if lit else 16
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -538,13 +538,13 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 		var dir := Vector2(sin(TAU * i / n), -cos(TAU * i / n))
 		var at := c + dir * radius
 		var w: int = ring[i]
-		var key := "%d" % (i + 1) if lo.carry == Loadout.Carry.LOADOUT else "%d" % player.gun.key_of(w)
+		var key := "%d" % (i + 1) if lo.carry == Loadout.Carry.LOADOUT else "%d" % player.arsenal.key_of(w)
 		if w < 0:
 			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
 			UiStyle.hud_text(self, at + Vector2(-4.0, -12.0), key, 12, Color(1, 1, 1, 0.25), font)
 			continue
 		var lit: bool = w == lo.radial_pick
-		var held: bool = w == player.gun.coming()
+		var held: bool = w == player.arsenal.coming()
 		var label: String = Weapons.title_of(w)
 		var fs := 20 if lit else 16
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -786,7 +786,7 @@ func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:
 func crosshair_style() -> int:
 	if not weapon_crosshairs or player == null or player.gun == null or player.gun.stats == null:
 		return -1
-	var d := player.gun.def()
+	var d := player.arsenal.def()
 	return d.crosshair_style(player.gun.stats) if d != null else player.gun.stats.crosshair
 
 
@@ -928,7 +928,7 @@ func _track_changes() -> void:
 		"health": snappedf(player.health, 0.5),
 		"dash": snappedf(player.dash.charges, 0.25) if player.dash != null else 0.0,
 		"ammo": player.gun.ammo,
-		"weapon": player.gun._swap_to if player.gun.swapping else player.gun.weapon,
+		"weapon": player.arsenal.swap_to if player.arsenal.swapping else player.arsenal.weapon,
 		"coins": Wallet.coins,
 		"kills": _kills,
 	}
@@ -965,7 +965,7 @@ func _draw_panel(outline: Color) -> void:
 	# The weapon part: what the handler in your hands says (WeaponHandler.readout), on screen
 	# while it asks (a magazine not full, the sword past standing still), else after a switch.
 	var held := player.held_handler()
-	var ro: Dictionary = held.readout(player.gun.def(), self) if held != null else {}
+	var ro: Dictionary = held.readout(player.arsenal.def(), self) if held != null else {}
 	var wa := 0.0 if held == null else (1.0 if ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
 	var top := bottom - (86.0 if wa > 0.0 else 52.0)
 	UiStyle.hud_panel(self, Rect2(x0, top, PANEL_W, bottom - top))
@@ -1047,7 +1047,7 @@ func _draw_panel(outline: Color) -> void:
 func _draw_weapon_part(font: Font, at: Vector2, a: float, ro: Dictionary) -> void:
 	var gun := player.gun
 	var right := at.x + PANEL_W - 24.0
-	var title := Weapons.title_of(gun._swap_to if gun.swapping else gun.weapon)
+	var title := Weapons.title_of(gun.player.arsenal.swap_to if gun.player.arsenal.swapping else gun.player.arsenal.weapon)
 	if ro.has("label"):   # (it takes the name's place)
 		var lc: Color = ro.get("label_color", UiStyle.HUD_DIM)
 		UiStyle.hud_text(self, at, String(ro.label), UiStyle.HUD_SMALL, Color(lc, lc.a * a), font)
@@ -1091,7 +1091,7 @@ func _draw_weapon_part(font: Font, at: Vector2, a: float, ro: Dictionary) -> voi
 ## panel when you switch, the one in your hands lit. A loadout shows every slot, an empty one as "2 -".
 func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 	var gun := player.gun
-	var owned: Array[int] = gun.loadout()
+	var owned: Array[int] = gun.player.arsenal.loadout()
 	var lo := player.loadout
 	var row: Array[int] = owned
 	if lo != null and lo.carry == Loadout.Carry.LOADOUT:
@@ -1102,14 +1102,14 @@ func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 	var total := 0.0
 	for n in row.size():
 		var i := row[n]
-		labels.append("%d %s" % [n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else gun.key_of(i), Weapons.title_of(i) if i >= 0 else "-"])
+		labels.append("%d %s" % [n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else gun.player.arsenal.key_of(i), Weapons.title_of(i) if i >= 0 else "-"])
 		total += UiStyle.hud_text_w(labels[-1], UiStyle.HUD_SMALL, font) + 10.0
 	var px := UiStyle.HUD_SMALL if total <= PANEL_W else UiStyle.HUD_SMALL - 2   # (stays over the panel, clear of the boss bar)
 	var x := at.x
 	for n in row.size():
 		var i := row[n]
 		var label := labels[n]
-		var held: bool = i >= 0 and i == gun.coming()
+		var held: bool = i >= 0 and i == gun.player.arsenal.coming()
 		UiStyle.hud_text(self, Vector2(x, at.y), label, px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
 		x += UiStyle.hud_text_w(label, px, font) + 10.0
 

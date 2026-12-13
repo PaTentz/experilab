@@ -1,0 +1,183 @@
+class_name Arsenal
+extends Node
+## The holder of your weapons (weapons_plan 14f F, docs/weapons.md "The holder"): one
+## WeaponInstance per weapon, which one is in your hands, switching (putting one away, raising
+## the next), what you carry. It works no weapon itself: each weapon's handler (the Gun, the
+## Sword, the next ones) is told when your hands change and does its own part. What you carry
+## and the keys that switch are the Loadout's (player.loadout); this follows them.
+
+## Your hands now hold `slot` (half-way through a switch, or at once). Weapons.def(slot) says
+## which weapon.
+signal swapped(slot: int)
+
+@export_group("Switching")
+## Seconds to switch weapons (you can't use either meanwhile): the one in your hands goes down,
+## the next comes up half-way. Less = snappier switches; more = a switch costs you time.
+@export_range(0.0, 1.5, 0.01) var swap_time := 0.3
+
+var player: Player
+var weapon := 0          ## the slot in your hands (Weapons.def(weapon) is the weapon)
+var last_weapon := 0     ## the one before (the controller's Triangle / Y goes back to it)
+var swapping := false    ## a switch is under way
+var swap_to := 0         ## (mid-switch) the slot coming up
+var _swap_t := 0.0
+var _instances: Array[WeaponInstance] = []
+
+
+func _ready() -> void:
+	for i in Weapons.count():
+		var d := Weapons.def(i)
+		var inst := WeaponInstance.new(d, i, d.stats if d.kind == WeaponDef.Kind.GUN else null)
+		_instances.append(inst)
+		if inst.stats != null and not inst.stats.loadout_changed.is_connected(loadout_changed):
+			inst.stats.loadout_changed.connect(loadout_changed)
+
+
+func _physics_process(delta: float) -> void:
+	if not swapping:
+		return
+	var before := _swap_t
+	_swap_t += delta
+	var half := swap_time * 0.5
+	if before < half and _swap_t >= half:   # the old one is out of view: change it
+		set_weapon(swap_to)
+	if _swap_t >= swap_time:
+		swapping = false
+
+
+# ---------------------------------------------------------------- what you have
+
+## The instance of a slot (null for a slot that doesn't exist).
+func instance(slot: int) -> WeaponInstance:
+	return _instances[slot] if slot >= 0 and slot < _instances.size() else null
+
+
+## The instance in your hands (null while you carry nothing).
+func held() -> WeaponInstance:
+	return null if bare() and _carries_a_loadout() else instance(weapon)
+
+
+## A gun's numbers (null for weapons without gun numbers, or no such slot).
+func stats_of(slot: int) -> WeaponStats:
+	var inst := instance(slot)
+	return inst.stats if inst != null else null
+
+
+## The weapon in your hands (null while you carry nothing: an empty loadout).
+func def() -> WeaponDef:
+	return null if _carries_a_loadout() and bare() else Weapons.def(weapon)
+
+
+## The weapon in your hands, or the one coming up mid-switch.
+func coming() -> int:
+	return swap_to if swapping else weapon
+
+
+## You carry nothing (a loadout with every slot empty): hands empty, only your punch.
+func bare() -> bool:
+	return loadout().is_empty()
+
+
+## What you carry right now, in key order. Carrying everything: every weapon that's on
+## (weapons_on). A loadout: what's in its slots (and on), in slot order.
+func loadout() -> Array[int]:
+	var on := weapons_on()
+	if not _carries_a_loadout():
+		return on
+	var out: Array[int] = []
+	for id in player.loadout.slot_ids():
+		var s := Weapons.slot_of(id)
+		if s >= 0 and on.has(s) and not out.has(s):
+			out.append(s)
+	return out
+
+
+## Every weapon that's on, in key order (Weapons.ORDER): each one's handler says (a gun's own
+## `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
+func weapons_on() -> Array[int]:
+	var sw: Sword = player.sword if player != null else null
+	var only_sword: bool = sw != null and sw.enabled and sw.sword_only
+	var out: Array[int] = []
+	for i in Weapons.ordered():
+		var d := Weapons.def(i)
+		var h: WeaponHandler = player.handler_of(d) if player != null else null
+		if h == null or (only_sword and h != sw):
+			continue
+		if h.carries(d, i):
+			out.append(i)
+	return out
+
+
+## The weapon on a number key: 1 = the first, 2 = the second... (-1: none there).
+func slot_for_key(keycode: Key) -> int:
+	var n := int(keycode) - int(KEY_1) + 1
+	if player != null and player.loadout != null:
+		return player.loadout.weapon_on_key(n)
+	var order := Weapons.ordered()
+	return order[n - 1] if n >= 1 and n <= mini(order.size(), 9) else -1
+
+
+## The number key of a weapon you carry (0: none): the Loadout says.
+func key_of(slot: int) -> int:
+	return player.loadout.key_of(slot) if player != null and player.loadout != null else Weapons.key_of(slot)
+
+
+func _carries_a_loadout() -> bool:
+	return player != null and player.loadout != null and player.loadout.carry == Loadout.Carry.LOADOUT
+
+
+# ---------------------------------------------------------------- switching
+
+## Start putting the weapon in your hands away and raising `w` (it has to be one you carry).
+func switch_to(w: int) -> void:
+	if not loadout().has(w) or w == coming():
+		return
+	for h in _handlers():
+		h.putting_away(weapon)
+	if swapping and w == weapon:   # changed your mind half-way: it just comes back up
+		swapping = false
+		for h in _handlers():
+			h.kept(w)
+		return
+	swapping = true
+	swap_to = w
+	_swap_t = 0.0
+
+
+## Change the weapon in your hands right now (no animation): every handler hears it.
+func set_weapon(w: int) -> void:
+	if w == weapon or instance(w) == null:
+		return
+	var old := weapon
+	last_weapon = old
+	weapon = w
+	for h in _handlers():
+		h.hands_changed(old, w)
+	swapped.emit(w)
+
+
+## How far along the switch is, 0..1 (the view drops one weapon and raises the other).
+func swap_progress() -> float:
+	return clampf(_swap_t / maxf(swap_time, 0.01), 0.0, 1.0)
+
+
+## How far down out of view the weapon in your hands is for the switch: 0 -> 1 at the half-way
+## change -> 0 (every weapon's view drops by this, so a switch looks the same for all).
+func swap_pose() -> float:
+	return 1.0 - absf(2.0 * swap_progress() - 1.0) if swapping else 0.0
+
+
+## What you carry changed (a weapon turned off, the loadout edited): a switch to one you no
+## longer carry stops; holding one, you go back to the first you still carry.
+func loadout_changed() -> void:
+	if not is_node_ready():
+		return
+	var owned := loadout()
+	if swapping and not owned.has(swap_to):
+		swapping = false
+	if not owned.is_empty() and not owned.has(weapon):
+		set_weapon(owned[0])
+
+
+func _handlers() -> Array[WeaponHandler]:
+	return player.handlers if player != null else ([] as Array[WeaponHandler])

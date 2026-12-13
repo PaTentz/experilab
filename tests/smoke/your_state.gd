@@ -79,15 +79,15 @@ func _state_checks(player) -> void:
 	await _frames(1)
 	var dash_ok: bool = st.within(&"dashed", 0.05) and st.is_on(PS.DASHING)
 	await _frames(30)
-	var from_w: int = gun.weapon
+	var from_w: int = gun.player.arsenal.weapon
 	var to_w := -1
-	for w in gun.loadout():
+	for w in gun.player.arsenal.loadout():
 		if w != from_w:
 			to_w = w
 			break
-	gun.switch_to(to_w)
+	gun.player.arsenal.switch_to(to_w)
 	for i in 120:
-		if not gun.swapping:
+		if not gun.player.arsenal.swapping:
 			break
 		await physics_frame
 	var switched_ok: bool = st.weapon == to_w and st.last_weapon == from_w and st.within(&"switched", 0.5) and st.hits_since_switch == 0   # (marked when the new one comes up, half-way)
@@ -106,9 +106,9 @@ func _state_checks(player) -> void:
 	await _frames(1)
 	var low_ok: bool = st.is_on(PS.LOW_HEALTH) and absf(st.health - 0.25) < 0.01   # (regen may add a little)
 	player.health = player.max_health
-	gun.switch_to(from_w)
+	gun.player.arsenal.switch_to(from_w)
 	for i in 120:
-		if not gun.swapping:
+		if not gun.player.arsenal.swapping:
 			break
 		await physics_frame
 	player.respawn(Transform3D(Basis(), base + Vector3(0, 0.1, 0)))
@@ -144,13 +144,13 @@ func _state_checks(player) -> void:
 	_put(player, base + Vector3(0, 0.1, 0))
 	await _frames(4)
 	var to2 := -1
-	for w in gun.loadout():
-		if w != gun.weapon:
+	for w in gun.player.arsenal.loadout():
+		if w != gun.player.arsenal.weapon:
 			to2 = w
 			break
-	gun.switch_to(to2)
+	gun.player.arsenal.switch_to(to2)
 	for i in 120:
-		if not gun.swapping:
+		if not gun.player.arsenal.swapping:
 			break
 		await physics_frame
 	var swap_now: bool = swap.test(st)
@@ -167,9 +167,9 @@ func _state_checks(player) -> void:
 	var hb_yes: bool = hurt_burn.test(st)
 	player.conditions.clear()
 	player.health = player.max_health
-	gun.switch_to(from_w)
+	gun.player.arsenal.switch_to(from_w)
 	for i in 120:
-		if not gun.swapping:
+		if not gun.player.arsenal.swapping:
 			break
 		await physics_frame
 	var words := [empty.describe(), in_air.describe(), swap.describe(), mixed.describe(), hurt_burn.describe()]

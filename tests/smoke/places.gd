@@ -952,11 +952,11 @@ func _vertigo_district_checks(lvl, enc) -> void:
 		Input.action_release("move_forward")
 		await _frames(30)
 		return player.global_position.y
-	gun.switch_to(1)
+	gun.player.arsenal.switch_to(1)
 	await _frames(40)
 	var no_blast: float = await reach_top.call(false)
 	var with_blast: float = await reach_top.call(true)
-	gun.switch_to(0)
+	gun.player.arsenal.switch_to(0)
 	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < VG_TOWER_TOP - 1.0 \
 		and absf(with_blast - VG_TOWER_TOP) < 0.3, [no_blast, with_blast, VG_TOWER_TOP])
 
@@ -1574,16 +1574,16 @@ func _hud_panel_checks() -> void:
 	# The ring stays outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
 	var clear := true
 	var radii := []
-	var held_was: int = player.gun.weapon
-	for w in player.gun.loadout():
-		player.gun.switch_to(w)
+	var held_was: int = player.arsenal.weapon
+	for w in player.arsenal.loadout():
+		player.arsenal.switch_to(w)
 		await _frames(40)
 		var st: int = hud.crosshair_style()
 		var sp: float = hud.spread_radius() + (7.0 if st == 1 else 0.0)
 		radii.append([w, st, snappedf(sp, 0.1), snappedf(hud.ring_r(), 0.1)])
 		if hud.ring_r() < hud.ring_radius or (st in [1, 2] and hud.ring_r() < sp + 8.0):
 			clear = false
-	player.gun.switch_to(held_was)
+	player.arsenal.switch_to(held_was)
 	await _frames(40)
 	hud._kills = 3
 	hud._update_kills()

@@ -680,14 +680,14 @@ func _speed_lines_checks() -> void:
 	lab.set_value("HUD", "speed_lines", null)
 	_check("speed lines: a dash bursts them; Lab switch off = none (described)", is_equal_approx(burst, 1.0) and off == 0.0 \
 		and lab.knob_doc("HUD", "speed_lines") != "" and lab.knob_doc("HUD", "speed_lines_sword_colors") != "", [burst, off])
-	var was: int = gun.weapon
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 6)
+	var was: int = gun.player.arsenal.weapon
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	sw._peak = 0.0
 	player.velocity = Vector3(40, 0, 0)
 	var gun_col: Color = hud.speed_lines_color()
-	gun.switch_to(3)
-	await _frames(int(gun.swap_time * 60.0) + 6)
+	gun.player.arsenal.switch_to(3)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	var cols := {}
 	for s: float in [9.5, 24.0, 40.0]:
 		sw._peak = 0.0
@@ -698,8 +698,8 @@ func _speed_lines_checks() -> void:
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
 	player.velocity = Vector3.ZERO
 	sw._peak = 0.0
-	gun.switch_to(was)
-	await _frames(int(gun.swap_time * 60.0) + 6)
+	gun.player.arsenal.switch_to(was)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	_check("speed lines: white with a gun; with the sword white running, orange at double damage, gold at top (switch: white)",
 		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.hot_color) \
 		and cols[40.0].is_equal_approx(sw.top_color) and plain == Color.WHITE, [gun_col, cols, plain])

@@ -24,6 +24,7 @@ var camera: Node3D           ## where they look from, turned the way they look
 var sword := FriendSword.new()
 var melee := FriendMelee.new()
 var gun := FriendGun.new()
+var arsenal := FriendArsenal.new()   ## what they hold (Player.arsenal's shape: weapon, def())
 var slam := FriendSlam.new()
 
 var _was_dash := false
@@ -65,12 +66,16 @@ class FriendMelee:
 	var cone := 0.55
 
 
-## ... their gun.
+## ... their gun (when it fires).
 class FriendGun:
 	signal fired
+
+
+## ... what they hold (-1: their hands are empty).
+class FriendArsenal:
 	var weapon := 0
 	func def() -> WeaponDef:
-		return Weapons.def(weapon)
+		return Weapons.def(weapon) if weapon >= 0 else null
 
 
 func _ready() -> void:
@@ -147,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	camera.global_basis = Basis.from_euler(Vector3(friend._pitch, friend._root.rotation.y, 0.0))
 	sword.held = Weapons.def(friend.weapon) != null and Weapons.def(friend.weapon).is_close()   # (a close weapon out: what bosses read as "the sword")
 	sword.speed = friend._vel.length()
-	gun.weapon = maxi(friend.weapon, 0)
+	arsenal.weapon = friend.weapon
 	var dash := friend.flags & RemotePlayer.F_DASH != 0
 	if dash and not _was_dash:
 		dashed.emit()

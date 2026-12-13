@@ -88,21 +88,21 @@ func _weapon_list_checks(player) -> void:
 	var sniper: int = W.slot_of(&"sniper")
 	var rail: int = W.slot_of(&"rail")
 	var sword: int = W.slot_of(&"sword")
-	var keys_ok: bool = gun.slot_for_key(KEY_1) == sword and gun.slot_for_key(KEY_2) == 0 and gun.slot_for_key(KEY_3) == 1 and gun.slot_for_key(KEY_4) == sniper \
-		and gun.slot_for_key(KEY_5) == rail and gun.loadout() == [sword, 0, 1, sniper] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 4
+	var keys_ok: bool = gun.player.arsenal.slot_for_key(KEY_1) == sword and gun.player.arsenal.slot_for_key(KEY_2) == 0 and gun.player.arsenal.slot_for_key(KEY_3) == 1 and gun.player.arsenal.slot_for_key(KEY_4) == sniper \
+		and gun.player.arsenal.slot_for_key(KEY_5) == rail and gun.player.arsenal.loadout() == [sword, 0, 1, sniper] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 4
 	keyed.append(keys_ok)
-	for slot in gun.loadout():
-		gun.switch_to(gun.slot_for_key(KEY_1 + W.key_of(slot) - 1))
-		for f in int(gun.swap_time * 60.0) + 4:
+	for slot in gun.player.arsenal.loadout():
+		gun.player.arsenal.switch_to(gun.player.arsenal.slot_for_key(KEY_1 + W.key_of(slot) - 1))
+		for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 			await physics_frame
-		keyed.append(gun.weapon == slot and gun.stats == gun.stats_of(slot) and gun.in_hand() == gun.works(W.def(slot))
+		keyed.append(gun.player.arsenal.weapon == slot and gun.stats == gun.stats_of(slot) and gun.in_hand() == gun.works(W.def(slot))
 			and (not gun.works(W.def(slot)) or (gun.view._shown == gun.view._models[slot] and gun.view._shown.visible
 				and gun.view.muzzle.position.is_equal_approx(gun.view._shown.muzzle().position))))
-	gun.switch_to(0)
-	for f in int(gun.swap_time * 60.0) + 4:
+	gun.player.arsenal.switch_to(0)
+	for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 		await physics_frame
 	_check("weapons: number keys go by Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper; the frozen rail off), each slot puts its own stats in your hands (a blade stands the gun down)",
-		keyed.size() == gun.loadout().size() + 1 and not keyed.has(false) and gun.slot_for_key(KEY_0) == -1 and gun.slot_for_key(KEY_1 + W.count()) == -1, keyed)
+		keyed.size() == gun.player.arsenal.loadout().size() + 1 and not keyed.has(false) and gun.player.arsenal.slot_for_key(KEY_0) == -1 and gun.player.arsenal.slot_for_key(KEY_1 + W.count()) == -1, keyed)
 	# Online: a weapon number past the list is refused.
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
 	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
@@ -170,17 +170,17 @@ func _weapon_list_checks(player) -> void:
 	var order: bool = ws[&"rifle"] < ws[&"shotgun"] and ws[&"shotgun"] < ws[&"sniper"]
 	# Live: a rifle shot jumps the gun back by exactly the table's kick for its weight.
 	var g = player.gun
-	var was: int = g.weapon
-	g._set_weapon(W.slot_of(&"rifle"))
+	var was: int = g.player.arsenal.weapon
+	g.player.arsenal.set_weapon(W.slot_of(&"rifle"))
 	for i in 40:
-		if not g.swapping:
+		if not g.player.arsenal.swapping:
 			break
 		await _frames(1)
 	g.ammo = g.stats.magazine_size
 	g._cooldown = 0.0
 	var shot_ok: bool = g.try_fire()
 	var kick_ok: bool = absf(g.view._kick - G.feel_kick(ws[&"rifle"]) * g.shot_kick) < 0.002
-	g._set_weapon(was)
+	g.player.arsenal.set_weapon(was)
 	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by the table",
 		table and order and shot_ok and kick_ok, [table, ws, shot_ok, g.view._kick])
 	# Sounds: every gun has its own shot and its own reload, heard step by step in time with its
@@ -198,9 +198,9 @@ func _weapon_list_checks(player) -> void:
 			bank_ok = bank_ok and sfx.BANK.has(s)
 	var heard: Array = []
 	var on_cue := func(s: String) -> void: heard.append(s)
-	g._set_weapon(W.slot_of(&"rifle"))
+	g.player.arsenal.set_weapon(W.slot_of(&"rifle"))
 	for i in 40:
-		if not g.swapping:
+		if not g.player.arsenal.swapping:
 			break
 		await _frames(1)
 	g.reload_cue.connect(on_cue)
@@ -220,7 +220,7 @@ func _weapon_list_checks(player) -> void:
 	var closing: bool = heard == ["mag_out", "charge_release"]
 	g.reload_cue.disconnect(on_cue)
 	sfx.enabled = sfx_was
-	g._set_weapon(was)
+	g.player.arsenal.set_weapon(was)
 	_check("sounds: every gun its own shot and reload, step by step with its model (in order, all in the bank, no old beeps); a perfect reload still closes",
 		bank_ok and full_steps and closing, [bank_ok, full_steps, closing, heard])
 	# Placement: every gun's muzzle tip lands on the same spot on screen (long or short gun), and
@@ -230,7 +230,7 @@ func _weapon_list_checks(player) -> void:
 	var spots := {}
 	var fov_was: float = cam.base_fov
 	for id in [&"rifle", &"shotgun", &"sniper"]:
-		g._set_weapon(W.slot_of(id))
+		g.player.arsenal.set_weapon(W.slot_of(id))
 		var at := []
 		for f in [fov_was, fov_was + 25.0]:
 			cam.base_fov = f
@@ -241,7 +241,7 @@ func _weapon_list_checks(player) -> void:
 			at.append(px / half)
 		spots[id] = at
 	cam.base_fov = fov_was
-	g._set_weapon(was)
+	g.player.arsenal.set_weapon(was)
 	var on_spot := true
 	for id in spots:
 		for p: Vector2 in spots[id]:
@@ -252,17 +252,17 @@ func _weapon_list_checks(player) -> void:
 	# still carry; saved tuning from the old Loadout switches lands on it.
 	var rifle_off_ok := false
 	lab.set_value("Assault rifle", "in_loadout", false)
-	rifle_off_ok = gun.weapon != 0 and not gun.loadout().has(0) and gun.loadout().size() > 0 and gun.weapon == gun.loadout()[0]
+	rifle_off_ok = gun.player.arsenal.weapon != 0 and not gun.player.arsenal.loadout().has(0) and gun.player.arsenal.loadout().size() > 0 and gun.player.arsenal.weapon == gun.player.arsenal.loadout()[0]
 	lab.set_value("Assault rifle", "in_loadout", null)
-	var back: bool = gun.loadout().has(0) and gun.stats_of(0).in_loadout
-	gun.switch_to(0)
-	for f in int(gun.swap_time * 60.0) + 4:
+	var back: bool = gun.player.arsenal.loadout().has(0) and gun.stats_of(0).in_loadout
+	gun.player.arsenal.switch_to(0)
+	for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 		await physics_frame
 	var old_keys: Dictionary = lab._moved({"Loadout": {"shotgun_enabled": false, "rail_enabled": true, "swap_time": 0.2}})
 	var migrated: bool = old_keys.get("Shotgun", {}).get("in_loadout") == false and old_keys.get("Rail", {}).get("in_loadout") == true \
-		and old_keys.get("Loadout", {}) == {"swap_time": 0.2}
+		and not old_keys.has("Loadout") and old_keys.get("Switching", {}) == {"swap_time": 0.2}
 	_check("weapons: a gun's in-loadout switch drops it (holding it: the first one you carry comes up); old saved switches migrate",
-		rifle_off_ok and back and gun.weapon == 0 and migrated, [rifle_off_ok, back, gun.weapon, old_keys])
+		rifle_off_ok and back and gun.player.arsenal.weapon == 0 and migrated, [rifle_off_ok, back, gun.player.arsenal.weapon, old_keys])
 
 
 func _items_checks(player) -> void:
@@ -350,7 +350,7 @@ func _sword_checks(player) -> void:
 	var sw = player.sword
 	const SWORD := 3
 	const RIFLE := 0
-	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
+	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.player.arsenal.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/enemies/target.tscn").instantiate()
@@ -365,10 +365,10 @@ func _sword_checks(player) -> void:
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
 	place.call(0.0)
-	g.switch_to(SWORD)
-	await _frames(int(g.swap_time * 60.0) + 6)
+	g.player.arsenal.switch_to(SWORD)
+	await _frames(int(g.player.arsenal.swap_time * 60.0) + 6)
 	await process_frame
-	_check("swap to sword: gun hides, blade shows", g.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.stats == g.stand_in_stats)
+	_check("swap to sword: gun hides, blade shows", g.player.arsenal.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.stats == g.stand_in_stats)
 	var hud = get_first_node_in_group("hud")
 	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
 	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)
@@ -705,11 +705,11 @@ func _sword_checks(player) -> void:
 	await _sword_feel_checks(player, sw, tgt, place, slash_dmg)
 	# Sword only: no guns at all; off again gives the guns back. Turning the sword off drops it.
 	sw.sword_only = true
-	_check("sword only: just the sword", g.loadout() == [SWORD] and g.weapon == SWORD, g.loadout())
+	_check("sword only: just the sword", g.player.arsenal.loadout() == [SWORD] and g.player.arsenal.weapon == SWORD, g.player.arsenal.loadout())
 	sw.sword_only = false
-	_check("sword only off: guns back", g.loadout().has(RIFLE) and g.loadout().has(SWORD))
+	_check("sword only off: guns back", g.player.arsenal.loadout().has(RIFLE) and g.player.arsenal.loadout().has(SWORD))
 	sw.enabled = false
-	_check("sword off while held: back to the rifle", g.weapon == RIFLE and not g.loadout().has(SWORD), g.weapon)
+	_check("sword off while held: back to the rifle", g.player.arsenal.weapon == RIFLE and not g.player.arsenal.loadout().has(SWORD), g.player.arsenal.weapon)
 	sw.enabled = true
 	await process_frame
 	await process_frame   # process_frame fires before the nodes' _process: wait one more
@@ -888,8 +888,8 @@ func _threat_checks() -> void:
 	player.invulnerable = true
 	var reader = player.threat
 	var gun = player.gun
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	var r = load("res://scripts/enemies/foes/rusher.gd").new()
 	r.position = Vector3(-8, 0.05, -4)
 	lvl.add_child(r)
@@ -1074,7 +1074,7 @@ func _explosive_checks(player) -> void:
 	_put(player, Vector3(-30, 0.05, 30))
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
-	player.gun.switch_to(0)
+	player.arsenal.switch_to(0)
 	await _frames(40)
 	blasts.clear()
 	var eye: Vector3 = player.camera.global_position
@@ -1176,9 +1176,9 @@ func _sniper_checks(gun, hud_x) -> void:
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
 	await _frames(5)
-	gun.switch_to(SNIPER)
-	await _frames(int(gun.swap_time * 60.0) + 3)
-	var on_sniper: bool = gun.weapon == SNIPER and gun.def().id == &"sniper" and gun.stats.bolt_action and gun.stats.magazine_size == 5 \
+	gun.player.arsenal.switch_to(SNIPER)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
+	var on_sniper: bool = gun.player.arsenal.weapon == SNIPER and gun.def().id == &"sniper" and gun.stats.bolt_action and gun.stats.magazine_size == 5 \
 		and gun.stats.pierce == 0 and gun.stats.damage * gun.stats.head_mult >= 100.0
 	await _frames(40)
 	# From the hip: standing still settles tight, crouched and still tighter, moving is wild;
@@ -1274,11 +1274,11 @@ func _sniper_checks(gun, hud_x) -> void:
 	Input.action_release("aim")
 	# Swapped away mid-bolt and back: the bolt (and its arc) carries on where it got to.
 	await _hitstop_over()
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	var away_clean: bool = gun.bolt_progress() < 0.0   # (the rifle has no bolt)
-	gun.switch_to(SNIPER)
-	await _frames(int(gun.swap_time * 0.5 * 60.0) + 2)
+	gun.player.arsenal.switch_to(SNIPER)
+	await _frames(int(gun.player.arsenal.swap_time * 0.5 * 60.0) + 2)
 	var back_k: float = gun.bolt_progress()
 	var resumed: bool = away_clean and back_k > 0.3 and back_k < 1.0 and absf(gun.view._shown.shot_phase() - back_k) < 0.05 and not gun.try_fire()
 	body = body and resumed
@@ -1292,8 +1292,8 @@ func _sniper_checks(gun, hud_x) -> void:
 	behind.queue_free()
 	pad.queue_free()
 	player.head.rotation.x = 0.0
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	player.respawn()
 	await _frames(5)
 
@@ -1312,8 +1312,8 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	player.head.rotation.x = 0.0
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
-	gun.switch_to(W.slot_of(&"sniper"))
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(W.slot_of(&"sniper"))
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	gun.ammo = gun.stats.magazine_size   # (four shots here; the last test used some)
 	Input.action_press("aim")
 	await _frames(40)
@@ -1367,8 +1367,8 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 	far.queue_free()
 	lane.queue_free()
 	player.head.rotation.x = 0.0
-	gun.switch_to(0)
-	await _frames(int(gun.swap_time * 60.0) + 3)
+	gun.player.arsenal.switch_to(0)
+	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	player.respawn()
 	await _frames(5)
 

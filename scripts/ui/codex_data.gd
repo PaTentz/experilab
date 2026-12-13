@@ -216,7 +216,7 @@ static func _carried_id(id: StringName) -> bool:
 static func _key_of(slot: int) -> int:
 	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player") if Engine.get_main_loop() is SceneTree else null
 	if p != null and p.get("gun") != null and p.get("loadout") != null:
-		return p.gun.key_of(slot)
+		return p.arsenal.key_of(slot)
 	return Weapons.key_of(slot)
 
 
@@ -225,7 +225,7 @@ static func _weapon_keys_row() -> String:
 	var keys: Array[String] = []
 	var names: Array[String] = []
 	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player") if Engine.get_main_loop() is SceneTree else null
-	var owned: Array = p.gun.loadout() if p != null and p.get("gun") != null and p.get("loadout") != null else []
+	var owned: Array = p.arsenal.loadout() if p != null and p.get("gun") != null and p.get("loadout") != null else []
 	var shown: Array[int] = []
 	for slot in Weapons.ordered():
 		if (owned.has(slot) if p != null and p.get("loadout") != null and p.loadout.carry == 1 else carried(Weapons.def(slot))) and _key_of(slot) > 0:

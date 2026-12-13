@@ -306,7 +306,7 @@ func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
 
 
 func _can_act() -> bool:
-	return in_hand() and not player.gun.swapping and not player.is_using_item() and player.health > 0.0 \
+	return in_hand() and not player.arsenal.swapping and not player.is_using_item() and player.health > 0.0 \
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
@@ -434,15 +434,15 @@ func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
 
 
 func _loadout_changed() -> void:
-	if not is_node_ready() or player == null or player.gun == null:
+	if not is_node_ready() or player == null or player.arsenal == null:
 		return
-	var g: Gun = player.gun
+	var a: Arsenal = player.arsenal
 	var mine := Weapons.LIST.find(_blade_def())
 	if sword_only and enabled:
-		g.swapping = false   # (a swap to a gun on its way: called off)
-		g._set_weapon(mine)
+		a.swapping = false   # (a switch to a gun on its way: called off)
+		a.set_weapon(mine)
 	else:
-		g._loadout_changed()   # (turned off while in your hands: back to the first weapon you carry)
+		a.loadout_changed()   # (turned off while in your hands: back to the first weapon you carry)
 
 
 # ---------------------------------------------------------------- loop
@@ -1519,7 +1519,6 @@ func _process(delta: float) -> void:
 			player.camera.melee_dip = 0.0
 		_dip = 0.0
 		return
-	var g: Gun = player.gun
 	var hs := player.get_horizontal_speed()
 	# Base pose: rest, blending into the low carry as you pick up speed.
 	var carry := smoothstep(player.run_speed * 0.95, player.run_speed * 1.7, hs) if carry_pose else 0.0
@@ -1622,7 +1621,7 @@ func _process(delta: float) -> void:
 		var m := sway_in_cut if snappy else 1.0
 		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
 		xf.origin += _sway_p * m
-	xf.origin += Vector3(0.0, -0.45, 0.1) * g._swap_pose
+	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
 	var k_follow := 1.0 - exp(-((130.0 if swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_pivot.transform = _pose_xf

@@ -251,7 +251,11 @@ func _park_checks() -> void:
 	_put(player, target.global_position + Vector3(0, 0.1, -2))
 	await _frames(2)
 	var ray := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP * 0.3, target.global_position + Vector3.UP * 0.3)
-	ray.exclude = [player.get_rid()]
+	var skip: Array[RID] = [player.get_rid()]
+	for l in leps:   # (another one wandering into the line isn't what's tested: the ray must find this one)
+		if l != target:
+			skip.append(l.get_rid())
+	ray.exclude = skip
 	var hit: Dictionary = space.intersect_ray(ray)
 	park.pop_time = 0.3
 	target.take_hit(10.0, target.global_position)
@@ -297,7 +301,7 @@ func _park_checks() -> void:
 		await _frames(2)
 		match w:
 			"rifle":
-				player.gun.switch_to(0)
+				player.arsenal.switch_to(0)
 				await _frames(30)
 				t.global_position = Vector3(-20, 0, 118)   # it wandered off during the swap
 				await physics_frame
@@ -306,7 +310,7 @@ func _park_checks() -> void:
 			"punch":
 				player.melee.punch()
 			"sword":
-				player.gun.switch_to(3)
+				player.arsenal.switch_to(3)
 				await _frames(30)
 				t.global_position = Vector3(-20, 0, 118)   # it wandered off during the swap
 				await physics_frame
@@ -320,7 +324,7 @@ func _park_checks() -> void:
 				break
 		popped[w] = t.state == "popped"
 		await _hitstop_over()
-	player.gun.switch_to(0)
+	player.arsenal.switch_to(0)
 	_check("park: a real rifle shot, punch, sword cut and explosive each pop one (aimed down at it)", popped.values().all(func(v): return v), popped)
 	# A chase round the park (past the gazebo, benches, the hill and the pond): nobody gets
 	# stuck on anything, nobody ends up in the pond or outside the park.
@@ -391,10 +395,10 @@ func _park_checks() -> void:
 			"b_blast":
 				player.items.get_item(&"explosive").blasted.emit(Vector3(-8, 0, 141), 0)
 			"b_sword":
-				player.gun.swapped.emit(3)
+				player.arsenal.swapped.emit(3)
 		await _frames(4)
 		said[ev] = leps.any(func(l) -> bool: return l._bark.visible and l._bark.text != "")
-	player.gun.switch_to(0)
+	player.arsenal.switch_to(0)
 	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
 	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
 	var S = load("res://scripts/npc/speech.gd")
@@ -838,7 +842,7 @@ func _consultant_checks() -> void:
 	c._hide_bark()
 	c.reads_attacks = true
 	c.read_time = 0.05
-	player.gun.switch_to(0)
+	player.arsenal.switch_to(0)
 	await _frames(30)
 	var f0: int = c.mind.flinches
 	_aim_at(player, c.interact_point())

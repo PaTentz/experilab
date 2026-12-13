@@ -89,8 +89,9 @@ func _initialize() -> void:
 		var sweep := fwd.rotated(Vector3.UP, 0.35 * sin(t * 0.8))   # pan across the crowd
 		P.look(player, (player.get("head") as Node3D).global_position + sweep * 20.0 + Vector3.DOWN * 1.2)
 		var w := int(t / 5.0) % 3   # rifle, shotgun, rail
-		if int(gun.get("weapon")) != w:
-			gun.call("switch_to", w)
+		var ars: Object = player.get("arsenal")
+		if int(ars.get("weapon")) != w:
+			ars.call("switch_to", w)
 		if w == 2:
 			gun.set("charging", true)
 		if not gun.call("try_fire") and int(gun.get("ammo")) <= 0 and not gun.get("reloading"):

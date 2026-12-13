@@ -514,7 +514,7 @@ static func part_of_boss(o: Object) -> bool:
 static func tool_of(p: Node3D) -> String:
 	if p == null or p.gun == null:
 		return "other"
-	var d: WeaponDef = Weapons.def(int(p.gun.weapon))
+	var d: WeaponDef = Weapons.def(int(p.arsenal.weapon))
 	if Combat.weapon != null:   # (a hit of something you fired earlier: that weapon, not what you hold now)
 		d = Combat.weapon
 	return "other" if d == null else ("melee" if d.is_close() else String(d.id))

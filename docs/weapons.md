@@ -44,9 +44,8 @@ colour words like the rest of the codex.
 ## Handlers: who works a weapon
 
 A weapon's `kind` says which **handler** works it. A handler is a node on you that does the
-using: today the **Gun** (every hitscan gun, from its WeaponStats; it also holds your slots,
-the swap and each slot's ammo) and the **Sword** (its own code). Both extend `WeaponHandler`
-(scripts/weapons/weapon_handler.gd):
+using: today the **Gun** (every hitscan gun, from its WeaponStats; its magazines and reloads) and
+the **Sword** (its own code). Both extend `WeaponHandler` (scripts/weapons/weapon_handler.gd):
 
 - `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?
 - `in_hand()`: is what's in your hands one of its weapons?
@@ -58,11 +57,30 @@ the swap and each slot's ammo) and the **Sword** (its own code). Both extend `We
 - signals `weapon_used(def)` (a shot, a swing) and `weapon_landed(def, result)` (a hit):
   recordings count every weapon from these, by its id (`used_`, `landed_`, `dmg_`, `kills_`).
 
+- the holder tells it: `putting_away(slot)` (a switch away started: stop a charge, a reload),
+  `kept(slot)` (called off half-way), `hands_changed(old, now)` (your hands changed).
+
 `player.handlers` lists them; `player.handler_of(def)` and `player.held_handler()` find them.
 **A new family of weapons** (a bow that fires projectiles, a hammer swung by animation, a
 whip that reaches and pulls) is a new handler plus a new `kind`; **a new weapon in a family**
 is only files. When the first new swung weapon comes, its handler is built shared (any swung
 weapon, from files), with the sword's feel as the target.
+
+## The holder (Arsenal)
+
+`player.arsenal` (scripts/weapons/arsenal.gd) holds your weapons; it works none of them:
+
+- one `WeaponInstance` per weapon in the list (`instance(slot)`, `held()`): its file, its slot,
+  its numbers (`stats`, guns), and what stays with it when you put it away (its magazine,
+  cooldown, a background reload).
+- which one is in your hands (`weapon`, `def()`, `coming()` mid-switch, `bare()`), what you
+  carry (`loadout()`, from the Loadout's choices; `weapons_on()`), the number keys
+  (`slot_for_key`, `key_of`).
+- switching: `switch_to(slot)` (the one in your hands goes down, the next comes up half-way;
+  `swap_time`, Lab > Weapon > Switching), `set_weapon(slot)` at once, `swap_pose()` (how far
+  down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
+- it tells every handler when your hands change (above), so the Gun keeps each gun's magazine
+  and `gun.stats` follows (a stand-in with no aim, magazine or spread while you hold a non-gun).
 
 ## The questions every weapon answers
 

@@ -4,8 +4,9 @@ extends Node3D
 ## works it: the Gun (hitscan guns, each with its WeaponStats file), the Sword (its own code).
 ## A new family of weapons (a launcher, swung weapons, a chainsaw, a whip...) is a new handler;
 ## a new weapon in a family that exists is only files.
-## The Gun also holds your weapons (which slot is in your hands, swapping, the loadout): the
-## other handlers stand down while what's in your hands isn't theirs. Your buttons come through
+## Your weapons are held by the Arsenal (player.arsenal: which slot is in your hands, switching,
+## what you carry); it tells every handler when your hands change. A handler stands down while
+## what's in your hands isn't its own. Your buttons come through
 ## Player.buttons, which hands them only to the handler working what you hold.
 ## Everything else (the HUD, enemies reading you, recordings, friends online, the codex) asks
 ## the WeaponDef what it has, or these signals, never "is it the gun / the sword?".
@@ -58,3 +59,20 @@ func lab_target(_d: WeaponDef) -> Object:
 ## Empty: only the weapon's name.
 func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
 	return {}
+
+
+# ---------------------------------------------------------------- the holder tells it (Arsenal)
+
+## A switch away from `slot` started: stop what it was doing with it (a charge, a reload).
+func putting_away(_slot: int) -> void:
+	pass
+
+
+## A switch away from `slot` was called off before it went: carry on with it.
+func kept(_slot: int) -> void:
+	pass
+
+
+## Your hands changed from slot `old` to slot `now` (half-way through a switch, or at once).
+func hands_changed(_old: int, _now: int) -> void:
+	pass

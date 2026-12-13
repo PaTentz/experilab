@@ -194,9 +194,9 @@ func _aim_at(player, at: Vector3) -> void:
 ## Switch the gun in hand and wait out the swap.
 func _hold_weapon(player, w: int, pin: Node3D = null) -> void:
 	await _hitstop_over()
-	player.gun.switch_to(w)
+	player.arsenal.switch_to(w)
 	for i in 120:
-		if player.gun.weapon == w and not player.gun.swapping:
+		if player.arsenal.weapon == w and not player.arsenal.swapping:
 			break
 		await physics_frame
 	await _frames(5)

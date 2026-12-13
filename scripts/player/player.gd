@@ -98,6 +98,7 @@ var conditions: Conditions   ## burning, wet, frozen... on you now (built in _re
 var state: PlayerState   ## what you're doing right now, for weapons and effects to read (built in _ready; docs/your_state.md)
 var handlers: Array[WeaponHandler] = []   ## who works your weapons (the gun, the sword; a new family of weapons adds its own): handler_of()
 var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
+var arsenal: Arsenal   ## the holder of your weapons: which one is in your hands, switching (built in _ready; docs/weapons.md "The holder")
 var loadout: Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring; built in _ready)
 var ammo: Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool; built in _ready)
 var launcher: TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
@@ -188,7 +189,11 @@ func _ready() -> void:
 	sword.name = "Sword"
 	sword.player = self
 	camera.add_child(sword)
-	handlers = [gun, sword]   # (the Gun first: it also holds the slots)
+	handlers = [gun, sword]
+	arsenal = Arsenal.new()
+	arsenal.name = "Arsenal"
+	arsenal.player = self
+	add_child(arsenal)
 	launcher = TestLauncher.new()
 	launcher.name = "TestLauncher"
 	launcher.player = self
@@ -205,7 +210,7 @@ func _ready() -> void:
 	loadout.player = self
 	add_child(loadout)
 	loadout.changed.connect(func() -> void:
-		gun._loadout_changed()
+		arsenal.loadout_changed()
 		_sync_hands())
 	ammo = Ammo.new()
 	ammo.name = "Ammo"
@@ -274,10 +279,10 @@ func look_scale() -> float:
 ## Carrying nothing (an empty loadout): no gun or blade in your hands, the rest works (the punch).
 func _sync_hands() -> void:
 	var off := controls_locked or crawling or stagger_left > 0.0
-	var bare: bool = gun != null and loadout != null and gun.bare()
-	for part: Node in [gun, melee, grapple, sword, interactor, items]:
+	var bare: bool = arsenal != null and loadout != null and arsenal.bare()
+	for part: Node in [gun, melee, grapple, sword, interactor, items, arsenal]:
 		if part != null:
-			var weapon_part: bool = part == gun or part == sword
+			var weapon_part: bool = part == gun or part == sword or part == arsenal
 			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and weapon_part) else Node.PROCESS_MODE_INHERIT
 	if crawling or bare:   # (hands on the ground: no gun or blade in view; each shows itself again when you're up)
 		if gun != null and gun.view != null:
@@ -667,7 +672,7 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 
 ## Who works what's in your hands right now (null: nothing in your hands has a handler).
 func held_handler() -> WeaponHandler:
-	return handler_of(gun.def()) if gun != null else null
+	return handler_of(arsenal.def()) if arsenal != null else null
 
 
 func can_fire() -> bool:

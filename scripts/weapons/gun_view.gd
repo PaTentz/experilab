@@ -74,7 +74,7 @@ func setup(g: Gun) -> void:
 			add_child(m)
 			WeaponModel.mark_view(m)
 		_models.append(m)
-	show_weapon(gun.weapon)
+	show_weapon(gun.player.arsenal.weapon if gun.player != null and gun.player.arsenal != null else 0)   # (no holder yet: the first slot, as the Arsenal starts)
 	if gun.player != null:
 		motion.attach(gun.player)
 	set_process(gun.player != null)
@@ -116,7 +116,8 @@ func _process(delta: float) -> void:
 	var climbing: bool = player.mantle.active() and player.mantle.mantle_feel and player.mantle.phase_t() < 0.7
 	mantle_pose = lerpf(mantle_pose, 1.0 if climbing else 0.0, _ease(22.0, delta))
 	# Swap: the gun drops out of view and the other comes up (0 -> 1 at the half-way swap -> 0).
-	_swap_pose = 1.0 - absf(2.0 * gun.swap_progress() - 1.0) if gun.swapping else move_toward(_swap_pose, 0.0, delta * 8.0)
+	var ars: Arsenal = gun.player.arsenal if gun.player != null else null
+	_swap_pose = 1.0 - absf(2.0 * ars.swap_progress() - 1.0) if ars != null and ars.swapping else move_toward(_swap_pose, 0.0, delta * 8.0)
 	if _shown != null and _shown.visible:
 		_shown.show_reload(gun.reloading, gun.reload_progress, delta)
 		_shown.show_state(delta, gun.charge, false)

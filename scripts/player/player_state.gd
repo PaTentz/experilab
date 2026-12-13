@@ -105,11 +105,11 @@ func _ready() -> void:
 	p.hit_confirmed.connect(_on_hit)
 	p.respawned.connect(clear)
 	if p.gun != null:
-		weapon = p.gun.weapon
+		weapon = p.arsenal.weapon
 		p.gun.hit_confirmed.connect(_on_hit)
 		p.gun.fired.connect(mark.bind(&"fired"))
 		p.gun.blast_jumped.connect(mark.bind(&"blast_jump"))
-		p.gun.swapped.connect(_on_switched)
+		p.arsenal.swapped.connect(_on_switched)
 		p.gun.reloaded.connect(func(perfect: bool) -> void:
 			mark(&"reloaded")
 			if perfect:

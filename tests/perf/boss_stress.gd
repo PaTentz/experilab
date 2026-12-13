@@ -33,8 +33,9 @@ func _initialize() -> void:
 				int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))])
 		P.keep_boss_up(self)
 		var w: int = weapons[int(t / 6.0) % weapons.size()]
-		if int(gun.get("weapon")) != w:
-			gun.call("switch_to", w)
+		var ars: Object = player.get("arsenal")
+		if int(ars.get("weapon")) != w:
+			ars.call("switch_to", w)
 		var target := get_first_node_in_group("boss")
 		if target != null:
 			P.look(player, combat.center(target))

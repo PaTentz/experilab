@@ -270,7 +270,7 @@ func _bind() -> void:
 	var gun: Gun = _player.gun
 	if gun != null:
 		gun.fired.connect(func() -> void:
-			var w := int(gun.weapon)
+			var w := int(gun.player.arsenal.weapon)
 			buzz([0.15, 0.55, 0.7][clampi(w, 0, 2)], [0.0, 0.45, 0.6][clampi(w, 0, 2)], [0.05, 0.12, 0.15][clampi(w, 0, 2)]))
 	_player.hurt.connect(func(_a: float) -> void: if not _player.last_hit_soft: buzz(0.4, 0.7, 0.2))
 	_player.slammed.connect(func(_f: float) -> void: buzz(0.6, 1.0, 0.25))
@@ -336,7 +336,7 @@ func _assist_target() -> Dictionary:
 	var gun: Gun = _player.gun
 	if gun == null:
 		return {}
-	var s := gun.stats_of(int(gun.weapon))   # (the live stats: its Lab section edits these)
+	var s := gun.stats_of(int(gun.player.arsenal.weapon))   # (the live stats: its Lab section edits these)
 	var d := gun.def()
 	var power: float = d.assist_power(s) if d != null else (s.aim_assist if s != null else 0.0)   # (each weapon's own file says; a gun's: its stats)
 	if power <= 0.0 or (assist_slowdown <= 0.0 and assist_pull <= 0.0):   # (0% in Settings scales both to nothing: off)
@@ -398,7 +398,7 @@ func _tick_buttons(dt: float) -> void:
 				_open_wheel()
 		else:
 			if not wheel_open and gun != null:
-				gun.switch_to(int(gun.last_weapon))
+				gun.player.arsenal.switch_to(int(gun.player.arsenal.last_weapon))
 			_close_wheel(true)
 			_swap_t = -1.0
 	# D-pad: cycles throwables (left / right) and consumables (up / down): the player's belts.
@@ -430,7 +430,7 @@ func wheel_slots() -> Array:
 	if slots.is_empty():
 		slots = DEFAULT_WHEEL.duplicate()
 	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
-	var owned: Array = gun.loadout() if gun != null else []
+	var owned: Array = gun.player.arsenal.loadout() if gun != null else []
 	for w: int in owned:
 		if not slots.has(w):
 			var free := slots.find(-1)
@@ -444,7 +444,7 @@ func wheel_slots() -> Array:
 ## How many pages the wheel has right now (pages with nothing you carry don't count).
 func wheel_pages() -> int:
 	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
-	var owned: Array = gun.loadout() if gun != null else []
+	var owned: Array = gun.player.arsenal.loadout() if gun != null else []
 	var slots := wheel_slots()
 	var pages := 1
 	for i in slots.size():
@@ -458,7 +458,7 @@ func wheel_weapon(slot: int) -> int:
 	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
 	var slots := wheel_slots()
 	var i := wheel_page * SLOTS + slot
-	if gun == null or i >= slots.size() or not (gun.loadout() as Array).has(slots[i]):
+	if gun == null or i >= slots.size() or not (gun.player.arsenal.loadout() as Array).has(slots[i]):
 		return -1
 	return slots[i]
 
@@ -469,7 +469,7 @@ func _open_wheel() -> void:
 	_wheel_stick = Vector2.ZERO
 	var gun: Gun = _player.gun
 	var slots := wheel_slots()
-	var at := slots.find(int(gun.weapon)) if gun != null else -1
+	var at := slots.find(int(gun.player.arsenal.weapon)) if gun != null else -1
 	wheel_page = clampi(at / SLOTS if at >= 0 else 0, 0, wheel_pages() - 1)   # opens on the page you're holding
 	for a: String in GAME_BUTTONS:   # whatever the page buttons were doing stops now (not the wheel's own button)
 		if a == "pad_swap":
@@ -489,7 +489,7 @@ func _close_wheel(pick: bool) -> void:
 	Fx.set_wheel_slow(1.0)
 	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
 	if pick and wheel_pick >= 0 and gun != null:
-		gun.switch_to(wheel_pick)
+		gun.player.arsenal.switch_to(wheel_pick)
 
 
 ## Wheel open: the right stick points at a slot (8 directions), L1 / R1 flip pages

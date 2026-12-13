@@ -107,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
-	var held: WeaponDef = player.gun.def() if player.gun != null else null
+	var held: WeaponDef = player.arsenal.def() if player.gun != null else null
 	var gun_out := held != null and not held.is_close()   # (a ranged weapon in your hands: they watch your crosshair)
 	var sword_out := held != null and held.is_close()   # (a close one: they watch you closing in)
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)

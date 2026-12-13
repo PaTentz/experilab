@@ -632,7 +632,7 @@ static func state_of(p: Player, mode: int) -> PackedByteArray:
 	var fl := player_flags(p)
 	var rope: Variant = p.grapple.rope_end() if p.grapple != null and p.grapple.is_busy() else null
 	return pack_state(mode, p.global_position, p.rotation.y, p.head.rotation.x, fl[0], fl[1],
-		(NO_WEAPON if p.gun.bare() else p.gun.weapon) if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
+		(NO_WEAPON if p.arsenal.bare() else p.arsenal.weapon) if p.gun != null else 0, rope, Items.number_of(p.items.busy()) if p.items != null else 0, p.health / maxf(p.max_health, 1.0),
 		p.gun.reload_progress if p.gun != null and p.gun.reloading else -1.0)
 
 
@@ -1406,7 +1406,7 @@ func _bind_player() -> void:
 			a.net_event.connect(func(kind: String, args: Array) -> void: send_event("ability", [aid, kind] + args))
 	if p.gun != null:
 		p.gun.shot.connect(func(_from: Vector3, to: Vector3, t: bool, w: bool) -> void:
-			_shot_weapon = p.gun.weapon
+			_shot_weapon = p.arsenal.weapon
 			_shot_charge = p.gun.charge
 			_shot_boosted = p.gun.last_boosted
 			_shot_kinds.append(2 if t else (1 if w else 0))
