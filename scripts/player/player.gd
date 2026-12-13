@@ -266,13 +266,33 @@ func turn(dx: float, dy: float, sway := true) -> void:
 ## at the same speed aimed or not (any zoom, any field of view), then your Settings
 ## "aim sensitivity" and the gun's own extra slow it down from there.
 func look_scale() -> float:
-	var a := gun.aim_amount
-	if a <= 0.0 or camera == null:
+	var z := aim_fov_mult()
+	var extra := 1.0
+	for h: WeaponHandler in handlers:
+		if h != null:
+			extra *= h.look_mult()
+	if (z >= 1.0 and extra == 1.0) or camera == null:
 		return 1.0
-	var z := lerpf(1.0, gun.stats.ads_zoom, a)
 	var f := deg_to_rad(camera.fov) * 0.5
 	var match_zoom := tan(f) / tan(minf(f / z, deg_to_rad(89.0)))
-	return match_zoom * lerpf(1.0, gun.stats.ads_sens_mult * ads_sensitivity, a)
+	return match_zoom * extra
+
+
+## What your weapons do to your view right now: the field of view times this (aiming narrows it).
+func aim_fov_mult() -> float:
+	var z := 1.0
+	for h: WeaponHandler in handlers:
+		if h != null:
+			z *= h.fov_mult()
+	return z
+
+
+## A scope frames your view now (a scoped gun fully aimed).
+func scoped() -> bool:
+	for h: WeaponHandler in handlers:
+		if h != null and h.scoped():
+			return true
+	return false
 
 
 ## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
@@ -652,7 +672,10 @@ func mark_on_floor() -> void:
 ## Top speed for ordinary ground movement right now.
 func max_ground_speed() -> float:
 	var top := run_speed if (not sprint_mode or sprinting) else walk_speed
-	return top * lerpf(1.0, gun.stats.ads_move_mult, gun.aim_amount) * (sword.guard_move_mult if sword != null and sword.guarding else 1.0)
+	for h: WeaponHandler in handlers:   # (aiming down sights, a raised guard: what each weapon says)
+		if h != null:
+			top *= h.move_mult()
+	return top
 
 
 ## Who works `d` (null: no handler works it).

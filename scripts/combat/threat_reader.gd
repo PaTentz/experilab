@@ -133,7 +133,7 @@ func _physics_process(delta: float) -> void:
 		_aim_t[id] = float(_aim_t.get(id, 0.0)) + delta if on_body else 0.0
 		if _aim_t[id] >= aim_hold:
 			bits |= AIM
-		var scoped: bool = on_body and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95
+		var scoped: bool = on_body and player.scoped()
 		_scope_t[id] = float(_scope_t.get(id, 0.0)) + delta if scoped else 0.0
 		if on_body and (player.gun.charging or _scope_t[id] >= aim_hold):
 			bits |= CHARGE

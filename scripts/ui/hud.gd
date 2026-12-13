@@ -136,7 +136,7 @@ func _update_help() -> void:
 	var held: WeaponDef = player.arsenal.def() if player != null else null   # (each weapon's own words: its file)
 	var alt := _alt_word(held)
 	var attack := "LMB %s%s%s" % [held.fire_word if held != null else "shoot", (" · RMB " + alt) if alt != "" else "",
-		" · R reload" if player != null and player.gun.stats.magazine_enabled else ""]
+		" · R reload" if player != null and player.arsenal.held_stats() != null and player.arsenal.held_stats().magazine_enabled else ""]
 	_help_pad = Pad.using_pad
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
@@ -353,7 +353,7 @@ func _draw() -> void:
 	# Scope (a scoped gun fully aimed): dark all round a round window, the lens darkening at
 	# its edge, a duplex reticle (thick outside, thin near the middle), a red dot, and faint
 	# bullet-drop ticks under it.
-	var scoped: bool = player != null and player.gun != null and player.gun.stats != null and player.gun.stats.ads_scope and player.gun.aim_amount >= 0.95
+	var scoped: bool = player != null and player.scoped()
 	if scoped:
 		_draw_scope(c)
 
@@ -407,7 +407,7 @@ func _draw() -> void:
 			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
 
 	# Active reload as a ring round the crosshair (reload_style 1/2)
-	if reload_style != 0 and player != null and player.gun.stats.magazine_enabled:
+	if reload_style != 0 and player != null and player.arsenal.held_stats() != null and player.arsenal.held_stats().magazine_enabled:
 		_draw_reload_ring(c, outline)
 
 	# Grapple: amber ring on the crosshair when something is in hook range
@@ -783,10 +783,11 @@ func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:
 ## The crosshair style of the weapon in your hands (its file: WeaponDef.crosshair, or its gun
 ## stats'); -1 = the plain fixed cross (weapon crosshairs off).
 func crosshair_style() -> int:
-	if not weapon_crosshairs or player == null or player.gun == null or player.gun.stats == null:
+	if not weapon_crosshairs or player == null or player.arsenal == null:
 		return -1
 	var d := player.arsenal.def()
-	return d.crosshair_style(player.gun.stats) if d != null else player.gun.stats.crosshair
+	var hs := player.arsenal.held_stats()
+	return d.crosshair_style(hs) if d != null else (hs.crosshair if hs != null else 0)
 
 
 ## Its word for right mouse ("aim", "guard"); empty: right mouse does nothing with it (a gun that
@@ -796,7 +797,8 @@ func _alt_word(d: WeaponDef) -> String:
 		return ""
 	if player.launcher != null and player.launcher.on:   # (the Lab's test launcher has right mouse)
 		return "test launcher"
-	if d.alt_use == WeaponDef.ALT_AIM and not player.gun.stats.ads_enabled:
+	var hs := player.arsenal.held_stats()
+	if d.alt_use == WeaponDef.ALT_AIM and (hs == null or not hs.ads_enabled):
 		return ""
 	return d.alt_word()
 
@@ -835,10 +837,11 @@ const SCOPE_TICKS := [200, 250, 300]
 ## Pixels under the dot where a target `dist` metres away must sit for a shot to land on it
 ## (the gun's bullet drop at that distance, at the zoom right now). 0: no drop there.
 func holdover_px(dist: float) -> float:
-	if player == null or player.gun == null or player.gun.stats == null or dist <= 0.0:
+	var hs: WeaponStats = player.arsenal.held_stats() if player != null else null
+	if hs == null or dist <= 0.0:
 		return 0.0
 	var half_fov := deg_to_rad(player.camera.fov) * 0.5
-	return player.gun.stats.drop_at(dist) / dist / tan(half_fov) * size.y * 0.5
+	return hs.drop_at(dist) / dist / tan(half_fov) * size.y * 0.5
 
 
 ## Pixels from the centre to the edge of the live spread: every bullet lands inside.

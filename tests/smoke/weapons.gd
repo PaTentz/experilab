@@ -65,8 +65,8 @@ func _weapon_list_checks(player) -> void:
 		var d = W.def(i)
 		ids[d.id] = true
 		if not gun.works(d):
-			if gun.stats_of(i) != gun.stand_in_stats:
-				bad.append([d.id, "stand-in stats"])
+			if gun.stats_of(i) != null:   # (no gun numbers for what the Gun doesn't work)
+				bad.append([d.id, "gun numbers on a non-gun"])
 		elif d.stats == null or gun.stats_of(i) == null or lab.current_value(d.lab_section, "damage") != gun.stats_of(i).damage:
 			bad.append([d.id, "gun stats / Lab"])
 		var fm = d.make_friend_model(W.def(0).hands_model)
@@ -95,7 +95,7 @@ func _weapon_list_checks(player) -> void:
 		gun.player.arsenal.switch_to(gun.player.arsenal.slot_for_key(KEY_1 + W.key_of(slot) - 1))
 		for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 			await physics_frame
-		keyed.append(gun.player.arsenal.weapon == slot and gun.stats == gun.stats_of(slot) and gun.in_hand() == gun.works(W.def(slot))
+		keyed.append(gun.player.arsenal.weapon == slot and gun.player.arsenal.held_stats() == gun.stats_of(slot) and (gun.stats == gun.stats_of(slot) or not gun.works(W.def(slot))) and gun.in_hand() == gun.works(W.def(slot))
 			and (not gun.works(W.def(slot)) or (gun.view._shown == gun.view._models[slot] and gun.view._shown.visible
 				and gun.view.muzzle.position.is_equal_approx(gun.view._shown.muzzle().position))))
 	gun.player.arsenal.switch_to(0)
@@ -368,7 +368,7 @@ func _sword_checks(player) -> void:
 	g.player.arsenal.switch_to(SWORD)
 	await _frames(int(g.player.arsenal.swap_time * 60.0) + 6)
 	await process_frame
-	_check("swap to sword: gun hides, blade shows", g.player.arsenal.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.stats == g.stand_in_stats)
+	_check("swap to sword: gun hides, blade shows", g.player.arsenal.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.player.arsenal.held_stats() == null)
 	var hud = get_first_node_in_group("hud")
 	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
 	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)

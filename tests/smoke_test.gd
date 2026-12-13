@@ -741,6 +741,7 @@ func _initialize() -> void:
 		await _holder_checks(player)
 		await _own_numbers_checks(player)
 		await _weapon_event_checks(player)
+		await _aim_answer_checks(player)
 		_lap("holder")
 	if _want("ammo"):
 		await _ammo_checks(player)

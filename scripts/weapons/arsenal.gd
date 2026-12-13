@@ -77,6 +77,11 @@ func stats_of(slot: int) -> WeaponStats:
 	return inst.stats if inst != null else null
 
 
+## Your own numbers of the gun in your hands (null: what you hold has no gun numbers, the sword).
+func held_stats() -> WeaponStats:
+	return stats_of(weapon)
+
+
 ## The weapon in your hands (null while you carry nothing: an empty loadout).
 func def() -> WeaponDef:
 	return null if _carries_a_loadout() and bare() else Weapons.def(weapon)

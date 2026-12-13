@@ -1054,7 +1054,7 @@ func _holder_checks(player) -> void:
 	ars.set_weapon(shotgun)
 	var shot_full: bool = gun.ammo == ars.stats_of(shotgun).magazine_size and gun.stats == ars.stats_of(shotgun)
 	ars.set_weapon(sword)
-	var stood_down: bool = gun.stats == gun.stand_in_stats and player.held_handler() == player.sword
+	var stood_down: bool = gun.stats == ars.stats_of(shotgun) and ars.held_stats() == null and player.held_handler() == player.sword
 	ars.set_weapon(rifle)
 	var kept_mag: bool = gun.ammo == 5 and ars.instance(rifle).ammo == 5
 	gun.refill_magazines()
@@ -1182,3 +1182,33 @@ func _weapon_event_checks(player) -> void:
 	await _frames(20)
 	_check("holder: every weapon tells the holder's events (used, landed, with its action); each hit of yours comes once (a gun's too: your state counts it once, a gun kill readies the hook)",
 		gun_ok and killed and hook_ready and sword_ok, [gun_ok, used, landed, marks.size(), killed, hook_ready, sword_ok])
+
+
+# What a weapon does to your view and speed comes from each weapon's own answer (aiming down
+# sights, a raised guard); nobody outside reads the gun's numbers while you hold something else.
+func _aim_answer_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ars = player.arsenal
+	var gun = player.gun
+	var sniper: int = W.slot_of(&"sniper")
+	ars.set_weapon(sniper)
+	await _frames(2)
+	gun.aim_amount = 1.0   # (fully aimed: what holding right mouse leads to)
+	var aimed_fov: float = player.aim_fov_mult()
+	var aimed_ok: bool = is_equal_approx(aimed_fov, ars.held_stats().ads_zoom) and player.scoped() \
+		and is_equal_approx(player.max_ground_speed(), player.run_speed * ars.held_stats().ads_move_mult)
+	ars.set_weapon(W.slot_of(&"sword"))
+	await _frames(1)
+	var fading: float = player.aim_fov_mult()   # (put away mid-aim: it fades, no jump)
+	await _frames(40)
+	var faded: bool = is_equal_approx(player.aim_fov_mult(), 1.0) and not player.scoped()
+	var hud = get_first_node_in_group("hud")
+	var sword_cross: bool = hud == null or hud.crosshair_style() == W.def(W.slot_of(&"sword")).crosshair_style(null)
+	player.sword.guarding = true
+	var guard_slow: bool = is_equal_approx(player.max_ground_speed(), player.run_speed * player.sword.guard_move_mult)
+	player.sword.guarding = false
+	ars.set_weapon(W.slot_of(&"rifle"))
+	await _frames(2)
+	_check("holder: aiming and guarding are each weapon's own answer (view, speed, scope); put away mid-aim, the zoom fades out; nothing reads gun numbers off the sword",
+		aimed_ok and fading < 1.0 and fading > aimed_fov - 0.001 and faded and sword_cross and guard_slow and ars.held_stats() != null,
+		[aimed_ok, aimed_fov, fading, faded, sword_cross, guard_slow])

@@ -50,4 +50,5 @@ func aiming() -> bool:
 	if player == null or player.gun == null:
 		return false
 	var d := player.arsenal.def()
-	return d != null and d.alt_use == WeaponDef.ALT_AIM and player.gun.stats.ads_enabled and alt_held(player.gun)
+	var hs := player.arsenal.held_stats()
+	return d != null and d.alt_use == WeaponDef.ALT_AIM and hs != null and hs.ads_enabled and alt_held(player.gun)

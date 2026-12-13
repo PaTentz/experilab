@@ -1684,3 +1684,8 @@ func _blade_def() -> WeaponDef:
 ## How far a slash reaches (enemies reading you see a swing coming from this far).
 func reach_of(_d: WeaponDef) -> float:
 	return reach
+
+
+## A raised guard slows you (guard_move_mult).
+func move_mult() -> float:
+	return guard_move_mult if guarding else 1.0

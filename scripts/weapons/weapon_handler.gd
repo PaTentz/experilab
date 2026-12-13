@@ -112,6 +112,26 @@ func tell_blocked(d: WeaponDef, action: StringName, perfect: bool) -> void:
 		_holder().blocked.emit(d, action, perfect)
 
 
+## What it does to your view, turning and movement right now (aiming down sights, a raised
+## guard). The player multiplies every handler's answer, so a weapon being put away fades out
+## smoothly. fov_mult: the view narrows to this (0.72 = 72%); look_mult: extra mouse slow-down
+## on top of the zoom match; move_mult: your top speed times this; scoped: a scope frames the view.
+func fov_mult() -> float:
+	return 1.0
+
+
+func look_mult() -> float:
+	return 1.0
+
+
+func move_mult() -> float:
+	return 1.0
+
+
+func scoped() -> bool:
+	return false
+
+
 ## How far its close hits reach in metres (0: it has none). Enemies reading you use it to see a
 ## swing coming. (14c moves reach onto every weapon's file.)
 func reach_of(_d: WeaponDef) -> float:

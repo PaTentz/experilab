@@ -48,7 +48,6 @@ const SCOPED_AT := 0.95
 @export var hot_swap := true            ## switch away from an empty or reloading gun and it reloads in the background; come back early and the reload carries on in your hands
 @export var hot_swap_time_mult := 1.0  ## how long a background reload takes compared with a normal one (1 = the same)
 
-var stand_in_stats: WeaponStats   ## for weapons the Gun doesn't work (the sword), so everything reading gun.stats keeps working: no aim, no magazine, no spread
 var last_boosted := false       ## the last shot was a perfect reload's boosted one (it glows orange; online, friends see it too)
 var _close_hits := 0           ## pellets that landed point-blank this shot
 var _hot_progress := -1.0      ## reload progress when a switch cancelled it (-1 = wasn't reloading)
@@ -85,12 +84,6 @@ var _reload_duration := 1.0
 
 func _ready() -> void:
 	# Inert when opened on its own in the editor / without a player.
-	stand_in_stats = WeaponStats.new()   # (its crosshair and aim assist: the weapon's own file says)
-	stand_in_stats.ads_enabled = false
-	stand_in_stats.magazine_enabled = false
-	stand_in_stats.aim_assist = 0.0
-	for k: String in ["spread_first", "spread_max", "spread_air", "spread_move"]:
-		stand_in_stats.set(k, 0.0)
 	if stats != null:   # (the scene's: the first slot's gun until the Arsenal says what's in your hands)
 		ammo = stats.magazine_size
 	view.setup(self)
@@ -196,15 +189,13 @@ func clear_shots(from: Vector3, forward: Vector3) -> int:
 	return n
 
 
-## A slot's gun numbers (the Arsenal's instance; the stand-in for weapons it doesn't work).
+## A slot's gun numbers: your own copy (the Arsenal's instance); null for weapons it doesn't work.
 func stats_of(w: int) -> WeaponStats:
 	var a := _ars()
-	if a == null:
+	if a == null:   # (no holder: a gun on its own, the file's numbers)
 		var d := Weapons.def(w)
-		return (d.stats if works(d) else stand_in_stats) if d != null else null
-	if a.instance(w) == null:
-		return null
-	return a.stats_of(w) if a.stats_of(w) != null else stand_in_stats
+		return d.stats if d != null and works(d) else null
+	return a.stats_of(w)
 
 
 ## The weapon this gun is working: the one in your hands (null while you carry nothing).
@@ -252,7 +243,8 @@ func hands_changed(old: int, w: int) -> void:
 	var ni := a.instance(w)
 	oi.ammo = ammo
 	var old_stats := stats
-	stats = stats_of(w)
+	if stats_of(w) != null:   # (a non-gun in your hands: the Gun keeps the last gun's numbers, put away)
+		stats = stats_of(w)
 	ammo = ni.ammo
 	_cancel_charge()
 	reloading = false
@@ -807,3 +799,22 @@ func _tick_cues() -> void:
 	while _cue_i < n and reload_progress >= d.reload_cues[_cue_i]:
 		reload_cue.emit(d.reload_sounds[_cue_i])
 		_cue_i += 1
+
+
+# ---------------------------------------------------------------- what aiming does to you
+# (WeaponHandler: the player multiplies every handler's answer; aim_amount fades while put away.)
+
+func fov_mult() -> float:
+	return lerpf(1.0, stats.ads_zoom, aim_amount) if stats != null else 1.0
+
+
+func look_mult() -> float:
+	return lerpf(1.0, stats.ads_sens_mult * player.ads_sensitivity, aim_amount) if stats != null and player != null else 1.0
+
+
+func move_mult() -> float:
+	return lerpf(1.0, stats.ads_move_mult, aim_amount) if stats != null else 1.0
+
+
+func scoped() -> bool:
+	return stats != null and stats.ads_scope and aim_amount >= SCOPED_AT

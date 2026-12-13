@@ -54,6 +54,10 @@ the **Sword** (its own code). Both extend `WeaponHandler` (scripts/weapons/weapo
   the sword's "x1.4"), small text after it, a thin bar with ticks, a zone and a marker, a line
   in place of the name ("reload: R in the gold"), a word after it ("perfect"). The HUD draws it
   the same way for every handler, so a new family gets its readout by filling this in.
+- `fov_mult()`, `look_mult()`, `move_mult()`, `scoped()`: what it does to your view, turning and
+  speed right now (aiming down sights, a raised guard). The player multiplies every handler's
+  answer (`player.aim_fov_mult()`, `look_scale()`, `max_ground_speed()`, `scoped()`), so one
+  being put away mid-aim fades out smoothly.
 - `tell_used`, `tell_charging`, `tell_released`, `tell_landed`, `tell_blocked`: it tells the
   holder's weapon events (below) what its weapons did. `reach_of(def)`: how far its close hits
   reach (enemies see a swing coming from there).
@@ -81,7 +85,8 @@ weapon, from files), with the sword's feel as the target.
   `swap_time`, Lab > Weapon > Switching), `set_weapon(slot)` at once, `swap_pose()` (how far
   down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
 - it tells every handler when your hands change (above), so the Gun keeps each gun's magazine
-  and `gun.stats` follows (a stand-in with no aim, magazine or spread while you hold a non-gun).
+  and `gun.stats` follows (holding a non-gun, the Gun keeps the last gun's numbers, put away;
+  `arsenal.held_stats()` is null then: everyone outside asks that, never `gun.stats`).
 
 ## Weapon events (on the holder)
 

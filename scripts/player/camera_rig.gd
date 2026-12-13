@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))
 	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-30.0 * delta))
 	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-7.0 * delta))
-	fov = minf(_fov_smooth + _fov_punch, max_fov) * lerpf(1.0, player.gun.stats.ads_zoom, player.gun.aim_amount)
+	fov = minf(_fov_smooth + _fov_punch, max_fov) * player.aim_fov_mult()   # (aiming narrows it: what your weapons say)
 
 	# Roll
 	var yaw_rate := _yaw_accum / maxf(delta, 0.0001)
