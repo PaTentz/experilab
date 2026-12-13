@@ -11,7 +11,7 @@
 script = ExtResource("1_def")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"bomb_launcher"
-tags = PackedStringArray("launcher", "arc", "bounce")
+tags = PackedStringArray("launcher", "tap", "arc", "bounce")
 title = "bomb launcher"
 stats = ExtResource("2_stats")
 lab_section = "Bomb launcher"

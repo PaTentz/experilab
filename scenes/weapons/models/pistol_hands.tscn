@@ -1,0 +1,152 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/weapon_model.gd" id="1_model"]
+
+[sub_resource type="StandardMaterial3D" id="mat_slide"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.45, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="mesh_slide"]
+size = Vector3(0.09, 0.07, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.25, 0.25, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="mesh_frame"]
+size = Vector3(0.08, 0.05, 0.26)
+
+[sub_resource type="BoxMesh" id="mesh_grip"]
+size = Vector3(0.075, 0.18, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_mag"]
+size = Vector3(0.055, 0.05, 0.075)
+
+[sub_resource type="StandardMaterial3D" id="mat_glow"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.9, 1, 1)
+
+[sub_resource type="BoxMesh" id="mesh_sight"]
+size = Vector3(0.02, 0.025, 0.03)
+
+[sub_resource type="Animation" id="anim_shot"]
+length = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Slide:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.055, -0.06), Vector3(0, 0.055, 0.0), Vector3(0, 0.055, -0.06)]
+}
+
+[sub_resource type="AnimationLibrary" id="lib_shot"]
+_data = {
+&"shot": SubResource("anim_shot")
+}
+
+[sub_resource type="Animation" id="anim_reload"]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mag:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.2, 0.4, 0.56, 0.62, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, -0.19, 0.06), Vector3(0, -0.19, 0.06), Vector3(0, -0.4, 0.07), Vector3(0, -0.4, 0.07), Vector3(0, -0.22, 0.06), Vector3(0, -0.19, 0.06), Vector3(0, -0.19, 0.06)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mag:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.22, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Slide:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.74, 0.8, 0.84, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.055, -0.06), Vector3(0, 0.055, -0.06), Vector3(0, 0.055, 0.0), Vector3(0, 0.055, -0.06), Vector3(0, 0.055, -0.06)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Hold:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.85, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.25, 0, -0.5), Vector3(0.25, 0, -0.5), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="lib_reload"]
+_data = {
+&"reload": SubResource("anim_reload")
+}
+
+[node name="PistolHands" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="Slide" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, -0.06)
+material_override = SubResource("mat_slide")
+cast_shadow = 0
+mesh = SubResource("mesh_slide")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, -0.04)
+material_override = SubResource("mat_dark")
+cast_shadow = 0
+mesh = SubResource("mesh_frame")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.11, 0.06)
+material_override = SubResource("mat_dark")
+cast_shadow = 0
+mesh = SubResource("mesh_grip")
+
+[node name="Mag" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.19, 0.06)
+material_override = SubResource("mat_glow")
+cast_shadow = 0
+mesh = SubResource("mesh_mag")
+
+[node name="Sight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.07)
+material_override = SubResource("mat_glow")
+cast_shadow = 0
+mesh = SubResource("mesh_sight")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, -0.23)
+
+[node name="Hold" type="Node3D" parent="."]
+
+[node name="Shot" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("lib_shot")
+
+[node name="Reload" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("lib_reload")

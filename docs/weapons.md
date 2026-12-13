@@ -24,7 +24,9 @@ consultant all read these files.
 5. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
 
 Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A semi-auto gun
-(one shot per click, the pistol): give it a shoot action with the Press trigger. A charging gun:
+(one shot per click, the pistol): give it the tap_shoot action (Press trigger) and the "tap" tag
+(the weapon check holds a ranged weapon's tags to how its left mouse fires: "tap" = Press,
+"charge" = Charge). Add its id and a time-to-kill range to resources/kit/weapon_ttk.tres. A charging gun:
 the charged_shot action (Charge trigger) and a `charge_time`.
 
 Its crosshair follows its live spread in the style its WeaponStats picks (cross, circle, dot).
@@ -265,6 +267,7 @@ them:
 | Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
 | Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
+| Pistol | none: the simple gun (key 8) | one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.

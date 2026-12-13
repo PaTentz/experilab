@@ -14,10 +14,11 @@ const LIST: Array[WeaponDef] = [
 	preload("res://resources/weapons/sniper_def.tres"),
 	preload("res://resources/weapons/fire_bow_def.tres"),
 	preload("res://resources/weapons/bomb_launcher_def.tres"),
+	preload("res://resources/weapons/pistol_def.tres"),
 ]
 
-## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail, 6 fire bow, 7 bomb launcher. A weapon left out goes last.
-const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"bomb_launcher"]
+## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail, 6 fire bow, 7 bomb launcher, 8 pistol. A weapon left out goes last.
+const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"bomb_launcher", &"pistol"]
 
 
 static func count() -> int:

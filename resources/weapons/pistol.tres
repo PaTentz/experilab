@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_stats.gd" id="1_c0rnk"]
+
+[resource]
+script = ExtResource("1_c0rnk")
+shot_weight = 0.3
+handling_weight = 0.6
+carry_offset = Vector3(-0.04, -0.12, 0.08)
+carry_turn = Vector3(-0.5, 0.2, 0.2)
+damage = 20.0
+head_mult = 2.0
+fire_rate = 4.0
+max_range = 150.0
+spread_first = 0.003
+spread_max = 0.012
+spread_ramp_shots = 4
+spread_air = 0.01
+spread_move = 0.015
+crosshair = 0
+recoil_climb = 0.03
+recoil_climb_shots = 99
+recoil_wiggle = 0.0
+pattern_reset_time = 0.35
+ads_time = 0.1
+ads_zoom = 0.8
+ads_spread_mult = 0.3
+ads_move_mult = 0.8
+magazine_size = 12
+reload_time = 1.1

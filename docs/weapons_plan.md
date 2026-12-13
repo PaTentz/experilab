@@ -774,6 +774,6 @@ built only when its first weapon needs it, and that weapon proves it.
 6. **Fire bow, bomb launcher** (projectile delivery, drop crosshair, your own blasts: 14b 11,
    12). **BUILT 2026-12-13** (docs/weapons.md "Arcing shots"): the Gun fires its action's shot file (no separate launcher handler: 14b 6 answered by the Gun); keys 6 and 7; the G explosive removed (G free; what goes there waits for the user); your own blasts throw you and never hurt you; the landing ring; bounces lose speed (`bounce_keep`). Ammo for both comes with the Gun (14b 10). Not playtested.
 7. **Hammer, whip** (swing delivery from the kit's moves, pull).
-8. **Chainsaw** (continuous, fuel or heat), **boomerang** (thrown-and-back). **Pistol** (user 2026-12-13: "note also a simple gun (pistol)"): a simple tap gun, hitscan, files only once steps 1-4 are in; it can come early as the first proof that a new gun is only files. Number keys past 9
+8. **Chainsaw** (continuous, fuel or heat), **boomerang** (thrown-and-back). **Pistol** (user 2026-12-13: "note also a simple gun (pistol)"): **BUILT 2026-12-13** before step 7 (user: "Pistol first"), key 8, only files (no code). The weapon check now holds a gun's "tap" / "charge" tags to its trigger. Number keys past 9
    decided before the tenth weapon (14b 13).
 Items and moves as actions (E): when G is decided.

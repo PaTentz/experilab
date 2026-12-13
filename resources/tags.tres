@@ -24,6 +24,7 @@ hit_tags = Dictionary[String, String]({
 weapon_tags = Dictionary[String, String]({
 "arc": "what it fires drops in an arc: aim above far targets",
 "automatic": "keeps firing while you hold the trigger",
+"tap": "one shot per click (as fast as you click, up to its fire rate)",
 "blade": "a blade: cuts",
 "bounce": "what it fires bounces off walls and floors",
 "charge": "hold to charge a shot",
