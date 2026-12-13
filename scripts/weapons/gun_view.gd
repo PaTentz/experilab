@@ -122,6 +122,7 @@ func _process(delta: float) -> void:
 	if _shown != null and _shown.visible:
 		_shown.show_reload(gun.reloading, gun.reload_progress, delta)
 		_shown.show_state(delta, gun.charge, false)
+		_shown.show_thrown(gun.thrown_out())
 	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.
 	visible = not (stats != null and stats.ads_scope and aim >= 0.95) and gun.in_hand()
 	_kick = lerpf(_kick, 0.0, _ease(18.0, delta))

@@ -22,18 +22,40 @@ func moves() -> AnimationPlayer:
 
 ## Its hit shape named `n` (anywhere under it), null if there's none.
 func shape(n: StringName) -> HitShape:
-	return find_child(String(n), true, false) as HitShape
+	for h in find_children(String(n), "", true, false):
+		if h is HitShape:   # (only hit shapes: a mesh of the same name is skipped)
+			return h
+	return null
 
 
-## Play swing `id`'s look (a friend's copy, told by their game). False: it has no such animation.
+## Play animation `id`'s look (a friend's copy, told by their game): a swing, "charge"; &"" = back
+## to rest. False: it has no such animation.
 func play_look(id: StringName) -> bool:
 	var m := moves()
+	if id == &"":
+		rest()
+		return m != null
 	if m == null or not m.has_animation(id):
 		return false
 	m.stop()
 	m.play(id)
 	return true
 
+
+
+## Back to how it rests (a swing stopped half-way, a wind-up dropped): its "RESET" animation's
+## pose (the editor keeps that one as the rest pose), else the first frame of what played last.
+func rest() -> void:
+	var m := moves()
+	if m == null:
+		return
+	var a := &"RESET" if m.has_animation(&"RESET") else m.assigned_animation
+	m.stop()
+	if a == &"" or not m.has_animation(a):
+		return
+	m.play(a)
+	m.seek(0.0, true)
+	m.stop(true)
 
 # Called by the Moves animations' method tracks (handed to the Swinger):
 

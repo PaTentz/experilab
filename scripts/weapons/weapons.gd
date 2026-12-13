@@ -17,10 +17,12 @@ const LIST: Array[WeaponDef] = [
 	preload("res://resources/weapons/pistol_def.tres"),
 	preload("res://resources/weapons/hammer_def.tres"),
 	preload("res://resources/weapons/plasma_whip_def.tres"),
+	preload("res://resources/weapons/chainsaw_def.tres"),
+	preload("res://resources/weapons/boomerang_def.tres"),
 ]
 
-## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail, 6 fire bow, 7 bomb launcher, 8 pistol, 9 hammer; the plasma whip, 10th, has no number key yet (weapons_plan 14b 13). A weapon left out goes last.
-const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"bomb_launcher", &"pistol", &"hammer", &"plasma_whip"]
+## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail, 6 fire bow, 7 bomb launcher, 8 pistol, 9 hammer; the plasma whip, chainsaw and boomerang (10th-12th) have no number key: the weapon wheel or the mouse wheel (weapons_plan 14b 13). A weapon left out goes last.
+const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"bomb_launcher", &"pistol", &"hammer", &"plasma_whip", &"chainsaw", &"boomerang"]
 
 
 static func count() -> int:

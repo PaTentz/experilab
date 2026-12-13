@@ -51,6 +51,7 @@ var reload_k := -1.0         ## how far through a reload they are, 0..1 (-1: not
 var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
 var drinks_seen := 0       ## (tests) how many times they were seen starting to use one
 var moves_seen := 0        ## (tests) swings of a swung weapon played on their model
+var thrown: KitShot          ## their boomerang in flight here (its copy): their hand shows empty until it's back
 var rope_point = null      ## where their grapple is (Vector3), or null
 
 var _speed := 0.0          # smoothed ground speed (m/s), for the walk
@@ -443,7 +444,8 @@ func place(f: Array) -> void:
 	visible = true   # (hidden until the first one, so they never show at the origin)
 
 
-## A swing of a swung weapon (the hammer, the whip), id = its SwingDef's: the model in their hand
+## A swing of a swung weapon (the hammer, the whip, the chainsaw), id = its SwingDef's ("charge": a
+## wind-up; &"": back to rest): the model in their hand
 ## plays the same animation (only the look: their game deals the hits), their arm swings, and their
 ## stand-in shows a swing to bosses. Only for the weapon in their hand.
 func play_move(slot: int, id: StringName) -> void:
@@ -452,6 +454,8 @@ func play_move(slot: int, id: StringName) -> void:
 	var m := _held() as SwungModel
 	if m != null and m.play_look(id):
 		moves_seen += 1
+	if id == &"" or id == &"charge":   # (back to rest, a wind-up: no swing of the arm, no whoosh)
+		return
 	act("swing")
 	Sfx.play("swing", global_position + Vector3.UP)
 
@@ -498,6 +502,7 @@ func _process(delta: float) -> void:
 	if held != null:   # the rail's coils burn while they charge, the sword's edge flares in a swing; their reload shows
 		held.show_reload(reload_k >= 0.0, reload_k, delta)
 		held.show_state(delta, 0.0, flags2 & G_CHARGE != 0 or (_act == "swing" and _act_t < _act_len))
+		held.show_thrown(thrown != null and is_instance_valid(thrown) and not thrown.is_queued_for_deletion())
 
 
 ## Down in a fight (NetDown), they crawl (Player.crawling): no weapon in hand, arms reaching

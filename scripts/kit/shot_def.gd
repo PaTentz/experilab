@@ -22,6 +22,8 @@ extends HitPayload
 @export var glow := false
 ## Optional: its own look (a scene), in place of the ball, bolt or disc.
 @export var look: PackedScene
+## It spins flat as it flies, degrees per second (a boomerang, a saw blade); 0 = it doesn't.
+@export_range(-3600.0, 3600.0, 10.0) var spin := 0.0
 
 @export_group("Flight")
 ## How fast it starts, metres per second. More = less time to react.
@@ -61,6 +63,24 @@ extends HitPayload
 @export_range(0.05, 1.0, 0.05) var bounce_keep := 1.0
 ## Seconds it lives before it ends by itself.
 @export_range(0.1, 30.0, 0.1) var life := 6.0
+## (Your shots) it flies on through what it hits instead of ending there, hitting each thing once on
+## the way out (and once more on the way back, if it comes back). Walls still stop it.
+@export var pierce := false
+
+@export_group("Coming back")
+## Seconds out before it stops and flies straight back to whoever threw it, along the way it
+## came (a boomerang: what it went through going out, it goes through again); 0 = it never comes
+## back. A wall or floor on the way out turns it back early. Back at them it is caught (it ends
+## quietly, nothing blasts). Their weapon can also call it back sooner (a Recall action).
+@export_range(0.0, 10.0, 0.05) var returns_after := 0.0
+## How much it slows by the end of the way out (0 = not at all; 0.7 = down to 30% of its speed: it
+## hangs out there for a moment before it comes back).
+@export_range(0.0, 0.95, 0.05) var out_slow := 0.0
+## Its top speed coming back, times its own speed (1 = the same; more = it snaps back).
+@export_range(0.2, 4.0, 0.05) var return_speed := 1.2
+## Seconds it takes to get up to that speed again once it turns (0.05 = at once; more = a slow
+## start back, easier to see coming).
+@export_range(0.0, 2.0, 0.05) var return_ramp := 0.25
 
 @export_group("When it ends")
 ## Where it ends (on a wall, on you, or when its life runs out) it blasts everything round it

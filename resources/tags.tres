@@ -6,6 +6,7 @@
 script = ExtResource("1_book")
 hit_tags = Dictionary[String, String]({
 "arrow": "an arrow: something shot from a bow",
+"boomerang": "a thrown boomerang, out or on its way back",
 "beam": "a beam of light (the rail)",
 "blade": "a cut from a blade",
 "bullet": "a gun's round",
@@ -17,6 +18,7 @@ hit_tags = Dictionary[String, String]({
 "melee": "a close hit: a punch, a cut",
 "parry": "a shot you parried, sent back",
 "precise": "a careful aimed hit: weak spots take it harder",
+"saw": "a running saw's grinding teeth: many small hits",
 "punch": "a punch (what a player it hits is told)",
 "shock": "electric: it jolts, and jumps through water",
 "shot": "something that flew (a projectile)",
@@ -31,11 +33,15 @@ weapon_tags = Dictionary[String, String]({
 "bounce": "what it fires bounces off walls and floors",
 "charge": "hold to charge a shot or a swing, let go to use it",
 "fire": "sets what it hits burning",
+"heat": "it heats while you use it: let it overheat and it stops until it has cooled right down",
+"hold": "keeps going as long as you hold the button",
 "launcher": "fires projectiles",
 "power": "a heavy hitter, few shots",
+"pierce": "goes through what it hits and on to the next",
 "pull": "pulls what it catches to you (or you to it, if it is too heavy)",
 "precise": "made for careful aim at range",
 "reach": "a melee weapon that hits far (several metres)",
+"returns": "what you throw comes back to you: catch it to throw again (RMB calls it back early)",
 "scoped": "aims through a scope",
 "spread": "fires a spread of pellets: best close",
 "test": "a Lab tool, not a real weapon"

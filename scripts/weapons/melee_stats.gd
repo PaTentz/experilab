@@ -37,6 +37,14 @@ extends Resource
 ## the floor so you fly.
 @export_range(0.0, 1.0, 0.05) var pull_you_up := 0.25
 
+@export_group("Heat")
+## (A held swing: the chainsaw) how fast it heats while it runs, of its heat bar per second (0.2 =
+## full in 5 s). Full, it overheats: it stops and can't run until it has cooled right down. 0 = it
+## never heats.
+@export_range(0.0, 2.0, 0.01) var heat_per_s := 0.0
+## How fast it cools when it isn't running, of its heat bar per second (more = back sooner).
+@export_range(0.05, 3.0, 0.05) var cool_per_s := 0.5
+
 @export_group("Handling")
 ## How heavy it feels in your hands: more = it follows your turns and moves slower, swings wider
 ## and settles later (1 = medium, the sword).

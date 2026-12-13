@@ -55,6 +55,7 @@ var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
 var trigger_held := false   ## code holds the trigger (the weapon test): fires like holding the mouse button
+var _thrown := {}                ## slot -> its shot that comes back, while it's out (the boomerang: one at a time)
 var _trigger_was := false
 var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on the ground)
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
@@ -331,6 +332,10 @@ func _physics_process(delta: float) -> void:
 	if (captured and b.pressed(self, &"fire")) or (trigger_held and not _trigger_was):   # (a click; code holding the trigger counts as one as it starts)
 		_fire_buffer_t = fire_buffer
 	_trigger_was = trigger_held
+	if captured:   # (a Recall action: calls back what it threw)
+		for a: WeaponAction in def().actions if def() != null else []:
+			if a != null and a.delivery == WeaponAction.Delivery.RECALL and b.pressed(self, a.id):
+				recall(a.id)
 	var shot := _shot_action()
 	if charges():
 		tick_charge(delta, held)
@@ -359,6 +364,8 @@ func try_fire() -> bool:
 
 func _ready_to_fire() -> bool:
 	if _cooldown > 0.0 or not player.can_fire() or reloading or _switching():
+		return false
+	if thrown_out():   # (a boomerang: still out, it can't be thrown again until it's back)
 		return false
 	if has_magazine() and ammo <= 0:
 		if stats.auto_reload:
@@ -628,7 +635,31 @@ func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float) -> KitShot:
 		from = (near["position"] as Vector3) - dir * 0.05
 	var speed := a.shot_speed * (lerpf(stats.charge_min_speed, 1.0, charge) if charges() else 1.0)
 	var k := dmg / sd.damage if sd.damage > 0.0 else 1.0
-	return KitShot.fire_yours(sd, player, def(), from, dir, self, null, speed, k, stats.head_mult)
+	var ks := KitShot.fire_yours(sd, player, def(), from, dir, self, null, speed, k, stats.head_mult)
+	if ks != null and sd.returns_after > 0.0:   # (it comes back: out until it does)
+		_thrown[player.arsenal.weapon] = ks
+	return ks
+
+
+## What the gun in your hands threw that comes back, while it's still out (null: in your hand).
+func thrown() -> KitShot:
+	var ks: Variant = _thrown.get(player.arsenal.weapon if player != null and player.arsenal != null else -1)
+	return ks as KitShot if ks != null and is_instance_valid(ks) and not (ks as KitShot).is_queued_for_deletion() else null
+
+
+func thrown_out() -> bool:
+	return thrown() != null
+
+
+## Call back what it threw (a Recall action, `action_id`): it turns round now. Friends see it too.
+func recall(action_id := &"recall") -> bool:
+	var ks := thrown()
+	if ks == null or ks.coming_back:
+		return false
+	ks.come_back()
+	tell_used(def(), action_id)
+	Net.send_event("recall", [])
+	return true
 
 
 ## One bullet (or one pellet): ray from the eye, damage with distance falloff. A gun with

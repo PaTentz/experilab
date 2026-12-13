@@ -41,6 +41,10 @@ var _queued: WeaponAction    # a press during a swing, played as it ends (or at 
 var _code_was := {}          # (held_by_code last tick: a code press counts once as it starts)
 var _step := Vector2.ZERO    # the swing's lunge (forward, side; m/s) until step(0)
 var _motion := HeldMotion.new()
+var _heat := {}               # slot -> 0..1: how hot it is (MeleeStats "Heat": the chainsaw)
+var _overheated := {}         # slot -> true: overheated, locked until cooled right down
+var _holding: WeaponAction    # a held swing running now (a Hold trigger: the chainsaw's cut)
+var _clock := 0.0             # game seconds (a swing that hits again: SwingDef.repeat_every)
 
 
 func works(d: WeaponDef) -> bool:
@@ -119,8 +123,9 @@ func _stop() -> void:
 	_landed.clear()
 	_queued = null
 	_step = Vector2.ZERO
-	if _shown != null and _shown.moves() != null:
-		_shown.moves().stop()
+	_holding = null
+	if _shown != null:
+		_shown.rest()
 
 
 ## Swinging or charging right now.
@@ -137,11 +142,32 @@ func move_mult() -> float:
 	return s.swing_move_mult if swing != null else 1.0
 
 
+## How hot the swung weapon in `slot` is, 0..1 (MeleeStats "Heat"), and whether it overheated.
+func heat_of(slot: int) -> float:
+	return float(_heat.get(slot, 0.0))
+
+
+func overheated(slot: int) -> bool:
+	return _overheated.get(slot, false)
+
+
+func _add_heat(slot: int, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	_heat[slot] = minf(heat_of(slot) + amount, 1.0)
+	if heat_of(slot) >= 1.0:
+		_overheated[slot] = true
+
+
 func readout(d: WeaponDef, _hud: Node) -> Dictionary:
 	if not works(d):
 		return {}
 	if charging and in_hand():
 		return {"show": true, "label": "charging", "bar": charge, "bar_color": Color(1.0, 0.75, 0.3)}
+	var slot := Weapons.LIST.find(d)
+	if heat_of(slot) > 0.0:   # (it heats: its bar, red while it's locked)
+		var hot := overheated(slot)
+		return {"show": true, "label": "overheated" if hot else "heat", "bar": heat_of(slot), "bar_color": Color(1.0, 0.3, 0.25) if hot else Color(1.0, 0.6, 0.25)}
 	return {}
 
 
@@ -149,6 +175,14 @@ func readout(d: WeaponDef, _hud: Node) -> Dictionary:
 
 func _physics_process(delta: float) -> void:
 	_combo_t -= delta
+	_clock += delta
+	for slot: int in _heat.keys():   # (cooling: every swung weapon that isn't running, held or not)
+		if _holding != null and in_hand() and slot == player.arsenal.weapon:
+			continue
+		var st_c := stats_of(slot)
+		_heat[slot] = maxf(heat_of(slot) - (st_c.cool_per_s if st_c != null else 1.0) * delta, 0.0)
+		if heat_of(slot) <= 0.0:
+			_overheated.erase(slot)
 	if not in_hand() or _shown == null:
 		_code_was = held_by_code.duplicate()
 		return
@@ -157,8 +191,9 @@ func _physics_process(delta: float) -> void:
 	if d == null or st == null:
 		return
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var swapping: bool = player.arsenal.swapping   # (mid-switch: nothing starts, as a gun doesn't fire; putting_away already stopped what ran)
 	for a: WeaponAction in d.actions:
-		if a == null or a.delivery != WeaponAction.Delivery.SWING or a.swings.is_empty():
+		if a == null or a.delivery != WeaponAction.Delivery.SWING or a.swings.is_empty() or swapping:
 			continue
 		var code: bool = held_by_code.get(a.id, false)
 		var down: bool = (captured and player.buttons.held(self, a.id)) or code
@@ -169,6 +204,8 @@ func _physics_process(delta: float) -> void:
 					_press(a)
 			WeaponAction.Trigger.CHARGE:
 				_tick_charge(a, down, delta, st)
+			WeaponAction.Trigger.HOLD:
+				_tick_hold(a, down, delta, st)
 	_code_was = held_by_code.duplicate()
 	for s: StringName in _live.keys():
 		_check(s)
@@ -192,7 +229,7 @@ func _process(_delta: float) -> void:
 
 ## A press of a press-trigger action: its next swing now, or once the one playing ends.
 func _press(a: WeaponAction) -> void:
-	if not player.can_fire():
+	if not player.can_fire() or _holding != null:   # (a held swing running: nothing else until it ends)
 		return
 	if swing != null and not _chained:
 		_queued = a
@@ -219,6 +256,7 @@ func _tick_charge(a: WeaponAction, down: bool, delta: float, st: MeleeStats) -> 
 			action = a
 			if _shown.moves() != null and _shown.moves().has_animation(&"charge"):
 				_shown.moves().play(&"charge")
+			swung.emit(player.arsenal.weapon, &"charge")   # (friends see the wind-up too: their copy plays "charge")
 			tell_charging(player.arsenal.def(), a.id)
 	elif charging:
 		var k := lerpf(st.charge_min, 1.0, charge)
@@ -228,12 +266,45 @@ func _tick_charge(a: WeaponAction, down: bool, delta: float, st: MeleeStats) -> 
 		_play(a, 0, k)
 
 
+## A hold-trigger action (the chainsaw): held, its first swing runs (its animation loops, its shape
+## stays on, SwingDef.repeat_every hits again) and heats; let go or overheated, it stops.
+func _tick_hold(a: WeaponAction, down: bool, delta: float, st: MeleeStats) -> void:
+	var slot := player.arsenal.weapon
+	if _holding == a:
+		if not down or not player.can_fire() or overheated(slot):
+			_end_hold()
+			return
+		_add_heat(slot, st.heat_per_s * delta)
+		if overheated(slot):
+			_end_hold()
+	elif down and _holding == null and swing == null and not charging and player.can_fire() and not overheated(slot):
+		_holding = a
+		_play(a, 0, 1.0)
+
+
+func _end_hold() -> void:
+	var a := _holding
+	_holding = null
+	swing = null
+	stage = Stage.NONE
+	_live.clear()
+	_landed.clear()
+	_step = Vector2.ZERO
+	if _shown != null:
+		_shown.rest()
+	if a != null:
+		tell_released(player.arsenal.def(), a.id)
+	swung.emit(player.arsenal.weapon, &"")   # (friends: back to rest)
+
 func _play(a: WeaponAction, i: int, k: float) -> void:
 	var s: SwingDef = a.swings[i]
 	var mv := _shown.moves()
 	if s == null or mv == null or not mv.has_animation(s.id):
 		push_warning("swing %s: no animation of that name in the model" % (s.id if s != null else &"-"))
 		return
+	if s.heat > 0.0 and overheated(player.arsenal.weapon):   # (too hot: not until it has cooled)
+		return
+	_add_heat(player.arsenal.weapon, s.heat)
 	swing = s
 	action = a
 	_k = k
@@ -285,8 +356,9 @@ func strike_on(s: StringName) -> void:
 	if stage != Stage.STRIKE:
 		Sfx.play(swing.sound, player.global_position + Vector3.UP)
 	stage = Stage.STRIKE
+	if not _live.has(s):   # (a looping swing turns it on again each loop: what it hit stays counted)
+		_landed[s] = {}
 	_live[s] = h
-	_landed[s] = []
 	_check(s)
 
 
@@ -323,11 +395,12 @@ func _check(s: StringName) -> void:
 	hs.show_zone()
 	var eye := player.camera.global_position
 	for t: Node in Combat.hittables(get_tree()):
-		if (_landed[s] as Array).has(t) or not Combat.can_hurt(t):
+		var hit_at: Variant = (_landed[s] as Dictionary).get(t)   # (when it last hit this: once per shape-on, or again every repeat_every)
+		if (hit_at != null and (swing == null or swing.repeat_every <= 0.0 or _clock - float(hit_at) < swing.repeat_every - 0.0001)) or not Combat.can_hurt(t):
 			continue
 		if not hs.touches_capsule(Combat.hit_capsule(t)) or not Combat.reaches(eye, t):
 			continue
-		(_landed[s] as Array).append(t)
+		(_landed[s] as Dictionary)[t] = _clock
 		_land(t, h, hs)
 
 

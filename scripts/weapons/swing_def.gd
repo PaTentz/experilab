@@ -28,6 +28,12 @@ extends Resource
 ## instead of the combo going on as listed. Any button's action that lists it can play it: the
 ## hammer's uppercut leads into its overhead, so launch then slam spikes. Empty = the combo as listed.
 @export var then: SwingDef
+## While its hit shape stays on, it hits the same thing again every this many seconds (a saw
+## grinding, held on). 0 = once each time the shape goes on.
+@export_range(0.0, 2.0, 0.01) var repeat_every := 0.0
+## Heat it adds as it starts (0..1 of the weapon's heat bar, MeleeStats 'Heat'). Overheated, it
+## can't be used until it has cooled right down.
+@export_range(0.0, 1.0, 0.01) var heat := 0.0
 ## A short freeze when it lands, in seconds (0 = none): heavy swings feel heavy.
 @export_range(0.0, 0.2, 0.005) var hitstop := 0.0
 

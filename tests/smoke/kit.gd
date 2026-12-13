@@ -1215,7 +1215,9 @@ func _kit_weapon_ttk(player) -> void:
 		var t := 0.0   # game time: hit-stop freezes don't count (headless runs faster than real time)
 		gun.trigger_held = not blade
 		while frames < 60 * 60 and not f.health.is_dead:
-			if swung:
+			if swung and d.action(&"fire").trigger == 3:   # (a hold trigger, the chainsaw: held down; it overheats and cools as it would)
+				player.swinger.held_by_code[&"fire"] = true
+			elif swung:
 				player.swinger.held_by_code[&"fire"] = not player.swinger.held_by_code.get(&"fire", false)
 			elif blade:
 				if not player.sword.swinging():   # (attack spammed: each slash as soon as the last ends)

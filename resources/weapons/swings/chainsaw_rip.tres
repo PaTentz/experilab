@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SwingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="2_hit"]
+[ext_resource type="Resource" path="res://resources/conditions/rattled.tres" id="3_cond"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="4_cd"]
+
+[sub_resource type="Resource" id="hit_1"]
+script = ExtResource("2_hit")
+shape = &"Rip"
+damage = 30.0
+tags = PackedStringArray("saw", "melee")
+push = 3.0
+lift = 0.0
+pull = 0.0
+builds = Dictionary[ExtResource("4_cd"), float]({
+ExtResource("3_cond"): 40.0
+})
+
+[resource]
+script = ExtResource("1_swing")
+id = &"chainsaw_rip"
+label = "chainsaw rip"
+hits = Array[ExtResource("2_hit")]([SubResource("hit_1")])
+sound = "swing_big"
+heat = 0.3
+hitstop = 0.05

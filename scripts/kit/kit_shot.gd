@@ -48,6 +48,13 @@ var head_mult := 1.0         ## (yours) its head / weak spot bonus, like a gun's
 var speed_k := 1.0           ## (yours) its file's speeds times this (enemies' shots: the Lab's enemy_shot_speed)
 var damage_k := 1.0          ## (yours) its file's damage times this
 var _warn_t := 0.0
+var coming_back := false     ## (a shot that comes back: ShotDef.returns_after) on its way back to who threw it
+var caught := false          ## it came back and was caught (ended quietly)
+var _hit_leg: Array = []     ## (a piercing shot) what it hit on this leg (out or back): each only once
+var _back_at := 0.0           ## (a shot that comes back) its age when it turned
+
+## A boomerang is caught this close (metres) to the one it flies back to.
+const CATCH_REACH := 1.3
 
 
 func _enter_tree() -> void:
@@ -134,6 +141,8 @@ func _physics_process(delta: float) -> void:
 		_steer(delta)
 	else:
 		velocity.y -= def.gravity * delta
+	if coming_back and _catch():
+		return
 	var from := global_position
 	_path += velocity * delta
 	var to := _path + _weave()
@@ -161,6 +170,13 @@ func _physics_process(delta: float) -> void:
 			_path = (hit["position"] as Vector3) + n * (radius + 0.02)
 			global_position = _path
 			return
+		if def.returns_after > 0.0 and not coming_back and not is_parried:   # (a boomerang off a wall: it turns back)
+			var wn: Vector3 = hit["normal"]
+			velocity = velocity.bounce(wn)
+			_path = (hit["position"] as Vector3) + wn * (radius + 0.02)
+			global_position = _path
+			come_back()
+			return
 		var piece := hit["collider"] as ArenaPiece   # (breakable cover wears down under fire)
 		if piece != null and piece.breakable and not cosmetic:
 			piece.receive_hit(HitInfo.make(damage, velocity.normalized(), _killer(), 0, def.tags))
@@ -172,6 +188,19 @@ func _physics_process(delta: float) -> void:
 
 ## Its flight this tick: a pause (then aim again), homing, curving, speed, the fall.
 func _steer(delta: float) -> void:
+	if def.returns_after > 0.0 and not coming_back:
+		if _age >= def.returns_after:
+			come_back()
+		elif def.out_slow > 0.0 and velocity.length() > 0.01:   # (it slows toward the far end)
+			velocity = velocity.normalized() * def.speed * speed_k * (1.0 - def.out_slow * _age / def.returns_after)
+			return
+	if coming_back:   # (on its way back: straight at them, speeding up; nothing else steers it)
+		var home: Variant = _return_point()
+		if home != null:
+			var want := ((home as Vector3) - global_position).normalized()
+			var k := clampf((_age - _back_at) / maxf(def.return_ramp, 0.01), 0.15, 1.0)
+			velocity = want * def.speed * speed_k * def.return_speed * k
+		return
 	if def.pause_after > 0.0 and not _resumed:
 		if _age >= def.pause_after and not _paused:
 			_paused = true
@@ -201,6 +230,37 @@ func _steer(delta: float) -> void:
 	velocity = dir * spd
 	velocity.y -= def.gravity * delta
 
+
+
+## Turn round and fly back to who threw it (its time is up, it hit a wall, or their weapon called it
+## back). Piercing: on the way back it can hit each thing once more.
+func come_back() -> void:
+	if coming_back or _ended:
+		return
+	coming_back = true
+	_back_at = _age
+	_hit_leg.clear()
+
+
+## Where it flies back to: the eyes of who threw it (a friend's copy: their figure), or null when
+## they're gone (then it flies on until its life runs out).
+func _return_point() -> Variant:
+	if by_player != null and is_instance_valid(by_player) and by_player.is_inside_tree():
+		return by_player.camera.global_position + Vector3.DOWN * 0.3
+	if shooter != null and is_instance_valid(shooter) and shooter.is_inside_tree():
+		return shooter.global_position + Vector3.UP * 1.2
+	return null
+
+
+## Back at them: caught (it ends quietly: no blast, no split, nothing left). True when it was.
+func _catch() -> bool:
+	var home: Variant = _return_point()
+	if home == null or global_position.distance_to(home as Vector3) > CATCH_REACH + velocity.length() / 60.0:
+		return false
+	caught = true
+	_ended = true
+	queue_free()
+	return true
 
 var _dir_kept := Vector3.FORWARD
 
@@ -375,6 +435,10 @@ func _hit_yours(from: Vector3, to: Vector3, open := true) -> bool:
 				break
 			var c: Object = hit["collider"]
 			if c.has_method("take_hit") and not (c is Node and not Combat.can_hurt(c as Node)):
+				if def.pierce:   # (it flies on through: each thing once this leg)
+					_pierce(c, hit["position"], true)
+					skip.append(hit["rid"])
+					continue
 				_strike_yours(c, hit["position"], true)
 				return true
 			if c is CharacterBody3D or c is RigidBody3D:   # (a body that takes no hits: past it)
@@ -386,9 +450,24 @@ func _hit_yours(from: Vector3, to: Vector3, open := true) -> bool:
 			continue
 		var cap := Combat.hit_capsule(t)
 		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
-			_strike_yours(t, Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to), false)
+			var at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
+			if def.pierce:
+				_pierce(t, at, false)
+				continue
+			_strike_yours(t, at, false)
 			return true
 	return false
+
+
+## A piercing shot's hit: it lands (once per thing per leg: a body part and its body count as
+## one) and the shot flies on.
+func _pierce(t: Object, at: Vector3, precise: bool) -> void:
+	var body: Object = WeaponEffect.body_of(t)
+	var key: Object = body if body != null else t
+	if _hit_leg.has(key):
+		return
+	_hit_leg.append(key)
+	_deal(t, &"hit", damage, at, def.builds, head_mult if precise else 1.0)
 
 
 ## One hit of yours on `t`, as your weapon: its words with the file's, both their conditions,
@@ -560,6 +639,8 @@ func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 
 ## The look follows its flight: a bolt points along it.
 func _fit_look() -> void:
+	if def.spin != 0.0:   # (it turns flat round its up: the look and the disc with it)
+		rotation.y = deg_to_rad(def.spin) * _age
 	var r := radius * 2.0
 	match def.shape:
 		1:   # bolt

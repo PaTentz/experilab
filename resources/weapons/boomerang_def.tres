@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/boomerang_throw.tres" id="act_1"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/boomerang_recall.tres" id="act_2"]
+[ext_resource type="Resource" path="res://resources/weapons/boomerang.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/boomerang_hands.tscn" id="3_hands"]
+
+[resource]
+script = ExtResource("1_def")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
+id = &"boomerang"
+tags = PackedStringArray("launcher", "tap", "returns", "pierce")
+title = "boomerang"
+stats = ExtResource("2_stats")
+lab_section = "Boomerang"
+hands_model = ExtResource("3_hands")
+shot_color = Color(0.95, 0.75, 0.3, 1)
+shot_sounds = PackedStringArray("throw")
+hit_word = "boomerang"
+hit_tags = PackedStringArray("boomerang")
+posture_mult = 0.8
+full_name = "boomerang"
+codex = "[b]Boomerang[/b] ({key}): click to throw it. It flies about 15 m, {do}turns and comes back{end} to you, and it {do}goes through{end} what it hits: everything in a line, once going out and once coming back. A wall turns it back early. Catch it to throw again (it comes to your hand by itself). RMB {do}calls it back{end} now."

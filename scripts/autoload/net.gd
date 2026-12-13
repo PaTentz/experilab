@@ -125,6 +125,7 @@ var foe_hits_taken := 0        ## hits from enemies on the host taken here (test
 var foe_hits_applied := 0      ## host: friends' hits on enemies applied (tests)
 var fx_shown := 0               ## (tests) the host's enemy effects and sounds shown here
 var shots_copied := 0           ## (tests) the host's enemy shots and shells flown here
+var _thrown := {}                ## a friend (id) -> the copy of their boomerang in flight (their recall turns it)
 var foes := {}                 ## enemy id -> enemy: host: every enemy here; friend: the copies
 var foe_staggers := 0          ## (host) friends' hook-punch staggers applied to enemies here (tests)
 var staggers_seen := 0         ## (friend) the host's enemies seen reeling (tests)
@@ -1504,8 +1505,16 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			if sd == null or not from.is_finite() or not vel.is_finite() or vel.length() > 2000.0 or from.distance_to(r.global_position) > 30.0:
 				return
 			r.act("kick")
-			KitShot.show_theirs(sd, r.get_parent(), from, vel, clampf(float(args[3]), 0.05, 20.0))
+			var copy := KitShot.show_theirs(sd, r.get_parent(), from, vel, clampf(float(args[3]), 0.05, 20.0))
 			shots_copied += 1
+			if copy != null and sd.returns_after > 0.0:   # (a boomerang: it flies back to their figure, and their recall turns it)
+				copy.shooter = r
+				_thrown[whose] = copy
+				r.thrown = copy
+		"recall":   # []: their boomerang turns round now
+			var back: Variant = _thrown.get(whose)
+			if back != null and is_instance_valid(back):
+				(back as KitShot).come_back()
 		"swing":
 			var power := float(args[1]) if args.size() >= 2 else 1.0
 			r.act("swing", power, int(args[0]) if args.size() >= 1 else 0)

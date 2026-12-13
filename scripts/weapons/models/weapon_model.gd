@@ -16,6 +16,8 @@ extends Node3D
 ##     the animation's length). Starts and ends at rest. A gun with one doesn't do the shared
 ##     reload dip, so its own reload shows.
 ##   - "Idle" (an AnimationPlayer with one animation): loops all the time (a lens shimmering).
+##   - "Thrown" (a Node3D): the part that flies away when it's thrown (the boomerang): hidden while
+##     it's out, back in the hand when it's caught (yours and the copy in a friend's hand).
 ##   - "Hold" (a Node3D, nothing under it): animate its position / rotation in "Shot" or
 ##     "Reload" to move the whole gun in your view (rolled over to work a bolt, turned to show
 ##     its side while reloading). Left at zero, it does nothing.
@@ -91,6 +93,13 @@ func has_own_reload() -> bool:
 ## Plays the scene's animations.
 func show_state(delta: float, _charge: float, _busy: bool) -> void:
 	animate(delta)
+
+
+## The thrown part (a node named "Thrown") is out (`out`: hidden) or back in the hand.
+func show_thrown(out: bool) -> void:
+	var t := get_node_or_null("Thrown") as Node3D
+	if t != null:
+		t.visible = not out
 
 
 ## Reloading (`on`), `k` 0..1 through it.

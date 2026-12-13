@@ -71,7 +71,7 @@ func _framework_checks(player) -> void:
 		var d = W.def(i)
 		var s = gun.stats_of(i)
 		if d.kind == WD.Kind.GUN:
-			if d.is_melee() or d.word_on(1) != "aim" or d.action(&"fire") == null or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
+			if d.is_melee() or d.word_on(1) == "" or (d.word_on(1) == "aim") != (d.action(&"aim") != null) or d.action(&"fire") == null or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
 				q_bad.append(d.id)
 		elif d.kind == WD.Kind.SWUNG:   # (the hammer, the whip: melee, a word on each button, their own crosshair, no aim help)
 			if not d.is_melee() or d.word_on(0) == "" or d.word_on(1) == "" or d.word_on(1) == "aim" or d.crosshair_style(null) != d.crosshair or d.crosshair < 0 \
@@ -1567,7 +1567,9 @@ func _swung_checks(player) -> void:
 			await physics_frame
 		return false
 	var seen := []
-	var on_swung := func(_slot: int, id: StringName) -> void: seen.append(id)
+	var on_swung := func(_slot: int, id: StringName) -> void:   # (swings only: not "charge" or back to rest)
+		if id != &"" and id != &"charge":
+			seen.append(id)
 	sw.swung.connect(on_swung)
 	# The combo: three clicks (each during the swing before) play side, back, overhead; each lands
 	# once on the dummy; after a pause the next click starts over.
@@ -1612,6 +1614,7 @@ func _swung_checks(player) -> void:
 	await _hitstop_over()
 	dm = dummy.call(1.8)
 	await _frames(3)
+	await until.call(func() -> bool: return sw.swing == null and not sw.charging and player.can_fire())   # (free to swing: a busy run could tap mid-hitstop)
 	var h0: float = dm.health.health
 	await tap.call(&"uppercut")
 	await until.call(func() -> bool: return sw.swing == null)
@@ -1757,6 +1760,259 @@ func _swung_checks(player) -> void:
 		bound and wrong_ignored and r.moves_seen == 1 and playing, [bound, wrong_ignored, r.moves_seen, playing, m])
 	r.queue_free()
 	sw.swung.disconnect(on_swung)
+	sw.held_by_code.clear()
+	player.invulnerable = inv
+	floor_box.queue_free()
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+
+
+# The chainsaw (hold to keep going, heat) and the boomerang (a shot that comes back, through what
+# it hits) (weapons_plan 14g step 8).
+func _step8_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var sw = player.swinger
+	var gun = player.gun
+	var saw: int = W.slot_of(&"chainsaw")
+	var boom: int = W.slot_of(&"boomerang")
+	var at := Vector3(-700, 0, 700)
+	var floor_box := _test_box(at + Vector3(0, -0.5, -10), Vector3(40, 1, 40))
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	_put(player, at)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	var dummy := func(pos: Vector3):
+		var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
+		dm.def = dm.def.duplicate()
+		dm.def.max_health = 100000.0
+		dm.def.tier = 0
+		dm.brain_on = false
+		root.add_child(dm)
+		dm.global_position = pos
+		return dm
+	var until := func(cond: Callable, cap := 400) -> bool:
+		for i in cap:
+			if cond.call():
+				return true
+			await physics_frame
+		return false
+	var tap := func(id: StringName) -> void:
+		sw.held_by_code[id] = true
+		await physics_frame
+		sw.held_by_code[id] = false
+		await physics_frame
+	await _hold_weapon(player, saw)
+	await _frames(3)
+	var st = sw.stats_of(saw)
+	var model = sw._shown
+	var pivot: Node3D = model.get_node("Pivot")
+	var rest_pos: Vector3 = pivot.position
+	# Held: it runs, hitting again every tenth of a second, rattling it, heating, you slower.
+	var dm = dummy.call(at + Vector3(0, 0, -1.6))
+	await _frames(3)
+	var rattled_def = load("res://resources/conditions/rattled.tres")
+	var h0: float = dm.health.health
+	var n0: int = sw.hits_landed
+	sw.held_by_code[&"fire"] = true
+	await _frames(60)
+	var running: bool = sw.swing != null and sw._holding != null and sw.move_mult() < 1.0
+	var hits_1s: int = sw.hits_landed - n0
+	var dmg_1s: float = h0 - dm.health.health
+	var rattle: float = float(dm.conditions.meters.get(rattled_def, 0.0)) if not dm.conditions.has_id(&"rattled") else 999.0   # (how full its Rattled meter is)
+	var heat_1s: float = sw.heat_of(saw)
+	sw.held_by_code[&"fire"] = false
+	await _frames(3)
+	var stopped: bool = sw.swing == null and sw._live.is_empty() and sw.move_mult() == 1.0 and pivot.position.is_equal_approx(rest_pos)
+	_check("chainsaw: held, it runs: hits again every 0.1 s (about 10 a second, 8 each), rattles, heats, slows you; let go, it stops and rests",
+		running and hits_1s >= 9 and hits_1s <= 11 and absf(dmg_1s - hits_1s * 8.0) < 0.5 and rattle > 0.0 and absf(heat_1s - st.heat_per_s) < 0.05 and stopped,
+		[running, hits_1s, dmg_1s, rattle, heat_1s, stopped])
+	# Kept on, it rattles a normal enemy into Rattled within a few seconds.
+	sw.held_by_code[&"fire"] = true
+	var got_rattled: bool = await until.call(func() -> bool: return dm.conditions.has_id(&"rattled"), 60 * 4)
+	# Kept on further: it overheats and stops; still held, it doesn't start again until cooled right down.
+	var hot: bool = await until.call(func() -> bool: return sw.overheated(saw), 60 * 15)   # (frames, not game time: a posture break slows time for a moment)
+	await _frames(2)
+	var stops_hot: bool = sw.swing == null and sw._holding == null
+	var label_hot: String = sw.readout(W.def(saw), null).get("label", "")
+	await _frames(30)
+	var stays_off: bool = sw.swing == null and sw.overheated(saw)
+	var back_on: bool = await until.call(func() -> bool: return sw.swing != null, 60 * 4)
+	var cooled: bool = sw.heat_of(saw) < 0.05
+	sw.held_by_code[&"fire"] = false
+	await _frames(3)
+	_check("chainsaw: kept on, it rattles a normal enemy; then overheats and stops (the readout says so); held, it waits until cooled right down, then runs again",
+		got_rattled and hot and stops_hot and label_hot == "overheated" and stays_off and back_on and cooled, [got_rattled, hot, stops_hot, label_hot, stays_off, back_on, cooled])
+	# The rip (right mouse): one big hit, heating it in one go; ignored while it runs or overheated.
+	await _hitstop_over()
+	await _frames(int(1.0 / st.cool_per_s * 60.0) + 10)
+	var hr0: float = dm.health.health
+	var heat0: float = sw.heat_of(saw)
+	await tap.call(&"rip")
+	var rip_heat: float = sw.heat_of(saw) - heat0   # (right as it starts: it cools while the rip plays)
+	await until.call(func() -> bool: return sw.swing == null)
+	var rip_dmg: float = hr0 - dm.health.health
+	sw.held_by_code[&"fire"] = true
+	await _frames(10)
+	await tap.call(&"rip")
+	var rip_while_cut: bool = sw.swing != null and sw.swing.id == &"chainsaw_cut" and sw._queued == null   # (dropped, not saved for later)
+	sw.held_by_code[&"fire"] = false
+	await _frames(3)
+	sw._heat[saw] = 1.0
+	sw._overheated[saw] = true
+	await tap.call(&"rip")
+	var rip_hot: bool = sw.swing == null
+	sw._heat[saw] = 0.0
+	sw._overheated.erase(saw)
+	_check("chainsaw: right mouse rips: one hit of 30, a third of its heat at once; not while it runs, not overheated",
+		absf(rip_dmg - 30.0) < 0.5 and rip_heat > 0.25 and rip_heat <= 0.3 and rip_while_cut and rip_hot, [rip_dmg, rip_heat, rip_while_cut, rip_hot])
+	# Switching away mid-cut ends it: no hit after, no heat after.
+	sw.held_by_code[&"fire"] = true
+	await _frames(10)
+	var hs: float = sw.heat_of(saw)
+	player.arsenal.switch_to(W.slot_of(&"rifle"))
+	await physics_frame
+	var ns0: int = sw.hits_landed
+	await _frames(int(player.arsenal.swap_time * 60.0) + 24)
+	var switched_off: bool = sw.swing == null and sw._holding == null and sw.hits_landed == ns0 and sw.heat_of(saw) < hs
+	sw.held_by_code[&"fire"] = false
+	_check("chainsaw: switching away while it runs stops it: no hit after, it cools", switched_off, [sw.swing, sw._holding, sw.hits_landed - ns0, hs, sw.heat_of(saw)])
+	dm.queue_free()
+	# Friends: its cut plays (looping) on their model, "" puts it back to rest; a wind-up doesn't swing their arm.
+	var net = root.get_node("Net")
+	var RP = load("res://scripts/net/remote_player.gd")
+	var r = RP.new()
+	root.add_child(r)
+	r.global_position = at + Vector3(3, 0, 0)
+	r.visible = true
+	await _frames(2)
+	r.weapon = saw
+	net.remotes[6] = r
+	net._show_event(6, "move", [saw, "chainsaw_cut"])
+	await _frames(20)
+	var fm = r._held()
+	var f_loop: bool = fm != null and fm.moves().current_animation == &"chainsaw_cut" and fm.moves().is_playing()
+	net._show_event(6, "move", [saw, ""])
+	await _frames(2)
+	var f_rest: bool = fm != null and not fm.moves().is_playing() and (fm.get_node("Pivot") as Node3D).position.is_equal_approx(rest_pos)
+	r.set("_act", "")
+	net._show_event(6, "move", [saw, "charge"])
+	var f_no_arm: bool = r.get("_act") != "swing"
+	_check("chainsaw: a friend's cut runs on the saw in their hand until they let go (back to rest); a wind-up doesn't swing their arm",
+		f_loop and f_rest and f_no_arm, [f_loop, f_rest, f_no_arm])
+	# The boomerang: thrown, it goes out ~15 m, turns, comes back and is caught; it goes through what
+	# it hits: two in a line each take a hit going out and one coming back. Out, your hand is empty
+	# and it can't be thrown again; caught, it can.
+	_put(player, at)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _hold_weapon(player, boom)
+	await _frames(3)
+	var a1 = dummy.call(at + Vector3(0, 0, -5))
+	var a2 = dummy.call(at + Vector3(0, 0, -9))
+	await _frames(3)
+	_aim_at(player, at + Vector3(0, 1.1, -12))
+	await _frames(2)
+	var hits := {a1: [], a2: []}   # (each hit on it: out or back; parts can multiply damage, so hits are counted)
+	a1.hit_taken.connect(func(_h, _r) -> void: hits[a1].append(gun.thrown().coming_back if gun.thrown() != null else null))
+	a2.hit_taken.connect(func(_h, _r) -> void: hits[a2].append(gun.thrown().coming_back if gun.thrown() != null else null))
+	var ends := []   # (how it ended: caught, and how far from your eyes)
+	var watch_end := func(k) -> void:
+		k.tree_exiting.connect(func() -> void: ends.append([k.caught, k.global_position.distance_to(player.camera.global_position)]))
+	gun.trigger_held = true
+	await physics_frame
+	gun.trigger_held = false
+	await _frames(2)
+	var ks = gun.thrown()
+	if ks != null:
+		watch_end.call(ks)
+	var hand_empty: bool = ks != null and not gun.view._shown.get_node("Thrown").visible
+	var far := 0.0
+	var start: Vector3 = player.camera.global_position
+	var second_blocked := true
+	for i in 60 * 4:
+		if not is_instance_valid(ks) or ks.is_queued_for_deletion():
+			break
+		far = maxf(far, start.distance_to(ks.global_position))
+		if i == 20:
+			gun.trigger_held = true
+		if i == 21:
+			gun.trigger_held = false
+			second_blocked = gun.thrown() == ks and root.get_tree().get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.yours).size() == 1
+		await physics_frame
+	var caught_ok: bool = ends.size() == 1 and ends[0][0] and ends[0][1] < 2.5
+	await _frames(3)
+	var hand_back: bool = gun.view._shown.get_node("Thrown").visible and gun.thrown() == null
+	var dA: Array = hits[a1]
+	var dB: Array = hits[a2]
+	_check("boomerang: thrown, it flies ~15 m, comes back and is caught; through both in a line, each hit once going out and once coming back; out, your hand is empty and it can't be thrown again",
+		far > 12.0 and far < 20.0 and caught_ok and dA == [false, true] and dB == [false, true] and hand_empty and hand_back and second_blocked,
+		[far, ends, dA, dB, hand_empty, hand_back, second_blocked])
+	a1.queue_free()
+	a2.queue_free()
+	await _frames(2)
+	# Called back (right mouse): it turns round at once; a wall in the way turns it back too.
+	gun.trigger_held = true
+	await physics_frame
+	gun.trigger_held = false
+	await _frames(8)
+	ks = gun.thrown()
+	var out_d: float = start.distance_to(ks.global_position) if ks != null else -1.0
+	var recalled: bool = gun.recall()
+	var turned: bool = ks != null and ks.coming_back
+	await until.call(func() -> bool: return gun.thrown() == null, 240)
+	var back_quick: bool = gun.thrown() == null and out_d < 8.0
+	var wall := _test_box(at + Vector3(0, 1.5, -4.0), Vector3(6, 3, 0.4))
+	await _frames(3)
+	gun.trigger_held = true
+	await physics_frame
+	gun.trigger_held = false
+	await until.call(func() -> bool: return gun.thrown() != null, 60)   # (a quick catch can still be in its throw cooldown: the click waits for it)
+	ks = gun.thrown()
+	ends.clear()
+	if ks != null:
+		watch_end.call(ks)
+	var wall_far := 0.0
+	var wall_turn := false
+	for i in 60 * 3:
+		if not is_instance_valid(ks) or ks.is_queued_for_deletion():
+			break
+		wall_far = maxf(wall_far, start.distance_to(ks.global_position))
+		wall_turn = wall_turn or ks.coming_back
+		await physics_frame
+	await _frames(2)
+	var wall_caught: bool = ends.size() == 1 and ends[0][0] and ends[0][1] < 2.5
+	wall.queue_free()
+	# Right mouse with the boomerang is its call-back (the gun doesn't aim).
+	Input.action_press("aim")
+	await _frames(2)
+	var rmb: bool = player.buttons.held(gun, &"recall") and not player.buttons.aiming()
+	Input.action_release("aim")
+	_check("boomerang: right mouse calls it back (it turns at once, back sooner); a wall turns it back too, and it's still caught",
+		recalled and turned and back_quick and wall_turn and wall_far < 4.5 and wall_caught and rmb, [recalled, turned, back_quick, out_d, wall_turn, wall_far, wall_caught, rmb])
+	# Friends: their throw flies here back to their figure (their hand empty meanwhile); their call-back turns it.
+	r.weapon = boom
+	var sd = load("res://resources/weapons/shots/boomerang.tres")
+	net._show_event(6, "your_shot", [sd.resource_path, r.global_position + Vector3.UP * 1.4, Vector3(0, 0, -26), 1.0])
+	await _frames(3)
+	var copy = r.thrown
+	var f_out: bool = copy != null and is_instance_valid(copy) and copy.cosmetic
+	var f_end := []
+	if f_out:
+		copy.tree_exiting.connect(func() -> void: f_end.append([copy.caught, copy.global_position.distance_to(r.global_position + Vector3.UP * 1.2)]))
+	await _frames(2)
+	var hm = r._held()
+	var f_empty: bool = hm != null and hm.get_node_or_null("Thrown") != null and not hm.get_node("Thrown").visible
+	net._show_event(6, "recall", [])
+	var f_turn: bool = f_out and copy.coming_back
+	await until.call(func() -> bool: return not f_end.is_empty(), 240)   # (not the copy itself: a lambda holding it errors once it's freed)
+	await _frames(2)
+	var f_caught: bool = f_end.size() == 1 and f_end[0][0] and f_end[0][1] < 2.5
+	await _frames(2)
+	var f_back: bool = hm != null and hm.get_node("Thrown").visible
+	net.remotes.erase(6)
+	r.queue_free()
+	_check("boomerang: a friend's throw flies here, their hand empty until it's back; their call-back turns it, it returns to them",
+		f_out and f_empty and f_turn and f_caught and f_back, [f_out, f_empty, f_turn, f_end, f_back])
 	sw.held_by_code.clear()
 	player.invulnerable = inv
 	floor_box.queue_free()

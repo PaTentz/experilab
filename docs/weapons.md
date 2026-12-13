@@ -134,8 +134,8 @@ resources/weapons/actions/: shoot, charged_shot, aim, slash, guard, launch):
 | `id` | stable name; the weapon events say it (`&"fire"`, `&"aim"`, `&"slash"`, `&"guard"`) |
 | `word` | its word on the key list ("shoot", "aim", "slash", "guard") |
 | `button` | left mouse (Primary) or right mouse (Second); one action per button |
-| `trigger` | Press (once per click), Hold repeats (held, again as soon as it can), Charge (hold, let go), Hold (on while held) |
-| `delivery` | Hitscan, Swing, Projectile, Stance (it changes you: aim, guard) |
+| `trigger` | Press (once per click), Hold repeats (held, again as soon as it can), Charge (hold, let go), Hold (on while held: aim, guard; a swing kept going: the chainsaw) |
+| `delivery` | Hitscan, Swing, Projectile, Stance (it changes you: aim, guard), Recall (calls back what it threw: the boomerang) |
 | `cost` | None, Magazine (size and reload: its gun numbers; the Lab can turn the magazine off) |
 
 A handler asks about its own action (`player.buttons.held(self, &"fire")`), and the file says
@@ -290,6 +290,55 @@ A loadout (Carry: Loadout) puts any weapon on its slots' keys.
 Numbers are first guesses (time to kill the reference enemy: hammer ~10.7 s, whip ~17.2 s).
 Sounds reuse "swing" and "swing_big".
 
+## Held swings and heat: the chainsaw
+
+An action with the **Hold** trigger and the Swing delivery runs its first swing for as long as
+the button is held (`Swinger._tick_hold`): its animation loops (set the animation to loop in
+the editor), its shape stays on, and a swing with `repeat_every` (SwingDef) hits the same thing
+again every that many seconds while its shape stays on. Let go and it stops; the model goes
+back to its rest pose (the scene's "RESET" animation: `SwungModel.rest()`, also used when a
+swing is cut short).
+
+**Heat** is the cost: MeleeStats "Heat" (`heat_per_s` while it runs, `cool_per_s` when it
+isn't, held or not). A swing can cost heat in one go (`SwingDef.heat`). Full, it overheats: it
+stops, and nothing that heats it plays until it has cooled right down. The HUD's bar under the
+crosshair shows "heat" (orange), "overheated" (red) while it's locked (`Swinger.readout`).
+While a held swing runs, other presses wait (no rip while cutting).
+
+| Weapon | Key | What it does |
+|---|---|---|
+| Chainsaw | none (the wheel) | hold left mouse to cut: a 2 m bar that hits 10 times a second (8 each) and builds **Rattled** (7 a hit: about 3 s of grinding cuts a normal enemy's wind-up; the interrupt job, like the rifle). Right mouse rips: one hit of 30, Rattled 40, a third of its heat at once. 5 s of cutting overheats it; it cools in 2 s. You move at 70% while it runs |
+
+Friends: the cut goes out as a "move" (it loops on their copy), letting go as a "move" with no
+swing (back to rest); a wind-up as "charge" (the hammer's, too: their copy shows it, their arm
+doesn't swing). New hit tag "saw", weapon tags "hold", "heat". The model's hit shape and its bar
+mesh share a name ("Bar"): `SwungModel.shape()` only takes hit shapes.
+
+## Thrown and back: the boomerang
+
+ShotDef "Coming back": `returns_after` seconds out (slowing by `out_slow` toward the far end),
+it stops and flies straight back to who threw it along the way it came, speeding up again
+(`return_speed`, over `return_ramp` seconds). Straight back matters: a wide turn (the first
+build) swung 5 m to the side and missed everything on the way back. A wall or floor on the way
+out turns it back early; back at them it is **caught** (ends quietly: no blast, no split). `pierce`: it flies on through what it
+hits, each thing once on the way out and once on the way back. `spin` turns its look flat as it
+flies. Any shot file can use these (an enemy's too: it comes back to the enemy).
+
+The boomerang is a Gun firing that file (Projectile delivery, Press trigger, cost None: no
+magazine). While it's out the gun can't throw again (`Gun.thrown_out()`; a click waits in the
+fire buffer); its model's "Thrown" node hides (`WeaponModel.show_thrown`, the same on a
+friend's copy) and comes back when it's caught. Right mouse is a new delivery, **Recall**
+(`boomerang_recall.tres`): it turns round now (`Gun.recall()`). Friends: their throw comes
+as their "your_shot" (it flies back to their figure), their call-back as "recall".
+
+| Weapon | Key | What it does |
+|---|---|---|
+| Boomerang | none (the wheel) | click to throw: ~15 m out and back, 26 a hit, through everything in a line (once out, once back: the group on the range takes it twice each). Right mouse calls it back early |
+
+New weapon tags "returns", "pierce"; hit tag "boomerang". Numbers are first guesses (time to
+kill the reference enemy: chainsaw ~16.3 s, boomerang ~25.7 s from 10 m: one target at a time
+is its weak case). Sounds reuse "swing", "swing_big" and "throw".
+
 ## The Lab's test launcher
 
 Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
@@ -312,6 +361,8 @@ them:
 | Pistol | none: the simple gun (key 8) | one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
 | Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/swings/hammer_*.tres`) |
 | Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`swings/whip_*.tres`, `plasma_whip.tres` pull_you_speed) |
+| Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`swings/chainsaw_*.tres`); heat limits it (`chainsaw.tres`) |
+| Boomerang | **hits two** (a line) | through everything in a line, out and back (`shots/boomerang.tres` pierce, returns_after) |
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.

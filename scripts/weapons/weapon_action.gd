@@ -18,8 +18,9 @@ enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
 ## How it reaches what it hits. Hitscan: instantly down your aim (the guns). Swing: a blade's arc
 ## (the sword, its own code; the hammer and the whip: their `swings`, played by the Swinger). Projectile: something flies (its `shot` file: the fire bow, the bomb
 ## launcher, the test launcher). Stance: it hits
-## nothing, it changes you (aiming down sights, a guard).
-enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE }
+## nothing, it changes you (aiming down sights, a guard). Recall: it calls back what this weapon
+## threw that comes back (the boomerang: ShotDef.returns_after), so it turns round at once.
+enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE, RECALL }
 ## What using it costs. None. Magazine: rounds from a magazine you reload (the size and reload are
 ## its gun numbers; ammo beyond the magazine: Lab > Weapon > Ammo).
 enum Cost { NONE, MAGAZINE }
