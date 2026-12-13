@@ -164,6 +164,8 @@ func _attack_signals(p: Player) -> Array:
 		out.append([p.gun.fired, 0])
 	if p.sword != null:
 		out.append([p.sword.swung, 2])
+	if p.swinger != null:   # (the hammer, the whip)
+		out.append([p.swinger.swung, 2])
 	if p.melee != null:
 		out.append([p.melee.punched, 0])
 	return out

@@ -111,7 +111,8 @@ never fights back and never goes down. Over its head: the last hit (damage, CRIT
 how far it was moved or "too heavy to move"), its damage per second, how long your hits took to
 deal 100 (a player's health) and the conditions on it (or how full their meters are). Quiet for
 3 s, it starts over and steps back to its spot. In the Inspector: `title`, `weight`,
-`kill_health` (the "takes out" amount), `rest_after`, `dps_window`, `readout`. Drop more into
+`tier` (how tough against build-ups: Normal by default, so a launch or a shock shows; a Boss
+target needs 2.5 times as much), `kill_health` (the "takes out" amount), `rest_after`, `dps_window`, `readout`. Drop more into
 any level the same way.
 
 ## The weapon check
@@ -276,7 +277,7 @@ built the way an enemy's moves are (MoveDef + its animation):
 | Weapon | Key | What it does |
 |---|---|---|
 | Hammer | 9 | click: side, back, overhead (heavy hits, posture x2; the overhead also "slam"). Hold right mouse to wind up, let go: an uppercut that **launches** (full charge builds Launched 100; tougher enemies need more, bosses resist). A click right after the uppercut is the overhead (its `then`): on something in the air it **spikes** (the Spike reaction). You move at 60% while swinging, 50% winding up |
-| Plasma whip | none (the weapon wheel or the mouse wheel) | click: a lash reaching 8 m that builds **Shocked** (34 a lash: three or four in a row jolt a normal enemy; through water it chains, the Chain shock reaction). Right mouse: a pull (16) that drags what it catches to you; too heavy to move, it **pulls you** to it instead (`pull_you_speed`) |
+| Plasma whip | none (the weapon wheel or the mouse wheel) | click: a lash reaching 8 m that builds **Shocked** (34 a lash: three or four in a row jolt a normal enemy; through water it chains, the Chain shock reaction). Right mouse: a pull (16) that drags what it catches to you, stopping in front of you; too heavy to move, it **pulls you** to it instead (`pull_you_speed`) |
 
 Friends online: each swing goes out as a "move" event (slot, swing id); their copy of you
 plays the same animation on the same model in its hand (`RemotePlayer.play_move`). The hits

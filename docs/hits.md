@@ -19,7 +19,7 @@ used by everything that hits (weapons_plan 14f A):
 | builds | conditions it builds up (docs/conditions.md) |
 | push | shoves what it hurts away from where it came from (m/s) |
 | lift | throws it up (m/s) |
-| pull | drags it toward where it came from (m/s) |
+| pull | drags it toward where it came from (m/s); never past whoever pulled: it stops 1.5 m in front (Fighter.PULL_STOP), however light it is |
 
 `payload.info(amount, from, source)` makes the `HitInfo` that lands (the one object that
 travels both ways: enemies hitting you, you hitting enemies).

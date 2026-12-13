@@ -1633,11 +1633,15 @@ func _swung_checks(player) -> void:
 	dm.queue_free()
 	# Its pull: a light enemy comes to you; a heavy one doesn't, it takes you to it.
 	await _frames(int(1.3 * 60.0))
-	dm = dummy.call(6.0)
+	dm = dummy.call(6.0, 0.3)   # (light: a pull throws it hardest)
+	dm.global_position.x += 0.8   # (a little to the side: nothing of yours stops it, only the pull)
+	var d_start: Vector3 = dm.global_position
 	await _frames(3)
 	await tap.call(&"pull")
 	var came: bool = await until.call(func() -> bool: return dm.global_position.distance_to(player.global_position) < 4.5, 90)
 	await until.call(func() -> bool: return sw.swing == null)
+	await _frames(60)   # (settled: a pull stops it in front of you, never past)
+	var in_front: bool = dm.global_position.z < player.global_position.z - 0.8 and d_start.distance_to(dm.global_position) < 6.0
 	dm.queue_free()
 	_put(player, at)
 	await _frames(3)
@@ -1648,12 +1652,89 @@ func _swung_checks(player) -> void:
 	var went: bool = await until.call(func() -> bool: return player.velocity.z < -8.0, 60)
 	await until.call(func() -> bool: return sw.swing == null)
 	var heavy_still: bool = heavy.global_position.distance_to(at + Vector3(0, 0, -6)) < 0.5
-	_check("whip: its pull brings a light enemy to you; a heavy one stays, and you are pulled to it",
-		came and went and heavy_still and player.global_position.z < p0.z - 1.0, [came, went, heavy_still, player.global_position - p0])
+	_check("whip: its pull brings an enemy to you (stopping in front, never past); a heavy one stays, and you are pulled to it",
+		came and in_front and went and heavy_still and player.global_position.z < p0.z - 1.0, [came, in_front, went, heavy_still, player.global_position - p0])
 	heavy.queue_free()
+	var net = root.get_node("Net")
+	_put(player, at)   # (the heavy pull flew you to it: back to the start)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _frames(3)
+	# The real buttons: with the hammer, left mouse is its swing and right mouse its uppercut (the gun
+	# doesn't aim); with the whip, right mouse is its pull. (Headless can't capture the mouse, so
+	# this asks the routing; a windowed run clicked for real.)
+	await _hold_weapon(player, hammer)
+	Input.action_press("aim")
+	await _frames(2)
+	var rmb_h: bool = player.buttons.held(sw, &"uppercut") and not player.buttons.held(player.gun, &"aim") and not player.buttons.aiming()
+	Input.action_release("aim")
+	Input.action_press("fire")
+	await _frames(2)
+	var lmb_h: bool = player.buttons.held(sw, &"fire") and not player.buttons.held(player.gun, &"fire") and not player.buttons.held(player.sword, &"slash")
+	Input.action_release("fire")
+	await _hold_weapon(player, whip)
+	Input.action_press("aim")
+	await _frames(2)
+	var rmb_w: bool = player.buttons.held(sw, &"pull") and not player.buttons.held(sw, &"uppercut")
+	Input.action_release("aim")
+	await _frames(2)
+	# The Lab: each has its own section editing your copy of its numbers (damage counts at once).
+	var lab = root.get_node("Lab")
+	var lab_ok: bool = lab._sections.has("Hammer") and lab._sections.has("Plasma whip") \
+		and (lab._sections["Hammer"]["objects"] as Array).has(sw.stats_of(hammer)) and (lab._sections["Plasma whip"]["objects"] as Array).has(sw.stats_of(whip))
+	dm = dummy.call(6.0)
+	await _frames(3)
+	var hw0: float = dm.health.health
+	sw.stats_of(whip).damage_mult = 2.0
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return sw.swing == null)
+	sw.stats_of(whip).damage_mult = 1.0
+	var doubled: bool = absf((hw0 - dm.health.health) - 28.0) < 0.5
+	_check("swung weapons: left mouse swings, right mouse is their second move (the gun doesn't aim); each has a Lab section editing your copy (whip damage x2: 28 a lash)",
+		rmb_h and lmb_h and rmb_w and lab_ok and doubled, [rmb_h, lmb_h, rmb_w, lab_ok, hw0 - dm.health.health])
+	# A wall between: the lash doesn't reach through it.
+	var wall := _test_box(at + Vector3(0, 1.5, -3.0), Vector3(6, 3, 0.4))
+	await _frames(3)
+	var eye_z: float = player.camera.global_position.z
+	var hb0: int = sw.hits_landed
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return sw.swing == null)
+	var walled: bool = sw.hits_landed == hb0
+	_check("swung weapons: a wall between stops the lash (no hit through it)", walled and eye_z > at.z - 1.0, [sw.hits_landed - hb0, eye_z - at.z])
+	wall.queue_free()
+	dm.queue_free()
+	# Switching away mid-swing ends it (no hit lands after, you move at full speed); switching away
+	# while winding up drops the charge (letting go later swings nothing).
+	await _hold_weapon(player, hammer)
+	await _hitstop_over()
+	dm = dummy.call(1.8)
+	await _frames(3)
+	var hs0: int = sw.hits_landed
+	await tap.call(&"fire")
+	player.arsenal.switch_to(W.slot_of(&"rifle"))
+	await _frames(int(player.arsenal.swap_time * 60.0) + 30)
+	var cut_off: bool = sw.swing == null and sw.hits_landed == hs0 and sw.move_mult() == 1.0 and sw._live.is_empty()
+	await _hold_weapon(player, hammer)
+	sw.held_by_code[&"uppercut"] = true
+	await _frames(20)
+	var was_charging: bool = sw.charging
+	player.arsenal.switch_to(W.slot_of(&"rifle"))
+	await _frames(int(player.arsenal.swap_time * 60.0) + 4)
+	sw.held_by_code[&"uppercut"] = false
+	await _frames(4)
+	var dropped: bool = was_charging and not sw.charging and sw.swing == null and sw.hits_landed == hs0
+	dm.queue_free()
+	# Carrying: its Lab switch off takes it out of your weapons.
+	sw.stats_of(hammer).in_loadout = false
+	var out_of_hands: bool = not player.arsenal.weapons_on().has(hammer)
+	sw.stats_of(hammer).in_loadout = true
+	var back_in: bool = player.arsenal.weapons_on().has(hammer)
+	# Online: a swing ends your spawn protection, as a shot or a sword cut does.
+	var ends_safe: bool = net.death._attack_signals(player).any(func(l) -> bool: return l[0] == sw.swung)
+	_check("swung weapons: switching away mid-swing ends it (no late hit, full speed), mid-wind-up drops the charge; the Lab switch takes it out of your weapons; a swing ends spawn protection online",
+		cut_off and dropped and out_of_hands and back_in and ends_safe, [cut_off, dropped, out_of_hands, back_in, ends_safe])
 	# Friends: Net hears each swing (and sends "move": slot, swing id); a friend's "move" plays on
 	# the model in their copy's hand.
-	var net = root.get_node("Net")
 	if net._bound != player:   # (online it binds as you join; offline the test binds it: sending stays off)
 		net._bind_player()
 	var bound: bool = sw.swung.get_connections().any(func(c) -> bool: return c.callable.get_object() == net)

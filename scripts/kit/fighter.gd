@@ -47,6 +47,8 @@ static var damage_scale := 1.0
 static var moved_scale := 1.0
 ## Lab > Game: how fast a shove fades, m/s lost per second.
 static var shove_fade := 14.0
+## A pull stops it this far (metres) in front of whoever pulled, however light it is.
+const PULL_STOP := 1.5
 ## Lab > Game: this heavy or heavier (weight times size), hits don't move it.
 static var too_heavy := 3.0
 
@@ -1070,7 +1072,12 @@ func move_by(hit: HitInfo, r: HitResult = null) -> void:
 	var k := moved_scale / maxf(heavy, 0.1)
 	var flat := Vector3(hit.from_dir.x, 0.0, hit.from_dir.z)
 	flat = flat.normalized() if flat.length() > 0.01 else Vector3.ZERO
-	var v := flat * (hit.push - hit.pull) * k
+	var pull_v := hit.pull * k
+	var puller := hit.by as Node3D
+	if pull_v > 0.0 and puller != null and is_instance_valid(puller):   # (a pull brings it to you, never past: it stops PULL_STOP in front)
+		var gap := Vector2(puller.global_position.x - global_position.x, puller.global_position.z - global_position.z).length() - PULL_STOP
+		pull_v = minf(pull_v, sqrt(2.0 * shove_fade * maxf(gap, 0.0)))
+	var v := flat * (hit.push * k - pull_v)
 	_shove += v
 	if hit.lift > 0.0:
 		_lift_now = maxf(_lift_now, hit.lift * k)

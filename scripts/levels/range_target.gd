@@ -14,6 +14,10 @@ const DUMMY := "res://scenes/kit/test_dummy.tscn"
 ## How heavy it is: how much hits move it (1 = normal; at or above Lab > Game > enemy_too_heavy,
 ## 3 by default, hits can't move it at all; below 1 they throw it further).
 @export_range(0.1, 10.0, 0.1) var weight := 1.0
+## How tough it is against build-ups (burning, shocked, launched...): a normal enemy fills them
+## quickest, a boss needs 2.5 times as much (Conditions.tier_meter). Normal by default, so a
+## weapon's job shows (the hammer's launch, the whip's shock); a boss target shows the hard case.
+@export var tier := FighterDef.Tier.NORMAL
 ## The "takes out" line: how long your hits needed to deal this much damage (100 = a player).
 ## Less = a light enemy; more = a tougher one.
 @export var kill_health := 100.0
@@ -41,6 +45,7 @@ func _ready() -> void:
 	dummy.def = dummy.def.duplicate()
 	dummy.def.max_health = 1000000.0   # (it never goes down: it heals back on its own)
 	dummy.def.weight = weight
+	dummy.def.tier = tier
 	dummy.brain_on = false
 	add_child(dummy)
 	dummy.hit_taken.connect(_on_hit)
