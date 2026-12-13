@@ -420,7 +420,7 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
    Lab's test launcher, recordings per weapon. Feel unchanged: the whole test suite passes as
    before. Not yet: the alt-fire slot has no user ("Second use"), the shared swung-weapon handler
    (with the first new swung weapon).
-5. **The base four's jobs** (section 3), with their cues.
+5. **The base four's jobs** (BUILT 2026-12-13, docs/weapons.md "Jobs"; revised against the code: see 11c). Not playtested; numbers are first guesses for tuning.
 6. **Carrying and switching:** loadout rack, mouse wheel; with the gamepad talk.
 7. **First new weapons**, each chosen to prove a delivery and a synergy:
    - **fire bow** (projectile, burning, leaves fire; replaces the G explosive, as you asked). G is
@@ -489,6 +489,34 @@ are already data, and splitting 86 settings would only risk their feel. New fami
 own parts; the hitscan family keeps its file.
 
 ---
+
+### 11c. Phase 5, checked against the code (2026-12-13)
+
+**What's there to build on:** conditions with build-up meters by tier, and the "control" rule
+(each stun-like condition in a row needs a bigger meter: bosses can't be locked down);
+`cuts_windup` (a shock cuts a wind-up; a cut wind-up never fires its volley); posture breaks;
+body parts (weak, armour); the `marked` condition (nothing sets it yet); weapon effect files.
+**Missing:** you can't see a meter filling (no cue for "steady hits build up"); effects can't
+ask about the target (weak spot, opening); nothing can pop enemy shots.
+
+**The jobs, built from shared parts (all files and Lab knobs):**
+1. **Assault rifle: interrupt.** A new condition, **Rattled** (a file): each rifle hit builds
+   it; steady fire fills it, bursts drain away. Full, it cuts the wind-up it's in, or the
+   next one it starts within 3 s (once). It's a control condition: a boss needs a much
+   longer stream, and more each time. Moves with hyper armour can't be cut (as now).
+   Rough numbers (Lab/file, tuning later): a normal enemy ~1 s of steady fire, a boss ~5 s.
+2. **Shotgun: clear shots.** Its blast pops enemy shots in a short cone in front (7 m, 30°):
+   gone with a small burst and a pop, nothing split or left behind. Shots that can't be
+   blocked aren't popped (the rule stays: can't block it, get out of its way). New gun stats
+   ("Clear shots"), so any gun can have it and the Lab tunes it.
+3. **Sniper: weak spots and openings,** as effect files on the sniper: **x1.5 on a weak
+   spot**; **x2 and a critical on an opening** (an enemy broken, recovering after an attack,
+   flinching, or held by a condition), with the word "OPENING" at the hit. Effects learn to
+   ask about the target (`target`: weak spot, opening; `target_has`: a condition on it).
+   **Mark:** later, with the weapons that set things up.
+4. **Cue for build-up:** every condition's meter shows over the body as a thin ring in its
+   colour while it fills (the rifle's rattle, burning build-up...). Lab switch.
+5. **Sword:** unchanged. Codex lines say each gun's job.
 
 ## 12. Risks
 

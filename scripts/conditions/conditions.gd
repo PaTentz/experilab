@@ -32,6 +32,7 @@ static var control_rest := 8.0        ## that rest, in seconds (after the last o
 static var control_window := 20.0     ## control conditions further apart than this don't count as in a row
 static var chain_depth := 3           ## how many jumps a reaction can make from body to body
 static var reaction_rest := 1.0       ## the same reaction can't go off on the same body again sooner than this
+static var show_meters := true        ## a body shows each meter filling up as a thin ring over its head (ConditionLook)
 ## The Lab's test: every hit of yours also builds this condition by test_amount (null = off).
 static var test_build: ConditionDef = null
 static var test_amount := 60.0
@@ -183,6 +184,7 @@ func build(def: ConditionDef, amount: float, by: Node = null, depth := 0) -> voi
 	if float(meters[def]) >= need:
 		meters.erase(def)
 		_fill(def, by, depth)
+	_show_meters()
 
 
 ## A hit's build-up (its conditions, and the Lab's test on your hits).
@@ -251,6 +253,16 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 			_react(r, null, depth)
 
 
+## A wind-up just started on the body: the first condition on it that waits to cut one
+## (ConditionDef.waits_for_windup) is used up and returned (null: none waiting).
+func take_waiting_cut() -> ConditionDef:
+	for d: ConditionDef in active:
+		if d.cuts_windup and d.waits_for_windup:
+			remove(d)
+			return d
+	return null
+
+
 ## End `def` now (quietly: no "ended" look, it's turning into something else).
 func remove(def: ConditionDef, quietly := false) -> void:
 	if not active.has(def):
@@ -264,6 +276,7 @@ func remove(def: ConditionDef, quietly := false) -> void:
 ## Everything off at once (death, a respawn, the end of a fight).
 func clear() -> void:
 	meters.clear()
+	_show_meters()
 	var was := active.keys()
 	active.clear()
 	_dot = 0.0
@@ -333,6 +346,8 @@ func _physics_process(delta: float) -> void:
 		meters[d] = float(meters[d]) - d.drain * delta
 		if float(meters[d]) <= 0.0:
 			meters.erase(d)
+	if not meters.is_empty() or _meters_shown:
+		_show_meters()
 	if not active.is_empty():
 		var floor_now := _on_floor()
 		var dashing := body is Player and (body as Player).is_dashing()
@@ -453,7 +468,8 @@ func _on_start(def: ConditionDef, s: float) -> void:
 		if def.stops_acting or def.launch > 0.0 and def.ends_on_landing:
 			f.condition_hold()
 		elif def.cuts_windup:
-			f.condition_interrupt()
+			if f.condition_interrupt() and def.waits_for_windup:
+				remove.call_deferred(def)   # (it did its cut: nothing left to wait for)
 	elif body is Player:
 		var p := body as Player
 		if def.launch > 0.0:
@@ -529,3 +545,18 @@ func left_frac(def: ConditionDef) -> float:
 		return 0.0
 	var e: Dictionary = active[def]
 	return clampf(float(e["left"]) / maxf(float(e.get("total", 1.0)), 0.01), 0.0, 1.0)
+
+
+var _meters_shown := false
+
+## The look shows each meter filling (show_meters): what's building up on it, how far.
+func _show_meters() -> void:
+	if look == null or not is_instance_valid(look):
+		return
+	var fills := {}
+	if show_meters:
+		for d: ConditionDef in meters:
+			if not active.has(d):
+				fills[d] = filled(d)
+	look.show_meters(fills)
+	_meters_shown = not fills.is_empty()

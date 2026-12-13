@@ -124,6 +124,10 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var close_hitstop := 0.0        ## a blast landing many pellets up close freezes the game this many seconds, to make it feel heavy
 @export var close_hitstop_pellets := 5  ## how many close pellets must hit for that freeze
 
+@export_group("Clear Shots")
+@export var clear_shots_range := 0.0    ## each shot pops enemy shots (projectiles) in front of you out to this many metres: gone with a pop, nothing split or left behind. Shots that can't be blocked stay (dodge those). 0 = off (the shotgun's job)
+@export_range(0.0, 90.0, 1.0) var clear_shots_cone := 30.0   ## how wide that is: degrees either side of where you aim. Wider = easier to clear, less like aiming
+
 @export_group("Air Kick")
 @export var air_kick := 0.0             ## shooting in the air or on the grapple rope pushes you backward this hard (m/s); never upward (that's the blast jump)
 

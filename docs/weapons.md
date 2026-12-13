@@ -126,3 +126,19 @@ Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot fi
 home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
 is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't
 a weapon you carry (`test_launcher_def.tres`, not in Weapons.LIST).
+
+## Jobs: what each weapon is for (phase 5)
+
+Each gun has a job, built from shared parts (files and Lab knobs), so new weapons can share
+them:
+
+| Weapon | Job | How (where to tune it) |
+|---|---|---|
+| Assault rifle | **interrupt** | its hits build **Rattled** (`rifle_def.tres` builds, 9 a hit; `rattled.tres`). Full, it cuts the wind-up it's in, or the next one within 3 s. A control condition: each one in a row needs a longer stream, bosses longest |
+| Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
+| Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
+| Sword | break posture, defense, mobility | unchanged |
+
+Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
+condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.
+**Cue:** every condition building up on an enemy shows a thin ring over its head.

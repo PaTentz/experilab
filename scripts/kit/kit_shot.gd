@@ -104,6 +104,16 @@ func blockable() -> bool:
 	return def.flags & HitInfo.UNBLOCKABLE == 0
 
 
+
+## Popped (the shotgun's blast): gone on the spot with a small burst. No blast, nothing split or
+## left behind, no end sound (the gun plays one pop for all it cleared).
+func pop() -> void:
+	if _ended:
+		return
+	_ended = true
+	Fx.impact(global_position, def.color.lightened(0.4), maxf(radius * 3.0, 0.6))
+	queue_free()
+
 ## Sent back. One that was hanging still (a waiting shot) goes at its own speed.
 func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
 	if velocity.length() < 0.5:

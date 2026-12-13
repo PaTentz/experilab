@@ -21,7 +21,7 @@ const MOMENTS := {
 	&"switched": "switching weapons", &"reloaded": "a reload", &"perfect_reload": "a perfect reload",
 	&"fired": "a shot", &"swung": "a slash", &"punched": "a punch", &"punch_parry": "a punch parry",
 	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",
-	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing",
+	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing", &"cleared_shots": "popping enemy shots",
 }
 
 ## Every one of these must be true.

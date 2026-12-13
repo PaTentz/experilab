@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WeaponEffect" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_effect.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "weak spot"
+target = 1
+damage_mult = 1.5

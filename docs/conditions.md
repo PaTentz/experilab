@@ -37,7 +37,7 @@ the tests read the book.
 | Who it is | `id` (stable, never reused), `title`, `word` (rarely used: the name shows over the body anyway), `about` (codex) |
 | Build-up | `meter` (how much fills it on a normal target), `drain` (per second, while nothing builds it) |
 | Lasting | `duration`, `stacking` (Refresh / Add / Keep), `max_stacks`, `becomes` (filled again while on: turns into this; chilled -> frozen), `control` (frozen, shocked, launched: wears off, see Rules), `priority` (which icons first) |
-| While it's on | `damage_per_s`, `speed_mult`, `damage_taken_mult`, `posture_taken_mult`, `stops_acting`, `holds_posture`, `cuts_windup`, `blocks_heal`, `launch`, `ends_on_landing` |
+| While it's on | `damage_per_s`, `speed_mult`, `damage_taken_mult`, `posture_taken_mult`, `stops_acting`, `holds_posture`, `cuts_windup` (+ `waits_for_windup`: nothing winding up, it cuts the next wind-up while on, once), `blocks_heal`, `launch`, `ends_on_landing` |
 | Ending early | `dash_clears` (a dash shakes it off: you) |
 | Look | `color`, `particles` (flames, drips, sparks, frost, motes), `coat` (a see-through coat over the body), `badge` (its name over the head), `screen_tint` (on you: the screen edges), `start_sound`, `net_slot` (0..5: friends online see it on you) |
 
@@ -70,6 +70,7 @@ of a fight clears them (Volley.clear_all).
 | Exposed | takes 30% more damage and posture | (weapons and reactions, later) |
 | Slowed | 40% slower | (weapons, later) |
 | Launched | thrown up, helpless until it lands, more posture damage | (the hammer, later) |
+| Rattled | 3 s: cuts the wind-up it's in, or the next one it starts (once); a control condition | the assault rifle's hits (its job: interrupt) |
 
 | Reaction | When | Result |
 |---|---|---|
@@ -121,6 +122,10 @@ element shots at you.
 - Stopped (frozen, launched): situation `held`, its move is cut (and its volleys: the `held`
   signal), it waits until it can act again.
 - Shocked on a wind-up: a flinch (not on hyper-armour moves or once the strike is out).
+- Rattled: the same cut; nothing winding up, it waits for the next wind-up (Fighter.tell asks
+  `take_waiting_cut()`).
+- **Build-up you can see:** while a meter fills (not yet started), a thin ring over the body in
+  the condition's colour fills round (ConditionLook.show_meters; Lab: Conditions > show_build_up).
 - Posture doesn't drain while frozen.
 - Steam (any `blocks_sight` cloud) blocks its sight: `sees()` is false through it.
 

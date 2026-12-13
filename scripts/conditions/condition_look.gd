@@ -7,6 +7,7 @@ extends Node3D
 ## Sits at the body's feet; `height` and `radius` are the body's size.
 
 const MAX_BADGES := 3   ## names over the head at most (the strongest first)
+const RING_SHADER := preload("res://assets/shaders/condition_ring.gdshader")   ## a meter filling (show_meters)
 
 static var _dot: Texture2D
 
@@ -16,6 +17,7 @@ var _bits := {}      ## ConditionDef -> its particles node
 var _coat: MeshInstance3D
 var _badges: Array[Label3D] = []
 var _shown: Array[ConditionDef] = []
+var _rings := {}     ## ConditionDef -> its build-up ring (show_meters)
 
 
 ## Put a look on `body` (at its feet), sized like its hit capsule.
@@ -205,3 +207,35 @@ static func soft_material() -> StandardMaterial3D:
 	m.albedo_texture = dot()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
+
+
+## The meters filling on the body (ConditionDef -> 0..1; Conditions sends them while they fill):
+## a thin ring over its head per condition, in its colour, filled that far round. The two
+## fullest show; the rest wait. Empty: none.
+func show_meters(fills: Dictionary) -> void:
+	var keys: Array = fills.keys()
+	keys.sort_custom(func(a: ConditionDef, b: ConditionDef) -> bool: return float(fills[a]) > float(fills[b]))
+	keys = keys.slice(0, 2)
+	for d: ConditionDef in _rings.keys():
+		if not keys.has(d):
+			(_rings[d] as Node).queue_free()
+			_rings.erase(d)
+	for i in keys.size():
+		var d: ConditionDef = keys[i]
+		var ring: MeshInstance3D = _rings.get(d)
+		if ring == null:
+			ring = MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2(0.32, 0.32)
+			ring.mesh = q
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var m := ShaderMaterial.new()
+			m.shader = RING_SHADER
+			m.set_shader_parameter("tint", d.color.lightened(0.1))
+			m.render_priority = 3
+			ring.material_override = m
+			add_child(ring)
+			_rings[d] = ring
+		ring.position = Vector3((float(i) - float(keys.size() - 1) * 0.5) * 0.36, height + 0.15, 0.0)
+		(ring.material_override as ShaderMaterial).set_shader_parameter("fill", float(fills[d]))
+

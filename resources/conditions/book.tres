@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://resources/conditions/exposed.tres" id="c_exposed"]
 [ext_resource type="Resource" path="res://resources/conditions/slowed.tres" id="c_slowed"]
 [ext_resource type="Resource" path="res://resources/conditions/launched.tres" id="c_launched"]
+[ext_resource type="Resource" path="res://resources/conditions/rattled.tres" id="c_rattled"]
 [ext_resource type="Resource" path="res://resources/conditions/reactions/chain_shock.tres" id="r_chain_shock"]
 [ext_resource type="Resource" path="res://resources/conditions/reactions/flare.tres" id="r_flare"]
 [ext_resource type="Resource" path="res://resources/conditions/reactions/steam.tres" id="r_steam"]
@@ -24,5 +25,5 @@
 
 [resource]
 script = ExtResource("1")
-conditions = Array[ExtResource("cd")]([ExtResource("c_burning"), ExtResource("c_wet"), ExtResource("c_shocked"), ExtResource("c_chilled"), ExtResource("c_frozen"), ExtResource("c_oiled"), ExtResource("c_marked"), ExtResource("c_exposed"), ExtResource("c_slowed"), ExtResource("c_launched")])
+conditions = Array[ExtResource("cd")]([ExtResource("c_burning"), ExtResource("c_wet"), ExtResource("c_shocked"), ExtResource("c_chilled"), ExtResource("c_frozen"), ExtResource("c_oiled"), ExtResource("c_marked"), ExtResource("c_exposed"), ExtResource("c_slowed"), ExtResource("c_launched"), ExtResource("c_rattled")])
 reactions = Array[ExtResource("rd")]([ExtResource("r_chain_shock"), ExtResource("r_flare"), ExtResource("r_steam"), ExtResource("r_flash_freeze"), ExtResource("r_thaw"), ExtResource("r_shatter"), ExtResource("r_critical"), ExtResource("r_spike")])

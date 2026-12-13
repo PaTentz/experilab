@@ -369,6 +369,8 @@ func cancel_move() -> void:
 func tell() -> void:
 	stage = Stage.TELL
 	if move != null:
+		if not move.hyper_armour and conditions != null and conditions.take_waiting_cut() != null:
+			condition_interrupt.call_deferred()   # (rattled: the wind-up it was waiting for; cut after this animation key)
 		Sfx.play_def(move.tell, global_position + Vector3.UP)
 		if feel != null and move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE):
 			feel.danger()
@@ -573,6 +575,18 @@ func part_at(at: Vector3) -> BodyPart:
 			best_d = d
 			best = p
 	return best
+
+
+## What a hit at `at` lands on, for weapon effects (WeaponEffect.target): a weak spot (a weak
+## body part there), an opening (broken, recovering after an attack, flinching, held).
+func target_facts(at: Vector3) -> int:
+	var f := 0
+	var p := part_at(at)
+	if p != null and p.kind == BodyPart.Kind.WEAK:
+		f |= WeaponEffect.T_WEAK
+	if situation == &"broken" or situation == &"flinch" or situation == &"held" or (situation == &"move" and stage == Stage.RECOVER):
+		f |= WeaponEffect.T_OPENING
+	return f
 
 
 func _has_crit_part() -> bool:
@@ -811,12 +825,13 @@ func condition_hold() -> void:
 	held.emit()
 
 
-## A condition cut its wind-up (shocked): a flinch, unless the move can't be stopped or it's
-## already past its tell.
-func condition_interrupt() -> void:
+## A condition cut its wind-up (shocked, rattled): a flinch, unless the move can't be stopped or
+## it's already past its tell. True if it cut one.
+func condition_interrupt() -> bool:
 	if move == null or situation != &"move" or move.hyper_armour or stage == Stage.STRIKE or stage == Stage.RECOVER:
-		return
+		return false
 	flinch()
+	return true
 
 
 func _held_update(delta: float) -> void:

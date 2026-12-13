@@ -92,9 +92,15 @@ extends Node
 		reaction_rest = v
 		Conditions.reaction_rest = v
 
+@export_group("Looks")
+@export var show_build_up := true:   ## an enemy shows each condition building up on it as a thin ring over its head (the assault rifle's rattle, burning about to start). Off: you only see a condition once it starts
+	set(v):
+		show_build_up = v
+		Conditions.show_meters = v
+
 @export_group("Test")
 ## Every hit of yours also builds this condition (to try them before weapons have them). None = off.
-@export_enum("None", "Burning", "Wet", "Shocked", "Chilled", "Frozen", "Oiled", "Marked", "Exposed", "Slowed", "Launched") var test_condition := 0:
+@export_enum("None", "Burning", "Wet", "Shocked", "Chilled", "Frozen", "Oiled", "Marked", "Exposed", "Slowed", "Launched", "Rattled") var test_condition := 0:
 	set(v):
 		test_condition = v
 		_apply_test()

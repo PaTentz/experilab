@@ -27,6 +27,7 @@ signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
 signal charge_ended            ## rail: fired, or the charge was dropped
 signal bolt_pulled             ## a bolt-action gun: the bolt just came back (the casing flies)
+signal shots_cleared(count: int)   ## a shot popped this many enemy shots in front of you (WeaponStats.clear_shots_range: the shotgun)
 
 ## A bolt-action gun's cycle, as shares of the time between shots: the bolt comes back here
 ## (the casing flies), and it's locked again (scoped back in, if you hold aim) by BOLT_DONE.
@@ -211,6 +212,35 @@ func readout(_d: WeaponDef, hud: Node) -> Dictionary:
 		r.note = "perfect"
 		r.note_color = Color(UiStyle.REWARD, flash)
 	return r
+
+
+
+## Pop the enemy shots in front of you (WeaponStats "Clear Shots", the shotgun's job): within
+## clear_shots_range of `from`, inside clear_shots_cone of `forward`, not behind a wall. Shots
+## on your side and ones that can't be blocked stay. Returns how many it popped.
+func clear_shots(from: Vector3, forward: Vector3) -> int:
+	var reach := stats.clear_shots_range
+	var cos_cone := cos(deg_to_rad(stats.clear_shots_cone))
+	var space := get_world_3d().direct_space_state
+	var n := 0
+	for s: Node in get_tree().get_nodes_in_group("kit_shots"):
+		var k := s as KitShot
+		if k == null or k.on_your_side() or k.cosmetic or not k.blockable() or k.is_queued_for_deletion():
+			continue
+		var to := k.global_position - from
+		var d := to.length()
+		if d > reach + k.radius or (d > 0.01 and forward.dot(to / d) < cos_cone):
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, k.global_position, 1)   # (the level only)
+		if not space.intersect_ray(q).is_empty():
+			continue
+		k.pop()
+		n += 1
+	if n > 0:
+		Sfx.play("pop", from + forward * 2.0)
+		player.state.mark(&"cleared_shots")
+		shots_cleared.emit(n)
+	return n
 
 
 func stats_of(w: int) -> WeaponStats:
@@ -560,6 +590,8 @@ func shoot() -> void:
 		# spread (a square one went 1.4x wider on the diagonals, and reads wrong on walls).
 		var off := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
 		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted, pierce)
+	if stats.clear_shots_range > 0.0:
+		clear_shots(origin, -b.z)
 	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
 		_bolt_t = 0.0
 	else:

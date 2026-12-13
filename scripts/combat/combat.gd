@@ -273,11 +273,17 @@ static func _strike_with_effects(fx: WeaponDef, own: bool, t: Object, kind: Stri
 	var more := builds.duplicate()
 	var crit := false
 	var pm := 1.0
+	var body := WeaponEffect.body_of(t)   # (what it lands on: a weak spot, an opening, its conditions)
+	var facts := WeaponEffect.facts_of(t, at)
+	var conds: Variant = body.get("conditions") if body != null else null
+	var words: Array[WeaponEffect] = []
 	for e: WeaponEffect in fx.effects:
-		if e == null or not e.applies(st, striking_kind(kind), moves, own):
+		if e == null or not e.applies(st, striking_kind(kind), moves, own, facts, conds):
 			continue
 		if p != null:
 			p.effect_applied.emit(e)   # (recordings count it)
+		if e.word != "":
+			words.append(e)
 		mult *= e.damage_mult
 		pm *= e.posture_mult
 		crit = crit or e.crit
@@ -292,6 +298,10 @@ static func _strike_with_effects(fx: WeaponDef, own: bool, t: Object, kind: Stri
 	builds = more
 	effect_crit = crit
 	var r := strike(t, kind, amount * mult, at, extra)
+	var fx_node: Node = tree.root.get_node_or_null("Fx") if tree != null else null   # (autoloads by name: Combat compiles before them)
+	if r != null and r.damage > 0.0 and fx_node != null:
+		for e: WeaponEffect in words:
+			fx_node.call("word", at + Vector3.UP * 0.5, e.word, e.word_color)
 	hit_tags = keep_tags
 	posture_mult = keep_posture
 	builds = keep_builds

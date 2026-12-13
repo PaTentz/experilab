@@ -58,6 +58,9 @@ enum Particles { NONE, FLAMES, DRIPS, SPARKS, FROST, MOTES }
 @export var holds_posture := false
 ## Starting cuts what it was winding up (a flinch), unless the move can't be stopped.
 @export var cuts_windup := false
+## With cuts_windup: when nothing is winding up as it starts, it waits, and cuts the next wind-up
+## it starts while this is on (once; then it ends). For "steady fire cuts its next attack".
+@export var waits_for_windup := false
 ## No health comes back while it's on (your regen, the flask).
 @export var blocks_heal := false
 ## Starting throws it up at this speed (m/s; launched). 0 = no throw.

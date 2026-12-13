@@ -18,4 +18,4 @@ reload_cues = PackedFloat32Array(0.2, 0.41, 0.62, 0.84)
 hit_tags = PackedStringArray("bullet")
 posture_mult = 1.0
 full_name = "shotgun"
-codex = "[b]Shotgun[/b] ({key}): {do}close range{end}: pellets landing within about 4.5 m hit x1.6, and a full point-blank blast freezes the frame for a beat. Aim down and fire = {do}blast jump{end} (twice in the air). Firing in the air or on the rope kicks you backwards."
+codex = "[b]Shotgun[/b] ({key}): its job: {do}clearing shots{end}: each blast pops enemy shots in front of you, out to about 7 m (not ones that can't be blocked: get out of their way). {do}close range{end}: pellets landing within about 4.5 m hit x1.6, and a full point-blank blast freezes the frame for a beat. Aim down and fire = {do}blast jump{end} (twice in the air). Firing in the air or on the rope kicks you backwards."

@@ -14,6 +14,10 @@ const ON_HOOKS := 4
 const ON_SLAMS := 8
 const ON_PARRIES := 16
 
+## What it lands on (WeaponEffect.target).
+const T_WEAK := 1      ## a weak spot (a body part of the weak kind)
+const T_OPENING := 2   ## an opening: broken, recovering after an attack, flinching, or held by a condition
+
 ## Its name in plain words (codex, Lab): "air shot", "swap strike".
 @export var title := ""
 ## When it applies, about you (in the air, sliding, just after a perfect dodge...). Empty: always.
@@ -23,6 +27,11 @@ const ON_PARRIES := 16
 ## Punches, hook punches, slams and parried shots while it's in your hands count only when
 ## ticked (they keep their own tags and credit; only this effect is added).
 @export_flags("Shots", "Cuts and punches", "Hook punches", "Slams", "Parried shots") var on := 0
+## What the hit must land on (none ticked: anything). An opening: an enemy that's broken,
+## recovering after an attack, flinching, or held (frozen, thrown up).
+@export_flags("A weak spot", "An opening") var target := 0
+## A condition that must be on what it hits (marked, wet...). Empty: none needed.
+@export var target_has: ConditionDef
 
 @export_group("What it does")
 ## Its hits' damage times this (1 = no change; 1.5 = half again).
@@ -35,16 +44,24 @@ const ON_PARRIES := 16
 @export var builds: Dictionary[ConditionDef, float] = {}
 ## Its hits show as criticals (the big number, the critical sound).
 @export var crit := false
+## A word shown where the hit lands when this applies ("OPENING"). Empty: none.
+@export var word := ""
+@export var word_color := Color(1.0, 0.8, 0.3)
 
 
 ## Does it apply to a hit of `kind` (&"hit", &"punch", &"hook", &"slam", &"parry"), with you
 ## in state `s`, `moves` being what you were doing when the hit left you (-1: now)? `own`: the
-## weapon's own hit (false: a punch, slam or parried shot while it's in your hands).
-func applies(s: Variant, kind: StringName, moves := -1, own := true) -> bool:   # (s: your PlayerState)
+## weapon's own hit (false: a punch, slam or parried shot while it's in your hands). `facts`: what it
+## lands on (T_WEAK, T_OPENING: target_facts()); `conds`: the Conditions of what it lands on.
+func applies(s: Variant, kind: StringName, moves := -1, own := true, facts := 0, conds: Variant = null) -> bool:   # (s: your PlayerState)
 	if on == 0:
 		if not own:
 			return false
 	elif on & kind_bit(kind) == 0:
+		return false
+	if target != 0 and facts & target == 0:
+		return false
+	if target_has != null and (conds == null or not conds.call("has", target_has)):
 		return false
 	if when == null or when.is_empty():
 		return true
@@ -87,9 +104,33 @@ func describe() -> String:
 			hits.append(pair[1])
 	if not hits.is_empty():
 		text += " (" + ", ".join(hits) + ")"
+	var on_what := PackedStringArray()
+	if target & T_WEAK:
+		on_what.append("a weak spot")
+	if target & T_OPENING:
+		on_what.append("an opening")
+	if not on_what.is_empty():
+		text += " on " + " or ".join(on_what)
+	if target_has != null:
+		text += " on something %s" % target_has.label().to_lower()
 	var w := when.describe() if when != null else "always"
 	return text if w == "always" else "%s - %s" % [text, w]
 
 
 static func _num(v: float) -> String:
 	return str(snappedf(v, 0.01)).trim_suffix(".0")
+
+
+## What a hit at `at` lands on (T_WEAK, T_OPENING), asked of the target (a kit fighter, or one
+## of its body parts). 0 for things that don't say.
+static func facts_of(t: Object, at: Vector3) -> int:
+	var b := body_of(t)
+	return int(b.call("target_facts", at)) if b != null and b.has_method("target_facts") else 0
+
+
+## The body behind `t` (a body part's box: its fighter), for its facts and conditions.
+static func body_of(t: Object) -> Object:
+	if t == null:
+		return null
+	var f: Variant = t.get("fighter")
+	return f if f is Object and is_instance_valid(f) else t
