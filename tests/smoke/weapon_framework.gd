@@ -1616,11 +1616,13 @@ func _swung_checks(player) -> void:
 	await _frames(3)
 	await until.call(func() -> bool: return sw.swing == null and not sw.charging and player.can_fire())   # (free to swing: a busy run could tap mid-hitstop)
 	var h0: float = dm.health.health
+	seen.clear()
+	var tap_hits0: int = sw.hits_landed
 	await tap.call(&"uppercut")
 	await until.call(func() -> bool: return sw.swing == null)
 	var tap_dmg: float = h0 - dm.health.health
 	var full_dmg: float = 40.0 * player.swinger.held().damage_mult
-	_check("hammer: a tapped uppercut hits for less than a charged one", tap_dmg > 0.0 and tap_dmg < full_dmg * 0.6, [tap_dmg, full_dmg])
+	_check("hammer: a tapped uppercut hits for less than a charged one", tap_dmg > 0.0 and tap_dmg < full_dmg * 0.6, [tap_dmg, full_dmg, seen, sw.hits_landed - tap_hits0, dm.global_position - player.global_position, Engine.get_frames_per_second()])
 	dm.queue_free()
 	# The whip: lashes build a shock (a few in a row jolt it); 8 m away is in reach.
 	await _hold_weapon(player, whip)
@@ -1656,7 +1658,7 @@ func _swung_checks(player) -> void:
 	await until.call(func() -> bool: return sw.swing == null)
 	var heavy_still: bool = heavy.global_position.distance_to(at + Vector3(0, 0, -6)) < 0.5
 	_check("whip: its pull brings an enemy to you (stopping in front, never past); a heavy one stays, and you are pulled to it",
-		came and in_front and went and heavy_still and player.global_position.z < p0.z - 1.0, [came, in_front, went, heavy_still, player.global_position - p0])
+		came and in_front and went and heavy_still and player.global_position.z < p0.z - 1.0, [came, in_front, went, heavy_still, player.global_position - p0, d_start - at, Engine.get_frames_per_second()])
 	heavy.queue_free()
 	var net = root.get_node("Net")
 	_put(player, at)   # (the heavy pull flew you to it: back to the start)
