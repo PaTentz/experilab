@@ -32,8 +32,7 @@ const G_SPRINT := 4
 const G_MANTLE := 8
 const G_DOWN := 16     ## down in a fight together (NetDown): lying there, a friend can bring them back
 const G_DEAD := 32     ## dead online in the hub (NetDeath): lying there until they come back; nobody can hit them
-const G_ON_BOSS := 64  ## standing on the boss (ARGOSY's deck)
-const G_ROPE_BOSS := 128   ## their grapple is hooked into the boss
+## (64 and 128 were "on the boss" and "roped to the boss", for the old bosses: legacy/. Free.)
 const G_SAFE := 256    ## just came back (spawn protection): blinking, nobody can hit them
 const G_STAGGER := 512 ## staggered (a hook punch): reeling, stars round their head
 const G_COND_SHIFT := 10   ## bits 10..15: their conditions (ConditionDef.net_slot 0..5): burning, wet... shown on them

@@ -81,7 +81,7 @@ func _zone_checks() -> void:
 		to_start, [player._spawn.origin, lvl.global_transform * lvl.spawn])
 
 	# An enemy below the fall line is gone.
-	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	var dummy = load("res://scenes/parts/target.tscn").instantiate()
 	lvl.add_child(dummy)
 	dummy.global_position = at + Vector3(0, -20, 0)
 	for i in 8:   # (the line looks 10 times a second)
@@ -166,7 +166,7 @@ func _indoor_zone_checks() -> void:
 	# Hits don't go through walls: a blast in the hall right by the wall doesn't hurt a target
 	# behind it in the side room; the same blast in its room does.
 	var o: Vector3 = lvl.global_position
-	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	var tg = load("res://scenes/parts/target.tscn").instantiate()
 	lvl.add_child(tg)
 	tg.global_position = o + Vector3(12.5, 0, -3)
 	_put(player, o + Vector3(-8, 0.1, 6))

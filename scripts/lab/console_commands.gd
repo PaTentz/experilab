@@ -40,14 +40,12 @@ func _register() -> void:
 		[cmd_viz, "viz", "Debug overlay on/off: viz <shots|velocity|walls|hitboxes|ground|all> [on|off]"],
 		[cmd_lab, "lab", "Open / close the Dev Lab window"],
 		[cmd_god, "god", "Toggle invulnerability"],
-		[cmd_turrets, "turrets", "Turrets on/off"],
-		[cmd_boss, "boss", "Boss: boss <attack> forces an attack (tab lists them), boss on|off toggles its AI, boss hp <0-100> sets health %"],
 		[cmd_restart, "restart", "Restart the run (same as Backspace)"],
 		[cmd_mark, "mark", "Drop a marker in the run recording (same as F9): mark <what happened>"],
-		[cmd_mode, "mode", "What to play: mode bonk | spindl | molto | gloop | pique | dromo | murmur | argosy | shrike | vertigo | arena (restarts)"],
+		[cmd_mode, "mode", "What to play: mode " + " | ".join(Modes.keys()) + " (restarts)"],
 		[cmd_sound, "sound", "Play a sound effect: sound <name> (tab lists them)"],
 		[cmd_sky, "sky", "The sky: sky (what's up) | sky <blood_moon|aurora_storm|eclipse|lightning> starts that event | sky reseed (a new visit's variation)"],
-		[cmd_progress, "progress", "Bosses beaten (the four tutorial bosses open the gated doors): progress | progress reset"],
+		[cmd_progress, "progress", "Fights beaten: progress | progress reset"],
 		[cmd_stale, "stale", "Saved Lab values that match no setting anymore (renamed or removed)"],
 		[cmd_stale_drop, "stale_drop", "Forget those stale saved values"],
 		[cmd_fighter, "fighter", "Fight kit test: fighter <name> brings one in front of you (tab lists them) | fighter move <move> | fighter ai on|off | fighter phase <n> (straight to that phase) | fighter clear"],
@@ -63,8 +61,6 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("viz", 0, func() -> Array: return VIZ.keys() + ["all"])
 	_console.add_argument_autocomplete_source("viz", 1, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
-	_console.add_argument_autocomplete_source("turrets", 0, func() -> Array: return ["on", "off"])
-	_console.add_argument_autocomplete_source("boss", 0, func() -> Array: return _boss_tokens())
 	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return Modes.keys())
 	_console.add_argument_autocomplete_source("goto", 0, func() -> Array: return goto_tokens())
 	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
@@ -254,39 +250,8 @@ func cmd_god() -> void:
 	_out("God mode %s" % ("ON" if on else "OFF"))
 
 
-func cmd_turrets(state: String = "on") -> void:
-	var on: Variant = _parse(state, TYPE_BOOL)
-	if on == null:
-		_err("Use: turrets on | turrets off")
-		return
-	Lab.set_value("Turrets", "active", on)
-	_out("Turrets %s" % ("on" if on else "off"))
-
-
 func cmd_lab() -> void:
 	Lab._set_open(not Lab.is_open)
-
-
-func cmd_boss(what: String, value: String = "") -> void:
-	var boss := get_tree().get_first_node_in_group("boss") as BossBase
-	if boss == null:
-		_err("No boss in this scene")
-		return
-	match what:
-		"on", "off":
-			boss.active = what == "on"
-			_out("Boss AI %s" % what)
-		"hp":
-			var pct := clampf(value.to_float(), 1.0, 100.0)
-			boss.health.health = boss.health.max_health * pct / 100.0
-			_out("Boss health %d%%" % int(pct))
-		_:
-			var attacks: Array = boss.attack_names().map(func(a: StringName) -> String: return String(a))
-			if what in attacks:
-				boss.force_attack(StringName(what))
-				_out("Boss: %s" % what)
-			else:
-				_err("Use: boss <%s> | on | off | hp <percent>" % " | ".join(attacks))
 
 
 func cmd_restart() -> void:
@@ -312,15 +277,6 @@ func cmd_mode(what: String) -> void:
 		return
 	Lab.set_value("Lab", "play_mode", id)
 	_out("Playing: %s" % what)
-
-
-func _boss_tokens() -> Array:
-	var out: Array = ["on", "off", "hp"]
-	var boss := get_tree().get_first_node_in_group("boss") as BossBase
-	if boss != null:
-		for a: StringName in boss.attack_names():
-			out.append(String(a))
-	return out
 
 
 func cmd_sound(sound_name: String) -> void:

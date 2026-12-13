@@ -9,7 +9,7 @@ extends Node
 ## or slamming.
 ## Kinds of threat (bit flags, an enemy watches a mix of them):
 ##   AIM     your crosshair has stayed on it for a moment (a gun in your hands)
-##   WEAK    ...on its weak spot (its head), same rule
+##   WEAK    ...on its weak spot (a fighter's weak body part), same rule
 ##   CHARGE  a big shot lined up at it: a rail charging (no wait: it's loud), or a scope held
 ##           on it for aim_hold (a quick flick and shoot beats it)
 ##   SHOT    a shot just went off at it, or close past it, or one of your projectiles is about to
@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 		var on_weak := false
 		if gun_out and e.has_method("get_weak_spot"):
 			var w: Array = e.call("get_weak_spot")
-			on_weak = _ray_on(eye, look, w[0], w[0], float(w[1]) + aim_margin * 0.5, e)
+			on_weak = not w.is_empty() and _faces(w[0], c, eye) and _ray_on(eye, look, w[0], w[0], float(w[1]) + aim_margin * 0.5, e)
 		_weak_t[id] = float(_weak_t.get(id, 0.0)) + delta if on_weak else 0.0
 		if _weak_t[id] >= aim_hold:
 			bits |= WEAK
@@ -256,6 +256,20 @@ func _ray_on(eye: Vector3, look: Vector3, a: Vector3, b: Vector3, r: float, e: N
 	q.collision_mask = 1
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.is_empty() or hit["collider"] == e
+
+
+## A spot on the body's side away from you (a weak back seen from the front) is hidden by the
+## body itself (its own collider doesn't block the line of sight). A spot on its middle (a head on
+## top) faces every way.
+static func _faces(spot: Vector3, cap: Array, eye: Vector3) -> bool:
+	var axis := Geometry3D.get_closest_point_to_segment(spot, cap[0], cap[1])
+	var out := spot - axis
+	out.y = 0.0
+	if out.length() < 0.15:
+		return true
+	var to_eye := eye - spot
+	to_eye.y = 0.0
+	return out.dot(to_eye) > 0.0
 
 
 static func flat(v: Vector3) -> Vector3:

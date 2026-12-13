@@ -113,7 +113,7 @@ func build(lvl: Greybox) -> void:
 	splatters.redraw()
 
 
-var quiet_radius: float:   ## no enemy is sent in at the park or right by its gate (Encounters reads it)
+var quiet_radius: float:   ## no enemy is sent in at the park or right by its gate (for an enemy spawner)
 	get:
 		return 40.0
 

@@ -128,16 +128,6 @@ func is_using_item() -> bool:   ## drinking a heal (their game says so: the item
 	return is_instance_valid(friend) and friend.using_item != &""
 
 
-## Standing on the boss (ARGOSY's deck), on their screen.
-func stands_on_boss() -> bool:
-	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_ON_BOSS != 0
-
-
-## Their grapple is hooked into the boss.
-func roped_to_boss() -> bool:
-	return is_instance_valid(friend) and friend.flags2 & RemotePlayer.G_ROPE_BOSS != 0
-
-
 ## (A player's slide collisions: a friend's aren't here.)
 func get_slide_collision_count() -> int:
 	return 0

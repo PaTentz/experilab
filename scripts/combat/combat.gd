@@ -240,16 +240,13 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 ## &"hook" (a punch at the end of the grapple), &"parry" (a parried shot; extra = its
 ## strength), &"slam" (a ground slam landing: a hit, with `slamming` true meanwhile).
 ## Whatever the target answers to is used (a punch on something that only takes hits is
-## a hit). Online, a copy of something another game runs shows the hit and sends it
-## there (NetLook.hit_copy): new weapons and new enemies get that by calling this.
+## a hit).
 static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1) -> HitResult:
 	if not _in_effects:
 		var fx := weapon if weapon != null else (_held_def() if _bare else null)
 		if fx != null and not fx.effects.is_empty():
 			return _strike_with_effects(fx, weapon != null, t, kind, amount, at, extra)
-	if t is Node and (t as Node).has_meta(&"net_copy"):
-		return NetLook.hit_copy(t as Node, kind, amount, at, extra)
-	if kind == &"slam":   # a hit that knows it's a slam (ARGOSY's vents ask)
+	if kind == &"slam":   # a hit that knows it's a slam (Combat.slamming: what it lands on can ask)
 		slamming = true
 		var r := strike(t, &"hit", amount, at, extra)
 		slamming = false
@@ -263,8 +260,6 @@ static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extr
 		r = t.call("take_hook_punch", amount, at)
 	elif (kind == &"punch" or kind == &"hook") and t.has_method("take_punch"):
 		r = t.call("take_punch", amount, at)
-	elif kind == &"parry" and t.has_method("take_parry_hit"):
-		r = t.call("take_parry_hit", amount, at, extra)
 	else:
 		r = t.call("take_hit", amount, at)
 	striking = was

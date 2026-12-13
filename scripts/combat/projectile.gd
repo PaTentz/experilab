@@ -16,7 +16,7 @@ var is_parried := false
 var parried_by: Player      ## who sent it back (their hitmarker when it lands)
 var life := 6.0
 var source: Node3D
-var label := ""             ## what hit the player, for the recording (default: boss volley / turret)
+var label := ""             ## what hit the player, for the recording (default: "enemy shot")
 var glow_light := true      ## off for bullet-hell patterns (dozens of lights get expensive)
 var gold := false           ## parry bait: big, slow, golden; worth extra shell cracks when parried
 ## Online, a friend's PC: a copy of the host's shot. It flies the same way and bursts on walls,
@@ -153,7 +153,7 @@ func _physics_process(delta: float) -> void:
 			var cap := Combat.hit_capsule(t)
 			if _seg_dist(from, reach, cap[0], cap[1]) < radius + float(cap[2]):
 				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, reach)
-				# Bosses with armor (SPINDL) only crack from parried shots: tell them it was one.
+				# A parried shot: tell what it hits it was one (armour can crack only from those).
 				var result := Combat.strike_bare(t, &"parry", damage, hit_at, 2 if gold else 1)
 				if is_instance_valid(parried_by) and result.damage > 0.0:   # the hitmarker is the parrier's
 					parried_by.hit_confirmed.emit(result)
@@ -168,7 +168,7 @@ func _physics_process(delta: float) -> void:
 				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
 				return
 
-	if not hit.is_empty() and not (cosmetic and (hit["collider"] as Node).is_in_group("enemies") or cosmetic and (hit["collider"] as Node).is_in_group("turrets")):
+	if not hit.is_empty() and not (cosmetic and (hit["collider"] as Node).is_in_group("enemies")):
 		_explode(hit["position"], 1.0)
 		return
 	global_position = to
@@ -189,4 +189,4 @@ func _source_label() -> String:
 		return label
 	if source == null or not is_instance_valid(source):
 		return "projectile"
-	return "boss volley" if source.is_in_group("boss") else "turret"
+	return "enemy shot"

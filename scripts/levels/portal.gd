@@ -3,7 +3,7 @@ extends Area3D
 ## A door: walk up, press E (interact) and the screen fades to another fight. In a hub level
 ## (VERTIGO) each boss has one, with a beam of light above it; in a boss arena one takes
 ## you back to the hub you came from (that fight is dropped: the boss is fresh next time).
-## A gated door (a hard boss: PIQUE) stays locked until the four tutorial bosses are beaten once (Progress), or
+## A gated door (a hard fight) stays locked until the fights in Progress.GATE_NEEDS are beaten once (none, for now), or
 ## Lab > Game > doors_unlocked. A sealed door is a dark frame kept for a boss that doesn't
 ## exist yet: nothing happens.
 ## Its front is local +Z: you walk in from that side, and come back out facing that way.
@@ -31,7 +31,7 @@ signal entered_door(target_mode: int)
 @export var title := ""             ## the small text over the door
 @export var width := 2.4    ## how wide this door is, in metres
 @export var height := 3.2   ## how tall this door is, in metres
-@export var gated := false   ## the door only opens once the four tutorial bosses (BONK, SPINDL, MOLTO, GLOOP) are beaten
+@export var gated := false   ## the door only opens once the fights in Progress.GATE_NEEDS are beaten
 @export var sealed := false            ## a dark, closed frame kept for a future boss: it can't be used
 
 var beacon := false   ## a beam of light in the door's colour rises into the sky above it (hub doors: spot them from anywhere; Lab > door_beacons)

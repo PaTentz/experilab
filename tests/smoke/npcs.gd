@@ -562,6 +562,8 @@ func _park_checks() -> void:
 	park.bark_gap = gap0
 	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
 	Progress.npcs.erase("leprechauns")
+	lab.set_value("Lab", "play_mode", null)   # (back to the default place: the next checks start from there)
+	await _frames(10)
 
 
 func _net_npc_checks() -> void:
@@ -656,6 +658,8 @@ func _net_npc_checks() -> void:
 	_check("online NPCs: on the host the leprechauns go after the nearest friend, grab their legs, and enough of them catch the friend",
 		picked and on_legs == park.pile_size and caught_ok, [picked, on_legs, park.caught_count - caught_before])
 	park.pile_size = pile_was
+	lab.set_value("Lab", "play_mode", null)   # (back to the default place: the next checks start from there)
+	await _frames(10)
 
 
 func _consultant_checks() -> void:

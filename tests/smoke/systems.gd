@@ -4,21 +4,27 @@ extends "res://tests/smoke/base.gd"
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
 
-# Run loop: countdown -> fight (practice stuff parked) -> lose on death; win on boss kill; restart.
-func _run_checks(main, player) -> void:
-	var run = main.get_node("Run")
-	var boss = main.get_tree().get_first_node_in_group("boss")
-	boss.health.revive()
-	boss.phase = 1
-	boss.force_attack(&"idle")
-	_put(player, Vector3(0, 1, 34))
+# Run loop, in a Fight Kit fight (the test dummy): countdown -> fight (the practice box gone) ->
+# lose on death; win on the kill; restart. (It ran on BONK until the old bosses went to legacy/.)
+func _run_checks(_main, _player) -> void:
+	var lab = root.get_node("Lab")
+	lab.set_value("Lab", "play_mode", 12)
+	await _frames(15)
+	root.get_node("Telemetry").enabled = true   # (the reload re-applied the Lab default: off in tests; the recorder checks read this run)
+	var main = current_scene
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	var boss = run.fight.main_fighter() if run.fight != null else null
+	if boss == null:
+		_check("run: the dummy's fight is here", false, [run.fight])
+		return
+	_put(player, boss.global_position + Vector3(0, 0.05, 9))
 	player.health = player.max_health
-	run.enabled = true
 	run.countdown = 0.6
 	run.start_warmup()
 	_check("run warmup", run.state == 1 and not player.respawn_on_death)
 	# The 3-2-1 is tension: you can only look around (no moving, jumping, shooting, swapping),
-	# and the boss doesn't attack yet. GO lets you go.
+	# and the fighter doesn't attack yet. GO lets you go.
 	await _frames(1)
 	var hold_p: Vector3 = player.global_position
 	var hold_yaw: float = player.rotation.y
@@ -39,22 +45,13 @@ func _run_checks(main, player) -> void:
 	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.items, player.items.get_item(&"heal")].all(
 		func(n: Node) -> bool: return not n.can_process())
 	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off \
-		and not boss.active and not is_equal_approx(player.rotation.y, hold_yaw)
-	_check("run countdown: you can only look around (no moving, jumping, shooting, using); the boss doesn't attack yet", held_still,
-		[run.state, moved_h, player.global_position.y - hold_p.y, parts_off, boss.active, player.rotation.y - hold_yaw])
-	player.rotation.y = hold_yaw
-	# The 3-2-1: your shots and punches don't hurt the boss yet; after GO they do.
+		and not boss.brain_on and not is_equal_approx(player.rotation.y, hold_yaw)
+	_check("run countdown: you can only look around (no moving, jumping, shooting, using); the fighter doesn't attack yet", held_still,
+		[run.state, moved_h, player.global_position.y - hold_p.y, parts_off, boss.brain_on, player.rotation.y - hold_yaw])
+	# The 3-2-1: your shots and punches don't hurt the fighter yet; after GO they do.
 	var b_hp0: float = boss.health.health
-	var p_was: Vector3 = player.global_position
-	var b_was: Vector3 = boss.global_position
-	for c in boss.get_children():   # (an earlier death check switched its hitbox off)
-		if c is CollisionShape3D:
-			c.disabled = false
-	boss.global_position = Vector3(0, 0, 24)   # (on the floor near the start: an earlier check may leave it elsewhere)
-	boss.velocity = Vector3.ZERO
-	_put(player, Vector3(0, 0.05, 33))
-	player.rotation.y = 0.0
-	player.head.rotation.x = 0.0
+	_put(player, boss.global_position + Vector3(0, 0.05, 6))
+	_aim_at(player, boss.global_position + Vector3.UP * 1.0)
 	await _frames(1)
 	player.gun.shoot()
 	player.melee.punch()
@@ -65,91 +62,59 @@ func _run_checks(main, player) -> void:
 			break
 		await physics_frame
 	await _frames(12)   # (the gun's fire rate)
+	_aim_at(player, boss.global_position + Vector3.UP * 1.0)
 	player.gun.shoot()
 	await _frames(3)
-	_check("run countdown: hits during the 3-2-1 don't hurt the boss; after GO they do", cd_safe and boss.health.health < b_hp0, [cd_safe, b_hp0, boss.health.health])
+	_check("run countdown: hits during the 3-2-1 don't hurt the fighter; after GO they do", cd_safe and boss.health.health < b_hp0, [cd_safe, b_hp0, boss.health.health])
 	boss.health.revive()
-	_put(player, p_was)
-	boss.global_position = b_was
 	run.stats.reset()   # (these test shots aren't the summary's)
 	run.stats.counting(true)
 	await _frames(20)
 	player.landed.disconnect(on_land)
-	_check("run fight starts: GO lets you go (no fake landing at GO)", run.state == 2 and boss.active and not player.controls_locked \
-		and player.gun.process_mode == Node.PROCESS_MODE_INHERIT and go_lands.is_empty(), [run.state, player.controls_locked, boss.active, go_lands])
-	_check("practice parked", get_nodes_in_group("targets").is_empty() and get_nodes_in_group("turrets").is_empty())
+	_check("run fight starts: GO lets you go, the fighter fights (no fake landing at GO)", run.state == 2 and boss.brain_on and not player.controls_locked \
+		and player.gun.process_mode == Node.PROCESS_MODE_INHERIT and go_lands.is_empty(), [run.state, player.controls_locked, boss.brain_on, go_lands])
+	_check("practice box gone in a fight", get_nodes_in_group("targets").is_empty() and main.get_node_or_null("Arena") == null)
 	await _frames(30)
 	_check("run clock ticks", run.time > 0.3, run.time)
-	# The kill counter sits under the run clock (and the best time), never on top of it.
-	var hud_c = main.get_node("UI/Hud")
-	var ui_c = main.get_node("UI/RunUI")
-	var kills_was: int = hud_c._kills
-	hud_c._kills = maxi(hud_c._kills, 1)
-	hud_c._update_kills()
-	var best_was: float = run.best
-	run.best = -1.0
-	await _frames(3)
-	var clock_only: float = hud_c.kills_label.position.y
-	var clock_used: float = ui_c.corner_used
-	run.best = 12.0
-	await _frames(3)
-	_check("hud: the kill counter moves under the run clock (and under the best time)", clock_used >= 22.0 and clock_only >= 18.0 + clock_used \
-		and ui_c.corner_used > clock_used and hud_c.kills_label.position.y >= 18.0 + ui_c.corner_used and hud_c.kills_label.visible,
-		[clock_used, clock_only, ui_c.corner_used, hud_c.kills_label.position.y])
-	run.best = best_was
-	hud_c._kills = kills_was
-	hud_c._update_kills()
-	# End-of-run summary numbers: count during the fight only.
+	# The run's numbers (the recording's summary): count during the fight only.
+	player.invulnerable = true
+	boss.brain_on = false   # (it stands still: the numbers are yours)
 	var hr := HitResult.new()
 	hr.crit = true
 	player.gun.fired.emit()
 	player.gun.fired.emit()
 	player.arsenal.landed.emit(Weapons.def(0), &"fire", hr)
+	player.invulnerable = false
 	player.take_hit(10.0, Vector3.FORWARD, "test poke")
 	player.take_hit(9999.0, Vector3.FORWARD, "test poke")
 	await _frames(2)
 	player.gun.fired.emit()   # after the end: not counted
 	var st = run.stats
-	_check("run summary: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
+	_check("run numbers: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
 		and st.hurt_sorted()[0][0] == "test poke" and st.hurt_sorted()[0][2] == 2, [st.shots, st.hits, st.crits, st.hurt])
-	var ui = main.get_node("UI/RunUI")
-	for i in 120:   # taller than any screen
-		st.hurt["filler %d" % i] = [1.0, 1]
-	st.moves["dashes"] = 3
-	# Sections start folded: only their titles, with how many rows they hide.
-	var start_rows: Array = ui.summary_rows()
-	var hurt_title: Array = start_rows.filter(func(r): return r[0] == "#" and r[2] == "what hurt you")
-	_check("run summary: sections start folded (titles only)", start_rows.all(func(r): return r[0] == "#") and hurt_title.size() == 1 \
-		and String(hurt_title[0][1]).begins_with("▸"), start_rows)
-	ui.toggle_section("what hurt you")   # a click on its title
-	# Opened, a long section scrolls (wheel), and stops at its end.
-	var smax: float = ui.summary_scroll_max(ui._summary_top())
-	var wheel := InputEventMouseButton.new()
-	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
-	wheel.pressed = true
-	ui._input(wheel)
-	var after_wheel: float = ui.summary_scroll()
-	ui.scroll_summary(99999.0)
-	_check("run summary: long lists scroll, and stop at the end", smax > 0.0 and after_wheel > 0.0 \
-		and is_equal_approx(ui.summary_scroll(), smax) and ui.summary_rows().size() > 120, [smax, after_wheel, ui.summary_scroll()])
-	ui.toggle_section("what hurt you")
-	_check("death loses the run", run.state == 4 and not boss.active and player.process_mode == Node.PROCESS_MODE_DISABLED, run.state)
+	_check("death loses the run (the fight's death screen)", run.state == 4 and run.fight.lost, run.state)
 	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
-
-	player.process_mode = Node.PROCESS_MODE_INHERIT
-	player.respawn()
-	run._set_state(2)
-	boss.take_hit(99999.0, boss.global_position)
+	# A fresh try, then the kill wins it.
+	run.fight.retry()
+	await _frames(5)
+	run = get_first_node_in_group("run")
+	player = get_first_node_in_group("player")
+	player.invulnerable = true
+	boss = run.fight.main_fighter()
+	boss.take_hit(99999.0, boss.global_position + Vector3.UP)
 	await _hitstop_over()
-	_check("boss kill wins the run", run.state == 3 and run.new_best, run.state)
+	await _frames(5)
+	_check("the kill wins the run", run.state == 3 and run.fight.won, run.state)
+	Progress.beaten.erase(run.boss_label())
+	player.invulnerable = false
 	var labt = root.get_node("Lab")
 	labt.set_value("HUD", "kill_counter", false)
 	var cosmetic_ok: bool = labt.tweaked().is_empty()
-	labt.set_value("Boss", "recover_time", 9.0)
-	var fight_tweak: bool = labt.tweaked() == ["Boss"]
-	labt.set_value("Boss", "recover_time", null)
+	labt.set_value("Lab", "enemy_damage", 2.0)
+	var fight_tweak: bool = labt.tweaked() == ["Lab"]
+	labt.set_value("Lab", "enemy_damage", null)
 	labt.set_value("HUD", "kill_counter", null)
-	_check("best times: looks don't count as a tweak, boss changes do", cosmetic_ok and fight_tweak and labt.tweaked().is_empty(), labt.tweaked())
+	_check("tweaks: looks don't count as a tweak, fight changes do", cosmetic_ok and fight_tweak and labt.tweaked().is_empty(), labt.tweaked())
 	labt.set_value("HUD", "crosshair", false)   # dev switch: no crosshair at all (a look, not a fight tweak)
 	var hud_x = get_first_node_in_group("hud")
 	hud_x.queue_redraw()
@@ -192,19 +157,20 @@ func _run_checks(main, player) -> void:
 	tr.max_wait = 2.0
 	run2 = run_faded
 
-	# Play mode (Lab PLAY menu): arena = no boss, practice stuff stays; back to boss run.
-	var lab = root.get_node("Lab")
+	# Play mode (Lab PLAY menu): arena = no fight, practice stuff stays; back to the fight.
 	lab._set_open(true)   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)
 	lab.set_value("Lab", "play_mode", 1)
 	await _frames(5)
 	var run3 = get_first_node_in_group("run")
-	_check("arena mode: no boss, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
-		and get_nodes_in_group("boss").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1 and not lab.is_open and not paused)
-	lab.set_value("Lab", "play_mode", null)
+	_check("arena mode: no fight, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
+		and get_nodes_in_group("fighters").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1 and not lab.is_open and not paused)
+	lab.set_value("Lab", "play_mode", 12)
 	await _frames(5)
 	var run4 = get_first_node_in_group("run")
-	_check("back to boss run", run4 != run3 and run4.mode == 0 and run4.state == 1 and get_nodes_in_group("boss").size() == 1
-		and lab._overrides.is_empty(), [run4.mode, run4.state])
+	_check("back to the fight", run4 != run3 and run4.mode == 12 and run4.state == 1 and get_nodes_in_group("fighters").size() >= 1, [run4.mode, run4.state])
+	lab.set_value("Lab", "play_mode", null)
+	await _frames(5)
+	_check("play mode back to the default: the practice box, nothing left over", get_first_node_in_group("run").mode == 1 and lab._overrides.is_empty())
 
 
 # Run recorder: the run above must be readable from its file afterwards.
@@ -386,12 +352,12 @@ func _sound_lab_checks() -> void:
 	_check("lab: tab buttons match tabs", lab._tab_buttons.get_child_count() == lab._tabs.get_tab_count())
 	var groups := func(section: String) -> Array:
 		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
-	var bg: Array = groups.call("Boss")
-	_check("lab regroup: small tabs shared, practice + boss basics first, hook + per-boss sound groups",
+	_check("lab regroup: small tabs shared, hook groups first; the sound groups by kind (no per-boss groups: the old bosses are in legacy/)",
 		lab._tab_sections.get("Game", []).has("Run") and lab._tab_sections["Game"].has("Lab")
-		and not lab._tab_sections.has("Run") and bg.slice(0, 4) == ["Practice", "Body", "Rhythm", "Stun"]
-		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
-		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 5), groups.call("Grapple").slice(0, 4)])
+		and not lab._tab_sections.has("Run") and not lab._sections.has("Boss")
+		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("Enemy and boss sounds")
+		and groups.call("Sound").filter(func(g: String) -> bool: return g.ends_with(" sounds")).size() == 4
+		and names.has("wall_vol"), [lab._tab_sections.keys(), groups.call("Sound"), groups.call("Grapple").slice(0, 4)])
 	await _lab_tabs_checks(lab)
 
 	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
@@ -544,7 +510,7 @@ func _sound_lab_checks() -> void:
 		menu_bound and menu_sky and menu_music and menu_reset, [menu_bound, menu_sky, menu_music, menu_reset])
 	# Parts that had numbers outside the Lab: using things, talking (lines' reading time), doors
 	# (only their tuning: a door's key, target and colour are its own, not knobs), the hook's ledge
-	# aim, effect caps, the boss minions.
+	# aim, effect caps.
 	var new_knobs: bool = lab._prop_info("Using things", "reach").size() > 0 and lab._prop_info("Talking", "line_per_letter").size() > 0 \
 		and lab._prop_info("Grapple", "ledge_weight").size() > 0 and lab._prop_info("FX", "max_casings").size() > 0
 	var doors_ok: bool = not lab._sections.has("Doors") or (lab._prop_info("Doors", "exit_distance").size() > 0 and lab._prop_info("Doors", "target_mode").is_empty() and lab._prop_info("Doors", "mode_key").is_empty())
@@ -553,10 +519,8 @@ func _sound_lab_checks() -> void:
 	var t_slow: float = Speech.read_time("hello there")
 	lab.set_value("Talking", "line_per_letter", null)
 	var talk_ok: bool = t_slow > t_was + 5.0 and is_equal_approx(Speech.read_time("hello there"), t_was)
-	var minions_ok: bool = load("res://scripts/enemies/argosy.gd").get_script_property_list().any(func(p: Dictionary) -> bool: return p["name"] == "remora_dart_speed") \
-		and load("res://scripts/enemies/murmur.gd").get_script_property_list().any(func(p: Dictionary) -> bool: return p["name"] == "shard_dive_speed")
-	_check("lab: using things, talking, doors (tuning only), the hook's ledge aim, effect caps and boss minions are knobs; talking's reading time changes how long lines stay",
-		new_knobs and doors_ok and talk_ok and minions_ok, [new_knobs, doors_ok, talk_ok, minions_ok])
+	_check("lab: using things, talking, doors (tuning only), the hook's ledge aim and effect caps are knobs; talking's reading time changes how long lines stay",
+		new_knobs and doors_ok and talk_ok, [new_knobs, doors_ok, talk_ok])
 	# A choice with its own numbers (frame rate limit): unpicked it shows the Lab's number as its
 	# choice; "no limit" gives the engine 0.
 	var fps_lab: int = int(lab.lab_value("Engine", "max_fps"))
@@ -614,7 +578,7 @@ func _sound_lab_checks() -> void:
 	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	var only_vertigo: bool = buttons == ["PLAY", "Join game", "Host game", "Settings", "Quit"] and pause.in_menu() \
 		and menu.play_button.has_focus() and menu.join_button.disabled == (root.get_node("Net").host_address == "") and not menu.host_button.disabled
-	lab.set_value("Lab", "play_mode", 3)   # a boss picked in the Lab before
+	lab.set_value("Lab", "play_mode", 12)   # a fight picked in the Lab before
 	menu.play_button.pressed.emit()
 	var picked: bool = lab.effective_play_mode() == 7
 	pause._unhandled_input(esc)
@@ -644,7 +608,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Kit — test dummy (Fight Kit test fight)=12", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
+	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
 
 
 ## Lab tabs by what you change (user 2026-12-13, "not categorized correctly"): the tabs in their
@@ -750,7 +714,7 @@ func _look_checks() -> void:
 	look.toon = false
 	_check("look: switches back off, materials restored", not look.outline_active() and look.toon_count() == 0)
 	_check("look: no fog outside VERTIGO (it left with VERTIGO; this place's own environment has no haze)", look.fog_env() == null \
-		and not root.find_children("*", "WorldEnvironment", true, false)[0].environment.fog_enabled)
+		and not root.find_children("*", "WorldEnvironment", true, false)[0].environment.fog_enabled, [look.fog_env(), current_scene.name, get_first_node_in_group("run").mode if get_first_node_in_group("run") else -1, root.find_children("*", "WorldEnvironment", true, false).map(func(w: Node) -> String: return str(w.get_path()) + ":" + str(w.environment.fog_enabled))])
 	await _speed_lines_checks()
 
 
@@ -853,7 +817,7 @@ func _name_lookup_checks() -> void:
 	var planted := {"res://planted.gd": "\tvar s := player.get(\"last_slam_frame\")\n\tgun.call(\"view\")\n"}
 	var caught := _bad_name_lookups(["res://planted.gd"], planted)
 	_check("names: every by-name lookup on the player/gun names something real (checker catches a moved field)",
-		bad.is_empty() and caught.size() == 1 and looked > 20, [bad, caught, looked])
+		bad.is_empty() and caught.size() == 1 and looked > 10, [bad, caught, looked])   # (15 lookups to scan after the old content went to legacy/)
 	# Everything else in the game code: lookups on things of many kinds (a hit handed to
 	# whatever got hit, "interact", the online hooks) must still name something that some
 	# script or the engine really has, so a rename on one side can't go quiet (the arcade's games included:
@@ -1014,7 +978,7 @@ func _number_checks() -> void:
 	# The whole damage in one number: a blast's pellets landing together on a target (some to the
 	# body, some to the head) show ONE number, the health it really lost, critical (head hits in).
 	fx.clear()
-	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	var tg = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.global_position = cam.global_position + fwd * 6.0 + Vector3.DOWN * 1.0
 	await process_frame
@@ -1057,11 +1021,8 @@ func _modes_checks(main) -> void:
 				bad.append("%s kit arena / fighter don't match" % m.key)
 			if fa != null:
 				fa.free()
-		elif m.is_boss():
-			var b = (load(m.boss_scene) as PackedScene).instantiate()
-			if b.get("boss_name") != m.boss:
-				bad.append("%s scene is %s" % [m.boss, b.get("boss_name")])
-			b.free()
+		elif m.is_boss():   # (every fight is a Fight Kit fight now: the old bosses are in legacy/)
+			bad.append("%s is a boss without a kit arena" % m.key)
 		var lv_path: String = m.arena()[1] if m.arena_name != "" else ""
 		if m.arena_name != "" and not ResourceLoader.exists(lv_path):
 			bad.append("%s arena missing" % m.key)
@@ -1081,21 +1042,24 @@ func _modes_checks(main) -> void:
 		f = f.trim_suffix(".remap")   # exported builds list remapped resources
 		if f.ends_with(".tres") and not listed.has(f):
 			bad.append(f + " not in Modes.LIST")
-	_check("modes: ids unique, keys find them, boss scenes and arenas real, every mode file listed", bad.is_empty(), bad)
+	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
 	var run_mode: Dictionary = load("res://scripts/game/run.gd").Mode   # loaded, not named: Run uses autoloads (see top)
-	var frozen := {"BONK": 0, "ARENA": 1, "SPINDL": 2, "MOLTO": 3, "GLOOP": 4, "PIQUE": 5, "VERTIGO": 7}
+	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
 		return run_mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
 	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or run_mode.values().has(i))
 	_check("modes: saved ids never move or come back (Run.Mode = Modes = the mode files; retired ids stay unused)", moved.is_empty() and reused.is_empty() and run_mode.size() == Modes.LIST.size(), [moved, reused])
-	var bosses: Array = main.get_tree().get_nodes_in_group("boss").map(func(n: Node) -> String: return n.get("boss_name"))
-	_check("modes: only the fought boss is loaded", bosses == ["BONK"], bosses)
-	_check("modes: gated doors wait for the four tutorial bosses", Progress.GATE_NEEDS == ["BONK", "SPINDL", "MOLTO", "GLOOP"], Progress.GATE_NEEDS)
+	var fighters: Array = main.get_tree().get_nodes_in_group("fighters")
+	_check("modes: the practice box loads no fight (no boss, no fighters)", fighters.is_empty() and main.get_tree().get_nodes_in_group("boss").is_empty(), fighters)
+	_check("modes: no tutorial fights now, so a gated door needs nothing (the gate stays for later)", Progress.GATE_NEEDS.is_empty(), Progress.GATE_NEEDS)
 
 
-# Codex (Tab): every boss has a page, opens on the current boss, Esc goes back.
+# Codex (pause menu): every boss has a page, opens on the fight you're in, Esc goes back.
 func _codex_checks() -> void:
+	var lab_c = root.get_node("Lab")
+	lab_c.set_value("Lab", "play_mode", 12)   # (in a fight: the test dummy)
+	await _frames(10)
 	var codex = root.get_node("Codex")
 	var pause = root.get_node("Pause")
 	var titles: Array = codex.entry_titles()
@@ -1111,9 +1075,9 @@ func _codex_checks() -> void:
 	var tab_does_nothing: bool = not codex.is_open   # (Tab is the scoreboard online; the Codex is in the pause menu)
 	pause.set_open(true)
 	pause._open_codex()
-	var boss = get_first_node_in_group("boss")
-	_check("codex: Tab doesn't open it; the pause menu's Codex opens on the boss you're fighting", tab_does_nothing and codex.is_open \
-		and codex.current_text().begins_with(boss.boss_name), codex.current_text().left(20))
+	var fought: String = get_first_node_in_group("run").boss_label()
+	_check("codex: Tab doesn't open it; the pause menu's Codex opens on the fight you're in", tab_does_nothing and codex.is_open and fought != "" \
+		and codex.current_text().begins_with(fought), [fought, codex.current_text().left(20)])
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
 	var no_title := []
@@ -1139,14 +1103,14 @@ func _codex_checks() -> void:
 	_check("codex: from the pause menu, Esc goes back to it", not codex.is_open and pause.is_open and paused)
 	pause.set_open(false)
 	await _frames(2)
+	lab_c.set_value("Lab", "play_mode", null)
+	await _frames(10)
 
 
 ## No flickering surfaces: in every code-built level, two boxes of different colours must
 ## never put a face on the same plane facing the same way (z-fighting).
 func _flicker_checks() -> void:
-	for path: String in ["res://scripts/levels/vertigo.gd", "res://scripts/levels/arenas/ring.gd",
-			"res://scripts/levels/arenas/caldera.gd", "res://scripts/levels/arenas/yard.gd",
-			"res://scripts/levels/arenas/courtyard.gd"]:
+	for path: String in ["res://scripts/levels/vertigo.gd"]:   # (the old bosses' code-built arenas are in legacy/)
 		var lvl: Node3D = load(path).new()
 		get_root().add_child(lvl)
 		await process_frame
@@ -1221,17 +1185,17 @@ func _perf_checks() -> void:
 
 
 # Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently
-# ignored; another boss's knob isn't stale; stale_drop forgets only the dead ones. Every
+# ignored; a knob of a fight that isn't loaded (a fighter's stats) isn't stale; stale_drop forgets only the dead ones. Every
 # shared preset must only use knobs that exist.
 func _stale_checks() -> void:
 	var lab = root.get_node("Lab")
 	var saved: Dictionary = lab._overrides.duplicate(true)
-	lab._overrides = {"Player": {"zz_renamed_knob": 1.0, "run_speed": 9.0}, "Boss": {"detour_patience": 2.0}, "Gone section": {"zz_other": 1}}
+	lab._overrides = {"Player": {"zz_renamed_knob": 1.0, "run_speed": 9.0}, "SOME FIGHTER: stats": {"max_health": 900.0}, "Gone section": {"zz_other": 1}}
 	var st: Array = lab.stale_keys()
 	st.sort()
 	var flagged: bool = st == ["Gone section/zz_other", "Player/zz_renamed_knob"]
 	var dropped: int = lab.drop_stale()
-	var kept: bool = lab._overrides == {"Player": {"run_speed": 9.0}, "Boss": {"detour_patience": 2.0}}
+	var kept: bool = lab._overrides == {"Player": {"run_speed": 9.0}, "SOME FIGHTER: stats": {"max_health": 900.0}}
 	lab._overrides = saved
 	var bad_presets := []
 	for f in DirAccess.get_files_at(lab.PRESET_DIR):
@@ -1239,7 +1203,7 @@ func _stale_checks() -> void:
 			var dead: Array = lab.stale_keys(lab._read_json(lab.PRESET_DIR + "/" + f))
 			if not dead.is_empty():
 				bad_presets.append([f, dead])
-	_check("lab: stale saved values flagged (another boss's knob is fine), stale_drop forgets only those; presets clean",
+	_check("lab: stale saved values flagged (a fight not loaded here keeps its knobs), stale_drop forgets only those; presets clean",
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
 
 

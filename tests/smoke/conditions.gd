@@ -279,7 +279,7 @@ func _condition_checks(player) -> void:
 	lab.set_value("Conditions", "test_condition", null)
 	var off_ok: bool = CB.hit_info(&"hit", 5.0, Vector3.ZERO).build.is_empty()
 	# (an old enemy hit with a build-up: nothing happens, no error)
-	var old = load("res://scenes/enemies/target.tscn").instantiate()
+	var old = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(old)
 	old.global_position = base + Vector3(10, 0, 30)
 	await _frames(2)

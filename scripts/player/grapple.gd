@@ -325,7 +325,7 @@ func _tick_friend(delta: float) -> void:
 	var f := hooked_friend()
 	friend_mode = friend_mode_for(f, friend_mode)
 	_tow_t = _tow_t + delta if friend_mode == "tow" else 0.0
-	if friend_mode == "tow":   # they drag you along at their speed (as DROMO does)
+	if friend_mode == "tow":   # they drag you along at their speed
 		var want := f.ground_velocity()
 		var k := 1.0 - exp(-friend_tow_grip * delta)
 		_player.velocity.x = lerpf(_player.velocity.x, want.x, k)
@@ -645,7 +645,7 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-## On the rope to something running that drags you along (DROMO): it says how much a
+## On the rope to something running that drags you along (a friend): it says how much a
 ## release sends you off with (tow_quality 0..1, tow_bonus), and you aren't dropped for
 ## dragging along the floor. The target has tows() -> bool, tow_quality(), tow_bonus().
 func towing() -> bool:
@@ -653,7 +653,7 @@ func towing() -> bool:
 
 
 ## On the rope to an enemy that reels you in for a hook punch (not one that holds the
-## rope still as a swing point: a floater, see Wisp.holds_rope).
+## rope still as a swing point: holds_rope(), like a friend online, see FriendRopeBody).
 func _pulled_to_enemy() -> bool:
 	if _punch_target == null or _target != _punch_target or not is_instance_valid(_target):
 		return false

@@ -6,8 +6,8 @@ written into the level's code. scenes/parts/ holds them.
 
 | Part | Scene | What you set |
 |---|---|---|
-| Boss door | boss_door.tscn (Portal) | `mode_key` ("pique", "dummy"...): the door takes its target, colour, sign, gate, sky window and beam from that mode's ModeInfo. Its own size: `width`, `height` (Lab > Doors > size grows every door, for testing). `exit_distance`. Empty `mode_key` = a plain door with its own exports. |
-| Enemy spot | enemy_spot.tscn (EnemySpot) | `slot` (ground / roof / air: what fits there), `district` (whose enemy mix it sends: "plaza", "alley"... empty = plaza's). `kind` empty = enemies are sent here out of your sight now and then. `kind` set ("charger") = a set piece: that enemy waits here from the start and comes back after dying. `notice_range` (set pieces: how near you must be for it to notice you; a turret: how far it shoots; 0 = its own). |
+| Boss door | boss_door.tscn (Portal) | `mode_key` ("dummy", "gunner"...): the door takes its target, colour, sign, gate, sky window and beam from that mode's ModeInfo. Its own size: `width`, `height` (Lab > Doors > size grows every door, for testing). `exit_distance`. Empty `mode_key` = a plain door with its own exports. |
+| Enemy spot | enemy_spot.tscn (EnemySpot) | `slot` (ground / roof / air: what fits there), `district` ("plaza", "alley"... empty = plaza's), `kind` (empty = a spot enemies could be sent to; set = a set piece that waits here), `notice_range`. Nothing sends enemies to them for now (the old Encounters and foes are in legacy/, 2026-12-13); they are kept for the kit's enemies and as respawn spots. |
 | Arcade cabinet | arcade_cabinet.tscn (ArcadeCabinet) | `game_path` (the game's scene), `title` (its marquee), `neon` (the marquee's colour). |
 | The Consultant | consultant.tscn (Consultant) | Where he stands and faces. |
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
@@ -30,8 +30,8 @@ Not a part yet: an NPC spot (it waits for the shared NPC base).
 - **Editor look:** each part has an "EditorOnly" child, a rough stand-in shape in the part's
   colour. You see it in the editor and it's gone in the game (scripts/levels/editor_only.gd),
   where the part builds its real look.
-- **Enemy spots:** a level's Encounters picks up every enemy spot in the scene when it starts,
-  next to any spots a level's code still gives.
+- **Enemy spots:** a level reads every enemy spot in the scene when it starts, next to any
+  spots its code still gives (respawn spots for now; nothing sends enemies there yet).
 - **Doors:** the way back from a door trip finds its door anywhere in the level (not only
   directly under it), so a door placed deep in a scene works.
 

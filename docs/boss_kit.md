@@ -168,7 +168,7 @@ death moment, music rising with the phases.
 close, earned orbs (dropped by parries / posture breaks / broken parts at arena orb spots),
 parry heals. Lab switches, mixable, set per place (city vs boss fight).
 
-**Tuning tools.** Practice one move over and over (exists for old bosses), jump to any
+**Tuning tools.** Practice one move over and over (the old bosses had it: legacy/), jump to any
 phase, see hit shapes live (the Lab's hitbox view exists: kit shapes report to it), per-
 fighter stats from the run recordings (tries, what killed you, time), instant retry.
 
@@ -254,9 +254,9 @@ inside a band (catches the next "the sword does everything").
      (user://fight_records.json).
    - **Leaving:** "leave" on the death screen goes back to the hub you came from; with no hub,
      it restarts the mode fresh. Backspace restarts as everywhere.
-   - **Parts that only know old bosses** (HUD boss arrow, telemetry, sounds, net, the console)
-     read `as BossBase` and skip a kit boss safely. The run's recording gets the kit boss's
-     name, health and phase from the arena.
+   - **The old bosses and enemies are gone** (2026-12-13, the user: all replaced by the kit;
+     kept in legacy/ for reference, git tag old-content). The HUD boss arrow, the sky, the
+     sounds and the run's recording read the kit boss from the arena (name, health, phase).
    - **Offline only for now.**
    - The test dummy is mode 12 ("dummy"): in the Lab's PLAY list and the console, no door in
      VERTIGO. The tests prove the door route.

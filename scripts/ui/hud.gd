@@ -200,16 +200,11 @@ func _update_kills() -> void:
 	kills_label.visible = kill_counter and _kills > 0   # only once something is popped (targets, blobs)
 
 
-## Under the run clock when there is one (both live in the top-left corner); the coins under them.
+## Top-left: the kill counter; the coins under it.
 func _place_kills() -> void:
-	if _run_ui == null or not is_instance_valid(_run_ui):
-		_run_ui = get_node_or_null("../RunUI")
-	var ru := _run_ui
-	kills_label.position.y = 18.0 + (float(ru.get("corner_used")) if ru != null else 0.0)
+	kills_label.position.y = 18.0
 	coins_label.position.y = kills_label.position.y + (24.0 if kills_label.visible and kills_label.modulate.a > 0.0 else 0.0)   # (a faded-out kill counter leaves no gap)
 
-
-var _run_ui: Node   # (looked up once)
 var _speed_col := Color(0, 0, 0, 0)
 
 
@@ -670,17 +665,18 @@ func _draw_indicators() -> void:
 	var cam: Camera3D = player.camera
 	var c := size * 0.5
 	if boss_arrow:
-		var boss := get_tree().get_first_node_in_group("boss") as BossBase
+		var run := get_tree().get_first_node_in_group("run") as Run
+		var boss: Fighter = run.fight.main_fighter() if run != null and run.fight != null and is_instance_valid(run.fight) else null
 		if boss != null and boss.visible and not boss.health.is_dead:
 			var at := boss.global_position + Vector3.UP * 2.5
 			var edge: Variant = _edge_point(cam, at, 54.0)
 			if edge != null:
-				var attacking := String(boss.current_attack) not in ["", "stunned"]
+				var attacking := boss.move != null
 				var col := Color(1.0, 0.25, 0.3) if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else Color(0.75, 0.5, 1.0)
-				if boss.stunned:
+				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
 				_arrow(edge[0], edge[1], 22.0, col)
-				var label := "%s %dm" % [boss.boss_name, int(boss.global_position.distance_to(player.global_position))]
+				var label := "%s %dm" % [run.boss_label(), int(boss.global_position.distance_to(player.global_position))]
 				var font := get_theme_default_font()
 				var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 				# Label under the arrow (above it on the bottom edge), kept on screen and clear of the threat chevrons.
@@ -718,7 +714,7 @@ func _draw_indicators() -> void:
 		_draw_lava_warning()
 
 
-## MOLTO's floor under you is heating up (1), or you're in lava (2): MOLTO's, or a hurting
+## Lava under you is heating up (1), or you're in lava (2): a hurting
 ## liquid in a level (anything in group "lava" with danger_under_player(); a Liquid says its
 ## kind's own warning, warning_text()).
 func _draw_lava_warning() -> void:

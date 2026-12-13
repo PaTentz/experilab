@@ -11,8 +11,8 @@ extends HubLevel
 ##   SW  CANYONS   tall blocks with narrow streets: roof-hop and wallrun
 ##   SE  FOUNDRY   open steel frames to climb inside, two cranes, molten steel in the streets
 ## Its districts, each built around a move:
-##   FOUNDRY (SE)      molten steel: islands, a wallrun wall, grapple posts, turrets to parry
-##   THE DIG (east)    a 6 m pit, wallrun walls along it, chargers waiting
+##   FOUNDRY (SE)      molten steel: islands, a wallrun wall, grapple posts
+##   THE DIG (east)    a 6 m pit, wallrun walls along it
 ##   OFFICES (west)    rooms, doors, slide vents, skylights to slam through
 ##   THE ALLEY (north) 176 m straight, chargers come down it in a line
 ##   low cover round the plaza and streets, a water tower to blast-jump up, and set pieces:
@@ -30,16 +30,16 @@ extends HubLevel
 ## FoundryLava, Lights, Arcade, Doors, EnemySpots, SetPieces (Odd: the ten in strange places),
 ## EnemyJumps, the Consultant, the Park: scenes/levels/park.tscn). This script adds what isn't
 ## placed: the leprechauns (LeprechaunPark), the model city (built from the placed pieces, so it
-## always matches), the haze (the Lab's fog), the encounters. Districts: each enemy spot says
-## its own (EnemySpot.district, in the Inspector).
+## always matches), the haze (the Lab's fog). Districts: each enemy spot says its own
+## (EnemySpot.district, in the Inspector). No enemies are sent in right now: the old ones are in
+## legacy/ (2026-12-13); the spots stay for the Fight Kit's enemies.
 
 const CITY_TOP := 15.0     ## buildings are solid up to here; steel frames above (the recordings' height bands)
 
 var updrafts: Array[Updraft] = []
-## Where enemies may appear (the encounter director picks): {pos, slot, district}. Slots:
+## Where enemies may appear: {pos, slot, district}. Slots:
 ## "ground" (street), "roof" (a rooftop or frame top), "air" (open sky, for floaters).
 var spawn_points: Array[Dictionary] = []
-var encounters: Encounters
 var park: LeprechaunPark
 
 ## Time spent per height band this visit, for the run recordings (see _physics_process).
@@ -53,10 +53,6 @@ func _ready() -> void:
 	super._ready()
 	_miniature()
 	Look.use_fog(self)   # the haze (Lab > Look > Fog)
-	encounters = Encounters.new()
-	encounters.name = "Encounters"
-	# (it takes the placed enemy spots and set pieces itself)
-	add_child(encounters)
 
 
 # ---------------------------------------------------------------- what isn't placed

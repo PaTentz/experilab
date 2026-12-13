@@ -2,7 +2,7 @@ extends SceneTree
 ## Frame times standing in a level (nothing going on), and with scripts=1, what each
 ## script's per-frame update costs (each called directly, microseconds per call).
 ##   godot --path . --resolution 1920x1080 -s res://tests/perf/frames.gd -- --lab-defaults mode=7 scripts=1
-## mode: a Modes id (0 BONK, 1 ARENA, 7 VERTIGO, 8 DROMO...), frames: how many to time.
+## mode: a Modes id (1 ARENA, 7 VERTIGO, 12 DUMMY, 13 GUNNER, 14 RANGE), frames: how many to time.
 const P := preload("res://tests/perf/perf.gd")
 
 

@@ -6,7 +6,7 @@ extends Node
 ##             diffuse/specular "toon" modes), including things spawned mid-fight
 ##   Fog     - VERTIGO's haze: far things fade, low things fade more (Look.use_fog)
 ##   Lava    - the one lava material (assets/shaders/lava.gdshader) every lava surface uses:
-##             MOLTO's tiles, VERTIGO's foundry (on by default)
+##             VERTIGO's foundry, lava in levels (on by default)
 
 const OUTLINE_SHADER := preload("res://assets/shaders/outline.gdshader")
 

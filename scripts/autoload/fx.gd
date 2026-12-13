@@ -58,7 +58,7 @@ var _root: Node3D
 var _hitstop_until := 0.0
 var _in_hitstop := false
 var _key_slow := false       ## F3 slow-mo is on
-## Online, host: above 0 while an enemy thinks (Critter); the effects and positional sounds made
+## Online, host: above 0 while something the host runs acts (an enemy, the leprechauns); the effects and positional sounds made
 ## then are passed on to friends' screens too (Net.mirror_fx).
 var mirror := 0
 var _slowmo := 1.0             ## finisher slow-mo, multiplies world_time_scale

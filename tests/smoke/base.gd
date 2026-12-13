@@ -126,10 +126,26 @@ func _script_members(path: String) -> Dictionary:
 	return out
 
 
-## Use a hub's boss door and wait for the boss scene.
+## A hub has no fight doors right now (the old bosses are in legacy/, 2026-12-13): this opens one
+## of its sealed frames as a door to `key`'s fight, for this visit (the placed frame comes back
+## on the next load, so a trip still comes back out of it). The door, hooked up like a placed one.
+func _open_test_door(door_name: String, key: String) -> Node:
+	var frame = current_scene.find_child(door_name, true, false)
+	var door = load("res://scripts/levels/portal.gd").new()
+	door.name = door_name
+	door.mode_key = key
+	door.transform = frame.transform
+	var parent: Node = frame.get_parent()
+	parent.remove_child(frame)
+	frame.free()
+	parent.add_child(door)
+	var run = get_first_node_in_group("run")
+	door.connect("entered_door", run._on_door.bind(door))
+	return door
+
+
+## Use a hub's fight door and wait for the fight scene.
 func _door_enter(door_name: String) -> bool:
-	for c in get_nodes_in_group("critters"):
-		c.process_mode = Node.PROCESS_MODE_DISABLED
 	var door = current_scene.find_child(door_name, true, false)
 	get_first_node_in_group("player").invulnerable = true
 	var used: bool = await _use_door(door)
@@ -188,8 +204,6 @@ func _aim_at(player, at: Vector3) -> void:
 	player.rotation.y = atan2(-d.x, -d.z)
 	player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 
-
-# ---------------------------------------------------------------- Boss 7 MURMUR (the flock)
 
 ## Switch the gun in hand and wait out the swap.
 func _hold_weapon(player, w: int, pin: Node3D = null) -> void:

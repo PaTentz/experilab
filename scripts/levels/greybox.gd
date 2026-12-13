@@ -360,7 +360,7 @@ func wall_z(x0: float, x1: float, z_from: float, z_to: float, h: float, holes: A
 # ---------------------------------------------------------------- navmesh
 
 const NAV_CELL := 0.25        ## = the navigation map's default cell size
-const NAV_RADIUS := 0.5       ## walkers this wide fit (chargers 0.5, PIQUE 0.55; local steering covers the rest)
+const NAV_RADIUS := 0.5       ## walkers this wide fit (local steering covers the rest)
 const NAV_HEIGHT := 2.0
 const NAV_CLIMB := 0.25       ## no climbing: a 0.8 m rim is a wall to walk round
 

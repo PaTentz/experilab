@@ -1,21 +1,15 @@
 #!/usr/bin/env bash
 # Online check: two real games on this PC (headless, real time), one hosting, one joining
-# over 127.0.0.1. ~4 minutes. Each game prints a "NET ..." line (Net.report()) and quits.
+# over 127.0.0.1. ~2.5 minutes. Each game prints a "NET ..." line (Net.report()) and quits.
 #   together   both walk: each sees the other's figure move
 #   duel       both shoot each other: shots are seen, friendly fire lands, damage numbers come back; kills, deaths and the kill feed (with the weapon) reach both
-#   enemies    the host's enemies show on the joiner's screen; the joiner's hits on them land; a stagger (hook punch) reels them on both
 #   items      the joiner throws explosives, drinks heals, dashes and slams: the host sees it all
 #   rope       the host's hook catches the joiner: pulls them in, a hook punch staggers them, they break free once, then get flung
 #   npcs       the joiner talks to and hits the host's consultant, pops a leprechaun; it all lands on the host
 #   party      the host invites the joiner, they say yes: partners shoot each other and nothing lands; the joiner leaves the party: now it does
-#   boss       (the two party up first: only your party is asked) the host opens BONK's door, the joiner says yes and is pulled in: both fight the host's BONK and win
-#   boss_friend_leads  the same with the joiner opening the door: the host is pulled into the joiner's fight
-#   down       the joiner goes down in BONK, the host brings them back, both win
-#   all_down   the host goes down (BONK runs on), then the joiner dies: lost for both
 #   version    a joiner of another version is refused, with the reason, back on the menu
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
-#   bosses     (only: `bash tests/run_net.sh bosses [modes]`, ~8 min; T=90 for longer runs) every other boss fought together: pulled in, seen, hits land both ways
 # Every game runs over a fake bad connection (BAD below): 150 ms each way (300 ms round trip,
 # what SPLICE measured through free playit), +-30 ms jitter, 15% of position updates lost.
 # Usage: bash tests/run_net.sh               (override Godot with GODOT=/path/to/godot)
@@ -36,26 +30,6 @@ check() {   # check <label> <condition result 0/1> <details>
 	if [ "$2" = "0" ]; then echo "PASS  net: $1"; else echo "FAIL  net: $1   $3"; fail=1; fi
 	grep -hE "SCRIPT ERROR" -A2 "$tmp"/* 2>/dev/null | head -6
 }
-
-# bosses (only with `bash tests/run_net.sh bosses`, ~8 minutes): every boss but BONK, fought together
-if [ "$1" = "bosses" ]; then
-	T=${T:-50}   # (seconds each game runs; T=90 for a longer look)
-	for m in ${2:-2 3 4 5 8 9 10 11}; do
-		t=$T
-		[ "$m" = 10 ] && t=$((T + 40))   # (ARGOSY flies a while before its first hit lands)
-		game host $t --host --net-party-up --net-boss=$m --net-report=$((t - 8)) &
-		sleep 4
-		game joiner $t --join=127.0.0.1 --net-party-up --net-boss=$m --net-report=$((t - 12))
-		wait
-		h=$(net host); j=$(net joiner)
-		echo "$j" | grep -q "invites=1 pulled=1" && echo "$j" | grep -qE "boss_seen=[1-9]" && echo "$h" | grep -qE "boss_hits=[1-9]" \
-			&& echo "$j" | grep -qE "foe_taken=[1-9]"
-		check "boss mode $m together: the joiner is pulled in, sees the host's boss, their hits land there, the boss hurts them" $? "host: $h | joiner: $j"
-	done
-	rm -rf "$tmp"
-	[ $fail -eq 0 ] && echo "NET OK" || echo "NET FAILED"
-	exit $fail
-fi
 
 # rope (`bash tests/run_net.sh rope` runs just it; the full run does it after items)
 rope() {
@@ -121,15 +95,6 @@ if [ "$1" = "party" ]; then
 fi
 party
 
-# enemies
-game host 45 --host --net-hunt --net-report=22 &
-sleep 4
-game joiner 45 --join=127.0.0.1 --net-hunt --net-report=18
-wait
-h=$(net host); j=$(net joiner)
-echo "$j" | grep -qE "foes=[1-9]" && echo "$h" | grep -qE "applied=[1-9]" && echo "$j" | grep -qE "fx=[1-9]" && echo "$h" | grep -qE "staggered=[1-9]" && echo "$j" | grep -qE "stagger_seen=[1-9]"
-check "the host's enemies show on the joiner's screen (with their effects), the joiner's hits on them land on the host, and a joiner's stagger reels the host's enemy (seen on both)" $? "host: $h | joiner: $j"
-
 # items (`bash tests/run_net.sh items` stops right after it)
 items() {
 	game host 40 --host --net-report=26 &
@@ -160,46 +125,9 @@ h=$(net host); j=$(net joiner)
 echo "$h" | grep -qE "npc_talks=[1-9]" && echo "$h" | grep -qE "npc_hits=([7-9]|[1-9][0-9])" && echo "$j" | grep -qE "npc_said=[1-9]"
 check "the joiner talks to the host's consultant (the talk goes back to the host), hits him and pops a leprechaun there, and sees his lines" $? "host: $h | joiner: $j"
 
-# boss
-game host 55 --host --net-party-up --net-boss --net-report=40 &
-sleep 4
-game joiner 55 --join=127.0.0.1 --net-party-up --net-boss --net-report=36
-wait
-h=$(net host); j=$(net joiner)
-echo "$j" | grep -q "invites=1 pulled=1" && echo "$j" | grep -qE "boss_seen=[1-9]" && echo "$h" | grep -qE "boss_hits=[1-9]" \
-	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1" && echo "$j" | grep -qE "foe_taken=[1-9]" \
-	&& echo "$h" | grep -qE 'seen=\{ "[^"]+": [0-9]' && echo "$j" | grep -qE 'seen=\{ "[^"]+": [0-9]' \
-	&& [ "$(echo "$h $j" | grep -oE "finished_by=you" | wc -l)" = 1 ] && [ "$(echo "$h $j" | grep -oE "finished_by=[^ ]+" | wc -l)" = 2 ]
-check "the host opens BONK's door: the joiner is asked, says yes, is pulled in; both fight the host's BONK (the joiner's hits land there, BONK hits the joiner), both win; both are told who finished it (it's you on one screen, their name on the other)" $? "host: $h | joiner: $j"
-
-# boss_friend_leads
-game host 55 --host --net-party-up --net-boss --net-follow --net-report=40 &
-sleep 4
-game joiner 55 --join=127.0.0.1 --net-party-up --net-boss --net-lead --net-report=36
-wait
-h=$(net host); j=$(net joiner)
-echo "$h" | grep -q "invites=1 pulled=1" && echo "$h" | grep -qE "boss_seen=[1-9]" && echo "$j" | grep -qE "boss_hits=[1-9]" \
-	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1" && echo "$h" | grep -qE "foe_taken=[1-9]"
-check "the joiner opens BONK's door: the host is asked and pulled in; the joiner's game runs BONK (the host's hits get there, BONK hits the host), both win" $? "host: $h | joiner: $j"
-
-# down
-game host 55 --host --net-party-up --net-boss --net-medic --net-report=42 &
-sleep 4
-game joiner 55 --join=127.0.0.1 --net-party-up --net-boss --net-die=3 --net-report=38
-wait
-h=$(net host); j=$(net joiner)
-echo "$j" | grep -q "downs=1 revives=1" && echo "$h" | grep -q "lost=0" && echo "$j" | grep -q "lost=0" \
-	&& echo "$h" | grep -q "won=1" && echo "$j" | grep -q "won=1"
-check "in BONK together the joiner goes down (not out), the host stands by them and brings them back; the fight goes on and both win" $? "host: $h | joiner: $j"
-
-# all_down
-game host 45 --host --net-party-up --net-boss --net-die=3 --net-report=34 &
-sleep 4
-game joiner 45 --join=127.0.0.1 --net-party-up --net-boss --net-die=7 --net-report=30
-wait
-h=$(net host); j=$(net joiner)
-echo "$h" | grep -q "downs=1" && echo "$h" | grep -q "lost=1" && echo "$h" | grep -q "lost_all=1" && echo "$j" | grep -q "lost=1" && echo "$h" | grep -q "won=0"
-check "the host (who runs BONK) goes down and the fight goes on; then the joiner dies too: lost for both" $? "host: $h | joiner: $j"
+# (Fights together: the boss, a friend leading, down + revive, all down: these ran on the old
+# bosses, now in legacy/ (2026-12-13; see legacy/README.md). NetFights and NetDown are still
+# here; their online checks come back with the first Fight Kit fight behind a VERTIGO door.)
 
 # version
 game host 30 --host --net-report=12 &

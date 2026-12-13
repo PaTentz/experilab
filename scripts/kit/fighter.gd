@@ -609,6 +609,17 @@ func target_facts(at: Vector3) -> int:
 	return f
 
 
+## Its weak spot as [centre, radius] (its first unbroken weak body part), for the threat reader
+## ("aiming at its weak spot") and the debug view; empty = it has none.
+func get_weak_spot() -> Array:
+	for p in parts:
+		if p.kind == BodyPart.Kind.WEAK and not p.is_broken:
+			var s := p.spot()
+			if not s.is_empty():
+				return s
+	return []
+
+
 func _has_crit_part() -> bool:
 	return parts.any(func(p: BodyPart) -> bool: return p.crit)
 

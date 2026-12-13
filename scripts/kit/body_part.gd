@@ -96,6 +96,28 @@ func mult_for(tags: PackedStringArray) -> float:
 
 
 ## How far `at` is from this part's surface (negative = inside), metres. INF if it has no shape.
+## Where it is, roughly, as [centre, radius] (its first shape): for aiming at it (the threat
+## reader's "aiming at its weak spot", the debug view). Empty when it has no shape.
+func spot() -> Array:
+	for c in get_children():
+		var cs := c as CollisionShape3D
+		if cs == null or cs.shape == null or cs.disabled:
+			continue
+		var s := cs.shape
+		var r := 0.3
+		if s is SphereShape3D:
+			r = (s as SphereShape3D).radius
+		elif s is BoxShape3D:
+			var b := (s as BoxShape3D).size * 0.5
+			r = maxf(b.x, maxf(b.y, b.z))
+		elif s is CapsuleShape3D:
+			r = maxf((s as CapsuleShape3D).radius, (s as CapsuleShape3D).height * 0.5)
+		elif s is CylinderShape3D:
+			r = maxf((s as CylinderShape3D).radius, (s as CylinderShape3D).height * 0.5)
+		return [cs.global_position, r]
+	return []
+
+
 func distance_to(at: Vector3) -> float:
 	var best := INF
 	for c in get_children():

@@ -3,7 +3,7 @@ extends AnimatableBody3D
 ## A friend's body for your grappling hook (RemotePlayer builds it): a player-sized capsule on
 ## its own layer (RemotePlayer.HOOK_LAYER) that only the hook looks for. Nothing walks into it
 ## and no weapon sees it, so you can hook friends whether or not friendly fire is on.
-## While your rope is on it, it answers the grapple the way DROMO does: a friend running fast
+## While your rope is on it, it answers the grapple as a runner does: a friend running fast
 ## tows you (tows / tow_quality / tow_bonus), and you arrive braked beside them, not inside them.
 ## What the rope does is decided by your grapple (Grapple.friend_mode); see NetRope for the
 ## friend's side.

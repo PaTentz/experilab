@@ -3,8 +3,7 @@ extends SceneTree
 ##   godot --path . --resolution 1600x900 -s res://tests/perf/shot.gd -- --lab-defaults mode=7 \
 ##     view=52,9,10:52,0,40:C:/tmp/foundry.png  view=...
 ## view = eye x,y,z : look-at x,y,z : png path. The player is frozen there (no gravity),
-## enemies off, HUD hidden unless hud=1. molto=1 heats MOLTO's floor half warning, half
-## molten (mode 3) for a look at both.
+## HUD hidden unless hud=1. (The old molto=1, MOLTO's heating floor, is in legacy/ with MOLTO.)
 const P := preload("res://tests/perf/perf.gd")
 
 
@@ -12,8 +11,6 @@ func _initialize() -> void:
 	if not P.guard(self):
 		return
 	var main: Node = await P.boot(self, P.arg("mode", 7), 90)
-	var lab := root.get_node("Lab")
-	lab.call("set_value", "Encounters", "enabled", false)
 	var player: Node3D = main.get_node("Player")
 	player.set("invulnerable", true)
 	player.set("gravity", 0.0)   # hangs where it's put (it keeps running: the camera follows it)
@@ -23,16 +20,6 @@ func _initialize() -> void:
 		var layer := hud.get_parent() as CanvasLayer
 		if layer != null:
 			layer.visible = false
-	if P.arg("molto", false):
-		var lava: Node = get_first_node_in_group("lava")
-		var warn := []
-		var hot := []
-		for t: Vector2i in lava.call("all_tiles"):
-			(warn if (t.x + t.y) % 3 != 0 else hot).append(t)
-		lava.call("heat", hot, 0.0, 999.0)
-		lava.call("heat", warn, 6.0, 999.0)
-		for i in 160:   # warning tiles part-way through
-			await process_frame
 	for a: String in OS.get_cmdline_user_args():
 		if not a.begins_with("view="):
 			continue

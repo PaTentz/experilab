@@ -281,11 +281,15 @@ func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
 		if lvl._extra_ready.get(bit, false):
 			break
 		await physics_frame
-	await _frames(4)   # (the map takes the new mesh in on its next update)
 	var polys: int = lvl.nav_extra[bit].navigation_mesh.get_polygon_count() if lvl.nav_extra.has(bit) and lvl.nav_extra[bit].navigation_mesh != null else -1
 	var a := at + Vector3(-14, 0, -7)
 	var b := at + Vector3(-14, 0, 7)
-	var across: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true, bit)
+	var across := PackedVector3Array()
+	for i in 120:   # (the map takes the new mesh in on one of its next updates: later under load)
+		across = NavigationServer3D.map_get_path(map, a, b, true, bit)
+		if across.size() >= 2:
+			break
+		await physics_frame
 	var round_: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true, 1)
 	var widest := func(path: PackedVector3Array) -> float:
 		var w := 0.0

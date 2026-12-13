@@ -142,7 +142,7 @@ const BANK := {
 	# NPCs (the talk panel and the Real Estate Consultant)
 	"oof": ["boss", 0.0, {"w": "sine", "f0": 260.0, "f1": 140.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.15}],
 	"squeak": ["boss", 0.0, {"w": "sine", "f0": 1300.0, "f1": 2300.0, "dur": 0.16, "vol": 0.3, "vib": 32.0, "vd": 0.06}, {"w": "sine", "f0": 2300.0, "f1": 1700.0, "dur": 0.12, "vol": 0.2, "d": 0.14}],
-	# an enemy staggered by a hook punch: little tweets going round (Critter.show_stagger)
+	# a hook-punch stagger: little tweets going round
 	"dazed": ["boss", 0.0, {"w": "sine", "f0": 2100.0, "f1": 2600.0, "dur": 0.06, "vol": 0.13}, {"w": "sine", "f0": 1800.0, "f1": 2300.0, "dur": 0.06, "vol": 0.11, "d": 0.11}, {"w": "sine", "f0": 2000.0, "f1": 2500.0, "dur": 0.06, "vol": 0.09, "d": 0.22}, {"w": "sine", "f0": 1700.0, "f1": 2200.0, "dur": 0.07, "vol": 0.07, "d": 0.33}],
 	# the leprechaun park: a giggle (three quick rising hiccups) and a puff of coins
 	"giggle": ["boss", 0.12, {"w": "sine", "f0": 900.0, "f1": 1250.0, "dur": 0.07, "vol": 0.22, "vib": 30.0, "vd": 0.05}, {"w": "sine", "f0": 1000.0, "f1": 1400.0, "dur": 0.07, "vol": 0.22, "d": 0.1, "vib": 30.0, "vd": 0.05}, {"w": "sine", "f0": 1150.0, "f1": 1600.0, "dur": 0.09, "vol": 0.2, "d": 0.2, "vib": 30.0, "vd": 0.05}],
@@ -162,27 +162,12 @@ const BANK := {
 	"title_up": ["ui", 0.0, {"w": "square", "f0": 392.0, "dur": 0.1, "vol": 0.2}, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.2, "d": 0.1}, {"w": "saw", "f0": 659.0, "f1": 520.0, "dur": 0.5, "vol": 0.2, "d": 0.2, "vib": 7.0, "vd": 0.04}],
 }
 
-## What each boss attack sounds like when it starts (its telegraph).
-const ATTACK_SOUND := {
-	&"volley": "windup", &"shockwave": "windup_low", &"charge": "charge_windup",
-	&"spiral": "spin_up", &"ring": "windup", &"gold": "gold", &"ricochet": "spin_up",
-	&"rings": "rumble", &"sweep": "rumble", &"flood": "rumble", &"spit": "windup",
-	&"spray": "windup", &"stomp": "charge_windup", &"rally": "windup_low",
-	&"lunge": "draw", &"combo": "windup_low", &"daggers": "windup", &"leap": "charge_windup", &"grab": "grab_warn", &"spin": "spin_up",
-	&"drift": "windup_low", &"pounce": "charge_windup",
-	&"reform": "spin_up", &"quake": "charge_windup", &"barrage": "windup", &"dive": "windup", &"engulf": "rumble",
-	&"cleave": "draw", &"flurry": "windup_low", &"rush": "draw",
-	&"swoop": "call", &"strafe": "windup", &"gust": "windup_low", &"smash": "call_low", &"remoras": "call", &"breach": "call_low",
-	&"bank": "windup_low", &"shake": "whistle", &"spines": "windup", &"plunge": "call_low",
-}
-
 var _streams := {}
 var _pending: Array = []
 var _last_play := {}
 var _pool2d: Array[AudioStreamPlayer] = []
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _bound_player: Node
-var _bound_boss: Node
 var _bound_run: Node
 var _sound_vol := {}     ## per-sound volume (0 = muted), shown in the Lab under each category
 var _sound_pitch := {}   ## per-sound pitch
@@ -305,33 +290,16 @@ func _free3d() -> AudioStreamPlayer3D:
 
 # ---------------------------------------------------------------- lab: one volume + pitch per sound
 
-const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Boss sounds (all bosses)", "ui": "UI + run sounds"}
-## Boss sounds only one boss makes get that boss's own group in the Lab.
-const BOSS_OF_SOUND := {
-	"wall": "BONK",
-	"gold": "SPINDL", "bounce": "SPINDL", "crack": "SPINDL",
-	"rumble": "MOLTO", "sizzle": "MOLTO", "vent": "MOLTO", "burp": "MOLTO",
-	"split": "GLOOP", "pop": "GLOOP", "squish": "GLOOP", "merge": "GLOOP",
-	"draw": "PIQUE", "glint": "PIQUE", "slash": "PIQUE", "clang": "PIQUE", "grab_warn": "PIQUE",
-	"grab_hit": "PIQUE", "posture_break": "PIQUE", "finisher": "PIQUE",
-	"rev": "DROMO", "skid": "DROMO", "clash": "DROMO",
-	"call": "ARGOSY", "call_low": "ARGOSY", "gust": "ARGOSY", "thunder": "ARGOSY", "breach": "ARGOSY", "whistle": "ARGOSY",
-	"shrike_call": "SHRIKE", "shrike_alert": "SHRIKE", "flask": "SHRIKE", "flare": "SHRIKE",
-}
-
-
+const CATEGORY_TITLE := {"weapon": "Gun sounds", "player": "Player sounds", "boss": "Enemy and boss sounds", "ui": "UI + run sounds"}
 ## Lab groups in order: [title, [sound, ...]].
 func sound_groups() -> Array:
 	var out := []
 	for cat: String in CATEGORY_TITLE:
 		var own := []
 		for sound: String in BANK:
-			if BANK[sound][0] == cat and not BOSS_OF_SOUND.has(sound):
+			if BANK[sound][0] == cat:
 				own.append(sound)
 		out.append([CATEGORY_TITLE[cat], own])
-		if cat == "boss":
-			for boss: String in Modes.boss_names():
-				out.append(["%s sounds" % boss, BANK.keys().filter(func(k: String) -> bool: return BOSS_OF_SOUND.get(k, "") == boss)])
 	return out
 
 
@@ -539,15 +507,6 @@ func _bind() -> void:
 		hook.attached.connect(func(_d: float) -> void: play("hook_hit"))
 		hook.released.connect(func() -> void: play("hook_release"))
 		hook.slingshot_fired.connect(func(_b: float) -> void: play("hook_release", null, 1.4, 1.7))
-	var b := get_tree().get_first_node_in_group("boss") as BossBase
-	_bound_boss = b
-	if b != null:
-		b.attack_started.connect(func(a: StringName) -> void:
-			if ATTACK_SOUND.has(a):
-				play(ATTACK_SOUND[a], b.global_position))
-		b.cue.connect(func(c: StringName) -> void: play(String(c), b.global_position))
-		b.phase_changed.connect(func(_p: int) -> void: play("phase2", b.global_position))
-		b.defeated.connect(func() -> void: play("boss_death"))
 	for n: Node in get_tree().get_nodes_in_group("npcs"):
 		if n.has_signal("cue"):
 			n.cue.connect(func(c: StringName) -> void: play(String(c), (n as Node3D).global_position))

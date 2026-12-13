@@ -378,7 +378,7 @@ func power_at(speed: float) -> float:
 	return lerpf(max_mult, maxf(top_mult, max_mult), clampf((speed - max_mult_speed) / maxf(top_mult_speed - max_mult_speed, 0.1), 0.0, 1.0))
 
 
-## Your recent top speed, in m/s (what momentum reads; DROMO compares it in a clash).
+## Your recent top speed, in m/s (what momentum reads).
 func recent_speed() -> float:
 	return maxf(_peak, player.velocity.length() if player != null else 0.0)
 
@@ -660,8 +660,6 @@ func _on_slammed(fall: float) -> void:
 		_log_hit(result)
 		_hit_fx(hit_at, true)
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
-		if t.has_method("pop_word"):
-			t.call("pop_word", "PLUNGE!", Color(1.0, 0.75, 0.3))
 	Fx.shockwave(at + Vector3.UP * 0.05, plunge_radius, glow_color(_power))
 
 
@@ -797,11 +795,11 @@ func _sweep(final := false) -> int:
 		var is_strike := hooked != null and t == hooked
 		var dmg := cut_damage(_power, move_bonus(move, finisher, is_strike), _riposte_this)
 		# On the move, a slash goes straight through a regular enemy: one cut, one kill.
-		if one_cut_kills and _power >= one_cut_power and not t.is_in_group("boss"):
+		if one_cut_kills and _power >= one_cut_power and not (t is Fighter and (t as Fighter).def != null and (t as Fighter).def.tier >= FighterDef.Tier.MINI_BOSS):
 			var hv: Variant = t.get("health")
 			if hv is HealthComponent and (hv as HealthComponent).max_health <= one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
-		# Bosses that care (the Duelist) treat a slash like a punch: counters, spin breaks, finishers.
+		# A slash lands as a punch (things that answer punches tell it from a bullet).
 		Combat.arm(_blade_def())
 		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at)
 		Combat.disarm()
@@ -823,12 +821,6 @@ func _sweep(final := false) -> int:
 			_hit_fx(at, finisher or move != "")
 			_drag_t = blade_drag
 		_cut_mark(at, axis, finisher or move != "")
-		if t.has_method("pop_word"):
-			var word := {"dash": "DASH CUT!", "sweep": "SWEEP!", "grapple": "GRAPPLE STRIKE!" if is_strike else ""}.get(move, "") as String
-			if _riposte_this:
-				word = "RIPOSTE!"
-			if word != "":
-				t.call("pop_word", word, Color(0.4, 1.0, 1.0) if _riposte_this else Color(1.0, 0.75, 0.3))
 	if cuts_shots:
 		var n := 0
 		for p: Node in get_tree().get_nodes_in_group("projectiles"):

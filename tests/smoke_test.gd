@@ -14,9 +14,6 @@ func _initialize() -> void:
 	await _frames(20)
 
 	var player = main.get_node("Player")
-	# Turrets would shoot the player during movement checks; they get their own test.
-	for t in get_nodes_in_group("turrets"):
-		t.active = false
 	var hud = main.get_node("UI/Hud")
 	_check("setup: player on the floor, wired up", player.is_on_floor() and player.gun.player == player and player.gun.stats != null and player.camera.player == player)
 
@@ -124,7 +121,7 @@ func _initialize() -> void:
 		nod < -0.03 and lift > 0.005 and tuck > 0.5 and mantle_sounds[0] == 1 and absf(player.camera.mantle_pitch) < 0.005 and player.gun.view.mantle_pose < 0.05,
 		[nod, lift, tuck, mantle_sounds[0], player.camera.mantle_pitch, player.gun.view.mantle_pose])
 	# Slam: dive from 6 m next to a target, hold slide -> damage + fast slide out
-	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	var dummy = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(dummy)
 	dummy.global_position = Vector3(202, 0, 6)
 	player.global_position = Vector3(200, 6, 6)
@@ -152,34 +149,9 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(10)
 
-	# Turret: winds up, fires a projectile that hurts and knocks back the player
-	var turret = get_nodes_in_group("turrets")[0]
-	turret.fire_interval = 0.3
-	turret.windup = 0.1
-	turret._timer = 0.2
-	turret.active = true
-	player.global_position = turret.global_position + Vector3(0, 0, 8)
-	player.velocity = Vector3.ZERO
-	player.reset_physics_interpolation()
-	var hp_before: float = player.health
-	var saw_projectile := false
-	for i in 60:
-		await physics_frame
-		saw_projectile = saw_projectile or get_nodes_in_group("projectiles").size() > 0
-		if player.health < hp_before:
-			break
-	turret.active = false
-	_check("turret fires", saw_projectile)
-	_check("projectile hurts player", player.health < hp_before, player.health)
-	await _frames(30)
-	for p in get_nodes_in_group("projectiles"):
-		p.queue_free()
-	player.respawn()
-	await _frames(5)
-
 	# Melee: punch a target in reach; parry a projectile into a target down range
-	var near = load("res://scenes/enemies/target.tscn").instantiate()
-	var far = load("res://scenes/enemies/target.tscn").instantiate()
+	var near = load("res://scenes/parts/target.tscn").instantiate()
+	var far = load("res://scenes/parts/target.tscn").instantiate()
 	pad = _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
 	root.add_child(near)
 	root.add_child(far)
@@ -197,7 +169,7 @@ func _initialize() -> void:
 	_check("punch hits", near.health.health < near.health.max_health, near.health.health)
 	near.global_position = Vector3(230, 0, 0)   # out of the way
 	await _frames(30)
-	var proj = load("res://scripts/enemies/projectile.gd").new()   # loaded, not named (see top)
+	var proj = load("res://scripts/combat/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
 	root.add_child(proj)
@@ -227,26 +199,18 @@ func _initialize() -> void:
 	player.respawn()
 	await _frames(3)
 	var hp_shot: float = player.health
-	var incoming = load("res://scripts/enemies/projectile.gd").new()
+	var incoming = load("res://scripts/combat/projectile.gd").new()
 	incoming.velocity = Vector3(0, 0, 20)
 	incoming.damage = 7.0
-	incoming.label = "test shot"
+	var shooter := Node3D.new()   # (whoever fired it: with no label of its own, it's an "enemy shot")
+	root.add_child(shooter)
+	incoming.source = shooter
 	root.add_child(incoming)
 	incoming.global_position = player.global_position + Vector3(0, 1.0, -6)
 	await _frames(30)
 	await _hitstop_over()
-	_check("an enemy shot that reaches you hurts you (and says what it was)", player.health < hp_shot and player.last_hurt_source == "test shot", [hp_shot, player.health, player.last_hurt_source])
-	# SHRIKE's flare bursting next to you hurts you.
-	player.respawn()
-	await _frames(3)
-	var hp_flare: float = player.health
-	var flare = load("res://scripts/enemies/shrike_flare.gd").new()
-	root.add_child(flare)
-	flare.global_position = player.global_position + Vector3(1.0, 0, 0)
-	flare._burst()
-	await _frames(2)
-	_check("a flare bursting beside you hurts you", player.health < hp_flare and player.last_hurt_source == "shrike flare", [hp_flare, player.health, player.last_hurt_source])
-	flare.queue_free()
+	_check("an enemy shot that reaches you hurts you (and says what it was)", player.health < hp_shot and player.last_hurt_source == "enemy shot", [hp_shot, player.health, player.last_hurt_source])
+	shooter.queue_free()
 	near.queue_free()
 	far.queue_free()
 	pad.queue_free()
@@ -452,7 +416,7 @@ func _initialize() -> void:
 	# Point blank: pellets landing close hit much harder than the same blast a step back.
 	var per_pellet := []
 	for dist in [3.0, 10.0]:
-		var dm = load("res://scenes/enemies/target.tscn").instantiate()
+		var dm = load("res://scenes/parts/target.tscn").instantiate()
 		root.add_child(dm)
 		var fwd: Vector3 = -player.global_basis.z
 		dm.global_position = player.camera.global_position + fwd * dist + Vector3.DOWN * 1.0   # its body centred on the crosshair
@@ -512,8 +476,8 @@ func _initialize() -> void:
 	lab.set_value("Rail", "in_loadout", true)
 	player.respawn()
 	var rp := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
-	var r1 = load("res://scenes/enemies/target.tscn").instantiate()
-	var r2 = load("res://scenes/enemies/target.tscn").instantiate()
+	var r1 = load("res://scenes/parts/target.tscn").instantiate()
+	var r2 = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(r1)
 	root.add_child(r2)
 	for t in [r1, r2]:
@@ -751,9 +715,6 @@ func _initialize() -> void:
 	if _want("ammo"):
 		await _ammo_checks(player)
 		_lap("ammo")
-	if _want("foes"):
-		await _foe_list_checks(player)
-		_lap("foes")
 	if _want("names"):
 		_name_lookup_checks()
 		_lap("names")
@@ -772,9 +733,6 @@ func _initialize() -> void:
 	if _want("modes"):
 		_modes_checks(main)
 		_lap("modes")
-	if _want("boss"):
-		await _boss_checks(main, player)
-		_lap("boss")
 	var tel = root.get_node("Telemetry")
 	tel.dir = "user://test_runs"
 	tel.enabled = true
@@ -784,33 +742,6 @@ func _initialize() -> void:
 	if _want("telemetry"):
 		await _telemetry_checks(tel)
 		_lap("telemetry")
-	if _want("spindl"):
-		await _spindl_checks()
-		_lap("spindl")
-	if _want("molto"):
-		await _molto_checks()
-		_lap("molto")
-	if _want("gloop"):
-		await _gloop_checks()
-		_lap("gloop")
-	if _want("duelist"):
-		await _duelist_checks()
-		_lap("duelist")
-	if _want("dromo"):
-		await _dromo_checks()
-		_lap("dromo")
-	if _want("murmur"):
-		await _murmur_checks()
-		_lap("murmur")
-	if _want("argosy"):
-		await _argosy_checks()
-		_lap("argosy")
-	if _want("shrike"):
-		await _shrike_checks()
-		_lap("shrike")
-	if _want("foetrials"):
-		await _foe_trial_checks()
-		_lap("foetrials")
 	if _want("vertigo"):
 		await _vertigo_checks()
 		_lap("vertigo")
@@ -823,12 +754,6 @@ func _initialize() -> void:
 	if _want("park"):
 		await _park_checks()
 		_lap("park")
-	if _want("bosslook"):
-		await _boss_look_checks()
-		_lap("bosslook")
-	if _want("bossfriend"):
-		await _boss_friend_checks()
-		_lap("bossfriend")
 	if _want("down"):
 		await _net_down_checks()
 		_lap("down")
@@ -873,14 +798,10 @@ func _initialize() -> void:
 		_lap("killmoment")
 	if _want("leap"):
 		await _leap_checks()
-		await _stagger_checks()
 		_lap("leap")
 	if _want("threat"):
 		await _threat_checks()
 		_lap("threat")
-	if _want("arena"):
-		await _arena_checks()
-		_lap("arena")
 	if _want("parts"):
 		await _level_part_checks()
 		_lap("parts")

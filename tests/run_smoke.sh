@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fast headless checks: the real game boots clean, then the smoke test runs.
 # Usage: bash tests/run_smoke.sh               (override Godot with GODOT=/path/to/godot)
-#        bash tests/run_smoke.sh --only=argosy,shrike   just those sections (setup always runs)
+#        bash tests/run_smoke.sh --only=kit,vertigo      just those sections (setup always runs)
 #        bash tests/run_smoke.sh --times               how long each section took, slowest first
 #        bash tests/run_smoke.sh --serial              everything in one process (slower; the old way)
 # A full run is split over 4 Godot processes running at once (each does the setup first):
@@ -11,9 +11,9 @@ GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
 LIMIT=120    # seconds: past this it's stuck, not slow
-SHARD_A="park,argosy,sword,duelist,consultant,kitmode"
-SHARD_B="vertigo,bosslook,bossfriend,movetrace,foetrials"
-SHARD_C="kit,killmoment,murmur"
+SHARD_A="park,sword,consultant,kitmode,sound_lab,look"
+SHARD_B="vertigo,movetrace,holder,hazards,liquids"
+SHARD_C="kit,killmoment"
 
 serial=0
 args=()

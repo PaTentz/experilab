@@ -90,7 +90,7 @@ func _hazard_checks() -> void:
 	# Hazards hurt enemies too; Lab > Hazards can stop that, and switch them all off.
 	_put(player, at + Vector3(0, 0.1, 24))
 	saw._cd.clear()
-	var dummy = load("res://scenes/enemies/target.tscn").instantiate()
+	var dummy = load("res://scenes/parts/target.tscn").instantiate()
 	lvl.add_child(dummy)
 	dummy.global_position = saw.global_position - Vector3(0, 0.8, 0)
 	var dh0: float = dummy.health.health

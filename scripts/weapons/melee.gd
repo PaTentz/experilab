@@ -119,17 +119,15 @@ func _sweep() -> void:
 			if hooked:   # hooked it and punched on arrival: the big one
 				dmg *= hook.hook_punch_mult
 				hook.consume_hook_punch()
-			# Bosses that care (the Duelist) can tell a punch from a bullet.
+			# Enemies that care can tell a punch from a bullet (the hit says which).
 			Combat.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
 			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t))   # (the weapon in your hands adds its punch effects)
 			Combat.source = &""
-			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (a regular enemy reels: Critter.stagger)
+			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)
 				t.call("stagger", hook.hook_stagger, player.global_position)
 			if hooked:
 				Fx.hitstop(0.12)
 				Fx.shake(0.6)
-				if t.has_method("pop_word"):
-					t.call("pop_word", "HOOK PUNCH!", Color(1.0, 0.6, 0.2))
 				hook_punched.emit()
 				Telemetry.log_event("hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 			if result.damage > 0.0:

@@ -51,7 +51,7 @@ func set_open(open: bool) -> void:
 		closed.emit()
 
 
-## Show one page by title (e.g. "PIQUE", "Dash").
+## Show one page by title (e.g. "TEST DUMMY", "Dash").
 func show_entry(title: String) -> bool:
 	if not _items.has(title):
 		return false
@@ -74,9 +74,6 @@ func current_text() -> String:
 
 
 func _current_boss() -> String:
-	var b := get_tree().get_first_node_in_group("boss") as BossBase if is_inside_tree() else null
-	if b != null:
-		return b.boss_name
 	var run := get_tree().get_first_node_in_group("run") as Run if is_inside_tree() else null
 	return run.boss_label() if run != null and run.fight != null else ""   # (a Fight Kit boss)
 

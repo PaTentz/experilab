@@ -55,7 +55,7 @@ const EVENTS := {
 @export_range(0.0, 2.0) var kill_freeze := 0.7    ## seconds the veins stop dead when the boss dies, before the sky lets go
 @export_range(0.0, 2.0) var kill_flare := 1.0     ## how bright the pulse is when the sky lets go after the kill (0: none)
 @export_range(0.0, 1.0) var cleared_calm := 0.6   ## how calm the sky gets once the boss is beaten (it stays like that until you leave)
-@export var flares := true                       ## bosses flush the sky as a warning before big attacks (MOLTO's flood, ARGOSY's lightning). Only ever on top of their own warnings
+@export var flares := true                       ## a boss can flush the sky as a warning before a big attack (Skies.flare). Only ever on top of their own warnings
 @export_range(0.0, 1.0) var low_health_at := 0.35 ## below this much health the sky's colour starts draining (0: never)
 @export_range(0.0, 1.0) var low_health_drain := 0.6   ## how much colour it loses at the very end
 @export_group("")

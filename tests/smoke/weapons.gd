@@ -424,7 +424,7 @@ func _sword_checks(player) -> void:
 	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.player.arsenal.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
-	var tgt = load("res://scenes/enemies/target.tscn").instantiate()
+	var tgt = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(tgt)
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0
@@ -528,7 +528,7 @@ func _sword_checks(player) -> void:
 	place.call(0.0)
 	tgt.global_position = Vector3(330, 0, 0)   # out of the way
 	await _frames(int(sw.guard_rearm * 60.0) + 4)
-	var proj = load("res://scripts/enemies/projectile.gd").new()   # loaded, not named (see top)
+	var proj = load("res://scripts/combat/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
 	root.add_child(proj)
@@ -618,7 +618,7 @@ func _sword_checks(player) -> void:
 	var fwd: Vector3 = -player.camera.global_basis.z
 	var volley: Array = []
 	for k in 3:
-		var sp = load("res://scripts/enemies/projectile.gd").new()
+		var sp = load("res://scripts/combat/projectile.gd").new()
 		sp.damage = 20.0
 		root.add_child(sp)
 		sp.global_position = eye + fwd * 1.5 + Vector3.RIGHT * (0.1 * k)
@@ -947,10 +947,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	await _frames(int(sw.combo_window * 60.0) + 6)
 
 
-## Reading your attacks (ThreatReader + ThreatSense): a held aim counts, a quick one
-## doesn't; a rail charge and a shot are seen at once; a hunter hops out of a held aim
-## (then cools down) but never mid-lunge; a floater swerves from a rail charge; the
-## master switch off = nobody reads you.
+## Reading your attacks (ThreatReader): a held aim counts, a quick one doesn't; a rail charge
+## and a shot are seen at once; the master switch off = nobody reads you. (On the kit's test
+## dummy, standing still; the old foes' hop and swerve checks are in legacy/tests/smoke/.)
 func _threat_checks() -> void:
 	var o := Vector3(700, 0, 0)
 	var lvl = await _leap_level(o)
@@ -961,11 +960,12 @@ func _threat_checks() -> void:
 	var gun = player.gun
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
-	var r = load("res://scripts/enemies/foes/rusher.gd").new()
+	var r = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	r.brain_on = false   # a still target
 	r.position = Vector3(-8, 0.05, -4)
 	lvl.add_child(r)
-	await physics_frame
-	r.set_physics_process(false)   # a still target
+	await _frames(20)   # (it lands)
+	r.health.max_health = 100000.0
 	r.health.health = 100000.0
 	_put(player, o + Vector3(-8, 0.05, 8))
 	_aim_at(player, _combat().center(r))
@@ -991,71 +991,14 @@ func _threat_checks() -> void:
 	await _frames(int(reader.flash_time * 60.0) + 3)
 	_check("reading: a rail charge at it is seen at once, a shot flashes briefly", (charged & player.threat.CHARGE) != 0 \
 		and (shot & player.threat.SHOT) != 0 and (reader.read(r) & player.threat.SHOT) == 0, [charged, shot, reader.read(r)])
-	r.queue_free()
-	# Hunter: hops out of a held aim, once (cooldown), never mid-lunge.
-	var h = load("res://scripts/enemies/foes/hunter.gd").new()
-	h.position = Vector3(-8, 0.05, -6)
-	lvl.add_child(h)
-	await physics_frame
-	h.read_chance = 1.0
-	h.read_time = 0.1
-	h.aggro = true
-	h.state = h.S.CIRCLE
-	h._t = 99.0   # no turn to go in
-	var hopped := false
-	var was: Vector3 = h.global_position
-	for i in 60:
-		_aim_at(player, _combat().center(h))
-		await physics_frame
-		if h.sense.reacts > 0:
-			hopped = h.state == h.S.DODGE
-			break
-	await _frames(15)
-	var moved: float = h.global_position.distance_to(was)
-	h._t = 99.0
-	for i in 90:
-		if h.state == h.S.CIRCLE:
-			h._t = 99.0
-		_aim_at(player, _combat().center(h))
-		await physics_frame
-	_check("reading: a hunter hops out of a held aim, then cools down", hopped and moved > 1.0 and h.sense.reacts == 1 \
-		and h.sense.last_kind == player.threat.AIM, [hopped, moved, h.sense.reacts])
-	h.sense._cd = 0.0
-	h.state = h.S.LUNGE
-	h._on_attack_seen(player.threat.AIM, Vector3.FORWARD)
-	_check("reading: a hunter mid-lunge doesn't hop (that stays your window)", h.state == h.S.LUNGE and h.sense.reacts == 1, h.state)
-	h.state = h.S.CIRCLE
 	lab.set_value("Reading you", "enabled", false)
 	for i in 30:
-		_aim_at(player, _combat().center(h))
+		_aim_at(player, _combat().center(r))
 		await physics_frame
-	_check("reading: off = no enemy reads you", reader.read(h) == 0 and h.sense.reacts == 1, [reader.read(h), h.sense.reacts])
+	var off_bits: int = reader.read(r)
 	lab.set_value("Reading you", "enabled", null)
-	h.queue_free()
-	# Floater: swerves from a rail charge.
-	var w = load("res://scripts/enemies/foes/wisp.gd").new()
-	w.position = Vector3(-8, 6, -6)
-	w.orbit_radius = 0.0
-	w.flee_distance = 0.0
-	lvl.add_child(w)
-	await physics_frame
-	w.health.health = 100000.0
-	w.read_chance = 1.0
-	w.read_time = 0.05
-	w.aggro = true
-	gun.set_physics_process(false)
-	gun.charging = true
-	var swerved := false
-	for i in 30:
-		_aim_at(player, _combat().center(w))
-		await physics_frame
-		if w.sense.reacts > 0:
-			swerved = Vector2(w.velocity.x, w.velocity.z).length() > 5.0
-			break
-	gun.charging = false
-	gun.set_physics_process(true)
-	_check("reading: a floater swerves from a rail charge", swerved and w.sense.last_kind == player.threat.CHARGE, [swerved, w.sense.reacts])
-	w.queue_free()
+	_check("reading: off = no enemy reads you", off_bits == 0, off_bits)
+	r.queue_free()
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
 	lvl.queue_free()
@@ -1072,8 +1015,8 @@ func _sniper_checks(gun, hud_x) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var SNIPER: int = W.slot_of(&"sniper")
 	var pad := _test_box(Vector3(260, -0.5, 0), Vector3(20, 1, 80))
-	var near = load("res://scenes/enemies/target.tscn").instantiate()
-	var behind = load("res://scenes/enemies/target.tscn").instantiate()
+	var near = load("res://scenes/parts/target.tscn").instantiate()
+	var behind = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(near)
 	root.add_child(behind)
 	near.health.max_health = 100.0
@@ -1245,7 +1188,7 @@ func _sniper_drop_checks(gun, hud_x) -> void:
 		await _until_bolt_home(gun)
 	var walls_ok: bool = absf(lows[0]) < 0.05 and absf(lows[1] - s.drop_at(230.0 - 0.25)) < 0.08
 	# A target 200 m off: level aim goes under its head; the 200 m tick on its head hits it.
-	var far = load("res://scenes/enemies/target.tscn").instantiate()
+	var far = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(far)
 	far.health.max_health = 100000.0
 	far.health.health = 100000.0

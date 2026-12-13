@@ -1,7 +1,7 @@
 class_name RunStats
 extends RefCounted
-## What happened in one run, for the end-of-run summary. Counts from the player's,
-## gun's, melee's, hook's and boss's signals. Works with recording off (the
+## What happened in one run, for the recording's summary. Counts from the player's,
+## weapons', melee's and hook's signals. Works with recording off (the
 ## recorder keeps its own counts for the files).
 
 var shots := 0
@@ -10,15 +10,15 @@ var landed := 0          ## shots that hit something (a blast with any pellet on
 var _shot_landed := false
 var crits := 0           ## weak-spot hits (head, eye, core...)
 var guarded := 0         ## hits that bounced off armor / a guard
-var dmg_dealt := 0.0
+var dmg_dealt := 0.0     ## damage your weapons dealt (every hit that landed, any weapon)
 var hurt := {}           ## source -> [damage, times]
 var moves := {}          ## "dashes", "grapples", "hook punches"... -> count
 
 var _on := false
 
 
-## Hook up to this run's player and boss. Counting runs only while counting() is on.
-func bind(player: Player, boss: Node) -> void:
+## Hook up to this run's player. Counting runs only while counting() is on.
+func bind(player: Player) -> void:
 	if player == null:
 		return
 	player.hurt.connect(func(amount: float) -> void:
@@ -58,10 +58,9 @@ func bind(player: Player, boss: Node) -> void:
 		for it: Item in player.items.all():
 			if it.stat != "":
 				_move(it, "finished", it.stat)
-	if boss != null:
-		boss.get_node("HealthComponent").connect("damaged", func(amount: float, _at: Vector3, _crit: bool) -> void:
-			if _on:
-				dmg_dealt += amount)
+	player.arsenal.landed.connect(func(_d: WeaponDef, _a: StringName, r: HitResult) -> void:
+		if _on and r != null:
+			dmg_dealt += r.damage)
 
 
 func counting(on: bool) -> void:

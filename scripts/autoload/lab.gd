@@ -29,15 +29,10 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 const PLACED_GROUP := "Placed"
 
 @export_group("Game")
-@export var play_mode := 0:   ## what you play: a boss, VERTIGO or the practice arena (changing it restarts)
+@export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
-			_restart_scene.call_deferred()
-@export var boss_arenas := true:   ## each boss fights in its own arena (off: every boss in the classic box); changing it restarts
-	set(v):
-		boss_arenas = v
-		if scene_arenas >= 0 and int(v) != scene_arenas:
 			_restart_scene.call_deferred()
 
 @export_group("All doors")
@@ -68,7 +63,7 @@ const PLACED_GROUP := "Placed"
 			d.call("_refresh")
 
 @export_group("All enemies")
-@export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and the chargers and shield brutes); their attacks still fly straight
+@export var pathfinding := true:   ## enemies that walk (the Fight Kit's) and the leprechauns go around walls to reach their goal, on the level's walking map; off = straight at it. Attacks still fly straight
 	set(v):
 		pathfinding = v
 		NavPathScript.enabled = v
@@ -122,8 +117,6 @@ const PLACED_GROUP := "Placed"
 var is_open := false
 ## Mode the current scene was started in (set by the Run); -1 = not started yet.
 var scene_mode := -1
-## boss_arenas the current scene was started with (set by the Run); -1 = not started yet.
-var scene_arenas := -1
 
 var _use_files := true
 var _player: Player
@@ -181,7 +174,6 @@ var _ab_button: Button
 var _ab_stop: Button
 var _ab_tag: Label
 var _slow_tag: Label
-var _practice_boss := ""   ## the boss the practice pick was made for
 
 
 func _ready() -> void:
@@ -374,13 +366,6 @@ func _bind_scene() -> void:
 		if h != null:
 			healths.append(h)
 	_add_section("Target Health", healths)
-	for d in Foes.all():   # every enemy kind: its own section (live ones + the encounter stand-in)
-		_add_section(d.lab_section, _enemies(d.id + "s"), d.lab_tab)
-	for d in Foes.all():   # ...then the groups they come in (hunter packs)
-		if d.group_script != null and d.group_lab_section != "":
-			var g := d.make_group()
-			_add_section(d.group_lab_section, _enemies(str(g.get("kind")) + "s"), d.lab_tab)
-			g.free()
 	_add_section("Reading you", [p.threat])
 	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
 	_add_section("Hazards", get_tree().get_nodes_in_group(Hazard.GROUP))
@@ -390,13 +375,11 @@ func _bind_scene() -> void:
 	_add_section("Checkpoints", get_tree().get_nodes_in_group("checkpoints"))
 	_add_section("Music zones", get_tree().get_nodes_in_group("music_zones"))
 	_add_section("Sky zones", get_tree().get_nodes_in_group("sky_zones"))
-	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
 	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
 	_add_section("Talking", [Talk])
 	_add_section("Doors", get_tree().get_nodes_in_group("portals"))
 	_add_section("Leprechauns", get_tree().get_nodes_in_group("leprechaun_park"))
 	_add_section("Arcade", get_tree().get_nodes_in_group("arcade_cabinets"))
-	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
 	_kit_sections()
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
@@ -421,32 +404,9 @@ func _bind_scene() -> void:
 	_add_section("Debug", [viz])
 	_add_section("Lab", [self])
 
-	# Attack practice is a list of this boss's attacks: a pick for another boss means nothing here.
-	var boss := get_tree().get_first_node_in_group("boss") as BossBase
-	var boss_name := boss.boss_name if boss != null else ""
-	if _practice_boss != "" and boss_name != _practice_boss and (_overrides.get("Boss", {}) as Dictionary).has("practice_attack"):
-		_overrides["Boss"].erase("practice_attack")
-		if (_overrides["Boss"] as Dictionary).is_empty():
-			_overrides.erase("Boss")
-		_save_in = 0.3
-	if boss_name != "":
-		_practice_boss = boss_name
-
 	_apply_all()
 	_tabs_dirty = true
 	_ensure_tabs()   # only builds if the Lab is open (a load with it closed costs nothing)
-
-
-## An enemy kind's nodes in the scene, plus the stand-in an encounter director keeps for
-## it (enemies it sends later copy their numbers from that, so the section exists, and
-## tunes them, even before the first one arrives).
-func _enemies(group: String) -> Array:
-	var out: Array = get_tree().get_nodes_in_group(group)
-	for e: Node in get_tree().get_nodes_in_group("encounters"):
-		var t: Variant = (e.get("templates") as Dictionary).get(group)
-		if t != null:
-			out.push_front(t)
-	return out
 
 
 var _kit_names: Array[String] = []   ## the kit fight's sections now (bind_fight rebuilds them)
@@ -1028,13 +988,6 @@ const MOVED := {
 	"Player/hit_cancels_heal": "Heal flask/hit_cancels",
 	"Loadout/shotgun_enabled": "Shotgun/in_loadout",
 	"Loadout/rail_enabled": "Rail/in_loadout",
-	"Encounters/chargers": "Chargers/encounters_on",
-	"Encounters/shield_brutes": "Shield brutes/encounters_on",
-	"Encounters/snipers": "Snipers/encounters_on",
-	"Encounters/floaters": "Floaters/encounters_on",
-	"Encounters/mortars": "Mortars/encounters_on",
-	"Encounters/hunters": "Hunters/encounters_on",
-	"Encounters/turrets": "Turrets/encounters_on",
 	"Player/dash_speed": "Dash/dash_speed",
 	"Player/dash_time": "Dash/dash_time",
 	"Player/dash_exit_speed": "Dash/dash_exit_speed",
@@ -1332,19 +1285,14 @@ func _build_ui() -> void:
 
 
 ## Pick what to play from outside a fight (the main menu): no scene sections needed.
-## Saved like the PLAY dropdown. Always stored, BONK too: the next scene puts back the value
-## the Lab first saw where there's no override (a VERTIGO start, then BONK's door, bounced back).
+## Saved like the PLAY dropdown. Always stored, every mode: the next scene puts back the value
+## the Lab first saw where there's no override (a VERTIGO start, then a fight's door, bounced back).
 func choose_mode(mode: int) -> void:
 	play_mode = mode
 	var ov: Dictionary = _overrides.get("Lab", {})
 	ov["play_mode"] = mode
 	_overrides["Lab"] = ov
 	_save_in = 0.3
-
-
-## Saved choice wins over the live value, like effective_play_mode.
-func effective_boss_arenas() -> bool:
-	return bool((_overrides.get("Lab", {}) as Dictionary).get("boss_arenas", boss_arenas))
 
 
 ## Mode to play: the saved choice wins over the live value (it is applied on bind, after the Run starts).
@@ -1478,7 +1426,7 @@ const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemie
 const TAB_OF := {"Player": "Movement",
 	"Carrying": "Weapons", "Switching": "Weapons", "Loadout": "Weapons", "Ammo": "Weapons", "Gun motion": "Weapons", "Landing marker": "Weapons",
 	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health",
-	"Reading you": "Enemies", "Encounters": "Enemies", "Targets": "Enemies", "Target Health": "Enemies",
+	"Reading you": "Enemies", "Targets": "Enemies", "Target Health": "Enemies",
 	"Updrafts": "World", "Hazards": "World", "Liquids": "World", "Movers": "World", "Jump pads": "World", "Checkpoints": "World",
 	"Music zones": "World", "Sky zones": "World", "Doors": "World", "NPCs": "World", "Talking": "World", "Leprechauns": "World", "Arcade": "World",
 	"Lab": "Game", "Run": "Game",
@@ -1758,9 +1706,9 @@ func ab_stop() -> void:
 
 
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
-## A run with any of these won't set a best time.
+## (A fight's best time only counts with none of these: FightArena.)
 ## (every weapon's, ability's and item's own section is one too: they say so when added)
-const FIGHT_SECTIONS := ["Player", "Loadout", "Melee", "Grapple", "Boss"]
+const FIGHT_SECTIONS := ["Player", "Loadout", "Melee", "Grapple"]
 
 func tweaked() -> Array:
 	var out := (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
@@ -2084,8 +2032,14 @@ func _script_docs(s: Script) -> Dictionary:
 	var out := {}
 	var above: Array[String] = []   # ## lines just above a declaration
 	var re := RegEx.create_from_string(r"^\s*(?:@export\w*(?:\((?:[^()]|\([^()]*\))*\))?\s+)+var\s+(\w+)[^#]*(?:##\s*(.*))?$")
-	for line: String in s.source_code.split("\n"):
+	var held := ""   # an @export whose brackets are still open (its list goes on over more lines)
+	for raw: String in s.source_code.split("\n"):
+		var line := held + (" " + raw.strip_edges() if held != "" else raw)
 		var t := line.strip_edges()
+		if t.begins_with("@export") and t.count("(") > t.count(")"):
+			held = line
+			continue
+		held = ""
 		if t.begins_with("##"):
 			above.append(t.trim_prefix("##").strip_edges())
 			continue

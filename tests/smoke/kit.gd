@@ -166,7 +166,7 @@ func _kit_strike_checks(_player) -> void:
 # a weapon or ability announces where it happens (a BLAST) - no names anywhere.
 func _kit_threat_checks(player) -> void:
 	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
-	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	var tg = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.global_position = Vector3(30, 0, -30)
 	_put(player, Vector3(30, 9, -30))
@@ -305,10 +305,6 @@ func _kit_picker_checks() -> void:
 # (head hits crit), it dies and goes. Also the console brings one in, facing you.
 func _kit_fighter_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
-	var boss = get_first_node_in_group("boss")
-	var boss_was = boss.active if boss != null else false
-	if boss != null:
-		boss.active = false
 	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
 	var inv: bool = player.invulnerable
 	player.invulnerable = false
@@ -415,8 +411,6 @@ func _kit_fighter_checks(player) -> void:
 	player.health = player.max_health
 	player.invulnerable = inv
 	player.velocity = Vector3.ZERO
-	if boss != null:
-		boss.active = boss_was
 
 
 # Reflexes like a person: nothing before its read time, then once per sighting (if the chance
@@ -488,10 +482,6 @@ func _kit_reflex_habit_checks() -> void:
 func _kit_body_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
 	var CB = load("res://scripts/combat/combat.gd")
-	var boss = get_first_node_in_group("boss")
-	var boss_was = boss.active if boss != null else false
-	if boss != null:
-		boss.active = false
 	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -612,6 +602,22 @@ func _kit_body_checks(player) -> void:
 	side.chance = chance_was
 	_check("kit reflexes: aiming at it (the threat reader), it sidesteps after its read time",
 		reflexed == [&"sidestep"], [reflexed, reader.names_of(seen_bits)])
+	# Its weak body part is a weak spot the reader sees you aim at (WEAK); its middle isn't.
+	await _kit_until_idle(f)
+	f.cancel_move()
+	var ws: Array = f.get_weak_spot()
+	var weak_bits := [0, 0]
+	for k in 2:
+		var at: Vector3 = ws[0] if k == 0 and not ws.is_empty() else f.global_position + Vector3.UP * 0.6
+		var from: Vector3 = at + (at - f.global_position).slide(Vector3.UP).normalized() * 6.0 if k == 0 else f.global_position + Vector3(0, 0.05, 6.0)
+		_put(player, Vector3(from.x, maxf(from.y - 1.6, f.global_position.y + 0.05), from.z))
+		await _frames(2)
+		_aim_at(player, at)
+		for i in 60:
+			weak_bits[k] |= reader.read(f)
+			await physics_frame
+	_check("kit threats: aiming at a fighter's weak body part is WEAK to the reader (its middle isn't)",
+		not ws.is_empty() and weak_bits[0] & reader.WEAK and not (weak_bits[1] & reader.WEAK), [ws, reader.names_of(weak_bits[0]), reader.names_of(weak_bits[1])])
 	f.queue_free()
 	await _frames(2)
 	await _hitstop_over()
@@ -619,8 +625,6 @@ func _kit_body_checks(player) -> void:
 	player.health = player.max_health
 	player.invulnerable = inv
 	player.velocity = Vector3.ZERO
-	if boss != null:
-		boss.active = boss_was
 
 
 # Sounds as data, and how a fight feels: a recipe of layers is synthesized once; hit-stop
@@ -645,10 +649,6 @@ func _kit_feel_checks(player) -> void:
 	var file_played: bool = sfx._pool2d.any(func(p) -> bool: return p.playing and p.stream == file_def.file)
 	_check("kit sounds: a recipe of layers is synthesized (once) and plays; a file plays as it is",
 		built and file_played and not sfx._def_streams.has(file_def.get_instance_id()), [built, file_played])
-	var boss = get_first_node_in_group("boss")
-	var boss_was = boss.active if boss != null else false
-	if boss != null:
-		boss.active = false
 	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -731,8 +731,6 @@ func _kit_feel_checks(player) -> void:
 	floor_box.queue_free()
 	player.health = player.max_health
 	player.invulnerable = inv
-	if boss != null:
-		boss.active = boss_was
 
 
 # Wait until the fighter's move (and any follow-up) is over, hit-stops included (they run on
@@ -756,10 +754,6 @@ func _kit_arena_checks(player) -> void:
 	var CB = load("res://scripts/combat/combat.gd")
 	var MP = load("res://scripts/kit/move_picker.gd")
 	var AS = load("res://scripts/kit/arena_spot.gd")
-	var boss = get_first_node_in_group("boss")
-	var boss_was = boss.active if boss != null else false
-	if boss != null:
-		boss.active = false
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pos0: Vector3 = player.global_position
@@ -827,8 +821,6 @@ func _kit_arena_checks(player) -> void:
 	cmds._clear_arenas()
 	_put(player, pos0)
 	player.invulnerable = inv
-	if boss != null:
-		boss.active = boss_was
 
 
 # What a fight shows (the UI talk, 2026-12-11): the boss bar is the arena's boss once it's
@@ -847,10 +839,6 @@ func _kit_ui_checks(player) -> void:
 		if n.get_script() == load("res://scripts/kit/fight_ui.gd"):
 			ui = n
 	var settings = root.get_node("Settings")
-	var boss = get_first_node_in_group("boss")
-	var boss_was = boss.active if boss != null else false
-	if boss != null:
-		boss.active = false
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pos0: Vector3 = player.global_position
@@ -1012,8 +1000,6 @@ func _kit_ui_checks(player) -> void:
 	_check("kit ui: out of the arena, dying respawns you again", player.respawn_on_death == true and resp_flag == false, [resp_flag, player.respawn_on_death])
 	_put(player, pos0)
 	player.invulnerable = inv
-	if boss != null:
-		boss.active = boss_was
 
 
 # Healing switches (step 7): the game as before by default (only parry heals on); rally: a
@@ -1107,10 +1093,6 @@ func _kit_heal_checks(player) -> void:
 func _kit_phase_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
 	var FA = load("res://scripts/kit/fight_arena.gd")
-	var boss = get_first_node_in_group("boss")
-	var boss_was = boss.active if boss != null else false
-	if boss != null:
-		boss.active = false
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
 	var pos0: Vector3 = player.global_position
@@ -1159,8 +1141,6 @@ func _kit_phase_checks(player) -> void:
 	await _frames(2)
 	_put(player, pos0)
 	player.invulnerable = inv
-	if boss != null:
-		boss.active = boss_was
 
 
 # The weapon test: every weapon fires for real (holding the trigger: its fire rate, reloads,
@@ -1373,7 +1353,7 @@ func _kit_mode_checks() -> void:
 	await _frames(3)
 	var lost: bool = a.lost and run.state == run.State.LOST and player.process_mode == Node.PROCESS_MODE_DISABLED
 	var ui = get_first_node_in_group("run_ui") if get_first_node_in_group("run_ui") != null else main.find_child("RunUI", true, false)
-	var old_mouse_kept: bool = ui == null or not ui._freed_mouse
+	var old_mouse_kept: bool = ui == null or not ("_freed_mouse" in ui)   # (the run's own overlay is only the 3-2-1 now: no end screen to free the mouse)
 	_check("kit mode: once the 3-2-1 is over it fights; dying is the arena's death screen (the run notes the loss, its own end screen stays out)",
 		fighting and lost and old_mouse_kept, [fighting, a.lost, run.state, old_mouse_kept])
 	# The Lab has the kit fight, built from its files: the fighter gets a tab named after it with
@@ -1457,7 +1437,7 @@ func _kit_mode_checks() -> void:
 	lab.set_value("Lab", "play_mode", 7)
 	await _frames(20)
 	var hub_run = get_first_node_in_group("run")
-	var door: Node = get_nodes_in_group("portals")[0] if not get_nodes_in_group("portals").is_empty() else null
+	var door: Node = _open_test_door("Sealed1", "dummy") if hub_run != null else null   # (VERTIGO has no fight doors now: a sealed frame opened for the test)
 	if hub_run == null or door == null:
 		_check("kit mode: a door trip from VERTIGO", false, [hub_run, door])
 	else:
@@ -1494,7 +1474,7 @@ func _kit_mode_checks() -> void:
 func _kit_fixes_1212(player) -> void:
 	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
 	var lab = root.get_node("Lab")
-	var tg = load("res://scenes/enemies/target.tscn").instantiate()
+	var tg = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(tg)
 	tg.global_position = Vector3(30, 0, -30)
 	_put(player, Vector3(30, 1, -10))

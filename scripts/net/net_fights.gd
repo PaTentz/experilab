@@ -2,12 +2,13 @@ class_name NetFights
 extends Node
 ## Online boss fights (Net.fights). Whoever opens a boss door goes in at once and their game
 ## runs that fight (the leader). Their party in the same hub gets asked (only the party: NetParty), with a timer:
-## "NAME is going in to fight BONK. Join?" Y yes / N no (no answer = no). The ones who say
+## "NAME is going in to fight BOSS. Join?" Y yes / N no (no answer = no). The ones who say
 ## yes are pulled in through the same door; the others stay. The leader's 3-2-1 waits until
 ## everyone has answered or the time is up; nobody joins after that.
 ## The host keeps the list of fights (who leads, who's in) and passes the messages on.
 ## Each fight is a place of its own (Net.place): two fights of the same boss don't mix.
-## Every boss can be fought together (BossBase + NetLook: one shared system, no per-boss code).
+## (The old bosses were fought together through BossBase + NetLook: legacy/, 2026-12-13. The
+## Fight Kit has no online copy yet: its fighters aren't sent to friends.)
 
 const PLACE_BASE := 1000           ## a fight's place number is this + its own number
 const INVITE_TIME := 10.0          ## seconds to answer a door invite

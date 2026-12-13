@@ -34,7 +34,6 @@ var _t0 := 0
 var _sample_in := 0.0
 var _flush_in := 2.0
 var _player: Player
-var _boss: BossBase
 var _kit: Fighter   ## (a Fight Kit mode) its main fighter, recorded like a boss
 var _run: Run
 var _run_stats := {}
@@ -202,12 +201,7 @@ func _sample() -> void:
 	var gun: Gun = p.gun
 	if gun != null:
 		s["ammo"] = gun.ammo
-	if _boss != null and is_instance_valid(_boss) and _boss.is_inside_tree():
-		s["b"] = _v(_boss.global_position)
-		s["bst"] = String(_boss.state_name())
-		s["bhp"] = roundi(_boss.health.health)
-		s["dist"] = snappedf(_boss.global_position.distance_to(p.global_position), 0.1)
-	elif _kit_boss() != null:
+	if _kit_boss() != null:
 		s["b"] = _v(_kit.global_position)
 		s["bst"] = String(_kit.move.id) if _kit.move != null else String(_kit.situation)
 		s["bhp"] = roundi(_kit.health.health)
@@ -224,7 +218,6 @@ func _bind() -> void:
 	_player = Players.local()
 	if _player == null:
 		return
-	_boss = get_tree().get_first_node_in_group("boss") as BossBase
 	_run = get_tree().get_first_node_in_group("run") as Run
 	log_event("scene", {"name": String(get_tree().current_scene.name) if get_tree().current_scene else "",
 		"mode": Modes.key_of(Lab.scene_mode),
@@ -357,15 +350,6 @@ func _bind() -> void:
 			_count("dmg_" + wid, r.damage)
 			if r.killed:
 				_count("kills_" + wid))
-	if _boss != null:
-		_boss.attack_started.connect(func(a: StringName) -> void: _count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
-		_boss.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))
-		_boss.health.damaged.connect(func(amount: float, _at: Vector3, crit: bool) -> void:
-			_count("boss_dmg", amount)
-			if _boss.stunned:
-				_count("boss_dmg_while_stunned", amount)
-			if crit:
-				_count("boss_crit_hits"))
 	if _run != null:
 		_run.state_changed.connect(_on_run_state)
 		if _run.state == Run.State.WARMUP:   # countdown already started before we bound
@@ -395,17 +379,15 @@ func _on_run_state(s: int) -> void:
 		1:   # WARMUP
 			_run_stats = {}
 			log_event("run_start", {"tweaks": Lab._overrides,
-				"boss": _run.boss_label(), "best": _run.best})
+				"boss": _run.boss_label()})
 		2:
 			log_event("fight")
 		3, 4:
 			var boss_hp := -1.0
-			if _boss != null and is_instance_valid(_boss):
-				boss_hp = _boss.health.health
-			elif _kit_boss() != null:
+			if _kit_boss() != null:
 				boss_hp = _kit.health.health
 			log_event("run_end", {"result": "won" if s == 3 else "lost", "time": snappedf(_run.time, 0.01),
-				"boss_hp_left": maxi(roundi(boss_hp), 0), "new_best": _run.new_best, "stats": _rounded(_run_stats)})
+				"boss_hp_left": maxi(roundi(boss_hp), 0), "stats": _rounded(_run_stats)})
 			if _file != null:
 				_file.flush()
 

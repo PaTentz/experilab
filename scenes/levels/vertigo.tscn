@@ -3521,54 +3521,63 @@ district = "alley"
 
 [node name="Doors" type="Node3D" parent="." unique_id=2017042330]
 
-[node name="DoorBonk" type="Area3D" parent="Doors" unique_id=153902040 instance=ExtResource("20_dpcd7")]
+[node name="Sealed1" type="Area3D" parent="Doors" unique_id=153902040 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, 19, 0, 19)
 script = ExtResource("18_7on5x")
-mode_key = "bonk"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorSpindl" type="Area3D" parent="Doors" unique_id=1736632420 instance=ExtResource("20_dpcd7")]
+[node name="Sealed2" type="Area3D" parent="Doors" unique_id=1736632420 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 19, 0, -19)
 script = ExtResource("18_7on5x")
-mode_key = "spindl"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorMolto" type="Area3D" parent="Doors" unique_id=820956568 instance=ExtResource("20_dpcd7")]
+[node name="Sealed3" type="Area3D" parent="Doors" unique_id=820956568 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -19, 0, -19)
 script = ExtResource("18_7on5x")
-mode_key = "molto"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorGloop" type="Area3D" parent="Doors" unique_id=2125184301 instance=ExtResource("20_dpcd7")]
+[node name="Sealed4" type="Area3D" parent="Doors" unique_id=2125184301 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, -19, 0, 19)
 script = ExtResource("18_7on5x")
-mode_key = "gloop"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorPique" type="Area3D" parent="Doors" unique_id=558265399 instance=ExtResource("20_dpcd7")]
+[node name="Sealed5" type="Area3D" parent="Doors" unique_id=558265399 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 59.4, 30, 63)
 script = ExtResource("18_7on5x")
 exit_distance = 1.8
-mode_key = "pique"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorDromo" type="Area3D" parent="Doors" unique_id=1957853345 instance=ExtResource("20_dpcd7")]
+[node name="Sealed6" type="Area3D" parent="Doors" unique_id=1957853345 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -2.5)
 script = ExtResource("18_7on5x")
 exit_distance = 2.5
-mode_key = "dromo"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorMurmur" type="Area3D" parent="Doors" unique_id=2080175561 instance=ExtResource("20_dpcd7")]
+[node name="Sealed7" type="Area3D" parent="Doors" unique_id=2080175561 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 62, -5)
 script = ExtResource("18_7on5x")
 exit_distance = 2.5
-mode_key = "murmur"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorArgosy" type="Area3D" parent="Doors" unique_id=619521060 instance=ExtResource("20_dpcd7")]
+[node name="Sealed8" type="Area3D" parent="Doors" unique_id=619521060 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-0.3826834, 0, -0.92387956, 0, 1, 0, 0.92387956, 0, -0.3826834, 34.64548, 31, 14.350629)
 script = ExtResource("18_7on5x")
 exit_distance = 2.0
-mode_key = "argosy"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
-[node name="DoorShrike" type="Area3D" parent="Doors" unique_id=110282879 instance=ExtResource("20_dpcd7")]
+[node name="Sealed9" type="Area3D" parent="Doors" unique_id=110282879 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -6, 71.5)
 script = ExtResource("18_7on5x")
-mode_key = "shrike"
+color = Color(0.5, 0.5, 0.6, 1)
+sealed = true
 
 [node name="Reserved1" type="Area3D" parent="Doors" unique_id=2115987681 instance=ExtResource("20_dpcd7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -78.5)

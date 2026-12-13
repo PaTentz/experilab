@@ -2,10 +2,9 @@
 
 [ext_resource type="Environment" path="res://assets/environment/arena_env.tres" id="1_tbgi4"]
 [ext_resource type="PackedScene" path="res://scenes/levels/arena.tscn" id="2_tefeu"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/target.tscn" id="3_o6xl0"]
+[ext_resource type="PackedScene" path="res://scenes/parts/target.tscn" id="3_o6xl0"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_tipki"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_85g3d"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/turret.tscn" id="6_turret"]
 [ext_resource type="Script" path="res://scripts/game/run.gd" id="8_run"]
 [ext_resource type="Script" path="res://scripts/ui/run_ui.gd" id="9_runui"]
 [ext_resource type="Script" path="res://scripts/kit/fight_ui.gd" id="kit_fightui"]
@@ -68,14 +67,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 10)
 
 [node name="Target11" parent="Targets" unique_id=1804660396 instance=ExtResource("3_o6xl0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 10)
-
-[node name="Turrets" type="Node3D" parent="."]
-
-[node name="TurretWest" parent="Turrets" instance=ExtResource("6_turret")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 10)
-
-[node name="TurretEast" parent="Turrets" instance=ExtResource("6_turret")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 10)
 
 [node name="Run" type="Node" parent="."]
 script = ExtResource("8_run")

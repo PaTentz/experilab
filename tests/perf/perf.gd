@@ -8,7 +8,7 @@ extends RefCounted
 ## (only the newest 40 are kept). guard() refuses to start without it.
 
 
-## key=value arguments after "--" (e.g. -- --lab-defaults mode=8 enemies=60).
+## key=value arguments after "--" (e.g. -- --lab-defaults mode=7 frames=600).
 static func arg(name: String, fallback: Variant) -> Variant:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with(name + "="):
@@ -73,18 +73,3 @@ static func render_ms(tree: SceneTree) -> Vector2:
 	var vp := tree.root.get_viewport_rid()
 	return Vector2(RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp))
 
-
-## Keeps a boss at full health (it's part of the load; a dead boss ends the run).
-static func keep_boss_up(tree: SceneTree) -> void:
-	var b := tree.get_first_node_in_group("boss")
-	var hc: Node = b.get_node_or_null("HealthComponent") if b != null else null
-	if hc != null:
-		hc.set("health", hc.get("max_health"))
-
-
-static func boss_alive(tree: SceneTree) -> bool:
-	var b := tree.get_first_node_in_group("boss")
-	if b == null:
-		return true
-	var hc: Node = b.get_node_or_null("HealthComponent")
-	return hc == null or not bool(hc.get("is_dead"))
