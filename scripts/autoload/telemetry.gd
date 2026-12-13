@@ -7,7 +7,8 @@ extends Node
 ##            every weapon by its id in the run stats (used_, landed_, dmg_, kills_), each
 ##            weapon effect that changed a hit (effect_<its title>), enemy shots your shotgun
 ##            popped (shots_cleared), wind-ups cut (windup_cuts), conditions started on enemies
-##            (enemy_<id>),
+##            (enemy_<id>), switches by how (switch_key, switch_scroll, switch_radial), ammo
+##            running dry (ammo_dry_<weapon>), ammo pickups, loadout changes,
 ##            reload, deaths, run start/end, frame hitches, your marks
 ##   hitches  also say what happened in the 2 frames before ("before": shots, hits, swaps,
 ##            jumps…), how many nodes spawned, and which scenes appeared for the first
@@ -263,6 +264,13 @@ func _bind() -> void:
 		hook.missed.connect(func() -> void: _count("grapple_misses"); log_event("grapple_miss"))
 	_player.slammed.connect(func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
 	_player.hit_confirmed.connect(func(r: HitResult) -> void: _count("other_hits"); _count("other_dmg", r.damage))
+	if _player.loadout != null:   # how you switch (key / scroll / radial), what you carry
+		_player.loadout.switched.connect(func(how: String) -> void: _count("switch_" + how))
+		_player.loadout.changed.connect(func() -> void:
+			log_event("loadout", {"carry": _player.loadout.carry, "slots": _player.loadout.slot_ids().map(func(s: StringName) -> String: return String(s)), "items": _player.loadout.items}))
+	if _player.ammo != null:   # ammo on: running dry (by weapon), pickups
+		_player.ammo.ran_dry.connect(func(slot: int) -> void: _count("ammo_dry_" + String(Weapons.def(slot).id)))
+		_player.ammo.picked_up.connect(func(_share: float) -> void: _count("ammo_pickups"))
 	var gun: Gun = _player.gun
 	if gun != null:
 		gun.fired.connect(func() -> void:

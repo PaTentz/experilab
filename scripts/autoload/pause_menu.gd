@@ -20,6 +20,14 @@ var _players_button: Button
 var _rec_button: Button
 var _loadout_box: VBoxContainer
 var _slot_buttons: Array[Button] = []
+var _carry_buttons: Array[Button] = []   ## your loadout's slots (LOADOUT page)
+var _carry_part: VBoxContainer
+var _items_part: VBoxContainer
+var _wheel_part: VBoxContainer
+var _wheel_reset: Button
+var _throw_button: Button
+var _use_button: Button
+var _why: Label
 var _belts: Label
 var _pad_map: ControllerMap
 var _list: VBoxContainer       ## the settings rows (inside a scroll)
@@ -97,6 +105,9 @@ func set_open(open: bool) -> void:
 		_resume.grab_focus()
 		opened.emit()
 	else:
+		var lo := _local_loadout()   # (the rack's say ends with the menu)
+		if lo != null:
+			lo.at_rack = false
 		closed.emit()
 
 
@@ -227,7 +238,7 @@ func show_page(i: int) -> void:
 			_resume.grab_focus()
 		1:
 			_refresh_loadout()
-			_slot_buttons[0].grab_focus()
+			_loadout_focus().grab_focus()
 		2:
 			_refresh_settings()
 			var first: Control = _rows["stick_sensitivity" if Pad.using_pad else "mouse_sensitivity"][0]
@@ -286,9 +297,11 @@ func _tab_input(event: InputEvent) -> bool:
 
 # ---------------------------------------------------------------- loadout page
 
-## Arrange the weapon wheel (8 slots, laid out as it opens: up, then clockwise). Press a slot
-## to put the next weapon you carry there (it swaps with wherever that weapon was). Below:
-## what the D-pad cycles (throwables, consumables), in order.
+## Carrying a loadout (Lab "Carrying"): your slots, keys 1, 2, 3... (press one: the next weapon
+## you could carry goes in, then empty; a weapon already in another slot trades places), and
+## with items set in your loadout, your throwable and consumable. Carrying everything: the
+## controller's weapon wheel arrangement (8 slots, up then clockwise). Where you can change it
+## is the Lab's rule (outside fights, at a rack...); the page says when you can't.
 func _build_loadout(parent: Control) -> void:
 	_loadout_box = VBoxContainer.new()
 	_loadout_box.add_theme_constant_override("separation", 8)
@@ -296,10 +309,44 @@ func _build_loadout(parent: Control) -> void:
 	_loadout_box.visible = false
 	parent.add_child(_loadout_box)
 	_loadout_box.add_child(UiStyle.title("LOADOUT", 34))
-	_loadout_box.add_child(UiStyle.line("WEAPON WHEEL  ·  press a slot to change what's in it", 13, Color(UiStyle.GOLD, 0.85)))
+	_why = UiStyle.line("", 14, UiStyle.DANGER)
+	_why.custom_minimum_size = Vector2(560, 0)
+	_loadout_box.add_child(_why)
+	# Your slots.
+	_carry_part = VBoxContainer.new()
+	_carry_part.add_theme_constant_override("separation", 8)
+	_loadout_box.add_child(_carry_part)
+	_carry_part.add_child(UiStyle.line("WEAPONS  ·  press a slot to change what's in it", 13, Color(UiStyle.GOLD, 0.85)))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_carry_part.add_child(grid)
+	for i in Loadout.MAX_SLOTS:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(134, 40)
+		b.pressed.connect(func() -> void: _cycle_carry(i))
+		grid.add_child(b)
+		_carry_buttons.append(b)
+	_items_part = VBoxContainer.new()
+	_items_part.add_theme_constant_override("separation", 8)
+	_carry_part.add_child(_items_part)
+	_items_part.add_child(UiStyle.line("ITEMS  ·  press to change", 13, Color(UiStyle.GOLD, 0.85)))
+	var items_row := HBoxContainer.new()
+	items_row.add_theme_constant_override("separation", 8)
+	_items_part.add_child(items_row)
+	_throw_button = _button(items_row, "", func() -> void: _cycle_item(Item.THROW))
+	_throw_button.custom_minimum_size = Vector2(276, 40)
+	_use_button = _button(items_row, "", func() -> void: _cycle_item(Item.USE))
+	_use_button.custom_minimum_size = Vector2(276, 40)
+	# The controller's wheel (carrying everything).
+	_wheel_part = VBoxContainer.new()
+	_wheel_part.add_theme_constant_override("separation", 8)
+	_loadout_box.add_child(_wheel_part)
+	_wheel_part.add_child(UiStyle.line("WEAPON WHEEL  ·  press a slot to change what's in it", 13, Color(UiStyle.GOLD, 0.85)))
 	var ring := Control.new()
 	ring.custom_minimum_size = Vector2(560, 300)
-	_loadout_box.add_child(ring)
+	_wheel_part.add_child(ring)
 	for i in Pad.SLOTS:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(130, 36)
@@ -323,10 +370,43 @@ func _build_loadout(parent: Control) -> void:
 	_loadout_box.add_child(row)
 	var back := _button(row, "Back", func() -> void: show_page(0))
 	back.custom_minimum_size = Vector2(200, 36)
-	var reset := _button(row, "Default wheel", func() -> void:
+	_wheel_reset = _button(row, "Default wheel", func() -> void:
 		Settings.set_wheel([])
 		_refresh_loadout())
-	reset.custom_minimum_size = Vector2(200, 36)
+	_wheel_reset.custom_minimum_size = Vector2(200, 36)
+
+
+## The LOADOUT page straight away (a loadout rack, the death screen's L).
+func open_loadout(at_rack := false) -> void:
+	set_open(true)
+	var p := Players.local()
+	if p != null and p.loadout != null:
+		p.loadout.at_rack = at_rack
+	show_page(1)
+
+
+func _local_loadout() -> Loadout:
+	var p := Players.local()
+	return p.loadout if p != null else null
+
+
+func _cycle_carry(i: int) -> void:
+	var lo := _local_loadout()
+	if lo != null and lo.can_change():
+		lo.cycle_slot(i)
+	_refresh_loadout()
+
+
+func _cycle_item(kind: StringName) -> void:
+	var lo := _local_loadout()
+	if lo != null and lo.can_change():
+		lo.cycle_item(kind)
+	_refresh_loadout()
+
+
+## The first button of whichever part shows (a controller's focus).
+func _loadout_focus() -> Control:
+	return _carry_buttons[0] if _carry_part.visible else _slot_buttons[0]
 
 
 ## Put the next weapon you carry (after the one there now; then empty) into slot `i` of the
@@ -351,6 +431,37 @@ func _cycle_slot(i: int) -> void:
 
 func _refresh_loadout() -> void:
 	var player := Players.local()
+	var lo: Loadout = player.loadout if player != null else null
+	var carrying := lo != null and lo.carry == Loadout.Carry.LOADOUT
+	var set_items := lo != null and lo.items == Loadout.ItemsMode.SET
+	_carry_part.visible = carrying or set_items
+	_wheel_part.visible = not carrying
+	_wheel_reset.visible = not carrying
+	var why := lo.why_not() if lo != null else ""
+	_why.text = why
+	_why.visible = why != "" and _carry_part.visible
+	if lo != null and lo.at_rack and why == "":
+		_why.text = "at a loadout rack"
+		_why.add_theme_color_override("font_color", Color(UiStyle.GOLD, 0.9))
+		_why.visible = true
+	else:
+		_why.add_theme_color_override("font_color", UiStyle.DANGER)
+	var ids := lo.slot_ids() if lo != null else [] as Array[StringName]
+	for i in _carry_buttons.size():
+		var b := _carry_buttons[i]
+		b.visible = carrying and i < ids.size()
+		if b.visible:
+			var d := Weapons.def(Weapons.slot_of(ids[i]))
+			b.text = "%d   %s" % [i + 1, d.title if d != null else "-"]
+			b.disabled = why != ""
+	_items_part.visible = set_items
+	if set_items:
+		var t := player.items.get_item(lo.throwable) if lo.throwable != &"" else null
+		var u := player.items.get_item(lo.consumable) if lo.consumable != &"" else null
+		_throw_button.text = "throw (G):  %s" % (t.title if t != null else "none")
+		_use_button.text = "use (X):  %s" % (u.title if u != null else "none")
+		_throw_button.disabled = why != ""
+		_use_button.disabled = why != ""
 	for i in _slot_buttons.size():
 		var w: int = Pad.wheel_weapon(i) if player != null else -1
 		_slot_buttons[i].text = Weapons.title_of(w) if Weapons.def(w) != null else "—"
@@ -363,6 +474,7 @@ func _refresh_loadout() -> void:
 				thr = " → ".join(belts.belt(Item.THROW).map(func(it: Item) -> String: return it.title))
 			if not belts.belt(Item.USE).is_empty():
 				items = " → ".join(belts.belt(Item.USE).map(func(it: Item) -> String: return "%s ×%d" % [it.title, int(it.charges)]))
+	_belts.visible = not set_items
 	_belts.text = "THROWABLES  (%s cycles · %s throws):  %s\nCONSUMABLES  (%s cycles · hold %s to use):  %s" % [
 		"D-pad left / right" if Pad.using_pad else "T", Pad.button_for("throw") if Pad.using_pad else "G", thr,
 		"D-pad up / down" if Pad.using_pad else "Z", Pad.button_for("pad_use") if Pad.using_pad else "X", items]

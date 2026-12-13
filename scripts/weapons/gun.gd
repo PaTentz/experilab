@@ -78,6 +78,7 @@ var _move_add := 0.0
 var _still_t := 0.0   ## 0..1: how settled your hip aim is from standing still (stats.still_settle_time)
 var _air_add := 0.0
 var _bolt_t := -1.0              ## seconds since a bolt-action shot (-1: the bolt is home)
+var _dry_ms := -10000          ## (when the last dry click was)
 
 @onready var view: GunView = $Model   ## how it looks on screen (models, bob, sway, kick, flash)
 
@@ -129,34 +130,50 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- weapon swap
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey or event is InputEventMouseButton):   # (mouse moves: nothing to do, cheaply)
-		return
-	var owned := loadout()
-	if owned.size() < 2 or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
-	var k := event as InputEventKey
-	if k != null and k.pressed and not k.echo:
-		var slot := slot_for_key(k.physical_keycode)
-		if slot >= 0:
-			switch_to(slot)
-	var mb := event as InputEventMouseButton
-	if mb != null and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		var step := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		var at := maxi(owned.find(_swap_to if swapping else weapon), 0)
-		switch_to(owned[posmod(at + step, owned.size())])
+## (The keys, the mouse wheel and the ring that switch weapons are the player's Loadout.)
 
-
-## The number key for a slot: 1 = the first, 2 = the second... (-1: not a weapon key).
-static func slot_for_key(keycode: Key) -> int:
-	var n := int(keycode) - int(KEY_1)
+## The weapon on a number key: 1 = the first, 2 = the second... (-1: none there).
+func slot_for_key(keycode: Key) -> int:
+	var n := int(keycode) - int(KEY_1) + 1
+	if player != null and player.loadout != null:
+		return player.loadout.weapon_on_key(n)
 	var order := Weapons.ordered()
-	return order[n] if n >= 0 and n < mini(order.size(), 9) else -1
+	return order[n - 1] if n >= 1 and n <= mini(order.size(), 9) else -1
 
 
-## The slots you carry right now, in key order (Weapons.ORDER): each one's handler says (a gun's
-## own `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
+## The number key of a weapon you carry (0: none): the Loadout says.
+func key_of(slot: int) -> int:
+	return player.loadout.key_of(slot) if player != null and player.loadout != null else Weapons.key_of(slot)
+
+
+## The weapon in your hands, or the one coming up mid-switch.
+func coming() -> int:
+	return _swap_to if swapping else weapon
+
+
+## You carry nothing (a loadout with every slot empty): hands empty, only your punch.
+func bare() -> bool:
+	return loadout().is_empty()
+
+
+## What you carry right now, in key order. Carrying everything: every weapon that's on
+## (weapons_on). A loadout: what's in its slots (and on), in slot order.
 func loadout() -> Array[int]:
+	var on := weapons_on()
+	var lo: Loadout = player.loadout if player != null else null
+	if lo == null or lo.carry == Loadout.Carry.EVERYTHING:
+		return on
+	var out: Array[int] = []
+	for id in lo.slot_ids():
+		var s := Weapons.slot_of(id)
+		if s >= 0 and on.has(s) and not out.has(s):
+			out.append(s)
+	return out
+
+
+## Every weapon that's on, in key order (Weapons.ORDER): each one's handler says (a gun's
+## own `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
+func weapons_on() -> Array[int]:
 	var sw: Sword = player.sword if player != null else null
 	var only_sword: bool = sw != null and sw.enabled and sw.sword_only
 	var out: Array[int] = []
@@ -192,13 +209,18 @@ func readout(_d: WeaponDef, hud: Node) -> Dictionary:
 	var flash: float = float(hud.get("_perfect")) if hud != null else 0.0
 	var on_bar: bool = hud == null or int(hud.get("reload_style")) != 1
 	var low := ammo <= stats.magazine_size / 5
+	var spare: int = player.ammo.rounds(weapon) if player != null and player.ammo != null else -1   # (-1: reloads never run out)
 	var r := {
-		show = ammo < stats.magazine_size or reloading or flash > 0.0,
+		show = ammo < stats.magazine_size or reloading or flash > 0.0 or (spare >= 0 and spare < stats.magazine_size),
 		counts = true,
 		big = "%d" % ammo,
 		big_color = UiStyle.REWARD if perfect_buff > 0.0 else (UiStyle.DANGER if low else UiStyle.INFO),
-		sub = " / %d" % stats.magazine_size,
+		sub = " / %d" % (stats.magazine_size if spare < 0 else spare),   # (ammo on: what's left to reload with)
 	}
+	if spare == 0 and ammo <= 0 and not reloading:
+		r.label = "no ammo"
+		r.label_color = UiStyle.DANGER
+		return r
 	if reloading and on_bar:
 		r.bar = -1.0
 		if stats.active_reload_enabled and not reload_jammed:
@@ -343,7 +365,8 @@ func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
 	var progress := _hot_progress
 	_hot_progress = -1.0
 	if hot_swap and old_stats != null and old_stats.magazine_enabled and works(Weapons.def(old)) \
-			and _ammo_of[old] < old_stats.magazine_size and (_ammo_of[old] <= 0 or progress >= 0.0):
+			and _ammo_of[old] < old_stats.magazine_size and (_ammo_of[old] <= 0 or progress >= 0.0) \
+			and (player.ammo == null or player.ammo.rounds(old) != 0):
 		_bg_total[old] = maxf(old_stats.reload_time * hot_swap_time_mult, 0.05)
 		_bg_reload[old] = _bg_total[old] * (1.0 - maxf(progress, 0.0))
 	if _bg_reload[w] > 0.0:   # (mid-swap, so set the reload up directly: start_reload refuses while swapping)
@@ -368,7 +391,7 @@ func _tick_hot_reloads(delta: float) -> void:
 				_jammed_of[i] = false
 				var s := stats_of(i)
 				if s != null:
-					_ammo_of[i] = s.magazine_size
+					_ammo_of[i] = _filled(i, _ammo_of[i])
 					hot_reloaded.emit(i)
 
 
@@ -515,6 +538,9 @@ func press_reload() -> void:
 func start_reload() -> void:
 	if reloading or swapping or not stats.magazine_enabled or ammo >= stats.magazine_size:
 		return
+	if player != null and player.ammo != null and player.ammo.rounds(weapon) == 0:   # (no ammo left to reload with)
+		_dry()
+		return
 	reloading = true
 	reload_progress = 0.0
 	reload_tried = false
@@ -540,6 +566,33 @@ func _tick_reload(delta: float) -> void:
 			_finish_reload(false)
 
 
+## A reload of slot `w` holding `have`: full, or as full as the ammo left allows (Ammo).
+func _filled(w: int, have: int) -> int:
+	var need := maxi(stats_of(w).magazine_size - have, 0)
+	return have + (player.ammo.take(w, need) if player != null and player.ammo != null else need)
+
+
+## Out of ammo: a dry click (not more than every 0.4 s) and the recordings hear it.
+func _dry() -> void:
+	if Time.get_ticks_msec() - _dry_ms < 400:
+		return
+	_dry_ms = Time.get_ticks_msec()
+	Sfx.play("dry_click", global_position)
+	player.ammo.ran_dry.emit(weapon)
+
+
+## Every magazine full again (a respawn with ammo on).
+func refill_magazines() -> void:
+	for i in _ammo_of.size():
+		var s := stats_of(i)
+		if s != null and works(Weapons.def(i)):
+			_ammo_of[i] = s.magazine_size
+		_bg_reload[i] = 0.0
+	ammo = stats.magazine_size if stats != null else ammo
+	reloading = false
+	reload_progress = 0.0
+
+
 func _finish_reload(perfect: bool) -> void:
 	var d := def()   # (cut short, a perfect one: its closing sound still plays)
 	if d != null and reloading and _cue_i < d.reload_sounds.size():
@@ -547,7 +600,7 @@ func _finish_reload(perfect: bool) -> void:
 	_cue_i = 999
 	reloading = false
 	reload_progress = 0.0
-	ammo = stats.magazine_size
+	ammo = _filled(weapon, ammo)
 	if perfect:
 		perfect_buff = stats.perfect_buff_time
 		player.camera.punch_fov(3.0)

@@ -731,6 +731,12 @@ func _initialize() -> void:
 	if _want("jobs"):
 		await _jobs_checks(player)
 		_lap("jobs")
+	if _want("carrying"):
+		await _carrying_checks(player)
+		_lap("carrying")
+	if _want("ammo"):
+		await _ammo_checks(player)
+		_lap("ammo")
 	if _want("foes"):
 		await _foe_list_checks(player)
 		_lap("foes")

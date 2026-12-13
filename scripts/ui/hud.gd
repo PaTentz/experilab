@@ -319,6 +319,8 @@ func _draw() -> void:
 	var outline := Color(0.1, 0.05, 0.2, 0.8)
 	if Pad.wheel_open and player != null:
 		_draw_wheel(c, outline)
+	elif player != null and player.loadout != null and player.loadout.radial_open:
+		_draw_radial(c, outline)
 
 	# Speed lines
 	var edge := size.length() * 0.5
@@ -472,7 +474,7 @@ func _draw() -> void:
 	_draw_indicators()
 	if player != null:
 		_draw_panel(outline)
-		var centre_free: bool = not scoped and not Pad.wheel_open   # (the scope and the wheel own the centre)
+		var centre_free: bool = not scoped and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)   # (the scope and the wheels own the centre)
 		if crosshair_ring_on() and centre_free and not player.crawling:
 			_draw_crosshair_ring(c)
 		if centre_free and not player.crawling:
@@ -516,6 +518,49 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string_outline(font, c + Vector2(-hw * 0.5, radius + 56.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, outline)
 		draw_string(font, c + Vector2(-hw * 0.5, radius + 56.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.7))
+
+
+## The mouse's weapon ring (hold B, Loadout.radial): what you carry round the crosshair from the
+## top, clockwise, each with its key; the one the mouse points at lit, the one in your hands in
+## gold, an empty slot a faint dot. A line from the centre shows where the mouse is pointing.
+func _draw_radial(c: Vector2, outline: Color) -> void:
+	var lo := player.loadout
+	var font := get_theme_default_font()
+	var ring := lo.radial_weapons()
+	var n := ring.size()
+	if n == 0:
+		return
+	var radius := 104.0 if n <= 6 else 124.0
+	draw_circle(c, radius + 44.0, Color(0.05, 0.02, 0.12, 0.5))
+	draw_arc(c, radius + 44.0, 0.0, TAU, 64, Color(1, 1, 1, 0.12), 1.5)
+	var lit_dir := Vector2.ZERO
+	for i in n:
+		var dir := Vector2(sin(TAU * i / n), -cos(TAU * i / n))
+		var at := c + dir * radius
+		var w: int = ring[i]
+		var key := "%d" % (i + 1) if lo.carry == Loadout.Carry.LOADOUT else "%d" % player.gun.key_of(w)
+		if w < 0:
+			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
+			UiStyle.hud_text(self, at + Vector2(-4.0, -12.0), key, 12, Color(1, 1, 1, 0.25), font)
+			continue
+		var lit: bool = w == lo.radial_pick
+		var held: bool = w == player.gun.coming()
+		var label: String = Weapons.title_of(w)
+		var fs := 20 if lit else 16
+		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if lit:
+			lit_dir = dir
+			draw_circle(at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
+		var p := at + Vector2(-sw * 0.5, fs * 0.35)
+		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
+		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
+		var kw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		UiStyle.hud_text(self, at + Vector2(-kw * 0.5, -fs * 0.9), key, 12, Color(1, 1, 1, 0.45), font)
+	if lit_dir != Vector2.ZERO:
+		draw_line(c + lit_dir * 22.0, c + lit_dir * (radius - 40.0), Color(0.3, 0.95, 1.0, 0.5), 2.0)
+	var hint := "move the mouse to a weapon, let go of B"
+	var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	UiStyle.hud_text(self, c + Vector2(-hw * 0.5, radius + 70.0), hint, 13, Color(1, 1, 1, 0.6), font)
 
 
 ## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
@@ -921,7 +966,7 @@ func _draw_panel(outline: Color) -> void:
 	# while it asks (a magazine not full, the sword past standing still), else after a switch.
 	var held := player.held_handler()
 	var ro: Dictionary = held.readout(player.gun.def(), self) if held != null else {}
-	var wa := 1.0 if ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if ro.get("counts", false) else 0.0)
+	var wa := 0.0 if held == null else (1.0 if ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
 	var top := bottom - (86.0 if wa > 0.0 else 52.0)
 	UiStyle.hud_panel(self, Rect2(x0, top, PANEL_W, bottom - top))
 	_draw_conditions(font, x0, top - 6.0)
@@ -1042,24 +1087,29 @@ func _draw_weapon_part(font: Font, at: Vector2, a: float, ro: Dictionary) -> voi
 		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), String(ro.note), UiStyle.HUD_SMALL, Color(nc, nc.a * a), font)
 
 
-## "1 sword   2 assault rifle   3 shotgun   4 sniper" (the weapons you carry, by their keys:
-## Weapons.ORDER) over the panel when you switch, the one in your hands lit.
+## "1 sword   2 assault rifle   3 shotgun   4 sniper" (what you carry, by their keys) over the
+## panel when you switch, the one in your hands lit. A loadout shows every slot, an empty one as "2 -".
 func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 	var gun := player.gun
 	var owned: Array[int] = gun.loadout()
-	if owned.size() <= 1:
+	var lo := player.loadout
+	var row: Array[int] = owned
+	if lo != null and lo.carry == Loadout.Carry.LOADOUT:
+		row = lo.radial_weapons()   # (every slot, empty ones too)
+	if row.size() <= 1:
 		return
 	var labels: Array[String] = []
 	var total := 0.0
-	for i in owned:
-		labels.append("%d %s" % [Weapons.key_of(i), Weapons.title_of(i)])
+	for n in row.size():
+		var i := row[n]
+		labels.append("%d %s" % [n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else gun.key_of(i), Weapons.title_of(i) if i >= 0 else "-"])
 		total += UiStyle.hud_text_w(labels[-1], UiStyle.HUD_SMALL, font) + 10.0
 	var px := UiStyle.HUD_SMALL if total <= PANEL_W else UiStyle.HUD_SMALL - 2   # (stays over the panel, clear of the boss bar)
 	var x := at.x
-	for n in owned.size():
-		var i := owned[n]
+	for n in row.size():
+		var i := row[n]
 		var label := labels[n]
-		var held: bool = i == (gun._swap_to if gun.swapping else gun.weapon)
+		var held: bool = i >= 0 and i == gun.coming()
 		UiStyle.hud_text(self, Vector2(x, at.y), label, px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
 		x += UiStyle.hud_text_w(label, px, font) + 10.0
 

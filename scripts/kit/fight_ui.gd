@@ -407,7 +407,9 @@ func _draw_end(font: Font, a: FightArena) -> void:
 	if a.killed_by != "":
 		_text_c(font, Vector2(cx, bar.end.y + 52.0), "Killed by: %s" % a.killed_by, 15, white)
 	if a.can_retry():
-		var hint := "Cross / A  try again   ·   Square / X  leave" if Pad.using_pad else "space / click  try again   ·   e  leave"
+		var lo: Loadout = _player().loadout if _player() != null else null
+		var change := "   ·   l  change loadout" if lo != null and lo.change_on_retry else ""
+		var hint := "Cross / A  try again   ·   Square / X  leave" if Pad.using_pad else "space / click  try again   ·   e  leave" + change
 		_text_c(font, Vector2(cx, bar.end.y + 96.0), hint, 14, soft)
 
 

@@ -51,11 +51,14 @@ func get_item(id: StringName) -> Item:
 	return null
 
 
+## Items set in your loadout (Loadout.items): only the one you picked of this kind.
 ## What's on a belt right now (only items that are on and allowed by the rules).
 func belt(kind: StringName) -> Array[Item]:
 	var out: Array[Item] = []
+	var lo: Loadout = player.loadout if player != null else null
+	var only: StringName = lo.item_of(kind) if lo != null and lo.items == Loadout.ItemsMode.SET else &"-"
 	for it in _list:
-		if it.belt == kind and it.shown():
+		if it.belt == kind and it.shown() and (only == &"-" or it.id == only):
 			out.append(it)
 	return out
 

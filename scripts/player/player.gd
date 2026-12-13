@@ -98,6 +98,8 @@ var conditions: Conditions   ## burning, wet, frozen... on you now (built in _re
 var state: PlayerState   ## what you're doing right now, for weapons and effects to read (built in _ready; docs/your_state.md)
 var handlers: Array[WeaponHandler] = []   ## who works your weapons (the gun, the sword; a new family of weapons adds its own): handler_of()
 var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
+var loadout: Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring; built in _ready)
+var ammo: Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool; built in _ready)
 var launcher: TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
@@ -198,6 +200,17 @@ func _ready() -> void:
 	items.name = "Items"
 	items.player = self
 	add_child(items)
+	loadout = Loadout.new()
+	loadout.name = "Loadout"
+	loadout.player = self
+	add_child(loadout)
+	loadout.changed.connect(func() -> void:
+		gun._loadout_changed()
+		_sync_hands())
+	ammo = Ammo.new()
+	ammo.name = "Ammo"
+	ammo.player = self
+	add_child(ammo)
 	healing = Healing.new()
 	healing.name = "Healing"
 	healing.player = self
@@ -258,12 +271,15 @@ func look_scale() -> float:
 
 
 ## Your hands (guns, sword, punches, the hook, using things, items) work unless locked or crawling.
+## Carrying nothing (an empty loadout): no gun or blade in your hands, the rest works (the punch).
 func _sync_hands() -> void:
 	var off := controls_locked or crawling or stagger_left > 0.0
+	var bare: bool = gun != null and loadout != null and gun.bare()
 	for part: Node in [gun, melee, grapple, sword, interactor, items]:
 		if part != null:
-			part.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
-	if crawling:   # (hands on the ground: no gun or blade in view; each shows itself again when you're up)
+			var weapon_part: bool = part == gun or part == sword
+			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and weapon_part) else Node.PROCESS_MODE_INHERIT
+	if crawling or bare:   # (hands on the ground: no gun or blade in view; each shows itself again when you're up)
 		if gun != null and gun.view != null:
 			gun.view.visible = false
 		if sword != null and sword.get("_pivot") != null:
@@ -650,6 +666,8 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 
 ## Who works what's in your hands right now (null: nothing in your hands has a handler).
 func held_handler() -> WeaponHandler:
+	if gun != null and loadout != null and loadout.carry == Loadout.Carry.LOADOUT and gun.bare():   # (carrying nothing)
+		return null
 	return handler_of(gun.def()) if gun != null else null
 
 
@@ -709,6 +727,9 @@ func respawn(where: Variant = null) -> void:
 		grapple.release()
 	if sword != null:   # (a guard broken before you died is whole again)
 		sword.reset_guard()
+	if ammo != null and ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: back with every magazine and the reserve full)
+		ammo.refill_all()
+		gun.refill_magazines()
 	if items != null:
 		items.refill_all()
 	global_transform = where if where is Transform3D else _spawn

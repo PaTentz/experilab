@@ -25,6 +25,7 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/boss_door.tscn" id="20_dpcd7"]
 [ext_resource type="PackedScene" path="res://scenes/parts/consultant.tscn" id="22_q85ox"]
 [ext_resource type="PackedScene" path="res://scenes/levels/park.tscn" id="23_park"]
+[ext_resource type="PackedScene" path="res://scenes/parts/loadout_rack.tscn" id="24_rack"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ejs31"]
 albedo_color = Color(0.13, 0.05, 0.2, 1)
@@ -3794,3 +3795,6 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 
 script = ExtResource("19_3lqoh")
 
 [node name="Park" parent="." unique_id=1902215577 instance=ExtResource("23_park")]
+
+[node name="LoadoutRack" parent="." instance=ExtResource("24_rack")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.5, 0, 79)

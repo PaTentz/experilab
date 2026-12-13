@@ -317,9 +317,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if lost and (event.is_action_pressed("jump") or event.is_action_pressed("fire") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
 		retry()
+	elif lost and loadout_key(event):   # (change your loadout, then try again: Loadout.change_on_retry)
+		get_viewport().set_input_as_handled()
+		Pause.open_loadout()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("pad_use"):
 		get_viewport().set_input_as_handled()
 		leave()
+
+
+## The death screen's "change your loadout" key (L), while the Lab allows it (Loadout.change_on_retry).
+func loadout_key(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo or k.physical_keycode != KEY_L:
+		return false
+	var lo: Loadout = _player.get("loadout") if _player != null else null
+	return lo != null and lo.change_on_retry
 
 
 ## Again: the arena as it was at the start (fresh fighters, pieces, events), you at its

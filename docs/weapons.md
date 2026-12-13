@@ -143,3 +143,41 @@ Effects can ask about the target: `target` (a weak spot, an opening) and `target
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.
 **Cue:** every condition building up on an enemy shows a small ring right of its health bar.
 Recordings count `shots_cleared`, `windup_cuts`, `enemy_<condition id>` and `effect_<title>`.
+
+## Carrying: what you carry, switching, ammo (phase 6)
+
+The game flow isn't decided yet, so every choice here is a Lab switch: play and the
+recordings show what works. Keyboard and mouse only for now (the controller is unchanged).
+
+**Lab "Carrying"** (Weapon tab, `scripts/weapons/loadout.gd`, `player.loadout`):
+
+| Knob | Options |
+|---|---|
+| `carry` | **everything** (every weapon that's on, fixed keys 1 sword, 2 rifle...; as before) / **a loadout** (keys 1, 2, 3... are its slots) |
+| `slot_count` | 1-8 slots (default 4). A slot can be empty; all empty = only your punch |
+| `number_keys`, `scroll_cycles` | the number keys / the mouse wheel switch |
+| `radial` | hold **B** (or the mouse's back side button): your weapons in a ring, move the mouse to one, let go. `radial_pick_px`, `radial_time_scale` |
+| `items` | **cycle in fights** (T, Z, as before) / **set in your loadout** (one throwable, one consumable) |
+| `change_where` | anywhere / outside fights (no fight on, no enemy after you) / only at a **loadout rack** |
+| `change_on_retry` | a fight's death screen: **L** opens the LOADOUT page before you try again |
+
+You set the slots and items on the pause menu's **LOADOUT** page (carrying everything, it
+shows the controller wheel's arrangement as before). They're kept between sessions
+(`Settings.keep`). A **loadout rack** (`scenes/parts/loadout_rack.tscn`, one in VERTIGO by the
+spawn) opens the page with E. No "last weapon" button (the user's call).
+
+**Lab "Ammo"** (`scripts/weapons/ammo.gd`, `player.ammo`), counted in magazines, so any
+weapon with a magazine can use it:
+
+| Knob | Options |
+|---|---|
+| `mode` | **magazines only** (as before) / **own reserve per weapon** (`reserve_mags`) / **one shared pool** (`pool_mags`; a sniper magazine costs the same share as a rifle one) |
+| `kills_drop`, `drop_share`, `drop_life` | kit enemies you kill drop an **ammo pickup** (`scenes/items/ammo_pickup.tscn`, also placeable, comes back after `respawn`); it tops up the emptiest gun first |
+| `trickle` | a slow refill per second |
+
+Out of ammo: a reload doesn't start, a dry click, the HUD says "no ammo"; the HUD's small
+number is what's left to reload with ("7 / 120"). Background reloads (hot swap) draw from it
+too. A respawn (and so a retry) fills everything.
+
+**Recordings:** `switch_key`, `switch_scroll`, `switch_radial`, `ammo_dry_<weapon>`,
+`ammo_pickups`, and a `loadout` event on every change.

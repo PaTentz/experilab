@@ -191,7 +191,7 @@ static func kit_boss(id: String, d: FighterDef) -> Dictionary:
 ## A weapon's codex text (its WeaponDef), its number key and the codex colours filled in; then
 ## its effects (WeaponDef.effects), each in its own plain words ("x2 damage - while in the air").
 static func weapon_text(d: WeaponDef, slot: int) -> String:
-	var t := d.codex.format({"key": str(Weapons.key_of(slot)), "do": DO, "tell": TELL, "bad": BAD, "end": END})
+	var t := d.codex.format({"key": str(_key_of(slot)), "do": DO, "tell": TELL, "bad": BAD, "end": END})
 	for e: WeaponEffect in d.effects:
 		if e != null:
 			t += "\n  " + DO + (e.title.capitalize() + ": " if e.title != "" else "") + e.describe() + END
@@ -212,14 +212,28 @@ static func _carried_id(id: StringName) -> bool:
 	return s >= 0 and carried(Weapons.def(s))
 
 
+## The number key a weapon is on for you now (your loadout's slots, if you carry one).
+static func _key_of(slot: int) -> int:
+	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player") if Engine.get_main_loop() is SceneTree else null
+	if p != null and p.get("gun") != null and p.get("loadout") != null:
+		return p.gun.key_of(slot)
+	return Weapons.key_of(slot)
+
+
 ## "1 / 2 / 3 / 4  sword / assault rifle / ...": the number keys of what you carry.
 static func _weapon_keys_row() -> String:
 	var keys: Array[String] = []
 	var names: Array[String] = []
+	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player") if Engine.get_main_loop() is SceneTree else null
+	var owned: Array = p.gun.loadout() if p != null and p.get("gun") != null and p.get("loadout") != null else []
+	var shown: Array[int] = []
 	for slot in Weapons.ordered():
-		if carried(Weapons.def(slot)):
-			keys.append(str(Weapons.key_of(slot)))
-			names.append(weapon_name(Weapons.def(slot)))
+		if (owned.has(slot) if p != null and p.get("loadout") != null and p.loadout.carry == 1 else carried(Weapons.def(slot))) and _key_of(slot) > 0:
+			shown.append(slot)
+	shown.sort_custom(func(a: int, b: int) -> bool: return _key_of(a) < _key_of(b))   # (by key: a loadout's slots aren't in the fixed order)
+	for slot in shown:
+		keys.append(str(_key_of(slot)))
+		names.append(weapon_name(Weapons.def(slot)))
 	return _row(" / ".join(keys), " / ".join(names) + " (or the mouse wheel)")
 
 

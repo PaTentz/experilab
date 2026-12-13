@@ -716,3 +716,302 @@ func Combat_center(f) -> Vector3:
 
 func Conditions_show(on: bool) -> void:
 	load("res://scripts/conditions/conditions.gd").show_meters = on
+
+
+# ---------------------------------------------------------------- carrying and switching (phase 6)
+
+func _key_event(k: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _carrying_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var lo = player.loadout
+	var gun = player.gun
+	var tel = root.get_node("Telemetry")
+	tel._bind()
+	var stat := func(k: String) -> float: return float(tel._run_stats.get(k, 0.0))
+	var sword: int = W.slot_of(&"sword")
+	var rifle: int = W.slot_of(&"rifle")
+	var shotgun: int = W.slot_of(&"shotgun")
+	var sniper: int = W.slot_of(&"sniper")
+	var keep_slots: Array = lo.slot_ids()
+	_put(player, Vector3(-900, 800, -600))
+	var floor_box := _test_box(Vector3(-900, 799.5, -600), Vector3(60, 1, 60))
+	await _hold_weapon(player, rifle)
+
+	# 1. A loadout: only what's in its slots, keys 1, 2, 3... are the slots (an empty one does
+	# nothing), holding something you no longer carry puts the first one up, and a weapon put in
+	# another slot trades places with what's there.
+	lo.carry = 1
+	lo.slot_count = 4
+	for i in 4:
+		lo.set_slot(i, [&"shotgun", &"", &"sniper", &"sword"][i])
+	await _frames(20)
+	var carried_ok: bool = gun.loadout() == [shotgun, sniper, sword] and lo.weapon_on_key(1) == shotgun and lo.weapon_on_key(2) == -1 \
+		and lo.weapon_on_key(3) == sniper and lo.weapon_on_key(4) == sword and lo.weapon_on_key(5) == -1 and gun.coming() == shotgun
+	var keys_ok: bool = gun.key_of(sniper) == 3 and gun.key_of(rifle) == 0 \
+		and load("res://scripts/ui/codex_data.gd").weapon_text(W.def(sniper), sniper).contains("3)") and load("res://scripts/ui/codex_data.gd")._weapon_keys_row().contains("1 / 3 / 4")
+	await _hitstop_over()
+	var sw0: float = stat.call("switch_key")
+	_key_event(KEY_3, true)
+	await _frames(2)
+	_key_event(KEY_3, false)
+	for i in 60:
+		if gun.weapon == sniper and not gun.swapping:
+			break
+		await physics_frame
+	var key_switch: bool = gun.weapon == sniper and stat.call("switch_key") - sw0 == 1.0
+	_key_event(KEY_2, true)   # (an empty slot)
+	await _frames(2)
+	_key_event(KEY_2, false)
+	await _frames(20)
+	var empty_key: bool = gun.weapon == sniper and not gun.swapping
+	lo.set_slot(0, &"sniper")   # (sniper was in slot 3: shotgun goes there)
+	var traded: bool = lo.slot_ids() == [&"sniper", &"", &"shotgun", &"sword"]
+	_check("loadout: only what's in its slots; keys 1, 2, 3 are the slots (an empty one does nothing; the codex says them); what you no longer carry is put away; a weapon put in another slot trades places",
+		carried_ok and keys_ok and key_switch and empty_key and traded, [carried_ok, keys_ok, key_switch, empty_key, traded, gun.loadout()])
+
+	# 2. The mouse wheel steps through what you carry (Lab switch); the number keys too.
+	var wheel := func(down: bool) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
+		e.pressed = true
+		Input.parse_input_event(e)
+	var sc0: float = stat.call("switch_scroll")
+	wheel.call(true)   # sniper -> shotgun (slot order: sniper, shotgun, sword)
+	await _frames(25)
+	var scrolled: bool = gun.coming() == shotgun and stat.call("switch_scroll") - sc0 == 1.0
+	lo.scroll_cycles = false
+	wheel.call(true)
+	await _frames(25)
+	var scroll_off: bool = gun.coming() == shotgun
+	lo.scroll_cycles = true
+	lo.number_keys = false
+	_key_event(KEY_1, true)
+	await _frames(2)
+	_key_event(KEY_1, false)
+	await _frames(25)
+	var keys_off: bool = gun.coming() == shotgun
+	lo.number_keys = true
+	_check("switching: the mouse wheel steps through what you carry, in slot order; the wheel and the number keys each have a Lab switch",
+		scrolled and scroll_off and keys_off, [scrolled, scroll_off, keys_off])
+
+	# 3. The ring (hold B): the mouse picks, letting go switches; let
+	# go without moving and nothing changes. Hands locked: it closes without switching.
+	for i in 4:
+		lo.set_slot(i, [&"sword", &"rifle", &"shotgun", &"sniper"][i])
+	await _hold_weapon(player, sword)
+	var rd0: float = stat.call("switch_radial")
+	_key_event(KEY_B, true)
+	await _frames(2)
+	var opened: bool = lo.radial_open
+	var mm := InputEventMouseMotion.new()
+	mm.relative = Vector2(120, 0)   # (right: the second of four, the rifle)
+	Input.parse_input_event(mm)
+	await _frames(2)
+	var picked: int = lo.radial_pick
+	_key_event(KEY_B, false)
+	for i in 60:
+		if gun.weapon == rifle and not gun.swapping:
+			break
+		await physics_frame
+	var ring_switch: bool = gun.weapon == rifle and not lo.radial_open and stat.call("switch_radial") - rd0 == 1.0
+	_key_event(KEY_B, true)
+	await _frames(2)
+	_key_event(KEY_B, false)
+	await _frames(20)
+	var no_move: bool = gun.coming() == rifle and not lo.radial_open
+	_key_event(KEY_B, true)
+	await _frames(2)
+	player.controls_locked = true
+	player._sync_hands()
+	await _frames(3)
+	var locked_closes: bool = not lo.radial_open and gun.coming() == rifle
+	player.controls_locked = false
+	player._sync_hands()
+	_key_event(KEY_B, false)
+	await _frames(3)
+	_check("ring (hold B): opens, the mouse picks, letting go switches; no move = no change; hands locked closes it",
+		opened and picked == rifle and ring_switch and no_move and locked_closes, [opened, picked, ring_switch, no_move, locked_closes])
+
+	# 4. Carrying nothing: no gun or blade (the gun stands down, nothing works it), the punch is
+	# still there; a weapon back in a slot and it's in your hands.
+	for i in 4:
+		lo.set_slot(i, &"")
+	await _frames(3)
+	var bare_ok: bool = gun.bare() and player.held_handler() == null and gun.process_mode == Node.PROCESS_MODE_DISABLED \
+		and not gun.view.visible and player.melee.process_mode != Node.PROCESS_MODE_DISABLED
+	lo.set_slot(0, &"shotgun")
+	await _frames(5)
+	var back_ok: bool = not gun.bare() and gun.coming() == shotgun and gun.process_mode != Node.PROCESS_MODE_DISABLED and player.held_handler() == gun
+	_check("carrying nothing: no gun or blade in your hands (the punch stays); put one in a slot and it's yours again",
+		bare_ok and back_ok, [bare_ok, back_ok])
+
+	# 5. Items set in your loadout: only the one you picked of each kind (none = none).
+	lo.items = 1
+	lo.set_item(&"throw", &"explosive")
+	var one: bool = player.items.belt(&"throw").size() == 1 and player.items.belt(&"throw")[0].id == &"explosive"
+	lo.set_item(&"throw", &"")
+	var none: bool = player.items.belt(&"throw").is_empty()
+	lo.cycle_item(&"throw")
+	var cycled: bool = lo.throwable == &"explosive"
+	lo.items = 0
+	var all_back: bool = player.items.belt(&"throw").size() >= 1
+	_check("items set in your loadout: only the one you picked of each kind, none = none; cycling the page goes round", one and none and cycled and all_back, [one, none, cycled, all_back])
+
+	# 6. Where you can change it: anywhere; outside fights (an enemy after you = no); only at a
+	# rack (its E opens the page and allows it until the menu closes); a fight's death screen
+	# always (and its L opens the page).
+	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	dm.brain_on = false
+	root.add_child(dm)
+	dm.global_position = player.global_position + Vector3(8, 0, 0)
+	await _frames(3)
+	lo.change_where = 0
+	var anywhere: bool = lo.can_change()
+	lo.change_where = 1
+	var calm: bool = lo.can_change()
+	dm.situation = &"chase"
+	var fighting_no: bool = not lo.can_change() and lo.why_not() != ""
+	dm.situation = &"idle"
+	lo.change_where = 2
+	var rack_no: bool = not lo.can_change()
+	var rack = load("res://scenes/parts/loadout_rack.tscn").instantiate()
+	root.add_child(rack)
+	rack.interact(player)
+	await process_frame
+	var pause = root.get_node("Pause")
+	var rack_yes: bool = pause.is_open and lo.at_rack and lo.can_change() and pause._carry_part.visible and pause._carry_buttons[0].visible and not pause._carry_buttons[0].disabled
+	pause.set_open(false)
+	var rack_ends: bool = not lo.at_rack and not lo.can_change()
+	var fa = load("res://scripts/kit/fight_arena.gd").new()
+	root.add_child(fa)
+	fa.lost = true
+	var l_key := InputEventKey.new()
+	l_key.physical_keycode = KEY_L
+	l_key.pressed = true
+	var death_ok: bool = lo.can_change() and fa.loadout_key(l_key)
+	lo.change_on_retry = false
+	var death_off: bool = not lo.can_change() and not fa.loadout_key(l_key)
+	lo.change_on_retry = true
+	fa.queue_free()
+	rack.queue_free()
+	dm.queue_free()
+	lo.change_where = 1
+	_check("changing it: anywhere / outside fights (an enemy after you: no) / only at a rack (E there opens the page, the menu closing ends it); a fight's death screen allows it, L there opens it (Lab switch)",
+		anywhere and calm and fighting_no and rack_no and rack_yes and rack_ends and death_ok and death_off, [anywhere, calm, fighting_no, rack_no, rack_yes, rack_ends, death_ok, death_off])
+
+	for i in 4:
+		lo.set_slot(i, keep_slots[i] if i < keep_slots.size() else &"")
+	lo.carry = 0
+	await _hold_weapon(player, rifle)
+	floor_box.queue_free()
+
+
+func _ammo_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var am = player.ammo
+	var gun = player.gun
+	var tel = root.get_node("Telemetry")
+	tel._bind()
+	var stat := func(k: String) -> float: return float(tel._run_stats.get(k, 0.0))
+	var rifle: int = W.slot_of(&"rifle")
+	var shotgun: int = W.slot_of(&"shotgun")
+	var mag_r: int = gun.stats_of(rifle).magazine_size
+	var mag_s: int = gun.stats_of(shotgun).magazine_size
+	_put(player, Vector3(-900, 800, -600))
+	var floor_box := _test_box(Vector3(-900, 799.5, -600), Vector3(60, 1, 60))
+	await _hold_weapon(player, rifle)
+	var wait_reload := func() -> void:
+		for i in 400:
+			if not gun.reloading:
+				break
+			await physics_frame
+
+	# 1. Magazines only (as before): reloads never run out, nothing extra on the HUD.
+	var plain: bool = am.mode == 0 and am.rounds(rifle) == -1 and gun.readout(gun.def(), null).sub == " / %d" % mag_r
+
+	# 2. Own reserve: a reload takes from that gun's spare magazines, the HUD shows what's left;
+	# with none left a reload doesn't start (a dry click, counted).
+	am.reserve_mags = 1.0
+	am.mode = 1
+	gun.ammo = 0
+	gun.start_reload()
+	await wait_reload.call()
+	var took: bool = gun.ammo == mag_r and am.rounds(rifle) == 0 and am.rounds(shotgun) == mag_s
+	gun.ammo = 3
+	var dry0: float = stat.call("ammo_dry_rifle")
+	gun._dry_ms = -10000
+	gun.start_reload()
+	var dry: bool = not gun.reloading and gun.ammo == 3 and stat.call("ammo_dry_rifle") - dry0 == 1.0
+	gun.ammo = 0
+	var ro: Dictionary = gun.readout(gun.def(), null)
+	var hud_ok: bool = ro.get("label", "") == "no ammo" and ro.get("sub", "") == " / 0"
+	_check("own reserve: a reload takes from that gun's spare magazines (the others keep theirs); none left: no reload, a dry click (counted), the HUD says no ammo",
+		plain and took and dry and hud_ok, [plain, took, dry, hud_ok, am.rounds(rifle), am.rounds(shotgun)])
+
+	# 3. A pickup tops up the emptiest gun first; kit enemies you kill drop one, you walk over
+	# it and it's yours; full ammo: it waits on the ground.
+	gun.ammo = mag_r
+	am._reserve[shotgun] = 0.5
+	var p0: float = stat.call("ammo_pickups")
+	am.give(0.5)   # (half a magazine: all to the rifle, the emptiest)
+	var lowest: bool = is_equal_approx(am._reserve[rifle], 0.5) and is_equal_approx(am._reserve[shotgun], 0.5) and stat.call("ammo_pickups") - p0 == 1.0
+	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	dm.def = dm.def.duplicate()
+	dm.def.max_health = 5.0
+	dm.brain_on = false
+	root.add_child(dm)
+	dm.global_position = player.global_position + Vector3(10, 0, 0)
+	await _frames(3)
+	_combat().strike(dm, &"hit", 50.0, dm.global_position + Vector3.UP)
+	await _frames(3)
+	var drops: Array = get_nodes_in_group("ammo_pickups")
+	var dropped: bool = drops.size() == 1
+	_put(player, drops[0].global_position if dropped else player.global_position)
+	for i in 60:
+		if get_nodes_in_group("ammo_pickups").is_empty():
+			break
+		await physics_frame
+	var collected: bool = dropped and get_nodes_in_group("ammo_pickups").is_empty() and am._reserve[rifle] > 0.5
+	am.refill_all()
+	var placed = load("res://scenes/items/ammo_pickup.tscn").instantiate()
+	root.add_child(placed)
+	placed.global_position = player.global_position + Vector3(0.3, 0.3, 0)
+	await _frames(10)
+	var waits_full: bool = is_instance_valid(placed) and placed.visible
+	placed.queue_free()
+	_check("pickups: one tops up the emptiest gun first; kit enemies you kill drop one, walk over it and it's yours; with full ammo it waits",
+		lowest and dropped and collected and waits_full, [lowest, dropped, collected, waits_full])
+
+	# 4. Shared pool: every gun reloads from one pool, so the rifle's reload leaves less for the
+	# shotgun. Background reloads (hot swap) take from it too. A respawn fills everything.
+	am.pool_mags = 1.0
+	am.mode = 2
+	gun.ammo = 0
+	gun.start_reload()
+	await wait_reload.call()
+	var pooled: bool = gun.ammo == mag_r and am.rounds(shotgun) == 0 and am.rounds(rifle) == 0
+	am.pool = 0.5
+	gun.ammo = 0
+	await _hold_weapon(player, shotgun)   # (the empty rifle reloads in the background)
+	for i in 300:
+		if gun._bg_reload[rifle] <= 0.0:
+			break
+		await physics_frame
+	var bg_ok: bool = gun._ammo_of[rifle] == int(mag_r * 0.5) and am.pool < 0.01
+	player.respawn(player.global_transform)
+	var refilled: bool = is_equal_approx(am.pool, 1.0) and gun._ammo_of[rifle] == mag_r
+	_check("shared pool: one pool for every gun (a rifle reload leaves less for the shotgun), background reloads draw from it too; a respawn fills it all",
+		pooled and bg_ok and refilled, [pooled, bg_ok, refilled, gun._ammo_of[rifle]])
+
+	am.mode = 0
+	am.reserve_mags = 4.0
+	am.pool_mags = 12.0
+	await _hold_weapon(player, rifle)
+	floor_box.queue_free()

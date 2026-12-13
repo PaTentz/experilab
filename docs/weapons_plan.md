@@ -421,7 +421,7 @@ the shop (coins), hidden spots in VERTIGO (world-tool weapons open more of them)
    before. Not yet: the alt-fire slot has no user ("Second use"), the shared swung-weapon handler
    (with the first new swung weapon).
 5. **The base four's jobs** (BUILT 2026-12-13, docs/weapons.md "Jobs"; revised against the code: see 11c). Not playtested; numbers are first guesses for tuning.
-6. **Carrying and switching:** loadout rack, mouse wheel; with the gamepad talk.
+6. **Carrying and switching:** BUILT 2026-12-13 as Lab switches (docs/weapons.md "Carrying"): carry everything / a loadout of N, keys / mouse wheel / hold-B ring, items cycled / set, ammo magazines / own reserve / shared pool + pickups, change anywhere / outside fights / at a rack / on the death screen. Keyboard and mouse only; the controller waits (user). No last-weapon button (user). Not playtested.
 7. **First new weapons**, each chosen to prove a delivery and a synergy:
    - **fire bow** (projectile, burning, leaves fire; replaces the G explosive, as you asked). G is
      then free (the heal flask has its own key): PICK what goes there (suggestion: a

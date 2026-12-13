@@ -326,6 +326,8 @@ func _bind_scene() -> void:
 				if not loadout:   # (after the first gun, whichever slot it's in)
 					_add_section("Loadout", [gun])
 					loadout = true
+		_add_section("Carrying", [p.loadout])   # (what you carry and how you switch: docs/weapons.md "Carrying")
+		_add_section("Ammo", [p.ammo])   # (beyond the magazine: own reserve, shared pool, pickups)
 		_add_section("Gun motion", [gun.view])
 	for d in Weapons.LIST:   # every other weapon: its handler's knobs (the sword: the Sword's), where its WeaponDef says
 		var h := p.handler_of(d)
@@ -1401,7 +1403,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Talking": "Game", "Fight UI": "HUD"}
+const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Carrying": "Weapon", "Ammo": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Talking": "Game", "Fight UI": "HUD"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

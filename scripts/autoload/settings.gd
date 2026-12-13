@@ -217,3 +217,30 @@ func wants_fullscreen() -> bool:
 	if Lab._engine_settings != null:
 		return bool(Lab._engine_settings.get("fullscreen"))   # (the Lab's knob, this setting on top)
 	return on_top("Engine", "fullscreen", bool((Lab._overrides.get("Engine", {}) as Dictionary).get("fullscreen", false)))
+
+
+## Things you keep that aren't knobs (your loadout's slots and items): saved under [kept],
+## apart from the settings above; Defaults doesn't touch them.
+var _kept := {}
+
+
+func get_kept(key: String, fallback: Variant) -> Variant:
+	if _kept.has(key):
+		return _kept[key]
+	var v: Variant = fallback
+	if _save_file:
+		var cfg := ConfigFile.new()
+		if cfg.load(PATH) == OK:
+			v = cfg.get_value("kept", key, fallback)
+	_kept[key] = v
+	return v
+
+
+func keep(key: String, value: Variant) -> void:
+	_kept[key] = value
+	if not _save_file:
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	cfg.set_value("kept", key, value)
+	cfg.save(PATH)
