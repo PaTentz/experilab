@@ -1076,3 +1076,25 @@ func _holder_checks(player) -> void:
 		await physics_frame
 	_check("holder: a switch drops the sword out of view too (the holder's swap pose), then the next weapon is in your hands",
 		low > 0.1 and ars.weapon == rifle and not ars.swapping, [low, ars.weapon])
+
+
+# Each gun's numbers are your own copy (weapons_plan 14f F): the Lab edits it, the gun in your
+# hands and its model read it, and the weapon's file stays as it is (friends, the codex read it).
+func _own_numbers_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ars = player.arsenal
+	var gun = player.gun
+	var lab = root.get_node("Lab")
+	var rifle: int = W.slot_of(&"rifle")
+	ars.set_weapon(rifle)
+	await _frames(1)
+	var file_dmg: float = W.def(rifle).stats.damage
+	var own = ars.stats_of(rifle)
+	lab.set_value(W.def(rifle).lab_section, "damage", file_dmg + 7.0)
+	var copied: bool = own != W.def(rifle).stats and gun.stats == own and gun.stats_of(rifle) == own
+	var edited: bool = is_equal_approx(own.damage, file_dmg + 7.0) and is_equal_approx(W.def(rifle).stats.damage, file_dmg)
+	var model_ok: bool = gun.view._shown != null and gun.view._shown.stats == own
+	lab.set_value(W.def(rifle).lab_section, "damage", null)
+	var back: bool = is_equal_approx(own.damage, file_dmg)
+	_check("holder: each gun's numbers are your own copy (the Lab edits it and the gun in your hands reads it; the file stays as it is)",
+		copied and edited and model_ok and back, [copied, edited, model_ok, back, file_dmg])

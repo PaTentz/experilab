@@ -765,7 +765,7 @@ built only when its first weapon needs it, and that weapon proves it.
 
 1. **HitPayload + hits that move** (A, H): **BUILT 2026-12-13** (docs/hits.md; posture and head bonus join the payload with the weapon actions in step 3, items and moves later). enemies' hits, projectiles and your weapons read
    one payload; fighters get the movement layer. Feel unchanged, full suite passes.
-2. **Holder, instances, events** (F, G): the holder BUILT 2026-12-13 (Arsenal + WeaponInstance; docs/weapons.md "The holder"); live copies per player and the shared events next. the Gun becomes only the guns' handler; everything
+2. **Holder, instances, events** (F, G): the holder BUILT 2026-12-13 (Arsenal + WeaponInstance; docs/weapons.md "The holder"); your own copy of each gun's numbers BUILT 2026-12-13; the shared events next. the Gun becomes only the guns' handler; everything
    listens to the shared events; friends' copy plays actions. Feel unchanged.
 3. **Actions, triggers, costs** (B, D): today's guns and the sword described as actions (the
    sword keeps its own code behind its actions for now). Feel unchanged.

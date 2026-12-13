@@ -739,6 +739,7 @@ func _initialize() -> void:
 		_lap("carrying")
 	if _want("holder"):
 		await _holder_checks(player)
+		await _own_numbers_checks(player)
 		_lap("holder")
 	if _want("ammo"):
 		await _ammo_checks(player)

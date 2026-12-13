@@ -89,6 +89,7 @@ func show_weapon(slot: int) -> void:
 			m.visible = false
 	_shown = _models[slot] if slot >= 0 and slot < _models.size() else null
 	if _shown != null:
+		_shown.stats = gun.stats_of(slot)   # (your own copy of its numbers: its timings follow the Lab)
 		_shown.visible = true
 		_shown.resume(gun.bolt_progress())   # (back mid-bolt: the bolt shows where it is)
 		muzzle.position = _shown.muzzle().position

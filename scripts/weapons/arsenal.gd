@@ -27,10 +27,15 @@ var _instances: Array[WeaponInstance] = []
 func _ready() -> void:
 	for i in Weapons.count():
 		var d := Weapons.def(i)
-		var inst := WeaponInstance.new(d, i, d.stats if d.kind == WeaponDef.Kind.GUN else null)
+		# Your own copy of its numbers (weapons_plan 14f F): the Lab edits it, later upgrades and mods
+		# will; the file stays as it is (a friend's copy, the codex and a new run read the file).
+		var own: WeaponStats = d.stats.duplicate() as WeaponStats if d.kind == WeaponDef.Kind.GUN and d.stats != null else null
+		var inst := WeaponInstance.new(d, i, own)
 		_instances.append(inst)
 		if inst.stats != null and not inst.stats.loadout_changed.is_connected(loadout_changed):
 			inst.stats.loadout_changed.connect(loadout_changed)
+	for h: WeaponHandler in _handlers():   # (your hands take up the first weapon: the Gun leaves its scene's numbers for your copy)
+		h.hands_changed(weapon, weapon)
 
 
 func _physics_process(delta: float) -> void:

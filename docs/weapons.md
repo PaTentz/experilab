@@ -71,8 +71,9 @@ weapon, from files), with the sword's feel as the target.
 `player.arsenal` (scripts/weapons/arsenal.gd) holds your weapons; it works none of them:
 
 - one `WeaponInstance` per weapon in the list (`instance(slot)`, `held()`): its file, its slot,
-  its numbers (`stats`, guns), and what stays with it when you put it away (its magazine,
-  cooldown, a background reload).
+  your own copy of its numbers (`stats`, guns: the Lab edits the copy, later upgrades and mods
+  will; the weapon's file stays as it is for friends, the codex and the next start), and what
+  stays with it when you put it away (its magazine, cooldown, a background reload).
 - which one is in your hands (`weapon`, `def()`, `coming()` mid-switch, `bare()`), what you
   carry (`loadout()`, from the Loadout's choices; `weapons_on()`), the number keys
   (`slot_for_key`, `key_of`).

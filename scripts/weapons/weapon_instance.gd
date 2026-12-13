@@ -6,7 +6,7 @@ extends RefCounted
 
 var def: WeaponDef         ## its file
 var slot := 0              ## its place in the Weapons list (its number online and in tests)
-var stats: WeaponStats     ## (guns) its numbers, as the Lab edits them; null for weapons without gun numbers
+var stats: WeaponStats     ## (guns) your own copy of its numbers (the Lab edits it; the file stays as it is); null for weapons without gun numbers
 
 # Its magazine, kept while it's put away (a gun's; weapons_plan 14f D moves these into the cost model).
 var ammo := 0              ## rounds in the magazine
