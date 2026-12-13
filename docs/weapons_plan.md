@@ -660,7 +660,7 @@ here before going on.
   pieces don't need that cleanup for these weapons.
 - The full test run is 83-88 s, past its 70 s "slow" mark: trim later.
 
-### 14e. Order (draft, to agree)
+### 14e. Order (first draft: REPLACED by 14f below)
 
 1. Foundation pass: 14a 1 + 2 (holder, shared events). Feel unchanged, full suite passes.
 2. Categories (14c), once picked; 14a 4 with them.
@@ -669,3 +669,111 @@ here before going on.
 5. Fire bow (launcher, 6), bomb launcher.
 6. Swing handler (7): hammer, whip.
 7. Chainsaw (8), boomerang (9). 13 decided before weapon 10.
+
+### 14f. Fourth check: the weapon system as a whole (reuse and future-proofing)
+
+User: "WE ARE TALKING ABOUT SYSTEM HERE WITH REUSABILITY AND FUTURE-PROOFING. so i ll et you
+check once more and revise, then fill any gaps with based suggestions". The checks above
+patched one gap at a time; this one looks at the whole. Facts checked in the code 2026-12-13.
+
+**What the code shows**
+
+- **Four places say what a hit does, each with a different part of it.** HitDef (enemy
+  swings: damage, tags, flags, knockback, builds), ShotDef's Hit group (the same, for
+  projectiles), WeaponDef + WeaponStats (tags, posture, builds, damage, head bonus; no
+  knockback), the explosive item (its own damage, blast, falloff, self push, in its script).
+  Knockback exists only on enemy hits, posture only on yours, the head bonus only on guns.
+- **The kit already has the pieces weapons need, but only enemies can use them.** Projectiles
+  (ShotDef: drop, bounce, blast, split, leave fire), swings as editor data (MoveDef + HitDef:
+  an animation turning hit shapes on and off). Your swings are the sword's own code.
+- **A weapon's numbers are the file itself.** The Gun uses each WeaponDef's stats resource
+  directly (gun.gd _ready), so a Lab edit changes the loaded file for everyone in the game;
+  there's no copy per player for upgrades or mods to change.
+- **Items are their own world.** The explosive is a script with its own throw and blast code;
+  a thrown bomb and a bomb-launcher shot would be two separate things.
+- **Good already:** the loadout saves weapon ids, not slot numbers; WeaponEffect files,
+  conditions and StateCheck are shared and data; Weapons.LIST is append-only.
+
+**The system, rethought (each a suggestion, mine)**
+
+A. **One hit description for everyone: `HitPayload`.** Damage, posture, head bonus, falloff,
+   tags, flags, condition build-up, push / pull / lift, and what happens on hit / on kill / at
+   the end (blast, split, leave something). Used by enemy swings, projectiles (yours and
+   theirs), weapons, items, your punches and slams. Push and pull then exist for everything at
+   once, and an effect or mod changes one kind of thing. (Old fields keep working while they
+   move over.)
+
+B. **A weapon is a list of actions.** `WeaponAction` = a trigger + a delivery + a payload + a
+   cost. Primary on left mouse, second use on right mouse, more later (a held reload, a
+   finisher). The hammer: combo / charged slam. The whip: lash / pull. Guns that aim keep "aim"
+   as their second action. Plan 2a's "alt-fire per weapon" falls out of this.
+
+C. **Deliveries are shared with enemies.** Projectile = ShotDef (already shared). Swing = the
+   kit's moves (animation + hit shapes), played for you by the same code that plays them for
+   enemies. Plus hitscan, continuous (cone / beam), area pulse, thrown-and-back, placed. Each is
+   built once, with its first weapon. Later an enemy can carry a weapon file, and you can
+   carry an enemy's move.
+
+D. **One cost model.** Each action's cost is one of: none, magazine + reserve, charge, heat
+   (overheats), fuel, cooldown, uses. The HUD readout, ammo pickups, the dry click and the Lab
+   read it the same way for every weapon (the chainsaw's fuel, a beam's heat, a mine's uses).
+
+E. **Items and your moves are actions too (later, but shaped now).** A thrown bomb = a throw
+   trigger + a projectile + a payload: the same parts as a bomb launcher. The heal flask = a
+   use trigger + an effect on you. Punch and slam deliver hits the same way. So weapon slots,
+   the item keys and moves can all hold actions: one path from a key to what happens. It also
+   fits the idea of abilities coming from bosses (user's idea, not decided).
+
+F. **The holder holds weapon instances, not slot numbers.** An instance = the weapon file + a
+   live copy of its parts (the Lab edits the copy; later upgrades and mods change it) + its
+   state (ammo, heat, cooldowns). Saves keep ids (as today). Online still sends the slot number
+   (LIST stays append-only).
+
+G. **One set of weapon events per holder:** action started / charging / released / landed a
+   hit / ended / blocked, with which action. Friends' copy of you, enemies reading you, your
+   state, recordings, the HUD and the death replay all listen to these, never to one weapon.
+   Friends' copy plays the action's own animation from the weapon's model scene, not one of
+   four fixed moves.
+
+H. **Hits that move, for every body:** a "being moved" speed that fades by itself, added on top
+   of the body's own movement (fighters overwrite their speed each step today), with a weight
+   per body (too heavy to pull: the whip pulls you instead).
+
+I. **What a weapon is, for the player and for enemies:** one main category (melee / ranged),
+   tags from one known list, and its reach in metres (14c).
+
+J. **The Lab, codex and HUD come from the parts.** Each part file shows its own Lab rows (like
+   the kit's per-fighter tabs); a new weapon is files, and its Lab section, codex text and HUD
+   readout appear with no code.
+
+K. **A weapon check (test):** every weapon file is complete: actions set, tags known, a model
+   in your hands and for friends, codex text, a cost the HUD can show, time-to-kill targets
+   (resources/kit/weapon_ttk.tres). A new weapon fails the tests until it's whole.
+
+L. **Its look is data:** a model scene with its animations (fire, reload, swing, charge) and how
+   it's held; friends see the same scene, smaller (friend_scale exists).
+
+**Not built, but these shapes leave room for:** upgrades and mods (they change an instance's
+copy), enemies carrying weapons, abilities as actions, more action slots, new deliveries and
+costs as files.
+
+**The biggest risk:** building too much before the game flow is known. So the SHAPES (A, B, D,
+F, G) are decided now, because they're hard to change later; each delivery, trigger and cost is
+built only when its first weapon needs it, and that weapon proves it.
+
+### 14g. Order (replaces 14e; to agree)
+
+1. **HitPayload + hits that move** (A, H): enemies' hits, projectiles and your weapons read
+   one payload; fighters get the movement layer. Feel unchanged, full suite passes.
+2. **Holder, instances, events** (F, G): the Gun becomes only the guns' handler; everything
+   listens to the shared events; friends' copy plays actions. Feel unchanged.
+3. **Actions, triggers, costs** (B, D): today's guns and the sword described as actions (the
+   sword keeps its own code behind its actions for now). Feel unchanged.
+4. **Identity, Lab / codex / HUD from parts, the weapon check** (I, J, K).
+5. **The weapon test range** (14b 14).
+6. **Fire bow, bomb launcher** (projectile delivery, drop crosshair, your own blasts: 14b 11,
+   12).
+7. **Hammer, whip** (swing delivery from the kit's moves, pull).
+8. **Chainsaw** (continuous, fuel or heat), **boomerang** (thrown-and-back). Number keys past 9
+   decided before the tenth weapon (14b 13).
+Items and moves as actions (E): when G is decided.
