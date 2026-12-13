@@ -243,7 +243,7 @@ last 0.6 s), as they saw the old explosive.
 your hands, a faint ring sits where the arc lands (it steps the flight ahead, `look_ahead`
 seconds). Drawing a bow, it walks out with the draw. Off with a gun whose shot doesn't drop.
 
-Numbers are first guesses (time to kill a 100-health target: bow ~12.7 s, bomb ~15.8 s, inside
+Numbers are first guesses (time to kill a 100-health target: bow ~12.7 s, bomb ~15.8 s at 24 m/s; the bomb now flies 30 m/s so it reaches ~45 m before hopping, inside
 the weapon check's ranges). Sounds reuse "throw", "shot" and "blast".
 
 ## The Lab's test launcher

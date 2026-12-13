@@ -409,7 +409,7 @@ func _loadout_focus() -> Control:
 	if _carry_part.visible and _carry_buttons[0].visible:
 		return _carry_buttons[0]
 	if _items_part.visible:
-		return _throw_button
+		return _throw_button if _throw_button.visible else _use_button
 	return _slot_buttons[0]
 
 
@@ -470,6 +470,9 @@ func _refresh_loadout() -> void:
 		_use_button.text = "use (X):  %s" % (u.title if u != null else "none")
 		_throw_button.disabled = why != ""
 		_use_button.disabled = why != ""
+		# (no throwable exists yet: G is free since the fire bow replaced the explosive; the button
+		# comes back with the first one)
+		_throw_button.visible = player.items.all().any(func(it: Item) -> bool: return it.belt == Item.THROW)
 	for i in _slot_buttons.size():
 		var w: int = Pad.wheel_weapon(i) if player != null else -1
 		_slot_buttons[i].text = Weapons.title_of(w) if Weapons.def(w) != null else "—"
