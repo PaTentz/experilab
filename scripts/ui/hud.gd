@@ -93,8 +93,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("hud")
 	if player != null:
-		player.gun.hit_confirmed.connect(_on_hit_confirmed)
-		player.hit_confirmed.connect(_on_hit_confirmed)
+		player.hit_confirmed.connect(_on_hit_confirmed)   # (every hit of yours: guns, the sword, punches, projectiles)
 		player.hurt.connect(_on_hurt)
 		if player.healing != null:   # the ring's health side shows on a real heal (not the slow regen or rally)
 			player.healing.healed.connect(func(_amount: float, why: String) -> void:

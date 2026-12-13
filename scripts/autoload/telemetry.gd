@@ -263,7 +263,10 @@ func _bind() -> void:
 		hook.fired.connect(func() -> void: _count("grapple_shots"))
 		hook.missed.connect(func() -> void: _count("grapple_misses"); log_event("grapple_miss"))
 	_player.slammed.connect(func(fall: float) -> void: _count("slams"); log_event("slam", {"fall": snappedf(fall, 0.1)}))
-	_player.hit_confirmed.connect(func(r: HitResult) -> void: _count("other_hits"); _count("other_dmg", r.damage))
+	_player.hit_confirmed.connect(func(r: HitResult) -> void:   # (hits not from a gun: those count in gun_hits)
+		if r.weapon == null or r.weapon.kind != WeaponDef.Kind.GUN:
+			_count("other_hits")
+			_count("other_dmg", r.damage))
 	if _player.loadout != null:   # how you switch (key / scroll / radial), what you carry
 		_player.loadout.switched.connect(func(how: String) -> void: _count("switch_" + how))
 		_player.loadout.changed.connect(func() -> void:
@@ -336,16 +339,12 @@ func _bind() -> void:
 	# Every weapon the same way, whatever works it (a gun, the sword, the Lab's test launcher, new
 	# families later): used_<id>, landed_<id>, dmg_<id>, kills_<id> (its WeaponDef id). A
 	# projectile's hit counts for the weapon that fired it, however much later it lands.
-	var workers: Array = _player.handlers.duplicate()
-	if _player.launcher != null:
-		workers.append(_player.launcher)
-	for h: WeaponHandler in workers:
-		if h == null:
-			continue
-		h.weapon_used.connect(func(d: WeaponDef) -> void:
+	# (The holder's weapon events: docs/weapons.md "Weapon events".)
+	if _player.arsenal != null:
+		_player.arsenal.used.connect(func(d: WeaponDef, _a: StringName) -> void:
 			if d != null:
 				_count("used_" + String(d.id)))
-		h.weapon_landed.connect(func(d: WeaponDef, r: HitResult) -> void:
+		_player.arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:
 			if d == null or r == null:
 				return
 			var wid := String(d.id)

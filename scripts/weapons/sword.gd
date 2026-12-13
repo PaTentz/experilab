@@ -273,8 +273,6 @@ func _ready() -> void:
 	if player != null:
 		player.slammed.connect(_on_slammed)
 		_motion.attach(player)
-	swung.connect(func(_s: int, _p: float) -> void: weapon_used.emit(_blade_def()))   # (recordings, enemies reading you: what any weapon tells)
-	slashed.connect(func(r: HitResult) -> void: weapon_landed.emit(_blade_def(), r))
 
 
 # ---------------------------------------------------------------- state
@@ -605,6 +603,7 @@ func slash() -> void:
 	if move != "":
 		special.emit(move)
 	swung.emit(step, _power)
+	tell_used(_blade_def(), StringName(move) if move != "" else &"slash")   # (a movement attack: its own action)
 
 
 ## Dive blade-first: the slam, with the blade leading; the hit lands with it (_on_slammed).
@@ -624,6 +623,7 @@ func _start_plunge() -> void:
 		Vector3(1.6, 0.0, 0.0), true, false)
 	special.emit("plunge")
 	swung.emit(step, _power)
+	tell_used(_blade_def(), &"plunge")
 
 
 ## The slam landed: if you were plunging, the blade hits everything round where you came down.
@@ -653,6 +653,7 @@ func _on_slammed(fall: float) -> void:
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)
 		slashed.emit(result)
+		tell_landed(_blade_def(), StringName(move) if move != "" else &"slash", result)
 		_log_hit(result)
 		_hit_fx(hit_at, true)
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
@@ -809,6 +810,7 @@ func _sweep(final := false) -> int:
 		if result.damage > 0.0:
 			player.hit_confirmed.emit(result)
 		slashed.emit(result)
+		tell_landed(_blade_def(), StringName(move) if move != "" else &"slash", result)
 		_log_hit(result)
 		if passing:   # a quick bite per body as you go through; the big hit lands on the release
 			Fx.hitstop(0.025)
@@ -837,6 +839,7 @@ func _sweep(final := false) -> int:
 		if n > 0:
 			Fx.hitstop(hitstop)
 			deflected.emit(n, false)
+			tell_blocked(_blade_def(), &"slash", false)
 	return pending
 
 
@@ -985,6 +988,7 @@ func _guard_shots() -> void:
 			_guard_knock(_last_stop, (proj_from - eye) if proj_from != Vector3.INF else Vector3.ZERO)
 			block_landed.emit("heavy" if _last_stop >= guard_heavy * guard_block else "shot", meter_left())
 		deflected.emit(n, perfect and sent > 0)
+		tell_blocked(_blade_def(), &"guard", perfect and sent > 0)
 	_last_stop = 0.0
 
 
@@ -1001,17 +1005,20 @@ func guard_hit(hit: HitInfo) -> float:
 	if guard_perfect() and hit.can_parry():
 		_perfect_guard()
 		blocked.emit(true)
+		tell_blocked(_blade_def(), &"guard", true)
 		return 0.0
 	var stop := amount * clampf(guard_block, 0.0, 1.0)
 	if stop >= meter:   # it breaks: the guard stops what it had left, the rest gets through
 		var left := amount - meter
 		blocked.emit(false)
+		tell_blocked(_blade_def(), &"guard", false)
 		_break_guard()
 		return left
 	meter -= stop
 	player.camera.add_trauma(0.2 if amount < guard_heavy else 0.35)
 	_guard_knock(stop, -from_dir)
 	blocked.emit(false)
+	tell_blocked(_blade_def(), &"guard", false)
 	block_landed.emit(_block_kind(hit), meter_left())
 	return amount - stop
 
@@ -1672,3 +1679,8 @@ func _blade_def() -> WeaponDef:
 		if works(d):
 			return d
 	return null
+
+
+## How far a slash reaches (enemies reading you see a swing coming from this far).
+func reach_of(_d: WeaponDef) -> float:
+	return reach

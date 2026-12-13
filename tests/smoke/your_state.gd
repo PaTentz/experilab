@@ -100,7 +100,7 @@ func _state_checks(player) -> void:
 	var kill = load("res://scripts/combat/hit_result.gd").new()
 	kill.damage = 30.0
 	kill.killed = true
-	gun.hit_confirmed.emit(kill)
+	player.hit_confirmed.emit(kill)
 	var hit_ok: bool = st.hits_since_switch == 1 and st.within(&"hit", 0.05) and st.within(&"killed", 0.05)
 	player.health = player.max_health * 0.25
 	await _frames(1)
@@ -154,7 +154,7 @@ func _state_checks(player) -> void:
 			break
 		await physics_frame
 	var swap_now: bool = swap.test(st)
-	gun.hit_confirmed.emit(kill)
+	player.hit_confirmed.emit(kill)
 	var swap_used: bool = not swap.test(st)
 	st.hits_since_switch = 0
 	await _frames(40)

@@ -106,18 +106,14 @@ func _ready() -> void:
 	p.respawned.connect(clear)
 	if p.gun != null:
 		weapon = p.arsenal.weapon
-		p.gun.hit_confirmed.connect(_on_hit)
-		p.gun.fired.connect(mark.bind(&"fired"))
+		p.arsenal.used.connect(_on_used)   # (the holder's weapon events: any weapon the same way)
+		p.arsenal.blocked.connect(func(_d: WeaponDef, _a: StringName, perfect: bool) -> void: _on_guarded(perfect))
 		p.gun.blast_jumped.connect(mark.bind(&"blast_jump"))
 		p.arsenal.swapped.connect(_on_switched)
 		p.gun.reloaded.connect(func(perfect: bool) -> void:
 			mark(&"reloaded")
 			if perfect:
 				mark(&"perfect_reload"))
-	if p.sword != null:
-		p.sword.swung.connect(func(_s: int, _pw: float) -> void: mark(&"swung"))
-		p.sword.blocked.connect(_on_guarded)
-		p.sword.deflected.connect(func(_n: int, perfect: bool) -> void: _on_guarded(perfect))
 	if p.melee != null:
 		p.melee.punched.connect(mark.bind(&"punched"))
 		p.melee.parried.connect(func(_n: int) -> void: mark(&"punch_parry"))
@@ -332,6 +328,11 @@ func _index(bit: int) -> int:
 	while (1 << i) != bit:
 		i += 1
 	return i if i < TITLES.size() else -1
+
+
+## One of your weapons was used: a close one marks "swung", anything else "fired".
+func _on_used(d: WeaponDef, _action: StringName) -> void:
+	mark(&"swung" if d != null and d.is_close() else &"fired")
 
 
 func _on_hit(r: HitResult) -> void:

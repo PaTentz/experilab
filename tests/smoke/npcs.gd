@@ -850,7 +850,7 @@ func _consultant_checks() -> void:
 	var looked: bool = c.mind.flinches == f0   # just looking at him (to talk) doesn't scare him
 	for i in 30:
 		if i % 10 == 0:
-			player.gun.fired.emit()   # a shot right past him
+			player.arsenal.used.emit(player.arsenal.def(), &"fire")   # a shot right past him (the holder's event enemies read)
 		await physics_frame
 		if c.mind.flinches > f0:
 			break

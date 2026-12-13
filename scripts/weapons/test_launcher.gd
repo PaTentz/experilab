@@ -75,7 +75,7 @@ func fire() -> KitShot:
 	var k := KitShot.fire_yours(sd, player, DEF, from, dir, self, _target_near(eye, look) if home_on_aim else null, speed_mult, damage_mult, head_mult)
 	if k != null:
 		fired_count += 1
-		weapon_used.emit(DEF)
+		tell_used(DEF, &"fire")
 	return k
 
 

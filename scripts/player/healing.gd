@@ -53,8 +53,6 @@ func _ready() -> void:
 		player = get_parent() as Player
 	player.hurt.connect(_on_hurt)
 	player.hit_confirmed.connect(_on_dealt)
-	if player.gun != null:
-		player.gun.hit_confirmed.connect(_on_dealt)
 	player.respawned.connect(clear)
 
 

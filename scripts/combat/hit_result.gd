@@ -10,3 +10,4 @@ var player := false    ## (online) it was a player taken out: the kill marker an
 var prop := false      ## it hit a thing, not a foe (breakable cover): no rally heal from it
 var moved := Vector3.ZERO   ## how it was moved (the speed a push, lift or pull gave it; zero = not moved)
 var too_heavy := false  ## the hit pushed, lifted or pulled, but it was too heavy to move (a whip then pulls you instead)
+var weapon: WeaponDef   ## which weapon of yours landed it (null: a punch, a slam, an item, an enemy)

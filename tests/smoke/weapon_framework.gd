@@ -91,9 +91,8 @@ func _framework_checks(player) -> void:
 	# launcher takes it while it's on (the gun doesn't aim), then the gun aims again. (Headless
 	# runs can't capture the mouse, so real clicks never fire here: the trigger is held in code.)
 	var used: Array = []
-	var on_used := func(wd) -> void: used.append(wd.id)
-	gun.weapon_used.connect(on_used)
-	sw.weapon_used.connect(on_used)
+	var on_used := func(wd, _a) -> void: used.append(wd.id)
+	player.arsenal.used.connect(on_used)
 	await _hitstop_over()
 	Input.action_press("fire")
 	await _frames(2)
@@ -131,8 +130,7 @@ func _framework_checks(player) -> void:
 	var aims_again: bool = gun.aim_amount > 0.5 and player.buttons.alt_held(gun)
 	Input.action_release("aim")
 	await _frames(15)
-	gun.weapon_used.disconnect(on_used)
-	sw.weapon_used.disconnect(on_used)
+	player.arsenal.used.disconnect(on_used)
 	_check("weapons: the buttons go to what you hold (the gun's or the sword's, never both); with the sword out the gun stands down (its magazine stays); the launcher takes right mouse while on",
 		mine_gun and rifle_fired and mine_sword and stood_down and slashed and launcher_took and aims_again,
 		[mine_gun, rifle_fired, mine_sword, stood_down, slashed, launcher_took, aims_again])
@@ -204,8 +202,8 @@ func _framework_checks(player) -> void:
 	var on_hit := func(r) -> void: marks.append(r)
 	player.hit_confirmed.connect(on_hit)
 	var landed: Array = []
-	var on_landed := func(wd, r) -> void: landed.append([wd.id, r.damage])
-	lau.weapon_landed.connect(on_landed)
+	var on_landed := func(wd, _a, r) -> void: landed.append([wd.id, r.damage])
+	player.arsenal.landed.connect(on_landed)
 	var tdef = load(TEST_DEF)
 	lau.shot = 0   # bolt
 	lau.speed_mult = 2.0
@@ -474,7 +472,7 @@ func _framework_checks(player) -> void:
 		ro_ok and reload_seen and on_now and not saved and not lau.on, [ro_ok, reload_seen, full_ro, rel_ro.get("label", ""), sro.get("big", ""), on_now, saved])
 
 	player.hit_confirmed.disconnect(on_hit)
-	lau.weapon_landed.disconnect(on_landed)
+	player.arsenal.landed.disconnect(on_landed)
 	lau.on = false
 	lau.shot = 0
 	for n in get_nodes_in_group("kit_shots") + get_nodes_in_group("projectiles_left"):
@@ -1098,3 +1096,89 @@ func _own_numbers_checks(player) -> void:
 	var back: bool = is_equal_approx(own.damage, file_dmg)
 	_check("holder: each gun's numbers are your own copy (the Lab edits it and the gun in your hands reads it; the file stays as it is)",
 		copied and edited and model_ok and back, [copied, edited, model_ok, back, file_dmg])
+
+
+# The holder's weapon events (weapons_plan 14f G): every weapon tells used / landed the same way
+# (with which action); every hit of yours comes once through player.hit_confirmed (a gun's too),
+# so your state counts it once and a gun kill readies the hook like any other kill.
+func _weapon_event_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ars = player.arsenal
+	var gun = player.gun
+	var rifle: int = W.slot_of(&"rifle")
+	var made: Array = []
+	_put(player, Vector3(0, 0.1, 0))
+	ars.set_weapon(rifle)
+	gun.refill_magazines()
+	var dummies: Array = []
+	for hp in [5000.0, 1.0]:
+		var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
+		dm.def = dm.def.duplicate()
+		dm.def.max_health = hp
+		dm.brain_on = false
+		root.add_child(dm)
+		dm.global_position = Vector3(0, 0, -6)
+		dm.visible = false
+		made.append(dm)
+		dummies.append(dm)
+	dummies[1].global_position = Vector3(0, -40, -6)   # (the second waits out of the way)
+	await _frames(3)
+	var used: Array = []
+	var landed: Array = []
+	var marks: Array = []
+	var on_used := func(d, a) -> void: used.append([d.id, a])
+	var on_landed := func(d, a, r) -> void: landed.append([d.id, a, r.weapon == d])
+	var on_mark := func(r) -> void: marks.append(r)
+	ars.used.connect(on_used)
+	ars.landed.connect(on_landed)
+	player.hit_confirmed.connect(on_mark)
+	var hits0: int = player.state.hits_since_switch
+	await _hitstop_over()
+	for attempt in 4:   # (a tap: one bullet; again if it went wide)
+		_aim_at(player, dummies[0].global_position + Vector3.UP * 1.0)
+		await _frames(2)
+		gun._cooldown = 0.0
+		gun.trigger_held = true
+		await _frames(1)
+		gun.trigger_held = false
+		await _frames(4)
+		if not landed.is_empty():
+			break
+	var gun_ok: bool = used.has([&"rifle", &"fire"]) and landed.size() == 1 and landed[0] == [&"rifle", &"fire", true] \
+		and marks.size() == 1 and player.state.hits_since_switch == hits0 + 1
+	# A gun kill readies the hook (any kill does).
+	dummies[0].global_position = Vector3(0, -80, -6)
+	dummies[1].global_position = Vector3(0, 0, -6)
+	await _frames(3)
+	await _hitstop_over()
+	for attempt in 4:
+		player.grapple._cd = 5.0
+		_aim_at(player, dummies[1].global_position + Vector3.UP * 1.0)
+		await _frames(2)
+		gun._cooldown = 0.0
+		gun.trigger_held = true
+		await _frames(1)
+		gun.trigger_held = false
+		await _frames(4)
+		if marks.size() >= 2:
+			break
+	var killed: bool = marks.size() == 2 and marks[1].killed
+	var hook_ready: bool = player.grapple._cd <= 0.0
+	# The sword tells the same events.
+	used.clear()
+	ars.set_weapon(W.slot_of(&"sword"))
+	await _frames(2)
+	await _hitstop_over()
+	player.sword.slash()
+	await _frames(2)
+	var sword_ok: bool = used.size() >= 1 and used[0][0] == &"sword" and used[0][1] == &"slash"
+	ars.used.disconnect(on_used)
+	ars.landed.disconnect(on_landed)
+	player.hit_confirmed.disconnect(on_mark)
+	for m in made:
+		m.queue_free()
+	ars.set_weapon(rifle)
+	gun.refill_magazines()
+	await _frames(20)
+	_check("holder: every weapon tells the holder's events (used, landed, with its action); each hit of yours comes once (a gun's too: your state counts it once, a gun kill readies the hook)",
+		gun_ok and killed and hook_ready and sword_ok, [gun_ok, used, landed, marks.size(), killed, hook_ready, sword_ok])

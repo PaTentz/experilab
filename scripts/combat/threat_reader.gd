@@ -61,10 +61,8 @@ func _ready() -> void:
 	add_to_group("threat_reader")
 	player = get_parent() as Player
 	process_physics_priority = -10   # read the frame before enemies think on it
-	if player.gun != null:
-		player.gun.fired.connect(_on_fired)
-	if player.sword != null:
-		player.sword.swung.connect(func(_step: int, _power: float) -> void: _on_strike(player.sword.reach + 1.5))
+	if player.arsenal != null:   # (any weapon: a close one's swing within its reach, a ranged one's shot down your aim)
+		player.arsenal.used.connect(_on_used)
 	if player.melee != null:
 		player.melee.punched.connect(func() -> void: _on_strike(player.melee.reach + 1.0))
 
@@ -185,6 +183,18 @@ func _physics_process(delta: float) -> void:
 
 
 ## A shot went off: every enemy on or close to its line sees it.
+## One of your weapons was used: a close one (a swing, a sword move) reads as a strike within its
+## reach; a hitscan gun as a shot down your aim. (Projectiles are read in flight: incoming.)
+func _on_used(d: WeaponDef, _action: StringName) -> void:
+	if d == null:
+		return
+	var h := player.handler_of(d)
+	if d.is_close() and h != null and h.reach_of(d) > 0.0:
+		_on_strike(h.reach_of(d) + 1.5)
+	elif d.kind == WeaponDef.Kind.GUN and d.stats != null:   # (a hitscan gun has its numbers; step 3: the action's delivery says)
+		_on_fired()
+
+
 func _on_fired() -> void:
 	var cam := player.camera
 	var eye := cam.global_position

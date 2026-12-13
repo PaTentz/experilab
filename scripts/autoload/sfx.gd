@@ -495,7 +495,6 @@ func _bind() -> void:
 			if hum[0] != "":
 				stop(hum[0])
 			hum[0] = "")
-		gun.hit_confirmed.connect(_on_hit)
 		# A gun with its own reload sounds plays them step by step (reload_cue); the rest click and beep.
 		gun.reload_started.connect(func() -> void:
 			if gun.def() == null or gun.def().reload_sounds.is_empty():

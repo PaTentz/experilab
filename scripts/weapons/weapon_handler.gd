@@ -9,12 +9,8 @@ extends Node3D
 ## what's in your hands isn't its own. Your buttons come through
 ## Player.buttons, which hands them only to the handler working what you hold.
 ## Everything else (the HUD, enemies reading you, recordings, friends online, the codex) asks
-## the WeaponDef what it has, or these signals, never "is it the gun / the sword?".
-
-## A weapon of this family was used (a shot, a slash): enemies see it coming, recordings count it.
-signal weapon_used(d: WeaponDef)
-## A hit of one of its weapons landed (a projectile's too, however much later): recordings.
-signal weapon_landed(d: WeaponDef, result: HitResult)
+## the WeaponDef what it has, or the holder's weapon events (Arsenal: used, landed...), never
+## "is it the gun / the sword?". A handler tells those events through tell_used and the rest.
 
 @export var player: Player
 
@@ -76,3 +72,51 @@ func kept(_slot: int) -> void:
 ## Your hands changed from slot `old` to slot `now` (half-way through a switch, or at once).
 func hands_changed(_old: int, _now: int) -> void:
 	pass
+
+
+# ---------------------------------------------------------------- the shared weapon events
+# A handler tells what its weapons do through these; they come out of the holder's events
+# (player.arsenal: used, charging, released, landed, blocked), the same for every weapon.
+# `action` says which of its actions it was (&"fire", &"slash", &"guard", a sword move...).
+
+## One of its actions started: a shot left, a swing began.
+func tell_used(d: WeaponDef, action: StringName) -> void:
+	if _holder() != null:
+		_holder().used.emit(d, action)
+
+
+## A held action began charging (the rail's shot).
+func tell_charging(d: WeaponDef, action: StringName) -> void:
+	if _holder() != null:
+		_holder().charging.emit(d, action)
+
+
+## A held action was let go: it fired, or the charge was dropped.
+func tell_released(d: WeaponDef, action: StringName) -> void:
+	if _holder() != null:
+		_holder().released.emit(d, action)
+
+
+## One of its hits landed (a projectile's too, however much later). The result says which weapon.
+func tell_landed(d: WeaponDef, action: StringName, r: HitResult) -> void:
+	if r == null:
+		return
+	r.weapon = d
+	if _holder() != null:
+		_holder().landed.emit(d, action, r)
+
+
+## It stopped a hit on you: a guard, a deflected shot (`perfect`: in the perfect window).
+func tell_blocked(d: WeaponDef, action: StringName, perfect: bool) -> void:
+	if _holder() != null:
+		_holder().blocked.emit(d, action, perfect)
+
+
+## How far its close hits reach in metres (0: it has none). Enemies reading you use it to see a
+## swing coming. (14c moves reach onto every weapon's file.)
+func reach_of(_d: WeaponDef) -> float:
+	return 0.0
+
+
+func _holder() -> Arsenal:
+	return player.arsenal if player != null and is_instance_valid(player) else null

@@ -10,6 +10,15 @@ extends Node
 ## which weapon.
 signal swapped(slot: int)
 
+# The weapon events (weapons_plan 14f G): whatever weapon it is, it tells these (WeaponHandler.tell_used
+# and the rest), so enemies reading you, your state, recordings and the HUD hear every weapon the
+# same way. `action` says which of the weapon's actions (&"fire", &"slash", &"guard", a sword move).
+signal used(d: WeaponDef, action: StringName)       ## an action started: a shot left, a swing began
+signal charging(d: WeaponDef, action: StringName)   ## a held action began charging (the rail)
+signal released(d: WeaponDef, action: StringName)   ## a held action was let go: fired, or dropped
+signal landed(d: WeaponDef, action: StringName, result: HitResult)   ## one of its hits landed (a projectile's too, later)
+signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stopped a hit on you (a guard, a deflect)
+
 @export_group("Switching")
 ## Seconds to switch weapons (you can't use either meanwhile): the one in your hands goes down,
 ## the next comes up half-way. Less = snappier switches; more = a switch costs you time.

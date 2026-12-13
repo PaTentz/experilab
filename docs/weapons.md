@@ -54,9 +54,9 @@ the **Sword** (its own code). Both extend `WeaponHandler` (scripts/weapons/weapo
   the sword's "x1.4"), small text after it, a thin bar with ticks, a zone and a marker, a line
   in place of the name ("reload: R in the gold"), a word after it ("perfect"). The HUD draws it
   the same way for every handler, so a new family gets its readout by filling this in.
-- signals `weapon_used(def)` (a shot, a swing) and `weapon_landed(def, result)` (a hit):
-  recordings count every weapon from these, by its id (`used_`, `landed_`, `dmg_`, `kills_`).
-
+- `tell_used`, `tell_charging`, `tell_released`, `tell_landed`, `tell_blocked`: it tells the
+  holder's weapon events (below) what its weapons did. `reach_of(def)`: how far its close hits
+  reach (enemies see a swing coming from there).
 - the holder tells it: `putting_away(slot)` (a switch away started: stop a charge, a reload),
   `kept(slot)` (called off half-way), `hands_changed(old, now)` (your hands changed).
 
@@ -82,6 +82,24 @@ weapon, from files), with the sword's feel as the target.
   down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
 - it tells every handler when your hands change (above), so the Gun keeps each gun's magazine
   and `gun.stats` follows (a stand-in with no aim, magazine or spread while you hold a non-gun).
+
+## Weapon events (on the holder)
+
+Whatever the weapon, it tells the same events on `player.arsenal`, with which of its actions
+(`&"fire"`, `&"slash"`, `&"guard"`, a sword move like `&"plunge"`):
+
+| event | when | who listens |
+|---|---|---|
+| `used(def, action)` | an action started: a shot left, a swing began | enemies reading you (a close weapon: a strike within its reach; a hitscan gun: a shot down your aim), your state (`swung` / `fired`), recordings (`used_<id>`) |
+| `charging(def, action)` | a held action began charging (the rail) | |
+| `released(def, action)` | a held action was let go: fired, or dropped | |
+| `landed(def, action, result)` | one of its hits landed (a projectile's too, later); `result.weapon` says which | recordings (`landed_`, `dmg_`, `kills_<id>`) |
+| `blocked(def, action, perfect)` | it stopped a hit on you: a guard, a deflected shot | your state (guarded, perfect guard) |
+
+Every hit of yours, whatever landed it (a gun, the sword, a punch, a slam, a projectile), also
+comes once through `player.hit_confirmed`: the hit marker, its sound, healing on hits, your
+state's "hit", the hook made ready by a kill. A weapon's own sounds and looks (the rail's
+hum, the sword's clang, a reload's steps) stay on its handler's own signals.
 
 ## The questions every weapon answers
 

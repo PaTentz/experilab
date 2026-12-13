@@ -41,7 +41,7 @@ var _passed := {}   ## players who dashed through it (it doesn't hit them again)
 var yours := false
 var by_player: Player        ## (yours) who fired it: its hits are theirs
 var weapon: WeaponDef        ## (yours) what it is: tags, conditions, effects, credit (null: just its own file)
-var handler: WeaponHandler   ## (yours) told when it lands (weapon_landed: recordings)
+var handler: WeaponHandler   ## (yours) told when it lands (tell_landed: the holder's landed event)
 var moves := -1              ## (yours) what you were doing when you fired it (PlayerState flags)
 var back_then: RefCounted    ## (yours) all of you when you fired it (PlayerState.Frozen: speed, moments, conditions): its effects read this
 var head_mult := 1.0         ## (yours) its head / weak spot bonus, like a gun's
@@ -428,7 +428,7 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 		if r.damage > 0.0 and is_instance_valid(by_player):
 			by_player.hit_confirmed.emit(r)
 		if handler != null and is_instance_valid(handler):
-			handler.weapon_landed.emit(weapon, r)
+			handler.tell_landed(weapon, &"fire", r)
 	return r
 
 

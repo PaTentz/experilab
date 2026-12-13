@@ -647,7 +647,7 @@ func _initialize() -> void:
 			var t = targets[(i / 30) % targets.size()]
 			var r = t.take_hit(500.0, t.global_position + Vector3(0, 1.8, 0))
 			if r.killed:
-				player.gun.hit_confirmed.emit(r)
+				player.hit_confirmed.emit(r)   # (every hit of yours comes through here, a gun's too)
 		await physics_frame
 	_check("hud counted kills, counter hidden until the first (top-left: no run clock here)", hud._kills - kills_before == 10 and hidden_at_zero and hud.kills_label.visible and hud.kills_label.position.y == 18.0, [hud._kills - kills_before, hidden_at_zero, hud.kills_label.position.y])
 	var hkey := InputEventKey.new()
@@ -740,6 +740,7 @@ func _initialize() -> void:
 	if _want("holder"):
 		await _holder_checks(player)
 		await _own_numbers_checks(player)
+		await _weapon_event_checks(player)
 		_lap("holder")
 	if _want("ammo"):
 		await _ammo_checks(player)

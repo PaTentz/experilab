@@ -387,6 +387,7 @@ func tick_charge(delta: float, held: bool) -> void:
 			charging = true
 			charge = 0.0
 			charge_started.emit()
+			tell_charging(def(), &"fire")
 	elif charging:
 		_cooldown = 1.0 / stats.fire_rate
 		shoot()   # reads `charge`
@@ -396,6 +397,7 @@ func tick_charge(delta: float, held: bool) -> void:
 func _cancel_charge() -> void:
 	if charging:
 		charge_ended.emit()
+		tell_released(def(), &"fire")
 	charging = false
 	charge = 0.0
 
@@ -579,7 +581,7 @@ func shoot() -> void:
 	if not _blast_jump(-b.z):
 		_air_kick(-b.z)
 	fired.emit()
-	weapon_used.emit(def())
+	tell_used(def(), &"fire")
 
 
 ## Look down and fire: the blast throws you up (and away from where you aimed).
@@ -656,7 +658,9 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 			hit_confirmed.emit(result)
 			if result != null:
-				weapon_landed.emit(def(), result)
+				tell_landed(def(), &"fire", result)
+				if player != null:   # (every hit of yours, whatever landed it: the HUD marker, healing, your state, the hook)
+					player.hit_confirmed.emit(result)
 			hit_target = true
 			if pierce <= 0:
 				done = true
