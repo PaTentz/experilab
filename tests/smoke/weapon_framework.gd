@@ -513,6 +513,12 @@ func _jobs_checks(player) -> void:
 		f.global_position = base + pos
 		made.append(f)
 		return f
+	var tel = root.get_node("Telemetry")
+	tel._bind()   # (recording is off in tests: hooked to you as in a real game; no file written)
+	var stat := func(k: String) -> float: return float(tel._run_stats.get(k, 0.0))
+	var cuts0: float = stat.call("windup_cuts")
+	var rat0: float = stat.call("enemy_rattled")
+	var clr0: float = stat.call("shots_cleared")
 	var n = dummy.call(Vector3(0, 0, 0), 0)
 	var boss = dummy.call(Vector3(6, 0, 0), 3)
 	await _frames(3)
@@ -526,7 +532,8 @@ func _jobs_checks(player) -> void:
 	# 1. The rifle rattles (Rattled, built by each of its hits): on a normal enemy 5 hits start it
 	# (meter 40, 9 a hit), a boss's meter is 250. The ring over it fills while it builds.
 	rifle_hit.call(n, 2)
-	var ring_on: bool = n.conditions.look != null and n.conditions.look._rings.has(rattled)
+	var ring_on: bool = n.conditions.look != null and n.conditions.look._rings.has(rattled) \
+		and absf(n.conditions.look._rings[rattled].position.y - (n.def.head_height + 0.7)) < 0.01   # (beside its small health bar)
 	var not_yet: bool = not n.conditions.has(rattled)
 	rifle_hit.call(n, 3)
 	var started: bool = n.conditions.has(rattled)
@@ -567,8 +574,9 @@ func _jobs_checks(player) -> void:
 	var cut_now: bool = n3.situation == &"flinch" and not n3.conditions.has(rattled)
 	# Rattled again right after: the meter has grown (the shared rule for stun-like conditions).
 	var grown: bool = n3.conditions.meter_for(rattled) > 40.0 + 0.01
+	var counted: bool = stat.call("windup_cuts") - cuts0 >= 2.0 and stat.call("enemy_rattled") - rat0 >= 3.0
 	_check("rifle job: Rattled cuts the wind-up it's in, or waits and cuts the next one it starts (then ends); a move with hyper armour isn't cut; the next rattle in a row takes a longer stream",
-		waited and cut_next and armoured and in_tell and cut_now and grown, [waited, cut_next, armoured, in_tell, cut_now, grown, n3.situation])
+		waited and cut_next and armoured and in_tell and cut_now and grown and counted, [waited, cut_next, armoured, in_tell, cut_now, grown, counted, n3.situation])
 
 	# 3. Real rifle fire builds it (the gun's ray carries its WeaponDef's build-up).
 	n.conditions.clear()
@@ -632,7 +640,7 @@ func _jobs_checks(player) -> void:
 	await _frames(3)
 	gun.trigger_held = false
 	await _frames(1)
-	var real_pop: bool = not is_instance_valid(front2)
+	var real_pop: bool = not is_instance_valid(front2) and stat.call("shots_cleared") - clr0 >= 2.0
 	var rifle_none: bool = W.def(rifle).stats.clear_shots_range == 0.0 and W.def(sniper).stats.clear_shots_range == 0.0
 	for k in [side, far, walled, unblock, mine]:
 		if is_instance_valid(k):

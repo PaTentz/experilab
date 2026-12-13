@@ -36,6 +36,7 @@ signal noticed    ## it saw you for the first time (its entrance)
 signal died
 signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot())
 signal held   ## a condition stopped it (frozen, thrown up): what it was doing is cut (docs/conditions.md)
+signal windup_cut   ## a condition cut its wind-up (Rattled, Shocked): it flinched
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
@@ -831,6 +832,7 @@ func condition_interrupt() -> bool:
 	if move == null or situation != &"move" or move.hyper_armour or stage == Stage.STRIKE or stage == Stage.RECOVER:
 		return false
 	flinch()
+	windup_cut.emit()
 	return true
 
 

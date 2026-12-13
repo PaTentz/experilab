@@ -5,7 +5,9 @@ extends Node
 ##
 ##   events   hurt (with source), boss hits, boss attacks/phase, dash, slam, parry,
 ##            every weapon by its id in the run stats (used_, landed_, dmg_, kills_), each
-##            weapon effect that changed a hit (effect_<its title>),
+##            weapon effect that changed a hit (effect_<its title>), enemy shots your shotgun
+##            popped (shots_cleared), wind-ups cut (windup_cuts), conditions started on enemies
+##            (enemy_<id>),
 ##            reload, deaths, run start/end, frame hitches, your marks
 ##   hitches  also say what happened in the 2 frames before ("before": shots, hits, swaps,
 ##            jumps…), how many nodes spawned, and which scenes appeared for the first
@@ -120,6 +122,10 @@ func _note(tag: String) -> void:
 
 func _on_node_added(n: Node) -> void:
 	_spawned += 1
+	if n is Fighter:   # what your hits did to enemies: wind-ups cut, conditions started
+		(n as Fighter).windup_cut.connect(func() -> void: _count("windup_cuts"))
+	elif n is Conditions and n.get_parent() is Fighter:
+		(n as Conditions).started.connect(func(d: ConditionDef) -> void: _count("enemy_" + String(d.id)))
 	var scene := n.scene_file_path
 	if scene != "" and not _seen_scenes.has(scene):
 		_seen_scenes[scene] = true
@@ -264,6 +270,7 @@ func _bind() -> void:
 			var b := _burst_for(int(gun.weapon))
 			b["shots"] += 1
 			b["t"] = _now())
+		gun.shots_cleared.connect(func(n: int) -> void: _count("shots_cleared", n))
 		gun.hit_confirmed.connect(func(r: HitResult) -> void:
 			var b := _burst_for(int(gun.weapon))
 			b["hits"] += 1

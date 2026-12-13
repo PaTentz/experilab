@@ -18,6 +18,7 @@ var _coat: MeshInstance3D
 var _badges: Array[Label3D] = []
 var _shown: Array[ConditionDef] = []
 var _rings := {}     ## ConditionDef -> its build-up ring (show_meters)
+var meter_height := -1.0   ## where the rings sit over the feet (a kit enemy: its small health bar's height); below 0 = over the head
 
 
 ## Put a look on `body` (at its feet), sized like its hit capsule.
@@ -28,6 +29,8 @@ static func put_on(body: Node3D) -> ConditionLook:
 	if cap.size() >= 3:
 		l.height = maxf((cap[1] as Vector3).y - (cap[0] as Vector3).y + float(cap[2]) * 2.0, 0.5)
 		l.radius = maxf(float(cap[2]), 0.2)
+	if body is Fighter and (body as Fighter).def != null:
+		l.meter_height = (body as Fighter).def.head_height + 0.7   # (FightUI's small bar)
 	body.add_child(l)
 	return l
 
@@ -210,8 +213,8 @@ static func soft_material() -> StandardMaterial3D:
 
 
 ## The meters filling on the body (ConditionDef -> 0..1; Conditions sends them while they fill):
-## a thin ring over its head per condition, in its colour, filled that far round. The two
-## fullest show; the rest wait. Empty: none.
+## a small ring per condition, in its colour, filled that far round, right of its small health bar
+## (the same size on screen near and far). The two fullest show; the rest wait. Empty: none.
 func show_meters(fills: Dictionary) -> void:
 	var keys: Array = fills.keys()
 	keys.sort_custom(func(a: ConditionDef, b: ConditionDef) -> bool: return float(fills[a]) > float(fills[b]))
@@ -226,9 +229,10 @@ func show_meters(fills: Dictionary) -> void:
 		if ring == null:
 			ring = MeshInstance3D.new()
 			var q := QuadMesh.new()
-			q.size = Vector2(0.32, 0.32)
+			q.size = Vector2(1.0, 1.0)   # (the shader sizes it in pixels)
 			ring.mesh = q
 			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ring.extra_cull_margin = 4.0
 			var m := ShaderMaterial.new()
 			m.shader = RING_SHADER
 			m.set_shader_parameter("tint", d.color.lightened(0.1))
@@ -236,6 +240,8 @@ func show_meters(fills: Dictionary) -> void:
 			ring.material_override = m
 			add_child(ring)
 			_rings[d] = ring
-		ring.position = Vector3((float(i) - float(keys.size() - 1) * 0.5) * 0.36, height + 0.15, 0.0)
+		# Right of the small health bar (its middle; the bar is at most 64 px wide), one after another.
+		ring.position = Vector3(0.0, meter_height if meter_height >= 0.0 else height + 0.2, 0.0)
+		(ring.material_override as ShaderMaterial).set_shader_parameter("offset_px", Vector2(47.0 + 25.0 * float(i), -2.0))
 		(ring.material_override as ShaderMaterial).set_shader_parameter("fill", float(fills[d]))
 

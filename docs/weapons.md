@@ -141,4 +141,5 @@ them:
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.
-**Cue:** every condition building up on an enemy shows a thin ring over its head.
+**Cue:** every condition building up on an enemy shows a small ring right of its health bar.
+Recordings count `shots_cleared`, `windup_cuts`, `enemy_<condition id>` and `effect_<title>`.

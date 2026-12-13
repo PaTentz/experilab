@@ -93,7 +93,7 @@ extends Node
 		Conditions.reaction_rest = v
 
 @export_group("Looks")
-@export var show_build_up := true:   ## an enemy shows each condition building up on it as a thin ring over its head (the assault rifle's rattle, burning about to start). Off: you only see a condition once it starts
+@export var show_build_up := true:   ## an enemy shows each condition building up on it as a small ring right of its health bar, filling round (the assault rifle's rattle, burning about to start). Off: you only see a condition once it starts
 	set(v):
 		show_build_up = v
 		Conditions.show_meters = v

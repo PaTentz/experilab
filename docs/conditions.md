@@ -124,8 +124,9 @@ element shots at you.
 - Shocked on a wind-up: a flinch (not on hyper-armour moves or once the strike is out).
 - Rattled: the same cut; nothing winding up, it waits for the next wind-up (Fighter.tell asks
   `take_waiting_cut()`).
-- **Build-up you can see:** while a meter fills (not yet started), a thin ring over the body in
-  the condition's colour fills round (ConditionLook.show_meters; Lab: Conditions > show_build_up).
+- **Build-up you can see:** while a meter fills (not yet started), a small ring right of the enemy's
+  small health bar (the same size on screen near and far), in
+  the condition's colour, fills round (ConditionLook.show_meters; Lab: Conditions > show_build_up).
 - Posture doesn't drain while frozen.
 - Steam (any `blocks_sight` cloud) blocks its sight: `sees()` is false through it.
 
