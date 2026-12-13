@@ -1,9 +1,11 @@
 class_name WeaponButtons
 extends RefCounted
-## Your weapon buttons, handed to whoever works what's in your hands (Player.buttons): fire (left
-## mouse), alt-fire (right mouse: what it does is the weapon's `alt_use`) and reload. A handler
-## asks with itself; one that doesn't work what you hold gets nothing, so two handlers never
-## both answer the same click. The Lab's test launcher, while on, takes right mouse.
+## Your weapon buttons, handed to whoever works what's in your hands (Player.buttons). A handler
+## asks about one of its weapon's actions (held(self, &"fire"), pressed(self, &"guard")): the
+## weapon's file says which button that action is on (WeaponAction.button), so moving an action
+## to another button is data. One that doesn't work what you hold gets nothing, so two handlers
+## never both answer the same click. The Lab's test launcher, while on, takes right mouse.
+## Reload (R) goes to what you hold.
 ## Mouse capture stays each handler's own rule (a gun aims while the Lab is open; it never fires).
 
 var player: Player
@@ -25,20 +27,38 @@ func _mine(h: Node) -> bool:
 	return h != null and player != null and player.held_handler() == h
 
 
-func fire_held(h: Node) -> bool:
-	return _mine(h) and InputMap.has_action("fire") and Input.is_action_pressed("fire")
+## The button of `h`'s action `action_id` is down (false: not its weapon in your hands, or no
+## such action).
+func held(h: Node, action_id: StringName) -> bool:
+	var i := _input_for(h, action_id)
+	return i != "" and Input.is_action_pressed(i)
 
 
-func fire_pressed(h: Node) -> bool:
-	return _mine(h) and InputMap.has_action("fire") and Input.is_action_just_pressed("fire")
+## The button of `h`'s action `action_id` was just pressed.
+func pressed(h: Node, action_id: StringName) -> bool:
+	var i := _input_for(h, action_id)
+	return i != "" and Input.is_action_just_pressed(i)
 
 
-func alt_held(h: Node) -> bool:
-	return h != null and alt_taker() == h and InputMap.has_action("aim") and Input.is_action_pressed("aim")
+## The weapon `h` works right now: the test launcher its own, everyone else what you hold.
+func _def_of(h: Node) -> WeaponDef:
+	if h is TestLauncher:
+		return TestLauncher.DEF
+	return player.arsenal.def() if player != null and player.arsenal != null else null
 
 
-func alt_pressed(h: Node) -> bool:
-	return h != null and alt_taker() == h and InputMap.has_action("aim") and Input.is_action_just_pressed("aim")
+## The input (InputMap name) for `h`'s action, if `h` gets that button now; "" if not.
+func _input_for(h: Node, action_id: StringName) -> String:
+	if h == null or player == null:
+		return ""
+	var d := _def_of(h)
+	var a: WeaponAction = d.action(action_id) if d != null else null
+	if a == null:
+		return ""
+	var taker: Node = alt_taker() if a.button == WeaponAction.UseButton.SECOND else player.held_handler()
+	if taker != h or not InputMap.has_action(a.input()):
+		return ""
+	return a.input()
 
 
 func reload_pressed(h: Node) -> bool:
@@ -51,4 +71,4 @@ func aiming() -> bool:
 		return false
 	var d := player.arsenal.def()
 	var hs := player.arsenal.held_stats()
-	return d != null and d.alt_use == WeaponDef.ALT_AIM and hs != null and hs.ads_enabled and alt_held(player.gun)
+	return d != null and hs != null and hs.ads_enabled and held(player.gun, &"aim")

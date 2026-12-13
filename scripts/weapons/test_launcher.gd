@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if player.health <= 0.0 or not player.can_fire() or player.is_using_item():
 		return
-	if player.buttons.alt_held(self) and _cool <= 0.0:
+	if player.buttons.held(self, &"fire") and _cool <= 0.0:
 		_cool = 1.0 / maxf(fire_rate, 0.1)
 		fire()
 

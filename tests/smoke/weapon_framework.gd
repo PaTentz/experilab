@@ -71,10 +71,10 @@ func _framework_checks(player) -> void:
 		var d = W.def(i)
 		var s = gun.stats_of(i)
 		if d.kind == WD.Kind.GUN:
-			if d.is_close() or d.alt_use != WD.ALT_AIM or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
+			if d.is_close() or d.word_on(1) != "aim" or d.action(&"fire") == null or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
 				q_bad.append(d.id)
-		elif not d.is_close() or d.alt_use != WD.ALT_GUARD or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
-				or d.fire_word != "slash" or d.friend_hold != 1:
+		elif not d.is_close() or d.word_on(1) != "guard" or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
+				or d.word_on(0) != "slash" or d.friend_hold != 1:
 			q_bad.append(d.id)
 	var hud_sword: int = hud.crosshair_style() if hud != null else -9
 	var hud_word: String = hud._alt_word(W.def(sword)) if hud != null else ""
@@ -96,7 +96,7 @@ func _framework_checks(player) -> void:
 	await _hitstop_over()
 	Input.action_press("fire")
 	await _frames(2)
-	var mine_gun: bool = player.buttons.fire_held(gun) and not player.buttons.fire_held(sw) and not player.buttons.fire_held(lau)
+	var mine_gun: bool = player.buttons.held(gun, &"fire") and not player.buttons.held(sw, &"slash") and not player.buttons.held(lau, &"fire")
 	Input.action_release("fire")
 	gun.ammo = gun.stats.magazine_size
 	gun.reloading = false
@@ -110,7 +110,7 @@ func _framework_checks(player) -> void:
 	used.clear()
 	Input.action_press("fire")
 	await _frames(2)
-	var mine_sword: bool = player.buttons.fire_held(sw) and not player.buttons.fire_held(gun)
+	var mine_sword: bool = player.buttons.held(sw, &"slash") and not player.buttons.held(gun, &"fire")
 	Input.action_release("fire")
 	gun.trigger_held = true
 	await _frames(10)
@@ -123,11 +123,11 @@ func _framework_checks(player) -> void:
 	lau.on = true
 	Input.action_press("aim")
 	await _frames(20)
-	var launcher_took: bool = gun.aim_amount < 0.01 and player.buttons.alt_held(lau) and not player.buttons.alt_held(gun) \
+	var launcher_took: bool = gun.aim_amount < 0.01 and player.buttons.held(lau, &"fire") and not player.buttons.held(gun, &"aim") \
 		and (hud == null or hud._alt_word(gun.def()) == "test launcher")
 	lau.on = false
 	await _frames(20)
-	var aims_again: bool = gun.aim_amount > 0.5 and player.buttons.alt_held(gun)
+	var aims_again: bool = gun.aim_amount > 0.5 and player.buttons.held(gun, &"aim")
 	Input.action_release("aim")
 	await _frames(15)
 	player.arsenal.used.disconnect(on_used)
@@ -1212,3 +1212,77 @@ func _aim_answer_checks(player) -> void:
 	_check("holder: aiming and guarding are each weapon's own answer (view, speed, scope); put away mid-aim, the zoom fades out; nothing reads gun numbers off the sword",
 		aimed_ok and fading < 1.0 and fading > aimed_fov - 0.001 and faded and sword_cross and guard_slow and ars.held_stats() != null,
 		[aimed_ok, aimed_fov, fading, faded, sword_cross, guard_slow])
+
+
+# Weapons are their actions (weapons_plan 14f B, D; docs/weapons.md "Actions"): each file lists
+# them (button, word, trigger, delivery, cost) and the game does what they say: how the trigger
+# fires, whether it costs a magazine (and R reloads), what right mouse does, the key list's words.
+func _action_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var WA = load("res://scripts/weapons/weapon_action.gd")
+	var ars = player.arsenal
+	var gun = player.gun
+	var hud = get_first_node_in_group("hud")
+	var bad := []
+	for i in W.count():   # every weapon: an action on left mouse, never two on one button, known ids
+		var d = W.def(i)
+		var on := {}
+		for a in d.actions:
+			if a == null or a.id == &"" or a.word == "" or on.has(a.button):
+				bad.append([d.id, a.id if a != null else null])
+			elif a != null:
+				on[a.button] = true
+		if d.action_on(WA.UseButton.PRIMARY) == null:
+			bad.append([d.id, "nothing on left mouse"])
+	var rifle: int = W.slot_of(&"rifle")
+	var rd = W.def(rifle)
+	var kept: Array = rd.actions.duplicate()
+	ars.set_weapon(rifle)
+	gun.refill_magazines()
+	await _frames(2)
+	await _hitstop_over()
+	# Press trigger: held, it fires once.
+	var press = rd.actions[0].duplicate()
+	press.trigger = WA.Trigger.PRESS
+	var free = rd.actions[0].duplicate()
+	free.cost = WA.Cost.NONE
+	rd.actions.assign([press, kept[1]])
+	var shots := [0]
+	var on_fired := func() -> void: shots[0] += 1
+	gun.fired.connect(on_fired)
+	gun.trigger_held = true
+	await _frames(30)
+	gun.trigger_held = false
+	await _frames(10)
+	var once: bool = shots[0] == 1
+	# Hold repeats (the file as it is): held, it keeps firing.
+	rd.actions.assign(kept)
+	shots[0] = 0
+	gun.trigger_held = true
+	await _frames(30)
+	gun.trigger_held = false
+	await _frames(10)
+	var repeats: bool = shots[0] >= 3
+	# No cost: no magazine, no "R reload" on the key list.
+	gun.refill_magazines()
+	rd.actions.assign([free, kept[1]])
+	var mag0: int = gun.ammo
+	gun.trigger_held = true
+	await _frames(20)
+	gun.trigger_held = false
+	await _frames(5)
+	var free_ok: bool = not gun.has_magazine() and not player.ammo.uses(rifle)
+	var no_mag_spent: bool = gun.ammo >= mag0
+	# No action on right mouse: it says nothing and doesn't aim.
+	rd.actions.assign([kept[0]])
+	var no_alt: bool = (hud == null or hud._alt_word(rd) == "") and not player.buttons.held(gun, &"aim")
+	rd.actions.assign(kept)
+	gun.fired.disconnect(on_fired)
+	# The rail charges because its shot's trigger is Charge.
+	var rail = W.def(W.slot_of(&"rail"))
+	var charge_ok: bool = rail.action(&"fire").trigger == WA.Trigger.CHARGE and rd.action(&"fire").trigger == WA.Trigger.HOLD_REPEATS
+	gun.refill_magazines()
+	await _frames(20)
+	_check("actions: every weapon is its actions (a file each: button, word, trigger, delivery, cost); the trigger says how it fires (press: once; hold: repeats), the cost whether it spends a magazine, right mouse does what its action says",
+		bad.is_empty() and once and repeats and free_ok and no_mag_spent and no_alt and charge_ok,
+		[bad, once, repeats, free_ok, no_mag_spent, no_alt, charge_ok])

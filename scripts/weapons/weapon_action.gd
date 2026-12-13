@@ -1,0 +1,41 @@
+@tool
+class_name WeaponAction
+extends Resource
+## One thing a weapon does (weapons_plan 14f B, docs/weapons.md "Actions"): which button, how the
+## button works it (its trigger), how it reaches what it hits (its delivery) and what it costs.
+## A weapon lists its actions (WeaponDef.actions); one file can serve many weapons (every gun
+## shoots with resources/weapons/actions/shoot.tres). The buttons, the key list on the HUD, the
+## weapon events (which action) and the ammo read these, never the weapon's name.
+## New triggers, deliveries and costs are added at the END of their lists (files store the
+## number), each with the first weapon that needs it.
+
+## Which button works it.
+enum UseButton { PRIMARY, SECOND }
+## How the button works it. Press: once per press (the sword's slash). Hold repeats: held, it goes
+## again as soon as it can (a gun's fire rate). Charge: hold to charge, let go to release (the
+## rail). Hold: on while held (aim, guard).
+enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
+## How it reaches what it hits. Hitscan: instantly down your aim (the guns). Swing: a blade's arc
+## (the sword, its own code). Projectile: something flies (the test launcher). Stance: it hits
+## nothing, it changes you (aiming down sights, a guard).
+enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE }
+## What using it costs. None. Magazine: rounds from a magazine you reload (the size and reload are
+## its gun numbers; ammo beyond the magazine: Lab > Weapon > Ammo).
+enum Cost { NONE, MAGAZINE }
+
+## The input each button is (InputMap names).
+const INPUTS := ["fire", "aim"]
+
+## Stable: the weapon events say it (&"fire", &"aim", &"slash", &"guard"), recordings may too.
+@export var id := &""
+## Its word on the key list ("shoot", "aim", "slash", "guard").
+@export var word := ""
+@export var button := UseButton.PRIMARY
+@export var trigger := Trigger.HOLD_REPEATS
+@export var delivery := Delivery.HITSCAN
+@export var cost := Cost.NONE
+
+
+## Its InputMap action ("fire", "aim").
+func input() -> String:
+	return INPUTS[clampi(button, 0, INPUTS.size() - 1)]

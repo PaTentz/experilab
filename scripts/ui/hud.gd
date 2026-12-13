@@ -135,14 +135,14 @@ func _update_help() -> void:
 	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
 	var held: WeaponDef = player.arsenal.def() if player != null else null   # (each weapon's own words: its file)
 	var alt := _alt_word(held)
-	var attack := "LMB %s%s%s" % [held.fire_word if held != null else "shoot", (" · RMB " + alt) if alt != "" else "",
-		" · R reload" if player != null and player.arsenal.held_stats() != null and player.arsenal.held_stats().magazine_enabled else ""]
+	var attack := "LMB %s%s%s" % [_fire_word(held), (" · RMB " + alt) if alt != "" else "",
+		" · R reload" if player != null and player.gun.in_hand() and player.gun.has_magazine() else ""]
 	_help_pad = Pad.using_pad
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
 		var throws: bool = player != null and player.items != null and player.items.current(Item.THROW) != null
 		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
-			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), held.fire_word if held != null else "shoot",
+			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), _fire_word(held),
 			bf.call("aim"), alt if alt != "" else "aim", bf.call("grapple"), bf.call("melee"),
 			(" · %s throw" % bf.call("throw")) if throws else "", bf.call("pad_use")] \
 			+ "%s last weapon (hold: wheel) · %s pause · %s mark · H hide this" % [bf.call("pad_swap"), bf.call("pad_pause"), bf.call("pad_mark")]
@@ -407,7 +407,7 @@ func _draw() -> void:
 			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
 
 	# Active reload as a ring round the crosshair (reload_style 1/2)
-	if reload_style != 0 and player != null and player.arsenal.held_stats() != null and player.arsenal.held_stats().magazine_enabled:
+	if reload_style != 0 and player != null and player.gun.in_hand() and player.gun.has_magazine():
 		_draw_reload_ring(c, outline)
 
 	# Grapple: amber ring on the crosshair when something is in hook range
@@ -798,9 +798,16 @@ func _alt_word(d: WeaponDef) -> String:
 	if player.launcher != null and player.launcher.on:   # (the Lab's test launcher has right mouse)
 		return "test launcher"
 	var hs := player.arsenal.held_stats()
-	if d.alt_use == WeaponDef.ALT_AIM and (hs == null or not hs.ads_enabled):
+	var a := d.action_on(WeaponAction.UseButton.SECOND)
+	if a == null or (a.id == &"aim" and (hs == null or not hs.ads_enabled)):   # (a gun that can't aim says nothing)
 		return ""
-	return d.alt_word()
+	return a.word
+
+
+## Its word for left mouse ("shoot", "slash"; its file's action).
+func _fire_word(d: WeaponDef) -> String:
+	var w := d.word_on(WeaponAction.UseButton.PRIMARY) if d != null else ""
+	return w if w != "" else "shoot"
 
 
 ## The scope's view (see where it's called).
@@ -1183,7 +1190,7 @@ func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: flo
 ## reload ring is there then).
 func _draw_low_ammo(c: Vector2) -> void:
 	var gun := player.gun
-	if low_ammo_at <= 0.0 or not gun.in_hand() or not gun.stats.magazine_enabled or gun.reloading:
+	if low_ammo_at <= 0.0 or not gun.in_hand() or not gun.has_magazine() or gun.reloading:
 		return
 	if float(gun.ammo) > float(gun.stats.magazine_size) * low_ammo_at:
 		return

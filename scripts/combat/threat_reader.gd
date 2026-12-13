@@ -191,7 +191,7 @@ func _on_used(d: WeaponDef, _action: StringName) -> void:
 	var h := player.handler_of(d)
 	if d.is_close() and h != null and h.reach_of(d) > 0.0:
 		_on_strike(h.reach_of(d) + 1.5)
-	elif d.kind == WeaponDef.Kind.GUN and d.stats != null:   # (a hitscan gun has its numbers; step 3: the action's delivery says)
+	elif d.delivery() == WeaponAction.Delivery.HITSCAN:   # (its shot's delivery: its file)
 		_on_fired()
 
 

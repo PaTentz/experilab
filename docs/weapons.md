@@ -23,8 +23,12 @@ consultant all read these files.
    `Weapons.ORDER` for its number key (left out: it goes last).
 5. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
 
+Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A semi-auto gun
+(one shot per click, the pistol): give it a shoot action with the Press trigger. A charging gun:
+the charged_shot action (Charge trigger) and a `charge_time`.
+
 Its crosshair follows its live spread in the style its WeaponStats picks (cross, circle, dot).
-A charging gun (`charge_time` above 0) shows the charge ring on every style and plays its
+A charging gun (Charge trigger, `charge_time` above 0) shows the charge ring on every style and plays its
 WeaponDef's `charge_sound` / `charge_full_sound`. A bolt-action gun shows the bolt ring.
 
 ## What its hits are
@@ -88,6 +92,29 @@ weapon, from files), with the sword's feel as the target.
   and `gun.stats` follows (holding a non-gun, the Gun keeps the last gun's numbers, put away;
   `arsenal.held_stats()` is null then: everyone outside asks that, never `gun.stats`).
 
+## Actions
+
+A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; shared ones in
+resources/weapons/actions/: shoot, charged_shot, aim, slash, guard, launch):
+
+| field | what |
+|---|---|
+| `id` | stable name; the weapon events say it (`&"fire"`, `&"aim"`, `&"slash"`, `&"guard"`) |
+| `word` | its word on the key list ("shoot", "aim", "slash", "guard") |
+| `button` | left mouse (Primary) or right mouse (Second); one action per button |
+| `trigger` | Press (once per click), Hold repeats (held, again as soon as it can), Charge (hold, let go), Hold (on while held) |
+| `delivery` | Hitscan, Swing, Projectile, Stance (it changes you: aim, guard) |
+| `cost` | None, Magazine (size and reload: its gun numbers; the Lab can turn the magazine off) |
+
+A handler asks about its own action (`player.buttons.held(self, &"fire")`), and the file says
+which button that is. The Gun fires by its shot's trigger (`charges()`, Press = one shot per
+click) and spends a magazine by its cost (`has_magazine()`: R reloads, ammo pickups, the HUD's
+reload ring and hint). Enemies read a hitscan delivery as a shot down your aim. The sword keeps
+its own code behind slash and guard (its moves, dash cut, sweep, plunge, come out as their own
+action ids in the events). Each new trigger, delivery and cost comes with the first weapon
+that needs it (added at the END of its list: files store the number); hits still come from the
+weapon (its gun numbers, `hit_tags`) until a weapon has two different hits (the hammer).
+
 ## Weapon events (on the holder)
 
 Whatever the weapon, it tells the same events on `player.arsenal`, with which of its actions
@@ -114,8 +141,7 @@ credit, enemies reading you, the codex and the Consultant ask the weapon:
 | Setting | What it says |
 |---------|--------------|
 | `fights` | Ranged or Close (enemies read a close weapon as "sword out", credit says melee) |
-| `alt_use` | what right mouse does: Aim, Guard, Second use (nothing uses it yet), Nothing |
-| `fire_word` | the key list's word for left mouse ("shoot", "slash") |
+| `actions` | what it does, one action per button (see "Actions"): its words on the key list, its trigger, delivery and cost |
 | `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = the blade's reach arcs |
 | `aim_assist` | aim help with a controller; -1 = from its gun stats |
 | `friend_hold` | how a friend online holds it (a gun, the blade) |

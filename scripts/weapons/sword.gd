@@ -473,7 +473,7 @@ func _physics_process(delta: float) -> void:
 		_glint_check = 0.1
 		_in_reach = reach_glint and not swinging() and _reach_target()
 	lunge_target = _find_lunge_target() if lunge and act and not swinging() else (_lunge_to if swinging() else null)
-	if act and player.buttons.fire_pressed(self):
+	if act and player.buttons.pressed(self, &"slash"):
 		_buffer_t = input_buffer
 	if _strike_wait > 0.0:   # a grapple strike, waiting till you're there
 		_strike_wait -= delta
@@ -487,7 +487,7 @@ func _physics_process(delta: float) -> void:
 		_buffer_t = 0.0
 		slash()
 	_tick_swing(delta)
-	var want_guard := _broken_t <= 0.0 and ((force_guard and guard_enabled) or act and guard_enabled and not swinging() and player.buttons.alt_held(self))
+	var want_guard := _broken_t <= 0.0 and ((force_guard and guard_enabled) or act and guard_enabled and not swinging() and player.buttons.held(self, &"guard"))
 	if want_guard and not guarding:
 		_raise_guard()
 	elif not want_guard and guarding:

@@ -55,6 +55,7 @@ var _fire_buffer_t := 0.0
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
 var trigger_held := false   ## code holds the trigger (the weapon test): fires like holding the mouse button
+var _trigger_was := false
 var blast_jumps_left := 0       ## shotgun jumps left this airtime (refilled on the ground)
 var _stance_mult := 1.0         ## live stance spread (eased): crouch shrinks it
 var _move_add := 0.0
@@ -128,7 +129,7 @@ func lab_target(d: WeaponDef) -> Object:
 ## reloading, the active-reload bar (its gold zone, where you are) in place of the name; the
 ## word "perfect" after a perfect reload. No magazine: only the name.
 func readout(_d: WeaponDef, hud: Node) -> Dictionary:
-	if not stats.magazine_enabled:
+	if not has_magazine():
 		return {}
 	var flash: float = float(hud.get("_perfect")) if hud != null else 0.0
 	var on_bar: bool = hud == null or int(hud.get("reload_style")) != 1
@@ -269,7 +270,7 @@ func _hot_swap(old: int, old_stats: WeaponStats, w: int) -> void:
 	_hot_progress = -1.0
 	var oi := _ars().instance(old)
 	var ni := _ars().instance(w)
-	if hot_swap and old_stats != null and old_stats.magazine_enabled and works(Weapons.def(old)) \
+	if hot_swap and old_stats != null and old_stats.magazine_enabled and works(Weapons.def(old)) and Weapons.def(old).costs_magazine() \
 			and oi.ammo < old_stats.magazine_size and (oi.ammo <= 0 or progress >= 0.0) \
 			and (player.ammo == null or player.ammo.rounds(old) != 0):
 		oi.bg_total = maxf(old_stats.reload_time * hot_swap_time_mult, 0.05)
@@ -326,12 +327,14 @@ func _physics_process(delta: float) -> void:
 	if b.reload_pressed(self):
 		press_reload()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	var held := (b.fire_held(self) and captured) or trigger_held
-	if captured and b.fire_pressed(self):
+	var held := (b.held(self, &"fire") and captured) or trigger_held
+	if (captured and b.pressed(self, &"fire")) or (trigger_held and not _trigger_was):   # (a click; code holding the trigger counts as one as it starts)
 		_fire_buffer_t = fire_buffer
-	if stats.charge_time > 0.0:
+	_trigger_was = trigger_held
+	var shot := _shot_action()
+	if charges():
 		tick_charge(delta, held)
-	elif held:
+	elif held and (shot == null or shot.trigger != WeaponAction.Trigger.PRESS):   # (a press-trigger gun: one shot per click, through the buffer)
 		try_fire()
 	else:
 		tick_fire_buffer()
@@ -339,7 +342,7 @@ func _physics_process(delta: float) -> void:
 
 ## A click that came a little early (mid-swap, still cooling) fires once the gun is ready.
 func tick_fire_buffer() -> void:
-	if _fire_buffer_t > 0.0 and stats.charge_time <= 0.0 and not _switching() and _cooldown <= 0.0:
+	if _fire_buffer_t > 0.0 and not charges() and not _switching() and _cooldown <= 0.0:
 		_fire_buffer_t = 0.0
 		try_fire()
 
@@ -357,7 +360,7 @@ func try_fire() -> bool:
 func _ready_to_fire() -> bool:
 	if _cooldown > 0.0 or not player.can_fire() or reloading or _switching():
 		return false
-	if stats.magazine_enabled and ammo <= 0:
+	if has_magazine() and ammo <= 0:
 		if stats.auto_reload:
 			start_reload()
 		return false
@@ -424,14 +427,14 @@ func bolt_unscoped() -> bool:
 
 ## How much of the full shot this one is: 1 on normal guns, the charge on charge guns.
 func shot_power() -> float:
-	return lerpf(stats.charge_min, 1.0, charge) if stats.charge_time > 0.0 else 1.0
+	return lerpf(stats.charge_min, 1.0, charge) if charges() else 1.0
 
 
 # ---------------------------------------------------------------- reload
 
 ## Reload key: starts a reload, or (during one) is your active-reload attempt.
 func press_reload() -> void:
-	if not stats.magazine_enabled:
+	if not has_magazine():
 		return
 	if not reloading:
 		start_reload()
@@ -446,7 +449,7 @@ func press_reload() -> void:
 
 
 func start_reload() -> void:
-	if reloading or _switching() or not stats.magazine_enabled or ammo >= stats.magazine_size:
+	if reloading or _switching() or not has_magazine() or ammo >= stats.magazine_size:
 		return
 	if player != null and player.ammo != null and player.ammo.rounds(_slot()) == 0:   # (no ammo left to reload with)
 		_dry()
@@ -465,7 +468,7 @@ func start_reload() -> void:
 
 
 func _tick_reload(delta: float) -> void:
-	if not stats.magazine_enabled:
+	if not has_magazine():
 		ammo = stats.magazine_size
 		reloading = false
 		return
@@ -521,17 +524,17 @@ func _finish_reload(perfect: bool) -> void:
 
 func _process(delta: float) -> void:
 	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
-	var want_aim := stats != null and stats.ads_enabled and player.buttons != null and player.buttons.alt_held(self) and not player.sprinting and not reloading and not bolt_unscoped()
+	var want_aim := stats != null and stats.ads_enabled and player.buttons != null and player.buttons.held(self, &"aim") and not player.sprinting and not reloading and not bolt_unscoped()
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 
 
 func shoot() -> void:
-	if stats.magazine_enabled:
+	if has_magazine():
 		ammo = maxi(ammo - 1, 0)
 	var boosted := perfect_buff > 0.0
 	last_boosted = boosted
 	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
-	var full := stats.charge_time > 0.0 and charge >= 1.0
+	var full := charges() and charge >= 1.0
 	var pierce := stats.pierce if full else 0
 	var i := _shot_index
 	_shot_index += 1
@@ -562,7 +565,7 @@ func shoot() -> void:
 	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
 	cam.add_recoil(climb, wiggle)
 	# How it feels: one table for every gun, by how heavy its shot is (a charge gun: by the charge).
-	var w := stats.shot_weight * (lerpf(0.5, 1.0, charge) if stats.charge_time > 0.0 else 1.0)
+	var w := stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)
 	cam.add_trauma(feel_shake(w) * shot_shake)
 	view.shot(w, feel_kick(w) * shot_kick)
 	if feel_zoom(w) * shot_zoom > 0.05:
@@ -726,7 +729,7 @@ func current_spread(i := -1) -> float:
 	spread *= _stance_mult * still_mult()
 	var run := _move_add
 	var air := _air_add
-	if stats.charge_time > 0.0:   # charging steadies the shot
+	if charges():   # charging steadies the shot
 		var steady := lerpf(1.0, stats.charge_spread_mult, charge)
 		spread *= steady
 		run *= steady
@@ -818,3 +821,24 @@ func move_mult() -> float:
 
 func scoped() -> bool:
 	return stats != null and stats.ads_scope and aim_amount >= SCOPED_AT
+
+
+# ---------------------------------------------------------------- its actions (its file says)
+
+## The shot of the gun in your hands (its "fire" action); null: no holder, its numbers decide.
+func _shot_action() -> WeaponAction:
+	var d := def()
+	return d.action(&"fire") if d != null else null
+
+
+## It charges its shots: its shot's trigger is Charge (its file), with a charge time in its numbers.
+func charges() -> bool:
+	var a := _shot_action()
+	return stats != null and stats.charge_time > 0.0 and (a == null or a.trigger == WeaponAction.Trigger.CHARGE)
+
+
+## It shoots from a magazine now: its shot costs one (its file) and its numbers have the magazine
+## on (the Lab can turn it off: infinite ammo).
+func has_magazine() -> bool:
+	var d := def()
+	return stats != null and stats.magazine_enabled and (d == null or d.costs_magazine())

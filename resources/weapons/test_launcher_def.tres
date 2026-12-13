@@ -1,15 +1,16 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/launch.tres" id="act_1"]
 
 [resource]
 script = ExtResource("1_def")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1")])
 id = &"test_launcher"
 title = "test launcher"
 lab_section = "Test launcher"
 lab_tab = "Player"
-alt_use = 3
-fire_word = "fire"
 crosshair = 0
 aim_assist = 0.0
 shot_sounds = PackedStringArray()

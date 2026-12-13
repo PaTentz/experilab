@@ -767,7 +767,7 @@ built only when its first weapon needs it, and that weapon proves it.
    one payload; fighters get the movement layer. Feel unchanged, full suite passes.
 2. **Holder, instances, events** (F, G): the holder BUILT 2026-12-13 (Arsenal + WeaponInstance; docs/weapons.md "The holder"); your own copy of each gun's numbers BUILT 2026-12-13; the weapon events BUILT 2026-12-13 (docs/weapons.md "Weapon events": used, charging, released, landed, blocked; "ended" comes with the first action that has a recovery, step 3). Friends' copy playing each weapon's own action needs the weapon's model scene with its animations (L), so it moves to step 3 with the actions; until then it plays its four moves. No stand-in numbers BUILT 2026-12-13: each weapon answers what it does to your view and speed (fov_mult, look_mult, move_mult, scoped); outside readers ask arsenal.held_stats(). **Step 2 done.** the Gun becomes only the guns' handler; everything
    listens to the shared events; friends' copy plays actions. Feel unchanged.
-3. **Actions, triggers, costs** (B, D): today's guns and the sword described as actions (the
+3. **Actions, triggers, costs** (B, D): **BUILT 2026-12-13** (WeaponAction files, docs/weapons.md "Actions"; payload per action and friends' copy playing actions wait for the first weapon with two hits / its model animations, steps 6-7).** today's guns and the sword described as actions (the
    sword keeps its own code behind its actions for now). Feel unchanged.
 4. **Identity, Lab / codex / HUD from parts, the weapon check** (I, J, K).
 5. **The weapon test range** (14b 14).

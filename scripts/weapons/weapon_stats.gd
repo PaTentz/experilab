@@ -100,7 +100,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var blast_jumps_in_air := 2     ## how many blast jumps you get per jump (landing gives them back)
 
 @export_group("Charge")
-@export var charge_time := 0.0          ## hold the trigger this many seconds for a full charge, let go to shoot (0 = a normal trigger)
+@export var charge_time := 0.0          ## hold the trigger this many seconds for a full charge, let go to shoot (only when its shot's action has the Charge trigger, the rail's; 0 = no charging)
 @export var charge_min := 0.3           ## damage of an uncharged shot (0.3 = 30% of a full charge)
 @export var charge_spread_mult := 0.15  ## accuracy at full charge (0.15 = 85% tighter; charging steadies your aim)
 @export var pierce := 0                 ## a fully charged shot goes through this many targets (walls still stop it)

@@ -1,16 +1,18 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://ctupanvy6py7k"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/slash.tres" id="act_1"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/guard.tres" id="act_2"]
 
 [resource]
 script = ExtResource("1_def")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"sword"
 title = "sword"
 lab_section = "Sword"
 kind = 1
 fights = 1
-alt_use = 1
-fire_word = "slash"
 crosshair = 3
 aim_assist = 0.0
 friend_hold = 1

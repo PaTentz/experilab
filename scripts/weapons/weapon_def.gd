@@ -10,13 +10,6 @@ extends Resource
 ## (at the END: files store the number) and a handler that works it.
 enum Kind { GUN, BLADE }
 
-## What right mouse does with it (`alt_use`).
-const ALT_AIM := 0
-const ALT_GUARD := 1
-const ALT_SECOND := 2
-const ALT_NONE := 3
-const ALT_WORDS := ["aim", "guard", "second use", ""]
-
 ## Stable: written in recordings and used by code that cares which weapon it is. Never reuse.
 @export var id := &""
 @export var title := ""                   ## its name on the HUD, the wheel and the pause menu
@@ -31,11 +24,11 @@ const ALT_WORDS := ["aim", "guard", "second use", ""]
 ## How it's fought with. Ranged: enemies watch your crosshair on them (and their weak spot).
 ## Close: enemies watch you closing in with it; boss records count it as "melee".
 @export_enum("Ranged", "Close") var fights := 0
-## What right mouse does with it: aim down its sights (a gun that aims), guard (the sword), its
-## own second use (its handler's), or nothing.
-@export_enum("Aim", "Guard", "Second use", "Nothing") var alt_use := 0
-## Its word for left mouse on the key list: "shoot", "slash", "throw"...
-@export var fire_word := "shoot"
+## What it does, one action per button (docs/weapons.md "Actions"): left mouse (the gun's shot,
+## the sword's slash) and right mouse (aim, guard; none: right mouse does nothing with it). Each
+## says its trigger, delivery, cost and its word on the key list. Shared files in
+## resources/weapons/actions/.
+@export var actions: Array[WeaponAction] = []
 
 @export_group("Aim")
 ## Its crosshair (sized by its live spread). "From its gun stats": each gun's own crosshair knob
@@ -123,9 +116,39 @@ func assist_power(s: WeaponStats) -> float:
 	return s.aim_assist if s != null else 0.0
 
 
-## Its word for right mouse on the key list ("aim", "guard"; empty: right mouse does nothing).
-func alt_word() -> String:
-	return ALT_WORDS[clampi(alt_use, 0, ALT_WORDS.size() - 1)]
+## Its action with this id (&"fire", &"aim", &"slash"...), or null.
+func action(action_id: StringName) -> WeaponAction:
+	for a in actions:
+		if a != null and a.id == action_id:
+			return a
+	return null
+
+
+## Its action on this button (WeaponAction.UseButton), or null: the button does nothing with it.
+func action_on(button: int) -> WeaponAction:
+	for a in actions:
+		if a != null and a.button == button:
+			return a
+	return null
+
+
+## Its word for a button on the key list ("shoot", "aim"; empty: that button does nothing).
+func word_on(button: int) -> String:
+	var a := action_on(button)
+	return a.word if a != null else ""
+
+
+## Its main action costs rounds from a magazine (its gun numbers say how many; the Lab can turn
+## the magazine off).
+func costs_magazine() -> bool:
+	var a := action_on(WeaponAction.UseButton.PRIMARY)
+	return a != null and a.cost == WeaponAction.Cost.MAGAZINE
+
+
+## How its main action reaches what it hits (WeaponAction.Delivery), -1: it has none.
+func delivery() -> int:
+	var a := action_on(WeaponAction.UseButton.PRIMARY)
+	return a.delivery if a != null else -1
 
 
 ## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).

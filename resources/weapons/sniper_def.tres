@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/shoot.tres" id="act_1"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Resource" path="res://resources/weapons/sniper.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/models/sniper_hands.tscn" id="3_hands"]
 [ext_resource type="Script" path="res://scripts/weapons/weapon_effect.gd" id="we"]
@@ -9,6 +12,7 @@
 
 [resource]
 script = ExtResource("1_def")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"sniper"
 title = "sniper"
 stats = ExtResource("2_stats")

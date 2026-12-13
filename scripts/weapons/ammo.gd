@@ -67,7 +67,7 @@ func uses(slot: int) -> bool:
 	if mode == Mode.MAGAZINES or player == null or player.gun == null:
 		return false
 	var s: WeaponStats = player.arsenal.stats_of(slot)
-	return s != null and s.magazine_enabled and player.gun.works(Weapons.def(slot))
+	return s != null and s.magazine_enabled and Weapons.def(slot).costs_magazine() and player.gun.works(Weapons.def(slot))   # (its shot costs a magazine: its file; the Lab can turn the magazine off)
 
 
 ## Rounds this weapon can still reload (-1: no limit).
