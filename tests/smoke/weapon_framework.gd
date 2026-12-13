@@ -1275,3 +1275,90 @@ func _action_checks(player) -> void:
 	_check("actions: every weapon is its actions (a file each: button, word, trigger, delivery, cost); the trigger says how it fires (press: once; hold: repeats), the cost whether it spends a magazine, right mouse does what its action says",
 		once and repeats and free_ok and no_mag_spent and no_alt and charge_ok,
 		[once, repeats, free_ok, no_mag_spent, no_alt, charge_ok])
+
+
+## The weapon test range (scenes/levels/weapon_range.tscn, docs/weapons.md "The test range"):
+## targets that never fight back and never go down, each showing what your hits did.
+func _range_checks(player) -> void:
+	var C = load("res://scripts/combat/combat.gd")   # (loaded: it uses autoloads, and tests compile before them)
+	var at := Vector3(300, 700, 0)   # (out of the way of the scene's own level)
+	var lvl = load("res://scenes/levels/weapon_range.tscn").instantiate()
+	lvl.position = at
+	root.add_child(lvl)
+	await _frames(3)
+	var targets: Array = lvl.find_children("*", "RangeTarget", true, false)
+	var lanes: Array = lvl.get_node("Lanes").get_children()
+	var still := true
+	for t in targets:
+		still = still and t.dummy != null and not t.dummy.brain_on
+	_check("range: the level has its targets (6 distance lanes, a group of 4, heavy, light, 2 in water), all still (no fighting back)",
+		targets.size() == 14 and lanes.size() == 6 and still and Modes.id_for_key("range") == Modes.RANGE, [targets.size(), lanes.size(), still])
+
+	# Hits: each one shows; enough of them say how long they took to take out a player's health;
+	# the target never goes down.
+	var t0 = lvl.get_node("Lanes/At10")
+	var d0 = t0.dummy
+	var hits := 0
+	for i in 30:
+		var h = C.hit_info(&"hit", 40.0, C.center(d0))
+		h.tags = PackedStringArray(["bullet"])
+		d0.receive_hit(h)
+		hits += 1
+		await physics_frame
+	var n: Dictionary = t0.numbers()
+	_check("range: a target shows each hit (damage, what it was), its damage per second, how long your hits took to take out 100, and never goes down",
+		n.last.contains("bullet") and n.dps > 0.0 and n.took >= 0.0 and n.took < 1.0 and not d0.health.is_dead and d0.health.health > d0.health.max_health * 0.5 \
+		and t0._text.text.contains("dps") and t0._text.text.contains("takes out"), [n, d0.health.is_dead])
+
+	# A real shot: your rifle at the 25 m lane's target, from 10 m; its line shows the bullet.
+	var t1 = lvl.get_node("Lanes/At25")
+	var W = load("res://scripts/weapons/weapons.gd")
+	player.arsenal.set_weapon(W.slot_of(&"rifle"))
+	player.gun.refill_magazines()
+	_put(player, t1.global_position + Vector3(0, 0.1, 10))
+	await _hitstop_over()
+	for attempt in 4:
+		_aim_at(player, t1.dummy.global_position + Vector3.UP * 1.0)
+		await _frames(2)
+		player.gun._cooldown = 0.0
+		player.gun.trigger_held = true
+		await _frames(1)
+		player.gun.trigger_held = false
+		await _frames(4)
+		if t1.numbers().last != "":
+			break
+	_check("range: your rifle's shot lands on a target and its line says what the hit was (a bullet)", t1.numbers().last.contains("bullet"), t1.numbers())
+
+	# Weight: a push moves the light one, not the heavy one (it says so).
+	var heavy = lvl.get_node("Heavy")
+	var light = lvl.get_node("Light")
+	for t in [heavy, light]:
+		var p = C.hit_info(&"hit", 5.0, C.center(t.dummy))
+		p.push = 8.0
+		p.from_dir = Vector3(0, 0, -1)
+		t.dummy.receive_hit(p)
+	await _frames(2)
+	_check("range: the heavy target is too heavy to move (its line says so), the light one is pushed",
+		heavy.numbers().last.contains("too heavy") and light.numbers().last.contains("moved"), [heavy.numbers().last, light.numbers().last])
+
+	# Water: the targets standing in it get wet, and the readout lists it.
+	var wa = lvl.get_node("InWaterA")
+	var wet := false
+	for i in 120:
+		await physics_frame
+		if wa.dummy.conditions.has_id(&"wet"):
+			wet = true
+			break
+	await _frames(2)
+	_check("range: targets in the water get wet, and their readout shows it", wet and wa._text.text.to_lower().contains("wet"), [wet, wa._text.text])
+
+	# Quiet for a while: it starts over and goes back to its spot.
+	t0.rest_after = 0.05
+	light.rest_after = 0.05
+	for i in 30:
+		await physics_frame
+	_check("range: after a quiet moment a target starts over (numbers cleared) and goes back to its spot",
+		t0.numbers().last == "" and t0.numbers().took < 0.0 and light.dummy.global_position.distance_to(light.global_position) < 0.35,
+		[t0.numbers(), light.dummy.global_position.distance_to(light.global_position)])
+	lvl.queue_free()
+	await _frames(2)

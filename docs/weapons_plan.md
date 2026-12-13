@@ -770,7 +770,7 @@ built only when its first weapon needs it, and that weapon proves it.
 3. **Actions, triggers, costs** (B, D): **BUILT 2026-12-13** (WeaponAction files, docs/weapons.md "Actions"; payload per action and friends' copy playing actions wait for the first weapon with two hits / its model animations, steps 6-7).** today's guns and the sword described as actions (the
    sword keeps its own code behind its actions for now). Feel unchanged.
 4. **Identity, Lab / codex / HUD from parts, the weapon check** (I, J, K). **BUILT 2026-12-13**: category (ranged / melee), weapon tags and reach on each file; one known tag list (resources/tags.tres) checked over every file; the codex line from the parts; the weapon check test (docs/weapons.md "The weapon check"). The Lab section and HUD readout already came from the files and handlers.
-5. **The weapon test range** (14b 14).
+5. **The weapon test range** (14b 14). **BUILT 2026-12-13**: mode 14 "range" (scenes/levels/weapon_range.tscn): distance lanes 10-200 m, a group of four, heavy and light, two in water; every target a Range target part (scenes/parts/range_target.tscn) showing each hit, damage per second, time to take out 100 and conditions; Fighter.hit_taken tells any listener what a hit did.
 6. **Fire bow, bomb launcher** (projectile delivery, drop crosshair, your own blasts: 14b 11,
    12).
 7. **Hammer, whip** (swing delivery from the kit's moves, pull).

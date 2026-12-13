@@ -37,6 +37,7 @@ signal died
 signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot())
 signal held   ## a condition stopped it (frozen, thrown up): what it was doing is cut (docs/conditions.md)
 signal windup_cut   ## a condition cut its wind-up (Rattled, Shocked): it flinched
+signal hit_taken(hit: HitInfo, result: HitResult)   ## a hit landed on it, and what it did (the weapon test range reads it)
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
@@ -511,6 +512,14 @@ func _check_hit(shape: StringName) -> void:
 ## poise), and can start the next phase. A hazard or lava (hit.kind &"hazard") only hurts it:
 ## it doesn't count as you hitting it (no habits learnt, no noticing you, never a finisher).
 func receive_hit(hit: HitInfo) -> HitResult:
+	var r := _land_hit(hit)
+	if r != null:
+		hit_taken.emit(hit, r)
+	return r
+
+
+## What a hit does to it (receive_hit tells hit_taken after).
+func _land_hit(hit: HitInfo) -> HitResult:
 	var yours := hit.kind != &"hazard" and hit.kind != &"condition"
 	var r := HitResult.new()
 	if health.is_dead:
@@ -1067,6 +1076,15 @@ func move_by(hit: HitInfo, r: HitResult = null) -> void:
 		_lift_now = maxf(_lift_now, hit.lift * k)
 	if r != null:
 		r.moved = v + Vector3.UP * hit.lift * k
+
+
+## Puts it at `at`, standing still: what hits gave it (a push, a lift) is dropped too.
+func place_at(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_shove = Vector3.ZERO
+	_lift_now = 0.0
+	reset_physics_interpolation()
 
 
 ## Its step: its own movement plus what hits gave it (the shove is taken back off after, so its

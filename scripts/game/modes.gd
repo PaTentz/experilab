@@ -24,6 +24,7 @@ const ARGOSY := 10
 const SHRIKE := 11
 const DUMMY := 12   ## the Fight Kit's test fight (no door in VERTIGO)
 const GUNNER := 13  ## the Fight Kit's projectile test fight (no door in VERTIGO)
+const RANGE := 14   ## the weapon test range (no door in VERTIGO: Lab PLAY list, console "range")
 
 const BOSS_SPAWN := Vector3(0, 0, -20)
 
@@ -41,6 +42,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/shrike.tres"),
 	preload("res://resources/modes/dummy.tres"),
 	preload("res://resources/modes/gunner.tres"),
+	preload("res://resources/modes/weapon_range.tres"),
 	preload("res://resources/modes/vertigo.tres"),
 	preload("res://resources/modes/arena.tres"),
 ]

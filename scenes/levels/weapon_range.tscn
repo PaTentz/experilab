@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/slab.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/liquids/water.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/parts/range_target.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/parts/sign.tscn" id="6"]
+[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="7"]
+
+[node name="WeaponRange" type="Node3D"]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 6)
+
+[node name="Floor" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -95)
+size = Vector3(70, 1, 230)
+
+[node name="FiringLine" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+surface = ExtResource("7")
+size = Vector3(60, 0.05, 0.4)
+
+[node name="Title" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -3)
+text = "WEAPON RANGE"
+font_size = 120
+
+[node name="Lanes" type="Node3D" parent="."]
+
+[node name="At10" parent="Lanes" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -10)
+title = "10 m"
+
+[node name="At25" parent="Lanes" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, -25)
+title = "25 m"
+
+[node name="At50" parent="Lanes" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -50)
+title = "50 m"
+
+[node name="At100" parent="Lanes" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -100)
+title = "100 m"
+
+[node name="At150" parent="Lanes" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -150)
+title = "150 m"
+
+[node name="At200" parent="Lanes" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -200)
+title = "200 m"
+
+[node name="LanesSign" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2.5, -2)
+text = "DISTANCE: 10 / 25 / 50 / 100 / 150 / 200 m"
+font_size = 64
+
+[node name="Group" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)
+
+[node name="A" parent="Group" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0, 0)
+title = "group"
+
+[node name="B" parent="Group" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, 0)
+title = "group"
+
+[node name="C" parent="Group" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0, -1.4)
+title = "group"
+
+[node name="D" parent="Group" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, -1.4)
+title = "group"
+
+[node name="GroupSign" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -2)
+text = "A GROUP: spread, piercing, blasts"
+font_size = 64
+
+[node name="Heavy" parent="." instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -12)
+title = "heavy (too heavy to move)"
+weight = 4.0
+
+[node name="Light" parent="." instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -12)
+title = "light"
+weight = 0.3
+
+[node name="WeightSign" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.5, -2)
+text = "WEIGHT: pushes, lifts, pulls"
+font_size = 64
+
+[node name="Water" parent="." instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, -16)
+rects = Array[Rect2]([Rect2(-5, -6, 10, 12)])
+top = 1.0
+depth = 1.0
+walkers_go_round = false
+
+[node name="InWaterA" parent="." instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0, -16)
+title = "in water"
+
+[node name="InWaterB" parent="." instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0, -16)
+title = "in water"
+
+[node name="WaterSign" parent="." instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 2.5, -2)
+text = "WATER: wet, shocks that spread"
+font_size = 64

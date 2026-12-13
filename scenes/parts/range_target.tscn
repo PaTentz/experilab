@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/range_target.gd" id="1_rt"]
+[ext_resource type="Script" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+
+[sub_resource type="StandardMaterial3D" id="look"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.75, 0.2, 0.6)
+
+[sub_resource type="CapsuleMesh" id="body"]
+radius = 0.45
+height = 1.9
+
+[node name="RangeTarget" type="Marker3D"]
+script = ExtResource("1_rt")
+
+[node name="EditorOnly" type="Node3D" parent="."]
+script = ExtResource("2_eo")
+
+[node name="Body" type="MeshInstance3D" parent="EditorOnly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("body")
+surface_material_override/0 = SubResource("look")

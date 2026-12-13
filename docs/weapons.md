@@ -97,6 +97,21 @@ weapon, from files), with the sword's feel as the target.
   and `gun.stats` follows (holding a non-gun, the Gun keeps the last gun's numbers, put away;
   `arsenal.held_stats()` is null then: everyone outside asks that, never `gun.stats`).
 
+## The test range
+
+A place to try every weapon: Lab > PLAY > "Weapon range", or the console word `range`
+(scenes/levels/weapon_range.tscn, mode 14). Targets at 10, 25, 50, 100, 150 and 200 m; a group of
+four close together (spread, piercing, blasts); a heavy one hits can't move and a light one they
+throw far; two standing in water (wet, shocks that spread).
+
+Each target is a level part, **Range target** (scenes/parts/range_target.tscn): a test dummy that
+never fights back and never goes down. Over its head: the last hit (damage, CRIT, its hit tags,
+how far it was moved or "too heavy to move"), its damage per second, how long your hits took to
+deal 100 (a player's health) and the conditions on it (or how full their meters are). Quiet for
+3 s, it starts over and steps back to its spot. In the Inspector: `title`, `weight`,
+`kill_health` (the "takes out" amount), `rest_after`, `dps_window`, `readout`. Drop more into
+any level the same way.
+
 ## The weapon check
 
 A test (`--only=weaponlist`) fails until a weapon file is whole: its own id and a title, an
