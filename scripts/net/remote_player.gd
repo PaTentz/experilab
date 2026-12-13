@@ -50,6 +50,7 @@ var flags2 := 0
 var reload_k := -1.0         ## how far through a reload they are, 0..1 (-1: not reloading): their gun shows it
 var using_item := &""   ## the item they're using right now (drinking a heal), &"" = none
 var drinks_seen := 0       ## (tests) how many times they were seen starting to use one
+var moves_seen := 0        ## (tests) swings of a swung weapon played on their model
 var rope_point = null      ## where their grapple is (Vector3), or null
 
 var _speed := 0.0          # smoothed ground speed (m/s), for the walk
@@ -440,6 +441,19 @@ func place(f: Array) -> void:
 			if _weapons[i] != null:
 				_weapons[i].visible = i == weapon
 	visible = true   # (hidden until the first one, so they never show at the origin)
+
+
+## A swing of a swung weapon (the hammer, the whip), id = its SwingDef's: the model in their hand
+## plays the same animation (only the look: their game deals the hits), their arm swings, and their
+## stand-in shows a swing to bosses. Only for the weapon in their hand.
+func play_move(slot: int, id: StringName) -> void:
+	if slot != weapon:
+		return
+	var m := _held() as SwungModel
+	if m != null and m.play_look(id):
+		moves_seen += 1
+	act("swing")
+	Sfx.play("swing", global_position + Vector3.UP)
 
 
 ## A move their game made (Net passes on the event).

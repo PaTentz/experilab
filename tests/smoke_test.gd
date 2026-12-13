@@ -745,6 +745,7 @@ func _initialize() -> void:
 		await _action_checks(player)
 		await _range_checks(player)
 		await _launcher_checks(player)
+		await _swung_checks(player)
 		_lap("holder")
 	if _want("ammo"):
 		await _ammo_checks(player)

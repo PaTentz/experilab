@@ -1189,7 +1189,7 @@ func _same_looks_checks() -> void:
 		var geo: Array = fm.find_children("*", "GeometryInstance3D", true, false).filter(func(g) -> bool: return g.name != "Trail")
 		if geo.is_empty() or not geo.all(func(g) -> bool: return g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON):
 			bad.append([d.id, "no shadow"])
-		if fm.muzzle() == fm:
+		if fm.muzzle() == fm:   # (swung weapons too: where their effects start)
 			bad.append([d.id, "no muzzle"])
 		if d.kind == 1:
 			var mine: Array = player.sword._pivot.get_children().map(func(n) -> String: return String(n.name).rstrip("0123456789"))

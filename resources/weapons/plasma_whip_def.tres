@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/whip_lash.tres" id="act_1"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/whip_pull.tres" id="act_2"]
+[ext_resource type="Resource" path="res://resources/weapons/plasma_whip.tres" id="2_melee"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/plasma_whip_hands.tscn" id="3_hands"]
+
+[resource]
+script = ExtResource("1_def")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
+id = &"plasma_whip"
+title = "plasma whip"
+kind = 2
+melee = ExtResource("2_melee")
+lab_section = "Plasma whip"
+category = 1
+tags = PackedStringArray("reach", "pull")
+reach = 8.0
+crosshair = 2
+aim_assist = 0.0
+hands_model = ExtResource("3_hands")
+friend_hold = 0
+hit_word = "plasma whip"
+hit_tags = PackedStringArray("shock")
+posture_mult = 0.6
+full_name = "plasma whip"
+codex = "[b]Plasma whip[/b] ({key}): reaches 8 m. Click to lash: each lash {do}shocks{end} a little (a few in a row and it jolts, cutting what it was winding up; in water it jumps to everything wet). RMB to {do}pull{end}: it drags what it catches to you, or, if it's too heavy, pulls you to it."

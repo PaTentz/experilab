@@ -81,6 +81,7 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @onready var melee: Melee = $Head/CameraRig/Melee
 var grapple: Grapple   ## built in _ready (hold Q)
 var sword: Sword       ## built in _ready (weapon 4: slash, guard)
+var swinger: Swinger   ## built in _ready: works the swung weapons (the hammer, the whip)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
@@ -191,7 +192,11 @@ func _ready() -> void:
 	sword.name = "Sword"
 	sword.player = self
 	camera.add_child(sword)
-	handlers = [gun, sword]
+	swinger = Swinger.new()
+	swinger.name = "Swinger"
+	swinger.player = self
+	camera.add_child(swinger)
+	handlers = [gun, sword, swinger]
 	arsenal = Arsenal.new()
 	arsenal.name = "Arsenal"
 	arsenal.player = self
@@ -728,7 +733,7 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 	if d == null:
 		return null
 	if handlers.is_empty():   # (before _ready: the two that are always there)
-		for h: WeaponHandler in [gun, sword]:
+		for h: WeaponHandler in [gun, sword, swinger]:
 			if h != null and h.works(d):
 				return h
 		return null

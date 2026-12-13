@@ -1255,7 +1255,7 @@ func _pad_checks(player) -> void:
 	Input.action_release("wheel_page_next")
 	pad._close_wheel(false)
 	settings.set_wheel([])
-	_check("pad wheel: 8 slots clockwise from up, a second page appears and flips", dirs == [0, 2, 4, 6, 1] and two_pages and flipped and pad.wheel_pages() == 1, [dirs, two_pages, flipped])
+	_check("pad wheel: 8 slots clockwise from up, a second page appears and flips", dirs == [0, 2, 4, 6, 1] and two_pages and flipped and pad.wheel_pages() == (2 if gun.player.arsenal.loadout().size() > 8 else 1), [dirs, two_pages, flipped, pad.wheel_pages(), gun.player.arsenal.loadout().size()])   # (back to the default: more than 8 weapons carried = two pages)
 	# Slow-downs stack instead of replacing each other: the wheel (if the Lab slows it) can't cut a finisher slow-mo short.
 	var fx = root.get_node("Fx")
 	pad.wheel_time_scale = 0.5

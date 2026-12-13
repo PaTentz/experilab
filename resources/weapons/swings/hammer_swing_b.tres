@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SwingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="2_hit"]
+
+
+[sub_resource type="Resource" id="hit_1"]
+script = ExtResource("2_hit")
+shape = &"Front"
+damage = 32.0
+tags = PackedStringArray("heavy")
+push = 2.5
+lift = 0.0
+pull = 0.0
+
+
+[resource]
+script = ExtResource("1_swing")
+id = &"hammer_swing_b"
+label = "hammer swing"
+hits = Array[ExtResource("2_hit")]([SubResource("hit_1")])
+sound = "swing_big"
+hitstop = 0.03

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponAction" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" path="res://scripts/weapons/swing_def.gd" id="1_sw"]
+[ext_resource type="Resource" path="res://resources/weapons/swings/hammer_swing_a.tres" id="s2"]
+[ext_resource type="Resource" path="res://resources/weapons/swings/hammer_swing_b.tres" id="s3"]
+[ext_resource type="Resource" path="res://resources/weapons/swings/hammer_overhead.tres" id="s4"]
+
+[resource]
+script = ExtResource("1_act")
+id = &"fire"
+word = "swing"
+button = 0
+trigger = 0
+delivery = 1
+cost = 0
+swings = Array[ExtResource("1_sw")]([ExtResource("s2"), ExtResource("s3"), ExtResource("s4")])

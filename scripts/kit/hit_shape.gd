@@ -39,9 +39,45 @@ func players_inside() -> Array[Node3D]:
 	return out
 
 
+## Does it touch a body given as a capsule [segment start, segment end, radius] (world space:
+## Combat.hit_capsule)? How your swung weapons find what they hit (enemies are capsules, not
+## bodies on the player's layer). Spheres, boxes and capsules; the segment is checked at a few
+## points along it (bodies are short, shapes are big: close enough).
+func touches_capsule(cap: Array) -> bool:
+	if cap.size() < 3:
+		return false
+	var a: Vector3 = cap[0]
+	var b: Vector3 = cap[1]
+	var r: float = cap[2]
+	for c in get_children():
+		var cs := c as CollisionShape3D
+		if cs == null or cs.shape == null or cs.disabled:
+			continue
+		var xf := cs.global_transform
+		var inv := xf.affine_inverse()
+		var k := xf.basis.get_scale().x
+		for i in 7:
+			var p := inv * a.lerp(b, i / 6.0)   # (in the shape's own space)
+			var s := cs.shape
+			var d := INF
+			if s is SphereShape3D:
+				d = p.length() - (s as SphereShape3D).radius
+			elif s is BoxShape3D:
+				var h := (s as BoxShape3D).size * 0.5
+				d = (p - p.clamp(-h, h)).length()
+			elif s is CapsuleShape3D:
+				var cap_s := s as CapsuleShape3D
+				var half := maxf(cap_s.height * 0.5 - cap_s.radius, 0.0)
+				d = (p - Vector3(0.0, clampf(p.y, -half, half), 0.0)).length() - cap_s.radius
+			if d * k <= r:
+				return true
+	return false
+
+
 ## Show it in the Lab's hitbox view (viz hitboxes) while it's on.
 func show_zone() -> void:
-	if not Combat.zones_on:   # (the hitbox view is off: nothing to draw, no cost)
+	var C = _combat()   # (looked up, not named: weapon scenes hold hit shapes, and Combat reads the weapon list)
+	if not C.zones_on:   # (the hitbox view is off: nothing to draw, no cost)
 		return
 	for c in get_children():
 		var cs := c as CollisionShape3D
@@ -51,12 +87,21 @@ func show_zone() -> void:
 		var at := cs.global_position
 		var k := cs.global_basis.get_scale().x   # (its fighter's size grows it)
 		if s is SphereShape3D:
-			Combat.zone_sphere(at, (s as SphereShape3D).radius * k)
+			C.zone_sphere(at, (s as SphereShape3D).radius * k)
 		elif s is BoxShape3D:
-			Combat.zone_box(at, (s as BoxShape3D).size * cs.global_basis.get_scale())
+			C.zone_box(at, (s as BoxShape3D).size * cs.global_basis.get_scale())
 		elif s is CapsuleShape3D:
 			var cap := s as CapsuleShape3D
-			Combat.zone_sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
+			C.zone_sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
 		elif s is CylinderShape3D:
 			var cyl := s as CylinderShape3D
-			Combat.zone_cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)
+			C.zone_cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)
+
+
+static var _combat_script: Script
+
+
+static func _combat() -> Script:
+	if _combat_script == null:
+		_combat_script = load("res://scripts/combat/combat.gd")
+	return _combat_script

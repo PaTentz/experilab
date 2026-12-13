@@ -55,8 +55,9 @@ colour words like the rest of the codex.
 ## Handlers: who works a weapon
 
 A weapon's `kind` says which **handler** works it. A handler is a node on you that does the
-using: today the **Gun** (every hitscan gun, from its WeaponStats; its magazines and reloads) and
-the **Sword** (its own code). Both extend `WeaponHandler` (scripts/weapons/weapon_handler.gd):
+using: the **Gun** (every gun, from its WeaponStats; its magazines and reloads), the
+**Sword** (its own code) and the **Swinger** (the hammer, the whip: swings from files and
+animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/weapon_handler.gd):
 
 - `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?
 - `in_hand()`: is what's in your hands one of its weapons?
@@ -78,8 +79,7 @@ the **Sword** (its own code). Both extend `WeaponHandler` (scripts/weapons/weapo
 `player.handlers` lists them; `player.handler_of(def)` and `player.held_handler()` find them.
 **A new family of weapons** (a bow that fires projectiles, a hammer swung by animation, a
 whip that reaches and pulls) is a new handler plus a new `kind`; **a new weapon in a family**
-is only files. When the first new swung weapon comes, its handler is built shared (any swung
-weapon, from files), with the sword's feel as the target.
+is only files: the Swinger works any swung weapon from its files.
 
 ## The holder (Arsenal)
 
@@ -248,6 +248,47 @@ seconds). Drawing a bow, it walks out with the draw. Off with a gun whose shot d
 Numbers are first guesses (time to kill a 100-health target: bow ~12.7 s, bomb ~15.8 s at 24 m/s; the bomb now flies 30 m/s so it reaches ~45 m before hopping, inside
 the weapon check's ranges). Sounds reuse "throw", "shot" and "blast".
 
+## Swung weapons: the hammer and the plasma whip
+
+A weapon of kind **Swung** is worked by the **Swinger** (scripts/weapons/swinger.gd), the shared
+swing handler (14b 7): a new swung weapon is only files and a scene, no code. Its swings are
+built the way an enemy's moves are (MoveDef + its animation):
+
+- **What a swing hits** is a swing file (`SwingDef`, resources/weapons/swings/): its hits (each a
+  HitDef: the hit shape it uses, damage, tags, build-up, push / lift / pull), its sound, a short
+  freeze when it lands, and `then` (the swing a click plays right after it).
+- **How it plays** is the animation of the same name in the weapon's model scene (a
+  `SwungModel`: scenes/weapons/models/hammer_hands.tscn, plasma_whip_hands.tscn), on its
+  "Moves" AnimationPlayer. Its method track calls `tell()`, `strike_on("Shape")`,
+  `strike_off("Shape")`, `step(forward, side)` (a lunge), `chain()` (from here the next click
+  goes straight on) and `recover()`. The hit shapes are HitShapes (Area3D) in the scene, by
+  name; yours sits at your camera, so a shape 2 m ahead of the scene's origin hits 2 m ahead
+  of you. A hit lands once on each thing each time its shape goes live. Edit timing and reach
+  in the editor's animation panel.
+- **Which swings a button plays** is its action (`WeaponAction.swings`, delivery Swing):
+  a Press trigger plays them in turn (a combo: clicked again in time, the next one; after
+  `combo_window` it starts over); a Charge trigger winds up while held (the scene's "charge"
+  animation) and swings the first one on release, harder the longer it was held.
+- **Its numbers** are a `MeleeStats` file, the weapon's Lab section: damage and speed
+  multipliers, the combo window, charge time and the damage of a quick tap, how fast you move
+  while swinging and charging, how a too-heavy pull takes you to it, how heavy it feels.
+
+| Weapon | Key | What it does |
+|---|---|---|
+| Hammer | 9 | click: side, back, overhead (heavy hits, posture x2; the overhead also "slam"). Hold right mouse to wind up, let go: an uppercut that **launches** (full charge builds Launched 100; tougher enemies need more, bosses resist). A click right after the uppercut is the overhead (its `then`): on something in the air it **spikes** (the Spike reaction). You move at 60% while swinging, 50% winding up |
+| Plasma whip | none (the weapon wheel or the mouse wheel) | click: a lash reaching 8 m that builds **Shocked** (34 a lash: three or four in a row jolt a normal enemy; through water it chains, the Chain shock reaction). Right mouse: a pull (16) that drags what it catches to you; too heavy to move, it **pulls you** to it instead (`pull_you_speed`) |
+
+Friends online: each swing goes out as a "move" event (slot, swing id); their copy of you
+plays the same animation on the same model in its hand (`RemotePlayer.play_move`). The hits
+are dealt by your game only. New hit tag "shock", new weapon tags "blunt", "reach", "pull".
+
+**Number keys past 9** (14b 13): keys 1-9 follow the weapon order; a 10th weapon has no number
+key and comes up from the weapon wheel or the mouse wheel (its codex text says "weapon wheel").
+A loadout (Carry: Loadout) puts any weapon on its slots' keys.
+
+Numbers are first guesses (time to kill the reference enemy: hammer ~10.7 s, whip ~17.2 s).
+Sounds reuse "swing" and "swing_big".
+
 ## The Lab's test launcher
 
 Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
@@ -268,6 +309,8 @@ them:
 | Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
 | Pistol | none: the simple gun (key 8) | one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
+| Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/swings/hammer_*.tres`) |
+| Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`swings/whip_*.tres`, `plasma_whip.tres` pull_you_speed) |
 
 Effects can ask about the target: `target` (a weak spot, an opening) and `target_has` (a
 condition on it); `word` shows at the hit. A kit fighter answers `target_facts(at)`.

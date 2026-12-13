@@ -537,7 +537,7 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 		var dir := Vector2(sin(TAU * i / n), -cos(TAU * i / n))
 		var at := c + dir * radius
 		var w: int = ring[i]
-		var key := "%d" % (i + 1) if lo.carry == Loadout.Carry.LOADOUT else "%d" % player.arsenal.key_of(w)
+		var key := "%d" % (i + 1) if lo.carry == Loadout.Carry.LOADOUT else ("%d" % player.arsenal.key_of(w) if player.arsenal.key_of(w) > 0 else "")   # (past 9: no key)
 		if w < 0:
 			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
 			UiStyle.hud_text(self, at + Vector2(-4.0, -12.0), key, 12, Color(1, 1, 1, 0.25), font)
@@ -1111,7 +1111,8 @@ func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 	var total := 0.0
 	for n in row.size():
 		var i := row[n]
-		labels.append("%d %s" % [n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else gun.player.arsenal.key_of(i), Weapons.title_of(i) if i >= 0 else "-"])
+		var kn: int = n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else gun.player.arsenal.key_of(i)
+		labels.append(("%d " % kn if kn > 0 else "") + (Weapons.title_of(i) if i >= 0 else "-"))   # (past 9: no key, just its name)
 		total += UiStyle.hud_text_w(labels[-1], UiStyle.HUD_SMALL, font) + 10.0
 	var px := UiStyle.HUD_SMALL if total <= PANEL_W else UiStyle.HUD_SMALL - 2   # (stays over the panel, clear of the boss bar)
 	var x := at.x

@@ -50,17 +50,17 @@ func _framework_checks(player) -> void:
 	player.conditions.clear()
 	await _hold_weapon(player, rifle)
 
-	# 1. Handlers: the gun and the sword work their weapons; what's in your hands has one; the
+	# 1. Handlers: the gun, the sword and the swinger (the hammer, the whip) work their weapons; what's in your hands has one; the
 	# test launcher works nothing you carry.
-	var h_ok: bool = player.handlers.size() == 2 and player.handlers[0] == gun and player.handlers[1] == sw \
-		and player.handler_of(W.def(rifle)) == gun and player.handler_of(W.def(sword)) == sw \
+	var h_ok: bool = player.handlers.size() == 3 and player.handlers[0] == gun and player.handlers[1] == sw and player.handlers[2] == player.swinger \
+		and player.handler_of(W.def(rifle)) == gun and player.handler_of(W.def(sword)) == sw and player.handler_of(W.def(W.slot_of(&"hammer"))) == player.swinger \
 		and player.held_handler() == gun and gun.in_hand() and not sw.in_hand() and lau != null and not player.handlers.has(lau)
 	var every := true
 	for i in W.count():
 		every = every and player.handler_of(W.def(i)) != null and not lau.works(W.def(i))
 	await _hold_weapon(player, sword)
 	var swapped_ok: bool = player.held_handler() == sw and sw.in_hand() and not gun.in_hand()
-	_check("weapons: the Gun and the Sword are the handlers; every weapon has one; what's in your hands follows the swap; the test launcher works none",
+	_check("weapons: the Gun, the Sword and the Swinger are the handlers; every weapon has one; what's in your hands follows the swap; the test launcher works none",
 		h_ok and every and swapped_ok, [h_ok, every, swapped_ok])
 
 	# 2. Every weapon answers the questions (no "is it the blade?" left): guns ranged, aim, their
@@ -72,6 +72,10 @@ func _framework_checks(player) -> void:
 		var s = gun.stats_of(i)
 		if d.kind == WD.Kind.GUN:
 			if d.is_melee() or d.word_on(1) != "aim" or d.action(&"fire") == null or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
+				q_bad.append(d.id)
+		elif d.kind == WD.Kind.SWUNG:   # (the hammer, the whip: melee, a word on each button, their own crosshair, no aim help)
+			if not d.is_melee() or d.word_on(0) == "" or d.word_on(1) == "" or d.word_on(1) == "aim" or d.crosshair_style(null) != d.crosshair or d.crosshair < 0 \
+					or d.assist_power(null) != 0.0 or d.melee == null or d.reach <= 0.0:
 				q_bad.append(d.id)
 		elif not d.is_melee() or d.word_on(1) != "guard" or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
 				or d.word_on(0) != "slash" or d.friend_hold != 1:
@@ -1520,3 +1524,159 @@ func _launcher_checks(player) -> void:
 	floor_box.queue_free()
 	player.respawn()
 	await _frames(5)
+
+
+## Swung weapons (the hammer, the whip; the Swinger, docs/weapons.md "Swung weapons"): clicks play
+## the combo in order and start over after a pause; each swing lands once on what it hits; a held
+## right mouse charges the uppercut, which launches, and a click right after it is the overhead,
+## which spikes what's in the air; the whip's lash builds a shock, its pull brings a light enemy
+## in and takes you to a heavy one; friends online are told each swing and play it.
+func _swung_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var sw = player.swinger
+	var hammer: int = W.slot_of(&"hammer")
+	var whip: int = W.slot_of(&"plasma_whip")
+	var at := Vector3(-600, 0, 600)
+	var floor_box := _test_box(at + Vector3(0, -0.5, -10), Vector3(40, 1, 40))
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	_put(player, at)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _hold_weapon(player, hammer)
+	await _frames(3)
+	var dummy := func(dist: float, weight := 1.0):
+		var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
+		dm.def = dm.def.duplicate()
+		dm.def.max_health = 100000.0
+		dm.def.weight = weight
+		dm.def.tier = 0   # (a normal enemy: the test dummy is boss-tier, its meters 2.5 times as big)
+		dm.brain_on = false
+		root.add_child(dm)
+		dm.global_position = at + Vector3(0, 0, -dist)
+		return dm
+	var tap := func(id: StringName) -> void:
+		sw.held_by_code[id] = true
+		await physics_frame
+		sw.held_by_code[id] = false
+		await physics_frame
+	var until := func(cond: Callable, cap := 400) -> bool:
+		for i in cap:
+			if cond.call():
+				return true
+			await physics_frame
+		return false
+	var seen := []
+	var on_swung := func(_slot: int, id: StringName) -> void: seen.append(id)
+	sw.swung.connect(on_swung)
+	# The combo: three clicks (each during the swing before) play side, back, overhead; each lands
+	# once on the dummy; after a pause the next click starts over.
+	var dm = dummy.call(1.8)
+	await _frames(3)
+	var hits0: int = sw.hits_landed
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return sw.stage >= sw.Stage.STRIKE)
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return sw.swing != null and sw.swing.id == &"hammer_swing_b")
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return sw.swing == null)
+	await until.call(func() -> bool: return sw._combo_t <= 0.0)
+	await _hitstop_over()
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return sw.swing == null)
+	var combo_hits: int = sw.hits_landed - hits0
+	_check("hammer: clicks play its combo in order (side, back, overhead), each swing lands once; after a pause it starts over",
+		seen == [&"hammer_swing_a", &"hammer_swing_b", &"hammer_overhead", &"hammer_swing_a"] and combo_hits == 4, [seen, combo_hits])
+	# Charge: hold right mouse to wind up (you slow down), let go: the uppercut launches it; a click
+	# right after is the overhead, which spikes it (in the air: slam).
+	seen.clear()
+	dm.queue_free()
+	await _hitstop_over()
+	dm = dummy.call(1.8)
+	await _frames(3)
+	var reacted := []
+	dm.conditions.reacted.connect(func(r) -> void: reacted.append(r.id))
+	sw.held_by_code[&"uppercut"] = true
+	await _frames(int(player.arsenal.def().melee.charge_time * 60.0) + 6)
+	var wound: bool = sw.charging and sw.charge >= 1.0 and sw.move_mult() < 1.0 and sw.swing == null
+	sw.held_by_code[&"uppercut"] = false
+	await until.call(func() -> bool: return dm.conditions.has_id(&"launched"), 60)
+	var launched: bool = dm.conditions.has_id(&"launched")
+	await tap.call(&"fire")
+	await until.call(func() -> bool: return not reacted.is_empty() or sw.swing == null, 120)
+	await until.call(func() -> bool: return sw.swing == null)
+	_check("hammer: hold right mouse to wind up (slower on your feet), let go: the uppercut launches; a click right after is the overhead, spiking it",
+		wound and launched and seen == [&"hammer_uppercut", &"hammer_overhead"] and reacted.has(&"spike"), [wound, launched, seen, reacted])
+	dm.queue_free()
+	# A quick tap of right mouse: a weaker uppercut (charge_min of the damage).
+	await _hitstop_over()
+	dm = dummy.call(1.8)
+	await _frames(3)
+	var h0: float = dm.health.health
+	await tap.call(&"uppercut")
+	await until.call(func() -> bool: return sw.swing == null)
+	var tap_dmg: float = h0 - dm.health.health
+	var full_dmg: float = 40.0 * player.swinger.held().damage_mult
+	_check("hammer: a tapped uppercut hits for less than a charged one", tap_dmg > 0.0 and tap_dmg < full_dmg * 0.6, [tap_dmg, full_dmg])
+	dm.queue_free()
+	# The whip: lashes build a shock (a few in a row jolt it); 8 m away is in reach.
+	await _hold_weapon(player, whip)
+	await _hitstop_over()
+	dm = dummy.call(7.0)
+	await _frames(3)
+	for i in 6:
+		await tap.call(&"fire")
+		await until.call(func() -> bool: return sw.swing == null or sw._chained, 60)
+	await until.call(func() -> bool: return sw.swing == null)
+	var shocked: bool = dm.conditions.has_id(&"shocked")
+	_check("whip: lashes reach 7 m and build a shock: a few in a row jolt it", shocked and sw.hits_landed > hits0, [shocked])
+	dm.queue_free()
+	# Its pull: a light enemy comes to you; a heavy one doesn't, it takes you to it.
+	await _frames(int(1.3 * 60.0))
+	dm = dummy.call(6.0)
+	await _frames(3)
+	await tap.call(&"pull")
+	var came: bool = await until.call(func() -> bool: return dm.global_position.distance_to(player.global_position) < 4.5, 90)
+	await until.call(func() -> bool: return sw.swing == null)
+	dm.queue_free()
+	_put(player, at)
+	await _frames(3)
+	var heavy = dummy.call(6.0, 50.0)
+	await _frames(3)
+	var p0: Vector3 = player.global_position
+	await tap.call(&"pull")
+	var went: bool = await until.call(func() -> bool: return player.velocity.z < -8.0, 60)
+	await until.call(func() -> bool: return sw.swing == null)
+	var heavy_still: bool = heavy.global_position.distance_to(at + Vector3(0, 0, -6)) < 0.5
+	_check("whip: its pull brings a light enemy to you; a heavy one stays, and you are pulled to it",
+		came and went and heavy_still and player.global_position.z < p0.z - 1.0, [came, went, heavy_still, player.global_position - p0])
+	heavy.queue_free()
+	# Friends: Net hears each swing (and sends "move": slot, swing id); a friend's "move" plays on
+	# the model in their copy's hand.
+	var net = root.get_node("Net")
+	if net._bound != player:   # (online it binds as you join; offline the test binds it: sending stays off)
+		net._bind_player()
+	var bound: bool = sw.swung.get_connections().any(func(c) -> bool: return c.callable.get_object() == net)
+	var RP = load("res://scripts/net/remote_player.gd")
+	var r = RP.new()
+	root.add_child(r)
+	r.global_position = at + Vector3(3, 0, 0)
+	r.visible = true
+	await _frames(2)
+	r.weapon = whip
+	net.remotes[5] = r
+	net._show_event(5, "move", [hammer, "hammer_swing_a"])   # (not what they hold: ignored, their body doesn't swing)
+	var wrong_ignored: bool = r.get("_act") != "swing"
+	net._show_event(5, "move", [whip, "whip_lash"])
+	net._show_event(5, "move", ["x", 3])                     # (junk: ignored)
+	net.remotes.erase(5)
+	var m = r._held()
+	var playing: bool = m != null and m.moves() != null and m.moves().current_animation == &"whip_lash"
+	_check("whip: Net hears every swing; a friend's swing plays on the whip in their copy's hand (only what they hold, junk ignored)",
+		bound and wrong_ignored and r.moves_seen == 1 and playing, [bound, wrong_ignored, r.moves_seen, playing, m])
+	r.queue_free()
+	sw.swung.disconnect(on_swung)
+	sw.held_by_code.clear()
+	player.invulnerable = inv
+	floor_box.queue_free()
+	await _hold_weapon(player, W.slot_of(&"rifle"))

@@ -8,15 +8,19 @@ extends Resource
 
 ## Who works it (its WeaponHandler, docs/weapons.md). New families of weapons add a kind here
 ## (at the END: files store the number) and a handler that works it.
-enum Kind { GUN, BLADE }
+enum Kind { GUN, BLADE, SWUNG }
 
 ## Stable: written in recordings and used by code that cares which weapon it is. Never reuse.
 @export var id := &""
 @export var title := ""                   ## its name on the HUD, the wheel and the pause menu
-## GUN: the Gun fires it with `stats`. BLADE: the Sword works it; the gun stands down.
+## GUN: the Gun fires it with `stats`. BLADE: the Sword works it; the gun stands down. SWUNG:
+## the Swinger works it (its `melee` numbers and its actions' swings: the hammer, the whip).
 @export var kind := Kind.GUN
 @export var stats: WeaponStats            ## (guns) how it shoots
-@export var lab_section := ""             ## its section in the Lab (a gun: its stats; a blade: the Sword)
+## (swung weapons: the hammer, the whip) its numbers: what its Lab section edits. Its hits are in
+## its actions' swing files.
+@export var melee: MeleeStats
+@export var lab_section := ""             ## its section in the Lab (a gun: its stats; a blade: the Sword; a swung weapon: its melee numbers)
 @export var lab_tab := "Weapon"           ## the Lab tab that section sits in
 ## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
@@ -173,7 +177,9 @@ func delivery() -> int:
 
 ## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).
 func starts_carried() -> bool:
-	return stats.in_loadout if stats != null else true
+	if stats != null:
+		return stats.in_loadout
+	return melee.in_loadout if melee != null else true
 
 ## Where a friend's hand holds the model (their figure's grip point; the model's Grip lands here).
 const FRIEND_HOLD := Vector3(0.0, -0.05, -0.02)

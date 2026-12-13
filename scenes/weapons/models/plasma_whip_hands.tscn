@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/swung_model.gd" id="1_model"]
+[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="2_shape"]
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.25, 0.25, 0.35, 1)
+
+[sub_resource type="StandardMaterial3D" id="mat_band"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.45, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="mat_lash"]
+shading_mode = 0
+albedo_color = Color(0.3, 0.9, 1, 1)
+
+[sub_resource type="BoxMesh" id="mesh_handle"]
+size = Vector3(0.055, 0.055, 0.24)
+
+[sub_resource type="BoxMesh" id="mesh_band"]
+size = Vector3(0.07, 0.07, 0.05)
+
+[sub_resource type="BoxMesh" id="mesh_lash"]
+size = Vector3(0.025, 0.025, 1)
+
+[sub_resource type="BoxShape3D" id="box_line"]
+size = Vector3(1, 1.2, 7.6)
+
+[sub_resource type="Animation" id="anim_lash"]
+length = 0.42
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Pivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.15, 0.24, 0.42),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.3, 0, 0), Vector3(0.5, 0, 0), Vector3(0.03, 0.04, 0), Vector3(0, 0.04, 0), Vector3(-0.3, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Pivot/Lash:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.15, 0.22, 0.34, 0.42),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 0.4), Vector3(1, 1, 0.5), Vector3(1, 1, 8), Vector3(1, 1, 8), Vector3(1, 1, 0.4), Vector3(1, 1, 0.4)]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.13, 0.22, 0.24, 0.26),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"values": [{"args": [], "method": &"tell"}, {"args": [&"Line"], "method": &"strike_on"}, {"args": [&"Line"], "method": &"strike_off"}, {"args": [], "method": &"recover"}, {"args": [], "method": &"chain"}]
+}
+
+[sub_resource type="Animation" id="anim_pull"]
+length = 0.6
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Pivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.15, 0.24, 0.32, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.3, 0, 0), Vector3(0.5, 0, 0), Vector3(0.03, 0.04, 0), Vector3(0, 0.04, 0), Vector3(0.7, 0, 0), Vector3(-0.3, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Pivot/Lash:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.15, 0.24, 0.4, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 0.4), Vector3(1, 1, 0.5), Vector3(1, 1, 8), Vector3(1, 1, 8), Vector3(1, 1, 0.4), Vector3(1, 1, 0.4)]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.24, 0.28),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{"args": [], "method": &"tell"}, {"args": [&"Line"], "method": &"strike_on"}, {"args": [&"Line"], "method": &"strike_off"}, {"args": [], "method": &"recover"}]
+}
+
+[sub_resource type="AnimationLibrary" id="lib_moves"]
+_data = {
+&"whip_lash": SubResource("anim_lash"),
+&"whip_pull": SubResource("anim_pull")
+}
+
+[node name="WhipHands" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="Grip" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.4, -0.4)
+
+[node name="Pivot" type="Node3D" parent="."]
+position = Vector3(0.3, -0.4, -0.4)
+rotation = Vector3(-0.3, 0, 0)
+
+[node name="Handle" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.02)
+material_override = SubResource("mat_dark")
+cast_shadow = 0
+mesh = SubResource("mesh_handle")
+
+[node name="Band" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.13)
+material_override = SubResource("mat_band")
+cast_shadow = 0
+mesh = SubResource("mesh_band")
+
+[node name="Lash" type="Node3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0, 0, -0.15)
+
+[node name="LashMesh" type="MeshInstance3D" parent="Pivot/Lash"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+material_override = SubResource("mat_lash")
+cast_shadow = 0
+mesh = SubResource("mesh_lash")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.35, -0.95)
+
+[node name="Line" type="Area3D" parent="."]
+script = ExtResource("2_shape")
+
+[node name="Shape" type="CollisionShape3D" parent="Line"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -4.4)
+shape = SubResource("box_line")
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("lib_moves")

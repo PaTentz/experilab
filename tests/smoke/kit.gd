@@ -1181,7 +1181,8 @@ func _kit_weapon_ttk(player) -> void:
 		if not gun.player.arsenal.loadout().has(slot):
 			continue   # (not in your loadout: not tested)
 		var d = W.def(slot)
-		var blade: bool = not gun.works(d)   # (another handler works it: the sword)
+		var blade: bool = not gun.works(d)   # (another handler works it: the sword, a swung weapon)
+		var swung: bool = player.swinger.works(d)   # (the hammer, the whip: its left-mouse swings, clicked again and again)
 		await _hold_weapon(player, slot)
 		if not blade:
 			gun.ammo = gun.stats.magazine_size
@@ -1206,7 +1207,7 @@ func _kit_weapon_ttk(player) -> void:
 		var fwd: Vector3 = -player.global_basis.z
 		fwd.y = 0.0
 		fwd = fwd.normalized()
-		f.global_position = player.global_position + fwd * (targets.sword_distance if blade else float(targets.distances.get(d.id, targets.gun_distance)))
+		f.global_position = player.global_position + fwd * float(targets.distances.get(d.id, targets.sword_distance if blade else targets.gun_distance))
 		await _frames(2)
 		_aim_at(player, f.global_position + Vector3.UP * 1.0)
 		await _frames(2)
@@ -1214,7 +1215,9 @@ func _kit_weapon_ttk(player) -> void:
 		var t := 0.0   # game time: hit-stop freezes don't count (headless runs faster than real time)
 		gun.trigger_held = not blade
 		while frames < 60 * 60 and not f.health.is_dead:
-			if blade:
+			if swung:
+				player.swinger.held_by_code[&"fire"] = not player.swinger.held_by_code.get(&"fire", false)
+			elif blade:
 				if not player.sword.swinging():   # (attack spammed: each slash as soon as the last ends)
 					player.sword.slash()
 			elif gun.stats.charge_time > 0.0:
@@ -1224,6 +1227,7 @@ func _kit_weapon_ttk(player) -> void:
 			await physics_frame
 			frames += 1
 			t += 1.0 / 60.0 * Engine.time_scale
+		player.swinger.held_by_code.clear()
 		gun.trigger_held = false
 		if gun.player.arsenal.weapon != slot:
 			bad.append([d.id, "not in hand"])

@@ -15,10 +15,12 @@ const LIST: Array[WeaponDef] = [
 	preload("res://resources/weapons/fire_bow_def.tres"),
 	preload("res://resources/weapons/bomb_launcher_def.tres"),
 	preload("res://resources/weapons/pistol_def.tres"),
+	preload("res://resources/weapons/hammer_def.tres"),
+	preload("res://resources/weapons/plasma_whip_def.tres"),
 ]
 
-## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail, 6 fire bow, 7 bomb launcher, 8 pistol. A weapon left out goes last.
-const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"bomb_launcher", &"pistol"]
+## Key order by id: 1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 rail, 6 fire bow, 7 bomb launcher, 8 pistol, 9 hammer; the plasma whip, 10th, has no number key yet (weapons_plan 14b 13). A weapon left out goes last.
+const ORDER: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper", &"rail", &"fire_bow", &"bomb_launcher", &"pistol", &"hammer", &"plasma_whip"]
 
 
 static func count() -> int:
@@ -44,11 +46,13 @@ static func ordered() -> Array[int]:
 	return out
 
 
-## The number key of a slot (1 = the first in ORDER), 0 if none.
+## The number key of a slot (1 = the first in ORDER), 0 if none: past the ninth there are no
+## number keys (weapons_plan 14b 13: the weapon wheel and the mouse wheel reach those).
 static func key_of(slot: int) -> int:
 	if _ordered.is_empty():
 		ordered()
-	return _ordered.find(slot) + 1
+	var k := _ordered.find(slot) + 1
+	return k if k <= 9 else 0
 
 
 ## The weapon in a slot (null for a slot that doesn't exist).

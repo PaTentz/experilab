@@ -18,6 +18,7 @@ hit_tags = Dictionary[String, String]({
 "parry": "a shot you parried, sent back",
 "precise": "a careful aimed hit: weak spots take it harder",
 "punch": "a punch (what a player it hits is told)",
+"shock": "electric: it jolts, and jumps through water",
 "shot": "something that flew (a projectile)",
 "slam": "from above: a slam, a dive"
 })
@@ -26,12 +27,15 @@ weapon_tags = Dictionary[String, String]({
 "automatic": "keeps firing while you hold the trigger",
 "tap": "one shot per click (as fast as you click, up to its fire rate)",
 "blade": "a blade: cuts",
+"blunt": "a heavy blunt weapon: big hits on posture, slow swings",
 "bounce": "what it fires bounces off walls and floors",
-"charge": "hold to charge a shot",
+"charge": "hold to charge a shot or a swing, let go to use it",
 "fire": "sets what it hits burning",
 "launcher": "fires projectiles",
 "power": "a heavy hitter, few shots",
+"pull": "pulls what it catches to you (or you to it, if it is too heavy)",
 "precise": "made for careful aim at range",
+"reach": "a melee weapon that hits far (several metres)",
 "scoped": "aims through a scope",
 "spread": "fires a spread of pellets: best close",
 "test": "a Lab tool, not a real weapon"

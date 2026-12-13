@@ -1418,6 +1418,8 @@ func _bind_player() -> void:
 			if perfect:
 				send_event("block", ["perfect"]))
 		p.sword.guard_broken.connect(func() -> void: send_event("guard_break", []))
+	if p.swinger != null:   # (a swung weapon: friends play the same swing on their copy of you)
+		p.swinger.swung.connect(func(slot: int, id: StringName) -> void: send_event("move", [slot, String(id)]))
 	if p.melee != null:
 		p.melee.punched.connect(func() -> void: send_event("punch", []))
 	if p.items != null:   # every item: what it wants friends to see (Item.net_event -> its show_remote there)
@@ -1508,6 +1510,9 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			var power := float(args[1]) if args.size() >= 2 else 1.0
 			r.act("swing", power, int(args[0]) if args.size() >= 1 else 0)
 			Sfx.play("swing", at, clampf(0.7 + power * 0.25, 0.6, 1.3))
+		"move":   # [slot, swing id]: a swung weapon's swing (the hammer, the whip): their copy plays it
+			if args.size() >= 2 and args[0] is int and args[1] is String:
+				r.play_move(int(args[0]), StringName(args[1]))
 		"punch":
 			r.act("punch")
 			Sfx.play("punch", at)

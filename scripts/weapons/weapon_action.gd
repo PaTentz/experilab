@@ -16,7 +16,7 @@ enum UseButton { PRIMARY, SECOND }
 ## rail). Hold: on while held (aim, guard).
 enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
 ## How it reaches what it hits. Hitscan: instantly down your aim (the guns). Swing: a blade's arc
-## (the sword, its own code). Projectile: something flies (its `shot` file: the fire bow, the bomb
+## (the sword, its own code; the hammer and the whip: their `swings`, played by the Swinger). Projectile: something flies (its `shot` file: the fire bow, the bomb
 ## launcher, the test launcher). Stance: it hits
 ## nothing, it changes you (aiming down sights, a guard).
 enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE }
@@ -44,6 +44,12 @@ const INPUTS := ["fire", "aim"]
 ## Its speed at full strength, times the file's speed (your shots fly faster than enemies', which
 ## are slow so you can dodge them). A half-drawn bow: less (WeaponStats.charge_min_speed).
 @export_range(0.2, 6.0, 0.05) var shot_speed := 1.0
+@export_group("Swing")
+## (Swing delivery, a swung weapon: the hammer, the whip) its swings in order, each a SwingDef
+## file (its hits; its timing is the animation of the same name in the weapon's model). Press
+## again in time and the next one plays: a combo. A charge trigger swings the first one when let
+## go, harder the longer it was held.
+@export var swings: Array[SwingDef] = []
 
 
 ## Its InputMap action ("fire", "aim").

@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1")
-distances = Dictionary[StringName, float]({&"shotgun": 5.0})
-ranges = Dictionary[StringName, Vector2]({&"rifle": Vector2(12, 21.5), &"shotgun": Vector2(12.5, 22), &"sniper": Vector2(20, 36), &"sword": Vector2(14, 25.5), &"fire_bow": Vector2(10, 19), &"bomb_launcher": Vector2(12, 23), &"pistol": Vector2(11, 21)})
+distances = Dictionary[StringName, float]({&"shotgun": 5.0, &"hammer": 1.8, &"plasma_whip": 5.0})
+ranges = Dictionary[StringName, Vector2]({&"rifle": Vector2(12, 21.5), &"shotgun": Vector2(12.5, 22), &"sniper": Vector2(20, 36), &"sword": Vector2(14, 25.5), &"fire_bow": Vector2(10, 19), &"bomb_launcher": Vector2(12, 23), &"pistol": Vector2(11, 21), &"hammer": Vector2(8.5, 16), &"plasma_whip": Vector2(13, 23)})
