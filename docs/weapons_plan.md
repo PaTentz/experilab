@@ -546,3 +546,88 @@ ask about the target (weak spot, opening); nothing can pop enemy shots.
 | 8 | Upgrades / mods | later, you think them through |
 | 9 | First new weapons | fire bow, hammer, plasma whip, bouncing bombs, chainsaw, boomerang |
 | 10 | What goes on G once the fire bow replaces the explosive | a throwables slot (decoy, mine, water bomb) |
+
+---
+
+## 14. Before phase 7: the talk of 2026-12-13 (notes, nothing built yet)
+
+The user asked what we're missing before the new weapons, then "maybe you need to fix/improve
+other stuff first? check", then "lets think this through please and keep notes of what you
+suggested, so that we dont forget anything and lets make a plan. should we consider dividing
+the weapons into melee, and ranged? or even more categories?", then "maybe even subcategories".
+Everything below was checked in the code on 2026-12-13.
+
+### 14a. Foundations (fix first: each new weapon is harder or broken without them)
+
+1. **The Gun holds everything.** gun.gd is the gun AND the holder: slots, switching, the swap
+   animation, magazines, ammo, the loadout filter. The sword gets fake "stand-in" gun stats so
+   readers don't break; 23 places in 7 files read `gun.stats` (HUD, camera, threat reader,
+   sounds, gun view, weapon buttons, player). Player._sync_hands and `handlers = [gun, sword]`
+   name only those two. **Fix:** one shared weapon holder (slots, switching, swap, ammo); the
+   Gun becomes only the guns' handler, like the Sword; new handlers plug in the same way.
+2. **The game listens to the sword and the gun by name.** 28 places outside sword.gd connect
+   to the Sword's own signals (online swings/guards, the threat reader, your state's "swung",
+   recordings, death replay, HUD, pad); gun signals the same. A hammer swing would be
+   invisible to all of them. **Fix:** every handler reports the same shared events (swung,
+   guarded, fired, landed a hit); those places listen to the shared events.
+3. **Hits can't move enemies.** HitInfo carries no push, pull or lift; kit fighters are never
+   shoved by your hits (only thrown up by the "launched" condition). Plan 2c's payload had
+   them, never built. **Fix:** hits carry push / pull / lift, Fighter applies them, heavy
+   enemies resist (a weight rule; too heavy to pull = the whip pulls you instead).
+4. **"Close or ranged" is one switch** (WeaponDef.fights, is_close(): 8 readers). A whip
+   (8 m), a boomerang or a hammer shockwave fit neither. **Fix:** enemies read the weapon's
+   reach in metres and its category (14c), not one switch.
+
+### 14b. Smaller gaps (with the weapons that need them)
+
+5. Weapon numbers are gun-shaped (WeaponStats: fire rate, magazine, spread): a hammer or
+   chainsaw needs its own kind of stats file, or its Lab section is full of dead knobs.
+6. No weapon can carry a projectile file yet (the Lab test launcher can): a shared
+   **launcher** handler (fire bow, bomb launcher).
+7. No shared **swing** handler (the sword is 1,675 lines of its own): hammer, whip. Pick:
+   build the shared one, leave the sword alone for now.
+8. No **hold-to-keep-going** trigger: chainsaw (later beams, flamethrowers).
+9. Shots can't **come back** (ShotDef curves, homes, bounces): boomerang needs a return.
+10. **Ammo only for guns** (Ammo counts gun slots): bow and bombs need it too.
+11. No **drop / lead crosshair** for arcing shots (bow, bombs).
+12. **Your own blasts and fire:** hurt you, push you (blast jumps), or neither? Undecided
+    (plan pick 2 covers only your reactions: x0.35).
+13. **Number keys run out:** carry everything follows the weapon order; 5 + 6 = 11 weapons,
+    10 and 11 get no key. Pick before weapon 10: carry-everything is test-only, or the ring
+    takes over past 9.
+14. **Nothing to prove the jobs on:** only the test dummy and the gunner dummy. A **weapon
+    test range** from the level pieces: dummies in a group (boomerang hits two, bombs bounce
+    into them), water (whip shock spreads), a heavy one (hammer launch + slam).
+15. Each weapon: a simple block model in your hands and the same for friends (everyone sees
+    the same); its right-click "second use"; G once the explosive goes (plan pick 10).
+
+### 14c. Categories and subcategories (open: the user is thinking)
+
+Three different things, kept apart:
+- **How it works in code** (the handler): hitscan gun, launcher, swing, continuous,
+  thrown-and-back. The player never sees this.
+- **Category, for the player:** melee / ranged (maybe heavy, maybe tools). Read by loadout
+  rules, the ring and HUD grouping, the codex, enemies reading you, recordings.
+- **Subcategory:** the family inside it, e.g. melee: blades, heavy, reach, continuous;
+  ranged: automatic, spread, precise, launchers, thrown. Mods and upgrades can aim at a
+  family later ("+1 bounce: launchers").
+Suggestion: categories and subcategories as small data files (a WeaponClass with a parent),
+picked in each WeaponDef, so the list grows with no code; a weapon can sit on the line (the
+whip: melee, reach). Loadout rules by category become one more Lab switch (free slots /
+slots per category), to try and compare.
+
+### 14d. Not now (seen, left on purpose)
+
+- 19 different take_hit scripts: most are the old bosses and enemies (out of scope); the kit
+  pieces don't need that cleanup for these weapons.
+- The full test run is 83-88 s, past its 70 s "slow" mark: trim later.
+
+### 14e. Order (draft, to agree)
+
+1. Foundation pass: 14a 1 + 2 (holder, shared events). Feel unchanged, full suite passes.
+2. Categories (14c), once picked; 14a 4 with them.
+3. Hits that move (14a 3).
+4. Smaller gaps 5, 10, 11, 12 + the test range (14).
+5. Fire bow (launcher, 6), bomb launcher.
+6. Swing handler (7): hammer, whip.
+7. Chainsaw (8), boomerang (9). 13 decided before weapon 10.
