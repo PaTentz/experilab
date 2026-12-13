@@ -44,7 +44,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.025, 0.1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0.055, -0.06), Vector3(0, 0.055, 0.0), Vector3(0, 0.055, -0.06)]
+"values": [Vector3(0, 0.085, -0.06), Vector3(0, 0.085, 0.0), Vector3(0, 0.085, -0.06)]
 }
 
 [sub_resource type="AnimationLibrary" id="lib_shot"]
@@ -63,7 +63,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.08, 0.2, 0.4, 0.56, 0.62, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, -0.19, 0.06), Vector3(0, -0.19, 0.06), Vector3(0, -0.4, 0.07), Vector3(0, -0.4, 0.07), Vector3(0, -0.22, 0.06), Vector3(0, -0.19, 0.06), Vector3(0, -0.19, 0.06)]
+"values": [Vector3(0, -0.16, 0.06), Vector3(0, -0.16, 0.06), Vector3(0, -0.37, 0.07), Vector3(0, -0.37, 0.07), Vector3(0, -0.19, 0.06), Vector3(0, -0.16, 0.06), Vector3(0, -0.16, 0.06)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -87,7 +87,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.74, 0.8, 0.84, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0.055, -0.06), Vector3(0, 0.055, -0.06), Vector3(0, 0.055, 0.0), Vector3(0, 0.055, -0.06), Vector3(0, 0.055, -0.06)]
+"values": [Vector3(0, 0.085, -0.06), Vector3(0, 0.085, -0.06), Vector3(0, 0.085, 0.0), Vector3(0, 0.085, -0.06), Vector3(0, 0.085, -0.06)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -111,37 +111,37 @@ _data = {
 script = ExtResource("1_model")
 
 [node name="Slide" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, -0.06)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, -0.06)
 material_override = SubResource("mat_slide")
 cast_shadow = 0
 mesh = SubResource("mesh_slide")
 
 [node name="Frame" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, -0.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -0.04)
 material_override = SubResource("mat_dark")
 cast_shadow = 0
 mesh = SubResource("mesh_frame")
 
 [node name="Grip" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.11, 0.06)
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.08, 0.06)
 material_override = SubResource("mat_dark")
 cast_shadow = 0
 mesh = SubResource("mesh_grip")
 
 [node name="Mag" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.19, 0.06)
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.16, 0.06)
 material_override = SubResource("mat_glow")
 cast_shadow = 0
 mesh = SubResource("mesh_mag")
 
 [node name="Sight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.07)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0.07)
 material_override = SubResource("mat_glow")
 cast_shadow = 0
 mesh = SubResource("mesh_sight")
 
 [node name="Muzzle" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, -0.23)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, -0.23)
 
 [node name="Hold" type="Node3D" parent="."]
 
