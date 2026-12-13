@@ -71,9 +71,9 @@ func _framework_checks(player) -> void:
 		var d = W.def(i)
 		var s = gun.stats_of(i)
 		if d.kind == WD.Kind.GUN:
-			if d.is_close() or d.word_on(1) != "aim" or d.action(&"fire") == null or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
+			if d.is_melee() or d.word_on(1) != "aim" or d.action(&"fire") == null or d.crosshair_style(s) != s.crosshair or d.assist_power(s) != s.aim_assist or d.codex_own_page:
 				q_bad.append(d.id)
-		elif not d.is_close() or d.word_on(1) != "guard" or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
+		elif not d.is_melee() or d.word_on(1) != "guard" or d.crosshair_style(s) != 3 or d.assist_power(s) != 0.0 or not d.codex_own_page \
 				or d.word_on(0) != "slash" or d.friend_hold != 1:
 			q_bad.append(d.id)
 	var hud_sword: int = hud.crosshair_style() if hud != null else -9
@@ -1223,17 +1223,6 @@ func _action_checks(player) -> void:
 	var ars = player.arsenal
 	var gun = player.gun
 	var hud = get_first_node_in_group("hud")
-	var bad := []
-	for i in W.count():   # every weapon: an action on left mouse, never two on one button, known ids
-		var d = W.def(i)
-		var on := {}
-		for a in d.actions:
-			if a == null or a.id == &"" or a.word == "" or on.has(a.button):
-				bad.append([d.id, a.id if a != null else null])
-			elif a != null:
-				on[a.button] = true
-		if d.action_on(WA.UseButton.PRIMARY) == null:
-			bad.append([d.id, "nothing on left mouse"])
 	var rifle: int = W.slot_of(&"rifle")
 	var rd = W.def(rifle)
 	var kept: Array = rd.actions.duplicate()
@@ -1284,5 +1273,5 @@ func _action_checks(player) -> void:
 	gun.refill_magazines()
 	await _frames(20)
 	_check("actions: every weapon is its actions (a file each: button, word, trigger, delivery, cost); the trigger says how it fires (press: once; hold: repeats), the cost whether it spends a magazine, right mouse does what its action says",
-		bad.is_empty() and once and repeats and free_ok and no_mag_spent and no_alt and charge_ok,
-		[bad, once, repeats, free_ok, no_mag_spent, no_alt, charge_ok])
+		once and repeats and free_ok and no_mag_spent and no_alt and charge_ok,
+		[once, repeats, free_ok, no_mag_spent, no_alt, charge_ok])

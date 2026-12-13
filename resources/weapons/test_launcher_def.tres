@@ -8,6 +8,7 @@
 script = ExtResource("1_def")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1")])
 id = &"test_launcher"
+tags = PackedStringArray("launcher", "test")
 title = "test launcher"
 lab_section = "Test launcher"
 lab_tab = "Player"

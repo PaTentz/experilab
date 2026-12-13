@@ -11,6 +11,7 @@
 script = ExtResource("1_def")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"rail"
+tags = PackedStringArray("precise", "charge", "power")
 title = "rail"
 stats = ExtResource("2_stats")
 lab_section = "Rail"

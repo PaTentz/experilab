@@ -57,13 +57,38 @@ func _weapon_list_checks(player) -> void:
 	var N2 = load("res://scripts/autoload/net.gd")
 	var gun = player.gun
 	var lab = root.get_node("Lab")
-	# Every entry: its own id; a gun has stats, a Lab section and a model in your hands (with a
-	# muzzle); every weapon has a model friends see.
+	# The weapon check (weapons_plan 14f K): every weapon file is whole. Its own id and a title;
+	# a gun has stats, a Lab section and a model in your hands (with a muzzle); every weapon has a
+	# model friends see, an action on left mouse (one action per button), a category, weapon tags
+	# and hit tags from the known list (resources/tags.tres), a reach, codex text, a Lab section, a
+	# readout (its cost the HUD can show) and, if you carry it at the start, time-to-kill targets.
+	var WA = load("res://scripts/weapons/weapon_action.gd")
+	var TB = load("res://scripts/combat/tag_book.gd")
+	var ttk = load("res://resources/kit/weapon_ttk.tres")
 	var ids := {}
 	var bad := []
 	for i in W.count():
 		var d = W.def(i)
 		ids[d.id] = true
+		var on := {}
+		for a in d.actions:
+			if a == null or a.id == &"" or a.word == "" or on.has(a.button):
+				bad.append([d.id, "action", a.id if a != null else null])
+			else:
+				on[a.button] = true
+		if d.action_on(WA.UseButton.PRIMARY) == null:
+			bad.append([d.id, "nothing on left mouse"])
+		if d.title == "" or d.codex == "" or not lab._sections.has(d.lab_section):
+			bad.append([d.id, "title / codex / Lab section"])
+		if d.tags.is_empty() or not TB.unknown_weapon(d.tags).is_empty() or d.hit_tags.is_empty() or not TB.unknown_hit(d.hit_tags).is_empty():
+			bad.append([d.id, "tags", TB.unknown_weapon(d.tags), TB.unknown_hit(d.hit_tags)])
+		var h = player.handler_of(d)
+		if h == null or h.reach_of(d) <= 0.0 or h.readout(d, null) == null:
+			bad.append([d.id, "handler / reach"])
+		if d.costs_magazine() and (d.stats == null or d.stats.magazine_size <= 0):
+			bad.append([d.id, "a magazine cost with no magazine"])
+		if d.starts_carried() and not ttk.ranges.has(d.id):
+			bad.append([d.id, "no time-to-kill targets"])
 		if not gun.works(d):
 			if gun.stats_of(i) != null:   # (no gun numbers for what the Gun doesn't work)
 				bad.append([d.id, "gun numbers on a non-gun"])
@@ -80,8 +105,40 @@ func _weapon_list_checks(player) -> void:
 				bad.append([d.id, "no hands model with a muzzle"])
 			if hm != null:
 				hm.free()
-	_check("weapons: every weapon in the list has its own id, its stats, Lab section and hands model (guns), and a model friends see",
+	_check("weapons: the weapon check: every weapon file is whole (id, title, actions, category, known weapon and hit tags, reach, codex, Lab section, readout, models in your hands and for friends, time-to-kill targets)",
 		ids.size() == W.count() and bad.is_empty() and W.def(-1) == null and W.def(W.count()) == null and W.slot_of(&"nope") == -1, bad)
+	# Every tag in every file is a known one (a typo would quietly match nothing): hit tags on hits,
+	# shots, swings, effects, reactions, weak spots and posture; weapon tags on weapon files.
+	var unknown := []
+	var files := []
+	for top in ["res://resources", "res://scenes"]:
+		files.append_array(_data_files(top))
+	var list_re := RegEx.create_from_string("(?m)^(tags|hit_tags|break_tags|add_tags) = PackedStringArray\\(([^)]*)\\)")
+	var dict_re := RegEx.create_from_string("(?ms)^tag_mults = Dictionary\\[String, float\\]\\(\\{(.*?)\\}\\)")
+	var word_re := RegEx.create_from_string("\"([^\"]*)\"")
+	for path in files:
+		var text := FileAccess.get_file_as_string(path)
+		var weapon_file := text.contains("script_class=\"WeaponDef\"")
+		for m in list_re.search_all(text):
+			var words := PackedStringArray()
+			for w in word_re.search_all(m.get_string(2)):
+				words.append(w.get_string(1))
+			var odd: PackedStringArray = TB.unknown_weapon(words) if weapon_file and m.get_string(1) == "tags" else TB.unknown_hit(words)
+			if not odd.is_empty():
+				unknown.append([path, m.get_string(1), odd])
+		for m in dict_re.search_all(text):
+			var keys := PackedStringArray()
+			for w in word_re.search_all(m.get_string(1)):
+				keys.append(w.get_string(1))
+			if not TB.unknown_hit(keys).is_empty():
+				unknown.append([path, "tag_mults", TB.unknown_hit(keys)])
+	var pn := Posture.new()
+	var posture_keys := PackedStringArray(pn.tag_mults.keys())
+	pn.free()
+	if not TB.unknown_hit(posture_keys).is_empty():
+		unknown.append(["Posture", TB.unknown_hit(posture_keys)])
+	_check("tags: every tag in every file is in the one known list (resources/tags.tres), each with its meaning in plain words",
+		unknown.is_empty() and files.size() > 100 and TB.get_book().hit_tags.size() > 5, [unknown, files.size()])
 	# Number keys follow Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 the rail in the
 	# freezer): each one you carry; the rail is off by default, so 5 picks nothing.
 	var keyed := []
@@ -1454,3 +1511,14 @@ func _held_motion_checks(player) -> void:
 	_check("held motion: a heavier weapon trails a turn wider and settles later; a big fall dips it more than a hop; a hit from the left knocks it right; still, it breathes; each gun its own weight and sprint carry",
 		wider and later and landing and knocked and breathes and weights and carries,
 		[wider, light.offset.x, heavy.offset.x, settled, dips, knocked, hit.offset.x, floor_ok, hi - lo, weights, carries])
+
+
+## Every .tres / .tscn under `dir` (the tag check reads them as text).
+func _data_files(dir: String) -> Array:
+	var out := []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".tres") or f.ends_with(".tscn"):
+			out.append(dir.path_join(f))
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_data_files(dir.path_join(sub)))
+	return out

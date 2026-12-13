@@ -21,9 +21,17 @@ enum Kind { GUN, BLADE }
 ## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
 @export_group("Use")
-## How it's fought with. Ranged: enemies watch your crosshair on them (and their weak spot).
-## Close: enemies watch you closing in with it; boss records count it as "melee".
-@export_enum("Ranged", "Close") var fights := 0
+## Its main category (the one way weapons are grouped: the key list, the codex, enemies reading
+## you, loadout rules later). Ranged: enemies watch your crosshair on them (and their weak spot).
+## Melee: enemies watch you closing in with it; boss records count it as "melee".
+@export_enum("Ranged", "Melee") var category := 0
+## What it is, in weapon tags from the one known list (resources/tags.tres: "automatic", "spread",
+## "precise", "blade", "launcher"...): as many as fit. Upgrades, loadout rules and enemies read
+## these. (Its hit_tags below say what its HITS are.)
+@export var tags := PackedStringArray()
+## How far it reaches, in metres: a melee weapon's arc (enemies see a swing coming from this
+## far). 0: its handler says (a gun: its max range; the sword: its Lab reach).
+@export var reach := 0.0
 ## What it does, one action per button (docs/weapons.md "Actions"): left mouse (the gun's shot,
 ## the sword's slash) and right mouse (aim, guard; none: right mouse does nothing with it). Each
 ## says its trigger, delivery, cost and its word on the key list. Shared files in
@@ -97,9 +105,21 @@ enum Kind { GUN, BLADE }
 @export var codex_own_page := false
 
 
-## Close-range weapon (fights = Close): enemies watch you closing in, records say "melee".
-func is_close() -> bool:
-	return fights == 1
+## A melee weapon (category Melee): enemies watch you closing in, records say "melee".
+func is_melee() -> bool:
+	return category == 1
+
+
+## Its parts in one line for the codex: category, its weapon tags, what each button does and
+## what it costs ("ranged · automatic · LMB shoot (magazine) · RMB aim").
+func parts_line() -> String:
+	var out := PackedStringArray(["melee" if is_melee() else "ranged"])
+	out.append_array(tags)
+	for a in actions:
+		if a != null and a.word != "":
+			out.append("%s %s%s" % ["LMB" if a.button == WeaponAction.UseButton.PRIMARY else "RMB", a.word,
+				" (magazine)" if a.cost == WeaponAction.Cost.MAGAZINE else ""])
+	return " · ".join(out)
 
 
 ## Its crosshair style now (see `crosshair`): its own, else its gun stats' (`s`: the live ones).

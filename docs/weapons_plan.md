@@ -769,7 +769,7 @@ built only when its first weapon needs it, and that weapon proves it.
    listens to the shared events; friends' copy plays actions. Feel unchanged.
 3. **Actions, triggers, costs** (B, D): **BUILT 2026-12-13** (WeaponAction files, docs/weapons.md "Actions"; payload per action and friends' copy playing actions wait for the first weapon with two hits / its model animations, steps 6-7).** today's guns and the sword described as actions (the
    sword keeps its own code behind its actions for now). Feel unchanged.
-4. **Identity, Lab / codex / HUD from parts, the weapon check** (I, J, K).
+4. **Identity, Lab / codex / HUD from parts, the weapon check** (I, J, K). **BUILT 2026-12-13**: category (ranged / melee), weapon tags and reach on each file; one known tag list (resources/tags.tres) checked over every file; the codex line from the parts; the weapon check test (docs/weapons.md "The weapon check"). The Lab section and HUD readout already came from the files and handlers.
 5. **The weapon test range** (14b 14).
 6. **Fire bow, bomb launcher** (projectile delivery, drop crosshair, your own blasts: 14b 11,
    12).

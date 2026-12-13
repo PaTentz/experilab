@@ -332,7 +332,7 @@ func _index(bit: int) -> int:
 
 ## One of your weapons was used: a close one marks "swung", anything else "fired".
 func _on_used(d: WeaponDef, _action: StringName) -> void:
-	mark(&"swung" if d != null and d.is_close() else &"fired")
+	mark(&"swung" if d != null and d.is_melee() else &"fired")
 
 
 func _on_hit(r: HitResult) -> void:

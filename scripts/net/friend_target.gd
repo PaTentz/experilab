@@ -150,7 +150,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(friend):
 		return
 	camera.global_basis = Basis.from_euler(Vector3(friend._pitch, friend._root.rotation.y, 0.0))
-	sword.held = Weapons.def(friend.weapon) != null and Weapons.def(friend.weapon).is_close()   # (a close weapon out: what bosses read as "the sword")
+	sword.held = Weapons.def(friend.weapon) != null and Weapons.def(friend.weapon).is_melee()   # (a close weapon out: what bosses read as "the sword")
 	sword.speed = friend._vel.length()
 	arsenal.weapon = friend.weapon
 	var dash := friend.flags & RemotePlayer.F_DASH != 0

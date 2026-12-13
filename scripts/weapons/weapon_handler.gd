@@ -132,10 +132,11 @@ func scoped() -> bool:
 	return false
 
 
-## How far its close hits reach in metres (0: it has none). Enemies reading you use it to see a
-## swing coming. (14c moves reach onto every weapon's file.)
-func reach_of(_d: WeaponDef) -> float:
-	return 0.0
+## How far it reaches in metres right now (its file's `reach`; a handler with a live number says
+## that: a gun its max range, the sword its Lab reach). Enemies reading you use it to see a swing
+## coming.
+func reach_of(d: WeaponDef) -> float:
+	return d.reach if d != null else 0.0
 
 
 func _holder() -> Arsenal:

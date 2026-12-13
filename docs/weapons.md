@@ -38,6 +38,11 @@ weapon it is. Enemies built on the fight kit answer those words (a weak spot tha
 from "precise"), so a new weapon works on every enemy from day one. `posture_mult` says how
 hard it staggers.
 
+Every tag, on hits (weapons, shots, swings, effects, reactions, weak spots, posture) and on
+weapons, comes from **one known list**, resources/tags.tres (TagBook), each with what it means
+in plain words. A new tag goes there first; a test reads every file and fails on one that isn't
+listed (a typo would quietly match nothing).
+
 ## The codex
 
 `full_name` ("assault rifle") is its name in the codex and the key list. `codex` is what the
@@ -92,6 +97,15 @@ weapon, from files), with the sword's feel as the target.
   and `gun.stats` follows (holding a non-gun, the Gun keeps the last gun's numbers, put away;
   `arsenal.held_stats()` is null then: everyone outside asks that, never `gun.stats`).
 
+## The weapon check
+
+A test (`--only=weaponlist`) fails until a weapon file is whole: its own id and a title, an
+action on left mouse (one per button), a category, weapon tags and hit tags from the known
+list, a reach, codex text (the codex adds a grey line of its parts: category, tags, what each
+button does), a Lab section, a readout the HUD can show (a magazine cost needs a magazine), a
+model in your hands (guns) and one friends see, and time-to-kill targets
+(resources/kit/weapon_ttk.tres) if you carry it at the start.
+
 ## Actions
 
 A weapon is a list of actions (`WeaponDef.actions`, each a `WeaponAction` file; shared ones in
@@ -140,7 +154,9 @@ credit, enemies reading you, the codex and the Consultant ask the weapon:
 
 | Setting | What it says |
 |---------|--------------|
-| `fights` | Ranged or Close (enemies read a close weapon as "sword out", credit says melee) |
+| `category` | Ranged or Melee: its one main category (enemies read a melee weapon as "sword out", credit says melee; the codex shows it) |
+| `tags` | what the WEAPON is, from the known list (resources/tags.tres): "automatic", "spread", "precise", "scoped", "charge", "power", "blade", "launcher" |
+| `reach` | how far it reaches in metres (0: its handler says: a gun its max range; the sword's Lab reach starts from it) |
 | `actions` | what it does, one action per button (see "Actions"): its words on the key list, its trigger, delivery and cost |
 | `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = the blade's reach arcs |
 | `aim_assist` | aim help with a controller; -1 = from its gun stats |

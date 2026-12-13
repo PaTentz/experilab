@@ -43,7 +43,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export var combo_window := 0.45        ## seconds you have after a slash to click again and continue the combo
 @export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
-@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes
+@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes (starts from the sword's file, sword_def.tres reach)
 @export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
 @export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
 @export var hitstop := 0.045            ## the game freezes for this many seconds when a slash connects, to make it feel heavy
@@ -267,6 +267,9 @@ var _motion := HeldMotion.new()   ## the shared motion (the guns have their own 
 
 
 func _ready() -> void:
+	var bd := _blade_def()   # (its reach starts from the weapon's file; the Lab tunes it from there)
+	if bd != null and bd.reach > 0.0:
+		reach = bd.reach
 	_build_model()
 	set_physics_process(player != null)
 	set_process(player != null)

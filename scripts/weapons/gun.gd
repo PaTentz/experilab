@@ -842,3 +842,11 @@ func charges() -> bool:
 func has_magazine() -> bool:
 	var d := def()
 	return stats != null and stats.magazine_enabled and (d == null or d.costs_magazine())
+
+
+## How far a gun reaches: its live max range (its numbers; its file's reach if it sets one).
+func reach_of(d: WeaponDef) -> float:
+	if d != null and d.reach > 0.0:
+		return d.reach
+	var s := stats_of(Weapons.LIST.find(d)) if d != null else null
+	return s.max_range if s != null else 0.0

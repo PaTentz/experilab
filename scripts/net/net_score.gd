@@ -118,7 +118,7 @@ static func weapon_name() -> String:
 	if p != null and p.gun != null and not p.arsenal.bare():   # (hands empty: nothing to name)
 		d = Weapons.def(int(p.arsenal.weapon))
 	if Combat.striking == &"punch" or Combat.striking == &"hook":   # (punches say so themselves: Melee sets Combat.source)
-		return d.title if d != null and d.is_close() else "punch"
+		return d.title if d != null and d.is_melee() else "punch"
 	return d.title if d != null and d.title != "" else "a hit"
 
 

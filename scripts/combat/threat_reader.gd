@@ -106,8 +106,8 @@ func _physics_process(delta: float) -> void:
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
 	var held: WeaponDef = player.arsenal.def() if player.gun != null else null
-	var gun_out := held != null and not held.is_close()   # (a ranged weapon in your hands: they watch your crosshair)
-	var sword_out := held != null and held.is_close()   # (a close one: they watch you closing in)
+	var gun_out := held != null and not held.is_melee()   # (a ranged weapon in your hands: they watch your crosshair)
+	var sword_out := held != null and held.is_melee()   # (a close one: they watch you closing in)
 	var flat_vel := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var hooked: Node3D = player.grapple.hooked_enemy() if player.grapple != null else null
 	var healing := player.is_using_item()
@@ -189,7 +189,7 @@ func _on_used(d: WeaponDef, _action: StringName) -> void:
 	if d == null:
 		return
 	var h := player.handler_of(d)
-	if d.is_close() and h != null and h.reach_of(d) > 0.0:
+	if d.is_melee() and h != null and h.reach_of(d) > 0.0:
 		_on_strike(h.reach_of(d) + 1.5)
 	elif d.delivery() == WeaponAction.Delivery.HITSCAN:   # (its shot's delivery: its file)
 		_on_fired()

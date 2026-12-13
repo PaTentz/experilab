@@ -9,10 +9,12 @@
 script = ExtResource("1_def")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"sword"
+reach = 3.0
+tags = PackedStringArray("blade")
 title = "sword"
 lab_section = "Sword"
 kind = 1
-fights = 1
+category = 1
 crosshair = 3
 aim_assist = 0.0
 friend_hold = 1

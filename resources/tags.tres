@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="TagBook" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/tag_book.gd" id="1_book"]
+
+[resource]
+script = ExtResource("1_book")
+hit_tags = Dictionary[String, String]({
+"beam": "a beam of light (the rail)",
+"blade": "a cut from a blade",
+"bullet": "a gun's round",
+"explosive": "a blast",
+"fire": "it burns",
+"heavy": "big and slow: cracks armour",
+"hook": "a punch as the hook pulls you in",
+"hook punch": "a punch as the hook pulls you in (what a player it hits is told)",
+"melee": "a close hit: a punch, a cut",
+"parry": "a shot you parried, sent back",
+"precise": "a careful aimed hit: weak spots take it harder",
+"punch": "a punch (what a player it hits is told)",
+"shot": "something that flew (a projectile)",
+"slam": "from above: a slam, a dive"
+})
+weapon_tags = Dictionary[String, String]({
+"automatic": "keeps firing while you hold the trigger",
+"blade": "a blade: cuts",
+"charge": "hold to charge a shot",
+"launcher": "fires projectiles",
+"power": "a heavy hitter, few shots",
+"precise": "made for careful aim at range",
+"scoped": "aims through a scope",
+"spread": "fires a spread of pellets: best close",
+"test": "a Lab tool, not a real weapon"
+})
