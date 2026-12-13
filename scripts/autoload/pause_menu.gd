@@ -473,7 +473,7 @@ func _refresh_loadout() -> void:
 	for i in _slot_buttons.size():
 		var w: int = Pad.wheel_weapon(i) if player != null else -1
 		_slot_buttons[i].text = Weapons.title_of(w) if Weapons.def(w) != null else "—"
-	var thr := "none yet"
+	var thr := ""   # (no throwables yet: their line stays hidden)
 	var items := "none"
 	if player != null:
 		var belts: Items = player.items
@@ -483,8 +483,9 @@ func _refresh_loadout() -> void:
 			if not belts.belt(Item.USE).is_empty():
 				items = " → ".join(belts.belt(Item.USE).map(func(it: Item) -> String: return "%s ×%d" % [it.title, int(it.charges)]))
 	_belts.visible = not set_items
-	_belts.text = "THROWABLES  (%s cycles · %s throws):  %s\nCONSUMABLES  (%s cycles · hold %s to use):  %s" % [
-		"D-pad left / right" if Pad.using_pad else "T", Pad.button_for("throw") if Pad.using_pad else "G", thr,
+	var thr_line := ("THROWABLES  (%s cycles · %s throws):  %s\n" % ["D-pad left / right" if Pad.using_pad else "T",
+		Pad.button_for("throw") if Pad.using_pad else "G", thr]) if thr != "" else ""
+	_belts.text = thr_line + "CONSUMABLES  (%s cycles · hold %s to use):  %s" % [
 		"D-pad up / down" if Pad.using_pad else "Z", Pad.button_for("pad_use") if Pad.using_pad else "X", items]
 
 

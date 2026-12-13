@@ -73,7 +73,7 @@ func _ready() -> void:
 	_slots.clear()
 	for id in (kept if not kept.is_empty() else DEFAULT_SLOTS):
 		_slots.append(StringName(id))
-	throwable = StringName(Settings.get_kept("loadout_throwable", "explosive"))
+	throwable = StringName(Settings.get_kept("loadout_throwable", ""))   # (none yet: the fire bow replaced the explosive)
 	consumable = StringName(Settings.get_kept("loadout_consumable", "heal"))
 	if not InputMap.has_action("weapon_radial"):   # (project.godot has it; a stripped test project may not)
 		InputMap.add_action("weapon_radial")

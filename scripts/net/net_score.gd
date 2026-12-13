@@ -11,7 +11,7 @@ extends Node
 ## A, whom they took out how many times, who took them out, with which weapons) and sends it to
 ## everyone, with a line for the kill feed (top right).
 ## Weapon names: whatever landed the hit (weapon_name): the gun or blade in hand, or a punch,
-## slam, hook punch, parried shot, explosive.
+## slam, hook punch, parried shot, bomb launcher.
 
 const KILL_WINDOW := 10.0     ## seconds: the last player to hit you within this long gets the kill
 const FEED_TIME := 6.0        ## seconds a kill feed line stays
@@ -100,7 +100,7 @@ func _name_of(peer: int) -> String:
 
 
 ## What is landing a hit on a player right now (RemotePlayer.take_hit asks, Combat.strike says):
-## what set Combat.source (a punch, hook punch, explosive), else a slam or parried shot, else
+## what set Combat.source (a punch, hook punch), else a slam or parried shot, else
 ## the weapon dealing it (Combat.weapon: a shot, a cut, a projectile you fired earlier), else what
 ## you hold.
 static func weapon_name() -> String:

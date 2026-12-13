@@ -16,7 +16,8 @@ enum UseButton { PRIMARY, SECOND }
 ## rail). Hold: on while held (aim, guard).
 enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
 ## How it reaches what it hits. Hitscan: instantly down your aim (the guns). Swing: a blade's arc
-## (the sword, its own code). Projectile: something flies (the test launcher). Stance: it hits
+## (the sword, its own code). Projectile: something flies (its `shot` file: the fire bow, the bomb
+## launcher, the test launcher). Stance: it hits
 ## nothing, it changes you (aiming down sights, a guard).
 enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE }
 ## What using it costs. None. Magazine: rounds from a magazine you reload (the size and reload are
@@ -34,6 +35,15 @@ const INPUTS := ["fire", "aim"]
 @export var trigger := Trigger.HOLD_REPEATS
 @export var delivery := Delivery.HITSCAN
 @export var cost := Cost.NONE
+@export_group("Projectile")
+## (Projectile delivery) what flies: a shot file (resources/kit/shots/, the same files enemies
+## fire). How it flies, bounces, blasts and what it leaves is the file's; the gun's numbers set its
+## damage (a direct hit does the gun's damage, the blast the file's blast in the same proportion)
+## and its head bonus. One file per weapon that fires one (a bow's arrow, a launcher's bomb).
+@export var shot: ShotDef
+## Its speed at full strength, times the file's speed (your shots fly faster than enemies', which
+## are slow so you can dodge them). A half-drawn bow: less (WeaponStats.charge_min_speed).
+@export_range(0.2, 6.0, 0.05) var shot_speed := 1.0
 
 
 ## Its InputMap action ("fire", "aim").

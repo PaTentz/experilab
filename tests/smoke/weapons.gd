@@ -1,5 +1,5 @@
 extends "res://tests/smoke/movement.gd"
-## Smoke test, part: Weapons and items: the weapon list, items, the sword, threat reading, explosives, Souls rules.
+## Smoke test, part: Weapons and items: the weapon list, items, the sword, threat reading, Souls rules.
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
@@ -140,13 +140,16 @@ func _weapon_list_checks(player) -> void:
 	_check("tags: every tag in every file is in the one known list (resources/tags.tres), each with its meaning in plain words",
 		unknown.is_empty() and files.size() > 100 and TB.get_book().hit_tags.size() > 5, [unknown, files.size()])
 	# Number keys follow Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper, 5 the rail in the
-	# freezer): each one you carry; the rail is off by default, so 5 picks nothing.
+	# freezer, 6 fire bow, 7 bomb launcher): each one you carry; the rail is off by default, so 5
+	# picks nothing.
 	var keyed := []
 	var sniper: int = W.slot_of(&"sniper")
 	var rail: int = W.slot_of(&"rail")
 	var sword: int = W.slot_of(&"sword")
+	var bow: int = W.slot_of(&"fire_bow")
+	var bomb: int = W.slot_of(&"bomb_launcher")
 	var keys_ok: bool = gun.player.arsenal.slot_for_key(KEY_1) == sword and gun.player.arsenal.slot_for_key(KEY_2) == 0 and gun.player.arsenal.slot_for_key(KEY_3) == 1 and gun.player.arsenal.slot_for_key(KEY_4) == sniper \
-		and gun.player.arsenal.slot_for_key(KEY_5) == rail and gun.player.arsenal.loadout() == [sword, 0, 1, sniper] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 4
+		and gun.player.arsenal.slot_for_key(KEY_5) == rail and gun.player.arsenal.slot_for_key(KEY_6) == bow and gun.player.arsenal.slot_for_key(KEY_7) == bomb and gun.player.arsenal.loadout() == [sword, 0, 1, sniper, bow, bomb] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 4
 	keyed.append(keys_ok)
 	for slot in gun.player.arsenal.loadout():
 		gun.player.arsenal.switch_to(gun.player.arsenal.slot_for_key(KEY_1 + W.key_of(slot) - 1))
@@ -158,7 +161,7 @@ func _weapon_list_checks(player) -> void:
 	gun.player.arsenal.switch_to(0)
 	for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 		await physics_frame
-	_check("weapons: number keys go by Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper; the frozen rail off), each slot puts its own stats in your hands (a blade stands the gun down)",
+	_check("weapons: number keys go by Weapons.ORDER (1 sword, 2 rifle, 3 shotgun, 4 sniper, 6 fire bow, 7 bomb launcher; the frozen rail off), each slot puts its own stats in your hands (a blade stands the gun down)",
 		keyed.size() == gun.player.arsenal.loadout().size() + 1 and not keyed.has(false) and gun.player.arsenal.slot_for_key(KEY_0) == -1 and gun.player.arsenal.slot_for_key(KEY_1 + W.count()) == -1, keyed)
 	# Online: a weapon number past the list is refused.
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
@@ -324,7 +327,6 @@ func _weapon_list_checks(player) -> void:
 
 func _items_checks(player) -> void:
 	var items = player.items
-	var bomb = items.get_item(&"explosive")
 	var flask = items.get_item(&"heal")
 	var lab = root.get_node("Lab")
 	var IT = load("res://scripts/items/items.gd")
@@ -342,58 +344,60 @@ func _items_checks(player) -> void:
 		and IT.number_of(null) == 0 and IT.id_of_number(0) == &"" and IT.id_of_number(99) == &"",
 		[items.all().size(), ids.keys(), sections_ok, numbers_ok])
 	# Lab tuning saved before the move still lands on the new knobs.
-	var moved: Dictionary = lab._moved({"Player": {"heals": 5, "fov": 90}, "Explosives": {"throw_cooldown": 0.5}})
-	_check("items: old saved Lab knobs (heals on the player, the throw cooldown) load onto the items",
-		moved.get("Heal flask", {}).get("charges_max") == 5 and moved.get("Explosives", {}).get("cooldown") == 0.5
-		and not moved["Player"].has("heals") and moved["Player"].get("fov") == 90 and not moved["Explosives"].has("throw_cooldown"), moved)
+	var moved: Dictionary = lab._moved({"Player": {"heals": 5, "fov": 90}})
+	_check("items: old saved Lab knobs (heals on the player) load onto the heal flask",
+		moved.get("Heal flask", {}).get("charges_max") == 5 and not moved["Player"].has("heals") and moved["Player"].get("fov") == 90, moved)
 	_put(player, Vector3(-30, 0.05, 40))
-	player.rotation.y = PI   # (throws go away from everything)
 	await _hitstop_over()   # (a slow-motion left over from earlier tests)
 	await _frames(3)
-	# The cooldown: a second throw right after the first is refused, one later works.
-	bomb.refill()
+	# The shared item rules no item of today uses (the explosive had them; throwables will): a
+	# cooldown and charges that come back on their own. The flask is given them for the test.
+	player.souls_rules = true
+	var kept: Array = [flask.cooldown, flask.use_time, flask.refill_time]
+	flask.cooldown = 0.5
+	flask.use_time = 0.0
+	flask.refill()
 	var sent := []
 	var on_net := func(kind: String, _args: Array) -> void: sent.append(kind)
-	bomb.net_event.connect(on_net)
-	var first: bool = items.use(&"throw")
-	var again: bool = items.use(&"throw")
+	flask.net_event.connect(on_net)
+	player.health = 30.0
+	var first: bool = items.use(&"use")
+	player.health = 30.0
+	var again: bool = items.use(&"use")
 	var waited := 0   # (game time: a slow-motion from earlier tests stretches it)
-	while bomb._cd > 0.0 and waited < 300:
+	while flask._cd > 0.0 and waited < 300:
 		await physics_frame
 		waited += 1
-	var later: bool = items.use(&"throw")
-	_check("items: the cooldown refuses a use right after one, not after it's over", first and not again and later and waited >= int(bomb.cooldown * hz) - 1, [first, again, later, waited])
-	# Charges come back on their own (refill_time).
-	await _hitstop_over()
-	bomb.charges = 0.0
+	player.health = 30.0
+	var later: bool = items.use(&"use")
+	_check("items: the cooldown refuses a use right after one, not after it's over", first and not again and later and waited >= int(flask.cooldown * hz) - 1, [first, again, later, waited])
+	flask.refill_time = 8.0
+	flask.charges = 0.0
 	for i in 20:
 		await physics_frame
-	var back: float = bomb.charges
-	_check("items: charges come back over time", back > 0.0 and back < 1.0 and back <= 20.0 / hz / bomb.refill_time + 0.01, back)
-	for i in 120:   # (let both blasts go off)
-		await physics_frame
-	await _hitstop_over()
-	bomb.net_event.disconnect(on_net)
-	_check("items: an item tells friends what it did (the explosive: the throws and the blasts)", sent.count("throw") == 2 and sent.count("blast") == 2, sent)
-	# Hands busy: while drinking you can't throw, you're slowed, and bosses see it.
-	player.souls_rules = true
+	var back: float = flask.charges
+	_check("items: charges come back over time (refill_time)", back > 0.0 and back < 1.0 and back <= 20.0 / hz / flask.refill_time + 0.01, back)
+	flask.cooldown = kept[0]
+	flask.use_time = kept[1]
+	flask.refill_time = kept[2]
+	flask.net_event.disconnect(on_net)
+	_check("items: an item tells friends what it did (the heal flask: each drink)", sent.count("healed") == 2, sent)
+	# Hands busy: while drinking you can't use another, you're slowed, and bosses see it.
 	flask.refill()
-	bomb.refill()
 	player.health = 30.0
 	var drank: bool = items.use(&"use")
-	var threw: bool = items.use(&"throw")
+	var twice: bool = items.use(&"use")
 	var slow: float = items.move_mult()
 	var seen: bool = player.is_using_item()
 	for i in int(flask.use_time * hz) + 4:
 		await physics_frame
-	_check("items: while drinking you can't throw, you're slowed, and bosses can see it (then it's over)",
-		drank and not threw and is_equal_approx(slow, flask.use_move_mult) and seen and not player.is_using_item() and items.move_mult() == 1.0,
-		[drank, threw, slow, seen])
+	_check("items: while drinking you can't use another, you're slowed, and bosses can see it (then it's over)",
+		drank and not twice and is_equal_approx(slow, flask.use_move_mult) and seen and not player.is_using_item() and items.move_mult() == 1.0,
+		[drank, twice, slow, seen])
 	# A respawn fills every belt.
-	bomb.charges = 0.0
 	flask.charges = 0.0
 	player.respawn()
-	_check("items: a respawn fills every item", bomb.charges == float(bomb.charges_max) and flask.charges == float(flask.charges_max), [bomb.charges, flask.charges])
+	_check("items: a respawn fills every item", flask.charges == float(flask.charges_max), flask.charges)
 	player.souls_rules = false
 	player.health = player.max_health
 	await _frames(3)
@@ -1046,165 +1050,6 @@ func _threat_checks() -> void:
 	player.head.rotation.x = 0.0
 	lvl.queue_free()
 	await _frames(3)
-
-
-## A bare enemy for the explosive checks: a capsule that adds up what hits it.
-class BlastDummy extends Node3D:
-	var taken := 0.0
-	var hits := 0
-	func _ready() -> void:
-		add_to_group("enemies")
-	func get_hit_capsule() -> Array:
-		return [global_position + Vector3.UP * 0.5, global_position + Vector3.UP * 1.5, 0.5]
-	func take_hit(amount: float, _at: Vector3):
-		taken += amount
-		hits += 1
-		var r = load("res://scripts/combat/hit_result.gd").new()
-		r.damage = amount
-		return r
-
-
-func _blast_dummy(pos: Vector3) -> Node3D:
-	var d := BlastDummy.new()
-	root.add_child(d)
-	d.global_position = pos
-	return d
-
-
-func _new_grenade(belt, pos: Vector3, vel: Vector3, grav := 0.0) -> Node3D:
-	var g = load("res://scripts/combat/grenade.gd").new()
-	g.owner_thrower = belt
-	g.velocity = vel
-	g.gravity = grav
-	g.fuse = belt.fuse
-	root.add_child(g)
-	g.global_position = pos
-	return g
-
-
-func _explosive_checks(player) -> void:
-	var belt = player.items.get_item(&"explosive")
-	var blasts := []
-	var on_blast := func(at: Vector3, hits: int) -> void: blasts.append([at, hits])
-	belt.blasted.connect(on_blast)
-	_check("explosives: on the throwables belt, selected (HUD and D-pad see it)", player.items.belt(&"throw").size() == 1 and player.items.belt(&"throw")[0] == belt and player.items.current(&"throw") == belt and belt.charges == float(belt.charges_max), [player.items.belt(&"throw").size(), belt.charges])
-	# A thrown one goes off on the first body it touches, full damage at the centre.
-	_put(player, Vector3(-30, 0.05, 30))
-	player.rotation.y = 0.0
-	player.head.rotation.x = 0.0
-	var dummy := _blast_dummy(Vector3(-30, 0.05, 22))
-	await _frames(3)
-	var g = belt.throw()
-	var flew := 0
-	while is_instance_valid(g) and flew < 60:
-		await physics_frame
-		flew += 1
-	await _hitstop_over()
-	_check("explosives: thrown, it goes off on touching an enemy (full damage, no dud)", blasts.size() == 1 and dummy.hits == 1 and dummy.taken > belt.damage * 0.85 and flew < 30, [blasts.size(), dummy.taken, flew])
-	_check("explosives: a throw spends a charge", belt.charges < float(belt.charges_max) and belt.charges >= float(belt.charges_max) - 1.0, belt.charges)
-	# Falloff: 2.5 m from the body's surface = halfway down to the edge share; past the radius = nothing.
-	dummy.taken = 0.0
-	dummy.hits = 0
-	_put(player, Vector3(-30, 0.05, 40))   # out of push range
-	belt.blast(Vector3(-30, 1.0, 22) + Vector3(0, 0, 0.5 + 2.5), 1.0, false)
-	var want: float = belt.damage * lerpf(1.0, belt.edge_damage, 0.5)
-	_check("explosives: damage falls off with distance", absf(dummy.taken - want) < 1.0, [dummy.taken, want])
-	dummy.taken = 0.0
-	belt.blast(Vector3(-30, 1.0, 22) + Vector3(0, 0, 0.5 + belt.blast_radius + 0.3), 1.0, false)
-	_check("explosives: nothing past the blast radius", dummy.taken == 0.0, dummy.taken)
-	# The 3-2-1 countdown: the blast can't hurt anything yet.
-	var run = get_first_node_in_group("run")
-	var was = run.state
-	run.state = run.State.WARMUP
-	belt.blast(Vector3(-30, 1.0, 22), 1.0, false)
-	run.state = was
-	await _hitstop_over()
-	_check("explosives: no damage during the countdown", dummy.taken == 0.0, dummy.taken)
-	# No duds: touching nothing, it still goes off when the fuse runs out (not before).
-	blasts.clear()
-	var hang = _new_grenade(belt, Vector3(-30, 60, 30), Vector3.ZERO)
-	await _frames(int(belt.fuse * 60.0) - 8)
-	var early := blasts.size()
-	await _frames(14)
-	_check("explosives: touching nothing, it goes off at the fuse (not before)", early == 0 and blasts.size() == 1 and not is_instance_valid(hang), [early, blasts.size()])
-	# Shoot it: it goes off where it hangs, bigger.
-	_put(player, Vector3(-30, 0.05, 30))
-	player.rotation.y = 0.0
-	player.head.rotation.x = 0.0
-	player.arsenal.switch_to(0)
-	await _frames(40)
-	blasts.clear()
-	var eye: Vector3 = player.camera.global_position
-	var target = _new_grenade(belt, eye + Vector3(0, 0, -6), Vector3.ZERO)
-	var power := [-1.0]   # (a lambda gets a copy of a plain float)
-	target.exploded.connect(func(_at: Vector3, _h: int) -> void: power[0] = target.power)
-	await _frames(2)
-	player.gun.shoot()
-	await _frames(1)
-	_check("explosives: shot in the air, it goes off there, bigger", blasts.size() == 1 and power[0] == belt.shot_power and (blasts[0][0] as Vector3).distance_to(eye + Vector3(0, 0, -6)) < 0.3, [blasts.size(), power[0]])
-	await _hitstop_over()
-	# Punch it: it flies where you look, faster, stronger.
-	var ball = _new_grenade(belt, eye + Vector3(0.3, 0, -1.6), Vector3(0, 0, 3))
-	await _frames(int(player.melee.cooldown * 60.0) + 2)   # the punch cools down from nothing here
-	ball.global_position = eye + Vector3(0.3, 0, -1.6)
-	player.melee.punch()
-	await _frames(2)
-	_check("explosives: a punch bats it where you look, faster and stronger", is_instance_valid(ball) and ball.batted and ball.velocity.normalized().dot(Vector3.FORWARD) > 0.95 and absf(ball.velocity.length() - belt.bat_speed) < 1.0 and ball.power == belt.bat_power, [ball.batted if is_instance_valid(ball) else "gone", ball.velocity if is_instance_valid(ball) else null])
-	if is_instance_valid(ball):
-		ball.queue_free()
-	# Blast-jump: one at your feet throws you up, and doesn't hurt you.
-	_put(player, Vector3(-30, 0.05, 30))
-	await _frames(10)
-	await _hitstop_over()   # (the punch above froze time for a moment: the rise would be measured slowed)
-	var jump_h: float = player.jump_velocity * player.jump_velocity / (2.0 * player.gravity)
-	var hp: float = player.health
-	var y0: float = player.global_position.y
-	belt.blast(player.global_position + Vector3(0, 0.1, 0), 1.0, false)
-	var top := y0
-	for i in 60:
-		await physics_frame
-		top = maxf(top, player.global_position.y)
-	_check("explosives: blast-jump off your own feet (free: no damage)", top - y0 > 2.0 * jump_h and player.health == hp, [top - y0, jump_h, player.health])
-	# Wall hug: thrown point blank into a wall, it goes off right there (a wall blast-jump).
-	var wall := _test_box(Vector3(-30, 2, 29.0), Vector3(6, 4, 0.4))
-	_put(player, Vector3(-30, 0.05, 29.6))
-	player.rotation.y = 0.0
-	await _frames(3)
-	blasts.clear()
-	belt.charges = float(belt.charges_max)
-	var pb = belt.throw()
-	_check("explosives: point blank into a wall, it goes off there and pushes you back (never into the floor)", pb == null and blasts.size() == 1 and player.velocity.z > 5.0 and player.velocity.y >= 0.0, [pb, blasts.size(), player.velocity])
-	wall.queue_free()
-	# The button itself (G / Circle) throws one.
-	_put(player, Vector3(-30, 0.05, 30))
-	await _frames(25)   # past the throw cooldown
-	belt.charges = float(belt.charges_max)
-	Input.action_press("throw")
-	await _frames(2)
-	Input.action_release("throw")
-	_check("explosives: the throw button throws one", belt.charges < float(belt.charges_max), belt.charges)
-	await _frames(40)
-	await _hitstop_over()
-	# Charges run out and come back on their own.
-	belt.charges = 0.0
-	var spent: bool = not belt.can_use()
-	var refill: float = belt.refill_time
-	belt.refill_time = 0.25
-	await _frames(20)
-	_check("explosives: out of charges, then they come back", spent and belt.charges >= 1.0, [spent, belt.charges])
-	belt.refill_time = refill
-	# The blast wipes enemy shots inside it.
-	var shot = load("res://scripts/enemies/projectile.gd").new()
-	root.add_child(shot)
-	shot.global_position = Vector3(-30, 40, 30)
-	belt.blast(Vector3(-30, 41, 30), 1.0, false)
-	await _frames(1)
-	_check("explosives: the blast wipes enemy shots inside it", not is_instance_valid(shot))
-	dummy.queue_free()
-	belt.blasted.disconnect(on_blast)
-	belt.refill()
-	player.respawn()
-	await _frames(5)
 
 
 ## The sniper (key 4): from the hip it sprays wide; fully scoped it's dead on, standing,

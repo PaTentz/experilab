@@ -36,7 +36,7 @@ func _run_checks(main, player) -> void:
 	for a: String in ["move_forward", "jump"]:
 		Input.action_release(a)
 	var moved_h := Vector2(player.global_position.x - hold_p.x, player.global_position.z - hold_p.z).length()
-	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.items, player.items.get_item(&"explosive")].all(
+	var parts_off: bool = [player.gun, player.melee, player.grapple, player.sword, player.interactor, player.items, player.items.get_item(&"heal")].all(
 		func(n: Node) -> bool: return not n.can_process())
 	var held_still: bool = run.state == 1 and moved_h < 0.05 and player.global_position.y <= hold_p.y + 0.05 and parts_off \
 		and not boss.active and not is_equal_approx(player.rotation.y, hold_yaw)

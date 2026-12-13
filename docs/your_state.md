@@ -84,8 +84,8 @@ fired it, so its effects read you back then, not when it lands.
 ## Your hits carry it
 
 `HitInfo.moves` holds the flags from the moment the hit left you; `Combat.hit_info` fills it.
-Something that lands later sets `Combat.moves` around its strike: the grenade keeps the flags
-from the throw. Phase 4's projectiles do the same.
+Something that lands later sets `Combat.moves` around its strike: your projectiles (an arrow,
+a bomb) keep the flags from when you fired them.
 
 ## What reads it today
 

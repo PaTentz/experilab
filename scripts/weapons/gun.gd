@@ -547,16 +547,21 @@ func shoot() -> void:
 	var b := cam.global_basis
 	_close_hits = 0
 	var pellets := maxi(stats.pellets, 1)
+	var flies := _shot_action() != null and _shot_action().delivery == WeaponAction.Delivery.PROJECTILE and _shot_action().shot != null
 	for p in pellets:
 		# A round cone, evenly filled, for every gun: every shot lands inside the crosshair's
 		# spread (a square one went 1.4x wider on the diagonals, and reads wrong on walls).
 		var off := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
-		_fire_ray(origin, (-b.z + b.x * off.x + b.y * off.y).normalized(), dmg, boosted, pierce)
+		var aim_dir := (-b.z + b.x * off.x + b.y * off.y).normalized()
+		if flies:
+			_fire_projectile(origin, aim_dir, dmg)
+		else:
+			_fire_ray(origin, aim_dir, dmg, boosted, pierce)
 	if stats.clear_shots_range > 0.0:
 		clear_shots(origin, -b.z)
 	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
 		_bolt_t = 0.0
-	else:
+	elif not flies:   # (a bow or launcher drops no casing)
 		Fx.casing(view.eject_port.global_position, b, player.velocity)
 
 	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
@@ -608,6 +613,22 @@ func _air_kick(dir: Vector3) -> void:
 		return
 	player.velocity += Vector3(-dir.x, minf(-dir.y, 0.0), -dir.z) * stats.air_kick
 	air_kicked.emit()
+
+
+## One thing that flies (its shot action's `shot` file: an arrow, a bomb), from just in front of
+## your eyes along `dir`. A direct hit does `dmg` (the gun's damage, charge and perfect-reload
+## boost included); the file's blast and push scale in the same proportion. A charge gun (a bow)
+## also throws it faster the more it's drawn (stats.charge_min_speed at no draw).
+func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float) -> KitShot:
+	var a := _shot_action()
+	var sd := a.shot
+	var from := origin + dir * 0.6
+	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin, from, 1, [player.get_rid()]))
+	if not near.is_empty():   # (right up against a wall: it starts at the wall)
+		from = (near["position"] as Vector3) - dir * 0.05
+	var speed := a.shot_speed * (lerpf(stats.charge_min_speed, 1.0, charge) if charges() else 1.0)
+	var k := dmg / sd.damage if sd.damage > 0.0 else 1.0
+	return KitShot.fire_yours(sd, player, def(), from, dir, self, null, speed, k, stats.head_mult)
 
 
 ## One bullet (or one pellet): ray from the eye, damage with distance falloff. A gun with

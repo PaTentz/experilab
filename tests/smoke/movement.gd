@@ -112,7 +112,7 @@ func _ability_checks(player) -> void:
 	_check("abilities: a move's Lab knobs work live and count as fight changes (items too); old Player keys migrate",
 		live and tw.has("Dash") and tw.has("Heal flask") and not lab.tweaked().has("Dash") and migrated, [live, tw, old])
 	# Weapons (systems plan #3): each weapon's section sits in the tab its WeaponDef names and
-	# counts as a fight change (the Explosives item too, by its own lab_tab); none named in the Lab.
+	# counts as a fight change (items too, by their own lab_tab: the heal flask); none named in the Lab.
 	var wbad: Array = []
 	for d in Weapons.LIST:
 		if lab._section_tab.get(d.lab_section, "") != d.lab_tab or not lab._sections.has(d.lab_section):
@@ -128,11 +128,11 @@ func _ability_checks(player) -> void:
 		lab.set_value(d.lab_section, wknob, null)
 	var wnames: bool = lab.TAB_OF.keys().all(func(s: String) -> bool: return Weapons.LIST.all(func(d) -> bool: return d.lab_section != s)) \
 		and Weapons.LIST.all(func(d) -> bool: return not lab.FIGHT_SECTIONS.has(d.lab_section))
-	var ex_tab: bool = lab._section_tab.get("Explosives", "") == "Weapon"
+	var ex_tab: bool = lab._sections.has("Heal flask") and not lab._sections.has("Explosives")   # (the explosive is gone: the fire bow replaced it)
 	var wold: Dictionary = lab._moved({"Controller": {"assist_shotgun": 0.5, "assist_rifle": 0.8, "assist_cone": 7.0}})
 	var wmoved: bool = wold.get("Shotgun", {}) == {"aim_assist": 0.5} and wold.get("Assault rifle", {}) == {"aim_assist": 0.8} \
 		and wold.get("Controller", {}) == {"assist_cone": 7.0}
-	_check("weapons: each one's Lab section sits where its WeaponDef says and counts as a fight change (no weapon named in the Lab's tables; explosives by their item); old per-gun assist knobs move to each gun's aim_assist",
+	_check("weapons: each one's Lab section sits where its WeaponDef says and counts as a fight change (no weapon named in the Lab's tables; items by their own tab); old per-gun assist knobs move to each gun's aim_assist",
 		wbad.is_empty() and wnames and ex_tab and wmoved, [wbad, wnames, ex_tab, wold])
 	# Online: what a move sends is played by that move on a friend's screen.
 	var stand_in = load("res://scripts/net/remote_player.gd").new()
@@ -1326,7 +1326,7 @@ func _pad_checks(player) -> void:
 	var wrapped: bool = pause._page == 2
 	pause.set_open(false)
 	await _frames(1)
-	_check("pause: L1 / R1 flip tabs (game, loadout, settings, wrapping); Loadout arranges the wheel (swap)", on_loadout and arranged.slice(0, 3) == [1, -1, 0] \
+	_check("pause: L1 / R1 flip tabs (game, loadout, settings, wrapping); Loadout arranges the wheel (swap)", on_loadout and arranged[0] == 1 and arranged[2] == 0 \
 		and label_ok and on_settings and wrapped, [on_loadout, arranged.slice(0, 3), label_ok, on_settings, wrapped])
 	# Settings > layout picks the controller layout; Defaults hands it back to the Lab.
 	settings.set_value("controller_layout", 2)

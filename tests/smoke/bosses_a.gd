@@ -20,15 +20,16 @@ func _boss_checks(main, player) -> void:
 	_clear("projectiles")
 	await _frames(2)
 
-	# An explosive thrown at a real boss lands through the same door as the slam.
+	# A bomb of yours fired at a real boss lands through the same door as the slam.
 	var bh = boss.get_node("HealthComponent")
 	var blast_hp: float = bh.health
-	var bg = _new_grenade(player.items.get_item(&"explosive"), load("res://scripts/combat/combat.gd").center(boss) + Vector3(0, 0, 4), Vector3(0, 0, -30))
+	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+	var bg = load("res://scripts/kit/kit_shot.gd").fire_yours(bdef.actions[0].shot, player, bdef, load("res://scripts/combat/combat.gd").center(boss) + Vector3(0, 0, 4), Vector3(0, 0, -1), null, null, 1.5)
 	for i in 20:
 		if not is_instance_valid(bg):
 			break
 		await physics_frame
-	_check("explosives: one thrown at the boss hits it", not is_instance_valid(bg) and bh.health < blast_hp, [blast_hp, bh.health])
+	_check("blasts: a bomb of yours fired at the boss hits it", not is_instance_valid(bg) and bh.health < blast_hp, [blast_hp, bh.health])
 	bh.health = blast_hp
 	await _hitstop_over()
 

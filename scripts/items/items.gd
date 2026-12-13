@@ -1,14 +1,14 @@
 class_name Items
 extends Node
 ## Your belts: every item you carry (Item), built from KINDS. Two belts: throwables (G throws
-## the selected one, T / D-pad left-right picks) and consumables (X uses, hold Square on a pad;
-## Z / D-pad up-down picks). It ticks them, answers what the HUD / D-pad / pause menu / bosses
-## ask about them, and refills them on a respawn and at a fight's start.
+## the selected one, T / D-pad left-right picks; none yet: the fire bow replaced the explosive,
+## so G is free) and consumables (X uses, hold Square on a pad; Z / D-pad up-down picks). It
+## ticks them, answers what the HUD / D-pad / pause menu / bosses ask about them, and refills
+## them on a respawn and at a fight's start.
 
 ## Every kind of item, in belt order. The position is also its number online (both games
 ## run the same build): add new ones at the END.
 const KINDS: Array[Script] = [
-	preload("res://scripts/items/explosive.gd"),
 	preload("res://scripts/items/heal_flask.gd"),
 ]
 

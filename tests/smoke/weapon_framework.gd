@@ -862,16 +862,20 @@ func _carrying_checks(player) -> void:
 	_check("carrying nothing: no gun or blade in your hands (the punch stays, borrowing no weapon's effects; friends online see your hands empty); put one in a slot and it's yours again",
 		bare_ok and back_ok, [bare_ok, back_ok])
 
-	# 5. Items set in your loadout: only the one you picked of each kind (none = none).
+	# 5. Items set in your loadout: only the one you picked of each kind (none = none). (The heal
+	# flask, a Souls-rules item: the throwables belt has nothing since the explosive went.)
+	var souls_was: bool = player.souls_rules
+	player.souls_rules = true
 	lo.items = 1
-	lo.set_item(&"throw", &"explosive")
-	var one: bool = player.items.belt(&"throw").size() == 1 and player.items.belt(&"throw")[0].id == &"explosive"
-	lo.set_item(&"throw", &"")
-	var none: bool = player.items.belt(&"throw").is_empty()
-	lo.cycle_item(&"throw")
-	var cycled: bool = lo.throwable == &"explosive"
+	lo.set_item(&"use", &"heal")
+	var one: bool = player.items.belt(&"use").size() == 1 and player.items.belt(&"use")[0].id == &"heal"
+	lo.set_item(&"use", &"")
+	var none: bool = player.items.belt(&"use").is_empty()
+	lo.cycle_item(&"use")
+	var cycled: bool = lo.consumable == &"heal"
 	lo.items = 0
-	var all_back: bool = player.items.belt(&"throw").size() >= 1
+	var all_back: bool = player.items.belt(&"use").size() >= 1
+	player.souls_rules = souls_was
 	_check("items set in your loadout: only the one you picked of each kind, none = none; cycling the page goes round", one and none and cycled and all_back, [one, none, cycled, all_back])
 
 	# 6. Where you can change it: anywhere; outside fights (an enemy after you = no); only at a
@@ -1362,3 +1366,157 @@ func _range_checks(player) -> void:
 		[t0.numbers(), light.dummy.global_position.distance_to(light.global_position)])
 	lvl.queue_free()
 	await _frames(2)
+
+
+## The fire bow and the bomb launcher (weapons_plan 14g step 6, docs/weapons.md "Arcing shots"):
+## guns whose shot action flies a shot file. A bow's draw sets how fast and hard the arrow goes;
+## the arrow sets what it hits burning and leaves fire; a bomb hops off walls, losing speed; your
+## own blast throws you (free); one click, one bomb; the landing ring sits where the arc lands
+## and walks out as you draw.
+func _launcher_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ars = player.arsenal
+	var gun = player.gun
+	var bow: int = W.slot_of(&"fire_bow")
+	var bomb: int = W.slot_of(&"bomb_launcher")
+	var at := Vector3(600, 0, 600)
+	var floor_box := _test_box(at + Vector3(0, -0.5, -20), Vector3(60, 1, 80))
+	var shots := func() -> Array: return get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.yours and not k.cosmetic)
+	_put(player, at)
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _hold_weapon(player, bow)
+	gun.refill_magazines()
+	await _frames(3)
+	# The draw: a tap lobs it slow and weak, a full draw sends it fast and hard; each costs an arrow.
+	var loosed := func(hold_frames: int) -> Array:
+		gun._cooldown = 0.0
+		var before: Array = shots.call()
+		gun.trigger_held = true
+		for i in hold_frames:
+			await physics_frame
+		var drawn: float = gun.charge
+		gun.trigger_held = false
+		await _frames(2)
+		var made: Array = shots.call().filter(func(k) -> bool: return not before.has(k))
+		return [drawn, made[0].velocity.length() if made.size() == 1 else -1.0, made[0].damage if made.size() == 1 else -1.0, made.size()]
+	var ammo0: int = gun.ammo
+	var tap: Array = await loosed.call(3)
+	await _frames(int(60.0 / gun.stats.fire_rate) + 2)
+	var full: Array = await loosed.call(int(gun.stats.charge_time * 60.0) + 6)
+	var arrow_file = W.def(bow).action(&"fire").shot
+	_check("bow: hold to draw, let go to loose: a tap lobs it slow and weak, a full draw fast and hard (the gun's damage); each costs an arrow",
+		tap[3] == 1 and full[3] == 1 and full[0] >= 1.0 and tap[0] < 0.3 and full[1] > tap[1] * 1.8 and absf(full[1] - arrow_file.speed) < 2.0 \
+		and absf(full[2] - gun.stats.damage) < 0.5 and tap[2] < full[2] * 0.6 and gun.ammo == ammo0 - 2, [tap, full, gun.ammo, ammo0])
+	for k in shots.call():
+		k.queue_free()
+	await _frames(2)
+	# A full draw on an enemy: it lands (the bow's weapon event), sets it burning, leaves fire.
+	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	dm.def = dm.def.duplicate()
+	dm.def.max_health = 100000.0
+	dm.brain_on = false
+	root.add_child(dm)
+	dm.global_position = at + Vector3(0, 0, -12)
+	await _frames(3)
+	var landed := []
+	var on_landed := func(d, a, _r) -> void: landed.append([d.id, a])
+	ars.landed.connect(on_landed)
+	var fires0: int = get_nodes_in_group("projectiles_left").size()
+	for attempt in 3:
+		_aim_at(player, dm.global_position + Vector3.UP * 1.3)
+		await _frames(2)
+		await loosed.call(int(gun.stats.charge_time * 60.0) + 6)
+		for i in 40:
+			await physics_frame
+			if not landed.is_empty():
+				break
+		if not landed.is_empty():
+			break
+	await _frames(3)
+	ars.landed.disconnect(on_landed)
+	var burning: bool = dm.conditions.has_id(&"burning") or float(dm.conditions.meters.get(load("res://resources/conditions/burning.tres"), 0.0)) > 0.0
+	_check("bow: an arrow on an enemy lands as the bow's hit, sets it burning and leaves fire on the floor",
+		landed.has([&"fire_bow", &"fire"]) and burning and get_nodes_in_group("projectiles_left").size() > fires0, [landed, burning])
+	dm.queue_free()
+	for n in get_nodes_in_group("projectiles_left"):
+		n.queue_free()
+	# The landing ring: on the floor ahead while you hold the bow, nearer while a tap is drawn than
+	# for a full draw; none with the rifle (its shot doesn't drop).
+	player.rotation.y = 0.0
+	player.head.rotation.x = deg_to_rad(-5.0)   # (a little down: both arcs land on the test floor)
+	await _frames(3)
+	var lm = player.landing
+	var full_at: Vector3 = lm.landing
+	var full_shown: bool = lm.shown and absf(full_at.y - at.y) < 0.2 and full_at.z < at.z - 10.0
+	gun._cooldown = 0.0
+	gun.trigger_held = true
+	await _frames(4)
+	var drawing: bool = gun.charging and gun.charge < 0.4
+	var tap_at: Vector3 = lm.landing
+	gun.trigger_held = false
+	await _frames(3)
+	for k in shots.call():
+		k.queue_free()
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+	await _frames(2)
+	_check("landing ring: where the arc lands, on the floor ahead; a tap's lands nearer than a full draw's; none for a gun whose shot doesn't drop",
+		full_shown and drawing and tap_at.z > full_at.z + 3.0 and not lm.shown and not lm.visible, [full_shown, drawing, full_at, tap_at, lm.shown])
+	# A bomb: one click, one bomb (holding doesn't repeat); off a wall it hops back, slower.
+	await _hold_weapon(player, bomb)
+	gun.refill_magazines()
+	var wall := _test_box(at + Vector3(0, 1.5, -6), Vector3(10, 3, 0.4))
+	player.head.rotation.x = 0.0
+	await _frames(2)
+	var before: Array = shots.call()
+	var fired := [0]
+	var on_used := func(d, _a) -> void:
+		if d.id == &"bomb_launcher":
+			fired[0] += 1
+	ars.used.connect(on_used)
+	gun._cooldown = 0.0
+	gun.trigger_held = true
+	await _frames(2)
+	var bombs: Array = shots.call().filter(func(k) -> bool: return not before.has(k))
+	var b0: float = bombs[0].velocity.length() if bombs.size() == 1 else 0.0
+	var hopped := false
+	var slower := false
+	for i in 30:
+		await physics_frame
+		if bombs.size() == 1 and is_instance_valid(bombs[0]) and bombs[0]._bounced > 0:
+			hopped = true
+			slower = bombs[0].velocity.length() < b0 * 0.8 and bombs[0].velocity.z > 0.0
+			break
+	await _frames(int(60.0 / gun.stats.fire_rate) * 2)   # (still holding: no second bomb)
+	gun.trigger_held = false
+	ars.used.disconnect(on_used)
+	_check("bombs: one click, one bomb (holding the trigger doesn't repeat); off a wall it hops back, slower",
+		bombs.size() == 1 and fired[0] == 1 and hopped and slower, [bombs.size(), fired[0], hopped, slower])
+	wall.queue_free()
+	for k in shots.call():
+		k.queue_free()
+	# Your own blast at your feet (an arrow: a bomb would hop away first): it throws you up (a
+	# blast jump) and doesn't hurt you.
+	_put(player, at)
+	await _frames(10)
+	await _hitstop_over()
+	var jump_h: float = player.jump_velocity * player.jump_velocity / (2.0 * player.gravity)
+	var hp: float = player.health
+	var y0: float = player.global_position.y
+	var adef = W.def(bow)
+	var blasts := []
+	var on_blast := func(p: Vector3) -> void: blasts.append(p)
+	player.own_blasted.connect(on_blast)
+	load("res://scripts/kit/kit_shot.gd").fire_yours(adef.action(&"fire").shot, player, adef, player.global_position + Vector3(0, 0.6, 0), Vector3.DOWN)
+	var top := y0
+	for i in 60:
+		await physics_frame
+		top = maxf(top, player.global_position.y)
+	player.own_blasted.disconnect(on_blast)
+	_check("blasts: your own blast at your feet (an arrow) throws you up (a blast jump), free: no damage", blasts.size() == 1 and top - y0 > 2.0 * jump_h and player.health == hp,
+		[blasts.size(), top - y0, jump_h, player.health, hp])
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+	gun.refill_magazines()
+	floor_box.queue_free()
+	player.respawn()
+	await _frames(5)

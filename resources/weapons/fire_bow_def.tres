@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/bow_draw.tres" id="act_1"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
+[ext_resource type="Resource" path="res://resources/weapons/fire_bow.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/fire_bow_hands.tscn" id="3_hands"]
+
+[resource]
+script = ExtResource("1_def")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
+id = &"fire_bow"
+tags = PackedStringArray("launcher", "charge", "arc", "fire")
+title = "fire bow"
+stats = ExtResource("2_stats")
+lab_section = "Fire bow"
+hands_model = ExtResource("3_hands")
+shot_color = Color(1, 0.5, 0.12, 1)
+shot_sounds = PackedStringArray("throw")
+charge_sound = ""
+charge_full_sound = ""
+hit_word = "arrow"
+hit_tags = PackedStringArray("arrow")
+full_name = "fire bow"
+codex = "[b]Fire bow[/b] ({key}): hold LMB to draw, let go to loose an arrow. A full draw flies fastest and hits hardest; a quick tap barely lobs it. The arrow {do}bursts into fire{end} where it lands: a small blast, a fire patch left on the floor, and it sets what it hits burning. It drops in an arc: aim above far targets (the ring on the ground shows where it lands). Your own blast doesn't hurt you, it throws you: shoot at your feet to jump."

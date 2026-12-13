@@ -157,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		if _bounced < def.bounces:
 			_bounced += 1
 			var n: Vector3 = hit["normal"]
-			velocity = velocity.bounce(n)
+			velocity = velocity.bounce(n) * def.bounce_keep
 			_path = (hit["position"] as Vector3) + n * (radius + 0.02)
 			global_position = _path
 			return
@@ -433,14 +433,21 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 
 
 ## Yours, in flight: enemies about to be hit see it coming (ThreatReader SHOT), a few times a second.
+## One that falls (an arrow, a bomb) is also LOB round where it is; one that blasts, BLAST as far as
+## its blast reaches in its last moments (a bomb's fuse running out).
 func _warn(delta: float) -> void:
 	_warn_t -= delta
 	if _warn_t > 0.0:
 		return
 	_warn_t = 0.1
 	var reader := ThreatReader.find(get_tree())
-	if reader != null:
-		reader.incoming(global_position, velocity, radius)
+	if reader == null:
+		return
+	reader.incoming(global_position, velocity, radius)
+	if def.gravity > 0.0:
+		reader.announce(ThreatReader.LOB, global_position, 3.0, 0.25)
+	if def.blast_radius > 0.0 and life < 0.6:
+		reader.announce(ThreatReader.BLAST, global_position, def.blast_radius, 0.25)
 
 ## "Killed by": the enemy's name and the projectile's.
 func _killer() -> String:
@@ -489,6 +496,8 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			var d := Combat.center(t).distance_to(at)
 			if d <= r + 1.0:
 				_deal(t, &"hit", def.blast_damage * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0, false)
+		if is_instance_valid(by_player):   # (it throws you too, if its file says so: a blast jump)
+			by_player.own_blast(at, r, def.self_push, def.self_push_up, def.self_damage, "your " + def.title())
 	elif is_parried:
 		for t: Node in Combat.enemies(get_tree()):
 			if not Combat.can_hurt(t) or not Combat.reaches(at, t):

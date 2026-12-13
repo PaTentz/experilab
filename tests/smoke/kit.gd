@@ -1219,6 +1219,8 @@ func _kit_weapon_ttk(player) -> void:
 					player.sword.slash()
 			elif gun.stats.charge_time > 0.0:
 				gun.trigger_held = not (gun.charging and gun.charge >= 1.0)   # (let go at a full charge)
+			elif gun._shot_action().trigger == 0:   # (one shot per click: click again every other frame)
+				gun.trigger_held = not gun.trigger_held
 			await physics_frame
 			frames += 1
 			t += 1.0 / 60.0 * Engine.time_scale
@@ -1479,7 +1481,7 @@ func _kit_mode_checks() -> void:
 	await _frames(20)
 
 
-# The review's fixes (2026-12-12): a thrown explosive warns enemies' reflexes (LOB while it
+# The review's fixes (2026-12-12): a bomb of yours warns enemies' reflexes (LOB while it
 # flies over them, BLAST in its last moments); size grows the capsule hits land on; one Lab
 # knob for every kit enemy's damage (a fight change); a kit enemy outside a fight gets its Lab
 # tabs; the codex's weapon text comes from the weapon files.
@@ -1490,14 +1492,18 @@ func _kit_fixes_1212(player) -> void:
 	root.add_child(tg)
 	tg.global_position = Vector3(30, 0, -30)
 	_put(player, Vector3(30, 1, -10))
-	var belt = player.items.get_item(&"explosive")
-	var gr = _new_grenade(belt, tg.global_position + Vector3(0, 2.5, 0), Vector3.ZERO)
-	gr.fuse = 1.0
+	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+	var hang = bdef.actions[0].shot.duplicate()   # (one that hangs over it: barely moving, a 1 s fuse)
+	hang.gravity = 0.01
+	hang.speed = 0.5
+	hang.life = 1.0
+	var gr = load("res://scripts/kit/kit_shot.gd").fire_yours(hang, player, bdef, tg.global_position + Vector3(0, 2.5, 0), Vector3.UP)
 	await _frames(3)
 	var lob: int = reader.read(tg)
 	await _frames(30)
 	var blast: int = reader.read(tg)
-	gr.free()
+	if is_instance_valid(gr):
+		gr.free()
 	tg.free()
 	var warn_ok: bool = lob & reader.LOB != 0 and lob & reader.BLAST == 0 and blast & reader.BLAST != 0
 	# Size: the capsule your hits land on grows with it.
@@ -1522,7 +1528,7 @@ func _kit_fixes_1212(player) -> void:
 	var dmg_on: bool = is_equal_approx(load("res://scripts/kit/fighter.gd").damage_scale, 2.0) and lab.tweaked().has("Lab")
 	lab.set_value("Lab", "enemy_damage", null)
 	var dmg_off: bool = is_equal_approx(load("res://scripts/kit/fighter.gd").damage_scale, 1.0) and not lab.tweaked().has("Lab")
-	_check("kit: an explosive warns enemies (LOB flying over, BLAST about to go off); size grows the hit capsule; a loose kit enemy gets Lab tabs; Lab enemy_damage scales every kit hit (a fight change)",
+	_check("kit: a bomb of yours warns enemies (LOB flying over, BLAST about to go off); size grows the hit capsule; a loose kit enemy gets Lab tabs; Lab enemy_damage scales every kit hit (a fight change)",
 		warn_ok and size_ok and tabs_ok and dmg_on and dmg_off, [lob, blast, cap1[2], cap2[2], tabs_ok, dmg_on, dmg_off])
 	# The codex reads the weapon files: the Guns page has each carried gun's line with its key,
 	# the sword its own page, the key list what you carry.

@@ -345,6 +345,7 @@ func _bind_scene() -> void:
 		_add_section("Carrying", [p.loadout])   # (what you carry and how you switch: docs/weapons.md "Carrying")
 		_add_section("Ammo", [p.ammo])   # (beyond the magazine: own reserve, shared pool, pickups)
 		_add_section("Gun motion", [gun.view])
+		_add_section("Landing marker", [p.landing])   # (where a shot that drops will land: the fire bow, bombs)
 	for d in Weapons.LIST:   # every other weapon: its handler's knobs (the sword: the Sword's), where its WeaponDef says
 		var h := p.handler_of(d)
 		if h != null and h != gun:
@@ -354,7 +355,7 @@ func _bind_scene() -> void:
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])
 	_add_section("Using things", [p.interactor], "Player")
-	if p.items != null:   # every item: its own section (the explosive, the heal flask...)
+	if p.items != null:   # every item: its own section (the heal flask...)
 		for it: Item in p.items.all():
 			_add_section(it.lab_section, [it], it.lab_tab, true)
 	_add_section("Controller", [Pad])
@@ -1013,7 +1014,6 @@ const MOVED := {
 	"Controller/assist_shotgun": "Shotgun/aim_assist",
 	"Controller/assist_rail": "Rail/aim_assist",
 	"Controller/assist_sniper": "Sniper/aim_assist",
-	"Explosives/throw_cooldown": "Explosives/cooldown",
 	"Player/heals": "Heal flask/charges_max",
 	"Player/heal_amount": "Heal flask/amount",
 	"Player/heal_time": "Heal flask/use_time",
@@ -1420,7 +1420,7 @@ func _fold_title(key: String) -> void:
 
 
 ## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Carrying": "Weapon", "Switching": "Weapon", "Ammo": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Talking": "Game", "Fight UI": "HUD"}
+const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Carrying": "Weapon", "Switching": "Weapon", "Landing marker": "Weapon", "Ammo": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Talking": "Game", "Fight UI": "HUD"}
 var _tab_sections := {}   ## tab title -> its sections, in order
 
 

@@ -239,11 +239,9 @@ func _hook_player() -> void:
 	var hook: Grapple = player.grapple
 	if hook != null:
 		hook.attached.connect(func(_d: float) -> void: _event("b_grapple"))
-	var belt := player.items.get_item(&"explosive") as Explosive if player.items != null else null
-	if belt != null:
-		belt.blasted.connect(func(at: Vector3, _h: int) -> void:
-			if ParkGrounds.inside(at):
-				_event("b_blast"))
+	player.own_blasted.connect(func(at: Vector3) -> void:   # (a blast of yours: an arrow, a bomb)
+		if ParkGrounds.inside(at):
+			_event("b_blast"))
 	var gun: Gun = player.gun
 	if gun != null:
 		gun.player.arsenal.swapped.connect(func(w: int) -> void:

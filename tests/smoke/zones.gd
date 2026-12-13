@@ -171,12 +171,17 @@ func _indoor_zone_checks() -> void:
 	tg.global_position = o + Vector3(12.5, 0, -3)
 	_put(player, o + Vector3(-8, 0.1, 6))
 	await _frames(3)
-	var belt = player.items.get_item(&"explosive")
+	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+	var KS = load("res://scripts/kit/kit_shot.gd")
+	var blow := func(where: Vector3) -> void:   # (a bomb of yours going off right there)
+		var k = KS.fire_yours(bdef.action(&"fire").shot, player, bdef, where, Vector3.UP)
+		k.life = 0.0
+		await _frames(2)
 	var hp0: float = tg.health.health
 	var through_wall: bool = not load("res://scripts/combat/combat.gd").reaches(o + Vector3(9, 1, -3), tg)
-	belt.blast(o + Vector3(9, 1, -3), 1.0, false)   # (3.5 m away, the wall between)
+	await blow.call(o + Vector3(9, 1, -3))   # (3.5 m away, the wall between)
 	var blocked: bool = is_equal_approx(tg.health.health, hp0)
-	belt.blast(o + Vector3(14, 1, -3), 1.0, false)   # (in its room, as far)
+	await blow.call(o + Vector3(14, 1, -3))   # (in its room, as far)
 	var hurt: bool = tg.health.health < hp0 or tg.health.is_dead
 	tg.queue_free()
 	_put(player, home)

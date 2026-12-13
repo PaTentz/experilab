@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/weapon_model.gd" id="1_wm"]
+
+[sub_resource type="StandardMaterial3D" id="body"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.3, 0.42, 0.25, 1)
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.22, 0.22, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="glow"]
+albedo_color = Color(0.55, 0.95, 0.3, 1)
+emission_enabled = true
+emission = Color(0.55, 0.95, 0.3, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="bodybox"]
+size = Vector3(0.16, 0.16, 0.46)
+
+[sub_resource type="BoxMesh" id="barrelbox"]
+size = Vector3(0.15, 0.15, 0.34)
+
+[sub_resource type="BoxMesh" id="drumbox"]
+size = Vector3(0.2, 0.12, 0.16)
+
+[sub_resource type="BoxMesh" id="gripbox"]
+size = Vector3(0.1, 0.2, 0.12)
+
+[sub_resource type="BoxMesh" id="ringbox"]
+size = Vector3(0.16, 0.16, 0.03)
+
+[node name="BombLauncherHands" type="Node3D"]
+script = ExtResource("1_wm")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+material_override = SubResource("body")
+cast_shadow = 0
+mesh = SubResource("bodybox")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.38)
+material_override = SubResource("dark")
+cast_shadow = 0
+mesh = SubResource("barrelbox")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.54)
+material_override = SubResource("glow")
+cast_shadow = 0
+mesh = SubResource("ringbox")
+
+[node name="Drum" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -0.06)
+material_override = SubResource("dark")
+cast_shadow = 0
+mesh = SubResource("drumbox")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.12)
+material_override = SubResource("dark")
+cast_shadow = 0
+mesh = SubResource("gripbox")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.58)
+
+[node name="Hold" type="Node3D" parent="."]

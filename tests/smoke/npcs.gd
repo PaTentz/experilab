@@ -282,7 +282,7 @@ func _park_checks() -> void:
 	await _frames(3)
 	_check("park: E prompt says talk when you look at one; none once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
 		and not near_one.is_in_group("hittable"), [prompt_ok, player.interactor.current])
-	# Every real weapon pops one, looking down at it: rifle, punch, sword, explosive.
+	# Every real weapon pops one, looking down at it: rifle, punch, sword, a bomb of yours.
 	var popped := {}
 	var weapons := ["rifle", "punch", "sword", "blast"]
 	for w in weapons:
@@ -316,8 +316,9 @@ func _park_checks() -> void:
 				await physics_frame
 				_aim_at(player, t.global_position + Vector3.UP * 0.3)
 				player.sword.slash()
-			"blast":
-				player.items.get_item(&"explosive").blast(t.global_position, 1.0, false)
+			"blast":   # (a bomb of yours dropped on it)
+				var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+				load("res://scripts/kit/kit_shot.gd").fire_yours(bdef.actions[0].shot, player, bdef, t.global_position + Vector3(0, 1.5, 0), Vector3.DOWN)
 		for i in 40:
 			await physics_frame
 			if t.state == "popped":
@@ -325,7 +326,7 @@ func _park_checks() -> void:
 		popped[w] = t.state == "popped"
 		await _hitstop_over()
 	player.arsenal.switch_to(0)
-	_check("park: a real rifle shot, punch, sword cut and explosive each pop one (aimed down at it)", popped.values().all(func(v): return v), popped)
+	_check("park: a real rifle shot, punch, sword cut and a bomb of yours each pop one (aimed down at it)", popped.values().all(func(v): return v), popped)
 	# A chase round the park (past the gazebo, benches, the hill and the pond): nobody gets
 	# stuck on anything, nobody ends up in the pond or outside the park.
 	while not park.level.nav_ready:
@@ -370,7 +371,7 @@ func _park_checks() -> void:
 	var close := bold_chasers.filter(func(l) -> bool: return l.global_position.distance_to(player.global_position) < 15.0).size()
 	_check("park: a chase round the park (8+ after you): nobody stuck over 1.5 s, nobody in the pond or out, the bold ones keep up", chasing.size() >= 8 and bold_chasers.size() >= 4 and worst <= 3 and lost.is_empty() and close == bold_chasers.size(), [chasing.size(), bold_chasers.size(), worst, lost.size(), close])
 	park.heat = 0.0
-	# Lines about what you do: a dash, the hook, an explosive, swapping to the sword.
+	# Lines about what you do: a dash, the hook, a blast of yours, swapping to the sword.
 	park.bark_every = 9999.0
 	park.bark_gap = 0.0
 	var talker = null
@@ -393,7 +394,7 @@ func _park_checks() -> void:
 			"b_grapple":
 				player.grapple.attached.emit(5.0)
 			"b_blast":
-				player.items.get_item(&"explosive").blasted.emit(Vector3(-8, 0, 141), 0)
+				player.own_blasted.emit(Vector3(-8, 0, 141))
 			"b_sword":
 				player.arsenal.swapped.emit(3)
 		await _frames(4)

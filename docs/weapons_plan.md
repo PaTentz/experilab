@@ -772,7 +772,7 @@ built only when its first weapon needs it, and that weapon proves it.
 4. **Identity, Lab / codex / HUD from parts, the weapon check** (I, J, K). **BUILT 2026-12-13**: category (ranged / melee), weapon tags and reach on each file; one known tag list (resources/tags.tres) checked over every file; the codex line from the parts; the weapon check test (docs/weapons.md "The weapon check"). The Lab section and HUD readout already came from the files and handlers.
 5. **The weapon test range** (14b 14). **BUILT 2026-12-13**: mode 14 "range" (scenes/levels/weapon_range.tscn): distance lanes 10-200 m, a group of four, heavy and light, two in water; every target a Range target part (scenes/parts/range_target.tscn) showing each hit, damage per second, time to take out 100 and conditions; Fighter.hit_taken tells any listener what a hit did.
 6. **Fire bow, bomb launcher** (projectile delivery, drop crosshair, your own blasts: 14b 11,
-   12).
+   12). **BUILT 2026-12-13** (docs/weapons.md "Arcing shots"): the Gun fires its action's shot file (no separate launcher handler: 14b 6 answered by the Gun); keys 6 and 7; the G explosive removed (G free; what goes there waits for the user); your own blasts throw you and never hurt you; the landing ring; bounces lose speed (`bounce_keep`). Ammo for both comes with the Gun (14b 10). Not playtested.
 7. **Hammer, whip** (swing delivery from the kit's moves, pull).
 8. **Chainsaw** (continuous, fuel or heat), **boomerang** (thrown-and-back). **Pistol** (user 2026-12-13: "note also a simple gun (pistol)"): a simple tap gun, hitscan, files only once steps 1-4 are in; it can come early as the first proof that a new gun is only files. Number keys past 9
    decided before the tenth weapon (14b 13).

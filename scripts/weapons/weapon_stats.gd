@@ -102,6 +102,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export_group("Charge")
 @export var charge_time := 0.0          ## hold the trigger this many seconds for a full charge, let go to shoot (only when its shot's action has the Charge trigger, the rail's; 0 = no charging)
 @export var charge_min := 0.3           ## damage of an uncharged shot (0.3 = 30% of a full charge)
+@export_range(0.1, 1.0, 0.05) var charge_min_speed := 0.4   ## (a gun that fires something that flies: a bow) how fast an uncharged shot flies (0.4 = 40% of a full draw's speed). Less = a quick tap barely lobs it
 @export var charge_spread_mult := 0.15  ## accuracy at full charge (0.15 = 85% tighter; charging steadies your aim)
 @export var pierce := 0                 ## a fully charged shot goes through this many targets (walls still stop it)
 @export var ads_scope := false          ## when fully aimed, the gun hides and a scope frames the view

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_book")
 hit_tags = Dictionary[String, String]({
+"arrow": "an arrow: something shot from a bow",
 "beam": "a beam of light (the rail)",
 "blade": "a cut from a blade",
 "bullet": "a gun's round",
@@ -21,9 +22,12 @@ hit_tags = Dictionary[String, String]({
 "slam": "from above: a slam, a dive"
 })
 weapon_tags = Dictionary[String, String]({
+"arc": "what it fires drops in an arc: aim above far targets",
 "automatic": "keeps firing while you hold the trigger",
 "blade": "a blade: cuts",
+"bounce": "what it fires bounces off walls and floors",
 "charge": "hold to charge a shot",
+"fire": "sets what it hits burning",
 "launcher": "fires projectiles",
 "power": "a heavy hitter, few shots",
 "precise": "made for careful aim at range",

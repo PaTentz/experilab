@@ -153,7 +153,7 @@ func _update_help() -> void:
 	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
 	var ab := " · F2 A/B" if Lab.ab_slot() != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · G throw · E use\n" % [move, attack] \
+	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · E use\n" % [move, attack] \
 		+ "BKSP restart · ESC pause (codex there) · TAB scores (online) · F9 mark · F1 lab%s · ` console · H hide this" % ab
 	help_label.add_theme_font_size_override("font_size", 11)
 	help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN   # the second line goes up, not off the bottom
@@ -966,7 +966,7 @@ const PANEL_W := UiStyle.HUD_PANEL_W
 
 ## Bottom left, on a light backing: what you are and carry. The weapon (its name and ammo,
 ## or the sword's speed damage) on top, shown while it matters; your health; then one row of
-## charges: dash (circles), the explosive (diamonds), the heal flask (pips).
+## charges: dash (circles), a throwable (diamonds), the heal flask (pips).
 func _draw_panel(outline: Color) -> void:
 	var font := get_theme_default_font()
 	var x0 := 16.0

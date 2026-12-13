@@ -744,6 +744,7 @@ func _initialize() -> void:
 		await _aim_answer_checks(player)
 		await _action_checks(player)
 		await _range_checks(player)
+		await _launcher_checks(player)
 		_lap("holder")
 	if _want("ammo"):
 		await _ammo_checks(player)
@@ -760,9 +761,6 @@ func _initialize() -> void:
 	if _want("hookaim"):
 		await _hook_aim_checks(player)
 		_lap("hookaim")
-	if _want("explosives"):
-		await _explosive_checks(player)
-		_lap("explosives")
 	if _want("pad"):
 		await _pad_checks(player)
 		_lap("pad")

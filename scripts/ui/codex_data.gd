@@ -101,7 +101,7 @@ static func entries() -> Array[Dictionary]:
 		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
 		+ _row("Shift", "dash (V in sprint mode)") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
-		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "use the selected consumable (the heal flask, Souls rules)") + _row("Z", "cycle consumables") + _row("G", "throw an explosive (goes off on touch; blast-jump off it)") + _row("T", "cycle throwables")
+		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "use the selected consumable (the heal flask, Souls rules)") + _row("Z", "cycle consumables")
 		+ _row("Tab", "the scoreboard (online)") + _row("H", "hide / show the key hints") + _row("Esc", "pause (Q / E flip its tabs: game, loadout, settings)") + _row("Backspace", "restart the run")
 		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("LMB / RMB (sword)", "slash combo / guard") + (_row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
 	e.append(_page("Your moves", "Controller", _controller_page()))
@@ -119,8 +119,6 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound).\n[b]Active reload[/b]: press R again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower."))
 	e.append(_page("Your moves", "Punch & parry",
 		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little.\nThe Duelist cares about punches: punch its lunge at impact to COUNTER, punch its blade spin to break it, punch it while it kneels for a FINISHER."))
-	e.append(_page("Your moves", "Explosives",
-		"G (or Circle / B) throws an explosive where you look. It " + DO + "goes off on the first thing it touches" + END + " - a wall, the floor, an enemy, a boss - and hurts everything near it. Touch nothing for 2 s and it goes off anyway.\nYou carry " + DO + "2" + END + "; each comes back on its own (the orange pips beside the dash pips).\n[b]Blast-jump[/b]: your own blast doesn't hurt you, it " + DO + "throws you" + END + ". Throw it at your feet, or at a wall beside you, and you launch.\n[b]Combos[/b]: " + DO + "shoot it" + END + " in the air - it goes off there, bigger. " + DO + "Punch or slash it" + END + " - it flies where you look, faster and harder. The blast also wipes enemy shots inside it."))
 	for slot in Weapons.ordered():   # a weapon with a page of its own (the sword), from its WeaponDef
 		var bd := Weapons.def(slot)
 		if bd.codex_own_page and bd.codex != "":
@@ -145,7 +143,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
 	# ------------------------------------------------------------ rules
 	e.append(_page("Rules", "Weak spots & crits",
-		"Every boss has a spot that takes extra damage (eye, core, crater, blob tops, visor). Players and enemies take extra on the [b]head[/b]: how much depends on the gun (assault rifle and shotgun x1.5, sniper x3; the sword, punches, slams and explosives none). Crits show as big orange numbers with a \"!\", an orange hitmarker and a sharper chime."))
+		"Every boss has a spot that takes extra damage (eye, core, crater, blob tops, visor). Players and enemies take extra on the [b]head[/b]: how much depends on the gun (assault rifle and shotgun x1.5, sniper x3; the sword, punches, slams and blasts none). Crits show as big orange numbers with a \"!\", an orange hitmarker and a sharper chime."))
 	e.append(_page("Rules", "Armor",
 		"Armored hits (small grey hitmarker, a dull tink) barely hurt. The boss is telling you to do something else: parry (SPINDL), slam (MOLTO), wait for an opening (PIQUE)."))
 	e.append(_page("Rules", "Stun & openings",
@@ -258,10 +256,9 @@ static func _controller_page() -> String:
 		+ _row("L stick / R stick", "move / look") + _row(both.call("fire"), "shoot") + _row(both.call("aim"), "aim down sights / sword guard")
 		+ _row(both.call("jump"), "jump") + _row(both.call("dash"), "dash") + _row(both.call("slide"), "crouch, slide, slam")
 		+ _row(both.call("melee"), "punch / parry") + _row(both.call("grapple"), "grappling hook (hold)")
-		+ _row(both.call("throw"), "throw an explosive (goes off on touch; blast-jump off it)")
 		+ _row(both.call("pad_use"), "reload, or use a door / talk · hold: use the selected consumable (the heal flask, Souls rules)")
 		+ _row(both.call("pad_swap"), "tap: last weapon · hold: the weapon wheel (8 a page, right stick picks, %s flip pages)" % pages)
-		+ _row("D-pad left / right", "cycle throwables") + _row("D-pad up / down", "cycle consumables")
+		+ _row("D-pad up / down", "cycle consumables")
 		+ _row("Options (Menu)", "pause: L1 / R1 flip its tabs (game, loadout, settings)") + _row("Create (View)", "mark a moment in the recording") + _row("Touchpad (PS only)", "the Lab")
 		+ _row("Back paddles", "jump / slide") + "[/table]\nSprint mode: push the left stick all the way forward to sprint.\nAim assist (assault rifle and sniper) slows your aim near an enemy: Settings > aim assist.")
 

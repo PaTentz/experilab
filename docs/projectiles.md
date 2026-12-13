@@ -103,6 +103,6 @@ Drop spots.
 ## Code
 
 `scripts/kit/shot_def.gd`, `volley_def.gd` (the files), `kit_shot.gd` (one projectile in
-flight; it is a `Projectile`, so the HUD warns of it and parry, guard and explosives treat it
-like the old shots), `volley.gd` (fires a volley: shapes are `Volley.shape_of`, also used by
+flight; it is a `Projectile`, so the HUD warns of it and parry and guard treat it like the old
+shots), `volley.gd` (fires a volley: shapes are `Volley.shape_of`, also used by
 tests), `Fighter.shoot()`. Tests: `_kit_shot_checks` in tests/smoke/kit.gd.

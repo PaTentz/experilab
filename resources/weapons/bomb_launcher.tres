@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_stats.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+shot_weight = 0.6
+handling_weight = 1.2
+damage = 20.0
+head_mult = 1.0
+fire_rate = 1.4
+max_range = 80.0
+spread_first = 0.01
+spread_max = 0.01
+spread_ramp_shots = 1
+spread_air = 0.02
+spread_move = 0.02
+recoil_climb = 0.05
+recoil_climb_shots = 99
+recoil_wiggle = 0.0
+crosshair = 1
+ads_zoom = 0.85
+ads_spread_mult = 0.5
+ads_move_mult = 0.7
+magazine_size = 4
+reload_time = 2.2

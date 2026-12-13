@@ -56,6 +56,9 @@ extends HitPayload
 @export_range(0.0, 200.0, 0.5) var then_speed := 0.0
 ## Times it bounces off walls, floors and ceilings before it ends (0 = it ends on the first).
 @export_range(0, 20) var bounces := 0
+## How much of its speed it keeps on each bounce (1 = all of it, a hard rubber ball; 0.5 = half: a
+## bomb that hops a few times and settles).
+@export_range(0.05, 1.0, 0.05) var bounce_keep := 1.0
 ## Seconds it lives before it ends by itself.
 @export_range(0.1, 30.0, 0.1) var life := 6.0
 
@@ -65,6 +68,13 @@ extends HitPayload
 @export_range(0.0, 20.0, 0.1) var blast_radius := 0.0
 ## The blast's damage at its middle (less toward its edge).
 @export var blast_damage := 15.0
+## (Yours) how hard your own blast throws you, in m/s, when you're within its blast_radius (the
+## closer, the harder: blast-jump off it). 0: it doesn't move you.
+@export_range(0.0, 40.0, 0.5) var self_push := 0.0
+## (Yours) how much that push points up (0 = straight away from the blast, 1 = always up).
+@export_range(0.0, 1.0, 0.05) var self_push_up := 0.45
+## (Yours) damage your own blast does to you at its middle (0: blast-jumps are free).
+@export var self_damage := 0.0
 ## It breaks into this volley where it ends (a ball that bursts into a ring). Empty = none.
 @export var split: VolleyDef
 ## Also when its life runs out in the air (off: only when it hits something).

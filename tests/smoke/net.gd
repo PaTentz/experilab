@@ -44,7 +44,7 @@ func _net_checks() -> void:
 		absf((ahead[1] as Vector3).x - 2.5) < 0.2 and (jumped[1] as Vector3).x == 40.0, [ahead[1], jumped[1]])
 	var N2 = load("res://scripts/autoload/net.gd")
 	var RP = load("res://scripts/net/remote_player.gd")
-	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 2, 0.5, 0.4)
+	var bytes: PackedByteArray = N2.pack_state(7, Vector3(1.5, -2, 300), 4.0, -0.5, RP.F_LOW | RP.F_FLOOR, RP.G_CHARGE | RP.G_SAFE, 2, null, 1, 0.5, 0.4)
 	var back: Array = N2.unpack_state(bytes)
 	var roped: PackedByteArray = N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, 0, Vector3(5, 6, 7), 1)
 	var back_rope: Array = N2.unpack_state(roped)
@@ -53,7 +53,7 @@ func _net_checks() -> void:
 	_check("net: your player's update (where, look, pose, weapon, rope end, item in use, health, reload) reads back the same on the other side; junk is refused",
 		bytes.size() == 33 and back.size() == 12 and absf(float(back[11]) - 0.4) < 0.005 and float(back_rope[11]) == -1.0 and absf(float(back[10]) - 0.5) < 0.005 and is_equal_approx(float(back_rope[10]), 1.0) and back[4] == 7 and (back[1] as Vector3).is_equal_approx(Vector3(1.5, -2, 300)) \
 		and absf(float(back[2]) - 4.0) < 0.001 and absf(float(back[3]) + 0.5) < 0.01 and back[5] == RP.F_LOW | RP.F_FLOOR \
-		and back[6] == RP.G_CHARGE | RP.G_SAFE and back[7] == 2 and back[8] == null and back[9] == 2 and roped.size() == 45 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
+		and back[6] == RP.G_CHARGE | RP.G_SAFE and back[7] == 2 and back[8] == null and back[9] == 1 and roped.size() == 45 and back_rope[8] == Vector3(5, 6, 7) and back_rope[9] == 1 \
 		and back_rope[5] & RP.F_ROPE and junk.is_empty() and bad_item.is_empty(), [bytes.size(), back, back_rope])
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var was_sliding: bool = pl.sliding
@@ -813,8 +813,8 @@ func _friend_gap_checks() -> void:
 		player.global_position = Vector3(400, ground + 40.0, 400)
 		player.invulnerable = true
 		var f := _fake_friend(Vector3(b.global_position.x + 6.0, ground, b.global_position.z))
-		if heal:   # (their update said: using item 2, the heal flask)
-			f[0].using_item = load("res://scripts/items/items.gd").id_of_number(2)
+		if heal:   # (their update said: using item 1, the heal flask)
+			f[0].using_item = load("res://scripts/items/items.gd").id_of_number(1)
 		await _frames(2)
 		b.active = true
 		b.force_attack(&"recover")
@@ -1172,7 +1172,7 @@ func _run_ui() -> Node:
 
 ## Everything looks the same for everyone: a friend holds the very gun model you do (and the
 ## same sword), their rope and hook look like yours, and what their game shows of their
-## moves is what yours shows of your own (shots' sparks and bullet holes, a thrown explosive
+## moves is what yours shows of your own (shots' sparks and bullet holes, their arrows and bombs
 ## flying, the heal burst, slide sparks, the sword's arc).
 func _same_looks_checks() -> void:
 	var net = root.get_node("Net")
@@ -1230,23 +1230,12 @@ func _same_looks_checks() -> void:
 	# Their shot hits the wall: a spark and a bullet hole, as yours makes; one into nothing: no mark.
 	net._show_event(5, "shot", [0, PackedVector3Array([Vector3(900, 1.5, -9.5), Vector3(900, 30, -80)]), 0.0, PackedByteArray([1, 0]), false])
 	var holes: int = fx._decals.filter(func(m) -> bool: return is_instance_valid(m) and (m.global_position.distance_to(Vector3(900, 1.5, -9.5)) < 0.1 or m.global_position.distance_to(Vector3(900, 30, -80)) < 1.0)).size()
-	# Their thrown explosive flies here (a copy that only looks) and goes when theirs blows.
-	net._show_event(5, "item", ["explosive", "throw", r.global_position + Vector3.UP * 1.5, Vector3(0, 3, -12), 12.0, 2.0])
-	await _rope_feed(net, pal, 1)
-	var ghosts: Array = get_nodes_in_group("ghost_grenades")
-	var g0: Vector3 = ghosts[0].global_position if not ghosts.is_empty() else Vector3.ZERO
-	await _rope_feed(net, pal, 10)
-	var flew: bool = ghosts.size() == 1 and is_instance_valid(ghosts[0]) and ghosts[0].global_position.z < g0.z - 1.0 \
-		and not ghosts[0].is_in_group("grenades")
-	net._show_event(5, "item", ["explosive", "blast", ghosts[0].global_position if flew else Vector3.ZERO, 3.0, false])
-	await _rope_feed(net, pal, 2)
-	var ghost_gone: bool = get_nodes_in_group("ghost_grenades").is_empty()
 	# Their heal: the burst yours makes.
 	var fx0: int = fx._root.get_child_count()
 	net._show_event(5, "item", ["heal", "healed"])
 	var burst: bool = fx._root.get_child_count() > fx0
-	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their explosive flies here and goes with their blast; their heal bursts",
-		rope_ok and rope_off and holes == 1 and flew and ghost_gone and burst, [rope_ok, rope_off, holes, flew, ghost_gone, burst])
+	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their heal bursts",
+		rope_ok and rope_off and holes == 1 and burst, [rope_ok, rope_off, holes, burst])
 	# Their projectile (a weapon of theirs, the test launcher): the same file flies here, a copy that
 	# hurts nobody (their game does the hitting); a file from outside resources/ is ignored.
 	var me = get_first_node_in_group("player")
@@ -1407,7 +1396,7 @@ func _net_score_checks() -> void:
 		named and stale and alone and no_credit, [named, stale, alone, no_credit, score.table])
 	_check("kills: best first; each player's story says whom they took out, who took them out, with what", first and told and victim_story, [first, story])
 	var feed_shown: bool = score._feed.get_child_count() >= 3 and score.feed_lines >= 3
-	# The weapon named on a hit: what's in hand, or the hit's kind; an explosive says so.
+	# The weapon named on a hit: what's in hand, or the hit's kind; a projectile names its weapon.
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var weapon_was: int = int(pl.arsenal.weapon)
 	var W = load("res://scripts/weapons/weapons.gd")
@@ -1417,7 +1406,11 @@ func _net_score_checks() -> void:
 	for kind: StringName in [&"hit", &"punch", &"slam", &"hook", &"parry"]:
 		C.striking = kind
 		names_seen.append(score.weapon_name())
-	for src: StringName in [&"explosive", &"punch", &"hook punch"]:   # (an item or a punch says what it is)
+	C.striking = &"hit"   # (a bomb you fired earlier: its weapon, whatever you hold now)
+	C.weapon = W.def(W.slot_of(&"bomb_launcher"))
+	names_seen.append(score.weapon_name())
+	C.weapon = null
+	for src: StringName in [&"punch", &"hook punch"]:   # (a punch says what it is)
 		C.striking = &"punch"
 		C.source = src
 		names_seen.append(score.weapon_name())
@@ -1432,8 +1425,8 @@ func _net_score_checks() -> void:
 	C.source = &""
 	C.striking = &""
 	pl.arsenal.weapon = weapon_was
-	var weapons_ok: bool = names_seen == ["assault rifle", "punch", "slam", "punch", "parried shot", "explosive", "punch", "hook punch", "sword", "sword", "punch"]
-	_check("kills: the weapon is named (gun in hand, slam, parried shot, explosive, a punch or hook punch whatever you hold, the sword's cuts and strikes), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
+	var weapons_ok: bool = names_seen == ["assault rifle", "punch", "slam", "punch", "parried shot", "bomb launcher", "punch", "hook punch", "sword", "sword", "punch"]
+	_check("kills: the weapon is named (gun in hand, slam, parried shot, a bomb fired earlier, a punch or hook punch whatever you hold, the sword's cuts and strikes), and the kill feed shows each kill", weapons_ok and feed_shown, [names_seen, feed_shown])
 	# Online, Tab shows the scoreboard over the game (nothing paused, everyone listed); Tab again
 	# hides it; the pause menu opening hides it too. Tab never opens the Codex.
 	var screen = score.screen

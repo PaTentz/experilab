@@ -17,6 +17,7 @@ signal died
 signal respawned               ## back at the start after dying (or a friend got you up, online)
 signal dodged                  ## a hit passed through dash i-frames
 signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
+signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your bomb): the park's leprechauns hear it
 
 @export_group("Run")
 @export var run_speed := 9.5          ## your top running speed on the ground, in m/s (with sprint mode on, this is sprint speed)
@@ -82,7 +83,7 @@ var grapple: Grapple   ## built in _ready (hold Q)
 var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
-var items: Items   ## built in _ready: your belts (G throws an explosive, X drinks a heal...)
+var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
 var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
 var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
 var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
@@ -102,6 +103,7 @@ var arsenal: Arsenal   ## the holder of your weapons: which one is in your hands
 var loadout: Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring; built in _ready)
 var ammo: Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool; built in _ready)
 var launcher: TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): your projectiles, before any weapon fires them
+var landing: LandingMarker   ## where a shot that drops will land (the fire bow, bombs): a ring on the ground
 var last_hit_soft := false   ## the last hurt was a condition ticking (burning): no hurt sound, buzz or flinch for it
 var wade_mult := 1.0   ## walking in water: your top speed times this (Swim sets it from the liquid)
 ## Hands off: no moving, jumping, shooting, swapping or using anything; looking around
@@ -198,6 +200,10 @@ func _ready() -> void:
 	launcher.name = "TestLauncher"
 	launcher.player = self
 	camera.add_child(launcher)
+	landing = LandingMarker.new()
+	landing.name = "LandingMarker"
+	landing.player = self
+	add_child(landing)
 	threat = ThreatReader.new()
 	threat.name = "ThreatReader"
 	add_child(threat)
@@ -660,6 +666,45 @@ func launch(v: Vector3) -> void:
 	_launch_t = 0.15
 	abilities.cancel_all()   # (a slam or a dash ends)
 	slide.end_slide()
+
+
+## A blast of yours went off at `at` (your arrow, your bomb: KitShot). Within `radius` it throws you
+## away at `push` m/s (the closer, the harder: a blast jump), tipped `up_bias` toward straight up;
+## `damage` hurts you at its middle (0: blast jumps are free). A wall between stops it.
+func own_blast(at: Vector3, radius: float, push: float, up_bias: float, damage: float, what: String) -> void:
+	own_blasted.emit(at)
+	var near := clampf(1.0 - camera.global_position.distance_to(at) / 30.0, 0.0, 1.0)   # (a near one shakes you more)
+	Fx.shake(0.25 + 0.4 * near)
+	Telemetry.log_event("blast", {"what": what})
+	var center := global_position + Vector3.UP * 0.9
+	var d := center.distance_to(at)
+	if radius <= 0.0 or d > radius or (push <= 0.0 and damage <= 0.0):
+		return
+	if is_inside_tree() and Combat.level_between(get_world_3d().direct_space_state, at, center):
+		return
+	var away := (center - at).normalized() if d > 0.05 else Vector3.UP
+	var dir := away.lerp(Vector3.UP, up_bias).normalized()
+	if dir.y < 0.2 and _standing():   # a blast above you on the ground pushes you along it, never into it
+		dir.y = 0.2
+		dir = dir.normalized()
+	var strength := push * lerpf(1.0, 0.4, d / radius)
+	var v := velocity
+	if v.dot(dir) < 0.0:   # falling into it: that part of the speed goes, so the jump always lifts
+		v -= dir * v.dot(dir)
+	if strength > 0.0:
+		launch(v + dir * strength)
+	if damage > 0.0:
+		take_hit(damage * lerpf(1.0, 0.35, d / radius), -away, what)
+
+
+## Standing on something (a ray, not is_on_floor(): that one lags a tick after a teleport or a landing).
+func _standing() -> bool:
+	if is_on_floor():
+		return true
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 0.25)
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 # ---------------------------------------------------------------- API

@@ -181,7 +181,7 @@ func _state_checks(player) -> void:
 		on_floor_now and air_now and swap_now and swap_used and swap_late and mixed_no and hb_no and hb_yes and words_ok,
 		[on_floor_now, air_now, swap_now, swap_used, swap_late, mixed_no, hb_no, hb_yes, words])
 
-	# 5. Your hits carry what you were doing (a grenade: when thrown); the guns' standing-still
+	# 5. Your hits carry what you were doing (a bomb: when fired); the guns' standing-still
 	# bonus follows the state's still_speed; the file's flag list matches the state's; the Lab.
 	player.velocity.y = 6.0
 	player.global_position.y += 0.5
@@ -192,8 +192,8 @@ func _state_checks(player) -> void:
 	var h_fixed = Combat_.hit_info(&"hit", 10.0, player.global_position)
 	Combat_.moves = -1
 	var hits_ok: bool = h_air.moves & PS.AIR != 0 and h_fixed.moves == PS.SLIDING
-	var ex = player.items.get_item(&"explosive")
-	var g = ex._throw_now() if ex != null else null
+	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
+	var g = load("res://scripts/kit/kit_shot.gd").fire_yours(bdef.action(&"fire").shot, player, bdef, player.global_position + Vector3(0, 30, 0), Vector3.UP)
 	var thrown_ok: bool = g != null and g.moves & PS.AIR != 0
 	if g != null:
 		g.queue_free()
@@ -221,7 +221,7 @@ func _state_checks(player) -> void:
 	st.show_state = false
 	await _frames(1)
 	var box_gone: bool = st._box == null
-	_check("your state: your hits carry it (fixed for a grenade at its throw); the guns' standing-still bonus follows its still_speed; the file's flag list = the state's; its Lab section and on-screen box",
+	_check("your state: your hits carry it (fixed for a bomb when fired); the guns' standing-still bonus follows its still_speed; the file's flag list = the state's; its Lab section and on-screen box",
 		hits_ok and thrown_ok and no_still == 0.0 and settled > 0.3 and list_ok and lab_ok and box_ok and box_gone,
 		[hits_ok, thrown_ok, no_still, settled, list_ok, hint_names.size(), lab_ok, box_ok, box_gone])
 

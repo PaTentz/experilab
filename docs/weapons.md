@@ -218,6 +218,34 @@ A shot file (resources/kit/shots/, the same files enemies fire) fired by you
 - enemies see it coming before it lands (the threat reader's SHOT, as for a gun shot at them);
 - friends online see it fly (a copy that hurts nobody: your game does the hitting).
 
+## Arcing shots: the fire bow and the bomb launcher
+
+A gun whose shot action has the Projectile delivery fires that action's **shot file**
+(`WeaponAction.shot`, a ShotDef like any enemy's; `shot_speed` scales its speed) as yours,
+instead of a ray. So a bow or a launcher is a Gun: it gets the magazine, reload, ammo pickups,
+aim, the charge trigger, the HUD ring and the Lab section for free. (The plan said a separate
+launcher handler, 14b 6; the Gun already did everything else, so it only learned to fire a
+file.) The shot's damage scales to the gun's damage (the Lab's damage knob works); a charge
+gun's draw also sets the speed, from `charge_min_speed` (a tap) to full.
+
+| Weapon | Key | What it does |
+|---|---|---|
+| Fire bow | 6 | hold to draw, let go to loose (Charge trigger). The arrow (`shots/fire_arrow.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
+| Bomb launcher | 7 | one click, one bomb (Press trigger). The bomb (`shots/bomb.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
+
+**Your own blasts** (14b 12): they never hurt you (`self_damage` 0 on both files) and throw you
+(`self_push`, `self_push_up`): a blast at your feet is a blast jump. Player.own_blast does it
+for any shot file of yours; `player.own_blasted` tells listeners (the leprechauns' line).
+**Warnings:** enemies see your falling shot coming (LOB) and a shot about to blow (BLAST, its
+last 0.6 s), as they saw the old explosive.
+
+**Landing marker** (14b 11; Lab, Weapon tab, "Landing marker"): with a gun whose shot falls in
+your hands, a faint ring sits where the arc lands (it steps the flight ahead, `look_ahead`
+seconds). Drawing a bow, it walks out with the draw. Off with a gun whose shot doesn't drop.
+
+Numbers are first guesses (time to kill a 100-health target: bow ~12.7 s, bomb ~15.8 s, inside
+the weapon check's ranges). Sounds reuse "throw", "shot" and "blast".
+
 ## The Lab's test launcher
 
 Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot file as yours

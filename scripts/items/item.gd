@@ -22,7 +22,7 @@ const USE := &"use"       ## the belt X uses from
 
 # What it is. Each item sets these in _init (they aren't Lab knobs).
 var id := &""             ## stable: sent online and written in recordings. Never reuse one.
-var title := ""           ## its name on the belts ("explosive", "heal flask")
+var title := ""           ## its name on the belts ("heal flask")
 var belt := THROW
 var lab_section := ""     ## its section in the Lab
 var lab_tab := ""         ## the Lab tab that section sits in (empty: a tab of its own)
