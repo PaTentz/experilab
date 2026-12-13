@@ -246,10 +246,9 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 		var dir := velocity.normalized() if velocity.length() > 0.01 else (feet - from).normalized()
 		var before: float = p.get("health")
 		if p.has_method("receive_hit"):
-			var h := HitInfo.make(def.damage * Fighter.damage_scale, dir, _killer(), def.flags, def.tags)
+			var h := def.info(def.damage * Fighter.damage_scale, dir, _killer())
 			h.at = at
 			h.by = shooter if is_instance_valid(shooter) else null
-			h.build = def.builds
 			var ab: Variant = p.get("abilities")
 			if ab != null and ab.evades(h):   # a dash through it: it goes on (a dodge roll through a bullet)
 				_passed[p] = true
@@ -257,8 +256,8 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 			p.call("receive_hit", h)
 		else:
 			p.call("take_hit", def.damage * Fighter.damage_scale, dir, _killer())
-		if def.knockback > 0.0 and p is CharacterBody3D and float(p.get("health")) < before:
-			(p as CharacterBody3D).velocity += dir * def.knockback
+			if def.push > 0.0 and p is CharacterBody3D and float(p.get("health")) < before:   # (something that only takes plain hits: shoved here)
+				(p as CharacterBody3D).velocity += dir * def.push
 		_end(at, Vector3.ZERO, true)
 		return true
 	return false
@@ -396,13 +395,12 @@ func _hit_yours(from: Vector3, to: Vector3, open := true) -> bool:
 ## what you were doing when you fired, your weapon's effects; the hitmarker is yours.
 func _strike_yours(t: Object, at: Vector3, precise: bool) -> void:
 	_deal(t, &"hit", damage, at, def.builds, head_mult if precise else 1.0)
-	if def.knockback > 0.0 and t is CharacterBody3D and not (t is Player):
-		(t as CharacterBody3D).velocity += velocity.normalized() * def.knockback
 	_end(at, Vector3.ZERO, true)
 
 
 ## A hit of yours through the one place all hits go, armed as your weapon. Returns its result.
-func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dictionary, head: float) -> HitResult:
+## `direct`: it struck (its push, lift and pull go with it); false = its blast reached (no shove: as before).
+func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dictionary, head: float, direct := true) -> HitResult:
 	Combat.arm(weapon)
 	var tags := Combat.hit_tags.duplicate()
 	for w: String in def.tags:
@@ -414,6 +412,11 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 		b[c] = float(b.get(c, 0.0)) + float(builds_[c])
 	Combat.builds = b
 	Combat.moves = moves
+	if direct:
+		Combat.push = def.push
+		Combat.lift = def.lift
+		Combat.pull = def.pull
+	Combat.travel = velocity if velocity.length() > 0.01 else Vector3.ZERO
 	Combat.back_then = back_then
 	Combat.head_mult = head
 	var r := Combat.strike(t, kind, amount, at)
@@ -485,7 +488,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 				continue
 			var d := Combat.center(t).distance_to(at)
 			if d <= r + 1.0:
-				_deal(t, &"hit", def.blast_damage * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0)
+				_deal(t, &"hit", def.blast_damage * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0, false)
 	elif is_parried:
 		for t: Node in Combat.enemies(get_tree()):
 			if not Combat.can_hurt(t) or not Combat.reaches(at, t):

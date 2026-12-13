@@ -1982,3 +1982,122 @@ func _kit_shot_checks(player) -> void:
 	await _frames(3)
 	player.health = player.max_health
 	_check("projectiles: no more than the cap fly at once", capped == 20, capped)
+
+
+# One hit description for everyone (HitPayload, weapons_plan 14f A + H): enemy swings and
+# projectiles are the same shape; a hit's push / lift / pull moves you and kit enemies (less
+# the heavier, not at all when too heavy, never by a condition ticking); a shove rides on top of
+# the enemy's own movement, stops at a wall without sending it walking back; your projectile
+# pushes along its flight.
+func _hit_move_checks(player) -> void:
+	var HP = load("res://scripts/combat/hit_payload.gd")
+	var FI = load("res://scripts/kit/fighter.gd")
+	var lunge = load("res://resources/kit/test_dummy/lunge.tres").hits[0]   # (the move's hit)
+	var heavy = load("res://resources/kit/shots/heavy.tres")
+	var hd = load("res://scripts/kit/hit_def.gd").new()
+	var sd = load("res://scripts/kit/shot_def.gd").new()
+	var shape_ok: bool = lunge.get_script().get_base_script() == HP and heavy.get_script().get_base_script() == HP and is_equal_approx(lunge.push, 4.0) and is_equal_approx(heavy.push, 8.0) \
+		and is_equal_approx(hd.damage, 15.0) and hd.tags == PackedStringArray(["melee"]) and is_equal_approx(sd.damage, 10.0) and sd.tags == PackedStringArray(["shot"])
+	_check("one hit shape: enemy swings (HitDef) and projectiles (ShotDef) are both HitPayloads; old files kept their numbers (knockback is now push)",
+		shape_ok, [lunge.get_script().get_base_script() == HP, lunge.push, heavy.push, hd.damage, sd.tags])
+	var at := Vector3(600, 0, 600)
+	var made: Array = [_test_box(at + Vector3(0, -0.5, 0), Vector3(80, 1, 80))]
+	# You: the hit's own push and lift on top of the usual flinch.
+	_put(player, at + Vector3(-20, 0.1, 0))
+	await _frames(3)
+	var pay = HP.new()
+	pay.damage = 2.0
+	var hp0: float = player.health
+	player.velocity = Vector3.ZERO
+	player.receive_hit(pay.info(2.0, Vector3(1, 0, 0), "test"))
+	var v0: Vector3 = player.velocity
+	pay.push = 6.0
+	pay.lift = 3.0
+	player.velocity = Vector3.ZERO
+	player.receive_hit(pay.info(2.0, Vector3(1, 0, 0), "test"))
+	var dv: Vector3 = player.velocity - v0
+	player.health = hp0
+	var you_ok: bool = dv.distance_to(Vector3(6, 3, 0)) < 0.01
+	# A kit enemy: shoved, thrown up, pulled; less when heavier; not when too heavy or a condition ticks.
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	f.brain_on = false
+	root.add_child(f)
+	f.global_position = at
+	await _frames(8)
+	var start: Vector3 = f.global_position
+	pay.lift = 0.0
+	pay.push = 8.0
+	var r = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	var moved_ok: bool = r.moved.distance_to(Vector3(8, 0, 0)) < 0.01 and not r.too_heavy
+	await create_timer(1.0).timeout
+	var slid: float = f.global_position.x - start.x
+	var own_ok: bool = absf(f.velocity.x) < 0.3   # (its own speed untouched: it doesn't keep going or walk back)
+	f.global_position = at
+	await _frames(4)
+	pay.push = 0.0
+	pay.pull = 8.0
+	f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	await create_timer(1.0).timeout
+	var pulled: float = at.x - f.global_position.x
+	f.global_position = at
+	await _frames(4)
+	pay.pull = 0.0
+	pay.lift = 9.0
+	f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	var top := 0.0
+	for i in 40:
+		await physics_frame
+		top = maxf(top, f.global_position.y - at.y)
+	await create_timer(0.6).timeout
+	var landed_ok: bool = f.is_on_floor()
+	pay.lift = 0.0
+	pay.push = 8.0
+	f.def.weight = 2.0
+	var r2 = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	f.def.weight = 1.0
+	f._shove = Vector3.ZERO
+	FI.too_heavy = 0.9
+	var r3 = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	FI.too_heavy = 3.0
+	var soft = pay.info(1.0, Vector3(1, 0, 0), "burning")
+	soft.soft = true
+	var r4 = f.receive_hit(soft)
+	FI.moved_scale = 0.0
+	var r5 = f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	FI.moved_scale = 1.0
+	var weight_ok: bool = r2.moved.distance_to(Vector3(4, 0, 0)) < 0.01 and r3.too_heavy and r3.moved == Vector3.ZERO \
+		and r4.moved == Vector3.ZERO and r5.moved == Vector3.ZERO and not r5.too_heavy and f._shove == Vector3.ZERO
+	f.health.health = f.health.max_health
+	# A wall: the shove stops there and the enemy doesn't walk back from it.
+	made.append(_test_box(at + Vector3(4, 1.5, 0), Vector3(0.6, 3, 10)))
+	f.global_position = at
+	await _frames(4)
+	pay.push = 25.0
+	f.receive_hit(pay.info(1.0, Vector3(1, 0, 0), "test"))
+	await create_timer(0.8).timeout
+	var x1: float = f.global_position.x
+	await create_timer(0.5).timeout
+	var wall_ok: bool = x1 < at.x + 3.8 and absf(f.global_position.x - x1) < 0.05 and absf(f.velocity.x) < 0.3
+	made.pop_back().queue_free()
+	# Your projectile: pushes along its flight.
+	f.global_position = at
+	f.health.health = f.health.max_health
+	await _frames(4)
+	var shot_def = load("res://resources/kit/shots/bolt.tres").duplicate()
+	shot_def.push = 10.0
+	shot_def.damage = 1.0
+	var from_pt: Vector3 = at + Vector3(0, 1.0, -6)
+	_put(player, at + Vector3(0, 0.1, -8))
+	load("res://scripts/kit/kit_shot.gd").fire_yours(shot_def, player, load("res://resources/weapons/test_launcher_def.tres"), from_pt, (f.global_position + Vector3(0, 1.0, 0) - from_pt).normalized())
+	await create_timer(1.2).timeout
+	var shot_push: float = f.global_position.z - at.z
+	f.queue_free()
+	for m in made:
+		m.queue_free()
+	await _frames(2)
+	_check("hits that move: a hit's push and lift move you (on top of the flinch); a kit enemy is shoved, pulled, thrown up and lands, keeps its own speed",
+		you_ok and moved_ok and slid > 1.2 and own_ok and pulled > 1.2 and top > 1.0 and landed_ok, [dv, r.moved, slid, f.velocity.x if is_instance_valid(f) else 0.0, pulled, top, landed_ok])
+	_check("hits that move: twice the weight half as far; too heavy (Lab enemy_too_heavy) doesn't move and says so; a condition ticking and Lab enemy_moved_by_hits 0 don't move it",
+		weight_ok, [r2.moved, r3.too_heavy, r4.moved, r5.moved])
+	_check("hits that move: a shove into a wall stops there, and the enemy doesn't walk back from it; your projectile pushes along its flight",
+		wall_ok and shot_push > 1.0, [x1, wall_ok, shot_push])

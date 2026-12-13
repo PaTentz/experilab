@@ -46,6 +46,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## The distance it likes to fight from (metres, centre to centre): it walks in when you're
 ## further, backs off a little when you're much closer.
 @export var keep_distance := 2.4
+## How hard it is to move with hits that push, lift or pull (1 = a normal body; 2 = half as far; at the
+## Lab's enemy_too_heavy or more, times its size, hits don't move it and a pull doesn't bring it).
+@export_range(0.1, 20.0, 0.1, "or_greater") var weight := 1.0
 
 @export_group("Moves")
 ## Everything it can do. Each has an animation of the same name in its Moves player.

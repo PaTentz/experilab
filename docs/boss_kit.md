@@ -114,7 +114,7 @@ Everything lives in `scripts/kit/` and `scenes/kit/`; data in `resources/kit/`.
 - How often: a base weight, raised or lowered by the situation (response curves); picked
   weighted-random among the allowed ones (never "always the best": some moves would
   never show).
-- Its hits (`HitDef` each): which hit shape, damage, tags, flags, knockback.
+- Its hits (`HitDef` each: the shared HitPayload, docs/hits.md): which hit shape, damage, tags, flags, conditions, push / lift / pull.
 - Tracking: how fast it turns toward you during the tell, locked during the strike.
 - Its tell: sound (recipe or file), warning on/off, a held pose for delays.
 - Follow-ups: which moves can chain after it, with chances; delayed and feint variants.

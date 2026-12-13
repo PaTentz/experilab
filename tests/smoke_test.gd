@@ -719,6 +719,9 @@ func _initialize() -> void:
 	if _want("kit"):
 		await _kit_checks(player)
 		_lap("kit")
+	if _want("hits"):
+		await _hit_move_checks(player)
+		_lap("hits")
 	if _want("conditions"):
 		await _condition_checks(player)
 		_lap("conditions")

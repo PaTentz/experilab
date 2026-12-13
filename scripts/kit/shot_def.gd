@@ -1,8 +1,9 @@
 @tool
 class_name ShotDef
-extends Resource
-## One kind of projectile an enemy fires (docs/projectiles.md): how it looks, how it flies, what
-## its hit is, and what happens when it ends. How many are fired at once, in what shape and
+extends HitPayload
+## One kind of projectile (docs/projectiles.md), an enemy's or yours: how it looks, how it flies,
+## what its hit is (the shared HitPayload: damage, tags, flags, conditions, push, lift, pull), and
+## what happens when it ends. How many are fired at once, in what shape and
 ## aimed how is a VolleyDef; a move fires volleys from its animation (Fighter.shoot). Make a new
 ## projectile = a new file in res://resources/kit/shots/ (copy one that's close).
 
@@ -58,20 +59,6 @@ extends Resource
 ## Seconds it lives before it ends by itself.
 @export_range(0.1, 30.0, 0.1) var life := 6.0
 
-@export_group("Hit")
-## Health it takes from you (times the Lab's enemy_damage).
-@export var damage := 10.0
-## Pushes you back this hard (metres per second) when it hurts you.
-@export var knockback := 0.0
-## What it is, for what reads hits ("fire", "explosive"...).
-@export var tags := PackedStringArray(["shot"])
-## What it allows: a dash's perfect dodge, the sword's guard, a parry (a punch or a perfect
-## guard sends it back). Ticked = it can't be.
-@export_flags("Can't dodge", "Can't block", "Can't parry") var flags := 0
-## Conditions it builds up on what it hits (and on what its blast reaches: half): burning,
-## wet... (docs/conditions.md), and how much each.
-@export var builds: Dictionary[ConditionDef, float] = {}
-
 @export_group("When it ends")
 ## Where it ends (on a wall, on you, or when its life runs out) it blasts everything round it
 ## within this many metres (0 = no blast). Walls stop the blast.
@@ -93,6 +80,10 @@ extends Resource
 @export var fire_sound: SoundDef
 ## When it ends.
 @export var end_sound: SoundDef
+
+
+func _init() -> void:
+	tags = PackedStringArray(["shot"])   # (how your side reads an enemy's projectile; its blast reaches with half its conditions)
 
 
 func title() -> String:

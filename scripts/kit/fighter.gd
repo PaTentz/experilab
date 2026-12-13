@@ -42,6 +42,15 @@ enum Stage { NONE, TELL, STRIKE, RECOVER }
 
 ## Lab > Lab > enemy_damage: every kit enemy's and boss's hits times this (all of them at once).
 static var damage_scale := 1.0
+## Lab > Game: how far hits that push, lift or pull move kit enemies (times each hit's own numbers).
+static var moved_scale := 1.0
+## Lab > Game: how fast a shove fades, m/s lost per second.
+static var shove_fade := 14.0
+## Lab > Game: this heavy or heavier (weight times size), hits don't move it.
+static var too_heavy := 3.0
+
+var _shove := Vector3.ZERO   ## (the flat speed hits gave it, on top of its own movement; fades by itself)
+var _lift_now := 0.0         ## (a hit's throw up, applied as it next moves)
 
 ## Seconds the body stays after it dies (then it's gone).
 @export var corpse_time := 1.0
@@ -213,7 +222,7 @@ func _physics_process(delta: float) -> void:
 	if not _leap.is_empty():
 		_leap_tick(delta)
 	else:
-		move_and_slide()
+		_move_with_shove(delta)
 	if _on_spot != null and _leap.is_empty() and global_position.distance_to(_on_spot.global_position) > 2.0:
 		_on_spot.taken_by = null   # (it walked off)
 		_on_spot = null
@@ -483,18 +492,15 @@ func _check_hit(shape: StringName) -> void:
 		var from := p.global_position - global_position
 		from.y = 0.0
 		from = from.normalized() if from.length() > 0.01 else -global_basis.z
-		var h := HitInfo.make(hd.damage * damage_scale, from, "%s %s" % [title.to_lower(), move_label(move)], hd.flags, hd.tags)
+		var h := hd.info(hd.damage * damage_scale, from, "%s %s" % [title.to_lower(), move_label(move)])
 		h.at = hs.global_position
 		h.by = self
-		h.build = hd.builds
 		var hp_before: float = p.get("health")
 		struck.emit(h)
 		p.call("receive_hit", h)
 		var lost := hp_before - float(p.get("health"))
 		if feel != null and lost > 0.0:
 			feel.hit_you(lost)
-		if hd.knockback > 0.0 and float(p.get("health")) < hp_before and p is CharacterBody3D:
-			(p as CharacterBody3D).velocity += from * hd.knockback
 
 
 # ---------------------------------------------------------------- being hit
@@ -541,6 +547,8 @@ func receive_hit(hit: HitInfo) -> HitResult:
 		finished.emit()
 	if r.killed:
 		return r
+	if r.damage > 0.0 and not hit.soft:
+		move_by(hit, r)
 	conditions.build_from(hit)
 	if health.is_dead:   # (a reaction it set off finished it)
 		return r
@@ -1029,3 +1037,59 @@ func _apply_size() -> void:
 		if is_instance_valid(n):
 			n.position = (_built[n][0] as Vector3) * size
 			n.scale = (_built[n][1] as Vector3) * size
+
+
+# ---------------------------------------------------------------- moved by hits
+
+## How heavy it is for hits that push, lift or pull: its file's weight times its size.
+func heaviness() -> float:
+	return def.weight * size if def != null else size
+
+
+## A hit that pushes, lifts or pulls moves it (HitPayload): less the heavier it is (heaviness),
+## not at all at the Lab's too_heavy or more (the result says too_heavy). The shove rides on
+## top of its own movement and fades by itself (shove_fade); the lift throws it up as it next
+## moves.
+func move_by(hit: HitInfo, r: HitResult = null) -> void:
+	if hit.push <= 0.0 and hit.lift <= 0.0 and hit.pull <= 0.0:
+		return
+	var heavy := heaviness()
+	if heavy >= too_heavy or moved_scale <= 0.0:
+		if r != null:
+			r.too_heavy = heavy >= too_heavy
+		return
+	var k := moved_scale / maxf(heavy, 0.1)
+	var flat := Vector3(hit.from_dir.x, 0.0, hit.from_dir.z)
+	flat = flat.normalized() if flat.length() > 0.01 else Vector3.ZERO
+	var v := flat * (hit.push - hit.pull) * k
+	_shove += v
+	if hit.lift > 0.0:
+		_lift_now = maxf(_lift_now, hit.lift * k)
+	if r != null:
+		r.moved = v + Vector3.UP * hit.lift * k
+
+
+## Its step: its own movement plus what hits gave it (the shove is taken back off after, so its
+## own speed is left as its moves set it; a wall stops the part going into it).
+func _move_with_shove(delta: float) -> void:
+	if _lift_now > 0.0:
+		velocity.y = _lift_now
+		_lift_now = 0.0
+	if _shove == Vector3.ZERO:
+		move_and_slide()
+		return
+	var own := Vector3(velocity.x, 0.0, velocity.z)
+	velocity.x += _shove.x
+	velocity.z += _shove.z
+	move_and_slide()
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if absf(n.y) < 0.7:   # (a wall: neither part goes on into it)
+			var wall := Vector3(n.x, 0.0, n.z).normalized()
+			if _shove.dot(wall) < 0.0:
+				_shove = _shove.slide(wall)
+			if own.dot(wall) < 0.0:
+				own = own.slide(wall)
+	velocity.x = own.x   # (its own speed back, as its moves set it)
+	velocity.z = own.z
+	_shove = _shove.move_toward(Vector3.ZERO, shove_fade * delta)

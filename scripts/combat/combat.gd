@@ -154,6 +154,10 @@ static var head_mult := 1.0  ## the head bonus of what is hitting right now (the
 static var hit_tags := PackedStringArray()   ## what the weapon hitting right now IS (its WeaponDef.hit_tags; arm()), empty between hits
 static var posture_mult := 1.0   ## how hard the weapon hitting right now pushes posture (WeaponDef.posture_mult), 1 between hits
 static var builds := {}   ## conditions the thing hitting right now builds up (ConditionDef -> amount; docs/conditions.md), empty between hits
+static var push := 0.0   ## how hard the thing hitting right now shoves what it hurts (HitPayload.push, m/s), 0 between hits
+static var lift := 0.0   ## how hard it throws it up (HitPayload.lift), 0 between hits
+static var pull := 0.0   ## how hard it drags it toward you (HitPayload.pull), 0 between hits
+static var travel := Vector3.ZERO   ## the way the thing hitting right now travels (a projectile's flight); zero = from you to where it lands
 static var moves := -1   ## your state when what's hitting right now left you (a grenade: when thrown; PlayerState flags), -1 = read it now
 static var back_then: RefCounted   ## your whole state when what's hitting right now left you (PlayerState.Frozen: a projectile, a grenade), null = read it now
 static var weapon: WeaponDef   ## the weapon hitting right now (arm(): credit, its effects), null between hits
@@ -176,6 +180,10 @@ static func disarm() -> void:
 	hit_tags = PackedStringArray()
 	posture_mult = 1.0
 	builds = {}
+	push = 0.0
+	lift = 0.0
+	pull = 0.0
+	travel = Vector3.ZERO
 
 
 ## The hit being dealt, in the shared language (docs/boss_kit.md, 3): what it is (the armed
@@ -204,6 +212,8 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	if p != null:
 		from = at - p.global_position
 		from = from.normalized() if from.length() > 0.01 else Vector3.ZERO
+	if travel != Vector3.ZERO:   # (a projectile: the way it flew)
+		from = travel.normalized()
 	var h := HitInfo.make(amount, from, String(source) if source != &"" else String(kind), 0, tags)
 	h.posture = amount * posture_mult
 	h.at = at
@@ -212,6 +222,9 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	h.extra = extra
 	h.by = p
 	h.build = builds.duplicate()
+	h.push = push
+	h.lift = lift
+	h.pull = pull
 	if moves >= 0:
 		h.moves = moves
 	elif p is Player and (p as Player).state != null:

@@ -11,7 +11,7 @@ shape = &"Ground"
 damage = 32.0
 tags = PackedStringArray("heavy")
 flags = 2
-knockback = 6.0
+push = 6.0
 
 [sub_resource type="Resource" id="tell"]
 script = ExtResource("3")

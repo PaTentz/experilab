@@ -76,6 +76,21 @@ const PLACED_GROUP := "Placed"
 		enemy_damage = v
 		Fighter.damage_scale = v
 
+@export_range(0.0, 3.0, 0.05) var enemy_moved_by_hits := 1.0:   ## how far hits that push, lift or pull (each hit's own push/lift/pull) move the new enemies and bosses, all at once: 2 = twice as far, 0 = they never move from hits
+	set(v):
+		enemy_moved_by_hits = v
+		Fighter.moved_scale = v
+
+@export_range(1.0, 60.0, 0.5) var enemy_shove_fade := 14.0:   ## how fast a shoved enemy stops sliding, in metres per second lost each second: more = a short skid, less = it slides a long way
+	set(v):
+		enemy_shove_fade = v
+		Fighter.shove_fade = v
+
+@export_range(0.5, 20.0, 0.1) var enemy_too_heavy := 3.0:   ## an enemy this heavy or heavier (its file's weight times its size) isn't moved by hits at all, and a pull doesn't bring it (a whip pulls you instead). Lower = more enemies stand firm
+	set(v):
+		enemy_too_heavy = v
+		Fighter.too_heavy = v
+
 @export_range(0.25, 3.0, 0.05) var enemy_shot_speed := 1.0:   ## how fast the new enemies' and bosses' projectiles fly, all at once: 2 = twice as fast (harder to react to), 0.5 = half (easy to read and slip past); each shot's own speed stays in its file
 	set(v):
 		enemy_shot_speed = v

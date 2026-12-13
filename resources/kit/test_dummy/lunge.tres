@@ -8,7 +8,7 @@
 script = ExtResource("2")
 shape = &"ArmR"
 damage = 22.0
-knockback = 4.0
+push = 4.0
 
 [sub_resource type="Resource" id="tell"]
 script = ExtResource("3")

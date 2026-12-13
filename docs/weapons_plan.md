@@ -763,7 +763,7 @@ built only when its first weapon needs it, and that weapon proves it.
 
 ### 14g. Order (replaces 14e; to agree)
 
-1. **HitPayload + hits that move** (A, H): enemies' hits, projectiles and your weapons read
+1. **HitPayload + hits that move** (A, H): **BUILT 2026-12-13** (docs/hits.md; posture and head bonus join the payload with the weapon actions in step 3, items and moves later). enemies' hits, projectiles and your weapons read
    one payload; fighters get the movement layer. Feel unchanged, full suite passes.
 2. **Holder, instances, events** (F, G): the Gun becomes only the guns' handler; everything
    listens to the shared events; friends' copy plays actions. Feel unchanged.
@@ -774,6 +774,6 @@ built only when its first weapon needs it, and that weapon proves it.
 6. **Fire bow, bomb launcher** (projectile delivery, drop crosshair, your own blasts: 14b 11,
    12).
 7. **Hammer, whip** (swing delivery from the kit's moves, pull).
-8. **Chainsaw** (continuous, fuel or heat), **boomerang** (thrown-and-back). Number keys past 9
+8. **Chainsaw** (continuous, fuel or heat), **boomerang** (thrown-and-back). **Pistol** (user 2026-12-13: "note also a simple gun (pistol)"): a simple tap gun, hitscan, files only once steps 1-4 are in; it can come early as the first proof that a new gun is only files. Number keys past 9
    decided before the tenth weapon (14b 13).
 Items and moves as actions (E): when G is decided.
