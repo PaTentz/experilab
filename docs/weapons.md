@@ -336,7 +336,7 @@ as their "your_shot" (it flies back to their figure), their call-back as "recall
 | Boomerang | none (the wheel) | click to throw: ~15 m out and back, 26 a hit, through everything in a line (once out, once back: the group on the range takes it twice each). Right mouse calls it back early |
 
 New weapon tags "returns", "pierce"; hit tag "boomerang". Numbers are first guesses (time to
-kill the reference enemy: chainsaw ~16.3 s, boomerang ~25.7 s from 10 m: one target at a time
+kill the reference enemy: chainsaw ~16.3 s, boomerang ~27.7 s from 10 m: one target at a time
 is its weak case). Sounds reuse "swing", "swing_big" and "throw".
 
 ## The Lab's test launcher
