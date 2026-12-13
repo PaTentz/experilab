@@ -55,7 +55,7 @@ In water deeper than your chest (1.3 m) you swim:
 - under the surface the view takes the water's colour and sounds go muffled.
 
 Shallower than your chest you wade: slower the deeper it is (the kind's wade_speed at chest
-height). Lab > Player > **Swimming**: speed, how snappy, rise/sink speed, floating, look
+height). Lab > Movement > **Swimming**: speed, how snappy, rise/sink speed, floating, look
 steering, the leap out, how deep before you swim, how soft falling in is, the under view.
 
 ## Enemies
@@ -72,7 +72,7 @@ it walks along the bottom (its paths still go round deep water: it couldn't clim
 copy of lava made in code (Greybox.lava with other numbers) still counts as lava. Empty list:
 everything affects it like everyone else.
 
-## Lab > Game > Liquids
+## Lab > World > Liquids
 
 Hurting on/off, damage scale, whether enemies get hurt, splashes on/off.
 

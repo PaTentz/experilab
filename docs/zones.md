@@ -79,7 +79,7 @@ A column of air that carries you up (height, radius in the Inspector; the column
 editor). Its air gives your air jump and double jump back. Lab > Updrafts: lift speed, how
 sharp, the ease at the top.
 
-## In the Lab (Game tab)
+## In the Lab (World tab)
 
 - **Jump pads**: on or off, throw strength times, give air jumps back or not.
 - **Checkpoints**: on or off (off: you always come back at the level's start).

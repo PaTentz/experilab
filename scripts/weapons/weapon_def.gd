@@ -21,7 +21,7 @@ enum Kind { GUN, BLADE, SWUNG }
 ## its actions' swing files.
 @export var melee: MeleeStats
 @export var lab_section := ""             ## its section in the Lab (a gun: its stats; a blade: the Sword; a swung weapon: its melee numbers)
-@export var lab_tab := "Weapon"           ## the Lab tab that section sits in
+@export var lab_tab := "Weapons"          ## the Lab tab that section sits in
 ## Whether you carry it: a gun's own `stats.in_loadout` (its Lab section), a blade's Sword on/off.
 
 @export_group("Use")

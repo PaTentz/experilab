@@ -377,6 +377,7 @@ func _sound_lab_checks() -> void:
 		and not lab._tab_sections.has("Run") and bg.slice(0, 4) == ["Practice", "Body", "Rhythm", "Stun"]
 		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("PIQUE sounds")
 		and names.has("wall_vol"), [lab._tab_sections.keys(), bg.slice(0, 5), groups.call("Grapple").slice(0, 4)])
+	await _lab_tabs_checks(lab)
 
 	# Search: rows from any tab in one list; they edit and show changes like the tab rows.
 	lab.search("air jump")
@@ -629,6 +630,57 @@ func _sound_lab_checks() -> void:
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
 	_check("play menu: numbered bosses, saved values kept", items == ["Boss 1 — BONK (tutorial)=0", "Boss 2 — SPINDL (parry boss)=2", "Boss 3 — MOLTO (floor is lava)=3", "Boss 4 — GLOOP (splitter)=4", "Boss 5 — PIQUE (duelist — HARD)=5", "Boss 6 — DROMO (momentum beast)=8", "Boss 7 — MURMUR (the flock — HARDER)=9", "Boss 8 — ARGOSY (the sky ray — HARDER)=10", "Boss 9 — SHRIKE (the hunter — HARDER)=11", "Kit — test dummy (Fight Kit test fight)=12", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Vertigo (tall city — roam the sky)=7", "Arena (practice — no boss)=1"], items)
+
+
+## Lab tabs by what you change (user 2026-12-13, "not categorized correctly"): the tabs in their
+## order, a group shown in another tab (your health, the mouse, the Lab's own panel, the knobs on
+## every enemy), every knob shown exactly once, Reset tab touches only what that tab shows, and
+## a search result names its tab first.
+func _lab_tabs_checks(lab: Node) -> void:
+	lab._ensure_tabs(true)   # (built now: the tabs may be from before this scene's sections came in)
+	var tabs: Array = []
+	for i in lab._tabs.get_tab_count():
+		tabs.append(lab._tabs.get_tab_title(i))
+	var listed: Array = tabs.filter(func(t: String) -> bool: return lab.TAB_ORDER.has(t))
+	var in_order: bool = listed == lab.TAB_ORDER.filter(func(t: String) -> bool: return tabs.has(t)) \
+		and tabs.slice(0, 6) == ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies"] and tabs.back() == "Tech"
+	var placed: bool = lab._tab_sections["Tech"][0] == "Lab/Lab panel" and lab._tab_sections["Controls"].has("Player/Mouse") \
+		and lab._tab_sections["Health"][0] == "Player/Health" and lab._tab_sections["Enemies"][0] == "Lab/All enemies" \
+		and lab._tab_sections["Weapons"].slice(0, 3) == ["Carrying", "Switching", "Loadout"] and lab._tab_sections["Melee"][0] == "Melee" \
+		and lab._entry_props("Lab/Lab panel").has("show_stats") and not lab._entry_props("Player").has("max_health") \
+		and not lab._entry_props("Lab").has("enemy_damage")
+	var seen := {}
+	var twice: Array = []
+	for t: String in lab._tab_sections:
+		for e: String in lab._tab_sections[t]:
+			var sec: String = e.get_slice("/", 0) if lab.GROUP_TAB.has(e) else e
+			for p: String in lab._entry_props(e):
+				var k := "%s/%s" % [sec, p]
+				if seen.has(k):
+					twice.append(k)
+				seen[k] = true
+	var lost: Array = []
+	for sec: String in lab._section_order:
+		for info: Dictionary in lab._sections[sec]["props"]:
+			if not (info["usage"] & PROPERTY_USAGE_GROUP) and not seen.has("%s/%s" % [sec, info["name"]]):
+				lost.append("%s/%s" % [sec, info["name"]])
+	# Reset tab on Controls puts the mouse back but leaves running (same section, Movement tab).
+	lab.set_value("Player", "mouse_sensitivity", 0.004)
+	lab.set_value("Player", "run_speed", 12.0)
+	lab._tabs.current_tab = tabs.find("Controls")
+	for e: String in lab.current_tab_sections():
+		lab.reset_entry(e)
+	var reset_ok: bool = not (lab._overrides.get("Player", {}) as Dictionary).has("mouse_sensitivity") \
+		and (lab._overrides.get("Player", {}) as Dictionary).has("run_speed")
+	lab.set_value("Player", "run_speed", null)
+	lab.search("show stats")
+	await _frames(1)
+	var heads: Array = lab._search_list.get_children().filter(func(c: Node) -> bool: return c is Label).map(func(c: Label) -> String: return c.text)
+	lab.search("")
+	var search_ok: bool = heads.has("TECH  ›  LAB PANEL")
+	_check("lab tabs: in order, moved groups where they act, every knob shown once, Reset tab only its own, search names the tab",
+		in_order and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
+		[tabs, placed, twice.slice(0, 4), lost.slice(0, 4), seen.size(), reset_ok, heads])
 
 
 ## The Lab panel stays on the screen: every tab (all groups open) and the presets, nothing

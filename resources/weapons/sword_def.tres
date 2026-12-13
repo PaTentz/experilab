@@ -13,6 +13,7 @@ reach = 3.0
 tags = PackedStringArray("blade")
 title = "sword"
 lab_section = "Sword"
+lab_tab = "Melee"
 kind = 1
 category = 1
 crosshair = 3

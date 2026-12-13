@@ -69,7 +69,7 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @export var eye_crawl := 0.4    ## how high your eyes are while you crawl, in metres
 @export var crawl_sway := 0.05  ## how much the view rocks as you drag yourself along (0 = none)
 
-@export_group("Input")
+@export_group("Mouse")
 @export var mouse_sensitivity := 0.0022   ## how fast the mouse turns the view (the Settings slider multiplies this)
 @export var ads_sensitivity := 0.85     ## how fast the view turns while aiming down sights, compared with normal (1 = same, lower = slower and steadier)
 @export var invert_y := false   ## moving the mouse up looks down

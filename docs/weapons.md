@@ -93,7 +93,7 @@ is only files: the Swinger works any swung weapon from its files.
   carry (`loadout()`, from the Loadout's choices; `weapons_on()`), the number keys
   (`slot_for_key`, `key_of`).
 - switching: `switch_to(slot)` (the one in your hands goes down, the next comes up half-way;
-  `swap_time`, Lab > Weapon > Switching), `set_weapon(slot)` at once, `swap_pose()` (how far
+  `swap_time`, Lab > Weapons > Swap speed), `set_weapon(slot)` at once, `swap_pose()` (how far
   down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
 - it tells every handler when your hands change (above), so the Gun keeps each gun's magazine
   and `gun.stats` follows (holding a non-gun, the Gun keeps the last gun's numbers, put away;
@@ -242,7 +242,7 @@ for any shot file of yours; `player.own_blasted` tells listeners (the leprechaun
 **Warnings:** enemies see your falling shot coming (LOB) and a shot about to blow (BLAST, its
 last 0.6 s), as they saw the old explosive.
 
-**Landing marker** (14b 11; Lab, Weapon tab, "Landing marker"): with a gun whose shot falls in
+**Landing marker** (14b 11; Lab, Weapons tab, "Landing marker"): with a gun whose shot falls in
 your hands, a faint ring sits where the arc lands (it steps the flight ahead, `look_ahead`
 seconds). Drawing a bow, it walks out with the draw. Off with a gun whose shot doesn't drop.
 
@@ -341,7 +341,7 @@ is its weak case). Sounds reuse "swing", "swing_big" and "throw".
 
 ## The Lab's test launcher
 
-Lab, Player tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
+Lab, Tech tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
 (pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
 home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
 is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't
@@ -374,7 +374,7 @@ Recordings count `shots_cleared`, `windup_cuts`, `enemy_<condition id>` and `eff
 The game flow isn't decided yet, so every choice here is a Lab switch: play and the
 recordings show what works. Keyboard and mouse only for now (the controller is unchanged).
 
-**Lab "Carrying"** (Weapon tab, `scripts/weapons/loadout.gd`, `player.loadout`):
+**Lab "Carrying"** (Weapons tab, `scripts/weapons/loadout.gd`, `player.loadout`):
 
 | Knob | Options |
 |---|---|

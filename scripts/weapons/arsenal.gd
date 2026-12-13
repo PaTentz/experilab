@@ -19,7 +19,7 @@ signal released(d: WeaponDef, action: StringName)   ## a held action was let go:
 signal landed(d: WeaponDef, action: StringName, result: HitResult)   ## one of its hits landed (a projectile's too, later)
 signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stopped a hit on you (a guard, a deflect)
 
-@export_group("Switching")
+@export_group("Swap time")
 ## Seconds to switch weapons (you can't use either meanwhile): the one in your hands goes down,
 ## the next comes up half-way. Less = snappier switches; more = a switch costs you time.
 @export_range(0.0, 1.5, 0.01) var swap_time := 0.3

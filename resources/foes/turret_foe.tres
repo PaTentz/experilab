@@ -8,7 +8,7 @@ script = ExtResource("1_def")
 id = &"turret"
 scene = ExtResource("2_kind")
 lab_section = "Turrets"
-lab_tab = "Turrets"
+lab_tab = "Enemies"
 encounter_name = "turret"
 slots = PackedStringArray("roof")
 

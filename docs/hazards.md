@@ -126,7 +126,7 @@ Test level: scenes/levels/hazard_test.tscn (tested: tests/smoke/hazards.gd, sect
 
 ## In the Lab
 
-- **Hazards** (Game tab): all of them on or off, damage times, warning times, hurt enemies or not.
-- **Movers** (Game tab): all of them moving or stopped, speed times.
+- **Hazards** (World tab): all of them on or off, damage times, warning times, hurt enemies or not.
+- **Movers** (World tab): all of them moving or stopped, speed times.
 
 Each piece's own numbers are in "Placed" (the Inspector), not the Lab.

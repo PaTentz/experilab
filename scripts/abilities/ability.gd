@@ -17,7 +17,7 @@ enum Phase { EARLY, LATE }
 var id := &""             ## stable: sent online and written in recordings. Never reuse one.
 var title := ""           ## its name
 var lab_section := ""     ## its section in the Lab
-var lab_tab := "Player"   ## the Lab tab that section sits in
+var lab_tab := "Movement"   ## the Lab tab that section sits in
 var phase := Phase.LATE
 var player: Player
 

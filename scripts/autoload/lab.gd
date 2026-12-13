@@ -40,6 +40,7 @@ const PLACED_GROUP := "Placed"
 		if scene_arenas >= 0 and int(v) != scene_arenas:
 			_restart_scene.call_deferred()
 
+@export_group("All doors")
 @export var doors_unlocked := false:   ## every boss door is open (they all are now; this also opens any door later marked gated)
 	set(v):
 		doors_unlocked = v
@@ -66,6 +67,7 @@ const PLACED_GROUP := "Placed"
 		for d: Node in (get_tree().get_nodes_in_group("portals") if is_inside_tree() else []):
 			d.call("_refresh")
 
+@export_group("All enemies")
 @export var pathfinding := true:   ## enemies walk around walls to reach you (PIQUE, and the chargers and shield brutes); their attacks still fly straight
 	set(v):
 		pathfinding = v
@@ -101,12 +103,13 @@ const PLACED_GROUP := "Placed"
 		enemy_shot_cap = v
 		KitShot.max_alive = v
 
+@export_group("Surfaces")
 @export var surface_rules := true:   ## surfaces keep their rules (no hook, no wall-run: docs/level_pieces.md); off = you can hook and wall-run on every surface, to compare (their marks stay)
 	set(v):
 		surface_rules = v
 		Surface.rules_on = v
 
-@export_group("Lab")
+@export_group("Lab panel")
 @export var show_stats := false         ## shows the small fps / speed readout in the top-right corner during play
 @export var pause_when_open := true   ## the game pauses while the Lab is open
 @export var fold_by_default := true:   ## Lab groups, end-screen sections and the key hints start folded (whatever you open stays open)
@@ -333,7 +336,7 @@ func _bind_scene() -> void:
 	if p.abilities != null:   # every move with its own script: its own section (the dash, the slam...)
 		for a: Ability in p.abilities.all():
 			_add_section(a.lab_section, [a], a.lab_tab, true)
-	_add_section("Your state", [p.state], "Player")   # (what weapons read about you; its box shows it live)
+	_add_section("Your state", [p.state])   # (what weapons read about you; its box shows it live)
 	_add_section("Camera", [p.camera])
 	var gun: Gun = p.gun
 	if gun != null:
@@ -354,11 +357,11 @@ func _bind_scene() -> void:
 		var h := p.handler_of(d)
 		if h != null and h != gun:
 			_add_section(d.lab_section, [h.lab_target(d)], d.lab_tab, true)
-	_add_section("Test launcher", [p.launcher], "Player")   # (your projectiles, before any weapon fires them)
+	_add_section("Test launcher", [p.launcher])   # (your projectiles, before any weapon fires them)
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])
-	_add_section("Using things", [p.interactor], "Player")
+	_add_section("Using things", [p.interactor])
 	if p.items != null:   # every item: its own section (the heal flask...)
 		for it: Item in p.items.all():
 			_add_section(it.lab_section, [it], it.lab_tab, true)
@@ -389,8 +392,8 @@ func _bind_scene() -> void:
 	_add_section("Sky zones", get_tree().get_nodes_in_group("sky_zones"))
 	_add_section("Encounters", get_tree().get_nodes_in_group("encounters"))
 	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
-	_add_section("Talking", [Talk], "Game")
-	_add_section("Doors", get_tree().get_nodes_in_group("portals"), "Game")
+	_add_section("Talking", [Talk])
+	_add_section("Doors", get_tree().get_nodes_in_group("portals"))
 	_add_section("Leprechauns", get_tree().get_nodes_in_group("leprechaun_park"))
 	_add_section("Arcade", get_tree().get_nodes_in_group("arcade_cabinets"))
 	_add_section("Boss", get_tree().get_nodes_in_group("boss"))
@@ -1222,7 +1225,7 @@ func _build_ui() -> void:
 	row1.add_child(push)
 	row1.add_child(_button("Reset tab", func() -> void:
 		for s: String in current_tab_sections():
-			reset_section(s)))
+			reset_entry(s)))
 	row1.add_child(_button("Reset ALL", reset_all))
 
 	# Presets fold away (two rows the knobs get back); the A/B row stays out.
@@ -1465,9 +1468,88 @@ func _fold_title(key: String) -> void:
 	h.text = ("▸  %s   (%d)" % [group, box.get_child_count()]) if is_folded(key.get_slice("/", 0), key.get_slice("/", 1)) else "▾  " + group
 
 
-## Small sections share a tab (display only: saved tuning still uses the section names).
-const TAB_OF := {"Controller": "Player", "Gun motion": "Weapon", "Loadout": "Weapon", "Carrying": "Weapon", "Switching": "Weapon", "Landing marker": "Weapon", "Ammo": "Weapon", "Run": "Game", "Lab": "Game", "Telemetry": "Game", "Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals", "Engine": "Tech", "Debug": "Tech", "Reading you": "Enemies", "Updrafts": "Game", "Hazards": "Game", "Liquids": "Game", "Movers": "Game", "Jump pads": "Game", "Checkpoints": "Game", "Music zones": "Game", "Sky zones": "Game", "Encounters": "Game", "NPCs": "Game", "Leprechauns": "Game", "Arcade": "Game", "Talking": "Game", "Fight UI": "HUD"}
-var _tab_sections := {}   ## tab title -> its sections, in order
+## Where things sit is display only: saved tuning, presets and Settings still use the section
+## names, so moving a section or a group to another tab loses nothing.
+## Tabs by what you're changing, in this order. Tabs not listed (a boss level's fighters, its
+## arena) come right after Enemies.
+const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "World", "Game",
+	"Screen", "Visuals", "Sound", "Controls", "Conditions", "Tech"]
+## Each section's tab (systems that add sections say their own: abilities, weapons, enemy kinds, items).
+const TAB_OF := {"Player": "Movement",
+	"Carrying": "Weapons", "Switching": "Weapons", "Loadout": "Weapons", "Ammo": "Weapons", "Gun motion": "Weapons", "Landing marker": "Weapons",
+	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health",
+	"Reading you": "Enemies", "Encounters": "Enemies", "Targets": "Enemies", "Target Health": "Enemies",
+	"Updrafts": "World", "Hazards": "World", "Liquids": "World", "Movers": "World", "Jump pads": "World", "Checkpoints": "World",
+	"Music zones": "World", "Sky zones": "World", "Doors": "World", "NPCs": "World", "Talking": "World", "Leprechauns": "World", "Arcade": "World",
+	"Lab": "Game", "Run": "Game",
+	"Camera": "Screen", "HUD": "Screen", "Fight UI": "Screen",
+	"Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals",
+	"Sound": "Sound", "Music": "Sound",
+	"Controller": "Controls", "Using things": "Controls",
+	"Engine": "Tech", "Debug": "Tech", "Telemetry": "Tech", "Online": "Tech", "Your state": "Tech", "Test launcher": "Tech"}
+## One group of a section shown in another tab, under the group's name ("Section/Group" -> tab):
+## your health with the healing, the mouse with the controls, the Lab's world-wide knobs where
+## they act. The section's own tab leaves that group out.
+const GROUP_TAB := {"Player/Health": "Health", "Player/Mouse": "Controls",
+	"Lab/All doors": "World", "Lab/Surfaces": "World", "Lab/All enemies": "Enemies", "Lab/Lab panel": "Tech"}
+## What leads its tab, in this order: the rules every weapon shares before each weapon, what acts on
+## every enemy or door before each one, the play mode, the Lab panel (fps readout) and the engine.
+const TAB_FIRST := ["Carrying", "Switching", "Loadout", "Ammo", "Gun motion", "Landing marker", "Melee", "Lab/All enemies",
+	"Lab/Surfaces", "Lab/All doors", "Doors", "Lab", "Lab/Lab panel", "Engine"]
+## A section's shown title when its name says less than it should (its saved name stays).
+const SECTION_TITLE := {"Loadout": "Firing", "Switching": "Swap speed", "Lab": "Play"}
+var _tab_sections := {}   ## tab title -> what it shows, in order: section names, and "Section/Group" for a moved group
+
+
+## The tab a section is shown in.
+func tab_of(section: String) -> String:
+	return String(_section_tab.get(section, TAB_OF.get(section, section)))
+
+
+## The tab a knob is shown in (its group may sit somewhere else than its section).
+func tab_of_group(section: String, group: String) -> String:
+	return String(GROUP_TAB.get("%s/%s" % [section, group], tab_of(section)))
+
+
+func _title_of(entry: String) -> String:
+	return entry.get_slice("/", 1) if GROUP_TAB.has(entry) else String(SECTION_TITLE.get(entry, entry))
+
+
+## The groups of a section shown in another tab.
+func _moved_groups(section: String) -> Array[String]:
+	var out: Array[String] = []
+	for key: String in GROUP_TAB:
+		if key.begins_with(section + "/"):
+			out.append(key.get_slice("/", 1))
+	return out
+
+
+## The knobs one tab entry shows: a whole section (less its moved groups), or one moved group.
+func _entry_props(entry: String) -> Array[String]:
+	var section := entry.get_slice("/", 0) if GROUP_TAB.has(entry) else entry
+	var only := entry.get_slice("/", 1) if GROUP_TAB.has(entry) else ""
+	var skip := _moved_groups(section)
+	var out: Array[String] = []
+	var group := ""
+	for info: Dictionary in _sections.get(section, {}).get("props", []):
+		if info["usage"] & PROPERTY_USAGE_GROUP:
+			group = String(info["name"])
+		elif (only == "" and not skip.has(group)) or (only != "" and group == only):
+			out.append(String(info["name"]))
+	return out
+
+
+## Reset tab: puts back just what this tab shows (a section whose group sits in another tab
+## keeps that group's changes).
+func reset_entry(entry: String) -> void:
+	var section := entry.get_slice("/", 0) if GROUP_TAB.has(entry) else entry
+	if not _sections.has(section):
+		reset_section(section)
+		return
+	var shown := _entry_props(entry)
+	for prop: String in (_overrides.get(section, {}) as Dictionary).keys():
+		if shown.has(prop):
+			set_value(section, prop, null)
 
 
 ## Build the panel if it's stale, but only when someone will see it (the Lab is open), or
@@ -1485,7 +1567,7 @@ func _ensure_tabs(all := false) -> void:
 ## The tabs as empty shells (cheap); the shown tab gets its rows now, the rest when opened.
 func _rebuild_tabs() -> void:
 	_tabs_dirty = false
-	var keep := _tabs.current_tab
+	var keep := _tabs.get_tab_title(_tabs.current_tab) if _tabs.current_tab >= 0 else ""   # (by name: the tabs may come in another order)
 	for b in _tab_buttons.get_children():
 		_tab_buttons.remove_child(b)
 		b.queue_free()
@@ -1499,12 +1581,33 @@ func _rebuild_tabs() -> void:
 	_tab_sections.clear()
 	_tab_fill.clear()
 	var tab_order: Array[String] = []
-	for section: String in _section_order:
-		var tab: String = _section_tab.get(section, TAB_OF.get(section, section))
+	var put := func(tab: String, entry: String) -> void:
 		if not _tab_sections.has(tab):
 			_tab_sections[tab] = []
 			tab_order.append(tab)
-		_tab_sections[tab].append(section)
+		_tab_sections[tab].append(entry)
+	for section: String in _section_order:
+		if not _entry_props(section).is_empty() or _moved_groups(section).is_empty():
+			put.call(tab_of(section), section)
+		for g: String in _moved_groups(section):
+			if not _entry_props("%s/%s" % [section, g]).is_empty():
+				put.call(GROUP_TAB["%s/%s" % [section, g]], "%s/%s" % [section, g])
+	for tab: String in _tab_sections:   # the shared rules lead (stable: the rest keep their order)
+		var entries: Array = _tab_sections[tab]
+		var lead := entries.filter(func(e: String) -> bool: return TAB_FIRST.has(e))
+		lead.sort_custom(func(a: String, b: String) -> bool: return TAB_FIRST.find(a) < TAB_FIRST.find(b))
+		_tab_sections[tab] = lead + entries.filter(func(e: String) -> bool: return not TAB_FIRST.has(e))
+	var at_enemies := TAB_ORDER.find("Enemies") + 0.5
+	var rank := func(t: String) -> float: return float(TAB_ORDER.find(t)) if TAB_ORDER.has(t) else at_enemies
+	var by_rank := tab_order.duplicate()
+	for i in by_rank.size():   # (stable insertion sort: unlisted tabs keep the order they came in)
+		var j := i
+		while j > 0 and float(rank.call(by_rank[j - 1])) > float(rank.call(by_rank[j])):
+			var t: String = by_rank[j - 1]
+			by_rank[j - 1] = by_rank[j]
+			by_rank[j] = t
+			j -= 1
+	tab_order = by_rank
 	for tab: String in tab_order:
 		var scroll := ScrollContainer.new()
 		scroll.name = tab
@@ -1523,8 +1626,8 @@ func _rebuild_tabs() -> void:
 		var idx := _tabs.get_tab_count() - 1
 		tb.pressed.connect(func() -> void: _tabs.current_tab = idx)
 		_tab_buttons.add_child(tb)
-	if keep >= 0 and keep < _tabs.get_tab_count():
-		_tabs.current_tab = keep
+	if tab_order.has(keep):
+		_tabs.current_tab = tab_order.find(keep)
 	_sync_tab_buttons(_tabs.current_tab)
 	_fill_tab(_tabs.current_tab)
 	if _search != null and _search.text.strip_edges() != "":
@@ -1539,10 +1642,10 @@ func _fill_tab(i: int) -> void:
 	var list: VBoxContainer = _tab_fill[i][0]
 	var sections: Array = _tab_fill[i][1]
 	var shared := sections.size() > 1
-	for section: String in sections:
-		if shared:   # a title per section in a shared tab
+	for entry: String in sections:
+		if shared or GROUP_TAB.has(entry):   # a title per section in a shared tab (a moved group always: it's not the tab's name)
 			var t := Label.new()
-			t.text = section.to_upper()
+			t.text = _title_of(entry).to_upper()
 			t.add_theme_font_size_override("font_size", 15)
 			t.add_theme_color_override("font_color", Color(0.45, 0.9, 1.0))
 			if list.get_child_count() > 0:
@@ -1550,18 +1653,32 @@ func _fill_tab(i: int) -> void:
 				gap.custom_minimum_size.y = 8.0
 				list.add_child(gap)
 			list.add_child(t)
-		_add_section_rows(list, section)
-	for section: String in sections:
-		for info: Dictionary in _sections[section]["props"]:
-			if not (info["usage"] & PROPERTY_USAGE_GROUP):
-				_refresh_row(section, String(info["name"]))
+		_add_section_rows(list, entry)
+	for entry: String in sections:
+		var section := entry.get_slice("/", 0) if GROUP_TAB.has(entry) else entry
+		for prop: String in _entry_props(entry):
+			_refresh_row(section, prop)
 	for key: String in _fold_boxes:
 		_fold_title(key)
 
 
-## One section's rows (in its groups) into a tab's list.
-func _add_section_rows(list: VBoxContainer, section: String) -> void:
-	var props: Array = _sections[section]["props"]
+## One tab entry's rows into a tab's list: a section in its groups (less the groups shown in
+## another tab), or one moved group ("Section/Group": its rows straight under its title).
+func _add_section_rows(list: VBoxContainer, entry: String) -> void:
+	if GROUP_TAB.has(entry):
+		var sec := entry.get_slice("/", 0)
+		var shown := _entry_props(entry)
+		for info: Dictionary in _sections[sec]["props"]:
+			if not (info["usage"] & PROPERTY_USAGE_GROUP) and shown.has(String(info["name"])):
+				list.add_child(_make_row(sec, info))
+		return
+	var section := entry
+	var skip := _moved_groups(section)
+	var props: Array = (_sections[section]["props"] as Array).filter(func(p: Dictionary) -> bool:
+		return not (p["usage"] & PROPERTY_USAGE_GROUP and skip.has(String(p["name"]))))
+	if not skip.is_empty():   # (drop the moved groups' rows too)
+		var shown := _entry_props(section)
+		props = props.filter(func(p: Dictionary) -> bool: return p["usage"] & PROPERTY_USAGE_GROUP or shown.has(String(p["name"])))
 	var objs: Array = _sections[section]["objects"]
 	if not objs.is_empty() and is_instance_valid(objs[0]) and (objs[0] as Object).has_method("lab_readout"):   # (e.g. a gun: how fast it takes out a player)
 		var line := Label.new()
@@ -1701,7 +1818,7 @@ func search_matches(query: String) -> Array:
 			if info["usage"] & PROPERTY_USAGE_GROUP:
 				group = String(info["name"])
 				continue
-			var hay := ("%s %s %s" % [section, group, String(info["name"]).replace("_", " ")]).to_lower()
+			var hay := ("%s %s %s %s" % [section, _title_of(section), group, String(info["name"]).replace("_", " ")]).to_lower()
 			if Array(words).all(func(w: String) -> bool: return hay.contains(w)):
 				out.append([section, group, info])
 	return out
@@ -1734,7 +1851,8 @@ func _show_search(query: String) -> void:
 	_search_list.add_child(count)
 	var last := ""
 	for f: Array in found.slice(0, SEARCH_MAX):
-		var where := "%s  ›  %s" % [f[0], f[1]] if f[1] != "" else String(f[0])
+		var where := "%s  ›  %s" % [tab_of_group(f[0], f[1]), f[1]] if GROUP_TAB.has("%s/%s" % [f[0], f[1]]) \
+			else "%s  ›  %s" % [tab_of(f[0]), _title_of(f[0])] + ("  ›  %s" % f[1] if f[1] != "" else "")   # (the tab first: where to find it again)
 		if where != last:
 			last = where
 			var h := Label.new()

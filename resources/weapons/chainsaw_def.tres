@@ -15,6 +15,7 @@ title = "chainsaw"
 kind = 2
 melee = ExtResource("2_melee")
 lab_section = "Chainsaw"
+lab_tab = "Melee"
 category = 1
 tags = PackedStringArray("hold", "heat")
 reach = 2.2

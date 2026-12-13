@@ -15,6 +15,7 @@ title = "hammer"
 kind = 2
 melee = ExtResource("2_melee")
 lab_section = "Hammer"
+lab_tab = "Melee"
 category = 1
 tags = PackedStringArray("blunt", "charge")
 reach = 2.8

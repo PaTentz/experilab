@@ -38,7 +38,7 @@ condition ticking never moves anything):
   result says `too_heavy` (a whip can then pull you instead).
 - **Your projectiles** push along their flight (direct hits; a blast doesn't shove).
 
-Lab > Game (next to enemy_damage): `enemy_moved_by_hits` (how far, all at once; 0 = never), `enemy_shove_fade` (how
+Lab > Enemies > All enemies (next to enemy_damage): `enemy_moved_by_hits` (how far, all at once; 0 = never), `enemy_shove_fade` (how
 fast a shove stops), `enemy_too_heavy`.
 
 Tests: `--only=hits`.
