@@ -642,6 +642,10 @@ func _lab_tabs_checks(lab: Node) -> void:
 	for i in lab._tabs.get_tab_count():
 		tabs.append(lab._tabs.get_tab_title(i))
 	var listed: Array = tabs.filter(func(t: String) -> bool: return lab.TAB_ORDER.has(t))
+	# A tab outside the list is only a fight's own (its fighters, its arena, the classic boss): a new
+	# system's section that names no tab would otherwise quietly get one of its own.
+	var stray: Array = tabs.filter(func(t: String) -> bool: return not lab.TAB_ORDER.has(t) \
+		and not (lab._tab_sections[t] as Array).all(func(e: String) -> bool: return lab._kit_names.has(e) or e == "Boss"))
 	var in_order: bool = listed == lab.TAB_ORDER.filter(func(t: String) -> bool: return tabs.has(t)) \
 		and tabs.slice(0, 6) == ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies"] and tabs.back() == "Tech"
 	var placed: bool = lab._tab_sections["Tech"][0] == "Lab/Lab panel" and lab._tab_sections["Controls"].has("Player/Mouse") \
@@ -679,8 +683,8 @@ func _lab_tabs_checks(lab: Node) -> void:
 	lab.search("")
 	var search_ok: bool = heads.has("TECH  ›  LAB PANEL")
 	_check("lab tabs: in order, moved groups where they act, every knob shown once, Reset tab only its own, search names the tab",
-		in_order and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
-		[tabs, placed, twice.slice(0, 4), lost.slice(0, 4), seen.size(), reset_ok, heads])
+		in_order and stray.is_empty() and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
+		[tabs, stray, placed, twice.slice(0, 4), lost.slice(0, 4), seen.size(), reset_ok, heads])
 
 
 ## The Lab panel stays on the screen: every tab (all groups open) and the presets, nothing
