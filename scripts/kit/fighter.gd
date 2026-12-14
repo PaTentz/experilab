@@ -34,6 +34,7 @@ signal flinched
 signal finished   ## your finisher landed on it while it was broken
 signal noticed    ## it saw you for the first time (its entrance)
 signal died
+signal gave_up   ## you got too far from its home: it walks back (FighterDef.give_up_range)
 signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot())
 signal held   ## a condition stopped it (frozen, thrown up): what it was doing is cut (docs/conditions.md)
 signal windup_cut   ## a condition cut its wind-up (Rattled, Shocked): it flinched
@@ -79,7 +80,7 @@ var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance o
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
-var situation := &"idle"      ## idle (hasn't seen you), fight, move (doing one), broken (posture), dead
+var situation := &"idle"      ## idle (hasn't seen you), fight, move (doing one), broken (posture), home (gave up: walking back), dead
 var phase := 1                ## 1 = the first; FighterDef.phases bring the next ones
 var speed := 1.0              ## its moves' animations and its walking, times this (phases)
 var answering := false        ## its moves made for your habits come more (a phase or the def turns it on)
@@ -188,6 +189,7 @@ func _build_brain() -> void:
 	_add_state(&"flinch", func() -> void: pass, _flinch_update)
 	_add_state(&"broken", func() -> void: pass, func(d: float) -> void: _hold(d))
 	_add_state(&"held", func() -> void: pass, _held_update)
+	_add_state(&"home", func() -> void: pass, _home_update)
 	_add_state(&"dead", func() -> void: velocity = Vector3.ZERO, func(_d: float) -> void: pass)
 	for s: StringName in _states:
 		_hsm.add_transition(_hsm.ANYSTATE, _states[s], s)
@@ -210,12 +212,31 @@ func _go(s: StringName) -> void:
 func _physics_process(delta: float) -> void:
 	if situation == &"dead":
 		return
+	if not _home_set:   # (where it first stands: it walks back here when it gives up)
+		home = global_position
+		_home_set = true
+	if _can_rest():
+		_wake_in -= delta
+		if _wake_in <= 0.0:
+			awake = _awake_level()
+			_wake_in = SLEEP_LOOK if awake == Awake.ASLEEP else DOZE_STEP
+		if awake == Awake.ASLEEP:
+			return
+		if awake == Awake.DOZING:   # (a few times a second, with the time since)
+			_doze_t += delta
+			if _doze_t < DOZE_STEP:
+				return
+			delta = _doze_t
+			_doze_t = 0.0
+	else:
+		awake = Awake.FULL
+		_doze_t = 0.0
 	if target == null or not is_instance_valid(target):
 		target = Players.nearest_target(global_position)
 	if not cooling.is_empty():
 		for id: StringName in cooling.keys():
 			cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
-	if not conditions.acting() and (situation == &"fight" or situation == &"move" or situation == &"flinch"):
+	if not conditions.acting() and (situation == &"fight" or situation == &"move" or situation == &"flinch" or situation == &"home"):
 		condition_hold()   # (frozen while it was busy: it stops)
 	if reflexes != null:
 		reflexes.advance(delta)
@@ -243,7 +264,7 @@ func _idle_update(delta: float) -> void:
 	if not brain_on or target == null:
 		return
 	var d := _dist()
-	if d > def.sight_range:
+	if d > def.sight_range or _gives_up():   # (too far, or so far from its home it would give up at once)
 		return
 	if d <= def.hear_range:   # (this close it hears you, wall or not)
 		notice()
@@ -258,7 +279,69 @@ func _idle_update(delta: float) -> void:
 var _look_in := 0.0
 
 
-var _waiting := false   ## it wanted to attack but others hold the tickets: it keeps back (Fighters)
+# ---------------------------------------------------------------- awake levels, giving up
+
+enum Awake { ASLEEP, DOZING, FULL }
+const SLEEP_LOOK := 1.0   ## asleep, it looks again this often (seconds)
+const DOZE_STEP := 0.2    ## dozing, it thinks this often (seconds)
+
+var awake := Awake.FULL   ## how much it does now (not fighting, far from everyone: less; FighterDef sleep_beyond, dozing_beyond)
+var home := Vector3.ZERO  ## where it stood (where it first stood, or was placed): it walks back here when it gives up
+var _home_set := false
+var _met := false   ## it has fought you before (its entrance move only the first time)
+var _wake_in := -1.0
+var _doze_t := 0.0
+
+
+## Idle, standing still on the floor, nothing hitting or moving it: it may sleep or doze.
+func _can_rest() -> bool:
+	return situation == &"idle" and _leap.is_empty() and _shove == Vector3.ZERO and _lift_now == 0.0 \
+		and _lift_t <= 0.0 and _live.is_empty() and is_on_floor()
+
+
+## How awake it should be: by the nearest player's distance (it takes that one as its target).
+func _awake_level() -> Awake:
+	var t := Players.nearest_target(global_position)
+	if t == null:
+		return Awake.ASLEEP
+	target = t
+	var d := global_position.distance_to(t.global_position)
+	if d > maxf(def.sleep_beyond, def.sight_range):
+		return Awake.ASLEEP
+	if def.dozing_beyond > 0.0 and d > def.dozing_beyond:
+		return Awake.DOZING
+	return Awake.FULL
+
+
+## Does it give up on you: you got further than its def's give_up_range from its home (never in
+## an arena, never with give_up_range 0)?
+func _gives_up() -> bool:
+	return def.give_up_range > 0.0 and arena == null and target != null \
+		and target.global_position.distance_to(home) > def.give_up_range
+
+
+## It gives up: it walks back home and forgets you (a hit on the way, or seeing you again once
+## home, starts the fight again).
+func give_up() -> void:
+	cancel_move()
+	_waiting = false
+	Fighters.release(self)
+	_go(&"home")
+	Fighters.music_check()   # (no longer fighting: its music may stop)
+	gave_up.emit()
+
+
+func _home_update(delta: float) -> void:
+	var to := home - global_position
+	to.y = 0.0
+	if to.length() < 1.0:
+		_hold(delta)
+		_go(&"idle")
+		return
+	_walk(home, def.walk_speed * pace(), delta)
+
+
+var _waiting := false  ## it wanted to attack but others hold the tickets: it keeps back (Fighters)
 
 
 ## Where to step to keep its def's `spread` from the fighters near it (flat; zero when none is
@@ -303,6 +386,9 @@ func sees(who: Node3D) -> bool:
 func _fight_update(delta: float) -> void:
 	if not brain_on or target == null:
 		_hold(delta)
+		return
+	if _gives_up():
+		give_up()
 		return
 	if _opening != &"":   # a new phase opens with its move as soon as it's free
 		var o := _opening
@@ -583,7 +669,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")
 		r.damage *= posture.finisher_mult if finisher else posture.broken_damage_mult
 	if yours:
-		if situation == &"idle":
+		if situation == &"idle" or situation == &"home":
 			notice()
 		habits.hit_by(hit.tags)
 	Fx.damage_number(hit.at, r.damage, r.crit)
@@ -867,16 +953,20 @@ func _target_alive() -> bool:
 	return not (hp is float and float(hp) <= 0.0)
 
 
-## It sees you for the first time: the fight starts (its music, its entrance move).
+## It sees you (or you hit it, idle or on its way home): the fight starts (its music; its
+## entrance move the first time only).
 func notice() -> void:
-	if situation != &"idle":
+	if situation != &"idle" and situation != &"home":
 		return
+	var first := not _met
+	_met = true
+	awake = Awake.FULL
 	_go(&"fight")
 	Fighters.music_check()   # (its music, its phase's, unless a stronger one's plays)
 	noticed.emit()
 	if def.joins_pack:
 		Fighters.call_pack(self)   # (the ones near it come too)
-	if feel != null and feel.entrance_move != &"" and brain_on:
+	if first and feel != null and feel.entrance_move != &"" and brain_on:
 		force_move(feel.entrance_move)
 
 
@@ -895,6 +985,8 @@ func condition_hold() -> void:
 		feel.stop_twitch()
 	if _anim != null:
 		_anim.speed_scale = 0.0 if situation != &"held" else _anim.speed_scale
+	if situation != &"held":
+		_before_held = situation
 	_go(&"held")
 	held.emit()
 
@@ -920,7 +1012,8 @@ func _held_update(delta: float) -> void:
 		if _anim != null:
 			_anim.speed_scale = pace()
 		_rest = def.rest_min / pace()
-		_go(&"fight" if brain_on else &"idle")
+		var was := _before_held   # (idle or walking home: back to that, not into a fight it never started)
+		_go(was if was == &"idle" or was == &"home" else (&"fight" if brain_on else &"idle"))
 
 
 ## Thrown straight up at `v` m/s (launched): it leaves the floor this tick.
@@ -930,6 +1023,7 @@ func lift(v: float) -> void:
 
 
 var _lift_t := 0.0
+var _before_held := &"idle"   ## what it was doing when a condition stopped it
 
 
 ## Off the floor: launched, thrown, jumping (rip it out: what you tear out of it in the air is doubled).
@@ -1084,7 +1178,7 @@ func move_flags() -> int:
 
 ## Is it in a fight with you (has seen you, alive)?
 func fighting() -> bool:
-	return situation != &"idle" and situation != &"dead" and not health.is_dead
+	return situation != &"idle" and situation != &"home" and situation != &"dead" and not health.is_dead
 
 
 ## Practice: straight to phase `n` (its health mark, its opening move and arena events, as if
@@ -1151,6 +1245,8 @@ func place_at(at: Vector3) -> void:
 	_shove = Vector3.ZERO
 	_lift_now = 0.0
 	reset_physics_interpolation()
+	home = at   # (placed: this is where it stands now)
+	_home_set = true
 
 
 ## Its step: its own movement plus what hits gave it (the shove is taken back off after, so its

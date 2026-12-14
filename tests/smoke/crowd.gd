@@ -227,6 +227,100 @@ func _crowd_checks(player) -> void:
 	_check("crowd clear: a fight's end clears its own fighters' marks and those of an enemy that's gone, not another fight's",
 		cleared == [true, false, true], cleared)
 
+	# Awake levels: one 80 m off sleeps (its cooldowns stand still), one 45 m off dozes (they
+	# run, in steps), one 10 m off is fully awake; the sleeper brought near wakes and notices.
+	var far_floor := _test_box(home + Vector3(0, -0.5, -80), Vector3(12, 1, 12))
+	var mid_floor := _test_box(home + Vector3(0, -0.5, -45), Vector3(12, 1, 12))
+	var sleeper: Array = await _crowd(1, home + Vector3(0, 0.1, -80), 0.0, def)
+	var dozer: Array = await _crowd(1, home + Vector3(0, 0.1, -45), 0.0, def)
+	var near_one: Array = await _crowd(1, home + Vector3(0, 0.1, -10), 0.0, def)
+	for f in sleeper + dozer + near_one:
+		f.brain_on = true
+		f.def.sight_range = 30.0
+	await _frames(90)   # (settled on their floors, each has looked at least once)
+	for f in sleeper + dozer + near_one:
+		f.cooling[&"probe"] = 5.0
+	var steps := {}   # (how many different values the dozer's cooldown took: in steps, not every frame)
+	for i in 60:
+		await physics_frame
+		steps[snappedf(dozer[0].cooling[&"probe"], 0.001)] = true
+	var levels := [sleeper[0].awake, dozer[0].awake, near_one[0].awake]
+	var slept: float = sleeper[0].cooling[&"probe"]
+	var dozed: float = dozer[0].cooling[&"probe"]
+	var full: float = near_one[0].cooling[&"probe"]
+	sleeper[0].place_at(home + Vector3(0, 0.1, -3))   # (brought within its hearing)
+	var woke := false
+	for i in 80:
+		await physics_frame
+		if sleeper[0].fighting():
+			woke = true
+			break
+	_check("crowd awake: 80 m off it sleeps (nothing runs: %.2f s left of 5), 45 m off it dozes (runs in %d steps a second: %.2f left), 10 m off it's fully awake (%.2f left); brought near, the sleeper wakes and fights within ~1 s" % [slept, steps.size(), dozed, full],
+		levels == [0, 1, 2] and is_equal_approx(slept, 5.0) and dozed < 4.2 and dozed > 3.7 and steps.size() <= 8 and full < 4.1 and woke,
+		[levels, slept, dozed, steps.size(), full, woke])
+	await _crowd_free(sleeper + dozer + near_one)
+	far_floor.queue_free()
+	mid_floor.queue_free()
+	await _hitstop_over()
+
+	# A condition stops one that never saw you (frozen in place): when it lets go, it stands
+	# again; it doesn't start a fight it never began.
+	var short_sight = def.duplicate()   # (20 m off, it can't see you, and it's well inside its give-up range)
+	short_sight.sight_range = 8.0
+	var calm_one: Array = await _crowd(1, home + Vector3(0, 0.1, -20), 0.0, short_sight)
+	calm_one[0].brain_on = true
+	calm_one[0].condition_hold()
+	var was_held: bool = calm_one[0].situation == &"held"
+	await _frames(3)
+	var idle_again: bool = calm_one[0].situation == &"idle"
+	_check("crowd held: a condition holds one that never saw you; let go, it stands idle again, not fighting",
+		was_held and idle_again, [was_held, calm_one[0].situation])
+	await _crowd_free(calm_one)
+
+	# Giving up: it chases you; you get further than its give_up_range from its home and it walks
+	# back (its music stops) and stands there; it won't take you on again from there while you're
+	# that far; a hit on the way home starts the fight again. In an arena it never gives up.
+	var leash_def = weak_def.duplicate()
+	leash_def.give_up_range = 10.0
+	leash_def.set("moves", def.moves.filter(func(_m) -> bool: return false))   # (it only walks)
+	var runner: Array = await _crowd(1, home + Vector3(0, 0.1, -6), 0.0, leash_def)
+	var r = runner[0]
+	var r_home: Vector3 = r.home
+	r.brain_on = true
+	r.notice()
+	var gave := [0]
+	r.gave_up.connect(func() -> void: gave[0] += 1)
+	await _frames(30)
+	var chased: bool = r.fighting() and r.global_position.distance_to(r_home) > 0.5
+	_put(player, home + Vector3(0, 0, 12))   # (18 m from its home)
+	await _frames(3)
+	var walking: bool = gave[0] == 1 and r.situation == &"home" and not r.fighting() and music.track == calm
+	for i in 300:
+		await physics_frame
+		if r.situation == &"idle":
+			break
+	var back_home: bool = r.situation == &"idle" and r.global_position.distance_to(r_home) < 1.2
+	await _frames(30)
+	var stays: bool = r.situation == &"idle" and gave[0] == 1   # (not taking you on and giving up over and over)
+	_put(player, home)
+	r.notice()   # (a hit on the way does this)
+	await _frames(5)
+	var fights_again: bool = r.fighting()
+	var arena_kept := false
+	if true:   # in an arena it never gives up
+		r.arena = load("res://scripts/kit/fight_arena.gd").new()
+		_put(player, home + Vector3(0, 0, 12))
+		await _frames(5)
+		arena_kept = r.fighting()
+		r.arena.free()
+		r.arena = null
+	_put(player, home)
+	_check("crowd give up: it chases you; you get 18 m from its home (give up at 10): it walks back (music stops), stands there and leaves you be at that distance; a hit starts it again; in an arena it never gives up",
+		chased and walking and back_home and stays and fights_again and arena_kept,
+		[chased, walking, back_home, stays, fights_again, arena_kept])
+	await _crowd_free(runner)
+	await _hitstop_over()
+
 	player.invulnerable = keep[0]
 	FS.attack_tickets = keep[1]
 	FS.pack_range = keep[2]
