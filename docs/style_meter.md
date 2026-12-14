@@ -169,13 +169,41 @@ Plus, imaginative but sensible extras, each its own switch:
 ## 10. Open questions for the user
 
 1. ~~What does the rank give~~: decided, A (+ maybe C later), regen off everywhere.
-2. ~~The words~~: decided, the "pure violence" ladder (section 5) for now. Was: write them yourselves, or start from my
-   placeholders?
-3. How harsh is a hit: drop one rank, two, or straight to the bottom?
-4. Feed on the right side, or near the crosshair?
-5. Which extras: enemies feel it, look follows rank, style book?
-6. Is "rip it out" (health torn out of enemies by hook/whip/punch/slam) still on the table? The
-   payoff A works without it (rally + parry heals today), but it's stronger with it.
+2. ~~The words~~: decided, the "pure violence" ladder (section 5) for now.
+3. How harsh is a hit? **Recommended (not decided): the drop follows the damage you actually
+   took.** You lose rank points in proportion to the share of your health the hit took: a light
+   hit (about a tenth of your health) costs about half a rank, a medium one (a quarter) about one
+   rank, a heavy one (half) about two. Never straight to the bottom. Why: the boss kit's agreed
+   hit sizes (light 8-12%, medium 20-30%, heavy 40-60% of your health) already say how big a
+   mistake was, so the meter punishes exactly that much (Devil May Cry drops one or two ranks per
+   hit). One rule covers everything without special cases: a perfect dodge (0 taken) costs
+   nothing, a blocked hit (the guard stops 75%) costs a quarter, hazards and lava cost what they
+   burn. Straight-to-bottom is out: with rank multiplying heals, one hit would take your heals
+   and your progress at once.
+4. Where does the feed go? **Recommended: the right side, upper third, inset from the edge.**
+   Checked against the HUD today: top left = kills and coins, bottom left = the panel, bottom
+   middle = the boss bar, the crosshair area = the health/ammo ring, the warning arrows (70 px
+   out) and damage numbers, the screen EDGES = off-screen attack glows and condition tints
+   (all four edges). The upper right is the only free area away from aim and danger cues.
+   Near the crosshair is out: it covers what you shoot at and crowds the warnings. The big LETTER
+   (with its rank colour) is what you read mid-fight, from the corner of your eye; the words
+   are for the moment after.
+5. Which extras? **Recommended: the style book yes (after the core), the other two no.**
+   - Style book: yes. It teaches what our moves can do and rewards finding them (Bulletstorm),
+     costs nothing in a fight, and uses the codex we already have. Worth it once there are
+     enough style moves (step 5).
+   - Look follows rank (edge colour): no. The screen edges already carry danger (attack warnings,
+     condition tints); a rank glow there would hide them. The rank's colour lives in its letter.
+   - Enemies feel it (hesitate at high rank): no. It makes high rank safer, which is the
+     snowball the research warned about, and it works against hard enemies and bosses (the
+     agreed target: 10+ tries for the easiest boss). High rank should be harder to KEEP (faster
+     drain), not easier to survive.
+6. "Rip it out"? **Recommended: yes, keep it, as the next thing after the meter's core.** Why:
+   with regen off, health now comes back only from rally (in the ~3.5 s after a hit) and parries.
+   Once rally has faded, a hurt player has no way to heal by attacking, only by parrying; that's
+   the gap rip-it-out fills, and meter A multiplies it. Its own design talk first (what drops,
+   how you collect it, how much). Until then, watch the recordings: how often players sit at low
+   health with nothing to heal from.
 
 ## 11. Review 2026-12-14: what the first draft missed (now part of the plan)
 
