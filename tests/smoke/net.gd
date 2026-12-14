@@ -376,7 +376,7 @@ func _net_down_checks() -> void:
 ## The friend's updates, one a frame: where they are, their flags2 (16 = down).
 func _down_feed(net, pal: Array, n: int) -> void:
 	for i in n:
-		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal[0], 0.0, 0.0, net.place(), 4, pal[1], 0, null])
+		net.tracks.file(5, 5, [net.tracks.now(), pal[0], 0.0, 0.0, net.place(), 4, pal[1], 0, null])
 		await physics_frame
 
 
@@ -606,7 +606,7 @@ func _friend_rope_checks() -> void:
 func _rope_feed(net, pal: Dictionary, n: int) -> void:
 	for i in n:
 		pal.pos += pal.vel / float(Engine.physics_ticks_per_second)
-		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal.pos, 0.0, 0.0, net.place(), (pal.flags | 64) if pal.rope != null else pal.flags, pal.flags2, 0, pal.rope])
+		net.tracks.file(5, 5, [net.tracks.now(), pal.pos, 0.0, 0.0, net.place(), (pal.flags | 64) if pal.rope != null else pal.flags, pal.flags2, 0, pal.rope])
 		await physics_frame
 
 
@@ -806,7 +806,7 @@ func _same_looks_checks() -> void:
 			blade = i
 	var arc := false
 	if blade >= 0:
-		net.tracks.file(5, 5, [Time.get_ticks_usec() / 1000000.0, pal.pos, 0.0, 0.0, net.place(), 4, 0, blade, null])
+		net.tracks.file(5, 5, [net.tracks.now(), pal.pos, 0.0, 0.0, net.place(), 4, 0, blade, null])
 		await _frames(2)
 		r.act("swing")
 		for i in 6:

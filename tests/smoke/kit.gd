@@ -1181,7 +1181,7 @@ func _kit_phase_checks(player) -> void:
 # charge, bolt; the sword: attack spammed) at a reference enemy, body hits, you standing
 # still; how long it takes to kill must sit inside the weapon's range in
 # resources/kit/weapon_ttk.tres. A weapon without a range fails too (give it one).
-func _kit_weapon_ttk(player) -> void:
+func _kit_weapon_ttk(player, part := 0, parts := 1) -> void:
 	var targets = load("res://resources/kit/weapon_ttk.tres")
 	var fx = root.get_node("Fx")
 	var hs0: bool = fx.hitstop_enabled
@@ -1194,9 +1194,13 @@ func _kit_weapon_ttk(player) -> void:
 	var pos0: Vector3 = player.global_position
 	var times := {}
 	var bad := []
+	var n := -1
 	for slot: int in W.ordered():
 		if not gun.player.arsenal.loadout().has(slot):
 			continue   # (not in your loadout: not tested)
+		n += 1
+		if n % parts != part:
+			continue   # (another part's: its own section, alongside)
 		var d = W.def(slot)
 		var blade: bool = not gun.works(d)   # (another handler works it: the sword, a swung weapon)
 		var swung: bool = player.swinger.works(d)   # (the hammer, the whip: its left-mouse swings, clicked again and again)
@@ -1261,8 +1265,8 @@ func _kit_weapon_ttk(player) -> void:
 	_put(player, pos0)
 	player.invulnerable = inv
 	fx.hitstop_enabled = hs0
-	_check("kit weapons: every weapon kills the reference enemy (%d health) within its range (resources/kit/weapon_ttk.tres)" % int(targets.enemy_health),
-		bad.is_empty(), [times, bad])
+	_check("kit weapons (part %d of %d): every weapon kills the reference enemy (%d health) within its range (resources/kit/weapon_ttk.tres)" % [part + 1, parts, int(targets.enemy_health)],
+		bad.is_empty() and not times.is_empty(), [times, bad])
 
 
 ## From the 2026-12-11 review: falling off an arena is a death the arena sees (not a quiet

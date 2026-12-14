@@ -71,7 +71,9 @@ func _sections() -> Array:
 		["weaponlist", func() -> void: await _weapon_list_checks(_p())],
 		["abilities", func() -> void: await _ability_checks(_p())],
 		["movetrace", func() -> void: await _move_trace_checks(_p())],
-		["ttk", func() -> void: await _kit_weapon_ttk(_p())],
+		["ttk_a", func() -> void: await _kit_weapon_ttk(_p(), 0, 3)],   # (every weapon's time to kill: game time, so in three parts the runner spreads over its shards)
+		["ttk_b", func() -> void: await _kit_weapon_ttk(_p(), 1, 3)],
+		["ttk_c", func() -> void: await _kit_weapon_ttk(_p(), 2, 3)],
 		["kit", func() -> void: await _kit_checks(_p())],
 		["style", func() -> void: await _style_checks(_p(), current_scene)],
 		["rip", func() -> void: await _rip_checks(_p())],

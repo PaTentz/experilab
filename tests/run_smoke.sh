@@ -15,7 +15,9 @@ GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
 LIMIT=120    # seconds: past this it's stuck, not slow
-SHARD_A="ttk,movetrace"
+# Four shards side by side, balanced by --times (more don't help: 2026-12-14, six on 12 cores
+# slowed each other to the same wall time, 30 % more work in all). The rest go in the last.
+SHARD_A="ttk_a,ttk_b,ttk_c,movetrace"
 SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids"
 SHARD_C="vertigo,kit,basics_lab,holder,crowd,kitmode"
 

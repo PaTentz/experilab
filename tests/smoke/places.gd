@@ -765,13 +765,6 @@ func _door_window_checks(lab: Node, door: Node) -> void:
 
 
 ## Wait (real frames) until `ready_now` says so, at most `cap` frames; whether it did.
-func _until(ready_now: Callable, cap := 400) -> bool:
-	for i in cap:
-		if ready_now.call():
-			return true
-		await process_frame
-	return ready_now.call()
-
 
 ## Press a key the way a player does (through the window: the cabinet hands it to its game).
 func _press(k: Key) -> void:

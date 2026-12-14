@@ -61,6 +61,16 @@ func _frames(n: int) -> void:
 		await physics_frame
 
 
+## Wait until `ready_now` says so (checked every physics frame), at most `cap` frames: true if
+## it did. Wait on what a check is waiting for, not a fixed time (faster, and no guessing).
+func _until(ready_now: Callable, cap := 400) -> bool:
+	for i in cap:
+		if ready_now.call():
+			return true
+		await physics_frame
+	return ready_now.call()
+
+
 func _tap_jump() -> void:
 	Input.action_press("jump")
 	await physics_frame

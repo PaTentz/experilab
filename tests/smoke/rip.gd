@@ -46,7 +46,7 @@ func _rip_checks(player) -> void:
 	C.strike_bare(f, &"hook", 10.0, f.global_position + Vector3.UP * 0.9)
 	var shards := _rip_shards()
 	var mid: float = player.health   # (in flight: not healed yet)
-	await create_timer(rp.flight_time + 0.2).timeout
+	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	var hooked: float = player.health - 50.0
 	var left_after: float = rp.supply_of(f)
 	# A chainsaw cut (its weapon armed, a "punch" kind) rips nothing; its rip does.
@@ -66,14 +66,14 @@ func _rip_checks(player) -> void:
 	C.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var gun_shards := _rip_shards() - rip_shards
-	await create_timer(rp.flight_time + 0.2).timeout
+	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	# Dry: it only gives what's left.
 	var row = b.find(&"hook", &"", &"")
 	rp._supply[f.get_instance_id()] = 3.0
 	player.health = 50.0
 	var took: float = rp.tear(f, row)
 	var dry: float = rp.tear(f, row)
-	await create_timer(rp.flight_time + 0.2).timeout
+	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	var dry_heal: float = player.health - 50.0
 	_check("rip: a dummy with 400 health holds 40 (the cap; its file can say 12); a real hook punch tears 8 out as 3 shards that heal you when they land (not before), its supply down to 32; a chainsaw cut rips nothing, its rip does; a gun nothing; a nearly dry one gives only its last 3, then nothing",
 		is_equal_approx(full, 40.0) and is_equal_approx(own, 12.0) and shards == 3 and is_equal_approx(mid, 50.0) and is_equal_approx(hooked, 8.0)
@@ -87,7 +87,7 @@ func _rip_checks(player) -> void:
 	rp.refill()
 	player.health = player.max_health
 	rp.tear(f, row)
-	await create_timer(rp.flight_time + 0.2).timeout
+	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	var wasted: bool = is_equal_approx(player.health, player.max_health) and is_equal_approx(rp.supply_of(f), 32.0)
 	var m = player.style
 	m.boosts_heals = true
@@ -96,7 +96,7 @@ func _rip_checks(player) -> void:
 	m._update_rank(false)
 	player.health = 50.0
 	rp.tear(f, row)
-	await create_timer(rp.flight_time + 0.2).timeout
+	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	var ranked: float = player.health - 50.0
 	hs.healed.disconnect(note_why)
 	var as_rip: bool = not whys.is_empty() and whys.all(func(w: String) -> bool: return w == "rip")
@@ -105,7 +105,7 @@ func _rip_checks(player) -> void:
 	player.health = 50.0
 	rp.tear(f, row)
 	var grey: bool = _rip_last_color().is_equal_approx(Color(0.5, 0.5, 0.5))
-	await create_timer(rp.flight_time + 0.2).timeout
+	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	var poisoned: float = player.health - 50.0
 	player.conditions._no_heal = false
 	rp.on = false

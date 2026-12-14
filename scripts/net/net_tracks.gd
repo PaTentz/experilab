@@ -20,7 +20,7 @@ var _offsets := {}   # sender -> their clock minus ours (seconds)
 
 
 static func now() -> float:
-	return Time.get_ticks_usec() / 1000000.0
+	return Fx.now()   # (real seconds in the game; in tests a 60th a frame, the same clock the fake friends' frames use)
 
 
 ## Keep a frame (frame[0] = the sender's clock when it was sent).
