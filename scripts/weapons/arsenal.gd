@@ -112,15 +112,19 @@ func loadout() -> Array[int]:
 
 
 ## Every weapon that's on, in key order (the weapon roster's key order): each one's handler says (a gun's own
-## `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
+## `in_loadout`, the Sword on/off). A handler that's exclusive() (the Sword's "sword only") leaves
+## just what it works.
 func weapons_on() -> Array[int]:
-	var sw: Sword = player.sword if player != null else null
-	var only_sword: bool = sw != null and sw.enabled and sw.sword_only
+	var only: WeaponHandler = null
+	for h: WeaponHandler in (player.handlers if player != null else []):
+		if h.exclusive():
+			only = h
+			break
 	var out: Array[int] = []
 	for i in Weapons.ordered():
 		var d := Weapons.def(i)
 		var h: WeaponHandler = player.handler_of(d) if player != null else null
-		if h == null or (only_sword and h != sw):
+		if h == null or (only != null and h != only):
 			continue
 		if h.carries(d, i):
 			out.append(i)

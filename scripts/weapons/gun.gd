@@ -1043,3 +1043,54 @@ func reloads() -> bool:
 
 func count() -> int:
 	return ammo
+
+
+## Its own counters in the run recording (Telemetry calls this on your own player only).
+func bind_telemetry() -> void:
+	fired.connect(func() -> void:
+		Telemetry.count("shots")
+		var b := Telemetry.burst_for(int(player.arsenal.weapon))
+		b["shots"] += 1
+		b["t"] = Telemetry.now())
+	shots_cleared.connect(func(n: int) -> void: Telemetry.count("shots_cleared", n))
+	# What landed, from the holder: a bullet, and also a flying shot (arrow, bomb, boomerang) and its
+	# blast, which the gun's own hit signal never saw (they all read 0 damage before, 2026-12-13).
+	# Credited to the weapon that fired it, even after a switch.
+	player.arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:
+		if d == null or r == null or d.kind != WeaponDef.Kind.GUN:
+			return
+		var b := Telemetry.burst_for(Weapons.slot_of(d.id))
+		b["hits"] += 1
+		b["dmg"] += r.damage
+		if r.killed:
+			b["kills"] += 1
+		Telemetry.count("gun_hits")
+		Telemetry.count("gun_dmg", r.damage)
+		if r.crit:
+			Telemetry.count("gun_crits"))
+	hot_reloaded.connect(func(w: int) -> void: Telemetry.log_event("hot_reload", {"w": Telemetry.gun_name(w)}))
+	shot.connect(func(a: Vector3, b: Vector3, hit_target: bool, hit_world: bool) -> void:
+		if hit_target:
+			var bu := Telemetry.burst_for(int(player.arsenal.weapon))
+			bu["dist"].append(a.distance_to(b))
+			Telemetry.note("impact_target")
+		elif hit_world:
+			Telemetry.note("impact_world"))
+	reload_started.connect(func() -> void: Telemetry.note("reload_start"))
+	charge_started.connect(func() -> void: Telemetry.note("rail_charge"))
+	reloaded.connect(func(perfect: bool) -> void:
+		Telemetry.count("reloads")
+		if perfect:
+			Telemetry.count("perfect_reloads"))
+
+
+func aim_amount_now() -> float:
+	return aim_amount
+
+
+func charging_now() -> bool:
+	return charging
+
+
+func reloading_now() -> bool:
+	return reloading

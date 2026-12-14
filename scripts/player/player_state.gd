@@ -258,14 +258,14 @@ func update(delta: float) -> void:
 		f |= SWIMMING
 	if p.wade_mult < 1.0:
 		f |= WADING
-	var gun := p.gun
-	if gun != null and gun.in_hand():   # (aiming and reloading are the gun's)
-		if gun.aim_amount >= Gun.SCOPED_AT:
+	var held := p.held_handler()   # (whoever works what you hold says what it's doing)
+	if held != null:
+		if held.aim_amount_now() >= Gun.SCOPED_AT:
 			f |= AIMING
-		if gun.reloading:
+		if held.reloading_now():
 			f |= RELOADING
-	if p.sword != null and p.sword.guarding:
-		f |= GUARDING
+		if held.guarding_now():
+			f |= GUARDING
 	if p.is_using_item():
 		f |= USING_ITEM
 	if p.stagger_left > 0.0:

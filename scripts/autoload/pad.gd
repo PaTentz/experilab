@@ -275,12 +275,11 @@ func _bind() -> void:
 	_player.hurt.connect(func(_a: float) -> void: if not _player.last_hit_soft: buzz(0.4, 0.7, 0.2))
 	_player.slammed.connect(func(_f: float) -> void: buzz(0.6, 1.0, 0.25))
 	_player.perfect_dodged.connect(func() -> void: buzz(0.8, 0.2, 0.12))
-	var hook: Grapple = _player.grapple
-	if hook != null:
-		hook.attached.connect(func(_d: float) -> void: buzz(0.3, 0.5, 0.1))
-	var sw: Sword = _player.sword
-	if sw != null:
-		sw.slashed.connect(func(_r: HitResult) -> void: buzz(0.5, 0.3, 0.08))
+	_player.did.connect(func(what: StringName) -> void:   # (the hook catching; a cut of yours landing)
+		if what == &"hooked":
+			buzz(0.3, 0.5, 0.1)
+		elif what == &"cut":
+			buzz(0.5, 0.3, 0.08))
 
 
 ## Rumble (controller only).

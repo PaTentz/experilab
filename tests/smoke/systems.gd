@@ -188,9 +188,9 @@ func _telemetry_checks(tel) -> void:
 	_check("recorder knows what hurt you", hurt_src != "", hurt_src)
 	# Hitches say what just happened: shots, swaps, spawns, first-time scenes.
 	await process_frame
-	tel._count("shots")
-	tel._count("gun_dmg", 20.0)
-	tel._note("swap_shotgun")
+	tel.count("shots")
+	tel.count("gun_dmg", 20.0)
+	tel.note("swap_shotgun")
 	var probe := Node.new()
 	root.add_child(probe)
 	var ctx: Dictionary = tel._hitch_context(120)
@@ -200,17 +200,17 @@ func _telemetry_checks(tel) -> void:
 		and not before.has("gun_dmg") and int(ctx["spawned"]) >= 1, ctx)
 	# Guns: one "gun" event per burst (a different gun or a pause ends it), damage per weapon.
 	tel._burst = {}
-	var bu: Dictionary = tel._burst_for(1)
+	var bu: Dictionary = tel.burst_for(1)
 	bu["shots"] += 2
 	bu["hits"] += 12
 	bu["dmg"] += 300.0
 	bu["dist"].append_array([2.0, 3.0, 9.0])
 	var sg_dmg := float(tel._run_stats.get("dmg_shotgun", 0.0))
-	tel._burst_for(0)
+	tel.burst_for(0)
 	_check("recorder: one event per gun burst, damage per weapon", float(tel._run_stats.get("dmg_shotgun", 0.0)) - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
 	# A flying shot's hit (arrow, bomb, boomerang, and their blasts) counts in its own gun's burst:
 	# before, only bullets did (a session online, 2026-12-13: the fire bow read 0 damage over 38 arrows).
-	tel._flush_burst()
+	tel.flush_burst()
 	var fb := HitResult.new()
 	fb.damage = 40.0
 	var fb_slot: int = Weapons.slot_of(&"fire_bow")

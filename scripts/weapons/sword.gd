@@ -286,6 +286,7 @@ func _ready() -> void:
 		deflected.connect(func(_n: int, perfect: bool) -> void:
 			if perfect:
 				player.did.emit(&"perfect_guard"))
+		slashed.connect(func(_r: HitResult) -> void: player.did.emit(&"cut"))   # (a slash of yours landed)
 	var bd := _blade_def()   # (its reach starts from the weapon's file; the Lab tunes it from there)
 	if bd != null and bd.reach > 0.0:
 		reach = bd.reach
@@ -1824,3 +1825,35 @@ func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
 ## double, gold = top).
 func speed_tint() -> Color:
 	return Color.WHITE.lerp(hot_color, heat()).lerp(top_color, top_heat())
+
+
+## Its own counters in the run recording (Telemetry calls this on your own player only).
+func bind_telemetry() -> void:
+	swung.connect(func(_step: int, _power: float) -> void: Telemetry.count("sword_swings"))
+	slashed.connect(func(r: HitResult) -> void:
+		Telemetry.count("sword_hits")
+		Telemetry.count("sword_dmg", r.damage))
+	lunged.connect(func() -> void: Telemetry.count("lunges"))
+	special.connect(func(kind: String) -> void:
+		Telemetry.count("sword_" + kind)
+		Telemetry.log_event("sword_move", {"kind": kind}))
+	deflected.connect(func(n: int, perfect: bool) -> void:
+		Telemetry.count("deflects", n)
+		if perfect:
+			Telemetry.count("perfect_guards")
+			Telemetry.log_event("perfect_guard", {"shots": n}))
+	blocked.connect(func(perfect: bool) -> void:
+		Telemetry.count("perfect_guards" if perfect else "blocks")
+		if perfect:
+			Telemetry.log_event("perfect_guard", {"shots": 0}))
+	guard_broken.connect(func() -> void:
+		Telemetry.count("guard_breaks")
+		Telemetry.log_event("guard_break", {}))
+
+
+func guarding_now() -> bool:
+	return guarding
+
+
+func exclusive() -> bool:
+	return enabled and sword_only

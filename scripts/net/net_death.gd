@@ -152,22 +152,23 @@ func _come_back(p: Player) -> void:
 		safe_left = Net.spawn_protection_here()
 		for link: Array in _attack_signals(p):
 			var cb: Callable = _end_safe if int(link[1]) == 0 else _end_safe.unbind(int(link[1]))
+			if link.size() > 2:   # (one named moment only)
+				var only: StringName = link[2]
+				cb = func(what: StringName) -> void:
+					if what == only:
+						_end_safe()
 			var s: Signal = link[0]
 			s.connect(cb)
 			_safe_links.append([link[0], cb])
 
 
-## Shooting, swinging or punching ends spawn protection: [signal, how many arguments it sends].
+## Any weapon's action (a shot, a swing, a throw: the holder's `used`) or a punch ends spawn
+## protection: [signal, how many arguments it sends, (a named moment: only that one)].
 func _attack_signals(p: Player) -> Array:
 	var out: Array = []
-	if p.gun != null:
-		out.append([p.gun.fired, 0])
-	if p.sword != null:
-		out.append([p.sword.swung, 2])
-	if p.swinger != null:   # (the hammer, the whip)
-		out.append([p.swinger.swung, 2])
-	if p.melee != null:
-		out.append([p.melee.punched, 0])
+	if p.arsenal != null:
+		out.append([p.arsenal.used, 2])
+	out.append([p.did, 1, &"punched"])
 	return out
 
 

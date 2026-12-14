@@ -560,12 +560,13 @@ static func player_flags(p: Player) -> Array:
 			f |= F_WALL_LEFT
 	if p.is_dashing():
 		f |= F_DASH
-	if p.gun != null and p.gun.aim_amount > 0.5:
+	var held := p.held_handler()   # (what it's doing: aiming, charging, guarding)
+	if held != null and held.aim_amount_now() > 0.5:
 		f |= F_AIM
 	var g := 0
-	if p.gun != null and p.gun.charging:
+	if held != null and held.charging_now():
 		g |= RemotePlayer.G_CHARGE
-	if p.sword != null and p.sword.guarding:
+	if held != null and held.guarding_now():
 		g |= RemotePlayer.G_GUARD
 	if p.sprinting:
 		g |= RemotePlayer.G_SPRINT

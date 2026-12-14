@@ -1041,7 +1041,7 @@ func _net_death_checks() -> void:
 	var back: bool = not death.dead and pl.health == pl.max_health and pl.process_mode == Node.PROCESS_MODE_INHERIT \
 		and pl.global_position.distance_to(Vector3(-60, 0.6, -60)) < 0.5 and not death._shade.visible and pl.camera.transform.is_equal_approx(cam_was)
 	var safe: bool = death.protected() and pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) != 0
-	pl.gun.fired.emit()   # shooting ends it
+	pl.gun.tell_used(pl.arsenal.def(), &"fire")   # shooting ends it (what every shot tells the holder: used)
 	var ended: bool = not death.protected() and not pl.invulnerable and (net.player_flags(pl)[1] & RP.G_SAFE) == 0
 	# A friend's game goes by the host's times (sent with the friendly fire switches); junk is refused.
 	net.state = net.State.JOINED

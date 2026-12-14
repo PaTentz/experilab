@@ -155,6 +155,33 @@ func reloads() -> bool:
 	return false
 
 
+# ---------------------------------------------------------------- what it's doing (for your state, friends)
+
+## How far it's aimed down sights (0..1).
+func aim_amount_now() -> float:
+	return 0.0
+
+
+## A held action is charging (the rail).
+func charging_now() -> bool:
+	return false
+
+
+## Reloading.
+func reloading_now() -> bool:
+	return false
+
+
+## Its guard is up (the sword).
+func guarding_now() -> bool:
+	return false
+
+
+## While true, only its own weapons are carried (the Sword's "sword only" switch).
+func exclusive() -> bool:
+	return false
+
+
 ## Its count (a gun's ammo; -1: none). The HUD brings its readout up when this changes.
 func count() -> int:
 	return -1

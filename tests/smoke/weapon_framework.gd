@@ -1700,8 +1700,9 @@ func _swung_checks(player) -> void:
 	var out_of_hands: bool = not player.arsenal.weapons_on().has(hammer)
 	sw.stats_of(hammer).in_loadout = true
 	var back_in: bool = player.arsenal.weapons_on().has(hammer)
-	# Online: a swing ends your spawn protection, as a shot or a sword cut does.
-	var ends_safe: bool = net.death._attack_signals(player).any(func(l) -> bool: return l[0] == sw.swung)
+	# Online: a swing ends your spawn protection, as a shot or a sword cut does (any weapon's
+	# action: the holder's `used`, which every swing tells).
+	var ends_safe: bool = net.death._attack_signals(player).any(func(l) -> bool: return l[0] == player.arsenal.used)
 	_check("swung weapons: switching away mid-swing ends it (no late hit, full speed), mid-wind-up drops the charge; the Lab switch takes it out of your weapons; a swing ends spawn protection online",
 		cut_off and dropped and out_of_hands and back_in and ends_safe, [cut_off, dropped, out_of_hands, back_in, ends_safe])
 	# Friends: each swing goes out (the swinger's net_event "move": slot, swing id; Net sends it as

@@ -1001,3 +1001,15 @@ func _init() -> void:
 var lab_section := "Grapple"   ## its section in the Lab (F1)
 var lab_tab := "Grapple"   ## the Lab tab that section sits in
 var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)
+
+
+## Its own counters in the run recording (Telemetry calls this on your own player only).
+func bind_telemetry() -> void:
+	attached.connect(func(d: float) -> void:   # how = aim / assist / ledge / snag / buffer (the aim help that caught it)
+		Telemetry.count("grapples")
+		Telemetry.count("grapple_" + last_catch)
+		if friend_mode != "":   # (a friend: what the rope did - anchor, tow, catch, yank, drag)
+			Telemetry.count("rope_friend_" + friend_mode)
+		Telemetry.log_event("grapple", {"dist": snappedf(d, 0.1), "how": last_catch, "friend": friend_mode}))
+	fired.connect(func() -> void: Telemetry.count("grapple_shots"))
+	missed.connect(func() -> void: Telemetry.count("grapple_misses"); Telemetry.log_event("grapple_miss"))

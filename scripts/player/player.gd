@@ -19,7 +19,7 @@ signal dodged                  ## a hit passed through dash i-frames
 signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your bomb): the park's leprechauns hear it
 ## A named moment of yours ("perfect_reload", "punch_parry", "perfect_guard", "slingshot",
-## "hooked"...): each weapon, the fist and the hook say their own. Your state, the style meter (its
+## "hooked", "cut"...): each weapon, the fist and the hook say their own. Your state, the style meter (its
 ## book's moves by event name), the HUD's flashes and the view's jolts listen to this, never to
 ## one weapon. A new weapon's moment is a new name here and, for style, a move in the book.
 signal did(what: StringName)

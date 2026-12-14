@@ -191,3 +191,9 @@ func _init() -> void:
 var lab_section := "Melee"   ## its section in the Lab (F1)
 var lab_tab := "Melee"   ## the Lab tab that section sits in
 var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)
+
+
+## Its own counters in the run recording (Telemetry calls this on your own player only).
+func bind_telemetry() -> void:
+	punched.connect(func() -> void: Telemetry.count("punches"))
+	parried.connect(func(n: int) -> void: Telemetry.count("parries", n); Telemetry.log_event("parry", {"n": n}))
