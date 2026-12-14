@@ -74,3 +74,17 @@ How the kit works (the code): `docs/boss_kit.md`, `docs/projectiles.md`, `docs/c
 ## Talk 2026-12-14: enemies
 
 (Notes added as we go.)
+
+**Open questions I asked to start (my picks are proposals):**
+1. Where do regular enemies fight first? My pick: VERTIGO's streets (the spots are already
+   placed), plus a small test arena to tune each one alone.
+2. What makes a regular enemy good? My pick: each one is a small question your tools answer
+   (an enemy with a long wind-up = the rifle's interrupt; one that fires volleys = the shotgun's
+   clear; armour with a weak spot = the sniper; a roof sniper = the whip's pull or the hook; a
+   light one = the hammer's launch and the in-air rip), and they get hard when they come in
+   mixes.
+3. How many for the first batch? My pick: 4-5 normal enemies, then a stronger version of each
+   (tier 2), before any mini-boss.
+4. A group rule? My pick: only a few attack you at once (the rest move, flank, wait their turn),
+   so a crowd stays readable in first person.
+5. Flyers in the first batch? They need a flying mover (not built yet).
