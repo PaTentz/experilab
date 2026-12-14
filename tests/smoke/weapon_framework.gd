@@ -152,7 +152,7 @@ func _framework_checks(player) -> void:
 	e.builds[burning] = 30.0
 	e.crit = true
 	var cuts = load(WEFFECT).new()
-	cuts.on = 2   # (cuts and punches)
+	cuts.on.append(load("res://resources/hit_kinds/punch.tres"))   # (cuts and punches)
 	cuts.damage_mult = 5.0
 	var d = WD.new()
 	d.id = &"effect_test"
@@ -414,7 +414,7 @@ func _framework_checks(player) -> void:
 	var rdef = W.def(rifle)
 	var slam3 = load(WEFFECT).new()
 	slam3.title = "slam boost"
-	slam3.on = 8   # (slams)
+	slam3.on.append(load("res://resources/hit_kinds/slam.tres"))
 	slam3.damage_mult = 3.0
 	var own2 = load(WEFFECT).new()
 	own2.damage_mult = 2.0

@@ -356,7 +356,7 @@ func react(kind: String, at: Vector3) -> void:
 			push = 0.2
 	_jolt_v += Vector3(local.z, 0.0, -local.x) * push * 14.0   # tips away from the hit
 	_flinch_t = 0.0   # he stands back up to complain
-	cue.emit(&"oof" if kind in ["punch", "hook", "slam"] else &"squeak")
+	cue.emit(&"oof" if HitKinds.of(StringName(kind)).rough else &"squeak")   # (a body hit: its HitKind says)
 
 
 func _player_node() -> Player:

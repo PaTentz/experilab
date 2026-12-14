@@ -212,8 +212,8 @@ While the Lab's test launcher is on, it takes right mouse.
   from it (docs/conditions.md).
 - `effects`: **WeaponEffect** files (scripts/weapons/weapon_effect.gd), each "do this, when
   that": a `when` (a StateCheck file about you: in the air, sliding, just after a perfect
-  dodge; empty = always), which hits (shots, cuts and punches, hook punches, slams, parried
-  shots), and what it does: `damage_mult`, `posture_mult`, `add_tags`, `builds`, `crit`. It
+  dodge; empty = always), which kinds of hit (`on`: HitKind files in resources/hit_kinds/, shots, cuts and punches,
+  hook punches, slams, parried shots; a new kind is a new file), and what it does: `damage_mult`, `posture_mult`, `add_tags`, `builds`, `crit`. It
   says itself in plain words (`describe()`: "x2 damage, counts as fire - while in the air").
   Applied where all your hits go (Combat.strike), so damage counts on every target; tags,
   conditions and criticals on kit enemies. For a projectile, "when" is what you were doing

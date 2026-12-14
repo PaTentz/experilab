@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HitKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/hit_kind.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"parry"
+title = "parried shot"
+plural = "parried shots"
+tags = PackedStringArray("parry")
+score_name = "parried shot"
+style_verb = "parry"
+style_move = true

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HitKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/hit_kind.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hook"
+title = "hook punch"
+plural = "hook punches"
+tags = PackedStringArray("melee", "hook")
+answers = PackedStringArray("take_hook_punch", "take_punch")
+style_verb = "hook"
+style_move = true
+rough = true

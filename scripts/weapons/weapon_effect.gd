@@ -7,13 +7,6 @@ extends Resource
 ## place all your hits go (Combat.strike). Nothing here names a weapon or an enemy, so any
 ## weapon can use any effect file.
 
-## Which of its hits it's about (Combat's kinds of hit).
-const ON_SHOTS := 1
-const ON_CUTS := 2
-const ON_HOOKS := 4
-const ON_SLAMS := 8
-const ON_PARRIES := 16
-
 ## What it lands on (WeaponEffect.target).
 const T_WEAK := 1      ## a weak spot (a body part of the weak kind)
 const T_OPENING := 2   ## an opening: broken, recovering after an attack, flinching, or held by a condition
@@ -23,10 +16,10 @@ const T_OPENING := 2   ## an opening: broken, recovering after an attack, flinch
 ## When it applies, about you (in the air, sliding, just after a perfect dodge...). Empty: always.
 ## For a thrown or flying thing: what you were doing when it left you.
 @export var when: StateCheck
-## Which hits it's about. None ticked: the weapon's own hits (a gun's shots, the sword's cuts).
-## Punches, hook punches, slams and parried shots while it's in your hands count only when
-## ticked (they keep their own tags and credit; only this effect is added).
-@export_flags("Shots", "Cuts and punches", "Hook punches", "Slams", "Parried shots") var on := 0
+## Which kinds of hit it's about (resources/hit_kinds/). Empty: the weapon's own hits (a gun's
+## shots, the sword's cuts). Punches, hook punches, slams and parried shots while it's in your
+## hands count only when listed (they keep their own tags and credit; only this effect is added).
+@export var on: Array[HitKind] = []
 ## What the hit must land on (none ticked: anything). An opening: an enemy that's broken,
 ## recovering after an attack, flinching, or held (frozen, thrown up).
 @export_flags("A weak spot", "An opening") var target := 0
@@ -54,10 +47,10 @@ const T_OPENING := 2   ## an opening: broken, recovering after an attack, flinch
 ## weapon's own hit (false: a punch, slam or parried shot while it's in your hands). `facts`: what it
 ## lands on (T_WEAK, T_OPENING: target_facts()); `conds`: the Conditions of what it lands on.
 func applies(s: Variant, kind: StringName, moves := -1, own := true, facts := 0, conds: Variant = null) -> bool:   # (s: your PlayerState)
-	if on == 0:
+	if on.is_empty():
 		if not own:
 			return false
-	elif on & kind_bit(kind) == 0:
+	elif not on.any(func(k: HitKind) -> bool: return k != null and k.id == kind):
 		return false
 	if target != 0 and facts & target == 0:
 		return false
@@ -66,21 +59,6 @@ func applies(s: Variant, kind: StringName, moves := -1, own := true, facts := 0,
 	if when == null or when.is_empty():
 		return true
 	return when.test(s, moves)
-
-
-static func kind_bit(kind: StringName) -> int:
-	match kind:
-		&"hit":
-			return ON_SHOTS
-		&"punch":
-			return ON_CUTS
-		&"hook":
-			return ON_HOOKS
-		&"slam":
-			return ON_SLAMS
-		&"parry":
-			return ON_PARRIES
-	return 0
 
 
 ## It in plain words: "x1.5 damage, builds burning 30 - while sliding".
@@ -99,9 +77,9 @@ func describe() -> String:
 		does.append("critical hits")
 	var text := ", ".join(does) if not does.is_empty() else "nothing yet"
 	var hits := PackedStringArray()
-	for pair: Array in [[ON_SHOTS, "shots"], [ON_CUTS, "cuts and punches"], [ON_HOOKS, "hook punches"], [ON_SLAMS, "slams"], [ON_PARRIES, "parried shots"]]:
-		if on & int(pair[0]):
-			hits.append(pair[1])
+	for k: HitKind in on:
+		if k != null:
+			hits.append(k.plural if k.plural != "" else k.title)
 	if not hits.is_empty():
 		text += " (" + ", ".join(hits) + ")"
 	var on_what := PackedStringArray()

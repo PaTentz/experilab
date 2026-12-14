@@ -153,13 +153,33 @@ func _kit_strike_checks(_player) -> void:
 	var clean: bool = combat.now.tags.is_empty() and combat.now.posture_mult == 1.0
 	combat.strike(old, &"hit", 7.0, at)
 	var old_took: float = old.took
+	# A new kind of hit is a file, no code: a kick (melee, kick), that old enemies take as a punch.
+	var kinds = load("res://scripts/combat/hit_kinds.gd")
+	var kick = load("res://scripts/combat/hit_kind.gd").new()
+	kick.id = &"kick"
+	kick.tags = PackedStringArray(["melee", "kick"])
+	kick.answers = PackedStringArray(["take_punch"])
+	kinds.of(&"hit")   # (the files first)
+	kinds._by_id[&"kick"] = kick
+	combat.strike(stub, &"kick", 10.0, at)
+	seen["kick"] = Array(stub.got.tags)
+	var puncher_src := GDScript.new()
+	puncher_src.source_code = "extends Node3D\nvar how = \"\"\nfunc take_hit(_a, _at):\n\thow = \"hit\"\n\treturn null\nfunc take_punch(_a, _at):\n\thow = \"punch\"\n\treturn null\n"
+	puncher_src.reload()
+	var puncher := Node3D.new()
+	puncher.set_script(puncher_src)
+	root.add_child(puncher)
+	combat.strike(puncher, &"kick", 10.0, at)
+	var kick_answered: String = puncher.how
+	puncher.free()
+	kinds._by_id.erase(&"kick")
 	stub.free()
 	old.free()
 	var ok: bool = seen[&"rifle"] == [["bullet"], 10.0] and seen[&"sniper"] == [["bullet", "precise"], 15.0] \
 		and seen[&"sword"][0] == ["melee", "blade"] and seen["slam"] == ["slam"] and seen["explosive"] == ["explosive"] \
-		and clean and old_took == 7.0
-	_check("kit strike: a hit on a kit enemy carries its weapon's tags and posture push and how it lands (cut: melee, slam, blast: explosive); old enemies still get take_hit",
-		ok, [seen, clean, old_took])
+		and clean and old_took == 7.0 and seen["kick"] == ["melee", "kick"] and kick_answered == "punch"
+	_check("kit strike: a hit on a kit enemy carries its weapon's tags and posture push and how it lands (cut: melee, slam, blast: explosive); old enemies still get take_hit; a new kind of hit (a kick) is only a file",
+		ok, [seen, clean, old_took, kick_answered])
 
 
 # What you do, as the enemies see it: over one (ABOVE), healing near it (HEAL), and a one-off

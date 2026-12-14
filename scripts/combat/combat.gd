@@ -159,16 +159,9 @@ static func disarm() -> void:
 static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -> HitInfo:
 	var s := now
 	var tags := s.tags.duplicate()
-	var more: Array[String] = []
-	match kind:
-		&"punch":
-			more = ["melee"]
-		&"hook":
-			more = ["melee", "hook"]
-		&"parry":
-			more = ["parry"]
+	var more := HitKinds.of(kind).tags.duplicate()   # (the way it lands: HitKind)
 	if slamming:
-		more.append("slam")
+		more.append_array(HitKinds.of(&"slam").tags)
 	if s.source != &"":
 		more.append(String(s.source))
 	for w: String in more:
@@ -204,9 +197,9 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	return h
 
 
-## Every weapon hits through here: kind is &"hit" (a shot), &"punch" (a punch or a cut),
-## &"hook" (a punch at the end of the grapple), &"parry" (a parried shot; extra = its
-## strength), &"slam" (a ground slam landing: a hit, with `slamming` true meanwhile).
+## Every weapon hits through here: kind is a HitKind id (resources/hit_kinds/): &"hit" (a shot),
+## &"punch" (a punch or a cut), &"hook" (a punch at the end of the grapple), &"parry" (a parried
+## shot; extra = its strength), &"slam" (a ground slam landing: a hit, with `slamming` true meanwhile).
 ## `with`: what is hitting (Strike); null = what's armed now. While it lands it is Combat.now.
 ## Whatever the target answers to is used (a punch on something that only takes hits is a hit).
 static func strike(t: Object, kind: StringName, amount: float, at: Vector3, extra := 1, with: Strike = null) -> HitResult:
@@ -242,12 +235,13 @@ static func _land(t: Object, kind: StringName, amount: float, at: Vector3, extra
 	var r: HitResult
 	if t.has_method("receive_hit"):   # an enemy on the fight kit: one hit, in the shared language
 		r = t.call("receive_hit", hit_info(kind, amount, at, extra))
-	elif kind == &"hook" and t.has_method("take_hook_punch"):
-		r = t.call("take_hook_punch", amount, at)
-	elif (kind == &"punch" or kind == &"hook") and t.has_method("take_punch"):
-		r = t.call("take_punch", amount, at)
-	else:
-		r = t.call("take_hit", amount, at)
+	else:   # (anything else: the first method the kind answers to that it has, else take_hit)
+		var how := &"take_hit"
+		for m: String in HitKinds.of(kind).answers:
+			if t.has_method(m):
+				how = StringName(m)
+				break
+		r = t.call(how, amount, at)
 	striking = was
 	return r
 
