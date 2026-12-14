@@ -1041,12 +1041,11 @@ func _modes_checks(main) -> void:
 			bad.append(f + " not in Modes.LIST")
 	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
-	var run_mode: Dictionary = load("res://scripts/game/run.gd").Mode   # loaded, not named: Run uses autoloads (see top)
 	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
-		return run_mode[k] != frozen[k] or consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
-	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or run_mode.values().has(i))
-	_check("modes: saved ids never move or come back (Run.Mode = Modes = the mode files; retired ids stay unused)", moved.is_empty() and reused.is_empty() and run_mode.size() == Modes.LIST.size(), [moved, reused])
+		return consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
+	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or consts.values().has(i))
+	_check("modes: saved ids never move or come back (Modes = the mode files; retired ids stay unused)", moved.is_empty() and reused.is_empty() and frozen.size() == Modes.LIST.size(), [moved, reused])
 	var fighters: Array = main.get_tree().get_nodes_in_group("fighters")
 	_check("modes: the practice box loads no fight (no boss, no fighters)", fighters.is_empty() and main.get_tree().get_nodes_in_group("boss").is_empty(), fighters)
 	_check("modes: no tutorial fights now, so a gated door needs nothing (the gate stays for later)", Progress.GATE_NEEDS.is_empty(), Progress.GATE_NEEDS)
@@ -1056,11 +1055,15 @@ func _modes_checks(main) -> void:
 func _codex_checks() -> void:
 	var lab_c = root.get_node("Lab")
 	await _switch_mode(12, 10)   # (in a fight: the test dummy)
+	var boss_names := []   # (every boss in the mode list, in its order)
+	for m in Modes.LIST:
+		if m.is_boss():
+			boss_names.append(m.boss)
 	var codex = root.get_node("Codex")
 	var pause = root.get_node("Pause")
 	var titles: Array = codex.entry_titles()
 	var missing := []
-	for b in Modes.boss_names():
+	for b in boss_names:
 		if not titles.has(b):
 			missing.append(b)
 	_check("codex: a page for every boss", missing.is_empty(), missing)
@@ -1078,7 +1081,7 @@ func _codex_checks() -> void:
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
 	var no_title := []
 	var RunUI = load("res://scripts/ui/run_ui.gd")
-	for b in Modes.boss_names():
+	for b in boss_names:
 		if RunUI.death_title(b) == "YOU DIED":
 			no_title.append(b)
 	_check("death screen: every boss has its own line", no_title.is_empty() and RunUI.death_title("") == "YOU DIED", no_title)

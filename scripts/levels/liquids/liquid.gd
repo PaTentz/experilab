@@ -293,17 +293,17 @@ func _hurt(n: Node) -> void:
 	var what := kind.what if kind.what != "" else kind.title.to_lower()
 	hurts_dealt += 1
 	var at := (n as Node3D).global_position
+	var hit := HitInfo.from_source(dmg, Vector3.ZERO, what)   # (from_source: "lava" can't be dodged or blocked)
+	hit.kind = &"hazard"   # (not you hitting it: Fighter.receive_hit)
+	hit.at = at
 	if n is Player:
 		var p := n as Player
-		p.take_hit(dmg, Vector3.ZERO, what)
+		p.receive_hit(hit)
 		if kind.bounce > 0.0:
 			p.launch(Vector3(p.velocity.x, kind.bounce, p.velocity.z))
 		Fx.kill_burst(at + Vector3.UP * 0.2, kind.splash_color)
 		player_burned.emit()
 	else:
-		var hit := HitInfo.from_source(dmg, Vector3.ZERO, what)
-		hit.kind = &"hazard"   # (not you hitting it: Fighter.receive_hit)
-		hit.at = at
 		if n.has_method("receive_hit"):
 			n.call("receive_hit", hit)
 		elif n.has_method("take_hit"):

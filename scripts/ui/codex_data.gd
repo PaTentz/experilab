@@ -47,7 +47,6 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 [b]On the rope[/b]: dash = a burst along the swing toward where you look (the rope stays on). Slam = drop off keeping half your swing, and hit harder.
 [b]Out of a slide[/b]: hooking keeps your slide speed (x1.2) in the swing. A kill makes the hook ready again.
 Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and you ride in close: " + DO + "PUNCH right away for a HOOK PUNCH" + END + " (x3 damage; online, another player is staggered for a moment too; a regular enemy is staggered: whatever it was winding up is called off and it reels for a moment, stars round its head. Bosses keep their own rules: on PIQUE it is a big posture hit).
-[b]Floaters[/b] hold still when hooked: swing from them like a hook point in the sky (hold W to reel in and punch). They shake you off after a few seconds.
 [b]Friends[/b] (online): the hook catches them too. What it does depends on what they're doing. In the air: you " + DO + "CATCH" + END + " them (they fly to you). Standing while you stand: you " + DO + "YANK" + END + " them off their feet to you. Down in a fight: you drag them to you. Standing while you're in the air: they're your anchor (swing or zip to them). Running fast: they " + DO + "TOW" + END + " you. Dash while one hangs on your rope to " + DO + "FLING" + END + " them where you look. On a friend's rope, jump or dash to break free."))
 	var guns := ""   # every gun you carry, its WeaponDef's line
 	for slot in Weapons.ordered():

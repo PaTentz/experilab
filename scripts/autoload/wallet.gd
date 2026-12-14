@@ -21,15 +21,13 @@ func _ready() -> void:
 			coins = maxi(int((d as Dictionary).get("coins", 0)), 0)
 
 
-## Get coins; `at` (a world point) shows a gold "+N" rising there.
-func earn(amount: int, at: Variant = null) -> void:
+## Get coins.
+func earn(amount: int) -> void:
 	if amount <= 0:
 		return
 	coins += amount
 	_save()
 	changed.emit(coins, amount)
-	if at is Vector3:
-		Fx.coin_number(at, amount)
 
 
 ## Pay coins. False (and nothing taken) if there aren't enough.

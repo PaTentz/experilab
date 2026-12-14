@@ -5,7 +5,7 @@ extends Resource
 ## hubs' doors read them. Editable in the Inspector.
 
 ## Saved (Lab tuning, door trips, recordings): never change or reuse one. A new mode
-## takes the next free number. A test checks they match Run.Mode.
+## takes the next free number. A test checks they stay put (the constants in Modes).
 @export var id := 0
 @export var key := ""                   ## console word / recording name ("dummy")
 @export var aliases := PackedStringArray()   ## other console words ("weapons")

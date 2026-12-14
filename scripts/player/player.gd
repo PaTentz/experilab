@@ -48,9 +48,6 @@ signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
-@export var regen := false              ## health comes back on its own after a while without being hit. Off (the default since 2026-12-14): health only comes back from rally, parries and respawns (Healing switches), so you heal by fighting well
-@export var regen_delay := 4.0          ## (regen on) seconds without being hit before your health starts coming back
-@export var regen_rate := 20.0          ## (regen on) how much health comes back per second
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
 var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
@@ -167,7 +164,6 @@ var _jump_rising := false   ## in a jump that can still be cut short
 var _was_on_floor := false
 var _air_vy := 0.0
 var _ground_time := 0.0
-var _since_hurt := 99.0
 
 
 func _enter_tree() -> void:
@@ -483,9 +479,6 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 		elif variable_jump and not Input.is_action_pressed("jump"):
 			velocity.y *= jump_cut
 			_jump_rising = false
-	_since_hurt += delta
-	if regen and not souls_rules and _since_hurt > regen_delay and health > 0.0:
-		healing.give(regen_rate * delta, "regen")
 
 
 # ---------------------------------------------------------------- souls rules
@@ -619,7 +612,6 @@ func receive_hit(hit: HitInfo) -> void:
 	last_hurt_source = source
 	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
 	health = maxf(health - amount, 0.0)
-	_since_hurt = 0.0
 	if not hit.soft:   # (a condition ticking doesn't shove you or shake the view)
 		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
 		velocity += push + Vector3.UP * hurt_knockback * 0.3

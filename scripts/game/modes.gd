@@ -74,14 +74,6 @@ static func keys() -> Array[String]:
 	return out
 
 
-## Boss names in LIST order.
-static func boss_names() -> Array[String]:
-	var out: Array[String] = []
-	for m in LIST:
-		if m.is_boss():
-			out.append(m.boss)
-	return out
-
 
 ## The bosses a gated door waits for: the ones marked tutorial (ModeInfo.tutorial). None is
 ## marked now and no door is gated (every door open: the user's call 2026-12-09); kept for later.

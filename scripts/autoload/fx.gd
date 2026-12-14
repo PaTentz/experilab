@@ -8,7 +8,7 @@ extends Node
 ## Camera rigs listen to this instead of Fx knowing about the player.
 signal shake_requested(amount: float)
 
-const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the +N at a kill, the HUD counter)
+const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the HUD counter)
 
 @export_group("Feel")
 @export var hitstop_enabled := true   ## big hits freeze the game for a split second, to make them feel heavy
@@ -47,7 +47,6 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_group("Damage numbers")
 ## Drawn on the screen over the hit, so they read the same near and far (a rail hit at 80 m too).
 @export var damage_numbers := true   ## damage numbers pop up over what you hit (they stay readable at any distance)
-@export var coin_numbers := true   ## a gold "+N" rises from each kill that pays you coins
 @export_range(8.0, 64.0, 1.0) var number_size := 26.0        ## how big damage numbers are, in pixels at 1080p
 @export_range(1.0, 2.5, 0.05) var number_crit_scale := 1.5   ## how much bigger critical-hit numbers are (1.5 = 50% bigger)
 @export_range(0.0, 150.0, 1.0) var number_rise := 46.0       ## how far damage numbers float up, in pixels
@@ -504,26 +503,6 @@ func _style_number(ls: LabelSettings, crit: bool, scale_mult: float) -> void:
 	ls.outline_size = maxi(int(font_px * 0.22), 2)
 	ls.outline_color = Color(0.15, 0.05, 0.2)
 
-
-## Coins earned at a kill: a gold "+N" rising from it (with the damage numbers' motion).
-func coin_number(at: Vector3, amount: int) -> void:
-	if not coin_numbers:
-		return
-	var px := _px()
-	var font_px := number_size * 1.15 * px
-	var ls := LabelSettings.new()
-	ls.font_size = maxi(int(font_px), 6)
-	ls.font_color = COIN_GOLD
-	ls.outline_size = maxi(int(font_px * 0.22), 2)
-	ls.outline_color = Color(0.25, 0.12, 0.0)
-	var l := Label.new()
-	l.label_settings = ls
-	l.text = "+%d" % amount
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.visible = false   # placed on the next frame
-	_num_layer.add_child(l)
-	l.size = l.get_minimum_size()
-	_numbers.append({"label": l, "at": at + Vector3.UP * 0.6, "age": 0.0, "crit": false, "offset": Vector2.ZERO})
 
 
 ## A word rising from a spot (a condition starting, a reaction: "SHATTER"), in its colour, with

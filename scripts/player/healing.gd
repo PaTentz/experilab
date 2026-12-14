@@ -8,6 +8,15 @@ extends Node
 ## Health came back: how much, and why ("regen", "flask", "parry", "finisher", "rally").
 signal healed(amount: float, why: String)
 
+## Regen: health comes back on its own after a while without being hit. Off (the default since
+## 2026-12-14): health only comes back from rally, parries and respawns, so you heal by fighting
+## well. (Souls rules turn it off too.)
+@export var regen := false
+## (regen on) Seconds without being hit before your health starts coming back.
+@export var regen_delay := 4.0
+## (regen on) How much health comes back per second.
+@export var regen_rate := 20.0
+
 ## Rally (like Bloodborne; on by default since 2026-12-14): health a hit just took stays on your bar as a lighter part for a
 ## while, and hitting back wins it back. Rewards fighting back right away instead of running.
 @export var rally := true
@@ -45,6 +54,7 @@ var hard := 0.0           ## how much of the top of your bar is closed off
 var _rally_peak := 0.0
 var _rally_t := 0.0
 var _hard_t := 0.0
+var _since_hurt := 99.0
 
 
 func _ready() -> void:
@@ -98,6 +108,7 @@ func clear() -> void:
 
 
 func _on_hurt(amount: float) -> void:
+	_since_hurt = 0.0
 	if amount <= 0.0:
 		return
 	if rally:
@@ -119,6 +130,9 @@ func _on_dealt(r: HitResult) -> void:
 
 
 func _process(delta: float) -> void:
+	_since_hurt += delta
+	if regen and not player.souls_rules and _since_hurt > regen_delay and player.health > 0.0:
+		give(regen_rate * delta, "regen")
 	if rally_amount > 0.0:
 		_rally_t += delta
 		if _rally_t > rally_hold:

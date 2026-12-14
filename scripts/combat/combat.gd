@@ -95,7 +95,7 @@ static func surface_distance(enemy: Node, to: Vector3) -> float:
 # ---------------------------------------------------------------- attack zones
 ## Every check that can hurt the player reports its shape here on the tick it runs,
 ## for the Lab's hitbox view and attack timeline. Off (the default) = no cost.
-## Shapes: {"k": "cyl"/"sector"/"ring"/"sphere"/"box", ...}; y values are world heights.
+## Shapes: {"k": "cyl"/"sphere"/"box", ...}; y values are world heights.
 
 static var zones_on := false
 static var _zones: Array = []
@@ -120,15 +120,6 @@ static func _add_zone(z: Dictionary, hold: float) -> void:
 static func zone_cylinder(at: Vector3, r: float, y_low: float, y_high: float, hold := 0.0) -> void:
 	_add_zone({"k": "cyl", "c": Vector3(at.x, y_low, at.z), "r": r, "h": y_high - y_low}, hold)
 
-
-## Pie slice in front: within `r`, and dot(direction to you, fwd) >= min_dot.
-static func zone_sector(at: Vector3, fwd: Vector3, r: float, min_dot: float, y_low: float, y_high: float) -> void:
-	_add_zone({"k": "sector", "c": Vector3(at.x, y_low, at.z), "f": Vector3(fwd.x, 0.0, fwd.z).normalized(), "r": r, "dot": min_dot, "h": y_high - y_low}, 0.0)
-
-
-## Flat band between two radii (shock rings).
-static func zone_ring(at: Vector3, inner: float, outer: float, y_low: float, y_high: float) -> void:
-	_add_zone({"k": "ring", "c": Vector3(at.x, y_low, at.z), "r0": maxf(inner, 0.0), "r": outer, "h": y_high - y_low}, 0.0)
 
 
 static func zone_sphere(at: Vector3, r: float, hold := 0.0) -> void:

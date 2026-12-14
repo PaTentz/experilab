@@ -47,7 +47,7 @@ enum Msg {
 	EVENT,    # [kind, args]: a move to show (shot, swing...); host -> everyone else: [kind, args, whose]
 	RULES,    # host -> everyone: [friendly fire (PvP), ...in boss fights, ...inside a party, respawn delay, spawn protection]
 	HIT,      # [victim, amount, push direction, what, -, -, head hit]: you hurt a friend; host -> victim: [..., shooter (-1 = an enemy), shove, head hit]
-	SHOT,     # host -> everyone: [id, mode, kind (0 shot, 1 shell), at, velocity, radius, gold, gravity, flight time, blast radius, lands at]
+	SHOT,     # host -> everyone: [id, mode, at, velocity, radius]
 	SHOT_GONE,  # host -> everyone: [id]
 	PARRY,    # friend -> host: [id, direction, speed x, damage x]; host -> everyone: [id, velocity]
 	FX,       # host -> everyone: [mode, kind, args]: an enemy's effect or sound (Fx.mirror)
@@ -393,7 +393,7 @@ func _on_received(from: int, m: Array) -> void:
 			if from == authority() and not runs_here() and m.size() >= 5 and (m[1] is float or m[1] is int) and m[2] is Vector3 and m[3] is String:
 				_take_friend_hit(-1, float(m[1]), m[2], m[3], m[4] if m[4] is Vector3 else Vector3.ZERO)
 		Msg.SHOT:
-			if from == authority() and not runs_here() and m.size() >= 12:
+			if from == authority() and not runs_here() and m.size() >= 6:
 				_copy_shot(m)
 		Msg.SHOT_GONE:
 			if from == authority() and not runs_here() and m.size() >= 2 and m[1] is int:
@@ -960,28 +960,25 @@ func _send_new_shots() -> void:
 			p.parried_shot.connect(func() -> void:
 				if runs_here():
 					send_all([Msg.PARRY, id, p.velocity]))
-			send_all([Msg.SHOT, id, place(), 0, p.global_position, p.velocity, p.radius, p.gold, 0.0, 0.0, 0.0, Vector3.ZERO])
+			send_all([Msg.SHOT, id, place(), p.global_position, p.velocity, p.radius])
 	_new_shots.clear()
 
 
 ## Friend: a copy of the host's shot, flying the same way.
 func _copy_shot(m: Array) -> void:
 	var me := Players.local()
-	if me == null or not m[1] is int or int(m[2]) != place() or not m[4] is Vector3 or not m[5] is Vector3 \
-			or not (m[4] as Vector3).is_finite() or not (m[5] as Vector3).is_finite():
+	if me == null or not m[1] is int or int(m[2]) != place() or not m[3] is Vector3 or not m[4] is Vector3 \
+			or not (m[3] as Vector3).is_finite() or not (m[4] as Vector3).is_finite():
 		return
 	var id := int(m[1])
-	if int(m[3]) != 0:   # (kind 1 was the old mortar shell: legacy/)
-		return
 	var p := Projectile.new()
 	p.cosmetic = true
-	p.velocity = m[5]
-	p.radius = clampf(float(m[6]), 0.05, 5.0)
-	p.gold = bool(m[7])
+	p.velocity = m[4]
+	p.radius = clampf(float(m[5]), 0.05, 5.0)
 	var n: Node3D = p
 	n.set("net_id", id)
 	me.get_parent().add_child(n)
-	n.global_position = m[4]
+	n.global_position = m[3]
 	shots_copied += 1
 	shots[id] = n
 	n.tree_exiting.connect(func() -> void: shots.erase(id))
@@ -1156,9 +1153,6 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			Sfx.play("hook_hit", at)
 		"rope":   # [what, who, ...]: a rope between friends (NetRope)
 			rope.on_event(whose, args)
-		"boss_kill":   # [who]: the fight's runner says who landed the boss's last hit
-			if args.size() >= 1 and args[0] is int:
-				show_finisher(args[0])
 
 
 ## Who finished the boss off (peer id): the kill moment and the end screen say so.

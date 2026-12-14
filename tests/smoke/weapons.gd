@@ -7,16 +7,16 @@ extends "res://tests/smoke/movement.gd"
 # Souls rules (Player > Souls rules): no regen, drinkable heals, one dash with i-frames.
 func _souls_checks(player) -> void:
 	var inv: bool = player.invulnerable
-	var delay: float = player.regen_delay
-	var had_regen: bool = player.regen
+	var delay: float = player.healing.regen_delay
+	var had_regen: bool = player.healing.regen
 	player.invulnerable = false
-	player.regen_delay = 0.05
+	player.healing.regen_delay = 0.05
 	# Regen is a switch, off by default: off, nothing comes back; on, it does.
 	_check("regen: off by default", not had_regen)
 	player.health = 40.0
 	await _frames(20)
 	var off_held: bool = is_equal_approx(player.health, 40.0)
-	player.regen = true
+	player.healing.regen = true
 	await _frames(20)
 	_check("regen: off, health stays; on, it comes back", off_held and player.health > 40.0, player.health)
 	# (regen stays on below: Souls rules must stop it by themselves)
@@ -54,8 +54,8 @@ func _souls_checks(player) -> void:
 	player.souls_rules = false
 	_check("souls: no Souls rules, no heal flask on the belt", player.items.current(&"use") == null)
 	flask.refill()
-	player.regen_delay = delay
-	player.regen = had_regen
+	player.healing.regen_delay = delay
+	player.healing.regen = had_regen
 	player.health = player.max_health
 	player.invulnerable = inv
 	await _frames(15)

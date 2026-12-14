@@ -122,12 +122,6 @@ func _draw_zones(p: Player) -> void:
 				DebugDraw3D.draw_sphere(c, z["r"], col)
 			"box":
 				DebugDraw3D.draw_box(c, Quaternion.IDENTITY, z["s"], col, true)
-			"ring":
-				for y: float in [0.0, z["h"]]:
-					_circle(c + Vector3.UP * y, z["r0"], col)
-					_circle(c + Vector3.UP * y, z["r"], col)
-			"sector":
-				_sector(c, z["f"], z["r"], z["dot"], z["h"], col)
 	# You: most checks use your feet, shots use a body this wide.
 	var feet := p.global_position + Vector3.UP * 0.03
 	var dodge := float(p.dash._iframes) > 0.0 or bool(p.invulnerable)
@@ -146,20 +140,6 @@ func _circle(at: Vector3, r: float, col: Color, from := 0.0, to := TAU) -> Packe
 	if r > 0.01:
 		DebugDraw3D.draw_line_path(pts, col)
 	return pts
-
-
-func _sector(at: Vector3, fwd: Vector3, r: float, min_dot: float, h: float, col: Color) -> void:
-	var mid := atan2(fwd.z, fwd.x)
-	var half := acos(clampf(min_dot, -1.0, 1.0))
-	for y: float in [0.0, h]:
-		var base := at + Vector3.UP * y
-		var arc := _circle(base, r, col, mid - half, mid + half)
-		if half < PI - 0.01:
-			DebugDraw3D.draw_line(base, arc[0], col)
-			DebugDraw3D.draw_line(base, arc[arc.size() - 1], col)
-	for e: float in [mid - half, mid + half]:
-		var o := at + Vector3(cos(e), 0.0, sin(e)) * r
-		DebugDraw3D.draw_line(o, o + Vector3.UP * h, col)
 
 
 # ---------------------------------------------------------------- pathfinding

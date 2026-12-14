@@ -62,12 +62,6 @@ func block(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, mat
 	_box(Transform3D(Basis(), center), size, mat)
 
 
-## A box of `size` centred on `center`, turned `yaw` radians round the vertical (benches,
-## a statue at an angle). Merged and solid like block().
-func turned_block(center: Vector3, size: Vector3, yaw: float, mat: Material = BLOCK) -> void:
-	_box(Transform3D(Basis(Vector3.UP, yaw), center), size, mat)
-
-
 ## Something solid with no greybox look (props that draw themselves: trees, a fountain,
 ## a hill). It's level geometry like any box: you stand on it, the hook catches it, and
 ## the navmesh walks round it.
@@ -266,11 +260,6 @@ func in_lava(p: Vector3) -> bool:
 	return liquids.any(func(l: Liquid) -> bool: return l.kind.hurts() and l.contains(p))
 
 
-## Is p over any liquid (x/z)?
-func in_liquid(p: Vector3) -> bool:
-	return liquids.any(func(l: Liquid) -> bool: return l.contains(p))
-
-
 ## A slab (y0..y1) over `area` with rectangular holes left open (sewer holes, a pit, lava).
 func slab(area: Rect2, y0: float, y1: float, holes: Array = [], mat: Material = FLOOR) -> void:
 	for r: Rect2 in rects_minus(area, holes):
@@ -312,49 +301,6 @@ static func rects_minus(area: Rect2, holes: Array) -> Array[Rect2]:
 func ground(half := 46.0) -> void:
 	block(-half, -1, -half, half, 0, half, FLOOR)
 
-
-## Four walls around a rectangle.
-func box_walls(x0: float, z0: float, x1: float, z1: float, h: float, mat: Material = WALL) -> void:
-	block(x0 - 1, 0, z0 - 1, x1 + 1, h, z0, mat)
-	block(x0 - 1, 0, z1, x1 + 1, h, z1 + 1, mat)
-	block(x0 - 1, 0, z0, x0, h, z1, mat)
-	block(x1, 0, z0, x1 + 1, h, z1, mat)
-
-
-## A ring of n straight wall pieces (radius r to the inner face), centred on c.
-func wall_ring(c: Vector3, r: float, h: float, n := 8, thick := 1.0, mat: Material = WALL) -> void:
-	var side := 2.0 * r * tan(PI / n) + thick
-	for i in n:
-		var a := TAU * i / n
-		var out := Vector3(sin(a), 0, cos(a))
-		var xf := Transform3D(Basis(Vector3.UP, a), c + out * (r + thick * 0.5) + Vector3.UP * h * 0.5)
-		_box(xf, Vector3(side, h, thick), mat)
-
-
-## Wall running along X at z0..z1, from x_from to x_to; holes = [[x_a, x_b, hole_top], ...].
-func wall_x(z0: float, z1: float, x_from: float, x_to: float, h: float, holes: Array = [], mat: Material = WALL) -> void:
-	var x := x_from
-	for hole: Array in holes:
-		if hole[0] > x:
-			block(x, 0, z0, hole[0], h, z1, mat)
-		if hole[2] < h:
-			block(hole[0], hole[2], z0, hole[1], h, z1, mat)
-		x = hole[1]
-	if x < x_to:
-		block(x, 0, z0, x_to, h, z1, mat)
-
-
-## Wall running along Z at x0..x1, from z_from to z_to; holes = [[z_a, z_b, hole_top], ...].
-func wall_z(x0: float, x1: float, z_from: float, z_to: float, h: float, holes: Array = [], mat: Material = WALL) -> void:
-	var z := z_from
-	for hole: Array in holes:
-		if hole[0] > z:
-			block(x0, 0, z, x1, h, hole[0], mat)
-		if hole[2] < h:
-			block(x0, hole[2], hole[0], x1, h, hole[1], mat)
-		z = hole[1]
-	if z < z_to:
-		block(x0, 0, z, x1, h, z_to, mat)
 
 
 # ---------------------------------------------------------------- navmesh

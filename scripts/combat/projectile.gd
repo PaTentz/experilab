@@ -16,9 +16,7 @@ var is_parried := false
 var parried_by: Player      ## who sent it back (their hitmarker when it lands)
 var life := 6.0
 var source: Node3D
-var label := ""             ## what hit the player, for the recording (default: "enemy shot")
 var glow_light := true      ## off for bullet-hell patterns (dozens of lights get expensive)
-var gold := false           ## parry bait: big, slow, golden; worth extra shell cracks when parried
 ## Online, a friend's PC: a copy of the host's shot. It flies the same way and bursts on walls,
 ## but hurts nobody (the host's shot does that); parrying it asks the host to parry the real one.
 var cosmetic := false
@@ -27,7 +25,6 @@ var net_id := 0
 static var _mesh: SphereMesh
 static var _mat_enemy: StandardMaterial3D
 static var _mat_parried: StandardMaterial3D
-static var _mat_gold: StandardMaterial3D
 
 var _ball: MeshInstance3D
 var _light: OmniLight3D
@@ -38,7 +35,7 @@ func _ready() -> void:
 	_init_looks()
 	_ball = MeshInstance3D.new()
 	_ball.mesh = _mesh
-	_ball.material_override = _mat_gold if gold else _mat_enemy
+	_ball.material_override = _mat_enemy
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.scale = Vector3.ONE * radius * 2.0
 	add_child(_ball)
@@ -60,7 +57,6 @@ static func _init_looks() -> void:
 		_mesh.rings = 6
 		_mat_enemy = _glow(Color(1.0, 0.25, 0.55))
 		_mat_parried = _glow(Color(0.3, 0.95, 1.0))
-		_mat_gold = _glow(Color(1.0, 0.8, 0.15))
 
 
 static func _glow(c: Color) -> StandardMaterial3D:
@@ -144,29 +140,8 @@ func _physics_process(delta: float) -> void:
 	if not hit.is_empty() and not (hit["collider"] is CharacterBody3D):
 		reach = hit["position"]
 
-	if cosmetic:
-		pass   # (a copy: the host's shot does the hurting)
-	elif is_parried:
-		for t: Node in Combat.enemies(get_tree()):
-			if not Combat.can_hurt(t):
-				continue
-			var cap := Combat.hit_capsule(t)
-			if _seg_dist(from, reach, cap[0], cap[1]) < radius + float(cap[2]):
-				var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, reach)
-				# A parried shot: tell what it hits it was one (armour can crack only from those).
-				var result := Combat.strike_bare(t, &"parry", damage, hit_at, 2 if gold else 1)
-				if is_instance_valid(parried_by) and result.damage > 0.0:   # the hitmarker is the parrier's
-					parried_by.hit_confirmed.emit(result)
-				_explode(hit_at, 1.6)
-				return
-	else:
-		Combat.zone_sphere(to, radius)
-		for player: Node3D in Players.targets():   # (online, host: friends' stand-ins too)
-			var feet := player.global_position
-			if _seg_dist(from, reach, feet + Vector3.UP * 0.45, feet + Vector3.UP * 1.35) < radius + PLAYER_RADIUS:
-				player.call("take_hit", damage, velocity.normalized(), _source_label())
-				queue_free()   # no impact puff: it would fill the camera (the HUD flashes instead)
-				return
+	# (Only copies of the host's shots fly on this code: KitShot, the real ones, has its own
+	# flight and does the hurting. The old enemy shots that hurt from here went 2026-12-13.)
 
 	if not hit.is_empty() and not (cosmetic and (hit["collider"] as Node).is_in_group("enemies")):
 		_explode(hit["position"], 1.0)
@@ -183,10 +158,3 @@ func _explode(at: Vector3, size: float) -> void:
 	Fx.impact(at, _ball.material_override.albedo_color.lightened(0.3), size * 2.0)
 	queue_free()
 
-
-func _source_label() -> String:
-	if label != "":
-		return label
-	if source == null or not is_instance_valid(source):
-		return "projectile"
-	return "enemy shot"

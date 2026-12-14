@@ -93,7 +93,7 @@ then: "no lets keep regen off in general for now"). Regen is off everywhere, not
 C stays a possible later switch.
 
 How A works, after the reviews (section 11):
-- **Regen off by default, everywhere.** It stays a Lab switch (Player regen) to turn back on.
+- **Regen off by default, everywhere.** It stays a Lab switch (Healing: regen) to turn back on.
 - **Where health comes back without regen** (checked in the code): a respawn (dying, or a
   fight's retry: FightArena respawns you) and entering a mode through a door (a fresh scene,
   full health). In a fight: rally, parries, and later "rip it out". Outside fights nothing heals

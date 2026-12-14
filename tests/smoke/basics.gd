@@ -104,14 +104,11 @@ func _basics_moves(player, _hud) -> void:
 	player.respawn()
 	await _frames(10)
 
-	# Melee: punch a target in reach; parry a projectile into a target down range
+	# Melee: punch a target in reach; a punch parries a projectile
 	var near = load("res://scenes/parts/target.tscn").instantiate()
-	var far = load("res://scenes/parts/target.tscn").instantiate()
 	pad = _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 40))
 	root.add_child(near)
-	root.add_child(far)
 	near.global_position = Vector3(200, 0, -1.6)
-	far.global_position = Vector3(200, 0, -14)
 	player.global_position = Vector3(200, 0.05, 0)
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
@@ -141,33 +138,8 @@ func _basics_moves(player, _hud) -> void:
 	_check("players: the one player is the local one, the nearest from anywhere, and the only one in all()", players.local() == player \
 		and players.nearest(Vector3(999, 0, -999)) == player and players.all() == [player])
 	await _hitstop_over()
-	var marked := [0]
-	var on_mark := func(_r) -> void: marked[0] += 1
-	player.hit_confirmed.connect(on_mark)
-	for i in 60:
-		await physics_frame
-		if far.health.health < far.health.max_health:
-			break
-	player.hit_confirmed.disconnect(on_mark)
-	_check("parried shot hits target, and the hit marker is the parrier's", far.health.health < far.health.max_health and marked[0] >= 1, [far.health.health, marked[0]])
-	# An enemy shot flying at you hits you (every player is checked now, not just "the" player).
-	player.respawn()
-	await _frames(3)
-	var hp_shot: float = player.health
-	var incoming = load("res://scripts/combat/projectile.gd").new()
-	incoming.velocity = Vector3(0, 0, 20)
-	incoming.damage = 7.0
-	var shooter := Node3D.new()   # (whoever fired it: with no label of its own, it's an "enemy shot")
-	root.add_child(shooter)
-	incoming.source = shooter
-	root.add_child(incoming)
-	incoming.global_position = player.global_position + Vector3(0, 1.0, -6)
-	await _frames(30)
-	await _hitstop_over()
-	_check("an enemy shot that reaches you hurts you (and says what it was)", player.health < hp_shot and player.last_hurt_source == "enemy shot", [hp_shot, player.health, player.last_hurt_source])
-	shooter.queue_free()
+	proj.queue_free()   # (where a parried shot goes and the parrier's hit marker: the kit's projectile checks)
 	near.queue_free()
-	far.queue_free()
 	pad.queue_free()
 	player.respawn()
 	await _frames(5)

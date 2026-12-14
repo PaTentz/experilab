@@ -49,5 +49,5 @@ last state with all of it in place:
 - Online: kit fights aren't shared yet, so the online fight-together tests went with the old
   bosses (tests/run_net.sh says so).
 - The Fight Kit's test fights stay: DUMMY (12), GUNNER (13), and the weapon RANGE (14).
-- The skies drift.tres and wrong_place.tres were only used by old bosses; they stay in
-  resources/skies/ as looks to reuse.
+- The skies drift.tres, wrong_place.tres and night_port.tres were only used by old bosses; they
+  stay in resources/skies/ as looks to reuse.

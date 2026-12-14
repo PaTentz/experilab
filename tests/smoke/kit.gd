@@ -1731,13 +1731,15 @@ func _kit_shot_checks(player) -> void:
 	var floor_box: StaticBody3D = _test_box(at + Vector3(0, -1, 0), Vector3(40, 1, 40))
 	_put(player, at + Vector3(0, -0.5, 4))
 	await _frames(3)
+	player.last_hurt_source = ""
 	player.health = player.max_health
 	var got := []
 	var on_hit := func(h) -> void: got.append(h)
 	var orb = make.call(shot.call("orb"), at + Vector3(0, 0.4, 10), Vector3(0, 0, -12))
 	await _frames(40)
 	var lost: float = player.max_health - player.health
-	var hit_ok: bool = is_equal_approx(lost, 10.0 * load("res://scripts/kit/fighter.gd").damage_scale) and not is_instance_valid(orb)
+	var hit_ok: bool = is_equal_approx(lost, 10.0 * load("res://scripts/kit/fighter.gd").damage_scale) and not is_instance_valid(orb) \
+		and player.last_hurt_source != ""   # (it says what it was: recordings, "what got you")
 	player.health = player.max_health
 	_put(player, at + Vector3(0, -0.5, -5.5))   # (behind the wall)
 	await _frames(3)
@@ -1761,11 +1763,15 @@ func _kit_shot_checks(player) -> void:
 	var back = make.call(shot.call("orb"), at + Vector3(12, 0.6, 0), Vector3(0, 0, 12))
 	back.shooter = fd
 	await _frames(1)
+	var marked := [0]
+	var on_mark := func(_r) -> void: marked[0] += 1
+	player.hit_confirmed.connect(on_mark)
 	back.parry(Vector3(0, 0, -1), 1.5, 2.0, player)
 	await _frames(50)
 	await _hitstop_over()
-	var parried_ok: bool = fd.health.health < hp_f
-	_check("projectiles: a parried kit shot flies back and hurts its enemy", parried_ok, [hp_f, fd.health.health])
+	player.hit_confirmed.disconnect(on_mark)
+	var parried_ok: bool = fd.health.health < hp_f and marked[0] >= 1
+	_check("projectiles: a parried kit shot flies back and hurts its enemy; the hit marker is the parrier's", parried_ok, [hp_f, fd.health.health, marked[0]])
 
 	# 6. When it ends: a blast (walls stop it), a split into a new volley, fire left on the floor.
 	player.health = player.max_health

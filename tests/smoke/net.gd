@@ -659,7 +659,7 @@ func _kill_moment_checks() -> void:
 	km.hold_time = hold0
 	_check("kill moment: the boss dies, your view swings round to it (from behind you), the HUD fades away and comes back after",
 		started and away > 120.0 and toward < 15.0 and hidden[0] < 0.1 and hidden[1] and back == 1.0, [started, roundi(away), roundi(toward), hidden, back])
-	# Online: the fight's runner says who landed the last hit ("boss_kill"); each screen names them.
+	# Online: who landed the last hit (show_finisher); each screen names them.
 	var was: Array = [net.state, net.names.duplicate()]
 	net.state = net.State.HOSTING
 	net.names = {net._my_id(): "Me", 5: "Pal"}

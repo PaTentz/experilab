@@ -12,15 +12,12 @@ signal countdown_tick(n: int)   ## 3, 2, 1 during warmup, then 0 = GO
 
 enum State { SANDBOX, WARMUP, FIGHT, WON, LOST }
 
-## Readable names for the ids in Modes (the one list of ways to play; a test checks they match).
-enum Mode { ARENA = 1, VERTIGO = 7, DUMMY = 12, GUNNER = 13, RANGE = 14 }
-
 var enabled := true:         ## tests switch the run off to get a sandbox (no 3-2-1)
 	set(v):
 		enabled = v
 		if not v and state == State.WARMUP:   # (a countdown already going ends: sandbox, hands free)
 			_set_state(State.SANDBOX)
-var mode := Mode.ARENA    ## chosen in the Lab (PLAY dropdown), read once at scene start
+var mode: int = Modes.ARENA    ## a Modes id, chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which place this run is in (Classic = the practice box)
 var trip := false          ## came through a hub's door: leaving, dying or restarting goes back there
 @export var countdown := 3.0   ## seconds of countdown before a fight starts
@@ -42,9 +39,9 @@ var _last_count := -1
 func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	mode = Lab.effective_play_mode() as Mode
+	mode = Lab.effective_play_mode()
 	if not Modes.has(mode):   # an id this build doesn't know (an old save: a retired boss or hub) -> VERTIGO
-		mode = Mode.VERTIGO
+		mode = Modes.VERTIGO
 	Lab.scene_mode = mode
 	if Lab.effective_play_mode() != mode:   # save the fix, or the Lab (still holding the old id) restarts the scene again
 		Lab.choose_mode(mode)
@@ -132,7 +129,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Mode.ARENA):
+	if event.is_action_pressed("restart") and (state != State.SANDBOX or mode == Modes.ARENA):
 		restart()
 
 
@@ -166,7 +163,6 @@ func _lose() -> void:
 func _end(s: State) -> void:
 	stats.counting(false)
 	_clear_group("projectiles")
-	_clear_group("hazards")
 	Volley.clear_all(get_tree())
 	_set_state(s)
 
@@ -377,7 +373,7 @@ func back_to_hub() -> void:
 
 ## The hub this trip started from.
 func hub_of_trip() -> int:
-	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Mode.VERTIGO
+	return Progress.trip_from if Modes.is_hub(Progress.trip_from) else Modes.VERTIGO
 
 
 func go_mode(m: int) -> void:
