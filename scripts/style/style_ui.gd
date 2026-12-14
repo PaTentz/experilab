@@ -71,7 +71,7 @@ func showing() -> Dictionary:
 	var lines: PackedStringArray = []
 	if _meter != null:
 		for e: Dictionary in _meter.feed:
-			lines.append(_line_text(e))
+			lines.append(((String(e.get("tag", "")) + " ") if String(e.get("tag", "")) != "" else "") + _line_text(e))
 	return {"letter": _meter.letter() if _meter != null else "", "word": _meter.rank_word if _meter != null else "",
 		"heals": _meter.heal_boost_now() if _meter != null else 1.0,
 		"feed": lines, "visible": _visible_now()}
@@ -145,6 +145,11 @@ func _draw() -> void:
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var slide := 18.0 * k * clampf(1.0 - born / 0.12, 0.0, 1.0)
 		_slanted(font, Vector2(right - tw + slide, fy), text, fs, Color(1, 1, 1, 0.92 * fa), 4)
+		var tag := String(e.get("tag", ""))
+		if tag != "":   # (freshness: STALE, DEAD, in its colour, left of the line: why it paid less)
+			var ts := int(fs * 0.8)
+			var tgw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
+			_slanted(font, Vector2(right - tw + slide - tgw - 8.0 * k, fy), tag, ts, Color(e.get("tag_color", Color.WHITE), 0.95 * fa), 3)
 		fy -= fs + 4.0 * k
 
 

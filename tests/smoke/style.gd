@@ -18,6 +18,7 @@ func _style_checks(player, main) -> void:
 	await _style_fight_checks(player, m)
 	_style_unit_checks(player, m)
 	_style_heal_checks(player, m)
+	_style_fresh_checks(player, m)
 	await _style_ui_checks(player, m, main)
 	m.on = keep[0]
 	m.multi_kill_window = keep[1]
@@ -71,7 +72,7 @@ func _style_fight_checks(player, m) -> void:
 	CB.arm(null)
 	var r = CB.strike(f, &"punch", 20.0, f.global_position + Vector3.UP * 0.9)
 	var after_hit: float = m.points
-	var hit_ok: bool = r != null and r.damage > 0.0 and is_equal_approx(after_hit, r.damage * m.points_per_damage) and m.feed.is_empty()
+	var hit_ok: bool = r != null and r.damage > 0.0 and is_equal_approx(after_hit, r.damage * m.points_per_damage * m.book.fresh_level(0.0).mult) and m.feed.is_empty()   # (a first punch: FRESH)
 	var rd = load("res://resources/conditions/reactions/shatter.tres")
 	f.conditions.reacted.emit(rd)
 	var shattered: bool = not m.feed.is_empty() and String(m.feed[-1]["text"]).ends_with("SHATTERED")
@@ -81,7 +82,7 @@ func _style_fight_checks(player, m) -> void:
 	var killed: bool = rk != null and rk.killed and String(m.feed[-1]["text"]).ends_with("KILL") and m.points > before_kill + 50.0
 	f.queue_free()
 	await _hitstop_over()
-	_check("style: outside a fight nothing counts; hitting a dummy gives points by damage and no feed line; a shatter on it is named; the kill says KILL",
+	_check("style: outside a fight nothing counts; hitting a dummy gives points by damage (a first punch: FRESH x1.5) and no feed line; a shatter on it is named; the kill says KILL",
 		outside and hit_ok and shattered and killed, [outside, hit_ok, after_hit, shattered, killed, m.feed])
 	m.reset()
 
@@ -278,3 +279,86 @@ func _style_heal_checks(player, m) -> void:
 	_check("style heals: no rank = normal (10); at B x1.4 a parry gives 14; the flask isn't boosted; switched off = normal; rally at S x1.8: 20 dealt wins back 18 (not 10), never more than you lost",
 		is_equal_approx(plain, 10.0) and is_equal_approx(at_b, 14.0) and is_equal_approx(flask, 10.0) and is_equal_approx(off, 10.0)
 		and is_equal_approx(rally_s, 18.0) and capped, [plain, at_b, flask, off, rally_s, capped])
+
+
+# Step 3, freshness: what you use wears out and pays less; using other things and time rest it.
+# A shotgun's first hit is FRESH (x1.5); worn to STALE it pays half and its kill says STALE; DEAD
+# pays nothing; the hook is its own thing (fresh); a sword hit rests the shotgun; time rests it;
+# a weapon's two actions count apart; a parry spammed goes stale; off = x1; a respawn clears it.
+func _style_fresh_checks(player, m) -> void:
+	var HI = load(STYLE_HIT)
+	var HR = load(STYLE_RESULT)
+	var C = load("res://scripts/combat/combat.gd")   # (by path: naming it would need the autoloads before they exist)
+	var shotgun = load("res://resources/weapons/shotgun_def.tres")
+	var sword = load("res://resources/weapons/sword_def.tres")
+	var hit := func(dmg: float, kind := &"hit", killed := false) -> float:
+		var h = HI.make(dmg, Vector3.FORWARD, "test")
+		h.by = player
+		h.at = player.global_position + Vector3(0, 0, -10)
+		h.kind = kind
+		var r = HR.new()
+		r.damage = dmg
+		r.killed = killed
+		var p0: float = m.points
+		m._on_fighter_hit(h, r)
+		return m.points - p0
+	m.multi_kill_window = 0.0
+	m.reset()
+	m._since_fight = 0.0
+	player.arsenal.used.emit(shotgun, &"fire")
+	C.arm(shotgun)
+	var first: float = hit.call(40.0)   # FRESH: 40 x1.5
+	var worn_one: bool = is_equal_approx(float(m.wear.get("shotgun/fire", 0.0)), 40.0 / m.damage_per_wear)
+	m.wear["shotgun/fire"] = 4.0   # (STALE)
+	var stale: float = hit.call(40.0, &"hit", true)   # 40 x0.5 + KILL 60 x0.5
+	var stale_line: bool = not m.feed.is_empty() and m.feed[-1].get("tag", "") == "STALE"
+	m.wear["shotgun/fire"] = 6.5   # (DEAD)
+	var dead: float = hit.call(40.0)
+	C.disarm()
+	var hook: float = hit.call(20.0, &"hook")   # the hook is its own thing: fresh (20 x1.5 + HOOK PUNCH 50 x1.5)
+	m.wear["shotgun/fire"] = 4.0
+	player.arsenal.used.emit(sword, &"slash")
+	C.arm(sword)
+	hit.call(80.0)   # one step of wear on the sword rests the shotgun by one
+	C.disarm()
+	var rested: bool = is_equal_approx(float(m.wear.get("shotgun/fire", 0.0)), 3.0)
+	_style_tick(m, 2.0)
+	var timed: bool = is_equal_approx(float(m.wear.get("shotgun/fire", 0.0)), 3.0 - 2.0 * m.rest_per_second)
+	player.arsenal.used.emit(shotgun, &"hold")
+	C.arm(shotgun)
+	var other_action: float = hit.call(40.0)   # its other action: its own wear, fresh
+	C.disarm()
+	# A parry over and over: FRESH, FRESH, USED, USED, then STALE (each adds a step of wear).
+	m.reset()
+	m._since_fight = 0.0
+	var parries: Array = []
+	for i in 5:
+		var p0: float = m.points
+		m.event("parry")
+		parries.append(m.points - p0)
+	var parry_stale: bool = m.feed[-1].get("tag", "") == "STALE" and _style_ui_line_has(m, "STALE PARRY")
+	m.fresh_on = false
+	m.reset()
+	m._since_fight = 0.0
+	m.wear["shotgun/fire"] = 6.5
+	player.arsenal.used.emit(shotgun, &"fire")
+	C.arm(shotgun)
+	var off: float = hit.call(40.0)
+	C.disarm()
+	m.fresh_on = true
+	m.wear["x/y"] = 3.0
+	player.respawned.emit()
+	var cleared: bool = m.wear.is_empty()
+	m.reset()
+	m.multi_kill_window = 1.5
+	var pp := parries.map(func(v: float) -> int: return int(round(v)))
+	_check("style freshness: a weapon's first hit FRESH x1.5 (40 -> 60), worn to STALE half with a STALE tag on the kill, DEAD nothing; the hook is its own (fresh); using the sword rests the shotgun; time rests it; a weapon's other action counts apart; a parry 5x: 60 60 40 40 20 (STALE); off = x1; a respawn clears it",
+		is_equal_approx(first, 60.0) and worn_one and is_equal_approx(stale, 50.0) and stale_line and is_equal_approx(dead, 0.0)
+		and is_equal_approx(hook, 105.0) and rested and timed and is_equal_approx(other_action, 60.0)
+		and pp == [60, 60, 40, 40, 20] and parry_stale and is_equal_approx(off, 40.0) and cleared,
+		[first, worn_one, stale, stale_line, dead, hook, rested, timed, other_action, pp, parry_stale, off, cleared])
+
+
+func _style_ui_line_has(_m, text: String) -> bool:
+	var ui = get_first_node_in_group("style_ui")
+	return ui != null and Array(ui.showing()["feed"]).has(text)

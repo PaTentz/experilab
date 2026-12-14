@@ -25,3 +25,7 @@ extends Resource
 ## A word for it (one of its words at random; its id if it has none).
 func word() -> String:
 	return words[randi() % words.size()] if not words.is_empty() else String(id).to_upper()
+## The verb it wears out (freshness: "hook", "slam", "parry", "guard"); doing it again and again
+## pays less. Empty: never wears (kills, reactions, a fight won: those reward what you did,
+## not one button).
+@export var verb := &""

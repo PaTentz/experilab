@@ -30,3 +30,15 @@ func move(id: StringName) -> StyleMoveDef:
 		if m != null and m.id == id:
 			return m
 	return null
+
+
+## Freshness levels, freshest first (FRESH, USED, STALE, DEAD). Empty = no freshness.
+@export var freshness: Array[StyleFreshDef] = []
+
+
+## The freshness level for this much wear (null: no levels).
+func fresh_level(wear: float) -> StyleFreshDef:
+	for f: StyleFreshDef in freshness:
+		if f != null and wear < f.wear_below:
+			return f
+	return freshness[freshness.size() - 1] if not freshness.is_empty() else null

@@ -43,18 +43,40 @@ const BOOK := "res://resources/style/style_book.tres"
 ## the flask: those aren't from playing well.
 @export var boosted := PackedStringArray(["rally", "parry", "finisher"])
 
+@export_group("Freshness")
+## Freshness (docs/style_meter.md, section 4): every weapon action (a weapon's shot, its hold,
+## a sword move) and every verb (punch, hook, slam, parry, guard) wears out as you use it and
+## pays less (FRESH x1.5, USED x1, STALE x0.5, DEAD x0: the levels are in the book). Using other
+## things and time rest it. Off: everything always pays x1.
+@export var fresh_on := true
+## Damage dealt with one thing that wears it one step (the book's levels: about 1.5 steps is
+## still FRESH, 6 is DEAD). Less = things wear out faster, you have to switch more.
+@export_range(1.0, 1000.0, 1.0, "or_greater") var damage_per_wear := 80.0
+## Wear a named verb move adds each time (a hook punch, a parry...).
+@export_range(0.0, 5.0, 0.05, "or_greater") var verb_wear := 1.0
+## When one thing wears, every other thing rests by this much of it (1 = as much: switching
+## weapons and moves is how you keep them fresh). 0 = only time rests them.
+@export_range(0.0, 3.0, 0.05, "or_greater") var rest_on_other := 1.0
+## Wear every thing loses per second on its own (more = a short break makes things fresh again).
+@export_range(0.0, 5.0, 0.01, "or_greater", "suffix:/s") var rest_per_second := 0.25
+## The most wear a thing can hold (so a dead thing comes back in a while, not never).
+@export_range(1.0, 50.0, 0.5, "or_greater") var wear_max := 7.0
+
 var book: StyleBook
 var player: Player
 var points := 0.0
 var rank := -1            ## index into book.ranks; -1 = no rank yet
 var rank_word := ""       ## the word picked for the rank now
-## The feed, newest last: {key, text, count, points, t, born}.
+## The feed, newest last: {key, text, count, points, t, born, tag, tag_color} (tag: STALE, DEAD).
 var feed: Array[Dictionary] = []
 var _clock := 0.0
 var _quiet := 0.0
 var _since_fight := 1.0e6
 var _last_kill := -1.0e6
 var _scan := 0.0
+## How worn each thing is (thing -> wear; freshness). A weapon action is "rifle/fire", a verb "hook".
+var wear := {}
+var _last_action := {}   ## (weapon id -> the action it last started: whose hits are whose)
 
 
 func _ready() -> void:
@@ -87,6 +109,10 @@ func _wire() -> void:
 		player.gun.shots_cleared.connect(func(_n: int) -> void: event("shots_cleared"))
 	if player.grapple != null:
 		player.grapple.slingshot_fired.connect(func(_b: float) -> void: event("slingshot"))
+	if player.arsenal != null:
+		player.arsenal.used.connect(func(d: WeaponDef, action: StringName) -> void:
+			if d != null:
+				_last_action[d.id] = action)
 
 
 # ---------------------------------------------------------------- reading it
@@ -123,6 +149,20 @@ func heal_boost_now() -> float:
 	return maxf(r.heal_mult, 1.0) if r != null and boosts_heals and not boosted.is_empty() and _counts() else 1.0
 
 
+## How fresh this thing is now (a weapon action "rifle/fire", a verb "hook"); null = freshness off
+## or no levels in the book. "" (a burn ticking, nothing to wear) is always the plain level.
+func fresh_of(thing: String) -> StyleFreshDef:
+	if not fresh_on or thing == "" or book == null or book.freshness.is_empty():
+		return null
+	return book.fresh_level(float(wear.get(thing, 0.0)))
+
+
+## What this thing's points are multiplied by now (1 = freshness off).
+func fresh_mult(thing: String) -> float:
+	var f := fresh_of(thing)
+	return f.mult if f != null else 1.0
+
+
 ## A fight is on now (or just ended): what you do counts.
 func in_fight() -> bool:
 	return _since_fight <= fight_linger or _fighting()
@@ -141,8 +181,10 @@ func event(name: String, details: Array = [], at: Variant = null, flags := -1) -
 
 
 ## Name these moves together (with whatever modifiers apply) and give their points. `at`: where
-## the target was (for POINT BLANK / FROM FAR); `flags`: what you were doing back then (-1: now).
-func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1) -> float:
+## the target was (for POINT BLANK / FROM FAR); `flags`: what you were doing back then (-1: now);
+## `thing`: what did it (a weapon action, a verb: its freshness multiplies it; "" = the first
+## move's verb, if it has one). Moves with a verb wear it.
+func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := "") -> float:
 	if ms.is_empty() or not _counts():
 		return 0.0
 	var ids: Array = []
@@ -151,6 +193,9 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1) -> float:
 	for m: StyleMoveDef in ms:
 		ids.append(m.id)
 		base += m.points
+		if thing == "" and m.verb != &"":
+			thing = String(m.verb)
+	var fresh := fresh_of(thing)
 	var dist := -1.0
 	if at is Vector3 and player != null:
 		dist = player.global_position.distance_to(at)
@@ -164,10 +209,21 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1) -> float:
 	for m: StyleMoveDef in ms:
 		words.append(m.word())
 		key_parts.append(String(m.id))
+	var tag := ""
+	var tag_color := Color.WHITE
+	if fresh != null:
+		mult *= fresh.mult
+		if fresh.tagged:
+			tag = fresh.word
+			tag_color = fresh.color
+			key_parts.append(tag)
 	var pts := base * mult
 	add_points(pts)
-	_to_feed(" + ".join(key_parts), " + ".join(words), pts)
-	scored.emit(" + ".join(words), pts)
+	_to_feed(" + ".join(key_parts), " + ".join(words), pts, tag, tag_color)
+	scored.emit(" + ".join(words) + ((" " + tag) if tag != "" else ""), pts)
+	for m: StyleMoveDef in ms:
+		if m.verb != &"":
+			_wear(String(m.verb), verb_wear)
 	return pts
 
 
@@ -184,6 +240,7 @@ func add_points(p: float) -> void:
 func reset() -> void:
 	points = 0.0
 	feed.clear()
+	wear.clear()
 	_last_kill = -1.0e6
 	_quiet = 0.0
 	_update_rank(false)
@@ -195,7 +252,9 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 	if hit == null or r == null or hit.by != player or not _counts():
 		return
 	_since_fight = 0.0   # (a hit on an enemy is a fight, even the one that ends it)
-	add_points(r.damage * points_per_damage)
+	var thing := _thing_of(hit)
+	var fm := fresh_mult(thing)   # (how fresh it was when it hit: the wear comes after)
+	add_points(r.damage * points_per_damage * fm)
 	var ms: Array[StyleMoveDef] = []
 	if r.killed:
 		ms.append_array(book.moves_for("kill", ["crit"] if r.crit else []))
@@ -205,7 +264,34 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 	if hit.kind != &"hit" and hit.kind != &"punch" and hit.kind != &"condition":
 		ms.append_array(book.moves_for("hit", [String(hit.kind)]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
 	if not ms.is_empty():
-		score(ms, hit.at, hit.moves if hit.moves != 0 else -1)
+		score(ms, hit.at, hit.moves if hit.moves != 0 else -1, thing)
+	if thing != "" and damage_per_wear > 0.0:
+		_wear(thing, r.damage / damage_per_wear)
+
+
+## What dealt this hit, for freshness: a verb (punch, hook, slam, a shot sent back = parry) or the
+## weapon action that fired it ("shotgun/fire"); "" = nothing to wear (a burn ticking, a hazard).
+func _thing_of(hit: HitInfo) -> String:
+	match hit.kind:
+		&"punch", &"hook", &"slam", &"parry":
+			return String(hit.kind)
+		&"condition", &"hazard":
+			return ""
+	if Combat.weapon == null or Combat.weapon.id == &"":
+		return ""
+	return "%s/%s" % [Combat.weapon.id, _last_action.get(Combat.weapon.id, &"")]
+
+
+## Use wears `thing` by `amount`; every other thing rests by rest_on_other of it.
+func _wear(thing: String, amount: float) -> void:
+	if not fresh_on or thing == "" or amount <= 0.0:
+		return
+	for k: String in wear.keys():
+		if k != thing:
+			wear[k] = float(wear[k]) - amount * rest_on_other
+			if float(wear[k]) <= 0.0:
+				wear.erase(k)
+	wear[thing] = minf(float(wear.get(thing, 0.0)) + amount, wear_max)
 
 
 func _on_hurt(amount: float) -> void:
@@ -257,9 +343,14 @@ func _process(delta: float) -> void:
 		_update_rank(false)
 	while not feed.is_empty() and (_clock - float(feed[0]["t"]) > feed_time or feed.size() > feed_lines):
 		feed.pop_front()
+	if not wear.is_empty() and rest_per_second > 0.0:
+		for k: String in wear.keys():
+			wear[k] = float(wear[k]) - rest_per_second * delta
+			if float(wear[k]) <= 0.0:
+				wear.erase(k)
 
 
-func _to_feed(key: String, text: String, pts: float) -> void:
+func _to_feed(key: String, text: String, pts: float, tag := "", tag_color := Color.WHITE) -> void:
 	for e: Dictionary in feed:
 		if e["key"] == key and _clock - float(e["t"]) <= feed_time:
 			e["count"] = int(e["count"]) + 1
@@ -268,7 +359,7 @@ func _to_feed(key: String, text: String, pts: float) -> void:
 			feed.erase(e)
 			feed.append(e)   # (back to newest)
 			return
-	feed.append({"key": key, "text": text, "count": 1, "points": pts, "t": _clock, "born": _clock})
+	feed.append({"key": key, "text": text, "count": 1, "points": pts, "t": _clock, "born": _clock, "tag": tag, "tag_color": tag_color})
 
 
 func _update_rank(by_hit: bool) -> void:

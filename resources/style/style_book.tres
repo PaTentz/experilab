@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/style/style_move_def.gd" id="3_move"]
 [ext_resource type="Script" path="res://scripts/style/style_mod_def.gd" id="4_mod"]
 [ext_resource type="Script" path="res://scripts/player/state_check.gd" id="5_check"]
+[ext_resource type="Script" path="res://scripts/style/style_fresh_def.gd" id="6_fresh"]
 
 [sub_resource type="Resource" id="rank_d"]
 script = ExtResource("2_rank")
@@ -103,6 +104,7 @@ points = 80.0
 [sub_resource type="Resource" id="move_hook_punch"]
 script = ExtResource("3_move")
 id = &"hook_punch"
+verb = &"hook"
 event = "hit"
 detail = "hook"
 words = PackedStringArray("HOOK PUNCH")
@@ -111,6 +113,7 @@ points = 50.0
 [sub_resource type="Resource" id="move_returned"]
 script = ExtResource("3_move")
 id = &"returned"
+verb = &"parry"
 event = "hit"
 detail = "parry"
 words = PackedStringArray("RETURN TO SENDER")
@@ -119,6 +122,7 @@ points = 60.0
 [sub_resource type="Resource" id="move_slam"]
 script = ExtResource("3_move")
 id = &"slam"
+verb = &"slam"
 event = "hit"
 detail = "slam"
 words = PackedStringArray("SLAM")
@@ -134,6 +138,7 @@ points = 50.0
 [sub_resource type="Resource" id="move_parry"]
 script = ExtResource("3_move")
 id = &"parry"
+verb = &"parry"
 event = "parry"
 words = PackedStringArray("PARRY")
 points = 40.0
@@ -141,6 +146,7 @@ points = 40.0
 [sub_resource type="Resource" id="move_perfect_guard"]
 script = ExtResource("3_move")
 id = &"perfect_guard"
+verb = &"guard"
 event = "perfect_guard"
 words = PackedStringArray("PERFECT GUARD")
 points = 50.0
@@ -353,8 +359,37 @@ word = "CLUTCH"
 mult = 1.5
 when = SubResource("when_clutch")
 
+[sub_resource type="Resource" id="fresh_fresh"]
+script = ExtResource("6_fresh")
+word = "FRESH"
+mult = 1.5
+wear_below = 1.5
+color = Color(0.55, 1, 0.65, 1)
+
+[sub_resource type="Resource" id="fresh_used"]
+script = ExtResource("6_fresh")
+word = "USED"
+wear_below = 3.5
+
+[sub_resource type="Resource" id="fresh_stale"]
+script = ExtResource("6_fresh")
+word = "STALE"
+mult = 0.5
+wear_below = 6.0
+tagged = true
+color = Color(1, 0.75, 0.35, 1)
+
+[sub_resource type="Resource" id="fresh_dead"]
+script = ExtResource("6_fresh")
+word = "DEAD"
+mult = 0.0
+wear_below = 1000.0
+tagged = true
+color = Color(1, 0.35, 0.3, 1)
+
 [resource]
 script = ExtResource("1_book")
 ranks = Array[ExtResource("2_rank")]([SubResource("rank_d"), SubResource("rank_c"), SubResource("rank_b"), SubResource("rank_a"), SubResource("rank_s"), SubResource("rank_ss"), SubResource("rank_sss"), SubResource("rank_x")])
 moves = Array[ExtResource("3_move")]([SubResource("move_kill"), SubResource("move_headshot_kill"), SubResource("move_multi_kill"), SubResource("move_hook_punch"), SubResource("move_returned"), SubResource("move_slam"), SubResource("move_perfect_dodge"), SubResource("move_parry"), SubResource("move_perfect_guard"), SubResource("move_shots_cleared"), SubResource("move_perfect_reload"), SubResource("move_slingshot"), SubResource("move_shatter"), SubResource("move_spike"), SubResource("move_chain_shock"), SubResource("move_flash_freeze"), SubResource("move_flare"), SubResource("move_steam"), SubResource("move_thaw"), SubResource("move_critical"), SubResource("move_part_broken"), SubResource("move_windup_cut"), SubResource("move_phase"), SubResource("move_won")])
 mods = Array[ExtResource("4_mod")]([SubResource("mod_airborne"), SubResource("mod_on_the_wall"), SubResource("mod_on_the_rope"), SubResource("mod_at_speed"), SubResource("mod_sliding"), SubResource("mod_point_blank"), SubResource("mod_from_far"), SubResource("mod_last_second"), SubResource("mod_clutch")])
+freshness = Array[ExtResource("6_fresh")]([SubResource("fresh_fresh"), SubResource("fresh_used"), SubResource("fresh_stale"), SubResource("fresh_dead")])
