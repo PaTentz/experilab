@@ -88,3 +88,10 @@ How the kit works (the code): `docs/boss_kit.md`, `docs/projectiles.md`, `docs/c
 4. A group rule? My pick: only a few attack you at once (the rest move, flank, wait their turn),
    so a crowd stays readable in first person.
 5. Flyers in the first batch? They need a flying mover (not built yet).
+
+**User 2026-12-14, before answering:** "FIRST OF ALL. BEFORE WE START CREATING. DO WE HAVE
+EVERYTHING WITH CORRECT ARCHITECTURE IN SYSTEMS AND REUSABLE IF/WHEN NEEDED? OR IS THERE ANY OTEHR
+ASPECT OF THE PROJECT THAT NEED FIXING FIRST? ..." -> audit done, the list is in
+`docs/fix_first_2026-12-14.md`. The kit part (sleeping, group rule, spawner, registry, music per
+encounter, flyers, numbers in files) has to be fixed before enemies are built. The questions
+above wait until then.
