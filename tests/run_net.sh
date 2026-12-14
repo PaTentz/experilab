@@ -62,9 +62,9 @@ echo "$h" | grep -q "state=HOSTING" && echo "$h" | grep -qE 'seen=\{ "[^"]+": ([
 check "host and joiner each see the other walking (in VERTIGO), over the fake bad connection, under the same sky (the host's variation)" $? "host: $h | joiner: $j"
 
 # duel
-game host 40 --host --net-duel --net-report=22 &
+game host 40 --host --net-duel --net-report=30 &   # (rally heals since 2026-12-14: kills take longer, so report later)
 sleep 4
-game joiner 40 --join=127.0.0.1 --net-duel --net-report=18
+game joiner 40 --join=127.0.0.1 --net-duel --net-report=26
 wait
 h=$(net host); j=$(net joiner)
 echo "$h" | grep -qE "shown=[1-9]" && echo "$h" | grep -qE " taken=[1-9]" && echo "$h" | grep -qE "hit_numbers=[1-9]" \
