@@ -1,0 +1,76 @@
+# Enemies and bosses: the talk notes
+
+The running notes of every talk about enemies and bosses (user 2026-12-14: "keep notes of
+whatever we talk about bosses and enemies so that we do not forget anything"). Updated during
+each talk. The user's words are quoted as said. **Decided** = the user agreed; **open** = still
+being talked about; **proposal** = mine, not agreed.
+
+How the kit works (the code): `docs/boss_kit.md`, `docs/projectiles.md`, `docs/conditions.md`,
+`docs/weapons.md`. This file is the design talk, not the code.
+
+---
+
+## Carried over (decided before 2026-12-14)
+
+- **Old content is out.** "i want to replace ALL the old ones (both the enemies AND the bosses
+  (but put them somewhere for reference if needed)" (2026-12-13). The old bosses and city enemies
+  are in `legacy/` (git tag `old-content`) as reference only. VERTIGO has no enemies or bosses for
+  now ("i have no problem if there are no enemies in vertigo for a while, or bosses").
+- **New ones are built on the Fight Kit** (Fighter, moves, reflexes, body parts, phases, shots,
+  arenas). "we will try to build new enemies after all" (2026-12-10).
+- **Four tiers.** "i am envisioning to have normal enemies, a bit more powerful normal enemies,
+  mini-boss enemies, and then bosses." The kit serves all four.
+- **Difficulty.** "even the easiest boss, for a first timer, should be 10 tries and maybe even
+  more." New bosses smarter and harder, not just more health: "we need to start making the
+  bosses more difficult and more smart. with nice balanced variety of abilities weapons,
+  movements, sizes, vulnerabilities, mechanics, tactics, strategies."
+- **Phases.** "i like phase 2, and maybe even phase 3 or even 4 or 5 who knows!"
+- **Variety of bodies.** "some could be simple ..., some could be more intricate (like some
+  bosses, murmur for example), some bigger some smaller". Any size, walkers, flyers, rooted,
+  swarms.
+- **Hits that hurt** (agreed 2026-12-10): damage per move; heavy 40-60% of your health, medium
+  20-30%, light 8-12%; nothing kills from full in one hit. 1-3 delayed or feint hits per boss,
+  mostly mid-combo, each with a held pose and sound, never an unreadable 50/50.
+- **Instant retry** (~2 s) and a death screen (built: TRY n, progress, "Killed by").
+- **Breakable parts**: most bosses get at least one, not required ("about 6 yeah i agree").
+- **Arenas designed with their boss**: "i want the boss's arena to be good designed (where things
+  are i mean) BASED on each boss! we should have awesome, cleverly made arenas." and "boss design
+  and 'level' design, may go hand-to-hand." Closed spaces too (indoors works since 2026-12-12).
+- **Projectiles**: "i want to have variety of projectiles (and variety of projectile mechanics)
+  and variety of how an enemy/boss shoots them (also the amounts, the shapes that they will
+  create etc. ... enter the gungeon)". Agreed: a pattern is a puzzle with one answer, your tools
+  answer it, bosses mix ranged and melee, patterns grow over phases, a hard cap on shots.
+- **Genre bends the user liked**: a boss you climb (Shadow of the Colossus), a chase (something
+  huge hunts you through a course), a sword duel phase at low health.
+- **Reflexes**: "some bosses (depending on their abilities of course) should have good reflexes,
+  too". They read what you're DOING (aiming, healing, rushing, hooking), never your keys.
+- **Bosses never know weapon names**: they read threat kinds and hit tags, so new weapons work on
+  every enemy ("i will add more weapons and abilities too").
+- **No posture** in any design: "until i tell you otherwise i want us to not use posture." (It
+  stays in the code and the game: "we wont switch it off".)
+- **Boss rewards / start bare** (the user's rough idea, not decided): you start with nothing and
+  every ability or weapon comes from the boss built around it.
+- **Healing now** (2026-12-14): regen off; heals come from rally, parries, rip it out (close
+  moves tear health out of enemies) and the style rank. Enemies are where your health comes from.
+
+## What the game has for enemies today (checked 2026-12-14)
+
+- The kit: one Fighter scene per enemy, built from files (FighterDef, MoveDef, HitDef, PhaseDef,
+  ReflexDef, body parts, ShotDef/VolleyDef). Two test enemies: the test dummy (mode 12) and the
+  gunner dummy (mode 13).
+- Your weapons have jobs that need enemies to answer: rifle **interrupts** wind-ups (Rattled),
+  shotgun **clears shots**, sniper **weak spots and openings**, hammer **launch + spike**, whip
+  **reach, pull, shock**, chainsaw **interrupts up close**, boomerang **hits two in a line**,
+  fire bow / bomb launcher arcs; conditions and reactions (wet + shocked...).
+- Rip it out and the style meter reward close, varied fighting: they need enemies to fight.
+- VERTIGO has ~116 enemy spots placed (ground / roof / air, by district) and nothing sending
+  enemies to them.
+- **Missing for regular enemies:** a flying mover (only walking exists); a group rule (how many
+  attack you at once); something that sends enemies to the spots (and back after they die);
+  enemy mixes per area (#4 of the systems plan).
+
+---
+
+## Talk 2026-12-14: enemies
+
+(Notes added as we go.)
