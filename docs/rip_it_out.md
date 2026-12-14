@@ -1,4 +1,4 @@
-# Rip it out (decided 2026-12-14; step 1 built)
+# Rip it out (decided 2026-12-14; steps 1-2 built)
 
 Health lives inside enemies, and our close, violent moves tear it out. Guns don't rip: to heal you
 have to get in. It fills the gap regen left (off since 2026-12-14: health now comes back only from
@@ -93,3 +93,12 @@ with a weapon matches those, a "punch" row only a bare fist (the style meter's f
 same mix-up: a chainsaw cut wore "punch"; fixed). Tests: tests/smoke/rip.gd (section "rip", 3
 checks, shown to fail). Not built yet: spills (slams), the death burst, floor drift (step 2);
 in-air x2, refills, Codex, recordings (step 3).
+
+**Step 2 BUILT 2026-12-14:** spills. A body slam (it lands as kind "hit" tagged "slam", so the row
+matches the tag) and the hammer overhead (weapon hammer + tag "slam") spill 9 as 3 shards around
+the enemy (`spill_radius` 1.5 m, on the floor below). They lie there; within `magnet` (4 m) they
+drift to you, but only while you could use them (at full health they wait); they fade after
+`floor_time` (6 s). A death spills what the enemy still held at the body (one shard per 4 health,
+`death_burst` switch). Fixed along the way: the style meter waited for kind "slam", which never
+arrives, so SLAM never showed and slams didn't wear; it reads the tag now (a bare slam only).
+Not built yet: in-air x2, refills, Codex, recordings (step 3).

@@ -22,6 +22,15 @@ const BOOK := "res://resources/rip/rip_book.tres"
 @export var color := Color(0.62, 0.03, 0.1)
 ## A shard's size (metres).
 @export_range(0.02, 0.5, 0.01, "or_greater", "suffix:m") var shard_size := 0.1
+## Spilled shards (a slam, a death) lie on the floor; within this distance they drift to you.
+## More = less walking, less = you have to go right up to the body.
+@export_range(0.5, 15.0, 0.1, "or_greater", "suffix:m") var magnet := 4.0
+## Seconds spilled shards lie there before they're gone (at full health they wait for you).
+@export_range(0.5, 30.0, 0.1, "or_greater", "suffix:s") var floor_time := 6.0
+## How far around the enemy a spill scatters (metres).
+@export_range(0.0, 5.0, 0.1, "or_greater", "suffix:m") var spill_radius := 1.5
+## When an enemy dies, what it still holds spills at the body (off: it's just gone).
+@export var death_burst := true
 
 var book: RipBook
 var player: Player
@@ -83,42 +92,76 @@ func _hook_fighters() -> void:
 		if f != null and not f.has_meta(&"_rip_hooked"):
 			f.set_meta(&"_rip_hooked", true)
 			f.hit_taken.connect(_on_hit.bind(f))
+			f.died.connect(_on_died.bind(f))
 
 
 func _on_hit(hit: HitInfo, r: HitResult, f: Fighter) -> void:
 	if not _counts() or hit == null or r == null or hit.by != player or f == null:
 		return
 	var w: StringName = Combat.weapon.id if Combat.weapon != null else &""
-	var row := book.find(hit.kind, w, _last_action.get(w, &"") if w != &"" else &"")
-	if row == null or row.spill:   # (spills: step 2)
-		return
-	tear(f, row)
+	var row := book.find(hit.kind, w, _last_action.get(w, &"") if w != &"" else &"", hit.tags)
+	if row != null:
+		tear(f, row)
 
 
-## Tear `row`'s health out of `f` (no more than it still holds): shards fly to you. Returns how
-## much came out.
+## Tear `row`'s health out of `f` (no more than it still holds): shards fly to you, or spill
+## around it (row.spill). Returns how much came out.
 func tear(f: Fighter, row: RipDef) -> float:
 	var left := supply_of(f)
 	var take := minf(row.health, left)
 	if take <= 0.0:
 		return 0.0
 	_supply[f.get_instance_id()] = left - take
-	var from := Combat.center(f)
-	var n := maxi(row.shards, 1)
-	var blocked := player.conditions != null and player.conditions.heal_blocked()
-	for i in n:
-		_send(from, take / n, Color(0.5, 0.5, 0.5) if blocked else color)
+	_out(f, take, maxi(row.shards, 1), row.spill)
 	ripped.emit(row.id, take)
 	return take
 
 
-func _send(from: Vector3, amount: float, col: Color) -> void:
+## An enemy died: what it still held spills at the body (one shard per book.burst_shard_health).
+func _on_died(f: Fighter) -> void:
+	if not _counts() or not death_burst or f == null:
+		return
+	var left := supply_of(f)
+	_supply[f.get_instance_id()] = 0.0
+	if left <= 0.0:
+		return
+	_out(f, left, clampi(ceili(left / book.burst_shard_health), 1, 12), true)
+	ripped.emit(&"death_burst", left)
+
+
+func _out(f: Fighter, amount: float, n: int, spill: bool) -> void:
+	var from := Combat.center(f)
+	var feet := f.global_position
+	var blocked := player.conditions != null and player.conditions.heal_blocked()
+	for i in n:
+		var spot: Variant = null
+		if spill:
+			var a := TAU * (float(i) + randf() * 0.6) / float(n)
+			spot = _floor_below(feet + Vector3(cos(a), 0.0, sin(a)) * spill_radius * randf_range(0.45, 1.0))
+		_send(from, amount / n, Color(0.5, 0.5, 0.5) if blocked else color, spot)
+
+
+## The floor under this spot (a short ray down), or the spot itself if there's none.
+func _floor_below(p: Vector3) -> Vector3:
+	var space := player.get_world_3d().direct_space_state if player.is_inside_tree() else null
+	if space == null:
+		return p
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p + Vector3.DOWN * 4.0)
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	return hit["position"] if not hit.is_empty() else p
+
+
+func _send(from: Vector3, amount: float, col: Color, floor_at: Variant = null) -> void:
 	var s := RipShard.new()
 	s.target = player
 	s.amount = amount
 	s.flight_time = flight_time
 	s.size = shard_size
 	s.color = col
+	s.floor_at = floor_at
+	s.magnet = magnet
+	s.floor_time = floor_time
 	var out := Vector3(randf_range(-1.0, 1.0), randf_range(0.2, 1.0), randf_range(-1.0, 1.0)).normalized()
 	s.bulge = out * burst
 	var world: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root

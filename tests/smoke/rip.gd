@@ -132,6 +132,7 @@ func _rip_checks(player) -> void:
 	hs.rally = keep[3]
 	rp.refill()
 	load(STYLE_METER).use_found_file(load(STYLE_METER).FOUND_PATH)
+	await _rip_spill_checks(player)
 	_check("rip rules: at full health a shard is wasted (the supply still spent); it heals as 'rip'; at style rank B (x1.4) a hook punch heals 11.2; poisoned, its shards are grey and heal nothing; switched off nothing rips; (style freshness) a hammer swing wears 'hammer/swing', a bare punch 'punch'",
 		wasted and as_rip and is_equal_approx(ranked, 11.2) and grey and is_equal_approx(poisoned, 0.0) and off_shards == 0 and swung == "hammer/swing" and bare == "punch",
 		[wasted, as_rip, whys, ranked, grey, poisoned, off_shards, swung, bare])
@@ -156,3 +157,115 @@ func _rip_last_color() -> Color:
 
 func _rip_world() -> Node:
 	return current_scene if current_scene != null else root
+
+
+# Step 2: a slam (or the hammer's overhead) spills its shards on the floor around the enemy;
+# far away they lie there, within the magnet range they drift to you and heal; at full health
+# they wait; they fade when their time is up; a dying enemy spills what it still held.
+func _rip_spill_checks(player) -> void:
+	var rp = player.rip
+	var hs = player.healing
+	var keep := [player.global_position, player.health, player.invulnerable, hs.rally, rp.floor_time, player.gravity]
+	hs.rally = false
+	player.invulnerable = true   # (the dummy stands still anyway)
+	player.gravity = 0.0         # (it's moved around: it stays where it's put)
+	player.style.reset()
+	var C = load("res://scripts/combat/combat.gd")
+	var b = rp.book
+	var id_of := func(kind: StringName, w: StringName, a: StringName, tags: PackedStringArray) -> String:
+		var r = b.find(kind, w, a, tags)
+		return String(r.id) if r != null else ""
+	var finds := [id_of.call(&"slam", &"", &"", PackedStringArray(["slam"])), id_of.call(&"punch", &"hammer", &"uppercut", PackedStringArray(["heavy", "slam"])),
+		id_of.call(&"punch", &"hammer", &"swing", PackedStringArray(["heavy"]))]
+	var home: Vector3 = player.global_position
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	root.add_child(f)
+	f.global_position = home + Vector3(0, 0, -12)
+	await _frames(3)
+	f.brain_on = false
+	f.target = player
+	rp.refill()
+	rp._hook_fighters()
+	player.style._hook_fighters()
+	player.style.boosts_heals = false   # (the rank these slams build would multiply the heals measured here: that's checked in 'rip rules')
+	# A slam 12 m away: 3 shards spill and lie there.
+	_style_found_all(player.style)
+	player.health = 50.0
+	C.arm(null)
+	C.strike_bare(f, &"slam", 10.0, f.global_position + Vector3.UP * 0.5)
+	var style_slam: bool = player.style.feed.any(func(e) -> bool: return String(e["text"]).ends_with("SLAM"))   # (style meter, fixed along the way)
+	await create_timer(0.6).timeout
+	var lying := _rip_lying()
+	var near_body := true
+	for s in _rip_list():
+		near_body = near_body and s.global_position.distance_to(f.global_position) < rp.spill_radius + 0.6
+	var far_heal: float = player.health - 50.0
+	# Walk up to them: they drift in and heal 9.
+	player.global_position = f.global_position + Vector3(0, 0, 2.5)
+	await create_timer(rp.flight_time + 0.4).timeout
+	var close_heal: float = player.health - 50.0
+	var all_taken: bool = _rip_list().is_empty()
+	# At full health they wait; hurt, they come.
+	player.global_position = home
+	player.health = player.max_health
+	C.strike_bare(f, &"slam", 10.0, f.global_position + Vector3.UP * 0.5)
+	await create_timer(0.6).timeout
+	player.global_position = f.global_position + Vector3(0, 0, 2.5)
+	await create_timer(0.5).timeout
+	var waited: bool = _rip_lying() == 3
+	player.health = 80.0
+	await create_timer(rp.flight_time + 0.4).timeout
+	var then_came: float = player.health - 80.0
+	# They fade.
+	player.global_position = home
+	rp.floor_time = 0.4
+	player.health = 50.0
+	C.strike_bare(f, &"slam", 10.0, f.global_position + Vector3.UP * 0.5)
+	await create_timer(1.3).timeout
+	var faded: bool = _rip_list().is_empty() and is_equal_approx(player.health, 50.0)
+	rp.floor_time = keep[4]
+	# Death: what it still holds (40 - 3 slams of 9 = 13) spills at the body: 4 shards (one per 4).
+	var held: float = rp.supply_of(f)
+	f.health.health = 1.0
+	player.arsenal.used.emit(load("res://resources/weapons/shotgun_def.tres"), &"fire")
+	C.arm(load("res://resources/weapons/shotgun_def.tres"))
+	var rk = C.strike(f, &"hit", 20.0, f.global_position + Vector3.UP * 0.9)
+	C.disarm()
+	var burst := _rip_list().size()
+	var dry: float = rp.supply_of(f)
+	await create_timer(0.6).timeout
+	var burst_lying := _rip_lying()
+	player.global_position = f.global_position + Vector3(0, 0, 2.0)
+	await create_timer(rp.flight_time + 0.4).timeout
+	var burst_heal: float = player.health - 50.0
+	for s in _rip_list():
+		s.queue_free()
+	if is_instance_valid(f):
+		f.queue_free()
+	await _hitstop_over()
+	player.global_position = keep[0]
+	player.health = keep[1]
+	player.invulnerable = keep[2]
+	hs.rally = keep[3]
+	player.style.boosts_heals = true
+	player.style.reset()
+	player.gravity = keep[5]
+	player.velocity = Vector3.ZERO
+	rp.refill()
+	_check("rip spills: a body slam and the hammer overhead spill (a hammer swing doesn't); a real body slam shows SLAM in the style feed; a slam 12 m away leaves 3 shards lying by the body, no heal; walk within range and they drift in: +9; at full health they wait, hurt they come (+9); they fade in time; a death spills the rest (13: 4 shards) and the supply is dry",
+		finds == ["slam", "hammer_overhead", ""] and style_slam and lying == 3 and near_body and is_equal_approx(far_heal, 0.0) and is_equal_approx(close_heal, 9.0) and all_taken
+		and waited and is_equal_approx(then_came, 9.0) and faded and is_equal_approx(held, 13.0) and rk != null and rk.killed and burst == 4 and is_equal_approx(dry, 0.0)
+		and burst_lying == 4 and is_equal_approx(burst_heal, 13.0),
+		[finds, style_slam, lying, near_body, far_heal, close_heal, all_taken, waited, then_came, faded, held, rk != null and rk.killed, burst, dry, burst_lying, burst_heal])
+
+
+func _rip_list() -> Array:
+	var out: Array = []
+	for c in _rip_world().get_children():
+		if c.get_script() == load("res://scripts/rip/rip_shard.gd") and not c.is_queued_for_deletion():
+			out.append(c)
+	return out
+
+
+func _rip_lying() -> int:
+	return _rip_list().filter(func(s) -> bool: return s.lying()).size()

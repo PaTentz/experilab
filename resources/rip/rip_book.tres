@@ -32,6 +32,23 @@ id = &"punch"
 hit_kind = &"punch"
 health = 2.0
 
+[sub_resource type="Resource" id="rip_slam"]
+script = ExtResource("2_rip")
+id = &"slam"
+tag = "slam"
+health = 9.0
+shards = 3
+spill = true
+
+[sub_resource type="Resource" id="rip_hammer_overhead"]
+script = ExtResource("2_rip")
+id = &"hammer_overhead"
+weapon = &"hammer"
+tag = "slam"
+health = 9.0
+shards = 3
+spill = true
+
 [sub_resource type="Resource" id="rip_uppercut"]
 script = ExtResource("2_rip")
 id = &"uppercut"
@@ -41,4 +58,4 @@ health = 3.0
 
 [resource]
 script = ExtResource("1_book")
-rows = Array[ExtResource("2_rip")]([SubResource("rip_whip_pull"), SubResource("rip_hook_punch"), SubResource("rip_chainsaw_rip"), SubResource("rip_punch"), SubResource("rip_uppercut")])
+rows = Array[ExtResource("2_rip")]([SubResource("rip_whip_pull"), SubResource("rip_hook_punch"), SubResource("rip_chainsaw_rip"), SubResource("rip_punch"), SubResource("rip_slam"), SubResource("rip_hammer_overhead"), SubResource("rip_uppercut")])

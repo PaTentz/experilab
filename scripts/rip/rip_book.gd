@@ -10,13 +10,15 @@ extends Resource
 @export_range(0.0, 2.0, 0.01, "or_greater") var supply_share := 0.25
 ## The most one enemy holds, whatever its health (so a big one isn't a fountain).
 @export_range(0.0, 500.0, 1.0, "or_greater") var supply_cap := 40.0
+## When an enemy dies, what it still holds spills at the body: one shard per this much health.
+@export_range(1.0, 50.0, 0.5, "or_greater") var burst_shard_health := 4.0
 
 
 ## The row for this hit, or null (it rips nothing: a gun, a burn...).
-func find(kind: StringName, weapon_id: StringName, action_id: StringName) -> RipDef:
+func find(kind: StringName, weapon_id: StringName, action_id: StringName, tags := PackedStringArray()) -> RipDef:
 	var by_kind: RipDef = null
 	for r: RipDef in rows:
-		if r == null or not r.matches(kind, weapon_id, action_id):
+		if r == null or not r.matches(kind, weapon_id, action_id, tags):
 			continue
 		if r.weapon != &"":
 			return r
