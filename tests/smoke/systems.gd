@@ -706,6 +706,7 @@ func _lab_fits_checks() -> void:
 	lab._show_presets_fold()
 	var vp := root.get_visible_rect().size
 	var panel: Control = lab._panel_root.get_child(0)
+	var set_width := -panel.offset_left   # (the width set in scenes/ui/lab_panel.tscn)
 	var off: Array[String] = []
 	var widest := 0.0
 	for b: Node in lab._tab_buttons.get_children():
@@ -715,7 +716,7 @@ func _lab_fits_checks() -> void:
 			(lab._fold_boxes[key] as Control).visible = true   # (shown only: your folds stay as they were)
 		await _frames(2)
 		widest = maxf(widest, panel.size.x)
-		if panel.size.x > lab.PANEL_WIDTH + 0.5 and off.size() < 4:
+		if panel.size.x > set_width + 0.5 and off.size() < 4:
 			off.append("%s widens the panel to %d" % [(b as Button).text, panel.size.x])
 		for c: Node in panel.find_children("*", "Control", true, false):
 			var ctl := c as Control
@@ -725,11 +726,37 @@ func _lab_fits_checks() -> void:
 	lab.set_folded(lab.PRESETS_FOLD[0], lab.PRESETS_FOLD[1], was_folded)
 	lab._show_presets_fold()
 	lab._set_open(false)
-	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= lab.PANEL_WIDTH + 0.5 and lab._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
+	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= set_width + 0.5 and lab._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
+
+
+## The pause menu and the Lab panel are scenes (scenes/ui/pause_menu.tscn, lab_panel.tscn) wearing
+## the theme files (resources/ui/): the menus in the game are those scenes, every button in them
+## does something (a button added in the editor but never wired fails here), and the slots match
+## the game's (loadout slots, wheel slots, the PLAY list).
+func _menu_scene_checks() -> void:
+	var pm = root.get_node("Pause")
+	var lab = root.get_node("Lab")
+	var US = load("res://scripts/ui/ui_style.gd")
+	var lab_ui: Control = lab._ui
+	var bad: Array = []
+	for pair: Array in [[pm._root, "pause"], [lab_ui, "lab"]]:
+		for b: Node in (pair[0] as Node).find_children("*", "BaseButton", true, true):   # (the scene's own; pickers are read, not pressed)
+			if not (b is OptionButton) and (b as BaseButton).pressed.get_connections().is_empty():
+				bad.append("%s %s" % [pair[1], (pair[0] as Node).get_path_to(b)])
+	var from_files: bool = pm._root.scene_file_path == "res://scenes/ui/pause_menu.tscn" \
+		and lab_ui != null and lab_ui.scene_file_path == "res://scenes/ui/lab_panel.tscn" \
+		and US.theme().resource_path == "res://resources/ui/theme.tres" and pm._root.theme == US.theme() \
+		and US.compact_theme().resource_path == "res://resources/ui/compact_theme.tres" and lab._panel_root.theme == US.compact_theme() \
+		and (pm._dim.material as ShaderMaterial).shader.resource_path == "res://resources/ui/backdrop_blur.gdshader"
+	var slots_ok: bool = pm._carry_buttons.size() == load("res://scripts/weapons/loadout.gd").MAX_SLOTS and pm._slot_buttons.size() == root.get_node("Pad").SLOTS \
+		and pm._tab_buttons.size() == pm.PAGES.size() and lab._mode_list.item_count == lab._enum_pairs(lab._own_prop("play_mode")).size()
+	_check("menus are scenes: the pause menu and the Lab panel come from their scenes and theme files, every button does something, the slots match the game's",
+		from_files and slots_ok and bad.is_empty(), [from_files, slots_ok, bad.slice(0, 5)])
 
 
 func _look_checks() -> void:
 	await _lab_fits_checks()
+	_menu_scene_checks()
 	var look = root.get_node("Look")
 	await _frames(2)
 	_check("look: off by default", not look.outline_active() and look.toon_count() == 0)

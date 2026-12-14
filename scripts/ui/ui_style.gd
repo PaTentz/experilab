@@ -8,72 +8,22 @@ const INK := Color(0.2, 0.05, 0.3)
 const CYAN := Color(0.3, 0.95, 1.0)
 const DIM_TEXT := Color(1, 1, 1, 0.55)
 
-static var _theme: Theme
+## The looks themselves are files: edit them in the Inspector.
+const THEME := preload("res://resources/ui/theme.tres")   ## menus: buttons, labels, check buttons, sliders
+const COMPACT_THEME := preload("res://resources/ui/compact_theme.tres")   ## the same look, smaller (the Lab)
+const BLUR := preload("res://resources/ui/backdrop_blur.gdshader")   ## the frosted backdrop's shader
 
 
+## The menus' look (resources/ui/theme.tres).
 static func theme() -> Theme:
-	if _theme != null:
-		return _theme
-	var t := Theme.new()
-	t.set_stylebox("normal", "Button", _box(Color(0.1, 0.06, 0.18, 0.82), Color(1, 1, 1, 0.08), 1))
-	t.set_stylebox("hover", "Button", _box(Color(0.22, 0.14, 0.34, 0.92), Color(1, 1, 1, 0.25), 1))   # hover: lighter; focus: gold (the one Enter / Cross presses)
-	t.set_stylebox("pressed", "Button", _box(Color(0.32, 0.2, 0.08, 0.95), GOLD, 2))
-	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), GOLD, 2))
-	t.set_stylebox("hover_pressed", "Button", _box(Color(0.32, 0.2, 0.08, 0.95), GOLD, 2))
-	t.set_stylebox("disabled", "Button", _box(Color(0.1, 0.06, 0.18, 0.5), Color(1, 1, 1, 0.04), 1))
-	t.set_color("font_color", "Button", Color(1, 1, 1, 0.88))
-	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_focus_color", "Button", GOLD)
-	t.set_color("font_pressed_color", "Button", Color.WHITE)
-	t.set_color("font_hover_pressed_color", "Button", Color.WHITE)
-	t.set_font_size("font_size", "Button", 17)
-	t.set_font_size("font_size", "Label", 16)
-	# Check buttons and sliders keep their own looks, just a gold focus ring.
-	t.set_stylebox("focus", "CheckButton", _box(Color(0, 0, 0, 0), GOLD, 2))
-	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), Color(GOLD, 0.8), 1))
-	t.set_stylebox("slider", "HSlider", _box(Color(1, 1, 1, 0.14), Color(0, 0, 0, 0), 0, 3))
-	t.set_stylebox("grabber_area", "HSlider", _box(Color(GOLD, 0.75), Color(0, 0, 0, 0), 0, 3))
-	t.set_stylebox("grabber_area_highlight", "HSlider", _box(GOLD, Color(0, 0, 0, 0), 0, 3))
-	_theme = t
-	return t
-
-
-static func _box(bg: Color, border: Color, bw: int, radius := 8) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(bw)
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
-	s.content_margin_top = 5
-	s.content_margin_bottom = 5
-	s.anti_aliasing = true
-	return s
-
-
-const BLUR_SHADER := """
-shader_type canvas_item;
-uniform sampler2D screen: hint_screen_texture, filter_linear_mipmap;
-uniform vec4 tint: source_color = vec4(0.08, 0.04, 0.14, 0.62);
-uniform float lod = 2.6;
-void fragment() {
-	vec3 c = textureLod(screen, SCREEN_UV, lod).rgb;
-	c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.35);   // a bit washed out: the menu is the star
-	COLOR = vec4(mix(c, tint.rgb, tint.a), 1.0);
-}
-"""
-static var _blur: Shader
+	return THEME
 
 
 ## Full-screen frosted glass: the game behind, blurred and tinted.
 static func backdrop() -> ColorRect:
-	if _blur == null:
-		_blur = Shader.new()
-		_blur.code = BLUR_SHADER
 	var r := ColorRect.new()
 	var m := ShaderMaterial.new()
-	m.shader = _blur
+	m.shader = BLUR
 	r.material = m
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -102,44 +52,9 @@ static func line(text: String, size := 14, color := DIM_TEXT) -> Label:
 	return l
 
 
-static var _compact: Theme
-
 ## The same look, smaller: for dense panels (the Lab), where every pixel holds a knob.
 static func compact_theme() -> Theme:
-	if _compact != null:
-		return _compact
-	var t := Theme.new()
-	var pad := func(s: StyleBoxFlat) -> StyleBoxFlat:
-		s.content_margin_left = 8
-		s.content_margin_right = 8
-		s.content_margin_top = 3
-		s.content_margin_bottom = 3
-		return s
-	for type: String in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", type, pad.call(_box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.08), 1, 5)))
-		t.set_stylebox("hover", type, pad.call(_box(Color(1, 1, 1, 0.13), Color(1, 1, 1, 0.22), 1, 5)))
-		t.set_stylebox("pressed", type, pad.call(_box(Color(GOLD, 0.22), GOLD, 1, 5)))
-		t.set_stylebox("hover_pressed", type, pad.call(_box(Color(GOLD, 0.3), GOLD, 1, 5)))
-		t.set_stylebox("focus", type, pad.call(_box(Color(0, 0, 0, 0), Color(GOLD, 0.7), 1, 5)))
-		t.set_stylebox("disabled", type, pad.call(_box(Color(1, 1, 1, 0.03), Color(0, 0, 0, 0), 0, 5)))
-		t.set_color("font_color", type, Color(1, 1, 1, 0.85))
-		t.set_color("font_hover_color", type, Color.WHITE)
-		t.set_color("font_pressed_color", type, GOLD)
-		t.set_color("font_hover_pressed_color", type, GOLD)
-		t.set_color("font_focus_color", type, Color.WHITE)
-		t.set_font_size("font_size", type, 13)
-	var field := pad.call(_box(Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.1), 1, 5)) as StyleBoxFlat
-	t.set_stylebox("normal", "LineEdit", field)
-	t.set_stylebox("focus", "LineEdit", pad.call(_box(Color(0, 0, 0, 0.3), Color(GOLD, 0.7), 1, 5)))
-	t.set_font_size("font_size", "LineEdit", 13)
-	t.set_font_size("font_size", "Label", 13)
-	t.set_font_size("font_size", "CheckButton", 13)
-	t.set_stylebox("slider", "HSlider", _box(Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 0, 2))
-	t.set_stylebox("grabber_area", "HSlider", _box(Color(CYAN, 0.55), Color(0, 0, 0, 0), 0, 2))
-	t.set_stylebox("grabber_area_highlight", "HSlider", _box(Color(CYAN, 0.8), Color(0, 0, 0, 0), 0, 2))
-	t.set_stylebox("focus", "HSlider", _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0))
-	_compact = t
-	return t
+	return COMPACT_THEME
 
 
 # ---------------------------------------------------------------- the HUD's one look

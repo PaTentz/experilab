@@ -111,56 +111,44 @@ func set_open(open: bool) -> void:
 		closed.emit()
 
 
+## The menu's layout is a scene (scenes/ui/pause_menu.tscn): pages, buttons, sizes and texts are
+## edited there. The code here only wires it up, and builds what comes from data (the settings
+## rows, from SettingDefs; the online players page).
+const SCENE := preload("res://scenes/ui/pause_menu.tscn")
+
+
+## A named part of the menu scene (its unique name, %Name in the scene).
+func part(n: String) -> Node:
+	return _root.get_node("%" + n)
+
+
 func _build() -> void:
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.theme = UiStyle.theme()
+	_root = SCENE.instantiate()
 	add_child(_root)
-	_dim = UiStyle.backdrop()   # the game behind, frosted
-	_root.add_child(_dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 9)
-	var outer := VBoxContainer.new()   # the tab strip over whichever page shows
-	outer.add_theme_constant_override("separation", 14)
-	center.add_child(outer)
-	_tabs = _build_tabs()
-	outer.add_child(_tabs)
-	outer.add_child(box)
-	_main = box
-	box.add_child(UiStyle.title("PAUSED", 56))
-	box.add_child(_spacer(6))
-	_resume = _button(box, "Resume", func() -> void: set_open(false))
-	_button(box, "Restart run", _restart)
-	_players_button = _button(box, "Online players", func() -> void: show_page(3))
-	_players_button.tooltip_text = "who's here: invite them to your party"
-	_button(box, "Codex", _open_codex).tooltip_text = "every enemy and boss: what it does and how to beat it"
-	_button(box, "Lab", _open_lab).tooltip_text = "every tuning knob in the game"
-	_button(box, "Settings", func() -> void: show_settings(true))
-	_rec_button = _button(box, "Recordings folder", func() -> void: OS.shell_open(Telemetry.folder()))   # (shown while recording is on: show_page)
-	_rec_button.tooltip_text = "every run is recorded here: zip the newest files and send them over"
-	_button(box, "Main menu", _to_menu)
-	_button(box, "Quit game", func() -> void: get_tree().quit())
-	box.add_child(_spacer(2))
-	_hint = UiStyle.line("", 13)
-	box.add_child(_hint)
-	_build_loadout(outer)
-	_build_settings(outer)
+	_dim = part("Dim")
+	_main = part("Main")
+	_resume = part("Resume")
+	_resume.pressed.connect(func() -> void: set_open(false))
+	(part("Restart") as Button).pressed.connect(_restart)
+	_players_button = part("OnlinePlayers")
+	_players_button.pressed.connect(func() -> void: show_page(3))
+	(part("Codex") as Button).pressed.connect(_open_codex)
+	(part("Lab") as Button).pressed.connect(_open_lab)
+	(part("Settings") as Button).pressed.connect(func() -> void: show_settings(true))
+	_rec_button = part("Recordings")   # (shown while recording is on: show_page)
+	_rec_button.pressed.connect(func() -> void: OS.shell_open(Telemetry.folder()))
+	(part("MainMenu") as Button).pressed.connect(_to_menu)
+	(part("Quit") as Button).pressed.connect(func() -> void: get_tree().quit())
+	_hint = part("Hint")
+	_build_tabs()
+	_build_loadout()
+	_build_settings()
 	_players = OnlinePlayers.new()
 	_players.visible = false
 	_players.back.pressed.connect(func() -> void: show_page(0))
-	outer.add_child(_players)
-	var stamp := UiStyle.line(Telemetry.build_id(), 12, Color(1, 1, 1, 0.3))   # which build, for bug reports
-	_stamp = stamp
-	stamp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	stamp.offset_top = -30.0
-	stamp.offset_bottom = -10.0
-	stamp.offset_left = -300.0
-	stamp.offset_right = 300.0
-	_root.add_child(stamp)
+	part("Pages").add_child(_players)
+	_stamp = part("Stamp")
+	_stamp.text = Telemetry.build_id()   # which build, for bug reports
 
 
 func _spacer(h: float) -> Control:
@@ -176,15 +164,6 @@ func _keys(kb: String, pad: String) -> String:
 
 func _tint(a: float) -> void:
 	(_dim.material as ShaderMaterial).set_shader_parameter("tint", Color(0.08, 0.04, 0.14, a))
-
-
-func _button(parent: Control, text: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(300, 40)
-	b.pressed.connect(action)
-	parent.add_child(b)
-	return b
 
 
 func _restart() -> void:
@@ -254,24 +233,14 @@ func _page_count() -> int:
 	return PAGES.size() if Net.online() else PAGES.size() - 1
 
 
-func _build_tabs() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
-	_tab_prev = UiStyle.line("", 13, Color(1, 1, 1, 0.45))
-	row.add_child(_tab_prev)
-	for i in PAGES.size():
-		var b := Button.new()
-		b.text = PAGES[i]
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE   # tabs flip with L1 / R1 (or Q / E), or a click
-		b.add_theme_font_size_override("font_size", 15)
+func _build_tabs() -> void:
+	_tabs = part("Tabs")
+	_tab_prev = part("TabPrev")
+	_tab_next = part("TabNext")
+	for i in PAGES.size():   # (tabs flip with L1 / R1 or Q / E too)
+		var b: Button = part("Tab" + String(PAGES[i]).capitalize())
 		b.pressed.connect(func() -> void: show_page(i))
-		row.add_child(b)
 		_tab_buttons.append(b)
-	_tab_next = UiStyle.line("", 13, Color(1, 1, 1, 0.45))
-	row.add_child(_tab_next)
-	return row
 
 
 ## L1 / R1 on a controller, Q / E on the keyboard: the next tab over.
@@ -302,78 +271,33 @@ func _tab_input(event: InputEvent) -> bool:
 ## with items set in your loadout, your throwable and consumable. Carrying everything: the
 ## controller's weapon wheel arrangement (8 slots, up then clockwise). Where you can change it
 ## is the Lab's rule (outside fights, at a rack...); the page says when you can't.
-func _build_loadout(parent: Control) -> void:
-	_loadout_box = VBoxContainer.new()
-	_loadout_box.add_theme_constant_override("separation", 8)
-	_loadout_box.custom_minimum_size = Vector2(560, 0)
-	_loadout_box.visible = false
-	parent.add_child(_loadout_box)
-	_loadout_box.add_child(UiStyle.title("LOADOUT", 34))
-	_why = UiStyle.line("", 14, UiStyle.DANGER)
-	_why.custom_minimum_size = Vector2(560, 0)
-	_loadout_box.add_child(_why)
-	# Your slots.
-	_carry_part = VBoxContainer.new()
-	_carry_part.add_theme_constant_override("separation", 8)
-	_loadout_box.add_child(_carry_part)
-	_carry_part.add_child(UiStyle.line("WEAPONS  ·  press a slot to change what's in it", 13, Color(UiStyle.GOLD, 0.85)))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	_carry_part.add_child(grid)
-	for i in Loadout.MAX_SLOTS:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(134, 40)
+func _build_loadout() -> void:
+	_loadout_box = part("Loadout")
+	_why = part("Why")
+	_carry_part = part("Carry")
+	for b: Button in part("Slots").get_children():   # (one per Loadout.MAX_SLOTS)
+		var i := _carry_buttons.size()
 		b.pressed.connect(func() -> void: _cycle_carry(i))
-		grid.add_child(b)
 		_carry_buttons.append(b)
-	_items_part = VBoxContainer.new()
-	_items_part.add_theme_constant_override("separation", 8)
-	_carry_part.add_child(_items_part)
-	_items_part.add_child(UiStyle.line("ITEMS  ·  press to change", 13, Color(UiStyle.GOLD, 0.85)))
-	var items_row := HBoxContainer.new()
-	items_row.add_theme_constant_override("separation", 8)
-	_items_part.add_child(items_row)
-	_throw_button = _button(items_row, "", func() -> void: _cycle_item(Item.THROW))
-	_throw_button.custom_minimum_size = Vector2(276, 40)
-	_use_button = _button(items_row, "", func() -> void: _cycle_item(Item.USE))
-	_use_button.custom_minimum_size = Vector2(276, 40)
-	# The controller's wheel (carrying everything).
-	_wheel_part = VBoxContainer.new()
-	_wheel_part.add_theme_constant_override("separation", 8)
-	_loadout_box.add_child(_wheel_part)
-	_wheel_part.add_child(UiStyle.line("WEAPON WHEEL  ·  press a slot to change what's in it", 13, Color(UiStyle.GOLD, 0.85)))
-	var ring := Control.new()
-	ring.custom_minimum_size = Vector2(560, 300)
-	_wheel_part.add_child(ring)
-	for i in Pad.SLOTS:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(130, 36)
-		b.size = b.custom_minimum_size
-		var dir := Vector2(sin(TAU * i / Pad.SLOTS), -cos(TAU * i / Pad.SLOTS))
-		b.position = Vector2(280, 150) + dir * Vector2(190, 118) - b.size * 0.5
-		b.pressed.connect(func() -> void: _cycle_slot(i))
-		ring.add_child(b)
-		_slot_buttons.append(b)
-	var mid := UiStyle.line("hold %s" % Pad.button_for("pad_swap"), 14, Color(1, 1, 1, 0.4))
-	mid.position = Vector2(220, 140)
-	mid.custom_minimum_size = Vector2(120, 0)
-	ring.add_child(mid)
-	_belts = UiStyle.line("", 14, Color(1, 1, 1, 0.75))
-	_belts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_belts.custom_minimum_size = Vector2(560, 0)
-	_loadout_box.add_child(_belts)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_loadout_box.add_child(row)
-	var back := _button(row, "Back", func() -> void: show_page(0))
-	back.custom_minimum_size = Vector2(200, 36)
-	_wheel_reset = _button(row, "Default wheel", func() -> void:
+	_items_part = part("Items")
+	_throw_button = part("Throw")
+	_throw_button.pressed.connect(func() -> void: _cycle_item(Item.THROW))
+	_use_button = part("Use")
+	_use_button.pressed.connect(func() -> void: _cycle_item(Item.USE))
+	# The controller's wheel (carrying everything): one button per Pad.SLOTS, up then clockwise.
+	_wheel_part = part("Wheel")
+	for b in part("Ring").get_children():
+		if b is Button:
+			var i := _slot_buttons.size()
+			(b as Button).pressed.connect(func() -> void: _cycle_slot(i))
+			_slot_buttons.append(b)
+	(part("WheelMid") as Label).text = "hold %s" % Pad.button_for("pad_swap")
+	_belts = part("Belts")
+	(part("LoadoutBack") as Button).pressed.connect(func() -> void: show_page(0))
+	_wheel_reset = part("DefaultWheel")
+	_wheel_reset.pressed.connect(func() -> void:
 		Settings.set_wheel([])
 		_refresh_loadout())
-	_wheel_reset.custom_minimum_size = Vector2(200, 36)
 
 
 ## The LOADOUT page straight away (a loadout rack, the death screen's L).
@@ -454,7 +378,9 @@ func _refresh_loadout() -> void:
 		_why.visible = true
 	else:
 		_why.add_theme_color_override("font_color", UiStyle.DANGER)
-	var ids := lo.slot_ids() if lo != null else [] as Array[StringName]
+	var ids: Array[StringName] = []   # (no player yet: no slots to show)
+	if lo != null:
+		ids = lo.slot_ids()
 	for i in _carry_buttons.size():
 		var b := _carry_buttons[i]
 		b.visible = carrying and i < ids.size()
@@ -492,24 +418,10 @@ func _refresh_loadout() -> void:
 		"D-pad up / down" if Pad.using_pad else "Z", Pad.button_for("pad_use") if Pad.using_pad else "X", items]
 
 
-func _build_settings(parent: Control) -> void:
-	_settings_box = VBoxContainer.new()
-	_settings_box.add_theme_constant_override("separation", 4)
-	_settings_box.custom_minimum_size = Vector2(560, 0)
-	_settings_box.visible = false
-	parent.add_child(_settings_box)
-	_settings_box.add_child(UiStyle.title("SETTINGS", 34))
-	# The rows scroll (the controller picture made the page taller than a small screen); a focused
-	# row scrolls itself into view, so a controller never loses its place.
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(580, 450)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	_settings_box.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 4)
-	_list.custom_minimum_size = Vector2(560, 0)
-	scroll.add_child(_list)
+func _build_settings() -> void:
+	_settings_box = part("SettingsPage")
+	# The rows scroll (a focused row scrolls itself into view, so a controller never loses its place).
+	_list = part("List")
 	# Every setting's row, from its SettingDef (in SettingDefs.LIST order, a heading per section).
 	var heading := ""
 	for d in SettingDefs.LIST:
@@ -526,23 +438,11 @@ func _build_settings(parent: Control) -> void:
 		if d.id == "controller_layout":   # (the picture of the layout in use, under its row)
 			_pad_map = ControllerMap.new()
 			_list.add_child(_pad_map)
-	_settings_box.add_child(_spacer(6))
-	_set_hint = UiStyle.line("", 14, Color(0.3, 0.95, 1.0, 0.85))   # what the focused row does
-	_set_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_set_hint.custom_minimum_size = Vector2(560, 40)
-	_settings_box.add_child(_set_hint)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_settings_box.add_child(row)
-	var back := _button(row, "Back", func() -> void: show_settings(false))
-	back.custom_minimum_size = Vector2(200, 36)
-	var reset := _button(row, "Defaults", func() -> void:
+	_set_hint = part("SetHint")   # what the focused row does
+	(part("SettingsBack") as Button).pressed.connect(func() -> void: show_settings(false))
+	(part("Defaults") as Button).pressed.connect(func() -> void:
 		Settings.reset()
 		_refresh_settings())
-	reset.custom_minimum_size = Vector2(200, 36)
-	reset.tooltip_text = "undo everything you touched here"
-	_settings_box.add_child(UiStyle.line("saved on this computer", 12, Color(1, 1, 1, 0.4)))
 
 
 ## What a setting does (its SettingDef's hint), shown under the list while it's focused or hovered.

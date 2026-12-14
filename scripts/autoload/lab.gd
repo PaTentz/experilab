@@ -17,7 +17,6 @@ var ACTIVE_PATH := "res://lab/active.json"
 var PRESET_DIR := "res://lab/presets"
 var FOLDS_PATH := "res://lab/folds.json"   ## which Lab groups you folded (per machine)
 var AB_PATH := "res://lab/ab.json"         ## the two A/B slots (per machine)
-const PANEL_WIDTH := 480.0
 const EngineSettings := preload("res://scripts/lab/engine_settings.gd")
 const DebugViz := preload("res://scripts/lab/debug_viz.gd")
 const ConsoleCommands := preload("res://scripts/lab/console_commands.gd")
@@ -1155,191 +1154,65 @@ func preset_names() -> PackedStringArray:
 
 # ---------------------------------------------------------------- UI
 
+## The panel's layout is a scene (scenes/ui/lab_panel.tscn): rows, buttons, sizes, colours and
+## texts are edited there. The code wires it up and fills what comes from data (the PLAY list,
+## the presets, the tabs and their knobs).
+const PANEL := preload("res://scenes/ui/lab_panel.tscn")
+var _ui: Control   ## the panel scene's root
+
+
+## A named part of the panel scene (its unique name, %Name in the scene).
+func _ui_part(n: String) -> Node:
+	return _ui.get_node("%" + n)
+
+
 func _build_ui() -> void:
-	_stats_label = Label.new()
-	_stats_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_stats_label.offset_left = -330.0
-	_stats_label.offset_right = -16.0
-	_stats_label.offset_top = 12.0
-	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_stats_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stats_label.add_theme_font_size_override("font_size", 13)
-	_stats_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	add_child(_stats_label)
-
-	# Full-screen catcher so clicks never reach the game while the lab is open.
-	_panel_root = Control.new()
-	_panel_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_panel_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_panel_root.theme = UiStyle.compact_theme()
-	add_child(_panel_root)
-
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	panel.offset_left = -PANEL_WIDTH
-	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # if anything ever needs more room, the panel widens leftward, never off the screen
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.06, 0.11, 0.94)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	panel.add_theme_stylebox_override("panel", sb)
-	_panel_root.add_child(panel)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	panel.add_child(v)
-
-	var title := Label.new()
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	title.text = "LAB"
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", UiStyle.GOLD)
-	title.add_theme_color_override("font_outline_color", UiStyle.INK)
-	title.add_theme_constant_override("outline_size", 6)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var close_hint := UiStyle.line("F1 / Esc to close", 12)
-	head.add_child(close_hint)
-
-	_panel_stats = Label.new()
-	_panel_stats.add_theme_font_size_override("font_size", 12)
-	_panel_stats.add_theme_color_override("font_color", Color(0.75, 0.75, 0.85))
-	v.add_child(_panel_stats)
-
-	var row0 := HBoxContainer.new()
-	v.add_child(row0)
-	var play := Label.new()
-	play.text = "PLAY"
-	play.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
-	row0.add_child(play)
-	_mode_list = OptionButton.new()
-	_mode_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fit_list(_mode_list)
+	_ui = PANEL.instantiate()
+	add_child(_ui)
+	_stats_label = _ui_part("Stats")
+	_panel_root = _ui_part("PanelRoot")   # full-screen catcher: clicks never reach the game while the Lab is open
+	_panel_stats = _ui_part("PanelStats")
+	_mode_list = _ui_part("Modes")
 	for pair: Array in _enum_pairs(_own_prop("play_mode")):
 		_mode_list.add_item(pair[0], pair[1])
 	_mode_list.item_selected.connect(func(i: int) -> void:
 		if not _syncing_ui:
 			set_value("Lab", "play_mode", _mode_list.get_item_id(i)))
-	row0.add_child(_mode_list)
-	row0.add_child(_button("Restart", _restart_scene))
-
-	var row1 := HBoxContainer.new()
-	v.add_child(row1)
-	row1.add_child(_button("Respawn", func() -> void:
+	(_ui_part("Restart") as Button).pressed.connect(_restart_scene)
+	(_ui_part("Respawn") as Button).pressed.connect(func() -> void:
 		if is_instance_valid(_player):
-			(_player as Player).respawn()))
-	var push := Control.new()   # the resets sit apart on the right, away from Respawn
-	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row1.add_child(push)
-	row1.add_child(_button("Reset tab", func() -> void:
+			(_player as Player).respawn())
+	(_ui_part("ResetTab") as Button).pressed.connect(func() -> void:
 		for s: String in current_tab_sections():
-			reset_entry(s)))
-	row1.add_child(_button("Reset ALL", reset_all))
-
+			reset_entry(s))
+	(_ui_part("ResetAll") as Button).pressed.connect(reset_all)
 	# Presets fold away (two rows the knobs get back); the A/B row stays out.
-	_presets_head = Button.new()
-	_presets_head.flat = true
-	_presets_head.focus_mode = Control.FOCUS_NONE
-	_presets_head.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_presets_head.add_theme_font_size_override("font_size", 13)
-	for st: String in ["font_color", "font_pressed_color", "font_focus_color"]:
-		_presets_head.add_theme_color_override(st, Color(1.0, 0.55, 0.3))
-	_presets_head.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.5))
-	_presets_head.tooltip_text = "save the whole tuning under a name, or load one back"
+	_presets_head = _ui_part("PresetsHead")
 	_presets_head.pressed.connect(func() -> void:
 		set_folded(PRESETS_FOLD[0], PRESETS_FOLD[1], not is_folded(PRESETS_FOLD[0], PRESETS_FOLD[1]))
 		_show_presets_fold())
-	v.add_child(_presets_head)
-	_presets_box = VBoxContainer.new()
-	v.add_child(_presets_box)
-
-	var row2 := HBoxContainer.new()
-	_presets_box.add_child(row2)
-	_preset_name = LineEdit.new()
-	_preset_name.placeholder_text = "preset name"
-	_preset_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row2.add_child(_preset_name)
-	row2.add_child(_button("Save preset", _save_preset))
-
-	var row3 := HBoxContainer.new()
-	_presets_box.add_child(row3)
-	_preset_list = OptionButton.new()
-	_preset_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fit_list(_preset_list)
-	row3.add_child(_preset_list)
-	row3.add_child(_button("Load preset", _load_preset))
-
-	var row4 := HBoxContainer.new()
-	v.add_child(row4)
-	_ab_button = _button("", ab_swap)
-	_ab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ab_button.tooltip_text = "compare two tunings: A keeps what you have now, B starts as a copy.\nchange things on B, then F2 flips between them (also mid-fight)."
-	row4.add_child(_ab_button)
-	_ab_stop = _button("stop, keep this", ab_stop)
-	row4.add_child(_ab_stop)
-
-	_ab_tag = Label.new()   # on the game screen, under the stats
-	_ab_tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_ab_tag.offset_left = -300.0
-	_ab_tag.offset_right = -16.0
-	_ab_tag.offset_top = 84.0
-	_ab_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_ab_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ab_tag.add_theme_font_size_override("font_size", 17)
-	_ab_tag.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_ab_tag.add_theme_constant_override("shadow_offset_x", 2)
-	_ab_tag.add_theme_constant_override("shadow_offset_y", 2)
-	add_child(_ab_tag)
-	_slow_tag = _ab_tag.duplicate() as Label   # F3 slow-mo, under the A/B tag
-	_slow_tag.offset_top = 106.0
-	_slow_tag.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_slow_tag.visible = false
-	add_child(_slow_tag)
-
-	_status = Label.new()
-	_status.add_theme_font_size_override("font_size", 12)
-	_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
-	_status.visible = false   # only while it says something (an empty line still took a row)
-	v.add_child(_status)
+	_presets_box = _ui_part("PresetsBox")
+	_preset_name = _ui_part("PresetName")
+	(_ui_part("SavePreset") as Button).pressed.connect(_save_preset)
+	_preset_list = _ui_part("Presets")
+	(_ui_part("LoadPreset") as Button).pressed.connect(_load_preset)
+	_ab_button = _ui_part("AbButton")
+	_ab_button.pressed.connect(ab_swap)
+	_ab_stop = _ui_part("AbStop")
+	_ab_stop.pressed.connect(ab_stop)
+	_ab_tag = _ui_part("AbTag")   # on the game screen, under the stats
+	_slow_tag = _ui_part("SlowTag")   # F3 slow-mo, under the A/B tag
+	_status = _ui_part("Status")   # (only while it says something)
 	_show_presets_fold()
-
-	_search = LineEdit.new()
-	_search.placeholder_text = "search all settings   (e.g. jump, hook, gravity)"
-	_search.clear_button_enabled = true
+	_search = _ui_part("Search")
 	_search.text_changed.connect(_show_search)
-	v.add_child(_search)
-
-	_tab_buttons = HFlowContainer.new()
-	_tab_buttons.add_theme_constant_override("h_separation", 2)
-	_tab_buttons.add_theme_constant_override("v_separation", 2)
-	v.add_child(_tab_buttons)
-
-	_tabs = TabContainer.new()
-	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tabs.tabs_visible = false
+	_tab_buttons = _ui_part("TabButtons")   # every tab as a button, wrapping
+	_tabs = _ui_part("Tabs")
 	_tabs.tab_changed.connect(_sync_tab_buttons)
 	_tabs.tab_changed.connect(_fill_tab)
-	v.add_child(_tabs)
-
-	_search_view = ScrollContainer.new()
-	_search_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_search_view.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_search_view.visible = false
-	_search_list = VBoxContainer.new()
-	_search_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search_view.add_child(_search_list)
-	v.add_child(_search_view)
-
-	_knob_hint = Label.new()   # what the knob under the mouse does
-	_knob_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_knob_hint.custom_minimum_size = Vector2(0, 36)
-	_knob_hint.add_theme_font_size_override("font_size", 12)
-	_knob_hint.add_theme_color_override("font_color", Color(UiStyle.CYAN, 0.9))
-	_knob_hint.text = "point at a knob to see what it does"
-	v.add_child(_knob_hint)
+	_search_view = _ui_part("SearchView")
+	_search_list = _ui_part("SearchList")
+	_knob_hint = _ui_part("KnobHint")   # what the knob under the mouse does
 
 
 ## Pick what to play from outside a fight (the main menu): no scene sections needed.
@@ -1391,13 +1264,6 @@ func _enum_pairs(info: Dictionary) -> Array:
 		out.append([part.get_slice(":", 0), val])
 		next = val + 1
 	return out
-
-
-func _button(text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.pressed.connect(cb)
-	return b
 
 
 func _flash_status(text: String) -> void:

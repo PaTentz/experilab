@@ -1,0 +1,273 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/compact_theme.tres" id="1_kv3vv"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_w1k34"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.07, 0.06, 0.11, 0.94)
+
+[node name="LabUi" type="Control" unique_id=1590332644]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Stats" type="Label" parent="." unique_id=1147784175]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -330.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 23.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+
+[node name="PanelRoot" type="Control" parent="." unique_id=1037835022]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_kv3vv")
+
+[node name="Panel" type="PanelContainer" parent="PanelRoot" unique_id=1867495996]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -480.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_w1k34")
+
+[node name="Body" type="VBoxContainer" parent="PanelRoot/Panel" unique_id=408638098]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="PanelRoot/Panel/Body" unique_id=2039225955]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="PanelRoot/Panel/Body/Head" unique_id=1192346721]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "LAB"
+
+[node name="CloseHint" type="Label" parent="PanelRoot/Panel/Body/Head" unique_id=1342968767]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 12
+text = "F1 / Esc to close"
+horizontal_alignment = 1
+
+[node name="PanelStats" type="Label" parent="PanelRoot/Panel/Body" unique_id=91942852]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="PlayRow" type="HBoxContainer" parent="PanelRoot/Panel/Body" unique_id=802963442]
+layout_mode = 2
+
+[node name="PlayLabel" type="Label" parent="PanelRoot/Panel/Body/PlayRow" unique_id=450709536]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "PLAY"
+
+[node name="Modes" type="OptionButton" parent="PanelRoot/Panel/Body/PlayRow" unique_id=1723786933]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Restart" type="Button" parent="PanelRoot/Panel/Body/PlayRow" unique_id=584850685]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Restart"
+
+[node name="ActionRow" type="HBoxContainer" parent="PanelRoot/Panel/Body" unique_id=393461625]
+layout_mode = 2
+
+[node name="Respawn" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=1339490815]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Respawn"
+
+[node name="Push" type="Control" parent="PanelRoot/Panel/Body/ActionRow" unique_id=345225020]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResetTab" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=712348503]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset tab"
+
+[node name="ResetAll" type="Button" parent="PanelRoot/Panel/Body/ActionRow" unique_id=1387689677]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset ALL"
+
+[node name="PresetsHead" type="Button" parent="PanelRoot/Panel/Body" unique_id=288348850]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "save the whole tuning under a name, or load one back"
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.55, 0.3, 1)
+theme_override_colors/font_focus_color = Color(1, 0.55, 0.3, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.55, 0.3, 1)
+theme_override_colors/font_hover_color = Color(1, 0.75, 0.5, 1)
+theme_override_font_sizes/font_size = 13
+text = "▸  PRESETS"
+flat = true
+alignment = 0
+
+[node name="PresetsBox" type="VBoxContainer" parent="PanelRoot/Panel/Body" unique_id=1172583789]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SaveRow" type="HBoxContainer" parent="PanelRoot/Panel/Body/PresetsBox" unique_id=1415159657]
+layout_mode = 2
+
+[node name="PresetName" type="LineEdit" parent="PanelRoot/Panel/Body/PresetsBox/SaveRow" unique_id=814606319]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "preset name"
+
+[node name="SavePreset" type="Button" parent="PanelRoot/Panel/Body/PresetsBox/SaveRow" unique_id=1239239076]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save preset"
+
+[node name="LoadRow" type="HBoxContainer" parent="PanelRoot/Panel/Body/PresetsBox" unique_id=1199639822]
+layout_mode = 2
+
+[node name="Presets" type="OptionButton" parent="PanelRoot/Panel/Body/PresetsBox/LoadRow" unique_id=1634693951]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+clip_text = true
+fit_to_longest_item = false
+
+[node name="LoadPreset" type="Button" parent="PanelRoot/Panel/Body/PresetsBox/LoadRow" unique_id=171603233]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Load preset"
+
+[node name="AbRow" type="HBoxContainer" parent="PanelRoot/Panel/Body" unique_id=1995334136]
+layout_mode = 2
+
+[node name="AbButton" type="Button" parent="PanelRoot/Panel/Body/AbRow" unique_id=1468973871]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "compare two tunings: A keeps what you have now, B starts as a copy.
+change things on B, then F2 flips between them (also mid-fight)."
+text = "start A/B compare  (F2)"
+
+[node name="AbStop" type="Button" parent="PanelRoot/Panel/Body/AbRow" unique_id=1197187555]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "stop, keep this"
+
+[node name="Status" type="Label" parent="PanelRoot/Panel/Body" unique_id=2095580161]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Search" type="LineEdit" parent="PanelRoot/Panel/Body" unique_id=1570973322]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "search all settings   (e.g. jump, hook, gravity)"
+clear_button_enabled = true
+
+[node name="TabButtons" type="HFlowContainer" parent="PanelRoot/Panel/Body" unique_id=1006698776]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+
+[node name="Tabs" type="TabContainer" parent="PanelRoot/Panel/Body" unique_id=1406799969]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+tabs_visible = false
+
+[node name="SearchView" type="ScrollContainer" parent="PanelRoot/Panel/Body" unique_id=1595459100]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SearchList" type="VBoxContainer" parent="PanelRoot/Panel/Body/SearchView" unique_id=1581372822]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="KnobHint" type="Label" parent="PanelRoot/Panel/Body" unique_id=295821613]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.95, 1, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "point at a knob to see what it does"
+autowrap_mode = 3
+
+[node name="AbTag" type="Label" parent="." unique_id=1137974874]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 84.0
+offset_right = -16.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.6, 0.25, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 17
+text = "on    ·   F2 swaps"
+horizontal_alignment = 2
+
+[node name="SlowTag" type="Label" parent="." unique_id=1754485600]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 106.0
+offset_right = -16.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2

@@ -40,3 +40,17 @@ More in a SettingDef:
 - **on_in_builds**: a switch that's on in exported builds and off in the editor (fullscreen).
 - **reset_keeps**: Defaults leaves this one alone (sound on/off is yours).
 - The controller layout row also shows the controller picture under it (pause_menu.gd).
+
+## The menus' look
+
+- The pause menu's layout is a scene, **scenes/ui/pause_menu.tscn**: pages, buttons, texts,
+  sizes, the loadout slots and the wheel's buttons. Edit it in the editor. Each part the code
+  uses has a unique name (%Resume, %Slots, %List...), so moving a part in the scene is fine.
+  The code (scripts/autoload/pause_menu.gd) only wires the buttons and builds what comes from
+  data: the settings rows (from SettingDefs) and the online PLAYERS page.
+- The Lab panel works the same way: **scenes/ui/lab_panel.tscn** (its width is the Panel's
+  left offset, 480). The tabs and knob rows come from the knobs.
+- Both wear the theme files in **resources/ui/**: theme.tres (menus), compact_theme.tres (the
+  Lab: the same look, smaller), backdrop_blur.gdshader (the frosted glass behind a menu).
+- A button added to either scene must be wired in the code: the smoke test fails on a button
+  that does nothing.

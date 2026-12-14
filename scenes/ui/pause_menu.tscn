@@ -1,0 +1,477 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/theme.tres" id="1_0lmf7"]
+[ext_resource type="Shader" path="res://resources/ui/backdrop_blur.gdshader" id="2_f6eus"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8uki6"]
+shader = ExtResource("2_f6eus")
+shader_parameter/tint = null
+shader_parameter/lod = null
+
+[node name="PauseMenu" type="Control" unique_id=352345720]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_0lmf7")
+metadata/u = false
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1072626216]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_8uki6")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1305487310]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Pages" type="VBoxContainer" parent="Center" unique_id=1148763010]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Tabs" type="HBoxContainer" parent="Center/Pages" unique_id=2085227118]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="TabPrev" type="Label" parent="Center/Pages/Tabs" unique_id=1669736154]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="TabGame" type="Button" parent="Center/Pages/Tabs" unique_id=2060144637]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "GAME"
+flat = true
+
+[node name="TabLoadout" type="Button" parent="Center/Pages/Tabs" unique_id=1574577959]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "LOADOUT"
+flat = true
+
+[node name="TabSettings" type="Button" parent="Center/Pages/Tabs" unique_id=1661322842]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "SETTINGS"
+flat = true
+
+[node name="TabPlayers" type="Button" parent="Center/Pages/Tabs" unique_id=690593546]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "PLAYERS"
+flat = true
+
+[node name="TabNext" type="Label" parent="Center/Pages/Tabs" unique_id=709734023]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="Main" type="VBoxContainer" parent="Center/Pages" unique_id=718272710]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="Center/Pages/Main" unique_id=799105489]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
+theme_override_constants/outline_size = 14
+theme_override_font_sizes/font_size = 56
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="Gap1" type="Control" parent="Center/Pages/Main" unique_id=97375003]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="Resume" type="Button" parent="Center/Pages/Main" unique_id=1130634432]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "Resume"
+
+[node name="Restart" type="Button" parent="Center/Pages/Main" unique_id=323946464]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "Restart run"
+
+[node name="OnlinePlayers" type="Button" parent="Center/Pages/Main" unique_id=76402853]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+tooltip_text = "who's here: invite them to your party"
+text = "Online players"
+
+[node name="Codex" type="Button" parent="Center/Pages/Main" unique_id=1316734206]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+tooltip_text = "every enemy and boss: what it does and how to beat it"
+text = "Codex"
+
+[node name="Lab" type="Button" parent="Center/Pages/Main" unique_id=1251906951]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+tooltip_text = "every tuning knob in the game"
+text = "Lab"
+
+[node name="Settings" type="Button" parent="Center/Pages/Main" unique_id=497981499]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "Settings"
+
+[node name="Recordings" type="Button" parent="Center/Pages/Main" unique_id=1843290207]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+tooltip_text = "every run is recorded here: zip the newest files and send them over"
+text = "Recordings folder"
+
+[node name="MainMenu" type="Button" parent="Center/Pages/Main" unique_id=1950933649]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "Main menu"
+
+[node name="Quit" type="Button" parent="Center/Pages/Main" unique_id=402916939]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "Quit game"
+
+[node name="Gap2" type="Control" parent="Center/Pages/Main" unique_id=1847856424]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Center/Pages/Main" unique_id=1218680813]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="Loadout" type="VBoxContainer" parent="Center/Pages" unique_id=1074277523]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Center/Pages/Loadout" unique_id=720181543]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 34
+text = "LOADOUT"
+horizontal_alignment = 1
+
+[node name="Why" type="Label" parent="Center/Pages/Loadout" unique_id=1578476808]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.27, 0.3, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="Carry" type="VBoxContainer" parent="Center/Pages/Loadout" unique_id=745060047]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CarryLabel" type="Label" parent="Center/Pages/Loadout/Carry" unique_id=1376101776]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "WEAPONS  ·  press a slot to change what's in it"
+horizontal_alignment = 1
+
+[node name="Slots" type="GridContainer" parent="Center/Pages/Loadout/Carry" unique_id=559043951]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4
+
+[node name="Slot1" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=2076128188]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot2" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=1708559714]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot3" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=311199700]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot4" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=1263494195]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot5" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=2037673636]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot6" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=651077062]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot7" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=373900465]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Slot8" type="Button" parent="Center/Pages/Loadout/Carry/Slots" unique_id=1289654669]
+custom_minimum_size = Vector2(134, 40)
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Center/Pages/Loadout/Carry" unique_id=643491931]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ItemsLabel" type="Label" parent="Center/Pages/Loadout/Carry/Items" unique_id=608483898]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "ITEMS  ·  press to change"
+horizontal_alignment = 1
+
+[node name="ItemsRow" type="HBoxContainer" parent="Center/Pages/Loadout/Carry/Items" unique_id=2140926525]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Throw" type="Button" parent="Center/Pages/Loadout/Carry/Items/ItemsRow" unique_id=1086754194]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(276, 40)
+layout_mode = 2
+
+[node name="Use" type="Button" parent="Center/Pages/Loadout/Carry/Items/ItemsRow" unique_id=1927161092]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(276, 40)
+layout_mode = 2
+
+[node name="Wheel" type="VBoxContainer" parent="Center/Pages/Loadout" unique_id=1529189882]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WheelLabel" type="Label" parent="Center/Pages/Loadout/Wheel" unique_id=2016953824]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "WEAPON WHEEL  ·  press a slot to change what's in it"
+horizontal_alignment = 1
+
+[node name="Ring" type="Control" parent="Center/Pages/Loadout/Wheel" unique_id=2132036528]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 300)
+layout_mode = 2
+
+[node name="Wheel0" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=1406748423]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 215.0
+offset_top = 14.0
+offset_right = 345.0
+offset_bottom = 50.0
+
+[node name="Wheel1" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=423389347]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 349.35028
+offset_top = 48.5614
+offset_right = 479.35028
+offset_bottom = 84.5614
+
+[node name="Wheel2" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=1328183724]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 405.0
+offset_top = 132.0
+offset_right = 535.0
+offset_bottom = 168.0
+
+[node name="Wheel3" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=702580273]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 349.35028
+offset_top = 215.4386
+offset_right = 479.35028
+offset_bottom = 251.4386
+
+[node name="Wheel4" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=419943649]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 215.0
+offset_top = 250.0
+offset_right = 345.0
+offset_bottom = 286.0
+
+[node name="Wheel5" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=366391122]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 80.64972
+offset_top = 215.4386
+offset_right = 210.64972
+offset_bottom = 251.4386
+
+[node name="Wheel6" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=1706426714]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 25.0
+offset_top = 132.0
+offset_right = 155.0
+offset_bottom = 168.0
+
+[node name="Wheel7" type="Button" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=1938176232]
+custom_minimum_size = Vector2(130, 36)
+layout_mode = 0
+offset_left = 80.64972
+offset_top = 48.5614
+offset_right = 210.64972
+offset_bottom = 84.5614
+
+[node name="WheelMid" type="Label" parent="Center/Pages/Loadout/Wheel/Ring" unique_id=98540935]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 0
+offset_left = 220.0
+offset_top = 140.0
+offset_right = 220.0
+offset_bottom = 140.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.4)
+theme_override_font_sizes/font_size = 14
+text = "hold Y"
+horizontal_alignment = 1
+
+[node name="Belts" type="Label" parent="Center/Pages/Loadout" unique_id=416977998]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.75)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Pages/Loadout" unique_id=333586289]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="LoadoutBack" type="Button" parent="Center/Pages/Loadout/Buttons" unique_id=165263266]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 36)
+layout_mode = 2
+text = "Back"
+
+[node name="DefaultWheel" type="Button" parent="Center/Pages/Loadout/Buttons" unique_id=1875907046]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 36)
+layout_mode = 2
+text = "Default wheel"
+
+[node name="SettingsPage" type="VBoxContainer" parent="Center/Pages" unique_id=1573091887]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Center/Pages/SettingsPage" unique_id=1476221992]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 34
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Pages/SettingsPage" unique_id=882534914]
+custom_minimum_size = Vector2(580, 450)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Center/Pages/SettingsPage/Scroll" unique_id=1759207482]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Gap" type="Control" parent="Center/Pages/SettingsPage" unique_id=1179957854]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="SetHint" type="Label" parent="Center/Pages/SettingsPage" unique_id=203510917]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.95, 1, 0.85)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Pages/SettingsPage" unique_id=1370963358]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="SettingsBack" type="Button" parent="Center/Pages/SettingsPage/Buttons" unique_id=1270177795]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 36)
+layout_mode = 2
+text = "Back"
+
+[node name="Defaults" type="Button" parent="Center/Pages/SettingsPage/Buttons" unique_id=793689074]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 36)
+layout_mode = 2
+tooltip_text = "undo everything you touched here"
+text = "Defaults"
+
+[node name="SavedHere" type="Label" parent="Center/Pages/SettingsPage" unique_id=1042623897]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.4)
+theme_override_font_sizes/font_size = 12
+text = "saved on this computer"
+horizontal_alignment = 1
+
+[node name="Stamp" type="Label" parent="." unique_id=1173279389]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -30.0
+offset_right = 300.0
+offset_bottom = -10.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.3)
+theme_override_font_sizes/font_size = 12
+text = "dev build 3fb3f82"
+horizontal_alignment = 1
