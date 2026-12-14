@@ -19,8 +19,8 @@ consultant all read these files.
 2. Give it a new `id` (never reuse one) and a `title`; set `lab_section` (its Lab section's
    name) and `lab_tab`.
 3. Make its model (copy a `*_hands.tscn`) and set `hands_model`.
-4. Add the WeaponDef to `Weapons.LIST` (scripts/weapons/weapons.gd), and its id to
-   `Weapons.ORDER` for its number key (left out: it goes last).
+4. Add the WeaponDef at the END of `weapons` in the roster (resources/weapons/roster.tres, in the
+   Inspector), and into its `key_order` where its number key should be (left out: it goes last).
 5. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
 
 Its actions come with the copy (`actions`: shoot on left mouse, aim on right). A semi-auto gun
@@ -360,7 +360,7 @@ Lab, Tech tab, **Test launcher**: turn it on and right mouse fires any shot file
 (pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
 home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
 is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't
-a weapon you carry (`test_launcher_def.tres`, not in Weapons.LIST).
+a weapon you carry (`test_launcher_def.tres`, not in the weapon roster).
 
 ## Jobs: what each weapon is for (phase 5)
 

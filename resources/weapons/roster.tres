@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="def"]
+[ext_resource type="Resource" path="res://resources/weapons/rifle_def.tres" id="rifle"]
+[ext_resource type="Resource" path="res://resources/weapons/shotgun_def.tres" id="shotgun"]
+[ext_resource type="Resource" path="res://resources/weapons/rail_def.tres" id="rail"]
+[ext_resource type="Resource" path="res://resources/weapons/sword_def.tres" id="sword"]
+[ext_resource type="Resource" path="res://resources/weapons/sniper_def.tres" id="sniper"]
+[ext_resource type="Resource" path="res://resources/weapons/fire_bow_def.tres" id="fire_bow"]
+[ext_resource type="Resource" path="res://resources/weapons/bomb_launcher_def.tres" id="bomb_launcher"]
+[ext_resource type="Resource" path="res://resources/weapons/pistol_def.tres" id="pistol"]
+[ext_resource type="Resource" path="res://resources/weapons/hammer_def.tres" id="hammer"]
+[ext_resource type="Resource" path="res://resources/weapons/plasma_whip_def.tres" id="plasma_whip"]
+[ext_resource type="Resource" path="res://resources/weapons/chainsaw_def.tres" id="chainsaw"]
+[ext_resource type="Resource" path="res://resources/weapons/boomerang_def.tres" id="boomerang"]
+
+[resource]
+script = ExtResource("roster")
+weapons = Array[ExtResource("def")]([ExtResource("rifle"), ExtResource("shotgun"), ExtResource("rail"), ExtResource("sword"), ExtResource("sniper"), ExtResource("fire_bow"), ExtResource("bomb_launcher"), ExtResource("pistol"), ExtResource("hammer"), ExtResource("plasma_whip"), ExtResource("chainsaw"), ExtResource("boomerang")])
+key_order = Array[ExtResource("def")]([ExtResource("sword"), ExtResource("rifle"), ExtResource("shotgun"), ExtResource("sniper"), ExtResource("rail"), ExtResource("fire_bow"), ExtResource("bomb_launcher"), ExtResource("pistol"), ExtResource("hammer"), ExtResource("plasma_whip"), ExtResource("chainsaw"), ExtResource("boomerang")])

@@ -111,7 +111,7 @@ func loadout() -> Array[int]:
 	return out
 
 
-## Every weapon that's on, in key order (Weapons.ORDER): each one's handler says (a gun's own
+## Every weapon that's on, in key order (the weapon roster's key order): each one's handler says (a gun's own
 ## `in_loadout`, the Sword on/off). The Sword's "sword only" leaves just what it works.
 func weapons_on() -> Array[int]:
 	var sw: Sword = player.sword if player != null else null

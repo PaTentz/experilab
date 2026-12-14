@@ -25,7 +25,7 @@ signal special(kind: String)                 ## a movement attack started: dash 
 
 
 @export_group("Sword")
-@export var enabled := true:            ## the sword is in your loadout (its number key: Weapons.ORDER, 1 now) (off: no sword)
+@export var enabled := true:            ## the sword is in your loadout (its number key: the weapon roster's key order, 1 now) (off: no sword)
 	set(v):
 		enabled = v
 		_loadout_changed()
