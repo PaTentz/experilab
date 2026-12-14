@@ -79,7 +79,7 @@ Not counted: posture breaks and finishers (no posture, user rule).
   meters they use the first letter to SHOW the score"). The big letter is the grade you read at
   a glance; the word starts with that letter and is the flavour. Grades: **D, C, B, A, S, SS,
   SSS**, and one of our own above them: **X** (for EXTREME).
-- Proposed words (ours, not Devil May Cry's or ULTRAKILL's; replaceable in the file):
+- **Words, decided 2026-12-14** (user: "lets use pure violence for now"; ours, not Devil May Cry's or ULTRAKILL's; replaceable in the file):
   **D: DECENT** (on purpose not extreme yet: you've barely started) / **C: CRUEL** /
   **B: BERSERK** / **A: ATROCIOUS** / **S: SLAUGHTER** / **SS: SKULL SPLITTER** /
   **SSS: SUPERSONIC SKULL SMASHER** / **X: X-TREME**. A rank can list several words for the same
@@ -169,7 +169,7 @@ Plus, imaginative but sensible extras, each its own switch:
 ## 10. Open questions for the user
 
 1. ~~What does the rank give~~: decided, A (+ maybe C later), regen off everywhere.
-2. The words: write them yourselves (friends' inside jokes, crude allowed), or start from my
+2. ~~The words~~: decided, the "pure violence" ladder (section 5) for now. Was: write them yourselves, or start from my
    placeholders?
 3. How harsh is a hit: drop one rank, two, or straight to the bottom?
 4. Feed on the right side, or near the crosshair?
