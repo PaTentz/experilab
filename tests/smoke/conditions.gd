@@ -184,8 +184,16 @@ func _condition_checks(player) -> void:
 	ctl.conditions.apply(frozen)
 	var resting: bool = not ctl.conditions.has(frozen)
 	ctl.conditions.apply(burning)   # (not control: still lands)
-	_check("conditions: control wears off (each freeze grows the next meter by 75%; after 3 in a row none lands for a while), other conditions still land",
-		absf(m2 - m1 * 1.75) < 0.01 and resting and ctl.conditions.has(burning), [m1, m2, resting])
+	var others: bool = ctl.conditions.has(burning)
+	ctl.conditions.clear()
+	ctl.conditions._control_rest_until = root.get_node("Fx").now() + 0.2   # (the rest, cut short: over in 0.2 s of game time)
+	ctl.conditions.apply(frozen)
+	var still_resting: bool = not ctl.conditions.has(frozen)
+	await _frames(20)
+	ctl.conditions.apply(frozen)
+	var lands_again: bool = ctl.conditions.has(frozen)
+	_check("conditions: control wears off (each freeze grows the next meter by 75%; after 3 in a row none lands until the rest is over, then it does), other conditions still land",
+		absf(m2 - m1 * 1.75) < 0.01 and resting and others and still_resting and lands_again, [m1, m2, resting, others, still_resting, lands_again])
 	ctl.conditions.clear()
 
 	# 10. Launched: thrown up, held, back when it lands. Shocked cuts a wind-up.

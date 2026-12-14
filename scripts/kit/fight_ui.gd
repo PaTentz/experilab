@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return Fx.now()   # (real seconds in the game, frame time in tests; Fighter.hurt_at and phase_at too)
 
 
 func _fighters() -> Array:

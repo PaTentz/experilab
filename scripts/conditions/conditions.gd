@@ -538,7 +538,7 @@ func _ground(at: Vector3) -> Vector3:
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return Fx.now()   # (real seconds in the game, frame time in tests)
 
 
 ## How much of `def`'s time is left, 1 (just started) .. 0.

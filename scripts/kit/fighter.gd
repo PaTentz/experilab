@@ -107,8 +107,8 @@ var group_music: AudioStream   ## its group's fight music (EnemyGroup.music: the
 var _flinch_left := 0.0
 var _leap := {}               ## a leap in the air: from, to, t, time, height
 var _on_spot: ArenaSpot       ## the spot it stands on (others leave it free)
-var hurt_at := -100.0          ## when you last hurt it (seconds, real time): small bars show for a while after
-var phase_at := -100.0         ## when its last phase began (real time): its bar marks the moment
+var hurt_at := -100.0          ## when you last hurt it (seconds, Fx.now(): real time, frames in tests): small bars show for a while after
+var phase_at := -100.0         ## when its last phase began (Fx.now()): its bar marks the moment
 var title := ""                ## its name now (the def's, or a phase's new one)
 var conditions: Conditions      ## burning, wet, frozen... on it now (built in _ready; docs/conditions.md)
 var _reader: ThreatReader
@@ -659,7 +659,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		feel.hit_it(r.damage, hit.from_dir)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
 	if r.damage > 0.0:
-		hurt_at = Time.get_ticks_msec() / 1000.0
+		hurt_at = Fx.now()
 	if finisher:
 		Fx.hitstop(posture.finisher_hitstop)
 		Sfx.play("finisher", Combat.center(self))
@@ -781,7 +781,7 @@ func enter_phase(p: PhaseDef) -> void:
 	speed = maxf(p.speed, 0.1)   # (0 would freeze it for good)
 	if p.title != "":
 		title = p.title
-	phase_at = Time.get_ticks_msec() / 1000.0
+	phase_at = Fx.now()
 	answering = answering or p.answers_habits
 	if p.music != null:
 		_music = p.music

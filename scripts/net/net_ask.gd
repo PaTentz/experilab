@@ -22,7 +22,7 @@ func _ready() -> void:
 ## A question with the same key replaces the old one (it isn't answered).
 func ask(key: String, text: String, seconds: float, answer: Callable) -> void:
 	drop(key)
-	_queue.append({key = key, text = text, until = Time.get_ticks_msec() + int(seconds * 1000.0), answer = answer})
+	_queue.append({key = key, text = text, until = Fx.now() + seconds, answer = answer})
 	_next()
 
 
@@ -63,10 +63,10 @@ func clear() -> void:
 
 func _next() -> void:
 	if _shown.is_empty():
-		var now := Time.get_ticks_msec()
+		var now := Fx.now()   # (real seconds in the game, frame time in tests)
 		while not _queue.is_empty():
 			var q: Dictionary = _queue.pop_front()
-			if int(q.until) > now:
+			if float(q.until) > now:
 				_shown = q
 				asked += 1
 				break
@@ -82,7 +82,7 @@ func _next() -> void:
 func _process(_delta: float) -> void:
 	if _shown.is_empty():
 		return
-	var left := (int(_shown.until) - Time.get_ticks_msec()) / 1000.0
+	var left := float(_shown.until) - Fx.now()
 	if left <= 0.0:
 		answer(false)
 	else:
