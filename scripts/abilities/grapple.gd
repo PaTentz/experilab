@@ -1,5 +1,5 @@
 class_name Grapple
-extends Node3D
+extends Ability
 ## Grappling hook (hold Q). The hook flies out to whatever is under the crosshair
 ## (walls, towers, ramps - and bosses: a gap closer), then reels you in. The rope
 ## can only get shorter, so with momentum you swing around the anchor.
@@ -15,8 +15,6 @@ signal attached(distance: float)
 signal released
 signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
-## (Online) What friends see: their game plays it on their copy of you (show_remote).
-signal net_event(kind: String, args: Array)
 
 @export_group("Hook")
 @export var enabled := true   ## you have the grappling hook (hold Q)
@@ -118,9 +116,7 @@ const HOOK_RADIUS := 0.14
 
 var state := IDLE
 var anchor := Vector3.ZERO
-var event_id := &"hook"   ## stable: sent online (Player.event_sources)
 var aim_hit := false          ## something hookable under the crosshair (HUD)
-var _player: Player
 var _target: Node3D           ## anchor follows this (moving bodies, e.g. a boss)
 var _aim := {}   ## the last look for what's in reach (_find_target, every 2nd tick while idle)
 var _local := Vector3.ZERO    ## anchor in _target's space
@@ -159,14 +155,13 @@ var _snag_from := Vector3.ZERO
 
 
 func _ready() -> void:
-	_player = get_parent() as Player
 	fired.connect(func() -> void: net_event.emit("hook_fire", []))
 	attached.connect(func(_d: float) -> void: net_event.emit("hook_hit", []))
 	_bind_sounds()
-	fired.connect(func() -> void: _player.did.emit(&"hook_fired"))
-	attached.connect(func(_d: float) -> void: _player.did.emit(&"hooked"))
-	slingshot_fired.connect(func(_b: float) -> void: _player.did.emit(&"slingshot"))
-	_player.hit_confirmed.connect(func(r: HitResult) -> void:
+	fired.connect(func() -> void: player.did.emit(&"hook_fired"))
+	attached.connect(func(_d: float) -> void: player.did.emit(&"hooked"))
+	slingshot_fired.connect(func(_b: float) -> void: player.did.emit(&"slingshot"))
+	player.hit_confirmed.connect(func(r: HitResult) -> void:
 		if kill_resets and r.killed:
 			_cd = 0.0)
 	var mat := StandardMaterial3D.new()
@@ -207,6 +202,54 @@ func cooldown_left() -> float:
 	return _cd
 
 
+# ---------------------------------------------------------------- as one of your moves (Ability)
+
+var _roped := false   ## on your own rope this step (pulling a friend in moves them, not you): it moves you (drive)
+
+
+## Out, on or coming back.
+func active() -> bool:
+	return is_busy()
+
+
+## The rope never stops other moves: a dash on it is a rope dash, a slam lets go and dives.
+func blocks_others() -> bool:
+	return false
+
+
+## Last of the LATE moves (a dash has had its say: a rope dash, a fling, or letting go): are
+## you on your rope this step, and does a jump let go of it with a kick.
+func try_start(_on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
+	_roped = is_pulling() and not hauling()
+	if _roped and Input.is_action_just_pressed("jump"):
+		jump_release()
+		player._jump_buffer = 0.0   # that press was the rope jump, not your saved one
+	# (_roped holds for the rest of the step, as it always did: the step a jump lets go, the
+	# rope still has its last say on your speed)
+
+
+func drives() -> bool:
+	return _roped
+
+
+## On the rope it moves you instead of running and air control: the pull, the swing.
+func drive(delta: float, _hvel: Vector3, wish: Vector3) -> Vector3:
+	player._launch_t = maxf(player._launch_t, 0.05)   # being reeled in counts as airborne (no ground friction)
+	return pull(delta, wish)
+
+
+## A launch (a jump pad, a knockback) or another move taking over doesn't cut the rope (the
+## moves that let go say so: a dash, a slam, a climb; a stagger cuts it).
+func cancel() -> void:
+	_roped = false
+
+
+## A respawn: no rope from before you died pulls you back there.
+func reset() -> void:
+	_roped = false
+	release()
+
+
 ## Where the rope ends right now: the hook flying out or coming back, or where it holds.
 ## (Online: friends draw your rope to here.)
 func rope_end() -> Vector3:
@@ -238,8 +281,10 @@ func consume_hook_punch() -> void:
 	_punch_t = 0.0
 
 
-func _physics_process(delta: float) -> void:
-	if _player == null:
+## After your step (Abilities.after_step, the moment it always ran: right after you moved):
+## what's in reach, your key, the hook flying out, catching, coming back, the rope's look.
+func after_step(delta: float) -> void:
+	if player == null:
 		return
 	_cd = maxf(_cd - delta, 0.0)
 	_punch_t = maxf(_punch_t - delta, 0.0)
@@ -333,7 +378,7 @@ func friend_mode_for(f: RemotePlayer, now: String) -> String:
 		return "catch"
 	if fast:
 		return "tow"
-	return "yank" if _player.is_on_floor() else "anchor"
+	return "yank" if player.is_on_floor() else "anchor"
 
 
 ## Each frame on a friend: keep the mode right; a pull lets go once they've arrived (or after
@@ -345,11 +390,11 @@ func _tick_friend(delta: float) -> void:
 	if friend_mode == "tow":   # they drag you along at their speed
 		var want := f.ground_velocity()
 		var k := 1.0 - exp(-friend_tow_grip * delta)
-		_player.velocity.x = lerpf(_player.velocity.x, want.x, k)
-		_player.velocity.z = lerpf(_player.velocity.z, want.z, k)
+		player.velocity.x = lerpf(player.velocity.x, want.x, k)
+		player.velocity.z = lerpf(player.velocity.z, want.z, k)
 	if hauling():
 		_haul_t += delta
-		var gap := f.global_position.distance_to(_player.global_position)
+		var gap := f.global_position.distance_to(player.global_position)
 		if gap <= friend_arrive or _haul_t >= friend_haul_time:
 			release()
 
@@ -359,7 +404,7 @@ func fling() -> void:
 	var f := hooked_friend()
 	if f == null or not hauling() or friend_mode == "drag":
 		return
-	var fwd := -_player.camera.global_basis.z
+	var fwd := -player.camera.global_basis.z
 	var v := fwd * fling_speed
 	v.y = maxf(v.y, fling_up)
 	flings += 1
@@ -414,12 +459,12 @@ func _tick_buffer(delta: float, aim: Dictionary) -> void:
 
 
 func _ready_to_fire() -> bool:
-	return enabled and state == IDLE and _cd <= 0.0 and not _player.mantle.active()
+	return enabled and state == IDLE and _cd <= 0.0 and not player.mantle.active()
 
 
 ## Throw the hook at `hit` (a _find_target() result), or with {} a miss straight ahead.
 func _throw(hit: Dictionary) -> void:
-	var cam := _player.camera.global_transform
+	var cam := player.camera.global_transform
 	_head = _hand()
 	_target = null
 	_snap_t = 9.0
@@ -464,7 +509,7 @@ func release(by_player := false) -> void:
 			_punch_target = null
 		elif _punch_t <= 0.0 and anchor.distance_to(_body_point()) < 6.0:
 			_punch_t = hook_punch_window   # let go of E just before arriving: still counts
-		if pal_was != null and pal_was == _punch_pal and pal_was.global_position.distance_to(_player.global_position) < 6.0:
+		if pal_was != null and pal_was == _punch_pal and pal_was.global_position.distance_to(player.global_position) < 6.0:
 			_punch_t = hook_punch_window   # (a player you zipped to or pulled in: a punch now still counts)
 		elif pal_was != null:
 			_punch_pal = null
@@ -483,31 +528,31 @@ func release(by_player := false) -> void:
 ## and a wall right after is a fresh wallrun.
 func _refund() -> void:
 	if refund_on_release and _hooked_t > 0.15:
-		_player.refresh_air()
-		_player.dash.charges = minf(_player.dash.charges + 1.0, float(_player.dash.max_charges()))
+		player.refresh_air()
+		player.dash.charges = minf(player.dash.charges + 1.0, float(player.dash.max_charges()))
 	if rope_to_wall:
-		_player.wallrun.fresh()
+		player.wallrun.fresh()
 
 
 ## Dash on the rope: a burst along the swing, toward where you look (the rope stays on).
 func do_rope_dash() -> void:
 	var dir := (anchor - _body_point()).normalized()
-	var fwd := -_player.camera.global_transform.basis.z
+	var fwd := -player.camera.global_transform.basis.z
 	var t := fwd - dir * fwd.dot(dir)
 	if t.length() < 0.2:   # looking straight along the rope: keep going the way you swing
-		t = _player.velocity - dir * _player.velocity.dot(dir)
+		t = player.velocity - dir * player.velocity.dot(dir)
 	if t.length_squared() < 0.0001:
 		t = fwd
 	t = t.normalized()
-	var v := _player.velocity
+	var v := player.velocity
 	var before := v.length()
 	v += t * (maxf(v.dot(t), 0.0) + rope_dash_speed - v.dot(t))
-	_player.velocity = v.limit_length(maxf(max_speed * 1.5, before))
+	player.velocity = v.limit_length(maxf(max_speed * 1.5, before))
 	_snap_t = 0.0   # the rope twangs with it
 	rope_dashes += 1
-	_player.camera.punch_fov(8.0)
-	_player.camera.add_trauma(0.2)
-	Telemetry.log_event("rope_dash", {"speed": snappedf(_player.velocity.length(), 0.1)})
+	player.camera.punch_fov(8.0)
+	player.camera.add_trauma(0.2)
+	Telemetry.log_event("rope_dash", {"speed": snappedf(player.velocity.length(), 0.1)})
 
 
 ## Jumping off the rope: let go with an upward kick.
@@ -515,7 +560,7 @@ func jump_release() -> void:
 	if state != HOOKED:
 		return
 	_try_slingshot()   # judged on how you were moving before the kick
-	_player.velocity.y = maxf(_player.velocity.y, jump_release_up)
+	player.velocity.y = maxf(player.velocity.y, jump_release_up)
 	release()
 
 
@@ -529,7 +574,7 @@ func sweet_quality() -> float:
 		return clampf(float(_target.call("tow_quality")), 0.0, 1.0)
 	if not slingshot or state != HOOKED or _pulled_to_enemy():
 		return 0.0
-	var v := _player.velocity
+	var v := player.velocity
 	var speed := v.length()
 	var to := anchor - _body_point()
 	var dist := to.length()
@@ -550,16 +595,16 @@ func _try_slingshot() -> bool:
 	var q := sweet_quality()
 	if q < 0.15:
 		return false
-	var v := _player.velocity
+	var v := player.velocity
 	var frac := float(_target.call("tow_bonus")) if towing() else slingshot_boost   # a tow sends you off faster than what towed you
 	var boost := v.length() * frac * q
 	v += v.normalized() * boost
 	v.y += slingshot_up * q
-	_player.velocity = v.limit_length(maxf(max_speed * 1.5, _player.velocity.length()))
+	player.velocity = v.limit_length(maxf(max_speed * 1.5, player.velocity.length()))
 	slingshots += 1
-	_player.camera.punch_fov(3.0 + 6.0 * q)
-	_player.camera.add_trauma(0.04 + 0.08 * q)
-	Telemetry.log_event("slingshot", {"speed": snappedf(_player.velocity.length(), 0.1), "q": snappedf(q, 0.01)})
+	player.camera.punch_fov(3.0 + 6.0 * q)
+	player.camera.add_trauma(0.04 + 0.08 * q)
+	Telemetry.log_event("slingshot", {"speed": snappedf(player.velocity.length(), 0.1), "q": snappedf(q, 0.01)})
 	slingshot_fired.emit(boost)
 	return true
 
@@ -587,20 +632,20 @@ func _attach() -> void:
 	_tow_t = 0.0
 	if hauling():   # a friend comes to you: their game pulls them (NetRope), you stay as you were
 		Net.rope.start_haul(_pal_id, friend_mode)
-		_player.camera.add_trauma(0.1)
+		player.camera.add_trauma(0.1)
 		_snap_t = 0.0
 		attached.emit(_rope_len)
 		return
-	_player.slam.cancel()
-	if _player.sliding and slide_hook > 1.0:   # out of a slide: the ground speed carries into the swing
-		_player.velocity.x *= slide_hook
-		_player.velocity.z *= slide_hook
-	_player.slide.end_slide()
-	_player.camera.punch_fov(6.0)
-	_player.camera.add_trauma(0.15)
+	player.slam.cancel()
+	if player.sliding and slide_hook > 1.0:   # out of a slide: the ground speed carries into the swing
+		player.velocity.x *= slide_hook
+		player.velocity.z *= slide_hook
+	player.slide.end_slide()
+	player.camera.punch_fov(6.0)
+	player.camera.add_trauma(0.15)
 	_snap_t = 0.0
 	if yank > 0.0:   # the catch yanks you: a burst toward the hook, on top of your momentum
-		_player.velocity += (anchor - _body_point()).normalized() * yank
+		player.velocity += (anchor - _body_point()).normalized() * yank
 	attached.emit(_rope_len)
 
 
@@ -613,10 +658,9 @@ func is_reeling() -> bool:
 	return reel_with_forward and InputMap.has_action("move_forward") and Input.is_action_pressed("move_forward")
 
 
-## The player's velocity while hooked (called from Player._physics_process instead of
-## normal movement). Returns the horizontal part; sets velocity.y itself.
+## Your velocity while hooked (drive calls it in your step, instead of normal movement). Returns the horizontal part; sets velocity.y itself.
 func pull(delta: float, wish: Vector3) -> Vector3:
-	var v := _player.velocity
+	var v := player.velocity
 	_hooked_t += delta
 	var to := anchor - _body_point()
 	var dist := to.length()
@@ -626,13 +670,13 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	var on_enemy := _pulled_to_enemy() or friend_mode == "anchor"   # (a friend you zip to: you stop beside them, like an enemy)
 	var arrive_at := enemy_release_distance if on_enemy else release_distance
 	# Pressed against the enemy counts too (hooked its head from below...).
-	var at_enemy := on_enemy and Combat.surface_distance(_target, _player.camera.global_position) < 1.2
+	var at_enemy := on_enemy and Combat.surface_distance(_target, player.camera.global_position) < 1.2
 	if (dist < arrive_at or at_enemy) and (reeling or not towing()):   # a tow you trail on doesn't end because it swung close
 		_arrive()
-		v = _player.velocity
+		v = player.velocity
 		return Vector3(v.x, 0.0, v.z)
 	# Rope went slack on the floor (swung to a stop, or hooked something low): let go.
-	_floor_t = _floor_t + delta if _player.is_on_floor() and not reeling else 0.0
+	_floor_t = _floor_t + delta if player.is_on_floor() and not reeling else 0.0
 	if not towing() and (_reel_t > max_hook_time or (swing_timeout and _hooked_t > max_swing_time) or _floor_t > 0.25):   # a tow drags you along the floor on purpose
 		release()
 		return Vector3(v.x, 0.0, v.z)
@@ -640,14 +684,14 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	# of pulling you into the wall.
 	var short := anchor - to.normalized() * 0.4 if dist > 0.5 else anchor
 	var on: Node = _target if is_instance_valid(_target) else null   # (what it was on can be gone this frame: a friend who left the game; _process lets go of the rope)
-	_cut_t = _cut_t + delta if Combat.level_between(_player.get_world_3d().direct_space_state, _body_point(), short, on) else 0.0
+	_cut_t = _cut_t + delta if Combat.level_between(player.get_world_3d().direct_space_state, _body_point(), short, on) else 0.0
 	if _cut_t > 0.2:
 		_cut_t = 0.0
 		release()
 		return Vector3(v.x, 0.0, v.z)
 	var dir := to / dist
 	var grav := gravity_scale if reeling else swing_gravity
-	v.y -= _player.gravity * grav * delta
+	v.y -= player.gravity * grav * delta
 	if reeling:
 		v += dir * pull_accel * delta
 	v += wish * steer_accel * delta
@@ -659,7 +703,7 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	if reeling:   # reeling shortens the rope; swinging keeps its length (slack is fine)
 		_rope_len = minf(_rope_len, dist)
 	v = v.limit_length(maxf(max_speed, Vector3(v.x, 0, v.z).length()))
-	_player.velocity = v
+	player.velocity = v
 	return Vector3(v.x, 0.0, v.z)
 
 
@@ -682,7 +726,7 @@ func _pulled_to_enemy() -> bool:
 ## window opens; an enemy that holds the rope, like a floater, doesn't brake you). A wall
 ## above you: pop up so you clear the ledge instead of sticking.
 func _arrive() -> void:
-	var v := _player.velocity
+	var v := player.velocity
 	if friend_mode == "anchor":   # reached a friend: stop beside them
 		v *= enemy_arrive_keep
 	elif _punch_target != null and _target == _punch_target:
@@ -691,17 +735,17 @@ func _arrive() -> void:
 			v *= enemy_arrive_keep
 	elif anchor.y > _body_point().y - 0.3 and _normal.y > -0.5:   # a wall or a top, not a ceiling
 		v.y = maxf(v.y, ledge_pop)
-	_player.velocity = v
+	player.velocity = v
 	release()
 
 
 func _body_point() -> Vector3:
-	return _player.global_position + Vector3.UP * 1.0
+	return player.global_position + Vector3.UP * 1.0
 
 
 ## Left hand, a little below the view: where the rope starts.
 func _hand() -> Vector3:
-	return _player.camera.global_transform * Vector3(-0.3, -0.25, -0.7)
+	return player.camera.global_transform * Vector3(-0.3, -0.25, -0.7)
 
 
 ## The rings of directions searched around the crosshair: [share of aim_assist_deg, how many].
@@ -716,8 +760,8 @@ const RINGS := [[0.34, 6], [0.67, 10], [1.0, 14]]
 ## - Nothing dead under it: the nearest thing within aim_assist_deg, where ledge tops (a wall
 ##   hit just under a walkable top catches on that top) and enemies count as nearer.
 func _find_target() -> Dictionary:
-	var cam := _player.camera.global_transform
-	var space := _player.get_world_3d().direct_space_state
+	var cam := player.camera.global_transform
+	var space := player.get_world_3d().direct_space_state
 	var eye := cam.origin
 	var fwd := -cam.basis.z
 	var mask := _hook_mask()
@@ -741,7 +785,7 @@ func _find_target() -> Dictionary:
 			# aiming near: help never pulls you sideways onto it.)
 			if not h.is_empty() and absf((h["normal"] as Vector3).dot(d)) > 0.2:
 				found.append([a, h])
-	var feet := _player.global_position.y
+	var feet := player.global_position.y
 	var best := straight
 	if straight.is_empty():
 		best = _nearest_in_cone(space, eye, found, feet)
@@ -842,7 +886,7 @@ func _is_enemy(n: Object) -> bool:
 func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask := 1) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.collision_mask = mask
-	q.exclude = [_player.get_rid()]
+	q.exclude = [player.get_rid()]
 	return space.intersect_ray(q)
 
 
@@ -854,19 +898,19 @@ static var _snag_shape: SphereShape3D
 func _try_snag() -> void:
 	if snag_distance <= 0.0:
 		return
-	var eye := _player.camera.global_position
+	var eye := player.camera.global_position
 	if _head.distance_to(eye) < 3.0:
 		return
 	if _snag_shape == null:
 		_snag_shape = SphereShape3D.new()
 	_snag_shape.radius = snag_distance
-	var space := _player.get_world_3d().direct_space_state
+	var space := player.get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _snag_shape
 	q.transform = Transform3D(Basis.IDENTITY, _snag_from)
 	q.motion = _head - _snag_from
 	q.collision_mask = _hook_mask()
-	q.exclude = [_player.get_rid()]
+	q.exclude = [player.get_rid()]
 	var frac := space.cast_motion(q)
 	if frac.is_empty() or frac[1] >= 1.0:
 		return
@@ -882,7 +926,7 @@ func _try_snag() -> void:
 	if n.dot(-travel) < 0.35 and n.y < 0.6:
 		return
 	var hit := {"position": info["point"], "normal": n, "collider": instance_from_id(info["collider_id"]), "shape": info.get("shape", -1)}
-	var ledge := _ledge(space, eye, hit, _player.global_position.y)
+	var ledge := _ledge(space, eye, hit, player.global_position.y)
 	if ledge.is_empty() and not Surface.allows_hit(hit, &"hook"):
 		return   # brushed a no-hook surface: flies on
 	_aim_at(ledge if not ledge.is_empty() else hit)
@@ -908,7 +952,7 @@ func _update_visuals(delta: float) -> void:
 		return
 	_hook.global_position = head
 	_rope.global_transform = Transform3D.IDENTITY
-	var cam := _player.camera.global_position
+	var cam := player.camera.global_position
 	var axis := span / span_len
 	var across := axis.cross(cam - (from + span * 0.5))   # sideways on screen
 	across = across.normalized() if across.length_squared() > 1e-6 else Vector3.RIGHT
@@ -987,20 +1031,17 @@ func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
 		elif is_pulling():
 			hud.draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.5), 2.0)
 	if catch_cue and ready:
-		var cam: Camera3D = _player.camera
+		var cam: Camera3D = player.camera
 		if not cam.is_position_behind(aim_point):
 			UiStyle.dot(hud, cam.unproject_position(aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Grapple"   ## its section in the Lab (F1)
-var lab_tab := "Grapple"   ## the Lab tab that section sits in
-var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)
+	id = &"grapple"
+	title = "Grappling hook"
+	lab_section = "Grapple"   # (its own Lab tab: Grapple)
+	lab_tab = "Grapple"
+	phase = Phase.LATE   # (last of the LATE moves: after a dash decided what it does with the rope)
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

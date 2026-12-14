@@ -271,8 +271,11 @@ func _bind() -> void:
 	if _player.ammo != null:   # ammo on: running dry (by weapon), pickups
 		_player.ammo.ran_dry.connect(func(slot: int) -> void: count("ammo_dry_" + String(Weapons.def(slot).id)))
 		_player.ammo.picked_up.connect(func(_share: float) -> void: count("ammo_pickups"))
-	# Your weapons, the fist and the hook each count their own details (bind_telemetry).
-	for s: Node in _player.event_sources():
+	# Your weapons and your moves (the fist, the hook) each count their own details (bind_telemetry).
+	var counters: Array = _player.event_sources()
+	if _player.abilities != null:
+		counters.append_array(_player.abilities.all())
+	for s: Node in counters:
 		if s.has_method("bind_telemetry"):
 			s.call("bind_telemetry")
 	if _player.arsenal != null:

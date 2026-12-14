@@ -81,8 +81,8 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @onready var head: Node3D = $Head
 @onready var camera: CameraRig = $Head/CameraRig
 @onready var gun: Gun = $Head/CameraRig/Gun
-@onready var melee: Melee = $Head/CameraRig/Melee
-var grapple: Grapple   ## built in _ready (hold Q)
+var melee: Melee       ## the fist: one of your moves (abilities; F)
+var grapple: Grapple   ## the hook: one of your moves (abilities; hold Q)
 var sword: Sword       ## built in _ready (weapon 4: slash, guard)
 var swinger: Swinger   ## built in _ready: works the swung weapons (the hammer, the whip)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
@@ -185,9 +185,6 @@ func _ready() -> void:
 	_shape = collider.shape as CapsuleShape3D
 	_spawn = global_transform
 	health = max_health
-	grapple = Grapple.new()
-	grapple.name = "Grapple"
-	add_child(grapple)
 	interactor = Interactor.new()
 	interactor.name = "Interactor"
 	interactor.player = self
@@ -257,6 +254,8 @@ func _ready() -> void:
 	double_jump = abilities.get_ability(&"double_jump") as DoubleJump
 	slide = abilities.get_ability(&"slide") as Slide
 	swim = abilities.get_ability(&"swim") as Swim
+	melee = abilities.get_ability(&"melee") as Melee
+	grapple = abilities.get_ability(&"grapple") as Grapple
 	state = PlayerState.new()   # (after the moves, the gun and the sword: it listens to them)
 	state.name = "State"
 	state.player = self
@@ -338,6 +337,7 @@ func _physics_process(delta: float) -> void:
 	state.begin(delta)
 	_step(delta)
 	state.update(delta)   # (however the step went: staggered, climbing, a normal run)
+	abilities.after_step(delta)   # (then what acts on where you ended up: the punch, the hook)
 
 
 ## One physics step of yours: moving, jumping, your moves.
@@ -391,20 +391,13 @@ func _step(delta: float) -> void:
 	_update_sprint(input, delta)
 	abilities.start(Ability.Phase.LATE, on_floor, hvel, wish)   # (the dash)
 
-	var roped := grapple.is_pulling() and not grapple.hauling()   # (pulling a friend in moves them, not you)
-	if roped and Input.is_action_just_pressed("jump"):
-		grapple.jump_release()
-		_jump_buffer = 0.0   # that press was the rope jump, not your saved one
 	var on_friends_rope := Net.rope.pulls_you()   # (online: a friend's rope is pulling you in)
 	if on_friends_rope and (Input.is_action_just_pressed("jump") or is_dashing()):
 		Net.rope.cut()   # break free (the jump or dash goes on as usual)
 		on_friends_rope = false
 	var driver := abilities.driver()
-	if driver != null:   # (dashing)
+	if driver != null:   # (dashing; on your rope: the hook pulls and swings you)
 		hvel = driver.drive(delta, hvel, wish)
-	elif roped:
-		_launch_t = maxf(_launch_t, 0.05)   # being reeled in counts as airborne (no ground friction)
-		hvel = grapple.pull(delta, wish)
 	elif on_friends_rope:
 		_launch_t = maxf(_launch_t, 0.05)   # (off your feet: no ground friction)
 		hvel = Net.rope.pull(self, delta, wish)
@@ -751,12 +744,12 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 	return null
 
 
-## Everything of yours friends see happen (online): every weapon handler, the fist, the hook.
-## Each has a net_event signal, an event_id and show_remote; Net binds them all the same way.
+## What friends see of your weapons (online): every weapon handler. Each has a net_event signal,
+## an event_id and show_remote; Net binds them all the same way. (Your moves, the fist and the
+## hook among them, go their own shared way: Ability.net_event, Abilities.show_remote.)
 func event_sources() -> Array[Node]:
 	var all: Array = []
 	all.append_array(handlers)
-	all.append_array([melee, grapple])
 	var out: Array[Node] = []
 	for n: Node in all:
 		if n != null and n.has_signal("net_event"):
@@ -820,9 +813,7 @@ func respawn(where: Variant = null) -> void:
 	if crawling:   # (crawled off the edge: back up, whole)
 		crawling = false
 		Net.down.clear_down()
-	abilities.reset_all()
-	if grapple != null:   # (a hook from before you died doesn't pull you back there)
-		grapple.release()
+	abilities.reset_all()   # (the hook lets go too: no rope from before you died pulls you back there)
 	if sword != null:   # (a guard broken before you died is whole again)
 		sword.reset_guard()
 	if ammo != null and ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: back with every magazine and the reserve full)

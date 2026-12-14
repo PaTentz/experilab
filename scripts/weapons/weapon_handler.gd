@@ -13,8 +13,8 @@ extends Node3D
 ## "is it the gun / the sword?". A handler tells those events through tell_used and the rest.
 
 ## (Online) Something friends should see: their game hands it to show_remote on their own
-## handler with the same event_id (Net binds every handler, the fist and the hook this way:
-## Player.event_sources()).
+## handler with the same event_id (Net binds every handler this way:
+## Player.event_sources(); the fist and the hook are moves, Ability.net_event).
 signal net_event(kind: String, args: Array)
 
 @export var player: Player

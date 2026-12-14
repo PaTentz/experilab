@@ -16,6 +16,8 @@ const KINDS: Array[Script] = [
 	preload("res://scripts/abilities/air_jump.gd"),
 	preload("res://scripts/abilities/double_jump.gd"),
 	preload("res://scripts/abilities/swim.gd"),
+	preload("res://scripts/abilities/melee.gd"),     # the fist
+	preload("res://scripts/abilities/grapple.gd"),   # the hook: LAST (after a dash has had its say on the rope; it drives after the dash)
 ]
 
 var player: Player
@@ -52,6 +54,14 @@ func tick(delta: float, on_floor: bool) -> void:
 func frame(delta: float) -> void:
 	for a in _list:
 		a.frame(delta)
+
+
+## After your step (the player's last call each physics tick). A move whose hands are off
+## (Player._sync_hands switches its processing off) sits it out.
+func after_step(delta: float) -> void:
+	for a in _list:
+		if a.can_process():
+			a.after_step(delta)
 
 
 ## Every move of this phase gets its chance to start.
@@ -180,12 +190,14 @@ func reset_all() -> void:
 		a.reset()
 
 
-## Online: a friend's move, shown on their stand-in (Ability.show_remote of its kind).
-static func show_remote(id: StringName, kind: String, args: Array, r: Node3D, at: Vector3) -> void:
+## Online: a friend's move, shown on their stand-in (Ability.show_remote of its kind). False: no
+## move has that id (junk, or a newer game's move).
+static func show_remote(id: StringName, kind: String, args: Array, r: Node3D, at: Vector3) -> bool:
 	for k in KINDS:
 		var a: Ability = k.new()
 		if a.id == id:
 			a.show_remote(kind, args, r, at)
 			a.free()
-			return
+			return true
 		a.free()
+	return false

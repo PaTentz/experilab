@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_gmlin"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_lvxji"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/gun.tscn" id="3_p47bc"]
-[ext_resource type="Script" path="res://scripts/weapons/melee.gd" id="4_melee"]
 [ext_resource type="PackedScene" path="res://scenes/fx/slide_sparks.tscn" id="5_sparks"]
 [ext_resource type="PackedScene" path="res://scenes/fx/land_dust.tscn" id="6_dust"]
 
@@ -35,10 +34,6 @@ player = NodePath("../..")
 head = NodePath("..")
 
 [node name="Gun" parent="Head/CameraRig" unique_id=635682634 node_paths=PackedStringArray("player") instance=ExtResource("3_p47bc")]
-player = NodePath("../../..")
-
-[node name="Melee" type="Node3D" parent="Head/CameraRig" node_paths=PackedStringArray("player")]
-script = ExtResource("4_melee")
 player = NodePath("../../..")
 
 [node name="SlideSparks" parent="." unique_id=1310707161 instance=ExtResource("5_sparks")]

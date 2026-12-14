@@ -16,7 +16,7 @@ const SOURCES := {   # Lab section -> the script its knobs live on
 	"Double jump": "res://scripts/abilities/double_jump.gd",
 	"Mantle": "res://scripts/abilities/mantle.gd",
 	"Wall-run": "res://scripts/abilities/wallrun.gd",
-	"Grapple": "res://scripts/player/grapple.gd",
+	"Grapple": "res://scripts/abilities/grapple.gd",
 }
 
 @export var show_in_game := false   ## keep it visible while playing (to check a spot)

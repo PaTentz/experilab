@@ -1012,7 +1012,7 @@ func _bind_player() -> void:
 			_shot_boosted = p.gun.last_boosted
 			_shot_kinds.append(2 if t else (1 if w else 0))
 			_shot_ends.append(to))
-	for s: Node in p.event_sources():   # every weapon handler, the fist, the hook: what it wants friends to see (its show_remote there)
+	for s: Node in p.event_sources():   # every weapon handler: what it wants friends to see (its show_remote there; the fist and the hook are moves, above)
 		var sid := String(s.get("event_id"))
 		s.connect("net_event", func(kind: String, args: Array) -> void: send_event("held", [sid, kind] + args))
 	if p.items != null:   # every item: what it wants friends to see (Item.net_event -> its show_remote there)
@@ -1104,7 +1104,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			var back: Variant = _thrown.get(whose)
 			if back != null and is_instance_valid(back):
 				(back as KitShot).come_back()
-		"held":   # [source id, what, ...]: your own weapon handler, fist or hook of that id plays it on their copy (show_remote)
+		"held":   # [source id, what, ...]: your own weapon handler of that id plays it on their copy (show_remote)
 			var me := Players.local()
 			if me != null and args.size() >= 2 and args[0] is String and args[1] is String:
 				for s: Node in me.event_sources():
@@ -1122,8 +1122,8 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			Sfx.play("jump", at, 0.7, 1.45)
 		"ability":   # [ability id, what, ...]: the move plays it (Ability.show_remote)
 			if args.size() >= 2 and args[0] is String and args[1] is String:
-				Abilities.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
-				abilities_shown += 1
+				if Abilities.show_remote(StringName(args[0]), args[1], args.slice(2), r, at):
+					abilities_shown += 1
 		"rope":   # [what, who, ...]: a rope between friends (NetRope)
 			rope.on_event(whose, args)
 

@@ -685,7 +685,7 @@ func _same_looks_checks() -> void:
 	var net = root.get_node("Net")
 	var fx = root.get_node("Fx")
 	var W = load("res://scripts/weapons/weapons.gd")
-	var G = load("res://scripts/player/grapple.gd")
+	var G = load("res://scripts/abilities/grapple.gd")
 	var player = get_first_node_in_group("player")
 	# The models.
 	var bad := []
@@ -743,6 +743,18 @@ func _same_looks_checks() -> void:
 	var burst: bool = fx._root.get_child_count() > fx0
 	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their heal bursts",
 		rope_ok and rope_off and holes == 1 and burst, [rope_ok, rope_off, holes, burst])
+	# Their punch and hook: moves like any other (Ability), so they come as "ability" events and
+	# play on their copy here (the jab, the sounds); your own go out the same single way.
+	var ab0: int = net.abilities_shown
+	net._show_event(5, "ability", ["melee", "punch"])
+	net._show_event(5, "ability", ["grapple", "hook_fire"])
+	net._show_event(5, "ability", ["grapple", "hook_hit"])
+	net._show_event(5, "ability", ["fist", "punch"])   # (no move has that id: nothing plays)
+	var pl = get_first_node_in_group("player")
+	var one_way: bool = pl != null and pl.abilities.all().has(pl.melee) and pl.abilities.all().has(pl.grapple) \
+		and not pl.event_sources().has(pl.melee) and not pl.event_sources().has(pl.grapple)
+	_check("same moves: a friend's punch and hook play here as moves; yours go out one way only (as moves, not weapons too)",
+		net.abilities_shown == ab0 + 3 and one_way, [net.abilities_shown - ab0, one_way])
 	# Their projectile (a weapon of theirs, the test launcher): the same file flies here, a copy that
 	# hurts nobody (their game does the hitting); a file from outside resources/ is ignored.
 	var me = get_first_node_in_group("player")

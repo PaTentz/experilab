@@ -403,14 +403,17 @@ func _draw() -> void:
 			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
 			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
 
-	# Meters round the crosshair: the held weapon's (a reload ring, the guard meter) and the
-	# hook's ring. Whoever has a draw_meter draws its own.
+	# Meters round the crosshair: the held weapon's (a reload ring, the guard meter) and your
+	# moves' (the hook's ring). Whoever has a draw_meter draws its own.
 	if player != null:
-		for s: Node in player.event_sources():
-			if (s is WeaponHandler and s != held) or not s.has_method("draw_meter"):
-				continue
-			s.call("draw_meter", self, c, outline)
-			drawers.append(s.get("event_id"))
+		if held != null:
+			held.draw_meter(self, c, outline)
+			drawers.append(held.event_id)
+		if player.abilities != null:
+			for a: Ability in player.abilities.all():
+				if a.has_method("draw_meter"):
+					a.call("draw_meter", self, c, outline)
+					drawers.append(a.id)
 
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:

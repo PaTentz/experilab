@@ -86,8 +86,10 @@ animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/
   no weapon.
 - online: `net_event.emit(kind, args)` for what friends should see, `event_id` (stable, sent),
   `show_remote(kind, args, r, at)` to play it on a friend's copy. Net binds every one the same
-  way (`player.event_sources()`: the handlers, the fist, the hook). The gun's shots alone go
-  their own way (one message a shot, every pellet in it).
+  way (`player.event_sources()`: the handlers). The gun's shots alone go their own way (one
+  message a shot, every pellet in it). The fist and the hook are moves (Ability, in
+  scripts/abilities/ with the dash and the slam): they go online, count and draw the same way
+  as every move (Ability.net_event, bind_telemetry, draw_meter).
 - named moments: `player.did.emit(&"perfect_reload")` and the like. Your state (`mark`), the
   style meter (the book's moves with that `event`), the HUD's flashes and the view's jolts
   listen to `player.did`, never to one weapon.

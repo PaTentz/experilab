@@ -3,6 +3,7 @@ extends Node
 ## One move of yours (scripts/abilities/): the dash, the slam... Abilities (on the player)
 ## runs every one inside the player's physics step, in a fixed order; each hook below is one
 ## point of that step, so a new move plugs in without the player naming it.
+## The hook and the fist are moves too (they act after your step: after_step).
 ## A new move = a script extending this (set id, title, lab_section in _init, its knobs as
 ## @exports, the hooks it needs) and a line at the END of Abilities.KINDS. Its knobs get
 ## their own Lab section; friends see it through net_event -> show_remote.
@@ -118,6 +119,13 @@ func untouchable() -> bool:
 ## While true: no air jumps, and a rising jump can't be cut short.
 func stops_jumps() -> bool:
 	return false
+
+
+## After your whole step, once you've moved (the player calls it last in its physics tick): what
+## acts on where you ended up (the punch's sweep, the hook flying out and catching). Skipped
+## while your hands are off (staggered, crawling, controls locked: Player._sync_hands).
+func after_step(_delta: float) -> void:
+	pass
 
 
 ## You just landed (fall = how fast you came down).

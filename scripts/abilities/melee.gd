@@ -1,18 +1,12 @@
 class_name Melee
-extends Node3D
-## Quick punch (melee key). For a short window after pressing, it hits targets
+extends Ability
+## Quick punch (melee key), one of your moves (Ability; its arm rides on the camera). For a short window after pressing, it hits targets
 ## in a cone in front of the camera and PARRIES enemy projectiles in reach:
 ## they fly back toward whatever is closest to the crosshair, faster and stronger.
 
 signal punched
 signal parried(count: int)
 signal hook_punched   ## punched an enemy you just hooked
-## (Online) What friends see: their game plays it on their copy of you (show_remote).
-signal net_event(kind: String, args: Array)
-
-var event_id := &"fist"   ## stable: sent online (Player.event_sources)
-
-@export var player: Player
 
 @export_group("Punch")
 @export var enabled := true   ## you can punch (F)
@@ -44,9 +38,8 @@ const OUT := Vector3(-0.1, -0.2, -0.85)
 func _ready() -> void:
 	punched.connect(func() -> void: net_event.emit("punch", []))
 	_bind_sounds()
-	if player != null:
-		punched.connect(func() -> void: player.did.emit(&"punched"))
-		parried.connect(func(_n: int) -> void: player.did.emit(&"punch_parry"))
+	punched.connect(func() -> void: player.did.emit(&"punched"))
+	parried.connect(func(_n: int) -> void: player.did.emit(&"punch_parry"))
 	_fist = MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.14, 0.14, 0.22)
@@ -58,11 +51,12 @@ func _ready() -> void:
 	_fist.layers |= WeaponModel.VIEW_LAYER   # (the hand light reaches it)
 	_fist.position = REST
 	_fist.visible = false
-	add_child(_fist)
-	set_physics_process(player != null)
+	_fist.name = "FistArm"
+	player.camera.add_child(_fist)   # (where the punch is seen: in front of your view)
 
 
-func _physics_process(delta: float) -> void:
+## After your step (Abilities.after_step, the moment it always ran): your key, the punch's sweep.
+func after_step(delta: float) -> void:
 	_cd -= delta
 	since_punch += delta
 	if enabled and _cd <= 0.0 and InputMap.has_action("melee") and Input.is_action_just_pressed("melee") \
@@ -73,7 +67,10 @@ func _physics_process(delta: float) -> void:
 		_sweep()
 
 
-func _process(delta: float) -> void:
+## Every drawn frame: the arm jabs out and back (still while your hands are off: staggered, crawling).
+func frame(delta: float) -> void:
+	if _fist == null or not can_process():
+		return
 	_anim = maxf(_anim - delta / (active_time + 0.12), 0.0)
 	_fist.visible = _anim > 0.0
 	# Fast out, slower back.
@@ -183,14 +180,10 @@ func _bind_sounds() -> void:
 
 
 func _init() -> void:
-	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-
-
-# ---------------------------------------------------------------- in the Lab (LabKnobs)
-
-var lab_section := "Melee"   ## its section in the Lab (F1)
-var lab_tab := "Melee"   ## the Lab tab that section sits in
-var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)
+	id = &"melee"   # (player.melee)
+	title = "Punch"
+	lab_section = "Melee"   # (its own Lab tab: Melee)
+	lab_tab = "Melee"
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

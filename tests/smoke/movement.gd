@@ -123,7 +123,7 @@ func _ability_checks(player) -> void:
 # does a scenario with nothing recorded. (Written against both the old and new player code.)
 
 const MT_FILE := "res://tests/golden/move_traces.json"
-const MT_ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jump", "dash", "slide", "sprint", "aim", "fire"]
+const MT_ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jump", "dash", "slide", "sprint", "aim", "fire", "grapple"]
 
 
 func _mt_charges(p) -> float:
@@ -148,7 +148,17 @@ func _mt_row(p) -> Array:
 		1 if _mt_wallrunning(p) else 0, snappedf(_mt_wall_normal(p).x, 0.0001),
 		1 if _mt_air_ready(p) else 0, 1 if _mt_double_ready(p) else 0,
 		snappedf(p._shape.height, 0.0001), 1 if p.crouching else 0])
+	r.append_array(_mt_hands(p))
 	return r
+
+
+## Columns 20-25: the rope (its state: 0 idle, 1 flying, 2 hooked, 3 coming back; its length;
+## the hook's cooldown) and the fist (punching now, its cooldown).
+func _mt_hands(p) -> Array:
+	var g = p.grapple
+	var m = p.melee
+	return [int(g.state), snappedf(float(g.get("_rope_len")), 0.0001), snappedf(float(g.cooldown_left()), 0.0001),
+		1 if float(m.get("_active")) > 0.0 else 0, snappedf(maxf(float(m.get("_cd")), 0.0), 0.0001)]
 
 
 func _mt_air_ready(p) -> bool:
@@ -200,6 +210,7 @@ func _mt_reset(p, at: Vector3) -> void:
 	if fx.get("_slowmo_tween") != null:
 		fx._slowmo_tween.kill()
 	fx._set_slowmo(1.0)
+	p.grapple.release()   # (no rope left over from the last run)
 	p.launch(Vector3.ZERO)
 	p.global_position = Vector3(at.x, 0.05, at.z)
 	p.velocity = Vector3.ZERO
@@ -376,6 +387,35 @@ func _mt_sanity(t: Dictionary) -> Array:
 		var both := (t[k] as Array).any(func(r: Array) -> bool: return r[14] and r[col])
 		if count.call(k, 14) == 0 or count.call(k, col) == 0 or both:
 			bad.append(k + ": wall-runs, then the move takes over (never both)")
+	# The rope and the fist (columns 20 rope state: 2 = hooked, 21 rope length, 23 punching).
+	var hooked_n := func(k: String, from := 0, to := 9999) -> int:
+		var n := 0
+		var rows: Array = t[k]
+		for i in range(from, mini(to, rows.size())):
+			if int(rows[i][20]) == 2:
+				n += 1
+		return n
+	for k in ["rope_swing", "rope_reel", "rope_jump", "rope_dash", "rope_slam", "rope_launched", "rope_hit", "punch_rope"]:
+		if hooked_n.call(k, 0, 30) < 10:
+			bad.append(k + ": the hook catches the tower")
+	if hooked_n.call("rope_swing", 30, 80) < 50 or hooked_n.call("rope_swing", 82) > 0:
+		bad.append("rope_swing: hangs on until let go")
+	if top_y.call("rope_reel") < 8.0:
+		bad.append(["rope_reel: W reels you up the tower", top_y.call("rope_reel")])
+	var rj: Array = t["rope_jump"]
+	if hooked_n.call("rope_jump", 32) > 0 or float(rj[31][4]) < 6.5:
+		bad.append(["rope_jump: jumping lets go with an upward kick", rj[31]])
+	var rd: Array = t["rope_dash"]
+	if float(rd[29][6]) - float(rd[32][6]) < 0.9 or count.call("rope_dash", 7) > 0 or hooked_n.call("rope_dash", 33, 45) < 12:
+		bad.append("rope_dash: a dash on the rope spends a charge as a burst along the swing (no plain dash), the rope stays on")
+	if count.call("rope_slam", 8) == 0 or hooked_n.call("rope_slam", 32) > 0:
+		bad.append("rope_slam: a slam lets go and dives")
+	if hooked_n.call("rope_launched", 31, 40) == 0:
+		bad.append("rope_launched: a launch keeps the rope")
+	if hooked_n.call("rope_miss") > 0 or not (t["rope_miss"] as Array).any(func(r: Array) -> bool: return int(r[20]) == 1):
+		bad.append("rope_miss: thrown at the sky, it never catches")
+	if count.call("punch_ground", 23) < 12 or count.call("punch_ground", 23) > 30 or count.call("punch_rope", 23) == 0:
+		bad.append(["punches: two on the ground (one too soon), one on the rope", count.call("punch_ground", 23)])
 	var o: Dictionary = t["outcomes"][0]
 	if float(o["perfect"][0]) != 100.0 or float(o["perfect"][1]) != 1.0 or float(o["late"][0]) >= 100.0 or float(o["souls_iframes"][0]) != 100.0 or float(o["souls_charges"]) != 1.0:
 		bad.append(["dodges", o])
@@ -481,6 +521,40 @@ func _move_trace_checks(player) -> void:
 	await physics_frame
 	wall.queue_free()
 	await physics_frame
+	# The rope and the punch: a tower 16 m ahead, aimed at high on its face. Swing (no keys),
+	# reel in (W), jump off, a rope dash, a slam off the rope, a launch and a hit while on it,
+	# a miss (aimed at the sky), a punch on the ground and one on the rope.
+	var tower := _test_box(spot + Vector3(0, 6, -16), Vector3(4, 12, 4))
+	await physics_frame
+	var aim_tower := func(f: int) -> void:
+		if f == 0:
+			p.head.rotation.x = atan2(9.0 - 1.6, 14.0)
+	var hook := [[2, "press", "grapple"]]
+	traces["rope_swing"] = await _mt_run(p, spot, 90, hook + [[80, "release", "grapple"]], aim_tower)
+	traces["rope_reel"] = await _mt_run(p, spot, 110, hook + [[0, "press", "move_forward"]], aim_tower)
+	traces["rope_jump"] = await _mt_run(p, spot, 70, hook + [[30, "press", "jump"], [32, "release", "jump"]], aim_tower)
+	traces["rope_dash"] = await _mt_run(p, spot, 70, hook + [[30, "press", "dash"], [32, "release", "dash"]], aim_tower)
+	traces["rope_slam"] = await _mt_run(p, spot, 70, hook + [[30, "press", "slide"], [32, "release", "slide"]], aim_tower)
+	traces["rope_launched"] = await _mt_run(p, spot, 70, hook, func(f: int) -> void:
+		aim_tower.call(f)
+		if f == 30:
+			p.launch(Vector3(3, 8, 0)))
+	traces["rope_hit"] = await _mt_run(p, spot, 70, hook, func(f: int) -> void:
+		aim_tower.call(f)
+		if f == 30:
+			p.take_hit(20.0, Vector3.FORWARD, "test"))
+	traces["rope_miss"] = await _mt_run(p, spot, 60, hook + [[40, "release", "grapple"]], func(f: int) -> void:
+		if f == 0:
+			p.head.rotation.x = deg_to_rad(80.0))
+	traces["punch_ground"] = await _mt_run(p, spot, 50, [], func(f: int) -> void:
+		if f == 5 or f == 12 or f == 40:   # (the second is too soon: cooldown)
+			p.melee.punch() if p.melee.get("_cd") <= 0.0 else null)
+	traces["punch_rope"] = await _mt_run(p, spot, 60, hook, func(f: int) -> void:
+		aim_tower.call(f)
+		if f == 25:
+			p.melee.punch())
+	tower.queue_free()
+	await physics_frame
 	# Hits: one in the first moments of a dash (a perfect dodge: no damage, the dash back), one
 	# later in the dash (hurts), and with Souls rules one inside the dash's untouchable time.
 	var outcome := {}
@@ -519,7 +593,7 @@ func _move_trace_checks(player) -> void:
 	root.get_node("MoveTraceFloor").queue_free()
 	traces["outcomes"] = [outcome]
 	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
-	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps, slides and crouches)", sane.is_empty(), sane)
+	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps, slides and crouches, the rope catches, swings, reels, lets go on a jump or a slam and holds through a dash or a launch, punches)", sane.is_empty(), sane)
 	# Compare with the saved run (or, asked with --record-traces, save this one).
 	var now_json := JSON.stringify(traces)
 	_read_args()
@@ -559,7 +633,7 @@ func _move_trace_checks(player) -> void:
 				if worst > 0.002:
 					diffs.append([k, i, a[i], b[i]])
 					break
-	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch, the rope, the punch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
 
 
 # Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
