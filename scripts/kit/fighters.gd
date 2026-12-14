@@ -24,11 +24,11 @@ class Events:
 static var events := Events.new()
 static var _all: Array[Fighter] = []
 
-## Lab > Game: how many tickets the enemies around one player share: a normal enemy's attack
+## Lab > All enemies > enemy_attackers: how many tickets the enemies around one player share: a normal enemy's attack
 ## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
 ## their turn. More = a crowd that swarms you; less = one at a time, readable.
 static var attack_tickets := 3
-## Lab > Game: one that notices you calls the idle ones within this many metres (its pack)
+## Lab > All enemies > enemy_pack_range: one that notices you calls the idle ones within this many metres (its pack)
 ## to the fight too. 0 = each one notices you on its own.
 static var pack_range := 12.0
 

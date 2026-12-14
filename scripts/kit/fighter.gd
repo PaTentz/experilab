@@ -42,15 +42,13 @@ signal hit_taken(hit: HitInfo, result: HitResult)   ## a hit landed on it, and w
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
-## Lab > Lab > enemy_damage: every kit enemy's and boss's hits times this (all of them at once).
+## Lab > All enemies > enemy_damage: every kit enemy's and boss's hits times this (all of them at once).
 static var damage_scale := 1.0
-## Lab > Game: how far hits that push, lift or pull move kit enemies (times each hit's own numbers).
+## Lab > All enemies > enemy_moved_by_hits: how far hits that push, lift or pull move kit enemies (times each hit's own numbers).
 static var moved_scale := 1.0
-## Lab > Game: how fast a shove fades, m/s lost per second.
+## Lab > All enemies > enemy_shove_fade: how fast a shove fades, m/s lost per second.
 static var shove_fade := 14.0
-## A pull stops it this far (metres) in front of whoever pulled, however light it is.
-const PULL_STOP := 1.5
-## Lab > Game: this heavy or heavier (weight times size), hits don't move it.
+## Lab > All enemies > enemy_too_heavy: this heavy or heavier (weight times size), hits don't move it.
 static var too_heavy := 3.0
 
 var _shove := Vector3.ZERO   ## (the flat speed hits gave it, on top of its own movement; fades by itself)
@@ -305,25 +303,12 @@ func _can_rest() -> bool:
 		and _lift_t <= 0.0 and _live.is_empty() and not _mover.airborne(self)
 
 
-## How awake it should be: by the nearest player's distance (it takes that one as its target).
 func _awake_level() -> Awake:
-	var t := Players.nearest_target(global_position)
-	if t == null:
-		return Awake.ASLEEP
-	target = t
-	var d := _mover.distance(self, t.global_position)
-	if d > maxf(def.sleep_beyond, def.sight_range):
-		return Awake.ASLEEP
-	if def.dozing_beyond > 0.0 and d > def.dozing_beyond:
-		return Awake.DOZING
-	return Awake.FULL
+	return FighterSenses.awake_level(self) as Awake
 
 
-## Does it give up on you: you got further than its def's give_up_range from its home (never in
-## an arena, never with give_up_range 0)?
 func _gives_up() -> bool:
-	return def.give_up_range > 0.0 and arena == null and target != null \
-		and target.global_position.distance_to(home) > def.give_up_range
+	return FighterSenses.gives_up(self)
 
 
 ## It gives up: it walks back home and forgets you (a hit on the way, or seeing you again once
@@ -378,15 +363,7 @@ func pack_answers() -> bool:
 
 ## Nothing of the level between its eyes and `who` (a wall, a floor, a ceiling): it can see them.
 func sees(who: Node3D) -> bool:
-	if not is_inside_tree() or who == null:
-		return false
-	var c := get_hit_capsule()
-	var eye: Vector3 = c[1]
-	var space := get_world_3d().direct_space_state
-	for at: Vector3 in [who.global_position + Vector3.UP * 1.5, who.global_position + Vector3.UP * 0.4]:   # (their head, or their feet round a low wall)
-		if not _hits_level(space, eye, at) and not ConditionCloud.sight_blocked(get_tree(), eye, at):
-			return true
-	return false
+	return FighterSenses.sees(self, who)
 
 
 func _fight_update(delta: float) -> void:
@@ -1054,67 +1031,17 @@ func _flinch_update(delta: float) -> void:
 		_go(&"fight" if brain_on else &"idle")
 
 
-## The kinds of arena spot free for it now (the picker skips moves that need one it hasn't).
+## Its arena spots and leaps: FighterLeaps.
 func _free_spots() -> Dictionary:
-	var out := {}
-	if arena == null:
-		return out
-	for a in arena.all_spots():
-		if out.has(a.kind):
-			continue
-		if a.active and (a.taken_by == null or not is_instance_valid(a.taken_by)) and can_reach(a):   # (the one it stands on isn't free: no leap in place, as FightArena.pick_spot)
-			out[a.kind] = true
-	return out
+	return FighterLeaps.free_spots(self)
 
 
-## Can it get to this spot: a leap that clears the walls and ceilings on the way (indoors, a
-## spot behind a wall or under a low roof it can't arc to is skipped).
 func can_reach(a: ArenaSpot) -> bool:
-	return leap_height(global_position, a.global_position, 3.0) >= 0.0   # (any arc up to the usual 3 m)
+	return FighterLeaps.can_reach(self, a)
 
 
-## The highest arc up to `want` metres (over the straight line, at its top) from `from` to `to`
-## that its body fits through: lower under a ceiling; -1 when even a low one hits a wall.
 func leap_height(from: Vector3, to: Vector3, want: float) -> float:
-	if not is_inside_tree():
-		return want
-	var c := get_hit_capsule()
-	var mid: Vector3 = (c[0] + c[1]) * 0.5
-	var low := mid - global_position + Vector3.UP * 0.1   # (its middle, a little up off the floor)
-	var top: Vector3 = c[1] + Vector3.UP * float(c[2]) - global_position   # (the top of its head)
-	var space := get_world_3d().direct_space_state
-	for h in [want, want * 0.6, want * 0.3, minf(want, 0.3)]:
-		if _arc_clear(space, from, to, h, [low, top]):
-			return h
-	return -1.0
-
-
-const _ARC_STEPS := 8
-
-## A ray hits the level (walls, floors, ceilings), not a body (it, you, other fighters).
-func _hits_level(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
-	var skip: Array[RID] = [get_rid()]
-	for i in 6:
-		q.exclude = skip
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			return false
-		if not (hit["collider"] is CharacterBody3D):
-			return true
-		skip.append(hit["rid"])
-	return false
-
-func _arc_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, h: float, offsets: Array) -> bool:
-	for off: Vector3 in offsets:
-		var prev := from + off
-		for i in range(1, _ARC_STEPS + 1):
-			var k := float(i) / _ARC_STEPS
-			var p := from.lerp(to, k) + Vector3.UP * h * 4.0 * k * (1.0 - k) + off
-			if _hits_level(space, prev, p):
-				return false
-			prev = p
-	return true
+	return FighterLeaps.leap_height(self, from, to, want)
 
 
 ## Called by a move's animation: it leaps to the move's spot (MoveDef.spot) in an arc over
@@ -1205,32 +1132,9 @@ func heaviness() -> float:
 	return def.weight * size if def != null else size
 
 
-## A hit that pushes, lifts or pulls moves it (HitPayload): less the heavier it is (heaviness),
-## not at all at the Lab's too_heavy or more (the result says too_heavy). The shove rides on
-## top of its own movement and fades by itself (shove_fade); the lift throws it up as it next
-## moves.
+## A hit that pushes, lifts or pulls moves it: FighterPush.
 func move_by(hit: HitInfo, r: HitResult = null) -> void:
-	if hit.push <= 0.0 and hit.lift <= 0.0 and hit.pull <= 0.0:
-		return
-	var heavy := heaviness()
-	if heavy >= too_heavy or moved_scale <= 0.0:
-		if r != null:
-			r.too_heavy = heavy >= too_heavy
-		return
-	var k := moved_scale / maxf(heavy, 0.1)
-	var flat := Vector3(hit.from_dir.x, 0.0, hit.from_dir.z)
-	flat = flat.normalized() if flat.length() > 0.01 else Vector3.ZERO
-	var pull_v := hit.pull * k
-	var puller := hit.by as Node3D
-	if pull_v > 0.0 and puller != null and is_instance_valid(puller):   # (a pull brings it to you, never past: it stops PULL_STOP in front)
-		var gap := Vector2(puller.global_position.x - global_position.x, puller.global_position.z - global_position.z).length() - PULL_STOP
-		pull_v = minf(pull_v, sqrt(2.0 * shove_fade * maxf(gap, 0.0)))
-	var v := flat * (hit.push * k - pull_v)
-	_shove += v
-	if hit.lift > 0.0:
-		_lift_now = maxf(_lift_now, hit.lift * k)
-	if r != null:
-		r.moved = v + Vector3.UP * hit.lift * k
+	FighterPush.move_by(self, hit, r)
 
 
 ## Puts it at `at`, standing still: what hits gave it (a push, a lift) is dropped too.
@@ -1244,30 +1148,8 @@ func place_at(at: Vector3) -> void:
 	_home_set = true
 
 
-## Its step: its own movement plus what hits gave it (the shove is taken back off after, so its
-## own speed is left as its moves set it; a wall stops the part going into it).
 func _move_with_shove(delta: float) -> void:
-	if _lift_now > 0.0:
-		velocity.y = _lift_now
-		_lift_now = 0.0
-	if _shove == Vector3.ZERO:
-		move_and_slide()
-		return
-	var own := Vector3(velocity.x, 0.0, velocity.z)
-	velocity.x += _shove.x
-	velocity.z += _shove.z
-	move_and_slide()
-	for i in get_slide_collision_count():
-		var n := get_slide_collision(i).get_normal()
-		if absf(n.y) < 0.7:   # (a wall: neither part goes on into it)
-			var wall := Vector3(n.x, 0.0, n.z).normalized()
-			if _shove.dot(wall) < 0.0:
-				_shove = _shove.slide(wall)
-			if own.dot(wall) < 0.0:
-				own = own.slide(wall)
-	velocity.x = own.x   # (its own speed back, as its moves set it)
-	velocity.z = own.z
-	_shove = _shove.move_toward(Vector3.ZERO, shove_fade * delta)
+	FighterPush.step(self, delta)
 
 
 ## Its fight music now: its phase's, else its group's, else its own (null: none). Fighters.music_check picks
