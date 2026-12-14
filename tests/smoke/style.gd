@@ -19,6 +19,7 @@ func _style_checks(player, main) -> void:
 	_style_unit_checks(player, m)
 	_style_heal_checks(player, m)
 	_style_fresh_checks(player, m)
+	_style_record_checks(player, m)
 	await _style_ui_checks(player, m, main)
 	m.on = keep[0]
 	m.multi_kill_window = keep[1]
@@ -362,3 +363,69 @@ func _style_fresh_checks(player, m) -> void:
 func _style_ui_line_has(_m, text: String) -> bool:
 	var ui = get_first_node_in_group("style_ui")
 	return ui != null and Array(ui.showing()["feed"]).has(text)
+
+
+# Step 4, records: the meter keeps this fight's numbers (score, best rank, time at it, time per
+# rank, damage per thing, how often things went stale) through your death, and starts them again
+# with the next fight; the arena's record keeps your best style here; the death screen's style
+# line says it (and your best if it's higher); the run recording's run_end gets the summary.
+func _style_record_checks(player, m) -> void:
+	var C = load("res://scripts/combat/combat.gd")
+	var shotgun = load("res://resources/weapons/shotgun_def.tres")
+	var HI = load(STYLE_HIT)
+	var HR = load(STYLE_RESULT)
+	m.reset()
+	m._since_fight = 0.0
+	m.add_points(m._points_at(2.5))   # B, halfway
+	var start_score: float = m.fight["score"]
+	_style_tick(m, 1.0)
+	player.arsenal.used.emit(shotgun, &"fire")
+	C.arm(shotgun)
+	m.wear["shotgun/fire"] = 3.0   # (USED: one more hit of 80 damage makes it STALE)
+	var h = HI.make(80.0, Vector3.FORWARD, "test")
+	h.by = player
+	h.at = player.global_position + Vector3(0, 0, -10)
+	var r = HR.new()
+	r.damage = 80.0
+	m._on_fighter_hit(h, r)
+	C.disarm()
+	var s: Dictionary = m.fight_stats()
+	var counted: bool = s["best_letter"] == "B" and is_equal_approx(float(s["rank_time"].get("B", 0.0)), 1.0) \
+		and is_equal_approx(float(s["top_time"]), 1.0) and s["most_used"] == "shotgun/fire" \
+		and is_equal_approx(float(s["used"]["shotgun/fire"]), 80.0) and int(s["went_stale"]) == 1 \
+		and float(s["score"]) > start_score
+	# Death: the meter empties, the fight's numbers stay (for the death screen).
+	player.died.emit()
+	var kept: bool = m.fight_stats()["best_letter"] == "B" and m.points == 0.0
+	# The record and the screen's line.
+	var arena = load("res://scripts/kit/fight_arena.gd").new()
+	var rec := {}
+	arena._style_record(rec)
+	var recorded: bool = int(rec.get("best_style", -1)) == 2 and rec.get("best_style_letter", "") == "B" and float(rec.get("best_style_score", 0.0)) > 0.0
+	rec["best_style"] = 5
+	rec["best_style_letter"] = "SS"
+	var ui = get_first_node_in_group("fight_ui")
+	var line: Array = ui.style_line(rec)
+	var line_ok: bool = line.size() == 2 and String(line[0]).begins_with("B rank") and String(line[0]).ends_with("s at B") and line[1] == "best SS"
+	rec["best_style"] = 1
+	var no_best: bool = ui.style_line(rec)[1] == ""
+	arena.free()
+	# The recording's summary.
+	var tel = root.get_node("Telemetry")
+	var keep_p = tel._player
+	tel._player = player
+	var sum: Dictionary = tel.style_summary()
+	tel._player = keep_p
+	var summary_ok: bool = sum.get("best", "") == "B" and sum.get("most_used", "") == "shotgun/fire" and int(sum.get("went_stale", 0)) == 1 and sum.has("rank_time")
+	# The next fight starts its numbers again (a fight that ended without a death too).
+	m.reset()
+	m._since_fight = 0.0
+	m.add_points(50.0)
+	_style_tick(m, 10.0)   # (out of the fight)
+	m._since_fight = 0.0
+	m.add_points(10.0)
+	var fresh_fight: bool = is_equal_approx(float(m.fight["score"]), 10.0) and int(m.fight["went_stale"]) == 0
+	m.reset()
+	_check("style records: this fight's numbers (B, 1 s at it, shotgun used most, 1 went stale) stay through your death; the arena record keeps best style B; the death screen line says 'B rank ... s at B' and 'best SS' only when that's higher; run_end's summary has them; the next fight starts again",
+		counted and kept and recorded and line_ok and no_best and summary_ok and fresh_fight,
+		[counted, s, kept, recorded, rec, line, no_best, summary_ok, sum, fresh_fight])

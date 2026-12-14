@@ -77,6 +77,10 @@ var _scan := 0.0
 ## How worn each thing is (thing -> wear; freshness). A weapon action is "rifle/fire", a verb "hook".
 var wear := {}
 var _last_action := {}   ## (weapon id -> the action it last started: whose hits are whose)
+## This fight so far (kept through your death, for the death screen, the records and the run
+## recordings; a new fight starts it again): see fight_stats().
+var fight := {}
+var _was_in := false
 
 
 func _ready() -> void:
@@ -163,6 +167,25 @@ func fresh_mult(thing: String) -> float:
 	return f.mult if f != null else 1.0
 
 
+## This fight in numbers (the death screen, the records, the run recordings):
+##   score (style points earned), best_rank (-1 = none) and best_letter, top_time (seconds at that
+##   best rank), rank_time (letter -> seconds), moves (lines named), used (thing -> damage dealt
+##   with it) and most_used, went_stale (times something wore to a tagged level: STALE, DEAD).
+func fight_stats() -> Dictionary:
+	if fight.is_empty():
+		_new_fight()
+	var s := fight.duplicate(true)
+	var bd: StyleRankDef = book.ranks[int(s["best_rank"])] if int(s["best_rank"]) >= 0 and int(s["best_rank"]) < book.ranks.size() else null
+	s["best_letter"] = bd.letter if bd != null else ""
+	s["best_color"] = bd.color if bd != null else Color.WHITE
+	var most := ""
+	for k: String in s["used"]:
+		if most == "" or float(s["used"][k]) > float(s["used"][most]):
+			most = k
+	s["most_used"] = most
+	return s
+
+
 ## A fight is on now (or just ended): what you do counts.
 func in_fight() -> bool:
 	return _since_fight <= fight_linger or _fighting()
@@ -218,6 +241,8 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 			tag_color = fresh.color
 			key_parts.append(tag)
 	var pts := base * mult
+	_ensure_fight()
+	fight["moves"] = int(fight["moves"]) + 1
 	add_points(pts)
 	_to_feed(" + ".join(key_parts), " + ".join(words), pts, tag, tag_color)
 	scored.emit(" + ".join(words) + ((" " + tag) if tag != "" else ""), pts)
@@ -231,6 +256,8 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 func add_points(p: float) -> void:
 	if p <= 0.0 or not _counts():
 		return
+	_ensure_fight()
+	fight["score"] = float(fight["score"]) + p
 	points = minf(points + p, _cap())
 	_quiet = 0.0
 	_update_rank(false)
@@ -241,6 +268,7 @@ func reset() -> void:
 	points = 0.0
 	feed.clear()
 	wear.clear()
+	_was_in = false   # (a death, a retry: the next thing that counts is a new fight; its numbers stay till then)
 	_last_kill = -1.0e6
 	_quiet = 0.0
 	_update_rank(false)
@@ -265,8 +293,11 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 		ms.append_array(book.moves_for("hit", [String(hit.kind)]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
 	if not ms.is_empty():
 		score(ms, hit.at, hit.moves if hit.moves != 0 else -1, thing)
-	if thing != "" and damage_per_wear > 0.0:
-		_wear(thing, r.damage / damage_per_wear)
+	if thing != "":
+		_ensure_fight()
+		fight["used"][thing] = float(fight["used"].get(thing, 0.0)) + r.damage
+		if damage_per_wear > 0.0:
+			_wear(thing, r.damage / damage_per_wear)
 
 
 ## What dealt this hit, for freshness: a verb (punch, hook, slam, a shot sent back = parry) or the
@@ -291,7 +322,23 @@ func _wear(thing: String, amount: float) -> void:
 			wear[k] = float(wear[k]) - amount * rest_on_other
 			if float(wear[k]) <= 0.0:
 				wear.erase(k)
+	var before := fresh_of(thing)
 	wear[thing] = minf(float(wear.get(thing, 0.0)) + amount, wear_max)
+	var after := fresh_of(thing)
+	if after != null and after.tagged and (before == null or not before.tagged):
+		_ensure_fight()
+		fight["went_stale"] = int(fight["went_stale"]) + 1
+
+
+## A fight starts its numbers again (the first thing that counts after no fight).
+func _ensure_fight() -> void:
+	if not _was_in or fight.is_empty():
+		_new_fight()
+	_was_in = true
+
+
+func _new_fight() -> void:
+	fight = {"score": 0.0, "best_rank": rank, "top_time": 0.0, "rank_time": {}, "moves": 0, "used": {}, "went_stale": 0}
 
 
 func _on_hurt(amount: float) -> void:
@@ -334,6 +381,13 @@ func _process(delta: float) -> void:
 		_hook_fighters()
 	_since_fight = 0.0 if _fighting() else _since_fight + delta
 	_quiet += delta
+	if not in_fight():
+		_was_in = false   # (the next thing that counts starts a new fight's numbers)
+	elif _was_in and rank >= 0:
+		var l := letter()
+		fight["rank_time"][l] = float(fight["rank_time"].get(l, 0.0)) + delta
+		if rank == int(fight["best_rank"]):
+			fight["top_time"] = float(fight["top_time"]) + delta
 	if points > 0.0:
 		var r := rank_def()
 		var drain := r.drain if r != null else (book.ranks[0].drain if not book.ranks.is_empty() else 5.0)
@@ -369,6 +423,9 @@ func _update_rank(by_hit: bool) -> void:
 		return
 	var up := r > rank
 	rank = r
+	if _was_in and not fight.is_empty() and rank > int(fight["best_rank"]):
+		fight["best_rank"] = rank
+		fight["top_time"] = 0.0
 	var d := rank_def()
 	rank_word = (d.words[randi() % d.words.size()] if not d.words.is_empty() else d.letter) if d != null else ""
 	rank_changed.emit(rank, up, by_hit)

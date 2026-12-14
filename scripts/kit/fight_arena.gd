@@ -226,6 +226,19 @@ func _on_struck(hit: HitInfo) -> void:
 	_struck_source = hit.source
 
 
+## Your style this try (the style meter, docs/style_meter.md section 8) into the record: the best
+## rank you ever reached here (best_style, its letter in best_style_letter) and best style score.
+func _style_record(r: Dictionary) -> void:
+	var p := Players.local()
+	if p == null or p.style == null or not p.style.on:
+		return
+	var s := p.style.fight_stats()
+	if int(s["best_rank"]) > int(r.get("best_style", -1)):
+		r["best_style"] = int(s["best_rank"])
+		r["best_style_letter"] = String(s["best_letter"])
+	r["best_style_score"] = maxf(float(r.get("best_style_score", 0.0)), roundf(float(s["score"])))
+
+
 ## A practice run (it skipped ahead): its tries and times don't go in the records.
 func practicing() -> bool:
 	return _practiced or practice_phase > 1
@@ -250,6 +263,7 @@ func _on_player_died() -> void:
 		if progress > float(r["best"]):
 			r["best"] = progress
 			r["best_phase"] = phase_reached
+		_style_record(r)
 		_save_records()
 	for f in all_fighters():   # (it stops where it is)
 		if is_instance_valid(f) and not f.health.is_dead:
@@ -277,6 +291,7 @@ func _on_fighter_died() -> void:
 		r["won"] = true
 		if Lab.tweaked().is_empty() and (float(r["best_time"]) < 0.0 or time < float(r["best_time"])):
 			r["best_time"] = time   # (a fight the Lab changed can't set a best time, like the old bosses)
+		_style_record(r)
 		_save_records()
 	Volley.clear_all(get_tree())
 	won_fight.emit()

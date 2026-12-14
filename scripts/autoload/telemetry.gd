@@ -227,6 +227,10 @@ func _bind() -> void:
 		_count("hurt_" + String(_player.last_hurt_source), amount)
 		log_event("hurt", {"dmg": amount, "src": _player.last_hurt_source, "hp": roundi(float(_player.health))}))
 	_player.died.connect(func() -> void: log_event("died", {"src": _player.last_hurt_source}))
+	if _player.style != null:   # the style meter (docs/style_meter.md): every line it names, every rank change
+		_player.style.scored.connect(func(text: String, pts: float) -> void: log_event("style", {"text": text, "pts": snappedf(pts, 0.1)}))
+		_player.style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
+			log_event("style_rank", {"rank": _player.style.letter(), "up": up, "by_hit": by_hit}))
 	_player.dashed.connect(func() -> void: _count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1)}))
 	_player.wallran.connect(func(speed: float) -> void: _count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
 	_player.jumped.connect(func() -> void: _note("jump"))
@@ -373,6 +377,23 @@ func _kit_boss() -> Fighter:
 	return _kit if is_instance_valid(_kit) else null
 
 
+## The style meter's numbers for run_end (how we tune it on real play): best rank, score, time
+## at the top, time per rank, the thing used most, damage per thing, how often things went stale.
+## {} with no meter (or switched off).
+func style_summary() -> Dictionary:
+	if _player == null or not is_instance_valid(_player) or _player.style == null or not _player.style.on:
+		return {}
+	var s: Dictionary = _player.style.fight_stats()
+	var per_rank := {}
+	for l: String in s["rank_time"]:
+		per_rank[l] = snappedf(float(s["rank_time"][l]), 0.1)
+	var used := {}
+	for t: String in s["used"]:
+		used[t] = roundi(float(s["used"][t]))
+	return {"best": s["best_letter"], "score": roundi(float(s["score"])), "top_time": snappedf(float(s["top_time"]), 0.1),
+		"rank_time": per_rank, "moves": s["moves"], "most_used": s["most_used"], "used": used, "went_stale": s["went_stale"]}
+
+
 func _on_run_state(s: int) -> void:
 	_kit_boss()   # (a Fight Kit fight: hook its boss now, not at the first sample: its first hits count too; a retry's fresh one on its FIGHT)
 	match s:
@@ -387,7 +408,7 @@ func _on_run_state(s: int) -> void:
 			if _kit_boss() != null:
 				boss_hp = _kit.health.health
 			log_event("run_end", {"result": "won" if s == 3 else "lost", "time": snappedf(_run.time, 0.01),
-				"boss_hp_left": maxi(roundi(boss_hp), 0), "stats": _rounded(_run_stats)})
+				"boss_hp_left": maxi(roundi(boss_hp), 0), "stats": _rounded(_run_stats), "style": style_summary()})
 			if _file != null:
 				_file.flush()
 

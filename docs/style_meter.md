@@ -160,7 +160,7 @@ the other two were dropped):
 the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleUi`, Lab sections
 "Style meter" (Health tab) and "Style meter UI" (Screen tab), Settings "style meter" + "style meter
 size" (HUD), tests/smoke/style.gd (section "style", 8 checks, each shown to fail). Screenshot:
-`tests/perf/shot.gd ... hud=1 style=<points>`. Not built yet: steps 4-5. Not wired yet: hazard kills
+`tests/perf/shot.gd ... hud=1 style=<points>`. Not built yet: step 5. Not wired yet: hazard kills
 (needs "who lured it").
 
 **Step 2 BUILT 2026-12-14** (the payoff): each rank has a heal_mult in the book (D x1, C x1.2, B x1.4,
@@ -177,6 +177,14 @@ DEAD x0 beyond (wear stops at 7). It multiplies everything that hit earns (damag
 its modifiers); STALE / DEAD show as a small coloured tag left of the feed line. A respawn clears it.
 Lab: Style meter > Freshness. Kills, reactions, part breaks and a won fight never wear (they reward
 what you did, not one button); a burn ticking or a hazard counts as nothing worn (x1).
+
+**Step 4 BUILT 2026-12-14** (records + recordings): the meter keeps this fight's numbers (fight_stats():
+score, best rank, time at it, time per rank, lines named, damage per thing and the most used, times
+something went stale); they last through your death and start again with the next fight. A fight
+arena's record adds best_style (+ letter) and best_style_score; the death and win screens show
+"S rank · 1240 style · 8.2 s at S" in the rank's colour, plus "best SS" in gold when an earlier try
+was higher. Run recordings log every line ("style": text, pts) and rank change ("style_rank"); run_end
+has "style" (Telemetry.style_summary()).
 
 - `StyleMeter` node on the player (like `Healing`): listens to the signals above, keeps points,
   rank (freshness: step 3); one way in, `event(name, details)`, so a new move is an entry in the

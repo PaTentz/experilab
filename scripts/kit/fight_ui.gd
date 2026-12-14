@@ -371,8 +371,9 @@ func _draw_end(font: Font, a: FightArena) -> void:
 		_text_c(font, Vector2(cx, y + 40.0), "%d %s  ·  %s" % [tries, "try" if tries == 1 else "tries", Run.format_time(a.time)], 17, white)
 		if float(r["best_time"]) >= 0.0 and float(r["best_time"]) < a.time:
 			_text_c(font, Vector2(cx, y + 64.0), "best time %s" % Run.format_time(float(r["best_time"])), 14, soft)
+		_draw_style_line(font, Vector2(cx, y + 88.0), r, k)
 		if t >= a.retry_delay:
-			_text_c(font, Vector2(cx, y + 110.0), "Square / X  leave" if Pad.using_pad else "e  leave", 14, soft)
+			_text_c(font, Vector2(cx, y + 124.0), "Square / X  leave" if Pad.using_pad else "e  leave", 14, soft)
 		return
 	var dt: String = m.def.death_title if m != null and m.def != null else ""
 	if dt != "":   # (its own death line, from its FighterDef)
@@ -406,11 +407,48 @@ func _draw_end(font: Font, a: FightArena) -> void:
 	_text(font, Vector2(bar.end.x - bw, bar.end.y + 20.0), best_txt, 14, Color(1.0, 0.8, 0.3, 0.9 * k))
 	if a.killed_by != "":
 		_text_c(font, Vector2(cx, bar.end.y + 52.0), "Killed by: %s" % a.killed_by, 15, white)
+	_draw_style_line(font, Vector2(cx, bar.end.y + 78.0), r, k)
 	if a.can_retry():
 		var lo: Loadout = _player().loadout if _player() != null else null
 		var change := "   ·   l  change loadout" if lo != null and lo.change_on_retry else ""
 		var hint := "Cross / A  try again   ·   Square / X  leave" if Pad.using_pad else "space / click  try again   ·   e  leave" + change
-		_text_c(font, Vector2(cx, bar.end.y + 96.0), hint, 14, soft)
+		_text_c(font, Vector2(cx, bar.end.y + 112.0), hint, 14, soft)
+
+
+## Your style this try, one line: the best rank's letter in its colour, the style score, the time
+## you held it; then your best rank here (gold) if it's higher. Nothing with no rank reached.
+func _draw_style_line(font: Font, at: Vector2, r: Dictionary, k: float) -> void:
+	var text := style_line(r)
+	if text.is_empty():
+		return
+	var p := _player()
+	var s: Dictionary = p.style.fight_stats()
+	var main := String(text[0])
+	var best := String(text[1])
+	var gap := 14.0
+	var mw := font.get_string_size(main, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var bw := font.get_string_size(best, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x if best != "" else 0.0
+	var x := at.x - (mw + (gap + bw if best != "" else 0.0)) * 0.5
+	_text(font, Vector2(x, at.y), main, 16, Color(s["best_color"], 0.95 * k))
+	if best != "":
+		_text(font, Vector2(x + mw + gap, at.y), best, 14, Color(1.0, 0.8, 0.3, 0.9 * k))
+
+
+## (and for tests) The style line's two parts: ["S rank  ·  1240 style  ·  8.2 s at S", "best SS"];
+## [] when there's nothing to say (no meter, switched off, no rank reached this try).
+func style_line(r: Dictionary) -> Array:
+	var p := _player()
+	if p == null or p.style == null or not p.style.on:
+		return []
+	var s: Dictionary = p.style.fight_stats()
+	var l := String(s["best_letter"])
+	if l == "":
+		return []
+	var main := "%s rank  ·  %d style  ·  %.1f s at %s" % [l, roundi(float(s["score"])), float(s["top_time"]), l]
+	var best := ""
+	if int(r.get("best_style", -1)) > int(s["best_rank"]):
+		best = "best %s" % String(r.get("best_style_letter", ""))
+	return [main, best]
 
 
 # ---------------------------------------------------------------- text
