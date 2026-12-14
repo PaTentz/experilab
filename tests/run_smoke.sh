@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Fast headless checks: the real game boots clean, then the smoke test runs.
 # Usage: bash tests/run_smoke.sh               (override Godot with GODOT=/path/to/godot)
-#        bash tests/run_smoke.sh --only=kit,vertigo      just those sections (setup always runs)
+#        bash tests/run_smoke.sh --only=kit,vertigo      just those sections, one after another (names: _sections() in tests/smoke_test.gd)
 #        bash tests/run_smoke.sh --times               how long each section took, slowest first
 #        bash tests/run_smoke.sh --serial              everything in one process (slower; the old way)
-# A full run is split over 4 Godot processes running at once (each does the setup first):
+#        bash tests/run_smoke.sh --only=movetrace --record-traces   save the move traces anew (after a deliberate change to a move)
+# A full run is split over 4 Godot processes running at once (each loads the game first):
 # the three lists below hold the slow sections, the fourth process runs everything else, so a
 # new section always runs somewhere. Rebalance with --times when one process gets much slower.
+# Then the perf section runs alone (its timings need a quiet machine).
 GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
@@ -65,9 +67,13 @@ else
 	smoke "$tmp/1" --only=$SHARD_A "${args[@]}" &
 	smoke "$tmp/2" --only=$SHARD_B --quiet-setup "${args[@]}" &
 	smoke "$tmp/3" --only=$SHARD_C --quiet-setup "${args[@]}" &
-	smoke "$tmp/4" --skip=$SHARD_A,$SHARD_B,$SHARD_C --quiet-setup "${args[@]}" &
+	smoke "$tmp/4" --skip=$SHARD_A,$SHARD_B,$SHARD_C,perf --quiet-setup "${args[@]}" &
 	wait
-	parts=("$tmp/1" "$tmp/2" "$tmp/3" "$tmp/4")
+	if [ $edit_check -eq 1 ]; then wait $edit_pid 2>/dev/null; fi
+	# The perf budgets (how long a load frame, the Lab, the hook's aim search take) run last, by
+	# themselves: timed next to three other Godots they measure the crowd, not the code.
+	smoke "$tmp/5" --only=perf --quiet-setup "${args[@]}"
+	parts=("$tmp/1" "$tmp/2" "$tmp/3" "$tmp/4" "$tmp/5")
 fi
 if [ $edit_check -eq 1 ]; then wait $edit_pid 2>/dev/null; fi   # (the plain wait above may already have reaped it)
 took=$((SECONDS - start))

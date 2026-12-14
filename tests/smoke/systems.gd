@@ -1154,6 +1154,7 @@ const BUDGET_LOAD_FRAME_MS := 580.0   ## worst single frame while VERTIGO (the b
 const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
 const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
+const BUDGET_HOOK_AIM_US := 500.0     ## one hook aim search (it runs every frame for the catch dot)
 
 
 func _perf_checks() -> void:
@@ -1190,6 +1191,33 @@ func _perf_checks() -> void:
 	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
 		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
 		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])
+	var p = get_first_node_in_group("player")
+	var hook_us := 99999.0
+	if p != null:
+		hook_us = await _hook_aim_cost(p)
+	_check("perf budgets: the hook's aim search (every frame, for the catch dot) costs < %d us" % BUDGET_HOOK_AIM_US, hook_us < BUDGET_HOOK_AIM_US, "%.0f us" % hook_us)
+
+
+## The hook's aim search runs every frame (for the catch dot): what one search costs, in
+## microseconds, aimed just over a block's rim with a wall alongside (the search's busy case).
+## Timed in the perf section, which runs alone (next to other Godots it times the crowd).
+func _hook_aim_cost(player) -> float:
+	var g = player.grapple
+	var ground := _test_box(Vector3(500, -0.5, -20), Vector3(60, 1, 90))
+	var block := _test_box(Vector3(500, 3, -12), Vector3(8, 6, 4))
+	var side := _test_box(Vector3(499.2, 3, -20), Vector3(0.2, 6, 40))
+	_put(player, Vector3(500, 0.05, 0))
+	await _frames(3)
+	_aim_at(player, Vector3(500, 6.6, -10))
+	await _frames(2)
+	g._find_target()   # (warm)
+	var t0 := Time.get_ticks_usec()
+	for i in 200:
+		g._find_target()
+	var us: float = (Time.get_ticks_usec() - t0) / 200.0
+	for b in [ground, block, side]:
+		b.queue_free()
+	return us
 
 
 # Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently

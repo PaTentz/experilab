@@ -872,14 +872,6 @@ func _hook_aim_checks(player) -> void:
 		await physics_frame
 		ever = ever or g.is_pulling()
 	_check("hook aim: a wall running alongside isn't caught (no help onto it, no snag on it)", nothing_ahead and not ever and g.misses == misses0 + 1, [nothing_ahead, ever, g.misses - misses0])
-	# The search stays cheap: it runs every frame (for the catch dot).
-	_aim_at(player, Vector3(500, 6.6, -10))
-	await _frames(2)
-	var t0 := Time.get_ticks_usec()
-	for i in 200:
-		g._find_target()
-	var us: float = (Time.get_ticks_usec() - t0) / 200.0
-	_check("hook aim: the search costs under 0.5 ms a frame", us < 500.0, "%.0f us" % us)
 	side.queue_free()
 	ground.queue_free()
 	g.hold_to_hang = true
