@@ -198,9 +198,8 @@ func in_fight() -> bool:
 	var run := get_tree().get_first_node_in_group("run")
 	if run != null and int(run.get("state")) in [Run.State.WARMUP, Run.State.FIGHT]:
 		return true
-	for f: Node in get_tree().get_nodes_in_group("fighters"):
-		if f is Fighter and (f as Fighter).fighting():
-			return true
+	if Fighters.any_fighting():
+		return true
 	return false
 
 

@@ -211,7 +211,6 @@ func _style_unit_checks(player, m) -> void:
 ## One drain step of `dt` seconds (the meter's own _process; with no fighter around it adds dt to
 ## the time since the fight, so the times set before it decide "in a fight" and "quiet").
 func _style_tick(m, dt: float) -> void:
-	m._scan = 10.0   # (no fighter scan in between)
 	m._process(dt)
 
 

@@ -9,6 +9,7 @@ func _rip_checks(player) -> void:
 	var keep := [rp.on, player.health, player.invulnerable, hs.rally]
 	rp.on = true
 	hs.rally = false   # (rally would heal from the same hits: only the rip is measured)
+	player.style.boosts_heals = false   # (the style rank these hits build would multiply the heals measured here; the rules below turn it on)
 	player.invulnerable = false
 	player.style.reset()
 	var C = load("res://scripts/combat/combat.gd")
@@ -92,6 +93,7 @@ func _rip_checks(player) -> void:
 	await create_timer(rp.flight_time + 0.2).timeout
 	var wasted: bool = is_equal_approx(player.health, player.max_health) and is_equal_approx(rp.supply_of(f), 32.0)
 	var m = player.style
+	m.boosts_heals = true
 	_style_found_all(m)
 	m.points = m._points_at(2.5)   # (B: heals x1.4)
 	m._update_rank(false)

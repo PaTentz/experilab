@@ -84,7 +84,6 @@ var _clock := 0.0
 var _quiet := 0.0
 var _since_fight := 1.0e6
 var _last_kill := -1.0e6
-var _scan := 0.0
 ## How worn each thing is (thing -> wear; freshness). A weapon action is "rifle/fire", a verb "hook".
 var wear := {}
 var _last_action := {}   ## (weapon id -> the action it last started: whose hits are whose)
@@ -107,6 +106,7 @@ func _wire() -> void:
 	player.hurt.connect(_on_hurt)
 	player.died.connect(reset)
 	player.respawned.connect(reset)
+	_hook_fighters()   # (the ones there before this player)
 	player.perfect_dodged.connect(func() -> void: event("perfect_dodge"))
 	if player.melee != null:
 		player.melee.parried.connect(func(_n: int) -> void: event("parry"))
@@ -418,21 +418,33 @@ func _on_hurt(amount: float) -> void:
 	_update_rank(true)
 
 
+## Hooks every fighter there is now (the ones that come: _enter_tree); tests call it too.
 func _hook_fighters() -> void:
-	for n in get_tree().get_nodes_in_group("fighters"):
-		var f := n as Fighter
-		if f == null or f.hit_taken.is_connected(_on_fighter_hit):
-			continue
-		f.hit_taken.connect(_on_fighter_hit)
-		f.part_broken.connect(func(_p: BodyPart) -> void: event("part_broken", [], Combat.center(f)))
-		f.windup_cut.connect(func() -> void: event("windup_cut", [], Combat.center(f)))
-		f.phase_changed.connect(func(_n: int) -> void: event("phase"))
-		if f.conditions != null:
-			f.conditions.reacted.connect(func(rd: ReactionDef) -> void: event("reaction", [String(rd.id)], Combat.center(f)))
-	for n in get_tree().get_nodes_in_group("fight_arenas"):
-		var a := n as FightArena
-		if a != null and not a.won_fight.is_connected(_on_won):
-			a.won_fight.connect(_on_won)
+	for f in Fighters.all():
+		_hook(f)
+
+
+func _hook(f: Fighter) -> void:
+	if f == null or f.hit_taken.is_connected(_on_fighter_hit):
+		return
+	f.hit_taken.connect(_on_fighter_hit)
+	f.part_broken.connect(func(_p: BodyPart) -> void: event("part_broken", [], Combat.center(f)))
+	f.windup_cut.connect(func() -> void: event("windup_cut", [], Combat.center(f)))
+	f.phase_changed.connect(func(_n: int) -> void: event("phase"))
+	if f.conditions != null:
+		f.conditions.reacted.connect(func(rd: ReactionDef) -> void: event("reaction", [String(rd.id)], Combat.center(f)))
+	if f.arena != null and not f.arena.won_fight.is_connected(_on_won):
+		f.arena.won_fight.connect(_on_won)
+
+
+func _enter_tree() -> void:   # (every fighter that comes)
+	if not Fighters.events.joined.is_connected(_hook):
+		Fighters.events.joined.connect(_hook)
+
+
+func _exit_tree() -> void:   # (the list outlives this player)
+	if Fighters.events.joined.is_connected(_hook):
+		Fighters.events.joined.disconnect(_hook)
 
 
 func _on_won() -> void:
@@ -444,10 +456,6 @@ func _on_won() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_scan -= delta
-	if _scan <= 0.0:
-		_scan = 0.25
-		_hook_fighters()
 	_since_fight = 0.0 if _fighting() else _since_fight + delta
 	_quiet += delta
 	if not in_fight():
@@ -536,8 +544,4 @@ func _counts() -> bool:
 
 
 func _fighting() -> bool:
-	for n in get_tree().get_nodes_in_group("fighters"):
-		var f := n as Fighter
-		if f != null and f.fighting():
-			return true
-	return false
+	return Fighters.any_fighting()

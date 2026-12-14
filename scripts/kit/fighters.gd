@@ -1,0 +1,127 @@
+class_name Fighters
+extends RefCounted
+## Every kit enemy and boss alive in the game, in one list (docs/boss_kit.md, "Many fighters").
+## Each Fighter joins when it's ready and leaves when it's freed, so asking is cheap: no tree
+## search, no polling. Systems that watch fighters (rip it out, the style meter, the fight UI,
+## the Lab, recordings) listen to `events` instead of looking for them.
+##   all()            every fighter (dead ones too, until their body goes)
+##   near(at, r)      the ones within r metres (alive)
+##   any_fighting()   is anything fighting you right now
+##   events.joined(f) / events.left(f) / events.died(f)
+##
+## The group rule lives here too: attack tickets (only so many attack you at once; the rest
+## keep their distance and wait their turn) and the pack (one that notices you calls the
+## ones near it).
+
+## A signal holder (a static class can't have signals).
+class Events:
+	extends RefCounted
+	signal joined(f: Fighter)
+	signal left(f: Fighter)
+	signal died(f: Fighter)
+
+
+static var events := Events.new()
+static var _all: Array[Fighter] = []
+
+## Lab > Game: how many tickets the enemies around one player share: a normal enemy's attack
+## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
+## their turn. More = a crowd that swarms you; less = one at a time, readable.
+static var attack_tickets := 3
+## Lab > Game: one that notices you calls the idle ones within this many metres (its pack)
+## to the fight too. 0 = each one notices you on its own.
+static var pack_range := 12.0
+
+static var _holders := {}   # target instance id -> {fighter instance id: cost}
+
+
+static func join(f: Fighter) -> void:
+	if _all.has(f):
+		return
+	_all.append(f)
+	events.joined.emit(f)
+
+
+static func leave(f: Fighter) -> void:
+	if not _all.has(f):
+		return
+	_all.erase(f)
+	release(f)
+	events.left.emit(f)
+
+
+## Every fighter there is (don't change the array you get).
+static func all() -> Array[Fighter]:
+	return _all
+
+
+## The living ones within `r` metres of `at`.
+static func near(at: Vector3, r: float) -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	var r2 := r * r
+	for f in _all:
+		if not f.health.is_dead and f.global_position.distance_squared_to(at) <= r2:
+			out.append(f)
+	return out
+
+
+## Is any fighter in a fight (has seen you, alive)?
+static func any_fighting() -> bool:
+	for f in _all:
+		if f.fighting():
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- the group rule
+
+## May `f` start an attack on its target now? It takes a ticket (its def's attack_cost) if
+## enough are free around that target, and keeps it until release(). A cost of 0 (a boss)
+## always may. One it already holds: yes.
+static func take_ticket(f: Fighter) -> bool:
+	var cost := f.def.attack_cost if f.def != null else 1
+	if cost <= 0 or f.target == null:
+		return true
+	var key := f.target.get_instance_id()
+	var held: Dictionary = _holders.get(key, {})
+	var me := f.get_instance_id()
+	if held.has(me):
+		return true
+	var used := 0
+	for id: int in held.keys():
+		if is_instance_id_valid(id) and (instance_from_id(id) as Fighter).holds_ticket():
+			used += int(held[id])
+		else:
+			held.erase(id)   # (gone, or no longer attacking: its ticket is free)
+	if used + cost > attack_tickets and used > 0:   # (one alone may always attack, whatever its cost)
+		return false
+	held[me] = cost
+	_holders[key] = held
+	return true
+
+
+## `f` is done attacking: its ticket is free for the next one.
+static func release(f: Fighter) -> void:
+	var me := f.get_instance_id()
+	for key: int in _holders:
+		(_holders[key] as Dictionary).erase(me)
+
+
+## How many tickets are taken around `target` (tests, the Lab readout).
+static func tickets_taken(target: Node3D) -> int:
+	if target == null:
+		return 0
+	var used := 0
+	for id: int in (_holders.get(target.get_instance_id(), {}) as Dictionary):
+		if is_instance_id_valid(id):
+			used += int(_holders[target.get_instance_id()][id])
+	return used
+
+
+## `f` noticed you: the idle ones of its pack (within pack_range) come too.
+static func call_pack(f: Fighter) -> void:
+	if pack_range <= 0.0:
+		return
+	for o in near(f.global_position, pack_range):
+		if o != f and o.situation == &"idle" and o.brain_on and o.pack_answers():
+			o.notice()

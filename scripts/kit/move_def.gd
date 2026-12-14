@@ -87,3 +87,9 @@ extends Resource
 ## The chance (0..1) that one of them follows, picked by their weights (a follow-up with
 ## weight 0 still counts as 1 here).
 @export_range(0.0, 1.0) var followup_chance := 0.0
+
+
+## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already
+## (Fighters: the group rule); a step aside or a taunt doesn't.
+func is_attack() -> bool:
+	return not hits.is_empty() or not volleys.is_empty()

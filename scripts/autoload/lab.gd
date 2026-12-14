@@ -88,6 +88,16 @@ const PLACED_GROUP := "Placed"
 		enemy_too_heavy = v
 		Fighter.too_heavy = v
 
+@export_range(0, 20) var enemy_attackers := 3:   ## how many enemies may attack you at once (each normal one counts 1; a big one can count more, a boss 0): the rest keep back and wait their turn. More = a crowd that swarms you; less = one at a time, easy to read
+	set(v):
+		enemy_attackers = v
+		Fighters.attack_tickets = v
+
+@export_range(0.0, 60.0, 0.5) var enemy_pack_range := 12.0:   ## when an enemy notices you, the idle ones within this many metres come too (its pack). More = whole groups wake at once; 0 = each one notices you on its own
+	set(v):
+		enemy_pack_range = v
+		Fighters.pack_range = v
+
 @export_range(0.25, 3.0, 0.05) var enemy_shot_speed := 1.0:   ## how fast the new enemies' and bosses' projectiles fly, all at once: 2 = twice as fast (harder to react to), 0.5 = half (easy to read and slip past); each shot's own speed stays in its file
 	set(v):
 		enemy_shot_speed = v
@@ -188,6 +198,8 @@ func _ready() -> void:
 			set(p, String(get(p)).replace("res://lab", "user://lab"))
 		_drop_dev_helpers.call_deferred()
 	_build_ui()
+	Fighters.events.joined.connect(_on_fighter_joined)
+	Fighters.events.left.connect(_on_fighter_left)
 	viz = DebugViz.new()
 	viz.name = "DebugViz"
 	add_child(viz)
@@ -413,6 +425,7 @@ func _bind_scene() -> void:
 
 
 var _kit_names: Array[String] = []   ## the kit fight's sections now (bind_fight rebuilds them)
+var _kit_titles := {}   ## FighterDef -> its tab title (the kit tabs as built: a new one of a kind joins them)
 
 ## The kit fight in the Lab, built from its files and scenes, so a new fighter, move, phase,
 ## reflex, body part or arena piece shows up by itself. Each fighter (by its FighterDef) gets a
@@ -447,6 +460,7 @@ func _kit_shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0) -> void:
 
 func _kit_sections() -> void:
 	_kit_names.clear()
+	_kit_titles.clear()
 	var arenas: Array = get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
 	var by_def := {}   # FighterDef -> its fighters
 	var pieces := {}   # piece node name -> pieces
@@ -461,7 +475,7 @@ func _kit_sections() -> void:
 				pieces[n.name] = []
 			pieces[n.name].append(n)
 	# Kit enemies outside any arena (placed in a level, sent by the console): their tabs too.
-	for f: Node in get_tree().get_nodes_in_group("fighters"):
+	for f: Fighter in Fighters.all():
 		var fi := f as Fighter
 		if fi == null or fi.def == null or fi.is_queued_for_deletion() or fi.health == null or fi.health.is_dead:
 			continue
@@ -480,6 +494,7 @@ func _kit_sections() -> void:
 		if int(titles[t]) > 1:
 			var file := def.resource_path.get_file().get_basename()
 			t = "%s (%s)" % [t, file if file != "" else str(nth)]
+		_kit_titles[def] = t
 		_kit_add(t, fs, t)
 		_kit_add(t + ": stats", [def], t)
 		for kind: Array in [["feel", "feel"], ["posture", "posture"], ["reflexes", "reflexes"], ["movement", "_mover"]]:
@@ -527,7 +542,60 @@ func _kit_add(section: String, objects: Array, tab: String) -> void:
 		_kit_names.append(section)
 
 
-## A kit enemy came or went outside a fight (Fighter): its tabs are rebuilt once this frame.
+## A kit enemy came (Fighters): one of a kind that already has its tabs just joins them (its
+## numbers put on it); a new kind rebuilds the kit tabs once this frame.
+func _on_fighter_joined(f: Fighter) -> void:
+	if not is_instance_valid(_player) or f.def == null:
+		return
+	var t: Variant = _kit_titles.get(f.def)
+	if t == null or not _kit_join(String(t), f):
+		fighters_changed()
+
+
+## A kit enemy went: it leaves its tabs; the last of its kind takes them away.
+func _on_fighter_left(f: Fighter) -> void:
+	if not is_instance_valid(_player) or not _kit_titles.has(f.def):
+		return
+	var empty := false
+	for sec: Array in _kit_objects_of(String(_kit_titles[f.def]), f):
+		if _sections.has(sec[0]):
+			var objs: Array = _sections[sec[0]]["objects"]
+			objs.erase(sec[1])
+			empty = empty or objs.is_empty()
+	if empty:
+		fighters_changed()
+
+
+## [section, object] for each of `f`'s own parts in its kind's tabs (itself, its feel, posture,
+## reflexes, mover, body parts).
+func _kit_objects_of(t: String, f: Fighter) -> Array:
+	var out := [[t, f]]
+	for kind: Array in [["feel", "feel"], ["posture", "posture"], ["reflexes", "reflexes"], ["movement", "_mover"]]:
+		var o: Variant = f.get(kind[1])
+		if o != null:
+			out.append(["%s: %s" % [t, kind[0]], o])
+	for p in f.parts:
+		out.append(["%s: part %s" % [t, p.name], p])
+	return out
+
+
+## Puts `f` into its kind's tabs and gives it their numbers. False when a tab it needs isn't
+## there (a part the others don't have): the tabs get rebuilt instead.
+func _kit_join(t: String, f: Fighter) -> bool:
+	var secs := _kit_objects_of(t, f)
+	for sec: Array in secs:
+		if not _sections.has(sec[0]):
+			return false
+	for sec: Array in secs:
+		var objs: Array = _sections[sec[0]]["objects"]
+		_remember(sec[1], _sections[sec[0]]["props"])
+		if not objs.has(sec[1]):
+			objs.append(sec[1])
+		_apply_section(sec[0])
+	return true
+
+
+## Rebuilds the kit tabs once this frame.
 func fighters_changed() -> void:
 	if not _fighters_pending:
 		_fighters_pending = true
@@ -542,6 +610,9 @@ var condition_tuning: ConditionTuning   ## the Conditions tab's shared numbers (
 
 ## A kit fight was built (or built again by a retry) after the scene was bound: its parts get
 ## their sections now, with the Lab's numbers on them.
+var kit_rebuilds := 0   ## how many times the kit tabs were rebuilt (tests: a new one of a kind mustn't rebuild them)
+
+
 func bind_fight() -> void:
 	if not is_instance_valid(_player):   # (not bound yet: _bind_scene picks the fight up)
 		return
@@ -552,6 +623,7 @@ func bind_fight() -> void:
 	for id: int in _orig.keys():   # (the fighters and parts of a fight that's gone)
 		if not is_instance_id_valid(id):
 			_orig.erase(id)
+	kit_rebuilds += 1
 	_kit_sections()
 	for s: String in _kit_names:
 		_apply_section(s)
@@ -618,14 +690,21 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 			cleaned.append(props[i])
 	props = cleaned
 	for o: Object in objs:
-		var vals := {}
-		for info in props:
-			if not (info["usage"] & PROPERTY_USAGE_GROUP):
-				vals[info["name"]] = o.get(info["name"])
-		if not _orig.has(o.get_instance_id()):   # keep the first defaults: the Lab itself survives reloads
-			_orig[o.get_instance_id()] = vals
+		_remember(o, props)
 	_sections[section] = {"objects": objs, "props": props}
 	_section_order.append(section)
+
+
+## Keeps `o`'s own values of these knobs the first time it's seen (null in the Lab = back to them;
+## the Lab itself survives reloads).
+func _remember(o: Object, props: Array) -> void:
+	if _orig.has(o.get_instance_id()):
+		return
+	var vals := {}
+	for info: Dictionary in props:
+		if not (info["usage"] & PROPERTY_USAGE_GROUP):
+			vals[info["name"]] = o.get(info["name"])
+	_orig[o.get_instance_id()] = vals
 
 
 func _prop_info(section: String, prop: String) -> Dictionary:

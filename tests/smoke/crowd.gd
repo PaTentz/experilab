@@ -1,0 +1,183 @@
+extends "res://tests/smoke/rip.gd"
+## Many fighters (docs/fix_first_2026-12-14.md, part 1): the one list (Fighters), the Lab taking
+## a new one of a kind into its tabs without rebuilding them, attack tickets, the pack, the
+## spread.
+
+var FS   # (Fighters, loaded by path when the section runs: the kit names autoloads)
+
+
+## Test dummies as normal enemies (one shared copy of the dummy's file: tier normal, its moves),
+## `n` of them round `at`, brain off until asked.
+func _crowd(n: int, at: Vector3, r: float, def) -> Array:
+	var out := []
+	for i in n:
+		var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+		f.def = def
+		f.brain_on = false
+		root.add_child(f)
+		var a := TAU * float(i) / float(n)
+		f.global_position = at + Vector3(cos(a), 0.0, sin(a)) * r
+		out.append(f)
+	await _frames(3)
+	return out
+
+
+func _crowd_free(fs: Array) -> void:
+	for f in fs:
+		if is_instance_valid(f):
+			f.queue_free()
+	await _frames(2)
+
+
+func _crowd_checks(player) -> void:
+	FS = load("res://scripts/kit/fighters.gd")
+	var lab = root.get_node("Lab")
+	var keep := [player.invulnerable, FS.attack_tickets, FS.pack_range]
+	player.invulnerable = true
+	FS.attack_tickets = 3
+	FS.pack_range = 12.0
+	var def = load("res://resources/kit/test_dummy/test_dummy.tres").duplicate()
+	def.tier = 0
+	def.title = "Crowd Dummy"
+	def.set("phases", def.phases.filter(func(_p) -> bool: return false))   # (no phases: a fresh empty list of the same type; the shared file keeps its own)
+	var home: Vector3 = player.global_position
+
+	# The list: they join as they come, leave as they go, near() finds them; its events say so.
+	var joined := [0]
+	var left := [0]
+	var on_join := func(f) -> void: if f.def == def: joined[0] += 1   # (only its own: another section's may come or go meanwhile)
+	var on_left := func(f) -> void: if f.def == def: left[0] += 1
+	FS.events.joined.connect(on_join)
+	FS.events.left.connect(on_left)
+	var rebuilds0: int = lab.kit_rebuilds
+	var fs: Array = await _crowd(5, home + Vector3(0, 0, -30), 4.0, def)
+	await _frames(2)
+	var listed: int = FS.all().filter(func(f) -> bool: return fs.has(f)).size()
+	var found: int = FS.near(home + Vector3(0, 0, -30), 5.0).size()
+	var rebuilds: int = lab.kit_rebuilds - rebuilds0   # (the first of a new kind: one rebuild; the rest join it)
+	lab.set_value("Crowd Dummy", "corpse_time", 2.5)   # (the Lab's number for its kind reaches a newcomer too)
+	var extra: Array = await _crowd(1, home + Vector3(0, 0, -36), 0.0, def)
+	await _frames(2)
+	var rebuilds_after: int = lab.kit_rebuilds - rebuilds0
+	var lab_on_new: float = extra[0].corpse_time
+	lab.set_value("Crowd Dummy", "corpse_time", null)
+	var back_own: float = extra[0].corpse_time
+	var extra_id: int = extra[0].get_instance_id()
+	await _crowd_free(extra)
+	var stale: bool = FS.all().any(func(f) -> bool: return not is_instance_valid(f) or f.get_instance_id() == extra_id)   # (freed: off the list)
+	var gone: int = FS.all().filter(func(f) -> bool: return f.def == def).size()
+	FS.events.joined.disconnect(on_join)
+	FS.events.left.disconnect(on_left)
+	_check("crowd: every fighter is on one list as it comes (5 + 1 joined), near() finds them, it leaves the list when freed; a new one of a kind joins the Lab's tabs without rebuilding them (one rebuild for the new kind, none after) and gets the Lab's numbers (corpse time 2.5, then back to its own 1)",
+		listed == 5 and found == 5 and joined[0] == 6 and left[0] == 1 and gone == 5 and not stale and rebuilds == 1 and rebuilds_after == 1
+		and is_equal_approx(lab_on_new, 2.5) and is_equal_approx(back_own, 1.0),
+		[listed, found, joined[0], left[0], gone, stale, rebuilds, rebuilds_after, lab_on_new, back_own])
+
+	# Tickets, by hand: 3 may attack at once, the 4th waits until one is done; a boss (cost 0)
+	# never waits; one alone may always attack, whatever its cost.
+	var attack = null
+	for m in def.moves:
+		if m != null and m.is_attack():
+			attack = m
+			break
+	for f in fs:
+		f.target = player
+	var hold := func(f) -> void:
+		f.situation = &"move"
+		f.move = attack
+	var t: Array = []
+	for i in 4:
+		var ok: bool = FS.take_ticket(fs[i])
+		if ok:
+			hold.call(fs[i])
+		t.append(ok)
+	var taken: int = FS.tickets_taken(player)
+	fs[0].situation = &"fight"   # (its attack is over)
+	fs[0].move = null
+	FS.release(fs[0])
+	var fourth_now: bool = FS.take_ticket(fs[3])
+	for f in fs:
+		FS.release(f)
+		f.situation = &"idle"
+		f.move = null
+	var boss_def = def.duplicate()
+	boss_def.attack_cost = 0
+	fs[4].def = boss_def
+	for i in 3:
+		FS.take_ticket(fs[i])
+		hold.call(fs[i])
+	var boss_may: bool = FS.take_ticket(fs[4])
+	for f in fs:
+		FS.release(f)
+		f.situation = &"idle"
+		f.move = null
+	fs[4].def = def
+	var big_def = def.duplicate()
+	big_def.attack_cost = 5
+	fs[3].def = big_def
+	var big_alone: bool = FS.take_ticket(fs[3])
+	FS.release(fs[3])
+	fs[3].def = def
+	_check("crowd tickets: three take a ticket, the fourth waits; one done, the fourth may; a boss (cost 0) attacks whatever the others do; a big one (cost 5) alone may attack",
+		t == [true, true, true, false] and taken == 3 and fourth_now and boss_may and big_alone,
+		[t, taken, fourth_now, boss_may, big_alone])
+
+	# Live: 5 brains round you never hold more than 3 tickets; some wait their turn, further out.
+	for i in fs.size():
+		var a := TAU * float(i) / float(fs.size())
+		fs[i].place_at(home + Vector3(cos(a), 0.0, sin(a)) * 3.0)
+		fs[i].brain_on = true
+		fs[i].notice()
+	var most := 0
+	var waited := false
+	var attacked := 0
+	for i in 240:
+		await physics_frame
+		most = maxi(most, FS.tickets_taken(player))
+		for f in fs:
+			waited = waited or f._waiting
+			if f.move != null and f.move.is_attack():
+				attacked += 1
+	for f in fs:
+		f.brain_on = false
+		f.cancel_move()
+	_check("crowd live: five dummies round you attack (%d frames of attacks) but never more than 3 tickets at once (most: %d), and some wait their turn" % [attacked, most],
+		most <= 3 and most >= 2 and waited and attacked > 0, [most, waited, attacked])
+	await _crowd_free(fs)
+	await _hitstop_over()
+
+	# The pack: one notices you, the idle ones within 12 m come too; one 20 m off doesn't.
+	var far := home + Vector3(60, 0, 0)
+	var pack: Array = await _crowd(4, far, 3.0, def)
+	var loner: Array = await _crowd(1, far + Vector3(0, 0, 20), 0.0, def)
+	for f in pack + loner:
+		f.brain_on = true
+	pack[0].notice()
+	var came: int = pack.filter(func(f) -> bool: return f.situation != &"idle").size()
+	var loner_idle: bool = loner[0].situation == &"idle"
+	_check("crowd pack: one notices you, the 3 near it come too (4 in the fight); one 20 m away stays where it is",
+		came == 4 and loner_idle, [came, loner_idle])
+	await _crowd_free(pack + loner)
+
+	# The spread: two put on the same spot, fighting, move apart (their def's spread).
+	var walker = def.duplicate()   # (no moves: it only walks to you and keeps its place; attacks would lunge them together)
+	walker.set("moves", def.moves.filter(func(_m) -> bool: return false))
+	walker.spread = 3.0   # (wide: well past where bodies alone push each other)
+	var pair: Array = await _crowd(2, home + Vector3(0, 0, -6), 0.05, walker)
+	for f in pair:
+		f.brain_on = true
+		f.notice()
+	var apart := 0.0
+	for i in 240:
+		await physics_frame
+		apart = maxf(apart, (pair[0].global_position - pair[1].global_position).length())
+	for f in pair:
+		f.brain_on = false
+	_check("crowd spread: two fighters put on one spot move apart (widest %.1f m, spread 3; bodies alone ~1 m)" % apart, apart >= 2.5, apart)
+	await _crowd_free(pair)
+	await _hitstop_over()
+
+	player.invulnerable = keep[0]
+	FS.attack_tickets = keep[1]
+	FS.pack_range = keep[2]
+	_put(player, home)

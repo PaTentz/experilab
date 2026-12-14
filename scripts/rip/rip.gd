@@ -39,7 +39,6 @@ var book: RipBook
 var player: Player
 var _supply := {}        ## fighter instance id -> health it still holds
 var _last_action := {}   ## weapon id -> the action it last started (whose hits are whose)
-var _scan := 0.0
 
 
 func _ready() -> void:
@@ -52,6 +51,7 @@ func _ready() -> void:
 func _wire() -> void:
 	if player != null:
 		player.respawned.connect(refill)   # (a death, a retry: every enemy holds its full supply again)
+	_hook_fighters()
 	if player != null and player.arsenal != null:
 		player.arsenal.used.connect(func(d: WeaponDef, action: StringName) -> void:
 			if d != null:
@@ -84,21 +84,36 @@ func refill() -> void:
 	_supply.clear()
 
 
-func _process(delta: float) -> void:
-	_scan -= delta
-	if _scan <= 0.0:
-		_scan = 0.25
-		_hook_fighters()
-
-
+## Hooks every fighter there is now (and the ones that come: _wire); tests call it too.
 func _hook_fighters() -> void:
-	for n in get_tree().get_nodes_in_group("fighters"):
-		var f := n as Fighter
-		if f != null and not f.has_meta(&"_rip_hooked"):
-			f.set_meta(&"_rip_hooked", true)
-			f.hit_taken.connect(_on_hit.bind(f))
-			f.died.connect(_on_died.bind(f))
-			f.phase_changed.connect(func(_p: int) -> void: _supply[f.get_instance_id()] = full_supply(f))   # (a boss: full again each new phase)
+	for f in Fighters.all():
+		_hook(f)
+
+
+func _hook(f: Fighter) -> void:
+	if f == null or f.get_meta(&"_rip_hooked", 0) == get_instance_id():
+		return
+	f.set_meta(&"_rip_hooked", get_instance_id())   # (by this one: a new player hooks it again)
+	f.hit_taken.connect(_on_hit.bind(f))
+	f.died.connect(_on_died.bind(f))
+	f.phase_changed.connect(func(_p: int) -> void: _supply[f.get_instance_id()] = full_supply(f))   # (a boss: full again each new phase)
+
+
+func _on_left(f: Fighter) -> void:
+	_supply.erase(f.get_instance_id())
+
+
+func _enter_tree() -> void:   # (every fighter that comes: its hits, its death; one that goes: its line)
+	if not Fighters.events.joined.is_connected(_hook):
+		Fighters.events.joined.connect(_hook)
+		Fighters.events.left.connect(_on_left)
+
+
+func _exit_tree() -> void:   # (the list outlives this player)
+	if Fighters.events.joined.is_connected(_hook):
+		Fighters.events.joined.disconnect(_hook)
+	if Fighters.events.left.is_connected(_on_left):
+		Fighters.events.left.disconnect(_on_left)
 
 
 func _on_hit(hit: HitInfo, r: HitResult, f: Fighter) -> void:

@@ -101,7 +101,7 @@ func _now() -> float:
 
 
 func _fighters() -> Array:
-	return get_tree().get_nodes_in_group("fighters").filter(func(n: Node) -> bool: return n is Fighter and n.is_inside_tree())
+	return Fighters.all()   # (the list: no tree search, several times a frame)
 
 
 func _player() -> Player:

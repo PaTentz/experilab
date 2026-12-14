@@ -380,7 +380,7 @@ func _fighter_move_tokens() -> Array:
 func _nearest_fighter() -> Fighter:
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	var best: Fighter = null
-	for n in get_tree().get_nodes_in_group("fighters"):
+	for n in Fighters.all():
 		var f := n as Fighter
 		if f == null or f.situation == &"dead":
 			continue
@@ -411,7 +411,7 @@ func cmd_fighter(what: String, value: String = "") -> void:
 	match what:
 		"clear":
 			var n := 0
-			for f in get_tree().get_nodes_in_group("fighters"):
+			for f in Fighters.all().duplicate():   # (a copy: freeing changes the list)
 				f.queue_free()
 				n += 1
 			_out("Removed %d fighters" % n)

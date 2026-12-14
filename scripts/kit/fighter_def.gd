@@ -62,6 +62,20 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## The longest wait between moves (seconds; see rest_min). More = slower, more breathing room.
 @export var rest_max := 1.0
 
+@export_group("Group")
+## How much of the shared attack tickets one of its attacks takes (Lab > Game > attack_tickets:
+## 3 around you). Without a ticket it keeps back and waits its turn while others attack. 0 = it
+## never waits (a boss with adds). More = it counts as several attackers (a big one).
+@export_range(0, 5) var attack_cost := 1
+## While it waits its turn it stays this many metres further out than keep_distance. More = the
+## crowd hangs back wider; less = they crowd you while they wait.
+@export var wait_distance := 3.0
+## Others of its kind near it keep this far apart (metres) as they move. More = a wider spread
+## around you; 0 = they bunch up.
+@export var spread := 2.0
+## When one near it (Lab > Game > pack_range) notices you, it comes too. Off = it notices you only
+## on its own (a lone sentry, a boss).
+@export var joins_pack := true
 @export_group("Music")
 ## Its own fight music, from when it notices you until it dies (a boss). Empty = the place's.
 @export var music: AudioStream

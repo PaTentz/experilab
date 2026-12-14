@@ -165,13 +165,16 @@ func _ready() -> void:
 	_apply_size()
 	_build_brain()
 	conditions.look = ConditionLook.put_on(self)
-	if arena == null:   # (outside a fight: its tabs in the Lab; a fight binds its own)
-		Lab.fighters_changed()
+	Fighters.join(self)   # (one list every system reads: Fighters)
+
+
+func _enter_tree() -> void:
+	if is_node_ready():   # (moved: it was taken out of the tree and put back)
+		Fighters.join(self)
 
 
 func _exit_tree() -> void:
-	if arena == null and is_instance_valid(Lab):
-		Lab.fighters_changed()
+	Fighters.leave(self)
 
 
 func _build_brain() -> void:
@@ -208,7 +211,7 @@ func _physics_process(delta: float) -> void:
 	if situation == &"dead":
 		return
 	if target == null or not is_instance_valid(target):
-		target = get_tree().get_first_node_in_group("player") as Node3D
+		target = Players.nearest_target(global_position)
 	if not cooling.is_empty():
 		for id: StringName in cooling.keys():
 			cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
@@ -255,6 +258,35 @@ func _idle_update(delta: float) -> void:
 var _look_in := 0.0
 
 
+var _waiting := false   ## it wanted to attack but others hold the tickets: it keeps back (Fighters)
+
+
+## Where to step to keep its def's `spread` from the fighters near it (flat; zero when none is
+## that close).
+func _apart() -> Vector3:
+	if def.spread <= 0.0:
+		return Vector3.ZERO
+	var out := Vector3.ZERO
+	for o in Fighters.near(global_position, def.spread):
+		if o == self:
+			continue
+		var away := global_position - o.global_position
+		away.y = 0.0
+		var l := away.length()
+		out += (away / l if l > 0.01 else global_basis.x) * (def.spread - l)
+	return out
+
+
+## Is it attacking on a ticket now (in a move it started)? Fighters frees the ticket once not.
+func holds_ticket() -> bool:
+	return situation == &"move" and move != null
+
+
+## Does it come when one of its pack notices you (Fighters.call_pack)?
+func pack_answers() -> bool:
+	return def.joins_pack
+
+
 ## Nothing of the level between its eyes and `who` (a wall, a floor, a ceiling): it can see them.
 func sees(who: Node3D) -> bool:
 	if not is_inside_tree() or who == null:
@@ -279,10 +311,13 @@ func _fight_update(delta: float) -> void:
 			return
 	_turn_to_target(def.turn_speed, delta)
 	var d := _dist()
-	if d > def.keep_distance + 0.5:
-		_walk(target.global_position, def.walk_speed * pace(), delta)
-	elif d < def.keep_distance * 0.5:   # much too close: a step back
-		_walk(global_position + _flat_to_target() * -2.0, def.walk_speed * pace() * 0.6, delta)
+	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
+	var apart := _apart()
+	var goal := target.global_position - _flat_to_target() * want + apart   # (its place round you, apart from the others)
+	if d > want + 0.5 or apart.length() > 0.3:
+		_walk(goal, def.walk_speed * pace(), delta)
+	elif d < def.keep_distance * 0.5 or (_waiting and d < want - 1.0):   # much too close (or waiting, too close): a step back
+		_walk(global_position + _flat_to_target() * -2.0 + apart, def.walk_speed * pace() * 0.6, delta)
 	else:
 		_hold(delta)
 	if not _target_alive():
@@ -300,6 +335,11 @@ func _fight_update(delta: float) -> void:
 	_rest -= delta
 	if _rest <= 0.0:
 		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots())
+		if m != null and m.is_attack() and not Fighters.take_ticket(self):   # (others are attacking: it waits its turn)
+			_waiting = true
+			_rest = 0.25
+			return
+		_waiting = false
 		if m != null:
 			start_move(m)
 
@@ -373,6 +413,7 @@ func cancel_move() -> void:
 	move = null
 	stage = Stage.NONE
 	_step = Vector2.ZERO
+	Fighters.release(self)
 	move_ended.emit(was)
 
 
@@ -462,6 +503,7 @@ func _on_anim_done(anim: StringName) -> void:
 	_step = Vector2.ZERO
 	_rest = rng.randf_range(def.rest_min, maxf(def.rest_max, def.rest_min)) / pace()
 	_go(&"fight" if brain_on else &"idle")
+	Fighters.release(self)   # (its turn is over: the next one may attack)
 	move_ended.emit(done)
 
 
@@ -734,6 +776,7 @@ func get_hit_capsule() -> Array:
 
 
 func _die() -> void:
+	Fighters.release(self)
 	_leap.clear()
 	conditions.clear()
 	if _on_spot != null:
@@ -751,6 +794,7 @@ func _die() -> void:
 	if feel != null and feel.kill_moment:
 		Fx.finisher(Combat.center(self), self)
 	died.emit()
+	Fighters.events.died.emit(self)
 	# Its death animation first (if it has one), then it bursts and is gone.
 	var dying := 0.0
 	if _anim != null:
@@ -833,6 +877,8 @@ func notice() -> void:
 	if track != null:
 		Music.fight(track)
 	noticed.emit()
+	if def.joins_pack:
+		Fighters.call_pack(self)   # (the ones near it come too)
 	if feel != null and feel.entrance_move != &"" and brain_on:
 		force_move(feel.entrance_move)
 
