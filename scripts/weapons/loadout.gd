@@ -19,7 +19,6 @@ enum Carry { EVERYTHING, LOADOUT }
 enum Where { ANYWHERE, OUTSIDE_FIGHTS, AT_A_RACK }
 enum ItemsMode { CYCLE, SET }
 
-const DEFAULT_SLOTS: Array[StringName] = [&"sword", &"rifle", &"shotgun", &"sniper"]
 const MAX_SLOTS := 8
 
 @export_group("What you carry")
@@ -71,7 +70,8 @@ var consumable: StringName = &""
 func _ready() -> void:
 	var kept: Array = Settings.get_kept("loadout_slots", [])
 	_slots.clear()
-	for id in (kept if not kept.is_empty() else DEFAULT_SLOTS):
+	var first: Array = Weapons.ROSTER.default_loadout.map(func(d: WeaponDef) -> StringName: return d.id)   # (the roster says what a new player carries)
+	for id in (kept if not kept.is_empty() else first):
 		_slots.append(StringName(id))
 	throwable = StringName(Settings.get_kept("loadout_throwable", ""))   # (none yet: the fire bow replaced the explosive)
 	consumable = StringName(Settings.get_kept("loadout_consumable", "heal"))

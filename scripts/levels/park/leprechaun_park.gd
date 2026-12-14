@@ -245,11 +245,10 @@ func _hook_player() -> void:
 			_event("b_blast"))
 	var gun: Gun = player.gun
 	if gun != null:
-		gun.player.arsenal.swapped.connect(func(w: int) -> void:
-			if w == Weapons.slot_of(&"sword"):
-				_event("b_sword")
-			elif w == Weapons.slot_of(&"shotgun"):
-				_event("b_shotgun"))
+		gun.player.arsenal.swapped.connect(func(w: int) -> void:   # (a weapon with lines of its own: a "b_<weapon id>" cue in the park's words)
+			var d := Weapons.def(w)
+			if d != null and dialogue != null and dialogue.get_cues().has("b_" + String(d.id)):
+				_event("b_" + String(d.id)))
 
 
 ## You walked in or out of the park.

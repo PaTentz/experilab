@@ -726,6 +726,8 @@ func _carrying_checks(player) -> void:
 	var shotgun: int = W.slot_of(&"shotgun")
 	var sniper: int = W.slot_of(&"sniper")
 	var keep_slots: Array = lo.slot_ids()
+	var roster_first: Array = W.ROSTER.default_loadout.map(func(d) -> StringName: return d.id)
+	_check("loadout: a new player carries what the roster says (its default_loadout)", not roster_first.is_empty() and keep_slots == roster_first, [keep_slots, roster_first])
 	_put(player, Vector3(-900, 800, -600))
 	var floor_box := _test_box(Vector3(-900, 799.5, -600), Vector3(60, 1, 60))
 	await _hold_weapon(player, rifle)

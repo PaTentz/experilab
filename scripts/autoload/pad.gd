@@ -81,8 +81,6 @@ const GAME_BUTTONS := ["fire", "aim", "grapple", "jump", "slide", "dash", "melee
 ## Keyboard keys for the new actions (the rest live in the project's input map).
 const KEYS := {"throw": KEY_G, "throwable_next": KEY_T, "item_next": KEY_Z}
 const SLOTS := 8              ## weapons on one page of the wheel
-## Wheel slots: 0 = up, then clockwise every 45°. The four weapons sit where the D-pad had them.
-const DEFAULT_WHEEL := [0, -1, 1, -1, 3, -1, 4, -1]   # rifle up, shotgun right, sword down, sniper left (the rail, if carried, takes a free one)
 
 
 func _ready() -> void:
@@ -422,12 +420,12 @@ func use() -> void:
 # ---------------------------------------------------------------- the weapon wheel
 
 ## Which weapon sits in each wheel slot (8 a page; -1 = empty). Your own arrangement
-## (pause menu > Loadout) if you made one, else DEFAULT_WHEEL; weapons you carry that have no
+## (pause menu > Loadout) if you made one, else the roster's default_wheel; weapons you carry that have no
 ## slot yet fill the first empty ones, so a new weapon always shows up.
 func wheel_slots() -> Array:
 	var slots: Array = Settings.get_wheel()
 	if slots.is_empty():
-		slots = DEFAULT_WHEEL.duplicate()
+		slots = Weapons.ROSTER.default_wheel.map(func(d: WeaponDef) -> int: return Weapons.slot_of(d.id) if d != null else -1)
 	var gun: Gun = _player.gun if _player != null and is_instance_valid(_player) else null
 	var owned: Array = gun.player.arsenal.loadout() if gun != null else []
 	for w: int in owned:
