@@ -1,0 +1,31 @@
+class_name RipDef
+extends Resource
+## One way to tear health out of an enemy (docs/rip_it_out.md): which hit it is, how much health
+## comes out, and how. Lives in the rip book (resources/rip/rip_book.tres). A weapon row (weapon
+## + action) wins over a hit-kind row.
+
+## Its name in the book (and in the recordings).
+@export var id := &""
+## The way the hit lands: "punch" (your bare fist), "hook" (a hook punch), "slam". Empty: use the
+## weapon row fields below instead.
+@export var hit_kind := &""
+## The weapon it's for (its WeaponDef id: "plasma_whip", "chainsaw", "hammer"). Empty: any.
+@export var weapon := &""
+## The weapon's action (WeaponAction id: "pull", "rip", "uppercut"). Empty: any of its actions.
+@export var action := &""
+## Health it tears out (you have 100; a punch parry gives 10). It can't take more than the enemy
+## still holds.
+@export_range(0.0, 100.0, 0.5, "or_greater") var health := 5.0
+## How many shards it comes out as (the health split between them). More = a bigger spray.
+@export_range(1, 12, 1) var shards := 1
+## On: it spills on the floor around the enemy (you walk in to take it). Off: it flies straight
+## to you. (Spills: step 2 of the plan.)
+@export var spill := false
+
+
+## Does this row answer that hit? `kind`: the hit's kind; `weapon_id` / `action_id`: what was
+## armed when it landed ("" = a bare hit).
+func matches(kind: StringName, weapon_id: StringName, action_id: StringName) -> bool:
+	if weapon != &"":
+		return weapon_id == weapon and (action == &"" or action_id == action)
+	return hit_kind != &"" and kind == hit_kind and weapon_id == &""

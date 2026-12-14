@@ -1,4 +1,4 @@
-# Rip it out: the PLAN (decided 2026-12-14, nothing built yet)
+# Rip it out (decided 2026-12-14; step 1 built)
 
 Health lives inside enemies, and our close, violent moves tear it out. Guns don't rip: to heal you
 have to get in. It fills the gap regen left (off since 2026-12-14: health now comes back only from
@@ -83,3 +83,13 @@ heal enough to keep pushing, and which moves do they rip with.
 **Steps:** (1) the book, the supply, straight shards (pull, hook punch, chainsaw rip, punch,
 uppercut); (2) spills (slams), the death burst, floor drift and fading; (3) in-air x2, refills,
 Codex, recordings. Numbers get tuned on play.
+
+**Step 1 BUILT 2026-12-14:** `RipDef` / `RipBook` (resources/rip/rip_book.tres: whip pull 6, hook punch 8,
+chainsaw rip 8, punch 2, uppercut 3), `FighterDef.rip_supply`, `Rip` (player.rip: each enemy's supply,
+matching, Lab section "Rip it out" on the Health tab), `RipShard` (bursts out, curves to you, heals
+on arrival as "rip"; grey while poisoned). "rip" joins the style meter's boosted heals. Offline only
+for now, like the style meter. Weapon swings strike as kind "punch" with their weapon armed: a row
+with a weapon matches those, a "punch" row only a bare fist (the style meter's freshness had the
+same mix-up: a chainsaw cut wore "punch"; fixed). Tests: tests/smoke/rip.gd (section "rip", 3
+checks, shown to fail). Not built yet: spills (slams), the death burst, floor drift (step 2);
+in-air x2, refills, Codex, recordings (step 3).

@@ -1,0 +1,25 @@
+class_name RipBook
+extends Resource
+## Rip it out's data (docs/rip_it_out.md): which hits tear health out of enemies and how much,
+## and how much each enemy holds. All editable in the Inspector: resources/rip/rip_book.tres.
+
+## The rows (a weapon row wins over a hit-kind row when both answer).
+@export var rows: Array[RipDef] = []
+## How much an enemy holds, as a share of its own health (0.25 = a quarter: an enemy with 400
+## holds 100, before the cap). A fighter's file can set its own (FighterDef.rip_supply).
+@export_range(0.0, 2.0, 0.01, "or_greater") var supply_share := 0.25
+## The most one enemy holds, whatever its health (so a big one isn't a fountain).
+@export_range(0.0, 500.0, 1.0, "or_greater") var supply_cap := 40.0
+
+
+## The row for this hit, or null (it rips nothing: a gun, a burn...).
+func find(kind: StringName, weapon_id: StringName, action_id: StringName) -> RipDef:
+	var by_kind: RipDef = null
+	for r: RipDef in rows:
+		if r == null or not r.matches(kind, weapon_id, action_id):
+			continue
+		if r.weapon != &"":
+			return r
+		if by_kind == null:
+			by_kind = r
+	return by_kind

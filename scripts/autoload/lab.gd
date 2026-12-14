@@ -354,6 +354,7 @@ func _bind_scene() -> void:
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])
 	_add_section("Style meter", [p.style])
+	_add_section("Rip it out", [p.rip])
 	_add_section("Using things", [p.interactor])
 	if p.items != null:   # every item: its own section (the heal flask...)
 		for it: Item in p.items.all():
@@ -1427,7 +1428,7 @@ const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemie
 ## Each section's tab (systems that add sections say their own: abilities, weapons, enemy kinds, items).
 const TAB_OF := {"Player": "Movement",
 	"Carrying": "Weapons", "Switching": "Weapons", "Loadout": "Weapons", "Ammo": "Weapons", "Gun motion": "Weapons", "Landing marker": "Weapons",
-	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health", "Style meter": "Health",
+	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health", "Style meter": "Health", "Rip it out": "Health",
 	"Reading you": "Enemies", "Targets": "Enemies", "Target Health": "Enemies",
 	"Updrafts": "World", "Hazards": "World", "Liquids": "World", "Movers": "World", "Jump pads": "World", "Checkpoints": "World",
 	"Music zones": "World", "Sky zones": "World", "Doors": "World", "NPCs": "World", "Talking": "World", "Leprechauns": "World", "Arcade": "World",

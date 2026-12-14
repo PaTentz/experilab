@@ -88,6 +88,7 @@ var threat: ThreatReader   ## built in _ready: reads your attacks for enemies th
 var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
 var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
 var style: StyleMeter   ## built in _ready: the style meter (docs/style_meter.md)
+var rip: Rip   ## built in _ready: rip it out, close moves tear health out of enemies (docs/rip_it_out.md)
 var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
 var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
 var slam: Slam
@@ -237,6 +238,10 @@ func _ready() -> void:
 	style.name = "StyleMeter"
 	style.player = self
 	add_child(style)
+	rip = Rip.new()
+	rip.name = "Rip"
+	rip.player = self
+	add_child(rip)
 	conditions = Conditions.new()
 	conditions.name = "Conditions"
 	add_child(conditions)

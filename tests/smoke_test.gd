@@ -1,4 +1,4 @@
-extends "res://tests/smoke/style.gd"
+extends "res://tests/smoke/rip.gd"
 ## Fast headless smoke test. Run via:  bash tests/run_smoke.sh
 ## Runs with --fixed-fps 60 and no frame cap, so simulated time is realistic
 ## (10 shots/s, 2 s casing life, respawn timers) but finishes in a few real seconds.
@@ -686,6 +686,9 @@ func _initialize() -> void:
 	if _want("style"):
 		await _style_checks(player, main)
 		_lap("style")
+	if _want("rip"):
+		await _rip_checks(player)
+		_lap("rip")
 	if _want("hits"):
 		await _hit_move_checks(player)
 		_lap("hits")

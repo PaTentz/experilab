@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="RipBook" format=3]
+
+[ext_resource type="Script" path="res://scripts/rip/rip_book.gd" id="1_book"]
+[ext_resource type="Script" path="res://scripts/rip/rip_def.gd" id="2_rip"]
+
+[sub_resource type="Resource" id="rip_whip_pull"]
+script = ExtResource("2_rip")
+id = &"whip_pull"
+weapon = &"plasma_whip"
+action = &"pull"
+health = 6.0
+shards = 2
+
+[sub_resource type="Resource" id="rip_hook_punch"]
+script = ExtResource("2_rip")
+id = &"hook_punch"
+hit_kind = &"hook"
+health = 8.0
+shards = 3
+
+[sub_resource type="Resource" id="rip_chainsaw_rip"]
+script = ExtResource("2_rip")
+id = &"chainsaw_rip"
+weapon = &"chainsaw"
+action = &"rip"
+health = 8.0
+shards = 3
+
+[sub_resource type="Resource" id="rip_punch"]
+script = ExtResource("2_rip")
+id = &"punch"
+hit_kind = &"punch"
+health = 2.0
+
+[sub_resource type="Resource" id="rip_uppercut"]
+script = ExtResource("2_rip")
+id = &"uppercut"
+weapon = &"hammer"
+action = &"uppercut"
+health = 3.0
+
+[resource]
+script = ExtResource("1_book")
+rows = Array[ExtResource("2_rip")]([SubResource("rip_whip_pull"), SubResource("rip_hook_punch"), SubResource("rip_chainsaw_rip"), SubResource("rip_punch"), SubResource("rip_uppercut")])

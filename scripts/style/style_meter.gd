@@ -50,9 +50,9 @@ static var _found_loaded := false
 ## Your rank multiplies the life good play gives back (each rank's heal_mult in the book: D x1 up
 ## to X x2.5). Off: heals are the same at every rank.
 @export var boosts_heals := true
-## Which heals it boosts (the reason a heal gives: "rally", "parry", "finisher"). Not regen or
+## Which heals it boosts (the reason a heal gives: "rally", "parry", "finisher", "rip"). Not regen or
 ## the flask: those aren't from playing well.
-@export var boosted := PackedStringArray(["rally", "parry", "finisher"])
+@export var boosted := PackedStringArray(["rally", "parry", "finisher", "rip"])
 
 @export_group("Freshness")
 ## Freshness (docs/style_meter.md, section 4): every weapon action (a weapon's shot, its hold,
@@ -321,7 +321,9 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 ## weapon action that fired it ("shotgun/fire"); "" = nothing to wear (a burn ticking, a hazard).
 func _thing_of(hit: HitInfo) -> String:
 	match hit.kind:
-		&"punch", &"hook", &"slam", &"parry":
+		&"punch" when Combat.weapon == null:   # (a bare punch; a swung weapon strikes as "punch" too, with itself armed: that one's its action)
+			return "punch"
+		&"hook", &"slam", &"parry":
 			return String(hit.kind)
 		&"condition", &"hazard":
 			return ""

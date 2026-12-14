@@ -13,6 +13,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var tier := Tier.NORMAL
 ## Its health.
 @export var max_health := 300.0
+## Health your close moves can tear out of it in all (docs/rip_it_out.md). -1 = the rip book's
+## share of its health, at most the book's cap. 0 = nothing to rip.
+@export_range(-1.0, 500.0, 0.5, "or_greater") var rip_supply := -1.0
 ## Hits landing higher than this above its feet (metres) count as head hits: the weapon's
 ## head bonus (a critical). 0 = no head.
 @export var head_height := 1.5
