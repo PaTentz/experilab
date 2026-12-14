@@ -93,5 +93,6 @@ How the kit works (the code): `docs/boss_kit.md`, `docs/projectiles.md`, `docs/c
 EVERYTHING WITH CORRECT ARCHITECTURE IN SYSTEMS AND REUSABLE IF/WHEN NEEDED? OR IS THERE ANY OTEHR
 ASPECT OF THE PROJECT THAT NEED FIXING FIRST? ..." -> audit done, the list is in
 `docs/fix_first_2026-12-14.md`. The kit part (sleeping, group rule, spawner, registry, music per
-encounter, flyers, numbers in files) has to be fixed before enemies are built. The questions
+encounter, flyers, numbers in files) has to be fixed before enemies are built. **Part 1 (the kit)
+is done, 2026-12-14** ("Yes, part 1"; docs/boss_kit.md 5b). The questions
 above wait until then.

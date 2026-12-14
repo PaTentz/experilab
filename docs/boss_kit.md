@@ -262,6 +262,40 @@ inside a band (catches the next "the sword does everything").
      VERTIGO. The tests prove the door route.
 9. **Then** the first new boss, designed with its arena, and tuned by playing it.
 
+## 5b. Many fighters (2026-12-14, fix-first part 1)
+
+The kit was proven on one fighter in one arena. Before new enemies it was made ready for
+crowds out in a level:
+
+- **One list:** `Fighters` (scripts/kit/fighters.gd) holds every kit fighter, with
+  joined / left / died events. Rip it out, the style meter, the fight UI, the Lab, the loadout
+  and the console read it (no tree searches, no polling). A new fighter of a kind joins the
+  Lab's tabs without rebuilding them.
+- **The group rule:** attack tickets (Lab > All enemies > enemy_attackers, 3; each attack
+  takes FighterDef.attack_cost, 0 = a boss never waits, one alone may always attack); the ones
+  waiting keep wait_distance further out; they keep `spread` apart; one that notices you calls
+  the idle ones within enemy_pack_range (`joins_pack`).
+- **The encounter owns the fight:** the music follows the fighters (`Fighters.music_check`:
+  the strongest one fighting with a track; a group's music over theirs; a phase's still wins);
+  a fight's end clears only what its own fighters fired and left (`Volley.clear_all(tree,
+  owners)`).
+- **Awake levels and giving up:** not fighting and far from every player it sleeps
+  (sleep_beyond) or thinks a few times a second (dozing_beyond); once it fights you, you get
+  give_up_range from its home and it walks back (situation "home"; never in an arena).
+- **Movers answer the ground questions:** `Mover.airborne` and `Mover.distance`; the base
+  Mover is rooted (a fighter with no Mover gets it); `FlyMover` flies at `height` over where it
+  heads, isn't "in the air" for flying.
+- **Enemy group part:** scenes/parts/enemy_group.tscn (EnemyGroup): which fighter, how many,
+  trigger (START / NEAR / CALLED), out of sight, respawn, music, its EnemySpot children as
+  places. It is their encounter (music, clearing, `cleared`). See docs/level_parts.md.
+- **Data:** habit reading in FighterDef; each body's move animations in its own library
+  (resources/kit/anims/), shared by every enemy on that body. A crowd's hits freeze the game
+  at most once per enemy_hitstop_gap; the kill moment only for mini-bosses and bosses;
+  chilled ones flinch, recover and leap at their pace; path queries spread over frames.
+- **fighter.gd split:** FighterSenses (sight, awake, giving up), FighterLeaps (spots, arcs),
+  FighterPush (being moved by hits).
+- **Tests:** the smoke section `crowd` (tests/smoke/crowd.gd).
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,
