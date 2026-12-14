@@ -81,13 +81,20 @@ Not counted: posture breaks and finishers (no posture, user rule).
 
 ## 6. What your rank gives you (the survival hook)
 
-**Decided 2026-12-14:** A, with regen off in fights (user: "YES I AM OK with turning regen off
-for now"). C stays a possible later switch.
+**Decided 2026-12-14:** A, with regen off (user: "YES I AM OK with turning regen off for now",
+then: "no lets keep regen off in general for now"). Regen is off everywhere, not only in fights.
+C stays a possible later switch.
 
-How A works, after the review (section 11):
-- **In a fight = regen off.** "In a fight" has one meaning everywhere (the meter, regen,
-  points): a kit fight is running (its FightArena, from the 3-2-1 to won/lost), or later, an
-  enemy that knows you're there is close. Outside fights, regen works as today.
+How A works, after the reviews (section 11):
+- **Regen off by default, everywhere.** It stays a Lab switch (Player regen) to turn back on.
+- **Where health comes back without regen** (checked in the code): a respawn (dying, or a
+  fight's retry: FightArena respawns you) and entering a mode through a door (a fresh scene,
+  full health). In a fight: rally, parries, and later "rip it out". Outside fights nothing heals
+  today; that's fine while VERTIGO has no enemies (only hazards and liquids can hurt you there),
+  and gets its own answer when enemies come back to VERTIGO (section 11, item 12).
+- **"In a fight"** still has one meaning for the meter (points, drain): a kit fight is running
+  (its FightArena, from the 3-2-1 to won/lost), or later, an enemy that knows you're there is
+  close.
 - **Rally switches on** with it. Today the only heals left without regen would be parries (10
   for a punch parry, 8 for a perfect guard: melee.gd, sword.gd) and rally is off by default; with
   rally on, hitting back right after you're hurt wins health back.
@@ -149,12 +156,12 @@ Plus, imaginative but sensible extras, each its own switch:
 - Tests (tests/smoke/style.gd): each source gives its move; modifiers stack; freshness ages and
   heals; getting hit drops; drain; heal multiplier; no points outside a fight; each shown to FAIL
   when its code is broken on purpose.
-- Steps: (1) core + feed + ranks on the dummies, (2) the payoff (A: regen off in fights, rally on, rank x heals), (3) freshness, (4) records
+- Steps: (1) core + feed + ranks on the dummies, (2) the payoff (A: regen off, rally on, rank x heals), (3) freshness, (4) records
   + recordings, (5) style book, (6) extras (enemies feel it, look, surge) one by one as switches.
 
 ## 10. Open questions for the user
 
-1. ~~What does the rank give~~: decided, A (+ maybe C later), regen off in fights.
+1. ~~What does the rank give~~: decided, A (+ maybe C later), regen off everywhere.
 2. The words: write them yourselves (friends' inside jokes, crude allowed), or start from my
    placeholders?
 3. How harsh is a hit: drop one rank, two, or straight to the bottom?
@@ -165,7 +172,7 @@ Plus, imaginative but sensible extras, each its own switch:
 
 ## 11. Review 2026-12-14: what the first draft missed (now part of the plan)
 
-1. **"In a fight" was undefined.** Fixed in section 6: one meaning for regen, points and drain.
+1. **"In a fight" was undefined.** Fixed in section 6: one meaning for points and drain (regen is now off everywhere).
 2. **Without regen, rally off = almost no heals.** Rally switches on with it (section 6).
 3. **Death spiral.** A rank that multiplies heals DOWN would punish you twice for one hit; the
    lowest rank is now x1 (section 6). The CLUTCH modifier (more points at low health) helps you
@@ -188,3 +195,12 @@ Plus, imaginative but sensible extras, each its own switch:
 11. **Where points come from in each fight today:** only the test dummy, the gunner dummy and
     the range exist. Enough to build and test everything; it really comes alive with the new
     kit enemies (and "enemies feel it" needs them).
+12. **Regen off everywhere (second review, user 2026-12-14).** Outside fights nothing heals:
+    hazards and liquids in VERTIGO leave you hurt until a respawn or a door. Fine for now
+    (no enemies there). When enemies come back to VERTIGO, pick one: heal spots/pickups placed
+    in the level, a safe zone (e.g. the plaza) that heals, or full health when a fight starts.
+    A dying-to-a-hazard-then-respawn loop is the only way back today; watch for it in the
+    recordings.
+13. **Turning regen off touches tests and online.** Smoke tests that wait for health to come
+    back need adapting; online PvP (a side thing) loses regen between kills too, so a friend
+    you hurt stays hurt until they respawn. Both are part of step 2, checked when it's built.
