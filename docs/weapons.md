@@ -10,6 +10,7 @@ consultant all read these files.
 |------|------------|
 | `NAME_def.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
 | `NAME.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, whether you carry it (`in_loadout`) |
+| `NAME_blade.tres` (BladeStats, blades only) | how it cuts: damage and combo, speed into damage (momentum), lunge, guard and guard meter, its moves (dash cut, plunge, slide sweep, grapple strike, each on/off with its numbers), cuts, look, feel and sway, whether you carry it (`enabled`). On the WeaponDef as `blade`; the Sword works the blade in your hands with your copy of it (the Lab's "Sword" section edits that copy) |
 | `scenes/weapons/models/NAME_hands.tscn` (guns) | its model: points forward (-Z), a "Muzzle" marker where shots leave, a "Grip" part where the hand holds it |
 
 ## A new gun
@@ -194,7 +195,7 @@ credit, enemies reading you, the codex and the Consultant ask the weapon:
 |---------|--------------|
 | `category` | Ranged or Melee: its one main category (enemies read a melee weapon as "sword out", credit says melee; the codex shows it) |
 | `tags` | what the WEAPON is, from the known list (resources/tags.tres): "automatic", "spread", "precise", "scoped", "charge", "power", "blade", "launcher" |
-| `reach` | how far it reaches in metres (0: its handler says: a gun its max range; the sword's Lab reach starts from it) |
+| `reach` | how far it reaches in metres (0: its handler says: a gun its max range; a blade's BladeStats reach starts from it) |
 | `actions` | what it does, one action per button (see "Actions"): its words on the key list, its trigger, delivery and cost |
 | `crosshair` | its crosshair style; -1 = from its gun stats (guns), 3 = the blade's reach arcs |
 | `aim_assist` | aim help with a controller; -1 = from its gun stats |

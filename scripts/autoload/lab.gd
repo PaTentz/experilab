@@ -645,7 +645,7 @@ func player_values(knobs: Array) -> Dictionary:
 	return out
 
 
-## A section of the player's own (you, a gun's stats, the sword, a move, an item).
+## A section of the player's own (you, a gun's stats, a blade's, a swung weapon's, a move, an item).
 func _is_players(section: String) -> bool:
 	if not _sections.has(section) or _player == null:
 		return false
@@ -653,7 +653,7 @@ func _is_players(section: String) -> bool:
 	if objs.size() != 1 or not is_instance_valid(objs[0]):
 		return false
 	var o: Object = objs[0]
-	return o is WeaponStats or o == _player or (o is Node and _player.is_ancestor_of(o as Node))
+	return o is WeaponStats or o is BladeStats or o is MeleeStats or o == _player or (o is Node and _player.is_ancestor_of(o as Node))
 
 func reset_section(section: String) -> void:
 	if not _sections.has(section):   # (not in this scene: its knobs can't be set, so drop its changes directly)

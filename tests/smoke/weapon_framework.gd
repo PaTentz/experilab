@@ -457,7 +457,7 @@ func _framework_checks(player) -> void:
 	await _hold_weapon(player, rifle)
 	var ro_ok: bool = not full_ro.get("show", true) and full_ro.get("counts", false) and String(full_ro.get("big", "")) == str(gun.stats.magazine_size) \
 		and gro.has("sub") and (not gun.reloading or (rel_ro.get("show", false) and String(rel_ro.get("label", "")).begins_with("reload") and rel_ro.has("marker"))) \
-		and String(sro.get("big", "")).begins_with("x") and held_is_sword and (not sw.momentum or sro.has("ticks"))
+		and String(sro.get("big", "")).begins_with("x") and held_is_sword and (not sw.st.momentum or sro.has("ticks"))
 	var reload_seen: bool = rel_ro.has("label")
 	gun.ammo = gun.stats.magazine_size
 	gun.reloading = false
@@ -1184,7 +1184,7 @@ func _aim_answer_checks(player) -> void:
 	var hud = get_first_node_in_group("hud")
 	var sword_cross: bool = hud == null or hud.crosshair_style() == W.def(W.slot_of(&"sword")).crosshair_style(null)
 	player.sword.guarding = true
-	var guard_slow: bool = is_equal_approx(player.max_ground_speed(), player.run_speed * player.sword.guard_move_mult)
+	var guard_slow: bool = is_equal_approx(player.max_ground_speed(), player.run_speed * player.sword.st.guard_move_mult)
 	player.sword.guarding = false
 	ars.set_weapon(W.slot_of(&"rifle"))
 	await _frames(2)

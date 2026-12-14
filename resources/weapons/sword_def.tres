@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/slash.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/guard.tres" id="act_2"]
+[ext_resource type="Resource" path="res://resources/weapons/sword_blade.tres" id="blade"]
 
 [resource]
 script = ExtResource("1_def")
@@ -15,6 +16,7 @@ title = "sword"
 lab_section = "Sword"
 lab_tab = "Melee"
 kind = 1
+blade = ExtResource("blade")
 category = 1
 crosshair = 3
 aim_assist = 0.0

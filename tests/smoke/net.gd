@@ -1195,11 +1195,11 @@ func _pvp_damage_checks() -> void:
 	var shotgun_ok: bool = blast * shotgun.close_mult < hp and blast * shotgun.close_mult * shotgun.head_mult >= hp and blast >= hp * 0.5
 	var rail_ok: bool = rail.damage < hp and rail.damage * rail.head_mult >= hp
 	var sword = pl.sword
-	var combo: float = sword.cut_damage(1.0, 1.0) * (sword.combo_hits - 1) + sword.cut_damage(1.0, sword.finisher_mult)
-	var sword_ok: bool = combo >= hp and sword.cut_damage(1.0, 1.0) * (sword.combo_hits - 1) < hp
+	var combo: float = sword.cut_damage(1.0, 1.0) * (sword.st.combo_hits - 1) + sword.cut_damage(1.0, sword.st.finisher_mult)
+	var sword_ok: bool = combo >= hp and sword.cut_damage(1.0, 1.0) * (sword.st.combo_hits - 1) < hp
 	var hook: float = pl.melee.damage * pl.grapple.hook_punch_mult
 	var targets: bool = rifle_s >= 0.7 and rifle_s <= 1.2 and rifle_head_s < rifle_s and shotgun_ok and rail_ok and sword_ok and hook < hp
-	var readouts: bool = rifle.lab_readout().contains("hits") and sword.lab_readout().contains("slashes") and pl.melee.lab_readout().contains("hook punch")
+	var readouts: bool = rifle.lab_readout().contains("hits") and sword.st.lab_readout().contains("slashes") and pl.melee.lab_readout().contains("hook punch")
 	_check("pvp damage: rifle %.2f s body / %.2f s head; shotgun 2 to the body (point blank too), 1 to the head point blank; rail: a full charge kills to the head only; a running sword combo kills; a hook punch doesn't one-shot; the Lab shows each one's time to kill" % [rifle_s, rifle_head_s],
 		targets and readouts, [rifle_s, rifle_head_s, shotgun_ok, rail_ok, sword_ok, hook, readouts])
 	# Head hits: the weapon's bonus, on a player (their helmet, wherever their pose puts it) and an enemy.
@@ -1254,7 +1254,7 @@ func _pvp_damage_checks() -> void:
 	net.state = net.State.JOINED
 	lab.set_value("Assault rifle", "damage", 99.0)   # (their own tweak)
 	net.tuning.take(1, [net.Msg.TUNING, {"Assault rifle/damage": 12.0, "Sword/damage": 30.0, "Assault rifle/crosshair": 2, "Targets/max_health": 1.0, "Assault rifle/head_mult": "x"}])
-	var held: bool = is_equal_approx(rifle.damage, 12.0) and is_equal_approx(sword.damage, 30.0) and lab.held("Assault rifle", "damage") \
+	var held: bool = is_equal_approx(rifle.damage, 12.0) and is_equal_approx(sword.st.damage, 30.0) and lab.held("Assault rifle", "damage") \
 		and not lab.held("Assault rifle", "crosshair") and not lab.held("Assault rifle", "head_mult") and float(lab._overrides["Assault rifle"]["damage"]) == 99.0
 	lab.set_value("Assault rifle", "damage", 50.0)   # (tweaking it while in their game: theirs still counts)
 	var theirs_win: bool = is_equal_approx(rifle.damage, 12.0)
@@ -1263,7 +1263,7 @@ func _pvp_damage_checks() -> void:
 	net.tuning.reset()   # (leaving)
 	var mine_again: bool = is_equal_approx(rifle.damage, 50.0) and not lab.held("Assault rifle", "damage")
 	lab.set_value("Assault rifle", "damage", null)
-	var defaults_back: bool = is_equal_approx(rifle.damage, float(mine["Assault rifle/damage"])) and is_equal_approx(sword.damage, float(mine["Sword/damage"]))
+	var defaults_back: bool = is_equal_approx(rifle.damage, float(mine["Assault rifle/damage"])) and is_equal_approx(sword.st.damage, float(mine["Sword/damage"]))
 	net.state = state_was
 	net.friendly_fire = ff_was
 	_check("pvp damage: online the host's fight numbers count on a friend's game (held over their own tweaks, never saved; only fight knobs, only from the host); leaving gives theirs back",

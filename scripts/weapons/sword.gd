@@ -24,170 +24,12 @@ signal guard_broken                          ## the guard meter ran out: the bla
 signal special(kind: String)                 ## a movement attack started: dash / plunge / sweep / grapple
 
 
-@export_group("Sword")
-@export var enabled := true:            ## the sword is in your loadout (its number key: the weapon roster's key order, 1 now) (off: no sword)
-	set(v):
-		enabled = v
-		_loadout_changed()
-@export var sword_only := false:        ## you get only the sword, no guns: a pure melee test
-	set(v):
-		sword_only = v
-		_loadout_changed()
 
-@export_group("Swing")
-@export var damage := 28.0              ## damage of one slash at normal running speed (moving faster or slower changes it, see Momentum)
-@export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
-@export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
-@export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things
-@export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things
-@export var combo_window := 0.45        ## seconds you have after a slash to click again and continue the combo
-@export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
-@export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
-@export var reach := 3.0                ## how far a slash reaches, in metres from your eyes (starts from the sword's file, sword_def.tres reach)
-@export_range(-1.0, 1.0) var arc := 0.3 ## how wide a slash cuts: lower = wider (0.3 is about 145 degrees across)
-@export var input_buffer := 0.2         ## a click this many seconds before the current slash ends still counts as the next slash
-@export var hitstop := 0.045            ## the game freezes for this many seconds when a slash connects, to make it feel heavy
-@export var finisher_hitstop := 0.09   ## the freeze, in seconds, when the finisher connects
-@export var cuts_shots := true          ## a slash also knocks enemy shots out of the air
-@export var finisher_width := 1.2       ## the finisher only hits this many metres either side of your crosshair, so you have to aim it (0 = as wide as a normal slash)
-
-@export_group("Momentum")
-@export var momentum := true            ## the faster you move, the harder you hit (off: always normal damage)
-@export var still_mult := 0.6           ## damage when standing still, compared with running (0.6 = 40% less)
-@export var max_mult := 2.0             ## damage at dash speed (max_mult_speed), compared with running (2 = double)
-@export var max_mult_speed := 24.0      ## the speed (m/s) that gives max_mult; running is 9.5, a dash about 26
-@export var top_mult := 3.0             ## damage at top speed (top_mult_speed): past dash speed it keeps climbing, more slowly (set it to max_mult to stop at dash speed)
-@export var top_mult_speed := 40.0      ## the speed (m/s) that gives top_mult; grapple swings, dashes off the rope and slam dives get there
-@export var count_speed_once := true    ## moves that ARE speed (dash cut, slide sweep, plunge) get only the speed bonus, nothing extra on top (off: the old stacking: dash x1.25, sweep x1.2, plunge x2.5 growing with fall speed)
-@export var max_total := 4.0            ## no single cut does more than this many times the slash damage, however speed, moves and ripostes stack (0 = no limit)
-@export var momentum_memory := 0.35     ## seconds your fastest recent speed still counts after you slow down, so you can dash and then slash
-
-@export_group("Lunge")
-@export var lunge := true               ## a slash pulls you toward the enemy you're aiming at
-@export var lunge_range := 6.0          ## how far away (metres) an enemy can be for the slash to pull you to it
-@export_range(0.0, 1.0) var lunge_cone := 0.85   ## how directly you must aim at an enemy for the pull (1 = dead centre only, lower = more forgiving)
-@export var lunge_speed := 20.0         ## how fast the pull moves you, in m/s (it doesn't count toward momentum damage)
-@export var lunge_time := 0.14          ## the longest a pull lasts, in seconds
-
-@export_group("Guard")
-@export var guard_enabled := true       ## hold right mouse to block hits and bounce shots back
-@export var guard_perfect_window := 0.2 ## seconds right after you raise the guard that count as a PERFECT guard
-@export var guard_rearm := 0.35         ## seconds the guard must be down before a new perfect guard is possible (stops mashing)
-@export_range(-1.0, 1.0) var guard_cone := 0.2   ## how wide the guard protects in front of you: lower = wider
-@export var guard_block := 0.75         ## how much of a hit the guard stops (0.75 = 75%; a perfect guard stops all of it)
-@export var guard_reach := 3.0          ## shots within this many metres in front of you get bounced back
-@export var deflect_speed_mult := 2.0   ## how much faster a bounced shot flies than it came in
-@export var deflect_damage_mult := 1.0  ## damage of a normally bounced shot (it flies straight back, weak)
-@export var perfect_damage_mult := 2.0  ## damage of a shot bounced by a perfect guard (it aims itself at the nearest enemy)
-@export var perfect_heal := 8.0         ## health you get back for each perfect guard
-@export var riposte_window := 0.9       ## seconds after a perfect guard in which your next slash is a riposte
-@export var riposte_mult := 2.0   ## riposte damage compared with a normal slash (2 = double)
-@export var guard_move_mult := 0.7      ## how fast you move while guarding (0.7 = 70% of normal)
-
-@export_group("Guard meter")
-@export var guard_meter := 100.0        ## how much damage the guard can stop before it breaks (each block uses up what it stopped). More = you can hold it longer under fire
-@export var guard_refill := 50.0        ## how much of the meter comes back per second while the guard is down
-@export var guard_refill_delay := 0.6   ## seconds after lowering the guard before the meter starts coming back
-@export var guard_break_time := 0.8    ## seconds the blade is knocked aside when the guard breaks: no guard, no slashes. More = a break costs more
-@export var perfect_refill := 25.0     ## a perfect guard uses none of the meter and gives this much back
-@export var guard_heavy := 25.0        ## a hit this big or bigger sounds and kicks like a heavy one
-
-@export_group("Look")
-@export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade
-@export var edge_color := SwordModel.EDGE_COLOR      ## the colour of the glowing edge when you're slow
-@export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
-@export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold): past dash speed the hits also land heavier (a longer freeze, a deeper sound)
-@export var trail := true               ## a slash leaves a glowing arc behind it
-@export var trail_time := 0.13          ## seconds the glowing arc stays visible
-@export var sparks := true              ## sparks fly where the blade hits
-@export var cut_marks := true           ## a bright line flashes across whatever the blade cuts
-
-@export_group("Moves")
-@export var dash_slash := true          ## slash during a dash (or just after) to cut everything along your dash's path
-@export var dash_slash_grace := 0.12    ## a slash this many seconds after a dash ends still counts as a dash cut
-@export var dash_slash_width := 1.6     ## how many metres either side of your path a dash cut reaches
-@export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash (only with count_speed_once off: the dash speed already counts)
-@export var plunge := true              ## slash in the air while looking down to dive blade-first (like a slam, with the sword)
-@export_range(10.0, 80.0) var plunge_pitch := 35.0   ## how far down you must look to plunge, in degrees
-@export var plunge_radius := 2.6        ## a plunge hits everything within this many metres of where you land
-@export var plunge_mult := 2.5          ## plunge damage compared with a normal slash, growing with fall speed (only with count_speed_once off; on, the dive's fall speed is the speed bonus; the slam's shockwave hits too either way)
-@export var slide_sweep := true         ## slash while sliding for a low, wide cut around your feet
-@export_range(-1.0, 1.0) var sweep_arc := -0.3   ## how wide the slide sweep cuts: lower = wider (-0.3 is about 215 degrees, reaching a little behind you)
-@export var sweep_reach_bonus := 0.8    ## how many metres further the slide sweep reaches than a normal slash
-@export var sweep_mult := 1.2   ## slide sweep damage compared with a normal slash (only with count_speed_once off: the slide speed already counts)
-@export var grapple_strike := true      ## slash an enemy you've hooked (on the rope or just arrived) for a huge hit
-@export var grapple_strike_mult := 1.5   ## grapple strike damage compared with a normal slash, on top of the speed the rope gave you (the rope speed counts as speed)
-@export var grapple_strike_wait := 0.7  ## if you slash while still flying in on the rope, the strike waits up to this many seconds for you to arrive
-
-@export_group("Cuts")
-@export_range(-90.0, 90.0) var cut1_angle := 15.0    ## the first slash's angle in degrees: 0 = flat across, 90 = straight down
-@export_range(-90.0, 90.0) var cut2_angle := -35.0   ## the second slash's angle in degrees; negative = it rises from low left to high right
-@export_range(-90.0, 90.0) var finisher_angle := 90.0 ## the finisher's angle in degrees: 90 = a straight overhead chop
-@export_range(60.0, 240.0) var cut_arc := 150.0     ## how many degrees the blade sweeps through in a slash (looks only)
-@export_range(60.0, 240.0) var finisher_arc := 140.0   ## how many degrees the blade sweeps through in the finisher (looks only)
-@export_range(-0.4, 0.4) var cut_height := 0.0      ## moves where the slashes cross, in metres above or below your crosshair (negative = lower)
-
-@export_group("Motion")
-@export var swing_camera := 1.0         ## how much the view rolls and turns with each slash (0 = only the blade moves)
-@export var recover_time := 0.22        ## seconds the blade takes to come back to rest after a slash
-@export var carry_pose := true          ## when you move fast, the blade trails low at your side
-@export var speed_tempo := 0.15         ## how much faster swings get at top speed (0.15 = 15% faster)
-@export var speed_trail := 0.8          ## how much longer and wider the glowing arc gets at top speed
-
-@export_group("Feel")
-## snap: a quick coil back past the start, the blade fastest as it crosses the crosshair, the
-## hand carried across your body. classic: the old swing (fastest at the start, turning in place).
-@export_enum("classic", "snap") var swing_style := 1   ## how a slash moves. snap: pulls back a little, then is fastest as it crosses your crosshair. classic: the original swing, fastest at the start
-## trailing: the fist forward, the blade streaming back off the bottom-right corner; a cut is led by
-## the fist and the blade whips through after it. raised: held up in front, swung from the shoulder.
-## (The overhead finisher, slide sweep, grapple strike and plunge keep their own moves.)
-@export_enum("raised", "trailing") var hold := 1   ## how the sword is held. trailing: fist forward, blade streaming back, and the blade whips through after the fist. raised: held up in front, swung from the shoulder
-## near: the hilt low in the bottom-right corner where a gun's grip sits, cut off by the screen edge;
-## cuts sweep the hands through close and low. far: held out in front at arm's length.
-## (hold still picks the pose: trailing = the fist low in the corner, the blade streaming back;
-## raised = the blade rising up the right side.)
-@export_enum("far", "near") var grip := 1   ## where the hands are. near: low in the bottom-right corner where a gun's grip would be. far: out in front at arm's length
-@export_range(0.0, 1.0) var whip := 1.0           ## with the trailing hold: how far the blade lags behind your fist before it snaps through (0 = no lag)
-@export_range(0.0, 60.0) var cross_lead := 30.0   ## with the snap style: tilts the blade so it lies across the screen as it passes the crosshair, in degrees (0 = pointing straight ahead)
-## through: the hands carry the handle across the screen, passing the middle as the blade crosses
-## the crosshair (a real cut), whichever way it goes: across, down, up, diagonal, the low slide
-## sweep. pivot: the blade swings round a point by your right shoulder.
-@export_enum("pivot", "through") var cut_path := 1   ## how the hands move. through: they carry the handle across the screen, like a real cut. pivot: the blade swings around a point by your right shoulder
-@export_range(0.1, 0.6) var hand_sweep := 0.46    ## with the "through" path: how many metres the hands travel either side of the middle
-@export_range(0.0, 1.0) var tip_lead := 0.5      ## with the "through" path: how far ahead the tip points along the cut, in metres, so the blade lies across the view
-@export var recover_under := true  ## after a slash the blade drops out of view and rises back into place (off: it sweeps back across the screen)
-@export_range(0.0, 0.1) var far_windup := 0.05   ## if a slash starts far from where the blade is, it takes up to this many seconds to get there, with a blur (0 = it jumps there)
-@export_range(0.0, 0.1) var body_dip := 0.035    ## how many metres the view dips into each slash, as if your body leans in (0 = no dip)
-@export_range(0.0, 0.4) var coil := 0.14       ## with the snap style: how far the blade pulls back before the slash
-@export_range(0.0, 0.4) var hand_travel := 0.2    ## with the snap style: how many metres your hand moves across your body during a slash
-@export_range(0.0, 1.0) var speed_swing := 1.0    ## how much your speed changes the look of a slash: wider, longer, more view roll at top speed (0 = the same at any speed)
-@export var blade_drag := 0.04       ## seconds the blade slows down while going through a body, so it feels like it bites before tearing free
-@export_range(0.05, 1.0) var drag_speed := 0.2    ## how fast the blade moves while it's going through a body (0.2 = 20% speed)
-@export var hit_kick := 1.0          ## the view jolts along the slash's direction when you hit (0 = a random shake instead)
-@export var steer_cuts := true       ## flick the mouse as you click and the slash follows the flick's direction (not the finisher)
-@export var steer_flick := 8.0       ## how big a mouse flick (in degrees) is needed to steer a slash; smaller = easier to steer by accident
-@export var one_cut_kills := true    ## a slash while moving kills regular enemies in one hit (never bosses)
-@export var one_cut_health := 80.0   ## ...only enemies with this much max health or less
-@export var one_cut_power := 0.9     ## ...only if you're moving at least this fast (1 = running speed)
-@export var dash_cuts_each := true   ## a dash cut hits each enemy as you pass it, then one big hit at the end (off: all hits land at the end)
-@export var reach_glint := true      ## the blade's edge flares when an enemy is within reach
-## quick: the cut lands the instant you click: no coil, the blade leaves at full speed and crosses
-## the crosshair ~2 frames in (snap/classic timing: ~6 frames). Overrides hit_start/hit_end/coil.
-@export var quick_cut := true   ## the slash hits the instant you click, with no pull-back (about 2 frames instead of about 6)
-
-@export_group("Sway")
-## The blade lives in your motion (the same HeldMotion every gun uses): it lags behind your look,
-## leans and drifts with your speed, steps with you, breathes when still, drops behind on a jump,
-## floats up as you fall, jolts on landings, dashes, hits and the hook, springing back.
-@export var sway := true   ## the blade moves with you: it lags behind when you turn, leans when you run, drops when you jump, and springs back into place
-@export_range(0.0, 3.0) var look_lag := 1.0      ## how far the blade trails behind when you turn the view
-@export_range(0.0, 3.0) var move_lean := 1.0     ## how much running, strafing, dashing and jumping move the blade
-@export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the blade springs back into place (lower = looser and floatier)
-@export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the blade overshoots before settling (0 = no overshoot)
-@export_range(0.0, 1.0) var sway_in_cut := 0.3   ## how much of that movement stays during a slash (low keeps slashes crisp)
-@export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
-@export_range(0.0, 3.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
-@export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
+## The numbers it works with: the blade in your hands (else the first blade), your own copy of its
+## WeaponDef's BladeStats (the Lab tunes it: its section is the WeaponDef's lab_section).
+var st: BladeStats
+var _stats := {}   # slot -> that blade's BladeStats (your copy)
+var _st_slot := -1   # (the slot st is from)
 
 const STEP_NAMES := ["right", "left", "overhead"]
 ## Every pose and arc the blade uses (hands, blade directions, guard poses, cut tables): data,
@@ -272,6 +114,28 @@ var _motion := HeldMotion.new()   ## the shared motion (the guns have their own 
 
 func _init() -> void:
 	event_id = &"sword"
+	st = stats_of(Weapons.LIST.find(_blade_def()))
+	if st == null:   # (no blade in the roster: its defaults, so nothing reads a missing number)
+		st = BladeStats.new()
+
+
+## A blade's numbers, your copy (made the first time: its WeaponDef's BladeStats, its reach from
+## the WeaponDef's). Null: not a blade.
+func stats_of(slot: int) -> BladeStats:
+	if not _stats.has(slot):
+		var d := Weapons.def(slot)
+		if not works(d):
+			return null
+		var s: BladeStats = d.blade.duplicate() if d.blade != null else BladeStats.new()
+		if d.reach > 0.0:
+			s.reach = d.reach
+		s.changed.connect(_loadout_changed)
+		_stats[slot] = s
+	return _stats[slot]
+
+
+func lab_target(d: WeaponDef) -> Object:
+	return stats_of(Weapons.LIST.find(d))
 
 
 func _ready() -> void:
@@ -291,9 +155,6 @@ func _ready() -> void:
 			if perfect:
 				player.did.emit(&"perfect_guard"))
 		slashed.connect(func(_r: HitResult) -> void: player.did.emit(&"cut"))   # (a slash of yours landed)
-	var bd := _blade_def()   # (its reach starts from the weapon's file; the Lab tunes it from there)
-	if bd != null and bd.reach > 0.0:
-		reach = bd.reach
 	_build_model()
 	set_physics_process(player != null)
 	set_process(player != null)
@@ -309,9 +170,9 @@ func works(d: WeaponDef) -> bool:
 	return d != null and d.kind == WeaponDef.Kind.BLADE
 
 
-## In your loadout while the Sword is on (its Lab section).
-func carries(d: WeaponDef, _slot: int) -> bool:
-	return works(d) and enabled
+## In your loadout while its blade is on (`enabled`, its Lab section).
+func carries(d: WeaponDef, slot: int) -> bool:
+	return works(d) and stats_of(slot).enabled
 
 
 ## The HUD's weapon part (WeaponHandler.readout): the damage your speed gives right now
@@ -320,13 +181,13 @@ func carries(d: WeaponDef, _slot: int) -> bool:
 ## above the standing-still damage.
 func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
 	var pw := power()
-	var col := Color.WHITE.lerp(hot_color, heat()).lerp(top_color, top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
-	var r := {show = pw > still_mult + 0.05, big = "x%.1f" % pw, big_color = col}
-	if momentum:
-		var top_m := maxf(top_mult, max_mult)
-		r.bar = clampf(inverse_lerp(still_mult, top_m, pw), 0.0, 1.0)
+	var col := Color.WHITE.lerp(st.hot_color, heat()).lerp(st.top_color, top_heat()) if pw >= 0.99 else Color(0.8, 0.85, 0.95, 0.9)
+	var r := {show = pw > st.still_mult + 0.05, big = "x%.1f" % pw, big_color = col}
+	if st.momentum:
+		var top_m := maxf(st.top_mult, st.max_mult)
+		r.bar = clampf(inverse_lerp(st.still_mult, top_m, pw), 0.0, 1.0)
 		r.bar_color = Color(col, 0.9)
-		r.ticks = [clampf(inverse_lerp(still_mult, top_m, 1.0), 0.0, 1.0), clampf(inverse_lerp(still_mult, top_m, max_mult), 0.0, 1.0)]
+		r.ticks = [clampf(inverse_lerp(st.still_mult, top_m, 1.0), 0.0, 1.0), clampf(inverse_lerp(st.still_mult, top_m, st.max_mult), 0.0, 1.0)]
 	return r
 
 
@@ -346,7 +207,7 @@ func cut_count() -> int:
 
 ## The slash in progress (or the last one) is the combo's big last hit.
 func is_finisher() -> bool:
-	return move == "" and combo_hits > 1 and step == combo_hits - 1
+	return move == "" and st.combo_hits > 1 and step == st.combo_hits - 1
 
 
 ## A big swing: the finisher or a movement attack (sounds, hit-stop).
@@ -377,29 +238,29 @@ func _hooked_enemy() -> Node3D:
 
 ## The movement attack a slash right now would be ("" = a combo cut).
 func _pick_move() -> String:
-	if grapple_strike:
+	if st.grapple_strike:
 		var h := _hooked_enemy()
 		if h != null and Combat.is_alive(h):
-			return "grapple" if Combat.surface_distance(h, player.camera.global_position) <= reach + 0.5 else "grapple_wait"
-	if plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(plunge_pitch) and player.slam.can_slam():
+			return "grapple" if Combat.surface_distance(h, player.camera.global_position) <= st.reach + 0.5 else "grapple_wait"
+	if st.plunge and not player.is_on_floor() and player.head.rotation.x <= -deg_to_rad(st.plunge_pitch) and player.slam.can_slam():
 		return "plunge"
-	if dash_slash and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + dash_slash_grace):
+	if st.dash_slash and (player.is_dashing() or player.dash.since_start() <= player.dash.dash_time + st.dash_slash_grace):
 		return "dash"
-	if slide_sweep and player.sliding:
+	if st.slide_sweep and player.sliding:
 		return "sweep"
 	return ""
 
 
 ## Damage multiplier for this speed (m/s).
 func power_at(speed: float) -> float:
-	if not momentum or player == null:
+	if not st.momentum or player == null:
 		return 1.0
 	var run := maxf(player.run_speed, 0.1)
 	if speed <= run:
-		return lerpf(still_mult, 1.0, speed / run)
-	if speed <= max_mult_speed:
-		return lerpf(1.0, max_mult, clampf((speed - run) / maxf(max_mult_speed - run, 0.1), 0.0, 1.0))
-	return lerpf(max_mult, maxf(top_mult, max_mult), clampf((speed - max_mult_speed) / maxf(top_mult_speed - max_mult_speed, 0.1), 0.0, 1.0))
+		return lerpf(st.still_mult, 1.0, speed / run)
+	if speed <= st.max_mult_speed:
+		return lerpf(1.0, st.max_mult, clampf((speed - run) / maxf(st.max_mult_speed - run, 0.1), 0.0, 1.0))
+	return lerpf(st.max_mult, maxf(st.top_mult, st.max_mult), clampf((speed - st.max_mult_speed) / maxf(st.top_mult_speed - st.max_mult_speed, 0.1), 0.0, 1.0))
 
 
 ## Your recent top speed, in m/s (what momentum reads).
@@ -419,19 +280,19 @@ func power() -> float:
 
 ## 0..1 of the way from running to dash-speed damage (the HUD and the blade glow read it).
 func heat(p := -1.0) -> float:
-	return clampf(((power() if p < 0.0 else p) - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
+	return clampf(((power() if p < 0.0 else p) - 1.0) / maxf(st.max_mult - 1.0, 0.01), 0.0, 1.0)
 
 
 ## 0..1 of the way from dash-speed to top-speed damage: the gold tier.
 func top_heat(p := -1.0) -> float:
-	if top_mult <= max_mult:
+	if st.top_mult <= st.max_mult:
 		return 0.0
-	return clampf(((power() if p < 0.0 else p) - max_mult) / (top_mult - max_mult), 0.0, 1.0)
+	return clampf(((power() if p < 0.0 else p) - st.max_mult) / (st.top_mult - st.max_mult), 0.0, 1.0)
 
 
 ## The edge colour for a damage multiplier (default: right now): cyan, orange at dash speed, gold at top speed.
 func glow_color(p := -1.0) -> Color:
-	return edge_color.lerp(hot_color, heat(p)).lerp(top_color, top_heat(p))
+	return st.edge_color.lerp(st.hot_color, heat(p)).lerp(st.top_color, top_heat(p))
 
 
 ## A move's own bonus on top of the speed bonus. With count_speed_once, moves that are
@@ -439,23 +300,20 @@ func glow_color(p := -1.0) -> Color:
 func move_bonus(mv: String, finisher := false, strike := false) -> float:
 	match mv:
 		"dash":
-			return 1.0 if count_speed_once else dash_slash_mult
+			return 1.0 if st.count_speed_once else st.dash_slash_mult
 		"sweep":
-			return 1.0 if count_speed_once else sweep_mult
+			return 1.0 if st.count_speed_once else st.sweep_mult
 		"plunge":
-			return 1.0 if count_speed_once else plunge_mult
+			return 1.0 if st.count_speed_once else st.plunge_mult
 		"grapple":
-			return grapple_strike_mult if strike else 1.0
-	return finisher_mult if finisher else 1.0
+			return st.grapple_strike_mult if strike else 1.0
+	return st.finisher_mult if finisher else 1.0
 
 
 ## Damage of one cut: slash damage x speed bonus x the move's bonus (x riposte), never more
 ## than max_total times the slash damage.
 func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
-	var m := speed_mult * bonus * (riposte_mult if riposte else 1.0)
-	if max_total > 0.0:
-		m = minf(m, max_total)
-	return damage * m
+	return st.cut_damage(speed_mult, bonus, riposte)
 
 
 func _loadout_changed() -> void:
@@ -463,7 +321,7 @@ func _loadout_changed() -> void:
 		return
 	var a: Arsenal = player.arsenal
 	var mine := Weapons.LIST.find(_blade_def())
-	if sword_only and enabled:
+	if st.sword_only and st.enabled:
 		a.swapping = false   # (a switch to a gun on its way: called off)
 		a.set_weapon(mine)
 	else:
@@ -473,6 +331,9 @@ func _loadout_changed() -> void:
 # ---------------------------------------------------------------- loop
 
 func _physics_process(delta: float) -> void:
+	if player != null and player.arsenal != null and player.arsenal.weapon != _st_slot and works(Weapons.def(player.arsenal.weapon)):   # (another blade in your hands: its numbers)
+		_st_slot = player.arsenal.weapon
+		st = stats_of(_st_slot)
 	since_swing += delta
 	_since_end += delta
 	_buffer_t -= delta
@@ -498,26 +359,26 @@ func _physics_process(delta: float) -> void:
 	_glint_check -= delta
 	if _glint_check <= 0.0:
 		_glint_check = 0.1
-		_in_reach = reach_glint and not swinging() and _reach_target()
-	if swinging() or not (lunge and act):
+		_in_reach = st.reach_glint and not swinging() and _reach_target()
+	if swinging() or not (st.lunge and act):
 		lunge_target = _lunge_to if swinging() else null
 	elif Engine.get_physics_frames() % 3 == 0:   # (what the HUD brackets: every 3rd tick is plenty; the slash looks again itself)
 		lunge_target = _find_lunge_target()
 	if act and player.buttons.pressed(self, &"slash"):
-		_buffer_t = input_buffer
+		_buffer_t = st.input_buffer
 	if _strike_wait > 0.0:   # a grapple strike, waiting till you're there
 		_strike_wait -= delta
 		var h := _hooked_enemy()
 		if h == null or not Combat.is_alive(h):
 			_strike_wait = 0.0
-		elif Combat.surface_distance(h, player.camera.global_position) <= reach + 0.5:
+		elif Combat.surface_distance(h, player.camera.global_position) <= st.reach + 0.5:
 			_strike_wait = 0.0
 			slash()
 	if act and _buffer_t > 0.0 and not swinging() and not _plunging and _strike_wait <= 0.0:
 		_buffer_t = 0.0
 		slash()
 	_tick_swing(delta)
-	var want_guard := _broken_t <= 0.0 and ((force_guard and guard_enabled) or act and guard_enabled and not swinging() and player.buttons.held(self, &"guard"))
+	var want_guard := _broken_t <= 0.0 and ((force_guard and st.guard_enabled) or act and st.guard_enabled and not swinging() and player.buttons.held(self, &"guard"))
 	if want_guard and not guarding:
 		_raise_guard()
 	elif not want_guard and guarding:
@@ -548,7 +409,7 @@ func _reach_target() -> bool:
 			continue
 		var at := Combat.closest_point(t, eye)
 		var dist := Combat.surface_distance(t, eye)
-		if dist <= reach and (dist <= 0.4 or (at - eye).normalized().dot(fwd) >= arc) and Combat.reaches(eye, t):
+		if dist <= st.reach and (dist <= 0.4 or (at - eye).normalized().dot(fwd) >= st.arc) and Combat.reaches(eye, t):
 			return true
 	return false
 
@@ -562,7 +423,7 @@ func _track_speed(delta: float) -> void:
 		_peak_t = 0.0
 	else:
 		_peak_t += delta
-		if _peak_t > momentum_memory:
+		if _peak_t > st.momentum_memory:
 			_peak = move_toward(_peak, s, 60.0 * delta)
 
 
@@ -573,7 +434,7 @@ func slash() -> void:
 	_drop_guard()
 	var mv := _pick_move()
 	if mv == "grapple_wait":   # still flying in on the rope: strike when you get there
-		_strike_wait = grapple_strike_wait
+		_strike_wait = st.grapple_strike_wait
 		return
 	_act_t = -1.0   # a slash cuts any blade action short
 	_recover_ok = true
@@ -583,16 +444,16 @@ func slash() -> void:
 	move = mv
 	_hold_draw = move == "dash" and player.is_dashing()
 	if move == "":   # movement attacks don't count toward the combo
-		var carry := _since_end <= combo_window or swinging()
-		step = (step + 1) % maxi(combo_hits, 1) if carry and since_swing < 90.0 else 0
+		var carry := _since_end <= st.combo_window or swinging()
+		step = (step + 1) % maxi(st.combo_hits, 1) if carry and since_swing < 90.0 else 0
 	# A mouse flick as you click steers a combo cut along it (the finisher stays an overhead chop).
-	_steer = move == "" and steer_cuts and not is_finisher() and _flick.length() >= (Pad.steer_flick_pad if Pad.using_pad else steer_flick)   # a stick turns steadily fast: needs a bigger flick
+	_steer = move == "" and st.steer_cuts and not is_finisher() and _flick.length() >= (Pad.steer_flick_pad if Pad.using_pad else st.steer_flick)   # a stick turns steadily fast: needs a bigger flick
 	if _steer:
 		var m := _flick.normalized()
 		_steer_u = Vector3(-m.x, -m.y, 0.0)   # it starts on the far side and runs the way you flicked
 	var finisher := is_big()
 	var slow := is_finisher() or move == "grapple"   # the overhead cuts take longer
-	_swing_len = swing_time * (finisher_time_mult if slow else 1.0) * (1.0 - clampf(speed_tempo, 0.0, 0.9) * heat())
+	_swing_len = st.swing_time * (st.finisher_time_mult if slow else 1.0) * (1.0 - clampf(st.speed_tempo, 0.0, 0.9) * heat())
 	if move == "dash":   # the draw cut is a flash
 		_swing_len *= 0.8
 	_dash_from = player.camera.global_position
@@ -606,14 +467,14 @@ func slash() -> void:
 	_power = power()
 	if move == "dash":   # slashing as the dash starts: it's the dash's speed you hit with
 		_power = maxf(_power, power_at(player.dash.dash_speed))
-	_swing_heat = clampf((_power - 1.0) / maxf(max_mult - 1.0, 0.01), 0.0, 1.0)
+	_swing_heat = clampf((_power - 1.0) / maxf(st.max_mult - 1.0, 0.01), 0.0, 1.0)
 	# A cut that starts far from where the blade is (the other side, above...) gets a moment to
 	# get there, smeared, instead of jumping; one that starts near it (the cocked rest) is instant.
 	_windup = 0.0
-	if quick_cut and far_windup > 0.0 and not _hold_draw:
+	if st.quick_cut and st.far_windup > 0.0 and not _hold_draw:
 		var go := _arc_pose(_cut(), _coil_k())
 		var far := (_from_hand + _from_dir.normalized() * _blade_len * 0.7).distance_to(go[0] + go[1] * _blade_len * 0.7)
-		_windup = clampf((far - 0.45) * 0.08, 0.0, far_windup)
+		_windup = clampf((far - 0.45) * 0.08, 0.0, st.far_windup)
 	_drag_t = 0.0
 	_riposte_this = riposte_ready
 	riposte_ready = false
@@ -622,9 +483,9 @@ func slash() -> void:
 	_lunge_to = null
 	if move == "grapple":
 		_lunge_to = _hooked_enemy()
-	elif move == "" and lunge:
+	elif move == "" and st.lunge:
 		_lunge_to = _find_lunge_target()
-	_lunge_t = lunge_time if _lunge_to != null else 0.0
+	_lunge_t = st.lunge_time if _lunge_to != null else 0.0
 	if _lunge_to != null:
 		lunged.emit()
 	_trail_pts.clear()
@@ -668,9 +529,9 @@ func _on_slammed(fall: float) -> void:
 		Vector3(-5.0, 0.0, 0.0), false, true)
 	var at := player.global_position
 	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
-	_power = power_at(fall) if count_speed_once else clampf(fall / maxf(player.slam.slam_speed, 1.0), 0.5, 1.5)
+	_power = power_at(fall) if st.count_speed_once else clampf(fall / maxf(player.slam.slam_speed, 1.0), 0.5, 1.5)
 	for t: Node in Combat.hittables(get_tree()):
-		if not Combat.can_hurt(t) or Combat.surface_distance(t, at) > plunge_radius or not Combat.reaches(at + Vector3.UP * 0.5, t):
+		if not Combat.can_hurt(t) or Combat.surface_distance(t, at) > st.plunge_radius or not Combat.reaches(at + Vector3.UP * 0.5, t):
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
@@ -685,7 +546,7 @@ func _on_slammed(fall: float) -> void:
 		_log_hit(result)
 		_hit_fx(hit_at, true)
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
-	Fx.shockwave(at + Vector3.UP * 0.05, plunge_radius, glow_color(_power))
+	Fx.shockwave(at + Vector3.UP * 0.05, st.plunge_radius, glow_color(_power))
 
 
 func _tick_swing(delta: float) -> void:
@@ -693,7 +554,7 @@ func _tick_swing(delta: float) -> void:
 		return
 	if _hold_draw:   # dash cut: blade drawn back while you dash through; released as it ends
 		if player.is_dashing() and since_swing < 0.3:
-			if dash_cuts_each:
+			if st.dash_cuts_each:
 				_sweep(false)   # cuts each body as your path passes it
 			return
 		_hold_draw = false
@@ -702,17 +563,17 @@ func _tick_swing(delta: float) -> void:
 		if _hits_this > 0:   # the release: one big hit for everything you went through
 			Fx.hitstop(minf(0.05 + 0.025 * _hits_this, 0.16))
 			player.camera.add_trauma(minf(0.15 + 0.08 * _hits_this, 0.5))
-			_hit_kick += Vector3(0.0, -1.8, -3.0) * hit_kick
+			_hit_kick += Vector3(0.0, -1.8, -3.0) * st.hit_kick
 	var was := _swing_t
 	if _drag_t > 0.0:   # biting through a body: slowed, then it tears free
 		_drag_t -= delta
-		_swing_t += delta * drag_speed
+		_swing_t += delta * st.drag_speed
 	else:
 		_swing_t += delta
 	if _lunge_t > 0.0:
 		_lunge_t -= delta
 		_lunge_step(delta)
-		if quick_cut and _lunge_t > 0.0:   # quick: the blade waits cocked until you arrive, then cuts at once
+		if st.quick_cut and _lunge_t > 0.0:   # quick: the blade waits cocked until you arrive, then cuts at once
 			_swing_t = minf(_swing_t, _hit_s())
 	var s := _hit_s()
 	var e := _hit_e()
@@ -736,12 +597,12 @@ func _find_lunge_target() -> Node:
 	var eye := cam.global_position
 	var fwd := -cam.global_basis.z
 	var best: Node = null
-	var best_dot := lunge_cone
+	var best_dot := st.lunge_cone
 	for t: Node in Combat.enemies(get_tree()):
 		if not Combat.is_alive(t):
 			continue
 		var d := Combat.surface_distance(t, eye)
-		if d > lunge_range:
+		if d > st.lunge_range:
 			continue
 		var dir := (Combat.center(t) - eye).normalized()
 		var dot := dir.dot(fwd)
@@ -757,13 +618,13 @@ func _lunge_step(delta: float) -> void:
 		_lunge_t = 0.0
 		return
 	var eye: Vector3 = player.camera.global_position
-	if Combat.surface_distance(_lunge_to, eye) <= reach * 0.55:
+	if Combat.surface_distance(_lunge_to, eye) <= st.reach * 0.55:
 		_lunge_t = 0.0
 		return
 	var dir := Combat.closest_point(_lunge_to, eye) - eye
 	if player.is_on_floor():
 		dir.y = maxf(dir.y, 0.0) * 0.3
-	player.move_and_collide(dir.normalized() * lunge_speed * delta)
+	player.move_and_collide(dir.normalized() * st.lunge_speed * delta)
 
 
 ## The cut: every enemy in the arc and in reach, once per slash; shots in the arc bounce off.
@@ -773,11 +634,11 @@ func _sweep(final := false) -> int:
 	var fwd := -cam.global_basis.z
 	var right := cam.global_basis.x
 	var finisher := is_finisher()
-	var r := reach + (sweep_reach_bonus if move == "sweep" else 0.0)
-	var cone := arc
+	var r := st.reach + (st.sweep_reach_bonus if move == "sweep" else 0.0)
+	var cone := st.arc
 	var look := fwd
 	if move == "sweep":   # round your feet, by where you're heading, not where you look
-		cone = sweep_arc
+		cone = st.sweep_arc
 		look = Vector3(fwd.x, 0.0, fwd.z).normalized() if absf(fwd.y) < 0.99 else -player.global_basis.z
 	var hooked := _hooked_enemy() if move == "grapple" else null
 	var axis := cam.global_basis * _cut_axis(_cut())
@@ -797,7 +658,7 @@ func _sweep(final := false) -> int:
 		var dist := Combat.surface_distance(t, eye)
 		var to := at - eye
 		var in_arc := not passing and dist <= r and (dist <= 0.4 or to.normalized().dot(look) >= cone)
-		if in_arc and finisher and finisher_width > 0.0 and absf(to.dot(right)) > finisher_width:
+		if in_arc and finisher and st.finisher_width > 0.0 and absf(to.dot(right)) > st.finisher_width:
 			in_arc = false   # the overhead chop only cuts a strip down the middle
 		if in_arc and not Combat.reaches(eye, t):
 			in_arc = false   # a wall between: the blade doesn't cut through it
@@ -809,7 +670,7 @@ func _sweep(final := false) -> int:
 		var on_path := false
 		if move == "dash":   # everything along the dash's path, either side
 			var p := Geometry3D.get_closest_point_to_segment(Combat.center(t), _dash_from, eye)
-			on_path = Combat.surface_distance(t, p) <= dash_slash_width
+			on_path = Combat.surface_distance(t, p) <= st.dash_slash_width
 			if on_path:
 				at = Combat.closest_point(t, p)
 		if not in_arc and not on_path:
@@ -818,9 +679,9 @@ func _sweep(final := false) -> int:
 		var is_strike := hooked != null and t == hooked
 		var dmg := cut_damage(_power, move_bonus(move, finisher, is_strike), _riposte_this)
 		# On the move, a slash goes straight through a regular enemy: one cut, one kill.
-		if one_cut_kills and _power >= one_cut_power and not (t is Fighter and (t as Fighter).def != null and (t as Fighter).def.tier >= FighterDef.Tier.MINI_BOSS):
+		if st.one_cut_kills and _power >= st.one_cut_power and not (t is Fighter and (t as Fighter).def != null and (t as Fighter).def.tier >= FighterDef.Tier.MINI_BOSS):
 			var hv: Variant = t.get("health")
-			if hv is HealthComponent and (hv as HealthComponent).max_health <= one_cut_health:
+			if hv is HealthComponent and (hv as HealthComponent).max_health <= st.one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
 		# A slash lands as a punch (things that answer punches tell it from a bullet).
 		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, Strike.of(_blade_def()))
@@ -840,19 +701,19 @@ func _sweep(final := false) -> int:
 			Fx.impact(at, glow_color(_power).lightened(0.3), 1.2)
 		else:
 			_hit_fx(at, finisher or move != "")
-			_drag_t = blade_drag
+			_drag_t = st.blade_drag
 		_cut_mark(at, axis, finisher or move != "")
-	if cuts_shots:
+	if st.cuts_shots:
 		var n := 0
-		for proj in Projectile.hostile(get_tree(), eye, reach + 0.5):
+		for proj in Projectile.hostile(get_tree(), eye, st.reach + 0.5):
 			if not proj.parryable():
 				continue
 			var to := proj.global_position - eye
-			if (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
-				proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, maxf(deflect_damage_mult, 2.0), player)
+			if (to.length() < 0.8 or to.normalized().dot(fwd) >= st.arc):
+				proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, maxf(st.deflect_damage_mult, 2.0), player)
 				n += 1
 		if n > 0:
-			Fx.hitstop(hitstop)
+			Fx.hitstop(st.hitstop)
 			deflected.emit(n, false)
 			tell_blocked(_blade_def(), &"slash", false)
 	return pending
@@ -866,10 +727,10 @@ func _log_hit(r: HitResult) -> void:
 
 func _hit_fx(at: Vector3, big: bool) -> void:
 	var cam: CameraRig = player.camera
-	Fx.hitstop((finisher_hitstop if big or _riposte_this else hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
-	if hit_kick > 0.0:   # the view jolts along the cut, a touch of shake on top
+	Fx.hitstop((st.finisher_hitstop if big or _riposte_this else st.hitstop) * (1.0 + 0.6 * top_heat(_power)))   # top speed lands heavier
+	if st.hit_kick > 0.0:   # the view jolts along the cut, a touch of shake on top
 		var u: Vector3 = _cut_frame(_cut())[1] if move != "plunge" else Vector3.UP
-		_hit_kick += Vector3(-u.y * 2.0, u.x * 1.6, u.x * 1.4) * hit_kick * (1.5 if big else 1.0)
+		_hit_kick += Vector3(-u.y * 2.0, u.x * 1.6, u.x * 1.4) * st.hit_kick * (1.5 if big else 1.0)
 		cam.add_trauma(0.1 if big else 0.05)
 	else:
 		cam.add_trauma(0.22 if big else 0.12)
@@ -877,7 +738,7 @@ func _hit_fx(at: Vector3, big: bool) -> void:
 		cam.punch_fov(2.0 if big else 1.2)
 	var col := glow_color(_power)
 	Fx.impact(at, col.lightened(0.3), (1.6 if big else 1.1) * (1.0 + 0.4 * top_heat(_power)))
-	if sparks:
+	if st.sparks:
 		var side := cam.global_basis.x * (1.0 if step % 2 == 0 else -1.0)
 		for i in 7:
 			var d := (-side * 0.8 + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.9), randf_range(-0.6, 0.6))).normalized()
@@ -888,7 +749,7 @@ func _hit_fx(at: Vector3, big: bool) -> void:
 func _clang_check() -> bool:
 	var cam: CameraRig = player.camera
 	var eye := cam.global_position
-	var q := PhysicsRayQueryParameters3D.create(eye, eye - cam.global_basis.z * reach * 0.85)
+	var q := PhysicsRayQueryParameters3D.create(eye, eye - cam.global_basis.z * st.reach * 0.85)
 	q.collision_mask = 1
 	q.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -904,7 +765,7 @@ func _clang_check() -> bool:
 	_act([[0.0, a[0], a[1]], [0.06, b[0], b[1]], [0.17, b[0], b[1]]], -_view_kick(cut) * 0.7, false, true)
 	var at: Vector3 = hit["position"]
 	Fx.impact(at, Color(1.0, 0.9, 0.6), 0.7)
-	if sparks:
+	if st.sparks:
 		var n: Vector3 = hit["normal"]
 		for i in 5:
 			var d := (n + Vector3(randf_range(-0.8, 0.8), randf_range(-0.3, 0.8), randf_range(-0.8, 0.8))).normalized()
@@ -938,7 +799,7 @@ func _raise_guard() -> void:
 	guarding = true
 	_guard_t = 0.0
 	_pose_i = 0   # (a fresh guard comes up the usual way; each block then moves it)
-	_perfect_ok = _lowered_t >= guard_rearm
+	_perfect_ok = _lowered_t >= st.guard_rearm
 	guard_raised.emit()
 
 
@@ -950,7 +811,7 @@ func _drop_guard() -> void:
 
 ## True in the first moments of a fresh guard.
 func guard_perfect() -> bool:
-	return guarding and _perfect_ok and _guard_t <= guard_perfect_window
+	return guarding and _perfect_ok and _guard_t <= st.guard_perfect_window
 
 
 func _in_front(dir_to_it: Vector3) -> bool:
@@ -959,7 +820,7 @@ func _in_front(dir_to_it: Vector3) -> bool:
 	var b := Vector3(fwd.x, 0.0, fwd.z)
 	if a.length() < 0.01 or b.length() < 0.01:
 		return true   # straight above / below: the blade covers it
-	return a.normalized().dot(b.normalized()) >= guard_cone
+	return a.normalized().dot(b.normalized()) >= st.guard_cone
 
 
 func _guard_shots() -> void:
@@ -971,7 +832,7 @@ func _guard_shots() -> void:
 	var proj_from := Vector3.INF   # (where the last bounced shot came from: the blade turns to it)
 	var sent := 0   # (sent back by a perfect guard: a shot that can't be parried is blocked instead)
 	var broke := false
-	for proj in Projectile.hostile(get_tree(), eye, guard_reach):
+	for proj in Projectile.hostile(get_tree(), eye, st.guard_reach):
 		if not proj.blockable():
 			continue
 		var to := proj.global_position - eye
@@ -979,10 +840,10 @@ func _guard_shots() -> void:
 			continue
 		proj_from = proj.global_position
 		if perfect and proj.parryable():
-			proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, perfect_damage_mult, player)
+			proj.parry(_aim_dir(proj.global_position, fwd), st.deflect_speed_mult, st.perfect_damage_mult, player)
 			sent += 1
 		else:   # (a shot that can't be parried is only ever blocked: it stops on the blade)
-			var stop := proj.damage * clampf(guard_block, 0.0, 1.0)
+			var stop := proj.damage * clampf(st.guard_block, 0.0, 1.0)
 			if stop >= meter:   # this one breaks the guard: it (and the rest) get through
 				_break_guard()
 				broke = true
@@ -990,7 +851,7 @@ func _guard_shots() -> void:
 			meter -= stop
 			_last_stop = maxf(_last_stop, stop)
 			if proj.parryable():
-				proj.parry(fwd, deflect_speed_mult * 0.7, deflect_damage_mult, player)
+				proj.parry(fwd, st.deflect_speed_mult * 0.7, st.deflect_damage_mult, player)
 			else:
 				proj.absorb()
 		n += 1
@@ -1000,7 +861,7 @@ func _guard_shots() -> void:
 		elif not broke:   # (a break plays its own knock-away)
 			player.camera.add_trauma(0.12)
 			_guard_knock(_last_stop, (proj_from - eye) if proj_from != Vector3.INF else Vector3.ZERO)
-			block_landed.emit("heavy" if _last_stop >= guard_heavy * guard_block else "shot", meter_left())
+			block_landed.emit("heavy" if _last_stop >= st.guard_heavy * st.guard_block else "shot", meter_left())
 		deflected.emit(n, perfect and sent > 0)
 		tell_blocked(_blade_def(), &"guard", perfect and sent > 0)
 	_last_stop = 0.0
@@ -1021,7 +882,7 @@ func guard_hit(hit: HitInfo) -> float:
 		blocked.emit(true)
 		tell_blocked(_blade_def(), &"guard", true)
 		return 0.0
-	var stop := amount * clampf(guard_block, 0.0, 1.0)
+	var stop := amount * clampf(st.guard_block, 0.0, 1.0)
 	if stop >= meter:   # it breaks: the guard stops what it had left, the rest gets through
 		var left := amount - meter
 		blocked.emit(false)
@@ -1029,7 +890,7 @@ func guard_hit(hit: HitInfo) -> float:
 		_break_guard()
 		return left
 	meter -= stop
-	player.camera.add_trauma(0.2 if amount < guard_heavy else 0.35)
+	player.camera.add_trauma(0.2 if amount < st.guard_heavy else 0.35)
 	_guard_knock(stop, -from_dir)
 	blocked.emit(false)
 	tell_blocked(_blade_def(), &"guard", false)
@@ -1041,12 +902,12 @@ func guard_hit(hit: HitInfo) -> float:
 func _block_kind(hit: HitInfo) -> String:
 	if hit.has("melee"):
 		return "cut"
-	return "heavy" if hit.amount >= guard_heavy else "shot"
+	return "heavy" if hit.amount >= st.guard_heavy else "shot"
 
 
 ## How full the guard meter is (0..1).
 func meter_left() -> float:
-	return clampf(meter / maxf(guard_meter, 0.01), 0.0, 1.0)
+	return clampf(meter / maxf(st.guard_meter, 0.01), 0.0, 1.0)
 
 
 func on_respawn() -> void:
@@ -1060,7 +921,7 @@ func hide_in_hands() -> void:
 
 ## Back to a full, unbroken guard (you came back: respawn).
 func reset_guard() -> void:
-	meter = guard_meter
+	meter = st.guard_meter
 	_broken_t = 0.0
 	_pose_i = 0
 
@@ -1076,9 +937,9 @@ func _tick_meter(delta: float) -> void:
 	if _broken_t > 0.0:
 		_broken_t -= delta
 		return
-	meter = minf(meter, guard_meter)
-	if not guarding and _lowered_t >= guard_refill_delay:
-		meter = minf(meter + guard_refill * delta, guard_meter)
+	meter = minf(meter, st.guard_meter)
+	if not guarding and _lowered_t >= st.guard_refill_delay:
+		meter = minf(meter + st.guard_refill * delta, st.guard_meter)
 
 
 ## The meter ran out: the blade is knocked out wide and low, no guard or slash for a moment.
@@ -1086,14 +947,14 @@ func _break_guard() -> void:
 	meter = 0.0
 	guarding = false
 	_lowered_t = 0.0
-	_broken_t = guard_break_time
+	_broken_t = st.guard_break_time
 	_buffer_t = 0.0
 	Fx.hitstop(0.06)
 	Fx.shake(0.45)
 	player.camera.add_trauma(0.5)
 	var p := _guard_pose()
 	var out := Vector3(0.62, -0.5, -0.3)
-	_act([[0.0, p[0], p[1]], [0.07, out, Vector3(0.45, -0.85, 0.25)], [guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [guard_break_time, _guard_pos() + Vector3(0.05, -0.12, 0.08), POSES.rest_dir]],
+	_act([[0.0, p[0], p[1]], [0.07, out, Vector3(0.45, -0.85, 0.25)], [st.guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [st.guard_break_time, _guard_pos() + Vector3(0.05, -0.12, 0.08), POSES.rest_dir]],
 		Vector3(3.0, -1.6, -2.4), false, true)
 	_pose_i = 0
 	guard_broken.emit()
@@ -1102,10 +963,10 @@ func _break_guard() -> void:
 func _perfect_guard() -> void:
 	_perfect_ok = false   # one perfect per raise
 	riposte_ready = true
-	_riposte_t = riposte_window
+	_riposte_t = st.riposte_window
 	_flash = 1.0
-	player.healing.give(perfect_heal, "parry")
-	meter = minf(meter + perfect_refill, guard_meter)
+	player.healing.give(st.perfect_heal, "parry")
+	meter = minf(meter + st.perfect_refill, st.guard_meter)
 	Fx.hitstop(0.08)
 	Fx.shake(0.3)
 	player.camera.punch_fov(-3.0)
@@ -1204,7 +1065,7 @@ func _build_model() -> void:
 	_pivot.name = "Pivot"
 	_pivot.visible = false
 	add_child(_pivot)
-	var parts := SwordModel.build(_pivot, blade_color, edge_color)   # (its look: the same one friends see)
+	var parts := SwordModel.build(_pivot, st.blade_color, st.edge_color)   # (its look: the same one friends see)
 	WeaponModel.mark_view(_pivot)
 	_blade_mat = parts["blade"]
 	_edge_mat = parts["edge"]
@@ -1227,18 +1088,18 @@ func _build_model() -> void:
 
 ## Where the dash cut holds the blade while you dash (left hip raised, right side trailing).
 func _draw_pos() -> Vector3:
-	if grip == 1:
+	if st.grip == 1:
 		return POSES.near_draw_pos
-	return POSES.trail_draw_pos if hold == 1 else POSES.draw_pos
+	return POSES.trail_draw_pos if st.hold == 1 else POSES.draw_pos
 
 
 ## Where the guard holds the blade up across your view.
 func _guard_pos() -> Vector3:
-	return POSES.near_guard_pos if grip == 1 else POSES.guard_pos
+	return POSES.near_guard_pos if st.grip == 1 else POSES.guard_pos
 
 
 func _draw_dir() -> Vector3:
-	return POSES.trail_draw_dir if hold == 1 else POSES.draw_dir
+	return POSES.trail_draw_dir if st.hold == 1 else POSES.draw_dir
 
 
 func _bezier(a: Vector3, b: Vector3, c: Vector3, t: float) -> Vector3:
@@ -1261,15 +1122,15 @@ func _blade_basis(dir: Vector3, motion: Vector3) -> Basis:
 ## sweep) and the sideways axis u (the way the blade starts), both in camera space.
 func _cut_frame(i: int) -> Array:
 	if i == 6:   # steered by a flick: starts opposite the flick, runs along it
-		var fs := (Vector3(0.0, cut_height, -1.4) - POSES.arc_pivot).normalized()
+		var fs := (Vector3(0.0, st.cut_height, -1.4) - POSES.arc_pivot).normalized()
 		var us := _steer_u - fs * _steer_u.dot(fs)
 		return [fs, us.normalized() if us.length() > 0.001 else Vector3.RIGHT]
 	i = clampi(i, 0, 5)
-	var ang := deg_to_rad([cut1_angle, cut2_angle, finisher_angle, POSES.sweep_angle, 0.0, POSES.grapple_angle][i])
+	var ang := deg_to_rad([st.cut1_angle, st.cut2_angle, st.finisher_angle, POSES.sweep_angle, 0.0, POSES.grapple_angle][i])
 	var side: float = POSES.cut_side[i]
-	if i == 4 and hold == 1:   # trailing: the dash cut is drawn from your right side
+	if i == 4 and st.hold == 1:   # trailing: the dash cut is drawn from your right side
 		side = 1.0
-	var height := cut_height + (POSES.sweep_drop if i == 3 else 0.0)
+	var height := st.cut_height + (POSES.sweep_drop if i == 3 else 0.0)
 	var f := (Vector3(0.0, height, -1.4) - POSES.arc_pivot).normalized()
 	var u := Vector3(cos(ang) * side, sin(ang), 0.0)
 	u = (u - f * u.dot(f)).normalized()
@@ -1289,20 +1150,20 @@ func _arc_start(i: int) -> float:
 ## it starts positive, on the u side, and falls). Faster = a wider cut.
 func _cut_phi(i: int, k: float) -> float:
 	i = clampi(i, 0, 6)
-	var sweep := deg_to_rad([cut_arc, cut_arc, finisher_arc, 220.0, 170.0, 170.0, cut_arc][i])
-	if swing_style == 1:
-		sweep *= 1.0 + 0.25 * speed_swing * _swing_heat
+	var sweep := deg_to_rad([st.cut_arc, st.cut_arc, st.finisher_arc, 220.0, 170.0, 170.0, st.cut_arc][i])
+	if st.swing_style == 1:
+		sweep *= 1.0 + 0.25 * st.speed_swing * _swing_heat
 	var start := _arc_start(i)
 	return lerpf(sweep * start, -sweep * (1.0 - start), k)
 
 
 ## When the blade starts and stops cutting in this slash (seconds in; quick: at once).
 func _hit_s() -> float:
-	return (0.012 if quick_cut else hit_start) * (_swing_len / swing_time) + (_windup if quick_cut else 0.0)
+	return (0.012 if st.quick_cut else st.hit_start) * (_swing_len / st.swing_time) + (_windup if st.quick_cut else 0.0)
 
 
 func _hit_e() -> float:
-	return (minf(hit_end, 0.11) if quick_cut else hit_end) * (_swing_len / swing_time) + (_windup if quick_cut else 0.0)
+	return (minf(st.hit_end, 0.11) if st.quick_cut else st.hit_end) * (_swing_len / st.swing_time) + (_windup if st.quick_cut else 0.0)
 
 
 ## How far through its cut the blade is. classic: 0..1, fastest at the start, easing out.
@@ -1311,8 +1172,8 @@ func _cut_k() -> float:
 	var s := _hit_s()
 	var e := _hit_e()
 	var k := clampf((_swing_t - s) / maxf(e - s, 0.001), 0.0, 1.0)
-	if swing_style == 1 and not quick_cut:   # quick: leaves at full speed, easing out (crosses the crosshair at once)
-		return lerpf(-coil, 1.0, k * k * k * (k * (k * 6.0 - 15.0) + 10.0))
+	if st.swing_style == 1 and not st.quick_cut:   # quick: leaves at full speed, easing out (crosses the crosshair at once)
+		return lerpf(-st.coil, 1.0, k * k * k * (k * (k * 6.0 - 15.0) + 10.0))
 	return 1.0 - pow(1.0 - k, 2.2)
 
 
@@ -1320,19 +1181,19 @@ func _cut_k() -> float:
 ## with the sword's knobs). look_rate: rad/s (x = yaw, + turning left; y = pitch, + looking up).
 ## vel: your velocity in camera space.
 func sway_target(look_rate: Vector2, vel: Vector3) -> Array:
-	return HeldMotion.sway_target(look_rate, vel, look_lag, move_lean)
+	return HeldMotion.sway_target(look_rate, vel, st.look_lag, st.move_lean)
 
 
 ## The shared motion with the sword's knobs (the blade's own weight: medium).
 func _tick_sway(delta: float) -> void:
-	_motion.enabled = sway
-	_motion.look_lag = look_lag
-	_motion.move_lean = move_lean
-	_motion.spring = sway_spring
-	_motion.bounce = sway_bounce
-	_motion.steps = step_bob
-	_motion.breathing = breathing
-	_motion.jolts = jolts
+	_motion.enabled = st.sway
+	_motion.look_lag = st.look_lag
+	_motion.move_lean = st.move_lean
+	_motion.spring = st.sway_spring
+	_motion.bounce = st.sway_bounce
+	_motion.steps = st.step_bob
+	_motion.breathing = st.breathing
+	_motion.jolts = st.jolts
 	_motion.tick(delta)
 	_sway_p = _motion.offset
 	_sway_r = _motion.turn
@@ -1340,7 +1201,7 @@ func _tick_sway(delta: float) -> void:
 
 ## Where the wind-up ends (the cut starts there): snap pulls back past the start.
 func _coil_k() -> float:
-	return -coil if swing_style == 1 and not quick_cut else 0.0
+	return -st.coil if st.swing_style == 1 and not st.quick_cut else 0.0
 
 
 ## How the view follows a cut: [pitch, yaw, roll] degrees (a steered cut: from its direction).
@@ -1349,7 +1210,7 @@ func _view_kick(cut: int) -> Vector3:
 		var u := _steer_u
 		return Vector3(-u.y * 2.2, u.x * 1.2, u.x * 2.6)
 	var kick: Vector3 = POSES.view_kick[clampi(cut, 0, 5)]
-	if cut == 4 and hold == 1:   # the dash cut runs the other way
+	if cut == 4 and st.hold == 1:   # the dash cut runs the other way
 		kick = Vector3(kick.x, -kick.y, -kick.z)
 	return kick
 
@@ -1357,27 +1218,27 @@ func _view_kick(cut: int) -> Vector3:
 ## Hand, blade direction and the way the edge moves, k (0..1, a little past 1 = follow-through)
 ## along cut `i` (0 / 1 combo, 2 overhead, 3 slide sweep, 4 dash cut).
 func _arc_pose(i: int, k: float) -> Array:
-	if cut_path == 1 and i in POSES.through_cuts:
+	if st.cut_path == 1 and i in POSES.through_cuts:
 		return _through_pose(i, k)
 	var fr := _cut_frame(i)
 	var f: Vector3 = fr[0]
 	var u: Vector3 = fr[1]
 	var phi := _cut_phi(i, k)
-	if swing_style == 1:   # lie across the view as it crosses the crosshair, not end-on into the screen
-		phi -= deg_to_rad(cross_lead)
+	if st.swing_style == 1:   # lie across the view as it crosses the crosshair, not end-on into the screen
+		phi -= deg_to_rad(st.cross_lead)
 	var dir := f * cos(phi) + u * sin(phi)
 	var motion := f * sin(phi) - u * cos(phi)   # phi falls over the cut
 	var pivot := POSES.arc_pivot
-	if swing_style == 1:   # the hand is carried across the body and pushed out as it cuts
-		var travel := hand_travel * (1.0 + 0.6 * speed_swing * _swing_heat)
+	if st.swing_style == 1:   # the hand is carried across the body and pushed out as it cuts
+		var travel := st.hand_travel * (1.0 + 0.6 * st.speed_swing * _swing_heat)
 		pivot += u * travel * (0.5 - clampf(k, -0.2, 1.2)) + f * 0.07 * sin(PI * clampf(k, 0.0, 1.0))
 	var hand := pivot + dir * POSES.arc_hand   # the fist follows the arc...
-	if hold == 1 and whip > 0.0 and i in POSES.trail_cuts:
+	if st.hold == 1 and st.whip > 0.0 and i in POSES.trail_cuts:
 		# ...but the blade trails behind it (back, and behind the way it's going), then whips
 		# round to point along the arc just as it reaches the crosshair.
 		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()   # out low and back, on the side it starts from
 		var w := smoothstep(_coil_k(), _arc_start(i) * 0.85, k)
-		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
+		dir = trail.slerp(dir, 1.0 - st.whip * (1.0 - w))
 	return [hand, dir, motion]
 
 
@@ -1392,23 +1253,23 @@ func _through_pose(i: int, k: float) -> Array:
 	var f: Vector3 = fr[0]
 	var u: Vector3 = fr[1]
 	var start := _arc_start(i)
-	var span := hand_sweep * (1.0 + 0.3 * speed_swing * _swing_heat)
+	var span := st.hand_sweep * (1.0 + 0.3 * st.speed_swing * _swing_heat)
 	var s := (start - k) * 2.0   # +0.9 at the start, 0 at the crosshair, about -1.1 at the end
 	var bow := sin(PI * clampf(k, 0.0, 1.0))
 	# An up-down cut comes down a little right of the crosshair, so the blade reads as a diagonal
 	# instead of pointing straight into the screen.
 	var side := Vector3(0.13, 0.0, 0.0) * absf(u.y)
-	var low := cut_height + (POSES.sweep_drop if i == 3 else 0.0)   # the slide sweep runs low, round your feet
+	var low := st.cut_height + (POSES.sweep_drop if i == 3 else 0.0)   # the slide sweep runs low, round your feet
 	# (the hands stay higher than the blade on the sweep, or they'd be off the bottom of the screen)
-	var hand := (POSES.near_mid if grip == 1 else POSES.through_mid) + side + Vector3(0.0, low - (POSES.sweep_drop * (0.8 if grip == 1 else 0.5) if i == 3 else 0.0), 0.0) + u * span * s + f * (0.12 * bow - 0.05)
+	var hand := (POSES.near_mid if st.grip == 1 else POSES.through_mid) + side + Vector3(0.0, low - (POSES.sweep_drop * (0.8 if st.grip == 1 else 0.5) if i == 3 else 0.0), 0.0) + u * span * s + f * (0.12 * bow - 0.05)
 	# Up-down cuts lead less: with the hands right of the crosshair, a tip far ahead below it
 	# would turn the blade flat; leading less keeps it a diagonal crossing the crosshair.
-	var lead := tip_lead * (1.0 - 0.8 * absf(u.y))
+	var lead := st.tip_lead * (1.0 - 0.8 * absf(u.y))
 	var dir := (_through_tip(u, s, span, lead, low, hand) - hand).normalized()
-	if hold == 1 and whip > 0.0:   # the blade trails the hands, then whips round to the cut
+	if st.hold == 1 and st.whip > 0.0:   # the blade trails the hands, then whips round to the cut
 		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()
 		var w := smoothstep(_coil_k(), start * 0.85, k)
-		dir = trail.slerp(dir, 1.0 - whip * (1.0 - w))
+		dir = trail.slerp(dir, 1.0 - st.whip * (1.0 - w))
 	return [hand, dir, -u]
 
 
@@ -1428,7 +1289,7 @@ func _through_tip(u: Vector3, s: float, span: float, lead: float, low: float, ha
 
 ## A bright slash line across what the blade cut, along the cut (world-space axis).
 func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
-	if not cut_marks or axis.length() < 0.01:
+	if not st.cut_marks or axis.length() < 0.01:
 		return
 	marks_made += 1
 	var eye := player.camera.global_position
@@ -1445,13 +1306,13 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 ## The blade's resting pose (camera space), carry = 0 standing .. 1 at speed: [hand, dir, edge way].
 ## near: from the corner (trailing: streaming back; raised: rising up the right side). far: out in front.
 func rest_pose(carry: float) -> Array:
-	if grip == 1 and hold == 1:   # near + trailing: the fist low in the corner, the blade streaming back from it
+	if st.grip == 1 and st.hold == 1:   # near + trailing: the fist low in the corner, the blade streaming back from it
 		return [POSES.near_trail_pos.lerp(POSES.near_carry_pos, carry), POSES.near_trail_dir.normalized().lerp(POSES.near_carry_dir.normalized(), carry).normalized(),
 			Vector3(0.0, 0.1, -1.0)]
-	if grip == 1:
+	if st.grip == 1:
 		return [POSES.near_rest_pos.lerp(POSES.near_carry_pos, carry), POSES.near_rest_dir.normalized().lerp(POSES.near_carry_dir.normalized(), carry).normalized(),
 			Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)]
-	if hold == 1:
+	if st.hold == 1:
 		return [POSES.trail_rest_pos.lerp(POSES.trail_carry_pos, carry), POSES.trail_rest_dir.normalized().lerp(POSES.trail_carry_dir.normalized(), carry).normalized(),
 			Vector3(0.0, 0.1, -1.0)]
 	return [POSES.rest_pos.lerp(POSES.carry_pos, carry), POSES.rest_dir.normalized().lerp(POSES.carry_dir.normalized(), carry).normalized(),
@@ -1479,8 +1340,8 @@ func _process(delta: float) -> void:
 		return
 	var hs := player.get_horizontal_speed()
 	# Base pose: rest, blending into the low carry as you pick up speed.
-	var carry := smoothstep(player.run_speed * 0.95, player.run_speed * 1.7, hs) if carry_pose else 0.0
-	var trailing := hold == 1
+	var carry := smoothstep(player.run_speed * 0.95, player.run_speed * 1.7, hs) if st.carry_pose else 0.0
+	var trailing := st.hold == 1
 	var base := rest_pose(carry)
 	var base_hand: Vector3 = base[0]
 	var base_dir: Vector3 = base[1]
@@ -1510,7 +1371,7 @@ func _process(delta: float) -> void:
 		else:   # the cut (fast, easing out), then a little follow-through
 			var k := _cut_k()
 			if _swing_t > e:
-				k = 1.0 + (0.12 if swing_style == 1 else 0.07) * sin(clampf((_swing_t - e) / maxf(_swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)   # follow-through drift
+				k = 1.0 + (0.12 if st.swing_style == 1 else 0.07) * sin(clampf((_swing_t - e) / maxf(_swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)   # follow-through drift
 			var b := _arc_pose(cut, k)
 			xf = Transform3D(_blade_basis(b[1], b[2]), b[0])
 			_end_hand = b[0]
@@ -1545,13 +1406,13 @@ func _process(delta: float) -> void:
 		var gp := _guard_pose()
 		xf = Transform3D(_blade_basis(gp[1], Vector3(0.0, 0.25, -1.0)), gp[0])
 		snappy = _guard_t < 0.12   # snaps up to meet it
-	elif _since_end < recover_time and _recover_ok:
+	elif _since_end < st.recover_time and _recover_ok:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.
 		recovering = true
-		var t := smoothstep(0.0, 1.0, _since_end / maxf(recover_time, 0.001))
+		var t := smoothstep(0.0, 1.0, _since_end / maxf(st.recover_time, 0.001))
 		var mid := (_end_hand + base_hand) * 0.5 + (POSES.trail_recover_lift if trailing else POSES.recover_lift)
 		var up := POSES.trail_recover_dir if trailing else Vector3(0.1, 1.0, -0.3)
-		if recover_under:   # down out of view, blade hanging, then back up into rest: no reverse sweep across the screen
+		if st.recover_under:   # down out of view, blade hanging, then back up into rest: no reverse sweep across the screen
 			mid = Vector3((_end_hand.x + base_hand.x) * 0.5, -0.95, -0.12)
 			up = Vector3(0.2, -0.9, 0.3)
 		var t2 := minf(t + 0.05, 1.0)
@@ -1561,7 +1422,7 @@ func _process(delta: float) -> void:
 		var motion := (_bezier(_end_hand, mid, base_hand, t2) + dir2 * _blade_len) - (hand + dir * _blade_len)
 		xf = Transform3D(_blade_basis(dir, motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), hand)
 	# The view follows the cut a little (eases in fast, settles slower).
-	var view_amt := deg_to_rad(1.0) * swing_camera * (0.8 + 0.5 * heat() + (0.6 * speed_swing * _swing_heat if swing_style == 1 else 0.0))
+	var view_amt := deg_to_rad(1.0) * st.swing_camera * (0.8 + 0.5 * heat() + (0.6 * st.speed_swing * _swing_heat if st.swing_style == 1 else 0.0))
 	view_want *= view_amt
 	_view = _view.lerp(view_want, 1.0 - exp(-(35.0 if view_want != Vector3.ZERO else 9.0) * delta))
 	# A hit jolts the view along the cut: in hard, out fast (it holds through the hit-stop).
@@ -1570,17 +1431,17 @@ func _process(delta: float) -> void:
 		_hit_kick = Vector3.ZERO
 	player.camera.melee_view = _view + _hit_kick * deg_to_rad(1.0)
 	# The body sinks into the cut (in fast as the blade comes through, back up slower).
-	var dip_want := body_dip * (1.0 + 0.5 * _swing_heat) if swinging() and not _hold_draw and _swing_t <= _hit_e() + 0.05 else 0.0
+	var dip_want := st.body_dip * (1.0 + 0.5 * _swing_heat) if swinging() and not _hold_draw and _swing_t <= _hit_e() + 0.05 else 0.0
 	_dip = lerpf(_dip, dip_want, 1.0 - exp(-(28.0 if dip_want > _dip else 7.0) * delta))
 	player.camera.melee_dip = _dip
 	# The shared motion (look, steps, breathing, jolts); drop away during a weapon swap.
 	_tick_sway(delta)
-	if sway:
-		var m := sway_in_cut if snappy else 1.0
+	if st.sway:
+		var m := st.sway_in_cut if snappy else 1.0
 		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
 		xf.origin += _sway_p * m
 	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
-	var k_follow := 1.0 - exp(-((130.0 if swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
+	var k_follow := 1.0 - exp(-((130.0 if st.swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_pivot.transform = _pose_xf
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
@@ -1598,30 +1459,12 @@ func _process(delta: float) -> void:
 func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 	for p: Array in _trail_pts:
 		p[2] = float(p[2]) + delta
-	var life_t := trail_time * (1.0 + speed_trail * heat())
+	var life_t := st.trail_time * (1.0 + st.speed_trail * heat())
 	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < life_t)
-	if trail and cutting:
+	if st.trail and cutting:
 		var b := _pose_xf.basis
-		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
+		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(st.speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
 	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, col, 0.75 if _power < 1.5 else 0.9)   # (the same arc friends see)
-
-
-## The Lab's line over the sword's knobs: slashes (a combo, the last the finisher) to take out a player.
-func lab_readout() -> String:
-	var parts: Array[String] = []
-	for speed: Array in [["standing", still_mult], ["running", 1.0], ["dash speed", max_mult]]:
-		var hp := TimeToKill.health()
-		var dealt := 0.0
-		var t := 0.0
-		var n := 0
-		while dealt < hp and n < 50:
-			var fin := (n % combo_hits) == combo_hits - 1
-			dealt += cut_damage(float(speed[1]), finisher_mult if fin else 1.0)
-			n += 1
-			if dealt < hp:
-				t += swing_time * (finisher_time_mult if fin else 1.0)
-		parts.append("%s %d: %d slashes, %.2f s" % [speed[0], roundi(cut_damage(float(speed[1]), 1.0)), n, t + hit_start])
-	return "Takes out a %d-health player:  %s" % [roundi(TimeToKill.health()), "  ·  ".join(parts)]
 
 
 ## The blade's WeaponDef (its hit tags and posture push): the first one it works, or null.
@@ -1634,12 +1477,12 @@ func _blade_def() -> WeaponDef:
 
 ## How far a slash reaches (enemies reading you see a swing coming from this far).
 func reach_of(_d: WeaponDef) -> float:
-	return reach
+	return st.reach
 
 
 ## A raised guard slows you (guard_move_mult).
 func move_mult() -> float:
-	return guard_move_mult if guarding else 1.0
+	return st.guard_move_mult if guarding else 1.0
 
 
 # ---------------------------------------------------------------- online
@@ -1709,9 +1552,9 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	for side: float in [0.0, PI]:
 		hud.draw_arc(c, r, side - span, side + span, 16, outline, w + 2.5)
 		hud.draw_arc(c, r, side - span, side + span, 16, arc_col, w)
-	if combo_hits > 1 and since_swing < swing_time * finisher_time_mult + combo_window:
-		for i in combo_hits:
-			var p := c + Vector2((float(i) - float(combo_hits - 1) * 0.5) * 9.0, r + 10.0)
+	if st.combo_hits > 1 and since_swing < st.swing_time * st.finisher_time_mult + st.combo_window:
+		for i in st.combo_hits:
+			var p := c + Vector2((float(i) - float(st.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
 			UiStyle.dot(hud, p, 3.2, outline)
 			UiStyle.dot(hud, p, 2.0, col if i <= step else Color(1, 1, 1, 0.25))
 	if guarding:
@@ -1761,7 +1604,7 @@ func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
 ## The speed lines in the blade's colour for the damage your speed gives right now (orange =
 ## double, gold = top).
 func speed_tint() -> Color:
-	return Color.WHITE.lerp(hot_color, heat()).lerp(top_color, top_heat())
+	return Color.WHITE.lerp(st.hot_color, heat()).lerp(st.top_color, top_heat())
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).
@@ -1793,4 +1636,4 @@ func guarding_now() -> bool:
 
 
 func exclusive() -> bool:
-	return enabled and sword_only
+	return st.enabled and st.sword_only

@@ -100,7 +100,7 @@ func _kit_dodge_guard_checks(player) -> void:
 		sword.guarding = true
 		sword._perfect_ok = perfect
 		sword._guard_t = 0.0 if perfect else 99.0
-		sword.meter = sword.guard_meter
+		sword.meter = sword.st.guard_meter
 	guard.call(true)
 	var perfect_plain: float = took.call(HI.make(20.0, toward_you, "test"))
 	guard.call(true)
@@ -109,10 +109,10 @@ func _kit_dodge_guard_checks(player) -> void:
 	var unblockable: float = took.call(HI.make(20.0, toward_you, "test", HI.UNBLOCKABLE))
 	sword.guarding = false
 	sword.riposte_ready = false
-	sword.meter = sword.guard_meter
+	sword.meter = sword.st.guard_meter
 	player.health = hp0
 	fx.clear()
-	var blocked_left: float = 20.0 * (1.0 - clampf(sword.guard_block, 0.0, 1.0))
+	var blocked_left: float = 20.0 * (1.0 - clampf(sword.st.guard_block, 0.0, 1.0))
 	_check("kit guard: a perfect guard stops a parryable hit whole, only blocks an unparryable one, and an unblockable one goes straight through",
 		perfect_plain == 0.0 and is_equal_approx(perfect_unparry, blocked_left) and unblockable == 20.0,
 		[perfect_plain, perfect_unparry, blocked_left, unblockable])

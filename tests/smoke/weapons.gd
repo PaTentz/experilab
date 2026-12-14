@@ -429,6 +429,16 @@ func _sword_checks(player) -> void:
 	const SWORD := 3
 	const RIFLE := 0
 	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.player.arsenal.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
+	# Its numbers are data: your copy of its WeaponDef's BladeStats (reach from the WeaponDef); the
+	# Lab's "Sword" section edits your copy, never the file.
+	var sdef = load("res://scripts/weapons/weapons.gd").def(SWORD)
+	var lab = root.get_node("Lab")
+	var from_file: bool = sdef.blade != null and sw.st == sw.stats_of(SWORD) and sw.st != sdef.blade and is_equal_approx(sw.st.damage, sdef.blade.damage) \
+		and is_equal_approx(sw.st.reach, sdef.reach) and sw.lab_target(sdef) == sw.st
+	lab.set_value("Sword", "damage", 77.0)
+	var lab_copy: bool = is_equal_approx(sw.st.damage, 77.0) and not is_equal_approx(sdef.blade.damage, 77.0) and is_equal_approx(sw.cut_damage(1.0, 1.0), 77.0)
+	lab.set_value("Sword", "damage", null)
+	_check("sword: its numbers are its WeaponDef's BladeStats (your copy, reach from the WeaponDef); the Lab edits your copy, not the file", from_file and lab_copy and is_equal_approx(sw.st.damage, sdef.blade.damage), [from_file, lab_copy, sw.st.damage])
 	# Its look and its poses are data: the model is scenes/weapons/models/sword.tscn (yours and a
 	# friend's, this sword's own blade and edge colours), its holds come from sword_poses.tres.
 	var piv: Node3D = sw.get_node("Pivot")
@@ -438,19 +448,19 @@ func _sword_checks(player) -> void:
 	var fm = friend_sword.get_node_or_null("Muzzle")
 	var pose_data: Resource = load("res://resources/weapons/sword_poses.tres")
 	var was_rest: Vector3 = pose_data.rest_pos
-	var was_grip: int = sw.grip
-	var was_hold: int = sw.hold
-	sw.grip = 0
-	sw.hold = 0
+	var was_grip: int = sw.st.grip
+	var was_hold: int = sw.st.hold
+	sw.st.grip = 0
+	sw.st.hold = 0
 	pose_data.rest_pos = Vector3(0.5, -0.1, -0.7)
 	var from_data: bool = (sw.rest_pose(0.0)[0] as Vector3).is_equal_approx(Vector3(0.5, -0.1, -0.7))
 	pose_data.rest_pos = was_rest
-	sw.grip = was_grip
-	sw.hold = was_hold
+	sw.st.grip = was_grip
+	sw.st.hold = was_hold
 	_check("sword: its model is the scene (Grip to Tip, 6 blade segments; a friend's has the Muzzle at the tip), its own colours; its poses come from sword_poses.tres",
 		piv.get_node_or_null("Grip") != null and piv.get_node_or_null("Blade6") != null and piv.get_node_or_null("Muzzle") == null \
 		and fm != null and is_equal_approx(fm.position.y, sw._blade_len) and sw._edge_mat == (piv.get_node("Edge") as MeshInstance3D).material_override \
-		and sw._blade_mat.albedo_color == sw.blade_color and from_data, [piv.get_child_count(), fm != null, sw._blade_len, from_data])
+		and sw._blade_mat.albedo_color == sw.st.blade_color and from_data, [piv.get_child_count(), fm != null, sw._blade_len, from_data])
 	friend_sword.queue_free()
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
@@ -479,38 +489,38 @@ func _sword_checks(player) -> void:
 	_check("sword crosshair: its file says its own, the sword draws it and its guard meter, the hook its ring, the gun nothing (the HUD asks whoever is held)",
 		hud == null or (hud.crosshair_style() == 3 and drew.has(&"crosshair:sword") and drew.has(&"sword") and drew.has(&"grapple") and not drew.has(&"gun")),
 		[hud.crosshair_style() if hud else -1, drew])
-	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)
-	_check("momentum: still / run / dash speed / climbing slower to top speed / no further", is_equal_approx(sw.power_at(0.0), sw.still_mult) \
-		and is_equal_approx(sw.power_at(player.run_speed), 1.0) and is_equal_approx(sw.power_at(sw.max_mult_speed), sw.max_mult) \
-		and mid > sw.max_mult and mid < sw.top_mult and is_equal_approx(sw.power_at(sw.top_mult_speed), sw.top_mult) \
-		and is_equal_approx(sw.power_at(200.0), sw.top_mult), mid)
+	var mid: float = sw.power_at((sw.st.max_mult_speed + sw.st.top_mult_speed) * 0.5)
+	_check("momentum: still / run / dash speed / climbing slower to top speed / no further", is_equal_approx(sw.power_at(0.0), sw.st.still_mult) \
+		and is_equal_approx(sw.power_at(player.run_speed), 1.0) and is_equal_approx(sw.power_at(sw.st.max_mult_speed), sw.st.max_mult) \
+		and mid > sw.st.max_mult and mid < sw.st.top_mult and is_equal_approx(sw.power_at(sw.st.top_mult_speed), sw.st.top_mult) \
+		and is_equal_approx(sw.power_at(200.0), sw.st.top_mult), mid)
 	# Count speed once: moves that are speed get no bonus on top; skill moves keep theirs; one cap on the total.
 	var once: bool = sw.move_bonus("dash") == 1.0 and sw.move_bonus("sweep") == 1.0 and sw.move_bonus("plunge") == 1.0 \
-		and sw.move_bonus("grapple", false, true) == sw.grapple_strike_mult and sw.move_bonus("", true) == sw.finisher_mult
-	sw.count_speed_once = false
-	var stacked: bool = sw.move_bonus("dash") == sw.dash_slash_mult and sw.move_bonus("plunge") == sw.plunge_mult
-	sw.count_speed_once = true
-	var capped: bool = is_equal_approx(sw.cut_damage(sw.top_mult, sw.grapple_strike_mult, true), sw.damage * sw.max_total) \
-		and is_equal_approx(sw.cut_damage(1.0, 1.0), sw.damage)
-	var mt: float = sw.max_total
-	sw.max_total = 0.0
-	capped = capped and sw.cut_damage(sw.top_mult, sw.grapple_strike_mult, true) > sw.damage * mt
-	sw.max_total = mt
+		and sw.move_bonus("grapple", false, true) == sw.st.grapple_strike_mult and sw.move_bonus("", true) == sw.st.finisher_mult
+	sw.st.count_speed_once = false
+	var stacked: bool = sw.move_bonus("dash") == sw.st.dash_slash_mult and sw.move_bonus("plunge") == sw.st.plunge_mult
+	sw.st.count_speed_once = true
+	var capped: bool = is_equal_approx(sw.cut_damage(sw.st.top_mult, sw.st.grapple_strike_mult, true), sw.st.damage * sw.st.max_total) \
+		and is_equal_approx(sw.cut_damage(1.0, 1.0), sw.st.damage)
+	var mt: float = sw.st.max_total
+	sw.st.max_total = 0.0
+	capped = capped and sw.cut_damage(sw.st.top_mult, sw.st.grapple_strike_mult, true) > sw.st.damage * mt
+	sw.st.max_total = mt
 	_check("sword damage: speed counts once (off = the old stacking), one cap on the total", once and stacked and capped, [once, stacked, capped])
-	_check("sword glow: cyan, orange at dash speed, gold at top speed", sw.top_heat(sw.max_mult) == 0.0 and sw.top_heat(sw.top_mult) == 1.0 \
-		and sw.glow_color(1.0) == sw.edge_color and sw.glow_color(sw.max_mult) == sw.hot_color and sw.glow_color(sw.top_mult) == sw.top_color)
+	_check("sword glow: cyan, orange at dash speed, gold at top speed", sw.top_heat(sw.st.max_mult) == 0.0 and sw.top_heat(sw.st.top_mult) == 1.0 \
+		and sw.glow_color(1.0) == sw.st.edge_color and sw.glow_color(sw.st.max_mult) == sw.st.hot_color and sw.glow_color(sw.st.top_mult) == sw.st.top_color)
 	var slash_dmg := func() -> float:
 		var h0: float = tgt.health.health
 		sw.slash()
 		await _frames(int(sw._swing_len * 60.0) + 4)
 		await _hitstop_over()
-		await _frames(int(sw.combo_window * 60.0) + 4)   # let the combo lapse
+		await _frames(int(sw.st.combo_window * 60.0) + 4)   # let the combo lapse
 		return h0 - tgt.health.health
 	sw._peak = 0.0
 	var still: float = await slash_dmg.call()
 	_check("standing slash hits what's in front", still > 0.0, still)
 	place.call(0.0)
-	sw._peak = sw.max_mult_speed   # as if you'd just dashed
+	sw._peak = sw.st.max_mult_speed   # as if you'd just dashed
 	var fast: float = await slash_dmg.call()
 	_check("a fast slash hits much harder", fast > still * 2.5, "%.1f vs %.1f" % [fast, still])
 	place.call(PI)
@@ -526,14 +536,14 @@ func _sword_checks(player) -> void:
 		await _frames(int(sw._swing_len * 60.0) + 2)
 		await _hitstop_over()
 	_check("combo: 0, 1, finisher", steps == [0, 1, 2] and sw.is_finisher(), steps)
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw.slash()
 	_check("combo starts over after a pause", sw.step == 0, sw.step)
-	await _frames(int(sw.hit_end * 60.0))
+	await _frames(int(sw.st.hit_end * 60.0))
 	await _hitstop_over()
 	var view: Vector3 = player.camera.melee_view
 	_check("the view rolls with the cut", absf(view.z) > 0.01, view)
-	await _frames(int(sw._swing_len * 60.0) + int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw._swing_len * 60.0) + int(sw.st.combo_window * 60.0) + 6)
 	await _hitstop_over()
 	view = player.camera.melee_view
 	_check("...and settles back after it", view.length() < 0.002, view)
@@ -551,7 +561,7 @@ func _sword_checks(player) -> void:
 			break
 	_check("a wall bounces the blade back (cut ends early)", clang[0] and not sw.swinging() and sw.since_swing < sw._swing_len and sw._act_t >= 0.0, [clang[0], sw.since_swing])
 	wall.queue_free()
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	tgt.global_position = Vector3(300, 0, -2.0)
 	# Lunge: out of reach but in lunge range, straight ahead -> carried in, and it connects.
 	place.call(0.0)
@@ -564,7 +574,7 @@ func _sword_checks(player) -> void:
 	# Guard vs a shot from the front, raised just in time: a PERFECT deflect.
 	place.call(0.0)
 	tgt.global_position = Vector3(330, 0, 0)   # out of the way
-	await _frames(int(sw.guard_rearm * 60.0) + 4)
+	await _frames(int(sw.st.guard_rearm * 60.0) + 4)
 	var proj = load("res://scripts/combat/projectile.gd").new()   # loaded, not named (see top)
 	proj.velocity = Vector3(0, 0, 14)
 	proj.damage = 12.0
@@ -584,10 +594,10 @@ func _sword_checks(player) -> void:
 	_check("...and the blade flicks (a parry motion: its flick pose)", sw._act_t >= 0.0 and sw._act_keys.size() > 1 and sw._act_keys[1][1] == sw.POSES.flick_pos, sw._act_t)
 	await _hitstop_over()
 	# Held guard (past the perfect window): body hits from the front are mostly blocked.
-	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
 	player.health = player.max_health
 	player.take_hit(20.0, Vector3(0, 0, 1), "test")   # pushed toward +z: it came from in front
-	_check("held guard blocks most of a hit from the front", is_equal_approx(player.health, player.max_health - 20.0 * (1.0 - sw.guard_block)), player.health)
+	_check("held guard blocks most of a hit from the front", is_equal_approx(player.health, player.max_health - 20.0 * (1.0 - sw.st.guard_block)), player.health)
 	player.health = player.max_health
 	player.take_hit(20.0, Vector3(0, 0, -1), "test")
 	_check("...but not from behind", is_equal_approx(player.health, player.max_health - 20.0), player.health)
@@ -597,7 +607,7 @@ func _sword_checks(player) -> void:
 	_check("...and not lava or grabs", is_equal_approx(player.health, player.max_health - 40.0), player.health)
 	# Lower, wait, raise and get hit at once: perfect body block.
 	sw.force_guard = false
-	await _frames(int(sw.guard_rearm * 60.0) + 4)
+	await _frames(int(sw.st.guard_rearm * 60.0) + 4)
 	sw.force_guard = true
 	await _frames(2)
 	player.health = player.max_health
@@ -610,20 +620,20 @@ func _sword_checks(player) -> void:
 	var kinds: Array = []
 	var on_block := func(kind: String, _left: float) -> void: kinds.append(kind)
 	sw.block_landed.connect(on_block)
-	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
-	sw.meter = sw.guard_meter
+	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
+	sw.meter = sw.st.guard_meter
 	var poses: Array = [sw._pose_i]
 	for hit: Array in [[20.0, "test"], [30.0, "test"], [20.0, "Pal (sword)"]]:
 		player.health = player.max_health
 		player.take_hit(hit[0], Vector3(0, 0, 1), hit[1])
 		poses.append(sw._pose_i)
 	sw.block_landed.disconnect(on_block)
-	var used: float = sw.guard_meter - sw.meter
+	var used: float = sw.st.guard_meter - sw.meter
 	var moved := true
 	for i in range(1, poses.size()):
 		moved = moved and poses[i] != poses[i - 1]
 	_check("guard meter: a block uses up what it stopped, each kind sounds its own (shot, heavy, blade), every block moves the blade to a new pose",
-		is_equal_approx(used, 70.0 * sw.guard_block) and kinds == ["shot", "heavy", "cut"] and moved, [used, kinds, poses])
+		is_equal_approx(used, 70.0 * sw.st.guard_block) and kinds == ["shot", "heavy", "cut"] and moved, [used, kinds, poses])
 	await _hitstop_over()
 	sw.meter = 10.0
 	player.health = player.max_health
@@ -636,21 +646,21 @@ func _sword_checks(player) -> void:
 	var stays_down: bool = broke[0] and not sw.guarding and sw.guard_broken_now()
 	sw.slash()
 	var no_slash: bool = not sw.swinging()
-	await create_timer(sw.guard_break_time + 0.1).timeout
+	await create_timer(sw.st.guard_break_time + 0.1).timeout
 	await _frames(2)
 	var back_up: bool = sw.guarding and not sw.guard_broken_now()
 	sw.force_guard = false
 	await _frames(2)
 	var m0: float = sw.meter
-	await create_timer(sw.guard_refill_delay + 0.3).timeout
-	var refilled: bool = sw.meter > m0 + sw.guard_refill * 0.15
+	await create_timer(sw.st.guard_refill_delay + 0.3).timeout
+	var refilled: bool = sw.meter > m0 + sw.st.guard_refill * 0.15
 	_check("guard meter: a hit bigger than what's left breaks it (the rest gets through), no guard or slash for a moment, then it comes back; lowered, it fills back up",
 		is_equal_approx(through, 30.0) and stays_down and no_slash and back_up and refilled, [through, stays_down, no_slash, back_up, m0, sw.meter])
 	# Shots bouncing off it use it up too; the one that breaks it plays the break (no block
 	# knock or block sound after it), and it and the rest get through.
-	sw.meter = sw.guard_meter
+	sw.meter = sw.st.guard_meter
 	sw.force_guard = true
-	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
 	var eye: Vector3 = player.camera.global_position
 	var fwd: Vector3 = -player.camera.global_basis.z
 	var volley: Array = []
@@ -678,10 +688,10 @@ func _sword_checks(player) -> void:
 	await _hitstop_over()
 	# A kit shot that can't be parried (the heavy orb) stops on a held guard instead of bouncing
 	# back; a plain one still bounces; a perfect guard doesn't send the heavy one back either.
-	await create_timer(sw.guard_break_time + 0.5).timeout
-	sw.meter = sw.guard_meter
+	await create_timer(sw.st.guard_break_time + 0.5).timeout
+	sw.meter = sw.st.guard_meter
 	sw.force_guard = true
-	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
+	await _frames(int(sw.st.guard_perfect_window * 60.0) + 4)
 	eye = player.camera.global_position
 	fwd = -player.camera.global_basis.z
 	var KS = load("res://scripts/kit/kit_shot.gd")
@@ -699,7 +709,7 @@ func _sword_checks(player) -> void:
 	if is_instance_valid(orb_k):
 		orb_k.queue_free()
 	sw.force_guard = false
-	await _frames(int(sw.guard_rearm * 60.0) + 4)
+	await _frames(int(sw.st.guard_rearm * 60.0) + 4)
 	sw.force_guard = true
 	await _frames(1)
 	var heavy2 = mk.call("heavy", 0.0)
@@ -716,8 +726,8 @@ func _sword_checks(player) -> void:
 	sw.force_guard = false
 	player.respawn()
 	await _frames(2)
-	_check("guard meter: coming back gives you a full, unbroken guard", is_equal_approx(sw.meter, sw.guard_meter) and not sw.guard_broken_now(), [sw.meter, sw._broken_t])
-	sw.meter = sw.guard_meter
+	_check("guard meter: coming back gives you a full, unbroken guard", is_equal_approx(sw.meter, sw.st.guard_meter) and not sw.guard_broken_now(), [sw.meter, sw._broken_t])
+	sw.meter = sw.st.guard_meter
 	sw.force_guard = false
 	await _frames(2)
 	place.call(0.0)
@@ -731,7 +741,7 @@ func _sword_checks(player) -> void:
 	# The overhead finisher cuts a strip down the middle: a target off to the side is skipped.
 	place.call(0.0)
 	tgt.global_position = Vector3(302.3, 0, -1.8)
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	var side_dmg: Array = []
 	for i in 3:
 		var h0: float = tgt.health.health
@@ -740,7 +750,7 @@ func _sword_checks(player) -> void:
 		await _hitstop_over()
 		side_dmg.append(h0 - tgt.health.health)
 	_check("combo cuts reach the side, the finisher's strip doesn't", side_dmg[0] > 0.0 and side_dmg[2] == 0.0, side_dmg)
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Dash-slash: slash as the dash starts; the cut runs along the path.
 	place.call(0.0)
 	tgt.global_position = Vector3(301.5, 0, -6.0)
@@ -755,8 +765,8 @@ func _sword_checks(player) -> void:
 	_check("dash cut: blade held back while dashing, nothing cut yet", held and sw._hold_draw and held_dmg == 0.0, [held, held_dmg])
 	await _frames(int(sw._swing_len * 60.0) + 4)
 	await _hitstop_over()
-	_check("dash-slash: cuts along the dash path, at dash speed", dash_move == "dash" and h_dash - tgt.health.health > sw.damage * sw.dash_slash_mult * 1.5, "%s %.1f" % [dash_move, h_dash - tgt.health.health])
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	_check("dash-slash: cuts along the dash path, at dash speed", dash_move == "dash" and h_dash - tgt.health.health > sw.st.damage * sw.st.dash_slash_mult * 1.5, "%s %.1f" % [dash_move, h_dash - tgt.health.health])
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Slide sweep: wide and low; it reaches beside / a little behind you, where a normal cut can't.
 	place.call(0.0)
 	sw._peak = 0.0
@@ -777,7 +787,7 @@ func _sword_checks(player) -> void:
 	player.grapple._punch_target = tgt
 	player.grapple._punch_t = 0.5
 	var strike: float = await slash_dmg.call()
-	_check("grapple strike hits harder (its bonus on top of the rope speed)", sw.move == "grapple" and strike > still * (sw.grapple_strike_mult - 0.1) and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
+	_check("grapple strike hits harder (its bonus on top of the rope speed)", sw.move == "grapple" and strike > still * (sw.st.grapple_strike_mult - 0.1) and player.grapple.hooked_enemy() == null, "%.1f vs %.1f" % [strike, still])
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -8.0)
 	player.grapple._punch_target = tgt
@@ -791,7 +801,7 @@ func _sword_checks(player) -> void:
 	await _frames(int(sw._swing_len * 60.0) + 4)
 	await _hitstop_over()
 	player.grapple.consume_hook_punch()
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Plunge: in the air looking down, a slash dives blade-first; landing hits round you.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -1.6)
@@ -807,18 +817,18 @@ func _sword_checks(player) -> void:
 		if not sw._plunging:
 			break
 	await _hitstop_over()
-	_check("plunge: dives and hits hard on landing", dove and not sw._plunging and h_pl - tgt.health.health > sw.damage * sw.plunge_mult * 0.5, "%s %.1f" % [dove, h_pl - tgt.health.health])
+	_check("plunge: dives and hits hard on landing", dove and not sw._plunging and h_pl - tgt.health.health > sw.st.damage * sw.st.plunge_mult * 0.5, "%s %.1f" % [dove, h_pl - tgt.health.health])
 	player.head.rotation.x = 0.0
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	await _sword_feel_checks(player, sw, tgt, place, slash_dmg)
 	# Sword only: no guns at all; off again gives the guns back. Turning the sword off drops it.
-	sw.sword_only = true
+	sw.st.sword_only = true
 	_check("sword only: just the sword", g.player.arsenal.loadout() == [SWORD] and g.player.arsenal.weapon == SWORD, g.player.arsenal.loadout())
-	sw.sword_only = false
+	sw.st.sword_only = false
 	_check("sword only off: guns back", g.player.arsenal.loadout().has(RIFLE) and g.player.arsenal.loadout().has(SWORD))
-	sw.enabled = false
+	sw.st.enabled = false
 	_check("sword off while held: back to the rifle", g.player.arsenal.weapon == RIFLE and not g.player.arsenal.loadout().has(SWORD), g.player.arsenal.weapon)
-	sw.enabled = true
+	sw.st.enabled = true
 	await process_frame
 	await process_frame   # process_frame fires before the nodes' _process: wait one more
 	_check("rifle back: gun model shows, blade hides", g.view.visible and not sw._pivot.visible)
@@ -834,10 +844,10 @@ func _sword_checks(player) -> void:
 # a dash that cuts each body as you pass it.
 func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -> void:
 	# Snap: the blade is fastest in the middle of the cut (where it crosses the crosshair), not at the start.
-	sw.quick_cut = false
+	sw.st.quick_cut = false
 	sw.slash()
-	var s: float = sw.hit_start * sw._swing_len / sw.swing_time
-	var e: float = sw.hit_end * sw._swing_len / sw.swing_time
+	var s: float = sw.st.hit_start * sw._swing_len / sw.st.swing_time
+	var e: float = sw.st.hit_end * sw._swing_len / sw.st.swing_time
 	var speeds: Array = []
 	var prev := 0.0
 	for i in 11:
@@ -847,9 +857,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 			speeds.append(k - prev)
 		prev = k
 	var fastest: int = speeds.find(speeds.max())
-	_check("snap cut: coils back first, fastest mid-cut", sw.swing_style == 1 and sw._coil_k() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
+	_check("snap cut: coils back first, fastest mid-cut", sw.st.swing_style == 1 and sw._coil_k() < 0.0 and fastest >= 3 and fastest <= 6, [fastest, speeds.size()])
 	# Quick cut: no coil, the blade crosses the crosshair within ~3 frames of the click.
-	sw.quick_cut = true
+	sw.st.quick_cut = true
 	var cross_t := -1.0
 	for i in 30:
 		sw._swing_t = i * 0.004
@@ -869,9 +879,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	# round to point ahead by the time it crosses the crosshair. Raised: no lag.
 	var t_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
 	var t_hit: Vector3 = sw._arc_pose(0, sw._arc_start(0))[1]
-	sw.hold = 0
+	sw.st.hold = 0
 	var r_start: Vector3 = sw._arc_pose(0, sw._coil_k())[1]
-	sw.hold = 1
+	sw.st.hold = 1
 	_check("trailing hold: blade trails back, whips ahead by the hit (raised: no lag)", t_start.z > 0.2 and t_hit.z < -0.5 and r_start.z < 0.0, [t_start, t_hit, r_start])
 	# Through: the hands carry the handle across, right to left, passing the middle (out in front)
 	# as the blade crosses the crosshair.
@@ -880,9 +890,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	var h1: Vector3 = sw._arc_pose(0, 1.0)[0]
 	_check("through cut: the handle crosses the screen at arm's length", h0.x > 0.25 and absf(hm.x) < 0.12 and hm.z < -0.4 and h1.x < -0.2, [h0, hm, h1])
 	# Near grip: at rest the hilt sits low and close, in the corner, like a gun's grip (far: out in front).
-	sw.grip = 0
+	sw.st.grip = 0
 	var far_at: Vector3 = sw.rest_pose(0.0)[0]
-	sw.grip = 1
+	sw.st.grip = 1
 	var near_at: Vector3 = sw.rest_pose(0.0)[0]
 	_check("near grip: the hilt rests low and close in the corner (far: out in front)", near_at.y < far_at.y - 0.06 and near_at.z > far_at.z + 0.08, [near_at, far_at])
 	# ...the same up and down: the overhead brings the handle down, the second cut and an upward
@@ -894,7 +904,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	_check("through cut: down (overhead), up (second cut, flick up), the sweep and grapple strike travel", ys[0][0].y - ys[0][1].y > 0.4 and ys[1][1].y - ys[1][0].y > 0.25 and ys[2][1].y - ys[2][0].y > 0.4 and ys[3][0].x - ys[3][1].x > 0.4 and ys[4][0].distance_to(ys[4][1]) > 0.5, ys)
 	# Far wind-up: a cut starting by the cocked rest is instant; one starting on the far side gets time.
 	sw._swing_t = -1.0
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	var rp: Array = sw.rest_pose(0.0)
 	sw._pose_xf = Transform3D(sw._blade_basis(rp[1], rp[2]), rp[0])
 	sw.step = 2   # -> cut 0 (starts on the right, by the rest)
@@ -909,9 +919,9 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	for i in 12:
 		await process_frame
 		dip_max = maxf(dip_max, player.camera.melee_dip)
-	_check("far wind-up: instant from the cocked rest, a moment from the far side", near_wind < 0.01 and far_wind > 0.015 and far_wind <= sw.far_windup, [near_wind, far_wind])
+	_check("far wind-up: instant from the cocked rest, a moment from the far side", near_wind < 0.01 and far_wind > 0.015 and far_wind <= sw.st.far_windup, [near_wind, far_wind])
 	sw._swing_t = -1.0
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	await _hitstop_over()
 	await _frames(30)
 	_check("body dip: the view sinks into a cut and comes back up", dip_max > 0.02 and player.camera.melee_dip < 0.005, [dip_max, player.camera.melee_dip])
@@ -920,7 +930,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	sw._end_hand = ep[0]
 	sw._end_dir = ep[1]
 	sw._recover_ok = true
-	sw._since_end = sw.recover_time * 0.5
+	sw._since_end = sw.st.recover_time * 0.5
 	sw._pose_xf = Transform3D()
 	await _frames(2)
 	var mid_y: float = sw._pose_xf.origin.y
@@ -942,7 +952,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	tgt.health.revive()
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Steering: a flick to the right as you click: the cut starts on the left and runs right.
 	place.call(0.0)
 	await _frames(3)
@@ -950,14 +960,14 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	sw.slash()
 	var steered: bool = sw._cut() == 6 and sw._cut_axis(6).x < -0.9
 	sw._swing_t = -1.0
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	sw._flick = Vector2.ZERO
 	sw.slash()
 	var plain_cut: int = sw._cut()
 	_check("a mouse flick steers the cut its way; no flick, the combo cut", steered and plain_cut != 6, [steered, plain_cut])
 	await _frames(int(sw._swing_len * 60.0) + 4)
 	await _hitstop_over()
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 	# Reach glint: something in cutting reach in front lights the edge; nothing there, it doesn't.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
@@ -981,7 +991,7 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	await _hitstop_over()
 	_check("dash cut: each body is cut as you pass it", during[0], during)
 	tgt.global_position = Vector3(300, 0, -2.0)
-	await _frames(int(sw.combo_window * 60.0) + 6)
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
 
 
 ## Reading your attacks (ThreatReader): a held aim counts, a quick one doesn't; a rail charge

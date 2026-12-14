@@ -826,8 +826,8 @@ func _speed_lines_checks() -> void:
 	gun.player.arsenal.switch_to(was)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	_check("speed lines: white with a gun; with the sword white running, orange at double damage, gold at top (switch: white)",
-		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.hot_color) \
-		and cols[40.0].is_equal_approx(sw.top_color) and plain == Color.WHITE, [gun_col, cols, plain])
+		gun_col == Color.WHITE and cols[9.5] == Color.WHITE and cols[24.0].is_equal_approx(sw.st.hot_color) \
+		and cols[40.0].is_equal_approx(sw.st.top_color) and plain == Color.WHITE, [gun_col, cols, plain])
 
 
 # Lookups by name (player.get("x"), gun.call("y"), has_method("z")) fail silently when x moves
