@@ -154,6 +154,8 @@ func _ready() -> void:
 		posture.broke.connect(_on_posture_broke)
 		posture.recovered.connect(_on_posture_back)
 	reflexes = get_node_or_null("Reflexes") as Reflexes
+	if reflexes != null:
+		add_to_group(ThreatReader.WATCHERS)   # (the reader works out what you do only for what reads it)
 	feel = get_node_or_null("Feel") as FighterFeel
 	arena = FightArena.of(self)
 	for n in find_children("*", "HitShape", true, false):

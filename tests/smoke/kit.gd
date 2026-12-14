@@ -188,10 +188,16 @@ func _kit_threat_checks(player) -> void:
 	var reader = load("res://scripts/combat/threat_reader.gd").find(self)
 	var tg = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(tg)
+	tg.add_to_group(reader.WATCHERS)   # (a stand-in for an enemy that reads you: only those are worked out)
 	tg.global_position = Vector3(30, 0, -30)
+	var quiet = load("res://scenes/parts/target.tscn").instantiate()   # (an enemy that doesn't read you, beside it)
+	root.add_child(quiet)
+	quiet.global_position = Vector3(30.5, 0, -30)
 	_put(player, Vector3(30, 9, -30))
 	await _frames(2)
 	var over: int = reader.read(tg)
+	var quiet_read: int = reader.read(quiet)
+	quiet.free()
 	_put(player, Vector3(30, 1, -10))
 	await _frames(2)
 	var beside: int = reader.read(tg)
@@ -211,10 +217,10 @@ func _kit_threat_checks(player) -> void:
 	player.souls_rules = was_souls
 	player.health = player.max_health
 	tg.free()
-	_check("kit threats: an enemy sees you over it (ABOVE, not when beside it), healing near it (HEAL, only while drinking) and a one-off announced at it (BLAST)",
+	_check("kit threats: an enemy sees you over it (ABOVE, not when beside it), healing near it (HEAL, only while drinking) and a one-off announced at it (BLAST); one that doesn't read you isn't worked out",
 		over & reader.ABOVE != 0 and beside & reader.ABOVE == 0 and blasted & reader.BLAST != 0 \
-		and calm & reader.HEAL == 0 and drank and healing & reader.HEAL != 0,
-		[reader.names_of(over), reader.names_of(beside), reader.names_of(blasted), reader.names_of(calm), drank, reader.names_of(healing)])
+		and calm & reader.HEAL == 0 and drank and healing & reader.HEAL != 0 and quiet_read == 0,
+		[reader.names_of(quiet_read), reader.names_of(over), reader.names_of(beside), reader.names_of(blasted), reader.names_of(calm), drank, reader.names_of(healing)])
 
 
 # Every fighter's data matches its scene: each move has its animation, the animation winds up
@@ -1546,6 +1552,7 @@ func _kit_fixes_1212(player) -> void:
 	var lab = root.get_node("Lab")
 	var tg = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(tg)
+	tg.add_to_group(reader.WATCHERS)   # (a stand-in for an enemy that reads you)
 	tg.global_position = Vector3(30, 0, -30)
 	_put(player, Vector3(30, 1, -10))
 	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")

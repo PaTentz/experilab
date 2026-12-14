@@ -27,6 +27,8 @@ extends Node
 ## New weapons and abilities don't teach the reader their names: what they do is one of these
 ## kinds, and one-off ones (a lob, a blast, a blink) announce() themselves where they happen.
 
+const WATCHERS := "threat_watchers"   ## the group of what reads you: join it to be read (Fighter with reflexes, the Consultant)
+
 enum { AIM = 1, WEAK = 2, CHARGE = 4, SHOT = 8, CLOSING = 16, SWING = 32, DASH = 64, SLAM = 128, HOOK = 256,
 	HEAL = 512, ABOVE = 1024, LOB = 2048, BLAST = 4096, BLINK = 8192 }
 const NAMES := {AIM: "aim", WEAK: "weak", CHARGE: "charge", SHOT: "shot", CLOSING: "closing", SWING: "swing",
@@ -278,12 +280,10 @@ static func flat(v: Vector3) -> Vector3:
 	return v.normalized() if v.length() > 0.001 else Vector3.FORWARD
 
 
-## What it reads: every enemy, plus anything else that wants to see your attacks coming
-## (group "threat_watchers": an NPC that flinches).
+## What it reads: only what asks (group WATCHERS: a fighter with reflexes, an NPC that flinches).
+## Working out every enemy's threats each tick cost ~7 us an enemy, read or not.
 func _targets() -> Array[Node]:
-	var out := Combat.enemies(get_tree())
-	out.append_array(get_tree().get_nodes_in_group("threat_watchers"))
-	return out
+	return get_tree().get_nodes_in_group(WATCHERS)
 
 
 func _init() -> void:

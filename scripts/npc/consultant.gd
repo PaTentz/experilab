@@ -131,7 +131,7 @@ func _ready() -> void:
 	add_to_group("interactables")
 	add_to_group("npcs")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
-	add_to_group("threat_watchers")
+	add_to_group(ThreatReader.WATCHERS)
 	add_to_group("quiet_zones")
 	add_to_group("hittable")   # punches, cuts and slams land on him (Combat.hittables)
 	collision_layer = 1
