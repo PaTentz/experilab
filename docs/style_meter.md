@@ -70,14 +70,21 @@ Not counted: posture breaks and finishers (no posture, user rule).
 ## 5. Ranks
 
 - Ranks are a file (`StyleBook`, `resources/style/style_book.tres`): a list of ranks, each with a
-  **word**, colour, points to reach it, how fast it drains, what it gives.
+  **letter** and **word(s)**, colour, points to reach it, how fast it drains, what it gives.
 - **Higher ranks drain faster** (harder to keep, like Tony Hawk and DMC).
 - **Getting hit** drops you down (data: how many ranks; a big hit more). A perfect dodge never
   drops it. Hazards you walk into count as hits.
 - **Going quiet** (no style for a few seconds) drains it fast; leaving the fight ends it.
-- Default words, all ours, meant to be replaced: **WARM / VICIOUS / FERAL / UNHINGED /
-  CATASTROPHIC / BIBLICAL / [top word: the user's friends' worst inside joke]**. Words can have
-  several variants, picked at random, so the top rank doesn't say the same thing every time.
+- **Each rank is a LETTER first, a word second** (user 2026-12-14: "in the game i ve seen style
+  meters they use the first letter to SHOW the score"). The big letter is the grade you read at
+  a glance; the word starts with that letter and is the flavour. Grades: **D, C, B, A, S, SS,
+  SSS**, and one of our own above them: **X** (for EXTREME).
+- Proposed words (ours, not Devil May Cry's or ULTRAKILL's; replaceable in the file):
+  **D: DECENT** (on purpose not extreme yet: you've barely started) / **C: CRUEL** /
+  **B: BERSERK** / **A: ATROCIOUS** / **S: SLAUGHTER** / **SS: SKULL SPLITTER** /
+  **SSS: SUPERSONIC SKULL SMASHER** / **X: X-TREME**. A rank can list several words for the same
+  letter (picked at random, e.g. friends' inside jokes that start with S), as long as each starts
+  with its letter.
 
 ## 6. What your rank gives you (the survival hook)
 
@@ -128,7 +135,7 @@ Plus, imaginative but sensible extras, each its own switch:
 
 - **Feed**: right side, middle. Each line = one style move, heavy slanted letters, newest on top,
   fades after ~2 s. Combined moves stack into one line with "+".
-- **Rank word**: under the feed, big. On rank up it slams in (scale punch, small shake, its
+- **Rank**: under the feed, the big letter with its word beside it. On rank up it slams in (scale punch, small shake, its
   colour). On a hit it **shatters** (pieces fall) and the lower word slams in.
 - **A thin drain bar** under the word: how long until you drop.
 - Words and colours come from the files; the UI just shows them. Size, place and on/off become
