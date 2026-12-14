@@ -57,16 +57,16 @@ func _crowd_checks(player) -> void:
 	var on_left := func(f) -> void: if f.def == def: left[0] += 1
 	FS.events.joined.connect(on_join)
 	FS.events.left.connect(on_left)
-	var rebuilds0: int = lab.kit_rebuilds
+	var rebuilds0: int = lab.kit.rebuilds
 	var fs: Array = await _crowd(5, home + Vector3(0, 0, -30), 4.0, def)
 	await _frames(2)
 	var listed: int = FS.all().filter(func(f) -> bool: return fs.has(f)).size()
 	var found: int = FS.near(home + Vector3(0, 0, -30), 5.0).size()
-	var rebuilds: int = lab.kit_rebuilds - rebuilds0   # (the first of a new kind: one rebuild; the rest join it)
+	var rebuilds: int = lab.kit.rebuilds - rebuilds0   # (the first of a new kind: one rebuild; the rest join it)
 	lab.set_value("Crowd Dummy", "corpse_time", 2.5)   # (the Lab's number for its kind reaches a newcomer too)
 	var extra: Array = await _crowd(1, home + Vector3(0, 0, -36), 0.0, def)
 	await _frames(2)
-	var rebuilds_after: int = lab.kit_rebuilds - rebuilds0
+	var rebuilds_after: int = lab.kit.rebuilds - rebuilds0
 	var lab_on_new: float = extra[0].corpse_time
 	lab.set_value("Crowd Dummy", "corpse_time", null)
 	var back_own: float = extra[0].corpse_time

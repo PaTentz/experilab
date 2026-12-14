@@ -1158,3 +1158,13 @@ func music_now() -> AudioStream:
 	if _music != null:
 		return _music
 	return group_music if group_music != null else def.music
+
+
+## Its parts the Lab gives a tab of their own (each kind's tab: "NAME: feel" ...): [label, part]
+## for each it has. A new kind of part joins the Lab by being listed here.
+func lab_parts() -> Array:
+	var out := []
+	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover]]:
+		if pair[1] != null:
+			out.append(pair)
+	return out

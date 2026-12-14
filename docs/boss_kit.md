@@ -303,7 +303,7 @@ the healing pick (after trying the switches), what to do with today's bosses and
 
 ## In the Lab
 
-A kit fight puts itself in the Lab, built from its files and scenes (Lab._kit_sections), so a
+A kit fight puts itself in the Lab, built from its files and scenes (LabKitTabs, scripts/autoload/lab_kit_tabs.gd; a fighter lists its own part tabs in Fighter.lab_parts), so a
 new fighter, move, phase, reflex, body part or arena piece shows up with no code. Each fighter
 gets a tab named after it (its FighterDef title):
 

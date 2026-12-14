@@ -635,7 +635,7 @@ func _lab_tabs_checks(lab: Node) -> void:
 	# A tab outside the list is only a fight's own (its fighters, its arena, the classic boss): a new
 	# system's section that names no tab would otherwise quietly get one of its own.
 	var stray: Array = tabs.filter(func(t: String) -> bool: return not lab.TAB_ORDER.has(t) \
-		and not (lab._tab_sections[t] as Array).all(func(e: String) -> bool: return lab._kit_names.has(e) or e == "Boss"))
+		and not (lab._tab_sections[t] as Array).all(func(e: String) -> bool: return lab.kit.names.has(e) or e == "Boss"))
 	var in_order: bool = listed == lab.TAB_ORDER.filter(func(t: String) -> bool: return tabs.has(t)) \
 		and tabs.slice(0, 6) == ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies"] and tabs.back() == "Tech"
 	var placed: bool = lab._tab_sections["Tech"][0] == "Lab/Lab panel" and lab._tab_sections["Controls"].has("Player/Mouse") \

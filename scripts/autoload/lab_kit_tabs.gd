@@ -1,0 +1,218 @@
+class_name LabKitTabs
+extends RefCounted
+## The Lab's kit-fight tabs (split out of lab.gd): built from the fighters' files and scenes, kept
+## up as fighters come and go (Fighters). The Lab owns one (Lab.kit) and hands it its sections.
+
+var lab: Node   ## the Lab (its sections, numbers and tabs)
+var names: Array[String] = []   ## the kit fight's sections now (bind_fight rebuilds them)
+var titles := {}   ## FighterDef -> its tab title (the kit tabs as built: a new one of a kind joins them)
+var rebuilds := 0   ## how many times the kit tabs were rebuilt (tests: a new one of a kind mustn't rebuild them)
+var _pending := false
+
+
+func _init(owner: Node) -> void:
+	lab = owner
+	Fighters.events.joined.connect(_on_fighter_joined)
+	Fighters.events.left.connect(_on_fighter_left)
+
+
+## The kit fight in the Lab, built from its files and scenes, so a new fighter, move, phase,
+## reflex, body part or arena piece shows up by itself. Each fighter (by its FighterDef) gets a
+## tab of its own, named after it:
+##   NAME              the fighter: corpse time, size
+##   NAME: stats       its FighterDef: health, senses, moving, rests
+##   NAME: feel / posture / reflexes / movement   its parts of those kinds
+##   NAME: move ID, NAME: move ID hit N            each move (MoveDef) and each of its hits (HitDef)
+##   NAME: phase N     each phase after the first (PhaseDef)
+##   NAME: reflex N    each reflex (ReflexDef)
+##   NAME: part NODE   each body part, by its node name (each keeps its own numbers)
+## and the arena an "Arena" tab: "Arena" (FightArena) and "Arena: NODE" for each arena piece.
+## All are fight changes (a run with one changed sets no best time). Resources (defs) are tuned
+## where they're loaded, so a retry's fresh fighter has the Lab's numbers too.
+## A pattern's projectile (and what it splits into, and the patterns fired with it): one tab per
+## projectile file, "NAME: shot LABEL", each shared by every pattern that fires it.
+func _shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0) -> void:
+	if v == null or depth > 3:
+		return
+	for more: Variant in v.also:
+		if more is VolleyDef:
+			_shots(more, t, seen, depth + 1)
+	var s := v.shot
+	if s == null or seen.has(s):
+		return
+	seen[s] = true
+	_add("%s: shot %s" % [t, s.title()], [s], t)
+	if s.split != null:
+		_add("%s: shot %s split" % [t, s.title()], [s.split], t)
+		_shots(s.split, t, seen, depth + 1)
+
+
+## Builds the kit tabs (the Lab calls it as it binds a scene; bind_fight again for a new fight).
+func build() -> void:
+	names.clear()
+	titles.clear()
+	var arenas: Array = lab.get_tree().get_nodes_in_group("fight_arenas").filter(func(a: Node) -> bool: return not a.is_queued_for_deletion())
+	var by_def := {}   # FighterDef -> its fighters
+	var pieces := {}   # piece node name -> pieces
+	for a: FightArena in arenas:
+		for f in a.all_fighters():
+			if f.def != null and not f.is_queued_for_deletion():
+				if not by_def.has(f.def):
+					by_def[f.def] = []
+				by_def[f.def].append(f)
+		for n in a.find_children("*", "ArenaPiece", true, false):
+			if not pieces.has(n.name):
+				pieces[n.name] = []
+			pieces[n.name].append(n)
+	# Kit enemies outside any arena (placed in a level, sent by the console): their tabs too.
+	for f: Fighter in Fighters.all():
+		var fi := f as Fighter
+		if fi == null or fi.def == null or fi.is_queued_for_deletion() or fi.health == null or fi.health.is_dead:
+			continue
+		if not by_def.has(fi.def):
+			by_def[fi.def] = []
+		if not (by_def[fi.def] as Array).has(fi):
+			by_def[fi.def].append(fi)
+	var same_title := {}   # (two different kinds with the same title: each gets its own tabs, by its file)
+	for def: FighterDef in by_def:
+		same_title[def.title] = int(same_title.get(def.title, 0)) + 1
+	var nth := 0
+	for def: FighterDef in by_def:
+		var fs: Array = by_def[def]
+		nth += 1
+		var t: String = def.title
+		if int(same_title[t]) > 1:
+			var file := def.resource_path.get_file().get_basename()
+			t = "%s (%s)" % [t, file if file != "" else str(nth)]
+		titles[def] = t
+		_add(t, fs, t)
+		_add(t + ": stats", [def], t)
+		var kinds := {}   # (each part kind any of them has: label -> those parts)
+		for f: Fighter in fs:
+			for pair: Array in f.lab_parts():
+				if not kinds.has(pair[0]):
+					kinds[pair[0]] = []
+				kinds[pair[0]].append(pair[1])
+		for label: String in kinds:
+			_add("%s: %s" % [t, label], kinds[label], t)
+		var shots_seen := {}   # (a shot used by many patterns: one tab)
+		var moves: Array[MoveDef] = []
+		for m in def.moves:
+			if m != null and not moves.has(m):
+				moves.append(m)
+		for ph in def.phases:
+			if ph != null:
+				for m in ph.add_moves:
+					if m != null and not moves.has(m):
+						moves.append(m)
+		for m in moves:
+			_add("%s: move %s" % [t, m.id], [m], t)
+			for i in m.hits.size():
+				_add("%s: move %s hit %d" % [t, m.id, i + 1], [m.hits[i]], t)
+			for i in m.volleys.size():
+				if m.volleys[i] != null:
+					_add("%s: move %s volley %d" % [t, m.id, i + 1], [m.volleys[i]], t)
+					_shots(m.volleys[i], t, shots_seen)
+		for i in def.phases.size():
+			_add("%s: phase %d" % [t, i + 2], [def.phases[i]], t)
+		var rx: Reflexes = fs[0].reflexes
+		if rx != null:
+			for i in rx.reflexes.size():
+				_add("%s: reflex %d" % [t, i + 1], [rx.reflexes[i]], t)
+		var parts := {}
+		for f: Fighter in fs:
+			for p in f.parts:
+				if not parts.has(p.name):
+					parts[p.name] = []
+				parts[p.name].append(p)
+		for pname in parts:
+			_add("%s: part %s" % [t, pname], parts[pname], t)
+	_add("Arena", arenas, "Arena")
+	for pname in pieces:
+		_add("Arena: %s" % pname, pieces[pname], "Arena")
+
+
+func _add(section: String, objects: Array, tab: String) -> void:
+	lab._add_section(section, objects, tab, true)
+	if lab._sections.has(section) and not names.has(section):
+		names.append(section)
+
+
+## A kit enemy came (Fighters): one of a kind that already has its tabs just joins them (its
+## numbers put on it); a new kind rebuilds the kit tabs once this frame.
+func _on_fighter_joined(f: Fighter) -> void:
+	if not is_instance_valid(lab._player) or f.def == null:
+		return
+	var t: Variant = titles.get(f.def)
+	if t == null or not _join(String(t), f):
+		fighters_changed()
+
+
+## A kit enemy went: it leaves its tabs; the last of its kind takes them away.
+func _on_fighter_left(f: Fighter) -> void:
+	if not is_instance_valid(lab._player) or not titles.has(f.def):
+		return
+	var empty := false
+	for sec: Array in _objects_of(String(titles[f.def]), f):
+		if lab._sections.has(sec[0]):
+			var objs: Array = lab._sections[sec[0]]["objects"]
+			objs.erase(sec[1])
+			empty = empty or objs.is_empty()
+	if empty:
+		fighters_changed()
+
+
+## [section, object] for each of `f`'s own parts in its kind's tabs (itself, its Fighter.lab_parts,
+## body parts).
+func _objects_of(t: String, f: Fighter) -> Array:
+	var out := [[t, f]]
+	for pair: Array in f.lab_parts():
+		out.append(["%s: %s" % [t, pair[0]], pair[1]])
+	for p in f.parts:
+		out.append(["%s: part %s" % [t, p.name], p])
+	return out
+
+
+## Puts `f` into its kind's tabs and gives it their numbers. False when a tab it needs isn't
+## there (a part the others don't have): the tabs get rebuilt instead.
+func _join(t: String, f: Fighter) -> bool:
+	var secs := _objects_of(t, f)
+	for sec: Array in secs:
+		if not lab._sections.has(sec[0]):
+			return false
+	for sec: Array in secs:
+		var objs: Array = lab._sections[sec[0]]["objects"]
+		lab._remember(sec[1], lab._sections[sec[0]]["props"])
+		if not objs.has(sec[1]):
+			objs.append(sec[1])
+		lab._apply_section(sec[0])
+	return true
+
+
+## Rebuilds the kit tabs once this frame.
+func fighters_changed() -> void:
+	if not _pending:
+		_pending = true
+		(func() -> void:
+			_pending = false
+			bind_fight()).call_deferred()
+
+
+## The kit tabs anew (a new fight, a new kind of fighter), with the Lab's numbers on them.
+func bind_fight() -> void:
+	if not is_instance_valid(lab._player):   # (not bound yet: _bind_scene picks the fight up)
+		return
+	for s: String in names:
+		lab._sections.erase(s)
+		while lab._section_order.has(s):
+			lab._section_order.erase(s)
+	for id: int in lab._orig.keys():   # (the fighters and parts of a fight that's gone)
+		if not is_instance_id_valid(id):
+			lab._orig.erase(id)
+	rebuilds += 1
+	build()
+	for s: String in names:
+		lab._apply_section(s)
+	lab._tabs_dirty = true
+
+
