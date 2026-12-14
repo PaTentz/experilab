@@ -173,9 +173,59 @@ func _crowd_checks(player) -> void:
 		apart = maxf(apart, (pair[0].global_position - pair[1].global_position).length())
 	for f in pair:
 		f.brain_on = false
-	_check("crowd spread: two fighters put on one spot move apart (widest %.1f m, spread 3; bodies alone ~1 m)" % apart, apart >= 2.5, apart)
+	_check("crowd spread: two fighters put on one spot move apart (widest %.1f m, spread 3; without it ~1.7 m)" % apart, apart >= 2.5, apart)
 	await _crowd_free(pair)
 	await _hitstop_over()
+
+	# Fight music follows the fighters: two with their own tracks, the stronger one's plays;
+	# it dies, the other's takes over (not silence); both gone, the place's music is back.
+	var music = root.get_node("Music")
+	var calm = music.track
+	var weak_def = def.duplicate()
+	weak_def.music = AudioStreamWAV.new()
+	var strong_def = def.duplicate()
+	strong_def.music = AudioStreamWAV.new()
+	strong_def.tier = 2
+	var duo: Array = await _crowd(1, home + Vector3(0, 0, -40), 0.0, weak_def)
+	duo.append_array(await _crowd(1, home + Vector3(4, 0, -40), 0.0, strong_def))
+	duo[0].notice()
+	var weak_plays: bool = music.track == weak_def.music
+	duo[1].notice()
+	var strong_wins: bool = music.track == strong_def.music
+	duo[1].health.take_damage(99999.0, duo[1].global_position, false)
+	var weak_back: bool = music.track == weak_def.music
+	duo[0].health.take_damage(99999.0, duo[0].global_position, false)
+	var calm_back: bool = music.track == calm
+	await _crowd_free(duo)
+	await _hitstop_over()
+	var leaver: Array = await _crowd(1, home + Vector3(0, 0, -40), 0.0, weak_def)
+	leaver[0].notice()
+	var leaver_plays: bool = music.track == weak_def.music
+	await _crowd_free(leaver)   # (taken away mid-fight: an arena left, a group cleared)
+	var calm_after_leave: bool = music.track == calm
+	_check("crowd music: one fighter's track plays; a stronger one's wins; it dies and the other's takes over; both dead, the place's music is back; one taken away mid-fight gives it back too",
+		weak_plays and strong_wins and weak_back and calm_back and leaver_plays and calm_after_leave,
+		[weak_plays, strong_wins, weak_back, calm_back, leaver_plays, calm_after_leave])
+
+	# A fight's end clears what its own fighters made and an enemy's whose maker is gone, not
+	# another fight's.
+	var VO = load("res://scripts/kit/volley.gd")
+	var two: Array = await _crowd(2, home + Vector3(0, 0, -50), 3.0, def)
+	var gone_one: Array = await _crowd(1, home + Vector3(0, 0, -56), 0.0, def)
+	var mine := Node3D.new()
+	var theirs := Node3D.new()
+	var orphan := Node3D.new()
+	for pr in [[mine, two[0]], [theirs, two[1]], [orphan, gone_one[0]]]:
+		pr[0].add_to_group("volley_marks")
+		pr[0].set_meta(&"from", pr[1])
+		root.add_child(pr[0])
+	gone_one[0].free()
+	VO.clear_all(self, [two[0]])
+	var cleared := [mine.is_queued_for_deletion(), theirs.is_queued_for_deletion(), orphan.is_queued_for_deletion()]
+	theirs.queue_free()
+	await _crowd_free(two)
+	_check("crowd clear: a fight's end clears its own fighters' marks and those of an enemy that's gone, not another fight's",
+		cleared == [true, false, true], cleared)
 
 	player.invulnerable = keep[0]
 	FS.attack_tickets = keep[1]

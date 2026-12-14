@@ -717,8 +717,7 @@ func enter_phase(p: PhaseDef) -> void:
 	answering = answering or p.answers_habits
 	if p.music != null:
 		_music = p.music
-		if situation != &"idle":   # (not yet noticed you: notice() starts it)
-			Music.fight(p.music)
+		Fighters.music_check()   # (fighting: its new track; not yet noticed you: notice() starts it)
 	for e: String in p.events:
 		phase_event.emit(e)
 	if p.opening_move != &"":
@@ -789,8 +788,8 @@ func _die() -> void:
 		_shape.set_deferred("disabled", true)
 	for p in parts:
 		p.set_shootable(false)
-	if def.music != null or _music != null:
-		Music.fight_over()
+	if music_now() != null:
+		Fighters.music_check()   # (another one fighting with music keeps it; none: the place's music)
 	if feel != null and feel.kill_moment:
 		Fx.finisher(Combat.center(self), self)
 	died.emit()
@@ -873,9 +872,7 @@ func notice() -> void:
 	if situation != &"idle":
 		return
 	_go(&"fight")
-	var track: AudioStream = _music if _music != null else def.music   # (practice: the phase it skipped to)
-	if track != null:
-		Music.fight(track)
+	Fighters.music_check()   # (its music, its phase's, unless a stronger one's plays)
 	noticed.emit()
 	if def.joins_pack:
 		Fighters.call_pack(self)   # (the ones near it come too)
@@ -1180,3 +1177,9 @@ func _move_with_shove(delta: float) -> void:
 	velocity.x = own.x   # (its own speed back, as its moves set it)
 	velocity.z = own.z
 	_shove = _shove.move_toward(Vector3.ZERO, shove_fade * delta)
+
+
+## Its fight music now: its phase's, else its own (null: none). Fighters.music_check picks
+## whose plays.
+func music_now() -> AudioStream:
+	return _music if _music != null else def.music

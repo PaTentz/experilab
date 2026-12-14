@@ -269,7 +269,7 @@ func _on_player_died() -> void:
 		if is_instance_valid(f) and not f.health.is_dead:
 			f.brain_on = false
 			f.cancel_move()
-	Volley.clear_all(get_tree())
+	Volley.clear_all(get_tree(), all_fighters())   # (what its own fighters fired and left: not yours, not another fight's)
 	if _player != null:
 		_player.process_mode = Node.PROCESS_MODE_DISABLED   # down where you fell
 	lost_fight.emit()
@@ -293,7 +293,7 @@ func _on_fighter_died() -> void:
 			r["best_time"] = time   # (a fight the Lab changed can't set a best time, like the old bosses)
 		_style_record(r)
 		_save_records()
-	Volley.clear_all(get_tree())
+	Volley.clear_all(get_tree(), all_fighters())   # (what its own fighters fired and left: not yours, not another fight's)
 	won_fight.emit()
 
 
@@ -379,7 +379,7 @@ func leave() -> void:
 	queue_free()
 	if p != null and p.has_method("respawn"):
 		p.call("respawn")
-	Music.fight_over()
+	# (the music: its fighters leave the list as it goes, Fighters.music_check)
 
 
 func _unfreeze() -> void:

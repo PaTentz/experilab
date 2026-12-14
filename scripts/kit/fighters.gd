@@ -47,6 +47,8 @@ static func leave(f: Fighter) -> void:
 		return
 	_all.erase(f)
 	release(f)
+	if _music_on:
+		music_check()   # (it went mid-fight: an arena left, a group cleared away)
 	events.left.emit(f)
 
 
@@ -125,3 +127,24 @@ static func call_pack(f: Fighter) -> void:
 	for o in near(f.global_position, pack_range):
 		if o != f and o.situation == &"idle" and o.brain_on and o.pack_answers():
 			o.notice()
+
+
+# ---------------------------------------------------------------- fight music
+
+static var _music_on := false   # (a fighter's music is playing: Music.fight)
+
+
+## The fight music follows the fighters: the strongest one fighting you that has music (its
+## phase's, else its own) sets the track; when none is left, the place's music comes back. A
+## fighter calls this when it notices you, changes phase or dies.
+static func music_check() -> void:
+	var best: Fighter = null
+	for f in _all:
+		if f.fighting() and f.music_now() != null and (best == null or f.def.tier > best.def.tier):
+			best = f
+	if best != null:
+		Music.fight(best.music_now())
+		_music_on = true
+	elif _music_on:
+		_music_on = false
+		Music.fight_over()

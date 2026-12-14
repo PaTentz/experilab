@@ -622,6 +622,8 @@ func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 	get_parent().add_child(n)
 	n.global_position = hit["position"]
 	n.add_to_group("projectiles_left")
+	if not yours:
+		n.set_meta(&"from", shooter)   # (whose: a fight's end clears only its own fighters')
 	if yours:   # (yours: it never hurts you; a friend's copy hurts nobody, their game does that)
 		if "spare" in n:
 			n.set("spare", by_player)

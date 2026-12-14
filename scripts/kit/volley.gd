@@ -256,6 +256,7 @@ func _drop_later(floor: Vector3, top: Vector3) -> void:
 	var parent := get_parent()
 	var shot := def.shot
 	var mark := _mark(shot.radius + 0.35 + shot.blast_radius * 0.5)
+	mark.set_meta(&"from", shooter)   # (whose: a fight's end clears only its own fighters' marks)
 	parent.add_child(mark)
 	mark.global_position = floor + Vector3.UP * 0.03
 	# The drop waits on the mark: clear the mark (a fight's end) and the drop never comes.
@@ -341,9 +342,25 @@ func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
 	return k
 
 
-## A fight is over: every enemy projectile, volley still firing, rain mark and what shots
-## left on the floor goes.
-static func clear_all(tree: SceneTree) -> void:
+## A fight is over: the projectiles, volleys still firing, rain marks, what shots left on the
+## floor and clouds that `owners` made (an arena's own fighters) go; an enemy's whose shooter is
+## gone goes too; yours and other fights' stay. No owners = everything (a new place, tests).
+static func clear_all(tree: SceneTree, owners: Array = []) -> void:
 	for g: String in ["kit_shots", "volleys", "volley_marks", "projectiles_left", ConditionCloud.GROUP]:
 		for n: Node in tree.get_nodes_in_group(g):
-			n.queue_free()
+			if owners.is_empty() or _made_by(n, owners):
+				n.queue_free()
+
+
+## Was `n` made by one of `owners` (its shooter, its maker), or by an enemy no longer there?
+static func _made_by(n: Node, owners: Array) -> bool:
+	if n.get("yours") == true:
+		return false
+	var who: Variant = n.get_meta(&"from", null)
+	if who == null and "shooter" in n:
+		who = n.get("shooter")
+	if who == null and "by" in n:
+		who = n.get("by")
+	if who == null or not is_instance_valid(who):
+		return who != null or not ("by" in n)   # (a shooter that's gone: an enemy's; a cloud nobody made: left alone)
+	return owners.has(who)
