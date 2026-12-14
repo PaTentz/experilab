@@ -130,3 +130,13 @@ func _pull_lab_tuning() -> void:
 	if ov is Dictionary:
 		for k: String in ov:
 			set(k, ov[k])
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Transition"   ## its section in the Lab (F1)
+var lab_tab := "Visuals"   ## the Lab tab that section sits in

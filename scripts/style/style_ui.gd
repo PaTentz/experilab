@@ -37,6 +37,7 @@ var _t := 0.0            ## its clock: game seconds, not slowed by hit-stop or s
 
 func _ready() -> void:
 	add_to_group("style_ui")   # (its own Lab section, "Style meter UI")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -169,3 +170,9 @@ func _slanted(font: Font, at: Vector2, text: String, fsize: int, col: Color, out
 
 func _now() -> float:
 	return _t
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Style meter UI"   ## its section in the Lab (F1)
+var lab_tab := "Screen"   ## the Lab tab that section sits in

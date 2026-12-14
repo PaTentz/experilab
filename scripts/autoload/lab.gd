@@ -142,7 +142,7 @@ var _console_open := false
 ## name -> { "objects": Array, "props": Array[Dictionary] (property infos, groups included) }
 var _sections := {}
 var _section_order: Array[String] = []
-var _section_tab := {}                ## section -> its tab, for sections a system adds (abilities, enemy kinds)
+var _section_tab := {}                ## section -> its tab (each says its own: LabKnobs)
 var _fight_sections: Array[String] = []   ## sections a system marked as changing the fight (abilities, items)
 ## object instance id -> { prop: original value }  (per object: targets differ from each other)
 var _orig := {}
@@ -194,6 +194,7 @@ var _slow_tag: Label
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(LabKnobs.GROUP)   # (its own knobs too: lab_section below)
 	condition_tuning = ConditionTuning.new()
 	condition_tuning.name = "ConditionTuning"
 	add_child(condition_tuning)
@@ -244,9 +245,7 @@ func _bind_globals() -> void:
 	_section_order.clear()
 	if _engine_settings == null:
 		_engine_settings = EngineSettings.new()
-	for s: Array in [["Controller", Pad], ["FX", Fx], ["Kill moment", Fx.kill_moment], ["Transition", Transition], ["Look", Look],
-			["Sky", Skies], ["Engine", _engine_settings], ["Sound", Sfx], ["Music", Music], ["Talking", Talk], ["Telemetry", Telemetry], ["Online", Net]]:
-		_add_section(s[0], [s[1]])
+	_gather(true)   # (the autoloads' sections: the sky, sound, music, controller, window...)
 	_apply_all()
 	_tabs_dirty = true
 
@@ -340,93 +339,65 @@ func _bind_scene() -> void:
 	if _engine_settings == null:
 		_engine_settings = EngineSettings.new()
 
-	var p := _player
-	_add_section("Player", [p])
-	if p.abilities != null:   # every move with its own script: its own section (the dash, the slam...)
-		for a: Ability in p.abilities.all():
-			_add_section(a.lab_section, [a], a.lab_tab, true)
-	_add_section("Your state", [p.state])   # (what weapons read about you; its box shows it live)
-	_add_section("Camera", [p.camera])
-	var gun: Gun = p.gun
-	if gun != null:
-		var loadout := false
-		for i in Weapons.count():   # every gun: its own stats section (its WeaponDef says where), then the loadout
-			var d := Weapons.def(i)
-			if gun.works(d) and gun.stats_of(i) != null:
-				_add_section(d.lab_section, [gun.lab_target(d)], d.lab_tab, true)
-				if not loadout:   # (after the first gun, whichever slot it's in)
-					_add_section("Loadout", [gun])
-					loadout = true
-		_add_section("Switching", [p.arsenal])   # (the holder: how long a switch takes; docs/weapons.md "The holder")
-		_add_section("Carrying", [p.loadout])   # (what you carry and how you switch: docs/weapons.md "Carrying")
-		_add_section("Ammo", [p.ammo])   # (beyond the magazine: own reserve, shared pool, pickups)
-		_add_section("Gun motion", [gun.view])
-		_add_section("Landing marker", [p.landing])   # (where a shot that drops will land: the fire bow, bombs)
-	for d in Weapons.LIST:   # every other weapon: its handler's knobs (the sword: the Sword's), where its WeaponDef says
-		var h := p.handler_of(d)
-		if h != null and h != gun:
-			_add_section(d.lab_section, [h.lab_target(d)], d.lab_tab, true)
-	_add_section("Test launcher", [p.launcher])   # (your projectiles, before any weapon fires them)
-	_add_section("Melee", [p.melee])
-	_add_section("Grapple", [p.grapple])
-	_add_section("Healing", [p.healing])
-	_add_section("Style meter", [p.style])
-	_add_section("Rip it out", [p.rip])
-	_add_section("Using things", [p.interactor])
-	if p.items != null:   # every item: its own section (the heal flask...)
-		for it: Item in p.items.all():
-			_add_section(it.lab_section, [it], it.lab_tab, true)
-	_add_section("Controller", [Pad])
-	var targets := get_tree().get_nodes_in_group("targets")
-	_add_section("Targets", targets)
-	var healths: Array = []
-	for t in targets:
-		var h: Node = t.get_node_or_null("HealthComponent")
-		if h != null:
-			healths.append(h)
-	_add_section("Target Health", healths)
-	_add_section("Reading you", [p.threat])
-	_add_section("Updrafts", get_tree().get_nodes_in_group("updrafts"))
-	_add_section("Hazards", get_tree().get_nodes_in_group(Hazard.GROUP))
-	_add_section("Liquids", get_tree().get_nodes_in_group("liquids"))
-	_add_section("Movers", get_tree().get_nodes_in_group("movers"))
-	_add_section("Jump pads", get_tree().get_nodes_in_group("jump_pads"))
-	_add_section("Checkpoints", get_tree().get_nodes_in_group("checkpoints"))
-	_add_section("Music zones", get_tree().get_nodes_in_group("music_zones"))
-	_add_section("Sky zones", get_tree().get_nodes_in_group("sky_zones"))
-	_add_section("NPCs", get_tree().get_nodes_in_group("npcs"))
-	_add_section("Talking", [Talk])
-	_add_section("Doors", get_tree().get_nodes_in_group("portals"))
-	_add_section("Leprechauns", get_tree().get_nodes_in_group("leprechaun_park"))
-	_add_section("Arcade", get_tree().get_nodes_in_group("arcade_cabinets"))
+	_gather(false)   # (everything that declares its knobs: LabKnobs, in tree order)
 	_kit_sections()
-	_add_section("Run", get_tree().get_nodes_in_group("run"))
-	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
-	_add_section("Fight UI", get_tree().get_nodes_in_group("fight_ui"))
-	_add_section("Style meter UI", get_tree().get_nodes_in_group("style_ui"))
-	_add_section("FX", [Fx])
-	_add_section("Conditions", [condition_tuning], "Conditions")   # (docs/conditions.md: the shared numbers, then each condition and reaction file)
-	for d in ConditionBook.main().conditions:
-		if d != null:
-			_add_section("Condition: " + d.label(), [d], "Conditions")
-	for r in ConditionBook.main().reactions:
-		if r != null:
-			_add_section("Reaction: " + r.label(), [r], "Conditions")
-	_add_section("Kill moment", [Fx.kill_moment])
-	_add_section("Transition", [Transition])
-	_add_section("Look", [Look])
-	_add_section("Sky", [Skies])
-	_add_section("Engine", [_engine_settings])
-	_add_section("Sound", [Sfx])
-	_add_section("Music", [Music])
-	_add_section("Telemetry", [Telemetry])
-	_add_section("Online", [Net])
-	_add_section("Debug", [viz])
-	_add_section("Lab", [self])
 
 	_apply_all()
 	_tabs_dirty = true
 	_ensure_tabs()   # only builds if the Lab is open (a load with it closed costs nothing)
+
+
+## Every section from the things that declare their knobs (LabKnobs): the nodes in its group, in
+## tree order (the autoloads first), each in its own section and tab, plus what each brings
+## through lab_sections(); nodes sharing a section share it (all the level's hazards). `globals`:
+## only the autoloads (no level yet).
+func _gather(globals: bool) -> void:
+	_group_tab.clear()
+	var found := {}   # section -> [objects, tab, fight] (in the order first seen)
+	var add := func(section: String, objs: Array, tab: String, fight: bool) -> void:
+		if section == "":
+			return
+		if not found.has(section):
+			found[section] = [[], tab, fight]
+		(found[section][0] as Array).append_array(objs)
+	var root := get_tree().root
+	for n: Node in get_tree().get_nodes_in_group(LabKnobs.GROUP):
+		if globals and n.get_parent() != root:
+			continue
+		var w: Array = LabKnobs.of(n)
+		if not (globals and n == self):   # (the Lab's own Play section: with a level)
+			add.call(w[0], [n], w[1], w[2])
+			for g: String in w[3]:
+				_group_tab["%s/%s" % [w[0], g]] = String(w[3][g])
+		if n.has_method("lab_sections"):
+			for e: Array in n.call("lab_sections"):
+				add.call(String(e[0]), e[1], String(e[2]), bool(e[3]))
+	for section: String in found:
+		_add_section(section, found[section][0], found[section][1], found[section][2])
+
+
+# ---------------------------------------------------------------- the Lab's own knobs (LabKnobs)
+
+var lab_section := "Lab"   ## its own knobs: the play mode, every door, every enemy... (shown as "Play")
+var lab_tab := "Game"
+var lab_group_tabs := {"All doors": "World", "Surfaces": "World", "All enemies": "Enemies", "Lab panel": "Tech"}   ## its world-wide knobs where they act
+
+
+## Its other sections: the engine, then with a level the debug views and the conditions (the
+## shared numbers, then each condition and reaction file: docs/conditions.md).
+func lab_sections() -> Array:
+	var out: Array = [["Engine", [_engine_settings], "Tech", false]]
+	if not is_instance_valid(_player):
+		return out
+	out.append(["Debug", [viz], "Tech", false])
+	out.append(["Conditions", [condition_tuning], "Conditions", false])
+	for d in ConditionBook.main().conditions:
+		if d != null:
+			out.append(["Condition: " + d.label(), [d], "Conditions", false])
+	for r in ConditionBook.main().reactions:
+		if r != null:
+			out.append(["Reaction: " + r.label(), [r], "Conditions", false])
+	return out
 
 
 var _kit_names: Array[String] = []   ## the kit fight's sections now (bind_fight rebuilds them)
@@ -646,7 +617,7 @@ func adopt(template: Object, obj: Object) -> void:
 		_sections[section]["objects"] = objs
 
 
-## `tab`: the Lab tab it sits in (empty: TAB_OF, else a tab of its own). `fight`: changing it
+## `tab`: the Lab tab it sits in (empty: a tab of its own). `fight`: changing it
 ## changes the fight itself (a run with it changed sets no best time).
 func _add_section(section: String, objects: Array, tab := "", fight := false) -> void:
 	var objs := objects.filter(func(o: Variant) -> bool: return o != null and is_instance_valid(o))
@@ -1509,24 +1480,10 @@ func _fold_title(key: String) -> void:
 ## arena) come right after Enemies.
 const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "World", "Game",
 	"Screen", "Visuals", "Sound", "Controls", "Conditions", "Tech"]
-## Each section's tab (systems that add sections say their own: abilities, weapons, enemy kinds, items).
-const TAB_OF := {"Player": "Movement",
-	"Carrying": "Weapons", "Switching": "Weapons", "Loadout": "Weapons", "Ammo": "Weapons", "Gun motion": "Weapons", "Landing marker": "Weapons",
-	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health", "Style meter": "Health", "Rip it out": "Health",
-	"Reading you": "Enemies", "Targets": "Enemies", "Target Health": "Enemies",
-	"Updrafts": "World", "Hazards": "World", "Liquids": "World", "Movers": "World", "Jump pads": "World", "Checkpoints": "World",
-	"Music zones": "World", "Sky zones": "World", "Doors": "World", "NPCs": "World", "Talking": "World", "Leprechauns": "World", "Arcade": "World",
-	"Lab": "Game", "Run": "Game",
-	"Camera": "Screen", "HUD": "Screen", "Fight UI": "Screen", "Style meter UI": "Screen",
-	"Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals",
-	"Sound": "Sound", "Music": "Sound",
-	"Controller": "Controls", "Using things": "Controls",
-	"Engine": "Tech", "Debug": "Tech", "Telemetry": "Tech", "Online": "Tech", "Your state": "Tech", "Test launcher": "Tech"}
-## One group of a section shown in another tab, under the group's name ("Section/Group" -> tab):
-## your health with the healing, the mouse with the controls, the Lab's world-wide knobs where
-## they act. The section's own tab leaves that group out.
-const GROUP_TAB := {"Player/Health": "Health", "Player/Mouse": "Controls",
-	"Lab/All doors": "World", "Lab/Surfaces": "World", "Lab/All enemies": "Enemies", "Lab/Lab panel": "Tech"}
+## One group of a section shown in another tab, under the group's name ("Section/Group" -> tab),
+## from each thing's lab_group_tabs (LabKnobs): your health with the healing, the mouse with the
+## controls, the Lab's world-wide knobs where they act. The section's own tab leaves that group out.
+var _group_tab := {}
 ## What leads its tab, in this order: the rules every weapon shares before each weapon, what acts on
 ## every enemy or door before each one, the play mode, the Lab panel (fps readout) and the engine.
 const TAB_FIRST := ["Carrying", "Switching", "Loadout", "Ammo", "Gun motion", "Landing marker", "Melee", "Lab/All enemies",
@@ -1538,22 +1495,22 @@ var _tab_sections := {}   ## tab title -> what it shows, in order: section names
 
 ## The tab a section is shown in.
 func tab_of(section: String) -> String:
-	return String(_section_tab.get(section, TAB_OF.get(section, section)))
+	return String(_section_tab.get(section, section))
 
 
 ## The tab a knob is shown in (its group may sit somewhere else than its section).
 func tab_of_group(section: String, group: String) -> String:
-	return String(GROUP_TAB.get("%s/%s" % [section, group], tab_of(section)))
+	return String(_group_tab.get("%s/%s" % [section, group], tab_of(section)))
 
 
 func _title_of(entry: String) -> String:
-	return entry.get_slice("/", 1) if GROUP_TAB.has(entry) else String(SECTION_TITLE.get(entry, entry))
+	return entry.get_slice("/", 1) if _group_tab.has(entry) else String(SECTION_TITLE.get(entry, entry))
 
 
 ## The groups of a section shown in another tab.
 func _moved_groups(section: String) -> Array[String]:
 	var out: Array[String] = []
-	for key: String in GROUP_TAB:
+	for key: String in _group_tab:
 		if key.begins_with(section + "/"):
 			out.append(key.get_slice("/", 1))
 	return out
@@ -1561,8 +1518,8 @@ func _moved_groups(section: String) -> Array[String]:
 
 ## The knobs one tab entry shows: a whole section (less its moved groups), or one moved group.
 func _entry_props(entry: String) -> Array[String]:
-	var section := entry.get_slice("/", 0) if GROUP_TAB.has(entry) else entry
-	var only := entry.get_slice("/", 1) if GROUP_TAB.has(entry) else ""
+	var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
+	var only := entry.get_slice("/", 1) if _group_tab.has(entry) else ""
 	var skip := _moved_groups(section)
 	var out: Array[String] = []
 	var group := ""
@@ -1577,7 +1534,7 @@ func _entry_props(entry: String) -> Array[String]:
 ## Reset tab: puts back just what this tab shows (a section whose group sits in another tab
 ## keeps that group's changes).
 func reset_entry(entry: String) -> void:
-	var section := entry.get_slice("/", 0) if GROUP_TAB.has(entry) else entry
+	var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
 	if not _sections.has(section):
 		reset_section(section)
 		return
@@ -1626,7 +1583,7 @@ func _rebuild_tabs() -> void:
 			put.call(tab_of(section), section)
 		for g: String in _moved_groups(section):
 			if not _entry_props("%s/%s" % [section, g]).is_empty():
-				put.call(GROUP_TAB["%s/%s" % [section, g]], "%s/%s" % [section, g])
+				put.call(_group_tab["%s/%s" % [section, g]], "%s/%s" % [section, g])
 	for tab: String in _tab_sections:   # the shared rules lead (stable: the rest keep their order)
 		var entries: Array = _tab_sections[tab]
 		var lead := entries.filter(func(e: String) -> bool: return TAB_FIRST.has(e))
@@ -1678,7 +1635,7 @@ func _fill_tab(i: int) -> void:
 	var sections: Array = _tab_fill[i][1]
 	var shared := sections.size() > 1
 	for entry: String in sections:
-		if shared or GROUP_TAB.has(entry):   # a title per section in a shared tab (a moved group always: it's not the tab's name)
+		if shared or _group_tab.has(entry):   # a title per section in a shared tab (a moved group always: it's not the tab's name)
 			var t := Label.new()
 			t.text = _title_of(entry).to_upper()
 			t.add_theme_font_size_override("font_size", 15)
@@ -1690,7 +1647,7 @@ func _fill_tab(i: int) -> void:
 			list.add_child(t)
 		_add_section_rows(list, entry)
 	for entry: String in sections:
-		var section := entry.get_slice("/", 0) if GROUP_TAB.has(entry) else entry
+		var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
 		for prop: String in _entry_props(entry):
 			_refresh_row(section, prop)
 	for key: String in _fold_boxes:
@@ -1700,7 +1657,7 @@ func _fill_tab(i: int) -> void:
 ## One tab entry's rows into a tab's list: a section in its groups (less the groups shown in
 ## another tab), or one moved group ("Section/Group": its rows straight under its title).
 func _add_section_rows(list: VBoxContainer, entry: String) -> void:
-	if GROUP_TAB.has(entry):
+	if _group_tab.has(entry):
 		var sec := entry.get_slice("/", 0)
 		var shown := _entry_props(entry)
 		for info: Dictionary in _sections[sec]["props"]:
@@ -1794,11 +1751,10 @@ func ab_stop() -> void:
 
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
 ## (A fight's best time only counts with none of these: FightArena.)
-## (every weapon's, ability's and item's own section is one too: they say so when added)
-const FIGHT_SECTIONS := ["Player", "Loadout", "Melee", "Grapple"]
-
+## Each section says so itself (LabKnobs lab_fight: you, the fist, the hook, the firing knobs,
+## every move, item and weapon), plus the Lab's enemy damage and shot speed.
 func tweaked() -> Array:
-	var out := (FIGHT_SECTIONS + _fight_sections).filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
+	var out := _fight_sections.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
 	var lab_ov: Dictionary = _overrides.get("Lab", {})
 	if lab_ov.has("enemy_damage") or lab_ov.has("enemy_shot_speed"):   # (the fight knobs among the Lab's own)
 		out.append("Lab")
@@ -1886,7 +1842,7 @@ func _show_search(query: String) -> void:
 	_search_list.add_child(count)
 	var last := ""
 	for f: Array in found.slice(0, SEARCH_MAX):
-		var where := "%s  ›  %s" % [tab_of_group(f[0], f[1]), f[1]] if GROUP_TAB.has("%s/%s" % [f[0], f[1]]) \
+		var where := "%s  ›  %s" % [tab_of_group(f[0], f[1]), f[1]] if _group_tab.has("%s/%s" % [f[0], f[1]]) \
 			else "%s  ›  %s" % [tab_of(f[0]), _title_of(f[0])] + ("  ›  %s" % f[1] if f[1] != "" else "")   # (the tab first: where to find it again)
 		if where != last:
 			last = where

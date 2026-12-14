@@ -80,6 +80,7 @@ var _box: Label
 
 
 func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	_on_at.resize(TITLES.size())
 	_off_at.resize(TITLES.size())
 	_forget()
@@ -389,3 +390,9 @@ func _readout() -> String:
 			recent.append("%s %.1f" % [String(m).replace("_", " "), s])
 	lines.append("JUST:  " + (", ".join(recent) if not recent.is_empty() else "-"))
 	return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Your state"   ## its section in the Lab (F1)
+var lab_tab := "Tech"   ## the Lab tab that section sits in

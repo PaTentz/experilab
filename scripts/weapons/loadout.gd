@@ -317,3 +317,13 @@ func _switch(w: int, how: String) -> void:
 func _process(_delta: float) -> void:
 	if radial_open and (player == null or not player.arsenal.can_process() or not _mouse_ours()):
 		close_radial(false)   # (hands locked, a menu opened: the ring goes without switching)
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Carrying"   ## its section in the Lab (F1)
+var lab_tab := "Weapons"   ## the Lab tab that section sits in

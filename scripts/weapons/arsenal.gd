@@ -200,3 +200,13 @@ func loadout_changed() -> void:
 
 func _handlers() -> Array[WeaponHandler]:
 	return player.handlers if player != null else ([] as Array[WeaponHandler])
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Switching"   ## its section in the Lab (F1)
+var lab_tab := "Weapons"   ## the Lab tab that section sits in

@@ -64,6 +64,7 @@ var shown_warnings: Array[Dictionary] = []   ## (tests) this frame's: {fighter, 
 
 func _ready() -> void:
 	add_to_group("fight_ui")   # (its own Lab section, "Fight UI"; the "hud" group is the HUD)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -460,3 +461,9 @@ func _text(font: Font, at: Vector2, s: String, px: int, col: Color) -> void:
 func _text_c(font: Font, at: Vector2, s: String, px: int, col: Color) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	_text(font, Vector2(at.x - w * 0.5, at.y), s, px, col)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Fight UI"   ## its section in the Lab (F1)
+var lab_tab := "Screen"   ## the Lab tab that section sits in

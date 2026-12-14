@@ -52,6 +52,7 @@ func _ready() -> void:
 		_preview()
 		return
 	add_to_group("updrafts")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	collision_layer = 0
 	collision_mask = 4   # the player
 	monitoring = true
@@ -133,3 +134,9 @@ func _physics_process(delta: float) -> void:
 func lift_at(y: float) -> float:
 	var left := global_position.y + height * global_basis.get_scale().y - y   # (a scaled column: its top where it shows)
 	return lift_speed * clampf(left / maxf(ease_top, 0.01), 0.0, 1.0)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Updrafts"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

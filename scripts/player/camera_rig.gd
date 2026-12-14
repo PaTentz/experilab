@@ -170,3 +170,13 @@ func land_impulse(fall_speed: float) -> void:
 
 func add_look_delta(mouse_x: float) -> void:
 	_yaw_accum += mouse_x
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Camera"   ## its section in the Lab (F1)
+var lab_tab := "Screen"   ## the Lab tab that section sits in

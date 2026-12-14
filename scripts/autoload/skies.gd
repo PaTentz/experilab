@@ -446,3 +446,13 @@ func _tick(delta: float) -> void:
 	if _hand != null and is_instance_valid(_hand):
 		_hand.light_color = (v["moon_light_color"] as Color).lerp(Color.WHITE, 0.5)
 		_hand.light_energy = hand_light
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Sky"   ## its section in the Lab (F1)
+var lab_tab := "Visuals"   ## the Lab tab that section sits in

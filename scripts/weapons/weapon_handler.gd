@@ -160,6 +160,23 @@ func count() -> int:
 	return -1
 
 
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each handler has)
+		add_to_group(LabKnobs.GROUP)
+
+
+## Its weapons' sections: each weapon it works, where its WeaponDef says (lab_section, lab_tab),
+## editing lab_target(d) (a gun: its stats; the sword: the Sword). All change the fight.
+func lab_sections() -> Array:
+	var out: Array = []
+	for d: WeaponDef in Weapons.LIST:
+		if works(d) and d.lab_section != "" and lab_target(d) != null:
+			out.append([d.lab_section, [lab_target(d)], d.lab_tab, true])
+	return out
+
+
 ## What it does to your view, turning and movement right now (aiming down sights, a raised
 ## guard). The player multiplies every handler's answer, so a weapon being put away fades out
 ## smoothly. fov_mult: the view narrows to this (0.72 = 72%); look_mult: extra mouse slow-down

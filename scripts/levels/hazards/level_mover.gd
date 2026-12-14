@@ -118,6 +118,7 @@ func _ready() -> void:
 		_redraw()
 		return
 	add_to_group(GROUP)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group(LevelEvents.GROUP)
 	sync_to_physics = true   # (moved in physics: whoever stands on it is carried)
 	_base = transform
@@ -330,3 +331,8 @@ func _redraw() -> void:
 		im.surface_end()
 	_line.mesh = im
 
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Movers"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

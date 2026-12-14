@@ -193,3 +193,13 @@ func _send(from: Vector3, amount: float, col: Color, floor_at: Variant = null) -
 
 func _counts() -> bool:
 	return on and book != null and player != null and Net.state == Net.State.OFFLINE
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Rip it out"   ## its section in the Lab (F1)
+var lab_tab := "Health"   ## the Lab tab that section sits in

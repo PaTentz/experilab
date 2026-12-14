@@ -26,6 +26,7 @@ var title := ""           ## its name on the belts ("heal flask")
 var belt := THROW
 var lab_section := ""     ## its section in the Lab
 var lab_tab := ""         ## the Lab tab that section sits in (empty: a tab of its own)
+var lab_fight := true      ## (Lab) changing its knobs changes the fight
 var color := Color.WHITE  ## its HUD pips
 var verb := "use"         ## the HUD hint next to it ("X heal")
 var none_left := ""       ## the HUD hint when it's empty ("no heals"; "" = no hint)
@@ -153,3 +154,8 @@ func _tick(_delta: float) -> void:
 ## Items calls this on a fresh, unplaced instance of the item.
 func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
 	pass
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each one has)
+		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section, set by each one)

@@ -40,6 +40,7 @@ func _ready() -> void:
 	super()
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
+		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 
 func _on_enter(p: Player) -> void:
@@ -85,3 +86,9 @@ func shown_values() -> Dictionary:
 
 func mood_name() -> String:
 	return MOOD + str(get_instance_id())
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Sky zones"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

@@ -44,6 +44,7 @@ func _ready() -> void:
 	_build_look()
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
+		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 
 ## The throw it gives (world, m/s).
@@ -176,3 +177,9 @@ func _notification(what: int) -> void:
 func _enter_tree() -> void:
 	if Engine.is_editor_hint():
 		set_notify_transform(true)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Jump pads"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

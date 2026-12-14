@@ -102,3 +102,13 @@ func _first_hit(from: Vector3, vel: Vector3, gravity: float) -> Dictionary:
 		p = nxt
 		t += STEP
 	return {}
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Landing marker"   ## its section in the Lab (F1)
+var lab_tab := "Weapons"   ## the Lab tab that section sits in

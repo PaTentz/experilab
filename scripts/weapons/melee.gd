@@ -180,3 +180,14 @@ func _bind_sounds() -> void:
 	punched.connect(func() -> void: Sfx.play("punch"))
 	parried.connect(func(_n: int) -> void: Sfx.play("parry"))
 	hook_punched.connect(func() -> void: Sfx.play("slam"))
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Melee"   ## its section in the Lab (F1)
+var lab_tab := "Melee"   ## the Lab tab that section sits in
+var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)

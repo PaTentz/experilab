@@ -671,3 +671,13 @@ func _write_errors() -> void:
 static func gun_name(slot: int) -> String:
 	var d := Weapons.def(slot)
 	return String(d.id) if d != null else "other"
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Telemetry"   ## its section in the Lab (F1)
+var lab_tab := "Tech"   ## the Lab tab that section sits in

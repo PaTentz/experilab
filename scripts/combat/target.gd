@@ -26,6 +26,7 @@ var _squash: Tween
 
 func _ready() -> void:
 	add_to_group("targets")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group("enemies")
 	# Each target tints its own copy of the body material.
 	_body_mat = (body_mesh.material_override as StandardMaterial3D).duplicate()
@@ -99,3 +100,14 @@ func _on_revived() -> void:
 	collider.set_deferred("disabled", false)
 	_body_mat.albedo_color = color
 	_physics_tween().tween_property(visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Targets"   ## its section in the Lab (F1)
+var lab_tab := "Enemies"   ## the Lab tab that section sits in
+
+
+## Its health has its own section (every target's together).
+func lab_sections() -> Array:
+	return [["Target Health", [get_node_or_null("HealthComponent")], "Enemies", false]]

@@ -1184,3 +1184,13 @@ func _surface_normal(from: Vector3, end: Vector3) -> Variant:
 	q.collision_mask = 1
 	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
 	return hit["normal"] if not hit.is_empty() else null
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Online"   ## its section in the Lab (F1)
+var lab_tab := "Tech"   ## the Lab tab that section sits in

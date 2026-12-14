@@ -284,3 +284,13 @@ func _targets() -> Array[Node]:
 	var out := Combat.enemies(get_tree())
 	out.append_array(get_tree().get_nodes_in_group("threat_watchers"))
 	return out
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Reading you"   ## its section in the Lab (F1)
+var lab_tab := "Enemies"   ## the Lab tab that section sits in

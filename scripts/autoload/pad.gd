@@ -577,3 +577,13 @@ func button_name(action: String) -> String:
 		"interact":
 			return button_for("pad_use").to_lower()
 	return action
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Controller"   ## its section in the Lab (F1)
+var lab_tab := "Controls"   ## the Lab tab that section sits in

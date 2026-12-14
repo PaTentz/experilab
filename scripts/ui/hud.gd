@@ -94,6 +94,7 @@ var _seen := {}      ## their last values
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("hud")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	if player != null:
 		player.hit_confirmed.connect(_on_hit_confirmed)   # (every hit of yours: guns, the sword, punches, projectiles)
 		player.hurt.connect(_on_hurt)
@@ -1164,3 +1165,9 @@ func _draw_condition_edge() -> void:
 		draw_rect(Rect2(0.0, size.y - d - w / 5.0, size.x, w / 5.0), col)
 		draw_rect(Rect2(d, 0.0, w / 5.0, size.y), col)
 		draw_rect(Rect2(size.x - d - w / 5.0, 0.0, w / 5.0, size.y), col)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "HUD"   ## its section in the Lab (F1)
+var lab_tab := "Screen"   ## the Lab tab that section sits in

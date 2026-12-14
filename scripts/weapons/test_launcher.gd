@@ -99,3 +99,9 @@ func _target_near(eye: Vector3, look: Vector3) -> Node3D:
 ## always your weapon's when the game opens.
 func lab_not_saved() -> PackedStringArray:
 	return PackedStringArray(["on"])
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Test launcher"   ## its section in the Lab (F1)
+var lab_tab := "Tech"   ## the Lab tab that section sits in

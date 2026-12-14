@@ -633,7 +633,7 @@ func _lab_tabs_checks(lab: Node) -> void:
 	var twice: Array = []
 	for t: String in lab._tab_sections:
 		for e: String in lab._tab_sections[t]:
-			var sec: String = e.get_slice("/", 0) if lab.GROUP_TAB.has(e) else e
+			var sec: String = e.get_slice("/", 0) if lab._group_tab.has(e) else e
 			for p: String in lab._entry_props(e):
 				var k := "%s/%s" % [sec, p]
 				if seen.has(k):
@@ -661,6 +661,25 @@ func _lab_tabs_checks(lab: Node) -> void:
 	_check("lab tabs: in order, moved groups where they act, every knob shown once, Reset tab only its own, search names the tab",
 		in_order and stray.is_empty() and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
 		[tabs, stray, placed, twice.slice(0, 4), lost.slice(0, 4), seen.size(), reset_ok, heads])
+	# Things declare their own section and tab (LabKnobs): every one in the group is in the
+	# section it names, in the tab it names; a jump pad dropped into this level (it has none)
+	# shows up in "Jump pads" on the World tab once the Lab binds again, with no Lab edit.
+	var misplaced: Array = []
+	for n: Node in get_nodes_in_group(LabKnobs.GROUP):
+		var w: Array = LabKnobs.of(n)
+		if w[0] == "":
+			continue
+		if not lab._sections.has(w[0]) or not (lab._sections[w[0]]["objects"] as Array).has(n) or (w[1] != "" and lab.tab_of(w[0]) != w[1]):
+			misplaced.append("%s (%s)" % [n.name, w[0]])
+	var had_pads: bool = lab._sections.has("Jump pads")
+	var pad: Node = load("res://scripts/levels/zones/jump_pad.gd").new()
+	current_scene.add_child(pad)
+	lab._bind_scene()
+	var pad_in: bool = lab._sections.has("Jump pads") and (lab._sections["Jump pads"]["objects"] as Array).has(pad) and lab.tab_of("Jump pads") == "World"
+	pad.free()
+	lab._bind_scene()
+	_check("lab: every thing names its own section and tab (LabKnobs) and sits there; a new jump pad shows up by itself",
+		misplaced.is_empty() and not had_pads and pad_in and not lab._sections.has("Jump pads"), [misplaced.slice(0, 4), had_pads, pad_in])
 
 
 ## The Lab panel stays on the screen: every tab (all groups open) and the presets, nothing

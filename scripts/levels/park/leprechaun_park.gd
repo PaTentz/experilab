@@ -96,6 +96,7 @@ func build(lvl: Greybox) -> void:
 	level = lvl
 	position = CENTER
 	add_to_group("leprechaun_park")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group("quiet_zones")
 	dialogue = load(DIALOGUE_PATH) as DialogueResource
 	grounds = _placed_grounds(lvl)
@@ -793,3 +794,9 @@ func _copy_tick() -> bool:
 	if not catching:
 		player.held_mult = maxf(1.0 - hold_slow * _held_n, 0.1) if _held_n > 0 else 1.0
 	return true
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Leprechauns"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

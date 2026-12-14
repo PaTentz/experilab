@@ -143,3 +143,13 @@ func _process(delta: float) -> void:
 		if _hard_t > hard_hold:
 			hard = maxf(hard - hard_recover * delta, 0.0)
 		hard = maxf(minf(hard, player.max_health - player.health), 0.0)   # (never over health you have, never below 0)
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Healing"   ## its section in the Lab (F1)
+var lab_tab := "Health"   ## the Lab tab that section sits in

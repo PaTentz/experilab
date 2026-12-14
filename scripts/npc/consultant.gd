@@ -128,6 +128,7 @@ var _act_y := 0.0
 func _ready() -> void:
 	add_to_group("interactables")
 	add_to_group("npcs")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group("threat_watchers")
 	add_to_group("quiet_zones")
 	add_to_group("hittable")   # punches, cuts and slams land on him (Combat.hittables)
@@ -781,3 +782,9 @@ func net_talk_ended(d: Dictionary) -> void:
 		_on_title(mind.title_i)
 	else:
 		_save()
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "NPCs"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

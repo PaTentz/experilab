@@ -612,3 +612,18 @@ func _track(list: Array, node: Node3D, cap: int) -> void:
 		var old: Variant = list.pop_front()
 		if is_instance_valid(old):
 			(old as Node).queue_free()
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "FX"   ## its section in the Lab (F1)
+var lab_tab := "Visuals"   ## the Lab tab that section sits in
+
+
+## Its other section: a boss kill's moment.
+func lab_sections() -> Array:
+	return [["Kill moment", [kill_moment], "Visuals", false]]

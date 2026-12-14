@@ -28,6 +28,7 @@ func _ready() -> void:
 	_build_look()
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
+		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 
 func _on_enter(p: Player) -> void:
@@ -120,3 +121,9 @@ func _build_look() -> void:
 		m.albedo_color = Color(0.3, 0.6, 1.0)
 		_arrow.material_override = m
 		add_child(_arrow, false, Node.INTERNAL_MODE_BACK)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Checkpoints"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

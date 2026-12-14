@@ -38,6 +38,7 @@ var _last_count := -1
 
 func _ready() -> void:
 	add_to_group("run")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mode = Lab.effective_play_mode()
 	if not Modes.has(mode):   # an id this build doesn't know (an old save: a retired boss or hub) -> VERTIGO
@@ -397,3 +398,9 @@ func _add_return_door() -> void:
 	var at := player.global_position if player != null else Vector3(0, 0, 34)
 	door.global_position = at + Vector3(0, 0, 3.5).rotated(Vector3.UP, player.rotation.y if player != null else 0.0)
 	door.rotation.y = (player.rotation.y if player != null else 0.0) + PI   # its front (+Z) faces you
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Run"   ## its section in the Lab (F1)
+var lab_tab := "Game"   ## the Lab tab that section sits in

@@ -276,3 +276,13 @@ func _toon_mat(m: Material) -> void:
 ## How many materials are toon-shaded right now (tests).
 func toon_count() -> int:
 	return _original.size()
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Look"   ## its section in the Lab (F1)
+var lab_tab := "Visuals"   ## the Lab tab that section sits in

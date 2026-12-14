@@ -340,3 +340,13 @@ func _build() -> void:
 	_answer_hint.add_theme_color_override("font_outline_color", UiStyle.INK)
 	_answer_hint.add_theme_constant_override("outline_size", 4)
 	_root.add_child(_answer_hint)
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Talking"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

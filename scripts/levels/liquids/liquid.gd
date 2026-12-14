@@ -81,6 +81,7 @@ func _ready() -> void:
 		_preview()
 		return
 	add_to_group(GROUP)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	if kind == null:
 		kind = WATER
 	if kind.hurts():
@@ -496,3 +497,9 @@ static func _ember_mesh() -> Mesh:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		q.material = m
 		return q)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Liquids"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

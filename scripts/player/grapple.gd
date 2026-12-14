@@ -990,3 +990,14 @@ func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
 		var cam: Camera3D = _player.camera
 		if not cam.is_position_behind(aim_point):
 			UiStyle.dot(hud, cam.unproject_position(aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Grapple"   ## its section in the Lab (F1)
+var lab_tab := "Grapple"   ## the Lab tab that section sits in
+var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)

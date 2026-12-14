@@ -152,7 +152,7 @@ func _park_checks() -> void:
 	_check("park: every bark cue has a line, filled in", bad.is_empty(), bad)
 	var pile0: int = park.pile_size
 	lab.set_value("Leprechauns", "pile_size", 6)
-	_check("park: its knobs are in the Lab (World tab: Leprechauns)", lab._sections.has("Leprechauns") and park.pile_size == 6 and lab.TAB_OF.get("Leprechauns") == "World", park.pile_size)
+	_check("park: its knobs are in the Lab (World tab: Leprechauns)", lab._sections.has("Leprechauns") and park.pile_size == 6 and lab.tab_of("Leprechauns") == "World", park.pile_size)
 	lab.set_value("Leprechauns", "pile_size", pile0)
 	park.bark_every = 9999.0   # quiet from here on (lines don't get in the way of the checks)
 	for l in leps:

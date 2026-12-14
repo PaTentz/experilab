@@ -62,6 +62,7 @@ func _ready() -> void:
 	collision_mask = 4   # the player
 	monitoring = true
 	add_to_group("portals")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group("interactables")
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -270,3 +271,9 @@ func interact(_by: Node = null) -> void:
 		return
 	_used = true
 	entered_door.emit(target_mode)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Doors"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

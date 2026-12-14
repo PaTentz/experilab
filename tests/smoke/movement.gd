@@ -83,13 +83,12 @@ func _ability_checks(player) -> void:
 		if not lab.tweaked().has(d.lab_section):
 			wbad.append([d.id, "not a fight change"])
 		lab.set_value(d.lab_section, wknob, null)
-	var wnames: bool = lab.TAB_OF.keys().all(func(s: String) -> bool: return Weapons.LIST.all(func(d) -> bool: return d.lab_section != s)) \
-		and Weapons.LIST.all(func(d) -> bool: return not lab.FIGHT_SECTIONS.has(d.lab_section))
+	var wnames: bool = Weapons.LIST.all(func(d) -> bool: return d.lab_section == "" or not lab._sections.has(d.lab_section) or (lab._sections[d.lab_section]["objects"] as Array).size() == 1)   # (its own section: no other thing shares the name)
 	var ex_tab: bool = lab._sections.has("Heal flask") and not lab._sections.has("Explosives")   # (the explosive is gone: the fire bow replaced it)
 	var wold: Dictionary = lab._moved({"Controller": {"assist_shotgun": 0.5, "assist_rifle": 0.8, "assist_cone": 7.0}})
 	var wmoved: bool = wold.get("Shotgun", {}) == {"aim_assist": 0.5} and wold.get("Assault rifle", {}) == {"aim_assist": 0.8} \
 		and wold.get("Controller", {}) == {"assist_cone": 7.0}
-	_check("weapons: each one's Lab section sits where its WeaponDef says and counts as a fight change (no weapon named in the Lab's tables; items by their own tab); old per-gun assist knobs move to each gun's aim_assist",
+	_check("weapons: each one's Lab section sits where its WeaponDef says and counts as a fight change (its own section, no other thing in it; items by their own tab); old per-gun assist knobs move to each gun's aim_assist",
 		wbad.is_empty() and wnames and ex_tab and wmoved, [wbad, wnames, ex_tab, wold])
 	# Online: what a move sends is played by that move on a friend's screen.
 	var stand_in = load("res://scripts/net/remote_player.gd").new()

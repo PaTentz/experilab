@@ -64,3 +64,13 @@ static func key_name(action: String) -> String:
 				var k := e as InputEventKey
 				return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != 0 else k.keycode).to_lower()
 	return "?"
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Using things"   ## its section in the Lab (F1)
+var lab_tab := "Controls"   ## the Lab tab that section sits in

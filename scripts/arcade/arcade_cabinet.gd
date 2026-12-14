@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_to_group("interactables")
 	add_to_group("quiet_zones")
 	add_to_group("arcade_cabinets")
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	_bus = "Arcade%d" % get_instance_id()
 	AudioServer.add_bus()
 	var bi := AudioServer.bus_count - 1
@@ -471,3 +472,9 @@ func _box(size: Vector3, at: Vector3, mat: Material, tilt := 0.0) -> MeshInstanc
 	m.rotation.x = tilt
 	add_child(m)
 	return m
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Arcade"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

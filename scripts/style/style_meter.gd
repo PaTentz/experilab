@@ -530,3 +530,13 @@ func _counts() -> bool:
 
 func _fighting() -> bool:
 	return Fighters.any_fighting()
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Style meter"   ## its section in the Lab (F1)
+var lab_tab := "Health"   ## the Lab tab that section sits in

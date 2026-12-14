@@ -186,3 +186,13 @@ static func _looped(s: AudioStream) -> AudioStream:
 		w.loop_begin = 0
 		w.loop_end = int(w.get_length() * w.mix_rate)
 	return s
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Music"   ## its section in the Lab (F1)
+var lab_tab := "Sound"   ## the Lab tab that section sits in

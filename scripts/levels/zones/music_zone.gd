@@ -33,6 +33,7 @@ func _ready() -> void:
 	super()
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
+		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 
 func _on_enter(p: Player) -> void:
@@ -58,3 +59,9 @@ static func _apply() -> void:
 	else:
 		var z: MusicZone = _stack[-1]
 		Music.zone(z.track, z.loudness)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Music zones"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

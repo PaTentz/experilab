@@ -18,6 +18,7 @@ var id := &""             ## stable: sent online and written in recordings. Neve
 var title := ""           ## its name
 var lab_section := ""     ## its section in the Lab
 var lab_tab := "Movement"   ## the Lab tab that section sits in
+var lab_fight := true      ## (Lab) changing its knobs changes the fight
 var phase := Phase.LATE
 var player: Player
 
@@ -143,3 +144,8 @@ func reset() -> void:
 ## (Online, a friend's screen) Show what net_event said, on their stand-in `r` at `at`.
 func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
 	pass
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:   # (every class in the chain gets this, whatever _init each one has)
+		add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section, set by each one)

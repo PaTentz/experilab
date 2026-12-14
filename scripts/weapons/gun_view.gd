@@ -188,3 +188,13 @@ func rest_for(m: WeaponModel) -> Vector3:
 	var t := tan(deg_to_rad(view_fov) * 0.5)
 	var depth := maxf(-(rest_position.z + mz.z), 0.1)
 	return Vector3(muzzle_right * depth * t - mz.x, -muzzle_down * depth * t - mz.y, rest_position.z)
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Gun motion"   ## its section in the Lab (F1)
+var lab_tab := "Weapons"   ## the Lab tab that section sits in

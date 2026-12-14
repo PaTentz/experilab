@@ -245,6 +245,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	add_to_group(GROUP)
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group(LevelEvents.GROUP)
 	_prev_pos = global_position
 	_next_at = delay + every
@@ -1064,3 +1065,9 @@ static func _soft_dot() -> Texture2D:
 		t.width = 64
 		t.height = 64
 		return t)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Hazards"   ## its section in the Lab (F1)
+var lab_tab := "World"   ## the Lab tab that section sits in

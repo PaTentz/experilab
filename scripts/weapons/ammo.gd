@@ -147,3 +147,13 @@ func _mags_left(slot: int) -> float:
 
 func _mag(slot: int) -> int:
 	return maxi(player.arsenal.stats_of(slot).magazine_size, 1)
+
+
+func _init() -> void:
+	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
+
+
+# ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+var lab_section := "Ammo"   ## its section in the Lab (F1)
+var lab_tab := "Weapons"   ## the Lab tab that section sits in

@@ -135,6 +135,15 @@ func lab_target(d: WeaponDef) -> Object:
 	return stats_of(Weapons.LIST.find(d))
 
 
+## Its Lab sections: each gun's stats (WeaponHandler's), then "Loadout" (firing: the gun's own
+## knobs) after the first.
+func lab_sections() -> Array:
+	var out := super()
+	if not out.is_empty():
+		out.insert(1, ["Loadout", [self], "Weapons", true])
+	return out
+
+
 ## The HUD's weapon part (WeaponHandler.readout): the ammo, big, and the magazine; while
 ## reloading, the active-reload bar (its gold zone, where you are) in place of the name; the
 ## word "perfect" after a perfect reload. No magazine: only the name.
