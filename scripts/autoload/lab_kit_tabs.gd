@@ -12,6 +12,7 @@ var _pending := false
 
 func _init(owner: Node) -> void:
 	lab = owner
+	# (Fighters' events outlive the Lab as the game closes: each handler checks it's still there.)
 	Fighters.events.joined.connect(_on_fighter_joined)
 	Fighters.events.left.connect(_on_fighter_left)
 
@@ -141,7 +142,7 @@ func _add(section: String, objects: Array, tab: String) -> void:
 ## A kit enemy came (Fighters): one of a kind that already has its tabs just joins them (its
 ## numbers put on it); a new kind rebuilds the kit tabs once this frame.
 func _on_fighter_joined(f: Fighter) -> void:
-	if not is_instance_valid(lab._player) or f.def == null:
+	if not is_instance_valid(lab) or not is_instance_valid(lab._player) or f.def == null:
 		return
 	var t: Variant = titles.get(f.def)
 	if t == null or not _join(String(t), f):
@@ -150,7 +151,7 @@ func _on_fighter_joined(f: Fighter) -> void:
 
 ## A kit enemy went: it leaves its tabs; the last of its kind takes them away.
 func _on_fighter_left(f: Fighter) -> void:
-	if not is_instance_valid(lab._player) or not titles.has(f.def):
+	if not is_instance_valid(lab) or not is_instance_valid(lab._player) or not titles.has(f.def):
 		return
 	var empty := false
 	for sec: Array in _objects_of(String(titles[f.def]), f):
@@ -200,7 +201,7 @@ func fighters_changed() -> void:
 
 ## The kit tabs anew (a new fight, a new kind of fighter), with the Lab's numbers on them.
 func bind_fight() -> void:
-	if not is_instance_valid(lab._player):   # (not bound yet: _bind_scene picks the fight up)
+	if not is_instance_valid(lab) or not is_instance_valid(lab._player):   # (not bound yet: _bind_scene picks the fight up)
 		return
 	for s: String in names:
 		lab._sections.erase(s)
