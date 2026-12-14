@@ -433,6 +433,29 @@ func _sword_checks(player) -> void:
 	const SWORD := 3
 	const RIFLE := 0
 	_check("sword exists, in the loadout (a blade in the weapon list)", sw != null and g.player.arsenal.loadout().has(SWORD) and load("res://scripts/weapons/weapons.gd").def(SWORD).id == &"sword" and player.handler_of(load("res://scripts/weapons/weapons.gd").def(SWORD)) == sw)
+	# Its look and its poses are data: the model is scenes/weapons/models/sword.tscn (yours and a
+	# friend's, this sword's own blade and edge colours), its holds come from sword_poses.tres.
+	var piv: Node3D = sw.get_node("Pivot")
+	var SM = load("res://scripts/weapons/models/sword_model.gd")
+	var friend_sword: Node3D = SM.new()
+	root.add_child(friend_sword)
+	var fm = friend_sword.get_node_or_null("Muzzle")
+	var pose_data: Resource = load("res://resources/weapons/sword_poses.tres")
+	var was_rest: Vector3 = pose_data.rest_pos
+	var was_grip: int = sw.grip
+	var was_hold: int = sw.hold
+	sw.grip = 0
+	sw.hold = 0
+	pose_data.rest_pos = Vector3(0.5, -0.1, -0.7)
+	var from_data: bool = (sw.rest_pose(0.0)[0] as Vector3).is_equal_approx(Vector3(0.5, -0.1, -0.7))
+	pose_data.rest_pos = was_rest
+	sw.grip = was_grip
+	sw.hold = was_hold
+	_check("sword: its model is the scene (Grip to Tip, 6 blade segments; a friend's has the Muzzle at the tip), its own colours; its poses come from sword_poses.tres",
+		piv.get_node_or_null("Grip") != null and piv.get_node_or_null("Blade6") != null and piv.get_node_or_null("Muzzle") == null \
+		and fm != null and is_equal_approx(fm.position.y, sw._blade_len) and sw._edge_mat == (piv.get_node("Edge") as MeshInstance3D).material_override \
+		and sw._blade_mat.albedo_color == sw.blade_color and from_data, [piv.get_child_count(), fm != null, sw._blade_len, from_data])
+	friend_sword.queue_free()
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/parts/target.tscn").instantiate()

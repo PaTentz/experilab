@@ -56,7 +56,8 @@ colour words like the rest of the codex.
 
 A weapon's `kind` says which **handler** works it. A handler is a node on you that does the
 using: the **Gun** (every gun, from its WeaponStats; its magazines and reloads), the
-**Sword** (its own code) and the **Swinger** (the hammer, the whip: swings from files and
+**Sword** (its own code; its model is scenes/weapons/models/sword.tscn, the same for friends,
+and every hold, cut arc and guard pose is data in resources/weapons/sword_poses.tres) and the **Swinger** (the hammer, the whip: swings from files and
 animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/weapon_handler.gd):
 
 - `works(def)`: does it work this weapon? `carries(def, slot)`: is it in your loadout?

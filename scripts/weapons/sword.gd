@@ -190,6 +190,10 @@ signal special(kind: String)                 ## a movement attack started: dash 
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
 
 const STEP_NAMES := ["right", "left", "overhead"]
+## Every pose and arc the blade uses (hands, blade directions, guard poses, cut tables): data,
+## edit it in the Inspector (SwordPoses). (A var, not a const: a const's fields get baked into
+## the compiled script, and changes to the file in a running game would never show.)
+static var POSES: SwordPoses = preload("res://resources/weapons/sword_poses.tres")
 
 var step := 0                  ## the slash in progress / last one (0 = combo start)
 var since_swing := 99.0        ## seconds since the last slash started (bosses read it for counters)
@@ -219,7 +223,7 @@ var _riposte_t := 0.0
 var _flash := 0.0              ## edge flash (perfect guard, riposte)
 var meter := 100.0             ## what the guard can still stop (guard_meter when full)
 var _broken_t := 0.0           ## seconds left of a broken guard
-var _pose_i := 0               ## which guard pose the blade is in (GUARD_POSES): it changes with every block
+var _pose_i := 0               ## which guard pose the blade is in (POSES.guard_hand / guard_dir): it changes with every block
 var _strain_t := 0.0           ## clock for the blade's tremble when the meter is low
 var _last_stop := 0.0          ## the biggest shot the guard stopped this frame (how hard the blade kicks)
 
@@ -592,8 +596,8 @@ func slash() -> void:
 	if move == "dash":   # the draw cut is a flash
 		_swing_len *= 0.8
 	_dash_from = player.camera.global_position
-	_from_hand = _pose_xf.origin if _pose_xf != Transform3D() else REST_POS
-	_from_dir = _pose_xf.basis.y if _pose_xf != Transform3D() else REST_DIR
+	_from_hand = _pose_xf.origin if _pose_xf != Transform3D() else POSES.rest_pos
+	_from_dir = _pose_xf.basis.y if _pose_xf != Transform3D() else POSES.rest_dir
 	_swing_t = 0.0
 	since_swing = 0.0
 	_hit_list.clear()
@@ -645,7 +649,7 @@ func _start_plunge() -> void:
 	player.slam.start()
 	player.camera.add_trauma(0.08)
 	# Raise it overhead, then drive it point-down for the dive.
-	_act([[0.0, _cur_hand(), _cur_dir()], [0.08, PLUNGE_RAISE_POS, PLUNGE_RAISE_DIR], [0.17, PLUNGE_POS, PLUNGE_DIR]],
+	_act([[0.0, _cur_hand(), _cur_dir()], [0.08, POSES.plunge_raise_pos, POSES.plunge_raise_dir], [0.17, POSES.plunge_pos, POSES.plunge_dir]],
 		Vector3(1.6, 0.0, 0.0), true, false)
 	special.emit("plunge")
 	swung.emit(step, _power)
@@ -659,8 +663,8 @@ func _on_slammed(fall: float) -> void:
 	_plunging = false
 	since_swing = 0.0
 	# The landing: the blade drives down into the ground, holds, then comes back up.
-	var drive := PLUNGE_POS + Vector3(0.0, -0.11, -0.12)
-	_act([[0.0, PLUNGE_POS, PLUNGE_DIR], [0.05, drive, PLUNGE_DIR], [0.26, drive + Vector3(0.0, 0.02, 0.01), PLUNGE_DIR]],
+	var drive := POSES.plunge_pos + Vector3(0.0, -0.11, -0.12)
+	_act([[0.0, POSES.plunge_pos, POSES.plunge_dir], [0.05, drive, POSES.plunge_dir], [0.26, drive + Vector3(0.0, 0.02, 0.01), POSES.plunge_dir]],
 		Vector3(-5.0, 0.0, 0.0), false, true)
 	var at := player.global_position
 	# Count once: the dive's fall speed is its speed bonus. Off: the old x2.5 growing with the fall.
@@ -1084,7 +1088,7 @@ func _break_guard() -> void:
 	player.camera.add_trauma(0.5)
 	var p := _guard_pose()
 	var out := Vector3(0.62, -0.5, -0.3)
-	_act([[0.0, p[0], p[1]], [0.07, out, Vector3(0.45, -0.85, 0.25)], [guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [guard_break_time, _guard_pos() + Vector3(0.05, -0.12, 0.08), REST_DIR]],
+	_act([[0.0, p[0], p[1]], [0.07, out, Vector3(0.45, -0.85, 0.25)], [guard_break_time * 0.75, out + Vector3(0.0, -0.06, 0.04), Vector3(0.5, -0.8, 0.3)], [guard_break_time, _guard_pos() + Vector3(0.05, -0.12, 0.08), POSES.rest_dir]],
 		Vector3(3.0, -1.6, -2.4), false, true)
 	_pose_i = 0
 	guard_broken.emit()
@@ -1102,7 +1106,7 @@ func _perfect_guard() -> void:
 	player.camera.punch_fov(-3.0)
 	# The flick: the blade snaps out across and up (sending it back), then settles into the guard.
 	var p := _guard_pose()
-	_act([[0.0, p[0], p[1]], [0.05, FLICK_POS, FLICK_DIR], [0.13, FLICK_POS, FLICK_DIR], [0.27, p[0], p[1]]],
+	_act([[0.0, p[0], p[1]], [0.05, POSES.flick_pos, POSES.flick_dir], [0.13, POSES.flick_pos, POSES.flick_dir], [0.27, p[0], p[1]]],
 		Vector3(0.6, -1.3, -3.2), true, false)
 
 
@@ -1123,45 +1127,31 @@ func _guard_knock(stopped := 10.0, toward := Vector3.ZERO) -> void:
 		Vector3(1.4, side * 0.6, 0.9) * force, false, false)
 
 
-## Guard poses: [hand offset from the guard spot, blade direction]. Every block moves the blade
-## to another one (a hit from above raises it, from low drops it, from a side turns it there).
-const GUARD_POSES := [
-	[Vector3.ZERO, Vector3(-1.0, 0.22, -0.12)],                # across, a little up (the first one)
-	[Vector3(-0.02, 0.05, 0.02), Vector3(-1.0, 0.04, -0.25)],  # higher and flat, tip forward (from above)
-	[Vector3(0.02, -0.05, 0.0), Vector3(-1.0, 0.42, -0.05)],   # lower and steeper (from below)
-	[Vector3(0.05, -0.02, 0.0), Vector3(-0.85, 0.5, -0.25)],   # hand to the right, blade rising (from the right)
-	[Vector3(-0.03, 0.02, 0.0), Vector3(-1.0, -0.08, -0.1)],   # hand in, tip dipping left (from the left)
-	[Vector3(0.04, 0.03, 0.01), Vector3(-0.95, 0.32, -0.38)],  # angled, tip pushed out ahead
-]
-const POSES_ABOVE := [1, 5]
-const POSES_BELOW := [2, 4]
-const POSES_RIGHT := [3, 5]
-const POSES_LEFT := [4, 0]
 
 
 ## A new pose for the next block: one that faces the hit, never the one the blade is in.
 func _next_pose(toward: Vector3) -> int:
-	var pick: Array = range(GUARD_POSES.size())
+	var pick: Array = range(POSES.guard_dir.size())
 	if toward.length() > 0.01:
 		var v := player.camera.global_basis.inverse() * toward.normalized()
 		if v.y > 0.35:
-			pick = POSES_ABOVE
+			pick = POSES.poses_above
 		elif v.y < -0.3:
-			pick = POSES_BELOW
+			pick = POSES.poses_below
 		elif v.x > 0.3:
-			pick = POSES_RIGHT
+			pick = POSES.poses_right
 		elif v.x < -0.3:
-			pick = POSES_LEFT
+			pick = POSES.poses_left
 	pick = pick.filter(func(i: int) -> bool: return i != _pose_i)
 	if pick.is_empty():
-		pick = range(GUARD_POSES.size()).filter(func(i: int) -> bool: return i != _pose_i)
+		pick = range(POSES.guard_dir.size()).filter(func(i: int) -> bool: return i != _pose_i)
 	return pick.pick_random()
 
 
 ## Where the blade is held in its current guard pose: [hand, blade direction]. Low on the
 ## meter it trembles (more the emptier it is).
 func _guard_pose() -> Array:
-	var pose: Array = GUARD_POSES[_pose_i]
+	var pose: Array = [POSES.guard_hand[_pose_i], POSES.guard_dir[_pose_i]]
 	var hand: Vector3 = _guard_pos() + (pose[0] as Vector3)
 	var strain := clampf(1.0 - meter_left() / 0.35, 0.0, 1.0)
 	if strain > 0.0:
@@ -1193,11 +1183,11 @@ func _act_pose(t: float) -> Array:
 
 
 func _cur_hand() -> Vector3:
-	return _pose_xf.origin if _pose_xf != Transform3D() else REST_POS
+	return _pose_xf.origin if _pose_xf != Transform3D() else POSES.rest_pos
 
 
 func _cur_dir() -> Vector3:
-	return _pose_xf.basis.y if _pose_xf != Transform3D() else REST_DIR
+	return _pose_xf.basis.y if _pose_xf != Transform3D() else POSES.rest_dir
 
 
 # ---------------------------------------------------------------- model + animation
@@ -1209,7 +1199,7 @@ func _build_model() -> void:
 	_pivot.name = "Pivot"
 	_pivot.visible = false
 	add_child(_pivot)
-	var parts := SwordModel.build(_pivot, blade_color, edge_color, _blade_len)   # (its look: the same one friends see)
+	var parts := SwordModel.build(_pivot, blade_color, edge_color)   # (its look: the same one friends see)
 	WeaponModel.mark_view(_pivot)
 	_blade_mat = parts["blade"]
 	_edge_mat = parts["edge"]
@@ -1226,74 +1216,24 @@ func _build_model() -> void:
 
 ## Each cut is the blade swinging flat through one plane around a point in front of your
 ## right shoulder (camera space: -Z forward, +X right, +Y up). The plane passes through
-## the crosshair, so every cut crosses what you aim at; its tilt is the cut's angle.
-const ARC_PIVOT := Vector3(0.2, -0.25, -0.35)
-const ARC_HAND := 0.25          ## hand this far out from the pivot along the blade
-# At rest the blade leans forward up the bottom-right diagonal, clear of the crosshair.
-const REST_DIR := Vector3(0.3, 0.6, -0.74)
-const REST_POS := Vector3(0.32, -0.38, -0.48)
-# At speed it trails low at your side, edge forward, running off the right of the screen.
-const CARRY_DIR := Vector3(0.8, 0.12, 0.05)
-const CARRY_POS := Vector3(0.26, -0.22, -0.5)
-const RECOVER_LIFT := Vector3(0.04, 0.16, 0.06)   ## the way back to rest bows up and in
-# Trailing hold: the fist forward at the bottom right, the blade streaming back off the corner
-# of the screen, tip behind you. Cuts are led by the fist; the blade trails, then whips through.
-const TRAIL_REST_POS := Vector3(0.26, -0.24, -0.5)
-const TRAIL_REST_DIR := Vector3(0.85, -0.35, 0.4)
-const TRAIL_CARRY_POS := Vector3(0.24, -0.21, -0.47)   # at speed it streams further back
-const TRAIL_CARRY_DIR := Vector3(0.7, -0.4, 0.6)
-const TRAIL_DRAW_POS := Vector3(0.34, -0.26, -0.38)    # dash cut: cocked back at your right side
-const TRAIL_DRAW_DIR := Vector3(0.6, -0.25, 0.76)
-const TRAIL_RECOVER_LIFT := Vector3(0.04, -0.06, 0.06) # the way back dips low (the blade turns under)
-const TRAIL_RECOVER_DIR := Vector3(0.1, -0.9, -0.3)
-# Near grip: the hilt low in the bottom-right corner (where a gun's grip sits), cut off by the edge.
-const NEAR_REST_POS := Vector3(0.3, -0.4, -0.36)
-const NEAR_REST_DIR := Vector3(0.33, 0.79, -0.51)     # rising up the right side of the view from the corner (clear of the crosshair)
-const NEAR_TRAIL_POS := Vector3(0.22, -0.33, -0.4)      # trailing: the fist a little up and in from the corner...
-const NEAR_TRAIL_DIR := Vector3(0.92, -0.12, 0.3)       # ...the blade streaming back off the right edge
-const NEAR_CARRY_POS := Vector3(0.3, -0.38, -0.32)
-const NEAR_CARRY_DIR := Vector3(0.75, -0.15, 0.5)     # at speed: low, streaming back past you
-const NEAR_DRAW_POS := Vector3(0.34, -0.34, -0.28)    # dash cut: cocked back at your right side, close
-const NEAR_GUARD_POS := Vector3(0.24, -0.2, -0.4)
-const NEAR_MID := Vector3(0.05, -0.3, -0.34)          # where the hands pass in a cut (close, low)
-const TRAIL_CUTS := [0, 1, 4, 6]   ## the cuts the trailing hold leads with the fist (not the chop, sweep, strike)
-# How the view follows each cut: [pitch, yaw, roll] in degrees.
-const VIEW_KICK := [Vector3(-0.4, 1.2, 2.6), Vector3(-0.4, -1.2, -2.6), Vector3(-2.2, 0.0, 0.6), Vector3(-1.5, 1.2, 3.5), Vector3(0.0, -1.8, -3.6), Vector3(-1.8, 1.4, 4.0)]
-const SWEEP_ANGLE := -4.0   ## the slide sweep: flat...
-const SWEEP_DROP := -0.35   ## ...and low, round your feet
-# Diving: the blade points down ahead of you.
-const PLUNGE_DIR := Vector3(-0.1, -0.85, -0.5)
-const PLUNGE_POS := Vector3(0.14, -0.02, -0.5)
-# Diving starts with the blade raised overhead...
-const PLUNGE_RAISE_POS := Vector3(0.12, 0.12, -0.4)
-const PLUNGE_RAISE_DIR := Vector3(0.05, 0.95, 0.3)
-# Dash cut: drawn back low at your left hip while you dash, released left to right.
-const DRAW_POS := Vector3(-0.1, -0.4, -0.32)
-const DRAW_DIR := Vector3(-0.6, -0.2, 0.77)
-# Grapple strike: riding the rope in, the blade cocked back over your right shoulder.
-const GRAPPLE_POS := Vector3(0.3, 0.06, -0.3)
-const GRAPPLE_DIR := Vector3(0.4, 0.6, 0.7)
-# Perfect guard flick: the blade snaps out across and up.
-const FLICK_POS := Vector3(0.34, -0.08, -0.52)
-const FLICK_DIR := Vector3(0.75, 0.45, -0.5)
-const GUARD_DIR := Vector3(-1.0, 0.22, -0.12)
-const GUARD_POS := Vector3(0.3, -0.17, -0.5)
+## the crosshair, so every cut crosses what you aim at; its tilt is the cut's angle. Where the pivot is,
+## every hold, the moves' poses and the guard poses: POSES (resources/weapons/sword_poses.tres).
 
 
 ## Where the dash cut holds the blade while you dash (left hip raised, right side trailing).
 func _draw_pos() -> Vector3:
 	if grip == 1:
-		return NEAR_DRAW_POS
-	return TRAIL_DRAW_POS if hold == 1 else DRAW_POS
+		return POSES.near_draw_pos
+	return POSES.trail_draw_pos if hold == 1 else POSES.draw_pos
 
 
 ## Where the guard holds the blade up across your view.
 func _guard_pos() -> Vector3:
-	return NEAR_GUARD_POS if grip == 1 else GUARD_POS
+	return POSES.near_guard_pos if grip == 1 else POSES.guard_pos
 
 
 func _draw_dir() -> Vector3:
-	return TRAIL_DRAW_DIR if hold == 1 else DRAW_DIR
+	return POSES.trail_draw_dir if hold == 1 else POSES.draw_dir
 
 
 func _bezier(a: Vector3, b: Vector3, c: Vector3, t: float) -> Vector3:
@@ -1311,26 +1251,21 @@ func _blade_basis(dir: Vector3, motion: Vector3) -> Basis:
 	return Basis(xv, yv, xv.cross(yv))
 
 
-## Per cut (0 / 1 combo, 2 overhead, 3 slide sweep, 4 dash cut, 5 grapple strike).
-const CUT_SIDE := [1.0, -1.0, 1.0, 1.0, -1.0, 1.0]       ## +1 starts on the right, -1 on the left
-const CUT_START := [0.45, 0.45, 0.45, 0.55, 0.45, 0.45, 0.45]  ## share of the sweep before the crosshair (+ 6: steered)
-const GRAPPLE_ANGLE := 50.0   ## the grapple strike: a heavy diagonal from up on the right
-
 
 ## The cut's plane, set by the cut's forward line f (pivot -> the crosshair, or lower for the
 ## sweep) and the sideways axis u (the way the blade starts), both in camera space.
 func _cut_frame(i: int) -> Array:
 	if i == 6:   # steered by a flick: starts opposite the flick, runs along it
-		var fs := (Vector3(0.0, cut_height, -1.4) - ARC_PIVOT).normalized()
+		var fs := (Vector3(0.0, cut_height, -1.4) - POSES.arc_pivot).normalized()
 		var us := _steer_u - fs * _steer_u.dot(fs)
 		return [fs, us.normalized() if us.length() > 0.001 else Vector3.RIGHT]
 	i = clampi(i, 0, 5)
-	var ang := deg_to_rad([cut1_angle, cut2_angle, finisher_angle, SWEEP_ANGLE, 0.0, GRAPPLE_ANGLE][i])
-	var side: float = CUT_SIDE[i]
+	var ang := deg_to_rad([cut1_angle, cut2_angle, finisher_angle, POSES.sweep_angle, 0.0, POSES.grapple_angle][i])
+	var side: float = POSES.cut_side[i]
 	if i == 4 and hold == 1:   # trailing: the dash cut is drawn from your right side
 		side = 1.0
-	var height := cut_height + (SWEEP_DROP if i == 3 else 0.0)
-	var f := (Vector3(0.0, height, -1.4) - ARC_PIVOT).normalized()
+	var height := cut_height + (POSES.sweep_drop if i == 3 else 0.0)
+	var f := (Vector3(0.0, height, -1.4) - POSES.arc_pivot).normalized()
 	var u := Vector3(cos(ang) * side, sin(ang), 0.0)
 	u = (u - f * u.dot(f)).normalized()
 	return [f, u]
@@ -1342,7 +1277,7 @@ func _cut_axis(i: int) -> Vector3:
 
 
 func _arc_start(i: int) -> float:
-	return CUT_START[clampi(i, 0, 6)]
+	return POSES.cut_start[clampi(i, 0, 6)]
 
 
 ## The blade's angle in cut `i`'s plane at progress k (0 = pointing at the crosshair line;
@@ -1408,7 +1343,7 @@ func _view_kick(cut: int) -> Vector3:
 	if cut == 6:
 		var u := _steer_u
 		return Vector3(-u.y * 2.2, u.x * 1.2, u.x * 2.6)
-	var kick: Vector3 = VIEW_KICK[clampi(cut, 0, 5)]
+	var kick: Vector3 = POSES.view_kick[clampi(cut, 0, 5)]
 	if cut == 4 and hold == 1:   # the dash cut runs the other way
 		kick = Vector3(kick.x, -kick.y, -kick.z)
 	return kick
@@ -1417,7 +1352,7 @@ func _view_kick(cut: int) -> Vector3:
 ## Hand, blade direction and the way the edge moves, k (0..1, a little past 1 = follow-through)
 ## along cut `i` (0 / 1 combo, 2 overhead, 3 slide sweep, 4 dash cut).
 func _arc_pose(i: int, k: float) -> Array:
-	if cut_path == 1 and i in THROUGH_CUTS:
+	if cut_path == 1 and i in POSES.through_cuts:
 		return _through_pose(i, k)
 	var fr := _cut_frame(i)
 	var f: Vector3 = fr[0]
@@ -1427,12 +1362,12 @@ func _arc_pose(i: int, k: float) -> Array:
 		phi -= deg_to_rad(cross_lead)
 	var dir := f * cos(phi) + u * sin(phi)
 	var motion := f * sin(phi) - u * cos(phi)   # phi falls over the cut
-	var pivot := ARC_PIVOT
+	var pivot := POSES.arc_pivot
 	if swing_style == 1:   # the hand is carried across the body and pushed out as it cuts
 		var travel := hand_travel * (1.0 + 0.6 * speed_swing * _swing_heat)
 		pivot += u * travel * (0.5 - clampf(k, -0.2, 1.2)) + f * 0.07 * sin(PI * clampf(k, 0.0, 1.0))
-	var hand := pivot + dir * ARC_HAND   # the fist follows the arc...
-	if hold == 1 and whip > 0.0 and i in TRAIL_CUTS:
+	var hand := pivot + dir * POSES.arc_hand   # the fist follows the arc...
+	if hold == 1 and whip > 0.0 and i in POSES.trail_cuts:
 		# ...but the blade trails behind it (back, and behind the way it's going), then whips
 		# round to point along the arc just as it reaches the crosshair.
 		var trail := (u * 0.85 + Vector3(0.0, -0.35, 0.45)).normalized()   # out low and back, on the side it starts from
@@ -1441,9 +1376,6 @@ func _arc_pose(i: int, k: float) -> Array:
 	return [hand, dir, motion]
 
 
-const THROUGH_CUTS := [0, 1, 2, 3, 4, 5, 6]   ## the cuts the hands carry across (all of them)
-const THROUGH_MID := Vector3(0.05, -0.2, -0.42)   ## where the hands pass as the blade crosses the crosshair (below it)
-const THROUGH_TIP_DEPTH := -0.9                    ## the tip aims along the cut line this far out
 
 
 ## A cut carried by the hands: the handle travels along the cut from the side it starts on,
@@ -1461,9 +1393,9 @@ func _through_pose(i: int, k: float) -> Array:
 	# An up-down cut comes down a little right of the crosshair, so the blade reads as a diagonal
 	# instead of pointing straight into the screen.
 	var side := Vector3(0.13, 0.0, 0.0) * absf(u.y)
-	var low := cut_height + (SWEEP_DROP if i == 3 else 0.0)   # the slide sweep runs low, round your feet
+	var low := cut_height + (POSES.sweep_drop if i == 3 else 0.0)   # the slide sweep runs low, round your feet
 	# (the hands stay higher than the blade on the sweep, or they'd be off the bottom of the screen)
-	var hand := (NEAR_MID if grip == 1 else THROUGH_MID) + side + Vector3(0.0, low - (SWEEP_DROP * (0.8 if grip == 1 else 0.5) if i == 3 else 0.0), 0.0) + u * span * s + f * (0.12 * bow - 0.05)
+	var hand := (POSES.near_mid if grip == 1 else POSES.through_mid) + side + Vector3(0.0, low - (POSES.sweep_drop * (0.8 if grip == 1 else 0.5) if i == 3 else 0.0), 0.0) + u * span * s + f * (0.12 * bow - 0.05)
 	# Up-down cuts lead less: with the hands right of the crosshair, a tip far ahead below it
 	# would turn the blade flat; leading less keeps it a diagonal crossing the crosshair.
 	var lead := tip_lead * (1.0 - 0.8 * absf(u.y))
@@ -1480,7 +1412,7 @@ func _through_tip(u: Vector3, s: float, span: float, lead: float, low: float, ha
 	# The tip runs along the cut line further out. Away from the crosshair it drops to where it
 	# sits level with the hands on screen: a tip twice as far out at the same height looks
 	# higher (it points up at the horizon), so the blade would stand up instead of lying across.
-	var tip := Vector3(0.0, low, THROUGH_TIP_DEPTH) + u * (span * 2.2 * s - lead)
+	var tip := Vector3(0.0, low, POSES.through_tip_depth) + u * (span * 2.2 * s - lead)
 	# ...and comes in toward the hands' depth: the blade swings out to the side (a tip still
 	# far out lines up with your line of sight and the blade vanishes end-on).
 	tip.z = lerpf(tip.z, hand.z - 0.1, minf(absf(s), 1.0) * 0.75)
@@ -1509,15 +1441,15 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 ## near: from the corner (trailing: streaming back; raised: rising up the right side). far: out in front.
 func rest_pose(carry: float) -> Array:
 	if grip == 1 and hold == 1:   # near + trailing: the fist low in the corner, the blade streaming back from it
-		return [NEAR_TRAIL_POS.lerp(NEAR_CARRY_POS, carry), NEAR_TRAIL_DIR.normalized().lerp(NEAR_CARRY_DIR.normalized(), carry).normalized(),
+		return [POSES.near_trail_pos.lerp(POSES.near_carry_pos, carry), POSES.near_trail_dir.normalized().lerp(POSES.near_carry_dir.normalized(), carry).normalized(),
 			Vector3(0.0, 0.1, -1.0)]
 	if grip == 1:
-		return [NEAR_REST_POS.lerp(NEAR_CARRY_POS, carry), NEAR_REST_DIR.normalized().lerp(NEAR_CARRY_DIR.normalized(), carry).normalized(),
+		return [POSES.near_rest_pos.lerp(POSES.near_carry_pos, carry), POSES.near_rest_dir.normalized().lerp(POSES.near_carry_dir.normalized(), carry).normalized(),
 			Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)]
 	if hold == 1:
-		return [TRAIL_REST_POS.lerp(TRAIL_CARRY_POS, carry), TRAIL_REST_DIR.normalized().lerp(TRAIL_CARRY_DIR.normalized(), carry).normalized(),
+		return [POSES.trail_rest_pos.lerp(POSES.trail_carry_pos, carry), POSES.trail_rest_dir.normalized().lerp(POSES.trail_carry_dir.normalized(), carry).normalized(),
 			Vector3(0.0, 0.1, -1.0)]
-	return [REST_POS.lerp(CARRY_POS, carry), REST_DIR.normalized().lerp(CARRY_DIR.normalized(), carry).normalized(),
+	return [POSES.rest_pos.lerp(POSES.carry_pos, carry), POSES.rest_dir.normalized().lerp(POSES.carry_dir.normalized(), carry).normalized(),
 		Vector3(-1.0, 0.2, 0.0).lerp(Vector3(0.0, 0.1, -1.0), carry)]
 
 
@@ -1599,10 +1531,10 @@ func _process(delta: float) -> void:
 				_since_end = 0.0
 				_recover_ok = true
 	elif _plunging:   # diving blade-first
-		xf = Transform3D(_blade_basis(PLUNGE_DIR, Vector3(0.0, -0.4, -1.0)), PLUNGE_POS)
+		xf = Transform3D(_blade_basis(POSES.plunge_dir, Vector3(0.0, -0.4, -1.0)), POSES.plunge_pos)
 		view_want = Vector3(-1.5, 0.0, 0.0)
 	elif _strike_wait > 0.0:   # riding the rope in, blade cocked over your shoulder for the strike
-		xf = Transform3D(_blade_basis(GRAPPLE_DIR, Vector3(-0.3, 0.6, -0.7)), GRAPPLE_POS)
+		xf = Transform3D(_blade_basis(POSES.grapple_dir, Vector3(-0.3, 0.6, -0.7)), POSES.grapple_pos)
 		view_want = Vector3(0.8, 0.4, -1.2)
 	elif guarding:
 		var gp := _guard_pose()
@@ -1612,8 +1544,8 @@ func _process(delta: float) -> void:
 		# Back to rest along a bowed arc, the blade turning up through vertical: not a straight slide.
 		recovering = true
 		var t := smoothstep(0.0, 1.0, _since_end / maxf(recover_time, 0.001))
-		var mid := (_end_hand + base_hand) * 0.5 + (TRAIL_RECOVER_LIFT if trailing else RECOVER_LIFT)
-		var up := TRAIL_RECOVER_DIR if trailing else Vector3(0.1, 1.0, -0.3)
+		var mid := (_end_hand + base_hand) * 0.5 + (POSES.trail_recover_lift if trailing else POSES.recover_lift)
+		var up := POSES.trail_recover_dir if trailing else Vector3(0.1, 1.0, -0.3)
 		if recover_under:   # down out of view, blade hanging, then back up into rest: no reverse sweep across the screen
 			mid = Vector3((_end_hand.x + base_hand.x) * 0.5, -0.95, -0.12)
 			up = Vector3(0.2, -0.9, 0.3)
