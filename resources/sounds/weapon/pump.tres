@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.09
+volume = 0.3
+attack = 0.004
+delay = 0.08
+smooth = 0.55
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 520.0
+to_hz = 380.0
+duration = 0.04
+volume = 0.14
+attack = 0.004
+delay = 0.16
+
+[sub_resource type="Resource" id="L3"]
+script = ExtResource("2")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.06
+volume = 0.34
+attack = 0.004
+delay = 0.3
+smooth = 0.5
+
+[sub_resource type="Resource" id="L4"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 780.0
+to_hz = 640.0
+duration = 0.03
+volume = 0.2
+attack = 0.004
+delay = 0.38
+
+[sub_resource type="Resource" id="L5"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 200.0
+to_hz = 120.0
+duration = 0.05
+volume = 0.18
+attack = 0.004
+delay = 0.38
+
+[resource]
+script = ExtResource("1")
+id = "pump"
+category = "weapon"
+min_gap = 0.0
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3"), SubResource("L4"), SubResource("L5")])
+note = "the pump, timed to the shotgun scene's \"Shot\" animation: slides back, then slams home"

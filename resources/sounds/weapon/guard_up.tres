@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.05
+volume = 0.18
+attack = 0.004
+smooth = 0.7
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 1400.0
+to_hz = 1100.0
+duration = 0.03
+volume = 0.06
+attack = 0.004
+
+[resource]
+script = ExtResource("1")
+id = "guard_up"
+category = "weapon"
+min_gap = 0.05
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2")])

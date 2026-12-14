@@ -276,7 +276,7 @@ func _weapon_list_checks(player) -> void:
 		for i in cues.size():
 			bank_ok = bank_ok and (i == 0 or cues[i] > cues[i - 1]) and cues[i] < 1.0
 		for s in Array(dd.shot_sounds) + Array(dd.reload_sounds):
-			bank_ok = bank_ok and sfx.BANK.has(s)
+			bank_ok = bank_ok and sfx.bank.has(s)
 	var heard: Array = []
 	var on_cue := func(s: String) -> void: heard.append(s)
 	g.player.arsenal.set_weapon(W.slot_of(&"rifle"))

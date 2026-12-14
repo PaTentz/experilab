@@ -2,7 +2,7 @@ class_name SoundLayer
 extends Resource
 ## One layer of a synthesized sound (SoundDef.layers): a tone or noise that slides from one
 ## pitch to another and fades out. Stack a few for a sound (a low thump + a noise burst + a
-## high ring). The same recipe language as the game's own sounds (Sfx.BANK).
+## high ring). The same as the game's own sounds (BankSound, resources/sounds/).
 
 ## The wave: sine (pure), square (hard, retro), saw (buzzy), tri (soft), noise (hiss, impacts).
 @export_enum("sine", "square", "saw", "tri", "noise") var wave := "sine"

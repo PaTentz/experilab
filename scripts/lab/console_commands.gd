@@ -63,7 +63,7 @@ func _register() -> void:
 	_console.add_argument_autocomplete_source("sprint", 0, func() -> Array: return ["on", "off"])
 	_console.add_argument_autocomplete_source("mode", 0, func() -> Array: return Modes.keys())
 	_console.add_argument_autocomplete_source("goto", 0, func() -> Array: return goto_tokens())
-	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.BANK.keys())
+	_console.add_argument_autocomplete_source("sound", 0, func() -> Array: return Sfx.bank.keys())
 	_console.add_argument_autocomplete_source("sky", 0, func() -> Array: return Skies.EVENTS.keys() + ["reseed"])
 	_console.add_argument_autocomplete_source("fighter", 0, func() -> Array: return fighter_names() + ["move", "ai", "phase", "clear"])
 	_console.add_argument_autocomplete_source("fighter", 1, func() -> Array: return _fighter_move_tokens())
@@ -280,7 +280,7 @@ func cmd_mode(what: String) -> void:
 
 
 func cmd_sound(sound_name: String) -> void:
-	if not Sfx.BANK.has(sound_name):
+	if not Sfx.bank.has(sound_name):
 		_err("Unknown sound. Try tab for the list.")
 		return
 	Sfx.play(sound_name)

@@ -240,7 +240,7 @@ func _kit_fighter_data_checks() -> void:
 				if not on_shapes.has(hs):
 					bad.append([n, m.id, "its hit on %s is never switched on (strike_on)" % hs])
 			for sd in [m.tell, m.swing]:
-				if sd != null and sd.file == null and sd.layers.is_empty() and sd.named != "" and not sfx.BANK.has(sd.named):
+				if sd != null and sd.file == null and sd.layers.is_empty() and sd.named != "" and not sfx.bank.has(sd.named):
 					bad.append([n, m.id, "sound '%s' isn't one of the game's sounds" % sd.named])
 			if m.tell == null or not m.tell.is_set():
 				bad.append([n, m.id, "needs a wind-up sound (tell)"])

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 700.0
+to_hz = 1500.0
+duration = 1.1
+volume = 0.14
+attack = 0.6
+vibrato_hz = 9.0
+vibrato_depth = 0.02
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 1.1
+volume = 0.25
+attack = 0.7
+smooth = 0.2
+
+[resource]
+script = ExtResource("1")
+id = "whistle"
+category = "boss"
+min_gap = 0.2
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2")])

@@ -293,7 +293,7 @@ func _condition_checks(player) -> void:
 	var slots := {}
 	var data_ok := true
 	var bad: Array = []
-	var sfx_bank: Dictionary = load("res://scripts/autoload/sfx.gd").BANK
+	var sfx_bank: Dictionary = root.get_node("Sfx").bank   # (every sound by name: resources/sounds/bank.tres)
 	for d in book.conditions:
 		if d == null or d.id == &"" or ids.has(d.id) or d.title == "" or d.about == "" \
 				or (d.start_sound != "" and not sfx_bank.has(d.start_sound)) or (d.net_slot >= 0 and slots.has(d.net_slot)):

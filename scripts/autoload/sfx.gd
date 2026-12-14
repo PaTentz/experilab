@@ -1,7 +1,8 @@
 extends Node
-## Sound effects, synthesized in code (retro "sfxr" style: tones + noise with
-## pitch slides and envelopes). No audio files; every sound is a short recipe
-## in BANK below, built once into an AudioStreamWAV at startup.
+## Sound effects, synthesized (retro "sfxr" style: tones + noise with pitch slides and
+## envelopes). Every sound is its own file in resources/sounds/ (a BankSound: layers, or a
+## sound file), listed in resources/sounds/bank.tres; each is built once into an
+## AudioStreamWAV at startup.
 ##
 ## Gameplay code doesn't call this directly: Sfx listens to the signals the
 ## player, gun, melee, bosses (attack_started / cue) and the run already emit,
@@ -21,146 +22,12 @@ const RATE := 22050
 @export_range(0.0, 1.5, 0.01) var ui_volume := 0.8   ## volume of the countdown beeps, win and lose sounds, and recording marks
 @export var pitch_jitter := 0.06            ## each sound's pitch varies a little at random so repeats don't sound robotic (0 = always the same)
 
-## name -> [category, min seconds between plays, layers...]
-## layer: w (sine/square/saw/tri/noise), f0 -> f1 Hz (exponential slide), dur, vol,
-##        a (attack), d (delay), vib (Hz), vd (vibrato depth), lp (noise smoothing 0..1)
-const BANK := {
-	# weapon
-	"shot": ["weapon", 0.0, {"w": "noise", "dur": 0.07, "vol": 0.45, "lp": 0.45}, {"w": "square", "f0": 240.0, "f1": 90.0, "dur": 0.08, "vol": 0.3}],
-	"rifle": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.5, "lp": 0.35}, {"w": "square", "f0": 900.0, "f1": 200.0, "dur": 0.04, "vol": 0.16}, {"w": "sine", "f0": 150.0, "f1": 60.0, "dur": 0.12, "vol": 0.45}, {"w": "noise", "dur": 0.14, "vol": 0.1, "lp": 0.9, "d": 0.02}, {"w": "square", "f0": 1800.0, "f1": 1500.0, "dur": 0.012, "vol": 0.07, "d": 0.035}],
-	"shotgun": ["weapon", 0.0, {"w": "noise", "dur": 0.24, "vol": 0.6, "lp": 0.3}, {"w": "sine", "f0": 125.0, "f1": 42.0, "dur": 0.28, "vol": 0.7}, {"w": "square", "f0": 320.0, "f1": 95.0, "dur": 0.07, "vol": 0.25}, {"w": "noise", "dur": 0.5, "vol": 0.16, "lp": 0.93, "a": 0.03, "d": 0.05}],
-	# (the pump, timed to the shotgun scene's "Shot" animation: slides back, then slams home)
-	"pump": ["weapon", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.3, "lp": 0.55, "d": 0.08}, {"w": "square", "f0": 520.0, "f1": 380.0, "dur": 0.04, "vol": 0.14, "d": 0.16}, {"w": "noise", "dur": 0.06, "vol": 0.34, "lp": 0.5, "d": 0.3}, {"w": "square", "f0": 780.0, "f1": 640.0, "dur": 0.03, "vol": 0.2, "d": 0.38}, {"w": "sine", "f0": 200.0, "f1": 120.0, "dur": 0.05, "vol": 0.18, "d": 0.38}],
-	"rail_charge": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "f1": 440.0, "dur": 0.8, "vol": 0.2, "vib": 14.0, "vd": 0.03, "a": 0.25}, {"w": "sine", "f0": 220.0, "f1": 880.0, "dur": 0.8, "vol": 0.18, "a": 0.25}],
-	"rail_ready": ["weapon", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.12, "vol": 0.25}, {"w": "sine", "f0": 2640.0, "dur": 0.22, "vol": 0.2, "d": 0.05, "vib": 12.0, "vd": 0.01}],
-	"rail": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.55}, {"w": "square", "f0": 2400.0, "f1": 260.0, "dur": 0.2, "vol": 0.28}, {"w": "sine", "f0": 95.0, "f1": 34.0, "dur": 0.4, "vol": 0.65}, {"w": "sine", "f0": 1320.0, "f1": 1100.0, "dur": 0.35, "vol": 0.1, "d": 0.03, "vib": 20.0, "vd": 0.02}],
-	"sniper": ["weapon", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.75, "lp": 0.15}, {"w": "square", "f0": 1900.0, "f1": 180.0, "dur": 0.11, "vol": 0.22}, {"w": "sine", "f0": 88.0, "f1": 29.0, "dur": 0.6, "vol": 0.9}, {"w": "noise", "dur": 0.75, "vol": 0.2, "lp": 0.93, "a": 0.03, "d": 0.06}],
-	# (the bolt, timed to the sniper scene's "Shot" animation at 1.0 s between shots: lift, pull back, push home, lock)
-	"bolt": ["weapon", 0.0, {"w": "square", "f0": 980.0, "f1": 760.0, "dur": 0.022, "vol": 0.2, "d": 0.16}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.6, "d": 0.16},
-		{"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.45, "d": 0.26}, {"w": "square", "f0": 430.0, "f1": 300.0, "dur": 0.06, "vol": 0.12, "d": 0.28},
-		{"w": "noise", "dur": 0.11, "vol": 0.3, "lp": 0.5, "d": 0.44}, {"w": "square", "f0": 300.0, "f1": 470.0, "dur": 0.06, "vol": 0.12, "d": 0.46},
-		{"w": "square", "f0": 1150.0, "f1": 1000.0, "dur": 0.025, "vol": 0.26, "d": 0.64}, {"w": "noise", "dur": 0.035, "vol": 0.22, "lp": 0.55, "d": 0.64}],
-	"hit": ["weapon", 0.03, {"w": "square", "f0": 950.0, "f1": 700.0, "dur": 0.035, "vol": 0.22}],
-	"crit": ["weapon", 0.03, {"w": "sine", "f0": 1400.0, "f1": 1900.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 2100.0, "dur": 0.1, "vol": 0.15, "d": 0.02}],
-	"armor": ["weapon", 0.05, {"w": "square", "f0": 2700.0, "f1": 2400.0, "dur": 0.05, "vol": 0.14}, {"w": "noise", "dur": 0.03, "vol": 0.18, "lp": 0.9}],
-	"kill": ["weapon", 0.02, {"w": "sine", "f0": 450.0, "f1": 1300.0, "dur": 0.12, "vol": 0.45}, {"w": "square", "f0": 1300.0, "f1": 1900.0, "dur": 0.08, "vol": 0.18, "d": 0.06}],
-	# reload steps, each gun's own (WeaponDef.reload_sounds, in step with its model)
-	"mag_out": ["weapon", 0.0, {"w": "square", "f0": 520.0, "f1": 360.0, "dur": 0.03, "vol": 0.2}, {"w": "noise", "dur": 0.07, "vol": 0.25, "lp": 0.5, "d": 0.02}, {"w": "sine", "f0": 260.0, "f1": 160.0, "dur": 0.06, "vol": 0.12, "d": 0.02}],
-	"mag_in": ["weapon", 0.0, {"w": "noise", "dur": 0.05, "vol": 0.32, "lp": 0.4}, {"w": "square", "f0": 700.0, "f1": 520.0, "dur": 0.025, "vol": 0.18}, {"w": "square", "f0": 980.0, "f1": 820.0, "dur": 0.02, "vol": 0.22, "d": 0.07}, {"w": "noise", "dur": 0.03, "vol": 0.22, "lp": 0.55, "d": 0.07}],
-	"charge_pull": ["weapon", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.25, "lp": 0.6, "a": 0.01}, {"w": "square", "f0": 420.0, "f1": 300.0, "dur": 0.05, "vol": 0.1}],
-	"charge_release": ["weapon", 0.0, {"w": "square", "f0": 1100.0, "f1": 900.0, "dur": 0.02, "vol": 0.24}, {"w": "noise", "dur": 0.04, "vol": 0.3, "lp": 0.5}, {"w": "sine", "f0": 220.0, "f1": 120.0, "dur": 0.06, "vol": 0.2}],
-	"shell_in": ["weapon", 0.0, {"w": "noise", "dur": 0.035, "vol": 0.28, "lp": 0.45}, {"w": "square", "f0": 820.0, "f1": 600.0, "dur": 0.02, "vol": 0.14}, {"w": "sine", "f0": 260.0, "f1": 180.0, "dur": 0.04, "vol": 0.12}],
-	"bolt_open": ["weapon", 0.0, {"w": "square", "f0": 980.0, "f1": 760.0, "dur": 0.022, "vol": 0.2}, {"w": "noise", "dur": 0.1, "vol": 0.26, "lp": 0.45, "d": 0.06}, {"w": "square", "f0": 430.0, "f1": 300.0, "dur": 0.05, "vol": 0.1, "d": 0.08}],
-	"round_in": ["weapon", 0.0, {"w": "square", "f0": 1200.0, "f1": 1000.0, "dur": 0.015, "vol": 0.16}, {"w": "noise", "dur": 0.03, "vol": 0.22, "lp": 0.6}],
-	"bolt_close": ["weapon", 0.0, {"w": "noise", "dur": 0.1, "vol": 0.28, "lp": 0.5}, {"w": "square", "f0": 300.0, "f1": 470.0, "dur": 0.05, "vol": 0.1}, {"w": "square", "f0": 1150.0, "f1": 1000.0, "dur": 0.025, "vol": 0.26, "d": 0.12}, {"w": "noise", "dur": 0.035, "vol": 0.22, "lp": 0.55, "d": 0.12}],
-	"reload": ["weapon", 0.0, {"w": "square", "f0": 600.0, "f1": 480.0, "dur": 0.03, "vol": 0.2}, {"w": "noise", "dur": 0.04, "vol": 0.15, "lp": 0.6, "d": 0.05}],
-	"reloaded": ["weapon", 0.0, {"w": "square", "f0": 900.0, "dur": 0.03, "vol": 0.2}, {"w": "square", "f0": 1300.0, "dur": 0.035, "vol": 0.2, "d": 0.06}],
-	"dry_click": ["weapon", 0.0, {"w": "square", "f0": 1500.0, "f1": 1300.0, "dur": 0.015, "vol": 0.18}, {"w": "noise", "dur": 0.02, "vol": 0.12, "lp": 0.7}],
-	"ammo_pickup": ["weapon", 0.02, {"w": "square", "f0": 700.0, "f1": 900.0, "dur": 0.03, "vol": 0.16}, {"w": "sine", "f0": 1100.0, "f1": 1500.0, "dur": 0.08, "vol": 0.22, "d": 0.03}],
-	"perfect": ["weapon", 0.0, {"w": "sine", "f0": 880.0, "dur": 0.08, "vol": 0.3}, {"w": "sine", "f0": 1320.0, "dur": 0.08, "vol": 0.3, "d": 0.07}, {"w": "sine", "f0": 1760.0, "dur": 0.18, "vol": 0.3, "d": 0.14}],
-	"jam": ["weapon", 0.0, {"w": "saw", "f0": 110.0, "dur": 0.28, "vol": 0.3, "vib": 18.0, "vd": 0.08}],
-	"swing": ["weapon", 0.0, {"w": "noise", "dur": 0.17, "vol": 0.42, "lp": 0.85, "a": 0.06}, {"w": "sine", "f0": 700.0, "f1": 220.0, "dur": 0.13, "vol": 0.06}],
-	"swing_big": ["weapon", 0.0, {"w": "noise", "dur": 0.26, "vol": 0.52, "lp": 0.88, "a": 0.08}, {"w": "sine", "f0": 380.0, "f1": 110.0, "dur": 0.22, "vol": 0.12}],
-	"sword_hit": ["weapon", 0.02, {"w": "noise", "dur": 0.035, "vol": 0.45, "lp": 0.55}, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.12}, {"w": "sine", "f0": 190.0, "f1": 55.0, "dur": 0.18, "vol": 0.55}, {"w": "sine", "f0": 2600.0, "f1": 2350.0, "dur": 0.09, "vol": 0.07, "d": 0.01}],
-	"sword_kill": ["weapon", 0.02, {"w": "noise", "dur": 0.05, "vol": 0.5, "lp": 0.6}, {"w": "noise", "dur": 0.2, "vol": 0.5, "lp": 0.1}, {"w": "sine", "f0": 150.0, "f1": 40.0, "dur": 0.28, "vol": 0.6}, {"w": "sine", "f0": 3100.0, "dur": 0.35, "vol": 0.1, "vib": 25.0, "vd": 0.004, "d": 0.02}, {"w": "sine", "f0": 4650.0, "dur": 0.25, "vol": 0.05, "d": 0.02}],
-	"sword_clang": ["weapon", 0.05, {"w": "square", "f0": 2300.0, "f1": 2150.0, "dur": 0.1, "vol": 0.12, "vib": 30.0, "vd": 0.01}, {"w": "sine", "f0": 3450.0, "dur": 0.32, "vol": 0.12, "d": 0.01}, {"w": "noise", "dur": 0.035, "vol": 0.35, "lp": 0.92}],
-	"guard_up": ["weapon", 0.05, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.7}, {"w": "square", "f0": 1400.0, "f1": 1100.0, "dur": 0.03, "vol": 0.06}],
-	"block": ["weapon", 0.03, {"w": "square", "f0": 820.0, "f1": 620.0, "dur": 0.07, "vol": 0.22}, {"w": "noise", "dur": 0.07, "vol": 0.4, "lp": 0.45}, {"w": "sine", "f0": 160.0, "f1": 80.0, "dur": 0.12, "vol": 0.35}],
-	"block_shot": ["weapon", 0.02, {"w": "sine", "f0": 2900.0, "f1": 2500.0, "dur": 0.16, "vol": 0.16, "vib": 40.0, "vd": 0.01}, {"w": "square", "f0": 1500.0, "f1": 1100.0, "dur": 0.035, "vol": 0.1}, {"w": "noise", "dur": 0.03, "vol": 0.3, "lp": 0.85}],
-	"block_cut": ["weapon", 0.03, {"w": "noise", "dur": 0.16, "vol": 0.32, "lp": 0.75, "a": 0.005}, {"w": "saw", "f0": 1900.0, "f1": 1300.0, "dur": 0.14, "vol": 0.08}, {"w": "sine", "f0": 3200.0, "dur": 0.3, "vol": 0.1, "d": 0.02, "vib": 22.0, "vd": 0.01}, {"w": "sine", "f0": 240.0, "f1": 110.0, "dur": 0.1, "vol": 0.25}],
-	"block_heavy": ["weapon", 0.05, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.3}, {"w": "square", "f0": 520.0, "f1": 300.0, "dur": 0.12, "vol": 0.2}, {"w": "sine", "f0": 110.0, "f1": 45.0, "dur": 0.26, "vol": 0.6}, {"w": "sine", "f0": 1700.0, "dur": 0.4, "vol": 0.07, "d": 0.03, "vib": 14.0, "vd": 0.02}],
-	"guard_strain": ["weapon", 0.12, {"w": "saw", "f0": 360.0, "f1": 420.0, "dur": 0.18, "vol": 0.1, "vib": 31.0, "vd": 0.05, "a": 0.03}, {"w": "noise", "dur": 0.12, "vol": 0.12, "lp": 0.2}],
-	"guard_break": ["weapon", 0.2, {"w": "noise", "dur": 0.08, "vol": 0.7, "lp": 0.9}, {"w": "square", "f0": 900.0, "f1": 180.0, "dur": 0.22, "vol": 0.24}, {"w": "sine", "f0": 140.0, "f1": 35.0, "dur": 0.38, "vol": 0.7}, {"w": "noise", "dur": 0.35, "vol": 0.3, "lp": 0.15, "d": 0.04}, {"w": "sine", "f0": 2600.0, "f1": 900.0, "dur": 0.3, "vol": 0.08, "d": 0.02}],
-	# player
-	"punch": ["player", 0.0, {"w": "noise", "dur": 0.09, "vol": 0.4, "lp": 0.3, "a": 0.02}, {"w": "sine", "f0": 170.0, "f1": 70.0, "dur": 0.1, "vol": 0.35}],
-	"parry": ["player", 0.0, {"w": "sine", "f0": 1760.0, "dur": 0.4, "vol": 0.4, "vib": 9.0, "vd": 0.01}, {"w": "sine", "f0": 2640.0, "dur": 0.3, "vol": 0.22}, {"w": "noise", "dur": 0.04, "vol": 0.3}],
-	"perfect_dodge": ["player", 0.15, {"w": "noise", "dur": 0.3, "vol": 0.35, "lp": 0.6, "a": 0.02}, {"w": "sine", "f0": 1200.0, "f1": 300.0, "dur": 0.45, "vol": 0.25}, {"w": "sine", "f0": 2400.0, "dur": 0.5, "vol": 0.12, "d": 0.04, "vib": 8.0, "vd": 0.02}],
-	"mantle": ["player", 0.1, {"w": "noise", "dur": 0.13, "vol": 0.32, "lp": 0.55, "a": 0.01}, {"w": "sine", "f0": 150.0, "f1": 70.0, "dur": 0.13, "vol": 0.38}],
-	"jump": ["player", 0.0, {"w": "square", "f0": 280.0, "f1": 560.0, "dur": 0.09, "vol": 0.13}],
-	"land": ["player", 0.08, {"w": "sine", "f0": 130.0, "f1": 50.0, "dur": 0.1, "vol": 0.4}, {"w": "noise", "dur": 0.05, "vol": 0.18, "lp": 0.2}],
-	"splash": ["player", 0.08, {"w": "noise", "dur": 0.09, "vol": 0.55, "lp": 0.25}, {"w": "noise", "dur": 0.55, "vol": 0.4, "lp": 0.6, "a": 0.02, "d": 0.03}, {"w": "sine", "f0": 140.0, "f1": 60.0, "dur": 0.2, "vol": 0.35}, {"w": "sine", "f0": 900.0, "f1": 1500.0, "dur": 0.05, "vol": 0.08, "d": 0.12}, {"w": "sine", "f0": 1100.0, "f1": 1800.0, "dur": 0.04, "vol": 0.06, "d": 0.21}],
-	"splash_small": ["player", 0.06, {"w": "noise", "dur": 0.25, "vol": 0.3, "lp": 0.55, "a": 0.01}, {"w": "sine", "f0": 700.0, "f1": 1300.0, "dur": 0.05, "vol": 0.08, "d": 0.05}],
-	"dash": ["player", 0.0, {"w": "noise", "dur": 0.18, "vol": 0.35, "lp": 0.35, "a": 0.04}, {"w": "sine", "f0": 400.0, "f1": 950.0, "dur": 0.15, "vol": 0.1}],
-	"slam": ["player", 0.0, {"w": "sine", "f0": 95.0, "f1": 35.0, "dur": 0.45, "vol": 0.75}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.15}],
-	"throw": ["player", 0.05, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.45, "a": 0.03}, {"w": "sine", "f0": 300.0, "f1": 520.0, "dur": 0.08, "vol": 0.1}],
-	"blast": ["player", 0.08, {"w": "noise", "dur": 0.08, "vol": 0.6, "lp": 0.7}, {"w": "noise", "dur": 0.55, "vol": 0.6, "lp": 0.1}, {"w": "sine", "f0": 120.0, "f1": 30.0, "dur": 0.6, "vol": 0.8}],
-	"hurt": ["player", 0.1, {"w": "saw", "f0": 190.0, "f1": 90.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.1, "vol": 0.25, "lp": 0.4}],
-	"death": ["player", 0.0, {"w": "saw", "f0": 320.0, "f1": 55.0, "dur": 0.7, "vol": 0.5, "vib": 7.0, "vd": 0.05}],
-	"hook_fire": ["player", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.5, "a": 0.01}, {"w": "square", "f0": 900.0, "f1": 1600.0, "dur": 0.1, "vol": 0.12}],
-	"hook_hit": ["player", 0.0, {"w": "square", "f0": 1700.0, "f1": 1200.0, "dur": 0.05, "vol": 0.25}, {"w": "sine", "f0": 220.0, "f1": 110.0, "dur": 0.12, "vol": 0.35}],
-	"hook_release": ["player", 0.0, {"w": "sine", "f0": 600.0, "f1": 300.0, "dur": 0.08, "vol": 0.18}],
-	# boss (positional)
-	"windup": ["boss", 0.0, {"w": "sine", "f0": 220.0, "f1": 820.0, "dur": 0.5, "vol": 0.35, "a": 0.05}],
-	"windup_low": ["boss", 0.0, {"w": "saw", "f0": 90.0, "f1": 260.0, "dur": 0.5, "vol": 0.3, "a": 0.05}],
-	"charge_windup": ["boss", 0.0, {"w": "saw", "f0": 70.0, "f1": 170.0, "dur": 0.85, "vol": 0.45, "vib": 9.0, "vd": 0.12, "a": 0.1}],
-	"spin_up": ["boss", 0.0, {"w": "square", "f0": 120.0, "f1": 700.0, "dur": 0.6, "vol": 0.22, "vib": 24.0, "vd": 0.1, "a": 0.05}],
-	"gold": ["boss", 0.0, {"w": "sine", "f0": 1046.0, "dur": 0.15, "vol": 0.3}, {"w": "sine", "f0": 1318.0, "dur": 0.15, "vol": 0.3, "d": 0.1}, {"w": "sine", "f0": 1568.0, "dur": 0.35, "vol": 0.3, "d": 0.2}],
-	"boss_shot": ["boss", 0.07, {"w": "square", "f0": 520.0, "f1": 260.0, "dur": 0.09, "vol": 0.22}],
-	"boss_land": ["boss", 0.0, {"w": "sine", "f0": 75.0, "f1": 30.0, "dur": 0.55, "vol": 0.85}, {"w": "noise", "dur": 0.4, "vol": 0.5, "lp": 0.12}],
-	"rev": ["boss", 0.0, {"w": "saw", "f0": 70.0, "f1": 340.0, "dur": 0.45, "vol": 0.35, "a": 0.03, "vib": 30.0, "vd": 0.05}, {"w": "noise", "dur": 0.3, "vol": 0.25, "lp": 0.2}],
-	"skid": ["boss", 0.0, {"w": "noise", "dur": 0.7, "vol": 0.45, "lp": 0.35, "a": 0.02}, {"w": "square", "f0": 900.0, "f1": 600.0, "dur": 0.5, "vol": 0.06, "vib": 40.0, "vd": 0.03}],
-	"clash": ["boss", 0.0, {"w": "noise", "dur": 0.08, "vol": 0.6, "lp": 0.8}, {"w": "sine", "f0": 1400.0, "f1": 1300.0, "dur": 0.6, "vol": 0.2, "vib": 18.0, "vd": 0.01, "d": 0.01}, {"w": "sine", "f0": 120.0, "f1": 45.0, "dur": 0.4, "vol": 0.7}],
-	"call": ["boss", 0.5, {"w": "saw", "f0": 70.0, "f1": 150.0, "dur": 1.4, "vol": 0.35, "a": 0.3, "vib": 4.0, "vd": 0.06}, {"w": "sine", "f0": 140.0, "f1": 300.0, "dur": 1.3, "vol": 0.3, "a": 0.35, "vib": 4.0, "vd": 0.05}, {"w": "sine", "f0": 290.0, "f1": 210.0, "dur": 0.9, "vol": 0.12, "a": 0.2, "d": 0.5}],
-	"call_low": ["boss", 0.5, {"w": "saw", "f0": 55.0, "f1": 38.0, "dur": 1.6, "vol": 0.45, "a": 0.25, "vib": 3.0, "vd": 0.08}, {"w": "sine", "f0": 110.0, "f1": 70.0, "dur": 1.6, "vol": 0.35, "a": 0.25}],
-	"gust": ["boss", 0.1, {"w": "noise", "dur": 0.9, "vol": 0.55, "lp": 0.06, "a": 0.25}, {"w": "noise", "dur": 0.5, "vol": 0.3, "lp": 0.3, "a": 0.05, "d": 0.3}],
-	"thunder": ["boss", 0.1, {"w": "noise", "dur": 0.12, "vol": 0.8, "lp": 0.9}, {"w": "noise", "dur": 1.6, "vol": 0.6, "lp": 0.05, "d": 0.05}, {"w": "sine", "f0": 60.0, "f1": 28.0, "dur": 1.4, "vol": 0.6, "d": 0.05}],
-	"breach": ["boss", 0.2, {"w": "noise", "dur": 1.0, "vol": 0.6, "lp": 0.1, "a": 0.08}, {"w": "sine", "f0": 45.0, "f1": 120.0, "dur": 0.9, "vol": 0.6, "a": 0.1}],
-	"whistle": ["boss", 0.2, {"w": "sine", "f0": 700.0, "f1": 1500.0, "dur": 1.1, "vol": 0.14, "a": 0.6, "vib": 9.0, "vd": 0.02}, {"w": "noise", "dur": 1.1, "vol": 0.25, "lp": 0.2, "a": 0.7}],
-	"wall": ["boss", 0.0, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.3, "vol": 0.6}, {"w": "square", "f0": 320.0, "f1": 200.0, "dur": 0.15, "vol": 0.3}],
-	"bounce": ["boss", 0.05, {"w": "square", "f0": 230.0, "f1": 110.0, "dur": 0.12, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.3, "lp": 0.5}],
-	"crack": ["boss", 0.0, {"w": "noise", "dur": 0.12, "vol": 0.55, "lp": 0.7}, {"w": "square", "f0": 420.0, "f1": 150.0, "dur": 0.1, "vol": 0.3}],
-	"stunned": ["boss", 0.0, {"w": "noise", "dur": 0.35, "vol": 0.5, "lp": 0.5}, {"w": "sine", "f0": 620.0, "dur": 0.9, "vol": 0.22, "vib": 6.0, "vd": 0.3, "d": 0.1}],
-	"phase2": ["boss", 0.0, {"w": "saw", "f0": 60.0, "f1": 130.0, "dur": 1.0, "vol": 0.5, "vib": 5.0, "vd": 0.15}],
-	"rumble": ["boss", 0.0, {"w": "saw", "f0": 45.0, "f1": 70.0, "dur": 0.9, "vol": 0.5, "vib": 11.0, "vd": 0.2, "a": 0.1}, {"w": "noise", "dur": 0.8, "vol": 0.35, "lp": 0.08, "a": 0.1}],
-	"sizzle": ["boss", 0.3, {"w": "noise", "dur": 0.45, "vol": 0.3, "lp": 0.0, "a": 0.03}],
-	"vent": ["boss", 0.0, {"w": "noise", "dur": 0.5, "vol": 0.45, "lp": 0.25, "a": 0.02}, {"w": "sine", "f0": 300.0, "f1": 900.0, "dur": 0.35, "vol": 0.25}],
-	"burp": ["boss", 0.0, {"w": "saw", "f0": 140.0, "f1": 55.0, "dur": 0.35, "vol": 0.5, "vib": 25.0, "vd": 0.15}],
-	"split": ["boss", 0.05, {"w": "sine", "f0": 520.0, "f1": 140.0, "dur": 0.22, "vol": 0.5, "vib": 30.0, "vd": 0.2}, {"w": "noise", "dur": 0.12, "vol": 0.3, "lp": 0.6}],
-	"pop": ["boss", 0.04, {"w": "sine", "f0": 700.0, "f1": 1500.0, "dur": 0.09, "vol": 0.45}, {"w": "noise", "dur": 0.05, "vol": 0.25, "lp": 0.3}],
-	"squish": ["boss", 0.08, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.18, "vol": 0.45, "vib": 20.0, "vd": 0.2}, {"w": "noise", "dur": 0.1, "vol": 0.2, "lp": 0.7}],
-	"merge": ["boss", 0.0, {"w": "sine", "f0": 140.0, "f1": 420.0, "dur": 0.45, "vol": 0.5, "vib": 14.0, "vd": 0.25}, {"w": "sine", "f0": 280.0, "f1": 840.0, "dur": 0.4, "vol": 0.2, "d": 0.05}],
-	"draw": ["boss", 0.0, {"w": "noise", "dur": 0.3, "vol": 0.25, "lp": 0.8, "a": 0.15}, {"w": "sine", "f0": 900.0, "f1": 1300.0, "dur": 0.3, "vol": 0.08, "a": 0.15}],
-	"glint": ["boss", 0.0, {"w": "sine", "f0": 2600.0, "dur": 0.16, "vol": 0.3, "vib": 30.0, "vd": 0.01}, {"w": "sine", "f0": 3900.0, "dur": 0.1, "vol": 0.15}],
-	"slash": ["boss", 0.03, {"w": "noise", "dur": 0.14, "vol": 0.45, "lp": 0.75, "a": 0.03}, {"w": "sine", "f0": 1200.0, "f1": 500.0, "dur": 0.12, "vol": 0.12}],
-	"clang": ["boss", 0.0, {"w": "square", "f0": 1900.0, "f1": 1700.0, "dur": 0.18, "vol": 0.3, "vib": 40.0, "vd": 0.02}, {"w": "sine", "f0": 2850.0, "dur": 0.4, "vol": 0.25}, {"w": "noise", "dur": 0.05, "vol": 0.35}],
-	"grab_warn": ["boss", 0.0, {"w": "saw", "f0": 440.0, "dur": 0.12, "vol": 0.35}, {"w": "saw", "f0": 440.0, "dur": 0.12, "vol": 0.35, "d": 0.18}],
-	"grab_hit": ["boss", 0.0, {"w": "sine", "f0": 110.0, "f1": 45.0, "dur": 0.4, "vol": 0.8}, {"w": "noise", "dur": 0.2, "vol": 0.5, "lp": 0.3}],
-	"posture_break": ["boss", 0.0, {"w": "noise", "dur": 0.4, "vol": 0.55, "lp": 0.6}, {"w": "square", "f0": 300.0, "f1": 80.0, "dur": 0.4, "vol": 0.3}],
-	"finisher": ["boss", 0.0, {"w": "sine", "f0": 90.0, "f1": 35.0, "dur": 0.7, "vol": 0.9}, {"w": "sine", "f0": 1760.0, "dur": 0.5, "vol": 0.25, "d": 0.05}, {"w": "noise", "dur": 0.3, "vol": 0.5, "lp": 0.4}],
-	"danger": ["boss", 0.0, {"w": "square", "f0": 1320.0, "f1": 1760.0, "dur": 0.09, "vol": 0.3, "a": 0.004}, {"w": "square", "f0": 1760.0, "dur": 0.14, "vol": 0.28, "d": 0.1}],
-	"boss_death": ["boss", 0.0, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.3}, {"w": "square", "f0": 659.0, "dur": 0.1, "vol": 0.3, "d": 0.1}, {"w": "square", "f0": 784.0, "dur": 0.1, "vol": 0.3, "d": 0.2}, {"w": "square", "f0": 1046.0, "dur": 0.45, "vol": 0.3, "d": 0.3}, {"w": "noise", "dur": 0.5, "vol": 0.4, "lp": 0.3}],
-	"shrike_call": ["boss", 0.6, {"w": "sine", "f0": 1900.0, "f1": 2500.0, "dur": 0.09, "vol": 0.22, "vib": 40.0, "vd": 0.03}, {"w": "sine", "f0": 1900.0, "f1": 2600.0, "dur": 0.09, "vol": 0.22, "d": 0.16, "vib": 40.0, "vd": 0.03}, {"w": "noise", "dur": 0.08, "vol": 0.08, "lp": 0.8, "d": 0.16}],
-	"shrike_alert": ["boss", 0.3, {"w": "saw", "f0": 2400.0, "f1": 3200.0, "dur": 0.22, "vol": 0.22, "vib": 55.0, "vd": 0.05}, {"w": "square", "f0": 1200.0, "f1": 1600.0, "dur": 0.2, "vol": 0.12}],
-	"flask": ["boss", 0.2, {"w": "sine", "f0": 220.0, "f1": 330.0, "dur": 0.12, "vol": 0.35}, {"w": "sine", "f0": 240.0, "f1": 360.0, "dur": 0.12, "vol": 0.35, "d": 0.3}, {"w": "sine", "f0": 260.0, "f1": 400.0, "dur": 0.14, "vol": 0.35, "d": 0.62}],
-	"flare": ["boss", 0.1, {"w": "noise", "dur": 0.9, "vol": 0.35, "lp": 0.55, "a": 0.05}, {"w": "sine", "f0": 900.0, "f1": 300.0, "dur": 0.3, "vol": 0.2}],
-	# ui / run
-	"beep": ["ui", 0.0, {"w": "square", "f0": 660.0, "dur": 0.12, "vol": 0.28}],
-	"go": ["ui", 0.0, {"w": "square", "f0": 990.0, "dur": 0.3, "vol": 0.32}, {"w": "square", "f0": 1485.0, "dur": 0.3, "vol": 0.12}],
-	"win": ["ui", 0.0, {"w": "square", "f0": 784.0, "dur": 0.12, "vol": 0.25}, {"w": "square", "f0": 988.0, "dur": 0.12, "vol": 0.25, "d": 0.13}, {"w": "square", "f0": 1175.0, "dur": 0.12, "vol": 0.25, "d": 0.26}, {"w": "square", "f0": 1568.0, "dur": 0.5, "vol": 0.28, "d": 0.39, "vib": 6.0, "vd": 0.01}],
-	"lose": ["ui", 0.0, {"w": "saw", "f0": 392.0, "f1": 370.0, "dur": 0.28, "vol": 0.25}, {"w": "saw", "f0": 370.0, "f1": 349.0, "dur": 0.28, "vol": 0.25, "d": 0.3}, {"w": "saw", "f0": 349.0, "f1": 330.0, "dur": 0.28, "vol": 0.25, "d": 0.6}, {"w": "saw", "f0": 330.0, "f1": 300.0, "dur": 0.8, "vol": 0.25, "d": 0.9, "vib": 5.0, "vd": 0.03}],
-	"mark": ["ui", 0.0, {"w": "sine", "f0": 1200.0, "dur": 0.05, "vol": 0.25}, {"w": "sine", "f0": 1600.0, "dur": 0.06, "vol": 0.25, "d": 0.06}],
-	# NPCs (the talk panel and the Real Estate Consultant)
-	"oof": ["boss", 0.0, {"w": "sine", "f0": 260.0, "f1": 140.0, "dur": 0.18, "vol": 0.4}, {"w": "noise", "dur": 0.06, "vol": 0.15}],
-	"squeak": ["boss", 0.0, {"w": "sine", "f0": 1300.0, "f1": 2300.0, "dur": 0.16, "vol": 0.3, "vib": 32.0, "vd": 0.06}, {"w": "sine", "f0": 2300.0, "f1": 1700.0, "dur": 0.12, "vol": 0.2, "d": 0.14}],
-	# a hook-punch stagger: little tweets going round
-	"dazed": ["boss", 0.0, {"w": "sine", "f0": 2100.0, "f1": 2600.0, "dur": 0.06, "vol": 0.13}, {"w": "sine", "f0": 1800.0, "f1": 2300.0, "dur": 0.06, "vol": 0.11, "d": 0.11}, {"w": "sine", "f0": 2000.0, "f1": 2500.0, "dur": 0.06, "vol": 0.09, "d": 0.22}, {"w": "sine", "f0": 1700.0, "f1": 2200.0, "dur": 0.07, "vol": 0.07, "d": 0.33}],
-	# the leprechaun park: a giggle (three quick rising hiccups) and a puff of coins
-	"giggle": ["boss", 0.12, {"w": "sine", "f0": 900.0, "f1": 1250.0, "dur": 0.07, "vol": 0.22, "vib": 30.0, "vd": 0.05}, {"w": "sine", "f0": 1000.0, "f1": 1400.0, "dur": 0.07, "vol": 0.22, "d": 0.1, "vib": 30.0, "vd": 0.05}, {"w": "sine", "f0": 1150.0, "f1": 1600.0, "dur": 0.09, "vol": 0.2, "d": 0.2, "vib": 30.0, "vd": 0.05}],
-	"coins": ["boss", 0.05, {"w": "square", "f0": 2100.0, "dur": 0.05, "vol": 0.12}, {"w": "square", "f0": 2800.0, "dur": 0.06, "vol": 0.12, "d": 0.05}, {"w": "sine", "f0": 3300.0, "dur": 0.12, "vol": 0.1, "d": 0.1}, {"w": "sine", "f0": 2500.0, "dur": 0.1, "vol": 0.08, "d": 0.17}, {"w": "noise", "dur": 0.06, "vol": 0.1, "lp": 0.95}],
-	# conditions and reactions (docs/conditions.md)
-	"ignite": ["weapon", 0.1, {"w": "noise", "dur": 0.35, "vol": 0.4, "lp": 0.35, "a": 0.04}, {"w": "saw", "f0": 140.0, "f1": 220.0, "dur": 0.25, "vol": 0.12}],
-	"douse": ["weapon", 0.1, {"w": "noise", "dur": 0.5, "vol": 0.35, "lp": 0.75, "a": 0.02}],
-	"zap": ["weapon", 0.08, {"w": "square", "f0": 2600.0, "f1": 900.0, "dur": 0.08, "vol": 0.18, "vib": 60.0, "vd": 0.2}, {"w": "noise", "dur": 0.06, "vol": 0.3, "lp": 0.9}],
-	"chill": ["weapon", 0.1, {"w": "sine", "f0": 2400.0, "f1": 1800.0, "dur": 0.2, "vol": 0.14, "vib": 20.0, "vd": 0.02}],
-	"freeze": ["weapon", 0.1, {"w": "noise", "dur": 0.2, "vol": 0.3, "lp": 0.85}, {"w": "sine", "f0": 3200.0, "f1": 2200.0, "dur": 0.3, "vol": 0.16, "vib": 25.0, "vd": 0.03}],
-	"shatter": ["weapon", 0.05, {"w": "noise", "dur": 0.25, "vol": 0.55, "lp": 0.92}, {"w": "square", "f0": 3400.0, "f1": 1500.0, "dur": 0.15, "vol": 0.18}, {"w": "sine", "f0": 160.0, "f1": 60.0, "dur": 0.25, "vol": 0.4}],
-	"splat": ["weapon", 0.08, {"w": "noise", "dur": 0.12, "vol": 0.4, "lp": 0.2}, {"w": "sine", "f0": 220.0, "f1": 90.0, "dur": 0.1, "vol": 0.25}],
-	"marked": ["weapon", 0.08, {"w": "sine", "f0": 1500.0, "dur": 0.06, "vol": 0.2}, {"w": "sine", "f0": 2250.0, "dur": 0.1, "vol": 0.16, "d": 0.05}],
-	"flare_up": ["weapon", 0.05, {"w": "noise", "dur": 0.6, "vol": 0.6, "lp": 0.25, "a": 0.02}, {"w": "sine", "f0": 90.0, "f1": 45.0, "dur": 0.5, "vol": 0.5}],
-	"steam": ["weapon", 0.1, {"w": "noise", "dur": 0.9, "vol": 0.35, "lp": 0.88, "a": 0.05}],
-	"chain": ["weapon", 0.05, {"w": "saw", "f0": 1800.0, "f1": 400.0, "dur": 0.18, "vol": 0.16, "vib": 80.0, "vd": 0.3}, {"w": "noise", "dur": 0.1, "vol": 0.3, "lp": 0.95}],
-	"title_up": ["ui", 0.0, {"w": "square", "f0": 392.0, "dur": 0.1, "vol": 0.2}, {"w": "square", "f0": 523.0, "dur": 0.1, "vol": 0.2, "d": 0.1}, {"w": "saw", "f0": 659.0, "f1": 520.0, "dur": 0.5, "vol": 0.2, "d": 0.2, "vib": 7.0, "vd": 0.04}],
-}
+## Every sound, by name (resources/sounds/bank.tres, each sound a BankSound file; edit them in
+## the Inspector). Inside, a recipe is [category, min seconds between plays, layers...]; a
+## layer: w (sine/square/saw/tri/noise), f0 -> f1 Hz (exponential slide), dur, vol, a (attack),
+## d (delay), vib (Hz), vd (vibrato depth), lp (noise smoothing 0..1): SoundLayer.to_recipe().
+const BANK_FILE: SoundBank = preload("res://resources/sounds/bank.tres")
+var bank := {}   ## name -> BankSound, in the bank's order
 
 var _streams := {}
 var _pending: Array = []
@@ -187,7 +54,7 @@ func _ready() -> void:
 		p3.panning_strength = 1.0
 		add_child(p3)
 		_pool3d.append(p3)
-	_pending = BANK.keys()
+	_pending = bank.keys()
 
 
 func _process(_delta: float) -> void:
@@ -196,7 +63,7 @@ func _process(_delta: float) -> void:
 	while not _pending.is_empty() and Time.get_ticks_usec() < budget:
 		var n: String = _pending.pop_back()
 		if not _streams.has(n):
-			_streams[n] = _build(BANK[n])
+			_streams[n] = _stream_of(bank[n])
 	_bind()
 
 
@@ -206,16 +73,16 @@ func _process(_delta: float) -> void:
 func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 	if Fx.mirror > 0 and at is Vector3:   # (online, host: an enemy's sound, heard by friends too)
 		Net.mirror_fx("sound", [sound, at, gain, pitch])
-	if not enabled or not BANK.has(sound):
+	if not enabled or not bank.has(sound):
 		return
-	var spec: Array = BANK[sound]
+	var bs: BankSound = bank[sound]
 	var now := Time.get_ticks_msec() / 1000.0
-	if now - float(_last_play.get(sound, -9.0)) < float(spec[1]):
+	if now - float(_last_play.get(sound, -9.0)) < bs.min_gap:
 		return
 	_last_play[sound] = now
 	if not _streams.has(sound):
-		_streams[sound] = _build(spec)
-	var vol := volume * gain * float(get(String(spec[0]) + "_volume")) * float(_sound_vol.get(sound, 1.0))
+		_streams[sound] = _stream_of(bs)
+	var vol := volume * gain * float(get(bs.category + "_volume")) * float(_sound_vol.get(sound, 1.0))
 	if vol <= 0.001:
 		return
 	var db := linear_to_db(vol)
@@ -235,7 +102,7 @@ func play(sound: String, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 		p.play()
 
 
-## Play a SoundDef (fight kit data: a file, a recipe of layers, or one of BANK's names), as
+## Play a SoundDef (fight kit data: a file, a recipe of layers, or one of the bank's sounds by name), as
 ## a boss sound. A recipe is synthesized once and kept.
 func play_def(d: SoundDef, at: Variant = null, gain := 1.0, pitch := 1.0) -> void:
 	if d == null or not d.is_set():
@@ -296,8 +163,8 @@ func sound_groups() -> Array:
 	var out := []
 	for cat: String in CATEGORY_TITLE:
 		var own := []
-		for sound: String in BANK:
-			if BANK[sound][0] == cat:
+		for sound: String in bank:
+			if (bank[sound] as BankSound).category == cat:
 				own.append(sound)
 		out.append([CATEGORY_TITLE[cat], own])
 	return out
@@ -317,19 +184,19 @@ func _get_property_list() -> Array[Dictionary]:
 
 func _get(property: StringName) -> Variant:
 	var p := String(property)
-	if p.ends_with("_vol") and BANK.has(p.trim_suffix("_vol")):
+	if p.ends_with("_vol") and bank.has(p.trim_suffix("_vol")):
 		return float(_sound_vol.get(p.trim_suffix("_vol"), 1.0))
-	if p.ends_with("_pitch") and BANK.has(p.trim_suffix("_pitch")):
+	if p.ends_with("_pitch") and bank.has(p.trim_suffix("_pitch")):
 		return float(_sound_pitch.get(p.trim_suffix("_pitch"), 1.0))
 	return null
 
 
 func _set(property: StringName, value: Variant) -> bool:
 	var p := String(property)
-	if p.ends_with("_vol") and BANK.has(p.trim_suffix("_vol")):
+	if p.ends_with("_vol") and bank.has(p.trim_suffix("_vol")):
 		_sound_vol[p.trim_suffix("_vol")] = float(value)
 		return true
-	if p.ends_with("_pitch") and BANK.has(p.trim_suffix("_pitch")):
+	if p.ends_with("_pitch") and bank.has(p.trim_suffix("_pitch")):
 		_sound_pitch[p.trim_suffix("_pitch")] = float(value)
 		return true
 	return false
@@ -349,12 +216,17 @@ func lab_knob_doc(prop: String) -> String:
 
 func lab_preview_sound(prop: String) -> String:
 	for suf: String in ["_vol", "_pitch"]:
-		if prop.ends_with(suf) and BANK.has(prop.trim_suffix(suf)):
+		if prop.ends_with(suf) and bank.has(prop.trim_suffix(suf)):
 			return prop.trim_suffix(suf)
 	return ""
 
 
 # ---------------------------------------------------------------- synth
+
+## A sound's stream: its file, else its layers synthesized.
+func _stream_of(s: BankSound) -> AudioStream:
+	return s.file if s.file != null else _build(s.recipe())
+
 
 func _build(spec: Array) -> AudioStreamWAV:
 	var total := 0.0
@@ -493,6 +365,9 @@ func _on_hit(r: HitResult) -> void:
 
 
 func _init() -> void:
+	for s: BankSound in BANK_FILE.sounds:
+		if s != null and s.id != "":
+			bank[s.id] = s
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 
 

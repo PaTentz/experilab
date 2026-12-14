@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 1046.0
+to_hz = 1046.0
+duration = 0.15
+volume = 0.3
+attack = 0.004
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 1318.0
+to_hz = 1318.0
+duration = 0.15
+volume = 0.3
+attack = 0.004
+delay = 0.1
+
+[sub_resource type="Resource" id="L3"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 1568.0
+to_hz = 1568.0
+duration = 0.35
+volume = 0.3
+attack = 0.004
+delay = 0.2
+
+[resource]
+script = ExtResource("1")
+id = "gold"
+category = "boss"
+min_gap = 0.0
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3")])

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "saw"
+from_hz = 110.0
+to_hz = 440.0
+duration = 0.8
+volume = 0.2
+attack = 0.25
+vibrato_hz = 14.0
+vibrato_depth = 0.03
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 220.0
+to_hz = 880.0
+duration = 0.8
+volume = 0.18
+attack = 0.25
+
+[resource]
+script = ExtResource("1")
+id = "rail_charge"
+category = "weapon"
+min_gap = 0.0
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2")])

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 900.0
+to_hz = 1250.0
+duration = 0.07
+volume = 0.22
+attack = 0.004
+vibrato_hz = 30.0
+vibrato_depth = 0.05
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 1000.0
+to_hz = 1400.0
+duration = 0.07
+volume = 0.22
+attack = 0.004
+delay = 0.1
+vibrato_hz = 30.0
+vibrato_depth = 0.05
+
+[sub_resource type="Resource" id="L3"]
+script = ExtResource("2")
+wave = "sine"
+from_hz = 1150.0
+to_hz = 1600.0
+duration = 0.09
+volume = 0.2
+attack = 0.004
+delay = 0.2
+vibrato_hz = 30.0
+vibrato_depth = 0.05
+
+[resource]
+script = ExtResource("1")
+id = "giggle"
+category = "boss"
+min_gap = 0.12
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3")])
+note = "the leprechaun park: a giggle (three quick rising hiccups) and a puff of coins"

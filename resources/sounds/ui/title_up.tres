@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 392.0
+to_hz = 392.0
+duration = 0.1
+volume = 0.2
+attack = 0.004
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 523.0
+to_hz = 523.0
+duration = 0.1
+volume = 0.2
+attack = 0.004
+delay = 0.1
+
+[sub_resource type="Resource" id="L3"]
+script = ExtResource("2")
+wave = "saw"
+from_hz = 659.0
+to_hz = 520.0
+duration = 0.5
+volume = 0.2
+attack = 0.004
+delay = 0.2
+vibrato_hz = 7.0
+vibrato_depth = 0.04
+
+[resource]
+script = ExtResource("1")
+id = "title_up"
+category = "ui"
+min_gap = 0.0
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3")])

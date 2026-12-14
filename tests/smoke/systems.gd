@@ -342,6 +342,20 @@ func _sound_lab_checks() -> void:
 		names.append(String(info["name"]))
 	_check("sound tab: per-sound rows", names.has("shot_vol") and names.has("crack_pitch"), names.size())
 	_check("sound tab: no engine group header", not names.has("Editor Description"))
+	# Every sound is its own file (resources/sounds/, listed in bank.tres): unique names, each
+	# with layers or a file, each builds, each has its Lab rows; a sound file wins over layers.
+	var bank_bad: Array = []
+	var bank_files: Array = sfx.BANK_FILE.sounds
+	for s in bank_files:
+		var st: AudioStream = sfx._stream_of(s) if s != null else null
+		if s == null or s.id == "" or not s.resource_path.begins_with("res://resources/sounds/") or (s.layers.is_empty() and s.file == null) \
+				or not (st is AudioStreamWAV and (st as AudioStreamWAV).data.size() > 100) or not names.has(s.id + "_vol"):
+			bank_bad.append(s.id if s != null else "null")
+	var with_file = sfx.bank["shot"].duplicate()
+	with_file.file = AudioStreamWAV.new()
+	_check("sounds: each its own file in the bank (unique names, layers or a file, each builds, each has its Lab rows); a file wins over the layers",
+		bank_bad.is_empty() and sfx.bank.size() == bank_files.size() and bank_files.size() >= 100 and sfx._stream_of(with_file) == with_file.file,
+		[bank_bad.slice(0, 4), sfx.bank.size(), bank_files.size()])
 	lab.set_value("Sound", "shot_vol", 0.0)
 	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
 	lab.set_value("Sound", "shot_vol", null)

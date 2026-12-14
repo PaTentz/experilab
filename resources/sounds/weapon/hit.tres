@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BankSound" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 950.0
+to_hz = 700.0
+duration = 0.035
+volume = 0.22
+attack = 0.004
+
+[resource]
+script = ExtResource("1")
+id = "hit"
+category = "weapon"
+min_gap = 0.03
+layers = Array[ExtResource("2")]([SubResource("L1")])
