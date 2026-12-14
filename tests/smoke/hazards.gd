@@ -226,16 +226,20 @@ func _hazard_checks() -> void:
 	await _frames(50)
 	_check("hazards: a mine goes off when you come near", mine.gone_off == 1 and player.health < player.max_health, [mine.gone_off, player.health])
 
-	# Looks are scenes (scenes/hazards/looks/<style>.tscn) whose pieces fit the hazard: every
-	# style has one; a saw's teeth follow its radius, spikes spread over its floor, a block
+	# Looks are HazardLook files (resources/hazards/looks/) whose scenes fit the hazard: every
+	# look but "none" has one; a saw's teeth follow its radius, spikes spread over its floor, a block
 	# stretches to its size, fire's emitters grow with it; game-only pieces stay out of nothing.
 	var H = load("res://scripts/levels/hazards/hazard.gd")
 	var missing: Array = []
-	for st in range(1, H.Style.NONE):
-		if not ResourceLoader.exists("res://scenes/hazards/looks/%s.tscn" % String(H.Style.keys()[st]).to_lower()):
-			missing.append(H.Style.keys()[st])
+	var looks := 0
+	for f: String in ResourceLoader.list_directory("res://resources/hazards/looks"):
+		var lk = load("res://resources/hazards/looks/" + f)
+		looks += 1
+		if lk.scene == null and lk.id != &"none":
+			missing.append(lk.id)
+	var LK := func(id: String): return load("res://resources/hazards/looks/%s.tres" % id)
 	var fits := []
-	for setup in [[H.Style.SAW, Vector3.ONE, 2.0], [H.Style.SPIKES, Vector3(1.45, 0.5, 0.75), 1.0], [H.Style.BLOCK, Vector3(3, 2, 1), 1.0], [H.Style.FIRE, Vector3(4, 2, 3), 1.0]]:
+	for setup in [[LK.call("saw"), Vector3.ONE, 2.0], [LK.call("spikes"), Vector3(1.45, 0.5, 0.75), 1.0], [LK.call("block"), Vector3(3, 2, 1), 1.0], [LK.call("fire"), Vector3(4, 2, 3), 1.0]]:
 		var h: Node3D = H.new()
 		h.look = setup[0]
 		h.size = setup[1]
@@ -248,8 +252,26 @@ func _hazard_checks() -> void:
 			widest = widest.merge((n as MeshInstance3D).transform * (n as MeshInstance3D).mesh.get_aabb()) if meshes > 1 else (n as MeshInstance3D).transform * (n as MeshInstance3D).mesh.get_aabb()
 		fits.append([meshes, snappedf(widest.size.x, 0.01), h._flames.amount if h._flames != null else -1, h._spin != null])
 		h.free()
+	# What a look file says works: a saw is a disc (touched out at its rim, past a 1 m box); a
+	# barrel always has a body to shoot, whatever sets it off.
+	var sw: Node3D = H.new()
+	sw.look = LK.call("saw")
+	sw.radius = 2.0
+	root.add_child(sw)
+	var c0: Vector3 = sw.global_position
+	var rim: bool = sw._touch_point(c0 + Vector3(1.8, -0.3, 0), c0 + Vector3(1.8, 0.3, 0), 0.1) != null
+	sw.free()
+	var br: Node3D = H.new()
+	br.look = LK.call("barrel")
+	br.harm = H.Harm.BLAST
+	br.trigger = H.Trigger.NEAR
+	br.near_radius = 0.1
+	root.add_child(br)
+	var body: bool = br._body != null
+	br.free()
+	_check("hazards: a look file says how it works: a saw's disc is touched at its rim, a barrel always has a body to shoot", rim and body, [rim, body])
 	_check("hazards: each look is a scene whose pieces fit the hazard (saw teeth follow the radius, spikes fill the floor, a block stretches, fire's emitters grow)",
-		missing.is_empty() and fits[0][0] == 30 and fits[0][3] and fits[1][0] == 9 and fits[2][0] == 2 and is_equal_approx(fits[2][1], 3.03) \
+		missing.is_empty() and looks >= 10 and fits[0][0] == 30 and fits[0][3] and fits[1][0] == 9 and fits[2][0] == 2 and is_equal_approx(fits[2][1], 3.03) \
 		and fits[3][2] == 168, [missing, fits])
 	# The same pieces (LookPart) dress pads, checkpoints, doors and liquids: each scene has the
 	# pieces its thing finds by name, and fits it (a 4 x 6 door's top bar 0.3 m wider than it,

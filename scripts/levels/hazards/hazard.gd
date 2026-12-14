@@ -23,7 +23,6 @@ extends Node3D
 ## Lab > Hazards: all of them on/off, damage, warning times, whether they hurt enemies.
 
 enum Harm { TOUCH, AREA, BEAM, DROP, BLAST }
-enum Style { AUTO, SAW, BLADE, SPIKES, BLOCK, FIRE, LASER, ROCK, BARREL, MINE, NONE }
 enum Trigger { ALWAYS, TIMED, NEAR, SHOT, EVENT }
 
 const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' throwaway shots, cleared when a fight ends)
@@ -42,8 +41,9 @@ const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' thro
 	set(v):
 		harm = v
 		_changed()
-## What it looks like (Auto: the usual look for its harm: saw, fire, laser, rock, barrel).
-@export var look := Style.AUTO:
+## What it looks like (a HazardLook file: resources/hazards/looks/). Empty: the usual look for
+## its harm (saw, fire, laser, rock, barrel).
+@export var look: HazardLook:
 	set(v):
 		look = v
 		_changed()
@@ -141,7 +141,7 @@ var _rise := 0.0           ## spikes: 0 down .. 1 up
 var _spin_speed := 0.0
 var _helpers: MeshInstance3D
 var _shadow_r := 1.0       ## the drop shadow's radius at full size
-const LOOKS := "res://scenes/hazards/looks/"   ## one look scene per style (+ beam, drop_shadow)
+const LOOKS := "res://scenes/hazards/looks/"   ## the beam and the drop shadow (each look's own scene is in its HazardLook file)
 
 
 func _validate_property(p: Dictionary) -> void:
@@ -149,9 +149,9 @@ func _validate_property(p: Dictionary) -> void:
 	var lk := shown_look()
 	match p["name"]:
 		"size":
-			hide = lk in [Style.SAW, Style.LASER, Style.BARREL, Style.MINE] or harm == Harm.BEAM
+			hide = lk.uses_radius() or lk.fixed_size() or harm == Harm.BEAM
 		"radius":
-			hide = lk != Style.SAW and harm != Harm.BLAST
+			hide = not lk.uses_radius() and harm != Harm.BLAST
 		"length", "width":
 			hide = harm != Harm.BEAM
 		"on_time":
@@ -176,20 +176,15 @@ func _validate_property(p: Dictionary) -> void:
 		p["usage"] = PROPERTY_USAGE_NO_EDITOR
 
 
-## The look it shows (Auto picks by harm).
-func shown_look() -> Style:
-	if look != Style.AUTO:
+## The look it shows (none set: the usual one for its harm).
+func shown_look() -> HazardLook:
+	if look != null:
 		return look
-	match harm:
-		Harm.AREA:
-			return Style.FIRE
-		Harm.BEAM:
-			return Style.LASER
-		Harm.DROP:
-			return Style.ROCK
-		Harm.BLAST:
-			return Style.BARREL
-	return Style.SAW
+	return load(LOOK_FILES + String(USUAL_LOOK.get(harm, "saw")) + ".tres") as HazardLook
+
+
+const LOOK_FILES := "res://resources/hazards/looks/"
+const USUAL_LOOK := {Harm.TOUCH: "saw", Harm.AREA: "fire", Harm.BEAM: "laser", Harm.DROP: "rock", Harm.BLAST: "barrel"}
 
 
 ## A one-time thing (it goes off, then is spent until it's back): Drop, Blast.
@@ -208,7 +203,7 @@ func warning_time() -> float:
 			Harm.BEAM:
 				w = 0.5 if trigger != Trigger.ALWAYS else 0.0
 			_:
-				w = 0.4 if shown_look() == Style.SPIKES and trigger != Trigger.ALWAYS else 0.0
+				w = 0.4 if shown_look().motion == HazardLook.Motion.RISE and trigger != Trigger.ALWAYS else 0.0
 	return w * warning_scale
 
 
@@ -236,8 +231,7 @@ func hit_flags() -> int:
 func hit_name() -> String:
 	if what != "":
 		return what
-	return {Style.SAW: "saw", Style.BLADE: "blade", Style.SPIKES: "spikes", Style.BLOCK: "crusher", Style.FIRE: "fire",
-		Style.LASER: "laser", Style.ROCK: "falling rock", Style.BARREL: "explosion", Style.MINE: "mine"}.get(shown_look(), "hazard")
+	return shown_look().kill_word
 
 
 # ---------------------------------------------------------------- life
@@ -408,7 +402,7 @@ var _ends_now: Array = []   # (the beam's ends this tick)
 func _harmful() -> bool:
 	if state != State.ON:
 		return false
-	if shown_look() == Style.SPIKES:
+	if shown_look().motion == HazardLook.Motion.RISE:
 		return _rise > 0.6
 	return true
 
@@ -457,10 +451,11 @@ func _touch_point(a: Vector3, b: Vector3, r: float) -> Variant:
 			return pts[1] if pts[0].distance_to(pts[1]) <= width * 0.5 + r else null
 	var xf := global_transform.orthonormalized()
 	var inv := xf.affine_inverse()
+	var shape := shown_look().shape
 	for i in 7:
 		var p := a.lerp(b, i / 6.0)
 		var l := inv * p
-		if shown_look() == Style.SAW:
+		if shape == HazardLook.Shape.DISC:
 			var flat := Vector2(l.x, l.y)
 			if flat.length() <= radius + r and absf(l.z) <= 0.06 + r:
 				var rim := flat.limit_length(radius)
@@ -468,7 +463,7 @@ func _touch_point(a: Vector3, b: Vector3, r: float) -> Variant:
 		else:
 			var lo := -size * 0.5
 			var hi := size * 0.5
-			if shown_look() == Style.SPIKES or shown_look() == Style.FIRE:
+			if shape == HazardLook.Shape.ON_FLOOR:
 				lo.y = 0.0
 				hi.y = size.y
 			var c := l.clamp(lo, hi)
@@ -661,23 +656,23 @@ func _process(delta: float) -> void:
 	var lk := shown_look()
 	var active := state == State.ON
 	var warn := state == State.WARN
-	match lk:
-		Style.SAW:
+	match lk.motion:
+		HazardLook.Motion.SPIN:
 			_spin_speed = move_toward(_spin_speed, 30.0 if active else (6.0 if warn else 0.0), delta * 40.0)
 			if _spin != null:
 				_spin.rotate_z(_spin_speed * delta)
-		Style.SPIKES:
+		HazardLook.Motion.RISE:
 			_rise = move_toward(_rise, 1.0 if active else (0.25 if warn else 0.0), delta * (12.0 if active else 3.0))
 			if _spin != null:
 				_spin.position.y = (_rise - 1.0) * size.y
-		Style.FIRE:
+		HazardLook.Motion.BURN:
 			if _flames != null:
 				_flames.emitting = active
 			if _sparks != null:
 				_sparks.emitting = warn
 			if _light != null:
 				_light.light_energy = move_toward(_light.light_energy, 2.5 if active else 0.0, delta * 8.0)
-		Style.BARREL, Style.MINE:
+		HazardLook.Motion.BLINK:
 			if _light != null:
 				_light.light_energy = (2.0 if fmod(_t * 10.0, 1.0) < 0.5 else 0.0) if warn else 0.0
 	if harm == Harm.BEAM and _beam != null and not (active or warn):   # (off: hidden, no ray)
@@ -703,9 +698,9 @@ func _process(delta: float) -> void:
 		_look.scale = Vector3.ONE * (1.0 + 0.06 * sin(_t * 40.0))
 
 
-## Its look (in the editor too, so you see what you place), and the shootable body. Each style
-## is a scene (scenes/hazards/looks/<style>.tscn) made of LookParts that fit this
-## hazard's size and radius; a Beam adds beam.tscn, a Drop (or a Blast with no look) a shadow.
+## Its look (in the editor too, so you see what you place), and the shootable body. Each look
+## (HazardLook) has a scene (scenes/hazards/looks/) made of LookParts that fit this hazard's size
+## and radius; a Beam adds beam.tscn, a Drop (or a Blast with no look) a shadow.
 func _build_look() -> void:
 	if _look != null:
 		_look.queue_free()
@@ -719,11 +714,11 @@ func _build_look() -> void:
 	_look.name = "Look"
 	add_child(_look, false, Node.INTERNAL_MODE_BACK)
 	var lk := shown_look()
-	if lk != Style.NONE and lk != Style.AUTO:
-		_add_look(String(Style.keys()[lk]).to_lower())
+	if lk.scene != null:
+		_look.add_child(LookPart.make(lk.scene, size, radius))
 	if harm == Harm.BEAM:
 		_add_look("beam")
-	if harm == Harm.DROP or (harm == Harm.BLAST and lk == Style.NONE):
+	if harm == Harm.DROP or (harm == Harm.BLAST and lk.scene == null):
 		_add_look("drop_shadow")
 	_spin = _look.find_child("Spin", true, false)
 	_rock = _look.find_child("Rock", true, false)
@@ -733,7 +728,7 @@ func _build_look() -> void:
 	_beam = _look.find_child("Beam", true, false)
 	_beam_end = _look.find_child("End", true, false)
 	_shadow = _look.find_child("Shadow", true, false)
-	if lk == Style.SPIKES and _spin != null and not Engine.is_editor_hint():
+	if lk.motion == HazardLook.Motion.RISE and _spin != null and not Engine.is_editor_hint():
 		_spin.position.y = -size.y if trigger != Trigger.ALWAYS else 0.0
 		_rise = 0.0 if trigger != Trigger.ALWAYS else 1.0
 	if _beam != null:
@@ -752,7 +747,7 @@ func _build_look() -> void:
 		_shadow.visible = false
 	if Engine.is_editor_hint():
 		_draw_helpers()
-	elif trigger == Trigger.SHOT or lk == Style.BARREL or lk == Style.MINE:
+	elif trigger == Trigger.SHOT or lk.shootable:
 		_make_body(lk)
 
 
@@ -767,29 +762,22 @@ func _add_look(file: String) -> void:
 
 ## Your hits need something to land on: a body the shape of its look (a barrel is solid,
 ## you can stand on it; a shootable saw only stops shots).
-func _make_body(lk: Style) -> void:
+func _make_body(lk: HazardLook) -> void:
 	var hb := HazardBody.new()
 	hb.hazard = self
 	_body = hb
 	_body.name = "Body"
-	var solid := lk == Style.BARREL or lk == Style.MINE or lk == Style.BLOCK
-	_body.collision_layer = 1 if solid else PartBox.LAYER
+	_body.collision_layer = 1 if lk.solid else PartBox.LAYER
 	_body.collision_mask = 0
 	var cs := CollisionShape3D.new()
-	match lk:
-		Style.BARREL:
+	match lk.shape:
+		HazardLook.Shape.CYLINDER:
 			var c := CylinderShape3D.new()
-			c.radius = 0.45
-			c.height = 1.2
+			c.radius = lk.body_radius
+			c.height = lk.body_height
 			cs.shape = c
-			cs.position = Vector3.UP * 0.6
-		Style.MINE:
-			var c := CylinderShape3D.new()
-			c.radius = 0.45
-			c.height = 0.15
-			cs.shape = c
-			cs.position = Vector3.UP * 0.075
-		Style.SAW:
+			cs.position = Vector3.UP * lk.body_height * 0.5
+		HazardLook.Shape.DISC:
 			var c := CylinderShape3D.new()
 			c.radius = radius
 			c.height = 0.12
@@ -799,7 +787,7 @@ func _make_body(lk: Style) -> void:
 			var b := BoxShape3D.new()
 			b.size = size if harm != Harm.BEAM else Vector3(0.4, 0.4, 0.4)
 			cs.shape = b
-			if lk == Style.SPIKES or lk == Style.FIRE:
+			if lk.shape == HazardLook.Shape.ON_FLOOR:
 				cs.position = Vector3.UP * size.y * 0.5
 	_body.add_child(cs)
 	add_child(_body)
@@ -850,10 +838,11 @@ func _show_zone() -> void:
 		Harm.BLAST:
 			pass
 		_:
-			if shown_look() == Style.SAW:
+			var sh := shown_look().shape
+			if sh == HazardLook.Shape.DISC:
 				Combat.zone_sphere(global_position, radius)
 			else:
-				Combat.zone_box(global_position + (Vector3.UP * size.y * 0.5 if shown_look() in [Style.SPIKES, Style.FIRE] else Vector3.ZERO), size)
+				Combat.zone_box(global_position + (Vector3.UP * size.y * 0.5 if sh == HazardLook.Shape.ON_FLOOR else Vector3.ZERO), size)
 
 
 

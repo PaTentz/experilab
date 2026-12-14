@@ -61,7 +61,7 @@ What sets it off (`trigger`):
 
 Damage: `damage` per hit (area and beam: per tick, `hit_every`), `knockback` away from it (a
 moving saw shoves you the way it moves). `what` is the name on the death screen (empty: the
-look's name).
+look's kill word).
 
 ### Warnings
 
@@ -122,16 +122,18 @@ are passed on here too, so a boss phase can start the saws.
 | sweeping_laser.tscn | a laser that turns round (6 s a turn) |
 | event_zone.tscn | an event zone |
 
-## Looks (scenes/hazards/looks/)
+## Looks (resources/hazards/looks/ + scenes/hazards/looks/)
 
-Each style is its own scene: saw, blade, spikes, block, fire, laser, rock, barrel, mine,
-plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
+Each look is a HazardLook file (resources/hazards/looks/): its scene, its kill word, its shape
+(box, on the floor, disc, a fixed cylinder: where it touches you, its zone, its body), solid or
+not, always shootable or not, and how it moves (spin, rise, burn, blink). saw, blade, spikes,
+block, fire, laser, rock, barrel, mine, none. The scenes are in scenes/hazards/looks/, plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
 looks/materials/. Every piece carries LookPart (scripts/levels/look_part.gd, shared with pads, checkpoints, doors and liquids: docs/zones.md): make it for a 1 x 1 x 1 m hazard with a
 1 m radius and tick how it fits (stretch with size or radius, place with size, shown in the
 game or only in the editor, copies in a ring like saw teeth or a grid like spikes, a light
 reaching further on a bigger hazard, emitters spreading over its floor). Named pieces the
-hazard moves: Spin, Rock, Light, Flames, Sparks, Beam, End, Shadow. A new style = a name in
-Hazard.Style + a scene with that name.
+hazard moves: Spin, Rock, Light, Flames, Sparks, Beam, End, Shadow. A new look = a new HazardLook file
+and its scene, no code.
 
 Test level: scenes/levels/hazard_test.tscn (tested: tests/smoke/hazards.gd, section "hazards").
 

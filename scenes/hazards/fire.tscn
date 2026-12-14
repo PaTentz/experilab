@@ -2,11 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/hazards/looks/fire.tres" id="hl_look"]
 
 [node name="Fire" type="Node3D"]
 script = ExtResource("1")
 harm = 1
-look = 5
+look = ExtResource("hl_look")
 size = Vector3(2, 1.5, 2)
 damage = 5.0
 hit_every = 0.25

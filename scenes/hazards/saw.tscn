@@ -1,10 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/hazards/looks/saw.tres" id="hl_look"]
 
 [node name="Saw" type="Node3D"]
 script = ExtResource("1")
 harm = 0
-look = 1
+look = ExtResource("hl_look")
 radius = 0.8
 damage = 20.0
