@@ -1049,6 +1049,15 @@ func meter_left() -> float:
 	return clampf(meter / maxf(guard_meter, 0.01), 0.0, 1.0)
 
 
+func on_respawn() -> void:
+	reset_guard()   # (a guard broken before you died is whole again)
+
+
+func hide_in_hands() -> void:
+	if _pivot != null:
+		_pivot.visible = false
+
+
 ## Back to a full, unbroken guard (you came back: respawn).
 func reset_guard() -> void:
 	meter = guard_meter

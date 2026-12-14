@@ -101,6 +101,11 @@ func _ready() -> void:
 		_motion.attach(player)
 
 
+func hide_in_hands() -> void:
+	for i: int in _models:
+		(_models[i] as SwungModel).visible = false
+
+
 func hands_changed(old: int, now: int) -> void:
 	if _models.has(old):
 		_stop()

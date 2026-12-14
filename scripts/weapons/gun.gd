@@ -521,6 +521,16 @@ func _dry() -> void:
 
 
 ## Every magazine full again (a respawn with ammo on).
+func on_respawn() -> void:
+	if player != null and player.ammo != null and player.ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: back with every magazine full)
+		refill_magazines()
+
+
+func hide_in_hands() -> void:
+	if view != null:
+		view.visible = false
+
+
 func refill_magazines() -> void:
 	for i in Weapons.count():
 		var inst := _ars().instance(i)

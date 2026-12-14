@@ -182,6 +182,23 @@ func exclusive() -> bool:
 	return false
 
 
+## A body hit is about to land on you (Player.receive_hit asks every handler): the damage left
+## after this handler's guard. None: all of it.
+func guard_hit(hit: HitInfo) -> float:
+	return hit.amount
+
+
+## You came back (respawn): back to whole (a guard unbroken, magazines full...).
+func on_respawn() -> void:
+	pass
+
+
+## Your hands are on the ground or empty (crawling, nothing carried): hide what it shows in
+## your view; each shows itself again when it's in your hands.
+func hide_in_hands() -> void:
+	pass
+
+
 ## Its count (a gun's ammo; -1: none). The HUD brings its readout up when this changes.
 func count() -> int:
 	return -1

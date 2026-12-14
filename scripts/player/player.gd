@@ -83,8 +83,8 @@ var fall_kills := false   ## falling off the world is a death, not a trip back t
 @onready var gun: Gun = $Head/CameraRig/Gun
 var melee: Melee       ## the fist: one of your moves (abilities; F)
 var grapple: Grapple   ## the hook: one of your moves (abilities; hold Q)
-var sword: Sword       ## built in _ready (weapon 4: slash, guard)
-var swinger: Swinger   ## built in _ready: works the swung weapons (the hammer, the whip)
+@onready var sword: Sword = $Head/CameraRig/Sword       ## slash, guard (a WeaponHandler in the scene)
+@onready var swinger: Swinger = $Head/CameraRig/Swinger   ## works the swung weapons (the hammer, the whip)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
@@ -103,7 +103,7 @@ var swim: Swim   ## (swimming: deep water; also wading)
 var held_mult := 1.0   ## something is holding your legs: your top speed times this (the leprechaun park sets it)
 var conditions: Conditions   ## burning, wet, frozen... on you now (built in _ready; docs/conditions.md)
 var state: PlayerState   ## what you're doing right now, for weapons and effects to read (built in _ready; docs/your_state.md)
-var handlers: Array[WeaponHandler] = []   ## who works your weapons (the gun, the sword; a new family of weapons adds its own): handler_of()
+var handlers: Array[WeaponHandler] = []   ## who works your weapons (the CameraRig's WeaponHandler children: _find_handlers): handler_of()
 var buttons: WeaponButtons   ## fire, alt-fire and reload, handed to whoever works what you hold
 var arsenal: Arsenal   ## the holder of your weapons: which one is in your hands, switching (built in _ready; docs/weapons.md "The holder")
 var loadout: Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring; built in _ready)
@@ -189,15 +189,7 @@ func _ready() -> void:
 	interactor.name = "Interactor"
 	interactor.player = self
 	add_child(interactor)
-	sword = Sword.new()
-	sword.name = "Sword"
-	sword.player = self
-	camera.add_child(sword)
-	swinger = Swinger.new()
-	swinger.name = "Swinger"
-	swinger.player = self
-	camera.add_child(swinger)
-	handlers = [gun, sword, swinger]
+	handlers = _find_handlers()
 	arsenal = Arsenal.new()
 	arsenal.name = "Arsenal"
 	arsenal.player = self
@@ -322,15 +314,14 @@ func scoped() -> bool:
 func _sync_hands() -> void:
 	var off := controls_locked or crawling or stagger_left > 0.0
 	var bare: bool = arsenal != null and loadout != null and arsenal.bare()
-	for part: Node in [gun, melee, grapple, sword, interactor, items, arsenal]:
+	var weapon_parts: Array[Node] = [arsenal]
+	weapon_parts.append_array(handlers)   # (every weapon handler: a new family of weapons is in here by itself)
+	for part: Node in weapon_parts + [melee, grapple, interactor, items]:
 		if part != null:
-			var weapon_part: bool = part == gun or part == sword or part == arsenal
-			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and weapon_part) else Node.PROCESS_MODE_INHERIT
-	if crawling or bare:   # (hands on the ground: no gun or blade in view; each shows itself again when you're up)
-		if gun != null and gun.view != null:
-			gun.view.visible = false
-		if sword != null and sword.get("_pivot") != null:
-			sword._pivot.visible = false
+			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) else Node.PROCESS_MODE_INHERIT
+	if crawling or bare:   # (hands on the ground: no weapon in view; each shows itself again when you're up)
+		for h: WeaponHandler in handlers:
+			h.hide_in_hands()
 
 
 func _physics_process(delta: float) -> void:
@@ -600,8 +591,14 @@ func receive_hit(hit: HitInfo) -> void:
 	var amount := hit.amount
 	var from_dir := hit.from_dir
 	var source := hit.source
-	if sword != null and not hit.soft:   # the sword's guard takes some (or, timed perfectly, all) of it
-		amount = sword.guard_hit(hit)
+	if not hit.soft:   # a guard takes some (or, timed perfectly, all) of it: each weapon handler's own
+		var whole := hit.amount
+		for h: WeaponHandler in handlers:
+			hit.amount = h.guard_hit(hit)   # (the next guard sees what's left)
+			if hit.amount <= 0.0:
+				break
+		amount = hit.amount
+		hit.amount = whole   # (the hit itself stays as it was dealt)
 		if amount <= 0.0:
 			return
 	amount *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off; exposed)
@@ -729,16 +726,23 @@ func max_ground_speed() -> float:
 	return top
 
 
+## Your weapon handlers: the CameraRig's WeaponHandler children in the player scene (Gun, Sword,
+## Swinger). A new family of weapons is a new child there: everything that asks handlers finds it.
+func _find_handlers() -> Array[WeaponHandler]:
+	var out: Array[WeaponHandler] = []
+	var rig := get_node_or_null("Head/CameraRig")
+	if rig != null:
+		for n: Node in rig.get_children():
+			if n is WeaponHandler:
+				out.append(n as WeaponHandler)
+	return out
+
+
 ## Who works `d` (null: no handler works it).
 func handler_of(d: WeaponDef) -> WeaponHandler:
 	if d == null:
 		return null
-	if handlers.is_empty():   # (before _ready: the two that are always there)
-		for h: WeaponHandler in [gun, sword, swinger]:
-			if h != null and h.works(d):
-				return h
-		return null
-	for h in handlers:
+	for h in (handlers if not handlers.is_empty() else _find_handlers()):   # (before _ready: look them up)
 		if h.works(d):
 			return h
 	return null
@@ -814,11 +818,10 @@ func respawn(where: Variant = null) -> void:
 		crawling = false
 		Net.down.clear_down()
 	abilities.reset_all()   # (the hook lets go too: no rope from before you died pulls you back there)
-	if sword != null:   # (a guard broken before you died is whole again)
-		sword.reset_guard()
-	if ammo != null and ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: back with every magazine and the reserve full)
+	if ammo != null and ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: the reserve full; each gun its magazines: on_respawn)
 		ammo.refill_all()
-		gun.refill_magazines()
+	for h: WeaponHandler in handlers:   # (each back to whole: a broken guard, magazines)
+		h.on_respawn()
 	if items != null:
 		items.refill_all()
 	global_transform = where if where is Transform3D else _spawn
