@@ -211,11 +211,10 @@ func _framework_checks(player) -> void:
 	var head: Vector3 = dm.get_node("Body/Head").global_position
 	_aim_at(player, head)
 	await _frames(2)
-	var tel = root.get_node("Telemetry")
-	tel._bind()   # (recording is off in tests: hook it to you as a real game does; no file written)
-	var t_landed0: float = float(tel._run_stats.get("landed_test_launcher", 0.0))
-	var t_dmg0: float = float(tel._run_stats.get("dmg_test_launcher", 0.0))
-	var t_used0: float = float(tel._run_stats.get("used_test_launcher", 0.0))
+	var tel = _tel()
+	var t_landed0: float = _stat("landed_test_launcher")
+	var t_dmg0: float = _stat("dmg_test_launcher")
+	var t_used0: float = _stat("used_test_launcher")
 	var hp0: float = dm.health.health
 	var k = lau.fire()
 	var yours_ok: bool = k != null and k.yours and k.on_your_side() and k.by_player == player and k.weapon == tdef
@@ -236,8 +235,8 @@ func _framework_checks(player) -> void:
 		await physics_frame
 	var body_ok: bool = not marks.is_empty() and not marks[0].crit and absf(marks[0].damage - 8.0) < 0.01
 	# Recordings count it under the weapon that fired it (the launcher counts its own uses too).
-	var rec_ok: bool = tel._player == player and float(tel._run_stats.get("landed_test_launcher", 0.0)) == t_landed0 + 2.0 \
-		and absf(float(tel._run_stats.get("dmg_test_launcher", 0.0)) - t_dmg0 - 20.0) < 0.01 and float(tel._run_stats.get("used_test_launcher", 0.0)) == t_used0 + 2.0
+	var rec_ok: bool = tel._player == player and _stat("landed_test_launcher") == t_landed0 + 2.0 \
+		and absf(_stat("dmg_test_launcher") - t_dmg0 - 20.0) < 0.01 and _stat("used_test_launcher") == t_used0 + 2.0
 	# From behind you, straight through you: you're not hurt, the dummy is.
 	marks.clear()
 	var hp_me: float = player.health
@@ -422,7 +421,7 @@ func _framework_checks(player) -> void:
 	rdef.effects.append(slam3)
 	rdef.effects.append(own2)
 	tel._bind()
-	var fx0: float = float(tel._run_stats.get("effect_slam_boost", 0.0))
+	var fx0: float = _stat("effect_slam_boost")
 	CB.strike_bare(kt, &"slam", 10.0, base)
 	var slam_info = kt.info
 	var slam_credit = CB.weapon
@@ -438,7 +437,7 @@ func _framework_checks(player) -> void:
 	var bare_ok: bool = slam_info != null and is_equal_approx(slam_info.amount, 30.0) and not slam_info.has("bullet") and slam_credit == null \
 		and punch_info != null and is_equal_approx(punch_info.amount, 10.0) and shot_info != null and is_equal_approx(shot_info.amount, 20.0) and shot_info.has("bullet")
 	var shown_ok: bool = codex_line.contains("Slam Boost: x3 damage (slams)") and codex_line.contains("x2 damage") \
-		and float(tel._run_stats.get("effect_slam_boost", 0.0)) == fx0 + 1.0
+		and _stat("effect_slam_boost") == fx0 + 1.0
 	_check("weapons: a punch, slam or parried shot keeps its own tags and credit, and the weapon in your hands adds only the effects that tick its kind (slam x3: yes; its own-shots x2: not on a punch, yes on a shot); the codex lists them; recordings count each",
 		bare_ok and shown_ok, [bare_ok, shown_ok, slam_info.amount if slam_info != null else -1.0, punch_info.amount if punch_info != null else -1.0, codex_line.right(80)])
 
@@ -504,12 +503,10 @@ func _jobs_checks(player) -> void:
 		var f = _spawn_fighter(base + pos, {"tier": tier, "max_health": 50000.0})
 		made.append(f)
 		return f
-	var tel = root.get_node("Telemetry")
-	tel._bind()   # (recording is off in tests: hooked to you as in a real game; no file written)
-	var stat := func(k: String) -> float: return float(tel._run_stats.get(k, 0.0))
-	var cuts0: float = stat.call("windup_cuts")
-	var rat0: float = stat.call("enemy_rattled")
-	var clr0: float = stat.call("shots_cleared")
+	var tel = _tel()
+	var cuts0: float = _stat("windup_cuts")
+	var rat0: float = _stat("enemy_rattled")
+	var clr0: float = _stat("shots_cleared")
 	var n = dummy.call(Vector3(0, 0, 0), 0)
 	var boss = dummy.call(Vector3(6, 0, 0), 3)
 	await _frames(3)
@@ -565,7 +562,7 @@ func _jobs_checks(player) -> void:
 	var cut_now: bool = n3.situation == &"flinch" and not n3.conditions.has(rattled)
 	# Rattled again right after: the meter has grown (the shared rule for stun-like conditions).
 	var grown: bool = n3.conditions.meter_for(rattled) > 40.0 + 0.01
-	var counted: bool = stat.call("windup_cuts") - cuts0 >= 2.0 and stat.call("enemy_rattled") - rat0 >= 3.0
+	var counted: bool = _stat("windup_cuts") - cuts0 >= 2.0 and _stat("enemy_rattled") - rat0 >= 3.0
 	_check("rifle job: Rattled cuts the wind-up it's in, or waits and cuts the next one it starts (then ends); a move with hyper armour isn't cut; the next rattle in a row takes a longer stream",
 		waited and cut_next and armoured and in_tell and cut_now and grown and counted, [waited, cut_next, armoured, in_tell, cut_now, grown, counted, n3.situation])
 
@@ -631,7 +628,7 @@ func _jobs_checks(player) -> void:
 	await _frames(3)
 	gun.trigger_held = false
 	await _frames(1)
-	var real_pop: bool = not is_instance_valid(front2) and stat.call("shots_cleared") - clr0 >= 2.0
+	var real_pop: bool = not is_instance_valid(front2) and _stat("shots_cleared") - clr0 >= 2.0
 	var rifle_none: bool = W.def(rifle).stats.clear_shots_range == 0.0 and W.def(sniper).stats.clear_shots_range == 0.0
 	for k in [side, far, walled, unblock, mine]:
 		if is_instance_valid(k):
@@ -723,9 +720,7 @@ func _carrying_checks(player) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var lo = player.loadout
 	var gun = player.gun
-	var tel = root.get_node("Telemetry")
-	tel._bind()
-	var stat := func(k: String) -> float: return float(tel._run_stats.get(k, 0.0))
+	var tel = _tel()
 	var sword: int = W.slot_of(&"sword")
 	var rifle: int = W.slot_of(&"rifle")
 	var shotgun: int = W.slot_of(&"shotgun")
@@ -748,7 +743,7 @@ func _carrying_checks(player) -> void:
 	var keys_ok: bool = gun.player.arsenal.key_of(sniper) == 3 and gun.player.arsenal.key_of(rifle) == 0 \
 		and load("res://scripts/ui/codex_data.gd").weapon_text(W.def(sniper), sniper).contains("3)") and load("res://scripts/ui/codex_data.gd")._weapon_keys_row().contains("1 / 3 / 4")
 	await _hitstop_over()
-	var sw0: float = stat.call("switch_key")
+	var sw0: float = _stat("switch_key")
 	_key_event(KEY_3, true)
 	await _frames(2)
 	_key_event(KEY_3, false)
@@ -756,7 +751,7 @@ func _carrying_checks(player) -> void:
 		if gun.player.arsenal.weapon == sniper and not gun.player.arsenal.swapping:
 			break
 		await physics_frame
-	var key_switch: bool = gun.player.arsenal.weapon == sniper and stat.call("switch_key") - sw0 == 1.0
+	var key_switch: bool = gun.player.arsenal.weapon == sniper and _stat("switch_key") - sw0 == 1.0
 	_key_event(KEY_2, true)   # (an empty slot)
 	await _frames(2)
 	_key_event(KEY_2, false)
@@ -773,10 +768,10 @@ func _carrying_checks(player) -> void:
 		e.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
 		e.pressed = true
 		Input.parse_input_event(e)
-	var sc0: float = stat.call("switch_scroll")
+	var sc0: float = _stat("switch_scroll")
 	wheel.call(true)   # sniper -> shotgun (slot order: sniper, shotgun, sword)
 	await _frames(25)
-	var scrolled: bool = gun.player.arsenal.coming() == shotgun and stat.call("switch_scroll") - sc0 == 1.0
+	var scrolled: bool = gun.player.arsenal.coming() == shotgun and _stat("switch_scroll") - sc0 == 1.0
 	lo.scroll_cycles = false
 	wheel.call(true)
 	await _frames(25)
@@ -797,7 +792,7 @@ func _carrying_checks(player) -> void:
 	for i in 4:
 		lo.set_slot(i, [&"sword", &"rifle", &"shotgun", &"sniper"][i])
 	await _hold_weapon(player, sword)
-	var rd0: float = stat.call("switch_radial")
+	var rd0: float = _stat("switch_radial")
 	_key_event(KEY_B, true)
 	await _frames(2)
 	var opened: bool = lo.radial_open
@@ -811,7 +806,7 @@ func _carrying_checks(player) -> void:
 		if gun.player.arsenal.weapon == rifle and not gun.player.arsenal.swapping:
 			break
 		await physics_frame
-	var ring_switch: bool = gun.player.arsenal.weapon == rifle and not lo.radial_open and stat.call("switch_radial") - rd0 == 1.0
+	var ring_switch: bool = gun.player.arsenal.weapon == rifle and not lo.radial_open and _stat("switch_radial") - rd0 == 1.0
 	_key_event(KEY_B, true)
 	await _frames(2)
 	_key_event(KEY_B, false)
@@ -928,9 +923,7 @@ func _ammo_checks(player) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var am = player.ammo
 	var gun = player.gun
-	var tel = root.get_node("Telemetry")
-	tel._bind()
-	var stat := func(k: String) -> float: return float(tel._run_stats.get(k, 0.0))
+	var tel = _tel()
 	var rifle: int = W.slot_of(&"rifle")
 	var shotgun: int = W.slot_of(&"shotgun")
 	var mag_r: int = gun.stats_of(rifle).magazine_size
@@ -956,10 +949,10 @@ func _ammo_checks(player) -> void:
 	await wait_reload.call()
 	var took: bool = gun.ammo == mag_r and am.rounds(rifle) == 0 and am.rounds(shotgun) == mag_s
 	gun.ammo = 3
-	var dry0: float = stat.call("ammo_dry_rifle")
+	var dry0: float = _stat("ammo_dry_rifle")
 	gun._dry_ms = -10000
 	gun.start_reload()
-	var dry: bool = not gun.reloading and gun.ammo == 3 and stat.call("ammo_dry_rifle") - dry0 == 1.0
+	var dry: bool = not gun.reloading and gun.ammo == 3 and _stat("ammo_dry_rifle") - dry0 == 1.0
 	gun.ammo = 0
 	var ro: Dictionary = gun.readout(gun.def(), null)
 	var hud_ok: bool = ro.get("label", "") == "no ammo" and ro.get("sub", "") == " / 0"
@@ -970,9 +963,9 @@ func _ammo_checks(player) -> void:
 	# it and it's yours; full ammo: it waits on the ground.
 	gun.ammo = mag_r
 	am._reserve[shotgun] = 0.5
-	var p0: float = stat.call("ammo_pickups")
+	var p0: float = _stat("ammo_pickups")
 	am.give(0.5)   # (half a magazine: all to the rifle, the emptiest)
-	var lowest: bool = is_equal_approx(am._reserve[rifle], 0.5) and is_equal_approx(am._reserve[shotgun], 0.5) and stat.call("ammo_pickups") - p0 == 1.0
+	var lowest: bool = is_equal_approx(am._reserve[rifle], 0.5) and is_equal_approx(am._reserve[shotgun], 0.5) and _stat("ammo_pickups") - p0 == 1.0
 	var dm = _spawn_fighter(player.global_position + Vector3(10, 0, 0), {"max_health": 5.0})
 	await _frames(3)
 	_combat().strike(dm, &"hit", 50.0, dm.global_position + Vector3.UP)
@@ -1264,7 +1257,7 @@ func _action_checks(player) -> void:
 ## The weapon test range (scenes/levels/weapon_range.tscn, docs/weapons.md "The test range"):
 ## targets that never fight back and never go down, each showing what your hits did.
 func _range_checks(player) -> void:
-	var C = load("res://scripts/combat/combat.gd")   # (loaded: it uses autoloads, and tests compile before them)
+	var C = _combat()   # (loaded: it uses autoloads, and tests compile before them)
 	var at := Vector3(300, 700, 0)   # (out of the way of the scene's own level)
 	var lvl = load("res://scenes/levels/weapon_range.tscn").instantiate()
 	lvl.position = at

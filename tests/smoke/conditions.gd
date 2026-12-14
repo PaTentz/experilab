@@ -83,7 +83,7 @@ func _condition_checks(player) -> void:
 		absf(slow - 0.7) < 0.01 and froze and held_posture and back, [slow, froze, pv0, n.posture.value, back, n.situation])
 
 	# 4. Reactions with hits: frozen + a slam shatters (x2.5); marked + precise is a critical.
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	n = dummy.call(Vector3(-4, 0, 0), 0)   # (fresh: no posture pushed yet)
 	await _frames(3)
 	var at: Vector3 = n.global_position + Vector3.UP

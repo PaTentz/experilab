@@ -939,7 +939,7 @@ func _net_score_checks() -> void:
 	var weapon_was: int = int(pl.arsenal.weapon)
 	var W = load("res://scripts/weapons/weapons.gd")
 	pl.arsenal.weapon = W.slot_of(&"rifle")
-	var C = load("res://scripts/combat/combat.gd")
+	var C = _combat()
 	var names_seen: Array = []
 	for kind: StringName in [&"hit", &"punch", &"slam", &"hook", &"parry"]:
 		C.striking = kind
@@ -1179,7 +1179,7 @@ func _pvp_damage_checks() -> void:
 	var pl = root.get_tree().get_first_node_in_group("player")
 	var gun = pl.gun
 	var W = load("res://scripts/weapons/weapons.gd")
-	var C = load("res://scripts/combat/combat.gd")
+	var C = _combat()
 	var T = load("res://scripts/combat/time_to_kill.gd")
 	var hp: float = pl.max_health
 	var rifle = gun.stats_of(W.slot_of(&"rifle"))

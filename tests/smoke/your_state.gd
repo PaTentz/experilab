@@ -191,7 +191,7 @@ func _state_checks(player) -> void:
 	player.velocity.y = 6.0
 	player.global_position.y += 0.5
 	await _frames(2)
-	var Combat_ = load("res://scripts/combat/combat.gd")
+	var Combat_ = _combat()
 	var h_air = Combat_.hit_info(&"hit", 10.0, player.global_position)
 	Combat_.moves = PS.SLIDING
 	var h_fixed = Combat_.hit_info(&"hit", 10.0, player.global_position)

@@ -178,7 +178,7 @@ func _indoor_zone_checks() -> void:
 		k.life = 0.0
 		await _frames(2)
 	var hp0: float = tg.health.health
-	var through_wall: bool = not load("res://scripts/combat/combat.gd").reaches(o + Vector3(9, 1, -3), tg)
+	var through_wall: bool = not _combat().reaches(o + Vector3(9, 1, -3), tg)
 	await blow.call(o + Vector3(9, 1, -3))   # (3.5 m away, the wall between)
 	var blocked: bool = is_equal_approx(tg.health.health, hp0)
 	await blow.call(o + Vector3(14, 1, -3))   # (in its room, as far)

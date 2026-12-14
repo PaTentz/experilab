@@ -194,7 +194,7 @@ func _use_door(door) -> bool:
 
 
 func Combat_center(n) -> Vector3:
-	return load("res://scripts/combat/combat.gd").center(n)
+	return _combat().center(n)
 
 
 ## A kit fighter for a test, brain off: the test dummy (or `scene`), in the root (or `parent`),
@@ -249,3 +249,16 @@ func _hold_weapon(player, w: int, pin: Node3D = null) -> void:
 ## naming Combat here would break this script's compile (it compiles before the autoloads).
 func _combat():
 	return load("res://scripts/combat/combat.gd")
+
+
+## Telemetry, hooked to you as a real game does (recording is off in tests: nothing is written).
+## It stays bound, like the game leaves it.
+func _tel():
+	var tel = root.get_node("Telemetry")
+	tel._bind()
+	return tel
+
+
+## One of this run's telemetry numbers (0 if never counted).
+func _stat(key: String) -> float:
+	return float(root.get_node("Telemetry")._run_stats.get(key, 0.0))

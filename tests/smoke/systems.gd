@@ -55,7 +55,7 @@ func _run_checks(_main, _player) -> void:
 	player.gun.shoot()
 	player.melee.punch()
 	await _frames(3)
-	var cd_safe: bool = run.state == 1 and is_equal_approx(boss.health.health, b_hp0) and not load("res://scripts/combat/combat.gd").can_hurt(boss)
+	var cd_safe: bool = run.state == 1 and is_equal_approx(boss.health.health, b_hp0) and not _combat().can_hurt(boss)
 	for i in 60:
 		if run.state == 2:
 			break
@@ -205,9 +205,9 @@ func _telemetry_checks(tel) -> void:
 	bu["hits"] += 12
 	bu["dmg"] += 300.0
 	bu["dist"].append_array([2.0, 3.0, 9.0])
-	var sg_dmg := float(tel._run_stats.get("dmg_shotgun", 0.0))
+	var sg_dmg := _stat("dmg_shotgun")
 	tel.burst_for(0)
-	_check("recorder: one event per gun burst, damage per weapon", float(tel._run_stats.get("dmg_shotgun", 0.0)) - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
+	_check("recorder: one event per gun burst, damage per weapon", _stat("dmg_shotgun") - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
 	# A flying shot's hit (arrow, bomb, boomerang, and their blasts) counts in its own gun's burst:
 	# before, only bullets did (a session online, 2026-12-13: the fire bow read 0 damage over 38 arrows).
 	tel.flush_burst()
@@ -1040,7 +1040,7 @@ func _number_checks() -> void:
 	tg.global_position = cam.global_position + fwd * 6.0 + Vector3.DOWN * 1.0
 	await process_frame
 	var hp0: float = tg.health.health
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	var was_mult: float = CB.head_mult
 	CB.head_mult = 2.0
 	var body_at: Vector3 = tg.global_position + Vector3.UP * 0.3

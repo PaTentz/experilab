@@ -12,7 +12,7 @@ func _rip_checks(player) -> void:
 	player.style.boosts_heals = false   # (the style rank these hits build would multiply the heals measured here; the rules below turn it on)
 	player.invulnerable = false
 	player.style.reset()
-	var C = load("res://scripts/combat/combat.gd")
+	var C = _combat()
 	var b = rp.book
 	# The book: which hits rip, which don't.
 	var hammer = load("res://resources/weapons/hammer_def.tres")
@@ -172,7 +172,7 @@ func _rip_spill_checks(player) -> void:
 	player.invulnerable = true   # (the dummy stands still anyway)
 	player.gravity = 0.0         # (it's moved around: it stays where it's put)
 	player.style.reset()
-	var C = load("res://scripts/combat/combat.gd")
+	var C = _combat()
 	var b = rp.book
 	var id_of := func(kind: StringName, w: StringName, a: StringName, tags: PackedStringArray) -> String:
 		var r = b.find(kind, w, a, tags)
@@ -325,16 +325,14 @@ func _rip_more_checks(player) -> void:
 		pages[e["title"]] = e["body"]
 	var heals := String(pages.get("Heals", ""))
 	var codex_ok: bool = heals.contains("Rip it out") and heals.contains("hook punch 8") and heals.contains("body slam 9") and heals.contains("doubled")
-	var tel = root.get_node("Telemetry")
-	if tel._player == null:
-		tel._bind()   # (recording is off in tests: hook it to you as a real game does; no file written. It stays bound, like the other sections leave it)
+	var tel = _tel()
 	var bound: bool = tel._player == player
-	var before: float = float(tel._run_stats.get("heal_rip", 0.0))
+	var before: float = _stat("heal_rip")
 	player.health = 50.0
 	rp.tear(f, row)
 	await create_timer(rp.flight_time + 0.3).timeout
-	var counted: float = float(tel._run_stats.get("heal_rip", 0.0)) - before
-	var out_counted: bool = float(tel._run_stats.get("rip_out", 0.0)) > 0.0
+	var counted: float = _stat("heal_rip") - before
+	var out_counted: bool = _stat("rip_out") > 0.0
 	f.queue_free()
 	await _hitstop_over()
 	player.health = keep[0]

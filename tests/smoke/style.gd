@@ -71,7 +71,7 @@ func _style_fight_checks(player, m) -> void:
 	await _frames(3)
 	f.target = player
 	m._hook_fighters()
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	CB.arm(null)
 	var r = CB.strike(f, &"punch", 20.0, f.global_position + Vector3.UP * 0.9)
 	var after_hit: float = m.points
@@ -290,7 +290,7 @@ func _style_heal_checks(player, m) -> void:
 func _style_fresh_checks(player, m) -> void:
 	var HI = load(STYLE_HIT)
 	var HR = load(STYLE_RESULT)
-	var C = load("res://scripts/combat/combat.gd")   # (by path: naming it would need the autoloads before they exist)
+	var C = _combat()   # (by path: naming it would need the autoloads before they exist)
 	var shotgun = load("res://resources/weapons/shotgun_def.tres")
 	var sword = load("res://resources/weapons/sword_def.tres")
 	var hit := func(dmg: float, kind := &"hit", killed := false) -> float:
@@ -371,7 +371,7 @@ func _style_ui_line_has(_m, text: String) -> bool:
 # with the next fight; the arena's record keeps your best style here; the death screen's style
 # line says it (and your best if it's higher); the run recording's run_end gets the summary.
 func _style_record_checks(player, m) -> void:
-	var C = load("res://scripts/combat/combat.gd")
+	var C = _combat()
 	var shotgun = load("res://resources/weapons/shotgun_def.tres")
 	var HI = load(STYLE_HIT)
 	var HR = load(STYLE_RESULT)

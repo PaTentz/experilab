@@ -122,7 +122,7 @@ func _kit_dodge_guard_checks(player) -> void:
 # posture push (its WeaponDef), plus how it lands (a cut is melee, a slam a slam, an
 # explosive's blast "explosive"). Something without receive_hit still gets the old take_hit.
 func _kit_strike_checks(_player) -> void:
-	var combat = load("res://scripts/combat/combat.gd")
+	var combat = _combat()
 	var weapons = load("res://scripts/weapons/weapons.gd")
 	var stub_src := GDScript.new()
 	stub_src.source_code = "extends Node3D\nvar got = null\nfunc receive_hit(h):\n\tgot = h\n\treturn load(\"res://scripts/combat/hit_result.gd\").new()\n"
@@ -387,7 +387,7 @@ func _kit_fighter_checks(player) -> void:
 	_check("kit fighter: too far for its moves, it walks toward you", far0 - far1 > 3.0, [far0, far1])
 	player.invulnerable = false
 	# Your hits: a HitInfo through Combat.strike; a head hit with a head bonus crits.
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	var hp0: float = f.health.health
 	var body_r = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 1.0)
 	CB.head_mult = 2.0
@@ -481,7 +481,7 @@ func _kit_reflex_habit_checks() -> void:
 # faster, opening with its slam, answering your habits.
 func _kit_body_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	var floor_box := _test_box(Vector3(300, -0.5, 300), Vector3(60, 1, 60))
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
@@ -634,7 +634,7 @@ func _kit_body_checks(player) -> void:
 # music; its death animation before it goes, and the music back.
 func _kit_feel_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	var sfx = root.get_node("Sfx")
 	var music = root.get_node("Music")
 	var fx = root.get_node("Fx")
@@ -746,7 +746,7 @@ func _kit_until_idle(f, limit := 600) -> void:
 # its orb spot goes out). Every arena has a start and a spawn spot per fighter.
 func _kit_arena_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	var MP = load("res://scripts/kit/move_picker.gd")
 	var AS = load("res://scripts/kit/arena_spot.gd")
 	var inv: bool = player.invulnerable
@@ -860,7 +860,7 @@ func _boss_arrow_checks(player) -> void:
 # it is a win with its tries.
 func _kit_ui_checks(player) -> void:
 	var cmds = root.get_node("Lab").get_node("ConsoleCommands")
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	var ui = null
 	for n in get_nodes_in_group("fight_ui"):
 		if n.get_script() == load("res://scripts/kit/fight_ui.gd"):
@@ -1104,7 +1104,7 @@ func _kit_heal_checks(player) -> void:
 	f.target = player
 	f.posture.push(f.posture.max_posture * 2.0, PackedStringArray(["parry"]))
 	player.health = 40.0
-	var CB = load("res://scripts/combat/combat.gd")
+	var CB = _combat()
 	CB.arm(null)
 	CB.strike(f, &"punch", 1.0, f.global_position + Vector3.UP * 0.9)
 	var got: float = player.health - 40.0
@@ -1379,10 +1379,10 @@ func _kit_mode_checks() -> void:
 	var tel_run_was = tel._run if is_instance_valid(tel._run) else null   # (an earlier section's run may be gone)
 	tel._run = run   # (recording is off in tests: hook it as a real game does when the fight starts; no file written)
 	tel._on_run_state(2)
-	var dmg0: float = float(tel._run_stats.get("boss_dmg", 0.0))
+	var dmg0: float = _stat("boss_dmg")
 	f.health.take_damage(5.0, f.global_position)
 	await _frames(1)
-	var recorded: bool = float(tel._run_stats.get("boss_dmg", 0.0)) >= dmg0 + 4.9 and tel._kit == f
+	var recorded: bool = _stat("boss_dmg") >= dmg0 + 4.9 and tel._kit == f
 	var codex_on: bool = root.get_node("Codex")._current_boss() == "TEST DUMMY"
 	tel._run = tel_run_was
 	tel._kit = null
