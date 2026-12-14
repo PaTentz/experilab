@@ -286,7 +286,7 @@ func hooked_thing() -> Node3D:
 
 ## The friend your rope is on (online), or null.
 func hooked_friend() -> RemotePlayer:
-	var b := _target as FriendRopeBody
+	var b: FriendRopeBody = _target as FriendRopeBody if is_instance_valid(_target) else null   # (gone: a friend who left the game)
 	return b.friend if state == HOOKED and b != null and is_instance_valid(b.friend) else null
 
 
@@ -622,7 +622,8 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	# A corner came between you and the hook (indoors: round a doorway): the rope lets go instead
 	# of pulling you into the wall.
 	var short := anchor - to.normalized() * 0.4 if dist > 0.5 else anchor
-	_cut_t = _cut_t + delta if Combat.level_between(_player.get_world_3d().direct_space_state, _body_point(), short, _target) else 0.0
+	var on: Node = _target if is_instance_valid(_target) else null   # (what it was on can be gone this frame: a friend who left the game; _process lets go of the rope)
+	_cut_t = _cut_t + delta if Combat.level_between(_player.get_world_3d().direct_space_state, _body_point(), short, on) else 0.0
 	if _cut_t > 0.2:
 		_cut_t = 0.0
 		release()

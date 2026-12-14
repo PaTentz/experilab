@@ -44,6 +44,11 @@ func _ready() -> void:
 	_rng.randomize()
 
 
+## Tests: the fake jitter and loss drawn from this seed (the same luck every run).
+func fake_seed(n: int) -> void:
+	_rng.seed = n
+
+
 ## Opens your game for others. Returns an Error (a port already taken fails here).
 func host(port: int, max_clients: int) -> Error:
 	close()

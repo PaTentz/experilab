@@ -11,7 +11,8 @@
 #   host_quit  the host closes its game: the joiner is back on the menu, told why
 #   no_host    Join with nobody hosting gives up by itself and says so
 # Every game runs over a fake bad connection (BAD below): 150 ms each way (300 ms round trip,
-# what SPLICE measured through free playit), +-30 ms jitter, 15% of position updates lost.
+# what SPLICE measured through free playit), +-30 ms jitter, 15% of position updates lost (the same
+# ones every run: --net-seed).
 # Usage: bash tests/run_net.sh               (override Godot with GODOT=/path/to/godot)
 # Runs with --lab-defaults: your saved Lab settings and run recordings are not touched.
 # (No --fixed-fps: that runs game time faster than real time, and networking is real time.)
@@ -19,7 +20,7 @@ GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 tmp=$(mktemp -d)
 fail=0
-BAD="--net-lag=150 --net-jitter=30 --net-loss=0.15"
+BAD="--net-lag=150 --net-jitter=30 --net-loss=0.15 --net-seed=7"   # (seeded: the same luck every run)
 
 game() {   # game <name> <timeout s> <args...>: runs one game, its output in $tmp/<name>
 	local name=$1 t=$2; shift 2

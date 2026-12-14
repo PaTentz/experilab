@@ -151,6 +151,8 @@ func _ready() -> void:
 			fake_lag_ms = int(a.get_slice("=", 1))
 		elif a.begins_with("--net-jitter="):
 			fake_jitter_ms = int(a.get_slice("=", 1))
+		elif a.begins_with("--net-seed="):   # (tests: the fake connection's jitter and loss drawn the same way every run)
+			link.fake_seed(int(a.get_slice("=", 1)))
 		elif a.begins_with("--net-loss="):
 			fake_loss = float(a.get_slice("=", 1))
 

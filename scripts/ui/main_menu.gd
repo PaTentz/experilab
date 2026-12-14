@@ -44,7 +44,7 @@ func _ready() -> void:
 ## (a fight's door) in a hub to start in front of that door.
 ## Online, for testing two games on one PC: `-- --host` hosts, `-- --join=127.0.0.1` joins
 ## that address; `--net-report=12` prints who each game saw after 12 s (quits 3 s later);
-## `--net-walk` walks forward once in; `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-items` fires a bomb (with a dash and a slam) and drinks a heal, by turns. `--net-rope`: the host hooks the joiner again and again (pulls, a break-free, then flings).
+## `--net-walk` walks forward once in; `--net-npcs` (joiner) talks to the consultant, hits him, pops a leprechaun. `--net-items` fires a bomb (with a dash and a slam) and drinks a heal, by turns. `--net-rope`: the host hooks the joiner again and again (pulls, a break-free, then flings); each game reports as soon as its side is done (the joiner first, the host once it's gone), --net-report is then only the cap. `--net-seed=N`: the fake connection (--net-lag/jitter/loss) draws its luck the same way every run.
 static var _autoplayed := false
 
 func _autoplay() -> void:
@@ -165,26 +165,42 @@ func _net_launch() -> void:
 					me.health = me.max_health * 0.5
 					me.items.get_item(&"heal").use(true))
 		elif a == "--net-rope":   # host: hooks the friend again and again (the 3rd time and on, dashes = flings them). Joiner: stands 10 m off the host; breaks free (jumps) the 2nd time it's pulled
-			var punched := [false]   # (one hook punch: two would take them out)
+			var punched_on := [-1]   # (the pull a hook punch was thrown on: one a pull, and none once one has landed: two would take them out)
+			var done := [false]   # (each game reports as soon as its side is all done, and quits; --net-report is only the cap)
 			var ropebot := Timer.new()
 			ropebot.wait_time = 0.2
 			ropebot.autostart = true
 			tree.root.add_child.call_deferred(ropebot)
+			if args.has("--host"):   # (the hook punch, checked every frame: the friend comes in from 10 m between two of the bot's 0.2 s looks)
+				tree.physics_frame.connect(func() -> void:
+					var me := Players.local()
+					if me == null or not Net.is_host() or Net.hit_numbers > 0 or punched_on[0] == Net.rope.hauls:   # (its number coming back = it landed)
+						return
+					var them: Array = tree.get_nodes_in_group("remote_players").filter(func(n: Node) -> bool: return (n as Node3D).visible)
+					if them.is_empty():
+						return
+					var pal := them[0] as RemotePlayer
+					if me.grapple.hook_punch_ready(pal) and pal.global_position.distance_to(me.global_position) < 2.4:   # (punch them as they come in, a hook punch; a miss: again on a later pull)
+						var f: Vector3 = pal.global_position + Vector3.UP * 1.0 - me.head.global_position
+						me.rotation.y = atan2(-f.x, -f.z)
+						me.head.rotation.x = atan2(f.y, Vector2(f.x, f.z).length())
+						punched_on[0] = Net.rope.hauls
+						tree.create_timer(0.03).timeout.connect(func() -> void: me.melee.punch()))
 			ropebot.timeout.connect(func() -> void:
 				var me := Players.local()
 				var them: Array = tree.get_nodes_in_group("remote_players").filter(func(r: Node) -> bool: return (r as Node3D).visible)
+				var rope := Net.rope
+				if not done[0] and (rope.pulled >= 3 and rope.broke_free >= 1 and rope.flung >= 1 and Net.staggered_by_players >= 1   # (joiner: pulled, punched, broke free, flung)
+						or Net.is_host() and rope.hauls >= 3 and rope.cuts_seen >= 1 and them.is_empty()):   # (host: once the joiner is done and gone)
+					done[0] = true
+					print("NET " + Net.report())
+					tree.create_timer(3.0).timeout.connect(tree.quit)
 				if me == null or them.is_empty():
 					return
 				var pal := them[0] as RemotePlayer
 				var g := me.grapple
 				if Net.is_host():
-					if not punched[0] and g.hook_punch_ready(pal) and pal.global_position.distance_to(me.global_position) < 2.4:   # (the first pull: punch them as they come in, a hook punch)
-						var f: Vector3 = pal.global_position + Vector3.UP * 1.0 - me.head.global_position
-						me.rotation.y = atan2(-f.x, -f.z)
-						me.head.rotation.x = atan2(f.y, Vector2(f.x, f.z).length())
-						punched[0] = true
-						tree.create_timer(0.03).timeout.connect(func() -> void: me.melee.punch())
-					elif g.hauling() and Net.rope.hauls >= 3:
+					if g.hauling() and Net.rope.hauls >= 3:
 						Input.action_press("dash")
 						tree.create_timer(0.1).timeout.connect(func() -> void: Input.action_release("dash"))
 					elif g.state == Grapple.IDLE and g.cooldown_left() <= 0.0 and pal.global_position.distance_to(me.global_position) > 5.0:
