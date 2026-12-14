@@ -143,6 +143,10 @@ func _ready() -> void:
 	if _anim != null:
 		_anim.animation_finished.connect(_on_anim_done)
 	_mover = get_node_or_null("Mover") as Mover
+	if _mover == null:   # (none: a rooted one, it only falls)
+		_mover = Mover.new()
+		_mover.name = "Mover"
+		add_child(_mover)
 	_shape = get_node_or_null("Shape") as CollisionShape3D
 	posture = get_node_or_null("Posture") as Posture
 	if posture != null:
@@ -296,7 +300,7 @@ var _doze_t := 0.0
 ## Idle, standing still on the floor, nothing hitting or moving it: it may sleep or doze.
 func _can_rest() -> bool:
 	return situation == &"idle" and _leap.is_empty() and _shove == Vector3.ZERO and _lift_now == 0.0 \
-		and _lift_t <= 0.0 and _live.is_empty() and is_on_floor()
+		and _lift_t <= 0.0 and _live.is_empty() and not _mover.airborne(self)
 
 
 ## How awake it should be: by the nearest player's distance (it takes that one as its target).
@@ -305,7 +309,7 @@ func _awake_level() -> Awake:
 	if t == null:
 		return Awake.ASLEEP
 	target = t
-	var d := global_position.distance_to(t.global_position)
+	var d := _mover.distance(self, t.global_position)
 	if d > maxf(def.sleep_beyond, def.sight_range):
 		return Awake.ASLEEP
 	if def.dozing_beyond > 0.0 and d > def.dozing_beyond:
@@ -440,8 +444,7 @@ func _move_update(delta: float) -> void:
 		var v := -global_basis.z * _step.x + global_basis.x * _step.y
 		velocity.x = v.x * pace()
 		velocity.z = v.z * pace()
-		if _mover != null:
-			_mover.fall(self, delta)
+		_mover.fall(self, delta)
 	else:
 		_hold(delta)
 
@@ -905,9 +908,7 @@ func _burst() -> void:
 # ---------------------------------------------------------------- helpers
 
 func _dist() -> float:
-	var d := target.global_position - global_position
-	d.y = 0.0
-	return d.length()
+	return _mover.distance(self, target.global_position)   # (along the ground; a flyer counts height)
 
 
 func _flat_to_target() -> Vector3:
@@ -933,19 +934,11 @@ func _turn_to_target(deg_per_s: float, delta: float) -> void:
 
 
 func _walk(goal: Vector3, walk_speed: float, delta: float) -> void:
-	if _mover != null:
-		_mover.drive(self, goal, walk_speed, delta)
-	else:
-		_hold(delta)
+	_mover.drive(self, goal, walk_speed, delta)
 
 
 func _hold(delta: float) -> void:
-	if _mover != null:
-		_mover.hold(self, delta)
-	else:
-		velocity.x = 0.0
-		velocity.z = 0.0
-		velocity.y = 0.0 if is_on_floor() else velocity.y - 24.0 * delta
+	_mover.hold(self, delta)
 
 
 func _target_alive() -> bool:
@@ -1028,7 +1021,7 @@ var _before_held := &"idle"   ## what it was doing when a condition stopped it
 
 ## Off the floor: launched, thrown, jumping (rip it out: what you tear out of it in the air is doubled).
 func in_air() -> bool:
-	return _lift_t > 0.0 or not is_on_floor()
+	return _lift_t > 0.0 or _mover.airborne(self)   # (a flyer flying isn't: its mover says)
 
 
 func _on_conditions_changed() -> void:

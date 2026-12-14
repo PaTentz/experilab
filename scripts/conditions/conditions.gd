@@ -521,6 +521,8 @@ func _dead() -> bool:
 
 
 func _on_floor() -> bool:
+	if body is Fighter:   # (its mover says: a flyer flying counts as down, landed)
+		return not (body as Fighter).in_air()
 	return body is CharacterBody3D and (body as CharacterBody3D).is_on_floor()
 
 

@@ -35,3 +35,17 @@ func fall(f: CharacterBody3D, delta: float) -> void:
 		f.velocity.y = minf(f.velocity.y, 0.0)
 	else:
 		f.velocity.y -= gravity * delta
+
+
+## Is it off the ground the way that counts in a fight (launched, falling, jumping)? A walker
+## or a rooted one: not on the floor. A flyer: never just for flying (FlyMover).
+func airborne(f: CharacterBody3D) -> bool:
+	return not f.is_on_floor()
+
+
+## How far `to` is for it: on the ground, along the ground (height left out: you on a ledge
+## above it are as near as straight ahead); a flyer counts height too.
+func distance(f: CharacterBody3D, to: Vector3) -> float:
+	var d := to - f.global_position
+	d.y = 0.0
+	return d.length()

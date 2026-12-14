@@ -1,19 +1,27 @@
 extends "res://tests/smoke/rip.gd"
 ## Many fighters (docs/fix_first_2026-12-14.md, part 1): the one list (Fighters), the Lab taking
 ## a new one of a kind into its tabs without rebuilding them, attack tickets, the pack, the
-## spread.
+## spread, the fight's music and clearing, awake levels, giving up, the movers.
 
 var FS   # (Fighters, loaded by path when the section runs: the kit names autoloads)
 
 
 ## Test dummies as normal enemies (one shared copy of the dummy's file: tier normal, its moves),
-## `n` of them round `at`, brain off until asked.
-func _crowd(n: int, at: Vector3, r: float, def) -> Array:
+## `n` of them round `at`, brain off until asked. `mover`: a Mover to put in its walker's place
+## ("none": no mover node at all).
+func _crowd(n: int, at: Vector3, r: float, def, mover: Variant = null) -> Array:
 	var out := []
 	for i in n:
 		var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
 		f.def = def
 		f.brain_on = false
+		if mover != null:
+			var old: Node = f.get_node("Mover")
+			f.remove_child(old)
+			old.free()
+			if mover is Node:
+				mover.name = "Mover"
+				f.add_child(mover)
 		root.add_child(f)
 		var a := TAU * float(i) / float(n)
 		f.global_position = at + Vector3(cos(a), 0.0, sin(a)) * r
@@ -320,6 +328,45 @@ func _crowd_checks(player) -> void:
 		[chased, walking, back_home, stays, fights_again, arena_kept])
 	await _crowd_free(runner)
 	await _hitstop_over()
+
+	# Movers: one with no mover is rooted (it falls, it turns, it never walks); a flyer comes at
+	# you at its height, no gravity, and flying doesn't count as "in the air" (rip x2), its
+	# distance counts height.
+	var walker2 = def.duplicate()
+	walker2.set("moves", def.moves.filter(func(_m) -> bool: return false))
+	var rooted: Array = await _crowd(1, home + Vector3(0, 2.0, -8), 0.0, walker2, "none")
+	var fly = load("res://scripts/kit/fly_mover.gd").new()
+	fly.height = 3.0
+	fly.bob = 0.0
+	var flyer: Array = await _crowd(1, home + Vector3(6, 0.1, -14), 0.0, walker2, fly)
+	var r0: Vector3 = rooted[0].global_position
+	for f in rooted + flyer:
+		f.brain_on = true
+		f.notice()
+	await _frames(240)
+	var rf = rooted[0]
+	var ff = flyer[0]
+	var rooted_ok: bool = rf.get_node("Mover").get_script() == load("res://scripts/kit/mover.gd") \
+		and Vector2(rf.global_position.x - r0.x, rf.global_position.z - r0.z).length() < 0.1 \
+		and rf.is_on_floor() and rf.global_position.y < r0.y - 1.0
+	var fly_h: float = ff.global_position.y - player.global_position.y
+	var fly_flat: float = Vector2(ff.global_position.x - player.global_position.x, ff.global_position.z - player.global_position.z).length()
+	var fly_dist: float = ff._dist()
+	var fly_ok: bool = absf(fly_h - 3.0) < 0.6 and fly_flat < 6.0 and not ff.in_air() \
+		and is_equal_approx(fly_dist, ff.global_position.distance_to(player.global_position))
+	_check("crowd movers: no mover = rooted (fell %.1f m, stayed put, on the floor); a flyer comes at you %.1f m up (3), %.1f m off flat, not 'in the air' for flying, its distance counts height (%.1f)" % [r0.y - rf.global_position.y, fly_h, fly_flat, fly_dist],
+		rooted_ok and fly_ok, [rooted_ok, fly_h, fly_flat, ff.in_air(), fly_dist])
+	# Launched ends on landing: the grounded one is up for a while; the flyer is back in its
+	# hover (counts as landed) almost at once.
+	var launched = load("res://resources/conditions/launched.tres")
+	for f in rooted + flyer:
+		f.conditions.apply(launched)
+	await _frames(24)   # (0.4 s)
+	var ground_up: bool = rf.conditions.has(launched)
+	var flyer_down: bool = not ff.conditions.has(launched)
+	_check("crowd movers launched: 0.4 s after a launch the grounded one is still up, the flyer is back in its hover (its mover says it's landed)",
+		ground_up and flyer_down, [ground_up, flyer_down])
+	await _crowd_free(rooted + flyer)
 
 	player.invulnerable = keep[0]
 	FS.attack_tickets = keep[1]
