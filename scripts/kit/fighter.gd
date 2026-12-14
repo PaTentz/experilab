@@ -105,6 +105,7 @@ var _rest := 0.0
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
 var _opening := &""           ## a phase's opening move, waiting for it to be free
 var _music: AudioStream   ## the music of the phase it's in (null: its def's)
+var group_music: AudioStream   ## its group's fight music (EnemyGroup.music: the encounter's, over its own; a phase's still wins)
 var _flinch_left := 0.0
 var _leap := {}               ## a leap in the air: from, to, t, time, height
 var _on_spot: ArenaSpot       ## the spot it stands on (others leave it free)
@@ -1268,7 +1269,9 @@ func _move_with_shove(delta: float) -> void:
 	_shove = _shove.move_toward(Vector3.ZERO, shove_fade * delta)
 
 
-## Its fight music now: its phase's, else its own (null: none). Fighters.music_check picks
+## Its fight music now: its phase's, else its group's, else its own (null: none). Fighters.music_check picks
 ## whose plays.
 func music_now() -> AudioStream:
-	return _music if _music != null else def.music
+	if _music != null:
+		return _music
+	return group_music if group_music != null else def.music

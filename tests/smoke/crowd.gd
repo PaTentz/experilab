@@ -368,7 +368,118 @@ func _crowd_checks(player) -> void:
 		ground_up and flyer_down, [ground_up, flyer_down])
 	await _crowd_free(rooted + flyer)
 
+	await _group_checks(player, def, home)
+
 	player.invulnerable = keep[0]
 	FS.attack_tickets = keep[1]
 	FS.pack_range = keep[2]
 	_put(player, home)
+
+
+## An enemy group part (scenes/parts/enemy_group.tscn) at `at`, not yet in the tree's physics.
+func _group(at: Vector3, def, setup: Callable):
+	var g = load("res://scenes/parts/enemy_group.tscn").instantiate()
+	g.fighter = load("res://scenes/kit/test_dummy.tscn")
+	g.def = def
+	setup.call(g)
+	root.add_child(g)
+	g.global_position = at
+	return g
+
+
+func _group_kill(g) -> void:
+	for f in g.fighters:
+		if is_instance_valid(f) and not f.health.is_dead:
+			f.health.take_damage(99999.0, f.global_position, false)
+
+
+func _group_checks(player, def, home: Vector3) -> void:
+	var walker = def.duplicate()   # (no moves: nobody lunges about during the checks)
+	walker.set("moves", def.moves.filter(func(_m) -> bool: return false))
+	walker.give_up_range = 0.0
+
+	# START: it brings 3 in when the level starts (you're 40 m off), in a ring round it, each one's
+	# home its own spot, children of the group, on the one fighter list.
+	var g1 = _group(home + Vector3(0, 0, -40), walker, func(g) -> void: g.count = 3)
+	var came := [0]
+	g1.spawned.connect(func(fs: Array) -> void: came[0] = fs.size())
+	await _frames(30)
+	var ring_ok: bool = g1.fighters.size() == 3 and g1.fighters.all(func(f) -> bool:
+		return f.get_parent() == g1 and absf(Vector2(f.home.x - g1.global_position.x, f.home.z - g1.global_position.z).length() - 3.0) < 0.05 \
+			and FS.all().has(f))
+	_check("crowd group start: a group brings its 3 in as the level starts, round it (ring 3 m), each one's home its spot, on the fighter list",
+		came[0] == 3 and ring_ok, [came[0], ring_ok])
+
+	# Its encounter: its music while they fight (over theirs), cleared when the last one dies:
+	# their marks go, 'cleared' once, and with no respawn time it never comes back.
+	var music = root.get_node("Music")
+	var calm = music.track
+	g1.music = AudioStreamWAV.new()
+	for f in g1.fighters:
+		f.group_music = g1.music
+	g1.fighters[0].notice()
+	var group_plays: bool = music.track == g1.music
+	var mark := Node3D.new()
+	mark.add_to_group("volley_marks")
+	mark.set_meta(&"from", g1.fighters[1])
+	root.add_child(mark)
+	var cleared := [0]
+	g1.cleared.connect(func() -> void: cleared[0] += 1)
+	_group_kill(g1)
+	var mark_gone: bool = mark.is_queued_for_deletion()
+	var calm_back: bool = music.track == calm
+	await _frames(60)
+	_check("crowd group encounter: its music plays while they fight; the last death clears their marks, says 'cleared' once, gives the music back; no respawn time = gone for good",
+		group_plays and mark_gone and cleared[0] == 1 and calm_back and g1.waves == 1 and g1.alive() == 0,
+		[group_plays, mark_gone, cleared[0], calm_back, g1.waves, g1.alive()])
+	if is_instance_valid(mark):
+		mark.queue_free()
+
+	# NEAR, with spots: nothing while you're 30 m off; within 20 m they come (the first time even
+	# right by it: an ambush), standing on its spots in order, round again (3 on 2 spots).
+	var g2 = _group(home + Vector3(0, 0, -30), walker, func(g) -> void:
+		g.trigger = 1   # NEAR
+		g.trigger_range = 20.0
+		g.respawn_after = 0.5
+		for p in [Vector3(-2, 0, 0), Vector3(2, 0, 0)]:
+			var s = load("res://scenes/parts/enemy_spot.tscn").instantiate()
+			s.position = p
+			g.add_child(s))
+	await _frames(40)
+	var none_far: bool = g2.waves == 0
+	_put(player, home + Vector3(0, 0, -21))   # (9 m from it: inside its unseen range, the first time doesn't care)
+	await _frames(30)
+	var spots: Array = g2.get_children().filter(func(c) -> bool: return c is EnemySpot)
+	var on_spots: bool = g2.fighters.size() == 3 and g2.fighters[0].home.is_equal_approx(spots[0].global_position) \
+		and g2.fighters[1].home.is_equal_approx(spots[1].global_position) and g2.fighters[2].home.is_equal_approx(spots[0].global_position)
+	_check("crowd group near: nothing while you're 30 m off; 9 m off they come (an ambush), on its spots in order and round again",
+		none_far and g2.waves == 1 and on_spots, [none_far, g2.waves, on_spots])
+
+	# Respawn: cleared, 0.5 s later it may come back, but not while you stand by it; you walk off
+	# (still in its trigger range, out of its unseen range) and they're back.
+	_group_kill(g2)
+	await _frames(60)
+	var held_back: bool = g2.waves == 1
+	_put(player, home + Vector3(0, 0, -12))   # (18 m: in range, unseen)
+	await _frames(30)
+	var back: bool = g2.waves == 2 and g2.alive() == 3
+	_check("crowd group respawn: cleared, it comes back after its time, never while you stand by it; out of its way, they're back",
+		held_back and back, [held_back, g2.waves, g2.alive()])
+
+	# CALLED: never by itself; bring_in() brings them; while they live it won't double them.
+	var g3 = _group(home + Vector3(0, 0, -50), walker, func(g) -> void:
+		g.trigger = 2   # CALLED
+		g.count = 2)
+	await _frames(40)
+	var waits: bool = g3.waves == 0
+	g3.bring_in()
+	g3.bring_in()
+	await _frames(3)
+	_check("crowd group called: it waits to be called; called, its 2 come (called twice: still 2)",
+		waits and g3.waves == 1 and g3.alive() == 2, [waits, g3.waves, g3.alive()])
+
+	_put(player, home)
+	for g in [g1, g2, g3]:
+		g.queue_free()
+	await _frames(3)
+	await _hitstop_over()

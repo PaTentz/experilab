@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/enemy_group.gd" id="1_group"]
+[ext_resource type="Script" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+
+[sub_resource type="StandardMaterial3D" id="orange"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.15, 0.55)
+
+[sub_resource type="CylinderMesh" id="ring"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 0.1
+
+[sub_resource type="CylinderMesh" id="marker"]
+top_radius = 0.0
+bottom_radius = 0.6
+height = 2.2
+
+[node name="EnemyGroup" type="Node3D"]
+script = ExtResource("1_group")
+
+[node name="EditorOnly" type="Node3D" parent="."]
+script = ExtResource("2_eo")
+
+[node name="Ring" type="MeshInstance3D" parent="EditorOnly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("ring")
+surface_material_override/0 = SubResource("orange")
+
+[node name="Marker" type="MeshInstance3D" parent="EditorOnly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("marker")
+surface_material_override/0 = SubResource("orange")
