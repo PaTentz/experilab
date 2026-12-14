@@ -72,7 +72,10 @@ func _net_launch() -> void:
 	for a: String in args:
 		if a == "--host":
 			_autoplayed = true
-			_host.call_deferred()
+			(func() -> void:
+				_host()
+				if Net.is_host():
+					print("NET LISTENING")).call_deferred()   # (tests/run_net.sh starts the joiner on this line)
 		elif a.begins_with("--join="):
 			_autoplayed = true
 			_join.call_deferred(a.get_slice("=", 1))
