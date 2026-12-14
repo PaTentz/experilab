@@ -40,17 +40,15 @@ smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code
 	echo $? > "$out.code"
 }
 
-# The editor: level scenes opened in a headless editor, one after another (two editors at once
-# fight over the addons' libraries), in the background while the game tests run. VERTIGO has
-# pieces of every kind, the park, lava and the parts; the test levels add hazards, zones and
-# water. Catches what only breaks in the editor (a script a @tool script calls that isn't @tool
-# itself...). Not with --only.
+# The editor: one headless editor opens tests/editor_check.tscn, which holds VERTIGO and the
+# test levels side by side (pieces of every kind, the park, lava, the parts, hazards, zones,
+# water, rooms), in the background while the game tests run. Catches what only breaks in the
+# editor (a script a @tool script calls that isn't @tool itself...). A new level to check goes
+# into that scene. Not with --only.
 edit_check=0
 if [ $serial -eq 0 ] || [ ${#args[@]} -eq 0 ]; then
 	edit_check=1
-	( for sc in vertigo hazard_test zone_test liquid_test piece_test indoor_test; do
-		timeout 60 "$GODOT" --headless --editor --path . "scenes/levels/$sc.tscn" --quit-after 120 > "$tmp/ed_$sc.txt" 2>&1
-	done ) &
+	( timeout 90 "$GODOT" --headless --editor --path . tests/editor_check.tscn --quit-after 120 > "$tmp/ed_levels.txt" 2>&1; echo $? > "$tmp/ed_code" ) &
 	edit_pid=$!
 fi
 
@@ -94,6 +92,9 @@ if [ $edit_check -eq 1 ]; then
 			echo "FAIL  editor: $(basename "$e" .txt | sed s/^ed_//) opens with $n errors:"; grep -E "SCRIPT ERROR|^ERROR" "$e" | grep -v "godot_ai\|mcp" | sort | uniq -c | head -5; ed_fail=1; fail=1
 		fi
 	done
+	if [ "$(cat "$tmp/ed_code" 2>/dev/null)" != "0" ]; then
+		echo "FAIL  editor: it didn't finish opening the levels (exit $(cat "$tmp/ed_code" 2>/dev/null), 124 = timed out)"; ed_fail=1; fail=1
+	fi
 	[ $ed_fail -eq 0 ] && echo "PASS  editor: VERTIGO and the test levels open clean in the editor"
 fi
 fails=$(cat "${parts[@]}" | grep -c "^FAIL")
