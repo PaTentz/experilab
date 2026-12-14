@@ -82,7 +82,9 @@ var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
 var _hurt := 0.0
 var _parry := 0.0
-var _perfect := 0.0
+var perfect_flash := 0.0   ## a perfect reload's flash, 1 fading to 0 (the gun draws it on its reload ring)
+var centre_free := false   ## (while it draws) nothing else owns the screen's centre: no scope, no wheel open
+var drawers: Array[StringName] = []   ## (tests) who drew on the last frame: "crosshair:<id>" for an own crosshair, then each meter's id
 var _dodge := 0.0              ## perfect dodge flash
 var _dmg_marks: Array[Dictionary] = []   ## { "dir": world direction toward the hit, "t": time left, "amount": damage }
 var _changed := {}   ## what changed when (real seconds): "health", "dash", "ammo", "weapon", "coins", "kills"
@@ -103,7 +105,7 @@ func _ready() -> void:
 			if what == &"punch_parry" or what == &"perfect_guard":
 				_parry = 1.0
 			elif what == &"perfect_reload":
-				_perfect = 1.0)
+				perfect_flash = 1.0)
 		player.perfect_dodged.connect(func() -> void: _dodge = 1.0)
 	coins_label = Label.new()
 	coins_label.name = "CoinsLabel"
@@ -137,7 +139,7 @@ func _update_help() -> void:
 	var held: WeaponDef = player.arsenal.def() if player != null else null   # (each weapon's own words: its file)
 	var alt := _alt_word(held)
 	var attack := "LMB %s%s%s" % [_fire_word(held), (" · RMB " + alt) if alt != "" else "",
-		" · R reload" if player != null and player.gun.in_hand() and player.gun.has_magazine() else ""]
+		" · R reload" if player != null and player.held_handler() != null and player.held_handler().reloads() else ""]
 	_help_pad = Pad.using_pad
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
@@ -237,7 +239,7 @@ func _process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	_parry = maxf(_parry - delta * 2.5, 0.0)
 	_dodge = maxf(_dodge - delta * 2.0, 0.0)
-	_perfect = maxf(_perfect - delta * 1.2, 0.0)
+	perfect_flash = maxf(perfect_flash - delta * 1.2, 0.0)
 	if not _dmg_marks.is_empty():
 		for m: Dictionary in _dmg_marks:
 			m["t"] = float(m["t"]) - delta
@@ -274,12 +276,12 @@ func speed_amount() -> float:
 	return maxf(pow(t, 0.6), player.dash.flash)
 
 
-## The streaks' colour: white, or with the sword in hand the blade's colour for the
-## damage your speed gives right now (orange = double, gold = top).
+## The streaks' colour: white, or the held weapon's own (WeaponHandler.speed_tint: the sword's
+## blade colour for the damage your speed gives).
 func speed_lines_color() -> Color:
-	if speed_lines_sword_colors and player != null and player.sword != null and player.sword.in_hand():
-		var sw := player.sword
-		return Color.WHITE.lerp(sw.hot_color, sw.heat()).lerp(sw.top_color, sw.top_heat())
+	var h := player.held_handler() if speed_lines_sword_colors and player != null else null
+	if h != null:
+		return h.speed_tint()
 	return Color.WHITE
 
 
@@ -317,6 +319,9 @@ func _diamond(p: Vector2, r: float, closed := false) -> PackedVector2Array:
 func _draw() -> void:
 	var c := size * 0.5
 	var outline := Color(0.1, 0.05, 0.2, 0.8)
+	var held: WeaponHandler = player.held_handler() if player != null else null   # (whoever works what you hold draws its own crosshair and meters)
+	centre_free = player != null and not player.scoped() and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)   # (the scope and the wheels own the centre)
+	drawers.clear()
 	if Pad.wheel_open and player != null:
 		_draw_wheel(c, outline)
 	elif player != null and player.loadout != null and player.loadout.radial_open:
@@ -372,8 +377,8 @@ func _draw() -> void:
 				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
 			UiStyle.dot(self, c, 3.0, outline)
 			UiStyle.dot(self, c, 1.8, white)
-		elif style == 3:   # sword: reach arcs that heat up with your speed
-			_draw_sword_crosshair(c, outline)
+		elif style == 3 and held != null and held.draw_crosshair(self, c, outline):   # its own (the sword: reach arcs that heat up with your speed)
+			drawers.append(StringName("crosshair:" + String(held.event_id)))
 		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
 			UiStyle.dot(self, c, 3.5, outline)
 			UiStyle.dot(self, c, 2.2, Color(1, 1, 1, 0.95))
@@ -384,18 +389,8 @@ func _draw() -> void:
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
 				draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
-		# Charge and bolt, the same on every style (a charge gun with a cross or circle too).
-		var g: Gun = player.gun if player != null else null
-		if g != null and g.charging:   # charge: a cyan arc fills clockwise from the top; full = a solid ring
-			var rr := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
-			var cyan := Color(0.3, 0.95, 1.0)
-			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, outline, 5.0)
-			draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * g.charge, 48, cyan if g.charge < 1.0 else Color.WHITE, 2.5)
-		var bolt := g.bolt_progress() if g != null else -1.0
-		if bolt >= 0.0:   # working the bolt: a thin arc fills clockwise; gone = ready to fire
-			var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0
-			draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
-			draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
+		if held != null:   # (a charge, a bolt: the same on every style)
+			held.draw_over_crosshair(self, c, outline, style, cone)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)
@@ -407,42 +402,14 @@ func _draw() -> void:
 			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
 			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
 
-	# Active reload as a ring round the crosshair (reload_style 1/2)
-	if reload_style != 0 and player != null and player.gun.in_hand() and player.gun.has_magazine():
-		_draw_reload_ring(c, outline)
-
-	# Grapple: amber ring on the crosshair when something is in hook range
-	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.show_ring:
-		var g: Grapple = player.grapple
-		var amber := Color(1.0, 0.75, 0.25)
-		if g.aim_hit and g.cooldown_left() <= 0.0:
-			draw_arc(c, 19.0, 0.0, TAU, 32, outline, 4.0)
-			draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.9), 2.0)
-		elif g.is_pulling():
-			draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.5), 2.0)
-
-	# Grapple catch cue: an extremely faint amber speck where the hook would catch (catch_cue)
-	if player != null and player.grapple != null and player.grapple.enabled and player.grapple.catch_cue:
-		var gc: Grapple = player.grapple
-		var cam3: Camera3D = player.camera
-		if gc.aim_hit and gc.cooldown_left() <= 0.0 and not cam3.is_position_behind(gc.aim_point):
-			UiStyle.dot(self, cam3.unproject_position(gc.aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
-
-	# Guard meter: an arc under the crosshair while you guard or it fills back up (amber, then
-	# red as it runs low; a broken guard flashes red).
-	if player != null and player.sword != null and player.sword.in_hand():
-		var sw: Sword = player.sword
-		var left := sw.meter_left()
-		if sw.guarding or left < 0.999 or sw.guard_broken_now():
-			var span := deg_to_rad(110.0)
-			var from := PI * 0.5 + span * 0.5   # (centred under the crosshair, filling from the left)
-			var gc := Color(0.45, 0.9, 1.0).lerp(Color(1.0, 0.75, 0.3), clampf(1.0 - left / 0.6, 0.0, 1.0)).lerp(Color(1.0, 0.25, 0.2), clampf(1.0 - left / 0.3, 0.0, 1.0))
-			var a := 0.9 if sw.guarding else 0.5
-			draw_arc(c, 30.0, from, from - span, 32, Color(outline, 0.6), 6.0)
-			if sw.guard_broken_now():
-				draw_arc(c, 30.0, from, from - span, 32, Color(1.0, 0.2, 0.15, 0.5 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.02))), 3.5)
-			elif left > 0.0:
-				draw_arc(c, 30.0, from, from - span * left, 32, Color(gc, a), 3.5)
+	# Meters round the crosshair: the held weapon's (a reload ring, the guard meter) and the
+	# hook's ring. Whoever has a draw_meter draws its own.
+	if player != null:
+		for s: Node in player.event_sources():
+			if (s is WeaponHandler and s != held) or not s.has_method("draw_meter"):
+				continue
+			s.call("draw_meter", self, c, outline)
+			drawers.append(s.get("event_id"))
 
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
@@ -473,11 +440,8 @@ func _draw() -> void:
 
 	_draw_indicators()
 	if player != null:
-		var centre_free: bool = not scoped and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)   # (the scope and the wheels own the centre)
 		if crosshair_ring_on() and centre_free and not player.crawling:
 			_draw_crosshair_ring(c)
-		if centre_free and not player.crawling:
-			_draw_low_ammo(c)
 		if low_health_edge:
 			_draw_low_health()
 		_draw_condition_edge()
@@ -561,59 +525,6 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 	var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	UiStyle.hud_text(self, c + Vector2(-hw * 0.5, radius + 70.0), hint, 13, Color(1, 1, 1, 0.6), font)
 
-
-## Sword crosshair: a dot and two arcs (the cut) that open out and heat from white to the
-## blade's hot colour as your speed climbs; combo pips under it; a bar across while
-## guarding (bright in the perfect window); corner brackets on what a slash would lunge at.
-func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
-	var sw: Sword = player.sword
-	if sw == null:
-		return
-	var heat := sw.heat()
-	var col := sw.glow_color()
-	var white := Color(1, 1, 1, 0.95)
-	UiStyle.dot(self, c, 3.0, outline)
-	UiStyle.dot(self, c, 1.8, white)
-	var r := 13.0 + heat * 7.0 + sw.top_heat() * 4.0
-	var w := 2.0 + heat * 1.5 + sw.top_heat()
-	var span := deg_to_rad(38.0)
-	var arc_col := white.lerp(col, 0.35 + heat * 0.65)
-	for side: float in [0.0, PI]:
-		draw_arc(c, r, side - span, side + span, 16, outline, w + 2.5)
-		draw_arc(c, r, side - span, side + span, 16, arc_col, w)
-	if sw.combo_hits > 1 and sw.since_swing < sw.swing_time * sw.finisher_time_mult + sw.combo_window:
-		for i in sw.combo_hits:
-			var p := c + Vector2((float(i) - float(sw.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
-			UiStyle.dot(self, p, 3.2, outline)
-			UiStyle.dot(self, p, 2.0, col if i <= sw.step else Color(1, 1, 1, 0.25))
-	if sw.guarding:
-		var perfect := sw.guard_perfect()
-		var gy := c.y - r - 8.0
-		var gc := Color(0.6, 1.0, 1.0) if perfect else Color(1, 1, 1, 0.75)
-		draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), outline, 6.5 if perfect else 4.5)
-		draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), gc, 3.5 if perfect else 2.0)
-	if sw.riposte_ready:
-		var font := get_theme_default_font()
-		var word := "riposte"
-		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var at := c + Vector2(-ww * 0.5, r + 34.0)
-		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, outline)
-		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 1.0, 1.0))
-	var t: Node = sw.lunge_target
-	if t != null and is_instance_valid(t) and not sw.swinging():
-		var cam: Camera3D = player.camera
-		var at3 := Combat.center(t)
-		if not cam.is_position_behind(at3):
-			var sp := cam.unproject_position(at3)
-			for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				var corner := sp + d * 18.0
-				var pts := PackedVector2Array([corner - Vector2(d.x * 8.0, 0.0), corner, corner - Vector2(0.0, d.y * 8.0)])
-				draw_polyline(pts, outline, 4.5)
-				draw_polyline(pts, Color(col, 0.9), 2.0)
-
-
-## Bottom right while the sword is out: the damage your speed gives right now ("x1.4"),
-## a momentum bar (ticks = running and dash speed; past the second it turns gold), and the weapon list.
 # ---------------------------------------------------------------- off-screen indicators
 
 func _on_hurt(amount: float) -> void:
@@ -863,52 +774,6 @@ func spread_radius() -> float:
 	return (h.current_spread() if h != null else 0.0) / tan(half_fov) * size.y * 0.5
 
 
-# ---------------------------------------------------------------- reload ring
-
-## Active reload round the crosshair: a thin track, the sweet spot as a glowing arc, and a
-## bright dot sweeping clockwise from the top. Over the sweet spot it lights up; a jam
-## turns it red; a perfect reload bursts an orange ring outwards.
-func _draw_reload_ring(c: Vector2, outline: Color) -> void:
-	var gun := player.gun
-	var r := reload_ring_radius
-	var top := -PI * 0.5
-	if gun.reloading:
-		var t := clampf(gun.reload_progress, 0.0, 1.0)
-		var appear := clampf(t * 8.0, 0.0, 1.0)   # eases in over the first bit of the reload
-		var ang := top + TAU * t
-		var jam := gun.reload_jammed
-		var head_col := Color(1.0, 0.3, 0.35) if jam else Color(1, 1, 1)
-		# Track.
-		draw_arc(c, r, 0.0, TAU, 72, Color(outline, 0.55 * appear), 5.0, true)
-		draw_arc(c, r, 0.0, TAU, 72, Color(1.0, 0.3, 0.35, 0.5 * appear) if jam else Color(1, 1, 1, 0.14 * appear), 2.0, true)
-		# Sweet spot: thick orange arc with rounded ends; bright while the dot is in it.
-		if gun.stats.active_reload_enabled and not jam:
-			var a0 := top + TAU * gun.stats.perfect_start
-			var a1 := a0 + TAU * gun.stats.perfect_width
-			var inside := t >= gun.stats.perfect_start and t <= gun.stats.perfect_start + gun.stats.perfect_width
-			var alpha := (0.3 if gun.reload_tried else (1.0 if inside else 0.8)) * appear
-			var zone_col := Color(1.0, 0.62, 0.2, alpha)
-			var w := 7.0 if inside and not gun.reload_tried else 5.0
-			draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
-			draw_arc(c, r, a0, a1, 24, zone_col, w, true)
-			for a: float in [a0, a1]:
-				UiStyle.dot(self, c + Vector2(cos(a), sin(a)) * r, w * 0.5, zone_col)
-		# Progress: a thin bright trail behind the dot.
-		draw_arc(c, r, top, ang, 72, Color(head_col, 0.45 * appear), 2.0, true)
-		var head := c + Vector2(cos(ang), sin(ang)) * r
-		UiStyle.dot(self, head, 5.0, Color(outline, appear))
-		UiStyle.dot(self, head, 3.5, Color(head_col, appear))
-	elif _perfect > 0.0:
-		var k := 1.0 - _perfect   # 0 -> 1 as it fades
-		draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(1.0, 0.62, 0.2, _perfect), 2.0 + 5.0 * _perfect, true)
-		var word := "perfect"
-		var font := get_theme_default_font()
-		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var at := c + Vector2(-ww * 0.5, -r - 14.0 - k * 10.0)
-		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, _perfect))
-		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.7, 0.3, _perfect))
-
-
 # ---------------------------------------------------------------- the panel (bottom left)
 
 ## Everything stays shown (always_show: the Lab's, with the pause menu's setting on top).
@@ -937,7 +802,7 @@ func _track_changes() -> void:
 	var vals := {
 		"health": snappedf(player.health, 0.5),
 		"dash": snappedf(player.dash.charges, 0.25) if player.dash != null else 0.0,
-		"ammo": player.gun.ammo,
+		"ammo": player.held_handler().count() if player.held_handler() != null else -1,   # (its count: a gun's ammo)
 		"weapon": player.arsenal.swap_to if player.arsenal.swapping else player.arsenal.weapon,
 		"coins": Wallet.coins,
 		"kills": _kills,
@@ -1107,9 +972,8 @@ func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 ## thin bar under them (the reload with its gold zone, the sword's momentum with its ticks), a
 ## line in place of the name (reloading) or a word after it ("perfect"). The same for any weapon.
 func _draw_weapon_part(cv: CanvasItem, font: Font, at: Vector2, a: float, ro: Dictionary) -> void:
-	var gun := player.gun
 	var right := at.x + PANEL_W - 24.0
-	var title := Weapons.title_of(gun.player.arsenal.swap_to if gun.player.arsenal.swapping else gun.player.arsenal.weapon)
+	var title := Weapons.title_of(player.arsenal.swap_to if player.arsenal.swapping else player.arsenal.weapon)
 	if ro.has("label"):   # (it takes the name's place)
 		var lc: Color = ro.get("label_color", UiStyle.HUD_DIM)
 		UiStyle.hud_text(cv, at, String(ro.label), UiStyle.HUD_SMALL, Color(lc, lc.a * a), font)
@@ -1152,8 +1016,7 @@ func _draw_weapon_part(cv: CanvasItem, font: Font, at: Vector2, a: float, ro: Di
 ## "1 sword   2 assault rifle   3 shotgun   4 sniper" (what you carry, by their keys) over the
 ## panel when you switch, the one in your hands lit. A loadout shows every slot, an empty one as "2 -".
 func _draw_loadout(cv: CanvasItem, font: Font, at: Vector2, a: float) -> void:
-	var gun := player.gun
-	var owned: Array[int] = gun.player.arsenal.loadout()
+	var owned: Array[int] = player.arsenal.loadout()
 	var lo := player.loadout
 	var row: Array[int] = owned
 	if lo != null and lo.carry == Loadout.Carry.LOADOUT:
@@ -1164,7 +1027,7 @@ func _draw_loadout(cv: CanvasItem, font: Font, at: Vector2, a: float) -> void:
 	var total := 0.0
 	for n in row.size():
 		var i := row[n]
-		var kn: int = n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else gun.player.arsenal.key_of(i)
+		var kn: int = n + 1 if lo != null and lo.carry == Loadout.Carry.LOADOUT else player.arsenal.key_of(i)
 		labels.append(("%d " % kn if kn > 0 else "") + (Weapons.title_of(i) if i >= 0 else "-"))   # (past 9: no key, just its name)
 		total += UiStyle.hud_text_w(labels[-1], UiStyle.HUD_SMALL, font) + 10.0
 	var px := UiStyle.HUD_SMALL if total <= PANEL_W else UiStyle.HUD_SMALL - 2   # (stays over the panel, clear of the boss bar)
@@ -1172,7 +1035,7 @@ func _draw_loadout(cv: CanvasItem, font: Font, at: Vector2, a: float) -> void:
 	for n in row.size():
 		var i := row[n]
 		var label := labels[n]
-		var held: bool = i >= 0 and i == gun.player.arsenal.coming()
+		var held: bool = i >= 0 and i == player.arsenal.coming()
 		UiStyle.hud_text(cv, Vector2(x, at.y), label, px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
 		x += UiStyle.hud_text_w(label, px, font) + 10.0
 
@@ -1239,19 +1102,6 @@ func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: flo
 		if low:
 			col.a = 0.7 + 0.3 * sin(now * TAU * 1.5)
 		draw_arc(c, r, start, start - span * frac, 24, Color(col, col.a * a), 2.5)
-
-## A small ammo count by the crosshair once the magazine runs low (not while reloading: the
-## reload ring is there then).
-func _draw_low_ammo(c: Vector2) -> void:
-	var gun := player.gun
-	if low_ammo_at <= 0.0 or not gun.in_hand() or not gun.has_magazine() or gun.reloading:
-		return
-	if float(gun.ammo) > float(gun.stats.magazine_size) * low_ammo_at:
-		return
-	var col := UiStyle.DANGER if gun.ammo <= maxi(gun.stats.magazine_size / 10, 1) else UiStyle.USE
-	var t := "%d" % gun.ammo if gun.ammo > 0 else "reload"
-	UiStyle.hud_text(self, c + Vector2(ring_r() * 0.55, ring_r() * 0.95), t, UiStyle.HUD_SMALL, col, get_theme_default_font())
-
 
 ## Low health: the screen's edges darken a little, slowly breathing (not a red screen).
 func _draw_low_health() -> void:

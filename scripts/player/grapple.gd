@@ -970,3 +970,23 @@ func _bind_sounds() -> void:
 	attached.connect(func(_d: float) -> void: Sfx.play("hook_hit"))
 	released.connect(func() -> void: Sfx.play("hook_release"))
 	slingshot_fired.connect(func(_b: float) -> void: Sfx.play("hook_release", null, 1.4, 1.7))
+
+
+## On the HUD (it calls this while it draws, as it does a held weapon's): an amber ring on the
+## crosshair when something is in hook range (show_ring), and an extremely faint amber speck
+## where the hook would catch (catch_cue).
+func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
+	if not enabled:
+		return
+	var ready := aim_hit and cooldown_left() <= 0.0
+	if show_ring:
+		var amber := Color(1.0, 0.75, 0.25)
+		if ready:
+			hud.draw_arc(c, 19.0, 0.0, TAU, 32, outline, 4.0)
+			hud.draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.9), 2.0)
+		elif is_pulling():
+			hud.draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.5), 2.0)
+	if catch_cue and ready:
+		var cam: Camera3D = _player.camera
+		if not cam.is_position_behind(aim_point):
+			UiStyle.dot(hud, cam.unproject_position(aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))

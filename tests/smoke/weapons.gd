@@ -452,7 +452,14 @@ func _sword_checks(player) -> void:
 	await process_frame
 	_check("swap to sword: gun hides, blade shows", g.player.arsenal.weapon == SWORD and not g.view.visible and sw._pivot.visible and g.player.arsenal.held_stats() == null)
 	var hud = get_first_node_in_group("hud")
-	_check("sword crosshair", hud == null or hud.crosshair_style() == 3, hud.crosshair_style() if hud else -1)
+	if hud != null:
+		await process_frame
+	# The HUD names no weapon: whoever works what you hold draws its own crosshair and meters
+	# (WeaponHandler.draw_crosshair / draw_meter), the hook its ring; the others don't draw.
+	var drew: Array = hud.drawers.duplicate() if hud != null else []
+	_check("sword crosshair: its file says its own, the sword draws it and its guard meter, the hook its ring, the gun nothing (the HUD asks whoever is held)",
+		hud == null or (hud.crosshair_style() == 3 and drew.has(&"crosshair:sword") and drew.has(&"sword") and drew.has(&"hook") and not drew.has(&"gun")),
+		[hud.crosshair_style() if hud else -1, drew])
 	var mid: float = sw.power_at((sw.max_mult_speed + sw.top_mult_speed) * 0.5)
 	_check("momentum: still / run / dash speed / climbing slower to top speed / no further", is_equal_approx(sw.power_at(0.0), sw.still_mult) \
 		and is_equal_approx(sw.power_at(player.run_speed), 1.0) and is_equal_approx(sw.power_at(sw.max_mult_speed), sw.max_mult) \

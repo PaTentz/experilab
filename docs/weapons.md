@@ -66,6 +66,12 @@ animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/
   the sword's "x1.4"), small text after it, a thin bar with ticks, a zone and a marker, a line
   in place of the name ("reload: R in the gold"), a word after it ("perfect"). The HUD draws it
   the same way for every handler, so a new family gets its readout by filling this in.
+- round the crosshair it draws its own (the HUD calls it on whoever is held, and names no
+  weapon): `draw_crosshair(hud, c, outline)` for its own crosshair (its file's crosshair "Its
+  own"; true = it drew one), `draw_over_crosshair` (the gun's charge and bolt arcs),
+  `draw_meter` (the gun's reload ring and low-ammo count, the sword's guard meter; the hook
+  draws its ring the same way). `speed_tint()`: the speed lines' colour (the sword's heat),
+  `reloads()`: R reloads it, `count()`: its count (ammo), for the panel's show-on-change.
 - `fov_mult()`, `look_mult()`, `move_mult()`, `scoped()`: what it does to your view, turning and
   speed right now (aiming down sights, a raised guard). The player multiplies every handler's
   answer (`player.aim_fov_mult()`, `look_scale()`, `max_ground_speed()`, `scoped()`), so one

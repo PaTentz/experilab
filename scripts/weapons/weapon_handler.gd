@@ -123,6 +123,43 @@ func tell_blocked(d: WeaponDef, action: StringName, perfect: bool) -> void:
 		_holder().blocked.emit(d, action, perfect)
 
 
+# ---------------------------------------------------------------- on the HUD (its own drawing)
+# The HUD calls these on whoever works what's in your hands, while it draws: draw on `hud`
+# (hud.draw_arc, UiStyle.dot(hud, ...)), round the screen's centre `c`; `outline` is the HUD's dark
+# edge colour. The HUD itself never asks which weapon it is.
+
+## Its own crosshair (its file says crosshair "Its own": 3). True: it drew one. False: the HUD
+## draws the plain cross.
+func draw_crosshair(_hud: Hud, _c: Vector2, _outline: Color) -> bool:
+	return false
+
+
+## Over the crosshair, whichever drew it, while crosshairs are on (a charge, a bolt being worked).
+## `style`: the crosshair's shape (0 cross, 1 circle, 2 dot, 3 its own); `cone`: its spread in px.
+func draw_over_crosshair(_hud: Hud, _c: Vector2, _outline: Color, _style: int, _cone: float) -> void:
+	pass
+
+
+## Its meters round the crosshair, crosshairs on or off (the reload ring, the guard meter).
+func draw_meter(_hud: Hud, _c: Vector2, _outline: Color) -> void:
+	pass
+
+
+## The speed lines' colour while it's in your hands (white: nothing of its own).
+func speed_tint() -> Color:
+	return Color.WHITE
+
+
+## R reloads it (the keys help says so).
+func reloads() -> bool:
+	return false
+
+
+## Its count (a gun's ammo; -1: none). The HUD brings its readout up when this changes.
+func count() -> int:
+	return -1
+
+
 ## What it does to your view, turning and movement right now (aiming down sights, a raised
 ## guard). The player multiplies every handler's answer, so a weapon being put away fades out
 ## smoothly. fov_mult: the view narrows to this (0.72 = 72%); look_mult: extra mouse slow-down

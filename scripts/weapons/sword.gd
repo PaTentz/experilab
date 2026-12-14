@@ -1751,3 +1751,76 @@ func _bind_sounds() -> void:
 		if meter_left < 0.35:
 			Sfx.play("guard_strain", null, 1.0, lerpf(1.0, 1.4, 1.0 - meter_left / 0.35)))
 	guard_broken.connect(func() -> void: Sfx.play("guard_break"))
+
+
+# ---------------------------------------------------------------- on the HUD
+
+## Its crosshair: a dot and two arcs (the cut) that open out and heat from white to the blade's
+## hot colour as your speed climbs; combo pips under it; a bar across while guarding (bright in
+## the perfect window); "riposte" when one is ready; corner brackets on what a slash would lunge at.
+func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
+	var hv := heat()
+	var col := glow_color()
+	var white := Color(1, 1, 1, 0.95)
+	UiStyle.dot(hud, c, 3.0, outline)
+	UiStyle.dot(hud, c, 1.8, white)
+	var r := 13.0 + hv * 7.0 + top_heat() * 4.0
+	var w := 2.0 + hv * 1.5 + top_heat()
+	var span := deg_to_rad(38.0)
+	var arc_col := white.lerp(col, 0.35 + hv * 0.65)
+	for side: float in [0.0, PI]:
+		hud.draw_arc(c, r, side - span, side + span, 16, outline, w + 2.5)
+		hud.draw_arc(c, r, side - span, side + span, 16, arc_col, w)
+	if combo_hits > 1 and since_swing < swing_time * finisher_time_mult + combo_window:
+		for i in combo_hits:
+			var p := c + Vector2((float(i) - float(combo_hits - 1) * 0.5) * 9.0, r + 10.0)
+			UiStyle.dot(hud, p, 3.2, outline)
+			UiStyle.dot(hud, p, 2.0, col if i <= step else Color(1, 1, 1, 0.25))
+	if guarding:
+		var perfect := guard_perfect()
+		var gy := c.y - r - 8.0
+		var gc := Color(0.6, 1.0, 1.0) if perfect else Color(1, 1, 1, 0.75)
+		hud.draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), outline, 6.5 if perfect else 4.5)
+		hud.draw_line(Vector2(c.x - 26.0, gy), Vector2(c.x + 26.0, gy), gc, 3.5 if perfect else 2.0)
+	if riposte_ready:
+		var font := hud.get_theme_default_font()
+		var word := "riposte"
+		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var at := c + Vector2(-ww * 0.5, r + 34.0)
+		hud.draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, outline)
+		hud.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 1.0, 1.0))
+	var t: Node = lunge_target
+	if t != null and is_instance_valid(t) and not swinging():
+		var cam: Camera3D = player.camera
+		var at3 := Combat.center(t)
+		if not cam.is_position_behind(at3):
+			var sp := cam.unproject_position(at3)
+			for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+				var corner := sp + d * 18.0
+				var pts := PackedVector2Array([corner - Vector2(d.x * 8.0, 0.0), corner, corner - Vector2(0.0, d.y * 8.0)])
+				hud.draw_polyline(pts, outline, 4.5)
+				hud.draw_polyline(pts, Color(col, 0.9), 2.0)
+	return true
+
+
+## Its guard meter: an arc under the crosshair while you guard or it fills back up (amber, then
+## red as it runs low; a broken guard flashes red).
+func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
+	var left := meter_left()
+	if not (guarding or left < 0.999 or guard_broken_now()):
+		return
+	var span := deg_to_rad(110.0)
+	var from := PI * 0.5 + span * 0.5   # (centred under the crosshair, filling from the left)
+	var gc := Color(0.45, 0.9, 1.0).lerp(Color(1.0, 0.75, 0.3), clampf(1.0 - left / 0.6, 0.0, 1.0)).lerp(Color(1.0, 0.25, 0.2), clampf(1.0 - left / 0.3, 0.0, 1.0))
+	var a := 0.9 if guarding else 0.5
+	hud.draw_arc(c, 30.0, from, from - span, 32, Color(outline, 0.6), 6.0)
+	if guard_broken_now():
+		hud.draw_arc(c, 30.0, from, from - span, 32, Color(1.0, 0.2, 0.15, 0.5 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.02))), 3.5)
+	elif left > 0.0:
+		hud.draw_arc(c, 30.0, from, from - span * left, 32, Color(gc, a), 3.5)
+
+
+## The speed lines in the blade's colour for the damage your speed gives right now (orange =
+## double, gold = top).
+func speed_tint() -> Color:
+	return Color.WHITE.lerp(hot_color, heat()).lerp(top_color, top_heat())
