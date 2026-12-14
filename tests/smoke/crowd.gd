@@ -551,3 +551,14 @@ func _fix_checks(player, def, home: Vector3) -> void:
 		feel_kill and no_moment, [feel_kill, no_moment])
 	await _crowd_free(two)
 	await _hitstop_over()
+	# Move animations live in a body's own library file (resources/kit/anims), so another enemy
+	# on the same body shares its swipe instead of copying it.
+	var libs := []
+	for pair in [["res://scenes/kit/test_dummy.tscn", "res://resources/kit/anims/dummy_body.tres", &"swipe"],
+			["res://scenes/kit/gunner_dummy.tscn", "res://resources/kit/anims/gunner_body.tres", &"RESET"]]:
+		var n = load(pair[0]).instantiate()
+		var lib = n.get_node("Moves").get_animation_library(&"")
+		libs.append(lib != null and lib.resource_path == pair[1] and lib.has_animation(pair[2]))
+		n.free()
+	_check("crowd fixes animations: each kit body's moves come from its own library file, shared by any enemy on that body",
+		libs == [true, true], libs)
