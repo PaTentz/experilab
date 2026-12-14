@@ -37,12 +37,12 @@ var _bake_t0 := 0
 func _ready() -> void:
 	_world = StaticBody3D.new()
 	_world.name = "Geometry"
-	add_child(_world)
 	hook_mat = HOOK
 	_take_pieces()   # (first: the level's code may read the boxes)
 	_take_placed()
 	_build()
 	_take_pieces()   # (any its code added)
+	add_child(_world)   # (only now: each box added to a body already in the physics world costs ~0.3 ms; ~530 boxes were ~100 ms of the load frame)
 	_take_start()
 	if wants_nav:
 		_bake_nav()

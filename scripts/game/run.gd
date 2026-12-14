@@ -197,12 +197,34 @@ func _put_sky(place: Node) -> void:
 		Skies.use(place, info.sky)
 
 
+
+## Places' scenes, kept once read: coming back to VERTIGO out of a fight door doesn't read its
+## files again (a scene nothing holds is dropped and re-read every time).
+static var _kept := {}
+
+
+## Start reading a place's scene in the background (the menu warms VERTIGO while you're on it).
+static func warm(path: String) -> void:
+	if path != "" and not _kept.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(path)
+
+
+## A place's scene: kept, warmed (waits for the background read if it isn't done), or read now.
+static func level_scene(path: String) -> PackedScene:
+	var ps := _kept.get(path) as PackedScene
+	if ps == null and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ps = ResourceLoader.load_threaded_get(path) as PackedScene
+	if ps == null:
+		ps = load(path) as PackedScene
+	_kept[path] = ps
+	return ps
+
 ## Swap the classic box (and its practice targets) for a built level.
 ## Loaded by path: Run compiles before the autoloads exist in tests.
 func _build_level(level_name: String, path: String) -> void:
 	var main := get_parent()
 	_clear_classic()
-	var level := (load(path) as PackedScene).instantiate() as Greybox   # (every place is one: a test checks)
+	var level := level_scene(path).instantiate() as Greybox   # (every place is one: a test checks)
 	level.name = level_name
 	main.add_child(level)
 	_put_sky(level)
@@ -253,7 +275,7 @@ func _clear_classic() -> void:
 ## trips, Progress).
 func _build_fight(info: ModeInfo) -> void:
 	_clear_classic()
-	var a := (load(info.fight_arena) as PackedScene).instantiate() as FightArena
+	var a := level_scene(info.fight_arena).instantiate() as FightArena
 	a.run_owned = true
 	get_parent().add_child(a)
 	_bind_fight(a)

@@ -33,6 +33,9 @@ func _ready() -> void:
 	# Load the game scene on a thread now, so picking a fight doesn't wait for it.
 	if ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(GAME)
+	var hub := Modes.get_mode(Modes.VERTIGO)   # (and VERTIGO, where PLAY goes)
+	if hub != null and not hub.arena().is_empty():
+		Run.warm(hub.arena()[1])
 
 
 

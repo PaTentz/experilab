@@ -1149,7 +1149,7 @@ func _flicker_checks() -> void:
 # frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
 # The load frame is never seen: Transition keeps the screen black ("loading…") until frames
 # run smoothly. Its budget only catches a load getting much slower (a longer loading screen).
-const BUDGET_LOAD_FRAME_MS := 600.0   ## worst single frame while VERTIGO (the biggest level) loads (2026-12-09: ~280 ms; CIRCUIT was ~70)
+const BUDGET_LOAD_FRAME_MS := 580.0   ## worst single frame while VERTIGO (the biggest level) loads (2026-12-09: ~280 ms; 2026-12-14: ~600, then ~500 after the level body went into the world last)
 const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
 const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
@@ -1159,6 +1159,8 @@ func _perf_checks() -> void:
 	var lab = root.get_node("Lab")
 	lab._set_open(false)
 	var worst := 0.0
+	var RunS = load("res://scripts/game/run.gd")
+	RunS._kept.clear()   # (read VERTIGO fresh, as the first time: earlier sections kept it)
 	lab.set_value("Lab", "play_mode", 7)
 	var lvl = null
 	for i in 300:
@@ -1169,6 +1171,11 @@ func _perf_checks() -> void:
 		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
 			break
 	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
+	var hub_path: String = Modes.get_mode(7).arena()[1]
+	var kept: bool = RunS._kept.get(hub_path) != null   # (back out of a fight door: not read again)
+	var again := Time.get_ticks_usec()
+	var same: bool = RunS.level_scene(hub_path) == RunS._kept.get(hub_path)
+	var again_ms := (Time.get_ticks_usec() - again) / 1000.0
 	var t0 := Time.get_ticks_usec()
 	lab._bind_scene()
 	var bind_ms := (Time.get_ticks_usec() - t0) / 1000.0
@@ -1179,9 +1186,9 @@ func _perf_checks() -> void:
 	lab._set_open(false)
 	lab.set_value("Lab", "play_mode", null)
 	await _frames(5)
-	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
-		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS,
-		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1)])
+	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
+		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
+		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])
 
 
 # Saved tuning that points at nothing (a knob renamed or removed) is flagged, not silently
