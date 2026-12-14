@@ -48,7 +48,12 @@ smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code
 edit_check=0
 if [ $serial -eq 0 ] || [ ${#args[@]} -eq 0 ]; then
 	edit_check=1
-	( timeout 90 "$GODOT" --headless --editor --path . tests/editor_check.tscn --quit-after 120 > "$tmp/ed_levels.txt" 2>&1; echo $? > "$tmp/ed_code" ) &
+	( for try in 1 2; do   # (a second try only when Windows still held an add-on library the editor copies)
+		timeout 90 "$GODOT" --headless --editor --path . tests/editor_check.tscn --quit-after 120 > "$tmp/ed_levels.txt" 2>&1
+		echo $? > "$tmp/ed_code"
+		grep -q "Error copying library" "$tmp/ed_levels.txt" || break
+		sleep 2
+	done ) &
 	edit_pid=$!
 fi
 

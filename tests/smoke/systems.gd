@@ -339,6 +339,7 @@ func _music_checks() -> void:
 
 func _sound_lab_checks() -> void:
 	var lab = root.get_node("Lab")
+	lab._ensure_tabs(true)   # (every tab built, as opening each one would: this section doesn't lean on another having done it)
 	var sfx = root.get_node("Sfx")
 	var names := []
 	for info in lab._sections["Sound"]["props"]:
