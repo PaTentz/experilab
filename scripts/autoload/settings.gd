@@ -9,6 +9,7 @@ extends Node
 ## fight, the Lab keeps its own number, and every setting has its Lab twin: the knob itself.
 
 const PATH := "user://settings.cfg"
+var path := PATH   ## where they're saved (tests point it at a throwaway file)
 
 ## What a setting does beyond its Lab knobs (for one that can't work on a knob): id -> method
 ## name. None now: the overall volume is Sound > master_volume.
@@ -30,14 +31,19 @@ func _ready() -> void:
 		for t: String in d.targets:
 			_knobs[t] = true
 	if _save_file:
-		var cfg := ConfigFile.new()
-		if cfg.load(PATH) == OK:
-			for d in SettingDefs.LIST:
-				if cfg.has_section_key("settings", d.id):
-					values[d.id] = _typed(d, cfg.get_value("settings", d.id))
-					_saved_keys[d.id] = true
+		_read()
 	for d in SettingDefs.LIST:   # (the Lab started before us: put every setting on its knobs now)
 		_push(d)
+
+
+## What the player picked, from the file (the rest keeps the defaults).
+func _read() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) == OK:
+		for d in SettingDefs.LIST:
+			if cfg.has_section_key("settings", d.id):
+				values[d.id] = _typed(d, cfg.get_value("settings", d.id))
+				_saved_keys[d.id] = true
 
 
 ## The game used to be called "Hostless", and Godot keeps save data per game name. The first
@@ -125,14 +131,14 @@ func _flush() -> void:
 	if _pending.is_empty():
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(PATH)
+	cfg.load(path)
 	for id: String in _pending:
 		if _pending[id]:
 			cfg.set_value("settings", id, values[id])
 		elif cfg.has_section_key("settings", id):
 			cfg.erase_section_key("settings", id)
 	_pending.clear()
-	cfg.save(PATH)
+	cfg.save(path)
 
 
 func _notification(what: int) -> void:
@@ -179,7 +185,7 @@ func get_wheel() -> Array:
 		_wheel_loaded = true
 		if _save_file:
 			var cfg := ConfigFile.new()
-			if cfg.load(PATH) == OK:
+			if cfg.load(path) == OK:
 				_wheel = cfg.get_value("loadout", "wheel", [])
 	return _wheel.duplicate()
 
@@ -190,13 +196,13 @@ func set_wheel(slots: Array) -> void:
 	if not _save_file:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(PATH)
+	cfg.load(path)
 	if slots.is_empty():
 		if cfg.has_section_key("loadout", "wheel"):
 			cfg.erase_section_key("loadout", "wheel")
 	else:
 		cfg.set_value("loadout", "wheel", slots)
-	cfg.save(PATH)
+	cfg.save(path)
 
 
 ## The window follows the Lab's Engine "fullscreen" knob, which the fullscreen setting flips
@@ -230,7 +236,7 @@ func get_kept(key: String, fallback: Variant) -> Variant:
 	var v: Variant = fallback
 	if _save_file:
 		var cfg := ConfigFile.new()
-		if cfg.load(PATH) == OK:
+		if cfg.load(path) == OK:
 			v = cfg.get_value("kept", key, fallback)
 	_kept[key] = v
 	return v
@@ -241,6 +247,6 @@ func keep(key: String, value: Variant) -> void:
 	if not _save_file:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(PATH)
+	cfg.load(path)
 	cfg.set_value("kept", key, value)
-	cfg.save(PATH)
+	cfg.save(path)

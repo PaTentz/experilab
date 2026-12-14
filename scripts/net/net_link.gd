@@ -80,6 +80,27 @@ func join(address: String, port: int) -> Error:
 
 ## A name becomes its IPv4 address when it has one. A playit name also has an IPv6 address,
 ## which a PC with IPv6 would pick; the IPv4 route through the tunnel is the one SPLICE tested.
+## Does a message (the part after its kind) have this shape? `types`: a TYPE_* per entry, in
+## order (NUMBER: an int or a finite float; ANY: anything). Extra entries are fine. Use it before
+## reading a friend's message: junk from a broken or cheating game must never error here.
+const NUMBER := -1
+const ANY := -2
+
+static func fits(a: Array, types: Array) -> bool:
+	if a.size() < types.size():
+		return false
+	for i in types.size():
+		var t: int = types[i]
+		if t == ANY:
+			continue
+		if t == NUMBER:
+			if not (a[i] is int or (a[i] is float and is_finite(a[i]))):
+				return false
+		elif typeof(a[i]) != t:
+			return false
+	return true
+
+
 static func ipv4_first(address: String) -> String:
 	if address.is_valid_ip_address():
 		return address

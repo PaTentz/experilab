@@ -119,9 +119,14 @@ func _sections() -> Array:
 		["fightnet", func() -> void: await _net_fight_checks()],
 		["npcnet", func() -> void: await _net_npc_checks()],
 		["compile", func() -> void: _compile_checks()],
-		["saves", func() -> void: _save_file_checks()],
+		["saves", func() -> void:
+			_save_file_checks()
+			_settings_file_checks()],
 		["net", func() -> void: await _net_checks()],
 		["party", func() -> void: await _net_party_checks()],
+		["ask", func() -> void: await _net_ask_checks()],
+		["players", func() -> void: await _online_players_checks()],
+		["junk", func() -> void: await _net_junk_checks(_p())],
 		["score", func() -> void: await _net_score_checks()],
 		["death", func() -> void: await _net_death_checks()],
 		["pvpdamage", func() -> void: await _pvp_damage_checks()],

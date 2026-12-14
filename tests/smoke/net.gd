@@ -1276,3 +1276,147 @@ func _built_scale(d) -> Vector3:
 	var s := m.scale
 	m.free()
 	return s
+
+
+## The yes / no box (NetAsk: party invites, door invites): one at a time, the next waits its
+## turn; the same key replaces the old one (not answered); Y says yes, N no; no answer = no.
+func _net_ask_checks() -> void:
+	var ask = root.get_node("Net").ask
+	ask.clear()
+	var got := {}
+	ask.ask("a", "first", 5.0, func(y: bool) -> void: got["a"] = y)
+	ask.ask("b", "second", 5.0, func(y: bool) -> void: got["b"] = y)
+	var waits: bool = ask.showing("a") and not ask.showing("b") and ask._text.text == "first"
+	ask.ask("a", "first again", 5.0, func(y: bool) -> void: got["a2"] = y)   # (the old "a" goes, unanswered; the new one waits behind "b")
+	var replaced: bool = ask.showing("b") and not got.has("a")
+	for key: Key in [KEY_Y, KEY_N]:
+		for down: bool in [true, false]:
+			var e := InputEventKey.new()
+			e.physical_keycode = key
+			e.pressed = down
+			Input.parse_input_event(e)
+			await process_frame
+	var keys: bool = got.get("b") == true and got.get("a2") == false and not got.has("a")
+	ask.ask("c", "quick", 0.1, func(y: bool) -> void: got["c"] = y)
+	var shown_c: bool = ask.showing("c")
+	await _frames(15)   # (a quarter second: its tenth ran out)
+	var timed_out: bool = got.get("c") == false and ask.shown_key() == "" and not ask._panel.visible
+	ask.clear()
+	_check("ask box: one at a time (the next waits), the same key replaces the old one unanswered, Y = yes, N = no, no answer in time = no",
+		waits and replaced and keys and shown_c and timed_out, [waits, replaced, keys, shown_c, timed_out, got])
+
+
+## Esc > PLAYERS (OnlinePlayers): one row per player (name, party, ping, K/D/A); the rows are
+## rebuilt only when something changes; its menu invites (a yes: "your party" on both rows),
+## then offers Leave instead, which ends it; Show stats opens a player's story.
+func _online_players_checks() -> void:
+	var net = root.get_node("Net")
+	var party = net.party
+	var names_was: Dictionary = net.names.duplicate()
+	var state_was = net.state
+	net.state = net.State.HOSTING
+	var me: int = net._my_id()
+	net.names = {me: "Me", 5: "Pal", 6: "Bud"}
+	party.reset()
+	var page = load("res://scripts/ui/online_players.gd").new()
+	root.add_child(page)
+	page.refresh()
+	var rows: bool = page.row_count() == 3
+	var first: Array = page._rows.get_children()
+	page._refresh_left = 0.0
+	page.refresh()
+	var kept: bool = page._rows.get_children() == first   # (nothing changed: not rebuilt)
+	var party_of := func(id: int) -> String:
+		for b in page._rows.get_children():
+			if b.name == "Player%d" % id and not b.is_queued_for_deletion():
+				return b.get_child(0).get_child(1).text
+		return "?"
+	page.open_menu(5, Vector2.ZERO)
+	var offers_invite: bool = page._menu.get_item_index(1) >= 0 and page._menu.get_item_index(2) < 0
+	page._menu.hide()
+	page._on_menu(1)
+	var invited: bool = party._pending.has("%d>5" % me)
+	party.take(5, ["answer", me, true])
+	page.refresh()
+	await process_frame
+	var together: bool = party_of.call(5) == "your party" and party_of.call(me) == "your party" and party_of.call(6) == "" and page.row_count() == 3
+	page.open_menu(5, Vector2.ZERO)
+	var offers_leave: bool = page._menu.get_item_index(2) >= 0 and page._menu.get_item_index(1) < 0
+	page._menu.hide()
+	page._on_menu(2)
+	await process_frame
+	var left: bool = not party.in_party() and party_of.call(5) == ""
+	page._on_menu(3)   # (Show stats: about the player the menu was last opened for, Pal)
+	var stats: bool = page.details.visible
+	page.queue_free()
+	party.reset()
+	net.names = names_was
+	net.state = state_was
+	_check("players page: a row per player, rebuilt only on a change; its menu invites (a yes: \"your party\" on both rows), then offers Leave, which ends it; Show stats opens their story",
+		rows and kept and offers_invite and invited and together and offers_leave and left and stats, [rows, kept, offers_invite, invited, together, offers_leave, left, stats])
+
+
+## Junk from a friend's game (a bad build, a cheat, a packet cut short) never breaks yours:
+## every message kind, and every sub-kind the online parts read (found in their source, so new
+## ones are covered by themselves), fed broken payloads as the host and as a joiner. Any script
+## error fails the run (the runner counts them); here: still in the same place, the player whole.
+func _net_junk_checks(player: Node) -> void:
+	var net = root.get_node("Net")
+	var scene := root.get_tree().current_scene
+	var kinds := {}   # every "kind": a match in the online code reads
+	var rx := RegEx.create_from_string("^\\t+((?:\"[a-z_0-9]+\"(?:, )?)+):")
+	var files := ["res://scripts/autoload/net.gd"]
+	for f: String in DirAccess.get_files_at("res://scripts/net"):
+		if f.ends_with(".gd"):
+			files.append("res://scripts/net/" + f)
+	for path: String in files:
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			var hit := rx.search(line)
+			if hit != null:
+				for s: String in hit.get_string(1).split(", "):
+					kinds[s.trim_prefix("\"").trim_suffix("\"")] = true
+	var junk: Array = [null, 0, -1, 7, 99999, 1.5, NAN, INF, "", "x", true, Vector3.ZERO, Vector3(INF, 0, 0), [], [1, "a"], {}, {"a/b": 1}, PackedByteArray([1, 2, 3])]
+	var tails: Array = [[]]
+	for j in junk:
+		tails.append([j, j, j, j, j, j, j, j])
+	tails.append(junk.duplicate())
+	var me: int = net._my_id()
+	var sent := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7   # (the same junk every run)
+	var pool: Array = junk + [3, 12, 250, "a", "door", false, Vector3.ONE, 0.25, [5], [Vector3.ZERO]]
+	for as_host: bool in [true, false]:
+		for k in net.Msg.size():
+			var payloads: Array = []
+			for t: Array in tails:
+				payloads.append([k] + t)
+				payloads.append([k, t])
+			for s: String in kinds:   # (and random mixes: deeper shapes, where only some entries are wrong)
+				for r in 6:
+					var t: Array = []
+					for i in rng.randi_range(1, 9):
+						t.append(pool[rng.randi() % pool.size()])
+					payloads.append([k, s] + t)
+					payloads.append([k, [s] + t])
+					payloads.append([k, rng.randi_range(0, 20), s, t])
+			for s: String in kinds:
+				for t: Array in [tails[0], tails[3], tails[10], tails[tails.size() - 1]]:
+					payloads.append([k, s] + t)
+					payloads.append([k, [s] + t])
+					payloads.append([k, 0, s, t])
+					payloads.append([k, 0, [s] + t])
+			for m: Array in payloads:
+				net.state = net.State.HOSTING if as_host else net.State.JOINED
+				net.names = {me: "Me", 5: "Pal"} if as_host else {1: "Host", me: "Me"}
+				net._on_received(5 if as_host else 1, m)
+				sent += 1
+		await process_frame
+	net.leave()
+	for id in net.shots.keys():
+		if is_instance_valid(net.shots[id]):
+			net.shots[id].queue_free()
+	net.shots.clear()
+	await _frames(2)
+	var still_here: bool = root.get_tree().current_scene == scene and is_instance_valid(player) and player.health > 0.0
+	_check("net: junk never breaks a game (%d messages: every kind x %d sub-kinds the online code reads, broken payloads, as host and as joiner)" % [sent, kinds.size()],
+		still_here and kinds.size() > 30 and sent > 10000, [still_here, kinds.size(), sent])

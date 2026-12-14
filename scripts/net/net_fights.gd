@@ -98,7 +98,7 @@ func _take(from: int, m: Array) -> void:
 func _host_take(from: int, kind: String, a: Array) -> void:
 	match kind:
 		"open":
-			if a.size() < 4 or not a[0] is int or not a[1] is String or not a[2] is int:
+			if not NetLink.fits(a, [TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_BOOL]):
 				return
 			_close_fights_of(from)
 			var id := _next_id
@@ -108,14 +108,14 @@ func _host_take(from: int, kind: String, a: Array) -> void:
 				for peer: int in Net.names:
 					if peer != from and Net.place_of(peer) == int(a[2]) and Net.party.same(peer, from):   # (only their party is asked)
 						invited.append(peer)
-			var f := {mode = int(a[0]), leader = from, door = String(a[1]), hub = int(a[2]), roster = [from],
+			var f := {mode = int(a[0]), leader = from, door = a[1], hub = int(a[2]), roster = [from],
 				invited = invited, answered = {}, until = Time.get_ticks_msec() + int(INVITE_TIME * 1000.0), closed = invited.is_empty()}
 			_reg[id] = f
 			_tell(from, ["opened", id, f.roster, f.closed])
 			for peer: int in invited:
 				_tell(peer, ["invite", id, String(Net.names.get(from, "Someone")), f.mode, f.door, f.hub, INVITE_TIME, from])
 		"answer":
-			if a.size() < 2 or not a[0] is int:
+			if not NetLink.fits(a, [TYPE_INT, TYPE_BOOL]):
 				return
 			var f: Dictionary = _reg.get(int(a[0]), {})
 			if f.is_empty() or f.closed or not (f.invited as Array).has(from) or (f.answered as Dictionary).has(from):
@@ -167,28 +167,28 @@ func _close(id: int) -> void:
 func _from_host(kind: String, a: Array) -> void:
 	match kind:
 		"opened":
-			if a.size() >= 3 and not fight.is_empty() and int(fight.id) == 0:
+			if NetLink.fits(a, [TYPE_INT, TYPE_ARRAY, TYPE_BOOL]) and not fight.is_empty() and int(fight.id) == 0:
 				fight.id = int(a[0])
 				fight.roster = a[1]
 				fight.closed = bool(a[2])
 		"invite":
-			if a.size() >= 7 and a[1] is String and int(a[2]) >= 0 and fight.is_empty():
-				invite = {id = int(a[0]), name = a[1], mode = int(a[2]), door = String(a[3]), hub = int(a[4]),
+			if NetLink.fits(a, [TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_STRING, TYPE_INT, NetLink.NUMBER, TYPE_INT]) and int(a[2]) >= 0 and fight.is_empty():
+				invite = {id = int(a[0]), name = a[1], mode = int(a[2]), door = a[3], hub = int(a[4]),
 					until = Time.get_ticks_msec() + int(float(a[5]) * 1000.0), leader = int(a[6])}
 				invites_seen += 1
 				_show_invite()
 		"gone":
-			if not invite.is_empty() and a.size() >= 1 and int(invite.id) == int(a[0]):
+			if not invite.is_empty() and NetLink.fits(a, [TYPE_INT]) and int(invite.id) == int(a[0]):
 				_hide_invite()
 		"pull":
-			if a.size() >= 6:
-				_pulled(int(a[0]), int(a[1]), String(a[2]), int(a[3]), int(a[4]), a[5])
+			if NetLink.fits(a, [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_INT, TYPE_ARRAY]):
+				_pulled(a[0], a[1], a[2], a[3], a[4], a[5])
 		"closed":
-			if a.size() >= 2 and not fight.is_empty() and int(fight.id) == int(a[0]):
+			if NetLink.fits(a, [TYPE_INT, TYPE_ARRAY]) and not fight.is_empty() and int(fight.id) == int(a[0]):
 				fight.closed = true
 				fight.roster = a[1]
 		"end":
-			if a.size() >= 1 and not fight.is_empty() and int(fight.id) == int(a[0]):
+			if NetLink.fits(a, [TYPE_INT]) and not fight.is_empty() and int(fight.id) == int(a[0]):
 				_fight_over()
 
 

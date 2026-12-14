@@ -1353,3 +1353,54 @@ func _save_file_checks() -> void:
 	for n: String in DirAccess.get_files_at("user://"):
 		if n.begins_with("_smoke_safe.json"):
 			DirAccess.remove_absolute("user://" + n)
+
+
+## Settings on disk (tests normally never save: --lab-defaults): only what the player picked
+## is written; it reads back as picked; Defaults erases it from the file (the setting follows the
+## game's default again); the wheel and kept things live beside it and Defaults leaves them.
+func _settings_file_checks() -> void:
+	var S = root.get_node("Settings")
+	var defs: Array = load("res://scripts/settings/setting_defs.gd").LIST
+	var d = null
+	for x in defs:
+		if x.kind == 1 and not x.reset_keeps:   # (a switch Defaults resets)
+			d = x
+			break
+	if d == null:
+		_check("settings file: there is a switch setting to try", false)
+		return
+	var keep := [S.path, S._save_file, S.values.duplicate(), S._saved_keys.duplicate(), S._wheel.duplicate(), S._wheel_loaded, S._kept.duplicate()]
+	var p := "user://_smoke_settings.cfg"
+	DirAccess.remove_absolute(p)
+	S.path = p
+	S._save_file = true
+	var flipped: bool = not bool(d.start_value())
+	S.set_value(d.id, flipped)
+	S.set_wheel([1, 2, -1])
+	S.keep("smoke", 7)
+	S._flush()
+	var cfg := ConfigFile.new()
+	cfg.load(p)
+	var only_picked: bool = cfg.get_section_keys("settings") == PackedStringArray([d.id]) and bool(cfg.get_value("settings", d.id)) == flipped
+	S.values[d.id] = d.start_value()   # (as a fresh start: then read the file)
+	S._saved_keys.clear()
+	S._read()
+	var read_back: bool = S.values[d.id] == flipped and S.picked(d.id)
+	S.reset()
+	S._flush()
+	cfg = ConfigFile.new()
+	cfg.load(p)
+	var erased: bool = not cfg.has_section_key("settings", d.id) and not S.picked(d.id)
+	var beside: bool = cfg.get_value("loadout", "wheel", []) == [1, 2, -1] and int(cfg.get_value("kept", "smoke", 0)) == 7
+	DirAccess.remove_absolute(p)
+	S.path = keep[0]
+	S._save_file = keep[1]
+	S.values = keep[2]
+	S._saved_keys = keep[3]
+	S._wheel = keep[4]
+	S._wheel_loaded = keep[5]
+	S._kept = keep[6]
+	for x in defs:
+		S._push(x)
+	_check("settings file: only what you picked is saved (%s), it reads back as picked, Defaults erases it; the wheel and kept things stay beside it" % d.id,
+		only_picked and read_back and erased and beside, [only_picked, read_back, erased, beside])

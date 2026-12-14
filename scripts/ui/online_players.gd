@@ -70,7 +70,8 @@ func refresh() -> void:
 	details.visible = Net.names.has(_details_for)
 	if details.visible:
 		details.text = Net.score.details(_details_for)
-	for c: Node in _rows.get_children():
+	for c: Node in _rows.get_children():   # (out at once: the new rows keep their names, row_count is right)
+		_rows.remove_child(c)
 		c.queue_free()
 	if not Net.online():
 		_rows.add_child(UiStyle.line("Not online: host or join a game from the main menu.", 14))
