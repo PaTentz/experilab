@@ -82,6 +82,7 @@ func _clear(group: String) -> void:
 ## Static box on the world layer, for mechanic tests away from the arena.
 func _test_box(pos: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
+	body.add_to_group("test_boxes")   # (the reset between sections clears any left over)
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size

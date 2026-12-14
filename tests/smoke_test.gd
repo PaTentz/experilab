@@ -156,6 +156,13 @@ func _reset_section() -> void:
 	await _hitstop_over()
 	if root.get_node("Lab").effective_play_mode() != _mode0:   # (a section left another mode on)
 		await _mode_back()
+	_knobs_to_defaults()
+	for a: StringName in InputMap.get_actions():   # (a key a section pressed and never let go)
+		if Input.is_action_pressed(a):
+			Input.action_release(a)
+	_combat().disarm()   # (the hit globals a section left armed)
+	for b in get_nodes_in_group("test_boxes"):
+		b.free()
 	for f in get_nodes_in_group("fighters"):
 		if f.get_parent() == root and not f.is_queued_for_deletion():
 			f.queue_free()
@@ -173,6 +180,19 @@ func _reset_section() -> void:
 		if p == null or not p.is_inside_tree() or p.is_on_floor():
 			break
 		await physics_frame
+
+
+## Every Lab knob back to what its script has (a section that changed one, through the Lab or
+## straight on the object, and didn't put it back, or returned early on a failed check).
+func _knobs_to_defaults() -> void:
+	var lab = root.get_node("Lab")
+	for section: String in lab._sections.keys():
+		for info: Dictionary in lab._sections[section]["props"]:
+			var prop: String = info["name"]
+			if info["usage"] & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP | PROPERTY_USAGE_CATEGORY) or (section == "Lab" and prop == "play_mode"):
+				continue
+			if not lab._same(lab.current_value(section, prop), lab.default_value(section, prop)) or (lab._overrides.get(section, {}) as Dictionary).has(prop):
+				lab.set_value(section, prop, null)
 
 
 func _p():
