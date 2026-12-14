@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/scorch.tres" id="1_275rs"]
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_phxd7"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_phxd7"]
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/fire_ghost.tres" id="3_g5ukg"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_q03i0"]
@@ -129,7 +129,9 @@ process_material = SubResource("ParticleProcessMaterial_6kb0h")
 draw_pass_1 = SubResource("QuadMesh_q4omo")
 script = ExtResource("2_phxd7")
 shows = 1
+visibility_aabb = AABB(-1, -0.5, -1, 2, 4, 2)
 emit_per_m2 = 14.0
+rise_with_height = true
 
 [node name="Sparks" type="GPUParticles3D" parent="." unique_id=1335068217]
 cast_shadow = 0
@@ -140,4 +142,6 @@ process_material = SubResource("ParticleProcessMaterial_6urm0")
 draw_pass_1 = SubResource("QuadMesh_yfx7s")
 script = ExtResource("2_phxd7")
 shows = 1
+visibility_aabb = AABB(-1, -0.5, -1, 2, 4, 2)
 emit_per_m2 = 4.0
+rise_with_height = true

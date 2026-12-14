@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/metal.tres" id="1_xlfrx"]
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_dpqyh"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_dpqyh"]
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/edge.tres" id="3_ff4i1"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_nn3qg"]

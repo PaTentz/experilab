@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/barrel.tres" id="1_7pb8p"]
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_cdr3p"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_cdr3p"]
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/warning_yellow.tres" id="3_a08ob"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_kylug"]

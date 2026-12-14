@@ -16,6 +16,7 @@ extends Node3D
 const GROUP := "liquids"
 const WATER := preload("res://resources/liquids/water.tres")
 const LAVA := preload("res://resources/liquids/lava.tres")
+const AREA_LOOK := preload("res://scenes/looks/liquid_area.tscn")   ## one rectangle's look: Surface (in the kind's material), Embers (a kind that sparks)
 
 signal player_burned   ## a hurting liquid just hurt you
 
@@ -99,16 +100,17 @@ func _ready() -> void:
 			cs.shape = box
 			cs.position = Vector3(c.x, top - 0.5, c.y)
 			floor_body.add_child(cs)
-		var mi := MeshInstance3D.new()
-		var plane := PlaneMesh.new()
-		plane.size = r.size
-		mi.mesh = plane
-		mi.position = Vector3(c.x, top + (0.02 if floor_body != null else 0.0), c.y)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		var look := LookPart.make(AREA_LOOK, Vector3(r.size.x, 1.0, r.size.y))   # (its surface, and embers off a kind that sparks)
+		look.position = Vector3(c.x, top, c.y)
+		add_child(look)
+		var mi := look.get_node("Surface") as MeshInstance3D
+		mi.position.y += 0.02 if floor_body != null else 0.0
 		surfaces.append(mi)
-		if kind.sparks:
-			embers.append(_make_embers(r))
+		var e := look.get_node_or_null("Embers") as GPUParticles3D
+		if e != null and kind.sparks:
+			embers.append(e)
+		elif e != null:
+			e.free()
 	if kind.material == null:
 		Look.lava_look_changed.connect(_restyle)
 	_restyle()
@@ -449,54 +451,6 @@ func _preview() -> void:
 	wire.material_override = lm
 	wire.set_meta("preview", true)
 	add_child(wire, false, Node.INTERNAL_MODE_BACK)
-
-
-## Sparks rising off one rectangle: a few per 25 m², drifting up and fading.
-func _make_embers(r: Rect2) -> GPUParticles3D:
-	var e := GPUParticles3D.new()
-	e.amount = clampi(int(r.get_area() / 25.0), 6, 160)
-	e.lifetime = 2.6
-	e.preprocess = 2.6
-	e.randomness = 0.5
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(r.size.x * 0.5, 0.05, r.size.y * 0.5)
-	pm.direction = Vector3.UP
-	pm.spread = 25.0
-	pm.initial_velocity_min = 0.8
-	pm.initial_velocity_max = 2.4
-	pm.gravity = Vector3(0, 0.4, 0)
-	pm.scale_min = 0.5
-	pm.scale_max = 1.2
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1.0, 0.75, 0.3, 1.0))
-	fade.set_color(1, Color(1.0, 0.25, 0.05, 0.0))
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	pm.color_ramp = ramp
-	e.process_material = pm
-	e.draw_pass_1 = _ember_mesh()
-	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var c := r.get_center()
-	e.position = Vector3(c.x, top + 0.1, c.y)
-	e.visibility_aabb = AABB(Vector3(-r.size.x * 0.5, -0.5, -r.size.y * 0.5), Vector3(r.size.x, 8.0, r.size.y))
-	add_child(e)
-	return e
-
-
-## One small glowing billboard square, shared by every ember.
-static func _ember_mesh() -> Mesh:
-	return Shapes.shared("lava_ember", func() -> Resource:
-		var q := QuadMesh.new()
-		q.size = Vector2(0.12, 0.12)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		q.material = m
-		return q)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

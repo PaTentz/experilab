@@ -251,6 +251,28 @@ func _hazard_checks() -> void:
 	_check("hazards: each look is a scene whose pieces fit the hazard (saw teeth follow the radius, spikes fill the floor, a block stretches, fire's emitters grow)",
 		missing.is_empty() and fits[0][0] == 30 and fits[0][3] and fits[1][0] == 9 and fits[2][0] == 2 and is_equal_approx(fits[2][1], 3.03) \
 		and fits[3][2] == 168, [missing, fits])
+	# The same pieces (LookPart) dress pads, checkpoints, doors and liquids: each scene has the
+	# pieces its thing finds by name, and fits it (a 4 x 6 door's top bar 0.3 m wider than it,
+	# its sign 0.75 m over it; a pad's ring as wide as its radius; a liquid's embers per m²).
+	var named := {"jump_pad": ["Ring", "Arrow"], "checkpoint": ["Ring", "Lamp", "Arrow"],
+		"door": ["Top", "Pane", "Light", "Sign", "Pip", "Beam"], "liquid_area": ["Surface", "Embers"]}
+	var lacking := []
+	for f: String in named:
+		var made: Node3D = LookPart.make(load("res://scenes/looks/%s.tscn" % f), Vector3(20, 1, 30) if f == "liquid_area" else (Vector3(2, 1, 2) if f == "jump_pad" else Vector3(4, 6, 1)), 2.0)   # (as each thing fits it: a pad as (radius, 1, radius))
+		for want: String in named[f]:
+			if made.get_node_or_null(want) == null and not (want == "Arrow" and f == "checkpoint"):   # (the checkpoint's arrow is for the editor only)
+				lacking.append(f + "/" + want)
+		if f == "door":
+			var tb := made.get_node("Top") as MeshInstance3D
+			fits.append([snappedf((tb.transform * tb.mesh.get_aabb()).size.x, 0.001), snappedf(made.get_node("Sign").position.y, 0.001)])
+		elif f == "jump_pad":
+			var rg := made.get_node("Ring") as MeshInstance3D
+			fits.append(snappedf((rg.transform * rg.mesh.get_aabb()).size.x, 0.001))
+		elif f == "liquid_area":
+			fits.append((made.get_node("Embers") as GPUParticles3D).amount)
+		made.free()
+	_check("looks: pads, checkpoints, doors and liquids are LookPart scenes too, with the pieces they use, fitted (door top bar = width + 0.3, sign 0.75 over; pad ring 1.6 x radius; embers 1 per 25 m²)",
+		lacking.is_empty() and fits[4] == 3.2 and fits[5] == [4.3, 6.75] and fits[6] == 24, [lacking, fits.slice(4)])
 
 	lvl.queue_free()
 	player.health = player.max_health

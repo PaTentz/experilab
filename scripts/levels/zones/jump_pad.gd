@@ -8,6 +8,7 @@ extends Node3D
 ## saved changes), so you can aim it at a ledge. Lab > Jump pads tunes them all.
 
 const GROUP := "jump_pads"
+const LOOK := preload("res://scenes/looks/jump_pad.tscn")   ## its look (Ring, Arrow)
 
 @export var enabled := true                  ## jump pads throw you (off: they're just floor)
 @export_range(0.25, 3.0, 0.05) var power_scale := 1.0   ## every pad's throw times this (more = higher and further)
@@ -99,46 +100,19 @@ func flight(g: float, t := 3.0) -> PackedVector3Array:
 	return pts
 
 
+## Its look: scenes/looks/jump_pad.tscn (LookParts, made for a 1 m radius) fitted to its radius.
+## Ring: glows and flashes (this pad's own material, shared with Arrow); Arrow: which way it
+## throws (only when it throws along).
 func _build_look() -> void:
 	if _look != null:
 		_look.queue_free()
-	_look = Node3D.new()
+	_look = LookPart.make(LOOK, Vector3(radius, 1.0, radius), radius)
 	add_child(_look, false, Node.INTERNAL_MODE_BACK)
-	var base := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius * 1.08
-	cyl.height = 0.12
-	base.mesh = cyl
-	base.position = Vector3.UP * 0.06
-	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.16, 0.18, 0.22)
-	bm.metallic = 0.5
-	base.material_override = bm
-	_look.add_child(base)
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = radius * 0.62
-	tm.outer_radius = radius * 0.8
-	ring.mesh = tm
-	ring.scale = Vector3(1.0, 0.25, 1.0)
-	ring.position = Vector3.UP * 0.13
-	_glow = StandardMaterial3D.new()
-	_glow.albedo_color = Color(0.4, 0.9, 1.0)
-	_glow.emission_enabled = true
-	_glow.emission = Color(0.4, 0.9, 1.0)
-	ring.material_override = _glow
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_look.add_child(ring)
-	if push > 0.0:   # which way it throws
-		var arrow := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(radius * 0.5, radius * 0.7, 0.04)
-		arrow.mesh = pm
-		arrow.rotation = Vector3(-PI * 0.5, 0, 0)
-		arrow.position = Vector3(0, 0.14, -radius * 0.1)
-		arrow.material_override = _glow
-		_look.add_child(arrow)
+	var arrow := _look.get_node_or_null("Arrow")
+	if arrow != null and push <= 0.0:
+		arrow.free()
+	var ring := _look.get_node_or_null("Ring") as MeshInstance3D
+	_glow = LookPart.own_material(_look, ring.material_override) as StandardMaterial3D if ring != null else null
 	if Engine.is_editor_hint():
 		_draw_flight()
 

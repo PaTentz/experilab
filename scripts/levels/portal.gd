@@ -48,7 +48,7 @@ var _armed := 0.6                   ## no entering in the first moments (you may
 var _nope_t := 0.0
 var _used := false
 
-const BEAM_H := 70.0   ## the beam rises this high above the door (higher than anything in the hubs)
+const LOOK := preload("res://scenes/looks/door.tscn")   ## its look (frame, pane, light, sign, pips, beam)
 
 
 func _ready() -> void:
@@ -93,66 +93,53 @@ func _take_mode() -> void:
 	cleared = Progress.has_beaten(m.boss)
 
 
+## Its look: scenes/looks/door.tscn (LookParts, made 1 m wide and 1 m tall) fitted to its
+## width and height, its pieces straight on the door: PostLeft, PostRight, Top (the frame: one
+## material, this door's own, in its colour), Pane (the window), Light, Sign, Pip (one per
+## gate fight, side by side), Beam (a hub door's column of light into the sky).
 func _build_visual() -> void:
-	var frame := StandardMaterial3D.new()
-	frame.albedo_color = color.darkened(0.45)
-	frame.emission_enabled = true
-	frame.emission = color
-	frame.emission_energy_multiplier = 0.6
-	for part: Array in [[Vector3(-width * 0.5, height * 0.5, 0), Vector3(0.3, height, 0.4)], [Vector3(width * 0.5, height * 0.5, 0), Vector3(0.3, height, 0.4)],
-			[Vector3(0, height + 0.15, 0), Vector3(width + 0.3, 0.3, 0.4)]]:
-		var mi := MeshInstance3D.new()
-		var m := BoxMesh.new()
-		m.size = part[1]
-		mi.mesh = m
-		mi.material_override = frame
-		mi.position = part[0]
-		add_child(mi)
-	var pane := MeshInstance3D.new()
-	_pane = pane
-	var q := QuadMesh.new()
-	q.size = Vector2(width - 0.3, height)
-	pane.mesh = q
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_pane_mat = StandardMaterial3D.new()
-	_pane_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_pane_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pane.material_override = _pane_mat
-	pane.position = Vector3(0, height * 0.5, 0)
-	add_child(pane)
+	LookPart.add_to(self, LOOK, Vector3(width, height, 1.0))
+	var top := get_node_or_null("Top") as MeshInstance3D
+	if top != null:
+		var frame := LookPart.own_material(self, top.material_override) as StandardMaterial3D
+		frame.albedo_color = color.darkened(0.45)
+		frame.emission = color
+	_pane = get_node("Pane")
+	_pane_mat = (_pane.material_override as StandardMaterial3D).duplicate()
+	_pane.material_override = _pane_mat
+	var light := get_node_or_null("Light") as OmniLight3D
+	var pip := get_node_or_null("Pip") as MeshInstance3D
+	_sign = get_node_or_null("Sign")
+	_beam = get_node_or_null("Beam")
 	if sealed:   # just the frame and a dark pane: no light, no sign
+		for n: Node in [light, pip, _sign, _beam]:
+			if n != null:
+				n.free()
+		_sign = null
+		_beam = null
 		_pane_mat.albedo_color = Color(0.06, 0.05, 0.09, 0.95)
 		set_process(false)
 		return
-	var light := OmniLight3D.new()
-	light.light_color = color
-	light.omni_range = 7.0
-	light.light_energy = 1.2
-	light.position = Vector3(0, height * 0.5, 0.8)
-	add_child(light)
-	_sign = Label3D.new()
-	_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_sign.font_size = 40
-	_sign.pixel_size = 0.006
-	_sign.outline_size = 10
-	_sign.position = Vector3(0, height + 0.75, 0)
+	if light != null:
+		light.light_color = color
 	_sign.visibility_range_end = 45.0 if beacon else 18.0   # hub doors: read the name from across the plaza
-	add_child(_sign)
-	if gated:
-		var orb := SphereMesh.new()
-		orb.radius = 0.13
-		orb.height = 0.26
-		for i in Progress.GATE_NEEDS.size():
-			var p := MeshInstance3D.new()
-			p.mesh = orb
-			p.material_override = StandardMaterial3D.new()
-			p.position = Vector3(-0.6 + i * 0.4, height + 0.15, 0.25)
-			add_child(p)
-			_pips.append(p)
+	if pip != null:
+		if gated:
+			for i in Progress.GATE_NEEDS.size():
+				var p := pip.duplicate() as MeshInstance3D
+				p.name = "Pip%d" % i
+				p.material_override = pip.material_override.duplicate()   # (each lights up on its own)
+				p.position.x += i * 0.4
+				add_child(p)
+				_pips.append(p)
+		pip.free()
+	if beacon and _beam != null:
+		_beam_mat = (_beam.material_override as StandardMaterial3D).duplicate()
+		_beam.material_override = _beam_mat
+	elif _beam != null:
+		_beam.free()
+		_beam = null
 	refresh_window()
-	if beacon:
-		_build_beam()
 	_refresh()
 
 
@@ -164,30 +151,6 @@ func refresh_window() -> void:
 	_window_mat = SkyWindow.material(world, Vector3(0.1, 0.55, -1.0), color, cleared)   # (the moon up and to one side: clear of the prompt and your weapon)
 	if _sign != null:
 		_refresh()
-
-## The beam: a glowing column from the door's top into the sky. Unshaded, see-through,
-## no fog (it's for finding the door from far away), no shadows.
-func _build_beam() -> void:
-	_beam = MeshInstance3D.new()
-	_beam.name = "Beam"
-	var m := CylinderMesh.new()
-	m.top_radius = 0.12
-	m.bottom_radius = 0.12
-	m.height = BEAM_H
-	m.radial_segments = 8
-	m.rings = 1
-	m.cap_top = false
-	m.cap_bottom = false
-	_beam.mesh = m
-	_beam_mat = StandardMaterial3D.new()
-	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_beam_mat.disable_fog = true
-	_beam.material_override = _beam_mat
-	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.position = Vector3(0, height + 0.4 + BEAM_H * 0.5, 0)
-	add_child(_beam)
 
 
 func locked() -> bool:

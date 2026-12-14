@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/block.tres" id="1_4o4oj"]
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_b32r3"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_b32r3"]
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/warning_yellow.tres" id="3_i608e"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_lj4u5"]

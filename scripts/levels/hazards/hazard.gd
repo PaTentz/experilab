@@ -704,7 +704,7 @@ func _process(delta: float) -> void:
 
 
 ## Its look (in the editor too, so you see what you place), and the shootable body. Each style
-## is a scene (scenes/hazards/looks/<style>.tscn) made of HazardLookParts that fit this
+## is a scene (scenes/hazards/looks/<style>.tscn) made of LookParts that fit this
 ## hazard's size and radius; a Beam adds beam.tscn, a Drop (or a Blast with no look) a shadow.
 func _build_look() -> void:
 	if _look != null:
@@ -756,84 +756,14 @@ func _build_look() -> void:
 		_make_body(lk)
 
 
-## One look scene under the look, fitted to this hazard (HazardLookPart).
+## One look scene under the look, fitted to this hazard (LookPart).
 func _add_look(file: String) -> void:
 	var path := LOOKS + file + ".tscn"
 	if not ResourceLoader.exists(path):
 		push_warning("Hazard: no look scene " + path)
 		return
-	var scene: Node3D = (load(path) as PackedScene).instantiate()
-	var parts: Array[HazardLookPart] = []
-	_parts_in(scene, parts)
-	for p in parts:
-		_fit(p)
-	for c in scene.get_children():
-		scene.remove_child(c)
-		_look.add_child(c)
-	scene.free()
+	_look.add_child(LookPart.make(load(path), size, radius))
 
-
-func _parts_in(n: Node, out: Array[HazardLookPart]) -> void:
-	for c in n.get_children():
-		_parts_in(c, out)
-		if c is HazardLookPart:
-			out.append(c)
-
-
-## A piece made for a 1 m hazard, fitted to this one: stretched, placed, copied around.
-func _fit(p: HazardLookPart) -> void:
-	var editor := Engine.is_editor_hint()
-	if (p.shows == HazardLookPart.Shows.IN_GAME and editor) or (p.shows == HazardLookPart.Shows.IN_EDITOR and not editor):
-		p.get_parent().remove_child(p)
-		p.free()
-		return
-	var s := Vector3.ONE
-	var at := Vector3.ONE
-	for i in 3:
-		if p.stretch_with_size & (1 << i):
-			s[i] *= size[i]
-		if p.stretch_with_radius & (1 << i):
-			s[i] *= radius
-		if p.place_with_size & (1 << i):
-			at[i] *= size[i]
-	if p.place_with_radius:
-		at *= radius
-	p.scale *= s
-	p.position *= at
-	var node: Node3D = p   # (the piece as what it is: a light, an emitter, a mesh)
-	if node is OmniLight3D and p.reach_adds_size:
-		(node as OmniLight3D).omni_range += maxf(size.x, size.z)
-	if node is GPUParticles3D and p.emit_per_m2 > 0.0:
-		var e := node as GPUParticles3D
-		var pm := (e.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
-		pm.emission_box_extents *= Vector3(size.x, 1.0, size.z)
-		pm.initial_velocity_min *= size.y
-		pm.initial_velocity_max *= size.y
-		e.process_material = pm
-		e.amount = clampi(int(size.x * size.z * p.emit_per_m2), 6, 220)
-		e.visibility_aabb = AABB(Vector3(-size.x, -0.5, -size.z), Vector3(size.x * 2.0, size.y * 3.0 + 1.0, size.z * 2.0))
-	if p.copies == 0:
-		return
-	var at_spots: Array[Transform3D] = []
-	if p.copies == 1:   # ring
-		var n := clampi(int(radius * p.ring_per_m), p.ring_min, p.ring_max)
-		for i in n:
-			var a := TAU * i / n
-			at_spots.append(Transform3D(Basis(Vector3.BACK, a + p.ring_turn), Vector3(cos(a), sin(a), 0.0) * radius))
-	else:   # grid
-		var nx := maxi(int(size.x / p.grid_every), 1)
-		var nz := maxi(int(size.z / p.grid_every), 1)
-		for ix in nx:
-			for iz in nz:
-				at_spots.append(Transform3D(Basis(), Vector3(((ix + 0.5) / nx - 0.5) * size.x, 0.0, ((iz + 0.5) / nz - 0.5) * size.z)))
-	var parent := p.get_parent()
-	var own := p.transform
-	for xf in at_spots:
-		var c: Node3D = p.duplicate()
-		c.transform = xf * own
-		parent.add_child(c)
-	parent.remove_child(p)
-	p.free()
 
 ## Your hits need something to land on: a body the shape of its look (a barrel is solid,
 ## you can stand on it; a shootable saw only stops shots).

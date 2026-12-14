@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="1_cvtw4"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ft0j1"]
+size = Vector2(1, 1)
+
+[sub_resource type="Gradient" id="Gradient_o3vtn"]
+colors = PackedColorArray(1, 0.75, 0.3, 1, 1, 0.25, 0.05, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ra7uo"]
+gradient = SubResource("Gradient_o3vtn")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_44esy"]
+emission_shape = 3
+emission_box_extents = Vector3(0.5, 0.05, 0.5)
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 0.8
+initial_velocity_max = 2.4
+gravity = Vector3(0, 0.4, 0)
+scale_min = 0.5
+scale_max = 1.2
+color_ramp = SubResource("GradientTexture1D_ra7uo")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rplr3"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_q2yxg"]
+material = SubResource("StandardMaterial3D_rplr3")
+size = Vector2(0.12, 0.12)
+
+[node name="LiquidAreaLook" type="Node3D" unique_id=310116223]
+
+[node name="Surface" type="MeshInstance3D" parent="." unique_id=1120687464]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ft0j1")
+script = ExtResource("1_cvtw4")
+stretch_with_size = 5
+
+[node name="Embers" type="GPUParticles3D" parent="." unique_id=345715675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+lifetime = 2.6
+preprocess = 2.6
+randomness = 0.5
+visibility_aabb = AABB(-0.5, -0.5, -0.5, 1, 8, 1)
+process_material = SubResource("ParticleProcessMaterial_44esy")
+draw_pass_1 = SubResource("QuadMesh_q2yxg")
+script = ExtResource("1_cvtw4")
+shows = 1
+emit_per_m2 = 0.04
+emit_max = 160

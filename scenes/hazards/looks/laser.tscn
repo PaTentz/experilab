@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/dark.tres" id="1_gydov"]
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_i5sgs"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_i5sgs"]
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/glow.tres" id="3_ldw3c"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_tc257"]

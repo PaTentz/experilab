@@ -87,3 +87,20 @@ sharp, the ease at the top.
 - **Sky zones**: on or off.
 
 Each zone's own numbers are in "Placed" (the Inspector), not the Lab.
+
+## Looks (scenes/looks/)
+
+Pads, checkpoints, doors and liquids wear scenes, like hazards (docs/hazards.md): each piece
+carries LookPart (scripts/levels/look_part.gd), made for a thing 1 m big with a 1 m radius,
+and says how it fits the real one (stretch with its size or radius, metres added after that,
+place with its size, editor-only or game-only, copies in a ring or grid, emitters per m²).
+LookPart.make(scene, size, radius) gives the fitted look; LookPart.add_to puts its pieces
+straight onto the thing; LookPart.own_material gives one thing its own copy of a shared
+material (a pad that flashes, a door in its colour). Materials in scenes/looks/materials/.
+
+| Scene | Fitted as | Pieces the thing uses |
+|-------|-----------|-----------------------|
+| jump_pad.tscn | size (radius, 1, radius) | Ring (glows, flashes), Arrow (only when it throws along) |
+| checkpoint.tscn | as made | Ring + Lamp (dim; bright while it's yours), Arrow (editor only: which way you face) |
+| door.tscn | size (width, height, 1) | PostLeft, PostRight, Top (frame, the door's colour), Pane, Light, Sign, Pip (one per gate fight), Beam (hub doors) |
+| liquid_area.tscn | size (x, 1, z), one per rectangle | Surface (the kind's material), Embers (a kind that sparks) |

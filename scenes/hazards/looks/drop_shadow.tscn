@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://scenes/hazards/looks/materials/shadow.tres" id="1_dstc5"]
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_yqyxu"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_yqyxu"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ygq4b"]
 top_radius = 1.0

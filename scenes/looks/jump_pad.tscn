@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/looks/materials/pad_base.tres" id="1_8yfg5"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_ab8t7"]
+[ext_resource type="Material" path="res://scenes/looks/materials/pad_glow.tres" id="3_xrbpm"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_jo2m1"]
+top_radius = 1.0
+bottom_radius = 1.08
+height = 0.12
+
+[sub_resource type="TorusMesh" id="TorusMesh_osob5"]
+inner_radius = 0.62
+outer_radius = 0.8
+
+[sub_resource type="PrismMesh" id="PrismMesh_wuhhs"]
+size = Vector3(0.5, 0.7, 0.04)
+
+[node name="JumpPadLook" type="Node3D" unique_id=331518471]
+
+[node name="Base" type="MeshInstance3D" parent="." unique_id=964430591]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = ExtResource("1_8yfg5")
+mesh = SubResource("CylinderMesh_jo2m1")
+script = ExtResource("2_ab8t7")
+stretch_with_size = 5
+
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=904483872]
+transform = Transform3D(1, 0, 0, 0, 0.25, 0, 0, 0, 1, 0, 0.13, 0)
+material_override = ExtResource("3_xrbpm")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_osob5")
+script = ExtResource("2_ab8t7")
+stretch_with_size = 5
+stretch_with_radius = 2
+
+[node name="Arrow" type="MeshInstance3D" parent="." unique_id=238585493]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.14, -0.1)
+material_override = ExtResource("3_xrbpm")
+mesh = SubResource("PrismMesh_wuhhs")
+script = ExtResource("2_ab8t7")
+stretch_with_radius = 3
+place_with_size = 4

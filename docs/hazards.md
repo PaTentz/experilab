@@ -126,7 +126,7 @@ are passed on here too, so a boss phase can start the saws.
 
 Each style is its own scene: saw, blade, spikes, block, fire, laser, rock, barrel, mine,
 plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
-looks/materials/. Every piece carries HazardLookPart: make it for a 1 x 1 x 1 m hazard with a
+looks/materials/. Every piece carries LookPart (scripts/levels/look_part.gd, shared with pads, checkpoints, doors and liquids: docs/zones.md): make it for a 1 x 1 x 1 m hazard with a
 1 m radius and tick how it fits (stretch with size or radius, place with size, shown in the
 game or only in the editor, copies in a ring like saw teeth or a grid like spikes, a light
 reaching further on a bigger hazard, emitters spreading over its floor). Named pieces the

@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/looks/materials/checkpoint_ring.tres" id="1_i4v2y"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_rr1so"]
+[ext_resource type="Material" path="res://scenes/looks/materials/checkpoint_post.tres" id="3_mp0c7"]
+[ext_resource type="Material" path="res://scenes/looks/materials/editor_arrow.tres" id="4_pq8p3"]
+
+[sub_resource type="TorusMesh" id="TorusMesh_ohgqf"]
+inner_radius = 0.75
+outer_radius = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_7tb4b"]
+size = Vector3(0.08, 1.3, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yeruc"]
+size = Vector3(0.2, 0.2, 0.2)
+
+[sub_resource type="PrismMesh" id="PrismMesh_2u1lb"]
+size = Vector3(0.5, 0.8, 0.08)
+
+[node name="CheckpointLook" type="Node3D" unique_id=1408444970]
+
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=1479721695]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, 0, 0.04, 0)
+material_override = ExtResource("1_i4v2y")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_ohgqf")
+script = ExtResource("2_rr1so")
+
+[node name="Post" type="MeshInstance3D" parent="." unique_id=1698190922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.65, 0)
+material_override = ExtResource("3_mp0c7")
+mesh = SubResource("BoxMesh_7tb4b")
+script = ExtResource("2_rr1so")
+
+[node name="Lamp" type="MeshInstance3D" parent="." unique_id=339278153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 1.4, 0)
+material_override = ExtResource("1_i4v2y")
+mesh = SubResource("BoxMesh_yeruc")
+script = ExtResource("2_rr1so")
+
+[node name="Arrow" type="MeshInstance3D" parent="." unique_id=1057490689]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.1, -1.2)
+material_override = ExtResource("4_pq8p3")
+mesh = SubResource("PrismMesh_2u1lb")
+script = ExtResource("2_rr1so")
+shows = 2

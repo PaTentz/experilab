@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/looks/materials/door_frame.tres" id="1_nc327"]
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_1jbju"]
+[ext_resource type="Material" path="res://scenes/looks/materials/door_pane.tres" id="3_mqci0"]
+[ext_resource type="Material" path="res://scenes/looks/materials/door_pip.tres" id="4_yq678"]
+[ext_resource type="Material" path="res://scenes/looks/materials/door_beam.tres" id="5_ctxcf"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_i85xa"]
+size = Vector3(0.3, 1, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tqp1u"]
+size = Vector3(0.3, 1, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_htld6"]
+size = Vector3(1, 0.3, 0.4)
+
+[sub_resource type="QuadMesh" id="QuadMesh_sqx61"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_x3j7w"]
+radius = 0.13
+height = 0.26
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yvn0l"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 70.0
+radial_segments = 8
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="DoorLook" type="Node3D" unique_id=1262667073]
+
+[node name="PostLeft" type="MeshInstance3D" parent="." unique_id=346162058]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.5, 0)
+material_override = ExtResource("1_nc327")
+mesh = SubResource("BoxMesh_i85xa")
+script = ExtResource("2_1jbju")
+stretch_with_size = 2
+place_with_size = 3
+
+[node name="PostRight" type="MeshInstance3D" parent="." unique_id=2131703953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0)
+material_override = ExtResource("1_nc327")
+mesh = SubResource("BoxMesh_tqp1u")
+script = ExtResource("2_1jbju")
+stretch_with_size = 2
+place_with_size = 3
+
+[node name="Top" type="MeshInstance3D" parent="." unique_id=1843601919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+material_override = ExtResource("1_nc327")
+mesh = SubResource("BoxMesh_htld6")
+script = ExtResource("2_1jbju")
+stretch_with_size = 1
+stretch_adds = Vector3(0.3, 0, 0)
+place_with_size = 2
+place_adds = Vector3(0, 0.15, 0)
+
+[node name="Pane" type="MeshInstance3D" parent="." unique_id=1408688166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = ExtResource("3_mqci0")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_sqx61")
+script = ExtResource("2_1jbju")
+stretch_with_size = 3
+stretch_adds = Vector3(-0.3, 0, 0)
+place_with_size = 2
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=650447835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.8)
+light_energy = 1.2
+omni_range = 7.0
+script = ExtResource("2_1jbju")
+place_with_size = 2
+
+[node name="Sign" type="Label3D" parent="." unique_id=1835849532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+pixel_size = 0.006
+billboard = 1
+font_size = 40
+outline_size = 10
+script = ExtResource("2_1jbju")
+place_with_size = 2
+place_adds = Vector3(0, 0.75, 0)
+
+[node name="Pip" type="MeshInstance3D" parent="." unique_id=898675191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1, 0.25)
+material_override = ExtResource("4_yq678")
+mesh = SubResource("SphereMesh_x3j7w")
+script = ExtResource("2_1jbju")
+place_with_size = 2
+place_adds = Vector3(0, 0.15, 0)
+
+[node name="Beam" type="MeshInstance3D" parent="." unique_id=1982453853]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+material_override = ExtResource("5_ctxcf")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_yvn0l")
+script = ExtResource("2_1jbju")
+place_with_size = 2
+place_adds = Vector3(0, 35.4, 0)

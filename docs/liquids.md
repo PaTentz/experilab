@@ -29,6 +29,7 @@ What a liquid IS lives in its kind file (LiquidKind). Change the file and every 
 kind changes. A new liquid (acid, slime, tar) = a new file, no code.
 - **Look**: its surface material (empty = the Lab's lava look); the colour of the view while
   your eyes are under it (alpha = how thick); the splash colour; sparks rising off it.
+  (Each rectangle wears scenes/looks/liquid_area.tscn: its surface and embers; docs/zones.md.)
 - **Body**: **swim** (on: you sink in and swim, like water; off: you stand on it, like lava);
   wade_speed (walking in it up to your chest: your speed times this); swim_speed (swimming
   speed times this: thicker = slower).
