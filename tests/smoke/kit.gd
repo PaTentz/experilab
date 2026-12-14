@@ -802,6 +802,16 @@ func _kit_arena_checks(player) -> void:
 	var far = a.pick_spot(AS.Kind.PERCH, from, "farthest")
 	_check("kit arena: spots by kind, nearest and farthest",
 		a.spots(AS.Kind.PERCH).size() == 2 and near.name == "PerchL" and far.name == "PerchR", [near.name, far.name])
+	# A spot that comes with a piece mid-fight is listed; gone with it, it isn't.
+	var extra = AS.new()
+	extra.kind = AS.Kind.PERCH
+	var holder := Node3D.new()
+	holder.add_child(extra)
+	a.add_child(holder)
+	var three: int = a.spots(AS.Kind.PERCH).size()
+	holder.free()
+	var two: int = a.spots(AS.Kind.PERCH).size()
+	_check("kit arena: a spot added or taken away mid-fight is listed or not (it tells its arena)", three == 3 and two == 2, [three, two])
 	# The leap: onto the nearest perch, holding it; never picked without a perch free.
 	var leap_def = f.def.moves.filter(func(m) -> bool: return m.id == &"leap")[0]
 	var no_arena_pick: bool = MP.allowed(leap_def, &"fight", 1, 10.0, 0.0, {}, {}, {})

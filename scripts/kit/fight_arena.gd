@@ -56,8 +56,8 @@ var _events: AnimationPlayer
 
 func _ready() -> void:
 	add_to_group("fight_arenas")
-	get_tree().node_added.connect(_on_node_moved)
-	get_tree().node_removed.connect(_on_node_moved)
+	Fighters.events.joined.connect(_on_fighter_moved)   # (the fighter list says: no watching every node added)
+	Fighters.events.left.connect(_on_fighter_moved)
 	_events = get_node_or_null("Events") as AnimationPlayer
 	var spawn := spots(ArenaSpot.Kind.SPAWN)
 	for i in mini(fighters.size(), spawn.size()):
@@ -181,11 +181,14 @@ var _fighters: Array[Fighter] = []
 var _fighters_dirty := true
 
 
-func _on_node_moved(n: Node) -> void:
-	if n is Fighter:
+func _on_fighter_moved(f: Fighter) -> void:
+	if is_ancestor_of(f) or _fighters.has(f):
 		_fighters_dirty = true
-	elif n is ArenaSpot:
-		_spots_dirty = true
+
+
+## (ArenaSpot) A spot came or went under this arena.
+func spots_changed() -> void:
+	_spots_dirty = true
 
 
 ## The fighter its fight is about: the first boss (or mini-boss), else the first fighter.

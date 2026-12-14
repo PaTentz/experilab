@@ -40,12 +40,7 @@ var pool := 0.0      ## magazines left (shared pool)
 
 func _ready() -> void:
 	refill_all()
-	get_tree().node_added.connect(_on_node_added)
-
-
-func _on_node_added(n: Node) -> void:
-	if n is Fighter:
-		(n as Fighter).died.connect(_on_fighter_died.bind(n))
+	Fighters.events.died.connect(_on_fighter_died)   # (the fighter list says: no watching every node added)
 
 
 func _on_fighter_died(f: Fighter) -> void:

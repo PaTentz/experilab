@@ -21,5 +21,23 @@ enum Kind { START, SPAWN, PERCH, HOOK, COVER, DROP, ORB }
 var taken_by: Node = null   ## a fighter standing on it (others pick another)
 
 
+func _enter_tree() -> void:
+	_tell_arena()
+
+
+func _exit_tree() -> void:
+	_tell_arena()
+
+
+## The arena above it lists its spots again (spots come and go with pieces of an arena).
+func _tell_arena() -> void:
+	var n := get_parent()
+	while n != null:
+		if n.has_method("spots_changed"):
+			n.call("spots_changed")
+			return
+		n = n.get_parent()
+
+
 func _ready() -> void:
 	add_to_group("arena_spots")

@@ -54,6 +54,7 @@ var errors: ErrorLog           ## catches errors/warnings while recording (see e
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().node_added.connect(_on_node_added)
+	Fighters.events.joined.connect(_on_fighter_joined)
 	if OS.get_cmdline_user_args().has("--lab-defaults"):
 		enabled = false
 	# An exported game can't write into its own folder: record into the player's user folder.
@@ -120,12 +121,25 @@ func note(tag: String) -> void:
 		_recent[tag] = int(_recent.get(tag, 0)) + 1
 
 
+## What your hits did to enemies: wind-ups cut, conditions started (once per fighter: one moved
+## out of the tree and back joins again).
+func _on_fighter_joined(f: Fighter) -> void:
+	if not f.windup_cut.is_connected(_on_windup_cut):
+		f.windup_cut.connect(_on_windup_cut)
+	if f.conditions != null and not f.conditions.started.is_connected(_on_enemy_condition):
+		f.conditions.started.connect(_on_enemy_condition)
+
+
+func _on_windup_cut() -> void:
+	count("windup_cuts")
+
+
+func _on_enemy_condition(d: ConditionDef) -> void:
+	count("enemy_" + String(d.id))
+
+
 func _on_node_added(n: Node) -> void:
 	_spawned += 1
-	if n is Fighter:   # what your hits did to enemies: wind-ups cut, conditions started
-		(n as Fighter).windup_cut.connect(func() -> void: count("windup_cuts"))
-	elif n is Conditions and n.get_parent() is Fighter:
-		(n as Conditions).started.connect(func(d: ConditionDef) -> void: count("enemy_" + String(d.id)))
 	var scene := n.scene_file_path
 	if scene != "" and not _seen_scenes.has(scene):
 		_seen_scenes[scene] = true
