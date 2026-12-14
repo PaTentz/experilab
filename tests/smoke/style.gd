@@ -67,11 +67,8 @@ func _style_fight_checks(player, m) -> void:
 	m.reset()
 	m.event("perfect_dodge")
 	var outside: bool = m.points == 0.0 and m.feed.is_empty()
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	root.add_child(f)
-	f.global_position = player.global_position + Vector3(0, 0, -6)
+	var f = _spawn_fighter(player.global_position + Vector3(0, 0, -6))
 	await _frames(3)
-	f.brain_on = false
 	f.target = player
 	m._hook_fighters()
 	var CB = load("res://scripts/combat/combat.gd")

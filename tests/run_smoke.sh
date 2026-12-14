@@ -7,15 +7,17 @@
 #        bash tests/run_smoke.sh --only=movetrace --record-traces   save the move traces anew (after a deliberate change to a move)
 # A full run is split over 4 Godot processes running at once (each loads the game first):
 # the three lists below hold the slow sections, the fourth process runs everything else, so a
-# new section always runs somewhere. Rebalance with --times when one process gets much slower.
+# new section always runs somewhere. Rebalance with --times when one process gets much slower
+# (~29 s of sections each on 2026-12-14). Not more processes: this PC has 6 cores, and the
+# editor and boot checks run alongside; a 5th made every process slower (tried 2026-12-14).
 # Then the perf section runs alone (its timings need a quiet machine).
 GODOT="${GODOT:-/f/GODOT/Godot_v4.7.2-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
 LIMIT=120    # seconds: past this it's stuck, not slow
-SHARD_A="park,sword,consultant,kitmode,sound_lab,look"
-SHARD_B="vertigo,movetrace,holder,hazards,liquids"
-SHARD_C="ttk,kit,killmoment"
+SHARD_A="ttk,movetrace"
+SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids"
+SHARD_C="vertigo,kit,basics_lab,holder,crowd,kitmode"
 
 serial=0
 args=()
@@ -28,14 +30,11 @@ for a in "$@"; do
 done
 
 fail=0
-boot=$(timeout 30 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 120 -- --lab-defaults 2>&1)
-if echo "$boot" | grep -qE "SCRIPT ERROR|^ERROR"; then
-	echo "BOOT FAILED:"; echo "$boot" | grep -A3 -E "SCRIPT ERROR|^ERROR" | head -20; fail=1
-else
-	echo "PASS  game boots clean"
-fi
-
+start=$SECONDS
 tmp=$(mktemp -d)
+# The real game boots clean (in the background, alongside the tests).
+timeout 30 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 120 -- --lab-defaults > "$tmp/boot.txt" 2>&1 &
+boot_pid=$!
 smoke() {   # smoke <out file> <extra args...>: one Godot process, its exit code into <out>.code
 	local out=$1; shift
 	timeout $LIMIT "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/smoke_test.gd -- --lab-defaults "$@" > "$out" 2>&1
@@ -59,7 +58,6 @@ if [ $serial -eq 0 ] || [ ${#args[@]} -eq 0 ]; then
 	edit_pid=$!
 fi
 
-start=$SECONDS
 if [ $serial -eq 1 ]; then
 	smoke "$tmp/1" "${args[@]}"
 	parts=("$tmp/1")
@@ -71,11 +69,17 @@ else
 	wait
 	if [ $edit_check -eq 1 ]; then wait $edit_pid 2>/dev/null; fi
 	# The perf budgets (how long a load frame, the Lab, the hook's aim search take) run last, by
-	# themselves: timed next to three other Godots they measure the crowd, not the code.
+	# themselves: timed next to other Godots they measure the crowd, not the code.
 	smoke "$tmp/5" --only=perf --quiet-setup "${args[@]}"
 	parts=("$tmp/1" "$tmp/2" "$tmp/3" "$tmp/4" "$tmp/5")
 fi
 if [ $edit_check -eq 1 ]; then wait $edit_pid 2>/dev/null; fi   # (the plain wait above may already have reaped it)
+wait $boot_pid 2>/dev/null
+if grep -qE "SCRIPT ERROR|^ERROR" "$tmp/boot.txt"; then
+	echo "BOOT FAILED:"; grep -A3 -E "SCRIPT ERROR|^ERROR" "$tmp/boot.txt" | head -20; fail=1
+else
+	echo "PASS  game boots clean"
+fi
 took=$((SECONDS - start))
 
 for p in "${parts[@]}"; do

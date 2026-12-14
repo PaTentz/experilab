@@ -28,11 +28,8 @@ func _rip_checks(player) -> void:
 	_check("rip book: whip pull, hook punch, chainsaw rip, a bare punch and the hammer uppercut rip; a chainsaw cut, a shotgun shot and a hammer swing don't",
 		finds == ["whip_pull", "hook_punch", "chainsaw_rip", "punch", "uppercut", "", "", ""], finds)
 	# A real dummy (400 health: holds a quarter, at most 40).
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	root.add_child(f)
-	f.global_position = player.global_position + Vector3(0, 0, -3)
+	var f = _spawn_fighter(player.global_position + Vector3(0, 0, -3))
 	await _frames(3)
-	f.brain_on = false
 	f.target = player
 	rp.refill()
 	rp._hook_fighters()
@@ -183,11 +180,8 @@ func _rip_spill_checks(player) -> void:
 	var finds := [id_of.call(&"slam", &"", &"", PackedStringArray(["slam"])), id_of.call(&"punch", &"hammer", &"uppercut", PackedStringArray(["heavy", "slam"])),
 		id_of.call(&"punch", &"hammer", &"swing", PackedStringArray(["heavy"]))]
 	var home: Vector3 = player.global_position
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	root.add_child(f)
-	f.global_position = home + Vector3(0, 0, -12)
+	var f = _spawn_fighter(home + Vector3(0, 0, -12))
 	await _frames(3)
-	f.brain_on = false
 	f.target = player
 	rp.refill()
 	rp._hook_fighters()
@@ -288,11 +282,8 @@ func _rip_more_checks(player) -> void:
 	player.invulnerable = true
 	player.style.reset()
 	player.style.boosts_heals = false
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	root.add_child(f)
-	f.global_position = player.global_position + Vector3(0, 0, -4)
+	var f = _spawn_fighter(player.global_position + Vector3(0, 0, -4))
 	await _frames(3)
-	f.brain_on = false
 	f.target = player
 	rp.refill()
 	rp._hook_fighters()
@@ -305,11 +296,8 @@ func _rip_more_checks(player) -> void:
 	var air: float = rp.tear(f, row)   # 8 x2
 	await create_timer(rp.flight_time + 0.3).timeout   # (its shards land before the counting below)
 	f.queue_free()   # (with its brain off it never moves again to land: a fresh one, far away, for the rest)
-	f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	root.add_child(f)
-	f.global_position = player.global_position + Vector3(0, 0, -12)
+	f = _spawn_fighter(player.global_position + Vector3(0, 0, -12))
 	await _frames(3)
-	f.brain_on = false
 	f.target = player
 	rp._hook_fighters()
 	rp._supply[f.get_instance_id()] = 5.0

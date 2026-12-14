@@ -19,13 +19,7 @@ func _condition_checks(player) -> void:
 	_put(player, base + Vector3(0, 0.1, 30))
 	var spawned: Array = []
 	var dummy := func(pos: Vector3, tier := 0):
-		var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-		f.def = f.def.duplicate()
-		f.def.tier = tier
-		f.def.max_health = 5000.0
-		f.brain_on = false
-		root.add_child(f)
-		f.global_position = base + pos
+		var f = _spawn_fighter(base + pos, {"tier": tier, "max_health": 5000.0})
 		spawned.append(f)
 		return f
 	await _frames(2)

@@ -657,12 +657,7 @@ func _kit_feel_checks(player) -> void:
 	# Its entrance and its music: a fresh one, with a track and an entrance move of its own.
 	var track_was = music.track
 	var fight_track := AudioStreamWAV.new()
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	f.def = f.def.duplicate()
-	f.def.music = fight_track
-	f.brain_on = false
-	root.add_child(f)
-	f.global_position = Vector3(300, 0.5, 293)
+	var f = _spawn_fighter(Vector3(300, 0.5, 293), {"music": fight_track})
 	f.get_node("Feel").entrance_move = &"slam"
 	await _frames(20)
 	var started := []
@@ -1063,11 +1058,8 @@ func _kit_heal_checks(player) -> void:
 	_check("kit heal: parry heals switched off give nothing; on, they heal", off == 0.0 and on == 10.0, [off, on])
 	# Finisher heals.
 	heal.finisher_heals = true
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	root.add_child(f)
-	f.global_position = player.global_position + Vector3(0, 0, -6)
+	var f = _spawn_fighter(player.global_position + Vector3(0, 0, -6))
 	await _frames(3)
-	f.brain_on = false
 	f.target = player
 	f.posture.push(f.posture.max_posture * 2.0, PackedStringArray(["parry"]))
 	player.health = 40.0
@@ -1316,8 +1308,7 @@ func _kit_review_checks(player, cmds) -> void:
 func _kit_mode_checks() -> void:
 	var lab = root.get_node("Lab")
 	var mode_was: int = lab.effective_play_mode()
-	lab.set_value("Lab", "play_mode", 12)
-	await _frames(20)
+	await _switch_mode(12, 20)
 	var run = get_first_node_in_group("run")
 	var player = get_first_node_in_group("player")
 	var main = current_scene
@@ -1439,8 +1430,7 @@ func _kit_mode_checks() -> void:
 	_check("kit mode: tries and bests are saved and read back in a later session", saved_ok, FA.records)
 	# The door route, for real: from VERTIGO through a door into the kit fight; the way back stands
 	# behind you at the arena's start (on its floor), "leave" takes you back to VERTIGO.
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(20)
+	await _switch_mode(7, 20)
 	var hub_run = get_first_node_in_group("run")
 	var door: Node = _open_test_door("Sealed1", "dummy") if hub_run != null else null   # (VERTIGO has no fight doors now: a sealed frame opened for the test)
 	if hub_run == null or door == null:
@@ -1498,10 +1488,7 @@ func _kit_fixes_1212(player) -> void:
 	tg.free()
 	var warn_ok: bool = lob & reader.LOB != 0 and lob & reader.BLAST == 0 and blast & reader.BLAST != 0
 	# Size: the capsule your hits land on grows with it.
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	f.brain_on = false
-	root.add_child(f)
-	f.global_position = Vector3(40, 0, -40)
+	var f = _spawn_fighter(Vector3(40, 0, -40))
 	await _frames(3)
 	var cap1: Array = f.get_hit_capsule()
 	f.size = 2.0
@@ -1616,10 +1603,7 @@ func _kit_indoor_checks(player) -> void:
 	var lvl = load("res://scenes/levels/indoor_test.tscn").instantiate()
 	lvl.position = at
 	root.add_child(lvl)
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	f.brain_on = false
-	root.add_child(f)
-	f.global_position = at + Vector3(15, 0, 0)   # (in the side room)
+	var f = _spawn_fighter(at + Vector3(15, 0, 0))   # (in the side room)
 	_put(player, at + Vector3(8, 0.1, -7))       # (in the hall, behind the wall beside its doorway)
 	await _frames(4)
 	var under: float = f.leap_height(at + Vector3(-6, 0, 4), at + Vector3(6, 0, 4), 6.0)   # (hall: roof at 6 m)
@@ -1770,10 +1754,7 @@ func _kit_shot_checks(player) -> void:
 		hit_ok and safe and flags_ok, [lost, safe, flags_ok])
 
 	# 5. Parried back: it hurts the enemy that fired it.
-	var fd = load("res://scenes/kit/gunner_dummy.tscn").instantiate()
-	fd.brain_on = false
-	root.add_child(fd)
-	fd.global_position = at + Vector3(12, -0.5, -12)   # (clear of the wall)
+	var fd = _spawn_fighter(at + Vector3(12, -0.5, -12), {}, "res://scenes/kit/gunner_dummy.tscn")   # (clear of the wall)
 	_put(player, at + Vector3(0, -0.5, 4))
 	await _frames(3)
 	var hp_f: float = fd.health.health
@@ -2016,10 +1997,7 @@ func _hit_move_checks(player) -> void:
 	player.health = hp0
 	var you_ok: bool = dv.distance_to(Vector3(6, 3, 0)) < 0.01
 	# A kit enemy: shoved, thrown up, pulled; less when heavier; not when too heavy or a condition ticks.
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	f.brain_on = false
-	root.add_child(f)
-	f.global_position = at
+	var f = _spawn_fighter(at)
 	await _frames(8)
 	var start: Vector3 = f.global_position
 	pay.lift = 0.0

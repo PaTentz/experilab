@@ -322,15 +322,9 @@ func _unaffected_checks(lvl, at: Vector3, map: RID) -> void:
 
 # A kit test dummy standing still (no brain), its data a copy listing `unaffected`.
 func _lq_dummy(lvl, where: Vector3, unaffected: Array):
-	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	f.def = f.def.duplicate()
 	var list: Array[LiquidKind] = []   # (a new list: duplicate() shares the old one)
 	list.assign(unaffected)
-	f.def.unaffected_by = list
-	f.brain_on = false
-	lvl.add_child(f)
-	f.global_position = where
-	return f
+	return _spawn_fighter(where, {"unaffected_by": list}, "res://scenes/kit/test_dummy.tscn", lvl)
 
 
 func paused_tree(on: bool) -> void:

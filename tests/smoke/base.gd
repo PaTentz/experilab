@@ -186,6 +186,33 @@ func Combat_center(n) -> Vector3:
 	return load("res://scripts/combat/combat.gd").center(n)
 
 
+## A kit fighter for a test, brain off: the test dummy (or `scene`), in the root (or `parent`),
+## at `at`. `def_values` are set on its own copy of its def (the file is shared).
+func _spawn_fighter(at: Vector3, def_values := {}, scene := "res://scenes/kit/test_dummy.tscn", parent: Node = null):
+	var f = load(scene).instantiate()
+	if not def_values.is_empty():
+		f.def = f.def.duplicate()
+		for k: String in def_values:
+			f.def.set(k, def_values[k])
+	f.brain_on = false
+	(parent if parent != null else root).add_child(f)
+	f.global_position = at
+	return f
+
+
+## Switch the game to a mode (as the Lab's PLAY menu does) and let it load; returns the new player.
+func _switch_mode(mode: int, frames := 12):
+	root.get_node("Lab").set_value("Lab", "play_mode", mode)
+	await _frames(frames)
+	return get_first_node_in_group("player")
+
+
+## Back to the mode the tests start in.
+func _mode_back(frames := 5) -> void:
+	root.get_node("Lab").set_value("Lab", "play_mode", null)
+	await _frames(frames)
+
+
 ## Point the player's view at a world point.
 func _aim_at(player, at: Vector3) -> void:
 	var d: Vector3 = at - player.head.global_position   # the camera rig trails a frame behind a teleport

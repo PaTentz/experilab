@@ -19,6 +19,7 @@ func _initialize() -> void:
 
 	_inv0 = player.invulnerable
 	_weapon0 = player.arsenal.weapon
+	_mode0 = root.get_node("Lab").effective_play_mode()
 	for s: Array in _sections():
 		if _want(s[0]):
 			await _reset_section()
@@ -46,6 +47,7 @@ func _initialize() -> void:
 
 var _inv0 := false
 var _weapon0 := 0
+var _mode0 := 0
 
 
 ## Every section, in the order they run: a name (for --only/--skip and the shards in
@@ -147,11 +149,13 @@ func _sections() -> Array:
 
 
 ## Before every section: what the ones before it may have left is put back, so a section
-## passes the same alone, after any other, or in any shard. Out of hit-stop; the player
+## passes the same alone, after any other, or in any shard. Out of hit-stop, the start mode on; the player
 ## there is now back at its spawn, whole, its start weapon in hand, the style meter empty;
 ## test fighters a section left in the root gone; rip shards gone.
 func _reset_section() -> void:
 	await _hitstop_over()
+	if root.get_node("Lab").effective_play_mode() != _mode0:   # (a section left another mode on)
+		await _mode_back()
 	for f in get_nodes_in_group("fighters"):
 		if f.get_parent() == root and not f.is_queued_for_deletion():
 			f.queue_free()

@@ -54,8 +54,7 @@ func _hear(talk) -> String:
 ## (green, a bench, a splatter, the count, all saved), popping into coins and coming back.
 func _park_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(12)
+	await _switch_mode(7, 12)
 	var park = current_scene.find_child("LeprechaunPark", true, false)
 	var player = get_first_node_in_group("player")
 	var talk = root.get_node("Talk")
@@ -562,14 +561,11 @@ func _park_checks() -> void:
 	park.bark_gap = gap0
 	_check("park: two sitting together chat (one asks, the other answers)", b_said != "", b_said)
 	Progress.npcs.erase("leprechauns")
-	lab.set_value("Lab", "play_mode", null)   # (back to the default place: the next checks start from there)
-	await _frames(10)
+	await _mode_back(10)   # (back to the default place: the next checks start from there)
 
 
 func _net_npc_checks() -> void:
-	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(12)
+	await _switch_mode(7, 12)
 	var net = root.get_node("Net")
 	var player = get_first_node_in_group("player")
 	var c = current_scene.find_child("Consultant", true, false)
@@ -658,14 +654,11 @@ func _net_npc_checks() -> void:
 	_check("online NPCs: on the host the leprechauns go after the nearest friend, grab their legs, and enough of them catch the friend",
 		picked and on_legs == park.pile_size and caught_ok, [picked, on_legs, park.caught_count - caught_before])
 	park.pile_size = pile_was
-	lab.set_value("Lab", "play_mode", null)   # (back to the default place: the next checks start from there)
-	await _frames(10)
+	await _mode_back(10)   # (back to the default place: the next checks start from there)
 
 
 func _consultant_checks() -> void:
-	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(12)
+	await _switch_mode(7, 12)
 	var c = current_scene.find_child("Consultant", true, false)
 	var talk = root.get_node("Talk")
 	var player = get_first_node_in_group("player")
@@ -986,5 +979,4 @@ func _consultant_checks() -> void:
 	_check("consultant: Lab switch off = he just stands there", c.idle.act == "")
 	c.idle_acts = true
 	Progress.npcs.erase("consultant")
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(8)
+	await _mode_back(8)

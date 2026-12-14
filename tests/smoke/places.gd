@@ -111,8 +111,7 @@ func _lava_field_checks(tag: String, lvl, hot: Vector3, safe: Vector3) -> void:
 ## (a sealed frame opened as a door to the test dummy for it).
 func _vertigo_checks() -> void:
 	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(12)
+	await _switch_mode(7, 12)
 	var lvl = current_scene.get_node_or_null("Vertigo")
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
@@ -250,8 +249,7 @@ func _vertigo_checks() -> void:
 		and player.global_position.distance_to(current_scene.find_child("Sealed1", true, false).exit_point()) < 1.5, [died_in_fight, lost, run_node.mode, player.global_position])
 	player.invulnerable = true
 	Progress.clear_trip()
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(8)
+	await _mode_back(8)
 
 
 ## Coins: the wallet earns and spends (nothing saved in test runs); the HUD shows them. (Kills
@@ -313,7 +311,6 @@ func _vertigo_fog_checks() -> void:
 ## grab no), every enemy spot sane.
 func _vertigo_district_checks(lvl) -> void:
 	var player = get_first_node_in_group("player")
-	var lab = root.get_node("Lab")
 	var map: RID = lvl.nav_region.get_navigation_map()
 	var space := root.get_world_3d().direct_space_state
 	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
@@ -544,8 +541,7 @@ func _sky_checks() -> void:
 	_check("sky: every place has its world (VERTIGO the Hollow City; practice, the kit test fights and the weapon range the Proving Sky)",
 		world == {"dummy": "proving_sky", "gunner": "proving_sky", "range": "proving_sky", "vertigo": "hollow_city", "arena": "proving_sky"}, world)
 	# The classic box (practice) gets its world too; taking the place away puts the plain sky and sun back.
-	lab.set_value("Lab", "play_mode", 1)
-	await _frames(8)
+	await _switch_mode(1, 8)
 	var we: WorldEnvironment = root.find_children("*", "WorldEnvironment", true, false)[0]
 	var sun: DirectionalLight3D = root.find_child("Sun", true, false)
 	var box_world: String = skies.look.title if skies.look != null else ""
@@ -557,8 +553,7 @@ func _sky_checks() -> void:
 	current_scene.add_child(box)
 	_check("sky: the practice box gets the Proving Sky; when a place goes, the plain environment, the sun and no hand light are back",
 		box_world == "The Proving Sky" and box_env and plain_back, [box_world, box_env, plain_back, sun.light_energy, sun.light_color, sun0[1]])
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(12)
+	await _switch_mode(7, 12)
 	we = root.find_children("*", "WorldEnvironment", true, false)[0]   # (a new mode: a new main scene)
 	sun = root.find_child("Sun", true, false)
 	var env: Environment = we.environment
@@ -642,8 +637,7 @@ func _sky_checks() -> void:
 	skies._host_sync = []
 	skies._tick(0.0)
 	# Leaving puts it all back; a fight has its own world (the test dummy's: the Proving Sky).
-	lab.set_value("Lab", "play_mode", 12)
-	await _frames(8)
+	await _switch_mode(12, 8)
 	we = root.find_children("*", "WorldEnvironment", true, false)[0]
 	sun = root.find_child("Sun", true, false)
 	var mid_fade: float = sun.light_energy   # (VERTIGO's sky turns into the fight's over fade_time)
@@ -655,8 +649,7 @@ func _sky_checks() -> void:
 		and fight_env.ambient_light_color.is_equal_approx(ps.ambient_color), [skies.look, mid_fade, sun.light_energy])
 	var fought: Node = skies.fight.arena
 	await _fight_sky_checks(skies)
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(4)
+	await _mode_back(4)
 	_check("sky: leaving the fight lets its moods go (the next place starts clean, following its own fight)",
 		not skies.has_mood("fight_cleared") and not skies.has_mood("fight_phase") and not is_instance_valid(fought) and skies.fight.arena == get_first_node_in_group("fight_arenas") and skies.fight.phase == 1 and not skies.fight.cleared,
 		[skies._moods.map(func(m: Dictionary) -> String: return m["name"]), skies.fight.arena, fought, skies.fight.phase, skies.fight.cleared])

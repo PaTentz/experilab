@@ -216,8 +216,7 @@ func _net_fight_checks() -> void:
 	var lab = root.get_node("Lab")
 	var net = root.get_node("Net")
 	var fights = net.fights
-	lab.set_value("Lab", "play_mode", 7)
-	await _frames(12)
+	await _switch_mode(7, 12)
 	# A hub start, then a fight's door: the next scene stays that fight (the Lab once put the hub
 	# back, the value it first saw, and the game bounced into VERTIGO again).
 	var lab_orig: Dictionary = lab._orig[lab.get_instance_id()]
@@ -279,16 +278,13 @@ func _net_fight_checks() -> void:
 	net.peer_place = {}
 	fights.reset()
 	_check("door invite (friend): it shows who and which boss; no answer in time hides it (= no)", shown and hidden, [shown, hidden])
-	lab.set_value("Lab", "play_mode", null)   # (back to the default place: the next checks start from there)
-	await _frames(10)
+	await _mode_back(10)   # (back to the default place: the next checks start from there)
 
 func _net_down_checks() -> void:
-	var lab = root.get_node("Lab")
 	var net = root.get_node("Net")
 	# (No fight together runs on the Fight Kit yet, and a kit arena takes your death itself: the
 	# practice box stands in, put into a fight state, the way the old bosses' fights were.)
-	lab.set_value("Lab", "play_mode", 1)
-	await _frames(15)
+	await _switch_mode(1, 15)
 	var run = get_first_node_in_group("run")
 	var player = get_first_node_in_group("player")
 	if run == null or player == null:
@@ -374,8 +370,7 @@ func _net_down_checks() -> void:
 	net.names = was[1]
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	player.health = player.max_health
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(15)
+	await _mode_back(15)
 
 
 ## The friend's updates, one a frame: where they are, their flags2 (16 = down).
@@ -401,11 +396,9 @@ func _fake_friend(at: Vector3, flags2 := 0) -> Array:
 ## Online, what enemies can read off a friend: their heal goes out in their updates. (What the
 ## old bosses did with it, and with a friend's slam or ride, is in legacy/tests/smoke/.)
 func _friend_gap_checks() -> void:
-	var lab = root.get_node("Lab")
 	var net = root.get_node("Net")
 	# Your heal goes out in your updates.
-	lab.set_value("Lab", "play_mode", 1)
-	await _frames(15)
+	await _switch_mode(1, 15)
 	var player = get_first_node_in_group("player")
 	player.souls_rules = true
 	player.items.get_item(&"heal").charges = 1.0
@@ -417,8 +410,7 @@ func _friend_gap_checks() -> void:
 	player.souls_rules = false
 	player.health = player.max_health
 	_check("online: your heal (drinking it) goes out in your updates", drinking)
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(8)
+	await _mode_back(8)
 
 
 ## Online, the rope between friends. Your hook catches a friend (friendly fire off too); what it
@@ -633,13 +625,11 @@ func _is_rope_body(c) -> bool:
 ## the slow motion, the HUD fades away and comes back after; online, who landed the last hit is
 ## named (a friend's hit names them, yours says "you"). The test dummy, its moment switched on.
 func _kill_moment_checks() -> void:
-	var lab = root.get_node("Lab")
 	var net = root.get_node("Net")
 	var km = root.get_node("Fx").kill_moment
 	var hold0: float = km.hold_time
 	km.hold_time = 0.6   # (shorter here, same moment; tests run it on frames, Fx.frame_clock)
-	lab.set_value("Lab", "play_mode", 12)
-	await _frames(15)
+	await _switch_mode(12, 15)
 	await _countdown_over()
 	await _frames(2)
 	var run = get_first_node_in_group("run")
@@ -684,8 +674,7 @@ func _kill_moment_checks() -> void:
 	_check("kill moment: online, everyone's told who finished it (a friend's last hit names them, yours says you); alone it says nothing",
 		names == ["", "Pal", "you"], names)
 	player.invulnerable = false
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(15)
+	await _mode_back(15)
 
 
 ## Everything looks the same for everyone: a friend holds the very gun model you do (and the

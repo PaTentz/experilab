@@ -194,12 +194,7 @@ func _framework_checks(player) -> void:
 	# 5. Your projectiles (the test launcher: a bolt, 8 damage, head bonus x1.5): a head hit is a
 	# critical (the same ray as a gun's), the body isn't; it flies through you; a wall stops it;
 	# the hitmarker, the launcher's credit and your "hit" moment are yours.
-	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	dm.def = dm.def.duplicate()
-	dm.def.max_health = 5000.0
-	dm.brain_on = false
-	root.add_child(dm)
-	dm.global_position = base
+	var dm = _spawn_fighter(base, {"max_health": 5000.0})
 	made.append(dm)
 	await _frames(3)
 	var marks: Array = []
@@ -506,13 +501,7 @@ func _jobs_checks(player) -> void:
 	_put(player, base + Vector3(0, 0.1, -10))
 	player.health = player.max_health
 	var dummy := func(pos: Vector3, tier := 0):
-		var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
-		f.def = f.def.duplicate()
-		f.def.tier = tier
-		f.def.max_health = 50000.0
-		f.brain_on = false
-		root.add_child(f)
-		f.global_position = base + pos
+		var f = _spawn_fighter(base + pos, {"tier": tier, "max_health": 50000.0})
 		made.append(f)
 		return f
 	var tel = root.get_node("Telemetry")
@@ -885,10 +874,7 @@ func _carrying_checks(player) -> void:
 	# 6. Where you can change it: anywhere; outside fights (an enemy after you = no); only at a
 	# rack (its E opens the page and allows it until the menu closes); a fight's death screen
 	# always (and its L opens the page).
-	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	dm.brain_on = false
-	root.add_child(dm)
-	dm.global_position = player.global_position + Vector3(8, 0, 0)
+	var dm = _spawn_fighter(player.global_position + Vector3(8, 0, 0))
 	await _frames(3)
 	lo.change_where = 0
 	var anywhere: bool = lo.can_change()
@@ -987,12 +973,7 @@ func _ammo_checks(player) -> void:
 	var p0: float = stat.call("ammo_pickups")
 	am.give(0.5)   # (half a magazine: all to the rifle, the emptiest)
 	var lowest: bool = is_equal_approx(am._reserve[rifle], 0.5) and is_equal_approx(am._reserve[shotgun], 0.5) and stat.call("ammo_pickups") - p0 == 1.0
-	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	dm.def = dm.def.duplicate()
-	dm.def.max_health = 5.0
-	dm.brain_on = false
-	root.add_child(dm)
-	dm.global_position = player.global_position + Vector3(10, 0, 0)
+	var dm = _spawn_fighter(player.global_position + Vector3(10, 0, 0), {"max_health": 5.0})
 	await _frames(3)
 	_combat().strike(dm, &"hit", 50.0, dm.global_position + Vector3.UP)
 	await _frames(3)
@@ -1120,12 +1101,7 @@ func _weapon_event_checks(player) -> void:
 	gun.refill_magazines()
 	var dummies: Array = []
 	for hp in [5000.0, 1.0]:
-		var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-		dm.def = dm.def.duplicate()
-		dm.def.max_health = hp
-		dm.brain_on = false
-		root.add_child(dm)
-		dm.global_position = Vector3(0, 0, -6)
+		var dm = _spawn_fighter(Vector3(0, 0, -6), {"max_health": hp})
 		dm.visible = false
 		made.append(dm)
 		dummies.append(dm)
@@ -1416,12 +1392,7 @@ func _launcher_checks(player) -> void:
 		k.queue_free()
 	await _frames(2)
 	# A full draw on an enemy: it lands (the bow's weapon event), sets it burning, leaves fire.
-	var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-	dm.def = dm.def.duplicate()
-	dm.def.max_health = 100000.0
-	dm.brain_on = false
-	root.add_child(dm)
-	dm.global_position = at + Vector3(0, 0, -12)
+	var dm = _spawn_fighter(at + Vector3(0, 0, -12), {"max_health": 100000.0})
 	await _frames(3)
 	var landed := []
 	var on_landed := func(d, a, _r) -> void: landed.append([d.id, a])
@@ -1546,14 +1517,7 @@ func _swung_checks(player) -> void:
 	await _hold_weapon(player, hammer)
 	await _frames(3)
 	var dummy := func(dist: float, weight := 1.0):
-		var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-		dm.def = dm.def.duplicate()
-		dm.def.max_health = 100000.0
-		dm.def.weight = weight
-		dm.def.tier = 0   # (a normal enemy: the test dummy is boss-tier, its meters 2.5 times as big)
-		dm.brain_on = false
-		root.add_child(dm)
-		dm.global_position = at + Vector3(0, 0, -dist)
+		var dm = _spawn_fighter(at + Vector3(0, 0, -dist), {"max_health": 100000.0, "weight": weight, "tier": 0})   # (tier 0, a normal enemy: the test dummy is boss-tier, its meters 2.5 times as big)
 		return dm
 	var tap := func(id: StringName) -> void:
 		sw.held_by_code[id] = true
@@ -1786,13 +1750,7 @@ func _step8_checks(player) -> void:
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
 	var dummy := func(pos: Vector3):
-		var dm = load("res://scenes/kit/test_dummy.tscn").instantiate()
-		dm.def = dm.def.duplicate()
-		dm.def.max_health = 100000.0
-		dm.def.tier = 0
-		dm.brain_on = false
-		root.add_child(dm)
-		dm.global_position = pos
+		var dm = _spawn_fighter(pos, {"max_health": 100000.0, "tier": 0})
 		return dm
 	var until := func(cond: Callable, cap := 400) -> bool:
 		for i in cap:

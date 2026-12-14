@@ -8,8 +8,7 @@ extends "res://tests/smoke/base.gd"
 # lose on death; win on the kill; restart. (It ran on BONK until the old bosses went to legacy/.)
 func _run_checks(_main, _player) -> void:
 	var lab = root.get_node("Lab")
-	lab.set_value("Lab", "play_mode", 12)
-	await _frames(15)
+	await _switch_mode(12, 15)
 	root.get_node("Telemetry").enabled = true   # (the reload re-applied the Lab default: off in tests; the recorder checks read this run)
 	var main = current_scene
 	var run = get_first_node_in_group("run")
@@ -159,17 +158,14 @@ func _run_checks(_main, _player) -> void:
 
 	# Play mode (Lab PLAY menu): arena = no fight, practice stuff stays; back to the fight.
 	lab._set_open(true)   # picked from the Lab's PLAY menu: the Lab closes, the game runs (once stayed paused = frozen)
-	lab.set_value("Lab", "play_mode", 1)
-	await _frames(5)
+	await _switch_mode(1, 5)
 	var run3 = get_first_node_in_group("run")
 	_check("arena mode: no fight, targets stay", run3 != run2 and run3.mode == 1 and run3.state == 0
 		and get_nodes_in_group("fighters").is_empty() and not get_nodes_in_group("targets").is_empty() and lab.scene_mode == 1 and not lab.is_open and not paused)
-	lab.set_value("Lab", "play_mode", 12)
-	await _frames(5)
+	await _switch_mode(12, 5)
 	var run4 = get_first_node_in_group("run")
 	_check("back to the fight", run4 != run3 and run4.mode == 12 and run4.state == 1 and get_nodes_in_group("fighters").size() >= 1, [run4.mode, run4.state])
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(5)
+	await _mode_back(5)
 	_check("play mode back to the default: the practice box, nothing left over", get_first_node_in_group("run").mode == 1 and lab._overrides.is_empty())
 
 
@@ -1059,8 +1055,7 @@ func _modes_checks(main) -> void:
 # Codex (pause menu): every boss has a page, opens on the fight you're in, Esc goes back.
 func _codex_checks() -> void:
 	var lab_c = root.get_node("Lab")
-	lab_c.set_value("Lab", "play_mode", 12)   # (in a fight: the test dummy)
-	await _frames(10)
+	await _switch_mode(12, 10)   # (in a fight: the test dummy)
 	var codex = root.get_node("Codex")
 	var pause = root.get_node("Pause")
 	var titles: Array = codex.entry_titles()
@@ -1104,8 +1099,7 @@ func _codex_checks() -> void:
 	_check("codex: from the pause menu, Esc goes back to it", not codex.is_open and pause.is_open and paused)
 	pause.set_open(false)
 	await _frames(2)
-	lab_c.set_value("Lab", "play_mode", null)
-	await _frames(10)
+	await _mode_back(10)
 
 
 ## No flickering surfaces: in every code-built level, two boxes of different colours must
@@ -1186,8 +1180,7 @@ func _perf_checks() -> void:
 	lab._set_open(true)
 	var open_ms := (Time.get_ticks_usec() - t0) / 1000.0
 	lab._set_open(false)
-	lab.set_value("Lab", "play_mode", null)
-	await _frames(5)
+	await _mode_back(5)
 	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
 		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
 		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])
