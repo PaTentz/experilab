@@ -17,6 +17,11 @@ func _state_checks(player) -> void:
 	_put(player, base + Vector3(0, 0.1, 0))
 	player.health = player.max_health
 	player.conditions.clear()
+	await _frames(2)   # (is_on_floor() still says where you were before the move)
+	for i in 60:   # (the floor box is made this frame: you drop onto it first)
+		if player.is_on_floor():
+			break
+		await physics_frame
 	await _frames(6)
 
 	# 1. Standing on the floor: on the ground, standing still; nothing of the air.

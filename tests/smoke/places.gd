@@ -842,17 +842,19 @@ func _arcade_checks() -> void:
 		in_ok and cab.playing and paused and me.at_machine and mu._hush_want == 1.0 and cab._layer.visible and g != idle
 		and not cab.wallet.read_only and int(g.m.credits) == w.coins and cab._view.size.is_equal_approx(cab._full_rect().size),
 		[in_ok, paused, me.at_machine, g.m.credits, w.coins])
+	g.m.rng.seed = 1   # (the same spins every run: a random big win's long show once outlasted the wait)
+	g.m.ev_rng.seed = 1 + 7919
 	var before: int = w.coins
 	await _press(KEY_SPACE)
 	var spun: bool = await _until(func(): return int(g.m.total_spins) >= 1 and not g.get("busy"), 900)
 	w.earn(7)   # (a kill online pays you while you play: the machine mustn't overwrite it)
 	await _press(KEY_SPACE)
-	spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900)
+	spun = await _until(func(): return int(g.m.total_spins) >= 2 and not g.get("busy"), 900) and spun
 	var tries := 0
 	while cab.wallet.lost < 1 and tries < 20:   # (free spins won in a row bet nothing: spin on until one is a real bet; 6 once ran out on a lucky streak)
 		tries += 1
 		await _press(KEY_SPACE)
-		spun = spun and await _until(func(): return int(g.m.total_spins) >= 2 + tries and not g.get("busy"), 900)
+		spun = await _until(func(): return int(g.m.total_spins) >= 2 + tries and not g.get("busy"), 900) and spun
 	var drawing: bool = cab.viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS   # (a frozen screen with the game running under it: the bug a friend build shipped with)
 	var books: bool = w.coins == before - cab.wallet.lost + cab.wallet.won + 7 and cab.wallet.lost >= 1   # (>= 1: a spin can win a free spin, which bets nothing)
 	_check("arcade: a spin's bet leaves your wallet and wins come back (coins earned meanwhile are kept), the screen draws every frame; Esc and F1 don't reach the pause menu or the Lab",

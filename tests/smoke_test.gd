@@ -15,235 +15,15 @@ func _initialize() -> void:
 	await _frames(20)
 
 	var player = main.get_node("Player")
-	var hud = main.get_node("UI/Hud")
 	_check("setup: player on the floor, wired up", player.is_on_floor() and player.gun.player == player and player.gun.stats != null and player.camera.player == player)
 
-	if _want("basics_lab"):
-		await _basics_lab(player, hud)
-		_lap("basics_lab")
-	if _want("basics_moves"):
-		await _basics_moves(player, hud)
-		_lap("basics_moves")
-	if _want("basics_guns"):
-		await _basics_guns(player, hud)
-		_lap("basics_guns")
-	if _want("basics_combat"):
-		await _basics_combat(player, hud)
-		_lap("basics_combat")
-
-	if _want("ramp_walk"):
-		await _ramp_walk_checks(player)
-		_lap("ramp_walk")
-	if _want("crawl"):
-		await _crawl_checks(player)
-		_lap("crawl")
-	if _want("crouch"):
-		await _crouch_checks(player)
-		_lap("crouch")
-	if _want("jump"):
-		await _jump_checks(player)
-		_lap("jump")
-	if _want("tick"):
-		await _tick_checks(player)
-		_lap("tick")
-	if _want("number"):
-		await _number_checks()
-		_lap("number")
-	if _want("souls"):
-		await _souls_checks(player)
-		_lap("souls")
-	if _want("items"):
-		await _items_checks(player)
-		_lap("items")
-	if _want("weaponlist"):
-		await _weapon_list_checks(player)
-		_lap("weaponlist")
-	if _want("abilities"):
-		await _ability_checks(player)
-		_lap("abilities")
-	if _want("movetrace"):
-		await _move_trace_checks(player)
-		_lap("movetrace")
-	if _want("ttk"):
-		await _kit_weapon_ttk(player)
-		_lap("ttk")
-	if _want("kit"):
-		await _kit_checks(player)
-		_lap("kit")
-	if _want("style"):
-		await _style_checks(player, main)
-		_lap("style")
-	if _want("rip"):
-		await _rip_checks(player)
-		_lap("rip")
-	if _want("crowd"):
-		await _crowd_checks(player)
-		_lap("crowd")
-	if _want("hits"):
-		await _hit_move_checks(player)
-		_lap("hits")
-	if _want("conditions"):
-		await _condition_checks(player)
-		_lap("conditions")
-	if _want("state"):
-		await _state_checks(player)
-		_lap("state")
-	if _want("framework"):
-		await _framework_checks(player)
-		_lap("framework")
-	if _want("jobs"):
-		await _jobs_checks(player)
-		_lap("jobs")
-	if _want("carrying"):
-		await _carrying_checks(player)
-		_lap("carrying")
-	if _want("holder"):
-		await _holder_checks(player)
-		await _own_numbers_checks(player)
-		await _weapon_event_checks(player)
-		await _aim_answer_checks(player)
-		await _action_checks(player)
-		await _range_checks(player)
-		await _launcher_checks(player)
-		await _swung_checks(player)
-		await _step8_checks(player)
-		_lap("holder")
-	if _want("ammo"):
-		await _ammo_checks(player)
-		_lap("ammo")
-	if _want("names"):
-		_name_lookup_checks()
-		_lap("names")
-	if _want("grapple"):
-		await _grapple_checks(player)
-		_lap("grapple")
-	if _want("hookaim"):
-		await _hook_aim_checks(player)
-		_lap("hookaim")
-	if _want("pad"):
-		await _pad_checks(player)
-		_lap("pad")
-	if _want("sword"):
-		await _sword_checks(player)
-		_lap("sword")
-	if _want("modes"):
-		_modes_checks(main)
-		_lap("modes")
-	var tel = root.get_node("Telemetry")
-	tel.dir = "user://test_runs"
-	tel.enabled = true
-	if _want("run") or _want("telemetry"):   # (the telemetry checks read what this run recorded)
-		await _run_checks(main, player)
-		_lap("run")
-	if _want("telemetry"):
-		await _telemetry_checks(tel)
-		_lap("telemetry")
-	if _want("vertigo"):
-		await _vertigo_checks()
-		_lap("vertigo")
-	if _want("sky"):
-		await _sky_checks()
-		_lap("sky")
-	if _want("consultant"):
-		await _consultant_checks()
-		_lap("consultant")
-	if _want("park"):
-		await _park_checks()
-		_lap("park")
-	if _want("down"):
-		await _net_down_checks()
-		_lap("down")
-	if _want("gaps"):
-		await _friend_gap_checks()
-		_lap("gaps")
-	if _want("fightnet"):
-		await _net_fight_checks()
-		_lap("fightnet")
-	if _want("npcnet"):
-		await _net_npc_checks()
-		_lap("npcnet")
-	if _want("compile"):
-		_compile_checks()
-		_lap("compile")
-	if _want("saves"):
-		_save_file_checks()
-		_lap("saves")
-	if _want("net"):
-		await _net_checks()
-		_lap("net")
-	if _want("party"):
-		await _net_party_checks()
-		_lap("party")
-	if _want("score"):
-		await _net_score_checks()
-		_lap("score")
-	if _want("death"):
-		await _net_death_checks()
-		_lap("death")
-	if _want("pvpdamage"):
-		await _pvp_damage_checks()
-		_lap("pvpdamage")
-	if _want("friendrope"):
-		await _friend_rope_checks()
-		_lap("friendrope")
-	if _want("samelooks"):
-		await _same_looks_checks()
-		_lap("samelooks")
-	if _want("killmoment"):
-		await _kill_moment_checks()
-		_lap("killmoment")
-	if _want("leap"):
-		await _leap_checks()
-		_lap("leap")
-	if _want("threat"):
-		await _threat_checks()
-		_lap("threat")
-	if _want("parts"):
-		await _level_part_checks()
-		_lap("parts")
-	if _want("pieces"):
-		await _piece_checks()
-		_lap("pieces")
-	if _want("hazards"):
-		await _hazard_checks()
-		_lap("hazards")
-	if _want("zones"):
-		await _zone_checks()
-		await _indoor_zone_checks()
-		_lap("zones")
-	if _want("liquids"):
-		await _liquid_checks()
-		_lap("liquids")
-	if _want("surfaces"):
-		await _surface_checks()
-		_lap("surfaces")
-	if _want("flicker"):
-		await _flicker_checks()
-		_lap("flicker")
-	if _want("sound_lab"):
-		await _sound_lab_checks()
-		_lap("sound_lab")
-	if _want("music"):
-		_music_checks()
-		_lap("music")
-	if _want("look"):
-		await _look_checks()
-		_lap("look")
-	if _want("pause"):
-		await _pause_checks()
-		_lap("pause")
-	if _want("codex"):
-		await _codex_checks()
-		_lap("codex")
-	if _want("stale"):
-		_stale_checks()
-		_lap("stale")
-	if _want("perf"):
-		await _perf_checks()
-		_lap("perf")
-	if _want("kitmode"):   # (last: it switches the scene to the kit mode)
-		await _kit_mode_checks()
-		_lap("kitmode")
+	_inv0 = player.invulnerable
+	_weapon0 = player.arsenal.weapon
+	for s: Array in _sections():
+		if _want(s[0]):
+			await _reset_section()
+			await (s[1] as Callable).call()
+			_lap(s[0])
 
 	if _print_times:
 		var names := _times.keys()
@@ -260,3 +40,147 @@ func _initialize() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
+
+
+# ---------------------------------------------------------------- sections
+
+var _inv0 := false
+var _weapon0 := 0
+
+
+## Every section, in the order they run: a name (for --only/--skip and the shards in
+## run_smoke.sh) and what it runs. Each one gets the player and the scene there are when it
+## starts (a section that switches the mode leaves a new player), after _reset_section().
+## A new section: a line here (in its own file under tests/smoke/, extended in the chain).
+func _sections() -> Array:
+	return [
+		["basics_lab", func() -> void: await _basics_lab(_p(), _hud())],
+		["basics_moves", func() -> void: await _basics_moves(_p(), _hud())],
+		["basics_guns", func() -> void: await _basics_guns(_p(), _hud())],
+		["basics_combat", func() -> void: await _basics_combat(_p(), _hud())],
+		["ramp_walk", func() -> void: await _ramp_walk_checks(_p())],
+		["crawl", func() -> void: await _crawl_checks(_p())],
+		["crouch", func() -> void: await _crouch_checks(_p())],
+		["jump", func() -> void: await _jump_checks(_p())],
+		["tick", func() -> void: await _tick_checks(_p())],
+		["number", func() -> void: await _number_checks()],
+		["souls", func() -> void: await _souls_checks(_p())],
+		["items", func() -> void: await _items_checks(_p())],
+		["weaponlist", func() -> void: await _weapon_list_checks(_p())],
+		["abilities", func() -> void: await _ability_checks(_p())],
+		["movetrace", func() -> void: await _move_trace_checks(_p())],
+		["ttk", func() -> void: await _kit_weapon_ttk(_p())],
+		["kit", func() -> void: await _kit_checks(_p())],
+		["style", func() -> void: await _style_checks(_p(), current_scene)],
+		["rip", func() -> void: await _rip_checks(_p())],
+		["crowd", func() -> void: await _crowd_checks(_p())],
+		["hits", func() -> void: await _hit_move_checks(_p())],
+		["conditions", func() -> void: await _condition_checks(_p())],
+		["state", func() -> void: await _state_checks(_p())],
+		["framework", func() -> void: await _framework_checks(_p())],
+		["jobs", func() -> void: await _jobs_checks(_p())],
+		["carrying", func() -> void: await _carrying_checks(_p())],
+		["holder", func() -> void:
+			var p = _p()
+			await _holder_checks(p)
+			await _own_numbers_checks(p)
+			await _weapon_event_checks(p)
+			await _aim_answer_checks(p)
+			await _action_checks(p)
+			await _range_checks(p)
+			await _launcher_checks(p)
+			await _swung_checks(p)
+			await _step8_checks(p)],
+		["ammo", func() -> void: await _ammo_checks(_p())],
+		["names", func() -> void: _name_lookup_checks()],
+		["grapple", func() -> void: await _grapple_checks(_p())],
+		["hookaim", func() -> void: await _hook_aim_checks(_p())],
+		["pad", func() -> void: await _pad_checks(_p())],
+		["sword", func() -> void: await _sword_checks(_p())],
+		["modes", func() -> void: _modes_checks(current_scene)],
+		["run", func() -> void:
+			_telemetry_on()
+			await _run_checks(current_scene, _p())],
+		["telemetry", func() -> void:   # (it reads what the run section recorded: that runs first if it didn't)
+			var tel = _telemetry_on()
+			if not _times.has("run"):
+				await _run_checks(current_scene, _p())
+			await _telemetry_checks(tel)],
+		["vertigo", func() -> void: await _vertigo_checks()],
+		["sky", func() -> void: await _sky_checks()],
+		["consultant", func() -> void: await _consultant_checks()],
+		["park", func() -> void: await _park_checks()],
+		["down", func() -> void: await _net_down_checks()],
+		["gaps", func() -> void: await _friend_gap_checks()],
+		["fightnet", func() -> void: await _net_fight_checks()],
+		["npcnet", func() -> void: await _net_npc_checks()],
+		["compile", func() -> void: _compile_checks()],
+		["saves", func() -> void: _save_file_checks()],
+		["net", func() -> void: await _net_checks()],
+		["party", func() -> void: await _net_party_checks()],
+		["score", func() -> void: await _net_score_checks()],
+		["death", func() -> void: await _net_death_checks()],
+		["pvpdamage", func() -> void: await _pvp_damage_checks()],
+		["friendrope", func() -> void: await _friend_rope_checks()],
+		["samelooks", func() -> void: await _same_looks_checks()],
+		["killmoment", func() -> void: await _kill_moment_checks()],
+		["leap", func() -> void: await _leap_checks()],
+		["threat", func() -> void: await _threat_checks()],
+		["parts", func() -> void: await _level_part_checks()],
+		["pieces", func() -> void: await _piece_checks()],
+		["hazards", func() -> void: await _hazard_checks()],
+		["zones", func() -> void:
+			await _zone_checks()
+			await _indoor_zone_checks()],
+		["liquids", func() -> void: await _liquid_checks()],
+		["surfaces", func() -> void: await _surface_checks()],
+		["flicker", func() -> void: await _flicker_checks()],
+		["sound_lab", func() -> void: await _sound_lab_checks()],
+		["music", func() -> void: _music_checks()],
+		["look", func() -> void: await _look_checks()],
+		["pause", func() -> void: await _pause_checks()],
+		["codex", func() -> void: await _codex_checks()],
+		["stale", func() -> void: _stale_checks()],
+		["perf", func() -> void: await _perf_checks()],
+		["kitmode", func() -> void: await _kit_mode_checks()],   # (last: it switches the scene to the kit mode)
+	]
+
+
+## Before every section: what the ones before it may have left is put back, so a section
+## passes the same alone, after any other, or in any shard. Out of hit-stop; the player
+## there is now back at its spawn, whole, its start weapon in hand, the style meter empty;
+## test fighters a section left in the root gone; rip shards gone.
+func _reset_section() -> void:
+	await _hitstop_over()
+	for f in get_nodes_in_group("fighters"):
+		if f.get_parent() == root and not f.is_queued_for_deletion():
+			f.queue_free()
+	_rip_clear()
+	var p = _p()
+	if p != null and p.is_inside_tree():
+		p.respawn()
+		p.invulnerable = _inv0
+		if p.style != null:
+			p.style.reset()
+		if p.arsenal.weapon != _weapon0 and p.arsenal.loadout().has(_weapon0):
+			await _hold_weapon(p, _weapon0)
+	await _frames(2)
+	for i in 90:   # (the spawn point is a little above the floor: landed, as a section expects to start)
+		if p == null or not p.is_inside_tree() or p.is_on_floor():
+			break
+		await physics_frame
+
+
+func _p():
+	return get_first_node_in_group("player")
+
+
+func _hud():
+	return get_first_node_in_group("hud")
+
+
+func _telemetry_on():
+	var tel = root.get_node("Telemetry")
+	tel.dir = "user://test_runs"
+	tel.enabled = true
+	return tel
