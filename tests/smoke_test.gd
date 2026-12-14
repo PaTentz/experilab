@@ -64,6 +64,9 @@ func _initialize() -> void:
 	if _want("movetrace"):
 		await _move_trace_checks(player)
 		_lap("movetrace")
+	if _want("ttk"):
+		await _kit_weapon_ttk(player)
+		_lap("ttk")
 	if _want("kit"):
 		await _kit_checks(player)
 		_lap("kit")

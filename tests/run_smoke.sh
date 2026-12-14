@@ -13,7 +13,7 @@ SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past
 LIMIT=120    # seconds: past this it's stuck, not slow
 SHARD_A="park,sword,consultant,kitmode,sound_lab,look"
 SHARD_B="vertigo,movetrace,holder,hazards,liquids"
-SHARD_C="kit,killmoment"
+SHARD_C="ttk,kit,killmoment"
 
 serial=0
 args=()

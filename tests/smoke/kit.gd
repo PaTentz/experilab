@@ -22,7 +22,6 @@ func _kit_checks(player) -> void:
 	await _kit_ui_checks(player)
 	await _kit_heal_checks(player)
 	await _kit_phase_checks(player)
-	await _kit_weapon_ttk(player)
 	await _kit_fixes_1212(player)
 	await _kit_fixes_1212b(player)
 	await _kit_indoor_checks(player)
@@ -1145,12 +1144,15 @@ func _kit_phase_checks(player) -> void:
 	player.invulnerable = inv
 
 
-# The weapon test: every weapon fires for real (holding the trigger: its fire rate, reloads,
+# The weapon test (section "ttk"): every weapon fires for real (holding the trigger: its fire rate, reloads,
 # charge, bolt; the sword: attack spammed) at a reference enemy, body hits, you standing
 # still; how long it takes to kill must sit inside the weapon's range in
 # resources/kit/weapon_ttk.tres. A weapon without a range fails too (give it one).
 func _kit_weapon_ttk(player) -> void:
 	var targets = load("res://resources/kit/weapon_ttk.tres")
+	var fx = root.get_node("Fx")
+	var hs0: bool = fx.hitstop_enabled
+	fx.hitstop_enabled = false   # (its own section: hit-stop freezes don't count toward the time anyway, so none are spent)
 	var W = load("res://scripts/weapons/weapons.gd")
 	var gun = player.gun
 	var w0: int = gun.player.arsenal.weapon
@@ -1225,6 +1227,7 @@ func _kit_weapon_ttk(player) -> void:
 	await _hold_weapon(player, w0)
 	_put(player, pos0)
 	player.invulnerable = inv
+	fx.hitstop_enabled = hs0
 	_check("kit weapons: every weapon kills the reference enemy (%d health) within its range (resources/kit/weapon_ttk.tres)" % int(targets.enemy_health),
 		bad.is_empty(), [times, bad])
 
