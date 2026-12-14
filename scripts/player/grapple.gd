@@ -15,6 +15,8 @@ signal attached(distance: float)
 signal released
 signal missed   ## a hook came back with nothing (recording: how often you miss)
 signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of speed
+## (Online) What friends see: their game plays it on their copy of you (show_remote).
+signal net_event(kind: String, args: Array)
 
 @export_group("Hook")
 @export var enabled := true   ## you have the grappling hook (hold Q)
@@ -116,6 +118,7 @@ const HOOK_RADIUS := 0.14
 
 var state := IDLE
 var anchor := Vector3.ZERO
+var event_id := &"hook"   ## stable: sent online (Player.event_sources)
 var aim_hit := false          ## something hookable under the crosshair (HUD)
 var _player: Player
 var _target: Node3D           ## anchor follows this (moving bodies, e.g. a boss)
@@ -157,6 +160,12 @@ var _snag_from := Vector3.ZERO
 
 func _ready() -> void:
 	_player = get_parent() as Player
+	fired.connect(func() -> void: net_event.emit("hook_fire", []))
+	attached.connect(func(_d: float) -> void: net_event.emit("hook_hit", []))
+	_bind_sounds()
+	fired.connect(func() -> void: _player.did.emit(&"hook_fired"))
+	attached.connect(func(_d: float) -> void: _player.did.emit(&"hooked"))
+	slingshot_fired.connect(func(_b: float) -> void: _player.did.emit(&"slingshot"))
 	_player.hit_confirmed.connect(func(r: HitResult) -> void:
 		if kill_resets and r.killed:
 			_cd = 0.0)
@@ -944,3 +953,20 @@ func _update_visuals(delta: float) -> void:
 		_rope_mesh.surface_add_vertex(p - side)
 		_rope_mesh.surface_add_vertex(p + side)
 	_rope_mesh.surface_end()
+
+
+## A friend's hook: its sounds where they are (the rope between friends is NetRope's).
+func show_remote(kind: String, _args: Array, _r: Node3D, at: Vector3) -> void:
+	match kind:
+		"hook_fire":
+			Sfx.play("hook_fire", at)
+		"hook_hit":
+			Sfx.play("hook_hit", at)
+
+
+## Its own sounds (from _ready).
+func _bind_sounds() -> void:
+	fired.connect(func() -> void: Sfx.play("hook_fire"))
+	attached.connect(func(_d: float) -> void: Sfx.play("hook_hit"))
+	released.connect(func() -> void: Sfx.play("hook_release"))
+	slingshot_fired.connect(func(_b: float) -> void: Sfx.play("hook_release", null, 1.4, 1.7))

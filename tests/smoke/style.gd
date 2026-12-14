@@ -220,7 +220,7 @@ func _style_ui_checks(player, m, main) -> void:
 	var empty_hidden: bool = not ui.showing()["visible"]
 	m.add_points(m._points_at(3.2))
 	m._since_fight = 0.0
-	m.event("parry")
+	m.event("punch_parry")
 	await _frames(2)
 	var s: Dictionary = ui.showing()
 	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ATROCIOUS" and Array(s["feed"]).has("PARRY") and is_equal_approx(float(s["heals"]), 1.6)
@@ -336,7 +336,7 @@ func _style_fresh_checks(player, m) -> void:
 	var parries: Array = []
 	for i in 5:
 		var p0: float = m.points
-		m.event("parry")
+		m.event("punch_parry")
 		parries.append(m.points - p0)
 	var parry_stale: bool = m.feed[-1].get("tag", "") == "STALE" and _style_ui_line_has(m, "STALE PARRY")
 	m.fresh_on = false

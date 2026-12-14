@@ -266,7 +266,26 @@ var _sway_r := Vector3.ZERO       ## ...and its turn round the hand (radians: pi
 var _motion := HeldMotion.new()   ## the shared motion (the guns have their own copy)
 
 
+func _init() -> void:
+	event_id = &"sword"
+
+
 func _ready() -> void:
+	# (Online: what friends see of it; show_remote plays it on their copy of you.)
+	swung.connect(func(step: int, power: float) -> void: net_event.emit("swing", [step, power]))
+	block_landed.connect(func(kind: String, _left: float) -> void: net_event.emit("block", [kind]))   # (the shooter hears they hit a guard)
+	blocked.connect(func(perfect: bool) -> void:
+		if perfect:
+			net_event.emit("block", ["perfect"]))
+	guard_broken.connect(func() -> void: net_event.emit("guard_break", []))
+	_bind_sounds()
+	if player != null:
+		blocked.connect(func(perfect: bool) -> void:
+			if perfect:
+				player.did.emit(&"perfect_guard"))
+		deflected.connect(func(_n: int, perfect: bool) -> void:
+			if perfect:
+				player.did.emit(&"perfect_guard"))
 	var bd := _blade_def()   # (its reach starts from the weapon's file; the Lab tunes it from there)
 	if bd != null and bd.reach > 0.0:
 		reach = bd.reach
@@ -1683,3 +1702,52 @@ func reach_of(_d: WeaponDef) -> float:
 ## A raised guard slows you (guard_move_mult).
 func move_mult() -> float:
 	return guard_move_mult if guarding else 1.0
+
+
+# ---------------------------------------------------------------- online
+
+## A friend's sword (their copy `r`): the swing, a block on their guard (its sound and a spark on
+## the blade), the guard breaking.
+func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
+	var rp := r as RemotePlayer
+	if rp == null:
+		return
+	match kind:
+		"swing":
+			var power := float(args[1]) if args.size() >= 2 and (args[1] is float or args[1] is int) else 1.0
+			rp.act("swing", power, int(args[0]) if args.size() >= 1 and args[0] is int else 0)
+			Sfx.play("swing", at, clampf(0.7 + power * 0.25, 0.6, 1.3))
+		"block":   # [shot / cut / heavy / perfect]
+			var what := String(args[0]) if args.size() >= 1 and args[0] is String else ""
+			if what in ["shot", "cut", "heavy", "perfect"]:
+				Sfx.play("parry" if what == "perfect" else "block_" + what, at)
+				Fx.impact(rp.eye() + rp.look() * 0.6 + Vector3.DOWN * 0.35, Color(1.0, 0.95, 0.6) if what == "perfect" else Color(0.6, 0.9, 1.0), 1.2 if what == "perfect" else 0.7)
+				Net.blocks_seen += 1
+		"guard_break":
+			Sfx.play("guard_break", at)
+			Fx.impact(rp.eye() + rp.look() * 0.6 + Vector3.DOWN * 0.35, Color(1.0, 0.35, 0.2), 1.8)
+			Net.blocks_seen += 1
+
+
+## Its own sounds (from _ready): the whoosh pitched by your speed (faster = lower, heavier), a
+## meaty hit (a kill rings out; each extra body in one slash pitches up), metal on walls, the
+## guard: up, each block its own sound, a low meter straining, the break.
+func _bind_sounds() -> void:
+	swung.connect(func(_step: int, power: float) -> void:
+		Sfx.play("swing_big" if is_big() else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
+	slashed.connect(func(r: HitResult) -> void:
+		var top := top_heat(swing_power())   # top speed: louder, deeper
+		Sfx.play("sword_kill" if r.killed else "sword_hit", null, 1.0 + 0.3 * top, (1.0 + 0.1 * clampi(cut_count() - 1, 0, 5)) * lerpf(1.0, 0.8, top)))
+	clanged.connect(func() -> void: Sfx.play("sword_clang"))
+	guard_raised.connect(func() -> void: Sfx.play("guard_up"))
+	deflected.connect(func(_n: int, perfect: bool) -> void:
+		if perfect:
+			Sfx.play("parry"))
+	blocked.connect(func(perfect: bool) -> void:
+		if perfect:
+			Sfx.play("parry"))
+	block_landed.connect(func(kind: String, meter_left: float) -> void:
+		Sfx.play("block_" + kind, null, 1.0, randf_range(0.94, 1.06))
+		if meter_left < 0.35:
+			Sfx.play("guard_strain", null, 1.0, lerpf(1.0, 1.4, 1.0 - meter_left / 0.35)))
+	guard_broken.connect(func() -> void: Sfx.play("guard_break"))

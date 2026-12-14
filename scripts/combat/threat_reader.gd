@@ -63,8 +63,9 @@ func _ready() -> void:
 	process_physics_priority = -10   # read the frame before enemies think on it
 	if player.arsenal != null:   # (any weapon: a close one's swing within its reach, a ranged one's shot down your aim)
 		player.arsenal.used.connect(_on_used)
-	if player.melee != null:
-		player.melee.punched.connect(func() -> void: _on_strike(player.melee.reach + 1.0))
+	player.did.connect(func(what: StringName) -> void:   # (a punch: the fist's reach)
+		if what == &"punched" and player.melee != null:
+			_on_strike(player.melee.reach + 1.0))
 
 
 ## The reader in the scene (null if there's no player yet).

@@ -12,7 +12,18 @@ extends Node3D
 ## the WeaponDef what it has, or the holder's weapon events (Arsenal: used, landed...), never
 ## "is it the gun / the sword?". A handler tells those events through tell_used and the rest.
 
+## (Online) Something friends should see: their game hands it to show_remote on their own
+## handler with the same event_id (Net binds every handler, the fist and the hook this way:
+## Player.event_sources()).
+signal net_event(kind: String, args: Array)
+
 @export var player: Player
+var event_id := &""   ## stable: sent online. Never reuse one.
+
+
+## Friends' side: `kind` happened on a friend's copy `r` (a RemotePlayer, at `at`): play it there.
+func show_remote(_kind: String, _args: Array, _r: Node3D, _at: Vector3) -> void:
+	pass
 
 
 ## Does this handler work `d`?

@@ -147,7 +147,7 @@ script = ExtResource("3_move")
 id = &"parry"
 hint = "Punch an enemy shot back just before it hits you."
 verb = &"parry"
-event = "parry"
+event = "punch_parry"
 words = PackedStringArray("PARRY")
 points = 40.0
 

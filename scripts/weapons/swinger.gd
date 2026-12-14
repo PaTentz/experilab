@@ -74,7 +74,12 @@ func held() -> MeleeStats:
 	return stats_of(player.arsenal.weapon) if player != null and player.arsenal != null and in_hand() else null
 
 
+func _init() -> void:
+	event_id = &"swinger"
+
+
 func _ready() -> void:
+	swung.connect(func(slot: int, id: StringName) -> void: net_event.emit("move", [slot, String(id)]))   # (online: friends play the same swing on their copy of you)
 	for i in Weapons.count():
 		var d := Weapons.def(i)
 		if not works(d) or d.hands_model == null:
@@ -432,3 +437,9 @@ func _land(t: Node, h: HitDef, hs: HitShape) -> void:
 		var to := (Combat.center(t) - player.global_position)
 		var flat := Vector3(to.x, 0.0, to.z).normalized()
 		player.velocity = (flat * (1.0 - st.pull_you_up) + Vector3.UP * st.pull_you_up).normalized() * st.pull_you_speed
+
+
+## A friend's swung weapon: their copy plays the same swing (the hammer, the whip).
+func show_remote(kind: String, args: Array, r: Node3D, _at: Vector3) -> void:
+	if kind == "move" and r is RemotePlayer and args.size() >= 2 and args[0] is int and args[1] is String:
+		(r as RemotePlayer).play_move(int(args[0]), StringName(args[1]))

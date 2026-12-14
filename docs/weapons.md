@@ -75,6 +75,15 @@ animations, "Swung weapons" below). All extend `WeaponHandler` (scripts/weapons/
   reach (enemies see a swing coming from there).
 - the holder tells it: `putting_away(slot)` (a switch away started: stop a charge, a reload),
   `kept(slot)` (called off half-way), `hands_changed(old, now)` (your hands changed).
+- its own sounds: it connects its signals to `Sfx.play` itself (`_bind_sounds()`); Sfx names
+  no weapon.
+- online: `net_event.emit(kind, args)` for what friends should see, `event_id` (stable, sent),
+  `show_remote(kind, args, r, at)` to play it on a friend's copy. Net binds every one the same
+  way (`player.event_sources()`: the handlers, the fist, the hook). The gun's shots alone go
+  their own way (one message a shot, every pellet in it).
+- named moments: `player.did.emit(&"perfect_reload")` and the like. Your state (`mark`), the
+  style meter (the book's moves with that `event`), the HUD's flashes and the view's jolts
+  listen to `player.did`, never to one weapon.
 
 `player.handlers` lists them; `player.handler_of(def)` and `player.held_handler()` find them.
 **A new family of weapons** (a bow that fires projectiles, a hammer swung by animation, a

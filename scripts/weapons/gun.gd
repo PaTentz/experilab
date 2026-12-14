@@ -92,6 +92,15 @@ func _ready() -> void:
 	set_physics_process(player != null and stats != null)
 	set_process(player != null)
 	set_process_unhandled_input(player != null)
+	event_id = &"gun"   # (its shots go online their own way: Net, one message a shot)
+	if player != null:
+		_bind_sounds()
+		blast_jumped.connect(func() -> void: player.did.emit(&"blast_jump"))
+		reloaded.connect(func(perfect: bool) -> void:
+			player.did.emit(&"reloaded")
+			if perfect:
+				player.did.emit(&"perfect_reload"))
+		shots_cleared.connect(func(_n: int) -> void: player.did.emit(&"shots_cleared"))
 
 
 # ---------------------------------------------------------------- the holder (Arsenal)
@@ -902,3 +911,37 @@ func reach_of(d: WeaponDef) -> float:
 		return d.reach
 	var s := stats_of(Weapons.LIST.find(d)) if d != null else null
 	return s.max_range if s != null else 0.0
+
+
+# ---------------------------------------------------------------- sounds
+
+## Its own sounds (from _ready): each gun its bang (its WeaponDef's shot_sounds), the charge's
+## hum that climbs and the ping when full, the reload (step by step for a gun with its own
+## reload sounds; the rest click and beep), a jam.
+func _bind_sounds() -> void:
+	fired.connect(func() -> void: Sfx.play_shot(def(), charge))
+	var hum := [""]   # (the one playing, to stop it: the weapon may change mid-charge)
+	charge_started.connect(func() -> void:
+		var d := def()
+		hum[0] = d.charge_sound if d != null else ""
+		if hum[0] != "":
+			Sfx.play(hum[0], null, 1.0, 0.8 / maxf(stats.charge_time, 0.05)))
+	charge_full.connect(func() -> void:
+		var d := def()
+		if d != null and d.charge_full_sound != "":
+			Sfx.play(d.charge_full_sound))
+	charge_ended.connect(func() -> void:
+		if hum[0] != "":
+			Sfx.stop(hum[0])
+		hum[0] = "")
+	reload_started.connect(func() -> void:
+		if def() == null or def().reload_sounds.is_empty():
+			Sfx.play("reload"))
+	reload_cue.connect(func(sound: String) -> void: Sfx.play(sound))
+	reloaded.connect(func(perfect: bool) -> void:
+		if perfect:
+			Sfx.play("perfect")
+		elif def() == null or def().reload_sounds.is_empty():
+			Sfx.play("reloaded"))
+	hot_reloaded.connect(func(_w: int) -> void: Sfx.play("reloaded", null, 0.45, 1.15))   # quiet: it happened in the holster
+	jammed.connect(func() -> void: Sfx.play("jam"))

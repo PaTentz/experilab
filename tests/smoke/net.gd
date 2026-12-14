@@ -195,7 +195,7 @@ func _net_checks() -> void:
 	# A friend's move plays on their body (a sword cut), and is counted as shown.
 	net.remotes[2] = r
 	var shown_before: int = net.events_shown
-	net._show_event(2, "swing", [1, 1.0])
+	net._show_event(2, "held", ["sword", "swing", 1, 1.0])
 	net.remotes.erase(2)
 	_check("net: a friend's sword cut plays on their body", r._act == "swing" and r._swing_step == 1 and net.events_shown == shown_before + 1)
 	# On the host, enemies chase friends through a stand-in at their figure.
@@ -1196,7 +1196,7 @@ func _pvp_damage_checks() -> void:
 	r.visible = true
 	var seen0: int = net.blocks_seen
 	for ev: Array in [["block", ["shot"]], ["block", ["perfect"]], ["guard_break", []], ["block", ["nonsense"]], ["block", [7]]]:
-		net._show_event(5, ev[0], ev[1])
+		net._show_event(5, "held", ["sword", ev[0]] + ev[1])
 	var guard_shown: bool = net.blocks_seen - seen0 == 3
 	net.remotes.erase(5)
 	_check("pvp damage: a friend's guard blocking, perfect guards and breaking play on your screen (sound and sparks), so you know you hit a guard",

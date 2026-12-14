@@ -47,9 +47,11 @@ func attach(p: Player) -> void:
 		_jolt(Vector3(0.0, -2.4 * f, 0.4 * f), Vector3(-5.0 * f, 0.0, 0.0)))
 	p.hurt.connect(_on_hurt)
 	p.dashed.connect(func() -> void: _dash_pending = true)   # (the dash's speed is there next frame)
-	if p.grapple != null:
-		p.grapple.fired.connect(func() -> void: _jolt(Vector3(0.0, 0.1, 0.6), Vector3(2.2, 0.0, 0.0)))
-		p.grapple.attached.connect(func(_d: float) -> void: _jolt(Vector3(0.0, 0.0, -0.5), Vector3(-1.2, 0.0, 0.0)))
+	p.did.connect(func(what: StringName) -> void:   # (the hook going out kicks the hands forward; catching tugs them back)
+		if what == &"hook_fired":
+			_jolt(Vector3(0.0, 0.1, 0.6), Vector3(2.2, 0.0, 0.0))
+		elif what == &"hooked":
+			_jolt(Vector3(0.0, 0.0, -0.5), Vector3(-1.2, 0.0, 0.0)))
 
 
 ## Back to rest at once (put away, respawned).

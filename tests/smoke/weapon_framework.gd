@@ -1704,11 +1704,17 @@ func _swung_checks(player) -> void:
 	var ends_safe: bool = net.death._attack_signals(player).any(func(l) -> bool: return l[0] == sw.swung)
 	_check("swung weapons: switching away mid-swing ends it (no late hit, full speed), mid-wind-up drops the charge; the Lab switch takes it out of your weapons; a swing ends spawn protection online",
 		cut_off and dropped and out_of_hands and back_in and ends_safe, [cut_off, dropped, out_of_hands, back_in, ends_safe])
-	# Friends: Net hears each swing (and sends "move": slot, swing id); a friend's "move" plays on
-	# the model in their copy's hand.
+	# Friends: each swing goes out (the swinger's net_event "move": slot, swing id; Net sends it as
+	# "held"); a friend's "move" plays on the model in their copy's hand (the swinger's show_remote).
 	if net._bound != player:   # (online it binds as you join; offline the test binds it: sending stays off)
 		net._bind_player()
-	var bound: bool = sw.swung.get_connections().any(func(c) -> bool: return c.callable.get_object() == net)
+	var sent := []
+	var on_net := func(kind: String, args: Array) -> void: sent.append([kind, args])
+	sw.net_event.connect(on_net)
+	sw.swung.emit(2, &"whip_lash")
+	sw.net_event.disconnect(on_net)
+	var bound: bool = sw.net_event.get_connections().any(func(c) -> bool: return c.callable.get_object() == net) \
+		and sent == [["move", [2, "whip_lash"]]]
 	var RP = load("res://scripts/net/remote_player.gd")
 	var r = RP.new()
 	root.add_child(r)
@@ -1717,10 +1723,10 @@ func _swung_checks(player) -> void:
 	await _frames(2)
 	r.weapon = whip
 	net.remotes[5] = r
-	net._show_event(5, "move", [hammer, "hammer_swing_a"])   # (not what they hold: ignored, their body doesn't swing)
+	net._show_event(5, "held", ["swinger", "move", hammer, "hammer_swing_a"])   # (not what they hold: ignored, their body doesn't swing)
 	var wrong_ignored: bool = r.get("_act") != "swing"
-	net._show_event(5, "move", [whip, "whip_lash"])
-	net._show_event(5, "move", ["x", 3])                     # (junk: ignored)
+	net._show_event(5, "held", ["swinger", "move", whip, "whip_lash"])
+	net._show_event(5, "held", ["swinger", "move", "x", 3])                     # (junk: ignored)
 	net.remotes.erase(5)
 	var m = r._held()
 	var playing: bool = m != null and m.moves() != null and m.moves().current_animation == &"whip_lash"
@@ -1849,15 +1855,15 @@ func _step8_checks(player) -> void:
 	await _frames(2)
 	r.weapon = saw
 	net.remotes[6] = r
-	net._show_event(6, "move", [saw, "chainsaw_cut"])
+	net._show_event(6, "held", ["swinger", "move", saw, "chainsaw_cut"])
 	await _frames(20)
 	var fm = r._held()
 	var f_loop: bool = fm != null and fm.moves().current_animation == &"chainsaw_cut" and fm.moves().is_playing()
-	net._show_event(6, "move", [saw, ""])
+	net._show_event(6, "held", ["swinger", "move", saw, ""])
 	await _frames(2)
 	var f_rest: bool = fm != null and not fm.moves().is_playing() and (fm.get_node("Pivot") as Node3D).position.is_equal_approx(rest_pos)
 	r.set("_act", "")
-	net._show_event(6, "move", [saw, "charge"])
+	net._show_event(6, "held", ["swinger", "move", saw, "charge"])
 	var f_no_arm: bool = r.get("_act") != "swing"
 	_check("chainsaw: a friend's cut runs on the saw in their hand until they let go (back to rest); a wind-up doesn't swing their arm",
 		f_loop and f_rest and f_no_arm, [f_loop, f_rest, f_no_arm])

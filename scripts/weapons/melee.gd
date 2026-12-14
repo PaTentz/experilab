@@ -7,6 +7,10 @@ extends Node3D
 signal punched
 signal parried(count: int)
 signal hook_punched   ## punched an enemy you just hooked
+## (Online) What friends see: their game plays it on their copy of you (show_remote).
+signal net_event(kind: String, args: Array)
+
+var event_id := &"fist"   ## stable: sent online (Player.event_sources)
 
 @export var player: Player
 
@@ -38,6 +42,11 @@ const OUT := Vector3(-0.1, -0.2, -0.85)
 
 
 func _ready() -> void:
+	punched.connect(func() -> void: net_event.emit("punch", []))
+	_bind_sounds()
+	if player != null:
+		punched.connect(func() -> void: player.did.emit(&"punched"))
+		parried.connect(func(_n: int) -> void: player.did.emit(&"punch_parry"))
 	_fist = MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.14, 0.14, 0.22)
@@ -157,3 +166,17 @@ func lab_readout() -> String:
 	var hook := damage * (player.grapple.hook_punch_mult if player != null and player.grapple != null else 3.0)
 	return "Takes out a %d-health player:  %s  ·  %s" % [roundi(TimeToKill.health()),
 		TimeToKill.say("punch", damage, cooldown), TimeToKill.say("hook punch", hook, 1.0)]
+
+
+## A friend's punch: their copy jabs, with the sound.
+func show_remote(kind: String, _args: Array, r: Node3D, at: Vector3) -> void:
+	if kind == "punch" and r is RemotePlayer:
+		(r as RemotePlayer).act("punch")
+		Sfx.play("punch", at)
+
+
+## Its own sounds (from _ready).
+func _bind_sounds() -> void:
+	punched.connect(func() -> void: Sfx.play("punch"))
+	parried.connect(func(_n: int) -> void: Sfx.play("parry"))
+	hook_punched.connect(func() -> void: Sfx.play("slam"))

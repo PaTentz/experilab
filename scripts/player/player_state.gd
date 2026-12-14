@@ -108,18 +108,8 @@ func _ready() -> void:
 		weapon = p.arsenal.weapon
 		p.arsenal.used.connect(_on_used)   # (the holder's weapon events: any weapon the same way)
 		p.arsenal.blocked.connect(func(_d: WeaponDef, _a: StringName, perfect: bool) -> void: _on_guarded(perfect))
-		p.gun.blast_jumped.connect(mark.bind(&"blast_jump"))
 		p.arsenal.swapped.connect(_on_switched)
-		p.gun.reloaded.connect(func(perfect: bool) -> void:
-			mark(&"reloaded")
-			if perfect:
-				mark(&"perfect_reload"))
-	if p.melee != null:
-		p.melee.punched.connect(mark.bind(&"punched"))
-		p.melee.parried.connect(func(_n: int) -> void: mark(&"punch_parry"))
-	if p.grapple != null:
-		p.grapple.attached.connect(func(_d: float) -> void: mark(&"hooked"))
-		p.grapple.slingshot_fired.connect(func(_b: float) -> void: mark(&"slingshot"))
+	p.did.connect(mark)   # (every named moment of yours: a perfect reload, a punch parry, hooked, a slingshot...)
 	if p.healing != null:
 		p.healing.healed.connect(func(a: float, _why: String) -> void:
 			if a > 0.0:

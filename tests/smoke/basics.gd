@@ -449,7 +449,7 @@ func _basics_guns(player, _hud) -> void:
 	var rail_sounds: bool = hum_cut and sfx_r._last_play.has("rail_charge") and sfx_r._last_play.has("rail_ready") \
 		and sfx_r._last_play.has("rail") and not sfx_r._last_play.has("shot")
 	gun.player.arsenal.set_weapon(1)
-	sfx_r._on_fired(gun)
+	sfx_r.play_shot(gun.def(), gun.charge)   # (what the gun plays when it fires: its WeaponDef's sounds)
 	gun.player.arsenal.set_weapon(2)
 	rail_sounds = rail_sounds and sfx_r._last_play.has("shotgun") and sfx_r._last_play.has("pump") and not sfx_r._last_play.has("shot")
 	sfx_r.enabled = sfx_was

@@ -18,6 +18,11 @@ signal respawned               ## back at the start after dying (or a friend got
 signal dodged                  ## a hit passed through dash i-frames
 signal perfect_dodged          ## a hit landed in the first moments of a dash: dodged, slow-mo
 signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your bomb): the park's leprechauns hear it
+## A named moment of yours ("perfect_reload", "punch_parry", "perfect_guard", "slingshot",
+## "hooked"...): each weapon, the fist and the hook say their own. Your state, the style meter (its
+## book's moves by event name), the HUD's flashes and the view's jolts listen to this, never to
+## one weapon. A new weapon's moment is a new name here and, for style, a move in the book.
+signal did(what: StringName)
 
 @export_group("Run")
 @export var run_speed := 9.5          ## your top running speed on the ground, in m/s (with sprint mode on, this is sprint speed)
@@ -744,6 +749,19 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 		if h.works(d):
 			return h
 	return null
+
+
+## Everything of yours friends see happen (online): every weapon handler, the fist, the hook.
+## Each has a net_event signal, an event_id and show_remote; Net binds them all the same way.
+func event_sources() -> Array[Node]:
+	var all: Array = []
+	all.append_array(handlers)
+	all.append_array([melee, grapple])
+	var out: Array[Node] = []
+	for n: Node in all:
+		if n != null and n.has_signal("net_event"):
+			out.append(n)
+	return out
 
 
 ## Who works what's in your hands right now (null: nothing in your hands has a handler).

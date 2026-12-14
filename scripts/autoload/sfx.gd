@@ -445,68 +445,7 @@ func _bind() -> void:
 	player.hurt.connect(func(_a: float) -> void: if not player.last_hit_soft: play("hurt"))
 	player.died.connect(func() -> void: play("death"))
 	player.hit_confirmed.connect(_on_hit)
-	var gun := player.gun
-	if gun != null:
-		gun.fired.connect(func() -> void: _on_fired(gun))
-		# Charging (its WeaponDef's charge sounds): a hum that climbs with the charge, a ping when full.
-		var hum := [""]   # (the one playing, to stop it: the weapon may change mid-charge)
-		gun.charge_started.connect(func() -> void:
-			var d := gun.def()
-			hum[0] = d.charge_sound if d != null else ""
-			if hum[0] != "":
-				play(hum[0], null, 1.0, 0.8 / maxf(gun.stats.charge_time, 0.05)))
-		gun.charge_full.connect(func() -> void:
-			var d := gun.def()
-			if d != null and d.charge_full_sound != "":
-				play(d.charge_full_sound))
-		gun.charge_ended.connect(func() -> void:
-			if hum[0] != "":
-				stop(hum[0])
-			hum[0] = "")
-		# A gun with its own reload sounds plays them step by step (reload_cue); the rest click and beep.
-		gun.reload_started.connect(func() -> void:
-			if gun.def() == null or gun.def().reload_sounds.is_empty():
-				play("reload"))
-		gun.reload_cue.connect(func(sound: String) -> void: play(sound))
-		gun.reloaded.connect(func(perfect: bool) -> void:
-			if perfect:
-				play("perfect")
-			elif gun.def() == null or gun.def().reload_sounds.is_empty():
-				play("reloaded"))
-		gun.hot_reloaded.connect(func(_w: int) -> void: play("reloaded", null, 0.45, 1.15))   # quiet: it happened in the holster
-		gun.jammed.connect(func() -> void: play("jam"))
-	var melee := player.melee
-	if melee != null:
-		melee.punched.connect(func() -> void: play("punch"))
-		melee.parried.connect(func(_n: int) -> void: play("parry"))
-		melee.hook_punched.connect(func() -> void: play("slam"))
-	var sword := player.sword
-	if sword != null:   # whoosh pitched by your speed (faster = lower, heavier), a meaty hit, metal on walls
-		sword.swung.connect(func(_step: int, power: float) -> void:
-			play("swing_big" if sword.is_big() else "swing", null, clampf(0.7 + power * 0.25, 0.6, 1.3), lerpf(1.15, 0.85, clampf((power - 0.6) / 1.4, 0.0, 1.0))))
-		# A kill rings out; each extra body in one slash (a dash through a crowd) pitches up.
-		sword.slashed.connect(func(r: HitResult) -> void:
-			var top := sword.top_heat(sword.swing_power())   # top speed: louder, deeper
-			play("sword_kill" if r.killed else "sword_hit", null, 1.0 + 0.3 * top, (1.0 + 0.1 * clampi(sword.cut_count() - 1, 0, 5)) * lerpf(1.0, 0.8, top)))
-		sword.clanged.connect(func() -> void: play("sword_clang"))
-		sword.guard_raised.connect(func() -> void: play("guard_up"))
-		sword.deflected.connect(func(_n: int, perfect: bool) -> void:
-			if perfect:
-				play("parry"))
-		sword.blocked.connect(func(perfect: bool) -> void:
-			if perfect:
-				play("parry"))
-		sword.block_landed.connect(func(kind: String, meter_left: float) -> void:   # each block its own sound; a low meter strains (higher the emptier)
-			play("block_" + kind, null, 1.0, randf_range(0.94, 1.06))
-			if meter_left < 0.35:
-				play("guard_strain", null, 1.0, lerpf(1.0, 1.4, 1.0 - meter_left / 0.35)))
-		sword.guard_broken.connect(func() -> void: play("guard_break"))
-	var hook := player.grapple
-	if hook != null:
-		hook.fired.connect(func() -> void: play("hook_fire"))
-		hook.attached.connect(func(_d: float) -> void: play("hook_hit"))
-		hook.released.connect(func() -> void: play("hook_release"))
-		hook.slingshot_fired.connect(func(_b: float) -> void: play("hook_release", null, 1.4, 1.7))
+	# (Your weapons, the fist and the hook play their own sounds: their _bind_sounds.)
 	for n: Node in get_tree().get_nodes_in_group("npcs"):
 		if n.has_signal("cue"):
 			n.cue.connect(func(c: StringName) -> void: play(String(c), (n as Node3D).global_position))
@@ -520,11 +459,6 @@ func _bind() -> void:
 			elif s == Run.State.LOST:
 				play("lose"))
 
-
-## Each gun its own bang (its WeaponDef's shot_sounds): the shotgun booms then racks the
-## pump, the rail cracks (a weak, early release is quieter and thinner).
-func _on_fired(gun: Gun) -> void:
-	play_shot(gun.def(), gun.charge)
 
 
 ## A weapon's shot sounds (yours: `at` null; a friend's: where they are).

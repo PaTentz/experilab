@@ -108,22 +108,7 @@ func _wire() -> void:
 	player.respawned.connect(reset)
 	_hook_fighters()   # (the ones there before this player)
 	player.perfect_dodged.connect(func() -> void: event("perfect_dodge"))
-	if player.melee != null:
-		player.melee.parried.connect(func(_n: int) -> void: event("parry"))
-	if player.sword != null:
-		player.sword.blocked.connect(func(perfect: bool) -> void:
-			if perfect:
-				event("perfect_guard"))
-		player.sword.deflected.connect(func(_n: int, perfect: bool) -> void:
-			if perfect:
-				event("perfect_guard"))
-	if player.gun != null:
-		player.gun.reloaded.connect(func(perfect: bool) -> void:
-			if perfect:
-				event("perfect_reload"))
-		player.gun.shots_cleared.connect(func(_n: int) -> void: event("shots_cleared"))
-	if player.grapple != null:
-		player.grapple.slingshot_fired.connect(func(_b: float) -> void: event("slingshot"))
+	player.did.connect(func(what: StringName) -> void: event(String(what)))   # (your named moments: the book's moves with that event)
 	if player.arsenal != null:
 		player.arsenal.used.connect(func(d: WeaponDef, action: StringName) -> void:
 			if d != null:

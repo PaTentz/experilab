@@ -99,12 +99,12 @@ func _ready() -> void:
 			player.healing.healed.connect(func(_amount: float, why: String) -> void:
 				if why != "regen" and why != "rally":
 					_changed["ring_health"] = _now())
-		player.melee.parried.connect(func(_count: int) -> void: _parry = 1.0)
+		player.did.connect(func(what: StringName) -> void:   # (your named moments: a parry or perfect guard bursts the cyan ring; a perfect reload flashes)
+			if what == &"punch_parry" or what == &"perfect_guard":
+				_parry = 1.0
+			elif what == &"perfect_reload":
+				_perfect = 1.0)
 		player.perfect_dodged.connect(func() -> void: _dodge = 1.0)
-		player.gun.reloaded.connect(func(perfect: bool) -> void: _perfect = 1.0 if perfect else _perfect)
-		if player.sword != null:   # a perfect guard bursts the same cyan ring as a parry
-			player.sword.deflected.connect(func(_n: int, perfect: bool) -> void: _parry = 1.0 if perfect else _parry)
-			player.sword.blocked.connect(func(perfect: bool) -> void: _parry = 1.0 if perfect else _parry)
 	coins_label = Label.new()
 	coins_label.name = "CoinsLabel"
 	coins_label.add_theme_font_size_override("font_size", 17)

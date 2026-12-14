@@ -1011,24 +1011,13 @@ func _bind_player() -> void:
 			_shot_boosted = p.gun.last_boosted
 			_shot_kinds.append(2 if t else (1 if w else 0))
 			_shot_ends.append(to))
-	if p.sword != null:
-		p.sword.swung.connect(func(step: int, power: float) -> void: send_event("swing", [step, power]))
-		p.sword.block_landed.connect(func(kind: String, _left: float) -> void: send_event("block", [kind]))   # (the shooter hears they hit a guard)
-		p.sword.blocked.connect(func(perfect: bool) -> void:
-			if perfect:
-				send_event("block", ["perfect"]))
-		p.sword.guard_broken.connect(func() -> void: send_event("guard_break", []))
-	if p.swinger != null:   # (a swung weapon: friends play the same swing on their copy of you)
-		p.swinger.swung.connect(func(slot: int, id: StringName) -> void: send_event("move", [slot, String(id)]))
-	if p.melee != null:
-		p.melee.punched.connect(func() -> void: send_event("punch", []))
+	for s: Node in p.event_sources():   # every weapon handler, the fist, the hook: what it wants friends to see (its show_remote there)
+		var sid := String(s.get("event_id"))
+		s.connect("net_event", func(kind: String, args: Array) -> void: send_event("held", [sid, kind] + args))
 	if p.items != null:   # every item: what it wants friends to see (Item.net_event -> its show_remote there)
 		for it: Item in p.items.all():
 			var id := String(it.id)
 			it.net_event.connect(func(kind: String, args: Array) -> void: send_event("item", [id, kind] + args))
-	if p.grapple != null:
-		p.grapple.fired.connect(func() -> void: send_event("hook_fire", []))
-		p.grapple.attached.connect(func(_d: float) -> void: send_event("hook_hit", []))
 
 
 ## One shot's rays (all a shotgun's pellets) go out as one message.
@@ -1114,26 +1103,13 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			var back: Variant = _thrown.get(whose)
 			if back != null and is_instance_valid(back):
 				(back as KitShot).come_back()
-		"swing":
-			var power := float(args[1]) if args.size() >= 2 else 1.0
-			r.act("swing", power, int(args[0]) if args.size() >= 1 else 0)
-			Sfx.play("swing", at, clampf(0.7 + power * 0.25, 0.6, 1.3))
-		"move":   # [slot, swing id]: a swung weapon's swing (the hammer, the whip): their copy plays it
-			if args.size() >= 2 and args[0] is int and args[1] is String:
-				r.play_move(int(args[0]), StringName(args[1]))
-		"punch":
-			r.act("punch")
-			Sfx.play("punch", at)
-		"block":   # [shot / cut / heavy / perfect]: their guard took a hit: its sound and a spark on the blade
-			var what := String(args[0]) if args.size() >= 1 and args[0] is String else ""
-			if what in ["shot", "cut", "heavy", "perfect"]:
-				Sfx.play("parry" if what == "perfect" else "block_" + what, at)
-				Fx.impact(r.eye() + r.look() * 0.6 + Vector3.DOWN * 0.35, Color(1.0, 0.95, 0.6) if what == "perfect" else Color(0.6, 0.9, 1.0), 1.2 if what == "perfect" else 0.7)
-				blocks_seen += 1
-		"guard_break":   # their guard broke: the crack, and a burst of sparks
-			Sfx.play("guard_break", at)
-			Fx.impact(r.eye() + r.look() * 0.6 + Vector3.DOWN * 0.35, Color(1.0, 0.35, 0.2), 1.8)
-			blocks_seen += 1
+		"held":   # [source id, what, ...]: your own weapon handler, fist or hook of that id plays it on their copy (show_remote)
+			var me := Players.local()
+			if me != null and args.size() >= 2 and args[0] is String and args[1] is String:
+				for s: Node in me.event_sources():
+					if String(s.get("event_id")) == args[0]:
+						s.call("show_remote", args[1], args.slice(2), r, at)
+						break
 		"item":   # [item id, what, ...]: the item plays it (Item.show_remote)
 			if args.size() >= 2 and args[0] is String and args[1] is String:
 				Items.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
@@ -1147,10 +1123,6 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 			if args.size() >= 2 and args[0] is String and args[1] is String:
 				Abilities.show_remote(StringName(args[0]), args[1], args.slice(2), r, at)
 				abilities_shown += 1
-		"hook_fire":
-			Sfx.play("hook_fire", at)
-		"hook_hit":
-			Sfx.play("hook_hit", at)
 		"rope":   # [what, who, ...]: a rope between friends (NetRope)
 			rope.on_event(whose, args)
 
