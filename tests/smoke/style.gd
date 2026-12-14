@@ -5,6 +5,8 @@ extends "res://tests/smoke/surfaces.gd"
 
 const STYLE_HIT := "res://scripts/kit/hit_info.gd"
 const STYLE_RESULT := "res://scripts/combat/hit_result.gd"
+const STYLE_METER := "res://scripts/style/style_meter.gd"
+const STYLE_FOUND_TMP := "user://_test_style_book.json"
 
 
 func _style_checks(player, main) -> void:
@@ -14,6 +16,7 @@ func _style_checks(player, main) -> void:
 	player.invulnerable = false
 	player.health = player.max_health
 	m.reset()
+	_style_found_all(m)   # (a throwaway style book with every move found: the other checks count exact points, no NEW! bonus)
 	_style_book_checks(m)
 	await _style_fight_checks(player, m)
 	_style_unit_checks(player, m)
@@ -21,6 +24,8 @@ func _style_checks(player, main) -> void:
 	_style_fresh_checks(player, m)
 	_style_record_checks(player, m)
 	await _style_ui_checks(player, m, main)
+	_style_new_checks(player, m)
+	load(STYLE_METER).use_found_file(load(STYLE_METER).FOUND_PATH)   # (back to the real one)
 	m.on = keep[0]
 	m.multi_kill_window = keep[1]
 	player.invulnerable = keep[2]
@@ -429,3 +434,55 @@ func _style_record_checks(player, m) -> void:
 	_check("style records: this fight's numbers (B, 1 s at it, shotgun used most, 1 went stale) stay through your death; the arena record keeps best style B; the death screen line says 'B rank ... s at B' and 'best SS' only when that's higher; run_end's summary has them; the next fight starts again",
 		counted and kept and recorded and line_ok and no_best and summary_ok and fresh_fight,
 		[counted, s, kept, recorded, rec, line, no_best, summary_ok, sum, fresh_fight])
+
+
+## A throwaway style book with every move found except `but`.
+func _style_found_all(m, but := "") -> void:
+	var d := {}
+	for mv in m.book.moves:
+		if String(mv.id) != but:
+			d[String(mv.id)] = true
+	var f := FileAccess.open(STYLE_FOUND_TMP, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	load(STYLE_METER).use_found_file(STYLE_FOUND_TMP)
+
+
+# Step 5, the style book: a move done for the first time ever says NEW! and pays the bonus on top,
+# once; it's saved (found again after a reload); the Codex's Style book page counts it and shows
+# its name and points (hidden ones: ??? with how to do it); every move and modifier has a hint;
+# the Heals page says health doesn't come back on its own.
+func _style_new_checks(player, m) -> void:
+	var SM = load(STYLE_METER)
+	var CD = load("res://scripts/ui/codex_data.gd")
+	_style_found_all(m, "slingshot")
+	var total: int = m.book.moves.size()
+	var before: String = CD.style_book_text()
+	var counted_before: bool = before.contains("%d / %d found" % [total - 1, total]) and before.contains("???")
+	m.reset()
+	m._since_fight = 0.0
+	var p0: float = m.points
+	m.event("slingshot")
+	var first: float = m.points - p0
+	var tagged: bool = not m.feed.is_empty() and m.feed[-1].get("tag", "") == "NEW!"
+	p0 = m.points
+	m.event("slingshot")
+	var second: float = m.points - p0
+	SM.use_found_file(STYLE_FOUND_TMP)   # (forget it, read the file again: it was saved)
+	var saved: bool = SM.is_found(&"slingshot")
+	var after: String = CD.style_book_text()
+	var counted_after: bool = after.contains("%d / %d found" % [total, total]) and after.contains("SLINGSHOT") and not after.contains("???")
+	var hints := true
+	for mv in m.book.moves:
+		hints = hints and mv.hint != ""
+	for d in m.book.mods:
+		hints = hints and d.hint != ""
+	var pages := {}
+	for e in CD.entries():
+		pages[e["title"]] = e["body"]
+	var codex_ok: bool = pages.has("Style book") and pages.has("Style meter") and String(pages.get("Heals", "")).contains("not[/b] come back on its own")
+	m.reset()
+	_style_found_all(m)
+	_check("style book: a first-ever SLINGSHOT says NEW! and pays 20 + 100, the next time 20; it's saved; the Codex's Style book goes from %d / %d found (???) to all found with its name; every move and modifier has a hint; Style pages are in the Codex and Heals says health doesn't come back on its own" % [total - 1, total],
+		counted_before and is_equal_approx(first, 20.0 + m.new_bonus) and tagged and is_equal_approx(second, 20.0) and saved and counted_after and hints and codex_ok,
+		[counted_before, first, tagged, second, saved, counted_after, hints, codex_ok])

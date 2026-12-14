@@ -36,3 +36,5 @@ func applies(state: Variant, flags := -1, dist := -1.0, move_ids: Array = []) ->
 		if max_distance > 0.0 and dist > max_distance:
 			return false
 	return when == null or when.test(state, flags)
+## When it applies, in plain words (the style book in the Codex).
+@export_multiline var hint := ""

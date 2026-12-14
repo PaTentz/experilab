@@ -231,6 +231,7 @@ func _bind() -> void:
 		_player.style.scored.connect(func(text: String, pts: float) -> void: log_event("style", {"text": text, "pts": snappedf(pts, 0.1)}))
 		_player.style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
 			log_event("style_rank", {"rank": _player.style.letter(), "up": up, "by_hit": by_hit}))
+		_player.style.found_move.connect(func(id: StringName) -> void: log_event("style_new", {"move": String(id)}))
 	_player.dashed.connect(func() -> void: _count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1)}))
 	_player.wallran.connect(func(speed: float) -> void: _count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
 	_player.jumped.connect(func() -> void: _note("jump"))

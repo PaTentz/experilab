@@ -56,7 +56,9 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 			guns += weapon_text(gd, slot) + "\n"
 	e.append(_page("Your moves", "Guns", guns + "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
 	e.append(_page("Your moves", "Heals",
-		"Only with " + TELL + "Souls rules" + END + " (X): a few heals per fight, they take a moment to drink and slow you down. Getting hit while drinking wastes it. Without Souls rules your health comes back by itself after a short time out of danger."))
+		"Your health does [b]not[/b] come back on its own: you heal by fighting well.\n[b]Rally[/b]: what a hit just took stays on your bar as a lighter part for a moment. Hit back right away to win it back.\n[b]Parries[/b]: a punch parry or a perfect sword guard gives a little back.\nYour " + DO + "style rank" + END + " multiplies these (see Style). Health is full again after a death, a retry or a door.\nWith " + TELL + "Souls rules" + END + " (X): a few heal flasks per fight; drinking takes a moment and slows you, and a hit while drinking wastes it."))
+	e.append(_page("Style", "Style meter", style_meter_text()))
+	e.append(_page("Style", "Style book", style_book_text()))
 	# ------------------------------------------------------------ rules
 	e.append(_page("Rules", "Weak spots & crits",
 		"Many enemies have a weak spot that takes extra damage. Players and enemies take extra on the [b]head[/b]: how much depends on the gun (assault rifle and shotgun x1.5, sniper x3; the sword, punches, slams and blasts none). Crits show as big orange numbers with a \"!\", an orange hitmarker and a sharper chime."))
@@ -152,6 +154,43 @@ static func _weapon_keys_row() -> String:
 		keys.append(str(_key_of(slot)))
 		names.append(weapon_name(Weapons.def(slot)))
 	return _row(" / ".join(keys), " / ".join(names) + " (or the mouse wheel)")
+
+
+## The Style meter page: how it works, its ranks and what each does to your heals (from the book).
+static func style_meter_text() -> String:
+	var book := load(StyleMeter.BOOK) as StyleBook
+	var t := "Everything cool you do in a fight earns [b]style[/b]: damage you deal, and named moves on top (they show at the top right). Enough style makes a rank. Doing it while airborne, on a wall, sliding, up close... " + DO + "multiplies" + END + " it.\n"
+	t += "It drains on its own, faster at higher ranks and faster still once you stop. " + BAD + "Getting hit" + END + " drops it by as much as the hit took from you (a quarter of your health = one rank); a perfect dodge costs nothing.\n"
+	t += "[b]Freshness[/b]: the same weapon or move over and over pays less (" + TELL + "STALE" + END + ", then " + BAD + "DEAD" + END + "). Switch it up and it comes back.\n"
+	t += "[b]Why it matters[/b]: your rank multiplies the health that rally, parries and finishers give back.\n\n[table=3]"
+	if book != null:
+		for r: StyleRankDef in book.ranks:
+			t += "[cell][color=#%s][b]%s[/b][/color]   [/cell][cell]%s   [/cell][cell]heals x%s[/cell]" % [r.color.to_html(false), r.letter, " / ".join(r.words), String.num(r.heal_mult, 2)]
+	return t + "[/table]"
+
+
+## The Style book page: every move, found ones by name and points, the rest hidden (with how
+## to do them), "N / M found"; then the modifiers.
+static func style_book_text() -> String:
+	var book := load(StyleMeter.BOOK) as StyleBook
+	if book == null:
+		return ""
+	var n := 0
+	for m: StyleMoveDef in book.moves:
+		if m != null and StyleMeter.is_found(m.id):
+			n += 1
+	var t := "Every move the style meter knows. Do one for the first time ever and it says " + TELL + "NEW!" + END + " and pays a bonus.\n[b]%d / %d found[/b]\n\n[table=3]" % [n, book.moves.size()]
+	for m: StyleMoveDef in book.moves:
+		if m == null:
+			continue
+		var name := " / ".join(m.words) if StyleMeter.is_found(m.id) else "???"
+		var pts := "%d" % roundi(m.points) if StyleMeter.is_found(m.id) else ""
+		t += "[cell][b]%s[/b]   [/cell][cell]%s   [/cell][cell][color=#9999aa]%s[/color][/cell]" % [name, pts, m.hint]
+	t += "[/table]\n\n[b]Modifiers[/b] (multiply what you did)\n[table=3]"
+	for d: StyleModDef in book.mods:
+		if d != null:
+			t += "[cell][b]%s[/b]   [/cell][cell]x%s   [/cell][cell][color=#9999aa]%s[/color][/cell]" % [d.word, String.num(d.mult, 2), d.hint]
+	return t + "[/table]"
 
 
 static func _page(cat: String, title: String, body: String) -> Dictionary:

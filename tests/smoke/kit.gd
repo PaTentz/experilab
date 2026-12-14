@@ -1021,6 +1021,8 @@ func _kit_heal_checks(player) -> void:
 		player.receive_hit(load(HIT_INFO).make(n, Vector3.FORWARD, "test", 0, PackedStringArray()))
 	# Rally.
 	heal.clear()
+	if player.style != null:
+		player.style.reset()   # (no style rank: it would multiply the heals, docs/style_meter.md step 2)
 	heal.rally = true
 	heal.hard_damage = false
 	player.health = player.max_health

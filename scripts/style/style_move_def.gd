@@ -29,3 +29,6 @@ func word() -> String:
 ## pays less. Empty: never wears (kills, reactions, a fight won: those reward what you did,
 ## not one button).
 @export var verb := &""
+## How to do it, in plain words (the style book in the Codex shows it, found or not, so it
+## teaches what our moves can do).
+@export_multiline var hint := ""

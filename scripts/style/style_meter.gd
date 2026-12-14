@@ -10,8 +10,15 @@ extends Node
 signal scored(text: String, points: float)
 ## The rank changed (-1 = no rank). `by_hit`: you got hit.
 signal rank_changed(rank: int, up: bool, by_hit: bool)
+## A move done for the first time ever (the style book: NEW!).
+signal found_move(id: StringName)
 
 const BOOK := "res://resources/style/style_book.tres"
+## The moves you have ever done (the style book in the Codex): { move id: true }, kept on disk.
+const FOUND_PATH := "user://style_book.json"
+static var found_path := FOUND_PATH   ## (tests point this at a throwaway file)
+static var found := {}
+static var _found_loaded := false
 
 ## The meter works (off: no points, no feed, no rank).
 @export var on := true
@@ -34,6 +41,10 @@ const BOOK := "res://resources/style/style_book.tres"
 @export_range(0.5, 10.0, 0.1, "or_greater", "suffix:s") var feed_time := 2.5
 ## At most this many feed lines at once (the oldest go first).
 @export_range(1, 20, 1) var feed_lines := 6
+
+## The first time ever you do a move it says NEW! and gives this many points on top (the style
+## book in the Codex keeps what you found). 0 = just the NEW! tag.
+@export_range(0.0, 1000.0, 1.0, "or_greater") var new_bonus := 100.0
 
 @export_group("Heals")
 ## Your rank multiplies the life good play gives back (each rank's heal_mult in the book: D x1 up
@@ -241,6 +252,12 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 			tag_color = fresh.color
 			key_parts.append(tag)
 	var pts := base * mult
+	var new_ids := _first_time(ms)
+	if not new_ids.is_empty():   # (the first time ever: NEW!, a bonus, a page in the style book)
+		tag = "NEW!"
+		tag_color = Color(1.0, 0.82, 0.3)
+		key_parts.append(tag)
+		pts += new_bonus * new_ids.size()
 	_ensure_fight()
 	fight["moves"] = int(fight["moves"]) + 1
 	add_points(pts)
@@ -328,6 +345,53 @@ func _wear(thing: String, amount: float) -> void:
 	if after != null and after.tagged and (before == null or not before.tagged):
 		_ensure_fight()
 		fight["went_stale"] = int(fight["went_stale"]) + 1
+
+
+## The moves among these never done before: now found (saved; found_move for each).
+func _first_time(ms: Array[StyleMoveDef]) -> Array[StringName]:
+	var got: Array[StringName] = []
+	_load_found()
+	for m: StyleMoveDef in ms:
+		if m.id != &"" and not found.has(String(m.id)) and not got.has(m.id):
+			got.append(m.id)
+			found[String(m.id)] = true
+	if not got.is_empty():
+		_save_found()
+		for id in got:
+			found_move.emit(id)
+	return got
+
+
+## Have you ever done this move? (the style book)
+static func is_found(id: StringName) -> bool:
+	_load_found()
+	return found.has(String(id))
+
+
+static func _load_found() -> void:
+	if _found_loaded:
+		return
+	_found_loaded = true
+	found = {}
+	if FileAccess.file_exists(found_path):
+		var data: Variant = SafeFile.read_json(found_path)
+		if data is Dictionary:
+			for k in data:
+				found[String(k)] = true
+
+
+## (scripted runs with --lab-defaults don't write: they'd mark moves found you never did)
+static func _save_found() -> void:
+	if found_path == FOUND_PATH and OS.get_cmdline_user_args().has("--lab-defaults"):
+		return
+	SafeFile.write_text(found_path, JSON.stringify(found, "  "))
+
+
+## (tests) Point the style book at another file and forget what was loaded.
+static func use_found_file(path: String) -> void:
+	found_path = path
+	found = {}
+	_found_loaded = false
 
 
 ## A fight starts its numbers again (the first thing that counts after no fight).

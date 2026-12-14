@@ -82,6 +82,7 @@ heal_mult = 2.5
 [sub_resource type="Resource" id="move_kill"]
 script = ExtResource("3_move")
 id = &"kill"
+hint = "Finish an enemy."
 event = "kill"
 words = PackedStringArray("KILL")
 points = 60.0
@@ -89,6 +90,7 @@ points = 60.0
 [sub_resource type="Resource" id="move_headshot_kill"]
 script = ExtResource("3_move")
 id = &"headshot_kill"
+hint = "Finish an enemy with a hit on its head or a weak spot."
 event = "kill"
 detail = "crit"
 words = PackedStringArray("HEADSHOT")
@@ -97,6 +99,7 @@ points = 90.0
 [sub_resource type="Resource" id="move_multi_kill"]
 script = ExtResource("3_move")
 id = &"multi_kill"
+hint = "Finish a second enemy right after the first (within a second and a half)."
 event = "multi_kill"
 words = PackedStringArray("MULTI KILL")
 points = 80.0
@@ -104,6 +107,7 @@ points = 80.0
 [sub_resource type="Resource" id="move_hook_punch"]
 script = ExtResource("3_move")
 id = &"hook_punch"
+hint = "Hook an enemy with the grappling hook, ride in and punch right away."
 verb = &"hook"
 event = "hit"
 detail = "hook"
@@ -113,6 +117,7 @@ points = 50.0
 [sub_resource type="Resource" id="move_returned"]
 script = ExtResource("3_move")
 id = &"returned"
+hint = "Punch an enemy shot just before it hits you: it flies back, and hits an enemy."
 verb = &"parry"
 event = "hit"
 detail = "parry"
@@ -122,6 +127,7 @@ points = 60.0
 [sub_resource type="Resource" id="move_slam"]
 script = ExtResource("3_move")
 id = &"slam"
+hint = "Slam down (crouch in the air) onto an enemy."
 verb = &"slam"
 event = "hit"
 detail = "slam"
@@ -131,6 +137,7 @@ points = 40.0
 [sub_resource type="Resource" id="move_perfect_dodge"]
 script = ExtResource("3_move")
 id = &"perfect_dodge"
+hint = "Dash into a hit at the very last moment: it misses you."
 event = "perfect_dodge"
 words = PackedStringArray("PERFECT DODGE")
 points = 50.0
@@ -138,6 +145,7 @@ points = 50.0
 [sub_resource type="Resource" id="move_parry"]
 script = ExtResource("3_move")
 id = &"parry"
+hint = "Punch an enemy shot back just before it hits you."
 verb = &"parry"
 event = "parry"
 words = PackedStringArray("PARRY")
@@ -146,6 +154,7 @@ points = 40.0
 [sub_resource type="Resource" id="move_perfect_guard"]
 script = ExtResource("3_move")
 id = &"perfect_guard"
+hint = "Raise the sword's guard just as a hit or a shot reaches you."
 verb = &"guard"
 event = "perfect_guard"
 words = PackedStringArray("PERFECT GUARD")
@@ -154,6 +163,7 @@ points = 50.0
 [sub_resource type="Resource" id="move_shots_cleared"]
 script = ExtResource("3_move")
 id = &"shots_cleared"
+hint = "Pop enemy shots out of the air in front of you with a shotgun blast."
 event = "shots_cleared"
 words = PackedStringArray("SHOTS CLEARED")
 points = 30.0
@@ -161,6 +171,7 @@ points = 30.0
 [sub_resource type="Resource" id="move_perfect_reload"]
 script = ExtResource("3_move")
 id = &"perfect_reload"
+hint = "Press reload again while the bar is in the sweet spot."
 event = "perfect_reload"
 words = PackedStringArray("PERFECT RELOAD")
 points = 25.0
@@ -168,6 +179,7 @@ points = 25.0
 [sub_resource type="Resource" id="move_slingshot"]
 script = ExtResource("3_move")
 id = &"slingshot"
+hint = "Let go of the grappling hook at the bottom of a swing, for a burst of speed."
 event = "slingshot"
 words = PackedStringArray("SLINGSHOT")
 points = 20.0
@@ -175,6 +187,7 @@ points = 20.0
 [sub_resource type="Resource" id="move_shatter"]
 script = ExtResource("3_move")
 id = &"shatter"
+hint = "Hit something frozen with something heavy (a slam, an explosive): the ice breaks."
 event = "reaction"
 detail = "shatter"
 words = PackedStringArray("SHATTERED")
@@ -183,6 +196,7 @@ points = 90.0
 [sub_resource type="Resource" id="move_spike"]
 script = ExtResource("3_move")
 id = &"spike"
+hint = "Slam or blast an enemy that's in the air: it's driven into the floor."
 event = "reaction"
 detail = "spike"
 words = PackedStringArray("SPIKED")
@@ -191,6 +205,7 @@ points = 90.0
 [sub_resource type="Resource" id="move_chain_shock"]
 script = ExtResource("3_move")
 id = &"chain_shock"
+hint = "Shock something wet: it jumps to everything wet nearby."
 event = "reaction"
 detail = "chain_shock"
 words = PackedStringArray("CHAIN SHOCK")
@@ -199,6 +214,7 @@ points = 70.0
 [sub_resource type="Resource" id="move_flash_freeze"]
 script = ExtResource("3_move")
 id = &"flash_freeze"
+hint = "Hit something wet with cold: it freezes at once."
 event = "reaction"
 detail = "flash_freeze"
 words = PackedStringArray("FLASH FROZEN")
@@ -207,6 +223,7 @@ points = 70.0
 [sub_resource type="Resource" id="move_flare"]
 script = ExtResource("3_move")
 id = &"flare"
+hint = "Set fire to something oiled: a burst of flame."
 event = "reaction"
 detail = "flare"
 words = PackedStringArray("FLARE UP")
@@ -215,6 +232,7 @@ points = 70.0
 [sub_resource type="Resource" id="move_steam"]
 script = ExtResource("3_move")
 id = &"steam"
+hint = "Hit something burning with water: it goes out in a cloud of steam."
 event = "reaction"
 detail = "steam"
 words = PackedStringArray("DOUSED")
@@ -223,6 +241,7 @@ points = 50.0
 [sub_resource type="Resource" id="move_thaw"]
 script = ExtResource("3_move")
 id = &"thaw"
+hint = "Hit something frozen with fire: it melts, wet."
 event = "reaction"
 detail = "thaw"
 words = PackedStringArray("THAWED")
@@ -231,6 +250,7 @@ points = 40.0
 [sub_resource type="Resource" id="move_critical"]
 script = ExtResource("3_move")
 id = &"critical"
+hint = "A precise hit (a sniper shot) on a marked enemy."
 event = "reaction"
 detail = "critical"
 words = PackedStringArray("CRITICAL")
@@ -239,6 +259,7 @@ points = 70.0
 [sub_resource type="Resource" id="move_part_broken"]
 script = ExtResource("3_move")
 id = &"part_broken"
+hint = "Break a piece off an enemy (armor, a weak part)."
 event = "part_broken"
 words = PackedStringArray("BROKEN")
 points = 120.0
@@ -246,6 +267,7 @@ points = 120.0
 [sub_resource type="Resource" id="move_windup_cut"]
 script = ExtResource("3_move")
 id = &"windup_cut"
+hint = "Shock or rattle an enemy while it winds up an attack: it flinches and the attack is called off."
 event = "windup_cut"
 words = PackedStringArray("INTERRUPTED")
 points = 60.0
@@ -253,6 +275,7 @@ points = 60.0
 [sub_resource type="Resource" id="move_phase"]
 script = ExtResource("3_move")
 id = &"phase"
+hint = "Push a boss into its next phase."
 event = "phase"
 words = PackedStringArray("NEXT PHASE")
 points = 150.0
@@ -260,6 +283,7 @@ points = 150.0
 [sub_resource type="Resource" id="move_won"]
 script = ExtResource("3_move")
 id = &"won"
+hint = "Win a fight."
 event = "won"
 words = PackedStringArray("FIGHT WON")
 points = 200.0
@@ -298,6 +322,7 @@ all_of = 16777216
 [sub_resource type="Resource" id="mod_airborne"]
 script = ExtResource("4_mod")
 id = &"airborne"
+hint = "In the air for a moment already (not on a wall or a rope)."
 word = "AIRBORNE"
 mult = 1.5
 when = SubResource("when_airborne")
@@ -305,6 +330,7 @@ when = SubResource("when_airborne")
 [sub_resource type="Resource" id="mod_on_the_wall"]
 script = ExtResource("4_mod")
 id = &"on_the_wall"
+hint = "While wall-running."
 word = "ON THE WALL"
 mult = 1.75
 when = SubResource("when_wall")
@@ -312,6 +338,7 @@ when = SubResource("when_wall")
 [sub_resource type="Resource" id="mod_on_the_rope"]
 script = ExtResource("4_mod")
 id = &"on_the_rope"
+hint = "While hanging on the grappling hook."
 word = "ON THE ROPE"
 mult = 1.75
 when = SubResource("when_rope")
@@ -319,6 +346,7 @@ when = SubResource("when_rope")
 [sub_resource type="Resource" id="mod_at_speed"]
 script = ExtResource("4_mod")
 id = &"at_speed"
+hint = "While moving fast."
 word = "AT SPEED"
 mult = 1.25
 when = SubResource("when_speed")
@@ -326,6 +354,7 @@ when = SubResource("when_speed")
 [sub_resource type="Resource" id="mod_sliding"]
 script = ExtResource("4_mod")
 id = &"sliding"
+hint = "While sliding."
 word = "SLIDING"
 mult = 1.25
 when = SubResource("when_sliding")
@@ -333,6 +362,7 @@ when = SubResource("when_sliding")
 [sub_resource type="Resource" id="mod_point_blank"]
 script = ExtResource("4_mod")
 id = &"point_blank"
+hint = "Up close (3 m or less)."
 word = "POINT BLANK"
 mult = 1.25
 max_distance = 3.0
@@ -340,6 +370,7 @@ max_distance = 3.0
 [sub_resource type="Resource" id="mod_from_far"]
 script = ExtResource("4_mod")
 id = &"from_far"
+hint = "From far away (30 m or more)."
 word = "FROM FAR"
 mult = 1.5
 min_distance = 30.0
@@ -347,6 +378,7 @@ min_distance = 30.0
 [sub_resource type="Resource" id="mod_last_second"]
 script = ExtResource("4_mod")
 id = &"last_second"
+hint = "Right after a perfect dodge (within a second)."
 word = "LAST SECOND"
 mult = 2.0
 when = SubResource("when_last_second")
@@ -355,6 +387,7 @@ skip_moves = Array[StringName]([&"perfect_dodge"])
 [sub_resource type="Resource" id="mod_clutch"]
 script = ExtResource("4_mod")
 id = &"clutch"
+hint = "While your health is low."
 word = "CLUTCH"
 mult = 1.5
 when = SubResource("when_clutch")

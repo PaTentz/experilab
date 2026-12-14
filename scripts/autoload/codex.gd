@@ -39,6 +39,8 @@ func set_open(open: bool) -> void:
 		for en: Dictionary in _entries:   # the Controller page follows the layout you play with now
 			if en.get("title", "") == "Controller":
 				en["body"] = CodexData._controller_page()
+			elif en.get("title", "") == "Style book":   # (the moves you found since)
+				en["body"] = CodexData.style_book_text()
 		if DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
