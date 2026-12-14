@@ -27,52 +27,9 @@ func _jump_checks(player) -> void:
 	_check("movement ruler: its jump height matches a real jump", absf(peaks[0] - ruler["jump_height"]) < 0.12, [peaks[0], ruler["jump_height"]])
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 	player.variable_jump = false
-	# Double jump (on by default): one more jump after a normal one, then no more till you land.
-	_check("double jump on by default", player.double_jump.double_jump)
-	_put(player, Vector3(0, 1, 34))
-	await _frames(35)
-	await _tap_jump()
-	await _frames(20)
-	var dj0: float = player.velocity.y
-	await _tap_jump()
-	var dj1: float = player.velocity.y
-	await _frames(10)
-	var dj2: float = player.velocity.y
-	await _tap_jump()
-	_check("double jump: once after a jump, then none", dj1 > dj0 + 3.0 and dj1 > player.double_jump.double_jump_velocity - 1.0 and player.velocity.y < dj2 + 0.5,
-		[dj0, dj1, dj2, player.velocity.y])
-	player.double_jump.double_jump = false   # the saved-jump checks below are about the saved jump alone
-	# Saved jump: left the ground without jumping (here: fell off) = one jump in the air.
-	_put(player, Vector3(0, 1, 34))
-	await _frames(20)
-	_put(player, Vector3(0, 9, 34))   # off a ledge: no jump used
-	await _frames(15)                 # past coyote time
-	await _tap_jump()
-	var vy1: float = player.velocity.y
-	await _frames(10)
-	await _tap_jump()
-	var vy2: float = player.velocity.y
-	_check("saved jump: fell off without jumping, can jump once in the air", vy1 > player.jump_velocity - 1.0 and vy2 < vy1 - 3.0, [vy1, vy2])
-	# A normal jump uses it up: no second jump.
-	_put(player, Vector3(0, 1, 34))
-	await _frames(35)
-	await _tap_jump()
-	await _frames(20)
-	var vy3: float = player.velocity.y
-	await _tap_jump()
-	_check("saved jump: a normal jump uses it up", player.velocity.y < vy3 + 0.5, [vy3, player.velocity.y])
-	player.air_jump.saved_air_jump = false
-	_put(player, Vector3(0, 1, 34))
-	await _frames(20)
-	_put(player, Vector3(0, 9, 34))
-	await _frames(15)
-	var vy4: float = player.velocity.y
-	await _tap_jump()
-	_check("saved jump: off in the Lab = no air jump", player.velocity.y < vy4, [vy4, player.velocity.y])
-	player.air_jump.saved_air_jump = true
-	player.double_jump.double_jump = true
-	_put(player, Vector3(0, 1, 34))
-	await _frames(20)
+	# Double jump and the saved jump (on by default): how they move is in the move traces
+	# (jump_double, falling off with each on and off: _move_trace_checks).
+	_check("double jump and saved jump on by default", player.double_jump.double_jump and player.air_jump.saved_air_jump)
 
 
 # The shared item system (Item / Items): what every item gets without its own code.
@@ -161,9 +118,10 @@ func _ability_checks(player) -> void:
 
 # ---------------------------------------------------------------- before/after move traces
 # Scripted dash and slam runs, recorded frame by frame (where you are, how fast, what you're
-# doing). The first run saves them (tests/golden/move_traces.json); every later run must match
-# them, so moving a move into its own script can't change how it feels. Delete the file to
-# re-record after a deliberate change. (Written against both the old and new player code.)
+# doing), kept in tests/golden/move_traces.json: every run must match them, so moving a move
+# into its own script can't change how it feels. After a deliberate change to a move, save them
+# anew: bash tests/run_smoke.sh --only=movetrace --record-traces. A missing file fails, and so
+# does a scenario with nothing recorded. (Written against both the old and new player code.)
 
 const MT_FILE := "res://tests/golden/move_traces.json"
 const MT_ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jump", "dash", "slide", "sprint", "aim", "fire"]
@@ -480,7 +438,12 @@ func _move_trace_checks(player) -> void:
 	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))
 	await physics_frame
 	var climb := [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"], [34, "release", "move_forward"]]
+	var mantle_sounds := [0]   # (its sound: the mantled signal, once per climb; the traces hold the rest)
+	var count_mantle := func() -> void: mantle_sounds[0] += 1
+	p.mantled.connect(count_mantle)
 	traces["mantle_jump"] = await _mt_run(p, spot, 70, climb)
+	p.mantled.disconnect(count_mantle)
+	_check("mantle: one climb, one mantle sound", mantle_sounds[0] == 1, mantle_sounds[0])
 	traces["mantle_run_in"] = await _mt_run(p, spot + Vector3(0, 0, 8), 90, [[0, "press", "move_forward"], [42, "press", "jump"], [60, "release", "jump"], [66, "release", "move_forward"]])
 	traces["mantle_dash"] = await _mt_run(p, spot + Vector3(0, 0, 4), 70, [[0, "press", "move_forward"], [2, "press", "jump"], [4, "release", "jump"], [14, "press", "dash"], [16, "release", "dash"], [50, "release", "move_forward"]])
 	var hit_once := [false]
@@ -558,18 +521,25 @@ func _move_trace_checks(player) -> void:
 	traces["outcomes"] = [outcome]
 	var sane := _mt_sanity(JSON.parse_string(JSON.stringify(traces)))
 	_check("move traces: every scenario does what it's for (two dashes, slams land, slide only when held, a dash ends a slam, a launch ends a dash, dodges, mantles climb and are untouchable, wall-runs and kicks, air jumps, slides and crouches)", sane.is_empty(), sane)
-	# Compare with the saved run (or save this one).
+	# Compare with the saved run (or, asked with --record-traces, save this one).
 	var now_json := JSON.stringify(traces)
-	if not FileAccess.file_exists(MT_FILE):
+	_read_args()
+	if _record_traces:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/golden"))
 		var f := FileAccess.open(MT_FILE, FileAccess.WRITE)
 		f.store_string(now_json)
 		f.close()
-		_check("move traces: recorded (first run; later runs compare against these)", true, traces.keys())
+		_check("move traces: recorded anew (--record-traces; later runs compare against these)", true, traces.keys())
+		return
+	if not FileAccess.file_exists(MT_FILE):
+		_check("move traces: the recorded traces are there (%s; after a deliberate change to a move: bash tests/run_smoke.sh --only=movetrace --record-traces)" % MT_FILE, false, "missing")
 		return
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MT_FILE))
 	var now: Dictionary = JSON.parse_string(now_json)   # (through JSON too, so numbers compare alike)
 	var diffs := []
+	for k: String in now:   # (a scenario with nothing recorded compares against nothing: it fails until it's recorded)
+		if not saved.has(k):
+			diffs.append([k, "not recorded: --record-traces"])
 	for k: String in saved:
 		var a: Array = saved[k]
 		var b: Array = now.get(k, [])

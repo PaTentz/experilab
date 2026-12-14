@@ -16,6 +16,7 @@ var _times := {}
 var _lap_ms := Time.get_ticks_msec()
 var _print_times := false
 var _quiet := false
+var _record_traces := false   ## --record-traces: the move traces are saved anew (after a deliberate change to a move)
 var _args_read := false
 
 
@@ -30,6 +31,7 @@ func _read_args() -> void:
 			_skip = a.trim_prefix("--skip=").split(",")
 		_print_times = _print_times or a == "--times"
 		_quiet = _quiet or a == "--quiet-setup"
+		_record_traces = _record_traces or a == "--record-traces"
 
 
 func _want(section: String) -> bool:
@@ -178,20 +180,6 @@ func _use_door(door) -> bool:
 	ev.pressed = true
 	player.interactor._unhandled_input(ev)
 	return ok
-
-
-## Wake one critter next to the player on the test pad; returns the damage it did.
-func _foe_trial(c, player, at: Vector3, frames: int) -> float:
-	c.process_mode = Node.PROCESS_MODE_INHERIT
-	c.global_position = at
-	c.home = at
-	c.velocity = Vector3.ZERO
-	_put(player, Vector3(300, 0.05, 0))
-	player.health = 1000.0
-	c.aggro = true
-	await _frames(frames)
-	c.process_mode = Node.PROCESS_MODE_DISABLED
-	return 1000.0 - player.health
 
 
 func Combat_center(n) -> Vector3:

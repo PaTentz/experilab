@@ -76,44 +76,10 @@ func _basics_lab(player, _hud) -> void:
 
 
 func _basics_moves(player, _hud) -> void:
-	# Mantle: jump at a 2.2 m block (too high to jump onto) on a private test pad, end up standing on it
+	# (Mantle, double and saved jumps, slides, wall-runs: the move traces, _move_trace_checks.)
 	var pad := _test_box(Vector3(200, -0.5, 0), Vector3(20, 1, 20))
-	var block := _test_box(Vector3(200, 1.1, -4), Vector3(4, 2.2, 4))
 	await physics_frame
-	player.global_position = Vector3(200, 0.05, 0)
-	player.rotation.y = 0.0
-	player.velocity = Vector3.ZERO
-	player.reset_physics_interpolation()
-	await _frames(5)
-	Input.action_press("move_forward")
-	Input.action_press("jump")   # held, like a player reaching for a ledge
-	var did_mantle := false
-	var nod := 0.0
-	var lift := 0.0
-	var tuck := 0.0
-	var mantle_sounds := [0]
-	var count_mantle := func() -> void: mantle_sounds[0] += 1
-	player.mantled.connect(count_mantle)
-	for i in 70:
-		await physics_frame
-		if i == 25:
-			Input.action_release("jump")
-		did_mantle = did_mantle or player.mantle.active()
-		nod = minf(nod, player.camera.mantle_pitch)
-		lift = maxf(lift, player.camera.mantle_pitch)
-		tuck = maxf(tuck, player.gun.view.mantle_pose)
-		if did_mantle and not player.mantle.active():
-			break
-	player.mantled.disconnect(count_mantle)
-	Input.action_release("move_forward")
-	player.velocity = Vector3.ZERO
-	await _frames(5)
-	_check("mantle onto ledge", did_mantle and player.global_position.y > 2.15 and player.is_on_floor(), player.global_position)
-	await _frames(15)
-	_check("mantle feel: view nods down then up, gun tucks away, all settle back after",
-		nod < -0.03 and lift > 0.005 and tuck > 0.5 and mantle_sounds[0] == 1 and absf(player.camera.mantle_pitch) < 0.005 and player.gun.view.mantle_pose < 0.05,
-		[nod, lift, tuck, mantle_sounds[0], player.camera.mantle_pitch, player.gun.view.mantle_pose])
-	# Slam: dive from 6 m next to a target, hold slide -> damage + fast slide out
+	# Slam: dive from 6 m next to a target, hold slide: it lands hard and hurts the target
 	var dummy = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(dummy)
 	dummy.global_position = Vector3(202, 0, 6)
@@ -123,7 +89,6 @@ func _basics_moves(player, _hud) -> void:
 	await _frames(2)
 	Input.action_press("slide")
 	await _frames(2)
-	_check("slam starts", player.slam.active())
 	var slam_fall := [0.0]
 	player.slammed.connect(func(f): slam_fall[0] = f, CONNECT_ONE_SHOT)
 	for i in 40:
@@ -131,14 +96,11 @@ func _basics_moves(player, _hud) -> void:
 		if player.is_on_floor():
 			break
 	await _frames(2)
-	_check("slam lands hard", slam_fall[0] > 30.0, slam_fall[0])
-	_check("slam damages nearby", dummy.health.health < dummy.health.max_health, dummy.health.health)
-	_check("slam -> slide", player.sliding and player.get_horizontal_speed() > 12.0, player.get_horizontal_speed())
+	_check("slam: lands hard and hurts what's next to it (how it moves, into the slide: the move traces)", slam_fall[0] > 30.0 and dummy.health.health < dummy.health.max_health, [slam_fall[0], dummy.health.health])
 	Input.action_release("slide")
 	dummy.queue_free()
 
 	pad.queue_free()
-	block.queue_free()
 	player.respawn()
 	await _frames(10)
 
