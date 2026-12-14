@@ -13,7 +13,9 @@ extends RefCounted
 
 static var enabled := true   ## set by the Lab knob
 
-const REFRESH := 0.3         ## seconds between path queries (the goal moves all the time)
+const REFRESH := 0.3         ## at least this many seconds between path queries
+const GOAL_MOVED := 1.5      ## ...and only once the goal moved this far (metres) since the last one
+const REFRESH_MAX := 1.5     ## ...or this long passed anyway (a door opened, a wall went)
 const CORNER_REACHED := 0.7  ## flat distance at which a corner counts as passed
 
 var path := PackedVector3Array()   ## last path (for the debug view)
@@ -24,6 +26,8 @@ var leap_to := Vector3.ZERO        ## where it lands
 var _types := PackedInt32Array()
 var _i := 1
 var _refresh := 0.0
+var _since := 0.0                  # (seconds since the last query)
+var _goal_was := Vector3.INF       # (the goal at the last query)
 var layers := 1                    ## the navigation layers it paths on (Greybox.nav_layers_for: walkers lava can't hurt cross it)
 
 static var _params: NavigationPathQueryParameters3D
@@ -43,7 +47,10 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 		return goal
 	var pos := body.global_position
 	_refresh -= delta
-	if _refresh <= 0.0 or path.size() < 2:
+	_since += delta
+	if _goal_was == Vector3.INF or (_refresh <= 0.0 and (goal.distance_squared_to(_goal_was) > GOAL_MOVED * GOAL_MOVED or _since >= REFRESH_MAX)):   # (an empty path - off the navmesh - waits too: each query of a big map costs ~0.2 ms)
+		_since = 0.0
+		_goal_was = goal
 		_refresh = REFRESH * randf_range(0.8, 1.2)   # (a little each way: walkers that started together don't all query on one frame)
 		_query(map, pos, goal)
 		_i = 1
@@ -64,13 +71,18 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 ## Forget the current path (teleported home, landed a jump, new goal far away).
 func reset() -> void:
 	path.clear()
+	_goal_was = Vector3.INF
 	_types.clear()
 	_refresh = 0.0
 	detour = false
 	leap = false
 
 
+static var queries := 0   ## path queries made, every walker together (tests, perf)
+
+
 func _query(map: RID, from: Vector3, to: Vector3) -> void:
+	queries += 1
 	if _params == null:
 		_params = NavigationPathQueryParameters3D.new()
 		_params.metadata_flags = NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES

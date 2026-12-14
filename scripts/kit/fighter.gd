@@ -100,6 +100,7 @@ var _hit_shapes := {}         ## name -> HitShape
 var _live := {}               ## shape name -> HitDef (switched on now)
 var _landed := {}             ## shape name -> true once it hit you this time it's on
 var _rest := 0.0
+const PICK_AGAIN := 0.15   ## a pick that found nothing: it looks again this many seconds later
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
 var _opening := &""           ## a phase's opening move, waiting for it to be free
 var _music: AudioStream   ## the music of the phase it's in (null: its def's)
@@ -340,15 +341,7 @@ var _waiting := false  ## it wanted to attack but others hold the tickets: it ke
 func _apart() -> Vector3:
 	if def.spread <= 0.0:
 		return Vector3.ZERO
-	var out := Vector3.ZERO
-	for o in Fighters.near(global_position, def.spread):
-		if o == self:
-			continue
-		var away := global_position - o.global_position
-		away.y = 0.0
-		var l := away.length()
-		out += (away / l if l > 0.01 else global_basis.x) * (def.spread - l)
-	return out
+	return Fighters.push_apart(self, def.spread)
 
 
 ## Is it attacking on a ticket now (in a move it started)? Fighters frees the ticket once not.
@@ -403,7 +396,9 @@ func _fight_update(delta: float) -> void:
 			reflexes.give_back(r)   # (couldn't start: not counted against it)
 	_rest -= delta
 	if _rest <= 0.0:
-		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots())
+		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots() if _needs_spots() else {})
+		if m == null:   # (nothing it can do from here: it looks again in a moment, not every tick)
+			_rest = PICK_AGAIN
 		if m != null and m.is_attack() and not Fighters.take_ticket(self):   # (others are attacking: it waits its turn)
 			_waiting = true
 			_rest = 0.25
@@ -1034,6 +1029,16 @@ func _flinch_update(delta: float) -> void:
 ## Its arena spots and leaps: FighterLeaps.
 func _free_spots() -> Dictionary:
 	return FighterLeaps.free_spots(self)
+
+
+## Does any of its moves need a free arena spot? (Working them out costs leap rays to every spot.)
+func _needs_spots() -> bool:
+	if arena == null:
+		return false
+	for m in moves:
+		if m != null and m.spot >= 0:
+			return true
+	return false
 
 
 func can_reach(a: ArenaSpot) -> bool:

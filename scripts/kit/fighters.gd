@@ -39,6 +39,7 @@ static func join(f: Fighter) -> void:
 	if _all.has(f):
 		return
 	_all.append(f)
+	_grid_tick = -1   # (the grid again at the next ask)
 	events.joined.emit(f)
 
 
@@ -46,6 +47,7 @@ static func leave(f: Fighter) -> void:
 	if not _all.has(f):
 		return
 	_all.erase(f)
+	_grid_tick = -1
 	release(f)
 	if _music_on:
 		music_check()   # (it went mid-fight: an arena left, a group cleared away)
@@ -57,14 +59,63 @@ static func all() -> Array[Fighter]:
 	return _all
 
 
-## The living ones within `r` metres of `at`.
+## The living ones within `r` metres of `at`. (A coarse grid of where they stand, built once a
+## physics tick, so a crowd keeping apart doesn't test everyone against everyone.)
 static func near(at: Vector3, r: float) -> Array[Fighter]:
 	var out: Array[Fighter] = []
 	var r2 := r * r
-	for f in _all:
-		if not f.health.is_dead and f.global_position.distance_squared_to(at) <= r2:
-			out.append(f)
+	var grid := _grid_now()
+	for cx in range(floori((at.x - r) / CELL), floori((at.x + r) / CELL) + 1):
+		for cz in range(floori((at.z - r) / CELL), floori((at.z + r) / CELL) + 1):
+			var cell: Variant = grid.get(Vector2i(cx, cz))
+			if cell == null:
+				continue
+			for e: Array in cell:
+				if (e[1] as Vector3).distance_squared_to(at) <= r2 and is_instance_valid(e[0]) and not (e[0] as Fighter).health.is_dead:
+					out.append(e[0])
 	return out
+
+
+## How far and which way `f` should step to keep `spread` metres from the others (flat; each
+## closer one pushes it by how much too close it is). From the grid: no list made.
+static func push_apart(f: Fighter, spread: float) -> Vector3:
+	var out := Vector3.ZERO
+	var at := f.global_position
+	var grid := _grid_now()
+	for cx in range(floori((at.x - spread) / CELL), floori((at.x + spread) / CELL) + 1):
+		for cz in range(floori((at.z - spread) / CELL), floori((at.z + spread) / CELL) + 1):
+			var cell: Variant = grid.get(Vector2i(cx, cz))
+			if cell == null:
+				continue
+			for e: Array in cell:
+				if e[0] == f:
+					continue
+				var away: Vector3 = at - (e[1] as Vector3)
+				if away.length_squared() > spread * spread:   # (as near(): within spread, in 3D)
+					continue
+				away.y = 0.0
+				var l := away.length()
+				out += (away / l if l > 0.01 else f.global_basis.x) * (spread - l)
+	return out
+
+
+const CELL := 4.0   ## the grid's cell size, metres
+static var _grid := {}   # Vector2i cell -> [fighter, where it stood this tick] for each living one in it
+static var _grid_tick := -1
+
+
+static func _grid_now() -> Dictionary:
+	var tick := Engine.get_physics_frames()
+	if tick != _grid_tick:
+		_grid_tick = tick
+		_grid.clear()
+		for f in _all:
+			if is_instance_valid(f) and not f.health.is_dead:
+				var c := Vector2i(floori(f.global_position.x / CELL), floori(f.global_position.z / CELL))
+				if not _grid.has(c):
+					_grid[c] = []
+				_grid[c].append([f, f.global_position])
+	return _grid
 
 
 ## Is any fighter in a fight (has seen you, alive)?

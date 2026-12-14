@@ -6,6 +6,7 @@
 #   frames       standing in each level (and, in VERTIGO, every script's cost)
 #   door_windows a door's window into its world, up close: on vs off
 #   sky          what the sky costs in VERTIGO: full / light / plain / off
+#   crowd        many kit fighters at once: each physics tick, 30 mixed / 50 shooting / 50 walking
 # (The old enemies' and bosses' perf scripts - enemy_build, crowd, boss_stress - are in
 # legacy/tests/perf/, with the old enemies.)
 # All run with --lab-defaults: your saved Lab settings and run recordings are not touched.
@@ -25,9 +26,11 @@ if [ $quick -eq 1 ]; then
 	run 60 1920x1080 sky.gd frames=200
 	run 60 1920x1080 door_windows.gd frames=120
 	run 60 1920x1080 frames.gd mode=12 frames=300
+	run 60 1920x1080 crowd.gd n=30 kind=mix frames=300
 else
 	for m in 1 7 12 13 14; do run 60 1920x1080 frames.gd mode=$m; done
 	run 90 1920x1080 sky.gd frames=400
 	run 90 1920x1080 door_windows.gd frames=240
+	for k in "n=30 kind=mix" "n=50 kind=gunner" "n=50 kind=dummy"; do run 90 1920x1080 crowd.gd $k; done
 	run 90 1920x1080 frames.gd mode=7 frames=300 scripts=1 | grep -v "^FRAMES mode"
 fi
