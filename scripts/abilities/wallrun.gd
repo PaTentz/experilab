@@ -24,6 +24,19 @@ func _init() -> void:
 	lab_section = "Wall-run"
 
 
+func state_flags() -> int:
+	return PlayerState.WALLRUN if active() else 0
+
+
+func net_flags() -> int:
+	if not active():
+		return 0
+	var f := RemotePlayer.F_WALLRUN
+	if wall_normal.dot(player.global_basis.x) > 0.0:   # the wall pushes you right: it's on your left
+		f |= RemotePlayer.F_WALL_LEFT
+	return f
+
+
 func active() -> bool:
 	return _running
 

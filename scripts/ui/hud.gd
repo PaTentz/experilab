@@ -853,8 +853,9 @@ func _panel_state() -> Array:
 	var heal := player.healing
 	if heal != null:
 		s.append_array([heal.rally_amount, heal.hard_damage, heal.hard])
-	if player.dash != null:
-		s.append_array([player.dash.max_charges(), player.dash.charges])
+	if player.abilities != null:   # (every move with charges: the dash)
+		for a: Ability in player.abilities.all():
+			s.append_array(a.charges_readout())
 	if player.items != null:
 		for it: Item in [player.items.current(Item.THROW), player.items.current(Item.USE)]:
 			s.append(it)
@@ -907,14 +908,16 @@ func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 			cv.draw_rect(Rect2(hx, bar.position.y, heal.hard * per, bar.size.y), Color(0.12, 0.02, 0.04, 0.9))
 			cv.draw_line(Vector2(hx, bar.position.y - 2.0), Vector2(hx, bar.end.y + 2.0), UiStyle.DANGER, 2.0)
 	UiStyle.hud_text(cv, Vector2(bar.end.x + 10.0, bar.end.y + 1.0), "%d" % ceili(player.health), UiStyle.HUD_MID, hp_col, font)
-	# Charges: dash, then the throwable, then the drink.
+	# Charges: your moves' (the dash), then the throwable, then the drink.
 	var y := bottom - 13.0
 	var x := x0 + 18.0
-	if player.dash != null:
-		var dmax: int = player.dash.max_charges()
-		for i in dmax:
+	for a: Ability in player.abilities.all():   # (a player always has its moves)
+		var pips := a.charges_readout()
+		if pips.is_empty():
+			continue
+		for i in int(pips[1]):
 			var p := Vector2(x, y)
-			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
+			var fill := clampf(float(pips[0]) - float(i), 0.0, 1.0)
 			UiStyle.dot(cv, p, 7.5, outline)
 			cv.draw_arc(p, 5.0, 0.0, TAU, 20, Color(UiStyle.MOVE, 0.25), 1.5)
 			if fill >= 1.0:

@@ -1420,3 +1420,23 @@ func _net_junk_checks(player: Node) -> void:
 	var still_here: bool = root.get_tree().current_scene == scene and is_instance_valid(player) and player.health > 0.0
 	_check("net: junk never breaks a game (%d messages: every kind x %d sub-kinds the online code reads, broken payloads, as host and as joiner)" % [sent, kinds.size()],
 		still_here and kinds.size() > 30 and sent > 10000, [still_here, kinds.size(), sent])
+
+
+## Moves say their own flags (Ability.state_flags / net_flags / charges_readout): a dash shows to
+## friends (the dash flag in your update) and on your HUD panel (its pips redraw when one is spent).
+func _move_flags_checks(player, hud) -> void:
+	var net = root.get_node("Net")
+	var RP = load("res://scripts/net/remote_player.gd")
+	var dash = player.dash
+	var keep: float = dash.charges
+	dash.charges = float(dash.max_charges())
+	var panel_full: Array = hud._panel_state()
+	var still: bool = int(net.player_flags(player)[0]) & RP.F_DASH == 0
+	dash._timer = 0.2   # (mid-dash)
+	var dashing: bool = int(net.player_flags(player)[0]) & RP.F_DASH != 0
+	dash._timer = 0.0
+	dash.charges = maxf(dash.charges - 1.0, 0.0)
+	var redraws: bool = hud._panel_state() != panel_full
+	dash.charges = keep
+	_check("moves say their own flags: a dash is in your update to friends while it lasts; a spent charge redraws the HUD panel's pips",
+		still and dashing and redraws, [still, dashing, redraws])

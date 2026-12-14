@@ -554,12 +554,9 @@ static func player_flags(p: Player) -> Array:
 		f |= F_SLIDE
 	if p.is_on_floor():
 		f |= F_FLOOR
-	if p.wallrun.active():
-		f |= F_WALLRUN
-		if p.wallrun.wall_normal.dot(p.global_basis.x) > 0.0:   # the wall pushes you right: it's on your left
-			f |= F_WALL_LEFT
-	if p.is_dashing():
-		f |= F_DASH
+	if p.abilities != null:   # (each move says what friends see of it: a wall run, a dash)
+		for a: Ability in p.abilities.all():
+			f |= a.net_flags()
 	var held := p.held_handler()   # (what it's doing: aiming, charging, guarding)
 	if held != null and held.aim_amount_now() > 0.5:
 		f |= F_AIM

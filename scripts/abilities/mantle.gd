@@ -31,6 +31,10 @@ func _init() -> void:
 	phase = Phase.EARLY
 
 
+func state_flags() -> int:
+	return PlayerState.CLIMBING if active() else 0
+
+
 func active() -> bool:
 	return _climbing
 

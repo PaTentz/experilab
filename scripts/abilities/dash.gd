@@ -60,6 +60,18 @@ func since_start() -> float:
 	return _since
 
 
+func state_flags() -> int:
+	return PlayerState.DASHING if active() else 0
+
+
+func net_flags() -> int:
+	return RemotePlayer.F_DASH if active() else 0
+
+
+func charges_readout() -> Array:
+	return [charges, max_charges()]
+
+
 func max_charges() -> int:
 	return souls_dash_charges if player.souls_rules else dash_charges_max
 

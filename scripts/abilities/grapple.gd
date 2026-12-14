@@ -190,6 +190,10 @@ func _ready() -> void:
 	add_child(_hook)
 
 
+func state_flags() -> int:
+	return PlayerState.ON_ROPE if is_pulling() else 0
+
+
 func is_pulling() -> bool:
 	return state == HOOKED
 

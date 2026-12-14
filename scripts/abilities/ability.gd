@@ -144,6 +144,24 @@ func cancel() -> void:
 	pass
 
 
+## Your PlayerState flags while it's doing its thing (PlayerState.DASHING...; 0: none). The state
+## asks every move, so a new move only says its own here (its bit is in PlayerState: saved files
+## use the numbers).
+func state_flags() -> int:
+	return 0
+
+
+## What friends' copies of you show of it online (RemotePlayer.F_DASH...; 0: nothing). Net asks
+## every move.
+func net_flags() -> int:
+	return 0
+
+
+## Its charges on the HUD panel: [have (a fraction fills a pip), most]; [] = none shown.
+func charges_readout() -> Array:
+	return []
+
+
 ## A respawn: as if it never happened.
 func reset() -> void:
 	cancel()

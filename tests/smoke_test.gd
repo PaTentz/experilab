@@ -127,6 +127,7 @@ func _sections() -> Array:
 		["ask", func() -> void: await _net_ask_checks()],
 		["players", func() -> void: await _online_players_checks()],
 		["junk", func() -> void: await _net_junk_checks(_p())],
+		["moveflags", func() -> void: _move_flags_checks(_p(), _hud())],
 		["score", func() -> void: await _net_score_checks()],
 		["death", func() -> void: await _net_death_checks()],
 		["pvpdamage", func() -> void: await _pvp_damage_checks()],

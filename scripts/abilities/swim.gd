@@ -39,6 +39,10 @@ func _init() -> void:
 
 
 ## Swimming right now (deep enough, not climbing out or leaping).
+func state_flags() -> int:
+	return PlayerState.SWIMMING if swimming() else 0
+
+
 func active() -> bool:
 	return _swimming
 

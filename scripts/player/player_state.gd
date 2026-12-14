@@ -244,18 +244,9 @@ func update(delta: float) -> void:
 		f |= CROUCHED
 	if p.sliding:
 		f |= SLIDING
-	if p.wallrun != null and p.wallrun.active():
-		f |= WALLRUN
-	if p.grapple != null and p.grapple.is_pulling():
-		f |= ON_ROPE
-	if p.is_dashing():
-		f |= DASHING
-	if p.slam != null and p.slam.active():
-		f |= SLAMMING
-	if p.mantle != null and p.mantle.active():
-		f |= CLIMBING
-	if p.swim != null and p.swim.swimming():
-		f |= SWIMMING
+	if p.abilities != null:   # (each move says its own: wall run, rope, dash, slam, climb, swim)
+		for a: Ability in p.abilities.all():
+			f |= a.state_flags()
 	if p.wade_mult < 1.0:
 		f |= WADING
 	var held := p.held_handler()   # (whoever works what you hold says what it's doing)
