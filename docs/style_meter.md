@@ -1,8 +1,8 @@
-# Style meter: a PLAN to discuss (nothing built, nothing agreed)
+# Style meter: the PLAN (decided 2026-12-14, nothing built yet)
 
 Written 2026-12-14 (reviewed the same day, section 11) after the user asked: "lets write a plan for the style meter (FOR OUR GAME).
-we need to be imaginative (but also make sense)". Everything below is a proposal. Decisions go
-in "Open questions" at the end; the user answers them before anything is built.
+we need to be imaginative (but also make sense)". All questions in section 10 are decided; where an
+earlier section says otherwise, sections 10 and 11 win.
 
 Rules this plan keeps: no posture anywhere (user 2026-12-14); every piece is an editor-editable
 file (reusable systems); every knob gets a Lab twin with a plain-words comment; online is not
@@ -122,7 +122,8 @@ The options as they were:
   infinite dash for 5 s, or every hit sets something on fire). The most spectacular; can come
   later on top of A.
 
-Plus, imaginative but sensible extras, each its own switch:
+Plus, imaginative extras that were proposed (section 10, question 5: only the style book is kept;
+the other two were dropped):
 - **Enemies feel it.** At high ranks small enemies hesitate or back off a step (their threat
   sense reads your rank). The world reacts to how scary you are. Bosses don't.
 - **The look follows the rank**: the screen edge picks up the rank's colour, the crosshair
@@ -166,11 +167,11 @@ Plus, imaginative but sensible extras, each its own switch:
 - Steps: (1) core + feed + ranks on the dummies, (2) the payoff (A: regen off, rally on, rank x heals), (3) freshness, (4) records
   + recordings, (5) style book, (6) extras (enemies feel it, look, surge) one by one as switches.
 
-## 10. Open questions for the user
+## 10. Questions (all decided 2026-12-14)
 
 1. ~~What does the rank give~~: decided, A (+ maybe C later), regen off everywhere.
 2. ~~The words~~: decided, the "pure violence" ladder (section 5) for now.
-3. How harsh is a hit? **Recommended (not decided): the drop follows the damage you actually
+3. How harsh is a hit? **DECIDED 2026-12-14 (user: "Yes, all of them"): the drop follows the damage you actually
    took.** You lose rank points in proportion to the share of your health the hit took: a light
    hit (about a tenth of your health) costs about half a rank, a medium one (a quarter) about one
    rank, a heavy one (half) about two. Never straight to the bottom. Why: the boss kit's agreed
@@ -180,7 +181,7 @@ Plus, imaginative but sensible extras, each its own switch:
    nothing, a blocked hit (the guard stops 75%) costs a quarter, hazards and lava cost what they
    burn. Straight-to-bottom is out: with rank multiplying heals, one hit would take your heals
    and your progress at once.
-4. Where does the feed go? **Recommended: the right side, upper third, inset from the edge.**
+4. Where does the feed go? **DECIDED: the right side, upper third, inset from the edge.**
    Checked against the HUD today: top left = kills and coins, bottom left = the panel, bottom
    middle = the boss bar, the crosshair area = the health/ammo ring, the warning arrows (70 px
    out) and damage numbers, the screen EDGES = off-screen attack glows and condition tints
@@ -188,7 +189,7 @@ Plus, imaginative but sensible extras, each its own switch:
    Near the crosshair is out: it covers what you shoot at and crowds the warnings. The big LETTER
    (with its rank colour) is what you read mid-fight, from the corner of your eye; the words
    are for the moment after.
-5. Which extras? **Recommended: the style book yes (after the core), the other two no.**
+5. Which extras? **DECIDED: the style book yes (after the core), the other two no.**
    - Style book: yes. It teaches what our moves can do and rewards finding them (Bulletstorm),
      costs nothing in a fight, and uses the codex we already have. Worth it once there are
      enough style moves (step 5).
@@ -198,7 +199,7 @@ Plus, imaginative but sensible extras, each its own switch:
      snowball the research warned about, and it works against hard enemies and bosses (the
      agreed target: 10+ tries for the easiest boss). High rank should be harder to KEEP (faster
      drain), not easier to survive.
-6. "Rip it out"? **Recommended: yes, keep it, as the next thing after the meter's core.** Why:
+6. "Rip it out"? **DECIDED: yes, keep it, as the next thing after the meter's core.** Why:
    with regen off, health now comes back only from rally (in the ~3.5 s after a hit) and parries.
    Once rally has faded, a hurt player has no way to heal by attacking, only by parrying; that's
    the gap rip-it-out fills, and meter A multiplies it. Its own design talk first (what drops,
