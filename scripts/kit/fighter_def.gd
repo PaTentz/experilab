@@ -96,6 +96,18 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var phases: Array[PhaseDef] = []
 ## It answers your habits from the start (otherwise only from a phase that does).
 @export var answers_habits := false
+## Reading your habits: nearer than this (metres) counts as you fighting close. More = it
+## thinks you're a close fighter sooner.
+@export var close_within := 4.0
+## Reading your habits: faster than this (metres per second) counts as you always moving.
+## Less = it calls you mobile sooner.
+@export var moving_over := 3.0
+## Reading your habits: how long it remembers how you fight (seconds; older play fades). Less =
+## it changes its mind fast when you change your style; more = it holds a grudge.
+@export var habit_memory := 20.0
+## Reading your habits: one side of a pair counts as your habit when it's this much of the
+## two (0.5 to 1). Less = it decides on a habit from a slight lean; more = only a clear one.
+@export_range(0.5, 1.0, 0.05) var habit_share := 0.6
 
 @export_group("Surroundings")
 ## Liquids that do nothing to it (drop their files in: res://resources/liquids/lava.tres...).

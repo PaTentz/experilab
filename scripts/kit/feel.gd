@@ -46,7 +46,8 @@ extends Node
 ## The animation in its Moves player it plays when it dies (then it's gone); empty or missing =
 ## it bursts at once.
 @export var death_animation := &"death"
-## A boss's kill: the slow-motion moment (the view turns to it, the HUD fades).
+## A boss's kill: the slow-motion moment (the view turns to it, the HUD fades). Only for a
+## mini-boss or a boss (its FighterDef tier): a normal one on the same body dies plainly.
 @export var kill_moment := false
 
 var _flash_mat: StandardMaterial3D
@@ -70,9 +71,18 @@ func _ready() -> void:
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 
 
-## One of its hits landed on you for `damage`.
+static var you_stop_gap := 0.35   ## (Lab: enemy_hitstop_gap) after any enemy's hit freezes the game on you, no other does for this long
+static var _you_stopped_at := -100.0
+
+
+## One of its hits landed on you for `damage` (a crowd hitting you freezes the game at most
+## once every you_stop_gap seconds).
 func hit_you(damage: float) -> void:
 	if hitstop_on_you > 0.0 and damage > 0.0:
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _you_stopped_at < you_stop_gap:
+			return
+		_you_stopped_at = now
 		Fx.hitstop(hitstop_on_you * clampf(damage / 20.0, 0.5, 2.0))
 
 

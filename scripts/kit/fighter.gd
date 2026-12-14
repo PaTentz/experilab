@@ -131,6 +131,7 @@ func _ready() -> void:
 			_by_id[m.id] = m
 			moves.append(m)
 	answering = def.answers_habits
+	habits.def = def
 	title = def.title
 	health = get_node_or_null("HealthComponent") as HealthComponent
 	if health == null:
@@ -774,7 +775,7 @@ func _on_posture_broke() -> void:
 
 func _on_posture_back() -> void:
 	if situation == &"broken":
-		_rest = def.rest_min / speed
+		_rest = def.rest_min / maxf(pace(), 0.05)
 		_go(&"fight" if brain_on else &"idle")
 
 
@@ -880,7 +881,7 @@ func _die() -> void:
 		p.set_shootable(false)
 	if music_now() != null:
 		Fighters.music_check()   # (another one fighting with music keeps it; none: the place's music)
-	if feel != null and feel.kill_moment:
+	if feel != null and feel.kill_moment and def.tier >= FighterDef.Tier.MINI_BOSS:   # (a normal one on a boss body dies plainly)
 		Fx.finisher(Combat.center(self), self)
 	died.emit()
 	Fighters.events.died.emit(self)
@@ -1036,11 +1037,11 @@ func flinch() -> void:
 	cancel_move()
 	if feel != null:
 		feel.stop_twitch()
-	_flinch_left = feel.flinch_time if feel != null else 0.4
+	_flinch_left = (feel.flinch_time if feel != null else 0.4) / maxf(pace(), 0.05)   # (chilled: it shakes it off slower)
 	if _anim != null and _anim.has_animation(&"flinch"):
-		_anim.speed_scale = speed
+		_anim.speed_scale = pace()
 		_anim.play(&"flinch")
-		_flinch_left = _anim.get_animation(&"flinch").length / maxf(speed, 0.01)
+		_flinch_left = _anim.get_animation(&"flinch").length / maxf(pace(), 0.01)
 	_go(&"flinch")
 	flinched.emit()
 
@@ -1049,7 +1050,7 @@ func _flinch_update(delta: float) -> void:
 	_hold(delta)
 	_flinch_left -= delta
 	if _flinch_left <= 0.0:
-		_rest = def.rest_min / speed
+		_rest = def.rest_min / maxf(pace(), 0.05)
 		_go(&"fight" if brain_on else &"idle")
 
 
@@ -1126,7 +1127,7 @@ func leap(time: float, height := 3.0) -> void:
 	_on_spot = spot
 	spot.taken_by = self
 	var h := leap_height(global_position, spot.global_position, height)   # (lower under a ceiling)
-	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / speed, 0.05), "h": maxf(h, 0.0)}
+	_leap = {"from": global_position, "to": spot.global_position, "t": 0.0, "time": maxf(time / maxf(pace(), 0.05), 0.05), "h": maxf(h, 0.0)}
 
 
 func _leap_tick(delta: float) -> void:

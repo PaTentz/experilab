@@ -44,7 +44,7 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	var pos := body.global_position
 	_refresh -= delta
 	if _refresh <= 0.0 or path.size() < 2:
-		_refresh = REFRESH
+		_refresh = REFRESH * randf_range(0.8, 1.2)   # (a little each way: walkers that started together don't all query on one frame)
 		_query(map, pos, goal)
 		_i = 1
 	# Pass corners as they're reached, but never a jump's take-off: the walker jumps there.

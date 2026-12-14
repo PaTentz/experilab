@@ -369,6 +369,7 @@ func _crowd_checks(player) -> void:
 	await _crowd_free(rooted + flyer)
 
 	await _group_checks(player, def, home)
+	await _fix_checks(player, def, home)
 
 	player.invulnerable = keep[0]
 	FS.attack_tickets = keep[1]
@@ -482,4 +483,71 @@ func _group_checks(player, def, home: Vector3) -> void:
 	for g in [g1, g2, g3]:
 		g.queue_free()
 	await _frames(3)
+	await _hitstop_over()
+
+
+func _fix_checks(player, def, home: Vector3) -> void:
+	var fx = root.get_node("Fx")
+	var Feel = load("res://scripts/kit/feel.gd")
+	# Chilled (slower) it also flinches, recovers and leaps slower: they go by its pace, not its
+	# phase speed alone.
+	var two: Array = await _crowd(2, home + Vector3(0, 0.1, -30), 3.0, def)
+	var cold = two[1]
+	cold.conditions.apply(load("res://resources/conditions/chilled.tres"))
+	await _frames(2)
+	var pace: float = cold.pace()
+	two[0].flinch()
+	cold.flinch()
+	var flinch_ratio: float = cold._flinch_left / two[0]._flinch_left
+	var AS = load("res://scripts/kit/arena_spot.gd")
+	var spots := []
+	for f in two:
+		var s = AS.new()
+		root.add_child(s)
+		s.global_position = f.global_position + Vector3(4, 0, 0)
+		f.spot = s
+		f.leap(1.0)
+		spots.append(s)
+	var leap_ratio: float = float(cold._leap["time"]) / float(two[0]._leap["time"])
+	_check("crowd fixes pace: chilled (pace %.2f) it flinches and leaps slower: flinch x%.2f, leap x%.2f (1 / pace)" % [pace, flinch_ratio, leap_ratio],
+		pace < 0.95 and absf(flinch_ratio - 1.0 / pace) < 0.02 and absf(leap_ratio - 1.0 / pace) < 0.02, [pace, flinch_ratio, leap_ratio])
+	for s in spots:
+		s.queue_free()
+
+	# A crowd hitting you freezes the game once per gap, not on every hit.
+	await _hitstop_over()
+	Feel._you_stopped_at = -100.0
+	var t0: float = fx._hitstop_until
+	two[0].feel.hit_you(20.0)
+	var first: float = fx._hitstop_until
+	two[1].feel.hit_you(40.0)   # (a bigger one right after: would freeze longer)
+	var second: float = fx._hitstop_until
+	_check("crowd fixes hit-stop: one enemy's hit on you freezes the game; another's right after doesn't (the gap)",
+		first > t0 and is_equal_approx(second, first), [first - t0, second - first])
+	await _hitstop_over()
+
+	# Its habits read its file's numbers (the Lab changes them live).
+	var h = two[0].habits
+	h._t.clear()
+	h.watch(6.0, 0.0, 0.5)   # (6 m off: far by the default 4 m)
+	var far_by_default: bool = h.current().has("far")
+	var wide = def.duplicate()
+	wide.close_within = 8.0
+	h.def = wide
+	h._t.clear()
+	h.watch(6.0, 0.0, 0.5)
+	var close_by_file: bool = h.current().has("close")
+	h.def = def
+	_check("crowd fixes habits: 6 m off is 'far' by the usual 4 m; with its file's close_within at 8 it's 'close'",
+		far_by_default and close_by_file, [far_by_default, close_by_file])
+
+	# A normal enemy on a boss's body dies plainly: no kill moment (that's for mini-bosses and bosses).
+	two[0].feel.kill_moment = true   # (its body has the boss kill moment)
+	var feel_kill: bool = two[0].feel.kill_moment
+	two[0].health.take_damage(99999.0, two[0].global_position, false)
+	await _frames(2)
+	var no_moment: bool = not fx.kill_moment.active()
+	_check("crowd fixes kill moment: a normal enemy whose body has the boss kill moment dies without it",
+		feel_kill and no_moment, [feel_kill, no_moment])
+	await _crowd_free(two)
 	await _hitstop_over()

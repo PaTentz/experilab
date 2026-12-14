@@ -93,6 +93,11 @@ const PLACED_GROUP := "Placed"
 		enemy_attackers = v
 		Fighters.attack_tickets = v
 
+@export_range(0.0, 2.0, 0.05) var enemy_hitstop_gap := 0.35:   ## after an enemy's hit freezes the game on you for a moment, no other enemy's hit does for this many seconds. More = a crowd hitting you doesn't keep stalling the game; 0 = every hit freezes it
+	set(v):
+		enemy_hitstop_gap = v
+		FighterFeel.you_stop_gap = v
+
 @export_range(0.0, 60.0, 0.5) var enemy_pack_range := 12.0:   ## when an enemy notices you, the idle ones within this many metres come too (its pack). More = whole groups wake at once; 0 = each one notices you on its own
 	set(v):
 		enemy_pack_range = v
