@@ -7,6 +7,7 @@ extends "res://tests/smoke/basics.gd"
 
 func _initialize() -> void:
 	Engine.max_fps = 0
+	root.get_node("Fx").frame_clock = true   # (hit-stop and the kill moment count frames, not the real clock: same results on a busy machine)
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main

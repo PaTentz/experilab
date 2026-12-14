@@ -1612,6 +1612,8 @@ func _swung_checks(player) -> void:
 	dm.queue_free()
 	# A quick tap of right mouse: a weaker uppercut (charge_min of the damage).
 	await _hitstop_over()
+	_put(player, at)   # (the uppercut and overhead stepped you forward: back to the start, facing the dummy's spot)
+	player.rotation.y = 0.0
 	dm = dummy.call(1.8)
 	await _frames(3)
 	await until.call(func() -> bool: return sw.swing == null and not sw.charging and player.can_fire())   # (free to swing: a busy run could tap mid-hitstop)

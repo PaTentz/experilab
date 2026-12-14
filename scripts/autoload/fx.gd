@@ -56,6 +56,8 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 
 var _root: Node3D
 var _hitstop_until := 0.0
+var frame_clock := false   ## tests (run at --fixed-fps 60): now() counts frames, a 60th of a second each, not the real clock
+var _clock := 0.0
 var _in_hitstop := false
 var _key_slow := false       ## F3 slow-mo is on
 ## Online, host: above 0 while something the host runs acts (an enemy, the leprechauns); the effects and positional sounds made
@@ -148,6 +150,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if frame_clock:
+		_clock += 1.0 / 60.0   # (tests run at --fixed-fps 60: one frame is a 60th of a second, slow motion or not)
 	if _in_hitstop and _now() >= _hitstop_until:
 		_in_hitstop = false
 		Engine.time_scale = _base_scale()
@@ -241,8 +245,15 @@ func _set_slowmo(v: float) -> void:
 		Engine.time_scale = _base_scale()
 
 
+## The clock hit-stop, the kill moment and the hit numbers run on: real seconds in the game
+## (slow motion mustn't slow its own end); in tests (frame_clock) a 60th of a second per frame,
+## so a hit-stop lasts the same frames however fast the machine runs them.
+func now() -> float:
+	return _clock if frame_clock else Time.get_ticks_usec() / 1000000.0
+
+
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return now()
 
 
 ## Parent for all spawned effects (non-interpolated).

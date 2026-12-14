@@ -77,4 +77,4 @@ func _process(_delta: float) -> void:
 
 
 func _now() -> float:
-	return Time.get_ticks_usec() / 1000000.0
+	return Fx.now()   # (real seconds in the game, frame time in tests)

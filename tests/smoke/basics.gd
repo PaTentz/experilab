@@ -646,3 +646,15 @@ func _basics_combat(player, hud) -> void:
 	var after: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
 	_check("time scale restored", Engine.time_scale == 1.0)
+	# Hit-stop in tests counts frames (Fx.frame_clock), not the real clock: 0.1 s lasts the same
+	# few frames on a fast machine and a slow one (on the real clock a fast run sat in it for hundreds).
+	var hs_counts := []
+	for wait_ms in [0, 25]:   # (no real time between frames, then a crawling machine)
+		fx.hitstop(0.1)
+		var n := 0
+		while Engine.time_scale < 1.0 and n < 600:
+			OS.delay_msec(wait_ms)
+			await process_frame
+			n += 1
+		hs_counts.append(n)
+	_check("hit-stop: tests count it in frames (0.1 s = 6-8 frames, the same fast machine or slow)", absi(hs_counts[0] - hs_counts[1]) <= 1 and hs_counts.all(func(c: int) -> bool: return c >= 6 and c <= 8), hs_counts)

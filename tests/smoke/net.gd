@@ -163,7 +163,8 @@ func _net_checks() -> void:
 	net.remotes[r.peer_id] = r
 	net.state = net.State.JOINED
 	net._on_received(1, [net.Msg.HIT_TAKEN, net.my_id(), r.peer_id, 30.0, "sniper", true])
-	OS.delay_msec(100)   # (a later shot: past the moment hits add up into one number, in real time)
+	for i in 8:   # (a later shot: past the moment hits add up into one number, ~0.13 s of frames)
+		await root.get_tree().process_frame
 	net._on_received(1, [net.Msg.HIT_TAKEN, net.my_id(), r.peer_id, 12.0, "rifle", false])
 	var pvp_numbers: Array = fxn._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
 	net.state = net.State.OFFLINE
@@ -636,7 +637,7 @@ func _kill_moment_checks() -> void:
 	var net = root.get_node("Net")
 	var km = root.get_node("Fx").kill_moment
 	var hold0: float = km.hold_time
-	km.hold_time = 0.6   # (real time: shorter here, same moment)
+	km.hold_time = 0.6   # (shorter here, same moment; tests run it on frames, Fx.frame_clock)
 	lab.set_value("Lab", "play_mode", 12)
 	await _frames(15)
 	await _countdown_over()
@@ -657,11 +658,11 @@ func _kill_moment_checks() -> void:
 	var away: float = rad_to_deg((-player.camera.global_basis.z).angle_to(mid - player.camera.global_position))
 	b.take_hit(999999.0, mid)
 	var started: bool = km.active()
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 450:
-		await physics_frame
+	await _frames(27)   # (0.45 s of the moment's 0.6)
 	var hidden: Array = [snappedf(hud.modulate.a, 0.01), km.active()]
-	while (km.active() or km.shown() < 1.0 or hud.modulate.a < 1.0) and Time.get_ticks_msec() - t0 < 3000:   # (the HUD fades back on its own frames)
+	for i in 180:   # (the HUD fades back on its own frames)
+		if not (km.active() or km.shown() < 1.0 or hud.modulate.a < 1.0):
+			break
 		await physics_frame
 	var toward: float = rad_to_deg((-player.camera.global_basis.z).angle_to(mid - player.camera.global_position))
 	var back: float = snappedf(hud.modulate.a, 0.01)

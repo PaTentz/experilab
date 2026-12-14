@@ -79,7 +79,7 @@ static var _you_stopped_at := -100.0
 ## once every you_stop_gap seconds).
 func hit_you(damage: float) -> void:
 	if hitstop_on_you > 0.0 and damage > 0.0:
-		var now := Time.get_ticks_msec() / 1000.0
+		var now := Fx.now()
 		if now - _you_stopped_at < you_stop_gap:
 			return
 		_you_stopped_at = now
