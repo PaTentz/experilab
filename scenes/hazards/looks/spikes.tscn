@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="1_jrv5j"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/metal.tres" id="2_s5151"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/dark.tres" id="3_ar7fm"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7fh6i"]
+top_radius = 0.0
+bottom_radius = 0.12
+height = 1.0
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_twy1b"]
+size = Vector3(1, 0.04, 1)
+
+[node name="Spikes" type="Node3D" unique_id=2032634410]
+
+[node name="Spin" type="Node3D" parent="." unique_id=1582413144]
+script = ExtResource("1_jrv5j")
+
+[node name="Spike" type="MeshInstance3D" parent="Spin" unique_id=1195294626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = ExtResource("2_s5151")
+mesh = SubResource("CylinderMesh_7fh6i")
+script = ExtResource("1_jrv5j")
+stretch_with_size = 2
+place_with_size = 2
+copies = 2
+
+[node name="Plate" type="MeshInstance3D" parent="." unique_id=2066111094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = ExtResource("3_ar7fm")
+mesh = SubResource("BoxMesh_twy1b")
+script = ExtResource("1_jrv5j")
+stretch_with_size = 5

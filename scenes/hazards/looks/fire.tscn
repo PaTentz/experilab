@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/scorch.tres" id="1_275rs"]
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_phxd7"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/fire_ghost.tres" id="3_g5ukg"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_q03i0"]
+size = Vector2(1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_abdks"]
+
+[sub_resource type="Gradient" id="Gradient_qqi1s"]
+colors = PackedColorArray(1, 0.5, 0.12, 0.9, 0.85, 0.12, 0.02, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_5l70m"]
+gradient = SubResource("Gradient_qqi1s")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6kb0h"]
+emission_shape = 3
+emission_box_extents = Vector3(0.45, 0.05, 0.45)
+direction = Vector3(0, 1, 0)
+spread = 12.0
+initial_velocity_min = 1.0
+initial_velocity_max = 1.8
+gravity = Vector3(0, 0, 0)
+scale_min = 0.6
+scale_max = 1.4
+color_ramp = SubResource("GradientTexture1D_5l70m")
+
+[sub_resource type="Gradient" id="Gradient_gmfqg"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_1eqf2"]
+gradient = SubResource("Gradient_gmfqg")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mi3ok"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_1eqf2")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_q4omo"]
+material = SubResource("StandardMaterial3D_mi3ok")
+size = Vector2(0.65, 0.65)
+
+[sub_resource type="Gradient" id="Gradient_xkaj6"]
+colors = PackedColorArray(1, 0.5, 0.12, 0.9, 0.85, 0.12, 0.02, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_nsqms"]
+gradient = SubResource("Gradient_xkaj6")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6urm0"]
+emission_shape = 3
+emission_box_extents = Vector3(0.45, 0.05, 0.45)
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 0.6
+initial_velocity_max = 1.4
+gravity = Vector3(0, 0, 0)
+scale_min = 0.3
+scale_max = 0.5
+color_ramp = SubResource("GradientTexture1D_nsqms")
+
+[sub_resource type="Gradient" id="Gradient_s28lw"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_3r8b7"]
+gradient = SubResource("Gradient_s28lw")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qkatn"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_3r8b7")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_yfx7s"]
+material = SubResource("StandardMaterial3D_qkatn")
+size = Vector2(0.1, 0.1)
+
+[node name="Fire" type="Node3D" unique_id=1487729088]
+
+[node name="Scorch" type="MeshInstance3D" parent="." unique_id=820830317]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+material_override = ExtResource("1_275rs")
+mesh = SubResource("PlaneMesh_q03i0")
+script = ExtResource("2_phxd7")
+stretch_with_size = 5
+
+[node name="Ghost" type="MeshInstance3D" parent="." unique_id=27660358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = ExtResource("3_g5ukg")
+mesh = SubResource("BoxMesh_abdks")
+script = ExtResource("2_phxd7")
+stretch_with_size = 7
+place_with_size = 2
+shows = 2
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=968434388]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+light_color = Color(1, 0.55, 0.2, 1)
+light_energy = 0.0
+omni_range = 3.0
+script = ExtResource("2_phxd7")
+place_with_size = 2
+shows = 1
+reach_adds_size = true
+
+[node name="Flames" type="GPUParticles3D" parent="." unique_id=240410272]
+cast_shadow = 0
+emitting = false
+lifetime = 0.7
+randomness = 0.5
+process_material = SubResource("ParticleProcessMaterial_6kb0h")
+draw_pass_1 = SubResource("QuadMesh_q4omo")
+script = ExtResource("2_phxd7")
+shows = 1
+emit_per_m2 = 14.0
+
+[node name="Sparks" type="GPUParticles3D" parent="." unique_id=1335068217]
+cast_shadow = 0
+emitting = false
+lifetime = 0.5
+randomness = 0.5
+process_material = SubResource("ParticleProcessMaterial_6urm0")
+draw_pass_1 = SubResource("QuadMesh_yfx7s")
+script = ExtResource("2_phxd7")
+shows = 1
+emit_per_m2 = 4.0

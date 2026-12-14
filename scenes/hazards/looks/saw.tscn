@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="1_j7olo"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/metal.tres" id="2_vf6f0"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/warning_yellow.tres" id="3_xpqro"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yfxro"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_u7ngf"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.14
+
+[sub_resource type="BoxMesh" id="BoxMesh_54quj"]
+size = Vector3(0.12, 0.16, 0.08)
+
+[node name="Saw" type="Node3D" unique_id=1680217249]
+
+[node name="Spin" type="Node3D" parent="." unique_id=436094470]
+script = ExtResource("1_j7olo")
+
+[node name="Disc" type="MeshInstance3D" parent="Spin" unique_id=478020914]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+material_override = ExtResource("2_vf6f0")
+mesh = SubResource("CylinderMesh_yfxro")
+script = ExtResource("1_j7olo")
+stretch_with_radius = 5
+
+[node name="Hub" type="MeshInstance3D" parent="Spin" unique_id=598682873]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+material_override = ExtResource("3_xpqro")
+mesh = SubResource("CylinderMesh_u7ngf")
+script = ExtResource("1_j7olo")
+stretch_with_radius = 5
+
+[node name="Tooth" type="MeshInstance3D" parent="Spin" unique_id=769755347]
+material_override = ExtResource("2_vf6f0")
+mesh = SubResource("BoxMesh_54quj")
+script = ExtResource("1_j7olo")
+copies = 1
+ring_turn = 0.5

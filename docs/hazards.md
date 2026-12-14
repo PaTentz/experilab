@@ -122,6 +122,17 @@ are passed on here too, so a boss phase can start the saws.
 | sweeping_laser.tscn | a laser that turns round (6 s a turn) |
 | event_zone.tscn | an event zone |
 
+## Looks (scenes/hazards/looks/)
+
+Each style is its own scene: saw, blade, spikes, block, fire, laser, rock, barrel, mine,
+plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
+looks/materials/. Every piece carries HazardLookPart: make it for a 1 x 1 x 1 m hazard with a
+1 m radius and tick how it fits (stretch with size or radius, place with size, shown in the
+game or only in the editor, copies in a ring like saw teeth or a grid like spikes, a light
+reaching further on a bigger hazard, emitters spreading over its floor). Named pieces the
+hazard moves: Spin, Rock, Light, Flames, Sparks, Beam, End, Shadow. A new style = a name in
+Hazard.Style + a scene with that name.
+
 Test level: scenes/levels/hazard_test.tscn (tested: tests/smoke/hazards.gd, section "hazards").
 
 ## In the Lab

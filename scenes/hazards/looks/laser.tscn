@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/dark.tres" id="1_gydov"]
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_i5sgs"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/glow.tres" id="3_ldw3c"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_tc257"]
+size = Vector3(0.35, 0.35, 0.35)
+
+[sub_resource type="SphereMesh" id="SphereMesh_x5q1c"]
+radius = 0.09
+height = 0.18
+
+[node name="Laser" type="Node3D" unique_id=1179536989]
+
+[node name="Box" type="MeshInstance3D" parent="." unique_id=592644341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.18)
+material_override = ExtResource("1_gydov")
+mesh = SubResource("BoxMesh_tc257")
+script = ExtResource("2_i5sgs")
+
+[node name="Lens" type="MeshInstance3D" parent="." unique_id=1675263175]
+material_override = ExtResource("3_ldw3c")
+mesh = SubResource("SphereMesh_x5q1c")
+script = ExtResource("2_i5sgs")

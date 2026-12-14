@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/block.tres" id="1_4o4oj"]
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_b32r3"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/warning_yellow.tres" id="3_i608e"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_lj4u5"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_m5vic"]
+size = Vector3(1.01, 0.12, 1.01)
+
+[node name="Block" type="Node3D" unique_id=1776022594]
+
+[node name="Block" type="MeshInstance3D" parent="." unique_id=1038691965]
+material_override = ExtResource("1_4o4oj")
+mesh = SubResource("BoxMesh_lj4u5")
+script = ExtResource("2_b32r3")
+stretch_with_size = 7
+
+[node name="Stripe" type="MeshInstance3D" parent="." unique_id=884083920]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+material_override = ExtResource("3_i608e")
+mesh = SubResource("BoxMesh_m5vic")
+script = ExtResource("2_b32r3")
+stretch_with_size = 7
+place_with_size = 2

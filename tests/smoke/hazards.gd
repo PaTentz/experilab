@@ -226,6 +226,32 @@ func _hazard_checks() -> void:
 	await _frames(50)
 	_check("hazards: a mine goes off when you come near", mine.gone_off == 1 and player.health < player.max_health, [mine.gone_off, player.health])
 
+	# Looks are scenes (scenes/hazards/looks/<style>.tscn) whose pieces fit the hazard: every
+	# style has one; a saw's teeth follow its radius, spikes spread over its floor, a block
+	# stretches to its size, fire's emitters grow with it; game-only pieces stay out of nothing.
+	var H = load("res://scripts/levels/hazards/hazard.gd")
+	var missing: Array = []
+	for st in range(1, H.Style.NONE):
+		if not ResourceLoader.exists("res://scenes/hazards/looks/%s.tscn" % String(H.Style.keys()[st]).to_lower()):
+			missing.append(H.Style.keys()[st])
+	var fits := []
+	for setup in [[H.Style.SAW, Vector3.ONE, 2.0], [H.Style.SPIKES, Vector3(1.45, 0.5, 0.75), 1.0], [H.Style.BLOCK, Vector3(3, 2, 1), 1.0], [H.Style.FIRE, Vector3(4, 2, 3), 1.0]]:
+		var h: Node3D = H.new()
+		h.look = setup[0]
+		h.size = setup[1]
+		h.radius = setup[2]
+		root.add_child(h)
+		var meshes := 0
+		var widest := AABB()
+		for n in h._look.find_children("*", "MeshInstance3D", true, false):
+			meshes += 1
+			widest = widest.merge((n as MeshInstance3D).transform * (n as MeshInstance3D).mesh.get_aabb()) if meshes > 1 else (n as MeshInstance3D).transform * (n as MeshInstance3D).mesh.get_aabb()
+		fits.append([meshes, snappedf(widest.size.x, 0.01), h._flames.amount if h._flames != null else -1, h._spin != null])
+		h.free()
+	_check("hazards: each look is a scene whose pieces fit the hazard (saw teeth follow the radius, spikes fill the floor, a block stretches, fire's emitters grow)",
+		missing.is_empty() and fits[0][0] == 30 and fits[0][3] and fits[1][0] == 9 and fits[2][0] == 2 and is_equal_approx(fits[2][1], 3.03) \
+		and fits[3][2] == 168, [missing, fits])
+
 	lvl.queue_free()
 	player.health = player.max_health
 	_put(player, home)

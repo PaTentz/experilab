@@ -140,6 +140,8 @@ var _body: StaticBody3D    ## Shot, or solid looks: what your hits find
 var _rise := 0.0           ## spikes: 0 down .. 1 up
 var _spin_speed := 0.0
 var _helpers: MeshInstance3D
+var _shadow_r := 1.0       ## the drop shadow's radius at full size
+const LOOKS := "res://scenes/hazards/looks/"   ## one look scene per style (+ beam, drop_shadow)
 
 
 func _validate_property(p: Dictionary) -> void:
@@ -687,7 +689,7 @@ func _process(delta: float) -> void:
 		_beam.visible = active or warn
 		_beam_end.visible = active
 		var thick := 1.0 if active else 0.2
-		_beam.scale = Vector3(thick, reach, thick)
+		_beam.scale = Vector3(thick * width, reach, thick * width)
 		_beam.position = Vector3(0, 0, -reach * 0.5)
 		_beam_end.position = Vector3(0, 0, -reach)
 		(_beam.material_override as StandardMaterial3D).albedo_color.a = 0.95 if active else 0.4
@@ -695,12 +697,15 @@ func _process(delta: float) -> void:
 		_rock.position = Vector3(randf_range(-0.04, 0.04), 0.0, randf_range(-0.04, 0.04))
 	if _shadow != null and _shadow.visible:
 		var f := 1.0 if state != State.WARN else clampf(1.0 + _t / maxf(warning_time(), 0.01), 0.0, 1.0)
-		_shadow.scale = Vector3.ONE * lerpf(0.4, 1.0, f)
+		var k := lerpf(0.4, 1.0, f)
+		_shadow.scale = Vector3(_shadow_r * k, k, _shadow_r * k)
 	if harm == Harm.BLAST and warn and _look != null:
 		_look.scale = Vector3.ONE * (1.0 + 0.06 * sin(_t * 40.0))
 
 
-## Its look (in the editor too, so you see what you place), and the shootable body.
+## Its look (in the editor too, so you see what you place), and the shootable body. Each style
+## is a scene (scenes/hazards/looks/<style>.tscn) made of HazardLookParts that fit this
+## hazard's size and radius; a Beam adds beam.tscn, a Drop (or a Blast with no look) a shadow.
 func _build_look() -> void:
 	if _look != null:
 		_look.queue_free()
@@ -710,173 +715,125 @@ func _build_look() -> void:
 	if _body != null and not Engine.is_editor_hint():
 		_body.queue_free()
 		_body = null
-	_spin = null
-	_beam = null
-	_flames = null
-	_sparks = null
-	_light = null
-	_shadow = null
-	_rock = null
 	_look = Node3D.new()
 	_look.name = "Look"
 	add_child(_look, false, Node.INTERNAL_MODE_BACK)
 	var lk := shown_look()
-	var metal := _mat("hz_metal", Color(0.55, 0.57, 0.6), 0.7)
-	var warn_mat := _mat("hz_warn", Color(0.95, 0.75, 0.1), 0.0)
-	match lk:
-		Style.SAW:
-			_spin = Node3D.new()
-			_look.add_child(_spin)
-			var disc := CylinderMesh.new()
-			disc.top_radius = radius
-			disc.bottom_radius = radius
-			disc.height = 0.08
-			disc.radial_segments = 24
-			_add_mesh(_spin, disc, metal, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
-			var hub := CylinderMesh.new()
-			hub.top_radius = radius * 0.22
-			hub.bottom_radius = radius * 0.22
-			hub.height = 0.14
-			_add_mesh(_spin, hub, warn_mat, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
-			var tooth := BoxMesh.new()
-			tooth.size = Vector3(0.12, 0.16, 0.08)
-			var n := clampi(int(radius * 14.0), 8, 40)
-			for i in n:
-				var a := TAU * i / n
-				_add_mesh(_spin, tooth, metal, Transform3D(Basis(Vector3.BACK, a + 0.5), Vector3(cos(a), sin(a), 0.0) * radius))
-		Style.BLADE:
-			var bm := BoxMesh.new()
-			bm.size = size
-			_add_mesh(_look, bm, metal, Transform3D())
-			var edge := BoxMesh.new()
-			edge.size = Vector3(size.x * 1.01, minf(0.06, size.y * 0.1), size.z * 1.2)
-			_add_mesh(_look, edge, _mat("hz_edge", Color(0.9, 0.92, 0.95), 0.9), Transform3D(Basis(), Vector3(0, -size.y * 0.5, 0)))
-		Style.SPIKES:
-			_spin = Node3D.new()
-			_look.add_child(_spin)
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = 0.12
-			cone.height = size.y
-			cone.radial_segments = 6
-			var nx := maxi(int(size.x / 0.35), 1)
-			var nz := maxi(int(size.z / 0.35), 1)
-			for ix in nx:
-				for iz in nz:
-					var p := Vector3((ix + 0.5) / nx - 0.5, 0.0, (iz + 0.5) / nz - 0.5) * Vector3(size.x, 0, size.z)
-					_add_mesh(_spin, cone, metal, Transform3D(Basis(), p + Vector3.UP * size.y * 0.5))
-			var plate := BoxMesh.new()
-			plate.size = Vector3(size.x, 0.04, size.z)
-			_add_mesh(_look, plate, _mat("hz_dark", Color(0.18, 0.17, 0.17), 0.3), Transform3D(Basis(), Vector3.UP * 0.02))
-			if not Engine.is_editor_hint():
-				_spin.position.y = -size.y if trigger != Trigger.ALWAYS else 0.0
-				_rise = 0.0 if trigger != Trigger.ALWAYS else 1.0
-		Style.BLOCK:
-			var bm := BoxMesh.new()
-			bm.size = size
-			_add_mesh(_look, bm, _mat("hz_block", Color(0.35, 0.33, 0.32), 0.4), Transform3D())
-			var stripe := BoxMesh.new()
-			stripe.size = Vector3(size.x * 1.01, size.y * 0.12, size.z * 1.01)
-			_add_mesh(_look, stripe, warn_mat, Transform3D(Basis(), Vector3(0, -size.y * 0.4, 0)))
-		Style.FIRE:
-			var scorch := PlaneMesh.new()
-			scorch.size = Vector2(size.x, size.z)
-			_add_mesh(_look, scorch, _mat("hz_scorch", Color(0.08, 0.06, 0.05), 0.0), Transform3D(Basis(), Vector3.UP * 0.03))
-			if not Engine.is_editor_hint():
-				_flames = _fire_particles(false)
-				_sparks = _fire_particles(true)
-				_light = OmniLight3D.new()
-				_light.light_color = Color(1.0, 0.55, 0.2)
-				_light.omni_range = maxf(size.x, size.z) + 3.0
-				_light.light_energy = 0.0
-				_light.position = Vector3.UP * size.y * 0.5
-				_look.add_child(_light)
-			else:
-				var glow := BoxMesh.new()
-				glow.size = size
-				_add_mesh(_look, glow, _mat("hz_fire_ghost", Color(1.0, 0.45, 0.1, 0.35), 0.0, true), Transform3D(Basis(), Vector3.UP * size.y * 0.5))
-		Style.LASER:
-			var box := BoxMesh.new()
-			box.size = Vector3(0.35, 0.35, 0.35)
-			_add_mesh(_look, box, _mat("hz_dark", Color(0.18, 0.17, 0.17), 0.3), Transform3D(Basis(), Vector3(0, 0, 0.18)))
-			var lens := SphereMesh.new()
-			lens.radius = 0.09
-			lens.height = 0.18
-			_add_mesh(_look, lens, _glow_mat(), Transform3D())
-		Style.ROCK:
-			_rock = Node3D.new()
-			_look.add_child(_rock)
-			var bm := BoxMesh.new()
-			bm.size = size
-			_add_mesh(_rock, bm, _mat("hz_rock", Color(0.32, 0.29, 0.26), 0.1), Transform3D(Basis.from_euler(Vector3(0.15, 0.4, -0.1)).orthonormalized(), Vector3.ZERO))
-		Style.BARREL:
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.45
-			cyl.bottom_radius = 0.45
-			cyl.height = 1.2
-			_add_mesh(_look, cyl, _mat("hz_barrel", Color(0.75, 0.12, 0.08), 0.3), Transform3D(Basis(), Vector3.UP * 0.6))
-			var band := CylinderMesh.new()
-			band.top_radius = 0.46
-			band.bottom_radius = 0.46
-			band.height = 0.16
-			_add_mesh(_look, band, warn_mat, Transform3D(Basis(), Vector3.UP * 0.7))
-			_add_blink(Vector3.UP * 1.25)
-		Style.MINE:
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.4
-			cyl.bottom_radius = 0.45
-			cyl.height = 0.14
-			_add_mesh(_look, cyl, _mat("hz_dark", Color(0.18, 0.17, 0.17), 0.3), Transform3D(Basis(), Vector3.UP * 0.07))
-			var dot := SphereMesh.new()
-			dot.radius = 0.07
-			dot.height = 0.14
-			_add_mesh(_look, dot, _glow_mat(), Transform3D(Basis(), Vector3.UP * 0.16))
-			_add_blink(Vector3.UP * 0.3)
+	if lk != Style.NONE and lk != Style.AUTO:
+		_add_look(String(Style.keys()[lk]).to_lower())
 	if harm == Harm.BEAM:
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = width * 0.5
-		cyl.bottom_radius = width * 0.5
-		cyl.height = 1.0
-		cyl.radial_segments = 8
-		_beam = MeshInstance3D.new()
-		_beam.mesh = cyl
-		var bmat := StandardMaterial3D.new()   # (own: its alpha changes with the warning)
-		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		bmat.albedo_color = Color(1.0, 0.08, 0.06, 0.95)
+		_add_look("beam")
+	if harm == Harm.DROP or (harm == Harm.BLAST and lk == Style.NONE):
+		_add_look("drop_shadow")
+	_spin = _look.find_child("Spin", true, false)
+	_rock = _look.find_child("Rock", true, false)
+	_light = _look.find_child("Light", true, false)
+	_flames = _look.find_child("Flames", true, false)
+	_sparks = _look.find_child("Sparks", true, false)
+	_beam = _look.find_child("Beam", true, false)
+	_beam_end = _look.find_child("End", true, false)
+	_shadow = _look.find_child("Shadow", true, false)
+	if lk == Style.SPIKES and _spin != null and not Engine.is_editor_hint():
+		_spin.position.y = -size.y if trigger != Trigger.ALWAYS else 0.0
+		_rise = 0.0 if trigger != Trigger.ALWAYS else 1.0
+	if _beam != null:
+		var bmat := (_beam.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D   # (own: its see-through changes with the warning)
 		_beam.material_override = bmat
-		_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_beam.rotation = Vector3(PI * 0.5, 0, 0)
-		_look.add_child(_beam)
-		_beam.scale = Vector3(1.0, length, 1.0)
-		_beam.position = Vector3(0, 0, -length * 0.5)
-		_beam_end = MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = width * 1.2
-		s.height = width * 2.4
-		_beam_end.mesh = s
 		_beam_end.material_override = bmat
-		_look.add_child(_beam_end)
+		_beam.scale = Vector3(width, length, width)
+		_beam.position = Vector3(0, 0, -length * 0.5)
+		_beam_end.scale = Vector3.ONE * width
 		_beam.visible = Engine.is_editor_hint()
 		_beam_end.visible = false
-	if harm == Harm.DROP or (harm == Harm.BLAST and lk == Style.NONE):
-		_shadow = MeshInstance3D.new()
-		var disc := CylinderMesh.new()
-		var rr := maxf(size.x, size.z) * 0.6 if harm == Harm.DROP else radius
-		disc.top_radius = rr
-		disc.bottom_radius = rr
-		disc.height = 0.02
-		_shadow.mesh = disc
-		_shadow.material_override = _mat("hz_shadow", Color(0.0, 0.0, 0.0, 0.45), 0.0, true)
-		_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_shadow.top_level = true
-		_look.add_child(_shadow)
+	if _shadow != null:
+		_shadow_r = maxf(size.x, size.z) * 0.6 if harm == Harm.DROP else radius
+		_shadow.top_level = true   # (stays flat on the ground under it, whatever it hangs from)
+		_shadow.basis = Basis.from_scale(Vector3(_shadow_r, 1.0, _shadow_r))
 		_shadow.visible = false
 	if Engine.is_editor_hint():
 		_draw_helpers()
 	elif trigger == Trigger.SHOT or lk == Style.BARREL or lk == Style.MINE:
 		_make_body(lk)
 
+
+## One look scene under the look, fitted to this hazard (HazardLookPart).
+func _add_look(file: String) -> void:
+	var path := LOOKS + file + ".tscn"
+	if not ResourceLoader.exists(path):
+		push_warning("Hazard: no look scene " + path)
+		return
+	var scene: Node3D = (load(path) as PackedScene).instantiate()
+	var parts: Array[HazardLookPart] = []
+	_parts_in(scene, parts)
+	for p in parts:
+		_fit(p)
+	for c in scene.get_children():
+		scene.remove_child(c)
+		_look.add_child(c)
+	scene.free()
+
+
+func _parts_in(n: Node, out: Array[HazardLookPart]) -> void:
+	for c in n.get_children():
+		_parts_in(c, out)
+		if c is HazardLookPart:
+			out.append(c)
+
+
+## A piece made for a 1 m hazard, fitted to this one: stretched, placed, copied around.
+func _fit(p: HazardLookPart) -> void:
+	var editor := Engine.is_editor_hint()
+	if (p.shows == HazardLookPart.Shows.IN_GAME and editor) or (p.shows == HazardLookPart.Shows.IN_EDITOR and not editor):
+		p.get_parent().remove_child(p)
+		p.free()
+		return
+	var s := Vector3.ONE
+	var at := Vector3.ONE
+	for i in 3:
+		if p.stretch_with_size & (1 << i):
+			s[i] *= size[i]
+		if p.stretch_with_radius & (1 << i):
+			s[i] *= radius
+		if p.place_with_size & (1 << i):
+			at[i] *= size[i]
+	if p.place_with_radius:
+		at *= radius
+	p.scale *= s
+	p.position *= at
+	var node: Node3D = p   # (the piece as what it is: a light, an emitter, a mesh)
+	if node is OmniLight3D and p.reach_adds_size:
+		(node as OmniLight3D).omni_range += maxf(size.x, size.z)
+	if node is GPUParticles3D and p.emit_per_m2 > 0.0:
+		var e := node as GPUParticles3D
+		var pm := (e.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
+		pm.emission_box_extents *= Vector3(size.x, 1.0, size.z)
+		pm.initial_velocity_min *= size.y
+		pm.initial_velocity_max *= size.y
+		e.process_material = pm
+		e.amount = clampi(int(size.x * size.z * p.emit_per_m2), 6, 220)
+		e.visibility_aabb = AABB(Vector3(-size.x, -0.5, -size.z), Vector3(size.x * 2.0, size.y * 3.0 + 1.0, size.z * 2.0))
+	if p.copies == 0:
+		return
+	var at_spots: Array[Transform3D] = []
+	if p.copies == 1:   # ring
+		var n := clampi(int(radius * p.ring_per_m), p.ring_min, p.ring_max)
+		for i in n:
+			var a := TAU * i / n
+			at_spots.append(Transform3D(Basis(Vector3.BACK, a + p.ring_turn), Vector3(cos(a), sin(a), 0.0) * radius))
+	else:   # grid
+		var nx := maxi(int(size.x / p.grid_every), 1)
+		var nz := maxi(int(size.z / p.grid_every), 1)
+		for ix in nx:
+			for iz in nz:
+				at_spots.append(Transform3D(Basis(), Vector3(((ix + 0.5) / nx - 0.5) * size.x, 0.0, ((iz + 0.5) / nz - 0.5) * size.z)))
+	var parent := p.get_parent()
+	var own := p.transform
+	for xf in at_spots:
+		var c: Node3D = p.duplicate()
+		c.transform = xf * own
+		parent.add_child(c)
+	parent.remove_child(p)
+	p.free()
 
 ## Your hits need something to land on: a body the shape of its look (a barrel is solid,
 ## you can stand on it; a shootable saw only stops shots).
@@ -916,59 +873,6 @@ func _make_body(lk: Style) -> void:
 				cs.position = Vector3.UP * size.y * 0.5
 	_body.add_child(cs)
 	add_child(_body)
-
-
-## A light that blinks while it's about to go off (barrels, mines).
-func _add_blink(at: Vector3) -> void:
-	if Engine.is_editor_hint():
-		return
-	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.2, 0.1)
-	_light.omni_range = 3.0
-	_light.light_energy = 0.0
-	_light.position = at
-	_look.add_child(_light)
-
-
-func _fire_particles(sparks: bool) -> GPUParticles3D:
-	var e := GPUParticles3D.new()
-	e.amount = clampi(int(size.x * size.z * (4.0 if sparks else 14.0)), 6, 220)
-	e.lifetime = 0.5 if sparks else 0.7
-	e.randomness = 0.5
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(size.x * 0.45, 0.05, size.z * 0.45)
-	pm.direction = Vector3.UP
-	pm.spread = 12.0 if not sparks else 30.0
-	pm.initial_velocity_min = size.y * (1.0 if not sparks else 0.6)
-	pm.initial_velocity_max = size.y * (1.8 if not sparks else 1.4)
-	pm.gravity = Vector3.ZERO
-	pm.scale_min = 0.6 if not sparks else 0.3
-	pm.scale_max = 1.4 if not sparks else 0.5
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1.0, 0.5, 0.12, 0.9))
-	fade.set_color(1, Color(0.85, 0.12, 0.02, 0.0))
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	pm.color_ramp = ramp
-	e.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.65, 0.65) if not sparks else Vector2(0.1, 0.1)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = _soft_dot()
-	if sparks:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	q.material = m
-	e.draw_pass_1 = q
-	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	e.visibility_aabb = AABB(Vector3(-size.x, -0.5, -size.z), Vector3(size.x * 2.0, size.y * 3.0 + 1.0, size.z * 2.0))
-	e.emitting = false
-	_look.add_child(e)
-	return e
 
 
 ## In the editor: the reach you can't see in the game's look: a blast's radius, the Near
@@ -1021,50 +925,6 @@ func _show_zone() -> void:
 			else:
 				Combat.zone_box(global_position + (Vector3.UP * size.y * 0.5 if shown_look() in [Style.SPIKES, Style.FIRE] else Vector3.ZERO), size)
 
-
-func _add_mesh(parent: Node3D, mesh: Mesh, mat: Material, xf: Transform3D) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.transform = xf
-	parent.add_child(mi)
-	return mi
-
-
-static func _mat(key: String, c: Color, metallic: float, see_through := false) -> Material:
-	return Shapes.shared(key, func() -> Resource:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.metallic = metallic
-		m.roughness = 0.45
-		if see_through:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		return m)
-
-
-static func _glow_mat() -> Material:
-	return Shapes.shared("hz_glow", func() -> Resource:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(1.0, 0.2, 0.12)
-		return m)
-
-
-## A soft round blob (white in the middle, clear at the edge): flames and sparks.
-static func _soft_dot() -> Texture2D:
-	return Shapes.shared("hz_soft_dot", func() -> Resource:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(1.0, 0.5)
-		t.width = 64
-		t.height = 64
-		return t)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

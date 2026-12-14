@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/metal.tres" id="1_xlfrx"]
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="2_dpqyh"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/edge.tres" id="3_ff4i1"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_nn3qg"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_0c8sm"]
+size = Vector3(1.01, 0.06, 1.2)
+
+[node name="Blade" type="Node3D" unique_id=674900747]
+
+[node name="Blade" type="MeshInstance3D" parent="." unique_id=398474052]
+material_override = ExtResource("1_xlfrx")
+mesh = SubResource("BoxMesh_nn3qg")
+script = ExtResource("2_dpqyh")
+stretch_with_size = 7
+
+[node name="Edge" type="MeshInstance3D" parent="." unique_id=1340581919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+material_override = ExtResource("3_ff4i1")
+mesh = SubResource("BoxMesh_0c8sm")
+script = ExtResource("2_dpqyh")
+stretch_with_size = 5
+place_with_size = 2

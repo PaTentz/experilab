@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look_part.gd" id="1_q8lo8"]
+[ext_resource type="Material" path="res://scenes/hazards/looks/materials/rock.tres" id="2_ek85s"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_qe3ns"]
+
+[node name="Rock" type="Node3D" unique_id=1841992405]
+
+[node name="Rock" type="Node3D" parent="." unique_id=1189152076]
+script = ExtResource("1_q8lo8")
+
+[node name="Stone" type="MeshInstance3D" parent="Rock" unique_id=714498147]
+transform = Transform3D(0.9106498, 0.1498559, 0.3850456, -0.0987124, 0.98383135, -0.14943814, -0.4012141, 0.098077044, 0.91071844, 0, 0, 0)
+material_override = ExtResource("2_ek85s")
+mesh = SubResource("BoxMesh_qe3ns")
+script = ExtResource("1_q8lo8")
+stretch_with_size = 7
