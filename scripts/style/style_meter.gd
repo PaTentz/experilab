@@ -291,7 +291,7 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 		if multi_kill_window > 0.0 and _clock - _last_kill <= multi_kill_window:
 			ms.append_array(book.moves_for("multi_kill"))
 		_last_kill = _clock
-	var how := "slam" if hit.tags.has("slam") and Combat.weapon == null else String(hit.kind)   # (a body slam lands as a "hit" tagged "slam")
+	var how := "slam" if hit.tags.has("slam") and Combat.now.weapon == null else String(hit.kind)   # (a body slam lands as a "hit" tagged "slam")
 	if how != "hit" and how != "punch" and how != "condition":
 		ms.append_array(book.moves_for("hit", [how]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
 	if not ms.is_empty():
@@ -306,18 +306,18 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
 ## What dealt this hit, for freshness: a verb (punch, hook, slam, a shot sent back = parry) or the
 ## weapon action that fired it ("shotgun/fire"); "" = nothing to wear (a burn ticking, a hazard).
 func _thing_of(hit: HitInfo) -> String:
-	if hit.tags.has("slam") and Combat.weapon == null:   # (a body slam lands as a "hit" tagged "slam")
+	if hit.tags.has("slam") and Combat.now.weapon == null:   # (a body slam lands as a "hit" tagged "slam")
 		return "slam"
 	match hit.kind:
-		&"punch" when Combat.weapon == null:   # (a bare punch; a swung weapon strikes as "punch" too, with itself armed: that one's its action)
+		&"punch" when Combat.now.weapon == null:   # (a bare punch; a swung weapon strikes as "punch" too, with itself armed: that one's its action)
 			return "punch"
 		&"hook", &"slam", &"parry":
 			return String(hit.kind)
 		&"condition", &"hazard":
 			return ""
-	if Combat.weapon == null or Combat.weapon.id == &"":
+	if Combat.now.weapon == null or Combat.now.weapon.id == &"":
 		return ""
-	return "%s/%s" % [Combat.weapon.id, _last_action.get(Combat.weapon.id, &"")]
+	return "%s/%s" % [Combat.now.weapon.id, _last_action.get(Combat.now.weapon.id, &"")]
 
 
 ## Use wears `thing` by `amount`; every other thing rests by rest_on_other of it.

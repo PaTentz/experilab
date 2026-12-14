@@ -125,9 +125,9 @@ func _sweep() -> void:
 				dmg *= hook.hook_punch_mult
 				hook.consume_hook_punch()
 			# Enemies that care can tell a punch from a bullet (the hit says which).
-			Combat.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
-			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t))   # (the weapon in your hands adds its punch effects)
-			Combat.source = &""
+			var punch := Strike.new()
+			punch.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
+			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t), 1, punch)   # (the weapon in your hands adds its punch effects)
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)
 				t.call("stagger", hook.hook_stagger, player.global_position)
 			if hooked:

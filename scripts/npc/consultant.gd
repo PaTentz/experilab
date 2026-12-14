@@ -277,8 +277,8 @@ func take_hit(_amount: float, at: Vector3) -> HitResult:
 	var kind := "bullet"
 	if p != null and int(p.slam.last_slam_frame) == Engine.get_physics_frames():
 		kind = "slam"
-	elif Combat.weapon != null and not Combat.weapon.is_melee():   # (what each weapon feels like: its WeaponDef says; a shot you fired earlier: that weapon)
-		kind = Combat.weapon.hit_word
+	elif Combat.now.weapon != null and not Combat.now.weapon.is_melee():   # (what each weapon feels like: its WeaponDef says; a shot you fired earlier: that weapon)
+		kind = Combat.now.weapon.hit_word
 	elif p != null and p.gun != null and p.arsenal.def() != null and not p.arsenal.def().is_melee():
 		kind = p.arsenal.def().hit_word
 	hit(kind, at)
@@ -288,7 +288,7 @@ func take_hit(_amount: float, at: Vector3) -> HitResult:
 ## A punch, or a sword cut (the sword calls this too).
 func take_punch(_amount: float, at: Vector3) -> HitResult:
 	var p := _player_node()
-	var blade: WeaponDef = Combat.weapon if Combat.weapon != null else (p.arsenal.def() if p != null and p.gun != null else null)
+	var blade: WeaponDef = Combat.now.weapon if Combat.now.weapon != null else (p.arsenal.def() if p != null and p.gun != null else null)
 	hit(blade.hit_word if blade != null and blade.is_melee() else "punch", at)
 	return HitResult.new()
 

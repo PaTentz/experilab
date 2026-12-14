@@ -169,22 +169,22 @@ func _framework_checks(player) -> void:
 		root.add_child(t)
 		made.append(t)
 	CB.arm(d)
-	CB.moves = PS.AIR
+	CB.now.moves = PS.AIR
 	CB.strike(kt, &"hit", 10.0, base)
 	var air_info = kt.info
 	CB.strike(old_t, &"hit", 10.0, base)
 	var old_air: float = old_t.got
-	CB.moves = PS.GROUND
+	CB.now.moves = PS.GROUND
 	CB.strike(kt, &"hit", 10.0, base)
 	var ground_info = kt.info
 	CB.strike(kt, &"punch", 10.0, base)
 	var punch_got: float = kt.got
-	CB.moves = -1
+	CB.now.moves = -1
 	CB.disarm()
 	var e_ok: bool = air_info != null and is_equal_approx(air_info.amount, 20.0) and air_info.has("fire") and air_info.has("bullet") \
 		and float(air_info.build.get(burning, 0.0)) == 30.0 and air_info.crit and is_equal_approx(old_air, 20.0) \
 		and ground_info != null and is_equal_approx(ground_info.amount, 10.0) and not ground_info.has("fire") and not ground_info.crit \
-		and is_equal_approx(punch_got, 50.0) and CB.weapon == null and CB.hit_tags.is_empty() and CB.builds.is_empty()
+		and is_equal_approx(punch_got, 50.0) and CB.now.weapon == null and CB.now.tags.is_empty() and CB.now.builds.is_empty()
 	var words: String = e.describe()
 	var w_ok: bool = words.contains("x2 damage") and words.contains("builds burning 30") and words.contains("while in the air") \
 		and cuts.describe().contains("cuts and punches")
@@ -424,7 +424,7 @@ func _framework_checks(player) -> void:
 	var fx0: float = _stat("effect_slam_boost")
 	CB.strike_bare(kt, &"slam", 10.0, base)
 	var slam_info = kt.info
-	var slam_credit = CB.weapon
+	var slam_credit = CB.now.weapon
 	CB.strike_bare(kt, &"punch", 10.0, base)
 	var punch_info = kt.info
 	CB.arm(rdef)

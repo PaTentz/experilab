@@ -413,17 +413,15 @@ func _land(t: Node, h: HitDef, hs: HitShape) -> void:
 	var d := player.arsenal.def()
 	var st := held()
 	var at := Combat.closest_point(t, hs.global_position)
-	Combat.arm(d)
+	var s := Strike.of(d)
 	for tag: String in h.tags:   # (the swing's own words on top of the weapon's)
-		if not Combat.hit_tags.has(tag):
-			Combat.hit_tags.append(tag)
+		s.tag(tag)
 	for c: ConditionDef in h.builds:
-		Combat.builds[c] = float(Combat.builds.get(c, 0.0)) + h.builds[c] * _k
-	Combat.push = h.push * _k
-	Combat.lift = h.lift * _k
-	Combat.pull = h.pull
-	var r := Combat.strike(t, &"punch", h.damage * st.damage_mult * _k, at)
-	Combat.disarm()
+		s.builds[c] = float(s.builds.get(c, 0.0)) + h.builds[c] * _k
+	s.push = h.push * _k
+	s.lift = h.lift * _k
+	s.pull = h.pull
+	var r := Combat.strike(t, &"punch", h.damage * st.damage_mult * _k, at, 1, s)
 	if r == null:
 		return
 	hits_landed += 1

@@ -674,9 +674,7 @@ func _on_slammed(fall: float) -> void:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
-		Combat.arm(_blade_def())   # (what its cuts are: tags + posture, for enemies on the fight kit)
-		var result := Combat.strike(t, &"punch", dmg, hit_at)
-		Combat.disarm()
+		var result := Combat.strike(t, &"punch", dmg, hit_at, 1, Strike.of(_blade_def()))   # (what its cuts are: tags + posture)
 		if result == null:
 			continue
 		_hits_this += 1
@@ -825,9 +823,7 @@ func _sweep(final := false) -> int:
 			if hv is HealthComponent and (hv as HealthComponent).max_health <= one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
 		# A slash lands as a punch (things that answer punches tell it from a bullet).
-		Combat.arm(_blade_def())
-		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at)
-		Combat.disarm()
+		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, Strike.of(_blade_def()))
 		if is_strike:
 			player.grapple.consume_hook_punch()
 		if result == null:

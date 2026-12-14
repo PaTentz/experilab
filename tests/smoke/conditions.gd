@@ -95,9 +95,9 @@ func _condition_checks(player) -> void:
 	n.posture.end_break()   # (the shatter broke its posture: the next hit compares clean)
 	n.posture.value = 0.0
 	n.conditions.apply(c.call("marked"))
-	CB.hit_tags = PackedStringArray(["bullet", "precise"])
+	CB.now.tags = PackedStringArray(["bullet", "precise"])
 	var crit = CB.strike(n, &"hit", 20.0, at)
-	CB.hit_tags = PackedStringArray()
+	CB.now.tags = PackedStringArray()
 	_check("reactions: a slam on something frozen shatters it (2.5 times the damage, frozen ends); a precise hit on something marked is a critical (x1.75)",
 		absf(smash.damage - plain.damage * 2.5) < 0.1 and shattered and absf(crit.damage - plain.damage * 1.75) < 0.1 and crit.crit and not n.conditions.has(c.call("marked")),
 		[plain.damage, smash.damage, shattered, crit.damage, crit.crit])

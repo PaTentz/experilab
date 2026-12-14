@@ -1,0 +1,55 @@
+class_name Strike
+extends RefCounted
+## One hit being dealt: what is hitting and how (the weapon, its tags, what it builds up, how it
+## shoves...). Build one and hand it to Combat.strike / strike_bare; while it lands, whatever is hit
+## can read it as Combat.now (an empty Strike between hits). Nothing to reset afterwards.
+##   Combat.strike(t, &"hit", 12.0, at, 1, Strike.of(def).head(stats.head_mult))
+
+var weapon: WeaponDef            ## the weapon dealing it (credit, its effects); null = not a weapon's own hit
+var source := &""                ## what is hitting when it isn't what you hold (a punch: &"punch"), "" otherwise
+var head_mult := 1.0             ## its head bonus (WeaponStats.head_mult)
+var tags := PackedStringArray()  ## what it IS (its WeaponDef.hit_tags + any added)
+var posture_mult := 1.0          ## how hard it pushes posture
+var builds := {}                 ## conditions it builds up (ConditionDef -> amount; docs/conditions.md)
+var push := 0.0                  ## how hard it shoves what it hurts (m/s)
+var lift := 0.0                  ## how hard it throws it up
+var pull := 0.0                  ## how hard it drags it toward you
+var travel := Vector3.ZERO       ## the way it travels (a projectile's flight); zero = from you to where it lands
+var moves := -1                  ## your state when it left you (a grenade: when thrown; PlayerState flags), -1 = read it now
+var back_then: RefCounted        ## all of you when it left you (PlayerState.Frozen), null = read it now
+var crit := false                ## a weapon effect made it a critical
+var bare := false                ## a punch, slam or parried shot: lent the held weapon's effects (strike_bare)
+
+
+## A weapon's hit: its tags, posture push and what it builds up.
+static func of(def: WeaponDef) -> Strike:
+	var s := Strike.new()
+	if def != null:
+		s.weapon = def
+		s.tags = def.hit_tags.duplicate()
+		s.posture_mult = def.posture_mult
+		s.builds = def.builds.duplicate()
+	return s
+
+
+## (chained) Its head bonus.
+func head(mult: float) -> Strike:
+	head_mult = mult
+	return self
+
+
+## (chained) A tag more.
+func tag(word: String) -> Strike:
+	if not tags.has(word):
+		tags.append(word)
+	return self
+
+
+## A copy to change (an effect's version of this hit).
+func copy() -> Strike:
+	var s := Strike.new()
+	for p: String in ["weapon", "source", "head_mult", "posture_mult", "push", "lift", "pull", "travel", "moves", "back_then", "crit", "bare"]:
+		s.set(p, get(p))
+	s.tags = tags.duplicate()
+	s.builds = builds.duplicate()
+	return s

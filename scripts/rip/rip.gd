@@ -119,7 +119,7 @@ func _exit_tree() -> void:   # (the list outlives this player)
 func _on_hit(hit: HitInfo, r: HitResult, f: Fighter) -> void:
 	if not _counts() or hit == null or r == null or hit.by != player or f == null:
 		return
-	var w: StringName = Combat.weapon.id if Combat.weapon != null else &""
+	var w: StringName = Combat.now.weapon.id if Combat.now.weapon != null else &""
 	var row := book.find(hit.kind, w, _last_action.get(w, &"") if w != &"" else &"", hit.tags)
 	if row != null:
 		tear(f, row)

@@ -62,8 +62,8 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
 	if health.is_dead:
 		return r
-	r.crit = at.y - global_position.y - visual.position.y > head_height and Combat.head_mult > 1.0   # (the weapon's head bonus)
-	r.damage = amount * (Combat.head_mult if r.crit else 1.0)
+	r.crit = at.y - global_position.y - visual.position.y > head_height and Combat.now.head_mult > 1.0   # (the weapon's head bonus)
+	r.damage = amount * (Combat.now.head_mult if r.crit else 1.0)
 	r.killed = health.take_damage(r.damage, at, r.crit)
 	return r
 

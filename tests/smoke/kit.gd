@@ -146,11 +146,11 @@ func _kit_strike_checks(_player) -> void:
 		seen[id] = [Array(stub.got.tags), stub.got.posture]
 	combat.strike(stub, &"slam", 10.0, at)
 	seen["slam"] = Array(stub.got.tags)
-	combat.source = &"explosive"
+	combat.now.source = &"explosive"
 	combat.strike(stub, &"hit", 10.0, at)
-	combat.source = &""
+	combat.now.source = &""
 	seen["explosive"] = Array(stub.got.tags)
-	var clean: bool = combat.hit_tags.is_empty() and combat.posture_mult == 1.0
+	var clean: bool = combat.now.tags.is_empty() and combat.now.posture_mult == 1.0
 	combat.strike(old, &"hit", 7.0, at)
 	var old_took: float = old.took
 	stub.free()
@@ -390,9 +390,9 @@ func _kit_fighter_checks(player) -> void:
 	var CB = _combat()
 	var hp0: float = f.health.health
 	var body_r = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 1.0)
-	CB.head_mult = 2.0
+	CB.now.head_mult = 2.0
 	var head_r = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 1.8)
-	CB.head_mult = 1.0
+	CB.now.head_mult = 1.0
 	var took: float = hp0 - f.health.health
 	_check("kit fighter: your hits land on it (body 10, head 10 x2 as a critical)",
 		body_r.damage == 10.0 and not body_r.crit and head_r.damage == 20.0 and head_r.crit and took == 30.0,
@@ -499,10 +499,10 @@ func _kit_body_checks(player) -> void:
 	var back: Vector3 = f.get_node("Body/Back").global_position
 	var arm: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").global_position
 	var res := {}
-	CB.head_mult = 2.0
+	CB.now.head_mult = 2.0
 	res["head"] = CB.strike(f, &"hit", 10.0, head)
 	res["body_hm"] = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
-	CB.head_mult = 1.0
+	CB.now.head_mult = 1.0
 	res["back"] = CB.strike(f, &"hit", 10.0, back)
 	res["arm"] = CB.strike(f, &"hit", 10.0, arm)
 	var dmg := {}
@@ -521,10 +521,10 @@ func _kit_body_checks(player) -> void:
 	# Breaking the arm: explosives crack it (x3), it takes its moves.
 	var broke := []
 	f.part_broken.connect(func(p) -> void: broke.append(p.name))
-	CB.source = &"explosive"
+	CB.now.source = &"explosive"
 	var boom = CB.strike(f, &"hit", 30.0, arm)   # 30 x 0.4 x 3 = 36 (with the 4 before: 40 of 60)
 	var boom2 = CB.strike(f, &"hit", 30.0, arm)  # 76: broken
-	CB.source = &""
+	CB.now.source = &""
 	var swipe_ok: bool = f.force_move(&"swipe")
 	var slam_ok: bool = f.force_move(&"slam")
 	f.cancel_move()

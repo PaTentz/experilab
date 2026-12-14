@@ -945,22 +945,22 @@ func _net_score_checks() -> void:
 		C.striking = kind
 		names_seen.append(score.weapon_name())
 	C.striking = &"hit"   # (a bomb you fired earlier: its weapon, whatever you hold now)
-	C.weapon = W.def(W.slot_of(&"bomb_launcher"))
+	C.now.weapon = W.def(W.slot_of(&"bomb_launcher"))
 	names_seen.append(score.weapon_name())
-	C.weapon = null
+	C.now.weapon = null
 	for src: StringName in [&"punch", &"hook punch"]:   # (a punch says what it is)
 		C.striking = &"punch"
-		C.source = src
+		C.now.source = src
 		names_seen.append(score.weapon_name())
-	C.source = &""
+	C.now.source = &""
 	pl.arsenal.weapon = W.slot_of(&"sword")   # sword in hand: a cut and the sword's strike are the sword; a punch is still a punch
 	for kind: StringName in [&"punch", &"hook"]:
 		C.striking = kind
 		names_seen.append(score.weapon_name())
 	C.striking = &"punch"
-	C.source = &"punch"
+	C.now.source = &"punch"
 	names_seen.append(score.weapon_name())
-	C.source = &""
+	C.now.source = &""
 	C.striking = &""
 	pl.arsenal.weapon = weapon_was
 	var weapons_ok: bool = names_seen == ["assault rifle", "punch", "slam", "punch", "parried shot", "bomb launcher", "punch", "hook punch", "sword", "sword", "punch"]
@@ -1215,10 +1215,10 @@ func _pvp_damage_checks() -> void:
 	var helmet: Vector3 = r._head.global_transform * Vector3(0, 0.12, 0)
 	var head_at: Vector3 = Vector3(helmet.x, helmet.y, helmet.z + 0.4)   # (on the hit capsule's skin)
 	var belly_at: Vector3 = r.global_position + Vector3(0, 0.9, 0.4)
-	C.head_mult = rifle.head_mult
+	C.now.head_mult = rifle.head_mult
 	var head_hit = r.take_hit(rifle.damage, head_at)
 	var body_hit = r.take_hit(rifle.damage, belly_at)
-	C.head_mult = 1.0
+	C.now.head_mult = 1.0
 	var no_bonus = r.take_hit(rifle.damage, head_at)   # (a sword cut, a slam: no head bonus)
 	var on_players: bool = head_hit.crit and is_equal_approx(head_hit.damage, rifle.damage * rifle.head_mult) \
 		and not body_hit.crit and is_equal_approx(body_hit.damage, rifle.damage) and not no_bonus.crit and is_equal_approx(no_bonus.damage, rifle.damage)
@@ -1238,9 +1238,9 @@ func _pvp_damage_checks() -> void:
 	dm.global_position = pl.global_position + Vector3(4, 0, -4)
 	await _frames(2)
 	var top: Vector3 = dm.global_position + Vector3.UP * (dm.visual.position.y + dm.head_height + 0.1)
-	C.head_mult = rail.head_mult
+	C.now.head_mult = rail.head_mult
 	var e_head = dm.take_hit(5.0, top)
-	C.head_mult = 1.0
+	C.now.head_mult = 1.0
 	var e_flat = dm.take_hit(5.0, top)
 	var on_enemies: bool = e_head.crit and is_equal_approx(e_head.damage, 5.0 * rail.head_mult) and not e_flat.crit and is_equal_approx(e_flat.damage, 5.0)
 	dm.queue_free()

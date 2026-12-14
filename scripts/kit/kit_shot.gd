@@ -319,9 +319,9 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 		var cap := Combat.hit_capsule(t)
 		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
 			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
-			Combat.builds = def.builds
-			var result := Combat.strike_bare(t, &"parry", damage, hit_at)
-			Combat.builds = {}
+			var parried := Strike.new()
+			parried.builds = def.builds.duplicate()
+			var result := Combat.strike_bare(t, &"parry", damage, hit_at, 1, parried)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 			_end(hit_at, Vector3.ZERO, true)
@@ -468,29 +468,20 @@ func _strike_yours(t: Object, at: Vector3, precise: bool) -> void:
 ## A hit of yours through the one place all hits go, armed as your weapon. Returns its result.
 ## `direct`: it struck (its push, lift and pull go with it); false = its blast reached (no shove: as before).
 func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dictionary, head: float, direct := true) -> HitResult:
-	Combat.arm(weapon)
-	var tags := Combat.hit_tags.duplicate()
+	var s := Strike.of(weapon).head(head)
 	for w: String in def.tags:
-		if w != "shot" and not tags.has(w):   # ("shot" is how your side reads an enemy's shot)
-			tags.append(w)
-	Combat.hit_tags = tags
-	var b := Combat.builds
+		if w != "shot":   # ("shot" is how your side reads an enemy's shot)
+			s.tag(w)
 	for c: Variant in builds_:
-		b[c] = float(b.get(c, 0.0)) + float(builds_[c])
-	Combat.builds = b
-	Combat.moves = moves
+		s.builds[c] = float(s.builds.get(c, 0.0)) + float(builds_[c])
+	s.moves = moves
 	if direct:
-		Combat.push = def.push
-		Combat.lift = def.lift
-		Combat.pull = def.pull
-	Combat.travel = velocity if velocity.length() > 0.01 else Vector3.ZERO
-	Combat.back_then = back_then
-	Combat.head_mult = head
-	var r := Combat.strike(t, kind, amount, at)
-	Combat.head_mult = 1.0
-	Combat.moves = -1
-	Combat.back_then = null
-	Combat.disarm()
+		s.push = def.push
+		s.lift = def.lift
+		s.pull = def.pull
+	s.travel = velocity if velocity.length() > 0.01 else Vector3.ZERO
+	s.back_then = back_then
+	var r := Combat.strike(t, kind, amount, at, 1, s)
 	if r != null:
 		if r.damage > 0.0 and is_instance_valid(by_player):
 			by_player.hit_confirmed.emit(r)
@@ -572,9 +563,9 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			var d := Combat.center(t).distance_to(at)
 			if d > r + 1.0:
 				continue
-			Combat.builds = _half_builds()
-			var result := Combat.strike_bare(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at))
-			Combat.builds = {}
+			var blast := Strike.new()
+			blast.builds = _half_builds()
+			var result := Combat.strike_bare(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at), 1, blast)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 	else:

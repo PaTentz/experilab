@@ -100,24 +100,24 @@ func _name_of(peer: int) -> String:
 
 
 ## What is landing a hit on a player right now (RemotePlayer.take_hit asks, Combat.strike says):
-## what set Combat.source (a punch, hook punch), else a slam or parried shot, else
-## the weapon dealing it (Combat.weapon: a shot, a cut, a projectile you fired earlier), else what
+## what set Combat.now.source (a punch, hook punch), else a slam or parried shot, else
+## the weapon dealing it (Combat.now.weapon: a shot, a cut, a projectile you fired earlier), else what
 ## you hold.
 static func weapon_name() -> String:
-	if Combat.source != &"":
-		return String(Combat.source)
+	if Combat.now.source != &"":
+		return String(Combat.now.source)
 	match Combat.striking:
 		&"slam":
 			return "slam"
 		&"parry":
 			return "parried shot"
-	if Combat.weapon != null and Combat.weapon.title != "":
-		return Combat.weapon.title
+	if Combat.now.weapon != null and Combat.now.weapon.title != "":
+		return Combat.now.weapon.title
 	var p := Players.local()
 	var d: WeaponDef = null
 	if p != null and p.gun != null and not p.arsenal.bare():   # (hands empty: nothing to name)
 		d = Weapons.def(int(p.arsenal.weapon))
-	if Combat.striking == &"punch" or Combat.striking == &"hook":   # (punches say so themselves: Melee sets Combat.source)
+	if Combat.striking == &"punch" or Combat.striking == &"hook":   # (punches say so themselves: Melee sets Combat.now.source)
 		return d.title if d != null and d.is_melee() else "punch"
 	return d.title if d != null and d.title != "" else "a hit"
 

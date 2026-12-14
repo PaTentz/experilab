@@ -193,9 +193,9 @@ func _state_checks(player) -> void:
 	await _frames(2)
 	var Combat_ = _combat()
 	var h_air = Combat_.hit_info(&"hit", 10.0, player.global_position)
-	Combat_.moves = PS.SLIDING
+	Combat_.now.moves = PS.SLIDING
 	var h_fixed = Combat_.hit_info(&"hit", 10.0, player.global_position)
-	Combat_.moves = -1
+	Combat_.now.moves = -1
 	var hits_ok: bool = h_air.moves & PS.AIR != 0 and h_fixed.moves == PS.SLIDING
 	var bdef = load("res://resources/weapons/bomb_launcher_def.tres")
 	var g = load("res://scripts/kit/kit_shot.gd").fire_yours(bdef.action(&"fire").shot, player, bdef, player.global_position + Vector3(0, 30, 0), Vector3.UP)

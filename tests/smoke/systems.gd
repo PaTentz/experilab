@@ -1041,14 +1041,14 @@ func _number_checks() -> void:
 	await process_frame
 	var hp0: float = tg.health.health
 	var CB = _combat()
-	var was_mult: float = CB.head_mult
-	CB.head_mult = 2.0
+	var was_mult: float = CB.now.head_mult
+	CB.now.head_mult = 2.0
 	var body_at: Vector3 = tg.global_position + Vector3.UP * 0.3
 	var head_at: Vector3 = tg.global_position + Vector3.UP * (tg.head_height + 0.2)
 	var crits := 0
 	for at: Vector3 in [body_at, body_at, head_at, body_at, head_at]:
 		crits += 1 if tg.take_hit(4.0, at).crit else 0
-	CB.head_mult = was_mult
+	CB.now.head_mult = was_mult
 	var lost: float = hp0 - tg.health.health
 	var shown: Array = fx._numbers.map(func(n: Dictionary) -> String: return (n["label"] as Label).text)
 	var orange: bool = not fx._numbers.is_empty() and (fx._numbers[0]["label"] as Label).label_settings.font_color.is_equal_approx(Color(1.0, 0.4, 0.15))

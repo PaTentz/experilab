@@ -713,11 +713,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
 				d *= stats.close_mult
 				_close_hits += 1
-			Combat.head_mult = stats.head_mult
-			Combat.arm(def())   # (what its hits are: tags + posture, for enemies on the fight kit)
-			var result := Combat.strike(collider, &"hit", d, end_point)
-			Combat.disarm()
-			Combat.head_mult = 1.0
+			var result := Combat.strike(collider, &"hit", d, end_point, 1, Strike.of(def()).head(stats.head_mult))   # (what its hits are: tags, posture, head bonus)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
