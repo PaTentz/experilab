@@ -48,8 +48,9 @@ signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
-@export var regen_delay := 4.0          ## seconds without being hit before your health starts coming back
-@export var regen_rate := 20.0          ## how much health comes back per second
+@export var regen := false              ## health comes back on its own after a while without being hit. Off (the default since 2026-12-14): health only comes back from rally, parries and respawns, so you heal by fighting well
+@export var regen_delay := 4.0          ## (regen on) seconds without being hit before your health starts coming back
+@export var regen_rate := 20.0          ## (regen on) how much health comes back per second
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)
 @export var respawn_on_death := true    ## outside a fight, dying puts you back at the start (in a fight, dying always ends the run)
 var fall_kills := false   ## falling off the world is a death, not a trip back to the start (set by a FightArena while it runs)
@@ -473,7 +474,7 @@ func _tick_timers(delta: float, on_floor: bool) -> void:
 			velocity.y *= jump_cut
 			_jump_rising = false
 	_since_hurt += delta
-	if not souls_rules and _since_hurt > regen_delay and health > 0.0:
+	if regen and not souls_rules and _since_hurt > regen_delay and health > 0.0:
 		healing.give(regen_rate * delta, "regen")
 
 
