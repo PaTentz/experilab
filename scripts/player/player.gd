@@ -48,7 +48,7 @@ signal own_blasted(at: Vector3)   ## a blast of yours went off (your arrow, your
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
 var at_machine := false   ## playing an arcade machine: nothing can hurt you (online the world goes on around you)
-@export var regen := false              ## health comes back on its own after a while without being hit. Off (the default since 2026-12-14): health only comes back from parries, respawns and rally (if its switch is on: Healing), so you heal by fighting well
+@export var regen := false              ## health comes back on its own after a while without being hit. Off (the default since 2026-12-14): health only comes back from rally, parries and respawns (Healing switches), so you heal by fighting well
 @export var regen_delay := 4.0          ## (regen on) seconds without being hit before your health starts coming back
 @export var regen_rate := 20.0          ## (regen on) how much health comes back per second
 @export var hurt_knockback := 6.0   ## how hard getting hit pushes you (m/s)

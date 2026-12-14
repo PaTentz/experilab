@@ -1011,7 +1011,7 @@ func _kit_heal_checks(player) -> void:
 	var heal = player.healing
 	var H = load("res://scripts/player/healing.gd")
 	var fresh = H.new()
-	var defaults: bool = not fresh.rally and fresh.parry_heals and not fresh.finisher_heals and not fresh.hard_damage
+	var defaults: bool = fresh.rally and fresh.parry_heals and not fresh.finisher_heals and not fresh.hard_damage
 	fresh.free()
 	var keep := [heal.rally, heal.parry_heals, heal.finisher_heals, heal.hard_damage]
 	var inv: bool = player.invulnerable
@@ -1084,7 +1084,7 @@ func _kit_heal_checks(player) -> void:
 	heal.clear()
 	player.health = hp0
 	player.invulnerable = inv
-	_check("kit heal: by default the game heals as before (only parry heals on)", defaults, [defaults])
+	_check("kit heal: by default rally and parry heals are on, finisher heals and hard damage off (regen is off since 2026-12-14)", defaults, [defaults])
 
 
 # Skip to a phase (practice): a fighter goes straight to phase 2 (its health mark, its opening

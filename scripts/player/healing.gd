@@ -2,15 +2,15 @@ class_name Healing
 extends Node
 ## How you get health back (docs/boss_kit.md, step 7: healing switches). Every way in goes
 ## through give(), so the rules here hold for all of them (regen, the heal flask, parries...).
-## Switches to try, mixable; the first set to test: rally + parry heals + finisher heals +
+## Switches to try, mixable (defaults since 2026-12-14: rally + parry heals, regen off); the first set to test: rally + parry heals + finisher heals +
 ## hard damage (heal by playing well, while getting hit still costs).
 
 ## Health came back: how much, and why ("regen", "flask", "parry", "finisher", "rally").
 signal healed(amount: float, why: String)
 
-## Rally (like Bloodborne): health a hit just took stays on your bar as a lighter part for a
+## Rally (like Bloodborne; on by default since 2026-12-14): health a hit just took stays on your bar as a lighter part for a
 ## while, and hitting back wins it back. Rewards fighting back right away instead of running.
-@export var rally := false
+@export var rally := true
 ## How long (seconds) the lighter part waits before it starts fading.
 @export var rally_hold := 1.0
 ## How long (seconds) it then takes to fade away completely. More = more time to win it back.
