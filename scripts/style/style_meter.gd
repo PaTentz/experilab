@@ -35,6 +35,14 @@ const BOOK := "res://resources/style/style_book.tres"
 ## At most this many feed lines at once (the oldest go first).
 @export_range(1, 20, 1) var feed_lines := 6
 
+@export_group("Heals")
+## Your rank multiplies the life good play gives back (each rank's heal_mult in the book: D x1 up
+## to X x2.5). Off: heals are the same at every rank.
+@export var boosts_heals := true
+## Which heals it boosts (the reason a heal gives: "rally", "parry", "finisher"). Not regen or
+## the flask: those aren't from playing well.
+@export var boosted := PackedStringArray(["rally", "parry", "finisher"])
+
 var book: StyleBook
 var player: Player
 var points := 0.0
@@ -98,6 +106,21 @@ func letter() -> String:
 func progress() -> float:
 	var p := _pos(points)
 	return p - floorf(p)
+
+
+## How much a heal for this reason is multiplied by now (1 = normal: no rank, D, switched off,
+## or a heal it doesn't boost).
+func heal_mult(why: String) -> float:
+	var r := rank_def()
+	if r == null or not boosts_heals or not boosted.has(why) or not _counts():
+		return 1.0
+	return maxf(r.heal_mult, 1.0)
+
+
+## What the rank does to your heals now, for the screen (1 = nothing).
+func heal_boost_now() -> float:
+	var r := rank_def()
+	return maxf(r.heal_mult, 1.0) if r != null and boosts_heals and not boosted.is_empty() and _counts() else 1.0
 
 
 ## A fight is on now (or just ended): what you do counts.

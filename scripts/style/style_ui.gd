@@ -14,6 +14,8 @@ extends Control
 @export_range(20, 200, 1) var letter_size := 84
 ## The rank's word, in pixels.
 @export_range(8, 60, 1) var word_size := 22
+## The "heals x1.8" line under the bar (what your rank does to your heals), in pixels.
+@export_range(8, 40, 1) var heal_size := 15
 ## Feed lines, in pixels.
 @export_range(8, 40, 1) var feed_size := 17
 ## Where the letter sits: this share of the screen's height from the top.
@@ -21,7 +23,7 @@ extends Control
 ## Gap to the screen's right side, pixels.
 @export_range(0, 300, 1) var from_right := 56
 ## How far the letters lean (0 = upright; more = a harder slant).
-@export_range(0.0, 0.6, 0.01) var slant := 0.22
+@export_range(0.0, 0.6, 0.01) var slant := 0.25
 ## How big a rank up slams in (0.6 = starts 60% bigger).
 @export_range(0.0, 2.0, 0.05) var pop := 0.6
 
@@ -71,6 +73,7 @@ func showing() -> Dictionary:
 		for e: Dictionary in _meter.feed:
 			lines.append(_line_text(e))
 	return {"letter": _meter.letter() if _meter != null else "", "word": _meter.rank_word if _meter != null else "",
+		"heals": _meter.heal_boost_now() if _meter != null else 1.0,
 		"feed": lines, "visible": _visible_now()}
 
 
@@ -122,6 +125,13 @@ func _draw() -> void:
 		var bw := 150.0 * k
 		draw_rect(Rect2(right - bw, y, bw, 3.0 * k), Color(0, 0, 0, 0.45))
 		draw_rect(Rect2(right - bw, y, bw * _meter.progress(), 3.0 * k), Color(col, 0.9))
+		var hb := _meter.heal_boost_now()
+		if hb > 1.0:   # what the rank is worth: your heals (rally, parries) times this
+			var hs := int(heal_size * k)
+			var ht := "heals x%s" % String.num(hb, 2)
+			var htw := font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+			y += 6.0 * k + hs
+			_slanted(font, Vector2(right - htw, y), ht, hs, Color(0.55, 1.0, 0.65, 0.9), 3)
 	# The feed, above the letter, newest nearest it.
 	var fs := int(feed_size * k)
 	var fy := base.y - ls * 0.95 - 6.0 * k
@@ -145,7 +155,7 @@ func _line_text(e: Dictionary) -> String:
 
 ## Text leaning forward, with a dark outline. `rot`: a turn (the broken halves).
 func _slanted(font: Font, at: Vector2, text: String, fsize: int, col: Color, outline: int, rot := 0.0) -> void:
-	draw_set_transform_matrix(Transform2D(rot, Vector2.ONE, -slant, at))
+	draw_set_transform_matrix(Transform2D(rot, Vector2.ONE, slant, at))   # (a positive skew leans the tops forward)
 	if outline > 0:
 		draw_string_outline(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, outline, Color(0, 0, 0, col.a * 0.8))
 	draw_string(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)

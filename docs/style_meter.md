@@ -160,8 +160,13 @@ the other two were dropped):
 the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleUi`, Lab sections
 "Style meter" (Health tab) and "Style meter UI" (Screen tab), Settings "style meter" + "style meter
 size" (HUD), tests/smoke/style.gd (section "style", 8 checks, each shown to fail). Screenshot:
-`tests/perf/shot.gd ... hud=1 style=<points>`. Not built yet: steps 2-5. Not wired yet: hazard kills
-(needs "who lured it"), and the rank multiplying heals (step 2).
+`tests/perf/shot.gd ... hud=1 style=<points>`. Not built yet: steps 3-5. Not wired yet: hazard kills
+(needs "who lured it").
+
+**Step 2 BUILT 2026-12-14** (the payoff): each rank has a heal_mult in the book (D x1, C x1.2, B x1.4,
+A x1.6, S x1.8, SS x2, SSS x2.25, X x2.5); StyleMeter > Heals: boosts_heals (switch) and boosted (which
+heals: rally, parry, finisher; not regen or the flask). Healing multiplies them; rally's rate is boosted
+and still capped by what you lost. Under the rank, a small "heals x1.8" line shows what it's worth.
 
 - `StyleMeter` node on the player (like `Healing`): listens to the signals above, keeps points,
   rank (freshness: step 3); one way in, `event(name, details)`, so a new move is an entry in the

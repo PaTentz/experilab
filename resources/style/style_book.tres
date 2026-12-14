@@ -13,6 +13,7 @@ words = PackedStringArray("DECENT")
 color = Color(0.62, 0.7, 0.8, 1)
 points = 60.0
 drain = 6.0
+heal_mult = 1.0
 
 [sub_resource type="Resource" id="rank_c"]
 script = ExtResource("2_rank")
@@ -21,6 +22,7 @@ words = PackedStringArray("CRUEL")
 color = Color(0.45, 0.85, 0.55, 1)
 points = 160.0
 drain = 9.0
+heal_mult = 1.2
 
 [sub_resource type="Resource" id="rank_b"]
 script = ExtResource("2_rank")
@@ -29,6 +31,7 @@ words = PackedStringArray("BERSERK")
 color = Color(1, 0.84, 0.3, 1)
 points = 300.0
 drain = 12.0
+heal_mult = 1.4
 
 [sub_resource type="Resource" id="rank_a"]
 script = ExtResource("2_rank")
@@ -37,6 +40,7 @@ words = PackedStringArray("ATROCIOUS")
 color = Color(1, 0.6, 0.22, 1)
 points = 480.0
 drain = 16.0
+heal_mult = 1.6
 
 [sub_resource type="Resource" id="rank_s"]
 script = ExtResource("2_rank")
@@ -45,6 +49,7 @@ words = PackedStringArray("SLAUGHTER")
 color = Color(1, 0.28, 0.25, 1)
 points = 700.0
 drain = 21.0
+heal_mult = 1.8
 
 [sub_resource type="Resource" id="rank_ss"]
 script = ExtResource("2_rank")
@@ -53,6 +58,7 @@ words = PackedStringArray("SKULL SPLITTER")
 color = Color(1, 0.25, 0.62, 1)
 points = 960.0
 drain = 27.0
+heal_mult = 2.0
 
 [sub_resource type="Resource" id="rank_sss"]
 script = ExtResource("2_rank")
@@ -61,6 +67,7 @@ words = PackedStringArray("SUPERSONIC SKULL SMASHER")
 color = Color(0.76, 0.32, 1, 1)
 points = 1260.0
 drain = 34.0
+heal_mult = 2.25
 
 [sub_resource type="Resource" id="rank_x"]
 script = ExtResource("2_rank")
@@ -69,6 +76,7 @@ words = PackedStringArray("X-TREME")
 color = Color(1, 1, 1, 1)
 points = 1600.0
 drain = 42.0
+heal_mult = 2.5
 
 [sub_resource type="Resource" id="move_kill"]
 script = ExtResource("3_move")

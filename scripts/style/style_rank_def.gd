@@ -14,3 +14,6 @@ extends Resource
 @export_range(0.0, 10000.0, 1.0, "or_greater") var points := 100.0
 ## How many points it loses per second while you're at it. Higher ranks lose more: harder to keep.
 @export_range(0.0, 500.0, 0.5, "or_greater") var drain := 10.0
+## The life good play gives back at this rank, times this (rally, parries: the meter's
+## "boosted" heals). The lowest rank stays at 1 (never less than normal: no death spiral).
+@export_range(1.0, 5.0, 0.05, "or_greater") var heal_mult := 1.0

@@ -17,6 +17,7 @@ func _style_checks(player, main) -> void:
 	_style_book_checks(m)
 	await _style_fight_checks(player, m)
 	_style_unit_checks(player, m)
+	_style_heal_checks(player, m)
 	await _style_ui_checks(player, m, main)
 	m.on = keep[0]
 	m.multi_kill_window = keep[1]
@@ -219,11 +220,61 @@ func _style_ui_checks(player, m, main) -> void:
 	m.event("parry")
 	await _frames(2)
 	var s: Dictionary = ui.showing()
-	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ATROCIOUS" and Array(s["feed"]).has("PARRY")
+	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ATROCIOUS" and Array(s["feed"]).has("PARRY") and is_equal_approx(float(s["heals"]), 1.6)
 	ui.shown = false
 	await _frames(1)
 	var off_hidden: bool = not ui.showing()["visible"]
 	ui.shown = true
-	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS) and the feed (PARRY); its 'shown' knob (the setting's twin) hides it",
+	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS), what it does to heals (x1.6) and the feed (PARRY); its 'shown' knob (the setting's twin) hides it",
 		empty_hidden and shows and off_hidden, [empty_hidden, s, off_hidden])
 	m.reset()
+
+
+# Step 2, the payoff: your rank multiplies the life good play gives back. No rank = normal; at B
+# (x1.4) a parry's 10 gives 14; the flask isn't boosted; switched off = normal; rally at S (x1.8):
+# 20 dealt wins back 18 instead of 10, still never more than you lost.
+func _style_heal_checks(player, m) -> void:
+	var heal = player.healing
+	var keep := [heal.rally, heal.parry_heals, heal.hard_damage]
+	heal.parry_heals = true
+	heal.hard_damage = false
+	heal.rally = true
+	heal.clear()
+	m.reset()
+	player.health = 50.0
+	var plain: float = heal.give(10.0, "parry")
+	m.points = m._points_at(2.5)   # (B)
+	m._update_rank(false)
+	player.health = 50.0
+	var at_b: float = heal.give(10.0, "parry")
+	player.health = 50.0
+	var flask: float = heal.give(10.0, "flask")
+	m.boosts_heals = false
+	player.health = 50.0
+	var off: float = heal.give(10.0, "parry")
+	m.boosts_heals = true
+	# Rally at S.
+	m.points = m._points_at(4.5)
+	m._update_rank(false)
+	player.health = player.max_health
+	heal.clear()
+	player.take_hit(30.0, Vector3.FORWARD, "test")
+	m.points = m._points_at(4.5)   # (the hit dropped it: back to S for the check)
+	m._update_rank(false)
+	var r = load(STYLE_RESULT).new()
+	r.damage = 20.0
+	var hp0: float = player.health
+	player.hit_confirmed.emit(r)
+	var rally_s: float = player.health - hp0
+	r.damage = 100.0
+	player.hit_confirmed.emit(r)
+	var capped: bool = is_equal_approx(player.health, player.max_health)
+	player.health = player.max_health
+	heal.clear()
+	heal.rally = keep[0]
+	heal.parry_heals = keep[1]
+	heal.hard_damage = keep[2]
+	m.reset()
+	_check("style heals: no rank = normal (10); at B x1.4 a parry gives 14; the flask isn't boosted; switched off = normal; rally at S x1.8: 20 dealt wins back 18 (not 10), never more than you lost",
+		is_equal_approx(plain, 10.0) and is_equal_approx(at_b, 14.0) and is_equal_approx(flask, 10.0) and is_equal_approx(off, 10.0)
+		and is_equal_approx(rally_s, 18.0) and capped, [plain, at_b, flask, off, rally_s, capped])

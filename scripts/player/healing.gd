@@ -70,11 +70,19 @@ func give(amount: float, why := "") -> float:
 		return 0.0
 	if player.conditions != null and player.conditions.heal_blocked():   # (poisoned: nothing comes back)
 		return 0.0
+	if why != "rally":   # (rally: its rate is boosted where it's won back, still capped by what you lost)
+		amount *= _style_mult(why)
 	var before := player.health
 	player.health = minf(player.health + amount, maxf(cap(), player.health))
 	if player.health > before:
 		healed.emit(player.health - before, why)
 	return player.health - before
+
+
+## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, section 6): 1 with no
+## style meter, no rank, or a heal it doesn't boost.
+func _style_mult(why: String) -> float:
+	return player.style.heal_mult(why) if player.style != null else 1.0
 
 
 ## Your finisher landed (a kit fighter's posture break, finished).
@@ -104,7 +112,7 @@ func _on_hurt(amount: float) -> void:
 func _on_dealt(r: HitResult) -> void:
 	if not rally or r == null or r.prop or r.damage <= 0.0 or rally_amount <= 0.0:
 		return
-	var won := give(minf(r.damage * rally_per_damage, rally_amount), "rally")
+	var won := give(minf(r.damage * rally_per_damage * _style_mult("rally"), rally_amount), "rally")
 	rally_amount = maxf(rally_amount - maxf(won, 0.0), 0.0)
 	if won <= 0.0 and player.health >= cap():   # (nothing more can come back: hard damage)
 		rally_amount = minf(rally_amount, maxf(cap() - player.health, 0.0))
