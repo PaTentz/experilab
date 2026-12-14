@@ -93,8 +93,8 @@ element shots at you.
 - `LiquidKind.gives` + `gives_per_s` (water: wet, lava: burning).
 - `Hazard.gives` + `gives_amount` (fire hazards: burning).
 - `ConditionCloud.gives`.
-- Your weapons: `Combat.builds` (set around a hit; the weapon framework, phase 4, will fill it
-  from each weapon's file). For now only the Lab's test.
+- Your weapons: `WeaponDef.builds`, carried by each hit's `Strike.builds` (a swing's HitDef and a
+  shot's own builds add to it); the Lab's test adds to every hit.
 
 ## Rules (they keep it fair)
 
