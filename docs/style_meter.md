@@ -1,0 +1,148 @@
+# Style meter: a PLAN to discuss (nothing built, nothing agreed)
+
+Written 2026-12-14 after the user asked: "lets write a plan for the style meter (FOR OUR GAME).
+we need to be imaginative (but also make sense)". Everything below is a proposal. Decisions go
+in "Open questions" at the end; the user answers them before anything is built.
+
+Rules this plan keeps: no posture anywhere (user 2026-12-14); every piece is an editor-editable
+file (reusable systems); every knob gets a Lab twin with a plain-words comment; online is not
+part of it (the meter is your own HUD, nothing to send).
+
+## 1. What we learned from other games
+
+- **Devil May Cry**: ranks D..SSS, each with a word. Variety raises it, repeating the same move
+  stops it rising, standing around drains it, getting hit drops it one or two ranks. Mostly score.
+- **ULTRAKILL**: a feed names everything you did ("+HEADSHOT"); weapon **freshness** (fresh x1.5,
+  used x1, stale x0.5, dull x0) pushes you to switch; points buy weapon variants.
+- **Sunset Overdrive**: the meter switches your powers on. Style changes how you play.
+- **Bulletstorm**: 131 named kills (skillshots), many found by playing around. Finding them is
+  half the fun.
+- **Tony Hawk**: a combo is points you're still risking; you link tricks to keep it alive; bail
+  and you lose it. Longer = harder to keep = more exciting.
+- **Death of a Wish (essay)**: if ranks only pay score or currency, players who don't care skip
+  them (DMC3 is the example). Tie ranks to **survival** and everyone plays for them.
+- **Combos and chains (essay)**: longer chains must get harder to keep; decay and resets stop
+  snowballing; show the count so players learn what they did.
+- **Returnal's adrenaline** (warning): a hidden-ish passive buff that one hit erases reads as a
+  "free power-up", not as something you do.
+
+Our own evidence: in the user's last SHRIKE run the sword did 82% of the damage. A meter that
+makes repeating stale answers that directly.
+
+## 2. The idea in one line
+
+**The meter is your fight's heartbeat: everything cool you do with our moves shows up in big
+extreme words, mixing it up raises your rank, getting hit or going quiet drops it, and your rank
+decides how much life your good play gives back.** So the meter is never "just score": playing
+with style keeps you alive (the Death of a Wish lesson), and stopping costs you.
+
+## 3. How you earn it: style moves
+
+A **style move** is a file (`StyleMoveDef`, `resources/style/moves/`): its word(s), its points,
+what triggers it. The game already announces almost everything we need (checked in the code):
+
+| Kind | Examples | Comes from (exists today) |
+|---|---|---|
+| Hits | headshot, weak spot, kill, multi-kill, overkill | `Player.hit_confirmed` (HitResult: crit, killed, weapon) |
+| Weapon actions | each weapon's own (hammer uppercut, whip pull, rail full charge, boomerang catch) | `Arsenal.landed(def, action, result)` |
+| Defence | perfect dodge, perfect guard, parried shot, shots cleared | `Player.perfect_dodged`, `Arsenal.blocked(perfect)`, `Projectile.parried_shot`, `Gun.shots_cleared` |
+| Movement | hook punch, slingshot, slam hit, blast jump | hit tags "hook punch"/"slam", `Grapple.slingshot_fired`, `Gun.blast_jumped` |
+| Reactions | shatter, spike, chain shock, flash freeze, steam | `Conditions.reacted(ReactionDef)` |
+| Fight moments | part broken, wind-up cut, phase reached, fight won | `Fighter.part_broken`, `windup_cut`, `phase_changed`, `FightArena.won_fight` |
+| Skill | perfect reload, hot reload | `Gun.reloaded(perfect)`, `Gun.hot_reloaded` |
+| Arena | kill with a hazard you lured it into | `Combat` hazard hits (needs a "who caused it" check) |
+
+**Modifiers** stack onto any move and get their own words: AIRBORNE, ON THE WALL, ON THE ROPE,
+AT SPEED, POINT BLANK, FROM FAR, LAST SECOND (hit right after a perfect dodge), CLUTCH (low
+health). One hit can read **"AIRBORNE + ON THE ROPE + HOOK PUNCH + KILL"**, and its points
+multiply. That's where the extreme moments come from: our movement times our weapons.
+
+Not counted: posture breaks and finishers (no posture, user rule).
+
+## 4. Freshness: no spamming
+
+- Every **weapon** and every **verb** (punch, slam, hook punch, parry...) has its own freshness:
+  FRESH (more points) > USED > STALE (few) > DEAD (none). Using it ages it; not using it heals it.
+- Shown as a small tag next to the feed line ("STALE"), never a big bar.
+- Point Blank shotgun -> hook -> sword cut -> parry: all fresh, big points. Sword x20: dead.
+- Freshness is per thing, not per weapon only, so a weapon's two actions (tap, hold) count apart.
+
+## 5. Ranks
+
+- Ranks are a file (`StyleBook`, `resources/style/style_book.tres`): a list of ranks, each with a
+  **word**, colour, points to reach it, how fast it drains, what it gives.
+- **Higher ranks drain faster** (harder to keep, like Tony Hawk and DMC).
+- **Getting hit** drops you down (data: how many ranks; a big hit more). A perfect dodge never
+  drops it. Hazards you walk into count as hits.
+- **Going quiet** (no style for a few seconds) drains it fast; leaving the fight ends it.
+- Default words, all ours, meant to be replaced: **WARM / VICIOUS / FERAL / UNHINGED /
+  CATASTROPHIC / BIBLICAL / [top word: the user's friends' worst inside joke]**. Words can have
+  several variants, picked at random, so the top rank doesn't say the same thing every time.
+
+## 6. What your rank gives you (the survival hook)
+
+Proposed (the user picks, see Open questions):
+
+- **A (my pick): rank multiplies the life good play gives back.** Today: rally and parry heals
+  (Healing switches). Later: the "rip it out" heals if those get built. Low rank = small heals,
+  top rank = big ones. You WANT to stay high because it's how you stay alive, and it doesn't make
+  your guns stronger (no snowball in damage).
+- **B: only feel and score** (DMC). Safe, but by the essays most players will ignore it.
+- **C: top-rank surge** (Sunset Overdrive): reaching the top rank gives a short burst (e.g.
+  infinite dash for 5 s, or every hit sets something on fire). The most spectacular; can come
+  later on top of A.
+
+Plus, imaginative but sensible extras, each its own switch:
+- **Enemies feel it.** At high ranks small enemies hesitate or back off a step (their threat
+  sense reads your rank). The world reacts to how scary you are. Bosses don't.
+- **The look follows the rank**: the screen edge picks up the rank's colour, the crosshair
+  pulses on rank up. Faint, the UI stays clean.
+- **The style book**: every style move has a page in the codex, hidden until you've done it once
+  ("12 / 40 found"). Doing one for the first time ever shows **NEW!** and gives a bonus. That's
+  Bulletstorm's discovery fun, and it teaches players what our moves can do.
+
+## 7. How it looks (the EXTREME words)
+
+- **Feed**: right side, middle. Each line = one style move, heavy slanted letters, newest on top,
+  fades after ~2 s. Combined moves stack into one line with "+".
+- **Rank word**: under the feed, big. On rank up it slams in (scale punch, small shake, its
+  colour). On a hit it **shatters** (pieces fall) and the lower word slams in.
+- **A thin drain bar** under the word: how long until you drop.
+- Words and colours come from the files; the UI just shows them. Size, place and on/off become
+  Settings (with Lab twins): "Style meter: on/off", "Style words: big/small".
+- The earlier rule "plain text, no jokes in the UI" stays for menus; this meter is the exception
+  the user asked for ("can we make the words be EXTREME?").
+
+## 8. Fights and records
+
+- Works everywhere you fight (DUMMY, GUNNER, the range, future enemies). Bosses give points for
+  what you do to them, not only kills.
+- The death screen and fight records add: best rank reached, style score, time spent at the top.
+- Run recordings (lab/runs/*.jsonl) log every style move and rank change; run_end adds time per
+  rank, most used thing, how often things went stale. That's how we tune it on real play.
+- The test dummy never dies: points only count while you're in a fight, and the same target gives
+  less if you hit nothing else for a long time (no farming).
+
+## 9. How it's built (when agreed)
+
+- `StyleMeter` node on the player (like `Healing`): listens to the signals above, keeps points,
+  rank, freshness; one `add(move_id, modifiers)` way in, so new weapons/moves add a file, not code.
+- `StyleMoveDef`, `StyleRankDef`, `StyleBook` resources; words and points edited in the Inspector.
+- `StyleHud` (feed + rank word) in the HUD's style.
+- Lab section "Style meter" (every knob with a plain comment), Settings rows.
+- Tests (tests/smoke/style.gd): each source gives its move; modifiers stack; freshness ages and
+  heals; getting hit drops; drain; heal multiplier; no points outside a fight; each shown to FAIL
+  when its code is broken on purpose.
+- Steps: (1) core + feed + ranks on the dummies, (2) the payoff (A), (3) freshness, (4) records
+  + recordings, (5) style book, (6) extras (enemies feel it, look, surge) one by one as switches.
+
+## 10. Open questions for the user
+
+1. What does the rank give: A, B, C, or A now + C later?
+2. The words: write them yourselves (friends' inside jokes, crude allowed), or start from my
+   placeholders?
+3. How harsh is a hit: drop one rank, two, or straight to the bottom?
+4. Feed on the right side, or near the crosshair?
+5. Which extras: enemies feel it, look follows rank, style book?
+6. Is "rip it out" (health torn out of enemies by hook/whip/punch/slam) still on the table? The
+   payoff A works without it (rally + parry heals today), but it's stronger with it.
