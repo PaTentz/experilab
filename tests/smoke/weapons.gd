@@ -25,7 +25,6 @@ func _souls_checks(player) -> void:
 	flask.refill()
 	_put(player, Vector3(0, 0.05, 34))
 	await _frames(3)
-	_check("souls: one dash charge", player.dash.max_charges() == 1)
 	player.health = 40.0
 	await _frames(20)
 	_check("souls: no regen", is_equal_approx(player.health, 40.0), player.health)
@@ -45,10 +44,7 @@ func _souls_checks(player) -> void:
 	for i in int(flask.use_time * 60.0) + 5:
 		await physics_frame
 	_check("souls: getting hit wastes the heal", wasted[0] and is_equal_approx(player.health, 25.0), player.health)
-	player.dash.start(Vector3.ZERO, Vector3.FORWARD)
-	var hp: float = player.health
-	player.take_hit(10.0, Vector3.FORWARD, "test")
-	_check("souls: dash i-frames", is_equal_approx(player.health, hp))
+	# (one dash charge and its i-frames: the move traces souls_charges and souls_iframes)
 	flask.charges = 0.0
 	_check("souls: no heals left", not flask.use())
 	player.souls_rules = false
@@ -585,7 +581,7 @@ func _sword_checks(player) -> void:
 		if got[0] > 0:
 			break
 	_check("guard deflects a shot in front, perfect when just raised", got[0] == 1 and got[1] and proj.is_parried and sw.riposte_ready, got)
-	_check("...and the blade flicks (a parry motion)", sw._act_t >= 0.0, sw._act_t)
+	_check("...and the blade flicks (a parry motion: its flick pose)", sw._act_t >= 0.0 and sw._act_keys.size() > 1 and sw._act_keys[1][1] == sw.POSES.flick_pos, sw._act_t)
 	await _hitstop_over()
 	# Held guard (past the perfect window): body hits from the front are mostly blocked.
 	await _frames(int(sw.guard_perfect_window * 60.0) + 4)
@@ -1339,7 +1335,7 @@ func _held_motion_checks(player) -> void:
 		calm.tick(dt)
 		lo = minf(lo, calm.offset.y)
 		hi = maxf(hi, calm.offset.y)
-	var breathes: bool = not floor_ok or (hi - lo > 0.001 and hi - lo < 0.012)
+	var breathes: bool = floor_ok and hi - lo > 0.001 and hi - lo < 0.012
 	player.velocity = vel_was
 	player.rotation.y = yaw_was
 	var rifle = load("res://resources/weapons/rifle.tres")

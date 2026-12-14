@@ -50,14 +50,17 @@ func _condition_checks(player) -> void:
 
 	# 2. Burning hurts over time (8 a second on a normal enemy), soft: no flinch.
 	var hp0: float = n.health.health
-	await _frames(62)
+	var flinched := false   # (watched every frame: a flinch is over long before the end)
+	for i in 62:
+		await physics_frame
+		flinched = flinched or n.situation == &"flinch"
 	var lost: float = hp0 - n.health.health
 	var b_hp0: float = b.health.health
 	b.conditions.apply(burning)
 	await _frames(62)
 	var b_lost: float = b_hp0 - b.health.health
 	_check("conditions: burning hurts 8 a second on a normal enemy, half that on a boss (tier strength), and doesn't make it flinch",
-		lost > 7.0 and lost < 9.5 and b_lost > 3.0 and b_lost < 5.0 and n.situation != &"flinch", [lost, b_lost, n.situation])
+		lost > 7.0 and lost < 9.5 and b_lost > 3.0 and b_lost < 5.0 and not flinched, [lost, b_lost, flinched])
 	n.conditions.clear()
 	b.conditions.clear()
 

@@ -32,7 +32,7 @@ func _basics_lab(player, _hud) -> void:
 	player.camera.set("_dip_vel", 0.0)
 
 	# Dev Lab: tabs built from exports, set/reset applies live, no file I/O in tests
-	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab._tabs_dirty, lab._rows.size())
+	_check("lab: a scene load with the Lab closed builds no panel (fast loads)", lab._tabs_dirty and lab._rows.is_empty(), lab._rows.size())
 	lab._ensure_tabs(true)   # build every tab, as opening each one would
 	_check("lab has rows", lab._rows.has("Player/run_speed") and lab._rows.has("Assault rifle/damage"), lab._rows.size())
 	# Groups start folded; one you open stays open when the tabs are rebuilt (scene reload).
@@ -481,7 +481,8 @@ func _basics_guns(player, _hud) -> void:
 	await _sniper_drop_checks(gun, hud_x)
 
 	# Perfect dodge: a hit in the first moments of a dash misses, slows time and gives the
-	# dash back (once per dash); a late hit, lava, or the switch off still hurt.
+	# dash back (once per dash); lava or the switch off still hurt (the dodge itself and a late hit:
+# the move traces perfect and late).
 	var pd_seen := [0]
 	var pd_count := func() -> void: pd_seen[0] += 1
 	player.perfect_dodged.connect(pd_count)
@@ -497,9 +498,7 @@ func _basics_guns(player, _hud) -> void:
 	var lava_hurts: bool = player.health < hp0
 	await create_timer(1.0, true, false, true).timeout   # real seconds: the slow-mo eases out
 	var back: bool = is_equal_approx(Engine.time_scale, 1.0)
-	var hp1: float = player.health
-	player.take_hit(5.0, Vector3.FORWARD, "test")   # long after the dash: lands
-	var late_hurts: bool = player.health < hp1
+	# (a late hit landing: the move trace "late")
 	lab.set_value("Dash", "perfect_dodge", false)
 	player.dash.start(Vector3.ZERO, Vector3.ZERO)
 	var hp2: float = player.health
@@ -507,8 +506,8 @@ func _basics_guns(player, _hud) -> void:
 	var off_hurts: bool = player.health < hp2 and pd_seen[0] == 2
 	lab.reset_all()
 	player.perfect_dodged.disconnect(pd_count)
-	_check("perfect dodge: dash into a hit = miss + slow-mo + dash back (once); late, lava or off = hurt",
-		pd_ok and lava_hurts and back and late_hurts and off_hurts, [pd_ok, pd_seen[0], player.dash.charges, slowed, lava_hurts, back, late_hurts, off_hurts])
+	_check("perfect dodge: dash into a hit = miss + slow-mo + dash back (once), the slow-mo eases out; lava or off = hurt",
+		pd_ok and lava_hurts and back and off_hurts, [pd_ok, pd_seen[0], player.dash.charges, slowed, lava_hurts, back, off_hurts])
 	player.respawn()
 	await _frames(5)
 
@@ -535,8 +534,10 @@ func _basics_guns(player, _hud) -> void:
 func _basics_combat(player, hud) -> void:
 	# Realistic combat: 10 shots/s for 5 s (casings expire mid-run), a kill every 0.5 s
 	var base_nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	hud._kills = 0   # (earlier sections' kills: the counter starts hidden)
+	hud._update_kills()
 	var kills_before: int = hud._kills
-	var hidden_at_zero: bool = kills_before > 0 or not hud.kills_label.visible
+	var hidden_at_zero: bool = not hud.kills_label.visible
 	var targets := get_nodes_in_group("targets")
 	for i in 300:
 		if i % 6 == 0:
@@ -584,14 +585,23 @@ func _basics_combat(player, hud) -> void:
 	player.velocity = Vector3.ZERO
 	player.invulnerable = inv
 	hud._dmg_marks.clear()
-	_check("casings capped", fx._casings.size() <= fx.max_casings, fx._casings.size())
+	# Casings: past the cap the oldest goes (the run above stays under it: 10 shots a second, 2 s each).
+	var cap0: int = fx.max_casings
+	fx.max_casings = 4
+	var made: Array = []
+	for i in 7:
+		fx.casing(player.global_position + Vector3(0, 3, 0), Basis(), Vector3.ZERO)
+		made.append(fx._casings.back())
+	var kept: Array = fx._casings.duplicate()
+	fx.max_casings = cap0
+	_check("casings: past the cap (4) the oldest go, the newest 4 stay", kept.size() == 4 and kept == made.slice(3) \
+		and made.slice(0, 3).all(func(c) -> bool: return not is_instance_valid(c) or c.is_queued_for_deletion()), [kept.size()])
 
 	# Cleanup: wait on the same (process) clock effects use. Longest-lived effect
 	# is a bullet hole (5.4 s), so 6 s after the last shot everything must be gone.
 	await create_timer(6.0).timeout
 	var after: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	_check("no node leaks", after <= base_nodes, "%d -> %d (fx children: %d)" % [base_nodes, after, fx.world().get_child_count()])
-	_check("time scale restored", Engine.time_scale == 1.0)
 	# Hit-stop in tests counts frames (Fx.frame_clock), not the real clock: 0.1 s lasts the same
 	# few frames on a fast machine and a slow one (on the real clock a fast run sat in it for hundreds).
 	var hs_counts := []

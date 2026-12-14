@@ -736,7 +736,7 @@ func _consultant_checks() -> void:
 	k = k.duplicate()
 	k.pressed = false
 	Input.parse_input_event(k)
-	var number_says: bool = talk.line != before_line or not talk.is_open
+	var number_says: bool = talk.line != before_line
 	talk.stop(true)
 	await process_frame
 	c.interact(player)
@@ -781,7 +781,7 @@ func _consultant_checks() -> void:
 	c.interact(player)
 	await _say(talk, "Tell him")
 	var early: String = await _hear(talk)
-	var early_ok: bool = c.mind.title_i == 2 and c.mind.phase() == 2 and early.contains("warmed up") or early.contains("Small talk")
+	var early_ok: bool = c.mind.title_i == 2 and c.mind.phase() == 2 and (early.contains("warmed up") or early.contains("Small talk"))
 	await _say(talk, "property")
 	await _say(talk, "Pass")
 	await _say(talk, "Tell him")
