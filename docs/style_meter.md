@@ -1,6 +1,6 @@
 # Style meter: a PLAN to discuss (nothing built, nothing agreed)
 
-Written 2026-12-14 after the user asked: "lets write a plan for the style meter (FOR OUR GAME).
+Written 2026-12-14 (reviewed the same day, section 11) after the user asked: "lets write a plan for the style meter (FOR OUR GAME).
 we need to be imaginative (but also make sense)". Everything below is a proposal. Decisions go
 in "Open questions" at the end; the user answers them before anything is built.
 
@@ -81,7 +81,23 @@ Not counted: posture breaks and finishers (no posture, user rule).
 
 ## 6. What your rank gives you (the survival hook)
 
-Proposed (the user picks, see Open questions):
+**Decided 2026-12-14:** A, with regen off in fights (user: "YES I AM OK with turning regen off
+for now"). C stays a possible later switch.
+
+How A works, after the review (section 11):
+- **In a fight = regen off.** "In a fight" has one meaning everywhere (the meter, regen,
+  points): a kit fight is running (its FightArena, from the 3-2-1 to won/lost), or later, an
+  enemy that knows you're there is close. Outside fights, regen works as today.
+- **Rally switches on** with it. Today the only heals left without regen would be parries (10
+  for a punch parry, 8 for a perfect guard: melee.gd, sword.gd) and rally is off by default; with
+  rally on, hitting back right after you're hurt wins health back.
+- **The rank only adds, never takes away.** The lowest rank heals exactly what those switches
+  give today (x1); higher ranks multiply it (e.g. up to x2.5 at the top). So a bad moment doesn't
+  spiral: getting hit lowers your rank, but your heals never fall below normal.
+- **A ceiling:** heals still stop at full health, and hard damage (a switch) can close off the
+  top of the bar if top rank turns out to make you unkillable.
+
+The options as they were:
 
 - **A (my pick): rank multiplies the life good play gives back.** Today: rally and parry heals
   (Healing switches). Later: the "rip it out" heals if those get built. Low rank = small heals,
@@ -133,12 +149,12 @@ Plus, imaginative but sensible extras, each its own switch:
 - Tests (tests/smoke/style.gd): each source gives its move; modifiers stack; freshness ages and
   heals; getting hit drops; drain; heal multiplier; no points outside a fight; each shown to FAIL
   when its code is broken on purpose.
-- Steps: (1) core + feed + ranks on the dummies, (2) the payoff (A), (3) freshness, (4) records
+- Steps: (1) core + feed + ranks on the dummies, (2) the payoff (A: regen off in fights, rally on, rank x heals), (3) freshness, (4) records
   + recordings, (5) style book, (6) extras (enemies feel it, look, surge) one by one as switches.
 
 ## 10. Open questions for the user
 
-1. What does the rank give: A, B, C, or A now + C later?
+1. ~~What does the rank give~~: decided, A (+ maybe C later), regen off in fights.
 2. The words: write them yourselves (friends' inside jokes, crude allowed), or start from my
    placeholders?
 3. How harsh is a hit: drop one rank, two, or straight to the bottom?
@@ -146,3 +162,29 @@ Plus, imaginative but sensible extras, each its own switch:
 5. Which extras: enemies feel it, look follows rank, style book?
 6. Is "rip it out" (health torn out of enemies by hook/whip/punch/slam) still on the table? The
    payoff A works without it (rally + parry heals today), but it's stronger with it.
+
+## 11. Review 2026-12-14: what the first draft missed (now part of the plan)
+
+1. **"In a fight" was undefined.** Fixed in section 6: one meaning for regen, points and drain.
+2. **Without regen, rally off = almost no heals.** Rally switches on with it (section 6).
+3. **Death spiral.** A rank that multiplies heals DOWN would punish you twice for one hit; the
+   lowest rank is now x1 (section 6). The CLUTCH modifier (more points at low health) helps you
+   climb back.
+4. **Points per hit favour fast weapons.** The chainsaw ("many small hits"), the rifle and the
+   whip would flood the meter. Fix: plain hits give points by **damage dealt**, not per hit;
+   style moves (a parry, a hook punch, a shatter) give fixed bonuses on top. Same damage, same
+   points, whatever the gun; the bonus is for doing something cool.
+5. **The feed would flood.** Repeats merge into one line with a count ("RIFLE x14"), and plain
+   hits never get their own line; only style moves and kills do.
+6. **Slow-mo and hit-stop.** The drain timer must not eat your rank during a perfect dodge's
+   slow-mo or a hit-stop: it runs on game time, so it slows with them.
+7. **Death and retry.** Dying ends the run's meter; a retry starts at the bottom rank.
+8. **Freshness vs a small loadout.** With only two weapons on, freshness could be harsh; verbs
+   (punch, hook punch, slam, parry, dodge) count as things too, so there's always something
+   fresh. Tune the ageing speed on real play (the run recordings).
+9. **Sounds.** No sound work until the user asks: rank-up/shatter are silent at first (or reuse
+   an existing UI sound if the user OKs it).
+10. **Online.** The meter is your own HUD and off in online play for now; nothing is sent.
+11. **Where points come from in each fight today:** only the test dummy, the gunner dummy and
+    the range exist. Enough to build and test everything; it really comes alive with the new
+    kit enemies (and "enemies feel it" needs them).
