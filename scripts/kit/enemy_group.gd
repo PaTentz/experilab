@@ -11,12 +11,9 @@ signal cleared                    ## the last of them died
 
 enum Trigger { START, NEAR, CALLED }
 
-## The enemy (a fighter scene: scenes/kit/...). Empty = nothing comes.
-@export var fighter: PackedScene
-## Its data, if not the scene's own (another kind on the same body). Empty = the scene's.
-@export var def: FighterDef
-## How many come.
-@export_range(1, 30) var count := 3
+## Who comes: one entry per kind of enemy (its scene, its data, how many). A mixed pack = a few
+## entries (two walkers and a sniper). Empty = nothing comes.
+@export var pack: Array[PackEntry] = []
 ## When they come: START = when the level starts; NEAR = when a player comes within
 ## trigger_range; CALLED = only when something calls bring_in() (a door, a switch, a script).
 @export var trigger := Trigger.START
@@ -71,7 +68,8 @@ func _physics_process(delta: float) -> void:
 
 ## Bring its fighters in now (whatever its trigger), unless they're already here.
 func bring_in() -> Array[Fighter]:
-	if fighter == null or alive() > 0:
+	var count := size()
+	if count == 0 or alive() > 0:
 		return []
 	_ready_again = false
 	fighters.clear()
@@ -79,22 +77,41 @@ func bring_in() -> Array[Fighter]:
 	for c in get_children():
 		if c is EnemySpot:
 			spots.append(c)
-	for i in count:
-		var f := fighter.instantiate() as Fighter
-		if f == null:
+	var i := -1
+	for e: PackEntry in pack:
+		if e == null or e.fighter == null:
 			continue
-		if def != null:
-			f.def = def
-		f.group_music = music
-		add_child(f)
-		var at := spots[i % spots.size()].global_position if not spots.is_empty() \
-			else global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / float(count)) * (ring if count > 1 else 0.0)
-		f.place_at(at)   # (its home: it walks back here when it gives up)
-		f.died.connect(_on_died)
-		fighters.append(f)
+		for k in e.count:
+			i += 1
+			var f := e.fighter.instantiate() as Fighter
+			if f == null:
+				continue
+			if e.def != null:
+				f.def = e.def
+			_place(f, i, count, spots)
 	waves += 1
 	spawned.emit(fighters)
 	return fighters
+
+
+## How many it brings in (all its entries).
+func size() -> int:
+	var n := 0
+	for e: PackEntry in pack:
+		if e != null and e.fighter != null:
+			n += e.count
+	return n
+
+
+## One of them in: at its spot (in order, round again), else on the ring.
+func _place(f: Fighter, i: int, count: int, spots: Array[Node3D]) -> void:
+	f.group_music = music
+	add_child(f)
+	var at := spots[i % spots.size()].global_position if not spots.is_empty() \
+		else global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / float(count)) * (ring if count > 1 else 0.0)
+	f.place_at(at)   # (its home: it walks back here when it gives up)
+	f.died.connect(_on_died)
+	fighters.append(f)
 
 
 ## How many of its fighters are alive.

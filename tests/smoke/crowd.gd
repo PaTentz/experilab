@@ -380,8 +380,11 @@ func _crowd_checks(player) -> void:
 ## An enemy group part (scenes/parts/enemy_group.tscn) at `at`, not yet in the tree's physics.
 func _group(at: Vector3, def, setup: Callable):
 	var g = load("res://scenes/parts/enemy_group.tscn").instantiate()
-	g.fighter = load("res://scenes/kit/test_dummy.tscn")
-	g.def = def
+	var e = load("res://scripts/kit/pack_entry.gd").new()
+	e.fighter = load("res://scenes/kit/test_dummy.tscn")
+	e.def = def
+	e.count = 3
+	g.pack.append(e)
 	setup.call(g)
 	root.add_child(g)
 	g.global_position = at
@@ -401,7 +404,7 @@ func _group_checks(player, def, home: Vector3) -> void:
 
 	# START: it brings 3 in when the level starts (you're 40 m off), in a ring round it, each one's
 	# home its own spot, children of the group, on the one fighter list.
-	var g1 = _group(home + Vector3(0, 0, -40), walker, func(g) -> void: g.count = 3)
+	var g1 = _group(home + Vector3(0, 0, -40), walker, func(g) -> void: g.pack[0].count = 3)
 	var came := [0]
 	g1.spawned.connect(func(fs: Array) -> void: came[0] = fs.size())
 	await _frames(30)
@@ -470,7 +473,7 @@ func _group_checks(player, def, home: Vector3) -> void:
 	# CALLED: never by itself; bring_in() brings them; while they live it won't double them.
 	var g3 = _group(home + Vector3(0, 0, -50), walker, func(g) -> void:
 		g.trigger = 2   # CALLED
-		g.count = 2)
+		g.pack[0].count = 2)
 	await _frames(40)
 	var waits: bool = g3.waves == 0
 	g3.bring_in()
@@ -479,8 +482,24 @@ func _group_checks(player, def, home: Vector3) -> void:
 	_check("crowd group called: it waits to be called; called, its 2 come (called twice: still 2)",
 		waits and g3.waves == 1 and g3.alive() == 2, [waits, g3.waves, g3.alive()])
 
+	# A mixed pack: two of one kind and one of another, from one group, each with its own data.
+	var other = walker.duplicate()
+	other.title = "Other"
+	var g4 = _group(home + Vector3(12, 0, -50), walker, func(g) -> void:
+		g.trigger = 2   # CALLED
+		g.pack[0].count = 2
+		var e2 = load("res://scripts/kit/pack_entry.gd").new()
+		e2.fighter = g.pack[0].fighter
+		e2.def = other
+		g.pack.append(e2))
+	g4.bring_in()
+	await _frames(3)
+	var kinds: Array = g4.fighters.map(func(f) -> String: return f.def.title)
+	_check("crowd group mixed: one group brings two kinds (2 + 1), each with its own data",
+		g4.size() == 3 and kinds == [walker.title, walker.title, "Other"] and g4.alive() == 3, [kinds, g4.alive()])
+
 	_put(player, home)
-	for g in [g1, g2, g3]:
+	for g in [g1, g2, g3, g4]:
 		g.queue_free()
 	await _frames(3)
 	await _hitstop_over()
