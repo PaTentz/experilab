@@ -25,6 +25,8 @@ const LIST: Array[SettingDef] = [
 	preload("res://resources/settings/hud_always_show.tres"),
 	preload("res://resources/settings/crosshair_ring.tres"),
 	preload("res://resources/settings/damage_numbers.tres"),
+	preload("res://resources/settings/style_meter.tres"),
+	preload("res://resources/settings/style_meter_size.tres"),
 	preload("res://resources/settings/render_scale.tres"),
 	preload("res://resources/settings/frame_limit.tres"),
 	preload("res://resources/settings/vsync.tres"),

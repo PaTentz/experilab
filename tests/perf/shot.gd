@@ -20,6 +20,17 @@ func _initialize() -> void:
 		var layer := hud.get_parent() as CanvasLayer
 		if layer != null:
 			layer.visible = false
+	var style_pts: float = P.arg("style", 0.0)
+	if style_pts > 0.0:   # style=<points>: the style meter at that many points, with a few feed lines (hud=1 to see it)
+		var st: Node = player.get("style")
+		st.set("fight_linger", 1.0e6)
+		st.set("quiet_time", 1.0e6)
+		st.set("_since_fight", 0.0)
+		st.call("add_points", style_pts)
+		var book: Resource = st.get("book")
+		for id: StringName in [&"perfect_dodge", &"hook_punch", &"kill"]:
+			var ms: Array[StyleMoveDef] = [book.call("move", id)]
+			st.call("score", ms)
 	for a: String in OS.get_cmdline_user_args():
 		if not a.begins_with("view="):
 			continue

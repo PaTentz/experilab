@@ -38,7 +38,7 @@ with style keeps you alive (the Death of a Wish lesson), and stopping costs you.
 
 ## 3. How you earn it: style moves
 
-A **style move** is a file (`StyleMoveDef`, `resources/style/moves/`): its word(s), its points,
+A **style move** is an entry in the style book (`StyleMoveDef`, in `resources/style/style_book.tres`): its word(s), its points,
 what triggers it. The game already announces almost everything we need (checked in the code):
 
 | Kind | Examples | Comes from (exists today) |
@@ -154,12 +154,20 @@ the other two were dropped):
 - The test dummy never dies: points only count while you're in a fight, and the same target gives
   less if you hit nothing else for a long time (no farming).
 
-## 9. How it's built (when agreed)
+## 9. How it's built
+
+**Step 1 BUILT 2026-12-14** (core, feed, ranks): `StyleMeter` (scripts/style/style_meter.gd, player.style),
+the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleUi`, Lab sections
+"Style meter" (Health tab) and "Style meter UI" (Screen tab), Settings "style meter" + "style meter
+size" (HUD), tests/smoke/style.gd (section "style", 8 checks, each shown to fail). Screenshot:
+`tests/perf/shot.gd ... hud=1 style=<points>`. Not built yet: steps 2-5. Not wired yet: hazard kills
+(needs "who lured it"), and the rank multiplying heals (step 2).
 
 - `StyleMeter` node on the player (like `Healing`): listens to the signals above, keeps points,
-  rank, freshness; one `add(move_id, modifiers)` way in, so new weapons/moves add a file, not code.
+  rank (freshness: step 3); one way in, `event(name, details)`, so a new move is an entry in the
+  book, not code (the events it hears are listed in style_move_def.gd).
 - `StyleMoveDef`, `StyleRankDef`, `StyleBook` resources; words and points edited in the Inspector.
-- `StyleHud` (feed + rank word) in the HUD's style.
+- `StyleUi` (scripts/style/style_ui.gd, node UI/StyleUI in main.tscn): letter + word + bar + feed.
 - Lab section "Style meter" (every knob with a plain comment), Settings rows.
 - Tests (tests/smoke/style.gd): each source gives its move; modifiers stack; freshness ages and
   heals; getting hit drops; drain; heal multiplier; no points outside a fight; each shown to FAIL

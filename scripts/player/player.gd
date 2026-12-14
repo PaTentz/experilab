@@ -87,6 +87,7 @@ var interactor: Interactor   ## built in _ready (E: doors and other usable thing
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
 var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
+var style: StyleMeter   ## built in _ready: the style meter (docs/style_meter.md)
 var abilities: Abilities   ## built in _ready: your moves (the dash, the slam...), run inside this step
 var dash: Dash   ## (abilities' dash, for the camera, HUD and friends that read it)
 var slam: Slam
@@ -232,6 +233,10 @@ func _ready() -> void:
 	healing.name = "Healing"
 	healing.player = self
 	add_child(healing)
+	style = StyleMeter.new()
+	style.name = "StyleMeter"
+	style.player = self
+	add_child(style)
 	conditions = Conditions.new()
 	conditions.name = "Conditions"
 	add_child(conditions)

@@ -353,6 +353,7 @@ func _bind_scene() -> void:
 	_add_section("Melee", [p.melee])
 	_add_section("Grapple", [p.grapple])
 	_add_section("Healing", [p.healing])
+	_add_section("Style meter", [p.style])
 	_add_section("Using things", [p.interactor])
 	if p.items != null:   # every item: its own section (the heal flask...)
 		for it: Item in p.items.all():
@@ -384,6 +385,7 @@ func _bind_scene() -> void:
 	_add_section("Run", get_tree().get_nodes_in_group("run"))
 	_add_section("HUD", get_tree().get_nodes_in_group("hud"))
 	_add_section("Fight UI", get_tree().get_nodes_in_group("fight_ui"))
+	_add_section("Style meter UI", get_tree().get_nodes_in_group("style_ui"))
 	_add_section("FX", [Fx])
 	_add_section("Conditions", [condition_tuning], "Conditions")   # (docs/conditions.md: the shared numbers, then each condition and reaction file)
 	for d in ConditionBook.main().conditions:
@@ -1425,12 +1427,12 @@ const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemie
 ## Each section's tab (systems that add sections say their own: abilities, weapons, enemy kinds, items).
 const TAB_OF := {"Player": "Movement",
 	"Carrying": "Weapons", "Switching": "Weapons", "Loadout": "Weapons", "Ammo": "Weapons", "Gun motion": "Weapons", "Landing marker": "Weapons",
-	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health",
+	"Melee": "Melee", "Grapple": "Grapple", "Healing": "Health", "Style meter": "Health",
 	"Reading you": "Enemies", "Targets": "Enemies", "Target Health": "Enemies",
 	"Updrafts": "World", "Hazards": "World", "Liquids": "World", "Movers": "World", "Jump pads": "World", "Checkpoints": "World",
 	"Music zones": "World", "Sky zones": "World", "Doors": "World", "NPCs": "World", "Talking": "World", "Leprechauns": "World", "Arcade": "World",
 	"Lab": "Game", "Run": "Game",
-	"Camera": "Screen", "HUD": "Screen", "Fight UI": "Screen",
+	"Camera": "Screen", "HUD": "Screen", "Fight UI": "Screen", "Style meter UI": "Screen",
 	"Look": "Visuals", "Sky": "Visuals", "FX": "Visuals", "Kill moment": "Visuals", "Transition": "Visuals",
 	"Sound": "Sound", "Music": "Sound",
 	"Controller": "Controls", "Using things": "Controls",

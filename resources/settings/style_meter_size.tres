@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SettingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "style_meter_size"
+label = "style meter size"
+section = "HUD"
+hint = "how big the style meter's letter, word and lines are."
+kind = 0
+min_value = 0.6
+max_value = 1.5
+targets = PackedStringArray("Style meter UI/size_mult")

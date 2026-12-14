@@ -1,0 +1,352 @@
+[gd_resource type="Resource" script_class="StyleBook" format=3]
+
+[ext_resource type="Script" path="res://scripts/style/style_book.gd" id="1_book"]
+[ext_resource type="Script" path="res://scripts/style/style_rank_def.gd" id="2_rank"]
+[ext_resource type="Script" path="res://scripts/style/style_move_def.gd" id="3_move"]
+[ext_resource type="Script" path="res://scripts/style/style_mod_def.gd" id="4_mod"]
+[ext_resource type="Script" path="res://scripts/player/state_check.gd" id="5_check"]
+
+[sub_resource type="Resource" id="rank_d"]
+script = ExtResource("2_rank")
+letter = "D"
+words = PackedStringArray("DECENT")
+color = Color(0.62, 0.7, 0.8, 1)
+points = 60.0
+drain = 6.0
+
+[sub_resource type="Resource" id="rank_c"]
+script = ExtResource("2_rank")
+letter = "C"
+words = PackedStringArray("CRUEL")
+color = Color(0.45, 0.85, 0.55, 1)
+points = 160.0
+drain = 9.0
+
+[sub_resource type="Resource" id="rank_b"]
+script = ExtResource("2_rank")
+letter = "B"
+words = PackedStringArray("BERSERK")
+color = Color(1, 0.84, 0.3, 1)
+points = 300.0
+drain = 12.0
+
+[sub_resource type="Resource" id="rank_a"]
+script = ExtResource("2_rank")
+letter = "A"
+words = PackedStringArray("ATROCIOUS")
+color = Color(1, 0.6, 0.22, 1)
+points = 480.0
+drain = 16.0
+
+[sub_resource type="Resource" id="rank_s"]
+script = ExtResource("2_rank")
+letter = "S"
+words = PackedStringArray("SLAUGHTER")
+color = Color(1, 0.28, 0.25, 1)
+points = 700.0
+drain = 21.0
+
+[sub_resource type="Resource" id="rank_ss"]
+script = ExtResource("2_rank")
+letter = "SS"
+words = PackedStringArray("SKULL SPLITTER")
+color = Color(1, 0.25, 0.62, 1)
+points = 960.0
+drain = 27.0
+
+[sub_resource type="Resource" id="rank_sss"]
+script = ExtResource("2_rank")
+letter = "SSS"
+words = PackedStringArray("SUPERSONIC SKULL SMASHER")
+color = Color(0.76, 0.32, 1, 1)
+points = 1260.0
+drain = 34.0
+
+[sub_resource type="Resource" id="rank_x"]
+script = ExtResource("2_rank")
+letter = "X"
+words = PackedStringArray("X-TREME")
+color = Color(1, 1, 1, 1)
+points = 1600.0
+drain = 42.0
+
+[sub_resource type="Resource" id="move_kill"]
+script = ExtResource("3_move")
+id = &"kill"
+event = "kill"
+words = PackedStringArray("KILL")
+points = 60.0
+
+[sub_resource type="Resource" id="move_headshot_kill"]
+script = ExtResource("3_move")
+id = &"headshot_kill"
+event = "kill"
+detail = "crit"
+words = PackedStringArray("HEADSHOT")
+points = 90.0
+
+[sub_resource type="Resource" id="move_multi_kill"]
+script = ExtResource("3_move")
+id = &"multi_kill"
+event = "multi_kill"
+words = PackedStringArray("MULTI KILL")
+points = 80.0
+
+[sub_resource type="Resource" id="move_hook_punch"]
+script = ExtResource("3_move")
+id = &"hook_punch"
+event = "hit"
+detail = "hook"
+words = PackedStringArray("HOOK PUNCH")
+points = 50.0
+
+[sub_resource type="Resource" id="move_returned"]
+script = ExtResource("3_move")
+id = &"returned"
+event = "hit"
+detail = "parry"
+words = PackedStringArray("RETURN TO SENDER")
+points = 60.0
+
+[sub_resource type="Resource" id="move_slam"]
+script = ExtResource("3_move")
+id = &"slam"
+event = "hit"
+detail = "slam"
+words = PackedStringArray("SLAM")
+points = 40.0
+
+[sub_resource type="Resource" id="move_perfect_dodge"]
+script = ExtResource("3_move")
+id = &"perfect_dodge"
+event = "perfect_dodge"
+words = PackedStringArray("PERFECT DODGE")
+points = 50.0
+
+[sub_resource type="Resource" id="move_parry"]
+script = ExtResource("3_move")
+id = &"parry"
+event = "parry"
+words = PackedStringArray("PARRY")
+points = 40.0
+
+[sub_resource type="Resource" id="move_perfect_guard"]
+script = ExtResource("3_move")
+id = &"perfect_guard"
+event = "perfect_guard"
+words = PackedStringArray("PERFECT GUARD")
+points = 50.0
+
+[sub_resource type="Resource" id="move_shots_cleared"]
+script = ExtResource("3_move")
+id = &"shots_cleared"
+event = "shots_cleared"
+words = PackedStringArray("SHOTS CLEARED")
+points = 30.0
+
+[sub_resource type="Resource" id="move_perfect_reload"]
+script = ExtResource("3_move")
+id = &"perfect_reload"
+event = "perfect_reload"
+words = PackedStringArray("PERFECT RELOAD")
+points = 25.0
+
+[sub_resource type="Resource" id="move_slingshot"]
+script = ExtResource("3_move")
+id = &"slingshot"
+event = "slingshot"
+words = PackedStringArray("SLINGSHOT")
+points = 20.0
+
+[sub_resource type="Resource" id="move_shatter"]
+script = ExtResource("3_move")
+id = &"shatter"
+event = "reaction"
+detail = "shatter"
+words = PackedStringArray("SHATTERED")
+points = 90.0
+
+[sub_resource type="Resource" id="move_spike"]
+script = ExtResource("3_move")
+id = &"spike"
+event = "reaction"
+detail = "spike"
+words = PackedStringArray("SPIKED")
+points = 90.0
+
+[sub_resource type="Resource" id="move_chain_shock"]
+script = ExtResource("3_move")
+id = &"chain_shock"
+event = "reaction"
+detail = "chain_shock"
+words = PackedStringArray("CHAIN SHOCK")
+points = 70.0
+
+[sub_resource type="Resource" id="move_flash_freeze"]
+script = ExtResource("3_move")
+id = &"flash_freeze"
+event = "reaction"
+detail = "flash_freeze"
+words = PackedStringArray("FLASH FROZEN")
+points = 70.0
+
+[sub_resource type="Resource" id="move_flare"]
+script = ExtResource("3_move")
+id = &"flare"
+event = "reaction"
+detail = "flare"
+words = PackedStringArray("FLARE UP")
+points = 70.0
+
+[sub_resource type="Resource" id="move_steam"]
+script = ExtResource("3_move")
+id = &"steam"
+event = "reaction"
+detail = "steam"
+words = PackedStringArray("DOUSED")
+points = 50.0
+
+[sub_resource type="Resource" id="move_thaw"]
+script = ExtResource("3_move")
+id = &"thaw"
+event = "reaction"
+detail = "thaw"
+words = PackedStringArray("THAWED")
+points = 40.0
+
+[sub_resource type="Resource" id="move_critical"]
+script = ExtResource("3_move")
+id = &"critical"
+event = "reaction"
+detail = "critical"
+words = PackedStringArray("CRITICAL")
+points = 70.0
+
+[sub_resource type="Resource" id="move_part_broken"]
+script = ExtResource("3_move")
+id = &"part_broken"
+event = "part_broken"
+words = PackedStringArray("BROKEN")
+points = 120.0
+
+[sub_resource type="Resource" id="move_windup_cut"]
+script = ExtResource("3_move")
+id = &"windup_cut"
+event = "windup_cut"
+words = PackedStringArray("INTERRUPTED")
+points = 60.0
+
+[sub_resource type="Resource" id="move_phase"]
+script = ExtResource("3_move")
+id = &"phase"
+event = "phase"
+words = PackedStringArray("NEXT PHASE")
+points = 150.0
+
+[sub_resource type="Resource" id="move_won"]
+script = ExtResource("3_move")
+id = &"won"
+event = "won"
+words = PackedStringArray("FIGHT WON")
+points = 200.0
+
+[sub_resource type="Resource" id="when_airborne"]
+script = ExtResource("5_check")
+all_of = 2
+none_of = 6144
+min_air_time = 0.3
+
+[sub_resource type="Resource" id="when_wall"]
+script = ExtResource("5_check")
+all_of = 2048
+
+[sub_resource type="Resource" id="when_rope"]
+script = ExtResource("5_check")
+all_of = 4096
+
+[sub_resource type="Resource" id="when_speed"]
+script = ExtResource("5_check")
+all_of = 256
+
+[sub_resource type="Resource" id="when_sliding"]
+script = ExtResource("5_check")
+all_of = 1024
+
+[sub_resource type="Resource" id="when_last_second"]
+script = ExtResource("5_check")
+moment = "perfect_dodge"
+within = 1.0
+
+[sub_resource type="Resource" id="when_clutch"]
+script = ExtResource("5_check")
+all_of = 16777216
+
+[sub_resource type="Resource" id="mod_airborne"]
+script = ExtResource("4_mod")
+id = &"airborne"
+word = "AIRBORNE"
+mult = 1.5
+when = SubResource("when_airborne")
+
+[sub_resource type="Resource" id="mod_on_the_wall"]
+script = ExtResource("4_mod")
+id = &"on_the_wall"
+word = "ON THE WALL"
+mult = 1.75
+when = SubResource("when_wall")
+
+[sub_resource type="Resource" id="mod_on_the_rope"]
+script = ExtResource("4_mod")
+id = &"on_the_rope"
+word = "ON THE ROPE"
+mult = 1.75
+when = SubResource("when_rope")
+
+[sub_resource type="Resource" id="mod_at_speed"]
+script = ExtResource("4_mod")
+id = &"at_speed"
+word = "AT SPEED"
+mult = 1.25
+when = SubResource("when_speed")
+
+[sub_resource type="Resource" id="mod_sliding"]
+script = ExtResource("4_mod")
+id = &"sliding"
+word = "SLIDING"
+mult = 1.25
+when = SubResource("when_sliding")
+
+[sub_resource type="Resource" id="mod_point_blank"]
+script = ExtResource("4_mod")
+id = &"point_blank"
+word = "POINT BLANK"
+mult = 1.25
+max_distance = 3.0
+
+[sub_resource type="Resource" id="mod_from_far"]
+script = ExtResource("4_mod")
+id = &"from_far"
+word = "FROM FAR"
+mult = 1.5
+min_distance = 30.0
+
+[sub_resource type="Resource" id="mod_last_second"]
+script = ExtResource("4_mod")
+id = &"last_second"
+word = "LAST SECOND"
+mult = 2.0
+when = SubResource("when_last_second")
+skip_moves = Array[StringName]([&"perfect_dodge"])
+
+[sub_resource type="Resource" id="mod_clutch"]
+script = ExtResource("4_mod")
+id = &"clutch"
+word = "CLUTCH"
+mult = 1.5
+when = SubResource("when_clutch")
+
+[resource]
+script = ExtResource("1_book")
+ranks = Array[ExtResource("2_rank")]([SubResource("rank_d"), SubResource("rank_c"), SubResource("rank_b"), SubResource("rank_a"), SubResource("rank_s"), SubResource("rank_ss"), SubResource("rank_sss"), SubResource("rank_x")])
+moves = Array[ExtResource("3_move")]([SubResource("move_kill"), SubResource("move_headshot_kill"), SubResource("move_multi_kill"), SubResource("move_hook_punch"), SubResource("move_returned"), SubResource("move_slam"), SubResource("move_perfect_dodge"), SubResource("move_parry"), SubResource("move_perfect_guard"), SubResource("move_shots_cleared"), SubResource("move_perfect_reload"), SubResource("move_slingshot"), SubResource("move_shatter"), SubResource("move_spike"), SubResource("move_chain_shock"), SubResource("move_flash_freeze"), SubResource("move_flare"), SubResource("move_steam"), SubResource("move_thaw"), SubResource("move_critical"), SubResource("move_part_broken"), SubResource("move_windup_cut"), SubResource("move_phase"), SubResource("move_won")])
+mods = Array[ExtResource("4_mod")]([SubResource("mod_airborne"), SubResource("mod_on_the_wall"), SubResource("mod_on_the_rope"), SubResource("mod_at_speed"), SubResource("mod_sliding"), SubResource("mod_point_blank"), SubResource("mod_from_far"), SubResource("mod_last_second"), SubResource("mod_clutch")])

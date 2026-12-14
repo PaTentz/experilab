@@ -1,0 +1,229 @@
+extends "res://tests/smoke/surfaces.gd"
+## Smoke test, part: the style meter (docs/style_meter.md).
+## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
+## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
+
+const STYLE_HIT := "res://scripts/kit/hit_info.gd"
+const STYLE_RESULT := "res://scripts/combat/hit_result.gd"
+
+
+func _style_checks(player, main) -> void:
+	var m = player.style
+	var keep := [m.on, m.multi_kill_window, player.invulnerable, player.health]
+	m.on = true
+	player.invulnerable = false
+	player.health = player.max_health
+	m.reset()
+	_style_book_checks(m)
+	await _style_fight_checks(player, m)
+	_style_unit_checks(player, m)
+	await _style_ui_checks(player, m, main)
+	m.on = keep[0]
+	m.multi_kill_window = keep[1]
+	player.invulnerable = keep[2]
+	player.health = keep[3]
+	m.reset()
+
+
+# The book: 8 ranks D..X in order, every word starts with its letter, more points and faster drain
+# going up; every move has an event and words; every modifier a word.
+func _style_book_checks(m) -> void:
+	var b = m.book
+	var letters := []
+	var words_ok := true
+	var rising := true
+	for i in b.ranks.size():
+		var r = b.ranks[i]
+		letters.append(r.letter)
+		for w in r.words:
+			words_ok = words_ok and String(w).begins_with(r.letter.substr(0, 1))
+		words_ok = words_ok and not r.words.is_empty()
+		if i > 0:
+			rising = rising and r.points > b.ranks[i - 1].points and r.drain > b.ranks[i - 1].drain
+	var moves_ok: bool = not b.moves.is_empty()
+	for mv in b.moves:
+		moves_ok = moves_ok and mv.event != "" and not mv.words.is_empty() and mv.points > 0.0
+	var mods_ok: bool = not b.mods.is_empty()
+	for d in b.mods:
+		mods_ok = mods_ok and d.word != "" and d.mult >= 1.0
+	_check("style: the book: ranks D C B A S SS SSS X, each word starts with its letter (the pure violence words), each needs more points and drains faster; every move has an event, words and points; every modifier a word",
+		letters == ["D", "C", "B", "A", "S", "SS", "SSS", "X"] and words_ok and rising and moves_ok and mods_ok and b.ranks[0].words[0] == "DECENT",
+		[letters, words_ok, rising, moves_ok, mods_ok])
+
+
+# In a real fight: hitting a test dummy gives points by damage (no feed line), killing it names
+# KILL; outside a fight a perfect dodge counts for nothing; a reaction on it (shatter) is named.
+func _style_fight_checks(player, m) -> void:
+	await _frames(20)   # (no fight from earlier sections: past the linger)
+	m._since_fight = 1.0e6
+	m.reset()
+	m.event("perfect_dodge")
+	var outside: bool = m.points == 0.0 and m.feed.is_empty()
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	root.add_child(f)
+	f.global_position = player.global_position + Vector3(0, 0, -6)
+	await _frames(3)
+	f.brain_on = false
+	f.target = player
+	m._hook_fighters()
+	var CB = load("res://scripts/combat/combat.gd")
+	CB.arm(null)
+	var r = CB.strike(f, &"punch", 20.0, f.global_position + Vector3.UP * 0.9)
+	var after_hit: float = m.points
+	var hit_ok: bool = r != null and r.damage > 0.0 and is_equal_approx(after_hit, r.damage * m.points_per_damage) and m.feed.is_empty()
+	var rd = load("res://resources/conditions/reactions/shatter.tres")
+	f.conditions.reacted.emit(rd)
+	var shattered: bool = not m.feed.is_empty() and String(m.feed[-1]["text"]).ends_with("SHATTERED")
+	f.health.health = 1.0
+	var before_kill: float = m.points
+	var rk = CB.strike(f, &"punch", 20.0, f.global_position + Vector3.UP * 0.9)
+	var killed: bool = rk != null and rk.killed and String(m.feed[-1]["text"]).ends_with("KILL") and m.points > before_kill + 50.0
+	f.queue_free()
+	await _hitstop_over()
+	_check("style: outside a fight nothing counts; hitting a dummy gives points by damage and no feed line; a shatter on it is named; the kill says KILL",
+		outside and hit_ok and shattered and killed, [outside, hit_ok, after_hit, shattered, killed, m.feed])
+	m.reset()
+
+
+# The rules, on the meter directly: modifiers stack (ON THE WALL x1.75 from what you were doing
+# when it left you; POINT BLANK only close), a headshot kill, MULTI KILL, the same line merging
+# with a count, LAST SECOND never on the perfect dodge itself, rank up, a hit dropping as many
+# ranks as its share of your health says, a perfect dodge (nothing taken) dropping nothing, drain
+# faster when quiet or out of a fight, a respawn and the off switch.
+func _style_unit_checks(player, m) -> void:
+	var HI = load(STYLE_HIT)
+	var HR = load(STYLE_RESULT)
+	var hit := func(at: Vector3, moves := 0, kind := &"hit", killed := true, crit := false) -> void:
+		var h = HI.make(10.0, Vector3.FORWARD, "test")
+		h.by = player
+		h.at = at
+		h.kind = kind
+		h.moves = moves
+		var r = HR.new()
+		r.killed = killed
+		r.crit = crit
+		m._on_fighter_hit(h, r)
+	var far: Vector3 = player.global_position + Vector3(0, 0, -10)
+	var near: Vector3 = player.global_position + Vector3(0, 0, -1)
+	m.multi_kill_window = 0.0
+	m.reset()
+	hit.call(far, 2048)   # (wall-running when it left you)
+	var wall_text := String(m.feed[-1]["text"])
+	var wall_pts: float = m.feed[-1]["points"]
+	m.reset()
+	hit.call(near)
+	var near_text := String(m.feed[-1]["text"])
+	m.reset()
+	hit.call(far, 0, &"hit", true, true)
+	var head_text := String(m.feed[-1]["text"])
+	m.reset()
+	hit.call(far)
+	hit.call(far)
+	var merged: bool = m.feed.size() == 1 and int(m.feed[0]["count"]) == 2 and m.feed[0]["text"] == "KILL"
+	m.multi_kill_window = 1.5
+	m.reset()
+	hit.call(far)
+	hit.call(far)
+	var multi_text := String(m.feed[-1]["text"])
+	m.reset()
+	hit.call(far, 0, &"hook", false)
+	var hook_text := String(m.feed[-1]["text"]) if not m.feed.is_empty() else ""
+	_check("style: modifiers stack and multiply (ON THE WALL from what you were doing when it left you: x1.75; POINT BLANK only close); HEADSHOT kill; repeats merge into one line x2; a second kill in time adds MULTI KILL; a hook punch is named even without a kill",
+		wall_text == "ON THE WALL + KILL" and is_equal_approx(wall_pts, 60.0 * 1.75) and near_text == "POINT BLANK + KILL" and head_text == "HEADSHOT"
+		and merged and multi_text == "KILL + MULTI KILL" and hook_text == "HOOK PUNCH",
+		[wall_text, wall_pts, near_text, head_text, merged, multi_text, hook_text])
+	# LAST SECOND: right after a perfect dodge a kill gets it, the dodge itself doesn't.
+	m.reset()
+	player.state.mark(&"perfect_dodge")
+	hit.call(far)
+	var last_kill := String(m.feed[-1]["text"])
+	m._since_fight = 0.0
+	m.event("perfect_dodge")
+	var dodge_text := String(m.feed[-1]["text"])
+	_check("style: LAST SECOND (just after a perfect dodge) goes on a kill, never on the perfect dodge itself",
+		last_kill == "LAST SECOND + KILL" and dodge_text == "PERFECT DODGE", [last_kill, dodge_text])
+	# Ranks: up, and a hit drops by its share of your health.
+	m.reset()
+	var ups := []
+	var on_rank := func(r: int, up: bool, by_hit: bool) -> void: ups.append([r, up, by_hit])
+	m.rank_changed.connect(on_rank)
+	m.add_points(m.book.ranks[0].points + 1.0)
+	var to_d: bool = m.letter() == "D" and m.rank_word == "DECENT" and ups.size() == 1 and ups[0] == [0, true, false]
+	m.points = m._points_at(2.5)   # (halfway through B)
+	m._update_rank(false)
+	var hp: float = player.health
+	player.take_hit(player.max_health * 0.25, Vector3.FORWARD, "test")   # a quarter of your health: one rank
+	var pos_after: float = m._pos(m.points)
+	var one_down: bool = absf(pos_after - 1.5) < 0.01 and m.letter() == "C" and ups[-1][2] == true
+	var hp_lost: float = hp - player.health
+	player.health = player.max_health
+	var p_before: float = m.points
+	m._on_hurt(0.0)   # (a perfect dodge: nothing taken)
+	var dodge_keeps: bool = m.points == p_before
+	m.rank_changed.disconnect(on_rank)
+	_check("style: enough points make D (DECENT); a hit that takes a quarter of your health drops exactly one rank (B halfway -> C halfway); nothing taken drops nothing",
+		to_d and one_down and dodge_keeps, [to_d, pos_after, hp_lost, one_down, dodge_keeps])
+	# Drain: each rank its own speed, faster when quiet, faster out of a fight.
+	m.points = m._points_at(4.5)   # (S)
+	m._update_rank(false)
+	m._since_fight = 0.0
+	m._quiet = 0.0
+	var s_drain: float = m.book.ranks[4].drain
+	var p0: float = m.points
+	m._since_fight = 0.0
+	m._quiet = 0.0
+	_style_tick(m, 0.5)
+	var lost_fight: float = p0 - m.points
+	p0 = m.points
+	m._since_fight = 0.0
+	m._quiet = 10.0
+	_style_tick(m, 0.5)
+	var lost_quiet: float = p0 - m.points
+	p0 = m.points
+	m._since_fight = 100.0
+	m._quiet = 0.0
+	_style_tick(m, 0.5)
+	var lost_out: float = p0 - m.points
+	_check("style: it drains at its rank's speed in a fight, three times as fast once you've gone quiet, and out of a fight",
+		absf(lost_fight - s_drain * 0.5) < 0.01 and absf(lost_quiet - s_drain * 1.5) < 0.01 and absf(lost_out - s_drain * 1.5) < 0.01,
+		[s_drain, lost_fight, lost_quiet, lost_out])
+	# A respawn empties it; off counts nothing.
+	m.add_points(500.0)
+	hit.call(far)
+	player.respawned.emit()
+	var emptied: bool = m.points == 0.0 and m.rank == -1 and m.feed.is_empty()
+	m.on = false
+	m.add_points(500.0)
+	hit.call(far)
+	var off_nothing: bool = m.points == 0.0 and m.feed.is_empty()
+	m.on = true
+	_check("style: a respawn (after dying, a retry) empties it (points, rank, feed); switched off it counts nothing", emptied and off_nothing, [emptied, off_nothing])
+
+
+## One drain step of `dt` seconds (the meter's own _process; with no fighter around it adds dt to
+## the time since the fight, so the times set before it decide "in a fight" and "quiet").
+func _style_tick(m, dt: float) -> void:
+	m._scan = 10.0   # (no fighter scan in between)
+	m._process(dt)
+
+
+# On screen: the letter, its word and the feed show, and only while the meter has something; the
+# setting's knob hides it.
+func _style_ui_checks(player, m, main) -> void:
+	var ui = main.get_node("UI/StyleUI")
+	m.reset()
+	await create_timer(0.5).timeout   # (a rank that just went fades out for 0.4 s)
+	var empty_hidden: bool = not ui.showing()["visible"]
+	m.add_points(m._points_at(3.2))
+	m._since_fight = 0.0
+	m.event("parry")
+	await _frames(2)
+	var s: Dictionary = ui.showing()
+	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ATROCIOUS" and Array(s["feed"]).has("PARRY")
+	ui.shown = false
+	await _frames(1)
+	var off_hidden: bool = not ui.showing()["visible"]
+	ui.shown = true
+	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS) and the feed (PARRY); its 'shown' knob (the setting's twin) hides it",
+		empty_hidden and shows and off_hidden, [empty_hidden, s, off_hidden])
+	m.reset()
