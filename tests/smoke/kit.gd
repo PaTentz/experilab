@@ -20,6 +20,7 @@ func _kit_checks(player) -> void:
 	await _kit_feel_checks(player)
 	await _kit_arena_checks(player)
 	await _kit_ui_checks(player)
+	await _boss_arrow_checks(player)
 	await _kit_heal_checks(player)
 	await _kit_phase_checks(player)
 	await _kit_fixes_1212(player)
@@ -822,6 +823,38 @@ func _kit_arena_checks(player) -> void:
 # (and stops after); a move you can't block flashes its body; a breakable part cracks before
 # it breaks (and a hit flash goes back to the cracks); warnings: one from behind (top and
 # bottom), none in view (and the flash onto it when it turns into view), purple for the
+# The boss arrow points where the boss bar does (2026-12-14: it only knew an arena's boss, so a
+# mini-boss fighting you outside one got a bar but no arrow); and the one edge rule every marker
+# uses (UiStyle.off_screen): ahead = no marker, straight behind = both edges, behind-right = right.
+func _boss_arrow_checks(player) -> void:
+	root.get_node("Lab").get_node("ConsoleCommands")._clear_arenas()
+	await _frames(2)
+	var hud = get_first_node_in_group("hud")
+	var cam: Camera3D = player.camera
+	var back: Vector3 = cam.global_basis.z
+	back.y = 0.0
+	back = back.normalized()
+	var f = _spawn_fighter(player.global_position + back * 8.0 + Vector3.UP * 0.2, {"tier": load("res://scripts/kit/fighter_def.gd").Tier.MINI_BOSS, "max_health": 5000.0})
+	f.target = player
+	f.notice()
+	var pointed := false
+	for i in 10:
+		await process_frame
+		if hud.arrow_for == f:
+			pointed = true
+			break
+	var US = load("res://scripts/ui/ui_style.gd")
+	var at: Vector3 = cam.global_position
+	var ahead = US.off_screen(cam, at - cam.global_basis.z * 10.0, hud.size, 24.0)
+	var behind = US.off_screen(cam, at + cam.global_basis.z * 10.0, hud.size, 24.0)
+	var behind_right = US.off_screen(cam, at + cam.global_basis.z * 10.0 + cam.global_basis.x * 20.0, hud.size, 24.0)
+	f.queue_free()
+	await process_frame
+	_check("boss arrow: it points at a mini-boss fighting you outside an arena (the boss bar's own pick); edge rule: ahead none, straight behind both edges, behind-right to the right",
+		pointed and ahead == null and behind != null and behind[1] and behind_right != null and (behind_right[0] as Vector2).x > 0.5 and not behind_right[1],
+		[pointed, hud.arrow_for, ahead, behind, behind_right])
+
+
 # unblockable slam, none with the setting off; dying: the death screen's try, what killed
 # you, frozen, then a retry brings a fresh arena with you at its start (tries kept); beating
 # it is a win with its tries.
@@ -1522,6 +1555,12 @@ func _kit_fixes_1212(player) -> void:
 	for e: Dictionary in CD.entries():
 		if e["title"] == "Controls":
 			keys = e["body"]
+	var old_names: Array[String] = []   # (the old bosses, in legacy/ since 2026-12-13: no page talks about them)
+	for e: Dictionary in CD.entries():
+		for boss: String in ["BONK", "SPINDL", "MOLTO", "GLOOP", "PIQUE", "DROMO", "MURMUR", "ARGOSY", "SHRIKE"]:
+			if String(e["body"]).contains(boss) or String(e["title"]).contains(boss):
+				old_names.append("%s: %s" % [e["title"], boss])
+	_check("codex: no page talks about the retired bosses", old_names.is_empty(), old_names)
 	_check("codex: weapon text comes from each weapon's file (key numbers filled in); only weapons you carry",
 		guns.contains("Assault rifle[/b] (2)") and guns.contains("Sniper[/b] (4)") and not guns.contains("Rail[/b]") \
 		and sword.begins_with("Key 1 ") and keys.contains("sword / assault rifle / shotgun / sniper"), [guns.left(80), sword.left(20)])

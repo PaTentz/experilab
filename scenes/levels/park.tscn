@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="16_07aq4"]
 [ext_resource type="Material" path="res://assets/materials/iron.tres" id="17_10k4o"]
 [ext_resource type="Material" path="res://assets/materials/seat_red.tres" id="18_umev4"]
+[ext_resource type="Resource" path="res://dialogue/leprechauns.dialogue" id="19_words"]
 [ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="19_fgp54"]
 [ext_resource type="PackedScene" path="res://scenes/props/picnic.tscn" id="20_cob7k"]
 [ext_resource type="Script" path="res://scripts/levels/pieces/fence_piece.gd" id="21_y6jnr"]
@@ -156,6 +157,7 @@ ring_segments = 4
 
 [node name="Park" type="Node3D" unique_id=633440942]
 script = ExtResource("1_75o7q")
+dialogue = ExtResource("19_words")
 
 [node name="Ground" type="Node3D" parent="." unique_id=472171732]
 

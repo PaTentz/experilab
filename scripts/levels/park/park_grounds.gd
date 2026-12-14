@@ -25,6 +25,10 @@ static var HILL := Vector3(-19, 0, 146)    ## the middle of its bottom
 static var HILL_R := 11.0                  ## how wide its bottom is
 static var HILL_H := 4.0
 
+## Every word the leprechauns say (dialogue/leprechauns.dialogue). Set here, in the scene, so it's
+## read along with the level (in the background while the menu is up), not in the middle of a frame.
+@export var dialogue: DialogueResource
+
 var level: Node                        ## the level it's in (VertigoLevel)
 var benches: Array = []                ## [{pos, yaw, f}] (seat middle on the ground, yaw, facing)
 var swings: Array = []                 ## [{pivot: Node3D, seat: Node3D, lep}]

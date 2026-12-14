@@ -15,11 +15,8 @@ extends Projectile
 static var max_alive := 500
 ## Every shot's speed times this (the Lab's enemy_shot_speed).
 static var speed_scale := 1.0
-## At most this many have their own light at once (the rest glow without lighting things).
-const MAX_LIGHTS := 12
 
 static var alive := 0
-static var _lit := 0
 static var _meshes := {}   ## shape -> Mesh
 static var _mats := {}     ## colour -> material
 
@@ -34,7 +31,6 @@ var _bounced := 0
 var _paused := false
 var _resumed := false
 var _ended := false
-var _has_light := false
 var _passed := {}   ## players who dashed through it (it doesn't hit them again)
 
 ## Yours (fire_yours), and a friend's copy of theirs online (cosmetic): on your side, no warning.
@@ -82,21 +78,13 @@ func _ready() -> void:
 	_ball.visible = def.look == null
 	add_child(_ball)
 	_fit_look()
-	if def.glow and _lit < MAX_LIGHTS:
-		_lit += 1
-		_has_light = true
-		_light = OmniLight3D.new()
-		_light.light_color = def.color
-		_light.omni_range = maxf(2.5, def.radius * 6.0)
-		_light.light_energy = 1.5
-		add_child(_light)
+	if def.glow:   # (the cap is shared with every other shot: Projectile.MAX_LIGHTS)
+		_add_light(def.color, maxf(2.5, def.radius * 6.0))
 
 
 func _exit_tree() -> void:
 	alive -= 1
-	if _has_light:
-		_lit -= 1
-		_has_light = false
+	super()   # (its light back to the shared cap)
 
 
 func on_your_side() -> bool:

@@ -23,7 +23,7 @@ extends StaticBody3D
 
 signal cue(sound: StringName)   ## a sound to play here (Sfx)
 
-const DIALOGUE_PATH := "res://dialogue/consultant.dialogue"   ## every word he says (loaded, not preloaded: the importer is a plugin)
+const DIALOGUE_PATH := "res://dialogue/consultant.dialogue"   ## where his words are when his scene doesn't say
 const ID := "consultant"
 const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
 const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
@@ -81,7 +81,9 @@ const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 @export var quiet_radius := 35.0       ## no enemy appears within this many metres of his booth
 
 var mind := ConsultantMind.new()
-var dialogue: DialogueResource
+## Every word he says (dialogue/consultant.dialogue). Set in his scene, so it's read along with the
+## level (in the background while the menu is up), not in the middle of a frame.
+@export var dialogue: DialogueResource
 var sense: ThreatSense
 var talking := false
 
@@ -134,7 +136,8 @@ func _ready() -> void:
 	add_to_group("hittable")   # punches, cuts and slams land on him (Combat.hittables)
 	collision_layer = 1
 	collision_mask = 0
-	dialogue = load(DIALOGUE_PATH) as DialogueResource
+	if dialogue == null:   # (built without his scene)
+		dialogue = load(DIALOGUE_PATH) as DialogueResource
 	mind.from_dict(Progress.npc(ID))
 	_tune()
 	mind.title_changed.connect(_on_title)

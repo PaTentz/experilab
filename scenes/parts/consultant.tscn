@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/consultant.gd" id="1_npc"]
 [ext_resource type="Script" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+[ext_resource type="Resource" path="res://dialogue/consultant.dialogue" id="3_words"]
 
 [sub_resource type="StandardMaterial3D" id="skin"]
 albedo_color = Color(0.55, 0.6, 0.7, 1)
@@ -12,6 +13,7 @@ height = 1.8
 
 [node name="Consultant" type="StaticBody3D"]
 script = ExtResource("1_npc")
+dialogue = ExtResource("3_words")
 
 [node name="EditorOnly" type="Node3D" parent="."]
 script = ExtResource("2_eo")

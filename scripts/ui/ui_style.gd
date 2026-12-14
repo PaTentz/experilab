@@ -125,3 +125,29 @@ static func hud_panel(ci: CanvasItem, r: Rect2, alpha := 1.0) -> void:
 ## Your health's colour at this fraction (0..1): HEALTH while fine, toward DANGER when low.
 static func health_color(frac: float) -> Color:
 	return HEALTH if frac > 0.5 else DANGER.lerp(Color(1.0, 0.85, 0.25), clampf((frac - 0.15) / 0.35, 0.0, 1.0))
+
+
+## Where a world point is when it's off the screen: [direction from the screen's centre, right
+## behind you (within ~35 degrees)]; null while it's in view (inside the screen, `margin` px in).
+## The one helper every edge marker uses: the boss arrow, the threat arrows, the fight UI's
+## wind-up warnings.
+static func off_screen(cam: Camera3D, world: Vector3, screen: Vector2, margin: float) -> Variant:
+	var fwd := -cam.global_basis.z
+	if absf((world - cam.global_position).dot(fwd)) < 0.01:   # (level with the lens it can't be projected: a hair in front reads as "to the side")
+		world += fwd * 0.02
+	var to := world - cam.global_position
+	if not cam.is_position_behind(world):
+		var sp := cam.unproject_position(world)
+		if Rect2(Vector2.ZERO, screen).grow(-margin).has_point(sp):
+			return null
+		var d := sp - screen * 0.5
+		return [d.normalized() if d.length() > 0.5 else Vector2.UP, false]
+	var flat := Vector2(to.dot(cam.global_basis.x), -to.dot(cam.global_basis.y))   # (behind: which way round, from the camera's own axes)
+	return [flat.normalized() if flat.length() > 0.01 else Vector2.DOWN, to.normalized().dot(-fwd) > 0.82]
+
+
+## Where a direction from the screen's centre meets its edge, `inset` px in.
+static func edge_spot(screen: Vector2, dir: Vector2, inset := 0.0) -> Vector2:
+	var half := screen * 0.5 - Vector2(inset, inset)
+	var t := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+	return screen * 0.5 + dir * t

@@ -743,6 +743,25 @@ func _same_looks_checks() -> void:
 	var burst: bool = fx._root.get_child_count() > fx0
 	_check("same looks: a friend's rope and hook look like yours; their shot leaves a spark and a hole on the wall (one into the sky leaves none); their heal bursts",
 		rope_ok and rope_off and holes == 1 and burst, [rope_ok, rope_off, holes, burst])
+	# A friend's ring of 20 shots copied here: lit only up to the cap every shot shares (a light
+	# each was costly), and the lights come back to the cap when they're gone.
+	var P = load("res://scripts/combat/projectile.gd")
+	var lit0: int = P._lit
+	var lit_copies: Array = []
+	for i in 20:
+		net._copy_shot([0, 90000 + i, net.place(), Vector3(900 + i, 40, -9), Vector3.ZERO, 0.3])
+		lit_copies.append(net.shots.get(90000 + i))
+	var lights := 0
+	for c in lit_copies:
+		if c != null and c.get("_light") != null:
+			lights += 1
+	var at_cap: int = P._lit
+	var all_made: bool = lit_copies.all(func(c) -> bool: return c != null)
+	for c in lit_copies:
+		if c != null:
+			c.free()
+	_check("same looks: a friend's copied shots light things only up to the cap all shots share (%d), and give it back when gone" % P.MAX_LIGHTS,
+		all_made and lights == P.MAX_LIGHTS - lit0 and at_cap == P.MAX_LIGHTS and P._lit == lit0, [lit0, lights, at_cap, P._lit])
 	# Their punch and hook: moves like any other (Ability), so they come as "ability" events and
 	# play on their copy here (the jab, the sounds); your own go out the same single way.
 	var ab0: int = net.abilities_shown

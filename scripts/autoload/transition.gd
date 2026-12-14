@@ -3,7 +3,8 @@ extends CanvasLayer
 ## scene runs smoothly (the first frames hitch while the GPU builds new effects), fade in.
 ## A small "loading…" sits in the corner while black (the freezes happen then: the screen
 ## can't redraw mid-freeze, so it has to be up before). Tuned from the Lab's "Transition" section.
-## Later the wait step can become threaded loading with real progress (big arenas).
+## Files read on a thread (Run.warm: the next place) are waited for while black, not inside
+## the swap's frame (a frozen frame instead of a "loading…" screen).
 
 @export var enabled := true                                ## fade to black when switching scenes (off: they swap instantly)
 @export_range(0.0, 1.0) var fade_out := 0.15               ## seconds to fade to black
@@ -23,6 +24,7 @@ var phase := Phase.IDLE
 var force_fades := false   ## tests: fade even when headless (headless swaps instantly to keep tests fast)
 
 var _target := ""          ## scene to load; "" = reload the current one
+var _reads: Array[String] = []   ## files being read on a thread for the next scene (wait_for_read)
 var _alpha := 0.0
 var _wait_t := 0.0
 var _smooth := 0
@@ -68,12 +70,27 @@ func go(path: String = "") -> void:
 		finished.emit()
 		return
 	phase = Phase.OUT
+	_wait_t = 0.0
 	_last_us = Time.get_ticks_usec()
 	_rect.mouse_filter = Control.MOUSE_FILTER_STOP   # no clicks through while fading
 
 
 func reload() -> void:
 	go("")
+
+
+## A file the next scene needs is being read on a thread (ResourceLoader.load_threaded_request):
+## once black, the swap waits for it (up to max_wait), so the read isn't inside the swap's frame.
+func wait_for_read(path: String) -> void:
+	if path != "" and not _reads.has(path):
+		_reads.append(path)
+
+
+func _still_reading() -> bool:
+	for p: String in _reads.duplicate():
+		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_reads.erase(p)
+	return not _reads.is_empty()
 
 
 func _process(_delta: float) -> void:
@@ -86,7 +103,10 @@ func _process(_delta: float) -> void:
 	match phase:
 		Phase.OUT:
 			_show(_alpha + dt / maxf(fade_out, 0.001))
-			if _alpha >= 1.0:
+			if _alpha >= 1.0 and _still_reading() and _wait_t < max_wait:   # (black: "loading…" while the files finish)
+				_label.visible = loading_text
+				_wait_t += dt
+			elif _alpha >= 1.0:
 				_label.visible = loading_text
 				_swap()
 				phase = Phase.WAIT

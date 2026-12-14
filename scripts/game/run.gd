@@ -204,6 +204,16 @@ static var _kept := {}
 static func warm(path: String) -> void:
 	if path != "" and not _kept.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(path)
+		var fades := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Transition")   # (by name: Run compiles before the autoloads in tests)
+		if fades != null:
+			fades.wait_for_read(path)   # (a fade on its way swaps once it's read)
+
+
+## The place a mode plays in, warmed (see warm).
+static func warm_mode(m: int) -> void:
+	var info := Modes.get_mode(m)
+	if info != null and not info.arena().is_empty():
+		warm(info.arena()[1])
 
 
 ## A place's scene: kept, warmed (waits for the background read if it isn't done), or read now.

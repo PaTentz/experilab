@@ -1207,7 +1207,8 @@ func _flicker_checks() -> void:
 # frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
 # The load frame is never seen: Transition keeps the screen black ("loading…") until frames
 # run smoothly. Its budget only catches a load getting much slower (a longer loading screen).
-const BUDGET_LOAD_FRAME_MS := 580.0   ## worst single frame while VERTIGO (the biggest level) loads (2026-12-09: ~280 ms; 2026-12-14: ~600, then ~500 after the level body went into the world last)
+const BUDGET_LOAD_FRAME_MS := 340.0   ## the frame VERTIGO (the biggest level) is built in, its files read ahead while black (2026-12-14: ~220-240; read inside it, as before that day, ~600 and flaky)
+const BUDGET_SETTLE_FRAME_MS := 600.0  ## any frame after it while it settles: the arcade cabinet building its idle THREE LEMONS (~290-370), still under the loading screen
 const BUDGET_LAB_BIND_MS := 40.0      ## the Lab re-binding to a new scene, panel closed
 const BUDGET_LAB_OPEN_MS := 300.0     ## first Lab open after a load (shown tab only)
 const BUDGET_NAV_BAKE_MS := 1000.0    ## VERTIGO navmesh bake (on a thread, start to ready)
@@ -1220,15 +1221,27 @@ func _perf_checks() -> void:
 	var worst := 0.0
 	var RunS = load("res://scripts/game/run.gd")
 	RunS._kept.clear()   # (read VERTIGO fresh, as the first time: earlier sections kept it)
+	# As in the game: the screen fades out (tests skip fades unless asked) and picking the place
+	# in the Lab starts reading its files on a thread meanwhile, so the load frame mostly builds it.
+	var hub_file: String = Modes.get_mode(7).arena()[1]
+	var fades = root.get_node("Transition")
+	fades.force_fades = true
 	lab.set_value("Lab", "play_mode", 7)
+	var read_ahead: bool = ResourceLoader.load_threaded_get_status(hub_file) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
 	var lvl = null
+	var build_ms := -1.0   # (the frame it was built in)
 	for i in 300:
 		var f0 := Time.get_ticks_usec()
 		await process_frame
-		worst = maxf(worst, (Time.get_ticks_usec() - f0) / 1000.0)
+		var ms := (Time.get_ticks_usec() - f0) / 1000.0
 		lvl = current_scene.get_node_or_null("Vertigo") if current_scene != null else null
+		if lvl != null and build_ms < 0.0:
+			build_ms = ms
+		else:
+			worst = maxf(worst, ms)
 		if lvl != null and lvl.nav_ready and get_first_node_in_group("player") != null and i > 10:
 			break
+	fades.force_fades = false
 	var bake: float = lvl.nav_bake_ms if lvl != null and lvl.nav_ready else 99999.0
 	var hub_path: String = Modes.get_mode(7).arena()[1]
 	var kept: bool = RunS._kept.get(hub_path) != null   # (back out of a fight door: not read again)
@@ -1244,9 +1257,15 @@ func _perf_checks() -> void:
 	var open_ms := (Time.get_ticks_usec() - t0) / 1000.0
 	lab._set_open(false)
 	await _mode_back(5)
-	_check("perf budgets: load frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
-		worst < BUDGET_LOAD_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
-		[snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])
+	var words_with := true   # (a file read by path in _ready is read inside the load frame: 34 ms for his)
+	for pair: Array in [["res://scenes/parts/consultant.tscn", "consultant.dialogue"], ["res://scenes/levels/park.tscn", "leprechauns.dialogue"]]:
+		if not "\n".join(ResourceLoader.get_dependencies(pair[0])).contains(pair[1]):
+			words_with = false
+	_check("perf budgets: the Consultant's and the leprechauns' words come with their scenes (read ahead with the level)", words_with)
+	_check("perf budgets: picking a place in the Lab starts reading it on a thread, during the fade (it was read inside the load frame)", read_ahead)
+	_check("perf budgets: VERTIGO built in one frame < %d ms, every other loading frame < %d ms, Lab bind < %d ms, Lab open < %d ms, VERTIGO navmesh < %d ms; VERTIGO's scene is kept once read (coming back: < 1 ms)" % [BUDGET_LOAD_FRAME_MS, BUDGET_SETTLE_FRAME_MS, BUDGET_LAB_BIND_MS, BUDGET_LAB_OPEN_MS, BUDGET_NAV_BAKE_MS],
+		build_ms >= 0.0 and build_ms < BUDGET_LOAD_FRAME_MS and worst < BUDGET_SETTLE_FRAME_MS and bind_ms < BUDGET_LAB_BIND_MS and open_ms < BUDGET_LAB_OPEN_MS and bake < BUDGET_NAV_BAKE_MS and kept and same and again_ms < 1.0,
+		[snappedf(build_ms, 0.1), snappedf(worst, 0.1), snappedf(bind_ms, 0.1), snappedf(open_ms, 0.1), snappedf(bake, 0.1), kept, same, snappedf(again_ms, 0.01)])
 	var p = get_first_node_in_group("player")
 	var hook_us := 99999.0
 	if p != null:

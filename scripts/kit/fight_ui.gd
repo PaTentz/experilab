@@ -264,7 +264,7 @@ func _update_warnings() -> void:
 	for f: Fighter in winding:
 		var id := f.get_instance_id()
 		var at := f.global_position + Vector3.UP * minf(f.def.head_height, 1.4)
-		var edge: Variant = _edge(cam, at)
+		var edge: Variant = UiStyle.off_screen(cam, at, size, 24.0)
 		if edge == null:   # in view: a warning it had flashes onto it
 			if _warned.has(id):
 				_flashes.append({"fighter": f, "t": now})
@@ -295,7 +295,7 @@ func _draw_warnings() -> void:
 			_glow(Vector2(c.x, 0.0), col, k)
 			_glow(Vector2(c.x, size.y), col, k)
 		else:
-			_glow(_edge_spot(dir), col, k)
+			_glow(UiStyle.edge_spot(size, dir), col, k)
 		_warn_arrow(c + dir * warn_arrow_radius, dir, Color(col, 0.9 * k))
 	for fl in _flashes:
 		var f := fl["fighter"] as Fighter
@@ -308,29 +308,6 @@ func _draw_warnings() -> void:
 		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g), 3.0)
 
 
-## Off screen: [direction on screen from the centre, right behind you]; null if in view.
-func _edge(cam: Camera3D, world: Vector3) -> Variant:
-	var to := world - cam.global_position
-	var fwd := -cam.global_basis.z
-	var behind := cam.is_position_behind(world)
-	if not behind:
-		var sp := cam.unproject_position(world)
-		if Rect2(Vector2.ZERO, size).grow(-24.0).has_point(sp):
-			return null
-		var d := sp - size * 0.5
-		return [d.normalized() if d.length() > 0.5 else Vector2.UP, false]
-	var right := cam.global_basis.x
-	var up := cam.global_basis.y
-	var flat := Vector2(to.dot(right), -to.dot(up))
-	var straight_back := to.normalized().dot(-fwd) > 0.82   # within ~35 degrees of dead behind
-	return [flat.normalized() if flat.length() > 0.01 else Vector2.DOWN, straight_back]
-
-
-## Where on the screen's edge a direction from the centre comes out.
-func _edge_spot(dir: Vector2) -> Vector2:
-	var c := size * 0.5
-	var t := minf(c.x / maxf(absf(dir.x), 0.001), c.y / maxf(absf(dir.y), 0.001))
-	return c + dir * t
 
 
 func _glow(at: Vector2, col: Color, k: float) -> void:

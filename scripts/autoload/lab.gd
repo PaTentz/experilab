@@ -32,6 +32,7 @@ const PLACED_GROUP := "Placed"
 	set(v):
 		play_mode = v
 		if scene_mode >= 0 and v != scene_mode:
+			Run.warm_mode(v)   # (its place starts reading on a thread now, during the fade)
 			_restart_scene.call_deferred()
 
 @export_group("All doors")

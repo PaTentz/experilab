@@ -16,7 +16,12 @@ var is_parried := false
 var parried_by: Player      ## who sent it back (their hitmarker when it lands)
 var life := 6.0
 var source: Node3D
-var glow_light := true      ## off for bullet-hell patterns (dozens of lights get expensive)
+var glow_light := true      ## it lights things round it (while fewer than MAX_LIGHTS shots do)
+## At most this many shots have their own light at once, every kind together (enemies', yours,
+## a friend's copies online); the rest still glow, without lighting things.
+const MAX_LIGHTS := 12
+static var _lit := 0   ## shots with a light right now
+var _has_light := false
 ## Online, a friend's PC: a copy of the host's shot. It flies the same way and bursts on walls,
 ## but hurts nobody (the host's shot does that); parrying it asks the host to parry the real one.
 var cosmetic := false
@@ -40,11 +45,26 @@ func _ready() -> void:
 	_ball.scale = Vector3.ONE * radius * 2.0
 	add_child(_ball)
 	if glow_light:
-		_light = OmniLight3D.new()
-		_light.light_color = (_ball.material_override as StandardMaterial3D).albedo_color
-		_light.omni_range = 3.0
-		_light.light_energy = 1.5
-		add_child(_light)
+		_add_light((_ball.material_override as StandardMaterial3D).albedo_color, 3.0)
+
+
+## Its own light, if the shared cap allows (MAX_LIGHTS).
+func _add_light(color: Color, reach: float) -> void:
+	if _lit >= MAX_LIGHTS:
+		return
+	_lit += 1
+	_has_light = true
+	_light = OmniLight3D.new()
+	_light.light_color = color
+	_light.omni_range = reach
+	_light.light_energy = 1.5
+	add_child(_light)
+
+
+func _exit_tree() -> void:
+	if _has_light:   # (its light goes back to the shared cap)
+		_lit -= 1
+		_has_light = false
 
 
 ## The shared looks (made once).

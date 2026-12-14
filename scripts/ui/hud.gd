@@ -71,6 +71,7 @@ extends Control
 @onready var kills_label: Label = $KillsLabel
 @onready var help_label: Label = $HelpLabel
 
+var arrow_for: Fighter   ## the boss the edge arrow points at this frame (null: none; tests read it)
 var _hit := 0.0
 var _kill := false
 var _crit := false
@@ -583,10 +584,10 @@ func _draw_indicators() -> void:
 	if damage_markers:
 		_draw_damage_marks()
 	var cam: Camera3D = player.camera
-	var c := size * 0.5
+	arrow_for = null
 	if boss_arrow:
-		var run := get_tree().get_first_node_in_group("run") as Run
-		var boss: Fighter = run.fight.main_fighter() if run != null and run.fight != null and is_instance_valid(run.fight) else null
+		var bar := get_tree().get_first_node_in_group("fight_ui") as FightUi
+		var boss: Fighter = bar.focus() if bar != null else null   # (the boss the boss bar shows: an arena's, or a loose one fighting you)
 		if boss != null and boss.visible and not boss.health.is_dead:
 			var at := boss.global_position + Vector3.UP * 2.5
 			var edge: Variant = _edge_point(cam, at, 54.0)
@@ -596,7 +597,8 @@ func _draw_indicators() -> void:
 				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
 				_arrow(edge[0], edge[1], 22.0, col)
-				var label := "%s %dm" % [run.boss_label(), int(boss.global_position.distance_to(player.global_position))]
+				arrow_for = boss
+				var label := "%s %dm" % [boss.title.to_upper(), int(boss.global_position.distance_to(player.global_position))]
 				var font := get_theme_default_font()
 				var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 				# Label under the arrow (above it on the bottom edge), kept on screen and clear of the threat chevrons.
@@ -663,28 +665,13 @@ func _draw_lava_warning() -> void:
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col.lightened(0.3))
 
 
-## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on screen.
+## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on
+## screen (UiStyle.off_screen: the one rule for every edge marker).
 func _edge_point(cam: Camera3D, world: Vector3, inset: float) -> Variant:
-	var c := size * 0.5
-	# A point level with the lens (a boss landing right on you) can't be projected: nudge it
-	# a hair in front so it reads as "to the side".
-	var fwd := -cam.global_basis.z
-	if absf((world - cam.global_position).dot(fwd)) < 0.01:
-		world += fwd * 0.02
-	var behind := cam.is_position_behind(world)
-	var sp := cam.unproject_position(world)
-	var inner := Rect2(Vector2(inset, inset), size - Vector2(inset, inset) * 2.0)
-	if not behind and inner.has_point(sp):
+	var off: Variant = UiStyle.off_screen(cam, world, size, inset)
+	if off == null:
 		return null
-	var dir := sp - c
-	if behind:
-		dir = -dir
-		if dir.length_squared() < 1.0:
-			dir = Vector2.DOWN
-	dir = dir.normalized()
-	var half := c - Vector2(inset, inset)
-	var t := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
-	return [c + dir * t, dir]
+	return [UiStyle.edge_spot(size, off[0], inset), off[0]]
 
 
 func _arrow(at: Vector2, dir: Vector2, s: float, col: Color) -> void:

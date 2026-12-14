@@ -98,8 +98,8 @@ func build(lvl: Greybox) -> void:
 	add_to_group("leprechaun_park")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	add_to_group("quiet_zones")
-	dialogue = load(DIALOGUE_PATH) as DialogueResource
 	grounds = _placed_grounds(lvl)
+	dialogue = grounds.dialogue if grounds.dialogue != null else load(DIALOGUE_PATH) as DialogueResource   # (the scene holds it: read with the level)
 	grounds.build(lvl)
 	splatters = ParkSplats.new()
 	splatters.name = "Splatters"
