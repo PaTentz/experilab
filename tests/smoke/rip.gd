@@ -4,6 +4,7 @@ extends "res://tests/smoke/style.gd"
 
 func _rip_checks(player) -> void:
 	var rp = player.rip
+	_rip_clear()   # (shards other sections left behind: a killed enemy spills what it held)
 	var hs = player.healing
 	var keep := [rp.on, player.health, player.invulnerable, hs.rally]
 	rp.on = true
@@ -133,6 +134,7 @@ func _rip_checks(player) -> void:
 	rp.refill()
 	load(STYLE_METER).use_found_file(load(STYLE_METER).FOUND_PATH)
 	await _rip_spill_checks(player)
+	await _rip_more_checks(player)
 	_check("rip rules: at full health a shard is wasted (the supply still spent); it heals as 'rip'; at style rank B (x1.4) a hook punch heals 11.2; poisoned, its shards are grey and heal nothing; switched off nothing rips; (style freshness) a hammer swing wears 'hammer/swing', a bare punch 'punch'",
 		wasted and as_rip and is_equal_approx(ranked, 11.2) and grey and is_equal_approx(poisoned, 0.0) and off_shards == 0 and swung == "hammer/swing" and bare == "punch",
 		[wasted, as_rip, whys, ranked, grey, poisoned, off_shards, swung, bare])
@@ -164,6 +166,7 @@ func _rip_world() -> Node:
 # they wait; they fade when their time is up; a dying enemy spills what it still held.
 func _rip_spill_checks(player) -> void:
 	var rp = player.rip
+	_rip_clear()   # (shards other sections left behind: a killed enemy spills what it held)
 	var hs = player.healing
 	var keep := [player.global_position, player.health, player.invulnerable, hs.rally, rp.floor_time, player.gravity]
 	hs.rally = false
@@ -269,3 +272,94 @@ func _rip_list() -> Array:
 
 func _rip_lying() -> int:
 	return _rip_list().filter(func(s) -> bool: return s.lying()).size()
+
+
+# Step 3: in the air it's doubled; a boss's new phase and a respawn fill an enemy's supply again;
+# health that heals nothing is reported (wasted at full health, faded on the floor); the Codex's
+# Heals page lists the rip book; the recordings count heals by source.
+func _rip_more_checks(player) -> void:
+	var rp = player.rip
+	_rip_clear()   # (shards other sections left behind: a killed enemy spills what it held)
+	var hs = player.healing
+	var keep := [player.health, player.invulnerable, hs.rally, rp.floor_time]
+	hs.rally = false
+	player.invulnerable = true
+	player.style.reset()
+	player.style.boosts_heals = false
+	var f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	root.add_child(f)
+	f.global_position = player.global_position + Vector3(0, 0, -4)
+	await _frames(3)
+	f.brain_on = false
+	f.target = player
+	rp.refill()
+	rp._hook_fighters()
+	var row = rp.book.find(&"hook", &"", &"")
+	var ground_ok: bool = not f.in_air()
+	f.lift(9.0)
+	await physics_frame
+	await physics_frame
+	var up: bool = f.in_air()
+	var air: float = rp.tear(f, row)   # 8 x2
+	await create_timer(rp.flight_time + 0.3).timeout   # (its shards land before the counting below)
+	f.queue_free()   # (with its brain off it never moves again to land: a fresh one, far away, for the rest)
+	f = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	root.add_child(f)
+	f.global_position = player.global_position + Vector3(0, 0, -12)
+	await _frames(3)
+	f.brain_on = false
+	f.target = player
+	rp._hook_fighters()
+	rp._supply[f.get_instance_id()] = 5.0
+	f.phase_changed.emit(2)
+	var phase_full: float = rp.supply_of(f)
+	rp._supply[f.get_instance_id()] = 5.0
+	player.respawned.emit()
+	var respawn_full: float = rp.supply_of(f)
+	# Lost health is reported.
+	var losses := {}
+	var note := func(a: float, why: String) -> void: losses[why] = float(losses.get(why, 0.0)) + a
+	rp.lost.connect(note)
+	player.health = player.max_health
+	rp.tear(f, row)
+	await create_timer(rp.flight_time + 0.3).timeout
+	rp.floor_time = 0.3
+	player.health = 50.0
+	rp.tear(f, rp.book.find(&"hit", &"", &"", PackedStringArray(["slam"])))   # (far from you: lies there, fades)
+	await create_timer(1.2).timeout
+	rp.lost.disconnect(note)
+	rp.floor_time = keep[3]
+	# The Codex and the recordings.
+	var pages := {}
+	for e in load("res://scripts/ui/codex_data.gd").entries():
+		pages[e["title"]] = e["body"]
+	var heals := String(pages.get("Heals", ""))
+	var codex_ok: bool = heals.contains("Rip it out") and heals.contains("hook punch 8") and heals.contains("body slam 9") and heals.contains("doubled")
+	var tel = root.get_node("Telemetry")
+	if tel._player == null:
+		tel._bind()   # (recording is off in tests: hook it to you as a real game does; no file written. It stays bound, like the other sections leave it)
+	var bound: bool = tel._player == player
+	var before: float = float(tel._run_stats.get("heal_rip", 0.0))
+	player.health = 50.0
+	rp.tear(f, row)
+	await create_timer(rp.flight_time + 0.3).timeout
+	var counted: float = float(tel._run_stats.get("heal_rip", 0.0)) - before
+	var out_counted: bool = float(tel._run_stats.get("rip_out", 0.0)) > 0.0
+	f.queue_free()
+	await _hitstop_over()
+	player.health = keep[0]
+	player.invulnerable = keep[1]
+	hs.rally = keep[2]
+	player.style.boosts_heals = true
+	rp.refill()
+	_check("rip more: on the floor no bonus, launched it's in the air and a hook punch tears 16 (x2); a new phase and a respawn fill it back to 40; health that heals nothing is reported (8 wasted at full health, 9 faded on the floor); the Codex's Heals page lists the rip book; the recordings count heal_rip (+8) and rip_out",
+		ground_ok and up and is_equal_approx(air, 16.0) and is_equal_approx(phase_full, 40.0) and is_equal_approx(respawn_full, 40.0)
+		and is_equal_approx(float(losses.get("wasted", 0.0)), 8.0) and is_equal_approx(float(losses.get("faded", 0.0)), 9.0)
+		and codex_ok and (not bound or (is_equal_approx(counted, 8.0) and out_counted)) and bound,
+		[ground_ok, up, air, phase_full, respawn_full, losses, codex_ok, bound, counted, out_counted])
+
+
+## No shards around (other sections kill enemies: they spill what they held).
+func _rip_clear() -> void:
+	for s in _rip_list():
+		s.free()

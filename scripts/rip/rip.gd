@@ -8,6 +8,9 @@ extends Node
 
 ## A hit tore health out: the book row's id and how much (before it lands).
 signal ripped(id: StringName, amount: float)
+## Health that came out but healed nothing: "wasted" (you were at full health), "faded" (it lay on
+## the floor too long). For the recordings.
+signal lost(amount: float, why: String)
 
 const BOOK := "res://resources/rip/rip_book.tres"
 
@@ -47,6 +50,8 @@ func _ready() -> void:
 
 
 func _wire() -> void:
+	if player != null:
+		player.respawned.connect(refill)   # (a death, a retry: every enemy holds its full supply again)
 	if player != null and player.arsenal != null:
 		player.arsenal.used.connect(func(d: WeaponDef, action: StringName) -> void:
 			if d != null:
@@ -93,6 +98,7 @@ func _hook_fighters() -> void:
 			f.set_meta(&"_rip_hooked", true)
 			f.hit_taken.connect(_on_hit.bind(f))
 			f.died.connect(_on_died.bind(f))
+			f.phase_changed.connect(func(_p: int) -> void: _supply[f.get_instance_id()] = full_supply(f))   # (a boss: full again each new phase)
 
 
 func _on_hit(hit: HitInfo, r: HitResult, f: Fighter) -> void:
@@ -108,7 +114,8 @@ func _on_hit(hit: HitInfo, r: HitResult, f: Fighter) -> void:
 ## around it (row.spill). Returns how much came out.
 func tear(f: Fighter, row: RipDef) -> float:
 	var left := supply_of(f)
-	var take := minf(row.health, left)
+	var want := row.health * (row.air_mult if f.in_air() else 1.0)   # (in the air: launched, thrown, jumping)
+	var take := minf(want, left)
 	if take <= 0.0:
 		return 0.0
 	_supply[f.get_instance_id()] = left - take

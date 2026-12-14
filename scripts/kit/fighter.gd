@@ -889,6 +889,11 @@ func lift(v: float) -> void:
 var _lift_t := 0.0
 
 
+## Off the floor: launched, thrown, jumping (rip it out: what you tear out of it in the air is doubled).
+func in_air() -> bool:
+	return _lift_t > 0.0 or not is_on_floor()
+
+
 func _on_conditions_changed() -> void:
 	if _anim != null and situation == &"move":
 		_anim.speed_scale = pace()

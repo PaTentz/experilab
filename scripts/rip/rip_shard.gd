@@ -67,6 +67,7 @@ func _process(delta: float) -> void:
 			var left := floor_time - _lay
 			(_mesh.mesh.material as StandardMaterial3D).albedo_color.a = clampf(left / 1.0, 0.0, 1.0)
 			if left <= 0.0:
+				_lose(amount, "faded")
 				queue_free()
 			elif _wanted() and global_position.distance_to(target.global_position) <= magnet:
 				_mode = 0
@@ -99,5 +100,14 @@ func _face(p: Vector3) -> void:
 ## It reached you: heal (nothing at full health or poisoned), and it's gone.
 func arrive() -> void:
 	if target != null and is_instance_valid(target) and target.healing != null:
-		target.healing.give(amount, "rip")
+		var blocked: bool = target.conditions != null and target.conditions.heal_blocked()
+		var got := target.healing.give(amount, "rip")
+		if amount - got > 0.001:
+			_lose(amount - got, "blocked" if blocked else "wasted")
 	queue_free()
+
+
+## Health that came out but healed nothing (for the recordings).
+func _lose(amt: float, why: String) -> void:
+	if target != null and is_instance_valid(target) and target.rip != null:
+		target.rip.lost.emit(amt, why)

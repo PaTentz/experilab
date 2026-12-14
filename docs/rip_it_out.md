@@ -1,4 +1,4 @@
-# Rip it out (decided 2026-12-14; steps 1-2 built)
+# Rip it out (decided and built 2026-12-14: steps 1-3)
 
 Health lives inside enemies, and our close, violent moves tear it out. Guns don't rip: to heal you
 have to get in. It fills the gap regen left (off since 2026-12-14: health now comes back only from
@@ -101,4 +101,12 @@ drift to you, but only while you could use them (at full health they wait); they
 `floor_time` (6 s). A death spills what the enemy still held at the body (one shard per 4 health,
 `death_burst` switch). Fixed along the way: the style meter waited for kind "slam", which never
 arrives, so SLAM never showed and slams didn't wear; it reads the tag now (a bare slam only).
-Not built yet: in-air x2, refills, Codex, recordings (step 3).
+Step 3 followed the same day (below).
+
+**Step 3 BUILT 2026-12-14:** an enemy in the air (`Fighter.in_air()`: launched, thrown, jumping)
+gives each row's `air_mult` (2) times as much; a boss's new phase fills its supply again, and a
+respawn (a death, a retry) fills every enemy's. Shards report health that healed nothing
+(`Rip.lost`: "wasted" at full health, "faded" on the floor, "blocked" while poisoned). The Codex's
+Heals page lists the rip book (every row's `title` and health, the cap). Recordings: a "rip" event
+per rip; run_end stats count heal_<source> (rip, rally, parry...), rip_out and rip_wasted /
+rip_faded / rip_blocked. All three steps built; numbers get tuned on play.

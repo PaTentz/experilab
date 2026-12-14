@@ -232,6 +232,11 @@ func _bind() -> void:
 		_player.style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
 			log_event("style_rank", {"rank": _player.style.letter(), "up": up, "by_hit": by_hit}))
 		_player.style.found_move.connect(func(id: StringName) -> void: log_event("style_new", {"move": String(id)}))
+	if _player.healing != null:   # every heal by where it came from (run_end stats: heal_rip, heal_rally, heal_parry...)
+		_player.healing.healed.connect(func(amount: float, why: String) -> void: _count("heal_" + (why if why != "" else "other"), amount))
+	if _player.rip != null:   # rip it out (docs/rip_it_out.md): each rip, and health that came out but healed nothing
+		_player.rip.ripped.connect(func(id: StringName, amount: float) -> void: _count("rip_out", amount); log_event("rip", {"move": String(id), "hp": snappedf(amount, 0.1)}))
+		_player.rip.lost.connect(func(amount: float, why: String) -> void: _count("rip_" + why, amount))
 	_player.dashed.connect(func() -> void: _count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1)}))
 	_player.wallran.connect(func(speed: float) -> void: _count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
 	_player.jumped.connect(func() -> void: _note("jump"))

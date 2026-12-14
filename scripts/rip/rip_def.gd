@@ -23,6 +23,11 @@ extends Resource
 ## On: it spills on the floor around the enemy (you walk in to take it). Off: it flies straight
 ## to you (straight away, from any distance).
 @export var spill := false
+## Times this when the enemy is in the air (launched, thrown, jumping): the uppercut into a pull,
+## a spike. 1 = no difference.
+@export_range(1.0, 5.0, 0.05, "or_greater") var air_mult := 2.0
+## Its name in plain words (the Codex's Heals page lists every row).
+@export var title := ""
 
 
 ## Does this row answer that hit? `kind`: the hit's kind; `tags`: its tags; `weapon_id` / `action_id`: what was

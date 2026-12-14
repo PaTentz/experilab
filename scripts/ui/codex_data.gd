@@ -56,7 +56,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 			guns += weapon_text(gd, slot) + "\n"
 	e.append(_page("Your moves", "Guns", guns + "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
 	e.append(_page("Your moves", "Heals",
-		"Your health does [b]not[/b] come back on its own: you heal by fighting well.\n[b]Rally[/b]: what a hit just took stays on your bar as a lighter part for a moment. Hit back right away to win it back.\n[b]Parries[/b]: a punch parry or a perfect sword guard gives a little back.\nYour " + DO + "style rank" + END + " multiplies these (see Style). Health is full again after a death, a retry or a door.\nWith " + TELL + "Souls rules" + END + " (X): a few heal flasks per fight; drinking takes a moment and slows you, and a hit while drinking wastes it."))
+		"Your health does [b]not[/b] come back on its own: you heal by fighting well.\n[b]Rally[/b]: what a hit just took stays on your bar as a lighter part for a moment. Hit back right away to win it back.\n[b]Parries[/b]: a punch parry or a perfect sword guard gives a little back.\n" + rip_text() + "\nYour " + DO + "style rank" + END + " multiplies these (see Style). Health is full again after a death, a retry or a door.\nWith " + TELL + "Souls rules" + END + " (X): a few heal flasks per fight; drinking takes a moment and slows you, and a hit while drinking wastes it."))
 	e.append(_page("Style", "Style meter", style_meter_text()))
 	e.append(_page("Style", "Style book", style_book_text()))
 	# ------------------------------------------------------------ rules
@@ -154,6 +154,28 @@ static func _weapon_keys_row() -> String:
 		keys.append(str(_key_of(slot)))
 		names.append(weapon_name(Weapons.def(slot)))
 	return _row(" / ".join(keys), " / ".join(names) + " (or the mouse wheel)")
+
+
+## Rip it out, for the Heals page (from the rip book: its moves, amounts, what each enemy holds).
+static func rip_text() -> String:
+	var book := load(Rip.BOOK) as RipBook
+	if book == null:
+		return ""
+	var straight: PackedStringArray = []
+	var spilled: PackedStringArray = []
+	for r: RipDef in book.rows:
+		if r == null:
+			continue
+		var s := "%s %s" % [r.title if r.title != "" else String(r.id), String.num(r.health)]
+		if r.spill:
+			spilled.append(s)
+		else:
+			straight.append(s)
+	var t := "[b]Rip it out[/b]: close moves tear health out of enemies and it flies to you (" + DO + ", ".join(straight) + END + ")."
+	if not spilled.is_empty():
+		t += " Smashes spill it on the floor around them (" + DO + ", ".join(spilled) + END + "): come close and it comes to you."
+	t += " On an enemy in the air it's " + DO + "doubled" + END + ". Each enemy only holds so much (a quarter of its health, at most %d); when it dies, what's left spills at the body. Guns rip nothing." % roundi(book.supply_cap)
+	return t
 
 
 ## The Style meter page: how it works, its ranks and what each does to your heals (from the book).

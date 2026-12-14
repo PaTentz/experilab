@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="rip_whip_pull"]
 script = ExtResource("2_rip")
 id = &"whip_pull"
+title = "whip pull"
 weapon = &"plasma_whip"
 action = &"pull"
 health = 6.0
@@ -14,6 +15,7 @@ shards = 2
 [sub_resource type="Resource" id="rip_hook_punch"]
 script = ExtResource("2_rip")
 id = &"hook_punch"
+title = "hook punch"
 hit_kind = &"hook"
 health = 8.0
 shards = 3
@@ -21,6 +23,7 @@ shards = 3
 [sub_resource type="Resource" id="rip_chainsaw_rip"]
 script = ExtResource("2_rip")
 id = &"chainsaw_rip"
+title = "chainsaw rip"
 weapon = &"chainsaw"
 action = &"rip"
 health = 8.0
@@ -29,12 +32,14 @@ shards = 3
 [sub_resource type="Resource" id="rip_punch"]
 script = ExtResource("2_rip")
 id = &"punch"
+title = "punch"
 hit_kind = &"punch"
 health = 2.0
 
 [sub_resource type="Resource" id="rip_slam"]
 script = ExtResource("2_rip")
 id = &"slam"
+title = "body slam"
 tag = "slam"
 health = 9.0
 shards = 3
@@ -43,6 +48,7 @@ spill = true
 [sub_resource type="Resource" id="rip_hammer_overhead"]
 script = ExtResource("2_rip")
 id = &"hammer_overhead"
+title = "hammer overhead"
 weapon = &"hammer"
 tag = "slam"
 health = 9.0
@@ -52,6 +58,7 @@ spill = true
 [sub_resource type="Resource" id="rip_uppercut"]
 script = ExtResource("2_rip")
 id = &"uppercut"
+title = "hammer uppercut"
 weapon = &"hammer"
 action = &"uppercut"
 health = 3.0
