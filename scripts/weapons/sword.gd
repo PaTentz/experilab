@@ -475,7 +475,10 @@ func _physics_process(delta: float) -> void:
 	if _glint_check <= 0.0:
 		_glint_check = 0.1
 		_in_reach = reach_glint and not swinging() and _reach_target()
-	lunge_target = _find_lunge_target() if lunge and act and not swinging() else (_lunge_to if swinging() else null)
+	if swinging() or not (lunge and act):
+		lunge_target = _lunge_to if swinging() else null
+	elif Engine.get_physics_frames() % 3 == 0:   # (what the HUD brackets: every 3rd tick is plenty; the slash looks again itself)
+		lunge_target = _find_lunge_target()
 	if act and player.buttons.pressed(self, &"slash"):
 		_buffer_t = input_buffer
 	if _strike_wait > 0.0:   # a grapple strike, waiting till you're there
@@ -718,11 +721,9 @@ func _find_lunge_target() -> Node:
 		var d := Combat.surface_distance(t, eye)
 		if d > lunge_range:
 			continue
-		if not Combat.reaches(eye, t):   # (behind a wall: no lunge at it)
-			continue
 		var dir := (Combat.center(t) - eye).normalized()
 		var dot := dir.dot(fwd)
-		if dot > best_dot:
+		if dot > best_dot and Combat.reaches(eye, t):   # (behind a wall: no lunge at it. The ray last: only for a better one)
 			best_dot = dot
 			best = t
 	return best
@@ -823,12 +824,11 @@ func _sweep(final := false) -> int:
 		_cut_mark(at, axis, finisher or move != "")
 	if cuts_shots:
 		var n := 0
-		for p: Node in get_tree().get_nodes_in_group("projectiles"):
-			var proj := p as Projectile
-			if proj == null or proj.on_your_side() or not proj.parryable():
+		for proj in Projectile.hostile(get_tree(), eye, reach + 0.5):
+			if not proj.parryable():
 				continue
 			var to := proj.global_position - eye
-			if to.length() <= reach + 0.5 and (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
+			if (to.length() < 0.8 or to.normalized().dot(fwd) >= arc):
 				proj.parry(_aim_dir(proj.global_position, fwd), deflect_speed_mult, maxf(deflect_damage_mult, 2.0), player)
 				n += 1
 		if n > 0:
@@ -951,12 +951,11 @@ func _guard_shots() -> void:
 	var proj_from := Vector3.INF   # (where the last bounced shot came from: the blade turns to it)
 	var sent := 0   # (sent back by a perfect guard: a shot that can't be parried is blocked instead)
 	var broke := false
-	for p: Node in get_tree().get_nodes_in_group("projectiles"):
-		var proj := p as Projectile
-		if proj == null or proj.on_your_side() or not proj.blockable():
+	for proj in Projectile.hostile(get_tree(), eye, guard_reach):
+		if not proj.blockable():
 			continue
 		var to := proj.global_position - eye
-		if to.length() > guard_reach or not (to.length() < 0.8 or _in_front(to)):
+		if not (to.length() < 0.8 or _in_front(to)):
 			continue
 		proj_from = proj.global_position
 		if perfect and proj.parryable():

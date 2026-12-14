@@ -91,12 +91,11 @@ func _sweep() -> void:
 
 	# Parry projectiles
 	var count := 0
-	for p: Node in get_tree().get_nodes_in_group("projectiles"):
-		var proj := p as Projectile
-		if proj == null or proj.on_your_side() or not proj.parryable():
+	for proj in Projectile.hostile(get_tree(), eye, parry_reach):
+		if not proj.parryable():
 			continue
 		var to := proj.global_position - eye
-		if to.length() <= parry_reach and (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):
+		if (to.length() < 0.8 or to.normalized().dot(fwd) >= cone * 0.5):
 			proj.parry(_parry_direction(proj.global_position, fwd), parry_speed_mult, parry_damage_mult, player)
 			count += 1
 	if count > 0:

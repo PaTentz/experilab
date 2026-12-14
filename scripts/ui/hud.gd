@@ -113,6 +113,7 @@ func _ready() -> void:
 	coins_label.add_theme_constant_override("outline_size", 4)
 	coins_label.position = Vector2(24, 40)
 	add_child(coins_label)
+	_make_panel_layer()
 	Wallet.changed.connect(_on_coins)
 	_update_kills()
 	_update_help()
@@ -256,6 +257,11 @@ func _process(delta: float) -> void:
 				_speed_col = col
 				speed_label.add_theme_color_override("font_color", col)
 	_update_streaks(delta)
+	if player != null:
+		var ps := _panel_state()
+		if ps != _panel_was:   # (the panel: its own layer, drawn again only on a change)
+			_panel_was = ps
+			_panel_layer.queue_redraw()
 	queue_redraw()
 
 
@@ -364,13 +370,13 @@ func _draw() -> void:
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), outline, 4.0)
 				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
-			draw_circle(c, 3.0, outline)
-			draw_circle(c, 1.8, white)
+			UiStyle.dot(self, c, 3.0, outline)
+			UiStyle.dot(self, c, 1.8, white)
 		elif style == 3:   # sword: reach arcs that heat up with your speed
 			_draw_sword_crosshair(c, outline)
 		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
-			draw_circle(c, 3.5, outline)
-			draw_circle(c, 2.2, Color(1, 1, 1, 0.95))
+			UiStyle.dot(self, c, 3.5, outline)
+			UiStyle.dot(self, c, 2.2, Color(1, 1, 1, 0.95))
 			if cone > 6.0:
 				draw_arc(c, cone, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.5)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
@@ -420,7 +426,7 @@ func _draw() -> void:
 		var gc: Grapple = player.grapple
 		var cam3: Camera3D = player.camera
 		if gc.aim_hit and gc.cooldown_left() <= 0.0 and not cam3.is_position_behind(gc.aim_point):
-			draw_circle(cam3.unproject_position(gc.aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
+			UiStyle.dot(self, cam3.unproject_position(gc.aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
 
 	# Guard meter: an arc under the crosshair while you guard or it fills back up (amber, then
 	# red as it runs low; a broken guard flashes red).
@@ -467,7 +473,6 @@ func _draw() -> void:
 
 	_draw_indicators()
 	if player != null:
-		_draw_panel(outline)
 		var centre_free: bool = not scoped and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)   # (the scope and the wheels own the centre)
 		if crosshair_ring_on() and centre_free and not player.crawling:
 			_draw_crosshair_ring(c)
@@ -484,14 +489,14 @@ func _draw() -> void:
 func _draw_wheel(c: Vector2, outline: Color) -> void:
 	var font := get_theme_default_font()
 	var radius := 104.0
-	draw_circle(c, radius + 44.0, Color(0.05, 0.02, 0.12, 0.5))
+	UiStyle.dot(self, c, radius + 44.0, Color(0.05, 0.02, 0.12, 0.5))
 	draw_arc(c, radius + 44.0, 0.0, TAU, 64, Color(1, 1, 1, 0.12), 1.5)
 	for i in Pad.SLOTS:
 		var dir := Vector2(sin(TAU * i / Pad.SLOTS), -cos(TAU * i / Pad.SLOTS))
 		var at := c + dir * radius
 		var w: int = Pad.wheel_weapon(i)
 		if w < 0:
-			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
+			UiStyle.dot(self, at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
 			continue
 		var lit: bool = w == Pad.wheel_pick
 		var held: bool = w == player.arsenal.weapon
@@ -499,7 +504,7 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 		var fs := 20 if lit else 16
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if lit:
-			draw_circle(at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
+			UiStyle.dot(self, at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
 			draw_line(c + dir * 22.0, c + dir * (radius - 40.0), Color(0.3, 0.95, 1.0, 0.5), 2.0)
 		var p := at + Vector2(-sw * 0.5, fs * 0.35)
 		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
@@ -507,7 +512,7 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 	var pages: int = Pad.wheel_pages()
 	if pages > 1:
 		for i in pages:
-			draw_circle(c + Vector2((float(i) - float(pages - 1) * 0.5) * 14.0, radius + 30.0), 4.0, UiStyle.GOLD if i == Pad.wheel_page else Color(1, 1, 1, 0.3))
+			UiStyle.dot(self, c + Vector2((float(i) - float(pages - 1) * 0.5) * 14.0, radius + 30.0), 4.0, UiStyle.GOLD if i == Pad.wheel_page else Color(1, 1, 1, 0.3))
 		var hint := "%s / %s page" % Pad.page_buttons()
 		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string_outline(font, c + Vector2(-hw * 0.5, radius + 56.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, outline)
@@ -525,7 +530,7 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 	if n == 0:
 		return
 	var radius := 104.0 if n <= 6 else 124.0
-	draw_circle(c, radius + 44.0, Color(0.05, 0.02, 0.12, 0.5))
+	UiStyle.dot(self, c, radius + 44.0, Color(0.05, 0.02, 0.12, 0.5))
 	draw_arc(c, radius + 44.0, 0.0, TAU, 64, Color(1, 1, 1, 0.12), 1.5)
 	var lit_dir := Vector2.ZERO
 	for i in n:
@@ -534,7 +539,7 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 		var w: int = ring[i]
 		var key := "%d" % (i + 1) if lo.carry == Loadout.Carry.LOADOUT else ("%d" % player.arsenal.key_of(w) if player.arsenal.key_of(w) > 0 else "")   # (past 9: no key)
 		if w < 0:
-			draw_circle(at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
+			UiStyle.dot(self, at, 4.0, Color(1, 1, 1, 0.15))   # an empty slot
 			UiStyle.hud_text(self, at + Vector2(-4.0, -12.0), key, 12, Color(1, 1, 1, 0.25), font)
 			continue
 		var lit: bool = w == lo.radial_pick
@@ -544,7 +549,7 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if lit:
 			lit_dir = dir
-			draw_circle(at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
+			UiStyle.dot(self, at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
 		var p := at + Vector2(-sw * 0.5, fs * 0.35)
 		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
 		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
@@ -567,8 +572,8 @@ func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 	var heat := sw.heat()
 	var col := sw.glow_color()
 	var white := Color(1, 1, 1, 0.95)
-	draw_circle(c, 3.0, outline)
-	draw_circle(c, 1.8, white)
+	UiStyle.dot(self, c, 3.0, outline)
+	UiStyle.dot(self, c, 1.8, white)
 	var r := 13.0 + heat * 7.0 + sw.top_heat() * 4.0
 	var w := 2.0 + heat * 1.5 + sw.top_heat()
 	var span := deg_to_rad(38.0)
@@ -579,8 +584,8 @@ func _draw_sword_crosshair(c: Vector2, outline: Color) -> void:
 	if sw.combo_hits > 1 and sw.since_swing < sw.swing_time * sw.finisher_time_mult + sw.combo_window:
 		for i in sw.combo_hits:
 			var p := c + Vector2((float(i) - float(sw.combo_hits - 1) * 0.5) * 9.0, r + 10.0)
-			draw_circle(p, 3.2, outline)
-			draw_circle(p, 2.0, col if i <= sw.step else Color(1, 1, 1, 0.25))
+			UiStyle.dot(self, p, 3.2, outline)
+			UiStyle.dot(self, p, 2.0, col if i <= sw.step else Color(1, 1, 1, 0.25))
 	if sw.guarding:
 		var perfect := sw.guard_perfect()
 		var gy := c.y - r - 8.0
@@ -688,9 +693,9 @@ func _draw_indicators() -> void:
 	if threat_arrows:
 		var me := player.global_position + Vector3.UP * 0.9
 		var shown := 0
-		for p: Projectile in get_tree().get_nodes_in_group("projectiles"):
-			if shown >= 8 or p.on_your_side():
-				continue
+		for p in Projectile.hostile(get_tree()):
+			if shown >= 8:
+				break
 			var pos := p.global_position
 			var vel: Vector3 = p.velocity
 			var to_me := me - pos
@@ -829,8 +834,8 @@ func _draw_scope(c: Vector2) -> void:
 		if y < 4.0 or y > thin:   # (closer than that it sits on the dot)
 			continue
 		draw_line(c + Vector2(-3.0, y), c + Vector2(3.0, y), ink, 1.0)
-	draw_circle(c, 2.6, Color(0, 0, 0, 0.8))
-	draw_circle(c, 1.7, Color(1.0, 0.22, 0.25))
+	UiStyle.dot(self, c, 2.6, Color(0, 0, 0, 0.8))
+	UiStyle.dot(self, c, 1.7, Color(1.0, 0.22, 0.25))
 
 
 ## Distances (metres) the scope marks for bullet drop.
@@ -887,12 +892,12 @@ func _draw_reload_ring(c: Vector2, outline: Color) -> void:
 			draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
 			draw_arc(c, r, a0, a1, 24, zone_col, w, true)
 			for a: float in [a0, a1]:
-				draw_circle(c + Vector2(cos(a), sin(a)) * r, w * 0.5, zone_col)
+				UiStyle.dot(self, c + Vector2(cos(a), sin(a)) * r, w * 0.5, zone_col)
 		# Progress: a thin bright trail behind the dot.
 		draw_arc(c, r, top, ang, 72, Color(head_col, 0.45 * appear), 2.0, true)
 		var head := c + Vector2(cos(ang), sin(ang)) * r
-		draw_circle(head, 5.0, Color(outline, appear))
-		draw_circle(head, 3.5, Color(head_col, appear))
+		UiStyle.dot(self, head, 5.0, Color(outline, appear))
+		UiStyle.dot(self, head, 3.5, Color(head_col, appear))
 	elif _perfect > 0.0:
 		var k := 1.0 - _perfect   # 0 -> 1 as it fades
 		draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(1.0, 0.62, 0.2, _perfect), 2.0 + 5.0 * _perfect, true)
@@ -960,40 +965,92 @@ func shown(what: String, after := -1.0) -> float:
 const PANEL_W := UiStyle.HUD_PANEL_W
 
 
+## The panel is a layer of its own (under the rest of the HUD), drawn again only when what it
+## shows changes: its backing and its dots cost ~0.2 ms a frame, drawn every frame
+## (measured 2026-12-14). _panel_state() lists everything it shows: a new thing drawn in the
+## panel must go into that list too, or it won't update.
+var _panel_layer: Control
+var _panel_was: Array = []
+var _panel_ro := {}   ## the held handler's readout, this frame (worked out once, for the state and the drawing)
+var _panel_wa := 0.0  ## how much the weapon part shows (0..1)
+
+
+func _make_panel_layer() -> void:
+	_panel_layer = Control.new()
+	_panel_layer.name = "PanelLayer"
+	_panel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel_layer.show_behind_parent = true   # (the screen-edge tints still go over it, as before)
+	_panel_layer.draw.connect(func() -> void:
+		if player != null and is_instance_valid(player):
+			_draw_panel(_panel_layer, Color(0.1, 0.05, 0.2, 0.8)))
+	add_child(_panel_layer)
+	move_child(_panel_layer, 0)
+
+
+## Everything the panel shows, as values: when this changes, the panel is drawn again.
+func _panel_state() -> Array:
+	var held := player.held_handler()
+	_panel_ro = held.readout(player.arsenal.def(), self) if held != null else {}
+	_panel_wa = 0.0 if held == null else (1.0 if _panel_ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if _panel_ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
+	var s: Array = [size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
+	var heal := player.healing
+	if heal != null:
+		s.append_array([heal.rally_amount, heal.hard_damage, heal.hard])
+	if player.dash != null:
+		s.append_array([player.dash.max_charges(), player.dash.charges])
+	if player.items != null:
+		for it: Item in [player.items.current(Item.THROW), player.items.current(Item.USE)]:
+			s.append(it)
+			if it != null:
+				s.append_array([it.charges, it.charges_max, it.in_use(), it.progress() if it.in_use() else 0.0, it.verb, it.none_left])
+	var ar = player.arsenal
+	s.append_array([ar.weapon, ar.swap_to, ar.swapping])
+	if shown("weapon") > 0.0:   # (the weapon list over the panel: only while it shows; working out what you carry costs ~0.1 ms)
+		s.append(ar.loadout())
+		if player.loadout != null:
+			s.append_array([player.loadout.carry, player.loadout.radial_weapons()])
+	var c: Conditions = player.conditions
+	if c != null:
+		for d in c.shown():
+			s.append_array([d, c.left_frac(d)])
+	return s
+
+
 ## Bottom left, on a light backing: what you are and carry. The weapon (its name and ammo,
 ## or the sword's speed damage) on top, shown while it matters; your health; then one row of
-## charges: dash (circles), a throwable (diamonds), the heal flask (pips).
-func _draw_panel(outline: Color) -> void:
+## charges: dash (circles), a throwable (diamonds), the heal flask (pips). Drawn on `cv`, the
+## panel's own layer.
+func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 	var font := get_theme_default_font()
 	var x0 := 16.0
 	var bottom := size.y - 16.0
 	# The weapon part: what the handler in your hands says (WeaponHandler.readout), on screen
 	# while it asks (a magazine not full, the sword past standing still), else after a switch.
-	var held := player.held_handler()
-	var ro: Dictionary = held.readout(player.arsenal.def(), self) if held != null else {}
-	var wa := 0.0 if held == null else (1.0 if ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
+	var ro := _panel_ro
+	var wa := _panel_wa
 	var top := bottom - (86.0 if wa > 0.0 else 52.0)
-	UiStyle.hud_panel(self, Rect2(x0, top, PANEL_W, bottom - top))
-	_draw_conditions(font, x0, top - 6.0)
+	UiStyle.hud_panel(cv, Rect2(x0, top, PANEL_W, bottom - top))
+	_draw_conditions(cv, font, x0, top - 6.0)
 	if wa > 0.0:
-		_draw_weapon_part(font, Vector2(x0 + 12.0, bottom - 50.0), wa, ro)
+		_draw_weapon_part(cv, font, Vector2(x0 + 12.0, bottom - 50.0), wa, ro)
 	# Health.
 	var bar := Rect2(Vector2(x0 + 12.0, bottom - 38.0), Vector2(PANEL_W - 80.0, 10.0))
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
-	draw_rect(bar.grow(2.0), outline)
-	draw_rect(bar, Color(1, 1, 1, 0.08))
+	cv.draw_rect(bar.grow(2.0), outline)
+	cv.draw_rect(bar, Color(1, 1, 1, 0.08))
 	var hp_col := UiStyle.health_color(frac)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+	cv.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
 	var heal := player.healing
 	if heal != null and player.max_health > 0.0:
 		var per := bar.size.x / player.max_health
 		if heal.rally_amount > 0.0:   # rally: what hitting back can win back, lighter, right after your health
-			draw_rect(Rect2(bar.position.x + bar.size.x * frac, bar.position.y, heal.rally_amount * per, bar.size.y), Color(hp_col.lightened(0.5), 0.55))
+			cv.draw_rect(Rect2(bar.position.x + bar.size.x * frac, bar.position.y, heal.rally_amount * per, bar.size.y), Color(hp_col.lightened(0.5), 0.55))
 		if heal.hard_damage and heal.hard > 0.0:   # hard damage: the closed-off end, dark with a line
 			var hx := bar.end.x - heal.hard * per
-			draw_rect(Rect2(hx, bar.position.y, heal.hard * per, bar.size.y), Color(0.12, 0.02, 0.04, 0.9))
-			draw_line(Vector2(hx, bar.position.y - 2.0), Vector2(hx, bar.end.y + 2.0), UiStyle.DANGER, 2.0)
-	UiStyle.hud_text(self, Vector2(bar.end.x + 10.0, bar.end.y + 1.0), "%d" % ceili(player.health), UiStyle.HUD_MID, hp_col, font)
+			cv.draw_rect(Rect2(hx, bar.position.y, heal.hard * per, bar.size.y), Color(0.12, 0.02, 0.04, 0.9))
+			cv.draw_line(Vector2(hx, bar.position.y - 2.0), Vector2(hx, bar.end.y + 2.0), UiStyle.DANGER, 2.0)
+	UiStyle.hud_text(cv, Vector2(bar.end.x + 10.0, bar.end.y + 1.0), "%d" % ceili(player.health), UiStyle.HUD_MID, hp_col, font)
 	# Charges: dash, then the throwable, then the drink.
 	var y := bottom - 13.0
 	var x := x0 + 18.0
@@ -1002,12 +1059,12 @@ func _draw_panel(outline: Color) -> void:
 		for i in dmax:
 			var p := Vector2(x, y)
 			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
-			draw_circle(p, 7.5, outline)
-			draw_arc(p, 5.0, 0.0, TAU, 20, Color(UiStyle.MOVE, 0.25), 1.5)
+			UiStyle.dot(cv, p, 7.5, outline)
+			cv.draw_arc(p, 5.0, 0.0, TAU, 20, Color(UiStyle.MOVE, 0.25), 1.5)
 			if fill >= 1.0:
-				draw_circle(p, 5.5, UiStyle.MOVE)
+				UiStyle.dot(cv, p, 5.5, UiStyle.MOVE)
 			elif fill > 0.0:
-				draw_arc(p, 4.5, -PI * 0.5, -PI * 0.5 + TAU * fill, 20, Color(UiStyle.MOVE, 0.8), 2.5)
+				cv.draw_arc(p, 4.5, -PI * 0.5, -PI * 0.5 + TAU * fill, 20, Color(UiStyle.MOVE, 0.8), 2.5)
 			x += 19.0
 	var belt: Item = player.items.current(Item.THROW) if player.items != null else null
 	if belt != null:
@@ -1015,12 +1072,12 @@ func _draw_panel(outline: Color) -> void:
 		for i in belt.charges_max:
 			var p := Vector2(x, y)
 			var fill := clampf(belt.charges - float(i), 0.0, 1.0)
-			draw_colored_polygon(_diamond(p, 8.5), outline)
-			draw_polyline(_diamond(p, 6.0, true), Color(belt.color, 0.3), 1.5)
+			cv.draw_colored_polygon(_diamond(p, 8.5), outline)
+			cv.draw_polyline(_diamond(p, 6.0, true), Color(belt.color, 0.3), 1.5)
 			if fill >= 1.0:
-				draw_colored_polygon(_diamond(p, 6.5), belt.color)
+				cv.draw_colored_polygon(_diamond(p, 6.5), belt.color)
 			elif fill > 0.15:
-				draw_colored_polygon(_diamond(p, 6.0 * fill), Color(belt.color, 0.55))
+				cv.draw_colored_polygon(_diamond(p, 6.0 * fill), Color(belt.color, 0.55))
 			x += 19.0
 	var drink: Item = player.items.current(Item.USE) if player.items != null else null
 	if drink != null:
@@ -1028,73 +1085,73 @@ func _draw_panel(outline: Color) -> void:
 		var left := int(drink.charges)
 		for i in drink.charges_max:
 			var p := Vector2(x, y)
-			draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)).grow(2.0), outline)
+			cv.draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)).grow(2.0), outline)
 			if i < left:
-				draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)), drink.color)
+				cv.draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)), drink.color)
 			elif i == left and drink.in_use():
 				var h := 14.0 * drink.progress()
-				draw_rect(Rect2(p + Vector2(-5, 7 - h), Vector2(10, h)), drink.color)
+				cv.draw_rect(Rect2(p + Vector2(-5, 7 - h), Vector2(10, h)), drink.color)
 			else:
-				draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)), Color(1, 1, 1, 0.12))
+				cv.draw_rect(Rect2(p - Vector2(5, 7), Vector2(10, 14)), Color(1, 1, 1, 0.12))
 			x += 16.0
 		var hint := ("X " + drink.verb) if left > 0 else drink.none_left
-		UiStyle.hud_text(self, Vector2(x + 2.0, y + 5.0), hint, UiStyle.HUD_SMALL, UiStyle.HUD_DIM, font)
+		UiStyle.hud_text(cv, Vector2(x + 2.0, y + 5.0), hint, UiStyle.HUD_SMALL, UiStyle.HUD_DIM, font)
 	# The weapon list, over the panel, when you switch.
 	var la := shown("weapon")
 	if la > 0.0:
-		_draw_loadout(font, Vector2(x0 + 4.0, top - 10.0), la)
+		_draw_loadout(cv, font, Vector2(x0 + 4.0, top - 10.0), la)
 
 
 ## The top of the panel: the weapon's name, then what its handler reports (WeaponHandler.readout):
 ## a big number on the right (a gun's ammo and magazine, the sword's speed damage "x1.4"), a
 ## thin bar under them (the reload with its gold zone, the sword's momentum with its ticks), a
 ## line in place of the name (reloading) or a word after it ("perfect"). The same for any weapon.
-func _draw_weapon_part(font: Font, at: Vector2, a: float, ro: Dictionary) -> void:
+func _draw_weapon_part(cv: CanvasItem, font: Font, at: Vector2, a: float, ro: Dictionary) -> void:
 	var gun := player.gun
 	var right := at.x + PANEL_W - 24.0
 	var title := Weapons.title_of(gun.player.arsenal.swap_to if gun.player.arsenal.swapping else gun.player.arsenal.weapon)
 	if ro.has("label"):   # (it takes the name's place)
 		var lc: Color = ro.get("label_color", UiStyle.HUD_DIM)
-		UiStyle.hud_text(self, at, String(ro.label), UiStyle.HUD_SMALL, Color(lc, lc.a * a), font)
+		UiStyle.hud_text(cv, at, String(ro.label), UiStyle.HUD_SMALL, Color(lc, lc.a * a), font)
 	else:
-		UiStyle.hud_text(self, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
+		UiStyle.hud_text(cv, at, title, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
 	if ro.has("big"):
 		var n := String(ro.big)
 		var sub := String(ro.get("sub", ""))
 		var ws := UiStyle.hud_text_w(sub, UiStyle.HUD_SMALL, font) if sub != "" else 0.0
 		var wn := UiStyle.hud_text_w(n, UiStyle.HUD_BIG, font)
 		var bc: Color = ro.get("big_color", UiStyle.INFO)
-		UiStyle.hud_text(self, Vector2(right - ws - wn, at.y + 2.0), n, UiStyle.HUD_BIG, Color(bc, bc.a * a), font)
+		UiStyle.hud_text(cv, Vector2(right - ws - wn, at.y + 2.0), n, UiStyle.HUD_BIG, Color(bc, bc.a * a), font)
 		if sub != "":
-			UiStyle.hud_text(self, Vector2(right - ws, at.y + 2.0), sub, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
+			UiStyle.hud_text(cv, Vector2(right - ws, at.y + 2.0), sub, UiStyle.HUD_SMALL, Color(UiStyle.HUD_DIM, UiStyle.HUD_DIM.a * a), font)
 	if ro.has("bar"):
 		var bar := Rect2(Vector2(at.x, at.y + 5.0), Vector2(PANEL_W - 24.0, 4.0))
-		draw_rect(bar, Color(1, 1, 1, 0.1 * a))
+		cv.draw_rect(bar, Color(1, 1, 1, 0.1 * a))
 		if ro.has("zone"):
 			var z: Vector2 = ro.zone
 			var zc: Color = ro.get("zone_color", UiStyle.REWARD)
-			draw_rect(Rect2(bar.position + Vector2(bar.size.x * z.x, 0.0), Vector2(bar.size.x * z.y, bar.size.y)), Color(zc, zc.a * a))
+			cv.draw_rect(Rect2(bar.position + Vector2(bar.size.x * z.x, 0.0), Vector2(bar.size.x * z.y, bar.size.y)), Color(zc, zc.a * a))
 		var f := float(ro.bar)
 		if f > 0.0:
 			var fc: Color = ro.get("bar_color", UiStyle.INFO)
-			draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(fc, fc.a * a))
+			cv.draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(fc, fc.a * a))
 		for t: float in ro.get("ticks", []):
 			var x := bar.position.x + bar.size.x * t
-			draw_line(Vector2(x, bar.position.y - 2.0), Vector2(x, bar.end.y + 2.0), Color(1, 1, 1, 0.6 * a), 2.0)
+			cv.draw_line(Vector2(x, bar.position.y - 2.0), Vector2(x, bar.end.y + 2.0), Color(1, 1, 1, 0.6 * a), 2.0)
 		if ro.has("marker"):
 			var mx := bar.position.x + bar.size.x * float(ro.marker)
 			var mc: Color = ro.get("marker_color", UiStyle.INFO)
-			draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), Color(UiStyle.HUD_OUTLINE, UiStyle.HUD_OUTLINE.a * a), 4.0)
-			draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), Color(mc, mc.a * a), 2.0)
+			cv.draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), Color(UiStyle.HUD_OUTLINE, UiStyle.HUD_OUTLINE.a * a), 4.0)
+			cv.draw_line(Vector2(mx, bar.position.y - 4.0), Vector2(mx, bar.end.y + 4.0), Color(mc, mc.a * a), 2.0)
 	if ro.has("note") and not ro.has("label"):
 		var tw := UiStyle.hud_text_w(title, UiStyle.HUD_SMALL, font)
 		var nc: Color = ro.get("note_color", UiStyle.REWARD)
-		UiStyle.hud_text(self, Vector2(at.x + tw + 12.0, at.y), String(ro.note), UiStyle.HUD_SMALL, Color(nc, nc.a * a), font)
+		UiStyle.hud_text(cv, Vector2(at.x + tw + 12.0, at.y), String(ro.note), UiStyle.HUD_SMALL, Color(nc, nc.a * a), font)
 
 
 ## "1 sword   2 assault rifle   3 shotgun   4 sniper" (what you carry, by their keys) over the
 ## panel when you switch, the one in your hands lit. A loadout shows every slot, an empty one as "2 -".
-func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
+func _draw_loadout(cv: CanvasItem, font: Font, at: Vector2, a: float) -> void:
 	var gun := player.gun
 	var owned: Array[int] = gun.player.arsenal.loadout()
 	var lo := player.loadout
@@ -1116,7 +1173,7 @@ func _draw_loadout(font: Font, at: Vector2, a: float) -> void:
 		var i := row[n]
 		var label := labels[n]
 		var held: bool = i >= 0 and i == gun.player.arsenal.coming()
-		UiStyle.hud_text(self, Vector2(x, at.y), label, px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
+		UiStyle.hud_text(cv, Vector2(x, at.y), label, px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
 		x += UiStyle.hud_text_w(label, px, font) + 10.0
 
 
@@ -1147,8 +1204,8 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 		var ang := (float(dmax - 1) * 0.5 - float(i)) * dash_dot_gap / r   # side by side round the right, centred; the first charge lowest (fills bottom up, like the health arc)
 		var p := c + Vector2(cos(ang), sin(ang)) * r
 		var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
-		draw_circle(p, 4.5, Color(0, 0, 0, 0.5 * da))
-		draw_circle(p, 3.0, Color(UiStyle.MOVE, (0.95 if fill >= 1.0 else 0.15 + 0.4 * fill) * da))
+		UiStyle.dot(self, p, 4.5, Color(0, 0, 0, 0.5 * da))
+		UiStyle.dot(self, p, 3.0, Color(UiStyle.MOVE, (0.95 if fill >= 1.0 else 0.15 + 0.4 * fill) * da))
 
 
 
@@ -1215,7 +1272,7 @@ func _draw_low_health() -> void:
 
 ## Your conditions (docs/conditions.md), just above the panel: a small box each (the strongest
 ## first), its colour, its name, and a line under it for the time it has left.
-func _draw_conditions(font: Font, x0: float, bottom: float) -> void:
+func _draw_conditions(cv: CanvasItem, font: Font, x0: float, bottom: float) -> void:
 	var c: Conditions = player.conditions
 	if c == null or c.active.is_empty():
 		return
@@ -1229,10 +1286,10 @@ func _draw_conditions(font: Font, x0: float, bottom: float) -> void:
 		var label := d.label().to_upper()
 		var w := UiStyle.hud_text_w(label, UiStyle.HUD_SMALL, font) + 30.0
 		var r := Rect2(x, bottom - h, w, h)
-		UiStyle.hud_panel(self, r)
-		draw_circle(Vector2(r.position.x + 10.0, r.position.y + h * 0.5 - 1.0), 4.5, d.color)
-		UiStyle.hud_text(self, Vector2(r.position.x + 20.0, r.position.y + h * 0.5 + 4.0), label, UiStyle.HUD_SMALL, d.color.lightened(0.35), font)
-		draw_rect(Rect2(r.position.x + 4.0, r.end.y - 3.0, (w - 8.0) * c.left_frac(d), 2.0), Color(d.color, 0.9))
+		UiStyle.hud_panel(cv, r)
+		UiStyle.dot(cv, Vector2(r.position.x + 10.0, r.position.y + h * 0.5 - 1.0), 4.5, d.color)
+		UiStyle.hud_text(cv, Vector2(r.position.x + 20.0, r.position.y + h * 0.5 + 4.0), label, UiStyle.HUD_SMALL, d.color.lightened(0.35), font)
+		cv.draw_rect(Rect2(r.position.x + 4.0, r.end.y - 3.0, (w - 8.0) * c.left_frac(d), 2.0), Color(d.color, 0.9))
 		x += w + 6.0
 
 

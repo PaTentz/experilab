@@ -70,6 +70,18 @@ static func _glow(c: Color) -> StandardMaterial3D:
 
 ## On your side: sent back (parried), or yours to begin with (KitShot.yours). Warnings, punches,
 ## guards and blasts leave these alone.
+## The shots coming for you (not yours, not sent back), within `reach` of `at` (reach < 0: any
+## distance): what a punch, a cut or the guard can meet, and what the HUD warns about. The one
+## place that looks them up.
+static func hostile(tree: SceneTree, at := Vector3.ZERO, reach := -1.0) -> Array[Projectile]:
+	var out: Array[Projectile] = []
+	for n: Node in tree.get_nodes_in_group("projectiles"):
+		var p := n as Projectile
+		if p != null and not p.on_your_side() and (reach < 0.0 or p.global_position.distance_to(at) <= reach):
+			out.append(p)
+	return out
+
+
 func on_your_side() -> bool:
 	return is_parried
 

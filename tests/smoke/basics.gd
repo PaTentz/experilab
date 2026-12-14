@@ -556,6 +556,18 @@ func _basics_combat(player, hud) -> void:
 	var hint_open: String = hud.help_label.text
 	hud._unhandled_input(hkey)
 	_check("hud: key hints start folded, H opens and folds them", hint_start == "H  show keys" and hint_open.contains("H hide this") and hud.help_label.text == "H  show keys", [hint_start, hint_open.right(20), hud.help_label.text])
+	# The bottom-left panel is its own layer: drawn again when what it shows changes, not every frame.
+	var panel_draws := [0]
+	var count_draw := func() -> void: panel_draws[0] += 1
+	hud._panel_layer.draw.connect(count_draw)
+	await _frames(10)
+	var still_draws: int = panel_draws[0]
+	player.health = player.max_health * 0.5
+	await _frames(2)
+	var after_hurt: int = panel_draws[0] - still_draws
+	player.health = player.max_health
+	hud._panel_layer.draw.disconnect(count_draw)
+	_check("hud: the panel draws again when your health changes, not every frame", still_draws < 10 and after_hurt >= 1, [still_draws, after_hurt])
 	var fx = root.get_node("Fx")
 	# Damage markers: an arc toward what hit you; same side again refreshes, no direction (lava) = none.
 	var inv: bool = player.invulnerable

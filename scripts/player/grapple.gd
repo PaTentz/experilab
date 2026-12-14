@@ -119,6 +119,7 @@ var anchor := Vector3.ZERO
 var aim_hit := false          ## something hookable under the crosshair (HUD)
 var _player: Player
 var _target: Node3D           ## anchor follows this (moving bodies, e.g. a boss)
+var _aim := {}   ## the last look for what's in reach (_find_target, every 2nd tick while idle)
 var _local := Vector3.ZERO    ## anchor in _target's space
 var _punch_pal: RemotePlayer     ## online: the player your rope is on (or just was, up close): a punch on them is a hook punch
 var _head := Vector3.ZERO     ## hook head position (flying / retracting)
@@ -233,7 +234,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_cd = maxf(_cd - delta, 0.0)
 	_punch_t = maxf(_punch_t - delta, 0.0)
-	var aim := _find_target() if enabled and state == IDLE else {}
+	# What's in reach (~70 us of rays): every 2nd tick is enough for the HUD's ring and speck;
+	# a press, or one waiting to be thrown, always looks again.
+	var pressing: bool = _buffer_t >= 0.0 or (InputMap.has_action("grapple") and Input.is_action_just_pressed("grapple"))
+	if not (enabled and state == IDLE):
+		_aim = {}
+	elif pressing or Engine.get_physics_frames() % 2 == 0:
+		_aim = _find_target()
+	var aim := _aim
 	aim_hit = not aim.is_empty()
 	if aim_hit:
 		aim_point = aim["position"]

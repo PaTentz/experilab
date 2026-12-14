@@ -176,6 +176,24 @@ static func hud_text_w(s: String, px: int, font: Font = null) -> float:
 	return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
+static var _disc: ImageTexture
+
+
+## A filled dot (every HUD circle): a round picture made once, tinted. draw_circle cost ~20 us a
+## call (50 times a rectangle; measured 2026-12-14); this costs about a rectangle, and its edge
+## is smooth.
+static func dot(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	if _disc == null:
+		var n := 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var h := n * 0.5
+		for y in n:
+			for x in n:
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(h - Vector2(x + 0.5 - h, y + 0.5 - h).length(), 0.0, 1.0)))
+		_disc = ImageTexture.create_from_image(img)
+	ci.draw_texture_rect(_disc, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+
+
 static var _panel_box: StyleBoxFlat
 
 

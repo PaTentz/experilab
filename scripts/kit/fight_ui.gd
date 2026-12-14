@@ -173,7 +173,7 @@ func _draw_boss_bar(font: Font, f: Fighter) -> void:
 		if i == f.phase - 2 and since_phase < 1.2:
 			var g := 1.0 - since_phase / 1.2
 			for r in 4:
-				draw_circle(Vector2(x, bar.get_center().y), 6.0 + r * 5.0, Color(1.0, 0.85, 0.6, 0.18 * g))
+				UiStyle.dot(self, Vector2(x, bar.get_center().y), 6.0 + r * 5.0, Color(1.0, 0.85, 0.6, 0.18 * g))
 	_text(font, Vector2(bar.position.x, bar.position.y - 9.0), f.title.to_upper(), 15, Color(1, 1, 1, 0.92 * fade))
 	if FightArena.practice_phase > 1 and _arena() != null:   # (practice: say so, small, at the right end)
 		var pt := "practice: phase %d" % FightArena.practice_phase
@@ -335,7 +335,7 @@ func _edge_spot(dir: Vector2) -> Vector2:
 func _glow(at: Vector2, col: Color, k: float) -> void:
 	for i in 6:   # soft: wide and faint outside, a little stronger in
 		var r := 150.0 - i * 22.0
-		draw_circle(at, r, Color(col, 0.07 * k))
+		UiStyle.dot(self, at, r, Color(col, 0.07 * k))
 
 
 func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:

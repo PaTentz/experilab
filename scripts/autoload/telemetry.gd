@@ -150,12 +150,16 @@ func _process(delta: float) -> void:
 		log_event("pause" if paused else "unpause")
 	if real_ms > hitch_ms and Engine.get_process_frames() > 30:
 		log_event("hitch", _hitch_context(roundi(real_ms)))
+	var r := _recent_prev   # (the two swap and the old one is emptied: nothing new made every frame)
 	_recent_prev = _recent
-	_recent = {}
+	_recent = r
+	_recent.clear()
 	_spawned_prev = _spawned
 	_spawned = 0
+	var n := _new_prev
 	_new_prev = _new
-	_new = []
+	_new = n
+	_new.clear()
 	if not _burst.is_empty() and _now() - float(_burst["t"]) > 0.6:
 		_flush_burst()
 	_sample_in -= delta

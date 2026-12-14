@@ -413,18 +413,36 @@ func _harmful() -> bool:
 ## Who's around: [node, capsule bottom, capsule top, radius] for each player and (if it hurts
 ## them) each enemy.
 func _targets() -> Array:
-	var out: Array = []
 	if harmless:
-		return out
-	for p: Player in Players.all():
-		if p.health > 0.0 and p != spare:
-			out.append([p, p.global_position + Vector3.UP * 0.4, p.global_position + Vector3.UP * 1.4, 0.4])
-	if hurts_enemies:
-		for e: Node in Combat.enemies(get_tree()):
-			if e is Node3D and Combat.can_hurt(e):
-				var c := Combat.hit_capsule(e)
-				out.append([e, c[0], c[1], c[2]])
+		return []
+	_build_targets(get_tree())
+	var out: Array = _all_now if hurts_enemies else _players_now
+	if spare != null:   # (rare: one player it leaves alone)
+		out = out.filter(func(tg: Array) -> bool: return tg[0] != spare)
 	return out
+
+
+# Who's around, worked out once per physics tick for every hazard (not once per hazard). Keyed on
+# the drawn frame too: freed things go at a frame's end, and a frame can pass with no tick.
+static var _built_on := Vector2i(-1, -1)
+static var _players_now: Array = []
+static var _all_now: Array = []   ## players, then enemies
+
+
+static func _build_targets(tree: SceneTree) -> void:
+	var tick := Vector2i(Engine.get_physics_frames(), Engine.get_process_frames())
+	if tick == _built_on:
+		return
+	_built_on = tick
+	_players_now = []
+	for p: Player in Players.all():
+		if p.health > 0.0:
+			_players_now.append([p, p.global_position + Vector3.UP * 0.4, p.global_position + Vector3.UP * 1.4, 0.4])
+	_all_now = _players_now.duplicate()
+	for e: Node in Combat.enemies(tree):
+		if e is Node3D and Combat.can_hurt(e):
+			var c := Combat.hit_capsule(e)
+			_all_now.append([e, c[0], c[1], c[2]])
 
 
 ## Where it touches a capsule (a..b, radius r), or null.
