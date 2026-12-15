@@ -516,7 +516,7 @@ func _start_plunge() -> void:
 	_hits_this = 0
 	_power = power()
 	_trail_pts.clear()
-	player.slam.start()
+	player.slam.start(st.plunge_keep)
 	player.camera.add_trauma(0.08)
 	# Raise it overhead, then drive it point-down for the dive.
 	_act([[0.0, _cur_hand(), _cur_dir()], [0.08, POSES.plunge_raise_pos, POSES.plunge_raise_dir], [0.17, POSES.plunge_pos, POSES.plunge_dir]],

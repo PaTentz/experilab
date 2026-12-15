@@ -402,6 +402,7 @@ const NAMES := {
 		"dash_slash_grace": "Dash Slash Late Time",
 		"dash_slash_mult": "Dash Slash Damage",
 		"plunge_pitch": "Plunge Look Angle",
+		"plunge_keep": "Plunge Sideways Speed Kept",
 		"plunge_mult": "Plunge Damage",
 		"sweep_arc": "Slide Sweep Width",
 		"sweep_reach_bonus": "Slide Sweep Reach",

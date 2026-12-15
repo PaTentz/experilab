@@ -13,6 +13,9 @@ extends Node
 @export_range(0.0, 0.2, 0.005) var punch_freeze := 0.07   ## a punch that lands freezes the game this many seconds. 0 = none
 @export_range(0.0, 3.0, 0.05) var punch_jolt := 1.0   ## how hard your view is thrown forward with a punch that lands, like your whole body is behind it. 0 = not at all
 @export_range(0.0, 1.0, 0.01) var punch_shake := 0.25   ## how much a punch that lands shakes the view
+@export_range(0.0, 1.0, 0.01) var punch_swing_shake := 0.08   ## how much the view shakes when you throw a punch, landed or not. 0 = none
+@export_range(0.0, 0.3, 0.005) var hook_punch_freeze := 0.12   ## a hook punch (hook an enemy, punch as you arrive) freezes the game this many seconds. 0 = only the normal punch's freeze
+@export_range(0.0, 1.0, 0.01) var hook_punch_shake := 0.6   ## how much a hook punch shakes the view, on top of a normal punch's shake
 @export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much more an enemy is thrown back by a big hit than by a small one. 0 = every hit moves it the same
 @export_range(0.0, 100.0, 0.05) var hit_bits := 1.0   ## how many bits fly off an enemy when you hit it, the way your hit went; more for bigger hits. 0 = none
 @export_range(0.0, 200.0, 0.5) var hit_bits_speed := 9.0   ## how fast those bits fly (m/s). More = a violent burst, less = they drop off
@@ -84,6 +87,17 @@ func _killed(f: Fighter) -> void:
 		Fx.slowmo(last_kill_slow, last_kill_time)
 
 
+## You threw a punch (it may still miss).
+func threw_punch() -> void:
+	player.camera.add_trauma(punch_swing_shake * fight_feel)
+
+
+## Your punch landed at the end of the hook's pull.
+func hook_punched() -> void:
+	Fx.hitstop(hook_punch_freeze * fight_feel)
+	Fx.shake(hook_punch_shake * fight_feel)
+
+
 ## Your punch landed.
 func punched() -> void:
 	Fx.hitstop(punch_freeze * fight_feel)
@@ -97,7 +111,7 @@ func parried(at: Vector3, way: Vector3) -> void:
 	if fight_feel <= 0.0:
 		return
 	Fx.hitstop(parry_freeze * fight_feel)
-	flash = minf(parry_flash * fight_feel, 0.8)
+	flash = minf(parry_flash * fight_feel, 1.0)
 	player.camera.punch_fov(-parry_kick * fight_feel)
 	player.camera.add_trauma(parry_shake * fight_feel)
 	if parry_burst > 0.0:

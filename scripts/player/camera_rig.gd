@@ -177,7 +177,12 @@ func punch_fov(amount: float) -> void:
 
 
 func land_impulse(fall_speed: float) -> void:
-	_dip_vel += clampf(fall_speed * dip_per_fall_speed, 0.0, 6.0)
+	dip(fall_speed * dip_per_fall_speed)
+
+
+## The view dips and springs back (`push`: how hard it's pushed down, 6 at most).
+func dip(push: float) -> void:
+	_dip_vel += clampf(push, 0.0, 6.0)
 
 
 func add_look_delta(mouse_x: float) -> void:

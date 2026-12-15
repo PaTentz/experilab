@@ -63,6 +63,9 @@ func go(path: String = "") -> void:
 	_pull_lab_tuning()
 	started.emit()
 	_target = path
+	if phase == Phase.WAIT or phase == Phase.IN:   # (this scene is only just in, and already off to another: back to black, from as dark as it is now)
+		phase = Phase.OUT
+		_wait_t = 0.0
 	if busy():
 		return   # already on the way: the newest target wins
 	if not enabled or (DisplayServer.get_name() == "headless" and not force_fades):

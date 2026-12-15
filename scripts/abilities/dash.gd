@@ -22,6 +22,7 @@ extends Ability
 @export var perfect_dodge_window := 0.12     ## seconds at the start of a dash that count for a perfect dodge (smaller = harder)
 @export var perfect_dodge_slowmo := 0.3      ## game speed during the perfect-dodge slow motion (0.3 = 30% speed)
 @export var perfect_dodge_time := 0.7        ## how long the slow motion lasts, in real seconds (it then eases back to normal)
+@export_range(0.0, 20.0, 0.5) var perfect_dodge_kick := 6.0     ## how many degrees the view punches in on a perfect dodge. 0 = none
 @export var perfect_dodge_refund := true     ## a perfect dodge gives back the dash you used
 
 ## Every dash starts with a moment (dash_iframes) where hits pass right through you. Off: only
@@ -198,7 +199,7 @@ func _perfect_dodge() -> void:
 		_refunded = true
 		charges = minf(charges + 1.0, float(max_charges()))
 	Fx.slowmo(perfect_dodge_slowmo, perfect_dodge_time)
-	player.camera.punch_fov(-6.0)
+	player.camera.punch_fov(-perfect_dodge_kick)
 	player.dodged.emit()
 	player.perfect_dodged.emit()
 

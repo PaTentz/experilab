@@ -79,6 +79,8 @@ func tick(delta: float, on_floor: bool) -> void:
 	if on_floor:
 		_time = 0.0
 	_cd = maxf(_cd - delta, 0.0)
+	if _running and player.abilities.driver() != null:   # (something else moves you now: the rope, water, a dash)
+		_running = false
 
 
 func before_move(on_floor: bool, hvel: Vector3) -> Vector3:

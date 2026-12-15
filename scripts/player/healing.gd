@@ -89,6 +89,20 @@ func give(amount: float, why := "") -> float:
 	return player.health - before
 
 
+## A hit that took `lost` didn't count after all (parried a moment late): exactly that comes back,
+## whatever heals you have on, and what the hit left behind (rally, hard damage) goes with it.
+func undo(lost: float) -> void:
+	if lost <= 0.0 or player.health <= 0.0:
+		return
+	if hard_damage:
+		hard = maxf(hard - lost * hard_share, 0.0)
+	rally_amount = maxf(rally_amount - lost, 0.0)
+	var before := player.health
+	player.health = minf(player.health + lost, maxf(cap(), player.health))
+	if player.health > before:
+		healed.emit(player.health - before, "late_parry")
+
+
 ## Your style rank's multiplier for a heal of this kind (docs/style_meter.md, section 6): 1 with no
 ## style meter, no rank, or a heal it doesn't boost.
 func _style_mult(why: String) -> float:

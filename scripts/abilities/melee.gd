@@ -132,10 +132,10 @@ func punch() -> void:
 	since_punch = 0.0
 	_arm_t = 0.0
 	_hit_this_punch.clear()
-	player.camera.add_trauma(0.08)
+	player.fight_feel.threw_punch()
 	punched.emit()
 	if _late_by != null and is_instance_valid(_late_by) and Fx.now() - _late_at <= parry_late and parry_attacks and _faces(_late_by):
-		player.healing.give(_late_lost, "parry")   # (a moment late: what it took comes back)
+		player.healing.undo(_late_lost)   # (a moment late: what it took comes back)
 		_hit_this_punch.append(_late_by)
 		_parry_blow(_late_by, _late_down, "late")
 	_late_by = null
@@ -243,8 +243,7 @@ func _sweep() -> void:
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)
 				t.call("stagger", hook.hook_stagger, player.global_position)
 			if hooked:
-				Fx.hitstop(0.12)
-				Fx.shake(0.6)
+				player.fight_feel.hook_punched()
 				hook_punched.emit()
 				Telemetry.log_event("hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 			if result.damage > 0.0:

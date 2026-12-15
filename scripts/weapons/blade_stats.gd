@@ -91,6 +91,7 @@ extends Resource
 @export var dash_slash_mult := 1.25   ## dash cut damage compared with a normal slash (only with count_speed_once off: the dash speed already counts)
 @export var plunge := true              ## slash in the air while looking down to dive blade-first (like a slam, with the sword)
 @export_range(10.0, 80.0) var plunge_pitch := 35.0   ## how far down you must look to plunge, in degrees
+@export_range(0.0, 1.0, 0.05) var plunge_keep := 0.25   ## how much of your sideways speed a plunge keeps as it starts. 0 = straight down, 1 = all of it. Off the grapple rope you always keep at least half
 @export var plunge_radius := 2.6        ## a plunge hits everything within this many metres of where you land
 @export var plunge_mult := 2.5          ## plunge damage compared with a normal slash, growing with fall speed (only with count_speed_once off; on, the dive's fall speed is the speed bonus; the slam's shockwave hits too either way)
 @export var slide_sweep := true         ## slash while sliding for a low, wide cut around your feet

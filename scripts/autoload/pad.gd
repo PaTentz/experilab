@@ -27,7 +27,10 @@ const LAYOUTS := ["standard", "shooter classic", "wheel on L1"]
 @export_group("Look")
 @export var turn_speed := 260.0          ## how fast the right stick turns the view left and right at full tilt, in degrees per second
 @export var pitch_speed := 190.0         ## how fast the right stick turns the view up and down at full tilt, in degrees per second
-@export_range(0.0, 0.4) var deadzone := 0.12   ## how far you must push a stick before it does anything (stops drift)
+@export_range(0.0, 0.4) var deadzone := 0.12:   ## how far you must push a stick before it does anything (stops drift). The moving stick never goes under 0.2
+	set(v):
+		deadzone = v
+		_sync_move_deadzone()
 @export_range(1.0, 3.5) var curve := 2.0  ## how the stick responds: higher = finer control near the middle, same top speed
 @export var turn_boost := true           ## holding the right stick all the way sideways speeds turning up, for fast turnarounds
 @export var boost_speed := 520.0         ## the turning speed the boost reaches, in degrees per second
@@ -260,8 +263,8 @@ func _bind() -> void:
 	var gun: Gun = _player.gun
 	if gun != null:
 		gun.fired.connect(func() -> void:
-			var w := int(gun.player.arsenal.weapon)
-			buzz([0.15, 0.55, 0.7][clampi(w, 0, 2)], [0.0, 0.45, 0.6][clampi(w, 0, 2)], [0.05, 0.12, 0.15][clampi(w, 0, 2)]))
+			var k := clampf(inverse_lerp(0.15, 0.9, gun.stats.shot_weight if gun.stats != null else 0.15), 0.0, 1.0)   # (by how heavy its shot is, like its kick and shake)
+			buzz(lerpf(0.15, 0.7, k), lerpf(0.0, 0.6, k), lerpf(0.05, 0.15, k)))
 	_player.hurt.connect(func(_a: float) -> void: if not _player.last_hit_soft: buzz(0.4, 0.7, 0.2))
 	_player.slammed.connect(func(_f: float) -> void: buzz(0.6, 1.0, 0.25))
 	_player.perfect_dodged.connect(func() -> void: buzz(0.8, 0.2, 0.12))
@@ -276,6 +279,13 @@ func _bind() -> void:
 func buzz(weak: float, strong: float, time: float) -> void:
 	if rumble and using_pad and rumble_strength > 0.0:
 		Input.start_joy_vibration(device, clampf(weak * rumble_strength, 0.0, 1.0), clampf(strong * rumble_strength, 0.0, 1.0), time)
+
+
+## The moving stick's dead zone: the project's 0.2, more if you raise yours past it.
+func _sync_move_deadzone() -> void:
+	for a: String in ["move_left", "move_right", "move_forward", "move_back"]:
+		if InputMap.has_action(a):
+			InputMap.action_set_deadzone(a, maxf(0.2, deadzone))
 
 
 ## The right stick after the round dead zone and the response curve (length 0..1).

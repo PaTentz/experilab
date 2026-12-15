@@ -364,6 +364,9 @@ func _physics_process(delta: float) -> void:
 
 ## One physics step of yours: moving, jumping, your moves.
 func _step(delta: float) -> void:
+	if stagger_left > 0.0 or controls_locked or crawling:   # (nothing you were doing on a wall or ledge goes on)
+		mantle.let_go()
+		wallrun.stop()
 	if stagger_left > 0.0:   # reeling: no moves, you slide to a stop (gravity still holds you down)
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		var slow := 18.0 * delta
@@ -576,9 +579,9 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 		return hvel
 	var own: Variant = abilities.jump(hvel, wish) if _coyote <= 0.0 else null   # (a wall kick, the saved jump, the double jump)
 	if _coyote > 0.0:
-		velocity.y = jump_velocity
+		_jump_rising = Input.is_action_pressed("jump") and velocity.y <= jump_velocity   # a buffered press already released = full jump (and letting go never cuts a pad's throw short)
+		velocity.y = maxf(velocity.y, jump_velocity)   # (right after a jump pad or a blast threw you higher: that throw stays)
 		_jump_buffer = 0.0
-		_jump_rising = Input.is_action_pressed("jump")   # a buffered press already released = full jump
 		jumped.emit()
 		_coyote = 0.0
 		hvel = abilities.jumped_off_ground(hvel)   # (spends the saved jump; stands you up out of a slide or crouch)

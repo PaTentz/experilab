@@ -51,7 +51,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0) var gravity_scale := 0.55   ## how much gravity pulls on you while reeling in (0.55 = 55%)
 @export var steer_accel := 10.0          ## how much your movement keys can nudge you while hooked
 @export var release_distance := 2.2      ## the rope lets go when you get this close (metres) to the hook point
-@export var max_hook_time := 2.5         ## with swinging off: the rope lets go after reeling in this many seconds
+@export var max_hook_time := 2.5         ## the rope lets go once it has been reeling you in for this many seconds (stuck under something, usually). Only hanging and swinging doesn't count
 @export var jump_release_up := 7.0       ## jumping off the rope gives you at least this much upward speed (m/s)
 
 @export_group("Swing")

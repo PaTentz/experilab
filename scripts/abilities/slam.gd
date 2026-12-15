@@ -2,13 +2,13 @@ class_name Slam
 extends Ability
 ## The ground slam: the slide key in mid-air drives you straight down; landing hits everything
 ## around you (more the faster you came down). Hold slide as you land and the fall becomes a
-## fast slide. Off the grapple rope it keeps half the swing and dives harder.
+## fast slide. Off the grapple rope it keeps at least half the swing and dives harder.
 
 @export_group("Slam")
 @export var slam_enabled := true          ## press the slide key in mid-air to slam down
 @export var slam_min_height := 1.2       ## you must be at least this high (metres) to slam
 @export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
-@export var slam_keep_horizontal := 0.25 ## how much of your sideways speed you keep when a slam starts (0.25 = 25%)
+@export_range(0.0, 1.0, 0.05) var slam_keep_horizontal := 1.0 ## how much of your sideways speed you keep when a slam starts. 1 = all of it (you come down at an angle), 0 = straight down. Off the grapple rope you always keep at least half
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
 @export var slam_color := Color(1.0, 0.85, 0.5)   ## the colour of the ring bursting out where you land a slam
 @export var slam_damage := 35.0   ## how much damage the slam does
@@ -50,10 +50,9 @@ func can_slam() -> bool:
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-## Start diving down now (the sword's plunge starts one too).
-func start() -> void:
+## Start diving down now, keeping this share of your sideways speed (the sword's plunge starts one too, with its own).
+func start(keep := slam_keep_horizontal) -> void:
 	_slamming = true
-	var keep := slam_keep_horizontal
 	_extra = 0.0
 	var grapple := player.grapple
 	if grapple.is_pulling() and not grapple.hauling() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
@@ -71,9 +70,9 @@ func holds_fall() -> bool:
 	return _slamming
 
 
-func fall(_delta: float, hvel: Vector3) -> Vector3:
+func fall(_delta: float, _hvel: Vector3) -> Vector3:
 	player.velocity.y = -(slam_speed + _extra)
-	return hvel
+	return Vector3(player.velocity.x, 0.0, player.velocity.z)   # (what start() left you; the step's own copy is from before it)
 
 
 func stops_jumps() -> bool:

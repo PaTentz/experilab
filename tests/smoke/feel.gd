@@ -241,8 +241,12 @@ func _fist_parry_checks(player) -> void:
 
 	# [when you press, looking away, switch on] -> [parries, health lost, down for, thrown back from you]
 	var got := {}
+	var heals_were := [player.healing.parry_heals, player.healing.hard_damage]
 	for c: Array in [["met", 0.0, false, true], ["early", 0.15, false, true], ["late", -0.07, false, true], ["too late", -0.3, false, true],
-			["away", 0.15, true, true], ["off", 0.15, false, false]]:
+			["away", 0.15, true, true], ["off", 0.15, false, false], ["late, no parry heals", -0.07, false, true]]:
+		player.healing.parry_heals = c[0] != "late, no parry heals"
+		player.healing.hard_damage = c[0] == "late, no parry heals"   # (and nothing left of the hit)
+		player.healing.clear()
 		player.health = player.max_health
 		me._cd = 0.0
 		me.since_punch = 99.0
@@ -287,7 +291,9 @@ func _fist_parry_checks(player) -> void:
 		await _crowd_free([f])
 	me.parry_attacks = true
 	me.reach = 2.6
-	for how: String in ["met", "early", "late"]:
+	player.healing.parry_heals = heals_were[0]
+	player.healing.hard_damage = heals_were[1]
+	for how: String in ["met", "early", "late", "late, no parry heals"]:
 		_check("fist parry (%s): one parry, no health lost, it's down for 2 s, thrown back; the game freezes and flashes" % how,
 			got[how][0] == 1 and got[how][1] == 0.0 and got[how][2] == [2.0] and got[how][3] >= 0.14 and got[how][4] and got[how][5], got[how])
 	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25 and it isn't down",

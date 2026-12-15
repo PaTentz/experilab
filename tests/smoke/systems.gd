@@ -163,6 +163,17 @@ func _run_checks(_main, _player) -> void:
 	var run_faded = get_first_node_in_group("run")
 	_check("transition: old scene fades out, swaps once, fades back in", still_old and swaps[0] == 1 and not tr.busy()
 		and run_faded != null and run_faded != run2 and not tr.visible, [still_old, swaps[0], tr.phase, Time.get_ticks_msec() - started_ms])
+	# Asked again once the new scene is in (still black, or fading back in): that one goes too.
+	tr.reload()
+	while tr.phase != tr.Phase.IN and Time.get_ticks_msec() - started_ms < 6000:
+		await process_frame
+	var in_phase: bool = tr.phase == tr.Phase.IN
+	var seen_run = get_first_node_in_group("run")
+	tr.reload()
+	while tr.busy() and Time.get_ticks_msec() - started_ms < 9000:
+		await process_frame
+	run_faded = get_first_node_in_group("run")
+	_check("transition: a change asked for while it's fading back in happens too", in_phase and swaps[0] == 3 and run_faded != seen_run and not tr.visible, [in_phase, swaps[0], tr.phase])
 	tr.swapped.disconnect(count_swap)
 	tr.force_fades = false
 	tr.fade_out = 0.15

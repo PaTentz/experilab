@@ -422,6 +422,79 @@ func _mt_sanity(t: Dictionary) -> Array:
 	return bad
 
 
+## Moves meeting each other, in real steps with the real keys: what one leaves behind for the next.
+func _move_fix_checks(player) -> void:
+	var p = player
+	var spot := Vector3(700, 0.05, 700)
+	var high := Vector3(700, 12.0, 700)
+	var flat := func() -> float: return Vector2(p.velocity.x, p.velocity.z).length()
+	# A slam keeps as much of your sideways speed as slam_keep_horizontal says (it used to keep all of it, whatever it said).
+	var keep: float = p.slam.slam_keep_horizontal
+	var kept := {}
+	for k: float in [1.0, 0.25, 0.0]:
+		p.slam.slam_keep_horizontal = k
+		var at := {}
+		await _mt_run(p, high, 14, [[5, "press", "slide"], [7, "release", "slide"]], func(f: int) -> void:
+			if f == 2:
+				p.velocity = Vector3(0, 0, -16)
+			if f == 5:
+				at["before"] = flat.call()
+			if f == 9:
+				at["during"] = flat.call() if p.slam.active() else -1.0)
+		kept[k] = snappedf(at["during"] / at["before"], 0.01)
+	p.slam.slam_keep_horizontal = keep
+	_check("slam: it keeps the share of your sideways speed its setting says (1, 0.25, 0)", keep == 1.0 and kept == {1.0: 1.0, 0.25: 0.25, 0.0: 0.0}, [keep, kept])
+
+	# Jump pressed just after a jump pad threw you: the pad's throw stays, letting go doesn't cut it.
+	var pad := {"top": 0.0, "plain": 0.0}
+	for how: String in ["plain", "top"]:
+		await _mt_run(p, spot, 30, [[6, "press", "jump"], [9, "release", "jump"]] if how == "top" else [], func(f: int) -> void:
+			if f == 4:
+				p.launch(Vector3(0, 18, 0))
+			if f > 4:
+				pad[how] = maxf(pad[how], p.global_position.y))
+	_check("jump pad: jumping right after it never takes its height away", pad["plain"] > 4.0 and pad["top"] >= pad["plain"] - 0.1, pad)
+
+	# Hooked off a wall-run: the wall-run is over (no leaning view, no refilled blast jumps).
+	var wall := _test_box(spot + Vector3(0.8, 4.95, -14), Vector3(0.4, 10, 30))
+	var beam := _test_box(spot + Vector3(-6, 14, -30), Vector3(6, 2, 2))
+	await physics_frame
+	var on := {"wall": false, "rope": 0, "both": 0}
+	await _mt_run(p, spot, 80, [[0, "press", "move_forward"], [20, "press", "jump"], [22, "release", "jump"], [45, "press", "grapple"]], func(f: int) -> void:
+		if f == 44:
+			on["wall"] = p.wallrun.active()
+			var to: Vector3 = beam.global_position - p.camera.global_position
+			p.rotation.y = atan2(-to.x, -to.z)
+			p.head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+		if f > 46 and p.grapple.is_pulling():
+			on["rope"] += 1
+			if on["rope"] > 2 and p.wallrun.active():
+				on["both"] += 1)
+	wall.queue_free()
+	beam.queue_free()
+	_check("wall-run: hooking off the wall ends it", on["wall"] and on["rope"] > 5 and on["both"] == 0, on)
+
+	# Staggered in the middle of a climb: you fall off it, and it doesn't pick up again afterwards.
+	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))
+	await physics_frame
+	var climb := {"at": -1, "after": 0, "y": 99.0}
+	var inv: bool = p.invulnerable
+	p.invulnerable = false
+	await _mt_run(p, spot, 110, [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"]], func(f: int) -> void:
+		if climb["at"] < 0 and p.mantle.active() and p.mantle.phase_t() > 0.1:
+			climb["at"] = f
+			Input.action_release("move_forward")
+			p.stagger(0.5)
+		elif climb["at"] >= 0 and f > climb["at"] + 1:
+			climb["after"] += 1 if p.mantle.active() else 0
+			climb["y"] = p.global_position.y)
+	p.invulnerable = inv
+	ledge.queue_free()
+	_check("mantle: staggered mid-climb, you fall and the climb doesn't go on by itself later", climb["at"] >= 0 and climb["after"] == 0 and climb["y"] < 0.5, climb)
+	await _mt_reset(p, spot)
+	root.get_node("MoveTraceFloor").queue_free()
+
+
 func _move_trace_checks(player) -> void:
 	var p = player
 	var spot := Vector3(700, 0.05, 700)
@@ -757,10 +830,10 @@ func _grapple_checks(player) -> void:
 	var rd: Vector3 = player.velocity
 	var radial: float = absf(rd.dot((g.anchor - g._body_point()).normalized()))
 	_check("grapple flow: a rope dash bursts across the rope and stays hooked", rd.length() >= g.rope_dash_speed - 0.1 and radial < 0.1 and g.is_pulling(), [rd, radial])
-	# Slam off the rope: keeps half the swing, dives harder.
+	# Slam off the rope: keeps at least half the swing (slam_keep_horizontal, never under 0.5), dives harder.
 	player.velocity = Vector3(20, 0, 0)
-	player.slam.start()
-	_check("grapple flow: a slam off the rope keeps half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam.slam_speed - 1.0, player.velocity)
+	player.slam.start(0.2)
+	_check("grapple flow: a slam off the rope keeps at least half the swing and dives harder", not g.is_pulling() and absf(player.velocity.x - 10.0) < 0.01 and player.velocity.y < -player.slam.slam_speed - 1.0, player.velocity)
 	player.slam.cancel()
 	player.slam._extra = 0.0
 	player.slide.end_slide()

@@ -165,7 +165,7 @@ func try_start(on_floor: bool, _hvel: Vector3, wish: Vector3) -> void:
 	player.grapple.release()
 	player.velocity = Vector3.ZERO
 	player.wallrun.stop()
-	player.camera.land_impulse(mantle_bump * _short)
+	player.camera.dip(mantle_bump * _short * 0.25)
 	mantle_side = -mantle_side
 	player.mantled.emit()
 
@@ -215,8 +215,14 @@ func untouchable() -> bool:
 
 
 ## (A jump pad or another move can't break a climb; only a respawn ends it.)
+## (A jump pad mid-climb doesn't break the climb.)
 func cancel() -> void:
 	pass
+
+
+## Knocked out of it (staggered, down, hands locked): you fall, the climb doesn't pick up again later.
+func let_go() -> void:
+	_climbing = false
 
 
 func reset() -> void:
