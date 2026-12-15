@@ -105,15 +105,33 @@ func _fighters() -> Array:
 	return Fighters.all()   # (the list: no tree search, several times a frame)
 
 
+## (the player and the arena: looked up once a frame, not by the dozen calls a frame makes)
 func _player() -> Player:
-	return get_tree().get_first_node_in_group("player") as Player
+	_look_up()
+	return _p_now if is_instance_valid(_p_now) else null
 
 
 func _arena() -> FightArena:
+	_look_up()
+	return _a_now if is_instance_valid(_a_now) and _a_now.is_inside_tree() else null
+
+
+func _look_up() -> void:
+	var frame := Engine.get_process_frames()
+	if frame == _looked:
+		return
+	_looked = frame
+	_p_now = get_tree().get_first_node_in_group("player") as Player
+	_a_now = null
 	for a in get_tree().get_nodes_in_group("fight_arenas"):
 		if (a as FightArena).is_inside_tree():
-			return a
-	return null
+			_a_now = a
+			break
+
+
+var _looked := -1
+var _p_now: Player
+var _a_now: FightArena
 
 
 ## The fighter the boss bar is for: the arena's main one, else the nearest boss or mini-boss

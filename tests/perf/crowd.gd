@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tests/perf/crowd.gd -- --lab-defaults n=30 kind=gunner
 ## n: how many; kind: gunner (shoots), dummy (walks and hits), mix (half each); mode: the place
 ## (a Modes id, 1 = the practice arena); frames: how many to time; r: ring radius in metres.
-## spikes=1: each tick over 12 ms, with the shots and nodes before and after it. scripts=1: then each script's update cost, added up per script file. Also prints how many shots were alive on average, so a run with nobody shooting is spotted.
+## Prints how long making and adding them all took (one frame), and their first tick. spikes=1: each tick over 12 ms, with the shots and nodes before and after it. scripts=1: then each script's update cost, added up per script file. Also prints how many shots were alive on average, so a run with nobody shooting is spotted.
 const P := preload("res://tests/perf/perf.gd")
 const SCENES := {"gunner": "res://scenes/kit/gunner_dummy.tscn", "dummy": "res://scenes/kit/test_dummy.tscn"}
 
@@ -23,6 +23,7 @@ func _initialize() -> void:
 	player.set("invulnerable", true)
 	var at := player.global_position
 	var made := []
+	var t_in := Time.get_ticks_usec()
 	for i in n:
 		var k := kind if kind != "mix" else ("gunner" if i % 2 == 0 else "dummy")
 		var f: Node3D = load(SCENES[k]).instantiate()
@@ -30,6 +31,11 @@ func _initialize() -> void:
 		var a := TAU * float(i) / float(n)
 		f.global_position = at + Vector3(cos(a), 0.5, sin(a)) * r
 		made.append(f)
+	var in_ms := (Time.get_ticks_usec() - t_in) / 1000.0
+	await physics_frame
+	var t_first := Time.get_ticks_usec()
+	await process_frame
+	print("CROWD bringing in %d: %.1f ms to make and add, then their first tick %.1f ms" % [n, in_ms, (Time.get_ticks_usec() - t_first) / 1000.0])
 	for i in 120:   # (settle: they land, see you, start)
 		await process_frame
 	# Each physics tick timed: from its start (physics_frame) to the next drawn frame, which is

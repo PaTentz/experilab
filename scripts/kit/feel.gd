@@ -163,6 +163,8 @@ func _process(_delta: float) -> void:
 		_glow_mat.albedo_color.a = 0.0
 		if _meshes.size() > 0 and _meshes[0].material_overlay == _glow_mat:
 			_overlay(null)
+	else:
+		set_process(false)   # (nothing to glow: no update each frame for every fighter; a posture break turns it on, Fighter._on_posture_broke)
 
 
 ## Is it glowing for your finisher now? (tests)

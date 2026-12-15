@@ -742,6 +742,8 @@ func _on_part_broken(part: BodyPart) -> void:
 
 
 func _on_posture_broke() -> void:
+	if feel != null:
+		feel.set_process(true)   # (its glow: Feel stops updating while there's nothing to show)
 	cancel_move()
 	Sfx.play("posture_break", Combat.center(self))
 	_go(&"broken")

@@ -114,3 +114,45 @@ func _crowd_cost_checks(player) -> void:
 		ResourceLoader.load_threaded_get(fresh)   # (collect it: a request left open is kept)
 	_check("crowd cost: what a fighter's shots leave on the floor starts loading as it comes (through its volley, the shot, what it splits into), not as the first lands%s" % ("" if fresh != "" else " - INVALID: every candidate scene was already loaded"),
 		read_ahead, [fresh, status])
+
+	# A big group comes in a few a tick (each fighter is ~1 ms to make: 20 at once was a ~33 ms
+	# hitch): 3 at the call, all 8 a few ticks later, `spawned` once with all of them; one killed
+	# before the rest came doesn't count as the group cleared.
+	var still = def.duplicate()
+	still.set("moves", def.moves.filter(func(_m) -> bool: return false))
+	var g = _group(home + Vector3(0, 0, -60), still, func(gr) -> void:
+		gr.trigger = 2   # CALLED
+		gr.pack[0].count = 8)
+	var heard := []
+	var cleared := [0]
+	g.spawned.connect(func(fs: Array) -> void: heard.append(fs.size()))
+	g.cleared.connect(func() -> void: cleared[0] += 1)
+	await _frames(2)
+	g.bring_in()
+	var at_call: int = g.fighters.size()
+	_group_kill(g)   # (all three that came: the other five aren't in yet)
+	var early_clear: int = cleared[0]
+	await _frames(6)
+	var later: int = g.fighters.size()
+	_check("crowd cost: a group of 8 comes in 3 a tick (3 at the call, all 8 a few ticks later), says it came once with all 8, and isn't cleared by killing the first ones before the rest came",
+		at_call == 3 and later == 8 and heard == [8] and early_clear == 0 and cleared[0] == 0, [at_call, later, heard, early_clear, cleared[0]])
+	_group_kill(g)
+	await _frames(2)
+	_check("crowd cost: ...and once all 8 are down it is cleared (once)", cleared[0] == 1, [cleared[0]])
+	g.queue_free()
+	await _frames(3)
+
+	# Feel's per-frame update only drives the posture-broken glow: it stops while there's nothing to
+	# show, and a posture break turns it back on (it glows).
+	var plain: Array = await _crowd(1, home + Vector3(0, 0, -70), 0.0, def)
+	await _frames(2)
+	var pf = plain[0]
+	var idle_before: bool = pf.feel != null and not pf.feel.is_processing()
+	var can_break: bool = pf.posture != null and pf.feel != null and pf.feel.broken_glow.a > 0.0
+	if can_break:
+		pf.posture.push(pf.posture.max_posture * 2.0, PackedStringArray())
+	await _frames(2)
+	var glows: bool = can_break and pf.feel.is_processing() and pf.feel.glowing()
+	await _crowd_free(plain)
+	_check("crowd cost: Feel doesn't update every frame while there's nothing to glow; a posture break turns it on and it glows%s" % ("" if can_break else " - INVALID: needs a fighter with Feel, a posture and a glow colour"),
+		idle_before and glows, [idle_before, can_break, glows])

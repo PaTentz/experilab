@@ -27,6 +27,9 @@ enum Trigger { START, NEAR, CALLED }
 ## After the last one dies, this many seconds until the group may come back (by its trigger,
 ## out of your sight). 0 = never: once cleared, it's gone for good.
 @export var respawn_after := 0.0
+## How many of its fighters come in per physics tick (each is ~1 ms to make). Less = a smaller
+## hitch as a big group comes, but the last ones show up a few frames later; more = all at once.
+@export_range(1, 20) var per_tick := 3
 ## Its fight music while any of them fights you (over theirs; a boss phase's own still wins).
 ## Empty = theirs (or the place's).
 @export var music: AudioStream
@@ -36,6 +39,9 @@ var waves := 0                      ## how many times it brought them in
 var _ready_again := true            ## it may bring them in (the first time, or its respawn time passed)
 var _back_in := 0.0
 var _look := 0.0
+var _coming: Array = []            # [scene, data] still to bring in (per_tick a tick)
+var _count := 0
+var _spots: Array[Node3D] = []
 
 const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
 
@@ -46,6 +52,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _coming.is_empty():
+		_bring_some()
+		return
 	if not _ready_again:
 		if _back_in > 0.0 and alive() == 0:
 			_back_in -= delta
@@ -69,29 +78,38 @@ func _physics_process(delta: float) -> void:
 ## Bring its fighters in now (whatever its trigger), unless they're already here.
 func bring_in() -> Array[Fighter]:
 	var count := size()
-	if count == 0 or alive() > 0:
+	if count == 0 or alive() > 0 or not _coming.is_empty():
 		return []
 	_ready_again = false
 	fighters.clear()
-	var spots: Array[Node3D] = []
+	_spots.clear()
 	for c in get_children():
 		if c is EnemySpot:
-			spots.append(c)
-	var i := -1
+			_spots.append(c)
+	_count = count
 	for e: PackEntry in pack:
-		if e == null or e.fighter == null:
-			continue
-		for k in e.count:
-			i += 1
-			var f := e.fighter.instantiate() as Fighter
-			if f == null:
-				continue
-			if e.def != null:
-				f.def = e.def
-			_place(f, i, count, spots)
+		if e != null and e.fighter != null:
+			for k in e.count:
+				_coming.append([e.fighter, e.def])
 	waves += 1
-	spawned.emit(fighters)
+	_bring_some()   # (the first per_tick now; the rest over the next ticks, see _physics_process)
 	return fighters
+
+
+## The next per_tick of them in; `spawned` once the last is.
+func _bring_some() -> void:
+	for n in per_tick:
+		if _coming.is_empty():
+			break
+		var e: Array = _coming.pop_front()
+		var f := (e[0] as PackedScene).instantiate() as Fighter
+		if f == null:
+			continue
+		if e[1] != null:
+			f.def = e[1]
+		_place(f, fighters.size(), _count, _spots)
+	if _coming.is_empty():
+		spawned.emit(fighters)
 
 
 ## How many it brings in (all its entries).
@@ -124,7 +142,7 @@ func alive() -> int:
 
 
 func _on_died() -> void:
-	if alive() > 0:
+	if alive() > 0 or not _coming.is_empty():   # (killed before the rest came in: not cleared yet)
 		return
 	var mine: Array = fighters.filter(func(f: Fighter) -> bool: return is_instance_valid(f))
 	Volley.clear_all(get_tree(), mine)   # (what they fired and left; an enemy's whose maker is gone goes too)
