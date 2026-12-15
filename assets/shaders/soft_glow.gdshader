@@ -1,0 +1,46 @@
+shader_type spatial;
+// A soft ball of light on a sphere mesh (muzzle flashes, hits, explosions): bright in the middle and
+// fading to nothing at its edge, however the sphere is stretched, instead of a ball with a hard rim.
+// How far each pixel's line of sight passes from the middle decides how bright it is. Fx.soft makes
+// its materials; the Lab's Visuals > Soft glow sets softness, core and glow.
+render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform vec4 color : source_color = vec4(1.0);
+uniform float radius = 0.5;                       // the mesh's own
+uniform float softness : hint_range(0.0, 1.0) = 0.8; // 0 = a hard ball
+uniform float core : hint_range(0.0, 1.0) = 0.6;  // how white the middle is
+uniform float glow = 1.0;                         // extra brightness (the bloom picks it up)
+uniform float spikes : hint_range(0.0, 1.0) = 0.0; // 0 = round, 1 = a star (round its z axis)
+uniform float blend_near = 0.0;                   // fades where it meets a wall, over this share of its size (0 = cut off sharp)
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+
+varying vec3 at;      // this spot and the eye, in the ball's own space
+varying vec3 eye;
+varying float world_r;
+
+void vertex() {
+	VERTEX *= 1.0 + 0.6 * softness;   // (softer looks smaller: it starts bigger)
+	at = VERTEX;
+	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	world_r = radius * length(MODEL_MATRIX[0].xyz);
+}
+
+void fragment() {
+	vec3 way = normalize(at - eye);
+	vec3 q = eye - way * dot(eye, way);   // the line of sight's nearest spot to the middle
+	float r = radius * (1.0 + 0.6 * softness);
+	if (spikes > 0.0) {
+		float a = atan(q.y, q.x);
+		float star = 0.6 * pow(abs(cos(a * 2.5)), 6.0) + 0.4 * pow(abs(cos(a * 3.5 + 1.3)), 8.0);
+		r *= mix(1.0, 0.45 + 0.55 * star, spikes);
+	}
+	float x = clamp(1.0 - length(q) / r, 0.0, 1.0);
+	float a = softness > 0.01 ? smoothstep(0.0, softness, x) : step(0.0001, x);
+	if (blend_near > 0.0 && softness > 0.01) {
+		vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+		a *= clamp((VERTEX.z - v.z / v.w) / max(blend_near * world_r * softness, 0.001), 0.0, 1.0);
+	}
+	float hot = core * smoothstep(0.35, 0.9, x);
+	ALBEDO = mix(color.rgb, vec3(1.0), hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));
+	ALPHA *= a * color.a;
+}

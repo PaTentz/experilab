@@ -516,6 +516,7 @@ func _pop_up_checks(player) -> void:
 	var look = f.conditions.look
 	look.show_meters({load("res://resources/conditions/rattled.tres"): 0.5})
 	fx.pop_opacity = 0.5
+	fx.pop_size = 2.0
 	fx.badge_opacity = 0.5
 	fx.meter_opacity = 0.4
 	hud.gauge_opacity = 0.6
@@ -526,9 +527,10 @@ func _pop_up_checks(player) -> void:
 	await _frames(2)
 	var ring = look._rings.values()[0].material_override
 	var over := [look._badges[0].modulate.a, ring.get_shader_parameter("opacity"), hud._gauge_layer.modulate.a, hud._gauge_layer.scale.x, hud.kills_label.modulate.a]
-	_check("pop-ups: names and rings over an enemy, the rings round the crosshair and the counters each as solid and big as set",
-		is_equal_approx(over[0], 0.25) and is_equal_approx(over[1], 0.2) and is_equal_approx(over[2], 0.3) and is_equal_approx(over[3], 1.5) and over[4] == 0.0, over)
+	_check("pop-ups: names and rings over an enemy, the counters as solid as set, and the rings on the crosshair by their own sliders only",
+		is_equal_approx(over[0], 0.25) and is_equal_approx(over[1], 0.2) and is_equal_approx(over[2], 0.6) and is_equal_approx(over[3], 1.5) and over[4] == 0.0, over)
 	fx.pop_opacity = 1.0
+	fx.pop_size = 1.0
 	fx.badge_opacity = 1.0
 	fx.meter_opacity = 1.0
 	hud.gauge_opacity = 1.0
@@ -581,13 +583,43 @@ func _color_checks(player) -> void:
 	await _hold_weapon(player, W2.slot_of(&"pistol"))
 	player.gun.ammo = 5
 	player.gun.shoot()
-	var got := [US.DANGER, player.grapple.ROPE_MATERIAL.albedo_color, player.gun.view.flash.material_override.albedo_color]
+	var got := [US.DANGER, player.grapple.ROPE_MATERIAL.albedo_color, player.gun.view.flash.material_override.get_shader_parameter("color")]
 	lab.set_value("HUD colors", "danger", null)
 	lab.set_value("Grapple", "rope_color", null)
 	lab.set_value("Pistol shots", "flash_color", null)
 	_check("colours: a change reaches the HUD's shared colours, the rope and the gun's flash at once, and goes back",
 		got.all(func(c: Color) -> bool: return c.is_equal_approx(pink)) and US.DANGER == was["danger"]
 		and player.grapple.ROPE_MATERIAL.albedo_color.is_equal_approx(was["rope"]), [got, US.DANGER])
+
+	_soft_checks(player)
+
+
+## Round flashes are soft light, set from the Lab: the gun's, hits, explosions (which still fade to nothing).
+func _soft_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var fx = root.get_node("Fx")
+	lab.set_value("FX", "glow_softness", 0.35)
+	lab.set_value("Pistol shots", "flash_spikes", 0.2)
+	lab.set_value("Pistol shots", "flash_size", 3.0)
+	player.gun.ammo = 5
+	player.gun.view.flash_in(player.gun.def().streak_now())
+	player.gun.view.shot(0.0, 0.0)
+	var m = player.gun.view.flash.material_override
+	var big: float = player.gun.view.flash.scale.x
+	var got := [m.get_shader_parameter("softness"), m.get_shader_parameter("spikes"), big]
+	var ball = fx.soft(Color(1, 0, 0, 0.8), 0.0)
+	var tw := create_tween()
+	fx._fade_soft(tw, ball, 1.0)
+	tw.custom_step(0.5)
+	var half: float = (ball.get_shader_parameter("color") as Color).a
+	tw.custom_step(0.6)
+	var gone: float = (ball.get_shader_parameter("color") as Color).a
+	lab.set_value("FX", "glow_softness", null)
+	lab.set_value("Pistol shots", "flash_spikes", null)
+	lab.set_value("Pistol shots", "flash_size", null)
+	_check("soft glow: the Lab's softness, spikes and size reach the gun's flash, and a soft ball fades to nothing",
+		is_equal_approx(got[0], 0.35) and is_equal_approx(got[1], 0.2) and big >= 2.39 and is_equal_approx(half, 0.4) and is_zero_approx(gone)
+		and ball.get_shader_parameter("glow") == 0.0, [got, half, gone])
 
 
 ## Transparency in the Lab: each slider reaches what it's about, all at once, and goes back.

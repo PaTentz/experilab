@@ -44,6 +44,7 @@ var _shown: WeaponModel
 var _kick := 0.0
 var _flash_time := 0.0       ## seconds of it left
 var _flash_age := 0.0
+var _flash_size := 1.0
 var _flash_full := 1.0       ## how solid it is at its brightest
 var _flash_up := 0.0         ## seconds it fades in
 var _flash_out := 0.0        ## seconds it fades out
@@ -108,7 +109,11 @@ func flash_in(look: StreakDef) -> void:
 	_flash_up = maxf(look.flash_fade_in, Fx.effects_fade_in)
 	_flash_out = look.flash_fade_out
 	_show_flash(0.0)
-	(flash.material_override as StandardMaterial3D).albedo_color = c
+	var m := flash.material_override as ShaderMaterial
+	m.set_shader_parameter(&"color", Color(c, 1.0))
+	m.set_shader_parameter(&"spikes", look.flash_spikes)
+	Fx.fit_soft(m)
+	_flash_size = look.flash_size
 	flash_light.light_color = Color(c.r, c.g * 0.89, c.b)
 
 
@@ -129,7 +134,7 @@ func shot(weight: float, kick: float) -> void:
 	_flash_time = lerpf(0.045, 0.07, weight) + _flash_up + _flash_out
 	_flash_age = 0.0
 	flash.rotation.z = randf() * TAU
-	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * lerpf(1.0, 1.25, weight)
+	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * lerpf(1.0, 1.25, weight) * _flash_size
 	if _shown != null:
 		_shown.fired()
 

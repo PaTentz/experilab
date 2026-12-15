@@ -406,8 +406,8 @@ func _diamond(p: Vector2, r: float, closed := false) -> PackedVector2Array:
 
 func _draw() -> void:
 	_gauge_layer.pivot_offset = size * 0.5
-	_gauge_layer.scale = Vector2.ONE * gauge_size * Fx.pop_size
-	_gauge_layer.modulate.a = _op(gauge_opacity)
+	_gauge_layer.scale = Vector2.ONE * gauge_size
+	_gauge_layer.modulate.a = gauge_opacity   # (what sits on the crosshair has its own sliders: the pop-up ones leave it alone)
 	_gauge_layer.queue_redraw()
 	var c := size * 0.5
 	var outline := crosshair_edge_color
@@ -522,7 +522,7 @@ func _draw() -> void:
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0
-		draw_arc(c, pr, 0.0, TAU, 48, Color(player.fight_feel.parry_color, _parry * _op(parry_ring) * player.fight_feel.parry_color.a * _risen("parry", parry_ring_fade_in)), 3.0 + 3.0 * _parry)
+		draw_arc(c, pr, 0.0, TAU, 48, Color(player.fight_feel.parry_color, _parry * parry_ring * player.fight_feel.parry_color.a * _risen("parry", parry_ring_fade_in)), 3.0 + 3.0 * _parry)
 
 	# Hitmarker: grey = bounced off armor, white = hit, orange = weak spot, big red = kill
 	if _hit > 0.0 and hit_marker:
@@ -542,9 +542,9 @@ func _draw() -> void:
 			mark_len = 16.0
 			width = 4.0
 		var r := 10.0 + (1.0 - _hit) * 6.0
-		hc.a *= _op(hit_marker_opacity)
-		var under := Color(outline, outline.a * _op(hit_marker_opacity))
-		_scaled_at(c, hit_marker_size)
+		hc.a *= hit_marker_opacity
+		var under := Color(outline, outline.a * hit_marker_opacity)
+		draw_set_transform(c, 0.0, Vector2.ONE * hit_marker_size)
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			var n := d.normalized()
 			draw_line(n * r, n * (r + mark_len), under, width + 2.0)
@@ -1218,7 +1218,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
 	var low := frac <= low_health_at
 	var side := ring_alphas()
-	var a := side.x * _op(ring_opacity)
+	var a := side.x * ring_opacity
 	var r := ring_r()
 	var span := 1.3   # radians each side covers
 	var start := PI + span * 0.5   # lower left, filling upward
@@ -1227,7 +1227,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	if player.dash == null:
 		return
 	var dmax: int = player.dash.max_charges()
-	var da := side.y * _op(ring_opacity)
+	var da := side.y * ring_opacity
 	if da <= 0.0:
 		return
 	for i in dmax:

@@ -68,10 +68,18 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.1, 4.0, 0.1) var wave_fade_out := 1.0         ## how long those rings take to fade out: 1 = as normal (0.3 seconds), 2 = twice as long
 @export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the bits and body pieces that fly off are. 0 = gone
 
+@export_group("Soft glow")
+## How soft the edges of every round flash are (gun flashes, hits, explosions, kills, smoke): 0 = hard balls, 0.5 = soft edges, 1 = light that fades out from the middle.
+@export_range(0.0, 1.0, 0.05) var glow_softness := 0.9
+## How white-hot the middle of those flashes is: 0 = one colour all over, 1 = a white heart with the colour round it.
+@export_range(0.0, 1.0, 0.05) var glow_core := 0.6
+## How much brighter than the world they burn. More = they light up the air round them, 0 = flat colour.
+@export_range(0.0, 6.0, 0.1) var glow_power := 1.0
+
 @export_group("All pop-ups")
-## How solid everything in the Pop-ups tab is at once: 1 = as set below, 0.5 = all half see-through, 0 = nothing shows.
+## How solid everything in the Pop-ups tab is at once: 1 = as set below, 0.5 = all half see-through, 0 = nothing shows. The crosshair and what sits on it (the X when you hit, the rings round it) are left alone: they have their own sliders.
 @export_range(0.0, 1.0, 0.05) var pop_opacity := 1.0
-## How big everything in the Pop-ups tab is at once (1 = as set below, 2 = double). Screen flashes and the end screen keep their size.
+## How big everything in the Pop-ups tab is at once (1 = as set below, 2 = double). Screen flashes, the end screen and everything on the crosshair keep their size.
 @export_range(0.25, 3.0, 0.05) var pop_size := 1.0
 
 @export_group("Damage numbers")
@@ -354,6 +362,42 @@ func fading(color: Color) -> StandardMaterial3D:
 
 
 ## opacity: how solid it is (1 = as its material is), under the Lab's one slider for all effects.
+const SOFT_GLOW := preload("res://assets/shaders/soft_glow.gdshader")
+var _soft_cache := {}
+
+
+## A soft ball of light for a sphere mesh (the Lab's Soft glow). `hot`: how much of the white middle and
+## the extra brightness it gets (smoke: 0). Its own material, so its colour can fade (_fade_soft).
+func soft(color: Color, hot := 1.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SOFT_GLOW
+	m.set_shader_parameter(&"color", color)
+	m.set_shader_parameter(&"blend_near", 0.6)
+	fit_soft(m, hot)
+	return m
+
+
+func fit_soft(m: ShaderMaterial, hot := 1.0) -> void:
+	m.set_shader_parameter(&"softness", glow_softness)
+	m.set_shader_parameter(&"core", glow_core * hot)
+	m.set_shader_parameter(&"glow", glow_power * hot)
+
+
+## The same for something whose colour never changes while it's up (shared, per colour).
+func _soft_still(color: Color) -> ShaderMaterial:
+	var key := color.to_html()
+	if not _soft_cache.has(key):
+		_soft_cache[key] = soft(color)
+	fit_soft(_soft_cache[key])
+	return _soft_cache[key]
+
+
+## Fades a soft ball's colour out over `secs`, on `tw`.
+func _fade_soft(tw: Tween, m: ShaderMaterial, secs: float) -> MethodTweener:
+	var c: Color = m.get_shader_parameter(&"color")
+	return tw.tween_method(func(a: float) -> void: m.set_shader_parameter(&"color", Color(c, a)), c.a, 0.0, secs)
+
+
 func _instance(mesh: Mesh, mat: Material, opacity := 1.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
@@ -483,7 +527,7 @@ func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
 		Net.mirror_fx("impact", [at, color, size])
 	if not impacts_enabled or size <= 0.0:
 		return
-	var m := _instance(_sphere_mesh, unshaded(color), color.a * hit_flash_opacity)
+	var m := _instance(_sphere_mesh, _soft_still(Color(color, 1.0)), color.a * hit_flash_opacity)
 	m.global_position = at
 	var base := 0.24 * size
 	m.scale = Vector3.ONE * base
@@ -528,12 +572,12 @@ func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
 	lt.tween_property(light, "light_energy", 0.0, 0.3 * kill_fade_out)
 	lt.tween_callback(light.queue_free)
 
-	var flash_mat := fading(Color(1, 1, 1, 0.9))
+	var flash_mat := soft(Color(1, 1, 1, 0.9))
 	var ball := _instance(_sphere_mesh, flash_mat, kill_opacity)
 	ball.global_position = at
 	var bt := ball.create_tween().set_parallel(true)
 	bt.tween_property(ball, "scale", Vector3.ONE * 3.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	bt.tween_property(flash_mat, "albedo_color:a", 0.0, 0.15 * kill_fade_out)
+	_fade_soft(bt, flash_mat, 0.15 * kill_fade_out)
 	bt.chain().tween_callback(ball.queue_free)
 
 	var ring_mat := fading(color.lightened(0.4))
@@ -564,30 +608,32 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 	var lt := light.create_tween()
 	lt.tween_property(light, "light_energy", 0.0, 0.35 * explosion_fade_out)
 	lt.tween_callback(light.queue_free)
-	var fire_mat := fading(Color(color, 1.0))
+	var fire_mat := soft(Color(color, 1.0), 0.5)
+	fire_mat.render_priority = 1   # (over its smoke, under its core)
 	var fire := _instance(_sphere_mesh, fire_mat, explosion_opacity)
 	fire.global_position = at
 	fire.scale = Vector3.ONE * radius * 0.4
 	var ft := fire.create_tween().set_parallel(true)
 	ft.tween_property(fire, "scale", Vector3.ONE * radius * 1.5, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	ft.tween_property(fire_mat, "albedo_color:a", 0.0, 0.2 * explosion_fade_out).set_delay(0.08).set_ease(Tween.EASE_IN)
+	_fade_soft(ft, fire_mat, 0.2 * explosion_fade_out).set_delay(0.08).set_ease(Tween.EASE_IN)
 	ft.chain().tween_callback(fire.queue_free)
-	var core_mat := fading(Color(1.0, 1.0, 0.9, 1.0))
+	var core_mat := soft(Color(1.0, 1.0, 0.9, 1.0))
+	core_mat.render_priority = 2
 	var core := _instance(_sphere_mesh, core_mat, explosion_opacity)
 	core.global_position = at
 	core.scale = Vector3.ONE * radius * 0.5
 	var ct := core.create_tween().set_parallel(true)
 	ct.tween_property(core, "scale", Vector3.ONE * radius * 0.9, 0.1).set_ease(Tween.EASE_OUT)
-	ct.tween_property(core_mat, "albedo_color:a", 0.0, 0.12 * explosion_fade_out)
+	_fade_soft(ct, core_mat, 0.12 * explosion_fade_out)
 	ct.chain().tween_callback(core.queue_free)
-	var smoke_mat := fading(Color(0.12, 0.1, 0.09, 0.8))
+	var smoke_mat := soft(Color(0.12, 0.1, 0.09, 0.8), 0.0)
 	var smoke := _instance(_sphere_mesh, smoke_mat, explosion_opacity)
 	smoke.global_position = at
 	smoke.scale = Vector3.ONE * radius * 0.6
 	var st := smoke.create_tween().set_parallel(true)
 	st.tween_property(smoke, "scale", Vector3.ONE * radius * 1.3, 0.9).set_ease(Tween.EASE_OUT)
 	st.tween_property(smoke, "global_position", at + Vector3.UP * radius * 0.4, 0.9)
-	st.tween_property(smoke_mat, "albedo_color:a", 0.0, 0.9 * explosion_fade_out).set_delay(0.15)
+	_fade_soft(st, smoke_mat, 0.9 * explosion_fade_out).set_delay(0.15)
 	st.chain().tween_callback(smoke.queue_free)
 
 
@@ -605,13 +651,13 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 	tw.tween_property(ring, "scale", Vector3(radius, 0.3, radius), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3 * wave_fade_out)
 	tw.chain().tween_callback(ring.queue_free)
-	var dust_mat := fading(Color(1, 1, 1, 0.5))
+	var dust_mat := soft(Color(1, 1, 1, 0.5), 0.0)
 	var puff := _instance(_sphere_mesh, dust_mat, wave_opacity)
 	puff.global_position = at
 	puff.scale = Vector3(1.0, 0.3, 1.0)
 	var pt := puff.create_tween().set_parallel(true)
 	pt.tween_property(puff, "scale", Vector3(radius * 1.2, 0.8, radius * 1.2), 0.3).set_ease(Tween.EASE_OUT)
-	pt.tween_property(dust_mat, "albedo_color:a", 0.0, 0.3 * wave_fade_out)
+	_fade_soft(pt, dust_mat, 0.3 * wave_fade_out)
 	pt.chain().tween_callback(puff.queue_free)
 
 

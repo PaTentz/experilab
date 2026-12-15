@@ -18,6 +18,10 @@ extends Resource
 @export_range(0.0, 0.5, 0.01) var fade_in := 0.0
 ## How long its line hangs in the air and fades out after it lands, in seconds. 0 = it's gone as it lands.
 @export_range(0.0, 3.0, 0.05) var fade_out := 0.0
+## How big the flash at the gun's tip is: 1 = normal, 0.5 = half. Less = it covers less of what you aim at.
+@export_range(0.1, 4.0, 0.05) var flash_size := 1.0
+## How much the flash is a star of spikes instead of round: 0 = round, 1 = all spikes (a different turn every shot).
+@export_range(0.0, 1.0, 0.05) var flash_spikes := 0.7
 ## How solid the flash at the gun's tip is, and how strong its light. Less = it covers less of what you aim at, 0 = none.
 @export_range(0.0, 1.0, 0.05) var flash_opacity := 1.0
 ## How long that flash takes to appear, in seconds. 0 = at once.

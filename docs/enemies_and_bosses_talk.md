@@ -706,3 +706,13 @@ pistol and shotgun, bullet `fade_out` 0.15, `number_fade_from` 0.5; leave fade i
 them), so the HASP / Winch arena looks the same. In VERTIGO far walls in shade get darker: checked against real long shadows, that's right
 (the normal shadows stop at 160 m). Faint dotted shading on the gun's faces. The user decides if it goes on.
 Other 4.8 things for later: Trail3D (new trails), sounds on menu buttons (one place for all menus), faster ray checks (*_into).
+
+**User (2026-12-15):** "CANT we have some kind of blurriness or whatever it needs to be called for some effects like the flash when i
+shoot? it looks sharp like a ball now."
+**Built:** every round flash is soft light now (white-hot middle, fading to nothing at the edge): gun flashes, hits, explosions and their
+smoke, kills, landing dust. Lab: Visuals > FX > Soft glow (`glow_softness`, `glow_core`, `glow_power`); per gun in Shots `flash_size`
+and `flash_spikes` (0 = round, 1 = a star). Not played yet.
+
+**User (2026-12-15):** "why the fuck does the pop opacity affect the fucking crosshair?"
+**Fixed:** Claude's mistake. `pop_opacity` and `pop_size` leave alone what sits on the crosshair (the X on a hit, the parry ring, the
+health and dash ring, the reload / charge / guard / hook rings, low ammo): those have their own sliders in HUD.
