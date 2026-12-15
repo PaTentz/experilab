@@ -8,6 +8,9 @@ being talked about; **proposal** = mine, not agreed.
 How the kit works (the code): `docs/boss_kit.md`, `docs/projectiles.md`, `docs/conditions.md`,
 `docs/weapons.md`. This file is the design talk, not the code.
 
+**The bar (user, 2026-12-15):** "i want us to keep in mind, that the game i will be trying to SURPASS
+in a way, is ULTRAKILL".
+
 ---
 
 ## Carried over (decided before 2026-12-14)
