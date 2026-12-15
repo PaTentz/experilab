@@ -197,13 +197,14 @@ const GROUP_NAMES := {
 	"gun/Active Reload": "Ammo and reloading > Perfect reload",
 	"gun/Charge": "Charging and bolt > Charging a shot",
 	"gun/Bolt Action": "Charging and bolt > Bolt",
-	"gun/Second shot (right mouse)": "Right mouse ability > Second shot",
+	"gun/Second shot (right mouse)": "Right mouse ability > Damage and rest",
 	"gun/Kickback": "Right mouse ability > Throwing yourself (Kickback)",
 	"gun/Pop": "Right mouse ability > Throwing enemies up (Pop)",
-	"gun/Clear Shots": "Right mouse ability > Clearing enemy shots",
+	"gun/Clear Shots": "Popping enemy shots",
 	"gun/Air Kick": "Pushed by your own shots > In the air",
 	"gun/Blast Jump": "Pushed by your own shots > Blast jump",
 	"Assault rifle/Second shot (right mouse)": "Grenade (right mouse) > Rest and damage",
+	"Assault rifle/Kickback": "Grenade (right mouse) > Throwing yourself as you fire it",
 	"Assault rifle grenade/": "Grenade (right mouse) > Hitting something directly",
 	"Assault rifle grenade/Look": "Grenade (right mouse) > Look",
 	"Assault rifle grenade/Trail": "Grenade (right mouse) > Trail",
@@ -314,6 +315,39 @@ const GROUP_NAMES := {
 	"Online/": "Connection",
 }
 
+## A setting's shown name and description where its own say too little: "Section/setting", or "/setting"
+## for every section -> [name, description ("" = its own)].
+const SETTING_NAMES := {
+	"/second_rounds": ["Bullets used", "how many bullets one right mouse click uses. More: more damage, an emptier magazine (with fewer left, it uses those)"],
+	"/second_damage": ["Damage (times normal)", "how hard each bullet of right mouse hits, next to a left mouse one: 1 = the same, 0.5 = half, 2 = double"],
+	"/second_rest": ["Seconds between uses", "how long until right mouse works again. Less: you can use it more often; left mouse doesn't wait for it"],
+	"Assault rifle/second_damage": ["All damage (times)", "multiplies all of the grenade's damage at once, the direct hit and both explosions: 1 = as set below, 2 = double"],
+	"Assault rifle/second_rest": ["Seconds between grenades", "how long until you can fire the next grenade. Less: you can fire them more often"],
+	"/kick_push": ["Throw speed", ""],
+	"/kick_hop": ["Lift off the ground", ""],
+	"/kick_hold": ["Seconds you can't brake", ""],
+	"/pop_lift": ["Throws enemies up at", ""],
+	"Assault rifle/kick_push": ["Throw speed", "firing a grenade throws you back this fast (m/s), away from where you aim. 0 = it doesn't throw you"],
+	"Assault rifle grenade/damage": ["Direct hit damage", "damage to the enemy the grenade itself hits, on top of the explosion"],
+	"Assault rifle grenade/radius": ["Size", ""],
+	"Assault rifle grenade/glow": ["Lights things up", ""],
+	"Assault rifle grenade/trail_time": ["Trail length (seconds)", ""],
+	"Assault rifle grenade/speed": ["Speed", "how fast the grenade leaves the gun, in metres per second. More = it flies further and flatter, less = easier to shoot in the air"],
+	"Assault rifle grenade/gravity": ["Fall (arc)", "how strongly it falls. More = a steeper arc that lands sooner, 0 = a straight line"],
+	"Assault rifle grenade/bounces": ["Bounces off walls", "how many times it bounces off walls and floors before it explodes. 0 = it explodes on the first one"],
+	"Assault rifle grenade/bounce_keep": ["Speed kept per bounce", ""],
+	"Assault rifle grenade/life": ["Explodes by itself after", "seconds until it explodes by itself if it touches nothing"],
+	"Assault rifle grenade/blast_radius": ["Explosion size", "how far the explosion reaches when the grenade touches something, in metres"],
+	"Assault rifle grenade/blast_damage": ["Explosion damage", "damage in the middle of that explosion (less toward its edge)"],
+	"Assault rifle grenade/self_push": ["Throws you this fast", "how hard either explosion throws you when you're inside it, in m/s (the closer, the harder). 0 = it doesn't move you"],
+	"Assault rifle grenade/self_push_up": ["Throws you upward", "how much that throw points up: 0 = straight away from the explosion, 1 = straight up"],
+	"Assault rifle grenade/self_damage": ["Damage to yourself", "damage your own explosion does to you in its middle. 0 = none"],
+	"Assault rifle grenade/shoot_size": ["Easy to hit", "how close to the grenade your bullet has to pass to set it off, in metres. More = easier, 0 = it can't be shot"],
+	"Assault rifle grenade/shoot_after": ["Can be shot after", "seconds after you fire it before you can shoot it, so holding left mouse doesn't set it off in your face. 0 = at once"],
+	"Assault rifle grenade/air_blast_radius": ["Explosion size", "how far the explosion reaches when you shoot the grenade in the air, in metres"],
+	"Assault rifle grenade/air_blast_damage": ["Explosion damage", "damage in the middle of that explosion (less toward its edge)"],
+}
+
 ## The sections that come as many of a kind: [their prefix, their tab, one category for all ("" = one
 ## each, named after the prefix)].
 const KINDS := [
@@ -360,6 +394,20 @@ static func short_name(section: String) -> String:
 	elif s.begins_with("reflex "):
 		s = "Reaction " + s.trim_prefix("reflex ")
 	return s.left(1).to_upper() + s.substr(1)
+
+
+## A setting's name as it's shown.
+static func setting_name(section: String, prop: String) -> String:
+	return _setting(section, prop)[0] if not _setting(section, prop).is_empty() else prop.capitalize()
+
+
+## Its description when it's given one here ("": its own, from its script).
+static func setting_doc(section: String, prop: String) -> String:
+	return _setting(section, prop)[1] if not _setting(section, prop).is_empty() else ""
+
+
+static func _setting(section: String, prop: String) -> Array:
+	return SETTING_NAMES.get("%s/%s" % [section, prop], SETTING_NAMES.get("/" + prop, []))
 
 
 ## A group as it's shown ("" when it has no name of its own and none was given).

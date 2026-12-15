@@ -1529,7 +1529,7 @@ func search_matches(query: String) -> Array:
 			if info["usage"] & PROPERTY_USAGE_GROUP:
 				group = String(info["name"])
 				continue
-			var hay := ("%s %s %s %s" % [section, _place_of(section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], String(info["name"]).replace("_", " ")]).to_lower()
+			var hay := ("%s %s %s %s" % [section, _place_of(section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], "%s %s" % [String(info["name"]).replace("_", " "), LabLayout.setting_name(section, String(info["name"]))]]).to_lower()
 			if int(info["type"]) == TYPE_COLOR:   # ("color" finds every colour there is, whatever it's called)
 				hay += " color"
 			if String(info["name"]).contains("opacity") or String(info["name"]).contains("_fade") or String(info["name"]).begins_with("fade_") or String(info["name"]) == "trail_strength":
@@ -1583,7 +1583,7 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 	var prop: String = info["name"]
 	var row := HBoxContainer.new()
 	var label := Label.new()
-	label.text = prop.capitalize()
+	label.text = LabLayout.setting_name(section, prop)
 	label.custom_minimum_size.x = 180.0
 	label.clip_text = true
 	label.tooltip_text = "%s/%s" % [section, prop]
@@ -1778,6 +1778,9 @@ var _docs := {}   ## script path -> {prop: its ## comment}
 func knob_doc(section: String, prop: String) -> String:
 	if not _sections.has(section):
 		return ""
+	var given := LabLayout.setting_doc(section, prop)
+	if given != "":
+		return given
 	var obj: Object = (_sections[section]["objects"] as Array)[0]
 	if obj.has_method("lab_knob_doc"):   # knobs made in code (e.g. one per sound) describe themselves
 		var own: String = obj.call("lab_knob_doc", prop)
@@ -1828,4 +1831,4 @@ func _show_knob(section: String, prop: String) -> void:
 	if _knob_hint == null:
 		return
 	var doc := knob_doc(section, prop)
-	_knob_hint.text = "%s  ·  %s" % [prop.capitalize(), doc if doc != "" else "(no description yet)"]
+	_knob_hint.text = "%s  ·  %s" % [LabLayout.setting_name(section, prop), doc if doc != "" else "(no description yet)"]

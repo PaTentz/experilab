@@ -165,6 +165,10 @@ func lab_sections() -> Array:
 	var out := super()
 	if not out.is_empty():
 		out.insert(1, ["Loadout", [self], "Weapons", true])
+	for e: Array in out:   # (each gun: only the right mouse settings it uses)
+		for d: WeaponDef in Weapons.LIST:
+			if e[0] == d.lab_section and e.size() == 4:
+				e.append(_unused_second(d))
 	for d: WeaponDef in Weapons.LIST:   # (how each gun's shots look; what it throws, if it throws something)
 		if not works(d) or d.lab_section == "":
 			continue
@@ -181,6 +185,21 @@ func lab_sections() -> Array:
 		else:
 			out.append([d.lab_section + " shots", [d.streak_now()], "Weapons", false])
 	return out
+
+
+## The right mouse settings that do nothing on this gun (the Lab leaves them out): all of them when right
+## mouse fires nothing (the sniper), the rounds when it costs none, the Pop's height when it throws nobody up.
+func _unused_second(d: WeaponDef) -> Array[String]:
+	for a: WeaponAction in d.actions:
+		if a == null or a.button != WeaponAction.UseButton.SECOND or not (a.delivery == WeaponAction.Delivery.HITSCAN or _throws(a)):
+			continue
+		var out: Array[String] = []
+		if a.cost != WeaponAction.Cost.MAGAZINE:
+			out.append("second_rounds")
+		if a.builds.is_empty():
+			out.append("pop_lift")
+		return out
+	return ["second_rounds", "second_damage", "second_rest", "kick_push", "kick_hop", "kick_hold", "pop_lift"]
 
 
 ## The HUD's weapon part (WeaponHandler.readout): the ammo, big, and the magazine; while

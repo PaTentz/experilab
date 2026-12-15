@@ -765,3 +765,7 @@ On touch: 20 direct + up to 50 within 3.5 m. Shot in the air by any gun (from 0.
 style meter. Your own blast throws you (about 4.4 m up from your feet; a jump 1.6 m) and doesn't hurt. All numbers: Lab > Weapons > Assault
 rifle > Grenade (right mouse). The 0.4 s is there because with left mouse held it blew up in your face, above all in the air, where you fall
 with it. The first numbers are Claude's; not played yet.
+
+**User (2026-12-15), on "Second Rounds" under the rifle's grenade:** "i dont undertand what this is"
+**Fixed:** it did nothing there. Each gun now shows only the right mouse settings it uses, and those have plain names (`SETTING_NAMES` in
+`scripts/lab/lab_layout.gd`; the saved names underneath stay).

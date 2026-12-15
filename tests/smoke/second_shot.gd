@@ -247,6 +247,18 @@ func _grenade_checks(player, at: Vector3) -> void:
 	ars.landed.connect(on_hit)
 	player.did.connect(on_did)
 
+	# 0. The Lab shows a gun only the right mouse settings it uses, named so they say what they do.
+	var lab = root.get_node("Lab")
+	lab._ensure_tabs(true)
+	var shown := func(section: String) -> Array:
+		return lab._sections[section]["props"].map(func(p) -> String: return p["name"]).filter(func(n: String) -> bool: return n.begins_with("second_") or n == "pop_lift" or n == "kick_push")
+	var lists := {"rifle": shown.call("Assault rifle"), "shotgun": shown.call("Shotgun"), "pistol": shown.call("Pistol"), "sniper": shown.call("Sniper")}
+	_check("lab: each gun shows only the right mouse settings it uses, in plain words",
+		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
+			"pistol": ["second_rounds", "second_damage", "second_rest", "kick_push", "pop_lift"], "sniper": []} \
+		and LabLayout.setting_name("Assault rifle", "second_rest") == "Seconds between grenades" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
+		and lab.search_matches("seconds between grenades").size() == 1, lists)
+
 	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.
 	await _hold_weapon(player, rifle)
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 30.0)
