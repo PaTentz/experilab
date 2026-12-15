@@ -736,6 +736,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		if target is Player:
 			(target as Player).healing.finisher()
 		finished.emit()
+	if yours and not hit.soft and hit.by is Player and hit.by == Players.local():
+		(hit.by as Player).fight_feel.landed(self, hit, r)
 	if r.killed:
 		if ends_it and def.dies_to_heal > 0.0 and hit.by is Player:
 			(hit.by as Player).healing.give(def.dies_to_heal, "close_kill")

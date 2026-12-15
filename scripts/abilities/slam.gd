@@ -63,8 +63,7 @@ func start() -> void:
 	player.velocity.x *= keep
 	player.velocity.z *= keep
 	player.velocity.y = -(slam_speed + _extra)
-	player.camera.punch_fov(-4.0)
-	player.camera.add_trauma(0.1)
+	player.move_feel.play(&"slam")
 
 
 func holds_fall() -> bool:
@@ -89,7 +88,7 @@ func landed(fall_speed: float) -> void:
 	var at := player.global_position
 	var power := clampf(fall_speed / slam_speed, 0.5, 1.5)
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
-	Fx.shake(0.35 * power)
+	player.move_feel.play(&"slam_land", power)
 	player.camera.land_impulse(fall_speed * 0.6)
 	for t: Node in Combat.hittables(get_tree()):
 		var d := maxf(Combat.surface_distance(t, at), 0.0)

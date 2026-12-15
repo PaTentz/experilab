@@ -95,6 +95,8 @@ var grapple: Grapple   ## the hook: one of your moves (abilities; hold Q)
 var interactor: Interactor   ## built in _ready (E: doors and other usable things)
 var threat: ThreatReader   ## built in _ready: reads your attacks for enemies that try to dodge them
 var items: Items   ## built in _ready: your belts (X drinks a heal; G throws a throwable, none yet)
+var move_feel: MoveFeel     ## built in _ready: how your moves feel (shakes, view kicks, speed, wind)
+var fight_feel: FightFeel   ## built in _ready: how hitting, killing and getting hit feel
 var healing: Healing   ## built in _ready: how you get health back (rally, parry heals, hard damage...)
 var style: StyleMeter   ## built in _ready: the style meter (docs/style_meter.md)
 var rip: Rip   ## built in _ready: rip it out, close moves tear health out of enemies (docs/rip_it_out.md)
@@ -235,6 +237,14 @@ func _ready() -> void:
 	ammo.name = "Ammo"
 	ammo.player = self
 	add_child(ammo)
+	move_feel = MoveFeel.new()
+	move_feel.name = "MoveFeel"
+	move_feel.player = self
+	add_child(move_feel)
+	fight_feel = FightFeel.new()
+	fight_feel.name = "FightFeel"
+	fight_feel.player = self
+	add_child(fight_feel)
 	healing = Healing.new()
 	healing.name = "Healing"
 	healing.player = self
@@ -584,7 +594,7 @@ func _on_land() -> void:
 	if fall > 9.0:
 		land_dust.restart()
 		land_dust.emitting = true
-		camera.add_trauma(clampf((fall - 9.0) * 0.03, 0.05, 0.4))
+		move_feel.play(&"land", clampf((fall - 9.0) * 0.03, 0.05, 0.4))
 	landed.emit(fall)
 
 
@@ -658,7 +668,7 @@ func receive_hit(hit: HitInfo) -> void:
 		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback
 		velocity += push + Vector3.UP * hurt_knockback * 0.3
 		velocity += from_dir * (hit.push - hit.pull) + Vector3.UP * hit.lift   # (what the hit itself does: HitPayload push / pull / lift)
-		camera.add_trauma(0.35)
+		fight_feel.hurt(amount, from_dir)
 	last_hit_soft = hit.soft
 	hurt.emit(amount)
 	if health > 0.0:

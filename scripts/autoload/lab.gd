@@ -1141,7 +1141,7 @@ func _fold_title(key: String) -> void:
 ## names, so moving a section or a group to another tab loses nothing.
 ## Tabs by what you're changing, in this order. Tabs not listed (a boss level's fighters, its
 ## arena) come right after Enemies.
-const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "World", "Game",
+const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "Feel", "World", "Game",
 	"Screen", "Visuals", "Sound", "Controls", "Conditions", "Tech"]
 ## One group of a section shown in another tab, under the group's name ("Section/Group" -> tab),
 ## from each thing's lab_group_tabs (LabKnobs): your health with the healing, the mouse with the

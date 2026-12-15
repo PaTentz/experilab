@@ -136,6 +136,7 @@ func _sweep() -> void:
 				hook_punched.emit()
 				Telemetry.log_event("hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 			if result.damage > 0.0:
+				player.fight_feel.punched()
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
 				player.camera.add_trauma(0.2)

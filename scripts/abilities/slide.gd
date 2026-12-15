@@ -93,7 +93,7 @@ func start_slide(hvel: Vector3) -> Vector3:
 	player.set_height(player.slide_height)
 	if _boost_cd <= 0.0 and hvel.length_squared() > 0.01:
 		_boost_cd = slide_boost_cooldown
-		player.camera.punch_fov(3.0)
+		player.move_feel.play(&"slide")
 		return hvel + hvel.normalized() * slide_boost
 	return hvel
 

@@ -139,8 +139,7 @@ func start(hvel: Vector3, wish: Vector3) -> void:
 	_refunded = false
 	if untouchable_start or player.souls_rules:
 		_iframes = dash_iframes
-	player.camera.punch_fov(8.0)
-	player.camera.add_trauma(0.25)
+	player.move_feel.play(&"dash")
 	player.dashed.emit()
 	net_event.emit("dash", [])
 

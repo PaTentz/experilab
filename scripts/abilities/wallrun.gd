@@ -156,8 +156,7 @@ func jump(hvel: Vector3, _wish: Vector3) -> Variant:
 	player.jump_done()
 	_running = false
 	_cd = 0.3
-	player.camera.punch_fov(4.0)
-	player.camera.add_trauma(0.15)
+	player.move_feel.play(&"wall_kick")
 	return hvel
 
 

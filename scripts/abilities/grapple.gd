@@ -544,8 +544,7 @@ func do_rope_dash() -> void:
 	player.velocity = v.limit_length(maxf(max_speed * 1.5, before))
 	_snap_t = 0.0   # the rope twangs with it
 	rope_dashes += 1
-	player.camera.punch_fov(8.0)
-	player.camera.add_trauma(0.2)
+	player.move_feel.play(&"rope_dash")
 	Telemetry.log_event("rope_dash", {"speed": snappedf(player.velocity.length(), 0.1)})
 
 
@@ -596,8 +595,7 @@ func _try_slingshot() -> bool:
 	v.y += slingshot_up * q
 	player.velocity = v.limit_length(maxf(max_speed * 1.5, player.velocity.length()))
 	slingshots += 1
-	player.camera.punch_fov(3.0 + 6.0 * q)
-	player.camera.add_trauma(0.04 + 0.08 * q)
+	player.move_feel.play(&"slingshot", (1.0 + 2.0 * q) / 3.0)
 	Telemetry.log_event("slingshot", {"speed": snappedf(player.velocity.length(), 0.1), "q": snappedf(q, 0.01)})
 	slingshot_fired.emit(boost)
 	return true
@@ -635,8 +633,7 @@ func _attach() -> void:
 		player.velocity.x *= slide_hook
 		player.velocity.z *= slide_hook
 	player.slide.end_slide()
-	player.camera.punch_fov(6.0)
-	player.camera.add_trauma(0.15)
+	player.move_feel.play(&"hook")
 	_snap_t = 0.0
 	if yank > 0.0:   # the catch yanks you: a burst toward the hook, on top of your momentum
 		player.velocity += (anchor - _body_point()).normalized() * yank

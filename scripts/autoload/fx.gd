@@ -573,6 +573,30 @@ func confetti(center: Vector3, colors: Array = []) -> void:
 		tw.chain().tween_callback(m.queue_free)
 
 
+const HIT_BITS := 90   ## bits of hits in the air at most (more hits: no new ones until some are gone)
+var _bits_up := 0
+
+
+## A hit knocks small bits off: `count` of them, spreading round `way` at about `speed` m/s, falling.
+func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array = []) -> void:
+	if not impacts_enabled:
+		return
+	for i in mini(count, HIT_BITS - _bits_up):
+		var c: Color = colors[randi() % colors.size()] if not colors.is_empty() else Color(1.0, 0.85, 0.5)
+		var m := _instance(_confetti_mesh, unshaded(c))
+		m.global_position = at
+		m.scale = Vector3.ONE * randf_range(0.2, 0.45)
+		m.rotation = Vector3(randf(), randf(), randf()) * TAU
+		var v := (way.normalized() + Vector3(randf_range(-0.8, 0.8), randf_range(-0.1, 1.1), randf_range(-0.8, 0.8))) * speed * randf_range(0.5, 1.1)
+		var life := randf_range(0.3, 0.55)
+		_bits_up += 1
+		m.tree_exited.connect(func() -> void: _bits_up -= 1)
+		var tw := m.create_tween().set_parallel(true)
+		tw.tween_method(func(t: float) -> void: m.global_position = at + v * t + Vector3.DOWN * 9.0 * t * t, 0.0, life, life)
+		tw.tween_property(m, "scale", Vector3.ONE * 0.01, life).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.chain().tween_callback(m.queue_free)
+
+
 const PIECES := 48   ## body pieces lying about at most (the oldest go first)
 var _pieces: Array[RigidBody3D] = []
 

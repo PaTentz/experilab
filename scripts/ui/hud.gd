@@ -81,6 +81,7 @@ var coins_label: Label   ## your coins (Wallet), under the kill counter
 var _coin_pop: Tween
 var _streaks: Array[Dictionary] = []
 var _streak_intensity := 0.0
+var _streak_more := 1.0   ## past speed_lines_full: how many times more and brighter (MoveFeel.fast_lines)
 var _hurt := 0.0
 var _parry := 0.0
 var perfect_flash := 0.0   ## a perfect reload's flash, 1 fading to 0 (the gun draws it on its reload ring)
@@ -304,7 +305,8 @@ func _update_streaks(delta: float) -> void:
 		s["r0"] -= delta * 0.6
 		if s["life"] <= 0.0:
 			_streaks.remove_at(i)
-	var wanted := int(6.0 + 30.0 * _streak_intensity) if _streak_intensity > 0.02 else 0
+	_streak_more = 1.0 + player.move_feel.fast_lines * player.move_feel.past(player.velocity.length(), speed_lines_full) if player != null else 1.0
+	var wanted := int((6.0 + 30.0 * _streak_intensity) * _streak_more) if _streak_intensity > 0.02 else 0
 	while _streaks.size() < wanted:
 		var max_life := randf_range(0.1, 0.22)
 		_streaks.append({
@@ -342,7 +344,7 @@ func _draw() -> void:
 		var ang: float = s["ang"]
 		var dirv := Vector2(cos(ang), sin(ang))
 		var t: float = 1.0 - s["life"] / s["max"]
-		lines_col.a = sin(t * PI) * 0.3 * _streak_intensity * speed_lines_strength
+		lines_col.a = sin(t * PI) * minf(0.3 * _streak_intensity * _streak_more * speed_lines_strength * player.move_feel.move_feel, 1.0)
 		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
 
 	# Hurt flash

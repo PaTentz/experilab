@@ -63,6 +63,8 @@ extends Node
 
 var _flash_mat: StandardMaterial3D
 var _meshes: Array[MeshInstance3D] = []
+var blast := 0.0   ## damage you did to it in this one moment (a shotgun: all its pellets together)
+var _blast_frame := -1
 var _tween: Tween
 var _twitch: Tween
 var _body_rest := Vector3.ZERO   ## the body's rotation before the twitch
@@ -100,6 +102,9 @@ func hit_you(damage: float) -> void:
 
 ## You hit it: flash, maybe freeze; `from` = the way the hit travelled.
 func hit_it(damage: float, from: Vector3) -> void:
+	var frame := Engine.get_physics_frames()
+	blast = damage + (blast if frame == _blast_frame else 0.0)
+	_blast_frame = frame
 	if hitstop_on_it > 0.0 and damage >= big_hit:
 		Fx.hitstop(hitstop_on_it)
 	if flash_time > 0.0 and not _meshes.is_empty():
@@ -110,7 +115,8 @@ func hit_it(damage: float, from: Vector3) -> void:
 		_tween = create_tween()
 		_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, flash_time)
 		_tween.tween_callback(_clear_flash)
-	_do_twitch(from)
+	var ff := FightFeel.now()
+	_do_twitch(from, ff.lean(blast) if ff != null else 1.0)
 
 
 ## It's dead: its body flies apart, with its sound and a shake.
@@ -130,12 +136,12 @@ func flinches(push: float) -> bool:
 	return poise > 0.0 and push >= poise
 
 
-func _do_twitch(from: Vector3) -> void:
+func _do_twitch(from: Vector3, much := 1.0) -> void:
 	var body := get_parent().get_node_or_null("Body") as Node3D
 	if twitch <= 0.0 or body == null:
 		return
 	var local := body.global_basis.inverse() * Vector3(from.x, 0.0, from.z).normalized()
-	var tilt := Vector3(local.z, 0.0, -local.x) * twitch   # (leans the way the hit pushes)
+	var tilt := Vector3(local.z, 0.0, -local.x) * twitch * much   # (leans the way the hit pushes)
 	if _twitch != null and _twitch.is_running():
 		_twitch.kill()
 	else:

@@ -9,7 +9,7 @@ extends Camera3D
 
 @export_group("FOV")
 @export var base_fov := 95.0   ## your normal field of view, in degrees (the Settings slider sets this)
-@export var max_fov := 115.0   ## the widest the view can get at high speed, in degrees
+@export var max_fov := 120.0   ## the widest the view can get at high speed, in degrees
 @export var fov_per_speed := 0.8        ## how many degrees the view widens for each m/s above walking speed (makes speed feel faster)
 @export var max_speed_fov := 15.0   ## the most the view can widen from speed, in degrees
 
@@ -48,6 +48,8 @@ var _fov_punch_target := 0.0
 var _yaw_accum := 0.0
 var _carve := 0.0
 var _roll := 0.0
+var _jolt := Vector3.ZERO          ## pitch, yaw, roll (degrees) a hit on you knocked the view (jolt)
+var _jolt_to := Vector3.ZERO
 var melee_view := Vector3.ZERO   ## pitch, yaw, roll (radians) a sword swing adds to the view
 var melee_dip := 0.0   ## metres a sword cut drops the view (the body sinking into it)
 var mantle_pitch := 0.0   ## view nod while climbing a ledge (the test reads it)
@@ -91,7 +93,8 @@ func _process(delta: float) -> void:
 	var spd := player.get_horizontal_speed()
 	var fov_src := player.dash.pre_dash_speed if player.is_dashing() else spd
 	_fov_speed = lerpf(_fov_speed, fov_src, 1.0 - exp(-5.0 * delta))
-	var target_fov := base_fov + clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov)
+	var target_fov := base_fov + (clampf((_fov_speed - player.run_speed) * fov_per_speed, 0.0, max_speed_fov) \
+		+ player.move_feel.fast_view * player.move_feel.past(_fov_speed, player.run_speed + max_speed_fov / maxf(fov_per_speed, 0.01))) * player.move_feel.move_feel
 	_fov_smooth = lerpf(_fov_smooth, target_fov, 1.0 - exp(-6.0 * delta))
 	_fov_punch = lerpf(_fov_punch, _fov_punch_target, 1.0 - exp(-30.0 * delta))
 	_fov_punch_target = lerpf(_fov_punch_target, 0.0, 1.0 - exp(-7.0 * delta))
@@ -129,6 +132,10 @@ func _process(delta: float) -> void:
 	_recoil_pitch = lerpf(_recoil_pitch, 0.0, 1.0 - exp(-rec * delta))
 	_recoil_yaw = lerpf(_recoil_yaw, 0.0, 1.0 - exp(-rec * delta))
 
+	_jolt = _jolt.lerp(_jolt_to, 1.0 - exp(-35.0 * delta))
+	_jolt_to = _jolt_to.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
+	var knocked := _jolt * (PI / 180.0)
+
 	# Trauma shake
 	_trauma = maxf(_trauma - real_delta * shake_decay, 0.0)
 	_shake_t += real_delta * 45.0
@@ -140,9 +147,9 @@ func _process(delta: float) -> void:
 	v_offset = sy * shake_offset
 
 	var euler := Vector3(
-		head.rotation.x + _recoil_pitch + mantle_pitch + melee_view.x + sy * shake_angle,
-		player.rotation.y + _recoil_yaw + melee_view.y + sx * shake_angle,
-		_roll + _mantle_roll + melee_view.z + sr * shake_roll)
+		head.rotation.x + _recoil_pitch + mantle_pitch + melee_view.x + knocked.x + sy * shake_angle,
+		player.rotation.y + _recoil_yaw + melee_view.y + knocked.y + sx * shake_angle,
+		_roll + _mantle_roll + melee_view.z + knocked.z + sr * shake_roll)
 	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip - melee_dip, 0.0)
 	global_transform = Transform3D(Basis.from_euler(euler), origin)
 
@@ -157,6 +164,11 @@ func add_recoil(pitch: float, yaw: float) -> void:
 	_recoil_pitch = minf(_recoil_pitch + pitch, recoil_max_pitch)
 	_recoil_yaw = clampf(_recoil_yaw + yaw, -recoil_max_yaw, recoil_max_yaw)
 	_recoil_hold = 0.12
+
+
+## Knocked aside for a moment (pitch, yaw, roll in degrees): it snaps there and comes back.
+func jolt(degrees: Vector3) -> void:
+	_jolt_to = (_jolt_to + degrees).limit_length(20.0)
 
 
 func punch_fov(amount: float) -> void:

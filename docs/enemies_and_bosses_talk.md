@@ -605,3 +605,18 @@ unchanged): 64 x 64 m inside (was 42), 24 m high (was 12 to 13). The start and t
   for good; now it comes out to where it sees you. Its leap always flew low and hit the ledge's edge; now it picks a higher arc
   when you're above it (same warning, same time in the air).
 Not played yet. To watch: do they use the hook in the fight, do they still hit walls, does the fight drag with more floor.
+
+**User (2026-12-15):** "do we also need more "feel" and "juice" settings? especialy "feel"?", then "yes build it. i am talking
+also about the "feel" of FIGHTING!" **Built**, a Lab tab of its own (Feel), two sections, each with one strength over all of it
+(0 to 2). None of it changes damage or how you move.
+- **Movement feel** (`move_feel.gd`): shake and view kick per move, at the numbers they had. New: the view (`fast_view` +6
+  degrees) and the speed lines (`fast_lines`, twice as many) keep growing to 80 m/s (`fast_full`); they stopped at about 34
+  and 40. New: wind from 17 m/s, full at 60, falling counts.
+- **Fight feel** (`fight_feel.gd`), what was missing: hits felt the same whatever their size, a normal kill had no
+  feel, a punch had none, getting hit shook the same for 10 as for 50 damage and didn't tell the direction. Now: freeze by damage
+  (none up to 40, 0.1 s at 200; a shotgun's pellets count together), enemies lean by damage, bits fly the way your hit went;
+  a kill freezes 0.08 s, kicks and shakes the view; a kill in a dash only 0.02 s, so you fly on through; the last kill of a
+  fight slows the game to 30% for 0.9 s; a punch that lands freezes 0.04 s; a hit on you shakes by its damage and knocks
+  your view the way it went.
+Not played yet. To watch: do freezes feel like losing speed, is the wind's sound any good (Claude can't hear it), does the
+knocked view spoil aiming, does the last kill's slow motion get old.
