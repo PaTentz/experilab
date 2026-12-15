@@ -18,7 +18,7 @@
 #        bash tests/run_net.sh rope          just one scenario (any name above)
 # Runs with --lab-defaults: your saved Lab settings and run recordings are not touched.
 # (No --fixed-fps: that runs game time faster than real time, and networking is real time.)
-GODOT="${GODOT:-/f/GODOT/Godot_v4.8-beta2_win64_console.exe}"
+GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 tmp=$(mktemp -d)
 fail=0

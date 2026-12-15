@@ -11,7 +11,7 @@
 # (~29 s of sections each on 2026-12-14). Not more processes: this PC has 6 cores, and the
 # editor and boot checks run alongside; a 5th made every process slower (tried 2026-12-14).
 # Then the perf section runs alone (its timings need a quiet machine).
-GODOT="${GODOT:-/f/GODOT/Godot_v4.8-beta2_win64_console.exe}"
+GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 SLOW=70      # seconds (75 with --serial; the editor check runs alongside): past this the run still passes but says to look at --times
 LIMIT=120    # seconds: past this it's stuck, not slow
@@ -104,7 +104,7 @@ done
 if [ $edit_check -eq 1 ]; then
 	ed_fail=0
 	for e in "$tmp"/ed_*.txt; do
-		# (Godot 4.8 beta 2 leaves one tab and its icon behind at exit for any add-on with its own tab, here the
+		# (Godot 4.8 leaves one tab and its icon behind at exit for any add-on with its own tab, here the
 		# Dialogue one; an empty add-on does it too, 2026-12-15. Only exactly that one leftover is let through.)
 		sed -i -E "/^ERROR: 1 RID allocations of type .*DummyTexture.* leaked at exit/d; /^ERROR: 1 resources still in use at exit/d" "$e"
 		n=$(grep -E "SCRIPT ERROR|^ERROR" "$e" | grep -vc "godot_ai\|mcp")

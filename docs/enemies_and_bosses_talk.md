@@ -467,3 +467,18 @@ Lab > PLAY > "Kit — WINCH": one HASP + Winch, then three + Winch, in HASP's ro
 
 **Open:** only playing tells: does the drag excite or annoy, do you notice the Pop answer by yourself, is the pack
 dangerous again.
+
+### The Winch, played for the first time (2026-12-15)
+
+User: "i played a bit". No word yet on how it felt. From the recording (two fights, both won: 31 s and 56 s):
+- Mostly sword. Three of the four Winches were killed by a sword hit in the air, two of them early (5 s into the first
+  fight; right after a grapple and a sword dash in the second wave). The first fight had only 2 drags, the second 6.
+- No crash. The one Pop that landed hit the Winch itself, not the HASP: it was thrown about 5 m further up
+  and came back unharmed but for 20 damage.
+- The last Winch dropped onto the tall block, 3.5 m up, not the floor: it took the player about 7 s to end it.
+- Damage taken: 75 and 100, all from HASP leaps.
+
+**Proposals (mine, not agreed):**
+1. Pop on the Winch knocks it down too (it falls open, as after a crash).
+2. Left alone, it drops and breaks by itself, so a fight never ends with a search.
+3. Keep the sword kill in the air: getting up there is the fun part. Look again only if the Winch never gets to do anything.

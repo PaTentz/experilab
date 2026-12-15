@@ -1390,7 +1390,7 @@ func _compile_checks() -> void:
 			dead.append("%s: %s" % d)
 	_check("tidy: no dead functions or consts (every one of %d in scripts/ is used somewhere)" % defs.size(), dead.is_empty() and defs.size() > 1000, dead)
 	_check("tidy: every material file (%d) is under assets/materials/" % mats, strays.is_empty() and mats > 50, strays)
-	# Godot 4.8 beta 2: an exported "x: PackedStringArray = []" loads empty in the editor, and saving the
+	# Godot 4.8: an exported "x: PackedStringArray = []" loads empty in the editor, and saving the
 	# file then deletes its values (it wiped the skies' events, 2026-12-15). Write ":= PackedStringArray()".
 	var wiped := []
 	var wipe_rx := RegEx.create_from_string("(?m)^@export.*: *Packed\\w+ *= *\\[.*$")

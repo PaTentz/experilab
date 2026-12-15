@@ -10,7 +10,7 @@
 # (The old enemies' and bosses' perf scripts - enemy_build, crowd, boss_stress - are in
 # legacy/tests/perf/, with the old enemies.)
 # All run with --lab-defaults: your saved Lab settings and run recordings are not touched.
-GODOT="${GODOT:-/f/GODOT/Godot_v4.8-beta2_win64_console.exe}"
+GODOT="${GODOT:-/c/Users/Razonard/Downloads/Godot_v4.8-stable_win64_console.exe}"
 cd "$(dirname "$0")/.." || exit 1
 quick=0; [ "$1" = "quick" ] && quick=1
 
