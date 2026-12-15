@@ -38,6 +38,7 @@ var _last: SwingDef          # the last swing started (its `then` leads on)
 var _combo_t := 0.0          # seconds left to press for the next swing of the combo
 var _chained := false        # (chain() came: the next press starts the next swing at once)
 var _queued: WeaponAction    # a press during a swing, played as it ends (or at chain())
+var _early: WeaponAction     # clicked during the switch to its weapon: played once that's up
 var _code_was := {}          # (held_by_code last tick: a code press counts once as it starts)
 var _step := Vector2.ZERO    # the swing's lunge (forward, side; m/s) until step(0)
 var _motion := HeldMotion.new()
@@ -62,6 +63,7 @@ func stats_of(slot: int) -> MeleeStats:
 		if not works(d) or d.melee == null:
 			return null
 		_stats[slot] = d.melee.duplicate()
+		(_stats[slot] as MeleeStats).loadout_changed.connect(func() -> void: player.arsenal.loadout_changed())
 	return _stats[slot]
 
 
@@ -117,6 +119,7 @@ func hands_changed(old: int, now: int) -> void:
 
 
 func putting_away(slot: int) -> void:
+	_early = null   # (a click still waiting was for the one going away)
 	if _models.has(slot):
 		_stop()
 
@@ -193,6 +196,11 @@ func _physics_process(delta: float) -> void:
 		_heat[slot] = maxf(heat_of(slot) - (st_c.cool_per_s if st_c != null else 1.0) * delta, 0.0)
 		if heat_of(slot) <= 0.0:
 			_overheated.erase(slot)
+	if player != null and player.arsenal != null and player.arsenal.swapping:   # (clicked while it comes up: its swing starts as soon as it's up)
+		var up := Weapons.def(player.arsenal.swap_to)
+		for a: WeaponAction in up.actions if works(up) else []:
+			if a != null and a.trigger == WeaponAction.Trigger.PRESS and not a.swings.is_empty() and player.buttons.pressed_early(self, a.id):
+				_early = a
 	if not in_hand() or _shown == null:
 		_code_was = held_by_code.duplicate()
 		return
@@ -200,7 +208,7 @@ func _physics_process(delta: float) -> void:
 	var st := held()
 	if d == null or st == null:
 		return
-	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var captured := player.buttons.live()
 	var swapping: bool = player.arsenal.swapping   # (mid-switch: nothing starts, as a gun doesn't fire; putting_away already stopped what ran)
 	for a: WeaponAction in d.actions:
 		if a == null or a.delivery != WeaponAction.Delivery.SWING or a.swings.is_empty() or swapping:
@@ -210,12 +218,14 @@ func _physics_process(delta: float) -> void:
 		var press: bool = (captured and player.buttons.pressed(self, a.id)) or (code and not _code_was.get(a.id, false))
 		match a.trigger:
 			WeaponAction.Trigger.PRESS:
-				if press:
+				if press or _early == a:
 					_press(a)
 			WeaponAction.Trigger.CHARGE:
 				_tick_charge(a, down, delta, st)
 			WeaponAction.Trigger.HOLD:
 				_tick_hold(a, down, delta, st)
+	if not swapping:
+		_early = null
 	_code_was = held_by_code.duplicate()
 	for s: StringName in _live.keys():
 		_check(s)

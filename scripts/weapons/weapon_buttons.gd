@@ -6,9 +6,11 @@ extends RefCounted
 ## to another button is data. One that doesn't work what you hold gets nothing, so two handlers
 ## never both answer the same click. The Lab's test launcher, while on, takes right mouse.
 ## Reload (R) goes to what you hold.
-## Mouse capture stays each handler's own rule (a gun aims while the Lab is open; it never fires).
+## Clicks only count while the game has the mouse (live()); each handler asks that for what it
+## starts (aiming a gun doesn't need it).
 
 var player: Player
+var always_read := false   ## (tests: clicks count without a window, where the mouse can't be captured)
 
 
 func _init(p: Player) -> void:
@@ -61,6 +63,21 @@ func _input_for(h: Node, action_id: StringName) -> String:
 	if a.button == WeaponAction.UseButton.SECOND and not (h is TestLauncher) and d.second_now(player.arsenal.held_stats()) != a:   # (two on right mouse: only the one allowed now)
 		return ""
 	return a.input()
+
+
+## The game has the mouse: clicks are for your weapons.
+func live() -> bool:
+	return always_read or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+## (mid-switch) The button of `h`'s action `action_id` was just pressed while a weapon `h` works is
+## on its way up: an early click, kept by `h` for the moment the switch ends.
+func pressed_early(h: WeaponHandler, action_id: StringName) -> bool:
+	if h == null or player == null or player.arsenal == null or not player.arsenal.swapping or not live():
+		return false
+	var d := Weapons.def(player.arsenal.swap_to)
+	var a: WeaponAction = d.action(action_id) if h.works(d) else null
+	return a != null and InputMap.has_action(a.input()) and Input.is_action_just_pressed(a.input())
 
 
 func reload_pressed(h: Node) -> bool:

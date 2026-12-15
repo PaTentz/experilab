@@ -6,6 +6,7 @@ extends RefCounted
 ##   Combat.strike(t, &"hit", 12.0, at, 1, Strike.of(def).head(stats.head_mult))
 
 var weapon: WeaponDef            ## the weapon dealing it (credit, its effects); null = not a weapon's own hit
+var action := &""                ## which of that weapon's actions (&"fire", &"kickback"); "" = not said (the last one it started)
 var source := &""                ## what is hitting when it isn't what you hold (a punch: &"punch"), "" otherwise
 var head_mult := 1.0             ## its head bonus (WeaponStats.head_mult)
 var tags := PackedStringArray()  ## what it IS (its WeaponDef.hit_tags + any added)
@@ -22,8 +23,9 @@ var bare := false                ## a punch, slam or parried shot: lent the held
 
 
 ## A weapon's hit: its tags, posture push and what it builds up.
-static func of(def: WeaponDef) -> Strike:
+static func of(def: WeaponDef, action_ := &"") -> Strike:
 	var s := Strike.new()
+	s.action = action_
 	if def != null:
 		s.weapon = def
 		s.tags = def.hit_tags.duplicate()
@@ -48,7 +50,7 @@ func tag(word: String) -> Strike:
 ## A copy to change (an effect's version of this hit).
 func copy() -> Strike:
 	var s := Strike.new()
-	for p: String in ["weapon", "source", "head_mult", "posture_mult", "push", "lift", "pull", "travel", "moves", "back_then", "crit", "bare"]:
+	for p: String in ["weapon", "action", "source", "head_mult", "posture_mult", "push", "lift", "pull", "travel", "moves", "back_then", "crit", "bare"]:
 		s.set(p, get(p))
 	s.tags = tags.duplicate()
 	s.builds = builds.duplicate()

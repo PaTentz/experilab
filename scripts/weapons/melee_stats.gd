@@ -5,9 +5,15 @@ extends Resource
 ## file instead of a section full of knobs that do nothing (weapons_plan 14b 5). Each hit's own
 ## damage, push, lift and pull are in its swing files (SwingDef); these scale them all.
 
+signal loadout_changed   ## in_loadout was flipped (the Arsenal drops it from your hands if you held it)
+
 @export_group("Loadout")
 ## Carry it (off: it isn't in your weapons; holding it, your first other weapon comes up).
-@export var in_loadout := true
+@export var in_loadout := true:
+	set(v):
+		if v != in_loadout:
+			in_loadout = v
+			loadout_changed.emit()
 
 @export_group("Hits")
 ## Times every hit's damage (1 = as its swing files say). More = every swing hurts more.

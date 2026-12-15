@@ -63,9 +63,9 @@ const SCOPED_AT := 0.95
 var last_boosted := false       ## the last shot was a perfect reload's boosted one (it glows orange; online, friends see it too)
 var _close_hits := 0           ## pellets that landed point-blank this shot
 var _hot_progress := -1.0      ## reload progress when a switch cancelled it (-1 = wasn't reloading)
+const CLICK := 0.001         ## a click always counts on the tick it's made, however short fire_buffer is (0: no early clicks)
 var _fire_buffer_t := 0.0
 var _second_buffer_t := 0.0
-var always_read_mouse := false   ## (tests: clicks count without a window)
 var _acting := &"fire"         ## which of its actions is shooting right now (its hits and events say it)
 var _second: WeaponAction      ## the second shot being fired right now (null: a normal one)
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
@@ -390,11 +390,11 @@ func _physics_process(delta: float) -> void:
 			_ars().instance(i).cooldown -= delta
 			_ars().instance(i).second_cooldown -= delta
 	if _switching():   # (clicked during a switch: the new one fires as it comes up, however early you clicked)
-		if _reads_mouse():
+		if player.buttons.live():
 			if Input.is_action_just_pressed(&"fire"):
 				_fire_buffer_t = fire_buffer
 			if Input.is_action_just_pressed(&"aim"):
-				press_second()
+				_second_buffer_t = fire_buffer
 	else:
 		_fire_buffer_t -= delta
 		_second_buffer_t -= delta
@@ -416,10 +416,10 @@ func _physics_process(delta: float) -> void:
 	var b := player.buttons
 	if b.reload_pressed(self):
 		press_reload()
-	var captured := _reads_mouse()
+	var captured := player.buttons.live()
 	var held := (b.held(self, &"fire") and captured) or trigger_held
 	if (captured and b.pressed(self, &"fire")) or (trigger_held and not _trigger_was):   # (a click; code holding the trigger counts as one as it starts)
-		_fire_buffer_t = fire_buffer
+		_fire_buffer_t = maxf(fire_buffer, CLICK)
 	_trigger_was = trigger_held
 	if captured:   # (a Recall action: calls back what it threw)
 		for a: WeaponAction in def().actions if def() != null else []:
@@ -439,11 +439,6 @@ func _physics_process(delta: float) -> void:
 		tick_fire_buffer()
 
 
-## Clicks count: the game has the mouse (or a test says so: there's no mouse without a window).
-func _reads_mouse() -> bool:
-	return always_read_mouse or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-
-
 ## The second shot of the gun in your hands, if right mouse has one now (its file's second action,
 ## when it shoots: the shotgun's Kickback). Null while right mouse aims, or does nothing.
 func second_shot() -> WeaponAction:
@@ -459,7 +454,7 @@ func _throws(a: WeaponAction) -> bool:
 
 ## Right mouse clicked: its second shot goes now, or as soon as it can within fire_buffer.
 func press_second() -> void:
-	_second_buffer_t = fire_buffer
+	_second_buffer_t = maxf(fire_buffer, CLICK)
 
 
 ## Fire the second shot if allowed. It has its own rest (stats.second_rest), so it never waits for
@@ -714,19 +709,21 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	var b := cam.global_basis
 	_close_hits = 0
 	var pellets := maxi(stats.pellets, 1) * maxi(rounds, 1)
+	var k := dmg / stats.damage if stats.damage > 0.0 else 1.0   # (its file's blast and push, next to a plain shot's)
 	var what := second if second != null else _shot_action()
 	var flies := _throws(what)
 	if flies and second != null:   # (one, straight down your aim, with its file's own damage)
 		pellets = 1
 		spread = 0.0
-		dmg = what.shot.damage * stats.second_damage * (stats.perfect_damage_mult if boosted else 1.0)
+		k = stats.second_damage * (stats.perfect_damage_mult if boosted else 1.0)
+		dmg = what.shot.damage * k
 	for p in pellets:
 		# A round cone, evenly filled, for every gun: every shot lands inside the crosshair's
 		# spread (a square one went 1.4x wider on the diagonals, and reads wrong on walls).
 		var off := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
 		var aim_dir := (-b.z + b.x * off.x + b.y * off.y).normalized()
 		if flies:
-			_fire_projectile(origin, aim_dir, dmg, what)
+			_fire_projectile(origin, aim_dir, dmg, what, k)
 		else:
 			_fire_ray(origin, aim_dir, dmg, boosted, pierce)
 	if pellets > 1 and not flies:
@@ -827,16 +824,18 @@ func _shoot_mine(origin: Vector3, dir: Vector3) -> void:
 
 ## One thing that flies (its shot action's `shot` file: an arrow, a bomb), from just in front of
 ## your eyes along `dir`. A direct hit does `dmg` (the gun's damage, charge and perfect-reload
-## boost included); the file's blast and push scale in the same proportion. A charge gun (a bow)
+## boost included); the file's blast and push scale in the same proportion (a file with no direct
+## damage: by `k`). A charge gun (a bow)
 ## also throws it faster the more it's drawn (stats.charge_min_speed at no draw).
-func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float, a: WeaponAction) -> KitShot:
+func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float, a: WeaponAction, k := 1.0) -> KitShot:
 	var sd := a.shot
 	var from := origin + dir * 0.6
 	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin, from, 1, [player.get_rid()]))
 	if not near.is_empty():   # (right up against a wall: it starts at the wall)
 		from = (near["position"] as Vector3) - dir * 0.05
 	var speed := a.shot_speed * (lerpf(stats.charge_min_speed, 1.0, charge) if charges() else 1.0)
-	var k := dmg / sd.damage if sd.damage > 0.0 else 1.0
+	if sd.damage > 0.0:
+		k = dmg / sd.damage
 	var ks := KitShot.fire_yours(sd, player, def(), from, dir, self, null, speed, k, stats.head_mult)
 	if ks != null:
 		ks.action = _acting
@@ -906,16 +905,17 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
 				d *= stats.close_mult
 				_close_hits += 1
-			var blow := Strike.of(def()).head(stats.head_mult)   # (what its hits are: tags, posture, head bonus)
+			var blow := Strike.of(def(), _acting).head(stats.head_mult)   # (what its hits are: tags, posture, head bonus)
 			var f := WeaponEffect.body_of(collider) as Fighter if _second != null and not _second.builds.is_empty() else null
 			var was_up := f != null and f.conditions.has_id(&"launched")
 			if _second != null:   # (and what this action's hits build up: the Pop's launched)
 				for c: ConditionDef in _second.builds:
+					if c.launch > 0.0 and stats.pop_lift <= 0.0:   # (pop_lift 0: it throws nobody)
+						continue
 					blow.builds[c] = float(blow.builds.get(c, 0.0)) + _second.builds[c]
 			var result := Combat.strike(collider, &"hit", d, end_point, 1, blow)
 			if f != null and is_instance_valid(f) and not was_up and f.conditions.has_id(&"launched"):
-				if stats.pop_lift > 0.0:   # (its own throw; one that shrugs it off, a boss, isn't moved at all)
-					f.lift(stats.pop_lift)
+				f.lift(stats.pop_lift)   # (its own throw; one that shrugs it off, a boss, isn't moved at all)
 				popped.emit(f)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)

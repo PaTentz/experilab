@@ -50,10 +50,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not swapping:
 		return
-	var before := _swap_t
 	_swap_t += delta
-	var half := swap_time * 0.5
-	if before < half and _swap_t >= half:   # the old one is out of view: change it
+	if weapon != swap_to and _swap_t >= swap_time * 0.5:   # the old one is out of view: change it
 		set_weapon(swap_to)
 	if _swap_t >= swap_time:
 		swapping = false
@@ -129,15 +127,6 @@ func weapons_on() -> Array[int]:
 		if h.carries(d, i):
 			out.append(i)
 	return out
-
-
-## The weapon on a number key: 1 = the first, 2 = the second... (-1: none there).
-func slot_for_key(keycode: Key) -> int:
-	var n := int(keycode) - int(KEY_1) + 1
-	if player != null and player.loadout != null:
-		return player.loadout.weapon_on_key(n)
-	var order := Weapons.ordered()
-	return order[n - 1] if n >= 1 and n <= mini(order.size(), 9) else -1
 
 
 ## The number key of a weapon you carry (0: none): the Loadout says.

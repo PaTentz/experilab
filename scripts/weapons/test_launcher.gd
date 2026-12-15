@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_cool -= delta
-	if not on or player.buttons == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not on or player.buttons == null or not player.buttons.live():
 		return
 	if player.health <= 0.0 or not player.can_fire() or player.is_using_item():
 		return

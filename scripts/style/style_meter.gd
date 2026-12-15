@@ -86,7 +86,7 @@ var _since_fight := 1.0e6
 var _last_kill := -1.0e6
 ## How worn each thing is (thing -> wear; freshness). A weapon action is "rifle/fire", a verb "hook".
 var wear := {}
-var _last_action := {}   ## (weapon id -> the action it last started: whose hits are whose)
+var _last_action := {}   ## (weapon id -> the action it last started: whose hits are whose, when the hit doesn't say)
 ## This fight so far (kept through your death, for the death screen, the records and the run
 ## recordings; a new fight starts it again): see fight_stats().
 var fight := {}
@@ -313,7 +313,8 @@ func _thing_of(hit: HitInfo) -> String:
 		return kind.style_verb
 	if Combat.now.weapon == null or Combat.now.weapon.id == &"":
 		return ""
-	return "%s/%s" % [Combat.now.weapon.id, _last_action.get(Combat.now.weapon.id, &"")]
+	var act: StringName = Combat.now.action if Combat.now.action != &"" else _last_action.get(Combat.now.weapon.id, &"")
+	return "%s/%s" % [Combat.now.weapon.id, act]
 
 
 ## The way a hit landed (HitKind): a body slam lands as a "hit" tagged "slam".

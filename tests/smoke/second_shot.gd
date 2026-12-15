@@ -507,7 +507,11 @@ func _pop_checks(player, at: Vector3) -> void:
 	# till it lands, for one round and a normal shot's damage, without throwing you. A boss of the
 	# same shape only takes the bullet.
 	var got := {}
-	for how in ["shot", "pop", "boss"]:
+	var lift_was: float = s.pop_lift
+	for how in ["shot", "pop", "boss", "no lift"]:
+		s.pop_lift = 0.0 if how == "no lift" else lift_was
+		player.style._ensure_fight()
+		player.style.fight["used"].clear()
 		var f = await _hasp_at(player, at, 6.0, {"tier": 3} if how == "boss" else {})
 		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
 		_aim_at(player, _combat().center(f))
@@ -526,9 +530,14 @@ func _pop_checks(player, at: Vector3) -> void:
 				break
 		await _frames(3)
 		got[how] = {"fired": fired, "launched": launched, "top": top, "dmg": h0 - f.health.health, "left": s.magazine_size - gun.ammo,
-			"still": mine < 0.5, "said": did.count(&"pop"), "over": not f.conditions.has_id(&"launched") and not f.in_air()}
+			"still": mine < 0.5, "said": did.count(&"pop"), "over": not f.conditions.has_id(&"launched") and not f.in_air(),
+			"marked": f.conditions.has_id(&"exposed"), "credit": player.style.fight["used"].keys()}
 		await _crowd_free([f])
 		await _hitstop_over()
+	s.pop_lift = lift_was
+	var none: Dictionary = got["no lift"]
+	_check("pop: thrown 0 high it throws nobody, and still marks and hits", none["fired"] and none["dmg"] > 0.0 and none["marked"] and not none["launched"] and none["top"] < 0.3, none)
+	_check("style: a hit counts for the action that fired it, not the one before (a shot: fire, right mouse: pop)", got["shot"]["credit"] == ["pistol/fire"] and got["pop"]["credit"] == ["pistol/pop"], [got["shot"]["credit"], got["pop"]["credit"]])
 	var shot: Dictionary = got["shot"]
 	var pop: Dictionary = got["pop"]
 	var boss: Dictionary = got["boss"]
@@ -670,17 +679,19 @@ func _quick_switch_checks(player, at: Vector3) -> void:
 	var used := []
 	var on_used := func(d, a) -> void: used.append([d.id, a])
 	ars.used.connect(on_used)
-	gun.always_read_mouse = true
+	player.buttons.always_read = true
 	var took := {}
 	var long: float = ars.swap_time
-	for c in [["pistol", "fire", long], ["pistol", "aim", long], ["sword", "fire", long], ["pistol", "fire", 0.5]]:
+	for c in [["pistol", "fire", long, "shotgun"], ["pistol", "aim", long, "shotgun"], ["sword", "fire", long, "shotgun"], ["pistol", "fire", 0.5, "shotgun"],
+			["shotgun", "fire", 0.5, "sword"], ["shotgun", "fire", 0.5, "hammer"], ["sword", "fire", 0.5, "hammer"], ["hammer", "fire", 0.5, "sword"]]:
+		var to: int = W.slot_of(StringName(c[3]))
 		ars.swap_time = c[2]   # (the last one: far longer than a click is kept otherwise)
 		await _hold_weapon(player, shotgun)
 		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
 		await _hold_weapon(player, W.slot_of(StringName(c[0])))
 		await _frames(20)
 		used.clear()
-		ars.switch_to(shotgun)
+		ars.switch_to(to)
 		Input.action_press(c[1])
 		await _frames(2)
 		Input.action_release(c[1])
@@ -694,7 +705,8 @@ func _quick_switch_checks(player, at: Vector3) -> void:
 	ars.swap_time = long
 	var all_ok := long <= 0.16
 	for c in took:
-		all_ok = all_ok and took[c][1] == [[&"shotgun", &"kickback" if c[1] == "aim" else &"fire"]] and took[c][0] <= c[2] + 0.06
+		var act: StringName = {"shotgun": &"kickback" if c[1] == "aim" else &"fire", "sword": &"slash", "hammer": &"fire"}[c[3]]
+		all_ok = all_ok and took[c][1] == [[StringName(c[3]), act]] and took[c][0] <= c[2] + 0.06
 	# Clicked on the pistol while it still rested, then switched: the shotgun stays quiet.
 	await _hold_weapon(player, pistol)
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
@@ -706,9 +718,30 @@ func _quick_switch_checks(player, at: Vector3) -> void:
 	ars.switch_to(shotgun)
 	await _frames(40)
 	var quiet: bool = used.is_empty() and ars.weapon == shotgun
-	_check("switching: 0.15 s, and a click during it fires the weapon coming up (left or right mouse, from a gun or the sword); a click for the old one doesn't carry over",
+	# Both settings at 0: the switch is instant (it still happens), a click still shoots (it's only
+	# never kept for later).
+	ars.swap_time = 0.0
+	ars.switch_to(pistol)
+	await _frames(2)
+	var instant: bool = ars.weapon == pistol and not ars.swapping
+	ars.swap_time = long
+	var keep_buffer: float = gun.fire_buffer
+	gun.fire_buffer = 0.0
+	var zero := []
+	for b in ["fire", "aim"]:
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
+		used.clear()
+		Input.action_press(b)
+		await _frames(2)
+		Input.action_release(b)
+		await _frames(2)
+		zero.append(used.duplicate())
+	gun.fire_buffer = keep_buffer
+	_check("switching: a switch time of 0 switches at once, and with early clicks off (0) a click still shoots, left and right mouse",
+		instant and zero == [[[&"pistol", &"fire"]], [[&"pistol", &"pop"]]], [instant, zero])
+	_check("switching: 0.15 s, and a click during it fires the weapon coming up (left or right mouse, guns, the sword and swung ones alike); a click for the old one doesn't carry over",
 		all_ok and quiet, [long, took, quiet, used])
-	gun.always_read_mouse = false
+	player.buttons.always_read = false
 	ars.used.disconnect(on_used)
 
 

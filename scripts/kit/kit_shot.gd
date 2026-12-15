@@ -523,7 +523,7 @@ func _strike_yours(t: Object, at: Vector3, precise: bool) -> void:
 ## A hit of yours through the one place all hits go, armed as your weapon. Returns its result.
 ## `direct`: it struck (its push, lift and pull go with it); false = its blast reached (no shove: as before).
 func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dictionary, head: float, direct := true) -> HitResult:
-	var s := Strike.of(weapon).head(head)
+	var s := Strike.of(weapon, action).head(head)
 	for w: String in def.tags:
 		if w != "shot":   # ("shot" is how your side reads an enemy's shot)
 			s.tag(w)

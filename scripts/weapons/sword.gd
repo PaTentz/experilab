@@ -193,7 +193,7 @@ func readout(_d: WeaponDef, _hud: Node) -> Dictionary:
 
 func _can_act() -> bool:
 	return in_hand() and not player.arsenal.swapping and not player.is_using_item() and player.health > 0.0 \
-		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		and player.buttons.live()
 
 
 func swinging() -> bool:
@@ -336,7 +336,11 @@ func _physics_process(delta: float) -> void:
 		st = stats_of(_st_slot)
 	since_swing += delta
 	_since_end += delta
-	_buffer_t -= delta
+	if player != null and player.arsenal != null and player.arsenal.swapping:   # (clicked while it comes up: it cuts as soon as it's up, however early you clicked)
+		if player.buttons.pressed_early(self, &"slash"):
+			_buffer_t = st.input_buffer
+	else:
+		_buffer_t -= delta
 	_riposte_t -= delta
 	_lowered_t += delta
 	_track_speed(delta)
@@ -365,7 +369,7 @@ func _physics_process(delta: float) -> void:
 	elif Engine.get_physics_frames() % 3 == 0:   # (what the HUD brackets: every 3rd tick is plenty; the slash looks again itself)
 		lunge_target = _find_lunge_target()
 	if act and player.buttons.pressed(self, &"slash"):
-		_buffer_t = st.input_buffer
+		_buffer_t = maxf(st.input_buffer, 0.001)   # (0: no early clicks, but a click always counts right away)
 	if _strike_wait > 0.0:   # a grapple strike, waiting till you're there
 		_strike_wait -= delta
 		var h := _hooked_enemy()
@@ -386,6 +390,11 @@ func _physics_process(delta: float) -> void:
 	if guarding:
 		_guard_t += delta
 		_guard_shots()
+
+
+## (Arsenal) A switch started: a click still waiting was for the one going away.
+func putting_away(_slot: int) -> void:
+	_buffer_t = 0.0
 
 
 ## How the view has turned lately (a flick): degrees, x = right, y = up; fades over ~0.1 s.

@@ -165,12 +165,12 @@ func _weapon_list_checks(player) -> void:
 	var whip: int = W.slot_of(&"plasma_whip")
 	var saw: int = W.slot_of(&"chainsaw")
 	var boom: int = W.slot_of(&"boomerang")
-	var keys_ok: bool = gun.player.arsenal.slot_for_key(KEY_1) == sword and gun.player.arsenal.slot_for_key(KEY_2) == pistol and gun.player.arsenal.slot_for_key(KEY_3) == 0 and gun.player.arsenal.slot_for_key(KEY_4) == 1 \
-		and gun.player.arsenal.slot_for_key(KEY_5) == sniper and gun.player.arsenal.slot_for_key(KEY_6) == rail and gun.player.arsenal.slot_for_key(KEY_7) == bow and gun.player.arsenal.slot_for_key(KEY_8) == bomb and gun.player.arsenal.slot_for_key(KEY_9) == hammer \
+	var keys_ok: bool = gun.player.loadout.weapon_on_key(1) == sword and gun.player.loadout.weapon_on_key(2) == pistol and gun.player.loadout.weapon_on_key(3) == 0 and gun.player.loadout.weapon_on_key(4) == 1 \
+		and gun.player.loadout.weapon_on_key(5) == sniper and gun.player.loadout.weapon_on_key(6) == rail and gun.player.loadout.weapon_on_key(7) == bow and gun.player.loadout.weapon_on_key(8) == bomb and gun.player.loadout.weapon_on_key(9) == hammer \
 		and gun.player.arsenal.loadout() == [sword, pistol, 0, 1, sniper, bow, bomb, hammer, whip, saw, boom] and not gun.stats_of(rail).in_loadout and W.key_of(sniper) == 5 and W.key_of(whip) == 0 and W.key_of(saw) == 0 and W.key_of(boom) == 0
 	keyed.append(keys_ok)
 	for slot in gun.player.arsenal.loadout():
-		gun.player.arsenal.switch_to(gun.player.arsenal.slot_for_key(KEY_1 + W.key_of(slot) - 1) if W.key_of(slot) > 0 else slot)   # (past 9: no key, picked from the wheel)
+		gun.player.arsenal.switch_to(gun.player.loadout.weapon_on_key(W.key_of(slot)) if W.key_of(slot) > 0 else slot)   # (past 9: no key, picked from the wheel)
 		for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 			await physics_frame
 		keyed.append(gun.player.arsenal.weapon == slot and gun.player.arsenal.held_stats() == gun.stats_of(slot) and (gun.stats == gun.stats_of(slot) or not gun.works(W.def(slot))) and gun.in_hand() == gun.works(W.def(slot))
@@ -180,7 +180,7 @@ func _weapon_list_checks(player) -> void:
 	for f in int(gun.player.arsenal.swap_time * 60.0) + 4:
 		await physics_frame
 	_check("weapons: number keys go by the roster's key order (1 sword, 2 pistol, 3 rifle, 4 shotgun, 5 sniper, 7 fire bow, 8 bomb launcher, 9 hammer; the plasma whip, chainsaw and boomerang, 10th-12th, have no key; the frozen rail off), each slot puts its own stats in your hands (a blade stands the gun down)",
-		keyed.size() == gun.player.arsenal.loadout().size() + 1 and not keyed.has(false) and gun.player.arsenal.slot_for_key(KEY_0) == -1 and gun.player.arsenal.slot_for_key(KEY_1 + W.count()) == -1, keyed)
+		keyed.size() == gun.player.arsenal.loadout().size() + 1 and not keyed.has(false) and gun.player.loadout.weapon_on_key(0) == -1 and gun.player.loadout.weapon_on_key(1 + W.count()) == -1, keyed)
 	# Online: a weapon number past the list is refused.
 	var past: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count()))
 	var last: Array = N2.unpack_state(N2.pack_state(7, Vector3.ZERO, 0.0, 0.0, 0, 0, W.count() - 1))
