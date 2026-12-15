@@ -1143,7 +1143,7 @@ func _mantle_settings_checks(p) -> void:
 		if f == 0:
 			p.global_position.z = spot.z + 1.0)
 	var first: int = starts.call(dash_in)
-	_check("mantle: a dash runs straight into the climb, no wait against the wall", first > 8 and dash_in[first - 1][7] == 1 and dash_in[first][7] == 0 and first < 8 + 8 and absf(flat.call(after.call(dash_in)) - p.dash.dash_exit_speed) < 1.0,
+	_check("mantle: a dash runs straight into the climb, no wait against the wall", first > 8 and dash_in[first - 1][7] == 1 and dash_in[first][7] == 0 and first < 8 + 8 and absf(flat.call(after.call(dash_in)) - p.dash.exit_speed()) < 1.0,
 		[first, dash_in.map(func(r: Array) -> int: return r[7]).count(1), flat.call(after.call(dash_in))])
 	# A jump that clears the ledge by itself isn't grabbed.
 	var clears: Array = await go.call({"mantle_grab_ahead": 0.2}, 40, [[0, "press", "move_forward"]], func(f: int) -> void:
@@ -1804,3 +1804,82 @@ func _pad_checks(player) -> void:
 	pad._boost_t = 0.0
 	player.rotation.y = 0.0
 	player.head.rotation.x = 0.0
+
+
+## The dash's settings: it never slows you down (dash_add_speed), what you keep (dash_keep), your
+## rise comes back (dash_keep_rise), and flying where you look (dash_where_you_look).
+func _dash_settings_checks(p) -> void:
+	var spot := Vector3(700, 0.05, 700)
+	var knobs := ["dash_speed", "dash_exit_speed", "dash_add_speed", "dash_keep", "dash_keep_rise", "dash_where_you_look"]
+	var keep := {}
+	for k: String in knobs:
+		keep[k] = p.dash.get(k)
+	var base := {dash_speed = 30.0, dash_exit_speed = 15.0, dash_add_speed = 8.0, dash_keep = 0.3, dash_keep_rise = 1.0, dash_where_you_look = false}
+	# One dash in the air, 30 m up, going `vel` (forward is -z), looking `pitch` degrees up, `key` held.
+	var go := func(over: Dictionary, vel: Vector3, pitch := 0.0, key := "", height := 30.0, n := 30) -> Array:
+		for k: String in base:
+			p.dash.set(k, over.get(k, base[k]))
+		var steps := [[2, "press", "dash"], [4, "release", "dash"]] + ([[1, "press", key]] if key != "" else [])
+		return await _mt_run(p, spot + Vector3(0, height, 0), n, steps, func(f: int) -> void:
+			if f == 2:
+				p.velocity = vel
+				p.head.rotation.x = deg_to_rad(pitch))
+	var flat := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+	# The dash's own frames, and the first one after it.
+	var during := func(rows: Array) -> Array: return rows.filter(func(r: Array) -> bool: return r[7] == 1)
+	var after := func(rows: Array) -> Array:
+		var last := -1
+		for i in rows.size():
+			if rows[i][7] == 1:
+				last = i
+		return rows[last + 1] if last >= 0 and last + 1 < rows.size() else []
+	var bad := []
+	var seen := {}
+	for v: float in [0.0, 15.0, 22.0, 29.0, 40.0, 72.0]:
+		var r: Array = await go.call({}, Vector3(0, 0, -v))
+		var d: Array = during.call(r)
+		var slow: float = d.map(flat).min() if not d.is_empty() else -1.0
+		var out: float = flat.call(after.call(r)) if not d.is_empty() else -1.0
+		var want_out := maxf(v, 15.0) + maxf(30.0 - maxf(v, 15.0), 0.0) * 0.3
+		seen[v] = [snappedf(slow, 0.1), snappedf(out, 0.1)]
+		if d.size() < 5 or absf(slow - maxf(30.0, v + 8.0)) > 0.05 or absf(out - want_out) > 0.05:
+			bad.append(v)
+	_check("dash: from standing to 72 m/s it's always faster than you were going and never leaves you slower", bad.is_empty(), [seen, bad])
+	var add0: Array = await go.call({dash_add_speed = 0.0}, Vector3(0, 0, -40))
+	var keep0: Array = await go.call({dash_keep = 0.0}, Vector3(0, 0, -15))
+	var keep1: Array = await go.call({dash_keep = 1.0}, Vector3(0, 0, -15))
+	_check("dash: dash_add_speed 0 keeps up with you; dash_keep 0 gives your speed back, 1 flies on at dash_speed",
+		absf(during.call(add0).map(flat).min() - 40.0) < 0.05 and absf(flat.call(after.call(keep0)) - 15.0) < 0.05 and absf(flat.call(after.call(keep1)) - 30.0) < 0.05,
+		[during.call(add0).map(flat).min(), flat.call(after.call(keep0)), flat.call(after.call(keep1))])
+	# Dash after dash: it closes in on dash_speed, never past it.
+	var v := 15.0
+	for i in 8:
+		v = flat.call(after.call(await go.call({}, Vector3(0, 0, -v))))
+	_check("dash: eight in a row bring you close to dash_speed, never past it", v > 28.0 and v <= 30.01, v)
+	# Going up: the rise comes back at the end (the dash itself is flat); falling isn't given back.
+	var ups := []
+	for r_keep: float in [1.0, 0.5, 0.0]:
+		var r: Array = await go.call({dash_keep_rise = r_keep}, Vector3(0, 12, -15))
+		ups.append([during.call(r).map(func(x: Array) -> float: return absf(x[4])).max(), after.call(r)[4]])
+	var fell: Array = after.call(await go.call({}, Vector3(0, -20, -15)))
+	_check("dash: dash_keep_rise gives your jump back after the dash (1 all, 0.5 half, 0 none); a fall still ends",
+		ups.all(func(u: Array) -> bool: return u[0] < 0.01) and ups[0][1] > 11.5 and absf(ups[1][1] - 6.0) < 0.5 and absf(ups[2][1]) < 0.5 and absf(fell[4]) < 0.5, [ups, fell[4]])
+	# Where you look: up, down, not sideways, not on the ground, and off by default.
+	var on := {dash_where_you_look = true}
+	var up: Array = during.call(await go.call(on, Vector3(0, 0, -15), 45.0, "move_forward"))
+	var down: Array = during.call(await go.call(on, Vector3(0, 0, -15), -45.0, "move_forward"))
+	var side: Array = during.call(await go.call(on, Vector3(0, 0, -15), 45.0, "move_left"))
+	var off: Array = during.call(await go.call({}, Vector3(0, 0, -15), 45.0, "move_forward"))
+	var ground: Array = during.call(await go.call(on, Vector3.ZERO, 45.0, "move_forward", 0.0))
+	var into: Array = during.call(await go.call(on, Vector3(0, 0, -15), -45.0, "move_forward", 1.0))
+	var s45 := 30.0 * sqrt(0.5)
+	var ys := func(rows: Array) -> Array: return rows.map(func(r: Array) -> float: return snappedf(r[4], 0.1))
+	_check("dash: dash_where_you_look flies up and down at the same speed, only forward and in the air; off, it stays flat",
+		absf(up[2][4] - s45) < 0.1 and absf(flat.call(up[2]) - s45) < 0.1 and absf(down[2][4] + s45) < 0.1 \
+			and ys.call(side).max() < 0.1 and ys.call(off).max() < 0.1 and ys.call(ground).max() < 0.1, [ys.call(up), ys.call(down), ys.call(side), ys.call(off), ys.call(ground)])
+	_check("dash: dashed down into the floor, it goes on along it at full speed", flat.call(into[0]) < 25.0 and flat.call(into[-1]) > 29.9, into.map(flat))
+	for k: String in knobs:
+		p.dash.set(k, keep[k])
+	p.head.rotation.x = 0.0
+	_put(p, Vector3(0, 0.05, 34))
+	await _frames(5)

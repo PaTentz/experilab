@@ -12,6 +12,10 @@ extends Ability
 @export var dash_exit_speed := 15.0   ## the speed you keep when a dash ends, in m/s
 @export var dash_charges_max := 2   ## how many dashes you can do in a row before waiting
 @export var dash_recharge := 1.2   ## seconds for one dash to come back
+@export_range(0.0, 40.0, 0.5) var dash_add_speed := 8.0   ## a dash is always at least this much faster than you were already going (m/s), so it never slows you down. More = a bigger burst when you're fast, 0 = it only keeps up with you
+@export_range(0.0, 1.0, 0.05) var dash_keep := 0.3   ## how much of the dash you keep when it ends: 0 = back to the speed you came with (or dash_exit_speed), 1 = you fly on at full dash_speed. It never takes you past dash_speed, and the ground slows you down again as always
+@export_range(0.0, 1.0, 0.05) var dash_keep_rise := 1.0   ## dashing on the way up: how much of that rise you get back when the dash ends. 1 = the jump goes on as if you never stopped, 0 = the dash ends your jump
+@export var dash_where_you_look := false   ## in the air, a dash forward goes where you look, up and down too. Off: dashes are always flat
 
 @export_group("Perfect Dodge")
 @export var perfect_dodge := true            ## dash into a hit at the last moment: it misses, time slows down, and you get the dash back
@@ -34,6 +38,9 @@ var flash := 0.0           ## 1.0 right after a dash, fades to 0 (camera, gun, H
 var pre_dash_speed := 0.0  ## how fast you were going when it started
 var _timer := 0.0
 var _dir := Vector3.ZERO
+var _speed := 0.0          ## how fast this dash goes
+var _rise := 0.0           ## how fast you were going up when it started (dash_keep_rise)
+var _pitch := 0.0          ## how far up (+) or down (-) it goes, in radians (dash_where_you_look)
 var _since := 99.0         ## game seconds since the last dash started (perfect dodge window)
 var _refunded := false     ## one refund per dash, however many hits it slips
 var _iframes := 0.0
@@ -123,6 +130,10 @@ func start(hvel: Vector3, wish: Vector3) -> void:
 		var f := -player.global_basis.z
 		f.y = 0.0
 		_dir = f.normalized()
+	_pitch = _look_pitch(wish)
+	var along := maxf(pre_dash_speed, player.velocity.dot(_dir * cos(_pitch) + Vector3.UP * sin(_pitch)))
+	_speed = maxf(dash_speed, along + dash_add_speed)
+	_rise = 0.0 if player.is_on_floor() else maxf(player.velocity.y, 0.0)
 	flash = 1.0
 	_since = 0.0
 	_refunded = false
@@ -140,15 +151,29 @@ func drives() -> bool:
 
 func drive(delta: float, _hvel: Vector3, _wish: Vector3) -> Vector3:
 	_timer -= delta
-	player.velocity.y = 0.0
-	if _timer <= 0.0:
-		return _dir * exit_speed()
-	return _dir * dash_speed
+	if _pitch < 0.0 and player.is_on_floor():   # (dashed down into the floor: on along it)
+		_pitch = 0.0
+	var done := _timer <= 0.0
+	var v := exit_speed() if done else _speed
+	player.velocity.y = v * sin(_pitch)
+	if done and _pitch >= 0.0:
+		player.velocity.y = maxf(player.velocity.y, _rise * dash_keep_rise)
+	return _dir * v * cos(_pitch)
 
 
-## The speed a dash leaves you with: what you had before it, or dash_exit_speed.
+## The speed a dash leaves you with: what you had before it (or dash_exit_speed), and dash_keep of
+## what's missing from there to dash_speed. (Only up to dash_speed: else dash after dash, hopping,
+## you'd get faster forever.)
 func exit_speed() -> float:
-	return maxf(dash_exit_speed, pre_dash_speed)
+	var base := maxf(dash_exit_speed, pre_dash_speed)
+	return base + maxf(dash_speed - base, 0.0) * dash_keep
+
+
+## How far up or down a dash starting now goes: only in the air, forward (or no keys).
+func _look_pitch(wish: Vector3) -> float:
+	if not dash_where_you_look or player.is_on_floor() or (wish != Vector3.ZERO and wish.dot(-player.global_basis.z) < 0.5):
+		return 0.0
+	return player.head.rotation.x
 
 
 ## True in the first moments of a dash, when a hit becomes a perfect dodge.

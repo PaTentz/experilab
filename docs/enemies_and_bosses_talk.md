@@ -580,3 +580,13 @@ Still open from the list: falling faster than you rise, wall kick toward where y
 starts it again, and a held charge (bow, rail) holds you as long as you hold it. Flying up and sideways is untouched. The
 sword's plunge and the slam still dive. Lab, Player, Attacking in the air: `attack_float_time`, `attack_float_fall`,
 `attack_float_brake`. No limit on how long you can stay up. Not played yet.
+
+**User (2026-12-15):** "do you think the dash needs more settings?", then "Yes, build it" (all four proposed, 1 to 3 on).
+**Why:** of 425 recorded dashes that day, 315 started at run speed or less and ended at run speed (about 2 m gained, no speed
+kept); 18 started at 30 m/s or more and the dash braked them; every dash ended a jump. **Built** (Lab, Dash):
+- `dash_add_speed` 8: always at least this much faster than you were going.
+- `dash_keep` 0.3: the share of the way up to `dash_speed` you keep. Only up to `dash_speed` (Claude's addition): past it, dash
+  after dash while hopping would speed you up forever.
+- `dash_keep_rise` 1: your rise comes back after the dash.
+- `dash_where_you_look` off: in the air, forward dashes go up and down too. Off so it doesn't take the hook's job.
+Recordings now log each dash's speed in, rise, and speed out. Not played yet.

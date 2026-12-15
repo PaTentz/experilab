@@ -255,7 +255,8 @@ func _bind() -> void:
 	if _player.rip != null:   # rip it out (docs/rip_it_out.md): each rip, and health that came out but healed nothing
 		_player.rip.ripped.connect(func(id: StringName, amount: float) -> void: count("rip_out", amount); log_event("rip", {"move": String(id), "hp": snappedf(amount, 0.1)}))
 		_player.rip.lost.connect(func(amount: float, why: String) -> void: count("rip_" + why, amount))
-	_player.dashed.connect(func() -> void: count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1)}))
+	_player.dashed.connect(func() -> void: count("dashes"); log_event("dash", {"speed": snappedf(float(_player.get_horizontal_speed()), 0.1), "up": snappedf(_player.velocity.y, 0.1)}.merged(
+		{"out": snappedf(_player.dash.exit_speed(), 0.1)} if _player.is_dashing() else {})))
 	_player.wallran.connect(func(speed: float) -> void: count("wallruns"); log_event("wallrun", {"speed": snappedf(speed, 0.1)}))
 	_player.jumped.connect(func() -> void: note("jump"))
 	_player.landed.connect(func(_f: float) -> void: note("land"))
