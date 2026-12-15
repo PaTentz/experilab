@@ -11,7 +11,8 @@ class_name LabKnobs
 ##                                  in another tab, under the group's name
 ##   func lab_sections() -> Array   (optional) more sections it brings, each
 ##                                  [section, objects, tab, fight]: things that aren't nodes
-##                                  (a gun's stats files, the kill moment, the conditions)
+##                                  (a gun's stats files, the kill moment, the conditions);
+##                                  an optional 5th entry: names of its knobs to leave out
 ## Its knobs are its @exports (float, int, bool, Color), each with a plain-words ## comment.
 ## Sections show in tree order (autoloads first); the Lab's TAB_ORDER orders the tabs and
 ## TAB_FIRST puts the shared rules at the top of theirs. Saved tuning and presets go by the

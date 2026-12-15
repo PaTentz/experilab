@@ -159,6 +159,17 @@ func lab_sections() -> Array:
 	var out := super()
 	if not out.is_empty():
 		out.insert(1, ["Loadout", [self], "Weapons", true])
+	for d: WeaponDef in Weapons.LIST:   # (the Shots tab: how each gun's shots look; what it throws, if it throws something)
+		if not works(d) or d.lab_section == "":
+			continue
+		var thrown_shot: ShotDef = null
+		for a: WeaponAction in d.actions:
+			if a != null and a.delivery == WeaponAction.Delivery.PROJECTILE and a.shot != null:
+				thrown_shot = a.shot
+		if thrown_shot != null:   # (its direct damage is the gun's, and what stops it is for enemies' shots: not here)
+			out.append([d.lab_section + " shots", [thrown_shot], "Shots", true, ["damage", "flags"]])
+		else:
+			out.append([d.lab_section + " shots", [d.streak_now()], "Shots", false])
 	return out
 
 
@@ -823,7 +834,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			end_point = hit["position"]
 			var collider: Object = hit["collider"]
 			if not collider.has_method("take_hit") or (collider is Node and not Combat.can_hurt(collider as Node)):   # (the countdown: it glances off)
-				Fx.impact(end_point)
+				Fx.impact(end_point, Color(1.0, 1.0, 0.85), def().streak_now().wall_size)
 				Fx.bullet_hole(end_point, hit["normal"])
 				hit_world = true
 				done = true
@@ -846,7 +857,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 				popped.emit(f)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
-			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
+			Fx.impact(end_point, def().streak_now().hit_color, def().streak_now().hit_size)
 			hit_confirmed.emit(result)
 			if result != null:
 				tell_landed(def(), _acting, result)
@@ -867,11 +878,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			break
 
 	shot.emit(origin, end_point, hit_target, hit_world)
-	var look := def()
-	if look.beam_by_charge:   # the rail: a thick beam in its colour, fading slower
-		Fx.tracer(view.muzzle.global_position, end_point, look.shot_color, 1.0 + charge * 3.0, 0.25)
-	else:   # a perfect reload's boosted shots glow orange; a dropping shot's tracer bends with it
-		draw_tracer(view.muzzle.global_position, end_point, stats, Color(1.0, 0.55, 0.15) if boosted else look.shot_color, look.tracer_width, look.tracer_time)
+	draw_streak(view.muzzle.global_position, end_point, def(), charge, boosted)
 
 
 ## Where a shot goes: straight from `origin` along `dir`, then (bullet drop) bending down past
@@ -889,22 +896,24 @@ static func shot_path(origin: Vector3, dir: Vector3, s: WeaponStats) -> PackedVe
 	return pts
 
 
-## A tracer from `from` to where the shot ended: straight, or bent like the shot (bullet drop)
-## over the same distance. Friends' games draw your shots with this too (from the end point).
-static func draw_tracer(from: Vector3, to: Vector3, s: WeaponStats, color: Color, width: float, life: float) -> void:
+## The streak (StreakDef) of a shot of `d` from `from` to where it ended: straight, or bent like the shot
+## (bullet drop) over the same distance. `charge`: the rail's; `boosted`: after a perfect reload, orange.
+static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, charge := 0.0, boosted := false) -> void:
+	var look := d.streak_now()
+	var color := Color(1.0, 0.55, 0.15) if boosted else look.color
+	var width := look.width * (1.0 + charge * 3.0 if look.by_charge else 1.0)
+	var way := PackedVector3Array([from])
+	var s := d.stats
 	var total := from.distance_to(to)
 	var end_drop := s.drop_at(total) if s != null else 0.0
 	if end_drop <= 0.0:
-		Fx.tracer(from, to, color, width, life)
-		return
-	# The path sits above the straight line between its ends by drop(d) short of the even share.
-	var n := clampi(int(total / 12.0), 3, 24)
-	var last := from
-	for i in range(1, n + 1):
-		var t := float(i) / float(n)
-		var p := from.lerp(to, t) + Vector3.UP * (end_drop * t - s.drop_at(total * t))
-		Fx.tracer(last, p, color, width, life)
-		last = p
+		way.append(to)
+	else:   # (it sits above the straight line between its ends by drop(d) short of the even share)
+		var n := clampi(int(total / 12.0), 3, 24)
+		for i in range(1, n + 1):
+			var t := float(i) / float(n)
+			way.append(from.lerp(to, t) + Vector3.UP * (end_drop * t - s.drop_at(total * t)))
+	Fx.streak(way, look, color, width)
 
 
 

@@ -9,12 +9,14 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/kickback.tres" id="act_3"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/streaks/shotgun.tres" id="streak"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"shotgun"
 title = "shotgun"
 stats = ExtResource("2_stats")
+streak = ExtResource("streak")
 lab_section = "Shotgun"
 tags = PackedStringArray("spread")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])

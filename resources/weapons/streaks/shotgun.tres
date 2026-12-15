@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StreakDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/streak_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+width = 0.8
+length = 2.0
+speed = 180.0
+trail_time = 0.04
+hit_size = 0.8

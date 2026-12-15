@@ -10,19 +10,18 @@
 [ext_resource type="Resource" path="res://resources/weapons/effects/sniper_opening.tres" id="e_open"]
 [ext_resource type="Resource" path="res://resources/weapons/effects/sniper_weak_spot.tres" id="e_weak"]
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="we"]
+[ext_resource type="Resource" path="res://resources/weapons/streaks/sniper.tres" id="streak"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"sniper"
 title = "sniper"
 stats = ExtResource("2_stats")
+streak = ExtResource("streak")
 lab_section = "Sniper"
 tags = PackedStringArray("precise", "scoped")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
-shot_color = Color(1, 0.93, 0.78, 1)
-tracer_width = 2.2
-tracer_time = 0.22
 shot_sounds = PackedStringArray("sniper", "bolt")
 reload_sounds = PackedStringArray("bolt_open", "round_in", "round_in", "round_in", "bolt_close")
 reload_cues = PackedFloat32Array(0.08, 0.32, 0.47, 0.62, 0.86)

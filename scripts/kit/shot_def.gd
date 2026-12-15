@@ -33,6 +33,12 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 ## It spins flat as it flies, degrees per second (a boomerang, a saw blade); 0 = it doesn't.
 @export_range(-3600.0, 3600.0, 10.0) var spin := 0.0
 
+@export_group("Trail")
+## A ribbon in its colour behind it as it flies, covering this many seconds of its way. More = longer, 0 = none.
+@export_range(0.0, 3.0, 0.05) var trail_time := 0.0
+## How wide the ribbon is where it leaves the shot, compared with the shot's size (1 = the same); it thins out behind.
+@export_range(0.05, 4.0, 0.05) var trail_width := 0.8
+
 @export_group("Flight")
 ## How fast it starts, metres per second. More = less time to react.
 @export_range(0.0, 200.0, 0.5, "or_greater") var speed := 14.0

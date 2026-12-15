@@ -9,12 +9,14 @@
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="cd"]
 [ext_resource type="Resource" uid="uid://yin4ffbeghkb" path="res://resources/conditions/rattled.tres" id="rattled"]
+[ext_resource type="Resource" path="res://resources/weapons/streaks/rifle.tres" id="streak"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"rifle"
 title = "assault rifle"
 stats = ExtResource("2_stats")
+streak = ExtResource("streak")
 lab_section = "Assault rifle"
 tags = PackedStringArray("automatic")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])

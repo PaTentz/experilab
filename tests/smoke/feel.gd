@@ -345,3 +345,108 @@ func _fire_rate_checks(player) -> void:
 	_check("fire rate: after a rest, the wait after one shot is whole", is_equal_approx(gun._cooldown, 0.1), gun._cooldown)
 	gun.stats.fire_rate = was
 	player.invulnerable = inv
+
+
+## How shots look (StreakDef, ShotDef's trail) and their Lab tab. The hit itself stays instant.
+func _shot_look_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	var lab = root.get_node("Lab")
+	var W2 = load("res://scripts/weapons/weapons.gd")
+	var rifle = W2.def(W2.slot_of(&"rifle"))
+	var look = rifle.streak.duplicate()
+	fx.clear()
+	await _frames(2)
+	var meshes := func() -> Array:
+		return fx.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and not n.is_queued_for_deletion())
+	var way := PackedVector3Array([Vector3(0, 400, 0), Vector3(0, 400, -60)])
+
+	# A bullet: where it is after 10 frames is its speed; as long and thick as set; then all gone.
+	look.speed = 120.0
+	look.length = 4.0
+	look.width = 2.0
+	look.trail_time = 0.05
+	look.trail_width = 0.5
+	fx.streak(way, look, look.color, look.width)
+	await process_frame
+	var first: Array = meshes.call()
+	var z0: float = first[0].global_position.z if first.size() == 2 else 0.0
+	for i in 10:
+		await process_frame
+	var b: Array = meshes.call()
+	var flew: float = z0 - b[0].global_position.z if b.size() == 2 else 0.0
+	var size: Vector3 = b[0].global_basis.get_scale() if b.size() == 2 else Vector3.ZERO
+	var trail: Vector3 = b[1].global_basis.get_scale() if b.size() == 2 else Vector3.ZERO
+	await _frames(60)
+	_check("shot look: a bullet flies at its speed (2 m a frame at 120), 4 m long and 7 cm thick as set, a 6 m trail half as thick behind it, then nothing is left",
+		absf(flew - 20.0) < 2.1 and size.is_equal_approx(Vector3(0.07, 0.07, 4.0)) and absf(trail.z - 6.0) < 0.1 and is_equal_approx(trail.x, 0.035)
+			and meshes.call().is_empty(), [first.size(), flew, size, trail, meshes.call().size()])
+	look.length = 0.0
+	look.beam_time = 0.1
+	fx.streak(way, look, look.color, look.width)
+	await process_frame
+	var beam: Array = meshes.call()
+	var whole: float = beam[0].global_basis.get_scale().z if beam.size() == 1 else 0.0
+	look.length = 4.0
+	look.trail_time = 0.0
+	fx.clear()
+	await _frames(2)
+	fx.streak(way, look, look.color, look.width)
+	fx.impact(way[0], Color.WHITE, 0.0)
+	await process_frame
+	var bare: int = meshes.call().size()
+	fx.clear()
+	_check("shot look: length 0 is one line over the whole way; no trail, no second line; a flash of size 0 is none", is_equal_approx(whole, 60.0) and bare == 1, [whole, bare])
+
+	# The slowest bullet there is still hits this very moment.
+	var at := Vector3(0, 300, 1500)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	var was_at: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	await _hold_weapon(player, W2.slot_of(&"rifle"))
+	var f = await _hasp_at(player, at, 12.0)
+	player.look_at(f.global_position * Vector3(1, 0, 1) + Vector3.UP * player.global_position.y)
+	var was: float = rifle.streak.speed
+	rifle.streak.speed = 20.0
+	var hp: float = f.health.health
+	var from: Vector3 = player.camera.global_position
+	player.gun._fire_ray(from, from.direction_to(f.get_weak_spot()[0]), 10.0, false)
+	_check("shot look: a bullet you can watch fly still hits at once", f.health.health < hp, [hp, f.health.health])
+	rifle.streak.speed = was
+	await _crowd_free([f])
+
+	# A trail: behind what flies, along its way, gone after it; none with trail_time 0.
+	var ST = load("res://scripts/fx/shot_trail.gd")
+	var shot_def = load("res://resources/weapons/shots/boomerang.tres").duplicate()
+	var trails := func() -> Array:
+		return fx.world().get_children().filter(func(n) -> bool: return n.get_script() == ST)
+	var KS = load("res://scripts/kit/kit_shot.gd")
+	fx.clear()
+	await _frames(2)
+	var seen := []
+	for t: float in [0.0, 0.3]:
+		shot_def.trail_time = t
+		var ks = KS.fire_yours(shot_def, player, W2.def(W2.slot_of(&"boomerang")), at + Vector3(0, 2, 0), Vector3.FORWARD, player.gun)
+		await _frames(20)
+		var n: int = trails.call().size()
+		seen.append([n, trails.call()[0]._points.size() > 5 if n > 0 else false])
+		ks.queue_free()
+		await _frames(40)
+		seen.append(trails.call().size())
+	_check("shot look: a flying shot's trail follows it and fades away after it; trail_time 0 = none", seen == [[0, false], 0, [1, true], 0], seen)
+
+	# The Lab: one section a gun, in its own tab, described; nothing in it that does nothing.
+	var missing := []
+	for s: String in ["Assault rifle shots", "Pistol shots", "Shotgun shots", "Sniper shots", "Fire bow shots", "Bomb launcher shots", "Boomerang shots"]:
+		if not lab._sections.has(s) or lab.tab_of(s) != "Shots":
+			missing.append(s)
+	var arrow: Array = lab._sections["Fire bow shots"]["props"].map(func(p: Dictionary) -> String: return p["name"]) if missing.is_empty() else []
+	lab.set_value("Assault rifle shots", "width", 6.0)
+	var wide: float = rifle.streak.width
+	lab.set_value("Assault rifle shots", "width", null)
+	_check("shot look: every gun's shots are in the Lab's Shots tab, described, and changing one changes that gun", missing.is_empty() and wide == 6.0
+		and rifle.streak.width == 1.0 and lab.knob_doc("Assault rifle shots", "speed") != "" and arrow.has("speed") and arrow.has("gravity") and arrow.has("trail_time")
+		and arrow.has("radius") and not arrow.has("damage") and not arrow.has("flags"), [missing, wide, rifle.streak.width, arrow])
+	player.invulnerable = inv
+	_put(player, was_at)
+	floor_box.queue_free()

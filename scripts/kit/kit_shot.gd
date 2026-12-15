@@ -79,6 +79,8 @@ func _ready() -> void:
 	_ball.visible = def.look == null
 	add_child(_ball)
 	_fit_look()
+	if def.trail_time > 0.0:
+		ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, def.color)
 	if def.glow:   # (the cap is shared with every other shot: Projectile.MAX_LIGHTS)
 		_add_light(def.color, maxf(2.5, def.radius * 6.0))
 

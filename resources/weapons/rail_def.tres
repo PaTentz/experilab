@@ -8,18 +8,18 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/charged_shot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/weapons/streaks/rail.tres" id="streak"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"rail"
 title = "rail"
 stats = ExtResource("2_stats")
+streak = ExtResource("streak")
 lab_section = "Rail"
 tags = PackedStringArray("precise", "charge", "power")
 actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
-shot_color = Color(0.4, 0.95, 1, 1)
-beam_by_charge = true
 shot_sounds = PackedStringArray("rail")
 sound_by_charge = true
 reload_sounds = null

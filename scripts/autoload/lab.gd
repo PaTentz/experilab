@@ -351,6 +351,7 @@ func _bind_scene() -> void:
 ## only the autoloads (no level yet).
 func _gather(globals: bool) -> void:
 	_group_tab.clear()
+	_left_out.clear()
 	var found := {}   # section -> [objects, tab, fight] (in the order first seen)
 	var add := func(section: String, objs: Array, tab: String, fight: bool) -> void:
 		if section == "":
@@ -370,6 +371,8 @@ func _gather(globals: bool) -> void:
 		if n.has_method("lab_sections"):
 			for e: Array in n.call("lab_sections"):
 				add.call(String(e[0]), e[1], String(e[2]), bool(e[3]))
+				if e.size() > 4:
+					_left_out[String(e[0])] = e[4]
 	for section: String in found:
 		_add_section(section, found[section][0], found[section][1], found[section][2])
 
@@ -413,6 +416,9 @@ func fighters_changed() -> void:
 	kit.fighters_changed()
 
 
+var _left_out := {}   ## section -> its knobs that mean nothing here (a 5th entry in lab_sections())
+
+
 ## `tab`: the Lab tab it sits in (empty: a tab of its own). `fight`: changing it
 ## changes the fight itself (a run with it changed sets no best time).
 func _add_section(section: String, objects: Array, tab := "", fight := false) -> void:
@@ -445,7 +451,8 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 				cur.append(info)
 		elif placed:
 			continue
-		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]):
+		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]) \
+				and not String(info["name"]) in (_left_out.get(section, []) as Array):
 			cur.append(info)
 	var props: Array[Dictionary] = []
 	for block: Array in blocks + script_blocks:
@@ -1141,7 +1148,7 @@ func _fold_title(key: String) -> void:
 ## names, so moving a section or a group to another tab loses nothing.
 ## Tabs by what you're changing, in this order. Tabs not listed (a boss level's fighters, its
 ## arena) come right after Enemies.
-const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "Feel", "World", "Game",
+const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "Feel", "Shots", "World", "Game",
 	"Screen", "Visuals", "Sound", "Controls", "Conditions", "Tech"]
 ## One group of a section shown in another tab, under the group's name ("Section/Group" -> tab),
 ## from each thing's lab_group_tabs (LabKnobs): your health with the healing, the mouse with the

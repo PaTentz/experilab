@@ -17,6 +17,7 @@ color = Color(0.55, 0.95, 0.3, 1)
 radius = 0.2
 body = ExtResource("1_vobx2")
 glow = true
+trail_time = 0.35
 speed = 30.0
 gravity = 20.0
 bounces = 3

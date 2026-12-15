@@ -656,3 +656,11 @@ From the recordings: 6 fist parries from 12 punches, over two fights (won 49.3 s
 gun's file, not in the Lab). Arrow, bomb and boomerang do fly, with size, speed, gravity, bounces and more in their files, not in the Lab; no trails.
 **Proposal (Claude, not agreed):** put them in the Lab: per gun the streak's size, length, flight speed, colour, how long it
 lingers, and the impact's size; for flying shots size, speed, drop, trail. Gun hits stay instant, only the look flies.
+
+**User (2026-12-15):** "Yes, build it". **Built:** a Lab tab, Shots, one section a gun ("Assault rifle shots"...), also editable in the Inspector:
+- **Guns** (`resources/weapons/streaks/`, StreakDef): `color`, `width`, `length` (0 = a beam), `speed`, `beam_time`, trail (`trail_time`,
+  `trail_width`, `trail_strength`), flash on an enemy (`hit_size`, `hit_color`) and on a wall (`wall_size`). Hits stay instant at any speed.
+  New look by default: rifle, pistol and shotgun bullets are seen flying with a faint trail. Sniper and rail stay beams.
+- **Fire arrow, bomb, boomerang** (their ShotDef files): everything they had (size, speed, gravity, homing, bounces, blast...) plus a ribbon
+  trail, on by default. Enemies' shots can have one too (`trail_time`, 0 now).
+Not played yet.

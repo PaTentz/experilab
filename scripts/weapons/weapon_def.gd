@@ -66,10 +66,8 @@ enum Kind { GUN, BLADE, SWUNG }
 @export_enum("Gun", "Blade") var friend_hold := 0
 
 @export_group("Shots")
-@export var shot_color := Color(1.0, 0.92, 0.45)   ## its tracers
-@export var tracer_width := 1.0           ## how thick its tracers are (1 = the rifle's)
-@export var tracer_time := 0.07           ## seconds its tracers hang in the air
-@export var beam_by_charge := false       ## the tracer thickens with the charge (the rail)
+## (guns that don't throw something) How its shots look on their way and where they land. Empty: the rifle's.
+@export var streak: StreakDef
 @export var shot_sounds := PackedStringArray(["shot"])   ## played on each shot, in order
 @export var sound_by_charge := false      ## the first sound is louder and lower with more charge (the rail)
 ## Its reload, heard: each sound plays when the reload gets this far (0..1), in step with what
@@ -188,6 +186,13 @@ func delivery() -> int:
 	var a := action_on(WeaponAction.UseButton.PRIMARY)
 	return a.delivery if a != null else -1
 
+
+## How its shots look: its own, or the plain one.
+func streak_now() -> StreakDef:
+	return streak if streak != null else PLAIN_STREAK
+
+
+const PLAIN_STREAK: StreakDef = preload("res://resources/weapons/streaks/rifle.tres")
 
 ## Whether you carry it as the game starts (its file: a gun's in_loadout; others always).
 func starts_carried() -> bool:

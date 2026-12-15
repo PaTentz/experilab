@@ -327,10 +327,75 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 	tw.tween_callback(m.queue_free)
 
 
+## A gun's shot on its way (StreakDef), along `way` (its points): a bullet of some length flying at its
+## speed with a faint trail behind it, or (length 0) a beam over the whole way that thins out.
+func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float) -> void:
+	if not tracers_enabled or way.size() < 2:
+		return
+	if look.length <= 0.0:
+		for i in way.size() - 1:
+			tracer(way[i], way[i + 1], color, width, look.beam_time)
+		return
+	var total := 0.0
+	for i in way.size() - 1:
+		total += way[i].distance_to(way[i + 1])
+	if total < 0.1:
+		return
+	var m := _instance(_unit_box, unshaded(color))
+	var trail: MeshInstance3D = null
+	var behind := look.speed * look.trail_time
+	if behind > 0.0 and look.trail_strength > 0.0:
+		trail = _instance(_unit_box, _see_through(Color(color, look.trail_strength)))
+		m.tree_exited.connect(trail.queue_free)
+	var fly := func(head: float) -> void:   # (head: metres along the way; past its end the rest catches up)
+		var front := _along(way, minf(head, total))
+		var back := _along(way, clampf(head - look.length, 0.0, total))
+		_stretch(m, back, front, 0.035 * width)
+		if trail != null:
+			_stretch(trail, _along(way, clampf(head - look.length - behind, 0.0, total)), back, 0.035 * width * look.trail_width)
+	fly.call(0.5 * look.length)   # (seen on its first frame, however close it lands)
+	var end := total + look.length + behind
+	var tw := m.create_tween()
+	tw.tween_method(fly, 0.5 * look.length, end, end / maxf(look.speed, 1.0))
+	tw.tween_callback(m.queue_free)
+
+
+## The point `d` metres along `way`.
+func _along(way: PackedVector3Array, d: float) -> Vector3:
+	for i in way.size() - 1:
+		var l := way[i].distance_to(way[i + 1])
+		if d <= l or i == way.size() - 2:
+			return way[i].lerp(way[i + 1], clampf(d / maxf(l, 0.001), 0.0, 1.0))
+		d -= l
+	return way[-1]
+
+
+## The unit box from `a` to `b`, `thick` metres thick (hidden when there's nothing between them).
+func _stretch(m: MeshInstance3D, a: Vector3, b: Vector3, thick: float) -> void:
+	var l := a.distance_to(b)
+	m.visible = l > 0.02
+	if not m.visible:
+		return
+	var d := (b - a) / l
+	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
+	m.global_transform = Transform3D(Basis.looking_at(d, up) * Basis.from_scale(Vector3(thick, thick, l)), (a + b) * 0.5)
+
+
+var _clear_cache := {}
+
+
+## A see-through unshaded material per colour (shared: its alpha stays as it is).
+func _see_through(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if not _clear_cache.has(key):
+		_clear_cache[key] = fading(color)
+	return _clear_cache[key]
+
+
 func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
 	if mirror > 0:
 		Net.mirror_fx("impact", [at, color, size])
-	if not impacts_enabled:
+	if not impacts_enabled or size <= 0.0:
 		return
 	var m := _instance(_sphere_mesh, unshaded(color))
 	m.global_position = at
