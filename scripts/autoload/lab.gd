@@ -1529,7 +1529,7 @@ func search_matches(query: String) -> Array:
 			if info["usage"] & PROPERTY_USAGE_GROUP:
 				group = String(info["name"])
 				continue
-			var hay := ("%s %s %s %s" % [section, _place_of(section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], "%s %s" % [String(info["name"]).replace("_", " "), LabLayout.setting_name(section, String(info["name"]))]]).to_lower()
+			var hay := ("%s %s %s %s" % [section, _place_of(section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], "%s %s" % [String(info["name"]).replace("_", " "), LabNames.of(section, String(info["name"]))]]).to_lower()
 			if int(info["type"]) == TYPE_COLOR:   # ("color" finds every colour there is, whatever it's called)
 				hay += " color"
 			if String(info["name"]).contains("opacity") or String(info["name"]).contains("_fade") or String(info["name"]).begins_with("fade_") or String(info["name"]) == "trail_strength":
@@ -1571,6 +1571,7 @@ func _show_search(query: String) -> void:
 			last = where
 			var h := Label.new()
 			h.text = where.to_upper()
+			h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (a long one never widens the panel)
 			h.add_theme_font_size_override("font_size", 12)
 			h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
 			_search_list.add_child(h)
@@ -1583,7 +1584,7 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 	var prop: String = info["name"]
 	var row := HBoxContainer.new()
 	var label := Label.new()
-	label.text = LabLayout.setting_name(section, prop)
+	label.text = LabNames.of(section, prop)
 	label.custom_minimum_size.x = 180.0
 	label.clip_text = true
 	label.tooltip_text = "%s/%s" % [section, prop]
@@ -1775,10 +1776,39 @@ var _docs := {}   ## script path -> {prop: its ## comment}
 
 ## What a knob does, from the ## comment by its @export in the code ("" if it has none,
 ## or in an export build where the source isn't shipped).
+## A setting's description. Other settings it mentions go by the names they're shown with.
 func knob_doc(section: String, prop: String) -> String:
+	return _plain(section, _raw_doc(section, prop))
+
+
+var _code_names: RegEx
+
+func _plain(section: String, doc: String) -> String:
+	if not doc.contains("_"):
+		return doc
+	if _code_names == null:
+		_code_names = RegEx.create_from_string("`?\\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\\b`?")
+	var found := _code_names.search_all(doc)
+	found.reverse()
+	for m: RegExMatch in found:
+		var where := _section_with(section, m.get_string(1))
+		if where != "":
+			doc = doc.left(m.get_start()) + "\"%s\"" % LabNames.of(where, m.get_string(1)) + doc.substr(m.get_end())
+	return doc
+
+
+## The section that has a setting called this: this one when it does, else the first that does.
+func _section_with(section: String, prop: String) -> String:
+	for s: String in [section] + _section_order:
+		if _sections.has(s) and (_sections[s]["props"] as Array).any(func(p: Dictionary) -> bool: return p["name"] == prop):
+			return s
+	return ""
+
+
+func _raw_doc(section: String, prop: String) -> String:
 	if not _sections.has(section):
 		return ""
-	var given := LabLayout.setting_doc(section, prop)
+	var given := LabNames.doc(section, prop)
 	if given != "":
 		return given
 	var obj: Object = (_sections[section]["objects"] as Array)[0]
@@ -1831,4 +1861,4 @@ func _show_knob(section: String, prop: String) -> void:
 	if _knob_hint == null:
 		return
 	var doc := knob_doc(section, prop)
-	_knob_hint.text = "%s  ·  %s" % [LabLayout.setting_name(section, prop), doc if doc != "" else "(no description yet)"]
+	_knob_hint.text = "%s  ·  %s" % [LabNames.of(section, prop), doc if doc != "" else "(no description yet)"]

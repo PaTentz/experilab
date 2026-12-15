@@ -580,7 +580,7 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if _blast_radius() > 0.0:
 		if not cosmetic:
 			_blast(space, at + normal * 0.1)
-		Fx.explosion(at, _blast_radius() * 0.6, def.color)
+		Fx.explosion(at, _blast_radius(), def.color)
 	if not is_parried:
 		if def.split != null and depth < 3 and (struck or def.split_in_air):
 			var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD

@@ -61,7 +61,12 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, with the gun in the Weapons tab. 0 = gone
 @export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
 @export_range(0.0, 1.0, 0.05) var explosion_opacity := 1.0    ## how solid explosions are: the fire, the smoke and their light. Less = you see who's still standing in there
-@export_range(0.1, 4.0, 0.1) var explosion_fade_out := 1.0    ## how long explosions take to fade out: 1 = as normal (fire 0.2 seconds, smoke 0.9), 2 = twice as long
+@export_range(0.1, 4.0, 0.1) var explosion_fade_out := 1.0    ## how long explosions take to fade out: 1 = as normal (fire 0.25 seconds, smoke 0.9), 2 = twice as long
+@export_range(0.2, 3.0, 0.05) var explosion_size := 1.0       ## how big explosions look: 1 = the fire fills everything it can hurt, 0.5 = half that, 2 = double. Only the look: what it hurts stays the same
+@export_range(0.0, 1.0, 0.01) var explosion_time := 0.12      ## how long the fire burns at full strength before it fades, in seconds. More = easier to see, but it hides what's behind it longer
+@export_range(0.0, 4.0, 0.1) var explosion_light := 1.0       ## how strongly an explosion lights up the place around it (1 = normal, 0 = not at all)
+@export_range(0.0, 1.0, 0.05) var explosion_ring := 1.0       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
+@export_range(0, 40, 1) var explosion_sparks := 14            ## how many sparks an explosion throws out. 0 = none
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
 @export_range(0.1, 4.0, 0.1) var kill_fade_out := 1.0         ## how long that burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long
 @export_range(0.0, 1.0, 0.05) var wave_opacity := 1.0         ## how solid the rings along the ground are (slam, double jump, parry). 0 = gone
@@ -625,17 +630,20 @@ func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
 	confetti(at, bits)
 
 
-## An explosion sized to what it hurts: a fireball that swells to most of `radius` and fades,
-## a white-hot core, a bright flash of light, and a puff of dark smoke that lingers a moment.
+## An explosion sized to what it hurts: a fireball that swells to `radius` (metres, how far it
+## really reaches) and fades, a white-hot core, a ring out to its edge, sparks, a bright flash of
+## light, and a puff of dark smoke that lingers a moment.
 func explosion(at: Vector3, radius: float, color: Color) -> void:
 	if mirror > 0:
 		Net.mirror_fx("explosion", [at, radius, color])
 	if not kill_bursts_enabled:
 		return
+	radius *= explosion_size
+	var full := radius * 2.0   # (a ball is 1 m across at scale 1; the shader makes a soft one bigger, as its edge fades away)
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.omni_range = radius * 3.0
-	light.light_energy = 10.0 * explosion_opacity * effects_opacity
+	light.light_energy = 10.0 * explosion_light * explosion_opacity * effects_opacity
 	_root.add_child(light)
 	light.global_position = at
 	var lt := light.create_tween()
@@ -645,29 +653,42 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 	fire_mat.render_priority = 1   # (over its smoke, under its core)
 	var fire := _instance(_sphere_mesh, fire_mat, explosion_opacity)
 	fire.global_position = at
-	fire.scale = Vector3.ONE * radius * 0.4
+	fire.scale = Vector3.ONE * full * 0.3
 	var ft := fire.create_tween().set_parallel(true)
-	ft.tween_property(fire, "scale", Vector3.ONE * radius * 1.5, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_fade_soft(ft, fire_mat, 0.2 * explosion_fade_out).set_delay(0.08).set_ease(Tween.EASE_IN)
+	ft.tween_property(fire, "scale", Vector3.ONE * full, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_fade_soft(ft, fire_mat, 0.25 * explosion_fade_out).set_delay(explosion_time).set_ease(Tween.EASE_IN)
 	ft.chain().tween_callback(fire.queue_free)
 	var core_mat := soft(Color(1.0, 1.0, 0.9, 1.0))
 	core_mat.render_priority = 2
 	var core := _instance(_sphere_mesh, core_mat, explosion_opacity)
 	core.global_position = at
-	core.scale = Vector3.ONE * radius * 0.5
+	core.scale = Vector3.ONE * full * 0.25
 	var ct := core.create_tween().set_parallel(true)
-	ct.tween_property(core, "scale", Vector3.ONE * radius * 0.9, 0.1).set_ease(Tween.EASE_OUT)
-	_fade_soft(ct, core_mat, 0.12 * explosion_fade_out)
+	ct.tween_property(core, "scale", Vector3.ONE * full * 0.5, 0.1).set_ease(Tween.EASE_OUT)
+	_fade_soft(ct, core_mat, 0.15 * explosion_fade_out).set_delay(explosion_time * 0.5)
 	ct.chain().tween_callback(core.queue_free)
 	var smoke_mat := soft(Color(0.12, 0.1, 0.09, 0.8), 0.0)
 	var smoke := _instance(_sphere_mesh, smoke_mat, explosion_opacity)
 	smoke.global_position = at
-	smoke.scale = Vector3.ONE * radius * 0.6
+	smoke.scale = Vector3.ONE * full * 0.35
 	var st := smoke.create_tween().set_parallel(true)
-	st.tween_property(smoke, "scale", Vector3.ONE * radius * 1.3, 0.9).set_ease(Tween.EASE_OUT)
+	st.tween_property(smoke, "scale", Vector3.ONE * full * 0.75, 0.9).set_ease(Tween.EASE_OUT)
 	st.tween_property(smoke, "global_position", at + Vector3.UP * radius * 0.4, 0.9)
 	_fade_soft(st, smoke_mat, 0.9 * explosion_fade_out).set_delay(0.15)
 	st.chain().tween_callback(smoke.queue_free)
+	if explosion_ring > 0.0:   # (it faces you, so you see how far it reached)
+		var ring_mat := fading(color.lerp(Color.WHITE, 0.4))
+		var ring := _instance(_ring_mesh, ring_mat, explosion_ring * explosion_opacity)
+		ring.global_position = at
+		var cam := get_viewport().get_camera_3d()
+		var to := (cam.global_position - at).normalized() if cam != null and cam.global_position.distance_to(at) > 0.1 else Vector3.UP
+		ring.quaternion = Quaternion(Vector3.UP, to) if to.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)
+		ring.scale = Vector3.ONE * radius * 0.3
+		var rt := ring.create_tween().set_parallel(true)
+		rt.tween_property(ring, "scale", Vector3(radius, radius * 0.4, radius), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.25 * explosion_fade_out).set_delay(explosion_time)
+		rt.chain().tween_callback(ring.queue_free)
+	hit_bits(at, Vector3.UP * 0.3, explosion_sparks, radius * 4.0, [color, Color(1.0, 0.9, 0.6)])
 
 
 ## Flat expanding ring + dust puff on the ground (ground slam).

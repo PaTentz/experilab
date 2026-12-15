@@ -767,5 +767,15 @@ rifle > Grenade (right mouse). The 0.4 s is there because with left mouse held i
 with it. The first numbers are Claude's; not played yet.
 
 **User (2026-12-15), on "Second Rounds" under the rifle's grenade:** "i dont undertand what this is"
-**Fixed:** it did nothing there. Each gun now shows only the right mouse settings it uses, and those have plain names (`SETTING_NAMES` in
-`scripts/lab/lab_layout.gd`; the saved names underneath stay).
+**Fixed:** it did nothing there. Each gun now shows only the right mouse settings it uses, and those have plain names (now in
+`scripts/lab/lab_names.gd`; the saved names underneath stay).
+
+**User (2026-12-15):** "Yes, rename them" (the other unclear Lab settings)
+**Built:** every setting (2,300+, the online ones aside) has a plain name in `scripts/lab/lab_names.gd`; descriptions mention other settings
+by those names; a test fails when a new setting has none, when it's too long for its row or doubled inside its group.
+
+**User (2026-12-15):** "are there any settings for explosions? because the grenades explosion is almost invisible"
+**Found:** only "how solid" and "fade-out" existed. The fire was drawn at less than half of what the explosion hurts, for 0.3 s, and not at
+all when you stood inside its soft edge. **Built:** it fills what it hurts, stays a little longer, has a ring to its edge and sparks; seen from
+inside too, fainter toward the middle so a grenade at your feet doesn't blind you. Size, time, light, ring and sparks: Lab > Hits & kills >
+Explosions and ground rings. Not played yet.

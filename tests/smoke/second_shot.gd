@@ -256,8 +256,52 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("lab: each gun shows only the right mouse settings it uses, in plain words",
 		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
 			"pistol": ["second_rounds", "second_damage", "second_rest", "kick_push", "pop_lift"], "sniper": []} \
-		and LabLayout.setting_name("Assault rifle", "second_rest") == "Seconds between grenades" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
+		and LabNames.of("Assault rifle", "second_rest") == "Seconds between grenades" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
 		and lab.search_matches("seconds between grenades").size() == 1, lists)
+
+	# Every setting has a plain name that fits its row, and no two in one group share one; a description
+	# never shows a variable's name. (Online ones keep theirs.)
+	var font := ThemeDB.fallback_font
+	var bad := []
+	var seen_n := 0
+	for s: String in lab._section_order:
+		var used := {}
+		for p: Dictionary in lab._sections[s]["props"]:
+			var n: String = p["name"]
+			if p["usage"] & PROPERTY_USAGE_GROUP:
+				used = {}
+				continue
+			if s == "Online" or n.begins_with("friend_") or n.begins_with("fling_") or n == "hook_stagger_player":
+				continue
+			seen_n += 1
+			var name: String = LabNames.of(s, n)
+			if used.has(name):
+				bad.append("%s/%s: same name as %s" % [s, n, used[name]])
+			if font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 180.0:
+				bad.append("%s/%s: too long" % [s, n])
+			if n.contains("_") and name == n.capitalize() and not n in ["soft_bullets", "bullet_softness", "soft_flashes", "line_color", "aim_assist", "blade_color", "wind_volume", "rope_color"]:
+				bad.append("%s/%s: no plain name (scripts/lab/lab_names.gd)" % [s, n])
+			used[name] = n
+	_check("lab: every setting has a plain name that fits, none twice in a group", bad.is_empty() and seen_n > 1500, [seen_n, bad.slice(0, 12)])
+
+	# An explosion looks as big as what it hurts, and its size slider changes only the look.
+	var fx = root.get_node("Fx")
+	var far: Vector3 = at + Vector3(0, 40, 0)
+	var widest := func(size: float) -> float:
+		fx.explosion_size = size
+		var before: Array = fx.world().get_children()
+		fx.explosion(far, 4.0, Color.ORANGE)
+		var new_ones: Array = fx.world().get_children().filter(func(c) -> bool: return c is MeshInstance3D and c.mesh == fx._sphere_mesh and not before.has(c))
+		var most := 0.0
+		for i in 40:
+			await process_frame
+			for m in new_ones:
+				if is_instance_valid(m):
+					most = maxf(most, m.scale.x * 0.5)
+		return most
+	var wide := [await widest.call(1.0), await widest.call(0.5)]
+	fx.explosion_size = 1.0
+	_check("explosion: its fire reaches as far as it hurts (4 m); the size slider halves it", absf(wide[0] - 4.0) < 0.3 and absf(wide[1] - 2.0) < 0.2, wide)
 
 	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.
 	await _hold_weapon(player, rifle)

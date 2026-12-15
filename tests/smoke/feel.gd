@@ -638,7 +638,7 @@ func _soft_checks(player) -> void:
 			if file.ends_with(".gd"):
 				looked += 1
 				var code := FileAccess.get_file_as_string(dir.path_join(file))
-				if file != "fx.gd" and (code.contains("pop_opacity") or code.contains("pop_size")):
+				if not file in ["fx.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
 					users.append(file)
 	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", looked > 100 and users.is_empty(), [looked, users])
 	lab.set_value("FX", "glow_softness", 0.35)
@@ -798,7 +798,7 @@ func _fade_checks(player) -> void:
 	var had: Array = fx.world().get_children()
 	fx.explosion(player.global_position + Vector3(0, 30, 0), 2.0, Color.RED)
 	var balls: Array = fx.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and not had.has(n))
-	var clear: bool = balls.size() == 3 and balls.all(func(n) -> bool: return n.transparency == 1.0)
+	var clear: bool = balls.size() >= 4 and balls.all(func(n) -> bool: return n.transparency == 1.0)
 	fx.damage_number(player.camera.global_position - player.camera.global_basis.z * 4.0, 5.0, false)
 	var num: Dictionary = fx._numbers.back()
 	fx._update_numbers(0.1)

@@ -637,7 +637,7 @@ func _explode() -> void:
 		if hz != null and hz != self and hz.harm == Harm.BLAST and hz.state == State.OFF and hz.global_position.distance_to(center) <= radius + 0.5 \
 				and not Combat.level_between(space, center, hz.global_position + hz.global_basis.y * 0.5, hz):
 			hz.set_off(0.18)
-	Fx.explosion(center, radius * 0.6, Color(1.0, 0.55, 0.2))
+	Fx.explosion(center, radius, Color(1.0, 0.55, 0.2))
 	_shake_near(center, 0.6)
 	Sfx.play("blast", center)
 

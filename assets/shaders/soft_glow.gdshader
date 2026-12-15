@@ -3,7 +3,7 @@ shader_type spatial;
 // fading to nothing at its edge, however the sphere is stretched, instead of a ball with a hard rim.
 // How far each pixel's line of sight passes from the middle decides how bright it is. Fx.soft makes
 // its materials; the Lab's Soft or sharp flashes sets softness, core and glow.
-render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 color : source_color = vec4(1.0);
 uniform float radius = 0.5;                       // the mesh's own
@@ -26,9 +26,15 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 way = normalize(at - eye);
-	vec3 q = eye - way * dot(eye, way);   // the line of sight's nearest spot to the middle
 	float r = radius * (1.0 + 0.6 * softness);
+	float deep = length(eye) / r;         // where the eye is: 0 = in the middle, 1 = at the edge
+	bool inside = deep < 1.0;
+	if (FRONT_FACING == inside) {         // from outside its near side is drawn; from inside, its far side
+		discard;
+	}
+	vec3 way = normalize(at - eye);
+	vec3 q = eye + way * max(-dot(eye, way), 0.0);   // the nearest spot to the middle you see along this line
+	DEPTH = inside ? 1.0 : FRAGCOORD.z;   // (from inside, walls nearer than its far side don't cut it off)
 	if (spikes > 0.0) {
 		float a = atan(q.y, q.x);
 		float star = 0.6 * pow(abs(cos(a * 2.5)), 6.0) + 0.4 * pow(abs(cos(a * 3.5 + 1.3)), 8.0);
@@ -38,7 +44,11 @@ void fragment() {
 	float a = softness > 0.01 ? smoothstep(0.0, softness, x) : step(0.0001, x);
 	if (blend_near > 0.0 && softness > 0.01) {
 		vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-		a *= clamp((VERTEX.z - v.z / v.w) / max(blend_near * world_r * softness, 0.001), 0.0, 1.0);
+		float front = inside ? (VIEW_MATRIX * MODEL_MATRIX * vec4(q, 1.0)).z + 0.5 * world_r : VERTEX.z;
+		a *= clamp((front - v.z / v.w) / max(blend_near * world_r * softness, 0.001), 0.0, 1.0);
+	}
+	if (inside) {                         // (right in it, it stays faint: you still see the fight)
+		a *= mix(0.2, 1.0, smoothstep(0.3, 1.0, deep));
 	}
 	float hot = core * smoothstep(0.35, 0.9, x);
 	ALBEDO = mix(color.rgb, vec3(1.0), hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));
