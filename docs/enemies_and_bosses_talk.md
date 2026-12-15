@@ -230,3 +230,15 @@ Fixed the same day (not played yet):
 
 **Proposal (nothing agreed):** a big hit (a close shotgun blast) makes it stumble while it isn't leaping.
 Today only a strong core hit in the fold or the flight stops it.
+
+**Second play, 2026-12-15, after the hit fixes** (user: "i played a bit"; no word yet on how it felt).
+Recording 2026-12-15_11-13-01, one fight, won in 48 s (21 s the one alone), lowest health 40:
+- The rifle landed 41 of 72 (57%; was 35%), the pistol 13 of 23 (57%; was 50%). 30 of 56 gun hits were
+  criticals.
+- 12 leaps, 6 landed; one kick.
+- **No knock-down at all.** The rifle (15 on the core) and the pistol (30) are normally too weak for the
+  34 in one hit it takes, so with those two guns the rule almost can't happen.
+- A kill on the core now says HEADSHOT in the style feed, and HASP has no head.
+
+**Proposal (nothing agreed):** the knock-down adds up over the whole fold and leap: 60 damage on the core
+(4 rifle or 2 pistol hits) drops it. One close shotgun blast or sniper shot still does it alone.
