@@ -438,6 +438,19 @@ func _hasp_mode_checks() -> void:
 	var a = run.fight
 	run.warmup_left = 0.01
 	await _frames(5)
+	# A closed room: from any spot in it, up and all round, there's a wall or the ceiling in the way.
+	var open_at := []
+	var sky: PhysicsDirectSpaceState3D = a.get_world_3d().direct_space_state
+	for x in range(-20, 21, 5):
+		for z in range(-20, 21, 5):
+			for y: float in [1.0, 11.0]:
+				var from: Vector3 = a.global_position + Vector3(x + 0.3, y, z + 0.3)
+				for way: Vector3 in [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3(1, 1, 0), Vector3(0, 1, -1), Vector3(-1, 1, 1)]:
+					var ray := PhysicsRayQueryParameters3D.create(from, from + way * 80.0, 1)
+					ray.hit_from_inside = true
+					if sky.intersect_ray(ray).is_empty():
+						open_at.append([from, way])
+	_check("hasp mode: its arena is a closed room (no way out, up or sideways)", open_at.is_empty(), open_at.slice(0, 3))
 	var first: int = a.all_fighters().size()
 	var one = a.main_fighter()
 	var right: bool = one != null and one.def == Modes.get_mode(15).fighter

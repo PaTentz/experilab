@@ -260,3 +260,7 @@ about 1.5 s), sometimes a second leap at once after a miss, knock-downs that add
 - It dies at once and flies apart into its 9 pieces, with a crack, a shake and an acid green burst.
 - Measured in a test run (a player running about, not shooting): a leap every 3.1 s alone, every 2.4 s
   from the pack of three. Still one attacker at a time.
+
+**User, 2026-12-15:** "also can we make it a "closed" space?" -> HASP's arena is a closed room now: walls
+and ceiling at 13 m (the tower and its hook still fit under it), no sky, darker, five lamps. Its core
+lights the floor under it. The floor is the same 44 x 44 m.
