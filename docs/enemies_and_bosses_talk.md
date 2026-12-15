@@ -747,3 +747,9 @@ settings better? if stuff is at wrong place again?" ... "i want you to overhaul 
 single settings; `GROUP_NAMES` holds the shown names). Soft or sharp bullets, streaks, holes and casings are in Weapons; rope in Grapple hook;
 the red flash and the knockback under "When you get hit"; and so on. Each gun's 25 or so subcategories are about 14. Blind test (a helper with only
 the names, 40 things to find): 39 right on the first guess, 1 on the second; its notes on weak names are in.
+
+**User (2026-12-15):** "no the sharp nlurry its ok. what should we do now?"
+**Their last Winch fights (recordings):** pistol + shotgun: won in 38.6 s, 7 switches, both right mouses used (Pop 4 times, Kickback 3). Rifle +
+sword, twice: 59.0 s and 54.0 s, 1 switch each; the rifle's right mouse does nothing yet. (Three fights, so a hint, not proof.)
+**Claude's pick, waiting on the user:** the rifle's Limpet. Right mouse sticks a small bomb to an enemy, wall or floor; it waits for you. A
+shotgun blast or a slam sets it off; under your feet the blast throws you up and doesn't hurt you. On a marked enemy it does double.
