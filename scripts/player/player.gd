@@ -41,6 +41,8 @@ signal did(what: StringName)
 @export_group("Air")
 @export var air_accel := 7.0              ## how strongly you can steer in the air (you keep your momentum either way)
 @export var air_wish_cap := 9.0         ## steering in the air can't push you faster than this (m/s), but you keep any extra speed you already have
+@export_range(0.0, 720.0, 5.0) var air_turn := 180.0   ## hold forward in the air and your flight bends toward where you look, without losing speed: how fast, in degrees per second. More = you turn sharply, less = wide curves. 0 = off (your keys only push you, as before)
+@export_range(0.0, 180.0, 5.0) var air_turn_angle := 120.0   ## looking further than this many degrees away from where you fly, forward brakes you instead of turning you. More = you can swing almost all the way round, less = only smaller turns
 @export var jump_velocity := 8.8   ## how high you jump (upward speed in m/s)
 @export var gravity := 24.0   ## how strongly you fall (higher = heavier, shorter jumps)
 @export var coyote_time := 0.12   ## seconds after running off a ledge during which you can still jump
@@ -153,6 +155,7 @@ var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last 
 var sprinting := false
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var _thrown_t := 0.0   ## after keep_thrown(): keys against your flight do not brake it
+var _turn_wait := 0.0   ## after hold_air_turn(): no air turning yet
 var health := 100.0
 
 var _since_sprint := 99.0
@@ -368,6 +371,7 @@ func _step(delta: float) -> void:
 
 	_launch_t = maxf(_launch_t - delta, 0.0)
 	_thrown_t = maxf(_thrown_t - delta, 0.0)
+	_turn_wait = maxf(_turn_wait - delta, 0.0)
 	var on_floor := is_on_floor() and _launch_t <= 0.0
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 
@@ -515,12 +519,27 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	if _thrown_t > 0.0 and hvel.dot(wish) < 0.0:   # (just thrown: your keys turn you, they don't brake it)
 		wish = wish.slide(hvel.normalized())
 		wish = wish.normalized() if wish.length() > 0.1 else Vector3.ZERO
-	if wish != Vector3.ZERO:
+	var turned := _air_turned(delta, hvel, wish)
+	var turning := turned != hvel
+	hvel = turned
+	if wish != Vector3.ZERO and not (turning and hvel.dot(wish) < 0.0):   # (turning round doesn't brake you)
 		var add := air_wish_cap - hvel.dot(wish)
 		if add > 0.0:
 			hvel += wish * minf(air_accel * air_wish_cap * delta, add)
 	velocity.y -= gravity * delta
 	return hvel
+
+
+## Air turning: forward held, your flight bends toward where your keys point, keeping its speed.
+## Not while a throw you asked for carries you (the shotgun's kick: keep_thrown).
+func _air_turned(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
+	if air_turn <= 0.0 or _thrown_t > 0.0 or _turn_wait > 0.0 or hvel.length() < 0.5 or wish.dot(-global_basis.z) < 0.5:
+		return hvel
+	var off := hvel.signed_angle_to(wish, Vector3.UP)
+	if absf(off) < 0.001 or absf(off) > deg_to_rad(air_turn_angle):
+		return hvel
+	var step := deg_to_rad(air_turn) * delta
+	return hvel.rotated(Vector3.UP, clampf(off, -step, step))
 
 
 func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
@@ -686,6 +705,11 @@ func keep_thrown(seconds: float) -> void:
 	_thrown_t = maxf(_thrown_t, seconds)
 
 
+## No air turning for `seconds` (a wall kick takes you off the wall first).
+func hold_air_turn(seconds: float) -> void:
+	_turn_wait = maxf(_turn_wait, seconds)
+
+
 ## A blast of yours went off at `at` (your arrow, your bomb: KitShot). Within `radius` it throws you
 ## away at `push` m/s (the closer, the harder: a blast jump), tipped `up_bias` toward straight up;
 ## `damage` hurts you at its middle (0: blast jumps are free). A wall between stops it.
@@ -826,6 +850,7 @@ func _fell_out() -> void:
 func respawn(where: Variant = null) -> void:
 	health = max_health
 	_thrown_t = 0.0
+	_turn_wait = 0.0
 	conditions.clear()
 	if stagger_left > 0.0:
 		stagger_left = 0.0

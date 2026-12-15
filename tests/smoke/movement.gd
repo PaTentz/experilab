@@ -881,6 +881,72 @@ func _wallrun_settings_checks(p) -> void:
 	await physics_frame
 
 
+## Air turning (Player.air_turn): forward held, your flight bends to where you look and keeps its
+## speed; not without forward, not further round than air_turn_angle, not against a throw you asked for.
+func _air_turn_checks(p) -> void:
+	var spot := Vector3(700, 0.05, 700)
+	var keep := [p.air_turn, p.air_turn_angle]
+	# One flight: 20 m/s straight ahead (-z), 30 m up, looking `yaw` degrees to the left from the start.
+	var fly := func(yaw: float, n: int, key := "move_forward", thrown := 0.0) -> Array:
+		var rows: Array = await _mt_run(p, spot + Vector3(0, 30, 0), n, [[1, "press", key]] if key != "" else [], func(f: int) -> void:
+			if f == 1:
+				p.rotation.y = deg_to_rad(yaw)
+				p.velocity = Vector3(0, 0, -20)
+				if thrown > 0.0:
+					p.keep_thrown(thrown))
+		return rows
+	var speed := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+	var slowest := func(rows: Array) -> float: return rows.slice(2).map(speed).min()
+	p.air_turn = 180.0
+	p.air_turn_angle = 120.0
+	var left: Array = await fly.call(90.0, 45)
+	var mid: float = rad_to_deg(atan2(-left[16][3], -left[16][5]))   # (about 0.25 s in: half of the way)
+	p.air_turn = 0.0
+	var off: Array = await fly.call(90.0, 45)
+	p.air_turn = 180.0
+	_check("air turning: looking 90 degrees aside with forward held bends your flight there at full speed, at air_turn's pace (0: you keep flying on)",
+		left[44][3] < -19.9 and absf(left[44][5]) < 0.5 and slowest.call(left) > 19.9 and mid > 35.0 and mid < 70.0 and off[44][5] < -19.0, [left[44][3], left[44][5], slowest.call(left), mid, off[44][5]])
+	var wide: Array = await fly.call(110.0, 50)
+	var behind: Array = await fly.call(170.0, 12)
+	p.air_turn_angle = 180.0
+	var behind_on: Array = await fly.call(170.0, 12)
+	p.air_turn_angle = 120.0
+	_check("air turning: more than 90 degrees round still costs no speed; past air_turn_angle forward brakes you instead",
+		slowest.call(wide) > 19.9 and speed.call(behind[11]) < 15.0 and slowest.call(behind_on) > 19.9, [slowest.call(wide), speed.call(behind[11]), slowest.call(behind_on)])
+	var no_key: Array = await fly.call(90.0, 40, "")
+	var strafe: Array = await fly.call(0.0, 40, "move_left")
+	p.air_turn_angle = 180.0
+	var thrown: Array = await fly.call(170.0, 30, "move_forward", 1.0)
+	p.air_turn = 0.0
+	var thrown_off: Array = await fly.call(170.0, 30, "move_forward", 1.0)
+	_check("air turning: not without forward (look around freely), strafing flies on as before, and a throw you asked for flies as it did without turning",
+		no_key[39][5] < -19.9 and absf(no_key[39][3]) < 0.1 and strafe[39][5] < -19.9 and thrown[29].slice(0, 6) == thrown_off[29].slice(0, 6) and slowest.call(thrown) > 19.0, [no_key[39][5], strafe[39][5], thrown[29].slice(0, 6), thrown_off[29].slice(0, 6)])
+	# A wall kick with forward held still takes you off the wall (wall_kick_free), and turning comes after.
+	p.air_turn_angle = 120.0
+	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))
+	await physics_frame
+	var kick := func() -> Array:
+		return await _mt_run(p, spot, 75, [[0, "press", "move_forward"], [20, "press", "jump"], [22, "release", "jump"], [50, "press", "jump"], [52, "release", "jump"]])
+	p.air_turn = 0.0
+	var kick_plain: Array = await kick.call()
+	p.air_turn = 180.0
+	var kick_turn: Array = await kick.call()
+	var free0: float = p.wallrun.wall_kick_free
+	p.wallrun.wall_kick_free = 0.0
+	var kick_bent: Array = await kick.call()
+	p.wallrun.wall_kick_free = free0
+	wall.queue_free()
+	var away := func(rows: Array, f: int) -> float: return spot.x - float(rows[f][0])
+	_check("air turning: a wall kick with forward held takes you as far off the wall as without turning (wall_kick_free 0: hardly), then it turns",
+		kick_plain[48][14] == 1 and away.call(kick_plain, 68) > 1.5 and absf(away.call(kick_turn, 68) - away.call(kick_plain, 68)) < 0.05 and away.call(kick_bent, 68) < away.call(kick_plain, 68) * 0.6 and kick_turn[74][3] > kick_plain[74][3] + 0.5,
+		[away.call(kick_plain, 68), away.call(kick_turn, 68), away.call(kick_bent, 68), kick_plain[74][3], kick_turn[74][3]])
+	p.air_turn = keep[0]
+	p.air_turn_angle = keep[1]
+	p.rotation.y = 0.0
+	root.get_node("MoveTraceFloor").queue_free()
+	await physics_frame
+
+
 ## An enemy near the crosshair wins over what's under it (Grapple.enemy_first): over a wall, the floor
 ## and a ledge; the one nearest the crosshair; not a dead one, one behind a wall, out of the cone or
 ## out of reach. Then a real press of the key takes you to it.

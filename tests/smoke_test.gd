@@ -107,6 +107,7 @@ func _sections() -> Array:
 		["hookaim", func() -> void: await _hook_aim_checks(_p())],
 		["hookenemy", func() -> void: await _hook_enemy_checks(_p())],
 		["wallrunset", func() -> void: await _wallrun_settings_checks(_p())],
+		["airturn", func() -> void: await _air_turn_checks(_p())],
 		["pad", func() -> void: await _pad_checks(_p())],
 		["sword", func() -> void: await _sword_checks(_p())],
 		["modes", func() -> void: _modes_checks(current_scene)],

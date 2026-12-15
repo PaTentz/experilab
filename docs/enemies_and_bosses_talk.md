@@ -550,3 +550,9 @@ to have more movement control on wall runs. maybe vertically too?" then "any oth
 - **Proposals for the rest of movement (mine, not agreed):** air turning (bend your flight where you look without losing
   speed), falling faster than you rise, wall kick toward where you look, dashing up and down.
   `air_wish_cap` (9) is still under their new run speed (15): that is why steering in the air feels weaker than the ground.
+
+**User (2026-12-15):** "Air turning" (picked from my list). **Built:** forward held in the air bends your flight toward
+where you look at 180 degrees a second, no speed lost; past 120 degrees round, forward brakes you as before. Lab, Player,
+Air: `air_turn`, `air_turn_angle`. Two things wait for it: the shotgun's kick (flies as before) and the first 0.35 s of a
+wall kick (Wall-run: `wall_kick_free`), or forward held would cancel the push off the wall. Not played yet.
+Still open from the list: falling faster than you rise, wall kick toward where you look, dashing up and down.

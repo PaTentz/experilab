@@ -35,6 +35,7 @@ extends Ability
 @export_group("Wall kick")
 @export var wall_kick := 7.5   ## how hard jumping off a wall pushes you away from it (m/s)
 @export var wall_jump_up := 7.5   ## how high jumping off a wall sends you (upward speed in m/s)
+@export_range(0.0, 1.0, 0.05) var wall_kick_free := 0.35   ## seconds after a wall kick before air turning (Player, Air) bends your flight again, so the kick really takes you off the wall. Less = you swing back to where you look sooner, 0 = the kick hardly pushes you away with forward held
 
 const CLIMB_ACCEL := 60.0   ## how quickly the climb and dive speeds are reached (m/s each second)
 
@@ -151,6 +152,7 @@ func jump(hvel: Vector3, _wish: Vector3) -> Variant:
 	hvel += last_wall_normal * wall_kick
 	hvel = hvel.normalized() * maxf(hvel.length(), keep)
 	player.velocity.y = wall_jump_up
+	player.hold_air_turn(wall_kick_free)
 	player.jump_done()
 	_running = false
 	_cd = 0.3
