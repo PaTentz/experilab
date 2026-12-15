@@ -181,10 +181,15 @@ Loadout, "On the move":
 A gun's file lists aim first and its second use after it, so turning aiming back on gives it the button.
 
 A second action with the Hitscan delivery is a **second shot**: `Gun.try_second()`. It fires
-`kick_rounds` rounds at once at `kick_damage` each, throws you `kick_push` m/s away from your aim, and has
-its own rest (`kick_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
+`second_rounds` rounds at once at `second_damage` each, throws you `kick_push` m/s away from your aim, and has
+its own rest (`second_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
 brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
-short. The shotgun's **Kickback** (actions/kickback.tres) is the first. Its events say `&"kickback"`,
+short. The shotgun's **Kickback** (actions/kickback.tres) is the first. The
+pistol's **Pop** (actions/pop.tres) is the second: one round, a normal shot's damage, and its action `builds`
+the Launched condition (the generic part: any second shot can build any condition). When that lands, the enemy
+is thrown up at `pop_lift` (12 m/s: 4.3 m, 1.2 s in the air) and `Gun.popped` fires. Bosses only take the bullet;
+after three control conditions in a row anything shrugs it off for a while. While a second shot rests
+(`second_rest`) a thin ring round the crosshair fills up. Its events say `&"kickback"`,
 recordings count `second_<id>` and write `second` and `aimed` in each "gun" line.
 
 ## Weapon events (on the holder)
@@ -398,7 +403,7 @@ them:
 | Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
 | Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
-| Pistol | none: the simple gun (key 2, right after the sword) | one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
+| Pistol | none: the simple gun (key 2, right after the sword) | left: one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
 | Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/swings/hammer_*.tres`) |
 | Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`swings/whip_*.tres`, `plasma_whip.tres` pull_you_speed) |
 | Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`swings/chainsaw_*.tres`); heat limits it (`chainsaw.tres`) |

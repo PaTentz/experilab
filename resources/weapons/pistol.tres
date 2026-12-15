@@ -28,3 +28,7 @@ ads_spread_mult = 0.3
 ads_move_mult = 0.8
 magazine_size = 12
 reload_time = 1.1
+second_rounds = 1
+second_damage = 1.0
+second_rest = 2.0
+pop_lift = 12.0

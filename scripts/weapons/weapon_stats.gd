@@ -134,14 +134,19 @@ func can_aim() -> bool:
 @export var close_hitstop := 0.0        ## a blast landing many pellets up close freezes the game this many seconds, to make it feel heavy
 @export var close_hitstop_pellets := 5  ## how many close pellets must hit for that freeze
 
-@export_group("Kickback (second shot)")
-## (Guns whose file has a second shot on right mouse: the shotgun.)
+@export_group("Second shot (right mouse)")
+## (Guns whose file has one: the shotgun's Kickback, the pistol's Pop.)
+@export_range(1, 10) var second_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
+@export_range(0.0, 3.0, 0.05) var second_damage := 0.25 ## how hard each of its pellets hits, next to a normal blast's. 0.25 with two rounds: half a normal blast (it's for moving, left mouse is for damage); 0.5: the same as one; 1: twice as much
+@export_range(0.0, 5.0, 0.05) var second_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it
+
+@export_group("Kickback")
 @export_range(0.0, 60.0, 0.5) var kick_push := 0.0   ## right mouse throws you this fast (m/s), straight away from where you aim. More: you fly further. 0 = it doesn't throw you
 @export_range(0.0, 20.0, 0.5) var kick_hop := 4.5    ## on the ground it also lifts you at least this fast (m/s), so you leave the floor instead of scraping along it. More: a higher hop
 @export_range(0.0, 2.0, 0.05) var kick_hold := 0.4   ## for this many seconds, running the other way (forward, usually) doesn't brake the throw; you can still turn. More: it always carries you far; 0: holding forward nearly cancels it
-@export_range(1, 10) var kick_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
-@export_range(0.0, 3.0, 0.05) var kick_damage := 0.25 ## how hard each of its pellets hits, next to a normal blast's. 0.25 with two rounds: half a normal blast (it's for moving, left mouse is for damage); 0.5: the same as one; 1: twice as much
-@export_range(0.0, 5.0, 0.05) var kick_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it
+
+@export_group("Pop")
+@export_range(0.0, 30.0, 0.5) var pop_lift := 0.0    ## right mouse throws a light enemy up this fast (m/s). More: it goes higher and hangs longer, so you have more time to hit it up there (9: 2.7 m, 12: 4.3 m, 14: 5.6 m). 0 = it throws nobody
 
 @export_group("Clear Shots")
 @export var clear_shots_range := 0.0    ## each shot pops enemy shots (projectiles) in front of you out to this many metres: gone with a pop, nothing split or left behind. Shots that can't be blocked stay (dodge those). 0 = off (the shotgun's job)

@@ -86,7 +86,8 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
    guns alone would leave right mouse dead.
 2. **You play.** If Kickback isn't fun, the rest changes before it is built.
 3. **The rifle's Limpet.**
-4. **The pistol's Pop.**
+4. **The pistol's Pop** (built 2026-12-15, before the Limpet: the pistol is my pick for the first weapon, so its
+   right mouse can't be empty; not played yet).
 5. **No waiting** (section 4).
 6. **Numbers** (section 5).
 7. **Fights that ask for it**: HASP's pack, rooms with height, the next enemies.
@@ -101,6 +102,9 @@ Old behaviour stays behind switches where it's a rule (spread, aiming, reloads).
 - **Pop fits HASP**: it is a normal, light enemy (weight 0.8), so the Launched condition takes it. Built-in
   limit: three control conditions in a row, then it shrugs them off for 8 s. How it looks when HASP is caught
   in the middle of a leap is not tried yet.
+- **Built numbers for Pop**: one round, a normal shot's damage, 2 s rest. It throws HASP 4.3 m up for 1.2 s, and
+  caught mid-leap the leap stops. Pop, jump after it, slam: SPIKED, about 60 of its 200 health. From 8 m away
+  you don't get there in time to slam by running (no dash or hook tried).
 - **Kickback replaces the shotgun's automatic push** (my pick: you always choose when you get thrown). The old
   push stays behind a switch.
 - **Crosshairs** still open up while you keep firing; they no longer widen when you run.

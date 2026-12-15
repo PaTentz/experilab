@@ -133,7 +133,7 @@ func _second_shot_checks(player, tele) -> void:
 	_check("kickback: holding forward doesn't cancel it (it throws you as far as with no key)",
 		backs[1][0] > player.run_speed * 0.9 and backs[0][1] > 5.0 and backs[1][1] > backs[0][1] * 0.9, backs)
 
-	# Its pellets hit for kick_damage of a normal blast's (it's for moving, not the biggest hit).
+	# Its pellets hit for second_damage of a normal blast's (it's for moving, not the biggest hit).
 	var per := {}
 	var on_hit := func(_d, act, r) -> void:
 		var one: float = r.damage / (s.head_mult if r.crit else 1.0)
@@ -154,7 +154,7 @@ func _second_shot_checks(player, tele) -> void:
 		dm.queue_free()
 		await _hitstop_over()
 	ars.landed.disconnect(on_hit)
-	_check("kickback: its pellets hit for its own share of a normal blast's damage", per.get(&"fire", 0.0) > 0.0 and is_equal_approx(per.get(&"kickback", 0.0), per.get(&"fire", 0.0) * s.kick_damage), per)
+	_check("kickback: its pellets hit for its own share of a normal blast's damage", per.get(&"fire", 0.0) > 0.0 and is_equal_approx(per.get(&"kickback", 0.0), per.get(&"fire", 0.0) * s.second_damage), per)
 
 	# 4. Left mouse throws nobody any more, in the air and at the floor; the switch brings it back.
 	var pushes := []
@@ -212,6 +212,116 @@ func _second_shot_checks(player, tele) -> void:
 	ars.used.disconnect(on_used)
 	player.did.disconnect(on_did)
 	await _hitstop_over()
+	await _pop_checks(player, at)
+
+
+## The pistol's Pop: one heavy round that throws a light enemy up (docs/weapons_redesign.md).
+func _pop_checks(player, at: Vector3) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var gun = player.gun
+	var ars = player.arsenal
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	await _hold_weapon(player, W.slot_of(&"pistol"))
+	var s = gun.stats
+	var did := []
+	var on_did := func(what) -> void: did.append(what)
+	player.did.connect(on_did)
+
+	# 1. Same enemy, same spot: a normal shot leaves it on the floor; Pop throws it up and holds it
+	# till it lands, for one round and a normal shot's damage, without throwing you. A boss of the
+	# same shape only takes the bullet.
+	var got := {}
+	for how in ["shot", "pop", "boss"]:
+		var f = await _hasp_at(player, at, 6.0, {"tier": 3} if how == "boss" else {})
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
+		_aim_at(player, _combat().center(f))
+		await _frames(2)
+		did.clear()
+		var h0: float = f.health.health
+		var y0: float = f.global_position.y
+		var fired: bool = gun.try_fire() if how == "shot" else gun.try_second()
+		var launched: bool = f.conditions.has_id(&"launched")
+		var mine: float = player.velocity.length()
+		var top := 0.0
+		for i in 120:
+			await physics_frame
+			top = maxf(top, f.global_position.y - y0)
+			if i > 8 and not f.in_air():
+				break
+		await _frames(3)
+		got[how] = {"fired": fired, "launched": launched, "top": top, "dmg": h0 - f.health.health, "left": s.magazine_size - gun.ammo,
+			"still": mine < 0.5, "said": did.count(&"pop"), "over": not f.conditions.has_id(&"launched") and not f.in_air()}
+		await _crowd_free([f])
+		await _hitstop_over()
+	var shot: Dictionary = got["shot"]
+	var pop: Dictionary = got["pop"]
+	var boss: Dictionary = got["boss"]
+	_check("pop: it throws a light enemy up (over 3 m, held till it lands), one round, a normal shot's damage, you stay put; a normal shot doesn't, a boss only takes the bullet",
+		shot["fired"] and shot["dmg"] > 0.0 and not shot["launched"] and shot["top"] < 0.3 and shot["said"] == 0 \
+		and pop["fired"] and pop["launched"] and pop["top"] > 3.0 and pop["top"] < 6.0 and pop["over"] and pop["left"] == 1 and pop["still"] and pop["said"] == 1 \
+		and is_equal_approx(pop["dmg"], shot["dmg"] * s.second_damage) \
+		and boss["fired"] and boss["dmg"] > 0.0 and not boss["launched"] and boss["top"] < 0.3 and boss["said"] == 0, got)
+
+	# 2. In the middle of its leap: the leap stops there, it goes up instead of on at you.
+	var f2 = await _hasp_at(player, at, 9.0)
+	f2.reflexes.reflexes.clear()
+	f2.notice()
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 9), 0.0)
+	f2.start_move(f2.def.moves[0])
+	var leapt: bool = await _until(func() -> bool: return not f2._leap.is_empty(), 200)
+	await _frames(8)
+	_aim_at(player, _combat().center(f2))
+	await _frames(1)
+	_aim_at(player, _combat().center(f2))
+	var flying: bool = not f2._leap.is_empty()
+	var p1: Vector3 = f2.global_position
+	gun.try_second()
+	var up := 0.0
+	for i in 30:
+		await physics_frame
+		up = maxf(up, f2.global_position.y - p1.y)
+	var on: float = Vector2(f2.global_position.x - p1.x, f2.global_position.z - p1.z).length()
+	_check("pop: caught in the middle of its leap, it stops coming and goes up", leapt and flying and f2._leap.is_empty() and up > 2.0 and on < 1.0, [leapt, flying, up, on])
+	await _crowd_free([f2])
+	await _hitstop_over()
+
+	# 3. Pop, jump after it, slam: it's driven into the floor (the Spike), for more than both alone.
+	var f3 = await _hasp_at(player, at, 3.5)
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 3.5), 0.0)
+	_aim_at(player, _combat().center(f3))
+	await _frames(2)
+	var reacted := []
+	f3.conditions.reacted.connect(func(r) -> void: reacted.append(r.id))
+	gun.try_second()
+	await _frames(6)
+	player.launch(Vector3.UP * player.jump_velocity)
+	await _until(func() -> bool: return player.slam.can_slam(), 60)
+	player.slam.start()
+	await _until(func() -> bool: return not reacted.is_empty(), 60)
+	_check("pop: slam what you popped and it's spiked into the floor", reacted.has(&"spike"), reacted)
+	await _crowd_free([f3])
+	await _hitstop_over()
+
+	# 4. Not for ever: it rests between two, and after a few in a row an enemy shrugs it off (it isn't
+	# thrown either).
+	var f4 = await _hasp_at(player, at, 6.0, {"max_health": 5000.0})
+	var ups := []
+	var refused := true
+	for i in 4:
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
+		_aim_at(player, _combat().center(f4))
+		await _frames(2)
+		gun.try_second()
+		refused = refused and not gun.try_second()
+		await _frames(2)
+		ups.append(f4.velocity.y > 5.0)
+		await _until(func() -> bool: return not f4.in_air(), 120)
+	_check("pop: it rests between two; three in a row and the enemy shrugs the next one off", refused and ups == [true, true, true, false], [refused, ups])
+	await _crowd_free([f4])
+	await _hitstop_over()
+	player.did.disconnect(on_did)
+	player.invulnerable = inv
 
 
 ## You at `pos`, still, aiming `pitch` degrees up, the gun in hand full and rested.

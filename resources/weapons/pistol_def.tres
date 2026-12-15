@@ -4,12 +4,13 @@
 [ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/tap_shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/pop.tres" id="act_3"]
 [ext_resource type="Resource" path="res://resources/weapons/pistol.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/models/pistol_hands.tscn" id="3_hands"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
 id = &"pistol"
 tags = PackedStringArray("tap")
 title = "pistol"
@@ -23,4 +24,4 @@ reload_cues = PackedFloat32Array(0.12, 0.6, 0.82)
 hit_tags = PackedStringArray("bullet")
 posture_mult = 1.0
 full_name = "pistol"
-codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}."
+codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse is its {do}Pop{end}: one heavy round that throws a light enemy up into the air, helpless until it lands. Shoot it up there, or slam it back down. It takes a moment to rest. Big ones only feel the bullet."

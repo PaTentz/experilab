@@ -193,6 +193,15 @@ event = "kickback"
 words = PackedStringArray("KICKBACK")
 points = 20.0
 
+[sub_resource type="Resource" id="move_pop"]
+script = ExtResource("3_move")
+id = &"pop"
+hint = "Throw a light enemy up with the pistol's Pop (right mouse)."
+verb = &"pop"
+event = "pop"
+words = PackedStringArray("POP")
+points = 30.0
+
 [sub_resource type="Resource" id="move_shatter"]
 script = ExtResource("3_move")
 id = &"shatter"
@@ -432,6 +441,6 @@ color = Color(1, 0.35, 0.3, 1)
 [resource]
 script = ExtResource("1_book")
 ranks = Array[ExtResource("2_rank")]([SubResource("rank_d"), SubResource("rank_c"), SubResource("rank_b"), SubResource("rank_a"), SubResource("rank_s"), SubResource("rank_ss"), SubResource("rank_sss"), SubResource("rank_x")])
-moves = Array[ExtResource("3_move")]([SubResource("move_kill"), SubResource("move_headshot_kill"), SubResource("move_multi_kill"), SubResource("move_hook_punch"), SubResource("move_returned"), SubResource("move_slam"), SubResource("move_perfect_dodge"), SubResource("move_parry"), SubResource("move_perfect_guard"), SubResource("move_shots_cleared"), SubResource("move_perfect_reload"), SubResource("move_slingshot"), SubResource("move_kickback"), SubResource("move_shatter"), SubResource("move_spike"), SubResource("move_chain_shock"), SubResource("move_flash_freeze"), SubResource("move_flare"), SubResource("move_steam"), SubResource("move_thaw"), SubResource("move_critical"), SubResource("move_part_broken"), SubResource("move_windup_cut"), SubResource("move_phase"), SubResource("move_won")])
+moves = Array[ExtResource("3_move")]([SubResource("move_kill"), SubResource("move_headshot_kill"), SubResource("move_multi_kill"), SubResource("move_hook_punch"), SubResource("move_returned"), SubResource("move_slam"), SubResource("move_perfect_dodge"), SubResource("move_parry"), SubResource("move_perfect_guard"), SubResource("move_shots_cleared"), SubResource("move_perfect_reload"), SubResource("move_slingshot"), SubResource("move_kickback"), SubResource("move_pop"), SubResource("move_shatter"), SubResource("move_spike"), SubResource("move_chain_shock"), SubResource("move_flash_freeze"), SubResource("move_flare"), SubResource("move_steam"), SubResource("move_thaw"), SubResource("move_critical"), SubResource("move_part_broken"), SubResource("move_windup_cut"), SubResource("move_phase"), SubResource("move_won")])
 mods = Array[ExtResource("4_mod")]([SubResource("mod_airborne"), SubResource("mod_on_the_wall"), SubResource("mod_on_the_rope"), SubResource("mod_at_speed"), SubResource("mod_sliding"), SubResource("mod_point_blank"), SubResource("mod_from_far"), SubResource("mod_last_second"), SubResource("mod_clutch")])
 freshness = Array[ExtResource("6_fresh")]([SubResource("fresh_fresh"), SubResource("fresh_used"), SubResource("fresh_stale"), SubResource("fresh_dead")])

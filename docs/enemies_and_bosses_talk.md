@@ -364,3 +364,6 @@ My proposals (nothing agreed):
 
 **User, 2026-12-15:** "Yes, all but the hook" -> **decided:** dash, slide, wall run and slam are there from the
 start; the hook is earned. Still open: the pistol as the first weapon (my pick), and the order of the rest.
+
+**User, 2026-12-15:** "Yes, build Pop" -> built: the pistol's right mouse throws a light enemy 4.3 m up for 1.2 s,
+helpless until it lands, even out of the middle of a leap. A slam up there spikes it. Not played yet.

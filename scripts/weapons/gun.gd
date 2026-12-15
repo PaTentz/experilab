@@ -21,6 +21,7 @@ signal jammed
 signal blast_jumped            ## a shot aimed down launched you
 signal air_kicked              ## a shot in the air / on the rope shoved you back
 signal kicked_back             ## a second shot (right mouse) threw you the other way: the shotgun's Kickback
+signal popped(body: Node3D)    ## a second shot threw somebody up into the air: the pistol's Pop
 signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloading in the background
 signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
@@ -65,6 +66,7 @@ var _hot_progress := -1.0      ## reload progress when a switch cancelled it (-1
 var _fire_buffer_t := 0.0
 var _second_buffer_t := 0.0
 var _acting := &"fire"         ## which of its actions is shooting right now (its hits and events say it)
+var _second: WeaponAction      ## the second shot being fired right now (null: a normal one)
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
 var trigger_held := false   ## code holds the trigger (the weapon test): fires like holding the mouse button
@@ -110,6 +112,7 @@ func _ready() -> void:
 		_bind_sounds()
 		blast_jumped.connect(func() -> void: player.did.emit(&"blast_jump"))
 		kicked_back.connect(func() -> void: player.did.emit(&"kickback"))
+		popped.connect(func(_b: Node3D) -> void: player.did.emit(&"pop"))
 		reloaded.connect(func(perfect: bool) -> void:
 			player.did.emit(&"reloaded")
 			if perfect:
@@ -398,14 +401,14 @@ func press_second() -> void:
 	_second_buffer_t = fire_buffer
 
 
-## Fire the second shot if allowed. It has its own rest (stats.kick_rest), so it never waits for
+## Fire the second shot if allowed. It has its own rest (stats.second_rest), so it never waits for
 ## the last normal shot, and it cuts a reload short while there are rounds left. It uses up to
-## stats.kick_rounds rounds; with fewer left it fires those. Empty: it reloads.
+## stats.second_rounds rounds; with fewer left it fires those. Empty: it reloads.
 func try_second() -> bool:
 	var a := second_shot()
 	if a == null or not player.can_fire() or _switching() or thrown_out() or _ars().instance(_slot()).second_cooldown > 0.0:
 		return false
-	var rounds := maxi(stats.kick_rounds, 1)
+	var rounds := maxi(stats.second_rounds, 1)
 	if a.cost == WeaponAction.Cost.MAGAZINE and has_magazine():
 		if ammo <= 0:
 			if not reloading and stats.auto_reload:
@@ -418,7 +421,7 @@ func try_second() -> bool:
 		reloading = false
 		reload_progress = 0.0
 	_cancel_charge()
-	_ars().instance(_slot()).second_cooldown = stats.kick_rest
+	_ars().instance(_slot()).second_cooldown = stats.second_rest
 	_cooldown = 1.0 / stats.fire_rate
 	shoot(a, rounds)
 	return true
@@ -627,13 +630,14 @@ func _process(delta: float) -> void:
 ## One shot. `second`: its second shot (right mouse), with `rounds` rounds at once.
 func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	_acting = second.id if second != null else &"fire"
+	_second = second
 	if has_magazine():
 		ammo = maxi(ammo - rounds, 0)
 	var boosted := perfect_buff > 0.0
 	last_boosted = boosted
 	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
 	if second != null:
-		dmg *= stats.kick_damage
+		dmg *= stats.second_damage
 	var full := charges() and charge >= 1.0
 	var pierce := stats.pierce if full else 0
 	var i := _shot_index
@@ -685,6 +689,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	fired.emit()
 	tell_used(def(), _acting)
 	_acting = &"fire"
+	_second = null
 
 
 ## A second shot throws you away from where you aim, any way you look (the shotgun's Kickback):
@@ -811,7 +816,17 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			if stats.close_range > 0.0 and dist <= stats.close_range:   # point blank
 				d *= stats.close_mult
 				_close_hits += 1
-			var result := Combat.strike(collider, &"hit", d, end_point, 1, Strike.of(def()).head(stats.head_mult))   # (what its hits are: tags, posture, head bonus)
+			var blow := Strike.of(def()).head(stats.head_mult)   # (what its hits are: tags, posture, head bonus)
+			var f := WeaponEffect.body_of(collider) as Fighter if _second != null and not _second.builds.is_empty() else null
+			var was_up := f != null and f.conditions.has_id(&"launched")
+			if _second != null:   # (and what this action's hits build up: the Pop's launched)
+				for c: ConditionDef in _second.builds:
+					blow.builds[c] = float(blow.builds.get(c, 0.0)) + _second.builds[c]
+			var result := Combat.strike(collider, &"hit", d, end_point, 1, blow)
+			if f != null and is_instance_valid(f) and not was_up and f.conditions.has_id(&"launched"):
+				if stats.pop_lift > 0.0:   # (its own throw; one that shrugs it off, a boss, isn't moved at all)
+					f.lift(stats.pop_lift)
+				popped.emit(f)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
@@ -1062,6 +1077,10 @@ func draw_over_crosshair(hud: Hud, c: Vector2, outline: Color, style: int, cone:
 		var cyan := UiStyle.CYAN
 		hud.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
 		hud.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
+	var rest := _ars().instance(_slot()).second_cooldown if second_shot() != null else 0.0
+	if rest > 0.0 and stats.second_rest > 0.0:   # (right mouse resting: a thin ring fills up, and is gone when it's ready)
+		var sr := maxf(cone, 6.0) + 16.0
+		hud.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(rest / stats.second_rest, 0.0, 1.0)), 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
 	var bolt := bolt_progress()
 	if bolt >= 0.0:
 		var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0
