@@ -968,9 +968,8 @@ func _perfect_guard() -> void:
 	_flash = 1.0
 	player.healing.give(st.perfect_heal, "parry")
 	meter = minf(meter + st.perfect_refill, st.guard_meter)
-	Fx.hitstop(0.08)
-	Fx.shake(0.3)
-	player.camera.punch_fov(-3.0)
+	var ahead := -player.camera.global_basis.z
+	player.fight_feel.parried(player.camera.global_position + ahead * 1.5, ahead)
 	# The flick: the blade snaps out across and up (sending it back), then settles into the guard.
 	var p := _guard_pose()
 	_act([[0.0, p[0], p[1]], [0.05, POSES.flick_pos, POSES.flick_dir], [0.13, POSES.flick_pos, POSES.flick_dir], [0.27, p[0], p[1]]],

@@ -34,7 +34,7 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 	e.append(_page("Your moves", "Shooting & reload",
 		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound).\n[b]Active reload[/b]: press " + _k("reload") + " again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower."))
 	e.append(_page("Your moves", "Punch & parry",
-		_k("melee") + " punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little."))
+		_k("melee") + " punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " what's coming at you. Shots fly back at whatever is near your crosshair, faster and much stronger. An enemy's own blow (a leap, a kick) does nothing to you: it's thrown back and lies open. Either way you heal a little."))
 	for slot in Weapons.ordered():   # a weapon with a page of its own (the sword), from its WeaponDef
 		var bd := Weapons.def(slot)
 		if bd.codex_own_page and bd.codex != "":

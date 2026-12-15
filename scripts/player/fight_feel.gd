@@ -10,10 +10,19 @@ extends Node
 @export_group("Your hits")
 @export_range(0.0, 0.3, 0.005) var big_hit_freeze := 0.1   ## a really big hit (big_hit_at or more) freezes the game this many seconds. Smaller ones less, down to none at 40 damage. More = heavier, too much = it stutters
 @export_range(50.0, 500.0, 5.0) var big_hit_at := 200.0   ## how much damage counts as a really big hit
-@export_range(0.0, 0.2, 0.005) var punch_freeze := 0.04   ## a punch that lands freezes the game this many seconds. 0 = none
+@export_range(0.0, 0.2, 0.005) var punch_freeze := 0.07   ## a punch that lands freezes the game this many seconds. 0 = none
+@export_range(0.0, 3.0, 0.05) var punch_jolt := 1.0   ## how hard your view is thrown forward with a punch that lands, like your whole body is behind it. 0 = not at all
+@export_range(0.0, 1.0, 0.01) var punch_shake := 0.25   ## how much a punch that lands shakes the view
 @export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much more an enemy is thrown back by a big hit than by a small one. 0 = every hit moves it the same
 @export_range(0.0, 3.0, 0.05) var hit_bits := 1.0   ## how many bits fly off an enemy when you hit it, the way your hit went; more for bigger hits. 0 = none
 @export_range(1.0, 30.0, 0.5) var hit_bits_speed := 9.0   ## how fast those bits fly (m/s). More = a violent burst, less = they drop off
+
+@export_group("Your parries")
+@export_range(0.0, 0.4, 0.005) var parry_freeze := 0.16   ## a parry (fist or sword) freezes the game this many seconds: the moment you won. More = bigger, too much = it interrupts you
+@export_range(0.0, 1.0, 0.01) var parry_flash := 0.3   ## how white the screen flashes on a parry. 0 = no flash
+@export_range(0.0, 20.0, 0.5) var parry_kick := 9.0   ## how many degrees the view punches in on a parry. 0 = none
+@export_range(0.0, 1.0, 0.01) var parry_shake := 0.4   ## how much a parry shakes the view
+@export_range(0.0, 3.0, 0.05) var parry_burst := 1.0   ## how big the burst of sparks and the ring are where you met it. 0 = none
 
 @export_group("Your kills")
 @export_range(0.0, 0.3, 0.005) var kill_freeze := 0.08   ## killing an enemy freezes the game this many seconds, so you feel it go. 0 = none
@@ -27,6 +36,7 @@ extends Node
 @export_range(0.0, 1.0, 0.01) var hurt_shake := 0.35   ## how much a normal hit on you (25 damage) shakes the view. Bigger hits more, small ones less
 @export_range(0.0, 20.0, 0.5) var hurt_jolt := 4.0   ## how many degrees your view is knocked the way the hit went (25 damage), so you feel where it came from. It comes straight back; 0 = none
 
+var flash := 0.0   ## how white the screen is now (the HUD draws it)
 const SMALL := 40.0    ## damage where the freeze starts growing
 const USUAL := 25.0    ## an ordinary hit: the reactions are set for this much damage
 var player: Player
@@ -74,6 +84,27 @@ func _killed(f: Fighter) -> void:
 ## Your punch landed.
 func punched() -> void:
 	Fx.hitstop(punch_freeze * fight_feel)
+	player.camera.add_trauma(punch_shake * fight_feel)
+	player.camera.jolt(Vector3(-1.2, -1.8, -2.5) * punch_jolt * fight_feel)
+	player.camera.punch_fov(-3.0 * punch_jolt * fight_feel)
+
+
+## You parried something at `at`, sent off along `way` (fist or sword, a shot or a blow).
+func parried(at: Vector3, way: Vector3) -> void:
+	if fight_feel <= 0.0:
+		return
+	Fx.hitstop(parry_freeze * fight_feel)
+	flash = minf(parry_flash * fight_feel, 0.8)
+	player.camera.punch_fov(-parry_kick * fight_feel)
+	player.camera.add_trauma(parry_shake * fight_feel)
+	if parry_burst > 0.0:
+		Fx.impact(at, Color(0.8, 1.0, 1.0), 3.0 * parry_burst)
+		Fx.shockwave(at, 2.5 * parry_burst, Color(0.5, 0.95, 1.0))
+		Fx.hit_bits(at, way, roundi(16.0 * parry_burst), hit_bits_speed * 1.6, [Color.WHITE, Color(0.5, 0.95, 1.0)])
+
+
+func _process(delta: float) -> void:
+	flash = maxf(flash - delta * 3.0, 0.0)
 
 
 ## Something hit you for `amount`, travelling along `way`.

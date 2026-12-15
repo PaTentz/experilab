@@ -645,6 +645,8 @@ func receive_hit(hit: HitInfo) -> void:
 		return
 	if abilities.evades(hit):   # (a dash: a perfect dodge, or its untouchable start)
 		return
+	if melee != null and melee.parries(hit):   # (your fist met it)
+		return
 	var amount := hit.amount
 	var from_dir := hit.from_dir
 	var source := hit.source
@@ -663,6 +665,8 @@ func receive_hit(hit: HitInfo) -> void:
 		items.hurt()
 	last_hurt_source = source
 	last_hurt_from = -Vector3(from_dir.x, 0.0, from_dir.z).normalized() if Vector2(from_dir.x, from_dir.z).length() > 0.01 else Vector3.ZERO
+	if melee != null and amount < health:
+		melee.took(hit, amount)
 	health = maxf(health - amount, 0.0)
 	if not hit.soft:   # (a condition ticking doesn't shove you or shake the view)
 		var push := Vector3(from_dir.x, 0.0, from_dir.z).normalized() * hurt_knockback

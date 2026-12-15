@@ -347,6 +347,9 @@ func _draw() -> void:
 		lines_col.a = sin(t * PI) * minf(0.3 * _streak_intensity * _streak_more * speed_lines_strength * player.move_feel.move_feel, 1.0)
 		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
 
+	if player != null and player.fight_feel.flash > 0.0:   # (a parry)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 1.0, player.fight_feel.flash))
+
 	# Hurt flash
 	if _hurt > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, 0.22 * _hurt))

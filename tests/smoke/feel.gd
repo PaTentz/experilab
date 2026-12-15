@@ -168,7 +168,7 @@ func _fight_feel_checks(player) -> void:
 	_feel_calm(player)
 	player.melee.punch()
 	var air: Array = _feel_now(player)
-	_check("fight feel: a punch that lands freezes the game 0.04 s, one in the air doesn't", absf(punch[0] - 0.04) < 0.002 and air[0] == 0.0, [punch, air])
+	_check("fight feel: a punch that lands freezes the game 0.07 s, one in the air doesn't", absf(punch[0] - 0.07) < 0.002 and air[0] == 0.0, [punch, air])
 
 	# Getting hit: by how hard, and the way it went; it comes back by itself.
 	player.invulnerable = false
@@ -215,3 +215,104 @@ func _fight_feel_checks(player) -> void:
 
 func _feel_dash(player, on: bool) -> void:
 	player.dash._timer = 0.1 if on else 0.0
+
+
+## Your fist against a leap: it meets it, you press early, you press a moment late, far too late,
+## looking away, with the switch off. And how a punch and a parry show.
+func _fist_parry_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	var me = player.melee
+	var ff = player.fight_feel
+	var was_at: Vector3 = player.global_position
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	await _frames(2)
+	var parries := [0]
+	var count := func(n: int) -> void: parries[0] += n
+	me.parried.connect(count)
+
+	# [when you press, looking away, switch on] -> [parries, health lost, down for, thrown back from you]
+	var got := {}
+	for c: Array in [["met", 0.0, false, true], ["early", 0.15, false, true], ["late", -0.07, false, true], ["too late", -0.3, false, true],
+			["away", 0.15, true, true], ["off", 0.15, false, false]]:
+		player.health = player.max_health
+		me._cd = 0.0
+		me.since_punch = 99.0
+		me._active = 0.0
+		me._late_by = null
+		me.parry_attacks = c[3]
+		me.reach = 2.6 if c[0] == "met" else 0.5   # (the others: the sweep itself mustn't meet it, only the window)
+		var f = await _hasp_at(player, at, 8.0)
+		player.rotation.y = PI if c[2] else 0.0
+		player.head.rotation.x = 0.0
+		parries[0] = 0
+		var downs := []
+		f.knocked_down.connect(func(t: float) -> void: downs.append(t))
+		var hurts := [0]
+		var on_hurt := func(_a: float) -> void: hurts[0] += 1
+		player.hurt.connect(on_hurt)
+		f.force_move(&"leap")
+		await _until(func() -> bool: return not f._leap.is_empty(), 90)
+		if c[1] >= 0.0:   # (pressed before it gets here)
+			var near: float = 3.2 if c[0] == "met" else 4.2
+			await _until(func() -> bool: return f.global_position.distance_to(player.global_position) < near, 60)
+			me.punch()
+		else:
+			await _until(func() -> bool: return hurts[0] > 0, 90)
+			await _hitstop_over()
+			var t0: float = fx.now()
+			while fx.now() - t0 < -c[1] - 0.06:
+				await physics_frame
+			if c[0] == "too late":
+				await _frames(10)
+			me.punch()
+		var froze := 0.0
+		var flashed := 0.0
+		for i in 40:
+			froze = maxf(froze, fx._hitstop_until - fx.now())
+			flashed = maxf(flashed, ff.flash)
+			await physics_frame
+		await _hitstop_over()
+		got[c[0]] = [parries[0], snappedf(player.max_health - player.health, 1.0), downs.duplicate(), snappedf(froze, 0.01), flashed > 0.1,
+			f.global_position.z < player.global_position.z - 2.5]
+		player.hurt.disconnect(on_hurt)
+		await _crowd_free([f])
+	me.parry_attacks = true
+	me.reach = 2.6
+	for how: String in ["met", "early", "late"]:
+		_check("fist parry (%s): one parry, no health lost, it's down for 2 s, thrown back; the game freezes and flashes" % how,
+			got[how][0] == 1 and got[how][1] == 0.0 and got[how][2] == [2.0] and got[how][3] >= 0.14 and got[how][4] and got[how][5], got[how])
+	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25 and it isn't down",
+		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == []), got)
+
+	# The arm is out the moment it lands; a miss and a hit sound different; what it hits is shoved.
+	var d = await _hasp_at(player, at, 1.9)
+	player.rotation.y = 0.0
+	player.head.rotation.x = -0.5
+	await _frames(3)
+	me._cd = 0.0
+	var sounds := []
+	var hit_it := func() -> void: sounds.append("hit")
+	me.punch_landed.connect(hit_it)
+	var from: float = d.global_position.z
+	me.punch()
+	var out: float = me._fist.position.distance_to(me.OUT)
+	await _hitstop_over()
+	await _frames(20)
+	var shoved: float = from - d.global_position.z
+	await _crowd_free([d])
+	me.punch()
+	var miss_out: float = me._fist.position.distance_to(me.OUT)
+	await _frames(25)
+	_check("punch: landing, the arm is all the way out at once (a miss reaches out), a miss has no hit sound, what it hits is shoved back, the arm goes away",
+		out < 0.01 and miss_out > 0.3 and sounds == ["hit"] and shoved > 0.4 and not me._fist.visible, [out, miss_out, sounds, shoved, me._fist.visible])
+	me.punch_landed.disconnect(hit_it)
+	me.parried.disconnect(count)
+	player.health = player.max_health
+	player.invulnerable = inv
+	player.head.rotation.x = 0.0
+	_put(player, was_at)
+	floor_box.queue_free()
+	_feel_calm(player)

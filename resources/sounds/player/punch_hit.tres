@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BankSound" format=3]
+
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
+
+[sub_resource type="Resource" id="L1"]
+script = ExtResource("2")
+from_hz = 150.0
+to_hz = 38.0
+duration = 0.22
+volume = 0.9
+
+[sub_resource type="Resource" id="L2"]
+script = ExtResource("2")
+wave = "noise"
+duration = 0.05
+volume = 0.6
+
+[sub_resource type="Resource" id="L3"]
+script = ExtResource("2")
+wave = "square"
+from_hz = 240.0
+to_hz = 70.0
+duration = 0.06
+volume = 0.25
+
+[resource]
+script = ExtResource("1")
+id = "punch_hit"
+category = "player"
+layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3")])

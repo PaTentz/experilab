@@ -2,10 +2,13 @@ class_name Melee
 extends Ability
 ## Quick punch (melee key), one of your moves (Ability; its arm rides on the camera). For a short window after pressing, it hits targets
 ## in a cone in front of the camera and PARRIES enemy projectiles in reach:
-## they fly back toward whatever is closest to the crosshair, faster and stronger.
+## they fly back toward whatever is closest to the crosshair, faster and stronger. It parries an
+## enemy's own blow too (a leap, a kick: whatever the sword's perfect guard can): punch it as it
+## comes and it costs you nothing, throws it back and leaves it down (MoveDef.parry_down).
 
 signal punched
 signal parried(count: int)
+signal punch_landed         ## a punch hit something
 signal hook_punched   ## punched an enemy you just hooked
 
 @export_group("Punch")
@@ -16,23 +19,37 @@ signal hook_punched   ## punched an enemy you just hooked
 @export var active_time := 0.14         ## how long a punch can hit and parry, in seconds
 @export var cooldown := 0.45   ## seconds before you can punch again
 
+@export_range(0.0, 30.0, 0.5) var punch_push := 7.0   ## how hard a punch shoves what it hits (m/s), less the heavier it is. 0 = it stays where it was
+
 @export_group("Parry")
+@export var parry_attacks := true   ## punching an enemy as it strikes (a leap, a kick) parries it: no damage, it's thrown back and lies open. Off: only its shots can be parried
+@export_range(0.0, 0.6, 0.01) var parry_window := 0.2   ## how long after you press a blow that reaches you still counts as parried, in seconds. More = easier
+@export_range(0.0, 0.3, 0.01) var parry_late := 0.1   ## press this many seconds too late (it just hit you) and it still counts: you get the health back. 0 = too late is too late
+@export_range(0.0, 40.0, 0.5) var parry_push := 16.0   ## how hard a parried enemy is thrown back (m/s), less the heavier it is
 @export var parry_reach := 3.2          ## enemy shots within this many metres in front of you can be parried
 @export var parry_speed_mult := 2.2   ## how much faster a parried shot flies back (2.2 = a bit over twice as fast)
-@export var parry_damage_mult := 2.0   ## how much harder a parried shot hits (2 = twice as hard)
+@export var parry_damage_mult := 2.0   ## how much harder a parried shot hits (2 = twice as hard); parrying a blow does this many times a punch's damage
 @export var parry_aim_assist := 0.96    ## how close to your crosshair an enemy must be for a parried shot to aim itself at it (closer to 1 = stricter); otherwise it flies straight ahead
-@export var parry_hitstop := 0.08   ## the game freezes for this many seconds on a parry, to make it feel heavy
 @export var parry_heal := 10.0          ## health you get back for each parry
 
 var _active := 0.0
 var since_punch := 99.0                  ## seconds since the last punch started (bosses read it for counters)
 var _cd := 0.0
 var _hit_this_punch: Array = []
-var _anim := 0.0                        ## 1 at punch start, falls to 0
+var _arm_t := 99.0                      ## seconds since the arm started out
+var _late_by: Fighter                   ## who just hit you with a blow you could have parried...
+var _late_lost := 0.0                   ## ...the health it took
+var _late_down := 0.0                   ## ...how long a parry leaves it down
+var _late_at := -100.0                  ## ...and when (Fx.now)
 var _fist: MeshInstance3D
+var _arm: MeshInstance3D                ## the plain block arm behind it
 
 const REST := Vector3(-0.32, -0.55, -0.35)
-const OUT := Vector3(-0.1, -0.2, -0.85)
+const OUT := Vector3(-0.06, -0.15, -0.95)
+const ELBOW := Vector3(-0.62, -0.62, -0.1)   ## where the arm comes from, off the screen's corner
+const ARM_OUT := 0.04    ## seconds the arm takes out (one that lands is there at once)
+const ARM_HOLD := 0.08   ## it stays there
+const ARM_BACK := 0.16   ## and comes back
 
 
 func _ready() -> void:
@@ -53,6 +70,18 @@ func _ready() -> void:
 	_fist.visible = false
 	_fist.name = "FistArm"
 	player.camera.add_child(_fist)   # (where the punch is seen: in front of your view)
+	_arm = MeshInstance3D.new()
+	var sleeve := BoxMesh.new()
+	sleeve.size = Vector3(0.12, 0.12, 1.0)   # (a metre long: scaled to reach)
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.2, 0.2, 0.3)
+	sleeve.material = cloth
+	_arm.mesh = sleeve
+	_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arm.layers |= WeaponModel.VIEW_LAYER
+	_arm.visible = false
+	_arm.name = "Arm"
+	player.camera.add_child(_arm)
 
 
 ## After your step (Abilities.after_step, the moment it always ran): your key, the punch's sweep.
@@ -71,11 +100,29 @@ func after_step(delta: float) -> void:
 func frame(delta: float) -> void:
 	if _fist == null or not can_process():
 		return
-	_anim = maxf(_anim - delta / (active_time + 0.12), 0.0)
-	_fist.visible = _anim > 0.0
-	# Fast out, slower back.
-	var t := sin(clampf(1.0 - _anim, 0.0, 1.0) * PI)
+	_arm_t += delta
+	_pose_arm()
+
+
+## The arm where it is now: out fast, held a moment, slower back.
+func _pose_arm() -> void:
+	var t := minf(_arm_t / ARM_OUT, 1.0)
+	if _arm_t > ARM_OUT + ARM_HOLD:
+		t = 1.0 - smoothstep(0.0, 1.0, (_arm_t - ARM_OUT - ARM_HOLD) / ARM_BACK)
+	_fist.visible = t > 0.0
 	_fist.position = REST.lerp(OUT, t)
+	var along := _fist.position - ELBOW
+	var turn := Basis.looking_at(along.normalized())
+	_fist.basis = turn.scaled(Vector3.ONE * lerpf(1.0, 1.4, t))
+	_arm.visible = _fist.visible
+	_arm.transform = Transform3D(turn * Basis.from_scale(Vector3(1.0, 1.0, along.length())), ELBOW + along * 0.5)
+
+
+## It landed: the arm is all the way out this instant (the freeze shows it there).
+func _arm_lands() -> void:
+	_arm_t = maxf(_arm_t, ARM_OUT) if _arm_t <= ARM_OUT + ARM_HOLD else ARM_OUT
+	if _fist != null:
+		_pose_arm()
 
 
 ## Start a punch (also callable from tests / console).
@@ -83,11 +130,72 @@ func punch() -> void:
 	_cd = cooldown
 	_active = active_time
 	since_punch = 0.0
-	_anim = 1.0
+	_arm_t = 0.0
 	_hit_this_punch.clear()
 	player.camera.add_trauma(0.08)
 	punched.emit()
+	if _late_by != null and is_instance_valid(_late_by) and Fx.now() - _late_at <= parry_late and parry_attacks and _faces(_late_by):
+		player.healing.give(_late_lost, "parry")   # (a moment late: what it took comes back)
+		_hit_this_punch.append(_late_by)
+		_parry_blow(_late_by, _late_down, "late")
+	_late_by = null
 	_sweep()
+
+
+## A blow (`hit`) is about to land on you: your punch parries it? Then it does nothing to you.
+func parries(hit: HitInfo) -> bool:
+	if not enabled or not parry_attacks or since_punch > parry_window or not _parryable(hit) or not _faces(hit.by as Fighter):
+		return false
+	var f := hit.by as Fighter
+	_hit_this_punch.append(f)
+	_parry_blow.call_deferred(f, f.move.parry_down if f.move != null else 0.0, "blow")   # (not from inside its own swing)
+	return true
+
+
+## A blow landed on you for `lost`: press within parry_late and it's parried after all.
+func took(hit: HitInfo, lost: float) -> void:
+	if _parryable(hit) and lost > 0.0:
+		_late_by = hit.by as Fighter
+		_late_lost = lost
+		_late_down = _late_by.move.parry_down if _late_by.move != null else 0.0
+		_late_at = Fx.now()
+
+
+## An enemy's own body hitting you, that a perfect guard could send back.
+func _parryable(hit: HitInfo) -> bool:
+	return not hit.soft and hit.can_parry() and hit.has("melee") and hit.by is Fighter
+
+
+## You're looking its way (up and down don't matter: a leap comes from above).
+func _faces(f: Fighter) -> bool:
+	var to := f.global_position - player.global_position
+	var fwd := -player.global_basis.z
+	var flat := Vector2(to.x, to.z)
+	return flat.length() < 0.3 or flat.normalized().dot(Vector2(fwd.x, fwd.z).normalized()) >= 0.3
+
+
+## `f` is parried: thrown back, hurt, down for `down` seconds.
+func _parry_blow(f: Fighter, down: float, how: String) -> void:
+	if not is_instance_valid(f) or f.health.is_dead:
+		return
+	_arm_lands()
+	since_punch = 99.0   # (one punch, one parry)
+	f.knock_down(down)
+	var way := f.global_position - player.global_position
+	way.y = 0.0
+	way = way.normalized() if way.length() > 0.1 else -player.global_basis.z
+	var s := Strike.new()
+	s.source = &"parry"
+	s.push = parry_push
+	s.lift = parry_push * 0.3
+	s.travel = way
+	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), 1, s)
+	if r != null and r.damage > 0.0:
+		player.hit_confirmed.emit(r)
+	player.healing.give(parry_heal, "parry")
+	player.fight_feel.parried(Combat.center(f), way)
+	Telemetry.log_event("parry_blow", {"how": how, "who": f.title.to_lower(), "down": down})
+	parried.emit(1)
 
 
 func _sweep() -> void:
@@ -106,8 +214,8 @@ func _sweep() -> void:
 			count += 1
 	if count > 0:
 		player.healing.give(parry_heal * count, "parry")
-		Fx.hitstop(parry_hitstop)
-		Fx.shake(0.3)
+		_arm_lands()
+		player.fight_feel.parried(eye + fwd * 1.5, fwd)
 		parried.emit(count)
 
 	# Punch enemies (once each per punch)
@@ -118,6 +226,9 @@ func _sweep() -> void:
 		var to := closest - eye
 		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone and Combat.reaches(eye, t):
 			_hit_this_punch.append(t)
+			if parry_attacks and t is Fighter and (t as Fighter).parry_now() > 0.0:   # (it's striking: the punch meets it)
+				_parry_blow(t as Fighter, (t as Fighter).parry_now(), "met")
+				continue
 			var dmg := damage
 			var hook: Grapple = player.grapple
 			var hooked := hook != null and hook.hook_punch_ready(t)
@@ -126,6 +237,7 @@ func _sweep() -> void:
 				hook.consume_hook_punch()
 			# Enemies that care can tell a punch from a bullet (the hit says which).
 			var punch := Strike.new()
+			punch.push = punch_push
 			punch.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
 			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t), 1, punch)   # (the weapon in your hands adds its punch effects)
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)
@@ -136,10 +248,11 @@ func _sweep() -> void:
 				hook_punched.emit()
 				Telemetry.log_event("hook_punch", {"dmg": snappedf(result.damage, 0.1)})
 			if result.damage > 0.0:
+				_arm_lands()
 				player.fight_feel.punched()
+				punch_landed.emit()
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
-				player.camera.add_trauma(0.2)
 
 
 ## Toward the enemy nearest the crosshair (if close enough to it), else straight ahead.
@@ -176,6 +289,7 @@ func show_remote(kind: String, _args: Array, r: Node3D, at: Vector3) -> void:
 ## Its own sounds (from _ready).
 func _bind_sounds() -> void:
 	punched.connect(func() -> void: Sfx.play("punch"))
+	punch_landed.connect(func() -> void: Sfx.play("punch_hit"))
 	parried.connect(func(_n: int) -> void: Sfx.play("parry"))
 	hook_punched.connect(func() -> void: Sfx.play("slam"))
 

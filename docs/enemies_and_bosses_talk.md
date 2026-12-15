@@ -630,3 +630,17 @@ knocked view spoil aiming, does the last kill's slow motion get old.
   10 m). One hook punch did 204 and killed the Winch. Then about 20 s with the fist only, mostly standing still: 24 punches, seven leaps taken,
   won because punches and kills heal. Trying the punch, or stuck without a better idea: not known.
 **Proposal (Claude, not agreed):** remake the wind: deeper and softer, from about 35 m/s, so only truly fast moments have it.
+
+**User (2026-12-15), on the fist-only end of that fight:** "i was trying to see how the punch/parry feels and it felt kinda
+underwhelming". **What was wrong** (Claude's mistake not to have seen it): the fist could only parry flying shots. HASP and
+the Winch fire none, so none of their punches could ever parry, though the key and HASP's page say "parry". In four of the seven leaps that
+hit them, a punch landed within 0.1 s. Also: the arm came out 0.13 s after the hit, a hit sounded like a miss, nothing was pushed.
+**Built:**
+- **The fist parries blows** (a leap, a kick: what the sword's perfect guard can): punch into it, up to 0.2 s before it lands or
+  0.1 s after (the health comes back). Thrown back, 40 damage (60 on the light), down as long as the sword's parry leaves it (leap 2 s, kick
+  1.2 s). Lab, Melee: `parry_attacks`, `parry_window`, `parry_late`, `parry_push`.
+- **Every parry** (fist, shots, sword's perfect guard) feels the same: 0.16 s freeze (was 0.08), white flash, view punch, ring and sparks, a deep
+  boom. Lab, Fight feel, Your parries.
+- **The punch:** a block arm, all the way out the moment it lands; its own hit sound; a shove (`punch_push` 7); 0.07 s freeze (was 0.04);
+  the view thrown forward (`punch_jolt`).
+Not played yet. To watch: is it too easy next to the sword's guard, do the flash and the long freeze get old.

@@ -542,6 +542,17 @@ func tell() -> void:
 			feel.danger()
 
 
+## It's striking now with something a parry can meet: how long that leaves it down (seconds), else 0.
+func parry_now() -> float:
+	if move == null or _down or situation == &"dead":
+		return 0.0
+	for s: StringName in _live:
+		var h := _live[s] as HitDef
+		if not _landed.has(s) and h.tags.has("melee") and h.info(0.0, Vector3.ZERO, "").can_parry():
+			return move.parry_down
+	return 0.0
+
+
 ## The hit shape `shape` is live: it hits you (once) while you're inside it.
 func strike_on(shape: StringName) -> void:
 	if move == null:
