@@ -648,3 +648,11 @@ Not played yet. To watch: is it too easy next to the sword's guard, do the flash
 **User (2026-12-15):** "IS THERE a setting for lets say the "attack speed" of the assault rifle?" Yes: Lab, Weapons, Assault rifle,
 `fire_rate` (10 shots a second). **Fixed on the way:** it rounded down to the game's 60 steps a second (10 gave about 8.6, 16 to 19 all gave
 15), on every gun. Now you get what you set, so the rifle at 10 really is about 15% faster than before.
+
+**User (2026-12-15):** "ok i played a bit. do we ahve settings for the "projectiles" size, trails, speed, whatever else?"
+From the recordings: 6 fist parries from 12 punches, over two fights (won 49.3 s rank X, 57.3 s rank SS). Then the rifle at `fire_rate` 13: won in
+25.2 s with the rifle alone (85 of 150 hit, against 6 of 61 earlier), rank SSS. No stutters in the fights.
+**Now:** the guns have no projectiles: a shot lands at once and the streak is only drawn (colour, width, time on screen: in each
+gun's file, not in the Lab). Arrow, bomb and boomerang do fly, with size, speed, gravity, bounces and more in their files, not in the Lab; no trails.
+**Proposal (Claude, not agreed):** put them in the Lab: per gun the streak's size, length, flight speed, colour, how long it
+lingers, and the impact's size; for flying shots size, speed, drop, trail. Gun hits stay instant, only the look flies.
