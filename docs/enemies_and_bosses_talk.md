@@ -429,3 +429,28 @@ pistol, since the hook is earned later. It takes one thing away from you and har
 
 To build for A: the cord between two fighters (a shared piece, any pair can use it later). Already there: flying
 movers, the launch, the parry knock-down, the group rule.
+
+**Decided (user, 2026-12-15):** "The Winch" -> A is the one being designed.
+
+**The Winch in detail (proposals, nothing below agreed).** Changed from my first version, after checking our numbers:
+- **The drag starts late:** the corded HASP misses, lands, and only 0.35 s later the cord goes tight and drags it
+  about 5 m away from you. A quick hit still lands; a slow one doesn't. (It was "at once": that only feels unfair.)
+  You can shoot it while it's dragged. Then it may leap again, always with the full warning.
+- **It keeps its HASP** until that one dies or the cord snaps. (It was "another one every ~6 s": too much to follow.)
+  It picks the HASP that is next to attack.
+- **More health: 250** (it was 100: the rifle does 100 damage a second). Shooting it out of the air: about 3 s with
+  the rifle, 5 with the pistol, reload included. It gives no health that way.
+- **The crash:** the rule is "the corded HASP is in the air because of you", never "Pop" by name, so later weapons
+  work too. It's reeled in, both fall and lie open 2.5 s, the HASP takes 60 of its 200. The Winch on the floor dies
+  to one punch, slam or sword hit, and that heals you 40. So with fist + pistol: Pop, crash, punch.
+- **Snapping the cord:** parry the HASP, or knock it down in its leap. 4 s until the next cord.
+- **Where it is:** about 7 m up, over the pack, slow (4 m/s). HASP's room is 12 m high, so there's air above it. It
+  flies, so it also works under an open sky. From the low roof or a wall kick you can just about punch it.
+- **All HASPs dead:** it sinks to the floor and lies there.
+- **Look:** a cable reel about 1.2 m wide, dark blocks, purple light (HASP is acid green). The cord is the thing you
+  read: thin and dim when loose, thick and bright when it pulls. The reel spins while it pulls.
+- **Sound:** a low hum; a hard clunk when the cord goes tight (your cue that the opening is closing); a rising whine
+  while it reels.
+- **Fights:** in HASP's room: one HASP + Winch, then three + Winch. The plain HASP fight stays as it is.
+- **The risk:** being robbed of a hit may annoy more than excite. So the delay, the drag and the cord's rest are Lab
+  knobs. If one HASP + Winch isn't fun, the idea is wrong, and more numbers won't save it.
