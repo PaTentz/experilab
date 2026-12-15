@@ -109,6 +109,7 @@ func _sections() -> Array:
 		["wallrunset", func() -> void: await _wallrun_settings_checks(_p())],
 		["airturn", func() -> void: await _air_turn_checks(_p())],
 		["mantleset", func() -> void: await _mantle_settings_checks(_p())],
+		["airattack", func() -> void: await _air_attack_checks(_p())],
 		["pad", func() -> void: await _pad_checks(_p())],
 		["sword", func() -> void: await _sword_checks(_p())],
 		["modes", func() -> void: _modes_checks(current_scene)],

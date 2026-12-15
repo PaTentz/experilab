@@ -51,6 +51,11 @@ signal did(what: StringName)
 @export var jump_cut := 0.55            ## with variable jump: how much upward speed you keep when you let go early (1 = no effect)
 
 
+@export_group("Attacking in the air")
+@export_range(0.0, 3.0, 0.05) var attack_float_time := 0.5   ## using a weapon (or your fist) in the air slows your fall for this many seconds; each attack starts it again, so you stay up while you keep attacking. Less = only a short catch, 0 = off (attacks don't change your fall)
+@export_range(0.0, 20.0, 0.5) var attack_float_fall := 2.0   ## how fast you still sink (m/s) while an attack holds you up. 0 = you hang still in the air, more = you keep dropping
+@export_range(10.0, 1000.0, 10.0) var attack_float_brake := 200.0   ## how hard an attack brakes a fast fall. More = it stops you at once, less = it eases you to a stop
+
 @export_group("Health")
 @export var max_health := 100.0   ## your full health
 @export var invulnerable := false   ## nothing can hurt you (for testing)
@@ -155,6 +160,8 @@ var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last 
 var sprinting := false
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
 var _thrown_t := 0.0   ## after keep_thrown(): keys against your flight do not brake it
+var _float_t := 0.0   ## an attack holds you up in the air this much longer (attack_float_time)
+var _charging := false   ## holding a charged shot or a drawn bow: that holds you up too
 var _turn_wait := 0.0   ## after hold_air_turn(): no air turning yet
 var health := 100.0
 
@@ -256,6 +263,12 @@ func _ready() -> void:
 	swim = abilities.get_ability(&"swim") as Swim
 	melee = abilities.get_ability(&"melee") as Melee
 	grapple = abilities.get_ability(&"grapple") as Grapple
+	# Any weapon, and the fist: attacking in the air slows your fall (attack_float_time).
+	arsenal.used.connect(func(_d: WeaponDef, _a: StringName) -> void: _float_t = attack_float_time)
+	melee.punched.connect(func() -> void: _float_t = attack_float_time)
+	arsenal.charging.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = true)
+	arsenal.released.connect(func(_d: WeaponDef, _a: StringName) -> void: _charging = false)
+	arsenal.swapped.connect(func(_slot: int) -> void: _charging = false)
 	state = PlayerState.new()   # (after the moves, the gun and the sword: it listens to them)
 	state.name = "State"
 	state.player = self
@@ -372,6 +385,7 @@ func _step(delta: float) -> void:
 	_launch_t = maxf(_launch_t - delta, 0.0)
 	_thrown_t = maxf(_thrown_t - delta, 0.0)
 	_turn_wait = maxf(_turn_wait - delta, 0.0)
+	_float_t = maxf(_float_t - delta, 0.0)
 	var on_floor := is_on_floor() and _launch_t <= 0.0
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 
@@ -530,6 +544,8 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 		if add > 0.0:
 			hvel += wish * minf(air_accel * air_wish_cap * delta, add)
 	velocity.y -= gravity * delta
+	if attack_float_time > 0.0 and (_float_t > 0.0 or _charging) and velocity.y < -attack_float_fall:
+		velocity.y = minf(velocity.y + (gravity + attack_float_brake) * delta, -attack_float_fall)
 	return hvel
 
 
@@ -854,6 +870,8 @@ func respawn(where: Variant = null) -> void:
 	health = max_health
 	_thrown_t = 0.0
 	_turn_wait = 0.0
+	_float_t = 0.0
+	_charging = false
 	conditions.clear()
 	if stagger_left > 0.0:
 		stagger_left = 0.0

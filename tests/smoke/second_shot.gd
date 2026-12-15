@@ -448,3 +448,124 @@ func _second_ready(player, gun, pos: Vector3, pitch: float) -> void:
 	gun.ammo = gun.stats.magazine_size
 	gun._cooldown = 0.0
 	player.arsenal.instance(player.arsenal.weapon).second_cooldown = 0.0
+
+
+## Attacking in the air slows your fall (Player.attack_float_time): every weapon and the fist, with
+## the real buttons; it wears off; a held charge holds you; the plunge and the slam still dive.
+func _air_attack_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ars = player.arsenal
+	var at := Vector3(0, 300, 1700)
+	var floor_box := _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	var keep := [player.attack_float_time, player.attack_float_fall, player.invulnerable]
+	player.invulnerable = true
+	await _frames(2)
+	# Your trigger (or fist), down or up. (Without a window the mouse doesn't count: held by code, as the
+	# range does.)
+	var trigger := func(key: String, down: bool) -> void:
+		if key == "melee":
+			if down:
+				player.melee.punch()
+		elif player.held_handler() == player.sword:
+			if down:
+				player.sword.slash()
+		elif player.held_handler() == player.swinger:
+			player.swinger.held_by_code[&"fire"] = down
+		else:
+			player.gun.trigger_held = down
+	# Falling at 20 m/s from 60 m up, `key` held for `held` frames from the start: your fall speed each frame.
+	var drop := func(key: String, held: int, n: int, pitch := 0.0) -> Array:
+		_put(player, at + Vector3(0, 60, 0))
+		player.head.rotation.x = deg_to_rad(pitch)
+		await _hitstop_over()
+		player.global_position = at + Vector3(0, 60, 0)
+		player.velocity = Vector3(0, -20, 0)
+		var out := []
+		for i in n:
+			if key != "" and i == 1:
+				trigger.call(key, true)
+			if key != "" and i == 1 + held:
+				trigger.call(key, false)
+			await physics_frame
+			out.append(snappedf(player.velocity.y, 0.01))
+		if key != "":
+			trigger.call(key, false)
+		return out
+	var ready := func() -> void:   # on the floor, everything loaded and settled
+		_put(player, at + Vector3(0, 0.1, 0))
+		player.head.rotation.x = 0.0
+		await _frames(45)
+	var plain: Array = await drop.call("", 0, 20)
+	var rail = player.gun.stats_of(W.slot_of(&"rail"))
+	var rail_in: bool = rail.in_loadout
+	rail.in_loadout = true   # (not carried by default)
+	var got := {}
+	var bad := []
+	for id: StringName in [&"pistol", &"rifle", &"shotgun", &"sniper", &"rail", &"sword", &"fire_bow", &"bomb_launcher", &"hammer", &"plasma_whip", &"chainsaw", &"boomerang"]:
+		await ready.call()
+		await _hold_weapon(player, W.slot_of(id))
+		if ars.weapon != W.slot_of(id):
+			bad.append([id, "never in hand"])
+			continue
+		var vy: Array = await drop.call("fire", 18, 20)
+		got[id] = vy[19]
+		if vy[19] < -player.attack_float_fall - 0.01 or vy[0] > -19.0:
+			bad.append([id, vy])
+	rail.in_loadout = rail_in
+	await ready.call()
+	var fist: Array = await drop.call("melee", 3, 20)
+	_check("air attacks: every weapon and the fist slow your fall from 20 m/s to attack_float_fall (no attack: you keep falling)",
+		bad.is_empty() and got.size() == 12 and fist[19] >= -player.attack_float_fall - 0.01 and plain[19] < -26.0, [plain[19], got, fist[19], bad])
+	# One pistol shot: it holds you for attack_float_time, then you fall again. 0: off.
+	await ready.call()
+	await _hold_weapon(player, W.slot_of(&"pistol"))
+	var one: Array = await drop.call("fire", 2, 60)
+	var held_for: int = one.filter(func(v: float) -> bool: return v >= -player.attack_float_fall - 0.01).size()
+	player.attack_float_time = 0.0
+	await ready.call()
+	var off: Array = await drop.call("fire", 2, 20)
+	player.attack_float_time = keep[0]
+	await ready.call()
+	player.attack_float_fall = 0.0
+	var still: Array = await drop.call("fire", 2, 20)
+	player.attack_float_fall = keep[1]
+	_check("air attacks: one shot holds you up for attack_float_time, then you fall again; time 0 is off; fall 0 hangs still",
+		held_for >= int(keep[0] * 60.0) - 9 and held_for <= int(keep[0] * 60.0) + 2 and one[59] < -5.0 and off[19] < -26.0 and absf(still[19]) < 0.01, [held_for, one[59], off[19], still[19]])
+	# Going up is never slowed.
+	await ready.call()
+	_put(player, at + Vector3(0, 60, 0))
+	player.velocity = Vector3(0, 12, 0)
+	trigger.call("fire", true)
+	await _frames(4)
+	var up_shot: float = player.velocity.y
+	trigger.call("fire", false)
+	await ready.call()
+	_put(player, at + Vector3(0, 60, 0))
+	player.velocity = Vector3(0, 12, 0)
+	await _frames(4)
+	_check("air attacks: a shot on the way up changes nothing", absf(up_shot - player.velocity.y) < 0.5 and up_shot > 8.0, [up_shot, player.velocity.y])
+	# A held charge holds you past attack_float_time; dropping it lets you fall.
+	await ready.call()
+	await _hold_weapon(player, W.slot_of(&"fire_bow"))
+	var drawn: Array = await drop.call("fire", 70, 72)
+	_check("air attacks: a drawn bow holds you up as long as you hold it", drawn[65] >= -player.attack_float_fall - 0.01, drawn[65])
+	# Looking down, the sword's slash is the plunge: a dive, not a float. So is the slam after a shot.
+	await ready.call()
+	await _hold_weapon(player, W.slot_of(&"sword"))
+	var dive: Array = await drop.call("fire", 2, 20, -70.0)
+	await ready.call()
+	await _hold_weapon(player, W.slot_of(&"pistol"))
+	_put(player, at + Vector3(0, 60, 0))
+	trigger.call("fire", true)
+	await _frames(3)
+	trigger.call("fire", false)
+	Input.action_press("slide")
+	await _frames(4)
+	var slam_vy: float = player.velocity.y
+	Input.action_release("slide")
+	_check("air attacks: the sword's plunge and a slam still dive", dive[19] < -30.0 and slam_vy < -30.0, [dive[19], slam_vy])
+	await ready.call()
+	player.invulnerable = keep[2]
+	_put(player, Vector3(0, 0.05, 34))
+	floor_box.queue_free()
+	await _frames(5)

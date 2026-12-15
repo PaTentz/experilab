@@ -574,3 +574,9 @@ Still open from the list: falling faster than you rise, wall kick toward where y
 - A wall that stopped you first doesn't count: your speed is remembered while you slide up it and 0.25 s after.
 - A dash goes straight into the climb. A ledge your jump clears by itself is never grabbed. The view moves less in short climbs.
 - Fixed on the way: you could climb onto enemies by jumping or dashing at them. An enemy is no ledge now.
+
+**User (2026-12-15):** "can we make it so that when to use a weapon, to slow your fall, by a a lot? does that make sense?"
+**Built:** any weapon and the fist, used in the air, brake your fall to 2 m/s and hold you there for 0.5 s; every attack
+starts it again, and a held charge (bow, rail) holds you as long as you hold it. Flying up and sideways is untouched. The
+sword's plunge and the slam still dive. Lab, Player, Attacking in the air: `attack_float_time`, `attack_float_fall`,
+`attack_float_brake`. No limit on how long you can stay up. Not played yet.
