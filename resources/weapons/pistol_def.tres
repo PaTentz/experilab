@@ -23,4 +23,4 @@ reload_cues = PackedFloat32Array(0.12, 0.6, 0.82)
 hit_tags = PackedStringArray("bullet")
 posture_mult = 1.0
 full_name = "pistol"
-codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Hold RMB to aim."
+codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}."

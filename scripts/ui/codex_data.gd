@@ -16,10 +16,10 @@ static func entries() -> Array[Dictionary]:
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row(Keys.move_keys(), "move") + _row(_k("jump"), "jump (hold = higher, if Lab > Player > variable jump)")
 		+ _row(_k("sprint"), "dash (%s in sprint mode)" % _k("dash")) + _row(_k("slide", true), "crouch (slow), slide (running), SLAM (in the air)")
-		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "aim down sights") + _row(_k("reload"), "reload (press again in the sweet spot)")
+		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "the weapon's second use: scope, guard, kickback...") + _row(_k("reload"), "reload (press again in the sweet spot)")
 		+ _row(_k("melee"), "punch / parry") + _row(_k("grapple"), "grappling hook (hold; %s reels in)" % _k("move_forward")) + _row(_k("interact"), "use: doors") + _row(_k("heal"), "use the selected consumable (the heal flask, Souls rules)") + _row(_k("item_next"), "cycle consumables")
 		+ _row(_k("scoreboard"), "the scoreboard (online)") + _row(_k("hints_toggle"), "hide / show the key hints") + _row(_k("ui_cancel"), "pause (Q / E flip its tabs: game, loadout, settings)") + _row(_k("restart"), "restart the run")
-		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
+		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("%s (shotgun)" % _k("aim"), "Kickback: throws you away from where you aim") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
 	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
@@ -235,7 +235,7 @@ static func _controller_page() -> String:
 	var pages: String = "L2 / R2" if Pad.layout == 2 else "L1 / R1"
 	return ("PlayStation names (Xbox in brackets). Layout: " + TELL + Pad.LAYOUTS[Pad.layout] + END
 		+ " (pause menu > Settings > layout: standard, shooter classic, wheel on L1).\n[table=2]"
-		+ _row("L stick / R stick", "move / look") + _row(both.call("fire"), "shoot") + _row(both.call("aim"), "aim down sights / sword guard")
+		+ _row("L stick / R stick", "move / look") + _row(both.call("fire"), "shoot") + _row(both.call("aim"), "the weapon's second use: scope, guard, kickback...")
 		+ _row(both.call("jump"), "jump") + _row(both.call("dash"), "dash") + _row(both.call("slide"), "crouch, slide, slam")
 		+ _row(both.call("melee"), "punch / parry") + _row(both.call("grapple"), "grappling hook (hold)")
 		+ _row(both.call("pad_use"), "reload, or use a door / talk · hold: use the selected consumable (the heal flask, Souls rules)")

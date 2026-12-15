@@ -79,10 +79,11 @@ func _weapon_list_checks(player) -> void:
 		ids[d.id] = true
 		var on := {}
 		for a in d.actions:
-			if a == null or a.id == &"" or a.word == "" or on.has(a.button):
+			# (one action per button; only aiming may share right mouse with a second use: whichever is allowed gets it, aiming listed first)
+			if a == null or a.id == &"" or a.word == "" or (on.has(a.button) and on[a.button] != &"aim"):
 				bad.append([d.id, "action", a.id if a != null else null])
 			else:
-				on[a.button] = true
+				on[a.button] = a.id
 		if d.action_on(WA.UseButton.PRIMARY) == null:
 			bad.append([d.id, "nothing on left mouse"])
 		if d.title == "" or d.codex == "" or not lab._sections.has(d.lab_section):
@@ -1061,6 +1062,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	var player = gun.player
 	var W = load("res://scripts/weapons/weapons.gd")
 	var SNIPER: int = W.slot_of(&"sniper")
+	root.get_node("Lab").set_value("Loadout", "steady_on_the_move", false)   # (the old spread on the move, behind its switch: the scope takes it all away)
 	var pad := _test_box(Vector3(260, -0.5, 0), Vector3(20, 1, 80))
 	var near = load("res://scenes/parts/target.tscn").instantiate()
 	var behind = load("res://scenes/parts/target.tscn").instantiate()

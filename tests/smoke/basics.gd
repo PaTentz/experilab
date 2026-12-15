@@ -148,6 +148,7 @@ func _basics_moves(player, _hud) -> void:
 
 func _basics_guns(player, _hud) -> void:
 	var lab = root.get_node("Lab")
+	_old_guns()   # (how every gun aimed before the redesign: still there, behind its switch)
 	# ADS (on by default, the Lab can turn it off): aiming zooms, steadies and slows you
 	_check("ads on by default", player.gun.stats.ads_enabled)
 	lab.set_value("Assault rifle", "ads_enabled", false)
@@ -215,6 +216,7 @@ func _basics_guns(player, _hud) -> void:
 	lab.reset_all()
 	gun.perfect_buff = 0.0
 
+	_old_guns()   # (spread on the move, every gun aiming, the shotgun pushing by itself: behind their switches)
 	# Stance spread: still = base, running opens it, crouching tightens it, jumping opens it;
 	# the crosshair is drawn from the same number.
 	await _frames(40)

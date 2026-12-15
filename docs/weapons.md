@@ -154,7 +154,7 @@ resources/weapons/actions/: shoot, charged_shot, aim, slash, guard, launch):
 |---|---|
 | `id` | stable name; the weapon events say it (`&"fire"`, `&"aim"`, `&"slash"`, `&"guard"`) |
 | `word` | its word on the key list ("shoot", "aim", "slash", "guard") |
-| `button` | left mouse (Primary) or right mouse (Second); one action per button |
+| `button` | left mouse (Primary) or right mouse (Second); one action per button, except that aiming can share right mouse with a second use ("Second shots") |
 | `trigger` | Press (once per click), Hold repeats (held, again as soon as it can), Charge (hold, let go), Hold (on while held: aim, guard; a swing kept going: the chainsaw) |
 | `delivery` | Hitscan, Swing, Projectile, Stance (it changes you: aim, guard), Recall (calls back what it threw: the boomerang) |
 | `cost` | None, Magazine (size and reload: its gun numbers; the Lab can turn the magazine off) |
@@ -167,6 +167,24 @@ its own code behind slash and guard (its moves, dash cut, sweep, plunge, come ou
 action ids in the events). Each new trigger, delivery and cost comes with the first weapon
 that needs it (added at the END of its list: files store the number); hits still come from the
 weapon (its gun numbers, `hit_tags`) until a weapon has two different hits (the hammer).
+
+## Second shots (right mouse)
+
+How the guns are used since 2026-12-15 (docs/weapons_redesign.md). Three switches in Lab >
+Loadout, "On the move":
+- `steady_on_the_move` (on): running, jumping and swinging add no spread.
+- `aim_needs_scope` (on): only guns with a scope (`ads_scope`) aim. `WeaponStats.can_aim()` is the one
+  place that decides; a gun that lost its aim keeps the steadier recoil aiming gave it.
+- `shots_push_you` (off): the shotgun's old blast jump and air kick on left mouse.
+
+`WeaponDef.second_now(stats)` says what right mouse does now: the first second action that's allowed.
+A gun's file lists aim first and its second use after it, so turning aiming back on gives it the button.
+
+A second action with the Hitscan delivery is a **second shot**: `Gun.try_second()`. It fires
+`kick_rounds` rounds at once at `kick_damage` each, throws you `kick_push` m/s away from your aim, and has
+its own rest (`kick_rest`), kept per weapon. It never waits for the last normal shot and cuts a reload
+short. The shotgun's **Kickback** (actions/kickback.tres) is the first. Its events say `&"kickback"`,
+recordings count `second_<id>` and write `second` and `aimed` in each "gun" line.
 
 ## Weapon events (on the holder)
 

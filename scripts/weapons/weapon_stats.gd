@@ -50,6 +50,15 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
 @export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
 
+## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Loadout).
+static var aim_needs_scope := true
+
+
+## Right mouse aims this gun: its own switch is on, and it has a scope (unless every gun may aim).
+func can_aim() -> bool:
+	return ads_enabled and (ads_scope or not aim_needs_scope)
+
+
 @export_group("Aim (ADS)")
 @export var ads_enabled := true         ## hold right mouse to aim down sights (off: hip-fire only)
 @export var ads_time := 0.12            ## seconds to raise or lower the sights
@@ -124,6 +133,14 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var close_mult := 1.0           ## the extra damage up close (1.6 = 60% more)
 @export var close_hitstop := 0.0        ## a blast landing many pellets up close freezes the game this many seconds, to make it feel heavy
 @export var close_hitstop_pellets := 5  ## how many close pellets must hit for that freeze
+
+@export_group("Kickback (second shot)")
+## (Guns whose file has a second shot on right mouse: the shotgun.)
+@export_range(0.0, 60.0, 0.5) var kick_push := 0.0   ## right mouse throws you this fast (m/s), straight away from where you aim. More: you fly further. 0 = it doesn't throw you
+@export_range(0.0, 20.0, 0.5) var kick_hop := 4.5    ## on the ground it also lifts you at least this fast (m/s), so you leave the floor instead of scraping along it. More: a higher hop
+@export_range(1, 10) var kick_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
+@export_range(0.0, 3.0, 0.05) var kick_damage := 0.5 ## how hard each of its pellets hits, next to a normal blast's. 0.5 with two rounds: about as much as one normal blast (it's for moving); 1: twice as much
+@export_range(0.0, 5.0, 0.05) var kick_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it
 
 @export_group("Clear Shots")
 @export var clear_shots_range := 0.0    ## each shot pops enemy shots (projectiles) in front of you out to this many metres: gone with a pop, nothing split or left behind. Shots that can't be blocked stay (dodge those). 0 = off (the shotgun's job)

@@ -91,7 +91,7 @@ func tip() -> String:
 	if hits >= 20 and float(guarded) / hits > 0.5:
 		return "most of your hits were blocked: aim for the weak spot, or shoot when it's open"
 	if shots >= 40 and float(landed) / shots < 0.35:
-		return "lots of misses: try aiming down sights (right mouse) at range"
+		return "lots of misses: get closer, or take the sniper for the far ones"
 	var hs := hurt_sorted()
 	if not hs.is_empty() and int(hs[0][2]) >= 3:
 		return "%s hit you %d times: check its tell in the codex (tab)" % [hs[0][0], hs[0][2]]

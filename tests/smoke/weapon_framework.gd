@@ -124,6 +124,7 @@ func _framework_checks(player) -> void:
 	await _frames(2)
 	var slashed: bool = used == [&"sword"]
 	await _hold_weapon(player, rifle)
+	root.get_node("Lab").set_value("Loadout", "aim_needs_scope", false)   # (the rifle aims, to see who gets right mouse)
 	lau.on = true
 	Input.action_press("aim")
 	await _frames(20)
@@ -133,6 +134,7 @@ func _framework_checks(player) -> void:
 	await _frames(20)
 	var aims_again: bool = gun.aim_amount > 0.5 and player.buttons.held(gun, &"aim")
 	Input.action_release("aim")
+	root.get_node("Lab").set_value("Loadout", "aim_needs_scope", null)
 	await _frames(15)
 	player.arsenal.used.disconnect(on_used)
 	_check("weapons: the buttons go to what you hold (the gun's or the sword's, never both); with the sword out the gun stands down (its magazine stays); the launcher takes right mouse while on",

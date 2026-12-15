@@ -124,7 +124,7 @@ func parts_line() -> String:
 	var out := PackedStringArray(["melee" if is_melee() else "ranged"])
 	out.append_array(tags)
 	for a in actions:
-		if a != null and a.word != "":
+		if a != null and a.word != "" and (a.button == WeaponAction.UseButton.PRIMARY or a == second_now(stats)):   # (right mouse: only what it does now)
 			out.append("%s %s%s" % [Keys.name_of("fire" if a.button == WeaponAction.UseButton.PRIMARY else "aim", false, false), a.word,
 				" (magazine)" if a.cost == WeaponAction.Cost.MAGAZINE else ""])
 	return " · ".join(out)
@@ -156,6 +156,16 @@ func action(action_id: StringName) -> WeaponAction:
 func action_on(button: int) -> WeaponAction:
 	for a in actions:
 		if a != null and a.button == button:
+			return a
+	return null
+
+
+## What right mouse does with it right now (`s`: its live gun stats): the first of its second
+## actions that's allowed. Aiming is skipped on a gun that can't aim (WeaponStats.can_aim), so the
+## next one gets the button: the shotgun aims or kicks back, never both. Null: nothing.
+func second_now(s: WeaponStats) -> WeaponAction:
+	for a in actions:
+		if a != null and a.button == WeaponAction.UseButton.SECOND and (a.id != &"aim" or (s != null and s.can_aim())):
 			return a
 	return null
 

@@ -326,3 +326,6 @@ My answer (an opinion, nothing agreed):
 
 **User, 2026-12-15:** "ok then i think we need to change direction." Fast games like ours skip aiming, so how
 our weapons are used gets redesigned. The plan (a proposal): docs/weapons_redesign.md.
+
+**User, 2026-12-15:** "Yes, build it" -> steady guns, aiming only with a scope, and the shotgun's Kickback
+are built (docs/weapons_redesign.md, step 1). Not played yet. One Kickback from 3 m takes 130 of HASP's 200.

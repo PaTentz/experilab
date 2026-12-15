@@ -704,11 +704,8 @@ func _alt_word(d: WeaponDef) -> String:
 		return ""
 	if player.launcher != null and player.launcher.on:   # (the Lab's test launcher has right mouse)
 		return "test launcher"
-	var hs := player.arsenal.held_stats()
-	var a := d.action_on(WeaponAction.UseButton.SECOND)
-	if a == null or (a.id == &"aim" and (hs == null or not hs.ads_enabled)):   # (a gun that can't aim says nothing)
-		return ""
-	return a.word
+	var a := d.second_now(player.arsenal.held_stats())   # (a gun that can't aim, with nothing else on it, says nothing)
+	return a.word if a != null else ""
 
 
 ## Its word for left mouse ("shoot", "slash"; its file's action).

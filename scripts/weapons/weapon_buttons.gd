@@ -58,6 +58,8 @@ func _input_for(h: Node, action_id: StringName) -> String:
 	var taker: Node = alt_taker() if a.button == WeaponAction.UseButton.SECOND else player.held_handler()
 	if taker != h or not InputMap.has_action(a.input()):
 		return ""
+	if a.button == WeaponAction.UseButton.SECOND and not (h is TestLauncher) and d.second_now(player.arsenal.held_stats()) != a:   # (two on right mouse: only the one allowed now)
+		return ""
 	return a.input()
 
 
@@ -71,4 +73,4 @@ func aiming() -> bool:
 		return false
 	var d := player.arsenal.def()
 	var hs := player.arsenal.held_stats()
-	return d != null and hs != null and hs.ads_enabled and held(player.gun, &"aim")
+	return d != null and hs != null and hs.can_aim() and held(player.gun, &"aim")

@@ -302,9 +302,13 @@ func _bind() -> void:
 	# projectile's hit counts for the weapon that fired it, however much later it lands.
 	# (The holder's weapon events: docs/weapons.md "Weapon events".)
 	if _player.arsenal != null:
-		_player.arsenal.used.connect(func(d: WeaponDef, _a: StringName) -> void:
-			if d != null:
-				count("used_" + String(d.id)))
+		_player.arsenal.used.connect(func(d: WeaponDef, a: StringName) -> void:
+			if d == null:
+				return
+			count("used_" + String(d.id))
+			var act := d.action(a)
+			if act != null and act.button == WeaponAction.UseButton.SECOND:   # (right mouse: the Kickback...)
+				count("second_" + String(d.id)))
 		_player.arsenal.landed.connect(func(d: WeaponDef, _a: StringName, r: HitResult) -> void:
 			if d == null or r == null:
 				return
@@ -406,6 +410,9 @@ func flush_burst() -> void:
 	_burst = {}
 	var name: String = gun_name(int(b["w"]))
 	var e := {"w": name, "shots": b["shots"], "hits": b["hits"], "dmg": roundi(float(b["dmg"])), "kills": b["kills"]}
+	for k: String in ["second", "aimed"]:   # (of those shots: how many on right mouse, how many aimed)
+		if b.has(k):
+			e[k] = b[k]
 	var d: Array = b["dist"]
 	if not d.is_empty():
 		d.sort()

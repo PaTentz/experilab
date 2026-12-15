@@ -11,6 +11,7 @@ var stats: WeaponStats     ## (guns) your own copy of its numbers (the Lab edits
 # Its magazine, kept while it's put away (a gun's; weapons_plan 14f D moves these into the cost model).
 var ammo := 0              ## rounds in the magazine
 var cooldown := 0.0        ## seconds before it can fire again (keeps cooling in the holster)
+var second_cooldown := 0.0 ## seconds before its second shot (right mouse) can go again (keeps cooling in the holster)
 var bg_reload := 0.0       ## seconds left on its background reload (hot swap), 0 = none
 var bg_total := 1.0        ## how long that background reload takes in all
 var tried := false         ## its active-reload try was used, when a swap cut its reload short

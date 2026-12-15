@@ -38,3 +38,4 @@ close_mult = 1.6
 close_hitstop = 0.045
 air_kick = 6.0
 clear_shots_range = 7.0
+kick_push = 16.0

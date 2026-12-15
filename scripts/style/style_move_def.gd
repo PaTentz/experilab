@@ -5,7 +5,7 @@ extends Resource
 ## A new move is a new entry in the style book; the meter already hears these events:
 ##   kill (detail "crit": a headshot or weak-spot kill), multi_kill, hit (detail: how you
 ##   delivered it: "hook" = hook punch, "parry" = a shot you sent back, "slam"), perfect_dodge,
-##   parry (a punch parry), perfect_guard, shots_cleared, perfect_reload, slingshot,
+##   parry (a punch parry), perfect_guard, shots_cleared, perfect_reload, slingshot, kickback,
 ##   reaction (detail: the reaction's id: shatter, spike, chain_shock...), part_broken,
 ##   windup_cut, phase, won.
 

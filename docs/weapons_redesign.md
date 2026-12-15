@@ -5,7 +5,8 @@ and stuff). but what you said is important "Games built around constant movement
 skip ADS". so do we need to revise again thoroughly and fill any gaps? (because we are kinda redesigning our
 weapons and how they work and how they are used. no?)"
 
-Status: a proposal. Nothing here is agreed or built. The weapon *system* (docs/weapons.md: files, handlers,
+Status: step 1 (steady guns, aiming only with a scope, the shotgun's Kickback) was agreed and **built
+2026-12-15, not played yet**. The rest is a proposal. The weapon *system* (docs/weapons.md: files, handlers,
 actions, effects, conditions) stays; what changes is how the guns are used. Where docs/weapons_plan.md says a
 gun aims on right mouse, this wins once agreed.
 
@@ -103,4 +104,7 @@ Old behaviour stays behind switches where it's a rule (spread, aiming, reloads).
 - **Kickback replaces the shotgun's automatic push** (my pick: you always choose when you get thrown). The old
   push stays behind a switch.
 - **Crosshairs** still open up while you keep firing; they no longer widen when you run.
+- **Built numbers for Kickback**: 16 m/s. At the floor it lifts you 5.2 m (a plain jump 1.5 m); level it throws
+  you about 6 m back, at 45 degrees 10.6 m back. Two shells at half damage each: at full damage one click
+  from 3 m killed a whole HASP.
 - The rest (damage, switching speed, loading by playing well) can only be judged by playing.

@@ -20,6 +20,7 @@ signal reload_cue(sound: String)   ## a step of this gun's reload just happened 
 signal jammed
 signal blast_jumped            ## a shot aimed down launched you
 signal air_kicked              ## a shot in the air / on the rope shoved you back
+signal kicked_back             ## a second shot (right mouse) threw you the other way: the shotgun's Kickback
 signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloading in the background
 signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
@@ -43,6 +44,16 @@ const SCOPED_AT := 0.95
 @export_range(0.0, 6.0) var shot_zoom := 2.0     ## degrees the heaviest shots punch the view in (medium ones a little, light ones none)
 @export_range(0.0, 0.15) var head_freeze := 0.05 ## seconds a head hit freezes the game with the heaviest guns (medium ones shorter, light ones none, so a fast gun never stutters)
 
+@export_group("On the move")
+@export var steady_on_the_move := true   ## on: running, jumping and swinging don't spoil your aim. Off: shots spread wider the faster you go, so you stop to shoot well
+## on: only guns with a scope (the sniper, the rail) aim on right mouse; on the others it's their second use
+## (the shotgun's Kickback), or nothing yet. Off: every gun aims down its sights, as it used to
+@export var aim_needs_scope := true:
+	set(v):
+		aim_needs_scope = v
+		WeaponStats.aim_needs_scope = v
+@export var shots_push_you := false      ## on: the shotgun also throws you by itself, when you fire it at the floor or in the air (how it used to work). Off: only its Kickback (right mouse) throws you
+
 @export_group("Loadout")
 @export_range(0.0, 0.4) var fire_buffer := 0.15   ## a click this many seconds before the gun is ready (mid-switch or between shots) still fires
 @export var hot_swap := true            ## switch away from an empty or reloading gun and it reloads in the background; come back early and the reload carries on in your hands
@@ -52,6 +63,8 @@ var last_boosted := false       ## the last shot was a perfect reload's boosted 
 var _close_hits := 0           ## pellets that landed point-blank this shot
 var _hot_progress := -1.0      ## reload progress when a switch cancelled it (-1 = wasn't reloading)
 var _fire_buffer_t := 0.0
+var _second_buffer_t := 0.0
+var _acting := &"fire"         ## which of its actions is shooting right now (its hits and events say it)
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
 var trigger_held := false   ## code holds the trigger (the weapon test): fires like holding the mouse button
@@ -96,6 +109,7 @@ func _ready() -> void:
 	if player != null:
 		_bind_sounds()
 		blast_jumped.connect(func() -> void: player.did.emit(&"blast_jump"))
+		kicked_back.connect(func() -> void: player.did.emit(&"kickback"))
 		reloaded.connect(func(perfect: bool) -> void:
 			player.did.emit(&"reloaded")
 			if perfect:
@@ -328,7 +342,9 @@ func _physics_process(delta: float) -> void:
 	if _ars() != null:   # (holstered guns keep cooling)
 		for i in Weapons.count():
 			_ars().instance(i).cooldown -= delta
+			_ars().instance(i).second_cooldown -= delta
 	_fire_buffer_t -= delta
+	_second_buffer_t -= delta
 	_since_shot += delta
 	_tick_bolt(delta)
 	perfect_buff = maxf(perfect_buff - delta, 0.0)
@@ -341,6 +357,7 @@ func _physics_process(delta: float) -> void:
 		blast_jumps_left = stats.blast_jumps_in_air
 	if not in_hand():   # another handler works what you hold (the sword): the buttons are its
 		_fire_buffer_t = 0.0
+		_second_buffer_t = 0.0
 		return
 	var b := player.buttons
 	if b.reload_pressed(self):
@@ -354,6 +371,11 @@ func _physics_process(delta: float) -> void:
 		for a: WeaponAction in def().actions if def() != null else []:
 			if a != null and a.delivery == WeaponAction.Delivery.RECALL and b.pressed(self, a.id):
 				recall(a.id)
+		var two := second_shot()
+		if two != null and b.pressed(self, two.id):
+			press_second()
+	if _second_buffer_t > 0.0 and try_second():   # (before left mouse: it gets you out of trouble, so it always answers)
+		return
 	var shot := _shot_action()
 	if charges():
 		tick_charge(delta, held)
@@ -361,6 +383,45 @@ func _physics_process(delta: float) -> void:
 		try_fire()
 	else:
 		tick_fire_buffer()
+
+
+## The second shot of the gun in your hands, if right mouse has one now (its file's second action,
+## when it shoots: the shotgun's Kickback). Null while right mouse aims, or does nothing.
+func second_shot() -> WeaponAction:
+	var d := def()
+	var a := d.second_now(stats) if d != null and in_hand() else null
+	return a if a != null and a.delivery == WeaponAction.Delivery.HITSCAN else null
+
+
+## Right mouse clicked: its second shot goes now, or as soon as it can within fire_buffer.
+func press_second() -> void:
+	_second_buffer_t = fire_buffer
+
+
+## Fire the second shot if allowed. It has its own rest (stats.kick_rest), so it never waits for
+## the last normal shot, and it cuts a reload short while there are rounds left. It uses up to
+## stats.kick_rounds rounds; with fewer left it fires those. Empty: it reloads.
+func try_second() -> bool:
+	var a := second_shot()
+	if a == null or not player.can_fire() or _switching() or thrown_out() or _ars().instance(_slot()).second_cooldown > 0.0:
+		return false
+	var rounds := maxi(stats.kick_rounds, 1)
+	if a.cost == WeaponAction.Cost.MAGAZINE and has_magazine():
+		if ammo <= 0:
+			if not reloading and stats.auto_reload:
+				start_reload()
+			return false
+		rounds = mini(rounds, ammo)
+	_second_buffer_t = 0.0
+	_fire_buffer_t = 0.0
+	if reloading:
+		reloading = false
+		reload_progress = 0.0
+	_cancel_charge()
+	_ars().instance(_slot()).second_cooldown = stats.kick_rest
+	_cooldown = 1.0 / stats.fire_rate
+	shoot(a, rounds)
+	return true
 
 
 ## A click that came a little early (mid-swap, still cooling) fires once the gun is ready.
@@ -559,16 +620,20 @@ func _finish_reload(perfect: bool) -> void:
 
 func _process(delta: float) -> void:
 	# (No mouse-capture check: the Lab / console pause the game, which stops this.)
-	var want_aim := stats != null and stats.ads_enabled and player.buttons != null and player.buttons.held(self, &"aim") and not player.sprinting and not reloading and not bolt_unscoped()
+	var want_aim := stats != null and stats.can_aim() and player.buttons != null and player.buttons.held(self, &"aim") and not player.sprinting and not reloading and not bolt_unscoped()
 	aim_amount = move_toward(aim_amount, 1.0 if want_aim else 0.0, delta / maxf(stats.ads_time if stats != null else 0.1, 0.01))
 
 
-func shoot() -> void:
+## One shot. `second`: its second shot (right mouse), with `rounds` rounds at once.
+func shoot(second: WeaponAction = null, rounds := 1) -> void:
+	_acting = second.id if second != null else &"fire"
 	if has_magazine():
-		ammo = maxi(ammo - 1, 0)
+		ammo = maxi(ammo - rounds, 0)
 	var boosted := perfect_buff > 0.0
 	last_boosted = boosted
 	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
+	if second != null:
+		dmg *= stats.kick_damage
 	var full := charges() and charge >= 1.0
 	var pierce := stats.pierce if full else 0
 	var i := _shot_index
@@ -581,8 +646,8 @@ func shoot() -> void:
 	var origin := cam.global_position
 	var b := cam.global_basis
 	_close_hits = 0
-	var pellets := maxi(stats.pellets, 1)
-	var flies := _shot_action() != null and _shot_action().delivery == WeaponAction.Delivery.PROJECTILE and _shot_action().shot != null
+	var pellets := maxi(stats.pellets, 1) * maxi(rounds, 1)
+	var flies := second == null and _shot_action() != null and _shot_action().delivery == WeaponAction.Delivery.PROJECTILE and _shot_action().shot != null
 	for p in pellets:
 		# A round cone, evenly filled, for every gun: every shot lands inside the crosshair's
 		# spread (a square one went 1.4x wider on the diagonals, and reads wrong on walls).
@@ -601,11 +666,11 @@ func shoot() -> void:
 
 	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
 	var climb := stats.recoil_climb if i < stats.recoil_climb_shots else stats.recoil_climb * stats.recoil_late_climb_scale
-	climb *= lerpf(1.0, stats.ads_recoil_mult, aim_amount)
+	climb *= lerpf(1.0, stats.ads_recoil_mult, aim_amount if stats.can_aim() or not stats.ads_enabled else 1.0)   # (a gun that can't aim any more keeps the steadier hands aiming gave it)
 	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
 	cam.add_recoil(climb, wiggle)
 	# How it feels: one table for every gun, by how heavy its shot is (a charge gun: by the charge).
-	var w := stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)
+	var w := 1.0 if second != null else stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)   # (a second shot: as heavy as they get)
 	cam.add_trauma(feel_shake(w) * shot_shake)
 	view.shot(w, feel_kick(w) * shot_kick)
 	if feel_zoom(w) * shot_zoom > 0.05:
@@ -613,10 +678,32 @@ func shoot() -> void:
 	if stats.close_hitstop > 0.0 and _close_hits >= stats.close_hitstop_pellets:   # point blank: the meaty one
 		Fx.hitstop(stats.close_hitstop)
 		cam.punch_fov(3.0)
-	if not _blast_jump(-b.z):
+	if second != null:
+		_kick_back(-b.z)
+	elif shots_push_you and not _blast_jump(-b.z):
 		_air_kick(-b.z)
 	fired.emit()
-	tell_used(def(), &"fire")
+	tell_used(def(), _acting)
+	_acting = &"fire"
+
+
+## A second shot throws you away from where you aim, any way you look (the shotgun's Kickback):
+## at least stats.kick_push m/s that way; already going that way, half of it on top. On the ground
+## it always takes you off your feet (stats.kick_hop). On the rope you stay on the rope.
+func _kick_back(dir: Vector3) -> void:
+	if stats.kick_push <= 0.0:
+		return
+	var away := -dir
+	var v := player.velocity
+	var along := v.dot(away)
+	v += away * (maxf(along + stats.kick_push * 0.5, stats.kick_push) - along)
+	if player.is_on_floor():
+		v.y = maxf(v.y, stats.kick_hop)
+	if player.grapple != null and player.grapple.is_pulling():
+		player.velocity = v
+	else:
+		player.launch(v)
+	kicked_back.emit()
 
 
 ## Look down and fire: the blast throws you up (and away from where you aimed).
@@ -729,7 +816,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			Fx.impact(end_point, Color(1.0, 0.85, 0.4), 1.5 if stats.pellets <= 1 else 0.8)
 			hit_confirmed.emit(result)
 			if result != null:
-				tell_landed(def(), &"fire", result)
+				tell_landed(def(), _acting, result)
 				if player != null:   # (every hit of yours, whatever landed it: the HUD marker, healing, your state, the hook)
 					player.hit_confirmed.emit(result)
 			hit_target = true
@@ -823,6 +910,8 @@ func stance_target() -> Array:
 	var moving := clampf(s.flat_speed / run, 0.0, 1.5)
 	var low := s.is_on(PlayerState.CROUCHED)
 	var air := s.is_on(PlayerState.AIR)
+	if steady_on_the_move:   # (where you point is where it goes, however you move)
+		return [stats.spread_crouch_mult if low else 1.0, 0.0, 0.0]
 	return [stats.spread_crouch_mult if low else 1.0, stats.spread_move * moving, stats.spread_air if air else 0.0]
 
 
@@ -1057,6 +1146,10 @@ func bind_telemetry() -> void:
 		Telemetry.count("shots")
 		var b := Telemetry.burst_for(int(player.arsenal.weapon))
 		b["shots"] += 1
+		if _acting != &"fire":
+			b["second"] = int(b.get("second", 0)) + 1
+		if aim_amount > 0.5:
+			b["aimed"] = int(b.get("aimed", 0)) + 1
 		b["t"] = Telemetry.now())
 	shots_cleared.connect(func(n: int) -> void: Telemetry.count("shots_cleared", n))
 	# What landed, from the holder: a bullet, and also a flying shot (arrow, bomb, boomerang) and its

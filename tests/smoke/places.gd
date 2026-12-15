@@ -448,7 +448,7 @@ func _vertigo_district_checks(lvl) -> void:
 	_check("vertigo: low cover (1.2 m) round the plaza and streets, ground on both sides", cover_ok, covers.size())
 
 	# Water tower: from the crate beside it, jump + double jump + grab can't reach its top;
-	# with a blast jump in between (shotgun, looking down) you climb onto it.
+	# with a Kickback in between (shotgun, right mouse, looking down) you climb onto it.
 	var gun = player.gun
 	var tw: Vector3 = VG_TOWER
 	var reach_top := func(blast: bool) -> float:
@@ -456,7 +456,6 @@ func _vertigo_district_checks(lvl) -> void:
 		player.rotation.y = PI * 0.5   # facing -x, the tower
 		player.head.rotation.x = 0.0
 		await _frames(15)
-		gun.blast_jumps_left = gun.stats.blast_jumps_in_air
 		Input.action_press("move_forward")
 		Input.action_press("jump")
 		for i in 3:   # held a moment: the player reads it in its own physics step
@@ -477,8 +476,8 @@ func _vertigo_district_checks(lvl) -> void:
 							player.head.rotation.x = -1.45
 							await physics_frame   # the camera rig copies the head's pitch once a frame; the gun aims with the camera
 							gun.ammo = gun.stats.magazine_size
-							gun._cooldown = 0.0
-							gun.try_fire()
+							player.arsenal.instance(1).second_cooldown = 0.0
+							gun.try_second()
 							player.head.rotation.x = 0.0
 							stage = 2
 						else:
@@ -503,7 +502,7 @@ func _vertigo_district_checks(lvl) -> void:
 	var no_blast: float = await reach_top.call(false)
 	var with_blast: float = await reach_top.call(true)
 	gun.player.arsenal.switch_to(0)
-	_check("vertigo water tower: jump + double jump + grab falls short, a blast jump gets you on top", no_blast < VG_TOWER_TOP - 1.0 \
+	_check("vertigo water tower: jump + double jump + grab falls short, a Kickback gets you on top", no_blast < VG_TOWER_TOP - 1.0 \
 		and absf(with_blast - VG_TOWER_TOP) < 0.3, [no_blast, with_blast, VG_TOWER_TOP])
 
 	# Every enemy spot: not inside anything, standing on something (ground and roof), not in
