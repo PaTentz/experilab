@@ -94,21 +94,21 @@ func _fade(delta: float) -> void:
 ## How solid and big its names, rings and coat are (the Lab's Pop-ups tab: Fx).
 func _fit_pop_ups() -> void:
 	for b in _badges:
-		b.modulate.a = Fx.badge_opacity * Fx.pop_opacity * float(b.get_meta(&"up", 0.0))
+		b.modulate.a = Fx.badge_opacity * float(b.get_meta(&"up", 0.0))
 		b.outline_modulate.a = 0.9 * b.modulate.a
-		b.pixel_size = 0.0011 * Fx.badge_size * Fx.pop_size
-		b.position.y = height + 0.35 + 0.22 * Fx.badge_size * Fx.pop_size * float(_badges.find(b))
+		b.pixel_size = 0.0011 * Fx.badge_size
+		b.position.y = height + 0.35 + 0.22 * Fx.badge_size * float(_badges.find(b))
 	var i := 0
-	var s := Fx.meter_size * Fx.pop_size
+	var s := Fx.meter_size
 	for r: MeshInstance3D in _rings.values():
 		var m := r.material_override as ShaderMaterial
-		m.set_shader_parameter("opacity", Fx.meter_opacity * Fx.pop_opacity)
+		m.set_shader_parameter("opacity", Fx.meter_opacity)
 		m.set_shader_parameter("size_px", 22.0 * s)
 		# Right of the small health bar, one after another.
 		m.set_shader_parameter("offset_px", Vector2(FightUi.bar_half + (15.0 + 25.0 * float(i)) * s, -2.0))
 		i += 1
 	if _coat != null and _coat.visible:
-		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * Fx.pop_opacity * float(_coat.get_meta(&"up", 0.0))
+		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * float(_coat.get_meta(&"up", 0.0))
 
 
 var _coat_full := 0.0   ## its coat's own strength (its file's)

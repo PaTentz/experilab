@@ -44,8 +44,8 @@ func _draw() -> void:
 
 
 func _text_c(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
-	sz = maxi(int(sz * countdown_size * Fx.pop_size), 4)
-	col.a *= countdown_opacity * Fx.pop_opacity
+	sz = maxi(int(sz * countdown_size), 4)
+	col.a *= countdown_opacity
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var p := at - Vector2(w * 0.5, 0)
 	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, maxi(4, sz / 5), Color(OUTLINE, OUTLINE.a * col.a))

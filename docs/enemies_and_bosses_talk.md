@@ -726,3 +726,9 @@ health and dash ring, the reload / charge / guard / hook rings, low ammo): those
 - Bullets, their trails and beams are soft lines of light. Lab: Shots > Soft glow (moved there from Visuals): `soft_bullets` and
   `soft_flashes` (off = exactly how it was), `bullet_softness`. Arrow / bomb trails, rings and enemies' shots are as they were.
 Not played yet.
+
+**User (2026-12-15):** "why the fuck is the timer (3-2-1) almost invisible ffs?! WHY AM I CHANGING ONE SETTING AND 10 STUFF ARE CHANGING
+FFS?!?!?!?!"
+**Fixed at the root** (Claude's mistake): `pop_opacity` and `pop_size` now only change the numbers and words that pop up over what you hit.
+Countdown, style rank, counters, prompts, names and rings over enemies, warnings, crosshair: each by its own slider only. A test fails if
+another script reads them. Rule from now on: one setting changes one thing, and its description says what.

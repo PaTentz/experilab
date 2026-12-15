@@ -505,8 +505,8 @@ func _draw() -> void:
 			var pw := pfont.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 			var pat := Vector2(-pw * 0.5, 0.0)
 			_scaled_at(c + Vector2(0.0, 96.0), prompt_size)
-			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, outline.a * _op(prompt_opacity) * up))
-			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95 * _op(prompt_opacity) * up))
+			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, outline.a * prompt_opacity * up))
+			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95 * prompt_opacity * up))
 			draw_set_transform(Vector2.ZERO)
 
 	# Meters round the crosshair: the held weapon's (a reload ring, the guard meter) and your
@@ -672,8 +672,8 @@ func _draw_damage_marks() -> void:
 		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * damage_marker_opacity * (float(m.get("up", 0.0)) if damage_marker_fade_in > 0.0 else 1.0)
 		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
 		var half := deg_to_rad(16.0 + 10.0 * big)
-		var r := damage_marker_radius * Fx.pop_size
-		var w := (damage_marker_width + 3.0 * big) * Fx.pop_size
+		var r := damage_marker_radius
+		var w := (damage_marker_width + 3.0 * big)
 		var mid := a - PI * 0.5   # screen angle: 0 = right, -PI/2 = up
 		var col := damage_marker_color
 		col.a *= fade
@@ -705,7 +705,7 @@ func _draw_indicators() -> void:
 				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
 				col.a *= arrow_opacity
-				_arrow(edge[0], edge[1], 22.0 * arrow_size * Fx.pop_size, col)
+				_arrow(edge[0], edge[1], 22.0 * arrow_size, col)
 				arrow_for = boss
 				var label := "%s %dm" % [boss.title.to_upper(), int(boss.global_position.distance_to(player.global_position))]
 				var font := get_theme_default_font()
@@ -739,7 +739,7 @@ func _draw_indicators() -> void:
 			if edge == null:
 				continue
 			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
-			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size * Fx.pop_size, Color(UiStyle.DANGER, (0.4 + 0.6 * urgency) * arrow_opacity))
+			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size, Color(UiStyle.DANGER, (0.4 + 0.6 * urgency) * arrow_opacity))
 			shown += 1
 	if lava_warning:
 		_draw_lava_warning()
@@ -910,8 +910,8 @@ func _track_changes() -> void:
 			if _seen.has(k):
 				_changed[k] = now
 			_seen[k] = vals[k]
-	kills_label.modulate.a = shown("kills") * _op(corner_opacity)
-	coins_label.modulate.a = shown("coins") * _op(corner_opacity)
+	kills_label.modulate.a = shown("kills") * corner_opacity
+	coins_label.modulate.a = shown("coins") * corner_opacity
 
 
 ## How visible a show-on-change part is now (1 = just changed or always on, fading to 0).
@@ -1007,15 +1007,9 @@ func _centre_free() -> bool:
 	return player != null and not player.scoped() and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)
 
 
-## How solid a pop-up you can do without is, with the one knob over all of them (Fx.pop_opacity). Not for
-## the crosshair or for anything that warns you: those go by their own sliders alone.
-func _op(x: float) -> float:
-	return x * Fx.pop_opacity
-
-
 ## What's drawn next is round `at`, this big (draw_set_transform(Vector2.ZERO) ends it).
 func _scaled_at(at: Vector2, k: float) -> void:
-	draw_set_transform(at, 0.0, Vector2.ONE * k * Fx.pop_size)
+	draw_set_transform(at, 0.0, Vector2.ONE * k)
 
 
 ## Everything the panel shows, as values: when this changes, the panel is drawn again.
@@ -1023,7 +1017,7 @@ func _panel_state() -> Array:
 	var held := player.held_handler()
 	_panel_ro = held.readout(player.arsenal.def(), self) if held != null else {}
 	_panel_wa = 0.0 if held == null else (1.0 if _panel_ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if _panel_ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
-	var s: Array = [_op(corner_opacity), size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
+	var s: Array = [corner_opacity, size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
 	var heal := player.healing
 	if heal != null:
 		s.append_array([heal.rally_amount, heal.hard_damage, heal.hard])
@@ -1130,7 +1124,7 @@ func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 		var hint := ("X " + drink.verb) if left > 0 else drink.none_left
 		UiStyle.hud_text(cv, Vector2(x + 2.0, y + 5.0), hint, UiStyle.HUD_SMALL, UiStyle.HUD_DIM, font)
 	# The weapon list, over the panel, when you switch.
-	var la := shown("weapon") * _op(corner_opacity)
+	var la := shown("weapon") * corner_opacity
 	if la > 0.0:
 		_draw_loadout(cv, font, Vector2(x0 + 4.0, top - 10.0), la)
 
@@ -1304,7 +1298,7 @@ func _draw_conditions(cv: CanvasItem, font: Font, x0: float, bottom: float) -> v
 		var label := d.label().to_upper()
 		var w := UiStyle.hud_text_w(label, UiStyle.HUD_SMALL, font) + 30.0
 		var r := Rect2(x, bottom - h, w, h)
-		var a := _op(corner_opacity)
+		var a := corner_opacity
 		UiStyle.hud_panel(cv, r, a)
 		UiStyle.dot(cv, Vector2(r.position.x + 10.0, r.position.y + h * 0.5 - 1.0), 4.5, Color(d.color, a))
 		UiStyle.hud_text(cv, Vector2(r.position.x + 20.0, r.position.y + h * 0.5 + 4.0), label, UiStyle.HUD_SMALL, Color(d.color.lightened(0.35), a), font)

@@ -114,7 +114,7 @@ static var bar_half := 32.0   ## half a wide small bar, in pixels (a condition's
 
 
 func _process(delta: float) -> void:
-	bar_half = small_bar_width * 0.7 * Fx.pop_size
+	bar_half = small_bar_width * 0.7
 	var now := _now()
 	var live := {}
 	for f: Fighter in _fighters():
@@ -263,8 +263,8 @@ func _draw_small_bars() -> void:
 		if cam.is_position_behind(top):
 			continue
 		var at := cam.unproject_position(top)
-		var w := small_bar_width * (1.4 if f.def.tier == FighterDef.Tier.STRONG else 1.0) * Fx.pop_size
-		var h := small_bar_height * Fx.pop_size
+		var w := small_bar_width * (1.4 if f.def.tier == FighterDef.Tier.STRONG else 1.0)
+		var h := small_bar_height
 		var a := clampf((small_bar_time - age) / maxf(small_bar_fade_out, 0.001), 0.0, 1.0) * small_bar_opacity \
 			* clampf((now - float(_bar_came[f.get_instance_id()])) / small_bar_fade_in if small_bar_fade_in > 0.0 else 1.0, 0.0, 1.0)
 		var b: Dictionary = _bars.get(f.get_instance_id(), {"chip": 1.0, "frac": 1.0})
@@ -363,7 +363,7 @@ func _glow(at: Vector2, col: Color, k: float) -> void:
 
 func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:
 	var side := Vector2(-dir.y, dir.x)
-	var s := 9.0 * warn_size * Fx.pop_size
+	var s := 9.0 * warn_size
 	var pts := PackedVector2Array([at + dir * s, at - dir * s * 0.5 + side * s * 0.8, at - dir * s * 0.5 - side * s * 0.8])
 	var back := PackedVector2Array([at + dir * (s + 2.0), at - dir * (s * 0.5 + 1.5) + side * (s * 0.8 + 2.0), at - dir * (s * 0.5 + 1.5) - side * (s * 0.8 + 2.0)])
 	draw_colored_polygon(back, Color(0, 0, 0, 0.55 * col.a))

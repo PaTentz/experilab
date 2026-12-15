@@ -103,8 +103,8 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var now := _now()
-	var k := size_mult * Fx.pop_size
-	var solid := rank_opacity * Fx.pop_opacity * (clampf((now - _came_at) / rank_fade_in, 0.0, 1.0) if rank_fade_in > 0.0 else 1.0)
+	var k := size_mult
+	var solid := rank_opacity * (clampf((now - _came_at) / rank_fade_in, 0.0, 1.0) if rank_fade_in > 0.0 else 1.0)
 	var right := size.x - from_right * k
 	var base := Vector2(right, size.y * from_top)   # the letter's baseline, right edge
 	var d := _meter.rank_def()
@@ -157,7 +157,7 @@ func _draw() -> void:
 	for i in range(lines.size() - 1, -1, -1):
 		var e: Dictionary = lines[i]
 		var left := _meter.feed_time - (_meter._clock - float(e["t"]))
-		var fa := clampf(left / maxf(feed_fade_out, 0.001), 0.0, 1.0) * feed_opacity * Fx.pop_opacity
+		var fa := clampf(left / maxf(feed_fade_out, 0.001), 0.0, 1.0) * feed_opacity
 		var born := _meter._clock - float(e["born"])
 		if feed_fade_in > 0.0:
 			fa *= clampf(born / feed_fade_in, 0.0, 1.0)

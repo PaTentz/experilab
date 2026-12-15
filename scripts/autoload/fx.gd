@@ -82,10 +82,10 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 ## How much brighter than the world they burn. More = they light up the air round them, 0 = flat colour.
 @export_range(0.0, 6.0, 0.1) var glow_power := 1.0
 
-@export_group("All pop-ups")
-## How solid the pop-ups you can do without are, all at once (damage numbers, words, names and rings over enemies, style rank, countdown, counters, prompts): 1 = as set below, 0.5 = all half see-through, 0 = nothing shows. Left alone, each with its own slider: the crosshair and what sits on it, and everything that warns you (attack warnings, the red arc and flash, health bars, dodge, lava, burning).
+@export_group("Hit numbers and words together")
+## How solid the numbers and words that pop up over what you hit are, both at once: 1 = solid, 0.5 = half see-through, 0 = gone. Nothing else: everything else on the screen has its own slider.
 @export_range(0.0, 1.0, 0.05) var pop_opacity := 1.0
-## How big everything in the Pop-ups tab is at once (1 = as set below, 2 = double). Screen flashes, the end screen and everything on the crosshair keep their size.
+## How big those numbers and words are, both at once (1 = normal, 2 = double). Nothing else changes.
 @export_range(0.25, 3.0, 0.05) var pop_size := 1.0
 
 @export_group("Damage numbers")
@@ -932,7 +932,7 @@ func _init() -> void:
 
 var lab_section := "FX"   ## its section in the Lab (F1)
 var lab_tab := "Visuals"   ## the Lab tab that section sits in
-var lab_group_tabs := {"All pop-ups": "Pop-ups", "Damage numbers": "Pop-ups", "Words over enemies": "Pop-ups", "Conditions on enemies": "Pop-ups", "Soft glow": "Shots"}
+var lab_group_tabs := {"Hit numbers and words together": "Pop-ups", "Damage numbers": "Pop-ups", "Words over enemies": "Pop-ups", "Conditions on enemies": "Pop-ups", "Soft glow": "Shots"}
 
 
 ## Its other section: a boss kill's moment.

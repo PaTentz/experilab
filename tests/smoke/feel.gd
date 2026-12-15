@@ -527,8 +527,8 @@ func _pop_up_checks(player) -> void:
 	await _frames(2)
 	var ring = look._rings.values()[0].material_override
 	var over := [look._badges[0].modulate.a, ring.get_shader_parameter("opacity"), hud._gauge_layer.modulate.a, hud._gauge_layer.scale.x, hud.kills_label.modulate.a]
-	_check("pop-ups: names and rings over an enemy, the counters as solid as set, and the rings on the crosshair by their own sliders only",
-		is_equal_approx(over[0], 0.25) and is_equal_approx(over[1], 0.2) and is_equal_approx(over[2], 0.6) and is_equal_approx(over[3], 1.5) and over[4] == 0.0, over)
+	_check("pop-ups: names and rings over an enemy, the counters and the rings on the crosshair go by their own sliders, whatever the hit numbers' one says",
+		is_equal_approx(over[0], 0.5) and is_equal_approx(over[1], 0.4) and is_equal_approx(over[2], 0.6) and is_equal_approx(over[3], 1.5) and over[4] == 0.0, over)
 	fx.pop_opacity = 1.0
 	fx.pop_size = 1.0
 	fx.badge_opacity = 1.0
@@ -623,15 +623,20 @@ func _soft_checks(player) -> void:
 		and hards.size() == 2 and hards.all(func(m) -> bool: return m is StandardMaterial3D)
 		and old_ball.get_shader_parameter("softness") == 0.0 and old_ball.get_shader_parameter("core") == 0.0 and old_ball.get_shader_parameter("glow") == 0.0
 		and fx.soft_bullets and fx.soft_flashes, [softs, hards])
-	var faded := []
-	for path: String in ["res://scripts/ui/hud.gd", "res://scripts/kit/fight_ui.gd"]:
-		for line: String in FileAccess.get_file_as_string(path).split("\n"):
-			if not (line.contains("_op(") or line.contains("Fx.pop_opacity")) or line.begins_with("##"):
-				continue
-			for k: String in ["hurt_flash", "damage_marker_opacity", "arrow_opacity", "lava_opacity", "condition_edge", "dodge_frame", "warn_opacity", "bar_opacity", "hit_marker_opacity", "ring_opacity", "parry_ring", "gauge_opacity"]:
-				if line.contains(k):
-					faded.append(line.strip_edges())
-	_check("pop-ups: their one slider never fades the crosshair or anything that warns you", faded.is_empty(), faded)
+	var users := []   # (one slider once faded ten other things: it may only be read by the hit numbers and words)
+	var dirs := ["res://scripts"]
+	var looked := 0
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub: String in DirAccess.get_directories_at(dir):
+			dirs.append(dir.path_join(sub))
+		for file: String in DirAccess.get_files_at(dir):
+			if file.ends_with(".gd"):
+				looked += 1
+				var code := FileAccess.get_file_as_string(dir.path_join(file))
+				if file != "fx.gd" and (code.contains("pop_opacity") or code.contains("pop_size")):
+					users.append(file)
+	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", looked > 100 and users.is_empty(), [looked, users])
 	lab.set_value("FX", "glow_softness", 0.35)
 	lab.set_value("Pistol shots", "flash_spikes", 0.2)
 	lab.set_value("Pistol shots", "flash_size", 3.0)
