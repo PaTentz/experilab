@@ -323,3 +323,6 @@ My answer (an opinion, nothing agreed):
 - **How:** one Lab switch (aiming off except for scoped guns), nothing deleted. Until second uses exist, the
   right mouse does nothing on those guns.
 - Not known: how often the user really aims; the recordings don't write it down.
+
+**User, 2026-12-15:** "ok then i think we need to change direction." Fast games like ours skip aiming, so how
+our weapons are used gets redesigned. The plan (a proposal): docs/weapons_redesign.md.

@@ -1,5 +1,8 @@
 # The weapons plan
 
+> 2026-12-15: how the guns are *used* is being redesigned (no aiming except the sniper, a second use on right
+> mouse): see docs/weapons_redesign.md. It wins over this plan once agreed.
+
 A plan, not built yet. Written 2026-12-12 after a long talk; to be read, marked up, and
 agreed before anything is built. Every "PICK" is a decision that's yours; my suggestion is
 written next to it.
