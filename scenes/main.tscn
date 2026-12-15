@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c6k3kxaaeg4dw"]
 
 [ext_resource type="Environment" path="res://assets/environment/arena_env.tres" id="1_tbgi4"]
 [ext_resource type="PackedScene" path="res://scenes/levels/arena.tscn" id="2_tefeu"]
 [ext_resource type="PackedScene" path="res://scenes/parts/target.tscn" id="3_o6xl0"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_tipki"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_85g3d"]
-[ext_resource type="Script" path="res://scripts/game/run.gd" id="8_run"]
-[ext_resource type="Script" path="res://scripts/ui/run_ui.gd" id="9_runui"]
-[ext_resource type="Script" path="res://scripts/kit/fight_ui.gd" id="kit_fightui"]
-[ext_resource type="Script" path="res://scripts/style/style_ui.gd" id="style_ui"]
+[ext_resource type="Script" uid="uid://d3f3l7foct7a4" path="res://scripts/game/run.gd" id="8_run"]
+[ext_resource type="Script" uid="uid://d0f2hhxg2y7bs" path="res://scripts/ui/run_ui.gd" id="9_runui"]
+[ext_resource type="Script" uid="uid://b5pr77kdxvp1w" path="res://scripts/kit/fight_ui.gd" id="kit_fightui"]
+[ext_resource type="Script" uid="uid://dfeb48p5uctwl" path="res://scripts/style/style_ui.gd" id="style_ui"]
 
 [node name="Main" type="Node3D" unique_id=972078609]
 
@@ -69,7 +69,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 10)
 [node name="Target11" parent="Targets" unique_id=1804660396 instance=ExtResource("3_o6xl0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 10)
 
-[node name="Run" type="Node" parent="."]
+[node name="Run" type="Node" parent="." unique_id=689821648]
 script = ExtResource("8_run")
 
 [node name="Player" parent="." unique_id=1167869221 instance=ExtResource("4_tipki")]
@@ -79,9 +79,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 34)
 
 [node name="Hud" parent="UI" unique_id=69560646 node_paths=PackedStringArray("player") instance=ExtResource("5_85g3d")]
 anchors_preset = 15
+grow_horizontal = 2
+grow_vertical = 2
 player = NodePath("../../Player")
 
-[node name="RunUI" type="Control" parent="UI"]
+[node name="RunUI" type="Control" parent="UI" unique_id=2002037502]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -91,7 +93,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_runui")
 
-[node name="FightUI" type="Control" parent="UI"]
+[node name="FightUI" type="Control" parent="UI" unique_id=2109632408]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -101,7 +103,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("kit_fightui")
 
-[node name="StyleUI" type="Control" parent="UI"]
+[node name="StyleUI" type="Control" parent="UI" unique_id=1232440082]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

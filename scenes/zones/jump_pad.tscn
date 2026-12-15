@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bbifwfx0ub5ma"]
 
-[ext_resource type="Script" path="res://scripts/levels/zones/jump_pad.gd" id="1"]
+[ext_resource type="Script" uid="uid://brbbqiu8d0kqp" path="res://scripts/levels/zones/jump_pad.gd" id="1"]
 
-[node name="JumpPad" type="Node3D"]
+[node name="JumpPad" type="Node3D" unique_id=1919394690]
 script = ExtResource("1")

@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ReactionDef" format=3]
+[gd_resource type="Resource" script_class="ReactionDef" format=3 uid="uid://b27hxgef5wfv3"]
 
-[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/conditions/marked.tres" id="marked"]
+[ext_resource type="Script" uid="uid://bbxj2vcnpfmtj" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://dx7gaf2by5gmt" path="res://resources/conditions/marked.tres" id="marked"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +13,6 @@ has = ExtResource("marked")
 hit_tags = PackedStringArray("precise")
 hit_mult = 1.75
 crit = true
-burst = false
 color = Color(1, 0.3, 0.5, 1)
 sound = "crit"
+burst = false

@@ -1,17 +1,20 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://crdxbmc13cbuq"]
 
-[ext_resource type="Theme" path="res://resources/ui/theme.tres" id="1_ld7eb"]
-[ext_resource type="Shader" path="res://resources/ui/backdrop_blur.gdshader" id="2_eqgpc"]
+[ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_ld7eb"]
+[ext_resource type="Shader" uid="uid://bsqdjalobq7h0" path="res://resources/ui/backdrop_blur.gdshader" id="2_eqgpc"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_tm18w"]
 shader = ExtResource("2_eqgpc")
 shader_parameter/tint = Color(0.06, 0.03, 0.12, 0.82)
+shader_parameter/lod = 2.6
 
 [node name="Codex" type="Control" unique_id=1375732037]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 theme = ExtResource("1_ld7eb")
 
 [node name="Backdrop" type="ColorRect" parent="." unique_id=2092873928]
@@ -39,10 +42,10 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Margin/Column/Head" unique_id=1505970255]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
 theme_override_constants/outline_size = 14
+theme_override_font_sizes/font_size = 48
 text = "CODEX"
 
 [node name="Spacer" type="Control" parent="Margin/Column/Head" unique_id=1538653000]
@@ -82,7 +85,7 @@ theme_override_constants/margin_bottom = 20
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/table_v_separation = 6
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
-theme_override_constants/table_v_separation = 6
 bbcode_enabled = true

@@ -1,83 +1,83 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://23q7v8skh6al"]
 
-[ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
+[ext_resource type="Script" uid="uid://6sehuy457e3q" path="res://scripts/levels/greybox.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="2"]
 [ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/saw.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/moving_saw.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/spikes.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/fire.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/laser.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/sweeping_laser.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/falling_rock.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/barrel.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/mine.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/moving_platform.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/falling_platform.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/axe.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/event_zone.tscn" id="16"]
+[ext_resource type="PackedScene" uid="uid://cyh8hti5xy0yo" path="res://scenes/hazards/saw.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://dckyd5l8g41o5" path="res://scenes/hazards/moving_saw.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://b81hce3r8vghr" path="res://scenes/hazards/spikes.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://s8talsthoqhy" path="res://scenes/hazards/fire.tscn" id="7"]
+[ext_resource type="PackedScene" uid="uid://mrleqxor55nb" path="res://scenes/hazards/laser.tscn" id="8"]
+[ext_resource type="PackedScene" uid="uid://bqmkublamle5a" path="res://scenes/hazards/sweeping_laser.tscn" id="9"]
+[ext_resource type="PackedScene" uid="uid://nrbimrd236ri" path="res://scenes/hazards/falling_rock.tscn" id="10"]
+[ext_resource type="PackedScene" uid="uid://b3i1t38voe3q1" path="res://scenes/hazards/barrel.tscn" id="11"]
+[ext_resource type="PackedScene" uid="uid://dfqpqao7ptecw" path="res://scenes/hazards/mine.tscn" id="12"]
+[ext_resource type="PackedScene" uid="uid://p83fj88w23a" path="res://scenes/hazards/moving_platform.tscn" id="13"]
+[ext_resource type="PackedScene" uid="uid://cbjxsu0isans7" path="res://scenes/hazards/falling_platform.tscn" id="14"]
+[ext_resource type="PackedScene" uid="uid://ddvyp2mtcu8jc" path="res://scenes/hazards/axe.tscn" id="15"]
+[ext_resource type="PackedScene" uid="uid://huuhkupya6kf" path="res://scenes/hazards/event_zone.tscn" id="16"]
 
-[node name="HazardTest" type="Node3D"]
+[node name="HazardTest" type="Node3D" unique_id=1376858345]
 script = ExtResource("1")
 spawn = Vector3(0, 0.1, 24)
 
-[node name="Floor" parent="." instance=ExtResource("2")]
+[node name="Floor" parent="." unique_id=1115938 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
-surface = ExtResource("3")
 size = Vector3(64, 1, 64)
+surface = ExtResource("3")
 
-[node name="Ceiling" parent="." instance=ExtResource("2")]
+[node name="Ceiling" parent="." unique_id=1842387824 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9, -18)
 size = Vector3(8, 1, 8)
 
-[node name="Saw" parent="." instance=ExtResource("4")]
+[node name="Saw" parent="." unique_id=1472766202 instance=ExtResource("4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0.8, 0)
 
-[node name="MovingSaw" parent="." instance=ExtResource("5")]
+[node name="MovingSaw" parent="." unique_id=1762037166 instance=ExtResource("5")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 8)
 
-[node name="Spikes" parent="." instance=ExtResource("6")]
+[node name="Spikes" parent="." unique_id=833473020 instance=ExtResource("6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 0)
 
-[node name="Fire" parent="." instance=ExtResource("7")]
+[node name="Fire" parent="." unique_id=2034519696 instance=ExtResource("7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
 
-[node name="Laser" parent="." instance=ExtResource("8")]
+[node name="Laser" parent="." unique_id=1622264214 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, -6)
 
-[node name="SweepingLaser" parent="." instance=ExtResource("9")]
+[node name="SweepingLaser" parent="." unique_id=137225889 instance=ExtResource("9")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 6)
 
-[node name="FallingRock" parent="." instance=ExtResource("10")]
+[node name="FallingRock" parent="." unique_id=1594909648 instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 7.5, -18)
 
-[node name="Barrel" parent="." instance=ExtResource("11")]
+[node name="Barrel" parent="." unique_id=1820479435 instance=ExtResource("11")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 14)
 
-[node name="Barrel2" parent="." instance=ExtResource("11")]
+[node name="Barrel2" parent="." unique_id=8670908 instance=ExtResource("11")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0, 14)
 
-[node name="Mine" parent="." instance=ExtResource("12")]
+[node name="Mine" parent="." unique_id=1125773244 instance=ExtResource("12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 14)
 
-[node name="MovingPlatform" parent="." instance=ExtResource("13")]
+[node name="MovingPlatform" parent="." unique_id=312789500 instance=ExtResource("13")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 3, -18)
 
-[node name="FallingPlatform" parent="." instance=ExtResource("14")]
+[node name="FallingPlatform" parent="." unique_id=946241823 instance=ExtResource("14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 3, -20)
 
-[node name="Axe" parent="." instance=ExtResource("15")]
+[node name="Axe" parent="." unique_id=1001583114 instance=ExtResource("15")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 6, -4)
 
-[node name="RockZone" parent="." instance=ExtResource("16")]
+[node name="RockZone" parent="." unique_id=215005 instance=ExtResource("16")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, -26)
 event = "rocks"
 
-[node name="LaserWall" parent="." instance=ExtResource("2")]
+[node name="LaserWall" parent="." unique_id=1073052995 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -16)
 size = Vector3(4, 3, 1)
 
-[node name="EventRock" parent="." instance=ExtResource("10")]
+[node name="EventRock" parent="." unique_id=284028305 instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 6, -20)
 trigger = 4
 event = "rocks"

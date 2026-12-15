@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://dlshwuqwgx8or"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -10,5 +10,7 @@ section = "HUD"
 hint = "in fights, a glow at the screen edge and a small arrow near the crosshair when something you can't see is about to hit you. off: you go by sound."
 kind = 1
 default_on = true
+choices = null
+choice_values = null
 targets = PackedStringArray("Fight UI/warnings")
 how = 3

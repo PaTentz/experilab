@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://c78s2b8d1ba6x"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
@@ -10,16 +10,12 @@ from_hz = 980.0
 to_hz = 760.0
 duration = 0.022
 volume = 0.2
-attack = 0.004
 
 [sub_resource type="Resource" id="L2"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.1
 volume = 0.26
-attack = 0.004
 delay = 0.06
 smooth = 0.45
 
@@ -30,12 +26,9 @@ from_hz = 430.0
 to_hz = 300.0
 duration = 0.05
 volume = 0.1
-attack = 0.004
 delay = 0.08
 
 [resource]
 script = ExtResource("1")
 id = "bolt_open"
-category = "weapon"
-min_gap = 0.0
 layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3")])

@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ConditionDef" format=3]
+[gd_resource type="Resource" script_class="ConditionDef" format=3 uid="uid://b2u1nnafw27ka"]
 
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/conditions/drift/frost.tscn" id="1_kraus"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://cyuyy4yycog0b" path="res://scenes/conditions/drift/frost.tscn" id="1_kraus"]
 
 [resource]
 script = ExtResource("1")

@@ -1,31 +1,32 @@
-[gd_resource type="Resource" script_class="WeaponDef" format=3]
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://c0b1ym88vhcoc"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" uid="uid://dji30xqmvn061" path="res://resources/weapons/sniper.tres" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://ben5e3vt0k5v3" path="res://scenes/weapons/models/sniper_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_50rvh"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/sniper.tres" id="2_stats"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/sniper_hands.tscn" id="3_hands"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_effect.gd" id="we"]
-[ext_resource type="Resource" path="res://resources/weapons/effects/sniper_weak_spot.tres" id="e_weak"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Resource" path="res://resources/weapons/effects/sniper_opening.tres" id="e_open"]
+[ext_resource type="Resource" path="res://resources/weapons/effects/sniper_weak_spot.tres" id="e_weak"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="we"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"sniper"
-tags = PackedStringArray("precise", "scoped")
 title = "sniper"
 stats = ExtResource("2_stats")
 lab_section = "Sniper"
+tags = PackedStringArray("precise", "scoped")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
 shot_color = Color(1, 0.93, 0.78, 1)
 tracer_width = 2.2
 tracer_time = 0.22
 shot_sounds = PackedStringArray("sniper", "bolt")
-hit_word = "sniper"
 reload_sounds = PackedStringArray("bolt_open", "round_in", "round_in", "round_in", "bolt_close")
 reload_cues = PackedFloat32Array(0.08, 0.32, 0.47, 0.62, 0.86)
+hit_word = "sniper"
 hit_tags = PackedStringArray("bullet", "precise")
 posture_mult = 1.5
 effects = Array[ExtResource("we")]([ExtResource("e_weak"), ExtResource("e_open")])

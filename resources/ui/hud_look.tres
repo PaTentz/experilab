@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="HudLook" format=3]
+[gd_resource type="Resource" script_class="HudLook" format=3 uid="uid://dsvnjy5pa6bli"]
 
-[ext_resource type="Script" path="res://scripts/ui/hud_look.gd" id="1_fev3a"]
+[ext_resource type="Script" uid="uid://ci5wo2gngv7v5" path="res://scripts/ui/hud_look.gd" id="1_fev3a"]
 
 [resource]
 script = ExtResource("1_fev3a")

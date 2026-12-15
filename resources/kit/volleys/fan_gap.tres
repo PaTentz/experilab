@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="VolleyDef" format=3]
+[gd_resource type="Resource" script_class="VolleyDef" format=3 uid="uid://cewrb2x6e3lbr"]
 
-[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/kit/shots/orb.tres" id="shot"]
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/kit/volley_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://dh1ew8rlcgjwp" path="res://resources/kit/shots/orb.tres" id="shot"]
 
 [resource]
 script = ExtResource("1")
@@ -10,4 +10,3 @@ shape = 1
 count = 15
 spread = 120.0
 gaps = 1
-gap_width = 2

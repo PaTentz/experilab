@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dl3fviwwd6pnc"]
 
 [ext_resource type="Material" path="res://assets/materials/weapons/sword_grip.tres" id="1_3vvyk"]
 [ext_resource type="Material" path="res://assets/materials/weapons/sword_gold.tres" id="2_d56wx"]

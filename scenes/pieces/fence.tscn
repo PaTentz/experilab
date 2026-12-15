@@ -1,9 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://7cgsqib0ebcw"]
 
-[ext_resource type="Script" path="res://scripts/levels/pieces/fence_piece.gd" id="1"]
+[ext_resource type="Script" uid="uid://dwf05p5mjdoxa" path="res://scripts/levels/pieces/fence_piece.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/surfaces/white_wood.tres" id="2"]
 
-[node name="Fence" type="Node3D"]
+[node name="Fence" type="Node3D" unique_id=210780725]
 script = ExtResource("1")
 surface = ExtResource("2")
-

@@ -1,23 +1,27 @@
-[gd_resource type="Resource" script_class="WeaponDef" format=3]
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://khet4bpwtxn0"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://dp8y6k5tw56yy" path="res://resources/weapons/bomb_launcher.tres" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://drwnkst5ms7dl" path="res://scenes/weapons/models/bomb_launcher_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_dlvse"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="5_ka31e"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/bomb_fire.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/bomb_launcher.tres" id="2_stats"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/bomb_launcher_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"bomb_launcher"
-tags = PackedStringArray("launcher", "tap", "arc", "bounce")
 title = "bomb launcher"
 stats = ExtResource("2_stats")
 lab_section = "Bomb launcher"
+tags = PackedStringArray("launcher", "tap", "arc", "bounce")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
 shot_color = Color(0.55, 0.95, 0.3, 1)
 shot_sounds = PackedStringArray("shot")
+reload_sounds = null
+reload_cues = null
 hit_word = "bomb"
 hit_tags = PackedStringArray("explosive")
 posture_mult = 1.3

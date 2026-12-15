@@ -1,15 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://nrbimrd236ri"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/rock.tres" id="hl_look"]
 
-[node name="FallingRock" type="Node3D"]
+[node name="FallingRock" type="Node3D" unique_id=716082473]
 script = ExtResource("1")
 harm = 3
 look = ExtResource("hl_look")
 size = Vector3(1.5, 1.5, 1.5)
 damage = 35.0
 knockback = 4.0
+tags = PackedStringArray()
 trigger = 2
 near_radius = 2.5
 rearm = 5.0

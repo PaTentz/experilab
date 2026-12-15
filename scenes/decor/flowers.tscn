@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://walekcpljpdi"]
 
-[ext_resource type="Script" path="res://scripts/levels/decor/scatter.gd" id="1"]
+[ext_resource type="Script" uid="uid://dsaco6nykjm5q" path="res://scripts/levels/decor/scatter.gd" id="1"]
 
-[node name="Flowers" type="Node3D"]
+[node name="Flowers" type="Node3D" unique_id=741309401]
 script = ExtResource("1")
 kind = 1
 radius = 2.0

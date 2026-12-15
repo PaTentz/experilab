@@ -1,6 +1,6 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cn46y60kbvpd8"]
 
-[ext_resource type="Texture2D" path="res://assets/textures/grid_checker.png" id="1_pihcy"]
+[ext_resource type="Texture2D" uid="uid://cwio7lyhuuigq" path="res://assets/textures/grid_checker.png" id="1_pihcy"]
 
 [resource]
 diffuse_mode = 3

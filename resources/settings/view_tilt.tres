@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://bv655c660u1i1"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,7 +8,7 @@ id = "view_tilt"
 label = "view tilt"
 section = "SCREEN"
 hint = "how much the view leans when you strafe, slide, wall-run or turn fast. 0% = always level."
-kind = 0
 shown = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("Camera/strafe_tilt_deg", "Camera/slide_tilt_deg", "Camera/wallrun_tilt_deg", "Camera/carve_strength")
-how = 0

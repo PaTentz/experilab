@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://rujajiryp6m6"]
 
 [node name="Answer" type="PanelContainer" unique_id=1005648619]
 
 [node name="Text" type="Label" parent="." unique_id=458590091]
 layout_mode = 2
 theme_override_constants/line_spacing = -3
-theme_override_font_sizes/font_size = 15
 theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://6b3skbpbxi1g"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -10,5 +10,7 @@ section = "HUD"
 hint = "your health (left) and dash charges (right) as a thin ring round the crosshair, shown for a moment when they change. low health stays."
 kind = 1
 default_on = true
+choices = null
+choice_values = null
 targets = PackedStringArray("HUD/crosshair_ring")
 how = 3

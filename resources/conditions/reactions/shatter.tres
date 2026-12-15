@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ReactionDef" format=3]
+[gd_resource type="Resource" script_class="ReactionDef" format=3 uid="uid://31iup6gmlfvx"]
 
-[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/conditions/frozen.tres" id="frozen"]
+[ext_resource type="Script" uid="uid://bbxj2vcnpfmtj" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://b2u1nnafw27ka" path="res://resources/conditions/frozen.tres" id="frozen"]
 
 [resource]
 script = ExtResource("1")

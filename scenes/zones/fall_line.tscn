@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwj8l1fvnkyw6"]
 
-[ext_resource type="Script" path="res://scripts/levels/zones/fall_line.gd" id="1"]
+[ext_resource type="Script" uid="uid://dgno73645oni5" path="res://scripts/levels/zones/fall_line.gd" id="1"]
 
-[node name="FallLine" type="Node3D"]
+[node name="FallLine" type="Node3D" unique_id=2073371243]
 script = ExtResource("1")

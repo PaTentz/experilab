@@ -1,67 +1,67 @@
-[gd_resource type="Resource" script_class="RipBook" format=3]
+[gd_resource type="Resource" script_class="RipBook" format=3 uid="uid://c8w0e8ichyli3"]
 
-[ext_resource type="Script" path="res://scripts/rip/rip_book.gd" id="1_book"]
-[ext_resource type="Script" path="res://scripts/rip/rip_def.gd" id="2_rip"]
+[ext_resource type="Script" uid="uid://dcduvald1jevy" path="res://scripts/rip/rip_book.gd" id="1_book"]
+[ext_resource type="Script" uid="uid://ds1h4rghlqfv7" path="res://scripts/rip/rip_def.gd" id="2_rip"]
 
 [sub_resource type="Resource" id="rip_whip_pull"]
 script = ExtResource("2_rip")
 id = &"whip_pull"
-title = "whip pull"
 weapon = &"plasma_whip"
 action = &"pull"
 health = 6.0
 shards = 2
+title = "whip pull"
 
 [sub_resource type="Resource" id="rip_hook_punch"]
 script = ExtResource("2_rip")
 id = &"hook_punch"
-title = "hook punch"
 hit_kind = &"hook"
 health = 8.0
 shards = 3
+title = "hook punch"
 
 [sub_resource type="Resource" id="rip_chainsaw_rip"]
 script = ExtResource("2_rip")
 id = &"chainsaw_rip"
-title = "chainsaw rip"
 weapon = &"chainsaw"
 action = &"rip"
 health = 8.0
 shards = 3
+title = "chainsaw rip"
 
 [sub_resource type="Resource" id="rip_punch"]
 script = ExtResource("2_rip")
 id = &"punch"
-title = "punch"
 hit_kind = &"punch"
 health = 2.0
+title = "punch"
 
 [sub_resource type="Resource" id="rip_slam"]
 script = ExtResource("2_rip")
 id = &"slam"
-title = "body slam"
 tag = "slam"
 health = 9.0
 shards = 3
 spill = true
+title = "body slam"
 
 [sub_resource type="Resource" id="rip_hammer_overhead"]
 script = ExtResource("2_rip")
 id = &"hammer_overhead"
-title = "hammer overhead"
 weapon = &"hammer"
 tag = "slam"
 health = 9.0
 shards = 3
 spill = true
+title = "hammer overhead"
 
 [sub_resource type="Resource" id="rip_uppercut"]
 script = ExtResource("2_rip")
 id = &"uppercut"
-title = "hammer uppercut"
 weapon = &"hammer"
 action = &"uppercut"
 health = 3.0
+title = "hammer uppercut"
 
 [resource]
 script = ExtResource("1_book")

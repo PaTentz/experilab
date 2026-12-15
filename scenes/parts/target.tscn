@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://urkshwqp2yty"]
 
-[ext_resource type="Script" path="res://scripts/combat/target.gd" id="1_hov33"]
-[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_riers"]
+[ext_resource type="Script" uid="uid://cxuriwmcigl5c" path="res://scripts/combat/target.gd" id="1_hov33"]
+[ext_resource type="Script" uid="uid://c0uectqrgfcqw" path="res://scripts/components/health_component.gd" id="2_riers"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w0rdg"]
 diffuse_mode = 3

@@ -1,15 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dfqpqao7ptecw"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/mine.tres" id="hl_look"]
 
-[node name="Mine" type="Node3D"]
+[node name="Mine" type="Node3D" unique_id=1406993674]
 script = ExtResource("1")
 harm = 4
 look = ExtResource("hl_look")
 radius = 3.5
 damage = 40.0
 knockback = 16.0
+tags = PackedStringArray()
 trigger = 2
 near_radius = 1.2
 rearm = 8.0

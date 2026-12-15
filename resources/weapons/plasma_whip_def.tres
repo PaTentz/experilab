@@ -1,15 +1,16 @@
-[gd_resource type="Resource" script_class="WeaponDef" format=3]
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://c2us52ps7bblt"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://cu7n6vfp22pw1" path="res://resources/weapons/plasma_whip.tres" id="2_melee"]
+[ext_resource type="PackedScene" uid="uid://b46f5328un2it" path="res://scenes/weapons/models/plasma_whip_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_2p8nj"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="5_ke2jl"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/whip_lash.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/whip_pull.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/plasma_whip.tres" id="2_melee"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/plasma_whip_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"plasma_whip"
 title = "plasma whip"
 kind = 2
@@ -19,10 +20,13 @@ lab_tab = "Melee"
 category = 1
 tags = PackedStringArray("reach", "pull")
 reach = 8.0
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 crosshair = 2
 aim_assist = 0.0
 hands_model = ExtResource("3_hands")
-friend_hold = 0
+shot_sounds = null
+reload_sounds = null
+reload_cues = null
 hit_word = "plasma whip"
 hit_tags = PackedStringArray("shock")
 posture_mult = 0.6

@@ -1,7 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://dl17binap26ck"]
 
-[ext_resource type="Script" path="res://scripts/levels/portal.gd" id="1_portal"]
-[ext_resource type="Script" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+[ext_resource type="Script" uid="uid://b0y84tuhc2cvj" path="res://scripts/levels/portal.gd" id="1_portal"]
+[ext_resource type="Script" uid="uid://ctgdyu4gqekqx" path="res://scripts/levels/editor_only.gd" id="2_eo"]
+
+[sub_resource type="BoxMesh" id="post"]
+size = Vector3(0.3, 3.2, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="frame"]
 albedo_color = Color(0.4, 0.25, 0.6, 1)
@@ -9,42 +12,39 @@ emission_enabled = true
 emission = Color(0.7, 0.45, 1, 1)
 emission_energy_multiplier = 0.6
 
-[sub_resource type="BoxMesh" id="post"]
-size = Vector3(0.3, 3.2, 0.4)
-
 [sub_resource type="BoxMesh" id="top"]
 size = Vector3(2.7, 0.3, 0.4)
+
+[sub_resource type="QuadMesh" id="pane"]
+size = Vector2(2.1, 3.2)
 
 [sub_resource type="StandardMaterial3D" id="pane_mat"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.7, 0.45, 1, 0.45)
 
-[sub_resource type="QuadMesh" id="pane"]
-size = Vector2(2.1, 3.2)
-
-[node name="BossDoor" type="Area3D"]
+[node name="BossDoor" type="Area3D" unique_id=82998491]
 script = ExtResource("1_portal")
 
-[node name="EditorOnly" type="Node3D" parent="."]
+[node name="EditorOnly" type="Node3D" parent="." unique_id=743187858]
 script = ExtResource("2_eo")
 
-[node name="PostL" type="MeshInstance3D" parent="EditorOnly"]
+[node name="PostL" type="MeshInstance3D" parent="EditorOnly" unique_id=1519132337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.6, 0)
 mesh = SubResource("post")
 surface_material_override/0 = SubResource("frame")
 
-[node name="PostR" type="MeshInstance3D" parent="EditorOnly"]
+[node name="PostR" type="MeshInstance3D" parent="EditorOnly" unique_id=1333293830]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.6, 0)
 mesh = SubResource("post")
 surface_material_override/0 = SubResource("frame")
 
-[node name="Top" type="MeshInstance3D" parent="EditorOnly"]
+[node name="Top" type="MeshInstance3D" parent="EditorOnly" unique_id=362012004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, 0)
 mesh = SubResource("top")
 surface_material_override/0 = SubResource("frame")
 
-[node name="Pane" type="MeshInstance3D" parent="EditorOnly"]
+[node name="Pane" type="MeshInstance3D" parent="EditorOnly" unique_id=1937232926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 mesh = SubResource("pane")
 surface_material_override/0 = SubResource("pane_mat")

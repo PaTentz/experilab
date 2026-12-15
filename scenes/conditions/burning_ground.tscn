@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bjx1ia06l607h"]
 
-[ext_resource type="Script" path="res://scripts/conditions/condition_cloud.gd" id="1"]
-[ext_resource type="Material" path="res://assets/materials/conditions/soft_dot.tres" id="dot"]
+[ext_resource type="Script" uid="uid://cpjay6dc2l35v" path="res://scripts/conditions/condition_cloud.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="2"]
+[ext_resource type="Material" uid="uid://cbdadohu072aa" path="res://assets/materials/conditions/soft_dot.tres" id="dot"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_ub5xl"]
 material = ExtResource("dot")

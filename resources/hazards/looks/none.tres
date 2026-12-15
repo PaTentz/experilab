@@ -1,11 +1,7 @@
-[gd_resource type="Resource" script_class="HazardLook" format=3]
+[gd_resource type="Resource" script_class="HazardLook" format=3 uid="uid://kyfgc0531axm"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard_look.gd" id="1"]
-
+[ext_resource type="Script" uid="uid://cdsboxhh8srq8" path="res://scripts/levels/hazards/hazard_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"none"
-kill_word = "hazard"
-
-

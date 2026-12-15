@@ -1,14 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b3i1t38voe3q1"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/barrel.tres" id="hl_look"]
 
-[node name="Barrel" type="Node3D"]
+[node name="Barrel" type="Node3D" unique_id=1835347682]
 script = ExtResource("1")
 harm = 4
 look = ExtResource("hl_look")
 radius = 4.5
 damage = 45.0
 knockback = 14.0
+tags = PackedStringArray()
 trigger = 3
 rearm = 10.0

@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cupgoxwl1hf03"]
 
-[ext_resource type="Theme" path="res://resources/ui/theme.tres" id="1_fe2o3"]
-[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="2_1g8jr"]
+[ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_fe2o3"]
+[ext_resource type="Script" uid="uid://cnbc0j4h8exjx" path="res://scripts/ui/main_menu.gd" id="2_1g8jr"]
 
 [sub_resource type="Gradient" id="Gradient_m1kxf"]
 colors = PackedColorArray(0.16, 0.06, 0.26, 1, 0.05, 0.08, 0.2, 1)
@@ -12,7 +12,7 @@ fill_to = Vector2(0, 1)
 
 [node name="MainMenu" type="Control" unique_id=1853743425]
 layout_mode = 3
-anchors_preset = 0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme = ExtResource("1_fe2o3")
@@ -35,17 +35,17 @@ theme_override_constants/separation = 7
 
 [node name="Title" type="Label" parent="Center/Buttons" unique_id=1605620281]
 layout_mode = 2
-theme_override_font_sizes/font_size = 64
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
 theme_override_constants/outline_size = 16
+theme_override_font_sizes/font_size = 64
 text = "EXPERILAB"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="Center/Buttons" unique_id=138124104]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_font_sizes/font_size = 16
 text = "a lab for play: build things, try them, keep what feels good"
 horizontal_alignment = 1
 
@@ -67,8 +67,8 @@ layout_mode = 2
 
 [node name="OnlineTitle" type="Label" parent="Center/Buttons" unique_id=271884629]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.3, 0.95, 1, 0.85)
+theme_override_font_sizes/font_size = 13
 text = "ONLINE WITH FRIENDS"
 horizontal_alignment = 1
 
@@ -97,8 +97,8 @@ metadata/says = "open your game for friends to join, and go to VERTIGO."
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -110,8 +110,8 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.8)
+theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -143,8 +143,8 @@ layout_mode = 2
 [node name="KeysHint" type="Label" parent="Center/Buttons" unique_id=635061740]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 
 [node name="Stamp" type="Label" parent="." unique_id=926462828]
@@ -157,6 +157,6 @@ anchor_bottom = 1.0
 offset_left = -420.0
 offset_top = -32.0
 offset_right = -16.0
-theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(1, 1, 1, 0.3)
+theme_override_font_sizes/font_size = 13
 horizontal_alignment = 2

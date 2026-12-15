@@ -1,25 +1,37 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://df6bw4gar7a77"]
 
-[ext_resource type="Script" path="res://scripts/weapons/models/bow_model.gd" id="1_bow"]
-
-[sub_resource type="StandardMaterial3D" id="wood"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.45, 0.28, 0.16, 1)
+[ext_resource type="Script" uid="uid://ds8pce0pvy1hr" path="res://scripts/weapons/models/bow_model.gd" id="1_bow"]
 
 [sub_resource type="StandardMaterial3D" id="grip"]
 diffuse_mode = 3
 specular_mode = 1
 albedo_color = Color(0.25, 0.25, 0.32, 1)
 
+[sub_resource type="BoxMesh" id="gripbox"]
+size = Vector3(0.06, 0.14, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.45, 0.28, 0.16, 1)
+
+[sub_resource type="BoxMesh" id="limb"]
+size = Vector3(0.04, 0.36, 0.05)
+
 [sub_resource type="StandardMaterial3D" id="string"]
 shading_mode = 0
 albedo_color = Color(0.9, 0.88, 0.8, 1)
+
+[sub_resource type="BoxMesh" id="stringbox"]
+size = Vector3(0.008, 0.66, 0.008)
 
 [sub_resource type="StandardMaterial3D" id="shaft"]
 diffuse_mode = 3
 specular_mode = 1
 albedo_color = Color(0.7, 0.62, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="shaftbox"]
+size = Vector3(0.018, 0.018, 0.62)
 
 [sub_resource type="StandardMaterial3D" id="tip"]
 albedo_color = Color(1, 0.5, 0.12, 1)
@@ -27,60 +39,48 @@ emission_enabled = true
 emission = Color(1, 0.45, 0.1, 1)
 emission_energy_multiplier = 2.0
 
-[sub_resource type="BoxMesh" id="limb"]
-size = Vector3(0.04, 0.36, 0.05)
-
-[sub_resource type="BoxMesh" id="gripbox"]
-size = Vector3(0.06, 0.14, 0.07)
-
-[sub_resource type="BoxMesh" id="stringbox"]
-size = Vector3(0.008, 0.66, 0.008)
-
-[sub_resource type="BoxMesh" id="shaftbox"]
-size = Vector3(0.018, 0.018, 0.62)
-
 [sub_resource type="BoxMesh" id="tipbox"]
 size = Vector3(0.04, 0.04, 0.07)
 
-[node name="FireBowHands" type="Node3D"]
+[node name="FireBowHands" type="Node3D" unique_id=928818305]
 script = ExtResource("1_bow")
 
-[node name="Grip" type="MeshInstance3D" parent="."]
+[node name="Grip" type="MeshInstance3D" parent="." unique_id=54438347]
 material_override = SubResource("grip")
 cast_shadow = 0
 mesh = SubResource("gripbox")
 
-[node name="UpperLimb" type="MeshInstance3D" parent="."]
+[node name="UpperLimb" type="MeshInstance3D" parent="." unique_id=516573756]
 transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 0.24, 0.03)
 material_override = SubResource("wood")
 cast_shadow = 0
 mesh = SubResource("limb")
 
-[node name="LowerLimb" type="MeshInstance3D" parent="."]
+[node name="LowerLimb" type="MeshInstance3D" parent="." unique_id=416882550]
 transform = Transform3D(1, 0, 0, 0, 0.966, -0.259, 0, 0.259, 0.966, 0, -0.24, 0.03)
 material_override = SubResource("wood")
 cast_shadow = 0
 mesh = SubResource("limb")
 
-[node name="String" type="MeshInstance3D" parent="."]
+[node name="String" type="MeshInstance3D" parent="." unique_id=13243011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
 material_override = SubResource("string")
 cast_shadow = 0
 mesh = SubResource("stringbox")
 
-[node name="Arrow" type="MeshInstance3D" parent="."]
+[node name="Arrow" type="MeshInstance3D" parent="." unique_id=1225927140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0, -0.2)
 material_override = SubResource("shaft")
 cast_shadow = 0
 mesh = SubResource("shaftbox")
 
-[node name="Tip" type="MeshInstance3D" parent="Arrow"]
+[node name="Tip" type="MeshInstance3D" parent="Arrow" unique_id=1814214694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.34)
 material_override = SubResource("tip")
 cast_shadow = 0
 mesh = SubResource("tipbox")
 
-[node name="Muzzle" type="Marker3D" parent="."]
+[node name="Muzzle" type="Marker3D" parent="." unique_id=1623290817]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0, -0.56)
 
-[node name="Hold" type="Node3D" parent="."]
+[node name="Hold" type="Node3D" parent="." unique_id=276861097]

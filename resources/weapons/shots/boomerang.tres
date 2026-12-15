@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="ShotDef" format=3]
+[gd_resource type="Resource" script_class="ShotDef" format=3 uid="uid://c5vlckew6pb88"]
 
-[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/kit/shot_bodies/disc.tres" id="1_v3jo2"]
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_0vwy6"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/boomerang_flying.tscn" id="2_look"]
+[ext_resource type="Script" uid="uid://p3xbe0isde37" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://3fjdyqyjaojm" path="res://resources/kit/shot_bodies/disc.tres" id="1_v3jo2"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_0vwy6"]
+[ext_resource type="PackedScene" uid="uid://cq2rmfdpupwue" path="res://scenes/weapons/models/boomerang_flying.tscn" id="2_look"]
 
 [resource]
 script = ExtResource("1")

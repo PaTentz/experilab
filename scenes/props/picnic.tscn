@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c6ureq8jtcdh4"]
 
-[ext_resource type="Material" path="res://assets/materials/picnic_cloth.tres" id="1_05wku"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/box_piece.gd" id="2_1ef0v"]
+[ext_resource type="Material" uid="uid://lbvvcls3nat0" path="res://assets/materials/picnic_cloth.tres" id="1_05wku"]
+[ext_resource type="Script" uid="uid://yq8mg4wubo3h" path="res://scripts/levels/pieces/box_piece.gd" id="2_1ef0v"]
 [ext_resource type="Resource" path="res://resources/surfaces/basket.tres" id="3_1iaqq"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_uxpk1"]

@@ -1,14 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b81hce3r8vghr"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/spikes.tres" id="hl_look"]
 
-[node name="Spikes" type="Node3D"]
+[node name="Spikes" type="Node3D" unique_id=1844448106]
 script = ExtResource("1")
-harm = 0
 look = ExtResource("hl_look")
 size = Vector3(2, 0.6, 2)
 damage = 25.0
+tags = PackedStringArray()
 trigger = 1
 on_time = 1.5
-off_time = 2.0

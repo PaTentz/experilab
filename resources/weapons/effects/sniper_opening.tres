@@ -1,11 +1,14 @@
-[gd_resource type="Resource" script_class="WeaponEffect" format=3]
+[gd_resource type="Resource" script_class="WeaponEffect" format=3 uid="uid://c3b0mll25566c"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_effect.gd" id="1"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="1"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_3qjlj"]
+[ext_resource type="Script" uid="uid://dql5etimov26o" path="res://scripts/combat/hit_kind.gd" id="2_4ci65"]
 
 [resource]
 script = ExtResource("1")
 title = "opening"
 target = 2
 damage_mult = 2.0
+add_tags = PackedStringArray()
 crit = true
 word = "OPENING"

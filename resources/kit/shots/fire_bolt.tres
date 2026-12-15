@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="ShotDef" format=3]
+[gd_resource type="Resource" script_class="ShotDef" format=3 uid="uid://qetncwemchp1"]
 
-[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://p3xbe0isde37" path="res://scripts/kit/shot_def.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/kit/shot_bodies/bolt.tres" id="1_0f06x"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="4_j1ytq"]
-[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="c"]
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="4_j1ytq"]
+[ext_resource type="Resource" uid="uid://dy06stqe7hwma" path="res://resources/conditions/burning.tres" id="c"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("s")

@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="WeaponAction" format=3]
+[gd_resource type="Resource" script_class="WeaponAction" format=3 uid="uid://3i3yrqvws2fx"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_7vfra"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
 [ext_resource type="Resource" path="res://resources/weapons/shots/boomerang.tres" id="2_shot"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="4_2lcfo"]
 
 [resource]
 script = ExtResource("1_act")
 id = &"fire"
 word = "throw"
-button = 0
 trigger = 0
 delivery = 2
-cost = 0
 shot = ExtResource("2_shot")

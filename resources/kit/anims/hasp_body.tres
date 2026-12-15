@@ -1,4 +1,4 @@
-[gd_resource type="AnimationLibrary" format=3]
+[gd_resource type="AnimationLibrary" format=3 uid="uid://d0sxjdcqtgo1q"]
 
 [sub_resource type="Animation" id="Animation_3jfpm"]
 length = 0.001

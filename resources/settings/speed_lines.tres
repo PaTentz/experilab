@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://by3aoxto8vxy3"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,7 +8,7 @@ id = "speed_lines"
 label = "speed lines"
 section = "SCREEN"
 hint = "white streaks at the screen edges when you go fast. 0% = none."
-kind = 0
 shown = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("HUD/speed_lines_strength")
-how = 0

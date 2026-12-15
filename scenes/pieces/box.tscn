@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dwxva7dbvlt88"]
 
-[ext_resource type="Script" path="res://scripts/levels/pieces/box_piece.gd" id="1"]
+[ext_resource type="Script" uid="uid://yq8mg4wubo3h" path="res://scripts/levels/pieces/box_piece.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/surfaces/block.tres" id="2"]
 
-[node name="Box" type="Node3D"]
+[node name="Box" type="Node3D" unique_id=2074804329]
 script = ExtResource("1")
 surface = ExtResource("2")

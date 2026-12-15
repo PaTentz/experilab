@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dfhfx7dvssk3r"]
 
 [ext_resource type="Material" path="res://assets/materials/hazards/scorch.tres" id="1_275rs"]
-[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_phxd7"]
+[ext_resource type="Script" uid="uid://b7rmq1ugipf6x" path="res://scripts/levels/look_part.gd" id="2_phxd7"]
 [ext_resource type="Material" path="res://assets/materials/hazards/fire_ghost.tres" id="3_g5ukg"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_q03i0"]
@@ -42,9 +42,6 @@ shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_texture = SubResource("GradientTexture2D_1eqf2")
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_q4omo"]
 material = SubResource("StandardMaterial3D_mi3ok")
@@ -84,9 +81,6 @@ shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_texture = SubResource("GradientTexture2D_3r8b7")
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_yfx7s"]
 material = SubResource("StandardMaterial3D_qkatn")
@@ -125,11 +119,11 @@ cast_shadow = 0
 emitting = false
 lifetime = 0.7
 randomness = 0.5
+visibility_aabb = AABB(-1, -0.5, -1, 2, 4, 2)
 process_material = SubResource("ParticleProcessMaterial_6kb0h")
 draw_pass_1 = SubResource("QuadMesh_q4omo")
 script = ExtResource("2_phxd7")
 shows = 1
-visibility_aabb = AABB(-1, -0.5, -1, 2, 4, 2)
 emit_per_m2 = 14.0
 rise_with_height = true
 
@@ -138,10 +132,10 @@ cast_shadow = 0
 emitting = false
 lifetime = 0.5
 randomness = 0.5
+visibility_aabb = AABB(-1, -0.5, -1, 2, 4, 2)
 process_material = SubResource("ParticleProcessMaterial_6urm0")
 draw_pass_1 = SubResource("QuadMesh_yfx7s")
 script = ExtResource("2_phxd7")
 shows = 1
-visibility_aabb = AABB(-1, -0.5, -1, 2, 4, 2)
 emit_per_m2 = 4.0
 rise_with_height = true

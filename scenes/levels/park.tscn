@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bkvqahdn1uehl"]
 
-[ext_resource type="Script" path="res://scripts/levels/park/park_grounds.gd" id="1_75o7q"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/slab_piece.gd" id="2_3n317"]
+[ext_resource type="Script" uid="uid://c3jsmo0hx075r" path="res://scripts/levels/park/park_grounds.gd" id="1_75o7q"]
+[ext_resource type="Script" uid="uid://ciokfmlkvwuq4" path="res://scripts/levels/pieces/slab_piece.gd" id="2_3n317"]
 [ext_resource type="Resource" path="res://resources/surfaces/grass.tres" id="3_og5fn"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/box_piece.gd" id="4_euv5e"]
+[ext_resource type="Script" uid="uid://yq8mg4wubo3h" path="res://scripts/levels/pieces/box_piece.gd" id="4_euv5e"]
 [ext_resource type="Resource" path="res://resources/surfaces/stone.tres" id="5_2w86h"]
 [ext_resource type="Resource" path="res://resources/surfaces/hedge.tres" id="6_hg2sw"]
 [ext_resource type="Resource" path="res://resources/surfaces/path.tres" id="7_g65b0"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/cylinder_piece.gd" id="8_6f0dx"]
+[ext_resource type="Script" uid="uid://bvyb6c4f2gfcb" path="res://scripts/levels/pieces/cylinder_piece.gd" id="8_6f0dx"]
 [ext_resource type="Resource" path="res://resources/surfaces/bronze.tres" id="9_esavf"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/ball_piece.gd" id="10_kr3jv"]
+[ext_resource type="Script" uid="uid://cpd48gcuppjar" path="res://scripts/levels/pieces/ball_piece.gd" id="10_kr3jv"]
 [ext_resource type="Resource" path="res://resources/surfaces/water.tres" id="11_r8t3c"]
 [ext_resource type="Resource" path="res://resources/surfaces/white_wood.tres" id="12_p3xsv"]
 [ext_resource type="Resource" path="res://resources/surfaces/roof_red.tres" id="13_c1fni"]
@@ -18,20 +18,19 @@
 [ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="16_07aq4"]
 [ext_resource type="Material" path="res://assets/materials/iron.tres" id="17_10k4o"]
 [ext_resource type="Material" path="res://assets/materials/seat_red.tres" id="18_umev4"]
-[ext_resource type="Resource" path="res://dialogue/leprechauns.dialogue" id="19_words"]
 [ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="19_fgp54"]
+[ext_resource type="Resource" uid="uid://duxcd80u4b2ne" path="res://dialogue/leprechauns.dialogue" id="19_words"]
 [ext_resource type="PackedScene" path="res://scenes/props/picnic.tscn" id="20_cob7k"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/fence_piece.gd" id="21_y6jnr"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/tree_piece.gd" id="22_4vdu2"]
+[ext_resource type="Script" uid="uid://dwf05p5mjdoxa" path="res://scripts/levels/pieces/fence_piece.gd" id="21_y6jnr"]
+[ext_resource type="Script" uid="uid://oykli0omi3fo" path="res://scripts/levels/pieces/tree_piece.gd" id="22_4vdu2"]
 [ext_resource type="Resource" path="res://resources/surfaces/bark.tres" id="23_3qbmo"]
 [ext_resource type="PackedScene" path="res://scenes/props/lamp_post.tscn" id="24_reshu"]
-[ext_resource type="Script" path="res://scripts/levels/decor/scatter.gd" id="25_c77t0"]
-[ext_resource type="Script" path="res://scripts/levels/decor/scatter_hole.gd" id="26_egmpv"]
+[ext_resource type="Script" uid="uid://dsaco6nykjm5q" path="res://scripts/levels/decor/scatter.gd" id="25_c77t0"]
+[ext_resource type="Script" uid="uid://b02yl4nudw28j" path="res://scripts/levels/decor/scatter_hole.gd" id="26_egmpv"]
 [ext_resource type="Resource" path="res://resources/surfaces/wood.tres" id="27_vjgyq"]
 [ext_resource type="Resource" path="res://resources/surfaces/sign_green.tres" id="28_6n3ik"]
-[ext_resource type="Script" path="res://scripts/levels/park/park_spot.gd" id="29_h4b65"]
-[ext_resource type="Script" path="res://scripts/levels/liquids/liquid.gd" id="30_liquid"]
-[ext_resource type="Resource" path="res://resources/liquids/water.tres" id="31_water"]
+[ext_resource type="Script" uid="uid://bdrr0i1nh3qin" path="res://scripts/levels/park/park_spot.gd" id="29_h4b65"]
+[ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="30_liquid"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w7e6p"]
 transparency = 1
@@ -846,7 +845,6 @@ surface = ExtResource("5_2w86h")
 [node name="Water" type="Node3D" parent="Pond" unique_id=48197053]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.26, 140)
 script = ExtResource("30_liquid")
-kind = ExtResource("31_water")
 rects = Array[Rect2]([Rect2(-9, -8, 18, 16)])
 depth = 0.85
 
@@ -1041,54 +1039,54 @@ mesh = SubResource("BoxMesh_6u2rr")
 
 [node name="Benches" type="Node3D" parent="." unique_id=1563310413]
 
-[node name="Bench1" type="Node3D" parent="Benches" unique_id=925235220 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench1" parent="Benches" unique_id=925235220 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.2, 0, 101)
 
-[node name="Bench2" type="Node3D" parent="Benches" unique_id=2127868219 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench2" parent="Benches" unique_id=2127868219 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4.2, 0, 108)
 
-[node name="Bench3" type="Node3D" parent="Benches" unique_id=1951109768 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench3" parent="Benches" unique_id=1951109768 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.2, 0, 112)
 
-[node name="Bench4" type="Node3D" parent="Benches" unique_id=199780125 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench4" parent="Benches" unique_id=199780125 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-0.44721353, 0, 0.89442724, 0, 1, 0, -0.89442724, 0, -0.44721353, -12.5, 0, 101)
 
-[node name="Bench5" type="Node3D" parent="Benches" unique_id=1046365551 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench5" parent="Benches" unique_id=1046365551 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8, 0, 140)
 
-[node name="Bench6" type="Node3D" parent="Benches" unique_id=1884702972 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench6" parent="Benches" unique_id=1884702972 instance=ExtResource("19_fgp54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 158.4)
 
-[node name="Bench7" type="Node3D" parent="Benches" unique_id=623493530 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench7" parent="Benches" unique_id=623493530 instance=ExtResource("19_fgp54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 158.4)
 
-[node name="Bench8" type="Node3D" parent="Benches" unique_id=1419988864 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench8" parent="Benches" unique_id=1419988864 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -14, 0, 122.6)
 
-[node name="Bench9" type="Node3D" parent="Benches" unique_id=1701065530 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench9" parent="Benches" unique_id=1701065530 instance=ExtResource("19_fgp54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 127.4)
 
-[node name="Bench10" type="Node3D" parent="Benches" unique_id=860546357 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench10" parent="Benches" unique_id=860546357 instance=ExtResource("19_fgp54")]
 transform = Transform3D(0.7073882, 0, 0.7068252, 0, 1, 0, -0.7068252, 0, 0.7073882, 7.3509817, 0, 132.35684)
 
-[node name="Bench11" type="Node3D" parent="Benches" unique_id=1184551852 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench11" parent="Benches" unique_id=1184551852 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-0.7069692, 0, 0.70724434, 0, 1, 0, -0.70724434, 0, -0.7069692, 7.35534, 0, 117.64752)
 
-[node name="Bench12" type="Node3D" parent="Benches" unique_id=1931108299 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench12" parent="Benches" unique_id=1931108299 instance=ExtResource("19_fgp54")]
 transform = Transform3D(-0.7071002, 0, -0.7071133, 0, 1, 0, 0.7071133, 0, -0.7071002, -7.3539777, 0, 117.64616)
 
-[node name="Bench13" type="Node3D" parent="Benches" unique_id=590645808 groups=["benches"] instance=ExtResource("19_fgp54")]
+[node name="Bench13" parent="Benches" unique_id=590645808 instance=ExtResource("19_fgp54")]
 transform = Transform3D(0.7072573, 0, -0.70695627, 0, 1, 0, 0.70695627, 0, 0.7072573, -7.352345, 0, 132.35547)
 
 [node name="Picnics" type="Node3D" parent="." unique_id=577105554]
 
-[node name="Picnic1" type="Node3D" parent="Picnics" unique_id=594607058 instance=ExtResource("20_cob7k")]
+[node name="Picnic1" parent="Picnics" unique_id=594607058 instance=ExtResource("20_cob7k")]
 transform = Transform3D(0.9553365, 0, 0.29552022, 0, 1, 0, -0.29552022, 0, 0.9553365, -4, 0, 141)
 
-[node name="Picnic2" type="Node3D" parent="Picnics" unique_id=650436087 instance=ExtResource("20_cob7k")]
+[node name="Picnic2" parent="Picnics" unique_id=650436087 instance=ExtResource("20_cob7k")]
 transform = Transform3D(0.921061, 0, -0.38941833, 0, 1, 0, 0.38941833, 0, 0.921061, 8, 0, 154)
 
-[node name="Picnic3" type="Node3D" parent="Picnics" unique_id=1253566578 instance=ExtResource("20_cob7k")]
+[node name="Picnic3" parent="Picnics" unique_id=1253566578 instance=ExtResource("20_cob7k")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 132)
 
 [node name="Fences" type="Node3D" parent="." unique_id=900004209]
@@ -1523,28 +1521,28 @@ surface = ExtResource("23_3qbmo")
 
 [node name="Lamps" type="Node3D" parent="." unique_id=2136361707]
 
-[node name="Lamp1" type="Node3D" parent="Lamps" unique_id=2142130383 instance=ExtResource("24_reshu")]
+[node name="Lamp1" parent="Lamps" unique_id=2142130383 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0, 104)
 
-[node name="Lamp2" type="Node3D" parent="Lamps" unique_id=415467455 instance=ExtResource("24_reshu")]
+[node name="Lamp2" parent="Lamps" unique_id=415467455 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, 104)
 
-[node name="Lamp3" type="Node3D" parent="Lamps" unique_id=106357283 instance=ExtResource("24_reshu")]
+[node name="Lamp3" parent="Lamps" unique_id=106357283 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0, 113)
 
-[node name="Lamp4" type="Node3D" parent="Lamps" unique_id=1292896244 instance=ExtResource("24_reshu")]
+[node name="Lamp4" parent="Lamps" unique_id=1292896244 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, 113)
 
-[node name="Lamp5" type="Node3D" parent="Lamps" unique_id=1867341019 instance=ExtResource("24_reshu")]
+[node name="Lamp5" parent="Lamps" unique_id=1867341019 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 127.2)
 
-[node name="Lamp6" type="Node3D" parent="Lamps" unique_id=1824648385 instance=ExtResource("24_reshu")]
+[node name="Lamp6" parent="Lamps" unique_id=1824648385 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 122.8)
 
-[node name="Lamp7" type="Node3D" parent="Lamps" unique_id=1312683953 instance=ExtResource("24_reshu")]
+[node name="Lamp7" parent="Lamps" unique_id=1312683953 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, 140)
 
-[node name="Lamp8" type="Node3D" parent="Lamps" unique_id=569320660 instance=ExtResource("24_reshu")]
+[node name="Lamp8" parent="Lamps" unique_id=569320660 instance=ExtResource("24_reshu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 152)
 
 [node name="Flowers" type="Node3D" parent="." unique_id=269979503]

@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://gyk0rkg6pc0k"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_v4wdr"]
 content_margin_left = 18.0
@@ -51,19 +51,19 @@ alignment = 1
 [node name="Yes" type="Label" parent="Panel/Rows/Keys" unique_id=1932295761]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.55, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 20
 text = "Y  yes"
 
 [node name="No" type="Label" parent="Panel/Rows/Keys" unique_id=1420446986]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.6, 0.6, 1)
+theme_override_font_sizes/font_size = 20
 text = "N  no"
 
 [node name="Time" type="Label" parent="Panel/Rows/Keys" unique_id=1934858653]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 20

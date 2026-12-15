@@ -1,22 +1,21 @@
-[gd_resource type="Resource" script_class="SwingDef" format=3]
+[gd_resource type="Resource" script_class="SwingDef" format=3 uid="uid://dbqgowoqfplno"]
 
-[ext_resource type="Script" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
-[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="2_hit"]
-[ext_resource type="Resource" path="res://resources/conditions/launched.tres" id="3_cond"]
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="4_cd"]
-[ext_resource type="Resource" path="res://resources/weapons/swings/hammer_overhead.tres" id="5_then"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/kit/hit_def.gd" id="2_hit"]
+[ext_resource type="Resource" uid="uid://b6pvv6cckl0u4" path="res://resources/conditions/launched.tres" id="3_cond"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_cd"]
+[ext_resource type="Resource" uid="uid://c7jitdg6tnsms" path="res://resources/weapons/swings/hammer_overhead.tres" id="5_then"]
 
 [sub_resource type="Resource" id="hit_1"]
 script = ExtResource("2_hit")
 shape = &"Front"
 damage = 40.0
 tags = PackedStringArray("heavy")
-push = 2.0
-lift = 10.0
-pull = 0.0
 builds = Dictionary[ExtResource("4_cd"), float]({
 ExtResource("3_cond"): 100.0
 })
+push = 2.0
+lift = 10.0
 
 [resource]
 script = ExtResource("1_swing")
@@ -24,5 +23,5 @@ id = &"hammer_uppercut"
 label = "hammer uppercut"
 hits = Array[ExtResource("2_hit")]([SubResource("hit_1")])
 sound = "swing_big"
-hitstop = 0.06
 then = ExtResource("5_then")
+hitstop = 0.06

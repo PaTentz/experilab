@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://dgweb4qegcpi7"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -9,5 +9,7 @@ label = "invert up / down"
 section = "CONTROLLER"
 hint = "pushing the stick up looks down."
 kind = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("Controller/invert_y")
 how = 2

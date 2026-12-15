@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://jgnc11soahia"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,7 +8,8 @@ id = "ads_sensitivity"
 label = "aiming sensitivity"
 section = "MOUSE"
 hint = "turn speed while aiming down sights, on top of mouse sensitivity. lower = steadier."
-kind = 0
 min_value = 0.3
 max_value = 2.0
+choices = null
+choice_values = null
 targets = PackedStringArray("Player/ads_sensitivity")

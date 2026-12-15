@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="MeleeStats" format=3]
+[gd_resource type="Resource" script_class="MeleeStats" format=3 uid="uid://ckr1eqv8jiuub"]
 
-[ext_resource type="Script" path="res://scripts/weapons/melee_stats.gd" id="1_m"]
+[ext_resource type="Script" uid="uid://d1ek3k07yy5ux" path="res://scripts/weapons/melee_stats.gd" id="1_m"]
 
 [resource]
 script = ExtResource("1_m")
 combo_window = 0.3
 swing_move_mult = 0.7
 heat_per_s = 0.2
-cool_per_s = 0.5
 handling_weight = 1.4

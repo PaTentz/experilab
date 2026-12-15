@@ -1,13 +1,11 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://b6p02gxqr0kyl"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.7
 volume = 0.45
 attack = 0.02
@@ -20,7 +18,6 @@ from_hz = 900.0
 to_hz = 600.0
 duration = 0.5
 volume = 0.06
-attack = 0.004
 vibrato_hz = 40.0
 vibrato_depth = 0.03
 
@@ -28,5 +25,4 @@ vibrato_depth = 0.03
 script = ExtResource("1")
 id = "skid"
 category = "boss"
-min_gap = 0.0
 layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2")])

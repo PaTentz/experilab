@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bt5kp6u6w6y5n"]
 
-[ext_resource type="Script" path="res://scripts/levels/decor/scatter.gd" id="1"]
+[ext_resource type="Script" uid="uid://dsaco6nykjm5q" path="res://scripts/levels/decor/scatter.gd" id="1"]
 
-[node name="Grass" type="Node3D"]
+[node name="Grass" type="Node3D" unique_id=1830663578]
 script = ExtResource("1")
+colors = PackedColorArray(0.22, 0.55, 0.2, 1, 0.29, 0.6, 0.23, 1, 0.36, 0.66, 0.26, 1)

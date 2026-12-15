@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://75mto0spgdy"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -10,5 +10,7 @@ section = "HUD"
 hint = "in fights, the rank letter (D up to X) and what you just did, upper right. off: it still counts, you just don't see it."
 kind = 1
 default_on = true
+choices = null
+choice_values = null
 targets = PackedStringArray("Style meter UI/shown")
 how = 3

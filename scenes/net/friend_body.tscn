@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://btvmdw7hsqtnx"]
 
 [ext_resource type="Material" path="res://assets/materials/net/friend_dark.tres" id="1_wgyq1"]
 [ext_resource type="Material" path="res://assets/materials/net/friend_suit.tres" id="2_oj5fl"]

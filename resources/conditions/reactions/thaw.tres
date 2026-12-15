@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="ReactionDef" format=3]
+[gd_resource type="Resource" script_class="ReactionDef" format=3 uid="uid://72l6dgpeohgu"]
 
-[ext_resource type="Script" path="res://scripts/conditions/reaction_def.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/conditions/frozen.tres" id="frozen"]
-[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="burning"]
-[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="wet"]
+[ext_resource type="Script" uid="uid://bbxj2vcnpfmtj" path="res://scripts/conditions/reaction_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://dy06stqe7hwma" path="res://resources/conditions/burning.tres" id="burning"]
+[ext_resource type="Resource" uid="uid://b2u1nnafw27ka" path="res://resources/conditions/frozen.tres" id="frozen"]
+[ext_resource type="Resource" uid="uid://6j7vjh5vhqcw" path="res://resources/conditions/wet.tres" id="wet"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +13,7 @@ word = "THAWED"
 about = "Fire on ice melts it: it can move again, wet, in a cloud of steam."
 has = ExtResource("frozen")
 meets = ExtResource("burning")
+hit_tags = PackedStringArray()
 removes_meets = true
 adds = ExtResource("wet")
 leave = "res://scenes/conditions/steam_cloud.tscn"

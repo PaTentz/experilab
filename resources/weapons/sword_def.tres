@@ -1,31 +1,33 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://ctupanvy6py7k"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="5_f2jtl"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_wvt0t"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/slash.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/guard.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/sword_blade.tres" id="blade"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" uid="uid://dlp6ea5dmgcd5" path="res://resources/weapons/sword_blade.tres" id="blade"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"sword"
-reach = 3.0
-tags = PackedStringArray("blade")
 title = "sword"
-lab_section = "Sword"
-lab_tab = "Melee"
 kind = 1
 blade = ExtResource("blade")
+lab_section = "Sword"
+lab_tab = "Melee"
 category = 1
+tags = PackedStringArray("blade")
+reach = 3.0
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 crosshair = 3
 aim_assist = 0.0
 friend_hold = 1
-codex_own_page = true
 shot_sounds = PackedStringArray()
+reload_sounds = null
+reload_cues = null
 hit_word = "sword"
 hit_tags = PackedStringArray("melee", "blade")
-posture_mult = 1.0
 full_name = "sword"
 codex = "Key {key} (or the wheel). [b]Combo[/b]: LMB slashes right, back across, then a big {do}OVERHEAD FINISHER{end} - keep clicking to carry the combo on. Aim at something close and the slash carries you the last metres to it (corner brackets show what it would lunge at).
 [b]Speed is damage[/b]: standing still a slash does x0.6; running x1; a dash x2 (the blade glows orange); faster still - a rope swing, a dash off the rope, a slam dive - climbs to {do}x3{end} at about 40 m/s (gold, heavier hits). The number bottom right shows it. Dash, THEN slash: your top speed counts for a moment. Speed counts once: moves that are speed (dash cut, sweep, plunge) get just the speed bonus, and no cut does more than x4.
@@ -36,3 +38,4 @@ codex = "Key {key} (or the wheel). [b]Combo[/b]: LMB slashes right, back across,
   Slash {do}while sliding{end} - a low SWEEP that reaches beside and a little behind you.
   Slash {do}in the air looking down{end} - PLUNGE blade-first, a heavy hit round where you land (on top of the slam).
   Slash {do}an enemy you hooked{end} - a GRAPPLE STRIKE (x1.5 on top of the rope's speed); still flying in, it strikes the moment you arrive."
+codex_own_page = true

@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="HitKind" format=3]
+[gd_resource type="Resource" script_class="HitKind" format=3 uid="uid://dnm3d8gnfs7yu"]
 
-[ext_resource type="Script" path="res://scripts/combat/hit_kind.gd" id="1"]
+[ext_resource type="Script" uid="uid://dql5etimov26o" path="res://scripts/combat/hit_kind.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"hit"
 title = "shot"
 plural = "shots"
+tags = PackedStringArray()
+answers = PackedStringArray()

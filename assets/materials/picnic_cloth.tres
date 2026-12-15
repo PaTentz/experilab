@@ -1,4 +1,4 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://lbvvcls3nat0"]
 
 [sub_resource type="Image" id="Image_qo38t"]
 data = {

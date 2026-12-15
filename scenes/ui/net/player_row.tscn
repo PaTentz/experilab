@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cdshbcavnmdgd"]
 
 [node name="Row" type="Button" unique_id=634827647]
 custom_minimum_size = Vector2(600, 36)
@@ -16,8 +16,8 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_font_sizes/font_size = 16
 text = "Name"
 vertical_alignment = 1
 clip_text = true
@@ -26,8 +26,8 @@ clip_text = true
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_font_sizes/font_size = 16
 vertical_alignment = 1
 clip_text = true
 
@@ -35,8 +35,8 @@ clip_text = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_font_sizes/font_size = 16
 vertical_alignment = 1
 clip_text = true
 
@@ -44,8 +44,8 @@ clip_text = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_font_sizes/font_size = 16
 text = "0"
 vertical_alignment = 1
 clip_text = true
@@ -54,8 +54,8 @@ clip_text = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_font_sizes/font_size = 16
 text = "0"
 vertical_alignment = 1
 clip_text = true
@@ -64,8 +64,8 @@ clip_text = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_font_sizes/font_size = 16
 text = "0"
 vertical_alignment = 1
 clip_text = true

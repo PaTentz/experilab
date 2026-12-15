@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://djiawx6iu6h3t"]
 
-[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://bucojc5idkb02" path="res://assets/shaders/water.gdshader" id="1"]
 
 [resource]
 render_priority = 0

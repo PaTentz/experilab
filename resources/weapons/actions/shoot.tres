@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="WeaponAction" format=3]
+[gd_resource type="Resource" script_class="WeaponAction" format=3 uid="uid://ceo4dtl61o1mq"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_p3tiy"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="3_m1iuk"]
 
 [resource]
 script = ExtResource("1_act")
 id = &"fire"
 word = "shoot"
-button = 0
-trigger = 1
-delivery = 0
 cost = 1

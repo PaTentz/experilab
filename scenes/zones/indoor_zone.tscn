@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cxs6451ammyvo"]
 
-[ext_resource type="Script" path="res://scripts/levels/zones/sky_zone.gd" id="1"]
+[ext_resource type="Script" uid="uid://bceifj73o1b3g" path="res://scripts/levels/zones/sky_zone.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/skies/indoor.tres" id="2"]
 
-[node name="IndoorZone" type="Node3D"]
+[node name="IndoorZone" type="Node3D" unique_id=2072888026]
 script = ExtResource("1")
-size = Vector3(10, 4, 10)
 sky = ExtResource("2")
 light_only = true
+size = Vector3(10, 4, 10)

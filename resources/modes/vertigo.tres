@@ -1,12 +1,13 @@
-[gd_resource type="Resource" script_class="ModeInfo" format=3]
+[gd_resource type="Resource" script_class="ModeInfo" format=3 uid="uid://d1l28k6ptsv5h"]
 
-[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1_mode"]
+[ext_resource type="Script" uid="uid://byypjpop8wwr5" path="res://scripts/game/mode_info.gd" id="1_mode"]
 [ext_resource type="Resource" path="res://resources/skies/hollow_city.tres" id="2_sky"]
 
 [resource]
 script = ExtResource("1_mode")
 id = 7
 key = "vertigo"
+aliases = null
 title = "VERTIGO"
 lab_label = "Vertigo (tall city — roam the sky)"
 hub = true

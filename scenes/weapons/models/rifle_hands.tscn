@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b84usni31p1xa"]
 
-[ext_resource type="Script" path="res://scripts/weapons/models/weapon_model.gd" id="1_ciuyx"]
+[ext_resource type="Script" uid="uid://p2makes1qv3g" path="res://scripts/weapons/models/weapon_model.gd" id="1_ciuyx"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_onk8j"]
 diffuse_mode = 3

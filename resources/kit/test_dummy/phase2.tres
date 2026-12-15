@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="PhaseDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PhaseDef" format=3 uid="uid://dfexbjq6e4ww5"]
 
-[ext_resource type="Script" path="res://scripts/kit/phase_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://bb50glfqhp8qw" path="res://scripts/kit/phase_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/kit/move_def.gd" id="1_802na"]
 
 [resource]
 script = ExtResource("1")
-at_health = 0.5
 speed = 1.25
 opening_move = &"slam"
-answers_habits = true
 events = PackedStringArray("floor_falls")
+answers_habits = true

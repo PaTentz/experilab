@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c148prjiheers"]
 
 [ext_resource type="Material" path="res://assets/materials/grid_floor.tres" id="1_myrex"]
 [ext_resource type="Material" path="res://assets/materials/grid_wall.tres" id="2_5cda3"]

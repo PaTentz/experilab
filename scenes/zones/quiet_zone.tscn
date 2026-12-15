@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d0g06qygnssha"]
 
-[ext_resource type="Script" path="res://scripts/levels/zones/music_zone.gd" id="1"]
+[ext_resource type="Script" uid="uid://bfonrr6b3fbjy" path="res://scripts/levels/zones/music_zone.gd" id="1"]
 
-[node name="QuietZone" type="Node3D"]
+[node name="QuietZone" type="Node3D" unique_id=787982282]
 script = ExtResource("1")
-size = Vector3(10, 6, 10)
 loudness = 0.0
+size = Vector3(10, 6, 10)

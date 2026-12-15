@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dskrefsucrr6c"]
 
 [ext_resource type="Material" path="res://assets/materials/looks/checkpoint_ring.tres" id="1_i4v2y"]
-[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_rr1so"]
+[ext_resource type="Script" uid="uid://b7rmq1ugipf6x" path="res://scripts/levels/look_part.gd" id="2_rr1so"]
 [ext_resource type="Material" path="res://assets/materials/looks/checkpoint_post.tres" id="3_mp0c7"]
 [ext_resource type="Material" path="res://assets/materials/looks/editor_arrow.tres" id="4_pq8p3"]
 

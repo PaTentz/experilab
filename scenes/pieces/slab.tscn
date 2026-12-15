@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bgrmxq7estef0"]
 
-[ext_resource type="Script" path="res://scripts/levels/pieces/slab_piece.gd" id="1"]
+[ext_resource type="Script" uid="uid://ciokfmlkvwuq4" path="res://scripts/levels/pieces/slab_piece.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/surfaces/floor.tres" id="2"]
 
-[node name="Slab" type="Node3D"]
+[node name="Slab" type="Node3D" unique_id=158835966]
 script = ExtResource("1")
 surface = ExtResource("2")

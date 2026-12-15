@@ -1,12 +1,12 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwpld878op53p"]
 
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_gmlin"]
-[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_lvxji"]
+[ext_resource type="Script" uid="uid://7jn501n0qnd4" path="res://scripts/player/player.gd" id="1_gmlin"]
+[ext_resource type="Script" uid="uid://cauhjxn1ry67e" path="res://scripts/player/camera_rig.gd" id="2_lvxji"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/gun.tscn" id="3_p47bc"]
+[ext_resource type="PackedScene" uid="uid://dqroy26is0b8b" path="res://scenes/fx/slide_sparks.tscn" id="5_sparks"]
+[ext_resource type="PackedScene" uid="uid://i0dnxr8u4b1v" path="res://scenes/fx/land_dust.tscn" id="6_dust"]
 [ext_resource type="Script" uid="uid://c551itit1yufq" path="res://scripts/weapons/sword.gd" id="7_sword"]
 [ext_resource type="Script" uid="uid://brj7bvoeegt2v" path="res://scripts/weapons/swinger.gd" id="8_swinger"]
-[ext_resource type="PackedScene" path="res://scenes/fx/slide_sparks.tscn" id="5_sparks"]
-[ext_resource type="PackedScene" path="res://scenes/fx/land_dust.tscn" id="6_dust"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_75vfm"]
 resource_local_to_scene = true
@@ -38,11 +38,11 @@ head = NodePath("..")
 [node name="Gun" parent="Head/CameraRig" unique_id=635682634 node_paths=PackedStringArray("player") instance=ExtResource("3_p47bc")]
 player = NodePath("../../..")
 
-[node name="Sword" type="Node3D" parent="Head/CameraRig" node_paths=PackedStringArray("player")]
+[node name="Sword" type="Node3D" parent="Head/CameraRig" unique_id=203701384 node_paths=PackedStringArray("player")]
 script = ExtResource("7_sword")
 player = NodePath("../../..")
 
-[node name="Swinger" type="Node3D" parent="Head/CameraRig" node_paths=PackedStringArray("player")]
+[node name="Swinger" type="Node3D" parent="Head/CameraRig" unique_id=214986693 node_paths=PackedStringArray("player")]
 script = ExtResource("8_swinger")
 player = NodePath("../../..")
 

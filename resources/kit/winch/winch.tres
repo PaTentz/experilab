@@ -1,6 +1,10 @@
-[gd_resource type="Resource" script_class="FighterDef" format=3]
+[gd_resource type="Resource" script_class="FighterDef" format=3 uid="uid://bjaqcasn55y84"]
 
-[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://o4l5i3k6ry8h" path="res://scripts/kit/fighter_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_uej6m"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/kit/move_def.gd" id="2_8ho2n"]
+[ext_resource type="Script" uid="uid://bb50glfqhp8qw" path="res://scripts/kit/phase_def.gd" id="3_dns5d"]
+[ext_resource type="Script" uid="uid://b68hlxkhrud8n" path="res://scripts/levels/liquids/liquid_kind.gd" id="5_koyd3"]
 
 [resource]
 script = ExtResource("1")

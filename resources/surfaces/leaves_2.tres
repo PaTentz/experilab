@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="Surface" format=3]
+[gd_resource type="Resource" script_class="Surface" format=3 uid="uid://bdmpfnvq0np6t"]
 
-[ext_resource type="Material" path="res://assets/materials/leaves_2.tres" id="1_rule8"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/surface.gd" id="2_wnwr6"]
+[ext_resource type="Material" uid="uid://lqghhc3iabaa" path="res://assets/materials/leaves_2.tres" id="1_rule8"]
+[ext_resource type="Material" uid="uid://b5p6yxyrqv2i5" path="res://assets/materials/markers/no_hook.tres" id="2_uym4d"]
+[ext_resource type="Script" uid="uid://ch7nchw0x5hns" path="res://scripts/levels/pieces/surface.gd" id="2_wnwr6"]
+[ext_resource type="Material" uid="uid://gmdeswrpqxj2" path="res://assets/materials/markers/no_wall_run.tres" id="3_1gqec"]
 
 [resource]
 script = ExtResource("2_wnwr6")

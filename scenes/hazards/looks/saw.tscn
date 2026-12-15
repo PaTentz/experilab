@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://btdwskcnykqpo"]
 
-[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="1_j7olo"]
+[ext_resource type="Script" uid="uid://b7rmq1ugipf6x" path="res://scripts/levels/look_part.gd" id="1_j7olo"]
 [ext_resource type="Material" path="res://assets/materials/hazards/metal.tres" id="2_vf6f0"]
 [ext_resource type="Material" path="res://assets/materials/hazards/warning_yellow.tres" id="3_xpqro"]
 

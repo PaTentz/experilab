@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://c5ljxdth0pwe5"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,9 +8,8 @@ id = "vibration"
 label = "vibration"
 section = "CONTROLLER"
 hint = "how strongly the controller vibrates on shots and hits. 0% = off."
-kind = 0
-min_value = 0.0
 max_value = 1.5
 shown = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("Controller/rumble_strength")
-how = 0

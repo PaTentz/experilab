@@ -1,27 +1,28 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://5tof8d7ilxjm"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" uid="uid://bsxwpcytrl1xi" path="res://resources/weapons/shotgun.tres" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://getabs3bgpbb" path="res://scenes/weapons/models/shotgun_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="5_wkuej"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_cb08s"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/kickback.tres" id="act_3"]
-[ext_resource type="Resource" path="res://resources/weapons/shotgun.tres" id="2_stats"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/shotgun_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
 id = &"shotgun"
-tags = PackedStringArray("spread")
 title = "shotgun"
 stats = ExtResource("2_stats")
 lab_section = "Shotgun"
+tags = PackedStringArray("spread")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
 hands_model = ExtResource("3_hands")
 shot_sounds = PackedStringArray("shotgun", "pump")
-hit_word = "shotgun"
 reload_sounds = PackedStringArray("shell_in", "shell_in", "shell_in", "shell_in")
 reload_cues = PackedFloat32Array(0.2, 0.41, 0.62, 0.84)
+hit_word = "shotgun"
 hit_tags = PackedStringArray("bullet")
-posture_mult = 1.0
 full_name = "shotgun"
 codex = "[b]Shotgun[/b] ({key}): its job: {do}clearing shots{end}: each blast pops enemy shots in front of you, out to about 7 m (not ones that can't be blocked: get out of their way). {do}close range{end}: pellets landing within about 4.5 m hit x1.6, and a full point-blank blast freezes the frame for a beat. Right mouse is its {do}Kickback{end}: both barrels at once, and it throws you hard the other way, whichever way you look. At the floor: up. At a wall: off it. It uses two shells, and it can cut a reload short."

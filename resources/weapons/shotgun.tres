@@ -1,14 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponStats" format=3]
+[gd_resource type="Resource" script_class="WeaponStats" format=3 uid="uid://bsxwpcytrl1xi"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_stats.gd" id="1_c0rnk"]
+[ext_resource type="Script" uid="uid://crsqlsnjnml4a" path="res://scripts/weapons/weapon_stats.gd" id="1_c0rnk"]
 
 [resource]
 script = ExtResource("1_c0rnk")
-shot_weight = 0.8
-aim_assist = 0.0
-handling_weight = 1.25
-carry_offset = Vector3(0.1, -0.03, 0.12)
-carry_turn = Vector3(0.6, -0.2, -0.35)
 damage = 6.0
 fire_rate = 1.25
 max_range = 60.0
@@ -20,22 +15,27 @@ spread_first = 0.08
 spread_max = 0.08
 spread_ramp_shots = 1
 spread_air = 0.01
-recoil_climb = 0.07
-recoil_climb_shots = 99
-recoil_wiggle = 0.0
-magazine_size = 6
-reload_time = 1.8
 spread_move = 0.03
 spread_crouch_mult = 0.75
 crosshair = 1
+recoil_climb = 0.07
+recoil_climb_shots = 99
+recoil_wiggle = 0.0
 ads_zoom = 0.85
 ads_spread_mult = 0.65
 ads_recoil_mult = 0.8
 ads_move_mult = 0.7
+shot_weight = 0.8
+aim_assist = 0.0
+handling_weight = 1.25
+carry_offset = Vector3(0.1, -0.03, 0.12)
+carry_turn = Vector3(0.6, -0.2, -0.35)
+magazine_size = 6
+reload_time = 1.8
 blast_jump = 9.5
 close_range = 4.5
 close_mult = 1.6
 close_hitstop = 0.045
-air_kick = 6.0
-clear_shots_range = 7.0
 kick_push = 16.0
+clear_shots_range = 7.0
+air_kick = 6.0

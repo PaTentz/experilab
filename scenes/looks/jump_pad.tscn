@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ddk7o0ixbx45p"]
 
 [ext_resource type="Material" path="res://assets/materials/looks/pad_base.tres" id="1_8yfg5"]
-[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_ab8t7"]
+[ext_resource type="Script" uid="uid://b7rmq1ugipf6x" path="res://scripts/levels/look_part.gd" id="2_ab8t7"]
 [ext_resource type="Material" path="res://assets/materials/looks/pad_glow.tres" id="3_xrbpm"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_jo2m1"]

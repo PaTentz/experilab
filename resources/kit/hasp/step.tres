@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="SoundDef" format=3]
+[gd_resource type="Resource" script_class="SoundDef" format=3 uid="uid://r0xpa7jx5kmn"]
 
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="1_hn1pj"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="2_k0ee4"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="1_hn1pj"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="2_k0ee4"]
 
 [sub_resource type="Resource" id="Resource_3btqv"]
 script = ExtResource("1_hn1pj")

@@ -1,11 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cyh8hti5xy0yo"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/hazards/looks/saw.tres" id="hl_look"]
 
-[node name="Saw" type="Node3D"]
+[node name="Saw" type="Node3D" unique_id=961300817]
 script = ExtResource("1")
-harm = 0
 look = ExtResource("hl_look")
-radius = 0.8
-damage = 20.0
+tags = PackedStringArray()

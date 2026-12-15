@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dwvxiq2h5h13i"]
 
-[ext_resource type="Script" path="res://scripts/ui/scoreboard.gd" id="1_au3k7"]
+[ext_resource type="Script" uid="uid://cnfld3272pb7c" path="res://scripts/ui/scoreboard.gd" id="1_au3k7"]
 
 [node name="Scoreboard" type="VBoxContainer" unique_id=1965487382]
 custom_minimum_size = Vector2(640, 0)
@@ -11,8 +11,8 @@ script = ExtResource("1_au3k7")
 [node name="Note" type="Label" parent="." unique_id=887329802]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 0.85)
+theme_override_font_sizes/font_size = 13
 text = "this session  ·  the last player to hit someone within %d s gets the kill  ·  click a player for their story"
 horizontal_alignment = 1
 
@@ -29,8 +29,8 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "NAME"
 vertical_alignment = 1
 clip_text = true
@@ -39,8 +39,8 @@ clip_text = true
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "KILLS"
 vertical_alignment = 1
 clip_text = true
@@ -49,8 +49,8 @@ clip_text = true
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "DEATHS"
 vertical_alignment = 1
 clip_text = true
@@ -59,8 +59,8 @@ clip_text = true
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "ASSISTS"
 vertical_alignment = 1
 clip_text = true
@@ -90,6 +90,6 @@ theme_override_constants/margin_bottom = 14
 [node name="Details" type="Label" parent="Panel/Pad" unique_id=1448836649]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 3

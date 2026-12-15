@@ -1,8 +1,26 @@
-[gd_resource type="Resource" script_class="TtkTargets" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="TtkTargets" format=3 uid="uid://wgx58mn8m68c"]
 
-[ext_resource type="Script" path="res://scripts/kit/ttk_targets.gd" id="1"]
+[ext_resource type="Script" uid="uid://nr4e60fycxku" path="res://scripts/kit/ttk_targets.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-distances = Dictionary[StringName, float]({&"shotgun": 5.0, &"hammer": 1.8, &"plasma_whip": 5.0, &"chainsaw": 1.6, &"boomerang": 10.0})
-ranges = Dictionary[StringName, Vector2]({&"rifle": Vector2(12, 21.5), &"shotgun": Vector2(12.5, 22), &"sniper": Vector2(20, 36), &"sword": Vector2(14, 25.5), &"fire_bow": Vector2(10, 19), &"bomb_launcher": Vector2(12, 23), &"pistol": Vector2(11, 21), &"hammer": Vector2(8.5, 16), &"plasma_whip": Vector2(13, 23), &"chainsaw": Vector2(12, 22), &"boomerang": Vector2(16, 30)})
+distances = Dictionary[StringName, float]({
+&"boomerang": 10.0,
+&"chainsaw": 1.6,
+&"hammer": 1.8,
+&"plasma_whip": 5.0,
+&"shotgun": 5.0
+})
+ranges = Dictionary[StringName, Vector2]({
+&"bomb_launcher": Vector2(12, 23),
+&"boomerang": Vector2(16, 30),
+&"chainsaw": Vector2(12, 22),
+&"fire_bow": Vector2(10, 19),
+&"hammer": Vector2(8.5, 16),
+&"pistol": Vector2(11, 21),
+&"plasma_whip": Vector2(13, 23),
+&"rifle": Vector2(12, 21.5),
+&"shotgun": Vector2(12.5, 22),
+&"sniper": Vector2(20, 36),
+&"sword": Vector2(14, 25.5)
+})

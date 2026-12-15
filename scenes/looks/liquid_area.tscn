@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bl54b5yf1i5h8"]
 
-[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="1_cvtw4"]
+[ext_resource type="Script" uid="uid://b7rmq1ugipf6x" path="res://scripts/levels/look_part.gd" id="1_cvtw4"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ft0j1"]
 size = Vector2(1, 1)
@@ -29,9 +29,6 @@ blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 billboard_mode = 3
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_q2yxg"]
 material = SubResource("StandardMaterial3D_rplr3")

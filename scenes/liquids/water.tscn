@@ -1,8 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://wtt4vk42kjc8"]
 
-[ext_resource type="Script" path="res://scripts/levels/liquids/liquid.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/liquids/water.tres" id="2"]
+[ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="1"]
 
-[node name="Water" type="Node3D"]
+[node name="Water" type="Node3D" unique_id=816369045]
 script = ExtResource("1")
-kind = ExtResource("2")

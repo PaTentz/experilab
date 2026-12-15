@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d1rxfa8yvjx8d"]
 
-[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="1_q8lo8"]
+[ext_resource type="Script" uid="uid://b7rmq1ugipf6x" path="res://scripts/levels/look_part.gd" id="1_q8lo8"]
 [ext_resource type="Material" path="res://assets/materials/hazards/rock.tres" id="2_ek85s"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_qe3ns"]

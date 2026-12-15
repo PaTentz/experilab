@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bnhfbs1ctyr4t"]
 
-[ext_resource type="Script" path="res://scripts/arcade/arcade_cabinet.gd" id="1_cab"]
+[ext_resource type="Script" uid="uid://vr0ioe65523k" path="res://scripts/arcade/arcade_cabinet.gd" id="1_cab"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_if5xb"]
 albedo_color = Color(0.42, 0.04, 0.09, 1)

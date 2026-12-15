@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="LiquidKind" format=3]
+[gd_resource type="Resource" script_class="LiquidKind" format=3 uid="uid://c2ixm8w77wmui"]
 
-[ext_resource type="Script" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="cb"]
+[ext_resource type="Script" uid="uid://b68hlxkhrud8n" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
+[ext_resource type="Resource" uid="uid://dy06stqe7hwma" path="res://resources/conditions/burning.tres" id="cb"]
 
 [resource]
 script = ExtResource("1")
@@ -11,7 +11,6 @@ splash_color = Color(1, 0.45, 0.1, 1)
 sparks = true
 swim = false
 damage = 12.0
-hit_every = 0.4
 bounce = 10.0
 what = "lava"
 warning = "LAVA!"

@@ -1,19 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d1myrbhrke8w3"]
 
-[ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="1"]
+[ext_resource type="Script" uid="uid://dp4qsosrd2otw" path="res://scripts/kit/fighter.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/kit/hasp/hasp.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/kit/walk_mover.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/kit/reflexes.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/kit/state_light.gd" id="7"]
-[ext_resource type="Script" path="res://scripts/kit/stilt_legs.gd" id="8"]
-[ext_resource type="Script" path="res://scripts/kit/feel.gd" id="9"]
+[ext_resource type="Script" uid="uid://d4jwsjr72sv4m" path="res://scripts/kit/walk_mover.gd" id="3"]
+[ext_resource type="Script" uid="uid://256nrwcmtid5" path="res://scripts/kit/hit_shape.gd" id="4"]
+[ext_resource type="Script" uid="uid://behwtavrhfs06" path="res://scripts/kit/body_part.gd" id="5"]
+[ext_resource type="Script" uid="uid://0u8ifsgnuk78" path="res://scripts/kit/reflexes.gd" id="6"]
+[ext_resource type="Script" uid="uid://b3d25hcoteka4" path="res://scripts/kit/state_light.gd" id="7"]
+[ext_resource type="Script" uid="uid://c3b03n021jn1o" path="res://scripts/kit/stilt_legs.gd" id="8"]
+[ext_resource type="Script" uid="uid://b2meufvkdlvc2" path="res://scripts/kit/feel.gd" id="9"]
 [ext_resource type="AnimationLibrary" path="res://resources/kit/anims/hasp_body.tres" id="10"]
-[ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="11"]
+[ext_resource type="Script" uid="uid://dhpkw6m6cjxwo" path="res://scripts/kit/reflex_def.gd" id="11"]
 [ext_resource type="Resource" path="res://resources/kit/hasp/step.tres" id="12"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="13"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="14"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="13"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="14"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.32
@@ -35,28 +35,28 @@ size = Vector3(0.08, 0.26, 0.08)
 [sub_resource type="BoxMesh" id="glow"]
 size = Vector3(0.28, 0.24, 0.32)
 
-[sub_resource type="BoxMesh" id="thigh"]
-material = SubResource("dark")
-size = Vector3(0.14, 0.75, 0.16)
-
-[sub_resource type="BoxMesh" id="shin"]
-material = SubResource("dark")
-size = Vector3(0.08, 1.95, 0.1)
-
 [sub_resource type="SphereShape3D" id="core_shape"]
 radius = 0.36
-
-[sub_resource type="BoxShape3D" id="thigh_shape"]
-size = Vector3(0.28, 0.8, 0.28)
-
-[sub_resource type="BoxShape3D" id="shin_shape"]
-size = Vector3(0.26, 1.95, 0.26)
 
 [sub_resource type="SphereShape3D" id="pounce_shape"]
 radius = 0.95
 
 [sub_resource type="BoxShape3D" id="kick_shape"]
 size = Vector3(1.3, 1.4, 2.4)
+
+[sub_resource type="BoxMesh" id="thigh"]
+material = SubResource("dark")
+size = Vector3(0.14, 0.75, 0.16)
+
+[sub_resource type="BoxShape3D" id="thigh_shape"]
+size = Vector3(0.28, 0.8, 0.28)
+
+[sub_resource type="BoxMesh" id="shin"]
+material = SubResource("dark")
+size = Vector3(0.08, 1.95, 0.1)
+
+[sub_resource type="BoxShape3D" id="shin_shape"]
+size = Vector3(0.26, 1.95, 0.26)
 
 [sub_resource type="Resource" id="its_moment"]
 script = ExtResource("11")
@@ -80,22 +80,16 @@ max_range = 16.0
 [sub_resource type="Resource" id="die_crack"]
 script = ExtResource("14")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.16
 volume = 0.6
-delay = 0
 smooth = 0.2
 
 [sub_resource type="Resource" id="die_boom"]
 script = ExtResource("14")
-wave = "sine"
 from_hz = 170.0
 to_hz = 42.0
 duration = 0.4
 volume = 0.6
-delay = 0
-smooth = 0
 
 [sub_resource type="Resource" id="die_snap"]
 script = ExtResource("14")
@@ -104,8 +98,6 @@ from_hz = 950.0
 to_hz = 160.0
 duration = 0.12
 volume = 0.4
-delay = 0
-smooth = 0
 
 [sub_resource type="Resource" id="die_clack1"]
 script = ExtResource("14")
@@ -113,9 +105,7 @@ wave = "square"
 from_hz = 620.0
 to_hz = 420.0
 duration = 0.04
-volume = 0.3
 delay = 0.17
-smooth = 0
 
 [sub_resource type="Resource" id="die_clack2"]
 script = ExtResource("14")
@@ -125,7 +115,6 @@ to_hz = 500.0
 duration = 0.04
 volume = 0.26
 delay = 0.28
-smooth = 0
 
 [sub_resource type="Resource" id="die_clack3"]
 script = ExtResource("14")
@@ -135,133 +124,128 @@ to_hz = 360.0
 duration = 0.05
 volume = 0.2
 delay = 0.43
-smooth = 0
 
 [sub_resource type="Resource" id="die"]
 script = ExtResource("13")
 layers = Array[ExtResource("14")]([SubResource("die_crack"), SubResource("die_boom"), SubResource("die_snap"), SubResource("die_clack1"), SubResource("die_clack2"), SubResource("die_clack3")])
 
-[node name="Hasp" type="CharacterBody3D"]
+[node name="Hasp" type="CharacterBody3D" unique_id=131017820]
 script = ExtResource("1")
 def = ExtResource("2")
 
-[node name="Shape" type="CollisionShape3D" parent="."]
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=618812816]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("body_shape")
 
-[node name="Body" type="Node3D" parent="."]
+[node name="Body" type="Node3D" parent="." unique_id=705824509]
 
-[node name="Core" type="Node3D" parent="Body"]
+[node name="Core" type="Node3D" parent="Body" unique_id=557532421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
 
-[node name="Top" type="MeshInstance3D" parent="Body/Core"]
+[node name="Top" type="MeshInstance3D" parent="Body/Core" unique_id=646535320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
 mesh = SubResource("plate")
 
-[node name="Bottom" type="MeshInstance3D" parent="Body/Core"]
+[node name="Bottom" type="MeshInstance3D" parent="Body/Core" unique_id=375699064]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
 mesh = SubResource("plate")
 
-[node name="PostL" type="MeshInstance3D" parent="Body/Core"]
+[node name="PostL" type="MeshInstance3D" parent="Body/Core" unique_id=1482966124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0, 0.18)
 mesh = SubResource("post")
 
-[node name="PostR" type="MeshInstance3D" parent="Body/Core"]
+[node name="PostR" type="MeshInstance3D" parent="Body/Core" unique_id=1758349197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0, 0.18)
 mesh = SubResource("post")
 
-[node name="Glow" type="MeshInstance3D" parent="Body/Core"]
+[node name="Glow" type="MeshInstance3D" parent="Body/Core" unique_id=2101303675]
 mesh = SubResource("glow")
 
-[node name="Lamp" type="OmniLight3D" parent="Body/Core"]
+[node name="Lamp" type="OmniLight3D" parent="Body/Core" unique_id=1009651095]
 light_color = Color(0.55, 0.95, 0.15, 1)
 light_energy = 0.25
-omni_range = 5.0
 
-[node name="Weak" type="Area3D" parent="Body/Core"]
+[node name="Weak" type="Area3D" parent="Body/Core" unique_id=712073857]
 script = ExtResource("5")
 kind = 1
 damage_mult = 1.5
 knock_at = 60.0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Weak"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Weak" unique_id=381445176]
 shape = SubResource("core_shape")
 
-[node name="Pounce" type="Area3D" parent="Body/Core"]
+[node name="Pounce" type="Area3D" parent="Body/Core" unique_id=1665990677]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.35)
 script = ExtResource("4")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Pounce"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Pounce" unique_id=2004643025]
 shape = SubResource("pounce_shape")
 
-[node name="Kick" type="Area3D" parent="Body"]
+[node name="Kick" type="Area3D" parent="Body" unique_id=643961374]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.3)
 script = ExtResource("4")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Kick"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Kick" unique_id=370991001]
 shape = SubResource("kick_shape")
 
-[node name="Legs" type="Node3D" parent="Body"]
+[node name="Legs" type="Node3D" parent="Body" unique_id=1584603940]
 script = ExtResource("8")
 step_sound = ExtResource("12")
 
-[node name="ThighL" type="MeshInstance3D" parent="Body/Legs"]
+[node name="ThighL" type="MeshInstance3D" parent="Body/Legs" unique_id=1377333755]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.6, 0)
 mesh = SubResource("thigh")
 
-[node name="Part" type="Area3D" parent="Body/Legs/ThighL"]
+[node name="Part" type="Area3D" parent="Body/Legs/ThighL" unique_id=916015171]
 script = ExtResource("5")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ThighL/Part"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ThighL/Part" unique_id=1392176684]
 shape = SubResource("thigh_shape")
 
-[node name="ShinL" type="MeshInstance3D" parent="Body/Legs"]
+[node name="ShinL" type="MeshInstance3D" parent="Body/Legs" unique_id=1313536900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.98, 0)
 mesh = SubResource("shin")
 
-[node name="Part" type="Area3D" parent="Body/Legs/ShinL"]
+[node name="Part" type="Area3D" parent="Body/Legs/ShinL" unique_id=1704492600]
 script = ExtResource("5")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ShinL/Part"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ShinL/Part" unique_id=999322022]
 shape = SubResource("shin_shape")
 
-[node name="ThighR" type="MeshInstance3D" parent="Body/Legs"]
+[node name="ThighR" type="MeshInstance3D" parent="Body/Legs" unique_id=759902300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, 0)
 mesh = SubResource("thigh")
 
-[node name="Part" type="Area3D" parent="Body/Legs/ThighR"]
+[node name="Part" type="Area3D" parent="Body/Legs/ThighR" unique_id=1913568509]
 script = ExtResource("5")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ThighR/Part"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ThighR/Part" unique_id=537645780]
 shape = SubResource("thigh_shape")
 
-[node name="ShinR" type="MeshInstance3D" parent="Body/Legs"]
+[node name="ShinR" type="MeshInstance3D" parent="Body/Legs" unique_id=974366257]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.98, 0)
 mesh = SubResource("shin")
 
-[node name="Part" type="Area3D" parent="Body/Legs/ShinR"]
+[node name="Part" type="Area3D" parent="Body/Legs/ShinR" unique_id=1941950298]
 script = ExtResource("5")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ShinR/Part"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ShinR/Part" unique_id=375200830]
 shape = SubResource("shin_shape")
 
-[node name="Mover" type="Node" parent="."]
+[node name="Mover" type="Node" parent="." unique_id=67846728]
 script = ExtResource("3")
 accel = 22.0
 
-[node name="Moves" type="AnimationPlayer" parent="."]
-root_node = NodePath("..")
+[node name="Moves" type="AnimationPlayer" parent="." unique_id=1553472635]
 callback_mode_process = 0
 callback_mode_method = 1
-libraries = {
-&"": ExtResource("10")
-}
+libraries/ = ExtResource("10")
 
-[node name="Reflexes" type="Node" parent="."]
+[node name="Reflexes" type="Node" parent="." unique_id=1413722747]
 script = ExtResource("6")
 reflexes = Array[ExtResource("11")]([SubResource("its_moment"), SubResource("dodge")])
 
-[node name="Feel" type="Node" parent="."]
+[node name="Feel" type="Node" parent="." unique_id=1907986057]
 script = ExtResource("9")
 poise = 0.0
 twitch = 0.2
@@ -272,7 +256,7 @@ death_pieces = 9.0
 death_shake = 0.35
 death_sound = SubResource("die")
 
-[node name="Light" type="Node" parent="."]
+[node name="Light" type="Node" parent="." unique_id=1935308289]
 script = ExtResource("7")
 glow = NodePath("../Body/Core/Glow")
 lamp = NodePath("../Body/Core/Lamp")

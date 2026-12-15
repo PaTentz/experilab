@@ -1,16 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://p83fj88w23a"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/level_mover.gd" id="2"]
+[ext_resource type="Script" uid="uid://s45mmmjcpkg5" path="res://scripts/levels/hazards/level_mover.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="3"]
 [ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="4"]
 
-[node name="MovingPlatform" type="AnimatableBody3D"]
+[node name="MovingPlatform" type="AnimatableBody3D" unique_id=674882600]
 script = ExtResource("2")
 offset = Vector3(0, 0, 8)
-time = 3.0
 pause = 1.0
 
-[node name="Platform" parent="." instance=ExtResource("3")]
+[node name="Platform" parent="." unique_id=25168198 instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-surface = ExtResource("4")
 size = Vector3(4, 0.5, 4)
+surface = ExtResource("4")

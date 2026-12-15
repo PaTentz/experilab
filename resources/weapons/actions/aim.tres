@@ -1,6 +1,8 @@
-[gd_resource type="Resource" script_class="WeaponAction" format=3]
+[gd_resource type="Resource" script_class="WeaponAction" format=3 uid="uid://daom5yqtx3t5d"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="1_pli2b"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="3_n5wws"]
 
 [resource]
 script = ExtResource("1_act")
@@ -9,4 +11,3 @@ word = "aim"
 button = 1
 trigger = 3
 delivery = 3
-cost = 0

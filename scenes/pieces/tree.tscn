@@ -1,9 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://5kvyhcgtwklf"]
 
-[ext_resource type="Script" path="res://scripts/levels/pieces/tree_piece.gd" id="1"]
+[ext_resource type="Script" uid="uid://oykli0omi3fo" path="res://scripts/levels/pieces/tree_piece.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/surfaces/bark.tres" id="2"]
 
-[node name="Tree" type="Node3D"]
+[node name="Tree" type="Node3D" unique_id=81599253]
 script = ExtResource("1")
 surface = ExtResource("2")
-

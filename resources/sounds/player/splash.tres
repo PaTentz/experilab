@@ -1,23 +1,18 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://d20sntqs1l5kh"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.09
 volume = 0.55
-attack = 0.004
 smooth = 0.25
 
 [sub_resource type="Resource" id="L2"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.55
 volume = 0.4
 attack = 0.02
@@ -26,31 +21,25 @@ smooth = 0.6
 
 [sub_resource type="Resource" id="L3"]
 script = ExtResource("2")
-wave = "sine"
 from_hz = 140.0
 to_hz = 60.0
 duration = 0.2
 volume = 0.35
-attack = 0.004
 
 [sub_resource type="Resource" id="L4"]
 script = ExtResource("2")
-wave = "sine"
 from_hz = 900.0
 to_hz = 1500.0
 duration = 0.05
 volume = 0.08
-attack = 0.004
 delay = 0.12
 
 [sub_resource type="Resource" id="L5"]
 script = ExtResource("2")
-wave = "sine"
 from_hz = 1100.0
 to_hz = 1800.0
 duration = 0.04
 volume = 0.06
-attack = 0.004
 delay = 0.21
 
 [resource]

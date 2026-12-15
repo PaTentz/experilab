@@ -1,13 +1,11 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://02ai78u38gej"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.9
 volume = 0.55
 attack = 0.25
@@ -16,10 +14,7 @@ smooth = 0.06
 [sub_resource type="Resource" id="L2"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.5
-volume = 0.3
 attack = 0.05
 delay = 0.3
 smooth = 0.3

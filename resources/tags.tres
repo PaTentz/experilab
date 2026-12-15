@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="TagBook" format=3]
+[gd_resource type="Resource" script_class="TagBook" format=3 uid="uid://5oqqo8v75b1y"]
 
-[ext_resource type="Script" path="res://scripts/combat/tag_book.gd" id="1_book"]
+[ext_resource type="Script" uid="uid://c1ycy6prmak2u" path="res://scripts/combat/tag_book.gd" id="1_book"]
 
 [resource]
 script = ExtResource("1_book")
 hit_tags = Dictionary[String, String]({
 "arrow": "an arrow: something shot from a bow",
-"boomerang": "a thrown boomerang, out or on its way back",
 "beam": "a beam of light (the rail)",
 "blade": "a cut from a blade",
+"boomerang": "a thrown boomerang, out or on its way back",
 "bullet": "a gun's round",
 "explosive": "a blast",
 "fire": "it burns",
@@ -18,8 +18,8 @@ hit_tags = Dictionary[String, String]({
 "melee": "a close hit: a punch, a cut",
 "parry": "a shot you parried, sent back",
 "precise": "a careful aimed hit: weak spots take it harder",
-"saw": "a running saw's grinding teeth: many small hits",
 "punch": "a punch (what a player it hits is told)",
+"saw": "a running saw's grinding teeth: many small hits",
 "shock": "electric: it jolts, and jumps through water",
 "shot": "something that flew (a projectile)",
 "slam": "from above: a slam, a dive"
@@ -27,7 +27,6 @@ hit_tags = Dictionary[String, String]({
 weapon_tags = Dictionary[String, String]({
 "arc": "what it fires drops in an arc: aim above far targets",
 "automatic": "keeps firing while you hold the trigger",
-"tap": "one shot per click (as fast as you click, up to its fire rate)",
 "blade": "a blade: cuts",
 "blunt": "a heavy blunt weapon: big hits on posture, slow swings",
 "bounce": "what it fires bounces off walls and floors",
@@ -36,13 +35,14 @@ weapon_tags = Dictionary[String, String]({
 "heat": "it heats while you use it: let it overheat and it stops until it has cooled right down",
 "hold": "keeps going as long as you hold the button",
 "launcher": "fires projectiles",
-"power": "a heavy hitter, few shots",
 "pierce": "goes through what it hits and on to the next",
-"pull": "pulls what it catches to you (or you to it, if it is too heavy)",
+"power": "a heavy hitter, few shots",
 "precise": "made for careful aim at range",
+"pull": "pulls what it catches to you (or you to it, if it is too heavy)",
 "reach": "a melee weapon that hits far (several metres)",
 "returns": "what you throw comes back to you: catch it to throw again (RMB calls it back early)",
 "scoped": "aims through a scope",
 "spread": "fires a spread of pellets: best close",
+"tap": "one shot per click (as fast as you click, up to its fire rate)",
 "test": "a Lab tool, not a real weapon"
 })

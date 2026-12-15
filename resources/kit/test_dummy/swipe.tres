@@ -1,21 +1,25 @@
-[gd_resource type="Resource" script_class="MoveDef" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="MoveDef" format=3 uid="uid://dshpjqad7vqw2"]
 
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="2"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/kit/move_def.gd" id="1"]
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/kit/hit_def.gd" id="2"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_hxck2"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="3"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="4_6picm"]
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/kit/volley_def.gd" id="6_q0mkk"]
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("2")
 shape = &"ArmR"
 damage = 18.0
-
-[sub_resource type="Resource" id="tell"]
-script = ExtResource("3")
-named = "windup"
+tags = null
 
 [sub_resource type="Resource" id="swing"]
 script = ExtResource("3")
 named = "swing_big"
+
+[sub_resource type="Resource" id="tell"]
+script = ExtResource("3")
+named = "windup"
 
 [resource]
 script = ExtResource("1")
@@ -24,9 +28,11 @@ label = "swipe"
 codex_tell = "arm drawn back, close in"
 codex_answer = "step back, or block and hit back"
 max_range = 2.4
+situations = null
+phases = null
 cooldown = 1.2
 hits = Array[ExtResource("2")]([SubResource("hit")])
-followups = Array[StringName]([&"swipe_back"])
-followup_chance = 0.5
 tell = SubResource("tell")
 swing = SubResource("swing")
+followups = Array[StringName]([&"swipe_back"])
+followup_chance = 0.5

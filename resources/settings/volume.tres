@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://b8glvyncv4q2a"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,8 +8,8 @@ id = "volume"
 label = "volume"
 section = "SOUND"
 hint = "overall volume."
-kind = 0
 default_value = 0.5
 shown = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("Sound/master_volume")
-how = 0

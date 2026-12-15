@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cfl5vkhkwisl8"]
 
-[ext_resource type="Script" path="res://scripts/levels/pieces/cylinder_piece.gd" id="1_h87xf"]
+[ext_resource type="Script" uid="uid://bvyb6c4f2gfcb" path="res://scripts/levels/pieces/cylinder_piece.gd" id="1_h87xf"]
 [ext_resource type="Resource" path="res://resources/surfaces/iron.tres" id="2_khthp"]
 [ext_resource type="Resource" path="res://resources/surfaces/lamp_glow.tres" id="3_kdfvm"]
 
@@ -43,11 +43,11 @@ height = 3.2
 surface = ExtResource("2_khthp")
 drawn = false
 
-[node name="Light" type="OmniLight3D" parent="."]
+[node name="Light" type="OmniLight3D" parent="." unique_id=505193729]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
 light_color = Color(1, 0.82, 0.55, 1)
 light_energy = 1.2
-omni_range = 7.0
 distance_fade_enabled = true
 distance_fade_begin = 60.0
 distance_fade_length = 20.0
+omni_range = 7.0

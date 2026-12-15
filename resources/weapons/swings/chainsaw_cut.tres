@@ -1,18 +1,15 @@
-[gd_resource type="Resource" script_class="SwingDef" format=3]
+[gd_resource type="Resource" script_class="SwingDef" format=3 uid="uid://w8kpdn5adyn"]
 
-[ext_resource type="Script" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
-[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="2_hit"]
-[ext_resource type="Resource" path="res://resources/conditions/rattled.tres" id="3_cond"]
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="4_cd"]
+[ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="1_swing"]
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/kit/hit_def.gd" id="2_hit"]
+[ext_resource type="Resource" uid="uid://yin4ffbeghkb" path="res://resources/conditions/rattled.tres" id="3_cond"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_cd"]
 
 [sub_resource type="Resource" id="hit_1"]
 script = ExtResource("2_hit")
 shape = &"Bar"
 damage = 8.0
 tags = PackedStringArray("saw", "melee")
-push = 0.0
-lift = 0.0
-pull = 0.0
 builds = Dictionary[ExtResource("4_cd"), float]({
 ExtResource("3_cond"): 7.0
 })
@@ -22,6 +19,4 @@ script = ExtResource("1_swing")
 id = &"chainsaw_cut"
 label = "chainsaw"
 hits = Array[ExtResource("2_hit")]([SubResource("hit_1")])
-sound = "swing"
 repeat_every = 0.1
-hitstop = 0.0

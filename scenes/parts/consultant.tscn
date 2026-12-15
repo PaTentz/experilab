@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d25ix6ovlhxe"]
 
-[ext_resource type="Script" path="res://scripts/npc/consultant.gd" id="1_npc"]
-[ext_resource type="Resource" path="res://dialogue/consultant.dialogue" id="3_words"]
+[ext_resource type="Script" uid="uid://bv5j3crwkufx2" path="res://scripts/npc/consultant.gd" id="1_npc"]
+[ext_resource type="Resource" uid="uid://d4ewp5rook88u" path="res://dialogue/consultant.dialogue" id="3_words"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v8ewv"]
 size = Vector3(3.2, 0.85, 1)

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="ShotBody" format=3]
+[gd_resource type="Resource" script_class="ShotBody" format=3 uid="uid://3fjdyqyjaojm"]
 
-[ext_resource type="Script" path="res://scripts/kit/shot_body.gd" id="1_1qvxl"]
+[ext_resource type="Script" uid="uid://d2hvps43qju2c" path="res://scripts/kit/shot_body.gd" id="1_1qvxl"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_pelaj"]
 height = 1.0

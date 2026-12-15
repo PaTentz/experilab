@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="MeleeStats" format=3]
+[gd_resource type="Resource" script_class="MeleeStats" format=3 uid="uid://cu7n6vfp22pw1"]
 
-[ext_resource type="Script" path="res://scripts/weapons/melee_stats.gd" id="1_m"]
+[ext_resource type="Script" uid="uid://d1ek3k07yy5ux" path="res://scripts/weapons/melee_stats.gd" id="1_m"]
 
 [resource]
 script = ExtResource("1_m")

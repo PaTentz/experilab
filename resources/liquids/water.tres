@@ -1,16 +1,11 @@
-[gd_resource type="Resource" script_class="LiquidKind" format=3]
+[gd_resource type="Resource" script_class="LiquidKind" format=3 uid="uid://cvmg52h3sv8lb"]
 
-[ext_resource type="Script" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="cw"]
-[ext_resource type="Material" path="res://assets/materials/water_surface.tres" id="2"]
+[ext_resource type="Script" uid="uid://b68hlxkhrud8n" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
+[ext_resource type="Material" uid="uid://djiawx6iu6h3t" path="res://assets/materials/water_surface.tres" id="2"]
+[ext_resource type="Resource" uid="uid://6j7vjh5vhqcw" path="res://resources/conditions/wet.tres" id="cw"]
 
 [resource]
 script = ExtResource("1")
-title = "Water"
 material = ExtResource("2")
-under_color = Color(0.06, 0.28, 0.34, 0.5)
-splash_color = Color(0.78, 0.92, 1, 1)
-swim = true
-wade_speed = 0.7
 gives = ExtResource("cw")
 gives_per_s = 300.0

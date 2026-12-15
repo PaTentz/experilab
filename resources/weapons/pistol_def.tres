@@ -1,27 +1,28 @@
-[gd_resource type="Resource" script_class="WeaponDef" format=3]
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://byncdomn3ard1"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://dusvmx6pr64bc" path="res://resources/weapons/pistol.tres" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://8apbyddkx5ou" path="res://scenes/weapons/models/pistol_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="5_x8cxx"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_yk4na"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/tap_shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/pop.tres" id="act_3"]
-[ext_resource type="Resource" path="res://resources/weapons/pistol.tres" id="2_stats"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/pistol_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
 id = &"pistol"
-tags = PackedStringArray("tap")
 title = "pistol"
 stats = ExtResource("2_stats")
 lab_section = "Pistol"
+tags = PackedStringArray("tap")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
 hands_model = ExtResource("3_hands")
 shot_sounds = PackedStringArray("shot")
-hit_word = "pistol"
 reload_sounds = PackedStringArray("mag_out", "mag_in", "charge_release")
 reload_cues = PackedFloat32Array(0.12, 0.6, 0.82)
+hit_word = "pistol"
 hit_tags = PackedStringArray("bullet")
-posture_mult = 1.0
 full_name = "pistol"
 codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse is its {do}Pop{end}: one heavy round that throws a light enemy up into the air, helpless until it lands. Shoot it up there, or slam it back down. It takes a moment to rest. Big ones only feel the bullet."

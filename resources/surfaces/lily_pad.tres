@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="Surface" format=3]
+[gd_resource type="Resource" script_class="Surface" format=3 uid="uid://cksgwlpujvcaq"]
 
-[ext_resource type="Material" path="res://assets/materials/lily_pad.tres" id="1_3d72v"]
-[ext_resource type="Script" path="res://scripts/levels/pieces/surface.gd" id="2_qnpr0"]
+[ext_resource type="Material" uid="uid://bbc2kbn8mot0m" path="res://assets/materials/lily_pad.tres" id="1_3d72v"]
+[ext_resource type="Material" uid="uid://b5p6yxyrqv2i5" path="res://assets/materials/markers/no_hook.tres" id="2_qc31u"]
+[ext_resource type="Script" uid="uid://ch7nchw0x5hns" path="res://scripts/levels/pieces/surface.gd" id="2_qnpr0"]
+[ext_resource type="Material" uid="uid://gmdeswrpqxj2" path="res://assets/materials/markers/no_wall_run.tres" id="3_p2j2h"]
 
 [resource]
 script = ExtResource("2_qnpr0")

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SkyLook" format=3]
+[gd_resource type="Resource" script_class="SkyLook" format=3 uid="uid://d2dvvfdg3tqnf"]
 
-[ext_resource type="Script" path="res://scripts/fx/sky_look.gd" id="1_look"]
+[ext_resource type="Script" uid="uid://k8gfynbuok45" path="res://scripts/fx/sky_look.gd" id="1_look"]
 
 [resource]
 script = ExtResource("1_look")
@@ -17,7 +17,6 @@ vein_scale = 1.1
 vein_warp = 1.8
 vein_thin = 20.0
 vein_glow = 1.15
-vein_cover = 0.4
 stars = 0.2
 moon_color = Color(1, 0.45, 0.2, 1)
 halo_color = Color(0.45, 0.08, 0.02, 1)

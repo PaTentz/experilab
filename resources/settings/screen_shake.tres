@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://bo7jla5t4k0ah"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,7 +8,7 @@ id = "screen_shake"
 label = "screen shake"
 section = "SCREEN"
 hint = "how much the view shakes on hits, landings and explosions. 0% = none."
-kind = 0
 shown = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("Camera/shake_multiplier")
-how = 0

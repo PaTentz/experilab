@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bb5w5wutk5muv"]
 
-[ext_resource type="Script" path="res://scripts/levels/zones/music_zone.gd" id="1"]
+[ext_resource type="Script" uid="uid://bfonrr6b3fbjy" path="res://scripts/levels/zones/music_zone.gd" id="1"]
 
-[node name="MusicZone" type="Node3D"]
+[node name="MusicZone" type="Node3D" unique_id=1907427485]
 script = ExtResource("1")
 size = Vector3(10, 6, 10)

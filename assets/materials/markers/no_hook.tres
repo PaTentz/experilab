@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b5p6yxyrqv2i5"]
 
-[ext_resource type="Shader" path="res://assets/shaders/surface_marker.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://bvsba5n86y7ju" path="res://assets/shaders/surface_marker.gdshader" id="1"]
 
 [resource]
 render_priority = 1

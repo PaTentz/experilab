@@ -1,28 +1,28 @@
 [gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://dsqs24f421yo8"]
 
 [ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" uid="uid://cd0mqw486lrdo" path="res://resources/weapons/rifle.tres" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://b84usni31p1xa" path="res://scenes/weapons/models/rifle_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_cm4yh"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/rifle.tres" id="2_stats"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/rifle_hands.tscn" id="3_hands"]
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
-[ext_resource type="Resource" path="res://resources/conditions/rattled.tres" id="rattled"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Resource" uid="uid://yin4ffbeghkb" path="res://resources/conditions/rattled.tres" id="rattled"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"rifle"
-tags = PackedStringArray("automatic")
 title = "assault rifle"
 stats = ExtResource("2_stats")
 lab_section = "Assault rifle"
+tags = PackedStringArray("automatic")
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 hands_model = ExtResource("3_hands")
 shot_sounds = PackedStringArray("rifle")
 reload_sounds = PackedStringArray("mag_out", "mag_in", "charge_pull", "charge_release")
 reload_cues = PackedFloat32Array(0.1, 0.58, 0.72, 0.83)
 hit_tags = PackedStringArray("bullet")
-posture_mult = 1.0
 builds = Dictionary[ExtResource("cd"), float]({
 ExtResource("rattled"): 9.0
 })

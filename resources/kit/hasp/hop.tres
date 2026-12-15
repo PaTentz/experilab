@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="MoveDef" format=3]
+[gd_resource type="Resource" script_class="MoveDef" format=3 uid="uid://dkflq8dmumm2e"]
 
-[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="1_r3y50"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="2_hksbk"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_5qkrf"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="4_4iqdg"]
-[ext_resource type="Script" path="res://scripts/kit/volley_def.gd" id="5_tucox"]
+[ext_resource type="Script" uid="uid://05glpb4hkrdv" path="res://scripts/kit/hit_def.gd" id="1_r3y50"]
+[ext_resource type="Script" uid="uid://cl2lnjwk4prbv" path="res://scripts/kit/move_def.gd" id="2_hksbk"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="3_5qkrf"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="4_4iqdg"]
+[ext_resource type="Script" uid="uid://co86pedxfqwc3" path="res://scripts/kit/volley_def.gd" id="5_tucox"]
 
 [sub_resource type="Resource" id="Resource_lpljt"]
 script = ExtResource("3_5qkrf")

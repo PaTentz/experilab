@@ -1,15 +1,16 @@
-[gd_resource type="Resource" script_class="WeaponDef" format=3]
+[gd_resource type="Resource" script_class="WeaponDef" format=3 uid="uid://dkytameaob08g"]
 
-[ext_resource type="Script" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Script" uid="uid://bi1lel4gtj73m" path="res://scripts/weapons/weapon_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://bc35bjwkek41u" path="res://resources/weapons/hammer.tres" id="2_melee"]
+[ext_resource type="PackedScene" uid="uid://7qj3ap0h82il" path="res://scenes/weapons/models/hammer_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="4_5fgjt"]
+[ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="5_jmwff"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/hammer_swing.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/hammer_uppercut.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/hammer.tres" id="2_melee"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/models/hammer_hands.tscn" id="3_hands"]
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 
 [resource]
 script = ExtResource("1_def")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 id = &"hammer"
 title = "hammer"
 kind = 2
@@ -19,10 +20,13 @@ lab_tab = "Melee"
 category = 1
 tags = PackedStringArray("blunt", "charge")
 reach = 2.8
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2")])
 crosshair = 2
 aim_assist = 0.0
 hands_model = ExtResource("3_hands")
-friend_hold = 0
+shot_sounds = null
+reload_sounds = null
+reload_cues = null
 hit_word = "hammer"
 hit_tags = PackedStringArray("heavy")
 posture_mult = 2.0

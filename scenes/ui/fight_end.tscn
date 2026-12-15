@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c4ffq0hx1gdoa"]
 
-[ext_resource type="Script" path="res://scripts/ui/fight_end.gd" id="1_fc6nx"]
+[ext_resource type="Script" uid="uid://dhwd076cu4ob0" path="res://scripts/ui/fight_end.gd" id="1_fc6nx"]
 
 [node name="FightEnd" type="Control" unique_id=1412371116]
 layout_mode = 3
-anchors_preset = 0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -32,37 +32,37 @@ theme_override_constants/separation = 6
 [node name="DeathLine" type="Label" parent="Box" unique_id=2141747119]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.95, 0.35, 0.35, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
 [node name="Title" type="Label" parent="Box" unique_id=989441398]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
 theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 
 [node name="Sub" type="Label" parent="Box" unique_id=118734832]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 
 [node name="BestTime" type="Label" parent="Box" unique_id=2038551190]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="Progress" type="VBoxContainer" parent="Box" unique_id=1855055996]
@@ -75,10 +75,10 @@ theme_override_constants/separation = 6
 [node name="BarName" type="Label" parent="Box/Progress" unique_id=1987647093]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
 
 [node name="Bar" type="Control" parent="Box/Progress" unique_id=1516392098]
 custom_minimum_size = Vector2(440, 10)
@@ -126,10 +126,10 @@ layout_mode = 2
 [node name="Got" type="Label" parent="Box/Progress/Row" unique_id=599311033]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 
 [node name="Gap" type="Control" parent="Box/Progress/Row" unique_id=1810052792]
 layout_mode = 2
@@ -138,19 +138,19 @@ size_flags_horizontal = 3
 [node name="BestPct" type="Label" parent="Box/Progress/Row" unique_id=1681062839]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 0.8, 0.3, 0.9)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
 
 [node name="KilledBy" type="Label" parent="Box" unique_id=1717478573]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 
 [node name="StyleRow" type="HBoxContainer" parent="Box" unique_id=336361521]
@@ -162,26 +162,26 @@ alignment = 1
 [node name="StyleMain" type="Label" parent="Box/StyleRow" unique_id=2114873708]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.95)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 
 [node name="StyleBest" type="Label" parent="Box/StyleRow" unique_id=536345293]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 0.8, 0.3, 0.9)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Box" unique_id=1179429476]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1

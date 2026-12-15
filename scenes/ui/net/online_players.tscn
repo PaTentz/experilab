@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://7gugywotdue2"]
 
-[ext_resource type="Script" path="res://scripts/ui/online_players.gd" id="1_y1jiw"]
+[ext_resource type="Script" uid="uid://8hijhw7omqmy" path="res://scripts/ui/online_players.gd" id="1_y1jiw"]
 
 [node name="OnlinePlayers" type="VBoxContainer" unique_id=672831681]
 custom_minimum_size = Vector2(620, 0)
@@ -9,18 +9,18 @@ script = ExtResource("1_y1jiw")
 
 [node name="Title" type="Label" parent="." unique_id=52537651]
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
 theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 34
 text = "PLAYERS"
 horizontal_alignment = 1
 
 [node name="Note" type="Label" parent="." unique_id=1987392519]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 0.85)
+theme_override_font_sizes/font_size = 13
 text = "right-click a player for party options and stats  ·  your party can't hurt each other"
 horizontal_alignment = 1
 
@@ -37,8 +37,8 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "NAME"
 vertical_alignment = 1
 clip_text = true
@@ -47,8 +47,8 @@ clip_text = true
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "PARTY"
 vertical_alignment = 1
 clip_text = true
@@ -57,8 +57,8 @@ clip_text = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "PING"
 vertical_alignment = 1
 clip_text = true
@@ -67,8 +67,8 @@ clip_text = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "K"
 vertical_alignment = 1
 clip_text = true
@@ -77,8 +77,8 @@ clip_text = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "D"
 vertical_alignment = 1
 clip_text = true
@@ -87,8 +87,8 @@ clip_text = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 12
 text = "A"
 vertical_alignment = 1
 clip_text = true
@@ -109,8 +109,8 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
 [node name="Back" type="Button" parent="." unique_id=886228980]

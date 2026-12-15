@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://mjp3hymb6qi7"]
 
 [node name="KillFeed" type="CanvasLayer" unique_id=475640941]
 layer = 4

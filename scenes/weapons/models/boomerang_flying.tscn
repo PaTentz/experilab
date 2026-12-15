@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cq2rmfdpupwue"]
 
 [sub_resource type="StandardMaterial3D" id="wood"]
 albedo_color = Color(0.95, 0.75, 0.3, 1)
@@ -9,18 +9,18 @@ emission_energy_multiplier = 0.6
 [sub_resource type="BoxMesh" id="arm"]
 size = Vector3(0.6, 0.06, 0.16)
 
-[node name="BoomerangFlying" type="Node3D"]
+[node name="BoomerangFlying" type="Node3D" unique_id=1870546079]
 
-[node name="Tilt" type="Node3D" parent="."]
+[node name="Tilt" type="Node3D" parent="." unique_id=1098913750]
 transform = Transform3D(1, 0, 0, 0, 0.819152, -0.573576, 0, 0.573576, 0.819152, 0, 0, 0)
 
-[node name="ArmA" type="MeshInstance3D" parent="Tilt"]
+[node name="ArmA" type="MeshInstance3D" parent="Tilt" unique_id=1483718962]
 transform = Transform3D(0.819152, 0, 0.573576, 0, 1, 0, -0.573576, 0, 0.819152, -0.24, 0, -0.08)
 material_override = SubResource("wood")
 cast_shadow = 0
 mesh = SubResource("arm")
 
-[node name="ArmB" type="MeshInstance3D" parent="Tilt"]
+[node name="ArmB" type="MeshInstance3D" parent="Tilt" unique_id=713564745]
 transform = Transform3D(0.819152, 0, -0.573576, 0, 1, 0, 0.573576, 0, 0.819152, 0.24, 0, -0.08)
 material_override = SubResource("wood")
 cast_shadow = 0

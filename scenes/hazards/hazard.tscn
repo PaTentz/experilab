@@ -1,6 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://blct3yrg4tn72"]
 
-[ext_resource type="Script" path="res://scripts/levels/hazards/hazard.gd" id="1"]
+[ext_resource type="Script" uid="uid://f4tksaoh4850" path="res://scripts/levels/hazards/hazard.gd" id="1"]
 
-[node name="Hazard" type="Node3D"]
+[node name="Hazard" type="Node3D" unique_id=1631055444]
 script = ExtResource("1")
+tags = PackedStringArray()

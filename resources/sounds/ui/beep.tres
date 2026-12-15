@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://s2gqnxgilxc0"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
@@ -10,11 +10,9 @@ from_hz = 660.0
 to_hz = 660.0
 duration = 0.12
 volume = 0.28
-attack = 0.004
 
 [resource]
 script = ExtResource("1")
 id = "beep"
 category = "ui"
-min_gap = 0.0
 layers = Array[ExtResource("2")]([SubResource("L1")])

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SettingDef" format=3]
+[gd_resource type="Resource" script_class="SettingDef" format=3 uid="uid://0g07px0gijob"]
 
-[ext_resource type="Script" path="res://scripts/settings/setting_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d18gyiijq4gys" path="res://scripts/settings/setting_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,9 +8,9 @@ id = "render_scale"
 label = "render scale"
 section = "GRAPHICS"
 hint = "draws the world at a lower resolution, for speed. the HUD stays sharp. 100% = full; lower = faster, blurrier."
-kind = 0
 min_value = 0.5
-max_value = 1.0
 shown = 1
+choices = null
+choice_values = null
 targets = PackedStringArray("Engine/render_scale")
 how = 5

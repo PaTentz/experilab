@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bohv5xc6guox8"]
 
-[ext_resource type="Material" path="res://assets/materials/conditions/soft_dot.tres" id="1_1nx7g"]
+[ext_resource type="Material" uid="uid://cbdadohu072aa" path="res://assets/materials/conditions/soft_dot.tres" id="1_1nx7g"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_1dvc4"]
 material = ExtResource("1_1nx7g")

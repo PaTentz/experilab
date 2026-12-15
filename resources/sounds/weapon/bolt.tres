@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://sxyn3j6nd7lg"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
@@ -10,28 +10,20 @@ from_hz = 980.0
 to_hz = 760.0
 duration = 0.022
 volume = 0.2
-attack = 0.004
 delay = 0.16
 
 [sub_resource type="Resource" id="L2"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.03
 volume = 0.18
-attack = 0.004
 delay = 0.16
 smooth = 0.6
 
 [sub_resource type="Resource" id="L3"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.12
-volume = 0.3
-attack = 0.004
 delay = 0.26
 smooth = 0.45
 
@@ -42,17 +34,12 @@ from_hz = 430.0
 to_hz = 300.0
 duration = 0.06
 volume = 0.12
-attack = 0.004
 delay = 0.28
 
 [sub_resource type="Resource" id="L5"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.11
-volume = 0.3
-attack = 0.004
 delay = 0.44
 smooth = 0.5
 
@@ -63,7 +50,6 @@ from_hz = 300.0
 to_hz = 470.0
 duration = 0.06
 volume = 0.12
-attack = 0.004
 delay = 0.46
 
 [sub_resource type="Resource" id="L7"]
@@ -73,24 +59,18 @@ from_hz = 1150.0
 to_hz = 1000.0
 duration = 0.025
 volume = 0.26
-attack = 0.004
 delay = 0.64
 
 [sub_resource type="Resource" id="L8"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.035
 volume = 0.22
-attack = 0.004
 delay = 0.64
 smooth = 0.55
 
 [resource]
 script = ExtResource("1")
 id = "bolt"
-category = "weapon"
-min_gap = 0.0
 layers = Array[ExtResource("2")]([SubResource("L1"), SubResource("L2"), SubResource("L3"), SubResource("L4"), SubResource("L5"), SubResource("L6"), SubResource("L7"), SubResource("L8")])
 note = "the bolt, timed to the sniper scene's \"Shot\" animation at 1.0 s between shots: lift, pull back, push home, lock"

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="SwordPoses" format=3]
+[gd_resource type="Resource" script_class="SwordPoses" format=3 uid="uid://ckp6ms5s3337n"]
 
-[ext_resource type="Script" path="res://scripts/weapons/sword_poses.gd" id="1_h7jr3"]
+[ext_resource type="Script" uid="uid://bg6tx7dmx8hlf" path="res://scripts/weapons/sword_poses.gd" id="1_h7jr3"]
 
 [resource]
 script = ExtResource("1_h7jr3")

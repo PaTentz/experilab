@@ -1,27 +1,23 @@
-[gd_resource type="Resource" script_class="BankSound" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="BankSound" format=3 uid="uid://cyt7t8v70fmf4"]
 
-[ext_resource type="Script" path="res://scripts/audio/bank_sound.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="2"]
+[ext_resource type="Script" uid="uid://du6otf4i3ekw" path="res://scripts/audio/bank_sound.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="2"]
 
 [sub_resource type="Resource" id="L1"]
 script = ExtResource("2")
-wave = "sine"
 from_hz = 1900.0
 to_hz = 2500.0
 duration = 0.09
 volume = 0.22
-attack = 0.004
 vibrato_hz = 40.0
 vibrato_depth = 0.03
 
 [sub_resource type="Resource" id="L2"]
 script = ExtResource("2")
-wave = "sine"
 from_hz = 1900.0
 to_hz = 2600.0
 duration = 0.09
 volume = 0.22
-attack = 0.004
 delay = 0.16
 vibrato_hz = 40.0
 vibrato_depth = 0.03
@@ -29,11 +25,8 @@ vibrato_depth = 0.03
 [sub_resource type="Resource" id="L3"]
 script = ExtResource("2")
 wave = "noise"
-from_hz = 440.0
-to_hz = 440.0
 duration = 0.08
 volume = 0.08
-attack = 0.004
 delay = 0.16
 smooth = 0.8
 
