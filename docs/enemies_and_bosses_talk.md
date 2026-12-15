@@ -820,3 +820,11 @@ thought of what other AWESOME effects we could have"
 in a ripple; 3 the rail's and sniper's shot leaves a line that twists apart like smoke; 4 enemies assemble out of floating pieces; 5 the last
 kill sends a slow wave of light through the sky in the enemy's colour.
 **User (2026-12-16):** "i liked all of these. 4, doesnt have to be the ONLY way enemies arrive. any other stuff?"
+
+**Claude then pitched more** (wall-run footprints, a copy of you left by a dash, a hook pulse, a black and white parry, flickering near-dead
+enemies, colour by style rank, other arrivals: torn in, out of the floor, dropped in).
+**User (2026-12-16):** "are you sure about all these? some of these dont make sense for our first person game i think"
+**Claude, rechecked by "would you see it from behind your own gun?":** keep: the perfect dodge's colour drain, near-dead enemies flickering,
+arrivals, the slam's ripple. Drop: the dash copy and footprints (behind you), the rail's twisting line and the hook's pulse (you look straight
+along them), ceiling dust, flickering lights, colour by style rank, the black and white parry (too close to the dodge), the sword's line
+(it has its arc), the sky wave (the arenas are closed rooms), marked outlines through walls (changes the fight, not a look). Nothing built.
