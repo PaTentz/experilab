@@ -2,6 +2,8 @@ extends RefCounted
 ## Engine / rendering knobs exposed in the Dev Lab "Engine" tab.
 ## Each setter applies straight to the running engine.
 
+const CONTACT := "rendering/lights_and_shadows/contact_shadow/"
+
 @export_group("Frame rate")
 @export_range(0, 360) var max_fps := 240:              ## the highest frame rate allowed (0 = no limit). Higher = smoother aim on a fast screen; lower = a quieter, cooler computer
 	set(v):
@@ -37,6 +39,22 @@ extends RefCounted
 		fxaa = v
 		_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v else Viewport.SCREEN_SPACE_AA_DISABLED
 
+@export_group("Contact shadows")
+@export var contact_shadows := false:   ## small shadows right where things meet the floor and each other, so they look like they stand there. Only from the sun or moon, so under a roof nothing changes; in the open, far walls that should be in shade get darker too (that is right: the normal shadows stop before them). Costs a little speed
+	set(v):
+		contact_shadows = v
+		ProjectSettings.set_setting(CONTACT + "enabled", v)
+@export_range(0, 2) var contact_shadow_length := 1:   ## how far those small shadows reach: 0 = short (fastest), 1 = medium, 2 = long (slowest)
+	set(v):
+		contact_shadow_length = v
+		ProjectSettings.set_setting(CONTACT + "shadow_length", v)
+@export_range(0.001, 0.1, 0.001) var contact_shadow_thickness := 0.01:   ## how thick the game takes things to be when it draws those shadows. More = stronger shadows, but they can show up where they don't belong
+	set(v):
+		contact_shadow_thickness = v
+		ProjectSettings.set_setting(CONTACT + "surface_thickness", v)
+
+var lab_group_tabs := {"Contact shadows": "Visuals"}   ## (how the game looks: with the other looks)
+
 
 func _init() -> void:
 	# Start from what the engine is actually doing (setters re-apply the same values).
@@ -46,6 +64,9 @@ func _init() -> void:
 	var vp := _viewport()
 	render_scale = vp.scaling_3d_scale
 	msaa = vp.msaa_3d
+	contact_shadows = ProjectSettings.get_setting(CONTACT + "enabled")
+	contact_shadow_length = ProjectSettings.get_setting(CONTACT + "shadow_length")
+	contact_shadow_thickness = ProjectSettings.get_setting(CONTACT + "surface_thickness")
 	fxaa = vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA
 
 

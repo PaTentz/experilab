@@ -699,3 +699,10 @@ fade in AND fade outs)".
 - Enemies' own shots stay solid on purpose (you have to see them coming). Searching "fade" or "transparency" in the Lab lists them.
 Not played yet. Claude's suggestion (theirs to decide): with bullets 8x / 4x thick, try `flash_opacity` and `hit_opacity` 0.4 on the
 pistol and shotgun, bullet `fade_out` 0.15, `number_fade_from` 0.5; leave fade ins at 0 for hits (late = weaker punch).
+
+**User (2026-12-15):** "CAN YOU SEARCH WHAT 4.8 version has better than previously?", then "Yes, add it" (contact shadows as a Lab switch).
+**Built:** Visuals > Contact shadows: on/off (off as it comes), length, thickness. Switches live. Measured (1600x900, graphics card time):
++0.1 to 0.35 ms a frame. Thin and small things get sharp shadows from their feet. Nothing changes under a roof (only the sun or moon makes
+them), so the HASP / Winch arena looks the same. In VERTIGO far walls in shade get darker: checked against real long shadows, that's right
+(the normal shadows stop at 160 m). Faint dotted shading on the gun's faces. The user decides if it goes on.
+Other 4.8 things for later: Trail3D (new trails), sounds on menu buttons (one place for all menus), faster ray checks (*_into).

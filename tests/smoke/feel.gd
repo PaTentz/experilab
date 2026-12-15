@@ -732,3 +732,19 @@ func _fade_checks(player) -> void:
 	lab.set_value("FX", "number_fade_in", null)
 	fx._update_numbers(0.01)
 	_check("fades: effects start clear, a damage number comes up over its time", clear and a1 > 0.15 and a1 < 0.35 and num["label"].modulate.a == 1.0, [balls.size(), clear, a1, num["label"].modulate.a])
+
+
+## Contact shadows: a Lab switch over the engine's own setting; off as it comes, and back.
+func _contact_checks() -> void:
+	var lab = root.get_node("Lab")
+	var key := "rendering/lights_and_shadows/contact_shadow/"
+	var was := [ProjectSettings.get_setting(key + "enabled"), ProjectSettings.get_setting(key + "shadow_length")]
+	lab.set_value("Engine", "contact_shadows", true)
+	lab.set_value("Engine", "contact_shadow_length", 2)
+	lab.set_value("Engine", "contact_shadow_thickness", 0.05)
+	var got := [ProjectSettings.get_setting(key + "enabled"), ProjectSettings.get_setting(key + "shadow_length"), ProjectSettings.get_setting(key + "surface_thickness")]
+	for k: String in ["contact_shadows", "contact_shadow_length", "contact_shadow_thickness"]:
+		lab.set_value("Engine", k, null)
+	var back := [ProjectSettings.get_setting(key + "enabled"), ProjectSettings.get_setting(key + "shadow_length")]
+	_check("contact shadows: the Lab switches them (Visuals tab), with length and thickness, and back", lab.tab_of_group("Engine", "Contact shadows") == "Visuals" and got[0] == true and got[1] == 2 and is_equal_approx(got[2], 0.05)
+		and was[0] == false and back == was, [was, got, back])

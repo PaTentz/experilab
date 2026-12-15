@@ -373,6 +373,10 @@ func _gather(globals: bool) -> void:
 				add.call(String(e[0]), e[1], String(e[2]), bool(e[3]))
 				if e.size() > 4:
 					_left_out[String(e[0])] = e[4]
+				if not (e[1] as Array).is_empty() and "lab_group_tabs" in e[1][0]:   # (it has groups that belong in another tab)
+					var moved: Dictionary = e[1][0].get("lab_group_tabs")
+					for g: String in moved:
+						_group_tab["%s/%s" % [e[0], g]] = String(moved[g])
 	for section: String in found:
 		_add_section(section, found[section][0], found[section][1], found[section][2])
 
