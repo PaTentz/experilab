@@ -52,10 +52,6 @@ const NAMES := {
 		"kill_opacity": "Kill Burst Opacity",
 		"kill_fade_out": "Kill Burst Fade Out",
 		"slash_opacity": "Sword Arc Opacity",
-		"wave_width": "Ground Ring Width",
-		"wave_opacity": "Ground Ring Opacity",
-		"explosion_spark_time": "Explosion Spark Duration",
-		"wave_fade_out": "Ground Ring Fade Out",
 		"glow_core": "White Center",
 		"glow_power": "Glow Brightness",
 		"pop_opacity": "Numbers + Words Opacity",
@@ -79,6 +75,10 @@ const NAMES := {
 		"explosion_time": "Explosion Duration",
 		"explosion_light": "Explosion Light",
 		"explosion_ring": "Explosion Ring Opacity",
+		"explosion_smoke": "Explosion Smoke Opacity",
+		"explosion_ring_fade": "Explosion Ring Fade Out",
+		"kill_size": "Kill Flash Size",
+		"bits_opacity": "Body Pieces Opacity",
 	},
 	"Kill moment": {
 		"enabled": "Boss Kill Moment",
@@ -510,6 +510,8 @@ const NAMES := {
 	},
 	"Fight feel": {
 		"fight_feel": "Overall Strength",
+		"hit_bits": "Hit Spark Amount",
+		"hit_bits_speed": "Hit Spark Speed",
 		"big_hit_at": "Big Hit Damage",
 		"enemy_lean": "Enemy Hit Reaction",
 		"dash_kill_freeze": "Dash Kill Freeze",
@@ -847,6 +849,33 @@ const NAMES := {
 		"knock_at": "Knockdown Damage",
 		"cracks_at": "Cracks Show Below",
 	},
+	"sparks": {
+		"count": "Spark Count",
+		"size": "Spark Size",
+		"streak": "Streak Length",
+		"spin": "Tumble Speed",
+		"opacity": "Spark Opacity",
+		"brightness": "Spark Brightness",
+		"pattern": "Flight Pattern",
+		"speed": "Spark Speed",
+		"upward": "Extra Upward Speed",
+		"start_distance": "Start Distance",
+		"time": "Spark Duration",
+		"time_variation": "Duration Variation",
+		"gravity": "Spark Gravity",
+		"slow_down": "Air Slow-Down",
+		"shrink_from": "Shrink Start",
+	},
+	"ring": {
+		"opacity": "Ring Opacity",
+		"size": "Ring Size",
+		"width": "Ring Width",
+		"grow_time": "Ring Grow Time",
+		"fade_out": "Ring Fade Out",
+		"dust": "Dust Opacity",
+		"own_color": "Own Color",
+		"color": "Ring Color",
+	},
 	"Arena": {
 		"wave_gap": "Time Between Waves",
 	},
@@ -920,6 +949,10 @@ static func _homes(section: String) -> Array[String]:
 		out.append("melee")
 	elif section.ends_with(" shots") or section.ends_with(" grenade"):
 		out.append("shots")
+	elif section.ends_with(" sparks"):
+		out.append("sparks")
+	elif section.ends_with(" ring") or section.ends_with(" ground rings"):
+		out.append("ring")
 	elif LabLayout.is_gun(section):
 		out.append("gun")
 	out.append("")

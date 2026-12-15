@@ -795,3 +795,15 @@ listen to "Hit Sparks" or "Bits Opacity", only to their own.
 **User (2026-12-16), on the HASP/Winch arenas:** "also this fucking arena that we keep using DOESNT HAVE A FUCKING BOSS, why do we have a
 fucking timer?"
 **Fixed:** the 3-2-1 was there for every fight. A fight without a boss or mini-boss starts at once, and its win screen shows no clock.
+
+**User (2026-12-16):** "we need more settings for explosions and such effects man.... and bigger fucking ranges for some stuff. for example if
+i wanted 1000 sparks why cant i put it?!!?!!?!?!? also why cant i control how the sparks go out after the explosion. now there are just a few
+small sparks, flying upwards.. WOW what an magnificent explosion..." and "YEAH all use it but with different settings OBVISOULY. i cant have
+the same settings of bombs affecting the sparks of parries for example..."
+**Built:** sparks run on the graphics card (Fx.spray, `scripts/fx/spark_look.gd`), with no cap. Explosions, kills, hits and parries each have
+their own (`resources/fx/`): count, size, streaks, brightness, colours, flight pattern, spread, speed, upward, start distance, spray time,
+duration, gravity, slow-down, bounce. Explosions also got grow time, core, colour, view shake, ring and smoke settings. Slam, double jump,
+parry and other ground rings each have their own (`scripts/fx/ring_look.gd`). A number typed past a slider's end is taken.
+**User, on seeing it:** "NOW WE ARE TALKING MAN! that's some awesome effects right there!" and "why dont we have more such AWESOME LOOKING
+STUFF?! :D"
+**Claude's suggestion (not built, waiting on the user):** kills next: they're still 14 confetti cubes, and it's the moment you see most.

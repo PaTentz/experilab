@@ -143,16 +143,22 @@ func _fight_feel_checks(player) -> void:
 	_check("fight feel: pellets landing together count as one hit, a later one starts anew", together[0] > 0.04 and alone[0] == 0.0
 		and together[1] >= 10.0 * alone[1] - 0.5, [together, alone])
 
-	# A bigger hit leans it further; bits fly, at most so many, and all go.
+	# A bigger hit leans it further; every bit asked for flies, and all go.
 	var leans := [ff.lean(10.0), ff.lean(25.0), ff.lean(100.0)]
 	fx.clear()
 	await _frames(2)
 	for i in 30:
 		fx.hit_bits(at, Vector3.FORWARD, 10, 9.0)
-	var most: int = fx._bits_up
+	var flying := func() -> int:
+		var n := 0
+		for c in fx.world().get_children():
+			if c is GPUParticles3D and not c.is_queued_for_deletion():
+				n += c.amount
+		return n
+	var most: int = flying.call()
 	await _frames(60)
-	_check("fight feel: big hits lean it more than small ones; at most 90 bits fly and all are gone in a second",
-		leans == [0.5, 1.0, 2.5] and most == 90 and fx._bits_up == 0, [leans, most, fx._bits_up])
+	_check("fight feel: big hits lean it more than small ones; all 300 bits fly (no hidden limit) and all are gone in a second",
+		leans == [0.5, 1.0, 2.5] and most == 300 and flying.call() == 0, [leans, most, flying.call()])
 
 	# A punch that lands.
 	var d = _spawn_fighter(at + Vector3(0, 0, -1.6))
@@ -689,7 +695,7 @@ func _transparency_checks(player) -> void:
 		var off := 0
 		var n := 0
 		for c in fx.world().get_children():
-			if c is MeshInstance3D and not had.has(c):
+			if c is GeometryInstance3D and not had.has(c):
 				n += 1
 				off += 0 if absf(c.transparency - (1.0 - opacity)) < 0.01 else 1
 				c.queue_free()
@@ -699,7 +705,7 @@ func _transparency_checks(player) -> void:
 	var faint: Array = seen.call(0.4)
 	lab.set_value("FX", "effects_opacity", null)
 	_check("transparency: one slider reaches bullets, flashes, hits, explosions, rings, kills and bits; solid as they come",
-		solid[0] >= 20 and solid[1] == 0 and solid[2] == 0.0 and faint[0] == solid[0] and faint[1] == 0 and absf(faint[2] - 0.6) < 0.01, [solid, faint])
+		solid[0] >= 14 and solid[1] == 0 and solid[2] == 0.0 and faint[0] == solid[0] and faint[1] == 0 and absf(faint[2] - 0.6) < 0.01, [solid, faint])
 	lab.set_value("Pistol shots", "flash_opacity", 0.25)
 	lab.set_value("Pistol shots", "hit_opacity", 0.25)
 	var gun_look = W2.def(W2.slot_of(&"pistol")).streak_now()

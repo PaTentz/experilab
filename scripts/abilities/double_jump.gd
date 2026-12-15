@@ -46,5 +46,5 @@ func jump(hvel: Vector3, wish: Vector3) -> Variant:
 	_left = false
 	player.jump_done()
 	player.double_jumped.emit()
-	Fx.shockwave(player.global_position, 1.2, double_jump_color)
+	Fx.shockwave(player.global_position, 1.2, double_jump_color, Fx.double_jump_ring)
 	return hvel

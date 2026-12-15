@@ -14,8 +14,8 @@ extends Node
 @export_range(0.0, 3.0, 0.05) var punch_jolt := 1.0   ## how hard your view is thrown forward with a punch that lands, like your whole body is behind it. 0 = not at all
 @export_range(0.0, 1.0, 0.01) var punch_shake := 0.25   ## how much a punch that lands shakes the view
 @export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much more an enemy is thrown back by a big hit than by a small one. 0 = every hit moves it the same
-@export_range(0.0, 3.0, 0.05) var hit_bits := 1.0   ## how many bits fly off an enemy when you hit it, the way your hit went; more for bigger hits. 0 = none
-@export_range(1.0, 30.0, 0.5) var hit_bits_speed := 9.0   ## how fast those bits fly (m/s). More = a violent burst, less = they drop off
+@export_range(0.0, 100.0, 0.05) var hit_bits := 1.0   ## how many bits fly off an enemy when you hit it, the way your hit went; more for bigger hits. 0 = none
+@export_range(0.0, 200.0, 0.5) var hit_bits_speed := 9.0   ## how fast those bits fly (m/s). More = a violent burst, less = they drop off
 
 @export_group("Your parries")
 @export_range(0.0, 0.4, 0.005) var parry_freeze := 0.16   ## a parry (fist or sword) freezes the game this many seconds: the moment you won. More = bigger, too much = it interrupts you
@@ -25,7 +25,7 @@ extends Node
 @export var parry_color := Color(0.5, 0.95, 1.0)   ## the colour of a parry's sparks and rings
 @export_range(0.0, 20.0, 0.5) var parry_kick := 9.0   ## how many degrees the view punches in on a parry. 0 = none
 @export_range(0.0, 1.0, 0.01) var parry_shake := 0.4   ## how much a parry shakes the view
-@export_range(0.0, 3.0, 0.05) var parry_burst := 1.0   ## how big the burst of sparks and the ring are where you met it. 0 = none
+@export_range(0.0, 20.0, 0.05) var parry_burst := 1.0   ## how big the burst of sparks and the ring are where you met it. 0 = none
 
 @export_group("Your kills")
 @export_range(0.0, 0.3, 0.005) var kill_freeze := 0.08   ## killing an enemy freezes the game this many seconds, so you feel it go. 0 = none
@@ -102,8 +102,8 @@ func parried(at: Vector3, way: Vector3) -> void:
 	player.camera.add_trauma(parry_shake * fight_feel)
 	if parry_burst > 0.0:
 		Fx.impact(at, parry_color.lightened(0.6), 3.0 * parry_burst)
-		Fx.shockwave(at, 2.5 * parry_burst, parry_color)
-		Fx.hit_bits(at, way, roundi(16.0 * parry_burst), hit_bits_speed * 1.6, [Color.WHITE, parry_color])
+		Fx.shockwave(at, 2.5 * parry_burst, parry_color, Fx.parry_ring)
+		Fx.spray(Fx.parry_sparks, at, way, [Color.WHITE, parry_color], 1.0, roundi(Fx.parry_sparks.count * parry_burst))
 
 
 func _process(delta: float) -> void:

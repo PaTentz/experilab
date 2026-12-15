@@ -839,6 +839,10 @@ func _load_preset() -> void:
 const MOVED_SECTIONS := {"Weapon": "Assault rifle"}
 
 const MOVED := {
+	"FX/explosion_sparks": "Explosion sparks/count",   # (2026-12-16: every burst of sparks has its own settings)
+	"FX/explosion_spark_size": "Explosion sparks/size",
+	"FX/explosion_spark_opacity": "Explosion sparks/opacity",
+	"FX/explosion_spark_time": "Explosion sparks/time",
 	"Loadout/swap_time": "Switching/swap_time",   # (2026-12-13: switching is the holder's, the Arsenal)
 	"Controller/assist_rifle": "Assault rifle/aim_assist",   # (2026-12-11: each gun's aim assist is in its stats)
 	"Controller/assist_shotgun": "Shotgun/aim_assist",
@@ -1641,11 +1645,14 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 				rng.allow_lesser = true
 			slider.share(spin)
 			spin.value_changed.connect(func(val: float) -> void:
+				_stretch_slider(spin, val)
 				if not _syncing_ui:
 					set_value(section, prop, int(round(val)) if is_int else val))
 			row.add_child(slider)
 			row.add_child(spin)
-			set_ui = func(val: Variant) -> void: spin.set_value_no_signal(float(val))
+			set_ui = func(val: Variant) -> void:
+				_stretch_slider(spin, float(val))
+				spin.set_value_no_signal(float(val))
 
 	# Sound rows get a play button.
 	var sfx_obj: Object = (_sections[section]["objects"] as Array)[0]
@@ -1672,6 +1679,13 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 		(c as Control).focus_entered.connect(_show_knob.bind(section, prop))
 	(into if into != null else _rows)["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label}
 	return row
+
+
+## A number typed past the slider's end: the slider reaches twice that far from now on (not a share:
+## 0 to 1 is all there is).
+static func _stretch_slider(r: Range, val: float) -> void:
+	if val > r.max_value and r.max_value > 1.0:
+		r.max_value = val * 2.0
 
 
 ## (min, max, step) - from @export_range if present, else guessed from the default.

@@ -88,7 +88,7 @@ func landed(fall_speed: float) -> void:
 	last_slam_frame = Engine.get_physics_frames()
 	var at := player.global_position
 	var power := clampf(fall_speed / slam_speed, 0.5, 1.5)
-	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, slam_color)
+	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, slam_color, Fx.slam_ring)
 	player.move_feel.play(&"slam_land", power)
 	player.camera.land_impulse(fall_speed * 0.6)
 	for t: Node in Combat.hittables(get_tree()):
@@ -124,7 +124,7 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 	if r.has_method("act"):
 		r.call("act", "slam")   # (their stand-in plays it)
 	if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
-		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), slam_color)
+		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), slam_color, Fx.slam_ring)
 		Sfx.play("slam", args[0])
 
 

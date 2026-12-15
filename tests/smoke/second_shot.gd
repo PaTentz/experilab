@@ -315,7 +315,7 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("explosion: the ring's width slider sets how wide it is", is_equal_approx(bands[0], 0.15) and is_equal_approx(bands[1], 0.5), bands)
 	# The rings along the ground: wider, but as flat and as far out as before.
 	var flat := func(w: float) -> Array:
-		fx.wave_width = w
+		fx.ground_ring.width = w
 		var before: Array = fx.world().get_children()
 		fx.shockwave(far, 4.0, Color.ORANGE)
 		for c in fx.world().get_children():
@@ -325,23 +325,45 @@ func _grenade_checks(player, at: Vector3) -> void:
 		return [-1.0, -1.0, -1.0]
 	var thin: Array = flat.call(0.15)
 	var thick: Array = flat.call(0.5)
-	fx.wave_width = 0.15
+	fx.ground_ring.width = 0.15
 	_check("ground rings: the width slider makes them wider, not taller or bigger", is_equal_approx(thin[0], 0.15) and is_equal_approx(thick[0], 0.5) and absf(thin[1] - thick[1]) < 0.001 and thin[2] == thick[2], [thin, thick])
-	# An explosion's sparks: their own size and opacity, whatever the hits' sparks and bits are set to.
-	var sparks := func() -> Array:
+	# An explosion's sparks: their own settings, as many as asked; no other burst's change them.
+	var sparks := func(go: Callable) -> Array:
 		var before: Array = fx.world().get_children()
-		fx.explosion(far, 4.0, Color.ORANGE)
-		return fx.world().get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c.mesh == fx._confetti_mesh and not before.has(c))
-	fx.impacts_enabled = false
-	fx.bits_opacity = 0.0
-	fx.explosion_spark_size = 3.0
-	fx.explosion_spark_opacity = 0.5
-	var out: Array = sparks.call()
-	fx.impacts_enabled = true
-	fx.bits_opacity = 1.0
-	fx.explosion_spark_size = 1.0
-	fx.explosion_spark_opacity = 1.0
-	_check("explosion: its sparks have their own size and opacity, hit sparks and bits aside", out.size() == fx.explosion_sparks and out.all(func(m: MeshInstance3D) -> bool: return is_equal_approx(m.transparency, 0.5) and m.scale.x > 0.59), out.size())
+		go.call()
+		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
+	var boom := func() -> void: fx.explosion(far, 4.0, Color.ORANGE)
+	lab.set_value("Parry sparks", "size", 9.0)
+	lab.set_value("Kill sparks", "count", 7)
+	lab.set_value("Hit sparks", "opacity", 0.2)
+	lab.set_value("FX", "impacts_enabled", false)
+	lab.set_value("FX", "kill_bursts_enabled", false)
+	var plain: Array = sparks.call(boom)
+	lab.set_value("Explosion sparks", "count", 3000)
+	lab.set_value("Explosion sparks", "opacity", 0.5)
+	lab.set_value("Explosion sparks", "pattern", 3)
+	var many: Array = sparks.call(boom)
+	lab.set_value("FX", "kill_bursts_enabled", null)
+	var kill: Array = sparks.call(func() -> void: fx.kill_burst(far, Color.RED))
+	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))
+	var par_size: float = par[0].process_material.get_shader_parameter("width") / 0.08
+	for k: Array in [["Parry sparks", "size"], ["Kill sparks", "count"], ["Hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Explosion sparks", "count"], ["Explosion sparks", "opacity"], ["Explosion sparks", "pattern"]]:
+		lab.set_value(k[0], k[1], null)
+	_check("explosion: 3000 sparks when 3000 are asked for, flying the way they're set; nothing set for kills, hits or parries touches them",
+		plain.size() == 1 and plain[0].amount == 400 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
+		and many[0].process_material.get_shader_parameter("pattern") == 3, [plain.size(), many.size()])
+	_check("sparks: kills' and parries' own settings stay theirs", kill[0].amount == 7 and par[0].amount == 16 and is_equal_approx(par_size, 9.0) and par[0].transparency == 0.0, [kill[0].amount, par[0].amount, par_size])
+	# A number typed past the slider's end is taken, and the slider reaches further from then on.
+	lab._set_open(true)
+	lab._fill_tab(2)
+	var rw: Control = lab._make_row("FX", {"name": "explosion_light", "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE, "hint_string": "0,30,0.1"}, {})
+	root.add_child(rw)
+	var typed: SpinBox = rw.find_children("*", "SpinBox", true, false)[0]
+	typed.value = 500.0
+	_check("lab: a number typed past the slider is taken and the slider grows", is_equal_approx(fx.explosion_light, 500.0) and is_equal_approx(typed.max_value, 1000.0), [fx.explosion_light, typed.max_value])
+	rw.queue_free()
+	lab.set_value("FX", "explosion_light", null)
+	lab._set_open(false)
 	_check("explosion: its fire reaches as far as it hurts (4 m); the size slider halves it", absf(wide[0] - 4.0) < 0.3 and absf(wide[1] - 2.0) < 0.2, wide)
 
 	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.
