@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/conditions/condition_cloud.gd" id="1"]
-[ext_resource type="Material" path="res://resources/conditions/looks/soft_dot.tres" id="dot"]
+[ext_resource type="Material" path="res://assets/materials/conditions/soft_dot.tres" id="dot"]
 [ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="2"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_ub5xl"]

@@ -91,10 +91,6 @@ func home() -> String:
 	return HOMES[title_i]
 
 
-func next_home() -> String:
-	return HOMES[mini(title_i + 1, LAST)]
-
-
 ## 1 strangers, 2 getting to know him, 3 known.
 func phase() -> int:
 	if title_i >= PHASE3_TITLE and rapport >= rapport_to_known:
@@ -118,11 +114,6 @@ func can_flip() -> bool:
 		2:
 			return chatted and title_i < PHASE3_TITLE
 	return true
-
-
-## Phase 1 is stuck at the end of its titles until you know him better: true then.
-func needs_rapport() -> bool:
-	return not at_bottom() and not can_flip() and ((phase() == 1 and title_i >= PHASE2_TITLE) or (phase() == 2 and title_i >= PHASE3_TITLE))
 
 
 ## A good push in phase 1. True when it broke him (call flip()).

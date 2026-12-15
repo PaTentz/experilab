@@ -152,9 +152,9 @@ func _body_parts() -> void:
 
 
 const BODY := preload("res://scenes/net/friend_body.tscn")
-const SUIT := preload("res://resources/net/friend_suit.tres")   ## white: each friend's colour goes on a copy
-const GLOW := preload("res://resources/net/friend_glow.tres")
-const DARK := preload("res://resources/net/friend_dark.tres")
+const SUIT := preload("res://assets/materials/net/friend_suit.tres")   ## white: each friend's colour goes on a copy
+const GLOW := preload("res://assets/materials/net/friend_glow.tres")
+const DARK := preload("res://assets/materials/net/friend_dark.tres")
 
 
 # ---------------------------------------------------------------- what they hold

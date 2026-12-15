@@ -642,26 +642,24 @@ func _draw_indicators() -> void:
 		_draw_lava_warning()
 
 
-## Lava under you is heating up (1), or you're in lava (2): a hurting
-## liquid in a level (anything in group "lava" with danger_under_player(); a Liquid says its
-## kind's own warning, warning_text()).
+## You're in a hurting liquid (anything in group "lava" whose danger_under_player() is above 0):
+## a red glow from the bottom and the liquid kind's own warning (warning_text()).
 func _draw_lava_warning() -> void:
 	var danger := 0
-	var words := "LAVA!"
+	var text := "LAVA!"
 	for lava: Node in get_tree().get_nodes_in_group("lava"):
 		var d := int(lava.call("danger_under_player"))
 		if d > danger and lava.has_method("warning_text"):
-			words = str(lava.call("warning_text"))
+			text = str(lava.call("warning_text"))
 		danger = maxi(danger, d)
 	if danger == 0:
 		return
 	var blink := fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6
-	var col := Color(1.0, 0.55, 0.1) if danger == 1 else Color(1.0, 0.2, 0.05)
+	var col := Color(1.0, 0.2, 0.05)
 	var h := 90.0
 	for i in 6:   # soft gradient up from the bottom edge
 		var a := (0.28 if blink else 0.16) * (1.0 - i / 6.0)
 		draw_rect(Rect2(0.0, size.y - h * (i + 1) / 6.0, size.x, h / 6.0), Color(col, a))
-	var text := "FLOOR HEATING — MOVE OR GET HIGH!" if danger == 1 else words
 	if text == "":
 		return
 	var font := get_theme_default_font()

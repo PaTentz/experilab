@@ -52,10 +52,6 @@ enum Shown { TIMES, PERCENT, DEGREES, PLAIN }
 @export var reset_keeps := false         ## "Defaults" leaves this one as it is (sound: on or off is yours)
 
 
-func is_switch() -> bool:
-	return kind == Kind.SWITCH
-
-
 ## Its starting value (a bool for switches, a float otherwise; choices: an int).
 func start_value() -> Variant:
 	match kind:

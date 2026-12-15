@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://resources/net/friend_dark.tres" id="1_wgyq1"]
-[ext_resource type="Material" path="res://resources/net/friend_suit.tres" id="2_oj5fl"]
-[ext_resource type="Material" path="res://resources/net/friend_glow.tres" id="3_nvh8e"]
+[ext_resource type="Material" path="res://assets/materials/net/friend_dark.tres" id="1_wgyq1"]
+[ext_resource type="Material" path="res://assets/materials/net/friend_suit.tres" id="2_oj5fl"]
+[ext_resource type="Material" path="res://assets/materials/net/friend_glow.tres" id="3_nvh8e"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_gnrg8"]
 top_radius = 0.17

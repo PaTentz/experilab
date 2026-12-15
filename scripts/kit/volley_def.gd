@@ -69,11 +69,6 @@ extends Resource
 @export_custom(PROPERTY_HINT_TYPE_STRING, "24/17:VolleyDef") var also: Array = []   # (not Array[VolleyDef]: a script naming itself leaks at exit)
 
 
-## Its projectiles in one burst (rain: drops).
-func per_burst() -> int:
-	return count * (rows if shape == 6 else 1) * layers
-
-
 ## Its shots' leftovers read ahead (ShotDef.warm), and those of the volleys fired with it.
 func warm(depth := 0) -> void:
 	if depth > 4:

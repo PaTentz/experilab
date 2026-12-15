@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://scenes/weapons/models/sword_grip.tres" id="1_3vvyk"]
-[ext_resource type="Material" path="res://scenes/weapons/models/sword_gold.tres" id="2_d56wx"]
-[ext_resource type="Material" path="res://scenes/weapons/models/sword_blade.tres" id="3_lol6y"]
-[ext_resource type="Material" path="res://scenes/weapons/models/sword_edge.tres" id="4_yljgg"]
+[ext_resource type="Material" path="res://assets/materials/weapons/sword_grip.tres" id="1_3vvyk"]
+[ext_resource type="Material" path="res://assets/materials/weapons/sword_gold.tres" id="2_d56wx"]
+[ext_resource type="Material" path="res://assets/materials/weapons/sword_blade.tres" id="3_lol6y"]
+[ext_resource type="Material" path="res://assets/materials/weapons/sword_edge.tres" id="4_yljgg"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_mo1ky"]
 size = Vector3(0.026, 0.2, 0.022)

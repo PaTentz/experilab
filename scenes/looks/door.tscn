@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://scenes/looks/materials/door_frame.tres" id="1_nc327"]
+[ext_resource type="Material" path="res://assets/materials/looks/door_frame.tres" id="1_nc327"]
 [ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_1jbju"]
-[ext_resource type="Material" path="res://scenes/looks/materials/door_pane.tres" id="3_mqci0"]
-[ext_resource type="Material" path="res://scenes/looks/materials/door_pip.tres" id="4_yq678"]
-[ext_resource type="Material" path="res://scenes/looks/materials/door_beam.tres" id="5_ctxcf"]
+[ext_resource type="Material" path="res://assets/materials/looks/door_pane.tres" id="3_mqci0"]
+[ext_resource type="Material" path="res://assets/materials/looks/door_pip.tres" id="4_yq678"]
+[ext_resource type="Material" path="res://assets/materials/looks/door_beam.tres" id="5_ctxcf"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_i85xa"]
 size = Vector3(0.3, 1, 0.4)

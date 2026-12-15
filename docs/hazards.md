@@ -128,7 +128,7 @@ Each look is a HazardLook file (resources/hazards/looks/): its scene, its kill w
 (box, on the floor, disc, a fixed cylinder: where it touches you, its zone, its body), solid or
 not, always shootable or not, and how it moves (spin, rise, burn, blink). saw, blade, spikes,
 block, fire, laser, rock, barrel, mine, none. The scenes are in scenes/hazards/looks/, plus beam (any Beam hazard) and drop_shadow (a Drop, or a Blast with no look). Materials in
-looks/materials/. Every piece carries LookPart (scripts/levels/look_part.gd, shared with pads, checkpoints, doors and liquids: docs/zones.md): make it for a 1 x 1 x 1 m hazard with a
+assets/materials/hazards/ (every material lives under assets/materials/). Every piece carries LookPart (scripts/levels/look_part.gd, shared with pads, checkpoints, doors and liquids: docs/zones.md): make it for a 1 x 1 x 1 m hazard with a
 1 m radius and tick how it fits (stretch with size or radius, place with size, shown in the
 game or only in the editor, copies in a ring like saw teeth or a grid like spikes, a light
 reaching further on a bigger hazard, emitters spreading over its floor). Named pieces the

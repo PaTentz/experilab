@@ -111,7 +111,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 
 ## The rope's and the hook's look, the same for everyone (friends' ropes too): edit the files.
-const ROPE_MATERIAL := preload("res://resources/fx/rope_material.tres")
+const ROPE_MATERIAL := preload("res://assets/materials/fx/rope.tres")
 const HOOK := preload("res://scenes/fx/grapple_hook.tscn")
 
 var state := IDLE

@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="1_j7olo"]
-[ext_resource type="Material" path="res://scenes/hazards/looks/materials/metal.tres" id="2_vf6f0"]
-[ext_resource type="Material" path="res://scenes/hazards/looks/materials/warning_yellow.tres" id="3_xpqro"]
+[ext_resource type="Material" path="res://assets/materials/hazards/metal.tres" id="2_vf6f0"]
+[ext_resource type="Material" path="res://assets/materials/hazards/warning_yellow.tres" id="3_xpqro"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_yfxro"]
 top_radius = 1.0

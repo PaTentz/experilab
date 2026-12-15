@@ -99,7 +99,6 @@ static func surface_distance(enemy: Node, to: Vector3) -> float:
 static var zones_on := false
 static var _zones: Array = []
 static var last_zone_tick := -1   ## physics tick of the newest check (the timeline compares it)
-const ZONE_HOLD := 0.3   ## real seconds a one-tick check (a landing, a slam) stays visible
 
 
 static func _add_zone(z: Dictionary, hold: float) -> void:

@@ -730,7 +730,7 @@ func _same_looks_checks() -> void:
 		return
 	# Their body is the friend body scene (named joints), its suit and glow copies in their colour;
 	# the scene's own white files stay white (other friends get their own colour).
-	var SUIT = load("res://resources/net/friend_suit.tres")
+	var SUIT = load("res://assets/materials/net/friend_suit.tres")
 	var suit_part = r._root.find_children("*", "MeshInstance3D", true, false).filter(func(m) -> bool: return m.material_override == r._suit)
 	var body_ok: bool = r._root.scene_file_path == "res://scenes/net/friend_body.tscn" and r._grip == r._root.get_node("%Grip") \
 		and r._suit.albedo_color == r.colour and SUIT.albedo_color == Color.WHITE and suit_part.size() >= 8

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://scenes/hazards/looks/materials/beam.tres" id="1_0o60w"]
+[ext_resource type="Material" path="res://assets/materials/hazards/beam.tres" id="1_0o60w"]
 [ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_neic0"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_1ifr3"]

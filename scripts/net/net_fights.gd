@@ -41,11 +41,6 @@ func leader() -> int:
 	return int(fight.get("leader", NetLink.HOST))
 
 
-## You're in a fight someone else runs: your boss is a copy of theirs.
-func follower() -> bool:
-	return in_fight() and leader() != Net.my_id()
-
-
 ## The leader's countdown waits while the invite is open.
 func waiting() -> bool:
 	return Net.online() and not fight.is_empty() and leader() == Net.my_id() and not bool(fight.get("closed", true))

@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://scenes/hazards/looks/materials/scorch.tres" id="1_275rs"]
+[ext_resource type="Material" path="res://assets/materials/hazards/scorch.tres" id="1_275rs"]
 [ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="2_phxd7"]
-[ext_resource type="Material" path="res://scenes/hazards/looks/materials/fire_ghost.tres" id="3_g5ukg"]
+[ext_resource type="Material" path="res://assets/materials/hazards/fire_ghost.tres" id="3_g5ukg"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_q03i0"]
 size = Vector2(1, 1)

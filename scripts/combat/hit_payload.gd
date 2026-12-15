@@ -40,8 +40,3 @@ func info(amount: float, from: Vector3, source: String) -> HitInfo:
 	h.lift = lift
 	h.pull = pull
 	return h
-
-
-## Does it move what it hits at all?
-func moves_target() -> bool:
-	return push > 0.0 or lift > 0.0 or pull > 0.0

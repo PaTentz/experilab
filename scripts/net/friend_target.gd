@@ -178,12 +178,6 @@ func take_hit(amount: float, from_dir: Vector3, source := "unknown") -> void:
 		Net.enemy_hit(friend.peer_id, amount, from_dir, source)
 
 
-## A blast that shoves them as well as hurting them (the shove only if the hit lands).
-func take_hit_and_launch(amount: float, from_dir: Vector3, source: String, launch: Vector3) -> void:
-	if is_instance_valid(friend):
-		Net.enemy_hit(friend.peer_id, amount, from_dir, source, launch)
-
-
 ## A boss throws them (no damage): their game sets their speed to this.
 func launch(v: Vector3) -> void:
 	if is_instance_valid(friend):

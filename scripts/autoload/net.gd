@@ -842,17 +842,6 @@ var fights_won := 0           ## (tests) fights won here together
 var fights_lost := 0          ## (tests) fights together lost here
 
 
-## Host and runner: the stand-in of a friend (what enemies and bosses chase and hit).
-func _stand_in_of(peer: int) -> Node3D:
-	var r: Variant = remotes.get(peer)
-	if r == null or not is_instance_valid(r):
-		return null
-	for c: Node in (r as Node).get_children():
-		if c is FriendTarget and not c.is_queued_for_deletion():
-			return c
-	return null
-
-
 # ---------------------------------------------------------------- pausing
 
 var _held := false   ## online: a menu or a talk is up. The world goes on; only your player waits.

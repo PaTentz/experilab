@@ -21,7 +21,6 @@ var _burst := 0
 var _wait := 0.0
 var _aim := Vector3.ZERO     ## the first burst's aim (kept when re_aim is off)
 var _rng := RandomNumberGenerator.new()
-var _sound_done := false
 
 
 ## Fire `v` from `origin` (or from `muzzle_` as it moves) at `target_`. Returns the volley

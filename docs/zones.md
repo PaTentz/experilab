@@ -96,7 +96,7 @@ and says how it fits the real one (stretch with its size or radius, metres added
 place with its size, editor-only or game-only, copies in a ring or grid, emitters per m²).
 LookPart.make(scene, size, radius) gives the fitted look; LookPart.add_to puts its pieces
 straight onto the thing; LookPart.own_material gives one thing its own copy of a shared
-material (a pad that flashes, a door in its colour). Materials in scenes/looks/materials/.
+material (a pad that flashes, a door in its colour). Materials in assets/materials/looks/.
 
 | Scene | Fitted as | Pieces the thing uses |
 |-------|-----------|-----------------------|

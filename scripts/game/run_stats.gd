@@ -77,10 +77,6 @@ func reset() -> void:
 	moves.clear()
 
 
-func move_count(key: String) -> int:
-	return int(moves.get(key, 0))
-
-
 ## What hurt you, most damage first: [[source, damage, times], ...]
 func hurt_sorted() -> Array:
 	var out := []

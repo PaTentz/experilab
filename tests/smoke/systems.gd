@@ -1343,6 +1343,20 @@ func _compile_checks() -> void:
 				if s == null or not s.can_instantiate():
 					bad.append(f)
 	_check("compile: every game script compiles (%d), even ones no test loads" % n, bad.is_empty() and n > 90, bad)
+	# Every material file lives under assets/materials/ (world ones at its top, the rest in folders).
+	var strays := []
+	var mats := 0
+	todo = ["res://scenes", "res://resources", "res://assets"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".tres") and FileAccess.get_file_as_string(dir + "/" + f).get_slice("\n", 0).contains("Material"):
+				mats += 1
+				if not dir.begins_with("res://assets/materials"):
+					strays.append(dir + "/" + f)
+	_check("tidy: every material file (%d) is under assets/materials/" % mats, strays.is_empty() and mats > 50, strays)
 
 
 func _save_file_checks() -> void:

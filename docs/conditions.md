@@ -53,7 +53,7 @@ the tests read the book.
 
 A scene left on the ground: `radius`, `height`, `life`, `gives` + `gives_per_s` (builds a
 condition on everything inside), `blocks_sight` (enemies can't see through it: their moves that
-need sight wait); its look is the scene's own `Look` child (particles; the soft dot material is resources/conditions/looks/soft_dot.tres). In group `condition_clouds`; the end
+need sight wait); its look is the scene's own `Look` child (particles; the soft dot material is assets/materials/conditions/soft_dot.tres). In group `condition_clouds`; the end
 of a fight clears them (Volley.clear_all).
 
 ## What's in the book (wave 1)

@@ -14,7 +14,6 @@ extends Node3D
 ## LeprechaunPark's.
 
 const CENTER := Vector3(0, 0, 125)         ## the park's middle (the statue)
-const GATE := Rect2(-10, 88, 20, 1)        ## the arch in the city's south wall
 const POND_WATER_Y := -0.25
 
 ## Read from the scene when it loads (Ground/Lawn, its first hole, Hill); these are the

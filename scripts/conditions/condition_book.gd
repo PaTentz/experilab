@@ -30,14 +30,6 @@ func find(id: StringName) -> ConditionDef:
 	return null
 
 
-## A reaction by its id, or null.
-func find_reaction(id: StringName) -> ReactionDef:
-	for r in reactions:
-		if r != null and r.id == id:
-			return r
-	return null
-
-
 ## The reactions `c` can set off when it starts on a body that has the other one.
 func meeting(c: ConditionDef) -> Array[ReactionDef]:
 	var out: Array[ReactionDef] = []

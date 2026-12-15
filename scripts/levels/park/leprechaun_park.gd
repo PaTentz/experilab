@@ -224,13 +224,6 @@ func nav_ready() -> bool:
 	return level != null and level.nav_ready
 
 
-func player_speed() -> float:
-	if player == null:
-		return 0.0
-	var v: Vector3 = player.velocity
-	return Vector2(v.x, v.z).length()
-
-
 func _hook_player() -> void:
 	for l: Leprechaun in leps:
 		(player as PhysicsBody3D).add_collision_exception_with(l)   # you walk through them (they're shin-high)

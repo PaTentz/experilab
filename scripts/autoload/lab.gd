@@ -413,17 +413,6 @@ func fighters_changed() -> void:
 	kit.fighters_changed()
 
 
-## An enemy sent in after the scene was bound: it joins the section its stand-in is in,
-## so live changes reach it too (it already copied the stand-in's numbers).
-func adopt(template: Object, obj: Object) -> void:
-	for section: String in _section_order:
-		var objs: Array = (_sections[section]["objects"] as Array).filter(func(o: Variant) -> bool: return is_instance_valid(o))
-		if objs.has(template):
-			objs.append(obj)
-			_orig[obj.get_instance_id()] = _orig[template.get_instance_id()]
-		_sections[section]["objects"] = objs
-
-
 ## `tab`: the Lab tab it sits in (empty: a tab of its own). `fight`: changing it
 ## changes the fight itself (a run with it changed sets no best time).
 func _add_section(section: String, objects: Array, tab := "", fight := false) -> void:

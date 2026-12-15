@@ -10,7 +10,6 @@ extends Node3D
 const FLOOR := preload("res://assets/materials/grid_floor.tres")
 const WALL := preload("res://assets/materials/grid_wall.tres")
 const RAMP := preload("res://assets/materials/grid_ramp.tres")
-const PLATFORM := preload("res://assets/materials/grid_platform.tres")
 const BLOCK := preload("res://assets/materials/grid_block.tres")
 const HOOK := preload("res://assets/materials/hook.tres")   ## hook posts, beams, anchors (purple)
 
