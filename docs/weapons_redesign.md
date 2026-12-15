@@ -10,7 +10,7 @@ actions, effects, conditions) stays; what changes is how the guns are used. Wher
 gun aims on right mouse, this wins once agreed.
 
 Out of it, by the user's rules: posture; the chainsaw, whip, bomb launcher and hammer; the controller layout
-(its own talk). ULTRAKILL is the bar to surpass, never a copy.
+(its own talk); anything online (user 2026-12-15: "we DONT CARE ABOUT ANYTHING ONLINE from now on. unless i tell you."). ULTRAKILL is the bar to surpass, never a copy.
 
 ## 1. The rules every weapon follows
 
@@ -68,12 +68,10 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
 - Raise the guns rather than cut the sword, so fights stay fast.
 - Try: guns get part of the sword's speed bonus (up to about 1.5x at dash speed).
 - Switching about 0.15 s.
-- The same damage numbers are used against friends, so every change is checked there too.
 
 ## 6. What else has to follow
 
 - The key list on the HUD, the codex texts, the crosshairs (they show the spread, so they'll stay tight).
-- Friends see every second use.
 - Style words for the new moves and the pairs, each with its own freshness.
 - Recordings write down aiming and second uses. Today they don't, so we can't see what gets used.
 - Enemies read "aiming at me" from the scope; only the sniper will say that now.
