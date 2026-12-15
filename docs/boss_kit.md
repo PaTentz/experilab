@@ -312,9 +312,16 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 - **Its moment** (ReflexDef `waits_turn` + the threats "You land", "You dash (any way)", "You hook
   anything", next to "Healing"): an attack as an answer, by the same rules as its other attacks
   (range, sight, cooldown, tickets). MoveDef `patience`: how long it waits before attacking anyway.
-- **The knock-down** (MoveDef `knock_down`, BodyPart `knock_at`): a hit that strong on that part,
-  in the warning or the attack, drops it. Pellets within 0.1 s add up. `parry_down`: the same for
-  your perfect guard. `after_down`: the move it gets up with.
+- **The knock-down** (MoveDef `knock_down`, BodyPart `knock_at`): that much damage on that part
+  during the move (warning and attack, all hits added up, each move from zero) drops it.
+  `parry_down`: the same for your perfect guard. `after_down`: the move it gets up with.
+- **Again after a miss** (MoveDef `after_miss`, `after_miss_chance`): an attack that missed can go
+  into another at its chain() point, once, if that one can reach you.
+- **A messy death** (FighterFeel `death_pieces`, `death_sound`, `death_shake`, `death_color`,
+  `death_bits`; `Fx.shatter`): the body's own meshes fly apart the way your last hit went. At most
+  48 pieces at a time.
+- **Being shot:** limbs outside the Shape capsule need a BodyPart of their own, or your shots go
+  through them. A WEAK part always shows as a critical.
 - **Waves** (FightArena `waves`, `wave_gap`): the fighters list comes in groups; won at the last one.
 - **StiltLegs** (scripts/kit/stilt_legs.gd): two long legs whose feet stay planted and step. The
   moves animate four numbers (fold, trail, splay, kick).

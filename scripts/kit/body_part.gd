@@ -29,8 +29,8 @@ enum Kind { NORMAL, WEAK, ARMOUR }
 ## on the body itself count for it.
 @export var shootable := true
 
-## A hit this strong here (damage it takes, after its multipliers; pellets landing together add
-## up) knocks it out of a move that can be (MoveDef knock_down). Less = easy to drop; 0 = never.
+## This much damage here (after its multipliers, all your hits added up) during one move that can be
+## knocked (MoveDef knock_down) drops it. Less = easy to drop; 0 = never.
 @export var knock_at := 0.0
 
 @export_group("Breaking")
@@ -149,21 +149,20 @@ func distance_to(at: Vector3) -> float:
 	return best
 
 
-const TOGETHER := 0.1   ## hits this close together (seconds) count as one strong hit (pellets)
-var _burst := 0.0
-var _burst_at := -100.0
+var _knock := 0.0   # (the damage dealt here since its move began: knock_at)
 
 
-## A hit dealt `amount` here: strong enough to knock it down (knock_at)?
+## A new move: what you dealt here before doesn't count any more.
+func forget_knocks() -> void:
+	_knock = 0.0
+
+
+## A hit dealt `amount` here during a move that can be knocked: enough by now (knock_at)?
 func knocks(amount: float) -> bool:
 	if knock_at <= 0.0 or is_broken:
 		return false
-	var now := Fx.now()
-	if now - _burst_at > TOGETHER:
-		_burst = 0.0
-		_burst_at = now
-	_burst += amount
-	return _burst >= knock_at
+	_knock += amount
+	return _knock >= knock_at
 
 
 ## A hit dealt `amount` here: wears it down if it's breakable and the hit's tags count.

@@ -46,6 +46,17 @@ extends Node
 ## The animation in its Moves player it plays when it dies (then it's gone); empty or missing =
 ## it bursts at once.
 @export var death_animation := &"death"
+## The colour of its burst when it dies (the flash of light and the ring).
+@export var death_color := Color(0.85, 0.3, 0.3)
+## The colours of the little bits that fly out; empty = party confetti.
+@export var death_bits: Array[Color] = []
+## Its body breaks into its pieces, flying this fast (metres per second) the way your last hit
+## went, and they bounce about for a moment. More = a messier kill. 0 = it's just gone.
+@export_range(0.0, 30.0, 0.5, "or_greater") var death_pieces := 0.0
+## How much the view shakes when it dies (fades within 12 m). 0 = none.
+@export_range(0.0, 1.0) var death_shake := 0.0
+## The sound of it dying, on top of your usual kill sound; empty = only that one.
+@export var death_sound: SoundDef
 ## A boss's kill: the slow-motion moment (the view turns to it, the HUD fades). Only for a
 ## mini-boss or a boss (its FighterDef tier): a normal one on the same body dies plainly.
 @export var kill_moment := false
@@ -99,6 +110,18 @@ func hit_it(damage: float, from: Vector3) -> void:
 		_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, flash_time)
 		_tween.tween_callback(_clear_flash)
 	_do_twitch(from)
+
+
+## It's dead: its body flies apart, with its sound and a shake.
+func fall_apart(body: Node3D, way: Vector3) -> void:
+	var at := (get_parent() as Node3D).global_position + Vector3.UP
+	Sfx.play_def(death_sound, at)
+	var cam := get_viewport().get_camera_3d()
+	if death_shake > 0.0 and cam != null:
+		Fx.shake(death_shake * clampf(1.0 - cam.global_position.distance_to(at) / 12.0, 0.0, 1.0))
+	if death_pieces > 0.0:
+		_clear_flash()
+		Fx.shatter(body, way, death_pieces)
 
 
 ## Does a hit pushing posture this much make it flinch?

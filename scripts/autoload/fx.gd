@@ -573,6 +573,50 @@ func confetti(center: Vector3, colors: Array = []) -> void:
 		tw.chain().tween_callback(m.queue_free)
 
 
+const PIECES := 48   ## body pieces lying about at most (the oldest go first)
+var _pieces: Array[RigidBody3D] = []
+
+
+## A body breaks into its own meshes: each flies off (`speed` m/s, mostly along `way`, spinning),
+## bounces on the level, shrinks and is gone. The body itself is left as it was.
+func shatter(body: Node3D, way: Vector3, speed: float) -> void:
+	if not kill_bursts_enabled:
+		return
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		var from := n as MeshInstance3D
+		if from.mesh == null or not from.is_visible_in_tree():
+			continue
+		var rb := RigidBody3D.new()
+		rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+		rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
+		rb.collision_mask = 1
+		rb.mass = 0.5
+		var m := MeshInstance3D.new()
+		m.mesh = from.mesh
+		m.material_override = from.material_override
+		var col := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = (from.mesh.get_aabb().size * from.global_basis.get_scale()).max(Vector3.ONE * 0.06)
+		col.shape = box
+		rb.add_child(m)
+		rb.add_child(col)
+		_root.add_child(rb)
+		rb.global_transform = from.global_transform.orthonormalized()
+		m.scale = from.global_basis.get_scale()
+		var out := (rb.global_position - body.global_position).normalized()
+		rb.linear_velocity = (way.normalized() * 0.8 + out * 0.4 + Vector3(randf_range(-0.4, 0.4), randf_range(0.3, 0.9), randf_range(-0.4, 0.4))) * speed
+		rb.angular_velocity = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * speed * 1.5
+		rb.reset_physics_interpolation()
+		_pieces.append(rb)
+		var tw := m.create_tween()
+		tw.tween_interval(randf_range(1.2, 1.8))
+		tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.3).set_ease(Tween.EASE_IN)
+		tw.tween_callback(rb.queue_free)
+	_pieces = _pieces.filter(func(p: Variant) -> bool: return is_instance_valid(p))
+	while _pieces.size() > PIECES:
+		(_pieces.pop_front() as RigidBody3D).queue_free()
+
+
 ## Spent shell that flies out of the gun and bounces on the floor.
 func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	if not casings_enabled:

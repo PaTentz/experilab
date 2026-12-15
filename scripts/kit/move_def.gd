@@ -92,8 +92,8 @@ extends Resource
 @export var leap_skid := 6.0
 
 @export_group("Openings")
-## A strong hit on a part that can be knocked (BodyPart knock_at) while it winds this up or is in
-## the middle of it drops it for this many seconds. More = a bigger reward. 0 = it can't be.
+## Enough damage on a part that can be knocked (BodyPart knock_at), from this move's wind-up until
+## it lands, drops it for this many seconds. More = a bigger reward. 0 = it can't be.
 @export var knock_down := 0.0
 ## You parry this (a perfect guard): it's down for this many seconds. 0 = a parry only saves you.
 @export var parry_down := 0.0
@@ -111,6 +111,11 @@ extends Resource
 ## The chance (0..1) that one of them follows, picked by their weights (a follow-up with
 ## weight 0 still counts as 1 here).
 @export_range(0.0, 1.0) var followup_chance := 0.0
+## When this attack misses you, it can go straight into this move instead (its own id = it does it
+## again: a second leap). Never twice in a row, and only if that move can reach you. Empty = nothing.
+@export var after_miss := &""
+## The chance (0..1) of that when it misses. More = dodging it once is rarely the end of it.
+@export_range(0.0, 1.0) var after_miss_chance := 0.0
 
 
 ## Does it attack (hits or shots)? An attack needs a ticket when others are attacking already

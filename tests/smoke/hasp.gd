@@ -78,8 +78,8 @@ func _hasp_checks(player) -> void:
 	for i in 330:
 		await physics_frame
 		tick[0] += 1
-	_check("hasp: give it nothing and it waits, then leaps anyway (its patience: 3.5 s, a fifth more or less)",
-		leapt[0] > 160 and leapt[0] < 300, leapt[0])
+	_check("hasp: give it nothing and it waits, then leaps anyway (its patience: 1.5 s, a fifth more or less)",
+		leapt[0] > 65 and leapt[0] < 140, leapt[0])
 	await _crowd_free([f])
 
 	# Its moment: each way you commit starts the leap well before its patience runs out; with a
@@ -171,10 +171,14 @@ func _hasp_checks(player) -> void:
 	# The knock-down: a strong hit on its core while it folds drops it; weak ones don't; pellets
 	# together count as one; more hits don't cut the opening short; on its legs or after the leap: no.
 	var res := {}
-	for how: String in ["weak", "strong", "pellets", "body", "recover", "air"]:
+	for how: String in ["weak", "strong", "pellets", "spread", "before", "body", "recover", "air"]:
 		f = await _hasp_at(player, at, 8.0, {"max_health": 5000.0})
+		if how == "before":   # (what you did during the leap before this one doesn't count for it)
+			f.force_move(&"leap")
+			await _frames(10)
+			f.receive_hit(Combat2.hit_info(&"hit", 35.0, f.get_weak_spot()[0]))
 		f.force_move(&"leap")
-		await _frames(20)
+		await _frames(8 if how == "spread" else 20)
 		if how == "recover":
 			await _hasp_stage(f, 3)
 			await _frames(3)
@@ -184,8 +188,11 @@ func _hasp_checks(player) -> void:
 		var spot: Vector3 = f.get_weak_spot()[0]
 		if how == "body":
 			spot = f.global_position + Vector3.UP * 1.75
-		for i in (8 if how == "pellets" else 1):
-			f.receive_hit(Combat2.hit_info(&"hit", {"weak": 15.0, "pellets": 6.0}.get(how, 30.0), spot))
+		for i in {"pellets": 8, "spread": 4}.get(how, 1):
+			f.receive_hit(Combat2.hit_info(&"hit", {"weak": 15.0, "pellets": 6.0, "spread": 10.0, "before": 20.0}.get(how, 45.0), spot))
+			if how == "spread":   # (a rifle: four bullets over a third of a second, the last one drops it)
+				res["third"] = f.is_down() if i == 2 else res.get("third", false)
+				await _frames(6)
 		res[how] = f.is_down()
 		if how == "strong":
 			var t := 0
@@ -199,8 +206,8 @@ func _hasp_checks(player) -> void:
 			res["fell"] = await _until(func() -> bool: return f.is_on_floor(), 60)
 		await _crowd_free([f])
 		await _hitstop_over()
-	_check("hasp: a strong hit on its core drops it, folding or in the air (it falls), for 1.5 s however much more you hit it; pellets landing together count as one; a weak hit, a hit on its body or one after it landed doesn't",
-		not res["weak"] and res["strong"] and res["pellets"] and res["air"] and res["fell"] and not res["body"] and not res["recover"] and absi(res["open_for"] - 90) <= 4, res)
+	_check("hasp: 60 damage on its core while it folds or flies drops it (it falls), in one hit, in pellets or over four rifle bullets, for 1.5 s however much more you hit it; less, hits before the leap, on its body or after it landed don't",
+		not res["weak"] and res["spread"] and not res["third"] and not res["before"] and res["strong"] and res["pellets"] and res["air"] and res["fell"] and not res["body"] and not res["recover"] and absi(res["open_for"] - 90) <= 4, res)
 
 	# Shooting it: its legs can be shot where you see them (a ray as the guns cast it, at each shin's
 	# foot end, outside its body), and its core answers as a weak spot: the critical marker and sound,
@@ -229,6 +236,61 @@ func _hasp_checks(player) -> void:
 	_check("hasp: its legs can be shot; its core shows as a critical (15 for a 10) and its legs don't (10); a hit knocks its core back from you (over 15 cm) and it swings back",
 		shot_legs == [true, true, true, true] and not leg_hit.crit and is_equal_approx(leg_hit.damage, 10.0) and core_hit.crit and is_equal_approx(core_hit.damage, 15.0) and jolt > 0.15 and settled < 0.02,
 		[shot_legs, leg_hit.crit, leg_hit.damage, core_hit.crit, core_hit.damage, jolt, settled])
+	await _crowd_free([f])
+
+	# The second leap: a miss sends it straight into another (here always), once, with its whole warning
+	# again; after one that hit you, or with you out of its reach, it hops back instead.
+	var again := {}
+	for how: String in ["miss", "hit", "high"]:
+		f = await _hasp_at(player, at, 8.0)
+		var leap = f.def.moves[0].duplicate()
+		leap.after_miss_chance = 1.0
+		f._by_id[&"leap"] = leap
+		var went := []
+		var times := []
+		var clock := [0]
+		f.move_started.connect(func(id: StringName) -> void: went.append(id); times.append(clock[0]))
+		f.force_move(&"leap")
+		var aside := 0
+		for i in 340:
+			if how != "hit" and not f._leap.is_empty() and aside == 0:
+				aside = 1
+				_put(player, at + Vector3(6, 0.1, 8) if how == "miss" else at + Vector3(0, 12.0, 8))
+			elif how == "miss" and aside == 1 and went.size() == 2 and not f._leap.is_empty():
+				aside = 2
+				_put(player, at + Vector3(0, 0.1, 0))
+			elif how == "hit" and f.stage == 3:   # (hit: back to where a second leap could reach you)
+				_put(player, at + Vector3(0, 0.1, 12))
+			elif how == "high":
+				player.velocity = Vector3.ZERO
+				if aside == 1:
+					_put(player, at + Vector3(0, 12.0, 8))
+			await physics_frame
+			clock[0] += 1
+		again[how] = went
+		if how == "miss" and times.size() > 1:
+			again["gap"] = times[1] - times[0]
+		await _crowd_free([f])
+		await _hitstop_over()
+	_check("hasp: dodge its leap and it may leap again after its opening (over 1.5 s after the first began), never a third time; if it hit you or can't reach you, it hops back",
+		again["miss"] == [&"leap", &"leap", &"hop"] and again["gap"] > 90 and again["hit"] == [&"leap", &"hop"] and again["high"] == [&"leap", &"hop"], again)
+
+	# Its death: the body flies apart the way your shot went, bounces and clears itself away.
+	f = await _hasp_at(player, at, 8.0)
+	var fx = root.get_node("Fx")
+	var kill = Combat2.hit_info(&"hit", 5000.0, f.get_weak_spot()[0])
+	kill.from_dir = Vector3(0, 0, -1)
+	f.receive_hit(kill)
+	await _frames(12)
+	var flying: Array = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x))
+	var middle := 0.0
+	for x in flying:
+		middle += (x.global_position.z - at.z) / maxf(flying.size(), 1.0)
+	var hidden: bool = not f.get_node("Body").visible
+	await _frames(150)
+	var left_over: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
+	_check("hasp: killed, it flies apart into its 9 pieces the way your shot went, and they're gone 2.5 s later",
+		flying.size() == 9 and middle < -0.4 and hidden and left_over == 0, [flying.size(), middle, hidden, left_over])
 	await _crowd_free([f])
 
 	# Your parry: a perfect guard on the leap costs you nothing and it's down for 2 s.

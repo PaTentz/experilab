@@ -250,3 +250,13 @@ moves fit. The tempo doesn't: it waits, circles and hides, leaps about every 5 s
 to kill alone. That's a patient duel. What's ours and worth keeping is that it reads YOU.
 **Proposal:** keep its mind, raise its tempo: less health (350 -> about 200), shorter patience (3.5 ->
 about 1.5 s), sometimes a second leap at once after a miss, knock-downs that add up, a louder death.
+
+**Decided (user, 2026-12-15):** "Yes, speed it up". Built the same day, not played yet:
+- Health 350 -> 200. Patience 3.5 -> 1.5 s, shorter pauses, its own moments 3.5 -> 2 s apart. It walks
+  in at 6.5 m/s (was 5) and circles at 3 (was 2.4), still on planted steps.
+- After a miss it leaps again half the time: its 0.6 s opening first, then the whole warning again.
+  Never a third time.
+- The knock-down adds up: 60 damage on the core during one leap (4 rifle or 2 pistol hits).
+- It dies at once and flies apart into its 9 pieces, with a crack, a shake and an acid green burst.
+- Measured in a test run (a player running about, not shooting): a leap every 3.1 s alone, every 2.4 s
+  from the pack of three. Still one attacker at a time.

@@ -457,6 +457,10 @@ func start_move(m: MoveDef) -> bool:
 	_down = false
 	if m.is_attack():
 		_patience_k = rng.randf_range(0.8, 1.2)
+	_touched = false
+	_second_try = false
+	for p in parts:
+		p.forget_knocks()
 	_leap.clear()
 	_end_strikes()
 	if move != null and move != m:
@@ -581,11 +585,22 @@ func shoot(which := 0, from := NodePath("")) -> void:
 
 ## A follow-up may start right here (the move's followups, at its followup_chance).
 func chain() -> void:
-	if move == null or move.followups.is_empty() or rng.randf() >= move.followup_chance:
+	if move == null:
+		return
+	if not _touched and not _second_try and move.after_miss != &"" and rng.randf() < move.after_miss_chance:
+		var again := _by_id.get(move.after_miss) as MoveDef
+		if again != null and _target_alive() and MovePicker.allowed(again, &"fight", phase, _dist(), angle_to_target(), {}, _blocked_now(false), {}):
+			_try_again.call_deferred(again)
+			return
+	if move.followups.is_empty() or rng.randf() >= move.followup_chance:
 		return
 	var next := MovePicker.pick_followup(move, _by_id, rng, blocked)
 	if next != null:   # (after the animation player is done with this tick: not from inside its own call)
 		start_move.call_deferred(next)
+
+
+func _try_again(m: MoveDef) -> void:
+	_second_try = start_move(m)
 
 
 func _on_anim_done(anim: StringName) -> void:
@@ -629,6 +644,7 @@ func _check_hit(shape: StringName) -> void:
 		if _walled_off(hs, p):   # (inside its shape, but a wall between: no hit)
 			continue
 		_landed[shape] = true
+		_touched = true
 		var from := p.global_position - global_position
 		from.y = 0.0
 		from = from.normalized() if from.length() > 0.01 else -global_basis.z
@@ -688,6 +704,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 			notice()
 		habits.hit_by(hit.tags)
 	Fx.damage_number(hit.at, r.damage, r.crit)
+	_hit_way = hit.from_dir
 	if feel != null:
 		feel.hit_it(r.damage, hit.from_dir)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
@@ -710,7 +727,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		posture.end_break()
 	if part != null:
 		part.wear(r.damage, hit.tags)
-		if yours and not hit.soft and part.knocks(r.damage) and _can_be_knocked():
+		if yours and not hit.soft and _can_be_knocked() and part.knocks(r.damage):
 			knock_down(move.knock_down)
 	var push := hit.posture * (part.posture_mult if part != null else 1.0) * conditions.posture_taken_mult()
 	if posture != null and not finisher:
@@ -870,6 +887,9 @@ func _blocked_now(patient := true) -> Dictionary:
 
 var _since_attack := 0.0   # (seconds since its last attack ended: MoveDef.patience)
 var _patience_k := 1.0     # (a little more or less patient each time)
+var _touched := false      # (this move's hit reached you, dodged or guarded too: MoveDef.after_miss)
+var _second_try := false   # (this move came from missing you: it doesn't get a third)
+var _hit_way := Vector3.ZERO   # (which way your last hit travelled: its pieces fly that way)
 
 
 ## Its chest (where a shot comes from when a move names no node).
@@ -926,9 +946,11 @@ func _burst() -> void:
 	if not is_inside_tree():   # (a retry took its arena away first)
 		return
 	var body := get_node_or_null("Body") as Node3D
+	if body != null and feel != null:
+		feel.fall_apart(body, _hit_way)
 	if body != null:
 		body.visible = false
-	Fx.kill_burst(Combat.center(self), Color(0.85, 0.3, 0.3))
+	Fx.kill_burst(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [])
 	get_tree().create_timer(corpse_time, false).timeout.connect(queue_free)
 
 
