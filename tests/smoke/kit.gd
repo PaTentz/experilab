@@ -535,14 +535,14 @@ func _kit_body_checks(player) -> void:
 	for k: String in res:
 		dmg[k] = [snappedf(res[k].damage, 0.01), res[k].crit, res[k].armored]
 	var parts_ok: bool = dmg["head"] == [20.0, true, false] and dmg["body_hm"] == [10.0, false, false] \
-		and dmg["back"] == [20.0, false, false] and dmg["arm"] == [4.0, false, true]
+		and dmg["back"] == [20.0, true, false] and dmg["arm"] == [4.0, false, true]
 	# A shot finds the arm where it sticks out of the body.
 	var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
 	var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0))
 	q.collision_mask = 1 | load("res://scripts/kit/part_box.gd").LAYER
 	var ray: Dictionary = f.get_world_3d().direct_space_state.intersect_ray(q)
 	var shot_finds: bool = not ray.is_empty() and ray["collider"].get("fighter") == f
-	_check("kit body: a head hit crits (only on the head), the weak back takes double, the armoured arm a third (armour marker), and shots find the arm outside the body",
+	_check("kit body: a head hit crits (only on the head), the weak back takes double and shows as a critical, the armoured arm a third (armour marker), and shots find the arm outside the body",
 		parts_ok and shot_finds, [dmg, ray.get("collider")])
 	# Breaking the arm: explosives crack it (x3), it takes its moves.
 	var broke := []

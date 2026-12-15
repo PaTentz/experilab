@@ -677,6 +677,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
 	r.damage *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off: frozen + a slam shatters)
 	r.crit = r.crit or hit.crit   # (a reaction can make it one: a critical)
+	if part != null and part.kind == BodyPart.Kind.WEAK and mult > 1.0:   # (a weak spot shows and sounds like one; its extra damage is its own multiplier)
+		r.crit = true
 	var finisher := false
 	if posture != null and posture.is_broken:
 		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")

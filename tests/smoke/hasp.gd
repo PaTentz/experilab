@@ -202,6 +202,35 @@ func _hasp_checks(player) -> void:
 	_check("hasp: a strong hit on its core drops it, folding or in the air (it falls), for 1.5 s however much more you hit it; pellets landing together count as one; a weak hit, a hit on its body or one after it landed doesn't",
 		not res["weak"] and res["strong"] and res["pellets"] and res["air"] and res["fell"] and not res["body"] and not res["recover"] and absi(res["open_for"] - 90) <= 4, res)
 
+	# Shooting it: its legs can be shot where you see them (a ray as the guns cast it, at each shin's
+	# foot end, outside its body), and its core answers as a weak spot: the critical marker and sound,
+	# half again the damage; its legs don't. A hit knocks its body back, away from you, and it swings back.
+	f = await _hasp_at(player, at, 8.0, {"max_health": 5000.0})
+	var shot_legs := []
+	for leg: String in ["ShinL", "ShinR", "ThighL", "ThighR"]:
+		var n = f.get_node("Body/Legs/" + leg)
+		var to: Vector3 = n.global_position
+		var q := PhysicsRayQueryParameters3D.create(to + Vector3(0, 0, 4), to + Vector3(0, 0, -1), 64)
+		var got_leg: Dictionary = f.get_world_3d().direct_space_state.intersect_ray(q)
+		shot_legs.append(not got_leg.is_empty() and got_leg.collider.fighter == f)
+	var leg_hit = f.receive_hit(Combat2.hit_info(&"hit", 10.0, f.get_node("Body/Legs/ShinL").global_position))
+	var core_hit = f.receive_hit(Combat2.hit_info(&"hit", 10.0, f.get_weak_spot()[0]))
+	await _frames(20)
+	var still: Vector3 = f.get_node("Body/Core").global_position
+	var back_hit = Combat2.hit_info(&"hit", 10.0, f.get_weak_spot()[0])
+	back_hit.from_dir = Vector3(0, 0, -1)
+	f.receive_hit(back_hit)
+	var jolt := 0.0
+	for i in 8:
+		await _frames(1)
+		jolt = maxf(jolt, still.z - f.get_node("Body/Core").global_position.z)
+	await _frames(30)
+	var settled: float = still.distance_to(f.get_node("Body/Core").global_position)
+	_check("hasp: its legs can be shot; its core shows as a critical (15 for a 10) and its legs don't (10); a hit knocks its core back from you (over 15 cm) and it swings back",
+		shot_legs == [true, true, true, true] and not leg_hit.crit and is_equal_approx(leg_hit.damage, 10.0) and core_hit.crit and is_equal_approx(core_hit.damage, 15.0) and jolt > 0.15 and settled < 0.02,
+		[shot_legs, leg_hit.crit, leg_hit.damage, core_hit.crit, core_hit.damage, jolt, settled])
+	await _crowd_free([f])
+
 	# Your parry: a perfect guard on the leap costs you nothing and it's down for 2 s.
 	var slot_was: int = player.arsenal.weapon
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))

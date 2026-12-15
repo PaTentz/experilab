@@ -214,4 +214,19 @@ What the recording says (2026-12-15_10-43-58, two fights, both won):
 - The pack stands close together: three times one swing or slam hit all three.
 - No parry happened. Knock-downs, and which of the pack attacked, weren't recorded (they are now).
 
-**Open:** what keeps it at "kiiinda".
+**User, 2026-12-15, on what kept it at "kiiinda":** "hmmm i dont know. it felt kinda "hard" to land hits
+on them. and i dont know if that the correct way to put it, but it didnt feel satisfying when i shot them?"
+
+What I found (both are right):
+- **Hard to hit:** the rifle landed 43 of 123 shots, the pistol 12 of 24. Only 56 to 82% of what you see
+  of it could be shot (by pose, seen from the front): the legs stick out of its one narrow hit shape.
+- **Not satisfying:** hitting its core looked and sounded the same as hitting a knee (0 criticals in both
+  fights), it hardly moved, and every kit enemy leaned TOWARD you when hit instead of away.
+
+Fixed the same day (not played yet):
+- All of it that you see can be shot (the legs are parts now, a little thicker than drawn).
+- Any weak spot shows and sounds as a critical (the damage is the same as before).
+- Enemies lean away from your hits; HASP's core is knocked back about 25 cm, then swings back.
+
+**Proposal (nothing agreed):** a big hit (a close shotgun blast) makes it stumble while it isn't leaping.
+Today only a strong core hit in the fold or the flight stops it.

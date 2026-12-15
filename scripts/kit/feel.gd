@@ -111,7 +111,7 @@ func _do_twitch(from: Vector3) -> void:
 	if twitch <= 0.0 or body == null:
 		return
 	var local := body.global_basis.inverse() * Vector3(from.x, 0.0, from.z).normalized()
-	var tilt := Vector3(-local.z, 0.0, local.x) * twitch   # (leans the way the hit pushes)
+	var tilt := Vector3(local.z, 0.0, -local.x) * twitch   # (leans the way the hit pushes)
 	if _twitch != null and _twitch.is_running():
 		_twitch.kill()
 	else:

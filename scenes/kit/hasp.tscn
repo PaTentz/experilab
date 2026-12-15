@@ -44,6 +44,12 @@ size = Vector3(0.08, 1.95, 0.1)
 [sub_resource type="SphereShape3D" id="core_shape"]
 radius = 0.36
 
+[sub_resource type="BoxShape3D" id="thigh_shape"]
+size = Vector3(0.28, 0.8, 0.28)
+
+[sub_resource type="BoxShape3D" id="shin_shape"]
+size = Vector3(0.26, 1.95, 0.26)
+
 [sub_resource type="SphereShape3D" id="pounce_shape"]
 radius = 0.95
 
@@ -137,17 +143,41 @@ step_sound = ExtResource("12")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.6, 0)
 mesh = SubResource("thigh")
 
+[node name="Part" type="Area3D" parent="Body/Legs/ThighL"]
+script = ExtResource("5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ThighL/Part"]
+shape = SubResource("thigh_shape")
+
 [node name="ShinL" type="MeshInstance3D" parent="Body/Legs"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.98, 0)
 mesh = SubResource("shin")
+
+[node name="Part" type="Area3D" parent="Body/Legs/ShinL"]
+script = ExtResource("5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ShinL/Part"]
+shape = SubResource("shin_shape")
 
 [node name="ThighR" type="MeshInstance3D" parent="Body/Legs"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, 0)
 mesh = SubResource("thigh")
 
+[node name="Part" type="Area3D" parent="Body/Legs/ThighR"]
+script = ExtResource("5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ThighR/Part"]
+shape = SubResource("thigh_shape")
+
 [node name="ShinR" type="MeshInstance3D" parent="Body/Legs"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.98, 0)
 mesh = SubResource("shin")
+
+[node name="Part" type="Area3D" parent="Body/Legs/ShinR"]
+script = ExtResource("5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Legs/ShinR/Part"]
+shape = SubResource("shin_shape")
 
 [node name="Mover" type="Node" parent="."]
 script = ExtResource("3")
@@ -168,6 +198,7 @@ reflexes = Array[ExtResource("11")]([SubResource("its_moment"), SubResource("dod
 [node name="Feel" type="Node" parent="."]
 script = ExtResource("9")
 poise = 0.0
+twitch = 0.2
 
 [node name="Light" type="Node" parent="."]
 script = ExtResource("7")
