@@ -107,15 +107,9 @@ func setup(their_name: String, id: int) -> void:
 
 
 func _ready() -> void:
-	_suit = _mat(colour, 0.55)
-	_dark = _mat(Color(0.13, 0.14, 0.18), 0.7)
-	_glow = _mat(colour.lightened(0.55), 0.3)
-	_glow.emission_enabled = true
-	_glow.emission = colour.lightened(0.4)
-	_glow.emission_energy_multiplier = 2.2
-	_root = Node3D.new()
+	_root = BODY.instantiate() as Node3D   # (turns with their yaw; the rest hangs off it)
 	add_child(_root)
-	_build_body()
+	_body_parts()
 	_build_weapons()
 	_build_rope()
 	_build_tag()
@@ -132,50 +126,35 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- the body
 
-func _build_body() -> void:
-	_hips = _joint(_root, Vector3(0, 0.92, 0))
-	_part(_hips, _cyl(0.17, 0.15, 0.16), _dark, Vector3(0, 0.02, 0), Vector3(1.15, 1, 0.85))   # belt
-	_leg_r = _leg(Vector3(0.11, -0.04, 0))
-	_leg_l = _leg(Vector3(-0.11, -0.04, 0))
-	_torso = _joint(_hips, Vector3(0, 0.08, 0))
-	_part(_torso, _capsule(0.19, 0.6), _suit, Vector3(0, 0.3, 0), Vector3(1.3, 1, 0.82))   # chest
-	_part(_torso, _box(Vector3(0.3, 0.16, 0.03)), _dark, Vector3(0, 0.42, -0.155))   # chest plate
-	_part(_torso, _box(Vector3(0.12, 0.03, 0.01)), _glow, Vector3(0, 0.45, -0.172))   # its light
-	_part(_torso, _box(Vector3(0.3, 0.36, 0.14)), _dark, Vector3(0, 0.36, 0.2))       # pack
-	_part(_torso, _box(Vector3(0.2, 0.03, 0.01)), _glow, Vector3(0, 0.44, 0.272))     # pack light
-	_part(_torso, _cyl(0.06, 0.06, 0.08), _dark, Vector3(0, 0.62, 0))                # neck
-	_head = _joint(_torso, Vector3(0, 0.66, 0))
-	_part(_head, _sphere(0.165), _suit, Vector3(0, 0.12, 0), Vector3(1, 1.08, 1.06))    # helmet
-	_part(_head, _box(Vector3(0.27, 0.085, 0.1)), _glow, Vector3(0, 0.13, -0.13))      # visor
-	_part(_head, _box(Vector3(0.05, 0.12, 0.06)), _dark, Vector3(0.16, 0.11, 0))       # ear pieces
-	_part(_head, _box(Vector3(0.05, 0.12, 0.06)), _dark, Vector3(-0.16, 0.11, 0))
-	_arm_r = _arm(Vector3(0.29, 0.52, 0))
-	_arm_l = _arm(Vector3(-0.29, 0.52, 0))
-	_grip = _joint(_arm_r[2], Vector3(0, -0.02, 0))
-	_wrist = _joint(_arm_l[1], Vector3(-0.045, -0.2, 0))
-	_part(_wrist, _box(Vector3(0.07, 0.1, 0.12)), _dark, Vector3.ZERO)
-	_part(_wrist, _box(Vector3(0.02, 0.03, 0.05)), _glow, Vector3(-0.04, 0, -0.03))
+## The body (BODY, scenes/net/friend_body.tscn: edit it there): its joints by name, and its suit
+## and glow in this friend's colour (copies of the scene's white ones; the dark parts stay shared).
+func _body_parts() -> void:
+	_hips = _root.get_node("%Hips")
+	_torso = _root.get_node("%Torso")
+	_head = _root.get_node("%Head")
+	_leg_r = [_root.get_node("%HipR"), _root.get_node("%KneeR")]
+	_leg_l = [_root.get_node("%HipL"), _root.get_node("%KneeL")]
+	_arm_r = [_root.get_node("%ShoulderR"), _root.get_node("%ElbowR"), _root.get_node("%HandR")]
+	_arm_l = [_root.get_node("%ShoulderL"), _root.get_node("%ElbowL"), _root.get_node("%HandL")]
+	_grip = _root.get_node("%Grip")
+	_wrist = _root.get_node("%Wrist")
+	_suit = SUIT.duplicate() as StandardMaterial3D
+	_suit.albedo_color = colour
+	_glow = GLOW.duplicate() as StandardMaterial3D
+	_glow.albedo_color = colour.lightened(0.55)
+	_glow.emission = colour.lightened(0.4)
+	_dark = DARK
+	for m: MeshInstance3D in _root.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override == SUIT:
+			m.material_override = _suit
+		elif m.material_override == GLOW:
+			m.material_override = _glow
 
 
-func _leg(at: Vector3) -> Array:
-	var hip := _joint(_hips, at)
-	_part(hip, _capsule(0.085, 0.48), _suit, Vector3(0, -0.22, 0))
-	var knee := _joint(hip, Vector3(0, -0.44, 0))
-	_part(knee, _sphere(0.075), _dark, Vector3.ZERO)
-	_part(knee, _capsule(0.075, 0.44), _suit, Vector3(0, -0.2, 0))
-	_part(knee, _box(Vector3(0.14, 0.1, 0.26)), _dark, Vector3(0, -0.42, -0.04))   # boot
-	return [hip, knee]
-
-
-func _arm(at: Vector3) -> Array:
-	var shoulder := _joint(_torso, at)
-	_part(shoulder, _sphere(0.095), _dark, Vector3.ZERO)
-	_part(shoulder, _capsule(0.068, 0.32), _suit, Vector3(0, -0.15, 0))
-	var elbow := _joint(shoulder, Vector3(0, -0.29, 0))
-	_part(elbow, _capsule(0.062, 0.3), _suit, Vector3(0, -0.13, 0))
-	var hand := _joint(elbow, Vector3(0, -0.29, 0))
-	_part(hand, _sphere(0.062), _dark, Vector3.ZERO)
-	return [shoulder, elbow, hand]
+const BODY := preload("res://scenes/net/friend_body.tscn")
+const SUIT := preload("res://resources/net/friend_suit.tres")   ## white: each friend's colour goes on a copy
+const GLOW := preload("res://resources/net/friend_glow.tres")
+const DARK := preload("res://resources/net/friend_dark.tres")
 
 
 # ---------------------------------------------------------------- what they hold
@@ -231,23 +210,12 @@ func _build_rope() -> void:
 	m.height = 1.0
 	m.radial_segments = 6
 	_rope.mesh = m
-	var mat := StandardMaterial3D.new()   # (the same rope and hook as yours: Grapple's look)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Grapple.ROPE_COLOR
-	_rope.material_override = mat
+	_rope.material_override = Grapple.ROPE_MATERIAL   # (the same rope and hook as yours: Grapple's look files)
 	_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rope.visible = false
 	_rope.top_level = true
 	add_child(_rope)
-	var hm := SphereMesh.new()
-	hm.radius = Grapple.HOOK_RADIUS
-	hm.height = Grapple.HOOK_RADIUS * 2.0
-	_hook = MeshInstance3D.new()
-	_hook.mesh = hm
-	var hmat := mat.duplicate() as StandardMaterial3D
-	hmat.albedo_color = Grapple.HOOK_COLOR
-	_hook.material_override = hmat
-	_hook.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hook = Grapple.HOOK.instantiate() as MeshInstance3D
 	_hook.visible = false
 	_hook.top_level = true
 	add_child(_hook)
@@ -626,67 +594,6 @@ func _draw_rope() -> void:
 	var y := (b - a) / d
 	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 	_rope.global_basis = Basis(x, y * d, x.cross(y).normalized())
-
-
-# ---------------------------------------------------------------- building blocks
-
-func _joint(parent: Node3D, at: Vector3) -> Node3D:
-	var n := Node3D.new()
-	n.position = at
-	parent.add_child(n)
-	return n
-
-
-func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3, scale_by := Vector3.ONE, rot := Vector3.ZERO) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = mesh
-	m.material_override = mat
-	m.position = at
-	m.scale = scale_by
-	m.rotation = rot
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	parent.add_child(m)
-	return m
-
-
-static func _mat(c: Color, rough: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	return m
-
-
-static func _capsule(r: float, h: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = h
-	m.radial_segments = 16
-	m.rings = 6
-	return m
-
-
-static func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = 16
-	m.rings = 8
-	return m
-
-
-static func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = top
-	m.bottom_radius = bottom
-	m.height = h
-	m.radial_segments = 12
-	return m
-
-
-static func _box(size: Vector3) -> BoxMesh:
-	var m := BoxMesh.new()
-	m.size = size
-	return m
 
 
 ## Staggered (a hook punch, G_STAGGER): stars circle their head and they rock a little.

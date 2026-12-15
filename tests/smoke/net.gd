@@ -728,9 +728,17 @@ func _same_looks_checks() -> void:
 		net.state = was[0]
 		net.names = was[1]
 		return
+	# Their body is the friend body scene (named joints), its suit and glow copies in their colour;
+	# the scene's own white files stay white (other friends get their own colour).
+	var SUIT = load("res://resources/net/friend_suit.tres")
+	var suit_part = r._root.find_children("*", "MeshInstance3D", true, false).filter(func(m) -> bool: return m.material_override == r._suit)
+	var body_ok: bool = r._root.scene_file_path == "res://scenes/net/friend_body.tscn" and r._grip == r._root.get_node("%Grip") \
+		and r._suit.albedo_color == r.colour and SUIT.albedo_color == Color.WHITE and suit_part.size() >= 8
+	_check("same looks: a friend's body is the friend body scene (its joints by name), in their colour; the scene's files stay white",
+		body_ok, [r._root.scene_file_path, r._suit.albedo_color, SUIT.albedo_color, suit_part.size()])
 	# Their rope: your rope's colour, your hook at its end.
-	var rope_ok: bool = r._rope.visible and r._rope.material_override.albedo_color == G.ROPE_COLOR \
-		and r._hook.visible and r._hook.material_override.albedo_color == G.HOOK_COLOR and r._hook.global_position.is_equal_approx(pal.rope)
+	var rope_ok: bool = r._rope.visible and r._rope.material_override == G.ROPE_MATERIAL \
+		and r._hook.visible and r._hook.mesh == player.grapple._hook.mesh and r._hook.material_override == player.grapple._hook.material_override and r._hook.global_position.is_equal_approx(pal.rope)
 	pal.rope = null
 	await _rope_feed(net, pal, 3)
 	var rope_off: bool = not r._rope.visible and not r._hook.visible

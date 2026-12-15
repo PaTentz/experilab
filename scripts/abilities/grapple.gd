@@ -110,9 +110,9 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 
 enum { IDLE, FLYING, HOOKED, RETRACTING }
 
-const ROPE_COLOR := Color(1.0, 0.85, 0.3)   ## the rope's look, the same for everyone (friends' ropes too)
-const HOOK_COLOR := Color(1.0, 0.5, 0.2)
-const HOOK_RADIUS := 0.14
+## The rope's and the hook's look, the same for everyone (friends' ropes too): edit the files.
+const ROPE_MATERIAL := preload("res://resources/fx/rope_material.tres")
+const HOOK := preload("res://scenes/fx/grapple_hook.tscn")
 
 var state := IDLE
 var anchor := Vector3.ZERO
@@ -164,27 +164,15 @@ func _ready() -> void:
 	player.hit_confirmed.connect(func(r: HitResult) -> void:
 		if kill_resets and r.killed:
 			_cd = 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = ROPE_COLOR
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_rope_mesh = ImmediateMesh.new()   # a ribbon facing the camera, rebuilt every frame (it bends)
 	_rope = MeshInstance3D.new()
 	_rope.mesh = _rope_mesh
-	_rope.material_override = mat
+	_rope.material_override = ROPE_MATERIAL
 	_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rope.top_level = true
 	_rope.visible = false
 	add_child(_rope)
-	var hm := SphereMesh.new()
-	hm.radius = HOOK_RADIUS
-	hm.height = HOOK_RADIUS * 2.0
-	_hook = MeshInstance3D.new()
-	_hook.mesh = hm
-	var hmat := mat.duplicate() as StandardMaterial3D
-	hmat.albedo_color = HOOK_COLOR
-	_hook.material_override = hmat
-	_hook.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hook = HOOK.instantiate() as MeshInstance3D
 	_hook.top_level = true
 	_hook.visible = false
 	add_child(_hook)
