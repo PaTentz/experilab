@@ -114,17 +114,8 @@ func speed_mult() -> float:
 	return _speed
 
 
-## How much more a hit hurts it now. With the hit: less what its own weapon put on
-## (ConditionDef.other_weapons_only).
-func damage_taken_mult(hit: HitInfo = null) -> float:
-	if hit == null or hit.weapon == &"":
-		return _taken
-	var tk := 1.0
-	for d: ConditionDef in active:
-		var e: Dictionary = active[d]
-		if not (d.other_weapons_only and StringName(e.get("weapon", &"")) == hit.weapon):
-			tk *= pow(d.damage_taken_mult, float(e["stacks"]))
-	return minf(tk, taken_cap)
+func damage_taken_mult() -> float:
+	return _taken
 
 
 func posture_taken_mult() -> float:
@@ -200,11 +191,9 @@ func build(def: ConditionDef, amount: float, by: Node = null, depth := 0) -> voi
 func build_from(hit: HitInfo) -> void:
 	if hit == null:
 		return
-	_from = hit.weapon
 	for d: Variant in hit.build:
 		if d is ConditionDef:
 			build(d, float(hit.build[d]), hit.by)
-	_from = &""
 
 
 func _fill(def: ConditionDef, by: Node, depth: int) -> void:
@@ -235,7 +224,6 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 		e["left"] = maxf(float(e["left"]), time)
 		e["total"] = maxf(float(e.get("total", time)), float(e["left"]))
 		e["strength"] = maxf(float(e["strength"]), s)
-		e["weapon"] = _from
 		if by != null:
 			e["by"] = weakref(by)
 		_recalc()
@@ -248,7 +236,7 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 		if _control_count >= control_limit:
 			_control_rest_until = now + time + control_rest
 			_control_count = 0
-	active[def] = {"left": time, "total": time, "stacks": 1, "strength": s, "by": weakref(by) if by != null else null, "t": 0.0, "weapon": _from}
+	active[def] = {"left": time, "total": time, "stacks": 1, "strength": s, "by": weakref(by) if by != null else null, "t": 0.0}
 	set_physics_process(true)
 	_recalc()
 	_on_start(def, s)
@@ -577,7 +565,6 @@ func left_frac(def: ConditionDef) -> float:
 
 var _meters_shown := false
 var _glowing := false
-var _from := &""   ## the weapon of the hit building now ("" = none)
 
 
 ## The body glows its strongest glowing condition's colour, fading as its time runs out (ConditionDef.glow).

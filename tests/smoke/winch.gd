@@ -123,8 +123,8 @@ func _winch_checks(player) -> void:
 		await physics_frame
 		open_for += 1
 	var up_again: bool = await _until(func() -> bool: return w.global_position.y - at.y > 4.0, 240)
-	_check("winch: Pop the HASP on its cord and it's reeled up into the Winch: 60 damage (90: the Pop marked it), both fall to the floor side by side, down; left alone they get up and the Winch flies off",
-		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 90.0) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
+	_check("winch: Pop the HASP on its cord and it's reeled up into the Winch: 60 damage (120: the Pop marked it), both fall to the floor side by side, down; left alone they get up and the Winch flies off",
+		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 120.0) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
 	_check("winch: the crash is in the style feed", said.contains("CRASHED"), said)
 	await _crowd_free([f, w])
 

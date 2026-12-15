@@ -705,7 +705,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
 	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
 	r.damage *= conditions.before_hit(hit)   # (a reaction it sets off: frozen + a slam shatters)
-	var more := conditions.damage_taken_mult(hit)
+	var more := conditions.damage_taken_mult()
 	r.extra = r.damage * (more - 1.0)
 	r.damage *= more
 	r.crit = r.crit or hit.crit   # (a reaction can make it one: a critical)

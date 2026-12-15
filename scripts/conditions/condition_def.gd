@@ -51,9 +51,6 @@ enum Stack {
 @export_range(0.0, 2.0, 0.05) var speed_mult := 1.0
 ## Damage it takes, times this (1.3 = 30% more).
 @export_range(0.0, 4.0, 0.05) var damage_taken_mult := 1.0
-## The weapon that put it on gets nothing out of its "takes more damage": only your others do (the
-## pistol marks, so you switch and hit). Off: every hit does.
-@export var other_weapons_only := false
 ## Posture damage it takes, times this.
 @export_range(0.0, 4.0, 0.05) var posture_taken_mult := 1.0
 ## It can't act at all: no moves, no walking (frozen). On you: you can't move on the ground or shoot.

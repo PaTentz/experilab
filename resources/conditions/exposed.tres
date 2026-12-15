@@ -7,13 +7,12 @@
 script = ExtResource("1")
 id = &"exposed"
 title = "Vulnerable"
-about = "Marked by the pistol: every other weapon does 50% more damage to it while it glows. Mark it, switch, hit it."
+about = "Marked by the pistol: everything does double damage to it while it glows. Mark it, switch to something big, hit it."
 meter = 0.0
 duration = 3.0
 full_time_on_all = true
 priority = 6
-damage_taken_mult = 1.5
-other_weapons_only = true
+damage_taken_mult = 2.0
 glow = 0.7
 color = Color(0.95, 0.8, 0.3, 1)
 drift = ExtResource("1_kl6ft")

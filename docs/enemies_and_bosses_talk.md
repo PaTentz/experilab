@@ -515,6 +515,11 @@ weapons, you mark an enemy, and then you change weapons and start hitting to do 
 - The rest stays 2 s. Light enemies are also popped; heavy ones (weight 3 or more, the line the Lab already had) and
   bosses are only marked, for the full 3 s.
 - The whole enemy glows gold and fades as the time runs out, with a small ring running down beside its health bar.
-- Knobs: Lab > the Vulnerable condition (duration, damage_taken_mult, other_weapons_only, glow).
+- Knobs: Lab > the Vulnerable condition (duration, damage_taken_mult, glow).
 - Recordings count marked_hits and marked_extra (the damage the mark added).
 - Not built: both Winch changes (Pop drops it; the last one breaks by itself). Still waiting for a yes.
+
+**Played, user (2026-12-15):** "IT DID NOT MAKE ME CHANGE WEAPONS. BECAUSE THE MAKRED ONE DID NOT TAKE MORE DAMAGE. SO
+WHAT THE POINT OF MARKING HIM TO TAKE MORE DAMAGE?!" The pistol got no bonus: my own rule, never asked for. The
+recording shows normal 20 damage shots on a marked HASP. **Decided (user):** "100% more damage". Everything does double
+damage to a marked enemy for 3 s, the pistol too (the Winch's crash: 120 instead of 60). The rule is deleted.

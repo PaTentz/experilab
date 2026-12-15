@@ -46,7 +46,7 @@ Jobs stay as agreed on 2026-12-12. New is the right mouse.
 | **Sword** | combo | guard, parry (stays) | most damage, if you can reach them |
 | **Shotgun** | blast, pops enemy shots | **Kickback**: both barrels, throws you hard the other way, whichever way you look | escape, climb, close a gap backwards |
 | **Rifle** | steady stream, cuts wind-ups | **Limpet**: a small bomb that sticks to the floor, a wall or an enemy. A slam or a shotgun blast sets it off, and the blast throws you without hurting you | sets up the big hit; a launch pad you plant yourself |
-| **Pistol** | one click, one shot, head x2 | **Mark + Pop**: 3 s of 50 % more damage from every other weapon, on anything; a light enemy is also thrown into the air | a reason to switch: mark, switch, hit |
+| **Pistol** | one click, one shot, head x2 | **Mark + Pop**: 3 s of double damage from everything, on anything; a light enemy is also thrown into the air | a reason to switch: mark, switch, hit |
 | **Sniper** | one big shot, weak spots | scope (stays) | far targets, openings |
 | Fire bow, rail | as now | later | |
 
