@@ -1,6 +1,6 @@
 # Leprechaun park: full design + dialogue draft (2026-12-08)
 
-Not built yet. Leprechauns only (fantasy).
+Built 2026-12-08 in VERTIGO, behind the spawn (see the end of this file). Leprechauns only (fantasy).
 
 ## The park
 - NOT behind a door (user): an open place with fences and stuff. Where it sits in the world: not decided yet.

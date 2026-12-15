@@ -444,6 +444,38 @@ func _park_checks() -> void:
 	var wobble: float = side.max() - side.min()
 	_check("park: shy backs off; grumpy stays put until you've said maybe twice; drunk wobbles after you", shy_ok and grumpy_stays and grumpy_comes \
 		and drunk.state == "follow" and wobble > 0.8, [shy_ok, grumpy_stays, grumpy_comes, drunk.state, wobble])
+	# Hit while you talk to it, and you say no: it's still gone, and still comes back.
+	var snubbed = leps[1]
+	snubbed.pop()
+	park._after_answer(snubbed, "no")
+	var still_gone: bool = snubbed.state == "popped"
+	var back_up: bool = await _until(func() -> bool: return snubbed.visible and snubbed.is_in_group("hittable"), int(park.pop_time * 60.0) + 120)
+	# What it opens with, over many talks: the legend, its memory of you, and its own lines too.
+	var opens := {"legend": 0, "memory": 0, "own": 0}
+	var m = snubbed.mind
+	for i in 300:
+		m.begin()
+		opens["legend" if m.legend() else "memory" if m.brings_it_up() else "own"] += 1
+	# A talk: keys pressed in a menu over it aren't answers; it ends when its speaker goes.
+	var talk_now = root.get_node("Talk")
+	var speaker := Node3D.new()
+	root.add_child(speaker)
+	speaker.global_position = player.global_position + Vector3.UP   # (near: walking off ends a talk too)
+	talk_now.start(load("res://dialogue/leprechauns.dialogue"), "start", [{"lep": m}], speaker)
+	await _frames(3)
+	var up_now: bool = talk_now.is_open
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	root.get_node("Pause").set_open(true)
+	talk_now._input(esc)
+	var ignored: bool = talk_now.is_open
+	root.get_node("Pause").set_open(false)
+	speaker.free()
+	var ended: bool = not talk_now.is_open
+	talk_now.stop(true)
+	_check("park: popped mid-talk and told no, it still comes back; its openers mix the legend, its memory and its own; a menu over a talk keeps its keys, and the talk ends when its speaker is gone",
+		still_gone and back_up and opens.values().all(func(n: int) -> bool: return n > 30) and ignored and ended, [still_gone, back_up, opens, up_now, ignored, ended])
 	# Saving through the real file format (JSON text): the count, splatters and memories come back.
 	park.add_splat()
 	leps[0].mind.say("maybe")

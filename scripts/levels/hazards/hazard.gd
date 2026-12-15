@@ -499,7 +499,9 @@ func _hurt(n: Node, at: Vector3, amount: float, dir: Vector3, push := -1.0) -> v
 		var p := n as Player
 		var before := p.health
 		p.receive_hit(hit)
-		if p.health < before and shove > 0.0:
+		if p.health >= before:   # (dodged, guarded, parried: it doesn't set you on fire either)
+			return
+		if shove > 0.0:
 			p.velocity += Vector3(dir.x, 0.0, dir.z).normalized() * shove + Vector3.UP * shove * 0.35
 	elif n.has_method("receive_hit"):
 		n.call("receive_hit", hit)

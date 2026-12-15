@@ -1,6 +1,6 @@
 # THE LEPRECHAUNS (VERTIGO's park)
 # Everything they say. `lep` is the leprechaun you're talking to (LeprechaunMind):
-# lep.name, lep.is_kind("bold" / "shy" / "grumpy" / "drunk"), lep.remembers(), lep.last
+# lep.name, lep.is_kind("bold" / "shy" / "grumpy" / "drunk"), lep.brings_it_up() (its memory of you, about four talks in ten), lep.last
 # ("no" / "maybe" / "hit"), lep.legend() (one talk in three), lep.caught(), lep.beaten("BONK"),
 # lep.no_text() / lep.maybe_text() (your answers, worded differently each time),
 # lep.say("no" / "maybe") records your answer.
@@ -11,10 +11,10 @@
 # leprechauns talking, the two halves split by " || ".
 
 ~ start
-if lep.remembers()
-	=> remember
 if lep.legend()
 	=> legend
+if lep.brings_it_up()
+	=> remember
 if lep.is_kind("bold")
 	=> bold
 if lep.is_kind("shy")

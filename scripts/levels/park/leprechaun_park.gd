@@ -495,6 +495,9 @@ func _after_answer(lep: Leprechaun, a: String) -> void:
 	if a == "no":
 		lep.snub_t = snub_time
 		lep.noticed = false
+		if lep.state == "popped":   # (hit while you talked: it comes back on its own, or it would walk about unseen for good)
+			_save()
+			return
 		lep.state = "go"
 		get_tree().create_timer(2.5).timeout.connect(func() -> void:
 			if is_instance_valid(lep):

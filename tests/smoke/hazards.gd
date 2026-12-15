@@ -19,6 +19,25 @@ func _hazard_checks() -> void:
 	var axe = lvl.get_node("Axe")
 	var sweep = lvl.get_node("SweepingLaser")
 
+	# A hit you dodged doesn't set you on fire; one that lands does.
+	var burn = load("res://resources/conditions/burning.tres")
+	var hot = load("res://scripts/levels/hazards/hazard.gd").new()
+	hot.gives = burn
+	hot.gives_amount = 60.0
+	var was_inv: bool = player.invulnerable
+	player.conditions.clear()
+	player.invulnerable = true   # (untouchable, as in a dodge)
+	hot._hurt(player, player.global_position, 5.0, Vector3.ZERO)
+	var dry: float = player.conditions.filled(burn)
+	player.invulnerable = false
+	hot._hurt(player, player.global_position, 5.0, Vector3.ZERO)
+	var lit: float = player.conditions.filled(burn)
+	player.conditions.clear()
+	player.health = player.max_health
+	player.invulnerable = was_inv
+	hot.free()
+	_check("hazards: one that sets you on fire does it only when it hits you", dry == 0.0 and (lit > 0.3), [dry, lit])
+
 	# Pieces on a mover move with it: the level merges only its own (floor, ceiling, wall), each
 	# mover makes its piece its own shape; hazards under a mover stay under it.
 	var left: int = 0

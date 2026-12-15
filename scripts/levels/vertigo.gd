@@ -14,9 +14,9 @@ extends HubLevel
 ##   FOUNDRY (SE)      molten steel: islands, a wallrun wall, grapple posts
 ##   THE DIG (east)    a 6 m pit, wallrun walls along it
 ##   OFFICES (west)    rooms, doors, slide vents, skylights to slam through
-##   THE ALLEY (north) 176 m straight, chargers come down it in a line
-##   low cover round the plaza and streets, a water tower to blast-jump up, and set pieces:
-##   fixed fights in each district (SetPieces in the scene), next to the enemies that wander in.
+##   THE ALLEY (north) 176 m straight
+##   low cover round the plaza and streets, a water tower to blast-jump up. The set pieces (SetPieces in the scene) mark
+##   where fixed fights go; no enemies live here for now.
 ## The centre is a plaza with the spire (ledges spiral to the top). Hidden: a room inside
 ## the spire's base, a sewer, a hollow tower, an island in the sky. Two sealed doors wait
 ## there for bosses that don't exist yet.

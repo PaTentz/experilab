@@ -56,9 +56,17 @@ func start(resource: DialogueResource, cue: String, states: Array = [], at: Node
 	bubble = at
 	_style_from(at)
 	is_open = true
+	if at != null and not at.tree_exiting.is_connected(_left):
+		at.tree_exiting.connect(_left.bind(at), CONNECT_ONE_SHOT)
 	_root.visible = true
 	started.emit()
 	await _go(cue)
+
+
+## Who you talk to is gone (a door, the main menu, a restart): so is the talk.
+func _left(who: Node3D) -> void:
+	if is_open and bubble == who:
+		stop(true)
 
 
 ## Close it. walked_off: left in the middle (Esc, fired, walked away), not at the end.
@@ -254,7 +262,7 @@ func _style_from(at: Node3D) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_open:
+	if not is_open or Screens.needs_mouse():   # (a menu over the talk: its keys aren't answers)
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

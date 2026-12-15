@@ -1,8 +1,8 @@
 class_name EnemySpot
 extends Marker3D
 ## A place enemies come from (a level part: scenes/parts/enemy_spot.tscn; see docs/level_parts.md).
-## Nothing sends enemies here right now (the old Encounters is in legacy/, 2026-12-13); the
-## spots stay as the level's plan for the Fight Kit's enemies, and online respawns use them.
+## Nothing sends enemies here right now (the old Encounters is in legacy/, 2026-12-13): the
+## spots stay as the level's plan for the Fight Kit's enemies.
 ##   - `kind` empty: now and then an enemy from this district's mix is sent here, out of your
 ##     sight (only ones that fit `slot`).
 ##   - `kind` set: a set piece: that enemy waits here from the start and comes back after dying.

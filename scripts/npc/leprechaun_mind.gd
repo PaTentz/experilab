@@ -43,6 +43,11 @@ func remembers() -> bool:
 	return last != ""
 
 
+## Does it open with what you said (or did) last time? Not every time: its own lines come round too.
+func brings_it_up() -> bool:
+	return remembers() and _roll < 0.75
+
+
 ## About one talk in three opens with the legend (you, all over the park) instead.
 func legend() -> bool:
 	return _roll < 0.33

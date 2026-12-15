@@ -2,8 +2,8 @@ class_name RemotePlayer
 extends Node3D
 ## A friend's player as you see it online. A suited figure in their own colour: helmet with
 ## a glowing visor (where they look), jointed arms and legs, a pack on the back, the grapple
-## launcher on the left wrist, and in the right hand the weapon they're holding (rifle,
-## shotgun, rail or sword, each in its own colours). Their name floats above, seen through
+## launcher on the left wrist, and in the right hand the weapon they're holding
+## (each in its own colours). Their name floats above, seen through
 ## walls so you can find each other.
 ## It moves the way they do: walks and runs with their speed, crouches, slides, hangs in the
 ## air, leans into wallruns and dashes, aims where they look, and plays their shots, cuts,
