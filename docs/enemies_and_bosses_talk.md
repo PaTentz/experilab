@@ -815,3 +815,8 @@ you kill). The flask's, splashes' and confetti's small bursts kept their look, w
 You are making everything look like an explosion (nvm now i will tweak what is needed later.......). i was excited with the explosion so i
 thought of what other AWESOME effects we could have"
 **So:** the kill stays as built, the user tweaks it; hits, parries, slam, dash don't get bursts. Wanted: ideas for other KINDS of effects.
+
+**Claude's effect ideas (not built):** 1 perfect dodge drains the world's colour, only enemies and attacks keep theirs; 2 a slam bends the air
+in a ripple; 3 the rail's and sniper's shot leaves a line that twists apart like smoke; 4 enemies assemble out of floating pieces; 5 the last
+kill sends a slow wave of light through the sky in the enemy's colour.
+**User (2026-12-16):** "i liked all of these. 4, doesnt have to be the ONLY way enemies arrive. any other stuff?"
