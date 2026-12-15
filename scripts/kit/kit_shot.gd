@@ -11,12 +11,13 @@ extends Projectile
 ## online), as your weapon (its words, conditions and effects), with what you were doing when
 ## you fired it; enemies see it coming; friends online see a copy of it fly (`cosmetic`).
 
-## At most this many in the air at once (more are simply not fired): keeps a bullet storm cheap.
+## At most this many of the enemies' in the air at once (more are simply not fired): keeps a bullet
+## storm cheap. Yours aren't counted and always fly.
 static var max_alive := 500
 ## Every shot's speed times this (the Lab's enemy_shot_speed).
 static var speed_scale := 1.0
 
-static var alive := 0
+static var alive := 0   ## how many of theirs fly now
 var _body: ShotBody   ## what it looks like (ShotDef.body_now)
 static var _mats := {}     ## colour -> material
 
@@ -55,8 +56,13 @@ var _back_at := 0.0           ## (a shot that comes back) its age when it turned
 const CATCH_REACH := 1.3
 
 
+var _counts := false   # (it's one of the enemies' shots in the air: counted once, also if you send it back)
+
+
 func _enter_tree() -> void:
-	alive += 1
+	_counts = not yours
+	if _counts:
+		alive += 1
 
 
 func _ready() -> void:
@@ -88,7 +94,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	alive -= 1
+	if _counts:
+		alive -= 1
 	super()   # (its light back to the shared cap)
 
 
@@ -388,10 +395,10 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 ## Fire `shot` as yours, from `from` along `dir`: a weapon of yours (or the Lab's test launcher,
 ## `by`) as `weapon_` (null: just the file). `target_` is what a homing or re-aiming file
 ## goes for. `speed` / `damage` / `head`: the file's speed and damage times these, and its
-## head bonus. Online, friends see a copy fly. Returns it, or null (too many in the air).
+## head bonus. Online, friends see a copy fly. Returns it, or null (nobody to fire it).
 static func fire_yours(shot: ShotDef, p: Player, weapon_: WeaponDef, from: Vector3, dir: Vector3, by: WeaponHandler = null,
 		target_: Node3D = null, speed := 1.0, damage_ := 1.0, head := 1.0) -> KitShot:
-	if shot == null or p == null or not p.is_inside_tree() or alive >= max_alive:
+	if shot == null or p == null or not p.is_inside_tree():
 		return null
 	var k := KitShot.new()
 	k.def = shot

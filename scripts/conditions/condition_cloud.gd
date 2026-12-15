@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 		for c in Conditions.near(at + Vector3.UP * height * 0.5, radius + height):
 			var p := Combat.center(c.body)
 			if Vector2(p.x - at.x, p.z - at.z).length() <= radius and p.y >= at.y - 0.5 and p.y <= at.y + height + 0.5:
-				c.build(gives, gives_per_s * delta, by)
+				c.build(gives, gives_per_s * delta, by if is_instance_valid(by) else null)   # (whoever made it may be gone)
 
 
 ## Does it block the line from `a` to `b` (seen from above, a cylinder)?

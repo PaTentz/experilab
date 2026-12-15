@@ -80,7 +80,7 @@ func _fire() -> void:
 	if def.shot.fire_sound != null:
 		Sfx.play_def(def.shot.fire_sound, origin)
 	_burst += 1
-	_wait = def.every
+	_wait = maxf(_wait, -get_physics_process_delta_time()) + def.every   # (what this one came late counts toward the next, or every gap would round up to a whole tick)
 	if _burst >= def.repeats:
 		queue_free()
 
@@ -267,7 +267,7 @@ func _drop_later(floor: Vector3, top: Vector3) -> void:
 	var fire := func() -> void:
 		var holder := mark.get_parent()
 		mark.queue_free()
-		if holder == null or not holder.is_inside_tree() or KitShot.alive >= KitShot.max_alive:
+		if holder == null or not holder.is_inside_tree() or (s.is_empty() and KitShot.alive >= KitShot.max_alive):
 			return
 		var k := KitShot.new()
 		k.def = shot
@@ -329,9 +329,9 @@ func _walled(at: Vector3) -> bool:
 var _walled_at := {}   # start point -> a wall between it and the shooter (this burst)
 
 
-## One projectile, at `at`, going `vel`. Null when there are too many in the air already.
+## One projectile, at `at`, going `vel`. Null when enemies have too many in the air already (yours always go).
 func spawn(shot: ShotDef, at: Vector3, vel: Vector3) -> KitShot:
-	if KitShot.alive >= KitShot.max_alive:
+	if side.is_empty() and KitShot.alive >= KitShot.max_alive:
 		return null
 	if depth == 0 and is_instance_valid(shooter) and shooter is Fighter and _walled(at):
 		return null
@@ -367,6 +367,6 @@ static func _made_by(n: Node, owners: Array) -> bool:
 		who = n.get("shooter")
 	if who == null and "by" in n:
 		who = n.get("by")
-	if who == null or not is_instance_valid(who):
-		return who != null or not ("by" in n)   # (a shooter that's gone: an enemy's; a cloud nobody made: left alone)
+	if who == null or not is_instance_valid(who):   # (a freed one also reads as null: the note it left says there was one)
+		return n.has_meta(&"from") or not ("by" in n)   # (a shooter that's gone: an enemy's; a cloud nobody made: left alone)
 	return owners.has(who)

@@ -30,6 +30,30 @@ func _hasp_checks(player) -> void:
 	var was_at: Vector3 = player.global_position
 	player.invulnerable = true
 	var at := Vector3(0, 300, 900)
+	# Its small bar hangs just over its body, not through it (it has no head to aim at: head_height 0).
+	var tall = await _hasp_at(player, at, 12.0)
+	var over: float = tall.over_head().y - tall.global_position.y
+	tall.size = 2.0
+	await _frames(2)
+	var over_big: float = tall.over_head().y - tall.global_position.y
+	# It hears you near, wall or not, but not from a floor up.
+	tall.size = 1.0
+	tall.brain_on = true
+	tall.def = tall.def.duplicate()
+	tall.def.sight_range = 0.0   # (hearing only)
+	tall.situation = &"idle"
+	var hear_r: float = tall.def.hear_range
+	_put(player, at + Vector3(0, hear_r + 3.0, 1.0))
+	player.velocity = Vector3.ZERO
+	tall._idle_update(0.016)
+	var deaf_up: bool = tall.situation == &"idle"
+	_put(player, at + Vector3(0, 0.1, hear_r * 0.5))
+	tall.def.sight_range = 99.0
+	tall._idle_update(0.016)
+	var hears: bool = tall.situation != &"idle"
+	_check("hasp: its bar hangs over its body (higher when it's bigger); it hears you near, not from a floor above",
+		over > 1.9 and over < 2.6 and over_big > over + 1.5 and deaf_up and hears, [over, over_big, hear_r, deaf_up, hears])
+	await _crowd_free([tall])
 	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(80, 1, 80))
 	await _frames(2)
 
@@ -510,5 +534,11 @@ func _hasp_mode_checks() -> void:
 	var won: bool = a.won and run.state == run.State.WON
 	_check("hasp mode: its arena brings one, then (a breath later) a pack of three; in the pack only one attacks at a time (several attacks in 15 s); it's won when the last is down",
 		first == 1 and right and not_yet and came and most == 1 and attacks >= 3 and won, [first, right, not_yet, came, most, attacks, won])
+	# The win screen keeps saying who you beat after the bodies are gone (no boss: no clock).
+	var ui = get_first_node_in_group("fight_ui")
+	var gone: bool = await _until(func() -> bool: return a.all_fighters().is_empty(), 300)
+	await _frames(5)
+	var says := [ui.end_screen.visible, ui.end_screen.get_node("%Title").text, ui.end_screen.get_node("%Sub").text]
+	_check("win screen: still says who you beat once the bodies are gone", gone and says[0] and says[1] == "HASP BEATEN" and not String(says[2]).contains(":"), [gone, says])
 	Progress.beaten.erase("HASP")
 	await _mode_back(10)

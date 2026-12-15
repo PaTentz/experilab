@@ -244,6 +244,11 @@ func _fill_boss_bar(f: Fighter) -> void:
 var _bar_came := {}   ## fighter id -> when its small bar came up
 
 
+## Where a warning about it points: its chest, or lower on a low one.
+static func warn_spot(f: Fighter) -> Vector3:
+	return Vector3(f.global_position.x, minf(f.top_y(), f.global_position.y + 1.4), f.global_position.z)
+
+
 func _draw_small_bars() -> void:
 	var p := _player()
 	if p == null:
@@ -251,15 +256,15 @@ func _draw_small_bars() -> void:
 	var cam: Camera3D = p.camera
 	var now := _now()
 	for f: Fighter in _fighters():
-		if f.def.tier >= FighterDef.Tier.MINI_BOSS or f.health.is_dead:
+		if f.def.tier >= FighterDef.Tier.MINI_BOSS:
 			continue
 		var age := now - f.hurt_at
-		if age > small_bar_time:
+		if age > small_bar_time or f.health.is_dead:
 			_bar_came.erase(f.get_instance_id())
 			continue
 		if not _bar_came.has(f.get_instance_id()):   # (more hits don't fade it in again)
 			_bar_came[f.get_instance_id()] = f.hurt_at
-		var top := f.global_position + Vector3.UP * (f.def.head_height + 0.7)
+		var top := f.over_head()
 		if cam.is_position_behind(top):
 			continue
 		var at := cam.unproject_position(top)
@@ -308,7 +313,7 @@ func _update_warnings() -> void:
 	var count := 0
 	for f: Fighter in winding:
 		var id := f.get_instance_id()
-		var at := f.global_position + Vector3.UP * minf(f.def.head_height, 1.4)
+		var at := warn_spot(f)
 		var edge: Variant = UiStyle.off_screen(cam, at, size, 24.0)
 		if edge == null:   # in view: a warning it had flashes onto it
 			if _warned.has(id):
@@ -344,7 +349,7 @@ func _draw_warnings() -> void:
 		_warn_arrow(c + dir * warn_arrow_radius, dir, Color(col, 0.9 * k))
 	for fl in _flashes:
 		var f := fl["fighter"] as Fighter
-		var at3 := f.global_position + Vector3.UP * minf(f.def.head_height, 1.4)
+		var at3 := warn_spot(f)
 		if cam.is_position_behind(at3):
 			continue
 		var s := cam.unproject_position(at3)
@@ -377,7 +382,7 @@ func _fill_end(a: FightArena) -> void:
 	end_screen.fade(clampf(t / 0.4, 0.0, 1.0) * end_dark, clampf((t - 0.25) / 0.3, 0.0, 1.0) if t >= 0.25 else 0.0)
 	var r := a.record()
 	var m := a.main_fighter()
-	var name := m.title.to_upper() if m != null else ""
+	var name := a.ended_name.to_upper()
 	var st := style_line(r)
 	var st_main := String(st[0]) if not st.is_empty() else ""
 	var st_best := String(st[1]) if not st.is_empty() else ""
@@ -387,8 +392,8 @@ func _fill_end(a: FightArena) -> void:
 		var tries := int(r["tries"])
 		var best_t := float(r["best_time"])
 		end_screen.show_won("%s BEATEN" % name if name != "" else "BEATEN",
-			"%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.has_boss() else ""),
-			("best time %s" % Run.format_time(best_t)) if a.has_boss() and best_t >= 0.0 and best_t < a.time else "",
+			"%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.ended_boss else ""),
+			("best time %s" % Run.format_time(best_t)) if a.ended_boss and best_t >= 0.0 and best_t < a.time else "",
 			st_main, st_best, st_col, ("%s  leave" % leave) if t >= a.retry_delay else "")
 		return
 	var phased := m != null and not m.def.phases.is_empty()

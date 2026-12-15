@@ -12,8 +12,12 @@ static func write_text(path: String, text: String) -> bool:
 	if f == null:
 		push_warning("SafeFile: cannot write %s" % tmp)
 		return false
-	f.store_string(text)
+	var whole := f.store_string(text) and f.get_error() == OK
 	f.close()
+	if not whole:   # (a full disk: the old file stays as it is)
+		push_warning("SafeFile: cannot write all of %s" % tmp)
+		DirAccess.remove_absolute(tmp)
+		return false
 	var err := DirAccess.rename_absolute(tmp, path)
 	if err != OK:
 		push_warning("SafeFile: cannot swap %s in (%s)" % [path, error_string(err)])

@@ -2058,7 +2058,26 @@ func _kit_shot_checks(player) -> void:
 	VO.start(vol.call("sphere"), null, null, null, null, at, Vector3.FORWARD, holder)
 	await _frames(2)
 	var capped: int = get_nodes_in_group("kit_shots").size()
+	# (full of theirs: yours still fly, and don't count)
+	var mine = KS.fire_yours(load("res://resources/weapons/shots/grenade.tres"), player, null, at + Vector3.UP * 3.0, Vector3.UP)
+	var mine_flies: bool = mine != null and KS.alive == 20
+	if mine != null:
+		mine.queue_free()
 	KS.max_alive = was_cap
+	VO.clear_all(self)
+	await _frames(2)
+	# Bursts come as often as `every` says: 30 gaps of 0.11 s take 3.3 s (they took 3.5: each gap
+	# rounded up to a whole tick).
+	var beat = vol.call("fan3").duplicate()
+	beat.also = []
+	beat.every = 0.11
+	beat.repeats = 31
+	var pace = VO.start(beat, null, null, null, null, at, Vector3.UP, holder)
+	var ticks := 0
+	while is_instance_valid(pace) and ticks < 400:
+		await physics_frame
+		ticks += 1
+	_check("projectiles: the enemies' cap leaves yours alone; a volley's bursts come as often as its file says", mine_flies and absf(ticks - 198) <= 2, [mine_flies, ticks])
 	VO.clear_all(self)
 	wall_box.queue_free()
 	floor_box.queue_free()

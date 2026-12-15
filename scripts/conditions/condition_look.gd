@@ -28,7 +28,7 @@ static func put_on(body: Node3D) -> ConditionLook:
 		l.height = maxf((cap[1] as Vector3).y - (cap[0] as Vector3).y + float(cap[2]) * 2.0, 0.5)
 		l.radius = maxf(float(cap[2]), 0.2)
 	if body is Fighter and (body as Fighter).def != null:
-		l.meter_height = (body as Fighter).def.head_height + 0.7   # (FightUI's small bar)
+		l.meter_height = (body as Fighter).over_head().y - body.global_position.y if body.is_inside_tree() else l.height + 0.4   # (where its small bar is)
 	body.add_child(l)
 	return l
 

@@ -231,6 +231,17 @@ func main_fighter() -> Fighter:
 	return all[0] if not all.is_empty() else null
 
 
+## Who the fight was about, kept as it ends: the end screen still says it once the bodies are gone.
+var ended_name := ""
+var ended_boss := false
+
+
+func _note_end() -> void:
+	var m := main_fighter()
+	ended_name = m.title if m != null else ""
+	ended_boss = has_boss()
+
+
 ## Is its fight about a boss (or a mini-boss)? Plain enemies get no 3-2-1 and no clock.
 func has_boss() -> bool:
 	var m := main_fighter()
@@ -294,6 +305,7 @@ func _on_player_died() -> void:
 	if lost or won:
 		return
 	lost = true
+	_note_end()
 	# Not its hit that finished you (lava, a saw, a fall): that's what killed you.
 	var p := Players.local()
 	if p != null and p.last_hurt_source != "" and p.last_hurt_source != _struck_source:
@@ -337,6 +349,7 @@ func _on_fighter_died() -> void:
 		_wave_in = wave_gap
 		return
 	won = true
+	_note_end()
 	_end_t = 0.0
 	progress = 1.0
 	if not practicing():

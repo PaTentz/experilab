@@ -201,6 +201,8 @@ func _reset_section() -> void:
 	var p = _p()
 	if p != null and p.is_inside_tree():
 		p.respawn()
+		p.head.rotation.x = 0.0   # (looking level: a section aimed up or down)
+		p.buttons.always_read = false
 		p.invulnerable = _inv0
 		if p.style != null:
 			p.style.reset()

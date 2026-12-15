@@ -291,7 +291,7 @@ func _idle_update(delta: float) -> void:
 	var d := _dist()
 	if d > def.sight_range or _gives_up():   # (too far, or so far from its home it would give up at once)
 		return
-	if d <= def.hear_range:   # (this close it hears you, wall or not)
+	if global_position.distance_to(target.global_position) <= def.hear_range:   # (this close it hears you, wall or not; a floor above counts as far as it is)
 		notice()
 		return
 	_look_in -= delta   # (looking costs a ray: 5 times a second is plenty)
@@ -934,6 +934,20 @@ func _chest() -> Vector3:
 
 
 ## [segment start, segment end, radius]: where your hits land (its Shape capsule).
+const OVER_HEAD := 0.4   ## metres over the top of its body
+
+## The top of its body right now (world height): what hangs over it (its small bar, what's on it)
+## goes from here, so a low or a grown one carries it at the right height too.
+func top_y() -> float:
+	var c := get_hit_capsule()
+	return maxf((c[0] as Vector3).y, (c[1] as Vector3).y) + float(c[2])
+
+
+## Where its small bar and the rings of what's building on it hang: just over its body.
+func over_head() -> Vector3:
+	return Vector3(global_position.x, top_y() + OVER_HEAD, global_position.z)
+
+
 func get_hit_capsule() -> Array:
 	var cap := _shape.shape as CapsuleShape3D if _shape != null else null
 	if cap == null:
