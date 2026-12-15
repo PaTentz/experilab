@@ -1340,6 +1340,3 @@ var lab_tab := "Screen"   ## the Lab tab that section sits in
 func lab_sections() -> Array:
 	return [["HUD colors", [UiStyle.LOOK], "Screen", false, ["gold", "ink", "cyan", "dim_text", "small", "mid", "big", "outline_px"]]]
 
-
-var lab_group_tabs := {"Speed lines": "Feel", "Hit marker": "Pop-ups", "Where you got hit from": "Pop-ups", "Rings round the crosshair": "Pop-ups",
-	"Words under the crosshair": "Pop-ups", "Edge arrows and warnings": "Pop-ups", "Flashes over the screen": "Pop-ups", "Corner counters": "Pop-ups"}

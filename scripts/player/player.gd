@@ -914,5 +914,4 @@ func _init() -> void:
 
 var lab_section := "Player"   ## its section in the Lab (F1)
 var lab_tab := "Movement"   ## the Lab tab that section sits in
-var lab_group_tabs := {"Health": "Health", "Mouse": "Controls"}   ## your health with the healing, the mouse with the controls
 var lab_fight := true   ## changing its knobs changes the fight (a run with it changed sets no best time)

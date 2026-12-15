@@ -58,7 +58,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var rope_opacity := 1.0         ## how solid your hook and its rope are. 0 = gone
 @export_range(0.0, 1.0, 0.05) var rope_fade_in := 0.0         ## how long the rope takes to appear when you fire the hook, in seconds. 0 = at once
 @export_range(0.0, 2.0, 0.05) var rope_fade_out := 0.0        ## how long the rope takes to fade away after you let go, in seconds. 0 = gone at once
-@export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, in the Shots tab. 0 = gone
+@export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, with the gun in the Weapons tab. 0 = gone
 @export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
 @export_range(0.0, 1.0, 0.05) var explosion_opacity := 1.0    ## how solid explosions are: the fire, the smoke and their light. Less = you see who's still standing in there
 @export_range(0.1, 4.0, 0.1) var explosion_fade_out := 1.0    ## how long explosions take to fade out: 1 = as normal (fire 0.2 seconds, smoke 0.9), 2 = twice as long
@@ -931,10 +931,9 @@ func _init() -> void:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "FX"   ## its section in the Lab (F1)
-var lab_tab := "Visuals"   ## the Lab tab that section sits in
-var lab_group_tabs := {"Hit numbers and words together": "Pop-ups", "Damage numbers": "Pop-ups", "Words over enemies": "Pop-ups", "Conditions on enemies": "Pop-ups", "Soft glow": "Shots"}
+var lab_tab := "Hits & kills"   ## the Lab tab that section sits in
 
 
 ## Its other section: a boss kill's moment.
 func lab_sections() -> Array:
-	return [["Kill moment", [kill_moment], "Visuals", false]]
+	return [["Kill moment", [kill_moment], "Hits & kills", false]]

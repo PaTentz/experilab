@@ -124,4 +124,4 @@ func _init() -> void:
 
 
 var lab_section := "Fight feel"   ## its section in the Lab (F1)
-var lab_tab := "Feel"
+var lab_tab := "Hits & kills"

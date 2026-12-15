@@ -364,7 +364,7 @@ func _sound_lab_checks() -> void:
 	var groups := func(section: String) -> Array:
 		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
 	_check("lab regroup: small tabs shared, hook groups first; the sound groups by kind (no per-boss groups: the old bosses are in legacy/)",
-		lab._tab_sections.get("Game", []).has("Run") and lab._tab_sections["Game"].has("Lab")
+		lab._tab_sections.get("Screen", []).has("Run") and lab._tab_sections["Testing"].has("Lab")
 		and not lab._tab_sections.has("Run") and not lab._sections.has("Boss")
 		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("Enemy and boss sounds")
 		and groups.call("Sound").filter(func(g: String) -> bool: return g.ends_with(" sounds")).size() == 4
@@ -633,16 +633,20 @@ func _lab_tabs_checks(lab: Node) -> void:
 	var tabs: Array = []
 	for i in lab._tabs.get_tab_count():
 		tabs.append(lab._tabs.get_tab_title(i))
-	var listed: Array = tabs.filter(func(t: String) -> bool: return lab.TAB_ORDER.has(t))
-	# A tab outside the list is only a fight's own (its fighters, its arena, the classic boss): a new
-	# system's section that names no tab would otherwise quietly get one of its own.
-	var stray: Array = tabs.filter(func(t: String) -> bool: return not lab.TAB_ORDER.has(t) \
-		and not (lab._tab_sections[t] as Array).all(func(e: String) -> bool: return lab.kit.names.has(e) or e == "Boss"))
-	var in_order: bool = listed == lab.TAB_ORDER.filter(func(t: String) -> bool: return tabs.has(t)) \
-		and tabs.slice(0, 6) == ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies"] and tabs.back() == "Tech"
-	var placed: bool = lab._tab_sections["Tech"][0] == "Lab/Lab panel" and lab._tab_sections["Controls"].has("Player/Mouse") \
-		and lab._tab_sections["Health"][0] == "Player/Health" and lab._tab_sections["Enemies"][0] == "Lab/All enemies" \
-		and lab._tab_sections["Weapons"].slice(0, 3) == ["Carrying", "Switching", "Loadout"] and lab._tab_sections["Melee"][0] == "Melee" \
+	var names: Array = LabLayout.tab_names()
+	var listed: Array = tabs.filter(func(t: String) -> bool: return names.has(t))
+	# No tab outside the list: a new system's section that names none would quietly get one of its own.
+	var stray: Array = tabs.filter(func(t: String) -> bool: return not names.has(t) and t != "Boss")
+	var in_order: bool = listed == names.filter(func(t: String) -> bool: return tabs.has(t)) and names.size() == 11 \
+		and tabs.slice(0, 4) == ["Movement", "Weapons", "Hits & kills", "Enemies"]
+	# What the layout names is really there (a renamed section or group would leave a hole in it).
+	for e: String in LabLayout.places():
+		var sec: String = e.get_slice("/", 0)
+		if lab._sections.has(sec) and (lab._entry_props(e) as Array).is_empty():
+			stray.append("nothing in " + e)
+	var placed: bool = lab._tab_sections["Testing"].has("Lab/Lab panel") and lab._tab_sections["Camera & controls"].has("Player/Mouse") \
+		and lab._tab_sections["Health & style"][0] == "Player/Health" and lab._tab_sections["Enemies"][0] == "Lab/All enemies" \
+		and lab.path_of("Pistol shots", "Bullet") == "Weapons  ›  Pistol  ›  Bullet" and lab.path_of("Fight UI", "Small bars") == "Enemies  ›  Health bars  ›  Normal enemies" \
 		and lab._entry_props("Lab/Lab panel").has("show_stats") and not lab._entry_props("Player").has("max_health") \
 		and not lab._entry_props("Lab").has("enemy_damage")
 	var seen := {}
@@ -663,7 +667,7 @@ func _lab_tabs_checks(lab: Node) -> void:
 	# Reset tab on Controls puts the mouse back but leaves running (same section, Movement tab).
 	lab.set_value("Player", "mouse_sensitivity", 0.004)
 	lab.set_value("Player", "run_speed", 12.0)
-	lab._tabs.current_tab = tabs.find("Controls")
+	lab._tabs.current_tab = tabs.find("Camera & controls")
 	for e: String in lab.current_tab_sections():
 		lab.reset_entry(e)
 	var reset_ok: bool = not (lab._overrides.get("Player", {}) as Dictionary).has("mouse_sensitivity") \
@@ -673,7 +677,7 @@ func _lab_tabs_checks(lab: Node) -> void:
 	await _frames(1)
 	var heads: Array = lab._search_list.get_children().filter(func(c: Node) -> bool: return c is Label).map(func(c: Label) -> String: return c.text)
 	lab.search("")
-	var search_ok: bool = heads.has("TECH  ›  LAB PANEL")
+	var search_ok: bool = heads.has("TESTING  ›  FRAME RATE DISPLAY AND LAB PANEL  ›  LAB PANEL")
 	_check("lab tabs: in order, moved groups where they act, every knob shown once, Reset tab only its own, search names the tab",
 		in_order and stray.is_empty() and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
 		[tabs, stray, placed, twice.slice(0, 4), lost.slice(0, 4), seen.size(), reset_ok, heads])
@@ -715,6 +719,7 @@ func _lab_fits_checks() -> void:
 		(b as Button).pressed.emit()
 		await _frames(1)
 		for key: String in lab._fold_boxes.keys():
+			(lab._fold_boxes[key].get_parent() as Control).visible = true
 			(lab._fold_boxes[key] as Control).visible = true   # (shown only: your folds stay as they were)
 		await _frames(2)
 		widest = maxf(widest, panel.size.x)
@@ -829,7 +834,7 @@ func _speed_lines_checks() -> void:
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
 	lab.set_value("HUD", "speed_lines_color", null)
 	_check("speed lines: their colour is a Lab setting, in the Feel tab", tinted.is_equal_approx(Color(0.2, 0.9, 0.4, 0.5))
-		and lab.tab_of_group("HUD", "Speed lines") == "Feel" and hud.speed_lines_color == Color.WHITE, tinted)
+		and lab.tab_of_group("HUD", "Speed lines") == "Movement" and hud.speed_lines_color == Color.WHITE, tinted)
 	player.velocity = Vector3.ZERO
 	sw._peak = 0.0
 	gun.player.arsenal.switch_to(was)

@@ -1,6 +1,6 @@
 class_name ConditionTuning
 extends Node
-## The Lab's Conditions tab (docs/conditions.md): the numbers every condition shares. Each
+## The Lab's Status effects tab (docs/conditions.md): the numbers every condition shares. Each
 ## condition and reaction has its own section next to this one (its file's numbers).
 
 @export var conditions_on := true:   ## conditions build up and start (off: nothing new starts; what's on runs out). Turn off to feel the fight without them

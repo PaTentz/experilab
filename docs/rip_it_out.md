@@ -86,7 +86,7 @@ Codex, recordings. Numbers get tuned on play.
 
 **Step 1 BUILT 2026-12-14:** `RipDef` / `RipBook` (resources/rip/rip_book.tres: whip pull 6, hook punch 8,
 chainsaw rip 8, punch 2, uppercut 3), `FighterDef.rip_supply`, `Rip` (player.rip: each enemy's supply,
-matching, Lab section "Rip it out" on the Health tab), `RipShard` (bursts out, curves to you, heals
+matching, Lab section "Rip it out" on the Health & style tab), `RipShard` (bursts out, curves to you, heals
 on arrival as "rip"; grey while poisoned). "rip" joins the style meter's boosted heals. Offline only
 for now, like the style meter. Weapon swings strike as kind "punch" with their weapon armed: a row
 with a weapon matches those, a "punch" row only a bare fist (the style meter's freshness had the

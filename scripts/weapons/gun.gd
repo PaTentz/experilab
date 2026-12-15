@@ -159,7 +159,7 @@ func lab_sections() -> Array:
 	var out := super()
 	if not out.is_empty():
 		out.insert(1, ["Loadout", [self], "Weapons", true])
-	for d: WeaponDef in Weapons.LIST:   # (the Shots tab: how each gun's shots look; what it throws, if it throws something)
+	for d: WeaponDef in Weapons.LIST:   # (how each gun's shots look; what it throws, if it throws something)
 		if not works(d) or d.lab_section == "":
 			continue
 		var thrown_shot: ShotDef = null
@@ -167,9 +167,9 @@ func lab_sections() -> Array:
 			if a != null and a.delivery == WeaponAction.Delivery.PROJECTILE and a.shot != null:
 				thrown_shot = a.shot
 		if thrown_shot != null:   # (its direct damage is the gun's, and what stops it is for enemies' shots: not here)
-			out.append([d.lab_section + " shots", [thrown_shot], "Shots", true, ["damage", "flags"]])
+			out.append([d.lab_section + " shots", [thrown_shot], "Weapons", true, ["damage", "flags"]])
 		else:
-			out.append([d.lab_section + " shots", [d.streak_now()], "Shots", false])
+			out.append([d.lab_section + " shots", [d.streak_now()], "Weapons", false])
 	return out
 
 

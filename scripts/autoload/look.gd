@@ -285,4 +285,4 @@ func _init() -> void:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Look"   ## its section in the Lab (F1)
-var lab_tab := "Visuals"   ## the Lab tab that section sits in
+var lab_tab := "World"   ## the Lab tab that section sits in

@@ -297,8 +297,8 @@ func _bind_sounds() -> void:
 func _init() -> void:
 	id = &"melee"   # (player.melee)
 	title = "Punch"
-	lab_section = "Melee"   # (its own Lab tab: Melee)
-	lab_tab = "Melee"
+	lab_section = "Melee"
+	lab_tab = "Weapons"
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

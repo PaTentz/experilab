@@ -136,7 +136,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var unaffected_by: Array[LiquidKind] = []
 
 @export_group("Conditions")
-## Its conditions' meters, times this (on top of its tier: the Lab's Conditions tab). Bigger =
+## Its conditions' meters, times this (on top of its tier: the Lab's Status effects tab). Bigger =
 ## harder to set burning, frozen...; smaller = it catches everything quickly.
 @export_range(0.1, 10.0, 0.05) var condition_meter := 1.0
 ## How strong conditions are on it (damage, how long they last), times this (on top of its tier).

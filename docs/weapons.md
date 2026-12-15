@@ -388,7 +388,7 @@ is its weak case). Sounds reuse "swing", "swing_big" and "throw".
 
 ## The Lab's test launcher
 
-Lab, Tech tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
+Lab, Testing tab, **Test launcher**: turn it on and right mouse fires any shot file as yours
 (pick it in `shot`; speed, damage and head bonus are knobs; `home_on_aim` lets homing shots
 home on what you aim at). Its switch isn't saved: every start has it off, so right mouse
 is always your weapon's when the game opens (any Lab knob can do this: `lab_not_saved()`). It's for trying projectile ideas before they're weapons; it isn't

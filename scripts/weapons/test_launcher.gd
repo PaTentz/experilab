@@ -104,4 +104,4 @@ func lab_not_saved() -> PackedStringArray:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Test launcher"   ## its section in the Lab (F1)
-var lab_tab := "Tech"   ## the Lab tab that section sits in
+var lab_tab := "Testing"   ## the Lab tab that section sits in

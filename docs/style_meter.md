@@ -158,7 +158,7 @@ the other two were dropped):
 
 **Step 1 BUILT 2026-12-14** (core, feed, ranks): `StyleMeter` (scripts/style/style_meter.gd, player.style),
 the book (resources/style/style_book.tres: 8 ranks, 24 moves, 9 modifiers), `StyleUi`, Lab sections
-"Style meter" (Health tab) and "Style meter UI" (Screen tab), Settings "style meter" + "style meter
+"Style meter" and "Style meter UI" (both Health & style tab), Settings "style meter" + "style meter
 size" (HUD), tests/smoke/style.gd (section "style", 8 checks, each shown to fail). Screenshot:
 `tests/perf/shot.gd ... hud=1 style=<points>`. All five steps built. Not wired yet: hazard kills
 (needs "who lured it").

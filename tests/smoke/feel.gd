@@ -438,13 +438,13 @@ func _shot_look_checks(player) -> void:
 	# The Lab: one section a gun, in its own tab, described; nothing in it that does nothing.
 	var missing := []
 	for s: String in ["Assault rifle shots", "Pistol shots", "Shotgun shots", "Sniper shots", "Fire bow shots", "Bomb launcher shots", "Boomerang shots"]:
-		if not lab._sections.has(s) or lab.tab_of(s) != "Shots":
+		if not lab._sections.has(s) or not String(lab.path_of(s, "Trail")).begins_with("Weapons  ›  " + s.trim_suffix(" shots")):
 			missing.append(s)
 	var arrow: Array = lab._sections["Fire bow shots"]["props"].map(func(p: Dictionary) -> String: return p["name"]) if missing.is_empty() else []
 	lab.set_value("Assault rifle shots", "width", 6.0)
 	var wide: float = rifle.streak.width
 	lab.set_value("Assault rifle shots", "width", null)
-	_check("shot look: every gun's shots are in the Lab's Shots tab, described, and changing one changes that gun", missing.is_empty() and wide == 6.0
+	_check("shot look: every gun's shots are with the gun in the Lab, described, and changing one changes that gun", missing.is_empty() and wide == 6.0
 		and rifle.streak.width == 1.0 and lab.knob_doc("Assault rifle shots", "speed") != "" and arrow.has("speed") and arrow.has("gravity") and arrow.has("trail_time")
 		and arrow.has("radius") and not arrow.has("damage") and not arrow.has("flags"), [missing, wide, rifle.streak.width, arrow])
 	player.invulnerable = inv
@@ -545,7 +545,11 @@ func _pop_up_checks(player) -> void:
 	var silent := []
 	var unread := []
 	var n := 0
-	for e: String in lab._tab_sections.get("Pop-ups", []):
+	var pops: Array = ["Countdown", "Style meter UI", "Fight UI/Small bars", "Fight UI/Boss bar", "Fight UI/Attack warnings"]
+	for e: String in lab._group_tab:
+		if (e.begins_with("HUD/") and e != "HUD/Speed lines") or e in ["FX/Damage numbers", "FX/Hit numbers and words together", "FX/Words over enemies", "FX/Conditions on enemies"]:
+			pops.append(e)
+	for e: String in pops:
 		var sec: String = e.get_slice("/", 0) if lab._group_tab.has(e) else e
 		var script: Script = lab._sections[sec]["objects"][0].get_script()
 		for p: String in lab._entry_props(e):
@@ -557,7 +561,7 @@ func _pop_up_checks(player) -> void:
 				code += FileAccess.get_file_as_string(path)
 			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
 				unread.append(p)
-	_check("pop-ups: all in the Lab's Pop-ups tab, each explained and used", n > 70 and silent.is_empty() and unread.is_empty(), [n, silent, unread])
+	_check("pop-ups: every setting explained and used", n > 70 and silent.is_empty() and unread.is_empty(), [n, silent, unread])
 
 
 ## Colours in the Lab: all found by "color" or "colour", and changing one changes what's drawn.
@@ -817,5 +821,5 @@ func _contact_checks() -> void:
 	for k: String in ["contact_shadows", "contact_shadow_length", "contact_shadow_thickness"]:
 		lab.set_value("Engine", k, null)
 	var back := [ProjectSettings.get_setting(key + "enabled"), ProjectSettings.get_setting(key + "shadow_length")]
-	_check("contact shadows: the Lab switches them (Visuals tab), with length and thickness, and back", lab.tab_of_group("Engine", "Contact shadows") == "Visuals" and got[0] == true and got[1] == 2 and is_equal_approx(got[2], 0.05)
+	_check("contact shadows: the Lab switches them (World tab), with length and thickness, and back", lab.tab_of_group("Engine", "Contact shadows") == "World" and got[0] == true and got[1] == 2 and is_equal_approx(got[2], 0.05)
 		and was[0] == false and back == was, [was, got, back])

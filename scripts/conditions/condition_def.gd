@@ -31,14 +31,14 @@ enum Stack {
 
 @export_group("Lasting")
 @export_range(0.05, 60.0, 0.05, "or_greater") var duration := 5.0   ## seconds it lasts (times the target's strength)
-## It lasts its full time on every enemy. Off: strong enemies and bosses shake it off sooner (the Lab's Conditions tab).
+## It lasts its full time on every enemy. Off: strong enemies and bosses shake it off sooner (the Lab's Status effects tab).
 @export var full_time_on_all := false
 @export var stacking := Stack.REFRESH   ## starting again while it's on: Refresh = back to full time, Add = one more stack (stronger), Keep = nothing changes
 @export_range(1, 10) var max_stacks := 1   ## with ADD: the most stacks at once
 ## Its meter filled again while it's on: it turns into this (chilled -> frozen). Empty: none.
 @export var becomes: ConditionDef
 ## It takes control away (frozen, stunned...): on the same target it gets harder each time it
-## lands and then can't land for a while (the Lab's Conditions tab), so nothing can be locked
+## lands and then can't land for a while (the Lab's Status effects tab), so nothing can be locked
 ## down for good.
 @export var control := false
 @export_range(0, 10) var priority := 0   ## which icons show first when a body has many (higher first)

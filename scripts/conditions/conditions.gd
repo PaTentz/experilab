@@ -15,7 +15,7 @@ signal changed   ## what it does to the body changed (speed, can act...)
 
 const DOT_EVERY := 0.5   ## seconds between damage ticks (one number, not a stream)
 
-# The Lab's Conditions tab sets these (one value for every body).
+# The Lab's Status effects tab sets these (one value for every body).
 static var on := true                 ## off: nothing builds, nothing starts (what's on ends as it runs out)
 static var on_you := 0.6              ## how strong conditions are on players (damage and time), 1 = like on enemies
 static var you_meter := 1.0           ## players' meters, times this (bigger = harder to build up on you)

@@ -732,3 +732,11 @@ FFS?!?!?!?!"
 **Fixed at the root** (Claude's mistake): `pop_opacity` and `pop_size` now only change the numbers and words that pop up over what you hit.
 Countdown, style rank, counters, prompts, names and rings over enemies, warnings, crosshair: each by its own slider only. A test fails if
 another script reads them. Rule from now on: one setting changes one thing, and its description says what.
+
+**User (2026-12-15):** "do you think the categories and their subcategories, should be rename, so that a human would intuitively know where
+each settings is?" ... (on Claude's idea of showing settings in two places) "WE NEED TO HAVE NORMALLY CATEGORIZED AND SUCATEGORIZED DEV
+SETTINGS?! HOW HARD CAN IT BE?"
+**Built:** the Lab's 20 tabs are 11: Movement, Weapons, Hits & kills, Enemies, Status effects, Health & style, Screen, World, Sound, Camera &
+controls, Testing. A tab opens as a short list of categories that fold (Weapons > Pistol > Bullet > width; Enemies > Health bars > Normal
+enemies). Each setting has one home. One file decides it all: `scripts/lab/lab_layout.gd` (tab > category > group, shown names). Saved values
+and presets go by the old names underneath, so nothing was lost. The single settings' own names are as they were.

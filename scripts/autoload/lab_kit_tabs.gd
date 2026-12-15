@@ -133,8 +133,8 @@ func build() -> void:
 		_add("Arena: %s" % pname, pieces[pname], "Arena")
 
 
-func _add(section: String, objects: Array, tab: String) -> void:
-	lab._add_section(section, objects, tab, true)
+func _add(section: String, objects: Array, _of: String) -> void:
+	lab._add_section(section, objects, "Enemies", true)   # (LabLayout: in a category named after the enemy)
 	if lab._sections.has(section) and not names.has(section):
 		names.append(section)
 

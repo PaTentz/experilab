@@ -10,7 +10,7 @@ extends Control
 @export_range(0.2, 2.0, 0.05) var countdown_size := 1.0
 
 var lab_section := "Countdown"   ## its section in the Lab (F1)
-var lab_tab := "Pop-ups"
+var lab_tab := "Screen"
 
 const OUTLINE := Color(0, 0, 0, 0.85)
 

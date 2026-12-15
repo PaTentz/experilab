@@ -53,7 +53,6 @@ const CONTACT := "rendering/lights_and_shadows/contact_shadow/"
 		contact_shadow_thickness = v
 		ProjectSettings.set_setting(CONTACT + "surface_thickness", v)
 
-var lab_group_tabs := {"Contact shadows": "Visuals"}   ## (how the game looks: with the other looks)
 
 
 func _init() -> void:

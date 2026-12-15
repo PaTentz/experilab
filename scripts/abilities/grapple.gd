@@ -1081,8 +1081,8 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 func _init() -> void:
 	id = &"grapple"
 	title = "Grappling hook"
-	lab_section = "Grapple"   # (its own Lab tab: Grapple)
-	lab_tab = "Grapple"
+	lab_section = "Grapple"
+	lab_tab = "Movement"
 	phase = Phase.LATE   # (last of the LATE moves: after a dash decided what it does with the rope)
 
 

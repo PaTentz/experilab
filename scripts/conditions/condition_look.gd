@@ -91,7 +91,7 @@ func _fade(delta: float) -> void:
 		n.visible = on or up > 0.0
 
 
-## How solid and big its names, rings and coat are (the Lab's Pop-ups tab: Fx).
+## How solid and big its names, rings and coat are (the Lab's Status effects tab: Fx).
 func _fit_pop_ups() -> void:
 	for b in _badges:
 		b.modulate.a = Fx.badge_opacity * float(b.get_meta(&"up", 0.0))

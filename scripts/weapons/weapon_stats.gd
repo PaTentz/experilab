@@ -70,7 +70,7 @@ func can_aim() -> bool:
 @export_range(0.0, 1.0, 0.05) var ads_keeps_run := 0.0   ## how much of the running inaccuracy aiming does NOT take away. 0: fully aimed, a shot on the run lands where you aim; 1: aiming doesn't help while you run (stop to shoot)
 @export_range(0.0, 1.0, 0.05) var ads_keeps_air := 0.0   ## the same in the air (jumping, falling, on the rope). 0: fully aimed, an air shot lands where you aim; 1: aiming doesn't help in the air
 
-@export_group("Feel")
+@export_group("How heavy a shot feels")
 ## How heavy each shot feels. One number sets it all, by the same rules for every gun (Gun:
 ## Shot feel): how far the gun jumps back in your hands, the screen shake, the zoom punch, the
 ## size of the flash, and how hard a head hit lands (a brief freeze; light guns get none, so a

@@ -15,7 +15,7 @@ func _init() -> void:
 	title = "heal flask"
 	belt = Item.USE
 	lab_section = "Heal flask"
-	lab_tab = "Health"   # (with your health and the healing)
+	lab_tab = "Health & style"   # (with your health and the healing)
 	color = Color(1.0, 0.65, 0.15)
 	verb = "heal"
 	none_left = "no heals"

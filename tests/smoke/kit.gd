@@ -1453,7 +1453,7 @@ func _kit_mode_checks() -> void:
 	var kit_secs: bool = lab._sections.has(T) and lab._sections.has(T + ": stats") and lab._sections.has(T + ": posture") \
 		and not lab._prop_info(T + ": movement", "accel").is_empty() and lab._sections.has("%s: move %s" % [T, m0.id]) \
 		and (m0.hits.is_empty() or not lab._prop_info("%s: move %s hit 1" % [T, m0.id], "damage").is_empty()) \
-		and lab._sections.has(T + ": part Head") and lab._sections.has("Arena") and lab._section_tab.get(T + ": posture", "") == T \
+		and lab._sections.has(T + ": part Head") and lab._sections.has("Arena") and lab.path_of(T + ": posture", "") == "Enemies  ›  %s  ›  Posture" % T \
 		and lab._fight_sections.has(T + ": posture") and lab._prop_info(T, "brain_on").is_empty() and not lab._prop_info(T, "corpse_time").is_empty()
 	# A body part keeps its own numbers: the head changed, the other parts not.
 	var head = f.parts.filter(func(p): return p.name == "Head")[0]

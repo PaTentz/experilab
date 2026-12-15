@@ -194,4 +194,4 @@ func _now() -> float:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Style meter UI"   ## its section in the Lab (F1)
-var lab_tab := "Pop-ups"   ## the Lab tab that section sits in
+var lab_tab := "Health & style"   ## the Lab tab that section sits in
