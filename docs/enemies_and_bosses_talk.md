@@ -485,3 +485,23 @@ User: "i played a bit". No word yet on how it felt. From the recording (two figh
 
 **User (2026-12-15), asked if the Winch made the HASP fight more fun or more annoying:** "More fun". The Winch stays.
 The proposals above are still open.
+
+### The pistol's right click makes enemies vulnerable (talk, 2026-12-15)
+
+**User's idea, verbatim:** "also i want us to try something. the right click of the pistol, should somehow make enemies
+vulnerable (meaning they take more damage). some will also get popped. but heavy enemies will not pop. they will just
+be marked for more damage. what do you think?"
+
+**What exists:** the condition Exposed (takes 30 % more damage for 6 s, gold), used by nothing yet. Enemies have a weight
+(HASP 0.8, Winch 1.6). Pop rests 2 s.
+
+**Proposal (mine, not agreed):**
+- Every enemy it hits is Exposed. What else happens goes by the body: light = thrown up (as now), flying = falls for a
+  moment (the Winch; shorter than the crash, so the corded HASP stays the better target), heavy = stays put.
+- Short and strong: +50 % for 3 s, and the shot rests 4 s (now 2). With 6 s and a 2 s rest it would always be on, and
+  right-clicking everything first would be a chore instead of a choice.
+- All damage counts, from any weapon: mark, switch, hit hard.
+- It must be seen without reading: the body glows gold and the glow runs out with the time.
+- Line for heavy: weight 2 or more doesn't pop. No enemy that heavy exists yet, only a test dummy would show it.
+- Lab knobs: how much, how long, the rest, the weight line.
+- To watch when played: does the longer rest hurt the Pop combos that were fun.
