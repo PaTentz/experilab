@@ -539,3 +539,14 @@ Lab, Grapple: `enemy_first` (on/off), `enemy_first_deg`. Their own settings (fas
 double jump...) are theirs and live in the Lab, not in the game's defaults. Not played yet with this.
 - The recording: six starts of the Winch fight: 2 won (25.5 s with sword + hook, best rank X; 53 s with rifle + sword),
   2 lost, 2 without an end in the file. All damage taken in the four finished ones: HASP leaps.
+
+**User (2026-12-15):** "(i played a bit) the wall run is a bit weird. can we have some more settings for it?" then "i need
+to have more movement control on wall runs. maybe vertically too?" then "any other settings to our movement system?"
+- The recording (10 wall runs): your speed froze at what was left when you touched the wall (3 of 10 at about 7 m/s, you
+  run 15), and a jump into a wall rode it from 0.6 m up to 11 m.
+- **Built** (Lab, Wall-run): steering along the wall with the keys (speed up, brake, turn around), forward + look up or
+  down climbs or dives (8 m/s, from 12 degrees, full at 40). And settings, at their old values: speed, start lift, how fast
+  you may float up or sink, reach, letting go by pressing away, the wait before the next wall, full time on a new wall.
+- **Proposals for the rest of movement (mine, not agreed):** air turning (bend your flight where you look without losing
+  speed), falling faster than you rise, wall kick toward where you look, dashing up and down.
+  `air_wish_cap` (9) is still under their new run speed (15): that is why steering in the air feels weaker than the ground.

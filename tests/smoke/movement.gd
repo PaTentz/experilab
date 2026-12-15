@@ -783,6 +783,104 @@ func _grapple_checks(player) -> void:
 	await _frames(5)
 
 
+## The wall-run's settings: each one, turned, changes what it says, next to the same run with its
+## starting value (which is how the wall-run always felt). The wall is on your right.
+func _wallrun_settings_checks(p) -> void:
+	var w = p.wallrun
+	var spot := Vector3(700, 0.05, 700)
+	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))
+	await physics_frame
+	# One run: these settings, off you go beside the wall (2 m up) at 8 m/s with this upward speed.
+	var go := func(set_to: Dictionary, vy: float, n: int, steps: Array = [], at_start := Callable()) -> Array:
+		var was := {}
+		for k: String in set_to:
+			was[k] = w.get(k)
+			w.set(k, set_to[k])
+		var rows: Array = await _mt_run(p, spot + Vector3(0, 2, 0), n, [[0, "press", "move_forward"]] + steps, func(f: int) -> void:
+			if f == 0:
+				p.velocity = Vector3(0, vy, -8)
+			elif f == 5 and at_start.is_valid():   # (the first step still counts as on the floor)
+				at_start.call())
+		for k: String in was:
+			w.set(k, was[k])
+		return rows
+	var ran := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[14] == 1).size()
+	var top := func(rows: Array) -> float: return rows.map(func(r: Array) -> float: return r[1]).max() - spot.y - 2.0
+	var lowest_vy := func(rows: Array) -> float: return rows.filter(func(r: Array) -> bool: return r[14] == 1).map(func(r: Array) -> float: return r[4]).min()
+	var plain: Array = await go.call({"wallrun_steer": 0.0}, 0.0, 70)
+	var quick: Array = await go.call({"wallrun_speed": 15.0, "wallrun_steer": 0.0}, 0.0, 70)
+	var slow_build: Array = await go.call({"wallrun_speed": 15.0, "wallrun_accel": 5.0, "wallrun_steer": 0.0}, 0.0, 70)
+	_check("wall-run settings: wallrun_speed brings you up to speed, as fast as wallrun_accel says (0: you keep what you came with)",
+		ran.call(plain) > 50 and absf(plain[40][5] - plain[5][5]) < 0.01 and absf(plain[40][5]) < 9.6 and absf(absf(quick[40][5]) - 15.0) < 0.1 and absf(slow_build[40][5]) > 10.0 and absf(slow_build[40][5]) < 13.0,
+		[ran.call(plain), plain[40][5], quick[40][5], slow_build[40][5]])
+	var fell: Array = await go.call({}, -8.0, 10)
+	var fell_flat: Array = await go.call({"wallrun_start_up": 0.0}, -8.0, 10)
+	var fell_on: Array = await go.call({"wallrun_start_up": -20.0, "wallrun_max_fall": 5.0}, -8.0, 10)
+	_check("wall-run settings: wallrun_start_up is the lift when you touch a wall falling (0: only stops the fall; below: you keep sinking)",
+		fell[2][14] == 1 and fell[2][4] > 1.0 and fell_flat[2][14] == 1 and absf(fell_flat[2][4]) < 0.5 and fell_on[2][14] == 1 and fell_on[2][4] < -4.0, [fell[2][4], fell_flat[2][4], fell_on[2][4]])
+	var lift: Array = await go.call({}, 12.0, 70)
+	var low: Array = await go.call({"wallrun_max_rise": 3.0}, 12.0, 70)
+	_check("wall-run settings: wallrun_max_rise stops a jump into the wall from riding up it", ran.call(low) > 50 and top.call(lift) > 8.0 and top.call(low) < 5.5 and top.call(low) > 1.5, [top.call(lift), top.call(low)])
+	var sink: Array = await go.call({"wallrun_max_fall": 6.0}, 0.0, 80)
+	var hold: Array = await go.call({"wallrun_max_fall": 0.0}, 0.0, 80)
+	var norm: Array = await go.call({}, 0.0, 80)
+	_check("wall-run settings: wallrun_max_fall is how fast you sink on the wall", lowest_vy.call(sink) < -2.0 and absf(lowest_vy.call(norm) + 1.5) < 0.05 and lowest_vy.call(hold) > -0.01,
+		[lowest_vy.call(sink), lowest_vy.call(norm), lowest_vy.call(hold)])
+	var off_keys := [[20, "release", "move_forward"], [20, "press", "move_left"]]
+	var stays: Array = await go.call({}, 0.0, 40, off_keys)
+	var leaves: Array = await go.call({"wallrun_let_go": true}, 0.0, 40, off_keys)
+	_check("wall-run settings: wallrun_let_go: pressing away from the wall lets go (off: it doesn't)", stays[35][14] == 1 and leaves[18][14] == 1 and leaves[24][14] == 0 and leaves[35][0] < stays[35][0] - 0.2,
+		[stays[35][14], leaves[18][14], leaves[24][14], stays[35][0], leaves[35][0]])
+	var tap := [[20, "press", "move_left"], [21, "release", "move_left"], [21, "press", "move_right"]]   # (a moment away, then back at it)
+	var rest: Array = await go.call({"wallrun_let_go": true}, 0.0, 45, tap)
+	var no_rest: Array = await go.call({"wallrun_let_go": true, "wallrun_rest": 0.0}, 0.0, 45, tap)
+	var back := func(rows: Array) -> int:
+		var gone := false
+		for i in rows.size():
+			gone = gone or (i >= 18 and rows[i][14] == 0)
+			if gone and rows[i][14] == 1:
+				return i
+		return 999
+	_check("wall-run settings: wallrun_rest is the wait before a wall takes you again", back.call(no_rest) < 26 and back.call(rest) >= back.call(no_rest) + 9 and back.call(rest) < 45, [back.call(no_rest), back.call(rest)])
+	var far: Array = await go.call({"wallrun_reach": 0.1}, 0.0, 20)
+	_check("wall-run settings: wallrun_reach is how near a wall has to be", ran.call(far) == 0 and ran.call(plain) > 0, [ran.call(far), ran.call(plain)])
+	# All your wall time used up: on another wall, and on this one.
+	var other := func() -> void:
+		w._time = 99.0
+		w._timed_wall = Vector3.RIGHT
+	var same := func() -> void:
+		w._time = 99.0
+		w._timed_wall = Vector3.LEFT
+	var spent: Array = await go.call({}, 0.0, 20, [], other)
+	var fresh: Array = await go.call({"wallrun_new_wall": true}, 0.0, 20, [], other)
+	var fresh_same: Array = await go.call({"wallrun_new_wall": true}, 0.0, 20, [], same)
+	_check("wall-run settings: wallrun_new_wall gives a different wall the full time again (not the same one)", ran.call(spent) < 7 and ran.call(fresh) > 15 and ran.call(fresh_same) < 7, [ran.call(spent), ran.call(fresh), ran.call(fresh_same)])
+	# Steering: your keys along the wall, and forward + a look up or down.
+	var look := func(deg: float) -> Callable: return func() -> void: p.head.rotation.x = deg_to_rad(deg)
+	var run: float = p.run_speed
+	var turn_keys := [[20, "release", "move_forward"], [20, "press", "move_back"]]
+	var turn: Array = await go.call({"wallrun_max_time": 3.0}, 0.0, 70, turn_keys)
+	var no_turn: Array = await go.call({"wallrun_max_time": 3.0, "wallrun_steer": 0.0}, 0.0, 70, turn_keys)
+	var held_on: bool = turn.slice(10, 70).all(func(r: Array) -> bool: return r[14] == 1)
+	_check("wall-run steering: the back key brakes you, turns you around and runs you the other way, still on the wall (steer 0: you go on as you were)",
+		turn[18][5] < -8.0 and turn[60][5] > run - 0.2 and held_on and no_turn[60][5] < -8.0, [turn[18][5], turn[60][5], held_on, no_turn[60][5]])
+	var slow_in: Array = await go.call({"wallrun_min_speed": 2.0}, 0.0, 50, [], func() -> void: p.velocity.z = -4.0)
+	_check("wall-run steering: holding forward brings a slow start up to your run speed", slow_in[5][5] > -6.5 and slow_in[40][5] < -run + 0.1, [slow_in[5][5], slow_in[40][5]])
+	var up: Array = await go.call({}, 0.0, 60, [], look.call(60.0))
+	var down: Array = await go.call({}, 0.0, 14, [], look.call(-60.0))
+	var level: Array = await go.call({}, 0.0, 60, [], look.call(8.0))
+	var up_off: Array = await go.call({"wallrun_climb": 0.0}, 0.0, 60, [], look.call(60.0))
+	var up_no_key: Array = await go.call({}, 0.0, 60, [[4, "press", "move_right"], [4, "release", "move_forward"]], look.call(60.0))
+	_check("wall-run steering: forward + looking up climbs, looking down dives; a small look, no forward key or climb 0 doesn't",
+		ran.call(up) > 50 and absf(up[40][4] - w.wallrun_climb) < 0.1 and down[13][14] == 1 and down[13][4] < -5.0 \
+			and level[40][14] == 1 and level[40][4] < 1.0 and up_off[40][14] == 1 and up_off[40][4] < 1.0 and up_no_key[40][14] == 1 and up_no_key[40][4] < 1.0,
+		[up[40][4], down[13][4], level[40][4], up_off[40][4], up_no_key[40][4]])
+	p.head.rotation.x = 0.0
+	wall.queue_free()
+	root.get_node("MoveTraceFloor").queue_free()
+	await physics_frame
+
+
 ## An enemy near the crosshair wins over what's under it (Grapple.enemy_first): over a wall, the floor
 ## and a ledge; the one nearest the crosshair; not a dead one, one behind a wall, out of the cone or
 ## out of reach. Then a real press of the key takes you to it.
