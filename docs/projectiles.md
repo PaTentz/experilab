@@ -35,7 +35,7 @@ can't be parried or blocked plays the danger cue on its tell, like an unblockabl
 
 | Group | What's in it |
 |---|---|
-| Look | colour, size (its body and its hit), ball / bolt (stretched along its flight) / disc, its own light (only a few at once get one), or its own scene |
+| Look | colour, size (its body and its hit), its body file (`body`: resources/kit/shot_bodies/ ball, bolt (points along its flight), disc; a new body = a new file with its mesh), its own light (only a few at once get one), or its own scene |
 | Flight | speed; speeding up or slowing (accel, min, max); falling (gravity: a lob); homing (how fast it turns, for how long); curving; weaving (how far, how often); stop-and-go (stops after X s, hangs Y s, then aims at you again at a new speed); bounces off walls, floors, ceilings; life |
 | Hit (the shared HitPayload, docs/hits.md) | damage (times the Lab's enemy_damage), push / lift / pull (direct hits only, not its blast), tags ("fire", "explosive"...), flags (can't dodge / can't block / can't parry), conditions it builds up (`builds`: burning, wet... docs/conditions.md; its blast gives half) |
 | When it ends | a blast (radius, damage less toward its edge; walls stop it); a split into a new volley where it ends (in the air too, if asked); something left on the floor (a fire patch) for N seconds |

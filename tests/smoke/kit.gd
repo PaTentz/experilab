@@ -2054,6 +2054,25 @@ func _kit_shot_checks(player) -> void:
 	await _frames(3)
 	player.health = player.max_health
 	_check("projectiles: no more than the cap fly at once", capped == 20, capped)
+	# Its look is its body file (ShotDef.body): the mesh shared from the file, sized by the file's
+	# size x its width, pointing along its flight if the file says so; a new body file needs no code.
+	var bd = load("res://resources/weapons/bomb_launcher_def.tres")
+	var odd = load("res://scripts/kit/shot_body.gd").new()
+	odd.mesh = PrismMesh.new()
+	odd.size = Vector3(1, 2, 3)
+	odd.along_flight = true
+	var sd = bd.actions[0].shot.duplicate()
+	sd.body = odd
+	sd.look = null
+	sd.gravity = 0.0
+	var ks = KS.fire_yours(sd, player, bd, player.global_position + Vector3(0, 3, 0), Vector3.RIGHT)
+	await _frames(2)
+	var bodied: bool = ks._ball.mesh == odd.mesh and ks._ball.scale.is_equal_approx(odd.size * sd.radius * 2.0) \
+		and absf((-ks._ball.global_basis.z.normalized()).dot(ks.velocity.normalized())) > 0.99
+	var bolt_file: bool = shot.call("bolt").body_now().resource_path.ends_with("bolt.tres") and shot.call("orb").body_now().resource_path.ends_with("ball.tres")
+	var info := [ks._ball.mesh == odd.mesh, ks._ball.scale, bolt_file]
+	ks.queue_free()
+	_check("projectiles: a shot looks like its body file (mesh, size x its width, along its flight); the bolt shot uses the bolt file, the orb the ball", bodied and bolt_file, info)
 
 
 # One hit description for everyone (HitPayload, weapons_plan 14f A + H): enemy swings and

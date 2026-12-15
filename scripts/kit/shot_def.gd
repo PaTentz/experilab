@@ -16,8 +16,16 @@ extends HitPayload
 ## Its size: the radius of its body and of its hit, in metres. Bigger = easier to see, harder
 ## to slip past.
 @export_range(0.05, 3.0, 0.01, "or_greater") var radius := 0.3
-## Its shape: a ball, a bolt stretched along its flight (fast, sharp shots), or a flat disc.
-@export_enum("Ball", "Bolt", "Disc") var shape := 0
+## What it looks like (a ShotBody file: resources/kit/shot_bodies/): ball, bolt (stretched along its
+## flight: fast, sharp shots), disc (flat), or a new one. Empty = the ball.
+@export var body: ShotBody
+
+## The body it has, its own or the ball.
+func body_now() -> ShotBody:
+	return body if body != null and body.mesh != null else BALL
+
+
+static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 ## Its own light on what it passes (pretty, costs more: only a few at a time get one).
 @export var glow := false
 ## Optional: its own look (a scene), in place of the ball, bolt or disc.

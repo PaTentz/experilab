@@ -17,7 +17,7 @@ static var max_alive := 500
 static var speed_scale := 1.0
 
 static var alive := 0
-static var _meshes := {}   ## shape -> Mesh
+var _body: ShotBody   ## what it looks like (ShotDef.body_now)
 static var _mats := {}     ## colour -> material
 
 var def: ShotDef
@@ -72,7 +72,8 @@ func _ready() -> void:
 	if def.look != null:
 		add_child(def.look.instantiate())
 	_ball = MeshInstance3D.new()
-	_ball.mesh = _mesh_for(def.shape)
+	_body = def.body_now()
+	_ball.mesh = _body.mesh   # (one mesh per body file, shared by every shot with it)
 	_ball.material_override = _mat_for(def.color)
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.visible = def.look == null
@@ -630,43 +631,11 @@ func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 func _fit_look() -> void:
 	if def.spin != 0.0:   # (it turns flat round its up: the look and the disc with it)
 		rotation.y = deg_to_rad(def.spin) * _age
-	var r := radius * 2.0
-	match def.shape:
-		1:   # bolt
-			_ball.scale = Vector3(r * 0.6, r * 0.6, r * 2.2)
-		2:   # disc
-			_ball.scale = Vector3(r, r * 0.25, r)
-		_:
-			_ball.scale = Vector3.ONE * r
-	if def.shape == 1 and velocity.length() > 0.1:
+	_ball.scale = _body.size * (radius * 2.0)
+	if _body.along_flight and velocity.length() > 0.1:
 		var d := velocity.normalized()
 		var up := Vector3.UP if absf(d.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
 		_ball.global_basis = Basis.looking_at(d, up) * Basis.from_scale(_ball.scale)
-
-
-static func _mesh_for(shape: int) -> Mesh:
-	if not _meshes.has(shape):
-		var m: Mesh
-		if shape == 1:
-			var b := BoxMesh.new()
-			b.size = Vector3.ONE
-			m = b
-		elif shape == 2:
-			var c := CylinderMesh.new()
-			c.top_radius = 0.5
-			c.bottom_radius = 0.5
-			c.height = 1.0
-			c.radial_segments = 16
-			m = c
-		else:
-			var s := SphereMesh.new()
-			s.radius = 0.5
-			s.height = 1.0
-			s.radial_segments = 12
-			s.rings = 6
-			m = s
-		_meshes[shape] = m
-	return _meshes[shape]
 
 
 static func _mat_for(c: Color) -> StandardMaterial3D:

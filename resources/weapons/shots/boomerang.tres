@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/disc.tres" id="1_v3jo2"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_0vwy6"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/models/boomerang_flying.tscn" id="2_look"]
 
 [resource]
@@ -8,16 +10,14 @@ script = ExtResource("1")
 label = "boomerang"
 color = Color(0.95, 0.75, 0.3, 1)
 radius = 0.35
-shape = 2
-look = ExtResource("2_look")
+body = ExtResource("1_v3jo2")
 glow = true
+look = ExtResource("2_look")
 spin = 1440.0
 speed = 26.0
-max_speed = 120.0
 life = 5.0
 pierce = true
 returns_after = 0.85
 out_slow = 0.7
-return_speed = 1.2
 damage = 26.0
 tags = PackedStringArray("shot", "boomerang")

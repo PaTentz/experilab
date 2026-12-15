@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/bolt.tres" id="1_q8iv6"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_285uh"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_hdhoh"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="fire"]
@@ -12,8 +15,9 @@ script = ExtResource("1")
 label = "bolt"
 color = Color(1, 0.85, 0.3, 1)
 radius = 0.16
-shape = 1
+body = ExtResource("1_q8iv6")
 speed = 30.0
-damage = 8.0
 life = 3.0
 fire_sound = SubResource("fire")
+damage = 8.0
+tags = PackedStringArray("shot")

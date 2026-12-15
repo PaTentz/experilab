@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/ball.tres" id="1_vobx2"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_ywora"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_0jpsp"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="blast"]
@@ -12,16 +15,16 @@ script = ExtResource("1")
 label = "bouncing bomb"
 color = Color(0.55, 0.95, 0.3, 1)
 radius = 0.2
+body = ExtResource("1_vobx2")
 glow = true
 speed = 30.0
-max_speed = 120.0
 gravity = 20.0
 bounces = 3
 bounce_keep = 0.55
 life = 2.5
-damage = 20.0
-tags = PackedStringArray("shot")
 blast_radius = 4.0
 blast_damage = 55.0
 self_push = 17.0
 end_sound = SubResource("blast")
+damage = 20.0
+tags = PackedStringArray("shot")

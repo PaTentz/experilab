@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/ball.tres" id="1_i8bci"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_4mypt"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_emew8"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="fire"]
@@ -12,8 +15,9 @@ script = ExtResource("1")
 label = "speeding orb"
 color = Color(1, 0.35, 0.25, 1)
 radius = 0.26
+body = ExtResource("1_i8bci")
 speed = 3.0
 accel = 22.0
 max_speed = 28.0
-damage = 10.0
 fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
-[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/bolt.tres" id="1_ctu0q"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="4_s03fp"]
 [ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="c"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="cd"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="blast"]
 script = ExtResource("s")
@@ -14,20 +16,20 @@ script = ExtResource("1")
 label = "fire arrow"
 color = Color(1, 0.5, 0.12, 1)
 radius = 0.12
-shape = 1
+body = ExtResource("1_ctu0q")
 glow = true
 speed = 55.0
 max_speed = 200.0
 gravity = 12.0
 life = 5.0
-damage = 30.0
-tags = PackedStringArray("shot", "fire")
-builds = Dictionary[ExtResource("cd"), float]({
-ExtResource("c"): 40.0
-})
 blast_radius = 2.5
 blast_damage = 10.0
 self_push = 18.0
 leave = "res://scenes/hazards/fire.tscn"
 leave_time = 4.0
 end_sound = SubResource("blast")
+damage = 30.0
+tags = PackedStringArray("shot", "fire")
+builds = Dictionary[ExtResource("cd"), float]({
+ExtResource("c"): 40.0
+})

@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/disc.tres" id="1_t3f6f"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_y8ijs"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_qxejw"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="fire"]
@@ -12,10 +15,9 @@ script = ExtResource("1")
 label = "bouncing disc"
 color = Color(1, 1, 0.5, 1)
 radius = 0.32
-shape = 2
+body = ExtResource("1_t3f6f")
 speed = 16.0
 bounces = 3
-damage = 10.0
-life = 6.0
-end_sound = SubResource("fire")
 fire_sound = SubResource("fire")
+end_sound = SubResource("fire")
+tags = PackedStringArray("shot")

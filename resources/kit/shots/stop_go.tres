@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/ball.tres" id="1_8o2b0"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_3lbao"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_7vug4"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="fire"]
@@ -11,11 +14,10 @@ named = "boss_shot"
 script = ExtResource("1")
 label = "waiting orb"
 color = Color(0.3, 1, 0.75, 1)
-radius = 0.3
+body = ExtResource("1_8o2b0")
 speed = 9.0
 pause_after = 0.45
 pause_for = 0.6
-then_aim = true
 then_speed = 20.0
-damage = 10.0
 fire_sound = SubResource("fire")
+tags = PackedStringArray("shot")

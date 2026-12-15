@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="ShotDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/ball.tres" id="1_uusyg"]
+[ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="2_ri1r8"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="3_nqhgy"]
 [ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="s"]
 
 [sub_resource type="Resource" id="fire"]
@@ -12,8 +15,10 @@ script = ExtResource("1")
 label = "weaving orb"
 color = Color(0.55, 1, 0.4, 1)
 radius = 0.26
+body = ExtResource("1_uusyg")
 speed = 10.0
 wave = 0.9
 wave_rate = 1.4
-damage = 8.0
 fire_sound = SubResource("fire")
+damage = 8.0
+tags = PackedStringArray("shot")
