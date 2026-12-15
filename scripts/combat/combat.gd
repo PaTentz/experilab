@@ -187,6 +187,7 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	h.extra = extra
 	h.by = p
 	h.build = s.builds.duplicate()
+	h.weapon = s.weapon.id if s.weapon != null else &""
 	h.push = s.push
 	h.lift = s.lift
 	h.pull = s.pull

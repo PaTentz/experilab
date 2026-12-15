@@ -322,7 +322,59 @@ func _pop_checks(player, at: Vector3) -> void:
 	await _hitstop_over()
 	player.did.disconnect(on_did)
 	player.invulnerable = inv
+	await _mark_checks(player, at)
 	await _quick_switch_checks(player, at)
+
+
+## The pistol's right mouse marks what it hits (Vulnerable): every OTHER weapon does 50 % more to it
+## for 3 s, on anything; only light ones are also thrown up.
+func _mark_checks(player, at: Vector3) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var ST = load("res://scripts/combat/strike.gd")
+	var CB = _combat()
+	var gun = player.gun
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	await _hold_weapon(player, W.slot_of(&"pistol"))
+	var pistol = gun.def()
+	var rifle = load("res://resources/weapons/rifle_def.tres")
+	var got := {}
+	for who in ["light", "heavy", "boss"]:
+		var f = await _hasp_at(player, at, 6.0, {"light": {"max_health": 5000.0}, "heavy": {"max_health": 5000.0, "weight": 5.0}, "boss": {"max_health": 5000.0, "tier": 3}}[who])
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
+		_aim_at(player, CB.center(f))
+		await _frames(2)
+		var low := func() -> Vector3: return f.global_position + Vector3.UP * 0.5   # (never its head)
+		var hit := func(d) -> float: return CB.strike(f, &"hit", 10.0, low.call(), 1, ST.of(d)).damage
+		var before: float = hit.call(rifle)
+		f.conditions.meters.clear()   # (the rifle's rattle)
+		gun.try_second()
+		var up: bool = f.velocity.y > 5.0 or f.conditions.has_id(&"launched")
+		var glow: float = f.feel.mark_glow_now()
+		var lit: bool = f.feel._meshes[0].material_overlay != null
+		var other: float = hit.call(rifle)
+		var own: float = hit.call(pistol)
+		var punch: float = CB.strike_bare(f, &"punch", 10.0, low.call(), 1, ST.new()).damage
+		var t := 0
+		var dimmer := false
+		while f.conditions.has_id(&"exposed") and t < 400:
+			await physics_frame
+			t += 1
+			if t == 90:
+				dimmer = f.feel.mark_glow_now() < glow * 0.8 and f.feel.mark_glow_now() > 0.0
+		await _hitstop_over()
+		var off: bool = f.feel.mark_glow_now() == 0.0 and f.feel._meshes[0].material_overlay == null   # (before the last hit: its flash)
+		got[who] = {"up": up, "lit": lit and glow > 0.3, "dimmer": dimmer, "other": other / before, "own": own / before, "punch": punch / before,
+			"lasts": t / 60.0, "after": hit.call(rifle) / before, "off": off}
+		await _crowd_free([f])
+		await _hitstop_over()
+	var ok := true
+	for who in got:
+		var g: Dictionary = got[who]
+		ok = ok and g["up"] == (who == "light") and g["lit"] and g["dimmer"] and g["off"] and absf(g["other"] - 1.5) < 0.01 and absf(g["own"] - 1.0) < 0.01 \
+			and absf(g["punch"] - 1.5) < 0.01 and g["lasts"] > 2.8 and g["lasts"] < 3.6 and absf(g["after"] - 1.0) < 0.01
+	_check("mark: the pistol's right mouse marks a light one, a heavy one and a boss for 3 s: other weapons do 50 % more, the pistol itself no more; it glows and fades; only the light one is thrown up", ok, got)
+	player.invulnerable = inv
 
 
 ## Switching is quick, and a click made during it fires the weapon coming up, however early you

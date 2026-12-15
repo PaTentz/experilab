@@ -25,4 +25,4 @@ reload_cues = PackedFloat32Array(0.12, 0.6, 0.82)
 hit_word = "pistol"
 hit_tags = PackedStringArray("bullet")
 full_name = "pistol"
-codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse is its {do}Pop{end}: one heavy round that throws a light enemy up into the air, helpless until it lands. Shoot it up there, or slam it back down. It takes a moment to rest. Big ones only feel the bullet."
+codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse {do}marks{end} what it hits: for 3 seconds it glows and every other weapon does {do}50% more damage{end} to it. Mark it, switch, hit it. A light enemy is also thrown up into the air, helpless until it lands; a heavy one stays where it is, marked."

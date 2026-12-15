@@ -187,7 +187,9 @@ brake it (`Player.keep_thrown`), or holding forward would cancel it. It never wa
 short. The shotgun's **Kickback** (actions/kickback.tres) is the first. The
 pistol's **Pop** (actions/pop.tres) is the second: one round, a normal shot's damage, and its action `builds`
 the Launched condition (the generic part: any second shot can build any condition). When that lands, the enemy
-is thrown up at `pop_lift` (12 m/s: 4.3 m, 1.2 s in the air) and `Gun.popped` fires. Bosses only take the bullet;
+is thrown up at `pop_lift` (12 m/s: 4.3 m, 1.2 s in the air) and `Gun.popped` fires. It also marks **anything** it hits (the Exposed condition, shown as
+"Vulnerable": 3 s, every other weapon does 50 % more, the pistol itself doesn't: `ConditionDef.other_weapons_only`).
+Heavy ones (Lab enemy_too_heavy) and bosses aren't thrown, only marked;
 after three control conditions in a row anything shrugs it off for a while. While a second shot rests
 (`second_rest`) a thin ring round the crosshair fills up. Its events say `&"kickback"`,
 recordings count `second_<id>` and write `second` and `aimed` in each "gun" line.

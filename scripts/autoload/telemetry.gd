@@ -343,6 +343,10 @@ func _hear(f: Fighter) -> void:
 	_heard[f.get_instance_id()] = n
 	f.move_started.connect(func(a: StringName) -> void: count("boss_" + String(a)); log_event("boss_attack", {"a": String(a), "n": n}))
 	f.knocked_down.connect(func(time: float) -> void: count("boss_down"); log_event("boss_down", {"for": time, "n": n}))
+	f.hit_taken.connect(func(_h: HitInfo, r: HitResult) -> void:
+		if r.extra > 0.0:   # (what the pistol's mark added)
+			count("marked_hits")
+			count("marked_extra", r.extra))
 	if f.tether != null:   # (its cord: each drag, snap and crash)
 		f.tether.dragged.connect(func(_w: Fighter) -> void: count("cord_drags"); log_event("cord", {"a": "drag", "n": n}))
 		f.tether.snapped.connect(func(_w: Fighter) -> void: count("cord_snaps"); log_event("cord", {"a": "snap", "n": n}))

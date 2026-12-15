@@ -347,6 +347,9 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 - **A knocked-down flyer falls** (FlyMover) and flies off again once it's up.
 - **Tests:** the smoke sections `winch` and `winchmode` (tests/smoke/winch.gd).
 
+**A condition can light the whole body** (`ConditionDef.glow` -> `Feel.mark_glow`), fading as its time runs out, with a
+ring beside the health bar running down. First used by the pistol's mark (2026-12-15).
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

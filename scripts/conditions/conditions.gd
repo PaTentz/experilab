@@ -114,8 +114,17 @@ func speed_mult() -> float:
 	return _speed
 
 
-func damage_taken_mult() -> float:
-	return _taken
+## How much more a hit hurts it now. With the hit: less what its own weapon put on
+## (ConditionDef.other_weapons_only).
+func damage_taken_mult(hit: HitInfo = null) -> float:
+	if hit == null or hit.weapon == &"":
+		return _taken
+	var tk := 1.0
+	for d: ConditionDef in active:
+		var e: Dictionary = active[d]
+		if not (d.other_weapons_only and StringName(e.get("weapon", &"")) == hit.weapon):
+			tk *= pow(d.damage_taken_mult, float(e["stacks"]))
+	return minf(tk, taken_cap)
 
 
 func posture_taken_mult() -> float:
@@ -191,9 +200,11 @@ func build(def: ConditionDef, amount: float, by: Node = null, depth := 0) -> voi
 func build_from(hit: HitInfo) -> void:
 	if hit == null:
 		return
+	_from = hit.weapon
 	for d: Variant in hit.build:
 		if d is ConditionDef:
 			build(d, float(hit.build[d]), hit.by)
+	_from = &""
 
 
 func _fill(def: ConditionDef, by: Node, depth: int) -> void:
@@ -212,7 +223,7 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 	var now := _now()
 	if def.control and now < _control_rest_until:
 		return
-	var s := strength() * strength_mult * (own_reactions if body is Player and by is Player else 1.0)
+	var s := (1.0 if def.full_time_on_all and body is Fighter else strength()) * strength_mult * (own_reactions if body is Player and by is Player else 1.0)
 	var time := def.duration * maxf(s, 0.1)
 	if active.has(def):
 		var e: Dictionary = active[def]
@@ -224,6 +235,7 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 		e["left"] = maxf(float(e["left"]), time)
 		e["total"] = maxf(float(e.get("total", time)), float(e["left"]))
 		e["strength"] = maxf(float(e["strength"]), s)
+		e["weapon"] = _from
 		if by != null:
 			e["by"] = weakref(by)
 		_recalc()
@@ -236,7 +248,7 @@ func apply(def: ConditionDef, by: Node = null, strength_mult := 1.0, depth := 0)
 		if _control_count >= control_limit:
 			_control_rest_until = now + time + control_rest
 			_control_count = 0
-	active[def] = {"left": time, "total": time, "stacks": 1, "strength": s, "by": weakref(by) if by != null else null, "t": 0.0}
+	active[def] = {"left": time, "total": time, "stacks": 1, "strength": s, "by": weakref(by) if by != null else null, "t": 0.0, "weapon": _from}
 	set_physics_process(true)
 	_recalc()
 	_on_start(def, s)
@@ -328,10 +340,13 @@ func meter_for(def: ConditionDef) -> float:
 	return m
 
 
-## 0 = immune, 0.5 = resistant, 1 = normal, 2 = weak (the enemy's file).
+## 0 = immune, 0.5 = resistant, 1 = normal, 2 = weak (the enemy's file). One too heavy to be moved
+## (Lab > All enemies > enemy_too_heavy) is never thrown up.
 func resist(def: ConditionDef) -> float:
 	if body is Fighter:
 		var fd := (body as Fighter).def
+		if def.launch > 0.0 and (body as Fighter).heaviness() >= Fighter.too_heavy:
+			return 0.0
 		return float(fd.condition_resist.get(def, 1.0)) if fd != null else 1.0
 	return 1.0
 
@@ -355,6 +370,8 @@ func _physics_process(delta: float) -> void:
 			meters.erase(d)
 	if not meters.is_empty() or _meters_shown:
 		_show_meters()
+	if _glowing:
+		_show_glow()
 	if not active.is_empty():
 		var floor_now := _on_floor()
 		var dashing := body is Player and (body as Player).is_dashing()
@@ -507,6 +524,8 @@ func _recalc() -> void:
 	_no_heal = no_heal
 	if look != null and is_instance_valid(look):
 		look.show_list(shown())
+	_show_glow()
+	_show_meters()
 	changed.emit()
 
 
@@ -557,6 +576,24 @@ func left_frac(def: ConditionDef) -> float:
 
 
 var _meters_shown := false
+var _glowing := false
+var _from := &""   ## the weapon of the hit building now ("" = none)
+
+
+## The body glows its strongest glowing condition's colour, fading as its time runs out (ConditionDef.glow).
+func _show_glow() -> void:
+	var f := body as Fighter
+	if f == null or f.feel == null:
+		return
+	var best: ConditionDef = null
+	for d: ConditionDef in active:
+		if d.glow > 0.0 and (best == null or d.priority > best.priority):
+			best = d
+	if best == null and not _glowing:
+		return
+	_glowing = best != null
+	f.feel.mark_glow(Color(best.color, best.glow * lerpf(0.3, 1.0, left_frac(best))) if best != null else Color(0, 0, 0, 0))
+
 
 ## The look shows each meter filling (show_meters): what's building up on it, how far.
 func _show_meters() -> void:
@@ -567,5 +604,8 @@ func _show_meters() -> void:
 		for d: ConditionDef in meters:
 			if not active.has(d):
 				fills[d] = filled(d)
+	for d: ConditionDef in active:
+		if d.glow > 0.0:   # (its time running out)
+			fills[d] = left_frac(d)
 	look.show_meters(fills)
 	_meters_shown = not fills.is_empty()

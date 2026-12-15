@@ -67,7 +67,7 @@ of a fight clears them (Volley.clear_all).
 | Frozen | can't act, posture holds, 3 s | chilled twice, wet + chilled |
 | Oiled | 10% slower, 12 s; fire makes it flare | the gunner's oil globs |
 | Marked | the next precise hit is a critical | (the sniper, later) |
-| Exposed | takes 30% more damage and posture | (weapons and reactions, later) |
+| Exposed, shown as "Vulnerable" | other weapons do 50% more to it for 3 s, the same on bosses; it glows gold, fading | the pistol's right mouse |
 | Slowed | 40% slower | (weapons, later) |
 | Launched | thrown up, helpless until it lands, more posture damage | (the hammer, later) |
 | Rattled | 3 s: cuts the wind-up it's in, or the next one it starts (once); a control condition | the assault rifle's hits (its job: interrupt) |

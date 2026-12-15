@@ -67,6 +67,7 @@ var _tween: Tween
 var _twitch: Tween
 var _body_rest := Vector3.ZERO   ## the body's rotation before the twitch
 var _glow_mat: StandardMaterial3D
+var _mark_mat: StandardMaterial3D   ## a condition's glow (mark_glow)
 
 
 func _ready() -> void:
@@ -195,8 +196,29 @@ func glowing() -> bool:
 	return not _meshes.is_empty() and _meshes[0].material_overlay == _glow_mat and _glow_mat.albedo_color.a > 0.0
 
 
-## Its meshes' overlay (null: back to their own, a cracked part's cracks).
+## A condition's glow over the whole body (Conditions: the pistol's mark). It sits under the hit
+## flash and the finisher's glow. Clear (alpha 0) = off.
+func mark_glow(c: Color) -> void:
+	if _mark_mat == null:
+		if c.a <= 0.0 or _flash_mat == null:
+			return
+		_mark_mat = _flash_mat.duplicate() as StandardMaterial3D
+	var was_on := _mark_mat.albedo_color.a > 0.0
+	_mark_mat.albedo_color = c
+	if was_on != (c.a > 0.0) and not _meshes.is_empty() and is_instance_valid(_meshes[0]) \
+			and _meshes[0].material_overlay != _flash_mat and _meshes[0].material_overlay != _glow_mat:
+		_overlay(null)
+
+
+## How strongly it glows from a condition now, 0..1.
+func mark_glow_now() -> float:
+	return _mark_mat.albedo_color.a if _mark_mat != null else 0.0
+
+
+## Its meshes' overlay (null: back to a condition's glow, or their own, a cracked part's cracks).
 func _overlay(mat: Material) -> void:
+	if mat == null and mark_glow_now() > 0.0:
+		mat = _mark_mat
 	for m in _meshes:
 		if is_instance_valid(m):
 			m.material_overlay = mat if mat != null else (m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null)

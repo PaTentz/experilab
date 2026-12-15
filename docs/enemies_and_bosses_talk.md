@@ -505,3 +505,16 @@ be marked for more damage. what do you think?"
 - Line for heavy: weight 2 or more doesn't pop. No enemy that heavy exists yet, only a test dummy would show it.
 - Lab knobs: how much, how long, the rest, the weight line.
 - To watch when played: does the longer rest hurt the Pop combos that were fun.
+
+**User (2026-12-15):** "no keep the 2 seconds. the reason i suggested that, was that it makes for a reason to change
+weapons, you mark an enemy, and then you change weapons and start hitting to do more damage."
+
+**Built the same day, not played yet:**
+- The pistol's right mouse marks whatever it hits for 3 s: +50 % damage from every OTHER weapon (also punches, slams and
+  the Winch's crash: 90 instead of 60). The pistol itself gets nothing: that is the reason to switch.
+- The rest stays 2 s. Light enemies are also popped; heavy ones (weight 3 or more, the line the Lab already had) and
+  bosses are only marked, for the full 3 s.
+- The whole enemy glows gold and fades as the time runs out, with a small ring running down beside its health bar.
+- Knobs: Lab > the Vulnerable condition (duration, damage_taken_mult, other_weapons_only, glow).
+- Recordings count marked_hits and marked_extra (the damage the mark added).
+- Not built: both Winch changes (Pop drops it; the last one breaks by itself). Still waiting for a yes.

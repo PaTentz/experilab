@@ -3,15 +3,17 @@
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_cd"]
 [ext_resource type="Resource" uid="uid://b6pvv6cckl0u4" path="res://resources/conditions/launched.tres" id="3_launched"]
+[ext_resource type="Resource" path="res://resources/conditions/exposed.tres" id="5_exposed"]
 [ext_resource type="Script" uid="uid://dsnoewmrki2ni" path="res://scripts/weapons/swing_def.gd" id="4_h1fl5"]
 
 [resource]
 script = ExtResource("1_act")
 id = &"pop"
-word = "pop"
+word = "mark"
 button = 1
 trigger = 0
 cost = 1
 builds = Dictionary[ExtResource("2_cd"), float]({
-ExtResource("3_launched"): 100.0
+ExtResource("3_launched"): 100.0,
+ExtResource("5_exposed"): 100.0
 })

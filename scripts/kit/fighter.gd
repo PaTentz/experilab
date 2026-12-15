@@ -704,7 +704,10 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	elif not _has_crit_part():
 		r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
 	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
-	r.damage *= conditions.before_hit(hit) * conditions.damage_taken_mult()   # (a reaction it sets off: frozen + a slam shatters)
+	r.damage *= conditions.before_hit(hit)   # (a reaction it sets off: frozen + a slam shatters)
+	var more := conditions.damage_taken_mult(hit)
+	r.extra = r.damage * (more - 1.0)
+	r.damage *= more
 	r.crit = r.crit or hit.crit   # (a reaction can make it one: a critical)
 	if part != null and part.kind == BodyPart.Kind.WEAK and mult > 1.0:   # (a weak spot shows and sounds like one; its extra damage is its own multiplier)
 		r.crit = true

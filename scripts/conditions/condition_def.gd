@@ -31,6 +31,8 @@ enum Stack {
 
 @export_group("Lasting")
 @export_range(0.05, 60.0, 0.05, "or_greater") var duration := 5.0   ## seconds it lasts (times the target's strength)
+## It lasts its full time on every enemy. Off: strong enemies and bosses shake it off sooner (the Lab's Conditions tab).
+@export var full_time_on_all := false
 @export var stacking := Stack.REFRESH   ## starting again while it's on: Refresh = back to full time, Add = one more stack (stronger), Keep = nothing changes
 @export_range(1, 10) var max_stacks := 1   ## with ADD: the most stacks at once
 ## Its meter filled again while it's on: it turns into this (chilled -> frozen). Empty: none.
@@ -49,6 +51,9 @@ enum Stack {
 @export_range(0.0, 2.0, 0.05) var speed_mult := 1.0
 ## Damage it takes, times this (1.3 = 30% more).
 @export_range(0.0, 4.0, 0.05) var damage_taken_mult := 1.0
+## The weapon that put it on gets nothing out of its "takes more damage": only your others do (the
+## pistol marks, so you switch and hit). Off: every hit does.
+@export var other_weapons_only := false
 ## Posture damage it takes, times this.
 @export_range(0.0, 4.0, 0.05) var posture_taken_mult := 1.0
 ## It can't act at all: no moves, no walking (frozen). On you: you can't move on the ground or shoot.
@@ -78,6 +83,9 @@ enum Stack {
 @export var drift: PackedScene
 ## A see-through coat of its colour over the body (ice when frozen, a sheen when oiled). 0 = none.
 @export_range(0.0, 1.0, 0.05) var coat := 0.0
+## The enemy itself glows its colour this strongly, and the glow fades as its time runs out (with a
+## small ring beside its health bar running down). 0 = no glow.
+@export_range(0.0, 1.0, 0.05) var glow := 0.0
 ## Its icon over the body (the first few by priority). Off: only the body shows it.
 @export var badge := true
 ## On you: the screen edges tint its colour this strongly while it's on. 0 = not at all.
