@@ -985,7 +985,7 @@ func _burst() -> void:
 		feel.fall_apart(body, _hit_way)
 	if body != null:
 		body.visible = false
-	Fx.kill_burst(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [])
+	Fx.kill(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], _hit_way)
 	get_tree().create_timer(corpse_time, false).timeout.connect(queue_free)
 
 

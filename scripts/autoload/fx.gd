@@ -85,7 +85,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
 @export_range(0.0, 20.0, 0.1) var kill_size := 1.0  ## how big the white flash of a kill is (1 = 3 metres across). 0 = none
 @export_range(0.0, 20.0, 0.1) var kill_ring_size := 1.0  ## how far the ring of a kill goes (1 = 4 metres). 0 = no ring
-@export_range(0.01, 1.0, 0.01) var kill_ring_width := 0.15  ## how wide that ring is, as a share of its size: 0.02 = a thin line, 1 = filled to the middle
+@export_range(0.01, 1.0, 0.01) var kill_ring_width := 0.06  ## how wide that ring is, as a share of its size: 0.02 = a thin line, 1 = filled to the middle
 @export_range(0.0, 30.0, 0.1) var kill_light := 1.0  ## how strongly a kill lights up the place around it (1 = normal, 0 = not at all)
 @export_range(0.1, 20.0, 0.1) var kill_fade_out := 1.0         ## how long that burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long
 @export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the pieces of a body that breaks apart are. 0 = gone
@@ -614,37 +614,55 @@ func bullet_hole(at: Vector3, normal: Vector3) -> void:
 
 ## bits: the colours of the bits that fly out (empty = the usual party confetti).
 func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
+	_flash_and_ring(at, color, Vector3.UP, 1.0, 1.0, 0.15, 1.0, 1.0, 1.0)
+	confetti(at, bits)
+
+
+## An enemy dies: a flash, a ring punched out the way your hit went (`way`), glowing streaks that way in
+## its colours, chunks of it that bounce, embers that hang in the air. Its own settings in the Lab.
+func kill(at: Vector3, color: Color, bits: Array = [], way := Vector3.ZERO) -> void:
 	if not kill_bursts_enabled:
 		return
+	var along := way.normalized() if way.length() > 0.01 else Vector3.UP
+	_flash_and_ring(at, color, along, kill_size, kill_ring_size, kill_ring_width, kill_light, kill_opacity, kill_fade_out)
+	var body: Array = bits if not bits.is_empty() else [color, color.lightened(0.4), color.darkened(0.6)]
+	var hot: Array = [color] + body.filter(func(c: Color) -> bool: return c.get_luminance() > 0.2)   # (its dark bits don't glow: they're chunks)
+	var out := along + Vector3.UP * 0.3
+	spray(kill_sparks, at, out, hot)
+	spray(kill_chunks, at, out, body)
+	spray(kill_embers, at, Vector3.UP, hot)
+
+
+func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: float, ring_size: float, ring_width: float, bright: float, opacity: float, fade: float) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = color.lightened(0.3)
 	light.omni_range = 9.0
-	light.light_energy = 8.0 * kill_light * kill_opacity * effects_opacity
+	light.light_energy = 8.0 * bright * opacity * effects_opacity
 	light.shadow_enabled = false
 	_root.add_child(light)
 	light.global_position = at
 	var lt := light.create_tween()
-	lt.tween_property(light, "light_energy", 0.0, 0.3 * kill_fade_out)
+	lt.tween_property(light, "light_energy", 0.0, 0.3 * fade)
 	lt.tween_callback(light.queue_free)
 
 	var flash_mat := soft(Color(1, 1, 1, 0.9))
-	var ball := _instance(_sphere_mesh, flash_mat, kill_opacity)
+	var ball := _instance(_sphere_mesh, flash_mat, opacity)
 	ball.global_position = at
 	var bt := ball.create_tween().set_parallel(true)
-	bt.tween_property(ball, "scale", Vector3.ONE * maxf(3.0 * kill_size, 0.001), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_fade_soft(bt, flash_mat, 0.15 * kill_fade_out)
+	bt.tween_property(ball, "scale", Vector3.ONE * maxf(3.0 * flash_size, 0.001), 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_fade_soft(bt, flash_mat, 0.15 * fade)
 	bt.chain().tween_callback(ball.queue_free)
 
 	var ring_mat := fading(color.lightened(0.4))
-	var ring := _instance(_band(kill_ring_width), ring_mat, kill_opacity)
+	var ring := _instance(_band(ring_width), ring_mat, opacity)
 	ring.global_position = at
-	ring.scale = Vector3.ONE * 0.3 * minf(kill_ring_size, 1.0) + Vector3.ONE * 0.001
+	ring.quaternion = Quaternion(Vector3.UP, facing) if facing.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)
+	ring.scale = Vector3.ONE * 0.3 * minf(ring_size, 1.0) + Vector3.ONE * 0.001
 	var rt := ring.create_tween().set_parallel(true)
-	rt.tween_property(ring, "scale", Vector3(4.0 * kill_ring_size, 0.4 * 0.15 / maxf(kill_ring_width, 0.01), 4.0 * kill_ring_size).max(Vector3.ONE * 0.001), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.35 * kill_fade_out)
+	rt.tween_property(ring, "scale", Vector3(4.0 * ring_size, 0.4 * 0.15 / maxf(ring_width, 0.01), 4.0 * ring_size).max(Vector3.ONE * 0.001), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.35 * fade)
 	rt.chain().tween_callback(ring.queue_free)
 
-	confetti(at, bits)
 
 
 ## An explosion sized to what it hurts: a fireball that swells to `radius` (metres, how far it
@@ -862,7 +880,7 @@ func _update_numbers(delta: float) -> void:
 
 
 func confetti(center: Vector3, colors: Array = []) -> void:
-	spray(kill_sparks, center, Vector3.UP, colors if not colors.is_empty() else _party)
+	spray(small_burst, center, Vector3.UP, colors if not colors.is_empty() else _party)
 
 
 ## A hit knocks small bits off: `count` of them, the way `way` goes at about `speed` m/s.
@@ -876,6 +894,9 @@ const MOST_SPARKS := 1000000   ## in one burst (what the graphics card's memory 
 ## How each burst of sparks looks and flies (their sections in the Lab).
 var explosion_sparks: SparkLook = preload("res://resources/fx/explosion_sparks.tres")
 var kill_sparks: SparkLook = preload("res://resources/fx/kill_sparks.tres")
+var kill_chunks: SparkLook = preload("res://resources/fx/kill_chunks.tres")
+var kill_embers: SparkLook = preload("res://resources/fx/kill_embers.tres")
+var small_burst: SparkLook = preload("res://resources/fx/small_burst.tres")   ## (the heal flask's, splashes', a boss kill's confetti)
 var hit_sparks: SparkLook = preload("res://resources/fx/hit_sparks.tres")
 var parry_sparks: SparkLook = preload("res://resources/fx/parry_sparks.tres")
 ## How the rings along the ground look.
@@ -1066,6 +1087,9 @@ func lab_sections() -> Array:
 	return [["Kill moment", [kill_moment], "Hits & kills", false],
 		["Explosion sparks", [explosion_sparks], "Hits & kills", false],
 		["Kill sparks", [kill_sparks], "Hits & kills", false],
+		["Kill chunks", [kill_chunks], "Hits & kills", false],
+		["Kill embers", [kill_embers], "Hits & kills", false],
+		["Small bursts", [small_burst], "Hits & kills", false],
 		["Hit sparks", [hit_sparks], "Hits & kills", false, ["count", "speed"]],   # (how many and how fast: with the hit, in Fight feel)
 		["Parry sparks", [parry_sparks], "Hits & kills", false],
 		["Slam ring", [slam_ring], "Hits & kills", false],

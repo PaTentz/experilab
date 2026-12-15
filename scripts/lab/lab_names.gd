@@ -949,7 +949,7 @@ static func _homes(section: String) -> Array[String]:
 		out.append("melee")
 	elif section.ends_with(" shots") or section.ends_with(" grenade"):
 		out.append("shots")
-	elif section.ends_with(" sparks"):
+	elif section.ends_with(" sparks") or section in ["Kill chunks", "Kill embers", "Small bursts"]:
 		out.append("sparks")
 	elif section.ends_with(" ring") or section.ends_with(" ground rings"):
 		out.append("ring")

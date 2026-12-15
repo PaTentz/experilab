@@ -53,7 +53,10 @@ void start() {
 	float turn = rnd(n, s + 1u) * 6.283185;
 	float h = rnd(n, s + 2u);
 	vec3 d = way;
+	float push = 1.0;
 	if (pattern == 2) {
+		h = pow(h, 1.3);                  // (thinner and slower toward its edge: a plume, not a cut cone)
+		push = mix(1.0, 0.35, h);
 		float c = mix(1.0, cos(spread), h);
 		float r = sqrt(max(1.0 - c * c, 0.0));
 		vec3 x = normalize(abs(way.y) < 0.95 ? cross(way, vec3(0.0, 1.0, 0.0)) : cross(way, vec3(1.0, 0.0, 0.0)));
@@ -63,7 +66,7 @@ void start() {
 		float r = sqrt(max(1.0 - y * y, 0.0));
 		d = vec3(cos(turn) * r, y, sin(turn) * r);
 	}
-	VELOCITY = d * speed * mix(1.0, rnd(n, s + 3u), speed_vary) + vec3(0.0, lift, 0.0);
+	VELOCITY = d * push * speed * mix(1.0, rnd(n, s + 3u), speed_vary) + vec3(0.0, lift, 0.0);
 	CUSTOM.x = -spray_time * rnd(n, s + 4u);                                  // its age (below 0: not out yet)
 	CUSTOM.y = max(life * mix(1.0, rnd(n, s + 5u), life_vary), 0.01);
 	CUSTOM.z = width * mix(1.0, rnd(n, s + 6u), width_vary);

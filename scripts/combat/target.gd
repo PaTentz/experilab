@@ -92,7 +92,7 @@ func _on_died(crit: bool) -> void:
 	tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.55 if crit else 0.45)
-	Fx.kill_burst(global_position + Vector3(0.0, 1.1, 0.0), color)
+	Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
 
 

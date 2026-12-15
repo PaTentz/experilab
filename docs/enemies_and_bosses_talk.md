@@ -807,3 +807,11 @@ parry and other ground rings each have their own (`scripts/fx/ring_look.gd`). A 
 **User, on seeing it:** "NOW WE ARE TALKING MAN! that's some awesome effects right there!" and "why dont we have more such AWESOME LOOKING
 STUFF?! :D"
 **Claude's suggestion (not built, waiting on the user):** kills next: they're still 14 confetti cubes, and it's the moment you see most.
+
+**User (2026-12-16):** "Yes, kills next"
+**Built:** an enemy's death: streaks in its colours the way your hit went, chunks that bounce, embers, a thin ring (Lab > Hits & kills > When
+you kill). The flask's, splashes' and confetti's small bursts kept their look, with their own settings.
+**User, on seeing it:** "dude dont over-exaggerate everything now, because i told you that the explosion looked awesome explosions and stuff....
+You are making everything look like an explosion (nvm now i will tweak what is needed later.......). i was excited with the explosion so i
+thought of what other AWESOME effects we could have"
+**So:** the kill stays as built, the user tweaks it; hits, parries, slam, dash don't get bursts. Wanted: ideas for other KINDS of effects.

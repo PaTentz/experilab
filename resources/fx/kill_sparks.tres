@@ -4,12 +4,19 @@
 
 [resource]
 script = ExtResource("1")
-count = 14
-size = 3.0
-size_variation = 0.0
-pattern = 1
-speed = 12.0
-time = 0.5
-time_variation = 0.0
-gravity = 0.0
-slow_down = 4.0
+count = 450
+size = 0.8
+streak = 0.035
+brightness = 2.0
+pattern = 2
+spread = 95.0
+speed = 34.0
+speed_variation = 0.85
+upward = 4.0
+start_distance = 0.5
+time = 1.0
+time_variation = 0.7
+shrink_from = 0.2
+gravity = 18.0
+slow_down = 2.0
+bounce = 0.4

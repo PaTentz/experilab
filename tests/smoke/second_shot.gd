@@ -344,7 +344,7 @@ func _grenade_checks(player, at: Vector3) -> void:
 	lab.set_value("Explosion sparks", "pattern", 3)
 	var many: Array = sparks.call(boom)
 	lab.set_value("FX", "kill_bursts_enabled", null)
-	var kill: Array = sparks.call(func() -> void: fx.kill_burst(far, Color.RED))
+	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT))
 	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))
 	var par_size: float = par[0].process_material.get_shader_parameter("width") / 0.08
 	for k: Array in [["Parry sparks", "size"], ["Kill sparks", "count"], ["Hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Explosion sparks", "count"], ["Explosion sparks", "opacity"], ["Explosion sparks", "pattern"]]:
@@ -352,6 +352,8 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("explosion: 3000 sparks when 3000 are asked for, flying the way they're set; nothing set for kills, hits or parries touches them",
 		plain.size() == 1 and plain[0].amount == 400 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
 		and many[0].process_material.get_shader_parameter("pattern") == 3, [plain.size(), many.size()])
+	_check("kill: three layers of sparks, the streaks fly the way the hit went; the flask's burst stays small", kill.size() == 3
+		and (kill[0].process_material.get_shader_parameter("way") as Vector3).x > 0.9 and sparks.call(func() -> void: fx.kill_burst(far, Color.RED))[0].amount == 14, kill.size())
 	_check("sparks: kills' and parries' own settings stay theirs", kill[0].amount == 7 and par[0].amount == 16 and is_equal_approx(par_size, 9.0) and par[0].transparency == 0.0, [kill[0].amount, par[0].amount, par_size])
 	# A number typed past the slider's end is taken, and the slider reaches further from then on.
 	lab._set_open(true)
