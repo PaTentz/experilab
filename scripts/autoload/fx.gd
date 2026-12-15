@@ -8,6 +8,7 @@ extends Node
 ## Camera rigs listen to this instead of Fx knowing about the player.
 signal shake_requested(amount: float)
 
+const NORMAL_EXPLOSION_SHAKE := 0.35   ## explosion_shake as it comes (what shakes harder or softer on its own follows the setting from here)
 const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the HUD counter)
 
 @export_group("Feel")
@@ -42,7 +43,11 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export var casings_enabled := true   ## guns throw out empty shell casings
 @export var kill_bursts_enabled := true   ## enemies burst apart when they die
 @export_range(0, 400) var max_bullet_holes := 80   ## the most bullet holes kept at once; the oldest goes when a new one comes. More = walls stay marked longer, a bit slower
+@export_range(0.5, 120.0, 0.5) var bullet_hole_time := 5.0   ## how long a bullet hole stays before it shrinks away, in seconds
 @export_range(0, 100) var max_casings := 24   ## the most shell casings lying around at once; the oldest goes first. More = messier floors, a bit slower
+@export_range(0.2, 60.0, 0.1) var casing_time := 2.0   ## how long a shell casing lies around, in seconds
+@export_range(0, 400) var max_body_pieces := 48   ## the most pieces of broken bodies lying around at once; the oldest goes first. More = messier fights, a bit slower
+@export_range(0.2, 30.0, 0.1) var body_piece_time := 1.5   ## how long pieces of a broken body lie around before they shrink away, in seconds (each one a little more or less)
 
 @export_group("Transparency")
 @export_range(0.0, 1.0, 0.05) var effects_opacity := 1.0      ## one slider over every effect of a fight (bullets, gun flashes, hits, explosions, rings, bits, the sword's arc): 1 = as they are, 0.5 = you see through them, 0 = gone. Enemies' own shots stay solid, so you can always see them coming
@@ -61,14 +66,14 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, with the gun in the Weapons tab. 0 = gone
 @export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
 @export_range(0.0, 1.0, 0.05) var explosion_opacity := 1.0    ## how solid explosions are: the fire, the smoke and their light. Less = you see who's still standing in there
-@export_range(0.1, 20.0, 0.1) var explosion_fade_out := 1.0    ## how long explosions take to fade out: 1 = as normal (fire 0.25 seconds, smoke 0.9), 2 = twice as long
+@export_range(0.1, 20.0, 0.1) var explosion_fade_out := 1.0    ## how long the fire of an explosion takes to fade out: 1 = as normal (0.25 seconds), 2 = twice as long. The smoke and the ring have their own
 @export_range(0.1, 10.0, 0.05) var explosion_size := 1.0       ## how big explosions look: 1 = the fire fills everything it can hurt, 0.5 = half that, 2 = double. Only the look: what it hurts stays the same
 @export_range(0.02, 5.0, 0.01) var explosion_grow_time := 0.22  ## how long the fire takes to swell to its full size, in seconds. Less = a sudden bang, more = a slow bloom
 @export_range(0.0, 5.0, 0.01) var explosion_time := 0.12      ## how long the fire burns at full strength before it fades, in seconds. More = easier to see, but it hides what's behind it longer
 @export_range(0.0, 5.0, 0.05) var explosion_core_size := 0.5  ## how big the white-hot middle is, as a share of the fire. 0 = none
 @export var explosion_own_color := false  ## off: every explosion has the colour of what made it; on: the colour below
 @export var explosion_color := Color(1.0, 0.6, 0.15)  ## the fire's, the light's and the ring's colour, with Explosion Own Color on
-@export_range(0.0, 2.0, 0.05) var explosion_shake := 0.35  ## how hard an explosion shakes your view when you're in it; less the further away you are. 0 = not at all
+@export_range(0.0, 2.0, 0.05) var explosion_shake := NORMAL_EXPLOSION_SHAKE  ## how hard an explosion shakes your view when you're in it; less the further away you are. 0 = not at all
 @export_range(0.5, 20.0, 0.5) var explosion_shake_range := 4.0  ## how far away you still feel that shake: 4 = up to four times the explosion's size
 @export_range(0.0, 1.0, 0.05) var explosion_smoke := 1.0  ## how solid the smoke is. 0 = none
 @export_range(1, 50, 1) var explosion_smoke_puffs := 8  ## how many balls of smoke there are. 1 = one in the middle, more = a ragged cloud
@@ -80,6 +85,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var explosion_ring := 1.0       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
 @export_range(0.1, 10.0, 0.05) var explosion_ring_size := 1.0  ## how far the ring goes: 1 = to the edge of what the explosion hurts, 2 = twice as far
 @export_range(0.02, 5.0, 0.01) var explosion_ring_time := 0.22  ## how long the ring takes to get there, in seconds
+@export_range(0.0, 5.0, 0.01) var explosion_ring_hold := 0.12  ## how long the ring stays at full strength before it starts to fade, in seconds
 @export_range(0.02, 10.0, 0.01) var explosion_ring_fade := 0.25  ## how long the ring takes to fade out, in seconds
 @export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
@@ -97,13 +103,13 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var bullet_softness := 0.8
 
 @export_group("Soft glow")
-## On = gun flashes, hits, explosions and kills are soft light. Off = the hard balls they were before (the sliders below do nothing then).
+## On = gun flashes, hits, explosions and kills are soft light. Off = the hard balls they were before (the sliders below do nothing to them then).
 @export var soft_flashes := true
 ## How soft the edges of every round flash are (gun flashes, hits, explosions, kills, smoke): 0 = hard balls, 0.5 = soft edges, 1 = light that fades out from the middle.
 @export_range(0.0, 1.0, 0.05) var glow_softness := 0.9
 ## How white-hot the middle of flashes and soft bullets is: 0 = one colour all over, 1 = a white heart with the colour round it.
 @export_range(0.0, 1.0, 0.05) var glow_core := 0.6
-## How much brighter than the world they burn. More = they light up the air round them, 0 = flat colour.
+## How much brighter than the world flashes and soft bullets burn. More = they light up the air round them, 0 = flat colour.
 @export_range(0.0, 6.0, 0.1) var glow_power := 1.0
 
 @export_group("Hit numbers and words together")
@@ -123,7 +129,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var number_opacity := 1.0      ## how solid damage numbers are: 1 = solid, 0.5 = you see the enemy through them, 0 = gone
 @export_range(0.0, 1.0, 0.01) var number_fade_in := 0.0        ## how long a damage number takes to appear, in seconds. 0 = at once (the snappiest)
 @export_range(0.0, 0.95, 0.05) var number_fade_from := 0.35  ## when they start to fade: 0 = fading from the moment they appear, 0.9 = solid almost to the end
-@export_range(0.0, 1.5, 0.01) var number_join := 0.0         ## hits on the same spot within this many seconds add up into one growing number. 0 = a number for every shot, 0.3 = the rifle shows one running total
+@export_range(0.0, 1.5, 0.01) var number_join := 0.0         ## hits on the same spot within this many seconds add up into one growing number. 0 = a number for every shot (a shotgun blast is one shot), 0.3 = the rifle shows one running total
 @export_range(0.0, 150.0, 1.0) var number_scatter := 16.0    ## how far apart numbers land from each other, in pixels. More = they cover each other less but spread over the enemy, 0 = all on one spot
 @export_range(0.0, 0.6, 0.01) var number_outline := 0.22     ## how thick the dark edge round the digits is (a share of their size). More = reads on any background, 0 = none
 @export var number_color := Color(1.0, 0.95, 0.3)            ## the colour of a normal hit
@@ -607,7 +613,7 @@ func bullet_hole(at: Vector3, normal: Vector3) -> void:
 	m.rotate_object_local(Vector3.BACK, randf() * TAU)
 	_track(_decals, m, max_bullet_holes)
 	var tw := m.create_tween()
-	tw.tween_interval(5.0)
+	tw.tween_interval(bullet_hole_time)
 	tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.4)
 	tw.tween_callback(m.queue_free)
 
@@ -718,7 +724,7 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 		st.chain().tween_callback(smoke.queue_free)
 	if explosion_ring > 0.0:   # (it faces you, so you see how far it reached)
 		var ring_mat := fading(color.lerp(Color.WHITE, 0.4))
-		var ring := _instance(_band(explosion_ring_width), ring_mat, explosion_ring * explosion_opacity)
+		var ring := _instance(_band(explosion_ring_width), ring_mat, explosion_ring)
 		ring.global_position = at
 		var cam := get_viewport().get_camera_3d()
 		var to := (cam.global_position - at).normalized() if cam != null and cam.global_position.distance_to(at) > 0.1 else Vector3.UP
@@ -726,7 +732,7 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 		ring.scale = Vector3.ONE * radius * 0.3
 		var rt := ring.create_tween().set_parallel(true)
 		rt.tween_property(ring, "scale", Vector3(radius, radius * 0.4, radius) * explosion_ring_size, explosion_ring_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		rt.tween_property(ring_mat, "albedo_color:a", 0.0, explosion_ring_fade).set_delay(explosion_time)
+		rt.tween_property(ring_mat, "albedo_color:a", 0.0, explosion_ring_fade).set_delay(explosion_ring_hold)
 		rt.chain().tween_callback(ring.queue_free)
 	spray(explosion_sparks, at, Vector3.UP, [color, color.lerp(Color(1.0, 0.9, 0.6), 0.6), color.lerp(Color(1.0, 0.2, 0.0), 0.4)], 1.0, -1, radius / 3.5, radius)
 
@@ -987,7 +993,6 @@ func _shake_from(at: Vector3, radius: float) -> void:
 	shake(explosion_shake * clampf((explosion_shake_range - away) / maxf(explosion_shake_range - 1.0, 0.01), 0.0, 1.0))
 
 
-const PIECES := 48   ## body pieces lying about at most (the oldest go first)
 var _pieces: Array[RigidBody3D] = []
 
 
@@ -1024,11 +1029,11 @@ func shatter(body: Node3D, way: Vector3, speed: float) -> void:
 		rb.reset_physics_interpolation()
 		_pieces.append(rb)
 		var tw := m.create_tween()
-		tw.tween_interval(randf_range(1.2, 1.8))
+		tw.tween_interval(body_piece_time * randf_range(0.8, 1.2))
 		tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.3).set_ease(Tween.EASE_IN)
 		tw.tween_callback(rb.queue_free)
 	_pieces = _pieces.filter(func(p: Variant) -> bool: return is_instance_valid(p))
-	while _pieces.size() > PIECES:
+	while _pieces.size() > max_body_pieces:
 		(_pieces.pop_front() as RigidBody3D).queue_free()
 
 
@@ -1056,7 +1061,7 @@ func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	rb.linear_velocity = inherit_velocity + b.x * randf_range(2.5, 3.5) + b.y * randf_range(1.5, 2.5) + b.z * randf_range(0.0, 0.8)
 	rb.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
 	_track(_casings, rb, max_casings)
-	get_tree().create_timer(2.0).timeout.connect(rb.queue_free)
+	get_tree().create_timer(casing_time).timeout.connect(rb.queue_free)
 
 
 ## Keep a rolling cap on long-lived effects; oldest goes first.

@@ -57,6 +57,9 @@ func _physics_process(delta: float) -> void:
 	visual.position.y = absf(sin(_t * 2.0)) * 0.15
 
 
+var _hit_way := Vector3.ZERO   ## the way the last hit went (its burst flies that way)
+
+
 ## Called by weapons. Works out headshots and applies damage.
 func take_hit(amount: float, at: Vector3) -> HitResult:
 	var r := HitResult.new()
@@ -64,6 +67,9 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 		return r
 	r.crit = at.y - global_position.y - visual.position.y > head_height and Combat.now.head_mult > 1.0   # (the weapon's head bonus)
 	r.damage = amount * (Combat.now.head_mult if r.crit else 1.0)
+	_hit_way = Combat.now.travel
+	if _hit_way == Vector3.ZERO and Players.local() != null:   # (not a projectile: from you to where it landed)
+		_hit_way = at - Players.local().global_position
 	r.killed = health.take_damage(r.damage, at, r.crit)
 	return r
 
@@ -92,7 +98,7 @@ func _on_died(crit: bool) -> void:
 	tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.55 if crit else 0.45)
-	Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color)
+	Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
 
 

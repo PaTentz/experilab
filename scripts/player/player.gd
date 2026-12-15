@@ -283,7 +283,8 @@ func _ready() -> void:
 	state.name = "State"
 	state.player = self
 	add_child(state)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not Lab.is_open:   # (a restart from the open Lab leaves it the mouse)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -292,7 +293,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens := mouse_sensitivity * look_scale()
 		turn(rel.x * sens, rel.y * sens * (-1.0 if invert_y else 1.0), false)
 		camera.add_look_delta(rel.x)
-	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Screens.needs_mouse():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 

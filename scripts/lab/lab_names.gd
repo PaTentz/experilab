@@ -79,6 +79,7 @@ const NAMES := {
 		"explosion_ring_fade": "Explosion Ring Fade Out",
 		"kill_size": "Kill Flash Size",
 		"bits_opacity": "Body Pieces Opacity",
+		"casing_time": "Shell Casing Time",
 	},
 	"Kill moment": {
 		"enabled": "Boss Kill Moment",

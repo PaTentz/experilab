@@ -10,7 +10,7 @@ extends Node
 
 const VIZ := {
 	"shots": "show_shots", "velocity": "show_velocity", "walls": "show_wall_probes",
-	"hitboxes": "show_hitboxes", "ground": "show_ground_normal",
+	"hitboxes": "show_hitboxes", "ground": "show_ground_normal", "routes": "show_nav", "attacks": "show_attack_zones",
 }
 
 var _console: Node

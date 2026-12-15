@@ -41,7 +41,6 @@ var _layer: CanvasLayer
 var _shade: ColorRect
 var _view: TextureRect
 var _bus := ""
-var _was_held := false
 var _player: Player
 var _zoom: Tween
 var _entering := false   ## the screen is growing to fill yours (the game you play is built once it has)
@@ -115,13 +114,10 @@ func interact(by: Node = null) -> void:
 	playing = true
 	_entering = true
 	_started_ms = Time.get_ticks_msec()
-	_was_held = Net.is_paused()
-	Net.set_paused(true)   # (offline the world pauses; online you wait at the machine)
 	p.at_machine = true
+	Screens.settle()   # (offline the world pauses; online you wait at the machine)
 	p.velocity = Vector3.ZERO
 	Music.hushed(true)
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Telemetry.log_event("arcade_start", {"game": title, "coins": Wallet.coins})
 	var to := _full_rect()
 	viewport.size = _pixels(to.size)
@@ -172,12 +168,10 @@ func _shrink_back() -> void:
 
 ## Back to the world: unpaused (or no longer waiting), hurtable, music up, mouse to look.
 func _let_go() -> void:
-	Net.set_paused(_was_held)
 	if is_instance_valid(_player):
 		_player.at_machine = false
+	Screens.settle()
 	Music.hushed(false)
-	if not _was_held and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 # ---------------------------------------------------------------- the game on the screen

@@ -14,7 +14,7 @@ static func entries() -> Array[Dictionary]:
 	var e: Array[Dictionary] = []
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
-		"[table=2]" + _row(Keys.move_keys(), "move") + _row(_k("jump"), "jump (hold = higher, if Lab > Player > variable jump)")
+		"[table=2]" + _row(Keys.move_keys(), "move") + _row(_k("jump"), "jump (hold = higher, if the Lab's Variable Jump is on)")
 		+ _row(_k("sprint"), "dash (%s in sprint mode)" % _k("dash")) + _row(_k("slide", true), "crouch (slow), slide (running), SLAM (in the air)")
 		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "the weapon's second use: scope, guard, kickback...") + _row(_k("reload"), "reload (press again in the sweet spot)")
 		+ _row(_k("melee"), "punch / parry") + _row(_k("grapple"), "grappling hook (hold; %s reels in)" % _k("move_forward")) + _row(_k("interact"), "use: doors") + _row(_k("heal"), "use the selected consumable (the heal flask, Souls rules)") + _row(_k("item_next"), "cycle consumables")
@@ -70,7 +70,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 	e.append(_page("Rules", "Shock rings",
 		"Rings that roll out along the floor from slams and landings. Your feet need to be off the ground as they pass: jump, or stand on something."))
 	e.append(_page("Rules", "Souls rules",
-		"An experiment (Lab > Player > Souls rules): no health regen, a few heals (X), one slower dash with i-frames."))
+		"An experiment (search the Lab for \"souls\"): no health regen, a few heals (X), one slower dash with i-frames."))
 	for m in Modes.LIST:   # Fight Kit bosses: their page comes from their own files (FighterDef + MoveDefs)
 		if m.is_kit() and m.fighter != null:
 			e.append(kit_boss(m.boss, m.fighter))

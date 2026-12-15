@@ -712,6 +712,24 @@ func _transparency_checks(player) -> void:
 	lab.set_value("FX", "effects_opacity", null)
 	_check("transparency: one slider reaches bullets, flashes, hits, explosions, rings, kills and bits; solid as they come",
 		solid[0] >= 14 and solid[1] == 0 and solid[2] == 0.0 and faint[0] == solid[0] and faint[1] == 0 and absf(faint[2] - 0.6) < 0.01, [solid, faint])
+	# An explosion's ring has its own sliders: the fire's opacity and duration leave it alone.
+	lab.set_value("FX", "explosion_opacity", 0.0)
+	lab.set_value("FX", "explosion_time", 3.0)
+	lab.set_value("FX", "explosion_ring_time", 0.05)
+	var before: Array = fx.world().get_children()
+	fx.explosion(Vector3(0, 50, 0), 2.0, Color.RED)
+	var ring: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c))
+	var ring_solid: bool = ring.size() == 1 and ring[0].transparency == 0.0
+	var rid: int = ring[0].get_instance_id() if not ring.is_empty() else 0
+	await _frames(48)
+	var ring_gone: bool = rid != 0 and not is_instance_id_valid(rid)
+	for k: String in ["explosion_opacity", "explosion_time", "explosion_ring_time"]:
+		lab.set_value("FX", k, null)
+	# Practice targets burst the way your hit went, as enemies do.
+	var dummy = load("res://scripts/combat/target.gd").new()
+	var way_known: bool = "_hit_way" in dummy
+	dummy.free()
+	_check("transparency: the fire's opacity and duration leave the ring alone; practice targets know which way they were hit", ring_solid and ring_gone and way_known, [ring.size(), ring_solid, ring_gone, way_known])
 	lab.set_value("Pistol shots", "flash_opacity", 0.25)
 	lab.set_value("Pistol shots", "hit_opacity", 0.25)
 	var gun_look = W2.def(W2.slot_of(&"pistol")).streak_now()

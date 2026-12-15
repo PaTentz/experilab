@@ -989,6 +989,47 @@ func _pause_checks() -> void:
 	pause._open_lab()
 	_check("pause: Lab button opens the Lab", not pause.is_open and lab.is_open)
 	lab._set_open(false)
+	# Menus over menus: closing the top one leaves the game and the mouse to the one under it.
+	var SC = load("res://scripts/ui/screens.gd")
+	var codex = root.get_node("Codex")
+	var tel = root.get_node("Telemetry")
+	pause.set_open(true)
+	var kept := []
+	for top: Array in [[lab._set_open.bind(true), lab._set_open.bind(false)], [lab.set_console_open.bind(true), lab.set_console_open.bind(false)],
+			[codex.set_open.bind(true), codex.set_open.bind(false)], [tel.open_note, tel.close_note]]:
+		(top[0] as Callable).call()
+		(top[1] as Callable).call()
+		kept.append(paused and SC.needs_mouse())
+	pause.set_open(false)
+	_check("pause: the Lab, the console, the Codex and a note opened over the menu leave it paused with the mouse when they close; the last one out lets go",
+		kept == [true, true, true, true] and not paused and not SC.needs_mouse(), [kept, paused, SC.needs_mouse()])
+	# What you play is a pick, not tuning: a preset or "reset all" doesn't move you.
+	var mode_was: int = lab.effective_play_mode()
+	var ov_was: Dictionary = lab._overrides.duplicate(true)
+	lab._overrides = {"Lab": {"play_mode": mode_was}, "Dash": {"dash_speed": 33.0}}
+	var mine: Dictionary = lab._overrides
+	lab.reset_all()
+	var reset_ok: bool = lab.effective_play_mode() == mode_was and not lab._overrides.has("Dash")
+	var path := "res://lab/presets/_test_mode.json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"Lab": {"play_mode": 12 if mode_was != 12 else 7}, "Dash": {"dash_speed": 31.0}}))
+		f.close()
+	var loaded: bool = lab.load_preset("_test_mode")
+	var preset_ok: bool = loaded and lab.effective_play_mode() == mode_was and is_equal_approx(float(lab.current_value("Dash", "dash_speed")), 31.0)
+	DirAccess.remove_absolute(path)
+	lab._overrides = ov_was
+	lab._apply_all()
+	_check("lab: a preset and 'reset all' keep you in the mode you're in", reset_ok and preset_ok, [reset_ok, loaded, preset_ok, mine])
+	# A row whose enemy is gone doesn't break the refresh.
+	lab._rows["Gone enemy/speed"] = {}
+	lab._refresh_row("Gone enemy", "speed")
+	lab._rows.erase("Gone enemy/speed")
+	# The enemy knobs that make a fight easier count as a tweak.
+	lab.set_value("Lab", "enemy_attackers", 1)
+	var counts: bool = lab.tweaked() == ["Lab"]
+	lab.set_value("Lab", "enemy_attackers", null)
+	_check("lab: fewer attackers at once counts as a changed fight (no best time)", counts and lab.tweaked().is_empty(), [counts, lab.tweaked()])
 	await _frames(2)
 
 

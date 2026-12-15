@@ -638,7 +638,7 @@ func _explode() -> void:
 				and not Combat.level_between(space, center, hz.global_position + hz.global_basis.y * 0.5, hz):
 			hz.set_off(0.18)
 	Fx.explosion(center, radius, Color(1.0, 0.55, 0.2))
-	_shake_near(center, 0.6)
+	_shake_near(center, 0.6 * Fx.explosion_shake / Fx.NORMAL_EXPLOSION_SHAKE)   # (a barrel kicks harder than a shot; the Lab's explosion shake turns it down with the rest)
 	Sfx.play("blast", center)
 
 

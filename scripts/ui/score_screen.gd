@@ -49,10 +49,7 @@ func set_open(open: bool) -> void:
 	if open:
 		board.refresh()
 		_place()
-		if DisplayServer.get_name() != "headless":
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif not Net.is_paused() and not _busy() and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Screens.settle()
 
 
 func _process(_delta: float) -> void:

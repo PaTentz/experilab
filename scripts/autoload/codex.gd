@@ -41,15 +41,13 @@ func set_open(open: bool) -> void:
 				en["body"] = CodexData._controller_page()
 			elif en.get("title", "") == "Style book":   # (the moves you found since)
 				en["body"] = CodexData.style_book_text()
-		if DisplayServer.get_name() != "headless":
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Screens.settle()
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
 		_hint.text = "Circle / B to close" if Pad.using_pad else "%s to close" % Keys.name_of("ui_cancel", false, false)
 		_tree.grab_focus()
 		opened.emit()
 	else:
-		if not Net.is_paused() and DisplayServer.get_name() != "headless":   # (the pause menu under us keeps the mouse)
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Screens.settle()   # (the pause menu under us keeps the mouse)
 		closed.emit()
 
 

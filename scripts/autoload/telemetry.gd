@@ -561,8 +561,6 @@ var last_note := ""          ## the last note written (tests)
 var _note_layer: CanvasLayer
 var _note_edit: LineEdit
 var _note_mark_t := 0.0
-var _note_was_paused := false
-var _note_mouse := Input.MOUSE_MODE_CAPTURED
 
 
 func note_open() -> bool:
@@ -577,13 +575,9 @@ func open_note() -> void:
 	if _note_layer == null:
 		_build_note()
 	_note_mark_t = now()
-	_note_was_paused = Net.is_paused()
-	_note_mouse = Input.mouse_mode
-	Net.set_paused(true)
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_note_edit.text = ""
 	_note_layer.visible = true
+	Screens.settle()
 	_note_edit.grab_focus()
 
 
@@ -600,9 +594,7 @@ func close_note() -> void:
 		return
 	_note_layer.visible = false
 	_note_edit.release_focus()
-	Net.set_paused(_note_was_paused)
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = _note_mouse
+	Screens.settle()
 
 
 func _build_note() -> void:

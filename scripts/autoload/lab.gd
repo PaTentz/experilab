@@ -313,20 +313,12 @@ func _set_open(open: bool) -> void:
 		_warn_stale()
 	_panel_root.visible = open
 	_stats_label.visible = show_stats and not open
-	if pause_when_open or not open:
-		Net.set_paused(open and pause_when_open)
-	_sync_mouse()
-
-
-## Free the mouse while the lab or the console is open, capture it again after.
-func _sync_mouse() -> void:
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if (is_open or _console_open) else Input.MOUSE_MODE_CAPTURED
+	Screens.settle()   # (opened over the pause menu, that one still has the game)
 
 
 func set_console_open(open: bool) -> void:
 	_console_open = open
-	_sync_mouse()
+	Screens.settle()
 
 
 # ---------------------------------------------------------------- sections
@@ -661,9 +653,19 @@ func reset_section(section: String) -> void:
 		set_value(section, prop, null)
 
 
+## Everything back to its original, but not what you're playing (that's a pick, not tuning).
 func reset_all() -> void:
+	var playing := effective_play_mode()
+	var picked: bool = (_overrides.get("Lab", {}) as Dictionary).has("play_mode")
 	for section: String in _overrides.keys():
-		reset_section(section)
+		if section != "Lab":
+			reset_section(section)
+			continue
+		for prop: String in (_overrides[section] as Dictionary).keys():
+			if prop != "play_mode":
+				set_value(section, prop, null)
+	if picked:
+		choose_mode(playing)
 
 
 # ---------------------------------------------------------------- json
@@ -936,7 +938,9 @@ func save_preset(preset_name: String) -> bool:
 	if preset.is_empty():
 		_flash_status("Type a preset name first")
 		return false
-	_write_json("%s/%s.json" % [PRESET_DIR, preset], _overrides)
+	var tuning := _overrides.duplicate(true)   # (the numbers, not where you were)
+	(tuning.get("Lab", {}) as Dictionary).erase("play_mode")
+	_write_json("%s/%s.json" % [PRESET_DIR, preset], tuning)
 	_refresh_presets()
 	_flash_status("Saved preset '%s'" % preset)
 	return true
@@ -947,7 +951,12 @@ func load_preset(preset_name: String) -> bool:
 	var path := "%s/%s.json" % [PRESET_DIR, preset_name.strip_edges()]
 	if not FileAccess.file_exists(path):
 		return false
+	var playing := effective_play_mode()
+	var picked: bool = (_overrides.get("Lab", {}) as Dictionary).has("play_mode")
 	_overrides = _moved(_read_json(path))
+	(_overrides.get("Lab", {}) as Dictionary).erase("play_mode")   # (an older one says where you were when you saved it: you stay where you are)
+	if picked:
+		choose_mode(playing)
 	_apply_all()
 	_refresh_all_rows()
 	_write_active()
@@ -1044,8 +1053,7 @@ func effective_play_mode() -> int:
 ## A new scene came in: if nothing that pauses the game is open, it must not stay paused
 ## (a mode switch from an open Lab once left the game frozen).
 func _unstick_pause() -> void:
-	var held: bool = is_open or Pause.is_open   # (the Codex never pauses)
-	if Net.is_paused() and not held:
+	if Net.is_paused() and not Screens.holds_game():
 		Net.set_paused(false)
 
 
@@ -1076,10 +1084,16 @@ func _enum_pairs(info: Dictionary) -> Array:
 	return out
 
 
+var _status_fade: Tween
+
+
 func _flash_status(text: String) -> void:
 	_status.text = text
 	_status.visible = true
+	if _status_fade != null:   # (the last message's fade would hide this one early)
+		_status_fade.kill()
 	var tw := _status.create_tween()
+	_status_fade = tw
 	_status.modulate.a = 1.0
 	tw.tween_interval(2.5)
 	tw.tween_property(_status, "modulate:a", 0.0, 0.5)
@@ -1476,18 +1490,21 @@ func ab_stop() -> void:
 ## Changed sections that change the fight itself (looks, sound, camera, debug don't count).
 ## (A fight's best time only counts with none of these: FightArena.)
 ## Each section says so itself (LabKnobs lab_fight: you, the fist, the hook, the firing knobs,
-## every move, item and weapon), plus the Lab's enemy damage and shot speed.
+## every move, item and weapon), plus the Lab's own enemy knobs (LAB_FIGHT).
 func tweaked() -> Array:
 	var out := _fight_sections.filter(func(s: String) -> bool: return not (_overrides.get(s, {}) as Dictionary).is_empty())
 	var lab_ov: Dictionary = _overrides.get("Lab", {})
-	if lab_ov.has("enemy_damage") or lab_ov.has("enemy_shot_speed"):   # (the fight knobs among the Lab's own)
+	if LAB_FIGHT.any(func(k: String) -> bool: return lab_ov.has(k)):
 		out.append("Lab")
 	return out
 
 
 ## The Lab's own knobs that change the game (A/B compares them like any tuning); the rest of
 ## the Lab section (what you play, folding...) stays out of A/B.
-const LAB_TUNING := ["enemy_damage", "enemy_shot_speed", "enemy_shot_cap", "surface_rules", "pathfinding"]
+const LAB_TUNING := ["enemy_damage", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade",
+	"enemy_too_heavy", "enemy_hitstop_gap", "enemy_shot_cap", "surface_rules", "pathfinding"]
+## The ones of them that make a fight easier or harder (a best time doesn't count with them changed).
+const LAB_FIGHT := ["enemy_damage", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy"]
 
 func _tuning_only(ov: Dictionary) -> Dictionary:
 	var out := ov.duplicate(true)
@@ -1706,6 +1723,8 @@ func _range_for(def: Variant, info: Dictionary, is_int: bool) -> Vector3:
 
 
 func _refresh_row(section: String, prop: String) -> void:
+	if not _sections.has(section):   # (an enemy's tab whose last one is gone: the row goes with the next rebuild)
+		return
 	if section == "Lab" and prop == "play_mode" and _mode_list != null:
 		_syncing_ui = true
 		_mode_list.select(_mode_list.get_item_index(effective_play_mode()))
