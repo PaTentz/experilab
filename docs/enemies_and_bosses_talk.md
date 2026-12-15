@@ -347,3 +347,17 @@ Recording 2026-12-15_12-06-34, three HASP fights, all won, guns only (the sword 
 weapon?" My pick (nothing agreed): **the pistol**. With the fist (punch, parry) you can fight near and far from
 the first second; it's simple and fairly weak, so every weapon after it feels like a step up. The sword is the
 strongest thing we have: it should be the first big reward, not the start.
+
+**User, 2026-12-15:** "Also i THINK we should imagine that the player will NOT have all the weapons from the
+start. correct?" Yes; it fits their idea of 2026-12-09 (start bare, each boss gives the thing it's built around).
+Checked: nothing in the code tracks earned weapons; every weapon that's switched on is carried. The loadout
+slots exist, and can fill from what you've earned later.
+
+My proposals (nothing agreed):
+- Start: fist + pistol. Then the sword (first big reward), shotgun, rifle, sniper, one at a time.
+- Design rule: every fight must be winnable, and fun, with only what you can have by then. The first enemies
+  and the first boss get tested with fist + pistol only. HASP has only been played with everything.
+- Each weapon must be good alone: no second use may need another weapon you might not have.
+- Movement: dash, slide, wall run and slam from the start, since moving is the fun; the hook could be a reward.
+  This differs from the user's 2026-12-09 idea (no abilities at the start either): their call.
+- The Lab keeps everything on for testing.
