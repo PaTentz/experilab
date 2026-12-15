@@ -290,3 +290,23 @@ My answer (an opinion, nothing agreed):
   shotgun's blast jump is the good example).
 - **Proposal:** a real second use on the right mouse for the rifle, shotgun and pistol (the sniper keeps
   its scope), each tied to the movement or to another weapon. And fights and rooms that need the hook.
+
+**User, 2026-12-15:** "ok ok i year ya. is there ANY other aspect of our moevement (even in numbers) and our
+weapons (even in numbers)?" and "or anything else that we are missing that would make the game FUN?!
+(compared to ultrakill)"
+
+My answer (opinions and sums from our files, nothing agreed):
+- **Guns punish moving.** The rifle's spread goes from 0.002 standing to 0.022 running on the first shot
+  (33 cm at 15 m), 0.032 after a burst; worse in the air. Aiming fixes it, at 60% of your speed (the sniper
+  45%). The sword does the opposite: up to 3 times the damage with speed.
+- **The sword beats the guns.** Damage a second on a plain hit, reloads counted: rifle about 68, pistol 58,
+  shotgun 87 point blank, sniper 33. Sword about 100 running, 200 at dash speed, no reload. 53% of the
+  user's 260 recorded sword hits were at dash speed or close to it.
+- **Reloads** (1.1 to 2.6 s) stop the action. A dash, a parry or a kill could load the gun.
+- **Movement numbers are mostly fine.** Compared with its own running speed, ours against ULTRAKILL's (from
+  a web search, their page not read directly): dash 2.7 to 3.0, slide 1.5 to 1.5, slam 4.0 to 6.1. A dash's
+  extra speed is gone 0.3 s later on the ground.
+- **Missing for fun, by weight:** 1. a level that starts, builds up, ends and gives a rank; 2. several kinds
+  of enemies fighting together (only HASP is new); 3. a reason to win (weapons and moves from the bosses,
+  the user's idea); 4. music in the fights (the user makes the music).
+- **Proposal, first step:** guns stay accurate while you move, as a Lab switch to compare.
