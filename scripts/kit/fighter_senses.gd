@@ -11,10 +11,15 @@ const FEET := 0.4   ## or your feet round a low wall, this high
 ## Nothing of the level between its eyes and `who` (a wall, a floor, a ceiling, a cloud): it
 ## can see them.
 static func sees(f: Fighter, who: Node3D) -> bool:
+	return f.is_inside_tree() and sees_from(f, f.global_position, who)
+
+
+## Would it see `who`, standing at `p`?
+static func sees_from(f: Fighter, p: Vector3, who: Node3D) -> bool:
 	if not f.is_inside_tree() or who == null:
 		return false
 	var c := f.get_hit_capsule()
-	var eye: Vector3 = c[1]
+	var eye: Vector3 = (c[1] as Vector3) + p - f.global_position
 	var space := f.get_world_3d().direct_space_state
 	for at: Vector3 in [who.global_position + Vector3.UP * HEAD, who.global_position + Vector3.UP * FEET]:
 		if not FighterLeaps.hits_level(f, space, eye, at) and not ConditionCloud.sight_blocked(f.get_tree(), eye, at):

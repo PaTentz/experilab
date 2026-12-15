@@ -16,10 +16,13 @@ class Ground:
 	var high := 0.0         ## seconds you've been out of its reach
 	var cover := Vector3.INF   ## where it hides (INF: nowhere yet)
 	var cover_in := 0.0
+	var view := Vector3.INF    ## where it goes to see you again, with you above it (INF: straight to you)
+	var view_in := 0.0
 
 const LOOK := 0.2          ## it looks for you this often (seconds: a look costs a ray or two)
 const HIGH_FOR := 0.7      ## you have to be up there this long (a jump isn't enough)
 const COVER_LOOK := 0.5    ## it looks for a hiding place this often (seconds)
+const VIEW_RISE := 1.5     ## you stand this much higher (metres): walking up to you ends under your ledge, blind
 const COVER_RINGS: Array[float] = [2.0, 3.5, 5.0, 7.0, 9.0, 12.0, 15.0, 19.0]   ## how far from it it looks (metres)
 const COVER_WAYS := 16     ## ...in this many directions
 
@@ -31,7 +34,25 @@ static func sees_now(f: Fighter, delta: float) -> bool:
 	if g.look_in <= 0.0:
 		g.look_in = LOOK
 		g.sees = f.sees(f.target)
+		if g.sees:
+			g.view = Vector3.INF
 	return g.sees
+
+
+## It lost sight of you: where to go. To you; but once it's close and you're up on something, to the
+## nearest place it sees you from (right under your ledge it never would), until it does.
+static func look_for(f: Fighter, delta: float) -> Vector3:
+	var g := f.ground
+	var to := f.target.global_position
+	g.view_in -= delta
+	if g.view_in <= 0.0:
+		g.view_in = COVER_LOOK
+		if g.view != Vector3.INF and not FighterSenses.sees_from(f, g.view, f.target):
+			g.view = Vector3.INF
+		var near := Vector2(to.x - f.global_position.x, to.z - f.global_position.z).length() < f.def.keep_distance
+		if g.view == Vector3.INF and near and to.y - f.global_position.y > VIEW_RISE:
+			g.view = find_spot(f, func(p: Vector3) -> bool: return FighterSenses.sees_from(f, p, f.target))
+	return g.view if g.view != Vector3.INF else to
 
 
 ## Round you at `want` metres, at its circle_speed; now and then, or when a wall stops it, the
@@ -93,6 +114,11 @@ static func hide(f: Fighter, delta: float) -> void:
 
 ## The nearest spot on the ground round it where you don't see it (INF: none).
 static func find_cover(f: Fighter) -> Vector3:
+	return find_spot(f, func(p: Vector3) -> bool: return hidden_at(f, p))
+
+
+## The nearest spot on the ground round it that is `ok` (INF: none).
+static func find_spot(f: Fighter, ok: Callable) -> Vector3:
 	var space := f.get_world_3d().direct_space_state
 	var map := f.get_world_3d().navigation_map
 	var has_nav := NavigationServer3D.map_get_iteration_id(map) > 0 \
@@ -108,7 +134,7 @@ static func find_cover(f: Fighter) -> Vector3:
 			elif not FighterLeaps.hits_level(f, space, p + Vector3.UP, p + Vector3.DOWN) \
 					or FighterLeaps.hits_level(f, space, f.global_position + Vector3.UP * 0.5, p + Vector3.UP * 0.5):   # (no floor, or no straight way there)
 				continue
-			if hidden_at(f, p):
+			if ok.call(p):
 				return p
 	return Vector3.INF
 

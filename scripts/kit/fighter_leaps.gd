@@ -71,6 +71,7 @@ static func arc_clear(f: Fighter, space: PhysicsDirectSpaceState3D, from: Vector
 
 # ---------------------------------------------------------------- leaping at you
 
+const UPHILL := 1.0   ## landing this much higher (metres) than it stands: it looks for an arc over the edge
 const BOUNCE := 5.0   ## it hit you: it bounces back off you this fast (m/s, fading)
 
 
@@ -82,8 +83,31 @@ static func at_you(f: Fighter, time: float, height: float) -> void:
 	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
 	if flat.length() > 0.1:
 		f.rotation.y = atan2(-flat.x, -flat.z)
-	var h := leap_height(f, from, to, height)
+	var h := leap_height(f, from, to, height) if to.y - from.y < UPHILL else over_the_edge(f, from, to, height)
 	f._leap = {"free": true, "from": from, "to": to, "t": 0.0, "time": t, "h": h if h >= 0.0 else 0.3}
+
+
+## Up to you on a ledge: the lowest arc from `height` up that brings its whole body over the edge
+## (the usual one hits it unless you stand right at the front). None does: the usual one.
+static func over_the_edge(f: Fighter, from: Vector3, to: Vector3, height: float) -> float:
+	for k: float in [1.0, 1.75, 2.5, 3.5]:
+		if body_fits(f, from, to, height * k):
+			return height * k
+	return leap_height(f, from, to, height)
+
+
+## Its body flown along an arc: nothing of the level in the way (floors it lands on don't count).
+static func body_fits(f: Fighter, from: Vector3, to: Vector3, h: float) -> bool:
+	var xf := f.global_transform
+	xf.origin = from
+	for i in range(1, ARC_STEPS * 2 + 1):
+		var k := float(i) / (ARC_STEPS * 2)
+		var p := from.lerp(to, k) + Vector3.UP * h * 4.0 * k * (1.0 - k)
+		var hit := KinematicCollision3D.new()
+		if f.test_move(xf, p - xf.origin, hit) and not (hit.get_collider() is CharacterBody3D) and hit.get_normal().y <= 0.5:
+			return false
+		xf.origin = p
+	return true
 
 
 ## Where it aims: its target's place in `t` seconds at the speed it has now, no further than the

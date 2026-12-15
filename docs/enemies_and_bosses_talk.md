@@ -595,3 +595,13 @@ Recordings now log each dash's speed in, rise, and speed out. Not played yet.
 WINCH wins (27.9 s, 22.7 s), both rank X. The attack float held them up 11% of the first fight. One hook in both fights
 together. In the first fight they flew into a wall 4 times (11% of the time; the room is about 42 m wide, a dash crosses it in
 under 2 s). **Proposal (Claude, not agreed):** a bigger, taller room with something to hook and stand on.
+
+**User (2026-12-15), on the bigger WINCH room:** "Yes, build it". **Built** (its own scene now, winch_arena.tscn; HASP's room is
+unchanged): 64 x 64 m inside (was 42), 24 m high (was 12 to 13). The start and the enemies' places are the same.
+- **Room rule:** a HASP's leap reaches 5 m up and the Winch flies at 7. So ledges to stand on are at 4.5 m or lower (three along
+  the walls, and the roof); anything higher is only to hook, run along or leave from (two beams at 14 m, five hanging hook
+  posts, a 12 m tower with a hook, two 9 m run walls).
+- **Enemy fixes found by the test (all levels):** a HASP that lost sight of you walked to right under your ledge and stood there
+  for good; now it comes out to where it sees you. Its leap always flew low and hit the ledge's edge; now it picks a higher arc
+  when you're above it (same warning, same time in the air).
+Not played yet. To watch: do they use the hook in the fight, do they still hit walls, does the fight drag with more floor.

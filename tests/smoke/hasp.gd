@@ -342,6 +342,23 @@ func _hasp_checks(player) -> void:
 	block.queue_free()
 	await _crowd_free([f])
 
+	# You on a ledge in its reach, it right under you: it can't see you there, so it comes out to where
+	# it does, and leaps (it stood under the ledge for good before, 2026-12-15).
+	var ledge = _test_box(at + Vector3(0, 4.25, 6), Vector3(14, 0.5, 5))
+	f = await _hasp_at(player, at, 8.0)
+	_put(player, at + Vector3(0, 4.6, 6))
+	f.global_position = at + Vector3(0, 0.05, 6)
+	await _frames(3)
+	var blind: bool = not f.sees(player)
+	leaps[0] = 0
+	f.move_started.connect(func(id: StringName) -> void: if id == &"leap": leaps[0] += 1)
+	f.notice()
+	f.brain_on = true
+	var came_out: bool = await _until(func() -> bool: return leaps[0] > 0, 600)
+	_check("hasp: right under your ledge, where it can't see you, it comes out to where it can and leaps at you", blind and came_out, [blind, came_out, f.global_position - at])
+	ledge.queue_free()
+	await _crowd_free([f])
+
 	# On the low roof (3.5 m) its leap still reaches you; stay glued to it and it kicks you off, for 10.
 	var roof = _test_box(at + Vector3(0, 3.25, 9), Vector3(8, 0.5, 4))
 	player.invulnerable = false

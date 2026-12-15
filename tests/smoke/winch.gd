@@ -216,7 +216,7 @@ func _winch_checks(player) -> void:
 	player.invulnerable = inv
 
 
-## Its fight: HASP's room, one HASP and a Winch, then three and a Winch, playing by themselves.
+## Its fight: its own big room, one HASP and a Winch, then three and a Winch, playing by themselves.
 func _winch_mode_checks() -> void:
 	await _switch_mode(16, 20)
 	var run = get_first_node_in_group("run")
@@ -229,6 +229,7 @@ func _winch_mode_checks() -> void:
 	var kinds := func() -> Array: return [up.call().filter(func(x) -> bool: return x.def.title == "Winch").size(), up.call().filter(func(x) -> bool: return x.def.title == "Hasp").size()]
 	var first: Array = kinds.call()
 	var right: bool = a.main_fighter() != null and a.main_fighter().def == Modes.get_mode(16).fighter
+	await _winch_room_checks(player, a)
 	var tel = root.get_node("Telemetry")
 	var tel_run = tel._run if is_instance_valid(tel._run) else null
 	tel._run = run   # (recording is off in tests: hooked by hand)
@@ -255,14 +256,14 @@ func _winch_mode_checks() -> void:
 			if x.leaping() and not dodged:
 				dodged = true
 				var side: Vector3 = x.global_basis.x * 4.0
-				if absf(player.global_position.x + side.x) > 18.0 or absf(player.global_position.z + side.z) > 18.0:
+				if absf(player.global_position.x + side.x) > 28.0 or absf(player.global_position.z + side.z) > 28.0:
 					side = -side
 				_put(player, player.global_position + side)
 			elif x.tether == null and not x.leaping():
 				dodged = false
 		for x in up.call():
 			var p: Vector3 = x.global_position - a.global_position
-			if absf(p.x) > 21.5 or absf(p.z) > 21.5 or p.y < -0.5 or p.y > 12.0:
+			if absf(p.x) > 32.5 or absf(p.z) > 32.5 or p.y < -0.5 or p.y > 23.0:
 				out_of_room += 1
 	var heard: float = tel._run_stats.get("cord_drags", 0.0) - d0
 	tel._run = tel_run
@@ -285,3 +286,69 @@ func _winch_mode_checks() -> void:
 	_check("winch mode: then three HASPs and a Winch; the HASPs dead, the Winch lies on the floor; it's won when that's dead too", second == [1, 3] and lies and a.won, [second, lies, a.won])
 	Progress.beaten.erase("WINCH")
 	await _mode_back(10)
+
+
+## Its room (64 x 64 m, 24 high): closed, something to hook in reach from anywhere, the ledges you
+## can stand on low enough for a HASP's leap (max_rise), the high things above where the Winch flies.
+func _winch_room_checks(player, a) -> void:
+	var space: PhysicsDirectSpaceState3D = a.get_world_3d().direct_space_state
+	var open_at := []
+	var no_hook := []
+	# (Running, the level has merged its pieces: where they are is read from the scene itself.)
+	var plan = load(a.scene_file_path).instantiate()
+	var boxes := {}   # name: [place, size]
+	for n in plan.get_node("Level").get_children():
+		if n.get("size") is Vector3:
+			boxes[String(n.name)] = [a.global_position + n.position, n.size]
+	plan.free()
+	var hooks: Array = boxes.keys().filter(func(k: String) -> bool: return k.contains("Hook"))
+	for x in range(-30, 31, 10):
+		for z in range(-30, 31, 10):
+			for y: float in [1.7, 11.0, 22.0]:
+				var from: Vector3 = a.global_position + Vector3(x + 0.8, y, z + 0.8)
+				for way: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3(1, 1, 0), Vector3(0, 1, -1), Vector3(-1, 1, 1)]:
+					var ray := PhysicsRayQueryParameters3D.create(from, from + way * 120.0, 1)
+					ray.hit_from_inside = true
+					if space.intersect_ray(ray).is_empty():
+						open_at.append([from, way])
+				# A hook post in the hook's reach that you can see from here.
+				var seen := false
+				for h in hooks:
+					var to: Vector3 = boxes[h][0] + Vector3.UP * 0.3
+					var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to + (to - from).normalized() * 0.4, 1))
+					if from.distance_to(to) <= player.grapple.grapple_range and not r.is_empty() and (r["position"] as Vector3).distance_to(to) < 1.0:
+						seen = true
+				if not seen:
+					no_hook.append(from)
+	_check("winch room: closed all round, and a hook post in reach and in sight from nearly anywhere (9 in 10 of the spots, all of them up high)",
+		open_at.is_empty() and hooks.size() == 6 and no_hook.size() <= 14 and no_hook.all(func(p: Vector3) -> bool: return p.y < 5.0), [open_at.slice(0, 3), hooks.size(), no_hook.size(), no_hook])
+	# The high things leave the Winch's flying height free.
+	var high: Array = boxes.keys().filter(func(k: String) -> bool: return k.begins_with("Beam") or k.begins_with("HangHook"))
+	var low: Array = high.filter(func(k: String) -> bool: return boxes[k][0].y - a.global_position.y < 12.0)
+	_check("winch room: what hangs is well above the Winch", high.size() == 11 and low.is_empty(), [high.size(), low])
+	# On each ledge a HASP still comes for you.
+	var leap = null
+	for f in a.all_fighters():
+		if f.tether == null:
+			leap = f
+	var was: Vector3 = player.global_position
+	var got := {}
+	for id: String in ["LedgeNorth", "LedgeWest", "LedgeEast", "Roof"]:
+		var top: Vector3 = boxes[id][0] + Vector3.UP * (boxes[id][1].y + 0.05)
+		var began := [0, 0]
+		var on_start := func(m) -> void: began[0] += 1 if m == &"leap" else 0
+		var on_hit := func(_h) -> void: began[1] += 1
+		leap.move_started.connect(on_start)
+		leap.struck.connect(on_hit)
+		leap.notice()
+		_put(player, top)
+		for i in 1200:
+			await physics_frame
+			if began[1] > 0:
+				break
+		got[id] = began + [snappedf(player.global_position.y - a.global_position.y, 0.1)]
+		leap.move_started.disconnect(on_start)
+		leap.struck.disconnect(on_hit)
+	_check("winch room: standing on any ledge, or the roof, a HASP's leap still hits you", got.values().all(func(v: Array) -> bool: return v[1] > 0), got)
+	_put(player, was)
+	await _frames(5)

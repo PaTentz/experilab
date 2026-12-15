@@ -403,7 +403,7 @@ func _fight_update(delta: float) -> void:
 	var apart := _apart()
 	var goal := target.global_position - _flat_to_target() * want + apart   # (its place round you, apart from the others)
 	if def.circle_speed > 0.0 and not FighterGround.sees_now(self, delta):   # (it lost sight of you: it comes looking)
-		_walk(target.global_position, def.walk_speed * pace(), delta)
+		_walk(FighterGround.look_for(self, delta), def.walk_speed * pace(), delta)
 	elif d > want + 0.5 or (apart.length() > 0.3 and def.circle_speed <= 0.0):
 		_walk(goal, def.walk_speed * pace(), delta)
 	elif d < def.keep_distance * 0.5 or (_waiting and d < want - 1.0):   # much too close (or waiting, too close): a step back
