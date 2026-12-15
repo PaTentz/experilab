@@ -1356,6 +1356,39 @@ func _compile_checks() -> void:
 				mats += 1
 				if not dir.begins_with("res://assets/materials"):
 					strays.append(dir + "/" + f)
+	# No dead code: every function and const in scripts/ is named somewhere besides its own line (scripts,
+	# scenes, resources, dialogue, tests). Engine callbacks are skipped.
+	var words := {}
+	var defs := []   # [file, name]
+	var word_rx := RegEx.create_from_string("[A-Za-z_][A-Za-z0-9_]*")
+	var def_rx := RegEx.create_from_string("(?m)^(?:static )?(?:func ([A-Za-z_][A-Za-z0-9_]*)\\(|const ([A-Za-z_][A-Za-z0-9_]*)\\b)")
+	todo = ["res://scripts", "res://scenes", "res://resources", "res://dialogue", "res://tests"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			if d != "_scratch":
+				todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			if not (f.ends_with(".gd") or f.ends_with(".tscn") or f.ends_with(".tres") or f.ends_with(".dialogue")):
+				continue
+			var text := FileAccess.get_file_as_string(dir + "/" + f)
+			for m: RegExMatch in word_rx.search_all(text):
+				var w := m.get_string()
+				words[w] = int(words.get(w, 0)) + 1
+			if dir.begins_with("res://scripts") and f.ends_with(".gd"):
+				for m: RegExMatch in def_rx.search_all(text):
+					defs.append([f, m.get_string(1) if m.get_string(1) != "" else m.get_string(2)])
+	var callbacks := ["_ready", "_process", "_physics_process", "_input", "_unhandled_input", "_init", "_enter_tree", "_exit_tree",
+		"_notification", "_draw", "_gui_input", "_get_property_list", "_get", "_set", "_to_string", "_validate_property",
+		"_get_configuration_warnings", "_log_message", "_log_error", "_run", "_initialize", "_finalize", "_shortcut_input", "_unhandled_key_input"]
+	var defined := {}
+	for d: Array in defs:
+		defined[d[1]] = int(defined.get(d[1], 0)) + 1
+	var dead := []
+	for d: Array in defs:
+		if not callbacks.has(d[1]) and int(words.get(d[1], 0)) <= int(defined[d[1]]):
+			dead.append("%s: %s" % d)
+	_check("tidy: no dead functions or consts (every one of %d in scripts/ is used somewhere)" % defs.size(), dead.is_empty() and defs.size() > 1000, dead)
 	_check("tidy: every material file (%d) is under assets/materials/" % mats, strays.is_empty() and mats > 50, strays)
 
 
