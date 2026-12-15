@@ -201,3 +201,17 @@ The name HASP, the colours and the ratchet sound went in as proposed; easy to ch
 
 **Open:** everything that needs playing: is it fun, the timings, how many openings it takes to kill
 (meant: 2 to 3), whether its thin legs read well from far, the sounds. Then VERTIGO.
+
+**Played by the user, 2026-12-15:** "ok i played the hasp. it felt kiiinda good, especially in groups,
+i felt like i was in danger."
+
+What the recording says (2026-12-15_10-43-58, two fights, both won):
+- Fight 1: 57 s (31 s the one alone), 6 leaps and 3 kicks landed, lowest health 29. Rifle, shotgun, sword.
+- Fight 2: 46 s (18 s the one alone), 5 leaps and 2 kicks landed (one leap blocked), lowest 64. Pistol,
+  rifle, sword.
+- In fight 2's pack, 4 leaps landed within 7 s: that's the danger. Alone, it hit 4 of 6 leaps in fight 1
+  and 0 of 2 in fight 2.
+- The pack stands close together: three times one swing or slam hit all three.
+- No parry happened. Knock-downs, and which of the pack attacked, weren't recorded (they are now).
+
+**Open:** what keeps it at "kiiinda".

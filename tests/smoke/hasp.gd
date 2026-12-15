@@ -355,6 +355,20 @@ func _hasp_mode_checks() -> void:
 	var not_yet: bool = not a.won and run.state == run.State.FIGHT
 	var came: bool = await _until(func() -> bool: return a.all_fighters().filter(func(x) -> bool: return not x.health.is_dead).size() == 3, 400)
 	var pack: Array = a.all_fighters().filter(func(x) -> bool: return not x.health.is_dead)
+	var tel = root.get_node("Telemetry")
+	var tel_run = tel._run if is_instance_valid(tel._run) else null
+	tel._run = run   # (recording is off in tests: hooked by hand, as a real game does four times a second)
+	tel._kit_boss()
+	tel._kit_boss()
+	var moves0: float = tel._run_stats.get("boss_step", 0.0)
+	var downs0: float = tel._run_stats.get("boss_down", 0.0)
+	for x in pack:
+		x.move_started.emit(&"step")
+		x.knocked_down.emit(1.5)
+	var heard := [tel._run_stats.get("boss_step", 0.0) - moves0, tel._run_stats.get("boss_down", 0.0) - downs0]
+	tel._run = tel_run
+	tel._kit = null
+	_check("hasp mode: the recording hears every one of the pack (its moves and its knock-downs), each once", heard == [3.0, 3.0], heard)
 	var most := 0
 	var attacks := 0
 	var busy := {}

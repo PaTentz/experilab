@@ -35,6 +35,7 @@ var _sample_in := 0.0
 var _flush_in := 2.0
 var _player: Player
 var _kit: Fighter   ## (a Fight Kit mode) its main fighter, recorded like a boss
+var _heard := {}    ## (a Fight Kit mode) every fighter of it being recorded: instance id -> its number in the fight (1, 2...)
 var _run: Run
 var _run_stats := {}
 var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
@@ -318,21 +319,31 @@ func _bind() -> void:
 			_on_run_state(1)
 
 
-## (a Fight Kit mode) The arena's main fighter, hooked up the first time it's seen (and again
-## after a retry builds a fresh one): its moves, phases and the damage it takes.
+## (a Fight Kit mode) The arena's main fighter (the living one, in a pack). Every fighter of the
+## fight is hooked up the first time it's seen (a wave's as they come, a retry's fresh ones): its
+## moves, knock-downs, phases and the damage it takes, with its number in the fight ("n").
 func _kit_boss() -> Fighter:
 	if _run == null or not is_instance_valid(_run) or _run.fight == null or not is_instance_valid(_run.fight):
 		return null
 	var f := _run.fight.main_fighter()
-	if f != _kit and f != null:
+	if f != null:
 		_kit = f
-		f.move_started.connect(func(a: StringName) -> void: count("boss_" + String(a)); log_event("boss_attack", {"a": String(a)}))
-		f.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph}))
-		f.health.damaged.connect(func(amount: float, _at: Vector3, crit: bool) -> void:
-			count("boss_dmg", amount)
-			if crit:
-				count("boss_crit_hits"))
+	for one: Fighter in _run.fight.all_fighters():
+		if not _heard.has(one.get_instance_id()):
+			_hear(one)
 	return _kit if is_instance_valid(_kit) else null
+
+
+func _hear(f: Fighter) -> void:
+	var n := _heard.size() + 1
+	_heard[f.get_instance_id()] = n
+	f.move_started.connect(func(a: StringName) -> void: count("boss_" + String(a)); log_event("boss_attack", {"a": String(a), "n": n}))
+	f.knocked_down.connect(func(time: float) -> void: count("boss_down"); log_event("boss_down", {"for": time, "n": n}))
+	f.phase_changed.connect(func(ph: int) -> void: log_event("boss_phase", {"phase": ph, "n": n}))
+	f.health.damaged.connect(func(amount: float, _at: Vector3, crit: bool) -> void:
+		count("boss_dmg", amount)
+		if crit:
+			count("boss_crit_hits"))
 
 
 ## The style meter's numbers for run_end (how we tune it on real play): best rank, score, time
@@ -353,6 +364,10 @@ func style_summary() -> Dictionary:
 
 
 func _on_run_state(s: int) -> void:
+	if s == 1:
+		for id: int in _heard.keys():   # (a new fight: the last one's are gone, the numbers start again)
+			if not is_instance_id_valid(id):
+				_heard.erase(id)
 	_kit_boss()   # (a Fight Kit fight: hook its boss now, not at the first sample: its first hits count too; a retry's fresh one on its FIGHT)
 	match s:
 		1:   # WARMUP
