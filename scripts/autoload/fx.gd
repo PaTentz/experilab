@@ -66,6 +66,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.01) var explosion_time := 0.12      ## how long the fire burns at full strength before it fades, in seconds. More = easier to see, but it hides what's behind it longer
 @export_range(0.0, 4.0, 0.1) var explosion_light := 1.0       ## how strongly an explosion lights up the place around it (1 = normal, 0 = not at all)
 @export_range(0.0, 1.0, 0.05) var explosion_ring := 1.0       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
+@export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
 @export_range(0, 40, 1) var explosion_sparks := 14            ## how many sparks an explosion throws out. 0 = none
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
 @export_range(0.1, 4.0, 0.1) var kill_fade_out := 1.0         ## how long that burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long
@@ -678,7 +679,12 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 	st.chain().tween_callback(smoke.queue_free)
 	if explosion_ring > 0.0:   # (it faces you, so you see how far it reached)
 		var ring_mat := fading(color.lerp(Color.WHITE, 0.4))
-		var ring := _instance(_ring_mesh, ring_mat, explosion_ring * explosion_opacity)
+		var band := TorusMesh.new()
+		band.outer_radius = 1.0
+		band.inner_radius = minf(1.0 - explosion_ring_width, 0.99)
+		band.rings = 48
+		band.ring_segments = 8
+		var ring := _instance(band, ring_mat, explosion_ring * explosion_opacity)
 		ring.global_position = at
 		var cam := get_viewport().get_camera_3d()
 		var to := (cam.global_position - at).normalized() if cam != null and cam.global_position.distance_to(at) > 0.1 else Vector3.UP

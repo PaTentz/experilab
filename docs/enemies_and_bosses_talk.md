@@ -779,3 +779,11 @@ by those names; a test fails when a new setting has none, when it's too long for
 all when you stood inside its soft edge. **Built:** it fills what it hurts, stays a little longer, has a ring to its edge and sparks; seen from
 inside too, fainter toward the middle so a grenade at your feet doesn't blind you. Size, time, light, ring and sparks: Lab > Hits & kills >
 Explosions and ground rings. Not played yet.
+
+**User (2026-12-16):** "shouldnt the explosion rings have some kind of width setting? (also i checked the settings and i think you've
+completely fucked them up. i cant understnad why)"
+**Found:** Claude's mistake. The yes was for the unclear names; Claude renamed nearly all of them, clear ones too ("Dash Recharge" became
+"Seconds for one back", opacity became "How solid" 47 times).
+**Fixed:** settings go by their old names again; only the code's shorthand is spelled out (Mult = Multiplier) and only unclear ones are
+renamed, as subject + property ("Hit Marker Opacity"). A group's on/off switch comes first. **Built:** Explosion Ring Width, in Lab > Hits &
+kills > Explosions and ground rings > Explosions.

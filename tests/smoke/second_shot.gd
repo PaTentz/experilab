@@ -256,10 +256,10 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("lab: each gun shows only the right mouse settings it uses, in plain words",
 		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
 			"pistol": ["second_rounds", "second_damage", "second_rest", "kick_push", "pop_lift"], "sniper": []} \
-		and LabNames.of("Assault rifle", "second_rest") == "Seconds between grenades" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
-		and lab.search_matches("seconds between grenades").size() == 1, lists)
+		and LabNames.of("Assault rifle", "second_rest") == "Cooldown" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
+		and lab.search_matches("explosion ring width").size() == 1, lists)
 
-	# Every setting has a plain name that fits its row, and no two in one group share one; a description
+	# Every setting's name fits its row without the code's shorthand, and no two in one group share one; a description
 	# never shows a variable's name. (Online ones keep theirs.)
 	var font := ThemeDB.fallback_font
 	var bad := []
@@ -279,10 +279,10 @@ func _grenade_checks(player, at: Vector3) -> void:
 				bad.append("%s/%s: same name as %s" % [s, n, used[name]])
 			if font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 180.0:
 				bad.append("%s/%s: too long" % [s, n])
-			if n.contains("_") and name == n.capitalize() and not n in ["soft_bullets", "bullet_softness", "soft_flashes", "line_color", "aim_assist", "blade_color", "wind_volume", "rope_color"]:
-				bad.append("%s/%s: no plain name (scripts/lab/lab_names.gd)" % [s, n])
+			if Array(name.split(" ")).any(func(w: String) -> bool: return LabNames.WORDS.has(w)):
+				bad.append("%s/%s: the code's shorthand (scripts/lab/lab_names.gd)" % [s, n])
 			used[name] = n
-	_check("lab: every setting has a plain name that fits, none twice in a group", bad.is_empty() and seen_n > 1500, [seen_n, bad.slice(0, 12)])
+	_check("lab: every setting's name fits, has no code shorthand, and is there once in a group", bad.is_empty() and seen_n > 1500, [seen_n, bad.slice(0, 12)])
 
 	# An explosion looks as big as what it hurts, and its size slider changes only the look.
 	var fx = root.get_node("Fx")
@@ -301,6 +301,18 @@ func _grenade_checks(player, at: Vector3) -> void:
 		return most
 	var wide := [await widest.call(1.0), await widest.call(0.5)]
 	fx.explosion_size = 1.0
+	# The ring round it: its width is its own slider.
+	var band := func(w: float) -> float:
+		fx.explosion_ring_width = w
+		var before: Array = fx.world().get_children()
+		fx.explosion(far, 4.0, Color.ORANGE)
+		for c in fx.world().get_children():
+			if c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c):
+				return c.mesh.outer_radius - c.mesh.inner_radius
+		return -1.0
+	var bands := [band.call(0.15), band.call(0.5)]
+	fx.explosion_ring_width = 0.15
+	_check("explosion: the ring's width slider sets how wide it is", is_equal_approx(bands[0], 0.15) and is_equal_approx(bands[1], 0.5), bands)
 	_check("explosion: its fire reaches as far as it hurts (4 m); the size slider halves it", absf(wide[0] - 4.0) < 0.3 and absf(wide[1] - 2.0) < 0.2, wide)
 
 	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.

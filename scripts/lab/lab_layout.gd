@@ -60,7 +60,7 @@ const TABS := [
 		["All enemies", ["Lab/All enemies"]],
 		["Health bars", ["Fight UI/Small bars", "Fight UI/Boss bar"]],
 		["Attack warnings", ["Fight UI/Attack warnings", "HUD/Edge arrows and warnings"]],
-		["How they react to what you do", ["Reading you"]],
+		["Reading your attacks", ["Reading you"]],
 		["Practice targets", ["Targets"]],
 	]],
 	["Status effects", [
@@ -144,7 +144,7 @@ const SPLITS := {
 		"Held weapon": ["weapon_opacity"],
 		"Sword arc": ["slash_opacity"],
 		"Rope": ["rope_opacity", "rope_fade_in", "rope_fade_out"],
-		"Explosions": ["explosion_size", "explosion_opacity", "explosion_time", "explosion_fade_out", "explosion_light", "explosion_ring", "explosion_sparks"],
+		"Explosions": ["explosion_size", "explosion_opacity", "explosion_time", "explosion_fade_out", "explosion_light", "explosion_ring", "explosion_ring_width", "explosion_sparks"],
 		"Ground rings": ["wave_opacity", "wave_fade_out"],
 		"Flying bits": ["bits_opacity"],
 	},
@@ -189,8 +189,8 @@ const GROUP_NAMES := {
 	"gun/Accuracy": "Accuracy and spread > While shooting",
 	"gun/Stance Spread": "Accuracy and spread > While moving, still or crouched",
 	"gun/Recoil": "Recoil and weight > Recoil",
-	"gun/How heavy a shot feels": "Recoil and weight > How heavy a shot feels",
-	"gun/Handling": "Recoil and weight > How heavy it is in your hands",
+	"gun/How heavy a shot feels": "Recoil and weight > Shot weight",
+	"gun/Handling": "Recoil and weight > Gun weight",
 	"gun/Aim (ADS)": "Aiming > Aiming down sights",
 	"gun/Controller": "Aiming > Controller aim help",
 	"gun/Magazine": "Ammo and reloading > Magazine",
@@ -214,14 +214,14 @@ const GROUP_NAMES := {
 	"/Loadout": "Carry it or not",
 	"/Handling": "Weight",
 	"/When it ends": "When it lands or explodes",
-	"/Lasting": "How long it lasts",
+	"/Lasting": "Duration and stacking",
 	"/While it's on": "What it does",
 	"/Where it lands": "Flash where it lands",
 	"Loadout/Loadout": "Firing and reloading while you switch",
 	"Loadout/Shot feel": "Kick, shake and zoom of a shot",
 	"Loadout/On the move": "Shooting while you move",
 	"Camera/Recoil": "View climbing and coming back",
-	"Switching/Swap time": "How long a switch takes",
+	"Switching/Swap time": "Switch time",
 	"Carrying/Switching": "Keys, scroll and weapon wheel",
 	"Carrying/Changing it": "Where you change what you carry",
 	"Ammo/How it works": "Magazines and spare ammo",
@@ -230,7 +230,7 @@ const GROUP_NAMES := {
 	"FX/Bullet streaks": "Streaks on and off",
 	"FX/Held weapon": "See-through weapon",
 	"Gun motion/Placement": "Where it sits",
-	"Gun motion/Motion": "How it sways",
+	"Gun motion/Motion": "Sway",
 	"FX/Sword arc": "See-through glowing arc",
 	"FX/Rope": "Rope look and feel",
 	"Sword/Sword": "Carry it or not",
@@ -241,8 +241,8 @@ const GROUP_NAMES := {
 	"Sword/Moves": "Special cuts (dash, plunge, slide, hook)",
 	"Sword/Cuts": "Angles and width of the cuts",
 	"Sword/Motion": "Camera and carry pose",
-	"Sword/Feel": "How the swing moves",
-	"Sword/Sway": "How it sways in your hands",
+	"Sword/Feel": "Swing animation",
+	"Sword/Sway": "Sway",
 	"Player/Sprint": "Sprint and walk",
 	"Player/Jump": "Jump",
 	"Player/Air": "Steering",
@@ -250,7 +250,7 @@ const GROUP_NAMES := {
 	"Player/Down": "Crawling when down",
 	"Player/Body": "Size and eye height",
 	"Player/Health": "Health",
-	"Player/Knockback": "How far it pushes you",
+	"Player/Knockback": "Knockback",
 	"Player/Souls rules": "On and off",
 	"Dash/Souls rules": "Its dash",
 	"Mantle/Mantle": "Reach and time",
@@ -277,7 +277,7 @@ const GROUP_NAMES := {
 	"HUD/Red flash": "Red flash over the screen",
 	"HUD/Where you got hit from": "Red arc that shows from where",
 	"FX/Ground rings": "Rings along the ground",
-	"FX/Transparency": "How solid all effects are",
+	"FX/Transparency": "Opacity of all effects",
 	"HUD/Indicators": "On and off",
 	"HUD/Crosshair color": "Color",
 	"Engine/Frame rate": "Frame rate limit and vsync",
@@ -285,12 +285,12 @@ const GROUP_NAMES := {
 	"HUD/Rings round the crosshair": "Reload, charge and ammo",
 	"HUD/Low health edge": "Dark edge on low health",
 	"HUD/Lava warning": "Lava under you",
-	"HUD/Whole HUD": "How solid everything is",
+	"HUD/Whole HUD": "Opacity of the whole HUD",
 	"HUD colors/What colours mean": "Colors",
 	"HUD colors/Text": "Edge round text",
 	"Lab/Numbers on screen": "Fps and speed (top right)",
 	"HUD/Speed number": "Speed under the crosshair",
-	"Run/": "How long it counts",
+	"Run/": "Duration",
 	"Countdown/": "Look",
 	"Fight UI/Small bars": "Normal enemies",
 	"Fight UI/Boss bar": "Bosses",
@@ -300,7 +300,7 @@ const GROUP_NAMES := {
 	"Style meter/Heals": "More healing at high ranks",
 	"Style meter/Freshness": "Same attack again gives less",
 	"Conditions/": "On and off",
-	"Conditions/Enemy tiers": "How well strong enemies and bosses resist",
+	"Conditions/Enemy tiers": "Enemy and boss resistance",
 	"Conditions/Looks": "Build-up rings",
 	"Conditions/Test": "Try one on yourself or enemies",
 	"Sky/": "The sky itself",
@@ -383,8 +383,6 @@ static func is_gun(section: String) -> bool:
 ## A section's settings with the ones named in SPLITS put under the group they're shown in.
 static func regroup(section: String, props: Array) -> Array:
 	var split: Dictionary = SPLITS.get(section, {})
-	if split.is_empty():
-		return props
 	var to := {}   # setting -> its group
 	for g: String in split:
 		for p: String in split[g]:
@@ -405,7 +403,24 @@ static func regroup(section: String, props: Array) -> Array:
 	for g: String in groups:
 		if (groups[g] as Array).is_empty():
 			continue
+		if split.has(g):   # (in the order they're listed there)
+			var order: Array = split[g]
+			(groups[g] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return order.find(a["name"]) < order.find(b["name"]))
+		groups[g] = _switch_first(groups[g])
 		if g != "":
 			out.append({"name": g, "usage": PROPERTY_USAGE_GROUP, "hint_string": "", "type": TYPE_NIL})
 		out.append_array(groups[g])
 	return out
+
+
+## A group's on/off switch comes first ("speed_lines" before "speed_lines_color"), the rest as it was.
+static func _switch_first(infos: Array) -> Array:
+	for info: Dictionary in infos:
+		var n := String(info["name"])
+		var stem := n.trim_suffix("s")
+		if int(info["type"]) == TYPE_BOOL and (n in ["enabled", "on", "shown"] or n.ends_with("_enabled") \
+				or infos.any(func(o: Dictionary) -> bool: return String(o["name"]).begins_with(stem + "_") or String(o["name"]).begins_with(n + "_"))):
+			var rest := infos.filter(func(o: Dictionary) -> bool: return o != info)
+			return [info] + rest
+	return infos
