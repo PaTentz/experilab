@@ -94,51 +94,21 @@ func _on_selected() -> void:
 		_show(String(it.get_metadata(0)))
 
 
+## The layout is a scene (scenes/ui/codex.tscn: sizes, colours, the backdrop's tint); here the
+## page list is filled from CodexData.
+const SCENE := preload("res://scenes/ui/codex.tscn")
+
+
 func _build() -> void:
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root = SCENE.instantiate()
 	add_child(_root)
-	_root.theme = UiStyle.theme()
-	var dim := UiStyle.backdrop()   # frosted, like the pause menu
-	(dim.material as ShaderMaterial).set_shader_parameter("tint", Color(0.06, 0.03, 0.12, 0.82))
-	_root.add_child(dim)
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 48)
-	_root.add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	margin.add_child(col)
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	var title := Label.new()
-	title.text = "CODEX"
-	title.add_theme_font_size_override("font_size", 48)
+	_tree = _root.get_node("%Pages")
+	_text = _root.get_node("%Text")
+	_hint = _root.get_node("%Hint")
+	_tree.item_selected.connect(_on_selected)
+	var title := _root.get_node("%Title") as Label   # (gold on ink: the HUD look file's colours)
 	title.add_theme_color_override("font_color", UiStyle.GOLD)
 	title.add_theme_color_override("font_outline_color", UiStyle.INK)
-	title.add_theme_constant_override("outline_size", 14)
-	head.add_child(title)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spacer)
-	var hint := Label.new()
-	_hint = hint
-	hint.text = "%s to close" % Keys.name_of("ui_cancel", false, false)
-	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(hint)
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 24)
-	col.add_child(row)
-	_tree = Tree.new()
-	_tree.hide_root = true
-	_tree.custom_minimum_size = Vector2(280, 0)
-	_tree.add_theme_font_size_override("font_size", 17)
-	_tree.item_selected.connect(_on_selected)
-	row.add_child(_tree)
 	var root := _tree.create_item()
 	var cats := {}
 	for e: Dictionary in _entries:
@@ -153,18 +123,3 @@ func _build() -> void:
 		it.set_text(0, e["title"])
 		it.set_metadata(0, e["title"])
 		_items[e["title"]] = it
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(panel)
-	_text = RichTextLabel.new()
-	_text.bbcode_enabled = true
-	_text.scroll_active = true
-	_text.add_theme_font_size_override("normal_font_size", 17)
-	_text.add_theme_font_size_override("bold_font_size", 17)
-	_text.add_theme_constant_override("table_v_separation", 6)
-	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var pad := MarginContainer.new()
-	for side: String in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 20)
-	panel.add_child(pad)
-	pad.add_child(_text)

@@ -1140,6 +1140,14 @@ func _codex_checks() -> void:
 	_check("codex: Tab doesn't open it; the pause menu's Codex opens on the fight you're in", tab_does_nothing and codex.is_open and fought != "" \
 		and codex.current_text().begins_with(fought), [fought, codex.current_text().left(20)])
 	_check("codex: pages have text", codex.show_entry("Dash") and codex.current_text().contains("i-frames"))
+	# Its layout is the scene (scenes/ui/codex.tscn); the page list is filled from CodexData, the title in the look file's gold.
+	var cx_root: Control = codex._root
+	var cats := {}
+	for e in codex._entries:
+		cats[e["cat"]] = true
+	var cx_ok: bool = cx_root.scene_file_path == "res://scenes/ui/codex.tscn" and codex._tree == cx_root.get_node("%Pages") \
+		and codex._tree.get_root().get_child_count() == cats.size() and (cx_root.get_node("%Title") as Label).get_theme_color("font_color") == UiStyle.GOLD
+	_check("codex: its layout is its scene, the pages filled in from CodexData", cx_ok, [cx_root.scene_file_path, codex._tree.get_root().get_child_count()])
 	_check("codex: guns, controller, hubs and reading pages", titles.has("Guns") and titles.has("Controller") and titles.has("Hubs & doors") and titles.has("Enemies that read you"))
 	var no_title := []
 	var RunUI = load("res://scripts/ui/run_ui.gd")

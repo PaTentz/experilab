@@ -154,14 +154,10 @@ func _show_keys() -> void:
 		return
 	pick = 0
 	for i in shown.size():
-		var row := PanelContainer.new()
-		var t := Label.new()
+		var row := ANSWER.instantiate() as PanelContainer
+		var t := row.get_child(0) as Label
 		t.text = "%d   %s" % [i + 1, (shown[i] as DialogueResponse).text]
-		t.add_theme_font_size_override("font_size", 15)
-		t.add_theme_constant_override("line_spacing", -3)
 		t.add_theme_color_override("font_outline_color", UiStyle.INK)
-		t.add_theme_constant_override("outline_size", 5)
-		row.add_child(t)
 		_answers.add_child(row)
 	_answers.visible = true
 	_answer_hint.text = "%s  say it      esc  leave" % _key()
@@ -174,16 +170,7 @@ func _paint_answers() -> void:
 	for i in _answers.get_child_count():
 		var row := _answers.get_child(i) as PanelContainer
 		var on := i == pick
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.05, 0.03, 0.1, 0.62 if on else 0.38)
-		box.border_color = Color(UiStyle.GOLD, 0.85 if on else 0.0)
-		box.set_border_width_all(1)
-		box.set_corner_radius_all(7)
-		box.content_margin_left = 10
-		box.content_margin_right = 10
-		box.content_margin_top = 0
-		box.content_margin_bottom = 0
-		row.add_theme_stylebox_override("panel", box)
+		row.add_theme_stylebox_override("panel", _picked if on else QUIET)
 		(row.get_child(0) as Label).add_theme_color_override("font_color", UiStyle.GOLD if on else Color(1, 1, 1, 0.75))
 
 
@@ -301,45 +288,29 @@ func _input(event: InputEvent) -> void:
 		advance()
 
 
+## The layout is a scene (scenes/ui/talk.tscn), an answer is scenes/ui/talk_answer.tscn, and a
+## picked or quiet answer's backing is a file (resources/ui/talk_answer_*.tres): edit them there.
+## The outlines and the picked edge take the HUD look file's ink and gold.
+const SCENE := preload("res://scenes/ui/talk.tscn")
+const ANSWER := preload("res://scenes/ui/talk_answer.tscn")
+const PICKED := preload("res://resources/ui/talk_answer_picked.tres")
+const QUIET := preload("res://resources/ui/talk_answer_quiet.tres")
+var _picked: StyleBoxFlat
+
+
 func _build() -> void:
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = UiStyle.theme()
+	_root = SCENE.instantiate()
 	add_child(_root)
-	_line_box = VBoxContainer.new()
-	_line_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_line_box.add_theme_constant_override("separation", 2)
-	_root.add_child(_line_box)
-	_speaker = Label.new()
-	_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_speaker.add_theme_font_size_override("font_size", 15)
-	_line_box.add_child(_speaker)
-	_text = RichTextLabel.new()
-	_text.bbcode_enabled = true
-	_text.fit_content = true
-	_text.scroll_active = false
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_line_box.add_child(_text)
-	_hint = Label.new()   # the key that goes on, small
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_font_size_override("font_size", 13)
-	_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
-	_hint.add_theme_color_override("font_outline_color", UiStyle.INK)
-	_hint.add_theme_constant_override("outline_size", 4)
-	_line_box.add_child(_hint)
-	_answers = VBoxContainer.new()
-	_answers.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_answers.add_theme_constant_override("separation", 2)
-	_root.add_child(_answers)
-	_answer_hint = Label.new()
-	_answer_hint.add_theme_font_size_override("font_size", 13)
-	_answer_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
-	_answer_hint.add_theme_color_override("font_outline_color", UiStyle.INK)
-	_answer_hint.add_theme_constant_override("outline_size", 4)
-	_root.add_child(_answer_hint)
+	_line_box = _root.get_node("%LineBox")
+	_speaker = _root.get_node("%Speaker")
+	_text = _root.get_node("%Line")
+	_hint = _root.get_node("%Hint")
+	_answers = _root.get_node("%Answers")
+	_answer_hint = _root.get_node("%AnswerHint")
+	for l: Label in [_hint, _answer_hint]:
+		l.add_theme_color_override("font_outline_color", UiStyle.INK)
+	_picked = PICKED.duplicate() as StyleBoxFlat
+	_picked.border_color = Color(UiStyle.GOLD, PICKED.border_color.a)
 
 
 func _init() -> void:

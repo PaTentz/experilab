@@ -166,6 +166,13 @@ func _park_checks() -> void:
 	var ans: Array = await _talk_to_answers(talk)
 	_check("park: E on one = a talk (the game runs on), two answers, worded in full", talk.is_open and not paused and talk.bubble == lep.line_label() and ans.size() == 2 \
 		and not ans.any(func(a: String) -> bool: return a.contains("{{") or a.strip_edges() == ""), ans)
+	# The talk box is its scene; each answer is the answer scene, the picked one on the gold-edged backing.
+	var rows: Array = talk._answers.get_children()
+	var box_ok: bool = talk._root.scene_file_path == "res://scenes/ui/talk.tscn" and rows.size() == 2 \
+		and rows.all(func(r) -> bool: return r.scene_file_path == "res://scenes/ui/talk_answer.tscn") \
+		and rows[0].get_theme_stylebox("panel").border_color == Color(UiStyle.GOLD, 0.85) and rows[1].get_theme_stylebox("panel") == talk.QUIET
+	_check("talk: the box is its scene, answers are the answer scene, the picked one gold-edged", box_ok,
+		[talk._root.scene_file_path, rows.size(), rows[0].get_theme_stylebox("panel").border_color if rows.size() > 0 else null])
 	talk.choose(0)
 	await _hear(talk)
 	await _frames(2)
