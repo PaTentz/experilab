@@ -111,4 +111,19 @@ it fully, judge it, fix only what it shows is missing, then move on to a boss.
 - B. **The shooter**: keeps its distance and moves between spots. You have to close in.
 - C. **The wall**: slow, its front is armoured. You have to get behind or above it.
 
-**Open:** which one (or the user's own idea); what it looks like; where it lives.
+**User:** "how did you come up with these suggestions? are they based?" -> told straight: common enemy types
+plus our notes and the kit, not playtest evidence. The old SHRIKE run (sword did ~1985 of ~2400
+damage) cuts against an enemy that comes to you.
+
+**Decided (user):** "ok lets start discussing A" -> the pouncer is the one being designed.
+
+**The pouncer, checked in the code:** you can hook any enemy (it counts as an enemy for the rope).
+The kit's leap goes only to arena spots, not at you; a fighter walks to its distance and stands,
+it doesn't circle. Both are to build, as shared kit pieces.
+
+**The pouncer, proposals (nothing agreed):** circles, crouches with a sound, leaps where you are
+heading, skids open if it misses; leaps up at you on walls, roofs and in the air; a hit in the
+air knocks it down; sidesteps a long aim.
+
+**Open:** how mean the leap is (dodge only, or also parry / knock down in the air); what happens
+when it catches you (a hit, or it pins you); alone or in a pack; its look; where it lives.
