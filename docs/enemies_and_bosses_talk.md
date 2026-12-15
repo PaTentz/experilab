@@ -381,3 +381,16 @@ HASP fights:
 
 **User, 2026-12-15:** "Yes, faster switching" -> switching takes 0.15 s (was 0.3). Found with it: a click made early
 in a switch was lost (always, from the sword to a gun). Now it fires the weapon coming up. Not played yet.
+
+**User, 2026-12-15:** "hey check this video i saw" (a fan's review, "Why ULTRAKILL Might Be The Best Shooter Ever
+Made", GameObsessed, as a transcript). What it praises, against ours (proposals, nothing agreed):
+- **Weapons that combine.** It starts with one revolver; the fun is in using guns together. Same as Pop into the
+  shotgun, and it backs starting with the pistol.
+- **Style pays for switching weapons and for air time.** Ours pays for the air, not for switching. Small to add.
+- **Enemies that change who you shoot first:** one shields another, one stops you healing from others. Neither is
+  a danger alone. We have one kind of enemy, so every HASP is the same target. My pick for enemy 2.
+- **Its hardest bosses rest 1-2 s after about four attacks**, and announce each attack: hard but fair. For the
+  boss talk.
+- **A rank at the end of a level** (time, kills, style). Needs a real level first.
+- Already ours: parry that heals, healing up close, a style rank that boosts heals and drops when you're hit,
+  hard damage (built, off), a hook.
