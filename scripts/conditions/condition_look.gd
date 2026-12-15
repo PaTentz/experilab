@@ -74,6 +74,34 @@ func show_list(list: Array[ConditionDef]) -> void:
 			b.position = Vector3(0.0, height + 0.35 + 0.22 * float(i), 0.0)
 
 
+func _process(_delta: float) -> void:
+	if not Engine.is_editor_hint() and not (_badges.is_empty() and _rings.is_empty() and _coat == null):
+		_fit_pop_ups()
+
+
+## How solid and big its names, rings and coat are (the Lab's Pop-ups tab: Fx).
+func _fit_pop_ups() -> void:
+	for b in _badges:
+		b.modulate.a = Fx.badge_opacity * Fx.pop_opacity
+		b.outline_modulate.a = 0.9 * b.modulate.a
+		b.pixel_size = 0.0011 * Fx.badge_size * Fx.pop_size
+		b.position.y = height + 0.35 + 0.22 * Fx.badge_size * Fx.pop_size * float(_badges.find(b))
+	var i := 0
+	var s := Fx.meter_size * Fx.pop_size
+	for r: MeshInstance3D in _rings.values():
+		var m := r.material_override as ShaderMaterial
+		m.set_shader_parameter("opacity", Fx.meter_opacity * Fx.pop_opacity)
+		m.set_shader_parameter("size_px", 22.0 * s)
+		# Right of the small health bar, one after another.
+		m.set_shader_parameter("offset_px", Vector2(FightUi.bar_half + (15.0 + 25.0 * float(i)) * s, -2.0))
+		i += 1
+	if _coat != null and _coat.visible:
+		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * Fx.pop_opacity
+
+
+var _coat_full := 0.0   ## its coat's own strength (its file's)
+
+
 ## Online: show the conditions in these slots (ConditionDef.net_slot bits).
 func show_bits(bits: int) -> void:
 	var list: Array[ConditionDef] = []
@@ -121,6 +149,7 @@ func _set_coat(d: ConditionDef) -> void:
 	mat.albedo_color = Color(d.color, d.coat)
 	mat.cull_mode = BaseMaterial3D.CULL_BACK
 	_coat.material_override = mat
+	_coat_full = d.coat
 	_coat.visible = true
 
 
@@ -152,8 +181,6 @@ func show_meters(fills: Dictionary) -> void:
 			ring.material_override = m
 			add_child(ring)
 			_rings[d] = ring
-		# Right of the small health bar (its middle; the bar is at most 64 px wide), one after another.
 		ring.position = Vector3(0.0, meter_height if meter_height >= 0.0 else height + 0.2, 0.0)
-		(ring.material_override as ShaderMaterial).set_shader_parameter("offset_px", Vector2(47.0 + 25.0 * float(i), -2.0))
 		(ring.material_override as ShaderMaterial).set_shader_parameter("fill", float(fills[d]))
 

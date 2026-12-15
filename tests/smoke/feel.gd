@@ -450,3 +450,109 @@ func _shot_look_checks(player) -> void:
 	player.invulnerable = inv
 	_put(player, was_at)
 	floor_box.queue_free()
+
+
+## Everything that pops up (the Lab's Pop-ups tab): how solid, how big, numbers adding up.
+func _pop_up_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	var lab = root.get_node("Lab")
+	var hud = get_first_node_in_group("hud")
+	var cam: Camera3D = root.get_viewport().get_camera_3d()
+	var at: Vector3 = cam.global_position - cam.global_basis.z * 8.0
+	var num := func(i: int) -> Label: return fx._numbers[i]["label"]
+
+	# See-through, its own and the one over all; a change shows on one that's already up.
+	fx.clear()
+	fx.damage_number(at, 10.0, false)
+	await _frames(2)
+	var solid: float = num.call(0).modulate.a
+	var big: float = num.call(0).scale.x
+	lab.set_value("FX", "number_opacity", 0.5)
+	lab.set_value("FX", "pop_opacity", 0.5)
+	lab.set_value("FX", "pop_size", 2.0)
+	fx._update_numbers(0.0)
+	var got := [solid, num.call(0).modulate.a, num.call(0).scale.x / big]
+	_check("pop-ups: a number half see-through, everything half again = a quarter, twice as big, on one already up",
+		is_equal_approx(got[0], 1.0) and is_equal_approx(got[1], 0.25) and is_equal_approx(got[2], 2.0), got)
+	for k: String in ["number_opacity", "pop_opacity", "pop_size"]:
+		lab.set_value("FX", k, null)
+
+	# Adding up: one running total while the hits keep coming, a new number after a rest.
+	var totals := {}
+	for join: float in [0.0, 0.3]:
+		fx.clear()
+		fx.number_join = join
+		for i in 10:
+			fx.damage_number(at, 10.0, false)
+			await _frames(6)   # (a tenth of a second apart: longer than one number lives)
+		totals[join] = [fx._numbers.size(), num.call(-1).text]
+		await _frames(24)
+		fx.damage_number(at, 7.0, false)
+		totals[join].append(num.call(-1).text)
+	fx.number_join = 0.0
+	_check("pop-ups: number_join 0.3 = one running total, then a new one; 0 = a number a hit",
+		totals[0.3] == [1, "100", "7"] and totals[0.0][0] > 3 and totals[0.0][1] == "10", totals)
+
+	# Words and numbers are switched apart.
+	fx.clear()
+	fx.damage_numbers = false
+	fx.word(at, "CRASH", Color.WHITE)
+	fx.damage_number(at, 5.0, false)
+	var only_word: bool = fx._numbers.size() == 1 and num.call(0).text == "CRASH"
+	fx.damage_numbers = true
+	fx.words = false
+	fx.word(at, "CRASH", Color.WHITE)
+	fx.damage_number(at, 5.0, false)
+	fx.words = true
+	_check("pop-ups: damage numbers off leaves the words, words off leaves the numbers", only_word and fx._numbers.size() == 2 and num.call(1).text == "5", fx._numbers.size())
+	fx.clear()
+
+	# Names and rings over an enemy; the rings round the crosshair; the corner.
+	var spot := Vector3(0, 300, 1500)
+	var floor_box = _test_box(spot + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	var was_at: Vector3 = player.global_position
+	var f = await _hasp_at(player, spot, 8.0)
+	f.conditions.apply(load("res://resources/conditions/marked.tres"))
+	var look = f.conditions.look
+	look.show_meters({load("res://resources/conditions/rattled.tres"): 0.5})
+	fx.pop_opacity = 0.5
+	fx.badge_opacity = 0.5
+	fx.meter_opacity = 0.4
+	hud.gauge_opacity = 0.6
+	hud.gauge_size = 1.5
+	hud.corner_opacity = 0.0
+	hud._changed["kills"] = hud._now()
+	look._process(0.0)
+	await _frames(2)
+	var ring = look._rings.values()[0].material_override
+	var over := [look._badges[0].modulate.a, ring.get_shader_parameter("opacity"), hud._gauge_layer.modulate.a, hud._gauge_layer.scale.x, hud.kills_label.modulate.a]
+	_check("pop-ups: names and rings over an enemy, the rings round the crosshair and the counters each as solid and big as set",
+		is_equal_approx(over[0], 0.25) and is_equal_approx(over[1], 0.2) and is_equal_approx(over[2], 0.3) and is_equal_approx(over[3], 1.5) and over[4] == 0.0, over)
+	fx.pop_opacity = 1.0
+	fx.badge_opacity = 1.0
+	fx.meter_opacity = 1.0
+	hud.gauge_opacity = 1.0
+	hud.gauge_size = 1.0
+	hud.corner_opacity = 1.0
+	await _crowd_free([f])
+	_put(player, was_at)
+	floor_box.queue_free()
+
+	# The tab: every knob in it says what it does, and something reads it.
+	lab._ensure_tabs(true)
+	var silent := []
+	var unread := []
+	var n := 0
+	for e: String in lab._tab_sections.get("Pop-ups", []):
+		var sec: String = e.get_slice("/", 0) if lab._group_tab.has(e) else e
+		var script: Script = lab._sections[sec]["objects"][0].get_script()
+		for p: String in lab._entry_props(e):
+			n += 1
+			if lab.knob_doc(sec, p) == "":
+				silent.append(p)
+			var code := ""
+			for path: String in [script.resource_path, "res://scripts/conditions/condition_look.gd", "res://scripts/weapons/gun.gd"]:
+				code += FileAccess.get_file_as_string(path)
+			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
+				unread.append(p)
+	_check("pop-ups: all in the Lab's Pop-ups tab, each explained and used", n > 70 and silent.is_empty() and unread.is_empty(), [n, silent, unread])

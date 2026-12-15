@@ -44,6 +44,12 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0, 400) var max_bullet_holes := 80   ## the most bullet holes kept at once; the oldest goes when a new one comes. More = walls stay marked longer, a bit slower
 @export_range(0, 100) var max_casings := 24   ## the most shell casings lying around at once; the oldest goes first. More = messier floors, a bit slower
 
+@export_group("All pop-ups")
+## How solid everything in the Pop-ups tab is at once: 1 = as set below, 0.5 = all half see-through, 0 = nothing shows.
+@export_range(0.0, 1.0, 0.05) var pop_opacity := 1.0
+## How big everything in the Pop-ups tab is at once (1 = as set below, 2 = double). Screen flashes and the end screen keep their size.
+@export_range(0.25, 3.0, 0.05) var pop_size := 1.0
+
 @export_group("Damage numbers")
 ## Drawn on the screen over the hit, so they read the same near and far (a rail hit at 80 m too).
 @export var damage_numbers := true   ## damage numbers pop up over what you hit (they stay readable at any distance)
@@ -52,6 +58,27 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 150.0, 1.0) var number_rise := 46.0       ## how far damage numbers float up, in pixels
 @export_range(0.2, 2.0, 0.05) var number_time := 0.6         ## how long damage numbers stay on screen, in seconds
 @export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## damage numbers start this much bigger and snap down to size (1 = no pop)
+@export_range(0.0, 1.0, 0.05) var number_opacity := 1.0      ## how solid damage numbers are: 1 = solid, 0.5 = you see the enemy through them, 0 = gone
+@export_range(0.0, 0.95, 0.05) var number_fade_from := 0.35  ## when they start to fade: 0 = fading from the moment they appear, 0.9 = solid almost to the end
+@export_range(0.0, 1.5, 0.01) var number_join := 0.0         ## hits on the same spot within this many seconds add up into one growing number. 0 = a number for every shot, 0.3 = the rifle shows one running total
+@export_range(0.0, 150.0, 1.0) var number_scatter := 16.0    ## how far apart numbers land from each other, in pixels. More = they cover each other less but spread over the enemy, 0 = all on one spot
+@export_range(0.0, 0.6, 0.01) var number_outline := 0.22     ## how thick the dark edge round the digits is (a share of their size). More = reads on any background, 0 = none
+@export var number_color := Color(1.0, 0.95, 0.3)            ## the colour of a normal hit
+@export var number_crit_color := Color(1.0, 0.4, 0.15)       ## the colour of a hit on a weak spot
+
+@export_group("Words over enemies")
+@export var words := true   ## words pop up over an enemy when something happens to it (a condition starting, CRASH)
+@export_range(0.0, 1.0, 0.05) var word_opacity := 1.0   ## how solid those words are: 1 = solid, 0 = gone
+@export_range(8.0, 64.0, 1.0) var word_size := 22.0     ## how big those words are, in pixels at 1080p
+@export_range(0.2, 3.0, 0.05) var word_time := 0.6      ## how long those words stay, in seconds
+@export_range(0.0, 150.0, 1.0) var word_rise := 46.0    ## how far those words float up, in pixels
+
+@export_group("Conditions on enemies")
+@export_range(0.0, 1.0, 0.05) var badge_opacity := 1.0   ## how solid the names over an enemy's head are (MARKED, BURNING): 1 = solid, 0 = gone
+@export_range(0.3, 3.0, 0.05) var badge_size := 1.0      ## how big those names are (1 = normal)
+@export_range(0.0, 1.0, 0.05) var meter_opacity := 1.0   ## how solid the small rings filling up beside an enemy's health bar are: 1 = solid, 0 = gone
+@export_range(0.3, 3.0, 0.05) var meter_size := 1.0      ## how big those rings are (1 = normal)
+@export_range(0.0, 1.0, 0.05) var coat_opacity := 1.0    ## how strong the coloured layer over an enemy's body is (ice, oil): 1 = normal, 0 = gone
 
 var _root: Node3D
 var _hitstop_until := 0.0
@@ -532,10 +559,15 @@ func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) ->
 	if not damage_numbers:
 		return
 	var last: Dictionary = _num_last
-	if not last.is_empty() and is_instance_valid(last["label"]) and _now() - float(last["t"]) < 0.06 \
+	if not last.is_empty() and is_instance_valid(last["label"]) and not (last["label"] as Label).is_queued_for_deletion() and _now() - float(last["t"]) < maxf(number_join, 0.06) \
 			and (last["at"] as Vector3).distance_to(at) < 3.0:
 		last["amount"] = float(last["amount"]) + amount
 		var ml := last["label"] as Label
+		if number_join > 0.06:   # (a running total: it stays with the hits and pops on each)
+			last["t"] = _now()
+			last["at"] = at
+			(last["entry"] as Dictionary)["at"] = at + Vector3.UP * 0.3
+			(last["entry"] as Dictionary)["age"] = 0.0
 		if crit and not bool(last["crit"]):   # a head hit joined: the whole number turns critical
 			last["crit"] = true
 			(last["entry"] as Dictionary)["crit"] = true
@@ -553,29 +585,29 @@ func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) ->
 	l.visible = false   # placed on the next frame
 	_num_layer.add_child(l)
 	l.size = l.get_minimum_size()
-	var entry := {"label": l, "at": at + Vector3.UP * 0.3, "age": 0.0, "crit": crit,
-		"offset": Vector2(randf_range(-16.0, 16.0), randf_range(-8.0, 4.0)) * px}
+	var entry := {"label": l, "at": at + Vector3.UP * 0.3, "age": 0.0, "crit": crit, "born_size": number_size * pop_size,
+		"offset": Vector2(randf_range(-1.0, 1.0), randf_range(-0.5, 0.25)) * number_scatter * px}
 	_numbers.append(entry)
 	_num_last = {"label": l, "amount": amount, "t": _now(), "at": at, "crit": crit, "scale": scale_mult, "entry": entry}
 
 
 ## A damage number's look: its size (bigger for crits, times `scale_mult`) and colour.
 func _style_number(ls: LabelSettings, crit: bool, scale_mult: float) -> void:
-	var font_px := number_size * (number_crit_scale if crit else 1.0) * scale_mult * _px()
+	var font_px := number_size * pop_size * (number_crit_scale if crit else 1.0) * scale_mult * _px()
 	ls.font_size = maxi(int(font_px), 6)
-	ls.font_color = Color(1.0, 0.4, 0.15) if crit else Color(1.0, 0.95, 0.3)
-	ls.outline_size = maxi(int(font_px * 0.22), 2)
+	ls.font_color = number_crit_color if crit else number_color
+	ls.outline_size = int(font_px * number_outline)
 	ls.outline_color = Color(0.15, 0.05, 0.2)
 
 
 
 ## A word rising from a spot (a condition starting, a reaction: "SHATTER"), in its colour, with
-## the damage numbers' motion. Off with the damage numbers.
+## the damage numbers' kind of motion (the "Words over enemies" knobs).
 func word(at: Vector3, text: String, color: Color) -> void:
-	if not damage_numbers or text == "":
+	if not words or text == "":
 		return
 	var px := _px()
-	var font_px := number_size * 0.85 * px
+	var font_px := word_size * pop_size * px
 	var ls := LabelSettings.new()
 	ls.font_size = maxi(int(font_px), 6)
 	ls.font_color = color.lightened(0.1)
@@ -588,7 +620,7 @@ func word(at: Vector3, text: String, color: Color) -> void:
 	l.visible = false   # placed on the next frame
 	_num_layer.add_child(l)
 	l.size = l.get_minimum_size()
-	_numbers.append({"label": l, "at": at, "age": 0.0, "crit": false, "offset": Vector2(0.0, -10.0 * px)})
+	_numbers.append({"label": l, "at": at, "age": 0.0, "crit": false, "word": true, "born_size": word_size * pop_size, "offset": Vector2(0.0, -10.0 * px)})
 
 
 ## Screen pixels per 1080p pixel (numbers keep their look at any resolution).
@@ -606,7 +638,8 @@ func _update_numbers(delta: float) -> void:
 		var n := _numbers[i]
 		var l := n["label"] as Label
 		n["age"] = float(n["age"]) + delta
-		var k := float(n["age"]) / maxf(number_time, 0.05)
+		var is_word: bool = n.get("word", false)
+		var k := float(n["age"]) / maxf(word_time if is_word else number_time, 0.05)
 		if k >= 1.0 or not is_instance_valid(l):
 			if is_instance_valid(l):
 				l.queue_free()
@@ -616,12 +649,13 @@ func _update_numbers(delta: float) -> void:
 		if cam == null or cam.is_position_behind(at):
 			l.visible = false
 			continue
-		var rise := number_rise * px * (1.0 - (1.0 - k) * (1.0 - k))   # ease out
+		var rise := (word_rise if is_word else number_rise) * px * (1.0 - (1.0 - k) * (1.0 - k))   # ease out
 		var pop := lerpf(number_pop * (1.1 if n["crit"] else 1.0), 1.0, clampf(float(n["age"]) / 0.1, 0.0, 1.0))
 		l.pivot_offset = l.size * 0.5
-		l.scale = Vector2.ONE * pop
+		l.scale = Vector2.ONE * pop * ((word_size if is_word else number_size) * pop_size / maxf(float(n["born_size"]), 0.01))   # (changed in the Lab while it's up: it follows)
 		l.position = cam.unproject_position(at) + (n["offset"] as Vector2) - l.size * 0.5 + Vector2(0.0, -rise)
-		l.modulate.a = 1.0 - clampf((k - 0.33) / 0.67, 0.0, 1.0)
+		var from := 0.33 if is_word else number_fade_from
+		l.modulate.a = (1.0 - clampf((k - from) / (1.0 - from), 0.0, 1.0)) * (word_opacity if is_word else number_opacity) * pop_opacity
 		l.visible = true
 
 
@@ -754,6 +788,7 @@ func _init() -> void:
 
 var lab_section := "FX"   ## its section in the Lab (F1)
 var lab_tab := "Visuals"   ## the Lab tab that section sits in
+var lab_group_tabs := {"All pop-ups": "Pop-ups", "Damage numbers": "Pop-ups", "Words over enemies": "Pop-ups", "Conditions on enemies": "Pop-ups"}
 
 
 ## Its other section: a boss kill's moment.

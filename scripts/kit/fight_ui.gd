@@ -28,6 +28,8 @@ extends Control
 @export var chip_delay := 0.5
 ## How fast that light part drains, in bar-widths per second.
 @export var chip_speed := 0.8
+## How solid the boss bar is: 1 = solid, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var bar_opacity := 1.0
 ## Shows its posture under the bar while it builds.
 @export var posture_bar := true
 
@@ -36,14 +38,24 @@ extends Control
 @export var small_bars := true
 ## How long (seconds) a small bar stays after your last hit on it.
 @export var small_bar_time := 3.0
+## How solid those small bars are: 1 = solid, 0.5 = see-through, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var small_bar_opacity := 1.0
+## How wide a small bar is, in pixels (a strong enemy's is 40% wider).
+@export_range(10.0, 200.0, 1.0) var small_bar_width := 46.0
+## How thick a small bar is, in pixels.
+@export_range(1.0, 20.0, 0.5) var small_bar_height := 4.0
 
-@export_group("Warnings")
+@export_group("Attack warnings")
 ## Off-screen attack warnings (the pause menu's "attack warnings" can turn them off too).
 @export var warnings := true
 ## How far from the crosshair the small warning arrow sits, in pixels.
 @export var warn_arrow_radius := 70.0
 ## At most this many warnings at once (the nearest attackers): more would crowd the screen.
 @export var max_warnings := 3
+## How solid the warnings are (the glow at the edge and the arrow): 1 = as normal, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var warn_opacity := 1.0
+## How big the small warning arrow is (1 = normal).
+@export_range(0.3, 4.0, 0.1) var warn_size := 1.0
 ## Only warn about attackers within their move's reach plus this many metres.
 @export var warn_margin := 3.0
 ## The warning colour for a hit you can block or parry.
@@ -60,6 +72,8 @@ extends Control
 @export_group("Death screen")
 ## After you die in a fight arena: how far you got, the try, what killed you, your best.
 @export var death_screen := true
+## How dark the screen gets behind its words: 1 = as normal, 0 = not at all.
+@export_range(0.0, 1.0, 0.05) var end_dark := 1.0
 
 var _bars := {}       ## fighter id -> {chip, frac, hold, seen}
 var _tells := {}      ## fighter id -> when its wind-up started (real time), while warned
@@ -71,6 +85,7 @@ var end_screen: FightEnd   ## the end screen (end_scene)
 
 
 func _ready() -> void:
+	add_to_group(&"pop_ups")   # (drawn again when the Lab changes a knob, paused too)
 	add_to_group("fight_ui")   # (its own Lab section, "Fight UI"; the "hud" group is the HUD)
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -83,7 +98,11 @@ func _ready() -> void:
 	add_child(bar)
 
 
+static var bar_half := 32.0   ## half a wide small bar, in pixels (a condition's ring sits beside it: ConditionLook)
+
+
 func _process(delta: float) -> void:
+	bar_half = small_bar_width * 0.7 * Fx.pop_size
 	var now := _now()
 	var live := {}
 	for f: Fighter in _fighters():
@@ -196,7 +215,7 @@ func _fill_boss_bar(f: Fighter) -> void:
 	var h := 7.0 if mini else 9.0
 	bar.position = Vector2((size.x - w) * 0.5, size.y - bar_bottom)
 	bar.size = Vector2(w, h)
-	bar.modulate.a = clampf((_now() - float(b["seen"])) / 0.4, 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0
+	bar.modulate.a = (clampf((_now() - float(b["seen"])) / 0.4, 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity * Fx.pop_opacity
 	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
 	var practice := ("practice: phase %d" % FightArena.practice_phase) if FightArena.practice_phase > 1 and _arena() != null else ""
 	var posture := -1.0
@@ -226,13 +245,14 @@ func _draw_small_bars() -> void:
 		if cam.is_position_behind(top):
 			continue
 		var at := cam.unproject_position(top)
-		var w := 64.0 if f.def.tier == FighterDef.Tier.STRONG else 46.0
-		var a := clampf((small_bar_time - age) / 0.6, 0.0, 1.0)
+		var w := small_bar_width * (1.4 if f.def.tier == FighterDef.Tier.STRONG else 1.0) * Fx.pop_size
+		var h := small_bar_height * Fx.pop_size
+		var a := clampf((small_bar_time - age) / 0.6, 0.0, 1.0) * small_bar_opacity * Fx.pop_opacity
 		var b: Dictionary = _bars.get(f.get_instance_id(), {"chip": 1.0, "frac": 1.0})
-		var r := Rect2(at.x - w * 0.5, at.y, w, 4.0)
+		var r := Rect2(at.x - w * 0.5, at.y, w, h)
 		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6 * a))
-		draw_rect(Rect2(r.position, Vector2(w * float(b["chip"]), 4.0)), Color(1.0, 0.92, 0.85, 0.7 * a))
-		draw_rect(Rect2(r.position, Vector2(w * float(b["frac"]), 4.0)), Color(0.78, 0.16, 0.2, a))
+		draw_rect(Rect2(r.position, Vector2(w * float(b["chip"]), h)), Color(1.0, 0.92, 0.85, 0.7 * a))
+		draw_rect(Rect2(r.position, Vector2(w * float(b["frac"]), h)), Color(0.78, 0.16, 0.2, a))
 
 
 # ---------------------------------------------------------------- warnings
@@ -295,7 +315,7 @@ func _draw_warnings() -> void:
 	var c := size * 0.5
 	for w in shown_warnings:
 		var col: Color = w["col"]
-		var k: float = w["k"]
+		var k: float = float(w["k"]) * warn_opacity * Fx.pop_opacity
 		var dir: Vector2 = w["dir"]
 		if w["behind"]:   # right behind you: top and bottom both
 			_glow(Vector2(c.x, 0.0), col, k)
@@ -311,7 +331,7 @@ func _draw_warnings() -> void:
 		var s := cam.unproject_position(at3)
 		var g := (now - float(fl["t"])) / 0.35
 		var col := danger_color if f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) else warn_color
-		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g), 3.0)
+		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g * warn_opacity * Fx.pop_opacity), 3.0)
 
 
 
@@ -324,7 +344,7 @@ func _glow(at: Vector2, col: Color, k: float) -> void:
 
 func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:
 	var side := Vector2(-dir.y, dir.x)
-	var s := 9.0
+	var s := 9.0 * warn_size * Fx.pop_size
 	var pts := PackedVector2Array([at + dir * s, at - dir * s * 0.5 + side * s * 0.8, at - dir * s * 0.5 - side * s * 0.8])
 	var back := PackedVector2Array([at + dir * (s + 2.0), at - dir * (s * 0.5 + 1.5) + side * (s * 0.8 + 2.0), at - dir * (s * 0.5 + 1.5) - side * (s * 0.8 + 2.0)])
 	draw_colored_polygon(back, Color(0, 0, 0, 0.55 * col.a))
@@ -335,7 +355,7 @@ func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:
 
 func _fill_end(a: FightArena) -> void:
 	var t := a.since_end()
-	end_screen.fade(clampf(t / 0.4, 0.0, 1.0), clampf((t - 0.25) / 0.3, 0.0, 1.0) if t >= 0.25 else 0.0)
+	end_screen.fade(clampf(t / 0.4, 0.0, 1.0) * end_dark, clampf((t - 0.25) / 0.3, 0.0, 1.0) if t >= 0.25 else 0.0)
 	var r := a.record()
 	var m := a.main_fighter()
 	var name := m.title.to_upper() if m != null else ""
@@ -391,4 +411,4 @@ func style_line(r: Dictionary) -> Array:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Fight UI"   ## its section in the Lab (F1)
-var lab_tab := "Screen"   ## the Lab tab that section sits in
+var lab_tab := "Pop-ups"   ## the Lab tab that section sits in

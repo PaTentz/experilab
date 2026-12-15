@@ -1586,7 +1586,7 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 
 ## Its guard meter: an arc under the crosshair while you guard or it fills back up (amber, then
 ## red as it runs low; a broken guard flashes red).
-func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
+func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	var left := meter_left()
 	if not (guarding or left < 0.999 or guard_broken_now()):
 		return
@@ -1594,11 +1594,11 @@ func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
 	var from := PI * 0.5 + span * 0.5   # (centred under the crosshair, filling from the left)
 	var gc := Color(0.45, 0.9, 1.0).lerp(Color(1.0, 0.75, 0.3), clampf(1.0 - left / 0.6, 0.0, 1.0)).lerp(Color(1.0, 0.25, 0.2), clampf(1.0 - left / 0.3, 0.0, 1.0))
 	var a := 0.9 if guarding else 0.5
-	hud.draw_arc(c, 30.0, from, from - span, 32, Color(outline, 0.6), 6.0)
+	cv.draw_arc(c, 30.0, from, from - span, 32, Color(outline, 0.6), 6.0)
 	if guard_broken_now():
-		hud.draw_arc(c, 30.0, from, from - span, 32, Color(1.0, 0.2, 0.15, 0.5 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.02))), 3.5)
+		cv.draw_arc(c, 30.0, from, from - span, 32, Color(1.0, 0.2, 0.15, 0.5 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.02))), 3.5)
 	elif left > 0.0:
-		hud.draw_arc(c, 30.0, from, from - span * left, 32, Color(gc, a), 3.5)
+		cv.draw_arc(c, 30.0, from, from - span * left, 32, Color(gc, a), 3.5)
 
 
 ## The speed lines in the blade's colour for the damage your speed gives right now (orange =

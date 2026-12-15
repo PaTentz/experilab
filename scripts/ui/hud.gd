@@ -8,21 +8,51 @@ extends Control
 @export_group("Indicators")
 @export var show_speed := false           ## shows your speed as a number under the crosshair
 @export var crosshair := true              ## shows a crosshair (off: nothing in the middle, but hit markers and the grapple dot still show)
-@export var interact_prompt := true        ## shows a prompt like "e  enter molto" when something you can use is in reach
 @export_enum("Bar (bottom right)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows: a bar at the bottom right, a ring around the crosshair, or both
 @export var reload_ring_radius := 36.0     ## how far the reload ring sits from the centre of the screen, in pixels
 @export var weapon_crosshairs := true      ## each gun has its own crosshair that grows and shrinks with its real accuracy (off: one fixed cross)
+@export_group("Edge arrows and warnings")
+@export_range(0.0, 1.0, 0.05) var arrow_opacity := 1.0   ## how solid the arrows at the screen's edge are: 1 = solid, 0 = gone
+@export_range(0.3, 4.0, 0.1) var arrow_size := 1.0       ## how big those arrows are (1 = normal)
+@export_range(0.0, 1.0, 0.05) var lava_opacity := 1.0    ## how strong the lava warning at the bottom is: 1 = as normal, 0 = gone
 @export var boss_arrow := true            ## an arrow at the screen edge points to the boss when it's off-screen (red while it's winding up an attack)
 @export var threat_arrows := true         ## red arrows warn you about enemy shots coming at you from off-screen
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
 @export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava, or you are in lava
+@export_group("Where you got hit from")
+@export_range(0.0, 1.0, 0.05) var damage_marker_opacity := 1.0   ## how solid the red arc is: 1 = solid, 0 = gone
 @export var damage_markers := true         ## a red arc around the crosshair points toward whatever just hit you
 @export var damage_marker_time := 1.2     ## how long the hit arc stays, in seconds
 @export var damage_marker_radius := 92.0  ## how far from the crosshair the hit arc sits, in pixels
 @export var damage_marker_width := 5.0    ## how thick the hit arc is, in pixels (big hits make it thicker)
 @export var damage_marker_color := Color(1.0, 0.15, 0.2, 0.85)   ## the colour of the hit arc
 @export var damage_marker_shadow := true  ## a dark edge behind the hit arc so it shows on bright floors
-@export var kill_counter := true:   ## shows "popped: n" in the top-left once you've killed something
+@export_group("Hit marker")
+@export var hit_marker := true   ## a small X on the crosshair when you hit something (orange = weak spot, red = kill)
+@export_range(0.0, 1.0, 0.05) var hit_marker_opacity := 1.0   ## how solid the X is: 1 = solid, 0 = gone
+@export_range(0.2, 4.0, 0.05) var hit_marker_size := 1.0      ## how big the X is (1 = normal)
+@export_range(0.05, 1.0, 0.01) var hit_marker_time := 0.2     ## how long the X takes to fade, in seconds
+
+@export_group("Rings round the crosshair")
+@export_range(0.0, 1.0, 0.05) var ring_opacity := 1.0    ## how solid the ring with your health and dashes is: 1 = solid, 0 = gone
+@export_range(0.0, 1.0, 0.05) var gauge_opacity := 1.0   ## how solid the reload ring, the charge, the sword's guard, the hook's ring and the low ammo count are: 1 = solid, 0 = gone
+@export_range(0.3, 3.0, 0.05) var gauge_size := 1.0      ## how big those are (1 = normal)
+
+@export_group("Words under the crosshair")
+@export var interact_prompt := true        ## shows a prompt like "e  enter molto" when something you can use is in reach
+@export_range(0.0, 1.0, 0.05) var prompt_opacity := 1.0   ## how solid that prompt and the word "dodge" are: 1 = solid, 0 = gone
+@export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they are (1 = normal)
+
+@export_group("Flashes over the screen")
+@export_range(0.0, 1.0, 0.01) var hurt_flash := 0.22       ## how red the whole screen flashes when you're hit. 0 = none
+@export_range(0.05, 2.0, 0.05) var hurt_flash_time := 0.35 ## how long that red takes to fade, in seconds
+@export_range(0.0, 1.0, 0.05) var parry_ring := 1.0        ## how solid the cyan ring bursting from the crosshair on a parry is. 0 = none
+@export_range(0.0, 1.0, 0.05) var dodge_frame := 0.45      ## how solid the cyan frame round the screen on a perfect dodge is. 0 = none
+@export_range(0.0, 1.0, 0.05) var condition_edge := 1.0    ## how strong the colour at the screen's edges is while you burn, freeze and so on. 0 = none
+
+@export_group("Corner counters")
+@export_range(0.0, 1.0, 0.05) var corner_opacity := 1.0    ## how solid the kills, coins, the weapon list when you switch and your conditions' boxes are. 0 = gone
+@export var kill_counter := true:   ## shows your kills in the top-left once you've killed something
 	set(v):
 		kill_counter = v
 		if kills_label != null:
@@ -119,6 +149,8 @@ func _ready() -> void:
 	coins_label.position = Vector2(24, 40)
 	add_child(coins_label)
 	_make_panel_layer()
+	_make_gauge_layer()
+	add_to_group(&"pop_ups")   # (drawn again when the Lab changes a knob, paused too)
 	Wallet.changed.connect(_on_coins)
 	_update_kills()
 	_update_help()
@@ -244,8 +276,8 @@ func _process(delta: float) -> void:
 	_track_changes()
 	if _help_pad != Pad.using_pad and player != null:   # switched mouse <-> controller: its keys
 		_update_help()
-	_hit = maxf(_hit - delta * 5.0, 0.0)
-	_hurt = maxf(_hurt - delta * 3.0, 0.0)
+	_hit = maxf(_hit - delta / maxf(hit_marker_time, 0.01), 0.0)
+	_hurt = maxf(_hurt - delta / maxf(hurt_flash_time, 0.01), 0.0)
 	_parry = maxf(_parry - delta * 2.5, 0.0)
 	_dodge = maxf(_dodge - delta * 2.0, 0.0)
 	perfect_flash = maxf(perfect_flash - delta * 1.2, 0.0)
@@ -327,10 +359,14 @@ func _diamond(p: Vector2, r: float, closed := false) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	_gauge_layer.pivot_offset = size * 0.5
+	_gauge_layer.scale = Vector2.ONE * gauge_size * Fx.pop_size
+	_gauge_layer.modulate.a = _op(gauge_opacity)
+	_gauge_layer.queue_redraw()
 	var c := size * 0.5
 	var outline := Color(0.1, 0.05, 0.2, 0.8)
 	var held: WeaponHandler = player.held_handler() if player != null else null   # (whoever works what you hold draws its own crosshair and meters)
-	centre_free = player != null and not player.scoped() and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)   # (the scope and the wheels own the centre)
+	centre_free = _centre_free()   # (the scope and the wheels own the centre)
 	drawers.clear()
 	if Pad.wheel_open and player != null:
 		_draw_wheel(c, outline)
@@ -352,12 +388,12 @@ func _draw() -> void:
 
 	# Hurt flash
 	if _hurt > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, 0.22 * _hurt))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.2, _op(hurt_flash) * _hurt))
 
 	# Perfect dodge: a cyan frame round the screen and the word under the crosshair
 	if _dodge > 0.0:
 		var t := 28.0 * _dodge
-		var col := Color(UiStyle.MOVE, 0.45 * _dodge)
+		var col := Color(UiStyle.MOVE, _op(dodge_frame) * _dodge)
 		draw_rect(Rect2(0.0, 0.0, size.x, t), col)
 		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
 		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
@@ -365,9 +401,11 @@ func _draw() -> void:
 		var font := get_theme_default_font()
 		var word := "dodge"
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		var at := c + Vector2(-ww * 0.5, 60.0 - _dodge * 10.0)
-		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, _dodge))
-		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, _dodge))
+		var wa := _dodge * _op(prompt_opacity)
+		_scaled_at(c + Vector2(0.0, 60.0 - _dodge * 10.0), prompt_size)
+		draw_string_outline(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, outline.a * wa))
+		draw_string(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, wa))
+		draw_set_transform(Vector2.ZERO)
 
 	# Scope (a scoped gun fully aimed): dark all round a round window, the lens darkening at
 	# its edge, a duplex reticle (thick outside, thin near the middle), a red dot, and faint
@@ -402,8 +440,6 @@ func _draw() -> void:
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
 				draw_line(c + d * gap, c + d * (gap + 8.0), Color(1, 1, 1, 0.95), 2.0)
-		if held != null:   # (a charge, a bolt: the same on every style)
-			held.draw_over_crosshair(self, c, outline, style, cone)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)
@@ -411,29 +447,29 @@ func _draw() -> void:
 		if ptxt != "":
 			var pfont := get_theme_default_font()
 			var pw := pfont.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			var pat := c + Vector2(-pw * 0.5, 96.0)
-			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, outline)
-			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95))
+			var pat := Vector2(-pw * 0.5, 0.0)
+			_scaled_at(c + Vector2(0.0, 96.0), prompt_size)
+			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, outline.a * _op(prompt_opacity)))
+			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95 * _op(prompt_opacity)))
+			draw_set_transform(Vector2.ZERO)
 
 	# Meters round the crosshair: the held weapon's (a reload ring, the guard meter) and your
-	# moves' (the hook's ring). Whoever has a draw_meter draws its own.
+	# moves' (the hook's ring). Whoever has a draw_meter draws its own, on the gauge layer (_draw_gauges).
 	if player != null:
 		if held != null:
-			held.draw_meter(self, c, outline)
 			drawers.append(held.event_id)
 		if player.abilities != null:
 			for a: Ability in player.abilities.all():
 				if a.has_method("draw_meter"):
-					a.call("draw_meter", self, c, outline)
 					drawers.append(a.id)
 
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0
-		draw_arc(c, pr, 0.0, TAU, 48, Color(UiStyle.CYAN, _parry), 3.0 + 3.0 * _parry)
+		draw_arc(c, pr, 0.0, TAU, 48, Color(UiStyle.CYAN, _parry * _op(parry_ring)), 3.0 + 3.0 * _parry)
 
 	# Hitmarker: grey = bounced off armor, white = hit, orange = weak spot, big red = kill
-	if _hit > 0.0:
+	if _hit > 0.0 and hit_marker:
 		var hc := Color(1, 1, 1, _hit)
 		var mark_len := 9.0
 		var width := 3.0
@@ -449,10 +485,14 @@ func _draw() -> void:
 			mark_len = 16.0
 			width = 4.0
 		var r := 10.0 + (1.0 - _hit) * 6.0
+		hc.a *= _op(hit_marker_opacity)
+		var under := Color(outline, outline.a * _op(hit_marker_opacity))
+		_scaled_at(c, hit_marker_size)
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			var n := d.normalized()
-			draw_line(c + n * r, c + n * (r + mark_len), outline, width + 2.0)
-			draw_line(c + n * r, c + n * (r + mark_len), hc, width)
+			draw_line(n * r, n * (r + mark_len), under, width + 2.0)
+			draw_line(n * r, n * (r + mark_len), hc, width)
+		draw_set_transform(Vector2.ZERO)
 
 	_draw_indicators()
 	if player != null:
@@ -572,11 +612,11 @@ func _draw_damage_marks() -> void:
 	var c := size * 0.5
 	for m: Dictionary in _dmg_marks:
 		var a := marker_angle(m["dir"])
-		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0)
+		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * _op(damage_marker_opacity)
 		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
 		var half := deg_to_rad(16.0 + 10.0 * big)
-		var r := damage_marker_radius
-		var w := damage_marker_width + 3.0 * big
+		var r := damage_marker_radius * Fx.pop_size
+		var w := (damage_marker_width + 3.0 * big) * Fx.pop_size
 		var mid := a - PI * 0.5   # screen angle: 0 = right, -PI/2 = up
 		var col := damage_marker_color
 		col.a *= fade
@@ -607,7 +647,8 @@ func _draw_indicators() -> void:
 				var col := UiStyle.DANGER if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else Color(0.75, 0.5, 1.0)
 				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
-				_arrow(edge[0], edge[1], 22.0, col)
+				col.a *= _op(arrow_opacity)
+				_arrow(edge[0], edge[1], 22.0 * arrow_size * Fx.pop_size, col)
 				arrow_for = boss
 				var label := "%s %dm" % [boss.title.to_upper(), int(boss.global_position.distance_to(player.global_position))]
 				var font := get_theme_default_font()
@@ -616,7 +657,7 @@ func _draw_indicators() -> void:
 				var dir: Vector2 = edge[1]
 				var lp: Vector2 = (edge[0] as Vector2) - dir * 18.0 + Vector2(-w * 0.5, -26.0 if dir.y > 0.7 else 36.0)
 				lp.x = clampf(lp.x, 8.0, size.x - w - 8.0)
-				draw_string_outline(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+				draw_string_outline(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8 * col.a))
 				draw_string(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
 	if threat_arrows:
 		var me := player.global_position + Vector3.UP * 0.9
@@ -641,7 +682,7 @@ func _draw_indicators() -> void:
 			if edge == null:
 				continue
 			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
-			_arrow(edge[0], edge[1], 12.0 + 8.0 * urgency, Color(UiStyle.DANGER, 0.4 + 0.6 * urgency))
+			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size * Fx.pop_size, Color(UiStyle.DANGER, (0.4 + 0.6 * urgency) * _op(arrow_opacity)))
 			shown += 1
 	if lava_warning:
 		_draw_lava_warning()
@@ -663,15 +704,15 @@ func _draw_lava_warning() -> void:
 	var col := Color(1.0, 0.2, 0.05)
 	var h := 90.0
 	for i in 6:   # soft gradient up from the bottom edge
-		var a := (0.28 if blink else 0.16) * (1.0 - i / 6.0)
+		var a := (0.28 if blink else 0.16) * (1.0 - i / 6.0) * _op(lava_opacity)
 		draw_rect(Rect2(0.0, size.y - h * (i + 1) / 6.0, size.x, h / 6.0), Color(col, a))
 	if text == "":
 		return
 	var font := get_theme_default_font()
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var at := Vector2((size.x - w) * 0.5, size.y - 120.0)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col.lightened(0.3))
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8 * _op(lava_opacity)))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(col.lightened(0.3), _op(lava_opacity)))
 
 
 ## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on
@@ -811,8 +852,8 @@ func _track_changes() -> void:
 			if _seen.has(k):
 				_changed[k] = now
 			_seen[k] = vals[k]
-	kills_label.modulate.a = shown("kills")
-	coins_label.modulate.a = shown("coins")
+	kills_label.modulate.a = shown("kills") * _op(corner_opacity)
+	coins_label.modulate.a = shown("coins") * _op(corner_opacity)
 
 
 ## How visible a show-on-change part is now (1 = just changed or always on, fading to 0).
@@ -850,12 +891,57 @@ func _make_panel_layer() -> void:
 	move_child(_panel_layer, 0)
 
 
+## What fills and empties round the crosshair (a reload, a charge, the guard, the hook's ring, low
+## ammo): a layer of its own, so gauge_opacity and gauge_size hold for whatever draws there.
+var _gauge_layer: Control
+
+
+func _make_gauge_layer() -> void:
+	_gauge_layer = Control.new()
+	_gauge_layer.name = "GaugeLayer"
+	_gauge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gauge_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gauge_layer.draw.connect(_draw_gauges)
+	add_child(_gauge_layer)
+
+
+func _draw_gauges() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var c := size * 0.5
+	var outline := Color(0.1, 0.05, 0.2, 0.8)
+	var held: WeaponHandler = player.held_handler()
+	if held != null:
+		if crosshair and not player.scoped() and not player.crawling:
+			held.draw_over_crosshair(self, _gauge_layer, c, outline, crosshair_style(), spread_radius())
+		held.draw_meter(self, _gauge_layer, c, outline)
+	if player.abilities != null:
+		for a: Ability in player.abilities.all():
+			if a.has_method("draw_meter"):
+				a.call("draw_meter", self, _gauge_layer, c, outline)
+
+
+## Nothing else owns the screen's centre: no scope, no wheel open.
+func _centre_free() -> bool:
+	return player != null and not player.scoped() and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)
+
+
+## How solid a pop-up is, with the one knob over all of them (Fx.pop_opacity).
+func _op(x: float) -> float:
+	return x * Fx.pop_opacity
+
+
+## What's drawn next is round `at`, this big (draw_set_transform(Vector2.ZERO) ends it).
+func _scaled_at(at: Vector2, k: float) -> void:
+	draw_set_transform(at, 0.0, Vector2.ONE * k * Fx.pop_size)
+
+
 ## Everything the panel shows, as values: when this changes, the panel is drawn again.
 func _panel_state() -> Array:
 	var held := player.held_handler()
 	_panel_ro = held.readout(player.arsenal.def(), self) if held != null else {}
 	_panel_wa = 0.0 if held == null else (1.0 if _panel_ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if _panel_ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
-	var s: Array = [size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
+	var s: Array = [_op(corner_opacity), size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
 	var heal := player.healing
 	if heal != null:
 		s.append_array([heal.rally_amount, heal.hard_damage, heal.hard])
@@ -962,7 +1048,7 @@ func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 		var hint := ("X " + drink.verb) if left > 0 else drink.none_left
 		UiStyle.hud_text(cv, Vector2(x + 2.0, y + 5.0), hint, UiStyle.HUD_SMALL, UiStyle.HUD_DIM, font)
 	# The weapon list, over the panel, when you switch.
-	var la := shown("weapon")
+	var la := shown("weapon") * _op(corner_opacity)
 	if la > 0.0:
 		_draw_loadout(cv, font, Vector2(x0 + 4.0, top - 10.0), la)
 
@@ -1051,7 +1137,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	var frac := clampf(player.health / player.max_health, 0.0, 1.0)
 	var low := frac <= low_health_at
 	var side := ring_alphas()
-	var a := side.x
+	var a := side.x * _op(ring_opacity)
 	var r := ring_r()
 	var span := 1.3   # radians each side covers
 	var start := PI + span * 0.5   # lower left, filling upward
@@ -1060,7 +1146,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	if player.dash == null:
 		return
 	var dmax: int = player.dash.max_charges()
-	var da := side.y
+	var da := side.y * _op(ring_opacity)
 	if da <= 0.0:
 		return
 	for i in dmax:
@@ -1136,10 +1222,11 @@ func _draw_conditions(cv: CanvasItem, font: Font, x0: float, bottom: float) -> v
 		var label := d.label().to_upper()
 		var w := UiStyle.hud_text_w(label, UiStyle.HUD_SMALL, font) + 30.0
 		var r := Rect2(x, bottom - h, w, h)
-		UiStyle.hud_panel(cv, r)
-		UiStyle.dot(cv, Vector2(r.position.x + 10.0, r.position.y + h * 0.5 - 1.0), 4.5, d.color)
-		UiStyle.hud_text(cv, Vector2(r.position.x + 20.0, r.position.y + h * 0.5 + 4.0), label, UiStyle.HUD_SMALL, d.color.lightened(0.35), font)
-		cv.draw_rect(Rect2(r.position.x + 4.0, r.end.y - 3.0, (w - 8.0) * c.left_frac(d), 2.0), Color(d.color, 0.9))
+		var a := _op(corner_opacity)
+		UiStyle.hud_panel(cv, r, a)
+		UiStyle.dot(cv, Vector2(r.position.x + 10.0, r.position.y + h * 0.5 - 1.0), 4.5, Color(d.color, a))
+		UiStyle.hud_text(cv, Vector2(r.position.x + 20.0, r.position.y + h * 0.5 + 4.0), label, UiStyle.HUD_SMALL, Color(d.color.lightened(0.35), a), font)
+		cv.draw_rect(Rect2(r.position.x + 4.0, r.end.y - 3.0, (w - 8.0) * c.left_frac(d), 2.0), Color(d.color, 0.9 * a))
 		x += w + 6.0
 
 
@@ -1155,7 +1242,7 @@ func _draw_condition_edge() -> void:
 			best = d
 	if best == null:
 		return
-	var k := best.screen_tint * (0.8 + 0.2 * sin(_now() * TAU * 1.2)) * minf(c.left_frac(best) * 4.0, 1.0)
+	var k := _op(condition_edge) * best.screen_tint * (0.8 + 0.2 * sin(_now() * TAU * 1.2)) * minf(c.left_frac(best) * 4.0, 1.0)
 	var w := minf(size.x, size.y) * 0.12
 	for i in 5:
 		var col := Color(best.color, k * 0.55 * (1.0 - i / 5.0))
@@ -1170,3 +1257,5 @@ func _draw_condition_edge() -> void:
 
 var lab_section := "HUD"   ## its section in the Lab (F1)
 var lab_tab := "Screen"   ## the Lab tab that section sits in
+var lab_group_tabs := {"Hit marker": "Pop-ups", "Where you got hit from": "Pop-ups", "Rings round the crosshair": "Pop-ups",
+	"Words under the crosshair": "Pop-ups", "Edge arrows and warnings": "Pop-ups", "Flashes over the screen": "Pop-ups", "Corner counters": "Pop-ups"}

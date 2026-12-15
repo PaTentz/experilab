@@ -7,6 +7,7 @@ render_mode unshaded, cull_disabled, depth_test_disabled, blend_mix, shadows_dis
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float fill = 0.0;
+uniform float opacity = 1.0;   // (the Lab: meter_opacity)
 uniform float size_px = 22.0;
 uniform vec2 offset_px = vec2(0.0);
 
@@ -27,5 +28,5 @@ void fragment() {
 	// filled: the colour with a dark rim; still empty: a dark track
 	float edge = 1.0 - smoothstep(0.84, 0.96, r);
 	ALBEDO = mix(vec3(0.05, 0.04, 0.07), mix(vec3(0.05, 0.04, 0.07), tint.rgb, edge), on);
-	ALPHA = band * mix(0.55, 1.0, on) * tint.a;
+	ALPHA = band * mix(0.55, 1.0, on) * tint.a * opacity;
 }

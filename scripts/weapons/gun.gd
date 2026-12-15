@@ -1097,37 +1097,37 @@ func _bind_sounds() -> void:
 
 ## Over the crosshair: a charge fills a cyan arc clockwise from the top (full = a solid ring);
 ## working the bolt fills a thin arc (gone = ready to fire).
-func draw_over_crosshair(hud: Hud, c: Vector2, outline: Color, style: int, cone: float) -> void:
+func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, style: int, cone: float) -> void:
 	if charging:
 		var rr := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
 		var cyan := UiStyle.CYAN
-		hud.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
-		hud.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
+		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
+		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
 	var rest := _ars().instance(_slot()).second_cooldown if second_shot() != null else 0.0
 	if rest > 0.0 and stats.second_rest > 0.0:   # (right mouse resting: a thin ring fills up, and is gone when it's ready)
 		var sr := maxf(cone, 6.0) + 16.0
-		hud.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(rest / stats.second_rest, 0.0, 1.0)), 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
+		cv.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(rest / stats.second_rest, 0.0, 1.0)), 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
 	var bolt := bolt_progress()
 	if bolt >= 0.0:
 		var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0
-		hud.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
-		hud.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
+		cv.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
+		cv.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
 
 
 ## Its meters: the active reload as a ring round the crosshair (the HUD's reload_style 1/2: a
 ## thin track, the sweet spot as a glowing arc, a bright dot sweeping clockwise from the top;
 ## over the sweet spot it lights up, a jam turns it red, a perfect reload bursts an orange ring
 ## outwards), and a small ammo count by the crosshair once the magazine runs low.
-func draw_meter(hud: Hud, c: Vector2, outline: Color) -> void:
+func draw_meter(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	if not has_magazine():
 		return
 	if hud.reload_style != 0:
-		_draw_reload_ring(hud, c, outline)
+		_draw_reload_ring(hud, cv, c, outline)
 	if hud.centre_free and not player.crawling:
-		_draw_low_ammo(hud, c)
+		_draw_low_ammo(hud, cv, c)
 
 
-func _draw_reload_ring(hud: Hud, c: Vector2, outline: Color) -> void:
+func _draw_reload_ring(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	var r := hud.reload_ring_radius
 	var top := -PI * 0.5
 	if reloading:
@@ -1137,8 +1137,8 @@ func _draw_reload_ring(hud: Hud, c: Vector2, outline: Color) -> void:
 		var jam := reload_jammed
 		var head_col := Color(1.0, 0.3, 0.35) if jam else Color(1, 1, 1)
 		# Track.
-		hud.draw_arc(c, r, 0.0, TAU, 72, Color(outline, 0.55 * appear), 5.0, true)
-		hud.draw_arc(c, r, 0.0, TAU, 72, Color(1.0, 0.3, 0.35, 0.5 * appear) if jam else Color(1, 1, 1, 0.14 * appear), 2.0, true)
+		cv.draw_arc(c, r, 0.0, TAU, 72, Color(outline, 0.55 * appear), 5.0, true)
+		cv.draw_arc(c, r, 0.0, TAU, 72, Color(1.0, 0.3, 0.35, 0.5 * appear) if jam else Color(1, 1, 1, 0.14 * appear), 2.0, true)
 		# Sweet spot: thick orange arc with rounded ends; bright while the dot is in it.
 		if stats.active_reload_enabled and not jam:
 			var a0 := top + TAU * stats.perfect_start
@@ -1147,35 +1147,35 @@ func _draw_reload_ring(hud: Hud, c: Vector2, outline: Color) -> void:
 			var alpha := (0.3 if reload_tried else (1.0 if inside else 0.8)) * appear
 			var zone_col := Color(1.0, 0.62, 0.2, alpha)
 			var w := 7.0 if inside and not reload_tried else 5.0
-			hud.draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
-			hud.draw_arc(c, r, a0, a1, 24, zone_col, w, true)
+			cv.draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
+			cv.draw_arc(c, r, a0, a1, 24, zone_col, w, true)
 			for a: float in [a0, a1]:
-				UiStyle.dot(hud, c + Vector2(cos(a), sin(a)) * r, w * 0.5, zone_col)
+				UiStyle.dot(cv, c + Vector2(cos(a), sin(a)) * r, w * 0.5, zone_col)
 		# Progress: a thin bright trail behind the dot.
-		hud.draw_arc(c, r, top, ang, 72, Color(head_col, 0.45 * appear), 2.0, true)
+		cv.draw_arc(c, r, top, ang, 72, Color(head_col, 0.45 * appear), 2.0, true)
 		var head := c + Vector2(cos(ang), sin(ang)) * r
-		UiStyle.dot(hud, head, 5.0, Color(outline, appear))
-		UiStyle.dot(hud, head, 3.5, Color(head_col, appear))
+		UiStyle.dot(cv, head, 5.0, Color(outline, appear))
+		UiStyle.dot(cv, head, 3.5, Color(head_col, appear))
 	elif hud.perfect_flash > 0.0:
 		var k := 1.0 - hud.perfect_flash   # 0 -> 1 as it fades
-		hud.draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(1.0, 0.62, 0.2, hud.perfect_flash), 2.0 + 5.0 * hud.perfect_flash, true)
+		cv.draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(1.0, 0.62, 0.2, hud.perfect_flash), 2.0 + 5.0 * hud.perfect_flash, true)
 		var word := "perfect"
 		var font := hud.get_theme_default_font()
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var at := c + Vector2(-ww * 0.5, -r - 14.0 - k * 10.0)
-		hud.draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, hud.perfect_flash))
-		hud.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.7, 0.3, hud.perfect_flash))
+		cv.draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, hud.perfect_flash))
+		cv.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.7, 0.3, hud.perfect_flash))
 
 
 ## (Not while reloading: the reload ring is there then.)
-func _draw_low_ammo(hud: Hud, c: Vector2) -> void:
+func _draw_low_ammo(hud: Hud, cv: CanvasItem, c: Vector2) -> void:
 	if hud.low_ammo_at <= 0.0 or not in_hand() or not has_magazine() or reloading:
 		return
 	if float(ammo) > float(stats.magazine_size) * hud.low_ammo_at:
 		return
 	var col := UiStyle.DANGER if ammo <= maxi(stats.magazine_size / 10, 1) else UiStyle.USE
 	var t := "%d" % ammo if ammo > 0 else "reload"
-	UiStyle.hud_text(hud, c + Vector2(hud.ring_r() * 0.55, hud.ring_r() * 0.95), t, UiStyle.HUD_SMALL, col, hud.get_theme_default_font())
+	UiStyle.hud_text(cv, c + Vector2(hud.ring_r() * 0.55, hud.ring_r() * 0.95), t, UiStyle.HUD_SMALL, col, hud.get_theme_default_font())
 
 
 func reloads() -> bool:

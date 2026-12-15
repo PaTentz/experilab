@@ -4,12 +4,21 @@ extends Control
 ## (The old bosses' top bar, clock and end screen with its summary are in
 ## legacy/scripts/ui/run_ui.gd.)
 
+## How solid the 3-2-1 before a fight is: 1 = solid, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var countdown_opacity := 1.0
+## How big the 3-2-1 is (1 = normal).
+@export_range(0.2, 2.0, 0.05) var countdown_size := 1.0
+
+var lab_section := "Countdown"   ## its section in the Lab (F1)
+var lab_tab := "Pop-ups"
+
 const OUTLINE := Color(0, 0, 0, 0.85)
 
 var _run: Run
 
 
 func _ready() -> void:
+	add_to_group(LabKnobs.GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -35,9 +44,11 @@ func _draw() -> void:
 
 
 func _text_c(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
+	sz = maxi(int(sz * countdown_size * Fx.pop_size), 4)
+	col.a *= countdown_opacity * Fx.pop_opacity
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var p := at - Vector2(w * 0.5, 0)
-	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, maxi(4, sz / 5), OUTLINE)
+	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, maxi(4, sz / 5), Color(OUTLINE, OUTLINE.a * col.a))
 	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
 
 

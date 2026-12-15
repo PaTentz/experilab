@@ -567,6 +567,7 @@ func set_value(section: String, prop: String, value: Variant) -> void:
 		push_warning("Lab: unknown setting %s/%s" % [section, prop])
 		return
 	_apply(section, prop, value)
+	get_tree().call_group(&"pop_ups", "queue_redraw")   # (what's on screen shows the change at once, paused too)
 	if _not_saved(section, prop):   # (a switch that's only for now: the next start has it as it was)
 		_refresh_row(section, prop)
 		return
@@ -1148,7 +1149,7 @@ func _fold_title(key: String) -> void:
 ## names, so moving a section or a group to another tab loses nothing.
 ## Tabs by what you're changing, in this order. Tabs not listed (a boss level's fighters, its
 ## arena) come right after Enemies.
-const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "Feel", "Shots", "World", "Game",
+const TAB_ORDER := ["Movement", "Grapple", "Weapons", "Melee", "Health", "Enemies", "Feel", "Shots", "Pop-ups", "World", "Game",
 	"Screen", "Visuals", "Sound", "Controls", "Conditions", "Tech"]
 ## One group of a section shown in another tab, under the group's name ("Section/Group" -> tab),
 ## from each thing's lab_group_tabs (LabKnobs): your health with the healing, the mouse with the

@@ -116,6 +116,7 @@ func _sections() -> Array:
 		["fistparry", func() -> void: await _fist_parry_checks(_p())],
 		["firerate", func() -> void: await _fire_rate_checks(_p())],
 		["shotlook", func() -> void: await _shot_look_checks(_p())],
+		["popups", func() -> void: await _pop_up_checks(_p())],
 		["pad", func() -> void: await _pad_checks(_p())],
 		["sword", func() -> void: await _sword_checks(_p())],
 		["modes", func() -> void: _modes_checks(current_scene)],

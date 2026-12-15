@@ -10,6 +10,10 @@ extends Control
 @export var shown := true
 ## Everything's size, times this (Settings: "style meter size").
 @export_range(0.5, 2.0, 0.05) var size_mult := 1.0
+## How solid the big letter, its word and its bar are: 1 = solid, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var rank_opacity := 1.0
+## How solid the lines over it are (what you just did): 1 = solid, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var feed_opacity := 1.0
 ## Letter height in pixels.
 @export_range(20, 200, 1) var letter_size := 84
 ## The rank's word, in pixels.
@@ -36,6 +40,7 @@ var _t := 0.0            ## its clock: game seconds, not slowed by hit-stop or s
 
 
 func _ready() -> void:
+	add_to_group(&"pop_ups")   # (drawn again when the Lab changes a knob, paused too)
 	add_to_group("style_ui")   # (its own Lab section, "Style meter UI")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,7 +92,8 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var now := _now()
-	var k := size_mult
+	var k := size_mult * Fx.pop_size
+	var solid := rank_opacity * Fx.pop_opacity
 	var right := size.x - from_right * k
 	var base := Vector2(right, size.y * from_top)   # the letter's baseline, right edge
 	var d := _meter.rank_def()
@@ -99,7 +105,7 @@ func _draw() -> void:
 	if letter != "" and a > 0.0:
 		var s := 1.0 + pop * clampf(1.0 - (now - _pop_at) / 0.18, 0.0, 1.0)
 		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
-		_slanted(font, base + Vector2(-w * s, 0.0), letter, int(ls * s), Color(col, a), 6)
+		_slanted(font, base + Vector2(-w * s, 0.0), letter, int(ls * s), Color(col, a * solid), 6)
 	# The one a hit broke: two halves falling apart.
 	if not _broke.is_empty():
 		var t := now - float(_broke["t"])
@@ -108,7 +114,7 @@ func _draw() -> void:
 		else:
 			var bl := String(_broke["letter"])
 			var w := font.get_string_size(bl, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
-			var c := Color(_broke["color"], 0.8 * (1.0 - t / 0.5))
+			var c := Color(_broke["color"], 0.8 * (1.0 - t / 0.5) * solid)
 			var fall := Vector2(0.0, 260.0 * t * t + 30.0 * t)
 			_slanted(font, base + Vector2(-w - 26.0 * t * 60.0 * 0.05, 0.0) + fall, bl, ls, c, 4, -0.9 * t)
 			_slanted(font, base + Vector2(-w + 26.0 * t * 60.0 * 0.05, 0.0) + fall * 1.2, bl, ls, Color(c, c.a * 0.7), 4, 0.9 * t)
@@ -121,18 +127,18 @@ func _draw() -> void:
 		var word := _meter.rank_word
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, ws).x
 		y += ws
-		_slanted(font, Vector2(right - ww, y), word, ws, Color(col.lightened(0.25), 0.95), 4)
+		_slanted(font, Vector2(right - ww, y), word, ws, Color(col.lightened(0.25), 0.95 * solid), 4)
 		y += 7.0 * k
 		var bw := 150.0 * k
-		draw_rect(Rect2(right - bw, y, bw, 3.0 * k), Color(0, 0, 0, 0.45))
-		draw_rect(Rect2(right - bw, y, bw * _meter.progress(), 3.0 * k), Color(col, 0.9))
+		draw_rect(Rect2(right - bw, y, bw, 3.0 * k), Color(0, 0, 0, 0.45 * solid))
+		draw_rect(Rect2(right - bw, y, bw * _meter.progress(), 3.0 * k), Color(col, 0.9 * solid))
 		var hb := _meter.heal_boost_now()
 		if hb > 1.0:   # what the rank is worth: your heals (rally, parries) times this
 			var hs := int(heal_size * k)
 			var ht := "heals x%s" % String.num(hb, 2)
 			var htw := font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 			y += 6.0 * k + hs
-			_slanted(font, Vector2(right - htw, y), ht, hs, Color(0.55, 1.0, 0.65, 0.9), 3)
+			_slanted(font, Vector2(right - htw, y), ht, hs, Color(0.55, 1.0, 0.65, 0.9 * solid), 3)
 	# The feed, above the letter, newest nearest it.
 	var fs := int(feed_size * k)
 	var fy := base.y - ls * 0.95 - 6.0 * k
@@ -140,7 +146,7 @@ func _draw() -> void:
 	for i in range(lines.size() - 1, -1, -1):
 		var e: Dictionary = lines[i]
 		var left := _meter.feed_time - (_meter._clock - float(e["t"]))
-		var fa := clampf(left / 0.5, 0.0, 1.0)
+		var fa := clampf(left / 0.5, 0.0, 1.0) * feed_opacity * Fx.pop_opacity
 		var born := _meter._clock - float(e["born"])
 		var text := _line_text(e)
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -175,4 +181,4 @@ func _now() -> float:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Style meter UI"   ## its section in the Lab (F1)
-var lab_tab := "Screen"   ## the Lab tab that section sits in
+var lab_tab := "Pop-ups"   ## the Lab tab that section sits in

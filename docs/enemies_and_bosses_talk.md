@@ -664,3 +664,15 @@ lingers, and the impact's size; for flying shots size, speed, drop, trail. Gun h
 - **Fire arrow, bomb, boomerang** (their ShotDef files): everything they had (size, speed, gravity, homing, bounces, blast...) plus a ribbon
   trail, on by default. Enemies' shots can have one too (`trail_time`, 0 now).
 Not played yet.
+
+**User (2026-12-15):** "a played a bit and did some changes too in the settings. also we need to have more settings (for transparency too)
+for anything that pops up (like damage numbers over the enemies)". Their Shots values: rifle `width` 2.5, `length` 1.5; pistol `width` 8,
+`length` 1; shotgun `width` 4. (No finished fight in the recording.)
+**Built:** a Lab tab, Pop-ups. Two knobs over everything (`pop_opacity`, `pop_size`), then each kind:
+- Over enemies: damage numbers (opacity, colours, fade, scatter, outline, `number_join` = hits add up into one running total, 0 = off as
+  before), words (CRASH...), condition names, rings and coat, small health bars.
+- On the crosshair: hit marker, where you got hit from, health/dash ring, reload/charge/guard/hook rings, prompts.
+- On the screen: edge arrows, attack warnings, flashes, counters, boss bar, style meter, countdown, end screen's darkness.
+Everything starts looking as it did. Words over enemies have their own switch now (the damage numbers switch used to hide them too).
+With the Lab open in a fight, what's frozen on screen changes as you drag. Not in it: what NPCs say, the crosshair itself, the panel.
+**Proposal (mine):** `number_join` about 0.3 for the rifle at 13 shots a second. Not played yet.

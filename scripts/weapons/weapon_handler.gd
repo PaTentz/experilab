@@ -125,7 +125,7 @@ func tell_blocked(d: WeaponDef, action: StringName, perfect: bool) -> void:
 
 # ---------------------------------------------------------------- on the HUD (its own drawing)
 # The HUD calls these on whoever works what's in your hands, while it draws: draw on `hud`
-# (hud.draw_arc, UiStyle.dot(hud, ...)), round the screen's centre `c`; `outline` is the HUD's dark
+# (hud.draw_arc, UiStyle.dot(hud, ...); the meters on `cv`, the HUD's gauge layer), round the screen's centre `c`; `outline` is the HUD's dark
 # edge colour. The HUD itself never asks which weapon it is.
 
 ## Its own crosshair (its file says crosshair "Its own": 3). True: it drew one. False: the HUD
@@ -136,12 +136,12 @@ func draw_crosshair(_hud: Hud, _c: Vector2, _outline: Color) -> bool:
 
 ## Over the crosshair, whichever drew it, while crosshairs are on (a charge, a bolt being worked).
 ## `style`: the crosshair's shape (0 cross, 1 circle, 2 dot, 3 its own); `cone`: its spread in px.
-func draw_over_crosshair(_hud: Hud, _c: Vector2, _outline: Color, _style: int, _cone: float) -> void:
+func draw_over_crosshair(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color, _style: int, _cone: float) -> void:
 	pass
 
 
 ## Its meters round the crosshair, crosshairs on or off (the reload ring, the guard meter).
-func draw_meter(_hud: Hud, _c: Vector2, _outline: Color) -> void:
+func draw_meter(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> void:
 	pass
 
 
