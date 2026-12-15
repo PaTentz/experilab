@@ -70,6 +70,11 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_group("Feel")
 @export var yank := 11.0                 ## the instant the hook catches, it pulls you toward it at this speed (m/s) (0 = only the gradual pull)
 @export var living_rope := true          ## the rope flies out in a wave, snaps tight with a twang, shivers when pulled and sags when slack (off: a straight line)
+@export var rope_color := Color(1.0, 0.85, 0.3):   ## the colour of the rope and the hook
+	set(v):
+		rope_color = v
+		ROPE_MATERIAL.set(&"albedo_color", v)   # (the one shared file)
+@export var hook_ring_color := Color(1.0, 0.75, 0.25)   ## the colour of the ring round the crosshair when the hook can catch something
 @export var slingshot := true            ## let go at the sweet spot (the bottom of a swing, or just before you arrive) for a burst of speed; the closer you are, the bigger the burst
 @export_range(0.0, 1.0) var slingshot_boost := 0.3   ## the most extra speed the slingshot adds (0.3 = 30% more)
 @export var slingshot_up := 2.5          ## the most upward speed the slingshot adds, in m/s
@@ -1050,7 +1055,7 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 		return
 	var ready := aim_hit and cooldown_left() <= 0.0
 	if show_ring:
-		var amber := Color(1.0, 0.75, 0.25)
+		var amber := hook_ring_color
 		if ready:
 			cv.draw_arc(c, 19.0, 0.0, TAU, 32, outline, 4.0)
 			cv.draw_arc(c, 19.0, 0.0, TAU, 32, Color(amber, 0.9), 2.0)
@@ -1059,7 +1064,7 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 	if catch_cue and ready:
 		var cam: Camera3D = player.camera
 		if not cam.is_position_behind(aim_point):
-			UiStyle.dot(cv, (cv as Control).get_transform().affine_inverse() * cam.unproject_position(aim_point), 1.6, Color(1.0, 0.8, 0.35, 0.4))
+			UiStyle.dot(cv, (cv as Control).get_transform().affine_inverse() * cam.unproject_position(aim_point), 1.6, Color(hook_ring_color.lightened(0.1), 0.4))
 
 
 func _init() -> void:

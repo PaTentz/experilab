@@ -67,17 +67,26 @@ static func compact_theme() -> Theme:
 static var HUD_SMALL: int = LOOK.small     ## labels, hints, names
 static var HUD_MID: int = LOOK.mid         ## numbers you read (health), the death screen's lines
 static var HUD_BIG: int = LOOK.big         ## the number you check most (ammo), titles
-static var HUD_OUTLINE: Color = LOOK.outline
+static var HUD_OUTLINE: Color:
+	get: return LOOK.outline
 static var HUD_OUTLINE_PX: int = LOOK.outline_px
 
-static var MOVE: Color = LOOK.move       ## movement: dash, grapple, perfect dodge
-static var USE: Color = LOOK.use         ## things you use up: the heal flask, explosives
-static var DANGER: Color = LOOK.danger   ## danger and damage: low health, low ammo, hits on you
-static var REWARD: Color = LOOK.reward   ## rewards: coins, the finisher, your best
-static var INFO: Color = LOOK.info       ## plain information
-static var HUD_DIM: Color = LOOK.dim     ## secondary information
-static var HEALTH: Color = LOOK.health   ## your health while it's fine (it turns DANGER low)
-static var PANEL: Color = LOOK.panel     ## the light backing behind grouped HUD parts
+static var MOVE: Color:
+	get: return LOOK.move       ## movement: dash, grapple, perfect dodge
+static var USE: Color:
+	get: return LOOK.use         ## things you use up: the heal flask, explosives
+static var DANGER: Color:
+	get: return LOOK.danger   ## danger and damage: low health, low ammo, hits on you
+static var REWARD: Color:
+	get: return LOOK.reward   ## rewards: coins, the finisher, your best
+static var INFO: Color:
+	get: return LOOK.info       ## plain information
+static var HUD_DIM: Color:
+	get: return LOOK.dim     ## secondary information
+static var HEALTH: Color:
+	get: return LOOK.health   ## your health while it's fine (it turns DANGER low)
+static var PANEL: Color:
+	get: return LOOK.panel     ## the light backing behind grouped HUD parts
 const HUD_PANEL_W := 270.0   ## the bottom-left panel's width (it starts 16 px from the left)
 const HUD_PANEL_RIGHT := 16.0 + HUD_PANEL_W   ## where it ends: bottom-centre things (the boss bar) keep clear of it
 

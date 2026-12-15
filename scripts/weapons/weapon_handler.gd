@@ -146,8 +146,8 @@ func draw_meter(_hud: Hud, _cv: CanvasItem, _c: Vector2, _outline: Color) -> voi
 
 
 ## The speed lines' colour while it's in your hands (white: nothing of its own).
-func speed_tint() -> Color:
-	return Color.WHITE
+func speed_tint(base := Color.WHITE) -> Color:
+	return base
 
 
 ## R reloads it (the keys help says so).

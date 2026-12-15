@@ -812,17 +812,24 @@ func _speed_lines_checks() -> void:
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	sw._peak = 0.0
 	player.velocity = Vector3(40, 0, 0)
-	var gun_col: Color = hud.speed_lines_color()
+	var gun_col: Color = hud.lines_color_now()
 	gun.player.arsenal.switch_to(3)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)
 	var cols := {}
 	for s: float in [9.5, 24.0, 40.0]:
 		sw._peak = 0.0
 		player.velocity = Vector3(s, 0, 0)
-		cols[s] = hud.speed_lines_color()
+		cols[s] = hud.lines_color_now()
 	lab.set_value("HUD", "speed_lines_sword_colors", false)
-	var plain: Color = hud.speed_lines_color()
+	var plain: Color = hud.lines_color_now()
 	lab.set_value("HUD", "speed_lines_sword_colors", null)
+	lab.set_value("HUD", "speed_lines_color", Color(0.2, 0.9, 0.4, 0.5))
+	lab.set_value("HUD", "speed_lines_sword_colors", false)
+	var tinted: Color = hud.lines_color_now()
+	lab.set_value("HUD", "speed_lines_sword_colors", null)
+	lab.set_value("HUD", "speed_lines_color", null)
+	_check("speed lines: their colour is a Lab setting, in the Feel tab", tinted.is_equal_approx(Color(0.2, 0.9, 0.4, 0.5))
+		and lab.tab_of_group("HUD", "Speed lines") == "Feel" and hud.speed_lines_color == Color.WHITE, tinted)
 	player.velocity = Vector3.ZERO
 	sw._peak = 0.0
 	gun.player.arsenal.switch_to(was)

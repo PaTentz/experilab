@@ -40,6 +40,10 @@ extends Control
 @export var small_bar_time := 3.0
 ## How solid those small bars are: 1 = solid, 0.5 = see-through, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var small_bar_opacity := 1.0
+## The colour of the health left in a small bar.
+@export var small_bar_color := Color(0.78, 0.16, 0.2)
+## The colour of the part your last hit took, before it drains away.
+@export var small_bar_lost_color := Color(1.0, 0.92, 0.85, 0.7)
 ## How wide a small bar is, in pixels (a strong enemy's is 40% wider).
 @export_range(10.0, 200.0, 1.0) var small_bar_width := 46.0
 ## How thick a small bar is, in pixels.
@@ -251,8 +255,8 @@ func _draw_small_bars() -> void:
 		var b: Dictionary = _bars.get(f.get_instance_id(), {"chip": 1.0, "frac": 1.0})
 		var r := Rect2(at.x - w * 0.5, at.y, w, h)
 		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6 * a))
-		draw_rect(Rect2(r.position, Vector2(w * float(b["chip"]), h)), Color(1.0, 0.92, 0.85, 0.7 * a))
-		draw_rect(Rect2(r.position, Vector2(w * float(b["frac"]), h)), Color(0.78, 0.16, 0.2, a))
+		draw_rect(Rect2(r.position, Vector2(w * float(b["chip"]), h)), Color(small_bar_lost_color, small_bar_lost_color.a * a))
+		draw_rect(Rect2(r.position, Vector2(w * float(b["frac"]), h)), Color(small_bar_color, small_bar_color.a * a))
 
 
 # ---------------------------------------------------------------- warnings

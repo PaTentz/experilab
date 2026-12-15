@@ -20,6 +20,8 @@ extends Node
 @export_group("Your parries")
 @export_range(0.0, 0.4, 0.005) var parry_freeze := 0.16   ## a parry (fist or sword) freezes the game this many seconds: the moment you won. More = bigger, too much = it interrupts you
 @export_range(0.0, 1.0, 0.01) var parry_flash := 0.3   ## how white the screen flashes on a parry. 0 = no flash
+@export var parry_flash_color := Color(1.0, 1.0, 1.0)   ## the colour of that flash
+@export var parry_color := Color(0.5, 0.95, 1.0)   ## the colour of a parry's sparks and rings
 @export_range(0.0, 20.0, 0.5) var parry_kick := 9.0   ## how many degrees the view punches in on a parry. 0 = none
 @export_range(0.0, 1.0, 0.01) var parry_shake := 0.4   ## how much a parry shakes the view
 @export_range(0.0, 3.0, 0.05) var parry_burst := 1.0   ## how big the burst of sparks and the ring are where you met it. 0 = none
@@ -98,9 +100,9 @@ func parried(at: Vector3, way: Vector3) -> void:
 	player.camera.punch_fov(-parry_kick * fight_feel)
 	player.camera.add_trauma(parry_shake * fight_feel)
 	if parry_burst > 0.0:
-		Fx.impact(at, Color(0.8, 1.0, 1.0), 3.0 * parry_burst)
-		Fx.shockwave(at, 2.5 * parry_burst, Color(0.5, 0.95, 1.0))
-		Fx.hit_bits(at, way, roundi(16.0 * parry_burst), hit_bits_speed * 1.6, [Color.WHITE, Color(0.5, 0.95, 1.0)])
+		Fx.impact(at, parry_color.lightened(0.6), 3.0 * parry_burst)
+		Fx.shockwave(at, 2.5 * parry_burst, parry_color)
+		Fx.hit_bits(at, way, roundi(16.0 * parry_burst), hit_bits_speed * 1.6, [Color.WHITE, parry_color])
 
 
 func _process(delta: float) -> void:

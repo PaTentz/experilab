@@ -556,3 +556,35 @@ func _pop_up_checks(player) -> void:
 			if RegEx.create_from_string("\\b" + p + "\\b").search_all(code).size() < 2:
 				unread.append(p)
 	_check("pop-ups: all in the Lab's Pop-ups tab, each explained and used", n > 70 and silent.is_empty() and unread.is_empty(), [n, silent, unread])
+
+
+## Colours in the Lab: all found by "color" or "colour", and changing one changes what's drawn.
+func _color_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var US = load("res://scripts/ui/ui_style.gd")
+	var found: Array = lab.search_matches("colour").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var missing: Array = ["HUD/speed_lines_color", "HUD/crosshair_color", "HUD/hit_marker_kill_color", "HUD colors/danger", "HUD colors/health",
+		"Grapple/rope_color", "Slam/slam_color", "Sword/hot_color", "Fight feel/parry_color", "Pistol shots/flash_color", "Fight UI/small_bar_color",
+		"FX/number_color"].filter(func(k: String) -> bool: return not found.has(k))
+	var plain := []   # (anything that isn't a colour found by its type)
+	for f: Array in lab.search_matches("color"):
+		if int(f[2]["type"]) == TYPE_COLOR and lab.knob_doc(f[0], f[2]["name"]) == "":
+			plain.append(f[2]["name"])
+	_check("colours: every one found by \"color\" and \"colour\", each explained", missing.is_empty() and plain.is_empty()
+		and found.size() == lab.search_matches("color").size() and found.size() > 60, [found.size(), missing, plain])
+	var pink := Color(1.0, 0.0, 0.6)
+	var was := {"danger": US.DANGER, "rope": player.grapple.ROPE_MATERIAL.albedo_color}
+	lab.set_value("HUD colors", "danger", pink)
+	lab.set_value("Grapple", "rope_color", pink)
+	lab.set_value("Pistol shots", "flash_color", pink)
+	var W2 = load("res://scripts/weapons/weapons.gd")
+	await _hold_weapon(player, W2.slot_of(&"pistol"))
+	player.gun.ammo = 5
+	player.gun.shoot()
+	var got := [US.DANGER, player.grapple.ROPE_MATERIAL.albedo_color, player.gun.view.flash.material_override.albedo_color]
+	lab.set_value("HUD colors", "danger", null)
+	lab.set_value("Grapple", "rope_color", null)
+	lab.set_value("Pistol shots", "flash_color", null)
+	_check("colours: a change reaches the HUD's shared colours, the rope and the gun's flash at once, and goes back",
+		got.all(func(c: Color) -> bool: return c.is_equal_approx(pink)) and US.DANGER == was["danger"]
+		and player.grapple.ROPE_MATERIAL.albedo_color.is_equal_approx(was["rope"]), [got, US.DANGER])

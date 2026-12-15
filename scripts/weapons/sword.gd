@@ -1542,7 +1542,7 @@ func _bind_sounds() -> void:
 func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	var hv := heat()
 	var col := glow_color()
-	var white := Color(1, 1, 1, 0.95)
+	var white := hud.crosshair_color
 	UiStyle.dot(hud, c, 3.0, outline)
 	UiStyle.dot(hud, c, 1.8, white)
 	var r := 13.0 + hv * 7.0 + top_heat() * 4.0
@@ -1603,8 +1603,8 @@ func draw_meter(_hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> void:
 
 ## The speed lines in the blade's colour for the damage your speed gives right now (orange =
 ## double, gold = top).
-func speed_tint() -> Color:
-	return Color.WHITE.lerp(st.hot_color, heat()).lerp(st.top_color, top_heat())
+func speed_tint(base := Color.WHITE) -> Color:
+	return base.lerp(st.hot_color, heat()).lerp(st.top_color, top_heat())
 
 
 ## Its own counters in the run recording (Telemetry calls this on your own player only).

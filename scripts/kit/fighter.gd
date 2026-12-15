@@ -1408,4 +1408,6 @@ func lab_parts() -> Array:
 	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether]]:
 		if pair[1] != null:
 			out.append(pair)
+	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)
+		out.append(["light", l])
 	return out

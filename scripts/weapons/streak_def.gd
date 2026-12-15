@@ -6,8 +6,12 @@ extends Resource
 ## Shots tab. Fx.streak draws it.
 
 @export_group("Bullet")
-## The bullet's colour. (After a perfect reload it's always orange.)
+## The bullet's colour.
 @export var color := Color(1.0, 0.92, 0.45)
+## Its colour after a perfect reload, while your shots hit harder.
+@export var boosted_color := Color(1.0, 0.55, 0.15)
+## The colour of the flash at the gun's tip when it fires (and of its light on what's near).
+@export var flash_color := Color(1.0, 0.9, 0.4)
 ## How thick it is: 1 = 3.5 cm. More = fat, easy to see; less = a hair.
 @export_range(0.1, 20.0, 0.1) var width := 1.0
 ## How long it is, in metres. Short = a pellet, long = a laser. 0 = no bullet: a line over the whole way at once, like a beam.

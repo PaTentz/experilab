@@ -6,6 +6,7 @@ extends Ability
 @export_group("Double jump")
 @export var double_jump := true         ## jump a second time in mid-air, once per jump (landing or a wall-run gives it back)
 @export var double_jump_velocity := 8.0   ## how high the double jump goes (upward speed in m/s)
+@export var double_jump_color := Color(0.75, 0.95, 1.0)   ## the colour of the ring under you when you double jump
 @export var double_jump_steer := 0.6    ## how much the double jump turns you toward the keys you're holding (0 = keeps your path, 1 = fully turns)
 
 var _left := false   ## refilled on the ground or a wall
@@ -45,5 +46,5 @@ func jump(hvel: Vector3, wish: Vector3) -> Variant:
 	_left = false
 	player.jump_done()
 	player.double_jumped.emit()
-	Fx.shockwave(player.global_position, 1.2, Color(0.75, 0.95, 1.0))
+	Fx.shockwave(player.global_position, 1.2, double_jump_color)
 	return hvel

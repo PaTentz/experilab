@@ -676,3 +676,13 @@ for anything that pops up (like damage numbers over the enemies)". Their Shots v
 Everything starts looking as it did. Words over enemies have their own switch now (the damage numbers switch used to hide them too).
 With the Lab open in a fight, what's frozen on screen changes as you drag. Not in it: what NPCs say, the crosshair itself, the panel.
 **Proposal (mine):** `number_join` about 0.3 for the rifle at 13 shots a second. Not played yet.
+
+**User (2026-12-15):** "did you change the "wind" lines (their color)? and you didnt even put a color setting?" and "also add color settings
+to other important stuff too". The lines' colour wasn't changed: with the sword in hand they go orange, then gold with speed (old, on by
+default: `speed_lines_sword_colors`), and the 18:30 recording is nearly all sword, up to 125 m/s. What did change that day (Feel tab):
+past 40 m/s there are up to twice as many and they're brighter (`fast_lines`).
+**Built:** `speed_lines_color` (the Speed lines group moved to the Feel tab, next to the wind), and colours for: crosshair and its dark
+edge, hit marker (hit, weak spot, kill), reload sweet spot, charge ring, hurt flash, parry (flash, sparks), boss arrow, enemies' small health
+bars, each gun's flash and its bullets after a perfect reload, rope, hook ring, double jump ring, slam ring, enemies' lights (calm, about to
+hit, open), and the HUD's shared colours (Screen > HUD colors: health, danger, movement...). Searching "color" in the Lab lists every colour.
+Defaults look as before. Not in the Lab: the style letters (resources/style), the guns' own bodies. Not played yet.

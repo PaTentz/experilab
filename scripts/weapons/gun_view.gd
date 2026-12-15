@@ -95,6 +95,12 @@ func show_weapon(slot: int) -> void:
 		muzzle.position = _shown.muzzle().position
 
 
+## The colour the next flash burns in (its light a little deeper, as it was made: 0.8 of the green for its 0.9).
+func flash_in(c: Color) -> void:
+	(flash.material_override as StandardMaterial3D).albedo_color = c
+	flash_light.light_color = Color(c.r, c.g * 0.89, c.b)
+
+
 ## A shot just left: the gun jumps back `kick` metres and flashes (`weight` 0..1: how heavy the
 ## shot is; heavier flashes longer and wider). Gun.feel_kick sets the kick for every gun.
 func shot(weight: float, kick: float) -> void:

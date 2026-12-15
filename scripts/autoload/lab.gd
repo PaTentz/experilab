@@ -1470,7 +1470,7 @@ const SEARCH_MAX := 120   ## rows shown at most (type more to narrow it down)
 
 ## Every setting whose name, group or section has all the typed words: [[section, group, info], ...]
 func search_matches(query: String) -> Array:
-	var words := query.to_lower().replace("_", " ").split(" ", false)
+	var words := query.to_lower().replace("_", " ").replace("colour", "color").split(" ", false)
 	var out := []
 	if words.is_empty():
 		return out
@@ -1481,6 +1481,8 @@ func search_matches(query: String) -> Array:
 				group = String(info["name"])
 				continue
 			var hay := ("%s %s %s %s" % [section, _title_of(section), group, String(info["name"]).replace("_", " ")]).to_lower()
+			if int(info["type"]) == TYPE_COLOR:   # ("color" finds every colour there is, whatever it's called)
+				hay += " color"
 			if Array(words).all(func(w: String) -> bool: return hay.contains(w)):
 				out.append([section, group, info])
 	return out

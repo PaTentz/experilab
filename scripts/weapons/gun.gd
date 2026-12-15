@@ -704,6 +704,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	# How it feels: one table for every gun, by how heavy its shot is (a charge gun: by the charge).
 	var w := 1.0 if second != null else stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)   # (a second shot: as heavy as they get)
 	cam.add_trauma(feel_shake(w) * shot_shake)
+	view.flash_in(def().streak_now().flash_color)
 	view.shot(w, feel_kick(w) * shot_kick)
 	if feel_zoom(w) * shot_zoom > 0.05:
 		cam.punch_fov(feel_zoom(w) * shot_zoom)
@@ -897,10 +898,10 @@ static func shot_path(origin: Vector3, dir: Vector3, s: WeaponStats) -> PackedVe
 
 
 ## The streak (StreakDef) of a shot of `d` from `from` to where it ended: straight, or bent like the shot
-## (bullet drop) over the same distance. `charge`: the rail's; `boosted`: after a perfect reload, orange.
+## (bullet drop) over the same distance. `charge`: the rail's; `boosted`: after a perfect reload.
 static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, charge := 0.0, boosted := false) -> void:
 	var look := d.streak_now()
-	var color := Color(1.0, 0.55, 0.15) if boosted else look.color
+	var color := look.boosted_color if boosted else look.color
 	var width := look.width * (1.0 + charge * 3.0 if look.by_charge else 1.0)
 	var way := PackedVector3Array([from])
 	var s := d.stats
@@ -1100,7 +1101,7 @@ func _bind_sounds() -> void:
 func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, style: int, cone: float) -> void:
 	if charging:
 		var rr := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
-		var cyan := UiStyle.CYAN
+		var cyan := hud.charge_color
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
 	var rest := _ars().instance(_slot()).second_cooldown if second_shot() != null else 0.0
@@ -1145,7 +1146,7 @@ func _draw_reload_ring(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> 
 			var a1 := a0 + TAU * stats.perfect_width
 			var inside := t >= stats.perfect_start and t <= stats.perfect_start + stats.perfect_width
 			var alpha := (0.3 if reload_tried else (1.0 if inside else 0.8)) * appear
-			var zone_col := Color(1.0, 0.62, 0.2, alpha)
+			var zone_col := Color(hud.reload_sweet_color, alpha)
 			var w := 7.0 if inside and not reload_tried else 5.0
 			cv.draw_arc(c, r, a0, a1, 24, Color(outline, alpha), w + 3.0, true)
 			cv.draw_arc(c, r, a0, a1, 24, zone_col, w, true)
@@ -1158,13 +1159,13 @@ func _draw_reload_ring(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color) -> 
 		UiStyle.dot(cv, head, 3.5, Color(head_col, appear))
 	elif hud.perfect_flash > 0.0:
 		var k := 1.0 - hud.perfect_flash   # 0 -> 1 as it fades
-		cv.draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(1.0, 0.62, 0.2, hud.perfect_flash), 2.0 + 5.0 * hud.perfect_flash, true)
+		cv.draw_arc(c, r + k * 26.0, 0.0, TAU, 72, Color(hud.reload_sweet_color, hud.perfect_flash), 2.0 + 5.0 * hud.perfect_flash, true)
 		var word := "perfect"
 		var font := hud.get_theme_default_font()
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var at := c + Vector2(-ww * 0.5, -r - 14.0 - k * 10.0)
 		cv.draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, hud.perfect_flash))
-		cv.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.7, 0.3, hud.perfect_flash))
+		cv.draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(hud.reload_sweet_color.lightened(0.12), hud.perfect_flash))
 
 
 ## (Not while reloading: the reload ring is there then.)

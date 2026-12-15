@@ -10,6 +10,7 @@ extends Ability
 @export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s
 @export var slam_keep_horizontal := 0.25 ## how much of your sideways speed you keep when a slam starts (0.25 = 25%)
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
+@export var slam_color := Color(1.0, 0.85, 0.5)   ## the colour of the ring bursting out where you land a slam
 @export var slam_damage := 35.0   ## how much damage the slam does
 @export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
@@ -87,7 +88,7 @@ func landed(fall_speed: float) -> void:
 	last_slam_frame = Engine.get_physics_frames()
 	var at := player.global_position
 	var power := clampf(fall_speed / slam_speed, 0.5, 1.5)
-	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, Color(1.0, 0.85, 0.5))
+	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, slam_color)
 	player.move_feel.play(&"slam_land", power)
 	player.camera.land_impulse(fall_speed * 0.6)
 	for t: Node in Combat.hittables(get_tree()):
@@ -123,7 +124,7 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 	if r.has_method("act"):
 		r.call("act", "slam")   # (their stand-in plays it)
 	if args.size() >= 2 and args[0] is Vector3 and (args[0] as Vector3).is_finite():
-		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), Color(1.0, 0.85, 0.5))
+		Fx.shockwave((args[0] as Vector3) + Vector3.UP * 0.05, clampf(float(args[1]), 0.5, 20.0), slam_color)
 		Sfx.play("slam", args[0])
 
 
