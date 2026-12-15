@@ -848,6 +848,6 @@ damage, rifle 12 kills, shotgun used in one fight. Fight effects should start fr
 apart as you hurt them (with any weapon; look only).
 
 **User (2026-12-16):** "DUDE WHAT THE FUCK ARE YOU COUNTING EXACTLY"
-**Claude:** the "17 fights" were 12 Winch fights of one day (2026-12-15) plus 5 short ones in the test dummy's room; all from before the rifle's
+**Claude:** the "17 fights" were 13 Winch fights of one day (2026-12-15) plus 4 short ones in the test dummy's room; all from before the rifle's
 grenade; only the newest 40 recordings are kept; VERTIGO (105 of about 143 recorded minutes) isn't in it. Far too little to call the sword their
 main weapon. Not a basis for deciding what effects they'd like.
