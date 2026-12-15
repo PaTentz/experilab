@@ -52,7 +52,7 @@ Jobs stay as agreed on 2026-12-12. New is the right mouse.
 How they join up, mostly from parts we have:
 - **Pop, then Limpet**: an explosive on something in the air spikes it too.
 - **Pop, then slam**: something in the air that gets slammed is already SPIKED into the floor (x1.5).
-- **Spike, hook, sword**: plant it, swing off it, arrive at top speed, where the sword hits hardest.
+- **Limpet on the floor, then slam it**: the blast throws you up, far higher than a jump.
 - **Limpet on an enemy, then Kickback**: the blast sets it off and you're already leaving.
 - **Pop, then sniper**: a helpless target in the air is an opening.
 
