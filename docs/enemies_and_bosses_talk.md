@@ -264,3 +264,16 @@ about 1.5 s), sometimes a second leap at once after a miss, knock-downs that add
 **User, 2026-12-15:** "also can we make it a "closed" space?" -> HASP's arena is a closed room now: walls
 and ceiling at 13 m (the tower and its hook still fit under it), no sky, darker, five lamps. Its core
 lights the floor under it. The floor is the same 44 x 44 m.
+
+**User, 2026-12-15, after playing the faster HASP in the closed room:** "ok it feels a bit better."
+Recording 2026-12-15_11-28-14, one fight, sword only, won in 18 s (was 48 s), lowest health 75:
+- The one alone died in 9 s (was 21 s). It leaped again after a miss, and that second leap hit. Then the
+  first parry ever recorded: down for 2 s.
+- **The pack of three died in about 7 s and never hit the user** (2 leaps, 1 kick, all missed). Sword
+  hits of 80 to 126 against 200 health: two or three hits each.
+
+So alone is better, but the pack lost the danger the user liked ("especially in groups, i felt like i was
+in danger").
+
+**Proposal (nothing agreed):** give the pack its danger back with numbers, not health: five instead of
+three, spread all round you, and two may attack at once.
