@@ -144,8 +144,8 @@ const SPLITS := {
 		"Held weapon": ["weapon_opacity"],
 		"Sword arc": ["slash_opacity"],
 		"Rope": ["rope_opacity", "rope_fade_in", "rope_fade_out"],
-		"Explosions": ["explosion_size", "explosion_opacity", "explosion_time", "explosion_fade_out", "explosion_light", "explosion_ring", "explosion_ring_width", "explosion_sparks"],
-		"Ground rings": ["wave_opacity", "wave_fade_out"],
+		"Explosions": ["explosion_size", "explosion_opacity", "explosion_time", "explosion_fade_out", "explosion_light", "explosion_ring", "explosion_ring_width", "explosion_sparks", "explosion_spark_size", "explosion_spark_opacity", "explosion_spark_speed", "explosion_spark_time", "explosion_spark_gravity"],
+		"Ground rings": ["wave_width", "wave_opacity", "wave_fade_out"],
 		"Flying bits": ["bits_opacity"],
 	},
 	"HUD": {

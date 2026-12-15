@@ -313,6 +313,35 @@ func _grenade_checks(player, at: Vector3) -> void:
 	var bands := [band.call(0.15), band.call(0.5)]
 	fx.explosion_ring_width = 0.15
 	_check("explosion: the ring's width slider sets how wide it is", is_equal_approx(bands[0], 0.15) and is_equal_approx(bands[1], 0.5), bands)
+	# The rings along the ground: wider, but as flat and as far out as before.
+	var flat := func(w: float) -> Array:
+		fx.wave_width = w
+		var before: Array = fx.world().get_children()
+		fx.shockwave(far, 4.0, Color.ORANGE)
+		for c in fx.world().get_children():
+			if c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c):
+				var wide_by: float = c.mesh.outer_radius - c.mesh.inner_radius
+				return [wide_by, wide_by * c.scale.y, c.mesh.outer_radius]
+		return [-1.0, -1.0, -1.0]
+	var thin: Array = flat.call(0.15)
+	var thick: Array = flat.call(0.5)
+	fx.wave_width = 0.15
+	_check("ground rings: the width slider makes them wider, not taller or bigger", is_equal_approx(thin[0], 0.15) and is_equal_approx(thick[0], 0.5) and absf(thin[1] - thick[1]) < 0.001 and thin[2] == thick[2], [thin, thick])
+	# An explosion's sparks: their own size and opacity, whatever the hits' sparks and bits are set to.
+	var sparks := func() -> Array:
+		var before: Array = fx.world().get_children()
+		fx.explosion(far, 4.0, Color.ORANGE)
+		return fx.world().get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c.mesh == fx._confetti_mesh and not before.has(c))
+	fx.impacts_enabled = false
+	fx.bits_opacity = 0.0
+	fx.explosion_spark_size = 3.0
+	fx.explosion_spark_opacity = 0.5
+	var out: Array = sparks.call()
+	fx.impacts_enabled = true
+	fx.bits_opacity = 1.0
+	fx.explosion_spark_size = 1.0
+	fx.explosion_spark_opacity = 1.0
+	_check("explosion: its sparks have their own size and opacity, hit sparks and bits aside", out.size() == fx.explosion_sparks and out.all(func(m: MeshInstance3D) -> bool: return is_equal_approx(m.transparency, 0.5) and m.scale.x > 0.59), out.size())
 	_check("explosion: its fire reaches as far as it hurts (4 m); the size slider halves it", absf(wide[0] - 4.0) < 0.3 and absf(wide[1] - 2.0) < 0.2, wide)
 
 	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.

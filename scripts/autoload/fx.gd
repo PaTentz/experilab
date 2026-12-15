@@ -68,9 +68,15 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var explosion_ring := 1.0       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
 @export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
 @export_range(0, 40, 1) var explosion_sparks := 14            ## how many sparks an explosion throws out. 0 = none
+@export_range(0.1, 5.0, 0.1) var explosion_spark_size := 1.0    ## how big those sparks are: 1 = normal (5 to 11 cm), 2 = twice as big
+@export_range(0.0, 1.0, 0.05) var explosion_spark_opacity := 1.0  ## how solid those sparks are: 1 = solid, 0.5 = you see through them, 0 = gone
+@export_range(0.1, 4.0, 0.1) var explosion_spark_speed := 1.0   ## how fast the sparks fly out: 1 = normal, 2 = twice as fast, so they also get further
+@export_range(0.1, 5.0, 0.1) var explosion_spark_time := 1.0    ## how long the sparks last before they've shrunk away: 1 = normal (about 0.4 seconds), 2 = twice as long, so they also get further
+@export_range(0.0, 4.0, 0.1) var explosion_spark_gravity := 1.0  ## how hard the sparks fall: 1 = normal, 2 = they drop quickly, 0 = they fly straight
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
 @export_range(0.1, 4.0, 0.1) var kill_fade_out := 1.0         ## how long that burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long
 @export_range(0.0, 1.0, 0.05) var wave_opacity := 1.0         ## how solid the rings along the ground are (slam, double jump, parry). 0 = gone
+@export_range(0.01, 1.0, 0.01) var wave_width := 0.15          ## how wide those rings are, as a share of their size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
 @export_range(0.1, 4.0, 0.1) var wave_fade_out := 1.0         ## how long those rings take to fade out: 1 = as normal (0.3 seconds), 2 = twice as long
 @export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the bits and body pieces that fly off are. 0 = gone
 
@@ -679,12 +685,7 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 	st.chain().tween_callback(smoke.queue_free)
 	if explosion_ring > 0.0:   # (it faces you, so you see how far it reached)
 		var ring_mat := fading(color.lerp(Color.WHITE, 0.4))
-		var band := TorusMesh.new()
-		band.outer_radius = 1.0
-		band.inner_radius = minf(1.0 - explosion_ring_width, 0.99)
-		band.rings = 48
-		band.ring_segments = 8
-		var ring := _instance(band, ring_mat, explosion_ring * explosion_opacity)
+		var ring := _instance(_band(explosion_ring_width), ring_mat, explosion_ring * explosion_opacity)
 		ring.global_position = at
 		var cam := get_viewport().get_camera_3d()
 		var to := (cam.global_position - at).normalized() if cam != null and cam.global_position.distance_to(at) > 0.1 else Vector3.UP
@@ -694,7 +695,18 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 		rt.tween_property(ring, "scale", Vector3(radius, radius * 0.4, radius), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 		rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.25 * explosion_fade_out).set_delay(explosion_time)
 		rt.chain().tween_callback(ring.queue_free)
-	hit_bits(at, Vector3.UP * 0.3, explosion_sparks, radius * 4.0, [color, Color(1.0, 0.9, 0.6)])
+	_throw_bits(at, Vector3.UP * 0.3, explosion_sparks, radius * 4.0 * explosion_spark_speed, [color, Color(1.0, 0.9, 0.6)],
+			explosion_spark_opacity, explosion_spark_size, explosion_spark_time, explosion_spark_gravity)
+
+
+## A flat ring 1 m from its middle to its edge, `width` of it filled in from the edge.
+func _band(width: float) -> TorusMesh:
+	var band := TorusMesh.new()
+	band.outer_radius = 1.0
+	band.inner_radius = clampf(1.0 - width, 0.0, 0.99)
+	band.rings = 48
+	band.ring_segments = 8
+	return band
 
 
 ## Flat expanding ring + dust puff on the ground (ground slam).
@@ -704,11 +716,12 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 	if not kill_bursts_enabled:
 		return
 	var mat := fading(color)
-	var ring := _instance(_ring_mesh, mat, wave_opacity)
+	var ring := _instance(_band(wave_width), mat, wave_opacity)
+	var tall := 0.3 * 0.15 / maxf(wave_width, 0.01)   # (a wider ring is a thicker tube: kept as flat as ever)
 	ring.global_position = at
-	ring.scale = Vector3(0.5, 0.3, 0.5)
+	ring.scale = Vector3(0.5, tall, 0.5)
 	var tw := ring.create_tween().set_parallel(true)
-	tw.tween_property(ring, "scale", Vector3(radius, 0.3, radius), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring, "scale", Vector3(radius, tall, radius), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3 * wave_fade_out)
 	tw.chain().tween_callback(ring.queue_free)
 	var dust_mat := soft(Color(1, 1, 1, 0.5), 0.0)
@@ -850,20 +863,24 @@ var _bits_up := 0
 
 ## A hit knocks small bits off: `count` of them, spreading round `way` at about `speed` m/s, falling.
 func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array = []) -> void:
-	if not impacts_enabled:
-		return
+	if impacts_enabled:
+		_throw_bits(at, way, count, speed, colors, bits_opacity)
+
+
+## size, time and fall: 1 = normal.
+func _throw_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array, opacity: float, size := 1.0, time := 1.0, fall := 1.0) -> void:
 	for i in mini(count, HIT_BITS - _bits_up):
 		var c: Color = colors[randi() % colors.size()] if not colors.is_empty() else Color(1.0, 0.85, 0.5)
-		var m := _instance(_confetti_mesh, unshaded(c), bits_opacity)
+		var m := _instance(_confetti_mesh, unshaded(c), opacity)
 		m.global_position = at
-		m.scale = Vector3.ONE * randf_range(0.2, 0.45)
+		m.scale = Vector3.ONE * randf_range(0.2, 0.45) * size
 		m.rotation = Vector3(randf(), randf(), randf()) * TAU
 		var v := (way.normalized() + Vector3(randf_range(-0.8, 0.8), randf_range(-0.1, 1.1), randf_range(-0.8, 0.8))) * speed * randf_range(0.5, 1.1)
-		var life := randf_range(0.3, 0.55)
+		var life := randf_range(0.3, 0.55) * time
 		_bits_up += 1
 		m.tree_exited.connect(func() -> void: _bits_up -= 1)
 		var tw := m.create_tween().set_parallel(true)
-		tw.tween_method(func(t: float) -> void: m.global_position = at + v * t + Vector3.DOWN * 9.0 * t * t, 0.0, life, life)
+		tw.tween_method(func(t: float) -> void: m.global_position = at + v * t + Vector3.DOWN * 9.0 * fall * t * t, 0.0, life, life)
 		tw.tween_property(m, "scale", Vector3.ONE * 0.01, life).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.chain().tween_callback(m.queue_free)
 
