@@ -947,6 +947,95 @@ func _air_turn_checks(p) -> void:
 	await physics_frame
 
 
+## The mantle's settings: each one, turned, next to the same climb with its starting value (how
+## climbing always felt).
+func _mantle_settings_checks(p) -> void:
+	var m = p.mantle
+	var spot := Vector3(700, 0.05, 700)
+	var ledge := _test_box(spot + Vector3(0, 1.05, -4), Vector3(4, 2.2, 4))   # top at 2.2 m, its face 2 m ahead
+	await physics_frame
+	var jump_in := [[0, "press", "move_forward"], [0, "press", "jump"], [25, "release", "jump"]]
+	var go := func(set_to: Dictionary, n: int, steps: Array, each := Callable()) -> Array:
+		var was := {}
+		for k: String in set_to:
+			was[k] = m.get(k)
+			m.set(k, set_to[k])
+		var rows: Array = await _mt_run(p, spot, n, steps, each)
+		for k: String in was:
+			m.set(k, was[k])
+		return rows
+	var starts := func(rows: Array) -> int:   # the frame the climb starts (-1: none)
+		for i in rows.size():
+			if rows[i][11] == 1:
+				return i
+		return -1
+	var lasts := func(rows: Array) -> int: return rows.filter(func(r: Array) -> bool: return r[11] == 1).size()
+	var after := func(rows: Array) -> Array: return rows[starts.call(rows) + lasts.call(rows)]   # the frame it's over
+	var flat := func(r: Array) -> float: return Vector2(r[3], r[5]).length()
+	var plain: Array = await go.call({}, 60, jump_in)
+	var early: Array = await go.call({"mantle_grab_from": 1.2}, 60, jump_in)
+	_check("mantle settings: mantle_grab_from grabs the ledge from further off, and gets up there",
+		starts.call(plain) > 0 and starts.call(early) > 0 and early[starts.call(early)][2] > plain[starts.call(plain)][2] + 0.4 and after.call(early)[1] > 2.1, [plain[starts.call(plain)], early[starts.call(early)], after.call(early)[1]])
+	# The same from far off, onto a wall only 0.4 m thick.
+	ledge.position.x += 50.0
+	var thin := _test_box(spot + Vector3(0, 1.05, -2.2), Vector3(4, 2.2, 0.4))
+	await physics_frame
+	var on_thin: Array = await go.call({"mantle_grab_from": 1.2}, 60, jump_in)
+	_check("mantle settings: from further off it still finds the top of a thin wall", starts.call(on_thin) > 0 and after.call(on_thin)[1] > 2.1, [starts.call(on_thin)])
+	thin.queue_free()
+	# A low step (0.9 m), walked into.
+	var low := _test_box(spot + Vector3(0, 0.45, -4), Vector3(4, 0.9, 4))
+	await physics_frame
+	var walk := [[0, "press", "move_forward"]]
+	var walked: Array = await go.call({}, 60, walk)
+	var walked_up: Array = await go.call({"mantle_from_ground": true}, 60, walk)
+	_check("mantle settings: mantle_from_ground climbs a ledge you walk into (off: you stand before it)", starts.call(walked) == -1 and walked[59][1] < 0.2 and starts.call(walked_up) > 0 and after.call(walked_up)[1] > 0.85, [walked[59][1], starts.call(walked_up)])
+	var low_timed: Array = await go.call({"mantle_from_ground": true, "mantle_time_by_height": true}, 60, walk)
+	_check("mantle settings: mantle_time_by_height: a low ledge takes less time", lasts.call(low_timed) > 2 and lasts.call(low_timed) < lasts.call(walked_up) * 0.7, [lasts.call(walked_up), lasts.call(low_timed)])
+	low.queue_free()
+	ledge.position.x -= 50.0
+	await physics_frame
+	# Jump tapped, then held, with the switch on.
+	var tap := [[0, "press", "move_forward"], [0, "press", "jump"], [3, "release", "jump"]]
+	var hold := [[0, "press", "move_forward"], [0, "press", "jump"]]
+	var tapped: Array = await go.call({"mantle_hold_jump": true}, 45, tap)
+	var held: Array = await go.call({"mantle_hold_jump": true}, 45, hold)
+	var tapped_off: Array = await go.call({}, 45, tap)
+	_check("mantle settings: mantle_hold_jump: no climb without jump held", starts.call(tapped) == -1 and starts.call(held) > 0 and starts.call(tapped_off) > 0, [starts.call(tapped), starts.call(held), starts.call(tapped_off)])
+	# The speed you come out with: in at 14 m/s.
+	var fast_in := func(f: int) -> void:
+		if not m.active() and p.global_position.y > 0.5 and p.global_position.y < 2.0:
+			p.velocity.z = -14.0
+	var kept: Array = await go.call({}, 60, jump_in, fast_in)
+	var more: Array = await go.call({"mantle_keep_speed": 1.5}, 60, jump_in, fast_in)
+	var none: Array = await go.call({"mantle_keep_speed": 0.0}, 60, jump_in, fast_in)
+	_check("mantle settings: mantle_keep_speed is how much of your speed you get back at the top (0: mantle_exit_speed)",
+		absf(flat.call(after.call(kept)) - 14.0) < 1.0 and absf(flat.call(after.call(more)) - 21.0) < 1.0 and absf(flat.call(after.call(none)) - m.mantle_exit_speed) < 1.0, [flat.call(after.call(kept)), flat.call(after.call(more)), flat.call(after.call(none))])
+	var hop: Array = await go.call({"mantle_hop": 8.0}, 70, jump_in)
+	var peak := func(rows: Array) -> float: return rows.map(func(r: Array) -> float: return r[1]).max()
+	_check("mantle settings: mantle_hop throws you up over the top (8 m/s: over a metre)", peak.call(hop) > 3.2 and peak.call(plain) < 2.4, [peak.call(plain), peak.call(hop)])
+	# Turned left while climbing.
+	var turn := func(_f: int) -> void:
+		if m.active():
+			p.rotation.y = deg_to_rad(90.0)
+	var straight: Array = await go.call({}, 60, jump_in, turn)
+	p.rotation.y = 0.0
+	var turned: Array = await go.call({"mantle_exit_look": true}, 60, jump_in, turn)
+	p.rotation.y = 0.0
+	_check("mantle settings: mantle_exit_look: you come out where you look now (off: the way you went in)",
+		after.call(straight)[5] < -5.0 and after.call(turned)[3] < -5.0 and absf(after.call(turned)[5]) < 2.0, [after.call(straight).slice(3, 6), after.call(turned).slice(3, 6)])
+	# The wait before the next climb.
+	var cds := []
+	for r: float in [0.3, 0.0]:
+		var seen := [0.0]
+		await go.call({"mantle_rest": r}, 50, jump_in, func(_f: int) -> void: seen[0] = maxf(seen[0], m._cd))
+		cds.append(seen[0])
+	_check("mantle settings: mantle_rest is the wait before the next climb", absf(cds[0] - 0.3) < 0.02 and cds[1] == 0.0, cds)
+	ledge.queue_free()
+	root.get_node("MoveTraceFloor").queue_free()
+	await physics_frame
+
+
 ## An enemy near the crosshair wins over what's under it (Grapple.enemy_first): over a wall, the floor
 ## and a ledge; the one nearest the crosshair; not a dead one, one behind a wall, out of the cone or
 ## out of reach. Then a real press of the key takes you to it.

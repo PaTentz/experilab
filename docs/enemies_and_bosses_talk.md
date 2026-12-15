@@ -556,3 +556,11 @@ where you look at 180 degrees a second, no speed lost; past 120 degrees round, f
 Air: `air_turn`, `air_turn_angle`. Two things wait for it: the shotgun's kick (flies as before) and the first 0.35 s of a
 wall kick (Wall-run: `wall_kick_free`), or forward held would cancel the push off the wall. Not played yet.
 Still open from the list: falling faster than you rise, wall kick toward where you look, dashing up and down.
+
+**User (2026-12-15):** "ok i played and did some more changes. i also think we need some more settings for mantle".
+- Their changes: mantle time 0.12 (was 0.24), mantle exit speed 14 (was 7), wall kick up 16, wall start lift 4, wall sink
+  0.5. Wall climb, dive and air turning left at the built values. They played VERTIGO this time, no fight.
+- **Built** (Lab, Mantle), all at the old feel until turned: grab from further off, climb from the ground, only with jump
+  held, wait between climbs, time by height, how much speed you keep, a hop over the top, coming out where you look, the
+  view's dip. Every climb is now in the recording (height, speed in and out).
+- **Suggested values (mine):** `mantle_grab_from` 1.0 and `mantle_hop` 6 to 8, for climbs that keep flowing.
