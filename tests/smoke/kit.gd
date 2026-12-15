@@ -1623,8 +1623,8 @@ func _kit_fixes_1212(player) -> void:
 				old_names.append("%s: %s" % [e["title"], boss])
 	_check("codex: no page talks about the retired bosses", old_names.is_empty(), old_names)
 	_check("codex: weapon text comes from each weapon's file (key numbers filled in); only weapons you carry",
-		guns.contains("Assault rifle[/b] (2)") and guns.contains("Sniper[/b] (4)") and not guns.contains("Rail[/b]") \
-		and sword.begins_with("Key 1 ") and keys.contains("sword / assault rifle / shotgun / sniper"), [guns.left(80), sword.left(20)])
+		guns.contains("Assault rifle[/b] (3)") and guns.contains("Sniper[/b] (5)") and not guns.contains("Rail[/b]") \
+		and sword.begins_with("Key 1 ") and keys.contains("sword / pistol / assault rifle / shotgun / sniper"), [guns.left(80), sword.left(20)])
 
 
 # Second review (2026-12-12): two kinds with the same title get their own Lab tabs; a phase's

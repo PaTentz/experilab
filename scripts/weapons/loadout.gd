@@ -2,7 +2,7 @@ class_name Loadout
 extends Node
 ## What you carry and how you switch, keyboard and mouse (docs/weapons.md "Carrying"). Every
 ## choice is a Lab switch (section "Carrying"), so playing decides (weapons_plan phase 6):
-##   carry      everything (every weapon that's on, keys in the fixed order: 1 sword, 2 rifle...)
+##   carry      everything (every weapon that's on, keys in the fixed order: 1 sword, 2 pistol...)
 ##              or a loadout of `slot_count` slots: keys 1, 2, 3... are the slots, a slot can be
 ##              empty, and you can carry nothing at all (only your punch)
 ##   switching  the number keys, the mouse wheel, and a radial while you hold B (or the mouse's

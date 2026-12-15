@@ -110,6 +110,29 @@ func _second_shot_checks(player, tele) -> void:
 		all_fired and level[2].y >= s.kick_hop - 0.1 and down[2].y > s.kick_push - 1.0 and sky[2].y < -s.kick_push * 0.8 \
 		and acts == [&"kickback", &"kickback", &"kickback"] and did.count(&"kickback") == 3, [thrown, acts, did])
 
+	# Running at them (forward held, as you do in a fight) it still throws you the whole way.
+	var backs := []
+	for held in [false, true]:
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
+		if held:
+			Input.action_press("move_forward")
+			await _frames(30)
+			gun.reloading = false
+		var ran: float = -player.velocity.z
+		var z0: float = player.global_position.z
+		gun.try_second()
+		var back := 0.0
+		for i in 60:
+			await physics_frame
+			back = maxf(back, player.global_position.z - z0)
+			if i > 10 and player.is_on_floor():
+				break
+		backs.append([ran, back])
+		Input.action_release("move_forward")
+		await _hitstop_over()
+	_check("kickback: holding forward doesn't cancel it (it throws you as far as with no key)",
+		backs[1][0] > player.run_speed * 0.9 and backs[0][1] > 5.0 and backs[1][1] > backs[0][1] * 0.9, backs)
+
 	# Its pellets hit for kick_damage of a normal blast's (it's for moving, not the biggest hit).
 	var per := {}
 	var on_hit := func(_d, act, r) -> void:

@@ -1008,7 +1008,7 @@ func _draw_weapon_part(cv: CanvasItem, font: Font, at: Vector2, a: float, ro: Di
 		UiStyle.hud_text(cv, Vector2(at.x + tw + 12.0, at.y), String(ro.note), UiStyle.HUD_SMALL, Color(nc, nc.a * a), font)
 
 
-## "1 sword   2 assault rifle   3 shotgun   4 sniper" (what you carry, by their keys) over the
+## "1 sword   2 pistol   3 assault rifle   4 shotgun" (what you carry, by their keys) over the
 ## panel when you switch, the one in your hands lit. A loadout shows every slot, an empty one as "2 -".
 func _draw_loadout(cv: CanvasItem, font: Font, at: Vector2, a: float) -> void:
 	var owned: Array[int] = player.arsenal.loadout()

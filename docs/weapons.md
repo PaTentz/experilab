@@ -182,7 +182,8 @@ A gun's file lists aim first and its second use after it, so turning aiming back
 
 A second action with the Hitscan delivery is a **second shot**: `Gun.try_second()`. It fires
 `kick_rounds` rounds at once at `kick_damage` each, throws you `kick_push` m/s away from your aim, and has
-its own rest (`kick_rest`), kept per weapon. It never waits for the last normal shot and cuts a reload
+its own rest (`kick_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
+brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
 short. The shotgun's **Kickback** (actions/kickback.tres) is the first. Its events say `&"kickback"`,
 recordings count `second_<id>` and write `second` and `aimed` in each "gun" line.
 
@@ -272,8 +273,8 @@ gun's draw also sets the speed, from `charge_min_speed` (a tap) to full.
 
 | Weapon | Key | What it does |
 |---|---|---|
-| Fire bow | 6 | hold to draw, let go to loose (Charge trigger). The arrow (`shots/fire_arrow.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
-| Bomb launcher | 7 | one click, one bomb (Press trigger). The bomb (`shots/bomb.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
+| Fire bow | 7 | hold to draw, let go to loose (Charge trigger). The arrow (`shots/fire_arrow.tres`) sets what it hits burning, blasts small and leaves fire on the floor for 4 s. A tap lobs it short and weak. Replaces the old G explosive (user 2026-12-10); G is free |
+| Bomb launcher | 8 | one click, one bomb (Press trigger). The bomb (`shots/bomb.tres`) hops off walls and floors up to 3 times, losing speed each hop (`bounce_keep`), and blows after 2.5 s or on an enemy |
 
 **Your own blasts** (14b 12): they never hurt you (`self_damage` 0 on both files) and throw you
 (`self_push`, `self_push_up`): a blast at your feet is a blast jump. Player.own_blast does it
@@ -397,7 +398,7 @@ them:
 | Shotgun | **clear shots** | each blast pops enemy shots in front (WeaponStats "Clear Shots": `clear_shots_range` 7 m, `clear_shots_cone` 30°). Not shots that can't be blocked, not behind walls. Moment `cleared_shots` |
 | Sniper | **weak spots, openings** | effect files on it: `effects/sniper_weak_spot.tres` (x1.5 on a weak spot), `effects/sniper_opening.tres` (x2 + critical + "OPENING" on an enemy that's broken, recovering, flinching or held) |
 | Sword | break posture, defense, mobility | unchanged |
-| Pistol | none: the simple gun (key 8) | one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
+| Pistol | none: the simple gun (key 2, right after the sword) | one shot per click (the Press trigger, `tap_shoot.tres`), up to 4 a second; accurate from the first shot, light, quick reload, head hits x2 (`pistol.tres`). Built only from files: the first proof that a new gun needs no code |
 | Hammer | **break posture, launch + spike** | heavy hits (posture x2), the charged uppercut launches, the overhead right after spikes (`resources/weapons/swings/hammer_*.tres`) |
 | Plasma whip | **reach, pull, shock** | 8 m lashes build Shocked (chains in water); its pull brings enemies in or takes you to heavy ones (`swings/whip_*.tres`, `plasma_whip.tres` pull_you_speed) |
 | Chainsaw | **interrupt** (up close) | held, it grinds Rattled in fast (7 a hit, 10 a second); the rip adds 40 at once (`swings/chainsaw_*.tres`); heat limits it (`chainsaw.tres`) |
@@ -417,7 +418,7 @@ recordings show what works. Keyboard and mouse only for now (the controller is u
 
 | Knob | Options |
 |---|---|
-| `carry` | **everything** (every weapon that's on, fixed keys 1 sword, 2 rifle...; as before) / **a loadout** (keys 1, 2, 3... are its slots) |
+| `carry` | **everything** (every weapon that's on, fixed keys 1 sword, 2 pistol, 3 rifle...; as before) / **a loadout** (keys 1, 2, 3... are its slots) |
 | `slot_count` | 1-8 slots (default 4). A slot can be empty; all empty = only your punch |
 | `number_keys`, `scroll_cycles` | the number keys / the mouse wheel switch |
 | `radial` | hold **B** (or the mouse's back side button): your weapons in a ring, move the mouse to one, let go. `radial_pick_px`, `radial_time_scale` |

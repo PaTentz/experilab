@@ -329,3 +329,21 @@ our weapons are used gets redesigned. The plan (a proposal): docs/weapons_redesi
 
 **User, 2026-12-15:** "Yes, build it" -> steady guns, aiming only with a scope, and the shotgun's Kickback
 are built (docs/weapons_redesign.md, step 1). Not played yet. One Kickback from 3 m takes 130 of HASP's 200.
+
+**User, 2026-12-15, after playing the steady guns and Kickback:** "ok i played a bit", "eh i didnt quite "use" it
+to be honest. i mostly reached for it because it did more damage 😕 I want the pistol to be the 2nd weapon. I
+also did some changes to the settings, i think it feels a bit better that way".
+Recording 2026-12-15_12-06-34, three HASP fights, all won, guns only (the sword never came out):
+- **The danger is back** with guns: won in 37, 28 and 52 s, 16 of 41 leaps hit, lowest health 40. (The fight
+  before, sword only: 18 s, one hit.)
+- Rifle: 58 of 107 shots hit (54%); the fight before the steady guns had 41 of 72 (57%), so no gain seen yet.
+- Kickback: 7 times in the fights, 6 of them level and close; once for height.
+- In the air 17% of the time in the fights (10% before).
+- **Their settings:** jump 12 instead of 8.8, double jump off, damage numbers off, coin counter off. One jump
+  now goes 3.0 m, about as high as the old jump and double jump together.
+- Done: the pistol is on key 2.
+
+**User:** "actually i 've been meaning to ask you, which weapon should we consider as the player's INITIAL
+weapon?" My pick (nothing agreed): **the pistol**. With the fist (punch, parry) you can fight near and far from
+the first second; it's simple and fairly weak, so every weapon after it feels like a step up. The sword is the
+strongest thing we have: it should be the first big reward, not the start.

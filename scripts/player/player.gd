@@ -152,6 +152,7 @@ var last_hurt_source := ""   ## what hit you last (for the run recorder)
 var last_hurt_from := Vector3.ZERO   ## flat direction toward what hit you last (zero = from nowhere, e.g. lava)
 var sprinting := false
 var _launch_t := 0.0   ## after launch(): treated as airborne so ground movement can't eat the launch
+var _thrown_t := 0.0   ## after keep_thrown(): keys against your flight do not brake it
 var health := 100.0
 
 var _since_sprint := 99.0
@@ -366,6 +367,7 @@ func _step(delta: float) -> void:
 	wish = wish.normalized() if wish.length_squared() > 0.001 else Vector3.ZERO
 
 	_launch_t = maxf(_launch_t - delta, 0.0)
+	_thrown_t = maxf(_thrown_t - delta, 0.0)
 	var on_floor := is_on_floor() and _launch_t <= 0.0
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 
@@ -510,6 +512,9 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var took: Variant = abilities.air(delta, hvel, wish)
 	if took != null:   # (wall-running)
 		return took
+	if _thrown_t > 0.0 and hvel.dot(wish) < 0.0:   # (just thrown: your keys turn you, they don't brake it)
+		wish = wish.slide(hvel.normalized())
+		wish = wish.normalized() if wish.length() > 0.1 else Vector3.ZERO
 	if wish != Vector3.ZERO:
 		var add := air_wish_cap - hvel.dot(wish)
 		if add > 0.0:
@@ -675,6 +680,12 @@ func launch(v: Vector3) -> void:
 	slide.end_slide()
 
 
+## For `seconds`, holding a key against the way you're flying doesn't brake you in the air (you
+## can still turn): a throw you asked for goes where it goes, even with forward held.
+func keep_thrown(seconds: float) -> void:
+	_thrown_t = maxf(_thrown_t, seconds)
+
+
 ## A blast of yours went off at `at` (your arrow, your bomb: KitShot). Within `radius` it throws you
 ## away at `push` m/s (the closer, the harder: a blast jump), tipped `up_bias` toward straight up;
 ## `damage` hurts you at its middle (0: blast jumps are free). A wall between stops it.
@@ -814,6 +825,7 @@ func _fell_out() -> void:
 
 func respawn(where: Variant = null) -> void:
 	health = max_health
+	_thrown_t = 0.0
 	conditions.clear()
 	if stagger_left > 0.0:
 		stagger_left = 0.0

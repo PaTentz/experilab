@@ -6,7 +6,7 @@ skip ADS". so do we need to revise again thoroughly and fill any gaps? (because 
 weapons and how they work and how they are used. no?)"
 
 Status: step 1 (steady guns, aiming only with a scope, the shotgun's Kickback) was agreed and **built
-2026-12-15, not played yet**. The rest is a proposal. The weapon *system* (docs/weapons.md: files, handlers,
+2026-12-15, played once**. The rest is a proposal. The weapon *system* (docs/weapons.md: files, handlers,
 actions, effects, conditions) stays; what changes is how the guns are used. Where docs/weapons_plan.md says a
 gun aims on right mouse, this wins once agreed.
 
@@ -105,6 +105,9 @@ Old behaviour stays behind switches where it's a rule (spread, aiming, reloads).
   push stays behind a switch.
 - **Crosshairs** still open up while you keep firing; they no longer widen when you run.
 - **Built numbers for Kickback**: 16 m/s. At the floor it lifts you 5.2 m (a plain jump 1.5 m); level it throws
-  you about 6 m back, at 45 degrees 10.6 m back. Two shells at half damage each: at full damage one click
-  from 3 m killed a whole HASP.
+  you about 6 m back, at 45 degrees 10.6 m back. At full damage one click from 3 m killed a whole HASP.
+- **First play:** "eh i didnt quite "use" it to be honest. i mostly reached for it because it did more damage".
+  Two faults of mine behind that: holding forward cancelled most of the throw (1.9 m instead of 5.9 m; fixed),
+  and two shells hit as hard as a normal blast (its damage is now half a normal blast). Still to be shown: that
+  it is fun as a move. If it isn't after a fair try, it goes.
 - The rest (damage, switching speed, loading by playing well) can only be judged by playing.

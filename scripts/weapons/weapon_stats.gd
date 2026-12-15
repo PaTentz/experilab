@@ -138,8 +138,9 @@ func can_aim() -> bool:
 ## (Guns whose file has a second shot on right mouse: the shotgun.)
 @export_range(0.0, 60.0, 0.5) var kick_push := 0.0   ## right mouse throws you this fast (m/s), straight away from where you aim. More: you fly further. 0 = it doesn't throw you
 @export_range(0.0, 20.0, 0.5) var kick_hop := 4.5    ## on the ground it also lifts you at least this fast (m/s), so you leave the floor instead of scraping along it. More: a higher hop
+@export_range(0.0, 2.0, 0.05) var kick_hold := 0.4   ## for this many seconds, running the other way (forward, usually) doesn't brake the throw; you can still turn. More: it always carries you far; 0: holding forward nearly cancels it
 @export_range(1, 10) var kick_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
-@export_range(0.0, 3.0, 0.05) var kick_damage := 0.5 ## how hard each of its pellets hits, next to a normal blast's. 0.5 with two rounds: about as much as one normal blast (it's for moving); 1: twice as much
+@export_range(0.0, 3.0, 0.05) var kick_damage := 0.25 ## how hard each of its pellets hits, next to a normal blast's. 0.25 with two rounds: half a normal blast (it's for moving, left mouse is for damage); 0.5: the same as one; 1: twice as much
 @export_range(0.0, 5.0, 0.05) var kick_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it
 
 @export_group("Clear Shots")

@@ -703,6 +703,7 @@ func _kick_back(dir: Vector3) -> void:
 		player.velocity = v
 	else:
 		player.launch(v)
+	player.keep_thrown(stats.kick_hold)
 	kicked_back.emit()
 
 
