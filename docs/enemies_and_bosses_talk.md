@@ -277,3 +277,16 @@ in danger").
 
 **Proposal (nothing agreed):** give the pack its danger back with numbers, not health: five instead of
 three, spread all round you, and two may attack at once.
+
+**User, 2026-12-15:** "let me ask you something, that has to do with what i said about ULTRAKILL before. do
+you think the movement aspect and the weapons aspect of our project is ok?"
+
+My answer (an opinion, nothing agreed):
+- **Movement: yes, the strongest part, but the fights don't use it.** From the user's bigger recordings
+  (15): in VERTIGO 35% of the time in the air, 262 hooks, 69 slingshots in 47 minutes. During the HASP
+  fights: about 10% in the air and not one hook.
+- **Weapons: not yet.** They have jobs, but the right mouse only aims on every gun; only the sword's does
+  something of its own (guard). And the guns hardly work with each other or with the movement (the
+  shotgun's blast jump is the good example).
+- **Proposal:** a real second use on the right mouse for the rifle, shotgun and pistol (the sniper keeps
+  its scope), each tied to the movement or to another weapon. And fights and rooms that need the hook.
