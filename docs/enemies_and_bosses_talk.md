@@ -482,3 +482,6 @@ User: "i played a bit". No word yet on how it felt. From the recording (two figh
 1. Pop on the Winch knocks it down too (it falls open, as after a crash).
 2. Left alone, it drops and breaks by itself, so a fight never ends with a search.
 3. Keep the sword kill in the air: getting up there is the fun part. Look again only if the Winch never gets to do anything.
+
+**User (2026-12-15), asked if the Winch made the HASP fight more fun or more annoying:** "More fun". The Winch stays.
+The proposals above are still open.
