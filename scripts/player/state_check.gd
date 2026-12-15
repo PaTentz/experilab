@@ -17,7 +17,7 @@ const TITLES: PackedStringArray = ["on the ground", "in the air", "rising", "fal
 const MOMENTS := {
 	&"jumped": "a jump", &"air_jump": "an air jump", &"landed": "landing", &"dashed": "a dash",
 	&"dodged": "a dodge", &"perfect_dodge": "a perfect dodge", &"slam_landed": "a slam landing",
-	&"hooked": "hooking something", &"slingshot": "a slingshot", &"blast_jump": "a blast jump", &"kickback": "a Kickback", &"pop": "a Pop",
+	&"hooked": "hooking something", &"slingshot": "a slingshot", &"blast_jump": "a blast jump", &"kickback": "a Kickback", &"pop": "a Pop", &"airburst": "shooting your grenade",
 	&"switched": "switching weapons", &"reloaded": "a reload", &"perfect_reload": "a perfect reload",
 	&"fired": "a shot", &"swung": "a slash", &"punched": "a punch", &"punch_parry": "a punch parry",
 	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",

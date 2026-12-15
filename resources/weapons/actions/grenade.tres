@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeaponAction" format=3]
+
+[ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="1_act"]
+[ext_resource type="Resource" path="res://resources/weapons/shots/grenade.tres" id="2_shot"]
+
+[resource]
+script = ExtResource("1_act")
+id = &"grenade"
+word = "grenade"
+button = 1
+trigger = 0
+delivery = 2
+shot = ExtResource("2_shot")

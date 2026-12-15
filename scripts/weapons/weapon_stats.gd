@@ -135,7 +135,7 @@ func can_aim() -> bool:
 @export var close_hitstop_pellets := 5  ## how many close pellets must hit for that freeze
 
 @export_group("Second shot (right mouse)")
-## (Guns whose file has one: the shotgun's Kickback, the pistol's Pop.)
+## (Guns whose file has one: the shotgun's Kickback, the pistol's Pop, the rifle's grenade, which costs no rounds and hits for its own damage times second_damage.)
 @export_range(1, 10) var second_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
 @export_range(0.0, 3.0, 0.05) var second_damage := 0.25 ## how hard each of its pellets hits, next to a normal blast's. 0.25 with two rounds: half a normal blast (it's for moving, left mouse is for damage); 0.5: the same as one; 1: twice as much
 @export_range(0.0, 5.0, 0.05) var second_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it

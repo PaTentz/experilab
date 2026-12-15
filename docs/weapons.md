@@ -184,7 +184,7 @@ A second action with the Hitscan delivery is a **second shot**: `Gun.try_second(
 `second_rounds` rounds at once at `second_damage` each, throws you `kick_push` m/s away from your aim, and has
 its own rest (`second_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
 brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
-short. The shotgun's **Kickback** (actions/kickback.tres) is the first. The
+short. The shotgun's **Kickback** (actions/kickback.tres) is the first; the rifle's **grenade** (actions/grenade.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
 pistol's **Pop** (actions/pop.tres) is the second: one round, a normal shot's damage, and its action `builds`
 the Launched condition (the generic part: any second shot can build any condition). When that lands, the enemy
 is thrown up at `pop_lift` (12 m/s: 4.3 m, 1.2 s in the air) and `Gun.popped` fires. It also marks **anything** it hits (the Exposed condition, shown as

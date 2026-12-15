@@ -45,16 +45,16 @@ Jobs stay as agreed on 2026-12-12. New is the right mouse.
 |---|---|---|---|
 | **Sword** | combo | guard, parry (stays) | most damage, if you can reach them |
 | **Shotgun** | blast, pops enemy shots | **Kickback**: both barrels, throws you hard the other way, whichever way you look | escape, climb, close a gap backwards |
-| **Rifle** | steady stream, cuts wind-ups | **Limpet**: a small bomb that sticks to the floor, a wall or an enemy. A slam or a shotgun blast sets it off, and the blast throws you without hurting you | sets up the big hit; a launch pad you plant yourself |
+| **Rifle** | steady stream, cuts wind-ups | **Grenade** (the user's idea, built 2026-12-15 in place of the Limpet): lobbed, explodes on what it touches; shoot it in the air with any gun and it explodes bigger. Your own blast throws you and doesn't hurt | groups, over cover, behind the front line; a jump from your own feet |
 | **Pistol** | one click, one shot, head x2 | **Mark + Pop**: 3 s of double damage from everything, on anything; a light enemy is also thrown into the air | a reason to switch: mark, switch, hit |
 | **Sniper** | one big shot, weak spots | scope (stays) | far targets, openings |
 | Fire bow, rail | as now | later | |
 
 How they join up, mostly from parts we have:
-- **Pop, then Limpet**: an explosive on something in the air spikes it too.
+- **Pop, then grenade**: an explosive on something in the air spikes it too.
 - **Pop, then slam**: something in the air that gets slammed is already SPIKED into the floor (x1.5).
-- **Limpet on the floor, then slam it**: the blast throws you up, far higher than a jump.
-- **Limpet on an enemy, then Kickback**: the blast sets it off and you're already leaving.
+- **Grenade at your feet**: the blast throws you up, far higher than a jump.
+- **Grenade in the air, then switch and shoot it**: pistol, shotgun or sniper, all set it off.
 - **Pop, then sniper**: a helpless target in the air is an opening.
 
 Why this is ours: it all runs through the hook, the slam and speed. A combo moves you somewhere.
@@ -85,7 +85,7 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
    switches, plus recordings); the second-use slot, and the shotgun's Kickback on it. Together, because steady
    guns alone would leave right mouse dead.
 2. **You play.** If Kickback isn't fun, the rest changes before it is built.
-3. **The rifle's Limpet.**
+3. **The rifle's grenade** (built 2026-12-15, the user's idea; it replaced the Limpet everywhere in this file). Not played yet.
 4. **The pistol's Pop** (built 2026-12-15, before the Limpet: the pistol is my pick for the first weapon, so its
    right mouse can't be empty; played once: Pop, switch, shotgun blast became the user's own combo).
 5. **No waiting** (section 4).

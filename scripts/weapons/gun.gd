@@ -100,6 +100,12 @@ var perfect_buff := 0.0         ## seconds of perfect-reload damage boost left
 var _reload_duration := 1.0
 
 
+## A shot file's knobs that aren't shown for something right mouse fires.
+const NOT_FOR_SECOND: Array[String] = ["label", "flags", "push", "lift", "pull", "spin", "accel", "min_speed", "max_speed", "homing", "homing_for", "curve",
+	"wave", "wave_rate", "pause_after", "pause_for", "then_aim", "then_speed", "pierce", "returns_after", "out_slow", "return_speed",
+	"return_ramp", "split_in_air", "leave", "leave_time"]
+
+
 func _ready() -> void:
 	# Inert when opened on its own in the editor / without a player.
 	if stats != null:   # (the scene's: the first slot's gun until the Arsenal says what's in your hands)
@@ -164,8 +170,12 @@ func lab_sections() -> Array:
 			continue
 		var thrown_shot: ShotDef = null
 		for a: WeaponAction in d.actions:
-			if a != null and a.delivery == WeaponAction.Delivery.PROJECTILE and a.shot != null:
+			if not _throws(a):
+				continue
+			if a.button == WeaponAction.UseButton.PRIMARY:
 				thrown_shot = a.shot
+			else:   # (right mouse: the rifle's grenade; only the knobs that mean something for it)
+				out.append(["%s %s" % [d.lab_section, a.word], [a.shot], "Weapons", true, NOT_FOR_SECOND])
 		if thrown_shot != null:   # (its direct damage is the gun's, and what stops it is for enemies' shots: not here)
 			out.append([d.lab_section + " shots", [thrown_shot], "Weapons", true, ["damage", "flags"]])
 		else:
@@ -420,7 +430,12 @@ func _reads_mouse() -> bool:
 func second_shot() -> WeaponAction:
 	var d := def()
 	var a := d.second_now(stats) if d != null and in_hand() else null
-	return a if a != null and a.delivery == WeaponAction.Delivery.HITSCAN else null
+	return a if a != null and (a.delivery == WeaponAction.Delivery.HITSCAN or _throws(a)) else null
+
+
+## This action fires something that flies (its `shot` file).
+func _throws(a: WeaponAction) -> bool:
+	return a != null and a.delivery == WeaponAction.Delivery.PROJECTILE and a.shot != null
 
 
 ## Right mouse clicked: its second shot goes now, or as soon as it can within fire_buffer.
@@ -430,12 +445,13 @@ func press_second() -> void:
 
 ## Fire the second shot if allowed. It has its own rest (stats.second_rest), so it never waits for
 ## the last normal shot, and it cuts a reload short while there are rounds left. It uses up to
-## stats.second_rounds rounds; with fewer left it fires those. Empty: it reloads.
+## stats.second_rounds rounds; with fewer left it fires those. Empty: it reloads. One that costs no
+## rounds (the rifle's grenade) goes whatever is in the magazine, and leaves a reload alone.
 func try_second() -> bool:
 	var a := second_shot()
 	if a == null or not player.can_fire() or _switching() or thrown_out() or _ars().instance(_slot()).second_cooldown > 0.0:
 		return false
-	var rounds := maxi(stats.second_rounds, 1)
+	var rounds := maxi(stats.second_rounds, 1) if a.cost == WeaponAction.Cost.MAGAZINE else 0
 	if a.cost == WeaponAction.Cost.MAGAZINE and has_magazine():
 		if ammo <= 0:
 			if not reloading and stats.auto_reload:
@@ -444,7 +460,7 @@ func try_second() -> bool:
 		rounds = mini(rounds, ammo)
 	_second_buffer_t = 0.0
 	_fire_buffer_t = 0.0
-	if reloading:
+	if reloading and rounds > 0:
 		reloading = false
 		reload_progress = 0.0
 	_cancel_charge()
@@ -679,16 +695,23 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	var b := cam.global_basis
 	_close_hits = 0
 	var pellets := maxi(stats.pellets, 1) * maxi(rounds, 1)
-	var flies := second == null and _shot_action() != null and _shot_action().delivery == WeaponAction.Delivery.PROJECTILE and _shot_action().shot != null
+	var what := second if second != null else _shot_action()
+	var flies := _throws(what)
+	if flies and second != null:   # (one, straight down your aim, with its file's own damage)
+		pellets = 1
+		spread = 0.0
+		dmg = what.shot.damage * stats.second_damage * (stats.perfect_damage_mult if boosted else 1.0)
 	for p in pellets:
 		# A round cone, evenly filled, for every gun: every shot lands inside the crosshair's
 		# spread (a square one went 1.4x wider on the diagonals, and reads wrong on walls).
 		var off := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * spread
 		var aim_dir := (-b.z + b.x * off.x + b.y * off.y).normalized()
 		if flies:
-			_fire_projectile(origin, aim_dir, dmg)
+			_fire_projectile(origin, aim_dir, dmg, what)
 		else:
 			_fire_ray(origin, aim_dir, dmg, boosted, pierce)
+	if pellets > 1 and not flies:
+		_shoot_mine(origin, -b.z)
 	if stats.clear_shots_range > 0.0:
 		clear_shots(origin, -b.z)
 	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
@@ -772,12 +795,22 @@ func _air_kick(dir: Vector3) -> void:
 	air_kicked.emit()
 
 
+## A gun of many pellets, aimed straight at your own grenade in the air: it goes off even when every
+## pellet happened to spread past it.
+func _shoot_mine(origin: Vector3, dir: Vector3) -> void:
+	var mine := KitShot.shootable_on(get_tree(), origin, origin + dir * stats.max_range)
+	if mine == null:
+		return
+	var q := PhysicsRayQueryParameters3D.create(origin, mine.global_position, 1 | PartBox.LAYER, [player.get_rid()])
+	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		mine.set_off()
+
+
 ## One thing that flies (its shot action's `shot` file: an arrow, a bomb), from just in front of
 ## your eyes along `dir`. A direct hit does `dmg` (the gun's damage, charge and perfect-reload
 ## boost included); the file's blast and push scale in the same proportion. A charge gun (a bow)
 ## also throws it faster the more it's drawn (stats.charge_min_speed at no draw).
-func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float) -> KitShot:
-	var a := _shot_action()
+func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float, a: WeaponAction) -> KitShot:
 	var sd := a.shot
 	var from := origin + dir * 0.6
 	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin, from, 1, [player.get_rid()]))
@@ -786,6 +819,8 @@ func _fire_projectile(origin: Vector3, dir: Vector3, dmg: float) -> KitShot:
 	var speed := a.shot_speed * (lerpf(stats.charge_min_speed, 1.0, charge) if charges() else 1.0)
 	var k := dmg / sd.damage if sd.damage > 0.0 else 1.0
 	var ks := KitShot.fire_yours(sd, player, def(), from, dir, self, null, speed, k, stats.head_mult)
+	if ks != null:
+		ks.action = _acting
 	if ks != null and sd.returns_after > 0.0:   # (it comes back: out until it does)
 		_thrown[player.arsenal.weapon] = ks
 	return ks
@@ -827,10 +862,17 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 	for seg in path.size() - 1:
 		query.from = path[seg]
 		query.to = path[seg + 1]
+		var mine := KitShot.shootable_on(get_tree(), query.from, query.to)   # (your own grenade in the air)
+		if mine != null:
+			query.to = Geometry3D.get_closest_point_to_segment(mine.global_position, query.from, query.to)
 		while true:
 			query.exclude = skip
 			var hit := get_world_3d().direct_space_state.intersect_ray(query)
 			if hit.is_empty():
+				if mine != null:   # (nothing in front of it: the bullet sets it off and stops there)
+					end_point = mine.global_position
+					mine.set_off()
+					done = true
 				break
 			end_point = hit["position"]
 			var collider: Object = hit["collider"]
@@ -1066,7 +1108,9 @@ func reach_of(d: WeaponDef) -> float:
 ## hum that climbs and the ping when full, the reload (step by step for a gun with its own
 ## reload sounds; the rest click and beep), a jam.
 func _bind_sounds() -> void:
-	fired.connect(func() -> void: Sfx.play_shot(def(), charge))
+	fired.connect(func() -> void:
+		if not (_throws(_second) and _second.shot.fire_sound != null):   # (its own sound plays as it leaves)
+			Sfx.play_shot(def(), charge))
 	var hum := [""]   # (the one playing, to stop it: the weapon may change mid-charge)
 	charge_started.connect(func() -> void:
 		var d := def()

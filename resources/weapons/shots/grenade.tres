@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" uid="uid://p3xbe0isde37" path="res://scripts/kit/shot_def.gd" id="1"]
+[ext_resource type="Resource" uid="uid://bm0vhbeufwtlx" path="res://resources/kit/shot_bodies/ball.tres" id="2_ball"]
+[ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="3_layer"]
+[ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="4_sound"]
+
+[sub_resource type="Resource" id="thump"]
+script = ExtResource("3_layer")
+from_hz = 210.0
+to_hz = 65.0
+duration = 0.18
+volume = 0.6
+
+[sub_resource type="Resource" id="puff"]
+script = ExtResource("3_layer")
+wave = "noise"
+duration = 0.12
+volume = 0.25
+smooth = 0.6
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("4_sound")
+layers = Array[ExtResource("3_layer")]([SubResource("thump"), SubResource("puff")])
+
+[sub_resource type="Resource" id="blast"]
+script = ExtResource("4_sound")
+named = "blast"
+
+[resource]
+script = ExtResource("1")
+label = "grenade"
+color = Color(1, 0.6, 0.15, 1)
+radius = 0.2
+body = ExtResource("2_ball")
+glow = true
+trail_time = 0.4
+speed = 26.0
+gravity = 18.0
+life = 5.0
+blast_radius = 3.5
+blast_damage = 50.0
+self_push = 17.0
+shoot_size = 0.6
+shoot_after = 0.4
+air_blast_radius = 6.0
+air_blast_damage = 100.0
+fire_sound = SubResource("fire")
+end_sound = SubResource("blast")
+damage = 20.0
+tags = PackedStringArray("shot", "explosive")

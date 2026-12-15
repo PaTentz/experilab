@@ -758,3 +758,10 @@ shotgun blast or a slam sets it off; under your feet the blast throws you up and
 explode when it touches anything, or i can shout it in the air, for explosion! what do you think?"
 **Claude:** better than the Limpet, which it replaces. Suggested: any of your guns can shoot it; shot in the air it blows up bigger than on
 touch, so the harder thing pays more; thrown in an arc, slow enough to hit; your own blast throws you and doesn't hurt. Waiting on the user.
+
+**User (2026-12-15):** "Yes, build it"
+**Built:** the rifle's right mouse throws a grenade (action `grenade.tres`, shot `resources/weapons/shots/grenade.tres`; 2 s rest, no rounds).
+On touch: 20 direct + up to 50 within 3.5 m. Shot in the air by any gun (from 0.4 s after the throw): up to 100 within 6 m, AIRBURST on the
+style meter. Your own blast throws you (about 4.4 m up from your feet; a jump 1.6 m) and doesn't hurt. All numbers: Lab > Weapons > Assault
+rifle > Grenade (right mouse). The 0.4 s is there because with left mouse held it blew up in your face, above all in the air, where you fall
+with it. The first numbers are Claude's; not played yet.

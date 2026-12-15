@@ -119,6 +119,17 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 ## ...for this many seconds.
 @export_range(0.5, 60.0, 0.5) var leave_time := 5.0
 
+@export_group("Shot in the air")
+## (Yours) you can shoot it while it flies, and then it blasts bigger than when it touches something (the rifle's
+## grenade). This is how close to it a bullet must pass, in metres. More = easier to hit, 0 = it can't be shot.
+@export_range(0.0, 3.0, 0.05) var shoot_size := 0.0
+## Seconds after you fire it before it can be shot, so a held trigger doesn't set it off in your face. 0 = at once.
+@export_range(0.0, 2.0, 0.05) var shoot_after := 0.0
+## How far the blast reaches when you shoot it in the air, in metres.
+@export_range(0.0, 20.0, 0.1) var air_blast_radius := 0.0
+## The damage at the middle of that blast (less toward its edge).
+@export var air_blast_damage := 0.0
+
 @export_group("Sound")
 ## When it's fired (once per burst of its volley, not per projectile).
 @export var fire_sound: SoundDef

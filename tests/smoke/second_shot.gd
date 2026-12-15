@@ -71,8 +71,8 @@ func _second_shot_checks(player, tele) -> void:
 			Input.action_release("move_forward")
 			await _frames(20)
 	lab.set_value("Loadout", "aim_needs_scope", null)
-	_check("right mouse: only guns with a scope aim (the rifle: nothing, at full speed; the shotgun: its Kickback); the switch gives every gun its aim back",
-		got[[true, rifle]] == [false, true, "", &"", false] and got[[true, shotgun]] == [false, true, "kickback", &"kickback", true] \
+	_check("right mouse: only guns with a scope aim (the rifle: its grenade, at full speed; the shotgun: its Kickback); the switch gives every gun its aim back",
+		got[[true, rifle]] == [false, true, "grenade", &"grenade", true] and got[[true, shotgun]] == [false, true, "kickback", &"kickback", true] \
 		and got[[true, sniper]] == [true, false, "aim", &"", false] and got[[false, rifle]] == [true, false, "aim", &"", false] \
 		and got[[false, shotgun]] == [true, false, "aim", &"", false] and got[[false, sniper]] == [true, false, "aim", &"", false], got)
 
@@ -213,6 +213,160 @@ func _second_shot_checks(player, tele) -> void:
 	player.did.disconnect(on_did)
 	await _hitstop_over()
 	await _pop_checks(player, at)
+	await _grenade_checks(player, at)
+
+
+## The grenade in the air (yours), or null.
+func _grenade() -> Node:
+	for n in get_nodes_in_group("kit_shots"):
+		if n.yours and n.action == &"grenade" and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+## The rifle's grenade (the user's idea, 2026-12-15): it goes off on what it touches; shot in the air,
+## by any gun, it goes off bigger; your own blast throws you and doesn't hurt.
+func _grenade_checks(player, at: Vector3) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var gun = player.gun
+	var ars = player.arsenal
+	var rifle: int = W.slot_of(&"rifle")
+	var sd = load("res://resources/weapons/shots/grenade.tres")
+	var dummy := func(pos: Vector3) -> Node3D:
+		var d = load("res://scenes/parts/target.tscn").instantiate()
+		root.add_child(d)
+		d.health.max_health = 100000.0
+		d.health.health = 100000.0
+		d.global_position = pos
+		return d
+	var lost := func(d) -> float: return 100000.0 - d.health.health
+	var acts := {}
+	var on_hit := func(_d, act, r) -> void: acts[act] = float(acts.get(act, 0.0)) + r.damage
+	var did := []
+	var on_did := func(what) -> void: did.append(what)
+	ars.landed.connect(on_hit)
+	player.did.connect(on_did)
+
+	# 1. It costs no rounds, goes with an empty magazine, leaves a reload running, then rests.
+	await _hold_weapon(player, rifle)
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 30.0)
+	gun.ammo = 0
+	gun.start_reload()
+	await _frames(3)
+	var went: bool = gun.try_second()
+	var one = _grenade()
+	var again: bool = gun.try_second()
+	_check("grenade: no rounds, goes on an empty magazine, the reload carries on, it rests between two", went and one != null and gun.reloading and gun.ammo == 0 and not again, [went, one, gun.reloading, gun.ammo, again])
+	await _until(func() -> bool: return _grenade() == null, 360)
+	await _hitstop_over()
+
+	# 2. On what it touches: full on that one, nothing for one 5 m to the side.
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
+	var d1 = dummy.call(at + Vector3(0, 0, -8))
+	var d2 = dummy.call(at + Vector3(5.4, 0, -8))
+	await _frames(2)
+	_aim_at(player, _combat().center(d1))
+	await _frames(1)
+	acts.clear()
+	did.clear()
+	gun.try_second()
+	await _until(func() -> bool: return _grenade() == null, 120)
+	var touch := [lost.call(d1), lost.call(d2), acts.duplicate(), did.has(&"airburst")]
+	d1.queue_free()
+	d2.queue_free()
+	await _hitstop_over()
+	_check("grenade: it goes off on what it touches (a direct hit and the blast), counted as the grenade, not as a burst in the air",
+		touch[0] > sd.damage + sd.blast_damage * 0.5 and touch[1] == 0.0 and touch[2].keys() == [&"grenade"] and not touch[3], touch)
+
+	# 3. Shot in the air, by each gun: it goes off there, over 5 m away too. A wall in front of it: nothing.
+	var shots := {}
+	for how in [&"rifle", &"pistol", &"shotgun", &"sniper", &"shotgun2", &"shotgun3", &"wall"]:   # (the shotgun a few times: its pellets spread at random)
+		await _hold_weapon(player, rifle)
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 35.0)
+		gun.try_second()
+		var g = _grenade()
+		if how != &"wall":
+			await _hold_weapon(player, W.slot_of(StringName(String(how).rstrip("23"))))
+		await _until(func() -> bool: return not is_instance_valid(g) or g._age > 0.75, 120)
+		if not is_instance_valid(g):
+			shots[how] = "gone"
+			continue
+		g.set_physics_process(false)   # (held still: this is about the hit, not about the test's aim)
+		var under: Vector3 = g.global_position
+		var d = dummy.call(under + Vector3(4.6, -1.0, 0))
+		var box: Node = null
+		if how == &"wall":
+			box = _test_box(player.camera.global_position.lerp(under, 0.5), Vector3(3, 3, 0.4))
+		await _frames(2)
+		_aim_at(player, under)
+		await _frames(1)
+		_aim_at(player, under)
+		gun.reloading = false
+		gun.ammo = gun.stats.magazine_size
+		gun._cooldown = 0.0
+		acts.clear()
+		did.clear()
+		var fired: bool = gun.try_fire()
+		shots[how] = [fired, is_instance_valid(g) and g.shot_down, lost.call(d), acts.get(&"grenade", 0.0) > 0.0, did.has(&"airburst")]
+		if is_instance_valid(g):
+			g.queue_free()
+		if box != null:
+			box.queue_free()
+		d.queue_free()
+		await _hitstop_over()
+		await _frames(3)
+	var good := true
+	for how in [&"rifle", &"pistol", &"shotgun", &"sniper", &"shotgun2", &"shotgun3"]:
+		good = good and shots[how] is Array and shots[how][0] and shots[how][1] and shots[how][2] > sd.blast_damage * 0.5 and shots[how][3] and shots[how][4]
+	_check("grenade: any gun sets it off in the air, bigger (it reaches 4.7 m away, which a touch doesn't); a wall in between stops the shot",
+		good and shots[&"wall"] is Array and shots[&"wall"][0] and not shots[&"wall"][1] and shots[&"wall"][2] == 0.0, shots)
+
+	# 4. Holding left mouse while you throw it doesn't blow it up in your face; with no waiting time it does.
+	var held := {}
+	var wait_was: float = sd.shoot_after
+	for how in [[wait_was, 0.1], [wait_was, 12.0], [0.0, 0.1]]:   # (on the ground, in the air where you fall with it, and without the wait)
+		sd.shoot_after = how[0]
+		await _hold_weapon(player, rifle)
+		await _second_ready(player, gun, at + Vector3(0, how[1], 0), 0.0)
+		gun.trigger_held = true
+		gun.try_second()
+		var g = _grenade()
+		var burst := false
+		var n0: int = gun.ammo
+		var ended := [false]
+		g.tree_exiting.connect(func() -> void: ended[0] = g.shot_down)
+		for i in 40:
+			await physics_frame
+			if not is_instance_valid(g):
+				break
+		burst = ended[0]
+		gun.trigger_held = false
+		held[how] = [burst, n0 - gun.ammo]
+		if is_instance_valid(g):
+			g.queue_free()
+		await _hitstop_over()
+		await _frames(5)
+	sd.shoot_after = wait_was
+	_check("grenade: with left mouse held it still flies off (shoot_after, and it drops out of your line of fire)",
+		not held[[wait_was, 0.1]][0] and not held[[wait_was, 12.0]][0] and held[[wait_was, 0.1]][1] >= 3 and held[[wait_was, 12.0]][1] >= 3 and held[[0.0, 0.1]][0], held)
+
+	# 5. At your feet: up you go, unhurt.
+	var inv: bool = player.invulnerable
+	player.invulnerable = false
+	await _hold_weapon(player, rifle)
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 0), -89.0)
+	var h0: float = player.health
+	var y0: float = player.global_position.y
+	gun.try_second()
+	var top := 0.0
+	for i in 70:
+		await physics_frame
+		top = maxf(top, player.global_position.y - y0)
+	_check("grenade: at your feet it throws you up (far over a jump's 1.6 m) and doesn't hurt", top > 3.0 and player.health == h0, [top, h0, player.health])
+	player.invulnerable = inv
+	ars.landed.disconnect(on_hit)
+	player.did.disconnect(on_did)
+	await _hitstop_over()
 
 
 ## The pistol's Pop: one heavy round that throws a light enemy up (docs/weapons_redesign.md).

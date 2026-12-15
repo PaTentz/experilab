@@ -40,6 +40,8 @@ var weapon: WeaponDef        ## (yours) what it is: tags, conditions, effects, c
 var handler: WeaponHandler   ## (yours) told when it lands (tell_landed: the holder's landed event)
 var moves := -1              ## (yours) what you were doing when you fired it (PlayerState flags)
 var back_then: RefCounted    ## (yours) all of you when you fired it (PlayerState.Frozen: speed, moments, conditions): its effects read this
+var action := &"fire"        ## (yours) which of your weapon's actions fired it (the rifle's grenade isn't its left mouse)
+var shot_down := false       ## (yours) you shot it in the air: the bigger blast (ShotDef.air_blast_radius)
 var head_mult := 1.0         ## (yours) its head / weak spot bonus, like a gun's
 var speed_k := 1.0           ## (yours) its file's speeds times this (enemies' shots: the Lab's enemy_shot_speed)
 var damage_k := 1.0          ## (yours) its file's damage times this
@@ -112,6 +114,41 @@ func pop() -> void:
 	Fx.impact(global_position, def.color.lightened(0.4), maxf(radius * 3.0, 0.6))
 	queue_free()
 
+
+## The first thing of yours in the air that a shot from `a` to `b` would hit (ShotDef.shoot_size), or null.
+static func shootable_on(tree: SceneTree, a: Vector3, b: Vector3, skip: KitShot = null) -> KitShot:
+	var best: KitShot = null
+	var best_d := INF
+	for n: Node in tree.get_nodes_in_group("kit_shots"):
+		var s := n as KitShot
+		if s == null or s == skip or not s.yours or s.cosmetic or s._ended or s.def.shoot_size <= 0.0 or s._age < s.def.shoot_after:
+			continue
+		var at := Geometry3D.get_closest_point_to_segment(s.global_position, a, b)
+		var d := a.distance_squared_to(at)
+		if at.distance_to(s.global_position) <= s.def.shoot_size and d < best_d:
+			best = s
+			best_d = d
+	return best
+
+
+## You shot it in the air: it goes off right there, bigger.
+func set_off() -> void:
+	if _ended:
+		return
+	shot_down = true
+	Telemetry.count("grenades_shot")
+	Fx.hitstop(0.05)
+	_end(global_position, Vector3.ZERO, false)
+
+
+func _blast_radius() -> float:
+	return def.air_blast_radius if shot_down else def.blast_radius
+
+
+func _blast_damage() -> float:
+	return def.air_blast_damage if shot_down else def.blast_damage
+
+
 ## Sent back. One that was hanging still (a waiting shot) goes at its own speed.
 func parry(direction: Vector3, speed_mult: float, damage_mult: float, by: Player = null) -> void:
 	if velocity.length() < 0.5:
@@ -146,6 +183,12 @@ func _physics_process(delta: float) -> void:
 		if _hit_enemy(from, reach):
 			return
 	elif yours:
+		var other := shootable_on(get_tree(), from, reach, self)
+		if other != null:   # (your arrow hit your grenade)
+			other.set_off()
+			if not def.pierce:
+				_end(other.global_position, Vector3.ZERO, true)
+				return
 		if _hit_yours(from, reach, hit.is_empty()):
 			return
 		_warn(delta)
@@ -395,7 +438,7 @@ func side() -> Dictionary:
 	if not yours:
 		return {}
 	return {"by_player": by_player, "weapon": weapon, "handler": handler, "moves": moves, "back_then": back_then, "head_mult": head_mult,
-		"speed_k": speed_k, "damage_k": damage_k, "cosmetic": cosmetic}
+		"speed_k": speed_k, "damage_k": damage_k, "cosmetic": cosmetic, "action": action}
 
 
 ## Take the side another of yours was on (a split of it). Before it enters the tree.
@@ -414,6 +457,7 @@ func take_side(s: Dictionary) -> void:
 	speed_k = float(s.get("speed_k", 1.0))
 	damage_k = float(s.get("damage_k", 1.0))
 	cosmetic = bool(s.get("cosmetic", false))
+	action = StringName(s.get("action", &"fire"))
 	if by_player == null and not cosmetic:   # (its shooter is gone: it can't be anyone's hit)
 		cosmetic = true
 
@@ -497,7 +541,7 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 		if r.damage > 0.0 and is_instance_valid(by_player):
 			by_player.hit_confirmed.emit(r)
 		if handler != null and is_instance_valid(handler):
-			handler.tell_landed(weapon, &"fire", r)
+			handler.tell_landed(weapon, action, r)
 	return r
 
 
@@ -533,10 +577,10 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 		return
 	_ended = true
 	var space := get_world_3d().direct_space_state
-	if def.blast_radius > 0.0:
+	if _blast_radius() > 0.0:
 		if not cosmetic:
 			_blast(space, at + normal * 0.1)
-		Fx.explosion(at, def.blast_radius * 0.6, def.color)
+		Fx.explosion(at, _blast_radius() * 0.6, def.color)
 	if not is_parried:
 		if def.split != null and depth < 3 and (struck or def.split_in_air):
 			var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD
@@ -546,7 +590,7 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 		if def.leave != "":
 			_leave(space, at)
 	if def.end_sound != null:
-		Sfx.play_def(def.end_sound, at)
+		Sfx.play_def(def.end_sound, at, 1.3 if shot_down else 1.0, 0.8 if shot_down else 1.0)   # (the bigger one: louder, lower)
 	Fx.impact(at, def.color.lightened(0.3), maxf(radius * 4.0, 0.8 if not is_parried else 1.6))
 	queue_free()
 
@@ -556,7 +600,9 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 	var tags := def.tags.duplicate()
 	if not tags.has("explosive"):
 		tags.append("explosive")
-	var r := def.blast_radius
+	var r := _blast_radius()
+	var most := _blast_damage()
+	var reached := 0
 	var falloff := func(d: float) -> float: return lerpf(1.0, 0.4, clampf(d / r, 0.0, 1.0))
 	if yours:
 		for t: Node in Combat.enemies(get_tree()):
@@ -564,9 +610,12 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 				continue
 			var d := Combat.center(t).distance_to(at)
 			if d <= r + 1.0:
-				_deal(t, &"hit", def.blast_damage * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0, false)
+				reached += 1
+				_deal(t, &"hit", most * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0, false)
 		if is_instance_valid(by_player):   # (it throws you too, if its file says so: a blast jump)
 			by_player.own_blast(at, r, def.self_push, def.self_push_up, def.self_damage, "your " + def.title())
+			if shot_down and reached > 0:
+				by_player.did.emit(&"airburst")
 	elif is_parried:
 		for t: Node in Combat.enemies(get_tree()):
 			if not Combat.can_hurt(t) or not Combat.reaches(at, t):
@@ -595,7 +644,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 		var ap := piece as ArenaPiece
 		if ap != null and ap.breakable and not ap.is_broken and ap.global_position.distance_to(at) <= r + 1.5 \
 				and not Combat.level_between(space, at, ap.global_position, ap):
-			var h := HitInfo.make(def.blast_damage * falloff.call(ap.global_position.distance_to(at)), Vector3.ZERO, _killer(), 0, tags)
+			var h := HitInfo.make(most * falloff.call(ap.global_position.distance_to(at)), Vector3.ZERO, _killer(), 0, tags)
 			ap.receive_hit(h)
 
 
