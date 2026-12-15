@@ -176,4 +176,12 @@ change?)" -> my revisions (proposals, nothing agreed):
 - **The ratchet is the warning, not the silence:** in a pack the others' clicks cover a silence.
 - **Its walk:** slow, planted steps like a crane, never a glide; then the leap is sudden.
 
-**Open:** these revisions; its colour, sound and name; where it lives.
+**Decided (user):** "Yes, all four" -> the four revisions are in: knees up, one knock-down rule (a
+strong hit on the core), the ratchet is the warning, the crane walk.
+
+**Where it lives, proposals (nothing agreed):**
+- **First a small test arena of its own:** open floor, low cover, a low roof and a wall to run on, so
+  every part of it can be tried. One alone first, then a pack of three.
+- **Then VERTIGO**, only once the user likes fighting it, starting with one group in one district.
+
+**Open:** where it lives; its colour, sound and name (proposals above).
