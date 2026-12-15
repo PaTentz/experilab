@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/boss_bar.gd" id="1_e0ydv"]
+
+[node name="BossBar" type="Control" unique_id=1342036455]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 620.0
+offset_bottom = 9.0
+mouse_filter = 2
+script = ExtResource("1_e0ydv")
+
+[node name="Back" type="ColorRect" parent="." unique_id=1330715064]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 2.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Chip" type="ColorRect" parent="." unique_id=592368266]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 0.92, 0.85, 0.75)
+
+[node name="Fill" type="ColorRect" parent="." unique_id=1292792759]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.78, 0.16, 0.2, 1)
+
+[node name="Marks" type="Control" parent="." unique_id=2086863961]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="." unique_id=1214159748]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+offset_top = -30.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+vertical_alignment = 2
+
+[node name="Practice" type="Label" parent="." unique_id=1691292998]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+offset_top = -30.0
+offset_bottom = -4.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.4, 0.95, 1, 0.85)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="PostureBack" type="ColorRect" parent="." unique_id=1675301131]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.25
+anchor_top = 1.0
+anchor_right = 0.75
+anchor_bottom = 1.0
+offset_left = -1.5
+offset_top = 4.5
+offset_right = 1.5
+offset_bottom = 11.5
+mouse_filter = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Posture" type="ColorRect" parent="PostureBack" unique_id=263553532]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = 1.5
+offset_bottom = -1.5
+mouse_filter = 2

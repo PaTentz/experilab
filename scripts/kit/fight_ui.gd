@@ -11,10 +11,10 @@ extends Control
 ##     can't block or parry it; it flashes onto the attacker when it comes into view
 ##   - the death screen: how far you got (with its phase marks), the try, what killed you,
 ##     your best; then a key takes you straight back in
-## Pure _draw: it reads the fighters and the arena every frame. (The older bosses keep their
+## The boss bar and the end screen are scenes (boss_bar_scene, end_scene: scenes/ui/), filled in
+## every frame; the small bars and warnings are drawn. It reads the fighters and the arena every frame. (The older bosses keep their
 ## own bar at the top: RunUI.)
 
-const OUTLINE := Color(0, 0, 0, 0.85)
 
 @export_group("Boss bar")
 ## Shows the bar of the boss (or mini-boss) you're fighting.
@@ -51,6 +51,12 @@ const OUTLINE := Color(0, 0, 0, 0.85)
 ## The warning colour for a hit you can't block or can't parry (get out of the way).
 @export var danger_color := Color(0.72, 0.32, 1.0)
 
+@export_group("Scenes")
+## The boss bar's scene: its parts, colours and fonts (edit them there).
+@export var boss_bar_scene: PackedScene = preload("res://scenes/ui/boss_bar.tscn")
+## The end screen's scene (the death screen, the win line).
+@export var end_scene: PackedScene = preload("res://scenes/ui/fight_end.tscn")
+
 @export_group("Death screen")
 ## After you die in a fight arena: how far you got, the try, what killed you, your best.
 @export var death_screen := true
@@ -60,6 +66,8 @@ var _tells := {}      ## fighter id -> when its wind-up started (real time), whi
 var _warned := {}     ## fighter id -> true: it had an off-screen warning last frame
 var _flashes: Array[Dictionary] = []   ## {fighter, t}: a warning flashing onto the attacker
 var shown_warnings: Array[Dictionary] = []   ## (tests) this frame's: {fighter, behind, danger}
+var bar: BossBar          ## the boss bar (boss_bar_scene)
+var end_screen: FightEnd   ## the end screen (end_scene)
 
 
 func _ready() -> void:
@@ -67,6 +75,12 @@ func _ready() -> void:
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	end_screen = end_scene.instantiate() as FightEnd
+	end_screen.visible = false
+	add_child(end_screen)
+	bar = boss_bar_scene.instantiate() as BossBar
+	bar.visible = false
+	add_child(bar)
 
 
 func _process(delta: float) -> void:
@@ -94,6 +108,7 @@ func _process(delta: float) -> void:
 			_bars.erase(id)
 	_flashes = _flashes.filter(func(fl: Dictionary) -> bool: return now - float(fl["t"]) < 0.35 and is_instance_valid(fl["fighter"]))
 	_update_warnings()
+	_update_scenes()
 	queue_redraw()
 
 
@@ -152,72 +167,45 @@ func focus() -> Fighter:
 
 
 func _draw() -> void:
-	var font := get_theme_default_font()
 	var a := _arena()
-	var ended := a != null and (a.lost or a.won)
-	if not ended:
+	if a == null or not (a.lost or a.won):
 		if small_bars:
 			_draw_small_bars()
 		_draw_warnings()
-		if boss_bar:
-			var f := focus()
-			if f != null:
-				_draw_boss_bar(font, f)
-	elif death_screen:
-		_draw_end(font, a)
+
+
+## The boss bar and the end screen (scenes): shown, placed and filled in for this frame.
+func _update_scenes() -> void:
+	var a := _arena()
+	var ended := a != null and (a.lost or a.won)
+	var f := focus() if boss_bar and not ended else null
+	bar.visible = f != null and _bars.has(f.get_instance_id())
+	if bar.visible:
+		_fill_boss_bar(f)
+	end_screen.visible = ended and death_screen and not (a.won and Fx.kill_moment.active())
+	if end_screen.visible:
+		_fill_end(a)
 
 
 # ---------------------------------------------------------------- the boss bar
 
-func _draw_boss_bar(font: Font, f: Fighter) -> void:
-	var b: Dictionary = _bars.get(f.get_instance_id(), {})
-	if b.is_empty():
-		return
+func _fill_boss_bar(f: Fighter) -> void:
+	var b: Dictionary = _bars[f.get_instance_id()]
 	var mini := f.def.tier == FighterDef.Tier.MINI_BOSS
 	var w := minf(bar_width * (0.6 if mini else 1.0), minf(size.x * 0.7, size.x - 2.0 * (UiStyle.HUD_PANEL_RIGHT + 16.0)))   # (clear of the HUD panel and its weapon list)
 	var h := 7.0 if mini else 9.0
-	var fade := clampf((_now() - float(b["seen"])) / 0.4, 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0
-	var bar := Rect2((size.x - w) * 0.5, size.y - bar_bottom, w, h)
-	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6 * fade))
-	draw_rect(Rect2(bar.position, Vector2(w * float(b["chip"]), h)), Color(1.0, 0.92, 0.85, 0.75 * fade))
-	draw_rect(Rect2(bar.position, Vector2(w * float(b["frac"]), h)), Color(0.78, 0.16, 0.2, fade))
-	# Phase notches; the one it just passed glows for a moment.
-	var marks := f.phase_marks()
-	var since_phase := _now() - f.phase_at
-	for i in marks.size():
-		var x := bar.position.x + w * marks[i]
-		var col := Color(1, 1, 1, 0.85 * fade)
-		draw_line(Vector2(x, bar.position.y - 3.0), Vector2(x, bar.end.y + 3.0), Color(0, 0, 0, 0.7 * fade), 4.0)
-		draw_line(Vector2(x, bar.position.y - 3.0), Vector2(x, bar.end.y + 3.0), col, 2.0)
-		if i == f.phase - 2 and since_phase < 1.2:
-			var g := 1.0 - since_phase / 1.2
-			for r in 4:
-				UiStyle.dot(self, Vector2(x, bar.get_center().y), 6.0 + r * 5.0, Color(1.0, 0.85, 0.6, 0.18 * g))
-	_text(font, Vector2(bar.position.x, bar.position.y - 9.0), f.title.to_upper(), 15, Color(1, 1, 1, 0.92 * fade))
-	if FightArena.practice_phase > 1 and _arena() != null:   # (practice: say so, small, at the right end)
-		var pt := "practice: phase %d" % FightArena.practice_phase
-		var pw := font.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		_text(font, Vector2(bar.end.x - pw, bar.position.y - 9.0), pt, 13, Color(0.4, 0.95, 1.0, 0.85 * fade))
+	bar.position = Vector2((size.x - w) * 0.5, size.y - bar_bottom)
+	bar.size = Vector2(w, h)
+	bar.modulate.a = clampf((_now() - float(b["seen"])) / 0.4, 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0
+	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
+	var practice := ("practice: phase %d" % FightArena.practice_phase) if FightArena.practice_phase > 1 and _arena() != null else ""
+	var posture := -1.0
+	var broken := false
 	if posture_bar and f.posture != null:
-		_draw_posture(f, bar, fade)
-
-
-func _draw_posture(f: Fighter, bar: Rect2, fade: float) -> void:
-	var p := f.posture
-	var r := p.ratio() if not p.is_broken else 1.0
-	if r <= 0.005:
-		return
-	var w := bar.size.x * 0.5
-	var cx := bar.get_center().x
-	var pb := Rect2(cx - w * 0.5, bar.end.y + 6.0, w, 4.0)
-	draw_rect(pb.grow(1.5), Color(0, 0, 0, 0.5 * fade))
-	var t := _now()
-	var col := Color(1.0, 0.9, 0.7).lerp(Color(1.0, 0.55, 0.15), clampf((r - 0.5) * 2.0, 0.0, 1.0))
-	if p.is_broken:   # your finisher window: gold, flashing
-		col = Color(1.0, 0.82, 0.25, 0.55 + 0.45 * absf(sin(t * TAU * 2.5)))
-	elif r >= 0.8:   # close to breaking: pulses
-		col.a = 0.7 + 0.3 * sin(t * TAU * 3.0)
-	draw_rect(Rect2(cx - w * 0.5 * r, pb.position.y, w * r, pb.size.y), Color(col, col.a * fade))
+		posture = f.posture.ratio()
+		broken = f.posture.is_broken
+	bar.show_numbers(f.title.to_upper(), practice, float(b["chip"]), float(b["frac"]), f.phase_marks(),
+		f.phase - 2 if since_phase < 1.2 else -1, 1.0 - since_phase / 1.2, posture, broken, _now())
 
 
 # ---------------------------------------------------------------- small bars
@@ -345,89 +333,42 @@ func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:
 
 # ---------------------------------------------------------------- death / win
 
-func _draw_end(font: Font, a: FightArena) -> void:
-	if a.won and Fx.kill_moment.active():
-		return   # (its kill moment first)
+func _fill_end(a: FightArena) -> void:
 	var t := a.since_end()
-	var dim := clampf(t / 0.4, 0.0, 1.0)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55 * dim))
-	if t < 0.25:
-		return
-	var k := clampf((t - 0.25) / 0.3, 0.0, 1.0)
-	var cx := size.x * 0.5
-	var y := size.y * 0.36
+	end_screen.fade(clampf(t / 0.4, 0.0, 1.0), clampf((t - 0.25) / 0.3, 0.0, 1.0) if t >= 0.25 else 0.0)
 	var r := a.record()
 	var m := a.main_fighter()
 	var name := m.title.to_upper() if m != null else ""
-	var white := Color(1, 1, 1, 0.95 * k)
-	var soft := Color(1, 1, 1, 0.6 * k)
+	var st := style_line(r)
+	var st_main := String(st[0]) if not st.is_empty() else ""
+	var st_best := String(st[1]) if not st.is_empty() else ""
+	var st_col := Color(_player().style.fight_stats()["best_color"]) if not st.is_empty() else Color.WHITE
+	var leave := Pad.button_for("pad_use") if Pad.using_pad else Keys.name_of("interact", false, false).to_lower()
 	if a.won:
-		_text_c(font, Vector2(cx, y), "%s BEATEN" % name if name != "" else "BEATEN", 34, Color(1.0, 0.85, 0.35, k))
 		var tries := int(r["tries"])
-		_text_c(font, Vector2(cx, y + 40.0), "%d %s  ·  %s" % [tries, "try" if tries == 1 else "tries", Run.format_time(a.time)], 17, white)
-		if float(r["best_time"]) >= 0.0 and float(r["best_time"]) < a.time:
-			_text_c(font, Vector2(cx, y + 64.0), "best time %s" % Run.format_time(float(r["best_time"])), 14, soft)
-		_draw_style_line(font, Vector2(cx, y + 88.0), r, k)
-		if t >= a.retry_delay:
-			_text_c(font, Vector2(cx, y + 124.0), "Square / X  leave" if Pad.using_pad else "e  leave", 14, soft)
+		var best_t := float(r["best_time"])
+		end_screen.show_won("%s BEATEN" % name if name != "" else "BEATEN",
+			"%d %s  ·  %s" % [tries, "try" if tries == 1 else "tries", Run.format_time(a.time)],
+			("best time %s" % Run.format_time(best_t)) if best_t >= 0.0 and best_t < a.time else "",
+			st_main, st_best, st_col, ("%s  leave" % leave) if t >= a.retry_delay else "")
 		return
-	var dt: String = m.def.death_title if m != null and m.def != null else ""
-	if dt != "":   # (its own death line, from its FighterDef)
-		_text_c(font, Vector2(cx, y - 46.0), dt, 22, Color(0.95, 0.35, 0.35, 0.95 * k))
-	_text_c(font, Vector2(cx, y), "PRACTICE" if a.practicing() else "TRY %d" % int(r["tries"]), 34, white)   # (practice tries aren't counted)
-	# How far you got: the main fighter's bar, emptied as far as you took it, its phase marks.
-	var w := minf(440.0, size.x * 0.6)
-	var bar := Rect2(cx - w * 0.5, y + 44.0, w, 10.0)
-	if name != "":
-		_text(font, Vector2(bar.position.x, bar.position.y - 8.0), name, 13, soft)
-	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.7 * k))
-	# (like its bar in the fight: what it had left in red from the left, what you took light)
-	draw_rect(Rect2(bar.position, Vector2(w, bar.size.y)), Color(1.0, 0.92, 0.85, 0.35 * k))
-	draw_rect(Rect2(bar.position, Vector2(w * (1.0 - a.progress), bar.size.y)), Color(0.78, 0.16, 0.2, 0.9 * k))
-	if m != null:
-		for mark in m.phase_marks():
-			var x := bar.position.x + w * mark
-			draw_line(Vector2(x, bar.position.y - 3.0), Vector2(x, bar.end.y + 3.0), Color(1, 1, 1, 0.85 * k), 2.0)
+	var phased := m != null and not m.def.phases.is_empty()
+	var got := "%d%%" % roundi(a.progress * 100.0) + (("  ·  phase %d" % a.phase_reached) if phased else "")
 	var best := float(r["best"])
-	if best > a.progress + 0.001:   # your best so far: a gold mark
-		var bx := bar.position.x + w * (1.0 - best)
-		draw_line(Vector2(bx, bar.position.y - 5.0), Vector2(bx, bar.end.y + 5.0), Color(1.0, 0.8, 0.3, k), 2.0)
-	var got := "%d%%" % roundi(a.progress * 100.0)
-	if m != null and not m.def.phases.is_empty():
-		got += "  ·  phase %d" % a.phase_reached
-	_text(font, Vector2(bar.position.x, bar.end.y + 20.0), got, 14, white)
-	var best_txt := "best %d%%" % roundi(best * 100.0)
-	if m != null and not m.def.phases.is_empty():
-		best_txt += "  ·  phase %d" % int(r["best_phase"])
-	var bw := font.get_string_size(best_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	_text(font, Vector2(bar.end.x - bw, bar.end.y + 20.0), best_txt, 14, Color(1.0, 0.8, 0.3, 0.9 * k))
-	if a.killed_by != "":
-		_text_c(font, Vector2(cx, bar.end.y + 52.0), "Killed by: %s" % a.killed_by, 15, white)
-	_draw_style_line(font, Vector2(cx, bar.end.y + 78.0), r, k)
+	var best_text := "best %d%%" % roundi(best * 100.0) + (("  ·  phase %d" % int(r["best_phase"])) if phased else "")
+	var hint := ""
 	if a.can_retry():
-		var lo: Loadout = _player().loadout if _player() != null else null
-		var change := "   ·   l  change loadout" if lo != null and lo.change_on_retry else ""
-		var hint := "Cross / A  try again   ·   Square / X  leave" if Pad.using_pad else "space / click  try again   ·   e  leave" + change
-		_text_c(font, Vector2(cx, bar.end.y + 112.0), hint, 14, soft)
-
-
-## Your style this try, one line: the best rank's letter in its colour, the style score, the time
-## you held it; then your best rank here (gold) if it's higher. Nothing with no rank reached.
-func _draw_style_line(font: Font, at: Vector2, r: Dictionary, k: float) -> void:
-	var text := style_line(r)
-	if text.is_empty():
-		return
-	var p := _player()
-	var s: Dictionary = p.style.fight_stats()
-	var main := String(text[0])
-	var best := String(text[1])
-	var gap := 14.0
-	var mw := font.get_string_size(main, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var bw := font.get_string_size(best, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x if best != "" else 0.0
-	var x := at.x - (mw + (gap + bw if best != "" else 0.0)) * 0.5
-	_text(font, Vector2(x, at.y), main, 16, Color(s["best_color"], 0.95 * k))
-	if best != "":
-		_text(font, Vector2(x + mw + gap, at.y), best, 14, Color(1.0, 0.8, 0.3, 0.9 * k))
+		if Pad.using_pad:
+			hint = "%s  try again   ·   %s  leave" % [Pad.button_for("jump"), leave]
+		else:
+			var lo: Loadout = _player().loadout if _player() != null else null
+			var change := ("   ·   %s  change loadout" % Keys.name_of("loadout_change", false, false).to_lower()) if lo != null and lo.change_on_retry else ""
+			hint = "%s / click  try again   ·   %s  leave%s" % [Keys.name_of("jump", false, false).to_lower(), leave, change]
+	end_screen.show_lost(m.def.death_title if m != null and m.def != null else "",   # (its own death line, from its FighterDef)
+		"PRACTICE" if a.practicing() else "TRY %d" % int(r["tries"]),   # (practice tries aren't counted)
+		name, 1.0 - a.progress, m.phase_marks() if m != null else PackedFloat32Array(),
+		best if best > a.progress + 0.001 else -1.0, got, best_text,
+		("Killed by: %s" % a.killed_by) if a.killed_by != "" else "", st_main, st_best, st_col, hint)
 
 
 ## (and for tests) The style line's two parts: ["S rank  ·  1240 style  ·  8.2 s at S", "best SS"];
@@ -445,17 +386,6 @@ func style_line(r: Dictionary) -> Array:
 	if int(r.get("best_style", -1)) > int(s["best_rank"]):
 		best = "best %s" % String(r.get("best_style_letter", ""))
 	return [main, best]
-
-
-# ---------------------------------------------------------------- text
-
-func _text(font: Font, at: Vector2, s: String, px: int, col: Color) -> void:
-	UiStyle.hud_text(self, at, s, px, col, font)   # (the HUD's one look)
-
-
-func _text_c(font: Font, at: Vector2, s: String, px: int, col: Color) -> void:
-	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	_text(font, Vector2(at.x - w * 0.5, at.y), s, px, col)
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

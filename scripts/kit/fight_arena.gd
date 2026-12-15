@@ -343,10 +343,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		leave()
 
 
-## The death screen's "change your loadout" key (L), while the Lab allows it (Loadout.change_on_retry).
+## The death screen's "change your loadout" key (loadout_change in the input map: L), while the Lab allows it (Loadout.change_on_retry).
 func loadout_key(event: InputEvent) -> bool:
-	var k := event as InputEventKey
-	if k == null or not k.pressed or k.echo or k.physical_keycode != KEY_L:
+	if not event.is_action_pressed("loadout_change"):
 		return false
 	var lo: Loadout = _player.get("loadout") if _player != null else null
 	return lo != null and lo.change_on_retry

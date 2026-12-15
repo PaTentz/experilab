@@ -923,11 +923,14 @@ func _kit_ui_checks(player) -> void:
 	await _frames(3)
 	var b: Dictionary = ui._bars[f.get_instance_id()]
 	var light_left: bool = float(b["chip"]) > float(b["frac"]) + 0.05
+	# The bar is its scene (boss_bar.tscn), filled in: its name, the red part as far as its health.
+	var bar_scene: bool = ui.bar.visible and ui.bar.get_node("%Title").text == f.title.to_upper() \
+		and is_equal_approx(ui.bar.get_node("%Fill").anchor_right, float(b["frac"])) and ui.bar.size.x > 100.0
 	await create_timer(ui.chip_delay + 1.0).timeout
 	b = ui._bars[f.get_instance_id()]
 	var drained: bool = is_equal_approx(float(b["chip"]), float(b["frac"]))
 	_check("kit ui: the boss bar is the arena's boss once it fights; the part you took stays light, then drains",
-		before == null and after == f and light_left and drained, [before, after, light_left, drained, b])
+		before == null and after == f and light_left and drained and bar_scene, [before, after, light_left, drained, bar_scene, b])
 	f.cancel_move()
 	await _kit_until_idle(f)
 	# The finisher glow.
@@ -1018,6 +1021,10 @@ func _kit_ui_checks(player) -> void:
 		and player.process_mode == Node.PROCESS_MODE_DISABLED and not a.can_retry() and ui.shown_warnings.is_empty()
 	await create_timer(a.retry_delay + 0.1).timeout
 	var can: bool = a.can_retry()
+	await _frames(1)
+	var es = ui.end_screen
+	var end_scene: bool = es.visible and es.get_node("%Title").text == "TRY %d" % (tries0 + 1) and es.get_node("%KilledBy").text == "Killed by: lunge" \
+		and es.get_node("%Hint").text.contains("try again") and es.get_node("%Progress").visible and not ui.bar.visible
 	var fresh = a.retry()
 	await _frames(10)
 	var start: Vector3 = fresh.spots(0)[0].global_position if fresh != null else Vector3.ZERO
@@ -1026,7 +1033,7 @@ func _kit_ui_checks(player) -> void:
 		and player.global_position.distance_to(start) < 1.0 and int(fresh.record()["tries"]) == tries0 + 1 \
 		and fresh.main_fighter() != null and fresh.main_fighter().health.health == fresh.main_fighter().health.max_health
 	_check("kit ui: dying in an arena: the death screen (try, what killed you, frozen, a breath before retry), then a retry: fresh arena, you at its start, whole, tries kept",
-		died_ok and can and retried, [died_ok, a.killed_by if is_instance_valid(a) else "", can, retried])
+		died_ok and can and retried and end_scene, [died_ok, a.killed_by if is_instance_valid(a) else "", can, retried, end_scene])
 	# Finished off by something else (a saw) after its hit: that's what killed you.
 	player.invulnerable = false
 	player.health = 30.0
