@@ -589,6 +589,8 @@ func _sound_lab_checks() -> void:
 	var buttons: Array = menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	var only_vertigo: bool = buttons == ["PLAY", "Join game", "Host game", "Settings", "Quit"] and pause.in_menu() \
 		and menu.play_button.has_focus() and menu.join_button.disabled == (root.get_node("Net").host_address == "") and not menu.host_button.disabled
+	# The layout is the scene; each button's line is its `says` (PLAY is focused: its line shows); the build stamp.
+	var from_scene: bool = menu.blurb.text.begins_with("VERTIGO") and menu.get_node("%Stamp").text != "" and menu.get_node_or_null("Center/Buttons/OnlineRow/Join") == menu.join_button
 	lab.set_value("Lab", "play_mode", 12)   # a fight picked in the Lab before
 	menu.play_button.pressed.emit()
 	var picked: bool = lab.effective_play_mode() == 7
@@ -603,8 +605,8 @@ func _sound_lab_checks() -> void:
 	lab.set_value("Lab", "play_mode", null)
 	lab.set("scene_mode", lab_mode)
 	_check("main menu: opens first, only PLAY (VERTIGO, focused, wins over a Lab pick) + Join (greyed out without a host address) / Host + Settings + Quit, esc ignored, settings + back, game scene preloads",
-		opens_on_menu and only_vertigo and picked and esc_ignored and menu_settings and menu_back and preloads,
-		[opens_on_menu, buttons, picked, esc_ignored, menu_settings, menu_back, preloads])
+		opens_on_menu and only_vertigo and picked and esc_ignored and menu_settings and menu_back and preloads and from_scene,
+		[opens_on_menu, from_scene, buttons, picked, esc_ignored, menu_settings, menu_back, preloads])
 	# F9 note: freezes the game, enter saves the line, esc skips; the pause menu shows the build.
 	var tel = root.get_node("Telemetry")
 	tel.open_note()
