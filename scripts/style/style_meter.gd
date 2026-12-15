@@ -419,6 +419,8 @@ func _hook(f: Fighter) -> void:
 	f.part_broken.connect(func(_p: BodyPart) -> void: event("part_broken", [], Combat.center(f)))
 	f.windup_cut.connect(func() -> void: event("windup_cut", [], Combat.center(f)))
 	f.phase_changed.connect(func(_n: int) -> void: event("phase"))
+	if f.tether != null:
+		f.tether.crashed.connect(func(who: Fighter) -> void: event("crash", [], Combat.center(who)))
 	if f.conditions != null:
 		f.conditions.reacted.connect(func(rd: ReactionDef) -> void: event("reaction", [String(rd.id)], Combat.center(f)))
 	if f.arena != null and not f.arena.won_fight.is_connected(_on_won):

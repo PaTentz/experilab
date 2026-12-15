@@ -38,6 +38,7 @@ static func move_by(f: Fighter, hit: HitInfo, r: HitResult = null) -> void:
 static func step(f: Fighter, delta: float) -> void:
 	if f._lift_now > 0.0:
 		f.velocity.y = f._lift_now
+		f.thrown_up.emit(f._lift_now)
 		f._lift_now = 0.0
 	if f._shove == Vector3.ZERO:
 		f.move_and_slide()

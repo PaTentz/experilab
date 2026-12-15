@@ -273,6 +273,13 @@ func remove(def: ConditionDef, quietly := false) -> void:
 		ended.emit(def)
 
 
+## Whatever holds it up in the air lets go (launched): it was caught, or crashed.
+func end_throws() -> void:
+	for d: ConditionDef in active.keys():
+		if d.launch > 0.0:
+			remove(d, true)
+
+
 ## Everything off at once (death, a respawn, the end of a fight).
 func clear() -> void:
 	meters.clear()

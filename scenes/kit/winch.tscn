@@ -1,0 +1,382 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="fgt"]
+[ext_resource type="Resource" path="res://resources/kit/winch/winch.tres" id="def"]
+[ext_resource type="Script" path="res://scripts/kit/tether.gd" id="tet"]
+[ext_resource type="Script" path="res://scripts/kit/fly_mover.gd" id="fly"]
+[ext_resource type="Script" path="res://scripts/kit/feel.gd" id="fel"]
+[ext_resource type="Script" path="res://scripts/kit/state_light.gd" id="lgt"]
+[ext_resource type="AnimationLibrary" path="res://resources/kit/anims/winch_body.tres" id="anm"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="snd"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="lay"]
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("lay")
+wave = "saw"
+from_hz = 58.0
+to_hz = 56.0
+duration = 1.2
+volume = 0.12
+attack = 0.4
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("lay")
+wave = "sine"
+from_hz = 87.0
+to_hz = 86.0
+duration = 1.2
+volume = 0.2
+attack = 0.4
+
+[sub_resource type="Resource" id="s_hum"]
+script = ExtResource("snd")
+layers = Array[ExtResource("lay")]([SubResource("l1"), SubResource("l2")])
+volume = 0.5
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 190.0
+to_hz = 70.0
+duration = 0.09
+volume = 0.5
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("lay")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.07
+volume = 0.5
+smooth = 0.3
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("lay")
+wave = "tri"
+from_hz = 880.0
+to_hz = 610.0
+duration = 0.22
+volume = 0.22
+delay = 0.02
+
+[sub_resource type="Resource" id="l6"]
+script = ExtResource("lay")
+wave = "saw"
+from_hz = 90.0
+to_hz = 150.0
+duration = 0.4
+volume = 0.16
+attack = 0.04
+delay = 0.06
+
+[sub_resource type="Resource" id="s_tight"]
+script = ExtResource("snd")
+layers = Array[ExtResource("lay")]([SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6")])
+volume = 1.2
+
+[sub_resource type="Resource" id="l7"]
+script = ExtResource("lay")
+wave = "saw"
+from_hz = 140.0
+to_hz = 620.0
+duration = 0.6
+volume = 0.28
+attack = 0.03
+
+[sub_resource type="Resource" id="l8"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 70.0
+to_hz = 310.0
+duration = 0.6
+volume = 0.14
+attack = 0.03
+vibrato_depth = 0.05
+vibrato_hz = 24
+
+[sub_resource type="Resource" id="s_reel"]
+script = ExtResource("snd")
+layers = Array[ExtResource("lay")]([SubResource("l7"), SubResource("l8")])
+volume = 1.1
+
+[sub_resource type="Resource" id="l9"]
+script = ExtResource("lay")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.3
+volume = 0.7
+smooth = 0.45
+
+[sub_resource type="Resource" id="l10"]
+script = ExtResource("lay")
+wave = "sine"
+from_hz = 150.0
+to_hz = 38.0
+duration = 0.5
+volume = 0.7
+
+[sub_resource type="Resource" id="l11"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 520.0
+to_hz = 120.0
+duration = 0.14
+volume = 0.4
+
+[sub_resource type="Resource" id="l12"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 760.0
+to_hz = 300.0
+duration = 0.06
+volume = 0.25
+delay = 0.16
+
+[sub_resource type="Resource" id="l13"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 610.0
+to_hz = 240.0
+duration = 0.06
+volume = 0.2
+delay = 0.3
+
+[sub_resource type="Resource" id="s_crash"]
+script = ExtResource("snd")
+layers = Array[ExtResource("lay")]([SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13")])
+volume = 1.4
+
+[sub_resource type="Resource" id="l14"]
+script = ExtResource("lay")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.05
+volume = 0.5
+smooth = 0.05
+
+[sub_resource type="Resource" id="l15"]
+script = ExtResource("lay")
+wave = "tri"
+from_hz = 1500.0
+to_hz = 260.0
+duration = 0.3
+volume = 0.35
+
+[sub_resource type="Resource" id="l16"]
+script = ExtResource("lay")
+wave = "tri"
+from_hz = 1120.0
+to_hz = 190.0
+duration = 0.34
+volume = 0.2
+delay = 0.02
+
+[sub_resource type="Resource" id="s_snap"]
+script = ExtResource("snd")
+layers = Array[ExtResource("lay")]([SubResource("l14"), SubResource("l15"), SubResource("l16")])
+volume = 1.1
+
+[sub_resource type="Resource" id="l17"]
+script = ExtResource("lay")
+wave = "noise"
+from_hz = 440.0
+to_hz = 440.0
+duration = 0.22
+volume = 0.6
+smooth = 0.3
+
+[sub_resource type="Resource" id="l18"]
+script = ExtResource("lay")
+wave = "sine"
+from_hz = 130.0
+to_hz = 34.0
+duration = 0.5
+volume = 0.6
+
+[sub_resource type="Resource" id="l19"]
+script = ExtResource("lay")
+wave = "saw"
+from_hz = 420.0
+to_hz = 40.0
+duration = 0.7
+volume = 0.2
+
+[sub_resource type="Resource" id="l20"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 680.0
+to_hz = 330.0
+duration = 0.05
+volume = 0.28
+delay = 0.2
+
+[sub_resource type="Resource" id="l21"]
+script = ExtResource("lay")
+wave = "square"
+from_hz = 500.0
+to_hz = 250.0
+duration = 0.05
+volume = 0.22
+delay = 0.36
+
+[sub_resource type="Resource" id="s_die"]
+script = ExtResource("snd")
+layers = Array[ExtResource("lay")]([SubResource("l17"), SubResource("l18"), SubResource("l19"), SubResource("l20"), SubResource("l21")])
+volume = 1.2
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.055, 0.06, 0.07, 1)
+metallic = 0.3
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="cable"]
+albedo_color = Color(0.2, 0.15, 0.26, 1)
+roughness = 0.8
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+height = 1.3
+radius = 0.6
+
+[sub_resource type="CylinderMesh" id="disc"]
+material = SubResource("dark")
+bottom_radius = 0.6
+height = 0.09
+radial_segments = 10
+rings = 1
+top_radius = 0.6
+
+[sub_resource type="CylinderMesh" id="wound"]
+material = SubResource("cable")
+bottom_radius = 0.4
+height = 0.6
+radial_segments = 10
+rings = 1
+top_radius = 0.4
+
+[sub_resource type="BoxMesh" id="spoke"]
+material = SubResource("cable")
+size = Vector3(0.05, 1.04, 0.12)
+
+[sub_resource type="CylinderMesh" id="hub"]
+material = SubResource("dark")
+bottom_radius = 0.17
+height = 0.98
+radial_segments = 8
+rings = 1
+top_radius = 0.17
+
+[sub_resource type="BoxMesh" id="arm"]
+material = SubResource("dark")
+size = Vector3(0.1, 0.95, 0.2)
+
+[sub_resource type="BoxMesh" id="beam"]
+material = SubResource("dark")
+size = Vector3(1.2, 0.16, 0.34)
+
+[sub_resource type="BoxMesh" id="mount"]
+material = SubResource("dark")
+size = Vector3(0.4, 0.2, 0.46)
+
+[node name="Winch" type="CharacterBody3D"]
+script = ExtResource("fgt")
+def = ExtResource("def")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+shape = SubResource("body_shape")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Frame" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+
+[node name="Drum" type="Node3D" parent="Body/Frame"]
+
+[node name="DiscL" type="MeshInstance3D" parent="Body/Frame/Drum"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.36, 0, 0)
+mesh = SubResource("disc")
+
+[node name="DiscR" type="MeshInstance3D" parent="Body/Frame/Drum"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.36, 0, 0)
+mesh = SubResource("disc")
+
+[node name="Cable" type="MeshInstance3D" parent="Body/Frame/Drum"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wound")
+
+[node name="SpokeL" type="MeshInstance3D" parent="Body/Frame/Drum"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0, 0)
+mesh = SubResource("spoke")
+
+[node name="SpokeR" type="MeshInstance3D" parent="Body/Frame/Drum"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0, 0)
+mesh = SubResource("spoke")
+
+[node name="Hub" type="MeshInstance3D" parent="Body/Frame"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("hub")
+
+[node name="ArmL" type="MeshInstance3D" parent="Body/Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.38, 0)
+mesh = SubResource("arm")
+
+[node name="ArmR" type="MeshInstance3D" parent="Body/Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.38, 0)
+mesh = SubResource("arm")
+
+[node name="Beam" type="MeshInstance3D" parent="Body/Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("beam")
+
+[node name="Mount" type="MeshInstance3D" parent="Body/Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0)
+mesh = SubResource("mount")
+
+[node name="Lamp" type="OmniLight3D" parent="Body/Frame"]
+light_color = Color(0.66, 0.32, 1, 1)
+light_energy = 0.25
+omni_range = 6.0
+
+[node name="Tether" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+script = ExtResource("tet")
+drum = NodePath("../Body/Frame/Drum")
+hum = SubResource("s_hum")
+tight_sound = SubResource("s_tight")
+reel_sound = SubResource("s_reel")
+crash_sound = SubResource("s_crash")
+snap_sound = SubResource("s_snap")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("fly")
+height = 7.0
+accel = 9.0
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+root_node = NodePath("..")
+callback_mode_process = 0
+libraries = {
+&"": ExtResource("anm")
+}
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("fel")
+poise = 0.0
+twitch = 0.15
+death_animation = &""
+death_color = Color(0.66, 0.32, 1, 1)
+death_bits = Array[Color]([Color(0.75, 0.45, 1, 1), Color(0.9, 0.8, 1, 1), Color(0.06, 0.07, 0.08, 1)])
+death_pieces = 9.0
+death_shake = 0.35
+death_sound = SubResource("s_die")
+
+[node name="Light" type="Node" parent="."]
+script = ExtResource("lgt")
+glow = NodePath("../Body/Frame/Drum/Cable")
+lamp = NodePath("../Body/Frame/Lamp")
+calm = Color(0.66, 0.32, 1, 1)
+calm_power = 0.9
+open = Color(0.8, 0.5, 1, 1)
+open_power = 4.0

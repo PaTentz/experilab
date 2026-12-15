@@ -333,6 +333,20 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
   leaves a value equal to the parent's default out of the file, so it loads as the other one.
 - **Tests:** the smoke sections `hasp` and `haspmode` (tests/smoke/hasp.gd).
 
+## 5d. What the Winch brought (2026-12-15, the second new enemy)
+
+`scenes/kit/winch.tscn`, its files in `resources/kit/winch/`, its arena `scenes/kit/arenas/winch_arena.tscn`
+(HASP's arena, inherited: change the room there and both change), mode 16 ("winch"). Shared pieces:
+
+- **Tether** (scripts/kit/tether.gd): a child named "Tether" ties its fighter to another one. It drags that one off
+  after a leap that missed, reels it in when it's thrown up (`thrown_up`, whatever threw it), snaps when that one is
+  knocked down or parried, and flies its own fighter over the others. All its numbers are in the Lab ("NAME: cord").
+- **Being moved by others** (Fighter): `tow(v)` each tick, `drag(way, metres)`, `grabbed(time)`, `fall_open(time)`,
+  `get_up()`.
+- **Ended by one kind of hit** (FighterDef `dies_to` tags, `dies_to_heal`).
+- **A knocked-down flyer falls** (FlyMover) and flies off again once it's up.
+- **Tests:** the smoke sections `winch` and `winchmode` (tests/smoke/winch.gd).
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

@@ -454,3 +454,16 @@ movers, the launch, the parry knock-down, the group rule.
 - **Fights:** in HASP's room: one HASP + Winch, then three + Winch. The plain HASP fight stays as it is.
 - **The risk:** being robbed of a hit may annoy more than excite. So the delay, the drag and the cord's rest are Lab
   knobs. If one HASP + Winch isn't fun, the idea is wrong, and more numbers won't save it.
+
+**Decided (user, 2026-12-15):** "Yes, build it" -> built the same day as proposed above, not played yet.
+Lab > PLAY > "Kit — WINCH": one HASP + Winch, then three + Winch, in HASP's room.
+- Measured in a test run: of 8 leaps dodged by a sidestep, all 8 were dragged off. The drag comes 0.35 s after the
+  landing and takes the HASP about 4 m further away.
+- Changed while building: the cord is thicker than first drawn (it was almost invisible when loose), the wound cable
+  itself glows purple, and after the crash the two land side by side instead of on top of each other.
+- The 40 health for killing it up close isn't raised by the style rank. Nothing can be ripped out of it.
+- The crash is a style move (CRASHED, 120 points). The recording notes every drag, snap and crash.
+- To tune while playing: Lab > WINCH > cord: drag_delay, drag_distance, cord_rest, crash_down, crash_damage.
+
+**Open:** only playing tells: does the drag excite or annoy, do you notice the Pop answer by yourself, is the pack
+dangerous again.

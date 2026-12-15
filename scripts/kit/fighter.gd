@@ -11,6 +11,7 @@ extends CharacterBody3D
 ##   Reflexes  what it answers when it sees you do something (none = it only attacks)
 ##   HitShape  nodes anywhere under it: where its moves hit (named; HitDef.shape)
 ##   BodyPart  nodes anywhere under it: heads, weak spots, armour, parts that break
+##   Tether    a cord to another fighter of its side (none = no cord)
 ##
 ## The loop: it notices you, walks to its distance, picks a move (MovePicker). The move's
 ## animation does the timing: its method track calls tell() (the wind-up starts: its sound),
@@ -39,6 +40,7 @@ signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot
 signal held   ## a condition stopped it (frozen, thrown up): what it was doing is cut (docs/conditions.md)
 signal windup_cut   ## a condition cut its wind-up (Rattled, Shocked): it flinched
 signal knocked_down(time: float)   ## a strong hit on the right part, or your parry, dropped it: it's open this long
+signal thrown_up(speed: float)   ## something threw it up into the air this fast (m/s): a launch, a hit that lifts
 signal hit_taken(hit: HitInfo, result: HitResult)   ## a hit landed on it, and what it did (the weapon test range reads it)
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
@@ -76,6 +78,7 @@ var health: HealthComponent
 var posture: Posture          ## (null: it never breaks)
 var reflexes: Reflexes        ## (null: no reflexes)
 var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
+var tether: Tether            ## (null: no cord to another one)
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
@@ -160,6 +163,7 @@ func _ready() -> void:
 		add_to_group(ThreatReader.WATCHERS)   # (the reader works out what you do only for what reads it)
 	_warm_shots()
 	feel = get_node_or_null("Feel") as FighterFeel
+	tether = get_node_or_null("Tether") as Tether
 	arena = FightArena.of(self)
 	for n in find_children("*", "HitShape", true, false):
 		_hit_shapes[StringName(n.name)] = n
@@ -261,7 +265,13 @@ func _physics_process(delta: float) -> void:
 		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_since_attack = 0.0 if situation == &"move" and move != null and move.is_attack() else _since_attack + delta
 	_hsm.update(delta)
-	if not _leap.is_empty():
+	if _tow != Vector3.ZERO:   # (a cord has it: that way, whatever it was doing)
+		velocity = _tow
+		_tow = Vector3.ZERO
+		_shove = Vector3.ZERO
+		_lift_now = 0.0
+		move_and_slide()
+	elif not _leap.is_empty():
 		_leap_tick(delta)
 	else:
 		_move_with_shove(delta)
@@ -382,6 +392,9 @@ func _fight_update(delta: float) -> void:
 		if force_move(o):
 			return
 	_turn_to_target(def.turn_speed, delta)
+	if tether != null:   # (it keeps over the ones it's tied to, not at its distance from you)
+		tether.fly(delta)
+		return
 	if def.hide_out_of_reach and FighterGround.out_of_reach(self, delta):   # (you're too high up for it: out of your sight)
 		FighterGround.hide(self, delta)
 		return
@@ -695,6 +708,10 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	r.crit = r.crit or hit.crit   # (a reaction can make it one: a critical)
 	if part != null and part.kind == BodyPart.Kind.WEAK and mult > 1.0:   # (a weak spot shows and sounds like one; its extra damage is its own multiplier)
 		r.crit = true
+	var ends_it := yours and not hit.soft and def.dies_to_hit(hit)
+	if ends_it:
+		r.damage = maxf(r.damage, health.health)
+		r.crit = true
 	var finisher := false
 	if posture != null and posture.is_broken:
 		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")
@@ -717,6 +734,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 			(target as Player).healing.finisher()
 		finished.emit()
 	if r.killed:
+		if ends_it and def.dies_to_heal > 0.0 and hit.by is Player:
+			(hit.by as Player).healing.give(def.dies_to_heal, "close_kill")
 		return r
 	if r.damage > 0.0 and not hit.soft:
 		move_by(hit, r)
@@ -1064,6 +1083,7 @@ func _held_update(delta: float) -> void:
 func lift(v: float) -> void:
 	velocity.y = v
 	_lift_t = 0.1
+	thrown_up.emit(v)
 
 
 var _lift_t := 0.0
@@ -1126,6 +1146,61 @@ func knock_down(time: float) -> void:
 		_anim.play(&"down")
 	_go(&"flinch")
 	knocked_down.emit(time)
+
+
+## It falls out of whatever held it up (a launch, a cord) and lies open for `time` seconds.
+func fall_open(time: float) -> void:
+	if situation == &"dead" or situation == &"broken":
+		return
+	conditions.end_throws()
+	if situation == &"held" and conditions.acting():   # (still frozen: it stays that way, open enough)
+		_go(&"fight" if brain_on else &"idle")
+	velocity = Vector3.ZERO
+	knock_down(time)
+
+
+## Knocked down, it gets up now, however long it had left.
+func get_up() -> void:
+	if _down:
+		_flinch_left = 0.0
+
+
+## Something has hold of it (a cord reeling it in): helpless for up to `time` seconds.
+func grabbed(time: float) -> void:
+	if situation == &"dead" or situation == &"broken" or situation == &"held":
+		return
+	flinch()
+	_flinch_left = time
+
+
+## Pulled along at `v` this tick, whatever its own movement (call it every tick it lasts).
+func tow(v: Vector3) -> void:
+	_tow = v
+
+
+## Dragged `metres` along the ground that way, fading to a stop (walls stop it).
+func drag(way: Vector3, metres: float) -> void:
+	way.y = 0.0
+	if way.length() > 0.01 and metres > 0.0:
+		_shove = way.normalized() * sqrt(2.0 * Fighter.shove_fade * metres)
+
+
+## In the air on a leap of its own?
+func leaping() -> bool:
+	return not _leap.is_empty()
+
+
+## Did the move it's doing reach you (hit, dodged or guarded)?
+func touched() -> bool:
+	return _touched
+
+
+## Seconds since its last attack ended.
+func waited() -> float:
+	return _since_attack
+
+
+var _tow := Vector3.ZERO   # (where a cord pulls it this tick: tow)
 
 
 ## Its body back to how it stands (a pose a cut move or a knock-down left it in).
@@ -1314,7 +1389,7 @@ func music_now() -> AudioStream:
 ## for each it has. A new kind of part joins the Lab by being listed here.
 func lab_parts() -> Array:
 	var out := []
-	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover]]:
+	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether]]:
 		if pair[1] != null:
 			out.append(pair)
 	return out

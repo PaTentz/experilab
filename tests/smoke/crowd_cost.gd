@@ -1,4 +1,4 @@
-extends "res://tests/smoke/second_shot.gd"
+extends "res://tests/smoke/winch.gd"
 ## What many fighters cost (docs/fix_first_2_2026-12-14.md, part 2): the savings each keep the
 ## same behaviour. (The timings themselves: tests/perf/crowd.gd, bash tests/run_perf.sh.)
 

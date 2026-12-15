@@ -7,7 +7,7 @@ extends Resource
 ##   delivered it: "hook" = hook punch, "parry" = a shot you sent back, "slam"), perfect_dodge,
 ##   parry (a punch parry), perfect_guard, shots_cleared, perfect_reload, slingshot, kickback, pop,
 ##   reaction (detail: the reaction's id: shatter, spike, chain_shock...), part_broken,
-##   windup_cut, phase, won.
+##   windup_cut, crash (a corded enemy reeled into its Winch), phase, won.
 
 ## Its name in the book (and what repeats merge by).
 @export var id := &""

@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/kit/arenas/hasp_arena.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/kit/winch.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/kit/hasp.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/kit/arena_spot.gd" id="4"]
+
+[node name="WinchArena" instance=ExtResource("1")]
+fighters = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("2"), ExtResource("3"), ExtResource("3"), ExtResource("3")])
+waves = PackedInt32Array(2, 4)
+
+[node name="Spawn1" parent="." index="13"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 7, -15)
+
+[node name="Spawn2" parent="." index="14"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.1, -12)
+
+[node name="Spawn3" parent="." index="15"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8, 0.1, -14)
+
+[node name="Spawn4" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 0.1, -17)
+script = ExtResource("4")
+kind = 1

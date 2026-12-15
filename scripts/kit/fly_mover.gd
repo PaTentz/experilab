@@ -2,7 +2,7 @@ class_name FlyMover
 extends Mover
 ## A fighter that flies (docs/boss_kit.md, 4): straight at where it wants to be, at its
 ## `height` above it, no gravity, a slow bob. Flying isn't "in the air" for the fight (rip x2,
-## launches): only a hit's throw is.
+## launches): only a hit's throw is, and falling when it's knocked down.
 
 @export var height := 3.0   ## how high above where it heads (you, its spot) it flies, metres. More = out of reach overhead; less = at your face
 @export var accel := 14.0   ## how fast it gets up to speed and stops, metres per second per second (less = floatier, drifts past)
@@ -16,6 +16,9 @@ func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> voi
 
 ## It hovers where it is (it keeps its height, bobbing).
 func hold(f: CharacterBody3D, delta: float) -> void:
+	if _dropped(f):   # (knocked down: it can't hold itself up)
+		super.hold(f, delta)
+		return
 	f.velocity.x = move_toward(f.velocity.x, 0.0, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, 0.0, accel * delta)
 	f.velocity.y = move_toward(f.velocity.y, _bob_speed(f), accel * delta)
@@ -35,12 +38,18 @@ func _bob_speed(f: CharacterBody3D) -> float:
 	return cos(t * 2.0) * bob * 2.0   # (the speed of a bob of `bob` metres, a cycle every ~3 s)
 
 
-func fall(_f: CharacterBody3D, _delta: float) -> void:
-	pass   # (it flies: no gravity, no floating in water)
+func fall(f: CharacterBody3D, delta: float) -> void:
+	if _dropped(f):   # (else it flies: no gravity, no floating in water)
+		super.fall(f, delta)
 
 
-func airborne(_f: CharacterBody3D) -> bool:
-	return false
+## Knocked down: it falls like anything else until it gets up.
+func _dropped(f: CharacterBody3D) -> bool:
+	return f is Fighter and (f as Fighter).is_down()
+
+
+func airborne(f: CharacterBody3D) -> bool:
+	return _dropped(f) and not f.is_on_floor()
 
 
 func distance(f: CharacterBody3D, to: Vector3) -> float:

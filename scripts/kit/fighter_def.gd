@@ -20,6 +20,12 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## head bonus (a critical). 0 = no head.
 @export var head_height := 1.5
 
+## One hit of yours with any of these tags kills it, whatever its health ("melee", "slam": get up
+## close and it's over). Empty = only its health counts.
+@export var dies_to := PackedStringArray()
+## Health you get back when one of those hits kills it. More = worth going for; 0 = nothing.
+@export_range(0.0, 100.0, 1.0, "or_greater") var dies_to_heal := 0.0
+
 @export_group("Codex")
 ## Kit bosses keep their codex page and death line here (with each move's label, codex_tell
 ## and codex_answer). The line under its name ("Boss 10 - the duellist").
@@ -138,3 +144,11 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Per condition: 0 = immune, 0.5 = resistant, 2 = weak (its meter fills twice as fast).
 ## Not listed = normal.
 @export var condition_resist: Dictionary[ConditionDef, float] = {}
+
+
+## Does this hit end it on the spot (dies_to)?
+func dies_to_hit(hit: HitInfo) -> bool:
+	for t: String in dies_to:
+		if hit.has(t):
+			return true
+	return false
