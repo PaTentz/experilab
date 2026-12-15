@@ -580,6 +580,15 @@ func _basics_combat(player, hud) -> void:
 	InputMap.action_erase_events("interact")
 	for ev in saved_use:
 		InputMap.action_add_event("interact", ev)
+	# The HUD's colours, sizes and outline are one file (HudLook): every name UiStyle gives is its value.
+	var US = load("res://scripts/ui/ui_style.gd")
+	var lk = US.LOOK
+	var pairs := [[US.GOLD, lk.gold], [US.INK, lk.ink], [US.CYAN, lk.cyan], [US.DIM_TEXT, lk.dim_text], [US.MOVE, lk.move], [US.USE, lk.use],
+		[US.DANGER, lk.danger], [US.REWARD, lk.reward], [US.INFO, lk.info], [US.HUD_DIM, lk.dim], [US.HEALTH, lk.health], [US.PANEL, lk.panel],
+		[US.HUD_SMALL, lk.small], [US.HUD_MID, lk.mid], [US.HUD_BIG, lk.big], [US.HUD_OUTLINE, lk.outline], [US.HUD_OUTLINE_PX, lk.outline_px]]
+	var looks_ok: bool = lk.resource_path == "res://resources/ui/hud_look.tres" and pairs.all(func(p) -> bool: return p[0] == p[1])
+	_check("hud look: every colour, text size and the outline UiStyle names come from one file (resources/ui/hud_look.tres)", looks_ok,
+		pairs.filter(func(p) -> bool: return p[0] != p[1]))
 	_check("keys: a rebound key shows its new name everywhere (HUD hints, Codex controls, the use prompt), read from the input map",
 		rebound_hint.contains("K punch/parry") and not rebound_hint.contains("F punch") and rebound_hint.contains("MOUSE 4 use") \
 		and controls.contains("[b]K[/b]") and use_name == "mouse 4", [rebound_hint.left(120), controls.find("[b]K[/b]"), use_name])

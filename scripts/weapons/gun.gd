@@ -969,7 +969,7 @@ func _bind_sounds() -> void:
 func draw_over_crosshair(hud: Hud, c: Vector2, outline: Color, style: int, cone: float) -> void:
 	if charging:
 		var rr := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
-		var cyan := Color(0.3, 0.95, 1.0)
+		var cyan := UiStyle.CYAN
 		hud.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
 		hud.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
 	var bolt := bolt_progress()

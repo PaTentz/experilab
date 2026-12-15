@@ -352,7 +352,7 @@ func _draw() -> void:
 	# Perfect dodge: a cyan frame round the screen and the word under the crosshair
 	if _dodge > 0.0:
 		var t := 28.0 * _dodge
-		var col := Color(0.3, 0.95, 1.0, 0.45 * _dodge)
+		var col := Color(UiStyle.MOVE, 0.45 * _dodge)
 		draw_rect(Rect2(0.0, 0.0, size.x, t), col)
 		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
 		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
@@ -425,7 +425,7 @@ func _draw() -> void:
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0
-		draw_arc(c, pr, 0.0, TAU, 48, Color(0.3, 0.95, 1.0, _parry), 3.0 + 3.0 * _parry)
+		draw_arc(c, pr, 0.0, TAU, 48, Color(UiStyle.CYAN, _parry), 3.0 + 3.0 * _parry)
 
 	# Hitmarker: grey = bounced off armor, white = hit, orange = weak spot, big red = kill
 	if _hit > 0.0:
@@ -479,11 +479,11 @@ func _draw_wheel(c: Vector2, outline: Color) -> void:
 		var fs := 20 if lit else 16
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if lit:
-			UiStyle.dot(self, at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
-			draw_line(c + dir * 22.0, c + dir * (radius - 40.0), Color(0.3, 0.95, 1.0, 0.5), 2.0)
+			UiStyle.dot(self, at, 38.0, Color(UiStyle.CYAN, 0.25))
+			draw_line(c + dir * 22.0, c + dir * (radius - 40.0), Color(UiStyle.CYAN, 0.5), 2.0)
 		var p := at + Vector2(-sw * 0.5, fs * 0.35)
 		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
-		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
+		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.CYAN if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
 	var pages: int = Pad.wheel_pages()
 	if pages > 1:
 		for i in pages:
@@ -524,14 +524,14 @@ func _draw_radial(c: Vector2, outline: Color) -> void:
 		var sw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if lit:
 			lit_dir = dir
-			UiStyle.dot(self, at, 38.0, Color(0.3, 0.95, 1.0, 0.25))
+			UiStyle.dot(self, at, 38.0, Color(UiStyle.CYAN, 0.25))
 		var p := at + Vector2(-sw * 0.5, fs * 0.35)
 		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, outline)
-		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.95, 1.0) if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
+		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.CYAN if lit else (UiStyle.GOLD if held else Color(1, 1, 1, 0.8)))
 		var kw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		UiStyle.hud_text(self, at + Vector2(-kw * 0.5, -fs * 0.9), key, 12, Color(1, 1, 1, 0.45), font)
 	if lit_dir != Vector2.ZERO:
-		draw_line(c + lit_dir * 22.0, c + lit_dir * (radius - 40.0), Color(0.3, 0.95, 1.0, 0.5), 2.0)
+		draw_line(c + lit_dir * 22.0, c + lit_dir * (radius - 40.0), Color(UiStyle.CYAN, 0.5), 2.0)
 	var hint := "move the mouse to a weapon, let go of B"
 	var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	UiStyle.hud_text(self, c + Vector2(-hw * 0.5, radius + 70.0), hint, 13, Color(1, 1, 1, 0.6), font)
@@ -599,7 +599,7 @@ func _draw_indicators() -> void:
 			var edge: Variant = _edge_point(cam, at, 54.0)
 			if edge != null:
 				var attacking := boss.move != null
-				var col := Color(1.0, 0.25, 0.3) if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else Color(0.75, 0.5, 1.0)
+				var col := UiStyle.DANGER if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else Color(0.75, 0.5, 1.0)
 				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
 				_arrow(edge[0], edge[1], 22.0, col)
@@ -636,7 +636,7 @@ func _draw_indicators() -> void:
 			if edge == null:
 				continue
 			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
-			_arrow(edge[0], edge[1], 12.0 + 8.0 * urgency, Color(1.0, 0.2, 0.25, 0.4 + 0.6 * urgency))
+			_arrow(edge[0], edge[1], 12.0 + 8.0 * urgency, Color(UiStyle.DANGER, 0.4 + 0.6 * urgency))
 			shown += 1
 	if lava_warning:
 		_draw_lava_warning()

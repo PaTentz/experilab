@@ -30,7 +30,7 @@ func _draw() -> void:
 	var n := int(ceil(_run.warmup_left))
 	var t := "%d" % n if n > 0 else "GO!"
 	var s := 120.0 + 40.0 * fmod(_run.warmup_left, 1.0)
-	_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), Color(1.0, 0.85, 0.3))
+	_text_c(font, Vector2(cx, size.y * 0.42), t, int(s), UiStyle.GOLD)
 	_text_c(font, Vector2(cx, size.y * 0.42 - 130), "get ready", 22, Color(1, 1, 1, 0.85))
 
 

@@ -116,8 +116,8 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = "CODEX"
 	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3))
+	title.add_theme_color_override("font_color", UiStyle.GOLD)
+	title.add_theme_color_override("font_outline_color", UiStyle.INK)
 	title.add_theme_constant_override("outline_size", 14)
 	head.add_child(title)
 	var spacer := Control.new()
@@ -147,7 +147,7 @@ func _build() -> void:
 			var c := _tree.create_item(root)
 			c.set_text(0, cat.to_upper())
 			c.set_selectable(0, false)
-			c.set_custom_color(0, Color(1.0, 0.85, 0.3))
+			c.set_custom_color(0, UiStyle.GOLD)
 			cats[cat] = c
 		var it := _tree.create_item(cats[cat])
 		it.set_text(0, e["title"])

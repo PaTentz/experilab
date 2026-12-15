@@ -3,10 +3,13 @@ class_name UiStyle
 ## that light up gold when hovered or focused (mouse and controller look the same), and a
 ## frosted backdrop that blurs the game behind a menu instead of just dimming it.
 
-const GOLD := Color(1.0, 0.85, 0.3)
-const INK := Color(0.2, 0.05, 0.3)
-const CYAN := Color(0.3, 0.95, 1.0)
-const DIM_TEXT := Color(1, 1, 1, 0.55)
+## The colours, text sizes and outline: one file (HudLook), edit it in the Inspector. The names
+## below read it.
+static var LOOK: HudLook = preload("res://resources/ui/hud_look.tres")
+static var GOLD: Color = LOOK.gold
+static var INK: Color = LOOK.ink
+static var CYAN: Color = LOOK.cyan
+static var DIM_TEXT: Color = LOOK.dim_text
 
 ## The looks themselves are files: edit them in the Inspector.
 const THEME := preload("res://resources/ui/theme.tres")   ## menus: buttons, labels, check buttons, sliders
@@ -61,20 +64,20 @@ static func compact_theme() -> Theme:
 # Everything drawn over the game (the HUD, the fight UI) uses these: one font (the theme's),
 # three sizes, one outline, and colours that each mean one thing.
 
-const HUD_SMALL := 13    ## labels, hints, names
-const HUD_MID := 16      ## numbers you read (health), the death screen's lines
-const HUD_BIG := 28      ## the number you check most (ammo), titles
-const HUD_OUTLINE := Color(0, 0, 0, 0.85)
-const HUD_OUTLINE_PX := 4
+static var HUD_SMALL: int = LOOK.small     ## labels, hints, names
+static var HUD_MID: int = LOOK.mid         ## numbers you read (health), the death screen's lines
+static var HUD_BIG: int = LOOK.big         ## the number you check most (ammo), titles
+static var HUD_OUTLINE: Color = LOOK.outline
+static var HUD_OUTLINE_PX: int = LOOK.outline_px
 
-const MOVE := Color(0.3, 0.95, 1.0)      ## movement: dash, grapple, perfect dodge
-const USE := Color(1.0, 0.68, 0.22)      ## things you use up: the heal flask, explosives
-const DANGER := Color(1.0, 0.27, 0.3)    ## danger and damage: low health, low ammo, hits on you
-const REWARD := Color(1.0, 0.84, 0.32)   ## rewards: coins, the finisher, your best
-const INFO := Color(1, 1, 1, 0.92)       ## plain information
-const HUD_DIM := Color(1, 1, 1, 0.5)     ## secondary information
-const HEALTH := Color(0.42, 1.0, 0.6)    ## your health while it's fine (it turns DANGER low)
-const PANEL := Color(0.04, 0.03, 0.08, 0.42)   ## the light backing behind grouped HUD parts
+static var MOVE: Color = LOOK.move       ## movement: dash, grapple, perfect dodge
+static var USE: Color = LOOK.use         ## things you use up: the heal flask, explosives
+static var DANGER: Color = LOOK.danger   ## danger and damage: low health, low ammo, hits on you
+static var REWARD: Color = LOOK.reward   ## rewards: coins, the finisher, your best
+static var INFO: Color = LOOK.info       ## plain information
+static var HUD_DIM: Color = LOOK.dim     ## secondary information
+static var HEALTH: Color = LOOK.health   ## your health while it's fine (it turns DANGER low)
+static var PANEL: Color = LOOK.panel     ## the light backing behind grouped HUD parts
 const HUD_PANEL_W := 270.0   ## the bottom-left panel's width (it starts 16 px from the left)
 const HUD_PANEL_RIGHT := 16.0 + HUD_PANEL_W   ## where it ends: bottom-centre things (the boss bar) keep clear of it
 
