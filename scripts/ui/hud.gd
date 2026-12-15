@@ -131,17 +131,17 @@ var _help_pad := false
 
 func _update_help() -> void:
 	if hints_folded():
-		help_label.text = "H  show keys"
+		help_label.text = "%s  show keys" % Keys.name_of("hints_toggle", false, false)
 		help_label.modulate.a = 0.55
 		_place_help(false)
 		return
 	help_label.modulate.a = 1.0
 	var sprint_mode: bool = player != null and player.sprint_mode
-	var move := "SHIFT sprint · V dash" if sprint_mode else "SHIFT dash"
+	var move := ("%s sprint · %s dash" % [_key("sprint"), _key("dash")]) if sprint_mode else "%s dash" % _key("sprint")
 	var held: WeaponDef = player.arsenal.def() if player != null else null   # (each weapon's own words: its file)
 	var alt := _alt_word(held)
-	var attack := "LMB %s%s%s" % [_fire_word(held), (" · RMB " + alt) if alt != "" else "",
-		" · R reload" if player != null and player.held_handler() != null and player.held_handler().reloads() else ""]
+	var attack := "%s %s%s%s" % [_key("fire"), _fire_word(held), (" · %s %s" % [_key("aim"), alt]) if alt != "" else "",
+		(" · %s reload" % _key("reload")) if player != null and player.held_handler() != null and player.held_handler().reloads() else ""]
 	_help_pad = Pad.using_pad
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
@@ -150,19 +150,26 @@ func _update_help() -> void:
 			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), _fire_word(held),
 			bf.call("aim"), alt if alt != "" else "aim", bf.call("grapple"), bf.call("melee"),
 			(" · %s throw" % bf.call("throw")) if throws else "", bf.call("pad_use")] \
-			+ "%s last weapon (hold: wheel) · %s pause · %s mark · H hide this" % [bf.call("pad_swap"), bf.call("pad_pause"), bf.call("pad_mark")]
+			+ "%s last weapon (hold: wheel) · %s pause · %s mark · %s hide this" % [bf.call("pad_swap"), bf.call("pad_pause"), bf.call("pad_mark"), Keys.name_of("hints_toggle", false, false)]
 		help_label.add_theme_font_size_override("font_size", 11)
 		help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_place_help(true)
 		return
 	# F2 only shows while an A/B runs (it does nothing otherwise). X heal has its own hint by the health bar.
-	var ab := " · F2 A/B" if Lab.ab_slot() != "" else ""
+	var ab := (" · %s A/B" % _key("ab_flip")) if Lab.ab_slot() != "" else ""
 	# Two short lines (moves, then the rest) in a small font: one long line ran off the screen.
-	help_label.text = "WASD move · SPACE jump · CTRL crouch/slide/slam · %s · %s · F punch/parry · Q hook · E use\n" % [move, attack] \
-		+ "BKSP restart · ESC pause (codex there) · TAB scores (online) · F9 mark · F1 lab%s · ` console · H hide this" % ab
+	help_label.text = "%s move · %s jump · %s crouch/slide/slam · %s · %s · %s punch/parry · %s hook · %s use\n" % [
+		Keys.move_keys(), _key("jump"), _key("slide"), move, attack, _key("melee"), _key("grapple"), _key("interact")] \
+		+ "%s restart · %s pause (codex there) · %s scores (online) · %s mark · %s lab%s · %s console · %s hide this" % [
+		_key("restart"), _key("ui_cancel"), _key("scoreboard"), _key("run_mark"), _key("lab_toggle"), ab, _key("limbo_console_toggle"), _key("hints_toggle")]
 	help_label.add_theme_font_size_override("font_size", 11)
 	help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN   # the second line goes up, not off the bottom
 	_place_help(true)
+
+
+## The keyboard key for an action, from the input map (Keys).
+func _key(action: String) -> String:
+	return Keys.name_of(action, false, false)
 
 
 ## Open: along the bottom, right of the panel (centred in what's left). Folded: the small reminder in the bottom-right corner
@@ -185,8 +192,7 @@ func toggle_hints() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var k := event as InputEventKey
-	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_H:
+	if event.is_action_pressed("hints_toggle"):   # (H: the project's input map)
 		toggle_hints()
 
 

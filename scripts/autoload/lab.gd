@@ -298,8 +298,7 @@ func _input(event: InputEvent) -> void:
 		_set_open(not is_open)
 		get_viewport().set_input_as_handled()
 	# F2 flips a running A/B; it only starts one from inside the Lab (no surprise A/B mid-game).
-	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F2 \
-			and (ab_slot() != "" or is_open):
+	elif event.is_action_pressed("ab_flip") and (ab_slot() != "" or is_open):
 		ab_swap()
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action_pressed("ui_cancel"):

@@ -557,6 +557,32 @@ func _basics_combat(player, hud) -> void:
 	var hint_open: String = hud.help_label.text
 	hud._unhandled_input(hkey)
 	_check("hud: key hints start folded, H opens and folds them", hint_start == "H  show keys" and hint_open.contains("H hide this") and hud.help_label.text == "H  show keys", [hint_start, hint_open.right(20), hud.help_label.text])
+	# Key names come from the input map (Keys): rebind melee F -> K and jump to a mouse button, and
+	# the open hints, the Codex controls page, a weapon's codex line and the use prompt all say so.
+	var saved_melee: Array = InputMap.action_get_events("melee")
+	var saved_use: Array = InputMap.action_get_events("interact")
+	InputMap.action_erase_events("melee")
+	var kk := InputEventKey.new()
+	kk.physical_keycode = KEY_K
+	InputMap.action_add_event("melee", kk)
+	InputMap.action_erase_events("interact")
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_XBUTTON1
+	InputMap.action_add_event("interact", mb)
+	hud._unhandled_input(hkey)
+	var rebound_hint: String = hud.help_label.text
+	hud._unhandled_input(hkey)
+	var controls: String = load("res://scripts/ui/codex_data.gd").entries().filter(func(p) -> bool: return p["title"] == "Controls")[0]["body"]
+	var use_name: String = load("res://scripts/player/interactor.gd").key_name("interact")
+	InputMap.action_erase_events("melee")
+	for ev in saved_melee:
+		InputMap.action_add_event("melee", ev)
+	InputMap.action_erase_events("interact")
+	for ev in saved_use:
+		InputMap.action_add_event("interact", ev)
+	_check("keys: a rebound key shows its new name everywhere (HUD hints, Codex controls, the use prompt), read from the input map",
+		rebound_hint.contains("K punch/parry") and not rebound_hint.contains("F punch") and rebound_hint.contains("MOUSE 4 use") \
+		and controls.contains("[b]K[/b]") and use_name == "mouse 4", [rebound_hint.left(120), controls.find("[b]K[/b]"), use_name])
 	# The bottom-left panel is its own layer: drawn again when what it shows changes, not every frame.
 	var panel_draws := [0]
 	var count_draw := func() -> void: panel_draws[0] += 1

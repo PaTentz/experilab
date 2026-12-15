@@ -125,7 +125,7 @@ func parts_line() -> String:
 	out.append_array(tags)
 	for a in actions:
 		if a != null and a.word != "":
-			out.append("%s %s%s" % ["LMB" if a.button == WeaponAction.UseButton.PRIMARY else "RMB", a.word,
+			out.append("%s %s%s" % [Keys.name_of("fire" if a.button == WeaponAction.UseButton.PRIMARY else "aim", false, false), a.word,
 				" (magazine)" if a.cost == WeaponAction.Cost.MAGAZINE else ""])
 	return " · ".join(out)
 

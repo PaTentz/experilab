@@ -44,7 +44,7 @@ func set_open(open: bool) -> void:
 		if DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		show_entry(_current_boss() if _current_boss() != "" else _entries[0]["title"])
-		_hint.text = "Circle / B to close" if Pad.using_pad else "Esc to close"
+		_hint.text = "Circle / B to close" if Pad.using_pad else "%s to close" % Keys.name_of("ui_cancel", false, false)
 		_tree.grab_focus()
 		opened.emit()
 	else:
@@ -125,7 +125,7 @@ func _build() -> void:
 	head.add_child(spacer)
 	var hint := Label.new()
 	_hint = hint
-	hint.text = "Esc to close"
+	hint.text = "%s to close" % Keys.name_of("ui_cancel", false, false)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(hint)

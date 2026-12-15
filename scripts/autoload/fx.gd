@@ -198,8 +198,7 @@ func toggle_key_slowmo() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var k := event as InputEventKey
-	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_F3 and slowmo_key:
+	if slowmo_key and event.is_action_pressed("slowmo"):   # (F3: the project's input map)
 		toggle_key_slowmo()
 		get_viewport().set_input_as_handled()
 

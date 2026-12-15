@@ -31,7 +31,7 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	var hint := UiStyle.line("Tab to close", 13, Color(1, 1, 1, 0.6))
+	var hint := UiStyle.line("%s to close" % Keys.name_of("scoreboard", false, false), 13, Color(1, 1, 1, 0.6))
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(hint)
 	board = Scoreboard.new()
@@ -40,8 +40,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var k := event as InputEventKey
-	if k == null or not k.pressed or k.echo or k.physical_keycode != KEY_TAB:
+	if not event.is_action_pressed("scoreboard"):   # (Tab: the project's input map)
 		return
 	if is_open:
 		set_open(false)

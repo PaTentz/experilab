@@ -193,8 +193,7 @@ func _input(event: InputEvent) -> void:
 			close_note()
 			get_viewport().set_input_as_handled()
 		return
-	if enabled and event is InputEventKey and event.pressed and not event.echo \
-			and (event as InputEventKey).physical_keycode == KEY_F9:
+	if enabled and event.is_action_pressed("run_mark"):   # (F9: the project's input map)
 		mark("F9")
 		open_note()
 		get_viewport().set_input_as_handled()

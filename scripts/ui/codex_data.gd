@@ -1,6 +1,6 @@
 class_name CodexData
 extends RefCounted
-## Everything the Codex (Tab) says. One entry = category, title, BBCode body,
+## Everything the Codex (in the pause menu) says. One entry = category, title, BBCode body,
 ## plus "boss" for boss pages (the Codex opens on the boss you're fighting).
 ## Keep this in step with the game: tests check every boss has a page (a Fight Kit boss's page comes from its own files).
 
@@ -14,12 +14,12 @@ static func entries() -> Array[Dictionary]:
 	var e: Array[Dictionary] = []
 	# ------------------------------------------------------------ your moves
 	e.append(_page("Your moves", "Controls",
-		"[table=2]" + _row("WASD", "move") + _row("Space", "jump (hold = higher, if Lab > Player > variable jump)")
-		+ _row("Shift", "dash (V in sprint mode)") + _row("Ctrl / C", "crouch (slow), slide (running), SLAM (in the air)")
-		+ _row("Left mouse", "shoot") + _row("Right mouse", "aim down sights") + _row("R", "reload (press again in the sweet spot)")
-		+ _row("F", "punch / parry") + _row("Q", "grappling hook (hold; W reels in)") + _row("E", "use: doors") + _row("X", "use the selected consumable (the heal flask, Souls rules)") + _row("Z", "cycle consumables")
-		+ _row("Tab", "the scoreboard (online)") + _row("H", "hide / show the key hints") + _row("Esc", "pause (Q / E flip its tabs: game, loadout, settings)") + _row("Backspace", "restart the run")
-		+ _row("F1", "the Lab: every setting (type to search)") + _row("F2", "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("LMB / RMB (sword)", "slash combo / guard") + (_row("hold LMB (rail)", "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row("F3", "slow-mo (turn it on in the Lab first)") + _row("F9", "something felt off? mark it and write one line about it") + _row("`", "console") + "[/table]"))
+		"[table=2]" + _row(Keys.move_keys(), "move") + _row(_k("jump"), "jump (hold = higher, if Lab > Player > variable jump)")
+		+ _row(_k("sprint"), "dash (%s in sprint mode)" % _k("dash")) + _row(_k("slide", true), "crouch (slow), slide (running), SLAM (in the air)")
+		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "aim down sights") + _row(_k("reload"), "reload (press again in the sweet spot)")
+		+ _row(_k("melee"), "punch / parry") + _row(_k("grapple"), "grappling hook (hold; %s reels in)" % _k("move_forward")) + _row(_k("interact"), "use: doors") + _row(_k("heal"), "use the selected consumable (the heal flask, Souls rules)") + _row(_k("item_next"), "cycle consumables")
+		+ _row(_k("scoreboard"), "the scoreboard (online)") + _row(_k("hints_toggle"), "hide / show the key hints") + _row(_k("ui_cancel"), "pause (Q / E flip its tabs: game, loadout, settings)") + _row(_k("restart"), "restart the run")
+		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("aim down + fire", "shotgun blast jump (twice in the air)") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
 	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
@@ -28,13 +28,13 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 	e.append(_page("Your moves", "Dash",
 		"A burst in the direction you move (or look), on the ground or in the air. It has charges that refill (pips on the HUD).\nUnder " + TELL + "Souls rules" + END + ": one slower charge, but the start of the dash has " + DO + "i-frames" + END + " - attacks pass through you. That's how you dodge a lunge or a grab.\n" + DO + "Perfect dodge" + END + " (every fight): dash INTO a hit at the very last moment and it misses you, time slows for a breath and you get the dash back. Too early and it just hits you."))
 	e.append(_page("Your moves", "Crouch, slide & slam",
-		"One key, three moves (Ctrl/C):\n[b]Crouch[/b] (standing or moving slowly, hold): low and slow. Stuck under something low, you stay crouched until there's room to stand.\n[b]Slide[/b] (running or faster): low and fast, builds speed downhill. Keep holding as it slows down and you end up crouched.\n[b]Slam[/b] (Ctrl/C in the air): you drop like a rock and hit everything near where you land."))
+		"One key, three moves (" + _k("slide", true) + "):\n[b]Crouch[/b] (standing or moving slowly, hold): low and slow. Stuck under something low, you stay crouched until there's room to stand.\n[b]Slide[/b] (running or faster): low and fast, builds speed downhill. Keep holding as it slows down and you end up crouched.\n[b]Slam[/b] (" + _k("slide", true) + " in the air): you drop like a rock and hit everything near where you land."))
 	e.append(_page("Your moves", "Wall-run & mantle",
 		"Run along a wall fast enough and you stick to it for a moment; jump to kick off it. Move into a ledge you can almost reach and you climb up it (mantle)."))
 	e.append(_page("Your moves", "Shooting & reload",
-		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound).\n[b]Active reload[/b]: press R again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower."))
+		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound).\n[b]Active reload[/b]: press " + _k("reload") + " again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower."))
 	e.append(_page("Your moves", "Punch & parry",
-		"F punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little."))
+		_k("melee") + " punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " enemy shots in reach: they fly back at whatever is near your crosshair, faster and much stronger, and you heal a little."))
 	for slot in Weapons.ordered():   # a weapon with a page of its own (the sword), from its WeaponDef
 		var bd := Weapons.def(slot)
 		if bd.codex_own_page and bd.codex != "":
@@ -80,7 +80,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 	e.append(_page("Rules", "Hubs & doors",
 		"VERTIGO is the hub: a big level to roam. Its doors are sealed for now: the fights behind them are still to come. A faint beam of light rises above each door, so you can spot them from afar (Lab: door_beacons, door_beacon_strength). Glowing columns of air (updrafts) carry you up and give your air jumps back: one is never far away if you fall. Each part of VERTIGO moves its own way: a long straight alley, office rooms joined by doors and vents (slide through a vent), a dig 6 m down with a ramp and an updraft out, and a foundry where the floor is lava (stand on the steel and the islands, or wall-run across). Low walls give cover on the streets, and the water tower is only reached with a shotgun blast jump."))
 	e.append(_page("Rules", "The Lab & recordings",
-		"F1 opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks what to play. F2 compares two tunings: A is what you had, B a copy you change; F2 flips between them, even mid-fight. To practise a phase, the console command \"arena phase N\" starts every try at phase N. To see an attack clearly: Visuals → slow-mo key (then F3), and Tech → show attack zones (where it can hit you). Each run is recorded (lab/runs); press F9 to mark a moment and write what happened (it goes into the recording). Esc → Settings has the mouse, movement, controller, screen, HUD, graphics and sound settings."))
+		_k("lab_toggle") + " opens the Lab: every number in the game, live (type in the search box to find one). PLAY picks what to play. " + _k("ab_flip") + " compares two tunings: A is what you had, B a copy you change; " + _k("ab_flip") + " flips between them, even mid-fight. To practise a phase, the console command \"arena phase N\" starts every try at phase N. To see an attack clearly: Visuals → slow-mo key (then " + _k("slowmo") + "), and Tech → show attack zones (where it can hit you). Each run is recorded (lab/runs); press " + _k("run_mark") + " to mark a moment and write what happened (it goes into the recording). " + _k("ui_cancel") + " → Settings has the mouse, movement, controller, screen, HUD, graphics and sound settings."))
 	return e
 
 
@@ -216,6 +216,11 @@ static func style_book_text() -> String:
 
 static func _page(cat: String, title: String, body: String) -> Dictionary:
 	return {"cat": cat, "title": title, "body": body}
+
+
+## The keyboard key for an action, from the input map (Keys): a rebound key shows its new name.
+static func _k(action: String, all := false) -> String:
+	return Keys.name_of(action, all, false)
 
 
 static func _row(k: String, v: String) -> String:

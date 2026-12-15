@@ -58,12 +58,7 @@ func prompt() -> String:
 static func key_name(action: String) -> String:
 	if Pad.using_pad:
 		return Pad.button_name(action)
-	if InputMap.has_action(action):
-		for e: InputEvent in InputMap.action_get_events(action):
-			if e is InputEventKey:
-				var k := e as InputEventKey
-				return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != 0 else k.keycode).to_lower()
-	return "?"
+	return Keys.name_of(action, false, false).to_lower()   # (the one place key names are read: Keys)
 
 
 func _init() -> void:

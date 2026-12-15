@@ -78,20 +78,12 @@ const JOY_ACTIONS := ["move_left", "move_right", "move_forward", "move_back", "l
 ## game sees it (Circle backs out of the pause menu; it must not throw a grenade as it closes).
 const GAME_BUTTONS := ["fire", "aim", "grapple", "jump", "slide", "dash", "melee", "sprint", "throw",
 	"pad_use", "pad_swap", "heal", "reload", "interact", "throwable_next", "throwable_prev", "item_next", "item_prev"]
-## Keyboard keys for the new actions (the rest live in the project's input map).
-const KEYS := {"throw": KEY_G, "throwable_next": KEY_T, "item_next": KEY_Z}
 const SLOTS := 8              ## weapons on one page of the wheel
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -1000   # before the player reads its buttons (see _physics_process)
-	for action: String in KEYS:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action, 0.2)
-		var k := InputEventKey.new()
-		k.physical_keycode = KEYS[action]
-		InputMap.action_add_event(action, k)
 	# Menus: Cross / A confirms, Circle / B goes back. This Godot ships ui_accept / ui_cancel
 	# with keys only, so without these a controller could move through menus but never pick
 	# or leave anything.
