@@ -361,3 +361,6 @@ My proposals (nothing agreed):
 - Movement: dash, slide, wall run and slam from the start, since moving is the fun; the hook could be a reward.
   This differs from the user's 2026-12-09 idea (no abilities at the start either): their call.
 - The Lab keeps everything on for testing.
+
+**User, 2026-12-15:** "Yes, all but the hook" -> **decided:** dash, slide, wall run and slam are there from the
+start; the hook is earned. Still open: the pistol as the first weapon (my pick), and the order of the rest.
