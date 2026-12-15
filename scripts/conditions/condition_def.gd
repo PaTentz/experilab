@@ -12,7 +12,6 @@ enum Stack {
 	ADD,       ## starting again while it's on: one more stack (up to max_stacks), each one stronger
 	KEEP,      ## starting again while it's on: nothing changes (it runs out when it runs out)
 }
-enum Particles { NONE, FLAMES, DRIPS, SPARKS, FROST, MOTES }
 
 ## Stable, never reused or renamed: recordings, online and tests know it by this.
 @export var id := &""
@@ -74,8 +73,9 @@ enum Particles { NONE, FLAMES, DRIPS, SPARKS, FROST, MOTES }
 
 @export_group("Look")
 @export var color := Color(1, 1, 1)   ## its colour: what drifts off the body, its coat, its name over the head, your screen edges
-## What drifts off the body while it's on (flames rise, drips fall, sparks jump...).
-@export var particles := Particles.NONE
+## What drifts off the body while it's on: a particles scene (scenes/conditions/drift/: flames rise,
+## drips fall, sparks jump, frost, motes), tinted its colour and sized to the body. Empty = nothing.
+@export var drift: PackedScene
 ## A see-through coat of its colour over the body (ice when frozen, a sheen when oiled). 0 = none.
 @export_range(0.0, 1.0, 0.05) var coat := 0.0
 ## Its icon over the body (the first few by priority). Off: only the body shows it.

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ConditionDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/conditions/drift/drips.tscn" id="1_x3or6"]
 
 [resource]
 script = ExtResource("1")
@@ -8,12 +9,11 @@ id = &"oiled"
 title = "Oiled"
 about = "A little slower and covered in oil: fire makes it flare up and leaves the ground burning."
 meter = 60.0
-drain = 30.0
 duration = 12.0
 priority = 4
 speed_mult = 0.9
 color = Color(0.3, 0.24, 0.12, 1)
-particles = 2
+drift = ExtResource("1_x3or6")
 coat = 0.3
 screen_tint = 0.12
 start_sound = "splat"

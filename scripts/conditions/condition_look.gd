@@ -9,8 +9,6 @@ extends Node3D
 const MAX_BADGES := 3   ## names over the head at most (the strongest first)
 const RING_SHADER := preload("res://assets/shaders/condition_ring.gdshader")   ## a meter filling (show_meters)
 
-static var _dot: Texture2D
-
 var height := 1.8
 var radius := 0.45
 var _bits := {}      ## ConditionDef -> its particles node
@@ -46,7 +44,7 @@ func show_list(list: Array[ConditionDef]) -> void:
 			_bits.erase(d)
 	var coat_def: ConditionDef = null
 	for d in list:
-		if d.particles != ConditionDef.Particles.NONE and not _bits.has(d):
+		if d.drift != null and not _bits.has(d):
 			_bits[d] = _make_particles(d)
 		if d.coat > 0.0 and (coat_def == null or d.coat > coat_def.coat):
 			coat_def = d
@@ -89,74 +87,17 @@ func show_bits(bits: int) -> void:
 	show_list(list)
 
 
-func _make_particles(d: ConditionDef) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = 14
-	p.lifetime = 0.8
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(radius, height * 0.45, radius)
-	p.position = Vector3(0.0, height * 0.5, 0.0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(0.12, 0.12)
-	var mat := soft_material()
-	mesh.material = mat
-	p.mesh = mesh
-	var fade := Gradient.new()
-	fade.set_color(0, Color(d.color, 0.95))
-	fade.set_color(1, Color(d.color, 0.0))
-	p.color_ramp = fade
-	match d.particles:
-		ConditionDef.Particles.FLAMES:
-			p.direction = Vector3.UP
-			p.spread = 12.0
-			p.gravity = Vector3(0, 2.5, 0)
-			p.initial_velocity_min = 0.8
-			p.initial_velocity_max = 1.8
-			p.amount = 26
-			p.lifetime = 0.65
-			mesh.size = Vector2(0.32, 0.32)
-			p.scale_amount_min = 0.5
-			p.scale_amount_max = 1.3
-		ConditionDef.Particles.DRIPS:
-			p.direction = Vector3.DOWN
-			p.spread = 5.0
-			p.gravity = Vector3(0, -9.0, 0)
-			p.initial_velocity_min = 0.0
-			p.initial_velocity_max = 0.3
-			p.amount = 10
-			mesh.size = Vector2(0.1, 0.16)
-		ConditionDef.Particles.SPARKS:
-			p.direction = Vector3.UP
-			p.spread = 180.0
-			p.gravity = Vector3.ZERO
-			p.initial_velocity_min = 2.0
-			p.initial_velocity_max = 4.0
-			p.lifetime = 0.18
-			p.amount = 16
-			mesh.size = Vector2(0.12, 0.12)
-		ConditionDef.Particles.FROST:
-			p.direction = Vector3.UP
-			p.spread = 180.0
-			p.gravity = Vector3(0, -0.4, 0)
-			p.initial_velocity_min = 0.1
-			p.initial_velocity_max = 0.4
-			p.lifetime = 1.2
-			p.amount = 12
-			mesh.size = Vector2(0.14, 0.14)
-		_:   # MOTES: slow specks round it
-			p.direction = Vector3.UP
-			p.spread = 180.0
-			p.gravity = Vector3(0, 0.3, 0)
-			p.initial_velocity_min = 0.1
-			p.initial_velocity_max = 0.3
-			p.lifetime = 1.0
-			p.amount = 8
-	add_child(p)
-	p.emitting = true
-	return p
+## Its drift scene (ConditionDef.drift), sized to the body and tinted its colour.
+func _make_particles(d: ConditionDef) -> Node3D:
+	var n := d.drift.instantiate() as Node3D
+	var p := n as CPUParticles3D
+	if p != null:
+		p.emission_box_extents = Vector3(radius, height * 0.45, radius)
+		p.color = d.color   # (times its fade: white to clear in the scene)
+		p.emitting = true
+	n.position = Vector3(0.0, height * 0.5, 0.0)
+	add_child(n)
+	return n
 
 
 func _set_coat(d: ConditionDef) -> void:
@@ -181,35 +122,6 @@ func _set_coat(d: ConditionDef) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_BACK
 	_coat.material_override = mat
 	_coat.visible = true
-
-
-## A soft round dot (bright middle, fading edge): every condition particle and cloud puff uses it.
-static func dot() -> Texture2D:
-	if _dot == null:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(1.0, 0.5)
-		t.width = 64
-		t.height = 64
-		_dot = t
-	return _dot
-
-
-## The material for soft glowing particles: the dot, coloured by each particle, facing you.
-static func soft_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = dot()
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
 
 
 ## The meters filling on the body (ConditionDef -> 0..1; Conditions sends them while they fill):

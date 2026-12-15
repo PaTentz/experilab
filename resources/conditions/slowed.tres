@@ -1,16 +1,15 @@
 [gd_resource type="Resource" script_class="ConditionDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/conditions/drift/motes.tscn" id="1_nj4lf"]
 
 [resource]
 script = ExtResource("1")
 id = &"slowed"
 title = "Slowed"
 about = "Moves, turns and swings 40% slower."
-meter = 100.0
-drain = 30.0
 duration = 4.0
 priority = 3
 speed_mult = 0.6
 color = Color(0.6, 0.55, 0.85, 1)
-particles = 5
+drift = ExtResource("1_nj4lf")

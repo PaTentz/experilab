@@ -1,14 +1,33 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/conditions/condition_cloud.gd" id="1"]
+[ext_resource type="Material" path="res://resources/conditions/looks/soft_dot.tres" id="dot"]
 [ext_resource type="Resource" path="res://resources/conditions/burning.tres" id="2"]
 
-[node name="BurningGround" type="Node3D"]
+[sub_resource type="QuadMesh" id="QuadMesh_ub5xl"]
+material = ExtResource("dot")
+size = Vector2(0.35, 0.35)
+
+[sub_resource type="Gradient" id="Gradient_p43p7"]
+colors = PackedColorArray(1, 0.5, 0.15, 0.9, 0.5, 0.25, 0.075, 0)
+
+[node name="BurningGround" type="Node3D" unique_id=637836945]
 script = ExtResource("1")
 radius = 2.5
 height = 1.5
 life = 6.0
 gives = ExtResource("2")
 gives_per_s = 120.0
-color = Color(1, 0.5, 0.15, 0.9)
-style = 1
+
+[node name="Look" type="CPUParticles3D" parent="." unique_id=101484382]
+amount = 62
+lifetime = 0.7
+mesh = SubResource("QuadMesh_ub5xl")
+emission_shape = 3
+emission_box_extents = Vector3(2, 0.05, 2)
+direction = Vector3(0, 1, 0)
+spread = 10.0
+gravity = Vector3(0, 3, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.6
+color_ramp = SubResource("Gradient_p43p7")

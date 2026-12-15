@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="ConditionDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/conditions/drift/sparks.tscn" id="1_twtww"]
 
 [resource]
 script = ExtResource("1")
 id = &"rattled"
 title = "Rattled"
 about = "Steady fire built it up (the assault rifle): it cuts what it's winding up, or the next attack it starts within 3 s. Each time in a row it takes longer to rattle, bosses longest."
-meter = 100.0
 drain = 45.0
 duration = 3.0
 control = true
@@ -15,5 +15,5 @@ priority = 5
 cuts_windup = true
 waits_for_windup = true
 color = Color(0.85, 0.9, 1, 1)
-particles = 3
+drift = ExtResource("1_twtww")
 start_sound = "dazed"

@@ -338,6 +338,31 @@ func _condition_checks(player) -> void:
 	look.show_bits(bits)
 	var look_ok: bool = look._bits.size() == 2 and look._badges.filter(func(x) -> bool: return x.visible).size() == 2
 	look.queue_free()
+	# Looks are scenes: what drifts off a body is its condition's drift scene (tinted, sized to the
+	# body; a new scene needs no code), and a cloud shows its scene's own Look child.
+	var odd = burning.duplicate()
+	var sparkle := CPUParticles3D.new()
+	sparkle.name = "Sparkle"
+	sparkle.amount = 3
+	var ps := PackedScene.new()
+	ps.pack(sparkle)
+	sparkle.free()
+	odd.drift = ps
+	var look2 = LK.new()
+	look2.radius = 0.7
+	root.add_child(look2)
+	var one := Array([odd], TYPE_OBJECT, &"Resource", load("res://scripts/conditions/condition_def.gd"))
+	look2.show_list(one)
+	var drifted = look2._bits.get(odd)
+	var drift_ok: bool = drifted != null and drifted.name == "Sparkle" and drifted.amount == 3 and drifted.color == odd.color \
+		and is_equal_approx(drifted.emission_box_extents.x, 0.7) and drifted.emitting
+	look2.queue_free()
+	var steam = load("res://scenes/conditions/steam_cloud.tscn").instantiate()
+	root.add_child(steam)
+	var cloud_look: bool = steam._parts != null and steam._parts == steam.get_node("Look")
+	steam.queue_free()
+	_check("conditions: what drifts off a body is its drift scene (any scene, tinted, sized to the body); a cloud's look is its scene's Look child",
+		drift_ok and cloud_look, [drifted.name if drifted != null else null, drift_ok, cloud_look])
 	player.conditions.clear()
 	load("res://scripts/kit/volley.gd").clear_all(self)
 	_check("conditions: death clears them; the book's ids, slots, sounds and scenes hold together; codex page, Lab tabs and knobs; friends see yours online (bits -> the same look)",

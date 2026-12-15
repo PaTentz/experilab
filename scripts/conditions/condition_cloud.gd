@@ -2,7 +2,7 @@
 class_name ConditionCloud
 extends Node3D
 ## Something left on the ground for a while (docs/conditions.md): a cloud of steam you can't see
-## through, burning ground, a puddle of oil. Everything with conditions inside it (enemies on
+## through, burning ground. Its look is the scene's own "Look" child (edit it there). Everything with conditions inside it (enemies on
 ## the kit, players) has its `gives` built up while it stands there; `blocks_sight` makes
 ## enemies unable to see through it. A scene each in res://scenes/conditions/ (reactions and
 ## shots leave them).
@@ -17,21 +17,17 @@ const GROUP := "condition_clouds"
 @export_range(0.0, 1000.0, 5.0) var gives_per_s := 80.0   ## how fast it builds it (per second)
 ## Enemies can't see through it (steam, smoke): their moves that need to see you wait.
 @export var blocks_sight := false
-@export var color := Color(1, 1, 1, 0.5)
-## What it looks like: a soft dome of puffs (steam, smoke) or flames licking up off the ground.
-@export_enum("Puffs", "Flames", "Puddle") var style := 0
 
 var by: Node   ## who made it (credit for what it does)
 var _t := 0.0
-var _parts: CPUParticles3D
-var _disc: MeshInstance3D
+var _parts: CPUParticles3D   ## its look: the scene's "Look" child (particles), stops as it fades
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	if blocks_sight:
 		add_to_group("sight_blockers")
-	_build_look()
+	_parts = get_node_or_null("Look") as CPUParticles3D
 
 
 func _physics_process(delta: float) -> void:
@@ -44,8 +40,6 @@ func _physics_process(delta: float) -> void:
 	var fade := clampf(life - _t, 0.0, 1.0)
 	if _parts != null:
 		_parts.emitting = fade > 0.3
-	if _disc != null:
-		(_disc.material_override as StandardMaterial3D).albedo_color.a = color.a * fade
 	if gives != null:
 		var at := global_position
 		for c in Conditions.near(at + Vector3.UP * height * 0.5, radius + height):
@@ -72,58 +66,3 @@ static func sight_blocked(tree: SceneTree, a: Vector3, b: Vector3) -> bool:
 			return true
 	return false
 
-
-func _build_look() -> void:
-	if style == 2:   # a flat puddle
-		_disc = MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = radius
-		cyl.bottom_radius = radius
-		cyl.height = 0.03
-		_disc.mesh = cyl
-		_disc.position.y = 0.03
-		var m := StandardMaterial3D.new()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = color
-		m.metallic = 0.6
-		m.roughness = 0.1
-		_disc.material_override = m
-		_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_disc)
-		return
-	_parts = CPUParticles3D.new()
-	_parts.local_coords = false
-	_parts.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	var mesh := QuadMesh.new()
-	mesh.material = ConditionLook.soft_material()
-	_parts.mesh = mesh
-	var fade := Gradient.new()
-	if style == 1:   # flames
-		mesh.size = Vector2(0.35, 0.35)
-		_parts.amount = int(clampf(radius * radius * 10.0, 16.0, 120.0))
-		_parts.lifetime = 0.7
-		_parts.emission_box_extents = Vector3(radius * 0.8, 0.05, radius * 0.8)
-		_parts.direction = Vector3.UP
-		_parts.spread = 10.0
-		_parts.gravity = Vector3(0, 3.0, 0)
-		_parts.initial_velocity_min = 0.6
-		_parts.initial_velocity_max = 1.6
-		fade.set_color(0, Color(color, 0.9))
-		fade.set_color(1, Color(color.darkened(0.5), 0.0))
-	else:   # puffs
-		mesh.size = Vector2(1.2, 1.2) * clampf(radius / 3.0, 0.6, 2.0)
-		_parts.amount = int(clampf(radius * radius * 6.0, 20.0, 90.0))
-		_parts.lifetime = 2.2
-		_parts.emission_box_extents = Vector3(radius * 0.75, height * 0.4, radius * 0.75)
-		_parts.position.y = height * 0.45
-		_parts.direction = Vector3.UP
-		_parts.spread = 180.0
-		_parts.gravity = Vector3(0, 0.25, 0)
-		_parts.initial_velocity_min = 0.05
-		_parts.initial_velocity_max = 0.3
-		_parts.preprocess = 1.0
-		fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-		fade.colors = PackedColorArray([Color(color, 0.0), color, Color(color, 0.0)])
-	_parts.color_ramp = fade
-	add_child(_parts)
-	_parts.emitting = true

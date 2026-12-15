@@ -1,14 +1,13 @@
 [gd_resource type="Resource" script_class="ConditionDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/conditions/condition_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/conditions/drift/frost.tscn" id="1_kraus"]
 
 [resource]
 script = ExtResource("1")
 id = &"frozen"
 title = "Frozen"
 about = "Can't act; its posture stays where you left it. A heavy hit (a slam, an explosive) shatters it for big damage; fire thaws it."
-meter = 100.0
-drain = 30.0
 duration = 3.0
 control = true
 priority = 9
@@ -16,7 +15,7 @@ stops_acting = true
 holds_posture = true
 dash_clears = true
 color = Color(0.72, 0.93, 1, 1)
-particles = 4
+drift = ExtResource("1_kraus")
 coat = 0.45
 screen_tint = 0.35
 start_sound = "freeze"

@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://resources/conditions/looks/soft_dot.tres" id="1_srdfn"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_ktt7g"]
+material = ExtResource("1_srdfn")
+size = Vector2(0.12, 0.12)
+
+[sub_resource type="Gradient" id="Gradient_ko0bl"]
+colors = PackedColorArray(1, 1, 1, 0.95, 1, 1, 1, 0)
+
+[node name="Motes" type="CPUParticles3D" unique_id=328772418]
+mesh = SubResource("QuadMesh_ktt7g")
+emission_shape = 3
+emission_box_extents = Vector3(0.45, 0.8, 0.45)
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0.3, 0)
+initial_velocity_min = 0.1
+initial_velocity_max = 0.3
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+color_ramp = SubResource("Gradient_ko0bl")

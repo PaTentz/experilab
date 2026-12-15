@@ -39,7 +39,7 @@ the tests read the book.
 | Lasting | `duration`, `stacking` (Refresh / Add / Keep), `max_stacks`, `becomes` (filled again while on: turns into this; chilled -> frozen), `control` (frozen, shocked, launched: wears off, see Rules), `priority` (which icons first) |
 | While it's on | `damage_per_s`, `speed_mult`, `damage_taken_mult`, `posture_taken_mult`, `stops_acting`, `holds_posture`, `cuts_windup` (+ `waits_for_windup`: nothing winding up, it cuts the next wind-up while on, once), `blocks_heal`, `launch`, `ends_on_landing` |
 | Ending early | `dash_clears` (a dash shakes it off: you) |
-| Look | `color`, `particles` (flames, drips, sparks, frost, motes), `coat` (a see-through coat over the body), `badge` (its name over the head), `screen_tint` (on you: the screen edges), `start_sound`, `net_slot` (0..5: friends online see it on you) |
+| Look | `color`, `drift` (a particles scene in scenes/conditions/drift/: flames, drips, sparks, frost, motes; tinted its colour, sized to the body; a new one = a new scene), `coat` (a see-through coat over the body), `badge` (its name over the head), `screen_tint` (on you: the screen edges), `start_sound`, `net_slot` (0..5: friends online see it on you) |
 
 ### ReactionDef
 
@@ -53,7 +53,7 @@ the tests read the book.
 
 A scene left on the ground: `radius`, `height`, `life`, `gives` + `gives_per_s` (builds a
 condition on everything inside), `blocks_sight` (enemies can't see through it: their moves that
-need sight wait), `color`, `style` (puffs, flames, puddle). In group `condition_clouds`; the end
+need sight wait); its look is the scene's own `Look` child (particles; the soft dot material is resources/conditions/looks/soft_dot.tres). In group `condition_clouds`; the end
 of a fight clears them (Volley.clear_all).
 
 ## What's in the book (wave 1)
