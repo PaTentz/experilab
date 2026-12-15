@@ -1390,6 +1390,26 @@ func _compile_checks() -> void:
 			dead.append("%s: %s" % d)
 	_check("tidy: no dead functions or consts (every one of %d in scripts/ is used somewhere)" % defs.size(), dead.is_empty() and defs.size() > 1000, dead)
 	_check("tidy: every material file (%d) is under assets/materials/" % mats, strays.is_empty() and mats > 50, strays)
+	# Godot 4.8 beta 2: an exported "x: PackedStringArray = []" loads empty in the editor, and saving the
+	# file then deletes its values (it wiped the skies' events, 2026-12-15). Write ":= PackedStringArray()".
+	var wiped := []
+	var wipe_rx := RegEx.create_from_string("(?m)^@export.*: *Packed\\w+ *= *\\[.*$")
+	todo = ["res://scripts"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d: String in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				for m: RegExMatch in wipe_rx.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+					wiped.append(f + ": " + m.get_string().left(60))
+	_check("tidy: no exported packed array starts as [] (the editor would wipe its saved values)", wiped.is_empty(), wiped)
+	var skies_with := {}
+	for sky: String in ["drift", "furnace", "hollow_city", "wrong_place"]:
+		skies_with[sky] = Array(load("res://resources/skies/%s.tres" % sky).events)
+	var known: Dictionary = root.get_node("Skies").EVENTS
+	_check("skies: the four worlds with rare sky events still have them, every name a real one",
+		skies_with.values().all(func(e: Array) -> bool: return not e.is_empty() and e.all(func(x: String) -> bool: return known.has(x))), skies_with)
 
 
 func _save_file_checks() -> void:
