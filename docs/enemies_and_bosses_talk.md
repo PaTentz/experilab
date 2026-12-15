@@ -125,5 +125,22 @@ it doesn't circle. Both are to build, as shared kit pieces.
 heading, skids open if it misses; leaps up at you on walls, roofs and in the air; a hit in the
 air knocks it down; sidesteps a long aim.
 
-**Open:** how mean the leap is (dodge only, or also parry / knock down in the air); what happens
-when it catches you (a hit, or it pins you); alone or in a pack; its look; where it lives.
+**Decided (user):** "yeah the hit. so revise and push further if you think its needed" -> when it
+catches you it is a hit, not a pin.
+
+**The pouncer, revised (proposals, nothing below agreed):**
+- **It picks its moment:** it leaps when you commit (hook, heal, dash, landing), always with the
+  full warning. So you can bait it: fake a commitment to draw the leap.
+- **It can't be waited out:** if you give it nothing it closes in and leaps anyway after a few seconds.
+- **The opening depends on the answer:** dodge ~0.6 s, knocked out of the air ~1.5 s, parried ~2 s.
+  Then it hops back out.
+- **A quick swipe** (light, ~10 health) if you stay glued to it.
+- **Out of its reach:** it breaks your line of sight instead of standing there to be shot.
+- **First numbers:** warning ~0.6 s, flight ~0.5 s, the hit ~25 of your 100 health, dies in 2-3
+  good openings.
+- **Packs (2-3):** one leaps at a time, never a second before the first has landed.
+- **Stronger version later:** a second leap straight after a miss, and a fake crouch.
+- **Dropped:** the free hit after any dodge (too easy with the sword); a sidestep every time you aim
+  (now only now and then).
+
+**Open:** whether "it picks its moment" is its main idea; its body and look; where it lives.
