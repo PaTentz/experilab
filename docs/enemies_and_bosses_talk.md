@@ -753,3 +753,8 @@ the names, 40 things to find): 39 right on the first guess, 1 on the second; its
 sword, twice: 59.0 s and 54.0 s, 1 switch each; the rifle's right mouse does nothing yet. (Three fights, so a hint, not proof.)
 **Claude's pick, waiting on the user:** the rifle's Limpet. Right mouse sticks a small bomb to an enemy, wall or floor; it waits for you. A
 shotgun blast or a slam sets it off; under your feet the blast throws you up and doesn't hurt you. On a marked enemy it does double.
+
+**User (2026-12-15), on the Limpet:** "hmmm i kiiinda like the idea. but i think i 'd like it to have a grenade launcher of some sort. it will
+explode when it touches anything, or i can shout it in the air, for explosion! what do you think?"
+**Claude:** better than the Limpet, which it replaces. Suggested: any of your guns can shoot it; shot in the air it blows up bigger than on
+touch, so the harder thing pays more; thrown in an arc, slow enough to hit; your own blast throws you and doesn't hurt. Waiting on the user.
