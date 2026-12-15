@@ -588,3 +588,147 @@ func _color_checks(player) -> void:
 	_check("colours: a change reaches the HUD's shared colours, the rope and the gun's flash at once, and goes back",
 		got.all(func(c: Color) -> bool: return c.is_equal_approx(pink)) and US.DANGER == was["danger"]
 		and player.grapple.ROPE_MATERIAL.albedo_color.is_equal_approx(was["rope"]), [got, US.DANGER])
+
+
+## Transparency in the Lab: each slider reaches what it's about, all at once, and goes back.
+func _transparency_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var fx = root.get_node("Fx")
+	var found: Array = lab.search_matches("transparency").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var need := ["FX/effects_opacity", "FX/weapon_opacity", "FX/slash_opacity", "FX/rope_opacity", "FX/explosion_opacity", "FX/number_opacity",
+		"Pistol shots/opacity", "Pistol shots/flash_opacity", "Pistol shots/hit_opacity", "HUD/hud_opacity", "HUD/panel_opacity", "HUD/crosshair_opacity", "Fight UI/small_bar_opacity"]
+	_check("transparency: every slider found by that word", need.all(func(k: String) -> bool: return found.has(k))
+		and lab.search_matches("transparent").size() == found.size(), [found.size(), need.filter(func(k: String) -> bool: return not found.has(k))])
+	var W2 = load("res://scripts/weapons/weapons.gd")
+	await _hold_weapon(player, W2.slot_of(&"pistol"))
+	var seen := func(opacity: float) -> Array:   # (how see-through the effects of one go are)
+		var had: Array = fx.world().get_children()
+		var look = W2.def(W2.slot_of(&"pistol")).streak_now()
+		player.gun.view.flash_in(look)
+		fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -20)]), look, look.color, 1.0)
+		fx.impact(Vector3(0, 50, 0), look.hit_look(), 1.0)
+		fx.explosion(Vector3(0, 50, 0), 2.0, Color.RED)
+		fx.shockwave(Vector3(0, 50, 0), 2.0, Color.RED)
+		fx.kill_burst(Vector3(0, 50, 0), Color.RED)
+		fx.hit_bits(Vector3(0, 50, 0), Vector3.UP, 3, 1.0)
+		var off := 0
+		var n := 0
+		for c in fx.world().get_children():
+			if c is MeshInstance3D and not had.has(c):
+				n += 1
+				off += 0 if absf(c.transparency - (1.0 - opacity)) < 0.01 else 1
+				c.queue_free()
+		return [n, off, player.gun.view.flash.transparency]
+	var solid: Array = seen.call(1.0)
+	lab.set_value("FX", "effects_opacity", 0.4)
+	var faint: Array = seen.call(0.4)
+	lab.set_value("FX", "effects_opacity", null)
+	_check("transparency: one slider reaches bullets, flashes, hits, explosions, rings, kills and bits; solid as they come",
+		solid[0] >= 20 and solid[1] == 0 and solid[2] == 0.0 and faint[0] == solid[0] and faint[1] == 0 and absf(faint[2] - 0.6) < 0.01, [solid, faint])
+	lab.set_value("Pistol shots", "flash_opacity", 0.25)
+	lab.set_value("Pistol shots", "hit_opacity", 0.25)
+	var gun_look = W2.def(W2.slot_of(&"pistol")).streak_now()
+	player.gun.ammo = 5
+	player.gun.shoot()
+	var one := [player.gun.view.flash.transparency, gun_look.hit_look().a]
+	lab.set_value("Pistol shots", "flash_opacity", null)
+	lab.set_value("Pistol shots", "hit_opacity", null)
+	lab.set_value("FX", "weapon_opacity", 0.3)
+	var hands: Array = get_nodes_in_group("in_your_hands")
+	var fit: bool = hands.all(func(g) -> bool: return absf(g.transparency - 0.7) < 0.01)
+	lab.set_value("FX", "weapon_opacity", null)
+	var hud = get_first_node_in_group("hud")
+	lab.set_value("HUD", "hud_opacity", 0.5)
+	lab.set_value("HUD", "panel_opacity", 0.5)
+	var h := [hud.modulate.a, hud._panel_layer.modulate.a]
+	lab.set_value("HUD", "hud_opacity", null)
+	lab.set_value("HUD", "panel_opacity", null)
+	_check("transparency: a gun's own flash and hits, the weapons and arm in your hands, the HUD and its box; and back",
+		one[0] == 0.75 and one[1] == 0.25 and hands.size() > 20 and hands.has(player.camera.get_node("FistArm")) and fit and hands.all(func(g) -> bool: return g.transparency == 0.0)
+		and h == [0.5, 0.5] and hud.modulate.a == 1.0 and hud._panel_layer.modulate.a == 1.0, [one, hands.size(), fit, h])
+
+
+## Fade in and fade out settings: pop-ups, flashes, bars and effects come up and go over the time you set.
+func _fade_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var fx = root.get_node("Fx")
+	var hud = get_first_node_in_group("hud")
+	var found: Array = lab.search_matches("fade").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
+	var need := ["FX/number_fade_in", "FX/word_fade_in", "FX/condition_fade_out", "FX/rope_fade_out", "FX/effects_fade_in", "FX/explosion_fade_out", "HUD/fade_in_time", "HUD/fade_out_time",
+		"HUD/hit_marker_fade_in", "HUD/hurt_flash_fade_in", "Fight UI/small_bar_fade_in", "Pistol shots/fade_out", "Pistol shots/flash_fade_out"]
+	_check("fades: found by \"fade\", in and out", need.all(func(k: String) -> bool: return found.has(k)), need.filter(func(k: String) -> bool: return not found.has(k)))
+	# The hit marker: up over its time, and a second hit on the way doesn't start it again.
+	lab.set_value("HUD", "hit_marker_fade_in", 0.2)
+	hud._hit = 1.0
+	hud._process(0.1)
+	var half: float = hud._risen("hit", hud.hit_marker_fade_in)
+	hud._hit = 1.0
+	hud._process(0.05)
+	var more: float = hud._risen("hit", hud.hit_marker_fade_in)
+	var held: float = hud._hit
+	hud._process(0.1)
+	hud._process(0.1)
+	var after: float = hud._hit
+	lab.set_value("HUD", "hit_marker_fade_in", null)
+	hud._hit = 0.0
+	_check("fades: the hit marker comes up over its time, quick hits don't restart it, then it goes",
+		absf(half - 0.5) < 0.05 and more > half + 0.2 and held == 1.0 and after < 0.6, [half, more, held, after])
+	# The parts that show when they change.
+	lab.set_value("HUD", "fade_in_time", 1.0)
+	lab.set_value("HUD", "fade_out_time", 2.0)
+	hud._came.erase("smoke")
+	hud._changed["smoke"] = hud._now()
+	var parts := []
+	var start: float = hud._clock
+	for t: float in [0.0, 0.5, 1.5, 3.0, 4.5]:   # (shown 2 s, out over 2)
+		hud._clock = start + t
+		parts.append(hud.shown("smoke"))
+	hud._clock = start
+	hud._changed.erase("smoke")
+	lab.set_value("HUD", "fade_in_time", null)
+	lab.set_value("HUD", "fade_out_time", null)
+	_check("fades: parts that show on a change come up and melt away over your times", absf(parts[0]) < 0.05 and absf(parts[1] - 0.5) < 0.05
+		and parts[2] == 1.0 and absf(parts[3] - 0.5) < 0.05 and parts[4] == 0.0, parts)
+	# A gun's flash, and the rope after you let go.
+	var W2 = load("res://scripts/weapons/weapons.gd")
+	await _hold_weapon(player, W2.slot_of(&"pistol"))
+	lab.set_value("Pistol shots", "flash_fade_in", 0.1)
+	lab.set_value("Pistol shots", "flash_fade_out", 0.2)
+	var view = player.gun.view
+	view.set_process(false)
+	view.flash_in(W2.def(W2.slot_of(&"pistol")).streak_now())
+	view.shot(0.0, 0.0)
+	var flash := [view.flash.transparency]
+	for i in 10:
+		view._process(0.04)
+		flash.append(view.flash.transparency if view.flash.visible else 1.0)
+	view.set_process(true)
+	lab.set_value("Pistol shots", "flash_fade_in", null)
+	lab.set_value("Pistol shots", "flash_fade_out", null)
+	lab.set_value("FX", "rope_fade_out", 0.4)
+	var g = player.grapple
+	g._rope_up = 1.0
+	g._rope_end = player.global_position + Vector3(0, 6, -6)
+	g._update_visuals(0.2)
+	var rope := [g._rope.visible, g._rope.transparency]
+	g._update_visuals(0.3)
+	rope.append(g._rope.visible)
+	lab.set_value("FX", "rope_fade_out", null)
+	_check("fades: a gun's flash glows up and away, the rope fades after you let go",
+		flash[0] == 1.0 and flash.min() < 0.1 and flash[5] > flash.min() and flash[5] < 1.0 and flash[-1] == 1.0 and rope[0] and absf(rope[1] - 0.5) < 0.05 and not rope[2], [flash, rope])
+	# Effects and numbers.
+	lab.set_value("FX", "effects_fade_in", 0.2)
+	lab.set_value("FX", "number_fade_in", 0.5)
+	fx._num_last = {}
+	var had: Array = fx.world().get_children()
+	fx.explosion(player.global_position + Vector3(0, 30, 0), 2.0, Color.RED)
+	var balls: Array = fx.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and not had.has(n))
+	var clear: bool = balls.size() == 3 and balls.all(func(n) -> bool: return n.transparency == 1.0)
+	fx.damage_number(player.camera.global_position - player.camera.global_basis.z * 4.0, 5.0, false)
+	var num: Dictionary = fx._numbers.back()
+	fx._update_numbers(0.1)
+	var a1: float = num["label"].modulate.a
+	lab.set_value("FX", "effects_fade_in", null)
+	lab.set_value("FX", "number_fade_in", null)
+	fx._update_numbers(0.01)
+	_check("fades: effects start clear, a damage number comes up over its time", clear and a1 > 0.15 and a1 < 0.35 and num["label"].modulate.a == 1.0, [balls.size(), clear, a1, num["label"].modulate.a])

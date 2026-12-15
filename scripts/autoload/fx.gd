@@ -44,6 +44,30 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0, 400) var max_bullet_holes := 80   ## the most bullet holes kept at once; the oldest goes when a new one comes. More = walls stay marked longer, a bit slower
 @export_range(0, 100) var max_casings := 24   ## the most shell casings lying around at once; the oldest goes first. More = messier floors, a bit slower
 
+@export_group("Transparency")
+@export_range(0.0, 1.0, 0.05) var effects_opacity := 1.0      ## one slider over every effect of a fight (bullets, gun flashes, hits, explosions, rings, bits, the sword's arc): 1 = as they are, 0.5 = you see through them, 0 = gone. Enemies' own shots stay solid, so you can always see them coming
+@export_range(0.0, 1.0, 0.05) var weapon_opacity := 1.0:      ## how solid the weapon and the arm in your hands are. Less = you see the fight through them, 0 = no weapon on screen
+	set(v):
+		weapon_opacity = v
+		WeaponModel.hands_opacity = v
+		if is_inside_tree():
+			for n in get_tree().get_nodes_in_group(WeaponModel.IN_HANDS):
+				(n as GeometryInstance3D).transparency = 1.0 - v
+@export_range(0.0, 0.5, 0.01) var effects_fade_in := 0.0      ## how long every effect takes to appear, in seconds (hits, explosions, rings, kills, bits, bullets). 0 = at once; more = softer, less punch
+@export_range(0.0, 1.0, 0.05) var slash_opacity := 1.0        ## how solid the sword's glowing arc and the bright line on what it cuts are. 0 = gone
+@export_range(0.0, 1.0, 0.05) var rope_opacity := 1.0         ## how solid your hook and its rope are. 0 = gone
+@export_range(0.0, 1.0, 0.05) var rope_fade_in := 0.0         ## how long the rope takes to appear when you fire the hook, in seconds. 0 = at once
+@export_range(0.0, 2.0, 0.05) var rope_fade_out := 0.0        ## how long the rope takes to fade away after you let go, in seconds. 0 = gone at once
+@export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, in the Shots tab. 0 = gone
+@export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
+@export_range(0.0, 1.0, 0.05) var explosion_opacity := 1.0    ## how solid explosions are: the fire, the smoke and their light. Less = you see who's still standing in there
+@export_range(0.1, 4.0, 0.1) var explosion_fade_out := 1.0    ## how long explosions take to fade out: 1 = as normal (fire 0.2 seconds, smoke 0.9), 2 = twice as long
+@export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
+@export_range(0.1, 4.0, 0.1) var kill_fade_out := 1.0         ## how long that burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long
+@export_range(0.0, 1.0, 0.05) var wave_opacity := 1.0         ## how solid the rings along the ground are (slam, double jump, parry). 0 = gone
+@export_range(0.1, 4.0, 0.1) var wave_fade_out := 1.0         ## how long those rings take to fade out: 1 = as normal (0.3 seconds), 2 = twice as long
+@export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the bits and body pieces that fly off are. 0 = gone
+
 @export_group("All pop-ups")
 ## How solid everything in the Pop-ups tab is at once: 1 = as set below, 0.5 = all half see-through, 0 = nothing shows.
 @export_range(0.0, 1.0, 0.05) var pop_opacity := 1.0
@@ -59,6 +83,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.2, 2.0, 0.05) var number_time := 0.6         ## how long damage numbers stay on screen, in seconds
 @export_range(1.0, 2.0, 0.05) var number_pop := 1.3          ## damage numbers start this much bigger and snap down to size (1 = no pop)
 @export_range(0.0, 1.0, 0.05) var number_opacity := 1.0      ## how solid damage numbers are: 1 = solid, 0.5 = you see the enemy through them, 0 = gone
+@export_range(0.0, 1.0, 0.01) var number_fade_in := 0.0        ## how long a damage number takes to appear, in seconds. 0 = at once (the snappiest)
 @export_range(0.0, 0.95, 0.05) var number_fade_from := 0.35  ## when they start to fade: 0 = fading from the moment they appear, 0.9 = solid almost to the end
 @export_range(0.0, 1.5, 0.01) var number_join := 0.0         ## hits on the same spot within this many seconds add up into one growing number. 0 = a number for every shot, 0.3 = the rifle shows one running total
 @export_range(0.0, 150.0, 1.0) var number_scatter := 16.0    ## how far apart numbers land from each other, in pixels. More = they cover each other less but spread over the enemy, 0 = all on one spot
@@ -69,12 +94,16 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_group("Words over enemies")
 @export var words := true   ## words pop up over an enemy when something happens to it (a condition starting, CRASH)
 @export_range(0.0, 1.0, 0.05) var word_opacity := 1.0   ## how solid those words are: 1 = solid, 0 = gone
+@export_range(0.0, 1.0, 0.01) var word_fade_in := 0.0    ## how long those words take to appear, in seconds. 0 = at once
+@export_range(0.0, 0.95, 0.05) var word_fade_from := 0.33   ## when they start to fade out: 0 = from the moment they appear, 0.9 = solid almost to the end
 @export_range(8.0, 64.0, 1.0) var word_size := 22.0     ## how big those words are, in pixels at 1080p
 @export_range(0.2, 3.0, 0.05) var word_time := 0.6      ## how long those words stay, in seconds
 @export_range(0.0, 150.0, 1.0) var word_rise := 46.0    ## how far those words float up, in pixels
 
 @export_group("Conditions on enemies")
 @export_range(0.0, 1.0, 0.05) var badge_opacity := 1.0   ## how solid the names over an enemy's head are (MARKED, BURNING): 1 = solid, 0 = gone
+@export_range(0.0, 2.0, 0.05) var condition_fade_in := 0.0    ## how long a condition's name and its layer over the body take to appear, in seconds. 0 = at once
+@export_range(0.0, 3.0, 0.05) var condition_fade_out := 0.0   ## how long they take to go away when it ends, in seconds. 0 = at once
 @export_range(0.3, 3.0, 0.05) var badge_size := 1.0      ## how big those names are (1 = normal)
 @export_range(0.0, 1.0, 0.05) var meter_opacity := 1.0   ## how solid the small rings filling up beside an enemy's health bar are: 1 = solid, 0 = gone
 @export_range(0.3, 3.0, 0.05) var meter_size := 1.0      ## how big those rings are (1 = normal)
@@ -324,12 +353,18 @@ func fading(color: Color) -> StandardMaterial3D:
 	return m
 
 
-func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
+## opacity: how solid it is (1 = as its material is), under the Lab's one slider for all effects.
+func _instance(mesh: Mesh, mat: Material, opacity := 1.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var clear := 1.0 - clampf(opacity * effects_opacity, 0.0, 1.0)
+	m.transparency = clear
 	_root.add_child(m)
+	if effects_fade_in > 0.0:
+		m.transparency = 1.0
+		m.create_tween().tween_property(m, "transparency", clear, effects_fade_in)
 	return m
 
 
@@ -343,7 +378,7 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 	var length := from.distance_to(to)
 	if length < 0.1:
 		return
-	var m := _instance(_unit_box, unshaded(color))
+	var m := _instance(_unit_box, unshaded(color), color.a)
 	m.global_position = (from + to) * 0.5
 	var d := (to - from).normalized()
 	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
@@ -359,20 +394,34 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float) -> void:
 	if not tracers_enabled or way.size() < 2:
 		return
+	if look.length <= 0.0 and (look.fade_in > 0.0 or look.fade_out > 0.0):   # (a beam that fades: as thick all along)
+		for i in way.size() - 1:
+			var b := _instance(_unit_box, unshaded(color))
+			_stretch(b, way[i], way[i + 1], 0.035 * width)
+			var full := color.a * look.opacity * effects_opacity
+			b.transparency = 1.0 - full if look.fade_in <= 0.0 else 1.0
+			var bt := b.create_tween()
+			if look.fade_in > 0.0:
+				bt.tween_property(b, "transparency", 1.0 - full, look.fade_in)
+			bt.tween_interval(look.beam_time)
+			if look.fade_out > 0.0:
+				bt.tween_property(b, "transparency", 1.0, look.fade_out)
+			bt.tween_callback(b.queue_free)
+		return
 	if look.length <= 0.0:
 		for i in way.size() - 1:
-			tracer(way[i], way[i + 1], color, width, look.beam_time)
+			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width, look.beam_time)
 		return
 	var total := 0.0
 	for i in way.size() - 1:
 		total += way[i].distance_to(way[i + 1])
 	if total < 0.1:
 		return
-	var m := _instance(_unit_box, unshaded(color))
+	var m := _instance(_unit_box, unshaded(color), color.a * look.opacity)
 	var trail: MeshInstance3D = null
 	var behind := look.speed * look.trail_time
 	if behind > 0.0 and look.trail_strength > 0.0:
-		trail = _instance(_unit_box, _see_through(Color(color, look.trail_strength)))
+		trail = _instance(_unit_box, _see_through(Color(color, look.trail_strength)), color.a * look.opacity)
 		m.tree_exited.connect(trail.queue_free)
 	var fly := func(head: float) -> void:   # (head: metres along the way; past its end the rest catches up)
 		var front := _along(way, minf(head, total))
@@ -381,9 +430,19 @@ func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float
 		if trail != null:
 			_stretch(trail, _along(way, clampf(head - look.length - behind, 0.0, total)), back, 0.035 * width * look.trail_width)
 	fly.call(0.5 * look.length)   # (seen on its first frame, however close it lands)
-	var end := total + look.length + behind
+	var lines: Array = [m] if trail == null else [m, trail]
+	if look.fade_in > 0.0:
+		for s: MeshInstance3D in lines:
+			var clear := 1.0 - color.a * look.opacity * effects_opacity
+			s.transparency = 1.0
+			s.create_tween().tween_property(s, "transparency", clear, look.fade_in)
+	var end := total + look.length + behind if look.fade_out <= 0.0 else maxf(total, look.length)   # (fading out: it stays where it landed)
 	var tw := m.create_tween()
 	tw.tween_method(fly, 0.5 * look.length, end, end / maxf(look.speed, 1.0))
+	if look.fade_out > 0.0:
+		tw.tween_interval(maxf(look.fade_in - end / maxf(look.speed, 1.0), 0.0))
+		for i in lines.size():
+			(tw if i == 0 else tw.parallel()).tween_property(lines[i], "transparency", 1.0, look.fade_out)
 	tw.tween_callback(m.queue_free)
 
 
@@ -424,13 +483,17 @@ func impact(at: Vector3, color := Color(1.0, 1.0, 0.85), size := 1.0) -> void:
 		Net.mirror_fx("impact", [at, color, size])
 	if not impacts_enabled or size <= 0.0:
 		return
-	var m := _instance(_sphere_mesh, unshaded(color))
+	var m := _instance(_sphere_mesh, unshaded(color), color.a * hit_flash_opacity)
 	m.global_position = at
 	var base := 0.24 * size
 	m.scale = Vector3.ONE * base
 	var tw := m.create_tween()
 	tw.tween_property(m, "scale", Vector3.ONE * base * 2.0, 0.05)
-	tw.tween_property(m, "scale", Vector3.ONE * 0.002, 0.08)
+	if hit_flash_fade_out > 0.0:
+		tw.tween_interval(maxf(effects_fade_in - 0.05, 0.0))
+		tw.tween_property(m, "transparency", 1.0, hit_flash_fade_out)
+	else:
+		tw.tween_property(m, "scale", Vector3.ONE * 0.002, 0.08)
 	tw.tween_callback(m.queue_free)
 
 
@@ -457,29 +520,29 @@ func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = color.lightened(0.3)
 	light.omni_range = 9.0
-	light.light_energy = 8.0
+	light.light_energy = 8.0 * kill_opacity * effects_opacity
 	light.shadow_enabled = false
 	_root.add_child(light)
 	light.global_position = at
 	var lt := light.create_tween()
-	lt.tween_property(light, "light_energy", 0.0, 0.3)
+	lt.tween_property(light, "light_energy", 0.0, 0.3 * kill_fade_out)
 	lt.tween_callback(light.queue_free)
 
 	var flash_mat := fading(Color(1, 1, 1, 0.9))
-	var ball := _instance(_sphere_mesh, flash_mat)
+	var ball := _instance(_sphere_mesh, flash_mat, kill_opacity)
 	ball.global_position = at
 	var bt := ball.create_tween().set_parallel(true)
 	bt.tween_property(ball, "scale", Vector3.ONE * 3.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	bt.tween_property(flash_mat, "albedo_color:a", 0.0, 0.15)
+	bt.tween_property(flash_mat, "albedo_color:a", 0.0, 0.15 * kill_fade_out)
 	bt.chain().tween_callback(ball.queue_free)
 
 	var ring_mat := fading(color.lightened(0.4))
-	var ring := _instance(_ring_mesh, ring_mat)
+	var ring := _instance(_ring_mesh, ring_mat, kill_opacity)
 	ring.global_position = at
 	ring.scale = Vector3.ONE * 0.3
 	var rt := ring.create_tween().set_parallel(true)
 	rt.tween_property(ring, "scale", Vector3(4.0, 0.4, 4.0), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.35)
+	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.35 * kill_fade_out)
 	rt.chain().tween_callback(ring.queue_free)
 
 	confetti(at, bits)
@@ -495,36 +558,36 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.omni_range = radius * 3.0
-	light.light_energy = 10.0
+	light.light_energy = 10.0 * explosion_opacity * effects_opacity
 	_root.add_child(light)
 	light.global_position = at
 	var lt := light.create_tween()
-	lt.tween_property(light, "light_energy", 0.0, 0.35)
+	lt.tween_property(light, "light_energy", 0.0, 0.35 * explosion_fade_out)
 	lt.tween_callback(light.queue_free)
 	var fire_mat := fading(Color(color, 1.0))
-	var fire := _instance(_sphere_mesh, fire_mat)
+	var fire := _instance(_sphere_mesh, fire_mat, explosion_opacity)
 	fire.global_position = at
 	fire.scale = Vector3.ONE * radius * 0.4
 	var ft := fire.create_tween().set_parallel(true)
 	ft.tween_property(fire, "scale", Vector3.ONE * radius * 1.5, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	ft.tween_property(fire_mat, "albedo_color:a", 0.0, 0.2).set_delay(0.08).set_ease(Tween.EASE_IN)
+	ft.tween_property(fire_mat, "albedo_color:a", 0.0, 0.2 * explosion_fade_out).set_delay(0.08).set_ease(Tween.EASE_IN)
 	ft.chain().tween_callback(fire.queue_free)
 	var core_mat := fading(Color(1.0, 1.0, 0.9, 1.0))
-	var core := _instance(_sphere_mesh, core_mat)
+	var core := _instance(_sphere_mesh, core_mat, explosion_opacity)
 	core.global_position = at
 	core.scale = Vector3.ONE * radius * 0.5
 	var ct := core.create_tween().set_parallel(true)
 	ct.tween_property(core, "scale", Vector3.ONE * radius * 0.9, 0.1).set_ease(Tween.EASE_OUT)
-	ct.tween_property(core_mat, "albedo_color:a", 0.0, 0.12)
+	ct.tween_property(core_mat, "albedo_color:a", 0.0, 0.12 * explosion_fade_out)
 	ct.chain().tween_callback(core.queue_free)
 	var smoke_mat := fading(Color(0.12, 0.1, 0.09, 0.8))
-	var smoke := _instance(_sphere_mesh, smoke_mat)
+	var smoke := _instance(_sphere_mesh, smoke_mat, explosion_opacity)
 	smoke.global_position = at
 	smoke.scale = Vector3.ONE * radius * 0.6
 	var st := smoke.create_tween().set_parallel(true)
 	st.tween_property(smoke, "scale", Vector3.ONE * radius * 1.3, 0.9).set_ease(Tween.EASE_OUT)
 	st.tween_property(smoke, "global_position", at + Vector3.UP * radius * 0.4, 0.9)
-	st.tween_property(smoke_mat, "albedo_color:a", 0.0, 0.9).set_delay(0.15)
+	st.tween_property(smoke_mat, "albedo_color:a", 0.0, 0.9 * explosion_fade_out).set_delay(0.15)
 	st.chain().tween_callback(smoke.queue_free)
 
 
@@ -535,20 +598,20 @@ func shockwave(at: Vector3, radius: float, color: Color) -> void:
 	if not kill_bursts_enabled:
 		return
 	var mat := fading(color)
-	var ring := _instance(_ring_mesh, mat)
+	var ring := _instance(_ring_mesh, mat, wave_opacity)
 	ring.global_position = at
 	ring.scale = Vector3(0.5, 0.3, 0.5)
 	var tw := ring.create_tween().set_parallel(true)
 	tw.tween_property(ring, "scale", Vector3(radius, 0.3, radius), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3 * wave_fade_out)
 	tw.chain().tween_callback(ring.queue_free)
 	var dust_mat := fading(Color(1, 1, 1, 0.5))
-	var puff := _instance(_sphere_mesh, dust_mat)
+	var puff := _instance(_sphere_mesh, dust_mat, wave_opacity)
 	puff.global_position = at
 	puff.scale = Vector3(1.0, 0.3, 1.0)
 	var pt := puff.create_tween().set_parallel(true)
 	pt.tween_property(puff, "scale", Vector3(radius * 1.2, 0.8, radius * 1.2), 0.3).set_ease(Tween.EASE_OUT)
-	pt.tween_property(dust_mat, "albedo_color:a", 0.0, 0.3)
+	pt.tween_property(dust_mat, "albedo_color:a", 0.0, 0.3 * wave_fade_out)
 	pt.chain().tween_callback(puff.queue_free)
 
 
@@ -638,6 +701,7 @@ func _update_numbers(delta: float) -> void:
 		var n := _numbers[i]
 		var l := n["label"] as Label
 		n["age"] = float(n["age"]) + delta
+		n["up"] = float(n.get("up", 0.0)) + delta   # (since it came: more hits adding up don't fade it in again)
 		var is_word: bool = n.get("word", false)
 		var k := float(n["age"]) / maxf(word_time if is_word else number_time, 0.05)
 		if k >= 1.0 or not is_instance_valid(l):
@@ -654,15 +718,17 @@ func _update_numbers(delta: float) -> void:
 		l.pivot_offset = l.size * 0.5
 		l.scale = Vector2.ONE * pop * ((word_size if is_word else number_size) * pop_size / maxf(float(n["born_size"]), 0.01))   # (changed in the Lab while it's up: it follows)
 		l.position = cam.unproject_position(at) + (n["offset"] as Vector2) - l.size * 0.5 + Vector2(0.0, -rise)
-		var from := 0.33 if is_word else number_fade_from
-		l.modulate.a = (1.0 - clampf((k - from) / (1.0 - from), 0.0, 1.0)) * (word_opacity if is_word else number_opacity) * pop_opacity
+		var fade_in := word_fade_in if is_word else number_fade_in
+		var from := word_fade_from if is_word else number_fade_from
+		l.modulate.a = (1.0 - clampf((k - from) / (1.0 - from), 0.0, 1.0)) * (word_opacity if is_word else number_opacity) * pop_opacity \
+			* (clampf(float(n["up"]) / fade_in, 0.0, 1.0) if fade_in > 0.0 else 1.0)
 		l.visible = true
 
 
 func confetti(center: Vector3, colors: Array = []) -> void:
 	var own: Array = colors.map(func(c: Color) -> StandardMaterial3D: return unshaded(c))
 	for i in 14:
-		var m := _instance(_confetti_mesh, own[i % own.size()] if not own.is_empty() else _confetti_mats[randi() % _confetti_mats.size()])
+		var m := _instance(_confetti_mesh, own[i % own.size()] if not own.is_empty() else _confetti_mats[randi() % _confetti_mats.size()], bits_opacity)
 		m.global_position = center
 		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(0.2, 1.2), randf_range(-1.0, 1.0)).normalized()
 		var tw := m.create_tween().set_parallel(true)
@@ -682,7 +748,7 @@ func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array
 		return
 	for i in mini(count, HIT_BITS - _bits_up):
 		var c: Color = colors[randi() % colors.size()] if not colors.is_empty() else Color(1.0, 0.85, 0.5)
-		var m := _instance(_confetti_mesh, unshaded(c))
+		var m := _instance(_confetti_mesh, unshaded(c), bits_opacity)
 		m.global_position = at
 		m.scale = Vector3.ONE * randf_range(0.2, 0.45)
 		m.rotation = Vector3(randf(), randf(), randf()) * TAU
@@ -717,6 +783,7 @@ func shatter(body: Node3D, way: Vector3, speed: float) -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = from.mesh
 		m.material_override = from.material_override
+		m.transparency = 1.0 - bits_opacity * effects_opacity
 		var col := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = (from.mesh.get_aabb().size * from.global_basis.get_scale()).max(Vector3.ONE * 0.06)

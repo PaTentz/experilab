@@ -12,6 +12,18 @@ extends Resource
 @export var boosted_color := Color(1.0, 0.55, 0.15)
 ## The colour of the flash at the gun's tip when it fires (and of its light on what's near).
 @export var flash_color := Color(1.0, 0.9, 0.4)
+## How solid the bullet and its trail are: 1 = solid, 0.5 = you see the enemy through them, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var opacity := 1.0
+## How long the bullet takes to appear, in seconds. A little (0.02) clears the view right in front of your gun. 0 = at once.
+@export_range(0.0, 0.5, 0.01) var fade_in := 0.0
+## How long its line hangs in the air and fades out after it lands, in seconds. 0 = it's gone as it lands.
+@export_range(0.0, 3.0, 0.05) var fade_out := 0.0
+## How solid the flash at the gun's tip is, and how strong its light. Less = it covers less of what you aim at, 0 = none.
+@export_range(0.0, 1.0, 0.05) var flash_opacity := 1.0
+## How long that flash takes to appear, in seconds. 0 = at once.
+@export_range(0.0, 0.3, 0.01) var flash_fade_in := 0.0
+## How long that flash takes to fade out, in seconds. 0 = it just blinks off; more = it glows away.
+@export_range(0.0, 1.0, 0.01) var flash_fade_out := 0.0
 ## How thick it is: 1 = 3.5 cm. More = fat, easy to see; less = a hair.
 @export_range(0.1, 20.0, 0.1) var width := 1.0
 ## How long it is, in metres. Short = a pellet, long = a laser. 0 = no bullet: a line over the whole way at once, like a beam.
@@ -36,5 +48,12 @@ extends Resource
 @export_range(0.0, 8.0, 0.1) var hit_size := 1.5
 ## The colour of that flash.
 @export var hit_color := Color(1.0, 0.85, 0.4)
+## How solid the flash is, on enemies and walls. Less = you see what you're hitting, 0 = gone.
+@export_range(0.0, 1.0, 0.05) var hit_opacity := 1.0
 ## How big the flash is on a wall or the floor. 0 = none.
 @export_range(0.0, 8.0, 0.1) var wall_size := 1.0
+
+
+## The colour of a hit's flash, as solid as it's set.
+func hit_look() -> Color:
+	return Color(hit_color, hit_color.a * hit_opacity)

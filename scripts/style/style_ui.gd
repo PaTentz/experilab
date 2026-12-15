@@ -12,8 +12,16 @@ extends Control
 @export_range(0.5, 2.0, 0.05) var size_mult := 1.0
 ## How solid the big letter, its word and its bar are: 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var rank_opacity := 1.0
+## How long the rank takes to appear when you get your first, in seconds. 0 = at once.
+@export_range(0.0, 2.0, 0.05) var rank_fade_in := 0.0
+## How long the letter takes to fade out once the rank is gone, in seconds. 0 = gone at once.
+@export_range(0.0, 3.0, 0.05) var rank_fade_out := 0.4
 ## How solid the lines over it are (what you just did): 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var feed_opacity := 1.0
+## How long a line of the list takes to appear, in seconds. 0 = at once.
+@export_range(0.0, 1.0, 0.05) var feed_fade_in := 0.0
+## How long a line takes to fade out at its end, in seconds. 0 = gone at once.
+@export_range(0.0, 3.0, 0.05) var feed_fade_out := 0.5
 ## Letter height in pixels.
 @export_range(20, 200, 1) var letter_size := 84
 ## The rank's word, in pixels.
@@ -34,6 +42,7 @@ extends Control
 var _meter: StyleMeter
 var _pop_at := -10.0
 var _broke := {}        ## the letter a hit broke: {letter, color, t}
+var _came_at := -10.0   ## when the rank came up
 var _last := {}         ## the last rank shown: {letter, color} (it fades out when the rank is gone)
 var _gone_at := -10.0
 var _t := 0.0            ## its clock: game seconds, not slowed by hit-stop or slow-mo
@@ -64,6 +73,8 @@ func _on_rank(r: int, up: bool, by_hit: bool) -> void:
 	if by_hit and not _last.is_empty():
 		_broke = {"letter": _last["letter"], "color": _last["color"], "t": now}
 	if r >= 0:
+		if _gone_at >= _came_at:
+			_came_at = now
 		var d := _meter.rank_def()
 		_last = {"letter": d.letter, "color": d.color}
 		if up:
@@ -84,7 +95,7 @@ func showing() -> Dictionary:
 
 
 func _visible_now() -> bool:
-	return shown and _meter != null and _meter.on and (_meter.rank >= 0 or not _meter.feed.is_empty() or _now() - _gone_at < 0.4)
+	return shown and _meter != null and _meter.on and (_meter.rank >= 0 or not _meter.feed.is_empty() or _now() - _gone_at < rank_fade_out)
 
 
 func _draw() -> void:
@@ -93,14 +104,14 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var now := _now()
 	var k := size_mult * Fx.pop_size
-	var solid := rank_opacity * Fx.pop_opacity
+	var solid := rank_opacity * Fx.pop_opacity * (clampf((now - _came_at) / rank_fade_in, 0.0, 1.0) if rank_fade_in > 0.0 else 1.0)
 	var right := size.x - from_right * k
 	var base := Vector2(right, size.y * from_top)   # the letter's baseline, right edge
 	var d := _meter.rank_def()
 	# The letter (or the last one fading out after the rank's gone).
 	var letter := d.letter if d != null else String(_last.get("letter", ""))
 	var col: Color = d.color if d != null else _last.get("color", Color.WHITE)
-	var a := 1.0 if d != null else clampf(1.0 - (now - _gone_at) / 0.4, 0.0, 1.0)
+	var a := 1.0 if d != null else clampf(1.0 - (now - _gone_at) / maxf(rank_fade_out, 0.001), 0.0, 1.0)
 	var ls := int(letter_size * k)
 	if letter != "" and a > 0.0:
 		var s := 1.0 + pop * clampf(1.0 - (now - _pop_at) / 0.18, 0.0, 1.0)
@@ -146,8 +157,10 @@ func _draw() -> void:
 	for i in range(lines.size() - 1, -1, -1):
 		var e: Dictionary = lines[i]
 		var left := _meter.feed_time - (_meter._clock - float(e["t"]))
-		var fa := clampf(left / 0.5, 0.0, 1.0) * feed_opacity * Fx.pop_opacity
+		var fa := clampf(left / maxf(feed_fade_out, 0.001), 0.0, 1.0) * feed_opacity * Fx.pop_opacity
 		var born := _meter._clock - float(e["born"])
+		if feed_fade_in > 0.0:
+			fa *= clampf(born / feed_fade_in, 0.0, 1.0)
 		var text := _line_text(e)
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var slide := 18.0 * k * clampf(1.0 - born / 0.12, 0.0, 1.0)

@@ -30,6 +30,8 @@ extends Control
 @export var chip_speed := 0.8
 ## How solid the boss bar is: 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var bar_opacity := 1.0
+## How long a boss's health bar takes to appear, in seconds. 0 = at once.
+@export_range(0.0, 3.0, 0.05) var bar_fade_in := 0.4
 ## Shows its posture under the bar while it builds.
 @export var posture_bar := true
 
@@ -40,6 +42,10 @@ extends Control
 @export var small_bar_time := 3.0
 ## How solid those small bars are: 1 = solid, 0.5 = see-through, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var small_bar_opacity := 1.0
+## How long a small bar takes to appear after your first hit, in seconds. 0 = at once.
+@export_range(0.0, 2.0, 0.05) var small_bar_fade_in := 0.0
+## How long it takes to go away, in seconds (the end of small_bar_time). 0 = gone at once.
+@export_range(0.0, 3.0, 0.05) var small_bar_fade_out := 0.6
 ## The colour of the health left in a small bar.
 @export var small_bar_color := Color(0.78, 0.16, 0.2)
 ## The colour of the part your last hit took, before it drains away.
@@ -58,6 +64,8 @@ extends Control
 @export var max_warnings := 3
 ## How solid the warnings are (the glow at the edge and the arrow): 1 = as normal, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var warn_opacity := 1.0
+## How long a warning takes to appear, in seconds. Less = you get it sooner, more = softer.
+@export_range(0.0, 1.0, 0.05) var warn_fade_in := 0.25
 ## How big the small warning arrow is (1 = normal).
 @export_range(0.3, 4.0, 0.1) var warn_size := 1.0
 ## Only warn about attackers within their move's reach plus this many metres.
@@ -219,7 +227,7 @@ func _fill_boss_bar(f: Fighter) -> void:
 	var h := 7.0 if mini else 9.0
 	bar.position = Vector2((size.x - w) * 0.5, size.y - bar_bottom)
 	bar.size = Vector2(w, h)
-	bar.modulate.a = (clampf((_now() - float(b["seen"])) / 0.4, 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity * Fx.pop_opacity
+	bar.modulate.a = (clampf((_now() - float(b["seen"])) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity * Fx.pop_opacity
 	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
 	var practice := ("practice: phase %d" % FightArena.practice_phase) if FightArena.practice_phase > 1 and _arena() != null else ""
 	var posture := -1.0
@@ -233,6 +241,9 @@ func _fill_boss_bar(f: Fighter) -> void:
 
 # ---------------------------------------------------------------- small bars
 
+var _bar_came := {}   ## fighter id -> when its small bar came up
+
+
 func _draw_small_bars() -> void:
 	var p := _player()
 	if p == null:
@@ -244,14 +255,18 @@ func _draw_small_bars() -> void:
 			continue
 		var age := now - f.hurt_at
 		if age > small_bar_time:
+			_bar_came.erase(f.get_instance_id())
 			continue
+		if not _bar_came.has(f.get_instance_id()):   # (more hits don't fade it in again)
+			_bar_came[f.get_instance_id()] = f.hurt_at
 		var top := f.global_position + Vector3.UP * (f.def.head_height + 0.7)
 		if cam.is_position_behind(top):
 			continue
 		var at := cam.unproject_position(top)
 		var w := small_bar_width * (1.4 if f.def.tier == FighterDef.Tier.STRONG else 1.0) * Fx.pop_size
 		var h := small_bar_height * Fx.pop_size
-		var a := clampf((small_bar_time - age) / 0.6, 0.0, 1.0) * small_bar_opacity * Fx.pop_opacity
+		var a := clampf((small_bar_time - age) / maxf(small_bar_fade_out, 0.001), 0.0, 1.0) * small_bar_opacity \
+			* clampf((now - float(_bar_came[f.get_instance_id()])) / small_bar_fade_in if small_bar_fade_in > 0.0 else 1.0, 0.0, 1.0) * Fx.pop_opacity
 		var b: Dictionary = _bars.get(f.get_instance_id(), {"chip": 1.0, "frac": 1.0})
 		var r := Rect2(at.x - w * 0.5, at.y, w, h)
 		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6 * a))
@@ -306,7 +321,7 @@ func _update_warnings() -> void:
 		_warned[id] = true
 		var danger := f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) != 0
 		var col := danger_color if danger else warn_color
-		var k := clampf((now - float(_tells[id])) / 0.25, 0.0, 1.0)   # fades in with the wind-up
+		var k := clampf((now - float(_tells[id])) / maxf(warn_fade_in, 0.001), 0.0, 1.0)   # fades in with the wind-up
 		shown_warnings.append({"fighter": f, "dir": edge[0], "behind": edge[1], "danger": danger, "col": col, "k": k})
 
 

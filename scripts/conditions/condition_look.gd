@@ -67,22 +67,34 @@ func show_list(list: Array[ConditionDef]) -> void:
 		_badges.append(b)
 	for i in _badges.size():
 		var b := _badges[i]
-		b.visible = i < names.size()
-		if b.visible:
+		b.set_meta(&"on", i < names.size())   # (_fade shows and hides it)
+		if i < names.size():
 			b.text = names[i].label().to_upper()
 			b.modulate = names[i].color.lightened(0.15)
 			b.position = Vector3(0.0, height + 0.35 + 0.22 * float(i), 0.0)
+	_fade(0.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not Engine.is_editor_hint() and not (_badges.is_empty() and _rings.is_empty() and _coat == null):
+		_fade(delta)
 		_fit_pop_ups()
+
+
+## Its names and coat come up and go away over the Lab's times (meta "on": wanted; "up": how far in).
+func _fade(delta: float) -> void:
+	for n: Node3D in _badges + ([_coat] if _coat != null else []):
+		var on: bool = n.get_meta(&"on", false)
+		var secs := Fx.condition_fade_in if on else Fx.condition_fade_out
+		var up := move_toward(float(n.get_meta(&"up", 0.0)), 1.0 if on else 0.0, delta / secs) if secs > 0.0 else (1.0 if on else 0.0)
+		n.set_meta(&"up", up)
+		n.visible = on or up > 0.0
 
 
 ## How solid and big its names, rings and coat are (the Lab's Pop-ups tab: Fx).
 func _fit_pop_ups() -> void:
 	for b in _badges:
-		b.modulate.a = Fx.badge_opacity * Fx.pop_opacity
+		b.modulate.a = Fx.badge_opacity * Fx.pop_opacity * float(b.get_meta(&"up", 0.0))
 		b.outline_modulate.a = 0.9 * b.modulate.a
 		b.pixel_size = 0.0011 * Fx.badge_size * Fx.pop_size
 		b.position.y = height + 0.35 + 0.22 * Fx.badge_size * Fx.pop_size * float(_badges.find(b))
@@ -96,7 +108,7 @@ func _fit_pop_ups() -> void:
 		m.set_shader_parameter("offset_px", Vector2(FightUi.bar_half + (15.0 + 25.0 * float(i)) * s, -2.0))
 		i += 1
 	if _coat != null and _coat.visible:
-		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * Fx.pop_opacity
+		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * Fx.pop_opacity * float(_coat.get_meta(&"up", 0.0))
 
 
 var _coat_full := 0.0   ## its coat's own strength (its file's)
@@ -131,7 +143,7 @@ func _make_particles(d: ConditionDef) -> Node3D:
 func _set_coat(d: ConditionDef) -> void:
 	if d == null:
 		if _coat != null:
-			_coat.visible = false
+			_coat.set_meta(&"on", false)
 		return
 	if _coat == null:
 		_coat = MeshInstance3D.new()
@@ -150,7 +162,8 @@ func _set_coat(d: ConditionDef) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_BACK
 	_coat.material_override = mat
 	_coat_full = d.coat
-	_coat.visible = true
+	_coat.set_meta(&"on", true)
+	_fade(0.0)
 
 
 ## The meters filling on the body (ConditionDef -> 0..1; Conditions sends them while they fill):

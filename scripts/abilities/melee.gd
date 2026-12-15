@@ -65,7 +65,7 @@ func _ready() -> void:
 	box.material = mat
 	_fist.mesh = box
 	_fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fist.layers |= WeaponModel.VIEW_LAYER   # (the hand light reaches it)
+	WeaponModel.mark_view(_fist)   # (the hand light reaches it)
 	_fist.position = REST
 	_fist.visible = false
 	_fist.name = "FistArm"
@@ -78,7 +78,7 @@ func _ready() -> void:
 	sleeve.material = cloth
 	_arm.mesh = sleeve
 	_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_arm.layers |= WeaponModel.VIEW_LAYER
+	WeaponModel.mark_view(_arm)
 	_arm.visible = false
 	_arm.name = "Arm"
 	player.camera.add_child(_arm)

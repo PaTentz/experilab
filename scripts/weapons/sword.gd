@@ -1298,9 +1298,9 @@ func _cut_mark(at: Vector3, axis: Vector3, big: bool) -> void:
 	var c := at + (eye - at).normalized() * minf(0.3, maxf(dist - 0.9, 0.0))
 	var near := clampf((dist - 0.4) / 1.6, 0.25, 1.0)
 	var half := axis.normalized() * (0.95 if big else 0.75) * near
-	var col := glow_color()
+	var col := Color(glow_color(), Fx.slash_opacity)
 	Fx.tracer(c - half, c + half, col, (5.0 if big else 4.0) * near, 0.32)
-	Fx.tracer(c - half * 0.85, c + half * 0.85, Color(1.0, 1.0, 1.0), 1.5 * near, 0.24)
+	Fx.tracer(c - half * 0.85, c + half * 0.85, Color(1.0, 1.0, 1.0, Fx.slash_opacity), 1.5 * near, 0.24)
 
 
 ## The blade's resting pose (camera space), carry = 0 standing .. 1 at speed: [hand, dir, edge way].
@@ -1464,6 +1464,7 @@ func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 	if st.trail and cutting:
 		var b := _pose_xf.basis
 		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(st.speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
+	_trail_node.transparency = 1.0 - Fx.slash_opacity * Fx.effects_opacity
 	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, col, 0.75 if _power < 1.5 else 0.9)   # (the same arc friends see)
 
 
@@ -1543,6 +1544,8 @@ func draw_crosshair(hud: Hud, c: Vector2, outline: Color) -> bool:
 	var hv := heat()
 	var col := glow_color()
 	var white := hud.crosshair_color
+	white.a *= hud.crosshair_opacity
+	col.a *= hud.crosshair_opacity
 	UiStyle.dot(hud, c, 3.0, outline)
 	UiStyle.dot(hud, c, 1.8, white)
 	var r := 13.0 + hv * 7.0 + top_heat() * 4.0

@@ -58,9 +58,9 @@ func shown() -> float:
 
 
 func _process(_delta: float) -> void:
-	var hud := get_tree().get_first_node_in_group("hud") as CanvasItem
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
 	if hud != null:
-		hud.modulate.a = shown()
+		hud.modulate.a = shown() * hud.hud_opacity
 	if not active() or not turn_view:
 		return
 	var p := Players.local()

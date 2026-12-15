@@ -20,6 +20,7 @@ extends Node
 @export_group("Your parries")
 @export_range(0.0, 0.4, 0.005) var parry_freeze := 0.16   ## a parry (fist or sword) freezes the game this many seconds: the moment you won. More = bigger, too much = it interrupts you
 @export_range(0.0, 1.0, 0.01) var parry_flash := 0.3   ## how white the screen flashes on a parry. 0 = no flash
+@export_range(0.05, 2.0, 0.01) var parry_flash_time := 0.33   ## how long that flash takes to fade out, in seconds (a full one; a weaker one is gone sooner)
 @export var parry_flash_color := Color(1.0, 1.0, 1.0)   ## the colour of that flash
 @export var parry_color := Color(0.5, 0.95, 1.0)   ## the colour of a parry's sparks and rings
 @export_range(0.0, 20.0, 0.5) var parry_kick := 9.0   ## how many degrees the view punches in on a parry. 0 = none
@@ -106,7 +107,7 @@ func parried(at: Vector3, way: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	flash = maxf(flash - delta * 3.0, 0.0)
+	flash = maxf(flash - delta / maxf(parry_flash_time, 0.01), 0.0)
 
 
 ## Something hit you for `amount`, travelling along `way`.

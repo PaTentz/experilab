@@ -686,3 +686,16 @@ edge, hit marker (hit, weak spot, kill), reload sweet spot, charge ring, hurt fl
 bars, each gun's flash and its bullets after a perfect reload, rope, hook ring, double jump ring, slam ring, enemies' lights (calm, about to
 hit, open), and the HUD's shared colours (Screen > HUD colors: health, danger, movement...). Searching "color" in the Lab lists every colour.
 Defaults look as before. Not in the Lab: the style letters (resources/style), the guns' own bodies. Not played yet.
+
+**User (2026-12-15):** "we also need to add some kinds of transparency settings where needed" and "(when i said transparency i ALSO ment
+fade in AND fade outs)".
+**Built** (all start at how it looked before):
+- How solid: Visuals > FX > Transparency: one slider over all effects (`effects_opacity`), the weapon in your hands, sword arc, rope, hit
+  flash, explosions, kill burst, rings, bits. Per gun in Shots: `opacity` (bullet + trail), `flash_opacity`, `hit_opacity`. Screen > HUD:
+  `hud_opacity`, `panel_opacity`, `crosshair_opacity`. A colour's own transparency now counts too.
+- Fade in / fade out: damage numbers, words, conditions, hit marker, red flash and arc, parry ring and flash, dodge, the prompt, the parts
+  that show when they change, enemies' small bars, boss bar, warnings, style rank and list, speed lines, rope, all effects, each gun's bullet
+  (its line hangs and fades where it landed) and flash. Quick hits never restart a fade in.
+- Enemies' own shots stay solid on purpose (you have to see them coming). Searching "fade" or "transparency" in the Lab lists them.
+Not played yet. Claude's suggestion (theirs to decide): with bullets 8x / 4x thick, try `flash_opacity` and `hit_opacity` 0.4 on the
+pistol and shotgun, bullet `fade_out` 0.15, `number_fade_from` 0.5; leave fade ins at 0 for hits (late = weaker punch).

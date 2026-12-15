@@ -118,6 +118,8 @@ func _sections() -> Array:
 		["shotlook", func() -> void: await _shot_look_checks(_p())],
 		["popups", func() -> void: await _pop_up_checks(_p())],
 		["colors", func() -> void: await _color_checks(_p())],
+		["transparency", func() -> void: await _transparency_checks(_p())],
+		["fades", func() -> void: await _fade_checks(_p())],
 		["pad", func() -> void: await _pad_checks(_p())],
 		["sword", func() -> void: await _sword_checks(_p())],
 		["modes", func() -> void: _modes_checks(current_scene)],

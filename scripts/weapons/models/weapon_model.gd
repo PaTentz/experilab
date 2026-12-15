@@ -25,6 +25,8 @@ extends Node3D
 ## the sword's edge: SwordModel, built in code).
 
 const VIEW_LAYER := 2   ## (a render layer bit) what's in your own hands: the hand light (Skies) lights only this, so dark worlds keep your weapon readable
+static var hands_opacity := 1.0   ## how solid what's in your hands is (Fx.weapon_opacity sets it: the Lab)
+const IN_HANDS := &"in_your_hands"   ## (the group of every mesh in your hands: how solid they are is Fx.weapon_opacity)
 
 ## The "Shot" animation stretches over the whole time between shots (so it follows the Lab's
 ## fire rate: the sniper's bolt). Off: it plays at its own length (the shotgun's pump).
@@ -43,9 +45,15 @@ var _hand_rest := Transform3D.IDENTITY
 ## Put everything under `n` on the view layer too (your own hands' models, not friends').
 static func mark_view(n: Node) -> void:
 	for g: Node in n.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).layers |= VIEW_LAYER
+		_mark(g as GeometryInstance3D)
 	if n is GeometryInstance3D:
-		(n as GeometryInstance3D).layers |= VIEW_LAYER
+		_mark(n as GeometryInstance3D)
+
+
+static func _mark(g: GeometryInstance3D) -> void:
+	g.layers |= VIEW_LAYER
+	g.add_to_group(IN_HANDS)
+	g.transparency = 1.0 - hands_opacity
 
 
 ## Where shots leave: the Muzzle marker (the model's own origin if it has none).

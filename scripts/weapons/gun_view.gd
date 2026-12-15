@@ -30,6 +30,7 @@ extends Node3D
 @export_range(0.0, 3.0) var breathing := 1.0    ## how much the gun drifts when you stand still (0 = frozen)
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the gun
 
+const FLASH_LIGHT := 3.0   ## how strong the flash's light is
 const SLIDE_AT := Vector3(-0.06, -0.06, 0.05)   ## sliding: the gun pulled in low...
 const SLIDE_TURN := Vector3(-0.1, 0.05, 0.45)   ## ...and tilted hard
 const RELOAD_AT := Vector3(0.0, -0.12, 0.05)    ## reloading: the gun dips...
@@ -41,7 +42,11 @@ var mantle_pose := 0.0          ## 0..1: how far the gun is tucked away for a le
 var _models: Array[WeaponModel] = []   ## each slot's model in your hands (null: a blade, drawn by the Sword)
 var _shown: WeaponModel
 var _kick := 0.0
-var _flash_time := 0.0
+var _flash_time := 0.0       ## seconds of it left
+var _flash_age := 0.0
+var _flash_full := 1.0       ## how solid it is at its brightest
+var _flash_up := 0.0         ## seconds it fades in
+var _flash_out := 0.0        ## seconds it fades out
 var _sprint_pose := 0.0
 var _slide_pose := 0.0
 var _wall_roll := 0.0
@@ -95,17 +100,34 @@ func show_weapon(slot: int) -> void:
 		muzzle.position = _shown.muzzle().position
 
 
-## The colour the next flash burns in (its light a little deeper, as it was made: 0.8 of the green for its 0.9).
-func flash_in(c: Color) -> void:
+## How the next flash looks (StreakDef): its colour (its light a little deeper, as it was made: 0.8 of the
+## green for its 0.9), how solid it is and how it comes and goes, its light with it.
+func flash_in(look: StreakDef) -> void:
+	var c := look.flash_color
+	_flash_full = c.a * look.flash_opacity * Fx.effects_opacity
+	_flash_up = maxf(look.flash_fade_in, Fx.effects_fade_in)
+	_flash_out = look.flash_fade_out
+	_show_flash(0.0)
 	(flash.material_override as StandardMaterial3D).albedo_color = c
 	flash_light.light_color = Color(c.r, c.g * 0.89, c.b)
+
+
+func _show_flash(age: float) -> void:
+	var k := _flash_full
+	if _flash_up > 0.0:
+		k *= clampf(age / _flash_up, 0.0, 1.0)
+	if _flash_out > 0.0 and age > 0.0:
+		k *= clampf(_flash_time / _flash_out, 0.0, 1.0)
+	flash.transparency = 1.0 - k
+	flash_light.light_energy = FLASH_LIGHT * k
 
 
 ## A shot just left: the gun jumps back `kick` metres and flashes (`weight` 0..1: how heavy the
 ## shot is; heavier flashes longer and wider). Gun.feel_kick sets the kick for every gun.
 func shot(weight: float, kick: float) -> void:
 	_kick = kick
-	_flash_time = lerpf(0.045, 0.07, weight)
+	_flash_time = lerpf(0.045, 0.07, weight) + _flash_up + _flash_out
+	_flash_age = 0.0
 	flash.rotation.z = randf() * TAU
 	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * lerpf(1.0, 1.25, weight)
 	if _shown != null:
@@ -133,6 +155,9 @@ func _process(delta: float) -> void:
 	visible = not (stats != null and stats.ads_scope and aim >= 0.95) and gun.in_hand()
 	_kick = lerpf(_kick, 0.0, _ease(18.0, delta))
 	_flash_time -= delta
+	_flash_age += delta
+	if _flash_time > 0.0:
+		_show_flash(_flash_age)
 	flash.visible = _flash_time > 0.0
 	flash_light.visible = flash.visible
 

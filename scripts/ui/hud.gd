@@ -11,8 +11,22 @@ extends Control
 @export_enum("Bar (bottom right)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows: a bar at the bottom right, a ring around the crosshair, or both
 @export var reload_ring_radius := 36.0     ## how far the reload ring sits from the centre of the screen, in pixels
 @export var weapon_crosshairs := true      ## each gun has its own crosshair that grows and shrinks with its real accuracy (off: one fixed cross)
+@export_group("Whole HUD")
+## How solid everything on the HUD is, all at once (health, ammo, crosshair, rings, arrows, speed lines, the flashes over the screen): 1 = solid, 0 = nothing on screen. Damage numbers and enemies' bars have their own.
+@export_range(0.0, 1.0, 0.05) var hud_opacity := 1.0:
+	set(v):
+		hud_opacity = v
+		modulate.a = v   # (a boss kill fades it from here: KillMoment)
+## How solid the box at the bottom left is (weapon, ammo, health, dashes).
+@export_range(0.0, 1.0, 0.05) var panel_opacity := 1.0:
+	set(v):
+		panel_opacity = v
+		if _panel_layer != null:
+			_panel_layer.modulate.a = v
+
 @export_group("Crosshair color")
 @export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the sword's arcs start from it and heat up with your speed)
+@export_range(0.0, 1.0, 0.05) var crosshair_opacity := 1.0   ## how solid the crosshair and its dark edge are: 1 = solid, 0 = gone
 @export var crosshair_edge_color := Color(0.1, 0.05, 0.2, 0.8)   ## the dark edge round the crosshair, the hit marker, the rings and the words under it. More solid = reads better on bright walls
 
 @export_group("Edge arrows and warnings")
@@ -25,6 +39,7 @@ extends Control
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
 @export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava, or you are in lava
 @export_group("Where you got hit from")
+@export_range(0.0, 1.0, 0.05) var damage_marker_fade_in := 0.0   ## how long the red arc takes to appear, in seconds. 0 = at once. (damage_marker_time is how long it takes to fade out)
 @export_range(0.0, 1.0, 0.05) var damage_marker_opacity := 1.0   ## how solid the red arc is: 1 = solid, 0 = gone
 @export var damage_markers := true         ## a red arc around the crosshair points toward whatever just hit you
 @export var damage_marker_time := 1.2     ## how long the hit arc stays, in seconds
@@ -39,6 +54,7 @@ extends Control
 @export var hit_marker_weak_color := Color(1.0, 0.55, 0.1)       ## the colour of the X on a weak spot
 @export var hit_marker_kill_color := Color(1.0, 0.15, 0.25)      ## the colour of the X on a kill
 @export_range(0.2, 4.0, 0.05) var hit_marker_size := 1.0      ## how big the X is (1 = normal)
+@export_range(0.0, 0.5, 0.01) var hit_marker_fade_in := 0.0   ## how long the X takes to appear, in seconds. 0 = at once (the snappiest)
 @export_range(0.05, 1.0, 0.01) var hit_marker_time := 0.2     ## how long the X takes to fade, in seconds
 
 @export_group("Rings round the crosshair")
@@ -50,14 +66,21 @@ extends Control
 
 @export_group("Words under the crosshair")
 @export var interact_prompt := true        ## shows a prompt like "e  enter molto" when something you can use is in reach
+@export_range(0.0, 1.0, 0.05) var prompt_fade_in := 0.0    ## how long that prompt takes to appear, in seconds. 0 = at once
+@export_range(0.0, 1.0, 0.05) var prompt_fade_out := 0.0   ## how long that prompt takes to go away, in seconds. 0 = at once
 @export_range(0.0, 1.0, 0.05) var prompt_opacity := 1.0   ## how solid that prompt and the word "dodge" are: 1 = solid, 0 = gone
 @export_range(0.3, 4.0, 0.05) var prompt_size := 1.0      ## how big they are (1 = normal)
 
 @export_group("Flashes over the screen")
 @export_range(0.0, 1.0, 0.01) var hurt_flash := 0.22       ## how red the whole screen flashes when you're hit. 0 = none
 @export var hurt_flash_color := Color(1.0, 0.1, 0.2)       ## the colour of that flash
+@export_range(0.0, 1.0, 0.01) var hurt_flash_fade_in := 0.0 ## how long that red takes to come up, in seconds. 0 = at once, more = it swells instead of flashing
 @export_range(0.05, 2.0, 0.05) var hurt_flash_time := 0.35 ## how long that red takes to fade, in seconds
 @export_range(0.0, 1.0, 0.05) var parry_ring := 1.0        ## how solid the cyan ring bursting from the crosshair on a parry is. 0 = none
+@export_range(0.0, 1.0, 0.01) var parry_ring_fade_in := 0.0 ## how long that ring takes to appear, in seconds. 0 = at once
+@export_range(0.05, 2.0, 0.05) var parry_ring_time := 0.4   ## how long that ring takes to fade out, in seconds
+@export_range(0.0, 1.0, 0.01) var dodge_fade_in := 0.0      ## how long the perfect dodge's frame and word take to appear, in seconds. 0 = at once
+@export_range(0.05, 3.0, 0.05) var dodge_time := 0.5        ## how long they take to fade out, in seconds
 @export_range(0.0, 1.0, 0.05) var dodge_frame := 0.45      ## how solid the cyan frame round the screen on a perfect dodge is. 0 = none
 @export_range(0.0, 1.0, 0.05) var condition_edge := 1.0    ## how strong the colour at the screen's edges is while you burn, freeze and so on. 0 = none
 
@@ -81,6 +104,10 @@ extends Control
 ## Parts that only show when they change (the weapon list, a full magazine, coins, kills)
 ## stay this many seconds, then fade.
 @export var fade_after := 2.0
+## How long those parts, and the ring round the crosshair, take to come up, in seconds. 0 = there at once.
+@export_range(0.0, 2.0, 0.05) var fade_in_time := 0.0
+## How long they take to go away once their time is up, in seconds. 0 = gone at once, more = they melt away.
+@export_range(0.0, 3.0, 0.05) var fade_out_time := 0.5
 ## Your health (left) and dash charges (right) as a thin ring round the crosshair, shown for
 ## a moment when they change; low health stays (the pause menu's "crosshair ring" too).
 @export var crosshair_ring := true
@@ -106,6 +133,7 @@ extends Control
 @export var speed_lines := true   ## streaks at the edges of the screen when you go fast; more and brighter the faster you go (falling and dives count too)
 @export var speed_lines_from := 13.0   ## the speed (m/s) where the first faint streaks show (running is 9.5, a dash about 26)
 @export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (40 = the sword's top-speed damage; lower = full streaks sooner)
+@export_range(0.2, 5.0, 0.1) var speed_lines_fade := 1.0   ## how slowly each streak fades in and out again: 1 = quick flickers (about 0.15 seconds), 3 = long soft ones
 @export_range(0.0, 2.0) var speed_lines_strength := 1.0   ## how bright the streaks are (0 = none, 2 = twice as bright)
 @export var speed_lines_sword_colors := true   ## with the sword in hand the streaks take the blade's colour: orange once your speed doubles its damage, gold at top-speed damage (off: always speed_lines_color)
 
@@ -288,14 +316,20 @@ func _process(delta: float) -> void:
 	_track_changes()
 	if _help_pad != Pad.using_pad and player != null:   # switched mouse <-> controller: its keys
 		_update_help()
-	_hit = maxf(_hit - delta / maxf(hit_marker_time, 0.01), 0.0)
-	_hurt = maxf(_hurt - delta / maxf(hurt_flash_time, 0.01), 0.0)
-	_parry = maxf(_parry - delta * 2.5, 0.0)
-	_dodge = maxf(_dodge - delta * 2.0, 0.0)
+	if _rise("hit", _hit > 0.0, hit_marker_fade_in, delta):
+		_hit = maxf(_hit - delta / maxf(hit_marker_time, 0.01), 0.0)
+	if _rise("hurt", _hurt > 0.0, hurt_flash_fade_in, delta):
+		_hurt = maxf(_hurt - delta / maxf(hurt_flash_time, 0.01), 0.0)
+	if _rise("parry", _parry > 0.0, parry_ring_fade_in, delta):
+		_parry = maxf(_parry - delta / maxf(parry_ring_time, 0.01), 0.0)
+	if _rise("dodge", _dodge > 0.0, dodge_fade_in, delta):
+		_dodge = maxf(_dodge - delta / maxf(dodge_time, 0.01), 0.0)
 	perfect_flash = maxf(perfect_flash - delta * 1.2, 0.0)
 	if not _dmg_marks.is_empty():
 		for m: Dictionary in _dmg_marks:
-			m["t"] = float(m["t"]) - delta
+			m["up"] = minf(float(m.get("up", 0.0)) + delta / damage_marker_fade_in, 1.0) if damage_marker_fade_in > 0.0 else 1.0
+			if float(m["up"]) >= 1.0:
+				m["t"] = float(m["t"]) - delta
 		_dmg_marks = _dmg_marks.filter(func(m: Dictionary) -> bool: return float(m["t"]) > 0.0)
 	if player != null:
 		if Engine.get_process_frames() % 30 == 0:
@@ -352,7 +386,7 @@ func _update_streaks(delta: float) -> void:
 	_streak_more = 1.0 + player.move_feel.fast_lines * player.move_feel.past(player.velocity.length(), speed_lines_full) if player != null else 1.0
 	var wanted := int((6.0 + 30.0 * _streak_intensity) * _streak_more) if _streak_intensity > 0.02 else 0
 	while _streaks.size() < wanted:
-		var max_life := randf_range(0.1, 0.22)
+		var max_life := randf_range(0.1, 0.22) * speed_lines_fade
 		_streaks.append({
 			"ang": randf() * TAU,
 			"r0": randf_range(0.55, 0.85),
@@ -397,16 +431,16 @@ func _draw() -> void:
 		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
 
 	if player != null and player.fight_feel.flash > 0.0:   # (a parry)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(player.fight_feel.parry_flash_color, player.fight_feel.flash))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(player.fight_feel.parry_flash_color, player.fight_feel.flash * player.fight_feel.parry_flash_color.a))
 
 	# Hurt flash
 	if _hurt > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(hurt_flash_color, _op(hurt_flash) * _hurt))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(hurt_flash_color, _op(hurt_flash) * _hurt * hurt_flash_color.a * _risen("hurt", hurt_flash_fade_in)))
 
 	# Perfect dodge: a cyan frame round the screen and the word under the crosshair
 	if _dodge > 0.0:
 		var t := 28.0 * _dodge
-		var col := Color(UiStyle.MOVE, _op(dodge_frame) * _dodge)
+		var col := Color(UiStyle.MOVE, _op(dodge_frame) * _dodge * _risen("dodge", dodge_fade_in))
 		draw_rect(Rect2(0.0, 0.0, size.x, t), col)
 		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
 		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
@@ -414,7 +448,7 @@ func _draw() -> void:
 		var font := get_theme_default_font()
 		var word := "dodge"
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		var wa := _dodge * _op(prompt_opacity)
+		var wa := _dodge * _op(prompt_opacity) * _risen("dodge", dodge_fade_in)
 		_scaled_at(c + Vector2(0.0, 60.0 - _dodge * 10.0), prompt_size)
 		draw_string_outline(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, outline.a * wa))
 		draw_string(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, wa))
@@ -432,38 +466,47 @@ func _draw() -> void:
 	if crosshair and not scoped and not (player != null and player.crawling):   # (crawling, down: nothing to aim; scoped: the reticle is the crosshair)
 		var style := crosshair_style()
 		var cone := spread_radius()
+		var rim := Color(outline, outline.a * crosshair_opacity)
+		var white := Color(crosshair_color, crosshair_color.a * crosshair_opacity)
 		if style == 1:   # circle: the cone itself, every pellet lands inside
-			var white := crosshair_color
-			draw_arc(c, cone, 0.0, TAU, 64, outline, 3.5)
+			draw_arc(c, cone, 0.0, TAU, 64, rim, 3.5)
 			draw_arc(c, cone, 0.0, TAU, 64, white, 1.5)
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), outline, 4.0)
+				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), rim, 4.0)
 				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
-			UiStyle.dot(self, c, 3.0, outline)
+			UiStyle.dot(self, c, 3.0, rim)
 			UiStyle.dot(self, c, 1.8, white)
-		elif style == 3 and held != null and held.draw_crosshair(self, c, outline):   # its own (the sword: reach arcs that heat up with your speed)
+		elif style == 3 and held != null and held.draw_crosshair(self, c, rim):   # its own (the sword: reach arcs that heat up with your speed)
 			drawers.append(StringName("crosshair:" + String(held.event_id)))
 		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
-			UiStyle.dot(self, c, 3.5, outline)
-			UiStyle.dot(self, c, 2.2, crosshair_color)
+			UiStyle.dot(self, c, 3.5, rim)
+			UiStyle.dot(self, c, 2.2, white)
 			if cone > 6.0:
-				draw_arc(c, cone, 0.0, TAU, 48, Color(crosshair_color, 0.37 * crosshair_color.a), 1.5)
+				draw_arc(c, cone, 0.0, TAU, 48, Color(white, 0.37 * white.a), 1.5)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
 			var gap := maxf(2.0, cone) if style == 0 else 5.0
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-				draw_line(c + d * gap, c + d * (gap + 8.0), outline, 4.0)
-				draw_line(c + d * gap, c + d * (gap + 8.0), crosshair_color, 2.0)
+				draw_line(c + d * gap, c + d * (gap + 8.0), rim, 4.0)
+				draw_line(c + d * gap, c + d * (gap + 8.0), white, 2.0)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)
 		var ptxt: String = player.interactor.prompt()
+		var dt := get_process_delta_time()
 		if ptxt != "":
+			_rise("prompt", true, prompt_fade_in, dt)
+			_prompt_was = ptxt
+		else:   # (the last one, on its way out)
+			_up["prompt"] = maxf(float(_up.get("prompt", 0.0)) - dt / prompt_fade_out, 0.0) if prompt_fade_out > 0.0 else 0.0
+			ptxt = _prompt_was if float(_up["prompt"]) > 0.0 else ""
+		if ptxt != "":
+			var up := float(_up["prompt"])
 			var pfont := get_theme_default_font()
 			var pw := pfont.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 			var pat := Vector2(-pw * 0.5, 0.0)
 			_scaled_at(c + Vector2(0.0, 96.0), prompt_size)
-			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, outline.a * _op(prompt_opacity)))
-			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95 * _op(prompt_opacity)))
+			draw_string_outline(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(outline, outline.a * _op(prompt_opacity) * up))
+			draw_string(pfont, pat, ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.95 * _op(prompt_opacity) * up))
 			draw_set_transform(Vector2.ZERO)
 
 	# Meters round the crosshair: the held weapon's (a reload ring, the guard meter) and your
@@ -479,22 +522,23 @@ func _draw() -> void:
 	# Parry: cyan ring bursting out of the crosshair
 	if _parry > 0.0:
 		var pr := 18.0 + (1.0 - _parry) * 40.0
-		draw_arc(c, pr, 0.0, TAU, 48, Color(player.fight_feel.parry_color, _parry * _op(parry_ring)), 3.0 + 3.0 * _parry)
+		draw_arc(c, pr, 0.0, TAU, 48, Color(player.fight_feel.parry_color, _parry * _op(parry_ring) * player.fight_feel.parry_color.a * _risen("parry", parry_ring_fade_in)), 3.0 + 3.0 * _parry)
 
 	# Hitmarker: grey = bounced off armor, white = hit, orange = weak spot, big red = kill
 	if _hit > 0.0 and hit_marker:
-		var hc := Color(hit_marker_color, _hit)
+		var up := _risen("hit", hit_marker_fade_in)
+		var hc := Color(hit_marker_color, _hit * hit_marker_color.a * up)
 		var mark_len := 9.0
 		var width := 3.0
 		if _armored:
-			hc = Color(0.6, 0.7, 0.8, _hit * 0.8)
+			hc = Color(0.6, 0.7, 0.8, _hit * 0.8 * up)
 			mark_len = 5.0
 			width = 2.0
 		if _crit:
-			hc = Color(hit_marker_weak_color, _hit)
+			hc = Color(hit_marker_weak_color, _hit * hit_marker_weak_color.a * up)
 			mark_len = 12.0
 		if _kill:
-			hc = Color(hit_marker_kill_color, _hit)
+			hc = Color(hit_marker_kill_color, _hit * hit_marker_kill_color.a * up)
 			mark_len = 16.0
 			width = 4.0
 		var r := 10.0 + (1.0 - _hit) * 6.0
@@ -625,7 +669,7 @@ func _draw_damage_marks() -> void:
 	var c := size * 0.5
 	for m: Dictionary in _dmg_marks:
 		var a := marker_angle(m["dir"])
-		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * _op(damage_marker_opacity)
+		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * _op(damage_marker_opacity) * (float(m.get("up", 0.0)) if damage_marker_fade_in > 0.0 else 1.0)
 		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
 		var half := deg_to_rad(16.0 + 10.0 * big)
 		var r := damage_marker_radius * Fx.pop_size
@@ -843,6 +887,7 @@ func _now() -> float:
 
 
 var _clock := 1000.0
+var _prompt_was := ""   ## the last prompt shown (it fades out)
 
 
 ## Notes what changed (for the parts that show on change), and fades the corner counters.
@@ -875,7 +920,28 @@ func shown(what: String, after := -1.0) -> float:
 		return 1.0
 	var wait := fade_after if after < 0.0 else after
 	var since := _now() - float(_changed.get(what, -100.0))
-	return clampf(1.0 - (since - wait) / 0.5, 0.0, 1.0)
+	if since >= wait + fade_out_time:
+		_came.erase(what)
+		return 0.0
+	if not _came.has(what):   # (a change while it's up doesn't fade it in again)
+		_came[what] = _changed[what]
+	var up := clampf((_now() - float(_came[what])) / fade_in_time, 0.0, 1.0) if fade_in_time > 0.0 else 1.0
+	return up * clampf(1.0 - (since - wait) / maxf(fade_out_time, 0.001), 0.0, 1.0)
+
+
+var _came := {}   ## when each show-on-change part came up
+var _up := {}     ## how far each flash or mark has faded in, 0..1 ("hit", "hurt", "parry", "dodge", "prompt", "arrow")
+
+
+## Fades `what` in over `secs` while it's `on` (one that's already up stays up: quick hits never restart
+## it). True once it's all there: only then does it start to fade out.
+func _rise(what: String, on: bool, secs: float, delta: float) -> bool:
+	_up[what] = 0.0 if not on else 1.0 if secs <= 0.0 else minf(float(_up.get(what, 0.0)) + delta / secs, 1.0)
+	return float(_up[what]) >= 1.0
+
+
+func _risen(what: String, secs: float) -> float:
+	return 1.0 if secs <= 0.0 else float(_up.get(what, 0.0))
 
 
 const PANEL_W := UiStyle.HUD_PANEL_W
@@ -901,6 +967,7 @@ func _make_panel_layer() -> void:
 		if player != null and is_instance_valid(player):
 			_draw_panel(_panel_layer, Color(0.1, 0.05, 0.2, 0.8)))
 	_panel_layer.add_to_group(&"pop_ups")   # (a colour changed in the Lab: drawn again)
+	_panel_layer.modulate.a = panel_opacity
 	add_child(_panel_layer)
 	move_child(_panel_layer, 0)
 

@@ -130,6 +130,8 @@ var _local := Vector3.ZERO    ## anchor in _target's space
 var _punch_pal: RemotePlayer     ## online: the player your rope is on (or just was, up close): a punch on them is a hook punch
 var _head := Vector3.ZERO     ## hook head position (flying / retracting)
 var _rope_len := 0.0
+var _rope_up := 0.0            ## how far the rope has faded in, 0..1
+var _rope_end := Vector3.ZERO   ## where its far end is drawn (the last place, while it fades out)
 var _hooked_t := 0.0
 var _cd := 0.0
 var _reel_t := 0.0             ## time spent reeling (zip + W held)
@@ -972,9 +974,18 @@ func _update_visuals(delta: float) -> void:
 	var vis := state != IDLE
 	_rope.visible = vis
 	_hook.visible = vis
-	if not vis:
-		return
-	var head := anchor if state == HOOKED else _head
+	if vis:
+		_rope_up = minf(_rope_up + delta / Fx.rope_fade_in, 1.0) if Fx.rope_fade_in > 0.0 else 1.0
+		_rope_end = anchor if state == HOOKED else _head
+	else:   # (let go: it fades where it was)
+		_rope_up = maxf(_rope_up - delta / Fx.rope_fade_out, 0.0) if Fx.rope_fade_out > 0.0 else 0.0
+		if _rope_up <= 0.0:
+			return
+		_rope.visible = true
+		_hook.visible = true
+	_rope.transparency = 1.0 - Fx.rope_opacity * rope_color.a * _rope_up
+	_hook.transparency = _rope.transparency
+	var head := _rope_end
 	var from := _hand()
 	var span := head - from
 	var span_len := span.length()
