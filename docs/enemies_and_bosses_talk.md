@@ -167,4 +167,13 @@ about to leap, open.
   ratchet as it folds. The silence is the first half of the warning.
 - **Name:** HASP, JACKKNIFE or TRESTLE (my pick: HASP, a folding metal latch).
 
-**Open:** the details above; where it lives.
+**User:** "do you think you need to revise? (i kinda like your idea, but if you revised what would you
+change?)" -> my revisions (proposals, nothing agreed):
+- **The fold:** only the core drops; the knees shoot UP (~1.3 m), like a grasshopper. Folding flat
+  hides it behind low cover and its own pack, and makes it a tiny target. The core tilts up at you.
+- **One rule for knocking it down:** a strong hit on the core, while it folds or in the air, drops it
+  (~1.5 s open). Weak hits only do damage. This gives guns an answer like the sword's parry.
+- **The ratchet is the warning, not the silence:** in a pack the others' clicks cover a silence.
+- **Its walk:** slow, planted steps like a crane, never a glide; then the leap is sudden.
+
+**Open:** these revisions; its colour, sound and name; where it lives.
