@@ -367,3 +367,14 @@ start; the hook is earned. Still open: the pistol as the first weapon (my pick),
 
 **User, 2026-12-15:** "Yes, build Pop" -> built: the pistol's right mouse throws a light enemy 4.3 m up for 1.2 s,
 helpless until it lands, even out of the middle of a leap. A slam up there spikes it. Not played yet.
+
+**User, 2026-12-15, after Pop:** "i played a bit" (no word yet on how it felt). Recording 2026-12-15_12-31-34, three
+HASP fights:
+- 1: pistol only, won in 38 s. 2: pistol again (rifle and shotgun held for 2 s, not fired), **lost** after 50 s:
+  6 of 11 Pops missed. 3: Pop and shotgun together, won in 34 s, best rank SSS.
+- **Pop gets used as a move:** 26 times, 19 hit, every hit threw it up. In the third fight 9 of 9.
+- **A combo of their own:** Pop, switch to the shotgun, blast it. Three of the four kills in fight 3 came under
+  a second after a Pop. 19 switches in 34 s.
+- Nobody slammed a popped HASP, so no SPIKED in a fight. Kickback: 5 times in fight 3, two of them on kills.
+- Leaps: 14 of 44 hit (16 of 41 the time before). In the air 24% of the fights (17% before, 10% before that).
+- For the start (fist + pistol): the pack can be beaten, but it's hard: one win, one loss.

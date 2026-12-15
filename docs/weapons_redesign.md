@@ -87,7 +87,7 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
 2. **You play.** If Kickback isn't fun, the rest changes before it is built.
 3. **The rifle's Limpet.**
 4. **The pistol's Pop** (built 2026-12-15, before the Limpet: the pistol is my pick for the first weapon, so its
-   right mouse can't be empty; not played yet).
+   right mouse can't be empty; played once: Pop, switch, shotgun blast became the user's own combo).
 5. **No waiting** (section 4).
 6. **Numbers** (section 5).
 7. **Fights that ask for it**: HASP's pack, rooms with height, the next enemies.
