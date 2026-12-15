@@ -537,5 +537,5 @@ add an enemy prioritization to the grappler?" **Built:** an enemy within 8 degre
 floor or ledge, even with that right under the crosshair; the nearest to the crosshair of several; never through a wall.
 Lab, Grapple: `enemy_first` (on/off), `enemy_first_deg`. Their own settings (faster run, harder pull, longer zip, no
 double jump...) are theirs and live in the Lab, not in the game's defaults. Not played yet with this.
-- The recording: five tries at the Winch fight, 2 won (25.5 s with sword + hook, best rank X; 53 s with rifle + sword),
-  2 lost, the last one cut off by the end of the file. All damage taken in the four finished ones: HASP leaps.
+- The recording: six starts of the Winch fight: 2 won (25.5 s with sword + hook, best rank X; 53 s with rifle + sword),
+  2 lost, 2 without an end in the file. All damage taken in the four finished ones: HASP leaps.
