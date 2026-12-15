@@ -36,6 +36,19 @@ var stats := RunStats.new()   ## this run's numbers (the recording's summary)
 var _last_count := -1
 
 
+## The run on now (null: none). What hands out your damage asks it every hit (Combat.can_hurt).
+static var current: Run
+
+
+func _enter_tree() -> void:
+	current = self
+
+
+func _exit_tree() -> void:
+	if current == self:
+		current = null
+
+
 func _ready() -> void:
 	add_to_group("run")
 	add_to_group(LabKnobs.GROUP)   # (its knobs in the Lab: lab_section below)

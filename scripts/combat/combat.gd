@@ -42,8 +42,7 @@ static func is_alive(enemy: Node) -> bool:
 static func can_hurt(enemy: Node) -> bool:
 	if not is_alive(enemy):
 		return false
-	var run := enemy.get_tree().get_first_node_in_group("run") as Run if enemy.is_inside_tree() else null
-	return run == null or not run.in_countdown()
+	return Run.current == null or not Run.current.in_countdown()   # (no group search: every hit of yours asks)
 
 
 ## Closest point on the enemy's body to a point (for punches, explosions).
@@ -118,15 +117,21 @@ static func _add_zone(z: Dictionary, hold: float) -> void:
 
 ## Upright cylinder around `at` (only x/z used) between two world heights.
 static func zone_cylinder(at: Vector3, r: float, y_low: float, y_high: float, hold := 0.0) -> void:
+	if not zones_on:   # (off: no dictionary made; every shot calls this each tick)
+		return
 	_add_zone({"k": "cyl", "c": Vector3(at.x, y_low, at.z), "r": r, "h": y_high - y_low}, hold)
 
 
 
 static func zone_sphere(at: Vector3, r: float, hold := 0.0) -> void:
+	if not zones_on:
+		return
 	_add_zone({"k": "sphere", "c": at, "r": r}, hold)
 
 
 static func zone_box(center: Vector3, size: Vector3) -> void:
+	if not zones_on:
+		return
 	_add_zone({"k": "box", "c": center, "s": size}, 0.0)
 
 

@@ -71,6 +71,7 @@ func _fire() -> void:
 	if _burst >= def.repeats:
 		queue_free()
 		return
+	_walled_at.clear()   # (the shooter moved since the last burst)
 	if muzzle != null and is_instance_valid(muzzle) and muzzle.is_inside_tree():
 		origin = muzzle.global_position
 	if def.aim >= 5:
@@ -316,11 +317,17 @@ static func _mark(radius: float) -> MeshInstance3D:
 ## Fired against a wall (its muzzle through it): the shot would start behind the wall, so it
 ## isn't fired.
 func _walled(at: Vector3) -> bool:
+	var known: Variant = _walled_at.get(at)   # (a ring's shots mostly start at one point: one ray for them all)
+	if known != null:
+		return known
 	var from: Vector3 = (shooter as Fighter)._chest()
 	var space := (shooter as Node3D).get_world_3d().direct_space_state
-	if not Combat.level_between(space, from, at):
-		return false
-	return true
+	var walled := Combat.level_between(space, from, at)
+	_walled_at[at] = walled
+	return walled
+
+
+var _walled_at := {}   # start point -> a wall between it and the shooter (this burst)
 
 
 ## One projectile, at `at`, going `vel`. Null when there are too many in the air already.

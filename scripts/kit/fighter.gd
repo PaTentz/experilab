@@ -156,6 +156,7 @@ func _ready() -> void:
 	reflexes = get_node_or_null("Reflexes") as Reflexes
 	if reflexes != null:
 		add_to_group(ThreatReader.WATCHERS)   # (the reader works out what you do only for what reads it)
+	_warm_shots()
 	feel = get_node_or_null("Feel") as FighterFeel
 	arena = FightArena.of(self)
 	for n in find_children("*", "HitShape", true, false):
@@ -1031,6 +1032,21 @@ func _flinch_update(delta: float) -> void:
 ## Its arena spots and leaps: FighterLeaps.
 func _free_spots() -> Dictionary:
 	return FighterLeaps.free_spots(self)
+
+
+## What its shots leave on the floor starts reading now (ShotDef.warm), not as the first lands.
+func _warm_shots() -> void:
+	if def == null:
+		return
+	var all: Array[MoveDef] = def.moves.duplicate()
+	for ph in def.phases:
+		if ph != null:
+			all.append_array(ph.add_moves)
+	for m in all:
+		if m != null:
+			for v in m.volleys:
+				if v != null:
+					v.warm()
 
 
 ## Does any of its moves need a free arena spot? (Working them out costs leap rays to every spot.)

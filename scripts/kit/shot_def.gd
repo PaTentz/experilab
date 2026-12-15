@@ -121,3 +121,16 @@ func title() -> String:
 		return label
 	var f := resource_path.get_file().get_basename()
 	return f.replace("_", " ") if f != "" else "shot"
+
+
+## Start reading, on a thread, the scenes it (and what it splits into) leaves on the floor, so
+## the first one landing mid-fight doesn't read a file then (fire.tscn: ~56 ms). A fighter
+## warms its moves' shots as it comes; the player its weapons'.
+func warm(depth := 0) -> void:
+	if depth > 4:
+		return
+	if leave != "" and not ResourceLoader.has_cached(leave) and ResourceLoader.exists(leave) \
+			and ResourceLoader.load_threaded_get_status(leave) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(leave)
+	if split != null:
+		split.warm(depth + 1)

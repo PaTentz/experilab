@@ -272,15 +272,25 @@ func _aim_point() -> Vector3:
 
 ## The level between a and b (not bodies, not its shooter): the ray's hit, or {}.
 func _level_hit(a: Vector3, b: Vector3) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	if _ray == null:   # (one query for every shot: made once, not per shot per tick)
+		_ray = PhysicsRayQueryParameters3D.new()
+		_ray.collision_mask = 1
+	_ray.from = a
+	_ray.to = b
+	_ray.exclude = _NO_SKIP
+	var space := get_world_3d().direct_space_state
 	var skip: Array[RID] = []
 	for i in 6:
-		q.exclude = skip
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var hit := space.intersect_ray(_ray)
 		if hit.is_empty() or not (hit["collider"] is CharacterBody3D or hit["collider"] is RigidBody3D):
 			return hit
-		skip.append(hit["rid"])
+		skip.append(hit["rid"])   # (a body in the way: look past it)
+		_ray.exclude = skip
 	return {}
+
+
+static var _ray: PhysicsRayQueryParameters3D
+static var _NO_SKIP: Array[RID] = []
 
 
 func _hit_player(from: Vector3, to: Vector3) -> bool:
@@ -314,10 +324,8 @@ func _hit_player(from: Vector3, to: Vector3) -> bool:
 ## Sent back (parried): it hits the enemies, the one who fired it too.
 func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 	for t: Node in Combat.enemies(get_tree()):
-		if not Combat.can_hurt(t):
-			continue
-		var cap := Combat.hit_capsule(t)
-		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]):
+		var cap := Combat.hit_capsule(t)   # (the cheap test first: most are nowhere near)
+		if _seg_dist(from, to, cap[0], cap[1]) < radius + float(cap[2]) and Combat.can_hurt(t):
 			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
 			var parried := Strike.new()
 			parried.builds = def.builds.duplicate()

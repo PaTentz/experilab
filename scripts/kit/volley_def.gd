@@ -72,3 +72,14 @@ extends Resource
 ## Its projectiles in one burst (rain: drops).
 func per_burst() -> int:
 	return count * (rows if shape == 6 else 1) * layers
+
+
+## Its shots' leftovers read ahead (ShotDef.warm), and those of the volleys fired with it.
+func warm(depth := 0) -> void:
+	if depth > 4:
+		return
+	if shot != null:
+		shot.warm(depth + 1)
+	for v: Variant in also:
+		if v is VolleyDef:
+			(v as VolleyDef).warm(depth + 1)

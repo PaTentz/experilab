@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tests/perf/crowd.gd -- --lab-defaults n=30 kind=gunner
 ## n: how many; kind: gunner (shoots), dummy (walks and hits), mix (half each); mode: the place
 ## (a Modes id, 1 = the practice arena); frames: how many to time; r: ring radius in metres.
-## scripts=1: then each script's update cost, added up per script file. Also prints how many shots were alive on average, so a run with nobody shooting is spotted.
+## spikes=1: each tick over 12 ms, with the shots and nodes before and after it. scripts=1: then each script's update cost, added up per script file. Also prints how many shots were alive on average, so a run with nobody shooting is spotted.
 const P := preload("res://tests/perf/perf.gd")
 const SCENES := {"gunner": "res://scenes/kit/gunner_dummy.tscn", "dummy": "res://scenes/kit/test_dummy.tscn"}
 
@@ -38,14 +38,24 @@ func _initialize() -> void:
 	var ticks: Array[float] = []
 	var shots := 0
 	var tick_start := [-1]
+	var spikes: bool = P.arg("spikes", false)
+	var last_shots := 0
+	var last_nodes := 0
 	var on_tick := func() -> void: tick_start[0] = Time.get_ticks_usec()
 	physics_frame.connect(on_tick)
 	while ticks.size() < frames:
 		await process_frame
 		if tick_start[0] >= 0:
-			ticks.append((Time.get_ticks_usec() - tick_start[0]) / 1000.0)
+			var ms: float = (Time.get_ticks_usec() - int(tick_start[0])) / 1000.0
+			ticks.append(ms)
 			tick_start[0] = -1
-			shots += get_nodes_in_group("projectiles").size()
+			var now_shots := get_nodes_in_group("projectiles").size()
+			shots += now_shots
+			var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+			if spikes and ms > 12.0:
+				print("CROWD   slow tick %.1f ms (tick %d): shots %d -> %d, nodes %d -> %d" % [ms, ticks.size(), last_shots, now_shots, last_nodes, nodes])
+			last_shots = now_shots
+			last_nodes = nodes
 	physics_frame.disconnect(on_tick)
 	var times := ticks
 	var alive := made.filter(func(f: Node) -> bool: return is_instance_valid(f) and not f.is_queued_for_deletion()).size()

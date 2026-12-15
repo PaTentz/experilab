@@ -213,6 +213,10 @@ func _ready() -> void:
 	loadout.name = "Loadout"
 	loadout.player = self
 	add_child(loadout)
+	for d: WeaponDef in Weapons.LIST:   # (what your weapons' shots leave on the floor: read ahead, ShotDef.warm)
+		for a: WeaponAction in d.actions:
+			if a != null and a.shot != null:
+				a.shot.warm()
 	loadout.changed.connect(func() -> void:
 		arsenal.loadout_changed()
 		_sync_hands())
