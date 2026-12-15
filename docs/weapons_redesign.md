@@ -44,15 +44,16 @@ Jobs stay as agreed on 2026-12-12. New is the right mouse.
 |---|---|---|---|
 | **Sword** | combo | guard, parry (stays) | most damage, if you can reach them |
 | **Shotgun** | blast, pops enemy shots | **Kickback**: both barrels, throws you hard the other way, whichever way you look | escape, climb, close a gap backwards |
-| **Rifle** | steady stream, cuts wind-ups | **Spike**: a bolt that sticks in a wall, a ceiling or an enemy. Your hook can always catch it. A slam or a shotgun blast on it sets it off | makes a place to swing from where there is none |
+| **Rifle** | steady stream, cuts wind-ups | **Limpet**: a small bomb that sticks to the floor, a wall or an enemy. A slam or a shotgun blast sets it off, and the blast throws you without hurting you | sets up the big hit; a launch pad you plant yourself |
 | **Pistol** | one click, one shot, head x2 | **Pop**: one heavy round that throws a light enemy into the air | starts combos |
 | **Sniper** | one big shot, weak spots | scope (stays) | far targets, openings |
 | Fire bow, rail | as now | later | |
 
 How they join up, mostly from parts we have:
+- **Pop, then Limpet**: an explosive on something in the air spikes it too.
 - **Pop, then slam**: something in the air that gets slammed is already SPIKED into the floor (x1.5).
 - **Spike, hook, sword**: plant it, swing off it, arrive at top speed, where the sword hits hardest.
-- **Spike in an enemy, kickback beside it**: the blast sets it off and you're already leaving.
+- **Limpet on an enemy, then Kickback**: the blast sets it off and you're already leaving.
 - **Pop, then sniper**: a helpless target in the air is an opening.
 
 Why this is ours: it all runs through the hook, the slam and speed. A combo moves you somewhere.
@@ -79,9 +80,11 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
 
 ## 7. Order: one step, you play, then the next
 
-1. **Steady guns**: accurate on the move, aiming only on guns with a scope. Two Lab switches, plus recordings.
-2. **The second-use slot, and the shotgun's Kickback** (most of it exists).
-3. **The rifle's Spike** (the biggest piece: the hook has to catch it).
+1. **Steady guns and Kickback together**: accurate on the move, aiming only on guns with a scope (two Lab
+   switches, plus recordings); the second-use slot, and the shotgun's Kickback on it. Together, because steady
+   guns alone would leave right mouse dead.
+2. **You play.** If Kickback isn't fun, the rest changes before it is built.
+3. **The rifle's Limpet.**
 4. **The pistol's Pop.**
 5. **No waiting** (section 4).
 6. **Numbers** (section 5).
@@ -89,8 +92,15 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
 
 Old behaviour stays behind switches where it's a rule (spread, aiming, reloads). Nothing is deleted.
 
-## 8. Open, for the user
+## 8. Checked again, and settled (2026-12-15)
 
-- Is the hook-catching Spike the right second use for the rifle?
-- Kickback: does it replace the shotgun's automatic push, or add to it? My pick: replace it, so you always
-  choose when you get thrown.
+- **The rifle's Spike is gone.** It was a point for your hook to catch, but the hook already catches any wall or
+  ceiling within 42 m, so it would have added almost nothing. The Limpet keeps the good half (stick it, set it
+  off) and needs no change to the hook.
+- **Pop fits HASP**: it is a normal, light enemy (weight 0.8), so the Launched condition takes it. Built-in
+  limit: three control conditions in a row, then it shrugs them off for 8 s. How it looks when HASP is caught
+  in the middle of a leap is not tried yet.
+- **Kickback replaces the shotgun's automatic push** (my pick: you always choose when you get thrown). The old
+  push stays behind a switch.
+- **Crosshairs** still open up while you keep firing; they no longer widen when you run.
+- The rest (damage, switching speed, loading by playing well) can only be judged by playing.
