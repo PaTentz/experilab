@@ -143,4 +143,19 @@ catches you it is a hit, not a pin.
 - **Dropped:** the free hit after any dodge (too easy with the sword); a sidestep every time you aim
   (now only now and then).
 
-**Open:** whether "it picks its moment" is its main idea; its body and look; where it lives.
+**Agreed so far (user):** "ok yes, sounds kinda good up to now" -> "it picks its moment, and you can
+bait it" is its main idea. The numbers are first guesses, to tune after playing it. Mine, added: it
+takes only some of your commitments, with a pause between, so it doesn't punish playing well.
+
+**Its body, proposals (nothing agreed).** The body has to show three things from mid range: circling,
+about to leap, open.
+- 1. **The folder** (my pick): a small core hung between two very long legs. Tall (~2 m) and thin while
+  it circles; about to leap, it folds flat to the ground (~0.6 m). In the air the legs trail behind
+  it. Open, the legs are splayed and the core is bare.
+- 2. **The hound**: low, four legs, long back ones. Easiest to understand, least its own.
+- 3. **The curl**: an armoured ball that rolls around you and unfolds to leap. Rolling hides where it
+  faces, and the crouch is harder to show.
+- **Look, for any of them:** simple dark blocks like the guns, no face, one light in the core: dim
+  while it circles, bright during the warning, flickering while it is open. The core is the weak spot.
+
+**Open:** which body; its colour, sound and name; where it lives.
