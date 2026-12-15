@@ -114,7 +114,7 @@ is only files: the Swinger works any swung weapon from its files.
   carry (`loadout()`, from the Loadout's choices; `weapons_on()`), the number keys
   (`slot_for_key`, `key_of`).
 - switching: `switch_to(slot)` (the one in your hands goes down, the next comes up half-way;
-  `swap_time`, Lab > Weapons > Swap speed), `set_weapon(slot)` at once, `swap_pose()` (how far
+  `swap_time`, 0.15 s, Lab > Weapons > Swap speed; a click made during it fires the one coming up, however early), `set_weapon(slot)` at once, `swap_pose()` (how far
   down every weapon's view is: the gun's and the sword's drop the same), signal `swapped(slot)`.
 - it tells every handler when your hands change (above), so the Gun keeps each gun's magazine
   and `gun.stats` follows (holding a non-gun, the Gun keeps the last gun's numbers, put away;

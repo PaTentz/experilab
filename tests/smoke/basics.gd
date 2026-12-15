@@ -336,6 +336,8 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	var still_cooling: bool = gun.player.arsenal.weapon == 1 and not gun.try_fire()
 	var shells: int = gun.ammo
+	await _until(func() -> bool: return gun._cooldown < gun.fire_buffer * 0.7, 120)
+	still_cooling = still_cooling and gun._cooldown > 0.0 and gun.ammo == shells
 	gun._fire_buffer_t = gun.fire_buffer   # an early click
 	var buffered := false
 	for i in 30:

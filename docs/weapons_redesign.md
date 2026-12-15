@@ -34,7 +34,7 @@ Out of it, by the user's rules: posture; the chainsaw, whip, bomb launcher and h
 | The shotgun's push is hidden | it happens by itself when you fire down or in the air, never because you chose it |
 | Reloads | 1.1 to 2.6 s of nothing |
 | The sword out-damages every gun | about 100 to 200 a second, against 33 to 87 |
-| Switching | 0.3 s, long for combining two weapons |
+| Switching | was 0.3 s, long for combining two weapons; 0.15 s since 2026-12-15 |
 | Nothing tests weapons against each other | the numbers per weapon exist, the pairs don't |
 
 ## 3. The weapons
@@ -69,7 +69,7 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
 
 - Raise the guns rather than cut the sword, so fights stay fast.
 - Try: guns get part of the sword's speed bonus (up to about 1.5x at dash speed).
-- Switching about 0.15 s.
+- Switching 0.15 s (built 2026-12-15; a click during a switch always fires the weapon coming up).
 
 ## 6. What else has to follow
 

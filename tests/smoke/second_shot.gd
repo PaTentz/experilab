@@ -322,6 +322,61 @@ func _pop_checks(player, at: Vector3) -> void:
 	await _hitstop_over()
 	player.did.disconnect(on_did)
 	player.invulnerable = inv
+	await _quick_switch_checks(player, at)
+
+
+## Switching is quick, and a click made during it fires the weapon coming up, however early you
+## clicked (from a gun or from the sword, left mouse or right). A click that was for the old one
+## doesn't carry over.
+func _quick_switch_checks(player, at: Vector3) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var gun = player.gun
+	var ars = player.arsenal
+	var pistol: int = W.slot_of(&"pistol")
+	var shotgun: int = W.slot_of(&"shotgun")
+	var used := []
+	var on_used := func(d, a) -> void: used.append([d.id, a])
+	ars.used.connect(on_used)
+	gun.always_read_mouse = true
+	var took := {}
+	var long: float = ars.swap_time
+	for c in [["pistol", "fire", long], ["pistol", "aim", long], ["sword", "fire", long], ["pistol", "fire", 0.5]]:
+		ars.swap_time = c[2]   # (the last one: far longer than a click is kept otherwise)
+		await _hold_weapon(player, shotgun)
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
+		await _hold_weapon(player, W.slot_of(StringName(c[0])))
+		await _frames(20)
+		used.clear()
+		ars.switch_to(shotgun)
+		Input.action_press(c[1])
+		await _frames(2)
+		Input.action_release(c[1])
+		var t := 2
+		while used.is_empty() and t < 60:
+			await physics_frame
+			t += 1
+		took[c] = [t / 60.0, used.duplicate()]
+		await _hitstop_over()
+		await _frames(30)
+	ars.swap_time = long
+	var all_ok := long <= 0.16
+	for c in took:
+		all_ok = all_ok and took[c][1] == [[&"shotgun", &"kickback" if c[1] == "aim" else &"fire"]] and took[c][0] <= c[2] + 0.06
+	# Clicked on the pistol while it still rested, then switched: the shotgun stays quiet.
+	await _hold_weapon(player, pistol)
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 0.0)
+	gun._cooldown = 0.4
+	gun._fire_buffer_t = gun.fire_buffer
+	gun._second_buffer_t = gun.fire_buffer
+	ars.instance(pistol).second_cooldown = 0.4
+	used.clear()
+	ars.switch_to(shotgun)
+	await _frames(40)
+	var quiet: bool = used.is_empty() and ars.weapon == shotgun
+	_check("switching: 0.15 s, and a click during it fires the weapon coming up (left or right mouse, from a gun or the sword); a click for the old one doesn't carry over",
+		all_ok and quiet, [long, took, quiet, used])
+	gun.always_read_mouse = false
+	ars.used.disconnect(on_used)
 
 
 ## You at `pos`, still, aiming `pitch` degrees up, the gun in hand full and rested.

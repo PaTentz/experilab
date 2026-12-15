@@ -378,3 +378,6 @@ HASP fights:
 - Nobody slammed a popped HASP, so no SPIKED in a fight. Kickback: 5 times in fight 3, two of them on kills.
 - Leaps: 14 of 44 hit (16 of 41 the time before). In the air 24% of the fights (17% before, 10% before that).
 - For the start (fist + pistol): the pack can be beaten, but it's hard: one win, one loss.
+
+**User, 2026-12-15:** "Yes, faster switching" -> switching takes 0.15 s (was 0.3). Found with it: a click made early
+in a switch was lost (always, from the sword to a gun). Now it fires the weapon coming up. Not played yet.

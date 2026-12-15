@@ -65,6 +65,7 @@ var _close_hits := 0           ## pellets that landed point-blank this shot
 var _hot_progress := -1.0      ## reload progress when a switch cancelled it (-1 = wasn't reloading)
 var _fire_buffer_t := 0.0
 var _second_buffer_t := 0.0
+var always_read_mouse := false   ## (tests: clicks count without a window)
 var _acting := &"fire"         ## which of its actions is shooting right now (its hits and events say it)
 var _second: WeaponAction      ## the second shot being fired right now (null: a normal one)
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
@@ -252,6 +253,8 @@ func _notification(what: int) -> void:
 ## it was, and (hot swap) the background reload picks up from where it got to.
 func putting_away(slot: int) -> void:
 	_cancel_charge()
+	_fire_buffer_t = 0.0   # (a click still waiting was for the one going away)
+	_second_buffer_t = 0.0
 	if reloading:
 		_hot_progress = reload_progress
 		var inst := _ars().instance(slot)
@@ -346,8 +349,15 @@ func _physics_process(delta: float) -> void:
 		for i in Weapons.count():
 			_ars().instance(i).cooldown -= delta
 			_ars().instance(i).second_cooldown -= delta
-	_fire_buffer_t -= delta
-	_second_buffer_t -= delta
+	if _switching():   # (clicked during a switch: the new one fires as it comes up, however early you clicked)
+		if _reads_mouse():
+			if Input.is_action_just_pressed(&"fire"):
+				_fire_buffer_t = fire_buffer
+			if Input.is_action_just_pressed(&"aim"):
+				press_second()
+	else:
+		_fire_buffer_t -= delta
+		_second_buffer_t -= delta
 	_since_shot += delta
 	_tick_bolt(delta)
 	perfect_buff = maxf(perfect_buff - delta, 0.0)
@@ -359,13 +369,14 @@ func _physics_process(delta: float) -> void:
 	if (player.is_on_floor() and player._launch_t <= 0.0) or player.wallrun.active():   # not the frame you blasted off
 		blast_jumps_left = stats.blast_jumps_in_air
 	if not in_hand():   # another handler works what you hold (the sword): the buttons are its
-		_fire_buffer_t = 0.0
-		_second_buffer_t = 0.0
+		if not _switching():
+			_fire_buffer_t = 0.0
+			_second_buffer_t = 0.0
 		return
 	var b := player.buttons
 	if b.reload_pressed(self):
 		press_reload()
-	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var captured := _reads_mouse()
 	var held := (b.held(self, &"fire") and captured) or trigger_held
 	if (captured and b.pressed(self, &"fire")) or (trigger_held and not _trigger_was):   # (a click; code holding the trigger counts as one as it starts)
 		_fire_buffer_t = fire_buffer
@@ -386,6 +397,11 @@ func _physics_process(delta: float) -> void:
 		try_fire()
 	else:
 		tick_fire_buffer()
+
+
+## Clicks count: the game has the mouse (or a test says so: there's no mouse without a window).
+func _reads_mouse() -> bool:
+	return always_read_mouse or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
 ## The second shot of the gun in your hands, if right mouse has one now (its file's second action,

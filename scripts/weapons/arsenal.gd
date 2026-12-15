@@ -22,7 +22,7 @@ signal blocked(d: WeaponDef, action: StringName, perfect: bool)     ## it stoppe
 @export_group("Swap time")
 ## Seconds to switch weapons (you can't use either meanwhile): the one in your hands goes down,
 ## the next comes up half-way. Less = snappier switches; more = a switch costs you time.
-@export_range(0.0, 1.5, 0.01) var swap_time := 0.3
+@export_range(0.0, 1.5, 0.01) var swap_time := 0.15
 
 var player: Player
 var weapon := 0          ## the slot in your hands (Weapons.def(weapon) is the weapon)
