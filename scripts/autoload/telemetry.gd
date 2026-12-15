@@ -38,6 +38,7 @@ var _kit: Fighter   ## (a Fight Kit mode) its main fighter, recorded like a boss
 var _heard := {}    ## (a Fight Kit mode) every fighter of it being recorded: instance id -> its number in the fight (1, 2...)
 var _run: Run
 var _run_stats := {}
+var _in_run := false         ## a fight is on: its numbers are being counted (run_start written, run_end not yet)
 var _burst := {}           ## the trigger pull in progress (one "gun" event when it ends): w, shots, hits, dmg, kills, dist, t
 var _last_us := 0
 var _was_paused := false
@@ -379,19 +380,23 @@ func style_summary() -> Dictionary:
 
 
 func _on_run_state(s: int) -> void:
-	if s == 1:
+	var fresh := s == 1 or s == 2 and not _in_run   # (a retry from the death screen skips the 3-2-1: straight to FIGHT)
+	if fresh:
 		for id: int in _heard.keys():   # (a new fight: the last one's are gone, the numbers start again)
-			if not is_instance_id_valid(id):
+			if not is_instance_id_valid(id) or (instance_from_id(id) as Node).is_queued_for_deletion():
 				_heard.erase(id)
 	_kit_boss()   # (a Fight Kit fight: hook its boss now, not at the first sample: its first hits count too; a retry's fresh one on its FIGHT)
+	if fresh:
+		flush_burst()   # (shots from before it belong to nothing of this run)
+		_run_stats = {}
+		_in_run = true
+		log_event("run_start", {"tweaks": Lab._overrides, "boss": _run.boss_label()}.merged({"retry": true} if s == 2 else {}))
 	match s:
-		1:   # WARMUP
-			_run_stats = {}
-			log_event("run_start", {"tweaks": Lab._overrides,
-				"boss": _run.boss_label()})
 		2:
 			log_event("fight")
 		3, 4:
+			flush_burst()   # (the burst that ended it: its "gun" event comes before the summary)
+			_in_run = false
 			var boss_hp := -1.0
 			if _kit_boss() != null:
 				boss_hp = _kit.health.health
@@ -428,8 +433,6 @@ func flush_burst() -> void:
 	if not d.is_empty():
 		d.sort()
 		e["dist"] = snappedf(float(d[d.size() / 2]), 0.1)   # median distance of the hits
-	count("dmg_" + name, float(b["dmg"]))
-	count("shots_" + name, float(b["shots"]))
 	log_event("gun", e)
 
 

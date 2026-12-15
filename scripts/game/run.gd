@@ -32,7 +32,6 @@ var warmup_left := 0.0
 ## (a Fight Kit mode) the arena its fight runs in; its main fighter is the boss. Null otherwise.
 var fight: FightArena
 var player: Player
-var stats := RunStats.new()   ## this run's numbers (the recording's summary)
 
 var _last_count := -1
 
@@ -81,7 +80,6 @@ func _setup() -> void:
 	player = Players.local()
 	if player != null:
 		player.died.connect(_on_player_died)
-	stats.bind(player)
 	if trip:   # (a Fight Kit arena was built first: you already stand at its start)
 		_add_return_door()
 	for d: Node in get_tree().get_nodes_in_group("portals"):
@@ -107,13 +105,11 @@ func start_warmup() -> void:
 	_last_count = -1
 	if player != null:
 		player.respawn_on_death = false
-	stats.reset()
 	_set_state(State.WARMUP)
 
 
 func start_fight() -> void:
 	_fighters_on(true)
-	stats.counting(true)
 	_set_state(State.FIGHT)
 	if fight != null and fight.has_boss():   # (no "GO" without a 3-2-1)
 		countdown_tick.emit(0)
@@ -179,7 +175,6 @@ func _lose() -> void:
 
 
 func _end(s: State) -> void:
-	stats.counting(false)
 	_clear_group("projectiles")
 	Volley.clear_all(get_tree())
 	_set_state(s)
@@ -351,7 +346,6 @@ func _on_kit_lost() -> void:
 func _on_kit_retried(fresh: FightArena) -> void:
 	_bind_fight(fresh)
 	time = 0.0
-	stats.reset()
 	start_fight()
 
 

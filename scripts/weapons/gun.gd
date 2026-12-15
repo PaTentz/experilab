@@ -1254,6 +1254,7 @@ func count() -> int:
 func bind_telemetry() -> void:
 	fired.connect(func() -> void:
 		Telemetry.count("shots")
+		Telemetry.count("shots_" + Telemetry.gun_name(int(player.arsenal.weapon)))
 		var b := Telemetry.burst_for(int(player.arsenal.weapon))
 		b["shots"] += 1
 		if _acting != &"fire":

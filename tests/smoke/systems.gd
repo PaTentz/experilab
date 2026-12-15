@@ -66,8 +66,6 @@ func _run_checks(_main, _player) -> void:
 	await _frames(3)
 	_check("run countdown: hits during the 3-2-1 don't hurt the fighter; after GO they do", cd_safe and boss.health.health < b_hp0, [cd_safe, b_hp0, boss.health.health])
 	boss.health.revive()
-	run.stats.reset()   # (these test shots aren't the summary's)
-	run.stats.counting(true)
 	await _frames(20)
 	player.landed.disconnect(on_land)
 	_check("run fight starts: GO lets you go, the fighter fights (no fake landing at GO)", run.state == 2 and boss.brain_on and not player.controls_locked \
@@ -75,11 +73,24 @@ func _run_checks(_main, _player) -> void:
 	_check("practice box gone in a fight", get_nodes_in_group("targets").is_empty() and main.get_node_or_null("Arena") == null)
 	await _frames(30)
 	_check("run clock ticks", run.time > 0.3, run.time)
-	# The run's numbers (the recording's summary): count during the fight only.
+	# The run's numbers (the recording's summary): each thing counted once, all of it in by the end
+	# (gun damage used to be in twice, the last burst's shots missing), and a retry starts them again.
+	var tel = root.get_node("Telemetry")
+	tel.flush_burst()
+	tel._run_stats = {}
+	var summary := []   # every run_end's numbers, and what every run_start said
+	var starts := [0]
+	var at_state := func(s: int) -> void:   # (after the recorder's own: it was connected first)
+		if s == 3 or s == 4:
+			summary.append(tel._run_stats.duplicate())
+		elif s == 2:
+			starts[0] += 1 if tel._run_stats.is_empty() and tel._in_run else 0
+	run.state_changed.connect(at_state)
 	player.invulnerable = true
 	boss.brain_on = false   # (it stands still: the numbers are yours)
 	var hr := HitResult.new()
 	hr.crit = true
+	hr.damage = 12.0
 	player.gun.fired.emit()
 	player.gun.fired.emit()
 	player.arsenal.landed.emit(Weapons.def(0), &"fire", hr)
@@ -87,15 +98,18 @@ func _run_checks(_main, _player) -> void:
 	player.take_hit(10.0, Vector3.FORWARD, "test poke")
 	player.take_hit(9999.0, Vector3.FORWARD, "test poke")
 	await _frames(2)
-	player.gun.fired.emit()   # after the end: not counted
-	var st = run.stats
-	_check("run numbers: counts shots, hits, crits, what hurt you", st.shots == 2 and st.hits == 1 and st.crits == 1
-		and st.hurt_sorted()[0][0] == "test poke" and st.hurt_sorted()[0][2] == 2, [st.shots, st.hits, st.crits, st.hurt])
+	var st: Dictionary = summary[0] if not summary.is_empty() else {}
+	var gun_id := String(Weapons.def(0).id)
+	_check("recorder: a fight's numbers count each shot and its damage once, the last burst too", st.get("shots") == 2.0 and st.get("shots_" + gun_id) == 2.0
+		and st.get("gun_hits") == 1.0 and st.get("gun_crits") == 1.0 and st.get("gun_dmg") == 12.0 and st.get("dmg_" + gun_id) == 12.0
+		and float(st.get("hurt_test poke", 0.0)) > 10.0 and tel._burst.is_empty(), st)
 	_check("death loses the run (the fight's death screen)", run.state == 4 and run.fight.lost, run.state)
 	_check("no stray shots after end", get_nodes_in_group("projectiles").is_empty() and get_nodes_in_group("hazards").is_empty())
 	# A fresh try, then the kill wins it.
 	run.fight.retry()
+	_check("recorder: a retry from the death screen is a new run, its numbers start at nothing", starts[0] == 1, [starts[0], tel._run_stats])
 	await _frames(5)
+	run.state_changed.disconnect(at_state)
 	run = get_first_node_in_group("run")
 	player = get_first_node_in_group("player")
 	player.invulnerable = true
@@ -207,7 +221,7 @@ func _telemetry_checks(tel) -> void:
 	bu["dist"].append_array([2.0, 3.0, 9.0])
 	var sg_dmg := _stat("dmg_shotgun")
 	tel.burst_for(0)
-	_check("recorder: one event per gun burst, damage per weapon", _stat("dmg_shotgun") - sg_dmg == 300.0 and int(tel._burst["w"]) == 0, tel._run_stats)
+	_check("recorder: another gun ends the burst; its event adds nothing to the totals (its hits already did)", _stat("dmg_shotgun") == sg_dmg and int(tel._burst["w"]) == 0, tel._run_stats)
 	# A flying shot's hit (arrow, bomb, boomerang, and their blasts) counts in its own gun's burst:
 	# before, only bullets did (a session online, 2026-12-13: the fire bow read 0 damage over 38 arrows).
 	tel.flush_burst()
