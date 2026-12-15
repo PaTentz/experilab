@@ -419,6 +419,9 @@ func _step(delta: float) -> void:
 		_air_vy = velocity.y
 	_was_on_floor = on_floor
 	move_and_slide()
+	var going := hvel.length()
+	if is_on_wall() and get_horizontal_speed() < going - 0.5:   # (a wall stopped you: a climb right after still knows how fast you came)
+		mantle.hit_wall(going, minf(going, dash.exit_speed()) if is_dashing() else going)
 
 	slide_sparks.emitting = sliding and on_floor and hvel.length() > 5.0
 

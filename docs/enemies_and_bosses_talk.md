@@ -564,3 +564,13 @@ Still open from the list: falling faster than you rise, wall kick toward where y
   held, wait between climbs, time by height, how much speed you keep, a hop over the top, coming out where you look, the
   view's dip. Every climb is now in the recording (height, speed in and out).
 - **Suggested values (mine):** `mantle_grab_from` 1.0 and `mantle_hop` 6 to 8, for climbs that keep flowing.
+
+**User (2026-12-15):** "should the time needed to complete a mantle be based on the speed i am coming?", "Yes, build it",
+"mantling should never feel like you re losing speed", "if anything in the 'mantle' aspect needs overhauling, you may do it".
+**The rule for climbing (decided, user): never lose speed.** Built:
+- A climb is never slower than you came in (low ledges too), and you come out at least as fast.
+- The faster you come, the earlier you grab (`mantle_grab_ahead`), so the wall never stops you; you go forward while you
+  rise, and speed up over the lip instead of braking.
+- A wall that stopped you first doesn't count: your speed is remembered while you slide up it and 0.25 s after.
+- A dash goes straight into the climb. A ledge your jump clears by itself is never grabbed. The view moves less in short climbs.
+- Fixed on the way: you could climb onto enemies by jumping or dashing at them. An enemy is no ledge now.

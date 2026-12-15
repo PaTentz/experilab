@@ -288,7 +288,7 @@ func _mt_sanity(t: Dictionary) -> Array:
 		return top
 	for k in ["mantle_jump", "mantle_run_in", "mantle_dash", "mantle_hit", "mantle_launched"]:
 		var n: int = count.call(k, 11)
-		if n < 8 or n > 25 or top_y.call(k) < 2.1:
+		if n < 4 or n > 25 or top_y.call(k) < 2.1:
 			bad.append([k + ": climbs onto the ledge", n, top_y.call(k)])
 	if min_col.call("mantle_jump", 12) > -0.03 or not (t["mantle_jump"] as Array).any(func(r: Array) -> bool: return float(r[13]) > 0.5):
 		bad.append("mantle_jump: the view nods and the gun tucks")
@@ -988,9 +988,9 @@ func _mantle_settings_checks(p) -> void:
 	await physics_frame
 	var walk := [[0, "press", "move_forward"]]
 	var walked: Array = await go.call({}, 60, walk)
-	var walked_up: Array = await go.call({"mantle_from_ground": true}, 60, walk)
+	var walked_up: Array = await go.call({"mantle_from_ground": true, "mantle_speed_time": 0.0}, 60, walk)
 	_check("mantle settings: mantle_from_ground climbs a ledge you walk into (off: you stand before it)", starts.call(walked) == -1 and walked[59][1] < 0.2 and starts.call(walked_up) > 0 and after.call(walked_up)[1] > 0.85, [walked[59][1], starts.call(walked_up)])
-	var low_timed: Array = await go.call({"mantle_from_ground": true, "mantle_time_by_height": true}, 60, walk)
+	var low_timed: Array = await go.call({"mantle_from_ground": true, "mantle_time_by_height": true, "mantle_speed_time": 0.0}, 60, walk)
 	_check("mantle settings: mantle_time_by_height: a low ledge takes less time", lasts.call(low_timed) > 2 and lasts.call(low_timed) < lasts.call(walked_up) * 0.7, [lasts.call(walked_up), lasts.call(low_timed)])
 	low.queue_free()
 	ledge.position.x -= 50.0
@@ -1024,6 +1024,154 @@ func _mantle_settings_checks(p) -> void:
 	p.rotation.y = 0.0
 	_check("mantle settings: mantle_exit_look: you come out where you look now (off: the way you went in)",
 		after.call(straight)[5] < -5.0 and after.call(turned)[3] < -5.0 and absf(after.call(turned)[5]) < 2.0, [after.call(straight).slice(3, 6), after.call(turned).slice(3, 6)])
+	# How fast you come in: a fast climb is a short one, also when the wall stopped you first.
+	var rush := func(speed: float, stop_first: bool) -> Callable:
+		return func(_f: int) -> void:
+			if m.active() or p.global_position.y < 0.3 or (stop_first and p.global_position.z < spot.z - 1.2):
+				return
+			p.velocity.z = -speed
+	var run: float = p.run_speed
+	var at_run: Array = await go.call({}, 60, jump_in, rush.call(run, false))
+	var at_double: Array = await go.call({}, 60, jump_in, rush.call(run * 2.0, false))
+	var fixed: Array = await go.call({"mantle_speed_time": 0.0}, 60, jump_in, rush.call(run * 2.0, false))
+	_check("mantle by speed: twice your run speed climbs in about half the time (mantle_speed_time 0: always the same)",
+		lasts.call(at_run) <= 15 and lasts.call(at_run) >= 9 and lasts.call(at_double) <= lasts.call(at_run) * 0.7 and absi(lasts.call(fixed) - roundi(m.mantle_time * 60.0)) <= 1, [lasts.call(at_run), lasts.call(at_double), lasts.call(fixed)])
+	# One push at the wall, from close by and low (the ledge still out of reach): it stops you, then you climb.
+	var hit_at := [-1]
+	var stopped := [false]
+	var once := func(f: int) -> void:
+		if f == 0:
+			hit_at[0] = -1
+			stopped[0] = false
+			p.global_position.z = spot.z - 1.3
+		if f == 2:
+			p.velocity.z = -run * 2.0
+		if f > 3 and not m.active() and absf(p.velocity.z) < 2.0:
+			stopped[0] = true
+	var known: Array = await go.call({}, 60, jump_in, once)
+	var was_stopped: bool = stopped[0]
+	var forgot: Array = await go.call({"mantle_remember": 0.0}, 60, jump_in, once)
+	_check("mantle by speed: a wall that stops you first doesn't cost you: short climb, and your speed back at the top (mantle_remember 0: it does)",
+		was_stopped and stopped[0] and lasts.call(known) < lasts.call(forgot) * 0.7 and flat.call(after.call(known)) > run * 2.0 - 1.5 and flat.call(after.call(forgot)) < run + 0.5,
+		[was_stopped, lasts.call(known), lasts.call(forgot), flat.call(after.call(known)), flat.call(after.call(forgot))])
+	var nod := func(rows: Array) -> float: return absf(rows.map(func(r: Array) -> float: return r[12]).min())
+	_check("mantle by speed: the view nods less in a short climb", nod.call(at_double) < nod.call(at_run) * 0.7 and nod.call(at_run) > 0.02, [nod.call(at_run), nod.call(at_double)])
+	m.hit_wall(30.0, 15.0)
+	m.hit_wall(4.0, 4.0)
+	var first_counts: bool = m._wall_speed == 30.0 and m._wall_keep == 15.0
+	m.reset()
+	_check("mantle by speed: pressing on against the wall doesn't overwrite the hit; a respawn forgets it", first_counts and m._wall_t == 0.0, [first_counts, m._wall_t])
+	# The rule: never slower than you came in. Low and high ledges, run speed and far above it, your
+	# fast climb (0.12 s) and the slow default: the way up and over, per second, and the last moment
+	# over the lip, against the speed you came with.
+	ledge.position.x += 50.0
+	var slowest_climb := []
+	var slowest_lip := []
+	var tried := 0
+	for h: float in [0.9, 1.6, 2.2]:
+		var box := _test_box(spot + Vector3(0, h * 0.5, -4), Vector3(4, h, 4))
+		await physics_frame
+		for sp: float in [run, run * 1.6, run * 2.5]:
+			for secs: float in [0.12, 0.24]:
+				var lip := [0.0, 0.0, Vector3.ZERO, 0.0]   # last step's forward speed, _takes, where it was, the way
+				var rows: Array = await go.call({"mantle_time": secs}, 50, jump_in, func(_f: int) -> void:
+					if m.active():
+						lip[0] = absf(p.global_position.z - lip[2].z) * 60.0
+						lip[1] = m._takes
+						lip[3] = m._to.y - m._from.y + absf(m._to.z - m._from.z)
+					elif p.global_position.z > spot.z - 1.9:
+						p.velocity.z = -sp
+					lip[2] = p.global_position)
+				if starts.call(rows) < 0:
+					continue
+				tried += 1
+				slowest_climb.append(snappedf(lip[3] / lip[1] / sp, 0.01))
+				slowest_lip.append(snappedf(flat.call(after.call(rows)) / sp, 0.01))
+		box.queue_free()
+		await physics_frame
+	_check("mantle by speed: no climb is slower than you came in, and you come out at least as fast (low to high ledges, run speed to 2.5 times it, fast and slow mantle_time)",
+		tried >= 16 and slowest_climb.min() >= 0.99 and slowest_lip.min() >= 0.98, [tried, slowest_climb, slowest_lip])
+	ledge.position.x -= 50.0
+	await physics_frame
+	# The way over the lip speeds up into the speed you come out with: its last steps aren't a brake.
+	var zs := []
+	await go.call({}, 60, jump_in, func(_f: int) -> void:
+		if m.active():
+			zs.append(p.global_position.z))
+	var last_step: float = absf(zs[-1] - zs[-2]) * 60.0
+	var before: float = absf(zs[-3] - zs[-4]) * 60.0
+	_check("mantle by speed: over the lip you speed up into your run, no dip at the end", last_step > before and last_step > run * 0.7, [before, last_step, run])
+	# A tall wall: hit it early, slide up it for longer than mantle_remember, then the ledge.
+	ledge.position.y += 1.6
+	await physics_frame
+	var wait := [0, 0]
+	var up_wall := func(f: int) -> void:
+		if f == 0:
+			wait[0] = 0
+			p.global_position.z = spot.z - 1.3
+		if f == 2:
+			p.velocity.z = -run * 2.0
+			p.velocity.y = 14.0
+		if f > 3 and not m.active() and p.is_on_wall():
+			wait[0] += 1
+		wait[1] = maxi(wait[1], wait[0])
+	var tall: Array = await go.call({"mantle_remember": 0.05}, 70, jump_in, up_wall)
+	_check("mantle by speed: sliding up a tall wall longer than mantle_remember still gives your speed back at the top",
+		wait[1] > 6 and starts.call(tall) > 0 and flat.call(after.call(tall)) > run * 2.0 - 1.5, [wait[1], starts.call(tall), flat.call(after.call(tall)) if starts.call(tall) > 0 else -1.0])
+	ledge.position.y -= 1.6
+	await physics_frame
+	# Coming in fast you grab before the wall: never stopped by it, and going forward from the first
+	# step. With mantle_grab_ahead 0 the wall stops you.
+	var touched := [0]
+	var forward := []
+	var rush_free := func(_f: int) -> void:
+		if m.active():
+			forward.append(p.global_position.z)
+		elif p.global_position.y > 0.3 and p.global_position.z > spot.z - 1.2:
+			p.velocity.z = -run * 3.0
+		if not m.active() and p.is_on_wall():
+			touched[0] += 1
+	var ahead: Array = await go.call({}, 40, [[0, "press", "move_forward"], [0, "press", "jump"]], rush_free)
+	var touched_ahead: int = touched[0]
+	var went: float = forward[0] - forward[1] if forward.size() > 1 else 0.0
+	touched[0] = 0
+	var late: Array = await go.call({"mantle_grab_ahead": 0.0}, 40, [[0, "press", "move_forward"], [0, "press", "jump"]], rush_free)
+	_check("mantle: the faster you come the earlier you grab: the wall never stops you, and you keep going forward while you rise (mantle_grab_ahead 0: it does)",
+		starts.call(ahead) > 0 and touched_ahead == 0 and went > 0.05 and touched[0] > 0, [starts.call(ahead), touched_ahead, went, starts.call(late), touched[0]])
+	# A dash into a ledge goes straight into the climb, and you keep what the dash leaves you with.
+	var dash_in: Array = await go.call({}, 60, [[0, "press", "move_forward"], [0, "press", "jump"], [8, "press", "dash"], [10, "release", "dash"]], func(f: int) -> void:
+		if f == 0:
+			p.global_position.z = spot.z + 1.0)
+	var first: int = starts.call(dash_in)
+	_check("mantle: a dash runs straight into the climb, no wait against the wall", first > 8 and dash_in[first - 1][7] == 1 and dash_in[first][7] == 0 and first < 8 + 8 and absf(flat.call(after.call(dash_in)) - p.dash.dash_exit_speed) < 1.0,
+		[first, dash_in.map(func(r: Array) -> int: return r[7]).count(1), flat.call(after.call(dash_in))])
+	# A jump that clears the ledge by itself isn't grabbed.
+	var clears: Array = await go.call({"mantle_grab_ahead": 0.2}, 40, [[0, "press", "move_forward"]], func(f: int) -> void:
+		if f == 1:
+			p.global_position.y = spot.y + 1.2
+			p.velocity = Vector3(0, 14.0, -run))
+	_check("mantle: a ledge your jump clears by itself is never grabbed", starts.call(clears) == -1 and clears[25][1] > 2.2 and clears[25][2] < spot.z - 2.0, [starts.call(clears), clears[25].slice(0, 3)])
+	# An enemy is no ledge: jumping or dashing at one never climbs it.
+	ledge.position.x += 50.0
+	var foe = _spawn_fighter(spot + Vector3(0, 0, -4), {"max_health": 5000.0}, "res://scenes/kit/hasp.tscn")
+	await _frames(20)
+	var at_foe := []
+	for start_y: float in [0.3, 0.6, 1.0]:
+		for dash: bool in [false, true]:
+			var steps := [[0, "press", "move_forward"]] + ([[3, "press", "dash"], [5, "release", "dash"]] if dash else [])
+			var met := [false]
+			var rows: Array = await go.call({}, 45, steps, func(f: int) -> void:
+				if f == 1:
+					foe.global_position = spot + Vector3(0, 0, -4)
+					p.global_position = spot + Vector3(0, start_y, 0)
+					p.velocity = Vector3(0, 4.0, -run)
+				met[0] = met[0] or p.global_position.distance_to(foe.global_position) < 1.6)
+			at_foe.append([met[0], starts.call(rows)])
+	foe.queue_free()
+	await _frames(2)
+	ledge.position.x -= 50.0
+	await physics_frame
+	_check("mantle: an enemy is no ledge: jumping or dashing at one never climbs it", at_foe.all(func(a: Array) -> bool: return a[0] and a[1] == -1), at_foe)
 	# The wait before the next climb.
 	var cds := []
 	for r: float in [0.3, 0.0]:

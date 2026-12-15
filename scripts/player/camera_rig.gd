@@ -118,8 +118,8 @@ func _process(delta: float) -> void:
 	if player.mantle.active() and player.mantle.mantle_feel:
 		var mt := player.mantle.phase_t()
 		var wave := -sin(TAU * mt)   # down first half, up second half
-		want_pitch = deg_to_rad(player.mantle.mantle_nod_deg) * (wave if wave < 0.0 else wave * 0.4)
-		want_roll = deg_to_rad(player.mantle.mantle_roll_deg) * sin(PI * mt) * player.mantle.mantle_side
+		want_pitch = deg_to_rad(player.mantle.mantle_nod_deg) * player.mantle.shortened() * (wave if wave < 0.0 else wave * 0.4)
+		want_roll = deg_to_rad(player.mantle.mantle_roll_deg) * player.mantle.shortened() * sin(PI * mt) * player.mantle.mantle_side
 	mantle_pitch = lerpf(mantle_pitch, want_pitch, 1.0 - exp(-28.0 * delta))
 	_mantle_roll = lerpf(_mantle_roll, want_roll, 1.0 - exp(-28.0 * delta))
 

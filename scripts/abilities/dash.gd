@@ -142,8 +142,13 @@ func drive(delta: float, _hvel: Vector3, _wish: Vector3) -> Vector3:
 	_timer -= delta
 	player.velocity.y = 0.0
 	if _timer <= 0.0:
-		return _dir * maxf(dash_exit_speed, pre_dash_speed)
+		return _dir * exit_speed()
 	return _dir * dash_speed
+
+
+## The speed a dash leaves you with: what you had before it, or dash_exit_speed.
+func exit_speed() -> float:
+	return maxf(dash_exit_speed, pre_dash_speed)
 
 
 ## True in the first moments of a dash, when a hit becomes a perfect dodge.
