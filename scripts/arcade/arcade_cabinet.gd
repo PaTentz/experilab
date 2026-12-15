@@ -77,7 +77,7 @@ func _ready() -> void:
 	viewport.size = _idle_size()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
-	_build_body()
+	_body_parts()
 	_build_overlay()
 	if game_path != "":   # (read on a thread while the level loads; the idle machine is built once it's in)
 		ResourceLoader.load_threaded_request(game_path)
@@ -369,109 +369,21 @@ func _build_overlay() -> void:
 
 ## A lacquered cabinet facing +Z (turn the node to face the room): base, control deck with
 ## buttons, the screen tipped back a little, a lit marquee with the title, a lever on the right.
-func _build_body() -> void:
-	var body := StandardMaterial3D.new()
-	body.albedo_color = Color(0.42, 0.04, 0.09)
-	body.roughness = 0.3
-	body.metallic = 0.15
-	var trim := StandardMaterial3D.new()
-	trim.albedo_color = Color(0.95, 0.74, 0.3)
-	trim.metallic = 0.8
-	trim.roughness = 0.3
-	var black := StandardMaterial3D.new()
-	black.albedo_color = Color(0.03, 0.03, 0.04)
-	black.roughness = 0.5
-	var lit := StandardMaterial3D.new()
-	lit.albedo_color = neon.darkened(0.5)
-	lit.emission_enabled = true
-	lit.emission = neon
-	lit.emission_energy_multiplier = 0.6
-	_box(Vector3(0.9, 0.95, 0.75), Vector3(0, 0.475, -0.05), body)              # base
-	_box(Vector3(0.92, 0.06, 0.42), Vector3(0, 1.0, 0.2), black, -0.26)         # control deck, tipped to you
-	_box(Vector3(0.9, 1.1, 0.6), Vector3(0, 1.55, -0.15), body)                 # the upper body
-	_box(Vector3(0.84, 0.52, 0.03), Vector3(0, 1.5, 0.155), black, -0.17)        # the bezel (behind the glass, tipped back with it)
-	_box(Vector3(0.94, 0.3, 0.62), Vector3(0, 2.24, -0.14), body)               # marquee box
-	_box(Vector3(0.86, 0.22, 0.02), Vector3(0, 2.24, 0.175), lit)               # its lit panel
-	for x: float in [-0.46, 0.46]:
-		_box(Vector3(0.03, 2.38, 0.05), Vector3(x, 1.19, 0.17), trim)           # gold edges up the front
-	_box(Vector3(0.94, 0.04, 0.05), Vector3(0, 0.96, 0.43), trim)               # and along the deck
-	for i in 4:   # the deck's buttons
-		var b := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.035
-		c.bottom_radius = 0.035
-		c.height = 0.03
-		b.mesh = c
-		var bm := StandardMaterial3D.new()
-		bm.albedo_color = [Color(0.95, 0.2, 0.25), Color(0.95, 0.8, 0.2), Color(0.3, 0.85, 0.55), Color(0.95, 0.95, 0.9)][i]
-		bm.emission_enabled = true
-		bm.emission = bm.albedo_color
-		bm.emission_energy_multiplier = 0.4
-		b.material_override = bm
-		b.position = Vector3(-0.27 + i * 0.18, 1.04, 0.22)
-		b.rotation.x = -0.26
-		add_child(b)
-	var stick := _box(Vector3(0.04, 0.42, 0.04), Vector3(0.5, 1.28, 0.05), trim)  # the lever
-	stick.rotation.x = 0.2
-	var ball := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.06
-	sm.height = 0.12
-	ball.mesh = sm
-	var bl := StandardMaterial3D.new()
-	bl.albedo_color = Color(1.0, 0.85, 0.15)
-	bl.roughness = 0.25
-	ball.material_override = bl
-	ball.position = Vector3(0.5, 1.5, 0.09)
-	add_child(ball)
-	_screen = MeshInstance3D.new()
-	_screen.name = "ScreenGlass"
-	var q := QuadMesh.new()
-	q.size = Vector2(0.78, 0.78 * CANVAS.y / CANVAS.x)
-	_screen.mesh = q
-	var sc := StandardMaterial3D.new()
-	sc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+## Its body is the scene (scenes/parts/arcade_cabinet.tscn: edit it there). Here: its screen shows
+## its game, its name on the marquee, its lit panel in its neon colour.
+func _body_parts() -> void:
+	_screen = %ScreenGlass
+	var sc := (_screen.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 	sc.albedo_texture = viewport.get_texture()
-	sc.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	_screen.material_override = sc
-	_screen.position = Vector3(0, 1.5, 0.18)
-	_screen.rotation.x = -0.17
-	add_child(_screen)
-	var mq := Label3D.new()
+	var mq := %Marquee as Label3D
 	mq.text = title.to_upper()
-	mq.font_size = 96
-	mq.pixel_size = 0.0011
-	mq.outline_size = 14
-	mq.modulate = Color(1.0, 0.97, 0.85)
 	mq.outline_modulate = neon.darkened(0.55)
-	mq.position = Vector3(0, 2.24, 0.19)
-	add_child(mq)
-	var glow := OmniLight3D.new()   # the screen lights whoever stands at it
-	glow.light_color = Color(0.75, 0.85, 1.0)
-	glow.light_energy = 0.7
-	glow.omni_range = 2.6
-	glow.position = Vector3(0, 1.45, 0.7)
-	add_child(glow)
-	var solid := StaticBody3D.new()   # you bump into it (and the hook catches it)
-	var cs := CollisionShape3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = Vector3(0.94, 2.4, 0.9)
-	cs.shape = bx
-	cs.position = Vector3(0, 1.2, 0.0)
-	solid.add_child(cs)
-	add_child(solid)
-
-
-func _box(size: Vector3, at: Vector3, mat: Material, tilt := 0.0) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	m.mesh = b
-	m.material_override = mat
-	m.position = at
-	m.rotation.x = tilt
-	add_child(m)
-	return m
+	var panel := %LitPanel as MeshInstance3D
+	var lit := (panel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+	lit.albedo_color = neon.darkened(0.5)
+	lit.emission = neon
+	panel.material_override = lit
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)

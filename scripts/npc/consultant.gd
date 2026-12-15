@@ -141,7 +141,7 @@ func _ready() -> void:
 	mind.from_dict(Progress.npc(ID))
 	_tune()
 	mind.title_changed.connect(_on_title)
-	_build()
+	_find_parts()
 	_show_title(false)
 	sense = ThreatSense.attach(self, ThreatReader.CHARGE | ThreatReader.SHOT \
 		| ThreatReader.SWING | ThreatReader.DASH | ThreatReader.SLAM | ThreatReader.CLOSING, _on_threat)
@@ -543,121 +543,23 @@ func _animate(delta: float) -> void:
 		_head.rotation.y = lerp_angle(_head.rotation.y, 0.0, 1.0 - exp(-3.0 * delta))
 
 
-func _build() -> void:
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(3.2, 0.85, 1.0)   # the desk; he stands behind it
-	col.shape = shape
-	col.position = Vector3(0, 0.425, -0.75)
-	add_child(col)
-	_hitbox = CollisionShape3D.new()   # him (bullets hit him, not just the desk); follows him in _animate
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.38 * SIZE
-	cap.height = 2.0 * SIZE
-	_hitbox.shape = cap
-	_hitbox.position = Vector3(0, 1.05 * SIZE, 0)
-	add_child(_hitbox)
-	_visual = Node3D.new()
-	add_child(_visual)
-	var suit := _mat(Color(0.18, 0.2, 0.32))
-	var skin := _mat(Color(0.95, 0.72, 0.58))
-	var shirt := _mat(Color(0.95, 0.95, 0.98))
-	var gold := _mat(Color(1.0, 0.82, 0.3), 0.6)
-	var wood := _mat(Color(0.55, 0.34, 0.2))
-	# The booth: a desk in front, two posts and a sign board over him.
-	_box(_visual, Vector3(3.2, 0.85, 1.0), Vector3(0, 0.425, -0.75), wood)
-	_box(_visual, Vector3(3.3, 0.08, 1.1), Vector3(0, 0.87, -0.75), gold)
-	for x: float in [-1.6, 1.6]:   # posts behind him, the board on top facing the street (-Z)
-		_box(_visual, Vector3(0.14, 4.7, 0.14), Vector3(x, 2.35, 0.45), wood)
-	_box(_visual, Vector3(3.6, 1.0, 0.12), Vector3(0, 4.6, 0.45), _mat(Color(0.1, 0.06, 0.18)))
-	_sign = _label(_visual, Vector3(0, 4.68, 0.38), 34, UiStyle.GOLD)
-	_sign.rotation.y = PI
-	_sign.width = 600.0   # long titles wrap onto two lines
-	_sign.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	_sign.fixed_size = false
-	_sign.pixel_size = 0.0055
-	_sign.no_depth_test = false
-	var sub := _label(_visual, Vector3(0, 4.25, 0.38), 24, Color(1, 1, 1, 0.85))
-	sub.rotation.y = PI
-	sub.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	sub.fixed_size = false
-	sub.pixel_size = 0.005
-	sub.no_depth_test = false
-	sub.text = "PRIME PROPERTY · ASK ME"
-	# Him: little legs, a suit, enormous (fake) shoulders and arms, sunglasses.
-	_body = Node3D.new()
-	_visual.add_child(_body)
-	for x: float in [-0.14, 0.14]:
-		_box(_body, Vector3(0.16, 0.7, 0.18), Vector3(x, 0.35, 0), suit)
-	_box(_body, Vector3(0.55, 0.65, 0.32), Vector3(0, 1.0, 0), suit)
-	_box(_body, Vector3(0.2, 0.5, 0.02), Vector3(0, 1.05, -0.17), shirt)
-	_tie = _box(_body, Vector3(0.08, 0.38, 0.02), Vector3(0, 1.05, -0.185), _mat(Color(0.85, 0.15, 0.2)))   # the tie (sword cuts shorten it)
-	for side: float in [-1.0, 1.0]:
-		var m := Node3D.new()   # shoulder + arm, scaled as a block (they deflate)
-		m.position = Vector3(side * 0.3, 1.28, 0)
-		_body.add_child(m)
-		_box(m, Vector3(0.5, 0.36, 0.42), Vector3(side * 0.2, 0, 0), suit)
-		_box(m, Vector3(0.34, 0.62, 0.34), Vector3(side * 0.32, -0.42, -0.04), suit)
-		_box(m, Vector3(0.18, 0.18, 0.18), Vector3(side * 0.32, -0.8, -0.08), skin)
-		_muscles.append(m)
-	_head = Node3D.new()
-	_head.position = Vector3(0, 1.5, 0)
-	_body.add_child(_head)
-	_box(_head, Vector3(0.36, 0.42, 0.36), Vector3(0, 0.21, 0), skin)
-	_box(_head, Vector3(0.38, 0.1, 0.38), Vector3(0, 0.44, 0), _mat(Color(0.25, 0.15, 0.08)))   # hair, slicked
-	_box(_head, Vector3(0.4, 0.1, 0.04), Vector3(0, 0.27, -0.19), _mat(Color(0.05, 0.05, 0.08), 0.2))   # sunglasses
-	# Props for what he gets up to: a hand mirror (left hand), a banana phone (right hand), zzz.
-	_mirror = _box(_muscles[0], Vector3(0.26, 0.32, 0.03), Vector3(-0.32, -0.98, -0.08), _mat(Color(0.85, 0.92, 1.0), 0.05))
-	_mirror.rotation.x = -PI * 0.5   # its face turned to him when the arm is up
-	(_mirror.material_override as StandardMaterial3D).metallic = 1.0
-	_mirror.visible = false
-	_banana = _box(_muscles[1], Vector3(0.1, 0.42, 0.1), Vector3(0.3, -0.95, -0.12), _mat(Color(1.0, 0.88, 0.2)))
-	_banana.rotation = Vector3(PI * 0.5, 0.0, 0.25)   # runs up his cheek when the arm is raised
-	_banana.visible = false
-	_zzz = _label(_body, Vector3(0.5, 1.85, 0), 30, Color(0.75, 0.85, 1.0))
-	_zzz.visible = false
-	_tag = _label(_body, Vector3(0, 2.35, 0), 22, Color(1, 1, 1, 0.9))   # rides on his body (ducks with him)
-	_tag.pixel_size = Speech.PIXEL   # (as compact as his lines)
-	_bark = _label(_body, Vector3(0, 2.65, 0), 26, UiStyle.GOLD)
-	Speech.style(_bark)   # (compact; how long and how far: Speech)
-	_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM   # grows upward, clear of his tag
-	_bark.visible = false
+## His booth and body are the scene (scenes/parts/consultant.tscn: edit them there); the parts he
+## moves, by name.
+func _find_parts() -> void:
+	_visual = %Visual
+	_body = %Body
+	_head = %Head
+	_muscles = [%ArmL, %ArmR]
+	_sign = %Sign
+	_tag = %Tag
+	_bark = %Bark
+	_tie = %Tie
+	_mirror = %Mirror
+	_banana = %Banana
+	_zzz = %Zzz
+	_hitbox = %Hitbox
 	text_range = text_range   # (they show through walls: only up close)
 	tag_range = tag_range
-
-
-func _label(parent: Node3D, at: Vector3, size: int, color: Color) -> Label3D:
-	var l := Label3D.new()
-	l.position = at
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.fixed_size = true
-	l.pixel_size = 0.0035
-	l.font_size = size
-	l.outline_size = 8
-	l.modulate = color
-	l.outline_modulate = Color(UiStyle.INK, 0.9)
-	l.no_depth_test = true
-	parent.add_child(l)
-	return l
-
-
-func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = at
-	parent.add_child(mi)
-	return mi
-
-
-func _mat(c: Color, rough := 0.85) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	return m
 
 
 ## After a talk his tie is back to full length (he says he's growing it out).

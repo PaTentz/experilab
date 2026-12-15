@@ -876,8 +876,13 @@ func _arcade_checks() -> void:
 	_check("arcade: online the world goes on, you wait at the machine and nothing hurts you; a pad's back button leaves",
 		in_ok and held and b_cancels and out_ok and free_again, [in_ok, held, b_cancels, out_ok, free_again, me.health])
 	# Pulled away mid-game (a scene change): you're let go, your coins as the game left them.
-	var extra = load("res://scripts/arcade/arcade_cabinet.gd").new().setup(cab.game_path, "test machine", Color.WHITE)
+	var extra = load("res://scenes/parts/arcade_cabinet.tscn").instantiate().setup(cab.game_path, "test machine", Color.WHITE)
 	current_scene.add_child(extra)
+	# Its body is the scene; its own name on the marquee, its game on the glass, its neon on its own panel.
+	var body_ok: bool = extra.get_node("%Marquee").text == "TEST MACHINE" and extra._screen.material_override.albedo_texture == extra.viewport.get_texture() \
+		and extra.get_node("%LitPanel").material_override.emission == Color.WHITE and cab.get_node("%LitPanel").material_override.emission == cab.neon
+	_check("arcade: a cabinet's body is its scene; its name, its screen and its neon panel are its own", body_ok,
+		[extra.get_node("%Marquee").text, extra.get_node("%LitPanel").material_override.emission, cab.get_node("%LitPanel").material_override.emission, cab.neon])
 	extra.global_position = me.global_position + Vector3(0, 0, -3)
 	await process_frame
 	extra.interact(me)
