@@ -531,3 +531,11 @@ Winch fight, won in 45 s):
 - No switch during a mark. Pistol for the first 42 s, then the sword, 4 s after the last mark landed.
 - Marks landed from 5 to 21 m away.
 **Proposal (mine, not agreed):** 5 s instead of 3, so there is time to switch AND get there with the sword or shotgun.
+
+**User (2026-12-15):** "I PLAYED A BIT, and also changed some for the dev settings, to make the game feel better. Can we
+add an enemy prioritization to the grappler?" **Built:** an enemy within 8 degrees of the crosshair wins over the wall,
+floor or ledge, even with that right under the crosshair; the nearest to the crosshair of several; never through a wall.
+Lab, Grapple: `enemy_first` (on/off), `enemy_first_deg`. Their own settings (faster run, harder pull, longer zip, no
+double jump...) are theirs and live in the Lab, not in the game's defaults. Not played yet with this.
+- The recording: five tries at the Winch fight, 2 won (25.5 s with sword + hook, best rank X; 53 s with rifle + sword),
+  2 lost, the last one cut off by the end of the file. All damage taken in the four finished ones: HASP leaps.

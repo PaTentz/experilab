@@ -25,7 +25,9 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export var show_ring := false           ## an amber ring on the crosshair when something is in hook range
 
 @export_group("Aim help")
-@export_range(0.0, 8.0) var aim_assist_deg := 4.0   ## when your crosshair is just off something, the hook still finds it this many degrees away (0 = only exactly what you aim at). More = more forgiving, less = more exact
+@export var enemy_first := true          ## an enemy near your crosshair always wins: the hook goes to it, even with a wall, the floor or a ledge right under the crosshair (off: an enemy has to be under the crosshair, or nearer it than the rest)
+@export_range(0.0, 25.0, 0.5) var enemy_first_deg := 8.0   ## how near your crosshair (degrees) an enemy has to be to win like that. More = you catch enemies from further off, but a wall next to an enemy is harder to hook; less = you have to aim closer to it
+@export_range(0.0, 20.0) var aim_assist_deg := 4.0   ## when your crosshair is just off something, the hook still finds it this many degrees away (0 = only exactly what you aim at). More = more forgiving, less = more exact
 @export var ledge_pick := true           ## the hook prefers ledge tops and enemies near your crosshair over plain wall or floor, and catches a ledge you aimed just past even if something far behind it was under the crosshair (off: whatever is nearest the crosshair)
 @export_range(0.0, 0.4) var press_buffer := 0.15   ## press the hook while nothing is in reach (or it's still cooling down) and it waits this many seconds, firing the moment something is (0 = a press with nothing in reach is a miss)
 @export_range(0.0, 1.2) var snag_distance := 0.6   ## a hook that missed still catches any edge or wall it flies within this many metres of (0 = a miss always comes back)
@@ -140,7 +142,7 @@ var _time := 0.0
 var aim_point := Vector3.ZERO ## where the hook would catch (HUD cue), valid while aim_hit
 var slingshots := 0           ## sweet-spot releases so far (tests, recording)
 var rope_dashes := 0
-var last_catch := ""          ## how the last hook caught: aim (dead on), assist (near the crosshair), ledge (a ledge top), snag (a miss caught an edge), buffer (a press that waited)
+var last_catch := ""          ## how the last hook caught: aim (dead on), enemy (near the crosshair: enemy_first), assist (near the crosshair), ledge (a ledge top), snag (a miss caught an edge), buffer (a press that waited)
 var friend_mode := ""         ## on the rope to a friend: anchor / tow (it moves you) or catch / yank / drag (it moves them); "" = not a friend
 var flings := 0               ## (tests, recording) friends thrown off your rope
 var _haul_t := 0.0            ## seconds pulling a friend in
@@ -746,7 +748,8 @@ const RINGS := [[0.34, 6], [0.67, 10], [1.0, 14]]
 
 ## Where the hook would catch now (ray-result-like: position, normal, collider, plus "how":
 ## aim / assist / ledge), or {}. Only things you can see from your eye count.
-## - What's dead under the crosshair wins - unless ledge_pick finds a ledge top near the
+## - An enemy dead under the crosshair, else the one nearest it within enemy_first_deg (enemy_first).
+## - Then what's dead under the crosshair wins - unless ledge_pick finds a ledge top near the
 ##   crosshair at less than half its distance (you aimed just past a near ledge, and the far
 ##   building behind it was what the crosshair touched).
 ## - Nothing dead under it: the nearest thing within aim_assist_deg, where ledge tops (a wall
@@ -762,7 +765,12 @@ func _find_target() -> Dictionary:
 		straight = {}   # (a no-hook surface under the crosshair: nothing to catch there)
 	if not straight.is_empty():
 		straight["how"] = "aim"
-	var cone := deg_to_rad(aim_assist_deg * (Pad.grapple_assist_mult if Pad.using_pad else 1.0))   # a stick aims coarser
+	var coarse := Pad.grapple_assist_mult if Pad.using_pad else 1.0   # a stick aims coarser
+	if enemy_first and (straight.is_empty() or not _is_good(straight["collider"])):
+		var foe := _enemy_near(space, eye, fwd, deg_to_rad(enemy_first_deg * coarse))
+		if not foe.is_empty():
+			return foe
+	var cone := deg_to_rad(aim_assist_deg * coarse)
 	if cone <= 0.0 or (not straight.is_empty() and not ledge_pick):
 		return straight
 	var found := []   # [angle, hit], nearest the crosshair first
@@ -792,6 +800,35 @@ func _find_target() -> Dictionary:
 				if not ledge.is_empty():
 					return ledge
 	return best
+
+
+## The living enemy whose body is nearest the crosshair, within `cone` (radians), in reach and in
+## view: the catch point on it, or {}. (Asked of the enemies themselves: the rings' rays slip past
+## a thin one.)
+func _enemy_near(space: PhysicsDirectSpaceState3D, eye: Vector3, fwd: Vector3, cone: float) -> Dictionary:
+	var near := []   # [angle off its body's edge, enemy, the point of its body nearest the crosshair]
+	for e: Node in get_tree().get_nodes_in_group("enemies"):
+		if not e is Node3D or not Combat.is_alive(e):
+			continue
+		var c := Combat.hit_capsule(e)
+		var p := Geometry3D.get_closest_points_between_segments(eye, eye + fwd * grapple_range, c[0], c[1])[1]
+		var dist := eye.distance_to(p)
+		if dist < 0.1 or dist > grapple_range + float(c[2]):
+			continue
+		var off := maxf(fwd.angle_to(p - eye) - atan(float(c[2]) / dist), 0.0)
+		if off <= cone:
+			near.append([off, e, p])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for n: Array in near:
+		for p: Vector3 in [n[2], Combat.center(n[1])]:   # (that point behind a low wall: its middle may still show)
+			var h := _ray(space, eye, eye + (p - eye).normalized() * grapple_range)
+			if h.is_empty() or not Surface.allows_hit(h, &"hook"):
+				continue
+			var col := h["collider"] as Node
+			if col != null and (col == n[1] or (n[1] as Node).is_ancestor_of(col)):
+				h["how"] = "enemy"
+				return h
+	return {}
 
 
 ## Nothing dead under the crosshair: the best thing in the cone, nearest the crosshair, where

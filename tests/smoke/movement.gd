@@ -783,6 +783,84 @@ func _grapple_checks(player) -> void:
 	await _frames(5)
 
 
+## An enemy near the crosshair wins over what's under it (Grapple.enemy_first): over a wall, the floor
+## and a ledge; the one nearest the crosshair; not a dead one, one behind a wall, out of the cone or
+## out of reach. Then a real press of the key takes you to it.
+func _hook_enemy_checks(player) -> void:
+	var g = player.grapple
+	var pad = root.get_node("Pad")
+	var was_pad: bool = pad.using_pad
+	var inv: bool = player.invulnerable
+	pad.using_pad = false
+	player.invulnerable = true
+	var at := Vector3(0, 300, 1500)
+	var boxes := [_test_box(at + Vector3(0, -0.5, 0), Vector3(80, 1, 80)), _test_box(at + Vector3(0, 10, -18), Vector3(60, 20, 2)),
+		_test_box(at + Vector3(-1.4, 1.0, -8), Vector3(2, 2, 2))]   # floor, a wall behind it all, a block with a ledge beside it
+	var f = _spawn_fighter(at + Vector3(0, 0, -10), {"max_health": 5000.0}, "res://scenes/kit/hasp.tscn")
+	var f2 = _spawn_fighter(at + Vector3(6, 0, -10), {"max_health": 5000.0}, "res://scenes/kit/hasp.tscn")
+	_put(player, at + Vector3(0, 0.1, 0))
+	player.rotation = Vector3.ZERO
+	await _frames(30)
+	var mid: Vector3 = _combat().center(f)
+	var look := func(p: Vector3) -> Array:
+		_aim_at(player, p)
+		await _frames(3)
+		var h: Dictionary = g._find_target()
+		return [h.get("how", ""), h.get("collider")]
+	var got := {}
+	for on in [false, true]:
+		g.enemy_first = on
+		got[["wall", on]] = await look.call(mid + Vector3(1.4, 1.2, 0))      # the wall right under the crosshair, the enemy just beside it
+		got[["floor", on]] = await look.call(at + Vector3(1.0, 0, -8.6))
+		got[["ledge", on]] = await look.call(at + Vector3(-0.6, 2.15, -7))    # just over the block: its top (a ledge)
+	var wins: bool = got[["wall", true]] == ["enemy", f] and got[["floor", true]] == ["enemy", f] and got[["ledge", true]] == ["enemy", f] \
+		and got[["wall", false]][1] != f and got[["floor", false]][1] != f and got[["ledge", false]] == ["ledge", boxes[2]]
+	var dead_on: Array = await look.call(mid)
+	var nearest: Array = await look.call(mid + Vector3(5.0, 0.6, 0))
+	var wide: Array = await look.call(mid + Vector3(0, 6, 0))      # ~30 degrees over it
+	var screen := _test_box(at + Vector3(0, 2, -6), Vector3(5, 4, 0.5))
+	await _frames(2)
+	var hidden: Array = await look.call(mid + Vector3(0.8, 0.5, 0))
+	screen.queue_free()
+	g.grapple_range = 8.0
+	var far: Array = await look.call(mid + Vector3(1.4, 1.2, 0))
+	g.grapple_range = 42.0
+	_check("hook: an enemy near the crosshair wins over the wall, the floor or the ledge under it (switch off: it doesn't); the nearest of two; not behind a wall, far off the crosshair or out of reach",
+		wins and dead_on == ["aim", f] and nearest == ["enemy", f2] and wide[1] != f and hidden[0] != "enemy" and far[1] != f, [got, dead_on, nearest, wide, hidden, far])
+	# For real: the key pressed with the wall under the crosshair: on the rope to the enemy, and there.
+	await look.call(mid + Vector3(1.4, 1.2, 0))
+	var d0: float = player.global_position.distance_to(f.global_position)
+	Input.action_press("grapple")
+	var on_it := false
+	var closest := d0
+	for i in 90:
+		await physics_frame
+		on_it = on_it or (g.is_pulling() and g.hooked_enemy() == f)
+		closest = minf(closest, player.global_position.distance_to(f.global_position))
+	Input.action_release("grapple")
+	_check("hook: pressed with a wall under the crosshair and an enemy beside it, it takes you to the enemy", on_it and g.last_catch == "enemy" and d0 > 8.0 and closest < 2.5, [on_it, g.last_catch, d0, closest])
+	g.release()
+	f.health.take_damage(99999.0, mid)
+	await _frames(3)
+	_put(player, at + Vector3(0, 0.1, 0))
+	await _frames(40)
+	var corpse: Array = await look.call(mid + Vector3(1.4, 1.2, 0))
+	# One dead right under the crosshair (its body still in the way), a living one just beside it.
+	f2.global_position = at + Vector3(1.6, 0, -10)
+	await _frames(3)
+	var body: bool = is_instance_valid(f) and not _combat().is_alive(f)
+	var over: Array = await look.call(_combat().center(f) if body else mid)
+	_check("hook: a dead enemy doesn't win, and one under the crosshair doesn't hide the living one beside it", body and corpse[0] != "enemy" and over == ["enemy", f2], [body, corpse, over])
+	for x in [f, f2]:
+		if is_instance_valid(x):
+			x.queue_free()
+	for b in boxes:
+		b.queue_free()
+	await _hitstop_over()
+	player.invulnerable = inv
+	pad.using_pad = was_pad
+
+
 ## Hook aim help, on a private pad: what's dead under the crosshair wins; a ledge just past the
 ## crosshair still catches on its top (the old 9-ray aim missed it), and a near ledge beats the
 ## far wall behind it; never a "ledge" that's a floor behind a wall going on up, or the floor at
