@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/scoreboard.gd" id="1_au3k7"]
+
+[node name="Scoreboard" type="VBoxContainer" unique_id=1965487382]
+custom_minimum_size = Vector2(640, 0)
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+script = ExtResource("1_au3k7")
+
+[node name="Note" type="Label" parent="." unique_id=887329802]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 0.85)
+text = "this session  ·  the last player to hit someone within %d s gets the kill  ·  click a player for their story"
+horizontal_alignment = 1
+
+[node name="Indent" type="MarginContainer" parent="." unique_id=1234939014]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+
+[node name="Head" type="HBoxContainer" parent="Indent" unique_id=863525902]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Name" type="Label" parent="Indent/Head" unique_id=334819930]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+text = "NAME"
+vertical_alignment = 1
+clip_text = true
+
+[node name="Kills" type="Label" parent="Indent/Head" unique_id=933266982]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+text = "KILLS"
+vertical_alignment = 1
+clip_text = true
+
+[node name="Deaths" type="Label" parent="Indent/Head" unique_id=1356454359]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+text = "DEATHS"
+vertical_alignment = 1
+clip_text = true
+
+[node name="Assists" type="Label" parent="Indent/Head" unique_id=1217909077]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+text = "ASSISTS"
+vertical_alignment = 1
+clip_text = true
+
+[node name="Scroll" type="ScrollContainer" parent="." unique_id=378399015]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 40)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Scroll" unique_id=1572748329]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=1013192873]
+layout_mode = 2
+
+[node name="Pad" type="MarginContainer" parent="Panel" unique_id=2012681353]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="Details" type="Label" parent="Panel/Pad" unique_id=1448836649]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+autowrap_mode = 3

@@ -27,7 +27,7 @@ var died_here_count := 0      ## (tests) deaths of your player sent to the host
 
 var _ui: CanvasLayer
 var _feed: VBoxContainer
-var screen := ScoreScreen.new()   ## Tab, online: the scoreboard over the game
+var screen: ScoreScreen = load("res://scenes/ui/net/score_screen.tscn").instantiate()   ## Tab, online: the scoreboard over the game
 
 
 func _ready() -> void:
@@ -238,14 +238,9 @@ func _show_kill(killer: int, victim: int, weapon: String, cause: String) -> void
 		colour = UiStyle.GOLD
 	elif Net.party.partner(killer) or Net.party.partner(victim):
 		colour = NetParty.MARK_COLOUR
-	var l := Label.new()
+	var l := LINE.instantiate() as Label
 	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.add_theme_font_size_override("font_size", 15)
 	l.add_theme_color_override("font_color", colour)
-	l.add_theme_color_override("font_outline_color", Color(UiStyle.INK, 0.9))
-	l.add_theme_constant_override("outline_size", 6)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_meta(&"left", FEED_TIME)
 	_feed.add_child(l)
 	while _feed.get_child_count() > FEED_MAX:
@@ -283,15 +278,12 @@ func tick(delta: float) -> void:
 			l.queue_free()
 
 
+## The kill feed is a scene (scenes/ui/net/kill_feed.tscn), each line scenes/ui/net/kill_line.tscn.
+const FEED := preload("res://scenes/ui/net/kill_feed.tscn")
+const LINE := preload("res://scenes/ui/net/kill_line.tscn")
+
+
 func _build_ui() -> void:
-	_ui = CanvasLayer.new()
-	_ui.layer = 4
+	_ui = FEED.instantiate()
 	add_child(_ui)
-	_feed = VBoxContainer.new()
-	_feed.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_feed.size = Vector2(560, 0)
-	_feed.position = Vector2(-578, 70)   # (under the corner's numbers)
-	_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_feed.add_theme_constant_override("separation", 4)
-	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(_feed)
+	_feed = _ui.get_node("%Feed")

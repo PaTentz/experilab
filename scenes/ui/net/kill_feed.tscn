@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[node name="KillFeed" type="CanvasLayer" unique_id=475640941]
+layer = 4
+
+[node name="Feed" type="VBoxContainer" parent="." unique_id=258896792]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -578.0
+offset_top = 70.0
+offset_right = -18.0
+offset_bottom = 70.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 4

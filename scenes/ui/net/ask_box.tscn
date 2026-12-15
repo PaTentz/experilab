@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_v4wdr"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.05, 0.06, 0.09, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.95, 1, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="AskBox" type="CanvasLayer" unique_id=631193088]
+layer = 80
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=368730753]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(520, 0)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 70.0
+offset_right = -260.0
+offset_bottom = 70.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_v4wdr")
+
+[node name="Rows" type="VBoxContainer" parent="Panel" unique_id=1828071625]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Question" type="Label" parent="Panel/Rows" unique_id=1262304053]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Keys" type="HBoxContainer" parent="Panel/Rows" unique_id=734672708]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="Yes" type="Label" parent="Panel/Rows/Keys" unique_id=1932295761]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.55, 1, 0.6, 1)
+text = "Y  yes"
+
+[node name="No" type="Label" parent="Panel/Rows/Keys" unique_id=1420446986]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.6, 0.6, 1)
+text = "N  no"
+
+[node name="Time" type="Label" parent="Panel/Rows/Keys" unique_id=1934858653]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)

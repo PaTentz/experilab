@@ -849,6 +849,14 @@ func _net_party_checks() -> void:
 	party.take(5, ["answer", me, true])
 	var paired: bool = party.same(me, 5) and party.partner(5) and not party.partner(6) and party.in_party() \
 		and party.partners() == [5] and not party.same(me, 6)
+	# Your partner's box (top left) is the partner box scene, named and in the party colour.
+	party._show_partners()
+	var pbox: Control = party._boxes.get_child(0) if party._boxes.get_child_count() > 0 else null
+	var box_ok: bool = party._ui.scene_file_path == "res://scenes/ui/net/party_hud.tscn" and pbox != null and pbox.visible \
+		and pbox.scene_file_path == "res://scenes/ui/net/partner_box.tscn" and (pbox.get_node("Name") as Label).text.begins_with("Pal") \
+		and (pbox.get_node("Name") as Label).get_theme_color("font_color") == party.MARK_COLOUR
+	_check("party: a partner's box is the partner box scene, their name in the party colour", box_ok,
+		[party._ui.scene_file_path, pbox.scene_file_path if pbox else null, (pbox.get_node("Name") as Label).text if pbox else null])
 	# Partners can't hurt each other (unless the host's party switch is on); anyone else can be hurt.
 	net.friendly_fire_party = false
 	var safe: bool = not party.can_hit(5) and party.can_hit(6) and party.can_hit(7)
@@ -982,6 +990,10 @@ func _net_score_checks() -> void:
 	screen._input(tab)
 	codex._input(tab)
 	await _frames(2)
+	var row0: Node = screen.board._rows.get_child(0) if screen.board.row_count() > 0 else null
+	_check("scoreboard: the screen and the board are their scenes, each player a score row scene",
+		screen.scene_file_path == "res://scenes/ui/net/score_screen.tscn" and screen.board.scene_file_path == "res://scenes/ui/net/scoreboard.tscn" \
+		and row0 != null and row0.scene_file_path == "res://scenes/ui/net/score_row.tscn" and row0.get_node("%Cols/Name").text != "Name", [screen.scene_file_path, row0.scene_file_path if row0 else null])
 	var board_first: bool = screen.is_open and screen._panel.visible and screen.board.row_count() == 4 and not net.is_paused() \
 		and not codex.is_open and (screen._panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a < 0.8
 	screen._input(tab)
@@ -1309,6 +1321,25 @@ func _net_ask_checks() -> void:
 	var shown_c: bool = ask.showing("c")
 	await _frames(15)   # (a quarter second: its tenth ran out)
 	var timed_out: bool = got.get("c") == false and ask.shown_key() == "" and not ask._panel.visible
+	# The box is its scene; its keys are the input map's: rebind yes to J and the box says J, and J answers yes.
+	var yes_was := InputMap.action_get_events("ask_yes")
+	InputMap.action_erase_events("ask_yes")
+	var j := InputEventKey.new()
+	j.physical_keycode = KEY_J
+	InputMap.action_add_event("ask_yes", j)
+	ask.ask("d", "rebound", 5.0, func(y: bool) -> void: got["d"] = y)
+	var says_j: bool = (ask._ui.get_node("%Yes") as Label).text.begins_with("J ")
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_J
+		e.pressed = down
+		Input.parse_input_event(e)
+		await process_frame
+	InputMap.action_erase_events("ask_yes")
+	for ev in yes_was:
+		InputMap.action_add_event("ask_yes", ev)
+	_check("ask box: it is its scene; its keys come from the input map (rebound yes = J: it says J, J answers yes)",
+		ask._ui.scene_file_path == "res://scenes/ui/net/ask_box.tscn" and says_j and got.get("d") == true, [ask._ui.scene_file_path, (ask._ui.get_node("%Yes") as Label).text, got.get("d")])
 	ask.clear()
 	_check("ask box: one at a time (the next waits), the same key replaces the old one unanswered, Y = yes, N = no, no answer in time = no",
 		waits and replaced and keys and shown_c and timed_out, [waits, replaced, keys, shown_c, timed_out, got])
@@ -1326,10 +1357,10 @@ func _online_players_checks() -> void:
 	var me: int = net._my_id()
 	net.names = {me: "Me", 5: "Pal", 6: "Bud"}
 	party.reset()
-	var page = load("res://scripts/ui/online_players.gd").new()
+	var page = load("res://scenes/ui/net/online_players.tscn").instantiate()
 	root.add_child(page)
 	page.refresh()
-	var rows: bool = page.row_count() == 3
+	var rows: bool = page.row_count() == 3 and page._rows.get_children().all(func(b) -> bool: return b.scene_file_path == "res://scenes/ui/net/player_row.tscn")
 	var first: Array = page._rows.get_children()
 	page._refresh_left = 0.0
 	page.refresh()

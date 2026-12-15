@@ -267,33 +267,17 @@ func reset() -> void:
 	_pop.visible = false
 
 
+## The online death screen is a scene (scenes/ui/net/death_screen.tscn): edit it there.
+const SCREEN := preload("res://scenes/ui/net/death_screen.tscn")
+
+
 func _build_ui() -> void:
-	_ui = CanvasLayer.new()
-	_ui.layer = 5
+	_ui = SCREEN.instantiate()
 	add_child(_ui)
-	_shade = ColorRect.new()
-	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_shade.color = Color(0.35, 0.0, 0.04, 0.35)
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(_shade)
-	_title = _label(40, Color(1.0, 0.82, 0.8), -60)
-	_sub = _label(20, Color(1, 1, 1, 0.8), -8)
-	_count = _label(16, Color(1, 1, 1, 0.6), 26)
-	_pop = _label(20, UiStyle.GOLD, 70)   # (under the crosshair, under the aimed-at name)
+	_shade = _ui.get_node("%Shade")
+	_title = _ui.get_node("%Title")
+	_sub = _ui.get_node("%Sub")
+	_count = _ui.get_node("%Count")
+	_pop = _ui.get_node("%Pop")
 	_hide_screen()
 	_pop.visible = false
-
-
-func _label(size: int, colour: Color, y: float) -> Label:
-	var l := Label.new()
-	l.set_anchors_preset(Control.PRESET_CENTER)
-	l.size = Vector2(900, size + 14)
-	l.position = Vector2(-450, y)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", colour)
-	l.add_theme_color_override("font_outline_color", Color(UiStyle.INK, 0.9))
-	l.add_theme_constant_override("outline_size", 8)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(l)
-	return l

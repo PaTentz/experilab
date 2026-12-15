@@ -11,32 +11,11 @@ var board: Scoreboard
 var _panel: PanelContainer
 
 
+## The look is a scene (scenes/ui/net/score_screen.tscn, the scoreboard in it): edit it there.
 func _ready() -> void:
-	layer = 90
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_panel = PanelContainer.new()
-	_panel.theme = UiStyle.theme()
-	var look := StyleBoxFlat.new()   # (see-through: you see the game around and behind it)
-	look.bg_color = Color(0.05, 0.03, 0.1, 0.62)
-	look.set_corner_radius_all(10)
-	look.set_content_margin_all(22)
-	_panel.add_theme_stylebox_override("panel", look)
-	add_child(_panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	_panel.add_child(col)
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	head.add_child(UiStyle.title("SCOREBOARD", 30))
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spacer)
-	var hint := UiStyle.line("%s to close" % Keys.name_of("scoreboard", false, false), 13, Color(1, 1, 1, 0.6))
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(hint)
-	board = Scoreboard.new()
-	col.add_child(board)
-	_panel.visible = false
+	_panel = %Panel
+	board = %Scoreboard
+	%Hint.text = "%s to close" % Keys.name_of("scoreboard", false, false)
 
 
 func _input(event: InputEvent) -> void:

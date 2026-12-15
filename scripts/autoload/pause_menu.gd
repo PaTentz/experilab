@@ -143,10 +143,10 @@ func _build() -> void:
 	_build_tabs()
 	_build_loadout()
 	_build_settings()
-	_players = OnlinePlayers.new()
+	_players = (load("res://scenes/ui/net/online_players.tscn") as PackedScene).instantiate()
 	_players.visible = false
-	_players.back.pressed.connect(func() -> void: show_page(0))
 	part("Pages").add_child(_players)
+	_players.back.pressed.connect(func() -> void: show_page(0))
 	_stamp = part("Stamp")
 	_stamp.text = Telemetry.build_id()   # which build, for bug reports
 

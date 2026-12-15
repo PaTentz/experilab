@@ -4,51 +4,25 @@ extends VBoxContainer
 ## Right-click a row (or press it) for what you can do with that player: invite them to your
 ## party, or leave yours (NetParty). The list keeps itself up to date while it's open.
 
-const WIDTHS := [230.0, 100.0, 80.0, 46.0]   ## name, party, ping, then K, D, A
+## The layout is a scene (scenes/ui/net/online_players.tscn), a row is scenes/ui/net/player_row.tscn:
+## edit them there.
+const ROW := preload("res://scenes/ui/net/player_row.tscn")
 
 var _rows: VBoxContainer
 var _menu: PopupMenu
 var _menu_for := 0            ## the player the menu is about
 var _refresh_left := 0.0
 var _shown_key := ""          ## (rows are rebuilt only when who / what changes)
-var back: Button              ## (the pause menu wires it)
+@onready var back: Button = %Back   ## (the pause menu wires it)
 var details: Label            ## a player's story (kills, deaths, whom, with what), after Show stats
 var _details_for := 0
 
 
-func _init() -> void:
-	add_theme_constant_override("separation", 8)
-	custom_minimum_size = Vector2(620, 0)
-	add_child(UiStyle.title("PLAYERS", 34))
-	add_child(UiStyle.line("right-click a player for party options and stats  ·  your party can't hurt each other", 13, Color(UiStyle.GOLD, 0.85)))
-	var head := row_labels(["NAME", "PARTY", "PING", "K", "D", "A"], Color(1, 1, 1, 0.45), 12)
-	head.custom_minimum_size = Vector2(0, 22)
-	var indent := MarginContainer.new()   # (in line with the names inside the rows)
-	indent.add_theme_constant_override("margin_left", 12)
-	indent.add_child(head)
-	add_child(indent)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(620, 300)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 4)
-	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_rows)
-	details = UiStyle.line("", 14)
-	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.custom_minimum_size = Vector2(600, 0)
-	details.visible = false
-	add_child(details)
-	back = Button.new()
-	back.text = "Back"
-	back.custom_minimum_size = Vector2(300, 40)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	add_child(back)
-	_menu = PopupMenu.new()
+func _ready() -> void:
+	_rows = %Rows
+	details = %Details
+	_menu = %Menu
 	_menu.id_pressed.connect(_on_menu)
-	add_child(_menu)
 
 
 func _process(delta: float) -> void:
@@ -85,21 +59,16 @@ func row_count() -> int:
 
 
 func _make_row(id: int) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(600, 36)
+	var b := ROW.instantiate() as Button
 	b.name = "Player%d" % id
 	var me := id == Net.my_id()
 	var mate := Net.party.partner(id)
 	var party_text := "you" if me and not Net.party.in_party() else ("your party" if me or mate else ("in a party" if int(Net.party.party_of.get(id, 0)) != 0 else ""))
 	var ping := int(Net.party.ping_of.get(id, -1))
 	var colour := NetParty.MARK_COLOUR if mate or (me and Net.party.in_party()) else Color(1, 1, 1, 0.92)
-	var labels := row_labels([String(Net.names[id]) + ("  (you)" if me else ""), party_text,
+	fill_row(b, [String(Net.names[id]) + ("  (you)" if me else ""), party_text,
 		"host" if id == NetLink.HOST else ("%d ms" % ping if ping >= 0 else ""),
-		str(Net.score.kills(id)), str(Net.score.deaths(id)), str(Net.score.assists(id))], colour, 16)
-	labels.set_anchors_preset(Control.PRESET_FULL_RECT)
-	labels.offset_left = 12
-	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(labels)
+		str(Net.score.kills(id)), str(Net.score.deaths(id)), str(Net.score.assists(id))], colour)
 	b.pressed.connect(func() -> void: open_menu(id, b.get_screen_position() + Vector2(40, b.size.y)))
 	b.gui_input.connect(func(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
@@ -109,22 +78,13 @@ func _make_row(id: int) -> Button:
 	return b
 
 
-## A row of labels (one per column): widths[i] wide (the last width serves every later column).
-static func row_labels(texts: Array, colour: Color, size: int, widths: Array = WIDTHS) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+## A row scene's columns (its %Cols labels, in order) get these texts, in this colour.
+static func fill_row(row: Control, texts: Array, colour: Color) -> void:
+	var cols := row.get_node("%Cols").get_children()
 	for i in texts.size():
-		var l := Label.new()
+		var l := cols[i] as Label
 		l.text = String(texts[i])
-		l.custom_minimum_size = Vector2(float(widths[mini(i, widths.size() - 1)]), 0)
-		l.clip_text = true
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.size_flags_vertical = Control.SIZE_FILL
-		l.add_theme_font_size_override("font_size", size)
 		l.add_theme_color_override("font_color", colour)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l)
-	return row
 
 
 ## What you can do with this player, as a little menu at `at` (screen position).

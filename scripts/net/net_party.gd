@@ -307,28 +307,9 @@ func _show_partners() -> void:
 
 
 func _make_box() -> Control:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
-	var n := Label.new()
-	n.name = "Name"
-	n.add_theme_font_size_override("font_size", 15)
-	n.add_theme_color_override("font_color", MARK_COLOUR)
-	n.add_theme_color_override("font_outline_color", Color(UiStyle.INK, 0.9))
-	n.add_theme_constant_override("outline_size", 6)
-	box.add_child(n)
-	var bar := ProgressBar.new()
-	bar.name = "Bar"
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(170, 8)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = MARK_COLOUR
-	fill.set_corner_radius_all(3)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	box.add_child(bar)
+	var box := PARTNER.instantiate() as Control   # (in the party colour: MARK_COLOUR)
+	(box.get_node("Name") as Label).add_theme_color_override("font_color", MARK_COLOUR)
+	((box.get_node("Bar") as ProgressBar).get_theme_stylebox("fill") as StyleBoxFlat).bg_color = MARK_COLOUR
 	return box
 
 
@@ -369,35 +350,17 @@ func _show_aim_name() -> void:
 	_aim_name.visible = true
 
 
+## On screen: scenes/ui/net/party_hud.tscn (partner boxes, the name under your crosshair, the
+## party news), a partner's box is scenes/ui/net/partner_box.tscn. Edit them there; the party
+## colour (MARK_COLOUR) goes on in code, so the marker, the boxes and the news always match.
+const HUD := preload("res://scenes/ui/net/party_hud.tscn")
+const PARTNER := preload("res://scenes/ui/net/partner_box.tscn")
+
+
 func _build_ui() -> void:
-	_ui = CanvasLayer.new()
-	_ui.layer = 4   # (under menus and the HUD's popups)
+	_ui = HUD.instantiate()
 	add_child(_ui)
-	_boxes = VBoxContainer.new()
-	_boxes.position = Vector2(18, 150)
-	_boxes.add_theme_constant_override("separation", 10)
-	_boxes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(_boxes)
-	_aim_name = Label.new()
-	_aim_name.set_anchors_preset(Control.PRESET_CENTER)
-	_aim_name.size = Vector2(400, 24)
-	_aim_name.position = Vector2(-200, 30)   # (anchored at the centre: just under the crosshair)
-	_aim_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_aim_name.add_theme_font_size_override("font_size", 15)
-	_aim_name.add_theme_color_override("font_outline_color", Color(UiStyle.INK, 0.9))
-	_aim_name.add_theme_constant_override("outline_size", 6)
-	_aim_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_aim_name.visible = false
-	_ui.add_child(_aim_name)
-	_news = Label.new()
-	_news.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_news.size = Vector2(700, 30)
-	_news.position = Vector2(-350, 190)
-	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_news.add_theme_font_size_override("font_size", 20)
+	_boxes = _ui.get_node("%Partners")
+	_aim_name = _ui.get_node("%AimName")
+	_news = _ui.get_node("%News")
 	_news.add_theme_color_override("font_color", MARK_COLOUR)
-	_news.add_theme_color_override("font_outline_color", Color(UiStyle.INK, 0.9))
-	_news.add_theme_constant_override("outline_size", 8)
-	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_news.visible = false
-	_ui.add_child(_news)
