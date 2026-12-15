@@ -32,6 +32,13 @@ extends Resource
 ## Only when it can see you (no wall between): shots and throws that need a clear line. Off =
 ## also while you hide (rain from above, a slam that shakes the whole floor).
 @export var needs_sight := false
+## Only when you're at most this much higher than it (metres). More = it reaches you further up
+## on roofs and walls. 0 = height doesn't matter.
+@export var max_rise := 0.0
+## It only starts this on its own after this many seconds without attacking (a little more or
+## less each time); a reflex can still start it sooner. More = it waits longer for you to make
+## the first mistake; 0 = it doesn't wait.
+@export var patience := 0.0
 ## Only when its arena has a free spot of this kind (a perch to leap to, cover); the move's
 ## animation goes there with leap(). None = it doesn't need one.
 @export_enum("None:-1", "Start:0", "Spawn:1", "Perch:2", "Hook:3", "Cover:4", "Drop:5", "Orb:6") var spot := -1
@@ -73,6 +80,23 @@ extends Resource
 ## Hyper armour: your hits don't make it flinch out of this move (a heavy committed swing). Its
 ## posture still fills.
 @export var hyper_armour := false
+
+@export_group("Leaping at you")
+## A leap at you (its animation calls leap_at_you) aims where you'll be when it lands: 1 = right
+## where you're heading, 0 = where you stand now. More = running straight doesn't save you.
+@export_range(0.0, 1.5, 0.05) var leap_lead := 1.0
+## The furthest it can leap (metres along the ground). Less = you outrun it more easily.
+@export var leap_far := 16.0
+## How fast it still slides on after it lands and missed (metres per second, fading). More = it
+## ends up further past you.
+@export var leap_skid := 6.0
+
+@export_group("Openings")
+## A strong hit on a part that can be knocked (BodyPart knock_at) while it winds this up or is in
+## the middle of it drops it for this many seconds. More = a bigger reward. 0 = it can't be.
+@export var knock_down := 0.0
+## You parry this (a perfect guard): it's down for this many seconds. 0 = a parry only saves you.
+@export var parry_down := 0.0
 
 @export_group("Tell")
 ## The sound of its wind-up (a named sound, a recipe of your own, or a file). Every move needs

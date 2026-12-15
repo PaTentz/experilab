@@ -20,6 +20,11 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 
 ## Fighters that come in at its SPAWN spots, in order.
 @export var fighters: Array[PackedScene] = []
+## They come in waves: how many of `fighters` in each, in order (1, 3 = the first one alone, then
+## the next three together once it's dead). Empty = all at once.
+@export var waves := PackedInt32Array()
+## Seconds between a wave's last death and the next wave coming in. More = a longer breath.
+@export var wave_gap := 2.5
 
 @export_group("Retry")
 ## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
@@ -59,13 +64,7 @@ func _ready() -> void:
 	Fighters.events.joined.connect(_on_fighter_moved)   # (the fighter list says: no watching every node added)
 	Fighters.events.left.connect(_on_fighter_moved)
 	_events = get_node_or_null("Events") as AnimationPlayer
-	var spawn := spots(ArenaSpot.Kind.SPAWN)
-	for i in mini(fighters.size(), spawn.size()):
-		if fighters[i] == null:
-			continue
-		var f := fighters[i].instantiate() as Node3D
-		add_child(f)
-		f.global_transform = spawn[i].global_transform
+	_bring_wave()
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
 	Lab.bind_fight()   # (its parts in the Lab, with the Lab's numbers)
@@ -80,6 +79,35 @@ func _ready() -> void:
 		_player.set("respawn_on_death", false)   # (dying here is the death screen, then a retry)
 		_player.set("fall_kills", true)   # (falling off is a death here too: the arena sees it)
 		_player.connect("died", _on_player_died)
+
+
+var _came := 0         # (how many of `fighters` came in so far)
+var _wave := 0         # (the wave that came in last: 1 = the first)
+var _wave_in := -1.0   # (seconds until the next one; below 0: none on the way)
+
+
+## The next of its fighters come in at its SPAWN spots (all of them without waves).
+func _bring_wave() -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	var spawn := spots(ArenaSpot.Kind.SPAWN)
+	var n := waves[_wave] if _wave < waves.size() else fighters.size() - _came
+	_wave += 1
+	for i in n:
+		var at := _came + i
+		if at >= fighters.size() or i >= spawn.size() or fighters[at] == null:
+			continue
+		var f := fighters[at].instantiate() as Node3D
+		add_child(f)
+		f.global_transform = spawn[i].global_transform
+		if f is Fighter:
+			out.append(f)
+	_came += n
+	return out
+
+
+## More of its fighters still to come?
+func more_to_come() -> bool:
+	return not waves.is_empty() and _came < fighters.size()
 
 
 func _exit_tree() -> void:
@@ -197,6 +225,9 @@ func main_fighter() -> Fighter:
 	for f in all:
 		if f.def.tier >= FighterDef.Tier.MINI_BOSS:
 			return f
+	for f in all:
+		if not f.health.is_dead:   # (in a pack: one that's still up)
+			return f
 	return all[0] if not all.is_empty() else null
 
 
@@ -213,6 +244,12 @@ func _process(delta: float) -> void:
 	if lost or won:
 		_end_t += delta / maxf(Engine.time_scale, 0.05)   # (a kill moment's slow motion doesn't stretch it)
 		return
+	if _wave_in >= 0.0:
+		_wave_in -= delta
+		if _wave_in < 0.0:
+			for f in _bring_wave():
+				_hook(f)
+				f.notice()   # (they know you're here)
 	for f in all_fighters():
 		if is_instance_valid(f) and f.fighting():
 			time += delta
@@ -259,6 +296,8 @@ func _on_player_died() -> void:
 	var m := main_fighter()
 	if m != null:
 		progress = 1.0 - clampf(m.health.health / maxf(m.health.max_health, 1.0), 0.0, 1.0)
+		if not waves.is_empty():   # (how many of all of them you took down, and how much of this one)
+			progress = (float(_dead) + (progress if not m.health.is_dead else 0.0)) / maxf(fighters.size(), 1.0)
 		phase_reached = m.phase
 	if not practicing():   # (a practice run skipped ahead: it doesn't count)
 		var r := record()
@@ -278,12 +317,19 @@ func _on_player_died() -> void:
 	lost_fight.emit()
 
 
+var _dead := 0   # (its fighters you took down this try)
+
+
 func _on_fighter_died() -> void:
 	if lost or won:
 		return
+	_dead += 1
 	for f in all_fighters():
 		if is_instance_valid(f) and not f.health.is_dead:
 			return
+	if more_to_come():
+		_wave_in = wave_gap
+		return
 	won = true
 	_end_t = 0.0
 	progress = 1.0

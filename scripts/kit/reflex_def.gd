@@ -9,7 +9,8 @@ extends Resource
 ## What it reacts to (any of these).
 @export_flags("Aiming at it", "Aiming at its weak spot", "Charging a shot", "Shooting near it",
 	"Closing in", "Swinging", "Dashing", "Slamming", "Hooked", "Healing", "Above it",
-	"Something lobbed", "A blast coming", "A blink") var threats := 0
+	"Something lobbed", "A blast coming", "A blink", "You land", "You dash (any way)",
+	"You hook anything") var threats := 0
 ## The move it answers with (one of its moves; usually weight 0, a reflex only).
 @export var move := &""
 ## Seconds it has to see the threat before it reacts (its reaction time: less = sharper).
@@ -20,3 +21,6 @@ extends Resource
 @export var cooldown := 3.0
 ## Only when you're within this many metres (0 = any distance).
 @export var max_range := 0.0
+## It plays by the rules of its own attacks: only in the move's range, when it can see you, off
+## cooldown, and when it's its turn (attack tickets). Off = it answers no matter what (a dodge).
+@export var waits_turn := false

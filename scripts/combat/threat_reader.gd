@@ -24,15 +24,21 @@ extends Node
 ##   LOB     a slow projectile is coming down on it (an arrow, a boomerang: announce())
 ##   BLAST   an explosion is about to go off on it (announce())
 ##   BLINK   you just teleported near it (announce())
+## You committing to something, whichever way it goes (a short flash, for what waits for its moment):
+##   LAND    you just came down from a jump or a fall
+##   DASHED  you just dashed, any way
+##   HOOKED  your grapple just caught something, anything
 ## New weapons and abilities don't teach the reader their names: what they do is one of these
 ## kinds, and one-off ones (a lob, a blast, a blink) announce() themselves where they happen.
 
 const WATCHERS := "threat_watchers"   ## the group of what reads you: join it to be read (Fighter with reflexes, the Consultant)
 
 enum { AIM = 1, WEAK = 2, CHARGE = 4, SHOT = 8, CLOSING = 16, SWING = 32, DASH = 64, SLAM = 128, HOOK = 256,
-	HEAL = 512, ABOVE = 1024, LOB = 2048, BLAST = 4096, BLINK = 8192 }
+	HEAL = 512, ABOVE = 1024, LOB = 2048, BLAST = 4096, BLINK = 8192, LAND = 16384, DASHED = 32768, HOOKED = 65536 }
 const NAMES := {AIM: "aim", WEAK: "weak", CHARGE: "charge", SHOT: "shot", CLOSING: "closing", SWING: "swing",
-	DASH: "dash", SLAM: "slam", HOOK: "hook", HEAL: "heal", ABOVE: "above", LOB: "lob", BLAST: "blast", BLINK: "blink"}
+	DASH: "dash", SLAM: "slam", HOOK: "hook", HEAL: "heal", ABOVE: "above", LOB: "lob", BLAST: "blast", BLINK: "blink",
+	LAND: "land", DASHED: "dashed", HOOKED: "hooked"}
+const LAND_FALL := 3.0   ## coming down slower than this (m/s: a step, a curb) isn't a landing
 
 @export var enabled := true   ## enemies can see your attacks coming (off: no enemy reads you, whatever its own switch says)
 @export var aim_hold := 0.35   ## seconds your crosshair must stay on an enemy before it counts as aiming at it (quick sweeps across don't count)
@@ -67,7 +73,13 @@ func _ready() -> void:
 		player.arsenal.used.connect(_on_used)
 	player.did.connect(func(what: StringName) -> void:   # (a punch: the fist's reach)
 		if what == &"punched" and player.melee != null:
-			_on_strike(player.melee.reach + 1.0))
+			_on_strike(player.melee.reach + 1.0)
+		elif what == &"hooked":
+			announce(HOOKED, player.global_position, heal_range))
+	player.landed.connect(func(fall: float) -> void:
+		if fall >= LAND_FALL:
+			announce(LAND, player.global_position, heal_range))
+	player.dashed.connect(func() -> void: announce(DASHED, player.global_position, heal_range))
 
 
 ## The reader in the scene (null if there's no player yet).

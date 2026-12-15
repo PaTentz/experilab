@@ -1,0 +1,175 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/kit/hasp/hasp.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/kit/walk_mover.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/kit/reflexes.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/kit/state_light.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/kit/stilt_legs.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/kit/feel.gd" id="9"]
+[ext_resource type="AnimationLibrary" path="res://resources/kit/anims/hasp_body.tres" id="10"]
+[ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="11"]
+[ext_resource type="Resource" path="res://resources/kit/hasp/step.tres" id="12"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.32
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.055, 0.06, 0.07, 1)
+metallic = 0.3
+roughness = 0.55
+
+[sub_resource type="BoxMesh" id="plate"]
+material = SubResource("dark")
+size = Vector3(0.46, 0.1, 0.5)
+
+[sub_resource type="BoxMesh" id="post"]
+material = SubResource("dark")
+size = Vector3(0.08, 0.26, 0.08)
+
+[sub_resource type="BoxMesh" id="glow"]
+size = Vector3(0.28, 0.24, 0.32)
+
+[sub_resource type="BoxMesh" id="thigh"]
+material = SubResource("dark")
+size = Vector3(0.14, 0.75, 0.16)
+
+[sub_resource type="BoxMesh" id="shin"]
+material = SubResource("dark")
+size = Vector3(0.08, 1.95, 0.1)
+
+[sub_resource type="SphereShape3D" id="core_shape"]
+radius = 0.36
+
+[sub_resource type="SphereShape3D" id="pounce_shape"]
+radius = 0.95
+
+[sub_resource type="BoxShape3D" id="kick_shape"]
+size = Vector3(1.3, 1.4, 2.4)
+
+[sub_resource type="Resource" id="its_moment"]
+script = ExtResource("11")
+threats = 115456
+move = &"leap"
+read_time = 0.1
+chance = 0.6
+cooldown = 3.5
+max_range = 14.0
+waits_turn = true
+
+[sub_resource type="Resource" id="dodge"]
+script = ExtResource("11")
+threats = 5
+move = &"sidestep"
+read_time = 0.25
+chance = 0.3
+cooldown = 6.0
+max_range = 16.0
+
+[node name="Hasp" type="CharacterBody3D"]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body_shape")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Core" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+
+[node name="Top" type="MeshInstance3D" parent="Body/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+mesh = SubResource("plate")
+
+[node name="Bottom" type="MeshInstance3D" parent="Body/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
+mesh = SubResource("plate")
+
+[node name="PostL" type="MeshInstance3D" parent="Body/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0, 0.18)
+mesh = SubResource("post")
+
+[node name="PostR" type="MeshInstance3D" parent="Body/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0, 0.18)
+mesh = SubResource("post")
+
+[node name="Glow" type="MeshInstance3D" parent="Body/Core"]
+mesh = SubResource("glow")
+
+[node name="Lamp" type="OmniLight3D" parent="Body/Core"]
+light_color = Color(0.55, 0.95, 0.15, 1)
+light_energy = 0.25
+omni_range = 5.0
+
+[node name="Weak" type="Area3D" parent="Body/Core"]
+script = ExtResource("5")
+kind = 1
+damage_mult = 1.5
+knock_at = 34.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Weak"]
+shape = SubResource("core_shape")
+
+[node name="Pounce" type="Area3D" parent="Body/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.35)
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Core/Pounce"]
+shape = SubResource("pounce_shape")
+
+[node name="Kick" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.3)
+script = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Kick"]
+shape = SubResource("kick_shape")
+
+[node name="Legs" type="Node3D" parent="Body"]
+script = ExtResource("8")
+step_sound = ExtResource("12")
+
+[node name="ThighL" type="MeshInstance3D" parent="Body/Legs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.6, 0)
+mesh = SubResource("thigh")
+
+[node name="ShinL" type="MeshInstance3D" parent="Body/Legs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.98, 0)
+mesh = SubResource("shin")
+
+[node name="ThighR" type="MeshInstance3D" parent="Body/Legs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, 0)
+mesh = SubResource("thigh")
+
+[node name="ShinR" type="MeshInstance3D" parent="Body/Legs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.98, 0)
+mesh = SubResource("shin")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("3")
+accel = 22.0
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+root_node = NodePath("..")
+callback_mode_process = 0
+callback_mode_method = 1
+libraries = {
+&"": ExtResource("10")
+}
+
+[node name="Reflexes" type="Node" parent="."]
+script = ExtResource("6")
+reflexes = Array[ExtResource("11")]([SubResource("its_moment"), SubResource("dodge")])
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("9")
+poise = 0.0
+
+[node name="Light" type="Node" parent="."]
+script = ExtResource("7")
+glow = NodePath("../Body/Core/Glow")
+lamp = NodePath("../Body/Core/Lamp")

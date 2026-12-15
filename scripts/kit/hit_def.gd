@@ -11,5 +11,6 @@ extends HitPayload
 
 
 func _init() -> void:
-	damage = 15.0
+	# (Never a number here: Godot leaves out of a saved file what equals HitPayload's own default, so a
+	# hit saved at 10 damage would come back as this one's. No tags at all = melee is what we want.)
 	tags = PackedStringArray(["melee"])

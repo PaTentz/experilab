@@ -878,6 +878,7 @@ func guard_hit(hit: HitInfo) -> float:
 	if from_dir.length() > 0.01 and not _in_front(-from_dir):
 		return amount   # from behind / the side: the guard faces the other way
 	if guard_perfect() and hit.can_parry():
+		hit.parried = true
 		_perfect_guard()
 		blocked.emit(true)
 		tell_blocked(_blade_def(), &"guard", true)

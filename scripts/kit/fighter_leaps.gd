@@ -67,3 +67,93 @@ static func arc_clear(f: Fighter, space: PhysicsDirectSpaceState3D, from: Vector
 				return false
 			prev = p
 	return true
+
+
+# ---------------------------------------------------------------- leaping at you
+
+const BOUNCE := 5.0   ## it hit you: it bounces back off you this fast (m/s, fading)
+
+
+## It takes off at where its target will be in `time` seconds (Fighter.leap_at_you).
+static func at_you(f: Fighter, time: float, height: float) -> void:
+	var t := maxf(time / maxf(f.pace(), 0.05), 0.05)
+	var from := f.global_position
+	var to := lands_at(f, t)
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if flat.length() > 0.1:
+		f.rotation.y = atan2(-flat.x, -flat.z)
+	var h := leap_height(f, from, to, height)
+	f._leap = {"free": true, "from": from, "to": to, "t": 0.0, "time": t, "h": h if h >= 0.0 else 0.3}
+
+
+## Where it aims: its target's place in `t` seconds at the speed it has now, no further than the
+## move's leap_far and max_rise, not through a wall, on the floor if its target is.
+static func lands_at(f: Fighter, t: float) -> Vector3:
+	var m := f.move
+	var who := f.target
+	var at := who.global_position
+	var v := (who as CharacterBody3D).velocity if who is CharacterBody3D else Vector3.ZERO
+	var lead := Vector3(v.x, 0.0, v.z) * t * (m.leap_lead if m != null else 1.0)
+	var space := f.get_world_3d().direct_space_state
+	var wall := _level_hit(f, space, at + Vector3.UP * 0.9, at + Vector3.UP * 0.9 + lead)
+	if not wall.is_empty():
+		lead = lead.normalized() * maxf(at.distance_to(Vector3(wall["position"].x, at.y, wall["position"].z)) - 0.5, 0.0)
+	var to := at + lead
+	var floored := who is CharacterBody3D and (who as CharacterBody3D).is_on_floor()
+	if not floored:
+		to.y += clampf(v.y * t * 0.5, -3.0, 3.0)
+	var under := _level_hit(f, space, Vector3(to.x, at.y + 1.0, to.z), Vector3(to.x, minf(to.y, at.y) - 4.0, to.z))
+	if not under.is_empty():
+		to.y = float(under["position"].y) if floored else maxf(to.y, float(under["position"].y))
+	var off := to - f.global_position
+	var flat := Vector3(off.x, 0.0, off.z).limit_length(m.leap_far if m != null else 16.0)
+	var up := minf(off.y, m.max_rise) if m != null and m.max_rise > 0.0 else off.y
+	return f.global_position + flat + Vector3.UP * up
+
+
+## One tick of a leap at you: along its arc, stopped by the level.
+static func fly(f: Fighter, delta: float) -> void:
+	var l := f._leap
+	l["t"] = float(l["t"]) + delta
+	var k := clampf(float(l["t"]) / float(l["time"]), 0.0, 1.0)
+	var want := (l["from"] as Vector3).lerp(l["to"], k) + Vector3.UP * float(l["h"]) * 4.0 * k * (1.0 - k)
+	f.velocity = Vector3.ZERO
+	var hit := f.move_and_collide(want - f.global_position)
+	if hit != null:
+		if hit.get_collider() is CharacterBody3D:   # (another fighter: past it, not stuck on it)
+			f.global_position = want
+		elif hit.get_normal().y > 0.5:   # (the floor: along it)
+			f.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+		else:   # (a wall: it drops there)
+			f._leap.clear()
+			return
+	if k >= 1.0:
+		var way := _way(l)   # (before the leap is cleared: it's the same dictionary)
+		f._leap.clear()
+		f._shove = way * (f.move.leap_skid if f.move != null else 0.0)
+
+
+## It hit you in the air: off you, back the way it came.
+static func bounce_off(f: Fighter) -> void:
+	var way := _way(f._leap)
+	f._leap.clear()
+	f._shove = -way * BOUNCE
+
+
+static func _way(l: Dictionary) -> Vector3:
+	var d: Vector3 = l["to"] - l["from"]
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
+
+
+## The first thing of the level (not a body) a ray meets, or empty.
+static func _level_hit(f: Fighter, space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	var skip: Array[RID] = [f.get_rid()]
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or not (hit["collider"] is CharacterBody3D):
+			return hit
+		skip.append(hit["rid"])
+	return {}

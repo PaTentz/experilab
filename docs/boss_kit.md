@@ -296,6 +296,36 @@ crowds out in a level:
   FighterPush (being moved by hits).
 - **Tests:** the smoke section `crowd` (tests/smoke/crowd.gd).
 
+## 5c. What HASP brought (2026-12-15, the first new enemy)
+
+HASP is `scenes/kit/hasp.tscn`, its files in `resources/kit/hasp/`, its arena
+`scenes/kit/arenas/hasp_arena.tscn`, mode 15 ("hasp", in the Lab's PLAY list). Its design:
+docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any fighter can use:
+
+- **Circling** (FighterDef `circle_speed`, `circle_turn`): between attacks it goes round you at
+  its keep_distance, turning back now and then or at a wall; loses sight of you = comes looking.
+- **Out of your reach = out of your sight** (`hide_out_of_reach`): you're higher than any of its
+  attacks reaches (MoveDef `max_rise`), so it waits where you can't see it.
+- **A leap at you** (the animation calls `leap_at_you(time, height)`; MoveDef `leap_lead`,
+  `leap_far`, `leap_skid`): aims where you're heading, then can't turn; a wall stops it; a miss
+  skids past you, a hit bounces off.
+- **Its moment** (ReflexDef `waits_turn` + the threats "You land", "You dash (any way)", "You hook
+  anything", next to "Healing"): an attack as an answer, by the same rules as its other attacks
+  (range, sight, cooldown, tickets). MoveDef `patience`: how long it waits before attacking anyway.
+- **The knock-down** (MoveDef `knock_down`, BodyPart `knock_at`): a hit that strong on that part,
+  in the warning or the attack, drops it. Pellets within 0.1 s add up. `parry_down`: the same for
+  your perfect guard. `after_down`: the move it gets up with.
+- **Waves** (FightArena `waves`, `wave_gap`): the fighters list comes in groups; won at the last one.
+- **StiltLegs** (scripts/kit/stilt_legs.gd): two long legs whose feet stay planted and step. The
+  moves animate four numbers (fold, trail, splay, kick).
+- **StateLight** (scripts/kit/state_light.gd): one light that says calm / warning / open / dead,
+  read from what the fighter does (no move has to set it).
+- **Careful, animations:** two method keys at the same time on one track: the second REPLACES the
+  first. Keep them a hair apart.
+- **Careful, resources:** never give an inherited exported number another default in `_init`: Godot
+  leaves a value equal to the parent's default out of the file, so it loads as the other one.
+- **Tests:** the smoke sections `hasp` and `haspmode` (tests/smoke/hasp.gd).
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

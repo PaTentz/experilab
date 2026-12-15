@@ -1,0 +1,379 @@
+extends "res://tests/smoke/crowd.gd"
+## HASP, the first new enemy (docs/enemies_and_bosses_talk.md), and the kit pieces it brought:
+## circling, planted feet, leaping at you, waiting for its moment, the knock-down, hiding when
+## you're out of reach, waves in an arena, the light that says what it's doing.
+
+const HASP := "res://scenes/kit/hasp.tscn"
+
+
+## One far from everything on a floor of its own, its dice fixed, you `gap` metres in front of it.
+func _hasp_at(player, at: Vector3, gap: float, def_values := {}):
+	_put(player, at + Vector3(0, 0.1, gap))
+	var f = _spawn_fighter(at, def_values, HASP)
+	f.rng.seed = 7
+	f.target = player
+	f.rotation.y = PI   # (facing you)
+	await _frames(3)
+	return f
+
+
+## Waits for its move to reach `stage` (at most `cap` frames).
+func _hasp_stage(f, stage: int, cap := 120) -> bool:
+	return await _until(func() -> bool: return f.stage == stage, cap)
+
+
+func _hasp_checks(player) -> void:
+	var FS2 = load("res://scripts/kit/fighters.gd")
+	var TR = load("res://scripts/combat/threat_reader.gd")
+	var Combat2 = _combat()
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	player.invulnerable = true
+	var at := Vector3(0, 300, 900)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(80, 1, 80))
+	await _frames(2)
+
+	# Circling, on planted feet: it stays at its distance and goes round you; a foot that isn't
+	# stepping doesn't move.
+	var f = await _hasp_at(player, at, 7.5, {"circle_turn": Vector2(30, 30)})
+	f.reflexes.reflexes.clear()
+	f.notice()
+	f.brain_on = true
+	for m in f.def.moves:
+		f.blocked[m.id] = true
+	var legs = f.get_node("Body/Legs")
+	await _frames(60)
+	var around := 0.0
+	var near := INF
+	var far := 0.0
+	var slid := 0.0
+	var steps := 0
+	var dir0: Vector3 = f.global_position - player.global_position
+	for i in 180:
+		var feet0: Array = legs.feet()
+		var down0 := [legs._step[0] >= 1.0, legs._step[1] >= 1.0]
+		await physics_frame
+		var dir: Vector3 = f.global_position - player.global_position
+		around += absf(Vector2(dir0.x, dir0.z).angle_to(Vector2(dir.x, dir.z)))
+		dir0 = dir
+		near = minf(near, Vector2(dir.x, dir.z).length())
+		far = maxf(far, Vector2(dir.x, dir.z).length())
+		for k in 2:
+			if down0[k] and legs._step[k] >= 1.0:
+				slid = maxf(slid, feet0[k].distance_to(legs.feet()[k]))
+			elif down0[k]:
+				steps += 1
+	_check("hasp: between attacks it circles you at its distance (over 35 degrees in 3 s, 6 to 9 m), stepping: a foot that's down doesn't slide",
+		rad_to_deg(around) > 35.0 and near > 6.0 and far < 9.0 and slid < 0.03 and steps >= 6, [rad_to_deg(around), near, far, slid, steps])
+	await _crowd_free([f])
+
+	# Patience: give it nothing and it doesn't leap at once, but it does in the end.
+	f = await _hasp_at(player, at, 7.5)
+	f.reflexes.reflexes.clear()
+	f.notice()
+	f.brain_on = true
+	var leapt := [-1]
+	var tick := [0]
+	f.move_started.connect(func(id: StringName) -> void: if id == &"leap" and leapt[0] < 0: leapt[0] = tick[0])
+	for i in 330:
+		await physics_frame
+		tick[0] += 1
+	_check("hasp: give it nothing and it waits, then leaps anyway (its patience: 3.5 s, a fifth more or less)",
+		leapt[0] > 160 and leapt[0] < 300, leapt[0])
+	await _crowd_free([f])
+
+	# Its moment: each way you commit starts the leap well before its patience runs out; with a
+	# wall between, or another one attacking on the tickets, it doesn't.
+	var got := {}
+	for kind: int in [TR.LAND, TR.DASHED, TR.HOOKED, TR.HEAL]:
+		f = await _hasp_at(player, at, 7.5)
+		got[TR.NAMES[kind]] = await _hasp_moment(f, player, kind)
+		await _crowd_free([f])
+	f = await _hasp_at(player, at, 7.5)
+	var nothing: bool = await _hasp_moment(f, player, 0)
+	await _crowd_free([f])
+	var wall = _test_box(at + Vector3(0, 3, 4), Vector3(40, 6, 0.5))
+	f = await _hasp_at(player, at, 7.5)
+	var through_wall: bool = await _hasp_moment(f, player, TR.DASHED)
+	await _crowd_free([f])
+	wall.queue_free()
+	f = await _hasp_at(player, at, 7.5)
+	var other = _spawn_fighter(at + Vector3(12, 0, 0), {}, HASP)
+	other.target = player
+	await _frames(2)
+	other.situation = &"move"
+	other.move = other.def.moves[0]
+	other.set_physics_process(false)
+	var took: bool = FS2.take_ticket(other)
+	var out_of_turn: bool = await _hasp_moment(f, player, TR.DASHED)
+	await _crowd_free([f, other])
+	_check("hasp: landing, dashing, hooking or drinking each bring the leap at once; without one it waits; not through a wall, and not while another one's attack holds the tickets",
+		got.values().all(func(v) -> bool: return v) and got.size() == 4 and not nothing and not through_wall and took and not out_of_turn,
+		[got, nothing, through_wall, took, out_of_turn])
+	# The reader tells it: really landing, dashing and hooking are what it sees.
+	f = await _hasp_at(player, at, 7.5)
+	var reader = TR.find(self)
+	var told := []
+	for sig: Array in [["landed", [8.0], TR.LAND], ["landed", [1.0], 0], ["dashed", [], TR.DASHED], ["did", [&"hooked"], TR.HOOKED]]:
+		await _frames(25)
+		player.callv("emit_signal", [sig[0]] + sig[1])
+		await _frames(2)
+		told.append(reader.read(f) & (TR.LAND | TR.DASHED | TR.HOOKED) == sig[2])
+	_check("hasp: the threat reader sees you land (not a small step down), dash any way and hook anything", told == [true, true, true, true], told)
+	await _crowd_free([f])
+
+	# The leap: at you standing still it lands its 25; it aims where you're heading; moved aside
+	# once it's in the air, it misses and skids past where you were, open.
+	player.invulnerable = false
+	player.health = player.max_health
+	f = await _hasp_at(player, at, 8.0)
+	f.force_move(&"leap")
+	await _hasp_stage(f, 3)
+	var lost: float = player.max_health - player.health
+	var fs_far: float = f.global_position.distance_to(player.global_position)
+	await _crowd_free([f])
+	player.invulnerable = true
+	f = await _hasp_at(player, at, 8.0)
+	player.velocity = Vector3(6, 0, 0)
+	f.start_move(f.def.moves[0])
+	var lead: Vector3 = load("res://scripts/kit/fighter_leaps.gd").lands_at(f, 0.5) - player.global_position
+	player.velocity = Vector3.ZERO
+	await _crowd_free([f])
+	player.invulnerable = false
+	player.health = player.max_health
+	f = await _hasp_at(player, at, 8.0)
+	var hits := [0]
+	f.struck.connect(func(_h) -> void: hits[0] += 1)
+	f.force_move(&"leap")
+	await _until(func() -> bool: return not f._leap.is_empty(), 60)
+	var flew: bool = not f._leap.is_empty()
+	_put(player, at + Vector3(4, 0.1, 8))
+	await _hasp_stage(f, 3)
+	await _frames(10)
+	var open_now: bool = f.target_facts(f.global_position) & WeaponEffect.T_OPENING != 0
+	_check("hasp: the leap hits you for 25 and bounces off; it aims where you're heading (3 m ahead at 6 m/s over half a second); step aside once it's in the air and it misses and skids on past, open",
+		absf(lost - 25.0) < 0.6 and fs_far > 1.0 and absf(lead.x - 3.0) < 0.2 and flew and hits[0] == 0 and f.global_position.z > at.z + 8.8 and open_now,
+		[lost, fs_far, lead, flew, hits[0], f.global_position - at, open_now])
+	await _crowd_free([f])
+	player.invulnerable = true
+
+	# A wall in its way stops the leap: it never ends up on the other side.
+	f = await _hasp_at(player, at, 8.0)
+	f.force_move(&"leap")
+	await _frames(20)
+	wall = _test_box(at + Vector3(0, 5, 4), Vector3(40, 10, 0.5))
+	await _hasp_stage(f, 3)
+	await _frames(20)
+	_check("hasp: a wall stops its leap", f.global_position.z < at.z + 4.0 and f.global_position.z > at.z + 1.0, f.global_position - at)
+	wall.queue_free()
+	await _crowd_free([f])
+
+	# The knock-down: a strong hit on its core while it folds drops it; weak ones don't; pellets
+	# together count as one; more hits don't cut the opening short; on its legs or after the leap: no.
+	var res := {}
+	for how: String in ["weak", "strong", "pellets", "body", "recover", "air"]:
+		f = await _hasp_at(player, at, 8.0, {"max_health": 5000.0})
+		f.force_move(&"leap")
+		await _frames(20)
+		if how == "recover":
+			await _hasp_stage(f, 3)
+			await _frames(3)
+		elif how == "air":
+			await _until(func() -> bool: return not f._leap.is_empty(), 60)
+			await _frames(6)
+		var spot: Vector3 = f.get_weak_spot()[0]
+		if how == "body":
+			spot = f.global_position + Vector3.UP * 1.75
+		for i in (8 if how == "pellets" else 1):
+			f.receive_hit(Combat2.hit_info(&"hit", {"weak": 15.0, "pellets": 6.0}.get(how, 30.0), spot))
+		res[how] = f.is_down()
+		if how == "strong":
+			var t := 0
+			while f.is_down() and t < 200:
+				if t == 30:
+					f.receive_hit(Combat2.hit_info(&"hit", 30.0, f.get_weak_spot()[0]))
+				await physics_frame
+				t += 1
+			res["open_for"] = t
+		if how == "air":
+			res["fell"] = await _until(func() -> bool: return f.is_on_floor(), 60)
+		await _crowd_free([f])
+		await _hitstop_over()
+	_check("hasp: a strong hit on its core drops it, folding or in the air (it falls), for 1.5 s however much more you hit it; pellets landing together count as one; a weak hit, a hit on its body or one after it landed doesn't",
+		not res["weak"] and res["strong"] and res["pellets"] and res["air"] and res["fell"] and not res["body"] and not res["recover"] and absi(res["open_for"] - 90) <= 4, res)
+
+	# Your parry: a perfect guard on the leap costs you nothing and it's down for 2 s.
+	var slot_was: int = player.arsenal.weapon
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	player.invulnerable = false
+	player.health = player.max_health
+	f = await _hasp_at(player, at, 8.0)
+	player.rotation.y = 0.0   # (facing it: it comes from -z)
+	player.head.rotation.x = 0.0
+	f.force_move(&"leap")
+	var downs := []
+	f.knocked_down.connect(func(t: float) -> void: downs.append(t))
+	var sword = player.sword
+	await _until(func() -> bool: return not f._leap.is_empty() and f.global_position.distance_to(player.global_position) < 3.6, 90)
+	sword.force_guard = true
+	await _until(func() -> bool: return not downs.is_empty(), 30)
+	_check("hasp: parry its leap (a perfect guard): you lose nothing and it's down for 2 s",
+		downs == [2.0] and f.is_down() and is_equal_approx(player.health, player.max_health), [downs, f.is_down(), player.health])
+	sword.force_guard = false
+	await _crowd_free([f])
+	await _hold_weapon(player, slot_was)
+	player.invulnerable = true
+
+	# Out of its reach it doesn't leap: it goes where you can't see it. On a low roof it still reaches you.
+	var tower = _test_box(at + Vector3(0, 4, 10), Vector3(4, 8, 4))
+	var block = _test_box(at + Vector3(-6, 2.5, -2), Vector3(5, 5, 1))
+	var FG = load("res://scripts/kit/fighter_ground.gd")
+	f = await _hasp_at(player, at, 8.0)
+	_put(player, at + Vector3(0, 8.1, 8.2))
+	f.notice()
+	f.brain_on = true
+	var leaps := [0]
+	f.move_started.connect(func(id: StringName) -> void: if id == &"leap": leaps[0] += 1)
+	await _frames(5)
+	var seen_first: bool = not FG.hidden_at(f, f.global_position)
+	await _frames(240)
+	# (from then on it stays there: hidden at every look for 2.5 s, not moving)
+	var stood: Vector3 = f.global_position
+	var hid := true
+	for i in 15:
+		await _frames(10)
+		hid = hid and FG.hidden_at(f, f.global_position) and f.global_position.distance_to(stood) < 0.3
+	_put(player, at + Vector3(0, 0.1, -10))
+	var back: bool = await _until(func() -> bool: return leaps[0] > 0, 500)
+	_check("hasp: stand where it can't reach you and it doesn't leap, it gets out of your sight; come down and it comes for you again",
+		seen_first and hid and back and leaps[0] >= 1, [seen_first, hid, back, leaps[0], f.global_position - at])
+	tower.queue_free()
+	block.queue_free()
+	await _crowd_free([f])
+
+	# On the low roof (3.5 m) its leap still reaches you; stay glued to it and it kicks you off, for 10.
+	var roof = _test_box(at + Vector3(0, 3.25, 9), Vector3(8, 0.5, 4))
+	player.invulnerable = false
+	player.health = player.max_health
+	f = await _hasp_at(player, at, 8.5)
+	_put(player, at + Vector3(0, 3.6, 8.5))
+	await _frames(3)
+	var may: bool = f.can_use(f.def.moves[0]) if f.has_method("can_use") else true
+	f.force_move(&"leap")
+	await _hasp_stage(f, 3)
+	var roof_lost: float = player.max_health - player.health
+	roof.queue_free()
+	await _crowd_free([f])
+	player.health = player.max_health
+	f = await _hasp_at(player, at, 1.6)
+	f.reflexes.reflexes.clear()
+	f.notice()
+	f.brain_on = true
+	var first := []
+	f.move_started.connect(func(id: StringName) -> void: first.append(id))
+	await _until(func() -> bool: return player.health < player.max_health, 180)
+	_check("hasp: on a low roof its leap still reaches you (25); stand right next to it and it kicks you, for 10",
+		may and absf(roof_lost - 25.0) < 0.6 and not first.is_empty() and first[0] == &"swipe" and absf(player.max_health - player.health - 10.0) < 0.6,
+		[may, roof_lost, first, player.max_health - player.health])
+	await _crowd_free([f])
+	player.invulnerable = true
+
+	var h = load("res://scripts/kit/hit_def.gd").new()
+	var kept := []
+	for d: float in [10.0, 15.0, 22.0]:
+		h.damage = d
+		ResourceSaver.save(h, "user://test_hit.tres")
+		kept.append(ResourceLoader.load("user://test_hit.tres", "", ResourceLoader.CACHE_MODE_IGNORE).damage)
+	DirAccess.remove_absolute("user://test_hit.tres")
+	_check("kit hit: the damage you save in a hit's file is the damage it loads with", kept == [10.0, 15.0, 22.0], kept)
+
+	# Its light: dim while it walks, white from the fold to the landing, flickering while it's open,
+	# off when it's dead; a step aside doesn't light it.
+	var SL = load("res://scripts/kit/state_light.gd")
+	f = await _hasp_at(player, at, 12.0)
+	var moods := [SL.mood_of(f)]
+	f.force_move(&"sidestep")
+	await _frames(5)
+	moods.append(SL.mood_of(f))
+	f.force_move(&"leap")
+	await _frames(10)
+	moods.append(SL.mood_of(f))
+	await _frames(2)
+	var glow: float = f.get_node("Light")._mat.emission_energy_multiplier
+	await _hasp_stage(f, 3)
+	moods.append(SL.mood_of(f))
+	f.knock_down(1.0)
+	moods.append(SL.mood_of(f))
+	f.health.take_damage(99999.0, f.global_position, false)
+	moods.append(SL.mood_of(f))
+	_check("hasp: its light says what it's doing: calm, calm on a step aside, the warning as it folds (bright), open after it lands and when it's down, off when it's dead",
+		moods == [0, 0, 1, 2, 2, 3] and glow > 5.0, [moods, glow])
+	await _crowd_free([f])
+
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+## Does it leap within a third of a second of you committing (`kind`, 0 = nothing)? (Its chance made certain.)
+func _hasp_moment(f, player, kind: int) -> bool:
+	for r in f.reflexes.reflexes:
+		if r.move == &"leap":
+			r = r.duplicate()
+			r.chance = 1.0
+			f.reflexes.reflexes.clear()
+			f.reflexes.reflexes.append(r)
+			break
+	f.notice()
+	f.brain_on = true
+	await _frames(30)
+	if f.situation != &"fight":
+		return false
+	if kind != 0:
+		load("res://scripts/combat/threat_reader.gd").find(self).announce(kind, player.global_position, 40.0)
+	await _frames(20)
+	return f.move != null and f.move.id == &"leap"
+
+
+
+## Its mode: the arena has one first, then a pack of three; only one of the pack attacks at a time;
+## the fight is won when the last one's down.
+func _hasp_mode_checks() -> void:
+	var lab = root.get_node("Lab")
+	await _switch_mode(15, 20)
+	var run = get_first_node_in_group("run")
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var a = run.fight
+	run.warmup_left = 0.01
+	await _frames(5)
+	var first: int = a.all_fighters().size()
+	var one = a.main_fighter()
+	var right: bool = one != null and one.def == Modes.get_mode(15).fighter
+	one.health.take_damage(99999.0, one.global_position, false)
+	await _frames(10)
+	var not_yet: bool = not a.won and run.state == run.State.FIGHT
+	var came: bool = await _until(func() -> bool: return a.all_fighters().filter(func(x) -> bool: return not x.health.is_dead).size() == 3, 400)
+	var pack: Array = a.all_fighters().filter(func(x) -> bool: return not x.health.is_dead)
+	var most := 0
+	var attacks := 0
+	var busy := {}
+	for i in 900:
+		await physics_frame
+		var now := 0
+		for x in pack:
+			var on: bool = x.situation == &"move" and x.move != null and x.move.is_attack()
+			if on:
+				now += 1
+				if not busy.get(x, false):
+					attacks += 1
+			busy[x] = on
+		most = maxi(most, now)
+	for x in pack:
+		x.health.take_damage(99999.0, x.global_position, false)
+	await _frames(5)
+	var won: bool = a.won and run.state == run.State.WON
+	_check("hasp mode: its arena brings one, then (a breath later) a pack of three; in the pack only one attacks at a time (several attacks in 15 s); it's won when the last is down",
+		first == 1 and right and not_yet and came and most == 1 and attacks >= 3 and won, [first, right, not_yet, came, most, attacks, won])
+	Progress.beaten.erase("HASP")
+	await _mode_back(10)

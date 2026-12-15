@@ -63,6 +63,15 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## How hard it is to move with hits that push, lift or pull (1 = a normal body; 2 = half as far; at the
 ## Lab's enemy_too_heavy or more, times its size, hits don't move it and a pull doesn't bring it).
 @export_range(0.1, 20.0, 0.1, "or_greater") var weight := 1.0
+## It circles you: how fast it walks round you at its distance (metres per second). 0 = it
+## stands there between attacks. More = harder to aim at, more restless.
+@export var circle_speed := 0.0
+## Circling: it goes one way for a random time between these two (seconds), then may turn back.
+## Less = jumpier, hard to read; more = long smooth circles.
+@export var circle_turn := Vector2(2.0, 5.0)
+## When you stand higher than any of its attacks reach (MoveDef max_rise), it gets out of your
+## sight and waits there until you come down. Off = it stays in the open and can be shot freely.
+@export var hide_out_of_reach := false
 
 @export_group("Moves")
 ## Everything it can do. Each has an animation of the same name in its Moves player.
@@ -72,6 +81,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var rest_min := 0.4
 ## The longest wait between moves (seconds; see rest_min). More = slower, more breathing room.
 @export var rest_max := 1.0
+## The move it gets back up with after it was knocked down (a hop back...). Empty = none: it
+## just stands up and goes on.
+@export var after_down := &""
 
 @export_group("Group")
 ## How much of the shared attack tickets one of its attacks takes (Lab > All enemies > enemy_attackers:

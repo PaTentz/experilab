@@ -184,4 +184,17 @@ strong hit on the core), the ratchet is the warning, the crane walk.
   every part of it can be tried. One alone first, then a pack of three.
 - **Then VERTIGO**, only once the user likes fighting it, starting with one group in one district.
 
-**Open:** where it lives; its colour, sound and name (proposals above).
+**Decided (user, 2026-12-15):** "Yes, build it" (asked: build HASP in its own test arena first?).
+The name HASP, the colours and the ratchet sound went in as proposed; easy to change.
+
+**Built 2026-12-15, not played by the user yet.** Lab > PLAY > "Kit — HASP". One alone, then three.
+- Its leap: 0.6 s warning, 0.5 s in the air, 25 damage, from 3 to 14 m away, up to 5 m above it.
+- It takes about 6 of 10 chances (landing from a fall, a dash, a hook, a heal), then at least 3.5 s
+  before the next. With no chance it leaps anyway after about 3.5 s.
+- Open 0.6 s after the leap, 1.5 s knocked down, 2 s parried; then it hops back.
+- The kick: 10 damage within 2.6 m. Sidesteps your aim about 3 times in 10, at most every 6 s.
+- 350 health, the core takes 1.5 times the damage; 34 damage at once on the core knocks it down.
+- **Not built:** friends online can't see it (no kit enemy is sent online yet, a system of its own).
+
+**Open:** everything that needs playing: is it fun, the timings, how many openings it takes to kill
+(meant: 2 to 3), whether its thin legs read well from far, the sounds. Then VERTIGO.

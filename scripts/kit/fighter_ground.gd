@@ -1,0 +1,122 @@
+class_name FighterGround
+extends RefCounted
+## Where a fighter goes between its attacks, split out of fighter.gd: circling you
+## (FighterDef.circle_speed) and getting out of your sight while you're too high up for it
+## (FighterDef.hide_out_of_reach). What it remembers of it (which way, where to) is a Ground each
+## fighter keeps.
+
+## One fighter's memory of where it's going.
+class Ground:
+	extends RefCounted
+	var way := 0.0          ## circling: 1 or -1 (which way round you)
+	var way_left := 0.0     ## seconds it still goes that way
+	var stuck := 0.0        ## seconds it hardly moved (a wall: it turns back)
+	var sees := true        ## it saw you at the last look
+	var look_in := 0.0
+	var high := 0.0         ## seconds you've been out of its reach
+	var cover := Vector3.INF   ## where it hides (INF: nowhere yet)
+	var cover_in := 0.0
+
+const LOOK := 0.2          ## it looks for you this often (seconds: a look costs a ray or two)
+const HIGH_FOR := 0.7      ## you have to be up there this long (a jump isn't enough)
+const COVER_LOOK := 0.5    ## it looks for a hiding place this often (seconds)
+const COVER_RINGS: Array[float] = [2.0, 3.5, 5.0, 7.0, 9.0, 12.0, 15.0, 19.0]   ## how far from it it looks (metres)
+const COVER_WAYS := 16     ## ...in this many directions
+
+
+## Does it see you (looked up a few times a second)?
+static func sees_now(f: Fighter, delta: float) -> bool:
+	var g := f.ground
+	g.look_in -= delta
+	if g.look_in <= 0.0:
+		g.look_in = LOOK
+		g.sees = f.sees(f.target)
+	return g.sees
+
+
+## Round you at `want` metres, at its circle_speed; now and then, or when a wall stops it, the
+## other way.
+static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> void:
+	var g := f.ground
+	var pace := f.def.circle_speed * f.pace()
+	g.way_left -= delta
+	var v := f.get_real_velocity()
+	g.stuck = g.stuck + delta if Vector2(v.x, v.z).length() < pace * 0.3 else 0.0
+	if g.way == 0.0 or g.way_left <= 0.0:
+		g.way = 1.0 if f.rng.randf() < 0.5 else -1.0
+		g.way_left = f.rng.randf_range(f.def.circle_turn.x, maxf(f.def.circle_turn.y, f.def.circle_turn.x))
+	elif g.stuck > 0.5:
+		g.way = -g.way
+		g.stuck = 0.0
+		g.way_left = maxf(f.def.circle_turn.x, 1.0)
+	var out := -f._flat_to_target()
+	var at := f.target.global_position
+	f._walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
+
+
+## You're higher than any of its attacks reaches, and stay there. (One with an attack that minds no
+## height always reaches you.)
+static func out_of_reach(f: Fighter, delta: float) -> bool:
+	var reach := -1.0
+	for m in f.moves:
+		if m != null and m.is_attack():
+			if m.max_rise <= 0.0:
+				return false
+			reach = maxf(reach, m.max_rise)
+	var g := f.ground
+	if reach < 0.0 or f.target.global_position.y - f.global_position.y <= reach:
+		g.high = 0.0
+		g.cover = Vector3.INF
+		return false
+	g.high += delta
+	return g.high > HIGH_FOR
+
+
+## To the nearest place you can't see, and there it stays. Nowhere like that: away from you.
+static func hide(f: Fighter, delta: float) -> void:
+	var g := f.ground
+	g.cover_in -= delta
+	if g.cover_in <= 0.0:
+		g.cover_in = COVER_LOOK
+		if not hidden_at(f, f.global_position):
+			if g.cover == Vector3.INF or not hidden_at(f, g.cover):
+				g.cover = find_cover(f)
+		else:
+			g.cover = f.global_position
+	if g.cover == Vector3.INF:
+		f._walk(f.global_position - f._flat_to_target() * 4.0, f.def.walk_speed * f.pace(), delta)
+	elif Vector2(g.cover.x - f.global_position.x, g.cover.z - f.global_position.z).length() > 0.4:
+		f._walk(g.cover, f.def.walk_speed * f.pace(), delta)
+	else:
+		f._hold(delta)
+
+
+## The nearest spot on the ground round it where you don't see it (INF: none).
+static func find_cover(f: Fighter) -> Vector3:
+	var space := f.get_world_3d().direct_space_state
+	var map := f.get_world_3d().navigation_map
+	var has_nav := NavigationServer3D.map_get_iteration_id(map) > 0 \
+		and NavigationServer3D.map_get_closest_point(map, f.global_position).distance_to(f.global_position) < 2.5   # (it stands off the navmesh: rays instead, as NavPath goes straight)
+	for r in COVER_RINGS:
+		for i in COVER_WAYS:
+			var p := f.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / COVER_WAYS) * r
+			if has_nav:
+				var on := NavigationServer3D.map_get_closest_point(map, p)
+				if Vector2(on.x - p.x, on.z - p.z).length() > 0.5 or absf(on.y - p.y) > 2.0:   # (inside a wall, off the edge)
+					continue
+				p = on
+			elif not FighterLeaps.hits_level(f, space, p + Vector3.UP, p + Vector3.DOWN) \
+					or FighterLeaps.hits_level(f, space, f.global_position + Vector3.UP * 0.5, p + Vector3.UP * 0.5):   # (no floor, or no straight way there)
+				continue
+			if hidden_at(f, p):
+				return p
+	return Vector3.INF
+
+
+## Standing at `p`, would you not see it (its whole height behind something)?
+static func hidden_at(f: Fighter, p: Vector3) -> bool:
+	var space := f.get_world_3d().direct_space_state
+	var eye := f.target.global_position + Vector3.UP * FighterSenses.HEAD
+	var c := f.get_hit_capsule()
+	var tall: float = (c[1] as Vector3).y + float(c[2]) - f.global_position.y
+	return FighterLeaps.hits_level(f, space, eye, p + Vector3.UP * tall) and FighterLeaps.hits_level(f, space, eye, p + Vector3.UP * 0.3)

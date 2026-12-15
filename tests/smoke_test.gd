@@ -78,6 +78,8 @@ func _sections() -> Array:
 		["style", func() -> void: await _style_checks(_p(), current_scene)],
 		["rip", func() -> void: await _rip_checks(_p())],
 		["crowd", func() -> void: await _crowd_checks(_p())],
+		["hasp", func() -> void: await _hasp_checks(_p())],
+		["haspmode", func() -> void: await _hasp_mode_checks()],
 		["crowdcost", func() -> void: await _crowd_cost_checks(_p())],
 		["hits", func() -> void: await _hit_move_checks(_p())],
 		["conditions", func() -> void: await _condition_checks(_p())],

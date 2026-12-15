@@ -786,7 +786,12 @@ func _kit_arena_checks(player) -> void:
 		for s in a0.find_children("*", "Marker3D", true, false):
 			if s.get_script() == AS:
 				kinds[s.kind] = int(kinds.get(s.kind, 0)) + 1
-		if int(kinds.get(AS.Kind.START, 0)) < 1 or int(kinds.get(AS.Kind.SPAWN, 0)) < a0.fighters.size():
+		var at_once: int = a0.fighters.size()   # (in waves: the biggest wave, and the waves bring every one of them)
+		if not a0.waves.is_empty():
+			at_once = Array(a0.waves).max()
+			if Array(a0.waves).reduce(func(x, y): return x + y) != a0.fighters.size():
+				bad.append([n, "its waves don't add up to its fighters"])
+		if int(kinds.get(AS.Kind.START, 0)) < 1 or int(kinds.get(AS.Kind.SPAWN, 0)) < at_once:
 			bad.append([n, kinds])
 		a0.free()
 	var a = cmds.build_arena("test_arena")
@@ -2095,7 +2100,7 @@ func _hit_move_checks(player) -> void:
 	var hd = load("res://scripts/kit/hit_def.gd").new()
 	var sd = load("res://scripts/kit/shot_def.gd").new()
 	var shape_ok: bool = lunge.get_script().get_base_script() == HP and heavy.get_script().get_base_script() == HP and is_equal_approx(lunge.push, 4.0) and is_equal_approx(heavy.push, 8.0) \
-		and is_equal_approx(hd.damage, 15.0) and hd.tags == PackedStringArray(["melee"]) and is_equal_approx(sd.damage, 10.0) and sd.tags == PackedStringArray(["shot"])
+		and is_equal_approx(hd.damage, 10.0) and hd.tags == PackedStringArray(["melee"]) and is_equal_approx(sd.damage, 10.0) and sd.tags == PackedStringArray(["shot"])
 	_check("one hit shape: enemy swings (HitDef) and projectiles (ShotDef) are both HitPayloads; old files kept their numbers (knockback is now push)",
 		shape_ok, [lunge.get_script().get_base_script() == HP, lunge.push, heavy.push, hd.damage, sd.tags])
 	var at := Vector3(600, 0, 600)
