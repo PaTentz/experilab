@@ -523,3 +523,11 @@ weapons, you mark an enemy, and then you change weapons and start hitting to do 
 WHAT THE POINT OF MARKING HIM TO TAKE MORE DAMAGE?!" The pistol got no bonus: my own rule, never asked for. The
 recording shows normal 20 damage shots on a marked HASP. **Decided (user):** "100% more damage". Everything does double
 damage to a marked enemy for 3 s, the pistol too (the Winch's crash: 120 instead of 60). The rule is deleted.
+
+**Played with double damage (2026-12-15), user: "ok i played a bit".** No word yet on the feel. From the recording (one
+Winch fight, won in 45 s):
+- The mark works: 7 marks landed of 12 tried, 10 hits on marked enemies, 370 extra damage (of 1409 in all).
+- The Winch crash happened 4 times (never before): about two thirds of the mark's extra damage came from it.
+- No switch during a mark. Pistol for the first 42 s, then the sword, 4 s after the last mark landed.
+- Marks landed from 5 to 21 m away.
+**Proposal (mine, not agreed):** 5 s instead of 3, so there is time to switch AND get there with the sword or shotgun.
