@@ -242,3 +242,11 @@ Recording 2026-12-15_11-13-01, one fight, won in 48 s (21 s the one alone), lowe
 
 **Proposal (nothing agreed):** the knock-down adds up over the whole fold and leap: 60 damage on the core
 (4 rifle or 2 pistol hits) drops it. One close shotgun blast or sniper shot still does it alone.
+
+**User, 2026-12-15:** "do you believe that these enemies "fit" the "ultrakill" vibe?"
+
+My answer (an opinion, nothing agreed): half. The pack, the parry, the plain blocky look and punishing your
+moves fit. The tempo doesn't: it waits, circles and hides, leaps about every 5 s alone, and took 18 to 31 s
+to kill alone. That's a patient duel. What's ours and worth keeping is that it reads YOU.
+**Proposal:** keep its mind, raise its tempo: less health (350 -> about 200), shorter patience (3.5 ->
+about 1.5 s), sometimes a second leap at once after a miss, knock-downs that add up, a louder death.
