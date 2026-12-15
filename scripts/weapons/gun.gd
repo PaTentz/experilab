@@ -454,7 +454,8 @@ func tick_fire_buffer() -> void:
 func try_fire() -> bool:
 	if not _ready_to_fire():
 		return false
-	_cooldown = 1.0 / stats.fire_rate
+	# (the gun was ready a little before this step: that bit counts toward the next shot, or every rate would round down to 60 / a whole number)
+	_cooldown = 1.0 / stats.fire_rate + (_cooldown if _cooldown > -1.0 / Engine.physics_ticks_per_second else 0.0)
 	_fire_buffer_t = 0.0   # (the click that fired this is used up: a quick tap fires one shot, not a second when the gun is ready again)
 	shoot()
 	return true

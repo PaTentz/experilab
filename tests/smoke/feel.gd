@@ -316,3 +316,32 @@ func _fist_parry_checks(player) -> void:
 	_put(player, was_at)
 	floor_box.queue_free()
 	_feel_calm(player)
+
+
+## Hold the trigger: every fire rate is the rate you get (not rounded to the game's steps), and a
+## tap after a rest is one shot, with a whole wait after it.
+func _fire_rate_checks(player) -> void:
+	var gun = player.gun
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"rifle"))
+	var was: float = gun.stats.fire_rate
+	var got := {}
+	for rate: float in [5.0, 9.0, 10.0, 13.0, 17.0, 19.0, 25.0]:
+		gun.stats.fire_rate = rate
+		gun._cooldown = 0.0
+		var shots := 0
+		for i in 240:
+			gun.ammo = 30
+			if gun.try_fire():
+				shots += 1
+			await physics_frame
+		got[rate] = shots / 4.0
+	_check("fire rate: held for 4 s, every setting gives that many shots a second", got.keys().all(func(r: float) -> bool: return absf(got[r] - r) <= 0.3), got)
+	gun.stats.fire_rate = 10.0
+	gun._cooldown = -5.0   # (long rested)
+	gun.ammo = 30
+	gun.try_fire()
+	_check("fire rate: after a rest, the wait after one shot is whole", is_equal_approx(gun._cooldown, 0.1), gun._cooldown)
+	gun.stats.fire_rate = was
+	player.invulnerable = inv

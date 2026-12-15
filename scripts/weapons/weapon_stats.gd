@@ -17,7 +17,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export_group("Damage")
 @export var damage := 10.0   ## damage of one bullet (one pellet, for a shotgun). Tuned for fights between players (100 health); enemies and bosses are set to match
 @export var head_mult := 1.5   ## damage on a head hit (players, enemies with a head) compared with a body hit: 1.5 = 50% more, 1 = no bonus. Bosses have their own weak spots instead
-@export var fire_rate := 10.0           ## shots per second while holding the trigger
+@export var fire_rate := 10.0           ## attack speed: shots per second while holding the trigger. More = faster, empties the magazine sooner (60 is the most)
 @export var max_range := 250.0   ## the farthest a shot can hit, in metres
 
 @export_group("Pellets")

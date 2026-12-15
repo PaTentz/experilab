@@ -644,3 +644,7 @@ hit them, a punch landed within 0.1 s. Also: the arm came out 0.13 s after the h
 - **The punch:** a block arm, all the way out the moment it lands; its own hit sound; a shove (`punch_push` 7); 0.07 s freeze (was 0.04);
   the view thrown forward (`punch_jolt`).
 Not played yet. To watch: is it too easy next to the sword's guard, do the flash and the long freeze get old.
+
+**User (2026-12-15):** "IS THERE a setting for lets say the "attack speed" of the assault rifle?" Yes: Lab, Weapons, Assault rifle,
+`fire_rate` (10 shots a second). **Fixed on the way:** it rounded down to the game's 60 steps a second (10 gave about 8.6, 16 to 19 all gave
+15), on every gun. Now you get what you set, so the rifle at 10 really is about 15% faster than before.
