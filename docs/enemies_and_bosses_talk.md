@@ -65,9 +65,10 @@ How the kit works (the code): `docs/boss_kit.md`, `docs/projectiles.md`, `docs/c
 - Rip it out and the style meter reward close, varied fighting: they need enemies to fight.
 - VERTIGO has ~116 enemy spots placed (ground / roof / air, by district) and nothing sending
   enemies to them.
-- **Missing for regular enemies:** a flying mover (only walking exists); a group rule (how many
-  attack you at once); something that sends enemies to the spots (and back after they die);
-  enemy mixes per area (#4 of the systems plan).
+- **Built since (2026-12-14, docs/boss_kit.md 5b):** a flying mover, the group rule (attack
+  tickets), the enemy group part (which fighter, how many, when, respawn).
+- **Still missing for regular enemies:** groups placed on VERTIGO's spots, and enemy mixes per
+  area (#4 of the systems plan).
 
 ---
 
@@ -96,3 +97,18 @@ ASPECT OF THE PROJECT THAT NEED FIXING FIRST? ..." -> audit done, the list is in
 encounter, flyers, numbers in files) has to be fixed before enemies are built. **Part 1 (the kit)
 is done, 2026-12-14** ("Yes, part 1"; docs/boss_kit.md 5b). The questions
 above wait until then.
+
+---
+
+## Talk 2026-12-15: the first new enemy
+
+Both fix-first rounds are done. The user said "yea i want" to: design one new enemy together, build
+it fully, judge it, fix only what it shows is missing, then move on to a boss.
+
+**Proposals (mine, nothing agreed).** What the first enemy makes you do:
+- A. **The pouncer** (my pick): fast, close, circles you and leaps. You read the leap and punish
+  the landing.
+- B. **The shooter**: keeps its distance and moves between spots. You have to close in.
+- C. **The wall**: slow, its front is armoured. You have to get behind or above it.
+
+**Open:** which one (or the user's own idea); what it looks like; where it lives.
