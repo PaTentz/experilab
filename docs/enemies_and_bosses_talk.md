@@ -716,3 +716,13 @@ and `flash_spikes` (0 = round, 1 = a star). Not played yet.
 **User (2026-12-15):** "why the fuck does the pop opacity affect the fucking crosshair?"
 **Fixed:** Claude's mistake. `pop_opacity` and `pop_size` leave alone what sits on the crosshair (the X on a hit, the parry ring, the
 health and dash ring, the reload / charge / guard / hook rings, low ammo): those have their own sliders in HUD.
+
+**User (2026-12-15):** "ANYTHING ELSE?!", then "YES and soft bullets with an option to choose between the previous and the new one."
+(yes = danger signs off the pop-up slider).
+**Built:**
+- `pop_opacity` leaves alone everything that warns you: attack warnings, the red arc and red flash, enemies' and bosses' health bars, dodge
+  (word and frame), arrows, lava, the burning edge. Each keeps its own slider. It still fades numbers, words, names and rings over enemies,
+  style, countdown, counters, prompts.
+- Bullets, their trails and beams are soft lines of light. Lab: Shots > Soft glow (moved there from Visuals): `soft_bullets` and
+  `soft_flashes` (off = exactly how it was), `bullet_softness`. Arrow / bomb trails, rings and enemies' shots are as they were.
+Not played yet.

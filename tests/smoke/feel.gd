@@ -377,8 +377,8 @@ func _shot_look_checks(player) -> void:
 	var size: Vector3 = b[0].global_basis.get_scale() if b.size() == 2 else Vector3.ZERO
 	var trail: Vector3 = b[1].global_basis.get_scale() if b.size() == 2 else Vector3.ZERO
 	await _frames(60)
-	_check("shot look: a bullet flies at its speed (2 m a frame at 120), 4 m long and 7 cm thick as set, a 6 m trail half as thick behind it, then nothing is left",
-		absf(flew - 20.0) < 2.1 and size.is_equal_approx(Vector3(0.07, 0.07, 4.0)) and absf(trail.z - 6.0) < 0.1 and is_equal_approx(trail.x, 0.035)
+	_check("shot look: a bullet flies at its speed (2 m a frame at 120), 4 m long and 7 cm thick as set, a 6 m trail half as thick behind it (soft: and 60% of the bullet, under it), then nothing is left",
+		absf(flew - 20.0) < 2.1 and size.is_equal_approx(Vector3(0.07, 0.07, 4.0)) and absf(trail.z - 6.0 - 0.6 * 4.0) < 0.1 and is_equal_approx(trail.x, 0.035)
 			and meshes.call().is_empty(), [first.size(), flew, size, trail, meshes.call().size()])
 	look.length = 0.0
 	look.beam_time = 0.1
@@ -595,9 +595,43 @@ func _color_checks(player) -> void:
 
 
 ## Round flashes are soft light, set from the Lab: the gun's, hits, explosions (which still fade to nothing).
+## Bullets too, and a switch each brings the old look back. What warns you ignores the pop-ups' one slider.
 func _soft_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
+	var mats := func() -> Array:   # (what a bullet and its trail are drawn with)
+		var before: Array = fx._root.get_children()
+		var look = load("res://scripts/weapons/streak_def.gd").new()
+		fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -30)]), look, look.color, 1.0)
+		var out := []
+		for n in fx._root.get_children():
+			if not before.has(n):
+				out.append(n.material_override)
+				n.queue_free()
+		return out
+	lab.set_value("FX", "bullet_softness", 0.45)
+	var softs: Array = mats.call()
+	lab.set_value("FX", "soft_bullets", false)
+	lab.set_value("FX", "soft_flashes", false)
+	var hards: Array = mats.call()
+	var old_ball = fx.soft(Color.RED)
+	lab.set_value("FX", "bullet_softness", null)
+	lab.set_value("FX", "soft_bullets", null)
+	lab.set_value("FX", "soft_flashes", null)
+	_check("soft bullets: the bullet and its trail are soft as set, and the switches bring back the old bullets and flashes",
+		softs.size() == 2 and softs.all(func(m) -> bool: return m is ShaderMaterial and is_equal_approx(m.get_shader_parameter("softness"), 0.45))
+		and hards.size() == 2 and hards.all(func(m) -> bool: return m is StandardMaterial3D)
+		and old_ball.get_shader_parameter("softness") == 0.0 and old_ball.get_shader_parameter("core") == 0.0 and old_ball.get_shader_parameter("glow") == 0.0
+		and fx.soft_bullets and fx.soft_flashes, [softs, hards])
+	var faded := []
+	for path: String in ["res://scripts/ui/hud.gd", "res://scripts/kit/fight_ui.gd"]:
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			if not (line.contains("_op(") or line.contains("Fx.pop_opacity")) or line.begins_with("##"):
+				continue
+			for k: String in ["hurt_flash", "damage_marker_opacity", "arrow_opacity", "lava_opacity", "condition_edge", "dodge_frame", "warn_opacity", "bar_opacity", "hit_marker_opacity", "ring_opacity", "parry_ring", "gauge_opacity"]:
+				if line.contains(k):
+					faded.append(line.strip_edges())
+	_check("pop-ups: their one slider never fades the crosshair or anything that warns you", faded.is_empty(), faded)
 	lab.set_value("FX", "glow_softness", 0.35)
 	lab.set_value("Pistol shots", "flash_spikes", 0.2)
 	lab.set_value("Pistol shots", "flash_size", 3.0)

@@ -227,7 +227,7 @@ func _fill_boss_bar(f: Fighter) -> void:
 	var h := 7.0 if mini else 9.0
 	bar.position = Vector2((size.x - w) * 0.5, size.y - bar_bottom)
 	bar.size = Vector2(w, h)
-	bar.modulate.a = (clampf((_now() - float(b["seen"])) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity * Fx.pop_opacity
+	bar.modulate.a = (clampf((_now() - float(b["seen"])) / maxf(bar_fade_in, 0.001), 0.0, 1.0) if float(b["seen"]) >= 0.0 else 1.0) * bar_opacity
 	var since_phase := _now() - f.phase_at   # (the notch it just passed glows for a moment)
 	var practice := ("practice: phase %d" % FightArena.practice_phase) if FightArena.practice_phase > 1 and _arena() != null else ""
 	var posture := -1.0
@@ -266,7 +266,7 @@ func _draw_small_bars() -> void:
 		var w := small_bar_width * (1.4 if f.def.tier == FighterDef.Tier.STRONG else 1.0) * Fx.pop_size
 		var h := small_bar_height * Fx.pop_size
 		var a := clampf((small_bar_time - age) / maxf(small_bar_fade_out, 0.001), 0.0, 1.0) * small_bar_opacity \
-			* clampf((now - float(_bar_came[f.get_instance_id()])) / small_bar_fade_in if small_bar_fade_in > 0.0 else 1.0, 0.0, 1.0) * Fx.pop_opacity
+			* clampf((now - float(_bar_came[f.get_instance_id()])) / small_bar_fade_in if small_bar_fade_in > 0.0 else 1.0, 0.0, 1.0)
 		var b: Dictionary = _bars.get(f.get_instance_id(), {"chip": 1.0, "frac": 1.0})
 		var r := Rect2(at.x - w * 0.5, at.y, w, h)
 		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6 * a))
@@ -334,7 +334,7 @@ func _draw_warnings() -> void:
 	var c := size * 0.5
 	for w in shown_warnings:
 		var col: Color = w["col"]
-		var k: float = float(w["k"]) * warn_opacity * Fx.pop_opacity
+		var k: float = float(w["k"]) * warn_opacity
 		var dir: Vector2 = w["dir"]
 		if w["behind"]:   # right behind you: top and bottom both
 			_glow(Vector2(c.x, 0.0), col, k)
@@ -350,7 +350,7 @@ func _draw_warnings() -> void:
 		var s := cam.unproject_position(at3)
 		var g := (now - float(fl["t"])) / 0.35
 		var col := danger_color if f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) else warn_color
-		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g * warn_opacity * Fx.pop_opacity), 3.0)
+		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g * warn_opacity), 3.0)
 
 
 

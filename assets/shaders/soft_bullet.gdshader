@@ -1,0 +1,41 @@
+shader_type spatial;
+// A soft line of light on the unit box Fx stretches from a shot's tail to its front (-z): bright along
+// the middle, fading to nothing at its sides and towards its tail, from any side you look at it. How
+// near each pixel's line of sight passes to the middle line decides how bright it is. Fx.soft_line
+// makes its materials; the Lab's Shots > Soft glow sets softness, core and glow.
+render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform vec4 color : source_color = vec4(1.0);
+uniform float softness : hint_range(0.0, 1.0) = 0.8; // how much of its thickness is the fade
+uniform float core : hint_range(0.0, 1.0) = 0.6;     // how white the middle is
+uniform float glow = 1.0;                            // extra brightness (the bloom picks it up)
+uniform float tail : hint_range(0.0, 1.0) = 0.5;     // how much it fades towards its back end
+
+varying vec3 at;             // this spot and the eye, in metres, along the line's own axes
+varying vec3 eye;
+varying flat float r_out;    // its radius with the soft part
+varying flat float half_len;
+
+void vertex() {
+	vec3 s = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	r_out = 0.5 * s.x * (1.0 + 1.2 * softness);   // (softer looks thinner: it starts wider)
+	half_len = 0.5 * s.z;
+	at = sign(VERTEX) * vec3(r_out, r_out, half_len);
+	VERTEX = at / max(s, vec3(1e-6));
+	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz * s;
+}
+
+void fragment() {
+	// The nearest the line of sight comes to the middle line (a stretch of the z axis).
+	vec3 way = normalize(at - eye);
+	float e = max(half_len - r_out, 0.0);
+	float flat2 = max(dot(way.xy, way.xy), 1e-6);
+	float z = clamp(eye.z - way.z * dot(eye.xy, way.xy) / flat2, -e, e);
+	vec3 to_mid = vec3(0.0, 0.0, z) - eye;
+	float d = length(to_mid - way * dot(to_mid, way));
+	float x = clamp(1.0 - d / max(r_out, 1e-6), 0.0, 1.0);
+	float a = smoothstep(0.0, max(softness, 0.02), x);
+	a *= mix(1.0, smoothstep(0.0, 1.0, 0.5 - 0.5 * z / max(e, 1e-4)), tail * step(1e-3, e));
+	ALBEDO = mix(color.rgb, vec3(1.0), core * smoothstep(0.45, 0.95, x)) * (1.0 + glow * smoothstep(0.1, 1.0, x));
+	ALPHA *= a * color.a;
+}

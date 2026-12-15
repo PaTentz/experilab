@@ -111,7 +111,7 @@ func flash_in(look: StreakDef) -> void:
 	_show_flash(0.0)
 	var m := flash.material_override as ShaderMaterial
 	m.set_shader_parameter(&"color", Color(c, 1.0))
-	m.set_shader_parameter(&"spikes", look.flash_spikes)
+	m.set_shader_parameter(&"spikes", look.flash_spikes if Fx.soft_flashes else 0.0)
 	Fx.fit_soft(m)
 	_flash_size = look.flash_size
 	flash_light.light_color = Color(c.r, c.g * 0.89, c.b)

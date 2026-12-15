@@ -435,12 +435,12 @@ func _draw() -> void:
 
 	# Hurt flash
 	if _hurt > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(hurt_flash_color, _op(hurt_flash) * _hurt * hurt_flash_color.a * _risen("hurt", hurt_flash_fade_in)))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(hurt_flash_color, hurt_flash * _hurt * hurt_flash_color.a * _risen("hurt", hurt_flash_fade_in)))
 
 	# Perfect dodge: a cyan frame round the screen and the word under the crosshair
 	if _dodge > 0.0:
 		var t := 28.0 * _dodge
-		var col := Color(UiStyle.MOVE, _op(dodge_frame) * _dodge * _risen("dodge", dodge_fade_in))
+		var col := Color(UiStyle.MOVE, dodge_frame * _dodge * _risen("dodge", dodge_fade_in))
 		draw_rect(Rect2(0.0, 0.0, size.x, t), col)
 		draw_rect(Rect2(0.0, size.y - t, size.x, t), col)
 		draw_rect(Rect2(0.0, t, t, size.y - t * 2.0), col)
@@ -448,7 +448,7 @@ func _draw() -> void:
 		var font := get_theme_default_font()
 		var word := "dodge"
 		var ww := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		var wa := _dodge * _op(prompt_opacity) * _risen("dodge", dodge_fade_in)
+		var wa := _dodge * prompt_opacity * _risen("dodge", dodge_fade_in)
 		_scaled_at(c + Vector2(0.0, 60.0 - _dodge * 10.0), prompt_size)
 		draw_string_outline(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(outline, outline.a * wa))
 		draw_string(font, Vector2(-ww * 0.5, 0.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.4, 1.0, 1.0, wa))
@@ -669,7 +669,7 @@ func _draw_damage_marks() -> void:
 	var c := size * 0.5
 	for m: Dictionary in _dmg_marks:
 		var a := marker_angle(m["dir"])
-		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * _op(damage_marker_opacity) * (float(m.get("up", 0.0)) if damage_marker_fade_in > 0.0 else 1.0)
+		var fade := clampf(float(m["t"]) / damage_marker_time, 0.0, 1.0) * damage_marker_opacity * (float(m.get("up", 0.0)) if damage_marker_fade_in > 0.0 else 1.0)
 		var big := clampf(float(m["amount"]) / 30.0, 0.0, 1.0)   # bigger hits: wider, thicker arc
 		var half := deg_to_rad(16.0 + 10.0 * big)
 		var r := damage_marker_radius * Fx.pop_size
@@ -704,7 +704,7 @@ func _draw_indicators() -> void:
 				var col := UiStyle.DANGER if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else boss_arrow_color
 				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
-				col.a *= _op(arrow_opacity)
+				col.a *= arrow_opacity
 				_arrow(edge[0], edge[1], 22.0 * arrow_size * Fx.pop_size, col)
 				arrow_for = boss
 				var label := "%s %dm" % [boss.title.to_upper(), int(boss.global_position.distance_to(player.global_position))]
@@ -739,7 +739,7 @@ func _draw_indicators() -> void:
 			if edge == null:
 				continue
 			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
-			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size * Fx.pop_size, Color(UiStyle.DANGER, (0.4 + 0.6 * urgency) * _op(arrow_opacity)))
+			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size * Fx.pop_size, Color(UiStyle.DANGER, (0.4 + 0.6 * urgency) * arrow_opacity))
 			shown += 1
 	if lava_warning:
 		_draw_lava_warning()
@@ -761,15 +761,15 @@ func _draw_lava_warning() -> void:
 	var col := Color(1.0, 0.2, 0.05)
 	var h := 90.0
 	for i in 6:   # soft gradient up from the bottom edge
-		var a := (0.28 if blink else 0.16) * (1.0 - i / 6.0) * _op(lava_opacity)
+		var a := (0.28 if blink else 0.16) * (1.0 - i / 6.0) * lava_opacity
 		draw_rect(Rect2(0.0, size.y - h * (i + 1) / 6.0, size.x, h / 6.0), Color(col, a))
 	if text == "":
 		return
 	var font := get_theme_default_font()
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var at := Vector2((size.x - w) * 0.5, size.y - 120.0)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8 * _op(lava_opacity)))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(col.lightened(0.3), _op(lava_opacity)))
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8 * lava_opacity))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(col.lightened(0.3), lava_opacity))
 
 
 ## Where to put an edge marker for a world point: [screen pos, direction], or null if it's on
@@ -1007,7 +1007,8 @@ func _centre_free() -> bool:
 	return player != null and not player.scoped() and not Pad.wheel_open and not (player.loadout != null and player.loadout.radial_open)
 
 
-## How solid a pop-up is, with the one knob over all of them (Fx.pop_opacity).
+## How solid a pop-up you can do without is, with the one knob over all of them (Fx.pop_opacity). Not for
+## the crosshair or for anything that warns you: those go by their own sliders alone.
 func _op(x: float) -> float:
 	return x * Fx.pop_opacity
 
@@ -1323,7 +1324,7 @@ func _draw_condition_edge() -> void:
 			best = d
 	if best == null:
 		return
-	var k := _op(condition_edge) * best.screen_tint * (0.8 + 0.2 * sin(_now() * TAU * 1.2)) * minf(c.left_frac(best) * 4.0, 1.0)
+	var k := condition_edge * best.screen_tint * (0.8 + 0.2 * sin(_now() * TAU * 1.2)) * minf(c.left_frac(best) * 4.0, 1.0)
 	var w := minf(size.x, size.y) * 0.12
 	for i in 5:
 		var col := Color(best.color, k * 0.55 * (1.0 - i / 5.0))

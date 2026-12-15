@@ -69,15 +69,21 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the bits and body pieces that fly off are. 0 = gone
 
 @export_group("Soft glow")
+## On = bullets, their trails and beams are soft lines of light. Off = the solid bars they were before.
+@export var soft_bullets := true
+## How soft bullets are: 0 = sharp sides, 0.5 = soft sides, 1 = light that fades out from the middle (they look wider).
+@export_range(0.0, 1.0, 0.05) var bullet_softness := 0.8
+## On = gun flashes, hits, explosions and kills are soft light. Off = the hard balls they were before (the sliders below do nothing then).
+@export var soft_flashes := true
 ## How soft the edges of every round flash are (gun flashes, hits, explosions, kills, smoke): 0 = hard balls, 0.5 = soft edges, 1 = light that fades out from the middle.
 @export_range(0.0, 1.0, 0.05) var glow_softness := 0.9
-## How white-hot the middle of those flashes is: 0 = one colour all over, 1 = a white heart with the colour round it.
+## How white-hot the middle of flashes and soft bullets is: 0 = one colour all over, 1 = a white heart with the colour round it.
 @export_range(0.0, 1.0, 0.05) var glow_core := 0.6
 ## How much brighter than the world they burn. More = they light up the air round them, 0 = flat colour.
 @export_range(0.0, 6.0, 0.1) var glow_power := 1.0
 
 @export_group("All pop-ups")
-## How solid everything in the Pop-ups tab is at once: 1 = as set below, 0.5 = all half see-through, 0 = nothing shows. The crosshair and what sits on it (the X when you hit, the rings round it) are left alone: they have their own sliders.
+## How solid the pop-ups you can do without are, all at once (damage numbers, words, names and rings over enemies, style rank, countdown, counters, prompts): 1 = as set below, 0.5 = all half see-through, 0 = nothing shows. Left alone, each with its own slider: the crosshair and what sits on it, and everything that warns you (attack warnings, the red arc and flash, health bars, dodge, lava, burning).
 @export_range(0.0, 1.0, 0.05) var pop_opacity := 1.0
 ## How big everything in the Pop-ups tab is at once (1 = as set below, 2 = double). Screen flashes, the end screen and everything on the crosshair keep their size.
 @export_range(0.25, 3.0, 0.05) var pop_size := 1.0
@@ -378,9 +384,10 @@ func soft(color: Color, hot := 1.0) -> ShaderMaterial:
 
 
 func fit_soft(m: ShaderMaterial, hot := 1.0) -> void:
-	m.set_shader_parameter(&"softness", glow_softness)
-	m.set_shader_parameter(&"core", glow_core * hot)
-	m.set_shader_parameter(&"glow", glow_power * hot)
+	var on := 1.0 if soft_flashes else 0.0
+	m.set_shader_parameter(&"softness", glow_softness * on)
+	m.set_shader_parameter(&"core", glow_core * hot * on)
+	m.set_shader_parameter(&"glow", glow_power * hot * on)
 
 
 ## The same for something whose colour never changes while it's up (shared, per colour).
@@ -390,6 +397,29 @@ func _soft_still(color: Color) -> ShaderMaterial:
 		_soft_cache[key] = soft(color)
 	fit_soft(_soft_cache[key])
 	return _soft_cache[key]
+
+
+const SOFT_BULLET := preload("res://assets/shaders/soft_bullet.gdshader")
+var _line_cache := {}
+
+
+## What a bullet, its trail (`strength`: how solid) or a beam is drawn with: a soft line of light, or the
+## solid bar it was (the Lab's soft_bullets). `tail`: how much it fades towards its back end. Shared per look.
+func soft_line(color: Color, tail: float, strength := 1.0) -> Material:
+	if not soft_bullets:
+		return unshaded(color) if strength >= 1.0 else _see_through(Color(color, strength))
+	var key := "%s %.2f %.2f" % [color.to_html(), tail, strength]
+	var m: ShaderMaterial = _line_cache.get(key)
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = SOFT_BULLET
+		m.set_shader_parameter(&"color", Color(color, strength))
+		m.set_shader_parameter(&"tail", tail)
+		_line_cache[key] = m
+	m.set_shader_parameter(&"softness", bullet_softness)
+	m.set_shader_parameter(&"core", glow_core * strength)
+	m.set_shader_parameter(&"glow", glow_power * strength)
+	return m
 
 
 ## Fades a soft ball's colour out over `secs`, on `tw`.
@@ -414,7 +444,7 @@ func _instance(mesh: Mesh, mat: Material, opacity := 1.0) -> MeshInstance3D:
 
 # ---------------------------------------------------------------- effects
 
-func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07) -> void:
+func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07, beam := false) -> void:
 	if mirror > 0:
 		Net.mirror_fx("tracer", [from, to, color, width, life])
 	if not tracers_enabled:
@@ -422,7 +452,7 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 	var length := from.distance_to(to)
 	if length < 0.1:
 		return
-	var m := _instance(_unit_box, unshaded(color), color.a)
+	var m := _instance(_unit_box, soft_line(color, 0.0) if beam else unshaded(color), color.a)
 	m.global_position = (from + to) * 0.5
 	var d := (to - from).normalized()
 	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
@@ -440,7 +470,7 @@ func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float
 		return
 	if look.length <= 0.0 and (look.fade_in > 0.0 or look.fade_out > 0.0):   # (a beam that fades: as thick all along)
 		for i in way.size() - 1:
-			var b := _instance(_unit_box, unshaded(color))
+			var b := _instance(_unit_box, soft_line(color, 0.0))
 			_stretch(b, way[i], way[i + 1], 0.035 * width)
 			var full := color.a * look.opacity * effects_opacity
 			b.transparency = 1.0 - full if look.fade_in <= 0.0 else 1.0
@@ -454,25 +484,26 @@ func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float
 		return
 	if look.length <= 0.0:
 		for i in way.size() - 1:
-			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width, look.beam_time)
+			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width, look.beam_time, true)
 		return
 	var total := 0.0
 	for i in way.size() - 1:
 		total += way[i].distance_to(way[i + 1])
 	if total < 0.1:
 		return
-	var m := _instance(_unit_box, unshaded(color), color.a * look.opacity)
-	var trail: MeshInstance3D = null
 	var behind := look.speed * look.trail_time
+	var m := _instance(_unit_box, soft_line(color, 0.6), color.a * look.opacity)
+	var trail: MeshInstance3D = null
 	if behind > 0.0 and look.trail_strength > 0.0:
-		trail = _instance(_unit_box, _see_through(Color(color, look.trail_strength)), color.a * look.opacity)
+		trail = _instance(_unit_box, soft_line(color, 1.0, look.trail_strength), color.a * look.opacity)
 		m.tree_exited.connect(trail.queue_free)
 	var fly := func(head: float) -> void:   # (head: metres along the way; past its end the rest catches up)
 		var front := _along(way, minf(head, total))
 		var back := _along(way, clampf(head - look.length, 0.0, total))
 		_stretch(m, back, front, 0.035 * width)
 		if trail != null:
-			_stretch(trail, _along(way, clampf(head - look.length - behind, 0.0, total)), back, 0.035 * width * look.trail_width)
+			_stretch(trail, _along(way, clampf(head - look.length - behind, 0.0, total)), back.lerp(front, 0.6) if soft_bullets else back,   # (soft: its front end fades, so it starts under the bullet)
+				 0.035 * width * look.trail_width)
 	fly.call(0.5 * look.length)   # (seen on its first frame, however close it lands)
 	var lines: Array = [m] if trail == null else [m, trail]
 	if look.fade_in > 0.0:
@@ -901,7 +932,7 @@ func _init() -> void:
 
 var lab_section := "FX"   ## its section in the Lab (F1)
 var lab_tab := "Visuals"   ## the Lab tab that section sits in
-var lab_group_tabs := {"All pop-ups": "Pop-ups", "Damage numbers": "Pop-ups", "Words over enemies": "Pop-ups", "Conditions on enemies": "Pop-ups"}
+var lab_group_tabs := {"All pop-ups": "Pop-ups", "Damage numbers": "Pop-ups", "Words over enemies": "Pop-ups", "Conditions on enemies": "Pop-ups", "Soft glow": "Shots"}
 
 
 ## Its other section: a boss kill's moment.
