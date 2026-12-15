@@ -840,3 +840,9 @@ dodge's drain, the sword's line. Marked outlines through walls: a gameplay decis
 **Claude, after checking the recordings (40 sessions, 2026-12-15 to 16):** pushed the perfect dodge four times in a row without looking: 3 in
 17 finished fights. What the user does all the time: dash (564), hook (271), wall-run (194), in VERTIGO more than anywhere
 (the last five sessions all start there), which has a sky. Effects should be pitched for what they really do.
+
+**User (2026-12-16):** on wall-run, hook and dash effects: "i dont think your ideas are good. you need to revise"; on the world taking damage,
+speed wakes and elements: "no, bullshit. what about effects in fight"; then "why were you suggestions about the shotgun?"
+**Claude:** misread the style meter (POINT BLANK means close, with any weapon). In the 17 finished fights: sword 34 of 50 kills and the most
+damage, rifle 12 kills, shotgun used in one fight. Fight effects should start from the sword, then the rifle. Still open: enemies coming
+apart as you hurt them (with any weapon; look only).
