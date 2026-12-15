@@ -590,3 +590,8 @@ kept); 18 started at 30 m/s or more and the dash braked them; every dash ended a
 - `dash_keep_rise` 1: your rise comes back after the dash.
 - `dash_where_you_look` off: in the air, forward dashes go up and down too. Off so it doesn't take the hook's job.
 Recordings now log each dash's speed in, rise, and speed out. Not played yet.
+
+**User (2026-12-15):** "I PLAYED a bit." From the recordings: turned `dash_where_you_look` on and kept it, `dash_time` 0.15; two
+WINCH wins (27.9 s, 22.7 s), both rank X. The attack float held them up 11% of the first fight. One hook in both fights
+together. In the first fight they flew into a wall 4 times (11% of the time; the room is about 42 m wide, a dash crosses it in
+under 2 s). **Proposal (Claude, not agreed):** a bigger, taller room with something to hook and stand on.
