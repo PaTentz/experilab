@@ -59,7 +59,7 @@ its top goes in the level's hook points (the tests and the debug view find posts
 How it works: every solid shape a piece becomes (merged into a level, on a mover, or its own
 body) remembers its surface, so whatever a move touches can ask it (Surface.of / allows_hit).
 A new rule = a "no_<move>" switch and its "no_<move>_look" in scripts/levels/pieces/surface.gd,
-its name in Surface.RULES, and the move asking allows(&"<move>"). Lab > Lab > surface_rules
+its name in Surface.RULES, and the move asking allows(&"<move>"). Lab > World > Surfaces > surface_rules
 off: every surface allows everything (to compare; the marks stay).
 
 ## In the game

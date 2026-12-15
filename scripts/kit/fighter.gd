@@ -45,13 +45,13 @@ signal hit_taken(hit: HitInfo, result: HitResult)   ## a hit landed on it, and w
 
 enum Stage { NONE, TELL, STRIKE, RECOVER }
 
-## Lab > All enemies > enemy_damage: every kit enemy's and boss's hits times this (all of them at once).
+## Lab > Enemies > All enemies > enemy_damage: every kit enemy's and boss's hits times this (all of them at once).
 static var damage_scale := 1.0
-## Lab > All enemies > enemy_moved_by_hits: how far hits that push, lift or pull move kit enemies (times each hit's own numbers).
+## Lab > Enemies > All enemies > enemy_moved_by_hits: how far hits that push, lift or pull move kit enemies (times each hit's own numbers).
 static var moved_scale := 1.0
-## Lab > All enemies > enemy_shove_fade: how fast a shove fades, m/s lost per second.
+## Lab > Enemies > All enemies > enemy_shove_fade: how fast a shove fades, m/s lost per second.
 static var shove_fade := 14.0
-## Lab > All enemies > enemy_too_heavy: this heavy or heavier (weight times size), hits don't move it.
+## Lab > Enemies > All enemies > enemy_too_heavy: this heavy or heavier (weight times size), hits don't move it.
 static var too_heavy := 3.0
 
 var _shove := Vector3.ZERO   ## (the flat speed hits gave it, on top of its own movement; fades by itself)

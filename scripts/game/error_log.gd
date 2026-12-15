@@ -9,7 +9,7 @@ extends Logger
 ## totals for the end of the session.
 
 const FULL_REPEATS := 3      ## times one error is written out in full
-const MAX_DISTINCT := 60     ## distinct errors tracked per session (then only "other")
+const MAX_DISTINCT := 300    ## distinct errors tracked per session (then only counted together, as "other")
 const MAX_QUEUE := 200
 const TYPES := ["error", "warning", "script", "shader"]
 

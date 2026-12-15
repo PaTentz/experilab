@@ -264,7 +264,7 @@ func cmd_restart() -> void:
 
 func cmd_mark(note: String = "") -> void:
 	if not Telemetry.enabled:
-		_err("Recorder is off (Lab > Telemetry)")
+		_err("Recorder is off (Lab > Testing > Run recordings)")
 		return
 	Telemetry.mark(note)
 	_out("Marked: %s" % note)

@@ -8,7 +8,7 @@ extends Control
 @export_group("Indicators")
 @export var show_speed := false           ## shows your speed as a number under the crosshair
 @export var crosshair := true              ## shows a crosshair (off: nothing in the middle, but hit markers and the grapple dot still show)
-@export_enum("Bar (bottom right)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows: a bar at the bottom right, a ring around the crosshair, or both
+@export_enum("Bar (bottom left)", "Ring (round the crosshair)", "Both") var reload_style := 2   ## where the active-reload timing shows: a bar in the panel at the bottom left, a ring around the crosshair, or both
 @export var reload_ring_radius := 36.0     ## how far the reload ring sits from the centre of the screen, in pixels
 @export var weapon_crosshairs := true      ## each gun has its own crosshair that grows and shrinks with its real accuracy (off: one fixed cross)
 @export_group("Whole HUD")

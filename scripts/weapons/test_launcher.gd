@@ -1,6 +1,6 @@
 class_name TestLauncher
 extends WeaponHandler
-## The Lab's test launcher (Lab > Player > "Test launcher"): while it's on, right mouse fires a
+## The Lab's test launcher (Lab > Testing > "Fire any shot file"): while it's on, right mouse fires a
 ## projectile file as YOURS from your view (KitShot.fire_yours), whatever you hold. It proves
 ## your projectiles before any weapon fires them (heads and weak spots, your state when fired,
 ## effects, conditions, friends seeing them online), and lets you try any shot file on enemies.

@@ -92,7 +92,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 @export var after_down := &""
 
 @export_group("Group")
-## How much of the shared attack tickets one of its attacks takes (Lab > All enemies > enemy_attackers:
+## How much of the shared attack tickets one of its attacks takes (Lab > Enemies > All enemies > enemy_attackers:
 ## 3 around you). Without a ticket it keeps back and waits its turn while others attack. 0 = it
 ## never waits (a boss with adds). More = it counts as several attackers (a big one).
 @export_range(0, 5) var attack_cost := 1
@@ -102,7 +102,7 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Others of its kind near it keep this far apart (metres) as they move. More = a wider spread
 ## around you; 0 = they bunch up.
 @export var spread := 2.0
-## When one near it (Lab > All enemies > enemy_pack_range) notices you, it comes too. Off = it notices you only
+## When one near it (Lab > Enemies > All enemies > enemy_pack_range) notices you, it comes too. Off = it notices you only
 ## on its own (a lone sentry, a boss).
 @export var joins_pack := true
 @export_group("Music")

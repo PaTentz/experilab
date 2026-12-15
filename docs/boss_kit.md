@@ -271,7 +271,7 @@ crowds out in a level:
   joined / left / died events. Rip it out, the style meter, the fight UI, the Lab, the loadout
   and the console read it (no tree searches, no polling). A new fighter of a kind joins the
   Lab's tabs without rebuilding them.
-- **The group rule:** attack tickets (Lab > All enemies > enemy_attackers, 3; each attack
+- **The group rule:** attack tickets (Lab > Enemies > All enemies > enemy_attackers, 3; each attack
   takes FighterDef.attack_cost, 0 = a boss never waits, one alone may always attack); the ones
   waiting keep wait_distance further out; they keep `spread` apart; one that notices you calls
   the idle ones within enemy_pack_range (`joins_pack`).

@@ -73,7 +73,7 @@ it walks along the bottom (its paths still go round deep water: it couldn't clim
 copy of lava made in code (Greybox.lava with other numbers) still counts as lava. Empty list:
 everything affects it like everyone else.
 
-## Lab > World > Liquids
+## Lab > World: liquids
 
 Hurting on/off, damage scale, whether enemies get hurt, splashes on/off.
 

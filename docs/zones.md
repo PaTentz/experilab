@@ -76,7 +76,7 @@ Test level: scenes/levels/zone_test.tscn (tested: tests/smoke/zones.gd, section 
 ## Updraft (Updraft, scenes/zones/updraft.tscn)
 
 A column of air that carries you up (height, radius in the Inspector; the column shows in the
-editor). Its air gives your air jump and double jump back. Lab > Updrafts: lift speed, how
+editor). Its air gives your air jump and double jump back. Search the Lab for "updraft": lift speed, how
 sharp, the ease at the top.
 
 ## In the Lab (World tab)

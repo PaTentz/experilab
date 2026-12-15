@@ -51,7 +51,7 @@ read them without a loop; and of StateCheck's three flag lists; a test checks th
   the last slide started), `since_off(AIR)`.
 - **Other moments**, marked where they happen: `since(&"perfect_dodge")`,
   `within(&"switched", 0.5)`. Today: jumped, air_jump, landed, dashed (a rope dash too), dodged,
-  perfect_dodge, slam_landed, hooked, slingshot, blast_jump, switched (when the new weapon comes
+  perfect_dodge, slam_landed, hooked, slingshot, blast_jump, kickback, pop, airburst, cleared_shots, switched (when the new weapon comes
   up), reloaded, perfect_reload, fired, swung, punched, punch_parry, blocked, perfect_guard, hit,
   killed, hurt, healed.
 - **A new moment** is one line where it happens: `player.state.mark(&"name")`. Add it to
@@ -99,7 +99,7 @@ a bomb) keep the flags from when you fired them.
 
 ## Lab
 
-**Player > Your state.**
+**Testing > Limits for fast, falling and low health.**
 
 | Knob | Does |
 |---|---|

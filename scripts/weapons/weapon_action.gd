@@ -22,7 +22,7 @@ enum Trigger { PRESS, HOLD_REPEATS, CHARGE, HOLD }
 ## threw that comes back (the boomerang: ShotDef.returns_after), so it turns round at once.
 enum Delivery { HITSCAN, SWING, PROJECTILE, STANCE, RECALL }
 ## What using it costs. None. Magazine: rounds from a magazine you reload (the size and reload are
-## its gun numbers; ammo beyond the magazine: Lab > Weapon > Ammo).
+## its gun numbers; ammo beyond the magazine: Lab > Weapons > "All guns: ammo").
 enum Cost { NONE, MAGAZINE }
 
 ## The input each button is (InputMap names).

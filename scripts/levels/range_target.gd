@@ -11,7 +11,7 @@ const DUMMY := "res://scenes/kit/test_dummy.tscn"
 
 ## Its name over it ("10 m", "heavy", "in water"); empty: no name.
 @export var title := ""
-## How heavy it is: how much hits move it (1 = normal; at or above Lab > Game > enemy_too_heavy,
+## How heavy it is: how much hits move it (1 = normal; at or above Lab > Enemies > All enemies > enemy_too_heavy,
 ## 3 by default, hits can't move it at all; below 1 they throw it further).
 @export_range(0.1, 10.0, 0.1) var weight := 1.0
 ## How tough it is against build-ups (burning, shocked, launched...): a normal enemy fills them

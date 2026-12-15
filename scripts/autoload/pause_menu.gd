@@ -367,7 +367,7 @@ func _refresh_loadout() -> void:
 	_why.text = why
 	_why.visible = why != "" and _carry_part.visible
 	if lo != null and not carrying and why == "":   # (nothing to pick: say so, and where to change that)
-		_why.text = "you carry every weapon  ·  Lab > Carrying > carry: a loadout, to pick your own"
+		_why.text = "you carry every weapon  ·  Lab > Weapons > switching and carrying: a loadout, to pick your own"
 		_why.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 		_why.visible = true
 	elif lo != null and lo.at_rack and why == "":

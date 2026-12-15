@@ -5,7 +5,7 @@ extends Node3D
 ## the bomb launcher). It follows the shot's own flight (its file's speed and fall, the gun's
 ## draw): drawing a bow, the ring walks out as the draw fills; not drawing, it shows a full
 ## draw. A bomb shows its first landing (it bounces on from there). Only you see it: it's an aim
-## help, like the crosshair. Lab > Weapon > "Landing marker".
+## help, like the crosshair. Lab > Weapons > "Landing ring (bow and bombs)".
 
 ## Show the ring. Off: you judge the arc yourself.
 @export var on := true

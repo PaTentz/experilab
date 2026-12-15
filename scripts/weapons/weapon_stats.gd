@@ -50,7 +50,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 @export var recoil_wiggle := 0.006      ## how much the aim drifts sideways later in a long burst
 @export var pattern_reset_time := 0.25  ## stop firing for this many seconds and the recoil starts fresh
 
-## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Loadout).
+## Only guns with a scope aim (the Gun's knob of the same name sets it: Lab > Weapons > "All guns: recoil and shot feel").
 static var aim_needs_scope := true
 
 

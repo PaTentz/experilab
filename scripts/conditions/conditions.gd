@@ -329,7 +329,7 @@ func meter_for(def: ConditionDef) -> float:
 
 
 ## 0 = immune, 0.5 = resistant, 1 = normal, 2 = weak (the enemy's file). One too heavy to be moved
-## (Lab > All enemies > enemy_too_heavy) is never thrown up.
+## (Lab > Enemies > All enemies > enemy_too_heavy) is never thrown up.
 func resist(def: ConditionDef) -> float:
 	if body is Fighter:
 		var fd := (body as Fighter).def

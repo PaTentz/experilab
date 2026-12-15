@@ -672,7 +672,7 @@ func _lab_tabs_checks(lab: Node) -> void:
 	var placed: bool = lab._tab_sections["Testing"].has("Lab/Lab panel") and lab._tab_sections["Camera & controls"].has("Player/Mouse") \
 		and lab._tab_sections["Health & style"][0] == "Player/Health" and lab._tab_sections["Enemies"][0] == "Lab/All enemies" \
 		and lab.path_of("FX", "Soft bullets").begins_with("Weapons  ›  All guns: bullets") and lab.path_of("Pistol shots", "Bullet") == "Weapons  ›  Pistol  ›  Bullet" and lab.path_of("Fight UI", "Small bars") == "Enemies  ›  Health bars  ›  Normal enemies" \
-		and lab._entry_props("Lab/Numbers on screen").has("show_stats") and lab._entry_props("FX/Shell casings") == ["casings_enabled", "max_casings"] and not lab._entry_props("Player").has("max_health") \
+		and lab._entry_props("Lab/Numbers on screen").has("show_stats") and lab._entry_props("FX/Shell casings") == ["casings_enabled", "max_casings", "casing_time"] and not lab._entry_props("Player").has("max_health") \
 		and not lab._entry_props("Lab").has("enemy_damage")
 	var seen := {}
 	var twice: Array = []

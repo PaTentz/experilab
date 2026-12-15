@@ -13,7 +13,7 @@ files; the code never names a condition.
   body take more damage, stops it acting, throws it up...
 - **A reaction** goes off when two meet on one body (wet + shocked), or when a condition meets a
   kind of hit (frozen + a slam). Whichever arrives second sets it off.
-- **Both ways.** The same files work on kit enemies and on you (weaker on you: Lab > Conditions >
+- **Both ways.** The same files work on kit enemies and on you (weaker on you: Lab > Status effects >
   on_you). Your own reactions hurt you less (own_reactions).
 - **Not on the old bosses and enemies.** Only kit enemies (Fighter) and players have conditions.
   A hit with build-up on anything else does nothing.
@@ -83,7 +83,7 @@ of a fight clears them (Volley.clear_all).
 | Critical | marked + a precise hit | that hit does 1.75 times, marked ends |
 | Spike | launched + a slam / explosive / heavy hit | that hit does 1.5 times, big posture blow |
 
-To try them on enemies before weapons have them: **Lab > Conditions > Test > test_condition**
+To try them on enemies before weapons have them: **Lab > Status effects > test_condition**
 (every hit of yours also builds it). The gunner dummy (Play > Kit — gunner dummy) fires the
 element shots at you.
 
@@ -98,7 +98,7 @@ element shots at you.
 
 ## Rules (they keep it fair)
 
-1. **Tiers.** Lab > Conditions > Enemy tiers: meter size and strength per tier (normal 0.4 / 1,
+1. **Tiers.** Lab > Status effects > Enemy tiers: meter size and strength per tier (normal 0.4 / 1,
    strong 0.8 / 0.85, mini-boss 1.5 / 0.65, boss 2.5 / 0.5). An enemy's file adds
    `condition_meter`, `condition_strength` and `condition_resist` (per condition: 0 immune, 0.5
    resistant, 2 weak).

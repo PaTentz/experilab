@@ -3,7 +3,7 @@ extends Ability
 ## Grappling hook (hold Q). The hook flies out to whatever is under the crosshair
 ## (walls, towers, ramps - and bosses: a gap closer), then reels you in. The rope
 ## can only get shorter, so with momentum you swing around the anchor.
-##   let go of E  -> release, keep all your speed
+##   let go of Q  -> release, keep all your speed
 ##   jump         -> release with an upward kick
 ##   dash         -> a rope dash along the swing (rope_dash; off: cancel)
 ##   slam         -> let go and dive (rope_slam keeps half the swing)

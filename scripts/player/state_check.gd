@@ -54,7 +54,7 @@ const MOMENTS := {
 
 @export_group("Just happened")
 ## Something that must have just happened (empty: nothing). The list: MOMENTS.
-@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hooked,slingshot,blast_jump,kickback,pop,switched,reloaded,perfect_reload,fired,swung,punched,punch_parry,blocked,perfect_guard,hit,killed,hurt,healed") var moment := ""
+@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hooked,slingshot,blast_jump,kickback,pop,airburst,switched,reloaded,perfect_reload,fired,swung,punched,punch_parry,blocked,perfect_guard,hit,killed,hurt,healed,cleared_shots") var moment := ""
 ## ...within this many seconds.
 @export_range(0.0, 10.0, 0.05, "or_greater", "suffix:s") var within := 0.5
 ## Only the first this many hits after switching weapons (the swap combo). 0 = any hit.

@@ -211,13 +211,21 @@ func _state_checks(player) -> void:
 	await _frames(40)
 	var settled: float = gun._still_t
 	var hint := ""
+	var picks := ""   # (the file editor's list of moments)
 	for p: Dictionary in SC.new().get_property_list():
 		if p["name"] == "all_of":
 			hint = p["hint_string"]
+		elif p["name"] == "moment":
+			picks = p["hint_string"]
 	var hint_names: PackedStringArray = []
 	for part in hint.split(","):
 		hint_names.append(part.get_slice(":", 0).to_lower())
 	var list_ok: bool = hint_names == PS.TITLES and PS.TITLES.size() <= 30
+	var known: Array = PS.MOMENTS.keys().map(func(k: StringName) -> String: return String(k))
+	var offered := Array(picks.split(","))
+	known.sort()
+	offered.sort()
+	var moments_ok: bool = offered == known
 	var lab = root.get_node("Lab")
 	var lab_ok: bool = lab._sections.has("Your state")
 	st.show_state = true
@@ -226,9 +234,9 @@ func _state_checks(player) -> void:
 	st.show_state = false
 	await _frames(1)
 	var box_gone: bool = st._box == null
-	_check("your state: your hits carry it (fixed for a bomb when fired); the guns' standing-still bonus follows its still_speed; the file's flag list = the state's; its Lab section and on-screen box",
-		hits_ok and thrown_ok and no_still == 0.0 and settled > 0.3 and list_ok and lab_ok and box_ok and box_gone,
-		[hits_ok, thrown_ok, no_still, settled, list_ok, hint_names.size(), lab_ok, box_ok, box_gone])
+	_check("your state: your hits carry it (fixed for a bomb when fired); the guns' standing-still bonus follows its still_speed; the file's flag and moment lists = the state's; its Lab section and on-screen box",
+		hits_ok and thrown_ok and no_still == 0.0 and settled > 0.3 and list_ok and moments_ok and lab_ok and box_ok and box_gone,
+		[hits_ok, thrown_ok, no_still, settled, list_ok, moments_ok, hint_names.size(), lab_ok, box_ok, box_gone])
 
 	floor_box.queue_free()
 	_put(player, Vector3(0, 1, 0))
