@@ -426,4 +426,4 @@ func _add_return_door() -> void:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Run"   ## its section in the Lab (F1)
-var lab_tab := "Screen"   ## the Lab tab that section sits in
+var lab_tab := "HUD & screen"   ## the Lab tab that section sits in

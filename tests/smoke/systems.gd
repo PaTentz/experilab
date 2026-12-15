@@ -364,7 +364,7 @@ func _sound_lab_checks() -> void:
 	var groups := func(section: String) -> Array:
 		return lab._sections[section]["props"].filter(func(i: Dictionary) -> bool: return i["usage"] & PROPERTY_USAGE_GROUP).map(func(i: Dictionary) -> String: return i["name"])
 	_check("lab regroup: small tabs shared, hook groups first; the sound groups by kind (no per-boss groups: the old bosses are in legacy/)",
-		lab._tab_sections.get("Screen", []).has("Run") and lab._tab_sections["Testing"].has("Lab")
+		lab._tab_sections.get("HUD & screen", []).has("Run") and lab._tab_sections["Testing"].has("Lab")
 		and not lab._tab_sections.has("Run") and not lab._sections.has("Boss")
 		and groups.call("Grapple").slice(0, 4) == ["Hook", "Aim help", "Reel", "Swing"] and groups.call("Sound").has("Enemy and boss sounds")
 		and groups.call("Sound").filter(func(g: String) -> bool: return g.ends_with(" sounds")).size() == 4
@@ -646,8 +646,8 @@ func _lab_tabs_checks(lab: Node) -> void:
 			stray.append("nothing in " + e)
 	var placed: bool = lab._tab_sections["Testing"].has("Lab/Lab panel") and lab._tab_sections["Camera & controls"].has("Player/Mouse") \
 		and lab._tab_sections["Health & style"][0] == "Player/Health" and lab._tab_sections["Enemies"][0] == "Lab/All enemies" \
-		and lab.path_of("Pistol shots", "Bullet") == "Weapons  ›  Pistol  ›  Bullet" and lab.path_of("Fight UI", "Small bars") == "Enemies  ›  Health bars  ›  Normal enemies" \
-		and lab._entry_props("Lab/Lab panel").has("show_stats") and not lab._entry_props("Player").has("max_health") \
+		and lab.path_of("FX", "Soft bullets").begins_with("Weapons  ›  All guns: bullets") and lab.path_of("Pistol shots", "Bullet") == "Weapons  ›  Pistol  ›  Bullet" and lab.path_of("Fight UI", "Small bars") == "Enemies  ›  Health bars  ›  Normal enemies" \
+		and lab._entry_props("Lab/Numbers on screen").has("show_stats") and lab._entry_props("FX/Shell casings") == ["casings_enabled", "max_casings"] and not lab._entry_props("Player").has("max_health") \
 		and not lab._entry_props("Lab").has("enemy_damage")
 	var seen := {}
 	var twice: Array = []
@@ -673,11 +673,11 @@ func _lab_tabs_checks(lab: Node) -> void:
 	var reset_ok: bool = not (lab._overrides.get("Player", {}) as Dictionary).has("mouse_sensitivity") \
 		and (lab._overrides.get("Player", {}) as Dictionary).has("run_speed")
 	lab.set_value("Player", "run_speed", null)
-	lab.search("show stats")
+	lab.search("fold by default")
 	await _frames(1)
 	var heads: Array = lab._search_list.get_children().filter(func(c: Node) -> bool: return c is Label).map(func(c: Label) -> String: return c.text)
 	lab.search("")
-	var search_ok: bool = heads.has("TESTING  ›  FRAME RATE DISPLAY AND LAB PANEL  ›  LAB PANEL")
+	var search_ok: bool = heads.has("TESTING  ›  THIS LAB PANEL  ›  LAB PANEL")
 	_check("lab tabs: in order, moved groups where they act, every knob shown once, Reset tab only its own, search names the tab",
 		in_order and stray.is_empty() and placed and twice.is_empty() and lost.is_empty() and seen.size() > 500 and reset_ok and search_ok,
 		[tabs, stray, placed, twice.slice(0, 4), lost.slice(0, 4), seen.size(), reset_ok, heads])

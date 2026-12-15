@@ -471,7 +471,7 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 	props = cleaned
 	for o: Object in objs:
 		_remember(o, props)
-	_sections[section] = {"objects": objs, "props": props}
+	_sections[section] = {"objects": objs, "props": LabLayout.regroup(section, props)}
 	_section_order.append(section)
 
 
@@ -1125,6 +1125,7 @@ func _add_fold_group(list: Control, section: String, group: String, shown := "")
 	h.flat = true
 	h.focus_mode = Control.FOCUS_NONE
 	h.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # (a long title never widens the panel)
 	var is_cat := section.begins_with(CAT)
 	h.set_meta(&"shown", shown if shown != "" else group)
 	h.add_theme_font_size_override("font_size", 15 if is_cat else 13)
@@ -1182,8 +1183,9 @@ func path_of(section: String, group: String) -> String:
 	var out: Array = [place[0], place[1]]
 	if _is_nested(section):
 		out.append(LabLayout.short_name(section))
-	if group != "":
-		out.append(LabLayout.group_name(section, group))
+	var shown := LabLayout.group_name(section, group)
+	if shown != "":
+		out.append(shown.replace(" > ", "  ›  "))
 	return "  ›  ".join(out)
 
 
@@ -1354,7 +1356,7 @@ const CAT := "tab:"   ## (a category folds under "tab:Weapons/Pistol" in the fol
 ## under the title when there's only one group).
 func _add_category(list: VBoxContainer, tab: String, title: String, entries: Array) -> void:
 	var box := _add_fold_group(list, CAT + tab, title)
-	var blocks: Array = []   # [section, group, shown name, its settings (a group inside: {"name", "usage"})]
+	var blocks := {}   # shown name -> [section, group (its fold's key), what it holds: a small title, or [section, setting]]
 	for entry: String in entries:
 		var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
 		_add_readout(box, section)
@@ -1366,35 +1368,39 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 			box.add_child(note)
 		var shown := _entry_props(entry)
 		var nested := _is_nested(section)
-		if nested:
-			blocks.append([section, "General", LabLayout.short_name(section) if section != title else "General", []])
 		var group := ""
-		var last: Array = []
+		var titled := ""
 		for info: Dictionary in _sections[section]["props"]:
 			if info["usage"] & PROPERTY_USAGE_GROUP:
 				group = String(info["name"])
-				last = []
 			elif shown.has(String(info["name"])):
+				var full := LabLayout.group_name(section, group)
+				var fold := full.get_slice(" > ", 0)
+				var small := full.get_slice(" > ", 1) if full.contains(" > ") else ""
 				if nested:
-					if last.is_empty() and group != "":
-						(blocks.back()[3] as Array).append({"name": LabLayout.group_name(section, group), "usage": PROPERTY_USAGE_GROUP})
-					last = blocks.back()
-				elif last.is_empty():
-					last = [section, group if group != "" else "General",
-						LabLayout.group_name(section, group) if group != "" else (section if entries.size() > 1 and section != title else "General"), []]
-					blocks.append(last)
-				(last[3] as Array).append(info)
-	for b: Array in blocks:
-		var into := box if blocks.size() == 1 else _add_fold_group(box, b[0], b[1], b[2])
-		for info: Dictionary in b[3]:
-			if info["usage"] & PROPERTY_USAGE_GROUP:
+					small = full
+					fold = LabLayout.short_name(section) if section != title else "General"
+				elif fold == "":
+					fold = section if entries.size() > 1 and section != title else "General"
+				if not blocks.has(fold):
+					blocks[fold] = [section, group if group != "" and not nested else "General", []]
+				var holds: Array = blocks[fold][2]
+				if small != "" and small != titled:
+					holds.append(small)
+				titled = small
+				holds.append([section, info])
+	for fold: String in blocks:
+		var b: Array = blocks[fold]
+		var into := box if blocks.size() == 1 else _add_fold_group(box, b[0], b[1], fold)
+		for h: Variant in b[2]:
+			if h is String:
 				var t := Label.new()
-				t.text = String(info["name"])
+				t.text = h
 				t.add_theme_font_size_override("font_size", 12)
 				t.add_theme_color_override("font_color", Color(1.0, 0.75, 0.5, 0.8))
 				into.add_child(t)
 			else:
-				into.add_child(_make_row(b[0], info))
+				into.add_child(_make_row(h[0], h[1]))
 
 
 ## A line some sections show over their settings (a gun: how fast it takes out a player).

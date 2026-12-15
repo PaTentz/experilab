@@ -430,4 +430,4 @@ func style_line(r: Dictionary) -> Array:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "Fight UI"   ## its section in the Lab (F1)
-var lab_tab := "Screen"   ## the Lab tab that section sits in
+var lab_tab := "HUD & screen"   ## the Lab tab that section sits in

@@ -2,7 +2,7 @@ shader_type spatial;
 // A soft ball of light on a sphere mesh (muzzle flashes, hits, explosions): bright in the middle and
 // fading to nothing at its edge, however the sphere is stretched, instead of a ball with a hard rim.
 // How far each pixel's line of sight passes from the middle decides how bright it is. Fx.soft makes
-// its materials; the Lab's Visuals > Soft glow sets softness, core and glow.
+// its materials; the Lab's Soft or sharp flashes sets softness, core and glow.
 render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 color : source_color = vec4(1.0);

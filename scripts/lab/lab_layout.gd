@@ -10,27 +10,26 @@ class_name LabLayout
 const TABS := [
 	["Movement", [
 		["Running", ["Player/Run", "Player/Sprint"]],
-		["Jumping and air", ["Player/Air", "Player/Attacking in the air", "Double jump", "Air jump"]],
+		["Jumping", ["Player/Jump", "Double jump", "Air jump"]],
+		["Steering and floating in the air", ["Player/Air", "Player/Attacking in the air"]],
 		["Dash", ["Dash"]],
 		["Slide and crouch", ["Slide"]],
-		["Climbing ledges (mantle)", ["Mantle"]],
+		["Climbing ledges", ["Mantle"]],
 		["Wall-run", ["Wall-run"]],
-		["Grapple hook", ["Grapple"]],
+		["Grapple hook", ["Grapple", "FX/Rope"]],
 		["Slam", ["Slam"]],
 		["Swimming", ["Swimming"]],
 		["Speed lines", ["HUD/Speed lines"]],
-		["Shake and view kick", ["Movement feel"]],
-		["Your body", ["Player"]],
+		["Screen shake and view kick from moves", ["Movement feel"]],
+		["Your height", ["Player"]],
 	]],
 	["Weapons", [
-		["All weapons", ["Switching", "Carrying", "Loadout", "Ammo"]],
-		["How guns sit and sway", ["Gun motion"]],
 		["Pistol", ["Pistol shots", "Pistol"]],
 		["Assault rifle", ["Assault rifle shots", "Assault rifle"]],
 		["Shotgun", ["Shotgun shots", "Shotgun"]],
 		["Rail", ["Rail shots", "Rail"]],
 		["Sniper", ["Sniper shots", "Sniper"]],
-		["Sword", ["Sword"]],
+		["Sword", ["Sword", "FX/Sword arc"]],
 		["Punch and parry", ["Melee"]],
 		["Fire bow", ["Fire bow shots", "Fire bow"]],
 		["Bomb launcher", ["Bomb launcher shots", "Bomb launcher"]],
@@ -38,52 +37,61 @@ const TABS := [
 		["Hammer", ["Hammer"]],
 		["Plasma whip", ["Plasma whip"]],
 		["Chainsaw", ["Chainsaw"]],
-		["Landing marker", ["Landing marker"]],
+		["All guns: bullets, shells and holes", ["FX/Soft bullets", "FX/Bullet streaks", "FX/Bullet holes", "FX/Shell casings"]],
+		["All guns: recoil and shot feel", ["Loadout", "Camera/Recoil"]],
+		["All guns: ammo", ["Ammo"]],
+		["All weapons: switching and carrying", ["Switching", "Loadout/Loadout", "Carrying"]],
+		["All weapons: how they look in your hands", ["FX/Held weapon", "Gun motion"]],
+		["Landing ring (bow and bombs)", ["Landing marker"]],
 	]],
 	["Hits & kills", [
 		["Damage numbers", ["FX/Damage numbers", "FX/Hit numbers and words together"]],
 		["Words over enemies", ["FX/Words over enemies"]],
-		["Freeze and slow motion", ["FX/Feel"]],
-		["When you hit", ["Fight feel/Your hits"]],
-		["When you kill", ["Fight feel/Your kills", "Kill moment"]],
-		["When you parry", ["Fight feel/Your parries"]],
-		["When you get hit", ["Fight feel/Getting hit"]],
-		["Soft or hard flashes", ["FX/Soft glow"]],
-		["How see-through effects are", ["FX/Transparency"]],
-		["Effects on and off", ["FX"]],
-		["All of it at once", ["Fight feel"]],
+		["When you hit", ["Fight feel/Your hits", "FX/Flash where it lands", "FX/Flying bits"]],
+		["When you kill", ["Fight feel/Your kills", "FX/Kill burst"]],
+		["When you kill a boss", ["FX/Boss kill", "Kill moment"]],
+		["When you parry", ["Fight feel/Your parries", "HUD/Parry ring"]],
+		["When you get hit", ["Fight feel/Getting hit", "Player/Knockback", "HUD/Red flash", "HUD/Where you got hit from"]],
+		["Explosions and ground rings", ["FX/Explosions", "FX/Ground rings"]],
+		["Soft or sharp flashes", ["FX/Soft glow"]],
+		["All effects at once", ["Fight feel", "FX/Feel", "FX/Transparency"]],
 	]],
 	["Enemies", [
 		["All enemies", ["Lab/All enemies"]],
 		["Health bars", ["Fight UI/Small bars", "Fight UI/Boss bar"]],
 		["Attack warnings", ["Fight UI/Attack warnings", "HUD/Edge arrows and warnings"]],
-		["How they read you", ["Reading you"]],
+		["How they react to what you do", ["Reading you"]],
 		["Practice targets", ["Targets"]],
 	]],
 	["Status effects", [
 		["All status effects", ["Conditions"]],
 		["Names and rings over enemies", ["FX/Conditions on enemies"]],
+		["Colour at the screen's edges", ["HUD/Status edge"]],
 	]],
 	["Health & style", [
 		["Your health", ["Player/Health"]],
-		["Healing", ["Healing"]],
+		["Healing by fighting", ["Healing"]],
 		["Heal flask", ["Heal flask"]],
-		["Rip it out", ["Rip it out"]],
-		["Style meter", ["Style meter"]],
-		["Style meter on screen", ["Style meter UI"]],
+		["Rip it out (health from enemies)", ["Rip it out"]],
+		["Style meter: points and ranks", ["Style meter"]],
+		["Style meter: on screen", ["Style meter UI"]],
+		["Souls rules (experiment)", ["Player/Souls rules", "Dash/Souls rules"]],
 	]],
-	["Screen", [
-		["Crosshair", ["HUD/Indicators", "HUD/Crosshair color", "HUD/Hit marker", "HUD/Rings round the crosshair"]],
+	["HUD & screen", [
+		["Crosshair", ["HUD/Indicators", "HUD/Crosshair color"]],
+		["Hit marker", ["HUD/Hit marker"]],
+		["Rings round the crosshair", ["HUD/Health ring", "HUD/Rings round the crosshair"]],
 		["Words under the crosshair", ["HUD/Words under the crosshair"]],
 		["Health and ammo panel", ["HUD/Panel"]],
 		["Kills and coins", ["HUD/Corner counters"]],
-		["3-2-1 countdown", ["Countdown", "Run"]],
-		["Screen flashes", ["HUD/Flashes over the screen"]],
-		["Where you got hit from", ["HUD/Where you got hit from"]],
-		["Whole HUD", ["HUD/Whole HUD"]],
-		["HUD colors", ["HUD colors"]],
+		["Low health and lava warnings", ["HUD/Low health edge", "HUD/Lava warning"]],
+		["Perfect dodge", ["HUD/Perfect dodge"]],
+		["3-2-1 countdown", ["Run", "Countdown"]],
+		["Whole HUD and its colors", ["HUD/Whole HUD", "HUD colors"]],
+		["Fps and speed numbers", ["Lab/Numbers on screen", "HUD/Speed number"]],
 		["Death screen", ["Fight UI"]],
-		["Between levels", ["Transition"]],
+		["Fading between levels", ["Transition"]],
+		["Graphics and window", ["Engine"]],
 	]],
 	["World", [
 		["Sky", ["Sky", "Sky zones"]],
@@ -105,51 +113,205 @@ const TABS := [
 	["Camera & controls", [
 		["Field of view", ["Camera/FOV"]],
 		["Screen shake", ["Camera/Shake"]],
-		["Camera movement", ["Camera"]],
+		["Leaning and landing dips", ["Camera"]],
 		["Mouse", ["Player/Mouse"]],
 		["Controller", ["Controller"]],
-		["Using things", ["Using things"]],
+		["Using things (E)", ["Using things"]],
 	]],
 	["Testing", [
 		["Where you start", ["Lab"]],
-		["Frame rate display and Lab panel", ["Lab/Lab panel"]],
-		["Graphics and window", ["Engine"]],
-		["Debug drawing", ["Debug"]],
-		["Test launcher", ["Test launcher"]],
-		["Your state", ["Your state"]],
+		["Game speed and slow motion key", ["FX/Game speed"]],
+		["This Lab panel", ["Lab/Lab panel"]],
+		["Show hitboxes and other debug lines", ["Debug"]],
+		["Fire any shot file", ["Test launcher"]],
+		["Limits for fast, falling and low health", ["Your state"]],
 		["Run recordings", ["Telemetry"]],
-		["Online", ["Online"]],
+		["Online", ["Online", "Player/Down", "Grapple/Friends"]],
 	]],
 ]
 
-## A group's shown name where its own says too little ("Section/Group", or "/Group" for every section).
+## Settings that sit apart from the rest of their script's group: section -> group -> its settings.
+## (Every other setting stays in the @export_group it's written in.)
+const SPLITS := {
+	"FX": {
+		"Boss kill": ["finisher_enabled", "finisher_slowmo", "finisher_time"],
+		"Game speed": ["world_time_scale", "slowmo_key", "slowmo_key_speed"],
+		"Bullet streaks": ["tracers_enabled"],
+		"Bullet holes": ["bullet_holes_enabled", "max_bullet_holes"],
+		"Shell casings": ["casings_enabled", "max_casings"],
+		"Flash where it lands": ["impacts_enabled", "hit_flash_opacity", "hit_flash_fade_out"],
+		"Kill burst": ["kill_bursts_enabled", "kill_opacity", "kill_fade_out"],
+		"Held weapon": ["weapon_opacity"],
+		"Sword arc": ["slash_opacity"],
+		"Rope": ["rope_opacity", "rope_fade_in", "rope_fade_out"],
+		"Explosions": ["explosion_opacity", "explosion_fade_out"],
+		"Ground rings": ["wave_opacity", "wave_fade_out"],
+		"Flying bits": ["bits_opacity"],
+	},
+	"HUD": {
+		"Speed number": ["show_speed"],
+		"Lava warning": ["lava_warning", "lava_opacity"],
+		"Health ring": ["crosshair_ring", "ring_opacity", "ring_radius", "dash_dot_gap", "ring_fade_after"],
+		"Rings round the crosshair": ["reload_style", "reload_ring_radius", "low_ammo_at"],
+		"Low health edge": ["low_health_edge", "low_health_at", "low_health_strength"],
+		"Panel": ["panel_opacity"],
+		"Red flash": ["hurt_flash", "hurt_flash_color", "hurt_flash_fade_in", "hurt_flash_time"],
+		"Parry ring": ["parry_ring", "parry_ring_fade_in", "parry_ring_time"],
+		"Perfect dodge": ["dodge_fade_in", "dodge_time", "dodge_frame"],
+		"Status edge": ["condition_edge"],
+	},
+	"Player": {
+		"Jump": ["jump_velocity", "gravity", "coyote_time", "jump_buffer_time", "variable_jump", "jump_cut"],
+		"Knockback": ["hurt_knockback"],
+		"Health": ["kill_plane_y"],
+	},
+	"Dash": {"Perfect Dodge": ["dash_iframes"]},
+	"Grapple": {"Slingshot": ["slingshot", "slingshot_boost", "slingshot_up"]},
+	"Lab": {"Numbers on screen": ["show_stats"]},
+	"Sword": {
+		"Slowing down in bodies": ["blade_drag", "drag_speed", "hit_kick", "hitstop", "finisher_hitstop"],
+		"Killing in one cut": ["one_cut_kills", "one_cut_health", "one_cut_power"],
+		"Swing": ["steer_cuts", "steer_flick", "quick_cut"],
+		"Moves": ["dash_cuts_each"],
+		"Look": ["reach_glint", "speed_trail"],
+	},
+}
+
+## A group's shown name where its own says too little: "Section/Group"; "gun/Group" for every gun;
+## "/Group" for every section. "Section/" names the settings that are in no group. "A > B" puts it
+## inside A with the others named so, under a small title B.
 const GROUP_NAMES := {
+	"gun/Loadout": "Carry it or not",
+	"gun/Damage": "Damage and range > Damage",
+	"gun/Pellets": "Damage and range > Pellets and range",
+	"gun/Point Blank": "Damage and range > Up close",
+	"gun/Bullet Drop": "Damage and range > Bullet drop",
+	"gun/Accuracy": "Accuracy and spread > While shooting",
+	"gun/Stance Spread": "Accuracy and spread > While moving, still or crouched",
+	"gun/Recoil": "Recoil and weight > Recoil",
+	"gun/How heavy a shot feels": "Recoil and weight > How heavy a shot feels",
+	"gun/Handling": "Recoil and weight > How heavy it is in your hands",
+	"gun/Aim (ADS)": "Aiming > Aiming down sights",
+	"gun/Controller": "Aiming > Controller aim help",
+	"gun/Magazine": "Ammo and reloading > Magazine",
+	"gun/Active Reload": "Ammo and reloading > Perfect reload",
+	"gun/Charge": "Charging and bolt > Charging a shot",
+	"gun/Bolt Action": "Charging and bolt > Bolt",
+	"gun/Second shot (right mouse)": "Right mouse ability > Second shot",
+	"gun/Kickback": "Right mouse ability > Throwing yourself (Kickback)",
+	"gun/Pop": "Right mouse ability > Throwing enemies up (Pop)",
+	"gun/Clear Shots": "Right mouse ability > Clearing enemy shots",
+	"gun/Air Kick": "Pushed by your own shots > In the air",
+	"gun/Blast Jump": "Pushed by your own shots > Blast jump",
 	"/Loadout": "Carry it or not",
-	"Loadout/Loadout": "Firing and reloading while you switch",
-	"/Pop": "Throwing enemies up (pop)",
-	"/Clear Shots": "Popping enemy shots",
-	"/Stance Spread": "Spread when moving",
-	"/Aim (ADS)": "Aiming down sights",
-	"/Where it lands": "Flash where it lands",
-	"/Second shot (right mouse)": "Right mouse",
 	"/Handling": "Weight",
+	"/When it ends": "When it lands or explodes",
+	"/Lasting": "How long it lasts",
+	"/While it's on": "What it does",
+	"/Where it lands": "Flash where it lands",
+	"Loadout/Loadout": "Firing and reloading while you switch",
+	"Loadout/Shot feel": "Kick, shake and zoom of a shot",
+	"Loadout/On the move": "Shooting while you move",
+	"Camera/Recoil": "View climbing and coming back",
+	"Switching/Swap time": "How long a switch takes",
+	"Carrying/Switching": "Keys, scroll and weapon wheel",
+	"Carrying/Changing it": "Where you change what you carry",
+	"Ammo/How it works": "Magazines and spare ammo",
+	"Ammo/Refills": "Getting ammo back",
+	"FX/Soft bullets": "Soft or sharp bullets",
+	"FX/Bullet streaks": "Streaks on and off",
+	"FX/Held weapon": "See-through weapon",
+	"Gun motion/Placement": "Where it sits",
+	"Gun motion/Motion": "How it sways",
+	"FX/Sword arc": "See-through glowing arc",
+	"FX/Rope": "Rope look and feel",
+	"Sword/Sword": "Carry it or not",
+	"Sword/Momentum": "More damage when you move fast",
+	"Sword/Slowing down in bodies": "Blade slows as it cuts through",
+	"Sword/Lunge": "Pull toward enemies",
+	"Sword/Look": "Colors, trail and sparks",
+	"Sword/Moves": "Special cuts (dash, plunge, slide, hook)",
+	"Sword/Cuts": "Angles and width of the cuts",
+	"Sword/Motion": "Camera and carry pose",
+	"Sword/Feel": "How the swing moves",
+	"Sword/Sway": "How it sways in your hands",
+	"Player/Sprint": "Sprint and walk",
+	"Player/Jump": "Jump",
+	"Player/Air": "Steering",
+	"Player/Attacking in the air": "Floating while you attack",
+	"Player/Down": "Crawling when down",
+	"Player/Body": "Size and eye height",
+	"Player/Health": "Health",
+	"Player/Knockback": "How far it pushes you",
+	"Player/Souls rules": "On and off",
+	"Dash/Souls rules": "Its dash",
+	"Mantle/Mantle": "Reach and time",
+	"Wall-run/Wall": "Getting onto and staying on the wall",
+	"Grapple/Hook": "Range and cooldown",
+	"Grapple/Reel": "Pulling you in",
+	"Grapple/Arrival": "When you arrive",
+	"Grapple/Feel": "Rope look and feel",
+	"Grapple/Flow": "Mixing it with other moves",
+	"Grapple/Friends": "Hooking friends",
+	"Movement feel/": "All of it at once",
 	"FX/Hit numbers and words together": "Numbers and words together",
-	"Player/Air": "Jumping",
-	"HUD/Crosshair color": "Color",
-	"HUD/Indicators": "What shows in the middle",
 	"FX/Damage numbers": "The numbers",
-	"Style meter/General": "Ranks",
+	"Fight feel/Your hits": "Freeze, shake and lean",
+	"Fight feel/Your kills": "Freeze, shake and last kill",
+	"Fight feel/Your parries": "Freeze, flash and burst",
+	"Fight feel/Getting hit": "Shake and jolt",
+	"Fight feel/": "Freezes, shakes and kicks",
+	"FX/Feel": "All hit freezes",
+	"FX/Flash where it lands": "Flash where a hit lands (all weapons)",
+	"FX/Boss kill": "Slow motion",
+	"Kill moment/": "Your view turns to it",
+	"HUD/Parry ring": "Ring round the crosshair",
+	"HUD/Red flash": "Red flash over the screen",
+	"HUD/Where you got hit from": "Red arc that shows from where",
+	"FX/Ground rings": "Rings along the ground",
+	"FX/Transparency": "How solid all effects are",
+	"HUD/Indicators": "On and off",
+	"HUD/Crosshair color": "Color",
+	"Engine/Frame rate": "Frame rate limit and vsync",
+	"HUD/Health ring": "Health and dashes",
+	"HUD/Rings round the crosshair": "Reload, charge and ammo",
+	"HUD/Low health edge": "Dark edge on low health",
+	"HUD/Lava warning": "Lava under you",
+	"HUD/Whole HUD": "How solid everything is",
+	"HUD colors/What colours mean": "Colors",
+	"HUD colors/Text": "Edge round text",
+	"Lab/Numbers on screen": "Fps and speed (top right)",
+	"HUD/Speed number": "Speed under the crosshair",
+	"Run/": "How long it counts",
+	"Countdown/": "Look",
 	"Fight UI/Small bars": "Normal enemies",
 	"Fight UI/Boss bar": "Bosses",
 	"Fight UI/Attack warnings": "From enemies",
-	"HUD/Edge arrows and warnings": "From bosses' shots and off-screen",
+	"HUD/Edge arrows and warnings": "Arrows at the screen's edge",
+	"Style meter/": "Points and ranks",
+	"Style meter/Heals": "More healing at high ranks",
+	"Style meter/Freshness": "Same attack again gives less",
+	"Conditions/": "On and off",
+	"Conditions/Enemy tiers": "How well strong enemies and bosses resist",
+	"Conditions/Looks": "Build-up rings",
+	"Conditions/Test": "Try one on yourself or enemies",
+	"Sky/": "The sky itself",
+	"Sky/Fights": "During fights",
+	"Sky zones/": "Different skies in different places",
+	"Talking/": "Walking away",
+	"Controller/Look": "Turning the view",
+	"Camera/Tilt": "Leaning",
+	"Camera/Landing": "Landing dips",
+	"Debug/Debug Draw": "Yours and the level's",
+	"Debug/Boss Attacks": "Enemy attack zones",
+	"Online/": "Connection",
 }
 
 ## The sections that come as many of a kind: [their prefix, their tab, one category for all ("" = one
 ## each, named after the prefix)].
 const KINDS := [
 	["Condition: ", "Status effects", ""],
-	["Reaction: ", "Status effects", "When two meet (reactions)"],
+	["Reaction: ", "Status effects", "When two combine (reactions)"],
 ]
 
 
@@ -181,11 +343,61 @@ static func place_unlisted(section: String, tab: String, kit: bool) -> Array:
 	return [tab if tab != "" else section, section]
 
 
-## A section's name inside its category ("Hasp: move leap" -> "Move leap").
+## A section's name inside its category ("Hasp: move leap" -> "Leap").
 static func short_name(section: String) -> String:
 	var s := section.get_slice(": ", 1) if section.contains(": ") else section
+	if s.begins_with("move "):   # ("move leap hit 1" -> "Leap: hit 1")
+		s = s.trim_prefix("move ").replace(" hit ", ": hit ")
+	elif s.begins_with("part "):
+		s = "Body part: " + s.trim_prefix("part ")
+	elif s.begins_with("reflex "):
+		s = "Reaction " + s.trim_prefix("reflex ")
 	return s.left(1).to_upper() + s.substr(1)
 
 
+## A group as it's shown ("" when it has no name of its own and none was given).
 static func group_name(section: String, group: String) -> String:
-	return String(GROUP_NAMES.get("%s/%s" % [section, group], GROUP_NAMES.get("/" + group, group)))
+	var own := "%s/%s" % [section, group]
+	if GROUP_NAMES.has(own):
+		return GROUP_NAMES[own]
+	if _is_gun(section) and GROUP_NAMES.has("gun/" + group):
+		return GROUP_NAMES["gun/" + group]
+	return String(GROUP_NAMES.get("/" + group, group)) if group != "" else ""
+
+
+static func _is_gun(section: String) -> bool:
+	for c: Array in TABS[1][1]:
+		if (c[1] as Array).has(section + " shots"):
+			return true
+	return false
+
+
+## A section's settings with the ones named in SPLITS put under the group they're shown in.
+static func regroup(section: String, props: Array) -> Array:
+	var split: Dictionary = SPLITS.get(section, {})
+	if split.is_empty():
+		return props
+	var to := {}   # setting -> its group
+	for g: String in split:
+		for p: String in split[g]:
+			to[p] = g
+	var groups := {"": []}   # group -> its settings, in order
+	var group := ""
+	for info: Dictionary in props:
+		if info["usage"] & PROPERTY_USAGE_GROUP:
+			group = String(info["name"])
+			if not groups.has(group):
+				groups[group] = []
+			continue
+		var g: String = to.get(String(info["name"]), group)
+		if not groups.has(g):
+			groups[g] = []
+		(groups[g] as Array).append(info)
+	var out: Array = []
+	for g: String in groups:
+		if (groups[g] as Array).is_empty():
+			continue
+		if g != "":
+			out.append({"name": g, "usage": PROPERTY_USAGE_GROUP, "hint_string": "", "type": TYPE_NIL})
+		out.append_array(groups[g])
+	return out

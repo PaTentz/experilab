@@ -2,7 +2,7 @@ shader_type spatial;
 // A soft line of light on the unit box Fx stretches from a shot's tail to its front (-z): bright along
 // the middle, fading to nothing at its sides and towards its tail, from any side you look at it. How
 // near each pixel's line of sight passes to the middle line decides how bright it is. Fx.soft_line
-// makes its materials; the Lab's Shots > Soft glow sets softness, core and glow.
+// makes its materials; the Lab's Soft or sharp flashes sets softness, core and glow.
 render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 color : source_color = vec4(1.0);

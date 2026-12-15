@@ -68,11 +68,13 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.1, 4.0, 0.1) var wave_fade_out := 1.0         ## how long those rings take to fade out: 1 = as normal (0.3 seconds), 2 = twice as long
 @export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the bits and body pieces that fly off are. 0 = gone
 
-@export_group("Soft glow")
+@export_group("Soft bullets")
 ## On = bullets, their trails and beams are soft lines of light. Off = the solid bars they were before.
 @export var soft_bullets := true
 ## How soft bullets are: 0 = sharp sides, 0.5 = soft sides, 1 = light that fades out from the middle (they look wider).
 @export_range(0.0, 1.0, 0.05) var bullet_softness := 0.8
+
+@export_group("Soft glow")
 ## On = gun flashes, hits, explosions and kills are soft light. Off = the hard balls they were before (the sliders below do nothing then).
 @export var soft_flashes := true
 ## How soft the edges of every round flash are (gun flashes, hits, explosions, kills, smoke): 0 = hard balls, 0.5 = soft edges, 1 = light that fades out from the middle.

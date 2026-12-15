@@ -740,3 +740,10 @@ SETTINGS?! HOW HARD CAN IT BE?"
 controls, Testing. A tab opens as a short list of categories that fold (Weapons > Pistol > Bullet > width; Enemies > Health bars > Normal
 enemies). Each setting has one home. One file decides it all: `scripts/lab/lab_layout.gd` (tab > category > group, shown names). Saved values
 and presets go by the old names underneath, so nothing was lost. The single settings' own names are as they were.
+
+**User (2026-12-15):** "ISNT THERE a setting for the bullets to be either 'blurry' or sharp?" ... "tell me honestly, what exactly made the
+settings better? if stuff is at wrong place again?" ... "i want you to overhaul the catgegories and subcategories if needed" "AND their names.."
+**Built:** every setting was placed one by one this time, not by the group it was written in (`SPLITS` in `scripts/lab/lab_layout.gd` moves
+single settings; `GROUP_NAMES` holds the shown names). Soft or sharp bullets, streaks, holes and casings are in Weapons; rope in Grapple hook;
+the red flash and the knockback under "When you get hit"; and so on. Each gun's 25 or so subcategories are about 14. Blind test (a helper with only
+the names, 40 things to find): 39 right on the first guess, 1 on the second; its notes on weak names are in.

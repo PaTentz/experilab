@@ -1332,7 +1332,7 @@ func _draw_condition_edge() -> void:
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
 
 var lab_section := "HUD"   ## its section in the Lab (F1)
-var lab_tab := "Screen"   ## the Lab tab that section sits in
+var lab_tab := "HUD & screen"   ## the Lab tab that section sits in
 
 
 ## The colours that mean one thing everywhere on screen (HudLook; the menus' own and the text
