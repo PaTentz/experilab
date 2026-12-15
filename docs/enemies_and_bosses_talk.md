@@ -403,3 +403,29 @@ care about music now)", then: "also research what PEOPLE find fun in this game (
 they take one thing away from you (damage, healing, kills) and hardly hurt you themselves; the link can be seen
 through walls; they die to one punch once you reach them, and that pays 90 health; the first one ever protects the
 weakest enemy in the game, so the rule is all there is to learn.
+
+---
+
+## Talk 2026-12-15: the second enemy
+
+**User, 2026-12-15:** "Yes, enemy 2". Nothing below is agreed yet: all of it is my proposals.
+
+What it has to do, from our own recordings and earlier decisions: give the pack its danger back (three HASPs died
+in about 7 s without a hit), get you off the floor (no hooks in HASP fights, 24% air), and be beatable with fist +
+pistol, since the hook is earned later. It takes one thing away from you and hardly hurts you itself.
+
+- A. **WINCH (my pick): it takes away your openings.** A drum hanging near the ceiling, with a bright cord to one
+  HASP at a time. When that HASP misses its leap, the cord drags it out of your reach and it can leap again at once.
+  - **The trick:** the cord always pulls. A HASP on its feet only gets dragged; one in the air has nothing to hold
+    on to. So Pop the corded HASP and it's reeled straight into the Winch, and both crash to the floor, open.
+  - Other answers: parry the corded HASP (the cord snaps, it stays open); shoot the Winch (slow: the pack is on you
+    meanwhile); reach it by wall run, or later the hook, and hit it up close: dead at once, and it heals you.
+  - No damage of its own. The last HASP dead: it drops to the floor, helpless, so there's never a boring hunt for it.
+  - First guesses: 100 health, cord moves to another HASP every ~6 s, a snapped cord takes ~4 s to come back.
+  - First met with a single HASP, so the cord is all there is to learn; then with three.
+- B. **The spotter: it takes away your safety in numbers.** It keeps a beam of light on you; while you're lit, two
+  HASPs attack at once. Walls block the light, so you keep moving. Simpler, but it's close to what others have done.
+- C. **The weight: it takes away your jump** in a circle round it. Against it: moving is our fun, so I'd drop it.
+
+To build for A: the cord between two fighters (a shared piece, any pair can use it later). Already there: flying
+movers, the launch, the parry knock-down, the group rule.
