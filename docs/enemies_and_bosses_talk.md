@@ -837,6 +837,6 @@ ceiling dust, the sky wave (places with a sky). Still doubted: flickering lights
 dodge's drain, the sword's line. Marked outlines through walls: a gameplay decision, the user's.
 
 **User (2026-12-16):** "it;s like you dont understand the project...."
-**Claude, after checking the recordings (40 sessions, 2026-12-15 to 16):** pushed the perfect dodge four times in a row without looking: no
-finished fight's numbers show a single one. What the user does all the time: dash (564), hook (271), wall-run (194), in VERTIGO more than anywhere
+**Claude, after checking the recordings (40 sessions, 2026-12-15 to 16):** pushed the perfect dodge four times in a row without looking: 3 in
+17 finished fights. What the user does all the time: dash (564), hook (271), wall-run (194), in VERTIGO more than anywhere
 (the last five sessions all start there), which has a sky. Effects should be pitched for what they really do.
