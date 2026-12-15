@@ -310,3 +310,16 @@ My answer (opinions and sums from our files, nothing agreed):
   of enemies fighting together (only HASP is new); 3. a reason to win (weapons and moves from the bosses,
   the user's idea); 4. music in the fights (the user makes the music).
 - **Proposal, first step:** guns stay accurate while you move, as a Lab switch to compare.
+
+**User, 2026-12-15:** "ok i think you found some important stuff about our movements and weapons. we will push
+further. for now try what you suggested (unless you need to revise and push further from now)", then, before
+anything was built: "do you think we need to remove the right-click ADS? from the main game?"
+
+My answer (an opinion, nothing agreed):
+- **Yes, on every gun but the sniper** (its scope is what the weapon is). Aiming slows you to 60-80%, and its
+  main use is undoing the spread from running. It also holds the button a second use needs.
+- **Only together with guns that are accurate on the move**, or they just get worse.
+- **The cost:** no zoom for far targets on the rifle and pistol; far shots become the sniper's job.
+- **How:** one Lab switch (aiming off except for scoped guns), nothing deleted. Until second uses exist, the
+  right mouse does nothing on those guns.
+- Not known: how often the user really aims; the recordings don't write it down.
