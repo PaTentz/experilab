@@ -231,6 +231,12 @@ func main_fighter() -> Fighter:
 	return all[0] if not all.is_empty() else null
 
 
+## Is its fight about a boss (or a mini-boss)? Plain enemies get no 3-2-1 and no clock.
+func has_boss() -> bool:
+	var m := main_fighter()
+	return m != null and m.def.tier >= FighterDef.Tier.MINI_BOSS
+
+
 ## This arena's record this session: {tries, best, best_phase, won, best_time}.
 func record() -> Dictionary:
 	_load_records()

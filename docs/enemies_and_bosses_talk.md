@@ -787,3 +787,11 @@ completely fucked them up. i cant understnad why)"
 **Fixed:** settings go by their old names again; only the code's shorthand is spelled out (Mult = Multiplier) and only unclear ones are
 renamed, as subject + property ("Hit Marker Opacity"). A group's on/off switch comes first. **Built:** Explosion Ring Width, in Lab > Hits &
 kills > Explosions and ground rings > Explosions.
+
+**User (2026-12-16):** "add for the ground rings too, and some size, opacity and stuff for sparks too"
+**Built:** Ground Ring Width (wider, not taller); Explosion Spark Size, Opacity, Speed, Duration, Gravity. The explosion's sparks no longer
+listen to "Hit Sparks" or "Bits Opacity", only to their own.
+
+**User (2026-12-16), on the HASP/Winch arenas:** "also this fucking arena that we keep using DOESNT HAVE A FUCKING BOSS, why do we have a
+fucking timer?"
+**Fixed:** the 3-2-1 was there for every fight. A fight without a boss or mini-boss starts at once, and its win screen shows no clock.

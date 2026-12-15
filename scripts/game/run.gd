@@ -1,7 +1,8 @@
 class_name Run
 extends Node
 ## The mode being played, picked in the Lab's PLAY list (or through a door): VERTIGO, a Fight
-## Kit fight, the weapon range or the practice arena. A fight: WARMUP (3-2-1, look around) ->
+## Kit fight, the weapon range or the practice arena. A fight: WARMUP (3-2-1, look around; only
+## with a boss there, else it starts at once) ->
 ## FIGHT -> WON / LOST; its FightArena runs the fight itself (tries, death and win screens,
 ## retry, records). Everything else is a SANDBOX. Backspace restarts any time.
 ## (The old bosses' run, with its classic box, clock, best times and end screen, is in
@@ -20,7 +21,7 @@ var enabled := true:         ## tests switch the run off to get a sandbox (no 3-
 var mode: int = Modes.ARENA    ## a Modes id, chosen in the Lab (PLAY dropdown), read once at scene start
 var arena := "Classic"     ## which place this run is in (Classic = the practice box)
 var trip := false          ## came through a hub's door: leaving, dying or restarting goes back there
-@export var countdown := 3.0   ## seconds of countdown before a fight starts
+@export var countdown := 3.0   ## seconds of countdown before a boss fight starts (fights without a boss start at once)
 
 var state := State.SANDBOX:
 	set(v):
@@ -88,6 +89,8 @@ func _setup() -> void:
 	if enabled and fight != null:
 		_fighters_on(false)   # still through the 3-2-1
 		start_warmup()
+		if not fight.has_boss() and not Net.fights.waiting():
+			start_fight()
 	else:
 		_set_state(State.SANDBOX)
 
@@ -112,7 +115,8 @@ func start_fight() -> void:
 	_fighters_on(true)
 	stats.counting(true)
 	_set_state(State.FIGHT)
-	countdown_tick.emit(0)
+	if fight != null and fight.has_boss():   # (no "GO" without a 3-2-1)
+		countdown_tick.emit(0)
 
 
 func restart() -> void:

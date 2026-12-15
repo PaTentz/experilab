@@ -453,8 +453,8 @@ func _hasp_mode_checks() -> void:
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
 	var a = run.fight
-	run.warmup_left = 0.01
-	await _frames(5)
+	_check("hasp mode: no boss, so no 3-2-1: it's on at once and you can move", run.state == run.State.FIGHT and not player.controls_locked and a.main_fighter().brain_on and not a.has_boss(),
+		[run.state, player.controls_locked, a.has_boss()])
 	# A closed room: from any spot in it, up and all round, there's a wall or the ceiling in the way.
 	var open_at := []
 	var sky: PhysicsDirectSpaceState3D = a.get_world_3d().direct_space_state

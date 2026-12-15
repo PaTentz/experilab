@@ -320,8 +320,10 @@ func _bind() -> void:
 				count("kills_" + wid))
 	if _run != null:
 		_run.state_changed.connect(_on_run_state)
-		if _run.state == Run.State.WARMUP:   # countdown already started before we bound
+		if _run.state in [Run.State.WARMUP, Run.State.FIGHT]:   # it already started before we bound
 			_on_run_state(1)
+		if _run.state == Run.State.FIGHT:   # (no boss: no countdown)
+			_on_run_state(2)
 
 
 ## (a Fight Kit mode) The arena's main fighter (the living one, in a pack). Every fighter of the

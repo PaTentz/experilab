@@ -387,8 +387,8 @@ func _fill_end(a: FightArena) -> void:
 		var tries := int(r["tries"])
 		var best_t := float(r["best_time"])
 		end_screen.show_won("%s BEATEN" % name if name != "" else "BEATEN",
-			"%d %s  ·  %s" % [tries, "try" if tries == 1 else "tries", Run.format_time(a.time)],
-			("best time %s" % Run.format_time(best_t)) if best_t >= 0.0 and best_t < a.time else "",
+			"%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.has_boss() else ""),
+			("best time %s" % Run.format_time(best_t)) if a.has_boss() and best_t >= 0.0 and best_t < a.time else "",
 			st_main, st_best, st_col, ("%s  leave" % leave) if t >= a.retry_delay else "")
 		return
 	var phased := m != null and not m.def.phases.is_empty()
