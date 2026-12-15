@@ -828,3 +828,10 @@ enemies, colour by style rank, other arrivals: torn in, out of the floor, droppe
 arrivals, the slam's ripple. Drop: the dash copy and footprints (behind you), the rail's twisting line and the hook's pulse (you look straight
 along them), ceiling dust, flickering lights, colour by style rank, the black and white parry (too close to the dodge), the sword's line
 (it has its arc), the sky wave (the arenas are closed rooms), marked outlines through walls (changes the fight, not a look). Nothing built.
+
+**User (2026-12-16):** "dude wait... i think you havent been thinking straight today. i dont know why. some of these were good ideas. the fucking
+camera is not SOLIDLY looking at one place. there could be stuff happening, that the player might look. why have your answers been hit or miss?
+what the fuck is going on and how do we correct that?"
+**Claude:** dropped far too many at once. Back in: the rail's twisting line, the dash copy, the wall-run's light, the hook's pulse, the slam's
+ceiling dust, the sky wave (places with a sky). Still doubted: flickering lights, colour by style rank, the black and white parry next to the
+dodge's drain, the sword's line. Marked outlines through walls: a gameplay decision, the user's.
