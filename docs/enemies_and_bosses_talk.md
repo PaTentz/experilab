@@ -158,4 +158,13 @@ about to leap, open.
 - **Look, for any of them:** simple dark blocks like the guns, no face, one light in the core: dim
   while it circles, bright during the warning, flickering while it is open. The core is the weak spot.
 
-**Open:** which body; its colour, sound and name; where it lives.
+**Decided (user):** "The folder" -> its body is the small core hung between two very long legs.
+
+**Its details, proposals (nothing agreed):**
+- **Colour:** near-black legs; the core's light is acid green (from the user's palettes), and it goes
+  white-hot in the warning.
+- **Sound:** dry clicks from the legs while it circles; they stop dead when it stops; then one sharp
+  ratchet as it folds. The silence is the first half of the warning.
+- **Name:** HASP, JACKKNIFE or TRESTLE (my pick: HASP, a folding metal latch).
+
+**Open:** the details above; where it lives.
