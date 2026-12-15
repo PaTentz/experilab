@@ -620,3 +620,13 @@ also about the "feel" of FIGHTING!" **Built**, a Lab tab of its own (Feel), two 
   your view the way it went.
 Not played yet. To watch: do freezes feel like losing speed, is the wind's sound any good (Claude can't hear it), does the
 knocked view spoil aiming, does the last kill's slow motion get old.
+
+**User (2026-12-15):** "i played a bit." (new WINCH room + Feel tab.) From the recording: two wins, 25.3 s (rank X) and 59.3 s
+(SS, 260 damage taken).
+- **Wind:** turned down from 0.6 to 0.05 before the first fight; no other feel setting touched. It starts at 17 m/s and they were
+  above that 38% of the first fight, so every dash set it off. Whether it's the sound or how often: not known.
+- **Room:** 9 hooks in the two fights (1 in the two before). Hook into a sword cut: 7 hits, 5 of them kills.
+- **Second fight:** rifle 6 of 61 at the Winch, flying past it at 2 to 21 m (not the gun's spread: that stays inside its body at
+  10 m). One hook punch did 204 and killed the Winch. Then about 20 s with the fist only, mostly standing still: 24 punches, seven leaps taken,
+  won because punches and kills heal. Trying the punch, or stuck without a better idea: not known.
+**Proposal (Claude, not agreed):** remake the wind: deeper and softer, from about 35 m/s, so only truly fast moments have it.
