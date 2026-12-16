@@ -318,7 +318,8 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
-	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
+	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Headsman": "res://scenes/kit/headsman.tscn", "Chandelier": "res://scenes/kit/chandelier.tscn",
+		"Family Reunion": "res://scenes/kit/reunion.tscn", "Undertaker": "res://scenes/kit/undertaker.tscn", "Hide": "res://scenes/kit/hide.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
 		"Test Dummy": "res://scenes/kit/test_dummy.tscn", "Practice targets": "res://scenes/parts/target.tscn"}
 	var n := 100
 	for foe: String in foes:
@@ -333,6 +334,11 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		root.add_child(f)
 		f.global_position = at + Vector3(0, 0.1, -6)
 		await _frames(4)
+		if foe == "Undertaker":   # (under the floor only a slam or an explosion reaches it: pulled out first)
+			var pull = load("res://scripts/combat/combat.gd").hit_info(&"hit", 1.0, f.global_position)
+			pull.tags = PackedStringArray(["slam"])
+			f.receive_hit(pull)
+			await _frames(20)
 		var before: Array = fx.world().get_children()
 		var s = load("res://scripts/combat/strike.gd").new()
 		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP, 1, s)

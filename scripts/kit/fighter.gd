@@ -40,6 +40,9 @@ signal shot_fired(volley: VolleyDef)   ## one of its moves fired a volley (shoot
 signal held   ## a condition stopped it (frozen, thrown up): what it was doing is cut (docs/conditions.md)
 signal windup_cut   ## a condition cut its wind-up (Rattled, Shocked): it flinched
 signal knocked_down(time: float)   ## a strong hit on the right part, or your parry, dropped it: it's open this long
+signal caught    ## you looked at it while it crept up on you (MoveDef.caught)
+signal crashed   ## charging, it ran into a wall (MoveDef.wall_crash)
+signal jumped_floors(to: Vector3)   ## it leapt to the floor you're on (FighterDef.jumps_floors)
 signal thrown_up(speed: float)   ## something threw it up into the air this fast (m/s): a launch, a hit that lifts
 signal hit_taken(hit: HitInfo, result: HitResult)   ## a hit landed on it, and what it did (the weapon test range reads it)
 
@@ -93,6 +96,7 @@ var cooling := {}             ## move id -> seconds before it may be used again
 var blocked := {}             ## move id -> true: it can't do it any more (a broken part)
 var moves: Array[MoveDef] = []   ## what it can pick from now (the def's, changed by phases)
 var arena: FightArena          ## the arena it fights in (null: anywhere, no spots)
+var floors := FighterFloors.Floors.new()   ## you on another floor: what it knows of the way
 var ground := FighterGround.Ground.new()   ## where it's going between attacks (circling, hiding)
 var spot: ArenaSpot            ## the spot the current move goes to (MoveDef.spot), or null
 
@@ -162,6 +166,7 @@ func _ready() -> void:
 	if reflexes != null:
 		add_to_group(ThreatReader.WATCHERS)   # (the reader works out what you do only for what reads it)
 	_warm_shots()
+	_warm_sounds()
 	feel = get_node_or_null("Feel") as FighterFeel
 	tether = get_node_or_null("Tether") as Tether
 	arena = FightArena.of(self)
@@ -275,11 +280,27 @@ func _physics_process(delta: float) -> void:
 		_leap_tick(delta)
 	else:
 		_move_with_shove(delta)
+		_look_for_crash()
 	if _on_spot != null and _leap.is_empty() and global_position.distance_to(_on_spot.global_position) > 2.0:
 		_on_spot.taken_by = null   # (it walked off)
 		_on_spot = null
 	for s: StringName in _live:
 		_check_hit(s)
+
+
+# Charging into a wall (MoveDef.wall_crash): down it goes.
+func _look_for_crash() -> void:
+	if move == null or move.wall_crash <= 0.0 or stage != Stage.STRIKE or _step.x <= 0.0:
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if not c.get_collider() is CharacterBody3D and c.get_normal().dot(-global_basis.z) < -0.55:
+			var how_long := move.wall_crash
+			Sfx.play_def(move.crash_sound, global_position + Vector3.UP)
+			crashed.emit()
+			knock_down(how_long)
+			_shove = c.get_normal() * 7.0   # (it rolls back off it)
+			return
 
 
 # ---------------------------------------------------------------- situations
@@ -353,6 +374,7 @@ func _home_update(delta: float) -> void:
 	_walk(home, def.walk_speed * pace(), delta)
 
 
+const BEHIND_BLIND := 2.0   ## keeping behind you, something between you and it: it comes this close (metres) to see you again
 var _waiting := false  ## it wanted to attack but others hold the tickets: it keeps back (Fighters)
 
 
@@ -406,14 +428,24 @@ func _fight_update(delta: float) -> void:
 		_opening = &""
 		if force_move(o):
 			return
+	if _leap.has("floor"):   # (in the air between two floors)
+		return
 	_turn_to_target(def.turn_speed, delta)
 	if tether != null:   # (it keeps over the ones it's tied to, not at its distance from you)
 		tether.fly(delta)
+		return
+	if FighterFloors.come(self, delta):
+		if not _leap.has("floor"):
+			_look_for_move(_dist(), delta)
 		return
 	if def.hide_out_of_reach and FighterGround.out_of_reach(self, delta):   # (you're too high up for it: out of your sight)
 		FighterGround.hide(self, delta)
 		return
 	var d := _dist()
+	if def.stays_behind:
+		_walk(FighterGround.behind(self, def.keep_distance + (def.wait_distance if _waiting else 0.0) if FighterGround.sees_now(self, delta) else BEHIND_BLIND) + _ahead() + _apart(), def.walk_speed * pace(), delta)
+		_look_for_move(d, delta)
+		return
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
 	var goal := target.global_position + _ahead() - _flat_to_target() * want + apart   # (its place round you, apart from the others)
@@ -439,6 +471,13 @@ func _fight_update(delta: float) -> void:
 				reflexed.emit(r.move)
 				return
 			reflexes.give_back(r)   # (couldn't start: not counted against it)
+	_look_for_move(d, delta)
+
+
+# Rested: its next move, if there's one it can do from here.
+func _look_for_move(d: float, delta: float) -> void:
+	if not _target_alive():
+		return
 	_rest -= delta
 	if _rest <= 0.0:
 		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots() if _needs_spots() else {})
@@ -456,6 +495,11 @@ func _fight_update(delta: float) -> void:
 func _move_update(delta: float) -> void:
 	match stage:
 		Stage.TELL, Stage.NONE:
+			if move != null and move.caught > 0.0 and FighterSenses.watched(self):   # (you turned round in time)
+				Sfx.play_def(move.caught_sound, global_position + Vector3.UP)
+				caught.emit()
+				knock_down(move.caught)
+				return
 			_turn_to_target(move.track_tell if move != null else 0.0, delta)
 		Stage.STRIKE:
 			_turn_to_target(move.track_strike if move != null else 0.0, delta)
@@ -594,9 +638,15 @@ func step(forward: float, side := 0.0) -> void:
 	_step = Vector2(forward, side)
 
 
-## It steps aside at `speed` metres per second, to a random side (a dodge), until stop().
+## It steps aside at `speed` metres per second, to a random side (a dodge), until stop(). Not off an
+## edge: a side with no floor is left for the other, on a narrow walkway it goes back instead.
 func step_aside(speed: float) -> void:
-	_step = Vector2(0.0, speed if rng.randf() < 0.5 else -speed)
+	var side := speed if rng.randf() < 0.5 else -speed
+	_step = Vector2.ZERO
+	for way: Vector2 in [Vector2(0.0, side), Vector2(0.0, -side), Vector2(-speed, 0.0)]:
+		if not _mover.walks() or FighterGround.floor_along(self, global_basis.x * way.y - global_basis.z * way.x):
+			_step = way
+			return
 
 
 func stop() -> void:
@@ -720,7 +770,7 @@ func receive_hit(hit: HitInfo) -> HitResult:
 func _land_hit(hit: HitInfo) -> HitResult:
 	var yours := hit.kind != &"hazard" and hit.kind != &"condition"
 	var r := HitResult.new()
-	if health.is_dead:
+	if health.is_dead or not _mover.lets_hit(self, hit):
 		return r
 	var part := part_at(hit.at)
 	var mult := part.mult_for(hit.tags) if part != null else 1.0
@@ -850,6 +900,8 @@ func _on_part_broken(part: BodyPart) -> void:
 		cancel_move()
 		_go(&"fight" if brain_on else &"idle")
 	part_broken.emit(part)
+	if part.drops_it > 0.0:
+		fall_open(part.drops_it)
 
 
 func _on_posture_broke() -> void:
@@ -933,8 +985,9 @@ func _blocked_now(patient := true) -> Dictionary:
 	var out := blocked
 	var hidden := not sees(target)
 	var rise := target.global_position.y - global_position.y
+	var seen := moves.any(func(m: MoveDef) -> bool: return m != null and m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if m != null and ((hidden and m.needs_sight) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k)):
 			if is_same(out, blocked):
 				out = blocked.duplicate()
@@ -1148,6 +1201,12 @@ func notice() -> void:
 		force_move(feel.entrance_move)
 
 
+## It knows where you are now, if it hadn't noticed you yet (FightArena.hunts_after).
+func notice_if_idle() -> void:
+	if situation == &"idle" and brain_on and _target_alive():
+		notice()
+
+
 ## How fast it goes now: its phase speed, times what its conditions do (chilled, slowed).
 func pace() -> float:
 	return speed * (conditions.speed_mult() if conditions != null else 1.0)
@@ -1309,7 +1368,7 @@ func drag(way: Vector3, metres: float) -> void:
 
 ## In the air on a leap of its own?
 func leaping() -> bool:
-	return not _leap.is_empty()
+	return not _leap.is_empty() and not _leap.has("floor")
 
 
 ## Did the move it's doing reach you (hit, dodged or guarded)?
@@ -1345,6 +1404,18 @@ func _flinch_update(delta: float) -> void:
 ## Its arena spots and leaps: FighterLeaps.
 func _free_spots() -> Dictionary:
 	return FighterLeaps.free_spots(self)
+
+
+static var _warmed := {}   # (FighterDef -> its sounds are made, or being made)
+
+## Its sounds start being built now (Sfx.warm), the first of its kind for all of them.
+func _warm_sounds() -> void:
+	if def == null or _warmed.has(def):
+		return
+	_warmed[def] = true
+	Sfx.warm(def)
+	for pair: Array in lab_parts():
+		Sfx.warm(pair[1])
 
 
 ## What its shots leave on the floor starts reading now (ShotDef.warm), not as the first lands.
@@ -1516,4 +1587,7 @@ func lab_parts() -> Array:
 			out.append(pair)
 	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)
 		out.append(["light", l])
+	for r in find_children("Rig", "Node3D", true, false):   # (a body that moves itself: its walk, its lights)
+		if r.get_script() != null:
+			out.append(["body", r])
 	return out

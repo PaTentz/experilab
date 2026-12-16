@@ -75,6 +75,49 @@ static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> voi
 	f._walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
 
 
+## Behind your back, `want` metres off; from in front of you it goes round you, not through you.
+static func behind(f: Fighter, want: float) -> Vector3:
+	var back := -FighterSenses.way_of_view(f.target)
+	back.y = 0.0
+	back = back.normalized() if back.length() > 0.01 else Vector3.BACK
+	var now := -f._flat_to_target()
+	var turn := now.signed_angle_to(back, Vector3.UP)
+	var far := want if absf(turn) < 1.2 else maxf(want, 6.0)
+	return f.target.global_position + now.rotated(Vector3.UP, clampf(turn, -0.9, 0.9)) * far
+
+
+const SIDE_FAR := 8.0   ## a dodge takes it about this far (metres)
+
+## Floor under it all the way along a dodge `way` (a wall on the way ends it there: fine).
+static func floor_along(f: Fighter, way: Vector3) -> bool:
+	var space := f.get_world_3d().direct_space_state
+	way.y = 0.0
+	var d := 1.5
+	while d <= SIDE_FAR:
+		var p := f.global_position + way.normalized() * d
+		if FighterLeaps.hits_level(f, space, f.global_position + Vector3.UP * 0.9, p + Vector3.UP * 0.9):
+			return true
+		if not FighterLeaps.hits_level(f, space, p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.2):
+			return false
+		d += 1.3
+	return true
+
+
+## Floor all the way from it to you: no hole, no drop, nothing in the way at knee height.
+static func way_clear(f: Fighter) -> bool:
+	var space := f.get_world_3d().direct_space_state
+	var a := f.global_position
+	var b := f.target.global_position
+	if FighterLeaps.hits_level(f, space, a + Vector3.UP * 0.9, b + Vector3.UP * 0.9):
+		return false
+	var steps := maxi(ceili(a.distance_to(b) / 1.5), 1)
+	for i in range(1, steps):
+		var p := a.lerp(b, float(i) / steps)
+		if not FighterLeaps.hits_level(f, space, p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.3):
+			return false
+	return true
+
+
 ## You're higher than any of its attacks reaches, and stay there. (One with an attack that minds no
 ## height always reaches you.)
 static func out_of_reach(f: Fighter, delta: float) -> bool:

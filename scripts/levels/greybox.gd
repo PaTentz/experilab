@@ -24,6 +24,12 @@ var hook_points: Array[Vector3] = []   ## tops of the tall hook posts (tests + d
 ## Levels whose walkers use pathfinding set this (in _build(), or on the scene): the navmesh
 ## is baked from the geometry right after, on a thread (walkers go straight until it's ready).
 @export var wants_nav := false
+## Its walkers' paths keep this far (metres) from walls and edges. More = big ones don't catch on
+## corners; but they can't get through anything narrower than twice this.
+@export_range(0.25, 3.0, 0.25) var nav_radius := 0.5
+## Its walkers' paths need this much room over the floor (metres). More = tall ones don't get stuck
+## under a low ramp.
+@export_range(1.0, 8.0, 0.25) var nav_height := 2.0
 var nav_region: NavigationRegion3D
 var nav_ready := false
 var nav_bake_ms := 0.0             ## how long the last bake took (start to ready)
@@ -34,6 +40,7 @@ var _bake_t0 := 0
 
 
 func _ready() -> void:
+	add_to_group("greybox")
 	_world = StaticBody3D.new()
 	_world.name = "Geometry"
 	hook_mat = HOOK
@@ -152,6 +159,21 @@ func _take_start() -> void:
 		spawn_yaw = rel.basis.get_euler().y
 		return
 
+
+## Everything its boxes take up, in the world (flyers' paths: AirPath).
+func bounds() -> AABB:
+	if _bounds_of != parts.size():
+		_bounds_of = parts.size()
+		_bounds = AABB()
+		for p in parts:
+			var size: Vector3 = p["size"]
+			var box: AABB = (global_transform * (p["xf"] as Transform3D)) * AABB(size * -0.5, size)
+			_bounds = box if _bounds.size == Vector3.ZERO else _bounds.merge(box)
+	return _bounds
+
+
+var _bounds := AABB()
+var _bounds_of := 0
 
 var pieces_taken := 0   ## how many placed pieces this level took in (tests)
 
@@ -305,8 +327,6 @@ func ground(half := 46.0) -> void:
 # ---------------------------------------------------------------- navmesh
 
 const NAV_CELL := 0.25        ## = the navigation map's default cell size
-const NAV_RADIUS := 0.5       ## walkers this wide fit (local steering covers the rest)
-const NAV_HEIGHT := 2.0
 const NAV_CLIMB := 0.25       ## no climbing: a 0.8 m rim is a wall to walk round
 
 
@@ -343,8 +363,8 @@ func _nav_mesh(group: StringName) -> NavigationMesh:
 	nm.geometry_source_group_name = group
 	nm.cell_size = NAV_CELL
 	nm.cell_height = NAV_CELL
-	nm.agent_radius = NAV_RADIUS
-	nm.agent_height = NAV_HEIGHT
+	nm.agent_radius = nav_radius
+	nm.agent_height = nav_height
 	nm.agent_max_climb = NAV_CLIMB
 	nm.agent_max_slope = 40.0
 	return nm

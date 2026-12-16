@@ -9,9 +9,17 @@ extends Mover
 @export var arrive := 0.4   ## closer than this (metres) to where it's going counts as there
 @export var bob := 0.25     ## how far it bobs up and down as it hovers, metres (0 = dead still)
 
+const ROOM := 1.4          ## under a floor or a roof it stays at least this far below it (metres)
+
+var way := AirPath.Way.new()   ## its way round what's between it and where it's going
+
+## After an attack it comes down and lies on the floor until it's over (your chance). Off = it stays in the air.
+@export var falls_after_attack := false
+
 
 func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
-	_steer(f, goal + Vector3.UP * height, speed, delta)
+	var at := AirPath.over(f as Fighter, goal, height, ROOM) if f is Fighter else goal + Vector3.UP * height
+	_steer(f, way.next(f as Fighter, at, delta) if f is Fighter else at, speed, delta)
 
 
 ## It hovers where it is (it keeps its height, bobbing).
@@ -45,7 +53,7 @@ func fall(f: CharacterBody3D, delta: float) -> void:
 
 ## Knocked down: it falls like anything else until it gets up.
 func _dropped(f: CharacterBody3D) -> bool:
-	return f is Fighter and (f as Fighter).is_down()
+	return f is Fighter and ((f as Fighter).is_down() or (falls_after_attack and spent(f)))
 
 
 func airborne(f: CharacterBody3D) -> bool:

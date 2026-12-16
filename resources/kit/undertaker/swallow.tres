@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+shape = &"Mouth"
+damage = 35
+tags = PackedStringArray("melee", "heavy")
+push = 4
+lift = 14
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 38
+to_hz = 64
+duration = 0.66
+volume = 0.8
+attack = 0.12
+vibrato_hz = 17
+vibrato_depth = 0.15
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.64
+volume = 0.5
+attack = 0.3
+smooth = 0.75
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 88
+to_hz = 150
+duration = 0.6
+volume = 0.16
+attack = 0.3
+vibrato_hz = 9
+vibrato_depth = 0.08
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 1.4
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.42
+volume = 0.95
+smooth = 0.45
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 110
+to_hz = 30
+duration = 0.42
+volume = 0.9
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 240
+to_hz = 420
+duration = 0.6
+volume = 0.2
+attack = 0.04
+vibrato_hz = 13
+vibrato_depth = 0.09
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 330
+to_hz = 540
+duration = 0.55
+volume = 0.14
+attack = 0.05
+vibrato_hz = 16
+vibrato_depth = 0.1
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.6
+volume = 0.3
+delay = 0.12
+smooth = 0.15
+attack = 0.05
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10")])
+volume = 1.35
+
+[resource]
+script = ExtResource("x1")
+id = &"swallow"
+label = "comes up under you"
+codex_tell = "the lump gets to your feet, swells and shakes"
+codex_answer = "don't stand there. Change direction, it digs to where you were heading"
+max_range = 9
+max_angle = 180
+cooldown = 0.8
+needs_sight = true
+max_rise = 0.9
+weight = 1
+hits = Array[ExtResource("x2")]([SubResource("r1")])
+track_tell = 0
+leap_lead = 2.2
+leap_far = 13
+leap_skid = 0
+leap_bounce = 0
+hyper_armour = true
+knock_down = 2.2
+parry_down = 2.4
+tell = SubResource("r5")
+swing = SubResource("r11")

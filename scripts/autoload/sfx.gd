@@ -116,11 +116,12 @@ func play_def(d: SoundDef, at: Variant = null, gain := 1.0, pitch := 1.0) -> voi
 	if stream == null:
 		var key := d.get_instance_id()
 		if not _def_streams.has(key):
-			var spec: Array = ["boss", 0.0]
-			for l in d.layers:
-				if l != null:
-					spec.append(l.to_recipe())
-			_def_streams[key] = _build(spec)
+			if _making.has(key):   # (begun ahead: at worst its last bit is waited for)
+				WorkerThreadPool.wait_for_task_completion(_making[key][0])
+				_def_streams[key] = _making[key][1][0]
+				_making.erase(key)
+			else:
+				_def_streams[key] = _build(_spec_of(d))
 		stream = _def_streams[key]
 	var vol := volume * gain * d.volume * boss_volume
 	if vol <= 0.001:
@@ -228,6 +229,49 @@ func _stream_of(s: BankSound) -> AudioStream:
 	return s.file if s.file != null else _build(s.recipe())
 
 
+static func _spec_of(d: SoundDef) -> Array:
+	var spec: Array = ["boss", 0.0]
+	for l in d.layers:
+		if l != null:
+			spec.append(l.to_recipe())
+	return spec
+
+
+var _making := {}   ## SoundDef instance id -> [its task, [the sound, once made]]: being built ahead (warm)
+
+
+## Everything `o` can sound like starts being built now, on other threads (building one takes up to 25 ms:
+## a hitch when it was done as it first played). `o`: a SoundDef, or anything that holds some.
+func warm(o: Object, deep := 3, seen := {}) -> void:
+	if o == null or seen.has(o):
+		return
+	seen[o] = true
+	if o is SoundDef:
+		var d := o as SoundDef
+		var key := d.get_instance_id()
+		if d.file != null or d.layers.is_empty() or _def_streams.has(key) or _making.has(key):
+			return
+		var spec := _spec_of(d)
+		var made := [null]
+		_making[key] = [WorkerThreadPool.add_task(func() -> void: made[0] = _build(spec)), made]
+		return
+	if deep <= 0:
+		return
+	for info: Dictionary in o.get_property_list():
+		if not (info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and info["usage"] & PROPERTY_USAGE_STORAGE):
+			continue
+		var v: Variant = o.get(info["name"])
+		for x: Variant in (v if v is Array else [v]):
+			if x is Resource and (x as Resource).get_script() != null:
+				warm(x, deep - 1, seen)
+
+
+func _exit_tree() -> void:
+	for key: int in _making:
+		WorkerThreadPool.wait_for_task_completion(_making[key][0])
+	_making.clear()
+
+
 func _build(spec: Array) -> AudioStreamWAV:
 	var total := 0.0
 	for i in range(2, spec.size()):
@@ -265,6 +309,7 @@ func _mix_layer(buf: PackedFloat32Array, l: Dictionary) -> void:
 	var count := int(dur * RATE)
 	var phase := 0.0
 	var prev := 0.0
+	var noise := RandomNumberGenerator.new()   # (its own: it may be on another thread)
 	for i in count:
 		var idx := start + i
 		if idx >= buf.size():
@@ -286,7 +331,7 @@ func _mix_layer(buf: PackedFloat32Array, l: Dictionary) -> void:
 			"tri":
 				s = 1.0 - absf(phase * 4.0 - 2.0)
 			"noise":
-				s = randf_range(-1.0, 1.0)
+				s = noise.randf_range(-1.0, 1.0)
 				s = lerpf(s, prev, lp)
 				prev = s
 		var env := minf(t / att, 1.0) * pow(1.0 - k, 2.0)

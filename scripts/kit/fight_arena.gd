@@ -25,6 +25,9 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 @export var waves := PackedInt32Array()
 ## Seconds between a wave's last death and the next wave coming in. More = a longer breath.
 @export var wave_gap := 2.5
+## Its fighters know where you are this many seconds after they come in, wherever you are. Below 0 =
+## only once they see or hear you. More = a longer calm before they come.
+@export_range(-1.0, 20.0, 0.1) var hunts_after := -1.0
 
 @export_group("Retry")
 ## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
@@ -101,6 +104,9 @@ func _bring_wave() -> Array[Fighter]:
 		f.global_transform = spawn[i].global_transform
 		if f is Fighter:
 			out.append(f)
+			if hunts_after >= 0.0:
+				var hunter := f as Fighter
+				get_tree().create_timer(maxf(hunts_after, 0.05), false, true).timeout.connect(hunter.notice_if_idle)
 	_came += n
 	return out
 

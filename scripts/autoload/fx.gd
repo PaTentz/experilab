@@ -931,6 +931,11 @@ const KILLS := [
 	["Hasp", preload("res://resources/fx/kills/hasp.tres")],
 	["Winch", preload("res://resources/fx/kills/winch.tres")],
 	["Rawhide", preload("res://resources/fx/kills/beast.tres")],
+	["Hide", preload("res://resources/fx/kills/hide.tres")],
+	["Undertaker", preload("res://resources/fx/kills/undertaker.tres")],
+	["Family Reunion", preload("res://resources/fx/kills/reunion.tres")],
+	["Chandelier", preload("res://resources/fx/kills/chandelier.tres")],
+	["Headsman", preload("res://resources/fx/kills/headsman.tres")],
 	["Gunner Dummy", preload("res://resources/fx/kills/gunner_dummy.tres")],
 	["Test Dummy", preload("res://resources/fx/kills/test_dummy.tres")],
 	["Practice targets", preload("res://resources/fx/kills/target.tres")]]

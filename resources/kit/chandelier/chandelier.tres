@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/chandelier/drop.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+title = "Chandelier"
+max_health = 110
+head_height = 0
+open_damage = 2.2
+subtitle = "Somebody left the lights on"
+about = "The upper half of somebody, hung from the ceiling by its own guts, with more arms than it was born with. Its fingers burn."
+hurt = "When the floor turns orange it is above you. Move. Cut or shoot the gut and it comes down by itself, and lies there."
+phase_text = "Look up."
+death_title = "LIGHTS OUT"
+sight_range = 60
+walk_speed = 13
+turn_speed = 160
+keep_distance = 0.7
+weight = 1.6
+cuts_off = 0.45
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.35
+rest_max = 0.9
+attack_cost = 2
+wait_distance = 5
+spread = 5

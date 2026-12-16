@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/flesh.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/meat = Color(0.52, 0.37, 0.2, 1)
+shader_parameter/deep_meat = Color(0.22, 0.07, 0.04, 1)
+shader_parameter/tendon = Color(0.86, 0.74, 0.5, 1)
+shader_parameter/bone = Color(0.66, 0.55, 0.36, 1)
+shader_parameter/blood = Color(0.2, 0.01, 0.008, 1)
+shader_parameter/hide = Color(0.06, 0.03, 0.018, 1)
+shader_parameter/wet = 0.7
+shader_parameter/fibre = 0.7
+shader_parameter/rim = 0.25

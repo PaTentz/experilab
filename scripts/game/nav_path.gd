@@ -53,6 +53,7 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 		_goal_was = goal
 		_refresh = REFRESH * randf_range(0.8, 1.2)   # (a little each way: walkers that started together don't all query on one frame)
 		_query(map, pos, goal)
+		_look_down(body, goal)
 		_i = 1
 	# Pass corners as they're reached, but never a jump's take-off: the walker jumps there.
 	while _i < path.size() - 1 and _flat(pos, path[_i]) < CORNER_REACHED and not _is_link(_i):
@@ -62,7 +63,7 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 		leap_from = path[_i]
 		leap_to = path[_i + 1]
 	if path.size() < 2 or (_i >= path.size() - 1 and not leap):
-		return goal   # last leg (or no path): straight at it, hops and all
+		return _edge if _edge != Vector3.INF else goal   # last leg (or no path): straight at it, hops and all; over a drop: to the edge of it
 	detour = true
 	var c := path[_i]
 	return Vector3(c.x, pos.y, c.z)
@@ -71,11 +72,48 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 ## Forget the current path (teleported home, landed a jump, new goal far away).
 func reset() -> void:
 	path.clear()
+	_edge = Vector3.INF
 	_goal_was = Vector3.INF
 	_types.clear()
 	_refresh = 0.0
 	detour = false
 	leap = false
+
+
+# It wants to be over a drop (round you, where your floor ends): it stays on the edge.
+var _edge := Vector3.INF
+
+func _look_down(body: Node3D, goal: Vector3) -> void:
+	_edge = Vector3.INF
+	if path.size() < 2 or (_flat(path[-1], goal) < 0.6 and absf(path[-1].y - goal.y) < 1.5):
+		return
+	var here := body.global_position
+	if absf(path[-1].y - here.y) <= 1.5:
+		if not _floor_at(body, goal, path[-1].y):
+			_edge = path[-1]
+		return
+	# The nearest the navmesh gets to it is another floor (it would run off this one, or all the way down):
+	# it stays on its own, as far that way as it goes.
+	if absf(goal.y - here.y) > OWN_FLOOR or _floor_at(body, goal, here.y):
+		return
+	var way := Vector3(goal.x - here.x, 0.0, goal.z - here.z)
+	var far := 0.0
+	while far + EDGE_STEP < way.length() and _floor_at(body, here + way.normalized() * (far + EDGE_STEP), here.y):
+		far += EDGE_STEP
+	_edge = here + way.normalized() * maxf(far - EDGE_STEP, 0.0)
+	path.clear()
+	_types.clear()
+
+
+const OWN_FLOOR := 4.0   ## a goal up to this much higher or lower (metres) is still meant to be on its own floor (you jumped)
+const EDGE_STEP := 1.0   ## it looks for the edge this far at a time, and stays this far from it (metres)
+
+
+static func _floor_at(body: Node3D, at: Vector3, y: float) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, y + 1.0, at.z), Vector3(at.x, y - 2.0, at.z), 1)
+	if body is CollisionObject3D:
+		q.exclude = [(body as CollisionObject3D).get_rid()]
+	return not body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 static var queries := 0   ## path queries made, every walker together (tests, perf)

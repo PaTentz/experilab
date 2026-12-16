@@ -1,238 +1,39 @@
-[gd_scene format=3 uid="uid://bb5u0k24f6ehp"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://cg7k6ar54hhmg" path="res://scripts/kit/fight_arena.gd" id="1"]
-[ext_resource type="PackedScene" uid="uid://dj1ygumve8w18" path="res://scenes/kit/winch.tscn" id="2"]
-[ext_resource type="PackedScene" uid="uid://d1myrbhrke8w3" path="res://scenes/kit/hasp.tscn" id="3"]
-[ext_resource type="Script" uid="uid://cyj68jgwu5p8m" path="res://scripts/kit/arena_spot.gd" id="4"]
-[ext_resource type="Script" uid="uid://6sehuy457e3q" path="res://scripts/levels/greybox.gd" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/slab.tscn" id="slab"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="box"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/wall.tscn" id="wall"]
-[ext_resource type="Resource" path="res://resources/surfaces/hook.tres" id="hook"]
-[ext_resource type="Resource" path="res://resources/surfaces/platform.tres" id="platform"]
-[ext_resource type="PackedScene" path="res://scenes/zones/indoor_zone.tscn" id="indoor"]
-[ext_resource type="PackedScene" path="res://scenes/parts/room_lamp.tscn" id="lamp"]
+[ext_resource type="Script" path="res://scripts/kit/fight_arena.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/kit/rooms/pit.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/kit/arena_spot.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/kit/winch.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/kit/hasp.tscn" id="5"]
 
 [node name="WinchArena" type="Node3D"]
 script = ExtResource("1")
-fighters = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("2"), ExtResource("3"), ExtResource("3"), ExtResource("3")])
+fighters = Array[PackedScene]([ExtResource("4"), ExtResource("5"), ExtResource("4"), ExtResource("5"), ExtResource("5"), ExtResource("5")])
 waves = PackedInt32Array(2, 4)
+hunts_after = 1.2
 
-[node name="Level" type="Node3D" parent="."]
-script = ExtResource("5")
-spawn = Vector3(0, 0.1, 14)
-wants_nav = true
-
-[node name="Floor" parent="Level" instance=ExtResource("slab")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
-size = Vector3(66, 1, 66)
-
-[node name="WallNorth" parent="Level" instance=ExtResource("wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -32.5)
-length = 66.0
-height = 24.0
-
-[node name="WallSouth" parent="Level" instance=ExtResource("wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 32.5)
-length = 66.0
-height = 24.0
-
-[node name="WallEast" parent="Level" instance=ExtResource("wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 32.5, 0, 0)
-length = 66.0
-height = 24.0
-
-[node name="WallWest" parent="Level" instance=ExtResource("wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -32.5, 0, 0)
-length = 66.0
-height = 24.0
-
-[node name="Ceiling" parent="Level" instance=ExtResource("slab")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, 0)
-size = Vector3(66, 1, 66)
-
-[node name="LowCover1" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 5)
-size = Vector3(4, 1, 0.5)
-
-[node name="LowCover2" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -3)
-size = Vector3(0.5, 1, 4)
-
-[node name="LowCover3" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -8)
-size = Vector3(4, 1, 0.5)
-
-[node name="Roof" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 3, -4)
-size = Vector3(8, 0.5, 8)
-surface = ExtResource("platform")
-
-[node name="RoofPost1" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0, -7.5)
-size = Vector3(0.5, 3, 0.5)
-
-[node name="RoofPost2" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, -7.5)
-size = Vector3(0.5, 3, 0.5)
-
-[node name="RoofPost3" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0, -0.5)
-size = Vector3(0.5, 3, 0.5)
-
-[node name="RoofPost4" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, -0.5)
-size = Vector3(0.5, 3, 0.5)
-
-[node name="RunWall" parent="Level" instance=ExtResource("wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19, 0, 8)
-length = 16.0
-height = 9.0
-
-[node name="RunWallSouth" parent="Level" instance=ExtResource("wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 20)
-length = 16.0
-height = 9.0
-
-[node name="Tower" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -17)
-size = Vector3(5, 12, 5)
-
-[node name="TowerHook" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 12, -18.5)
-size = Vector3(0.5, 2, 0.5)
-surface = ExtResource("hook")
-
-[node name="LedgeNorth" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4, -30)
-size = Vector3(24, 0.5, 4)
-surface = ExtResource("platform")
-
-[node name="LedgeWest" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 4, 10)
-size = Vector3(4, 0.5, 20)
-surface = ExtResource("platform")
-
-[node name="LedgeEast" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 4, -4)
-size = Vector3(4, 0.5, 20)
-surface = ExtResource("platform")
-
-[node name="BeamNorth" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 14, -15)
-size = Vector3(22, 0.5, 1)
-surface = ExtResource("platform")
-
-[node name="BeamSouth" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 14, 15)
-size = Vector3(22, 0.5, 1)
-surface = ExtResource("platform")
-
-[node name="BeamNorthRod1" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 14.5, -15)
-size = Vector3(0.3, 9.5, 0.3)
-
-[node name="BeamNorthRod2" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 14.5, -15)
-size = Vector3(0.3, 9.5, 0.3)
-
-[node name="BeamSouthRod1" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 14.5, 15)
-size = Vector3(0.3, 9.5, 0.3)
-
-[node name="BeamSouthRod2" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 14.5, 15)
-size = Vector3(0.3, 9.5, 0.3)
-
-[node name="HangHookEast" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 15, -4)
-size = Vector3(0.6, 9, 0.6)
-surface = ExtResource("hook")
-
-[node name="HangHookMiddle" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 17, 0)
-size = Vector3(0.6, 7, 0.6)
-surface = ExtResource("hook")
-
-[node name="HangHookNorth" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 15, -24)
-size = Vector3(0.6, 9, 0.6)
-surface = ExtResource("hook")
-
-[node name="HangHookSouth" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 15, 26)
-size = Vector3(0.6, 9, 0.6)
-surface = ExtResource("hook")
-
-[node name="HangHookWest" parent="Level" instance=ExtResource("box")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 15, 6)
-size = Vector3(0.6, 9, 0.6)
-surface = ExtResource("hook")
-
-[node name="Indoors" parent="." instance=ExtResource("indoor")]
-fade = 0.1
-size = Vector3(68, 26, 68)
-
-[node name="LampMiddle" parent="." instance=ExtResource("lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 21, 3)
-light_color = Color(0.82, 0.93, 1, 1)
-light_energy = 4.5
-omni_range = 44.0
-
-[node name="LampNW" parent="." instance=ExtResource("lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 19, -20)
-light_color = Color(0.82, 0.93, 1, 1)
-light_energy = 2.8
-shadow_enabled = false
-omni_range = 30.0
-
-[node name="LampNE" parent="." instance=ExtResource("lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 19, -22)
-light_color = Color(0.82, 0.93, 1, 1)
-light_energy = 2.8
-shadow_enabled = false
-omni_range = 30.0
-
-[node name="LampSW" parent="." instance=ExtResource("lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 19, 22)
-light_color = Color(0.82, 0.93, 1, 1)
-light_energy = 2.8
-shadow_enabled = false
-omni_range = 30.0
-
-[node name="LampSE" parent="." instance=ExtResource("lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 19, 20)
-light_color = Color(0.82, 0.93, 1, 1)
-light_energy = 2.8
-shadow_enabled = false
-omni_range = 30.0
-
-[node name="Start" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
-gizmo_extents = 0.35
-script = ExtResource("4")
-kind = 0
+[node name="Pit" parent="." instance=ExtResource("2")]
 
 [node name="Spawn1" type="Marker3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 7, -15)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 14, -8)
 gizmo_extents = 0.6
-script = ExtResource("4")
+script = ExtResource("3")
 kind = 1
 
 [node name="Spawn2" type="Marker3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.1, -12)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.1, -20)
 gizmo_extents = 0.6
-script = ExtResource("4")
+script = ExtResource("3")
 kind = 1
 
 [node name="Spawn3" type="Marker3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8, 0.1, -14)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12, 0.1, -25)
 gizmo_extents = 0.6
-script = ExtResource("4")
+script = ExtResource("3")
 kind = 1
 
 [node name="Spawn4" type="Marker3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 0.1, -17)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 10, 0.1, -22)
 gizmo_extents = 0.6
-script = ExtResource("4")
+script = ExtResource("3")
 kind = 1

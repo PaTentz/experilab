@@ -27,6 +27,7 @@ turn_speed = 300.0
 keep_distance = 7.5
 weight = 0.8
 circle_speed = 3.0
+jumps_floors = 9.0
 hide_out_of_reach = true
 moves = Array[ExtResource("2_nj3yn")]([ExtResource("3_78ftv"), ExtResource("4_n3tkp"), ExtResource("5_3ql4r"), ExtResource("6_wnyh6")])
 rest_min = 0.15

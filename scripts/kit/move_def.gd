@@ -35,6 +35,11 @@ extends Resource
 ## Only when you're at most this much higher than it (metres). More = it reaches you further up
 ## on roofs and walls. 0 = height doesn't matter.
 @export var max_rise := 0.0
+## Only with floor all the way to you: no hole, no drop and no low wall between. For a charge. Off = it
+## doesn't look where it's going.
+@export var needs_way := false
+## Only while you look somewhere else. On = it comes at you from where you can't see it.
+@export var only_unseen := false
 ## It only starts this on its own after this many seconds without attacking (a little more or
 ## less each time); a reflex can still start it sooner. More = it waits longer for you to make
 ## the first mistake; 0 = it doesn't wait.
@@ -98,6 +103,16 @@ extends Resource
 ## Enough damage on a part that can be knocked (BodyPart knock_at), from this move's wind-up until
 ## it lands, drops it for this many seconds. More = a bigger reward. 0 = it can't be.
 @export var knock_down := 0.0
+## Running into a wall with this (a charge) drops it for this many seconds. More = a bigger reward for
+## leading it into one. 0 = nothing happens.
+@export var wall_crash := 0.0
+## The sound of that.
+@export var crash_sound: SoundDef
+## You turn and look at it while it winds this up: it drops for this many seconds. More = a bigger
+## reward for looking round in time. 0 = looking does nothing.
+@export var caught := 0.0
+## The sound of that.
+@export var caught_sound: SoundDef
 ## You parry this (a perfect guard): it's down for this many seconds. 0 = a parry only saves you.
 @export var parry_down := 0.0
 

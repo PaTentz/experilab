@@ -1,0 +1,414 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/chandelier_rig.gd" id="x1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/core.res" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/head.res" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/eyes.res" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/arm.res" id="x6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/forearm.res" id="x7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/hand.res" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/flames.res" id="x9"]
+[ext_resource type="Material" path="res://assets/materials/candle_flame.tres" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/chandelier/gut.res" id="x11"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.42
+height = 1.1
+
+[sub_resource type="SphereShape3D" id="r2"]
+radius = 0.36
+
+[sub_resource type="BoxShape3D" id="r3"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r4"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r5"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r6"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r7"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r8"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r9"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r10"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r11"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r12"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r13"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r14"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r15"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r16"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="r17"]
+size = Vector3(0.26, 0.85, 0.26)
+
+[sub_resource type="BoxShape3D" id="r18"]
+size = Vector3(0.22, 0.85, 0.22)
+
+[sub_resource type="CapsuleShape3D" id="r19"]
+resource_local_to_scene = true
+radius = 0.2
+height = 4
+
+[node name="Body" type="Node3D"]
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+look_turn = 60
+turns_to_run = false
+
+[node name="Core" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x2")
+
+[node name="Part" type="Area3D" parent="Rig/Core"]
+script = ExtResource("x3")
+knock_at = 60
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Core/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("r1")
+
+[node name="Head" type="MeshInstance3D" parent="Rig/Core"]
+mesh = ExtResource("x4")
+
+[node name="Part" type="Area3D" parent="Rig/Core/Head"]
+script = ExtResource("x3")
+crit = true
+knock_at = 35
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Core/Head/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r2")
+
+[node name="Eyes" type="MeshInstance3D" parent="Rig/Core/Head"]
+mesh = ExtResource("x5")
+
+[node name="Under" type="SpotLight3D" parent="Rig/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
+light_color = Color(1, 0.55, 0.18, 1)
+light_energy = 5
+spot_range = 15
+spot_angle = 34
+spot_attenuation = 0.6
+
+[node name="Glow" type="OmniLight3D" parent="Rig/Core"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+light_color = Color(1, 0.55, 0.2, 1)
+light_energy = 1.6
+omni_range = 5
+
+[node name="Arm0" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm0"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm0/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r3")
+
+[node name="Forearm0" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm0"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm0/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r4")
+
+[node name="Hand0" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand0"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm1" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm1"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm1/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r5")
+
+[node name="Forearm1" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm1"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm1/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r6")
+
+[node name="Hand1" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand1"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm2" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm2"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm2/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r7")
+
+[node name="Forearm2" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm2"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm2/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r8")
+
+[node name="Hand2" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand2"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm3" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm3"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm3/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r9")
+
+[node name="Forearm3" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm3"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm3/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r10")
+
+[node name="Hand3" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand3"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm4" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm4"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm4/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r11")
+
+[node name="Forearm4" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm4"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm4/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r12")
+
+[node name="Hand4" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand4"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm5" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm5"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm5/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r13")
+
+[node name="Forearm5" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm5"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm5/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r14")
+
+[node name="Hand5" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand5"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm6" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm6"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm6/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r15")
+
+[node name="Forearm6" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm6"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm6/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r16")
+
+[node name="Hand6" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand6"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Arm7" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Part" type="Area3D" parent="Rig/Arm7"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Arm7/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r17")
+
+[node name="Forearm7" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x7")
+
+[node name="Part" type="Area3D" parent="Rig/Forearm7"]
+script = ExtResource("x3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Forearm7/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+shape = SubResource("r18")
+
+[node name="Hand7" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x8")
+
+[node name="Flames" type="MeshInstance3D" parent="Rig/Hand7"]
+mesh = ExtResource("x9")
+material_override = ExtResource("x10")
+cast_shadow = 0
+extra_cull_margin = 0.5
+
+[node name="Gut0" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut1" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut2" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut3" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut4" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut5" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut6" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut7" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut8" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut9" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut10" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut11" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut12" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut13" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut14" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Gut15" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x11")
+
+[node name="Rope" type="Area3D" parent="Rig"]
+script = ExtResource("x3")
+damage_mult = 0.5
+breakable = true
+break_health = 10
+cracks_at = 0
+drops_it = 2.6
+grows_back = 3.4
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Rope"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("r19")
+

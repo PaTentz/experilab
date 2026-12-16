@@ -26,6 +26,8 @@ const SUPPORTED := [TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_COLOR]
 ## An export group with this name holds one placed piece's own settings (a cabinet's game and
 ## colour, a door's mode): set in the editor per piece, never a Lab knob (one knob would set every piece).
 const PLACED_GROUP := "Placed"
+## ...and one with this name is how a body stands right now: its animations set it every frame.
+const POSE_GROUP := "Pose"
 
 @export_group("Game")
 @export var play_mode := 1:   ## what you play: VERTIGO, a fight or the practice arena (changing it restarts)
@@ -428,8 +430,19 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 	var props := _knobs_of(objs[0], section)
 	for o: Object in objs:
 		_remember(o, props)
-	_sections[section] = {"objects": objs, "props": LabLayout.regroup(section, props)}
+	_sections[section] = {"objects": objs, "props": _grouped(objs[0], section, props)}
 	_section_order.append(section)
+
+
+# Its settings under their group headings: the same for every enemy or effect of a kind, so sorted once per bind (20+ enemies
+# each bring several sections); a section with its own order is sorted on its own.
+func _grouped(o: Object, section: String, props: Array) -> Array:
+	if not o is Resource or LabLayout.SPLITS.has(section) or section.ends_with(" hit sparks"):
+		return LabLayout.regroup(section, props)
+	var key := ["grouped", o.get_script(), _left_out.get(section, [])]
+	if not _knobs_read.has(key):
+		_knobs_read[key] = LabLayout.regroup(section, props)
+	return _knobs_read[key]
 
 
 ## The knobs of a kind of effect, read once per bind (each enemy, weapon and explosion has its own of the
@@ -459,7 +472,7 @@ func _knobs_of(o: Object, section: String) -> Array[Dictionary]:
 				blocks.append(cur)
 			continue
 		if usage & PROPERTY_USAGE_GROUP:
-			placed = info["name"] == PLACED_GROUP
+			placed = info["name"] in [PLACED_GROUP, POSE_GROUP]
 			if not placed:
 				cur.append(info)
 		elif placed:

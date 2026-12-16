@@ -1,10 +1,36 @@
 [gd_resource type="Resource" script_class="FighterDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x1"]
-[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x2"]
-[ext_resource type="Resource" path="res://resources/kit/beast/leap.tres" id="x3"]
-[ext_resource type="Resource" path="res://resources/kit/beast/late_leap.tres" id="x4"]
-[ext_resource type="Resource" path="res://resources/kit/beast/dodge.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x4"]
+[ext_resource type="Resource" path="res://resources/kit/beast/leap.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/kit/beast/late_leap.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/kit/beast/dodge.tres" id="x7"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x3")
+wave = "saw"
+from_hz = 170
+to_hz = 90
+duration = 0.16
+volume = 0.22
+vibrato_hz = 30
+vibrato_depth = 0.08
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x3")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.14
+volume = 0.28
+attack = 0.02
+smooth = 0.8
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x2")
+layers = Array[ExtResource("x3")]([SubResource("r1"), SubResource("r2")])
 
 [resource]
 script = ExtResource("x1")
@@ -24,9 +50,11 @@ keep_distance = 8
 weight = 1.4
 circle_speed = 11
 circle_turn = Vector2(0.8, 2.2)
+jumps_floors = 10
+floor_jump_sound = SubResource("r3")
 hide_out_of_reach = true
 cuts_off = 0.7
-moves = Array[ExtResource("x2")]([ExtResource("x3"), ExtResource("x4"), ExtResource("x5")])
+moves = Array[ExtResource("x4")]([ExtResource("x5"), ExtResource("x6"), ExtResource("x7")])
 rest_min = 0.25
 rest_max = 0.7
 attack_cost = 3

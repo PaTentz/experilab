@@ -1,0 +1,135 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+shape = &"Claws"
+damage = 40
+tags = PackedStringArray("melee", "heavy")
+push = 9
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "square"
+from_hz = 210
+to_hz = 118
+duration = 0.55
+volume = 0.12
+attack = 0.04
+vibrato_hz = 23
+vibrato_depth = 0.22
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 300
+to_hz = 520
+duration = 0.5
+volume = 0.2
+attack = 0.2
+vibrato_hz = 12
+vibrato_depth = 0.07
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 452
+to_hz = 790
+duration = 0.48
+volume = 0.14
+attack = 0.24
+vibrato_hz = 14
+vibrato_depth = 0.08
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.28
+attack = 0.35
+smooth = 0.4
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5")])
+volume = 1.35
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.35
+volume = 0.7
+attack = 0.02
+smooth = 0.3
+delay = 0.28
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 90
+to_hz = 34
+duration = 0.3
+volume = 0.8
+delay = 0.3
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.5
+attack = 0.2
+smooth = 0.6
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x4")
+wave = "square"
+from_hz = 1900
+to_hz = 700
+duration = 0.1
+volume = 0.1
+delay = 0.31
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x4")
+wave = "square"
+from_hz = 2600
+to_hz = 900
+duration = 0.08
+volume = 0.08
+delay = 0.35
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11")])
+volume = 1.25
+
+[resource]
+script = ExtResource("x1")
+id = &"drop"
+label = "drop"
+codex_tell = "the floor round you turns candle orange, then its arms close and the flames flare"
+codex_answer = "get out from under it, not along the way you were already going. Or shoot the gut it hangs from"
+max_range = 3.2
+max_angle = 180
+cooldown = 1.6
+needs_sight = true
+weight = 1
+hits = Array[ExtResource("x2")]([SubResource("r1")])
+track_tell = 200
+leap_far = 8
+leap_skid = 0
+leap_bounce = 7
+knock_down = 2
+parry_down = 2.4
+tell = SubResource("r6")
+swing = SubResource("r12")

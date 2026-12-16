@@ -342,7 +342,7 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 ## 5d. What the Winch brought (2026-12-15, the second new enemy)
 
 `scenes/kit/winch.tscn`, its files in `resources/kit/winch/`, its arena `scenes/kit/arenas/winch_arena.tscn`
-(HASP's arena, inherited: change the room there and both change), mode 16 ("winch"). Shared pieces:
+(the Pit, 5e), mode 16 ("winch"). Shared pieces:
 
 - **Tether** (scripts/kit/tether.gd): a child named "Tether" ties its fighter to another one. It drags that one off
   after a leap that missed, reels it in when it's thrown up (`thrown_up`, whatever threw it), snaps when that one is
@@ -355,6 +355,28 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 
 **A condition can light the whole body** (`ConditionDef.glow` -> `Feel.mark_glow`), fading as its time runs out, with a
 ring beside the health bar running down. First used by the pistol's mark (2026-12-15).
+
+## 5e. What the five skinless ones and the Pit brought (2026-12-16)
+
+HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`, bodies in `scenes/kit/bodies/`, files in
+`resources/kit/<name>/`, modes 18 to 22. Their shapes are made by `tools/bodies/*.js`. Shared pieces:
+
+- **The Pit** (`scenes/kit/rooms/pit.tscn`): the one test room of all eight kit enemies; each arena is that room plus its spawns.
+  Change it there and it changes for all. Walls are closed all round, five floors, two perches at 28 and 30 m.
+- **No floor is safe** (`FighterFloors`): a walker comes to your floor by the ramps; FighterDef `jumps_floors` lets it leap up that
+  many metres (down: any height). It only leaps to where it can walk on from, steps over a low lip, leaps out of a corner it is
+  stuck in, stops at an edge and doesn't dodge off one.
+- **AirPath**: what flies finds its way round floors. Made once per level, a little each tick; too big a level (VERTIGO): straight, as before.
+- **HangMover** hangs from the ceiling on a rope (a BodyPart: `drops_it`, `grows_back`). **BurrowMover** goes under the floor; only a
+  slam or an explosion reaches it there.
+- **MoveDef**: `needs_way` (a charge wants floor all the way), `wall_crash` (down after running into a wall), `only_unseen` and `caught`
+  (attacks only unseen; looked at in the wind-up it drops). **FighterDef**: `stays_behind`, `cuts_off`.
+- **FightArena `hunts_after`**: they know where you are after this many seconds. -1 = only once they see or hear you.
+- **Greybox `nav_radius`, `nav_height`**: how wide and tall the walkers of a level are. A ramp that meets a floor at a slant needs a
+  landing in line with it, or walkers can't get over the corner.
+- **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
+  hitch of up to 25 ms.
+- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd).
 
 ## 6. Left for later, on purpose
 
@@ -372,7 +394,7 @@ gets a tab named after it (its FighterDef title):
 - **NAME: feel / posture / reflexes / movement**: its parts of those kinds.
 - **NAME: move ID** and **NAME: move ID hit N**: each move and each of its hits.
 - **NAME: phase N** (2 and up), **NAME: reflex N**: each phase and reflex.
-- **NAME: part NODE**: each body part by its node name, each with its own numbers.
+- **NAME: part NODE**: each kind of body part, with its own numbers: by its node name, a plain `Part` by what it sits on (`ArmL`, `ArmR` -> Arm).
 
 The arena gets an "Arena" tab: the FightArena, and "Arena: NODE" per arena piece. All are fight
 changes (no best time with one changed). The fighter's `def` and `brain_on` sit in its

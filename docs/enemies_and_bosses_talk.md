@@ -965,3 +965,34 @@ enemies**, so each is simple; the WRETCH as described is out for a normal enemy.
 **Claude's proposals (nothing agreed), each one look + one thing it does, all up close:** HUSK (tall starved man with a cleaver, walks at you in
 crowds, one swing), HOUND (skinless dog, fast, packs, bites), BUTCHER (3 m, fat, slow, one huge overhead, takes a lot), CRAWLER (no legs, comes
 over walls and ceilings, drops on you), WAILER (never attacks, its scream makes the others faster). Pick: the HUSK first.
+
+## 2026-12-16: the skinless ones (Rawhide built; five more)
+
+**User's words:** "i need smart enemies that will FORCE you to move around", "that make you NEED to dodge or parry", "they may have kinda low
+hp, but YOU WILL HAVE TO PLAY GOOD, if you want to kill them. a careless player would die..", "the hasp was hard to hit because it was kinda
+small", "why doesnt it jump away from my shots?", "ok go on build them", "NOT SOMETHING PLAIN. SOMETHING AWESOME", then: "when you finish->
+Imagine-envision and create 5 other ones. (dont half-ass them) (be thorough and based). Also make the "level" that we are testing enemies
+(where the winch and the hesp are, more intricate, with more "levels", and MORE verticality".
+**RAWHIDE (built, user said go on the fight; name is Claude's):** a pack of flayed beasts. One rears up and leaps, the others run ahead to where
+you're going. Jumps away from your aim up close. Dodge it: open. Parry it: on its back.
+**The five (Claude's ideas and names; built 2026-12-16, the user hasn't played them yet).** Each comes at you from a side the others don't, so they mix:
+- **HEADSMAN** (in front). 4 m, no head: it carries its own in its left hand. Swings a blade of bone right round itself. Blade dragged along the
+  floor: jump. Blade up at its shoulder: slide. Often both, one after the other. Its head in its hand is the weak spot.
+- **CHANDELIER** (above). A ribcage hanging from the ceiling by its own guts, eight arms out, its fingertips burning. It comes over you and drops.
+  The floor round you turns candle orange: it's above you. Shoot the gut and it falls by itself.
+- **FAMILY REUNION** (across). A wheel of bodies grown together. Rolls at you faster than you run, can't turn well. Step aside late and it
+  hits the wall and falls flat. The heart in its middle only shows from the side.
+- **UNDERTAKER** (below). Goes under the floor, a lump that follows you. Stop, and it comes up under your feet, mouth first, and throws you up.
+  Bullets don't reach it down there. A slam on the lump does: it pulls it out.
+- **HIDE** (behind). The empty skin Rawhide lost. It flies, keeps out of your sight, and only comes while you look somewhere else. Turn round
+  and one good hit tears it.
+**What other games already do:** Dark Souls has a rolling skeleton wheel, Tremors a thing under the floor, Mario a ghost that comes when you
+look away. New here: they're one family that works together, the gut you shoot, the slam that pulls it out, jump-then-slide as one swing.
+**As built (health / damage):** Headsman 320 / 45. Chandelier 110 / 40, 10 damage on its gut cuts it. Family Reunion 230 / 40, flat for
+2.6 s after a wall. Undertaker 170 / 35, pulled out for 3 s. Hide 45 / 24: just looking at it as it comes drops it for 1.8 s, no hit needed.
+First one, then two (the Hide: three).
+**The room: the Pit.** A basin with pools of blood, the ground, a ring with broken walkways, a killing floor hung on chains, catwalks, two perches
+about 30 m up. Ramps everywhere, three jump pads, an updraft, hooks on chains, pillars to the ceiling. The HASP, the WINCH and RAWHIDE fight here too.
+**Claude's own additions, the user hasn't said anything about them:** every enemy comes to the floor you're on; RAWHIDE leaps up to 10 m and
+the HASP up to 9 m between floors (it hid before; it still does where there is no way up); they know where you are after 1.2 s.
+**For the user to judge by playing:** damage, how long the warnings are, how many at once.

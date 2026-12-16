@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/hide_rig.gd" id="x1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hide/skin.res" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hide/bits.res" id="x4"]
+[ext_resource type="Material" path="res://assets/materials/flesh/hide_bits.tres" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hide/eyes.res" id="x6"]
+
+[sub_resource type="BoxShape3D" id="r1"]
+size = Vector3(1.5, 0.4, 2)
+
+[sub_resource type="SphereShape3D" id="r2"]
+radius = 0.42
+
+[node name="Body" type="Node3D"]
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+
+[node name="Sheet" type="Node3D" parent="Rig"]
+
+[node name="Skin" type="MeshInstance3D" parent="Rig/Sheet"]
+mesh = ExtResource("x2")
+extra_cull_margin = 1
+
+[node name="Part" type="Area3D" parent="Rig/Sheet/Skin"]
+script = ExtResource("x3")
+knock_at = 20
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Sheet/Skin/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
+shape = SubResource("r1")
+
+[node name="Face" type="Area3D" parent="Rig/Sheet/Skin"]
+script = ExtResource("x3")
+crit = true
+knock_at = 20
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Sheet/Skin/Face"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.1)
+shape = SubResource("r2")
+
+[node name="Bits" type="MeshInstance3D" parent="Rig/Sheet"]
+mesh = ExtResource("x4")
+extra_cull_margin = 1
+material_override = ExtResource("x5")
+
+[node name="Eyes" type="MeshInstance3D" parent="Rig/Sheet"]
+mesh = ExtResource("x6")
+
+[node name="Lamp" type="OmniLight3D" parent="Rig/Sheet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -0.9)
+light_color = Color(1, 0.2, 0.12, 1)
+light_energy = 0.4
+omni_range = 4
+

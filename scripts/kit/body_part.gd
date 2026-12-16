@@ -48,6 +48,10 @@ enum Kind { NORMAL, WEAK, ARMOUR }
 ## Below this much of its break health left, cracks show on it (and on what it hides): it's
 ## about to go. 0 = never.
 @export_range(0.0, 1.0) var cracks_at := 0.4
+## Breaking it drops it: it falls from where it is and lies open for this many seconds. 0 = it doesn't.
+@export var drops_it := 0.0
+## Seconds until it's whole again after it broke. 0 = never.
+@export var grows_back := 0.0
 
 var part_health := 0.0
 var is_broken := false
@@ -186,8 +190,26 @@ func wear(amount: float, tags: PackedStringArray) -> bool:
 		if c is CollisionShape3D:
 			(c as CollisionShape3D).disabled = true   # (hits there land on the body now)
 	set_shootable(false)
+	if grows_back > 0.0:
+		get_tree().create_timer(grows_back, false).timeout.connect(mend)
 	broken.emit(self)
 	return true
+
+
+## Whole again (grows_back).
+func mend() -> void:
+	if not is_broken:
+		return
+	is_broken = false
+	part_health = break_health
+	for p in hides:
+		var n := get_node_or_null(p) as Node3D
+		if n != null:
+			n.visible = true
+	for c in get_children():
+		if c is CollisionShape3D:
+			(c as CollisionShape3D).disabled = false
+	set_shootable(true)
 
 
 ## How cracked it looks now (0 = whole, 1 = about to break).

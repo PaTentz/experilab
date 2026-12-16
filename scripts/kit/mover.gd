@@ -37,6 +37,22 @@ func fall(f: CharacterBody3D, delta: float) -> void:
 		f.velocity.y -= gravity * delta
 
 
+## Does a hit reach it where it is now? (Under the floor: only what shakes the floor, BurrowMover.)
+func lets_hit(_f: CharacterBody3D, _hit: HitInfo) -> bool:
+	return true
+
+
+## It gets to another floor on foot, or leaping (FighterFloors). Not what flies, stands still, or has its own way.
+func walks() -> bool:
+	return false
+
+
+## Can't hold itself up: knocked down, or it just attacked and hasn't got its breath back.
+static func spent(f: CharacterBody3D) -> bool:
+	var who := f as Fighter
+	return who != null and (who.is_down() or (who.move != null and who.move.is_attack() and who.stage == Fighter.Stage.RECOVER))
+
+
 ## Is it off the ground the way that counts in a fight (launched, falling, jumping)? A walker
 ## or a rooted one: not on the floor. A flyer: never just for flying (FlyMover).
 func airborne(f: CharacterBody3D) -> bool:

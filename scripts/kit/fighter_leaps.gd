@@ -118,14 +118,14 @@ static func lands_at(f: Fighter, t: float) -> Vector3:
 	var v := (who as CharacterBody3D).velocity if who is CharacterBody3D else Vector3.ZERO
 	var lead := Vector3(v.x, 0.0, v.z) * t * (m.leap_lead if m != null else 1.0)
 	var space := f.get_world_3d().direct_space_state
-	var wall := _level_hit(f, space, at + Vector3.UP * 0.9, at + Vector3.UP * 0.9 + lead)
+	var wall := level_hit(f, space, at + Vector3.UP * 0.9, at + Vector3.UP * 0.9 + lead)
 	if not wall.is_empty():
 		lead = lead.normalized() * maxf(at.distance_to(Vector3(wall["position"].x, at.y, wall["position"].z)) - 0.5, 0.0)
 	var to := at + lead
 	var floored := who is CharacterBody3D and (who as CharacterBody3D).is_on_floor()
 	if not floored:
 		to.y += clampf(v.y * t * 0.5, -3.0, 3.0)
-	var under := _level_hit(f, space, Vector3(to.x, at.y + 1.0, to.z), Vector3(to.x, minf(to.y, at.y) - 4.0, to.z))
+	var under := level_hit(f, space, Vector3(to.x, at.y + 1.0, to.z), Vector3(to.x, minf(to.y, at.y) - 4.0, to.z))
 	if not under.is_empty():
 		to.y = float(under["position"].y) if floored else maxf(to.y, float(under["position"].y))
 	var off := to - f.global_position
@@ -170,7 +170,7 @@ static func _way(l: Dictionary) -> Vector3:
 
 
 ## The first thing of the level (not a body) a ray meets, or empty.
-static func _level_hit(f: Fighter, space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
+static func level_hit(f: Fighter, space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
 	var skip: Array[RID] = [f.get_rid()]
 	for i in 6:

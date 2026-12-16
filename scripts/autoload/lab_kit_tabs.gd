@@ -26,7 +26,7 @@ func _init(owner: Node) -> void:
 ##   NAME: move ID, NAME: move ID hit N            each move (MoveDef) and each of its hits (HitDef)
 ##   NAME: phase N     each phase after the first (PhaseDef)
 ##   NAME: reflex N    each reflex (ReflexDef)
-##   NAME: part NODE   each body part, by its node name (each keeps its own numbers)
+##   NAME: part NODE   each kind of body part, by its name (part_name; each part keeps its own numbers)
 ## and the arena an "Arena" tab: "Arena" (FightArena) and "Arena: NODE" for each arena piece.
 ## All are fight changes (a run with one changed sets no best time). Resources (defs) are tuned
 ## where they're loaded, so a retry's fresh fighter has the Lab's numbers too.
@@ -123,9 +123,10 @@ func build() -> void:
 		var parts := {}
 		for f: Fighter in fs:
 			for p in f.parts:
-				if not parts.has(p.name):
-					parts[p.name] = []
-				parts[p.name].append(p)
+				var pname := part_name(p)
+				if not parts.has(pname):
+					parts[pname] = []
+				parts[pname].append(p)
 		for pname in parts:
 			_add("%s: part %s" % [t, pname], parts[pname], t)
 	_add("Arena", arenas, "Arena")
@@ -134,6 +135,8 @@ func build() -> void:
 
 
 func _add(section: String, objects: Array, _of: String) -> void:
+	if not objects.is_empty() and objects[0] != null and objects[0].has_method("lab_leaves_out"):   # (settings it has from its base that do nothing on it)
+		lab._left_out[section] = objects[0].lab_leaves_out()
 	lab._add_section(section, objects, "Enemies", true)   # (LabLayout: in a category named after the enemy)
 	if lab._sections.has(section) and not names.has(section):
 		names.append(section)
@@ -170,8 +173,17 @@ func _objects_of(t: String, f: Fighter) -> Array:
 	for pair: Array in f.lab_parts():
 		out.append(["%s: %s" % [t, pair[0]], pair[1]])
 	for p in f.parts:
-		out.append(["%s: part %s" % [t, p.name], p])
+		out.append(["%s: part %s" % [t, part_name(p)], p])
 	return out
+
+
+## What a body part is called here: its node's name; a plain "Part" goes by what it sits on, left, right and
+## numbered ones together ("ArmL", "ArmR" -> Arm; "Petal0".. -> Petal). So a weak head never shares the legs' numbers.
+static func part_name(p: Node) -> String:
+	if p.name != &"Part" or p.get_parent() == null:
+		return String(p.name)
+	var on := String(p.get_parent().name).rstrip("0123456789")
+	return on.left(-1) if on.length() > 2 and (on.ends_with("L") or on.ends_with("R")) else on
 
 
 ## Puts `f` into its kind's tabs and gives it their numbers. False when a tab it needs isn't

@@ -1,0 +1,387 @@
+extends "res://tests/smoke/beasts.gd"
+## The five after Rawhide (docs/enemies_and_bosses_talk.md), each with its one thing, and the Pit:
+## the test room they all share, where no floor is safe.
+
+const HEADSMAN := "res://scenes/kit/headsman.tscn"
+const CHANDELIER := "res://scenes/kit/chandelier.tscn"
+const REUNION := "res://scenes/kit/reunion.tscn"
+const UNDERTAKER := "res://scenes/kit/undertaker.tscn"
+const HIDE := "res://scenes/kit/hide.tscn"
+
+
+## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
+func _through(player, f, id: StringName, doing := Callable()) -> float:
+	player.health = player.max_health
+	f.force_move(id)
+	for i in 240:
+		if f.move == null or f.stage >= 3 or f.is_down():
+			break
+		if doing.is_valid():
+			doing.call(f)
+		await physics_frame
+	return player.max_health - player.health
+
+
+func _headsman_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = false
+	var lost := {}
+	var here := at + Vector3(0, 0.1, 5)
+	for id: StringName in [&"low", &"high"]:
+		for how: String in ["stand", "jump", "slide"]:
+			var f = await _beast_at(player, HEADSMAN, at, 5.0)
+			lost["%s %s" % [id, how]] = await _through(player, f, id, func(who) -> void:
+				if how == "jump" and who.stage == 2:   # (at the top of a jump)
+					player.global_position = here + Vector3.UP * 1.7
+					player.velocity = Vector3.ZERO
+				if how == "slide":
+					if who.stage == 1 and not player.sliding and who.waited() >= 0.0:
+						player.global_position = here + Vector3(-3, 0, 0)
+						player.velocity = Vector3(15, 0, 0)
+					Input.action_press("slide")
+					if who.stage == 2:
+						player.global_position.x = here.x
+						player.global_position.z = here.z)
+			Input.action_release("slide")
+			player.velocity = Vector3.ZERO
+			await _crowd_free([f])
+			await _frames(20)
+	_check("headsman: a low swing is jumped and not slid under, a high one is slid under and not jumped; standing, both cost 45",
+		lost["low stand"] > 44.0 and lost["high stand"] > 44.0 and lost["low jump"] == 0.0 and lost["high slide"] == 0.0 and lost["low slide"] > 44.0 and lost["high jump"] > 44.0, lost)
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _chandelier_checks(player) -> void:
+	var Combat2 = _combat()
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	var roof = _test_box(at + Vector3(0, 20.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = false
+	# It comes over you and stays there; its drop hurts who stands still, not who steps away.
+	var f = await _beast_at(player, CHANDELIER, at + Vector3(0, 10, 0), 12.0)
+	_put(player, at + Vector3(0, 0.1, 12))
+	for m in f.def.moves:
+		f.blocked[m.id] = true
+	f.notice()
+	f.brain_on = true
+	await _frames(150)
+	var over := Vector2(f.global_position.x - player.global_position.x, f.global_position.z - player.global_position.z).length()
+	var up: float = f.global_position.y - player.global_position.y
+	f.blocked.clear()
+	f.brain_on = false
+	var stood: float = await _through(player, f, &"drop")
+	await _crowd_free([f])
+	f = await _beast_at(player, CHANDELIER, at + Vector3(0, 6.5, 0), 0.0)
+	_put(player, at + Vector3(0, 0.1, 0))
+	var moved: float = await _through(player, f, &"drop", func(who) -> void:
+		if who.stage == 2: player.global_position = at + Vector3(9, 0.1, 0))
+	await _frames(10)
+	var lies: bool = f.is_open() and f.global_position.y - at.y < 2.0
+	_check("chandelier: it hangs right over you, 5 m up or more; its drop costs 40 if you stand there, nothing if you go, and then it lies there open",
+		over < 1.5 and up > 5.0 and up < 8.0 and absf(stood - 40.0) < 0.6 and moved == 0.0 and lies, [over, up, stood, moved, lies])
+	await _crowd_free([f])
+	# Shoot its rope through and it falls; the rope grows back and it goes up again.
+	f = await _beast_at(player, CHANDELIER, at + Vector3(0, 10, 0), 12.0)
+	_put(player, at + Vector3(0, 0.1, 12))
+	f.notice()
+	var rope = f._mover._part
+	var high: float = f.global_position.y - at.y
+	f.receive_hit(Combat2.hit_info(&"hit", 30.0, (rope.find_children("*", "CollisionShape3D", true, false)[0] as Node3D).global_position))
+	var cut: bool = rope.is_broken and f.is_down()
+	var fell: bool = await _until(func() -> bool: return f.global_position.y - at.y < 2.0, 120)
+	f.brain_on = true
+	for m in f.def.moves:
+		f.blocked[m.id] = true
+	var back: bool = await _until(func() -> bool: return not rope.is_broken and f.global_position.y - at.y > 5.0, 500)
+	_check("chandelier: a hit on its rope cuts it, it falls and lies open; later the rope is whole and it's up again", high > 9.0 and cut and fell and back, [high, cut, fell, back])
+	await _crowd_free([f])
+	floor_box.queue_free()
+	roof.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _reunion_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(40, 1, 60))
+	var wall = _test_box(at + Vector3(0, 4, 12), Vector3(40, 8, 1))
+	player.invulnerable = false
+	var f = await _beast_at(player, REUNION, at + Vector3(0, 0, -14), 14.0)
+	var stood: float = await _through(player, f, &"charge")
+	await _crowd_free([f])
+	f = await _beast_at(player, REUNION, at + Vector3(0, 0, -6), 14.0)
+	var hit_wall := [0]
+	f.crashed.connect(func() -> void: hit_wall[0] += 1)
+	var aside: float = await _through(player, f, &"charge", func(who) -> void:
+		if who.stage == 2: player.global_position.x = at.x + 7.0)
+	await _frames(5)
+	var flat: bool = f.is_down() and f.is_open()
+	_check("family reunion: it runs you over for 40; step aside with a wall behind you and it crashes into it and lies flat",
+		absf(stood - 40.0) < 0.6 and aside == 0.0 and hit_wall[0] == 1 and flat, [stood, aside, hit_wall, flat])
+	await _crowd_free([f])
+	# It looks where it charges: not over a hole.
+	f = await _beast_at(player, REUNION, at + Vector3(0, 0, -12), 24.0)
+	var plain: bool = f._blocked_now().has(&"charge")
+	floor_box.queue_free()
+	wall.queue_free()
+	var sides := [_test_box(at + Vector3(0, -0.5, -15), Vector3(40, 1, 30)), _test_box(at + Vector3(0, -0.5, 18), Vector3(40, 1, 24))]
+	await _frames(3)
+	var hole: bool = f._blocked_now().has(&"charge")
+	_check("family reunion: with a hole in the floor between you it doesn't charge", not plain and hole, [plain, hole])
+	await _crowd_free([f])
+	for b in sides:
+		b.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _undertaker_checks(player) -> void:
+	var Combat2 = _combat()
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	var deck = _test_box(at + Vector3(0, 9.5, 0), Vector3(40, 1, 40))
+	player.invulnerable = false
+	var f = await _beast_at(player, UNDERTAKER, at, 6.0)
+	await _frames(3)
+	var under = f.receive_hit(Combat2.hit_info(&"hit", 50.0, f.global_position + Vector3.UP))
+	var full: bool = is_equal_approx(f.health.health, f.health.max_health)
+	var thrown := [0.0]
+	var stood: float = await _through(player, f, &"swallow", func(_who) -> void: thrown[0] = maxf(thrown[0], player.velocity.y))
+	thrown[0] = maxf(thrown[0], player.velocity.y)
+	var out = f.receive_hit(Combat2.hit_info(&"hit", 20.0, f.global_position + Vector3.UP))
+	_check("undertaker: under the floor a shot does nothing; it bursts up under you for 35 and throws you; then it can be hit",
+		(under == null or under.damage == 0.0) and full and absf(stood - 35.0) < 0.6 and thrown[0] > 5.0 and out.damage >= 20.0, [full, stood, thrown, out.damage])
+	await _crowd_free([f])
+	f = await _beast_at(player, UNDERTAKER, at, 8.0)
+	await _frames(3)
+	var slam = Combat2.hit_info(&"hit", 10.0, f.global_position)
+	slam.tags = PackedStringArray(["slam"])
+	f.receive_hit(slam)
+	await _frames(3)
+	var pulled: bool = f.is_down() and f.collision_layer == 1
+	await _crowd_free([f])
+	f = await _beast_at(player, UNDERTAKER, at, 8.0)
+	_put(player, at + Vector3(0, 10.1, 0))
+	f.notice()
+	f.brain_on = true
+	for m in f.def.moves:
+		f.blocked[m.id] = true
+	var came: bool = await _until(func() -> bool: return absf(f.global_position.y - at.y - 10.0) < 0.5, 240)
+	_check("undertaker: a slam by it pulls it out of the floor, open; stand on a deck 10 m up and it comes up there", pulled and came, [pulled, came, f.global_position - at])
+	await _crowd_free([f])
+	for b in [floor_box, deck]:
+		b.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _hide_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = false
+	# In front of you, you looking at it: it can't attack, and it goes round behind you.
+	var f = await _beast_at(player, HIDE, at + Vector3(0, 2, 0), 8.0)
+	_put(player, at + Vector3(0, 0.1, 8))
+	var looked_at: bool = f._blocked_now().has(&"shroud")
+	f.notice()
+	f.brain_on = true
+	for m in f.def.moves:
+		f.blocked[m.id] = true
+	await _frames(150)
+	var behind: bool = f.global_position.z > player.global_position.z + 3.0
+	f.brain_on = false
+	f.blocked.clear()
+	var free: bool = not f._blocked_now().has(&"shroud")
+	# You don't turn round: 24. You do: it drops, open.
+	var blind: float = await _through(player, f, &"shroud")
+	await _crowd_free([f])
+	f = await _beast_at(player, HIDE, at + Vector3(0, 2, 0), 8.0)
+	_put(player, at + Vector3(0, 0.1, -8))
+	await _frames(3)
+	var t := [0]
+	var turned: float = await _through(player, f, &"shroud", func(who) -> void:
+		t[0] += 1
+		if t[0] > 15: _aim_at(player, who.global_position + Vector3.UP * 0.5))
+	await _frames(3)
+	_check("hide: while you look at it it won't attack, it goes behind you; from there it costs you 24, unless you turn round in time: then it drops, open",
+		looked_at and behind and free and absf(blind - 24.0) < 0.6 and turned == 0.0 and f.is_down() and t[0] > 15, [looked_at, behind, free, blind, turned, f.is_down(), t])
+	await _crowd_free([f])
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _skinless_mode_checks() -> void:
+	await _pack_mode_checks(18, "headsman", 2)
+	await _pack_mode_checks(19, "chandelier", 2)
+	await _pack_mode_checks(20, "family reunion", 2)
+	await _pack_mode_checks(21, "undertaker", 2)
+	await _pack_mode_checks(22, "hide", 3)
+
+
+# ---------------------------------------------------------------- the Pit
+
+const PIT_FLOORS := {"pit": Vector3(0, 0.1, 20), "basin": Vector3(4, -2.9, 4), "gallery": Vector3(-15, 6.1, 27), "bridge": Vector3(0, 6.1, -6),
+	"killing floor": Vector3(5, 13.6, 3), "north arm": Vector3(28, 13.6, -28), "catwalk": Vector3(20, 22.1, 29), "nest": Vector3(-28, 22.1, -8),
+	"south-west perch": Vector3(-18, 30.1, 14), "north-east perch": Vector3(13, 28.1, -18)}
+
+
+## A weak spot's numbers are its own in the Lab, and each kind of limb has its own.
+func _part_settings_checks() -> void:
+	await _switch_mode(18, 30)
+	var lab = root.get_node("Lab")
+	var f = get_first_node_in_group("run").fight.main_fighter()
+	var parts: Array = lab._section_order.filter(func(s: String) -> bool: return s.begins_with("Headsman: part ")).map(func(s: String) -> String: return s.get_slice("part ", 1))
+	var of := func(on: String) -> float: return f.find_child(on, true, false).get_node("Part").damage_mult
+	var was := [of.call("Head"), of.call("ThighL")]
+	lab.set_value("Headsman: part Head", "damage_mult", 7.5)
+	var now := [of.call("Head"), of.call("ThighL")]
+	lab.set_value("Headsman: part Head", "damage_mult", null)
+	_check("lab: the Headsman's head, chest, arms and legs each have their own settings, named after what they are; the head's change nothing else",
+		not parts.has("Part") and ["Head", "Chest", "Arm", "Thigh", "Shin"].all(func(p: String) -> bool: return parts.has(p)) and now == [7.5, was[1]] and of.call("Head") == was[0], [parts, was, now])
+	# Its sounds are built ahead, not as they first play (that was a hitch of up to 25 ms).
+	var sfx = root.get_node("Sfx")
+	var late := []
+	for m in f.def.moves:
+		for d in [m.tell, m.swing]:
+			if d != null and d.file == null and not d.layers.is_empty() and not sfx._making.has(d.get_instance_id()) and not sfx._def_streams.has(d.get_instance_id()):
+				late.append(m.id)
+	var one = f.def.moves[0].tell
+	sfx.play_def(one, f.global_position)
+	_check("enemy sounds: being built as it appears; played, it is there", late.is_empty() and sfx._def_streams[one.get_instance_id()] is AudioStreamWAV and sfx._def_streams[one.get_instance_id()].data.size() > 1000, late)
+	await _mode_back(10)
+
+
+func _pit_checks() -> void:
+	await _switch_mode(17, 20)
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var a = get_first_node_in_group("run").fight
+	var o: Vector3 = a.global_position
+	var lv = a.find_child("Level", true, false)
+	await _until(func() -> bool: return lv.nav_ready, 600)
+	var map: RID = lv.get_world_3d().navigation_map
+	await _frames(5)
+	# All the fights are in the same room.
+	var rooms := {}
+	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide"]:
+		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
+		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
+		s.free()
+	_check("the pit: all eight enemies fight in the one room, and know where you are from the start",
+		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/kit/rooms/pit.tscn" and v[1] > 0.0), rooms)
+	# Every floor can be walked to; closed all round; something to hook from nearly anywhere.
+	var off := {}
+	for id: String in PIT_FLOORS:
+		var to: Vector3 = o + PIT_FLOORS[id]
+		var path := NavigationServer3D.map_get_path(map, o + Vector3(0, 0, 20), to, true)
+		off[id] = snappedf(path[-1].distance_to(to), 0.1) if path.size() > 1 else 99.0
+	var space: PhysicsDirectSpaceState3D = lv.get_world_3d().direct_space_state
+	var holes := 0
+	var no_hook := 0
+	var spots := 0
+	for x in range(-30, 31, 10):
+		for z in range(-30, 31, 10):
+			for y: float in [1.7, 8.0, 15.5, 24.0]:
+				var from: Vector3 = o + Vector3(x + 0.8, y, z + 0.8)
+				spots += 1
+				for way: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3(1, 1, 0), Vector3(0, 1, -1), Vector3(-1, 1, 1)]:
+					var ray := PhysicsRayQueryParameters3D.create(from, from + way * 120.0, 1)
+					ray.hit_from_inside = true
+					holes += 1 if space.intersect_ray(ray).is_empty() else 0
+				var seen := false
+				for top: Vector3 in lv.hook_points:
+					var to: Vector3 = lv.global_transform * top + Vector3.DOWN * 1.0
+					var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+					seen = seen or (from.distance_to(to) <= player.grapple.grapple_range and not r.is_empty() and (r["position"] as Vector3).distance_to(to) < 1.3)
+				no_hook += 0 if seen else 1
+	_check("the pit: every floor up to the perches 30 m up can be walked to, it's closed all round, and there's a hook in sight from at least 4 in 5 places",
+		off.values().all(func(d: float) -> bool: return d < 2.5) and holes == 0 and lv.hook_points.size() >= 12 and no_hook <= spots / 5, [off, holes, no_hook, spots])
+	# The pads and the updraft lift you a floor or more.
+	var lifts := {}
+	for pad: Node3D in [a.find_child("PadNorthWest", true, false), a.find_child("PadEast", true, false), a.find_child("PadBasin", true, false), a.find_child("Updraft", true, false)]:
+		_put(player, pad.global_position + Vector3.UP * 0.3)
+		player.velocity = Vector3.ZERO
+		var top := -99.0
+		for i in 240:
+			await physics_frame
+			top = maxf(top, player.global_position.y - pad.global_position.y)
+		lifts[String(pad.name)] = snappedf(top, 0.1)
+	_check("the pit: its three jump pads and the updraft lift you two floors", lifts.values().all(func(h: float) -> bool: return h > 14.0), lifts)
+	# High up is no safe place: from the pit, Rawhide comes to you (leaping up floors) and bites.
+	player.invulnerable = false
+	var f = a.main_fighter()
+	var leaps := [0]
+	f.jumped_floors.connect(func(_to: Vector3) -> void: leaps[0] += 1)
+	var bit := {}
+	for id: String in ["killing floor", "south-west perch"]:
+		await _until(func() -> bool: return f.move == null and not f.is_down(), 300)
+		f.place_at(o + Vector3(0, 0.1, -20))
+		player.health = player.max_health
+		_put(player, o + PIT_FLOORS[id])
+		bit[id] = false
+		for i in 1800:
+			await physics_frame
+			if player.health < player.max_health:
+				bit[id] = true
+				break
+	_check("the pit: stand on the killing floor or 30 m up, and Rawhide comes up from the bottom and bites you, leaping a floor at least once", bit.values() == [true, true] and leaps[0] >= 1, [bit, leaps])
+	# It doesn't dodge off a narrow walkway: to the side with a floor, or back.
+	await _until(func() -> bool: return f.move == null and not f.is_down(), 300)
+	f.brain_on = false
+	_put(player, o + PIT_FLOORS["killing floor"])
+	player.invulnerable = true
+	var low := 99.0
+	var went := 0.0
+	for i in 6:
+		f.place_at(o + Vector3(4, 13.6, -15))
+		f.rotation.y = PI   # (along the walkway, to you)
+		await _frames(3)
+		f.force_move(&"dodge")
+		for k in 90:
+			await physics_frame
+			low = minf(low, f.global_position.y - o.y)
+			went = maxf(went, Vector2(f.global_position.x - o.x - 4.0, f.global_position.z - o.z + 15.0).length())
+			if f.move == null:
+				break
+	_check("the pit: Rawhide's dodge on a 4 m walkway goes back along it, not over the side", low > 13.0 and went > 3.0, [low, went])
+	# What flies finds its way round the floors: a Hide under the gallery, you on the killing floor.
+	player.invulnerable = true
+	f.health.take_damage(99999.0, f.global_position, false)
+	var h = _spawn_fighter(o + Vector3(-27, 1.5, 0), {}, HIDE)
+	h.target = player
+	_put(player, o + PIT_FLOORS["killing floor"])
+	for m in h.def.moves:
+		h.blocked[m.id] = true
+	h.notice()
+	h.brain_on = true
+	var made := Time.get_ticks_usec()
+	var there: bool = await _until(func() -> bool: return h.global_position.distance_to(player.global_position) < 10.0 and h.sees(player), 600)
+	_check("the pit: a Hide under the gallery flies round the floors to you on the killing floor", there, [there, h.global_position - o, (Time.get_ticks_usec() - made) / 1000.0])
+	await _crowd_free([h])
+	# The low side of a ramp's foot doesn't hold a walker.
+	var out := []
+	for at: Vector3 in [Vector3(-5.2, -2.97, -6.7), Vector3(-5.2, -2.97, 1.8)]:
+		var w = _spawn_fighter(o + at, {}, "res://scenes/kit/hasp.tscn")
+		w.target = player
+		_put(player, o + PIT_FLOORS["killing floor"])
+		w.notice()
+		w.brain_on = true
+		await _until(func() -> bool: return w.floors.coming, 120)
+		out.append(await _until(func() -> bool: return w.global_position.distance_to(o + at) > 4.0, 150))
+		await _crowd_free([w])
+	_check("the pit: a walker at the side of a ramp's foot steps up onto it and goes on", out == [true, true], out)
+	await _mode_back(10)

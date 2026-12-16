@@ -5,6 +5,7 @@ extends RefCounted
 ## gives up on you. The situations that use these stay on the Fighter.
 
 const HEAD := 1.5   ## it looks for your head this high over your feet (metres)
+const VIEW := 40.0  ## you look at it: it's this near the middle of your view (degrees)
 const FEET := 0.4   ## or your feet round a low wall, this high
 
 
@@ -25,6 +26,23 @@ static func sees_from(f: Fighter, p: Vector3, who: Node3D) -> bool:
 		if not FighterLeaps.hits_level(f, space, eye, at) and not ConditionCloud.sight_blocked(f.get_tree(), eye, at):
 			return true
 	return false
+
+
+## Does its target look at it now (near the middle of their view, nothing between)?
+static func watched(f: Fighter) -> bool:
+	var who := f.target
+	if who == null or not f.is_inside_tree():
+		return false
+	var c := f.get_hit_capsule()
+	var eye := who.global_position + Vector3.UP * HEAD
+	var to := ((c[0] as Vector3) + (c[1] as Vector3)) * 0.5 - eye
+	return rad_to_deg(way_of_view(who).angle_to(to)) < VIEW and sees(f, who)
+
+
+## Which way someone looks.
+static func way_of_view(who: Node3D) -> Vector3:
+	var head := who.get("head") as Node3D
+	return -(head if head != null else who).global_basis.z
 
 
 ## How awake it should be (Fighter.Awake): by the nearest player's distance (it takes that one

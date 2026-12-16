@@ -82,7 +82,15 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Coming at you, or waiting its turn, it heads for where you'll be in this many seconds, not where you
 ## are: it cuts you off. More = running straight away gets you caught; 0 = it runs after you.
 @export_range(0.0, 3.0, 0.05) var cuts_off := 0.0
-## When you stand higher than any of its attacks reach (MoveDef max_rise), it gets out of your
+## It keeps behind your back, at its keep_distance: turn and it goes round you again. Off = it comes from
+## wherever it is.
+@export var stays_behind := false
+## You're on another floor: it leaps there when it can, up to this many metres higher (down: any
+## height). 0 = it doesn't leap, it takes the ramps and stairs. More = going up a floor saves you for less long.
+@export_range(0.0, 30.0, 0.5, "or_greater") var jumps_floors := 0.0
+## The sound of that leap.
+@export var floor_jump_sound: SoundDef
+## When you stand higher than any of its attacks reach (MoveDef max_rise) and there's no way up to you, it gets out of your
 ## sight and waits there until you come down. Off = it stays in the open and can be shot freely.
 @export var hide_out_of_reach := false
 

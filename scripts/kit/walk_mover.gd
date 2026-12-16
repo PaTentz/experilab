@@ -26,6 +26,10 @@ func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> voi
 	fall(f, delta)
 
 
+func walks() -> bool:
+	return true
+
+
 func hold(f: CharacterBody3D, delta: float) -> void:
 	f.velocity.x = move_toward(f.velocity.x, 0.0, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, 0.0, accel * delta)

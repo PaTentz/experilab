@@ -20,6 +20,11 @@ const GUNNER := 13  ## the Fight Kit's projectile test fight (no door in VERTIGO
 const HASP := 15   ## the first new enemy, in its own test arena (no door in VERTIGO yet)
 const WINCH := 16  ## the second new enemy, with HASPs, in HASP's room (no door in VERTIGO yet)
 const BEAST := 17  ## RAWHIDE, the skinless beasts (no door in VERTIGO yet)
+const HEADSMAN := 18  ## the Headsman: jump the low cut, slide under the high one (no door in VERTIGO yet)
+const CHANDELIER := 19  ## the Chandelier: it hangs over you and drops (no door in VERTIGO yet)
+const REUNION := 20  ## the Family Reunion: a wheel of people that runs you over (no door in VERTIGO yet)
+const UNDERTAKER := 21  ## the Undertaker: under the floor, up under your feet (no door in VERTIGO yet)
+const HIDE := 22  ## the Hide: it comes while you look somewhere else (no door in VERTIGO yet)
 const RANGE := 14   ## the weapon test range (no door in VERTIGO: Lab PLAY list, console "range")
 
 ## The modes themselves are ModeInfo resources (res://resources/modes/, Inspector-editable);
@@ -30,6 +35,11 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/hasp.tres"),
 	preload("res://resources/modes/winch.tres"),
 	preload("res://resources/modes/beast.tres"),
+	preload("res://resources/modes/headsman.tres"),
+	preload("res://resources/modes/chandelier.tres"),
+	preload("res://resources/modes/reunion.tres"),
+	preload("res://resources/modes/undertaker.tres"),
+	preload("res://resources/modes/hide.tres"),
 	preload("res://resources/modes/gunner.tres"),
 	preload("res://resources/modes/weapon_range.tres"),
 	preload("res://resources/modes/arena.tres"),
