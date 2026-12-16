@@ -857,3 +857,9 @@ main weapon. Not a basis for deciding what effects they'd like.
 apart with glowing edges, instead of the burst; B wounds that stay: hits leave glowing cuts and holes on the enemy where they landed, look
 only; C the last kill as a silhouette: in its slow motion, everything is black shapes against the enemy's colour. Still open from before: the
 five they liked (dodge colour drain, slam ripple, the rail's twisting line, enemies assembling, the sky wave). Claude's pick: A first.
+
+**User (2026-12-16):** "are you sure about these? (if you need to suggest more, its ok)"
+**Claude, after checking the code:** sure about A (HASP and WINCH are boxes and cylinders: cuttable) and B (200 and 250 health: they live long
+enough to show wounds). Not sure about C: only the last kill of an arena fight, and it would share its moment with the sky wave. Instead, two
+more that follow A's thought, each weapon kills its own way: D a punch kill throws the whole body, it breaks where it lands; E a rail kill
+eats the body away from the hole outward, the flakes drift off along the shot. Pick still A, then D. Nothing built.
