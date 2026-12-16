@@ -874,3 +874,9 @@ it: D, the punch kill.
 **Built: the punch kill (D).** A kill with your fist (a punch, a hook punch: harder, a parry with it) throws the whole body the way you look;
 it breaks on the wall or floor it hits, and its burst and death sound come from there. Open places: it breaks in the air after 40 m or 3 s,
 both settings. Lab > Hits & kills > When you kill with a punch. Neither kill played by the user yet.
+
+**User (2026-12-16):** "i mean any other "awesome" effect we can add?"
+**Claude's ideas (not built, waiting on the user):** F explosions throw what's lying around (cut halves, body pieces, shells: they're real
+objects, today a blast ignores them); G a parry cracks the air like glass where you met the blow, the shards hang during the freeze, then
+fall (in place of its sparks, or with them); H the WINCH's cord whips when it snaps, light running along it to both ends. Still open: B
+wounds that stay, and the five they liked. Pick: G, then F.
