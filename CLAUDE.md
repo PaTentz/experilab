@@ -24,13 +24,13 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Movement never loses speed. Check at their own values in `lab/active.json` (run 15, jump 12), not only the defaults.
 - The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. First weapon not decided.
 - VERTIGO is the main place. No enemies there until they like the new ones.
-- **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. No shooters yet. They don't explode when they die. Bigger than today's.
+- **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. Some throw things (since 2026-12-16). New ones: weird, nightmarish, otherworldly, never shaped like a person, each its own material. Don't touch the Chandelier. They don't explode when they die. Bigger than today's.
 - **Bosses:** hard and smart, about 10 tries for a first-timer, several phases, each with its own arena. Every boss door is open.
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
 - Anything that flies off needs an end in the open (distance and time, both settings).
 - First person, but the player looks round all the time: things beside and behind count.
 - Names: anything that fits, funny, serious, long or short.
-- Guns stay simple blocks with the grey grip hand. No hand on the sword. Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
+- Guns: dark worn metal, simple shapes, the grey grip hand. The pistol is the exception: a big technological hand cannon (`docs/weapons.md`; its bone version is kept). No hand on the sword. Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
 - UI: clean, explains itself, plain text. No jokes outside NPCs and the death titles they like.
 
 ## Don't touch or bring up until they do

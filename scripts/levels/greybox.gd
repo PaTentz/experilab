@@ -109,10 +109,19 @@ func _box(xf: Transform3D, size: Vector3, mat: Material) -> CollisionShape3D:
 func _take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
 	var taken: Array[Piece] = []
+	for w: Whole in find_children("*", "Whole", true, false):
+		if not w.has_meta(&"taken"):
+			w.set_meta(&"taken", true)
+			_take_whole(w, inv * w.global_transform)
 	for p: Piece in find_children("*", "Piece", true, false):
 		if p.is_ancestor_of(_world) or _world.is_ancestor_of(p) or p.holder() != self:   # (a piece on a Mover moves with it)
 			continue
 		var rel: Transform3D = inv * p.global_transform
+		if p.whole_of() != null:   # (melted into it: _take_whole)
+			if p.carves or p.solid:
+				pieces_taken += 1
+				taken.append(p)
+				continue
 		if not rel.basis.get_scale().is_equal_approx(Vector3.ONE):
 			push_warning("Piece %s is scaled: set its size instead (the scale is left out)" % p.get_path())
 			rel.basis = rel.basis.orthonormalized()
@@ -139,6 +148,21 @@ func _take_pieces() -> void:
 		if p.get_parent() != null:
 			p.get_parent().remove_child(p)
 		p.queue_free()
+
+
+## A Whole's baked surface: solid and drawn as it is, its pieces aren't used (docs/level_pieces.md, "Whole").
+func _take_whole(w: Whole, rel: Transform3D) -> void:
+	if w.baked == null:
+		push_warning("Whole %s was never baked: baking it now (press its Bake button)" % w.get_path())
+		w.baked = w.bake()
+	for i in w.baked.meshes.size():
+		Surface.tag(solid(w.baked.shapes[i], rel), w.baked.surfaces[i])
+		var mi := MeshInstance3D.new()
+		mi.mesh = w.baked.meshes[i]
+		mi.transform = rel
+		mi.material_override = w.baked.surfaces[i].look()
+		_world.add_child(mi)
+	_whole_bounds.append(rel * w.baked.bounds)
 
 
 ## Liquids and enemy jumps placed in the scene count as the level's own (lava(), jump_link()).
@@ -169,11 +193,15 @@ func bounds() -> AABB:
 			var size: Vector3 = p["size"]
 			var box: AABB = (global_transform * (p["xf"] as Transform3D)) * AABB(size * -0.5, size)
 			_bounds = box if _bounds.size == Vector3.ZERO else _bounds.merge(box)
+		for b in _whole_bounds:
+			var box: AABB = global_transform * b
+			_bounds = box if _bounds.size == Vector3.ZERO else _bounds.merge(box)
 	return _bounds
 
 
 var _bounds := AABB()
-var _bounds_of := 0
+var _bounds_of := -1
+var _whole_bounds: Array[AABB] = []   # (each Whole's, in the level)
 
 var pieces_taken := 0   ## how many placed pieces this level took in (tests)
 

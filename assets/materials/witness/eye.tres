@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/eyes.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/white = Color(0.006, 0.006, 0.008, 1)
+shader_parameter/vein = Color(0.05, 0, 0.015, 1)
+shader_parameter/iris = Color(0.5, 0.3, 0.06, 1)
+shader_parameter/iris_b = Color(0.5, 0.3, 0.06, 1)
+shader_parameter/lid = Color(0.2, 0.155, 0.115, 1)
+shader_parameter/iris_size = 0.66
+shader_parameter/pupil = 0.5
+shader_parameter/slit = 0.85
+shader_parameter/lids = 1.0
+shader_parameter/glow = 0.25
+shader_parameter/rove = 0.12

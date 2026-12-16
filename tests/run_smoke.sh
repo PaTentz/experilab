@@ -18,7 +18,7 @@ LIMIT=120    # seconds: past this it's stuck, not slow
 # Four shards side by side, balanced by --times (more don't help: 2026-12-14, six on 12 cores
 # slowed each other to the same wall time, 30 % more work in all). The rest go in the last.
 SHARD_A="ttk_a,ttk_b,ttk_c,movetrace,skinlessmode,hasp,pit"
-SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids"
+SHARD_B="park,sound_lab,sword,look,consultant,hazards,liquids,whole"
 SHARD_C="vertigo,kit,basics_lab,holder,crowd,kitmode,winch,winchmode,mantleset"
 
 serial=0

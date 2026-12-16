@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/old_wood.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/stone = ExtResource("2")
+shader_parameter/paint = Color(0.085, 0.135, 0.115, 1)
+shader_parameter/paint_old = Color(0.2, 0.05, 0.032, 1)
+shader_parameter/wood = Color(0.22, 0.155, 0.1, 1)
+shader_parameter/wood_dark = Color(0.045, 0.03, 0.022, 1)
+shader_parameter/painted = 0.72
+shader_parameter/foot_rot = 0.8
+shader_parameter/lying = false

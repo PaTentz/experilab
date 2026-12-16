@@ -14,6 +14,8 @@ written into the level's code. scenes/parts/ holds them.
 | Player start | player_start.tscn (PlayerStart) | Where you appear in the level (and come back when no checkpoint is yours), facing the arrow. Wins over the level's own spawn numbers; one per level. |
 | Sign | sign.tscn (a Label3D) | `text`, `font_size`, `modulate` (its colour), `billboard` (turns to face you). Text floating where you put it. |
 | Lamp | lamp.tscn (an OmniLight3D) | `light_color`, `light_energy`, `omni_range`. A glowing bulb with its light; shadows off (cheap), fades out far away. |
+| Torch | scenes/props/torch.tscn | Fire in an iron basket on a wall, its light flickers (scripts/levels/decor/flame_light.gd: how much, how fast). |
+| Meat hook | scenes/props/meat_hook.tscn | An iron hook on a chain (its length is a setting); you can hook it, the glowing ring says so. |
 | Room lamp | room_lamp.tscn (an OmniLight3D) | Like the lamp, with shadows on: its light stops at walls, so a lamp in one room doesn't light the next. Use it indoors (a few per room; each costs more than a plain lamp). |
 | Range target | range_target.tscn (RangeTarget) | A target for trying weapons: a still test dummy that never goes down and shows what your hits did (docs/weapons.md "The test range"). `title`, `weight`, `kill_health`, `rest_after`, `dps_window`, `readout`. |
 

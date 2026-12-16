@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/skies/throat.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 23
+key = "throat"
+title = "THE THROAT"
+lab_label = "The Throat (first look)"
+arena_name = "Throat"
+arena_scene = "res://scenes/levels/throat.tscn"
+sky = ExtResource("2")

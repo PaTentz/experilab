@@ -122,6 +122,11 @@ func can_aim() -> bool:
 @export var drop_start := 0.0           ## metres the shot flies dead straight before it starts to drop (0 = no drop at all)
 @export var drop_at_200 := 0.0          ## how far below where you aimed it lands at 200 m, in metres. More: long shots need more aiming high; 0 = no drop
 
+@export_group("Casings")
+## An empty casing flies out of the gun with every shot. Off: nothing does (a gun that keeps its own, like
+## the hand cannon's drum). How long they lie around is one setting for every gun (FX, Shell casings).
+@export var drops_casing := true
+
 @export_group("Bolt Action")
 ## After each shot you work the bolt (the time between shots, `fire_rate`): the casing flies
 ## out as the bolt comes back. Off: the gun cycles by itself and the casing flies at once.

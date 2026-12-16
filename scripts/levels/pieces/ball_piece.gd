@@ -42,6 +42,11 @@ func top_at(x: float, z: float) -> float:
 	return c.y + sqrt(radius * radius - d * d)
 
 
+func fields() -> Array[Field]:
+	var h := minf(height, radius * 2.0)
+	return [Field.ball_of(Transform3D(Basis(), Vector3(0, h - radius, 0)), radius, radius - h)]
+
+
 func shapes() -> Array:
 	var h := minf(height, radius * 2.0)
 	var mid := Vector3(0, h - radius, 0)

@@ -146,3 +146,16 @@ Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Coun
   basin is solid out to its drawn edge, and the bandstand's railings run between its posts
   (the old code turned them sideways, so they stuck out as invisible 3 m walls).
 - Still code (scripts/levels/park/): the ducks and pigeons, the leprechauns themselves.
+
+## Whole: many pieces, one surface
+
+A level that should look grown or carved, not stacked: put its pieces under a **Whole** node (scripts/levels/whole/whole.gd) and press its
+**Bake** button. All of them melt into one closed surface, saved as a file (assets/models/levels/). The pieces stay: move one, bake again
+(the test "whole: ... baked as its pieces are now" tells you when you forgot). scenes/levels/throat.tscn is the example.
+- **Four new pieces** (scenes/pieces/): round_room (a round shaft), tunnel (a way through, along points you drag), arch, buttress (a support
+  that swells out of a wall). Boxes, ramps and cylinders melt too. A piece can be solid or dug out of the rock.
+- **joint** (each piece): how softly it runs into the others. A top that should be level with the floor beside it: 0.1 to 0.5, or it swells there.
+- **wander**: how far walls stray from straight. Sideways only: floors stay exactly flat.
+- **surface** (resources/surfaces/throat/): what a piece is made of; where two meet there's a clean line.
+- **For running:** no buttress on a wall you're meant to wall-run along. **For enemies:** ramps of 17 degrees or less, or they can't walk them.
+- Speeds are the same on it as on plain pieces (run, slide, jump, wall-run, climb: checked by `--only=whole`).

@@ -93,6 +93,8 @@ func _sections() -> Array:
 		["hide", func() -> void: await _hide_checks(_p())],
 		["skinlessmode", func() -> void: await _skinless_mode_checks()],
 		["pit", func() -> void: await _pit_checks()],
+		["whole", func() -> void: await _whole_checks(_p())],
+		["throat", func() -> void: await _throat_checks()],
 		["partsettings", func() -> void: await _part_settings_checks()],
 		["crowdcost", func() -> void: await _crowd_cost_checks(_p())],
 		["hits", func() -> void: await _hit_move_checks(_p())],

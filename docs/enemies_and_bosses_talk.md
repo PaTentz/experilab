@@ -996,3 +996,22 @@ about 30 m up. Ramps everywhere, three jump pads, an updraft, hooks on chains, p
 **Claude's own additions, the user hasn't said anything about them:** every enemy comes to the floor you're on; RAWHIDE leaps up to 10 m and
 the HASP up to 9 m between floors (it hid before; it still does where there is no way up); they know where you are after 1.2 s.
 **For the user to judge by playing:** damage, how long the warnings are, how many at once.
+
+## 2026-12-16: the Throat, stranger enemies, a darker look (stage 1 of 6: a sample)
+
+**User's words:** "these new stuff that you are making look awesome! I kinda like the atmosphere (and i wouldnt mind pushing it further)",
+"create different and more, otherwordly and unsettling enemies. be imaginative", "more enemies in the air (flying? floating?)", "some of the
+enemies may patrol? some enemies could work as packs, but some that are not working as packs, we still could have MORE of them spawned. we may
+also need to start creating some enemies that throw projectiles", "the player can develop lot's of speed. we need the enemies, to be able to
+work around that somehow, so that it's harder for the player".
+**Decided:**
+- "i dont want enemies like me. i only want weird, nightmarish, otherwordly, lovecraftian, hellish, surreal, unsettling enemies".
+- "i like the visual direction we've chosen, with the fleshes and stuff, but not everything should be the "same"": each new one its own material.
+- The CHANDELIER: "Don't touch it at all" (its rope too).
+- Enemies that throw things are allowed now.
+- **KNOCK: "should only be on surfaces! it fits him! not in the middle of the route", "because he looks like a door".** So: in walls, floors,
+  ceilings, never standing free. (The plan had it standing ahead of you, in your way: that part is out. How it gets in your way from a wall is
+  still to be worked out before its fight is built.)
+**Claude's five (in the plan the user said yes to, names are Claude's):** CHOIR, WITNESS, KNOT, DEEPMOUTH, KNOCK. Bodies made so far, only to look at,
+no fight: **WITNESS** (rings of old gold inside each other, full of half-closed eyes that open when you come near) in the Well, **KNOCK** (a rotten
+door, stars behind it, an arm with five elbows) in a wall of the Ribs and one down in the Well.

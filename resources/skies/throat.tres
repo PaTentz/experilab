@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkyLook" format=3]
+
+[ext_resource type="Script" uid="uid://k8gfynbuok45" path="res://scripts/fx/sky_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+title = "The Throat"
+ambient_color = Color(0.42, 0.44, 0.52, 1)
+ambient_energy = 0.4
+moon_light_color = Color(0.9, 0.78, 0.82, 1)
+moon_light_energy = 0.0
+haze_color = Color(0.02, 0.025, 0.035, 1)
+glow_intensity = 1.0

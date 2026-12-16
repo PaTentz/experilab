@@ -1,0 +1,638 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/greybox.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/levels/throat_stone.res" id="2"]
+[ext_resource type="Script" path="res://scripts/levels/whole/whole.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/ribs_wall.tres" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/round_room.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/tunnel.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/box.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/ramp.tscn" id="8"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/ribs_bone.tres" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/arch.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/ball.tscn" id="11"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/well_wall.tres" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/cylinder.tscn" id="13"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/well_ledge.tres" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/buttress.tscn" id="15"]
+[ext_resource type="Material" path="res://assets/materials/throat/shaft_pale.tres" id="16"]
+[ext_resource type="Material" path="res://assets/materials/throat/shaft_cold.tres" id="17"]
+[ext_resource type="PackedScene" path="res://scenes/props/torch.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://scenes/props/meat_hook.tscn" id="19"]
+[ext_resource type="Script" path="res://scripts/kit/body_on_show.gd" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/witness_body.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/knock_body.tscn" id="22"]
+
+[sub_resource type="CylinderMesh" id="Shaft1"]
+top_radius = 1.4
+bottom_radius = 3.6
+height = 14.0
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="CylinderMesh" id="Shaft2"]
+top_radius = 1.4
+bottom_radius = 3.8
+height = 14.0
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="CylinderMesh" id="ShaftSky"]
+top_radius = 5
+bottom_radius = 9
+height = 52.0
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="Throat" type="Node3D"]
+script = ExtResource("1")
+spawn = Vector3(0, 0.1, 28)
+wants_nav = true
+nav_radius = 1.25
+nav_height = 3.25
+shadow_distance = 70
+
+[node name="Stone" type="Node3D" parent="."]
+script = ExtResource("3")
+rock = true
+cell = 0.45
+blend = 0.9
+wander = 0.35
+wander_size = 8
+baked = ExtResource("2")
+
+[node name="Ribs" type="Node3D" parent="Stone"]
+
+[node name="Well" type="Node3D" parent="Stone"]
+
+[node name="Start" parent="Stone/Ribs" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 27)
+radius = 9.5
+walls = 3
+dome = 8
+surface = ExtResource("4")
+
+[node name="Hall" parent="Stone/Ribs" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
+width = 14
+walls = 4.5
+dome = 8
+to = Vector3(0, 0, -51.3)
+bend = Vector3(7, 0, 0)
+surface = ExtResource("4")
+
+[node name="SideLeft" parent="Stone/Ribs" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.995, 0, 6)
+radius = 5
+walls = 3
+dome = 4
+surface = ExtResource("4")
+
+[node name="SideRight" parent="Stone/Ribs" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.129, 1.6, -12)
+radius = 5.5
+walls = 3
+dome = 5
+surface = ExtResource("4")
+
+[node name="CrackAbove1" parent="Stone/Ribs" instance=ExtResource("7")]
+transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, 3.778, 9, 8)
+size = Vector3(1.6, 14, 7)
+carves = true
+surface = ExtResource("4")
+
+[node name="CrackAbove2" parent="Stone/Ribs" instance=ExtResource("7")]
+transform = Transform3D(0.951057, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.951057, 1.93, 9, -14)
+size = Vector3(1.4, 14, 8)
+carves = true
+surface = ExtResource("4")
+
+[node name="Ledge" parent="Stone/Ribs" instance=ExtResource("7")]
+transform = Transform3D(0.997564, 0, -0.069756, 0, 1, 0, 0.069756, 0, 0.997564, -3.471, -1, -11)
+size = Vector3(5, 4.4, 19)
+surface = ExtResource("4")
+
+[node name="StepUp" parent="Stone/Ribs" instance=ExtResource("7")]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -0.971, -1, 0.6)
+size = Vector3(3.6, 2.7, 3.4)
+surface = ExtResource("4")
+
+[node name="RightRamp" parent="Stone/Ribs" instance=ExtResource("8")]
+transform = Transform3D(0.374607, 0, -0.927184, 0, 1, 0, 0.927184, 0, 0.374607, 6.64, -0.05, -7.6)
+width = 5
+rise = 1.65
+run = 5
+thickness = 2
+surface = ExtResource("4")
+
+[node name="Rib1" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.997564, 1.232, -0.4, 17)
+width = 11.9
+height = 10.8
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib2" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 2.279, -0.4, 11.5)
+width = 11.4
+height = 11.3
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib3" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.996195, 0, 0.087156, 0, 1, 0, -0.087156, 0, 0.996195, 3.005, -0.4, 6)
+width = 12.4
+height = 10.8
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib4" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.999391, 0, -0.034899, 0, 1, 0, 0.034899, 0, 0.999391, 3.408, -0.4, 0.5)
+width = 11.9
+height = 11.3
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib5" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.994522, 0, -0.104528, 0, 1, 0, 0.104528, 0, 0.994522, 3.49, -0.4, -5)
+width = 11.4
+height = 10.8
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib6" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.987688, 0, -0.156434, 0, 1, 0, 0.156434, 0, 0.987688, 3.25, -0.4, -10.5)
+width = 12.4
+height = 11.3
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib7" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, 0.978148, 2.689, -0.4, -16)
+width = 11.9
+height = 10.8
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Rib8" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, 0.970296, 1.805, -0.4, -21.5)
+width = 11.4
+height = 11.3
+feet = 1.9
+top = 1
+deep = 1.5
+roundness = 1
+joint = 0.5
+surface = ExtResource("9")
+
+[node name="Spine1" parent="Stone/Ribs" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11, 19)
+width = 1.5
+walls = 0.5
+dome = 1.2
+to = Vector3(0, 0, -43)
+bend = Vector3(6.3, 0, 0)
+carves = false
+joint = 0.7
+surface = ExtResource("9")
+
+[node name="Heap1" parent="Stone/Ribs" instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.175, -0.1, 13)
+radius = 4.625
+height = 0.8
+joint = 0.6
+surface = ExtResource("4")
+
+[node name="Heap2" parent="Stone/Ribs" instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.699, -0.1, 2.5)
+radius = 2.363
+height = 1.5
+joint = 0.6
+surface = ExtResource("4")
+
+[node name="Heap3" parent="Stone/Ribs" instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.752, -0.1, -17)
+radius = 5.95
+height = 0.7
+joint = 0.6
+surface = ExtResource("4")
+
+[node name="Shaft" parent="Stone/Well" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, -43)
+radius = 16
+walls = 40
+dome = 8
+surface = ExtResource("12")
+
+[node name="Eye" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 38, -43)
+radius = 5
+top_radius = 7
+height = 22
+carves = true
+surface = ExtResource("12")
+
+[node name="Doorstep" parent="Stone/Well" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, -30.1)
+size = Vector3(13, 1.6, 6.4)
+joint = 0.1
+surface = ExtResource("14")
+
+[node name="Down1" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, -6.45, 0, -31.828)
+width = 5.4
+rise = -2.35
+run = 7.973
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Down2" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.994522, 0, 0.104528, 0, 1, 0, -0.104528, 0, 0.994522, -11.785, -2.35, -37.753)
+width = 5.4
+rise = -2.35
+run = 7.973
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Down3" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, -12.618, -4.7, -45.682)
+width = 5.4
+rise = -2.35
+run = 7.973
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee1" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.121, -5, -30.483)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge1" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.559193, 0, -0.829038, 0, 1, 0, 0.829038, 0, 0.559193, 3.121, 0, -30.483)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee2" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.436, -2.25, -35.418)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge2" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 10.436, 2.75, -35.418)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee3" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.869, 0.5, -43.9)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge3" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, 12.869, 5.5, -43.9)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee4" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.279, 3.25, -51.961)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee5" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.348, 6, -55.829)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge5" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(-0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, -0.241922, 1.348, 11, -55.829)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee6" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.214, 8.75, -53.695)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge6" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(-0.809017, 0, 0.587785, 0, 1, 0, -0.587785, 0, -0.809017, -7.214, 13.75, -53.695)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee7" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 11.5, -46.556)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge7" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(-0.997564, 0, -0.069756, 0, 1, 0, 0.069756, 0, -0.997564, -12.4, 16.5, -46.556)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee8" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.785, 14.25, -37.753)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee9" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.655, 17, -31.406)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge9" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(-0.104528, 0, -0.994522, 0, 1, 0, 0.994522, 0, -0.104528, -5.655, 22, -31.406)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee10" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.121, 19.75, -30.483)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge10" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.559193, 0, -0.829038, 0, 1, 0, 0.829038, 0, 0.559193, 3.121, 24.75, -30.483)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee11" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.436, 22.5, -35.418)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Ledge11" parent="Stone/Well" instance=ExtResource("8")]
+transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 10.436, 27.5, -35.418)
+width = 5.4
+rise = 2.75
+run = 8.824
+thickness = 1.5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Knee12" parent="Stone/Well" instance=ExtResource("13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.869, 25.25, -43.9)
+radius = 0.8
+top_radius = 2.75
+height = 5
+joint = 0.5
+surface = ExtResource("14")
+
+[node name="Out" parent="Stone/Well" instance=ExtResource("6")]
+transform = Transform3D(0.069756, 0, -0.997564, 0, 1, 0, 0.997564, 0, 0.069756, 11.582, 30.25, -43.81)
+width = 6
+walls = 3
+dome = 3
+to = Vector3(0, 0, -13)
+surface = ExtResource("14")
+
+[node name="Pier1" parent="Stone/Well" instance=ExtResource("15")]
+transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 15.411, -7.5, -37.391)
+width = 9
+height = 44
+bottom = 1.5
+top = 0.9
+joint = 3
+surface = ExtResource("12")
+
+[node name="Pier2" parent="Stone/Well" instance=ExtResource("15")]
+transform = Transform3D(-0.642788, 0, -0.766044, 0, 1, 0, 0.766044, 0, -0.642788, -12.563, -7.5, -53.542)
+width = 9
+height = 44
+bottom = 1.5
+top = 0.9
+joint = 3
+surface = ExtResource("12")
+
+[node name="Light" type="Node3D" parent="."]
+
+[node name="Day1" type="SpotLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.778, 20, 8)
+light_color = Color(1, 0.85, 0.63, 1)
+light_energy = 26
+shadow_enabled = true
+spot_range = 26
+spot_angle = 26
+
+[node name="Day2" type="SpotLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 1.93, 20, -14)
+light_color = Color(1, 0.85, 0.63, 1)
+light_energy = 26
+shadow_enabled = true
+spot_range = 26
+spot_angle = 28
+
+[node name="Shaft1" type="MeshInstance3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.778, 6.5, 8)
+cast_shadow = 0
+mesh = SubResource("Shaft1")
+surface_material_override/0 = ExtResource("16")
+
+[node name="Shaft2" type="MeshInstance3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.93, 6.5, -14)
+cast_shadow = 0
+mesh = SubResource("Shaft2")
+surface_material_override/0 = ExtResource("16")
+
+[node name="Fill1" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 27)
+light_color = Color(0.95, 0.66, 0.42, 1)
+light_energy = 1.6
+omni_range = 15
+
+[node name="Fill2" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.498, 7, -3)
+light_color = Color(0.95, 0.78, 0.6, 1)
+light_energy = 1.2
+omni_range = 16
+
+[node name="ByKnock" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 3.6, -1.2)
+light_color = Color(0.95, 0.78, 0.6, 1)
+light_energy = 2
+omni_range = 7
+
+[node name="Sky" type="SpotLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 56, -43)
+light_color = Color(0.48, 0.68, 1, 1)
+light_energy = 110
+shadow_enabled = true
+spot_range = 78
+spot_angle = 24
+
+[node name="ShaftSky" type="MeshInstance3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -43)
+cast_shadow = 0
+mesh = SubResource("ShaftSky")
+surface_material_override/0 = ExtResource("17")
+
+[node name="Cold1" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -43)
+light_color = Color(0.22, 0.46, 0.78, 1)
+light_energy = 7
+omni_range = 24
+omni_attenuation = 0.8
+
+[node name="Cold2" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 25, -43)
+light_color = Color(0.3, 0.5, 0.82, 1)
+light_energy = 8
+omni_range = 28
+omni_attenuation = 0.8
+
+[node name="Torch1" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 5.301, 3.1, -28.435)
+
+[node name="Torch2" parent="." instance=ExtResource("18")]
+transform = Transform3D(-0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, -0.34202, 14.565, 8.6, -48.301)
+
+[node name="Torch3" parent="." instance=ExtResource("18")]
+transform = Transform3D(-0.829038, 0, -0.559193, 0, 1, 0, 0.559193, 0, -0.829038, -8.667, 16.85, -55.85)
+
+[node name="Torch4" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.406737, 0, -0.913545, 0, 1, 0, 0.913545, 0, 0.406737, -14.16, 22.35, -36.696)
+
+[node name="Torch5" parent="." instance=ExtResource("18")]
+transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, 9.963, 30.6, -31.126)
+
+[node name="TorchStart" parent="." instance=ExtResource("18")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.1, 3, 27)
+
+[node name="Hook1" parent="." instance=ExtResource("19")]
+transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 2, 9, -39)
+
+[node name="Hook2" parent="." instance=ExtResource("19")]
+transform = Transform3D(-0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, -0.766044, -5, 16, -46)
+
+[node name="Hook3" parent="." instance=ExtResource("19")]
+transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 4, 23, -48)
+
+[node name="Hook4" parent="." instance=ExtResource("19")]
+transform = Transform3D(0.173648, 0, -0.984808, 0, 1, 0, 0.984808, 0, 0.173648, -2, 30, -40)
+
+[node name="ShowWitness" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 3.4, -43.5)
+script = ExtResource("20")
+near = 34
+does = PackedStringArray("watch")
+takes = 1.4
+
+[node name="Body" parent="ShowWitness" instance=ExtResource("21")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 0, 0)
+
+[node name="ShowKnock" type="Node3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.45, -0.05, -1.95)
+script = ExtResource("20")
+near = 10
+does = PackedStringArray("open", "reach")
+takes = 0.7
+
+[node name="Body" parent="ShowKnock" instance=ExtResource("22")]
+
+[node name="ShowKnockWell" type="Node3D" parent="."]
+transform = Transform3D(-0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866025, 7.95, -1.2, -56.77)
+script = ExtResource("20")
+near = 13
+does = PackedStringArray("open", "reach")
+takes = 0.7
+
+[node name="Body" parent="ShowKnockWell" instance=ExtResource("22")]
+

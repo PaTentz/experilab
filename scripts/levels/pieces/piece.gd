@@ -39,6 +39,23 @@ const DEFAULT_SURFACE := preload("res://resources/surfaces/block.tres")
 		drawn = v
 		_changed()
 
+@export_group("In a Whole")
+## Under a Whole (docs/level_pieces.md): it cuts a hole of its shape out of everything above it in the
+## tree, instead of adding itself. What it's made of is then what the hole's walls are made of.
+@export var carves := false:
+	set(v):
+		carves = v
+		_changed()
+## How softly it runs into the others there, metres. 0 = a hard corner. Below 0: as the Whole says (blend).
+@export_range(-1.0, 4.0, 0.05) var joint := -1.0
+
+## (The Whole it's under shows itself baked: its own drawing stays hidden. Not saved.)
+var melted := false:
+	set(v):
+		if melted != v:
+			melted = v
+			_changed()
+
 var _preview: Node3D   ## the editor's drawing of it (not saved)
 static var _ghost_mat: StandardMaterial3D
 
@@ -52,6 +69,24 @@ func boxes() -> Array:
 ## a look only; no mesh: solid only (invisible); no mat: the piece's surface.
 func shapes() -> Array:
 	return []
+
+
+## What it is for a Whole, which melts pieces together: simple shapes in the piece's space (Field).
+func fields() -> Array[Field]:
+	var out: Array[Field] = []
+	for b: Array in boxes():
+		out.append(Field.box_of(b[0], b[1]))
+	return out
+
+
+## The Whole it's melted into, or null.
+func whole_of() -> Whole:
+	var n := get_parent()
+	while n != null:
+		if n is Whole:
+			return n
+		n = n.get_parent()
+	return null
 
 
 ## How it's drawn: its surface's look, with the marks of the surface's rules.
@@ -155,6 +190,9 @@ func _changed() -> void:
 func _redraw() -> void:
 	if _preview != null:
 		_preview.queue_free()
+	_preview = null
+	if melted:
+		return
 	_preview = Node3D.new()
 	add_child(_preview, false, Node.INTERNAL_MODE_BACK)
 	var mat := material()
@@ -170,7 +208,7 @@ func _redraw() -> void:
 		if m != null:
 			parts_seen.append({"xf": s["xf"], "mesh": m, "mat": s["mat"] if s.get("mat") != null else mat, "shown": shown})
 	for p: Dictionary in parts_seen:
-		var see_through: bool = not drawn or not bool(p["shown"])   # (an invisible solid part: shown pale)
+		var see_through: bool = carves or not drawn or not bool(p["shown"])   # (an invisible solid part, or a hole: shown pale)
 		_preview.add_child(_mesh_of(p["mesh"], p["xf"], _ghost() if see_through else p["mat"]))
 
 

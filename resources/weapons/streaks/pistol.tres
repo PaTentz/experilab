@@ -7,3 +7,7 @@ script = ExtResource("1")
 width = 1.4
 length = 3.0
 speed = 220.0
+color = Color(1, 0.36, 0.16, 1)
+flash_color = Color(1, 0.4, 0.18, 1)
+flash_size = 1.35
+hit_color = Color(1, 0.42, 0.2, 1)

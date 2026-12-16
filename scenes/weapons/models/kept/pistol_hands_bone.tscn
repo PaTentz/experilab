@@ -1,0 +1,363 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/models/hand_cannon_model.gd" id="1_model"]
+[ext_resource type="Script" path="res://scripts/weapons/models/beveled_box.gd" id="2"]
+[ext_resource type="Material" path="res://assets/materials/weapons/black_iron.tres" id="iron"]
+[ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="leather"]
+[ext_resource type="Material" path="res://assets/materials/weapons/old_brass.tres" id="brass"]
+[ext_resource type="Material" path="res://assets/materials/weapons/old_bone.tres" id="bone"]
+[ext_resource type="Material" path="res://assets/materials/weapons/black_hose.tres" id="hose"]
+[ext_resource type="Material" path="res://assets/materials/weapons/burning_core_bone.tres" id="core"]
+[ext_resource type="Material" path="res://assets/materials/weapons/burning_cells_bone.tres" id="cells"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/ribs.res" id="m_ribs"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/frame.res" id="m_frame"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/spine.res" id="m_spine"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/claw.res" id="m_claw"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/core.res" id="m_core"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/drum.res" id="m_drum"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/cells.res" id="m_cells"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/brass.res" id="m_brass"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/ring.res" id="m_ring"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/hoses.res" id="m_hoses"]
+[ext_resource type="ArrayMesh" path="res://assets/models/hand_cannon_bone/butt.res" id="m_butt"]
+
+[sub_resource type="PrimitiveMesh" id="mesh_grip"]
+script = ExtResource("2")
+size = Vector3(0.086, 0.15, 0.105)
+bevel = 0.013
+
+[sub_resource type="Animation" id="anim_shot"]
+length = 0.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Crane/Drum:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.16, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0.523599), Vector3(0, 0, 0.523599)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Claw1/Bone:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.07, 0.17, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.95, 0, 0), Vector3(0.75, 0, 0), Vector3(-0.06, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Claw2/Bone:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.07, 0.17, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.95, 0, 0), Vector3(0.75, 0, 0), Vector3(-0.06, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Claw3/Bone:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.07, 0.17, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.95, 0, 0), Vector3(0.75, 0, 0), Vector3(-0.06, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Claw4/Bone:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.07, 0.17, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.95, 0, 0), Vector3(0.75, 0, 0), Vector3(-0.06, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Claw5/Bone:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.025, 0.07, 0.17, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.95, 0, 0), Vector3(0.75, 0, 0), Vector3(-0.06, 0, 0), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="lib_shot"]
+_data = {
+&"shot": SubResource("anim_shot")
+}
+
+[sub_resource type="Animation" id="anim_reload"]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Crane:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.16, 0.8, 0.88, 0.9, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 1.75), Vector3(0, 0, 1.75), Vector3(0, 0, -0.03), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Crane/Drum/Rounds:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.17, 0.23, 0.36, 0.37, 0.5, 0.6, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0.1), Vector3(0, -0.12, 0.42), Vector3(0, 0.02, 0.24), Vector3(0, 0.01, 0.2), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Crane/Drum:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.6, 0.86, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 6.283185), Vector3(0, 0, 6.283185)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Hold:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.22, 0.36, 0.5, 0.78, 0.86, 0.92, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.4, 0.08, -0.25), Vector3(0.65, 0.1, -0.3), Vector3(0.6, 0.1, -0.3), Vector3(0.12, 0.2, -0.35), Vector3(0.12, 0.2, -0.35), Vector3(0.1, 0.05, -0.1), Vector3(0.16, 0, 0.08), Vector3(0, 0, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Hold:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.8, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-0.07, 0.05, -0.1), Vector3(-0.07, 0.05, -0.1), Vector3(0, 0, 0)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Claw1/Bone:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.82, 0.94, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.6, 0, 0), Vector3(0.6, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Claw2/Bone:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.132, 0.832, 0.94, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.6, 0, 0), Vector3(0.6, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Claw3/Bone:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.144, 0.844, 0.94, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.6, 0, 0), Vector3(0.6, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Claw4/Bone:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.156, 0.856, 0.94, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.6, 0, 0), Vector3(0.6, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Claw5/Bone:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.16799999999999998, 0.868, 0.94, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.6, 0, 0), Vector3(0.6, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Crane/Drum/Rounds:visible")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.36, 0.48),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+
+[sub_resource type="AnimationLibrary" id="lib_reload"]
+_data = {
+&"reload": SubResource("anim_reload")
+}
+
+[node name="PistolHands" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="Ribs" type="MeshInstance3D" parent="." groups=["lit_from_inside"]]
+material_override = ExtResource("iron")
+cast_shadow = 0
+mesh = ExtResource("m_ribs")
+
+[node name="Frame" type="MeshInstance3D" parent="." groups=["lit_from_inside"]]
+material_override = ExtResource("iron")
+cast_shadow = 0
+mesh = ExtResource("m_frame")
+
+[node name="Core" type="MeshInstance3D" parent="." groups=["burns"]]
+material_override = ExtResource("core")
+cast_shadow = 0
+mesh = ExtResource("m_core")
+
+[node name="Spine" type="MeshInstance3D" parent="."]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_spine")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("m_ring")
+
+[node name="Hoses" type="MeshInstance3D" parent="."]
+material_override = ExtResource("hose")
+cast_shadow = 0
+mesh = ExtResource("m_hoses")
+
+[node name="Butt" type="MeshInstance3D" parent="."]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_butt")
+
+[node name="Claw1" type="Node3D" parent="."]
+transform = Transform3D(0.80902, -0.58779, 0, 0.58779, 0.80902, 0, 0, 0, 1, -0.04373, 0.17419, -0.636)
+
+[node name="Bone" type="MeshInstance3D" parent="Claw1" groups=["lit_from_inside"]]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_claw")
+
+[node name="Claw2" type="Node3D" parent="."]
+transform = Transform3D(-0.30902, -0.95106, 0, 0.95106, -0.30902, 0, 0, 0, 1, -0.07076, 0.09101, -0.636)
+
+[node name="Bone" type="MeshInstance3D" parent="Claw2" groups=["lit_from_inside"]]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_claw")
+
+[node name="Claw3" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0.0396, -0.636)
+
+[node name="Bone" type="MeshInstance3D" parent="Claw3" groups=["lit_from_inside"]]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_claw")
+
+[node name="Claw4" type="Node3D" parent="."]
+transform = Transform3D(-0.30902, 0.95106, 0, -0.95106, -0.30902, 0, 0, 0, 1, 0.07076, 0.09101, -0.636)
+
+[node name="Bone" type="MeshInstance3D" parent="Claw4" groups=["lit_from_inside"]]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_claw")
+
+[node name="Claw5" type="Node3D" parent="."]
+transform = Transform3D(0.80902, 0.58779, 0, -0.58779, 0.80902, 0, 0, 0, 1, 0.04373, 0.17419, -0.636)
+
+[node name="Bone" type="MeshInstance3D" parent="Claw5" groups=["lit_from_inside"]]
+material_override = ExtResource("bone")
+cast_shadow = 0
+mesh = ExtResource("m_claw")
+
+[node name="Crane" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.054, -0.012, -0.10200000000000001)
+
+[node name="Drum" type="MeshInstance3D" parent="Crane"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.054, 0.126, 0)
+material_override = ExtResource("iron")
+cast_shadow = 0
+mesh = ExtResource("m_drum")
+
+[node name="Rounds" type="Node3D" parent="Crane/Drum"]
+
+[node name="Cells" type="MeshInstance3D" parent="Crane/Drum/Rounds"]
+unique_name_in_owner = true
+material_override = ExtResource("cells")
+cast_shadow = 0
+mesh = ExtResource("m_cells")
+
+[node name="Collars" type="MeshInstance3D" parent="Crane/Drum/Rounds"]
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("m_brass")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, -0.085, 0.092)
+material_override = ExtResource("leather")
+cast_shadow = 0
+mesh = SubResource("mesh_grip")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11399999999999999, -0.72)
+
+[node name="Hold" type="Node3D" parent="."]
+
+[node name="Shot" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("lib_shot")
+
+[node name="Reload" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("lib_reload")

@@ -10,9 +10,12 @@ func _init() -> void:
 			file = a
 	var who := file.get_file().get_basename()
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
-	var skin: Material = load("res://assets/materials/flesh/%s.tres" % who)
 	for piece: String in all:
 		var d: Dictionary = all[piece]
+		var skin: Material = null   # (its own material, else its enemy's, else flesh of its name)
+		for path: String in ["res://assets/materials/%s/%s.tres" % [who, piece], "res://assets/materials/%s/%s.tres" % [who, who], "res://assets/materials/flesh/%s.tres" % who]:
+			if skin == null and ResourceLoader.exists(path):
+				skin = load(path)
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = _v3(d["p"])

@@ -103,6 +103,12 @@ func show_state(delta: float, _charge: float, _busy: bool) -> void:
 	animate(delta)
 
 
+## How many rounds are in it (`left` of `full`): nothing here; a gun that shows them on itself has its own
+## (HandCannonModel's cells). A friend's copy is never told: it stays full.
+func show_rounds(_left: int, _full: int) -> void:
+	pass
+
+
 ## The thrown part (a node named "Thrown") is out (`out`: hidden) or back in the hand.
 func show_thrown(out: bool) -> void:
 	var t := get_node_or_null("Thrown") as Node3D

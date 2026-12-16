@@ -453,3 +453,13 @@ too. A respawn (and so a retry) fills everything.
 
 **Recordings:** `switch_key`, `switch_scroll`, `switch_radial`, `ammo_dry_<weapon>`,
 `ammo_pickups`, and a `loadout` event on every change.
+
+## The pistol's look: a hand cannon (2026-12-16)
+
+The user: "i want it to look and feel more like a hand cannon gun", "i was talking more about how it looks", "bigger and more sci-fi? and
+nightmarish?", then "more sci-fi/technological but keep the previous version somewhere". **Only its looks: damage, fire rate, rounds and reload are as they were.**
+- **In the game:** scenes/weapons/models/pistol_hands.tscn (made by tools/bodies/hand_cannon.js). Three split rails round a fire, prongs that
+  snap open, twelve cells: one goes dark with every shot. The screen on its back shows your rounds (scripts/weapons/models/hand_cannon_model.gd).
+- **Kept, the half-bone one:** scenes/weapons/models/kept/pistol_hands_bone.tscn (its own meshes; made by hand_cannon_bone.js). To use it: put it
+  in resources/weapons/pistol_def.tres, "hands model".
+- It throws out no casings (a setting of every weapon: "drops casing"). Its bullets and flash are ember orange.

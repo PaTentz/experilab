@@ -1,0 +1,53 @@
+shader_type spatial;
+// Iron, brass, leather, bone that was used for years: what weapons and the things in dark places are made of.
+// It stays on the thing as it moves (its own space, not the world's). Vertex colour: red = how worn (its edges), green = light that reaches it.
+
+uniform sampler2D stone : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D stone_normal : repeat_enable, filter_linear_mipmap_anisotropic, hint_normal;
+uniform vec4 colour : source_color = vec4(0.085, 0.085, 0.095, 1.0);
+uniform vec4 colour_b : source_color = vec4(0.05, 0.045, 0.045, 1.0);   // the other one, in blotches (rust, old oil)
+uniform vec4 worn : source_color = vec4(0.55, 0.53, 0.50, 1.0);         // where it's rubbed bare
+uniform float worn_amount : hint_range(0.0, 1.0) = 0.75;
+uniform float metal : hint_range(0.0, 1.0) = 0.9;
+uniform float rough : hint_range(0.0, 1.0) = 0.5;
+uniform float bump : hint_range(0.0, 2.0) = 0.5;
+uniform float size : hint_range(0.02, 4.0) = 0.35;                      // metres one picture covers
+uniform vec4 grime : source_color = vec4(0.09, 0.006, 0.006, 1.0);      // what's dried on it
+uniform float grime_amount : hint_range(0.0, 1.0) = 0.25;
+uniform vec4 inner : source_color = vec4(1.0, 0.10, 0.03, 1.0);         // light from something burning inside it (blue = where it falls)
+instance uniform float inner_light = 0.0;
+
+varying vec3 at;
+varying vec3 way;
+
+void vertex() {
+	at = VERTEX;
+	way = NORMAL;
+}
+
+vec4 tri(sampler2D t, vec3 p, vec3 w) {
+	return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z;
+}
+
+void fragment() {
+	vec3 w = pow(abs(normalize(way)), vec3(6.0));
+	w /= w.x + w.y + w.z;
+	vec3 p = at / size;
+	vec4 a = tri(stone, p, w);
+	vec4 b = tri(stone, p * 3.1 + 0.4, w);
+	float bare = smoothstep(0.45, 0.75, COLOR.r * 0.75 + (a.g - 0.5) * 0.9 + (b.g - 0.5) * 0.4) * worn_amount;
+	bare = max(bare, smoothstep(0.80, 0.90, b.g) * worn_amount * 0.5);   // (scratches on the flat)
+	float dried = smoothstep(0.60, 0.72, a.r * 0.7 + b.r * 0.3 + (grime_amount - 0.5) * 0.5) * step(0.01, grime_amount);
+	vec3 c = mix(colour.rgb, colour_b.rgb, smoothstep(0.38, 0.62, a.r)) * (0.75 + 0.5 * b.g);
+	c = mix(c, worn.rgb, bare);
+	c = mix(c, grime.rgb, dried * (1.0 - bare * 0.6));
+	vec3 n = (tri(stone_normal, p, w).xyz * 2.0 - 1.0) * bump * (1.0 - bare * 0.6);
+	vec3 bent = normalize(way) + w.x * vec3(0.0, n.y, n.x) + w.y * vec3(n.x, 0.0, n.y) + w.z * vec3(n.x, n.y, 0.0);
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(bent, 0.0)).xyz);
+	ALBEDO = c * mix(0.03, 1.0, pow(COLOR.g, 0.6));
+	EMISSION = inner.rgb * (c * 5.0 + 0.04) * COLOR.b * inner_light;
+	AO = mix(0.35, 1.0, COLOR.g);
+	METALLIC = metal * (1.0 - dried * 0.8);
+	ROUGHNESS = clamp(mix(rough + (b.g - 0.5) * 0.35, 0.30, bare) - dried * 0.1, 0.05, 1.0);
+	SPECULAR = 0.5 * smoothstep(0.0, 0.5, COLOR.g);
+}

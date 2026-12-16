@@ -196,6 +196,43 @@ func _weapon_list_checks(player) -> void:
 	sg.show_state(1.0, 0.0, false)
 	_check("weapons: the shotgun's pump slides back after a shot and returns", racked > 0.05 and is_equal_approx(pump.position.z, rest_z), [racked, pump.position.z, rest_z])
 	sg.queue_free()
+	# The hand cannon shows its rounds on itself: a cell goes dark with every shot (the top one, then the drum
+	# turns it aside), its screen counts with it, the prongs snap open, and a reload lights the cells again. The
+	# one that was kept (half bone) still works the same. Only its looks changed: the numbers are the pistol's old ones.
+	var hc_got := []
+	var hc_stats = W.def(W.slot_of(&"pistol")).stats
+	for path: String in ["res://scenes/weapons/models/pistol_hands.tscn", "res://scenes/weapons/models/kept/pistol_hands_bone.tscn"]:
+		var hc: WeaponModel = load(path).instantiate()
+		hc.stats = hc_stats
+		root.add_child(hc)
+		var cells := hc.get_node("%Cells") as GeometryInstance3D
+		var screen := hc.get_node_or_null("%Screen") as GeometryInstance3D
+		var dark := func() -> Array: return [int(cells.get_instance_shader_parameter(&"dark_from")), int(cells.get_instance_shader_parameter(&"dark_count"))]
+		hc.show_rounds(12, 12)
+		hc.animate(0.016)
+		var full: Array = dark.call()
+		hc.show_rounds(11, 12)
+		hc.fired()
+		hc.animate(0.025)
+		var shot: Array = dark.call()
+		var open: float = (hc.get_node("Claw1/Bone") as Node3D).rotation.x
+		hc.animate(0.5)
+		var after: Array = dark.call()
+		var count: bool = screen == null or is_equal_approx(screen.get_instance_shader_parameter(&"number"), 11.0)
+		hc.show_reload(true, 0.3, 0.016)
+		hc.animate(0.016)
+		var out: bool = (hc.get_node("Crane") as Node3D).rotation.z > 1.5
+		hc.show_reload(true, 0.82, 0.016)
+		hc.animate(0.016)
+		var fresh: Array = dark.call()
+		hc.show_reload(false, 0.0, 0.016)
+		hc.show_rounds(12, 12)
+		hc.animate(0.016)
+		var still: bool = (hc.get_node("Crane") as Node3D).rotation.is_zero_approx() and (hc.get_node("Claw1/Bone") as Node3D).rotation.is_zero_approx()
+		hc_got.append([full[1] == 0, shot == [0, 1], open > 0.5, after == [1, 1], count, out, fresh[1] == 0, still])
+		hc.queue_free()
+	_check("weapons: the hand cannon's cells go dark shot by shot, its screen counts, its prongs open, a reload lights it again (the kept one too); its numbers are the old ones",
+		hc_got.all(func(a: Array) -> bool: return not a.has(false)) and hc_stats.damage == 20.0 and hc_stats.fire_rate == 4.0 and hc_stats.magazine_size == 12 and hc_stats.reload_time == 1.1 and not hc_stats.drops_casing, hc_got)
 	# Each gun's own reload, from the "Reload" animation in its scene, in step with the reload:
 	# the rifle's magazine drops and its handle is pulled, the shotgun's shells go in, the
 	# sniper's bolt opens and rounds go in. Every part is back at rest after (the "Hold" too),

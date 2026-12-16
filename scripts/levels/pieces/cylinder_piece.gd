@@ -27,6 +27,10 @@ extends Piece
 		_changed()
 
 
+func fields() -> Array[Field]:
+	return [Field.cone_of(Transform3D(), radius, top_radius, height)]
+
+
 func shapes() -> Array:
 	var cm := CylinderMesh.new()
 	cm.bottom_radius = radius
