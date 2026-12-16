@@ -10,6 +10,7 @@ const HIDE := "res://scenes/kit/hide.tscn"
 const CHOIR := "res://scenes/kit/choir.tscn"
 const WITNESS := "res://scenes/kit/witness.tscn"
 const KNOT := "res://scenes/kit/knot.tscn"
+const DEEPMOUTH := "res://scenes/kit/deepmouth.tscn"
 
 
 ## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
@@ -613,6 +614,171 @@ func _ray_at_parts(from: Vector3, to: Vector3, player) -> PhysicsRayQueryParamet
 	return q
 
 
+## The Deepmouth: egg sacks that hatch where they land, and your three answers to them.
+func _deepmouth_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var full: float = player.max_health
+	var Brood = load("res://scripts/kit/brood.gd")
+	var at := Vector3(0, 300, 1700)
+	var box := _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = true
+	var f = await _beast_at(player, DEEPMOUTH, at, 22.0, {"max_health": 3000.0})
+	var sacks := func() -> Array: return get_nodes_in_group("kit_shots").filter(func(s) -> bool: return s.shooter == f and not s._ended)
+	var last := {"n": 0}
+	f.shot_fired.connect(func(_v) -> void: last.n += 1)
+
+	# Two sacks a throw, the second aimed anew; three young out of one, and never more than its limit.
+	f.force_move(&"throw")
+	await _until(func() -> bool: return last.n >= 1, 200)
+	await _until(func() -> bool: return not Brood.alive_of(f).is_empty(), 200)
+	var first: int = Brood.alive_of(f).size()
+	await _until(func() -> bool: return f.move == null and sacks.call().is_empty(), 300)
+	var thrown: int = last.n
+	f.force_move(&"throw")
+	await _until(func() -> bool: return last.n >= thrown + 2, 300)
+	await _until(func() -> bool: return f.move == null and sacks.call().is_empty(), 300)
+	var most: int = Brood.alive_of(f).size()
+	_check("deepmouth: it throws two egg sacks, three young come out of one where it lands, and never more than five are alive",
+		thrown == 2 and first == 3 and most == 5, [thrown, first, most])
+
+	# What hatches has its settings in the Lab with none alive, and a new one takes them without the menu being built anew.
+	for y in Brood.alive_of(f):
+		y.health.take_damage(999.0, y.global_position)
+	await _frames(40)
+	var lab = root.get_node("Lab")
+	var there: bool = lab._sections.has("Hatchling: stats") and lab._sections.has("Hatchling: legs")
+	var built: int = lab.kit.rebuilds
+	lab.set_value("Hatchling", "size", 2.0)
+	last.n = 0
+	f.force_move(&"throw")
+	await _until(func() -> bool: return last.n >= 2 and f.move == null and sacks.call().is_empty(), 500)
+	var sized: Array = Brood.alive_of(f).map(func(y) -> float: return y.size)
+	lab.set_value("Hatchling", "size", null)
+	_check("deepmouth: its young have their settings in the Lab with none alive, and those that hatch take them without rebuilding the menu",
+		there and sized.size() == 5 and sized.all(func(x: float) -> bool: return x == 2.0) and lab.kit.rebuilds == built, [there, sized, built, lab.kit.rebuilds])
+
+	# An effect with its flash at 0 has none at all (it used to be a white ball).
+	var Fx2 = root.get_node("Fx")
+	var flash = load("res://resources/kit/deepmouth/bite_burst.tres").duplicate(true)
+	var balls := func() -> int: return Fx2._root.get_children().filter(func(n) -> bool: return n is MeshInstance3D and n.mesh == Fx2._sphere_mesh and n.global_position.distance_to(at + Vector3.UP * 60) < 1.0).size()
+	Fx2.kill_burst(at + Vector3.UP * 60, Color.WHITE, flash)
+	var none: int = balls.call()
+	flash.flash_size = 1.0
+	Fx2.kill_burst(at + Vector3.UP * 60, Color.WHITE, flash)
+	_check("effects: a flash of size 0 is no flash", none == 0 and balls.call() == 1, [none, balls.call()])
+
+	# You run through the small ones at full speed; through anything else, or with that switched off, you don't.
+	var far := []
+	for solid: bool in [false, true]:
+		var small = await _beast_at(player, "res://scenes/kit/hatchling.tscn", at + Vector3(30, 0, 30), 6.0)
+		small.def = small.def.duplicate()
+		small.def.blocks_you = solid
+		await _frames(3)
+		small.def.moves.clear()
+		small.moves.clear()
+		player.global_position = small.global_position + Vector3(0, 0.1, 4.0)
+		var way: Vector3 = small.global_position - player.global_position
+		way.y = 0.0
+		var body: KinematicCollision3D = KinematicCollision3D.new()
+		var hit: bool = player.test_move(player.global_transform, way * 2.0, body) and body.get_collider() == small
+		far.append(hit)
+		small.queue_free()
+		await _frames(3)
+	_check("deepmouth: you run right through its young without losing speed; with Solid To You on, they're in your way", far == [false, true], far)
+
+	# The young come for you and jump; they die with the well.
+	player.invulnerable = false
+	player.max_health = 1000.0
+	player.health = 1000.0
+	f.brain_on = false
+	await _until(func() -> bool: return player.health < 1000.0, 400)
+	var bitten: float = 1000.0 - player.health
+	player.invulnerable = true
+	var parts := [0.0, 0.0]
+	for i in 2:   # (its water, its stones)
+		var p = f.get_node("Body/Rig/Ring/" + ["Throat", "Stones"][i])
+		parts[i] = p.damage_mult
+	_check("deepmouth: its young run at you and jump, a small bite each; its stones take less and its water double",
+		bitten > 0.0 and bitten <= 35.0 and parts == [2.0, 0.6], [bitten, parts])
+	for y in Brood.alive_of(f):
+		y.health.take_damage(999.0, y.global_position)
+	await _frames(3)
+
+	# Shot in the air: it bursts there, nothing comes out.
+	await _hold_weapon(player, 0)
+	last.n = 0
+	_put(player, at + Vector3(0, 0.1, 22))
+	f.force_move(&"throw")
+	await _until(func() -> bool: return last.n >= 1, 200)
+	await _frames(8)
+	var s = sacks.call()[0] if not sacks.call().is_empty() else null
+	var burst := false
+	for i in 40:
+		if s == null or not is_instance_valid(s) or s._ended:
+			break
+		_aim_at(player, s.global_position + s.velocity / 60.0)
+		await physics_frame
+		player.gun.try_fire()
+		burst = is_instance_valid(s) and s.shot_down
+		if burst:
+			break
+	for o in sacks.call():
+		o.set_off()
+	f.cancel_move()
+	await _frames(20)
+	_check("deepmouth: a sack you shoot in the air bursts with nothing coming out of it", burst and Brood.alive_of(f).is_empty(), [burst, Brood.alive_of(f).size()])
+
+	# Sent back into it: it hatches in there, it lies open and they eat it.
+	last.n = 0
+	f.force_move(&"throw")
+	await _until(func() -> bool: return last.n >= 1, 200)
+	await _frames(6)
+	var before: float = f.health.health
+	if not sacks.call().is_empty():
+		s = sacks.call()[0]
+		s.parry((f.get_node("Body/Rig/Ring/Mouth").global_position - s.global_position).normalized(), 2.0, 1.5, player)
+	var inside = f.get_node("HatchedInside")
+	var went_in: bool = await _until(func() -> bool: return inside.busy(), 120)
+	await _frames(2)
+	var open: bool = f.is_down()
+	var seen: bool = f.get_node("Body/Rig/Ring/Young").visible
+	await _until(func() -> bool: return not inside.busy(), 300)
+	var eaten: float = before - f.health.health
+	for o in sacks.call():
+		o.set_off()
+	_check("deepmouth: a sack you send back into it hatches in there: it lies open, you see them in it, and they eat it",
+		went_in and open and seen and eaten > inside.damage and Brood.alive_of(f).is_empty(), [went_in, open, seen, eaten])
+
+	# Dead: its young die with it; five pieces of stone, its eels and its water are left, and then gone. Its switches.
+	await _frames(240)
+	last.n = 0
+	f.force_move(&"throw")
+	await _until(func() -> bool: return Brood.alive_of(f).size() >= 3, 400)
+	var alive: int = Brood.alive_of(f).size()
+	f.health.take_damage(99999.0, f.global_position)
+	await _frames(5)
+	var left := [Brood.alive_of(f).size() if is_instance_valid(f) else 0, root.find_children("*", "LoosePiece", true, false).size(), root.find_children("*", "DeepmouthRemains", true, false).size()]
+	await _until(func() -> bool: return root.find_children("*", "LoosePiece", true, false).is_empty() and root.find_children("*", "DeepmouthRemains", true, false).is_empty(), 700)
+	var gone := [root.find_children("*", "LoosePiece", true, false).size(), root.find_children("*", "DeepmouthRemains", true, false).size()]
+	var g = await _beast_at(player, DEEPMOUTH, at, 22.0)
+	var rig = g.get_node("Body/Rig")
+	rig.falls_apart = false
+	rig.spills = false
+	rig.eels_leave = false
+	g.health.take_damage(99999.0, g.global_position)
+	await _frames(5)
+	var off := [root.find_children("*", "LoosePiece", true, false).size(), root.find_children("*", "DeepmouthRemains", true, false).size()]
+	_check("deepmouth: dead, its young die with it; its stones, its eels and its water are left, then gone; switched off, nothing is",
+		alive >= 3 and left == [0, 5, 1] and gone == [0, 0] and off == [0, 0], [alive, left, gone, off])
+	player.invulnerable = inv
+	player.max_health = full
+	player.health = full
+	_put(player, was_at)
+	box.queue_free()
+	await _frames(5)
+
+
 func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(18, "headsman", 1, 1)
 	await _pack_mode_checks(19, "chandelier", 2)
@@ -622,6 +788,7 @@ func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(24, "choir", 5, 2)   # (one letting go as the next fills)
 	await _pack_mode_checks(25, "witness", 2, 2)
 	await _pack_mode_checks(26, "knot", 2, 2)
+	await _pack_mode_checks(27, "deepmouth", 2, 2)
 
 
 # ---------------------------------------------------------------- the Pit
@@ -669,11 +836,11 @@ func _pit_checks() -> void:
 	await _frames(5)
 	# All the fights are in the same room.
 	var rooms := {}
-	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "knot"]:
+	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "knot", "deepmouth"]:
 		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()
-	_check("the pit: all eleven enemies fight in the one room, and know where you are from the start",
+	_check("the pit: all twelve enemies fight in the one room, and know where you are from the start",
 		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/kit/rooms/pit.tscn" and v[1] > 0.0), rooms)
 	# Every floor can be walked to; closed all round; something to hook from nearly anywhere.
 	var off := {}

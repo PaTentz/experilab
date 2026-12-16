@@ -81,6 +81,8 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## How hard it is to move with hits that push, lift or pull (1 = a normal body; 2 = half as far; at the
 ## Lab's enemy_too_heavy or more, times its size, hits don't move it and a pull doesn't bring it).
 @export_range(0.1, 20.0, 0.1, "or_greater") var weight := 1.0
+## You run into it like a wall. Off = you run right through it and lose no speed (small ones); it can still hit you and be hit.
+@export var blocks_you := true
 ## It circles you: how fast it walks round you at its distance (metres per second). 0 = it
 ## stands there between attacks. More = harder to aim at, more restless.
 @export var circle_speed := 0.0

@@ -387,6 +387,13 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
 - **Spinner** (a node under a fighter, named "Spinner") and **Tripline**: a move whose hit names the shape "Thread" pulls one across the way
   you're going, `ahead` seconds on: from wall to wall, or on spikes. Loose (`loose` seconds, harmless), then tight. Any hit of yours cuts it;
   cut while it's held, the fighter falls open for `falls_for` seconds.
+- **What hatches** (ShotDef, group "Hatching"): `hatches` (a fighter's scene), `hatch_count`, `hatch_most` (alive at once for each one that throws),
+  `hatch_dies_with_it`. `Brood` keeps who came out of whom. They don't count for the fight being won. Their settings are in the Lab with none alive.
+- **An enemy's shot can be shot** (ShotDef `shoot_size` over 0): it bursts in the air (`bursts`). `back_straight`: sent back, it flies straight, not in its lob.
+- **HatchedInside** (a node under a fighter): its own shot sent back into it hatches in there, bites it and holds it open for `open_for` seconds.
+- **LegSkirt**: many legs in one mesh, each stepping by itself (one draw). The mesh's colours say which leg and how far along it (`many_legs.gdshaderinc`).
+- **LoosePiece**: a piece of a dead one that falls, rolls and goes away (WITNESS, DEEPMOUTH).
+- **FighterDef `blocks_you`** ("Solid To You"): off, you run through it and lose no speed. For small ones.
 - **FlyMover `berth`**: it keeps its middle this far from walls and floors (for something wide).
 - **FightArena `at_once`**: how many may attack together in this fight (tickets), as an Encounter's.
 - **FightArena `hunts_after`**: they know where you are after this many seconds. -1 = only once they see or hear you.
@@ -394,7 +401,7 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   landing in line with it, or walkers can't get over the corner.
 - **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
   hitch of up to 25 ms.
-- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `knot`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
+- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `knot`, `deepmouth`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
 **The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under

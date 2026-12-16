@@ -130,13 +130,13 @@ func pop() -> void:
 	queue_free()
 
 
-## The first thing of yours in the air that a shot from `a` to `b` would hit (ShotDef.shoot_size), or null.
+## The first thing in the air you can shoot (yours, or an enemy's not sent back yet) that a shot from `a` to `b` would hit (ShotDef.shoot_size), or null.
 static func shootable_on(tree: SceneTree, a: Vector3, b: Vector3, skip: KitShot = null) -> KitShot:
 	var best: KitShot = null
 	var best_d := INF
 	for n: Node in tree.get_nodes_in_group("kit_shots"):
 		var s := n as KitShot
-		if s == null or s == skip or not s.yours or s.cosmetic or s._ended or s.def.shoot_size <= 0.0 or s._age < s.def.shoot_after:
+		if s == null or s == skip or s.is_parried or s.cosmetic or s._ended or s.def.shoot_size <= 0.0 or s._age < s.def.shoot_after:
 			continue
 		var at := Geometry3D.get_closest_point_to_segment(s.global_position, a, b)
 		var d := a.distance_squared_to(at)
@@ -240,7 +240,7 @@ func set_off() -> void:
 		_ignite()
 		return
 	shot_down = true
-	Telemetry.count("grenades_shot")
+	Telemetry.count("grenades_shot" if yours else "shots_shot_down")
 	Fx.hitstop(0.05)
 	_end(global_position, Vector3.ZERO, false)
 
@@ -271,7 +271,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_parried:
 		_steer(delta)
-	else:
+	elif not def.back_straight:
 		velocity.y -= def.gravity * delta
 	if coming_back and _catch():
 		return
@@ -506,6 +506,10 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 			var result := Combat.strike_bare(t, &"parry", damage, hit_at, 1, parried)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
+			if def.hatches != "" and t == shooter:   # (back where it came from: it hatches in there)
+				for c in t.get_children():
+					if c is HatchedInside:
+						(c as HatchedInside).back_in(parried_by if is_instance_valid(parried_by) else null)
 			_end(hit_at, Vector3.ZERO, true)
 			return true
 	return false
@@ -731,8 +735,14 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 			Volley.start(def.split, shooter if is_instance_valid(shooter) else null, null, target if _target_ok() else null, null, at + normal * (radius + 0.05), fwd, get_parent(), depth + 1, side())
 		if def.leave != "":
 			_leave(space, at)
+		if def.hatches != "" and struck and not shot_down and not yours and not cosmetic and is_instance_valid(shooter):
+			Brood.hatch(def, shooter as Fighter, at, normal, shooter.get_parent())
 	if def.end_sound != null:
 		Sfx.play_def(def.end_sound, at, 1.3 if shot_down else 1.0, 0.8 if shot_down else 1.0)   # (the bigger one: louder, lower)
+	if def.bursts != null:
+		Fx.kill_burst(at, def.color, def.bursts)
+		queue_free()
+		return
 	Fx.impact(at, def.color.lightened(0.3), maxf(radius * 4.0, 0.8 if not is_parried else 1.6))
 	queue_free()
 

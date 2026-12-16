@@ -627,10 +627,19 @@ func kill(at: Vector3, color: Color, bits: Array = [], way := Vector3.ZERO, look
 
 
 func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: float, ring_size: float, ring_width: float, bright: float, opacity: float, fade: float) -> void:
+	if bright > 0.0:   # (each at 0 is none at all, not a small one)
+		_flash_light(at, color, 8.0 * bright * opacity * effects_opacity, fade)
+	if flash_size > 0.0:
+		_flash_ball(at, flash_size, opacity, fade)
+	if ring_size > 0.0:
+		_flash_ring(at, color, facing, ring_size, ring_width, opacity, fade)
+
+
+func _flash_light(at: Vector3, color: Color, energy: float, fade: float) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = color.lightened(0.3)
 	light.omni_range = 9.0
-	light.light_energy = 8.0 * bright * opacity * effects_opacity
+	light.light_energy = energy
 	light.shadow_enabled = false
 	_root.add_child(light)
 	light.global_position = at
@@ -638,6 +647,8 @@ func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: flo
 	lt.tween_property(light, "light_energy", 0.0, 0.3 * fade)
 	lt.tween_callback(light.queue_free)
 
+
+func _flash_ball(at: Vector3, flash_size: float, opacity: float, fade: float) -> void:
 	var flash_mat := soft(Color(1, 1, 1, 0.9))
 	var ball := _instance(_sphere_mesh, flash_mat, opacity)
 	ball.global_position = at
@@ -646,6 +657,8 @@ func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: flo
 	_fade_soft(bt, flash_mat, 0.15 * fade)
 	bt.chain().tween_callback(ball.queue_free)
 
+
+func _flash_ring(at: Vector3, color: Color, facing: Vector3, ring_size: float, ring_width: float, opacity: float, fade: float) -> void:
 	var ring_mat := fading(color.lightened(0.4))
 	var ring := _instance(_band(ring_width), ring_mat, opacity)
 	ring.global_position = at
@@ -935,6 +948,8 @@ const KILLS := [
 	["Choir", preload("res://resources/fx/kills/choir.tres")],
 	["Witness", preload("res://resources/fx/kills/witness.tres")],
 	["Knot", preload("res://resources/fx/kills/knot.tres")],
+	["Deepmouth", preload("res://resources/fx/kills/deepmouth.tres")],
+	["Hatchling", preload("res://resources/fx/kills/hatchling.tres")],
 	["Undertaker", preload("res://resources/fx/kills/undertaker.tres")],
 	["Family Reunion", preload("res://resources/fx/kills/reunion.tres")],
 	["Chandelier", preload("res://resources/fx/kills/chandelier.tres")],

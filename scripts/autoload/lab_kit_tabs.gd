@@ -43,9 +43,43 @@ func _shots(v: VolleyDef, t: String, seen: Dictionary, depth := 0) -> void:
 		return
 	seen[s] = true
 	_add("%s: shot %s" % [t, s.title()], [s], t)
+	if s.bursts != null:
+		_add("%s: shot %s burst" % [t, s.title()], [s.bursts], t)
+		if s.bursts.sparks != null:
+			_add("%s: shot %s burst sparks" % [t, s.title()], [s.bursts.sparks], t)
 	if s.split != null:
 		_add("%s: shot %s split" % [t, s.title()], [s.split], t)
 		_shots(s.split, t, seen, depth + 1)
+
+
+# What hatches out of their shots (ShotDef.hatches) has its tabs all the time, with none alive too: one of each kind that
+# never comes into the game holds them open (so nothing is rebuilt as the first one hatches).
+func _add_young(by_def: Dictionary) -> void:
+	for def: FighterDef in by_def.keys():
+		for m in def.moves:
+			for v in m.volleys if m != null else []:
+				var path: String = v.shot.hatches if v != null and v.shot != null else ""
+				if path == "":
+					continue
+				if not is_instance_valid(_samples.get(path)):
+					var one := (load(path) as PackedScene).instantiate() as Fighter
+					one.as_sample()
+					_samples[path] = one
+				var f: Fighter = _samples[path]
+				if not by_def.has(f.def):
+					by_def[f.def] = []
+				if not (by_def[f.def] as Array).has(f):
+					by_def[f.def].append(f)
+
+
+var _samples := {}   # its scene's path -> the Fighter
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for f: Variant in _samples.values():
+			if is_instance_valid(f):
+				(f as Fighter).free()
 
 
 ## Builds the kit tabs (the Lab calls it as it binds a scene; bind_fight again for a new fight).
@@ -74,6 +108,7 @@ func build() -> void:
 			by_def[fi.def] = []
 		if not (by_def[fi.def] as Array).has(fi):
 			by_def[fi.def].append(fi)
+	_add_young(by_def)
 	var same_title := {}   # (two different kinds with the same title: each gets its own tabs, by its file)
 	for def: FighterDef in by_def:
 		same_title[def.title] = int(same_title.get(def.title, 0)) + 1

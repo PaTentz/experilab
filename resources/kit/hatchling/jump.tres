@@ -1,0 +1,176 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/hit_def.gd" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+damage = 7
+tags = PackedStringArray("melee")
+shape = &"Jaws"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 780
+to_hz = 1200
+duration = 0.028
+volume = 0.13
+delay = 0
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 870
+to_hz = 1260
+duration = 0.028
+volume = 0.13
+delay = 0.042
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 960
+to_hz = 1320
+duration = 0.028
+volume = 0.13
+delay = 0.084
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 1050
+to_hz = 1380
+duration = 0.028
+volume = 0.13
+delay = 0.126
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 1140
+to_hz = 1440
+duration = 0.028
+volume = 0.13
+delay = 0.168
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 1230
+to_hz = 1500
+duration = 0.028
+volume = 0.13
+delay = 0.21
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.015
+volume = 0.2
+smooth = 0
+delay = 0.01
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.015
+volume = 0.2
+smooth = 0
+delay = 0.052
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.015
+volume = 0.2
+smooth = 0
+delay = 0.094
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.015
+volume = 0.2
+smooth = 0
+delay = 0.136
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.015
+volume = 0.2
+smooth = 0
+delay = 0.178
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.015
+volume = 0.2
+smooth = 0
+delay = 0.22
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13")])
+volume = 0.85
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("x4")
+wave = "saw"
+from_hz = 1250
+to_hz = 620
+duration = 0.16
+volume = 0.12
+vibrato_hz = 38
+vibrato_depth = 0.12
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.08
+volume = 0.2
+smooth = 0.3
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r15"), SubResource("r16")])
+volume = 0.8
+
+[resource]
+script = ExtResource("x1")
+id = &"jump"
+label = "jumps at you"
+codex_tell = "it chitters and squats"
+codex_answer = "it dies to anything: shoot, kick or slide past it"
+max_range = 8
+max_angle = 180
+cooldown = 1.2
+needs_sight = true
+max_rise = 4
+weight = 1
+hits = Array[ExtResource("x2")]([SubResource("r1")])
+track_tell = 600
+leap_far = 12
+leap_skid = 4
+leap_bounce = 7
+leap_lead_up = 0.6
+tell = SubResource("r14")
+swing = SubResource("r17")

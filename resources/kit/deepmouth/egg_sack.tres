@@ -1,0 +1,180 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="x1"]
+[ext_resource type="PackedScene" path="res://scenes/looks/egg_sack.tscn" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/deepmouth/sack_burst.tres" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.16
+volume = 0.6
+smooth = 0.35
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 190
+to_hz = 48
+duration = 0.24
+volume = 0.75
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x5")
+wave = "saw"
+from_hz = 120
+to_hz = 52
+duration = 0.14
+volume = 0.16
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.35
+volume = 0.2
+smooth = 0.2
+delay = 0.05
+attack = 0.03
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 240
+to_hz = 552
+duration = 0.07
+volume = 0.22
+delay = 0.1
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 330
+to_hz = 758.9999999999999
+duration = 0.07
+volume = 0.15
+delay = 0.17
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x4")
+layers = Array[ExtResource("x5")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6")])
+volume = 1.25
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.11
+volume = 0.7
+smooth = 0.5
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x5")
+wave = "sine"
+from_hz = 240
+to_hz = 55
+duration = 0.16
+volume = 0.45
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.3
+volume = 0.22
+smooth = 0.75
+delay = 0.05
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.018
+volume = 0.3
+smooth = 0.05
+delay = 0.14
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.018
+volume = 0.3
+smooth = 0.05
+delay = 0.198
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.018
+volume = 0.3
+smooth = 0.05
+delay = 0.23
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.018
+volume = 0.3
+smooth = 0.05
+delay = 0.288
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.018
+volume = 0.3
+smooth = 0.05
+delay = 0.32
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("x5")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.018
+volume = 0.3
+smooth = 0.05
+delay = 0.378
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("x4")
+layers = Array[ExtResource("x5")]([SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16")])
+volume = 1.15
+
+[resource]
+script = ExtResource("x1")
+label = "egg sack"
+color = Color(1, 0.42, 0.08, 1)
+radius = 0.55
+look = ExtResource("x2")
+glow = true
+spin = 240
+speed = 30
+gravity = 17
+life = 6
+damage = 15
+tags = PackedStringArray("shot")
+shoot_size = 0.95
+back_straight = true
+hatches = "res://scenes/kit/hatchling.tscn"
+hatch_count = 3
+hatch_most = 5
+bursts = ExtResource("x3")
+fire_sound = SubResource("r7")
+end_sound = SubResource("r17")

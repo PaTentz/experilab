@@ -212,7 +212,8 @@ func all_fighters() -> Array[Fighter]:
 		_fighters_dirty = false
 		_fighters.clear()
 		for n in find_children("*", "Fighter", true, false):
-			_fighters.append(n as Fighter)
+			if (n as Fighter).mother == null:   # (what hatched in the fight isn't one to beat)
+				_fighters.append(n as Fighter)
 	return _fighters.filter(func(f: Fighter) -> bool: return is_instance_valid(f))
 
 

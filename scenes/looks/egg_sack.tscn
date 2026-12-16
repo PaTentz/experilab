@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/deepmouth/sack.res" id="x1"]
+
+[node name="EggSack" type="Node3D"]
+
+[node name="Eggs" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
+mesh = ExtResource("x1")
+cast_shadow = 0
+

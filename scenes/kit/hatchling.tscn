@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/hatchling/hatchling.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/hatchling_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/walk_mover.gd" id="x6"]
+[ext_resource type="AnimationLibrary" path="res://resources/kit/anims/hatchling_body.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/kit/feel.gd" id="x8"]
+[ext_resource type="Resource" path="res://resources/fx/kills/hatchling.tres" id="x9"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x10"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x11"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.34
+height = 0.72
+
+[sub_resource type="BoxShape3D" id="r2"]
+size = Vector3(0.5, 0.6, 0.95)
+
+[sub_resource type="SphereShape3D" id="r3"]
+radius = 0.42
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x11")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.07
+volume = 0.5
+smooth = 0.5
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x11")
+wave = "sine"
+from_hz = 420
+to_hz = 130
+duration = 0.09
+volume = 0.3
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x11")
+wave = "saw"
+from_hz = 1500
+to_hz = 700
+duration = 0.06
+volume = 0.07
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x10")
+layers = Array[ExtResource("x11")]([SubResource("r4"), SubResource("r5"), SubResource("r6")])
+volume = 0.8
+
+[node name="Hatchling" type="CharacterBody3D"]
+script = ExtResource("x1")
+size = 1.35
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+
+[node name="Part" type="Area3D" parent="Body"]
+script = ExtResource("x4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+shape = SubResource("r2")
+
+[node name="Jaws" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.35)
+script = ExtResource("x5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Jaws"]
+shape = SubResource("r3")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("x6")
+accel = 60
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x7")
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("x8")
+kill = ExtResource("x9")
+poise = 0
+twitch = 0.05
+flash_color = Color(1, 1, 1, 0.3)
+death_animation = &""
+death_color = Color(0.5, 0.45, 0.35, 1)
+death_bits = Array[Color]([Color(0.60, 0.55, 0.45, 1), Color(0.20, 0.08, 0.13, 1), Color(0.35, 0.30, 0.16, 1)])
+death_pieces = 0
+death_shake = 0.03
+death_sound = SubResource("r7")
+

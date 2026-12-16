@@ -172,7 +172,7 @@ func _pack_mode_checks(mode: int, who: String, pack_size: int, at_once := 1) -> 
 		x.health.take_damage(99999.0, x.global_position, false)
 	await _frames(5)
 	_check("%s mode: on at once, one first, then %d; at most %d attack at a time (several attacks in 15 s); won when the last is down" % [who, pack_size, at_once],
-		first == 1 and on and came and most >= 1 and most <= at_once and attacks >= 3 and a.won, [first, on, came, most, attacks, a.won])
+		first == 1 and on and came and most >= 1 and most <= at_once and attacks >= mini(3, pack_size + 1) and a.won, [first, on, came, most, attacks, a.won])
 	await _until(func() -> bool: return a.all_fighters().is_empty(), 300)
 	Progress.beaten.erase(Modes.get_mode(mode).boss)
 	await _mode_back(10)

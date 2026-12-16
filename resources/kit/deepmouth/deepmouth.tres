@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/deepmouth/throw.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+title = "Deepmouth"
+max_health = 260
+head_height = 0
+open_damage = 1.5
+subtitle = "The water is not the bottom of it"
+about = "An old well that got up and walks, on a skirt of grey eels. The water in it is black and goes down much further than the well is tall. Something looks up out of it."
+hurt = "Its stones take little, its water double: shoot down its throat when it tips its mouth toward you, or from above. An egg sack you send back into it hatches in there."
+phase_text = "It is nearly empty."
+death_title = "WELL, WELL, WELL"
+sight_range = 80
+sleep_beyond = 110
+walk_speed = 8
+turn_speed = 200
+keep_distance = 18
+weight = 5
+circle_speed = 3.5
+circle_turn = Vector2(3, 7)
+keeps_up = 0.35
+aims_ahead = 1
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.6
+rest_max = 1.6
+attack_cost = 1
+wait_distance = 4
+spread = 6

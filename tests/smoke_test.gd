@@ -94,6 +94,7 @@ func _sections() -> Array:
 		["choir", func() -> void: await _choir_checks(_p())],
 		["witness", func() -> void: await _witness_checks(_p())],
 		["knot", func() -> void: await _knot_checks(_p())],
+		["deepmouth", func() -> void: await _deepmouth_checks(_p())],
 		["foresight", func() -> void: await _foresight_checks()],
 		["yourspeed", func() -> void: await _your_speed_checks()],
 		["ahead", func() -> void: await _ahead_checks()],

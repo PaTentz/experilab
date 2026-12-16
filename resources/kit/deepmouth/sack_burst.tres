@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BurstLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/burst_look.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/fx/spark_look.gd" id="x2"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+own_colors = true
+color_1 = Color(0.95, 0.4, 0.08, 1)
+color_2 = Color(0.3, 0.03, 0.01, 1)
+count = 70
+size = 1
+size_variation = 0.9
+streak = 0
+spin = 14
+brightness = 1.6
+pattern = 0
+speed = 11
+speed_variation = 0.7
+start_distance = 0.3
+time = 0.8
+time_variation = 0.4
+shrink_from = 0.4
+gravity = 22
+slow_down = 1
+bounce = 0
+
+[resource]
+script = ExtResource("x1")
+flash_size = 0.9
+light = 1.5
+ring_size = 0
+sparks = SubResource("r1")

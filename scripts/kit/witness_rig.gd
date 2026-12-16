@@ -26,7 +26,6 @@ extends Node3D
 ## The sound of a ring landing (the bigger the ring, the deeper).
 @export var clang: SoundDef
 
-const FALLS_TO := 80.0   ## fallen further than this (metres), a piece is gone
 const SIDES := 14        ## boxes a ring is made of, for your shots and for the floor
 const SIZES: Array[Vector3] = [Vector3(2.15, 0.46, 0.15), Vector3(1.72, 0.40, 0.13), Vector3(1.33, 0.34, 0.12), Vector3(0.98, 0.28, 0.10)]   ## each ring: how far round, how wide, how thick (tools/bodies/witness.js)
 
@@ -122,7 +121,7 @@ func fall() -> void:
 		return
 	var k := global_basis.get_scale().x
 	for i in _rings.size():
-		var rb := _loose(_rings[i].global_transform, 14.0 - i * 2.5)
+		var rb := LoosePiece.make(_rings[i].global_transform, 14.0 - i * 2.5, lies_for, k)
 		for s in SIDES:
 			var c := CollisionShape3D.new()
 			var b := BoxShape3D.new()
@@ -135,15 +134,8 @@ func fall() -> void:
 			_hand_over(_rings[i].get_node(m), rb, k)
 		rb.linear_velocity = _f.velocity * 0.5 + Vector3(randf_range(-1.0, 1.0), randf_range(-0.5, 1.5), randf_range(-1.0, 1.0)) * 1.6
 		rb.angular_velocity = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * (1.2 + i * 0.5)
-		rb.contact_monitor = true
-		rb.max_contacts_reported = 1
-		var last := [-1.0]
-		rb.body_entered.connect(func(_b: Node) -> void:
-			var now := Fx.now()
-			if now - float(last[0]) > 0.16 and rb.linear_velocity.length() + rb.angular_velocity.length() > 1.2:
-				last[0] = now
-				Sfx.play_def(clang, rb.global_position, clampf(rb.linear_velocity.length() / 9.0, 0.25, 1.0), [0.72, 0.9, 1.15, 1.5][i]))
-	var eye := _loose(_middle.global_transform, 6.0)
+		rb.clangs(clang, [0.72, 0.9, 1.15, 1.5][i])
+	var eye := LoosePiece.make(_middle.global_transform, 6.0, lies_for, k)
 	var ball := CollisionShape3D.new()
 	ball.shape = SphereShape3D.new()
 	(ball.shape as SphereShape3D).radius = 0.44 * k
@@ -153,49 +145,9 @@ func fall() -> void:
 	eye.linear_velocity = _f.velocity * 0.5
 
 
-# One loose piece of it, in the world, gone after a while (or when it has fallen too far).
-func _loose(at: Transform3D, mass: float) -> RigidBody3D:
-	var rb := RigidBody3D.new()
-	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
-	rb.collision_mask = 1
-	rb.mass = mass
-	rb.gravity_scale = 1.8
-	rb.angular_damp = 0.6
-	var mat := PhysicsMaterial.new()
-	mat.bounce = 0.28
-	mat.friction = 0.5
-	rb.physics_material_override = mat
-	Fx.world().add_child(rb)
-	rb.global_transform = at.orthonormalized()
-	rb.reset_physics_interpolation()
-	var from := rb.global_position.y
-	var deep := Timer.new()   # (off into nothing: not for ever)
-	deep.wait_time = 0.5
-	deep.autostart = true
-	deep.timeout.connect(func() -> void:
-		if from - rb.global_position.y > FALLS_TO:
-			rb.queue_free())
-	rb.add_child(deep)
-	var tw := rb.create_tween()
-	tw.tween_interval(lies_for * randf_range(0.85, 1.15))
-	tw.tween_callback(func() -> void: rb.freeze = true)
-	tw.tween_method(func(s: float) -> void:
-		for c in rb.get_children():
-			if c is MeshInstance3D:
-				(c as MeshInstance3D).scale = Vector3.ONE * s, global_basis.get_scale().x, 0.01, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(rb.queue_free)
-	return rb
-
-
 # One of its meshes, now on a loose piece; its eyes close, one after another.
-func _hand_over(from: Node, rb: RigidBody3D, k: float) -> void:
-	var src := from as MeshInstance3D
-	var m := MeshInstance3D.new()
-	m.mesh = src.mesh
-	m.material_override = src.material_override
-	m.scale = Vector3.ONE * k
-	rb.add_child(m)
+func _hand_over(from: Node, rb: LoosePiece, k: float) -> void:
+	var m := rb.carry(from as MeshInstance3D, k)
 	if from.name == &"Eyes" or from.name == &"Eye":
 		m.set_instance_shader_parameter(&"watch", 0.0)
 		var tw := m.create_tween()

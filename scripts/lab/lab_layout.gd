@@ -404,7 +404,7 @@ const EXPLOSIONS := {
 
 
 ## Each enemy that has its own way to die (Fx.KILLS): its category in the Enemies tab.
-const KILLS := ["Hasp", "Winch", "Rawhide", "Hide", "Choir", "Witness", "Knot", "Undertaker", "Family Reunion", "Chandelier", "Headsman", "Gunner Dummy", "Test Dummy", "Practice targets"]
+const KILLS := ["Hasp", "Winch", "Rawhide", "Hide", "Choir", "Witness", "Knot", "Deepmouth", "Hatchling", "Undertaker", "Family Reunion", "Chandelier", "Headsman", "Gunner Dummy", "Test Dummy", "Practice targets"]
 ## Sparks that sit with what makes them: their section -> the title they fold under (after ">": the small heading).
 const SPARKS_OF := {
 	"Pistol hit sparks": "Hit sparks",

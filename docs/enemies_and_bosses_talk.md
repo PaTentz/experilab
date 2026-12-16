@@ -1102,3 +1102,17 @@ Measured: laps of the Pit for 60 s without dodging, two of them: 84 damage at 15
 Where: its own test fight (one, then two), one in the bone hall, two in the Well, three in the cathedral.
 **For the user to judge by playing:** if you see the thread in time at your speed, how much it cuts, if there are too many threads with two of them.
 **Claude's, not asked for:** the death title "TRIPPED", the spikes where there's no wall, the thread staying after it lets go.
+
+## DEEPMOUTH, built (2026-12-17, "then you can start deepmouth")
+A well that walks, on a skirt of 23 grey eels. Barnacles and wet stone. The water in it is black and much deeper than the well is tall, and one eye looks up out of it.
+- It tips its mouth toward you, the water bulges, the eye comes up, and it throws two egg sacks ahead of you. Each hatches into three pale blind things with
+  too many legs that run at you and jump (7 damage each).
+- The limit: 5 alive at once for each well. When the well dies, they die.
+- The answer: shoot the sack in the air (nothing comes out), or hit it back into the well: it hatches in there, you see them in its mouth, they eat it
+  (about 180 of its 260 health) and it lies open for 3.4 s. Its water takes double, its stones a bit more than half.
+- You run through the small ones: they never stop you.
+- Dead: the stones fall apart round a pool that is still as deep as it was. The eye looks up once more, shuts, and it drains away. The eels let go and slide off.
+Measured: laps of the Pit for 40 s without dodging, two of them: 119 to 268 damage at 15 m/s, 29 to 96 at 30. About 0.9 ms a frame for two wells and ten young.
+Where: its own test fight (one, then two), one at the bottom of the Well, two in the cathedral, one on the Crown.
+**For the user to judge by playing:** if five small ones are too many or too few, how fast the sacks fly, if sending one back should kill it outright.
+**Claude's, not asked for:** the limit of 5, the young dying with their well, two sacks a throw, the death titles "WELL, WELL, WELL" and "BABY FOOD".

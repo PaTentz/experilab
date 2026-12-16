@@ -214,6 +214,28 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	Fighters.leave(self)
+	_be_solid()
+
+
+var _let: Array[Player] = []   # (who runs through it: FighterDef.blocks_you off)
+
+
+func _let_through() -> void:
+	if def.blocks_you:
+		if not _let.is_empty():
+			_be_solid()
+		return
+	for p in Players.all():
+		if not _let.has(p):
+			p.add_collision_exception_with(self)
+			_let.append(p)
+
+
+func _be_solid() -> void:
+	for p: Variant in _let:
+		if is_instance_valid(p):
+			(p as Player).remove_collision_exception_with(self)
+	_let.clear()
 
 
 func _build_brain() -> void:
@@ -250,6 +272,7 @@ func _go(s: StringName) -> void:
 func _physics_process(delta: float) -> void:
 	if situation == &"dead":
 		return
+	_let_through()
 	if _down_next > 0.0:   # (parried: after the swing's own tick is done)
 		var t := _down_next
 		_down_next = 0.0
@@ -668,6 +691,7 @@ func break_off() -> void:
 
 var asked_turn := -1000   ## the tick it last asked to attack, and the one it last got to (Fighters.take_ticket: taking turns)
 var had_turn := -1000
+var mother: Fighter   ## it came out of something this one threw (Brood); null = it came by itself
 var voice := 1.0   ## the pitch of its sounds (FighterDef.voices)
 static var _voices := {}   # (FighterDef -> how many came)
 
@@ -1299,6 +1323,12 @@ func notice() -> void:
 		force_move(feel.entrance_move)
 
 
+## (Brood) The one it came out of died: so does it.
+func dies_with_mother() -> void:
+	if is_inside_tree() and not health.is_dead:
+		health.take_damage(health.health + 1.0, global_position)
+
+
 ## It knows where you are now, if it hadn't noticed you yet (FightArena.hunts_after).
 func notice_if_idle() -> void:
 	if situation == &"idle" and brain_on and _target_alive():
@@ -1813,6 +1843,22 @@ func music_now() -> AudioStream:
 
 ## Its parts the Lab gives a tab of their own (each kind's tab: "NAME: feel" ...): [label, part]
 ## for each it has. A new kind of part joins the Lab by being listed here.
+## (The Lab) One of its kind that never comes into the game: what hatches has its settings there while none is alive.
+func as_sample() -> void:
+	feel = get_node_or_null("Feel") as FighterFeel
+	_mover = get_node_or_null("Mover") as Mover
+	parts.clear()
+	for n in find_children("*", "BodyPart", true, false):
+		parts.append(n as BodyPart)
+
+
+static func _burst_parts(out: Array, as_: String, look: BurstLook) -> void:
+	if look != null:
+		out.append([as_, look])
+		if look.sparks != null:
+			out.append([as_ + " sparks", look.sparks])
+
+
 func lab_parts() -> Array:
 	var out := []
 	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether], ["gaze", gaze], ["thread", spinner]]:
@@ -1826,7 +1872,15 @@ func lab_parts() -> Array:
 			out.append(["burst look", b.look])
 			if b.look.sparks != null:
 				out.append(["burst pieces", b.look.sparks])
+	for h: HatchedInside in find_children("*", "HatchedInside", false, false):   # (its own sack, sent back into it)
+		out.append(["hatched inside", h])
+		_burst_parts(out, "hatched bite", h.look)
 	for r in find_children("Rig", "Node3D", true, false):   # (a body that moves itself: its walk, its lights)
 		if r.get_script() != null:
 			out.append(["body", r])
+		if r is DeepmouthRig:
+			_burst_parts(out, "splash", (r as DeepmouthRig).splash)
+	for l in find_children("*", "LegSkirt", true, false):   # (many legs in one: how they step)
+		out.append(["legs", l])
+		break
 	return out

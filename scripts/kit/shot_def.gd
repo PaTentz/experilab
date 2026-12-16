@@ -70,6 +70,8 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 @export var then_aim := true
 ## ...at this speed (0 = its starting speed).
 @export_range(0.0, 200.0, 0.5) var then_speed := 0.0
+## Sent back by you, it flies straight where you aim instead of falling on the way.
+@export var back_straight := false
 ## Times it bounces off walls, floors and ceilings before it ends (0 = it ends on the first).
 @export_range(0, 20) var bounces := 0
 ## How much of its speed it keeps on each bounce (1 = all of it, a hard rubber ball; 0.5 = half: a
@@ -119,9 +121,22 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 ## ...for this many seconds.
 @export_range(0.5, 60.0, 0.5) var leave_time := 5.0
 
+@export_group("Hatching")
+## (An enemy's) what comes out of it where it lands: an enemy's scene (a file path: loaded when it's first needed).
+## Nothing comes out of one you shot in the air or sent back. Empty = nothing.
+@export_file("*.tscn") var hatches := ""
+## How many come out of one.
+@export_range(0, 20) var hatch_count := 3
+## At most this many alive from the same thrower: more than that and less, or nothing, comes out. It keeps the room from
+## filling up.
+@export_range(0, 60) var hatch_most := 5
+## They die when the one that threw them dies.
+@export var hatch_dies_with_it := true
+## How it looks when it bursts, landing or shot in the air. Empty = the small puff every shot ends with.
+@export var bursts: BurstLook
 @export_group("Shot in the air")
-## (Yours) you can shoot it while it flies, and then it blasts bigger than when it touches something (the rifle's
-## grenade). This is how close to it a bullet must pass, in metres. More = easier to hit, 0 = it can't be shot.
+## You can shoot it while it flies. Yours then blasts bigger than when it touches something (the rifle's grenade); an
+## enemy's bursts with nothing coming of it. This is how close to it a bullet must pass, in metres. More = easier to hit, 0 = it can't be shot.
 @export_range(0.0, 3.0, 0.05) var shoot_size := 0.0
 ## Seconds after you fire it before it can be shot, so a held trigger doesn't set it off in your face. 0 = at once.
 @export_range(0.0, 2.0, 0.05) var shoot_after := 0.0
@@ -173,5 +188,8 @@ func warm(depth := 0) -> void:
 	if leave != "" and not ResourceLoader.has_cached(leave) and ResourceLoader.exists(leave) \
 			and ResourceLoader.load_threaded_get_status(leave) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(leave)
+	if hatches != "" and not ResourceLoader.has_cached(hatches) and ResourceLoader.exists(hatches) \
+			and ResourceLoader.load_threaded_get_status(hatches) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(hatches)
 	if split != null:
 		split.warm(depth + 1)
