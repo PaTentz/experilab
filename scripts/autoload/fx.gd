@@ -934,7 +934,7 @@ func confetti(center: Vector3, colors: Array = []) -> void:
 ## A hit knocks small bits off: `count` of them, the way `way` goes at about `speed` m/s.
 func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array = []) -> void:
 	if impacts_enabled:
-		spray(hit_sparks, at, way, colors if not colors.is_empty() else [Color(1.0, 0.85, 0.5)], 1.0, count, speed / maxf(hit_sparks.speed, 0.01))
+		spray(hit_sparks, at, way, colors if not colors.is_empty() else [Color(1.0, 0.85, 0.5)], 1.0, count, speed / maxf(hit_sparks.speed, 0.01), 1.0, 1.0)
 
 
 const SPARKS := preload("res://assets/shaders/sparks.gdshader")
@@ -962,8 +962,8 @@ var _spark_mesh: BoxMesh
 
 ## A burst of sparks at `at`, as `look` says. `way`: where a jet of them goes. `colors`: used unless the
 ## look has its own (8 at most). `count`: instead of the look's (below 0: the look's). `faster`: times
-## its speeds. `reach`: what its start distance is a share of, in metres.
-func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity := 1.0, count := -1, faster := 1.0, reach := 1.0) -> GPUParticles3D:
+## its speeds, `farther` its max distance (below 0: as `faster`). `reach`: what its start distance is a share of, in metres.
+func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity := 1.0, count := -1, faster := 1.0, reach := 1.0, farther := -1.0) -> GPUParticles3D:
 	var n := mini(look.count if count < 0 else count, MOST_SPARKS)
 	if n <= 0 or look.opacity <= 0.0:
 		return null
@@ -987,7 +987,7 @@ func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity :=
 		"lift": look.upward * faster, "speed": look.speed * faster, "speed_vary": look.speed_variation, "drag": look.slow_down,
 		"fall": look.gravity, "bounce": look.bounce, "life": look.time, "life_vary": look.time_variation, "spray_time": look.spray_time,
 		"width": 0.08 * look.size, "width_vary": look.size_variation, "streak": look.streak, "shrink_from": look.shrink_from,
-		"spin": look.spin, "start_radius": look.start_distance * reach, "bright": look.brightness, "colors": lin, "color_count": lin.size(),
+		"spin": look.spin, "start_radius": look.start_distance * reach, "farthest": look.max_distance * (faster if farther < 0.0 else farther), "bright": look.brightness, "colors": lin, "color_count": lin.size(),
 	}
 	for k: String in values:
 		m.set_shader_parameter(k, values[k])

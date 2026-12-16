@@ -343,6 +343,13 @@ func _grenade_checks(player, at: Vector3) -> void:
 	lab.set_value("Explosion sparks", "opacity", 0.5)
 	lab.set_value("Explosion sparks", "pattern", 3)
 	var many: Array = sparks.call(boom)
+	lab.set_value("Explosion sparks", "max_distance", 5.0)
+	var limits := []   # (no limit as it comes; 5 m for a 3.5 m explosion, twice that for a 7 m one)
+	for go: Callable in [func() -> void: fx.explosion(far, 3.5, Color.ORANGE), func() -> void: fx.explosion(far, 7.0, Color.ORANGE)]:
+		limits.append(snappedf(sparks.call(go)[0].process_material.get_shader_parameter("farthest"), 0.01))
+	_check("sparks: Max Distance is how far they get (a bigger explosion's further); as it comes there's no limit",
+		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 10.0], limits)
+	lab.set_value("Explosion sparks", "max_distance", null)
 	lab.set_value("FX", "kill_bursts_enabled", null)
 	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT))
 	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))

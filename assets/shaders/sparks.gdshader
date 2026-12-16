@@ -20,6 +20,7 @@ uniform float streak = 0.0;       // seconds of its flight it's drawn over
 uniform float shrink_from = 0.0;
 uniform float spin = 0.0;
 uniform float start_radius = 0.0;
+uniform float farthest = 0.0;     // metres from the middle it can get to, shrinking away on the last quarter (0 = no limit)
 uniform float bright = 1.0;
 uniform vec4 colors[8];           // linear
 uniform int color_count = 1;
@@ -101,6 +102,13 @@ void process() {
 			}
 		}
 		float w = CUSTOM.z * (1.0 - smoothstep(min(shrink_from, 0.99), 1.0, t));
+		if (farthest > 0.0) {
+			float out_at = distance(TRANSFORM[3].xyz, EMISSION_TRANSFORM[3].xyz) / farthest;
+			if (out_at >= 1.0) {
+				ACTIVE = false;
+			}
+			w *= 1.0 - smoothstep(0.75, 1.0, out_at);
+		}
 		mat3 p = pose(VELOCITY, max(w, 0.00001), CUSTOM.x, INDEX, RANDOM_SEED);
 		if (streak > 0.0) {
 			p[1] *= clamp(w / max(CUSTOM.z, 0.00001), 0.001, 1.0);

@@ -35,6 +35,8 @@ enum Pattern { ALL_AROUND, DOME, JET, FLAT_RING }
 @export_range(0.0, 180.0, 1.0) var spread := 45.0
 ## How fast they fly out, in metres per second. Explosions: for a 3.5 m one; bigger ones throw them faster.
 @export_range(0.0, 200.0, 0.5) var speed := 20.0
+## How far out they can go, in metres: they shrink away as they get there. 0 = no limit, they go as far as their speed and time take them. Explosions: for a 3.5 m one; bigger ones reach further.
+@export_range(0.0, 200.0, 0.1) var max_distance := 0.0
 ## How different their speeds are: 0 = all the same, so they make a clean shell; 1 = from standing still to full speed, so they fill the middle too.
 @export_range(0.0, 1.0, 0.05) var speed_variation := 0.6
 ## An extra throw upward, in metres per second. Below 0 = downward.
