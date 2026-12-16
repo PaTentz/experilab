@@ -320,6 +320,9 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 - **A messy death** (FighterFeel `death_pieces`, `death_sound`, `death_shake`, `death_color`,
   `death_bits`; `Fx.shatter`): the body's own meshes fly apart the way your last hit went. At most
   48 pieces at a time.
+- **The clean cut** (Lab > Hits & kills > When you kill with the sword; `Fx.cut_apart`, `BodyCutter`): killed by a blade, a body
+  falls in two along the swing, at once and without the burst. Nothing to set on an enemy, but its body must be made of simple closed
+  shapes (boxes, cylinders, balls). A weapon that slices gives its hits a cut: `Strike.cut = BladeCut.make(...)`.
 - **Being shot:** limbs outside the Shape capsule need a BodyPart of their own, or your shots go
   through them. A WEAK part always shows as a critical.
 - **Waves** (FightArena `waves`, `wave_gap`): the fighters list comes in groups; won at the last one.

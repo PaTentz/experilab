@@ -119,14 +119,17 @@ func hit_it(damage: float, from: Vector3) -> void:
 	_do_twitch(from, ff.lean(blast) if ff != null else 1.0)
 
 
-## It's dead: its body flies apart, with its sound and a shake.
-func fall_apart(body: Node3D, way: Vector3) -> void:
+## It's dead: its body flies apart (killed by a blade: cut in two along `cut`), with its sound and a shake.
+func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
 	var at := (get_parent() as Node3D).global_position + Vector3.UP
 	Sfx.play_def(death_sound, at)
 	var cam := get_viewport().get_camera_3d()
 	if death_shake > 0.0 and cam != null:
 		Fx.shake(death_shake * clampf(1.0 - cam.global_position.distance_to(at) / 12.0, 0.0, 1.0))
-	if death_pieces > 0.0:
+	if cut != null and Fx.clean_cut.enabled:
+		_clear_flash()
+		Fx.cut_apart(body, cut, way)
+	elif death_pieces > 0.0:
 		_clear_flash()
 		Fx.shatter(body, way, death_pieces)
 

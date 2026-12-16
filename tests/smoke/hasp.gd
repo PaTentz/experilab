@@ -317,6 +317,60 @@ func _hasp_checks(player) -> void:
 		flying.size() == 9 and middle < -0.4 and hidden and left_over == 0, [flying.size(), middle, hidden, left_over])
 	await _crowd_free([f])
 
+	# Killed by a real slash of the sword, it's cut in two along it: everything over the cut in one half,
+	# everything under it in the others, no burst; then they fall, and they're gone. Any other weapon
+	# (above), or the Lab's switch off: the burst.
+	var held: int = player.arsenal.weapon
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	var halves := func() -> Array: return fx.world().get_children().filter(func(c: Node) -> bool: return c is RigidBody3D and c.mass == 5.0 and not c.is_queued_for_deletion())
+	var cuts := {}
+	for on: bool in [true, false]:
+		fx.clean_cut.enabled = on
+		f = await _hasp_at(player, at, 2.2)
+		_aim_at(player, at + Vector3.UP * 1.3)
+		f.health.health = 1.0
+		var broke_were: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
+		player.sword.slash()
+		await _until(func() -> bool: return f.health.is_dead, 60)
+		await _until(func() -> bool: return not f.get_node("Body").visible, 60)
+		var bodies: Array = halves.call()
+		var astray := 0   # (corners of a half on the wrong side of the cut)
+		var above := 0
+		var faces := 0
+		if f._cut != null and not bodies.is_empty():
+			var pl: Plane = f._cut.plane
+			for m in bodies:   # (the cut that was really made: it may have been moved into the body)
+				for c in m.get_children():
+					if c is MeshInstance3D and c.material_override is ShaderMaterial:
+						faces += 1
+						pl = Plane(pl.normal, c.global_transform * (c.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX][0] as Vector3))
+			for h in bodies:
+				var signs := {}
+				for c in h.get_children():
+					if c is MeshInstance3D and not c.material_override is ShaderMaterial:
+						for s in c.mesh.get_surface_count():
+							for v: Vector3 in c.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+								var d := pl.distance_to(c.global_transform * v)
+								if absf(d) > 0.01:
+									signs[d > 0.0] = true
+				astray += 1 if signs.size() != 1 else 0
+				above += 1 if signs.has(true) else 0
+		var heights: Array = bodies.map(func(h: Node3D) -> float: return h.global_position.y)
+		await _frames(50)
+		var fell: bool = bodies.any(func(h: Variant) -> bool: return is_instance_valid(h) and h.linear_velocity.length() > 0.5 or is_instance_valid(h) and absf(h.global_position.y - heights[bodies.find(h)]) > 0.2)
+		cuts[on] = {dead = f.health.is_dead, n = bodies.size(), astray = astray, over = above, faces = faces, fell = fell,
+			burst = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size() - broke_were}
+		if on:
+			await _frames(ceili((fx.clean_cut.stay_time + fx.clean_cut.fade_out) * 60.0) + 30)
+			cuts["left"] = halves.call().size()
+		await _crowd_free([f])
+	fx.clean_cut.enabled = true
+	_check("clean cut: killed by the sword it falls in two along the slash, each half whole on its own side, its inside closed, no burst; gone later; switched off it bursts",
+		cuts[true].dead and cuts[true].n >= 2 and cuts[true].over >= 1 and cuts[true].over < cuts[true].n and cuts[true].astray == 0 and cuts[true].faces >= 2
+		and cuts[true].fell and cuts[true].burst <= 0 and cuts["left"] == 0 and cuts[false].dead and cuts[false].n == 0 and cuts[false].burst == 9, cuts)
+	await _frames(150)
+	await _hold_weapon(player, held)
+
 	# Your parry: a perfect guard on the leap costs you nothing and it's down for 2 s.
 	var slot_was: int = player.arsenal.weapon
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))

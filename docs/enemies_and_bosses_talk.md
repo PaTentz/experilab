@@ -863,3 +863,9 @@ five they liked (dodge colour drain, slam ripple, the rail's twisting line, enem
 enough to show wounds). Not sure about C: only the last kill of an arena fight, and it would share its moment with the sky wave. Instead, two
 more that follow A's thought, each weapon kills its own way: D a punch kill throws the whole body, it breaks where it lands; E a rail kill
 eats the body away from the hole outward, the flakes drift off along the shot. Pick still A, then D. Nothing built.
+
+**User (2026-12-16):** "are you sure these are YOUR bases suggestions? and not bullshit you read somewhere?", then "ok lets go"
+**Built: the clean cut (A).** A sword kill splits the body along the slash, in place of the burst: it stands a moment with a glowing line
+round it, then the halves slide apart, fall and fade. The glow has the blade's colour. Works on HASP, WINCH, the test dummies and the practice
+targets. Lab > Hits & kills > When you kill with the sword. Other weapons' kills as before. Not played by the user yet. Next, if they like
+it: D, the punch kill.

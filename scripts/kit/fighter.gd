@@ -736,6 +736,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		habits.hit_by(hit.tags)
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	_hit_way = hit.from_dir
+	_cut = hit.cut
 	if feel != null:
 		feel.hit_it(r.damage, hit.from_dir)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
@@ -924,6 +925,7 @@ var _since_attack := 0.0   # (seconds since its last attack ended: MoveDef.patie
 var _patience_k := 1.0     # (a little more or less patient each time)
 var _touched := false      # (this move's hit reached you, dodged or guarded too: MoveDef.after_miss)
 var _second_try := false   # (this move came from missing you: it doesn't get a third)
+var _cut: BladeCut   # (the cut your last hit made, null = not a blade: killed by it, it comes apart along it)
 var _hit_way := Vector3.ZERO   # (which way your last hit travelled: its pieces fly that way)
 
 
@@ -983,7 +985,7 @@ func _die() -> void:
 	var dying := 0.0
 	if _anim != null:
 		_anim.stop()
-		if feel != null and feel.death_animation != &"" and _anim.has_animation(feel.death_animation):
+		if not _cut_in_two() and feel != null and feel.death_animation != &"" and _anim.has_animation(feel.death_animation):
 			_anim.speed_scale = 1.0
 			_anim.play(feel.death_animation)
 			dying = _anim.get_animation(feel.death_animation).length
@@ -991,15 +993,21 @@ func _die() -> void:
 	t.timeout.connect(_burst)
 
 
+## Did a blade kill it, and does that cut it in two (Lab: Clean cut)? Then at once: no death animation first.
+func _cut_in_two() -> bool:
+	return _cut != null and feel != null and Fx.clean_cut.enabled
+
+
 func _burst() -> void:
 	if not is_inside_tree():   # (a retry took its arena away first)
 		return
 	var body := get_node_or_null("Body") as Node3D
 	if body != null and feel != null:
-		feel.fall_apart(body, _hit_way)
+		feel.fall_apart(body, _hit_way, _cut)
 	if body != null:
 		body.visible = false
-	Fx.kill(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], _hit_way)
+	if not _cut_in_two() or Fx.clean_cut.burst_too:
+		Fx.kill(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], _hit_way)
 	get_tree().create_timer(corpse_time, false).timeout.connect(queue_free)
 
 

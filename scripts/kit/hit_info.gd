@@ -38,6 +38,8 @@ var push := 0.0                ## shoves what it hurts away along from_dir, m/s 
 var lift := 0.0                ## throws what it hurts up, m/s (HitPayload.lift)
 var pull := 0.0                ## drags what it hurts back toward where it came from, m/s (HitPayload.pull)
 
+var cut: BladeCut              ## the cut a blade makes (Strike.cut): a body it kills comes apart along it; null = no blade
+
 
 static func make(amount_: float, from_dir_: Vector3, source_: String, flags_ := 0, tags_ := PackedStringArray()) -> HitInfo:
 	var h := HitInfo.new()

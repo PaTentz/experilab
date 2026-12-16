@@ -94,15 +94,28 @@ func _on_died(crit: bool) -> void:
 	if _squash != null:
 		_squash.kill()
 	var tw := _physics_tween()
-	tw.tween_property(visual, "scale", Vector3(1.6, 1.6, 1.6), 0.07)
-	tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
+	var cut := Combat.now.cut if Fx.clean_cut.enabled else null
+	if cut != null:   # (killed by a blade: it falls in two)
+		_halves = Fx.cut_apart(visual, cut, _hit_way)
+		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
+	else:
+		tw.tween_property(visual, "scale", Vector3(1.6, 1.6, 1.6), 0.07)
+		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.55 if crit else 0.45)
-	Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way)
+	if cut == null or Fx.clean_cut.burst_too:
+		Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
 
 
+var _halves: Array[RigidBody3D] = []   ## what a blade left of it
+
+
 func _on_revived() -> void:
+	for h: Variant in _halves:   # (it comes back where its lower half may still stand)
+		if is_instance_valid(h):
+			(h as Node).queue_free()
+	_halves.clear()
 	collider.set_deferred("disabled", false)
 	_body_mat.albedo_color = color
 	_physics_tween().tween_property(visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

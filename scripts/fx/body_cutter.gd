@@ -1,0 +1,307 @@
+class_name BodyCutter
+extends RefCounted
+## Cuts a body in two along a plane and lets the halves fall (Fx.cut_apart). Works on any body made of
+## simple closed shapes (boxes, cylinders, capsules, balls: what our enemies are built from): a mesh the
+## plane goes through is really cut and its inside closed with a glowing face; the others go whole to
+## their side. The body itself is left as it was. A hollow or bent mesh would get a wrong inside.
+
+const INSIDE := preload("res://assets/shaders/cut_face.gdshader")
+## The cut passes at least this far in from either end of the body (a share of it), or a swing over its
+## head would only take a sliver off.
+const KEEP_IN := 0.3
+
+
+## Everything it falls into (in `root`, already on its way): the upper half and the lower one, each in as
+## many bodies as it has parts that don't touch any more (two legs cut off under a core). Empty: nothing
+## there to cut.
+static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook, way: Vector3, opacity: float) -> Array[RigidBody3D]:
+	var out: Array[RigidBody3D] = []
+	var meshes: Array[MeshInstance3D] = []
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh != null and m.is_visible_in_tree() and absf(m.global_basis.determinant()) > 1e-9:
+			meshes.append(m)
+	if meshes.is_empty():
+		return out
+	var plane := through(meshes, blade.plane)
+	var inside := ShaderMaterial.new()
+	inside.shader = INSIDE
+	inside.set_shader_parameter("glow_color", look.color if look.own_color else blade.color)
+	inside.set_shader_parameter("inside_color", look.inside_color)
+	inside.set_shader_parameter("width", look.glow_width)
+	inside.set_shader_parameter("glow", look.glow)
+
+	var sides: Array[Array] = [[], []]   # (of CutPart: over the cut, under it)
+	for m in meshes:
+		_share(m, plane, sides, inside, look.line * 0.01, opacity)
+	var down := plane.normal.cross(Vector3.DOWN).cross(plane.normal)   # (downhill along the cut; none if it's flat)
+	var slide := (down + blade.travel * 0.6).normalized()
+	for side in 2:
+		var up := side == 0
+		var speed := slide * look.slide_speed * (1.0 if up else -0.15) + plane.normal * look.part_speed * (1.0 if up else -0.4) \
+			+ way.normalized() * look.throw_speed
+		var turn := plane.normal.cross(slide) * look.tumble * (1.0 if up else -1.0)
+		for group: Array in _touching(sides[side]):
+			var rb := _fall(root, group, look)
+			_run(rb, speed, turn, look)
+			out.append(rb)
+	var cool := root.create_tween()
+	cool.tween_interval(look.wait)
+	cool.tween_property(inside, "shader_parameter/glow", 0.0, look.cool_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	return out
+
+
+## One part of a half: a mesh (whole or cut), its box to collide with, the inside of its cut.
+class CutPart:
+	var box: AABB           ## the room it takes (world)
+	var nodes: Array[Node3D] = []
+	var at: Array[Transform3D] = []   ## where each of them goes (world)
+
+	func add(n: Node3D, xf: Transform3D) -> void:
+		nodes.append(n)
+		at.append(xf)
+
+
+# The pieces that still touch each other, group by group.
+static func _touching(pieces: Array) -> Array[Array]:
+	var groups: Array[Array] = []
+	for p: CutPart in pieces:
+		var mine: Array = [p]
+		for i in range(groups.size() - 1, -1, -1):
+			if groups[i].any(func(o: CutPart) -> bool: return o.box.grow(0.02).intersects(p.box)):
+				mine.append_array(groups[i])
+				groups.remove_at(i)
+		groups.append(mine)
+	return groups
+
+
+static func _fall(root: Node3D, group: Array, look: CleanCutLook) -> RigidBody3D:
+	var box: AABB = (group[0] as CutPart).box
+	for p: CutPart in group:
+		box = box.merge(p.box)
+	var rb := RigidBody3D.new()
+	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
+	rb.collision_mask = 1
+	rb.mass = 5.0
+	rb.gravity_scale = look.gravity
+	rb.freeze = true
+	root.add_child(rb)
+	rb.global_position = box.get_center()
+	for p: CutPart in group:
+		for i in p.nodes.size():
+			rb.add_child(p.nodes[i])
+			p.nodes[i].global_transform = p.at[i]
+	rb.reset_physics_interpolation()
+	return rb
+
+
+# It hangs there for the wait, then goes; later it fades away.
+static func _run(rb: RigidBody3D, speed: Vector3, turn: Vector3, look: CleanCutLook) -> void:
+	var go := func() -> void:
+		rb.freeze = false
+		rb.linear_velocity = speed
+		rb.angular_velocity = turn
+	var tw := rb.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_interval(maxf(look.wait, 0.001))
+	tw.tween_callback(go)
+	var fade := func(k: float) -> void:
+		for n in rb.get_children():
+			if n is MeshInstance3D:
+				(n as MeshInstance3D).transparency = maxf((n as MeshInstance3D).transparency, k)
+	var end := rb.create_tween()
+	end.tween_interval(maxf(look.stay_time, look.wait))
+	end.tween_method(fade, 0.0, 1.0, maxf(look.fade_out, 0.001))
+	end.tween_callback(rb.queue_free)
+
+
+## `plane` moved, if it has to be, so it goes through the body and not past its end.
+static func through(meshes: Array[MeshInstance3D], plane: Plane) -> Plane:
+	var e := _ends(meshes, plane)
+	var lo: float = lerpf(e[0], e[1], KEEP_IN)
+	var hi: float = lerpf(e[1], e[0], KEEP_IN)
+	return Plane(plane.normal, clampf(plane.d, lo, hi))
+
+
+# How far along the plane's normal the body starts and ends (world).
+static func _ends(meshes: Array[MeshInstance3D], plane: Plane) -> Array:
+	var lo := INF
+	var hi := -INF
+	for m in meshes:
+		var a := m.mesh.get_aabb()
+		for i in 8:
+			var p := m.global_transform * a.get_endpoint(i)
+			lo = minf(lo, plane.normal.dot(p))
+			hi = maxf(hi, plane.normal.dot(p))
+	return [lo, hi]
+
+
+# One mesh of the body: to the side it's on, or cut and shared between them.
+static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], inside: Material, line: float, opacity: float) -> void:
+	var xf := from.global_transform
+	var a := from.mesh.get_aabb()
+	var over := 0
+	for i in 8:
+		over += 1 if plane.is_point_over(xf * a.get_endpoint(i)) else 0
+	if over == 8 or over == 0:
+		var whole := _piece(from, from.mesh, a, opacity)
+		var w := whole.nodes[0] as MeshInstance3D
+		w.material_override = from.material_override
+		for s in from.mesh.get_surface_count():
+			w.set_surface_override_material(s, from.get_surface_override_material(s))
+		sides[0 if over == 8 else 1].append(whole)
+		return
+	var made := slice(from.mesh, xf.affine_inverse() * plane)
+	var ring := _ring(made["rim"], xf, plane)
+	for side in 2:
+		var mesh: ArrayMesh = made["sides"][side]
+		if mesh.get_surface_count() == 0:
+			continue
+		var p := _piece(from, mesh, mesh.get_aabb(), opacity)
+		for s in mesh.get_surface_count():
+			(p.nodes[0] as MeshInstance3D).set_surface_override_material(s, from.get_active_material(made["from"][side][s]))
+		if ring.size() >= 3:
+			var f := MeshInstance3D.new()
+			f.mesh = _face(ring, plane.normal * (1.0 if side == 0 else -1.0), line)
+			f.material_override = inside
+			f.transparency = 1.0 - opacity
+			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			p.add(f, Transform3D.IDENTITY)
+		sides[side].append(p)
+
+
+static func _piece(from: MeshInstance3D, mesh: Mesh, box: AABB, opacity: float) -> CutPart:
+	var p := CutPart.new()
+	var xf := from.global_transform
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.transparency = 1.0 - opacity
+	m.cast_shadow = from.cast_shadow
+	p.add(m, xf)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = (box.size * xf.basis.get_scale().abs()).max(Vector3.ONE * 0.06)
+	col.shape = shape
+	p.add(col, Transform3D(xf.basis.orthonormalized(), xf * box.get_center()))
+	p.box = xf * box
+	return p
+
+
+## Cuts `mesh` along `plane` (both in the mesh's own space): {"sides": [over, under] (each an ArrayMesh),
+## "from": for each side, which surface of `mesh` each of its surfaces was, "rim": where the cut
+## crosses its skin (points, pairs)}.
+static func slice(mesh: Mesh, plane: Plane) -> Dictionary:
+	var sides: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new()]
+	var from := [PackedInt32Array(), PackedInt32Array()]
+	var rim := PackedVector3Array()
+	for s in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if idx.is_empty():
+			idx = PackedInt32Array(range(v.size()))
+		if n.size() != v.size():
+			n.resize(v.size())
+		if uv.size() != v.size():
+			uv.resize(v.size())
+		var dist := PackedFloat32Array()
+		dist.resize(v.size())
+		for i in v.size():
+			dist[i] = plane.distance_to(v[i])
+		var sv := [PackedVector3Array(), PackedVector3Array()]
+		var sn := [PackedVector3Array(), PackedVector3Array()]
+		var su := [PackedVector2Array(), PackedVector2Array()]
+		for t in range(0, idx.size() - 2, 3):
+			var tri := [idx[t], idx[t + 1], idx[t + 2]]
+			for side in 2:
+				var sg := 1.0 if side == 0 else -1.0
+				var pv := PackedVector3Array()   # (the part of the triangle on this side: 0, 3 or 4 corners)
+				var pn := PackedVector3Array()
+				var pu := PackedVector2Array()
+				for k in 3:
+					var i: int = tri[k]
+					var j: int = tri[(k + 1) % 3]
+					var di := dist[i] * sg
+					var dj := dist[j] * sg
+					if di >= 0.0:
+						pv.append(v[i])
+						pn.append(n[i])
+						pu.append(uv[i])
+					if (di >= 0.0) != (dj >= 0.0):
+						var w := di / (di - dj)
+						var p := v[i].lerp(v[j], w)
+						pv.append(p)
+						pn.append(n[i].lerp(n[j], w))
+						pu.append(uv[i].lerp(uv[j], w))
+						if side == 0:
+							rim.append(p)
+				for k in range(1, pv.size() - 1):
+					for c: int in [0, k, k + 1]:
+						sv[side].append(pv[c])
+						sn[side].append(pn[c])
+						su[side].append(pu[c])
+		for side in 2:
+			if sv[side].is_empty():
+				continue
+			var made := []
+			made.resize(Mesh.ARRAY_MAX)
+			made[Mesh.ARRAY_VERTEX] = sv[side]
+			made[Mesh.ARRAY_NORMAL] = sn[side]
+			made[Mesh.ARRAY_TEX_UV] = su[side]
+			sides[side].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made)
+			from[side].append(s)
+	return {"sides": sides, "from": from, "rim": rim}
+
+
+# Where a cut crosses the skin, in order round it (world).
+static func _ring(rim: PackedVector3Array, xf: Transform3D, plane: Plane) -> PackedVector3Array:
+	var ring := PackedVector3Array()
+	if rim.size() < 3:
+		return ring
+	var mid := Vector3.ZERO
+	for p in rim:
+		mid += xf * p / rim.size()
+	var x := plane.normal.cross(Vector3.RIGHT if absf(plane.normal.x) < 0.9 else Vector3.UP).normalized()
+	var y := plane.normal.cross(x)
+	var by_angle: Array = []
+	for p in rim:
+		var w := xf * p
+		by_angle.append([atan2((w - mid).dot(y), (w - mid).dot(x)), w])
+	by_angle.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for e: Array in by_angle:
+		if ring.is_empty() or ring[-1].distance_to(e[1]) > 0.0005:
+			ring.append(e[1])
+	if ring.size() > 1 and ring[0].distance_to(ring[-1]) <= 0.0005:
+		ring.resize(ring.size() - 1)
+	return ring
+
+
+# The closed inside of a cut (world): a fan from its middle out to the skin, and the glowing line round
+# the outside, `line` metres up the skin toward `own` (its own side of the cut). UV.x: 0 in the middle,
+# 1 at the skin.
+static func _face(ring: PackedVector3Array, own: Vector3, line: float) -> ArrayMesh:
+	var mid := Vector3.ZERO
+	for p in ring:
+		mid += p / ring.size()
+	var v := PackedVector3Array()
+	var u := PackedVector2Array()
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		v.append_array([mid, a, b])
+		u.append_array([Vector2.ZERO, Vector2.RIGHT, Vector2.RIGHT])
+		if line > 0.0:
+			var a1 := a + (a - mid).normalized() * 0.006   # (just off the skin, or they'd flicker into each other)
+			var b1 := b + (b - mid).normalized() * 0.006
+			v.append_array([a1, b1, b1 + own * line, a1, b1 + own * line, a1 + own * line])
+			for k in 6:
+				u.append(Vector2.RIGHT)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV] = u
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m

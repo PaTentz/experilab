@@ -544,7 +544,9 @@ func _on_slammed(fall: float) -> void:
 			continue
 		var hit_at := Combat.closest_point(t, at + Vector3.UP * 0.8)
 		var dmg := cut_damage(_power, move_bonus("plunge"))
-		var result := Combat.strike(t, &"punch", dmg, hit_at, 1, Strike.of(_blade_def()))   # (what its cuts are: tags + posture)
+		var blow := Strike.of(_blade_def())
+		blow.cut = BladeCut.make(hit_at, player.camera.global_basis.x, Vector3.DOWN, glow_color(_power))   # (point first, straight down)
+		var result := Combat.strike(t, &"punch", dmg, hit_at, 1, blow)   # (what its cuts are: tags + posture)
 		if result == null:
 			continue
 		_hits_this += 1
@@ -693,7 +695,9 @@ func _sweep(final := false) -> int:
 			if hv is HealthComponent and (hv as HealthComponent).max_health <= st.one_cut_health:
 				dmg = maxf(dmg, (hv as HealthComponent).health)
 		# A slash lands as a punch (things that answer punches tell it from a bullet).
-		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, Strike.of(_blade_def()))
+		var blow := Strike.of(_blade_def())
+		blow.cut = _blade_cut(cam, at)
+		var result := Combat.strike(t, &"hook" if is_strike else &"punch", dmg, at, 1, blow)
 		if is_strike:
 			player.grapple.consume_hook_punch()
 		if result == null:
@@ -726,6 +730,15 @@ func _sweep(final := false) -> int:
 			deflected.emit(n, false)
 			tell_blocked(_blade_def(), &"slash", false)
 	return pending
+
+
+## The cut this slash makes in what it hits at `at`: along the bright line it draws there (_cut_mark), the
+## flat its blade swings in, and which way it goes.
+func _blade_cut(cam: Node3D, at: Vector3) -> BladeCut:
+	var fr := _cut_frame(_cut())
+	var f: Vector3 = fr[0]
+	var u: Vector3 = fr[1]
+	return BladeCut.make(at, cam.global_basis * f.cross(u), cam.global_basis * -u, glow_color(_power))   # (it starts on the u side and leaves on the other)
 
 
 ## A sword hit in the recording (what cut, how hard, did it kill).
