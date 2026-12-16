@@ -500,6 +500,67 @@ func _pit_checks() -> void:
 	await _mode_back(10)
 
 
+
+## The Pit's walls at the user's own speeds, nobody in the way; and every torch hangs on a wall, the right way round.
+func _pit_walls_checks() -> void:
+	await _switch_mode(17, 20)
+	var a = get_first_node_in_group("run").fight
+	var p = get_first_node_in_group("player")
+	p.invulnerable = true
+	p.run_speed = 15.0
+	p.jump_velocity = 12.0
+	for f in a.all_fighters():
+		f.queue_free()
+	var space: PhysicsDirectSpaceState3D = a.get_world_3d().direct_space_state
+	var loose := []
+	var torches := 0
+	for t in a.find_child("Light", true, false).get_children():
+		if not String(t.name).begins_with("Torch"):
+			continue
+		torches += 1
+		var back: Vector3 = t.global_basis.z.normalized()
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(t.global_position - back, t.global_position + back * 0.4, 1))
+		if hit.is_empty() or (hit["position"] as Vector3).distance_to(t.global_position) > 0.2:
+			loose.append(t.name)
+	_check("the pit: every torch hangs on a wall", torches >= 12 and loose.is_empty(), [torches, loose])
+	var r: Array = await _pit_wall_runs(space, a.global_position)
+	_check("the pit: along its walls at 15 and 30 m/s you keep going (at most 1 in 15 ends standing still)",
+		r[0] >= 60 and r[1] * 2 >= r[0] and r[2].size() * 15 <= r[0], r)
+
+
+## Along the Pit's walls at 15 and 30 m/s, forward held, looking where you go: how many of the runs end standing still.
+## (Its walls bend, so they must bend gently: with square alcoves in them 27 of 286 did, with flat walls 11.)
+func _pit_wall_runs(space: PhysicsDirectSpaceState3D, o: Vector3) -> Array:
+	var p = get_first_node_in_group("player")
+	var runs := 0
+	var on_wall := 0
+	var stopped := []
+	for y: float in [8.5, 16.5, 25.0]:
+		for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			for way: float in [1.0, -1.0]:
+				for c: Vector2 in [Vector2(15, 14), Vector2(30, 14), Vector2(30, 22)]:   # speed, how far back it starts
+					var along := side.cross(Vector3.UP) * way
+					var from := o + Vector3.UP * y - along * c.y + side * 12.0
+					if not _in_the_open(space, from):
+						continue
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + side * 40.0, 1))
+					_put(p, (hit["position"] as Vector3) - side * 0.75 - Vector3.UP * 0.9)
+					p.rotation.y = atan2(-along.x, -along.z)
+					p.velocity = along * c.x + side * 2.0
+					Input.action_press("move_forward")
+					var ran := false
+					for i in 50:
+						await physics_frame
+						ran = ran or p.wallrun.active()
+						if Vector2(p.velocity.x, p.velocity.z).length() > 3.0:
+							p.rotation.y = rotate_toward(p.rotation.y, atan2(-p.velocity.x, -p.velocity.z), 0.1)
+					Input.action_release("move_forward")
+					runs += 1
+					on_wall += 1 if ran else 0
+					if Vector2(p.velocity.x, p.velocity.z).length() < 4.0:
+						stopped.append([from - o, along, c.x])
+	return [runs, on_wall, stopped]
+
 ## Win in the Pit and its ceiling tears open: up into the Throat; down the hole there, or the Crown's, and you fall
 ## back into the fight you came from.
 func _ways_checks() -> void:

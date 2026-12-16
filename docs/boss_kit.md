@@ -382,6 +382,8 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under
 the gallery, ledges filled in underneath; iron bridges only over open air. Enemies start where they did, but HASP's second
 one (3 m nearer the middle: its old spot is inside a slope now). A won fight fires the level event "fight_won".
+A wall you run along at speed never turns more than about 40 degrees at once: scoops and swellings are arcs (big cylinders set
+into the wall), no square alcoves. Square ones stopped a wall run dead. The test "pitwalls" measures it.
 
 ## 5f. What CHOIR brought (2026-12-16)
 
