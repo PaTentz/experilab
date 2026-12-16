@@ -403,6 +403,26 @@ func _sound_lab_checks() -> void:
 	var lbl: Label = lab._search_rows["Air jump/saved_air_jump"]["label"] if shown else null
 	var marked: bool = lbl != null and lbl.get_theme_color("font_color").g < 0.8   # orange = changed
 	lab.set_value("Air jump", "saved_air_jump", null)
+	# A word that finds hundreds: every place is there, none cut off, how enemies die first; one opens on its settings.
+	lab.search("spark")
+	var all: Array = lab.search_matches("spark")
+	var spots: Array = lab._search_list.get_children().filter(func(c: Node) -> bool: return c is Button)
+	var listed: int = spots.reduce(func(sum: int, b: Button) -> int: return sum + int(b.text.get_slice("(", b.text.get_slice_count("(") - 1)), 0)
+	var first: String = spots[0].text
+	spots[0].pressed.emit()
+	var opened: bool = lab._search_rows.keys().size() > 10 and lab._search_rows.keys().all(func(k: String) -> bool: return k.contains(": kill sparks/"))
+	var by_word: Array = lab.search_matches("enemies die spark")
+	_check("lab search: 'spark' lists every place it's in, none cut off, how enemies die first, and 'enemies die spark' finds only those",
+		all.size() > lab.SEARCH_MAX and listed == all.size() and first.contains("ENEMIES") and first.contains("KILL SPARKS") and opened
+		and by_word.size() > 20 and by_word.all(func(f: Array) -> bool: return String(f[0]).containsn("kill")), [all.size(), listed, first, opened, by_word.size()])
+	var cut := []   # (the same for any word that finds a lot, not only sparks)
+	for w: String in ["explosion", "speed", "color", "damage", "time", "hasp", "gun", "sound"]:
+		lab.search(w)
+		var shown_n: int = lab._search_list.get_children().reduce(func(sum: int, c: Node) -> int:
+			return sum + (int((c as Button).text.get_slice("(", (c as Button).text.get_slice_count("(") - 1)) if c is Button else 0), 0)
+		if lab.search_matches(w).size() <= lab.SEARCH_MAX or shown_n != lab.search_matches(w).size():
+			cut.append([w, lab.search_matches(w).size(), shown_n])
+	_check("lab search: no word's results are cut off (explosion, speed, color, damage...)", cut.is_empty(), cut)
 	var none: bool = lab.search_matches("zzzq").is_empty() and lab.search_matches("hook range").size() >= 1
 	lab.search("")
 	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab._tabs.visible and not lab._search_view.visible,

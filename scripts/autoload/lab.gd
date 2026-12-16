@@ -1643,7 +1643,7 @@ func _write_ab() -> void:
 
 # ---------------------------------------------------------------- search
 
-const SEARCH_MAX := 120   ## rows shown at most (type more to narrow it down)
+const SEARCH_MAX := 120   ## more found than this: one line per place, click it for its settings (never cut off)
 
 
 ## Every setting whose name, group or section has all the typed words: [[section, group, info], ...]
@@ -1659,6 +1659,8 @@ func search_matches(query: String) -> Array:
 				group = String(info["name"])
 				continue
 			var hay := ("%s %s %s %s" % [section, _place_of(section)[1], "%s %s" % [group, LabLayout.group_name(section, group)], "%s %s" % [String(info["name"]).replace("_", " "), LabNames.of(section, String(info["name"]))]]).to_lower()
+			if section.contains(": kill") or section.begins_with("Boss kill"):   # (what an enemy does when it dies, in any words)
+				hay += " enemy enemies die dies dying death deaths dead"
 			if int(info["type"]) == TYPE_COLOR:   # ("color" finds every colour there is, whatever it's called)
 				hay += " color"
 			if String(info["name"]).contains("opacity") or String(info["name"]).contains("_fade") or String(info["name"]).begins_with("fade_") or String(info["name"]) == "trail_strength":
@@ -1691,10 +1693,13 @@ func _show_search(query: String) -> void:
 	count.add_theme_font_size_override("font_size", 12)
 	count.add_theme_color_override("font_color", Color(0.75, 0.75, 0.85))
 	count.text = "nothing found" if found.is_empty() else "%d found%s" % [found.size(),
-		"  (showing %d - type more)" % SEARCH_MAX if found.size() > SEARCH_MAX else ""]
+		"  -  click a place to see its settings" if found.size() > SEARCH_MAX else ""]
 	_search_list.add_child(count)
+	if found.size() > SEARCH_MAX:
+		_show_search_places(found)
+		return
 	var last := ""
-	for f: Array in found.slice(0, SEARCH_MAX):
+	for f: Array in found:
 		var where := path_of(f[0], f[1])   # (where to find it again)
 		if where != last:
 			last = where
@@ -1705,7 +1710,59 @@ func _show_search(query: String) -> void:
 			h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
 			_search_list.add_child(h)
 		_search_list.add_child(_make_row(f[0], f[2], _search_rows))
-	for f: Array in found.slice(0, SEARCH_MAX):
+	for f: Array in found:
+		_refresh_row(f[0], String(f[2]["name"]))
+
+
+## Too many to list at once: every place that has some, one line each ("ENEMIES > HASP > KILL SPARKS  (24)"), how
+## enemies die first; click one and its settings open under it.
+func _show_search_places(found: Array) -> void:
+	var places := {}   # (place -> what was found there, in order)
+	for f: Array in found:
+		var parts := path_of(f[0], f[1]).split("  ›  ")
+		var where := "  ›  ".join(parts.slice(0, 3))
+		if not places.has(where):
+			places[where] = []
+		(places[where] as Array).append(f)
+	var deaths := func(where: String) -> bool: return String(places[where][0][0]).contains(": kill")
+	var order: Array = places.keys().filter(deaths) + places.keys().filter(func(w: String) -> bool: return not deaths.call(w))
+	for where: String in order:
+		var h := Button.new()
+		h.flat = true
+		h.focus_mode = Control.FOCUS_NONE
+		h.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		h.add_theme_font_size_override("font_size", 13)
+		h.add_theme_color_override("font_color", Color(1.0, 0.55, 0.3))
+		h.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.5))
+		h.tooltip_text = "click to fold / unfold"
+		var title := "%s  (%d)" % [where.to_upper(), (places[where] as Array).size()]
+		h.text = "▸  " + title
+		_search_list.add_child(h)
+		var box := VBoxContainer.new()
+		box.visible = false
+		_search_list.add_child(box)
+		h.pressed.connect(func() -> void:
+			box.visible = not box.visible
+			h.text = ("▾  " if box.visible else "▸  ") + title
+			if box.get_child_count() == 0:   # (built the first time it's opened)
+				_fill_search_place(box, places[where]))
+
+
+## The settings found in one place, under small headings.
+func _fill_search_place(box: VBoxContainer, found: Array) -> void:
+	var last := ""
+	for f: Array in found:
+		var part := "  ›  ".join(path_of(f[0], f[1]).split("  ›  ").slice(3))
+		if part != last:
+			last = part
+			var l := Label.new()
+			l.text = part
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_font_size_override("font_size", 12)
+			l.add_theme_color_override("font_color", Color(0.8, 0.6, 0.4))
+			box.add_child(l)
+		box.add_child(_make_row(f[0], f[2], _search_rows))
 		_refresh_row(f[0], String(f[2]["name"]))
 
 
