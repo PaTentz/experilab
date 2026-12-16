@@ -376,14 +376,19 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   share), `gets_ahead` (too fast to catch: it goes where you'll come by, beside your way, never in it), `aims_ahead` (it picks and
   aims attacks for when they land). MoveDef `leap_lead_up`, `keeps_coming` (it winds up on the run). All 0 = as before; the
   Chandelier has them at 0. Shots that lead you use it too, and a lobbed one counts its own fall.
-- **Patrols** (`FighterPatrol`): a Path3D under an EnemyGroup (or Fighter `round_path`). FighterDef `round_speed`, `round_view`.
+- **Patrols** (`FighterPatrol`): a Path3D under an EnemyGroup, under one EnemySpot (only who stands there), or Fighter `round_path`. FighterDef `round_speed`, `round_view`.
+- **Gaze** (`scenes/parts/gaze.tscn` under a fighter, named "Gaze"): its eyes as a light. Not fighting, it sweeps the place, and only that
+  light finds you (`searches`; off = it sees like anyone). A move whose hit names the shape "Beam" burns with it: thin red rays while it winds
+  up, where you'll be `ahead` seconds later, then the beam, turning after you at most at `chase_speed`. Who it catches is told to every enemy
+  within `tells_within` metres. HitDef `again_after`: a hit that stays on hits again every so many seconds (0 = once).
+- **FlyMover `berth`**: it keeps its middle this far from walls and floors (for something wide).
 - **FightArena `at_once`**: how many may attack together in this fight (tickets), as an Encounter's.
 - **FightArena `hunts_after`**: they know where you are after this many seconds. -1 = only once they see or hear you.
 - **Greybox `nav_radius`, `nav_height`**: how wide and tall the walkers of a level are. A ramp that meets a floor at a slant needs a
   landing in line with it, or walkers can't get over the corner.
 - **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
   hitch of up to 25 ms.
-- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
+- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
 **The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under

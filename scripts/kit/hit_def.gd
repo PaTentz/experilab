@@ -8,6 +8,9 @@ extends HitPayload
 ## The name of the HitShape node that deals this hit (an Area3D under the fighter, often on
 ## the limb that swings, so it follows the animation).
 @export var shape := &""
+## Still in it, it hits you again after this many seconds, for as long as it's on (a beam, a fire): those only hurt, they
+## don't shove you. 0 = once each time it's on.
+@export_range(0.0, 5.0, 0.05) var again_after := 0.0
 
 
 func _init() -> void:

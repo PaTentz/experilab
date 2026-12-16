@@ -18,6 +18,8 @@ instance uniform float watch : hint_range(0.0, 1.0) = 0.0;             // 0 = ea
 instance uniform vec3 target = vec3(0.0);                              // in the world
 instance uniform float burn : hint_range(0.0, 1.0) = 0.0;              // they light up (just before the gaze)
 
+instance uniform float shut_tight : hint_range(0.0, 1.0) = 0.0;        // squeezed shut, whatever else they do (they don't all do it at once)
+
 varying vec3 ball_way;
 varying vec3 gaze;
 varying vec3 out_way;
@@ -73,8 +75,9 @@ void fragment() {
 	float u = dot(d, long_way), v = dot(d, up_way);
 	float blink_t = fract(TIME * (0.13 + hash(own + 8.0) * 0.12) + own * 7.0);
 	float open = lids * (1.0 + 0.9 * watch) * (1.0 - smoothstep(0.02, 0.0, abs(blink_t - 0.5) - 0.012) * (1.0 - watch));
+	open *= 1.0 - smoothstep(own * 0.4, own * 0.4 + 0.6, shut_tight);
 	float edge = open * 0.95 * sqrt(max(1.0 - u * u * 1.15, 0.0));
-	float shut = lids >= 1.0 ? 0.0 : smoothstep(edge - 0.02, edge + 0.02, abs(v + 0.06));
+	float shut = lids >= 1.0 && shut_tight <= 0.0 ? 0.0 : smoothstep(edge - 0.02, edge + 0.02, abs(v + 0.06));
 	float fold = 0.5 + 0.5 * sin((abs(v) - edge) * 42.0 + noise3(d * 9.0) * 3.0);
 	vec3 lid_c = lid.rgb * (0.55 + 0.6 * fold) * (0.8 + 0.4 * noise3(d * 14.0));
 	lid_c = mix(lid_c, vein.rgb * 0.6, smoothstep(0.10, 0.0, abs(v + 0.06) - edge) * 0.8);   // (wet at its rim)

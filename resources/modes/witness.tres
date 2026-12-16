@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/witness/witness.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+id = 25
+key = "witness"
+title = "WITNESS"
+boss = "WITNESS"
+lab_label = "Kit — WITNESS (one then two)"
+fight_arena = "res://scenes/kit/arenas/witness_arena.tscn"
+fighter = ExtResource("x2")
+door_color = Color(1, 0.66, 0.28, 1)
+sky = ExtResource("x3")

@@ -189,7 +189,7 @@ if (require.main === module) {
 	const pieces = require('./' + process.argv[2] + '.js').build();
 	const out = {}; let tris = 0;
 	for (const [name, m] of Object.entries(pieces)) {
-		out[name] = { p: m.P.flat().map(x => +x.toFixed(5)), n: m.N.flat().map(x => +x.toFixed(4)), uv: m.UV.flat().map(x => +x.toFixed(4)), c: m.C.flat().map(x => +x.toFixed(3)), i: m.idx };
+		out[name] = { p: m.P.flat().map(x => +x.toFixed(5)), n: m.N.flat().map(x => +x.toFixed(4)), uv: m.UV.flat().map(x => +x.toFixed(4)), c: m.C.flat().map(x => +x.toFixed(3)), i: m.idx, ...(m.plain ? { plain: true } : {}) };   // (plain: no lighter versions)
 		console.log(name.padEnd(12), m.idx.length / 3); tris += m.idx.length / 3;
 	}
 	console.log('all', tris);

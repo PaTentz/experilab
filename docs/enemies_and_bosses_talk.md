@@ -1013,7 +1013,7 @@ work around that somehow, so that it's harder for the player".
   ceilings, never standing free. (The plan had it standing ahead of you, in your way: that part is out. How it gets in your way from a wall is
   still to be worked out before its fight is built.)
 **Claude's five (in the plan the user said yes to, names are Claude's):** CHOIR, WITNESS, KNOT, DEEPMOUTH, KNOCK. Bodies made so far, only to look at,
-no fight: **WITNESS** (rings of old gold inside each other, full of half-closed eyes that open when you come near) in the Well, **KNOCK** (a rotten
+no fight: **WITNESS** (rings of old gold inside each other, full of half-closed eyes that open when you come near) in the Well (its fight: below), **KNOCK** (a rotten
 door, stars behind it, an arm with five elbows) in a wall of the Ribs and one down in the Well.
 
 ## Big places and narrow ones (2026-12-16)
@@ -1073,3 +1073,16 @@ Reunion 6 (other runs differ a lot). The Chandelier is untouched, and nothing sl
 - Together: Rawhide 4 (two attack at once), Hide 5 (three), Undertaker 3 (two), Headsman and Family Reunion 2 (both).
 - Patrols: in the bone hall a pack of three Rawhides walks up and down, and two Hides fly a round above. They see ahead, not behind.
 **For the user to judge by playing:** if it's too much at normal running speed, how many at once, how early they cut you off.
+
+## WITNESS, built (2026-12-16, "Build the WITNESS")
+Old gold rings as big as a car, turning inside each other, crowded with living eyes; one black eye floats in the middle.
+- It patrols and sweeps the dark with its light. Only the light finds you. Being found starts the fight, nothing else: whoever is within 45 m of you knows too.
+- Every eye turns to you. Thin red rays show where it will burn, then the beam: it starts ahead of you on the way you run, comes back to meet you and
+  follows at 11.5 m/s. Run (15) and you leave it behind. Standing in all of it costs nearly all your health (7 every 0.4 s, and you burn).
+- The answer: the black eye, through the gaps (double damage). The rings stop every shot, and a shot knocks a ring round. They nearly stand still while it burns.
+  You can also get inside the rings.
+- Dead: nothing holds it up. The rings and the eye fall and clang on the floor, every eye squeezes shut.
+Measured: laps of the Pit for 90 s without dodging, two of them: 262 damage at 15 m/s, 135 at 30 (five CHOIRs: 364 and 280).
+Where: its own test fight (one, then two), and on patrol in the Well, the cathedral and the Crown (one each).
+**For the user to judge by playing:** how hard the beam burns, how fast it follows, if the gaps are long enough, if one per place is enough.
+**Claude's, not asked for:** the death title "IF LOOKS COULD KILL", a shot knocking a ring round, the fall.

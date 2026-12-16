@@ -92,7 +92,11 @@ func show_zone() -> void:
 			C.zone_box(at, (s as BoxShape3D).size * cs.global_basis.get_scale())
 		elif s is CapsuleShape3D:
 			var cap := s as CapsuleShape3D
-			C.zone_sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
+			if cap.height > cap.radius * 8.0:   # (a beam: balls along it)
+				for i in 9:
+					C.zone_sphere(at + cs.global_basis.y * cap.height * (i / 8.0 - 0.5), cap.radius * k)
+			else:
+				C.zone_sphere(at, maxf(cap.radius, cap.height * 0.5) * k)
 		elif s is CylinderShape3D:
 			var cyl := s as CylinderShape3D
 			C.zone_cylinder(at, cyl.radius * k, at.y - cyl.height * 0.5 * k, at.y + cyl.height * 0.5 * k)

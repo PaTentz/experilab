@@ -319,7 +319,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
 	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Headsman": "res://scenes/kit/headsman.tscn", "Chandelier": "res://scenes/kit/chandelier.tscn",
-		"Family Reunion": "res://scenes/kit/reunion.tscn", "Undertaker": "res://scenes/kit/undertaker.tscn", "Hide": "res://scenes/kit/hide.tscn", "Choir": "res://scenes/kit/choir.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
+		"Family Reunion": "res://scenes/kit/reunion.tscn", "Undertaker": "res://scenes/kit/undertaker.tscn", "Hide": "res://scenes/kit/hide.tscn", "Choir": "res://scenes/kit/choir.tscn", "Witness": "res://scenes/kit/witness.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
 		"Test Dummy": "res://scenes/kit/test_dummy.tscn", "Practice targets": "res://scenes/parts/target.tscn"}
 	var n := 100
 	for foe: String in foes:

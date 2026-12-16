@@ -12,6 +12,7 @@ extends CharacterBody3D
 ##   HitShape  nodes anywhere under it: where its moves hit (named; HitDef.shape)
 ##   BodyPart  nodes anywhere under it: heads, weak spots, armour, parts that break
 ##   Tether    a cord to another fighter of its side (none = no cord)
+##   Gaze      a light it looks for you with, and a beam that burns (none = it just sees)
 ##
 ## The loop: it notices you, walks to its distance, picks a move (MovePicker). The move's
 ## animation does the timing: its method track calls tell() (the wind-up starts: its sound),
@@ -85,6 +86,7 @@ var posture: Posture          ## (null: it never breaks)
 var reflexes: Reflexes        ## (null: no reflexes)
 var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
 var tether: Tether            ## (null: no cord to another one)
+var gaze: Gaze                ## (null: it sees like anyone; else it only finds you with its light)
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
@@ -111,7 +113,8 @@ var _built := {}   ## its 3D children as built: node -> [position, scale] (size 
 var _shape: CollisionShape3D
 var _hit_shapes := {}         ## name -> HitShape
 var _live := {}               ## shape name -> HitDef (switched on now)
-var _landed := {}             ## shape name -> true once it hit you this time it's on
+var _landed := {}             ## shape name -> when it hit you this time it's on (_clock)
+var _clock := 0.0             ## (seconds it has been awake: HitDef.again_after)
 var _rest := 0.0
 const PICK_AGAIN := 0.15   ## a pick that found nothing: it looks again this many seconds later
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
@@ -172,6 +175,7 @@ func _ready() -> void:
 		add_to_group(ThreatReader.WATCHERS)   # (the reader works out what you do only for what reads it)
 	feel = get_node_or_null("Feel") as FighterFeel
 	tether = get_node_or_null("Tether") as Tether
+	gaze = get_node_or_null("Gaze") as Gaze
 	_warm_shots()
 	_warm_sounds()   # (after its feel and its cord: their sounds too, how it dies among them)
 	BodyCutter.warm(self)   # (so a blade can cut it in two without a stutter)
@@ -298,6 +302,7 @@ func _physics_process(delta: float) -> void:
 	if _on_spot != null and _leap.is_empty() and global_position.distance_to(_on_spot.global_position) > 2.0:
 		_on_spot.taken_by = null   # (it walked off)
 		_on_spot = null
+	_clock += delta
 	for s: StringName in _live:
 		_check_hit(s)
 
@@ -329,6 +334,8 @@ func _idle_update(delta: float) -> void:
 		return
 	if global_position.distance_to(target.global_position) <= def.hear_range:   # (this close it hears you, wall or not; a floor above counts as far as it is)
 		notice()
+		return
+	if gaze != null and gaze.searches:   # (its light finds you, or nothing does: Gaze)
 		return
 	_look_in -= delta   # (looking costs a ray: 5 times a second is plenty)
 	if _look_in <= 0.0:
@@ -784,19 +791,22 @@ func _walled_off(hs: Node3D, p: Node3D) -> bool:
 
 
 func _check_hit(shape: StringName) -> void:
-	if _landed.has(shape) or not _hit_shapes.has(shape):
+	if not _hit_shapes.has(shape):
 		return
 	var hs := _hit_shapes[shape] as HitShape
 	hs.show_zone()
 	var hd := _live.get(shape) as HitDef
 	if hd == null:
 		return
+	var again := _landed.has(shape)
+	if again and (hd.again_after <= 0.0 or _clock - float(_landed[shape]) < hd.again_after):
+		return
 	for p: Node3D in hs.players_inside():
 		if not p.has_method("receive_hit"):
 			continue
 		if _walled_off(hs, p):   # (inside its shape, but a wall between: no hit)
 			continue
-		_landed[shape] = true
+		_landed[shape] = _clock
 		_touched = true
 		var from := p.global_position - global_position
 		from.y = 0.0
@@ -804,6 +814,7 @@ func _check_hit(shape: StringName) -> void:
 		var h := hd.info(hd.damage * damage_scale, from, "%s %s" % [title.to_lower(), move_label(move)])
 		h.at = hs.global_position
 		h.by = self
+		h.soft = again
 		var hp_before: float = p.get("health")
 		struck.emit(h)
 		p.call("receive_hit", h)
@@ -812,7 +823,7 @@ func _check_hit(shape: StringName) -> void:
 		if _leap.has("free"):   # (it hit you: it bounces off instead of flying on through)
 			FighterLeaps.bounce_off(self)
 		var lost := hp_before - float(p.get("health"))
-		if feel != null and lost > 0.0:
+		if feel != null and lost > 0.0 and not again:
 			feel.hit_you(lost)
 
 
@@ -1791,7 +1802,7 @@ func music_now() -> AudioStream:
 ## for each it has. A new kind of part joins the Lab by being listed here.
 func lab_parts() -> Array:
 	var out := []
-	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether]]:
+	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether], ["gaze", gaze]]:
 		if pair[1] != null:
 			out.append(pair)
 	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)

@@ -210,6 +210,7 @@ func _throat_checks() -> void:
 	_put(p, o + Vector3(0, -8.9, -84))
 	await _frames(60)
 	var after: int = here.filter(func(f) -> bool: return f.fighting()).size()
+	_spot_round_check(here)
 	_check("encounter: walk in and the ones near you come, more at once than usual", e.going and after > 2 and FS.fight_tickets == e.at_once, [e.going, after, here.size(), FS.fight_tickets])
 	var back: Transform3D = p._spawn
 	p.invulnerable = false
@@ -327,3 +328,9 @@ func _crown_checks(lv, p) -> void:
 		if seen[0] and seen[1]:
 			break
 	_check("the crown: won, the breath stops and starts to come and go, all the way down", blew and e.beaten and not breath.blowing and not breath._column.visible and seen[0] and seen[1], [blew, e.beaten, breath.blowing, seen])
+
+
+## The WITNESS has a round of its own (a path under its spot); the others living there stand where they are.
+func _spot_round_check(here: Array) -> void:
+	var walks := here.filter(func(f) -> bool: return is_instance_valid(f) and f.patrol != null).map(func(f) -> String: return f.title)
+	_check("a round: a path under one spot is walked only by who stands there (the cathedral's WITNESS)", walks == ["Witness"], walks)

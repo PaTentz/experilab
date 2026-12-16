@@ -30,12 +30,19 @@ function band(R, wide, thick, teeth) {
 	for (let j = 0; j < L; j++) for (let i = 0; i < n; i++) { const a = (j * 2) * (n + 1) + i, b = a + n + 1; m.idx.push(a, a + 1, b, a + 1, b + 1, b); }
 	return m;
 }
+// One eye's ray: a strip with all its points on the eye (UV.y: 0 = there, 1 = where it looks; the shader pulls it out).
+function ray(c, way, seed, r) {
+	const col = [0.5 + r * 2, 0, 0, seed];
+	return { P: [c, c, c, c], N: [way, way, way, way], UV: [[0, 0], [1, 0], [0, 1], [1, 1]], C: [col, col, col, col], idx: [0, 1, 2, 1, 3, 2] };
+}
 function ring(R, wide, thick, count, thorns) {
-	const gold = [band(R, wide, thick, Math.round(R * 22))], eyes = [];
+	const gold = [band(R, wide, thick, Math.round(R * 22))], eyes = [], rays = [];
 	const put = (a, y, out, r) => {   // (an eye in its setting; out: 1 outside, -1 inside, 0 on the upper side, 2 the lower)
 		const d = [Math.cos(a), 0, Math.sin(a)], way = out === 0 ? [0, 1, 0] : out === 2 ? [0, -1, 0] : V.mul(d, out);
 		const on = out === 0 || out === 2 ? V.add(V.mul(d, R), [0, (out ? -1 : 1) * wide / 2, 0]) : V.add(V.mul(d, R + out * thick / 2), [0, y, 0]);
-		eyes.push(eyeball(V.add(on, V.mul(way, -r * 0.18)), r, way, rnd()));
+		const own = rnd();
+		eyes.push(eyeball(V.add(on, V.mul(way, -r * 0.18)), r, way, own));
+		rays.push(ray(V.add(on, V.mul(way, r * 0.75)), way, own, r));
 		const x = V.norm(V.cross(way, Math.abs(way[1]) > 0.5 ? d : [0, 1, 0])), z = V.cross(x, way), pts = [];
 		for (let i = 0; i <= 12; i++) { const q = i / 12 * TAU; pts.push(V.add(on, V.add(V.mul(way, 0.004 + 0.010 * Math.sin(q * 3 + a * 7)), V.add(V.mul(x, Math.cos(q) * r * 1.02), V.mul(z, Math.sin(q) * r * 1.02))))); }
 		gold.push(paint(tube(pts, pts.map(() => 0.017 + r * 0.10), 6, 1, { up: way, ao: 0.9 }), c => [0.75, 0.9, 0, 0]));
@@ -50,7 +57,7 @@ function ring(R, wide, thick, count, thorns) {
 		const a = (i + 0.5) / thorns * TAU, d = [Math.cos(a), 0, Math.sin(a)], long = [0.62, 0.34, 0.46, 0.28][i % 4] * (0.75 + rnd() * 0.4);
 		for (const s of [1, -1]) gold.push(paint(spike(V.add(V.mul(d, R + thick * 0.3), [0, s * wide * 0.40, 0]), V.norm(V.add(d, [0, s * 0.35, 0])), long, 0.040, [(rnd() - 0.5) * 0.16, s * 0.05, (rnd() - 0.5) * 0.16], 5), (c, p, n) => [0.8, 0.95, 0, 0]));
 	}
-	return [join(gold), join(eyes)];
+	return [join(gold), join(eyes), Object.assign(join(rays), { plain: true })];
 }
 function nerves() {   // (what it trails: black roots out of the back of the middle eye; it looks along -Z)
 	const parts = [];
@@ -63,7 +70,7 @@ function nerves() {   // (what it trails: black roots out of the back of the mid
 }
 exports.build = () => {
 	const out = {};
-	[[2.15, 0.46, 0.15, 34, 24], [1.72, 0.40, 0.13, 28, 0], [1.33, 0.34, 0.12, 22, 16], [0.98, 0.28, 0.10, 17, 0]].forEach((r, i) => { [out['ring' + (i + 1)], out['eyes' + (i + 1)]] = ring(...r); });
+	[[2.15, 0.46, 0.15, 34, 24], [1.72, 0.40, 0.13, 28, 0], [1.33, 0.34, 0.12, 22, 16], [0.98, 0.28, 0.10, 17, 0]].forEach((r, i) => { [out['ring' + (i + 1)], out['eyes' + (i + 1)], out['rays' + (i + 1)]] = ring(...r); });
 	out.eye = eyeball([0, 0, 0], 0.46, [0, 0, -1], 0.5, 40, 28);
 	out.nerves = nerves();
 	return out;

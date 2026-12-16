@@ -31,7 +31,8 @@ func _init() -> void:
 		a[Mesh.ARRAY_INDEX] = PackedInt32Array(d["i"])
 		var im := ImporterMesh.new()
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, skin, piece)
-		im.generate_lods(60.0, 25.0, [])
+		if not d.has("plain"):
+			im.generate_lods(60.0, 25.0, [])
 		var m := im.get_mesh()
 		m.resource_name = piece
 		if im.get_surface_lod_count(0) > 0:   # (a rougher skin for what has to read every face: the sword's cut, the fire)

@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/gaze_rays.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/colour = Color(1, 0.55, 0.16, 1)
+shader_parameter/hot = Color(1, 0.88, 0.62, 1)
+shader_parameter/width = 0.035
+shader_parameter/bunch = 0.22

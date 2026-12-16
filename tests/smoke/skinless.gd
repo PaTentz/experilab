@@ -8,6 +8,7 @@ const REUNION := "res://scenes/kit/reunion.tscn"
 const UNDERTAKER := "res://scenes/kit/undertaker.tscn"
 const HIDE := "res://scenes/kit/hide.tscn"
 const CHOIR := "res://scenes/kit/choir.tscn"
+const WITNESS := "res://scenes/kit/witness.tscn"
 
 
 ## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
@@ -334,6 +335,145 @@ func _choir_checks(player) -> void:
 	player.invulnerable = inv
 
 
+func _witness_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(200, 1, 200))
+	player.invulnerable = true
+	# It looks for you with its light: you stand in front of it in the open, and only the light finds you. Whoever is near you then knows too.
+	var f = await _beast_at(player, WITNESS, at + Vector3(0, 9, 0), 14.0)
+	var near = _spawn_fighter(at + Vector3(30, 0.1, 16), {"sight_range": 1.0, "hear_range": 0.0})
+	var far = _spawn_fighter(at + Vector3(-85, 0.1, 16), {"sight_range": 1.0, "hear_range": 0.0})
+	_put(player, at + Vector3(0, 0.1, 70))
+	for x in [near, far]:
+		x.target = player
+	for x in [f, near, far]:
+		x.brain_on = true
+	await _frames(5)   # (the Lab gives them their numbers as they come in: after that, ours)
+	f.gaze.sweep = 0.0
+	f.gaze.down_least = 30.0
+	f.gaze.down_most = 30.0
+	await _frames(170)   # (its light swings round to where it looks, and rests there)
+	var spot: Vector3 = f.gaze.ends   # (which way it happens to look: beside that, and the others 20 and 80 m from it)
+	var side := Vector3(spot.x - at.x, 0, spot.z - at.z).normalized().cross(Vector3.UP)
+	near.place_at(Vector3(spot.x, at.y + 0.1, spot.z) + side * 20.0)
+	far.place_at(Vector3(spot.x, at.y + 0.1, spot.z) - side * 80.0)
+	_put(player, spot + side * 8.0)
+	await _frames(60)
+	var dark := [f.situation, near.situation, f.gaze.mode, snappedf(f.gaze.ends.distance_to(player.global_position), 0.1)]
+	_put(player, f.gaze.ends)
+	await _frames(12)
+	_check("witness: it looks for you with a light. Beside it nothing sees you; in it, the witness does, and so does who's near you (not who's far off)",
+		dark[0] == &"idle" and dark[1] == &"idle" and dark[2] == 1 and dark[3] > 4.0 and f.fighting() and near.fighting() and far.situation == &"idle", [dark, f.situation, near.situation, far.situation])
+	f.brain_on = false
+	await _crowd_free([near, far])
+	# With the light off it sees you like anyone.
+	await _crowd_free([f])
+	f = await _beast_at(player, WITNESS, at + Vector3(0, 9, 0), 14.0)
+	f.gaze.searches = false
+	_put(player, at + Vector3(9, 0.1, 15))
+	f.brain_on = true
+	await _frames(60)
+	_check("witness: with its light switched off it finds you like any enemy", f.fighting(), f.situation)
+	f.brain_on = false
+
+	# Its beam: it burns you for as long as you stand there; run and it starts ahead of you, crosses you, and stays behind.
+	player.invulnerable = false
+	var cost := {}
+	var lead := {}
+	var full: float = player.max_health
+	player.max_health = 1000.0   # (so it can be measured, not died of)
+	for speed: float in [0.0, 18.0]:
+		_put(player, at + Vector3(0, 0.1, 17))
+		player.health = player.max_health
+		f.cancel_move()
+		f.place_at(at + Vector3(0, 9, 0))
+		await _frames(2)
+		f.force_move(&"stare")
+		var turn := 0.0
+		var was_burning := false
+		for i in 420:
+			if f.move == null or f.stage >= 3:
+				break
+			turn += speed / 17.0 / 60.0
+			player.global_position = at + Vector3(sin(turn) * 17.0, 0.1, cos(turn) * 17.0)
+			player.velocity = Vector3(cos(turn), 0, -sin(turn)) * speed
+			await physics_frame
+			if f.gaze.mode == 3 and not was_burning:
+				was_burning = true
+				lead[speed] = snappedf((f.gaze.meets - player.global_position).dot(player.velocity.normalized()), 0.1)
+		cost[speed] = snappedf(player.max_health - player.health, 0.1)
+	_check("witness: its beam burns you on and on if you stand, starts ahead of you when you run, and can't keep up when you're fast",
+		cost[0.0] >= 60.0 and cost[0.0] < 100.0 and cost[18.0] > 0.0 and cost[18.0] <= 35.0 and lead[18.0] > 3.0, [cost, lead])
+	player.max_health = full
+	player.health = full
+	player.invulnerable = true
+	f.cancel_move()
+
+	# Its rings stop a real shot (and get knocked round); through a gap the black eye takes double.
+	await _hold_weapon(player, 0)
+	var seen := {}
+	f.health.health = 240.0
+	_combat().strike(f, &"hit", 20.0, f.get_node("Body/Rig/Middle").global_position)
+	var twice: float = 240.0 - f.health.health
+	_put(player, at + Vector3(0, 0.1, 16))
+	for i in 900:
+		await physics_frame
+		f.global_position = at + Vector3(0, 9, 0)
+		var mid: Vector3 = f.get_node("Body/Rig/Middle").global_position
+		_aim_at(player, mid)
+		var eye: Vector3 = player.head.global_position
+		var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(_ray_at_parts(eye, mid, player))
+		var part = f.part_at(hit.position) if not hit.is_empty() else null
+		if part == null:
+			continue
+		var what := "ring" if part.kind == 2 else "eye"
+		if seen.has(what) and (seen[what][1] if what == "ring" else seen[what][0] > 0.0):   # (its shots spread: one at the edge can still go past a ring, or find one)
+			continue
+		f.health.health = 240.0
+		var spun: Array = f.get_node("Body/Rig")._kick.duplicate()
+		player.gun.shoot()
+		await _frames(4)
+		seen[what] = [240.0 - f.health.health, f.get_node("Body/Rig")._kick != spun]
+		await _frames(40)
+		if seen.size() == 2 and seen["eye"][0] > 0.0 and seen["ring"][1]:
+			break
+	_check("witness: a ring in the way stops your shot and is knocked round; through a gap the black eye takes your shot, and double",
+		seen.get("ring", []) == [0.0, true] and seen.get("eye", [0.0])[0] > 0.0 and twice == 40.0, [seen, twice])
+
+	# It dies: no burst, its four rings and its eye fall and land, eyes shut, and are gone a while later. A switch.
+	var fx = root.get_node("Fx")
+	await _frames(60)
+	var before: Array = fx.world().get_children()
+	f.get_node("Body/Rig").lies_for = 1.6
+	f.health.take_damage(9999.0, f.global_position, false)
+	await _frames(5)
+	var loose: Array = fx.world().get_children().filter(func(n: Node) -> bool: return n is RigidBody3D and not before.has(n))
+	var bursts: int = fx.world().get_children().filter(func(n: Node) -> bool: return n is GPUParticles3D and not before.has(n)).reduce(func(sum: int, n) -> int: return sum + n.amount, 0)
+	await _frames(80)
+	var low: Array = loose.map(func(n) -> bool: return is_instance_valid(n) and n.global_position.y - at.y > 0.0 and n.global_position.y - at.y < 5.5)
+	var gone: bool = await _until(func() -> bool: return loose.all(func(n) -> bool: return not is_instance_valid(n)), 300)
+	var kept = _spawn_fighter(at + Vector3(0, 9, 0), {}, WITNESS)
+	kept.get_node("Body/Rig").falls = false
+	before = fx.world().get_children()
+	kept.health.take_damage(9999.0, kept.global_position, false)
+	await _frames(5)
+	var none: int = fx.world().get_children().filter(func(n: Node) -> bool: return n is RigidBody3D and not before.has(n)).size()
+	_check("witness: dead, its four rings and its eye fall to the floor with a few gold chips and no burst, and are gone later; switched off, nothing falls",
+		loose.size() == 5 and bursts <= 22 and low.all(func(b: bool) -> bool: return b) and gone and none == 0, [loose.size(), bursts, low, gone, none])
+	await _crowd_free([f, kept].filter(func(b) -> bool: return is_instance_valid(b)))
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
+func _ray_at_parts(from: Vector3, to: Vector3, player) -> PhysicsRayQueryParameters3D:
+	var q := PhysicsRayQueryParameters3D.create(from, from + (to - from) * 1.5, 1 | 64, [player.get_rid()])
+	q.collide_with_areas = true
+	return q
+
+
 func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(18, "headsman", 2, 2)
 	await _pack_mode_checks(19, "chandelier", 2)
@@ -341,6 +481,7 @@ func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(21, "undertaker", 3, 2)
 	await _pack_mode_checks(22, "hide", 5, 3)
 	await _pack_mode_checks(24, "choir", 5, 2)   # (one letting go as the next fills)
+	await _pack_mode_checks(25, "witness", 2, 2)
 
 
 # ---------------------------------------------------------------- the Pit
@@ -388,11 +529,11 @@ func _pit_checks() -> void:
 	await _frames(5)
 	# All the fights are in the same room.
 	var rooms := {}
-	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir"]:
+	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness"]:
 		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()
-	_check("the pit: all nine enemies fight in the one room, and know where you are from the start",
+	_check("the pit: all ten enemies fight in the one room, and know where you are from the start",
 		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/kit/rooms/pit.tscn" and v[1] > 0.0), rooms)
 	# Every floor can be walked to; closed all round; something to hook from nearly anywhere.
 	var off := {}

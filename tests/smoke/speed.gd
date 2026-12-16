@@ -110,7 +110,7 @@ func _foresight_checks() -> void:
 ## At 30 m/s, never dodging: every one of them has to get you sooner or later; and nothing slows you down.
 func _your_speed_checks() -> void:
 	var out := {}
-	for row: Array in [[17, "beast", 4], [22, "hide", 5], [21, "undertaker", 3], [18, "headsman", 2], [20, "reunion", 2], [24, "choir", 5], [15, "hasp", 3]]:
+	for row: Array in [[17, "beast", 4], [22, "hide", 5], [21, "undertaker", 3], [18, "headsman", 2], [20, "reunion", 2], [24, "choir", 5], [25, "witness", 2], [15, "hasp", 3]]:
 		var fs := await _pit_with(row[0], row[1], row[2])
 		var ar = get_first_node_in_group("fight_arenas")
 		var player = get_first_node_in_group("player")
