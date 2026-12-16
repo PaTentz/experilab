@@ -37,8 +37,7 @@ const INPUTS := ["fire", "aim"]
 @export var delivery := Delivery.HITSCAN
 @export var cost := Cost.NONE
 @export_group("Hits")
-## Conditions this action's hits build up, on top of the weapon's own, and how much each (the pistol's
-## Pop: launched). A condition's meter is about 100: a light enemy fills sooner, a boss much later.
+## Conditions this action's hits build up, on top of the weapon's own, and how much each. A condition's meter is about 100: a light enemy fills sooner, a boss much later.
 @export var builds: Dictionary[ConditionDef, float] = {}
 @export_group("Projectile")
 ## (Projectile delivery) what flies: a shot file (resources/kit/shots/, the same files enemies

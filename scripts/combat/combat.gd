@@ -32,6 +32,35 @@ static func center(enemy: Node) -> Vector3:
 	return (c[0] + c[1]) * 0.5
 
 
+## Where a hit with these `tags` and this `head` bonus hurts it most: its weak spot or head, whole ones only, and
+## none on the far side of it seen `from` there (a weak back, from the front). Nothing that hurts more than its body:
+## its middle.
+static func weak_spot(enemy: Node3D, from: Vector3, tags: PackedStringArray, head: float) -> Vector3:
+	var f := enemy as Fighter
+	var best := center(enemy)
+	var mid := best
+	var most := 1.0
+	var has_head := false
+	if f != null:
+		for p in f.parts:
+			has_head = has_head or p.crit
+			var m := p.mult_for(tags) * (head if p.crit else 1.0)
+			var s := p.spot() if not p.is_broken else []
+			if m <= most or s.is_empty():
+				continue
+			var off := ((s[0] as Vector3) - mid) * Vector3(1, 0, 1)
+			if off.length() < 0.2 or off.dot((from - mid) * Vector3(1, 0, 1)) > 0.0:
+				best = s[0]
+				most = m
+	var head_from: float = f.def.head_height if f != null and f.def != null else (float(enemy.get("head_height")) if enemy.get("head_height") != null else 0.0)
+	if not has_head and head_from > 0.0 and head > most:   # (no head of its own: whatever is above that height)
+		var cap := hit_capsule(enemy)
+		var top: float = maxf((cap[0] as Vector3).y, (cap[1] as Vector3).y) + float(cap[2])
+		if top > enemy.global_position.y + head_from:
+			best.y = (top + enemy.global_position.y + head_from) * 0.5
+	return best
+
+
 static func is_alive(enemy: Node) -> bool:
 	var h := enemy.get_node_or_null("HealthComponent") as HealthComponent
 	return h == null or not h.is_dead

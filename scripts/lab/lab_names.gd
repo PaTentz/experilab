@@ -27,7 +27,6 @@ const NAMES := {
 		"kick_push": "Push Speed",
 		"kick_hop": "Push Lift",
 		"kick_hold": "No-Brake Time",
-		"pop_lift": "Throw-Up Speed",
 		"corpse_time": "Body Stay Time",
 	},
 	"Assault rifle": {
@@ -343,6 +342,26 @@ const NAMES := {
 		"air_self_push": "Air Self Push Speed",
 		"air_self_push_up": "Air Self Push Upward",
 		"air_self_damage": "Air Self Damage",
+	},
+	"Pistol tossed bullet": {
+		"speed": "Forward Speed",
+		"toss_up": "Upward Speed",
+		"toss_carry": "Keeps Your Speed",
+		"look_size": "Bullet Size",
+		"tumble": "Tumble Speed",
+		"life": "Longest Time In Air",
+		"shoot_size": "How Close Counts",
+		"shoot_after": "Hittable After",
+		"find_range": "Enemy Search Range",
+		"weak_aim": "Aims At Weak Spots",
+		"hit_freeze": "Freeze When Hit",
+		"chain_range": "Bounce Range",
+		"chain_damage": "Damage Per Bounce",
+		"chain_freeze": "Freeze Per Bounce",
+	},
+	"Pistol burning bullet": {
+		"radius": "Bullet Size",
+		"homing": "Homing",
 	},
 	"Assault rifle grenade": {
 		"damage": "Direct Hit Damage",
@@ -901,6 +920,16 @@ const DOCS := {
 	"/second_damage": "how hard each bullet of right mouse hits, next to a left mouse one: 1 = the same, 0.5 = half, 2 = double",
 	"/second_rest": "how long until right mouse works again. Less: you can use it more often; left mouse doesn't wait for it",
 	"/second_rounds": "how many bullets one right mouse click uses. More: more damage, an emptier magazine (with fewer left, it uses those)",
+	"Pistol/second_rest": "how long until you can toss the next bullet, in seconds. Less: you can have more of them in the air at once",
+	"Pistol tossed bullet/speed": "how fast it flies away from you, in m/s. More = it lands further in front of you",
+	"Pistol tossed bullet/gravity": "how strongly it falls. More = it comes down sooner, 0 = it keeps going up",
+	"Pistol tossed bullet/life": "seconds until it's gone if you don't hit it and it hits no floor or wall",
+	"Pistol tossed bullet/shoot_size": "how close to the bullet your hit has to be, in metres. More = easier to hit",
+	"Pistol tossed bullet/shoot_after": "seconds after the toss before you can hit it. 0 = at once",
+	"Pistol burning bullet/damage": "damage to the enemy it flies into",
+	"Pistol burning bullet/radius": "how big it is, in metres",
+	"Pistol burning bullet/speed": "how fast it flies at the enemy, in m/s",
+	"Pistol burning bullet/homing": "how sharply it turns after an enemy that moves, degrees per second. 0 = it flies straight at where the enemy was",
 	"Assault rifle grenade/air_blast_damage": "damage in the middle of that explosion (less toward its edge)",
 	"Assault rifle grenade/air_blast_radius": "how far the explosion reaches when you shoot the grenade in the air, in metres",
 	"Assault rifle grenade/blast_damage": "damage in the middle of that explosion (less toward its edge)",
@@ -964,7 +993,7 @@ static func _homes(section: String) -> Array[String]:
 			out.append(after.get_slice(" ", 0))
 	elif section in MELEE:
 		out.append("melee")
-	elif section.ends_with(" shots") or section.ends_with(" grenade"):
+	elif section.ends_with(" shots") or section.ends_with(" grenade") or section.ends_with(" bullet"):
 		out.append("shots")
 	elif section.ends_with(" sparks") or section == "Boss kill confetti":
 		out.append("sparks")

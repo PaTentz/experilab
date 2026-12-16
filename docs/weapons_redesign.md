@@ -46,7 +46,7 @@ Jobs stay as agreed on 2026-12-12. New is the right mouse.
 | **Sword** | combo | guard, parry (stays) | most damage, if you can reach them |
 | **Shotgun** | blast, pops enemy shots | **Kickback**: both barrels, throws you hard the other way, whichever way you look | escape, climb, close a gap backwards |
 | **Rifle** | steady stream, cuts wind-ups | **Grenade** (the user's idea, built 2026-12-15 in place of the Limpet): lobbed, explodes on what it touches; shoot it in the air with any gun and it explodes bigger. Your own blast throws you and doesn't hurt | groups, over cover, behind the front line; a jump from your own feet |
-| **Pistol** | one click, one shot, head x2 | **Mark + Pop**: 3 s of double damage from everything, on anything; a light enemy is also thrown into the air | a reason to switch: mark, switch, hit |
+| **Pistol** | one click, one shot, head x2 | **Tossed bullet** (2026-12-16, user's idea, in place of Mark + Pop): toss an unfired bullet, hit it in the air with any weapon, it ignites, bounces through your other bullets in the air (more damage and style for each) and flies at an enemy's weak spot | a reason to switch: toss, switch, hit it |
 | **Sniper** | one big shot, weak spots | scope (stays) | far targets, openings |
 | Fire bow, rail | as now | later | |
 
@@ -86,7 +86,7 @@ Why this is ours: it all runs through the hook, the slam and speed. A combo move
    guns alone would leave right mouse dead.
 2. **You play.** If Kickback isn't fun, the rest changes before it is built.
 3. **The rifle's grenade** (built 2026-12-15, the user's idea; it replaced the Limpet everywhere in this file). Not played yet.
-4. **The pistol's Pop** (built 2026-12-15, before the Limpet: the pistol is my pick for the first weapon, so its
+4. **The pistol's Pop** (built 2026-12-15, replaced by the tossed bullet on 2026-12-16; before the Limpet: the pistol is my pick for the first weapon, so its
    right mouse can't be empty; played once: Pop, switch, shotgun blast became the user's own combo).
 5. **No waiting** (section 4).
 6. **Numbers** (section 5).

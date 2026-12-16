@@ -21,7 +21,6 @@ signal jammed
 signal blast_jumped            ## a shot aimed down launched you
 signal air_kicked              ## a shot in the air / on the rope shoved you back
 signal kicked_back             ## a second shot (right mouse) threw you the other way: the shotgun's Kickback
-signal popped(body: Node3D)    ## a second shot threw somebody up into the air: the pistol's Pop
 signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloading in the background
 signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
@@ -104,6 +103,9 @@ var _reload_duration := 1.0
 const NOT_FOR_SECOND: Array[String] = ["label", "flags", "push", "lift", "pull", "spin", "accel", "min_speed", "max_speed", "homing", "homing_for", "curve",
 	"wave", "wave_rate", "pause_after", "pause_for", "then_aim", "then_speed", "pierce", "returns_after", "out_slow", "return_speed",
 	"return_ramp", "split_in_air", "leave", "leave_time"]
+## ...and more that do nothing on a tossed bullet, or the burning one it becomes (neither explodes nor bounces).
+const NOT_FOR_TOSS: Array[String] = ["bounces", "bounce_keep", "blast_radius", "blast_damage", "self_push", "self_push_up", "self_damage",
+	"air_blast_radius", "air_blast_damage", "air_self_push", "air_self_push_up", "air_self_damage"]
 
 
 func _ready() -> void:
@@ -119,7 +121,6 @@ func _ready() -> void:
 		_bind_sounds()
 		blast_jumped.connect(func() -> void: player.did.emit(&"blast_jump"))
 		kicked_back.connect(func() -> void: player.did.emit(&"kickback"))
-		popped.connect(func(_b: Node3D) -> void: player.did.emit(&"pop"))
 		reloaded.connect(func(perfect: bool) -> void:
 			player.did.emit(&"reloaded")
 			if perfect:
@@ -178,6 +179,11 @@ func lab_sections() -> Array:
 				continue
 			if a.button == WeaponAction.UseButton.PRIMARY:
 				thrown_shot = a.shot
+			elif a.shot is TossDef:   # (right mouse: the pistol's tossed bullet, and what it becomes when you hit it)
+				out.append([d.lab_section + " tossed bullet", [a.shot], "Weapons", true, NOT_FOR_SECOND + NOT_FOR_TOSS + ["damage", "radius"]])
+				if (a.shot as TossDef).ignites != null:
+					out.append([d.lab_section + " burning bullet", [(a.shot as TossDef).ignites], "Weapons", true,
+						NOT_FOR_SECOND.filter(func(n: String) -> bool: return n != "homing") + NOT_FOR_TOSS + ["gravity", "life", "shoot_size", "shoot_after"]])
 			else:   # (right mouse: the rifle's grenade; only the knobs that mean something for it)
 				out.append(["%s %s" % [d.lab_section, a.word], [a.shot], "Weapons", true, NOT_FOR_SECOND])
 				out.append_array(_explosion_sections("%s %s" % [d.lab_section, a.word], a.shot))
@@ -203,7 +209,7 @@ func _explosion_sections(section: String, shot: ShotDef) -> Array:
 
 
 ## The right mouse settings that do nothing on this gun (the Lab leaves them out): all of them when right
-## mouse fires nothing (the sniper), the rounds when it costs none, the Pop's height when it throws nobody up.
+## mouse fires nothing (the sniper), the rounds when it costs none, all but the rest when it tosses a bullet.
 func _unused_second(d: WeaponDef) -> Array[String]:
 	for a: WeaponAction in d.actions:
 		if a == null or a.button != WeaponAction.UseButton.SECOND or not (a.delivery == WeaponAction.Delivery.HITSCAN or _throws(a)):
@@ -211,10 +217,10 @@ func _unused_second(d: WeaponDef) -> Array[String]:
 		var out: Array[String] = []
 		if a.cost != WeaponAction.Cost.MAGAZINE:
 			out.append("second_rounds")
-		if a.builds.is_empty():
-			out.append("pop_lift")
+		if _throws(a) and a.shot is TossDef:   # (one bullet, tossed: what it does is in its own files)
+			out.append_array(["second_rounds", "second_damage", "kick_push", "kick_hop", "kick_hold"])
 		return out
-	return ["second_rounds", "second_damage", "second_rest", "kick_push", "kick_hop", "kick_hold", "pop_lift"]
+	return ["second_rounds", "second_damage", "second_rest", "kick_push", "kick_hop", "kick_hold"]
 
 
 ## The HUD's weapon part (WeaponHandler.readout): the ammo, big, and the magazine; while
@@ -494,9 +500,33 @@ func try_second() -> bool:
 		reload_progress = 0.0
 	_cancel_charge()
 	_ars().instance(_slot()).second_cooldown = stats.second_rest
+	if _throws(a) and a.shot is TossDef:   # (left mouse doesn't wait: you may shoot it as soon as it's up)
+		_toss(a)
+		return true
 	_cooldown = 1.0 / stats.fire_rate
 	shoot(a, rounds)
 	return true
+
+
+## Toss one unfired bullet up in front of you (the pistol's right mouse: TossDef). Ahead of where you face, however
+## far up or down you look. No flash, no recoil: nothing was fired.
+func _toss(a: WeaponAction) -> void:
+	var sd := a.shot as TossDef
+	if has_magazine():
+		ammo = maxi(ammo - 1, 0)
+	var ahead := -player.global_basis.z
+	var v := ahead * sd.speed + Vector3.UP * sd.toss_up + player.velocity * sd.toss_carry
+	var eye := player.camera.global_position
+	var from := eye + ahead * 0.6 + Vector3.DOWN * 0.15
+	var near := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, from, 1, [player.get_rid()]))
+	if not near.is_empty():   # (right up against a wall: it starts at the wall)
+		from = (near["position"] as Vector3) - ahead * 0.05
+	var k := KitShot.fire_yours(sd, player, def(), from, v, self, null, v.length() / maxf(sd.speed, 0.01),
+		stats.perfect_damage_mult if perfect_buff > 0.0 else 1.0, stats.head_mult)
+	if k != null:
+		k.action = a.id
+	view.shot(0.0, shot_kick * 0.3)
+	tell_used(def(), a.id)
 
 
 ## A click that came a little early (mid-swap, still cooling) fires once the gun is ready.
@@ -921,17 +951,10 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 				d *= stats.close_mult
 				_close_hits += 1
 			var blow := Strike.of(def(), _acting).head(stats.head_mult)   # (what its hits are: tags, posture, head bonus)
-			var f := WeaponEffect.body_of(collider) as Fighter if _second != null and not _second.builds.is_empty() else null
-			var was_up := f != null and f.conditions.has_id(&"launched")
-			if _second != null:   # (and what this action's hits build up: the Pop's launched)
+			if _second != null:   # (and what this action's hits build up)
 				for c: ConditionDef in _second.builds:
-					if c.launch > 0.0 and stats.pop_lift <= 0.0:   # (pop_lift 0: it throws nobody)
-						continue
 					blow.builds[c] = float(blow.builds.get(c, 0.0)) + _second.builds[c]
 			var result := Combat.strike(collider, &"hit", d, end_point, 1, blow)
-			if f != null and is_instance_valid(f) and not was_up and f.conditions.has_id(&"launched"):
-				f.lift(stats.pop_lift)   # (its own throw; one that shrugs it off, a boss, isn't moved at all)
-				popped.emit(f)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
 			Fx.impact(end_point, def().streak_now().hit_look(), def().streak_now().hit_size)

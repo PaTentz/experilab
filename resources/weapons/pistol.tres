@@ -28,5 +28,4 @@ magazine_size = 12
 reload_time = 1.1
 second_rounds = 1
 second_damage = 1.0
-second_rest = 2.0
-pop_lift = 12.0
+second_rest = 0.25

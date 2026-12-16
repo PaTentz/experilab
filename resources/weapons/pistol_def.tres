@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="6_yk4na"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/tap_shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
-[ext_resource type="Resource" path="res://resources/weapons/actions/pop.tres" id="act_3"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/toss.tres" id="act_3"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Resource" path="res://resources/weapons/streaks/pistol.tres" id="streak"]
 [ext_resource type="Resource" path="res://resources/fx/hits/pistol.tres" id="own_hits"]
@@ -29,4 +29,4 @@ reload_cues = PackedFloat32Array(0.12, 0.6, 0.82)
 hit_word = "pistol"
 hit_tags = PackedStringArray("bullet")
 full_name = "pistol"
-codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse {do}marks{end} what it hits: for 3 seconds it glows and everything does {do}double damage{end} to it. Mark it, switch to something big, hit it. A light enemy is also thrown up into the air, helpless until it lands; a heavy one stays where it is, marked."
+codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse {do}tosses a bullet{end} up in front of you. Hit it in the air with {do}any weapon{end}, your fist too: it ignites and flies at an enemy's {do}weak spot{end}. Toss more than one: it bounces from bullet to bullet first, and hits harder for each."

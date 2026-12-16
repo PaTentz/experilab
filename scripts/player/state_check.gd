@@ -17,7 +17,7 @@ const TITLES: PackedStringArray = ["on the ground", "in the air", "rising", "fal
 const MOMENTS := {
 	&"jumped": "a jump", &"air_jump": "an air jump", &"landed": "landing", &"dashed": "a dash",
 	&"dodged": "a dodge", &"perfect_dodge": "a perfect dodge", &"slam_landed": "a slam landing",
-	&"hooked": "hooking something", &"slingshot": "a slingshot", &"blast_jump": "a blast jump", &"kickback": "a Kickback", &"pop": "a Pop", &"airburst": "shooting your grenade",
+	&"hooked": "hooking something", &"slingshot": "a slingshot", &"blast_jump": "a blast jump", &"kickback": "a Kickback", &"ignited": "hitting one with your tossed bullet", &"airburst": "shooting your grenade",
 	&"switched": "switching weapons", &"reloaded": "a reload", &"perfect_reload": "a perfect reload",
 	&"fired": "a shot", &"swung": "a slash", &"punched": "a punch", &"punch_parry": "a punch parry",
 	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",
@@ -54,7 +54,7 @@ const MOMENTS := {
 
 @export_group("Just happened")
 ## Something that must have just happened (empty: nothing). The list: MOMENTS.
-@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hooked,slingshot,blast_jump,kickback,pop,airburst,switched,reloaded,perfect_reload,fired,swung,punched,punch_parry,blocked,perfect_guard,hit,killed,hurt,healed,cleared_shots") var moment := ""
+@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hooked,slingshot,blast_jump,kickback,ignited,airburst,switched,reloaded,perfect_reload,fired,swung,punched,punch_parry,blocked,perfect_guard,hit,killed,hurt,healed,cleared_shots") var moment := ""
 ## ...within this many seconds.
 @export_range(0.0, 10.0, 0.05, "or_greater", "suffix:s") var within := 0.5
 ## Only the first this many hits after switching weapons (the swap combo). 0 = any hit.

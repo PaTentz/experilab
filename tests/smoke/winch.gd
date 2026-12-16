@@ -98,7 +98,7 @@ func _winch_checks(player) -> void:
 	wall.queue_free()
 	await _crowd_free([f, w])
 
-	# Pop, crash, punch: with the real pistol and the real fist.
+	# Thrown up (the hammer's uppercut does it), crash.
 	await _hold_weapon(player, W.slot_of(&"pistol"))
 	duo = await _winch_at(player, at, 6.0)
 	f = duo[0]
@@ -106,9 +106,7 @@ func _winch_checks(player) -> void:
 	var crashes := [0]
 	w.tether.crashed.connect(func(_x) -> void: crashes[0] += 1)
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
-	_aim_at(player, Combat2.center(f))
-	await _frames(2)
-	gun.try_second()
+	_throw_up(f, player)
 	var popped: float = 200.0 - f.health.health
 	var caught: bool = await _until(func() -> bool: return crashes[0] > 0, 90)
 	var said: String = str(player.style.feed)
@@ -123,12 +121,12 @@ func _winch_checks(player) -> void:
 		await physics_frame
 		open_for += 1
 	var up_again: bool = await _until(func() -> bool: return w.global_position.y - at.y > 4.0, 240)
-	_check("winch: Pop the HASP on its cord and it's reeled up into the Winch: 60 damage (120: the Pop marked it), both fall to the floor side by side, down; left alone they get up and the Winch flies off",
-		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 120.0) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
+	_check("winch: throw the HASP on its cord up and it's reeled up into the Winch: 60 damage, both fall to the floor side by side, down; left alone they get up and the Winch flies off",
+		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 60.0) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
 	_check("winch: the crash is in the style feed", said.contains("CRASHED"), said)
 	await _crowd_free([f, w])
 
-	# Without the cord the Pop only throws it up.
+	# Without the cord it only goes up.
 	duo = await _winch_at(player, at, 6.0)
 	f = duo[0]
 	w = duo[1]
@@ -136,12 +134,10 @@ func _winch_checks(player) -> void:
 	crashes[0] = 0
 	w.tether.crashed.connect(func(_x) -> void: crashes[0] += 1)
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
-	_aim_at(player, Combat2.center(f))
-	await _frames(2)
-	gun.try_second()
+	_throw_up(f, player)
 	var went_up: bool = f.conditions.has_id(&"launched")
 	await _frames(100)
-	_check("winch: while its cord is resting, a Pop only throws the HASP up", went_up and crashes[0] == 0 and not w.is_down(), [went_up, crashes[0]])
+	_check("winch: while its cord is resting, a throw only sends the HASP up", went_up and crashes[0] == 0 and not w.is_down(), [went_up, crashes[0]])
 	await _crowd_free([f, w])
 
 	# The snap: 60 damage on the core as it folds knocks it down, the cord is gone for 4 s, then it's back.

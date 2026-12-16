@@ -52,6 +52,11 @@ var caught := false          ## it came back and was caught (ended quietly)
 var _hit_leg: Array = []     ## (a piercing shot) what it hit on this leg (out or back): each only once
 var _back_at := 0.0           ## (a shot that comes back) its age when it turned
 
+## A tossed bullet you hit became this one: the file it came from (TossDef.ignites; null: it's no such bullet).
+var toss: TossDef
+var _trail: ShotTrail
+var links := 0                ## how many other bullets in the air it bounced off
+
 ## A boomerang is caught this close (metres) to the one it flies back to.
 const CATCH_REACH := 1.3
 
@@ -78,7 +83,10 @@ func _ready() -> void:
 	global_position = spawn_at
 	_path = spawn_at
 	if def.look != null:
-		add_child(def.look.instantiate())
+		var own_look := def.look.instantiate()
+		if def is TossDef:
+			(own_look as Node3D).scale = Vector3.ONE * (def as TossDef).look_size
+		add_child(own_look)
 	_ball = MeshInstance3D.new()
 	_body = def.body_now()
 	_ball.mesh = _body.mesh   # (one mesh per body file, shared by every shot with it)
@@ -88,7 +96,7 @@ func _ready() -> void:
 	add_child(_ball)
 	_fit_look()
 	if def.trail_time > 0.0:
-		ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, def.color)
+		_trail = ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, def.color)
 	if def.glow:   # (the cap is shared with every other shot: Projectile.MAX_LIGHTS)
 		_add_light(def.color, maxf(2.5, def.radius * 6.0))
 
@@ -138,9 +146,98 @@ static func shootable_on(tree: SceneTree, a: Vector3, b: Vector3, skip: KitShot 
 	return best
 
 
-## You shot it in the air: it goes off right there, bigger.
+## The nearest tossed bullet of yours in the air that `hits` says yes to (its place, how close counts) ignites: a
+## swing, a punch, a blast. One is enough: it goes through the others by itself. `from`: what hits it; a wall between
+## and it doesn't. Returns whether one did.
+static func ignite_where(tree: SceneTree, from: Vector3, hits: Callable) -> bool:
+	var best: KitShot = null
+	var best_d := INF
+	for node: Node in tree.get_nodes_in_group("kit_shots"):
+		var s := node as KitShot
+		if s == null or not s.yours or s.cosmetic or s._ended or not s.def is TossDef or s._age < s.def.shoot_after:
+			continue
+		var d := s.global_position.distance_to(from)
+		if d < best_d and hits.call(s.global_position, s.def.shoot_size) and not Combat.level_between(s.get_world_3d().direct_space_state, from, s.global_position):
+			best = s
+			best_d = d
+	if best != null:
+		best.set_off()
+	return best != null
+
+
+## A tossed bullet you hit: it ignites, and flies at the next bullet in the air, else at an enemy (_next_for).
+## `links_`: how many it bounced off before this one.
+func _ignite(links_ := 0) -> void:
+	_ended = true
+	queue_free()
+	var t := def as TossDef
+	if t.ignites == null or not is_instance_valid(by_player):
+		return
+	var at := global_position
+	var next := _next_for(t)
+	var way := -by_player.camera.global_basis.z
+	if next != null:
+		way = (_spot_on(next, t) - at).normalized()
+	Telemetry.count("bullets_ignited" if links_ == 0 else "bullets_chained")
+	Fx.hitstop(t.hit_freeze if links_ == 0 else t.chain_freeze)
+	Fx.impact(at, t.ignites.color.lightened(0.3), 1.6)
+	var k := fire_yours(t.ignites, by_player, weapon, at, way, handler, next, 1.0, damage_k * (1.0 + t.chain_damage * links_), head_mult)
+	if k != null:
+		k.action = action
+		k.toss = t
+		k.links = links_
+
+
+## Where an ignited bullet goes from here: the nearest other one in the air; with none, the enemy nearest your
+## crosshair. Only what it can see, and null when there's nothing.
+func _next_for(t: TossDef) -> Node3D:
+	var at := global_position
+	var space := get_world_3d().direct_space_state
+	var best: Node3D = null
+	var best_d := t.chain_range
+	for n: Node in get_tree().get_nodes_in_group("kit_shots"):
+		var s := n as KitShot
+		if s == null or s == self or not s.yours or s.cosmetic or s._ended or not s.def is TossDef:
+			continue
+		var d := s.global_position.distance_to(at)
+		if d < best_d and not Combat.level_between(space, at, s.global_position):
+			best = s
+			best_d = d
+	if best != null:
+		return best
+	var eye := by_player.camera.global_position
+	var look_way := -by_player.camera.global_basis.z
+	var best_dot := -2.0
+	for e: Node in Combat.enemies(get_tree()):
+		if not e is Node3D or not Combat.can_hurt(e):
+			continue
+		var c := Combat.center(e)
+		var dot := (c - eye).normalized().dot(look_way)
+		if dot > best_dot and c.distance_to(at) <= t.find_range and not Combat.level_between(space, at, c, e):
+			best = e
+			best_dot = dot
+	return best
+
+
+## An ignited bullet got to `at`: its trail shows all the way there (it often takes less than a frame).
+func _show_way(at: Vector3) -> void:
+	if _trail != null and is_instance_valid(_trail):
+		_trail.show_way(spawn_at, at)
+
+
+## Where on it an ignited bullet flies: another bullet, an enemy's weak spot, or its middle.
+func _spot_on(n: Node3D, t: TossDef) -> Vector3:
+	if n is KitShot:
+		return n.global_position
+	return Combat.weak_spot(n, global_position, t.ignites.tags, head_mult) if t.weak_aim else Combat.center(n)
+
+
+## You shot it in the air: it goes off right there, bigger (a tossed bullet: it ignites).
 func set_off() -> void:
 	if _ended:
+		return
+	if def is TossDef:
+		_ignite()
 		return
 	shot_down = true
 	Telemetry.count("grenades_shot")
@@ -189,8 +286,18 @@ func _physics_process(delta: float) -> void:
 	elif is_parried:
 		if _hit_enemy(from, reach):
 			return
+	elif def is TossDef:
+		pass   # (it harms nobody until you hit it)
+	elif toss != null and target is KitShot:   # (on its way to the next bullet: past everything else)
+		var next := target as KitShot
+		if not next._ended and _seg_dist(from, reach, next.global_position, next.global_position) <= maxf(next.def.shoot_size, radius):
+			_ended = true
+			queue_free()
+			_show_way(next.global_position)
+			next._ignite(links + 1)
+			return
 	elif yours:
-		var other := shootable_on(get_tree(), from, reach, self)
+		var other := shootable_on(get_tree(), from, reach, self) if toss == null else null
 		if other != null:   # (your arrow hit your grenade)
 			other.set_off()
 			if not def.pierce:
@@ -219,7 +326,7 @@ func _physics_process(delta: float) -> void:
 			come_back()
 			return
 		var piece := hit["collider"] as ArenaPiece   # (breakable cover wears down under fire)
-		if piece != null and piece.breakable and not cosmetic:
+		if piece != null and piece.breakable and not cosmetic and not def is TossDef:
 			piece.receive_hit(HitInfo.make(damage, velocity.normalized(), _killer(), 0, def.tags))
 		_end(hit["position"], hit["normal"], true)
 		return
@@ -259,6 +366,14 @@ func _steer(delta: float) -> void:
 	if spd < 0.001:
 		return
 	var dir := velocity / spd
+	if toss != null and is_instance_valid(by_player):
+		if _chasing and (not _target_ok() or (target is KitShot and (target as KitShot)._ended)):   # (that bullet landed, or something else set it off: on to the next)
+			target = _next_for(toss)
+			if target != null:
+				dir = (_aim_point() - global_position).normalized()
+		_chasing = target != null
+		if target is KitShot:
+			dir = (_aim_point() - global_position).normalized()
 	if def.homing > 0.0 and _age <= def.homing_for and _target_ok():
 		var want := (_aim_point() - global_position).normalized()
 		var ang := dir.angle_to(want)
@@ -319,7 +434,12 @@ func _target_ok() -> bool:
 	return target != null and is_instance_valid(target) and target.is_inside_tree()
 
 
+var _chasing := false   ## (an ignited bullet) it had something to fly at
+
+
 func _aim_point() -> Vector3:
+	if toss != null:
+		return _spot_on(target, toss)
 	return target.global_position + Vector3.UP * 0.9
 
 
@@ -524,7 +644,18 @@ func _pierce(t: Object, at: Vector3, precise: bool) -> void:
 ## One hit of yours on `t`, as your weapon: its words with the file's, both their conditions,
 ## what you were doing when you fired, your weapon's effects; the hitmarker is yours.
 func _strike_yours(t: Object, at: Vector3, precise: bool) -> void:
-	_deal(t, &"hit", damage, at, def.builds, head_mult if precise else 1.0)
+	if toss != null and toss.weak_aim and _target_ok() and (t == target or WeaponEffect.body_of(t) == target):
+		var f := target as Fighter
+		var p := f.part_at(at) if f != null else null
+		if p == null or p.kind != BodyPart.Kind.ARMOUR:   # (it lands on the spot it flew at, unless armour caught it)
+			t = target
+			at = _spot_on(target, toss)
+			precise = true
+	var r := _deal(t, &"hit", damage, at, def.builds, head_mult if precise else 1.0)
+	if toss != null and r != null and r.damage > 0.0 and is_instance_valid(by_player):
+		by_player.did.emit(&"ignited")
+		for i in links:   # (points for every bullet it bounced off)
+			by_player.did.emit(&"bullet_chain")
 	_end(at, Vector3.ZERO, true)
 
 
@@ -585,6 +716,8 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if _ended:
 		return
 	_ended = true
+	if toss != null:
+		_show_way(at)
 	var space := get_world_3d().direct_space_state
 	if _blast_radius() > 0.0:
 		if not cosmetic:
@@ -614,6 +747,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 	var reached := 0
 	var falloff := func(d: float) -> float: return lerpf(1.0, 0.4, clampf(d / r, 0.0, 1.0))
 	if yours:
+		ignite_where(get_tree(), at, func(p: Vector3, size: float) -> bool: return p.distance_to(at) <= r + size)
 		for t: Node in Combat.enemies(get_tree()):
 			if not Combat.can_hurt(t) or not Combat.reaches(at, t):
 				continue
@@ -695,6 +829,8 @@ func _leave(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 func _fit_look() -> void:
 	if def.spin != 0.0:   # (it turns flat round its up: the look and the disc with it)
 		rotation.y = deg_to_rad(def.spin) * _age
+	if def is TossDef:
+		rotation.x = -deg_to_rad((def as TossDef).tumble) * _age
 	_ball.scale = _body.size * (radius * 2.0)
 	if _body.along_flight and velocity.length() > 0.1:
 		var d := velocity.normalized()

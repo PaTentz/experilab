@@ -945,6 +945,7 @@ const HITS := [
 	["Plasma whip hit sparks", preload("res://resources/fx/hits/plasma_whip.tres"), "Weapons"],
 	["Chainsaw hit sparks", preload("res://resources/fx/hits/chainsaw.tres"), "Weapons"],
 	["Test launcher hit sparks", preload("res://resources/fx/hits/test_launcher.tres"), "Testing"],
+	["Pistol burning bullet hit sparks", preload("res://resources/fx/hits/burning_bullet.tres"), "Weapons"],
 	["Assault rifle grenade hit sparks", preload("res://resources/fx/hits/grenade.tres"), "Weapons"],
 	["Assault rifle grenade air hit sparks", preload("res://resources/fx/hits/grenade_air.tres"), "Weapons"],
 	["Punch hit sparks", preload("res://resources/fx/hits/punch.tres"), "Weapons"],

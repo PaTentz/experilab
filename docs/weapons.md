@@ -185,12 +185,12 @@ A second action with the Hitscan delivery is a **second shot**: `Gun.try_second(
 its own rest (`second_rest`), kept per weapon. For `kick_hold` seconds your keys can turn the throw but not
 brake it (`Player.keep_thrown`), or holding forward would cancel it. It never waits for the last normal shot and cuts a reload
 short. The shotgun's **Kickback** (actions/kickback.tres) is the first; the rifle's **grenade** (actions/grenade.tres) throws a shot file instead (Projectile delivery), and `shoot_size` on that file lets you shoot it in the air. The
-pistol's **Pop** (actions/pop.tres) is the second: one round, a normal shot's damage, and its action `builds`
-the Launched condition (the generic part: any second shot can build any condition). When that lands, the enemy
-is thrown up at `pop_lift` (12 m/s: 4.3 m, 1.2 s in the air) and `Gun.popped` fires. It also marks **anything** it hits (the Exposed condition, shown as
-"Vulnerable": 3 s, everything does double damage to it, the pistol too).
-Heavy ones (Lab enemy_too_heavy) and bosses aren't thrown, only marked;
-after three control conditions in a row anything shrugs it off for a while. While a second shot rests
+pistol's **toss** (actions/toss.tres) throws one unfired bullet up (a TossDef: shots/tossed_bullet.tres). It harms nobody;
+hit it in the air with anything (a bullet, an arrow, a blast, the sword, a swung weapon, your fist: KitShot.shootable_on
+and KitShot.ignite_where) and its `ignites` file flies from there: first through every other
+tossed bullet in the air, the nearest each time (`chain_range`; `chain_damage` more for each), then at the enemy nearest your
+crosshair, on its weak spot (`Combat.weak_spot`: the body part that takes the most from it, so a new weak part is found by itself). A second shot's
+action can still `builds` conditions on what it hits. While a second shot rests
 (`second_rest`) a thin ring round the crosshair fills up. Its events say `&"kickback"`,
 recordings count `second_<id>` and write `second` and `aimed` in each "gun" line.
 

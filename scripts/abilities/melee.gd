@@ -220,6 +220,11 @@ func _sweep() -> void:
 		player.fight_feel.parried(eye + fwd * 1.5, fwd)
 		parried.emit(count)
 
+	# Your tossed bullet in the air: your fist ignites it too.
+	if KitShot.ignite_where(get_tree(), eye, func(p: Vector3, size: float) -> bool:
+			return (p - eye).length() <= reach + size and ((p - eye).length() <= 0.4 + size or (p - eye).normalized().dot(fwd) >= cone)):
+		_arm_lands()
+
 	# Punch enemies (once each per punch)
 	for t: Node in Combat.hittables(get_tree()):
 		if _hit_this_punch.has(t) or not Combat.can_hurt(t):

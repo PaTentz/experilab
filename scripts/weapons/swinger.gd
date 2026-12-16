@@ -414,6 +414,7 @@ func _check(s: StringName) -> void:
 		return
 	hs.show_zone()
 	var eye := player.camera.global_position
+	KitShot.ignite_where(get_tree(), eye, func(p: Vector3, size: float) -> bool: return hs.touches_capsule([p, p, size]))   # (your tossed bullet in the air)
 	for t: Node in Combat.hittables(get_tree()):
 		var hit_at: Variant = (_landed[s] as Dictionary).get(t)   # (when it last hit this: once per shape-on, or again every repeat_every)
 		if (hit_at != null and (swing == null or swing.repeat_every <= 0.0 or _clock - float(hit_at) < swing.repeat_every - 0.0001)) or not Combat.can_hurt(t):

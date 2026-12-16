@@ -212,7 +212,10 @@ func _second_shot_checks(player, tele) -> void:
 	ars.used.disconnect(on_used)
 	player.did.disconnect(on_did)
 	await _hitstop_over()
-	await _pop_checks(player, at)
+	await _toss_checks(player, at)
+	await _thrown_up_checks(player, at)
+	await _vulnerable_checks(player, at)
+	await _quick_switch_checks(player, at)
 	await _grenade_checks(player, at)
 
 
@@ -375,14 +378,15 @@ func _own_effects_checks(player, at: Vector3) -> void:
 			wrong.append([section, seen])
 		await _hitstop_over()
 	await _crowd_free([dummy])
-	_check("hit sparks: each weapon, your fist, a parried shot and the slam bring their own, and only those change when theirs are set", wrong.is_empty() and i == 16, [i, wrong])
+	_check("hit sparks: each weapon, your fist, a parried shot and the slam bring their own, and only those change when theirs are set", wrong.is_empty() and i == 16 and fx.HITS.size() == 19, [i, wrong])
 	# Nothing shared, nothing missing in the Lab: every look there is, once.
 	var all: Array = []
 	for k in kept:
 		all.append_array([k, k.sparks, k.chunks, k.embers, k.cut, k.punch, k.burn] if k != null else [null])
 	all.append_array(looks.values())
 	var nade = load("res://resources/weapons/shots/grenade.tres")
-	var grenade_own: bool = nade.hit_sparks == looks["Assault rifle grenade hit sparks"] and nade.air_hit_sparks == looks["Assault rifle grenade air hit sparks"]
+	var bullet_own: bool = load("res://resources/weapons/shots/burning_bullet.tres").hit_sparks == looks["Pistol burning bullet hit sparks"]
+	var grenade_own: bool = bullet_own and nade.hit_sparks == looks["Assault rifle grenade hit sparks"] and nade.air_hit_sparks == looks["Assault rifle grenade air hit sparks"]
 	var rings := [fx.slam_ring, fx.double_jump_ring, fx.parry_ring, fx.sword_plunge_ring, fx.jump_pad_ring, fx.checkpoint_ring, fx.falling_rock_ring, fx.mark_ring, fx.winch_crash_ring]
 	for r in load("res://scripts/conditions/condition_book.gd").main().reactions:
 		if r != null and r.burst:
@@ -404,7 +408,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/kit/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/kit/" + file):
 			homeless.append(file)
 	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
-		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 35 + 18 + 15 + 8,
+		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 35 + 19 + 15 + 8,
 		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
 	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
@@ -444,11 +448,11 @@ func _grenade_checks(player, at: Vector3) -> void:
 	var lab = root.get_node("Lab")
 	lab._ensure_tabs(true)
 	var shown := func(section: String) -> Array:
-		return lab._sections[section]["props"].map(func(p) -> String: return p["name"]).filter(func(n: String) -> bool: return n.begins_with("second_") or n == "pop_lift" or n == "kick_push")
+		return lab._sections[section]["props"].map(func(p) -> String: return p["name"]).filter(func(n: String) -> bool: return n.begins_with("second_") or n == "kick_push")
 	var lists := {"rifle": shown.call("Assault rifle"), "shotgun": shown.call("Shotgun"), "pistol": shown.call("Pistol"), "sniper": shown.call("Sniper")}
 	_check("lab: each gun shows only the right mouse settings it uses, in plain words",
 		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
-			"pistol": ["second_rounds", "second_damage", "second_rest", "kick_push", "pop_lift"], "sniper": []} \
+			"pistol": ["second_rest"], "sniper": []} \
 		and LabNames.of("Assault rifle", "second_rest") == "Cooldown" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
 		and lab.search_matches("explosion ring width").size() == 9, lists)
 
@@ -695,64 +699,237 @@ func _grenade_checks(player, at: Vector3) -> void:
 	await _hitstop_over()
 
 
-## The pistol's Pop: one heavy round that throws a light enemy up (docs/weapons_redesign.md).
-func _pop_checks(player, at: Vector3) -> void:
+## The pistol's right mouse (the user's idea, 2026-12-16): an unfired bullet tossed up; hit in the air with any
+## weapon it ignites and flies at an enemy. Every weapon is used for real (its button), with the enemy off to the
+## side where that weapon can't reach it: what hurts it is the burning bullet.
+func _toss_checks(player, at: Vector3) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
+	var KS = load("res://scripts/kit/kit_shot.gd")
+	var sd = load("res://resources/weapons/shots/tossed_bullet.tres")
+	var burning = sd.ignites
+	var weak: float = burning.damage * 1.5   # (a HASP's core is its weak spot: 1.5 times)
 	var gun = player.gun
 	var ars = player.arsenal
 	var inv: bool = player.invulnerable
 	player.invulnerable = true
-	await _hold_weapon(player, W.slot_of(&"pistol"))
-	var s = gun.stats
+	var pistol: int = W.slot_of(&"pistol")
+	var in_air := func(what) -> Array: return get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.def == what and not k._ended and not k.is_queued_for_deletion())
 	var did := []
 	var on_did := func(what) -> void: did.append(what)
 	player.did.connect(on_did)
 
-	# 1. Same enemy, same spot: a normal shot leaves it on the floor; Pop throws it up and holds it
-	# till it lands, for one round and a normal shot's damage, without throwing you. A boss of the
-	# same shape only takes the bullet.
-	var got := {}
-	var lift_was: float = s.pop_lift
-	for how in ["shot", "pop", "boss", "no lift"]:
-		s.pop_lift = 0.0 if how == "no lift" else lift_was
-		player.style._ensure_fight()
-		player.style.fight["used"].clear()
-		var f = await _hasp_at(player, at, 6.0, {"tier": 3} if how == "boss" else {})
-		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
-		_aim_at(player, _combat().center(f))
-		await _frames(2)
-		did.clear()
-		var h0: float = f.health.health
-		var y0: float = f.global_position.y
-		var fired: bool = gun.try_fire() if how == "shot" else gun.try_second()
-		var launched: bool = f.conditions.has_id(&"launched")
-		var mine: float = player.velocity.length()
-		var top := 0.0
-		for i in 120:
-			await physics_frame
-			top = maxf(top, f.global_position.y - y0)
-			if i > 8 and not f.in_air():
-				break
-		await _frames(3)
-		got[how] = {"fired": fired, "launched": launched, "top": top, "dmg": h0 - f.health.health, "left": s.magazine_size - gun.ammo,
-			"still": mine < 0.5, "said": did.count(&"pop"), "over": not f.conditions.has_id(&"launched") and not f.in_air(),
-			"marked": f.conditions.has_id(&"exposed"), "credit": player.style.fight["used"].keys()}
+	# 1. Tossed and left alone: one round, left mouse free at once, it goes up and comes down through nobody's
+	# harm, and it's gone on the floor. It rests before the next.
+	await _hold_weapon(player, pistol)
+	var f = await _hasp_at(player, at, 2.5, {"max_health": 5000.0})
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 2.5), 0.0)
+	var pitch: float = player.head.rotation.x
+	var tossed: bool = gun.try_second()
+	var b: Array = in_air.call(sd)
+	var left: int = gun.stats.magazine_size - gun.ammo
+	var again: bool = gun.try_second()
+	var y0: float = b[0].global_position.y if not b.is_empty() else 0.0
+	var top := 0.0
+	var air := 0
+	while not (in_air.call(sd) as Array).is_empty() and air < 300:
+		top = maxf(top, b[0].global_position.y - y0)
+		await physics_frame
+		air += 1
+	_check("toss: one round, up over 1.5 m and down again in about a second, it hurts nobody, no recoil, and it rests before the next",
+		tossed and b.size() == 1 and left == 1 and not again and top > 1.5 and top < 2.2 and air > 50 and air < 110 and f.health.health == 5000.0
+		and absf(player.head.rotation.x - pitch) < 0.001 and (in_air.call(burning) as Array).is_empty(), [tossed, b.size(), left, again, top, air, f.health.health])
+	await _crowd_free([f])
+
+	# 2. A real toss, shot in the air by the same pistol, the real way: aimed at it, clicked.
+	f = await _hasp_at(player, at, 12.0, {"max_health": 5000.0})
+	f.set_physics_process(false)
+	await _second_ready(player, gun, at + Vector3(0, 0.1, 12), 0.0)
+	player.style._ensure_fight()
+	player.style.fight["used"].clear()
+	did.clear()
+	gun.try_second()
+	await _frames(20)
+	b = in_air.call(sd)
+	_aim_at(player, b[0].global_position)
+	await _frames(1)
+	_aim_at(player, b[0].global_position)
+	var shot: bool = gun.try_fire()
+	await _until(func() -> bool: return f.health.health < 5000.0, 60)
+	_check("toss: shot in the air by the pistol, it ignites and hits the enemy on its weak spot, told and credited as the toss",
+		shot and absf(5000.0 - f.health.health - weak) < 0.1 and did.count(&"ignited") == 1 and did.count(&"bullet_chain") == 0 and player.style.fight["used"].keys() == ["pistol/toss"],
+		[shot, 5000.0 - f.health.health, did.count(&"ignited"), player.style.fight["used"].keys()])
+	await _crowd_free([f])
+	await _hitstop_over()
+
+	# 3. Every weapon, and the fist: a bullet hanging in front of you, the enemy off to the side.
+	var hang = sd.duplicate()
+	hang.gravity = 0.0
+	hang.toss_up = 0.0
+	hang.life = 30.0
+	player.buttons.always_read = true
+	var lit := {}
+	var slots: Array = [-1]
+	for d in W.LIST:
+		if d.id != &"test_launcher":
+			slots.append(W.slot_of(d.id))
+	for slot: int in slots:
+		var name: String = String(W.def(slot).id) if slot >= 0 else "fist"
+		f = await _hasp_at(player, at, 9.0, {"max_health": 5000.0})
+		f.set_physics_process(false)
+		f.global_position = at + Vector3(8, 0, 2)
+		await _hold_weapon(player, slot if slot >= 0 else pistol)
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 9), 0.0)
+		var eye: Vector3 = player.camera.global_position
+		var k = KS.fire_yours(hang, player, W.def(pistol), eye + Vector3(0, 0, -1.7), Vector3(0, 0, -0.01), null, null, 0.001)
+		k.velocity = Vector3.ZERO
+		await _frames(10)
+		if slot < 0:
+			player.melee.punch()
+		else:
+			Input.action_press("fire")
+			await _frames(45 if gun.charges() else 12)
+			Input.action_release("fire")
+		await _until(func() -> bool: return f.health.health < 5000.0, 90)
+		lit[name] = [not is_instance_valid(k) or k._ended, snappedf(5000.0 - f.health.health, 0.1)]
+		for left_over in get_nodes_in_group("kit_shots"):
+			left_over.queue_free()
 		await _crowd_free([f])
 		await _hitstop_over()
-	s.pop_lift = lift_was
-	var none: Dictionary = got["no lift"]
-	_check("pop: thrown 0 high it throws nobody, and still marks and hits", none["fired"] and none["dmg"] > 0.0 and none["marked"] and not none["launched"] and none["top"] < 0.3, none)
-	_check("style: a hit counts for the action that fired it, not the one before (a shot: fire, right mouse: pop)", got["shot"]["credit"] == ["pistol/fire"] and got["pop"]["credit"] == ["pistol/pop"], [got["shot"]["credit"], got["pop"]["credit"]])
-	var shot: Dictionary = got["shot"]
-	var pop: Dictionary = got["pop"]
-	var boss: Dictionary = got["boss"]
-	_check("pop: it throws a light enemy up (over 3 m, held till it lands), one round, a normal shot's damage, you stay put; a normal shot doesn't, a boss only takes the bullet",
-		shot["fired"] and shot["dmg"] > 0.0 and not shot["launched"] and shot["top"] < 0.3 and shot["said"] == 0 \
-		and pop["fired"] and pop["launched"] and pop["top"] > 3.0 and pop["top"] < 6.0 and pop["over"] and pop["left"] == 1 and pop["still"] and pop["said"] == 1 \
-		and is_equal_approx(pop["dmg"], shot["dmg"] * s.second_damage) \
-		and boss["fired"] and boss["dmg"] > 0.0 and not boss["launched"] and boss["top"] < 0.3 and boss["said"] == 0, got)
+		await _frames(20)
+	player.buttons.always_read = false
+	_check("toss: every weapon and your fist ignite a bullet in the air, and it flies at an enemy they can't reach themselves",
+		lit.size() >= 13 and lit.values().all(func(v) -> bool: return v[0] and absf(v[1] - weak) < 0.1), lit)
 
-	# 2. In the middle of its leap: the leap stops there, it goes up instead of on at you.
+	# 4. Which enemy: the one nearest your crosshair, not the nearest one; not one behind a wall; none: where you look.
+	# And a wall between you and the bullet: a swing doesn't reach it.
+	await _hold_weapon(player, pistol)
+	var near = await _hasp_at(player, at, 12.0, {"max_health": 5000.0})
+	var far = _spawn_fighter(at, {"max_health": 5000.0}, HASP)
+	far.target = player
+	for e in [near, far]:
+		e.set_physics_process(false)
+	var took := []
+	var wall = null
+	for how in ["open", "walled", "nobody"]:
+		near.global_position = at + Vector3(-5, 0, 8)
+		far.global_position = at + Vector3(2, 0, -12)
+		if how == "walled":
+			wall = _test_box(at + Vector3(2, 3, -9), Vector3(6, 14, 0.5))
+		if how == "nobody":
+			wall.queue_free()
+			await _crowd_free([near, far])
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 12), 0.0)
+		var n0: float = near.health.health if how != "nobody" else 0.0
+		var f0: float = far.health.health if how != "nobody" else 0.0
+		var k = KS.fire_yours(hang, player, W.def(pistol), player.camera.global_position + Vector3(0, 0, -3), Vector3(0, 0, -0.01), null, null, 0.001)
+		k.velocity = Vector3.ZERO
+		await _frames(10)
+		k.set_off()
+		if how == "nobody":
+			var out: Array = in_air.call(burning)
+			took.append(out.size() == 1 and (out[0].velocity.normalized() as Vector3).dot(-player.camera.global_basis.z) > 0.999)
+			for o in out:
+				o.queue_free()
+			continue
+		await _until(func() -> bool: return near.health.health < n0 or far.health.health < f0, 90)
+		took.append("near" if near.health.health < n0 else ("far" if far.health.health < f0 else "none"))
+		await _hitstop_over()
+	var hidden = KS.fire_yours(hang, player, W.def(pistol), player.camera.global_position + Vector3(0, 0, -2), Vector3(0, 0, -0.01), null, null, 0.001)
+	hidden.velocity = Vector3.ZERO
+	var pane = _test_box(at + Vector3(0, 2, 11), Vector3(4, 4, 0.1))
+	await _frames(10)
+	var through: bool = KS.ignite_where(self, player.camera.global_position, func(_p, _s) -> bool: return true)
+	pane.queue_free()
+	await _frames(3)
+	var open: bool = KS.ignite_where(self, player.camera.global_position, func(_p, _s) -> bool: return true)
+	_check("toss: it flies at the enemy nearest your crosshair, not at one behind a wall, and where you look when there's nobody; a swing doesn't reach it through a wall",
+		took == ["far", "near", true] and not through and open, [took, through, open])
+	for left_over in get_nodes_in_group("kit_shots"):
+		left_over.queue_free()
+
+	# 5. Chained: three in the air, one hit: it goes through all of them (a wall keeps one out), does three times the
+	# damage, and the style feed counts each bounce. Its range at 0: each on its own.
+	f = await _hasp_at(player, at, 12.0, {"max_health": 5000.0})
+	f.set_physics_process(false)
+	var chained := {}
+	for how in ["three", "walled", "no range"]:
+		if how == "no range":
+			hang.chain_range = 0.0
+		var n0: float = f.health.health
+		did.clear()
+		player.style.feed.clear()
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 12), 0.0)
+		var ks := []
+		for x: float in [0.0, 3.0, 6.0]:
+			var k = KS.fire_yours(hang, player, W.def(pistol), player.camera.global_position + Vector3(x - 3.0, 0, -3), Vector3(0, 0, -0.01), null, null, 0.001)
+			k.velocity = Vector3.ZERO
+			ks.append(k)
+		var box = _test_box(at + Vector3(1.5, 2, 9), Vector3(0.2, 6, 3)) if how == "walled" else null
+		await _frames(10)
+		ks[0].set_off()
+		await _until(func() -> bool: return f.health.health < n0, 120)
+		await _frames(5)
+		var line: Array = player.style.feed.filter(func(e) -> bool: return String(e["key"]).contains("bullet_chain"))
+		chained[how] = [snappedf(n0 - f.health.health, 0.1), did.count(&"bullet_chain"), line.reduce(func(sum, e) -> int: return sum + int(e["count"]), 0), (in_air.call(hang) as Array).size()]
+		if box != null:
+			box.queue_free()
+		for left_over in get_nodes_in_group("kit_shots"):
+			left_over.queue_free()
+		await _hitstop_over()
+		await _frames(3)
+	_check("toss: hit one of three in the air and it bounces off the others first: triple damage, points for each bounce; not through a wall, not with no range",
+		absf(chained["three"][0] - weak * 3.0) < 0.2 and chained["three"].slice(1) == [2, 2, 0] and absf(chained["walled"][0] - weak * 2.0) < 0.2
+		and chained["walled"].slice(1) == [1, 1, 1] and absf(chained["no range"][0] - weak) < 0.2 and chained["no range"].slice(1) == [0, 0, 2], chained)
+	await _crowd_free([f])
+
+	# 6. An enemy with a head gets it in the head (times the pistol's head bonus); switched off, in the body.
+	var g = _spawn_fighter(at, {"max_health": 5000.0}, "res://scenes/kit/gunner_dummy.tscn")
+	g.target = player
+	await _frames(3)
+	g.set_physics_process(false)
+	var heads := []
+	for on in [true, false]:
+		hang.weak_aim = on
+		var n0: float = g.health.health
+		var k = KS.fire_yours(hang, player, W.def(pistol), player.camera.global_position + Vector3(2, 0, -3), Vector3(0, 0, -0.01), null, null, 0.001, 1.0, gun.stats.head_mult)
+		k.velocity = Vector3.ZERO
+		await _frames(10)
+		k.set_off()
+		await _until(func() -> bool: return g.health.health < n0, 120)
+		heads.append(snappedf(n0 - g.health.health, 0.1))
+		await _hitstop_over()
+	_check("toss: it goes for the head, double damage; told not to, the middle of the body", absf(heads[0] - burning.damage * gun.stats.head_mult) < 0.1 and absf(heads[1] - burning.damage) < 0.1, heads)
+	await _crowd_free([g])
+
+	# A weak spot on its far side isn't one it can fly at: the test dummy's weak back, from the front and from behind.
+	var d2 = _spawn_fighter(at)
+	await _frames(3)
+	var back: Vector3 = d2.get_node("Body/Back").spot()[0]
+	var out_way: Vector3 = ((back - _combat().center(d2)) * Vector3(1, 0, 1)).normalized()
+	var none := PackedStringArray()
+	_check("toss: a weak back is only aimed at from behind", _combat().weak_spot(d2, back - out_way * 8.0, none, 1.0).distance_to(_combat().center(d2)) < 0.01
+		and _combat().weak_spot(d2, back + out_way * 8.0, none, 1.0).distance_to(back) < 0.01)
+	await _crowd_free([d2])
+	player.did.disconnect(on_did)
+	player.invulnerable = inv
+	await _hitstop_over()
+	await _frames(5)
+
+
+## An enemy thrown up into the air (the Launched condition, as the hammer's uppercut gives it).
+func _throw_up(f, _player) -> void:
+	var s = load("res://scripts/combat/strike.gd").new()
+	s.builds[load("res://resources/conditions/launched.tres")] = 100.0
+	_combat().strike(f, &"hit", 20.0, _combat().center(f), 1, s)
+	if f.conditions.has_id(&"launched"):
+		f.lift(12.0)
+
+
+## Thrown up in the middle of its leap, an enemy stops coming; slammed up there, it's spiked into the floor.
+func _thrown_up_checks(player, at: Vector3) -> void:
+	var gun = player.gun
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
 	var f2 = await _hasp_at(player, at, 9.0)
 	f2.reflexes.reflexes.clear()
 	f2.notice()
@@ -760,96 +937,49 @@ func _pop_checks(player, at: Vector3) -> void:
 	f2.start_move(f2.def.moves[0])
 	var leapt: bool = await _until(func() -> bool: return not f2._leap.is_empty(), 200)
 	await _frames(8)
-	_aim_at(player, _combat().center(f2))
-	await _frames(1)
-	_aim_at(player, _combat().center(f2))
 	var flying: bool = not f2._leap.is_empty()
 	var p1: Vector3 = f2.global_position
-	gun.try_second()
+	_throw_up(f2, player)
 	var up := 0.0
 	for i in 30:
 		await physics_frame
 		up = maxf(up, f2.global_position.y - p1.y)
 	var on: float = Vector2(f2.global_position.x - p1.x, f2.global_position.z - p1.z).length()
-	_check("pop: caught in the middle of its leap, it stops coming and goes up", leapt and flying and f2._leap.is_empty() and up > 2.0 and on < 1.0, [leapt, flying, up, on])
+	_check("thrown up: caught in the middle of its leap, it stops coming and goes up", leapt and flying and f2._leap.is_empty() and up > 2.0 and on < 1.0, [leapt, flying, up, on])
 	await _crowd_free([f2])
 	await _hitstop_over()
 
-	# 3. Pop, jump after it, slam: it's driven into the floor (the Spike), for more than both alone.
 	var f3 = await _hasp_at(player, at, 3.5)
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 3.5), 0.0)
-	_aim_at(player, _combat().center(f3))
-	await _frames(2)
 	var reacted := []
 	f3.conditions.reacted.connect(func(r) -> void: reacted.append(r.id))
-	gun.try_second()
+	_throw_up(f3, player)
 	await _frames(6)
 	player.launch(Vector3.UP * player.jump_velocity)
 	await _until(func() -> bool: return player.slam.can_slam(), 60)
 	player.slam.start()
 	await _until(func() -> bool: return not reacted.is_empty(), 60)
-	_check("pop: slam what you popped and it's spiked into the floor", reacted.has(&"spike"), reacted)
+	_check("thrown up: slam it and it's spiked into the floor", reacted.has(&"spike"), reacted)
 	await _crowd_free([f3])
 	await _hitstop_over()
-
-	# 4. Not for ever: it rests between two, and after a few in a row an enemy shrugs it off (it isn't
-	# thrown either).
-	var f4 = await _hasp_at(player, at, 6.0, {"max_health": 5000.0})
-	var ups := []
-	var refused := true
-	for i in 4:
-		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
-		_aim_at(player, _combat().center(f4))
-		await _frames(2)
-		gun.try_second()
-		refused = refused and not gun.try_second()
-		await _frames(2)
-		ups.append(f4.velocity.y > 5.0)
-		await _until(func() -> bool: return not f4.in_air(), 120)
-	_check("pop: it rests between two; three in a row and the enemy shrugs the next one off", refused and ups == [true, true, true, false], [refused, ups])
-	await _crowd_free([f4])
-	await _hitstop_over()
-	player.did.disconnect(on_did)
 	player.invulnerable = inv
-	await _mark_checks(player, at)
-	await _quick_switch_checks(player, at)
 
 
-## The pistol's right mouse marks what it hits (Vulnerable): everything, the pistol too, does double damage
-## to it for 3 s, on anything; only light ones are also thrown up.
-func _mark_checks(player, at: Vector3) -> void:
-	var W = load("res://scripts/weapons/weapons.gd")
+## The Vulnerable condition: everything does double damage to it for 3 s, on a boss too; it glows and fades.
+func _vulnerable_checks(player, at: Vector3) -> void:
 	var ST = load("res://scripts/combat/strike.gd")
-	var CB = _combat()
-	var gun = player.gun
-	var inv: bool = player.invulnerable
-	player.invulnerable = true
-	await _hold_weapon(player, W.slot_of(&"pistol"))
-	var pistol = gun.def()
 	var rifle = load("res://resources/weapons/rifle_def.tres")
 	var got := {}
-	for who in ["light", "heavy", "boss"]:
-		var f = await _hasp_at(player, at, 6.0, {"light": {"max_health": 5000.0}, "heavy": {"max_health": 5000.0, "weight": 5.0}, "boss": {"max_health": 5000.0, "tier": 3}}[who])
-		await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
-		_aim_at(player, CB.center(f))
-		await _frames(2)
+	for who in ["light", "boss"]:
+		var f = await _hasp_at(player, at, 6.0, {"max_health": 5000.0, "tier": 3} if who == "boss" else {"max_health": 5000.0})
 		var low := func() -> Vector3: return f.global_position + Vector3.UP * 0.5   # (never its head)
-		var hit := func(d) -> float: return CB.strike(f, &"hit", 10.0, low.call(), 1, ST.of(d)).damage
-		var before: float = hit.call(rifle)
+		var hit := func() -> float: return _combat().strike(f, &"hit", 10.0, low.call(), 1, ST.of(rifle)).damage
+		var before: float = hit.call()
 		f.conditions.meters.clear()   # (the rifle's rattle)
-		gun.try_second()
-		var up: bool = f.velocity.y > 5.0 or f.conditions.has_id(&"launched")
+		f.conditions.apply(load("res://resources/conditions/exposed.tres"))
+		await _frames(1)
 		var glow: float = f.feel.mark_glow_now()
-		var lit: bool = f.feel._meshes[0].material_overlay != null
-		var other: float = hit.call(rifle)
-		# A real click of the pistol, low on its body: double its file's damage.
-		gun._cooldown = 0.0
-		_aim_at(player, low.call())
-		var h0: float = f.health.health
-		var clicked: bool = gun.try_fire()
-		var real: float = h0 - f.health.health
-		var own: float = hit.call(pistol)
-		var punch: float = CB.strike_bare(f, &"punch", 10.0, low.call(), 1, ST.new()).damage
+		var during: float = hit.call() / before
 		var t := 0
 		var dimmer := false
 		while f.conditions.has_id(&"exposed") and t < 400:
@@ -858,18 +988,11 @@ func _mark_checks(player, at: Vector3) -> void:
 			if t == 90:
 				dimmer = f.feel.mark_glow_now() < glow * 0.8 and f.feel.mark_glow_now() > 0.0
 		await _hitstop_over()
-		var off: bool = f.feel.mark_glow_now() == 0.0 and f.feel._meshes[0].material_overlay == null   # (before the last hit: its flash)
-		got[who] = {"up": up, "lit": lit and glow > 0.3, "dimmer": dimmer, "other": other / before, "own": own / before, "click": [clicked, real], "punch": punch / before,
-			"lasts": t / 60.0, "after": hit.call(rifle) / before, "off": off}
+		got[who] = [glow > 0.3, dimmer, f.feel.mark_glow_now() == 0.0, during, t / 60.0, hit.call() / before]
 		await _crowd_free([f])
 		await _hitstop_over()
-	var ok := true
-	for who in got:
-		var g: Dictionary = got[who]
-		ok = ok and g["up"] == (who == "light") and g["lit"] and g["dimmer"] and g["off"] and absf(g["other"] - 2.0) < 0.01 and absf(g["own"] - 2.0) < 0.01 and g["click"][0] and g["click"][1] >= gun.stats.damage * 2.0 - 0.1 \
-			and absf(g["punch"] - 2.0) < 0.01 and g["lasts"] > 2.8 and g["lasts"] < 3.6 and absf(g["after"] - 1.0) < 0.01
-	_check("mark: the pistol's right mouse marks a light one, a heavy one and a boss for 3 s: everything does double damage, a click of the pistol too; it glows and fades; only the light one is thrown up", ok, got)
-	player.invulnerable = inv
+	_check("vulnerable: everything does double damage to it for 3 s, a boss too; it glows and fades",
+		got.values().all(func(g) -> bool: return g[0] and g[1] and g[2] and absf(g[3] - 2.0) < 0.01 and g[4] > 2.8 and g[4] < 3.6 and absf(g[5] - 1.0) < 0.01), got)
 
 
 ## Switching is quick, and a click made during it fires the weapon coming up, however early you
@@ -943,7 +1066,7 @@ func _quick_switch_checks(player, at: Vector3) -> void:
 		zero.append(used.duplicate())
 	gun.fire_buffer = keep_buffer
 	_check("switching: a switch time of 0 switches at once, and with early clicks off (0) a click still shoots, left and right mouse",
-		instant and zero == [[[&"pistol", &"fire"]], [[&"pistol", &"pop"]]], [instant, zero])
+		instant and zero == [[[&"pistol", &"fire"]], [[&"pistol", &"toss"]]], [instant, zero])
 	_check("switching: 0.15 s, and a click during it fires the weapon coming up (left or right mouse, guns, the sword and swung ones alike); a click for the old one doesn't carry over",
 		all_ok and quiet, [long, took, quiet, used])
 	player.buttons.always_read = false

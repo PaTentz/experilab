@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="brass"]
+albedo_color = Color(1, 0.74, 0.28, 1)
+metallic = 0.6
+roughness = 0.3
+emission_enabled = true
+emission = Color(1, 0.65, 0.2, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="StandardMaterial3D" id="copper"]
+albedo_color = Color(0.85, 0.4, 0.22, 1)
+metallic = 0.6
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.9, 0.35, 0.15, 1)
+emission_energy_multiplier = 0.7
+
+[sub_resource type="CylinderMesh" id="case"]
+material = SubResource("brass")
+top_radius = 0.034
+bottom_radius = 0.034
+height = 0.13
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="rim"]
+material = SubResource("brass")
+top_radius = 0.042
+bottom_radius = 0.042
+height = 0.014
+radial_segments = 10
+rings = 1
+
+[sub_resource type="SphereMesh" id="tip"]
+material = SubResource("copper")
+radius = 0.031
+height = 0.11
+radial_segments = 10
+rings = 6
+
+[node name="TossedBullet" type="Node3D"]
+
+[node name="Case" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.025, 0)
+cast_shadow = 0
+mesh = SubResource("case")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.087, 0)
+cast_shadow = 0
+mesh = SubResource("rim")
+
+[node name="Tip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+cast_shadow = 0
+mesh = SubResource("tip")

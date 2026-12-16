@@ -557,6 +557,7 @@ func _on_slammed(fall: float) -> void:
 		_log_hit(result)
 		_hit_fx(hit_at, true)
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
+	KitShot.ignite_where(get_tree(), at + Vector3.UP * 0.5, func(p: Vector3, size: float) -> bool: return p.distance_to(at) <= st.plunge_radius + size)
 	Fx.shockwave(at + Vector3.UP * 0.05, st.plunge_radius, glow_color(_power), Fx.sword_plunge_ring)
 
 
@@ -716,6 +717,11 @@ func _sweep(final := false) -> int:
 			_hit_fx(at, finisher or move != "")
 			_drag_t = st.blade_drag
 		_cut_mark(at, axis, finisher or move != "")
+	KitShot.ignite_where(get_tree(), eye, func(p: Vector3, size: float) -> bool:   # (your tossed bullet in the air)
+		var to_it := p - eye
+		if move == "dash" and Geometry3D.get_closest_point_to_segment(p, _dash_from, eye).distance_to(p) <= st.dash_slash_width + size:
+			return true
+		return not passing and to_it.length() <= r + size and (to_it.length() <= 0.4 + size or to_it.normalized().dot(look) >= cone))
 	if st.cuts_shots:
 		var n := 0
 		for proj in Projectile.hostile(get_tree(), eye, st.reach + 0.5):

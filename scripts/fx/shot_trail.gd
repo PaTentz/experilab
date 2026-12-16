@@ -32,6 +32,15 @@ static func behind(who: Node3D, time: float, width: float, color: Color) -> Shot
 	return t
 
 
+## It flew from `a` and ended at `b`: the whole way shows, even when it took less than a frame.
+func show_way(a: Vector3, b: Vector3) -> void:
+	if _points.size() < 2:
+		_points.assign([a])
+		_ages.assign([0.0])
+	_points.append(b)
+	_ages.append(0.0)
+
+
 func _process(delta: float) -> void:
 	for i in _ages.size():
 		_ages[i] += delta
