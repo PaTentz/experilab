@@ -851,3 +851,9 @@ apart as you hurt them (with any weapon; look only).
 **Claude:** the "17 fights" were 13 Winch fights of one day (2026-12-15) plus 4 short ones in the test dummy's room; all from before the rifle's
 grenade; only the newest 40 recordings are kept; VERTIGO (105 of about 143 recorded minutes) isn't in it. Far too little to call the sword their
 main weapon. Not a basis for deciding what effects they'd like.
+
+**User (2026-12-16, new session):** "we need to add some awesome effects  (in the dev settings). suggest some"
+**Claude's ideas (not built, waiting on the user):** A the clean cut: a sword kill cuts the body in two along the swing, the halves slide
+apart with glowing edges, instead of the burst; B wounds that stay: hits leave glowing cuts and holes on the enemy where they landed, look
+only; C the last kill as a silhouette: in its slow motion, everything is black shapes against the enemy's colour. Still open from before: the
+five they liked (dodge colour drain, slam ripple, the rail's twisting line, enemies assembling, the sky wave). Claude's pick: A first.
