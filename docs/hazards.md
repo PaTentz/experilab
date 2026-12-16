@@ -25,8 +25,14 @@ How it moves (`kind`), all in its own directions (turn the mover to turn the rou
 Moving it with your own AnimationPlayer (Still): set the player's Callback Mode Process to
 **Physics**, or what it carries jitters (it moves in step with physics).
 
-Wall-running on a moving wall isn't supported: a wall that moves runs away from you (decided:
-only if it can be made smooth; not done). Run on still walls.
+Wall-running on a wall that moves sideways isn't supported: it runs away from you (decided:
+only if it can be made smooth; not done). One that only drifts up and down (a floating thing) is fine.
+
+A **Whole** under a mover works too (docs/level_pieces.md): its baked surface rides along.
+
+**Floating thing** (FloatingThing, scripts/levels/hazards/floating_thing.gd): a mover for something big that
+hangs in the air. `drift` (metres up and back), `drift_time`, `turn_time` (one turn round its middle, 0 = none).
+Its own Lab section: Lab > World > Floating things. In the Throat's Crown.
 
 Loop: back and forth, around (a path goes from the last corner to the first), or once (it
 stays at the end, or comes back after `return_after` and can go again).

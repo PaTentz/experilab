@@ -13,6 +13,9 @@ signal won
 ## On: its first group lives here: already standing at its spots before you come, each one after you only once
 ## it sees or hears you (all of them, once the second group comes). Off: it comes in as you walk in.
 @export var waits := true
+## The ones who live here are only there after this level event (the fight before this one is won): two big
+## places don't cost you both at once. Empty = from the start. Walk in without it and they come anyway.
+@export var lives_from := ""
 ## The next group comes as soon as no more than this many of the ones here are left. 0 = only once all are
 ## dead. More = they overlap, no pause between them.
 @export_range(0, 20) var next_at := 2
@@ -33,6 +36,7 @@ var came := 0          ## how many of its groups came in so far
 var _next := -1.0      # (seconds until the next group; below 0: none on the way)
 var _look := 0.0
 var _who: Player
+var _called := false   # (its lives_from came)
 
 
 func zone_color() -> Color:
@@ -46,6 +50,17 @@ func groups() -> Array[EnemyGroup]:
 		if c is EnemyGroup:
 			out.append(c)
 	return out
+
+
+func _ready() -> void:
+	super()
+	if not Engine.is_editor_hint() and lives_from != "":
+		add_to_group(LevelEvents.GROUP)
+
+
+func on_level_event(word: String) -> void:
+	if word == lives_from and word != "":
+		_called = true
 
 
 func _on_enter(p: Player) -> void:
@@ -65,7 +80,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or beaten:
 		return
 	var all := groups()
-	if waits and came == 0 and not all.is_empty():
+	if waits and came == 0 and not all.is_empty() and (lives_from == "" or _called):
 		came = 1
 		_next = -1.0
 		all[0].bring_in()

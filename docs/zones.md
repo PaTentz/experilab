@@ -79,6 +79,19 @@ A column of air that carries you up (height, radius in the Inspector; the column
 editor). Its air gives your air jump and double jump back. Search the Lab for "updraft": lift speed, how
 sharp, the ease at the top.
 
+It can start or stop on a level event (`starts_with`, `stops_with`), breathe (`out_for`, `in_for` seconds) and
+wear another look (`look`). **Breath** (scripts/levels/breath.gd) is a much harder one with numbers of its own
+(Lab > World > The Throat's breath): what comes up out of the Well.
+
+## Brink (Brink, scripts/levels/zones/brink.gd)
+
+The edge of a place up in the sky: fall into its box and you're back where you last stood on firm floor, as you
+were. No death, no checkpoint, the fight goes on. `clear`: nothing within this many metres of its middle.
+
+## Falling ash (AshFall, scripts/levels/decor/ash_fall.gd)
+
+Ash coming down round you while you're in its box. Lab > World > Falling ash: on or off, how much.
+
 ## In the Lab (World tab)
 
 - **Jump pads**: on or off, throw strength times, give air jumps back or not.

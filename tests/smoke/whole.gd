@@ -132,6 +132,9 @@ func _throat_checks() -> void:
 		for i in 60:
 			var way := Vector3.UP.rotated(Vector3.RIGHT, 0.5 + PI * 0.8 * float(i) / 60.0).rotated(Vector3.UP, i * 2.4)
 			var ray := PhysicsRayQueryParameters3D.create(o + at, o + at + way * 300.0, 1)
+			var eye := at + way * ((47.0 - at.y) / way.y) if way.y > 0.01 else at
+			if way.y > 0.01 and Vector2(eye.x, eye.z + 186.0).length() < 9.0:   # (out of the Well's eye: up into the Crown)
+				continue
 			if space.intersect_ray(ray).is_empty():
 				holes.append([at, way])
 	_check("the throat: closed all round (no hole to fall out of)", holes.is_empty(), holes.slice(0, 3))
@@ -146,7 +149,7 @@ func _throat_checks() -> void:
 	# Each hook: aimed at from below, it catches and pulls you up.
 	var g = p.grapple
 	var up := {}
-	for h: Vector3 in lv.hook_points:
+	for h: Vector3 in lv.hook_points.filter(func(q: Vector3) -> bool: return q.y < 40.0):
 		var from: Vector3 = o + Vector3(0, h.y - 9.0, -186)
 		_put(p, from)
 		p.grapple.release()
@@ -215,6 +218,7 @@ func _throat_checks() -> void:
 	await _frames(5)
 	_check("encounter: you die, you're back at your last checkpoint and the fight is as if it never started",
 		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size(), [p.global_position - o, e.came, e.groups()[0].left()])
+	var empty: bool = lv.get_node("Crown fight").came == 0
 	_put(p, o + Vector3(0, -8.9, -84))
 	var most := 0
 	for i in 400:
@@ -228,6 +232,7 @@ func _throat_checks() -> void:
 			break
 	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size(), [e.beaten, most])
 	await _frames(330)
+	_check("encounter: the ones up in the Crown only come once the cathedral is won", empty and lv.get_node("Crown fight").came == 1, [empty, lv.get_node("Crown fight").came])
 	_check("encounter: its gate is up, the way on is open", gate.position.y - foot > 15.0, gate.position.y - foot)
 	_put(p, o + Vector3(0, 0.1, -42))
 	await _frames(5)
@@ -235,4 +240,90 @@ func _throat_checks() -> void:
 	await _frames(20)
 	_check("encounter: once won it stays won", not e.going)
 	p.grapple.release()
+	await _crown_checks(lv, p)
 	await _mode_back()
+
+
+# The Crown: the Throat's open top, and what floats over it.
+func _crown_checks(lv, p) -> void:
+	var o: Vector3 = lv.global_position + Vector3(0, 50, -186)
+	var map: RID = lv.get_world_3d().navigation_map
+	var off := {}
+	for to: Vector3 in [Vector3(-55, 6, 0), Vector3(0, 6, -55), Vector3(54, 6, -10), Vector3(30, 6, 45), Vector3(-38, 0, -38.5), Vector3(21, 0, -49.5), Vector3(50, 0, 19.5), Vector3(8, 0, 34), Vector3(37, 0, -18)]:
+		var path := NavigationServer3D.map_get_path(map, o + Vector3(-16, 0, 5), o + to, true)
+		off[to] = snappedf(path[-1].distance_to(o + to), 0.1) if path.size() > 1 else 99.0
+	_check("the crown: enemies can walk its ground, the road round it and the passage inside that", off.values().all(func(d: float) -> bool: return d < 2.5), off)
+	var hooks: Array = lv.hook_points.filter(func(q: Vector3) -> bool: return q.y > 40.0)
+	_check("the crown: hooks hang from its claws", hooks.size() == 4, hooks)
+	# The breath throws you out of the Well, through the ring that floats over it.
+	_put(p, o + Vector3(0, -19, 0))
+	var top := -99.0
+	for i in 240:
+		await physics_frame
+		top = maxf(top, p.global_position.y - o.y)
+	var ring = lv.get_node("FloatRing")
+	_check("the crown: the breath throws you out of the Well and through the floating ring", top > ring.global_position.y - o.y + 5.0 and top < 45.0, [top, ring.global_position - o])
+	# What floats: it carries you, and you can run along its side.
+	var crown = lv.get_node("FloatCrown")
+	_put(p, crown.global_transform * Vector3(0, 1.2, -30.5))
+	await _frames(40)
+	var from: Vector3 = p.global_position
+	var held: Vector3 = crown.global_transform.affine_inverse() * from
+	await _frames(90)
+	var slid: float = held.distance_to(crown.global_transform.affine_inverse() * p.global_position)
+	_check("floating things: the turning crown carries you", p.is_on_floor() and p.global_position.distance_to(from) > 1.0 and slid < 0.3, [p.global_position.distance_to(from), slid])
+	var blade = lv.get_node("FloatBladeEast")
+	var b: Basis = blade.global_basis
+	_put(p, blade.global_position + b.x * 1.75 + b.z * 8.0 + Vector3.DOWN * 0.5)
+	p.velocity = -b.z * 18.0 - b.x * 4.0
+	p.rotation.y = atan2(b.z.x, b.z.z)
+	Input.action_press("move_forward")
+	var on := 0
+	var slow := 99.0
+	for i in 50:
+		await physics_frame
+		if _mt_wallrunning(p):
+			on += 1
+			slow = minf(slow, p.get_horizontal_speed())
+	Input.action_release("move_forward")
+	_check("floating things: you can run along a blade and keep your speed", on > 25 and slow > 13.0, [on, slow])
+	# Off the edge: back where you last stood, as you were, and no death.
+	_put(p, o + Vector3(-53, 6.1, 8))
+	await _frames(40)
+	var stood: Vector3 = p.global_position
+	var hp: float = p.health
+	_put(p, o + Vector3(-78, 4, 8))
+	await _frames(60)
+	_check("the edge: fall off and you're back where you last stood, unhurt", p.global_position.distance_to(stood) < 1.5 and p.health >= hp, [p.global_position - o, stood - o])
+	# Its fight: all over it, on the ground and in the air; won, the breath stops and starts coming and going.
+	var e = lv.get_node("Crown fight")
+	e.came = 0
+	e.going = false
+	for q in e.groups():
+		q.process_mode = Node.PROCESS_MODE_INHERIT
+	_put(p, o + Vector3(0, -50, 14))
+	await _until(func() -> bool: return e.came == 1 and e.groups()[0].fighters.size() == e.groups()[0].size(), 200)
+	var here: Array = e.groups()[0].fighters
+	var box := AABB(here[0].global_position - o, Vector3.ZERO)
+	for f in here:
+		box = box.expand(f.global_position - o)
+	_check("the crown: its enemies are there before you, all over it", here.size() > 25 and box.size.x > 85.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
+	var breath = lv.get_node("Breath")
+	var blew: bool = breath.blowing and not lv.get_node("Breathing").blowing
+	_put(p, o + Vector3(0, 0.1, 14))
+	for i in 400:
+		await _frames(5)
+		for q in e.groups():
+			for f in q.fighters:
+				if is_instance_valid(f) and not f.health.is_dead:
+					f.health.take_damage(99999.0, f.global_position, false)
+		if e.beaten:
+			break
+	await _frames(60)
+	var seen := [false, false]
+	for i in 800:
+		await physics_frame
+		seen[int(lv.get_node("Breathing").blowing)] = true
+		if seen[0] and seen[1]:
+			break
+	_check("the crown: won, the breath stops and starts to come and go, all the way down", blew and e.beaten and not breath.blowing and not breath._column.visible and seen[0] and seen[1], [blew, e.beaten, breath.blowing, seen])

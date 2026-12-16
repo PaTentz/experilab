@@ -42,6 +42,7 @@ uniform float moon_size = 0.09;         // radius (radians)
 uniform float moon_halo = 0.5;
 uniform float moon_bright = 2.0;
 uniform float eclipse = 0.0;            // 0: full, 1: black with a ring of light
+uniform float corona = 0.0;             // tongues of light standing out of that ring (0: none)
 
 // The far skyline: spires on the horizon, a few lit windows.
 uniform float skyline = 1.0;
@@ -182,6 +183,15 @@ vec3 full_layers(vec3 c, vec3 d, vec3 td, vec3 md, bool moon_on) {
 		c += halo_color * exp(-ang / max(moon_halo * moon_size * 3.0, 0.001)) * moon * (1.0 - eclipse * 0.6);
 		c = mix(c, face, disc * moon);
 		c += moon_color * ring * moon * 4.0;
+		if (corona > 0.001) {
+			float away = ang / moon_size - 1.0;   // (0 at its edge, in its own size)
+			vec2 round_it = normalize(local + vec2(1e-5));
+			float tongue = texture(noise, round_it * 0.42 + vec2(0.0, clock * 0.0012) + seed).r;
+			float fine = texture(noise, round_it * 1.9 - vec2(clock * 0.002, 0.0) + seed * 1.7).r;
+			float reach = 0.25 + 3.6 * pow(smoothstep(0.38, 0.78, tongue), 1.6) + 0.5 * fine;
+			float rays = exp(-max(away, 0.0) * 3.2 / reach) * (0.45 + 0.9 * fine) * smoothstep(-0.03, 0.02, away);
+			c += moon_color * rays * corona * moon * eclipse;
+		}
 	}
 	// The far skyline: blocky spires round the horizon, a few lit windows.
 	if (skyline > 0.001 && d.y > -0.03 && d.y < skyline_height * 1.5) {

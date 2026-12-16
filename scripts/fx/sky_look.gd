@@ -41,6 +41,9 @@ extends Resource
 @export_range(0.0, 6.0) var moon_bright := 2.0         ## how bright its face is (above ~1.2 it blooms)
 @export_range(5.0, 85.0) var moon_low := 35.0          ## its height above the horizon (degrees) varies per visit between these
 @export_range(5.0, 85.0) var moon_high := 55.0
+@export_range(-1.0, 360.0) var moon_yaw := -1.0        ## which way it is, degrees (0: north, 90: east). Below 0: somewhere else every visit
+@export_range(0.0, 1.0) var eclipse := 0.0             ## 1: the moon is black, only a ring of light round it (0: not)
+@export_range(0.0, 3.0) var corona := 0.0              ## tongues of light standing out of that ring all round, like a crown (0: none)
 
 @export_group("Skyline")
 @export_range(0.0, 1.0) var skyline := 1.0             ## far spires round the horizon (0: none)
@@ -76,7 +79,7 @@ extends Resource
 const SHADER_KEYS := ["top_color", "mid_color", "horizon_color", "below_color", "horizon_glow", "bands",
 	"veins", "vein_a", "vein_b", "vein_mix", "vein_scale", "vein_warp", "vein_thin", "vein_glow", "vein_cover",
 	"stars", "star_color", "star_density",
-	"moon", "moon_color", "halo_color", "moon_size", "moon_halo", "moon_bright",
+	"moon", "moon_color", "halo_color", "moon_size", "moon_halo", "moon_bright", "eclipse", "corona",
 	"skyline", "skyline_color", "window_color", "skyline_height",
 	"cloud_sea", "cloud_color", "aurora", "aurora_color", "flash_color", "turn", "grid", "grid_color"]
 ## And the world's light.

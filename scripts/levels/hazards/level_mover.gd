@@ -132,6 +132,9 @@ func _ready() -> void:
 ## a piece stays, moved up to the mover.
 func take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
+	for w: Whole in find_children("*", "Whole", true, false):
+		if w.rider_of() == self:
+			_take_whole(w, inv * w.global_transform)
 	var mine: Array[Node] = []
 	for p: Node in find_children("*", "Piece", true, false):
 		if p.has_method("holder") and p.call("holder") == self:
@@ -162,6 +165,28 @@ func take_pieces() -> void:
 				c.reparent(self)
 		p.get_parent().remove_child(p)
 		p.queue_free()
+
+
+# A Whole under it: its baked surface, riding along (its look is laid on it, not on the world).
+func _take_whole(w: Whole, rel: Transform3D) -> void:
+	if w.baked == null:
+		push_warning("Whole %s was never baked: baking it now (press its Bake button)" % w.get_path())
+		w.baked = w.bake()
+	for i in w.baked.meshes.size():
+		var cs := CollisionShape3D.new()
+		cs.shape = w.baked.shapes[i]
+		cs.transform = rel
+		Surface.tag(cs, w.baked.surfaces[i])
+		add_child(cs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = w.baked.meshes[i]
+		mi.transform = rel
+		mi.material_override = w.baked.surfaces[i].look()
+		add_child(mi)
+		mi.set_instance_shader_parameter(&"rides", 1.0)
+	pieces_taken += w.pieces().size()
+	w.get_parent().remove_child(w)
+	w.queue_free()
 
 
 ## Set it off (Stood on / Event, or by hand): it starts after its delay. Already going: nothing.

@@ -40,12 +40,18 @@ uniform float running : hint_range(0.0, 1.0) = 0.0;                      // wate
 uniform float dry_roughness : hint_range(0.0, 1.0) = 0.9;
 uniform float metal : hint_range(0.0, 1.0) = 0.0;
 
+instance uniform float rides = 0.0;   // 1: it's on something that moves, so the look is laid on it and not on the world
+
 varying vec3 at;
 varying vec3 way;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	way = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (rides > 0.5) {
+		at = VERTEX;
+		way = NORMAL;
+	}
 }
 
 vec4 tri(sampler2D t, vec3 p, vec3 w) {
@@ -124,6 +130,8 @@ void fragment() {
 	tilt += vec2(run * 0.0, run * 0.25) * sin(side.y * 9.0 + TIME * 7.0);
 	vec3 bent = n;   // (each picture's x and y back along the two ways it was laid)
 	bent += w.x * vec3(0.0, tilt.y, tilt.x) + w.y * vec3(tilt.x, 0.0, tilt.y) + w.z * vec3(tilt.x, tilt.y, 0.0);
+	if (rides > 0.5)
+		bent = mat3(MODEL_MATRIX) * bent;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(bent), 0.0)).xyz);
 
 	ALBEDO = c;

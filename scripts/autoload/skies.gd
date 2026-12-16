@@ -212,6 +212,8 @@ func _place_moon() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = visit_seed
 	var yaw := rng.randf() * TAU
+	if look.moon_yaw >= 0.0:
+		yaw = deg_to_rad(look.moon_yaw - 90.0)
 	var up := deg_to_rad(rng.randf_range(minf(look.moon_low, look.moon_high), maxf(look.moon_low, look.moon_high)))
 	var to_moon := Vector3(cos(up) * cos(yaw), sin(up), cos(up) * sin(yaw))
 	_sun.global_basis = Basis.looking_at(-to_moon, Vector3.UP)   # (light travels from the moon)
@@ -371,7 +373,6 @@ func _tick(delta: float) -> void:
 	if not enabled:
 		return
 	var v := look.values()
-	v["eclipse"] = 0.0
 	v["pulse"] = 0.0
 	v["drain"] = fight.drain() if fight != null else 0.0   # (low on health: the colour drains)
 	# The tide: minutes long, the moon and the veins swell and calm.
@@ -431,7 +432,7 @@ func _tick(delta: float) -> void:
 	_clock += delta * float(v["speed"]) * speed_scale
 	for k: String in SkyLook.SHADER_KEYS:
 		_mat.set_shader_parameter(k, v[k])
-	for k: String in ["eclipse", "pulse", "flash", "drain"]:
+	for k: String in ["pulse", "flash", "drain"]:
 		_mat.set_shader_parameter(k, v[k])
 	_mat.set_shader_parameter("clock", _clock)
 	# The world's light.

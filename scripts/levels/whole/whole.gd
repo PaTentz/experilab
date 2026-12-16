@@ -57,6 +57,14 @@ func pieces() -> Array[Piece]:
 	return out
 
 
+## The LevelMover it rides on, or null (then it's the level's).
+func rider_of() -> Node:
+	var n := get_parent()
+	while n != null and not n is AnimatableBody3D:
+		n = n.get_parent()
+	return n
+
+
 ## A number for how its pieces are now (compare with baked.made_from).
 func state() -> int:
 	var all := [rock, cell, blend, wander, wander_size]

@@ -1026,10 +1026,17 @@ The user's words:
 - The cathedral: "the place should have a lot more enemies", "they should be spread all around the palce"
 - "we might need to remake any other sky, moon or whatever else shader we have (later)"
 
-The way through the Throat now: Pit, bone hall, **cathedral** (closed), Well, then the Crown (open sky; not built, waits for the user to say if
-the cathedral's size is right: it is, "Yes, build CHOIR").
+The way through the Throat now: Pit, bone hall, **cathedral** (closed), Well, then the **Crown** (open sky).
 In the cathedral: 29 enemies already there on every floor and in the air, then three more groups (13, 19, 18) that come from all sides, each
 while some of the last are still alive. 23 more in the two links. Counts are Claude's, to be changed after the user plays.
+
+**The Crown, built (2026-12-16, "Yes, the Crown").** 120 m across, under a black sun. Ash on black rock, nine claws round it, somebody's broken
+crown lying over it, a road round the edge with a passage inside it, a closed door for a boss later (a look only).
+The user's words while it was being built: "in this new palce you created, because it is open there should be floating big things or stuff,
+so that you can use to move around in the air". So: five islands, four blades to run along, a ring over the middle, and half a crown
+that turns high up and carries you. All drift slowly.
+The Well breathes out through the middle and throws you 40 m up. When the fight is won it comes and goes (6 s each): the way down.
+29 enemies there already, then three more groups (15, 17, 20). Counts are Claude's. The way from here back to the Pit isn't built.
 
 ## CHOIR, built (2026-12-16)
 The first that shoots. Milky glass bells (3 m, hair hanging 2 to 3 m below), five together. As built: 60 health, a note is 14 damage at

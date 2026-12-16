@@ -22,8 +22,22 @@ extends Area3D
 	set(v):
 		radius = v
 		_preview()
+## It comes on when this level event is fired (LevelEvents; a fight that's won...). Empty = on from the start.
+@export var starts_with := ""
+## It stops for good when this level event is fired. Empty = never.
+@export var stops_with := ""
+## It breathes: on for this many seconds, then off for the next number. 0 = always on.
+@export_range(0.0, 60.0, 0.5, "suffix:s") var out_for := 0.0
+@export_range(0.0, 60.0, 0.5, "suffix:s") var in_for := 0.0   ## (how long it's off between two breaths)
+## What its column looks like. Empty = the plain one.
+@export var look: Material
 @export_group("")
 
+var blowing := true      ## it lifts now (its events and its breathing; `enabled` is the Lab's)
+var strength := 1.0      ## how much of its look shows, 0..1
+var _called := true      # (its event came, and not the one that ends it)
+var _breath := 0.0
+var _column: MeshInstance3D
 var _inside: Array[CharacterBody3D] = []
 
 static var _mat: ShaderMaterial
@@ -67,7 +81,44 @@ func _ready() -> void:
 	body_exited.connect(func(b: Node3D) -> void:
 		if b is CharacterBody3D:   # (only those can be in the list: a friend's body, a StaticBody, leaving threw an error each time)
 			_inside.erase(b))
-	_build_visual()
+	_column = _build_visual()
+	if starts_with != "" or stops_with != "":
+		add_to_group(LevelEvents.GROUP)
+	_called = starts_with == ""
+	blowing = _called
+	strength = 1.0 if blowing else 0.0
+	_show()
+
+
+func on_level_event(word: String) -> void:
+	if word == starts_with and word != "":
+		_called = true
+		_breath = 0.0
+	if word == stops_with and word != "":
+		_called = false
+
+
+# Its events, its breathing, and how much of it you see.
+func _breathe(delta: float) -> void:
+	var now := _called
+	if now and out_for > 0.0 and in_for > 0.0:
+		_breath = fmod(_breath + delta, out_for + in_for)
+		now = _breath < out_for
+	if now and not blowing and enabled:
+		for b in _inside:
+			_entered(b)
+	blowing = now
+	var want := 1.0 if blowing else 0.0
+	if strength != want:
+		strength = move_toward(strength, want, delta * 1.6)
+		_show()
+
+
+func _show() -> void:
+	if _column != null:
+		_column.visible = strength > 0.01
+		if look != null:
+			_column.set_instance_shader_parameter(&"strength", strength)
 
 
 ## In the editor: the column, redrawn as you change it.
@@ -97,7 +148,7 @@ func _build_visual() -> MeshInstance3D:
 	cyl.radial_segments = 16
 	cyl.rings = 1
 	mi.mesh = cyl
-	mi.material_override = _mat
+	mi.material_override = look if look != null else _mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, height * 0.5, 0)
 	add_child(mi, false, Node.INTERNAL_MODE_BACK)
@@ -108,6 +159,13 @@ func _on_enter(body: Node3D) -> void:
 	if not body.is_in_group("player") or not body is CharacterBody3D:
 		return
 	_inside.append(body as CharacterBody3D)
+	if blowing:
+		_entered(body)
+
+
+func _entered(body: Node3D) -> void:
+	if not is_instance_valid(body):
+		return
 	if enabled and refresh_air and body.has_method("refresh_air"):
 		body.call("refresh_air")
 	if enabled:
@@ -115,7 +173,10 @@ func _on_enter(body: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled or Engine.is_editor_hint():
+	if Engine.is_editor_hint():
+		return
+	_breathe(delta)
+	if not enabled or not blowing:
 		return
 	for b in _inside:
 		if not is_instance_valid(b):

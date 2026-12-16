@@ -771,6 +771,16 @@ const NAMES := {
 		"slant": "Letter Slant",
 		"pop": "Rank-Up Pop Size",
 	},
+	"Falling ash": {
+		"enabled": "Falling Ash",
+	},
+	"The Throat's breath": {
+		"enabled": "It Breathes",
+	},
+	"Floating things": {
+		"moving": "They Drift",
+		"speed_scale": "Drift Speed (times)",
+	},
 	"Sky zones": {
 		"enabled": "Sky Zones",
 	},

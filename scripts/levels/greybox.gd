@@ -110,7 +110,7 @@ func _take_pieces() -> void:
 	var inv := global_transform.affine_inverse()
 	var taken: Array[Piece] = []
 	for w: Whole in find_children("*", "Whole", true, false):
-		if not w.has_meta(&"taken"):
+		if not w.has_meta(&"taken") and w.rider_of() == null:
 			w.set_meta(&"taken", true)
 			_take_whole(w, inv * w.global_transform)
 	for p: Piece in find_children("*", "Piece", true, false):
