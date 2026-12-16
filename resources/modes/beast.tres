@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/beast/beast.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+id = 17
+key = "beast"
+title = "RAWHIDE"
+boss = "RAWHIDE"
+lab_label = "Kit — RAWHIDE (one then three)"
+fight_arena = "res://scenes/kit/arenas/beast_arena.tscn"
+fighter = ExtResource("x2")
+door_color = Color(0.8, 0.08, 0.06, 1)
+sky = ExtResource("x3")

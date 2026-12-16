@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/beast/beast.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/beast_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/hit_shape.gd" id="x4"]
+[ext_resource type="Script" path="res://scripts/kit/walk_mover.gd" id="x5"]
+[ext_resource type="AnimationLibrary" path="res://resources/kit/anims/beast_body.tres" id="x6"]
+[ext_resource type="Script" path="res://scripts/kit/reflexes.gd" id="x7"]
+[ext_resource type="Script" path="res://scripts/kit/reflex_def.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/kit/feel.gd" id="x9"]
+[ext_resource type="Resource" path="res://resources/fx/kills/beast.tres" id="x10"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x11"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x12"]
+[ext_resource type="Script" path="res://scripts/kit/state_light.gd" id="x13"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.55
+height = 1.9
+
+[sub_resource type="SphereShape3D" id="r2"]
+radius = 1.15
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x8")
+threats = 13
+move = &"dodge"
+read_time = 0.1
+chance = 0.9
+cooldown = 1.5
+max_range = 15
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x12")
+wave = "saw"
+from_hz = 420
+to_hz = 640
+duration = 0.1
+volume = 0.28
+vibrato_hz = 24
+vibrato_depth = 0.06
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x12")
+wave = "saw"
+from_hz = 640
+to_hz = 110
+duration = 0.6
+volume = 0.34
+delay = 0.09
+vibrato_hz = 17
+vibrato_depth = 0.09
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x12")
+wave = "square"
+from_hz = 95
+to_hz = 40
+duration = 0.6
+volume = 0.16
+delay = 0.1
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x12")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.28
+volume = 0.5
+smooth = 0.55
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x12")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.5
+volume = 0.28
+delay = 0.18
+smooth = 0.9
+attack = 0.04
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x12")
+wave = "square"
+from_hz = 900
+to_hz = 300
+duration = 0.025
+volume = 0.18
+delay = 0.22
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x12")
+wave = "square"
+from_hz = 700
+to_hz = 260
+duration = 0.025
+volume = 0.15
+delay = 0.31
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x11")
+layers = Array[ExtResource("x12")]([SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10")])
+volume = 1.2
+
+[node name="Beast" type="CharacterBody3D"]
+script = ExtResource("x1")
+size = 1.45
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+
+[node name="Bite" type="Area3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1)
+script = ExtResource("x4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body/Bite"]
+shape = SubResource("r2")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("x5")
+accel = 48
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x6")
+
+[node name="Reflexes" type="Node" parent="."]
+script = ExtResource("x7")
+reflexes = Array[ExtResource("x8")]([SubResource("r3")])
+budget = 5
+budget_time = 6
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("x9")
+kill = ExtResource("x10")
+poise = 0
+twitch = 0.1
+death_animation = &""
+death_color = Color(0.55, 0.03, 0.03, 1)
+death_bits = Array[Color]([Color(0.5, 0.02, 0.02, 1), Color(0.28, 0.01, 0.01, 1), Color(0.75, 0.62, 0.45, 1)])
+death_pieces = 7
+death_shake = 0.3
+death_sound = SubResource("r11")
+
+[node name="Light" type="Node" parent="."]
+script = ExtResource("x13")
+glow = NodePath("../Body/Rig/Hips/Waist/Chest/Neck/Head/Eyes")
+lamp = NodePath("../Body/Rig/Hips/Waist/Chest/Neck/Head/Lamp")
+calm = Color(1, 0.32, 0.08, 1)
+calm_power = 2
+warn = Color(1, 0.12, 0.04, 1)
+warn_power = 5
+open = Color(1, 0.75, 0.3, 1)
+open_power = 2
+

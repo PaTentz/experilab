@@ -318,7 +318,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var new_sparks := func(before: Array) -> Array:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
-	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
+	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Rawhide": "res://scenes/kit/beast.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
 		"Test Dummy": "res://scenes/kit/test_dummy.tscn", "Practice targets": "res://scenes/parts/target.tscn"}
 	var n := 100
 	for foe: String in foes:
@@ -344,7 +344,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	for foe: String in foes:
 		lab.set_value(foe + ": kill bits", "count", null)
 	_check("kills: each enemy (and the practice targets) dies with its own sparks, whatever the others are set to",
-		died == {"Hasp": [111], "Winch": [122], "Gunner Dummy": [133], "Test Dummy": [144], "Practice targets": [155]}, died)
+		died.keys() == foes.keys() and range(foes.size()).all(func(k: int) -> bool: return died.values()[k] == [111 + 11 * k]), died)
 	# Hits: a hit by each weapon, by your fist and by a parried shot brings that one's sparks.
 	var W = load("res://scripts/weapons/weapons.gd")
 	var looks := {}
@@ -408,7 +408,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/kit/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/kit/" + file):
 			homeless.append(file)
 	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
-		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 40 + 19 + 15 + 8,
+		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 8 * foes.size() + 19 + 15 + 8,
 		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
 	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
@@ -551,8 +551,8 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1, [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
 	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
-	_check("kill: no enemy explodes as it comes: one small burst of 14 sparks, and nothing of the big one's settings touches it",
-		simple.size() == 1 and simple[0].amount == 14 and fx.KILLS.all(func(k: Array) -> bool: return not k[1].big_explosion and k[1].bits.count == 14), simple.map(func(p) -> int: return p.amount))
+	_check("kill: no enemy explodes as it comes: one small burst (14 sparks from a Hasp), and nothing of the big one's settings touches it",
+		simple.size() == 1 and simple[0].amount == 14 and fx.KILLS.all(func(k: Array) -> bool: return not k[1].big_explosion and k[1].bits.count <= 40), simple.map(func(p) -> int: return p.amount))
 	lab.set_value("Hasp: kill", "big_explosion", true)
 	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
 	lab.set_value("Hasp: kill", "big_explosion", null)

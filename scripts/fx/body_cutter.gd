@@ -226,50 +226,87 @@ static func slice(mesh: Mesh, plane: Plane) -> Dictionary:
 			n.resize(v.size())
 		if uv.size() != v.size():
 			uv.resize(v.size())
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		if mesh.has_meta(&"rough"):   # (a sculpted one: its rougher skin is enough for a body falling apart)
+			idx = mesh.get_meta(&"rough")
 		var dist := PackedFloat32Array()
 		dist.resize(v.size())
 		for i in v.size():
 			dist[i] = plane.distance_to(v[i])
-		var sv := [PackedVector3Array(), PackedVector3Array()]
-		var sn := [PackedVector3Array(), PackedVector3Array()]
-		var su := [PackedVector2Array(), PackedVector2Array()]
-		for t in range(0, idx.size() - 2, 3):
-			var tri := [idx[t], idx[t + 1], idx[t + 2]]
-			for side in 2:
-				var sg := 1.0 if side == 0 else -1.0
-				var pv := PackedVector3Array()   # (the part of the triangle on this side: 0, 3 or 4 corners)
-				var pn := PackedVector3Array()
-				var pu := PackedVector2Array()
-				for k in 3:
-					var i: int = tri[k]
-					var j: int = tri[(k + 1) % 3]
-					var di := dist[i] * sg
-					var dj := dist[j] * sg
-					if di >= 0.0:
-						pv.append(v[i])
-						pn.append(n[i])
-						pu.append(uv[i])
-					if (di >= 0.0) != (dj >= 0.0):
-						var w := di / (di - dj)
-						var p := v[i].lerp(v[j], w)
-						pv.append(p)
-						pn.append(n[i].lerp(n[j], w))
-						pu.append(uv[i].lerp(uv[j], w))
-						if side == 0:
-							rim.append(p)
-				for k in range(1, pv.size() - 1):
-					for c: int in [0, k, k + 1]:
-						sv[side].append(pv[c])
-						sn[side].append(pn[c])
-						su[side].append(pu[c])
 		for side in 2:
-			if sv[side].is_empty():
+			var sg := 1.0 if side == 0 else -1.0
+			var pick := PackedInt32Array()   # (its corners: each a point of the mesh, or, below 0, one the cut made)
+			var cut_a := PackedInt32Array()
+			var cut_b := PackedInt32Array()
+			for t in range(0, idx.size() - 2, 3):
+				var i0 := idx[t]
+				var i1 := idx[t + 1]
+				var i2 := idx[t + 2]
+				var in0 := dist[i0] * sg >= 0.0
+				var in1 := dist[i1] * sg >= 0.0
+				var in2 := dist[i2] * sg >= 0.0
+				if in0 and in1 and in2:
+					pick.append(i0)
+					pick.append(i1)
+					pick.append(i2)
+				elif in0 or in1 or in2:
+					var tri := [i0, i1, i2]
+					var pv := PackedInt32Array()   # (the part of the triangle on this side: 3 or 4 corners)
+					for k in 3:
+						var i: int = tri[k]
+						var j: int = tri[(k + 1) % 3]
+						var here := dist[i] * sg >= 0.0
+						if here:
+							pv.append(i)
+						if here != (dist[j] * sg >= 0.0):
+							cut_a.append(i)
+							cut_b.append(j)
+							pv.append(-cut_a.size())
+							if side == 0:
+								rim.append(v[i].lerp(v[j], dist[i] / (dist[i] - dist[j])))
+					for k in range(1, pv.size() - 1):
+						pick.append(pv[0])
+						pick.append(pv[k])
+						pick.append(pv[k + 1])
+			if pick.is_empty():
 				continue
+			var sv := PackedVector3Array()
+			var sn := PackedVector3Array()
+			var su := PackedVector2Array()
+			var sc := PackedColorArray()
+			var si := PackedInt32Array()
+			var new_at := PackedInt32Array()   # (where each point of the mesh went)
+			new_at.resize(v.size())
+			new_at.fill(-1)
+			for k in cut_a.size():
+				var i := cut_a[k]
+				var j := cut_b[k]
+				var w := dist[i] / (dist[i] - dist[j])
+				sv.append(v[i].lerp(v[j], w))
+				sn.append(n[i].lerp(n[j], w))
+				su.append(uv[i].lerp(uv[j], w))
+				if not col.is_empty():
+					sc.append(col[i].lerp(col[j], w))
+			for i in pick:
+				if i < 0:
+					si.append(-i - 1)
+					continue
+				if new_at[i] < 0:
+					new_at[i] = sv.size()
+					sv.append(v[i])
+					sn.append(n[i])
+					su.append(uv[i])
+					if not col.is_empty():
+						sc.append(col[i])
+				si.append(new_at[i])
 			var made := []
 			made.resize(Mesh.ARRAY_MAX)
-			made[Mesh.ARRAY_VERTEX] = sv[side]
-			made[Mesh.ARRAY_NORMAL] = sn[side]
-			made[Mesh.ARRAY_TEX_UV] = su[side]
+			made[Mesh.ARRAY_VERTEX] = sv
+			made[Mesh.ARRAY_NORMAL] = sn
+			made[Mesh.ARRAY_TEX_UV] = su
+			if not col.is_empty():
+				made[Mesh.ARRAY_COLOR] = sc
+			made[Mesh.ARRAY_INDEX] = si
 			sides[side].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made)
 			from[side].append(s)
 	return {"sides": sides, "from": from, "rim": rim}
@@ -289,6 +326,13 @@ static func _ring(rim: PackedVector3Array, xf: Transform3D, plane: Plane) -> Pac
 	for p in rim:
 		var w := xf * p
 		by_angle.append([atan2((w - mid).dot(y), (w - mid).dot(x)), w])
+	if by_angle.size() > 400:   # (sculpted meat, cut through folds and hollows: only how far out it goes each way)
+		var out := {}
+		for e: Array in by_angle:
+			var k := floori((float(e[0]) + PI) / TAU * 72.0)
+			if not out.has(k) or (e[1] as Vector3).distance_squared_to(mid) > (out[k][1] as Vector3).distance_squared_to(mid):
+				out[k] = e
+		by_angle = out.values()
 	by_angle.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for e: Array in by_angle:
 		if ring.is_empty() or ring[-1].distance_to(e[1]) > 0.0005:

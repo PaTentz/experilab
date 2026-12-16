@@ -19,6 +19,7 @@ const DUMMY := 12   ## the Fight Kit's test fight (no door in VERTIGO)
 const GUNNER := 13  ## the Fight Kit's projectile test fight (no door in VERTIGO)
 const HASP := 15   ## the first new enemy, in its own test arena (no door in VERTIGO yet)
 const WINCH := 16  ## the second new enemy, with HASPs, in HASP's room (no door in VERTIGO yet)
+const BEAST := 17  ## RAWHIDE, the skinless beasts (no door in VERTIGO yet)
 const RANGE := 14   ## the weapon test range (no door in VERTIGO: Lab PLAY list, console "range")
 
 ## The modes themselves are ModeInfo resources (res://resources/modes/, Inspector-editable);
@@ -28,6 +29,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/dummy.tres"),
 	preload("res://resources/modes/hasp.tres"),
 	preload("res://resources/modes/winch.tres"),
+	preload("res://resources/modes/beast.tres"),
 	preload("res://resources/modes/gunner.tres"),
 	preload("res://resources/modes/weapon_range.tres"),
 	preload("res://resources/modes/arena.tres"),

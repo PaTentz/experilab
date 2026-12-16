@@ -72,7 +72,6 @@ static func arc_clear(f: Fighter, space: PhysicsDirectSpaceState3D, from: Vector
 # ---------------------------------------------------------------- leaping at you
 
 const UPHILL := 1.0   ## landing this much higher (metres) than it stands: it looks for an arc over the edge
-const BOUNCE := 5.0   ## it hit you: it bounces back off you this fast (m/s, fading)
 
 
 ## It takes off at where its target will be in `time` seconds (Fighter.leap_at_you).
@@ -161,7 +160,7 @@ static func fly(f: Fighter, delta: float) -> void:
 static func bounce_off(f: Fighter) -> void:
 	var way := _way(f._leap)
 	f._leap.clear()
-	f._shove = -way * BOUNCE
+	f._shove = -way * (f.move.leap_bounce if f.move != null else 0.0)
 
 
 static func _way(l: Dictionary) -> Vector3:

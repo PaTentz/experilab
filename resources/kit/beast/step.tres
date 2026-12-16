@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="SoundDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x2"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x2")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.07
+volume = 0.3
+smooth = 0.75
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x2")
+wave = "sine"
+from_hz = 105
+to_hz = 48
+duration = 0.09
+volume = 0.3
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x2")
+wave = "square"
+from_hz = 2300
+to_hz = 1500
+duration = 0.014
+volume = 0.05
+delay = 0.012
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x2")
+wave = "square"
+from_hz = 2700
+to_hz = 1700
+duration = 0.012
+volume = 0.04
+delay = 0.03
+
+[resource]
+script = ExtResource("x1")
+layers = Array[ExtResource("x2")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4")])
+volume = 0.7

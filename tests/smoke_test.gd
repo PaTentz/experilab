@@ -84,6 +84,8 @@ func _sections() -> Array:
 		["haspmode", func() -> void: await _hasp_mode_checks()],
 		["winch", func() -> void: await _winch_checks(_p())],
 		["winchmode", func() -> void: await _winch_mode_checks()],
+		["rawhide", func() -> void: await _rawhide_checks(_p())],
+		["rawhidemode", func() -> void: await _rawhide_mode_checks()],
 		["crowdcost", func() -> void: await _crowd_cost_checks(_p())],
 		["hits", func() -> void: await _hit_move_checks(_p())],
 		["conditions", func() -> void: await _condition_checks(_p())],

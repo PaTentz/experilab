@@ -90,6 +90,9 @@ extends Resource
 ## How fast it still slides on after it lands and missed (metres per second, fading). More = it
 ## ends up further past you.
 @export var leap_skid := 6.0
+## When its leap hits you it bounces back off you this fast (metres per second, fading). More = it lands
+## further away and gives you room.
+@export var leap_bounce := 5.0
 
 @export_group("Openings")
 ## Enough damage on a part that can be knocked (BodyPart knock_at), from this move's wind-up until

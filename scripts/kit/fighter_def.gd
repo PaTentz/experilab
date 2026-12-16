@@ -26,6 +26,10 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Health you get back when one of those hits kills it. More = worth going for; 0 = nothing.
 @export_range(0.0, 100.0, 1.0, "or_greater") var dies_to_heal := 0.0
 
+## What your hits do to it while it's open (after an attack that missed, or knocked down), times this.
+## More = waiting for your moment is worth more; 1 = the same as always.
+@export_range(0.5, 10.0, 0.1, "or_greater") var open_damage := 1.0
+
 @export_group("Codex")
 ## Kit bosses keep their codex page and death line here (with each move's label, codex_tell
 ## and codex_answer). The line under its name ("Boss 10 - the duellist").
@@ -75,6 +79,9 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Circling: it goes one way for a random time between these two (seconds), then may turn back.
 ## Less = jumpier, hard to read; more = long smooth circles.
 @export var circle_turn := Vector2(2.0, 5.0)
+## Coming at you, or waiting its turn, it heads for where you'll be in this many seconds, not where you
+## are: it cuts you off. More = running straight away gets you caught; 0 = it runs after you.
+@export_range(0.0, 3.0, 0.05) var cuts_off := 0.0
 ## When you stand higher than any of its attacks reach (MoveDef max_rise), it gets out of your
 ## sight and waits there until you come down. Off = it stays in the open and can be shot freely.
 @export var hide_out_of_reach := false

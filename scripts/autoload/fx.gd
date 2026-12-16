@@ -930,6 +930,7 @@ var parry_sparks: SparkLook = preload("res://resources/fx/parry_sparks.tres")
 const KILLS := [
 	["Hasp", preload("res://resources/fx/kills/hasp.tres")],
 	["Winch", preload("res://resources/fx/kills/winch.tres")],
+	["Rawhide", preload("res://resources/fx/kills/beast.tres")],
 	["Gunner Dummy", preload("res://resources/fx/kills/gunner_dummy.tres")],
 	["Test Dummy", preload("res://resources/fx/kills/test_dummy.tres")],
 	["Practice targets", preload("res://resources/fx/kills/target.tres")]]

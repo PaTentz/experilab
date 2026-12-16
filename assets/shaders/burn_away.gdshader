@@ -25,6 +25,9 @@ uniform vec4 shine : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float shine_power = 0.0;
 uniform bool plain = false;            // unshaded: its colour is its light
 
+uniform bool flesh = false;            // sculpted meat (flesh.gdshader): the mesh's colours say what is bone and what is in shadow
+uniform vec4 bone : source_color = vec4(0.66, 0.53, 0.35, 1.0);
+
 varying vec3 at;
 
 float hash(vec3 p) {
@@ -64,6 +67,9 @@ void fragment() {
 	float dark = 1.0 - smoothstep(line, line + max(scorch, 0.0001), ahead);
 	float ember = dark * smoothstep(0.56, 0.78, noise(p * 7.0)) * 0.35;   // (sparks creeping in the scorched strip)
 	vec4 own = base * texture(base_tex, UV);
+	if (flesh) {
+		own.rgb = mix(base.rgb * (0.35 + 0.9 * noise(at * vec3(40.0, 9.0, 40.0))), bone.rgb * 0.8, smoothstep(0.35, 0.65, COLOR.r)) * COLOR.g;
+	}
 	vec3 light = shine.rgb * shine_power * (1.0 - smoothstep(0.0, 0.5, burn));   // (its own light goes out)
 	if (plain) {
 		light += own.rgb * (1.0 - smoothstep(0.0, 0.5, burn));

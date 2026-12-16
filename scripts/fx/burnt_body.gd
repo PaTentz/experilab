@@ -5,6 +5,7 @@ extends RigidBody3D
 
 const SHADER := preload("res://assets/shaders/burn_away.gdshader")
 const FLAKE := preload("res://assets/shaders/burn_flake.gdshader")
+const FLESH := preload("res://assets/shaders/flesh.gdshader")
 const SPOTS := 240   ## points on its skin that tell how far the fire has to go (at least)
 
 var born := 0.0      ## Fx.now() when it was made (the blast that killed it doesn't throw it a second time)
@@ -95,7 +96,7 @@ func _find_spots(parts: Array[MeshInstance3D]) -> void:
 	var sum := PackedFloat32Array()
 	var all := 0.0
 	for m in parts:
-		var faces := m.mesh.get_faces()
+		var faces := _faces(m.mesh)
 		for i in range(0, faces.size() - 2, 3):
 			var a := m.transform * faces[i]
 			var b := m.transform * faces[i + 1]
@@ -112,6 +113,20 @@ func _find_spots(parts: Array[MeshInstance3D]) -> void:
 		var u := sqrt(randf())
 		var v := randf()
 		_spots.append(tri[j] * (1.0 - u) + tri[j + 1] * u * (1.0 - v) + tri[j + 2] * u * v)
+
+
+# The faces of a mesh, three corners each (a sculpted one has too many: some, from its rougher skin).
+static func _faces(mesh: Mesh) -> PackedVector3Array:
+	if not mesh.has_meta(&"rough"):
+		return mesh.get_faces()
+	var v: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var out := PackedVector3Array()
+	var idx: PackedInt32Array = mesh.get_meta(&"rough")
+	for t in range(0, idx.size() - 2, 3 * maxi(idx.size() / 1200, 1)):
+		out.append(v[idx[t]])
+		out.append(v[idx[t + 1]])
+		out.append(v[idx[t + 2]])
+	return out
 
 
 # Where it catches fire: nearest to the blast, then each time the spot farthest from all the others (its ends).
@@ -159,6 +174,12 @@ func _measure(starts: PackedVector3Array) -> void:
 static func _burning(was: Material) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
+	var flesh := was as ShaderMaterial
+	if flesh != null and flesh.shader == FLESH:
+		mat.set_shader_parameter("base", flesh.get_shader_parameter("meat"))
+		mat.set_shader_parameter("bone", flesh.get_shader_parameter("bone"))
+		mat.set_shader_parameter("flesh", true)
+		mat.set_shader_parameter("rough", 0.35)
 	var b := was as BaseMaterial3D
 	if b != null:
 		mat.set_shader_parameter("base", b.albedo_color)

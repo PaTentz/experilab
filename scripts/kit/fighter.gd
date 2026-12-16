@@ -369,6 +369,21 @@ func holds_ticket() -> bool:
 	return situation == &"move" and move != null
 
 
+## How far ahead of you it runs (FighterDef.cuts_off): the way you're going, never through a wall it
+## couldn't follow you through (flat; zero when you stand still).
+func _ahead() -> Vector3:
+	if def.cuts_off <= 0.0 or not target is CharacterBody3D:
+		return Vector3.ZERO
+	var v := (target as CharacterBody3D).velocity
+	var way := Vector3(v.x, 0.0, v.z) * def.cuts_off
+	if way.length() < 0.5:
+		return Vector3.ZERO
+	var from := target.global_position + Vector3.UP * 0.9
+	var q := PhysicsRayQueryParameters3D.create(from, from + way, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return way if hit.is_empty() else way.normalized() * maxf(from.distance_to(hit["position"]) - 1.0, 0.0)
+
+
 ## Does it come when one of its pack notices you (Fighters.call_pack)?
 func pack_answers() -> bool:
 	return def.joins_pack
@@ -401,7 +416,7 @@ func _fight_update(delta: float) -> void:
 	var d := _dist()
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
-	var goal := target.global_position - _flat_to_target() * want + apart   # (its place round you, apart from the others)
+	var goal := target.global_position + _ahead() - _flat_to_target() * want + apart   # (its place round you, apart from the others)
 	if def.circle_speed > 0.0 and not FighterGround.sees_now(self, delta):   # (it lost sight of you: it comes looking)
 		_walk(FighterGround.look_for(self, delta), def.walk_speed * pace(), delta)
 	elif d > want + 0.5 or (apart.length() > 0.3 and def.circle_speed <= 0.0):
@@ -730,6 +745,9 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	if posture != null and posture.is_broken:
 		finisher = yours and posture.finisher_mult > 0.0 and hit.has("melee")
 		r.damage *= posture.finisher_mult if finisher else posture.broken_damage_mult
+	if yours and is_open() and def.open_damage != 1.0:
+		r.damage *= def.open_damage
+		r.crit = r.crit or def.open_damage > 1.0
 	if yours:
 		if situation == &"idle" or situation == &"home":
 			notice()
@@ -1221,6 +1239,11 @@ var _down_next := 0.0     # (a parry knocks it down on its next tick)
 ## Is it knocked down now (your opening)?
 func is_down() -> bool:
 	return _down
+
+
+## Open to you now: knocked down, or an attack of its own just ended (your chance).
+func is_open() -> bool:
+	return _down or (situation == &"move" and stage == Stage.RECOVER and move != null and move.is_attack())
 
 
 ## Is it in the wind-up or the middle of a move a strong hit can drop it out of?
