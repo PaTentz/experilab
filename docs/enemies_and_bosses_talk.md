@@ -892,3 +892,7 @@ kills > Explosions > Explosions throw what lies around). Not played yet.
 edges that cool from white to orange to dark). 1 burning pieces: it breaks up as now, the pieces glow, trail smoke, cool where they land and
 crumble to ash, in place of the coloured burst; 2 the burnt body: stays whole, stands scorched a moment, crumbles; 3 burnt to ash at once.
 Pick: 1 (goes with "explosions throw"). For blast kills only; fire kills later, maybe 2. Gun deaths (HASP folds, WINCH falls) also open.
+
+**User (2026-12-16):** "like some awesome burning. like paper that burns on its sides, and then disappears something like this?"
+**Claude:** better than my three: use it as the way the burning pieces go (a glowing edge eats each piece away from the side the blast hit,
+dark just ahead of it, ash flakes off it, nothing left), in place of cooling and crumbling. Not built, waiting on the user's yes.
