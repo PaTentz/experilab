@@ -410,7 +410,7 @@ func _sound_lab_checks() -> void:
 	var listed: int = spots.reduce(func(sum: int, b: Button) -> int: return sum + int(b.text.get_slice("(", b.text.get_slice_count("(") - 1)), 0)
 	var first: String = spots[0].text
 	spots[0].pressed.emit()
-	var opened: bool = lab._search_rows.keys().size() > 10 and lab._search_rows.keys().all(func(k: String) -> bool: return k.contains(": kill sparks/"))
+	var opened: bool = lab._search_rows.keys().size() > 10 and lab._search_rows.keys().all(func(k: String) -> bool: return k.contains(": kill bits/"))
 	var by_word: Array = lab.search_matches("enemies die spark")
 	_check("lab search: 'spark' lists every place it's in, none cut off, how enemies die first, and 'enemies die spark' finds only those",
 		all.size() > lab.SEARCH_MAX and listed == all.size() and first.contains("ENEMIES") and first.contains("KILL SPARKS") and opened

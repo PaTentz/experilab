@@ -382,6 +382,10 @@ static func short_name(section: String) -> String:
 		s = "Body part: " + s.trim_prefix("part ")
 	elif s.begins_with("reflex "):
 		s = "Reaction " + s.trim_prefix("reflex ")
+	elif s == "kill bits":   # (the simple death's; the other three are only for the big one: KillLook.big_explosion)
+		s = "kill sparks"
+	elif s in ["kill sparks", "kill chunks", "kill embers"]:
+		s = "big death explosion: " + s.trim_prefix("kill ")
 	return s.left(1).to_upper() + s.substr(1)
 
 

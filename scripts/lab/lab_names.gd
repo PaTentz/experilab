@@ -870,6 +870,7 @@ const NAMES := {
 	},
 	"kill": {
 		"kill_bursts_enabled": "Kill Burst",
+		"big_explosion": "Big Death Explosion",
 		"kill_opacity": "Kill Burst Opacity",
 		"kill_fade_out": "Kill Burst Fade Out",
 		"kill_size": "Kill Flash Size",
@@ -978,7 +979,7 @@ static func doc(section: String, prop: String) -> String:
 ## Where a section's names may be, the closest first.
 static func _homes(section: String) -> Array[String]:
 	var out: Array[String] = [section]
-	if section.contains(": ") and (section.ends_with(" sparks") or section.ends_with(" chunks") or section.ends_with(" embers")):
+	if section.contains(": ") and (section.ends_with(" sparks") or section.ends_with(" chunks") or section.ends_with(" embers") or section.ends_with(" bits")):
 		out.append("sparks")
 	elif section.contains(": ") and section.ends_with(" ring"):
 		out.append("ring")

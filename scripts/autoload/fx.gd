@@ -605,12 +605,16 @@ func kill_burst(at: Vector3, color: Color, look: BurstLook = null) -> void:
 	confetti(at, look.sparks)
 
 
-## An enemy dies: a flash, a ring punched out the way your hit went (`way`), glowing streaks that way in
+## An enemy dies, the simple way (a small flash, a ring and a few sparks) or, with its `big_explosion` on: a flash, a ring punched out the way your hit went (`way`), glowing streaks that way in
 ## its colours, chunks of it that bounce, embers that hang in the air. `look`: that enemy's own (null: `kill_look`).
 func kill(at: Vector3, color: Color, bits: Array = [], way := Vector3.ZERO, look: KillLook = null) -> void:
 	if look == null:
 		look = kill_look
 	if not look.kill_bursts_enabled:
+		return
+	if not look.big_explosion:   # (the simple death: a small flash, a flat ring, a few sparks; its pieces are `shatter`)
+		_flash_and_ring(at, color, Vector3.UP, look.kill_size, look.kill_ring_size, look.kill_ring_width, look.kill_light, look.kill_opacity, look.kill_fade_out)
+		confetti(at, look.bits, bits)
 		return
 	var along := way.normalized() if way.length() > 0.01 else Vector3.UP
 	_flash_and_ring(at, color, along, look.kill_size, look.kill_ring_size, look.kill_ring_width, look.kill_light, look.kill_opacity, look.kill_fade_out)

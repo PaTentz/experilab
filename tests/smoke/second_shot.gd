@@ -323,7 +323,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	var n := 100
 	for foe: String in foes:
 		n += 11
-		lab.set_value(foe + ": kill sparks", "count", n)
+		lab.set_value(foe + ": kill bits", "count", n)
 	var died := {}
 	var kept: Array = []
 	var bodies: Array = []
@@ -342,7 +342,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		bodies.append(f)
 	await _crowd_free(bodies)
 	for foe: String in foes:
-		lab.set_value(foe + ": kill sparks", "count", null)
+		lab.set_value(foe + ": kill bits", "count", null)
 	_check("kills: each enemy (and the practice targets) dies with its own sparks, whatever the others are set to",
 		died == {"Hasp": [111], "Winch": [122], "Gunner Dummy": [133], "Test Dummy": [144], "Practice targets": [155]}, died)
 	# Hits: a hit by each weapon, by your fist and by a parried shot brings that one's sparks.
@@ -382,7 +382,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 	# Nothing shared, nothing missing in the Lab: every look there is, once.
 	var all: Array = []
 	for k in kept:
-		all.append_array([k, k.sparks, k.chunks, k.embers, k.cut, k.punch, k.burn] if k != null else [null])
+		all.append_array([k, k.bits, k.sparks, k.chunks, k.embers, k.cut, k.punch, k.burn] if k != null else [null])
 	all.append_array(looks.values())
 	var nade = load("res://resources/weapons/shots/grenade.tres")
 	var bullet_own: bool = load("res://resources/weapons/shots/burning_bullet.tres").hit_sparks == looks["Pistol burning bullet hit sparks"]
@@ -408,7 +408,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/kit/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/kit/" + file):
 			homeless.append(file)
 	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
-		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 35 + 19 + 15 + 8,
+		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 40 + 19 + 15 + 8,
 		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
 	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
 	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
@@ -548,9 +548,14 @@ func _grenade_checks(player, at: Vector3) -> void:
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 3 + LabLayout.SPARKS_OF.size() + 1, [found.size(), found])
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 4 + LabLayout.SPARKS_OF.size() + 1, [found.size(), found])
 	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
+	var simple: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
+	_check("kill: no enemy explodes as it comes: one small burst of 14 sparks, and nothing of the big one's settings touches it",
+		simple.size() == 1 and simple[0].amount == 14 and fx.KILLS.all(func(k: Array) -> bool: return not k[1].big_explosion and k[1].bits.count == 14), simple.map(func(p) -> int: return p.amount))
+	lab.set_value("Hasp: kill", "big_explosion", true)
 	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
+	lab.set_value("Hasp: kill", "big_explosion", null)
 	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))
 	var par_size: float = par[0].process_material.get_shader_parameter("width") / 0.08
 	for k: Array in [["Parry sparks", "size"], ["Hasp: kill sparks", "count"], ["Pistol hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Barrel explosion sparks", "count"], ["Barrel explosion sparks", "opacity"], ["Barrel explosion sparks", "pattern"]]:
@@ -558,7 +563,7 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("explosion: 3000 sparks when 3000 are asked for, flying the way they're set; nothing set for kills, hits or parries touches them",
 		plain.size() == 1 and plain[0].amount == 400 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
 		and many[0].process_material.get_shader_parameter("pattern") == 3, [plain.size(), many.size()])
-	_check("kill: three layers of sparks, the streaks fly the way the hit went; the flask's burst stays small", kill.size() == 3
+	_check("kill, with the big explosion on: three layers of sparks, the streaks fly the way the hit went; the flask's burst stays small", kill.size() == 3
 		and (kill[0].process_material.get_shader_parameter("way") as Vector3).x > 0.9 and sparks.call(func() -> void: fx.kill_burst(far, Color.RED))[0].amount == 14, kill.size())
 	_check("sparks: kills' and parries' own settings stay theirs", kill[0].amount == 7 and par[0].amount == 16 and is_equal_approx(par_size, 9.0) and par[0].transparency == 0.0, [kill[0].amount, par[0].amount, par_size])
 	# A number typed past the slider's end is taken, and the slider reaches further from then on.
