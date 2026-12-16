@@ -22,7 +22,8 @@ hit_tags = Dictionary[String, String]({
 "saw": "a running saw's grinding teeth: many small hits",
 "shock": "electric: it jolts, and jumps through water",
 "shot": "something that flew (a projectile)",
-"slam": "from above: a slam, a dive"
+"slam": "from above: a slam, a dive",
+"thread": "a thread pulled tight across your way: you ran into it"
 })
 weapon_tags = Dictionary[String, String]({
 "arc": "what it fires drops in an arc: aim above far targets",

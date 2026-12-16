@@ -52,6 +52,16 @@ func walks() -> bool:
 	return false
 
 
+## It can do nothing from where it is: somewhere else next (ClimbMover).
+func leave(_f: CharacterBody3D) -> void:
+	pass
+
+
+## Is it where it can attack from? (One that climbs first gets to its wall: ClimbMover.)
+func settled(_f: CharacterBody3D) -> bool:
+	return true
+
+
 ## Can't hold itself up: knocked down, or it just attacked and hasn't got its breath back.
 static func spent(f: CharacterBody3D) -> bool:
 	var who := f as Fighter

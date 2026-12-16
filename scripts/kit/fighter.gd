@@ -13,6 +13,7 @@ extends CharacterBody3D
 ##   BodyPart  nodes anywhere under it: heads, weak spots, armour, parts that break
 ##   Tether    a cord to another fighter of its side (none = no cord)
 ##   Gaze      a light it looks for you with, and a beam that burns (none = it just sees)
+##   Spinner   the threads it pulls across your way (none = it spins none)
 ##
 ## The loop: it notices you, walks to its distance, picks a move (MovePicker). The move's
 ## animation does the timing: its method track calls tell() (the wind-up starts: its sound),
@@ -87,6 +88,7 @@ var reflexes: Reflexes        ## (null: no reflexes)
 var feel: FighterFeel         ## (null: no hit-stop, flash, flinches, entrance or death moment)
 var tether: Tether            ## (null: no cord to another one)
 var gaze: Gaze                ## (null: it sees like anyone; else it only finds you with its light)
+var spinner: Spinner          ## (null: it spins no threads)
 var habits := Habits.new()    ## how you fight it
 var parts: Array[BodyPart] = []
 var target: Node3D            ## who it fights (you)
@@ -176,6 +178,7 @@ func _ready() -> void:
 	feel = get_node_or_null("Feel") as FighterFeel
 	tether = get_node_or_null("Tether") as Tether
 	gaze = get_node_or_null("Gaze") as Gaze
+	spinner = get_node_or_null("Spinner") as Spinner
 	_warm_shots()
 	_warm_sounds()   # (after its feel and its cord: their sounds too, how it dies among them)
 	BodyCutter.warm(self)   # (so a blade can cut it in two without a stutter)
@@ -538,7 +541,7 @@ func _look_for_move(d: float, delta: float) -> void:
 	if not _target_alive():
 		return
 	_rest -= delta
-	if _rest <= 0.0:
+	if _rest <= 0.0 and _mover.settled(self):
 		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots() if _needs_spots() else {}, _when_it_lands if def.aims_ahead > 0.0 else Callable())
 		if m == null:   # (nothing it can do from here: it looks again in a moment, not every tick)
 			_rest = PICK_AGAIN
@@ -651,6 +654,16 @@ func cancel_move() -> void:
 	_step = Vector2.ZERO
 	Fighters.release(self)
 	move_ended.emit(was)
+
+
+## Nothing can come of the move it's doing: it drops it and goes on fighting.
+func break_off() -> void:
+	if move == null or situation != &"move":
+		return
+	cancel_move()
+	_mover.leave(self)
+	_rest = def.rest_min
+	_go(&"fight" if brain_on else &"idle")
 
 
 var asked_turn := -1000   ## the tick it last asked to attack, and the one it last got to (Fighters.take_ticket: taking turns)
@@ -1802,7 +1815,7 @@ func music_now() -> AudioStream:
 ## for each it has. A new kind of part joins the Lab by being listed here.
 func lab_parts() -> Array:
 	var out := []
-	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether], ["gaze", gaze]]:
+	for pair: Array in [["feel", feel], ["posture", posture], ["reflexes", reflexes], ["movement", _mover], ["cord", tether], ["gaze", gaze], ["thread", spinner]]:
 		if pair[1] != null:
 			out.append(pair)
 	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)

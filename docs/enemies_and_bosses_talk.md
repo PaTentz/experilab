@@ -1086,3 +1086,17 @@ Measured: laps of the Pit for 90 s without dodging, two of them: 262 damage at 1
 Where: its own test fight (one, then two), and on patrol in the Well, the cathedral and the Crown (one each).
 **For the user to judge by playing:** how hard the beam burns, how fast it follows, if the gaps are long enough, if one per place is enough.
 **Claude's, not asked for:** the death title "IF LOOKS COULD KILL", a shot knocking a ring round, the fall.
+
+## KNOT, built (2026-12-16, "Build the KNOT")
+Black and shiny like oil. Nothing but legs: twelve, far too long, five lengths each, tied in a knot where a body should be. Its steps make no sound.
+- It walks on walls, ceilings and floors, round every edge, and throws itself across when the way round is long. It attacks from a wall or a ceiling.
+- It spits a thread across the way you're running, between two walls or on two black spikes. It hangs loose and glows for about half a second, then it's
+  pulled tight: run into it and it cuts you, the faster the worse (9 walking, 30 from 20 m/s). It never slows you.
+- The answer: slide under it, jump it, or cut it with anything (a shot, a blade, a fist). Cut it while the KNOT still holds it: it falls off its wall and
+  lies there with its knot open for 3.5 s (double damage). Once it has let go, the thread stays 6 s by itself and cutting it only clears the way.
+- Its legs take half damage, the knot in the middle all of it.
+- Dead: the legs fall out of the knot one after the other, the ball of thread rolls away, all of it melts.
+Measured: laps of the Pit for 60 s without dodging, two of them: 84 damage at 15 m/s, 180 at 30. About 0.3 ms a frame each.
+Where: its own test fight (one, then two), one in the bone hall, two in the Well, three in the cathedral.
+**For the user to judge by playing:** if you see the thread in time at your speed, how much it cuts, if there are too many threads with two of them.
+**Claude's, not asked for:** the death title "TRIPPED", the spikes where there's no wall, the thread staying after it lets go.

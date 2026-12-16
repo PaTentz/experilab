@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ModeInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/game/mode_info.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/knot/knot.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/skies/proving_sky.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+id = 26
+key = "knot"
+title = "KNOT"
+boss = "KNOT"
+lab_label = "Kit — KNOT (one then two)"
+fight_arena = "res://scenes/kit/arenas/knot_arena.tscn"
+fighter = ExtResource("x2")
+door_color = Color(0.7, 1, 0.8, 1)
+sky = ExtResource("x3")

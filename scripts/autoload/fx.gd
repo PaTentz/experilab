@@ -934,6 +934,7 @@ const KILLS := [
 	["Hide", preload("res://resources/fx/kills/hide.tres")],
 	["Choir", preload("res://resources/fx/kills/choir.tres")],
 	["Witness", preload("res://resources/fx/kills/witness.tres")],
+	["Knot", preload("res://resources/fx/kills/knot.tres")],
 	["Undertaker", preload("res://resources/fx/kills/undertaker.tres")],
 	["Family Reunion", preload("res://resources/fx/kills/reunion.tres")],
 	["Chandelier", preload("res://resources/fx/kills/chandelier.tres")],

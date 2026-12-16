@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/knot_rig.gd" id="x1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/knot/loop1.res" id="x2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/knot/loop2.res" id="x3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/knot/loop3.res" id="x4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/knot/loop4.res" id="x5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/knot/ball.res" id="x6"]
+[ext_resource type="Script" path="res://scripts/kit/body_part.gd" id="x7"]
+
+[sub_resource type="SphereShape3D" id="s1"]
+radius = 0.5
+
+[node name="KnotBody" type="Node3D"]
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+
+[node name="Loop1" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x2")
+
+[node name="Loop2" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x3")
+
+[node name="Loop3" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x4")
+
+[node name="Loop4" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x5")
+
+[node name="Ball" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x6")
+
+[node name="Middle" type="Area3D" parent="Rig/Ball"]
+script = ExtResource("x7")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Ball/Middle"]
+shape = SubResource("s1")
