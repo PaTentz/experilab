@@ -6,6 +6,7 @@
 [ext_resource type="Resource" uid="uid://2ci2ayjwha2u" path="res://resources/conditions/oiled.tres" id="c"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="cd"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="s"]
+[ext_resource type="Resource" path="res://resources/fx/gunner_oil_explosion.tres" id="own_boom"]
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("s")
@@ -20,6 +21,7 @@ body = ExtResource("1_ihaeu")
 speed = 15.0
 gravity = 18.0
 blast_radius = 2.5
+explosion = ExtResource("own_boom")
 fire_sound = SubResource("fire")
 damage = 4.0
 tags = PackedStringArray("shot")

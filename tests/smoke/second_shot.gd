@@ -224,6 +224,87 @@ func _grenade() -> Node:
 	return null
 
 
+## The grenade's explosion, the one when it's shot in the air, and a barrel's each have their own settings;
+## what was tuned when they shared one set went to all three.
+func _own_explosion_checks(player, gun, at: Vector3) -> void:
+	var lab = root.get_node("Lab")
+	var fx = root.get_node("Fx")
+	var touch_s := "Assault rifle grenade explosion"
+	var air_s := "Assault rifle grenade air explosion"
+	lab.set_value("FX", "impacts_enabled", false)
+	lab.set_value(touch_s + " sparks", "count", 111)
+	lab.set_value(air_s + " sparks", "count", 222)
+	lab.set_value("Barrel explosion sparks", "count", 333)
+	lab.set_value(touch_s, "explosion_ring_width", 0.3)
+	lab.set_value(air_s, "explosion_ring_width", 0.6)
+	lab.set_value(air_s + " sparks", "max_distance", 4.0)
+	var got := {}
+	for how: String in ["touch", "air", "barrel"]:
+		await _second_ready(player, gun, at + Vector3(0, 0.1, 0), 30.0)
+		var before: Array = fx.world().get_children()
+		if how == "barrel":
+			fx.explosion(at + Vector3(0, 30, 0), 3.5, Color.ORANGE, BARREL)
+		else:
+			gun.try_second()
+			var g = _grenade()
+			await _frames(10)
+			if how == "air":
+				g.shot_down = true
+			g._end(g.global_position, Vector3.ZERO, true)
+		var sparks: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
+		var rings: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c))
+		got[how] = [sparks.map(func(p) -> int: return p.amount), rings.map(func(m) -> float: return snappedf(m.mesh.outer_radius - m.mesh.inner_radius, 0.01)),
+			snappedf(sparks[0].process_material.get_shader_parameter("farthest"), 0.1) if not sparks.is_empty() else -1.0]
+		await _hitstop_over()
+	for k: Array in [["FX", "impacts_enabled"], [touch_s + " sparks", "count"], [air_s + " sparks", "count"], ["Barrel explosion sparks", "count"],
+			[touch_s, "explosion_ring_width"], [air_s, "explosion_ring_width"], [air_s + " sparks", "max_distance"]]:
+		lab.set_value(k[0], k[1], null)
+	_check("grenade: its explosion, the one when it's shot in the air and a barrel's each have their own sparks and ring (4 m is 4 m, however big it is)",
+		got == {"touch": [[111], [0.3], 0.0], "air": [[222], [0.6], 4.0], "barrel": [[333], [0.15], 0.0]}, got)
+	# Everything that explodes has a look and sparks nothing else uses, each in the Lab, and its old tuning came along.
+	var booms := []
+	var without := []
+	var dirs: Array = ["res://resources/weapons/shots", "res://resources/kit/shots", "res://scenes/hazards"]
+	for dir: String in dirs:
+		for file: String in DirAccess.get_files_at(dir):
+			var thing: Object = load(dir.path_join(file))
+			if thing is PackedScene:
+				thing = (thing as PackedScene).instantiate()
+				if not thing.get_script() or thing.get("harm") != 4:   # (4: it explodes)
+					thing.free()
+					continue
+			elif not "blast_radius" in thing or thing.blast_radius <= 0.0:
+				continue
+			var own: Array = [thing.explosion] + ([thing.air_explosion] if thing.get("shoot_size") else [])
+			if thing is Node:
+				thing.free()
+			for look in own:
+				if look == null or look.sparks == null:
+					without.append(file)
+				else:
+					booms.append_array([look, look.sparks])
+	var twice: bool = booms.any(func(l) -> bool: return booms.count(l) > 1)
+	lab._ensure_tabs(true)
+	var in_lab: Array = []
+	for s: String in LabLayout.EXPLOSIONS:
+		for e: String in [s, s + " sparks"]:
+			if lab._sections.has(e) and LabLayout.places().has(e):
+				in_lab.append_array(lab._sections[e]["objects"])
+	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 18 and not twice
+		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 18 and lab.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and lab.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
+	var old: Dictionary = lab._moved({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
+	var again: Dictionary = lab._moved(old.duplicate(true))
+	var mine: Dictionary = lab._moved({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})
+	var later: Dictionary = mine.duplicate(true)
+	later["Assault rifle grenade"]["air_blast_radius"] = 3.0
+	_check("lab: a grenade whose size was changed keeps its sparks' speed and reach, and how it throws you; changing the size later changes nothing else",
+		["max_distance", "speed", "upward"].map(func(k: String) -> String: return "%.1f" % mine["Assault rifle grenade air explosion sparks"][k]) == ["20.6", "89.1", "10.3"] and mine["Assault rifle grenade explosion sparks"] == {"max_distance": 6.0}
+		and mine["Assault rifle grenade"]["air_self_push"] == 9.0 and lab._moved(later.duplicate(true)) == later, mine)
+	_check("lab: what was tuned for every explosion goes to each explosion, once", again == old and old["FX"] == {"tracers_enabled": false} and not old.has("Explosion sparks")
+		and [touch_s, air_s, "Barrel explosion"].all(func(k: String) -> bool: return old[k] == {"explosion_ring": 0.2} and old[k + " sparks"]["count"] == 300)
+		and old[touch_s + " sparks"]["max_distance"] == 7.0 and old[air_s + " sparks"]["max_distance"] == 12.0 and old["Barrel explosion sparks"]["max_distance"] == 9.0, old)
+
+
 ## The rifle's grenade (the user's idea, 2026-12-15): it goes off on what it touches; shot in the air,
 ## by any gun, it goes off bigger; your own blast throws you and doesn't hurt.
 func _grenade_checks(player, at: Vector3) -> void:
@@ -257,7 +338,7 @@ func _grenade_checks(player, at: Vector3) -> void:
 		lists == {"rifle": ["second_damage", "second_rest", "kick_push"], "shotgun": ["second_rounds", "second_damage", "second_rest", "kick_push"],
 			"pistol": ["second_rounds", "second_damage", "second_rest", "kick_push", "pop_lift"], "sniper": []} \
 		and LabNames.of("Assault rifle", "second_rest") == "Cooldown" and lab.knob_doc("Assault rifle", "second_rest").contains("grenade") \
-		and lab.search_matches("explosion ring width").size() == 1, lists)
+		and lab.search_matches("explosion ring width").size() == 9, lists)
 
 	# Every setting's name fits its row without the code's shorthand, and no two in one group share one; a description
 	# never shows a variable's name. (Online ones keep theirs.)
@@ -288,9 +369,9 @@ func _grenade_checks(player, at: Vector3) -> void:
 	var fx = root.get_node("Fx")
 	var far: Vector3 = at + Vector3(0, 40, 0)
 	var widest := func(size: float) -> float:
-		fx.explosion_size = size
+		BARREL.explosion_size = size
 		var before: Array = fx.world().get_children()
-		fx.explosion(far, 4.0, Color.ORANGE)
+		fx.explosion(far, 4.0, Color.ORANGE, BARREL)
 		var new_ones: Array = fx.world().get_children().filter(func(c) -> bool: return c is MeshInstance3D and c.mesh == fx._sphere_mesh and not before.has(c))
 		var most := 0.0
 		for i in 40:
@@ -300,18 +381,18 @@ func _grenade_checks(player, at: Vector3) -> void:
 					most = maxf(most, m.scale.x * 0.5)
 		return most
 	var wide := [await widest.call(1.0), await widest.call(0.5)]
-	fx.explosion_size = 1.0
+	BARREL.explosion_size = 1.0
 	# The ring round it: its width is its own slider.
 	var band := func(w: float) -> float:
-		fx.explosion_ring_width = w
+		BARREL.explosion_ring_width = w
 		var before: Array = fx.world().get_children()
-		fx.explosion(far, 4.0, Color.ORANGE)
+		fx.explosion(far, 4.0, Color.ORANGE, BARREL)
 		for c in fx.world().get_children():
 			if c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c):
 				return c.mesh.outer_radius - c.mesh.inner_radius
 		return -1.0
 	var bands := [band.call(0.15), band.call(0.5)]
-	fx.explosion_ring_width = 0.15
+	BARREL.explosion_ring_width = 0.15
 	_check("explosion: the ring's width slider sets how wide it is", is_equal_approx(bands[0], 0.15) and is_equal_approx(bands[1], 0.5), bands)
 	# The rings along the ground: wider, but as flat and as far out as before.
 	var flat := func(w: float) -> Array:
@@ -332,31 +413,31 @@ func _grenade_checks(player, at: Vector3) -> void:
 		var before: Array = fx.world().get_children()
 		go.call()
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
-	var boom := func() -> void: fx.explosion(far, 4.0, Color.ORANGE)
+	var boom := func() -> void: fx.explosion(far, 4.0, Color.ORANGE, BARREL)
 	lab.set_value("Parry sparks", "size", 9.0)
 	lab.set_value("Kill sparks", "count", 7)
 	lab.set_value("Hit sparks", "opacity", 0.2)
 	lab.set_value("FX", "impacts_enabled", false)
 	lab.set_value("FX", "kill_bursts_enabled", false)
 	var plain: Array = sparks.call(boom)
-	lab.set_value("Explosion sparks", "count", 3000)
-	lab.set_value("Explosion sparks", "opacity", 0.5)
-	lab.set_value("Explosion sparks", "pattern", 3)
+	lab.set_value("Barrel explosion sparks", "count", 3000)
+	lab.set_value("Barrel explosion sparks", "opacity", 0.5)
+	lab.set_value("Barrel explosion sparks", "pattern", 3)
 	var many: Array = sparks.call(boom)
-	lab.set_value("Explosion sparks", "max_distance", 5.0)
-	var limits := []   # (no limit as it comes; 5 m for a 3.5 m explosion, twice that for a 7 m one)
-	for go: Callable in [func() -> void: fx.explosion(far, 3.5, Color.ORANGE), func() -> void: fx.explosion(far, 7.0, Color.ORANGE)]:
+	lab.set_value("Barrel explosion sparks", "max_distance", 5.0)
+	var limits := []   # (no limit as it comes; 5 m is 5 m, however big the explosion is)
+	for go: Callable in [func() -> void: fx.explosion(far, 3.5, Color.ORANGE, BARREL), func() -> void: fx.explosion(far, 7.0, Color.ORANGE, BARREL)]:
 		limits.append(snappedf(sparks.call(go)[0].process_material.get_shader_parameter("farthest"), 0.01))
-	_check("sparks: Max Distance is how far they get (a bigger explosion's further); as it comes there's no limit",
-		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 10.0], limits)
-	lab.set_value("Explosion sparks", "max_distance", null)
+	_check("sparks: Max Distance is how far they get however big the explosion is; as it comes there's no limit",
+		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
+	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 7, found)
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 15, found)
 	lab.set_value("FX", "kill_bursts_enabled", null)
 	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT))
 	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))
 	var par_size: float = par[0].process_material.get_shader_parameter("width") / 0.08
-	for k: Array in [["Parry sparks", "size"], ["Kill sparks", "count"], ["Hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Explosion sparks", "count"], ["Explosion sparks", "opacity"], ["Explosion sparks", "pattern"]]:
+	for k: Array in [["Parry sparks", "size"], ["Kill sparks", "count"], ["Hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Barrel explosion sparks", "count"], ["Barrel explosion sparks", "opacity"], ["Barrel explosion sparks", "pattern"]]:
 		lab.set_value(k[0], k[1], null)
 	_check("explosion: 3000 sparks when 3000 are asked for, flying the way they're set; nothing set for kills, hits or parries touches them",
 		plain.size() == 1 and plain[0].amount == 400 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
@@ -367,13 +448,13 @@ func _grenade_checks(player, at: Vector3) -> void:
 	# A number typed past the slider's end is taken, and the slider reaches further from then on.
 	lab._set_open(true)
 	lab._fill_tab(2)
-	var rw: Control = lab._make_row("FX", {"name": "explosion_light", "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE, "hint_string": "0,30,0.1"}, {})
+	var rw: Control = lab._make_row("Barrel explosion", {"name": "explosion_light", "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE, "hint_string": "0,30,0.1"}, {})
 	root.add_child(rw)
 	var typed: SpinBox = rw.find_children("*", "SpinBox", true, false)[0]
 	typed.value = 500.0
-	_check("lab: a number typed past the slider is taken and the slider grows", is_equal_approx(fx.explosion_light, 500.0) and is_equal_approx(typed.max_value, 1000.0), [fx.explosion_light, typed.max_value])
+	_check("lab: a number typed past the slider is taken and the slider grows", is_equal_approx(BARREL.explosion_light, 500.0) and is_equal_approx(typed.max_value, 1000.0), [BARREL.explosion_light, typed.max_value])
 	rw.queue_free()
-	lab.set_value("FX", "explosion_light", null)
+	lab.set_value("Barrel explosion", "explosion_light", null)
 	lab._set_open(false)
 	_check("explosion: its fire reaches as far as it hurts (4 m); the size slider halves it", absf(wide[0] - 4.0) < 0.3 and absf(wide[1] - 2.0) < 0.2, wide)
 
@@ -407,6 +488,8 @@ func _grenade_checks(player, at: Vector3) -> void:
 	await _hitstop_over()
 	_check("grenade: it goes off on what it touches (a direct hit and the blast), counted as the grenade, not as a burst in the air",
 		touch[0] > sd.damage + sd.blast_damage * 0.5 and touch[1] == 0.0 and touch[2].keys() == [&"grenade"] and not touch[3], touch)
+
+	await _own_explosion_checks(player, gun, at)
 
 	# 3. Shot in the air, by each gun: it goes off there, over 5 m away too. A wall in front of it: nothing.
 	var shots := {}

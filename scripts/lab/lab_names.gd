@@ -72,11 +72,6 @@ const NAMES := {
 		"meter_opacity": "Build-Up Ring Opacity",
 		"meter_size": "Build-Up Ring Size",
 		"coat_opacity": "Body Color Opacity",
-		"explosion_time": "Explosion Duration",
-		"explosion_light": "Explosion Light",
-		"explosion_ring": "Explosion Ring Opacity",
-		"explosion_smoke": "Explosion Smoke Opacity",
-		"explosion_ring_fade": "Explosion Ring Fade Out",
 		"kill_size": "Kill Flash Size",
 		"bits_opacity": "Body Pieces Opacity",
 		"casing_time": "Shell Casing Time",
@@ -350,6 +345,9 @@ const NAMES := {
 		"shoot_after": "Shootable After",
 		"air_blast_radius": "Air Explosion Radius",
 		"air_blast_damage": "Air Explosion Damage",
+		"air_self_push": "Air Self Push Speed",
+		"air_self_push_up": "Air Self Push Upward",
+		"air_self_damage": "Air Self Damage",
 	},
 	"Assault rifle grenade": {
 		"damage": "Direct Hit Damage",
@@ -851,6 +849,13 @@ const NAMES := {
 		"knock_at": "Knockdown Damage",
 		"cracks_at": "Cracks Show Below",
 	},
+	"explosion": {
+		"explosion_time": "Explosion Duration",
+		"explosion_light": "Explosion Light",
+		"explosion_ring": "Explosion Ring Opacity",
+		"explosion_smoke": "Explosion Smoke Opacity",
+		"explosion_ring_fade": "Explosion Ring Fade Out",
+	},
 	"sparks": {
 		"count": "Spark Count",
 		"size": "Spark Size",
@@ -900,7 +905,7 @@ const DOCS := {
 	"Assault rifle grenade/gravity": "how strongly it falls. More = a steeper arc that lands sooner, 0 = a straight line",
 	"Assault rifle grenade/life": "seconds until it explodes by itself if it touches nothing",
 	"Assault rifle grenade/self_damage": "damage your own explosion does to you in its middle. 0 = none",
-	"Assault rifle grenade/self_push": "how hard either explosion throws you when you're inside it, in m/s (the closer, the harder). 0 = it doesn't move you",
+	"Assault rifle grenade/self_push": "how hard that explosion throws you when you're inside it, in m/s (the closer, the harder). 0 = it doesn't move you",
 	"Assault rifle grenade/self_push_up": "how much that throw points up: 0 = straight away from the explosion, 1 = straight up",
 	"Assault rifle grenade/shoot_after": "seconds after you fire it before you can shoot it, so holding left mouse doesn't set it off in your face. 0 = at once",
 	"Assault rifle grenade/shoot_size": "how close to the grenade your bullet has to pass to set it off, in metres. More = easier, 0 = it can't be shot",
@@ -954,6 +959,8 @@ static func _homes(section: String) -> Array[String]:
 		out.append("shots")
 	elif section.ends_with(" sparks") or section in ["Kill chunks", "Kill embers", "Small bursts"]:
 		out.append("sparks")
+	elif section.ends_with(" explosion"):
+		out.append("explosion")
 	elif section.ends_with(" ring") or section.ends_with(" ground rings"):
 		out.append("ring")
 	elif LabLayout.is_gun(section):

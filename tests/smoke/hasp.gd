@@ -687,7 +687,7 @@ func _burnt_kill_checks(player, at: Vector3) -> void:
 		h.by = player
 		h.soft = how == "tick"
 		f.receive_hit(h)
-		fx.explosion(h.at, 4.0, Color.ORANGE) if how != "bullet" else null
+		fx.explosion(h.at, 4.0, Color.ORANGE, BARREL) if how != "bullet" else null
 		await _hitstop_over()
 		await _frames(6)
 		var bodies: Array = burning.call()

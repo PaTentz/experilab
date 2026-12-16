@@ -929,7 +929,56 @@ static func _moved(ov: Dictionary) -> Dictionary:
 			(sec as Dictionary).erase(o[1])
 			if (sec as Dictionary).is_empty():
 				ov.erase(o[0])
+	_split_explosions(ov)
 	return ov
+
+
+## Everything that explodes: how many metres its blast was when all explosions shared one set of settings (or what it was
+## set to: EXPLOSION_REACH).
+const EXPLOSION_SIZES := {"Assault rifle grenade explosion": 3.5, "Assault rifle grenade air explosion": 6.0, "Bomb launcher explosion": 4.0, "Fire bow explosion": 2.5,
+	"Barrel explosion": 4.5, "Mine explosion": 3.5, "Gunner rock explosion": 2.5, "Gunner falling star explosion": 1.8, "Gunner oil glob explosion": 2.5}
+const EXPLOSION_REACH := {"Assault rifle grenade explosion": ["Assault rifle grenade", "blast_radius"], "Assault rifle grenade air explosion": ["Assault rifle grenade", "air_blast_radius"],
+	"Bomb launcher explosion": ["Bomb launcher shots", "blast_radius"], "Fire bow explosion": ["Fire bow shots", "blast_radius"]}
+
+
+## (2026-12-16) Every explosion shared one set of settings; now each has its own. What was tuned for all
+## goes to each, so they look as they did.
+static func _split_explosions(ov: Dictionary) -> void:
+	var look := {}
+	var all: Variant = ov["FX"] if ov.has("FX") else null
+	if all is Dictionary:
+		for k: String in (all as Dictionary).keys():
+			if k.begins_with("explosion_"):
+				look[k] = all[k]
+				(all as Dictionary).erase(k)
+		if (all as Dictionary).is_empty():
+			ov.erase("FX")
+	var sparks: Dictionary = ov.get("Explosion sparks", {})
+	ov.erase("Explosion sparks")
+	if look.is_empty() and sparks.is_empty():
+		return
+	var thrown: Dictionary = ov.get("Assault rifle grenade", {})   # (its two explosions threw you the same)
+	for k: String in ["self_push", "self_push_up", "self_damage"]:
+		if thrown.has(k) and not thrown.has("air_" + k):
+			thrown["air_" + k] = thrown[k]
+	for to: String in EXPLOSION_SIZES:
+		var flying := sparks.duplicate()
+		var reach := float(EXPLOSION_SIZES[to])
+		if EXPLOSION_REACH.has(to):
+			var set_to: Dictionary = ov.get(EXPLOSION_REACH[to][0], {})
+			var r := float(set_to.get(EXPLOSION_REACH[to][1], reach))
+			if not is_equal_approx(r, reach):   # (its own size was changed: as fast as they flew at that size)
+				flying.merge({"speed": 26.0, "upward": 3.0})
+				reach = r
+		for k: String in ["speed", "upward", "max_distance"]:   # (they were for a 3.5 m one; bigger ones threw them that much further)
+			if flying.has(k):
+				flying[k] = snappedf(float(flying[k]) * reach / 3.5, 0.1)
+		for e: Array in [[to, look], [to + " sparks", flying]]:
+			if (e[1] as Dictionary).is_empty():
+				continue
+			var now: Dictionary = ov.get(e[0], {})
+			now.merge(e[1])
+			ov[e[0]] = now
 
 
 ## Public (console, tools). Returns false if the name is empty.

@@ -33,7 +33,7 @@ enum Pattern { ALL_AROUND, DOME, JET, FLAT_RING }
 @export var pattern := Pattern.ALL_AROUND
 ## How wide a jet is, or how far a flat ring strays from flat, in degrees. Small = tight, 90 = very wide. (All around and Dome don't use it.)
 @export_range(0.0, 180.0, 1.0) var spread := 45.0
-## How fast they fly out, in metres per second. Explosions: for a 3.5 m one; bigger ones throw them faster.
+## How fast they fly out, in metres per second.
 @export_range(0.0, 200.0, 0.5) var speed := 20.0
 ## How different their speeds are: 0 = all the same, so they make a clean shell; 1 = from standing still to full speed, so they fill the middle too.
 @export_range(0.0, 1.0, 0.05) var speed_variation := 0.6
@@ -44,10 +44,10 @@ enum Pattern { ALL_AROUND, DOME, JET, FLAT_RING }
 ## How long they keep coming out, in seconds. 0 = all at once.
 @export_range(0.0, 5.0, 0.05) var spray_time := 0.0
 
-@export_group("In the air")
+@export_group("Flight")
 ## How long a spark lasts, in seconds.
 @export_range(0.05, 10.0, 0.05) var time := 0.6
-## How far out they can go, in metres: they shrink away as they get there. 0 = no limit, they go as far as their speed and time take them. Explosions: for a 3.5 m one; bigger ones reach further.
+## How far out they can go, in metres: they shrink away as they get there. 0 = no limit, they go as far as their speed and time take them.
 @export_range(0.0, 200.0, 0.1) var max_distance := 0.0
 ## How different that is from spark to spark: 0 = they all go at once, 1 = some go right away.
 @export_range(0.0, 1.0, 0.05) var time_variation := 0.4

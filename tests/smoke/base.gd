@@ -4,6 +4,7 @@ extends SceneTree
 ## Untyped on purpose, like the runner: naming a game class that uses an autoload breaks the compile.
 
 
+var BARREL = load("res://resources/fx/barrel_explosion.tres")   ## how a barrel explodes (the tests' explosion)
 var _fails := 0
 ## Pass `-- --only=argosy,shrike` to run just those sections (the setup checks always run), and
 ## `-- --times` to print how long each section took (wall clock), slowest first, at the end.

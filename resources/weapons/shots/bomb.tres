@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_ywora"]
 [ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="3_0jpsp"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="s"]
+[ext_resource type="Resource" path="res://resources/fx/bomb_explosion.tres" id="own_boom"]
 
 [sub_resource type="Resource" id="blast"]
 script = ExtResource("s")
@@ -25,6 +26,7 @@ bounce_keep = 0.55
 life = 2.5
 blast_radius = 4.0
 blast_damage = 55.0
+explosion = ExtResource("own_boom")
 self_push = 17.0
 end_sound = SubResource("blast")
 damage = 20.0

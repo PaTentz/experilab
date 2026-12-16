@@ -340,7 +340,7 @@ func _fist_parry_checks(player) -> void:
 	await _frames(2)
 	var thrown := {}
 	for on: bool in [true, false]:
-		fx.explosion_throws = on
+		BARREL.explosion_throws = on
 		var bits := []
 		for where: Vector3 in [Vector3(1, 0.3, -6), Vector3(3, 0.3, -6), Vector3(0, 0.3, -10), Vector3(20, 0.3, -6)]:
 			var rb := RigidBody3D.new()
@@ -354,7 +354,7 @@ func _fist_parry_checks(player) -> void:
 			rb.global_position = at + where
 			bits.append(rb)
 		await _frames(20)
-		fx.explosion(at + Vector3(0, 0.3, -6), 4.0, Color.ORANGE)
+		fx.explosion(at + Vector3(0, 0.3, -6), 4.0, Color.ORANGE, BARREL)
 		await _frames(5)
 		thrown[on] = bits.map(func(b) -> float: return snappedf(b.linear_velocity.length(), 0.1))
 		for b in bits:
@@ -362,12 +362,12 @@ func _fist_parry_checks(player) -> void:
 	# What the blast itself killed (it breaks up a moment after): its pieces are thrown too.
 	var own := {}
 	for on: bool in [true, false]:
-		fx.explosion_throws = on
+		BARREL.explosion_throws = on
 		var k = await _hasp_at(player, at, 8.0)
 		fx._pieces.clear()
 		var where: Vector3 = k.global_position + Vector3(0, 0.2, 0)
 		k.health.take_damage(99999.0, where, false)
-		fx.explosion(where, 4.0, Color.ORANGE)
+		fx.explosion(where, 4.0, Color.ORANGE, BARREL)
 		await _frames(5)
 		var fast := 0.0
 		for p in fx._pieces:
@@ -375,7 +375,7 @@ func _fist_parry_checks(player) -> void:
 		own[on] = [fx._pieces.size(), snappedf(fast, 0.1)]
 		await _crowd_free([k])
 	_check("explosions throw the pieces of what they just killed", own[true][0] > 3 and own[true][0] == own[false][0] and own[true][1] > own[false][1] + 4.0, own)
-	fx.explosion_throws = true
+	BARREL.explosion_throws = true
 	shield.queue_free()
 	_check("explosions throw what's loose around them: harder the nearer, not through a wall, not far away; switched off: nothing",
 		thrown[true][0] > 7.0 and thrown[true][1] > 3.0 and thrown[true][0] > thrown[true][1] and thrown[true][2] < 0.5 and thrown[true][3] < 0.5
@@ -767,7 +767,7 @@ func _transparency_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var fx = root.get_node("Fx")
 	var found: Array = lab.search_matches("transparency").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
-	var need := ["FX/effects_opacity", "FX/weapon_opacity", "FX/slash_opacity", "FX/rope_opacity", "FX/explosion_opacity", "FX/number_opacity",
+	var need := ["FX/effects_opacity", "FX/weapon_opacity", "FX/slash_opacity", "FX/rope_opacity", "Barrel explosion/explosion_opacity", "FX/number_opacity",
 		"Pistol shots/opacity", "Pistol shots/flash_opacity", "Pistol shots/hit_opacity", "HUD/hud_opacity", "HUD/panel_opacity", "HUD/crosshair_opacity", "Fight UI/small_bar_opacity"]
 	_check("transparency: every slider found by that word", need.all(func(k: String) -> bool: return found.has(k))
 		and lab.search_matches("transparent").size() == found.size(), [found.size(), need.filter(func(k: String) -> bool: return not found.has(k))])
@@ -779,7 +779,7 @@ func _transparency_checks(player) -> void:
 		player.gun.view.flash_in(look)
 		fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -20)]), look, look.color, 1.0)
 		fx.impact(Vector3(0, 50, 0), look.hit_look(), 1.0)
-		fx.explosion(Vector3(0, 50, 0), 2.0, Color.RED)
+		fx.explosion(Vector3(0, 50, 0), 2.0, Color.RED, BARREL)
 		fx.shockwave(Vector3(0, 50, 0), 2.0, Color.RED)
 		fx.kill_burst(Vector3(0, 50, 0), Color.RED)
 		fx.hit_bits(Vector3(0, 50, 0), Vector3.UP, 3, 1.0)
@@ -798,18 +798,18 @@ func _transparency_checks(player) -> void:
 	_check("transparency: one slider reaches bullets, flashes, hits, explosions, rings, kills and bits; solid as they come",
 		solid[0] >= 14 and solid[1] == 0 and solid[2] == 0.0 and faint[0] == solid[0] and faint[1] == 0 and absf(faint[2] - 0.6) < 0.01, [solid, faint])
 	# An explosion's ring has its own sliders: the fire's opacity and duration leave it alone.
-	lab.set_value("FX", "explosion_opacity", 0.0)
-	lab.set_value("FX", "explosion_time", 3.0)
-	lab.set_value("FX", "explosion_ring_time", 0.05)
+	lab.set_value("Barrel explosion", "explosion_opacity", 0.0)
+	lab.set_value("Barrel explosion", "explosion_time", 3.0)
+	lab.set_value("Barrel explosion", "explosion_ring_time", 0.05)
 	var before: Array = fx.world().get_children()
-	fx.explosion(Vector3(0, 50, 0), 2.0, Color.RED)
+	fx.explosion(Vector3(0, 50, 0), 2.0, Color.RED, BARREL)
 	var ring: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c.mesh is TorusMesh and not before.has(c))
 	var ring_solid: bool = ring.size() == 1 and ring[0].transparency == 0.0
 	var rid: int = ring[0].get_instance_id() if not ring.is_empty() else 0
 	await _frames(48)
 	var ring_gone: bool = rid != 0 and not is_instance_id_valid(rid)
 	for k: String in ["explosion_opacity", "explosion_time", "explosion_ring_time"]:
-		lab.set_value("FX", k, null)
+		lab.set_value("Barrel explosion", k, null)
 	# Practice targets burst the way your hit went, as enemies do.
 	var dummy = load("res://scripts/combat/target.gd").new()
 	var way_known: bool = "_hit_way" in dummy
@@ -844,7 +844,7 @@ func _fade_checks(player) -> void:
 	var fx = root.get_node("Fx")
 	var hud = get_first_node_in_group("hud")
 	var found: Array = lab.search_matches("fade").map(func(f: Array) -> String: return "%s/%s" % [f[0], f[2]["name"]])
-	var need := ["FX/number_fade_in", "FX/word_fade_in", "FX/condition_fade_out", "FX/rope_fade_out", "FX/effects_fade_in", "FX/explosion_fade_out", "HUD/fade_in_time", "HUD/fade_out_time",
+	var need := ["FX/number_fade_in", "FX/word_fade_in", "FX/condition_fade_out", "FX/rope_fade_out", "FX/effects_fade_in", "Barrel explosion/explosion_fade_out", "HUD/fade_in_time", "HUD/fade_out_time",
 		"HUD/hit_marker_fade_in", "HUD/hurt_flash_fade_in", "Fight UI/small_bar_fade_in", "Pistol shots/fade_out", "Pistol shots/flash_fade_out"]
 	_check("fades: found by \"fade\", in and out", need.all(func(k: String) -> bool: return found.has(k)), need.filter(func(k: String) -> bool: return not found.has(k)))
 	# The hit marker: up over its time, and a second hit on the way doesn't start it again.
@@ -911,7 +911,7 @@ func _fade_checks(player) -> void:
 	lab.set_value("FX", "number_fade_in", 0.5)
 	fx._num_last = {}
 	var had: Array = fx.world().get_children()
-	fx.explosion(player.global_position + Vector3(0, 30, 0), 2.0, Color.RED)
+	fx.explosion(player.global_position + Vector3(0, 30, 0), 2.0, Color.RED, BARREL)
 	var balls: Array = fx.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and not had.has(n))
 	var clear: bool = balls.size() >= 4 and balls.all(func(n) -> bool: return n.transparency == 1.0)
 	fx.damage_number(player.camera.global_position - player.camera.global_basis.z * 4.0, 5.0, false)

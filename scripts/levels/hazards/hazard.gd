@@ -41,6 +41,8 @@ const GROUP := "level_hazards"   ## (not "hazards": that one is the bosses' thro
 	set(v):
 		harm = v
 		_changed()
+## Blast: how its explosion looks, its own (an ExplosionLook file: resources/fx/).
+@export var explosion: ExplosionLook
 ## What it looks like (a HazardLook file: resources/hazards/looks/). Empty: the usual look for
 ## its harm (saw, fire, laser, rock, barrel).
 @export var look: HazardLook:
@@ -639,8 +641,9 @@ func _explode() -> void:
 		if hz != null and hz != self and hz.harm == Harm.BLAST and hz.state == State.OFF and hz.global_position.distance_to(center) <= radius + 0.5 \
 				and not Combat.level_between(space, center, hz.global_position + hz.global_basis.y * 0.5, hz):
 			hz.set_off(0.18)
-	Fx.explosion(center, radius, Color(1.0, 0.55, 0.2))
-	_shake_near(center, 0.6 * Fx.explosion_shake / Fx.NORMAL_EXPLOSION_SHAKE)   # (a barrel kicks harder than a shot; the Lab's explosion shake turns it down with the rest)
+	var boom: ExplosionLook = explosion if explosion != null else Fx.explosions
+	Fx.explosion(center, radius, Color(1.0, 0.55, 0.2), boom)
+	_shake_near(center, 0.6 * boom.explosion_shake / Fx.NORMAL_EXPLOSION_SHAKE)   # (a barrel kicks harder than a shot; its Explosion Shake in the Lab turns it down)
 	Sfx.play("blast", center)
 
 

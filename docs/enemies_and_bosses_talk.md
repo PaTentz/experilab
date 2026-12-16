@@ -901,3 +901,7 @@ dark just ahead of it, ash flakes off it, nothing left), in place of cooling and
 **Built:** killed by an explosion (grenade, barrel), an enemy stays whole, lifts a little and burns away like paper: the fire starts where the
 blast hit it and at its far ends, a glowing ragged edge eats it, flakes rise, nothing is left (Lab: Hits & kills > When you kill with an
 explosion). In place of the burst. Flying pieces stay the guns' death. Not played yet. Open: gun deaths of their own, the same burn for fire kills.
+
+### Explosions: each has its own settings (2026-12-16, user: "in game, everything should have its own settings")
+- Built: the rifle's grenade on touch, the grenade shot in the air, the bomb, the fire arrow, the barrel, the mine and the Gunner's rock, falling star and oil glob each have their own fire, ring, smoke, throw and sparks. The grenade's two explosions also throw you by their own settings. The code behind is one (ExplosionLook), the settings are never shared; a test fails if a new explosion has none of its own.
+- Still shared: kill effects (every enemy), hit sparks (every weapon), "other" ground rings, small bursts.

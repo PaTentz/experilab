@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="2_7fl82"]
 [ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="3_o6omm"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="s"]
+[ext_resource type="Resource" path="res://resources/fx/gunner_rock_explosion.tres" id="own_boom"]
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("s")
@@ -20,6 +21,7 @@ speed = 17.0
 gravity = 20.0
 blast_radius = 2.5
 blast_damage = 12.0
+explosion = ExtResource("own_boom")
 fire_sound = SubResource("fire")
 damage = 14.0
 tags = PackedStringArray("shot", "explosive")

@@ -129,6 +129,18 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 @export_range(0.0, 20.0, 0.1) var air_blast_radius := 0.0
 ## The damage at the middle of that blast (less toward its edge).
 @export var air_blast_damage := 0.0
+## How hard that blast throws you when you're within it, in m/s (the closer, the harder). 0 = it doesn't move you.
+@export_range(0.0, 40.0, 0.5) var air_self_push := 0.0
+## How much that throw points up: 0 = straight away from the blast, 1 = straight up.
+@export_range(0.0, 1.0, 0.05) var air_self_push_up := 0.45
+## Damage that blast does to you in its middle. 0 = none.
+@export var air_self_damage := 0.0
+
+@export_group("Its explosion's look")
+## How its blast looks. Empty = like every other explosion (Fx.explosions).
+@export var explosion: ExplosionLook
+## ...and when you shot it in the air. Empty = the same as the one above.
+@export var air_explosion: ExplosionLook
 
 @export_group("Sound")
 ## When it's fired (once per burst of its volley, not per projectile).

@@ -180,10 +180,25 @@ func lab_sections() -> Array:
 				thrown_shot = a.shot
 			else:   # (right mouse: the rifle's grenade; only the knobs that mean something for it)
 				out.append(["%s %s" % [d.lab_section, a.word], [a.shot], "Weapons", true, NOT_FOR_SECOND])
+				out.append_array(_explosion_sections("%s %s" % [d.lab_section, a.word], a.shot))
 		if thrown_shot != null:   # (its direct damage is the gun's, and what stops it is for enemies' shots: not here)
 			out.append([d.lab_section + " shots", [thrown_shot], "Weapons", true, ["damage", "flags"]])
+			out.append_array(_explosion_sections(d.lab_section, thrown_shot))
 		else:
 			out.append([d.lab_section + " shots", [d.streak_now()], "Weapons", false])
+	return out
+
+
+## How what it throws explodes: the looks it has of its own, each with its sparks.
+func _explosion_sections(section: String, shot: ShotDef) -> Array:
+	var out := []
+	for e: Array in [["explosion", shot.explosion], ["air explosion", shot.air_explosion]]:
+		var look := e[1] as ExplosionLook
+		if look == null:
+			continue
+		out.append(["%s %s" % [section, e[0]], [look], "Weapons", false])
+		if look.sparks != null:
+			out.append(["%s %s sparks" % [section, e[0]], [look.sparks], "Weapons", false])
 	return out
 
 

@@ -587,7 +587,7 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if _blast_radius() > 0.0:
 		if not cosmetic:
 			_blast(space, at + normal * 0.1)
-		Fx.explosion(at, _blast_radius(), def.color)
+		Fx.explosion(at, _blast_radius(), def.color, def.air_explosion if shot_down and def.air_explosion != null else def.explosion)
 	if not is_parried:
 		if def.split != null and depth < 3 and (struck or def.split_in_air):
 			var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD
@@ -620,7 +620,10 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 				reached += 1
 				_deal(t, &"hit", most * damage_k * falloff.call(d), Combat.closest_point(t, at), _half_builds(), 1.0, false)
 		if is_instance_valid(by_player):   # (it throws you too, if its file says so: a blast jump)
-			by_player.own_blast(at, r, def.self_push, def.self_push_up, def.self_damage, "your " + def.title())
+			if shot_down:
+				by_player.own_blast(at, r, def.air_self_push, def.air_self_push_up, def.air_self_damage, "your " + def.title())
+			else:
+				by_player.own_blast(at, r, def.self_push, def.self_push_up, def.self_damage, "your " + def.title())
 			if shot_down and reached > 0:
 				by_player.did.emit(&"airburst")
 	elif is_parried:

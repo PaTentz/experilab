@@ -25,14 +25,15 @@ const TABS := [
 	]],
 	["Weapons", [
 		["Pistol", ["Pistol shots", "Pistol"]],
-		["Assault rifle", ["Assault rifle shots", "Assault rifle", "Assault rifle grenade"]],
+		["Assault rifle", ["Assault rifle shots", "Assault rifle", "Assault rifle grenade",
+			"Assault rifle grenade explosion", "Assault rifle grenade explosion sparks", "Assault rifle grenade air explosion", "Assault rifle grenade air explosion sparks"]],
 		["Shotgun", ["Shotgun shots", "Shotgun"]],
 		["Rail", ["Rail shots", "Rail"]],
 		["Sniper", ["Sniper shots", "Sniper"]],
 		["Sword", ["Sword", "FX/Sword arc"]],
 		["Punch and parry", ["Melee"]],
-		["Fire bow", ["Fire bow shots", "Fire bow"]],
-		["Bomb launcher", ["Bomb launcher shots", "Bomb launcher"]],
+		["Fire bow", ["Fire bow shots", "Fire bow", "Fire bow explosion", "Fire bow explosion sparks"]],
+		["Bomb launcher", ["Bomb launcher shots", "Bomb launcher", "Bomb launcher explosion", "Bomb launcher explosion sparks"]],
 		["Boomerang", ["Boomerang shots", "Boomerang"]],
 		["Hammer", ["Hammer"]],
 		["Plasma whip", ["Plasma whip"]],
@@ -55,7 +56,6 @@ const TABS := [
 		["When you kill a boss", ["FX/Boss kill", "Kill moment"]],
 		["When you parry", ["Parry glass", "Fight feel/Your parries", "Parry sparks", "Parry ring", "HUD/Parry ring"]],
 		["When you get hit", ["Fight feel/Getting hit", "Player/Knockback", "HUD/Red flash", "HUD/Where you got hit from"]],
-		["Explosions", ["FX/Explosions", "Explosion sparks", "FX/Explosion ring", "FX/Explosion smoke", "FX/Explosions throw what lies around"]],
 		["Rings along the ground", ["Slam ring", "Double jump ring", "Other ground rings"]],
 		["Small bursts (flask, splashes, confetti)", ["Small bursts"]],
 		["Soft or sharp flashes", ["FX/Soft glow"]],
@@ -67,6 +67,8 @@ const TABS := [
 		["Attack warnings", ["Fight UI/Attack warnings", "HUD/Edge arrows and warnings"]],
 		["Reading your attacks", ["Reading you"]],
 		["Practice targets", ["Targets"]],
+		["Gunner: explosions of its shots", ["Gunner rock explosion", "Gunner rock explosion sparks", "Gunner falling star explosion", "Gunner falling star explosion sparks",
+			"Gunner oil glob explosion", "Gunner oil glob explosion sparks"]],
 	]],
 	["Status effects", [
 		["All status effects", ["Conditions"]],
@@ -104,6 +106,8 @@ const TABS := [
 		["Shadows", ["Engine/Contact shadows"]],
 		["Doors", ["Lab/All doors", "Doors"]],
 		["Surfaces", ["Lab/Surfaces"]],
+		["Barrel explosion", ["Barrel explosion", "Barrel explosion sparks"]],
+		["Mine explosion", ["Mine explosion", "Mine explosion sparks"]],
 		["People talking", ["Talking", "NPCs"]],
 	]],
 	["Sound", [
@@ -149,10 +153,6 @@ const SPLITS := {
 		"Held weapon": ["weapon_opacity"],
 		"Sword arc": ["slash_opacity"],
 		"Rope": ["rope_opacity", "rope_fade_in", "rope_fade_out"],
-		"Explosions": ["explosion_size", "explosion_opacity", "explosion_time", "explosion_grow_time", "explosion_fade_out", "explosion_core_size", "explosion_light", "explosion_shake", "explosion_shake_range", "explosion_own_color", "explosion_color"],
-		"Explosion ring": ["explosion_ring", "explosion_ring_size", "explosion_ring_width", "explosion_ring_time", "explosion_ring_hold", "explosion_ring_fade"],
-		"Explosions throw what lies around": ["explosion_throws", "explosion_throw_speed", "explosion_throw_reach", "explosion_throw_up", "explosion_throw_spin"],
-		"Explosion smoke": ["explosion_smoke", "explosion_smoke_size", "explosion_smoke_puffs", "explosion_smoke_time", "explosion_smoke_rise", "explosion_smoke_color"],
 		"Flying bits": ["bits_opacity", "max_body_pieces", "body_piece_time"],
 	},
 	"HUD": {
@@ -216,8 +216,8 @@ const GROUP_NAMES := {
 	"Assault rifle grenade/Look": "Grenade (right mouse) > Look",
 	"Assault rifle grenade/Trail": "Grenade (right mouse) > Trail",
 	"Assault rifle grenade/Flight": "Grenade (right mouse) > Speed and arc",
-	"Assault rifle grenade/When it ends": "Grenade (right mouse) > Explosion when it touches something",
-	"Assault rifle grenade/Shot in the air": "Grenade (right mouse) > Explosion when you shoot it in the air",
+	"Assault rifle grenade/When it ends": "Grenade explosion when it touches something > Reach and damage",
+	"Assault rifle grenade/Shot in the air": "Grenade explosion when you shoot it in the air > Reach and damage",
 	"/Loadout": "Carry it or not",
 	"/Handling": "Weight",
 	"/When it ends": "When it lands or explodes",
@@ -281,13 +281,13 @@ const GROUP_NAMES := {
 	"FX/Boss kill": "Slow motion",
 	"Kill sparks/Sparks": "Sparks",
 	"Kill sparks/How they fly out": "Sparks > How they fly out",
-	"Kill sparks/In the air": "Sparks > In the air",
+	"Kill sparks/Flight": "Sparks > Flight",
 	"Kill chunks/Sparks": "Chunks",
 	"Kill chunks/How they fly out": "Chunks > How they fly out",
-	"Kill chunks/In the air": "Chunks > In the air",
+	"Kill chunks/Flight": "Chunks > Flight",
 	"Kill embers/Sparks": "Embers",
 	"Kill embers/How they fly out": "Embers > How they fly out",
-	"Kill embers/In the air": "Embers > In the air",
+	"Kill embers/Flight": "Embers > Flight",
 	"Clean cut/": "On and off",
 	"Parry glass/": "The air cracks like glass > On and off",
 	"Parry glass/The crack": "The air cracks like glass > The crack",
@@ -386,8 +386,35 @@ static func short_name(section: String) -> String:
 	return s.left(1).to_upper() + s.substr(1)
 
 
+## Everything that explodes: its section -> the title its settings sit under ("" = alone in its category).
+const EXPLOSIONS := {
+	"Assault rifle grenade explosion": "Grenade explosion when it touches something",
+	"Assault rifle grenade air explosion": "Grenade explosion when you shoot it in the air",
+	"Fire bow explosion": "Arrow explosion",
+	"Bomb launcher explosion": "Bomb explosion",
+	"Barrel explosion": "",
+	"Mine explosion": "",
+	"Gunner rock explosion": "Rock explosion",
+	"Gunner falling star explosion": "Falling star explosion",
+	"Gunner oil glob explosion": "Oil glob explosion",
+}
+
+
+## An explosion's group as it's shown: "Grenade explosion when it touches something > Sparks: flight".
+static func _explosion_group(section: String, group: String) -> String:
+	var of := section.trim_suffix(" sparks")
+	var title: String = EXPLOSIONS[of]
+	if group == "What lies around":
+		group = "Throwing what lies around"
+	elif section != of and group != "Sparks":
+		group = "Sparks: " + group.left(1).to_lower() + group.substr(1)
+	return group if title == "" else title + " > " + group
+
+
 ## A group as it's shown ("" when it has no name of its own and none was given).
 static func group_name(section: String, group: String) -> String:
+	if group != "" and EXPLOSIONS.has(section.trim_suffix(" sparks")):
+		return _explosion_group(section, group)
 	var own := "%s/%s" % [section, group]
 	if GROUP_NAMES.has(own):
 		return GROUP_NAMES[own]

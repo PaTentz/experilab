@@ -65,34 +65,6 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 2.0, 0.05) var rope_fade_out := 0.0        ## how long the rope takes to fade away after you let go, in seconds. 0 = gone at once
 @export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, with the gun in the Weapons tab. 0 = gone
 @export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
-@export_range(0.0, 1.0, 0.05) var explosion_opacity := 1.0    ## how solid explosions are: the fire, the smoke and their light. Less = you see who's still standing in there
-@export_range(0.1, 20.0, 0.1) var explosion_fade_out := 1.0    ## how long the fire of an explosion takes to fade out: 1 = as normal (0.25 seconds), 2 = twice as long. The smoke and the ring have their own
-@export_range(0.1, 10.0, 0.05) var explosion_size := 1.0       ## how big explosions look: 1 = the fire fills everything it can hurt, 0.5 = half that, 2 = double. Only the look: what it hurts stays the same
-@export_range(0.02, 5.0, 0.01) var explosion_grow_time := 0.22  ## how long the fire takes to swell to its full size, in seconds. Less = a sudden bang, more = a slow bloom
-@export_range(0.0, 5.0, 0.01) var explosion_time := 0.12      ## how long the fire burns at full strength before it fades, in seconds. More = easier to see, but it hides what's behind it longer
-@export_range(0.0, 5.0, 0.05) var explosion_core_size := 0.5  ## how big the white-hot middle is, as a share of the fire. 0 = none
-@export var explosion_own_color := false  ## off: every explosion has the colour of what made it; on: the colour below
-@export var explosion_color := Color(1.0, 0.6, 0.15)  ## the fire's, the light's and the ring's colour, with Explosion Own Color on
-@export_range(0.0, 2.0, 0.05) var explosion_shake := NORMAL_EXPLOSION_SHAKE  ## how hard an explosion shakes your view when you're in it; less the further away you are. 0 = not at all
-@export_range(0.5, 20.0, 0.5) var explosion_shake_range := 4.0  ## how far away you still feel that shake: 4 = up to four times the explosion's size
-@export_range(0.0, 1.0, 0.05) var explosion_smoke := 1.0  ## how solid the smoke is. 0 = none
-@export_range(1, 50, 1) var explosion_smoke_puffs := 8  ## how many balls of smoke there are. 1 = one in the middle, more = a ragged cloud
-@export_range(0.1, 10.0, 0.05) var explosion_smoke_size := 0.75  ## how big the smoke gets, as a share of the fire
-@export_range(0.1, 20.0, 0.1) var explosion_smoke_time := 1.4  ## how long the smoke takes to grow, rise and fade away, in seconds
-@export_range(0.0, 10.0, 0.1) var explosion_smoke_rise := 0.6  ## how far the smoke rises, as a share of the explosion's size
-@export var explosion_smoke_color := Color(0.12, 0.1, 0.09)  ## the smoke's colour
-@export_range(0.0, 30.0, 0.1) var explosion_light := 1.0       ## how strongly an explosion lights up the place around it (1 = normal, 0 = not at all)
-@export_range(0.0, 1.0, 0.05) var explosion_ring := 1.0       ## how solid the ring is that bursts out to the edge of what the explosion hurts. 0 = no ring
-@export_range(0.1, 10.0, 0.05) var explosion_ring_size := 1.0  ## how far the ring goes: 1 = to the edge of what the explosion hurts, 2 = twice as far
-@export_range(0.02, 5.0, 0.01) var explosion_ring_time := 0.22  ## how long the ring takes to get there, in seconds
-@export_range(0.0, 5.0, 0.01) var explosion_ring_hold := 0.12  ## how long the ring stays at full strength before it starts to fade, in seconds
-@export_range(0.02, 10.0, 0.01) var explosion_ring_fade := 0.25  ## how long the ring takes to fade out, in seconds
-@export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
-@export var explosion_throws := true  ## on: an explosion throws everything loose around it: cut halves, pieces of broken bodies, empty shells, and the pieces of what it just killed if that breaks apart (an explosion's kill burns away whole instead, unless you switch that off). Off: it leaves them lying. Only the look: it never moves you or an enemy
-@export_range(0.0, 100.0, 0.5) var explosion_throw_speed := 14.0  ## how fast they fly off from the middle of the explosion (m/s); less toward the edge
-@export_range(0.1, 10.0, 0.05) var explosion_throw_reach := 1.5  ## how far away it still throws things: 1 = as far as the explosion hurts, 2 = twice as far. Walls stop it
-@export_range(0.0, 3.0, 0.05) var explosion_throw_up := 0.6  ## how much they're thrown up into the air: 0 = straight away from the explosion, 1 = as much up as away
-@export_range(0.0, 60.0, 0.5) var explosion_throw_spin := 12.0  ## how fast they spin as they fly
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
 @export_range(0.0, 20.0, 0.1) var kill_size := 1.0  ## how big the white flash of a kill is (1 = 3 metres across). 0 = none
 @export_range(0.0, 20.0, 0.1) var kill_ring_size := 1.0  ## how far the ring of a kill goes (1 = 4 metres). 0 = no ring
@@ -689,75 +661,78 @@ func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: flo
 
 ## An explosion sized to what it hurts: a fireball that swells to `radius` (metres, how far it
 ## really reaches) and fades, a white-hot core, a ring out to its edge, sparks, a bright flash of
-## light, and a puff of dark smoke that lingers a moment.
-func explosion(at: Vector3, radius: float, color: Color) -> void:
+## light, and a puff of dark smoke that lingers a moment. `look`: its own settings (null: `explosions`).
+func explosion(at: Vector3, radius: float, color: Color, look: ExplosionLook = null) -> void:
+	if look == null:
+		look = explosions
 	if mirror > 0:
 		Net.mirror_fx("explosion", [at, radius, color])
-	_shake_from(at, radius)
-	_throw_loose(at, radius)
-	radius *= explosion_size
-	if explosion_own_color:
-		color = explosion_color
+	_shake_from(at, radius, look)
+	_throw_loose(at, radius, look)
+	radius *= look.explosion_size
+	if look.explosion_own_color:
+		color = look.explosion_color
 	var full := radius * 2.0   # (a ball is 1 m across at scale 1; the shader makes a soft one bigger, as its edge fades away)
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.omni_range = radius * 3.0
-	light.light_energy = 10.0 * explosion_light * explosion_opacity * effects_opacity
+	light.light_energy = 10.0 * look.explosion_light * look.explosion_opacity * effects_opacity
 	_root.add_child(light)
 	light.global_position = at
 	var lt := light.create_tween()
-	lt.tween_property(light, "light_energy", 0.0, 0.35 * explosion_fade_out)
+	lt.tween_property(light, "light_energy", 0.0, 0.35 * look.explosion_fade_out)
 	lt.tween_callback(light.queue_free)
 	var fire_mat := soft(Color(color, 1.0), 0.5)
 	fire_mat.render_priority = 1   # (over its smoke, under its core)
-	var fire := _instance(_sphere_mesh, fire_mat, explosion_opacity)
+	var fire := _instance(_sphere_mesh, fire_mat, look.explosion_opacity)
 	fire.global_position = at
 	fire.scale = Vector3.ONE * full * 0.3
 	var ft := fire.create_tween().set_parallel(true)
-	ft.tween_property(fire, "scale", Vector3.ONE * full, explosion_grow_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_fade_soft(ft, fire_mat, 0.25 * explosion_fade_out).set_delay(explosion_time).set_ease(Tween.EASE_IN)
+	ft.tween_property(fire, "scale", Vector3.ONE * full, look.explosion_grow_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_fade_soft(ft, fire_mat, 0.25 * look.explosion_fade_out).set_delay(look.explosion_time).set_ease(Tween.EASE_IN)
 	ft.chain().tween_callback(fire.queue_free)
 	var core_mat := soft(Color(1.0, 1.0, 0.9, 1.0))
 	core_mat.render_priority = 2
-	var core := _instance(_sphere_mesh, core_mat, explosion_opacity)
+	var core := _instance(_sphere_mesh, core_mat, look.explosion_opacity)
 	core.global_position = at
-	core.scale = Vector3.ONE * maxf(full * 0.5 * explosion_core_size, 0.001)
+	core.scale = Vector3.ONE * maxf(full * 0.5 * look.explosion_core_size, 0.001)
 	var ct := core.create_tween().set_parallel(true)
-	ct.tween_property(core, "scale", Vector3.ONE * maxf(full * explosion_core_size, 0.001), 0.1).set_ease(Tween.EASE_OUT)
-	_fade_soft(ct, core_mat, 0.15 * explosion_fade_out).set_delay(explosion_time * 0.5)
+	ct.tween_property(core, "scale", Vector3.ONE * maxf(full * look.explosion_core_size, 0.001), 0.1).set_ease(Tween.EASE_OUT)
+	_fade_soft(ct, core_mat, 0.15 * look.explosion_fade_out).set_delay(look.explosion_time * 0.5)
 	ct.chain().tween_callback(core.queue_free)
-	for i in explosion_smoke_puffs if explosion_smoke > 0.0 else 0:
+	for i in look.explosion_smoke_puffs if look.explosion_smoke > 0.0 else 0:
 		var off := Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * radius * randf_range(0.25, 0.7) if i > 0 else Vector3.ZERO
-		var big := full * explosion_smoke_size * (randf_range(0.4, 0.75) if i > 0 else 1.0)
-		var long := explosion_smoke_time * (randf_range(0.7, 1.2) if i > 0 else 1.0)
-		var smoke_mat := soft(Color(explosion_smoke_color, 0.8), 0.0)
-		var smoke := _instance(_sphere_mesh, smoke_mat, explosion_smoke * explosion_opacity)
+		var big := full * look.explosion_smoke_size * (randf_range(0.4, 0.75) if i > 0 else 1.0)
+		var long := look.explosion_smoke_time * (randf_range(0.7, 1.2) if i > 0 else 1.0)
+		var smoke_mat := soft(Color(look.explosion_smoke_color, 0.8), 0.0)
+		var smoke := _instance(_sphere_mesh, smoke_mat, look.explosion_smoke * look.explosion_opacity)
 		smoke.global_position = at + off * 0.4
 		smoke.scale = Vector3.ONE * big * 0.47
 		var st := smoke.create_tween().set_parallel(true)
 		st.tween_property(smoke, "scale", Vector3.ONE * big, long).set_ease(Tween.EASE_OUT)
-		st.tween_property(smoke, "global_position", at + off + Vector3.UP * radius * explosion_smoke_rise, long)
+		st.tween_property(smoke, "global_position", at + off + Vector3.UP * radius * look.explosion_smoke_rise, long)
 		_fade_soft(st, smoke_mat, long).set_delay(0.15)
 		st.chain().tween_callback(smoke.queue_free)
-	if explosion_ring > 0.0:   # (it faces you, so you see how far it reached)
+	if look.explosion_ring > 0.0:   # (it faces you, so you see how far it reached)
 		var ring_mat := fading(color.lerp(Color.WHITE, 0.4))
-		var ring := _instance(_band(explosion_ring_width), ring_mat, explosion_ring)
+		var ring := _instance(_band(look.explosion_ring_width), ring_mat, look.explosion_ring)
 		ring.global_position = at
 		var cam := get_viewport().get_camera_3d()
 		var to := (cam.global_position - at).normalized() if cam != null and cam.global_position.distance_to(at) > 0.1 else Vector3.UP
 		ring.quaternion = Quaternion(Vector3.UP, to) if to.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)
 		ring.scale = Vector3.ONE * radius * 0.3
 		var rt := ring.create_tween().set_parallel(true)
-		rt.tween_property(ring, "scale", Vector3(radius, radius * 0.4, radius) * explosion_ring_size, explosion_ring_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		rt.tween_property(ring_mat, "albedo_color:a", 0.0, explosion_ring_fade).set_delay(explosion_ring_hold)
+		rt.tween_property(ring, "scale", Vector3(radius, radius * 0.4, radius) * look.explosion_ring_size, look.explosion_ring_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		rt.tween_property(ring_mat, "albedo_color:a", 0.0, look.explosion_ring_fade).set_delay(look.explosion_ring_hold)
 		rt.chain().tween_callback(ring.queue_free)
-	spray(explosion_sparks, at, Vector3.UP, [color, color.lerp(Color(1.0, 0.9, 0.6), 0.6), color.lerp(Color(1.0, 0.2, 0.0), 0.4)], 1.0, -1, radius / 3.5, radius)
+	if look.sparks != null:
+		spray(look.sparks, at, Vector3.UP, [color, color.lerp(Color(1.0, 0.9, 0.6), 0.6), color.lerp(Color(1.0, 0.2, 0.0), 0.4)], 1.0, -1, 1.0, radius)
 
 
 ## A blast throws the loose things around it (halves, pieces, shells, a body in flight) away from `at`.
-func _throw_loose(at: Vector3, radius: float) -> void:
-	var far := radius * explosion_throw_reach
-	if not explosion_throws or far <= 0.0:
+func _throw_loose(at: Vector3, radius: float, look: ExplosionLook) -> void:
+	var far := radius * look.explosion_throw_reach
+	if not look.explosion_throws or far <= 0.0:
 		return
 	for i in 2:   # (what it killed breaks up a frame later: its pieces fly too)
 		await get_tree().process_frame
@@ -773,10 +748,10 @@ func _throw_loose(at: Vector3, radius: float) -> void:
 		if d >= far or Combat.level_between(space, at + Vector3.UP * 0.1, rb.global_position + Vector3.UP * 0.1):
 			continue
 		var way := to / d if d > 0.05 else Vector3.UP
-		way = (way + Vector3.UP * explosion_throw_up).normalized()
+		way = (way + Vector3.UP * look.explosion_throw_up).normalized()
 		rb.sleeping = false
-		rb.linear_velocity += way * explosion_throw_speed * (1.0 - d / far) * randf_range(0.85, 1.15)
-		rb.angular_velocity += Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * explosion_throw_spin * (1.0 - d / far)
+		rb.linear_velocity += way * look.explosion_throw_speed * (1.0 - d / far) * randf_range(0.85, 1.15)
+		rb.angular_velocity += Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * look.explosion_throw_spin * (1.0 - d / far)
 
 
 ## A flat ring 1 m from its middle to its edge, `width` of it filled in from the edge.
@@ -940,7 +915,14 @@ func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array
 const SPARKS := preload("res://assets/shaders/sparks.gdshader")
 const MOST_SPARKS := 1000000   ## in one burst (what the graphics card's memory takes)
 ## How each burst of sparks looks and flies (their sections in the Lab).
-var explosion_sparks: SparkLook = preload("res://resources/fx/explosion_sparks.tres")
+var explosions: ExplosionLook = preload("res://resources/fx/other_explosions.tres")   ## only for an explosion that was given no look of its own (not in the Lab)
+## What explodes besides your weapons (those bring theirs: Gun.lab_sections): its section in the Lab, its look, its tab.
+const EXPLODERS := [
+	["Barrel explosion", preload("res://resources/fx/barrel_explosion.tres"), "World"],
+	["Mine explosion", preload("res://resources/fx/mine_explosion.tres"), "World"],
+	["Gunner rock explosion", preload("res://resources/fx/gunner_rock_explosion.tres"), "Enemies"],
+	["Gunner falling star explosion", preload("res://resources/fx/gunner_star_explosion.tres"), "Enemies"],
+	["Gunner oil glob explosion", preload("res://resources/fx/gunner_oil_explosion.tres"), "Enemies"]]
 var kill_sparks: SparkLook = preload("res://resources/fx/kill_sparks.tres")
 var clean_cut: CleanCutLook = preload("res://resources/fx/clean_cut.tres")   ## a sword kill: the body in two
 var punch_kill: PunchKillLook = preload("res://resources/fx/punch_kill.tres")   ## a fist's kill: the body flies off whole
@@ -1030,13 +1012,13 @@ func _ground_for(p: GPUParticles3D, at: Vector3, far: float) -> void:
 	p.tree_exited.connect(slab.queue_free)
 
 
-## An explosion shakes your view: all of it inside, less and less out to `explosion_shake_range` sizes away.
-func _shake_from(at: Vector3, radius: float) -> void:
+## An explosion shakes your view: all of it inside, less and less out to its `explosion_shake_range` sizes away.
+func _shake_from(at: Vector3, radius: float, look: ExplosionLook) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if explosion_shake <= 0.0 or cam == null or radius <= 0.0:
+	if look.explosion_shake <= 0.0 or cam == null or radius <= 0.0:
 		return
 	var away := cam.global_position.distance_to(at) / radius
-	shake(explosion_shake * clampf((explosion_shake_range - away) / maxf(explosion_shake_range - 1.0, 0.01), 0.0, 1.0))
+	shake(look.explosion_shake * clampf((look.explosion_shake_range - away) / maxf(look.explosion_shake_range - 1.0, 0.01), 0.0, 1.0))
 
 
 var _pieces: Array[RigidBody3D] = []
@@ -1201,8 +1183,7 @@ var lab_tab := "Hits & kills"   ## the Lab tab that section sits in
 
 ## Its other sections: a boss kill's moment, and how each burst of sparks looks.
 func lab_sections() -> Array:
-	return [["Kill moment", [kill_moment], "Hits & kills", false],
-		["Explosion sparks", [explosion_sparks], "Hits & kills", false],
+	var out := [["Kill moment", [kill_moment], "Hits & kills", false],
 		["Kill sparks", [kill_sparks], "Hits & kills", false],
 		["Kill chunks", [kill_chunks], "Hits & kills", false],
 		["Kill embers", [kill_embers], "Hits & kills", false],
@@ -1217,3 +1198,8 @@ func lab_sections() -> Array:
 		["Parry ring", [parry_ring], "Hits & kills", false],
 		["Parry glass", [parry_glass], "Hits & kills", false],
 		["Other ground rings", [ground_ring], "Hits & kills", false]]
+	for e: Array in EXPLODERS:
+		var look: ExplosionLook = e[1]
+		out.append([e[0], [look], e[2], false])
+		out.append([e[0] + " sparks", [look.sparks], e[2], false])
+	return out
