@@ -902,6 +902,7 @@ var explosion_sparks: SparkLook = preload("res://resources/fx/explosion_sparks.t
 var kill_sparks: SparkLook = preload("res://resources/fx/kill_sparks.tres")
 var clean_cut: CleanCutLook = preload("res://resources/fx/clean_cut.tres")   ## a sword kill: the body in two
 var punch_kill: PunchKillLook = preload("res://resources/fx/punch_kill.tres")   ## a fist's kill: the body flies off whole
+var parry_glass: AirGlassLook = preload("res://resources/fx/parry_glass.tres")   ## a parry cracks the air
 var kill_chunks: SparkLook = preload("res://resources/fx/kill_chunks.tres")
 var kill_embers: SparkLook = preload("res://resources/fx/kill_embers.tres")
 var small_burst: SparkLook = preload("res://resources/fx/small_burst.tres")   ## (the heal flask's, splashes', a boss kill's confetti)
@@ -1067,6 +1068,26 @@ func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then
 	return t
 
 
+## The air cracks like glass in front of you, toward `at` (a parry; look: `parry_glass`), in `tone`.
+func crack_air(at: Vector3, tone: Color) -> AirGlass:
+	var look := parry_glass
+	var cam := get_viewport().get_camera_3d()
+	if not look.enabled or cam == null or look.opacity * effects_opacity <= 0.0:
+		return null
+	var eye := cam.global_position
+	var way := (at - eye).normalized() if at.distance_to(eye) > 0.1 else -cam.global_basis.z
+	var g := AirGlass.make(look, tone, look.opacity * effects_opacity)
+	_root.add_child(g)
+	# Something in the way (a wall, the body itself): closer and smaller by the same share, so it's never
+	# inside it and looks just as big.
+	var ray := PhysicsRayQueryParameters3D.create(eye, eye + way * (look.distance + 0.1), 1)
+	var hit := cam.get_world_3d().direct_space_state.intersect_ray(ray)
+	var share := 1.0 if hit.is_empty() else clampf((eye.distance_to(hit["position"]) - 0.1) / look.distance, 0.15, 1.0)
+	var facing := Basis.looking_at(way, cam.global_basis.y if absf(way.dot(cam.global_basis.y)) < 0.98 else cam.global_basis.x)
+	g.global_transform = Transform3D(facing.scaled(Vector3.ONE * share), eye + way * look.distance * share)
+	return g
+
+
 ## Spent shell that flies out of the gun and bounces on the floor.
 func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	if not casings_enabled:
@@ -1132,4 +1153,5 @@ func lab_sections() -> Array:
 		["Slam ring", [slam_ring], "Hits & kills", false],
 		["Double jump ring", [double_jump_ring], "Hits & kills", false],
 		["Parry ring", [parry_ring], "Hits & kills", false],
+		["Parry glass", [parry_glass], "Hits & kills", false],
 		["Other ground rings", [ground_ring], "Hits & kills", false]]

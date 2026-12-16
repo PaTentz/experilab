@@ -455,8 +455,9 @@ func _hasp_checks(player) -> void:
 	await _until(func() -> bool: return not f._leap.is_empty() and f.global_position.distance_to(player.global_position) < 3.6, 90)
 	sword.force_guard = true
 	await _until(func() -> bool: return not downs.is_empty(), 30)
-	_check("hasp: parry its leap (a perfect guard): you lose nothing and it's down for 2 s",
-		downs == [2.0] and f.is_down() and is_equal_approx(player.health, player.max_health), [downs, f.is_down(), player.health])
+	var panes: int = root.get_node("Fx").world().get_children().filter(func(c) -> bool: return c.has_method(&"falling")).size()
+	_check("hasp: parry its leap (a perfect guard): you lose nothing, the air cracks and it's down for 2 s",
+		panes == 1 and downs == [2.0] and f.is_down() and is_equal_approx(player.health, player.max_health), [downs, f.is_down(), player.health])
 	sword.force_guard = false
 	await _crowd_free([f])
 	await _hold_weapon(player, slot_was)

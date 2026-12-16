@@ -223,6 +223,10 @@ func _feel_dash(player, on: bool) -> void:
 	player.dash._timer = 0.1 if on else 0.0
 
 
+func _glass() -> Array:
+	return root.get_node("Fx").world().get_children().filter(func(c) -> bool: return c.has_method(&"falling"))
+
+
 ## Your fist against a leap: it meets it, you press early, you press a moment late, far too late,
 ## looking away, with the switch off. And how a punch and a parry show.
 func _fist_parry_checks(player) -> void:
@@ -280,13 +284,17 @@ func _fist_parry_checks(player) -> void:
 			me.punch()
 		var froze := 0.0
 		var flashed := 0.0
+		var panes := 0
 		for i in 40:
+			panes = maxi(panes, _glass().size())
 			froze = maxf(froze, fx._hitstop_until - fx.now())
 			flashed = maxf(flashed, ff.flash)
 			await physics_frame
 		await _hitstop_over()
 		got[c[0]] = [parries[0], snappedf(player.max_health - player.health, 1.0), downs.duplicate(), snappedf(froze, 0.01), flashed > 0.1,
-			f.global_position.z < player.global_position.z - 2.5]
+			f.global_position.z < player.global_position.z - 2.5, panes]
+		for g in _glass():
+			g.free()
 		player.hurt.disconnect(on_hurt)
 		await _crowd_free([f])
 	me.parry_attacks = true
@@ -294,10 +302,41 @@ func _fist_parry_checks(player) -> void:
 	player.healing.parry_heals = heals_were[0]
 	player.healing.hard_damage = heals_were[1]
 	for how: String in ["met", "early", "late", "late, no parry heals"]:
-		_check("fist parry (%s): one parry, no health lost, it's down for 2 s, thrown back; the game freezes and flashes" % how,
-			got[how][0] == 1 and got[how][1] == 0.0 and got[how][2] == [2.0] and got[how][3] >= 0.14 and got[how][4] and got[how][5], got[how])
-	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25 and it isn't down",
-		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == []), got)
+		_check("fist parry (%s): one parry, no health lost, it's down for 2 s, thrown back; the game freezes and flashes, the air cracks once" % how,
+			got[how][0] == 1 and got[how][1] == 0.0 and got[how][2] == [2.0] and got[how][3] >= 0.14 and got[how][4] and got[how][5] and got[how][6] == 1, got[how])
+	_check("fist parry: far too late, looking away or switched off, the leap hits you for 25, it isn't down, no cracked air",
+		["too late", "away", "off"].all(func(k: String) -> bool: return got[k][0] == 0 and got[k][1] == 25.0 and got[k][2] == [] and got[k][6] == 0), got)
+
+	# The cracked air: it runs out and hangs while the game is frozen, falls after, and is gone; facing a
+	# wall it's in front of it, smaller by the same share; switched off there's none.
+	_put(player, at + Vector3(0, 0.1, 0))
+	player.rotation.y = 0.0
+	player.head.rotation.x = 0.0
+	await _frames(3)
+	var eye: Vector3 = player.camera.global_position
+	var look = fx.parry_glass
+	fx.hitstop(0.3)
+	var pane = fx.crack_air(eye + Vector3(0, 0, -3), Color.CYAN)
+	while fx._in_hitstop and fx._hitstop_until - fx.now() > 0.05:
+		await physics_frame
+	var frozen: Array = [pane._front >= look.crack_time, pane.falling()]
+	await _hitstop_over()
+	await _until(func() -> bool: return pane.falling() > 0.1, 60)
+	var fell: bool = pane.falling() > 0.1
+	await _frames(int((look.hang + look.fall_time) * 60.0) + 5)
+	var gone := _glass().is_empty()
+	var wall = _test_box(eye + Vector3(0, 0, -1.2), Vector3(6, 6, 1))
+	await _frames(2)
+	var near_pane = fx.crack_air(eye + Vector3(0, 0, -3), Color.CYAN)
+	var off: float = eye.distance_to(near_pane.global_position)
+	var share: float = near_pane.scale.x
+	near_pane.free()
+	wall.queue_free()
+	look.enabled = false
+	var none: bool = fx.crack_air(eye + Vector3(0, 0, -3), Color.CYAN) == null
+	look.enabled = true
+	_check("parry glass: it cracks and hangs while the game is frozen, falls after, then it's gone; never inside a wall; off: none",
+		frozen == [true, 0.0] and fell and gone and off < 0.65 and absf(off / look.distance - share) < 0.01 and none, [frozen, fell, gone, off, share, none])
 
 	# The arm is out the moment it lands; a miss and a hit sound different; what it hits is shoved.
 	var d = await _hasp_at(player, at, 1.9)

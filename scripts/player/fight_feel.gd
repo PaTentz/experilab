@@ -114,6 +114,7 @@ func parried(at: Vector3, way: Vector3) -> void:
 	flash = minf(parry_flash * fight_feel, 1.0)
 	player.camera.punch_fov(-parry_kick * fight_feel)
 	player.camera.add_trauma(parry_shake * fight_feel)
+	Fx.crack_air(at, parry_color)
 	if parry_burst > 0.0:
 		Fx.impact(at, parry_color.lightened(0.6), 3.0 * parry_burst)
 		Fx.shockwave(at, 2.5 * parry_burst, parry_color, Fx.parry_ring)
