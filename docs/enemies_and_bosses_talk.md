@@ -905,3 +905,63 @@ explosion). In place of the burst. Flying pieces stay the guns' death. Not playe
 ### Explosions: each has its own settings (2026-12-16, user: "in game, everything should have its own settings")
 - Built: the rifle's grenade on touch, the grenade shot in the air, the bomb, the fire arrow, the barrel, the mine and the Gunner's rock, falling star and oil glob each have their own fire, ring, smoke, throw and sparks. The grenade's two explosions also throw you by their own settings. The code behind is one (ExplosionLook), the settings are never shared; a test fails if a new explosion has none of its own.
 - Then the rest (user: "Yes, split them all"): every enemy (and the practice targets) has its own kill: burst, sparks, chunks, embers, sword kill, punch kill, explosion kill (Lab: Enemies > that enemy; KillLook, resources/fx/kills/). Every weapon, the punch, a parried shot, the slam and both grenade explosions have their own hit sparks (with that weapon; resources/fx/hits/). Every ground ring and small burst has its own, with the thing that makes it. A new enemy, weapon, ring or burst without its own fails a test. Saved tuning went to each. Not played yet.
+
+## Talk 2026-12-16: more enemies, bigger
+
+**User:** "i dont want the enemies to explode when they die", "we had a simpler death", "and after that we will create more enemies",
+"i also want the enemies to be bigger". Claude went straight to building; user: "ARE WE NOT GONNA DISCUSS ANYTHING ABOUT THE NEW ENEMIES?!"
+Nothing gets built until it's agreed.
+**Claude's proposals (nothing agreed):** 1 the big one: about 4 m, slow, armoured front, an explosive pack on its back (the user's own
+words from the tossed bullet talk); for using the tossed bullet and getting behind it. 2 the shooter: about 3 m, big slow shots you can
+send back; for a reason to move and leave the floor. Pick: the big one first. HASP and Winch bigger too, about 1.4 times. Open: all of it.
+**Decided (user, 2026-12-16):** "NO SHOOTERS YET". Every new enemy for now fights up close.
+**Claude's open questions on the big one (nothing agreed):** what it does when you get behind it (pick: a slow turn, and a back kick you can
+see coming), and whether the pack can be blown more than once (pick: once; after that it's faster and angrier).
+
+**User (2026-12-16):** "push further.. does your enemy description cover all aspects of the enemy?" It didn't. The first version was also the
+usual one (armoured front, weak back, slow): a dash gets behind it, and without shooters you can ignore it from far away.
+**The big one, full version (Claude's proposals, NOTHING agreed). Name: BALLAST** (the weight a ship carries to stay steady).
+- **Main idea:** it carries its weight on its back, and what it does with its weight you can turn against it and the HASPs around it.
+- **Body:** about 4 m, two thick short legs, long heavy arms, small head sunk between the shoulders, dark blocks; the pack high on its back,
+  seen over its shoulders from the front. Light: amber (HASP green, WINCH purple). Enemy of the second tier.
+- **Moves around:** slow walk, slow turn; far from it for ~3 s: it lowers its shoulder and charges in a straight line.
+- **Attacks:** charge (1 s warning, 45 damage; into a wall = stuck 2.5 s, pack free). Two-arm slam (0.8 s, 40 close; a low wave along the floor
+  15). Back kick when you stay behind it ~1 s (0.5 s, 20). One late slam: arms held up longer, with its own sound.
+- **Weak spots:** front and arms armour (a third of the damage), head small (x1.5), pack (x1; 120 damage sets it off).
+- **The pack:** lights a 1.5 s fuse, then blows: 250 to it, HASPs within 6 m badly hurt, you thrown, not hurt. Open 3 s.
+- **Second half:** armour off, the weight gone: twice as fast, shorter warnings, short jump after you; all damage counts in full.
+- **Health:** 900; alone about 40 s.
+- **Your tools:** fist: parry stops the charge (open 2 s). Sword: the pack up close. Pistol: tossed bullet into the pack. Rifle: grenade.
+  Hook: pull yourself to the pack. Slam: from above onto it. Dash/jump: through or over.
+- **Group:** one Ballast + 2 HASPs; its charge and wave also hurt and throw HASPs. Never two attacks landing together.
+- **Arena:** wide, pillars and walls for the charge, high ledges. **Death:** falls to its knees, then the simple death. Heals you on a close kill.
+- **Sound:** heavy steps, grinding before a charge, ticking fuse.
+- **To build:** enemy attacks hurting other enemies (nothing found in the kit), the fuse. There: breakable parts, size, phases, weight.
+- **Risks:** too slow to matter (charge must fix it); the pack blown in the first seconds.
+
+**User (2026-12-16):** "that sounds like a boss not like a normal enemy". Right: 900 health, four attacks, two halves, 40 s. (HASP: 200 health,
+a leap and a kick.) The full version is kept above as a possible mini-boss, if the user wants one.
+**BALLAST as a normal enemy (Claude's proposal, nothing agreed):** one idea: it charges, you make it miss. About 3 m, 400 health, about 10 s
+alone. Charge (1 s warning, 35 damage; into a wall = stuck 2 s) and a shove when you're close (0.5 s, 15). Pack on its back: 60 damage sets it
+off at once, 250 to it, hurts HASPs within 5 m. No armour, no second half, no wave, no late slam, no back kick, no fuse. The charge knocks
+HASPs over. HASPs never stay standing on it. Simple death.
+
+**User (2026-12-16):** "i dont like this enemy, think of another one". **BALLAST is dropped** (both versions; don't pitch it again).
+**Claude's next idea (nothing agreed): VISE.** One enemy in two halves: two 3 m slabs that slide to your left and right and clap shut on you.
+One idea: the place it wants you in is the place where you hurt it most. Weak, glowing inner faces; plain outsides. Line on the floor between
+the halves; it locks 0.7 s before the clap; 30 damage. Miss = the halves hit each other, stuck 1.5 s. HASPs caught in between are crushed.
+One shared health, 300. Second attack: none to start with. Far from you the halves join and slide after you as one. Death: the halves tip
+over, simple. Risks: a half behind you that you can't see (so: left and right of you, the floor line, a sound); two bodies for one enemy is new.
+
+**User (2026-12-16):** "i dont know where you got these ideas. i want the "vibe" of the game to be like bloodborne, or souls like games, dark,
+gory, like ultrakill, like doom you know, that kinds of stuff". **Decided: that's the vibe.** VISE is out too. No shooters yet still holds.
+**Claude's next idea (nothing agreed): the WRETCH.** A starved beast, nearly 3 m, hunched, skin over bones, arms to the floor, an iron cage
+grown into its head. One idea: you take it apart and it keeps coming. Runs at you, claws (3 swings) and one late overhead. Arm off = fights
+with the other, wilder; legs off = crawls at you; head = quickest kill. Bleeds, simple death. Body first, shown in a picture, before any fight.
+HASP and WINCH are machines: open whether they get new bodies.
+
+**User (2026-12-16):** "you are still describing a boss.. not a normal enemy. (we will have more than 20 normal enemies)". **Decided: 20+ normal
+enemies**, so each is simple; the WRETCH as described is out for a normal enemy.
+**Claude's proposals (nothing agreed), each one look + one thing it does, all up close:** HUSK (tall starved man with a cleaver, walks at you in
+crowds, one swing), HOUND (skinless dog, fast, packs, bites), BUTCHER (3 m, fat, slow, one huge overhead, takes a lot), CRAWLER (no legs, comes
+over walls and ceilings, drops on you), WAILER (never attacks, its scream makes the others faster). Pick: the HUSK first.

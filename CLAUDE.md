@@ -1,0 +1,51 @@
+# EXPERILAB: read this first
+
+A fast first-person action game in Godot 4.8, made by the user for themselves and their friends. Still a lab: we try things to find the game.
+
+## How to work with the user
+1. **Talk or build?** Unless they clearly say build it, we talk. A wish ("more enemies", "bigger") opens a talk.
+2. **Check an idea before showing it.** Does it fit the vibe? Is it the right size for what it is? What is the worst thing about it? If it fails, don't show it.
+3. **One good idea, not five quick ones.** Always with my own pick and why. No good idea: say so.
+4. **Before a change, say in one or two lines what will change.** Do that and nothing more. Bugs in what I'm touching I fix and mention; anything else they would notice, I ask first.
+5. **Done means tested and looked at in the game,** used the way they use it. Check what else the change affects; fix the whole kind of problem, not the one example.
+6. **Don't know? Check the code, or ask one question.** Never guess facts, or their reasons.
+- "Some" means some. Doubt is not a no. Excitement about one thing is not an order to copy it everywhere.
+- Say what their idea is for, then make that stronger. Never add a limit or rule of my own to it without asking first.
+- Their ideas and notes: in their words, nothing added. Their inside jokes are the point of the game, crude included: build as said.
+- Plain short words. Answer the question first. No apologies, no talk about how I work unless they ask.
+- Recordings (`lab/runs/*.jsonl`, newest 40) tell what happened in a fight, not what they like. Read the newest when they say they played.
+
+## The game
+- **Vibe: dark and gory, like Bloodborne, Souls games, ULTRAKILL, DOOM.** Start from the creature or the place, then how it fights. The bar is to surpass ULTRAKILL, not copy it (`docs/ultrakill/`).
+- Solo game. Nothing online until they say so: don't build, test or mention it. Keep the code.
+- Movement never loses speed. Check at their own values in `lab/active.json` (run 15, jump 12), not only the defaults.
+- The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. First weapon not decided.
+- VERTIGO is the main place. No enemies there until they like the new ones.
+- **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. No shooters yet. They don't explode when they die. Bigger than today's.
+- **Bosses:** hard and smart, about 10 tries for a first-timer, several phases, each with its own arena. Every boss door is open.
+- Effects: each has its own character, not everything bursts. All have an on/off switch.
+- Guns stay simple blocks with the grey grip hand. No hand on the sword. Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
+- UI: clean, explains itself, plain text. No jokes outside NPCs and the death titles they like.
+
+## Don't touch or bring up until they do
+Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bomb launcher, hammer. Sound work. The gamepad. Playtest prep (render scale, comfort, rebinding, builds). The Winch cord whip. Pathfinding tuning. `F:\GODOT\GODOT-EXPERIMENTATION\experilab-(4.7)` is their backup: never edit.
+
+## The Lab (F1, their tuning menu; "settings" usually means this)
+- A setting changes only what it names. Every source (each weapon, enemy, explosion) has its own, even when the code is shared.
+- One home per setting (`scripts/lab/lab_layout.gd`), placed where a player would look, no copies, no hidden caps. Tell them the full path.
+- Keep names they know. Rename only truly unclear ones (`scripts/lab/lab_names.gd`). Every @export gets a plain `##` line: what it does, what more or less feels like.
+- Pause-menu settings also exist in the Lab.
+- Never overwrite their saved values (`lab/active.json`, `lab/presets/`).
+
+## Code
+- Shared, reusable systems; content as files they can edit in Godot (scenes, resources, animations). New kind of thing: system first.
+- Godot: `C:\Users\Razonard\Downloads\Godot_v4.8-stable_win64_console.exe`, never the beta in F:\GODOT.
+- Tests: `bash tests/run_smoke.sh` (about 90 s; `--only=<section>`). Change tests with every change, drop stale ones; a test must prove its scenario happened. Scripted runs always pass `-- --lab-defaults`.
+- Arenas without a boss: no countdown, no clock (`FightArena.has_boss()`). Full-screen menus go through `Screens.settle()`.
+- Write `PackedStringArray()` for empty exported lists, never `[]`.
+- Commit when a change is tested. **Push and export builds only when they ask.** Stop only programs I started.
+
+## Where things are written
+- Enemies and bosses: `docs/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
+- Weapons: `docs/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
+- Ideas for later and rarely needed how-tos: the memory folder.
