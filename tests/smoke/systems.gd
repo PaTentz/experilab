@@ -666,7 +666,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then three)=17", "Kit — HEADSMAN (one then two)=18", "Kit — CHANDELIER (one then two)=19", "Kit — FAMILY REUNION (one then two)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "Kit — CHOIR (one then five)=24", "Kit — WITNESS (one then two)=25", "Kit — KNOT (one then two)=26", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
+	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then two)=17", "Kit — HEADSMAN (one then one)=18", "Kit — CHANDELIER (one then two)=19", "Kit — FAMILY REUNION (one then one)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "Kit — CHOIR (one then five)=24", "Kit — WITNESS (one then two)=25", "Kit — KNOT (one then two)=26", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
 
 
 ## Lab tabs by what you change (user 2026-12-13, "not categorized correctly"): the tabs in their

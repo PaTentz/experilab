@@ -7,8 +7,8 @@
 
 [node name="HideArena" type="Node3D"]
 script = ExtResource("1")
-fighters = Array[PackedScene]([ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4")])
-waves = PackedInt32Array(1, 5)
+fighters = Array[PackedScene]([ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4")])
+waves = PackedInt32Array(1, 3)
 hunts_after = 1.2
 at_once = 6
 

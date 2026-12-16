@@ -308,7 +308,7 @@ func _crown_checks(lv, p) -> void:
 	var box := AABB(here[0].global_position - o, Vector3.ZERO)
 	for f in here:
 		box = box.expand(f.global_position - o)
-	_check("the crown: its enemies are there before you, all over it", here.size() > 25 and box.size.x > 85.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
+	_check("the crown: its enemies are there before you, all over it", here.size() > 15 and box.size.x > 80.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
 	var breath = lv.get_node("Breath")
 	var blew: bool = breath.blowing and not lv.get_node("Breathing").blowing
 	_put(p, o + Vector3(0, 0.1, 14))

@@ -148,17 +148,17 @@ point_count = 6
 [sub_resource type="Resource" id="pack10"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack11"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="pack12"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack13"]
 script = ExtResource("51")
@@ -168,32 +168,32 @@ count = 1
 [sub_resource type="Resource" id="pack14"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack15"]
 script = ExtResource("51")
 fighter = ExtResource("57")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack16"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack17"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 4
+count = 2
 
 [sub_resource type="Resource" id="pack18"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack19"]
 script = ExtResource("51")
 fighter = ExtResource("59")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack20"]
 script = ExtResource("51")
@@ -203,17 +203,17 @@ count = 1
 [sub_resource type="Resource" id="pack21"]
 script = ExtResource("51")
 fighter = ExtResource("57")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack22"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 11
+count = 5
 
 [sub_resource type="Resource" id="pack23"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 6
+count = 3
 
 [sub_resource type="Resource" id="pack24"]
 script = ExtResource("51")
@@ -223,37 +223,37 @@ count = 5
 [sub_resource type="Resource" id="pack25"]
 script = ExtResource("51")
 fighter = ExtResource("59")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack26"]
 script = ExtResource("51")
 fighter = ExtResource("57")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack27"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 5
+count = 3
 
 [sub_resource type="Resource" id="pack28"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 4
+count = 2
 
 [sub_resource type="Resource" id="pack29"]
 script = ExtResource("51")
 fighter = ExtResource("60")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="pack30"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 6
+count = 3
 
 [sub_resource type="Resource" id="pack31"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 5
+count = 2
 
 [sub_resource type="Resource" id="pack32"]
 script = ExtResource("51")
@@ -263,27 +263,27 @@ count = 5
 [sub_resource type="Resource" id="pack33"]
 script = ExtResource("51")
 fighter = ExtResource("60")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack34"]
 script = ExtResource("51")
 fighter = ExtResource("59")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="pack35"]
 script = ExtResource("51")
 fighter = ExtResource("57")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="pack36"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 6
+count = 3
 
 [sub_resource type="Resource" id="pack37"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 4
+count = 2
 
 [sub_resource type="Curve3D" id="Round_well"]
 closed = true
@@ -354,27 +354,27 @@ emission_energy_multiplier = 3.0
 [sub_resource type="Resource" id="pack40"]
 script = ExtResource("51")
 fighter = ExtResource("59")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack41"]
 script = ExtResource("51")
 fighter = ExtResource("60")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack42"]
 script = ExtResource("51")
 fighter = ExtResource("57")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack43"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 10
+count = 5
 
 [sub_resource type="Resource" id="pack44"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 6
+count = 3
 
 [sub_resource type="Resource" id="pack45"]
 script = ExtResource("51")
@@ -384,32 +384,32 @@ count = 5
 [sub_resource type="Resource" id="pack46"]
 script = ExtResource("51")
 fighter = ExtResource("59")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="pack47"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 7
+count = 3
 
 [sub_resource type="Resource" id="pack48"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 5
+count = 3
 
 [sub_resource type="Resource" id="pack49"]
 script = ExtResource("51")
 fighter = ExtResource("60")
-count = 3
+count = 2
 
 [sub_resource type="Resource" id="pack50"]
 script = ExtResource("51")
 fighter = ExtResource("57")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="pack51"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 6
+count = 3
 
 [sub_resource type="Resource" id="pack52"]
 script = ExtResource("51")
@@ -419,22 +419,22 @@ count = 5
 [sub_resource type="Resource" id="pack53"]
 script = ExtResource("51")
 fighter = ExtResource("59")
-count = 4
+count = 2
 
 [sub_resource type="Resource" id="pack54"]
 script = ExtResource("51")
 fighter = ExtResource("60")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="pack55"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 8
+count = 4
 
 [sub_resource type="Resource" id="pack56"]
 script = ExtResource("51")
 fighter = ExtResource("55")
-count = 6
+count = 3
 
 [sub_resource type="CylinderMesh" id="ShaftEye"]
 top_radius = 7
@@ -4452,9 +4452,6 @@ per_tick = 1
 [node name="Spot1" parent="HallPack" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.986, 0, -2)
 
-[node name="Spot2" parent="HallPack" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.862, 0, -7)
-
 [node name="Spot3" parent="HallPack" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.671, 0, -13)
 
@@ -4468,18 +4465,8 @@ trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="HallPack2" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
-
 [node name="Spot2" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.43, 0, -3)
-
-[node name="Spot3" parent="HallPack2" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.078, 0, -9)
-
-[node name="Spot4" parent="HallPack2" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.078, 4.9, -5)
-slot = "air"
 
 [node name="Spot5" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.922, 5.9, -2)
@@ -4502,10 +4489,6 @@ trigger = 0
 unseen_range = 12
 round_gap = 5.0
 per_tick = 1
-
-[node name="Spot1" parent="HallSkins" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.124, 5.9, -18)
-slot = "air"
 
 [node name="Spot2" parent="HallSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.534, 6.9, -12)
@@ -4532,17 +4515,11 @@ trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="WellBottom" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -3)
-
 [node name="Spot2" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -6)
 
 [node name="Spot3" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 2)
-
-[node name="Spot4" parent="WellBottom" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 5)
 
 [node name="Spot5" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -7)
@@ -4554,16 +4531,8 @@ trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="WellSkins" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, 0)
-slot = "air"
-
 [node name="Spot2" parent="WellSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 5, -4)
-slot = "air"
-
-[node name="Spot3" parent="WellSkins" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 5)
 slot = "air"
 
 [node name="Spot4" parent="WellSkins" instance=ExtResource("54")]
@@ -4579,10 +4548,6 @@ per_tick = 1
 
 [node name="Spot1" parent="WellSkinsHigh" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4, -3)
-slot = "air"
-
-[node name="Spot2" parent="WellSkinsHigh" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 7, 2)
 slot = "air"
 
 [node name="Spot3" parent="WellSkinsHigh" instance=ExtResource("54")]
@@ -4618,7 +4583,7 @@ curve = SubResource("Round_well")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9.5, -94.5)
 script = ExtResource("58")
 size = Vector3(82, 40, 115)
-next_at = 7
+next_at = 4
 breath = 0.8
 at_once = 9
 wins_with = "cathedral_won"
@@ -4633,9 +4598,6 @@ keep_off = 18
 [node name="Spot1" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.6, -9.5)
 
-[node name="Spot2" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9.6, -64.5)
-
 [node name="Spot3" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 9.6, 30.5)
 
@@ -4645,63 +4607,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 9.6, -64.5)
 [node name="Spot5" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -9.5)
 
-[node name="Spot6" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.6, -9.5)
-
 [node name="Spot7" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 9.6, 24.5)
-
-[node name="Spot8" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -49.5)
 
 [node name="Spot9" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.6, 20.5)
 
-[node name="Spot10" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.6, -41.5)
-
 [node name="Spot11" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0.6, -29.5)
-
-[node name="Spot12" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -37.5)
 
 [node name="Spot13" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.6, 28.5)
 
-[node name="Spot14" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9.6, -37.5)
-
 [node name="Spot15" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0.6, 10.5)
 
-[node name="Spot16" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.6, -62.5)
-
 [node name="Spot17" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 9.6, -25.5)
-
-[node name="Spot18" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, -29.5)
-
-[node name="Spot19" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 15.5, -45.5)
-slot = "air"
 
 [node name="Spot20" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 23.5, 16.5)
 slot = "air"
 
-[node name="Spot21" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 17.5, -35.5)
-slot = "air"
-
 [node name="Spot22" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 19.5, 30.5)
-slot = "air"
-
-[node name="Spot23" parent="Cathedral fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 29.5, -5.5)
 slot = "air"
 
 [node name="Spot24" parent="Cathedral fight/Living here" instance=ExtResource("54")]
@@ -4754,14 +4683,8 @@ trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.6, -0.5)
-
 [node name="Spot2" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 9.6, -1.5)
-
-[node name="Spot3" parent="Cathedral fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 9.6, 10.5)
 
 [node name="Spot4" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.6, -17.5)
@@ -4769,28 +4692,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.6, -17.5)
 [node name="Spot5" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 2.5)
 
-[node name="Spot6" parent="Cathedral fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 9.6, -48.5)
-
 [node name="Spot7" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.6, -15.5)
-
-[node name="Spot8" parent="Cathedral fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9.6, -52.5)
 
 [node name="Spot9" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.6, -23.5)
 
-[node name="Spot10" parent="Cathedral fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 21.5, 4.5)
-slot = "air"
-
 [node name="Spot11" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 21.5, -15.5)
-slot = "air"
-
-[node name="Spot12" parent="Cathedral fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 25.5, -25.5)
 slot = "air"
 
 [node name="Spot13" parent="Cathedral fight/Second" instance=ExtResource("54")]
@@ -4804,51 +4713,24 @@ trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.6, -48.5)
-
 [node name="Spot2" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.6, -37.5)
-
-[node name="Spot3" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.6, 23.5)
-
-[node name="Spot4" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.6, -51.5)
 
 [node name="Spot5" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0.6, -1.5)
 
-[node name="Spot6" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.6, -9.5)
-
 [node name="Spot7" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9.6, -64.5)
 
-[node name="Spot8" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 9.6, 30.5)
-
 [node name="Spot9" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 9.6, -64.5)
-
-[node name="Spot10" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 15.5, -45.5)
-slot = "air"
 
 [node name="Spot11" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 23.5, 16.5)
 slot = "air"
 
-[node name="Spot12" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 17.5, -35.5)
-slot = "air"
-
 [node name="Spot13" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 19.5, 30.5)
-slot = "air"
-
-[node name="Spot14" parent="Cathedral fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 29.5, -5.5)
 slot = "air"
 
 [node name="Spot15" parent="Cathedral fight/Third" instance=ExtResource("54")]
@@ -4878,58 +4760,26 @@ trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -9.5)
-
 [node name="Spot2" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.6, -9.5)
-
-[node name="Spot3" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 9.6, 24.5)
 
 [node name="Spot4" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -49.5)
 
-[node name="Spot5" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.6, 20.5)
-
-[node name="Spot6" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.6, -41.5)
-
 [node name="Spot7" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0.6, -29.5)
-
-[node name="Spot8" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -37.5)
-
-[node name="Spot9" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.6, 28.5)
 
 [node name="Spot10" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9.6, -37.5)
 
-[node name="Spot11" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0.6, 10.5)
-
 [node name="Spot12" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.6, -62.5)
-
-[node name="Spot13" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 9.6, -25.5)
 
 [node name="Spot14" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, -29.5)
 
-[node name="Spot15" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 27.5, -45.5)
-slot = "air"
-
 [node name="Spot16" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 21.5, 4.5)
-slot = "air"
-
-[node name="Spot17" parent="Cathedral fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 21.5, -15.5)
 slot = "air"
 
 [node name="Spot18" parent="Cathedral fight/Last" instance=ExtResource("54")]
@@ -4990,7 +4840,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 48.5, -186)
 script = ExtResource("58")
 size = Vector3(140, 60, 140)
 lives_from = "cathedral_won"
-next_at = 8
+next_at = 4
 breath = 0.8
 at_once = 10
 wins_with = "crown_won"
@@ -5005,14 +4855,8 @@ keep_off = 18
 [node name="Spot1" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.6, 5)
 
-[node name="Spot2" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.484, 7.6, -7.376)
-
 [node name="Spot3" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.203, 7.6, -52.195)
-
-[node name="Spot4" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.086, 7.6, 44.947)
 
 [node name="Spot5" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.512, 1.6, -38.844)
@@ -5020,60 +4864,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.512, 1.6, -38.844)
 [node name="Spot6" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, 49.804)
 
-[node name="Spot7" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.484, 7.6, 7.376)
-
 [node name="Spot8" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.6, -13)
-
-[node name="Spot9" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.413, 1.6, 19.352)
 
 [node name="Spot10" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.6, 20)
 
-[node name="Spot11" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, -49.804)
-
 [node name="Spot12" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 1.6, -12)
-
-[node name="Spot13" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.6, -33)
 
 [node name="Spot14" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, -18)
 
-[node name="Spot15" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.6, 37)
-
 [node name="Spot16" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.796, 7.6, -24.882)
 
-[node name="Spot17" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, 4)
-
 [node name="Spot18" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.899, 7.6, 26.5)
-
-[node name="Spot19" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 13.5, -8)
-slot = "air"
 
 [node name="Spot20" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 38.5, 20)
 slot = "air"
 
-[node name="Spot21" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 36.5, -18)
-slot = "air"
-
 [node name="Spot22" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 17.5, 21)
-slot = "air"
-
-[node name="Spot23" parent="Crown fight/Living here" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 15.5, 32)
 slot = "air"
 
 [node name="Spot24" parent="Crown fight/Living here" instance=ExtResource("54")]
@@ -5114,50 +4928,24 @@ trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.203, 7.6, 52.195)
-
 [node name="Spot2" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 1.6, 19)
-
-[node name="Spot3" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 7.6, -45.899)
-
-[node name="Spot4" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.068, 7.6, 40.6)
 
 [node name="Spot5" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.6, -17)
 
-[node name="Spot6" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 1.6, 5)
-
 [node name="Spot7" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.6, 39)
 
-[node name="Spot8" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1.6, 38)
-
 [node name="Spot9" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.484, 7.6, -7.376)
-
-[node name="Spot10" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.304, 1.6, -53.008)
 
 [node name="Spot11" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 30.5, -8)
 slot = "air"
 
-[node name="Spot12" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 39.5, 6)
-slot = "air"
-
 [node name="Spot13" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 28.5, -6)
-slot = "air"
-
-[node name="Spot14" parent="Crown fight/Second" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, 30)
 slot = "air"
 
 [node name="Spot15" parent="Crown fight/Second" instance=ExtResource("54")]
@@ -5174,35 +4962,17 @@ keep_off = 18
 [node name="Spot1" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.6, 34)
 
-[node name="Spot2" parent="Crown fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.796, 7.6, 24.882)
-
 [node name="Spot3" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.099, 1.6, -49.707)
-
-[node name="Spot4" parent="Crown fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.464, 7.6, -39.387)
 
 [node name="Spot5" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.6, 23)
 
-[node name="Spot6" parent="Crown fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 1.6, 16)
-
-[node name="Spot7" parent="Crown fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.6, -20)
-
 [node name="Spot8" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.6, 27)
 
-[node name="Spot9" parent="Crown fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.6, 5)
-
 [node name="Spot10" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.484, 7.6, -7.376)
-
-[node name="Spot11" parent="Crown fight/Third" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.203, 7.6, -52.195)
 
 [node name="Spot12" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.086, 7.6, 44.947)
@@ -5234,66 +5004,33 @@ trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.512, 1.6, -38.844)
-
 [node name="Spot2" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, 49.804)
-
-[node name="Spot3" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.484, 7.6, 7.376)
 
 [node name="Spot4" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.6, -13)
 
-[node name="Spot5" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.413, 1.6, 19.352)
-
 [node name="Spot6" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.6, 20)
-
-[node name="Spot7" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, -49.804)
 
 [node name="Spot8" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 1.6, -12)
 
-[node name="Spot9" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.6, -33)
-
 [node name="Spot10" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, -18)
-
-[node name="Spot11" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.6, 37)
 
 [node name="Spot12" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.796, 7.6, -24.882)
 
-[node name="Spot13" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, 4)
-
 [node name="Spot14" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.899, 7.6, 26.5)
-
-[node name="Spot15" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 38.5, 20)
-slot = "air"
 
 [node name="Spot16" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 36.5, -18)
 slot = "air"
 
-[node name="Spot17" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 17.5, 21)
-slot = "air"
-
 [node name="Spot18" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 15.5, 32)
-slot = "air"
-
-[node name="Spot19" parent="Crown fight/Last" instance=ExtResource("54")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 14.5, -13)
 slot = "air"
 
 [node name="Spot20" parent="Crown fight/Last" instance=ExtResource("54")]

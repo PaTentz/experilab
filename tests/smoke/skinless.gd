@@ -614,11 +614,11 @@ func _ray_at_parts(from: Vector3, to: Vector3, player) -> PhysicsRayQueryParamet
 
 
 func _skinless_mode_checks() -> void:
-	await _pack_mode_checks(18, "headsman", 2, 2)
+	await _pack_mode_checks(18, "headsman", 1, 1)
 	await _pack_mode_checks(19, "chandelier", 2)
-	await _pack_mode_checks(20, "family reunion", 2, 2)
-	await _pack_mode_checks(21, "undertaker", 3, 2)
-	await _pack_mode_checks(22, "hide", 5, 3)
+	await _pack_mode_checks(20, "family reunion", 1, 1)
+	await _pack_mode_checks(21, "undertaker", 2, 2)
+	await _pack_mode_checks(22, "hide", 3, 3)
 	await _pack_mode_checks(24, "choir", 5, 2)   # (one letting go as the next fills)
 	await _pack_mode_checks(25, "witness", 2, 2)
 	await _pack_mode_checks(26, "knot", 2, 2)

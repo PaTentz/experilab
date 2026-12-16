@@ -1070,7 +1070,9 @@ Now, 90 s of running the very same lap without dodging: Undertaker hits 22 times
 Reunion 6 (other runs differ a lot). The Chandelier is untouched, and nothing slows you.
 - They go faster when you do (by a share, never all of it), go where you'll come by instead of after you, learn the lap you keep running, and aim
   for where you'll be when the blow lands, in the air too. The answer: change your way as they strike.
-- Together: Rawhide 4 (two attack at once), Hide 5 (three), Undertaker 3 (two), Headsman and Family Reunion 2 (both).
+- Together (since 2026-12-16, "decrease the amount of the  RAW-FLESH enemies to half, in all places"): Rawhide 2, Hide 3, Undertaker 2, Headsman and Family Reunion 1.
+  In the Throat half of each too: 34 Rawhide, 24 Hide, 8 Undertaker, 9 Headsman, 7 Family Reunion (were 68, 47, 16, 18, 13). The Chandelier as it was.
+  A new wave comes when 4 are left (was 7 and 8).
 - Patrols: in the bone hall a pack of three Rawhides walks up and down, and two Hides fly a round above. They see ahead, not behind.
 **For the user to judge by playing:** if it's too much at normal running speed, how many at once, how early they cut you off.
 
