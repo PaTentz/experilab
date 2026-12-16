@@ -350,6 +350,8 @@ func _grenade_checks(player, at: Vector3) -> void:
 	_check("sparks: Max Distance is how far they get (a bigger explosion's further); as it comes there's no limit",
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 10.0], limits)
 	lab.set_value("Explosion sparks", "max_distance", null)
+	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 7, found)
 	lab.set_value("FX", "kill_bursts_enabled", null)
 	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT))
 	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))

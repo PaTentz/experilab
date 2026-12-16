@@ -860,6 +860,7 @@ const NAMES := {
 		"brightness": "Spark Brightness",
 		"pattern": "Flight Pattern",
 		"speed": "Spark Speed",
+		"max_distance": "Max Spark Distance",
 		"upward": "Extra Upward Speed",
 		"start_distance": "Start Distance",
 		"time": "Spark Duration",
