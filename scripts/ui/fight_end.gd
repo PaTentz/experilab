@@ -22,6 +22,14 @@ func fade(dim: float, k: float) -> void:
 	(%Box as CanvasItem).modulate.a = k
 
 
+## Fade all but the keys (0..1): you won, and there's something to see. After show_won.
+func only_hint(k: float) -> void:
+	(%Dim as CanvasItem).self_modulate.a = 1.0 - k
+	for c in (%Box as Node).get_children():
+		if c.name != &"Hint":
+			(c as CanvasItem).modulate.a = 1.0 - k
+
+
 ## Won: the name beaten, tries and time, your best time if it was better, the style line, the leave key.
 func show_won(title: String, sub: String, best_time: String, style_main: String, style_best: String, style_color: Color, hint: String) -> void:
 	_only(["Title", "Sub", "BestTime", "StyleRow", "Hint"])

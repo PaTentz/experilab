@@ -88,6 +88,18 @@ wear another look (`look`). **Breath** (scripts/levels/breath.gd) is a much hard
 The edge of a place up in the sky: fall into its box and you're back where you last stood on firm floor, as you
 were. No death, no checkpoint, the fight goes on. `clear`: nothing within this many metres of its middle.
 
+## A way through to another place (WayThrough, scripts/levels/zones/way_through.gd)
+
+Touch its box and you're in another place, thrown out of a WayThrough there. `to`: the mode ("throat"); empty = the
+fight you came from (none: RAWHIDE). `out_of`: the node's name over there. `throws`: how fast you come out of this
+one. `skin`: a TornSkin it's shut by. Used by the Pit's ceiling, the hole in the bone hall and the one in the Crown.
+
+## Torn skin (TornSkin, scripts/levels/decor/torn_skin.gd)
+
+A skin grown over a hole. Solid until it tears (`tears_with`: a level event, "fight_won" in the Pit, "crown_won" in the
+Crown), then it hangs in strips and its light comes through. Come back through it and it grows shut behind you.
+Lab > World > Torn skin: the blood, how long it takes.
+
 ## Falling ash (AshFall, scripts/levels/decor/ash_fall.gd)
 
 Ash coming down round you while you're in its box. Lab > World > Falling ash: on or off, how much.

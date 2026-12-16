@@ -1,36 +1,28 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/grid_checker.png" id="1"]
-
-[sub_resource type="Gradient" id="g"]
-offsets = PackedFloat32Array(0.25, 0.75)
-colors = PackedColorArray(0.62, 0.56, 0.54, 1, 1, 1, 1, 1)
-
-[sub_resource type="FastNoiseLite" id="n"]
-frequency = 0.006
-fractal_octaves = 3
-
-[sub_resource type="NoiseTexture2D" id="t"]
-width = 512
-height = 512
-seamless = true
-color_ramp = SubResource("g")
-noise = SubResource("n")
+[ext_resource type="Shader" path="res://assets/shaders/level_stone.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone_normal.png" id="3"]
 
 [resource]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.74, 0.73, 0.70, 1)
-albedo_texture = ExtResource("1")
-roughness = 0.9
-detail_enabled = true
-detail_blend_mode = 3
-detail_uv_layer = 1
-detail_albedo = SubResource("t")
-uv1_scale = Vector3(0.25, 0.25, 0.25)
-uv1_triplanar = true
-uv1_world_triplanar = true
-uv2_scale = Vector3(0.04, 0.04, 0.04)
-uv2_triplanar = true
-uv2_world_triplanar = true
-texture_filter = 5
+shader = ExtResource("1")
+shader_parameter/stone = ExtResource("2")
+shader_parameter/stone_normal = ExtResource("3")
+shader_parameter/colour_a = Color(0.47, 0.455, 0.43, 1)
+shader_parameter/colour_b = Color(0.27, 0.255, 0.24, 1)
+shader_parameter/corner = Color(0.03, 0.016, 0.015, 1)
+shader_parameter/worn = Color(0.68, 0.65, 0.59, 1)
+shader_parameter/worn_amount = 0.65
+shader_parameter/size = 6.0
+shader_parameter/stretch = 1.0
+shader_parameter/bump = 1.1
+shader_parameter/cracks = 0.4
+shader_parameter/stain = Color(0.1, 0.02, 0.014, 1)
+shader_parameter/stain_amount = 0.75
+shader_parameter/dust = Color(0.52, 0.5, 0.47, 1)
+shader_parameter/dust_amount = 0.3
+shader_parameter/swirl = 0.0
+shader_parameter/low_colour = Color(0.4, 0.13, 0.1, 1)
+shader_parameter/low_at = -4.0
+shader_parameter/high_at = 11.0
+shader_parameter/low_amount = 0.8

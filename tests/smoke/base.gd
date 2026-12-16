@@ -263,3 +263,17 @@ func _tel():
 ## One of this run's telemetry numbers (0 if never counted).
 func _stat(key: String) -> float:
 	return float(root.get_node("Telemetry")._run_stats.get(key, 0.0))
+
+
+## Is this point in the air of a room cut out of rock? (The rock is only a skin that faces the air: from inside it a
+## ray goes out through it, and the way back is stopped.)
+func _in_the_open(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var seen := 0
+	for way: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + way * 120.0, 1))
+		if r.is_empty():
+			continue
+		seen += 1
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(r["position"] - way * 0.05, at, 1)).is_empty():
+			return false
+	return seen > 0

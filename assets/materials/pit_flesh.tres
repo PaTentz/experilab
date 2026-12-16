@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/level_stone.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone_normal.png" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/stone = ExtResource("2")
+shader_parameter/stone_normal = ExtResource("3")
+shader_parameter/swirl = 0.0
+shader_parameter/colour_a = Color(0.4, 0.045, 0.038, 1)
+shader_parameter/colour_b = Color(0.15, 0.008, 0.011, 1)
+shader_parameter/corner = Color(0.03, 0, 0.002, 1)
+shader_parameter/worn = Color(0.72, 0.38, 0.31, 1)
+shader_parameter/worn_amount = 0.55
+shader_parameter/size = 4.0
+shader_parameter/stretch = 3.5
+shader_parameter/bump = 1.2
+shader_parameter/cracks = 0.55
+shader_parameter/stain = Color(0.11, 0.004, 0.006, 1)
+shader_parameter/stain_amount = 0.7
+shader_parameter/wet = 0.95
+shader_parameter/running = 0.5

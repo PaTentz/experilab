@@ -224,7 +224,9 @@ static func warm(path: String) -> void:
 ## The place a mode plays in, warmed (see warm).
 static func warm_mode(m: int) -> void:
 	var info := Modes.get_mode(m)
-	if info != null and not info.arena().is_empty():
+	if info != null and info.is_kit():
+		warm(info.fight_arena)
+	elif info != null and not info.arena().is_empty():
 		warm(info.arena()[1])
 
 
@@ -266,6 +268,7 @@ func _build_level(level_name: String, path: String) -> void:
 		if Modes.is_hub(mode):
 			Progress.return_to = ""
 			Progress.trip_from = -1
+		_come_out(level, p)
 
 
 ## The door you went through to a fight, anywhere in this level (placed deep in its scene too).
@@ -302,6 +305,7 @@ func _build_fight(info: ModeInfo) -> void:
 	var p := get_parent().get_node_or_null("Player") as Player
 	if p != null:
 		p._spawn = p.global_transform   # (a respawn puts you here, not at the classic box)
+		_come_out(a, p)
 	_put_sky(a)
 
 
@@ -384,6 +388,28 @@ func _on_door(target: int, door: Node) -> void:
 		go_mode(target)
 	else:
 		back_to_hub()
+
+
+## Into a WayThrough: the place it leads to, out of its other end.
+func go_through(way: WayThrough) -> void:
+	if Transition.phase == Transition.Phase.OUT or Transition.phase == Transition.Phase.WAIT:
+		return
+	Telemetry.log_event("way", {"from": arena.to_lower(), "to": Modes.key_of(way.leads_to())})
+	var m := way.leads_to()   # (before the next line: it may be the fight left last)
+	if fight != null:
+		Progress.fight_left = mode
+	Progress.trip_mode = -1
+	Progress.out_of = way.out_of
+	go_mode(m)
+
+
+# You came here by a WayThrough: out of its other end (once: the next start here is a normal one).
+func _come_out(place: Node, p: Player) -> void:
+	var by := Progress.out_of
+	Progress.out_of = ""
+	var way := place.find_child(by, true, false) as WayThrough if by != "" else null
+	if way != null:
+		way.bring_out(p)
 
 
 ## Leave a door trip: the fight is dropped (fresh next time), the hub you came from

@@ -378,6 +378,11 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   hitch of up to 25 ms.
 - **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd).
 
+**The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
+assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under
+the gallery, ledges filled in underneath; iron bridges only over open air. Enemies start where they did, but HASP's second
+one (3 m nearer the middle: its old spot is inside a slope now). A won fight fires the level event "fight_won".
+
 ## 5f. What CHOIR brought (2026-12-16)
 
 - **Taking turns** (`FighterDef.take_turns`, `turns_within`): at most this many of a kind wind an attack up at once, the one that waited

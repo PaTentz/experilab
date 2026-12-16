@@ -777,6 +777,10 @@ const NAMES := {
 	"The Throat's breath": {
 		"enabled": "It Breathes",
 	},
+	"Torn skin": {
+		"blood": "It Bleeds",
+		"tear_time": "Tearing Time",
+	},
 	"Floating things": {
 		"moving": "They Drift",
 		"speed_scale": "Drift Speed (times)",

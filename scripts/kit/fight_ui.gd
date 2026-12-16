@@ -86,6 +86,8 @@ extends Control
 @export var death_screen := true
 ## How dark the screen gets behind its words: 1 = as normal, 0 = not at all.
 @export_range(0.0, 1.0, 0.05) var end_dark := 1.0
+## Where a won fight opens a way on (the Pit's ceiling), its words and the dark behind them go after this many seconds, so you see it.
+@export_range(1.0, 20.0, 0.5) var won_stays := 3.5
 
 var _bars := {}       ## fighter id -> {chip, frac, hold, seen}
 var _tells := {}      ## fighter id -> when its wind-up started (real time), while warned
@@ -380,6 +382,7 @@ func _warn_arrow(at: Vector2, dir: Vector2, col: Color) -> void:
 func _fill_end(a: FightArena) -> void:
 	var t := a.since_end()
 	end_screen.fade(clampf(t / 0.4, 0.0, 1.0) * end_dark, clampf((t - 0.25) / 0.3, 0.0, 1.0) if t >= 0.25 else 0.0)
+	var on := a.won and a.way_on()
 	var r := a.record()
 	var m := a.main_fighter()
 	var name := a.ended_name.to_upper()
@@ -388,13 +391,16 @@ func _fill_end(a: FightArena) -> void:
 	var st_best := String(st[1]) if not st.is_empty() else ""
 	var st_col := Color(_player().style.fight_stats()["best_color"]) if not st.is_empty() else Color.WHITE
 	var leave := Pad.button_for("pad_use") if Pad.using_pad else Keys.name_of("interact", false, false).to_lower()
+	if not a.won:
+		end_screen.only_hint(0.0)
 	if a.won:
 		var tries := int(r["tries"])
 		var best_t := float(r["best_time"])
 		end_screen.show_won("%s BEATEN" % name if name != "" else "BEATEN",
 			"%d %s" % [tries, "try" if tries == 1 else "tries"] + ("  ·  %s" % Run.format_time(a.time) if a.ended_boss else ""),
 			("best time %s" % Run.format_time(best_t)) if a.ended_boss and best_t >= 0.0 and best_t < a.time else "",
-			st_main, st_best, st_col, ("%s  leave" % leave) if t >= a.retry_delay else "")
+			st_main, st_best, st_col, (("the ceiling is open   ·   " if on else "") + "%s  leave" % leave) if t >= a.retry_delay else "")
+		end_screen.only_hint(smoothstep(won_stays, won_stays + 0.8, t) if on else 0.0)
 		return
 	var phased := m != null and not m.def.phases.is_empty()
 	var got := "%d%%" % roundi(a.progress * 100.0) + (("  ·  phase %d" % a.phase_reached) if phased else "")

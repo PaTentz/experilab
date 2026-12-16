@@ -32,47 +32,50 @@
 [ext_resource type="Resource" path="res://assets/models/levels/throat_float_blade_east_body.res" id="30"]
 [ext_resource type="Resource" path="res://assets/models/levels/throat_float_blade_south_body.res" id="31"]
 [ext_resource type="Resource" path="res://assets/models/levels/throat_float_crown_body.res" id="32"]
-[ext_resource type="Resource" path="res://assets/models/levels/throat_old_crown.res" id="33"]
-[ext_resource type="Resource" path="res://resources/surfaces/throat/ribs_wall.tres" id="34"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/round_room.tscn" id="35"]
-[ext_resource type="Resource" path="res://resources/surfaces/throat/ribs_bone.tres" id="36"]
-[ext_resource type="Resource" path="res://resources/surfaces/throat/well_ledge.tres" id="37"]
-[ext_resource type="PackedScene" path="res://scenes/pieces/buttress.tscn" id="38"]
-[ext_resource type="Material" path="res://assets/materials/throat/shaft_pale.tres" id="39"]
-[ext_resource type="Material" path="res://assets/materials/throat/shaft_cold.tres" id="40"]
-[ext_resource type="Material" path="res://assets/materials/throat/shaft_ash.tres" id="41"]
-[ext_resource type="Material" path="res://assets/materials/throat/glass_rose.tres" id="42"]
-[ext_resource type="Material" path="res://assets/materials/throat/glass_window.tres" id="43"]
-[ext_resource type="Resource" path="res://resources/skies/throat_cathedral.tres" id="44"]
-[ext_resource type="PackedScene" path="res://scenes/zones/sky_zone.tscn" id="45"]
-[ext_resource type="PackedScene" path="res://scenes/props/candles.tscn" id="46"]
-[ext_resource type="Script" path="res://scripts/levels/decor/flame_light.gd" id="47"]
-[ext_resource type="PackedScene" path="res://scenes/props/candle_wheel.tscn" id="48"]
-[ext_resource type="PackedScene" path="res://scenes/props/torch.tscn" id="49"]
-[ext_resource type="Script" path="res://scripts/kit/pack_entry.gd" id="50"]
-[ext_resource type="PackedScene" path="res://scenes/kit/beast.tscn" id="51"]
-[ext_resource type="PackedScene" path="res://scenes/parts/enemy_group.tscn" id="52"]
-[ext_resource type="PackedScene" path="res://scenes/parts/enemy_spot.tscn" id="53"]
-[ext_resource type="PackedScene" path="res://scenes/kit/hide.tscn" id="54"]
-[ext_resource type="PackedScene" path="res://scenes/kit/chandelier.tscn" id="55"]
-[ext_resource type="PackedScene" path="res://scenes/kit/undertaker.tscn" id="56"]
-[ext_resource type="Script" path="res://scripts/levels/encounter.gd" id="57"]
-[ext_resource type="PackedScene" path="res://scenes/kit/headsman.tscn" id="58"]
-[ext_resource type="PackedScene" path="res://scenes/kit/reunion.tscn" id="59"]
-[ext_resource type="PackedScene" path="res://scenes/kit/choir.tscn" id="60"]
-[ext_resource type="Resource" path="res://resources/skies/throat_crown.tres" id="61"]
-[ext_resource type="Script" path="res://scripts/levels/decor/ash_fall.gd" id="62"]
-[ext_resource type="Script" path="res://scripts/levels/zones/brink.gd" id="63"]
-[ext_resource type="Material" path="res://assets/materials/throat/breath.tres" id="64"]
-[ext_resource type="Script" path="res://scripts/levels/breath.gd" id="65"]
-[ext_resource type="PackedScene" path="res://scenes/zones/checkpoint.tscn" id="66"]
-[ext_resource type="Material" path="res://assets/materials/throat/shaft_eye.tres" id="67"]
-[ext_resource type="Material" path="res://assets/materials/throat/ash_sea.tres" id="68"]
-[ext_resource type="PackedScene" path="res://scenes/props/iron_gate.tscn" id="69"]
-[ext_resource type="PackedScene" path="res://scenes/zones/fall_line.tscn" id="70"]
-[ext_resource type="Script" path="res://scripts/kit/body_on_show.gd" id="71"]
-[ext_resource type="PackedScene" path="res://scenes/kit/bodies/witness_body.tscn" id="72"]
-[ext_resource type="PackedScene" path="res://scenes/kit/bodies/knock_body.tscn" id="73"]
+[ext_resource type="Resource" path="res://resources/surfaces/pit_flesh.tres" id="33"]
+[ext_resource type="Resource" path="res://assets/models/levels/throat_old_crown.res" id="34"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/ribs_wall.tres" id="35"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/round_room.tscn" id="36"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/ribs_bone.tres" id="37"]
+[ext_resource type="Resource" path="res://resources/surfaces/throat/well_ledge.tres" id="38"]
+[ext_resource type="PackedScene" path="res://scenes/pieces/buttress.tscn" id="39"]
+[ext_resource type="Material" path="res://assets/materials/throat/shaft_pale.tres" id="40"]
+[ext_resource type="Material" path="res://assets/materials/throat/shaft_cold.tres" id="41"]
+[ext_resource type="Material" path="res://assets/materials/throat/shaft_ash.tres" id="42"]
+[ext_resource type="Material" path="res://assets/materials/throat/glass_rose.tres" id="43"]
+[ext_resource type="Material" path="res://assets/materials/throat/glass_window.tres" id="44"]
+[ext_resource type="Resource" path="res://resources/skies/throat_cathedral.tres" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/zones/sky_zone.tscn" id="46"]
+[ext_resource type="PackedScene" path="res://scenes/props/candles.tscn" id="47"]
+[ext_resource type="Script" path="res://scripts/levels/decor/flame_light.gd" id="48"]
+[ext_resource type="PackedScene" path="res://scenes/props/candle_wheel.tscn" id="49"]
+[ext_resource type="PackedScene" path="res://scenes/props/torch.tscn" id="50"]
+[ext_resource type="Script" path="res://scripts/kit/pack_entry.gd" id="51"]
+[ext_resource type="PackedScene" path="res://scenes/kit/beast.tscn" id="52"]
+[ext_resource type="PackedScene" path="res://scenes/parts/enemy_group.tscn" id="53"]
+[ext_resource type="PackedScene" path="res://scenes/parts/enemy_spot.tscn" id="54"]
+[ext_resource type="PackedScene" path="res://scenes/kit/hide.tscn" id="55"]
+[ext_resource type="PackedScene" path="res://scenes/kit/chandelier.tscn" id="56"]
+[ext_resource type="PackedScene" path="res://scenes/kit/undertaker.tscn" id="57"]
+[ext_resource type="Script" path="res://scripts/levels/encounter.gd" id="58"]
+[ext_resource type="PackedScene" path="res://scenes/kit/headsman.tscn" id="59"]
+[ext_resource type="PackedScene" path="res://scenes/kit/reunion.tscn" id="60"]
+[ext_resource type="PackedScene" path="res://scenes/kit/choir.tscn" id="61"]
+[ext_resource type="Resource" path="res://resources/skies/throat_crown.tres" id="62"]
+[ext_resource type="Script" path="res://scripts/levels/decor/ash_fall.gd" id="63"]
+[ext_resource type="Script" path="res://scripts/levels/zones/brink.gd" id="64"]
+[ext_resource type="Material" path="res://assets/materials/throat/breath.tres" id="65"]
+[ext_resource type="Script" path="res://scripts/levels/breath.gd" id="66"]
+[ext_resource type="PackedScene" path="res://scenes/zones/checkpoint.tscn" id="67"]
+[ext_resource type="Material" path="res://assets/materials/throat/shaft_eye.tres" id="68"]
+[ext_resource type="Material" path="res://assets/materials/throat/ash_sea.tres" id="69"]
+[ext_resource type="PackedScene" path="res://scenes/props/iron_gate.tscn" id="70"]
+[ext_resource type="PackedScene" path="res://scenes/zones/way_through.tscn" id="71"]
+[ext_resource type="PackedScene" path="res://scenes/parts/torn_skin.tscn" id="72"]
+[ext_resource type="PackedScene" path="res://scenes/zones/fall_line.tscn" id="73"]
+[ext_resource type="Script" path="res://scripts/kit/body_on_show.gd" id="74"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/witness_body.tscn" id="75"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/knock_body.tscn" id="76"]
 
 [sub_resource type="CylinderMesh" id="Shaft1"]
 top_radius = 1.4
@@ -126,143 +129,143 @@ size = Vector2(7, 16)
 size = Vector2(7, 16)
 
 [sub_resource type="Resource" id="pack10"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 3
 
 [sub_resource type="Resource" id="pack11"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 3
 
 [sub_resource type="Resource" id="pack12"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 2
 
 [sub_resource type="Resource" id="pack13"]
-script = ExtResource("50")
-fighter = ExtResource("55")
+script = ExtResource("51")
+fighter = ExtResource("56")
 count = 1
 
 [sub_resource type="Resource" id="pack14"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 2
 
 [sub_resource type="Resource" id="pack15"]
-script = ExtResource("50")
-fighter = ExtResource("56")
+script = ExtResource("51")
+fighter = ExtResource("57")
 count = 2
 
 [sub_resource type="Resource" id="pack16"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 3
 
 [sub_resource type="Resource" id="pack17"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 4
 
 [sub_resource type="Resource" id="pack18"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 3
 
 [sub_resource type="Resource" id="pack19"]
-script = ExtResource("50")
-fighter = ExtResource("58")
+script = ExtResource("51")
+fighter = ExtResource("59")
 count = 3
 
 [sub_resource type="Resource" id="pack20"]
-script = ExtResource("50")
-fighter = ExtResource("59")
+script = ExtResource("51")
+fighter = ExtResource("60")
 count = 1
 
 [sub_resource type="Resource" id="pack21"]
-script = ExtResource("50")
-fighter = ExtResource("56")
+script = ExtResource("51")
+fighter = ExtResource("57")
 count = 3
 
 [sub_resource type="Resource" id="pack22"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 11
 
 [sub_resource type="Resource" id="pack23"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 6
 
 [sub_resource type="Resource" id="pack24"]
-script = ExtResource("50")
-fighter = ExtResource("60")
+script = ExtResource("51")
+fighter = ExtResource("61")
 count = 5
 
 [sub_resource type="Resource" id="pack25"]
-script = ExtResource("50")
-fighter = ExtResource("58")
+script = ExtResource("51")
+fighter = ExtResource("59")
 count = 2
 
 [sub_resource type="Resource" id="pack26"]
-script = ExtResource("50")
-fighter = ExtResource("56")
+script = ExtResource("51")
+fighter = ExtResource("57")
 count = 2
 
 [sub_resource type="Resource" id="pack27"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 5
 
 [sub_resource type="Resource" id="pack28"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 4
 
 [sub_resource type="Resource" id="pack29"]
-script = ExtResource("50")
-fighter = ExtResource("59")
+script = ExtResource("51")
+fighter = ExtResource("60")
 count = 3
 
 [sub_resource type="Resource" id="pack30"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 6
 
 [sub_resource type="Resource" id="pack31"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 5
 
 [sub_resource type="Resource" id="pack32"]
-script = ExtResource("50")
-fighter = ExtResource("60")
+script = ExtResource("51")
+fighter = ExtResource("61")
 count = 5
 
 [sub_resource type="Resource" id="pack33"]
-script = ExtResource("50")
-fighter = ExtResource("59")
+script = ExtResource("51")
+fighter = ExtResource("60")
 count = 2
 
 [sub_resource type="Resource" id="pack34"]
-script = ExtResource("50")
-fighter = ExtResource("58")
+script = ExtResource("51")
+fighter = ExtResource("59")
 count = 3
 
 [sub_resource type="Resource" id="pack35"]
-script = ExtResource("50")
-fighter = ExtResource("56")
+script = ExtResource("51")
+fighter = ExtResource("57")
 count = 3
 
 [sub_resource type="Resource" id="pack36"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 6
 
 [sub_resource type="Resource" id="pack37"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 4
 
 [sub_resource type="QuadMesh" id="door_light"]
@@ -278,88 +281,88 @@ emission = Color(0.8, 0.9, 1, 1)
 emission_energy_multiplier = 3.0
 
 [sub_resource type="Resource" id="pack40"]
-script = ExtResource("50")
-fighter = ExtResource("58")
+script = ExtResource("51")
+fighter = ExtResource("59")
 count = 3
 
 [sub_resource type="Resource" id="pack41"]
-script = ExtResource("50")
-fighter = ExtResource("59")
+script = ExtResource("51")
+fighter = ExtResource("60")
 count = 2
 
 [sub_resource type="Resource" id="pack42"]
-script = ExtResource("50")
-fighter = ExtResource("56")
+script = ExtResource("51")
+fighter = ExtResource("57")
 count = 3
 
 [sub_resource type="Resource" id="pack43"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 10
 
 [sub_resource type="Resource" id="pack44"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 6
 
 [sub_resource type="Resource" id="pack45"]
-script = ExtResource("50")
-fighter = ExtResource("60")
+script = ExtResource("51")
+fighter = ExtResource("61")
 count = 5
 
 [sub_resource type="Resource" id="pack46"]
-script = ExtResource("50")
-fighter = ExtResource("58")
+script = ExtResource("51")
+fighter = ExtResource("59")
 count = 3
 
 [sub_resource type="Resource" id="pack47"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 7
 
 [sub_resource type="Resource" id="pack48"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 5
 
 [sub_resource type="Resource" id="pack49"]
-script = ExtResource("50")
-fighter = ExtResource("59")
+script = ExtResource("51")
+fighter = ExtResource("60")
 count = 3
 
 [sub_resource type="Resource" id="pack50"]
-script = ExtResource("50")
-fighter = ExtResource("56")
+script = ExtResource("51")
+fighter = ExtResource("57")
 count = 3
 
 [sub_resource type="Resource" id="pack51"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 6
 
 [sub_resource type="Resource" id="pack52"]
-script = ExtResource("50")
-fighter = ExtResource("60")
+script = ExtResource("51")
+fighter = ExtResource("61")
 count = 5
 
 [sub_resource type="Resource" id="pack53"]
-script = ExtResource("50")
-fighter = ExtResource("58")
+script = ExtResource("51")
+fighter = ExtResource("59")
 count = 4
 
 [sub_resource type="Resource" id="pack54"]
-script = ExtResource("50")
-fighter = ExtResource("59")
+script = ExtResource("51")
+fighter = ExtResource("60")
 count = 2
 
 [sub_resource type="Resource" id="pack55"]
-script = ExtResource("50")
-fighter = ExtResource("51")
+script = ExtResource("51")
+fighter = ExtResource("52")
 count = 8
 
 [sub_resource type="Resource" id="pack56"]
-script = ExtResource("50")
-fighter = ExtResource("54")
+script = ExtResource("51")
+fighter = ExtResource("55")
 count = 6
 
 [sub_resource type="CylinderMesh" id="ShaftEye"]
@@ -2965,6 +2968,78 @@ surface = ExtResource("9")
 carves = true
 joint = 0.7
 
+[node name="SkinLips" parent="Crown/Hole" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.994, 54.6, -136.52)
+radius = 4.2
+top_radius = 3.5
+height = 1.65
+surface = ExtResource("33")
+joint = 0.9
+
+[node name="SkinCord1" parent="Crown/Hole" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.122, 55.45, -133.419)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(2.394, -0.02, 6.578)
+surface = ExtResource("33")
+carves = false
+joint = 0.25
+bend = Vector3(1.41, 0, -0.513)
+
+[node name="SkinCord2" parent="Crown/Hole" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.281, 55.45, -136.233)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(8.966, -0.02, 0.784)
+surface = ExtResource("33")
+carves = false
+joint = 0.25
+bend = Vector3(-0.174, 0, 1.992)
+
+[node name="SkinCord3" parent="Crown/Hole" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.644, 55.45, -139.378)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(3, -0.02, -5.196)
+surface = ExtResource("33")
+carves = false
+joint = 0.25
+bend = Vector3(-0.866, 0, -0.5)
+
+[node name="SkinCord4" parent="Crown/Hole" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.101, 55.45, -139.223)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(-4.589, -0.02, -6.553)
+surface = ExtResource("33")
+carves = false
+joint = 0.25
+bend = Vector3(-1.638, 0, 1.147)
+
+[node name="SkinCord5" parent="Crown/Hole" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.136, 55.45, -134.87)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(-7.794, -0.02, 4.5)
+surface = ExtResource("33")
+carves = false
+joint = 0.25
+bend = Vector3(-1, 0, -1.732)
+
+[node name="SkinHole" parent="Crown/Hole" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.994, 45.5, -136.52)
+radius = 2.9
+top_radius = 2.7
+height = 14
+surface = ExtResource("33")
+carves = true
+joint = 0.3
+
 [node name="OldCrown" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.97437, -0.224951, 0, 0.224951, 0.97437, 0, 63.7, -172)
 script = ExtResource("3")
@@ -2973,7 +3048,7 @@ cell = 0.45
 blend = 0.4
 wander = 0.12
 wander_size = 6
-baked = ExtResource("33")
+baked = ExtResource("34")
 
 [node name="Hoop" parent="OldCrown" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.4, 0)
@@ -3149,12 +3224,12 @@ height = 2.1
 joint = 0.3
 surface = ExtResource("17")
 
-[node name="Start" parent="Stone/Ribs" instance=ExtResource("35")]
+[node name="Start" parent="Stone/Ribs" instance=ExtResource("36")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 27)
 radius = 9.5
 walls = 3
 dome = 8
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="Hall" parent="Stone/Ribs" instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
@@ -3163,43 +3238,43 @@ walls = 4.5
 dome = 8
 to = Vector3(0, 0, -51.3)
 bend = Vector3(7, 0, 0)
-surface = ExtResource("34")
+surface = ExtResource("35")
 
-[node name="SideLeft" parent="Stone/Ribs" instance=ExtResource("35")]
+[node name="SideLeft" parent="Stone/Ribs" instance=ExtResource("36")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.995, 0, 6)
 radius = 5
 walls = 3
 dome = 4
-surface = ExtResource("34")
+surface = ExtResource("35")
 
-[node name="SideRight" parent="Stone/Ribs" instance=ExtResource("35")]
+[node name="SideRight" parent="Stone/Ribs" instance=ExtResource("36")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.129, 1.6, -12)
 radius = 5.5
 walls = 3
 dome = 5
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="CrackAbove1" parent="Stone/Ribs" instance=ExtResource("11")]
 transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, 3.778, 9, 8)
 size = Vector3(1.6, 14, 7)
 carves = true
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="CrackAbove2" parent="Stone/Ribs" instance=ExtResource("11")]
 transform = Transform3D(0.951057, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.951057, 1.93, 9, -14)
 size = Vector3(1.4, 14, 8)
 carves = true
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="Ledge" parent="Stone/Ribs" instance=ExtResource("11")]
 transform = Transform3D(0.997564, 0, -0.069756, 0, 1, 0, 0.069756, 0, 0.997564, -3.471, -1, -11)
 size = Vector3(5, 4.4, 19)
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="StepUp" parent="Stone/Ribs" instance=ExtResource("11")]
 transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -0.971, -1, 0.6)
 size = Vector3(3.6, 2.7, 3.4)
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="RightRamp" parent="Stone/Ribs" instance=ExtResource("12")]
 transform = Transform3D(0.374607, 0, -0.927184, 0, 1, 0, 0.927184, 0, 0.374607, 6.64, -0.05, -7.6)
@@ -3207,7 +3282,7 @@ width = 5
 rise = 1.65
 run = 5
 thickness = 2
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="Rib1" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.997564, 1.232, -0.4, 17)
@@ -3218,7 +3293,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib2" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 2.279, -0.4, 11.5)
@@ -3229,7 +3304,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib3" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.996195, 0, 0.087156, 0, 1, 0, -0.087156, 0, 0.996195, 3.005, -0.4, 6)
@@ -3240,7 +3315,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib4" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.999391, 0, -0.034899, 0, 1, 0, 0.034899, 0, 0.999391, 3.408, -0.4, 0.5)
@@ -3251,7 +3326,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib5" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.994522, 0, -0.104528, 0, 1, 0, 0.104528, 0, 0.994522, 3.49, -0.4, -5)
@@ -3262,7 +3337,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib6" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.987688, 0, -0.156434, 0, 1, 0, 0.156434, 0, 0.987688, 3.25, -0.4, -10.5)
@@ -3273,7 +3348,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib7" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, 0.978148, 2.689, -0.4, -16)
@@ -3284,7 +3359,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Rib8" parent="Stone/Ribs" instance=ExtResource("13")]
 transform = Transform3D(0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, 0.970296, 1.805, -0.4, -21.5)
@@ -3295,7 +3370,7 @@ top = 1
 deep = 1.5
 roundness = 1
 joint = 0.5
-surface = ExtResource("36")
+surface = ExtResource("37")
 
 [node name="Spine1" parent="Stone/Ribs" instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11, 19)
@@ -3306,28 +3381,136 @@ to = Vector3(0, 0, -43)
 bend = Vector3(6.3, 0, 0)
 carves = false
 joint = 0.7
-surface = ExtResource("36")
+surface = ExtResource("37")
+
+[node name="HoleLips" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 32.2)
+radius = 3.6
+top_radius = 3.3
+height = 1.45
+joint = 0.9
+surface = ExtResource("33")
+
+[node name="HoleCord1" parent="Stone/Ribs" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.624, -0.45, 35.134)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(0.936, -0.12, 4.402)
+bend = Vector3(0.587, 0, -0.125)
+carves = false
+joint = 0.25
+surface = ExtResource("33")
+
+[node name="HoleCord2" parent="Stone/Ribs" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.898, -0.45, 32.976)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(7.727, -0.12, 2.071)
+bend = Vector3(-0.518, 0, 1.932)
+carves = false
+joint = 0.25
+surface = ExtResource("33")
+
+[node name="HoleCord3" parent="Stone/Ribs" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.45, 29.602)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(4.5, -0.12, -7.794)
+bend = Vector3(-2.165, 0, -1.25)
+carves = false
+joint = 0.25
+surface = ExtResource("33")
+
+[node name="HoleCord4" parent="Stone/Ribs" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.268, -0.45, 29.481)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(-4.649, -0.12, -9.969)
+bend = Vector3(1.813, 0, -0.845)
+carves = false
+joint = 0.25
+surface = ExtResource("33")
+
+[node name="HoleCord5" parent="Stone/Ribs" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.819, -0.45, 33.226)
+width = 0.9
+walls = 0.4
+dome = 0.4
+to = Vector3(-7.518, -0.12, 2.736)
+bend = Vector3(0.684, 0, 1.879)
+carves = false
+joint = 0.25
+surface = ExtResource("33")
+
+[node name="HoleDown" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -27, 32.2)
+radius = 2.9
+top_radius = 2.7
+height = 30
+carves = true
+joint = 0.4
+surface = ExtResource("33")
+
+[node name="HoleFold1" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -5, 32.2)
+radius = 3.7
+top_radius = 3.2
+height = 1.6
+carves = true
+joint = 1.1
+surface = ExtResource("33")
+
+[node name="HoleFold2" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -9.5, 32.2)
+radius = 3.7
+top_radius = 3.2
+height = 1.6
+carves = true
+joint = 1.1
+surface = ExtResource("33")
+
+[node name="HoleFold3" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -14, 32.2)
+radius = 3.7
+top_radius = 3.2
+height = 1.6
+carves = true
+joint = 1.1
+surface = ExtResource("33")
+
+[node name="HoleFold4" parent="Stone/Ribs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -18.5, 32.2)
+radius = 3.7
+top_radius = 3.2
+height = 1.6
+carves = true
+joint = 1.1
+surface = ExtResource("33")
 
 [node name="Heap1" parent="Stone/Ribs" instance=ExtResource("14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.175, -0.1, 13)
 radius = 4.625
 height = 0.8
 joint = 0.6
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="Heap2" parent="Stone/Ribs" instance=ExtResource("14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.699, -0.1, 2.5)
 radius = 2.363
 height = 1.5
 joint = 0.6
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="Heap3" parent="Stone/Ribs" instance=ExtResource("14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.752, -0.1, -17)
 radius = 5.95
 height = 0.7
 joint = 0.6
-surface = ExtResource("34")
+surface = ExtResource("35")
 
 [node name="WayOut" parent="Stone/Ribs" instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -27.5)
@@ -3345,7 +3528,7 @@ dome = 7
 to = Vector3(0, 0, -8)
 surface = ExtResource("9")
 
-[node name="Shaft" parent="Stone/Well" instance=ExtResource("35")]
+[node name="Shaft" parent="Stone/Well" instance=ExtResource("36")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, -186)
 radius = 16
 walls = 40
@@ -3365,7 +3548,7 @@ surface = ExtResource("9")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, -173.1)
 size = Vector3(13, 1.6, 6.4)
 joint = 0.1
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Down1" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, -6.45, 0, -174.828)
@@ -3374,7 +3557,7 @@ rise = -2.35
 run = 7.973
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Down2" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.994522, 0, 0.104528, 0, 1, 0, -0.104528, 0, 0.994522, -11.785, -2.35, -180.753)
@@ -3383,7 +3566,7 @@ rise = -2.35
 run = 7.973
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Down3" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, -12.618, -4.7, -188.682)
@@ -3392,7 +3575,7 @@ rise = -2.35
 run = 7.973
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee1" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.121, -5, -173.483)
@@ -3400,7 +3583,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge1" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.559193, 0, -0.829038, 0, 1, 0, 0.829038, 0, 0.559193, 3.121, 0, -173.483)
@@ -3409,7 +3592,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee2" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.436, -2.25, -178.418)
@@ -3417,7 +3600,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge2" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 10.436, 2.75, -178.418)
@@ -3426,7 +3609,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee3" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.869, 0.5, -186.9)
@@ -3434,7 +3617,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge3" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, 12.869, 5.5, -186.9)
@@ -3443,7 +3626,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee4" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.279, 3.25, -194.961)
@@ -3451,7 +3634,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee5" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.348, 6, -198.829)
@@ -3459,7 +3642,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge5" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(-0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, -0.241922, 1.348, 11, -198.829)
@@ -3468,7 +3651,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee6" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.214, 8.75, -196.695)
@@ -3476,7 +3659,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge6" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(-0.809017, 0, 0.587785, 0, 1, 0, -0.587785, 0, -0.809017, -7.214, 13.75, -196.695)
@@ -3485,7 +3668,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee7" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 11.5, -189.556)
@@ -3493,7 +3676,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge7" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(-0.997564, 0, -0.069756, 0, 1, 0, 0.069756, 0, -0.997564, -12.4, 16.5, -189.556)
@@ -3502,7 +3685,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee8" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.785, 14.25, -180.753)
@@ -3510,7 +3693,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee9" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.655, 17, -174.406)
@@ -3518,7 +3701,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge9" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(-0.104528, 0, -0.994522, 0, 1, 0, 0.994522, 0, -0.104528, -5.655, 22, -174.406)
@@ -3527,7 +3710,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee10" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.121, 19.75, -173.483)
@@ -3535,7 +3718,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge10" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.559193, 0, -0.829038, 0, 1, 0, 0.829038, 0, 0.559193, 3.121, 24.75, -173.483)
@@ -3544,7 +3727,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee11" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.436, 22.5, -178.418)
@@ -3552,7 +3735,7 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Ledge11" parent="Stone/Well" instance=ExtResource("12")]
 transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 10.436, 27.5, -178.418)
@@ -3561,7 +3744,7 @@ rise = 2.75
 run = 8.824
 thickness = 1.5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
 [node name="Knee12" parent="Stone/Well" instance=ExtResource("10")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.869, 25.25, -186.9)
@@ -3569,9 +3752,9 @@ radius = 0.8
 top_radius = 2.75
 height = 5
 joint = 0.5
-surface = ExtResource("37")
+surface = ExtResource("38")
 
-[node name="Pier1" parent="Stone/Well" instance=ExtResource("38")]
+[node name="Pier1" parent="Stone/Well" instance=ExtResource("39")]
 transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 15.411, -7.5, -180.391)
 width = 9
 height = 44
@@ -3580,7 +3763,7 @@ top = 0.9
 joint = 3
 surface = ExtResource("9")
 
-[node name="Pier2" parent="Stone/Well" instance=ExtResource("38")]
+[node name="Pier2" parent="Stone/Well" instance=ExtResource("39")]
 transform = Transform3D(-0.642788, 0, -0.766044, 0, 1, 0, 0.766044, 0, -0.642788, -12.563, -7.5, -196.542)
 width = 9
 height = 44
@@ -3611,13 +3794,13 @@ spot_angle = 28
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.778, 6.5, 8)
 cast_shadow = 0
 mesh = SubResource("Shaft1")
-surface_material_override/0 = ExtResource("39")
+surface_material_override/0 = ExtResource("40")
 
 [node name="Shaft2" type="MeshInstance3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.93, 6.5, -14)
 cast_shadow = 0
 mesh = SubResource("Shaft2")
-surface_material_override/0 = ExtResource("39")
+surface_material_override/0 = ExtResource("40")
 
 [node name="Fill1" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 27)
@@ -3649,7 +3832,7 @@ spot_angle = 24
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -186)
 cast_shadow = 0
 mesh = SubResource("ShaftSky")
-surface_material_override/0 = ExtResource("40")
+surface_material_override/0 = ExtResource("41")
 
 [node name="Cold1" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -186)
@@ -3677,7 +3860,7 @@ spot_angle = 17
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 16, -95)
 cast_shadow = 0
 mesh = SubResource("ShaftHole")
-surface_material_override/0 = ExtResource("41")
+surface_material_override/0 = ExtResource("42")
 
 [node name="Beacon" type="SpotLight3D" parent="Light"]
 transform = Transform3D(-1, 0, 0, 0, 0.98, 0.2, 0, 0.2, -0.98, 0, 24.5, -171)
@@ -3698,13 +3881,13 @@ omni_range = 26
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24.5, -169.2)
 cast_shadow = 0
 mesh = SubResource("GlassRose")
-surface_material_override/0 = ExtResource("42")
+surface_material_override/0 = ExtResource("43")
 
 [node name="GlassWindow1" type="MeshInstance3D" parent="Light"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 42.4, 13, -68.5)
 cast_shadow = 0
 mesh = SubResource("GlassWindow1")
-surface_material_override/0 = ExtResource("43")
+surface_material_override/0 = ExtResource("44")
 
 [node name="WindowLight1" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 12, -68.5)
@@ -3716,7 +3899,7 @@ omni_range = 15
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 42.4, 13, -89.5)
 cast_shadow = 0
 mesh = SubResource("GlassWindow2")
-surface_material_override/0 = ExtResource("43")
+surface_material_override/0 = ExtResource("44")
 
 [node name="WindowLight2" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 12, -89.5)
@@ -3728,7 +3911,7 @@ omni_range = 15
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 42.4, 13, -110.5)
 cast_shadow = 0
 mesh = SubResource("GlassWindow3")
-surface_material_override/0 = ExtResource("43")
+surface_material_override/0 = ExtResource("44")
 
 [node name="WindowLight3" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 12, -110.5)
@@ -3740,7 +3923,7 @@ omni_range = 15
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 42.4, 13, -131.5)
 cast_shadow = 0
 mesh = SubResource("GlassWindow4")
-surface_material_override/0 = ExtResource("43")
+surface_material_override/0 = ExtResource("44")
 
 [node name="WindowLight4" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 12, -131.5)
@@ -3812,45 +3995,45 @@ omni_range = 46
 omni_attenuation = 0.7
 light_specular = 0.2
 
-[node name="Inside" parent="." instance=ExtResource("45")]
+[node name="Inside" parent="." instance=ExtResource("46")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, -103)
-sky = ExtResource("44")
+sky = ExtResource("45")
 light_only = true
 size = Vector3(84, 52, 134)
 
 [node name="Candles" type="Node3D" parent="."]
 
-[node name="Crowd1" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd1" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -163)
 count = 70
 patch = Vector2(11, 7)
 pick = 1
 
-[node name="Crowd2" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd2" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -163)
 count = 70
 patch = Vector2(11, 7)
 pick = 2
 
-[node name="Crowd3" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd3" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -161)
 count = 36
 patch = Vector2(9, 8)
 pick = 3
 
-[node name="Crowd4" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd4" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -161)
 count = 36
 patch = Vector2(9, 8)
 pick = 4
 
-[node name="Crowd5" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd5" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, -147.5)
 count = 26
 patch = Vector2(6, 2)
 pick = 5
 
-[node name="Crowd6" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd6" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, -9, -62)
 count = 18
 patch = Vector2(0, 0)
@@ -3858,7 +4041,7 @@ pick = 6
 ring = 5.2
 burnt = 0.5
 
-[node name="Crowd7" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd7" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, -9, -83)
 count = 18
 patch = Vector2(0, 0)
@@ -3866,7 +4049,7 @@ pick = 7
 ring = 5.2
 burnt = 0.5
 
-[node name="Crowd8" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd8" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -9, -86)
 count = 18
 patch = Vector2(0, 0)
@@ -3874,7 +4057,7 @@ pick = 8
 ring = 5.2
 burnt = 0.5
 
-[node name="Crowd9" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd9" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, -9, -130)
 count = 18
 patch = Vector2(0, 0)
@@ -3882,7 +4065,7 @@ pick = 9
 ring = 5.2
 burnt = 0.5
 
-[node name="Crowd10" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd10" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, -9, -63)
 count = 18
 patch = Vector2(0, 0)
@@ -3890,85 +4073,85 @@ pick = 10
 ring = 5.2
 burnt = 0.5
 
-[node name="Crowd11" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd11" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, -9, -95)
 count = 40
 patch = Vector2(3.5, 4)
 pick = 11
 
-[node name="Crowd12" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd12" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, -9, -70)
 count = 14
 patch = Vector2(3, 3)
 pick = 12
 
-[node name="Crowd13" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd13" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, -9, -70)
 count = 16
 patch = Vector2(3, 4)
 pick = 13
 
-[node name="Crowd14" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd14" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, -9, -118)
 count = 18
 patch = Vector2(4, 5)
 pick = 14
 
-[node name="Crowd15" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd15" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, -9, -84)
 count = 22
 patch = Vector2(5, 5)
 pick = 15
 
-[node name="Crowd16" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd16" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, -9, -149)
 count = 12
 patch = Vector2(2, 3)
 pick = 16
 
-[node name="Crowd17" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd17" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -41)
 count = 24
 patch = Vector2(10, 4)
 pick = 17
 
-[node name="Crowd18" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd18" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, -41)
 count = 24
 patch = Vector2(10, 4)
 pick = 18
 
-[node name="Crowd19" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd19" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, -100)
 count = 30
 patch = Vector2(8, 6)
 pick = 19
 
-[node name="Crowd20" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd20" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -138)
 count = 20
 patch = Vector2(6, 9)
 pick = 20
 
-[node name="Crowd21" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd21" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0, -126)
 count = 18
 patch = Vector2(5, 8)
 pick = 21
 
-[node name="Crowd22" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd22" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 9, -118)
 count = 14
 patch = Vector2(4, 10)
 pick = 22
 
-[node name="Crowd23" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd23" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 9, -140)
 count = 14
 patch = Vector2(4, 3)
 pick = 23
 
-[node name="Crowd24" parent="Candles" instance=ExtResource("46")]
+[node name="Crowd24" parent="Candles" instance=ExtResource("47")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.95, -101)
 count = 20
 patch = Vector2(2.6, 2.6)
@@ -3976,7 +4159,7 @@ pick = 24
 
 [node name="Flame1" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.4, -162)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 7
 omni_range = 20
@@ -3988,7 +4171,7 @@ distance_fade_length = 20
 
 [node name="Flame2" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 2.4, -162)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 7
 omni_range = 20
@@ -4000,7 +4183,7 @@ distance_fade_length = 20
 
 [node name="Flame3" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, -6.6, -95)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 13
@@ -4012,7 +4195,7 @@ distance_fade_length = 20
 
 [node name="Flame4" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, -6.6, -84)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 15
@@ -4024,7 +4207,7 @@ distance_fade_length = 20
 
 [node name="Flame5" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, -6.6, -120)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 15
@@ -4036,7 +4219,7 @@ distance_fade_length = 20
 
 [node name="Flame6" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, -157)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 15
@@ -4048,7 +4231,7 @@ distance_fade_length = 20
 
 [node name="Flame7" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -44)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 4.5
 omni_range = 24
@@ -4060,7 +4243,7 @@ distance_fade_length = 20
 
 [node name="Flame8" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 2.5, -100)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 18
@@ -4072,7 +4255,7 @@ distance_fade_length = 20
 
 [node name="Flame9" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 2.5, -138)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 17
@@ -4084,7 +4267,7 @@ distance_fade_length = 20
 
 [node name="Flame10" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 3, -126)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 5
 omni_range = 17
@@ -4096,7 +4279,7 @@ distance_fade_length = 20
 
 [node name="Flame11" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 11.5, -122)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 4.5
 omni_range = 17
@@ -4108,7 +4291,7 @@ distance_fade_length = 20
 
 [node name="Flame12" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -5.5, -101)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 3
 omni_range = 12
@@ -4120,7 +4303,7 @@ distance_fade_length = 20
 
 [node name="Flame13" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, -6, -65)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 4.5
 omni_range = 16
@@ -4132,7 +4315,7 @@ distance_fade_length = 20
 
 [node name="Flame14" type="OmniLight3D" parent="Light"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -6, -68)
-script = ExtResource("47")
+script = ExtResource("48")
 light_color = Color(1, 0.62, 0.31, 1)
 light_energy = 4.5
 omni_range = 16
@@ -4142,37 +4325,37 @@ distance_fade_enabled = true
 distance_fade_begin = 110
 distance_fade_length = 20
 
-[node name="Wheel1" parent="." instance=ExtResource("48")]
+[node name="Wheel1" parent="." instance=ExtResource("49")]
 transform = Transform3D(0.920505, 0, 0.390731, 0, 1, 0, -0.390731, 0, 0.920505, -5, 9, -66)
 
-[node name="Wheel2" parent="." instance=ExtResource("48")]
+[node name="Wheel2" parent="." instance=ExtResource("49")]
 transform = Transform3D(0.694658, 0, 0.71934, 0, 1, 0, -0.71934, 0, 0.694658, 9, 12, -88)
 
-[node name="Wheel3" parent="." instance=ExtResource("48")]
+[node name="Wheel3" parent="." instance=ExtResource("49")]
 transform = Transform3D(0.358368, 0, 0.93358, 0, 1, 0, -0.93358, 0, 0.358368, -9, 15, -108)
 
-[node name="Wheel4" parent="." instance=ExtResource("48")]
+[node name="Wheel4" parent="." instance=ExtResource("49")]
 transform = Transform3D(-0.034899, 0, 0.999391, 0, 1, 0, -0.999391, 0, -0.034899, 8, 10, -121)
 
-[node name="Wheel5" parent="." instance=ExtResource("48")]
+[node name="Wheel5" parent="." instance=ExtResource("49")]
 transform = Transform3D(-0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, -0.422618, -4, 13, -140)
 
-[node name="Torch1" parent="." instance=ExtResource("49")]
+[node name="Torch1" parent="." instance=ExtResource("50")]
 transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 5.301, 3.1, -171.435)
 
-[node name="Torch2" parent="." instance=ExtResource("49")]
+[node name="Torch2" parent="." instance=ExtResource("50")]
 transform = Transform3D(-0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, -0.34202, 14.565, 8.6, -191.301)
 
-[node name="Torch3" parent="." instance=ExtResource("49")]
+[node name="Torch3" parent="." instance=ExtResource("50")]
 transform = Transform3D(-0.829038, 0, -0.559193, 0, 1, 0, 0.559193, 0, -0.829038, -8.667, 16.85, -198.85)
 
-[node name="Torch4" parent="." instance=ExtResource("49")]
+[node name="Torch4" parent="." instance=ExtResource("50")]
 transform = Transform3D(0.406737, 0, -0.913545, 0, 1, 0, 0.913545, 0, 0.406737, -14.16, 22.35, -179.696)
 
-[node name="Torch5" parent="." instance=ExtResource("49")]
+[node name="Torch5" parent="." instance=ExtResource("50")]
 transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, 9.963, 30.6, -174.126)
 
-[node name="TorchStart" parent="." instance=ExtResource("49")]
+[node name="TorchStart" parent="." instance=ExtResource("50")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.1, 3, 27)
 
 [node name="Hook1" parent="." instance=ExtResource("22")]
@@ -4187,435 +4370,435 @@ transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 4, 23, -
 [node name="Hook4" parent="." instance=ExtResource("22")]
 transform = Transform3D(0.173648, 0, -0.984808, 0, 1, 0, 0.984808, 0, 0.173648, -2, 30, -183)
 
-[node name="HallPack" parent="." instance=ExtResource("52")]
+[node name="HallPack" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.486, 0.1, -2)
-pack = Array[ExtResource("50")]([SubResource("pack10")])
+pack = Array[ExtResource("51")]([SubResource("pack10")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="HallPack" instance=ExtResource("53")]
+[node name="Spot1" parent="HallPack" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.986, 0, -2)
 
-[node name="Spot2" parent="HallPack" instance=ExtResource("53")]
+[node name="Spot2" parent="HallPack" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.862, 0, -7)
 
-[node name="Spot3" parent="HallPack" instance=ExtResource("53")]
+[node name="Spot3" parent="HallPack" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.671, 0, -13)
 
-[node name="HallPack2" parent="." instance=ExtResource("52")]
+[node name="HallPack2" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.078, 0.1, -20)
-pack = Array[ExtResource("50")]([SubResource("pack11"), SubResource("pack12")])
+pack = Array[ExtResource("51")]([SubResource("pack11"), SubResource("pack12")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="HallPack2" instance=ExtResource("53")]
+[node name="Spot1" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
 
-[node name="Spot2" parent="HallPack2" instance=ExtResource("53")]
+[node name="Spot2" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.43, 0, -3)
 
-[node name="Spot3" parent="HallPack2" instance=ExtResource("53")]
+[node name="Spot3" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.078, 0, -9)
 
-[node name="Spot4" parent="HallPack2" instance=ExtResource("53")]
+[node name="Spot4" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.078, 4.9, -5)
 slot = "air"
 
-[node name="Spot5" parent="HallPack2" instance=ExtResource("53")]
+[node name="Spot5" parent="HallPack2" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.922, 5.9, -2)
 slot = "air"
 
-[node name="HallAbove" parent="." instance=ExtResource("52")]
+[node name="HallAbove" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.005, 0.1, 6)
-pack = Array[ExtResource("50")]([SubResource("pack13")])
+pack = Array[ExtResource("51")]([SubResource("pack13")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="HallAbove" instance=ExtResource("53")]
+[node name="Spot1" parent="HallAbove" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.458, 5.9, -7)
 
-[node name="HallSkins" parent="." instance=ExtResource("52")]
+[node name="HallSkins" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.005, 0.1, 6)
-pack = Array[ExtResource("50")]([SubResource("pack14")])
+pack = Array[ExtResource("51")]([SubResource("pack14")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="HallSkins" instance=ExtResource("53")]
+[node name="Spot1" parent="HallSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.124, 5.9, -18)
 slot = "air"
 
-[node name="Spot2" parent="HallSkins" instance=ExtResource("53")]
+[node name="Spot2" parent="HallSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.534, 6.9, -12)
 slot = "air"
 
-[node name="WellBottom" parent="." instance=ExtResource("52")]
+[node name="WellBottom" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6.9, -186)
-pack = Array[ExtResource("50")]([SubResource("pack15"), SubResource("pack16")])
+pack = Array[ExtResource("51")]([SubResource("pack15"), SubResource("pack16")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="WellBottom" instance=ExtResource("53")]
+[node name="Spot1" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -3)
 
-[node name="Spot2" parent="WellBottom" instance=ExtResource("53")]
+[node name="Spot2" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -6)
 
-[node name="Spot3" parent="WellBottom" instance=ExtResource("53")]
+[node name="Spot3" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 2)
 
-[node name="Spot4" parent="WellBottom" instance=ExtResource("53")]
+[node name="Spot4" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 5)
 
-[node name="Spot5" parent="WellBottom" instance=ExtResource("53")]
+[node name="Spot5" parent="WellBottom" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -7)
 
-[node name="WellSkins" parent="." instance=ExtResource("52")]
+[node name="WellSkins" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11, -186)
-pack = Array[ExtResource("50")]([SubResource("pack17")])
+pack = Array[ExtResource("51")]([SubResource("pack17")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="WellSkins" instance=ExtResource("53")]
+[node name="Spot1" parent="WellSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, 0)
 slot = "air"
 
-[node name="Spot2" parent="WellSkins" instance=ExtResource("53")]
+[node name="Spot2" parent="WellSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 5, -4)
 slot = "air"
 
-[node name="Spot3" parent="WellSkins" instance=ExtResource("53")]
+[node name="Spot3" parent="WellSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 5)
 slot = "air"
 
-[node name="Spot4" parent="WellSkins" instance=ExtResource("53")]
+[node name="Spot4" parent="WellSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -1, 6)
 slot = "air"
 
-[node name="WellSkinsHigh" parent="." instance=ExtResource("52")]
+[node name="WellSkinsHigh" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 26, -186)
-pack = Array[ExtResource("50")]([SubResource("pack18")])
+pack = Array[ExtResource("51")]([SubResource("pack18")])
 trigger = 0
 unseen_range = 12
 per_tick = 1
 
-[node name="Spot1" parent="WellSkinsHigh" instance=ExtResource("53")]
+[node name="Spot1" parent="WellSkinsHigh" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4, -3)
 slot = "air"
 
-[node name="Spot2" parent="WellSkinsHigh" instance=ExtResource("53")]
+[node name="Spot2" parent="WellSkinsHigh" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 7, 2)
 slot = "air"
 
-[node name="Spot3" parent="WellSkinsHigh" instance=ExtResource("53")]
+[node name="Spot3" parent="WellSkinsHigh" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 7)
 slot = "air"
 
 [node name="Cathedral fight" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9.5, -94.5)
-script = ExtResource("57")
+script = ExtResource("58")
 size = Vector3(82, 40, 115)
 next_at = 7
 breath = 0.8
 at_once = 9
 wins_with = "cathedral_won"
 
-[node name="Living here" parent="Cathedral fight" instance=ExtResource("52")]
+[node name="Living here" parent="Cathedral fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack19"), SubResource("pack20"), SubResource("pack21"), SubResource("pack22"), SubResource("pack23"), SubResource("pack24")])
+pack = Array[ExtResource("51")]([SubResource("pack19"), SubResource("pack20"), SubResource("pack21"), SubResource("pack22"), SubResource("pack23"), SubResource("pack24")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot1" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.6, -9.5)
 
-[node name="Spot2" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot2" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9.6, -64.5)
 
-[node name="Spot3" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot3" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 9.6, 30.5)
 
-[node name="Spot4" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot4" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 9.6, -64.5)
 
-[node name="Spot5" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot5" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -9.5)
 
-[node name="Spot6" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot6" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.6, -9.5)
 
-[node name="Spot7" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot7" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 9.6, 24.5)
 
-[node name="Spot8" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot8" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -49.5)
 
-[node name="Spot9" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot9" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.6, 20.5)
 
-[node name="Spot10" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot10" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.6, -41.5)
 
-[node name="Spot11" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot11" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0.6, -29.5)
 
-[node name="Spot12" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot12" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -37.5)
 
-[node name="Spot13" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot13" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.6, 28.5)
 
-[node name="Spot14" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot14" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9.6, -37.5)
 
-[node name="Spot15" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot15" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0.6, 10.5)
 
-[node name="Spot16" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot16" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.6, -62.5)
 
-[node name="Spot17" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot17" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 9.6, -25.5)
 
-[node name="Spot18" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot18" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, -29.5)
 
-[node name="Spot19" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot19" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 15.5, -45.5)
 slot = "air"
 
-[node name="Spot20" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot20" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 23.5, 16.5)
 slot = "air"
 
-[node name="Spot21" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot21" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 17.5, -35.5)
 slot = "air"
 
-[node name="Spot22" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot22" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 19.5, 30.5)
 slot = "air"
 
-[node name="Spot23" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot23" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 29.5, -5.5)
 slot = "air"
 
-[node name="Spot24" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot24" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 27.5, -45.5)
 slot = "air"
 
-[node name="Spot25" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot25" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 24.5, -3.5)
 slot = "air"
 
-[node name="Spot26" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot26" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 21.5, -51.5)
 slot = "air"
 
-[node name="Spot27" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot27" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 21.5, 10.5)
 slot = "air"
 
-[node name="Spot28" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot28" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 24.5, -37.5)
 slot = "air"
 
-[node name="Spot29" parent="Cathedral fight/Living here" instance=ExtResource("53")]
+[node name="Spot29" parent="Cathedral fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 23.5, -11.5)
 slot = "air"
 
-[node name="Second" parent="Cathedral fight" instance=ExtResource("52")]
+[node name="Second" parent="Cathedral fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack25"), SubResource("pack26"), SubResource("pack27"), SubResource("pack28")])
+pack = Array[ExtResource("51")]([SubResource("pack25"), SubResource("pack26"), SubResource("pack27"), SubResource("pack28")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot1" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.6, -0.5)
 
-[node name="Spot2" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot2" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 9.6, -1.5)
 
-[node name="Spot3" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot3" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 9.6, 10.5)
 
-[node name="Spot4" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot4" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.6, -17.5)
 
-[node name="Spot5" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot5" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 2.5)
 
-[node name="Spot6" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot6" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 9.6, -48.5)
 
-[node name="Spot7" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot7" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.6, -15.5)
 
-[node name="Spot8" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot8" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9.6, -52.5)
 
-[node name="Spot9" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot9" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.6, -23.5)
 
-[node name="Spot10" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot10" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 21.5, 4.5)
 slot = "air"
 
-[node name="Spot11" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot11" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 21.5, -15.5)
 slot = "air"
 
-[node name="Spot12" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot12" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 25.5, -25.5)
 slot = "air"
 
-[node name="Spot13" parent="Cathedral fight/Second" instance=ExtResource("53")]
+[node name="Spot13" parent="Cathedral fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 23.5, 22.5)
 slot = "air"
 
-[node name="Third" parent="Cathedral fight" instance=ExtResource("52")]
+[node name="Third" parent="Cathedral fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack29"), SubResource("pack30"), SubResource("pack31"), SubResource("pack32")])
+pack = Array[ExtResource("51")]([SubResource("pack29"), SubResource("pack30"), SubResource("pack31"), SubResource("pack32")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot1" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.6, -48.5)
 
-[node name="Spot2" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot2" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.6, -37.5)
 
-[node name="Spot3" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot3" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.6, 23.5)
 
-[node name="Spot4" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot4" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.6, -51.5)
 
-[node name="Spot5" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot5" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0.6, -1.5)
 
-[node name="Spot6" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot6" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.6, -9.5)
 
-[node name="Spot7" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot7" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9.6, -64.5)
 
-[node name="Spot8" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot8" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 9.6, 30.5)
 
-[node name="Spot9" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot9" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 9.6, -64.5)
 
-[node name="Spot10" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot10" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 15.5, -45.5)
 slot = "air"
 
-[node name="Spot11" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot11" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 23.5, 16.5)
 slot = "air"
 
-[node name="Spot12" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot12" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 17.5, -35.5)
 slot = "air"
 
-[node name="Spot13" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot13" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 19.5, 30.5)
 slot = "air"
 
-[node name="Spot14" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot14" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 29.5, -5.5)
 slot = "air"
 
-[node name="Spot15" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot15" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 25.5, 18.5)
 slot = "air"
 
-[node name="Spot16" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot16" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 22.5, -33.5)
 slot = "air"
 
-[node name="Spot17" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot17" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 26.5, -23.5)
 slot = "air"
 
-[node name="Spot18" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot18" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 27.5, 2.5)
 slot = "air"
 
-[node name="Spot19" parent="Cathedral fight/Third" instance=ExtResource("53")]
+[node name="Spot19" parent="Cathedral fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24.5, 16.5)
 slot = "air"
 
-[node name="Last" parent="Cathedral fight" instance=ExtResource("52")]
+[node name="Last" parent="Cathedral fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack33"), SubResource("pack34"), SubResource("pack35"), SubResource("pack36"), SubResource("pack37")])
+pack = Array[ExtResource("51")]([SubResource("pack33"), SubResource("pack34"), SubResource("pack35"), SubResource("pack36"), SubResource("pack37")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot1" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -9.5)
 
-[node name="Spot2" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot2" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.6, -9.5)
 
-[node name="Spot3" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot3" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 9.6, 24.5)
 
-[node name="Spot4" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot4" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -49.5)
 
-[node name="Spot5" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot5" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.6, 20.5)
 
-[node name="Spot6" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot6" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.6, -41.5)
 
-[node name="Spot7" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot7" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0.6, -29.5)
 
-[node name="Spot8" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot8" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 18.6, -37.5)
 
-[node name="Spot9" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot9" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.6, 28.5)
 
-[node name="Spot10" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot10" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9.6, -37.5)
 
-[node name="Spot11" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot11" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0.6, 10.5)
 
-[node name="Spot12" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot12" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.6, -62.5)
 
-[node name="Spot13" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot13" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 9.6, -25.5)
 
-[node name="Spot14" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot14" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, -29.5)
 
-[node name="Spot15" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot15" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 27.5, -45.5)
 slot = "air"
 
-[node name="Spot16" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot16" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 21.5, 4.5)
 slot = "air"
 
-[node name="Spot17" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot17" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 21.5, -15.5)
 slot = "air"
 
-[node name="Spot18" parent="Cathedral fight/Last" instance=ExtResource("53")]
+[node name="Spot18" parent="Cathedral fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 25.5, -25.5)
 slot = "air"
 
@@ -4631,46 +4814,46 @@ light_color = Color(0.84, 0.92, 1, 1)
 light_energy = 9
 omni_range = 17
 
-[node name="Open sky" parent="." instance=ExtResource("45")]
+[node name="Open sky" parent="." instance=ExtResource("46")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 43, -186)
-sky = ExtResource("61")
+sky = ExtResource("62")
 light_only = true
 fade = 0.8
 size = Vector3(240, 110, 240)
 
 [node name="Ash" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 43, -186)
-script = ExtResource("62")
+script = ExtResource("63")
 size = Vector3(240, 110, 240)
 
 [node name="Edge" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 36, -186)
-script = ExtResource("63")
+script = ExtResource("64")
 size = Vector3(400, 11, 400)
 clear = 66
 ground_from = 13.5
 
 [node name="Breath" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 27, -186)
-script = ExtResource("65")
+script = ExtResource("66")
 height = 63
 radius = 6.4
-look = ExtResource("64")
+look = ExtResource("65")
 stops_with = "crown_won"
 
 [node name="Breathing" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6.5, -186)
-script = ExtResource("65")
+script = ExtResource("66")
 height = 96.5
 radius = 6.4
-look = ExtResource("64")
+look = ExtResource("65")
 starts_with = "crown_won"
 out_for = 6
 in_for = 6
 
 [node name="Crown fight" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 48.5, -186)
-script = ExtResource("57")
+script = ExtResource("58")
 size = Vector3(140, 60, 140)
 lives_from = "cathedral_won"
 next_at = 8
@@ -4678,305 +4861,305 @@ breath = 0.8
 at_once = 10
 wins_with = "crown_won"
 
-[node name="Living here" parent="Crown fight" instance=ExtResource("52")]
+[node name="Living here" parent="Crown fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack40"), SubResource("pack41"), SubResource("pack42"), SubResource("pack43"), SubResource("pack44"), SubResource("pack45")])
+pack = Array[ExtResource("51")]([SubResource("pack40"), SubResource("pack41"), SubResource("pack42"), SubResource("pack43"), SubResource("pack44"), SubResource("pack45")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot1" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.6, 5)
 
-[node name="Spot2" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot2" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.484, 7.6, -7.376)
 
-[node name="Spot3" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot3" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.203, 7.6, -52.195)
 
-[node name="Spot4" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot4" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.086, 7.6, 44.947)
 
-[node name="Spot5" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot5" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.512, 1.6, -38.844)
 
-[node name="Spot6" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot6" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, 49.804)
 
-[node name="Spot7" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot7" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.484, 7.6, 7.376)
 
-[node name="Spot8" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot8" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.6, -13)
 
-[node name="Spot9" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot9" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.413, 1.6, 19.352)
 
-[node name="Spot10" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot10" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.6, 20)
 
-[node name="Spot11" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot11" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, -49.804)
 
-[node name="Spot12" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot12" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 1.6, -12)
 
-[node name="Spot13" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot13" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.6, -33)
 
-[node name="Spot14" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot14" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, -18)
 
-[node name="Spot15" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot15" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.6, 37)
 
-[node name="Spot16" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot16" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.796, 7.6, -24.882)
 
-[node name="Spot17" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot17" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, 4)
 
-[node name="Spot18" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot18" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.899, 7.6, 26.5)
 
-[node name="Spot19" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot19" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 13.5, -8)
 slot = "air"
 
-[node name="Spot20" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot20" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 38.5, 20)
 slot = "air"
 
-[node name="Spot21" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot21" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 36.5, -18)
 slot = "air"
 
-[node name="Spot22" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot22" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 17.5, 21)
 slot = "air"
 
-[node name="Spot23" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot23" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 15.5, 32)
 slot = "air"
 
-[node name="Spot24" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot24" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 14.5, -13)
 slot = "air"
 
-[node name="Spot25" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot25" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 18.5, -3)
 slot = "air"
 
-[node name="Spot26" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot26" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 39.5, 6)
 slot = "air"
 
-[node name="Spot27" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot27" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 24.5, -24)
 slot = "air"
 
-[node name="Spot28" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot28" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 21.5, 27)
 slot = "air"
 
-[node name="Spot29" parent="Crown fight/Living here" instance=ExtResource("53")]
+[node name="Spot29" parent="Crown fight/Living here" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 37.5, -15)
 slot = "air"
 
-[node name="Second" parent="Crown fight" instance=ExtResource("52")]
+[node name="Second" parent="Crown fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack46"), SubResource("pack47"), SubResource("pack48")])
+pack = Array[ExtResource("51")]([SubResource("pack46"), SubResource("pack47"), SubResource("pack48")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot1" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.203, 7.6, 52.195)
 
-[node name="Spot2" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot2" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 1.6, 19)
 
-[node name="Spot3" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot3" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 7.6, -45.899)
 
-[node name="Spot4" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot4" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.068, 7.6, 40.6)
 
-[node name="Spot5" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot5" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.6, -17)
 
-[node name="Spot6" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot6" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 1.6, 5)
 
-[node name="Spot7" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot7" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.6, 39)
 
-[node name="Spot8" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot8" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1.6, 38)
 
-[node name="Spot9" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot9" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.484, 7.6, -7.376)
 
-[node name="Spot10" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot10" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.304, 1.6, -53.008)
 
-[node name="Spot11" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot11" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 30.5, -8)
 slot = "air"
 
-[node name="Spot12" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot12" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 39.5, 6)
 slot = "air"
 
-[node name="Spot13" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot13" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 28.5, -6)
 slot = "air"
 
-[node name="Spot14" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot14" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, 30)
 slot = "air"
 
-[node name="Spot15" parent="Crown fight/Second" instance=ExtResource("53")]
+[node name="Spot15" parent="Crown fight/Second" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 13.5, -8)
 slot = "air"
 
-[node name="Third" parent="Crown fight" instance=ExtResource("52")]
+[node name="Third" parent="Crown fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack49"), SubResource("pack50"), SubResource("pack51"), SubResource("pack52")])
+pack = Array[ExtResource("51")]([SubResource("pack49"), SubResource("pack50"), SubResource("pack51"), SubResource("pack52")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot1" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.6, 34)
 
-[node name="Spot2" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot2" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.796, 7.6, 24.882)
 
-[node name="Spot3" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot3" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.099, 1.6, -49.707)
 
-[node name="Spot4" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot4" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.464, 7.6, -39.387)
 
-[node name="Spot5" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot5" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.6, 23)
 
-[node name="Spot6" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot6" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 1.6, 16)
 
-[node name="Spot7" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot7" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.6, -20)
 
-[node name="Spot8" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot8" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.6, 27)
 
-[node name="Spot9" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot9" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.6, 5)
 
-[node name="Spot10" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot10" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.484, 7.6, -7.376)
 
-[node name="Spot11" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot11" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.203, 7.6, -52.195)
 
-[node name="Spot12" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot12" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.086, 7.6, 44.947)
 
-[node name="Spot13" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot13" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 19.5, 3)
 slot = "air"
 
-[node name="Spot14" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot14" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 22.5, 22)
 slot = "air"
 
-[node name="Spot15" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot15" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 38.5, 20)
 slot = "air"
 
-[node name="Spot16" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot16" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 34.5, -9)
 slot = "air"
 
-[node name="Spot17" parent="Crown fight/Third" instance=ExtResource("53")]
+[node name="Spot17" parent="Crown fight/Third" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 32.5, -8)
 slot = "air"
 
-[node name="Last" parent="Crown fight" instance=ExtResource("52")]
+[node name="Last" parent="Crown fight" instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-pack = Array[ExtResource("50")]([SubResource("pack53"), SubResource("pack54"), SubResource("pack55"), SubResource("pack56")])
+pack = Array[ExtResource("51")]([SubResource("pack53"), SubResource("pack54"), SubResource("pack55"), SubResource("pack56")])
 trigger = 2
 per_tick = 1
 keep_off = 18
 
-[node name="Spot1" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot1" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.512, 1.6, -38.844)
 
-[node name="Spot2" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot2" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, 49.804)
 
-[node name="Spot3" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot3" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.484, 7.6, 7.376)
 
-[node name="Spot4" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot4" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.6, -13)
 
-[node name="Spot5" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot5" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.413, 1.6, 19.352)
 
-[node name="Spot6" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot6" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.6, 20)
 
-[node name="Spot7" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot7" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.127, 7.6, -49.804)
 
-[node name="Spot8" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot8" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 1.6, -12)
 
-[node name="Spot9" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot9" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.6, -33)
 
-[node name="Spot10" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot10" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, -18)
 
-[node name="Spot11" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot11" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.6, 37)
 
-[node name="Spot12" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot12" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.796, 7.6, -24.882)
 
-[node name="Spot13" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot13" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.6, 4)
 
-[node name="Spot14" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot14" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.899, 7.6, 26.5)
 
-[node name="Spot15" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot15" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 38.5, 20)
 slot = "air"
 
-[node name="Spot16" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot16" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 36.5, -18)
 slot = "air"
 
-[node name="Spot17" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot17" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 17.5, 21)
 slot = "air"
 
-[node name="Spot18" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot18" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 15.5, 32)
 slot = "air"
 
-[node name="Spot19" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot19" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 14.5, -13)
 slot = "air"
 
-[node name="Spot20" parent="Crown fight/Last" instance=ExtResource("53")]
+[node name="Spot20" parent="Crown fight/Last" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 30.5, -8)
 slot = "air"
 
-[node name="CheckCrown" parent="." instance=ExtResource("66")]
+[node name="CheckCrown" parent="." instance=ExtResource("67")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 50.02, -172)
 size = Vector3(34, 14, 46)
 
@@ -4991,54 +5174,89 @@ omni_attenuation = 0.8
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44, -186)
 cast_shadow = 0
 mesh = SubResource("ShaftEye")
-surface_material_override/0 = ExtResource("67")
+surface_material_override/0 = ExtResource("68")
 
 [node name="AshSea" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 46, -186)
 mesh = SubResource("sea")
-material_override = ExtResource("68")
+material_override = ExtResource("69")
 cast_shadow = 0
 
-[node name="Gate" parent="." instance=ExtResource("69")]
+[node name="Gate" parent="." instance=ExtResource("70")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -168.6)
 event = "cathedral_won"
 
-[node name="CheckHall" parent="." instance=ExtResource("66")]
+[node name="CheckHall" parent="." instance=ExtResource("67")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -42)
 size = Vector3(16, 6, 6)
 
-[node name="CheckWell" parent="." instance=ExtResource("66")]
+[node name="CheckWell" parent="." instance=ExtResource("67")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -173)
 size = Vector3(13, 8, 4)
 
-[node name="Below" parent="." instance=ExtResource("70")]
+[node name="FromThePit" parent="." instance=ExtResource("71")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -14.5, 32.2)
+size = Vector3(8, 4, 8)
+to = ""
+out_of = "ThroughCeiling"
+throws = Vector3(0, 30, -3.2)
+
+[node name="HoleRed" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5, 32.2)
+light_color = Color(1, 0.16, 0.10, 1)
+light_energy = 1.8
+omni_range = 11
+
+[node name="CrownSkin" parent="." instance=ExtResource("72")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.994, 56.12, -136.52)
+radius = 2.95
+bulge = -0.45
+tears_with = "crown_won"
+
+[node name="Light" parent="CrownSkin"]
+spot_range = 9
+
+[node name="BackToThePit" parent="." instance=ExtResource("71")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.994, 46.2, -136.52)
+size = Vector3(7, 4.5, 7)
+to = ""
+out_of = "ThroughCeiling"
+throws = Vector3(0, 18, 0)
+
+[node name="SkinRed" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.994, 51.5, -136.52)
+light_color = Color(1, 0.16, 0.10, 1)
+light_energy = 1.8
+omni_range = 9
+
+[node name="Below" parent="." instance=ExtResource("73")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -22, -90)
 
 [node name="ShowWitness" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 3.4, -186.5)
-script = ExtResource("71")
+script = ExtResource("74")
 near = 34
 does = PackedStringArray("watch")
 takes = 1.4
 
-[node name="Body" parent="ShowWitness" instance=ExtResource("72")]
+[node name="Body" parent="ShowWitness" instance=ExtResource("75")]
 transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 0, 0)
 
 [node name="ShowKnock" type="Node3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.45, -0.05, -1.95)
-script = ExtResource("71")
+script = ExtResource("74")
 near = 10
 does = PackedStringArray("open", "reach")
 takes = 0.7
 
-[node name="Body" parent="ShowKnock" instance=ExtResource("73")]
+[node name="Body" parent="ShowKnock" instance=ExtResource("76")]
 
 [node name="ShowKnockWell" type="Node3D" parent="."]
 transform = Transform3D(-0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866025, 7.95, -1.2, -199.77)
-script = ExtResource("71")
+script = ExtResource("74")
 near = 13
 does = PackedStringArray("open", "reach")
 takes = 0.7
 
-[node name="Body" parent="ShowKnockWell" instance=ExtResource("73")]
+[node name="Body" parent="ShowKnockWell" instance=ExtResource("76")]
 

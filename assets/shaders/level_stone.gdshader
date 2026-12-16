@@ -26,6 +26,7 @@ uniform float courses : hint_range(0.0, 6.0) = 0.0;                       // its
 group_uniforms Stains;
 uniform vec4 stain : source_color = vec4(0.05, 0.03, 0.02, 1.0);         // what ran down its walls
 uniform float stain_amount : hint_range(0.0, 1.0) = 0.4;
+uniform float swirl : hint_range(0.0, 1.0) = 1.0;                        // 1 = the stains bend round its curves like marble, 0 = they fall straight down
 uniform vec4 dust : source_color = vec4(0.5, 0.48, 0.44, 1.0);           // what lies on what faces up
 uniform float dust_amount : hint_range(0.0, 1.0) = 0.0;
 group_uniforms Height;
@@ -102,9 +103,15 @@ void fragment() {
 
 	// what ran down the walls, in long streaks
 	vec2 side = vec2(dot(at.xz, normalize(vec2(-n.z, n.x) + 1e-5)), at.y);
-	if (courses > 0.0)   // (built walls are straight: along them, not round every small bump)
+	if (courses > 0.0 || swirl < 0.5)   // (built walls are straight: along them, not round every small bump)
 		side.x = n.x * n.x > n.z * n.z ? at.z : at.x;
 	float streak = texture(stone, vec2(side.x * 0.19, side.y * 0.013)).r * 0.6 + texture(stone, vec2(side.x * 0.61, side.y * 0.03 + 0.4)).g * 0.4;
+	if (swirl < 0.5) {   // (both ways it can be laid, one fading into the other)
+		float other = n.x * n.x > n.z * n.z ? at.x : at.z;
+		float streak2 = texture(stone, vec2(other * 0.19, side.y * 0.013)).r * 0.6 + texture(stone, vec2(other * 0.61, side.y * 0.03 + 0.4)).g * 0.4;
+		float k = max(n.x * n.x, n.z * n.z) / max(n.x * n.x + n.z * n.z, 1e-4);
+		streak = mix(streak2, streak, smoothstep(0.3, 0.7, k));
+	}
 	c = mix(c, stain.rgb * (0.7 + 0.6 * close.g), smoothstep(0.50, 0.74, streak + wide.r * 0.12) * wall * stain_amount);
 	c = mix(c, dust.rgb * (0.85 + 0.3 * close.a), smoothstep(0.15, 0.6, up * (0.45 + near.r * 0.8)) * dust_amount);
 

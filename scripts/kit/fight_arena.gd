@@ -369,6 +369,7 @@ func _on_fighter_died() -> void:
 		_save_records()
 	Volley.clear_all(get_tree(), all_fighters())   # (what its own fighters fired and left: not yours, not another fight's)
 	won_fight.emit()
+	fire("fight_won")   # (the room can answer: the Pit's ceiling tears open)
 
 
 static func _load_records() -> void:
@@ -393,6 +394,11 @@ static func _save_records() -> void:
 ## Seconds since it was lost or won.
 func since_end() -> float:
 	return _end_t
+
+
+## Winning opened a way on from here (a WayThrough in its room).
+func way_on() -> bool:
+	return not find_children("*", "WayThrough", true, false).is_empty()
 
 
 ## The death screen's key can take you back in now.

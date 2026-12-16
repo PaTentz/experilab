@@ -408,6 +408,8 @@ func _pit_checks() -> void:
 		for z in range(-30, 31, 10):
 			for y: float in [1.7, 8.0, 15.5, 24.0]:
 				var from: Vector3 = o + Vector3(x + 0.8, y, z + 0.8)
+				if not _in_the_open(space, from):   # (that one is inside the rock)
+					continue
 				spots += 1
 				for way: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3(1, 1, 0), Vector3(0, 1, -1), Vector3(-1, 1, 1)]:
 					var ray := PhysicsRayQueryParameters3D.create(from, from + way * 120.0, 1)
@@ -420,7 +422,7 @@ func _pit_checks() -> void:
 					seen = seen or (from.distance_to(to) <= player.grapple.grapple_range and not r.is_empty() and (r["position"] as Vector3).distance_to(to) < 1.3)
 				no_hook += 0 if seen else 1
 	_check("the pit: every floor up to the perches 30 m up can be walked to, it's closed all round, and there's a hook in sight from at least 4 in 5 places",
-		off.values().all(func(d: float) -> bool: return d < 2.5) and holes == 0 and lv.hook_points.size() >= 12 and no_hook <= spots / 5, [off, holes, no_hook, spots])
+		off.values().all(func(d: float) -> bool: return d < 2.5) and spots >= 120 and holes == 0 and lv.hook_points.size() >= 12 and no_hook <= spots / 5, [off, holes, no_hook, spots])
 	# The pads and the updraft lift you a floor or more.
 	var lifts := {}
 	for pad: Node3D in [a.find_child("PadNorthWest", true, false), a.find_child("PadEast", true, false), a.find_child("PadBasin", true, false), a.find_child("Updraft", true, false)]:
@@ -495,4 +497,83 @@ func _pit_checks() -> void:
 		out.append(await _until(func() -> bool: return w.global_position.distance_to(o + at) > 4.0, 150))
 		await _crowd_free([w])
 	_check("the pit: a walker at the side of a ramp's foot steps up onto it and goes on", out == [true, true], out)
+	await _mode_back(10)
+
+
+## Win in the Pit and its ceiling tears open: up into the Throat; down the hole there, or the Crown's, and you fall
+## back into the fight you came from.
+func _ways_checks() -> void:
+	var progress = load("res://scripts/game/progress.gd")
+	await _switch_mode(18, 20)
+	var player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var a = get_first_node_in_group("run").fight
+	var o: Vector3 = a.global_position
+	var perch: Vector3 = o + PIT_FLOORS["south-west perch"]
+	var skin = a.find_child("Ceiling", true, false)
+	var draught = a.find_child("Draught", true, false)
+	_put(player, perch)
+	await _frames(60)
+	var stays: bool = player.is_on_floor() and player.global_position.distance_to(perch) < 1.0
+	# (solid: shot up into it at 40 m/s, you don't get through)
+	_put(player, o + Vector3(-18, 33, 14))
+	player.velocity = Vector3.UP * 40.0
+	var highest := -99.0
+	for i in 60:
+		await physics_frame
+		highest = maxf(highest, player.global_position.y - o.y)
+	_check("the pit's ceiling: whole during the fight, nothing lifts you and you can't get through it", stays and not skin.open and not draught.blowing and highest < 38.5, [stays, highest])
+	for f in a.all_fighters():
+		f.health.take_damage(99999.0, f.global_position, false)
+	await _until(func() -> bool: return a._came == a.fighters.size(), 400)
+	for f in a.all_fighters():
+		if not f.health.is_dead:
+			f.health.take_damage(99999.0, f.global_position, false)
+	await _until(func() -> bool: return a.won, 60)
+	_put(player, o + Vector3(0, 0.1, 20))
+	await _frames(100)
+	var ui = root.find_children("*", "FightUi", true, false)[0]
+	var loud: float = ui.end_screen.get_node("%Title").modulate.a
+	await _until(func() -> bool: return a.since_end() > ui.won_stays + 1.2, 600)
+	_check("the pit's ceiling: won, it's torn open and the draught blows; the win's words go after a while, the keys stay",
+		a.won and skin.torn >= 1.0 and draught.blowing and loud > 0.9 and ui.end_screen.get_node("%Title").modulate.a < 0.05 and ui.end_screen.get_node("%Hint").modulate.a > 0.9 and ui.end_screen.get_node("%Hint").text.begins_with("the ceiling is open"),
+		[a.won, skin.torn, draught.blowing, loud, ui.end_screen.get_node("%Hint").text])
+	_put(player, perch)
+	var in_mode := func(m: int) -> bool:
+		var r = get_first_node_in_group("run")
+		return r != null and r.mode == m and get_first_node_in_group("player") != null and (get_first_node_in_group("greybox") != null or r.fight != null)
+	var up: bool = await _until(in_mode.bind(23), 400)
+	player = get_first_node_in_group("player")
+	player.invulnerable = true
+	await _frames(5)
+	var rising: bool = player.velocity.y > 10.0 and player.global_position.y < 0.0
+	await _until(func() -> bool: return player.is_on_floor(), 240)
+	_check("up through it: you come flying up out of the hole in the bone hall and land beside it", up and rising and player.is_on_floor() and player.global_position.distance_to(Vector3(0, 0, 27)) < 6.0 and progress.out_of == "", [up, rising, player.global_position])
+	await _frames(60)
+	var there: bool = in_mode.call(23)
+	_put(player, Vector3(0, 1.0, 32.2))
+	var down: bool = await _until(in_mode.bind(18), 400)
+	player = get_first_node_in_group("player")
+	player.invulnerable = true
+	a = get_first_node_in_group("run").fight
+	skin = a.find_child("Ceiling", true, false)
+	await _until(func() -> bool: return player.is_on_floor(), 400)
+	var landed: Vector3 = player.global_position - o
+	await _until(func() -> bool: return skin.torn <= 0.0, 300)
+	_check("down the hole again: out of the ceiling into the same fight, fresh, onto the perch, and it grows shut behind you",
+		there and down and landed.distance_to(PIT_FLOORS["south-west perch"]) < 4.0 and skin.torn <= 0.0 and not a.won and not a.main_fighter().health.is_dead, [there, down, landed, skin.torn])
+	# The Crown's: a patch of skin in the road you can walk on, until the place is won.
+	await _switch_mode(23, 20)
+	player = get_first_node_in_group("player")
+	player.invulnerable = true
+	var lv = get_first_node_in_group("greybox")
+	var patch = lv.find_child("CrownSkin", true, false)
+	_put(player, patch.global_position + Vector3.UP)
+	await _frames(60)
+	var firm: bool = player.is_on_floor() and absf(player.global_position.y - patch.global_position.y) < 0.3
+	load("res://scripts/levels/hazards/level_events.gd").fire(self, "crown_won")
+	var back: bool = await _until(in_mode.bind(18), 500)
+	_check("the Crown: the skin in its road holds you until the last fight is won, then it tears and you're back in the Pit", firm and back, [firm, back])
+	progress.fight_left = -1
+	progress.out_of = ""
 	await _mode_back(10)

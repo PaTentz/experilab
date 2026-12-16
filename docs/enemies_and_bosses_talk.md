@@ -1036,7 +1036,7 @@ The user's words while it was being built: "in this new palce you created, becau
 so that you can use to move around in the air". So: five islands, four blades to run along, a ring over the middle, and half a crown
 that turns high up and carries you. All drift slowly.
 The Well breathes out through the middle and throws you 40 m up. When the fight is won it comes and goes (6 s each): the way down.
-29 enemies there already, then three more groups (15, 17, 20). Counts are Claude's. The way from here back to the Pit isn't built.
+29 enemies there already, then three more groups (15, 17, 20). Counts are Claude's.
 
 ## CHOIR, built (2026-12-16)
 The first that shoots. Milky glass bells (3 m, hair hanging 2 to 3 m below), five together. As built: 60 health, a note is 14 damage at
@@ -1046,3 +1046,11 @@ It always dies in shards and arcs of teeth, whatever killed it. Each has its own
 In the cathedral: five high in the vault from the start, five more with the third group.
 **For the user to judge by playing:** how fast the note is, how long it stays lit (0.9 s), if bursting one should hurt the others more.
 **Claude's, not asked for:** the death title "ENDED ON A HIGH NOTE".
+
+## The Pit and the way up, built (2026-12-16, "Yes, the Pit")
+The Pit has rock walls instead of a box. Win any fight in it: the ceiling tears open over the south-west perch and a draught
+lifts you into the Throat, out of a hole in the bone hall. The same hole takes you back down, and so does one in the Crown's
+road, which tears open once the last fight there is won.
+The Swallow (the fleshy first part) isn't built as a place: for now it's only the red gullet you're lifted through.
+**Claude's, not asked for:** you fall back into the same fight, started fresh; the win's words go after 3.5 s so you can see
+the ceiling; the line "the ceiling is open".

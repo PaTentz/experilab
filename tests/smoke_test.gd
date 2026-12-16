@@ -94,6 +94,7 @@ func _sections() -> Array:
 		["choir", func() -> void: await _choir_checks(_p())],
 		["skinlessmode", func() -> void: await _skinless_mode_checks()],
 		["pit", func() -> void: await _pit_checks()],
+		["ways", func() -> void: await _ways_checks()],
 		["whole", func() -> void: await _whole_checks(_p())],
 		["throat", func() -> void: await _throat_checks()],
 		["partsettings", func() -> void: await _part_settings_checks()],

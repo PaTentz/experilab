@@ -13,6 +13,8 @@ static var beaten := {}          ## boss name -> true
 static var trip_mode := -1       ## boss mode reached through a hub's door (-1 = not on a trip)
 static var trip_from := -1       ## the hub that door is in (VERTIGO)
 static var return_to := ""       ## the door to come back out of
+static var fight_left := -1      ## the fight you last left by a WayThrough (its ceiling): falling back in is that fight again
+static var out_of := ""          ## the WayThrough you come out of in the place being loaded ("" = its normal start)
 static var npcs := {}           ## NPC id -> what it remembers (its own to_dict)
 static var last_fight := {}     ## the last boss fight this session: {"boss", "won"} (NPCs talk about it, then clear it)
 static var _loaded := false
