@@ -166,7 +166,7 @@ func lab_readout() -> String:
 	if charge_time > 0.0:   # every shot a full charge
 		gap = maxf(gap, charge_time)
 		first = charge_time
-	var mag := magazine_size if magazine_enabled else 0
+	var mag := magazine_size if magazine_enabled and TimeToKill.guns_reload else 0
 	var out := "Takes out a %d-health player (perfect aim%s):  %s  ·  %s" % [roundi(TimeToKill.health()), ", every pellet" if pellets > 1 else "",
 		TimeToKill.say("body", shot, gap, first, mag, reload_time), TimeToKill.say("head", shot * head_mult, gap, first, mag, reload_time)]
 	if close_range > 0.0 and close_mult != 1.0:

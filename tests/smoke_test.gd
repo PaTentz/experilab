@@ -118,6 +118,7 @@ func _sections() -> Array:
 			await _swung_checks(p)
 			await _step8_checks(p)],
 		["ammo", func() -> void: await _ammo_checks(_p())],
+		["endless", func() -> void: await _endless(_p(), _hud())],
 		["names", func() -> void: _name_lookup_checks()],
 		["grapple", func() -> void: await _grapple_checks(_p())],
 		["hookaim", func() -> void: await _hook_aim_checks(_p())],
@@ -203,6 +204,7 @@ func _reset_section() -> void:
 	if root.get_node("Lab").effective_play_mode() != _mode0:   # (a section left another mode on)
 		await _mode_back()
 	_knobs_to_defaults()
+	_magazines()
 	for a: StringName in InputMap.get_actions():   # (a key a section pressed and never let go)
 		if Input.is_action_pressed(a):
 			Input.action_release(a)

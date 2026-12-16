@@ -1470,7 +1470,7 @@ func _process(delta: float) -> void:
 		xf.origin += _sway_p * m
 	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
 	var k_follow := 1.0 - exp(-((130.0 if st.swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
-	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis, k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
+	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis.orthonormalized(), k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_pivot.transform = _pose_xf
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
 	var heat_v := heat()

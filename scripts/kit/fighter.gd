@@ -166,10 +166,11 @@ func _ready() -> void:
 	reflexes = get_node_or_null("Reflexes") as Reflexes
 	if reflexes != null:
 		add_to_group(ThreatReader.WATCHERS)   # (the reader works out what you do only for what reads it)
-	_warm_shots()
-	_warm_sounds()
 	feel = get_node_or_null("Feel") as FighterFeel
 	tether = get_node_or_null("Tether") as Tether
+	_warm_shots()
+	_warm_sounds()   # (after its feel and its cord: their sounds too, how it dies among them)
+	BodyCutter.warm(self)   # (so a blade can cut it in two without a stutter)
 	arena = FightArena.of(self)
 	for n in find_children("*", "HitShape", true, false):
 		_hit_shapes[StringName(n.name)] = n

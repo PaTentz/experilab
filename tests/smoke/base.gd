@@ -277,3 +277,15 @@ func _in_the_open(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
 		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(r["position"] - way * 0.05, at, 1)).is_empty():
 			return false
 	return seen > 0
+
+
+## The game starts with Endless Ammo; the tests start with magazines, what most weapon tests are about ("endless"
+## tests it on).
+func _magazines() -> void:
+	root.get_node("Lab").set_value("Ammo", "endless", false)
+
+
+## Every Lab setting back to its default (magazines: see above).
+func _lab_reset() -> void:
+	root.get_node("Lab").reset_all()
+	_magazines()

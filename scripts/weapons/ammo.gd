@@ -1,6 +1,7 @@
 class_name Ammo
 extends Node
-## Ammo beyond the magazine (docs/weapons.md "Carrying"), a Lab switch (section "Ammo"):
+## Ammo (docs/weapons.md "Carrying"), in the Lab (section "Ammo"). `endless` (on): there is none: no magazines, no
+## reloading, nothing about it on screen. Off: magazines, and what's beyond them is `mode`:
 ##   magazines only   reloads never run out (as before)
 ##   own reserve      each gun carries `reserve_mags` full magazines besides the one in it
 ##   shared pool      every gun reloads from one pool, `pool_mags` magazines' worth (a sniper
@@ -17,6 +18,16 @@ enum Mode { MAGAZINES, OWN_RESERVE, SHARED_POOL }
 const PICKUP := preload("res://scenes/items/ammo_pickup.tscn")
 
 @export_group("How it works")
+## on: no gun ever runs out or reloads, and nothing on screen counts bullets (the perfect reload and its damage
+## boost go with it). off: magazines and reloading, with the mode below.
+@export var endless := true:
+	set(v):
+		endless = v
+		TimeToKill.guns_reload = not v
+		if is_node_ready():
+			refill_all()
+			if player != null and player.gun != null:
+				player.gun.refill_magazines()
 ## magazines only: reloads never run out. own reserve per weapon: each gun has its own spare
 ## magazines. one shared pool: all guns reload from one pool, so using one drains the others.
 @export_enum("magazines only", "own reserve per weapon", "one shared pool") var mode := 0:
@@ -39,12 +50,13 @@ var pool := 0.0      ## magazines left (shared pool)
 
 
 func _ready() -> void:
+	TimeToKill.guns_reload = not endless
 	refill_all()
 	Fighters.events.died.connect(_on_fighter_died)   # (the fighter list says: no watching every node added)
 
 
 func _on_fighter_died(f: Fighter) -> void:
-	if mode == Mode.MAGAZINES or not kills_drop or not is_instance_valid(f) or not f.is_inside_tree():
+	if not limited() or not kills_drop or not is_instance_valid(f) or not f.is_inside_tree():
 		return
 	var p: Node3D = PICKUP.instantiate()
 	p.set("life", drop_life)
@@ -53,13 +65,24 @@ func _on_fighter_died(f: Fighter) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if mode != Mode.MAGAZINES and trickle > 0.0:
+	if limited() and trickle > 0.0:
 		give(trickle * delta, false)
+
+
+## Can you run out of it? (not endless, and more to it than the magazines)
+func limited() -> bool:
+	return not endless and mode != Mode.MAGAZINES
+
+
+## There's no ammo in the game right now (the words on screen leave it out).
+static func none() -> bool:
+	var p := Players.local()
+	return p != null and p.ammo != null and p.ammo.endless
 
 
 ## Does this slot's weapon reload from here? (a weapon with a magazine, ammo on)
 func uses(slot: int) -> bool:
-	if mode == Mode.MAGAZINES or player == null or player.gun == null:
+	if not limited() or player == null or player.gun == null:
 		return false
 	var s: WeaponStats = player.arsenal.stats_of(slot)
 	return s != null and s.magazine_enabled and Weapons.def(slot).costs_magazine() and player.gun.works(Weapons.def(slot))   # (its shot costs a magazine: its file; the Lab can turn the magazine off)
@@ -104,7 +127,7 @@ func refill_all() -> void:
 ## A pickup (or the trickle): `share` of a full reserve. Own reserve: the guns you carry, the
 ## emptiest first, each up to full, what's left to the next. Pool: of the pool.
 func give(share: float, picked := true) -> void:
-	if mode == Mode.MAGAZINES or share <= 0.0:
+	if not limited() or share <= 0.0:
 		return
 	if picked:
 		picked_up.emit(share)

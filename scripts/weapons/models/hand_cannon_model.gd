@@ -3,6 +3,7 @@ extends WeaponModel
 ## The pistol's model: its twelve cells go dark one by one as you shoot (the one under the top strap first, then
 ## the drum turns it out to your side), come back lit one after another while it's reloaded, and what burns in its
 ## barrel flares with every shot and sinks as the drum empties. Its screen (if it has one) shows what's left.
+## No ammo in the game: every cell stays lit, and the screen shows its pulse instead, jumping with each shot.
 ## Everything that moves is in the scene's animations.
 
 const CELLS := 12
@@ -31,7 +32,7 @@ var _full := CELLS
 func show_rounds(left: int, full: int) -> void:
 	_left = left
 	_full = maxi(full, 1)
-	_dark = CELLS - clampi(ceili(float(left) / maxf(full, 1) * CELLS), 0, CELLS)
+	_dark = 0 if left < 0 else CELLS - clampi(ceili(float(left) / maxf(full, 1) * CELLS), 0, CELLS)
 
 
 func fired() -> void:
@@ -57,7 +58,7 @@ func animate(delta: float) -> void:
 	if _screen != null:   # (reloading: it counts up as the cells light)
 		var left := float(_left) if _reload_k < lights_up.x else float(_full) * (CELLS - dark) / CELLS
 		_screen.set_instance_shader_parameter(&"number", left)
-		_screen.set_instance_shader_parameter(&"share", left / _full)
+		_screen.set_instance_shader_parameter(&"share", left / _full if _left >= 0 else _heat)
 		_screen.set_instance_shader_parameter(&"heat", _heat * _heat)
 	for m in _iron:
 		(m as GeometryInstance3D).set_instance_shader_parameter(&"inner_light", glow * (_life + _heat * _heat * 2.5))

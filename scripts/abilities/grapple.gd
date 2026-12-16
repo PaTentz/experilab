@@ -301,7 +301,7 @@ func after_step(delta: float) -> void:
 	if aim_hit:
 		aim_point = aim["position"]
 	if enabled and InputMap.has_action("grapple"):
-		if Input.is_action_just_pressed("grapple") and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"):   # (not while a page has the mouse: the Codex)
+		if Input.is_action_just_pressed("grapple") and (Screens.has_mouse() or DisplayServer.get_name() == "headless"):   # (not while a page has the mouse: the Codex)
 			if state == IDLE:
 				press(aim)
 			elif not hold_to_hang:

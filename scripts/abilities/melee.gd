@@ -89,7 +89,7 @@ func after_step(delta: float) -> void:
 	_cd -= delta
 	since_punch += delta
 	if enabled and _cd <= 0.0 and InputMap.has_action("melee") and Input.is_action_just_pressed("melee") \
-			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			and Screens.has_mouse():
 		punch()
 	if _active > 0.0:
 		_active -= delta

@@ -2,7 +2,7 @@ class_name AmmoPickup
 extends Node3D
 ## An ammo pickup (Ammo): kills drop one, or place it in a level (it comes back after
 ## `respawn`). Walk near: it flies to you and tops up your ammo (Ammo.give). It waits on the
-## ground while your ammo is full. Only does anything while ammo is on (Ammo.mode).
+## ground while your ammo is full. Only does anything while ammo is on (Ammo.limited).
 
 @export var share := -1.0      ## how much it gives, a share of a full reserve (-1 = the Ammo's drop_share)
 @export var life := 0.0        ## seconds it waits before it's gone (0 = forever: a placed one)
@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 		body.rotation.y = _spin
 		body.position.y = 0.25 + sin(_spin * 1.4) * 0.06
 	var p := get_tree().get_first_node_in_group("player") as Player
-	if p == null or p.ammo == null or p.ammo.mode == Ammo.Mode.MAGAZINES or p.ammo.all_full():
+	if p == null or p.ammo == null or not p.ammo.limited() or p.ammo.all_full():
 		return
 	var to := p.global_position + Vector3.UP * 0.9 - global_position
 	var d := to.length()

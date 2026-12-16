@@ -418,6 +418,8 @@ Recordings count `shots_cleared`, `windup_cuts`, `enemy_<condition id>` and `eff
 
 ## Carrying: what you carry, switching, ammo (phase 6)
 
+**Endless Ammo** (since 2026-12-16, on from the start, being tried: Lab > Weapons > All guns: ammo): no magazines, no reloading, nothing on screen counts bullets; the perfect reload and its damage boost go with it. The pistol's screen shows its pulse instead of the rounds. Off: everything below. `Ammo.endless`, `Ammo.limited()`, `Gun.has_magazine()`.
+
 The game flow isn't decided yet, so every choice here is a Lab switch: play and the
 recordings show what works. Keyboard and mouse only for now (the controller is unchanged).
 

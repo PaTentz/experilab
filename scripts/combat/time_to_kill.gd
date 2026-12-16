@@ -3,6 +3,9 @@ class_name TimeToKill
 ## over its knobs (lab_readout), so a changed number shows what it does right away.
 
 
+static var guns_reload := true   ## (Ammo says: not while ammo is endless)
+
+
 ## A player's full health (yours, as tuned; 100 before a level is up).
 static func health() -> float:
 	var tree := Engine.get_main_loop() as SceneTree

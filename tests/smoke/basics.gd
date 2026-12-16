@@ -50,6 +50,7 @@ func _basics_lab(player, _hud) -> void:
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Assault rifle"]["damage"] == 50.0)
 	lab.reset_all()
 	_check("lab reset", player.gun.stats.damage == 10.0 and lab._overrides.is_empty(), lab._overrides)
+	_magazines()
 	lab._set_open(true)
 	_check("lab pauses", paused)
 	lab._set_open(false)
@@ -169,7 +170,7 @@ func _basics_guns(player, _hud) -> void:
 	Input.action_release("move_forward")
 	await _frames(20)
 	_check("ads lowers", player.gun.aim_amount == 0.0)
-	lab.reset_all()
+	_lab_reset()
 	player.respawn()
 	await _frames(5)
 
@@ -213,7 +214,7 @@ func _basics_guns(player, _hud) -> void:
 	gun.shoot()
 	await physics_frame
 	_check("magazine off = infinite", gun.ammo == gun.stats.magazine_size and not gun.reloading)
-	lab.reset_all()
+	_lab_reset()
 	gun.perfect_buff = 0.0
 
 	_old_guns()   # (spread on the move, every gun aiming, the shotgun pushing by itself: behind their switches)
@@ -403,7 +404,7 @@ func _basics_guns(player, _hud) -> void:
 	_check("shotgun: on by default (Lab can turn it off), swaps with its own mag, pellet cone inside its crosshair circle, falloff, off = rifle back",
 		stays_rifle and no_fire_mid_swap and on_shotgun and cone and falls and ads_ok and rifle_kept and honest and gun.player.arsenal.weapon == 0,
 		[stays_rifle, no_fire_mid_swap, on_shotgun, rays[0], falls, ads_ok, rifle_kept, ring, worst, gun.player.arsenal.weapon])
-	lab.reset_all()
+	_lab_reset()
 
 	# Rail: hold to charge (the spread and the crosshair close with it), let go to fire.
 	# A full charge goes through targets in a line; a weak one stops at the first.
@@ -508,7 +509,7 @@ func _basics_guns(player, _hud) -> void:
 	var hp2: float = player.health
 	player.take_hit(5.0, Vector3.FORWARD, "test")
 	var off_hurts: bool = player.health < hp2 and pd_seen[0] == 2
-	lab.reset_all()
+	_lab_reset()
 	player.perfect_dodged.disconnect(pd_count)
 	_check("perfect dodge: dash into a hit = miss + slow-mo + dash back (once), the slow-mo eases out; lava or off = hurt",
 		pd_ok and lava_hurts and back and off_hurts, [pd_ok, pd_seen[0], player.dash.charges, slowed, lava_hurts, back, off_hurts])
@@ -530,7 +531,7 @@ func _basics_guns(player, _hud) -> void:
 	await _frames(20)
 	_check("fire after sprint", player.can_fire())
 	Input.action_release("move_forward")
-	lab.reset_all()
+	_lab_reset()
 	await _frames(30)
 
 

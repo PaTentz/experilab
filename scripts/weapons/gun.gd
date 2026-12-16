@@ -690,7 +690,7 @@ func _dry() -> void:
 
 ## Every magazine full again (a respawn with ammo on).
 func on_respawn() -> void:
-	if player != null and player.ammo != null and player.ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: back with every magazine full)
+	if player != null and player.ammo != null and player.ammo.limited():   # (ammo on: back with every magazine full)
 		refill_magazines()
 
 
@@ -1146,8 +1146,10 @@ func charges() -> bool:
 
 
 ## It shoots from a magazine now: its shot costs one (its file) and its numbers have the magazine
-## on (the Lab can turn it off: infinite ammo).
+## on (the Lab can turn it off: infinite ammo), and the game has ammo at all (Ammo.endless).
 func has_magazine() -> bool:
+	if player != null and player.ammo != null and player.ammo.endless:
+		return false
 	var d := def()
 	return stats != null and stats.magazine_enabled and (d == null or d.costs_magazine())
 

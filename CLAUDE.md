@@ -24,7 +24,8 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Movement never loses speed. Check at their own values in `lab/active.json` (run 15, jump 12), not only the defaults.
 - The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. First weapon not decided.
 - VERTIGO is the main place. No enemies there until they like the new ones.
-- **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. Some throw things (since 2026-12-16). New ones: weird, nightmarish, otherworldly, never shaped like a person, each its own material. Don't touch the Chandelier. They don't explode when they die. Bigger than today's.
+- **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. Some throw things (since 2026-12-16). New ones could be: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor. A human shape is fine. Each its own material. Don't touch the Chandelier. They don't explode when they die. Bigger than today's.
+- **Places** could be the same: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor.
 - **Levels:** big places are the main fighting places (open or closed, full of things to run on, not empty): room to use the speed all around, lots of enemies spread everywhere. Narrow ones are links between them, with enemies too.
 - **Bosses:** hard and smart, about 10 tries for a first-timer, several phases, each with its own arena. Every boss door is open.
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
@@ -49,6 +50,7 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 - Shared, reusable systems; content as files they can edit in Godot (scenes, resources, animations). New kind of thing: system first.
 - Godot: `C:\Users\Razonard\Downloads\Godot_v4.8-stable_win64_console.exe`, never the beta in F:\GODOT.
 - Tests: `bash tests/run_smoke.sh` (about 90 s; `--only=<section>`). Change tests with every change, drop stale ones; a test must prove its scenario happened. Scripted runs always pass `-- --lab-defaults`.
+- Anything that needs a window (pictures, frame times) runs through `tools/quiet_run.ps1`: off their screen, no focus, no mouse. They play other games meanwhile.
 - Arenas without a boss: no countdown, no clock (`FightArena.has_boss()`). Full-screen menus go through `Screens.settle()`.
 - Write `PackedStringArray()` for empty exported lists, never `[]`.
 - Commit when a change is tested. **Push and export builds only when they ask.** Stop only programs I started.

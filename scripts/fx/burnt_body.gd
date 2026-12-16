@@ -119,9 +119,10 @@ func _find_spots(parts: Array[MeshInstance3D]) -> void:
 static func _faces(mesh: Mesh) -> PackedVector3Array:
 	if not mesh.has_meta(&"rough"):
 		return mesh.get_faces()
-	var v: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var p: Dictionary = BodyCutter.points_of(mesh)[0]
+	var v: PackedVector3Array = p["v"]
 	var out := PackedVector3Array()
-	var idx: PackedInt32Array = mesh.get_meta(&"rough")
+	var idx: PackedInt32Array = p["idx"]
 	for t in range(0, idx.size() - 2, 3 * maxi(idx.size() / 1200, 1)):
 		out.append(v[idx[t]])
 		out.append(v[idx[t + 1]])

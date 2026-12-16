@@ -1054,3 +1054,10 @@ road, which tears open once the last fight there is won.
 The Swallow (the fleshy first part) isn't built as a place: for now it's only the red gullet you're lifted through.
 **Claude's, not asked for:** you fall back into the same fight, started fresh; the win's words go after 3.5 s so you can see
 the ceiling; the line "the ceiling is open".
+
+## What enemies and places can be (2026-12-16, after playing the Pit and the Throat)
+The user's words, to keep in mind for later:
+- "enemies could be: weird, nightmarish, otherwordly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: EXTREME/absurd HUMOR"
+- "also remove the rule that says no human shape for enemies"
+- Places: the same list.
+Also: "remove the concept of "ammo" (with a switch i mean) from the game. the weapons have "infinite" ammo" (a try), and "We need to remake how the AR looks".

@@ -21,7 +21,25 @@ static func settle() -> void:
 	if Net.is_paused() != holds_game():
 		Net.set_paused(holds_game())
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if needs_mouse() else Input.MOUSE_MODE_CAPTURED
+		take_mouse(not needs_mouse())
+
+
+## The game takes the mouse (or lets go of it). Run with  -- --no-mouse  (tools/quiet_run.ps1) it only plays along:
+## Windows locks the mouse for the whole screen, also from a window nobody sees, while the user plays something else.
+static func take_mouse(on: bool) -> void:
+	if _hands_off:
+		_pretend = on
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+## The game has the mouse: clicks and moves are yours in it, not a menu's.
+static func has_mouse() -> bool:
+	return _pretend if _hands_off else Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+static var _hands_off := OS.get_cmdline_user_args().has("--no-mouse")
+static var _pretend := false
 
 
 static func _at_machine() -> bool:

@@ -219,10 +219,10 @@ func _update_help() -> void:
 	if Pad.using_pad:   # a controller: its own buttons, read from the layout you play with
 		var bf := Pad.button_for
 		var throws: bool = player != null and player.items != null and player.items.current(Item.THROW) != null
-		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s reload/use\n" % [
+		help_label.text = "%s jump · %s dash · %s slide/slam · %s %s · %s %s · %s hook · %s punch/parry%s · %s %s\n" % [
 			bf.call("jump"), bf.call("dash"), bf.call("slide"), bf.call("fire"), _fire_word(held),
 			bf.call("aim"), alt if alt != "" else "aim", bf.call("grapple"), bf.call("melee"),
-			(" · %s throw" % bf.call("throw")) if throws else "", bf.call("pad_use")] \
+			(" · %s throw" % bf.call("throw")) if throws else "", bf.call("pad_use"), "use" if Ammo.none() else "reload/use"] \
 			+ "%s last weapon (hold: wheel) · %s pause · %s mark · %s hide this" % [bf.call("pad_swap"), bf.call("pad_pause"), bf.call("pad_mark"), Keys.name_of("hints_toggle", false, false)]
 		help_label.add_theme_font_size_override("font_size", 11)
 		help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN

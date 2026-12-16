@@ -284,17 +284,17 @@ func _ready() -> void:
 	state.player = self
 	add_child(state)
 	if not Lab.is_open:   # (a restart from the open Lab leaves it the mouse)
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Screens.take_mouse(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Screens.has_mouse():
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		var sens := mouse_sensitivity * look_scale()
 		turn(rel.x * sens, rel.y * sens * (-1.0 if invert_y else 1.0), false)
 		camera.add_look_delta(rel.x)
-	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Screens.needs_mouse():
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseButton and event.is_pressed() and not Screens.has_mouse() and not Screens.needs_mouse():
+		Screens.take_mouse(true)
 		get_viewport().set_input_as_handled()
 
 
@@ -898,7 +898,7 @@ func respawn(where: Variant = null) -> void:
 		crawling = false
 		Net.down.clear_down()
 	abilities.reset_all()   # (the hook lets go too: no rope from before you died pulls you back there)
-	if ammo != null and ammo.mode != Ammo.Mode.MAGAZINES:   # (ammo on: the reserve full; each gun its magazines: on_respawn)
+	if ammo != null and ammo.limited():   # (ammo on: the reserve full; each gun its magazines: on_respawn)
 		ammo.refill_all()
 	for h: WeaponHandler in handlers:   # (each back to whole: a broken guard, magazines)
 		h.on_respawn()

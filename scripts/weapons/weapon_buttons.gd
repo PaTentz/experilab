@@ -67,7 +67,7 @@ func _input_for(h: Node, action_id: StringName) -> String:
 
 ## The game has the mouse: clicks are for your weapons.
 func live() -> bool:
-	return always_read or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	return always_read or Screens.has_mouse()
 
 
 ## (mid-switch) The button of `h`'s action `action_id` was just pressed while a weapon `h` works is

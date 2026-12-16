@@ -259,7 +259,7 @@ func _input(event: InputEvent) -> void:
 
 ## The mouse is the game's (captured; a headless test run has no mouse to capture).
 func _mouse_ours() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
+	return Screens.has_mouse() or DisplayServer.get_name() == "headless"
 
 
 func _radial_key(event: InputEvent) -> bool:

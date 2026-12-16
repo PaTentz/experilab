@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 	if _shown != null and _shown.visible:
 		_shown.show_reload(gun.reloading, gun.reload_progress, delta)
 		if stats != null:
-			_shown.show_rounds(gun.ammo, stats.magazine_size)
+			_shown.show_rounds(gun.ammo if gun.has_magazine() else -1, stats.magazine_size)
 		_shown.show_state(delta, gun.charge, false)
 		_shown.show_thrown(gun.thrown_out())
 	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.

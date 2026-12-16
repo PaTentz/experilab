@@ -28,8 +28,9 @@ static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook,
 	inside.set_shader_parameter("glow", look.glow)
 
 	var sides: Array[Array] = [[], []]   # (of CutPart: over the cut, under it)
-	for m in meshes:
-		_share(m, plane, sides, inside, look.line * 0.01, opacity)
+	var cuts := _cut_all(meshes, plane)
+	for i in meshes.size():
+		_share(meshes[i], plane, sides, inside, look.line * 0.01, opacity, cuts[i])
 	var down := plane.normal.cross(Vector3.DOWN).cross(plane.normal)   # (downhill along the cut; none if it's flat)
 	var slide := (down + blade.travel * 0.6).normalized()
 	for side in 2:
@@ -56,6 +57,94 @@ static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float, as
 		as_.free()
 		return null
 	return _fall(root, parts, gravity, as_)
+
+
+## Keeps what cutting this body needs ready, so nothing waits for the graphics card when a blade kills it.
+static func warm(body: Node) -> void:
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (n as MeshInstance3D).mesh
+		if mesh is ArrayMesh:
+			points_of(mesh)
+
+
+## A mesh's points and triangles, read from the graphics card once and kept with it: for each surface
+## {v, n, uv, col, idx}. A sculpted one: only its rougher skin.
+static func points_of(mesh: Mesh) -> Array:
+	if mesh.has_meta(&"cut_points"):
+		return mesh.get_meta(&"cut_points")
+	var out := []
+	for s in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		if idx.is_empty():
+			idx = PackedInt32Array(range(v.size()))
+		if n.size() != v.size():
+			n.resize(v.size())
+		if uv.size() != v.size():
+			uv.resize(v.size())
+		if mesh.has_meta(&"rough"):   # (a sculpted one: its rougher skin is enough for a body falling apart, and only the points that skin uses)
+			var of: PackedInt32Array = mesh.get_meta(&"rough")
+			var went := PackedInt32Array()
+			went.resize(v.size())
+			went.fill(-1)
+			var keep := PackedInt32Array()
+			idx = of.duplicate()
+			for k in of.size():
+				if went[of[k]] < 0:
+					went[of[k]] = keep.size()
+					keep.append(of[k])
+				idx[k] = went[of[k]]
+			var v2 := PackedVector3Array()
+			var n2 := PackedVector3Array()
+			var uv2 := PackedVector2Array()
+			var col2 := PackedColorArray()
+			for i in keep:
+				v2.append(v[i])
+				n2.append(n[i])
+				uv2.append(uv[i])
+				if not col.is_empty():
+					col2.append(col[i])
+			v = v2
+			n = n2
+			uv = uv2
+			col = col2
+		out.append({"v": v, "n": n, "uv": uv, "col": col, "idx": idx})
+	if mesh is ArrayMesh:
+		mesh.set_meta(&"cut_points", out)
+	return out
+
+
+# Every mesh the plane goes through, cut, all at once on several threads (an empty one: the plane misses it).
+static func _cut_all(meshes: Array[MeshInstance3D], plane: Plane) -> Array:
+	var out := []
+	out.resize(meshes.size())
+	var todo: Array = []   # (which, its points, the plane in its own space)
+	for i in meshes.size():
+		out[i] = {}
+		if _crosses(meshes[i], plane) == 0:
+			todo.append([i, points_of(meshes[i].mesh), meshes[i].global_transform.affine_inverse() * plane])
+	if todo.is_empty():
+		return out
+	var work := func(k: int) -> void:
+		out[todo[k][0]] = _cut_points(todo[k][1], todo[k][2])
+	if todo.size() == 1:
+		work.call(0)
+		return out
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, todo.size(), -1, true))
+	return out
+
+
+# 1: all of it is over the plane, -1: under it, 0: the plane goes through.
+static func _crosses(m: MeshInstance3D, plane: Plane) -> int:
+	var a := m.mesh.get_aabb()
+	var over := 0
+	for i in 8:
+		over += 1 if plane.is_point_over(m.global_transform * a.get_endpoint(i)) else 0
+	return 1 if over == 8 else (-1 if over == 0 else 0)
 
 
 static func _meshes_of(body: Node3D) -> Array[MeshInstance3D]:
@@ -152,16 +241,12 @@ static func _ends(meshes: Array[MeshInstance3D], plane: Plane) -> Array:
 
 
 # One mesh of the body: to the side it's on, or cut and shared between them.
-static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], inside: Material, line: float, opacity: float) -> void:
+static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], inside: Material, line: float, opacity: float, cut_: Dictionary) -> void:
 	var xf := from.global_transform
-	var a := from.mesh.get_aabb()
-	var over := 0
-	for i in 8:
-		over += 1 if plane.is_point_over(xf * a.get_endpoint(i)) else 0
-	if over == 8 or over == 0:
-		sides[0 if over == 8 else 1].append(_uncut(from, opacity))
+	if cut_.is_empty():
+		sides[0 if _crosses(from, plane) > 0 else 1].append(_uncut(from, opacity))
 		return
-	var made := slice(from.mesh, xf.affine_inverse() * plane)
+	var made := _made(cut_)
 	var ring := _ring(made["rim"], xf, plane)
 	for side in 2:
 		var mesh: ArrayMesh = made["sides"][side]
@@ -211,24 +296,30 @@ static func _piece(from: MeshInstance3D, mesh: Mesh, box: AABB, opacity: float) 
 ## "from": for each side, which surface of `mesh` each of its surfaces was, "rim": where the cut
 ## crosses its skin (points, pairs)}.
 static func slice(mesh: Mesh, plane: Plane) -> Dictionary:
+	return _made(_cut_points(points_of(mesh), plane))
+
+
+# The two sides of a cut as meshes.
+static func _made(cut_: Dictionary) -> Dictionary:
 	var sides: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new()]
+	for side in 2:
+		for a: Array in cut_["arrays"][side]:
+			sides[side].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return {"sides": sides, "from": cut_["from"], "rim": cut_["rim"]}
+
+
+# The cutting itself, with nothing of the scene in it (it runs on threads): {"arrays": for each side, its surfaces,
+# "from", "rim"}.
+static func _cut_points(surfaces: Array, plane: Plane) -> Dictionary:
+	var arrays := [[], []]
 	var from := [PackedInt32Array(), PackedInt32Array()]
 	var rim := PackedVector3Array()
-	for s in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(s)
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
-		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-		if idx.is_empty():
-			idx = PackedInt32Array(range(v.size()))
-		if n.size() != v.size():
-			n.resize(v.size())
-		if uv.size() != v.size():
-			uv.resize(v.size())
-		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
-		if mesh.has_meta(&"rough"):   # (a sculpted one: its rougher skin is enough for a body falling apart)
-			idx = mesh.get_meta(&"rough")
+	for s in surfaces.size():
+		var v: PackedVector3Array = surfaces[s]["v"]
+		var n: PackedVector3Array = surfaces[s]["n"]
+		var uv: PackedVector2Array = surfaces[s]["uv"]
+		var col: PackedColorArray = surfaces[s]["col"]
+		var idx: PackedInt32Array = surfaces[s]["idx"]
 		var dist := PackedFloat32Array()
 		dist.resize(v.size())
 		for i in v.size():
@@ -307,9 +398,9 @@ static func slice(mesh: Mesh, plane: Plane) -> Dictionary:
 			if not col.is_empty():
 				made[Mesh.ARRAY_COLOR] = sc
 			made[Mesh.ARRAY_INDEX] = si
-			sides[side].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made)
+			arrays[side].append(made)
 			from[side].append(s)
-	return {"sides": sides, "from": from, "rim": rim}
+	return {"arrays": arrays, "from": from, "rim": rim}
 
 
 # Where a cut crosses the skin, in order round it (world).

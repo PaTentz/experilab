@@ -16,7 +16,7 @@ static func entries() -> Array[Dictionary]:
 	e.append(_page("Your moves", "Controls",
 		"[table=2]" + _row(Keys.move_keys(), "move") + _row(_k("jump"), "jump (hold = higher, if the Lab's Variable Jump is on)")
 		+ _row(_k("sprint"), "dash (%s in sprint mode)" % _k("dash")) + _row(_k("slide", true), "crouch (slow), slide (running), SLAM (in the air)")
-		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "the weapon's second use: scope, guard, kickback...") + _row(_k("reload"), "reload (press again in the sweet spot)")
+		+ _row(_k("fire"), "shoot") + _row(_k("aim"), "the weapon's second use: scope, guard, kickback...") + ("" if Ammo.none() else _row(_k("reload"), "reload (press again in the sweet spot)"))
 		+ _row(_k("melee"), "punch / parry") + _row(_k("grapple"), "grappling hook (hold; %s reels in)" % _k("move_forward")) + _row(_k("interact"), "use: doors") + _row(_k("heal"), "use the selected consumable (the heal flask, Souls rules)") + _row(_k("item_next"), "cycle consumables")
 		+ _row(_k("scoreboard"), "the scoreboard (online)") + _row(_k("hints_toggle"), "hide / show the key hints") + _row(_k("ui_cancel"), "pause (Q / E flip its tabs: game, loadout, settings)") + _row(_k("restart"), "restart the run")
 		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + _row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + _row("%s (shotgun)" % _k("aim"), "Kickback: throws you away from where you aim") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
@@ -31,8 +31,8 @@ Left the ground [b]without jumping[/b] (walked off a ledge, launched, let go of 
 		"One key, three moves (" + _k("slide", true) + "):\n[b]Crouch[/b] (standing or moving slowly, hold): low and slow. Stuck under something low, you stay crouched until there's room to stand.\n[b]Slide[/b] (running or faster): low and fast, builds speed downhill. Keep holding as it slows down and you end up crouched.\n[b]Slam[/b] (" + _k("slide", true) + " in the air): you drop like a rock and hit everything near where you land."))
 	e.append(_page("Your moves", "Wall-run & mantle",
 		"Run along a wall fast enough and you stick to it for a moment; jump to kick off it. Move into a ledge you can almost reach and you climb up it (mantle)."))
-	e.append(_page("Your moves", "Shooting & reload",
-		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound).\n[b]Active reload[/b]: press " + _k("reload") + " again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower."))
+	e.append(_page("Your moves", "Shooting" if Ammo.none() else "Shooting & reload",
+		"Hitscan. The recoil follows a learnable pattern. Weak spots take extra damage (crits: bigger numbers, a different sound)." + ("" if Ammo.none() else "\n[b]Active reload[/b]: press " + _k("reload") + " again while the bar is in the sweet spot for an instant reload and " + DO + "x1.3 damage for 4 s" + END + ". Miss it and you jam: the rest of the reload is slower.")))
 	e.append(_page("Your moves", "Punch & parry",
 		_k("melee") + " punches what's right in front of you. For a split second it also " + DO + "PARRIES" + END + " what's coming at you. Shots fly back at whatever is near your crosshair, faster and much stronger. An enemy's own blow (a leap, a kick) does nothing to you: it's thrown back and lies open. Either way you heal a little."))
 	for slot in Weapons.ordered():   # a weapon with a page of its own (the sword), from its WeaponDef
@@ -53,7 +53,7 @@ Reach a hook point up a wall and you pop up over the ledge. Hook an enemy and yo
 		var gd := Weapons.def(slot)
 		if not gd.codex_own_page and gd.codex != "" and carried(gd):
 			guns += weapon_text(gd, slot) + "\n"
-	e.append(_page("Your moves", "Guns", guns + "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands."))
+	e.append(_page("Your moves", "Guns", guns + ("" if Ammo.none() else "[b]Hot swap[/b]: switch away from an empty or reloading gun and it reloads in the background. Come back early and the reload carries on in your hands.")))
 	e.append(_page("Your moves", "Heals",
 		"Your health does [b]not[/b] come back on its own: you heal by fighting well.\n[b]Rally[/b]: what a hit just took stays on your bar as a lighter part for a moment. Hit back right away to win it back.\n[b]Parries[/b]: a punch parry or a perfect sword guard gives a little back.\n" + rip_text() + "\nYour " + DO + "style rank" + END + " multiplies these (see Style). Health is full again after a death, a retry or a door.\nWith " + TELL + "Souls rules" + END + " (X): a few heal flasks per fight; drinking takes a moment and slows you, and a hit while drinking wastes it."))
 	e.append(_page("Style", "Style meter", style_meter_text()))
@@ -197,12 +197,15 @@ static func style_book_text() -> String:
 	if book == null:
 		return ""
 	var n := 0
+	var all := 0
 	for m: StyleMoveDef in book.moves:
-		if m != null and StyleMeter.is_found(m.id):
-			n += 1
-	var t := "Every move the style meter knows. Do one for the first time ever and it says " + TELL + "NEW!" + END + " and pays a bonus.\n[b]%d / %d found[/b]\n\n[table=3]" % [n, book.moves.size()]
+		if m == null or (m.event == "perfect_reload" and Ammo.none()):   # (nothing to reload)
+			continue
+		all += 1
+		n += 1 if StyleMeter.is_found(m.id) else 0
+	var t := "Every move the style meter knows. Do one for the first time ever and it says " + TELL + "NEW!" + END + " and pays a bonus.\n[b]%d / %d found[/b]\n\n[table=3]" % [n, all]
 	for m: StyleMoveDef in book.moves:
-		if m == null:
+		if m == null or (m.event == "perfect_reload" and Ammo.none()):   # (nothing to reload)
 			continue
 		var name := " / ".join(m.words) if StyleMeter.is_found(m.id) else "???"
 		var pts := "%d" % roundi(m.points) if StyleMeter.is_found(m.id) else ""
@@ -238,7 +241,7 @@ static func _controller_page() -> String:
 		+ _row("L stick / R stick", "move / look") + _row(both.call("fire"), "shoot") + _row(both.call("aim"), "the weapon's second use: scope, guard, kickback...")
 		+ _row(both.call("jump"), "jump") + _row(both.call("dash"), "dash") + _row(both.call("slide"), "crouch, slide, slam")
 		+ _row(both.call("melee"), "punch / parry") + _row(both.call("grapple"), "grappling hook (hold)")
-		+ _row(both.call("pad_use"), "reload, or use a door / talk · hold: use the selected consumable (the heal flask, Souls rules)")
+		+ _row(both.call("pad_use"), ("use a door" if Ammo.none() else "reload, or use a door") + " / talk · hold: use the selected consumable (the heal flask, Souls rules)")
 		+ _row(both.call("pad_swap"), "tap: last weapon · hold: the weapon wheel (8 a page, right stick picks, %s flip pages)" % pages)
 		+ _row("D-pad up / down", "cycle consumables")
 		+ _row("Options (Menu)", "pause: L1 / R1 flip its tabs (game, loadout, settings)") + _row("Create (View)", "mark a moment in the recording") + _row("Touchpad (PS only)", "the Lab")

@@ -1983,3 +1983,46 @@ func _step8_checks(player) -> void:
 	player.invulnerable = inv
 	floor_box.queue_free()
 	await _hold_weapon(player, W.slot_of(&"rifle"))
+
+
+## Endless Ammo (Ammo.endless): no gun runs out or reloads, and nothing on screen counts bullets; off again: magazines.
+func _endless(player, hud) -> void:
+	var lab = root.get_node("Lab")
+	var W = load("res://scripts/weapons/weapons.gd")
+	var codex = load("res://scripts/ui/codex_data.gd")
+	var gun = player.gun
+	var says := func() -> bool: return gun.stats.lab_readout().contains("reload") or codex.style_book_text().contains("reload")
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+	gun.ammo = 4
+	gun.start_reload()
+	await _frames(3)
+	var was: Array = [gun.reloading, gun.has_magazine(), not gun.readout(gun.def(), hud).is_empty(), gun.reloads(), says.call()]
+	lab.set_value("Ammo", "endless", true)
+	await _frames(2)
+	var stopped: bool = not gun.reloading
+	var bad := []
+	for id: StringName in [&"rifle", &"pistol", &"shotgun", &"sniper"]:
+		var slot: int = W.slot_of(id)
+		if slot < 0:
+			bad.append([id, "no such gun"])
+			continue
+		await _hold_weapon(player, slot)
+		var need: int = gun.stats.magazine_size + 3   # (more than it would hold)
+		var fired := 0
+		for i in need:
+			gun._cooldown = 0.0
+			if gun.try_fire():
+				fired += 1
+			await _frames(1)
+		gun.press_reload()
+		if fired < need or gun.reloading or gun.has_magazine() or not gun.readout(gun.def(), hud).is_empty() or gun.reloads():
+			bad.append([id, fired, need, gun.reloading, gun.has_magazine()])
+	_check("ammo: Endless Ammo on, four guns shoot past their magazines, R does nothing, and no count, no reload bar and no word about reloading is on screen",
+		was == [true, true, true, true, true] and stopped and bad.is_empty() and not says.call(), [was, stopped, bad, says.call()])
+	lab.set_value("Ammo", "endless", false)
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+	gun._cooldown = 0.0
+	var full: int = gun.ammo
+	gun.try_fire()
+	_check("ammo: off again, the magazine is full and a shot costs a bullet", full == gun.stats.magazine_size and gun.ammo == full - 1 and not gun.readout(gun.def(), hud).is_empty(), [full, gun.ammo])
+	gun.refill_magazines()

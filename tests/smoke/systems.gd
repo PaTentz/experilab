@@ -191,7 +191,7 @@ func _run_checks(_main, _player) -> void:
 	var run4 = get_first_node_in_group("run")
 	_check("back to the fight", run4 != run3 and run4.mode == 12 and run4.state == 1 and get_nodes_in_group("fighters").size() >= 1, [run4.mode, run4.state])
 	await _mode_back(5)
-	_check("play mode back to the default: the practice box, nothing left over", get_first_node_in_group("run").mode == 1 and lab._overrides.is_empty())
+	_check("play mode back to the default: the practice box, nothing left over", get_first_node_in_group("run").mode == 1 and lab._overrides == {"Ammo": {"endless": false}}, lab._overrides)
 
 
 # Run recorder: the run above must be readable from its file afterwards.
@@ -1028,7 +1028,7 @@ func _pause_checks() -> void:
 	var ov_was: Dictionary = lab._overrides.duplicate(true)
 	lab._overrides = {"Lab": {"play_mode": mode_was}, "Dash": {"dash_speed": 33.0}}
 	var mine: Dictionary = lab._overrides
-	lab.reset_all()
+	_lab_reset()
 	var reset_ok: bool = lab.effective_play_mode() == mode_was and not lab._overrides.has("Dash")
 	var path := "res://lab/presets/_test_mode.json"
 	var f := FileAccess.open(path, FileAccess.WRITE)

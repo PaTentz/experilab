@@ -78,8 +78,8 @@ func _process(_delta: float) -> void:
 		keys_hint.text = "in a fight:  Options pause  ·  Triangle / Y swap  ·  touchpad lab" if Pad.using_pad \
 			else "in a fight:  %s pause (codex there)  ·  %s lab  ·  %s shows every key" % [Keys.name_of("ui_cancel", false, false), Keys.name_of("lab_toggle", false, false), Keys.name_of("hints_toggle", false, false)]
 	# The Lab, codex or settings may have grabbed the mouse; the menu always wants it free.
-	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE and not get_tree().paused:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if DisplayServer.get_name() != "headless" and (Screens.has_mouse() or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE) and not get_tree().paused:
+		Screens.take_mouse(false)
 
 
 func _exit_tree() -> void:

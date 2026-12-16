@@ -502,6 +502,7 @@ const NAMES := {
 		"change_on_retry": "Change Loadout On Retry",
 	},
 	"Ammo": {
+		"endless": "Endless Ammo",
 		"mode": "Ammo Mode",
 		"kills_drop": "Kills Drop Ammo",
 		"reserve_mags": "Reserve Magazines",
