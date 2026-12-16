@@ -896,3 +896,8 @@ Pick: 1 (goes with "explosions throw"). For blast kills only; fire kills later, 
 **User (2026-12-16):** "like some awesome burning. like paper that burns on its sides, and then disappears something like this?"
 **Claude:** better than my three: use it as the way the burning pieces go (a glowing edge eats each piece away from the side the blast hit,
 dark just ahead of it, ash flakes off it, nothing left), in place of cooling and crumbling. Not built, waiting on the user's yes.
+
+**User (2026-12-16):** "whole body (the flying pieces, is other kind of death animation)"
+**Built:** killed by an explosion (grenade, barrel), an enemy stays whole, lifts a little and burns away like paper: the fire starts where the
+blast hit it and at its far ends, a glowing ragged edge eats it, flakes rise, nothing is left (Lab: Hits & kills > When you kill with an
+explosion). In place of the burst. Flying pieces stay the guns' death. Not played yet. Open: gun deaths of their own, the same burn for fire kills.

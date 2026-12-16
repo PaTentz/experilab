@@ -88,7 +88,7 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 5.0, 0.01) var explosion_ring_hold := 0.12  ## how long the ring stays at full strength before it starts to fade, in seconds
 @export_range(0.02, 10.0, 0.01) var explosion_ring_fade := 0.25  ## how long the ring takes to fade out, in seconds
 @export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
-@export var explosion_throws := true  ## on: an explosion throws everything loose around it: cut halves, pieces of broken bodies (also of what it just killed), empty shells. Off: it leaves them lying. Only the look: it never moves you or an enemy
+@export var explosion_throws := true  ## on: an explosion throws everything loose around it: cut halves, pieces of broken bodies, empty shells, and the pieces of what it just killed if that breaks apart (an explosion's kill burns away whole instead, unless you switch that off). Off: it leaves them lying. Only the look: it never moves you or an enemy
 @export_range(0.0, 100.0, 0.5) var explosion_throw_speed := 14.0  ## how fast they fly off from the middle of the explosion (m/s); less toward the edge
 @export_range(0.1, 10.0, 0.05) var explosion_throw_reach := 1.5  ## how far away it still throws things: 1 = as far as the explosion hurts, 2 = twice as far. Walls stop it
 @export_range(0.0, 3.0, 0.05) var explosion_throw_up := 0.6  ## how much they're thrown up into the air: 0 = straight away from the explosion, 1 = as much up as away
@@ -242,13 +242,21 @@ func _ready() -> void:
 		_warm_up.call_deferred()
 
 
-## The first explosion's and the first parry's shaders are made ready now, far under the world, not in the middle of a fight
+## The first explosion's, parry's and burning body's shaders are made ready now, far under the world, not in the middle of a fight
 ## (it stuttered for a tenth of a second).
 func _warm_up() -> void:
 	explosion(Vector3.DOWN * 5000.0, 1.0, Color.WHITE)
 	var g := AirGlass.make(parry_glass, Color.WHITE, 1.0)
 	_root.add_child(g)
 	g.global_position = Vector3.DOWN * 5000.0
+	var body := Node3D.new()
+	var m := MeshInstance3D.new()
+	m.mesh = BoxMesh.new()
+	body.add_child(m)
+	_root.add_child(body)
+	body.global_position = Vector3.DOWN * 5000.0
+	burn_away(body, body.global_position)
+	body.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -758,6 +766,8 @@ func _throw_loose(at: Vector3, radius: float) -> void:
 		var rb := n as RigidBody3D
 		if rb == null or rb.freeze or rb.is_queued_for_deletion():
 			continue
+		if rb is BurntBody and now() - (rb as BurntBody).born < 0.2:   # (what it killed, burning: that has its own push)
+			continue
 		var to := rb.global_position - at
 		var d := to.length()
 		if d >= far or Combat.level_between(space, at + Vector3.UP * 0.1, rb.global_position + Vector3.UP * 0.1):
@@ -934,6 +944,7 @@ var explosion_sparks: SparkLook = preload("res://resources/fx/explosion_sparks.t
 var kill_sparks: SparkLook = preload("res://resources/fx/kill_sparks.tres")
 var clean_cut: CleanCutLook = preload("res://resources/fx/clean_cut.tres")   ## a sword kill: the body in two
 var punch_kill: PunchKillLook = preload("res://resources/fx/punch_kill.tres")   ## a fist's kill: the body flies off whole
+var burnt_kill: BurntKillLook = preload("res://resources/fx/burnt_kill.tres")   ## a body killed by an explosion burns away
 var parry_glass: AirGlassLook = preload("res://resources/fx/parry_glass.tres")   ## a parry cracks the air
 var kill_chunks: SparkLook = preload("res://resources/fx/kill_chunks.tres")
 var kill_embers: SparkLook = preload("res://resources/fx/kill_embers.tres")
@@ -1082,7 +1093,7 @@ func cut_apart(body: Node3D, cut: BladeCut, way: Vector3) -> Array[RigidBody3D]:
 ## `punch_kill`) and breaks on what it hits: pieces, its burst in `color` and `bits`, and `then` (where).
 func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then := Callable()) -> ThrownBody:
 	var look := punch_kill
-	var t := BodyCutter.whole(_root, body, look.gravity, look.opacity * effects_opacity)
+	var t := BodyCutter.whole(_root, body, look.gravity, look.opacity * effects_opacity, ThrownBody.new()) as ThrownBody
 	if t == null:
 		return null
 	t.break_at = look.break_at
@@ -1098,6 +1109,24 @@ func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then
 	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
 	t.launch(way * look.speed + Vector3.UP * look.lift, (-side + Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))) * look.tumble)
 	return t
+
+
+## An explosion killed it: its whole body burns away like paper, from where the blast hit it (`at`; look:
+## `burnt_kill`). The body itself is left as it was.
+func burn_away(body: Node3D, at: Vector3) -> BurntBody:
+	var look := burnt_kill
+	var b := BodyCutter.whole(_root, body, look.gravity, look.opacity * effects_opacity, BurntBody.new()) as BurntBody
+	if b == null:
+		return null
+	b.ignite(look, at, look.opacity * effects_opacity)
+	var way := b.global_position - at
+	way.y = 0.0
+	way = way.normalized() if way.length() > 0.05 else Vector3.ZERO
+	b.freeze = false
+	b.linear_damp = look.drag
+	b.linear_velocity = way * look.push + Vector3.UP * look.lift
+	b.angular_velocity = (Vector3.UP.cross(way) + Vector3(randfn(0.0, 0.3), randfn(0.0, 0.3), randfn(0.0, 0.3))) * look.tumble
+	return b
 
 
 ## The air cracks like glass in front of you, toward `at` (a parry; look: `parry_glass`), in `tone`.
@@ -1179,6 +1208,7 @@ func lab_sections() -> Array:
 		["Kill embers", [kill_embers], "Hits & kills", false],
 		["Clean cut", [clean_cut], "Hits & kills", false],
 		["Punch kill", [punch_kill], "Hits & kills", false],
+		["Burnt kill", [burnt_kill], "Hits & kills", false],
 		["Small bursts", [small_burst], "Hits & kills", false],
 		["Hit sparks", [hit_sparks], "Hits & kills", false, ["count", "speed"]],   # (how many and how fast: with the hit, in Fight feel)
 		["Parry sparks", [parry_sparks], "Hits & kills", false],

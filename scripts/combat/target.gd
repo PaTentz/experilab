@@ -57,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	visual.position.y = absf(sin(_t * 2.0)) * 0.15
 
 
+var _hit_at := Vector3.ZERO    ## where the last hit landed
 var _hit_way := Vector3.ZERO   ## the way the last hit went (its burst flies that way)
 
 
@@ -67,6 +68,7 @@ func take_hit(amount: float, at: Vector3) -> HitResult:
 		return r
 	r.crit = at.y - global_position.y - visual.position.y > head_height and Combat.now.head_mult > 1.0   # (the weapon's head bonus)
 	r.damage = amount * (Combat.now.head_mult if r.crit else 1.0)
+	_hit_at = at
 	_hit_way = Combat.now.travel
 	if _hit_way == Vector3.ZERO and Players.local() != null:   # (not a projectile: from you to where it landed)
 		_hit_way = at - Players.local().global_position
@@ -96,8 +98,14 @@ func _on_died(crit: bool) -> void:
 	var tw := _physics_tween()
 	var cut := Combat.now.cut if Fx.clean_cut.enabled else null
 	var flies := Combat.now.throws != Vector3.ZERO and Fx.punch_kill.enabled
+	var burns := not flies and cut == null and Combat.now.tags.has("explosive") and Fx.burnt_kill.enabled
 	if flies:   # (killed by a fist: it flies off whole and breaks where it lands)
 		Fx.throw_body(visual, Combat.now.throws, color)
+		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
+	elif burns:   # (killed by an explosion: it burns away whole)
+		var b := Fx.burn_away(visual, _hit_at)
+		if b != null:
+			_halves = [b]
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
 	elif cut != null:   # (killed by a blade: it falls in two)
 		_halves = Fx.cut_apart(visual, cut, _hit_way)
@@ -107,12 +115,12 @@ func _on_died(crit: bool) -> void:
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.55 if crit else 0.45)
-	if not flies and (cut == null or Fx.clean_cut.burst_too):
+	if not flies and (cut == null or Fx.clean_cut.burst_too) and (not burns or Fx.burnt_kill.burst_too):
 		Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
 
 
-var _halves: Array[RigidBody3D] = []   ## what a blade left of it
+var _halves: Array[RigidBody3D] = []   ## what a blade or an explosion left of it
 
 
 func _on_revived() -> void:

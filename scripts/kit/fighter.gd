@@ -738,6 +738,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	_hit_way = hit.from_dir
 	_cut = hit.cut
 	_thrown = hit.throws
+	_blasted = hit.has("explosive") and not hit.soft
+	_hit_at = hit.at
 	if feel != null:
 		feel.hit_it(r.damage, hit.from_dir)
 	r.killed = health.take_damage(r.damage, hit.at, r.crit)
@@ -928,6 +930,8 @@ var _touched := false      # (this move's hit reached you, dodged or guarded too
 var _second_try := false   # (this move came from missing you: it doesn't get a third)
 var _cut: BladeCut   # (the cut your last hit made, null = not a blade: killed by it, it comes apart along it)
 var _thrown := Vector3.ZERO   # (your last hit was a fist: killed by it, it flies off whole this way; zero = it wasn't)
+var _blasted := false   # (your last hit was an explosion: killed by it, it burns away whole)
+var _hit_at := Vector3.ZERO   # (where your last hit landed: the fire starts there)
 var _hit_way := Vector3.ZERO   # (which way your last hit travelled: its pieces fly that way)
 
 
@@ -1027,7 +1031,7 @@ func _die() -> void:
 	var dying := 0.0
 	if _anim != null:
 		_anim.stop()
-		if not _cut_in_two() and not _flies_off() and feel != null and feel.death_animation != &"" and _anim.has_animation(feel.death_animation):
+		if not _cut_in_two() and not _flies_off() and not _burns_away() and feel != null and feel.death_animation != &"" and _anim.has_animation(feel.death_animation):
 			_anim.speed_scale = 1.0
 			_anim.play(feel.death_animation)
 			dying = _anim.get_animation(feel.death_animation).length
@@ -1045,6 +1049,11 @@ func _flies_off() -> bool:
 	return _thrown != Vector3.ZERO and feel != null and Fx.punch_kill.enabled
 
 
+## Did an explosion kill it, and does that burn it away (Lab: Burnt kill)? At once, too.
+func _burns_away() -> bool:
+	return _blasted and not _cut_in_two() and not _flies_off() and feel != null and Fx.burnt_kill.enabled
+
+
 func _burst() -> void:
 	if not is_inside_tree():   # (a retry took its arena away first)
 		return
@@ -1052,11 +1061,13 @@ func _burst() -> void:
 	var flies := body != null and _flies_off()
 	if flies:
 		feel.fly_off(body, _thrown)
+	elif body != null and _burns_away():
+		feel.burn_away(body, _hit_at)
 	elif body != null and feel != null:
 		feel.fall_apart(body, _hit_way, _cut)
 	if body != null:
 		body.visible = false
-	if not flies and (not _cut_in_two() or Fx.clean_cut.burst_too):   # (flying: it bursts where it breaks)
+	if not flies and (not _cut_in_two() or Fx.clean_cut.burst_too) and (not _burns_away() or Fx.burnt_kill.burst_too):   # (flying: it bursts where it breaks)
 		Fx.kill(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], _hit_way)
 	get_tree().create_timer(corpse_time, false).timeout.connect(queue_free)
 

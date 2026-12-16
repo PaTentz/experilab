@@ -47,12 +47,15 @@ static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook,
 	return out
 
 
-## A copy of the whole body in one piece (in `root`), held still until it's launched; null: nothing there.
-static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float) -> ThrownBody:
+## A copy of the whole body in one piece (in `root`), held still until it's launched, as `as_` (a fresh ThrownBody, BurntBody...); null: nothing there.
+static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float, as_: RigidBody3D) -> RigidBody3D:
 	var parts: Array = []
 	for m in _meshes_of(body):
 		parts.append(_uncut(m, opacity))
-	return _fall(root, parts, gravity, ThrownBody.new()) as ThrownBody if not parts.is_empty() else null
+	if parts.is_empty():
+		as_.free()
+		return null
+	return _fall(root, parts, gravity, as_)
 
 
 static func _meshes_of(body: Node3D) -> Array[MeshInstance3D]:

@@ -440,6 +440,8 @@ func _hasp_checks(player) -> void:
 		and ways["open"].flew == 1 and ways["open"].far > 11.0 and ways["open"].far < 14.0 and ways["open"].left == 0
 		and ways["off"].dead and ways["off"].flew == 0 and ways["off"].pieces == 9, ways)
 
+	await _burnt_kill_checks(player, at)
+
 	# Your parry: a perfect guard on the leap costs you nothing and it's down for 2 s.
 	var slot_was: int = player.arsenal.weapon
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
@@ -666,3 +668,42 @@ func _hasp_mode_checks() -> void:
 	_check("win screen: still says who you beat once the bodies are gone", gone and says[0] and says[1] == "HASP BEATEN" and not String(says[2]).contains(":"), [gone, says])
 	Progress.beaten.erase("HASP")
 	await _mode_back(10)
+
+
+## Killed by an explosion it burns away whole, near where it died, and nothing is left; a second blast
+## doesn't stop that. A bullet's kill, a condition's tick, or with the switch off: it breaks apart.
+func _burnt_kill_checks(player, at: Vector3) -> void:
+	var fx = root.get_node("Fx")
+	var look = fx.burnt_kill
+	var burning := func() -> Array: return fx.world().get_children().filter(func(c) -> bool: return c.has_method("ignite") and not c.is_queued_for_deletion())
+	var got := {}
+	for how: String in ["blast", "bullet", "tick", "off"]:
+		look.enabled = how != "off"
+		var f = await _hasp_at(player, at, 6.0)
+		fx._pieces.clear()
+		var was: Vector3 = f.global_position
+		var h = load("res://scripts/kit/hit_info.gd").make(99999.0, Vector3(0, 0, -1), "test", 0, PackedStringArray(["bullet"] if how == "bullet" else ["shot", "explosive"]))
+		h.at = was + Vector3(0.3, 0.8, 0.3)
+		h.by = player
+		h.soft = how == "tick"
+		f.receive_hit(h)
+		fx.explosion(h.at, 4.0, Color.ORANGE) if how != "bullet" else null
+		await _hitstop_over()
+		await _frames(6)
+		var bodies: Array = burning.call()
+		got[how] = {"dead": f.health.is_dead, "burning": bodies.size(), "pieces": fx._pieces.size()}
+		if how == "blast" and not bodies.is_empty():
+			var b = bodies[0]
+			await _until(func() -> bool: return b.burn > 0.5, 200)
+			got[how]["far"] = snappedf(Vector2(b.global_position.x - was.x, b.global_position.z - was.z).length(), 0.1)
+			got[how]["parts"] = b._mats.size()
+			got[how]["half"] = b.burn < 0.7 and b._count > 10
+			await _frames(int((look.burn_time + look.flake_time * 1.5) * 60.0))
+			got[how]["left"] = burning.call().size() + fx.world().get_children().filter(func(c) -> bool: return c is MultiMeshInstance3D).size()
+		await _crowd_free([f])
+	look.enabled = true
+	var g: Dictionary = got["blast"]
+	_check("hasp: killed by an explosion it burns away whole near where it died, flakes coming off, and nothing is left",
+		g.dead and g.burning == 1 and g.pieces == 0 and g.get("parts", 0) >= 9 and g.get("half", false) and g.get("far", 99.0) < 2.5 and g.get("left", 9) == 0, g)
+	_check("hasp: killed by a bullet or a condition's tick, or with the burning switched off, it breaks apart",
+		["bullet", "tick", "off"].all(func(k: String) -> bool: return got[k].dead and got[k].burning == 0 and got[k].pieces == 9), got)

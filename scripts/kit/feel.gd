@@ -81,6 +81,8 @@ func _ready() -> void:
 	if body != null:
 		for m in body.find_children("*", "MeshInstance3D", true, false):
 			_meshes.append(m as MeshInstance3D)
+			if (m as MeshInstance3D).mesh != null:   # (read from the graphics card once, now: an 8 ms stutter when it first burns away)
+				(m as MeshInstance3D).mesh.get_faces()
 	_glow_mat = _flash_mat.duplicate() as StandardMaterial3D
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
 
@@ -136,6 +138,13 @@ func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
 func fly_off(body: Node3D, way: Vector3) -> void:
 	_clear_flash()
 	Fx.throw_body(body, way, death_color, death_bits, _heard.bind(death_sound, death_shake))
+
+
+## Killed by an explosion: its whole body burns away like paper from `at`, with its sound and its shake.
+func burn_away(body: Node3D, at: Vector3) -> void:
+	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
+	_clear_flash()
+	Fx.burn_away(body, at)
 
 
 # A death heard and felt at `at` (static: a thrown body breaks after its fighter may be gone).
