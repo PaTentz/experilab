@@ -1116,3 +1116,21 @@ Measured: laps of the Pit for 40 s without dodging, two of them: 119 to 268 dama
 Where: its own test fight (one, then two), one at the bottom of the Well, two in the cathedral, one on the Crown.
 **For the user to judge by playing:** if five small ones are too many or too few, how fast the sacks fly, if sending one back should kill it outright.
 **Claude's, not asked for:** the limit of 5, the young dying with their well, two sacks a throw, the death titles "WELL, WELL, WELL" and "BABY FOOD".
+
+## KNOCK, built (2026-12-17, "Yes, build KNOCK")
+A door of rotten painted wood. Behind it is no room, only black sky with stars, and an arm with five elbows.
+The user: "should only be on surfaces! it fits him! not in the middle of the route", "because he looks like a door".
+- It's only ever in a wall, a floor or a ceiling. Between its attacks it's nowhere. Before a fight it's a shut door in a wall, and looks like it belongs there.
+- Three knocks from a surface you're about to pass, light in the cracks. Turn off after the first knock and it knocks where you're going now.
+- It opens on the stars and breathes in: your way bends toward it (about 3 m at 15 m/s, 2 m at 30), you lose no speed. Standing still it only pulls a quarter as hard.
+- The arm sweeps twice (22 damage each). It only hurts while it sweeps.
+- The answers: steer against it, slide under the arm, jump it early, shoot into the stars (all of the damage; the arm takes half, the shut door a tenth),
+  or shut the door with a fist, a blade or a parry: the arm is stuck for 3.2 s and takes double.
+- Dive in: it bites (10) and you come out of another door 9 to 40 m away, as fast as you went in, looking the way you fly.
+- Dead: the door slams, the arm is cut off and lies there, the door falls out of the wall.
+Measured: laps of the Pit for 60 s without dodging, two of them: 330 damage at 15 m/s, 198 at 30. 113 dives in the Pit and the Throat: never stuck, never slowed.
+About 0.2 ms a frame each.
+Where: its own test fight (one, then two), one in the bone hall, one at the bottom of the Well, two in the cathedral, one on the Crown.
+**For the user to judge by playing:** if the pull feels like losing control, if the knocks come early enough, if the bite for a dive is right.
+**Claude's, not asked for:** floors and ceilings as well as walls (a switch each), a blade or a parry shutting it too, coming after you when you turn, the arm
+letting you by when you dive.

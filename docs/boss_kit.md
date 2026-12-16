@@ -392,7 +392,12 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
 - **An enemy's shot can be shot** (ShotDef `shoot_size` over 0): it bursts in the air (`bursts`). `back_straight`: sent back, it flies straight, not in its lob.
 - **HatchedInside** (a node under a fighter): its own shot sent back into it hatches in there, bites it and holds it open for `open_for` seconds.
 - **LegSkirt**: many legs in one mesh, each stepping by itself (one draw). The mesh's colours say which leg and how far along it (`many_legs.gdshaderinc`).
-- **LoosePiece**: a piece of a dead one that falls, rolls and goes away (WITNESS, DEEPMOUTH).
+- **DoorMover**: it doesn't walk. It stands in a wall, a floor or a ceiling beside where you'll be in a moment (`come(f, ahead)`), and is nowhere
+  between its attacks. Before a fight it's in the surface nearest to its EnemySpot: put the spot about 1 to 3 m out from a wall.
+- **Doorway** (a node under a fighter with a DoorMover, named "Doorway"): the knocks, the opening, the breath, the arm's swings, the way through to
+  another door (never further than 40 m), and being shut by a fist, a blade or a parry.
+- **Player `draw_in(v)`**: pulls you along `v` (m/s) for this frame. It bends your way, it never takes any of your speed.
+- **LoosePiece**: a piece of a dead one that falls, rolls and goes away (WITNESS, DEEPMOUTH, KNOCK).
 - **FighterDef `blocks_you`** ("Solid To You"): off, you run through it and lose no speed. For small ones.
 - **FlyMover `berth`**: it keeps its middle this far from walls and floors (for something wide).
 - **FightArena `at_once`**: how many may attack together in this fight (tickets), as an Encounter's.
@@ -401,7 +406,7 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   landing in line with it, or walkers can't get over the corner.
 - **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
   hitch of up to 25 ms.
-- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `knot`, `deepmouth`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
+- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `choir`, `witness`, `knot`, `deepmouth`, `knockdoor`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
 **The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under

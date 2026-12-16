@@ -11,6 +11,7 @@ const CHOIR := "res://scenes/kit/choir.tscn"
 const WITNESS := "res://scenes/kit/witness.tscn"
 const KNOT := "res://scenes/kit/knot.tscn"
 const DEEPMOUTH := "res://scenes/kit/deepmouth.tscn"
+const KNOCKDOOR := "res://scenes/kit/knock.tscn"
 
 
 ## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
@@ -614,6 +615,172 @@ func _ray_at_parts(from: Vector3, to: Vector3, player) -> PhysicsRayQueryParamet
 	return q
 
 
+## Runs past the Knock's door in the hall at `at`, `speed` m/s along -Z: [how often it got you, how far you were drawn
+## to its wall, the slowest you went, knocks heard, was it in a wall]. `how`: "run", "jump", "slide".
+func _past_knock(player, f, at: Vector3, speed: float, how: String) -> Array:
+	var d = f.get_node("Doorway")
+	var m = f.get_node("Mover")
+	await _until(func() -> bool: return f.move == null and m.out <= 0.0, 400)
+	player.run_speed = speed
+	_put(player, at + Vector3(-4.0, 0.1, 100.0))
+	player.rotation.y = 0.0
+	player.velocity = Vector3(0, 0, -speed)
+	Input.action_press("move_forward")
+	await _frames(30)
+	var got := {"hits": 0, "knocks": 0, "drawn": 0.0, "slowest": 99.0, "wall": false}
+	var on_hit := func(_h) -> void: got.hits += 1
+	var on_knock := func(_n) -> void: got.knocks += 1
+	f.struck.connect(on_hit)
+	d.knocked.connect(on_knock)
+	f.force_move(&"reach")
+	await _frames(2)
+	got.wall = m.here and absf(m.frame.basis.z.x) > 0.9
+	var side: float = signf(m.frame.origin.x - player.global_position.x)
+	var x: float = player.global_position.x
+	var done := false
+	for i in 240:
+		await physics_frame
+		if f.move == null:
+			break
+		if d._opened > 0.05 and not done and how != "run":
+			done = true
+			Input.action_press(how)
+		got.slowest = minf(got.slowest, Vector2(player.velocity.x, player.velocity.z).length())
+		got.drawn = maxf(got.drawn, (player.global_position.x - x) * side)
+	for a: String in ["move_forward", "jump", "slide"]:
+		Input.action_release(a)
+	f.struck.disconnect(on_hit)
+	d.knocked.disconnect(on_knock)
+	return [got.hits, snappedf(got.drawn, 0.1), snappedf(got.slowest, 0.1), got.knocks, got.wall]
+
+
+## The Knock: a door that's only ever in a surface, its breath, its arm, the way through it, and shutting it.
+func _knockdoor_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var run_was: float = player.run_speed
+	var at := Vector3(0, 300, 1900)
+	var boxes := [_test_box(at + Vector3(0, -0.5, 0), Vector3(20, 1, 260)), _test_box(at + Vector3(-9.5, 5, 0), Vector3(1, 12, 260)),
+		_test_box(at + Vector3(9.5, 5, 0), Vector3(1, 12, 260)), _test_box(at + Vector3(0, 10.5, 0), Vector3(20, 1, 260))]
+	player.invulnerable = true
+	var f = await _beast_at(player, KNOCKDOOR, at + Vector3(5, 0.2, 0), 20.0, {"max_health": 5000.0})
+	var m = f.get_node("Mover")
+	var d = f.get_node("Doorway")
+	var rig = f.find_child("Rig", true, false)
+	await _until(func() -> bool: return m.here, 40)
+	await _frames(2)
+
+	# Before the fight: shut, in the wall nearest to where it was put. In a fight, between its attacks, there's nothing there.
+	var home := [m.here, snappedf(absf(m.frame.origin.x), 0.1), snappedf(m.frame.origin.y - at.y, 0.1), rig.visible, f.health.health]
+	_combat().strike(f, &"hit", 100.0, m.middle(f.size) - m.frame.basis.z * 0.15)
+	home.append(f.health.health)
+	f.notice()
+	await _until(func() -> bool: return m.out <= 0.0, 120)
+	var before: float = f.health.health
+	_combat().strike(f, &"hit", 100.0, m.middle(f.size))
+	await _frames(2)
+	_check("knock: before the fight it's a shut door in the nearest wall, its wood takes a tenth; in the fight, between its attacks, it's gone and nothing reaches it",
+		home[0] and home[1] > 8.5 and absf(home[2]) < 0.3 and home[3] and home[4] - home[5] == 10.0 and not rig.visible and f.health.health == before, [home, rig.visible, before - f.health.health])
+
+	# Three knocks, out of a wall you're about to pass. Its breath bends your way and never slows you; its arm gets who just runs on.
+	var run: Array = await _past_knock(player, f, at, 15.0, "run")
+	var fast: Array = await _past_knock(player, f, at, 30.0, "run")
+	var jump: Array = await _past_knock(player, f, at, 15.0, "jump")
+	var slide: Array = await _past_knock(player, f, at, 15.0, "slide")
+	_check("knock: three knocks from a wall beside your way, then it draws you toward it without slowing you, and its arm gets you at 15 and at 30 m/s; jump it or slide under it",
+		run[0] >= 1 and fast[0] >= 1 and jump[0] == 0 and slide[0] == 0 and run[3] == 3 and run[4] and fast[4]
+		and run[1] > 0.8 and run[1] < 4.0 and run[2] >= 14.9 and fast[2] >= 29.8, [run, fast, jump, slide])
+	d.draws = 0.0
+	var calm: Array = await _past_knock(player, f, at, 15.0, "run")
+	d.draws = 5.0
+	_check("knock: with its Pull Strength at 0 it doesn't draw you at all", calm[1] == 0.0 and calm[3] == 3, calm)
+
+	# Open: its stars take all of it, its arm half. Your fist shuts it on its own arm: stuck, and that takes double.
+	var ready := func() -> bool:
+		await _until(func() -> bool: return f.move == null and not f.is_down() and m.out <= 0.0, 500)
+		player.velocity = Vector3.ZERO
+		_put(player, at + Vector3(-2, 0.1, 0))
+		player.rotation.y = PI * 0.5
+		await _frames(12)
+		f.force_move(&"reach")
+		await _until(func() -> bool: return d.is_open() and rig.reach >= 1.0, 150)
+		await _frames(3)
+		return d.is_open()
+	var took := func(kind: StringName, where: Vector3) -> float:
+		var hp: float = f.health.health
+		_combat().strike(f, kind, 20.0, where)
+		return hp - f.health.health
+	var opened: bool = await ready.call()
+	var stars: float = took.call(&"hit", m.middle(f.size) + m.frame.basis.z * 0.1)
+	var arm: float = took.call(&"hit", (rig.joints[4] + rig.joints[5]) * 0.5)
+	took.call(&"punch", m.middle(f.size))
+	await _frames(12)
+	var stuck: bool = f.is_down() and rig.open < 0.1 and rig.reach > 0.9 and not d.is_open()
+	var pinned: float = took.call(&"hit", (rig.joints[4] + rig.joints[5]) * 0.5)
+	await _until(func() -> bool: return not f.is_down(), 400)
+	await _frames(40)
+	_check("knock: open, its stars take all of a hit and its arm half; punched, it shuts on its own arm, and that takes double until it's loose and gone",
+		opened and stars == 20.0 and arm == 10.0 and stuck and pinned == 40.0 and not rig.visible, [opened, stars, arm, stuck, pinned, rig.visible])
+	await ready.call()
+	d.shut_for = 0.0
+	took.call(&"punch", m.middle(f.size))
+	await _frames(4)
+	var off: bool = not f.is_down()
+	d.shut_for = 3.2
+
+	# Into it: a bite, and out of another door, as fast as you went in.
+	player.invulnerable = false
+	var came := []
+	var on_through := func(_w, out: Transform3D) -> void: came.append(out)
+	d.swallowed.connect(on_through)
+	var dives := []
+	for on: bool in [true, false]:
+		d.swallows = on
+		await ready.call()
+		came.clear()
+		player.health = player.max_health
+		var door: Vector3 = m.middle(f.size)
+		var n: Vector3 = -m.frame.basis.z
+		_put(player, door + n * 4.0 - Vector3.UP * 0.9)
+		player.velocity = -n * 24.0
+		var v := 0.0
+		for i in 40:
+			if not came.is_empty():
+				break
+			v = player.velocity.length()
+			await physics_frame
+		dives.append([came.size(), absf(player.velocity.length() - v) < 1.5, snappedf(player.max_health - player.health, 0.1),
+			came[0].origin.distance_to(door) > 9.0 if came else false, (-player.global_basis.z).dot(-came[0].basis.z) > 0.9 if came else false, snappedf(v, 0.1), snappedf(player.velocity.length(), 0.1)])
+	d.swallows = true
+	d.swallowed.disconnect(on_through)
+	player.invulnerable = true
+	_check("knock: run into the open door and you come out of another one, as fast and looking out of it, for a bite of 10; switched off, you don't",
+		dives[0][0] == 1 and dives[0][1] and dives[0][2] == 10.0 and dives[0][3] and dives[0][4] and dives[1][0] == 0 and off, [dives, off])
+
+	# Dead: it slams, its arm is cut off, the door falls out of the wall. Each a switch.
+	await ready.call()
+	f.health.take_damage(99999.0, m.middle(f.size))
+	await _frames(6)
+	var lies: int = root.find_children("*", "LoosePiece", true, false).size()
+	await _until(func() -> bool: return root.find_children("*", "LoosePiece", true, false).is_empty(), 700)
+	var g = await _beast_at(player, KNOCKDOOR, at + Vector3(5, 0.2, 0), 20.0)
+	var rig2 = g.find_child("Rig", true, false)
+	rig2.loses_arm = false
+	rig2.falls_out = false
+	await _frames(5)
+	g.health.take_damage(99999.0, g.global_position)
+	await _frames(6)
+	var none: int = root.find_children("*", "LoosePiece", true, false).size()
+	_check("knock: dead, its arm lies there in three lengths beside its door and its frame, then they're gone; switched off, nothing is", lies == 5 and none == 0, [lies, none])
+	player.run_speed = run_was
+	player.invulnerable = inv
+	player.velocity = Vector3.ZERO
+	for b in boxes:
+		b.queue_free()
+	_put(player, was_at)
+	await _frames(5)
+
+
 ## The Deepmouth: egg sacks that hatch where they land, and your three answers to them.
 func _deepmouth_checks(player) -> void:
 	var inv: bool = player.invulnerable
@@ -789,6 +956,7 @@ func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(25, "witness", 2, 2)
 	await _pack_mode_checks(26, "knot", 2, 2)
 	await _pack_mode_checks(27, "deepmouth", 2, 2)
+	await _pack_mode_checks(28, "knock", 2, 2)
 
 
 # ---------------------------------------------------------------- the Pit
@@ -836,7 +1004,7 @@ func _pit_checks() -> void:
 	await _frames(5)
 	# All the fights are in the same room.
 	var rooms := {}
-	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "knot", "deepmouth"]:
+	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir", "witness", "knot", "deepmouth", "knock"]:
 		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()

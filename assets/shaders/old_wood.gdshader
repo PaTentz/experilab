@@ -33,9 +33,10 @@ void fragment() {
 	float lines = grain.g * 0.6 + fine.g * 0.4;
 	vec3 c = mix(wood_dark.rgb, wood.rgb, smoothstep(0.32, 0.62, lines));
 	float height = lying ? 9.0 : at.y;
-	float left = painted - COLOR.r * 0.40 - (1.0 - smoothstep(0.0, foot_rot, height)) * 0.35 + (big.r - 0.5) * 1.1 + (chip.g - 0.5) * 1.3 + (fine.r - 0.5) * 0.25;
-	float coat = smoothstep(0.50, 0.53, left);
-	float old = smoothstep(0.40, 0.43, left) * (1.0 - coat);
+	float left = painted - COLOR.r * 0.40 - (1.0 - smoothstep(0.0, foot_rot, height)) * 0.35 + (big.r - 0.5) * 1.3 + (chip.g - 0.5) * 1.1 + (fine.r - 0.5) * 0.12;
+	float soft = clamp(fwidth(left) * 0.9, 0.015, 0.25);   // (far off its edges go soft instead of turning to specks)
+	float coat = smoothstep(0.515 - soft, 0.515 + soft, left);
+	float old = smoothstep(0.415 - soft, 0.415 + soft, left) * (1.0 - coat);
 	float lip = smoothstep(0.50, 0.53, left) * (1.0 - smoothstep(0.53, 0.62, left));   // (its torn edge catches the light)
 	float crack = smoothstep(0.40, 0.34, fine.g) * coat;
 	c = mix(c, paint_old.rgb * (0.6 + 0.6 * chip.r), old);

@@ -30,6 +30,7 @@ const CHOIR := 24  ## the Choir: glass bells that take turns singing at you (no 
 const WITNESS := 25  ## the Witness: gold rings full of eyes, and the gaze that burns you (no door in VERTIGO yet)
 const KNOT := 26  ## the Knot: nothing but legs, on walls and ceilings, pulling threads across your way (no door in VERTIGO yet)
 const DEEPMOUTH := 27  ## the Deepmouth: a well that walks and throws egg sacks ahead of you (no door in VERTIGO yet)
+const KNOCK := 28  ## the Knock: a door in whatever surface you're about to pass, and an arm out of it (no door in VERTIGO yet)
 const RANGE := 14   ## the weapon test range (no door in VERTIGO: Lab PLAY list, console "range")
 
 ## The modes themselves are ModeInfo resources (res://resources/modes/, Inspector-editable);
@@ -49,6 +50,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/witness.tres"),
 	preload("res://resources/modes/knot.tres"),
 	preload("res://resources/modes/deepmouth.tres"),
+	preload("res://resources/modes/knock.tres"),
 	preload("res://resources/modes/throat.tres"),
 	preload("res://resources/modes/gunner.tres"),
 	preload("res://resources/modes/weapon_range.tres"),

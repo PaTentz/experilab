@@ -447,6 +447,7 @@ func _step(delta: float) -> void:
 		_air_vy = velocity.y
 	_was_on_floor = on_floor
 	move_and_slide()
+	_drawn_along(delta, on_floor)
 	var going := hvel.length()
 	if is_on_wall() and get_horizontal_speed() < going - 0.5:   # (a wall stopped you: a climb right after still knows how fast you came)
 		mantle.hit_wall(going, minf(going, dash.exit_speed()) if is_dashing() else going)
@@ -734,6 +735,29 @@ func launch(v: Vector3) -> void:
 	_launch_t = 0.15
 	abilities.cancel_all()   # (a slam or a dash ends)
 	slide.end_slide()
+
+
+var _drawn := Vector3.ZERO
+
+## Something draws you its way at `v` m/s this step (Knock's breath). It bends where you go and never takes speed from
+## you: what of it goes against your way is left out, and your own speed stays what it is.
+func draw_in(v: Vector3) -> void:
+	_drawn += v
+
+
+func _drawn_along(delta: float, on_floor: bool) -> void:
+	if _drawn == Vector3.ZERO:
+		return
+	var by := _drawn
+	_drawn = Vector3.ZERO
+	if on_floor:
+		by.y = 0.0
+	if velocity.length() > 1.0:
+		var way := velocity.normalized()
+		by -= way * minf(by.dot(way), 0.0)
+	var c := move_and_collide(by * delta)
+	if c != null:
+		move_and_collide(c.get_remainder().slide(c.get_normal()))
 
 
 ## For `seconds`, holding a key against the way you're flying doesn't brake you in the air (you

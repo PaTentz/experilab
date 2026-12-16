@@ -94,6 +94,15 @@ func set_shootable(on: bool) -> void:
 		_box.collision_layer = PartBox.LAYER if on else 0
 
 
+## The shapes your shots find, in the order of its own (a part that changes its shape keeps both the same).
+func box_shapes() -> Array[CollisionShape3D]:
+	var out: Array[CollisionShape3D] = []
+	if _box != null:
+		for c in _box.get_children():
+			out.append(c as CollisionShape3D)
+	return out
+
+
 ## How much a hit with these tags is multiplied by here.
 func mult_for(tags: PackedStringArray) -> float:
 	var m := damage_mult

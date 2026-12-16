@@ -1880,6 +1880,10 @@ func lab_parts() -> Array:
 			out.append(["body", r])
 		if r is DeepmouthRig:
 			_burst_parts(out, "splash", (r as DeepmouthRig).splash)
+	var door := get_node_or_null("Doorway") as Doorway
+	if door != null:
+		out.append(["doorway", door])
+		_burst_parts(out, "shut look", door.shut_look)
 	for l in find_children("*", "LegSkirt", true, false):   # (many legs in one: how they step)
 		out.append(["legs", l])
 		break
