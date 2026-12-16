@@ -23,6 +23,9 @@ const SHIFT := Vector3(0.3717, 0.4143, 0.2931)   ## (of a cell: round numbers, l
 @export_range(0.0, 2.0, 0.05) var wander := 0.3
 ## How long one bend of the walls is, metres. More = slow, wide bends.
 @export_range(1.0, 40.0, 0.5) var wander_size := 9.0
+## Where it's left open: nothing of its surface is made inside these boxes (its own space). A doorway into
+## another Whole next to it, or no roof at all.
+@export var openings: Array[AABB] = []
 ## Show its pieces in the editor instead of what they were baked into.
 @export var show_pieces := false:
 	set(v):
@@ -57,6 +60,8 @@ func pieces() -> Array[Piece]:
 ## A number for how its pieces are now (compare with baked.made_from).
 func state() -> int:
 	var all := [rock, cell, blend, wander, wander_size]
+	if not openings.is_empty():
+		all.append(openings)
 	for p in pieces():
 		all.append([_in_whole(p), p.carves, p.joint, p.solid, p.surface.resource_path if p.surface != null else ""])
 		for f in p.fields():
@@ -359,6 +364,9 @@ func _quad(tris: Dictionary, near: Array[Field], pts: PackedVector3Array, p0: in
 
 
 func _tri(tris: Dictionary, near: Array[Field], pts: PackedVector3Array, p0: int, p1: int, p2: int) -> void:
+	for o in openings:
+		if o.has_point((pts[p0] + pts[p1] + pts[p2]) / 3.0):
+			return
 	var l := _look_at((pts[p0] + pts[p1] + pts[p2]) / 3.0, near) if _looks.size() > 1 else 0
 	var out: PackedInt32Array = tris.get(l, PackedInt32Array())
 	out.append_array([p0, p1, p2])

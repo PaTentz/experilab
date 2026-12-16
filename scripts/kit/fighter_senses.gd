@@ -63,5 +63,5 @@ static func awake_level(f: Fighter) -> int:
 ## Does it give up on you: you got further than its def's give_up_range from its home (never in
 ## an arena, never with give_up_range 0)?
 static func gives_up(f: Fighter) -> bool:
-	return f.def.give_up_range > 0.0 and f.arena == null and f.target != null \
+	return f.def.give_up_range > 0.0 and f.arena == null and not f.to_the_end and f.target != null \
 		and f.target.global_position.distance_to(f.home) > f.def.give_up_range

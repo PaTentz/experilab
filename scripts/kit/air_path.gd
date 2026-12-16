@@ -6,7 +6,8 @@ extends RefCounted
 ## level too big for it (VERTIGO): they fly straight, as ever.
 
 const CELL := 3.0          ## metres a cell is wide
-const MOST := 16000        ## more cells than this: no air paths in this level
+const WIDEST := 4.0        ## ...in a big level, at most: as wide as it takes to stay under MOST
+const MOST := 32000        ## more cells than this, even that wide: no air paths in this level
 const A_TICK := 500        ## cells looked at per physics tick while it's being made
 
 ## It's made, or there won't be one: no need to ask again.
@@ -21,6 +22,7 @@ var ready := false
 var too_big := false
 var _from := Vector3.ZERO
 var _n := Vector3i.ZERO
+var _cell_size := CELL
 var _at := 0
 var _tick := -1
 var _star := AStar3D.new()
@@ -48,10 +50,11 @@ static func of(f: Node3D) -> AirPath:
 
 
 func _init(box: AABB) -> void:
-	_from = box.position + Vector3.ONE * CELL * 0.5
-	_n = Vector3i((box.size / CELL).ceil())
+	_cell_size = clampf(pow(box.get_volume() / (MOST * 0.9), 1.0 / 3.0), CELL, WIDEST)
+	_from = box.position + Vector3.ONE * _cell_size * 0.5
+	_n = Vector3i((box.size / _cell_size).ceil())
 	too_big = _n.x * _n.y * _n.z > MOST
-	_box.size = Vector3.ONE * (CELL - 0.5)
+	_box.size = Vector3.ONE * (_cell_size - 0.5)
 
 
 func _make(space: PhysicsDirectSpaceState3D) -> void:
@@ -66,7 +69,7 @@ func _make(space: PhysicsDirectSpaceState3D) -> void:
 			ready = true
 			return
 		var c := _cell(_at)
-		var p := _from + Vector3(c) * CELL
+		var p := _from + Vector3(c) * _cell_size
 		q.transform = Transform3D(Basis(), p)
 		var solid := space.intersect_shape(q, 4).any(func(h: Dictionary) -> bool: return not h["collider"] is CharacterBody3D)
 		if not solid:
@@ -110,7 +113,7 @@ func way(f: Fighter, a: Vector3, b: Vector3) -> PackedVector3Array:
 # The free cell nearest to a point, with nothing between them (a thin floor counts).
 func _near(f: Fighter, p: Vector3) -> int:
 	var space := f.get_world_3d().direct_space_state
-	var c := Vector3i(((p - _from) / CELL).round())
+	var c := Vector3i(((p - _from) / _cell_size).round())
 	var found: Array = []
 	for x in range(-2, 3):
 		for y in range(-2, 3):

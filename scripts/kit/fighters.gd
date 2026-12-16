@@ -28,6 +28,8 @@ static var _all: Array[Fighter] = []
 ## takes its FighterDef.attack_cost (1), so 3 = three of them attacking at once, the rest wait
 ## their turn. More = a crowd that swarms you; less = one at a time, readable.
 static var attack_tickets := 3
+## The fight you're in lets more attack at once than that (Encounter.at_once). 0 = it doesn't say.
+static var fight_tickets := 0
 ## Lab > Enemies > All enemies > enemy_pack_range: one that notices you calls the idle ones within this many metres (its pack)
 ## to the fight too. 0 = each one notices you on its own.
 static var pack_range := 12.0
@@ -146,7 +148,7 @@ static func take_ticket(f: Fighter) -> bool:
 			used += int(held[id])
 		else:
 			held.erase(id)   # (gone, or no longer attacking: its ticket is free)
-	if used + cost > attack_tickets and used > 0:   # (one alone may always attack, whatever its cost)
+	if used + cost > maxi(attack_tickets, fight_tickets) and used > 0:   # (one alone may always attack, whatever its cost)
 		return false
 	held[me] = cost
 	_holders[key] = held

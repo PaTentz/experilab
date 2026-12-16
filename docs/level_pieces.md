@@ -157,5 +157,7 @@ A level that should look grown or carved, not stacked: put its pieces under a **
 - **joint** (each piece): how softly it runs into the others. A top that should be level with the floor beside it: 0.1 to 0.5, or it swells there.
 - **wander**: how far walls stray from straight. Sideways only: floors stay exactly flat.
 - **surface** (resources/surfaces/throat/): what a piece is made of; where two meet there's a clean line.
+- **openings** (on the Whole): boxes where no surface is made, so two Wholes can meet there (the bone hall into the cathedral). Let them
+  overlap about 0.3 m.
 - **For running:** no buttress on a wall you're meant to wall-run along. **For enemies:** ramps of 17 degrees or less, or they can't walk them.
 - Speeds are the same on it as on plain pieces (run, slide, jump, wall-run, climb: checked by `--only=whole`).

@@ -120,30 +120,34 @@ func _throat_checks() -> void:
 	p.invulnerable = true
 	var lv = get_first_node_in_group("greybox")
 	var o: Vector3 = lv.global_position
+	for q in lv.find_children("*", "EnemyGroup", true, false):   # (its enemies: not during the checks of the place)
+		q.process_mode = Node.PROCESS_MODE_DISABLED
+		q.take_back()
 	await _until(func() -> bool: return lv.nav_ready, 900)
 	await _frames(5)
 	_check("the throat: you stand on its floor", lv.name == "Throat" and p.is_on_floor() and absf(p.global_position.y - o.y) < 0.2, [lv.name, p.global_position - o])
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	var holes := []
-	for at: Vector3 in [Vector3(0, 2, 27), Vector3(4, 2, 10), Vector3(4, 2, -5), Vector3(2, 2, -20), Vector3(0, 2, -43), Vector3(-6, 12, -50), Vector3(6, 25, -36)]:
+	for at: Vector3 in [Vector3(0, 2, 27), Vector3(4, 2, 10), Vector3(4, 2, -5), Vector3(2, 2, -20), Vector3(0, 2, -34), Vector3(0, 10, -60), Vector3(-30, 4, -100), Vector3(-34, -6, -110), Vector3(25, 6, -140), Vector3(0, 4, -169), Vector3(0, 2, -186), Vector3(-6, 12, -193), Vector3(4, 22, -182)]:
 		for i in 60:
 			var way := Vector3.UP.rotated(Vector3.RIGHT, 0.5 + PI * 0.8 * float(i) / 60.0).rotated(Vector3.UP, i * 2.4)
-			var ray := PhysicsRayQueryParameters3D.create(o + at, o + at + way * 150.0, 1)
+			var ray := PhysicsRayQueryParameters3D.create(o + at, o + at + way * 300.0, 1)
 			if space.intersect_ray(ray).is_empty():
 				holes.append([at, way])
 	_check("the throat: closed all round (no hole to fall out of)", holes.is_empty(), holes.slice(0, 3))
-	# Enemies can walk the hall and the first stretch of the ledge.
+	# Enemies can walk the hall, every floor of the cathedral and down into the Well.
 	var map: RID = lv.get_world_3d().navigation_map
 	var off := {}
-	for to: Vector3 in [Vector3(2, 0, 0), Vector3(0, 0, -28), Vector3(0, -7, -43)]:
+	for to: Vector3 in [Vector3(2, 0, 0), Vector3(0, 0, -34), Vector3(-32, 0, -110), Vector3(-37, 9, -120), Vector3(32, 0, -95), Vector3(36, 0, -130),
+			Vector3(32, -9, -95), Vector3(-35, -9, -110), Vector3(4, -9, -101), Vector3(0, 0, -160), Vector3(0, -7, -186)]:
 		var path := NavigationServer3D.map_get_path(map, o + Vector3(0, 0, 25), o + to, true)
 		off[to] = snappedf(path[-1].distance_to(o + to), 0.1) if path.size() > 1 else 99.0
-	_check("the throat: enemies can walk through the hall and down into the Well", off.values().all(func(d: float) -> bool: return d < 2.5), off)
+	_check("the throat: enemies can walk the hall, every floor of the cathedral, and down into the Well", off.values().all(func(d: float) -> bool: return d < 2.5), off)
 	# Each hook: aimed at from below, it catches and pulls you up.
 	var g = p.grapple
 	var up := {}
 	for h: Vector3 in lv.hook_points:
-		var from: Vector3 = o + Vector3(0, h.y - 9.0, -43)
+		var from: Vector3 = o + Vector3(0, h.y - 9.0, -186)
 		_put(p, from)
 		p.grapple.release()
 		_aim_at(p, o + h + Vector3.DOWN * 0.5)
@@ -164,7 +168,7 @@ func _throat_checks() -> void:
 	p.jump_velocity = 12.0
 	p.rotation = Vector3(0, -PI / 2, 0)   # (along the wall there)
 	p.head.rotation = Vector3.ZERO
-	_put(p, o + Vector3(0, -2.0, -43 - 15.2))
+	_put(p, o + Vector3(0, -2.0, -186 - 15.2))
 	Input.action_press("move_forward")
 	var on := 0
 	var slow := 99.0
@@ -182,4 +186,53 @@ func _throat_checks() -> void:
 	_check("the throat: you can run round the Well's wall and keep your speed", on > 25 and slow > 12.0, [on, first, slow])
 	p.run_speed = was[0]
 	p.jump_velocity = was[1]
+	# The cathedral's fight: it starts when you walk in, dying ends it as if it never began, winning opens the gate.
+	p.grapple.release()
+	var e = lv.get_node("Cathedral fight")
+	e.came = 0
+	for q in e.groups():
+		q.process_mode = Node.PROCESS_MODE_INHERIT
+	var gate = lv.get_node("Gate")
+	var foot: float = gate.position.y
+	var FS = load("res://scripts/kit/fighters.gd")
+	_put(p, o + Vector3(0, 0.1, 27))
+	await _until(func() -> bool: return e.came == 1 and e.groups()[0].fighters.size() == e.groups()[0].size(), 200)
+	await _frames(60)
+	var here: Array = e.groups()[0].fighters.duplicate()
+	var calm: bool = not e.going and here.size() > 15 and here.all(func(f) -> bool: return not f.fighting())
+	var box := AABB(here[0].global_position - o, Vector3.ZERO)
+	for f in here:
+		box = box.expand(f.global_position - o)
+	_check("encounter: they're there before you, all over the place, and leave you alone", calm and box.size.x > 55.0 and box.size.y > 15.0 and box.size.z > 75.0, [here.size(), box, e.going, here.filter(func(f) -> bool: return f.fighting()).map(func(f): return [f.title, (f.global_position - o).snapped(Vector3.ONE)])])
+	_put(p, o + Vector3(0, -8.9, -84))
+	await _frames(60)
+	var after: int = here.filter(func(f) -> bool: return f.fighting()).size()
+	_check("encounter: walk in and the ones near you come, more at once than usual", e.going and after > 2 and FS.fight_tickets == e.at_once, [e.going, after, here.size(), FS.fight_tickets])
+	var back: Transform3D = p._spawn
+	p.invulnerable = false
+	p.take_hit(99999.0, Vector3.FORWARD, "test")
+	p.invulnerable = true
+	await _frames(5)
+	_check("encounter: you die, you're back at your last checkpoint and the fight is as if it never started",
+		p.global_position.distance_to(back.origin) < 2.0 and not here.any(func(f) -> bool: return is_instance_valid(f)) and e.came == 1 and e.groups()[0].left() == e.groups()[0].size(), [p.global_position - o, e.came, e.groups()[0].left()])
+	_put(p, o + Vector3(0, -8.9, -84))
+	var most := 0
+	for i in 400:
+		await _frames(5)
+		for q in e.groups():
+			for f in q.fighters:
+				if is_instance_valid(f) and not f.health.is_dead:
+					f.health.take_damage(99999.0, f.global_position, false)
+		most = maxi(most, e.came)
+		if e.beaten:
+			break
+	_check("encounter: all its groups come, one after another, and then it's won", e.beaten and most == e.groups().size(), [e.beaten, most])
+	await _frames(330)
+	_check("encounter: its gate is up, the way on is open", gate.position.y - foot > 15.0, gate.position.y - foot)
+	_put(p, o + Vector3(0, 0.1, -42))
+	await _frames(5)
+	_put(p, o + Vector3(0, -8.9, -84))
+	await _frames(20)
+	_check("encounter: once won it stays won", not e.going)
+	p.grapple.release()
 	await _mode_back()

@@ -24,6 +24,9 @@ enum Trigger { START, NEAR, CALLED }
 @export var unseen_range := 15.0
 ## With no EnemySpot children, they stand in a ring this wide round it (radius, metres).
 @export var ring := 3.0
+## A spot nearer to a player than this (metres) isn't used if there's another one for the same kind of enemy
+## (EnemySpot.slot): nothing comes in on top of you. 0 = every spot, wherever you are.
+@export var keep_off := 0.0
 ## After the last one dies, this many seconds until the group may come back (by its trigger,
 ## out of your sight). 0 = never: once cleared, it's gone for good.
 @export var respawn_after := 0.0
@@ -49,6 +52,10 @@ const LOOK_EVERY := 0.25   ## how often it checks its trigger (seconds)
 func _ready() -> void:
 	add_to_group("enemy_groups")
 	_look = randf() * LOOK_EVERY   # (groups don't all look on the same frame)
+	if trigger != Trigger.START:
+		for e: PackEntry in pack:
+			if e != null and e.fighter != null:
+				Fighter.get_ready(e.fighter, e.def)
 
 
 func _physics_process(delta: float) -> void:
@@ -125,11 +132,28 @@ func size() -> int:
 func _place(f: Fighter, i: int, count: int, spots: Array[Node3D]) -> void:
 	f.group_music = music
 	add_child(f)
-	var at := spots[i % spots.size()].global_position if not spots.is_empty() \
+	var at := _spot_for(i, spots) if not spots.is_empty() \
 		else global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / float(count)) * (ring if count > 1 else 0.0)
 	f.place_at(at)   # (its home: it walks back here when it gives up)
 	f.died.connect(_on_died)
 	fighters.append(f)
+
+
+# Its spot (in order, round again), or, with a player standing too near it, the furthest one like it.
+func _spot_for(i: int, spots: Array[Node3D]) -> Vector3:
+	var mine: Node3D = spots[i % spots.size()]
+	if keep_off <= 0.0:
+		return mine.global_position
+	var far := func(s: Node3D) -> float:
+		var t := Players.nearest_target(s.global_position)
+		return s.global_position.distance_to(t.global_position) if t != null else INF
+	if float(far.call(mine)) >= keep_off:
+		return mine.global_position
+	var best := mine
+	for s in spots:
+		if s.get("slot") == mine.get("slot") and float(far.call(s)) > float(far.call(best)):
+			best = s
+	return best.global_position + (Vector3.RIGHT * 1.5).rotated(Vector3.UP, i * 2.4)   # (it may be someone else's too)
 
 
 ## How many of its fighters are alive.
@@ -141,10 +165,27 @@ func alive() -> int:
 	return n
 
 
+## How many are still to beat: alive, or still on their way in.
+func left() -> int:
+	return alive() + _coming.size()
+
+
+## All of them gone, as if they never came: it can bring them in again (its fight starts over).
+func take_back() -> void:
+	_coming.clear()
+	var mine: Array = fighters.filter(func(f: Variant) -> bool: return is_instance_valid(f))
+	Volley.clear_all(get_tree(), mine)
+	for f: Fighter in mine:
+		f.queue_free()
+	fighters.clear()
+	_ready_again = true
+	_back_in = 0.0
+
+
 func _on_died() -> void:
 	if alive() > 0 or not _coming.is_empty():   # (killed before the rest came in: not cleared yet)
 		return
-	var mine: Array = fighters.filter(func(f: Fighter) -> bool: return is_instance_valid(f))
+	var mine: Array = fighters.filter(func(f: Variant) -> bool: return is_instance_valid(f))
 	Volley.clear_all(get_tree(), mine)   # (what they fired and left; an enemy's whose maker is gone goes too)
 	if respawn_after > 0.0:
 		_back_in = respawn_after

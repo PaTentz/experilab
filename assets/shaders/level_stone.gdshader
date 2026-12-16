@@ -21,6 +21,8 @@ uniform float bump : hint_range(0.0, 3.0) = 1.0;
 uniform float cracks : hint_range(0.0, 1.0) = 0.6;
 uniform vec4 crack_glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);       // light in its cracks (black = none)
 uniform float crack_power : hint_range(0.0, 10.0) = 0.0;
+uniform float slabs : hint_range(0.0, 12.0) = 0.0;                        // what faces up is laid with slabs this big, metres (0 = none)
+uniform float courses : hint_range(0.0, 6.0) = 0.0;                       // its walls are built of blocks this high, metres (0 = one rock)
 group_uniforms Stains;
 uniform vec4 stain : source_color = vec4(0.05, 0.03, 0.02, 1.0);         // what ran down its walls
 uniform float stain_amount : hint_range(0.0, 1.0) = 0.4;
@@ -69,8 +71,33 @@ void fragment() {
 	c *= 0.72 + 0.38 * near.g + 0.28 * (close.g - 0.5) + 0.12 * (close.a - 0.5);
 	c = mix(c, worn.rgb * (0.8 + 0.4 * close.g), edge * worn_amount);
 
+	if (courses > 0.0) {
+		vec2 s = vec2(n.x * n.x > n.z * n.z ? at.z : at.x, at.y) / courses + (near.ra - 0.5) * 0.06;
+		float row = floor(s.y);
+		s.x = s.x * 0.46 + mod(row, 2.0) * 0.5 + fract(row * 0.37) * 0.3;
+		vec2 in_it = abs(fract(s) - 0.5);
+		float own = fract(sin(dot(vec2(floor(s.x), row), vec2(12.99, 78.23))) * 43758.5);
+		float joint = max(smoothstep(0.482, 0.495, in_it.x), smoothstep(0.462, 0.488, in_it.y));
+		c *= mix(1.0, mix(0.70, 1.18, own), wall);
+		c = mix(c, corner.rgb, joint * wall * 0.85);
+	}
+
+	// laid slabs: rows, each shifted by half, some darker, some sunk
+	if (slabs > 0.0) {
+		vec2 s = at.xz / slabs + (near.ra - 0.5) * 0.03;
+		float row = floor(s.y);
+		s.x = s.x * 0.62 + mod(row, 2.0) * 0.5;
+		vec2 in_it = abs(fract(s) - 0.5);
+		float own = fract(sin(dot(vec2(floor(s.x), row), vec2(12.99, 78.23))) * 43758.5);
+		float joint = max(smoothstep(0.476, 0.488, in_it.x), smoothstep(0.462, 0.482, in_it.y));
+		c *= mix(1.0, mix(0.62, 1.22, own), up);
+		c = mix(c, corner.rgb, joint * up);
+	}
+
 	// what ran down the walls, in long streaks
 	vec2 side = vec2(dot(at.xz, normalize(vec2(-n.z, n.x) + 1e-5)), at.y);
+	if (courses > 0.0)   // (built walls are straight: along them, not round every small bump)
+		side.x = n.x * n.x > n.z * n.z ? at.z : at.x;
 	float streak = texture(stone, vec2(side.x * 0.19, side.y * 0.013)).r * 0.6 + texture(stone, vec2(side.x * 0.61, side.y * 0.03 + 0.4)).g * 0.4;
 	c = mix(c, stain.rgb * (0.7 + 0.6 * close.g), smoothstep(0.50, 0.74, streak + wide.r * 0.12) * wall * stain_amount);
 	c = mix(c, dust.rgb * (0.85 + 0.3 * close.a), smoothstep(0.15, 0.6, up * (0.45 + near.r * 0.8)) * dust_amount);

@@ -155,5 +155,10 @@ func _tube(p: Vector3) -> float:
 		var d := _cap(_dome(out, q.dot(up)), -q.dot(up))
 		if ends:
 			d = Vector2(maxf(d, 0.0), over).length()
+		elif over <= 0.0:   # (inside: its end wall may be nearer than its sides)
+			if i == 0:
+				d = maxf(d, -t)
+			if i == path.size() - 2:
+				d = maxf(d, t - l)
 		best = minf(best, d)
 	return best

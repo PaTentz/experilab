@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/hazards/level_mover.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/props/grille.res" id="2"]
+[ext_resource type="Script" path="res://scripts/levels/pieces/box_piece.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/surfaces/steel.tres" id="4"]
+
+[node name="IronGate" type="AnimatableBody3D"]
+script = ExtResource("1")
+offset = Vector3(0, 15.5, 0)
+time = 4.5
+loop = 2
+start = 2
+
+[node name="Iron" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2")
+
+[node name="Solid" type="Node3D" parent="."]
+script = ExtResource("3")
+size = Vector3(14, 15, 0.5)
+surface = ExtResource("4")
+drawn = false

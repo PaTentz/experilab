@@ -113,6 +113,7 @@ const PICK_AGAIN := 0.15   ## a pick that found nothing: it looks again this man
 var _step := Vector2.ZERO     ## (forward, right) metres per second with the swing
 var _opening := &""           ## a phase's opening move, waiting for it to be free
 var _music: AudioStream   ## the music of the phase it's in (null: its def's)
+var to_the_end := false   ## it never gives up on you and walks home (an Encounter's fighters)
 var group_music: AudioStream   ## its group's fight music (EnemyGroup.music: the encounter's, over its own; a phase's still wins)
 var _flinch_left := 0.0
 var _leap := {}               ## a leap in the air: from, to, t, time, height
@@ -323,6 +324,31 @@ func _idle_update(delta: float) -> void:
 
 
 var _look_in := 0.0
+
+
+# ---------------------------------------------------------------- how often its body moves
+
+var _body_t := 0.0
+var _body_n := 0
+
+## Its body (a rig) asks this every tick: the seconds to move by now, or 0 = not this tick. Near you it's every
+## tick; far off, or out of sight behind you, less often: with fifty of them that's most of what they cost.
+func body_step(delta: float) -> float:
+	_body_t += delta
+	_body_n -= 1
+	if _body_n > 0:
+		return 0.0
+	_body_n = 1
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var d := cam.global_position.distance_to(global_position)
+		if d > 20.0 and (d > 50.0 or cam.is_position_behind(global_position)):
+			_body_n = 2
+		if situation == &"idle" and d > 25.0:
+			_body_n = 3 if d < 60.0 else 8
+	var t := _body_t
+	_body_t = 0.0
+	return t
 
 
 # ---------------------------------------------------------------- awake levels, giving up
@@ -1180,6 +1206,8 @@ func _hold(delta: float) -> void:
 
 
 func _target_alive() -> bool:
+	if target == null:
+		return false
 	var hp: Variant = target.get("health")
 	return not (hp is float and float(hp) <= 0.0)
 
@@ -1407,6 +1435,23 @@ func _free_spots() -> Dictionary:
 
 
 static var _warmed := {}   # (FighterDef -> its sounds are made, or being made)
+
+## What the first of a kind has to make (its sounds, its scene's parts) is made now: for one that comes in
+## later, so nothing stutters in the middle of a fight. (EnemyGroup, as the level starts.)
+static func get_ready(scene: PackedScene, with_def: FighterDef = null) -> void:
+	var f := scene.instantiate() as Fighter
+	if f == null:
+		return
+	if with_def != null:
+		f.def = with_def
+	f.feel = f.get_node_or_null("Feel") as FighterFeel
+	f._warm_shots()
+	f._warm_sounds()
+	for m in f.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).mesh != null:   # (FighterFeel needs them: read from the graphics card once)
+			(m as MeshInstance3D).mesh.get_faces()
+	f.free()
+
 
 ## Its sounds start being built now (Sfx.warm), the first of its kind for all of them.
 func _warm_sounds() -> void:

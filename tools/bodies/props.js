@@ -43,4 +43,32 @@ function chain() {
 	}
 	return join(parts);
 }
-exports.build = () => ({ torch: torch(), hook: hook(), hook_ring: ring(), chain: chain() });
+// A gate of bars that fills a round-topped door 14 m wide, 8 m high at its sides and 15 in its middle. Foot at the origin.
+function grille() {
+	const parts = [], top = x => 8 + 7 * Math.sqrt(Math.max(0, 1 - (x / 7) ** 2));
+	for (let i = 0; i < 13; i++) {
+		const x = (i - 6) * 1.08, h = top(x) - 0.1, r = i % 3 == 0 ? 0.15 : 0.10, lean = () => (rnd() - 0.5) * 0.05;
+		parts.push(bar([[x, 0.5, 0], [x + lean(), h * 0.35, lean()], [x + lean(), h * 0.7, lean()], [x, h, 0]], r, 7, { flat: 0.8 }), spike([x, 0.55, 0], [0, -1, 0], 0.6, r * 1.25, [0, 0, 0], 6));
+		for (const y of [2.6, 6.2, 9.8]) if (y < h) parts.push(cap([x, y, -0.14], [0, 0, -1], 0.11, 0.09), cap([x, y, 0.14], [0, 0, 1], 0.11, 0.09));
+	}
+	for (const y of [2.6, 6.2, 9.8]) { const w = y < 8 ? 6.9 : 7 * Math.sqrt(1 - ((y - 8) / 7) ** 2) - 0.1; parts.push(bar([[-w, y, 0], [0, y, 0.02], [w, y, 0]], 0.16, 6, { flat: 0.5, up: [0, 0, 1] })); }
+	const arc = []; for (let k = 0; k <= 24; k++) { const a = Math.PI * k / 24; arc.push([Math.cos(a) * 6.9, 8 + Math.sin(a) * 6.9, 0]); }
+	parts.push(bar(arc, 0.16, 7, { up: [0, 0, 1] }));
+	return join(parts);
+}
+// A wheel of iron that hangs level: two rims, spokes, a cup for each candle (top at the origin's height).
+function wheel() {
+	const parts = [], flat = (r, y) => circle([0, y, 0], r, 40, (x, z) => [x, 0, z]);
+	parts.push(bar(flat(4.5, -0.12), 0.12, 7, { up: [0, 1, 0.01] }), bar(flat(4.5, -0.55), 0.06, 6, { up: [0, 1, 0.01] }), bar(flat(2.3, -0.12), 0.09, 6, { up: [0, 1, 0.01] }));
+	parts.push(bar([[0, 0.1, 0], [0, 0.05, 0], [0, -0.9, 0], [0, -1.15, 0]], [0.05, 0.28, 0.34, 0.03], 10));
+	for (let i = 0; i < 8; i++) {
+		const a = i / 8 * 2 * Math.PI, d = [Math.cos(a), 0, Math.sin(a)], p = (r, y) => V.add(V.mul(d, r), [0, y, 0]);
+		parts.push(bar([p(0.2, -0.14), p(2.3, -0.12), p(4.5, -0.12)], [0.10, 0.075, 0.09], 6), bar(bez(p(0.3, -0.85), p(2.6, -0.95), p(4.45, -0.5), 8), 0.05));
+		parts.push(bar([p(4.5, -0.1), p(4.5, -0.58)], 0.05), spike(p(4.5, -0.55), [0, -1, 0], 0.55, 0.06, [0, 0, 0], 6));
+		if (i % 2 == 0) parts.push(bar([p(4.4, -0.05), p(0.12, 5.0)], 0.04));   // (the four chains' rods up to its ring)
+	}
+	for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * 2 * Math.PI; parts.push(cap([Math.cos(a) * 4.5, -0.06, Math.sin(a) * 4.5], [0, 1, 0], 0.15, 0.10)); }
+	parts.push(bar(circle([0, 5.1, 0], 0.2, 14, (x, y) => [x, y, 0]), 0.05, 6, { up: [0, 0, 1] }));
+	return join(parts);
+}
+exports.build = () => ({ grille: grille(), wheel: wheel(), torch: torch(), hook: hook(), hook_ring: ring(), chain: chain() });

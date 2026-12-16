@@ -1015,3 +1015,18 @@ work around that somehow, so that it's harder for the player".
 **Claude's five (in the plan the user said yes to, names are Claude's):** CHOIR, WITNESS, KNOT, DEEPMOUTH, KNOCK. Bodies made so far, only to look at,
 no fight: **WITNESS** (rings of old gold inside each other, full of half-closed eyes that open when you come near) in the Well, **KNOCK** (a rotten
 door, stars behind it, an arm with five elbows) in a wall of the Ribs and one down in the Well.
+
+## Big places and narrow ones (2026-12-16)
+The user's words:
+- "there should be big places in these levels you are building. few places should be narrow like the ones you build"
+- The bone hall and the Well: "we can keep them for now as "narrow" links between broad places and levels (they will still be filled with
+  enemies though). but they will not be your main fighting places."
+- "big places could be either closed or open. but they should feel big (not empty space), so that the player can actually use the speed to
+  move ALL around in fast paced fights, avoiding enemies, and enemy projectiles, while trying to shoot them"
+- The cathedral: "the place should have a lot more enemies", "they should be spread all around the palce"
+- "we might need to remake any other sky, moon or whatever else shader we have (later)"
+
+The way through the Throat now: Pit, bone hall, **cathedral** (closed), Well, then the Crown (open sky; not built, waits for the user to say if
+the cathedral's size is right). CHOIR comes right after the cathedral, so there are shots to dodge.
+In the cathedral: 24 enemies already there on every floor and in the air, then three more groups (13, 14, 18) that come from all sides, each
+while some of the last are still alive. 23 more in the two links. Counts are Claude's, to be changed after the user plays.

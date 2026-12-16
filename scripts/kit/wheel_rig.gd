@@ -34,8 +34,15 @@ var _side := 1.0
 @onready var heart: Node3D = $Heart
 
 
+var _f: Fighter   # (whose body it is)
+
+
 func _ready() -> void:
 	_t = randf() * 10.0
+	var n := get_parent()
+	while n != null and not n is Fighter:
+		n = n.get_parent()
+	_f = n as Fighter
 	set_physics_process(not Engine.is_editor_hint())
 	set_process(Engine.is_editor_hint())
 	process_physics_priority = 1   # (after its fighter moved)
@@ -49,6 +56,10 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _f != null:   # (far off it moves less often: Fighter.body_step)
+		delta = _f.body_step(delta)
+		if delta <= 0.0:
+			return
 	var at := global_position
 	if _was == Vector3.INF or at.distance_to(_was) > 4.0:   # (put somewhere else)
 		_was = at
