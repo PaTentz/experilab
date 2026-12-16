@@ -33,9 +33,35 @@ func _hasp_checks(player) -> void:
 	# Its small bar hangs just over its body, not through it (it has no head to aim at: head_height 0).
 	var tall = await _hasp_at(player, at, 12.0)
 	var over: float = tall.over_head().y - tall.global_position.y
+	# From wherever you look (from under it too, as at something flying over you): on your screen the bar
+	# is above all of its body, and close to it.
+	var through := []
+	tall.set_physics_process(false)   # (no floor here: it would fall out of view)
+	tall.global_position = at
+	for spot: Vector3 in [Vector3(0, 0.1, 12), Vector3(0, 0.1, 5), Vector3(0, -7, 3), Vector3(2, -12, 6), Vector3(0, 8, 5)]:
+		var eye: Camera3D = player.camera
+		_put(player, at + spot)
+		player.set_physics_process(false)
+		for k in 3:   # (the view follows a frame behind)
+			_aim_at(player, at + Vector3.UP)
+			await _frames(8)
+		var bar: Vector2 = eye.unproject_position(tall.over_head())
+		var top_px := INF
+		for m in tall.get_node("Body").find_children("*", "MeshInstance3D", true, false):
+			for i in 8:
+				top_px = minf(top_px, eye.unproject_position(m.global_transform * m.mesh.get_aabb().get_endpoint(i)).y)
+		if bar.y < 0.0 or bar.y + 4.0 > top_px or top_px - bar.y > 90.0:   # (the bar is 4 pixels thick, hanging down from its spot)
+			through.append([spot, bar.y, top_px])
+		player.set_physics_process(true)
+	_put(player, at + Vector3(0, 0.1, 12))
+	player.set_physics_process(false)
+	_aim_at(player, at + Vector3.UP)
+	await _frames(30)
 	tall.size = 2.0
-	await _frames(2)
+	await _frames(30)
 	var over_big: float = tall.over_head().y - tall.global_position.y
+	player.set_physics_process(true)
+	tall.set_physics_process(true)
 	# It hears you near, wall or not, but not from a floor up.
 	tall.size = 1.0
 	tall.brain_on = true
@@ -51,8 +77,8 @@ func _hasp_checks(player) -> void:
 	tall.def.sight_range = 99.0
 	tall._idle_update(0.016)
 	var hears: bool = tall.situation != &"idle"
-	_check("hasp: its bar hangs over its body (higher when it's bigger); it hears you near, not from a floor above",
-		over > 1.9 and over < 2.6 and over_big > over + 1.5 and deaf_up and hears, [over, over_big, hear_r, deaf_up, hears])
+	_check("hasp: its bar hangs over its body as you see it, from under it too (higher when it's bigger); it hears you near, not from a floor above",
+		over > 1.9 and over < 2.9 and over_big > over + 1.5 and through.is_empty() and deaf_up and hears, [through, over, over_big, hear_r, deaf_up, hears])
 	await _crowd_free([tall])
 	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(80, 1, 80))
 	await _frames(2)

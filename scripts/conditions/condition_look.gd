@@ -16,7 +16,7 @@ var _coat: MeshInstance3D
 var _badges: Array[Label3D] = []
 var _shown: Array[ConditionDef] = []
 var _rings := {}     ## ConditionDef -> its build-up ring (show_meters)
-var meter_height := -1.0   ## where the rings sit over the feet (a kit enemy: its small health bar's height); below 0 = over the head
+var _fighter: Fighter   ## the kit enemy it's on: its names and rings hang with its small health bar; null = just over the head
 
 
 ## Put a look on `body` (at its feet), sized like its hit capsule.
@@ -28,7 +28,7 @@ static func put_on(body: Node3D) -> ConditionLook:
 		l.height = maxf((cap[1] as Vector3).y - (cap[0] as Vector3).y + float(cap[2]) * 2.0, 0.5)
 		l.radius = maxf(float(cap[2]), 0.2)
 	if body is Fighter and (body as Fighter).def != null:
-		l.meter_height = (body as Fighter).over_head().y - body.global_position.y if body.is_inside_tree() else l.height + 0.4   # (where its small bar is)
+		l._fighter = body as Fighter
 	body.add_child(l)
 	return l
 
@@ -93,11 +93,18 @@ func _fade(delta: float) -> void:
 
 ## How solid and big its names, rings and coat are (the Lab's Status effects tab: Fx).
 func _fit_pop_ups() -> void:
+	var cam := get_viewport().get_camera_3d() if not Engine.is_editor_hint() else null
+	var over := _fighter.over_head() if is_instance_valid(_fighter) and _fighter.is_inside_tree() and cam != null else Vector3.INF
+	var up := cam.global_basis.y if cam != null else Vector3.UP
 	for b in _badges:
 		b.modulate.a = Fx.badge_opacity * float(b.get_meta(&"up", 0.0))
 		b.outline_modulate.a = 0.9 * b.modulate.a
 		b.pixel_size = 0.0011 * Fx.badge_size
-		b.position.y = height + 0.35 + 0.22 * Fx.badge_size * float(_badges.find(b))
+		var row := 0.22 * Fx.badge_size * float(_badges.find(b))
+		if over == Vector3.INF:
+			b.position.y = height + 0.35 + row
+		else:   # (over the bar, up on your screen)
+			b.global_position = over + up * (0.1 + row)
 	var i := 0
 	var s := Fx.meter_size
 	for r: MeshInstance3D in _rings.values():
@@ -106,6 +113,8 @@ func _fit_pop_ups() -> void:
 		m.set_shader_parameter("size_px", 22.0 * s)
 		# Right of the small health bar, one after another.
 		m.set_shader_parameter("offset_px", Vector2(FightUi.bar_half + (15.0 + 25.0 * float(i)) * s, -2.0))
+		if over != Vector3.INF:
+			r.global_position = over
 		i += 1
 	if _coat != null and _coat.visible:
 		(_coat.material_override as StandardMaterial3D).albedo_color.a = _coat_full * Fx.coat_opacity * float(_coat.get_meta(&"up", 0.0))
@@ -194,6 +203,6 @@ func show_meters(fills: Dictionary) -> void:
 			ring.material_override = m
 			add_child(ring)
 			_rings[d] = ring
-		ring.position = Vector3(0.0, meter_height if meter_height >= 0.0 else height + 0.2, 0.0)
+		ring.position = Vector3(0.0, height + 0.2, 0.0)   # (a kit enemy: beside its small bar, _fit_pop_ups)
 		(ring.material_override as ShaderMaterial).set_shader_parameter("fill", float(fills[d]))
 

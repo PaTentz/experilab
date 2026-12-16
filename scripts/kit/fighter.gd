@@ -938,18 +938,58 @@ func _chest() -> Vector3:
 
 
 ## [segment start, segment end, radius]: where your hits land (its Shape capsule).
-const OVER_HEAD := 0.4   ## metres over the top of its body
+const OVER_HEAD := 0.2       ## metres between what you see of its body and what hangs over it...
+const OVER_HEAD_FAR := 0.03  ## ...at least this share of how far away it is (far off, so it never touches)
+var _over := 0.0             ## how far over its middle that is now, evened out (its legs move, the bar shouldn't jump)
+var _over_at := -1.0
+var _seen: Array[MeshInstance3D] = []   ## the meshes of its body
 
-## The top of its body right now (world height): what hangs over it (its small bar, what's on it)
-## goes from here, so a low or a grown one carries it at the right height too.
+## The top of its hit shape right now (world height).
 func top_y() -> float:
 	var c := get_hit_capsule()
 	return maxf((c[0] as Vector3).y, (c[1] as Vector3).y) + float(c[2])
 
 
-## Where its small bar and the rings of what's building on it hang: just over its body.
+## Where its small bar, the rings of what's building on it and their names hang: just over its body AS YOU
+## SEE IT. "Up" is up on your screen: something flying over you would otherwise carry them across its
+## middle. Standing so close that its top is off the screen, they stay at the screen's upper edge.
 func over_head() -> Vector3:
-	return Vector3(global_position.x, top_y() + OVER_HEAD, global_position.z)
+	var mid := Vector3(global_position.x, _shape.global_position.y if _shape != null else global_position.y + 1.0, global_position.z)
+	var cam := get_viewport().get_camera_3d()
+	var plain := Vector3(mid.x, top_y() + OVER_HEAD, mid.z)
+	if cam == null:
+		return plain
+	var to_cam := cam.global_transform.affine_inverse()
+	var m := to_cam * mid
+	var away := -m.z
+	if away < 0.3:   # (beside or behind you)
+		return plain
+	if _seen.is_empty():
+		for n in (get_node("Body").find_children("*", "MeshInstance3D", true, false) if has_node("Body") else []):
+			_seen.append(n as MeshInstance3D)
+	var top := -INF   # (how high on the screen: height over distance)
+	for n in _seen:
+		if not is_instance_valid(n) or n.mesh == null or not n.is_visible_in_tree():
+			continue
+		var box := n.mesh.get_aabb()
+		var xf := to_cam * n.global_transform
+		for i in 8:
+			var p := xf * box.get_endpoint(i)
+			if -p.z > away * 0.5:
+				top = maxf(top, p.y / -p.z)
+	if top == -INF:   # (nothing of it to see)
+		return plain
+	var over := top * away - m.y
+	var now := Fx.now()
+	var dt := now - _over_at
+	if dt > 0.0:
+		_over = over if _over_at < 0.0 or dt > 0.25 else lerpf(_over, over, 1.0 - exp(-14.0 * dt))
+		_over_at = now
+	var up := _over + maxf(OVER_HEAD, OVER_HEAD_FAR * away)
+	var edge := tan(deg_to_rad(cam.fov) * 0.5) * 0.95 * away   # (the screen's upper edge at its distance)
+	if m.y < edge:
+		up = minf(up, edge - m.y)
+	return mid + cam.global_basis.y * up
 
 
 func get_hit_capsule() -> Array:

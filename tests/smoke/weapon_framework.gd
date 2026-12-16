@@ -523,7 +523,7 @@ func _jobs_checks(player) -> void:
 	# (meter 40, 9 a hit), a boss's meter is 250. The ring over it fills while it builds.
 	rifle_hit.call(n, 2)
 	var ring_on: bool = n.conditions.look != null and n.conditions.look._rings.has(rattled) \
-		and absf(n.conditions.look._rings[rattled].position.y - (n.top_y() + 0.4 - n.global_position.y)) < 0.01   # (beside its small health bar)
+		and n.conditions.look._rings[rattled].global_position.distance_to(n.over_head()) < 0.1   # (beside its small health bar)
 	var not_yet: bool = not n.conditions.has(rattled)
 	rifle_hit.call(n, 3)
 	var started: bool = n.conditions.has(rattled)
