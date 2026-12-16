@@ -1,5 +1,5 @@
-// The assault rifle: cold till you hold the trigger. A slab of chipped armour, open at the sides, so you see the
-// block inside it slam back with every bullet; a barrel through a stack of cooling plates that go red hot while you
+// The assault rifle: nearly cold till you hold the trigger. A slab of blue-black armour, open at the sides, and pale
+// ribs round the opening (the hand cannon has the spine): the block slams back with every bullet inside them, embers behind it; a barrel through a stack of cooling plates that go red hot while you
 // fire; a ring of twelve lamps on its back that fills with the heat; the grenade's tube underneath.
 // Metres, muzzle toward -Z. The bolt, the piston, the magazine and the handle are parts of their own, at their own origin.
 const { V, tube, join } = require('./sculpt.js');
@@ -26,14 +26,47 @@ function shell() {
 }
 // What's bare steel: the floor of the opening, its posts, the carrying rail, what holds the tube and the hand.
 function frame() {
-	const post = z => both(s => [prism(rect(s * 0.052 - 0.005, 0.008, s * 0.052 + 0.005, 0.108), z - 0.006, z + 0.006, 0.0015)]);
 	return join([
-		prism(rect(-0.046, 0.010, 0.046, 0.020), -0.164, 0.084, 0.001), prism(rect(-0.046, 0.098, 0.046, 0.106), -0.164, 0.084, 0.001), ...post(-0.084), ...post(0.004),
+		prism(rect(-0.046, 0.010, 0.046, 0.020), -0.164, 0.084, 0.001), prism(rect(-0.046, 0.098, 0.046, 0.106), -0.164, 0.084, 0.001),
 		prism(rect(-0.014, 0.150, 0.014, 0.160), -0.205, 0.120, 0.002), ...Array.from({ length: 11 }, (_, i) => prism(rect(-0.019, 0.158, 0.019, 0.1685), -0.200 + i * 0.0295, -0.184 + i * 0.0295, 0.002)),
 		prism([[-0.085, -0.074], [0.020, -0.078], [0.034, -0.060], [0.034, -0.040], [-0.085, -0.040]], -0.026, 0.026, 0.004, { to: side }),   // (over the hand)
 		...[[[0.018, -0.078], [0.028, -0.136]], [[0.030, -0.134], [-0.058, -0.146]], [[-0.054, -0.146], [-0.072, -0.100]]].map(([a, b]) => { const d = V.norm([b[0] - a[0], b[1] - a[1], 0]), w = 0.0048, n = [-d[1] * w, d[0] * w]; return prism([[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]], -0.011, 0.011, 0.0015, { to: side }); }),
 		prism(rect(-0.029, -0.108, 0.029, -0.076), -0.158, -0.062, 0.004),   // (the magazine's mouth)
 		hoop(0, Y, 0.027, 0.047, 0.146, 0.166, 16, 0.003), hoop(0, Y, 0.016, 0.027, 0.146, 0.190, 12, 0.003)]);   // (its back: where the piston comes out)
+}
+// The ribs: four pale ones a side, from its back over the opening to a point under it, swept forward as they go down.
+// Each is four plates, one tucked under the next.
+const RIBS = 4, ribZ = i => -0.122 + i * 0.058;
+const RIB = [[0.020, 0.160, 0.010], [0.044, 0.157, 0.008], [0.069, 0.136, 0.004], [0.080, 0.106, -0.001], [0.083, 0.070, -0.008], [0.080, 0.036, -0.017], [0.072, 0.008, -0.028], [0.061, -0.020, -0.042]];
+function ribs() {
+	const all = [], last = RIB.length - 1;
+	const on = t => { const i = Math.min(Math.floor(t), last - 1), k = t - i; return [0, 1, 2].map(m => RIB[i][m] + (RIB[i + 1][m] - RIB[i][m]) * k); };
+	const inside = (p, n) => Math.max(0, -(n[0] * p[0] + n[1] * (p[1] - Y)) / (Math.hypot(p[0], p[1] - Y) || 1)) * 0.9;
+	for (const s of [-1, 1]) for (let r = 0; r < RIBS; r++) {
+		const big = 1 - 0.05 * Math.abs(r - 1.5);
+		[[0, 1.9], [1.7, 3.7], [3.45, 5.4], [5.1, last]].forEach(([a, b], k) => {
+			const N = 4, rings = [];
+			for (let q = 0; q <= N; q++) {
+				const t = a + (b - a) * q / N, p = on(t), e = on(Math.min(t + 0.2, last)), f = on(Math.max(t - 0.2, 0)), d = V.norm([e[0] - f[0], e[1] - f[1], 0]), out = [-d[1], d[0]], u = t / last;
+				const w = big * (k === 3 ? 0.0080 * (1 - q / N) + 0.0010 : 0.0092 - 0.0016 * u) * (k < 3 ? 1.08 - 0.26 * q / N : 1), h = (k === 3 ? 0.0062 * (1 - q / N) + 0.0012 : 0.0058) + (k < 3 ? q : N - q) / N * 0.0022, c = 0.0028;
+				const at = (o, z) => { const x = p[0] + out[0] * o, y = p[1] + out[1] * o; return [s * x, y, ribZ(r) + p[2] + z]; };
+				const m = Math.min(c, w * 0.5), n = Math.min(c, h * 0.5);
+				rings.push([at(h, -w + m), at(h, w - m), at(h - n, w), at(-h + n, w), at(-h, w - m), at(-h, -w + m), at(-h + n, -w), at(h - n, -w)]);
+			}
+			const m = empty(), put = (P, red) => face(m, s > 0 ? P : P.slice().reverse(), red, 1, inside);
+			for (let q = 0; q < N; q++) for (let j = 0; j < 8; j++) { const A = rings[q], B = rings[q + 1], i = (j + 1) % 8; put([A[j], A[i], B[i], B[j]], j % 2 ? 0.95 : 0.15); }
+			put(rings[0].slice().reverse(), 0.6); put(rings[N], 0.8);
+			all.push(m);
+		});
+	}
+	return join(all);
+}
+// The spent shell (its own origin: its middle): a rim, a groove, a body, a neck you can see into.
+function casing() {
+	const L = [[0, 0.043], [0.0150, 0.043], [0.0160, 0.041], [0.0160, 0.038], [0.0125, 0.036], [0.0125, 0.033], [0.0155, 0.030], [0.0142, -0.018], [0.0098, -0.028], [0.0096, -0.043], [0.0080, -0.043], [0.0080, -0.020], [0, -0.020]], m = empty(), n = 12;
+	const at = (q, i) => { const a = i / n * TAU; return [Math.cos(a) * q[0], Math.sin(a) * q[0], q[1]]; };
+	for (let k = 0; k < L.length - 1; k++) for (let i = 0; i < n; i++) { const a = L[k], b = L[k + 1], P = [at(a, i), at(b, i), at(b, i + 1), at(a, i + 1)].filter((p, j, all) => all.findIndex(q => V.norm && Math.hypot(...V.sub(p, q)) < 1e-6) === j); face(m, P, [1, 2, 8, 9].includes(k) ? 0.9 : 0.35, k > 9 ? 0.25 : 1); }
+	return m;
 }
 // The cooling plates: thin, pointed, smaller toward the muzzle; the barrel runs through them.
 const PLATES = 13, plateZ = i => -0.238 - i * 0.0355;
@@ -75,10 +108,10 @@ function bolt() {
 	return join([prism(b, -0.062, 0.062, 0.004, { red: 0.45 }), ...[0, 1, 2, 3].map(i => prism(b.map(q => [q[0] * 1.12, q[1] * 1.12]), -0.050 + i * 0.016, -0.042 + i * 0.016, 0.0015, { red: 0.6 })), prism(ngon(0, 0, 0.013, 8), -0.130, -0.060, 0.002, { red: 0.7 })]);
 }
 function piston() { return join([prism(ngon(0, 0, 0.0145, 10), -0.10, 0.030, 0.002, { red: 0.6 }), prism(ngon(0, 0, 0.0185, 10), 0.026, 0.040, 0.003, { red: 0.4 })]); }
-// What's behind the block: a spark that never sits still.
+// What's behind the block: embers, strands that writhe.
 function arc() {
 	const all = [];
-	for (let s = 0; s < 3; s++) for (const y of [0.030, 0.092]) { const pts = [], rad = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = s * 2.1 + t * 22 + y * 90; pts.push([Math.sin(a) * 0.030 + Math.sin(a * 2.3 + s) * 0.006, y + Math.cos(a * 1.4) * 0.0055, -0.158 + t * 0.238]); rad.push(0.0022 + 0.0011 * Math.sin(t * 37 + s)); } all.push(tube(pts, rad, 5, 1)); }
+	for (let s = 0; s < 3; s++) for (const y of [0.030, 0.092]) { const pts = [], rad = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = s * 2.1 + t * 13 + y * 90; pts.push([Math.sin(a) * 0.030 + Math.sin(a * 2.3 + s) * 0.006, y + Math.cos(a * 1.4) * 0.0055, -0.158 + t * 0.238]); rad.push(0.0048 + 0.0014 * Math.sin(t * 29 + s * 2.1)); } all.push(tube(pts, rad, 5, 1)); }
 	return paint(join(all), () => [0, 1, 0, 0]);
 }
 // Twelve lamps round the piston. Blue says which (0 at the bottom left, then round over the top).
@@ -98,4 +131,7 @@ function cable() {
 	for (let c = 0; c < 2; c++) { const pts = [], rad = []; for (let q = 0; q <= 60; q++) { const u = q / 60 * 5, j = Math.min(Math.floor(u), 4), f = u - j, a = P[Math.max(j - 1, 0)], b = P[j], e = P[j + 1], d = P[Math.min(j + 2, 5)]; const r = [0, 1, 2].map(m => 0.5 * (2 * b[m] + (e[m] - a[m]) * f + (2 * a[m] - 5 * b[m] + 4 * e[m] - d[m]) * f * f + (3 * b[m] - a[m] - 3 * e[m] + d[m]) * f * f * f)); pts.push([r[0] + c * 0.006, r[1] - c * 0.0145, r[2] + c * 0.004]); rad.push(0.0078 * (q % 2 ? 1.13 : 0.93)); } all.push(tube(pts, rad, 8, 1)); }
 	return paint(join(all), () => [0.2, 0.9, 0, 0]);
 }
-exports.build = () => ({ shell: shell(), frame: frame(), plates: plates(), barrel: barrel(), muzzle: muzzle(), launcher: launcher(), ready: ready(), bolt: bolt(), piston: piston(), arc: arc(), lamps: lamps(), mag: mag(), handle: handle(), cable: cable() });
+// All of it is this much bigger than written here (the scene's places too), but for the shell.
+const BIG = 1.1, big = m => { m.P = m.P.map(p => V.mul(p, BIG)); return m; };
+exports.BIG = BIG;
+exports.build = () => ({ ...Object.fromEntries(Object.entries({ shell, frame, ribs, plates, barrel, muzzle, launcher, ready, bolt, piston, arc, lamps, mag, handle, cable }).map(([n, f]) => [n, big(f())])), casing: casing() });

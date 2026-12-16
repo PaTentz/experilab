@@ -1,7 +1,7 @@
 class_name RifleModel
 extends WeaponModel
-## The assault rifle's model: cold till you hold the trigger. Every bullet makes it hotter: its cooling plates and
-## barrel go red, the twelve lamps on its back come on one after another, the spark behind its block flares. It cools
+## The assault rifle's model: embers behind ribs till you hold the trigger. Every bullet makes it hotter: its cooling
+## plates and barrel go red, the twelve lamps on its back come on one after another, the embers burn up. It cools
 ## as soon as you stop. Only a look: it never stops shooting. The lights on the tube underneath: the next grenade is
 ## ready. Everything that moves is in the scene's animations.
 
@@ -13,11 +13,14 @@ const LAMPS := 12
 @export_range(0.05, 3.0, 0.05) var cooling := 0.4
 ## Seconds after the last bullet before it starts cooling.
 @export_range(0.0, 2.0, 0.05) var cools_after := 0.25
-## How bright the spark behind the block is at rest (1 = as bright as when it shoots).
-@export_range(0.0, 1.0, 0.05) var calm_spark := 0.25
+## How bright the embers behind the ribs are at rest (1 = as bright as when it shoots).
+@export_range(0.0, 1.0, 0.01) var calm_embers := 0.12
+## How brightly they light the ribs from the inside as it shoots.
+@export_range(0.0, 10.0, 0.1) var rib_light := 1.8
 
 @onready var _lamps: GeometryInstance3D = %Lamps
-@onready var _spark: GeometryInstance3D = %Spark
+@onready var _embers: GeometryInstance3D = %Embers
+@onready var _ribs: GeometryInstance3D = %Ribs
 @onready var _ready_lights: GeometryInstance3D = %Ready
 @onready var _hot: Array[Node] = find_children("*", "MeshInstance3D").filter(func(n: Node) -> bool: return n.is_in_group(&"gets_hot"))
 
@@ -45,8 +48,10 @@ func animate(delta: float) -> void:
 	_flare = move_toward(_flare, 0.0, delta / 0.12)
 	if _since > cools_after:
 		heat = move_toward(heat, 0.0, cooling * delta)
-	_spark.set_instance_shader_parameter(&"life", lerpf(calm_spark, 1.0, _flare))
-	_spark.set_instance_shader_parameter(&"heat", _flare)
+	var burn := lerpf(calm_embers, 1.0, maxf(_flare, heat * 0.75))
+	_embers.set_instance_shader_parameter(&"life", burn)
+	_embers.set_instance_shader_parameter(&"heat", _flare * 0.6)
+	_ribs.set_instance_shader_parameter(&"inner_light", burn * rib_light)
 	_ready_lights.set_instance_shader_parameter(&"life", 1.0 if _loaded >= 1.0 else 0.0)
 	if is_equal_approx(heat, _shown_heat):
 		return

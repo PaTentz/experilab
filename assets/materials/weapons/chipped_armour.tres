@@ -8,9 +8,9 @@
 shader = ExtResource("1")
 shader_parameter/stone = ExtResource("2")
 shader_parameter/stone_normal = ExtResource("3")
-shader_parameter/colour = Color(0.125, 0.14, 0.118, 1)
-shader_parameter/colour_b = Color(0.085, 0.092, 0.08, 1)
-shader_parameter/worn = Color(0.4, 0.4, 0.38, 1)
+shader_parameter/colour = Color(0.098, 0.105, 0.128, 1)
+shader_parameter/colour_b = Color(0.068, 0.07, 0.086, 1)
+shader_parameter/worn = Color(0.36, 0.38, 0.42, 1)
 shader_parameter/worn_amount = 0.75
 shader_parameter/metal = 0.25
 shader_parameter/rough = 0.5

@@ -468,10 +468,14 @@ nightmarish?", then "more sci-fi/technological but keep the previous version som
 
 ## The AR's look (2026-12-16)
 
-The user: "We need to remake how the AR looks". Cold till you hold the trigger, where the pistol always burns.
+The user: "We need to remake how the AR looks", then "do they feel like they are from the same "universe"?" (they half did), and yes to ribs and fire, "just a tad
+bigger". **The guns share one body:** the hand cannon has the spine, the AR the ribs, the shotgun could get the jaw when it is remade (Claude's idea). Same blue-black
+metal, same pale plates (machined, not bone), same fire. The AR nearly goes out at rest, where the pistol always burns.
 
-- **In the game:** scenes/weapons/models/rifle_hands.tscn (meshes: tools/bodies/rifle.js). Chipped dark armour open at the sides: the block inside
-  slams back with every bullet, a spark behind it. Thirteen cooling plates round the barrel go red hot while you fire and cool when you stop; twelve
+- **In the game:** scenes/weapons/models/rifle_hands.tscn (meshes: tools/bodies/rifle.js). Blue-black armour open at the sides, four pale ribs a side round the
+  opening: the block slams back with every bullet inside them, embers behind it that burn up as you fire. Thirteen cooling plates round the barrel go red hot while you fire and cool when you stop; twelve
   lamps on its back fill with the heat. Only a look, it never stops shooting. The lights on the tube underneath: the next grenade is ready.
   Its numbers (how fast it heats, cools) are on the scene's top node (scripts/weapons/models/rifle_model.gd).
+- 1.1 times as big as first made (`BIG` in rifle.js). Orange flash and tracers (resources/weapons/streaks/rifle.tres). It throws out its own shell: any
+  weapon's scene can have one ("casing" on its top node; empty = the plain block).
 - **Kept, the orange blocks:** scenes/weapons/models/kept/rifle_hands_blocks.tscn.

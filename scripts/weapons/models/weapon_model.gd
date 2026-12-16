@@ -32,6 +32,10 @@ const IN_HANDS := &"in_your_hands"   ## (the group of every mesh in your hands: 
 ## fire rate: the sniper's bolt). Off: it plays at its own length (the shotgun's pump).
 @export var shot_fills_cycle := false
 
+## Its own spent shell (a mesh lying along Z, and what it's made of). Empty: the plain block every gun throws out.
+@export var casing: Mesh
+@export var casing_material: Material
+
 var stats: WeaponStats   ## the gun's numbers (set by whoever builds the model: timings that follow the Lab)
 
 var _shot_t := -1.0      ## seconds since the last shot, while "Shot" plays (-1: resting)

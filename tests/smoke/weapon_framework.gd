@@ -2041,9 +2041,14 @@ func _rifle_look(player) -> void:
 	await _until(func() -> bool: return m.heat <= 0.0, 400)   # (still hot from the tests before it)
 	await _frames(2)
 	var cold: Array = [m.heat, dark.call()]
+	var dim: float = m.get_node("Embers").get_instance_shader_parameter(&"life")
 	gun.trigger_held = true
 	await _frames(120)
 	gun.trigger_held = false
+	var burning: float = m.get_node("Embers").get_instance_shader_parameter(&"life")
+	var shells: Array = root.get_node("Fx")._casings.filter(func(c) -> bool: return is_instance_valid(c))
+	var own: bool = not shells.is_empty() and m.casing != null and shells.back().get_child(0).mesh == m.casing
+	_check("the AR's look: embers nearly out at rest, burning as you fire, and it throws out its own shell", dim < 0.2 and burning > dim * 3.0 and own, [dim, burning, own])
 	var hot: Array = [m.heat, dark.call(), m.get_node("Plates").get_instance_shader_parameter(&"inner_light")]
 	await _frames(200)
 	var after: Array = [m.heat, dark.call()]

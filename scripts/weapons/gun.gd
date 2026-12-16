@@ -605,7 +605,7 @@ func _tick_bolt(delta: float) -> void:
 	var now := bolt_progress()
 	if before < BOLT_PULL and now >= BOLT_PULL:
 		if stats.drops_casing:
-			Fx.casing(view.eject_port.global_position, player.camera.global_basis, player.velocity)
+			Fx.casing(view.eject_port.global_position, player.camera.global_basis, player.velocity, view.shown())
 		player.camera.add_trauma(0.08)
 		bolt_pulled.emit()
 	if now >= 1.0:
@@ -786,7 +786,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
 		_bolt_t = 0.0
 	elif not flies and stats.drops_casing:   # (a bow or launcher drops none)
-		Fx.casing(view.eject_port.global_position, b, player.velocity)
+		Fx.casing(view.eject_port.global_position, b, player.velocity, view.shown())
 
 	# Recoil pattern: straight climb for the first shots, then a sideways S-wiggle.
 	var climb := stats.recoil_climb if i < stats.recoil_climb_shots else stats.recoil_climb * stats.recoil_late_climb_scale

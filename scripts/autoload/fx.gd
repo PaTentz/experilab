@@ -1182,8 +1182,8 @@ func crack_air(at: Vector3, tone: Color) -> AirGlass:
 	return g
 
 
-## Spent shell that flies out of the gun and bounces on the floor.
-func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
+## Spent shell that flies out of the gun and bounces on the floor (`gun`: whose, for its own shell: WeaponModel.casing).
+func casing(from: Vector3, b: Basis, inherit_velocity: Vector3, gun: WeaponModel = null) -> void:
 	if not casings_enabled:
 		return
 	var rb := RigidBody3D.new()
@@ -1193,8 +1193,9 @@ func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	rb.mass = 0.05
 	rb.physics_material_override = _casing_phys
 	var m := MeshInstance3D.new()
-	m.mesh = _casing_mesh
-	m.material_override = _brass_mat
+	var own := gun != null and gun.casing != null
+	m.mesh = gun.casing if own else _casing_mesh
+	m.material_override = gun.casing_material if own else _brass_mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rb.add_child(m)
 	var col := CollisionShape3D.new()

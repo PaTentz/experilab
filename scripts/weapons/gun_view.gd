@@ -86,6 +86,11 @@ func setup(g: Gun) -> void:
 	set_process(gun.player != null)
 
 
+## The model in your hands now (null: none).
+func shown() -> WeaponModel:
+	return _shown
+
+
 ## Show this slot's model and move the muzzle (flash, tracers) to its tip.
 func show_weapon(slot: int) -> void:
 	if not gun.works(Weapons.def(slot)):   # the whole view hides (_process); its own handler draws it (the Sword)
