@@ -88,6 +88,11 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 5.0, 0.01) var explosion_ring_hold := 0.12  ## how long the ring stays at full strength before it starts to fade, in seconds
 @export_range(0.02, 10.0, 0.01) var explosion_ring_fade := 0.25  ## how long the ring takes to fade out, in seconds
 @export_range(0.01, 1.0, 0.01) var explosion_ring_width := 0.15  ## how wide that ring is, as a share of the explosion's size: 0.02 = a thin line, 0.15 = normal, 1 = filled to the middle
+@export var explosion_throws := true  ## on: an explosion throws everything loose around it: cut halves, pieces of broken bodies (also of what it just killed), empty shells. Off: it leaves them lying. Only the look: it never moves you or an enemy
+@export_range(0.0, 100.0, 0.5) var explosion_throw_speed := 14.0  ## how fast they fly off from the middle of the explosion (m/s); less toward the edge
+@export_range(0.1, 10.0, 0.05) var explosion_throw_reach := 1.5  ## how far away it still throws things: 1 = as far as the explosion hurts, 2 = twice as far. Walls stop it
+@export_range(0.0, 3.0, 0.05) var explosion_throw_up := 0.6  ## how much they're thrown up into the air: 0 = straight away from the explosion, 1 = as much up as away
+@export_range(0.0, 60.0, 0.5) var explosion_throw_spin := 12.0  ## how fast they spin as they fly
 @export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
 @export_range(0.0, 20.0, 0.1) var kill_size := 1.0  ## how big the white flash of a kill is (1 = 3 metres across). 0 = none
 @export_range(0.0, 20.0, 0.1) var kill_ring_size := 1.0  ## how far the ring of a kill goes (1 = 4 metres). 0 = no ring
@@ -237,10 +242,13 @@ func _ready() -> void:
 		_warm_up.call_deferred()
 
 
-## The first explosion's shaders are made ready now, far under the world, not in the middle of a fight
+## The first explosion's and the first parry's shaders are made ready now, far under the world, not in the middle of a fight
 ## (it stuttered for a tenth of a second).
 func _warm_up() -> void:
 	explosion(Vector3.DOWN * 5000.0, 1.0, Color.WHITE)
+	var g := AirGlass.make(parry_glass, Color.WHITE, 1.0)
+	_root.add_child(g)
+	g.global_position = Vector3.DOWN * 5000.0
 
 
 func _process(delta: float) -> void:
@@ -678,6 +686,7 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 	if mirror > 0:
 		Net.mirror_fx("explosion", [at, radius, color])
 	_shake_from(at, radius)
+	_throw_loose(at, radius)
 	radius *= explosion_size
 	if explosion_own_color:
 		color = explosion_color
@@ -735,6 +744,27 @@ func explosion(at: Vector3, radius: float, color: Color) -> void:
 		rt.tween_property(ring_mat, "albedo_color:a", 0.0, explosion_ring_fade).set_delay(explosion_ring_hold)
 		rt.chain().tween_callback(ring.queue_free)
 	spray(explosion_sparks, at, Vector3.UP, [color, color.lerp(Color(1.0, 0.9, 0.6), 0.6), color.lerp(Color(1.0, 0.2, 0.0), 0.4)], 1.0, -1, radius / 3.5, radius)
+
+
+## A blast throws the loose things around it (halves, pieces, shells, a body in flight) away from `at`.
+func _throw_loose(at: Vector3, radius: float) -> void:
+	var far := radius * explosion_throw_reach
+	if not explosion_throws or far <= 0.0:
+		return
+	var space := get_viewport().world_3d.direct_space_state
+	for n in _root.get_children():
+		var rb := n as RigidBody3D
+		if rb == null or rb.freeze or rb.is_queued_for_deletion():
+			continue
+		var to := rb.global_position - at
+		var d := to.length()
+		if d >= far or Combat.level_between(space, at + Vector3.UP * 0.1, rb.global_position + Vector3.UP * 0.1):
+			continue
+		var way := to / d if d > 0.05 else Vector3.UP
+		way = (way + Vector3.UP * explosion_throw_up).normalized()
+		rb.sleeping = false
+		rb.linear_velocity += way * explosion_throw_speed * (1.0 - d / far) * randf_range(0.85, 1.15)
+		rb.angular_velocity += Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * explosion_throw_spin * (1.0 - d / far)
 
 
 ## A flat ring 1 m from its middle to its edge, `width` of it filled in from the edge.

@@ -335,6 +335,36 @@ func _fist_parry_checks(player) -> void:
 	look.enabled = false
 	var none: bool = fx.crack_air(eye + Vector3(0, 0, -3), Color.CYAN) == null
 	look.enabled = true
+	# A blast throws what's loose around it, harder the nearer, not through a wall and not far off; off: nothing.
+	var shield = _test_box(at + Vector3(0, 1, -9), Vector3(6, 2, 0.4))
+	await _frames(2)
+	var thrown := {}
+	for on: bool in [true, false]:
+		fx.explosion_throws = on
+		var bits := []
+		for where: Vector3 in [Vector3(1, 0.3, -6), Vector3(3, 0.3, -6), Vector3(0, 0.3, -10), Vector3(20, 0.3, -6)]:
+			var rb := RigidBody3D.new()
+			rb.collision_layer = 2
+			rb.collision_mask = 1
+			var shape := CollisionShape3D.new()
+			shape.shape = BoxShape3D.new()
+			shape.shape.size = Vector3.ONE * 0.3
+			rb.add_child(shape)
+			fx.world().add_child(rb)
+			rb.global_position = at + where
+			bits.append(rb)
+		await _frames(20)
+		fx.explosion(at + Vector3(0, 0.3, -6), 4.0, Color.ORANGE)
+		await _frames(2)
+		thrown[on] = bits.map(func(b) -> float: return snappedf(b.linear_velocity.length(), 0.1))
+		for b in bits:
+			b.free()
+	fx.explosion_throws = true
+	shield.queue_free()
+	_check("explosions throw what's loose around them: harder the nearer, not through a wall, not far away; switched off: nothing",
+		thrown[true][0] > 7.0 and thrown[true][1] > 3.0 and thrown[true][0] > thrown[true][1] and thrown[true][2] < 0.5 and thrown[true][3] < 0.5
+		and thrown[false].all(func(v: float) -> bool: return v < 0.5), thrown)
+
 	_check("parry glass: it cracks and hangs while the game is frozen, falls after, then it's gone; never inside a wall; off: none",
 		frozen == [true, 0.0] and fell and gone and off < 0.65 and absf(off / look.distance - share) < 0.01 and none, [frozen, fell, gone, off, share, none])
 

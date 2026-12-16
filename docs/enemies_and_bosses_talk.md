@@ -884,3 +884,5 @@ wounds that stay, and the five they liked. Pick: G, then F.
 **User (2026-12-16):** "ok lets try it (with an on/off switch too obviously)", then "(not the winch cord...)".
 **Built (G):** the glass parry. A fist or sword parry cracks the air in front of you; the cracks run and hang in the freeze, the shards fall
 after (Lab: Hits & kills > When you parry > The air cracks like glass). Not played yet. **H, the cord's whip, is dropped by the user.** F next.
+**Built (F):** explosions throw what's loose around them: halves, pieces, shells, also what they just killed; not through walls (Lab: Hits &
+kills > Explosions > Explosions throw what lies around). Not played yet.
