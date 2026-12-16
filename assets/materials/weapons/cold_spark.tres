@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/burning_core.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/stone = ExtResource("2")
+shader_parameter/hot = Color(0.86, 0.94, 1, 1)
+shader_parameter/deep = Color(0.2, 0.36, 0.85, 1)
+shader_parameter/glow = 2.6
+shader_parameter/speed = 4
+shader_parameter/cells = false

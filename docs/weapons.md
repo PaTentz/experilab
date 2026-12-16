@@ -465,3 +465,13 @@ nightmarish?", then "more sci-fi/technological but keep the previous version som
 - **Kept, the half-bone one:** scenes/weapons/models/kept/pistol_hands_bone.tscn (its own meshes; made by hand_cannon_bone.js). To use it: put it
   in resources/weapons/pistol_def.tres, "hands model".
 - It throws out no casings (a setting of every weapon: "drops casing"). Its bullets and flash are ember orange.
+
+## The AR's look (2026-12-16)
+
+The user: "We need to remake how the AR looks". Cold till you hold the trigger, where the pistol always burns.
+
+- **In the game:** scenes/weapons/models/rifle_hands.tscn (meshes: tools/bodies/rifle.js). Chipped dark armour open at the sides: the block inside
+  slams back with every bullet, a spark behind it. Thirteen cooling plates round the barrel go red hot while you fire and cool when you stop; twelve
+  lamps on its back fill with the heat. Only a look, it never stops shooting. The lights on the tube underneath: the next grenade is ready.
+  Its numbers (how fast it heats, cools) are on the scene's top node (scripts/weapons/models/rifle_model.gd).
+- **Kept, the orange blocks:** scenes/weapons/models/kept/rifle_hands_blocks.tscn.

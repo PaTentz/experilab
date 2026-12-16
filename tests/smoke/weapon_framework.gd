@@ -2026,3 +2026,31 @@ func _endless(player, hud) -> void:
 	gun.try_fire()
 	_check("ammo: off again, the magazine is full and a shot costs a bullet", full == gun.stats.magazine_size and gun.ammo == full - 1 and not gun.readout(gun.def(), hud).is_empty(), [full, gun.ammo])
 	gun.refill_magazines()
+
+
+## The AR's model: hot while you hold the trigger (its lamps come on), cold again once you stop, and the lights on its
+## grenade tube are out till the next one is ready.
+func _rifle_look(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	root.get_node("Lab").set_value("Ammo", "endless", true)
+	var gun = player.gun
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+	await _frames(5)
+	var m = gun.view._shown
+	var dark := func() -> float: return m.get_node("Lamps").get_instance_shader_parameter(&"dark_count")
+	var cold: Array = [m.heat, dark.call()]
+	gun.trigger_held = true
+	await _frames(120)
+	gun.trigger_held = false
+	var hot: Array = [m.heat, dark.call(), m.get_node("Plates").get_instance_shader_parameter(&"inner_light")]
+	await _frames(200)
+	var after: Array = [m.heat, dark.call()]
+	gun.try_second()
+	await _frames(3)
+	var out: float = m.get_node("Ready").get_instance_shader_parameter(&"life")
+	for i in int(gun.stats.second_rest * 60.0) + 5:
+		await physics_frame
+	await _frames(2)
+	var back: float = m.get_node("Ready").get_instance_shader_parameter(&"life")
+	_check("the AR's look: it heats while you hold the trigger (lamps, plates), cools once you stop, and its tube's lights say when the next grenade is ready",
+		cold == [0.0, 12.0] and hot[0] > 0.4 and hot[1] <= 7.0 and hot[2] > 0.4 and after == [0.0, 12.0] and out == 0.0 and back == 1.0, [cold, hot, after, out, back])

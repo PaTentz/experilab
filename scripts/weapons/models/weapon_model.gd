@@ -109,6 +109,12 @@ func show_rounds(_left: int, _full: int) -> void:
 	pass
 
 
+## How far its second shot (right mouse) has rested: 1 = ready. Nothing here; a gun that shows it has its own
+## (RifleModel's lights).
+func show_second(_rested: float) -> void:
+	pass
+
+
 ## The thrown part (a node named "Thrown") is out (`out`: hidden) or back in the hand.
 func show_thrown(out: bool) -> void:
 	var t := get_node_or_null("Thrown") as Node3D

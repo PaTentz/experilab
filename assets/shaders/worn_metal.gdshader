@@ -15,6 +15,7 @@ uniform float size : hint_range(0.02, 4.0) = 0.35;                      // metre
 uniform vec4 grime : source_color = vec4(0.09, 0.006, 0.006, 1.0);      // what's dried on it
 uniform float grime_amount : hint_range(0.0, 1.0) = 0.25;
 uniform vec4 inner : source_color = vec4(1.0, 0.10, 0.03, 1.0);         // light from something burning inside it (blue = where it falls)
+uniform float red_hot : hint_range(0.0, 12.0) = 0.0;                     // above 0: inner_light (0 to 1) heats the metal itself, dark red, orange, nearly yellow where blue is most; this bright
 instance uniform float inner_light = 0.0;
 
 varying vec3 at;
@@ -46,6 +47,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(bent, 0.0)).xyz);
 	ALBEDO = c * mix(0.03, 1.0, pow(COLOR.g, 0.6));
 	EMISSION = inner.rgb * (c * 5.0 + 0.04) * COLOR.b * inner_light;
+	if (red_hot > 0.0) {
+		float t = inner_light * (0.22 + 0.95 * COLOR.b) + (b.g - 0.5) * 0.10 * inner_light;
+		EMISSION = red_hot * vec3(pow(smoothstep(0.28, 0.95, t), 1.6), 0.42 * pow(smoothstep(0.50, 1.10, t), 1.7), 0.12 * pow(smoothstep(0.80, 1.15, t), 2.0));
+	}
 	AO = mix(0.35, 1.0, COLOR.g);
 	METALLIC = metal * (1.0 - dried * 0.8);
 	ROUGHNESS = clamp(mix(rough + (b.g - 0.5) * 0.35, 0.30, bare) - dried * 0.1, 0.05, 1.0);

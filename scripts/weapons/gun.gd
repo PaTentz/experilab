@@ -478,6 +478,13 @@ func press_second() -> void:
 	_second_buffer_t = maxf(fire_buffer, CLICK)
 
 
+## How far the second shot has rested: 1 = ready (or there's none).
+func second_rested() -> float:
+	if second_shot() == null or stats.second_rest <= 0.0:
+		return 1.0
+	return 1.0 - clampf(_ars().instance(_slot()).second_cooldown / stats.second_rest, 0.0, 1.0)
+
+
 ## Fire the second shot if allowed. It has its own rest (stats.second_rest), so it never waits for
 ## the last normal shot, and it cuts a reload short while there are rounds left. It uses up to
 ## stats.second_rounds rounds; with fewer left it fires those. Empty: it reloads. One that costs no
@@ -1208,10 +1215,10 @@ func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, s
 		var cyan := hud.charge_color
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
-	var rest := _ars().instance(_slot()).second_cooldown if second_shot() != null else 0.0
-	if rest > 0.0 and stats.second_rest > 0.0:   # (right mouse resting: a thin ring fills up, and is gone when it's ready)
+	var rested := second_rested()
+	if rested < 1.0:   # (right mouse resting: a thin ring fills up, and is gone when it's ready)
 		var sr := maxf(cone, 6.0) + 16.0
-		cv.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(rest / stats.second_rest, 0.0, 1.0)), 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
+		cv.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * rested, 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
 	var bolt := bolt_progress()
 	if bolt >= 0.0:
 		var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0

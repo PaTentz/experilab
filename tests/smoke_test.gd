@@ -119,6 +119,7 @@ func _sections() -> Array:
 			await _step8_checks(p)],
 		["ammo", func() -> void: await _ammo_checks(_p())],
 		["endless", func() -> void: await _endless(_p(), _hud())],
+		["riflelook", func() -> void: await _rifle_look(_p())],
 		["names", func() -> void: _name_lookup_checks()],
 		["grapple", func() -> void: await _grapple_checks(_p())],
 		["hookaim", func() -> void: await _hook_aim_checks(_p())],
