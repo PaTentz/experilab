@@ -9,7 +9,8 @@ extends Mover
 @export var arrive := 0.4   ## closer than this (metres) to where it's going counts as there
 @export var bob := 0.25     ## how far it bobs up and down as it hovers, metres (0 = dead still)
 
-const ROOM := 1.4          ## under a floor or a roof it stays at least this far below it (metres)
+## Under a floor or a roof its feet stay at least this far below it, metres. More for a tall one, or its head goes into it.
+@export var room := 1.4
 
 var way := AirPath.Way.new()   ## its way round what's between it and where it's going
 
@@ -18,7 +19,7 @@ var way := AirPath.Way.new()   ## its way round what's between it and where it's
 
 
 func drive(f: CharacterBody3D, goal: Vector3, speed: float, delta: float) -> void:
-	var at := AirPath.over(f as Fighter, goal, height, ROOM) if f is Fighter else goal + Vector3.UP * height
+	var at := AirPath.over(f as Fighter, goal, height, room) if f is Fighter else goal + Vector3.UP * height
 	_steer(f, way.next(f as Fighter, at, delta) if f is Fighter else at, speed, delta)
 
 

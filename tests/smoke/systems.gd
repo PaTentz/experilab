@@ -666,7 +666,7 @@ func _sound_lab_checks() -> void:
 	var items := []
 	for i in ml.item_count:
 		items.append("%s=%d" % [ml.get_item_text(i), ml.get_item_id(i)])
-	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then three)=17", "Kit — HEADSMAN (one then two)=18", "Kit — CHANDELIER (one then two)=19", "Kit — FAMILY REUNION (one then two)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
+	_check("play menu: the fights, the hub and the test places, saved ids kept", items == ["Vertigo (tall city — roam the sky)=7", "Kit — test dummy (Fight Kit test fight)=12", "Kit — HASP (one then three)=15", "Kit — WINCH (with one HASP then three)=16", "Kit — RAWHIDE (one then three)=17", "Kit — HEADSMAN (one then two)=18", "Kit — CHANDELIER (one then two)=19", "Kit — FAMILY REUNION (one then two)=20", "Kit — UNDERTAKER (one then two)=21", "Kit — HIDE (one then three)=22", "Kit — CHOIR (one then five)=24", "The Throat (first look)=23", "Kit — gunner dummy (every projectile and pattern)=13", "Weapon range (try every weapon on targets)=14", "Arena (practice — no boss)=1"], items)
 
 
 ## Lab tabs by what you change (user 2026-12-13, "not categorized correctly"): the tabs in their
@@ -1201,7 +1201,7 @@ func _modes_checks(main) -> void:
 			bad.append(f + " not in Modes.LIST")
 	_check("modes: ids unique, keys find them, fights and arenas real, every mode file listed", bad.is_empty(), bad)
 	var consts: Dictionary = (Modes as Script).get_script_constant_map()
-	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "CHANDELIER": 19, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23}
+	var frozen := {"ARENA": 1, "VERTIGO": 7, "DUMMY": 12, "GUNNER": 13, "RANGE": 14, "HASP": 15, "WINCH": 16, "BEAST": 17, "HEADSMAN": 18, "CHANDELIER": 19, "REUNION": 20, "UNDERTAKER": 21, "HIDE": 22, "THROAT": 23, "CHOIR": 24}
 	var moved := frozen.keys().filter(func(k: String) -> bool:
 		return consts.get(k) != frozen[k] or Modes.key_of(frozen[k]) != k.to_lower())
 	var reused: Array = Modes.RETIRED.filter(func(i: int) -> bool: return Modes.has(i) or consts.values().has(i))

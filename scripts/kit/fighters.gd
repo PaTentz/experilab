@@ -135,7 +135,15 @@ static func any_fighting() -> bool:
 ## always may. One it already holds: yes.
 static func take_ticket(f: Fighter) -> bool:
 	var cost := f.def.attack_cost if f.def != null else 1
-	if cost <= 0 or f.target == null:
+	if f.target == null:
+		return true
+	var now := Engine.get_physics_frames()
+	if f.def != null and f.def.take_turns > 0:
+		f.asked_turn = now
+		if not _its_turn(f, now):
+			return false
+	if cost <= 0:
+		f.had_turn = now
 		return true
 	var key := f.target.get_instance_id()
 	var held: Dictionary = _holders.get(key, {})
@@ -152,7 +160,25 @@ static func take_ticket(f: Fighter) -> bool:
 		return false
 	held[me] = cost
 	_holders[key] = held
+	f.had_turn = now
 	return true
+
+
+# FighterDef.take_turns: fewer than that of its kind near it are winding an attack up or in it, and none that
+# waits (it asked a moment ago) had its last turn longer ago than this one.
+static func _its_turn(f: Fighter, now: int) -> bool:
+	var n := 0
+	for o in _all:
+		if o == f or not is_instance_valid(o) or o.def != f.def or o.health.is_dead or o.global_position.distance_to(f.global_position) > f.def.turns_within:
+			continue
+		if o.situation == &"move" and o.move != null and o.move.is_attack():
+			n += 1 if o.stage != Fighter.Stage.RECOVER else 0
+		elif o.had_turn < f.had_turn and now - o.asked_turn <= WAITS_TICKS:
+			return false
+	return n < f.def.take_turns
+
+
+const WAITS_TICKS := 20   ## one that asked for its turn within this many ticks is waiting for it (they ask 4 times a second)
 
 
 ## `f` is done attacking: its ticket is free for the next one.

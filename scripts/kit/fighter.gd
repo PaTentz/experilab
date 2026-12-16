@@ -186,6 +186,9 @@ func _ready() -> void:
 	_apply_size()
 	_build_brain()
 	conditions.look = ConditionLook.put_on(self)
+	if not def.voices.is_empty():
+		voice = def.voices[int(_voices.get(def, 0)) % def.voices.size()]
+		_voices[def] = int(_voices.get(def, 0)) + 1
 	Fighters.join(self)   # (one list every system reads: Fighters)
 
 
@@ -614,6 +617,12 @@ func cancel_move() -> void:
 	move_ended.emit(was)
 
 
+var asked_turn := -1000   ## the tick it last asked to attack, and the one it last got to (Fighters.take_ticket: taking turns)
+var had_turn := -1000
+var voice := 1.0   ## the pitch of its sounds (FighterDef.voices)
+static var _voices := {}   # (FighterDef -> how many came)
+
+
 # Called by the move animations' method tracks:
 
 ## The wind-up starts: its sound, and it tracks you at the move's tell speed.
@@ -622,7 +631,7 @@ func tell() -> void:
 	if move != null:
 		if not move.hyper_armour and conditions != null and conditions.take_waiting_cut() != null:
 			condition_interrupt.call_deferred()   # (rattled: the wind-up it was waiting for; cut after this animation key)
-		Sfx.play_def(move.tell, global_position + Vector3.UP)
+		Sfx.play_def(move.tell, global_position + Vector3.UP, 1.0, voice)
 		if feel != null and move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE):
 			feel.danger()
 
@@ -643,7 +652,7 @@ func strike_on(shape: StringName) -> void:
 	if move == null:
 		return
 	if stage != Stage.STRIKE:   # (the first shape of this swing: its sound)
-		Sfx.play_def(move.swing, global_position + Vector3.UP)
+		Sfx.play_def(move.swing, global_position + Vector3.UP, 1.0, voice)
 	stage = Stage.STRIKE
 	for h in move.hits:
 		if h != null and h.shape == shape:
@@ -1632,6 +1641,12 @@ func lab_parts() -> Array:
 			out.append(pair)
 	for l in find_children("*", "StateLight", false, false):   # (the light that says what it's doing: its colours)
 		out.append(["light", l])
+	for b: InnerBurst in find_children("*", "InnerBurst", false, false):   # (what bursts in it, and how that looks)
+		out.append(["burst", b])
+		if b.look != null:
+			out.append(["burst look", b.look])
+			if b.look.sparks != null:
+				out.append(["burst pieces", b.look.sparks])
 	for r in find_children("Rig", "Node3D", true, false):   # (a body that moves itself: its walk, its lights)
 		if r.get_script() != null:
 			out.append(["body", r])

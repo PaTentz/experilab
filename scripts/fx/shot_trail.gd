@@ -11,6 +11,8 @@ var _points: Array[Vector3] = []
 var _ages: Array[float] = []
 static var _mat: StandardMaterial3D
 
+const NEAR_EYES := 1.5   ## nearer to the camera than this (metres) it doesn't show; from five times that, fully
+
 
 ## A trail behind `who`, `time` seconds long, `width` metres wide.
 static func behind(who: Node3D, time: float, width: float, color: Color) -> ShotTrail:
@@ -70,8 +72,9 @@ func _draw_ribbon() -> void:
 		var side := along.cross(cam.global_position - _points[i])
 		side = side.normalized() if side.length_squared() > 1e-8 else Vector3.UP
 		var k := clampf(1.0 - _ages[i] / _time, 0.0, 1.0)   # (1 at the front, 0 where it ends)
-		m.surface_set_color(Color(_color, _color.a * k * 0.8))
+		var seen := k * 0.8 * smoothstep(NEAR_EYES, NEAR_EYES * 5.0, cam.global_position.distance_to(_points[i]))   # (right past your head it would be a flat wall of colour)
+		m.surface_set_color(Color(_color, _color.a * seen))
 		m.surface_add_vertex(_points[i] + side * _width * 0.5 * k)
-		m.surface_set_color(Color(_color, _color.a * k * 0.8))
+		m.surface_set_color(Color(_color, _color.a * seen))
 		m.surface_add_vertex(_points[i] - side * _width * 0.5 * k)
 	m.surface_end()

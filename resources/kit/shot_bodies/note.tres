@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ShotBody" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_body.gd" id="x1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/choir/note.res" id="x2"]
+
+[resource]
+script = ExtResource("x1")
+mesh = ExtResource("x2")
+along_flight = true

@@ -7,6 +7,7 @@ const CHANDELIER := "res://scenes/kit/chandelier.tscn"
 const REUNION := "res://scenes/kit/reunion.tscn"
 const UNDERTAKER := "res://scenes/kit/undertaker.tscn"
 const HIDE := "res://scenes/kit/hide.tscn"
+const CHOIR := "res://scenes/kit/choir.tscn"
 
 
 ## It does this move now and you do `doing` (called every tick, with it) until it's over: what you lost.
@@ -224,12 +225,122 @@ func _hide_checks(player) -> void:
 	player.invulnerable = inv
 
 
+func _choir_checks(player) -> void:
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	player.invulnerable = false
+	var up := at + Vector3(0, 7, 0)
+	var notes := func() -> Array: return get_nodes_in_group("kit_shots").filter(func(k) -> bool: return k.def.label == "note")
+	# Its note goes where you'll be: standing, running across, and going up as you run. (You move on by hand, so nothing but the lead decides.)
+	var f = await _beast_at(player, CHOIR, up, 18.0)
+	_put(player, at + Vector3(0, 0.1, 18))
+	var cost := {}
+	for how: String in ["standing", "running", "climbing"]:
+		var v: Vector3 = {"standing": Vector3.ZERO, "running": Vector3(16, 0, 0), "climbing": Vector3(10, 11, 0)}[how]
+		var from: Vector3 = at + Vector3(-14.0 if v.x > 0.0 else 0.0, 0.1, 18)
+		player.health = player.max_health
+		f.force_move(&"sing")
+		for i in 130:
+			var moving := maxf(0.0, (i - 30) / 60.0)
+			player.global_position = from + v * moving
+			player.velocity = v
+			await physics_frame
+		cost[how] = snappedf(player.max_health - player.health, 0.1)
+		await _frames(40)
+	_check("choir: its note flies where you'll be (14): standing, running, and climbing as you run", cost.values().all(func(c: float) -> bool: return c == 14.0), cost)
+	await _crowd_free([f])
+
+	# Five of them. Hit while it's dark, one is only hurt. Hit while the note is in it, it bursts: it dies, the ones near it are cut, the far one and you aren't.
+	player.invulnerable = true
+	_put(player, at + Vector3(0, 0.1, 18))
+	var five := []
+	for x: float in [0.0, 5.0, -5.0, 8.0, 25.0]:
+		five.append(_spawn_fighter(up + Vector3(x, 0, 0), {}, CHOIR))
+	for b in five:
+		b.target = player
+	await _frames(4)
+	var lit = five[0]
+	lit.health.take_damage(5.0, lit.global_position, false)
+	_combat().strike(lit, &"hit", 5.0, lit.global_position + Vector3.UP)
+	await _frames(3)
+	var dark: Array = five.map(func(b) -> float: return b.health.health)
+	lit.force_move(&"sing")
+	await _frames(30)
+	var growing: float = lit.get_node("Body/Rig").sing
+	player.invulnerable = false
+	player.health = player.max_health
+	_combat().strike(lit, &"hit", 5.0, lit.global_position + Vector3.UP)
+	await _frames(3)
+	var after: Array = five.map(func(b) -> float: return maxf(b.health.health, 0.0) if is_instance_valid(b) else 0.0)
+	var shards: bool = lit.health.is_dead and lit.get_node("Body/Rig/Tip/Bell/Shards").visible and not lit.get_node("Body/Rig/Tip/Bell/Glass").visible if is_instance_valid(lit) else true
+	_check("choir: hit while it's dark it's only hurt; hit while the note grows in it, the note bursts: it dies in shards, the three near it lose 35, the far one and you nothing",
+		dark == [50.0, 60.0, 60.0, 60.0, 60.0] and growing > 0.2 and after == [0.0, 25.0, 25.0, 25.0, 60.0] and shards and player.health == player.max_health and notes.call().is_empty(), [dark, growing, after, shards, player.health])
+
+	# A note sent back into one bursts in it too.
+	var next = five[4]
+	next.force_move(&"sing")
+	var sung: bool = await _until(func() -> bool: return not notes.call().is_empty(), 90)
+	if sung:
+		var n = notes.call()[0]
+		n.parry((next.global_position + Vector3.UP * 1.4 - n.global_position).normalized(), 1.5, 1.0, player)
+	var back: bool = await _until(func() -> bool: return not is_instance_valid(next) or next.health.is_dead, 60)
+	_check("choir: its note sent back into it bursts in it", sung and back, [sung, back])
+	# The burst is a switch.
+	var kept = five[1]
+	kept.get_node("Note").enabled = false
+	kept.force_move(&"sing")
+	await _frames(30)
+	_combat().strike(kept, &"hit", 5.0, kept.global_position + Vector3.UP)
+	await _frames(3)
+	_check("choir: with the burst switched off, hitting the lit one only hurts it", not kept.health.is_dead and kept.health.health == 20.0, kept.health.health)
+	await _crowd_free(five.filter(func(b) -> bool: return is_instance_valid(b)))
+
+	# They take turns, each with a voice of its own; with turns off they don't.
+	player.invulnerable = true
+	var most := []
+	for turns: int in [1, 0]:
+		var def = load("res://resources/kit/choir/choir.tres").duplicate()
+		def.take_turns = turns
+		def.attack_cost = 0
+		var all := []
+		for i in 5:
+			var b = load(CHOIR).instantiate()
+			b.def = def
+			root.add_child(b)
+			b.global_position = up + Vector3(i * 6.0 - 12.0, 0, 0)
+			b.target = player
+			b.notice()
+			all.append(b)
+		var top := 0
+		var sang := {}
+		for i in 480:
+			await physics_frame
+			var now := 0
+			for b in all:
+				if b.move != null and b.stage < 3:
+					now += 1
+					sang[b] = true
+			top = maxi(top, now)
+		var voices := {}
+		for b in all:
+			voices[b.voice] = true
+		most.append([top, sang.size(), voices.size()])
+		await _crowd_free(all)
+	_check("choir: they sing one at a time, all five get their turn, each with a voice of its own; with turns off they sing over each other", most[0] == [1, 5, 5] and most[1][0] > 1, most)
+	floor_box.queue_free()
+	_put(player, was_at)
+	player.invulnerable = inv
+
+
 func _skinless_mode_checks() -> void:
 	await _pack_mode_checks(18, "headsman", 2)
 	await _pack_mode_checks(19, "chandelier", 2)
 	await _pack_mode_checks(20, "family reunion", 2)
 	await _pack_mode_checks(21, "undertaker", 2)
 	await _pack_mode_checks(22, "hide", 3)
+	await _pack_mode_checks(24, "choir", 5, 2)   # (one letting go as the next fills)
 
 
 # ---------------------------------------------------------------- the Pit
@@ -277,11 +388,11 @@ func _pit_checks() -> void:
 	await _frames(5)
 	# All the fights are in the same room.
 	var rooms := {}
-	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide"]:
+	for key: String in ["hasp", "winch", "beast", "headsman", "chandelier", "reunion", "undertaker", "hide", "choir"]:
 		var s = load("res://scenes/kit/arenas/%s_arena.tscn" % key).instantiate()
 		rooms[key] = [s.get_node("Pit").scene_file_path, s.hunts_after]
 		s.free()
-	_check("the pit: all eight enemies fight in the one room, and know where you are from the start",
+	_check("the pit: all nine enemies fight in the one room, and know where you are from the start",
 		rooms.values().all(func(v: Array) -> bool: return v[0] == "res://scenes/kit/rooms/pit.tscn" and v[1] > 0.0), rooms)
 	# Every floor can be walked to; closed all round; something to hook from nearly anywhere.
 	var off := {}

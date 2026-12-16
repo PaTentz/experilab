@@ -14,6 +14,9 @@ extends Resource
 ## Where it goes: at you, where you'll be (it leads you), the way the enemy faces, any way,
 ## straight up, raining down on you from above, or raining down on the arena's drop spots.
 @export_enum("At you", "Lead you", "Facing", "Random", "Up", "Rain on you", "Rain on drop spots") var aim := 0
+## Lead you: how much of your way up or down it counts in, in metres a second. 4 = it mostly sees you running, so
+## jumping and climbing throws it off; more = it leads you in the air too.
+@export_range(0.0, 100.0, 1.0) var lead_up := 4.0
 ## Rain: how high above the floor the drops start, in metres.
 @export_range(2.0, 60.0, 0.5) var rain_height := 14.0
 ## Rain: seconds a mark shows on the floor where each drop will land before it falls. More =

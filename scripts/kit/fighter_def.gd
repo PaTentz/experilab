@@ -111,6 +111,14 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## 3 around you). Without a ticket it keeps back and waits its turn while others attack. 0 = it
 ## never waits (a boss with adds). More = it counts as several attackers (a big one).
 @export_range(0, 5) var attack_cost := 1
+## At most this many of its kind near each other attack at the same time: 1 = they take turns, the one that
+## waited longest next, as soon as this one's attack is out. 0 = any number (only the tickets count).
+@export_range(0, 20) var take_turns := 0
+## ...counting the ones within this many metres of it. Two groups further apart each take their own turns.
+@export_range(1.0, 200.0, 1.0) var turns_within := 40.0
+## The pitch of its voice, a different one for each that comes, in this order and round again (1 = as made, 2 = an
+## octave up). Empty = they all sound the same.
+@export var voices := PackedFloat32Array()
 ## While it waits its turn it stays this many metres further out than keep_distance. More = the
 ## crowd hangs back wider; less = they crowd you while they wait.
 @export var wait_distance := 3.0

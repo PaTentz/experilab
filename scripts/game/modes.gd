@@ -26,6 +26,7 @@ const REUNION := 20  ## the Family Reunion: a wheel of people that runs you over
 const UNDERTAKER := 21  ## the Undertaker: under the floor, up under your feet (no door in VERTIGO yet)
 const HIDE := 22  ## the Hide: it comes while you look somewhere else (no door in VERTIGO yet)
 const THROAT := 23  ## THE THROAT: the dark level you climb, out of the Pit (no door in VERTIGO yet)
+const CHOIR := 24  ## the Choir: glass bells that take turns singing at you (no door in VERTIGO yet)
 const RANGE := 14   ## the weapon test range (no door in VERTIGO: Lab PLAY list, console "range")
 
 ## The modes themselves are ModeInfo resources (res://resources/modes/, Inspector-editable);
@@ -41,6 +42,7 @@ const LIST: Array[ModeInfo] = [
 	preload("res://resources/modes/reunion.tres"),
 	preload("res://resources/modes/undertaker.tres"),
 	preload("res://resources/modes/hide.tres"),
+	preload("res://resources/modes/choir.tres"),
 	preload("res://resources/modes/throat.tres"),
 	preload("res://resources/modes/gunner.tres"),
 	preload("res://resources/modes/weapon_range.tres"),

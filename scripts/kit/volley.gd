@@ -78,7 +78,7 @@ func _fire() -> void:
 	else:
 		_burst_out()
 	if def.shot.fire_sound != null:
-		Sfx.play_def(def.shot.fire_sound, origin)
+		Sfx.play_def(def.shot.fire_sound, origin, 1.0, (shooter as Fighter).voice if is_instance_valid(shooter) and shooter is Fighter else 1.0)
 	_burst += 1
 	_wait = maxf(_wait, -get_physics_process_delta_time()) + def.every   # (what this one came late counts toward the next, or every gap would round up to a whole tick)
 	if _burst >= def.repeats:
@@ -123,7 +123,7 @@ func _lead() -> Vector3:
 	var v := Vector3.ZERO
 	if target is CharacterBody3D:
 		v = (target as CharacterBody3D).velocity
-		v.y = clampf(v.y, -4.0, 4.0)   # (a jump's peak isn't where you'll be)
+		v.y = clampf(v.y, -def.lead_up, def.lead_up)   # (a jump's peak isn't where you'll be)
 	var spd := maxf(def.shot.speed * KitShot.speed_scale, 1.0)
 	var at := p
 	for i in 3:
@@ -362,7 +362,7 @@ static func clear_all(tree: SceneTree, owners: Array = []) -> void:
 static func _made_by(n: Node, owners: Array) -> bool:
 	if n.get("yours") == true:
 		return false
-	var who: Variant = n.get_meta(&"from", null)
+	var who: Variant = n.get_meta(&"from") if n.has_meta(&"from") else null
 	if who == null and "shooter" in n:
 		who = n.get("shooter")
 	if who == null and "by" in n:

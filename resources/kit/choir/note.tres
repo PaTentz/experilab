@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="ShotDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/shot_def.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/shot_bodies/note.tres" id="x2"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 784
+to_hz = 780.08
+duration = 0.9
+volume = 0.34
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 2159.92
+to_hz = 2156
+duration = 0.45
+volume = 0.17
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 3449.6000000000004
+to_hz = 3410.3999999999996
+duration = 0.25
+volume = 0.1
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x4")
+wave = "sine"
+from_hz = 392
+to_hz = 388.08
+duration = 1.1
+volume = 0.2
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x4")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.06
+volume = 0.35
+smooth = 0.1
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x3")
+layers = Array[ExtResource("x4")]([SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5")])
+volume = 1.3
+
+[resource]
+script = ExtResource("x1")
+label = "note"
+color = Color(0.55, 1, 0.8, 1)
+radius = 0.5
+body = ExtResource("x2")
+glow = true
+trail_time = 0.2
+trail_width = 0.35
+speed = 46
+life = 3
+damage = 14
+tags = PackedStringArray("shot")
+fire_sound = SubResource("r6")

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="FighterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter_def.gd" id="x1"]
+[ext_resource type="Script" path="res://scripts/kit/move_def.gd" id="x2"]
+[ext_resource type="Resource" path="res://resources/kit/choir/sing.tres" id="x3"]
+
+[resource]
+script = ExtResource("x1")
+title = "Choir"
+max_health = 60
+head_height = 0
+subtitle = "They only know the one song"
+about = "Bells of milky glass that drift like jellyfish. The rim is one round mouth of human teeth, and it is full of wet hair."
+hurt = "They sing in turns. The one that lights up is the one that shoots: hit it then and its note goes off inside it, and the glass cuts the ones next to it. Or send the note back."
+phase_text = "All together now."
+death_title = "ENDED ON A HIGH NOTE"
+sight_range = 80
+sleep_beyond = 90
+walk_speed = 18
+cuts_off = 0.5
+turn_speed = 200
+keep_distance = 17
+weight = 0.8
+circle_speed = 5
+circle_turn = Vector2(3, 7)
+moves = Array[ExtResource("x2")]([ExtResource("x3")])
+rest_min = 0.2
+rest_max = 1.2
+take_turns = 1
+voices = PackedFloat32Array(1, 1.189, 1.498, 0.749, 1.782)
+wait_distance = 2
+spread = 6.5

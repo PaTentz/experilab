@@ -378,6 +378,18 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   hitch of up to 25 ms.
 - **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd).
 
+## 5f. What CHOIR brought (2026-12-16)
+
+- **Taking turns** (`FighterDef.take_turns`, `turns_within`): at most this many of a kind wind an attack up at once, the one that waited
+  longest next. On top of the tickets. A turn is over as the attack leaves it (RECOVER), so the next one starts while the last is letting go.
+- **What it holds bursts in it** (`InnerBurst`, a node under the fighter): hurt in its wind-up, or hit by a shot you sent back, it goes off
+  inside: damage to itself, to the enemies near it, never you. Its look is a BurstLook, its own Lab sections, `enabled` switches it off.
+- **Voices** (`FighterDef.voices`): the pitch of each one's warning, swing and shot sounds, in the order they come.
+- **Leading you in the air** (`VolleyDef.lead_up`): how much of your climb or fall "Lead you" counts in. It was always 4 m/s; that's still the default.
+- **Room overhead** (`FlyMover.room`): how far a flyer's feet stay under a ceiling. More for a tall one.
+- **A body that comes apart its own way**: the rig hides the whole glass and shows its shards as `died` fires; `Fx.shatter` then throws
+  what's visible. A shard's mesh is centred on its own node.
+
 ## 6. Left for later, on purpose
 
 Each boss's idea and arena,

@@ -91,6 +91,7 @@ func _sections() -> Array:
 		["reunion", func() -> void: await _reunion_checks(_p())],
 		["undertaker", func() -> void: await _undertaker_checks(_p())],
 		["hide", func() -> void: await _hide_checks(_p())],
+		["choir", func() -> void: await _choir_checks(_p())],
 		["skinlessmode", func() -> void: await _skinless_mode_checks()],
 		["pit", func() -> void: await _pit_checks()],
 		["whole", func() -> void: await _whole_checks(_p())],

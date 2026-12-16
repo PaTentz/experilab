@@ -1,0 +1,240 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kit/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/kit/choir/choir.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/kit/bodies/choir_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/kit/fly_mover.gd" id="x4"]
+[ext_resource type="AnimationLibrary" path="res://resources/kit/anims/choir_body.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/kit/feel.gd" id="x6"]
+[ext_resource type="Resource" path="res://resources/fx/kills/choir.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/kit/sound_def.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/kit/sound_layer.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/kit/inner_burst.gd" id="x10"]
+[ext_resource type="Resource" path="res://resources/kit/choir/burst.tres" id="x11"]
+[ext_resource type="Script" path="res://scripts/kit/state_light.gd" id="x12"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 1.1
+height = 2.8
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x9")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.1
+volume = 0.75
+smooth = 0.02
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x9")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.55
+volume = 0.3
+smooth = 0
+delay = 0.04
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 2093
+to_hz = 2061.605
+duration = 0.5
+volume = 0.13
+delay = 0.02
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 2637
+to_hz = 2597.445
+duration = 0.46
+volume = 0.13
+delay = 0.075
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 3322
+to_hz = 3272.17
+duration = 0.42
+volume = 0.13
+delay = 0.13
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 4186
+to_hz = 4123.21
+duration = 0.38
+volume = 0.13
+delay = 0.185
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 1760
+to_hz = 1733.6
+duration = 0.33999999999999997
+volume = 0.13
+delay = 0.24
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 5274
+to_hz = 5194.89
+duration = 0.3
+volume = 0.13
+delay = 0.29500000000000004
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 392
+to_hz = 235.2
+duration = 0.5
+volume = 0.22
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("x8")
+layers = Array[ExtResource("x9")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10")])
+volume = 1.3
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("x9")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.16
+volume = 0.85
+smooth = 0.12
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 784
+to_hz = 1646.4
+duration = 0.22
+volume = 0.3
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 1179.9199999999998
+to_hz = 2391.2
+duration = 0.2
+volume = 0.18
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("x9")
+wave = "tri"
+from_hz = 150
+to_hz = 46
+duration = 0.4
+volume = 0.55
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 2349
+to_hz = 2302.02
+duration = 0.55
+volume = 0.12
+delay = 0.05
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 2960
+to_hz = 2900.7999999999997
+duration = 0.55
+volume = 0.12
+delay = 0.1
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 3729
+to_hz = 3654.42
+duration = 0.55
+volume = 0.12
+delay = 0.15000000000000002
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("x9")
+wave = "sine"
+from_hz = 4699
+to_hz = 4605.0199999999995
+duration = 0.55
+volume = 0.12
+delay = 0.2
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("x9")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.7
+volume = 0.26
+delay = 0.08
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("x8")
+layers = Array[ExtResource("x9")]([SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20")])
+volume = 1.5
+
+[node name="Choir" type="CharacterBody3D"]
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("x4")
+height = 7
+accel = 11
+bob = 0.5
+room = 4
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x5")
+
+[node name="Feel" type="Node" parent="."]
+script = ExtResource("x6")
+kill = ExtResource("x7")
+poise = 0
+twitch = 0.1
+flash_color = Color(0.85, 1, 0.95, 0.35)
+death_animation = &""
+death_color = Color(0.55, 1, 0.8, 1)
+death_bits = Array[Color]([Color(0.80, 0.96, 0.90, 1), Color(0.42, 0.62, 0.60, 1), Color(0.75, 0.68, 0.50, 1)])
+death_pieces = 7
+death_shake = 0.15
+death_sound = SubResource("r11")
+
+[node name="Note" type="Node" parent="."]
+script = ExtResource("x10")
+own_damage = 60
+look = ExtResource("x11")
+sound = SubResource("r21")
+
+[node name="Light" type="Node" parent="."]
+script = ExtResource("x12")
+glow = NodePath("../Body/Rig/Tip/Bell/Grain")
+lamp = NodePath("../Body/Rig/Tip/Bell/Lamp")
+calm = Color(0.55, 1, 0.8, 1)
+calm_power = 0
+warn = Color(0.6, 1, 0.82, 1)
+warn_power = 9
+open = Color(0.55, 1, 0.8, 1)
+open_power = 0
+

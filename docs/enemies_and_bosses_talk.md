@@ -1027,6 +1027,15 @@ The user's words:
 - "we might need to remake any other sky, moon or whatever else shader we have (later)"
 
 The way through the Throat now: Pit, bone hall, **cathedral** (closed), Well, then the Crown (open sky; not built, waits for the user to say if
-the cathedral's size is right). CHOIR comes right after the cathedral, so there are shots to dodge.
-In the cathedral: 24 enemies already there on every floor and in the air, then three more groups (13, 14, 18) that come from all sides, each
+the cathedral's size is right: it is, "Yes, build CHOIR").
+In the cathedral: 29 enemies already there on every floor and in the air, then three more groups (13, 19, 18) that come from all sides, each
 while some of the last are still alive. 23 more in the two links. Counts are Claude's, to be changed after the user plays.
+
+## CHOIR, built (2026-12-16)
+The first that shoots. Milky glass bells (3 m, hair hanging 2 to 3 m below), five together. As built: 60 health, a note is 14 damage at
+46 m/s, aimed where you'll be, in the air too. One sings at a time, about one note a second; the one that waited longest is next. The lit one hit
+by anything: the note bursts in it, it dies, the others within 9 m lose 35 (never you). Its note sent back (parry, punch) bursts in whichever bell it hits.
+It always dies in shards and arcs of teeth, whatever killed it. Each has its own pitch, so five make a chord.
+In the cathedral: five high in the vault from the start, five more with the third group.
+**For the user to judge by playing:** how fast the note is, how long it stays lit (0.9 s), if bursting one should hurt the others more.
+**Claude's, not asked for:** the death title "ENDED ON A HIGH NOTE".
