@@ -95,7 +95,11 @@ func _on_died(crit: bool) -> void:
 		_squash.kill()
 	var tw := _physics_tween()
 	var cut := Combat.now.cut if Fx.clean_cut.enabled else null
-	if cut != null:   # (killed by a blade: it falls in two)
+	var flies := Combat.now.throws != Vector3.ZERO and Fx.punch_kill.enabled
+	if flies:   # (killed by a fist: it flies off whole and breaks where it lands)
+		Fx.throw_body(visual, Combat.now.throws, color)
+		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
+	elif cut != null:   # (killed by a blade: it falls in two)
 		_halves = Fx.cut_apart(visual, cut, _hit_way)
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
 	else:
@@ -103,7 +107,7 @@ func _on_died(crit: bool) -> void:
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.55 if crit else 0.45)
-	if cut == null or Fx.clean_cut.burst_too:
+	if not flies and (cut == null or Fx.clean_cut.burst_too):
 		Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
 

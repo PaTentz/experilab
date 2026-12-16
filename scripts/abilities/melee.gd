@@ -189,6 +189,7 @@ func _parry_blow(f: Fighter, down: float, how: String) -> void:
 	s.push = parry_push
 	s.lift = parry_push * 0.3
 	s.travel = way
+	s.throws = way
 	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), 1, s)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
@@ -238,6 +239,7 @@ func _sweep() -> void:
 			# Enemies that care can tell a punch from a bullet (the hit says which).
 			var punch := Strike.new()
 			punch.push = punch_push
+			punch.throws = _throw_way(fwd) * (Fx.punch_kill.hook_punch_mult if hooked else 1.0)
 			punch.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
 			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t), 1, punch)   # (the weapon in your hands adds its punch effects)
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)
@@ -252,6 +254,14 @@ func _sweep() -> void:
 				punch_landed.emit()
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
+
+
+## The way a body you kill with a punch flies: where you look; from the ground never into the ground at your feet.
+func _throw_way(fwd: Vector3) -> Vector3:
+	if not player.is_on_floor():
+		return fwd
+	var flat := Vector3(fwd.x, maxf(fwd.y, 0.0), fwd.z)
+	return flat.normalized() if flat.length() > 0.1 else -player.global_basis.z
 
 
 ## Toward the enemy nearest the crosshair (if close enough to it), else straight ahead.

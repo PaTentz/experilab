@@ -371,6 +371,49 @@ func _hasp_checks(player) -> void:
 	await _frames(150)
 	await _hold_weapon(player, held)
 
+	# Killed by a real punch, it flies off whole the way you look and breaks on the wall it hits, its burst
+	# there; with nothing to hit (an open place) it breaks in the air, as far off as it's set; a hook punch
+	# would throw it harder; switched off it bursts where it stood.
+	var ways := {}
+	for how: String in ["wall", "open", "off"]:
+		fx.punch_kill.enabled = how != "off"
+		fx.punch_kill.farthest = 12.0 if how == "open" else 40.0
+		fx.punch_kill.gravity = 0.0 if how == "open" else 1.0   # (the floor ends nothing: only the distance can)
+		fx.punch_kill.lift = 0.0 if how == "open" else 3.0
+		var high := Vector3(0, 60, 0) if how == "open" else Vector3.ZERO
+		var block = _test_box(at + Vector3(0, 3, -9), Vector3(12, 8, 1)) if how == "wall" else null
+		f = await _hasp_at(player, at, 1.6)
+		if how == "open":
+			f.set_physics_process(false)
+			f.global_position = at + high
+			_put(player, at + high + Vector3(0, 0.1, 1.6))
+		_aim_at(player, f.global_position + Vector3.UP * 1.4)
+		f.health.health = 1.0
+		player.melee.punch()
+		await _until(func() -> bool: return f.health.is_dead, 30)
+		var stood: Vector3 = f.global_position
+		await _until(func() -> bool: return not f.get_node("Body").visible, 60)
+		var thrown: Array = fx.world().get_children().filter(func(c: Node) -> bool: return c.has_signal("broke"))
+		var ended := []
+		if not thrown.is_empty():
+			thrown[0].broke.connect(func(p: Vector3, _out: Vector3) -> void: ended.append(p))
+		var early: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
+		await _until(func() -> bool: return not ended.is_empty(), 1 if thrown.is_empty() else 240)
+		await _frames(2)
+		ways[how] = {dead = f.health.is_dead, flew = thrown.size(), early = early, far = snappedf(ended[0].distance_to(stood), 0.1) if not ended.is_empty() else -1.0,
+			pieces = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size(),
+			left = fx.world().get_children().filter(func(c: Node) -> bool: return c.has_signal("broke") and not c.is_queued_for_deletion()).size()}
+		if block != null:
+			block.queue_free()
+		await _crowd_free([f])
+		await _hitstop_over()
+		await _frames(150)
+	fx.punch_kill.enabled = true
+	_check("punch kill: killed by your fist it flies off whole and breaks into its 9 pieces on the wall; in the open it breaks in the air at the distance set; switched off it bursts where it stood",
+		ways["wall"].flew == 1 and ways["wall"].early == 0 and ways["wall"].far > 6.0 and ways["wall"].far < 10.0 and ways["wall"].pieces == 9 and ways["wall"].left == 0
+		and ways["open"].flew == 1 and ways["open"].far > 11.0 and ways["open"].far < 14.0 and ways["open"].left == 0
+		and ways["off"].dead and ways["off"].flew == 0 and ways["off"].pieces == 9, ways)
+
 	# Your parry: a perfect guard on the leap costs you nothing and it's down for 2 s.
 	var slot_was: int = player.arsenal.weapon
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))

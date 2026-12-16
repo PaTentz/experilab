@@ -40,6 +40,8 @@ var pull := 0.0                ## drags what it hurts back toward where it came 
 
 var cut: BladeCut              ## the cut a blade makes (Strike.cut): a body it kills comes apart along it; null = no blade
 
+var throws := Vector3.ZERO     ## a fist (Strike.throws): a body it kills flies off whole this way; zero = it doesn't
+
 
 static func make(amount_: float, from_dir_: Vector3, source_: String, flags_ := 0, tags_ := PackedStringArray()) -> HitInfo:
 	var h := HitInfo.new()

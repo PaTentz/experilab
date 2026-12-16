@@ -121,17 +121,29 @@ func hit_it(damage: float, from: Vector3) -> void:
 
 ## It's dead: its body flies apart (killed by a blade: cut in two along `cut`), with its sound and a shake.
 func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
-	var at := (get_parent() as Node3D).global_position + Vector3.UP
-	Sfx.play_def(death_sound, at)
-	var cam := get_viewport().get_camera_3d()
-	if death_shake > 0.0 and cam != null:
-		Fx.shake(death_shake * clampf(1.0 - cam.global_position.distance_to(at) / 12.0, 0.0, 1.0))
+	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
 	if cut != null and Fx.clean_cut.enabled:
 		_clear_flash()
 		Fx.cut_apart(body, cut, way)
 	elif death_pieces > 0.0:
 		_clear_flash()
 		Fx.shatter(body, way, death_pieces)
+
+
+
+## Killed by a fist: its body flies off whole along `way` and breaks where it hits something, with its
+## sound, its shake and its burst there.
+func fly_off(body: Node3D, way: Vector3) -> void:
+	_clear_flash()
+	Fx.throw_body(body, way, death_color, death_bits, _heard.bind(death_sound, death_shake))
+
+
+# A death heard and felt at `at` (static: a thrown body breaks after its fighter may be gone).
+static func _heard(at: Vector3, sound: SoundDef, shake: float) -> void:
+	Sfx.play_def(sound, at)
+	var cam := Fx.get_viewport().get_camera_3d()
+	if shake > 0.0 and cam != null:
+		Fx.shake(shake * clampf(1.0 - cam.global_position.distance_to(at) / 12.0, 0.0, 1.0))
 
 
 ## Does a hit pushing posture this much make it flinch?

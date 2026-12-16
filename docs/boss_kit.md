@@ -323,6 +323,9 @@ docs/enemies_and_bosses_talk.md. Everything it needed is a shared piece any figh
 - **The clean cut** (Lab > Hits & kills > When you kill with the sword; `Fx.cut_apart`, `BodyCutter`): killed by a blade, a body
   falls in two along the swing, at once and without the burst. Nothing to set on an enemy, but its body must be made of simple closed
   shapes (boxes, cylinders, balls). A weapon that slices gives its hits a cut: `Strike.cut = BladeCut.make(...)`.
+- **The punch kill** (Lab > Hits & kills > When you kill with a punch; `Fx.throw_body`, `ThrownBody`): killed by a fist (a punch, a hook
+  punch, a parry with it), a body flies off whole and breaks on what it hits, its sound, shake and burst there. Nothing to set on an
+  enemy. A hit that should throw a body: `Strike.throws = the way`.
 - **Being shot:** limbs outside the Shape capsule need a BodyPart of their own, or your shots go
   through them. A WEAK part always shows as a critical.
 - **Waves** (FightArena `waves`, `wave_gap`): the fighters list comes in groups; won at the last one.

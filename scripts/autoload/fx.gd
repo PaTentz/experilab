@@ -901,6 +901,7 @@ const MOST_SPARKS := 1000000   ## in one burst (what the graphics card's memory 
 var explosion_sparks: SparkLook = preload("res://resources/fx/explosion_sparks.tres")
 var kill_sparks: SparkLook = preload("res://resources/fx/kill_sparks.tres")
 var clean_cut: CleanCutLook = preload("res://resources/fx/clean_cut.tres")   ## a sword kill: the body in two
+var punch_kill: PunchKillLook = preload("res://resources/fx/punch_kill.tres")   ## a fist's kill: the body flies off whole
 var kill_chunks: SparkLook = preload("res://resources/fx/kill_chunks.tres")
 var kill_embers: SparkLook = preload("res://resources/fx/kill_embers.tres")
 var small_burst: SparkLook = preload("res://resources/fx/small_burst.tres")   ## (the heal flask's, splashes', a boss kill's confetti)
@@ -1044,6 +1045,28 @@ func cut_apart(body: Node3D, cut: BladeCut, way: Vector3) -> Array[RigidBody3D]:
 	return BodyCutter.cut(_root, body, cut, clean_cut, way, clean_cut.opacity * effects_opacity)
 
 
+## A fist killed it: its body flies off whole along `way` (its length: how much harder than normal; look:
+## `punch_kill`) and breaks on what it hits: pieces, its burst in `color` and `bits`, and `then` (where).
+func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then := Callable()) -> ThrownBody:
+	var look := punch_kill
+	var t := BodyCutter.whole(_root, body, look.gravity, look.opacity * effects_opacity)
+	if t == null:
+		return null
+	t.break_at = look.break_at
+	t.longest = look.longest_flight
+	t.farthest = look.farthest
+	t.broke.connect(func(at: Vector3, out: Vector3) -> void:
+		shatter(t, out, look.pieces_speed)
+		if look.burst:
+			kill(at, color, bits, out)
+		if then.is_valid():
+			then.call(at))
+	var side := way.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
+	t.launch(way * look.speed + Vector3.UP * look.lift, (-side + Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))) * look.tumble)
+	return t
+
+
 ## Spent shell that flies out of the gun and bounces on the floor.
 func casing(from: Vector3, b: Basis, inherit_velocity: Vector3) -> void:
 	if not casings_enabled:
@@ -1102,6 +1125,7 @@ func lab_sections() -> Array:
 		["Kill chunks", [kill_chunks], "Hits & kills", false],
 		["Kill embers", [kill_embers], "Hits & kills", false],
 		["Clean cut", [clean_cut], "Hits & kills", false],
+		["Punch kill", [punch_kill], "Hits & kills", false],
 		["Small bursts", [small_burst], "Hits & kills", false],
 		["Hit sparks", [hit_sparks], "Hits & kills", false, ["count", "speed"]],   # (how many and how fast: with the hit, in Fight feel)
 		["Parry sparks", [parry_sparks], "Hits & kills", false],

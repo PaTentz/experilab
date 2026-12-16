@@ -20,6 +20,7 @@ var moves := -1                  ## your state when it left you (a grenade: when
 var back_then: RefCounted        ## all of you when it left you (PlayerState.Frozen), null = read it now
 var crit := false                ## a weapon effect made it a critical
 var cut: BladeCut                ## the cut it makes, for a blade: a body it kills comes apart along it; null = no blade
+var throws := Vector3.ZERO       ## a fist: a body it kills flies off whole this way (its length: how much harder than normal); zero = it doesn't
 var bare := false                ## a punch, slam or parried shot: lent the held weapon's effects (strike_bare)
 
 
@@ -51,7 +52,7 @@ func tag(word: String) -> Strike:
 ## A copy to change (an effect's version of this hit).
 func copy() -> Strike:
 	var s := Strike.new()
-	for p: String in ["weapon", "action", "source", "head_mult", "posture_mult", "push", "lift", "pull", "travel", "moves", "back_then", "crit", "cut", "bare"]:
+	for p: String in ["weapon", "action", "source", "head_mult", "posture_mult", "push", "lift", "pull", "travel", "moves", "back_then", "crit", "cut", "throws", "bare"]:
 		s.set(p, get(p))
 	s.tags = tags.duplicate()
 	s.builds = builds.duplicate()

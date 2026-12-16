@@ -869,3 +869,8 @@ eats the body away from the hole outward, the flakes drift off along the shot. P
 round it, then the halves slide apart, fall and fade. The glow has the blade's colour. Works on HASP, WINCH, the test dummies and the practice
 targets. Lab > Hits & kills > When you kill with the sword. Other weapons' kills as before. Not played by the user yet. Next, if they like
 it: D, the punch kill.
+
+**User (2026-12-16):** "punch kill now?" and "be careful because there will be open places and the "body" will fly forever"
+**Built: the punch kill (D).** A kill with your fist (a punch, a hook punch: harder, a parry with it) throws the whole body the way you look;
+it breaks on the wall or floor it hits, and its burst and death sound come from there. Open places: it breaks in the air after 40 m or 3 s,
+both settings. Lab > Hits & kills > When you kill with a punch. Neither kill played by the user yet.

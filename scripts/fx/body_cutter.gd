@@ -16,11 +16,7 @@ const KEEP_IN := 0.3
 ## there to cut.
 static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook, way: Vector3, opacity: float) -> Array[RigidBody3D]:
 	var out: Array[RigidBody3D] = []
-	var meshes: Array[MeshInstance3D] = []
-	for n in body.find_children("*", "MeshInstance3D", true, false):
-		var m := n as MeshInstance3D
-		if m.mesh != null and m.is_visible_in_tree() and absf(m.global_basis.determinant()) > 1e-9:
-			meshes.append(m)
+	var meshes := _meshes_of(body)
 	if meshes.is_empty():
 		return out
 	var plane := through(meshes, blade.plane)
@@ -42,12 +38,29 @@ static func cut(root: Node3D, body: Node3D, blade: BladeCut, look: CleanCutLook,
 			+ way.normalized() * look.throw_speed
 		var turn := plane.normal.cross(slide) * look.tumble * (1.0 if up else -1.0)
 		for group: Array in _touching(sides[side]):
-			var rb := _fall(root, group, look)
+			var rb := _fall(root, group, look.gravity)
 			_run(rb, speed, turn, look)
 			out.append(rb)
 	var cool := root.create_tween()
 	cool.tween_interval(look.wait)
 	cool.tween_property(inside, "shader_parameter/glow", 0.0, look.cool_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	return out
+
+
+## A copy of the whole body in one piece (in `root`), held still until it's launched; null: nothing there.
+static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float) -> ThrownBody:
+	var parts: Array = []
+	for m in _meshes_of(body):
+		parts.append(_uncut(m, opacity))
+	return _fall(root, parts, gravity, ThrownBody.new()) as ThrownBody if not parts.is_empty() else null
+
+
+static func _meshes_of(body: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh != null and m.is_visible_in_tree() and absf(m.global_basis.determinant()) > 1e-9:
+			out.append(m)
 	return out
 
 
@@ -75,16 +88,15 @@ static func _touching(pieces: Array) -> Array[Array]:
 	return groups
 
 
-static func _fall(root: Node3D, group: Array, look: CleanCutLook) -> RigidBody3D:
+static func _fall(root: Node3D, group: Array, gravity: float, rb := RigidBody3D.new()) -> RigidBody3D:
 	var box: AABB = (group[0] as CutPart).box
 	for p: CutPart in group:
 		box = box.merge(p.box)
-	var rb := RigidBody3D.new()
 	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	rb.collision_layer = 2   # (as the spent shells: nothing walks into them)
 	rb.collision_mask = 1
 	rb.mass = 5.0
-	rb.gravity_scale = look.gravity
+	rb.gravity_scale = gravity
 	rb.freeze = true
 	root.add_child(rb)
 	rb.global_position = box.get_center()
@@ -144,12 +156,7 @@ static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], insi
 	for i in 8:
 		over += 1 if plane.is_point_over(xf * a.get_endpoint(i)) else 0
 	if over == 8 or over == 0:
-		var whole := _piece(from, from.mesh, a, opacity)
-		var w := whole.nodes[0] as MeshInstance3D
-		w.material_override = from.material_override
-		for s in from.mesh.get_surface_count():
-			w.set_surface_override_material(s, from.get_surface_override_material(s))
-		sides[0 if over == 8 else 1].append(whole)
+		sides[0 if over == 8 else 1].append(_uncut(from, opacity))
 		return
 	var made := slice(from.mesh, xf.affine_inverse() * plane)
 	var ring := _ring(made["rim"], xf, plane)
@@ -168,6 +175,16 @@ static func _share(from: MeshInstance3D, plane: Plane, sides: Array[Array], insi
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			p.add(f, Transform3D.IDENTITY)
 		sides[side].append(p)
+
+
+# A mesh as it is, with its own materials.
+static func _uncut(from: MeshInstance3D, opacity: float) -> CutPart:
+	var p := _piece(from, from.mesh, from.mesh.get_aabb(), opacity)
+	var m := p.nodes[0] as MeshInstance3D
+	m.material_override = from.material_override
+	for s in from.mesh.get_surface_count():
+		m.set_surface_override_material(s, from.get_surface_override_material(s))
+	return p
 
 
 static func _piece(from: MeshInstance3D, mesh: Mesh, box: AABB, opacity: float) -> CutPart:
