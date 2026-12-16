@@ -751,6 +751,8 @@ func _throw_loose(at: Vector3, radius: float) -> void:
 	var far := radius * explosion_throw_reach
 	if not explosion_throws or far <= 0.0:
 		return
+	for i in 2:   # (what it killed breaks up a frame later: its pieces fly too)
+		await get_tree().process_frame
 	var space := get_viewport().world_3d.direct_space_state
 	for n in _root.get_children():
 		var rb := n as RigidBody3D

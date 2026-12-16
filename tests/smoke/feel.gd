@@ -355,10 +355,26 @@ func _fist_parry_checks(player) -> void:
 			bits.append(rb)
 		await _frames(20)
 		fx.explosion(at + Vector3(0, 0.3, -6), 4.0, Color.ORANGE)
-		await _frames(2)
+		await _frames(5)
 		thrown[on] = bits.map(func(b) -> float: return snappedf(b.linear_velocity.length(), 0.1))
 		for b in bits:
 			b.free()
+	# What the blast itself killed (it breaks up a moment after): its pieces are thrown too.
+	var own := {}
+	for on: bool in [true, false]:
+		fx.explosion_throws = on
+		var k = await _hasp_at(player, at, 8.0)
+		fx._pieces.clear()
+		var where: Vector3 = k.global_position + Vector3(0, 0.2, 0)
+		k.health.take_damage(99999.0, where, false)
+		fx.explosion(where, 4.0, Color.ORANGE)
+		await _frames(5)
+		var fast := 0.0
+		for p in fx._pieces:
+			fast += p.linear_velocity.length() / fx._pieces.size()
+		own[on] = [fx._pieces.size(), snappedf(fast, 0.1)]
+		await _crowd_free([k])
+	_check("explosions throw the pieces of what they just killed", own[true][0] > 3 and own[true][0] == own[false][0] and own[true][1] > own[false][1] + 4.0, own)
 	fx.explosion_throws = true
 	shield.queue_free()
 	_check("explosions throw what's loose around them: harder the nearer, not through a wall, not far away; switched off: nothing",
