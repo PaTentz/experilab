@@ -1,4 +1,4 @@
-extends "res://tests/smoke/skinless.gd"
+extends "res://tests/smoke/speed.gd"
 ## (A chain: each part extends the one before; tests/smoke_test.gd runs them all.)
 ## Pieces melted into one surface (scripts/levels/whole/, docs/level_pieces.md "Whole"): nothing is lost in the
 ## bake, and moving on it is the same as on the plain pieces.
@@ -123,8 +123,8 @@ func _throat_checks() -> void:
 	for q in lv.find_children("*", "EnemyGroup", true, false):   # (its enemies: not during the checks of the place)
 		q.process_mode = Node.PROCESS_MODE_DISABLED
 		q.take_back()
-	await _until(func() -> bool: return lv.nav_ready, 900)
-	await _frames(5)
+	await _until(func() -> bool: return lv.nav_ready, 6000)   # (made on other threads, in real time: slower on a busy PC)
+	await _until(func() -> bool: return NavigationServer3D.map_get_path(lv.get_world_3d().navigation_map, o + Vector3(0, 0, 25), o + Vector3(2, 0, 0), true).size() > 1, 3000)
 	_check("the throat: you stand on its floor", lv.name == "Throat" and p.is_on_floor() and absf(p.global_position.y - o.y) < 0.2, [lv.name, p.global_position - o])
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	var holes := []

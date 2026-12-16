@@ -76,6 +76,9 @@ var _lift_now := 0.0         ## (a hit's throw up, applied as it next moves)
 ## Off: it stands there and does nothing on its own (practice, tests, the 3-2-1). Moves can
 ## still be started by hand (force_move).
 @export var brain_on := true
+## A path it walks until it notices you (a Path3D). Empty = it stands where it is. (A whole group: put the path under its
+## EnemyGroup instead.)
+@export var round_path: Path3D
 
 var health: HealthComponent
 var posture: Posture          ## (null: it never breaks)
@@ -98,6 +101,7 @@ var moves: Array[MoveDef] = []   ## what it can pick from now (the def's, change
 var arena: FightArena          ## the arena it fights in (null: anywhere, no spots)
 var floors := FighterFloors.Floors.new()   ## you on another floor: what it knows of the way
 var ground := FighterGround.Ground.new()   ## where it's going between attacks (circling, hiding)
+var patrol: FighterPatrol.Round   ## the round it walks while it hasn't noticed you (null: it stands there)
 var spot: ArenaSpot            ## the spot the current move goes to (MoveDef.spot), or null
 
 var _by_id := {}
@@ -190,6 +194,9 @@ func _ready() -> void:
 	if not def.voices.is_empty():
 		voice = def.voices[int(_voices.get(def, 0)) % def.voices.size()]
 		_voices[def] = int(_voices.get(def, 0)) + 1
+	if round_path != null and patrol == null:
+		patrol = FighterPatrol.Round.new()
+		patrol.path = round_path
 	Fighters.join(self)   # (one list every system reads: Fighters)
 
 
@@ -247,6 +254,8 @@ func _physics_process(delta: float) -> void:
 		_wake_in -= delta
 		if _wake_in <= 0.0:
 			awake = _awake_level()
+			if awake == Awake.DOZING and patrol != null:   # (on its round: no jerks)
+				awake = Awake.FULL
 			_wake_in = SLEEP_LOOK if awake == Awake.ASLEEP else DOZE_STEP
 		if awake == Awake.ASLEEP:
 			return
@@ -311,7 +320,8 @@ func _look_for_crash() -> void:
 # ---------------------------------------------------------------- situations
 
 func _idle_update(delta: float) -> void:
-	_hold(delta)
+	if not brain_on or patrol == null or not FighterPatrol.walk(self, delta):
+		_hold(delta)
 	if not brain_on or target == null:
 		return
 	var d := _dist()
@@ -323,7 +333,7 @@ func _idle_update(delta: float) -> void:
 	_look_in -= delta   # (looking costs a ray: 5 times a second is plenty)
 	if _look_in <= 0.0:
 		_look_in = 0.2
-		if sees(target):
+		if sees(target) and (patrol == null or FighterPatrol.in_view(self, target)):
 			notice()
 
 
@@ -446,6 +456,14 @@ func sees(who: Node3D) -> bool:
 	return FighterSenses.sees(self, who)
 
 
+# Where it wants to be now: behind you, or at you (ahead of you when you're that fast).
+func _goal() -> Vector3:
+	if def.stays_behind:
+		return FighterGround.behind(self, def.keep_distance + (def.wait_distance if _waiting else 0.0) if ground.sees else BEHIND_BLIND) + _ahead()
+	var p := FighterGround.ahead(self)
+	return p if p != Vector3.INF else target.global_position + _ahead()
+
+
 func _fight_update(delta: float) -> void:
 	if not brain_on or target == null:
 		_hold(delta)
@@ -473,18 +491,22 @@ func _fight_update(delta: float) -> void:
 		return
 	var d := _dist()
 	if def.stays_behind:
-		_walk(FighterGround.behind(self, def.keep_distance + (def.wait_distance if _waiting else 0.0) if FighterGround.sees_now(self, delta) else BEHIND_BLIND) + _ahead() + _apart(), def.walk_speed * pace(), delta)
+		FighterGround.sees_now(self, delta)
+		_walk(_goal() + _apart(), top_speed(def.walk_speed), delta)
 		_look_for_move(d, delta)
 		return
 	var want := def.keep_distance + (def.wait_distance if _waiting else 0.0)   # (waiting its turn: further out)
 	var apart := _apart()
 	var goal := target.global_position + _ahead() - _flat_to_target() * want + apart   # (its place round you, apart from the others)
-	if def.circle_speed > 0.0 and not FighterGround.sees_now(self, delta):   # (it lost sight of you: it comes looking)
-		_walk(FighterGround.look_for(self, delta), def.walk_speed * pace(), delta)
+	var ahead := FighterGround.ahead(self) if d > want + 0.5 else Vector3.INF
+	if ahead != Vector3.INF:
+		_walk(ahead + apart, top_speed(def.walk_speed), delta)
+	elif def.circle_speed > 0.0 and not FighterGround.sees_now(self, delta):   # (it lost sight of you: it comes looking)
+		_walk(FighterGround.look_for(self, delta), top_speed(def.walk_speed), delta)
 	elif d > want + 0.5 or (apart.length() > 0.3 and def.circle_speed <= 0.0):
-		_walk(goal, def.walk_speed * pace(), delta)
+		_walk(goal, top_speed(def.walk_speed), delta)
 	elif d < def.keep_distance * 0.5 or (_waiting and d < want - 1.0):   # much too close (or waiting, too close): a step back
-		_walk(global_position + _flat_to_target() * -2.0 + apart, def.walk_speed * pace() * 0.6, delta)
+		_walk(global_position + _flat_to_target() * -2.0 + apart, top_speed(def.walk_speed) * 0.6, delta)
 	elif def.circle_speed > 0.0:
 		FighterGround.circle(self, want, apart, delta)
 	else:
@@ -510,7 +532,7 @@ func _look_for_move(d: float, delta: float) -> void:
 		return
 	_rest -= delta
 	if _rest <= 0.0:
-		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots() if _needs_spots() else {})
+		var m := MovePicker.pick(moves, &"fight", phase, d, angle_to_target(), cooling, rng, _blocked_now(), habits.current() if answering else {}, _free_spots() if _needs_spots() else {}, _when_it_lands if def.aims_ahead > 0.0 else Callable())
 		if m == null:   # (nothing it can do from here: it looks again in a moment, not every tick)
 			_rest = PICK_AGAIN
 		if m != null and m.is_attack() and not Fighters.take_ticket(self):   # (others are attacking: it waits its turn)
@@ -530,11 +552,17 @@ func _move_update(delta: float) -> void:
 				caught.emit()
 				knock_down(move.caught)
 				return
-			_turn_to_target(move.track_tell if move != null else 0.0, delta)
+			_turn_to_target(move.track_tell if move != null else 0.0, delta, _aims_at())
 		Stage.STRIKE:
-			_turn_to_target(move.track_strike if move != null else 0.0, delta)
+			_turn_to_target(move.track_strike if move != null else 0.0, delta, _aims_at())
+	if move != null and move.keeps_coming > 0.0 and stage == Stage.TELL and _leap.is_empty():   # (winding up on the run)
+		if _mover.distance(self, _aims_at()) > def.keep_distance:
+			_walk(_goal() + _apart(), top_speed(def.walk_speed) * move.keeps_coming, delta)
+		else:   # (no nearer than it fights from, or a high swing goes over you)
+			_hold(delta)
+		return
 	if _step != Vector2.ZERO:
-		var v := -global_basis.z * _step.x + global_basis.x * _step.y
+		var v := -global_basis.z * (_step.x if _step.x < def.walk_speed else top_speed(_step.x) / maxf(pace(), 0.05)) + global_basis.x * _step.y
 		velocity.x = v.x * pace()
 		velocity.z = v.z * pace()
 		_mover.fall(self, delta)
@@ -1023,7 +1051,7 @@ func _blocked_now(patient := true) -> Dictionary:
 	var rise := target.global_position.y - global_position.y
 	var seen := moves.any(func(m: MoveDef) -> bool: return m != null and m.only_unseen) and FighterSenses.watched(self)
 	for m in moves:
-		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
+		if m != null and ((hidden and m.needs_sight) or (m.needs_way and not FighterGround.way_clear(self, _aim_of(m, acts_at(m.id)) if def.aims_ahead > 0.0 else Vector3.INF)) or (seen and m.only_unseen) or (m.max_rise > 0.0 and rise > m.max_rise) \
 				or (patient and m.patience > 0.0 and _since_attack < m.patience * _patience_k)):
 			if is_same(out, blocked):
 				out = blocked.duplicate()
@@ -1200,10 +1228,16 @@ func angle_to_target() -> float:
 	return rad_to_deg(fwd.normalized().angle_to(_flat_to_target()))
 
 
-func _turn_to_target(deg_per_s: float, delta: float) -> void:
+## It turns to you, or to `there`.
+func _turn_to_target(deg_per_s: float, delta: float, there := Vector3.INF) -> void:
 	if target == null or deg_per_s <= 0.0:
 		return
 	var d := _flat_to_target()
+	if there != Vector3.INF:
+		var to := there - global_position
+		to.y = 0.0
+		if to.length() > 0.5:
+			d = to.normalized()
 	rotation.y = rotate_toward(rotation.y, atan2(-d.x, -d.z), deg_to_rad(deg_per_s * pace()) * delta)
 
 
@@ -1227,6 +1261,8 @@ func _target_alive() -> bool:
 func notice() -> void:
 	if situation != &"idle" and situation != &"home":
 		return
+	if patrol != null:
+		patrol.found = false
 	var first := not _met
 	_met = true
 	awake = Awake.FULL
@@ -1243,6 +1279,124 @@ func notice() -> void:
 func notice_if_idle() -> void:
 	if situation == &"idle" and brain_on and _target_alive():
 		notice()
+
+
+## How fast it goes at `base` m/s with you as fast as you are now (FighterDef.keeps_up), and what slows it.
+func top_speed(base: float) -> float:
+	return (base + gains(base)) * pace()
+
+
+## How much faster than `base` (below 0: than it walks) that makes it, m/s.
+func gains(base := -1.0) -> float:
+	if def.keeps_up <= 0.0 or target == null or not is_instance_valid(target):
+		return 0.0
+	return maxf(Foresight.speed(target) - (base if base >= 0.0 else def.walk_speed), 0.0) * def.keeps_up
+
+
+const LOOKS_AHEAD := 1.5   ## an attack is aimed no further ahead than this (seconds)
+static var _act_times := {}   # Animation -> seconds until it strikes, leaps or shoots
+
+
+## Seconds from a move's start until its blow falls: it lands from its leap, it's in its swing, it shoots (its animation
+## says).
+func acts_at(id: StringName) -> float:
+	if _anim == null or not _anim.has_animation(id):
+		return 0.0
+	var a := _anim.get_animation(id)
+	if not _act_times.has(a):
+		var on := a.length
+		var off := a.length
+		var lands := 0.0
+		var time := 0.0
+		for i in a.get_track_count():
+			if a.track_get_type(i) == Animation.TYPE_METHOD:
+				for k in a.track_get_key_count(i):
+					var at := a.track_get_key_time(i, k)
+					match a.method_track_get_name(i, k):
+						&"strike_on", &"shoot":
+							on = minf(on, at)
+						&"strike_off":
+							off = minf(off, at)
+						&"leap_at_you":
+							time = float(a.method_track_get_params(i, k)[0])
+							lands = at + time
+		_act_times[a] = lands if lands > on else on + minf((off - on) * 0.5, 0.15)
+		_leap_times[a] = time if lands > on else 0.0
+	return _act_times[a]
+
+
+static var _leap_times := {}   # Animation -> seconds in the air of its leap at you (0 = it doesn't)
+
+func _leap_time(id: StringName) -> float:
+	acts_at(id)
+	return float(_leap_times.get(_anim.get_animation(id), 0.0)) if _anim != null and _anim.has_animation(id) else 0.0
+
+
+static var _charges := {}   # Animation -> how fast it runs at you in it (0 = it doesn't)
+
+# How fast a move runs at you while it strikes (its animation's step): faster than it walks, and for long.
+func _charge_speed(id: StringName) -> float:
+	var a := _anim.get_animation(id) if _anim != null and _anim.has_animation(id) else null
+	if a == null:
+		return 0.0
+	if not _charges.has(a):
+		var speed_ := 0.0
+		for i in a.get_track_count():
+			if a.track_get_type(i) == Animation.TYPE_METHOD:
+				var since := 0.0
+				for k in a.track_get_key_count(i):
+					if a.method_track_get_name(i, k) == &"step":
+						since = a.track_get_key_time(i, k)
+						speed_ = float(a.method_track_get_params(i, k)[0])
+					elif a.method_track_get_name(i, k) == &"stop" and a.track_get_key_time(i, k) - since < CHARGE_FROM:
+						speed_ = 0.0
+		_charges[a] = speed_ if speed_ > def.walk_speed else 0.0
+	return _charges[a]
+
+
+const CHARGE_FROM := 0.8   ## running at you this long or longer is a charge (seconds): it's aimed at where it meets you
+
+# Where the move it's doing is aimed: at you, or where you'll be as it gets to you.
+func _aims_at() -> Vector3:
+	return _aim_of(move, _acts_in()) if def.aims_ahead > 0.0 and move != null else target.global_position
+
+
+# Where `m` is aimed if its blow falls in `soon` seconds.
+func _aim_of(m: MoveDef, soon: float) -> Vector3:
+	var fast := _charge_speed(m.id)
+	var to := Vector3.INF
+	if fast > 0.0:
+		to = Foresight.meet(self, target, top_speed(fast), 0.1, MEETS_WITHIN, soon)
+	if to == Vector3.INF:
+		to = Foresight.at(target, minf(soon, LOOKS_AHEAD))
+	return target.global_position.lerp(to, def.aims_ahead)
+
+
+const MEETS_WITHIN := 2.5   ## a charge looks this far ahead at most (seconds)
+
+
+# Seconds until the move it's doing strikes.
+func _acts_in() -> float:
+	if move == null or _anim == null or not _anim.is_playing():
+		return 0.0
+	return maxf(acts_at(move.id) - _anim.current_animation_position, 0.0) / maxf(pace(), 0.05)
+
+
+# How far off, and how far round, you'll be when `m` strikes ([metres, degrees]: MovePicker).
+func _when_it_lands(m: MoveDef) -> Array:
+	var soon := acts_at(m.id) / maxf(pace(), 0.05)
+	var at := _aim_of(m, soon)
+	var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+	var fwd := -global_basis.z
+	fwd.y = 0.0
+	var off := _mover.distance(self, at)
+	off = maxf(off - top_speed(def.walk_speed) * m.keeps_coming * (soon - _leap_time(m.id)) * 0.85, minf(off, def.keep_distance if m.keeps_coming > 0.0 else 0.0))   # (what it makes up on the run, not quite all of it)
+	return [off, rad_to_deg(fwd.normalized().angle_to(flat)) if flat.length() > 0.01 else 0.0]
+
+
+## How high over where it's going it keeps itself (a flyer), metres.
+func flies_at() -> float:
+	return _mover.flies_at()
 
 
 ## How fast it goes now: its phase speed, times what its conditions do (chilled, slowed).

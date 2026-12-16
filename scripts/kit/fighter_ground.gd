@@ -59,7 +59,7 @@ static func look_for(f: Fighter, delta: float) -> Vector3:
 ## other way.
 static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> void:
 	var g := f.ground
-	var pace := f.def.circle_speed * f.pace()
+	var pace := f.top_speed(f.def.circle_speed)
 	g.way_left -= delta
 	var v := f.get_real_velocity()
 	g.stuck = g.stuck + delta if Vector2(v.x, v.z).length() < pace * 0.3 else 0.0
@@ -73,6 +73,24 @@ static func circle(f: Fighter, want: float, apart: Vector3, delta: float) -> voi
 	var out := -f._flat_to_target()
 	var at := f.target.global_position
 	f._walk(Vector3(at.x, f.global_position.y, at.z) + out.rotated(Vector3.UP, g.way * 0.4) * want + apart, pace, delta)
+
+
+const AHEAD_FROM := 0.75   ## you go at least this share of its own speed: it heads you off (slower, it just comes)
+const AHEAD_SIDE := 2.5    ## it waits this far beside your way (metres): never in it, nothing stops you running
+
+## You're too fast to run after (FighterDef.gets_ahead): the place on your way where it can be before you, a little to the
+## side of it. Each one picks another, so they're spread along it. INF: just come.
+static func ahead(f: Fighter) -> Vector3:
+	var pace := f.top_speed(f.def.walk_speed)
+	if f.def.gets_ahead <= 0.0 or Foresight.speed(f.target) < pace * AHEAD_FROM:
+		return Vector3.INF
+	var mine := f.get_instance_id() % 7
+	var p := Foresight.meet(f, f.target, pace, 0.4 + 0.15 * mine, f.def.gets_ahead)
+	if p == Vector3.INF:
+		return Vector3.INF
+	var v := (f.target as CharacterBody3D).velocity if f.target is CharacterBody3D else Vector3.FORWARD
+	var side := Vector3(-v.z, 0.0, v.x).normalized() * AHEAD_SIDE
+	return p + (side if (p + side).distance_squared_to(f.global_position) < (p - side).distance_squared_to(f.global_position) else -side)
 
 
 ## Behind your back, `want` metres off; from in front of you it goes round you, not through you.
@@ -103,11 +121,11 @@ static func floor_along(f: Fighter, way: Vector3) -> bool:
 	return true
 
 
-## Floor all the way from it to you: no hole, no drop, nothing in the way at knee height.
-static func way_clear(f: Fighter) -> bool:
+## Floor all the way from it to you (or to `there`): no hole, no drop, nothing in the way at knee height.
+static func way_clear(f: Fighter, there := Vector3.INF) -> bool:
 	var space := f.get_world_3d().direct_space_state
 	var a := f.global_position
-	var b := f.target.global_position
+	var b := f.target.global_position if there == Vector3.INF else there
 	if FighterLeaps.hits_level(f, space, a + Vector3.UP * 0.9, b + Vector3.UP * 0.9):
 		return false
 	var steps := maxi(ceili(a.distance_to(b) / 1.5), 1)
@@ -148,9 +166,9 @@ static func hide(f: Fighter, delta: float) -> void:
 		else:
 			g.cover = f.global_position
 	if g.cover == Vector3.INF:
-		f._walk(f.global_position - f._flat_to_target() * 4.0, f.def.walk_speed * f.pace(), delta)
+		f._walk(f.global_position - f._flat_to_target() * 4.0, f.top_speed(f.def.walk_speed), delta)
 	elif Vector2(g.cover.x - f.global_position.x, g.cover.z - f.global_position.z).length() > 0.4:
-		f._walk(g.cover, f.def.walk_speed * f.pace(), delta)
+		f._walk(g.cover, f.top_speed(f.def.walk_speed), delta)
 	else:
 		f._hold(delta)
 

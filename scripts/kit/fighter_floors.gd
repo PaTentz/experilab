@@ -74,7 +74,7 @@ static func come(f: Fighter, delta: float) -> bool:
 		g.stuck = 0.0
 		if _leap_out(f):
 			return true
-	f._walk(g.at, f.def.walk_speed * f.pace(), delta)
+	f._walk(g.at, f.top_speed(f.def.walk_speed), delta)
 	return true
 
 

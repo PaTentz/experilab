@@ -30,3 +30,6 @@ take_turns = 1
 voices = PackedFloat32Array(1, 1.189, 1.498, 0.749, 1.782)
 wait_distance = 2
 spread = 6.5
+keeps_up = 0.6
+gets_ahead = 3
+aims_ahead = 0

@@ -137,3 +137,4 @@ knock_down = 1.4
 parry_down = 2.2
 tell = SubResource("r7")
 swing = SubResource("r12")
+leap_lead_up = 0.7

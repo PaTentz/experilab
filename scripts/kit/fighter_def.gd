@@ -62,6 +62,14 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## more = it chases you far. 0 = never (in an arena it never gives up).
 @export var give_up_range := 45.0
 
+@export_group("Patrol")
+## Walking its round (an EnemyGroup with a path under it), it goes at this share of its walking speed. More = it's back sooner;
+## less = a slow guard.
+@export_range(0.05, 1.0, 0.05) var round_speed := 0.3
+## ...and it sees this many degrees to each side of where it looks. 70 = in front only: you can come up behind it or let
+## it pass. 180 = all round.
+@export_range(10.0, 180.0, 5.0) var round_view := 70.0
+
 @export_group("Moving")
 ## Walking speed, metres per second.
 @export var walk_speed := 4.5
@@ -93,6 +101,18 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## When you stand higher than any of its attacks reach (MoveDef max_rise) and there's no way up to you, it gets out of your
 ## sight and waits there until you come down. Off = it stays in the open and can be shot freely.
 @export var hide_out_of_reach := false
+
+@export_group("Your speed")
+## You go faster than it does: it speeds up too, by this share of the difference (walking, circling, charging).
+## 0.5 = half of it: at 30 m/s one that walks 10 goes 20. 0 = never, you leave it behind.
+@export_range(0.0, 0.95, 0.05) var keeps_up := 0.0
+## It can't catch you from behind, so it goes where you'll come by: it looks this many seconds ahead along your way, and
+## if you keep running the same lap it knows the rest of it. More = it's in front of you more often; 0 = it only
+## follows you.
+@export_range(0.0, 8.0, 0.1) var gets_ahead := 0.0
+## It starts its attacks, and turns, for where you'll be when they land: 1 = all the way, 0 = for where you are now (at
+## speed you're gone by then). More = running straight on gets you hit, changing your way saves you.
+@export_range(0.0, 1.0, 0.05) var aims_ahead := 0.0
 
 @export_group("Moves")
 ## Everything it can do. Each has an animation of the same name in its Moves player.

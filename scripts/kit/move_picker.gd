@@ -33,13 +33,20 @@ static func weight_at(m: MoveDef, dist: float, habits := {}) -> float:
 	return w
 
 
-## One of `moves` allowed now, picked by weight; null if none is.
-static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}, spots := {}) -> MoveDef:
+## One of `moves` allowed now, picked by weight; null if none is. `lands` (a move -> [metres, degrees]): where you'll be
+## when an attack of it lands, instead of where you are.
+static func pick(moves: Array[MoveDef], situation: StringName, phase: int, dist: float, angle: float, cooling: Dictionary, rng: RandomNumberGenerator, blocked := {}, habits := {}, spots := {}, lands := Callable()) -> MoveDef:
 	var pool: Array[MoveDef] = []
 	var weights := PackedFloat32Array()
 	for m in moves:
-		if allowed(m, situation, phase, dist, angle, cooling, blocked, spots):
-			var w := weight_at(m, dist, habits)
+		var d := dist
+		var a := angle
+		if lands.is_valid() and m != null and m.is_attack():
+			var then: Array = lands.call(m)
+			d = then[0]
+			a = then[1]
+		if allowed(m, situation, phase, d, a, cooling, blocked, spots):
+			var w := weight_at(m, d, habits)
 			if w > 0.0:
 				pool.append(m)
 				weights.append(w)

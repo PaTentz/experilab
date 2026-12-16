@@ -127,3 +127,4 @@ hyper_armour = true
 knock_down = 1.6
 parry_down = 1.8
 swing = SubResource("r11")
+keeps_coming = 0.6

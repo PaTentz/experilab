@@ -371,12 +371,19 @@ HEADSMAN, CHANDELIER, FAMILY REUNION, UNDERTAKER, HIDE: `scenes/kit/<name>.tscn`
   slam or an explosion reaches it there.
 - **MoveDef**: `needs_way` (a charge wants floor all the way), `wall_crash` (down after running into a wall), `only_unseen` and `caught`
   (attacks only unseen; looked at in the wind-up it drops). **FighterDef**: `stays_behind`, `cuts_off`.
+- **Your speed** (`Foresight`, 2026-12-16): where you'll be in a moment, worked out once a tick for everybody: along the curve
+  you're on, climbing and falling; further ahead, the lap you keep running. FighterDef `keeps_up` (it goes faster when you do, by this
+  share), `gets_ahead` (too fast to catch: it goes where you'll come by, beside your way, never in it), `aims_ahead` (it picks and
+  aims attacks for when they land). MoveDef `leap_lead_up`, `keeps_coming` (it winds up on the run). All 0 = as before; the
+  Chandelier has them at 0. Shots that lead you use it too, and a lobbed one counts its own fall.
+- **Patrols** (`FighterPatrol`): a Path3D under an EnemyGroup (or Fighter `round_path`). FighterDef `round_speed`, `round_view`.
+- **FightArena `at_once`**: how many may attack together in this fight (tickets), as an Encounter's.
 - **FightArena `hunts_after`**: they know where you are after this many seconds. -1 = only once they see or hear you.
 - **Greybox `nav_radius`, `nav_height`**: how wide and tall the walkers of a level are. A ramp that meets a floor at a slant needs a
   landing in line with it, or walkers can't get over the corner.
 - **Sounds are built ahead** (`Sfx.warm`, on other threads, when the first of a kind appears). Built as they first played, they were a
   hitch of up to 25 ms.
-- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd).
+- **Tests:** `headsman`, `chandelier`, `reunion`, `undertaker`, `hide`, `skinlessmode`, `pit`, `partsettings` (tests/smoke/skinless.gd); `foresight`, `yourspeed`, `ahead`, `lob`, `round` (tests/smoke/speed.gd).
 
 **The Pit, cut out of rock (2026-12-16).** Same floors, ramps, pads and heights; the walls are one Whole ("Rock", baked into
 assets/models/levels/pit_rock.res: move a piece, Bake again). Bays, buttresses, a broken corner with daylight, passages under

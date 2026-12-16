@@ -30,6 +30,9 @@ enum Trigger { START, NEAR, CALLED }
 ## After the last one dies, this many seconds until the group may come back (by its trigger,
 ## out of your sight). 0 = never: once cleared, it's gone for good.
 @export var respawn_after := 0.0
+## With a Path3D under the group, they walk it until they notice you (closed: round and round; open: up and back).
+## This many metres between two of them. 0 = spread evenly along all of it; more = one behind the other, so far apart.
+@export_range(0.0, 50.0, 0.5) var round_gap := 0.0
 ## How many of its fighters come in per physics tick (each is ~1 ms to make). Less = a smaller
 ## hitch as a big group comes, but the last ones show up a few frames later; more = all at once.
 @export_range(1, 20) var per_tick := 3
@@ -134,6 +137,12 @@ func _place(f: Fighter, i: int, count: int, spots: Array[Node3D]) -> void:
 	add_child(f)
 	var at := _spot_for(i, spots) if not spots.is_empty() \
 		else global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / float(count)) * (ring if count > 1 else 0.0)
+	var path := round_path()
+	if path != null:
+		var long := path.curve.get_baked_length()
+		var along := fposmod(round_gap * i if round_gap > 0.0 else long * i / float(count), long)
+		FighterPatrol.put(f, path, along)
+		at = path.to_global(path.curve.sample_baked(along))
 	f.place_at(at)   # (its home: it walks back here when it gives up)
 	f.died.connect(_on_died)
 	fighters.append(f)
@@ -154,6 +163,14 @@ func _spot_for(i: int, spots: Array[Node3D]) -> Vector3:
 		if s.get("slot") == mine.get("slot") and float(far.call(s)) > float(far.call(best)):
 			best = s
 	return best.global_position + (Vector3.RIGHT * 1.5).rotated(Vector3.UP, i * 2.4)   # (it may be someone else's too)
+
+
+## The path its fighters walk (the Path3D under it), or null.
+func round_path() -> Path3D:
+	for c in get_children():
+		if c is Path3D and (c as Path3D).curve != null and (c as Path3D).curve.point_count > 1:
+			return c
+	return null
 
 
 ## How many of its fighters are alive.

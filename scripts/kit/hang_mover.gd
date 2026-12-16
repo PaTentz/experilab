@@ -53,6 +53,10 @@ func fall(f: CharacterBody3D, delta: float) -> void:
 		super.fall(f, delta)
 
 
+func flies_at() -> float:
+	return hang
+
+
 func airborne(f: CharacterBody3D) -> bool:
 	return _loose(f) and not f.is_on_floor()
 

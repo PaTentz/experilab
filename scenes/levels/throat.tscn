@@ -128,6 +128,22 @@ size = Vector2(7, 16)
 [sub_resource type="QuadMesh" id="GlassWindow4"]
 size = Vector2(7, 16)
 
+[sub_resource type="Curve3D" id="HallRound"]
+closed = true
+_data = {
+"points": PackedVector3Array(0.567, 0, 0, -0.567, 0, 0, 0.014, 0, 11, 0.15, 0, 3.833, -0.15, 0, -3.833, -0.286, 0, 0, 0.45, 0, 3.833, -0.45, 0, -3.833, -0.886, 0, -12, 0.433, 0, 3, -0.433, 0, -3, -2.986, 0, -23, -0.5, 0, 0, 0.5, 0, 0, -3.486, 0, -30, -1.033, 0, -3, 1.033, 0, 3, 0.014, 0, -23, -0.517, 0, -3.833, 0.517, 0, 3.833, 2.714, 0, -12, 0.45, 0, -3.833, -0.45, 0, 3.833, 3.114, 0, 0),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[sub_resource type="Curve3D" id="HallRoundHigh"]
+closed = true
+_data = {
+"points": PackedVector3Array(-0.833, 0, -0.167, 0.833, 0, 0.167, 0.495, 5.9, 0, -0.217, 0, 4, 0.217, 0, -4, 2.495, 6.9, -11, 0.75, 0.083, 4.167, -0.75, -0.083, -4.167, 1.795, 5.9, -24, 0.967, 0, 0.333, -0.967, 0, -0.333, -2.005, 6.4, -36, 0.083, -0.083, -4, -0.083, 0.083, 4, -4.005, 5.9, -26, -0.75, 0, -4.333, 0.75, 0, 4.333, -2.505, 6.9, -12),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
 [sub_resource type="Resource" id="pack10"]
 script = ExtResource("51")
 fighter = ExtResource("52")
@@ -4375,6 +4391,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.486, 0.1, -2)
 pack = Array[ExtResource("51")]([SubResource("pack10")])
 trigger = 0
 unseen_range = 12
+round_gap = 5.0
 per_tick = 1
 
 [node name="Spot1" parent="HallPack" instance=ExtResource("54")]
@@ -4385,6 +4402,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.862, 0, -7)
 
 [node name="Spot3" parent="HallPack" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.671, 0, -13)
+
+[node name="Round" type="Path3D" parent="HallPack"]
+curve = SubResource("HallRound")
 
 [node name="HallPack2" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.078, 0.1, -20)
@@ -4425,6 +4445,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.005, 0.1, 6)
 pack = Array[ExtResource("51")]([SubResource("pack14")])
 trigger = 0
 unseen_range = 12
+round_gap = 5.0
 per_tick = 1
 
 [node name="Spot1" parent="HallSkins" instance=ExtResource("54")]
@@ -4434,6 +4455,9 @@ slot = "air"
 [node name="Spot2" parent="HallSkins" instance=ExtResource("54")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.534, 6.9, -12)
 slot = "air"
+
+[node name="Round" type="Path3D" parent="HallSkins"]
+curve = SubResource("HallRoundHigh")
 
 [node name="WellBottom" parent="." instance=ExtResource("53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6.9, -186)

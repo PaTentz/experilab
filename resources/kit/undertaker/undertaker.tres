@@ -27,3 +27,6 @@ rest_max = 1
 attack_cost = 2
 wait_distance = 5
 spread = 5
+keeps_up = 0.5
+gets_ahead = 4
+aims_ahead = 1

@@ -28,6 +28,9 @@ signal left            ## "leave" on its screen (in a run: the run decides where
 ## Its fighters know where you are this many seconds after they come in, wherever you are. Below 0 =
 ## only once they see or hear you. More = a longer calm before they come.
 @export_range(-1.0, 20.0, 0.1) var hunts_after := -1.0
+## How many may attack you at the same time in this fight, in tickets (most enemies take 2 or 3 each).
+## 0 = as Lab > Enemies > All enemies > enemy_attackers says; it never goes under that.
+@export_range(0, 40) var at_once := 0
 
 @export_group("Retry")
 ## After you die, how long (seconds) before a key takes you back in: a breath, not a wait.
@@ -64,6 +67,7 @@ var _events: AnimationPlayer
 
 func _ready() -> void:
 	add_to_group("fight_arenas")
+	Fighters.fight_tickets = at_once
 	Fighters.events.joined.connect(_on_fighter_moved)   # (the fighter list says: no watching every node added)
 	Fighters.events.left.connect(_on_fighter_moved)
 	_events = get_node_or_null("Events") as AnimationPlayer
@@ -117,6 +121,7 @@ func more_to_come() -> bool:
 
 
 func _exit_tree() -> void:
+	Fighters.fight_tickets = 0
 	if _player != null and is_instance_valid(_player):
 		_player.set("respawn_on_death", _player_respawned)
 		_player.set("fall_kills", false)

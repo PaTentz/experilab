@@ -116,7 +116,11 @@ static func lands_at(f: Fighter, t: float) -> Vector3:
 	var who := f.target
 	var at := who.global_position
 	var v := (who as CharacterBody3D).velocity if who is CharacterBody3D else Vector3.ZERO
-	var lead := Vector3(v.x, 0.0, v.z) * t * (m.leap_lead if m != null else 1.0)
+	var ahead := t * (m.leap_lead if m != null else 1.0)
+	var lead := Vector3(v.x, 0.0, v.z) * ahead
+	if f.def.aims_ahead > 0.0:   # (round the curve you're on)
+		var soon := Foresight.at(who, ahead)
+		lead = lead.lerp(Vector3(soon.x - at.x, 0.0, soon.z - at.z), f.def.aims_ahead)
 	var space := f.get_world_3d().direct_space_state
 	var wall := level_hit(f, space, at + Vector3.UP * 0.9, at + Vector3.UP * 0.9 + lead)
 	if not wall.is_empty():
@@ -124,12 +128,12 @@ static func lands_at(f: Fighter, t: float) -> Vector3:
 	var to := at + lead
 	var floored := who is CharacterBody3D and (who as CharacterBody3D).is_on_floor()
 	if not floored:
-		to.y += clampf(v.y * t * 0.5, -3.0, 3.0)
+		to.y += lerpf(clampf(v.y * t * 0.5, -3.0, 3.0), Foresight.at(who, t).y - at.y, m.leap_lead_up if m != null else 0.0)
 	var under := level_hit(f, space, Vector3(to.x, at.y + 1.0, to.z), Vector3(to.x, minf(to.y, at.y) - 4.0, to.z))
 	if not under.is_empty():
 		to.y = float(under["position"].y) if floored else maxf(to.y, float(under["position"].y))
 	var off := to - f.global_position
-	var flat := Vector3(off.x, 0.0, off.z).limit_length(m.leap_far if m != null else 16.0)
+	var flat := Vector3(off.x, 0.0, off.z).limit_length((m.leap_far if m != null else 16.0) + f.gains() * t)
 	var up := minf(off.y, m.max_rise) if m != null and m.max_rise > 0.0 else off.y
 	return f.global_position + flat + Vector3.UP * up
 

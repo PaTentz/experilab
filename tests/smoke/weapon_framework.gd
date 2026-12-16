@@ -2038,6 +2038,8 @@ func _rifle_look(player) -> void:
 	await _frames(5)
 	var m = gun.view._shown
 	var dark := func() -> float: return m.get_node("Lamps").get_instance_shader_parameter(&"dark_count")
+	await _until(func() -> bool: return m.heat <= 0.0, 400)   # (still hot from the tests before it)
+	await _frames(2)
 	var cold: Array = [m.heat, dark.call()]
 	gun.trigger_held = true
 	await _frames(120)

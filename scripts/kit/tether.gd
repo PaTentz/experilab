@@ -337,7 +337,7 @@ func fly(delta: float) -> void:
 	mid.y = low
 	if _f.target != null:
 		mid += _flat(mid - _f.target.global_position) * hover_back
-	_f._walk(mid, _f.def.walk_speed * _f.pace(), delta)
+	_f._walk(mid, _f.top_speed(_f.def.walk_speed), delta)
 
 
 # ---------------------------------------------------------------- look and sound

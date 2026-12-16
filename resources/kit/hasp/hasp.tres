@@ -36,3 +36,6 @@ after_down = &"hop"
 attack_cost = 2
 wait_distance = 2.5
 spread = 4.0
+keeps_up = 0.4
+gets_ahead = 3
+aims_ahead = 0.8

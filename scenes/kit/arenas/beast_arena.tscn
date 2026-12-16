@@ -7,9 +7,10 @@
 
 [node name="BeastArena" type="Node3D"]
 script = ExtResource("1")
-fighters = Array[PackedScene]([ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4")])
-waves = PackedInt32Array(1, 3)
+fighters = Array[PackedScene]([ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("4")])
+waves = PackedInt32Array(1, 4)
 hunts_after = 1.2
+at_once = 6
 
 [node name="Pit" parent="." instance=ExtResource("2")]
 

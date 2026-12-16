@@ -82,6 +82,9 @@ extends Resource
 ## How fast it still turns during the hit itself (usually 0: once it swings, it's locked,
 ## so stepping aside at the right moment makes it miss).
 @export var track_strike := 0.0
+## While it winds up it keeps coming at you (or keeping behind you), at this share of its speed. More = running away
+## from the wind-up doesn't work; 0 = it stands still for it. It stops at the distance it fights from (Keep Distance).
+@export_range(0.0, 1.0, 0.05) var keeps_coming := 0.0
 ## Hyper armour: your hits don't make it flinch out of this move (a heavy committed swing). Its
 ## posture still fills.
 @export var hyper_armour := false
@@ -89,8 +92,11 @@ extends Resource
 @export_group("Leaping at you")
 ## A leap at you (its animation calls leap_at_you) aims where you'll be when it lands: 1 = right
 ## where you're heading, 0 = where you stand now. More = running straight doesn't save you.
-@export_range(0.0, 1.5, 0.05) var leap_lead := 1.0
-## The furthest it can leap (metres along the ground). Less = you outrun it more easily.
+@export_range(0.0, 4.0, 0.05) var leap_lead := 1.0
+## How much of your way up or down that leap counts in: 1 = all of it, it meets you in the air; 0 = only a
+## little, so jumping and climbing throws it off.
+@export_range(0.0, 1.0, 0.05) var leap_lead_up := 0.0
+## The furthest it can leap (metres along the ground; further while it keeps up with you: FighterDef.keeps_up). Less = you outrun it more easily.
 @export var leap_far := 16.0
 ## How fast it still slides on after it lands and missed (metres per second, fading). More = it
 ## ends up further past you.

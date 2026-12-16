@@ -140,7 +140,7 @@ func _rawhide_checks(player) -> void:
 
 
 func _rawhide_mode_checks() -> void:
-	await _pack_mode_checks(17, "rawhide", 3)
+	await _pack_mode_checks(17, "rawhide", 4, 2)
 
 
 ## A fight on the enemies' test ground: no countdown, one first, then its pack; only one of them

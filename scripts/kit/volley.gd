@@ -117,18 +117,20 @@ func _base_dir() -> Vector3:
 	return d
 
 
-## Where you'll be when the shot gets there (your speed now, kept).
+## Where you'll be when the shot gets there (Foresight), and over it by what a lobbed one falls on the way.
+## (Too far for its speed: as far as it gets, thrown half up.)
 func _lead() -> Vector3:
 	var p := _target_point()
-	var v := Vector3.ZERO
-	if target is CharacterBody3D:
-		v = (target as CharacterBody3D).velocity
-		v.y = clampf(v.y, -def.lead_up, def.lead_up)   # (a jump's peak isn't where you'll be)
+	var now := target.global_position
 	var spd := maxf(def.shot.speed * KitShot.speed_scale, 1.0)
 	var at := p
-	for i in 3:
+	for i in 3 if def.shot.gravity <= 0.0 else 10:
 		var t := origin.distance_to(at) / spd
-		at = p + v * t
+		if def.shot.gravity > 0.0:
+			t = minf(t, spd * 1.4 / def.shot.gravity)
+		var go := Foresight.at(target, t) - now
+		go.y = clampf(go.y, -def.lead_up * t, def.lead_up * t)
+		at = p + go + Vector3.UP * (0.5 * def.shot.gravity * t * t)
 	return at - origin
 
 

@@ -207,3 +207,5 @@ caught_sound = SubResource("r5")
 parry_down = 2
 tell = SubResource("r15")
 swing = SubResource("r19")
+leap_lead_up = 0.7
+keeps_coming = 1

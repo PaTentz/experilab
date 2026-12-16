@@ -42,6 +42,11 @@ func lets_hit(_f: CharacterBody3D, _hit: HitInfo) -> bool:
 	return true
 
 
+## How high over where it's told to go it keeps itself (a flyer; 0 = on the ground).
+func flies_at() -> float:
+	return 0.0
+
+
 ## It gets to another floor on foot, or leaping (FighterFloors). Not what flies, stands still, or has its own way.
 func walks() -> bool:
 	return false

@@ -135,3 +135,4 @@ followups = Array[StringName]([&"hop"])
 followup_chance = 1.0
 after_miss = &"leap"
 after_miss_chance = 0.5
+leap_lead_up = 0.7

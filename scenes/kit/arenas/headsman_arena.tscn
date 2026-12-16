@@ -10,6 +10,7 @@ script = ExtResource("1")
 fighters = Array[PackedScene]([ExtResource("4"), ExtResource("4"), ExtResource("4")])
 waves = PackedInt32Array(1, 2)
 hunts_after = 1.2
+at_once = 4
 
 [node name="Pit" parent="." instance=ExtResource("2")]
 

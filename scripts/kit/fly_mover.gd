@@ -57,6 +57,10 @@ func _dropped(f: CharacterBody3D) -> bool:
 	return f is Fighter and ((f as Fighter).is_down() or (falls_after_attack and spent(f)))
 
 
+func flies_at() -> float:
+	return height
+
+
 func airborne(f: CharacterBody3D) -> bool:
 	return _dropped(f) and not f.is_on_floor()
 

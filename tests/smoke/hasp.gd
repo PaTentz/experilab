@@ -184,7 +184,10 @@ func _hasp_checks(player) -> void:
 	await _crowd_free([f])
 	player.invulnerable = true
 	f = await _hasp_at(player, at, 8.0)
-	player.velocity = Vector3(6, 0, 0)
+	for i in 20:   # (really running: it goes by what you do, not by one tick)
+		player.velocity = Vector3(6, 0, 0)
+		await physics_frame
+	var ran: float = player.velocity.x
 	f.start_move(f.def.moves[0])
 	var lead: Vector3 = load("res://scripts/kit/fighter_leaps.gd").lands_at(f, 0.5) - player.global_position
 	player.velocity = Vector3.ZERO
@@ -201,9 +204,9 @@ func _hasp_checks(player) -> void:
 	await _hasp_stage(f, 3)
 	await _frames(10)
 	var open_now: bool = f.target_facts(f.global_position) & WeaponEffect.T_OPENING != 0
-	_check("hasp: the leap hits you for 25 and bounces off; it aims where you're heading (3 m ahead at 6 m/s over half a second); step aside once it's in the air and it misses and skids on past, open",
-		absf(lost - 25.0) < 0.6 and fs_far > 1.0 and absf(lead.x - 3.0) < 0.2 and flew and hits[0] == 0 and f.global_position.z > at.z + 8.8 and open_now,
-		[lost, fs_far, lead, flew, hits[0], f.global_position - at, open_now])
+	_check("hasp: the leap hits you for 25 and bounces off; it aims where you're heading (half a second of your running ahead); step aside once it's in the air and it misses and skids on past, open",
+		absf(lost - 25.0) < 0.6 and fs_far > 1.0 and absf(lead.x - ran * 0.5) < 0.2 and ran > 4.0 and flew and hits[0] == 0 and f.global_position.z > at.z + 8.8 and open_now,
+		[lost, fs_far, lead, ran, flew, hits[0], f.global_position - at, open_now])
 	await _crowd_free([f])
 	player.invulnerable = true
 
