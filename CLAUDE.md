@@ -10,8 +10,11 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 5. **Done means tested and looked at in the game,** used the way they use it. Check what else the change affects; fix the whole kind of problem, not the one example.
 6. **Don't know? Check the code, or ask one question.** Never guess facts, or their reasons.
 - "Some" means some. Doubt is not a no. Excitement about one thing is not an order to copy it everywhere.
+- A change that touches many things: show 2 or 3 examples first, then do the rest.
+- They say something isn't there or doesn't work: find out what THEY mean before explaining.
 - Say what their idea is for, then make that stronger. Never add a limit or rule of my own to it without asking first.
 - Their ideas and notes: in their words, nothing added. Their inside jokes are the point of the game, crude included: build as said.
+- My ideas: say honestly which parts other games already do.
 - Plain short words. Answer the question first. No apologies, no talk about how I work unless they ask.
 - Recordings (`lab/runs/*.jsonl`, newest 40) tell what happened in a fight, not what they like. Read the newest when they say they played.
 
@@ -24,6 +27,9 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. No shooters yet. They don't explode when they die. Bigger than today's.
 - **Bosses:** hard and smart, about 10 tries for a first-timer, several phases, each with its own arena. Every boss door is open.
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
+- Anything that flies off needs an end in the open (distance and time, both settings).
+- First person, but the player looks round all the time: things beside and behind count.
+- Names: anything that fits, funny, serious, long or short.
 - Guns stay simple blocks with the grey grip hand. No hand on the sword. Only the sniper aims down sights. Every weapon has a fitting crosshair that shows its real spread.
 - UI: clean, explains itself, plain text. No jokes outside NPCs and the death titles they like.
 
@@ -36,6 +42,7 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 - Keep names they know. Rename only truly unclear ones (`scripts/lab/lab_names.gd`). Every @export gets a plain `##` line: what it does, what more or less feels like.
 - Pause-menu settings also exist in the Lab.
 - Never overwrite their saved values (`lab/active.json`, `lab/presets/`).
+- A setting that moves or splits takes what they tuned with it.
 
 ## Code
 - Shared, reusable systems; content as files they can edit in Godot (scenes, resources, animations). New kind of thing: system first.
