@@ -92,7 +92,7 @@ func mark(note := "") -> void:
 	Sfx.play("mark")
 	log_event("mark", {"note": note})
 	if _player != null and is_instance_valid(_player):
-		Fx.shockwave((_player as Node3D).global_position + Vector3.UP * 0.1, 2.5, Color(0.3, 1.0, 1.0))
+		Fx.shockwave((_player as Node3D).global_position + Vector3.UP * 0.1, 2.5, Color(0.3, 1.0, 1.0), Fx.mark_ring)
 
 
 ## Where recordings go, as a normal path (the pause menu opens it).

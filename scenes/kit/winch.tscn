@@ -9,6 +9,8 @@
 [ext_resource type="Script" uid="uid://b3d25hcoteka4" path="res://scripts/kit/state_light.gd" id="lgt"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="snd"]
 [ext_resource type="Script" uid="uid://xx8wrcdh0apb" path="res://scripts/kit/tether.gd" id="tet"]
+[ext_resource type="Resource" path="res://resources/fx/kills/winch.tres" id="own_kill"]
+[ext_resource type="Resource" path="res://resources/fx/winch_crash_ring.tres" id="own_crash"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.6
@@ -330,6 +332,7 @@ omni_range = 6.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 script = ExtResource("tet")
 drum = NodePath("../Body/Frame/Drum")
+crash_ring = ExtResource("own_crash")
 hum = SubResource("s_hum")
 tight_sound = SubResource("s_tight")
 reel_sound = SubResource("s_reel")
@@ -347,6 +350,7 @@ libraries/ = ExtResource("anm")
 
 [node name="Feel" type="Node" parent="." unique_id=1836670578]
 script = ExtResource("fel")
+kill = ExtResource("own_kill")
 poise = 0.0
 twitch = 0.15
 death_animation = &""

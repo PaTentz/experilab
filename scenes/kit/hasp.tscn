@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://resources/kit/hasp/step.tres" id="12"]
 [ext_resource type="Script" uid="uid://ym0vo4pd8r18" path="res://scripts/kit/sound_def.gd" id="13"]
 [ext_resource type="Script" uid="uid://d3mrcmlk5ctx2" path="res://scripts/kit/sound_layer.gd" id="14"]
+[ext_resource type="Resource" path="res://resources/fx/kills/hasp.tres" id="own_kill"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.32
@@ -247,6 +248,7 @@ reflexes = Array[ExtResource("11")]([SubResource("its_moment"), SubResource("dod
 
 [node name="Feel" type="Node" parent="." unique_id=1907986057]
 script = ExtResource("9")
+kill = ExtResource("own_kill")
 poise = 0.0
 twitch = 0.2
 death_animation = &""

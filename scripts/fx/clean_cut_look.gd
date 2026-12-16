@@ -1,7 +1,7 @@
 class_name CleanCutLook
 extends Resource
-## How a sword kill cuts the body in two (Fx.cut_apart; resources/fx/clean_cut.tres). A section of the
-## Lab's Hits & kills tab.
+## How a sword kill cuts the body in two (Fx.cut_apart; KillLook.cut). Each enemy has its
+## own: its section "Sword kill" of the Lab.
 
 ## On: an enemy you kill with the sword is cut in two, along the swing that killed it. Off: it bursts like with any other weapon.
 @export var enabled := true

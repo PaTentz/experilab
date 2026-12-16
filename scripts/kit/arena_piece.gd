@@ -53,7 +53,7 @@ func break_now() -> void:
 	if is_broken:
 		return
 	is_broken = true
-	Fx.kill_burst(global_position + Vector3.UP, Color(0.6, 0.58, 0.55))
+	Fx.kill_burst(global_position + Vector3.UP, Color(0.6, 0.58, 0.55), Fx.breaking_cover_burst)
 	set_there(false)
 	broke.emit(self)
 	if event_on_break != "":

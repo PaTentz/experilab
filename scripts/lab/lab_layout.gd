@@ -10,34 +10,35 @@ class_name LabLayout
 const TABS := [
 	["Movement", [
 		["Running", ["Player/Run", "Player/Sprint"]],
-		["Jumping", ["Player/Jump", "Double jump", "Air jump"]],
+		["Jumping", ["Player/Jump", "Double jump", "Double jump ring", "Air jump"]],
 		["Steering and floating in the air", ["Player/Air", "Player/Attacking in the air"]],
 		["Dash", ["Dash"]],
 		["Slide and crouch", ["Slide"]],
 		["Climbing ledges", ["Mantle"]],
 		["Wall-run", ["Wall-run"]],
 		["Grapple hook", ["Grapple", "FX/Rope"]],
-		["Slam", ["Slam"]],
+		["Slam", ["Slam", "Slam ring", "Slam hit sparks"]],
 		["Swimming", ["Swimming"]],
 		["Speed lines", ["HUD/Speed lines"]],
 		["Screen shake and view kick from moves", ["Movement feel"]],
 		["Your height", ["Player"]],
 	]],
 	["Weapons", [
-		["Pistol", ["Pistol shots", "Pistol"]],
+		["Pistol", ["Pistol shots", "Pistol", "Pistol hit sparks"]],
 		["Assault rifle", ["Assault rifle shots", "Assault rifle", "Assault rifle grenade",
-			"Assault rifle grenade explosion", "Assault rifle grenade explosion sparks", "Assault rifle grenade air explosion", "Assault rifle grenade air explosion sparks"]],
-		["Shotgun", ["Shotgun shots", "Shotgun"]],
-		["Rail", ["Rail shots", "Rail"]],
-		["Sniper", ["Sniper shots", "Sniper"]],
-		["Sword", ["Sword", "FX/Sword arc"]],
-		["Punch and parry", ["Melee"]],
-		["Fire bow", ["Fire bow shots", "Fire bow", "Fire bow explosion", "Fire bow explosion sparks"]],
-		["Bomb launcher", ["Bomb launcher shots", "Bomb launcher", "Bomb launcher explosion", "Bomb launcher explosion sparks"]],
-		["Boomerang", ["Boomerang shots", "Boomerang"]],
-		["Hammer", ["Hammer"]],
-		["Plasma whip", ["Plasma whip"]],
-		["Chainsaw", ["Chainsaw"]],
+			"Assault rifle grenade explosion", "Assault rifle grenade explosion sparks", "Assault rifle grenade air explosion", "Assault rifle grenade air explosion sparks",
+			"Assault rifle grenade hit sparks", "Assault rifle grenade air hit sparks", "Assault rifle hit sparks"]],
+		["Shotgun", ["Shotgun shots", "Shotgun", "Shotgun hit sparks"]],
+		["Rail", ["Rail shots", "Rail", "Rail hit sparks"]],
+		["Sniper", ["Sniper shots", "Sniper", "Sniper hit sparks"]],
+		["Sword", ["Sword", "FX/Sword arc", "Sword hit sparks", "Sword plunge ring"]],
+		["Punch and parry", ["Melee", "Punch hit sparks", "Parried shot hit sparks"]],
+		["Fire bow", ["Fire bow shots", "Fire bow", "Fire bow explosion", "Fire bow explosion sparks", "Fire bow hit sparks"]],
+		["Bomb launcher", ["Bomb launcher shots", "Bomb launcher", "Bomb launcher explosion", "Bomb launcher explosion sparks", "Bomb launcher hit sparks"]],
+		["Boomerang", ["Boomerang shots", "Boomerang", "Boomerang hit sparks"]],
+		["Hammer", ["Hammer", "Hammer hit sparks"]],
+		["Plasma whip", ["Plasma whip", "Plasma whip hit sparks"]],
+		["Chainsaw", ["Chainsaw", "Chainsaw hit sparks"]],
 		["All guns: bullets, shells and holes", ["FX/Soft bullets", "FX/Bullet streaks", "FX/Bullet holes", "FX/Shell casings"]],
 		["All guns: recoil and shot feel", ["Loadout", "Camera/Recoil"]],
 		["All guns: ammo", ["Ammo"]],
@@ -48,16 +49,11 @@ const TABS := [
 	["Hits & kills", [
 		["Damage numbers", ["FX/Damage numbers", "FX/Hit numbers and words together"]],
 		["Words over enemies", ["FX/Words over enemies"]],
-		["When you hit", ["Fight feel/Your hits", "Hit sparks", "FX/Flash where it lands"]],
-		["When you kill", ["Fight feel/Your kills", "FX/Kill burst", "Kill sparks", "Kill chunks", "Kill embers", "FX/Flying bits"]],
-		["When you kill with the sword", ["Clean cut"]],
-		["When you kill with a punch", ["Punch kill"]],
-		["When you kill with an explosion", ["Burnt kill"]],
-		["When you kill a boss", ["FX/Boss kill", "Kill moment"]],
+		["When you hit", ["Fight feel/Your hits", "FX/Flash where it lands"]],
+		["When you kill", ["Fight feel/Your kills", "FX/Flying bits"]],
+		["When you kill a boss", ["FX/Boss kill", "Kill moment", "Boss kill confetti"]],
 		["When you parry", ["Parry glass", "Fight feel/Your parries", "Parry sparks", "Parry ring", "HUD/Parry ring"]],
 		["When you get hit", ["Fight feel/Getting hit", "Player/Knockback", "HUD/Red flash", "HUD/Where you got hit from"]],
-		["Rings along the ground", ["Slam ring", "Double jump ring", "Other ground rings"]],
-		["Small bursts (flask, splashes, confetti)", ["Small bursts"]],
 		["Soft or sharp flashes", ["FX/Soft glow"]],
 		["All effects at once", ["Fight feel", "FX/Feel", "FX/Transparency"]],
 	]],
@@ -67,7 +63,7 @@ const TABS := [
 		["Attack warnings", ["Fight UI/Attack warnings", "HUD/Edge arrows and warnings"]],
 		["Reading your attacks", ["Reading you"]],
 		["Practice targets", ["Targets"]],
-		["Gunner: explosions of its shots", ["Gunner rock explosion", "Gunner rock explosion sparks", "Gunner falling star explosion", "Gunner falling star explosion sparks",
+		["Gunner Dummy", ["Gunner rock explosion", "Gunner rock explosion sparks", "Gunner falling star explosion", "Gunner falling star explosion sparks",
 			"Gunner oil glob explosion", "Gunner oil glob explosion sparks"]],
 	]],
 	["Status effects", [
@@ -78,7 +74,7 @@ const TABS := [
 	["Health & style", [
 		["Your health", ["Player/Health"]],
 		["Healing by fighting", ["Healing"]],
-		["Heal flask", ["Heal flask"]],
+		["Heal flask", ["Heal flask", "Heal flask burst", "Heal flask burst sparks"]],
 		["Rip it out (health from enemies)", ["Rip it out"]],
 		["Style meter: points and ranks", ["Style meter"]],
 		["Style meter: on screen", ["Style meter UI"]],
@@ -108,6 +104,12 @@ const TABS := [
 		["Surfaces", ["Lab/Surfaces"]],
 		["Barrel explosion", ["Barrel explosion", "Barrel explosion sparks"]],
 		["Mine explosion", ["Mine explosion", "Mine explosion sparks"]],
+		["Falling rock ring", ["Falling rock ring"]],
+		["Lava burning you", ["Lava burn burst", "Lava burn burst sparks"]],
+		["Cover breaking", ["Breaking cover burst", "Breaking cover burst sparks"]],
+		["Jump pads", ["Jump pads", "Jump pad ring"]],
+		["Checkpoints", ["Checkpoints", "Checkpoint ring"]],
+		["Leprechaun gold", ["Leprechaun gold sparks"]],
 		["People talking", ["Talking", "NPCs"]],
 	]],
 	["Sound", [
@@ -131,8 +133,9 @@ const TABS := [
 		["Where you start", ["Lab"]],
 		["Game speed and slow motion key", ["FX/Game speed"]],
 		["This Lab panel", ["Lab/Lab panel"]],
+		["Recording mark (F9)", ["Recording mark ring"]],
 		["Show hitboxes and other debug lines", ["Debug"]],
-		["Fire any shot file", ["Test launcher"]],
+		["Fire any shot file", ["Test launcher", "Test launcher hit sparks"]],
 		["Limits for fast, falling and low health", ["Your state"]],
 		["Run recordings", ["Telemetry"]],
 		["Online", ["Online", "Player/Down", "Grapple/Friends"]],
@@ -149,11 +152,10 @@ const SPLITS := {
 		"Bullet holes": ["bullet_holes_enabled", "max_bullet_holes", "bullet_hole_time"],
 		"Shell casings": ["casings_enabled", "max_casings", "casing_time"],
 		"Flash where it lands": ["impacts_enabled", "hit_flash_opacity", "hit_flash_fade_out"],
-		"Kill burst": ["kill_bursts_enabled", "kill_size", "kill_opacity", "kill_fade_out", "kill_light", "kill_ring_size", "kill_ring_width"],
 		"Held weapon": ["weapon_opacity"],
 		"Sword arc": ["slash_opacity"],
 		"Rope": ["rope_opacity", "rope_fade_in", "rope_fade_out"],
-		"Flying bits": ["bits_opacity", "max_body_pieces", "body_piece_time"],
+		"Flying bits": ["max_body_pieces"],
 	},
 	"HUD": {
 		"Speed number": ["show_speed"],
@@ -279,22 +281,10 @@ const GROUP_NAMES := {
 	"FX/Feel": "All hit freezes",
 	"FX/Flash where it lands": "Flash where a hit lands (all weapons)",
 	"FX/Boss kill": "Slow motion",
-	"Kill sparks/Sparks": "Sparks",
-	"Kill sparks/How they fly out": "Sparks > How they fly out",
-	"Kill sparks/Flight": "Sparks > Flight",
-	"Kill chunks/Sparks": "Chunks",
-	"Kill chunks/How they fly out": "Chunks > How they fly out",
-	"Kill chunks/Flight": "Chunks > Flight",
-	"Kill embers/Sparks": "Embers",
-	"Kill embers/How they fly out": "Embers > How they fly out",
-	"Kill embers/Flight": "Embers > Flight",
-	"Clean cut/": "On and off",
 	"Parry glass/": "The air cracks like glass > On and off",
 	"Parry glass/The crack": "The air cracks like glass > The crack",
 	"Parry glass/How it looks": "The air cracks like glass > How it looks",
 	"Parry glass/How it falls": "The air cracks like glass > How it falls",
-	"Punch kill/": "On and off",
-	"Burnt kill/": "On and off",
 	"Kill moment/": "Your view turns to it",
 	"HUD/Parry ring": "Ring round the crosshair",
 	"HUD/Red flash": "Red flash over the screen",
@@ -369,7 +359,7 @@ static func place_unlisted(section: String, tab: String, kit: bool) -> Array:
 	for k: Array in KINDS:
 		if section.begins_with(k[0]):
 			return [k[1], k[2] if k[2] != "" else section.trim_prefix(k[0])]
-	if kit:
+	if kit or (tab == "Enemies" and section.contains(": ")):
 		return ["Enemies", section.get_slice(": ", 0)]
 	return [tab if tab != "" else section, section]
 
@@ -400,6 +390,35 @@ const EXPLOSIONS := {
 }
 
 
+## Each enemy that has its own way to die (Fx.KILLS): its category in the Enemies tab.
+const KILLS := ["Hasp", "Winch", "Gunner Dummy", "Test Dummy", "Practice targets"]
+## Sparks that sit with what makes them: their section -> the title they fold under (after ">": the small heading).
+const SPARKS_OF := {
+	"Pistol hit sparks": "Hit sparks",
+	"Assault rifle hit sparks": "Hit sparks",
+	"Shotgun hit sparks": "Hit sparks",
+	"Rail hit sparks": "Hit sparks",
+	"Sniper hit sparks": "Hit sparks",
+	"Sword hit sparks": "Hit sparks",
+	"Fire bow hit sparks": "Hit sparks",
+	"Bomb launcher hit sparks": "Hit sparks",
+	"Boomerang hit sparks": "Hit sparks",
+	"Hammer hit sparks": "Hit sparks",
+	"Plasma whip hit sparks": "Hit sparks",
+	"Chainsaw hit sparks": "Hit sparks",
+	"Test launcher hit sparks": "Hit sparks",
+	"Assault rifle grenade hit sparks": "Grenade explosion when it touches something > Sparks off enemies",
+	"Assault rifle grenade air hit sparks": "Grenade explosion when you shoot it in the air > Sparks off enemies",
+	"Punch hit sparks": "Punch hit sparks",
+	"Parried shot hit sparks": "Parried shot hit sparks",
+	"Slam hit sparks": "Hit sparks",
+	"Heal flask burst sparks": "Burst sparks",
+	"Lava burn burst sparks": "Burst sparks",
+	"Breaking cover burst sparks": "Burst sparks",
+	"Boss kill confetti": "Confetti",
+}
+
+
 ## An explosion's group as it's shown: "Grenade explosion when it touches something > Sparks: flight".
 static func _explosion_group(section: String, group: String) -> String:
 	var of := section.trim_suffix(" sparks")
@@ -415,6 +434,11 @@ static func _explosion_group(section: String, group: String) -> String:
 static func group_name(section: String, group: String) -> String:
 	if group != "" and EXPLOSIONS.has(section.trim_suffix(" sparks")):
 		return _explosion_group(section, group)
+	if group != "" and SPARKS_OF.has(section):
+		var title: String = SPARKS_OF[section]
+		if not title.contains(" > "):
+			return title + " > " + group
+		return title if group == "Sparks" else "%s: %s" % [title, group.left(1).to_lower() + group.substr(1)]
 	var own := "%s/%s" % [section, group]
 	if GROUP_NAMES.has(own):
 		return GROUP_NAMES[own]
@@ -458,6 +482,9 @@ static func regroup(section: String, props: Array) -> Array:
 			(groups[g] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 				return order.find(a["name"]) < order.find(b["name"]))
 		groups[g] = _switch_first(groups[g])
+		if section.ends_with(" hit sparks"):   # (how many and how fast first, as for any sparks)
+			var first := func(i: Dictionary) -> bool: return String(i["name"]).begins_with("hit_bits")
+			groups[g] = (groups[g] as Array).filter(first) + (groups[g] as Array).filter(func(i: Dictionary) -> bool: return not first.call(i))
 		if g != "":
 			out.append({"name": g, "usage": PROPERTY_USAGE_GROUP, "hint_string": "", "type": TYPE_NIL})
 		out.append_array(groups[g])

@@ -737,7 +737,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	_hit_way = hit.from_dir
 	_cut = hit.cut
-	_thrown = hit.throws
+	_thrown = hit.throws * (feel.kill_look().punch.hook_punch_mult if feel != null and hit.has("hook punch") else 1.0)
 	_blasted = hit.has("explosive") and not hit.soft
 	_hit_at = hit.at
 	if feel != null:
@@ -1039,19 +1039,19 @@ func _die() -> void:
 	t.timeout.connect(_burst)
 
 
-## Did a blade kill it, and does that cut it in two (Lab: Clean cut)? Then at once: no death animation first.
+## Did a blade kill it, and does that cut it in two (Lab: its Sword kill)? Then at once: no death animation first.
 func _cut_in_two() -> bool:
-	return _cut != null and feel != null and Fx.clean_cut.enabled
+	return _cut != null and feel != null and feel.kill_look().cut.enabled
 
 
-## Did your fist kill it, and does that send it flying whole (Lab: Punch kill)? At once, too.
+## Did your fist kill it, and does that send it flying whole (Lab: its Punch kill)? At once, too.
 func _flies_off() -> bool:
-	return _thrown != Vector3.ZERO and feel != null and Fx.punch_kill.enabled
+	return _thrown != Vector3.ZERO and feel != null and feel.kill_look().punch.enabled
 
 
-## Did an explosion kill it, and does that burn it away (Lab: Burnt kill)? At once, too.
+## Did an explosion kill it, and does that burn it away (Lab: its Explosion kill)? At once, too.
 func _burns_away() -> bool:
-	return _blasted and not _cut_in_two() and not _flies_off() and feel != null and Fx.burnt_kill.enabled
+	return _blasted and not _cut_in_two() and not _flies_off() and feel != null and feel.kill_look().burn.enabled
 
 
 func _burst() -> void:
@@ -1067,8 +1067,8 @@ func _burst() -> void:
 		feel.fall_apart(body, _hit_way, _cut)
 	if body != null:
 		body.visible = false
-	if not flies and (not _cut_in_two() or Fx.clean_cut.burst_too) and (not _burns_away() or Fx.burnt_kill.burst_too):   # (flying: it bursts where it breaks)
-		Fx.kill(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], _hit_way)
+	if not flies and (not _cut_in_two() or feel.kill_look().cut.burst_too) and (not _burns_away() or feel.kill_look().burn.burst_too):   # (flying: it bursts where it breaks)
+		Fx.kill(Combat.center(self), feel.death_color if feel != null else Color(0.85, 0.3, 0.3), feel.death_bits if feel != null else [], _hit_way, feel.kill_look() if feel != null else null)
 	get_tree().create_timer(corpse_time, false).timeout.connect(queue_free)
 
 

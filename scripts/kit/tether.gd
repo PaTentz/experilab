@@ -63,6 +63,8 @@ enum Cord { NONE, LOOSE, TIGHTENING, REELING }
 @export var reel_sound: SoundDef
 ## The two of them crashing together.
 @export var crash_sound: SoundDef
+## How the ring of the crash looks, its own (a RingLook file). Empty: the plain one.
+@export var crash_ring: RingLook
 ## The cord snapping.
 @export var snap_sound: SoundDef
 
@@ -271,7 +273,7 @@ func _crash() -> void:
 	var at := (Combat.center(_f) + Combat.center(who)) * 0.5
 	_let_go()
 	Fx.hitstop(0.08)
-	Fx.shockwave(at, 3.0, color)
+	Fx.shockwave(at, 3.0, color, crash_ring)
 	Fx.word(at, "CRASH", color)
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:

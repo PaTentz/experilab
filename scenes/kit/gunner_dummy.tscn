@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dtkw5ilh54cd7" path="res://scripts/kit/posture.gd" id="6"]
 [ext_resource type="Script" uid="uid://b2meufvkdlvc2" path="res://scripts/kit/feel.gd" id="9"]
 [ext_resource type="AnimationLibrary" path="res://resources/kit/anims/gunner_body.tres" id="body_anims"]
+[ext_resource type="Resource" path="res://resources/fx/kills/gunner_dummy.tres" id="own_kill"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 
@@ -84,3 +85,4 @@ drain_rate = 25.0
 
 [node name="Feel" type="Node" parent="." unique_id=2023167637]
 script = ExtResource("9")
+kill = ExtResource("own_kill")

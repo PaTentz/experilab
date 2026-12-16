@@ -39,6 +39,8 @@ extends Resource
 @export var what := ""
 ## The HUD's warning while you're in it ("LAVA!"); empty: no warning.
 @export var warning := ""
+## How the burst looks when it hurts you, its own (a BurstLook file: resources/fx/bursts/). Empty: the plain one.
+@export var burn: BurstLook
 
 @export_group("Conditions")
 ## What being in it builds up on you and on enemies (water: wet, lava: burning;

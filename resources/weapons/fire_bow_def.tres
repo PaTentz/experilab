@@ -8,10 +8,12 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/bow_draw.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/fx/hits/fire_bow.tres" id="own_hits"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"fire_bow"
+hit_sparks = ExtResource("own_hits")
 title = "fire bow"
 stats = ExtResource("2_stats")
 lab_section = "Fire bow"

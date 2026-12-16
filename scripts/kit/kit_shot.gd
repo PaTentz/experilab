@@ -382,6 +382,7 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 			var hit_at := Geometry3D.get_closest_point_to_segment(Combat.center(t), from, to)
 			var parried := Strike.new()
 			parried.builds = def.builds.duplicate()
+			parried.hit_sparks = Fx.parried_shot_hits
 			var result := Combat.strike_bare(t, &"parry", damage, hit_at, 1, parried)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
@@ -543,6 +544,7 @@ func _deal(t: Object, kind: StringName, amount: float, at: Vector3, builds_: Dic
 		s.pull = def.pull
 	s.travel = velocity if velocity.length() > 0.01 else Vector3.ZERO
 	s.back_then = back_then
+	s.hit_sparks = def.air_hit_sparks if shot_down and def.air_hit_sparks != null else def.hit_sparks
 	var r := Combat.strike(t, kind, amount, at, 1, s)
 	if r != null:
 		if r.damage > 0.0 and is_instance_valid(by_player):
@@ -635,6 +637,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 				continue
 			var blast := Strike.new()
 			blast.builds = _half_builds()
+			blast.hit_sparks = Fx.parried_shot_hits
 			var result := Combat.strike_bare(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at), 1, blast)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)

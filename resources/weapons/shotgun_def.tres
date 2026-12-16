@@ -10,10 +10,12 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/kickback.tres" id="act_3"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Resource" path="res://resources/weapons/streaks/shotgun.tres" id="streak"]
+[ext_resource type="Resource" path="res://resources/fx/hits/shotgun.tres" id="own_hits"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"shotgun"
+hit_sparks = ExtResource("own_hits")
 title = "shotgun"
 stats = ExtResource("2_stats")
 streak = ExtResource("streak")

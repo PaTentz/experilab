@@ -349,9 +349,10 @@ func _hasp_checks(player) -> void:
 	var held: int = player.arsenal.weapon
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
 	var halves := func() -> Array: return fx.world().get_children().filter(func(c: Node) -> bool: return c is RigidBody3D and c.mass == 5.0 and not c.is_queued_for_deletion())
+	var dies = load("res://resources/fx/kills/hasp.tres")   # (how a Hasp dies, its own)
 	var cuts := {}
 	for on: bool in [true, false]:
-		fx.clean_cut.enabled = on
+		dies.cut.enabled = on
 		f = await _hasp_at(player, at, 2.2)
 		_aim_at(player, at + Vector3.UP * 1.3)
 		f.health.health = 1.0
@@ -387,10 +388,10 @@ func _hasp_checks(player) -> void:
 		cuts[on] = {dead = f.health.is_dead, n = bodies.size(), astray = astray, over = above, faces = faces, fell = fell,
 			burst = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size() - broke_were}
 		if on:
-			await _frames(ceili((fx.clean_cut.stay_time + fx.clean_cut.fade_out) * 60.0) + 30)
+			await _frames(ceili((dies.cut.stay_time + dies.cut.fade_out) * 60.0) + 30)
 			cuts["left"] = halves.call().size()
 		await _crowd_free([f])
-	fx.clean_cut.enabled = true
+	dies.cut.enabled = true
 	_check("clean cut: killed by the sword it falls in two along the slash, each half whole on its own side, its inside closed, no burst; gone later; switched off it bursts",
 		cuts[true].dead and cuts[true].n >= 2 and cuts[true].over >= 1 and cuts[true].over < cuts[true].n and cuts[true].astray == 0 and cuts[true].faces >= 2
 		and cuts[true].fell and cuts[true].burst <= 0 and cuts["left"] == 0 and cuts[false].dead and cuts[false].n == 0 and cuts[false].burst == 9, cuts)
@@ -402,10 +403,10 @@ func _hasp_checks(player) -> void:
 	# would throw it harder; switched off it bursts where it stood.
 	var ways := {}
 	for how: String in ["wall", "open", "off"]:
-		fx.punch_kill.enabled = how != "off"
-		fx.punch_kill.farthest = 12.0 if how == "open" else 40.0
-		fx.punch_kill.gravity = 0.0 if how == "open" else 1.0   # (the floor ends nothing: only the distance can)
-		fx.punch_kill.lift = 0.0 if how == "open" else 3.0
+		dies.punch.enabled = how != "off"
+		dies.punch.farthest = 12.0 if how == "open" else 40.0
+		dies.punch.gravity = 0.0 if how == "open" else 1.0   # (the floor ends nothing: only the distance can)
+		dies.punch.lift = 0.0 if how == "open" else 3.0
 		var high := Vector3(0, 60, 0) if how == "open" else Vector3.ZERO
 		var block = _test_box(at + Vector3(0, 3, -9), Vector3(12, 8, 1)) if how == "wall" else null
 		f = await _hasp_at(player, at, 1.6)
@@ -434,7 +435,7 @@ func _hasp_checks(player) -> void:
 		await _crowd_free([f])
 		await _hitstop_over()
 		await _frames(150)
-	fx.punch_kill.enabled = true
+	dies.punch.enabled = true
 	_check("punch kill: killed by your fist it flies off whole and breaks into its 9 pieces on the wall; in the open it breaks in the air at the distance set; switched off it bursts where it stood",
 		ways["wall"].flew == 1 and ways["wall"].early == 0 and ways["wall"].far > 6.0 and ways["wall"].far < 10.0 and ways["wall"].pieces == 9 and ways["wall"].left == 0
 		and ways["open"].flew == 1 and ways["open"].far > 11.0 and ways["open"].far < 14.0 and ways["open"].left == 0
@@ -674,7 +675,7 @@ func _hasp_mode_checks() -> void:
 ## doesn't stop that. A bullet's kill, a condition's tick, or with the switch off: it breaks apart.
 func _burnt_kill_checks(player, at: Vector3) -> void:
 	var fx = root.get_node("Fx")
-	var look = fx.burnt_kill
+	var look = load("res://resources/fx/kills/hasp.tres").burn
 	var burning := func() -> Array: return fx.world().get_children().filter(func(c) -> bool: return c.has_method("ignite") and not c.is_queued_for_deletion())
 	var got := {}
 	for how: String in ["blast", "bullet", "tick", "off"]:

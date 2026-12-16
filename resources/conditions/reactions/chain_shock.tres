@@ -3,10 +3,12 @@
 [ext_resource type="Script" uid="uid://bbxj2vcnpfmtj" path="res://scripts/conditions/reaction_def.gd" id="1"]
 [ext_resource type="Resource" uid="uid://cv1s6xqnhgp72" path="res://resources/conditions/shocked.tres" id="shocked"]
 [ext_resource type="Resource" uid="uid://6j7vjh5vhqcw" path="res://resources/conditions/wet.tres" id="wet"]
+[ext_resource type="Resource" path="res://resources/fx/reaction_rings/chain_shock.tres" id="own_ring"]
 
 [resource]
 script = ExtResource("1")
 id = &"chain_shock"
+ring = ExtResource("own_ring")
 title = "Chain shock"
 word = "CHAIN"
 about = "Shock on something wet jumps to everything wet within 7 m (you too, if you are in the water)."

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b68hlxkhrud8n" path="res://scripts/levels/liquids/liquid_kind.gd" id="1"]
 [ext_resource type="Resource" uid="uid://dy06stqe7hwma" path="res://resources/conditions/burning.tres" id="cb"]
+[ext_resource type="Resource" path="res://resources/fx/bursts/lava_burn.tres" id="own_burn"]
 
 [resource]
 script = ExtResource("1")
@@ -14,5 +15,6 @@ damage = 12.0
 bounce = 10.0
 what = "lava"
 warning = "LAVA!"
+burn = ExtResource("own_burn")
 gives = ExtResource("cb")
 gives_per_s = 150.0

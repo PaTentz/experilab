@@ -190,6 +190,7 @@ func _parry_blow(f: Fighter, down: float, how: String) -> void:
 	s.lift = parry_push * 0.3
 	s.travel = way
 	s.throws = way
+	s.hit_sparks = Fx.punch_hits
 	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), 1, s)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
@@ -239,7 +240,8 @@ func _sweep() -> void:
 			# Enemies that care can tell a punch from a bullet (the hit says which).
 			var punch := Strike.new()
 			punch.push = punch_push
-			punch.throws = _throw_way(fwd) * (Fx.punch_kill.hook_punch_mult if hooked else 1.0)
+			punch.throws = _throw_way(fwd)
+			punch.hit_sparks = Fx.punch_hits
 			punch.source = &"hook punch" if hooked else &"punch"   # (a player it lands on is told: a punch, whatever is in your hand)
 			var result := Combat.strike_bare(t, &"hook" if hooked else &"punch", dmg, Combat.center(t), 1, punch)   # (the weapon in your hands adds its punch effects)
 			if hooked and not result.killed and hook.hook_stagger > 0.0 and t.has_method("stagger"):   # (whatever can reel does: a player online)

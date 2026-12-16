@@ -7,6 +7,8 @@
 
 [ext_resource type="Resource" path="res://resources/fx/grenade_explosion.tres" id="5_boom"]
 [ext_resource type="Resource" path="res://resources/fx/grenade_air_explosion.tres" id="6_air"]
+[ext_resource type="Resource" path="res://resources/fx/hits/grenade.tres" id="own_hits"]
+[ext_resource type="Resource" path="res://resources/fx/hits/grenade_air.tres" id="own_air_hits"]
 
 [sub_resource type="Resource" id="thump"]
 script = ExtResource("3_layer")
@@ -51,6 +53,8 @@ air_blast_damage = 100.0
 air_self_push = 17.0
 explosion = ExtResource("5_boom")
 air_explosion = ExtResource("6_air")
+hit_sparks = ExtResource("own_hits")
+air_hit_sparks = ExtResource("own_air_hits")
 fire_sound = SubResource("fire")
 end_sound = SubResource("blast")
 damage = 20.0

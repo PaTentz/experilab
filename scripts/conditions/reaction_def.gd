@@ -51,6 +51,8 @@ extends Resource
 @export var sound := ""   ## played where it happens (a sound in the Sfx bank)
 ## A ring of its colour bursts out (the size of its reach, or 1.5 m).
 @export var burst := true
+## How that ring looks, its own (a RingLook file: resources/fx/reaction_rings/). Empty: the plain one.
+@export var ring: RingLook
 
 
 func label() -> String:

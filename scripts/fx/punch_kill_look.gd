@@ -1,7 +1,7 @@
 class_name PunchKillLook
 extends Resource
 ## How an enemy killed with your fist flies off whole and breaks on what it hits (Fx.throw_body;
-## resources/fx/punch_kill.tres). A section of the Lab's Hits & kills tab.
+## KillLook.punch). Each enemy has its own: its section "Punch kill" of the Lab.
 
 ## On: an enemy you kill with a punch (or a parry with your fist) flies off in one piece, the way you look, and breaks on what it hits. Off: it bursts where it stands, like with any other weapon.
 @export var enabled := true

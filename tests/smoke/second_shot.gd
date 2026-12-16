@@ -305,6 +305,118 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 		and old[touch_s + " sparks"]["max_distance"] == 7.0 and old[air_s + " sparks"]["max_distance"] == 12.0 and old["Barrel explosion sparks"]["max_distance"] == 9.0, old)
 
 
+
+## Every enemy dies its own way, every weapon has its own hit sparks, every ring and small burst its own look:
+## one tuned leaves the others alone. Real kills and hits; then that nothing is shared or missing in the Lab.
+func _own_effects_checks(player, at: Vector3) -> void:
+	var lab = root.get_node("Lab")
+	var fx = root.get_node("Fx")
+	lab._ensure_tabs(true)
+	var new_sparks := func(before: Array) -> Array:
+		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
+	# Kills: each enemy's sparks set to another number, then each is killed by a plain hit.
+	var foes := {"Hasp": "res://scenes/kit/hasp.tscn", "Winch": "res://scenes/kit/winch.tscn", "Gunner Dummy": "res://scenes/kit/gunner_dummy.tscn",
+		"Test Dummy": "res://scenes/kit/test_dummy.tscn", "Practice targets": "res://scenes/parts/target.tscn"}
+	var n := 100
+	for foe: String in foes:
+		n += 11
+		lab.set_value(foe + ": kill sparks", "count", n)
+	var died := {}
+	var kept: Array = []
+	var bodies: Array = []
+	for foe: String in foes:
+		var f = load(foes[foe]).instantiate()
+		kept.append(f.get("kill") if "kill" in f else f.get_node("Feel").kill)
+		root.add_child(f)
+		f.global_position = at + Vector3(0, 0.1, -6)
+		await _frames(4)
+		var before: Array = fx.world().get_children()
+		var s = load("res://scripts/combat/strike.gd").new()
+		load("res://scripts/combat/combat.gd").strike(f, &"hit", 99999.0, f.global_position + Vector3.UP, 1, s)
+		await _hitstop_over()
+		await _until(func() -> bool: return (new_sparks.call(before) as Array).any(func(p) -> bool: return p.amount > 100), 300)   # (some play their death first)
+		died[foe] = (new_sparks.call(before) as Array).map(func(p) -> int: return p.amount).filter(func(a: int) -> bool: return a > 100)
+		bodies.append(f)
+	await _crowd_free(bodies)
+	for foe: String in foes:
+		lab.set_value(foe + ": kill sparks", "count", null)
+	_check("kills: each enemy (and the practice targets) dies with its own sparks, whatever the others are set to",
+		died == {"Hasp": [111], "Winch": [122], "Gunner Dummy": [133], "Test Dummy": [144], "Practice targets": [155]}, died)
+	# Hits: a hit by each weapon, by your fist and by a parried shot brings that one's sparks.
+	var W = load("res://scripts/weapons/weapons.gd")
+	var looks := {}
+	for e: Array in fx.HITS:
+		looks[e[0]] = e[1]
+	var wrong := []
+	var dummy = load("res://scenes/kit/test_dummy.tscn").instantiate()
+	root.add_child(dummy)
+	dummy.global_position = at + Vector3(0, 0.1, -6)
+	await _frames(4)
+	dummy.health.max_health = 1e7
+	dummy.health.health = 1e7
+	var weapons: Array = Array(DirAccess.get_files_at("res://resources/weapons")).filter(func(x: String) -> bool: return x.ends_with("_def.tres"))
+	var i := 0
+	for e: Array in weapons.map(func(x: String) -> Array: return [load("res://resources/weapons/" + x), null]) + [[null, fx.punch_hits], [null, fx.parried_shot_hits], [null, fx.slam_hits]]:
+		i += 1
+		var mine = e[1] if e[1] != null else e[0].hit_sparks
+		if mine == null or not looks.values().has(mine):
+			wrong.append(e)
+			continue
+		var section: String = looks.find_key(mine)
+		lab.set_value(section, "opacity", 0.3)
+		var before: Array = fx.world().get_children()
+		var s = load("res://scripts/combat/strike.gd").new()
+		s.weapon = e[0]
+		s.hit_sparks = e[1]
+		load("res://scripts/combat/combat.gd").strike(dummy, &"hit", 20.0, dummy.global_position + Vector3.UP, 1, s)
+		var seen: Array = (new_sparks.call(before) as Array).map(func(p) -> float: return snappedf(p.transparency, 0.1))
+		lab.set_value(section, "opacity", null)
+		if seen.size() != 1 or not is_equal_approx(seen[0], 0.7):
+			wrong.append([section, seen])
+		await _hitstop_over()
+	await _crowd_free([dummy])
+	_check("hit sparks: each weapon, your fist, a parried shot and the slam bring their own, and only those change when theirs are set", wrong.is_empty() and i == 16, [i, wrong])
+	# Nothing shared, nothing missing in the Lab: every look there is, once.
+	var all: Array = []
+	for k in kept:
+		all.append_array([k, k.sparks, k.chunks, k.embers, k.cut, k.punch, k.burn] if k != null else [null])
+	all.append_array(looks.values())
+	var nade = load("res://resources/weapons/shots/grenade.tres")
+	var grenade_own: bool = nade.hit_sparks == looks["Assault rifle grenade hit sparks"] and nade.air_hit_sparks == looks["Assault rifle grenade air hit sparks"]
+	var rings := [fx.slam_ring, fx.double_jump_ring, fx.parry_ring, fx.sword_plunge_ring, fx.jump_pad_ring, fx.checkpoint_ring, fx.falling_rock_ring, fx.mark_ring, fx.winch_crash_ring]
+	for r in load("res://scripts/conditions/condition_book.gd").main().reactions:
+		if r != null and r.burst:
+			rings.append(r.ring)
+	var winch = load("res://scenes/kit/winch.tscn").instantiate()
+	var crash_own: bool = winch.get_node("Tether").crash_ring == fx.winch_crash_ring
+	winch.free()
+	all.append_array(rings)
+	for b in [fx.heal_flask_burst, fx.lava_burn_burst, fx.breaking_cover_burst]:
+		all.append_array([b, b.sparks])
+	all.append_array([fx.boss_confetti, fx.leprechaun_gold])
+	var in_lab := []
+	for s: String in lab._sections:
+		in_lab.append_array(lab._sections[s]["objects"])
+	var missing: Array = all.filter(func(l) -> bool: return l == null or in_lab.count(l) != 1 or all.count(l) != 1)
+	var spare: Array = [fx.kill_look, fx.hit_sparks, fx.ground_ring, fx.small_burst].filter(func(l) -> bool: return in_lab.has(l))
+	var homeless: Array = []   # (every enemy there is, with a body that dies)
+	for file: String in DirAccess.get_files_at("res://scenes/kit"):
+		if file.ends_with(".tscn") and FileAccess.get_file_as_string("res://scenes/kit/" + file).contains("[node name=\"Feel\"") and not foes.values().has("res://scenes/kit/" + file):
+			homeless.append(file)
+	_check("effects: every enemy's death, weapon's hit sparks, ring and small burst has its own settings in the Lab, shared with nothing",
+		missing.is_empty() and spare.is_empty() and homeless.is_empty() and grenade_own and crash_own and rings.size() == 15 and all.size() == 35 + 18 + 15 + 8,
+		[missing, spare, homeless, grenade_own, crash_own, rings.size(), all.size()])
+	# What was tuned while they were shared went to each, once; what's set in a new place since stays.
+	var old: Dictionary = lab._moved({"Kill sparks": {"count": 449}, "FX": {"kill_size": 2.0, "tracers_enabled": false}, "Clean cut": {"enabled": false},
+		"Fight feel": {"hit_bits": 3.0}, "Hit sparks": {"size": 2.0}, "Other ground rings": {"width": 0.4}, "Small bursts": {"count": 30}, "Winch: kill sparks": {"count": 50}})
+	var gone: Array = ["Kill sparks", "Clean cut", "Fight feel", "Hit sparks", "Other ground rings", "Small bursts"].filter(func(k: String) -> bool: return old.has(k))
+	var nowhere: Array = old.keys().filter(func(k: String) -> bool: return not lab._sections.has(k))
+	_check("lab: what was tuned for all enemies, weapons, rings and bursts goes to each, once", gone.is_empty() and nowhere.is_empty() and lab._moved(old.duplicate(true)) == old
+		and LabLayout.KILLS.all(func(k: String) -> bool: return old[k + ": kill sparks"]["count"] == (50 if k == "Winch" else 449) and old[k + ": kill"] == {"kill_size": 2.0} and old[k + ": sword kill"] == {"enabled": false})
+		and looks.keys().all(func(k: String) -> bool: return old[k] == {"hit_bits": 3.0, "size": 2.0}) and old["FX"] == {"tracers_enabled": false}
+		and old["Jump pad ring"] == {"width": 0.4} and old["Reaction: Steam ring"] == {"width": 0.4} and old["Heal flask burst sparks"] == {"count": 30} and old["Leprechaun gold sparks"] == {"count": 30}, [gone, nowhere])
+
+
 ## The rifle's grenade (the user's idea, 2026-12-15): it goes off on what it touches; shot in the air,
 ## by any gun, it goes off bigger; your own blast throws you and doesn't hurt.
 func _grenade_checks(player, at: Vector3) -> void:
@@ -415,10 +527,10 @@ func _grenade_checks(player, at: Vector3) -> void:
 		return fx.world().get_children().filter(func(c: Node) -> bool: return c is GPUParticles3D and not before.has(c))
 	var boom := func() -> void: fx.explosion(far, 4.0, Color.ORANGE, BARREL)
 	lab.set_value("Parry sparks", "size", 9.0)
-	lab.set_value("Kill sparks", "count", 7)
-	lab.set_value("Hit sparks", "opacity", 0.2)
+	lab.set_value("Hasp: kill sparks", "count", 7)
+	lab.set_value("Pistol hit sparks", "opacity", 0.2)
 	lab.set_value("FX", "impacts_enabled", false)
-	lab.set_value("FX", "kill_bursts_enabled", false)
+	lab.set_value("Hasp: kill", "kill_bursts_enabled", false)
 	var plain: Array = sparks.call(boom)
 	lab.set_value("Barrel explosion sparks", "count", 3000)
 	lab.set_value("Barrel explosion sparks", "opacity", 0.5)
@@ -432,12 +544,12 @@ func _grenade_checks(player, at: Vector3) -> void:
 		plain[0].process_material.get_shader_parameter("farthest") == 0.0 and limits == [5.0, 5.0], limits)
 	lab.set_value("Barrel explosion sparks", "max_distance", null)
 	var found: Array = lab.search_matches("spark").filter(func(m: Array) -> bool: return m[2].name == "max_distance").map(func(m: Array) -> String: return m[0])
-	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 15, found)
-	lab.set_value("FX", "kill_bursts_enabled", null)
-	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT))
+	_check("lab: searching \"spark\" finds how far every kind of spark goes", found.size() == 9 + 1 + LabLayout.KILLS.size() * 3 + LabLayout.SPARKS_OF.size() + 1, [found.size(), found])
+	lab.set_value("Hasp: kill", "kill_bursts_enabled", null)
+	var kill: Array = sparks.call(func() -> void: fx.kill(far, Color.RED, [], Vector3.RIGHT, load("res://resources/fx/kills/hasp.tres")))
 	var par: Array = sparks.call(func() -> void: fx.spray(fx.parry_sparks, far, Vector3.UP, [Color.WHITE]))
 	var par_size: float = par[0].process_material.get_shader_parameter("width") / 0.08
-	for k: Array in [["Parry sparks", "size"], ["Kill sparks", "count"], ["Hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Barrel explosion sparks", "count"], ["Barrel explosion sparks", "opacity"], ["Barrel explosion sparks", "pattern"]]:
+	for k: Array in [["Parry sparks", "size"], ["Hasp: kill sparks", "count"], ["Pistol hit sparks", "opacity"], ["FX", "impacts_enabled"], ["Barrel explosion sparks", "count"], ["Barrel explosion sparks", "opacity"], ["Barrel explosion sparks", "pattern"]]:
 		lab.set_value(k[0], k[1], null)
 	_check("explosion: 3000 sparks when 3000 are asked for, flying the way they're set; nothing set for kills, hits or parries touches them",
 		plain.size() == 1 and plain[0].amount == 400 and plain[0].transparency == 0.0 and many[0].amount == 3000 and is_equal_approx(many[0].transparency, 0.5)
@@ -490,6 +602,7 @@ func _grenade_checks(player, at: Vector3) -> void:
 		touch[0] > sd.damage + sd.blast_damage * 0.5 and touch[1] == 0.0 and touch[2].keys() == [&"grenade"] and not touch[3], touch)
 
 	await _own_explosion_checks(player, gun, at)
+	await _own_effects_checks(player, at)
 
 	# 3. Shot in the air, by each gun: it goes off there, over 5 m away too. A wall in front of it: nothing.
 	var shots := {}

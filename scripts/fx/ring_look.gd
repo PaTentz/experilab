@@ -1,7 +1,7 @@
 class_name RingLook
 extends Resource
-## How a ring along the ground looks (Fx.shockwave): a slam's, a double jump's, a parry's, all the
-## others' (resources/fx/). Each is a section of the Lab's Hits & kills tab.
+## How a ring along the ground looks (Fx.shockwave): a slam's, a double jump's, a parry's, a
+## jump pad's... (resources/fx/): one file each, its own section of the Lab with the thing that makes it.
 
 ## How solid the ring is: 1 = solid, 0 = gone.
 @export_range(0.0, 1.0, 0.05) var opacity := 1.0

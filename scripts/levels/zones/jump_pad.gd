@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		_flash = 1.0
 		launched.emit(p)
 		Sfx.play("jump", global_position, 1.0, 0.6)
-		Fx.shockwave(global_position + global_basis.y * 0.05, radius * 1.4, Color(0.4, 0.9, 1.0, 0.6))
+		Fx.shockwave(global_position + global_basis.y * 0.05, radius * 1.4, Color(0.4, 0.9, 1.0, 0.6), Fx.jump_pad_ring)
 
 
 ## Where a throw from here goes (world points), under the player's gravity, for `t` seconds.

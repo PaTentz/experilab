@@ -348,6 +348,7 @@ func _gather(globals: bool) -> void:
 		if e.contains("/"):
 			_group_tab[e] = _places[e][0]
 	_left_out.clear()
+	_knobs_read.clear()
 	var found := {}   # section -> [objects, tab, fight] (in the order first seen)
 	var add := func(section: String, objs: Array, tab: String, fight: bool) -> void:
 		if section == "":
@@ -391,6 +392,8 @@ func lab_sections() -> Array:
 	for r in ConditionBook.main().reactions:
 		if r != null:
 			out.append(["Reaction: " + r.label(), [r], "Status effects", false])
+			if r.burst and r.ring != null:
+				out.append(["Reaction: %s ring" % r.label(), [r.ring], "Status effects", false])
 	return out
 
 
@@ -422,13 +425,30 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 		_section_tab[section] = tab
 	if fight and not _fight_sections.has(section):
 		_fight_sections.append(section)
+	var props := _knobs_of(objs[0], section)
+	for o: Object in objs:
+		_remember(o, props)
+	_sections[section] = {"objects": objs, "props": LabLayout.regroup(section, props)}
+	_section_order.append(section)
+
+
+## The knobs of a kind of effect, read once per bind (each enemy, weapon and explosion has its own of the
+## same few kinds): the script and what's left out of it -> its settings.
+var _knobs_read := {}
+
+
+## What of `o` shows in the Lab: its settings under their group headings, in order.
+func _knobs_of(o: Object, section: String) -> Array[Dictionary]:
+	var key := [o.get_script(), _left_out.get(section, [])]
+	if o is Resource and _knobs_read.has(key):
+		return _knobs_read[key]
 	# Godot lists a derived script's properties before its base script's; flip the script
 	# blocks so shared settings (e.g. every boss's Body / Rhythm / Stun) come first.
 	var cur: Array = []
 	var blocks: Array = [cur]
 	var script_blocks: Array = []
 	var placed := false   # inside a "Placed" group: that one piece's own settings, not tuning
-	for info: Dictionary in (objs[0] as Object).get_property_list():
+	for info: Dictionary in o.get_property_list():
 		var usage: int = info["usage"]
 		if usage & PROPERTY_USAGE_CATEGORY:   # a class/script boundary ends any engine group (e.g. "Editor Description")
 			placed = false
@@ -460,11 +480,9 @@ func _add_section(section: String, objects: Array, tab := "", fight := false) ->
 			continue
 		if not is_group or next_is_prop:
 			cleaned.append(props[i])
-	props = cleaned
-	for o: Object in objs:
-		_remember(o, props)
-	_sections[section] = {"objects": objs, "props": LabLayout.regroup(section, props)}
-	_section_order.append(section)
+	if o is Resource:
+		_knobs_read[key] = cleaned
+	return cleaned
 
 
 ## Keeps `o`'s own values of these knobs the first time it's seen (null in the Lab = back to them;
@@ -930,7 +948,44 @@ static func _moved(ov: Dictionary) -> Dictionary:
 			if (sec as Dictionary).is_empty():
 				ov.erase(o[0])
 	_split_explosions(ov)
+	_split_effects(ov)
 	return ov
+
+
+## (2026-12-16) Every enemy shared one way to die, every weapon one kind of hit sparks, most rings and small
+## bursts one look; now each has its own. What was tuned for all goes to each.
+static func _split_effects(ov: Dictionary) -> void:
+	var dies := ["kill_bursts_enabled", "kill_size", "kill_opacity", "kill_fade_out", "kill_light", "kill_ring_size", "kill_ring_width", "bits_opacity", "body_piece_time"]
+	for old: Array in [["FX", dies, ": kill"], ["Kill sparks", [], ": kill sparks"], ["Kill chunks", [], ": kill chunks"], ["Kill embers", [], ": kill embers"],
+			["Clean cut", [], ": sword kill"], ["Punch kill", [], ": punch kill"], ["Burnt kill", [], ": explosion kill"]]:
+		_hand_out(ov, old[0], old[1], LabLayout.KILLS.map(func(t: String) -> String: return t + String(old[2])))
+	var hits: Array = LabLayout.SPARKS_OF.keys().filter(func(s: String) -> bool: return s.ends_with(" hit sparks"))
+	_hand_out(ov, "Fight feel", ["hit_bits", "hit_bits_speed"], hits)
+	_hand_out(ov, "Hit sparks", [], hits)
+	_hand_out(ov, "Other ground rings", [], ["Sword plunge ring", "Jump pad ring", "Checkpoint ring", "Falling rock ring", "Recording mark ring", "Winch: crash ring",
+		"Reaction: Chain shock ring", "Reaction: Flare ring", "Reaction: Shatter ring", "Reaction: Spike ring", "Reaction: Steam ring", "Reaction: Thaw ring"])
+	_hand_out(ov, "Small bursts", [], ["Heal flask burst sparks", "Lava burn burst sparks", "Breaking cover burst sparks", "Boss kill confetti", "Leprechaun gold sparks"])
+
+
+## What was tuned in `from` (these settings of it; none named = all) goes to every section in `to` and is gone
+## from there. One already tuned in its new place stays.
+static func _hand_out(ov: Dictionary, from: String, names: Array, to: Array) -> void:
+	var had: Variant = ov[from] if ov.has(from) else null
+	if not had is Dictionary:
+		return
+	var moving := {}
+	for k: String in (had as Dictionary).keys():
+		if names.is_empty() or names.has(k):
+			moving[k] = had[k]
+			(had as Dictionary).erase(k)
+	if (had as Dictionary).is_empty():
+		ov.erase(from)
+	if moving.is_empty():
+		return
+	for s: String in to:
+		var now: Dictionary = ov.get(s, {})
+		now.merge(moving)
+		ov[s] = now
 
 
 ## Everything that explodes: how many metres its blast was when all explosions shared one set of settings (or what it was
@@ -1259,7 +1314,7 @@ func path_of(section: String, group: String) -> String:
 ## Sections that come as many parts of one thing (an enemy's moves and parts, the reactions): each
 ## folds as one inside its category.
 func _is_nested(section: String) -> bool:
-	return section.begins_with("Reaction: ") or (kit != null and kit.names.has(section))
+	return (section.contains(": ") and not section.begins_with("Condition: ")) or (kit != null and kit.names.has(section))
 
 
 ## The tab a knob is shown in (its group may sit somewhere else than its section).
@@ -1340,7 +1395,11 @@ func _lay_out() -> Array[String]:
 			_tab_cats[place[0]].append([place[1], cats[key]])
 		(cats[key] as Array).append(e)
 	var foes: Array = _tab_cats.get("Enemies", [])   # (each enemy right after what goes for all of them)
-	var own: Array = foes.filter(func(c: Array) -> bool: return kit != null and kit.names.has(c[1][0]))
+	var in_fight := func(e: String) -> bool: return kit != null and kit.names.has(e)
+	var own: Array = foes.filter(func(c: Array) -> bool: return (c[1] as Array).any(in_fight))
+	for c: Array in own:   # (its numbers and moves first, then how it dies)
+		var more: Array = (c[1] as Array).filter(func(e: String) -> bool: return not in_fight.call(e))
+		c[1] = (c[1] as Array).filter(in_fight) + more
 	if not own.is_empty():
 		var rest: Array = foes.filter(func(c: Array) -> bool: return not own.has(c))
 		_tab_cats["Enemies"] = rest.slice(0, 1) + own + rest.slice(1)

@@ -10,6 +10,7 @@ extends StaticBody3D
 @export var move_amp := 0.0             ## how far the target slides side to side, in metres (0 = stands still)
 @export var move_speed := 1.5   ## how fast the target slides
 @export var respawn_time := 2.5   ## seconds before a destroyed target comes back
+@export var kill: KillLook   ## how it dies, its own (a KillLook file: resources/fx/kills/); empty: the plain one
 @export var head_height := 1.25         ## hits above this height (metres from its feet) count as head shots
 
 @onready var visual: Node3D = $Visual
@@ -96,27 +97,28 @@ func _on_died(crit: bool) -> void:
 	if _squash != null:
 		_squash.kill()
 	var tw := _physics_tween()
-	var cut := Combat.now.cut if Fx.clean_cut.enabled else null
-	var flies := Combat.now.throws != Vector3.ZERO and Fx.punch_kill.enabled
-	var burns := not flies and cut == null and Combat.now.tags.has("explosive") and Fx.burnt_kill.enabled
+	var dies := kill if kill != null else Fx.kill_look
+	var cut := Combat.now.cut if dies.cut.enabled else null
+	var flies := Combat.now.throws != Vector3.ZERO and dies.punch.enabled
+	var burns := not flies and cut == null and Combat.now.tags.has("explosive") and dies.burn.enabled
 	if flies:   # (killed by a fist: it flies off whole and breaks where it lands)
-		Fx.throw_body(visual, Combat.now.throws, color)
+		Fx.throw_body(visual, Combat.now.throws * (dies.punch.hook_punch_mult if Combat.now.source == &"hook punch" else 1.0), color, [], Callable(), dies)
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
 	elif burns:   # (killed by an explosion: it burns away whole)
-		var b := Fx.burn_away(visual, _hit_at)
+		var b := Fx.burn_away(visual, _hit_at, dies)
 		if b != null:
 			_halves = [b]
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
 	elif cut != null:   # (killed by a blade: it falls in two)
-		_halves = Fx.cut_apart(visual, cut, _hit_way)
+		_halves = Fx.cut_apart(visual, cut, _hit_way, dies)
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.001)
 	else:
 		tw.tween_property(visual, "scale", Vector3(1.6, 1.6, 1.6), 0.07)
 		tw.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.1)
 	Fx.hitstop(0.09 if crit else 0.06)
 	Fx.shake(0.55 if crit else 0.45)
-	if not flies and (cut == null or Fx.clean_cut.burst_too) and (not burns or Fx.burnt_kill.burst_too):
-		Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way)
+	if not flies and (cut == null or dies.cut.burst_too) and (not burns or dies.burn.burst_too):
+		Fx.kill(global_position + Vector3(0.0, 1.1, 0.0), color, [], _hit_way, dies)
 	get_tree().create_timer(respawn_time).timeout.connect(health.revive)
 
 

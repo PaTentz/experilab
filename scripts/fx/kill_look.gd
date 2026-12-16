@@ -1,0 +1,41 @@
+class_name KillLook
+extends Resource
+## How one kind of enemy dies (resources/fx/kills/): its burst (flash, ring, light, sparks, chunks, embers),
+## its pieces, and what a sword, a fist and an explosion do to its body. One file per enemy
+## (FighterFeel.kill, Target.kill); each is that enemy's own sections of the Lab, shared with nobody.
+
+## It bursts apart when it dies: the flash, the ring, the sparks and its pieces. Off: none of them.
+@export var kill_bursts_enabled := true
+## How big the white flash is (1 = 3 metres across). 0 = none.
+@export_range(0.0, 20.0, 0.1) var kill_size := 1.0
+## How solid the burst is (the flash, the ring and their light). 0 = gone.
+@export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0
+## How long the burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long.
+@export_range(0.1, 20.0, 0.1) var kill_fade_out := 1.0
+## How strongly it lights up the place around it (1 = normal, 0 = not at all).
+@export_range(0.0, 30.0, 0.1) var kill_light := 1.0
+## How far the ring goes (1 = 4 metres). 0 = no ring.
+@export_range(0.0, 20.0, 0.1) var kill_ring_size := 1.0
+## How wide that ring is, as a share of its size: 0.02 = a thin line, 1 = filled to the middle.
+@export_range(0.01, 1.0, 0.01) var kill_ring_width := 0.06
+## How solid the pieces of its body are when it breaks apart. 0 = gone.
+@export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0
+## How long those pieces lie around before they shrink away, in seconds (each one a little more or less).
+@export_range(0.2, 30.0, 0.1) var body_piece_time := 1.5
+
+## (each a section of its own in the Lab)
+@export var sparks: SparkLook
+@export var chunks: SparkLook
+@export var embers: SparkLook
+@export var cut: CleanCutLook      ## killed by a sword
+@export var punch: PunchKillLook   ## killed by a fist
+@export var burn: BurntKillLook    ## killed by an explosion
+
+
+## Its sections of the Lab, all under `title` (LabLayout: they sit with that enemy).
+func lab_sections(title: String) -> Array:
+	var out := []
+	for e: Array in [["kill", self], ["kill sparks", sparks], ["kill chunks", chunks], ["kill embers", embers],
+			["sword kill", cut], ["punch kill", punch], ["explosion kill", burn]]:
+		out.append(["%s: %s" % [title, e[0]], [e[1]], "Enemies", false])
+	return out

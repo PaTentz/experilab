@@ -599,7 +599,7 @@ func _fall(delta: float) -> void:
 				_hurt(tg[0], a, damage, away.normalized() if away.length() > 0.05 else Vector3.FORWARD)
 	if landed:
 		var at := Vector3(_rock.global_position.x, _ground, _rock.global_position.z)
-		Fx.shockwave(at + Vector3.UP * 0.05, maxf(size.x, size.z) * 1.2, Color(0.75, 0.7, 0.62, 0.6))
+		Fx.shockwave(at + Vector3.UP * 0.05, maxf(size.x, size.z) * 1.2, Color(0.75, 0.7, 0.62, 0.6), Fx.falling_rock_ring)
 		_shake_near(at, 0.35)
 		Sfx.play("blast", at, 0.35, 1.8)
 		_enter(State.SPENT)

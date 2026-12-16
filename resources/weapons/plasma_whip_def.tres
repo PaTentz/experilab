@@ -8,10 +8,12 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/whip_lash.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/whip_pull.tres" id="act_2"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/fx/hits/plasma_whip.tres" id="own_hits"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"plasma_whip"
+hit_sparks = ExtResource("own_hits")
 title = "plasma whip"
 kind = 2
 melee = ExtResource("2_melee")

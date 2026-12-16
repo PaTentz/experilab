@@ -90,11 +90,13 @@ func landed(fall_speed: float) -> void:
 	Fx.shockwave(at + Vector3.UP * 0.05, slam_radius, slam_color, Fx.slam_ring)
 	player.move_feel.play(&"slam_land", power)
 	player.camera.land_impulse(fall_speed * 0.6)
+	var blow := Strike.new()
+	blow.hit_sparks = Fx.slam_hits
 	for t: Node in Combat.hittables(get_tree()):
 		var d := maxf(Combat.surface_distance(t, at), 0.0)
 		if d <= slam_radius and Combat.can_hurt(t) and Combat.reaches(at + Vector3.UP * 0.3, t):   # (not through a wall)
 			var dmg := slam_damage * power * lerpf(1.0, 0.5, d / slam_radius)
-			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at))   # (the weapon in your hands adds its slam effects)
+			var result := Combat.strike_bare(t, &"slam", dmg, Combat.closest_point(t, at), 1, blow)   # (the weapon in your hands adds its slam effects)
 			if result.damage > 0.0:
 				player.hit_confirmed.emit(result)
 	if Input.is_action_pressed("slide"):

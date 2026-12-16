@@ -46,6 +46,9 @@ extends Node
 ## The animation in its Moves player it plays when it dies (then it's gone); empty or missing =
 ## it bursts at once.
 @export var death_animation := &"death"
+## How it dies, its own (a KillLook file: resources/fx/kills/): its burst, and what a sword, a fist and an
+## explosion do to its body. Empty: the plain one.
+@export var kill: KillLook
 ## The colour of its burst when it dies (the flash of light and the ring).
 @export var death_color := Color(0.85, 0.3, 0.3)
 ## The colours of the little bits that fly out; empty = party confetti.
@@ -121,15 +124,20 @@ func hit_it(damage: float, from: Vector3) -> void:
 	_do_twitch(from, ff.lean(blast) if ff != null else 1.0)
 
 
+## How it dies.
+func kill_look() -> KillLook:
+	return kill if kill != null else Fx.kill_look
+
+
 ## It's dead: its body flies apart (killed by a blade: cut in two along `cut`), with its sound and a shake.
 func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
 	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
-	if cut != null and Fx.clean_cut.enabled:
+	if cut != null and kill_look().cut.enabled:
 		_clear_flash()
-		Fx.cut_apart(body, cut, way)
+		Fx.cut_apart(body, cut, way, kill_look())
 	elif death_pieces > 0.0:
 		_clear_flash()
-		Fx.shatter(body, way, death_pieces)
+		Fx.shatter(body, way, death_pieces, kill_look())
 
 
 
@@ -137,14 +145,14 @@ func fall_apart(body: Node3D, way: Vector3, cut: BladeCut = null) -> void:
 ## sound, its shake and its burst there.
 func fly_off(body: Node3D, way: Vector3) -> void:
 	_clear_flash()
-	Fx.throw_body(body, way, death_color, death_bits, _heard.bind(death_sound, death_shake))
+	Fx.throw_body(body, way, death_color, death_bits, _heard.bind(death_sound, death_shake), kill_look())
 
 
 ## Killed by an explosion: its whole body burns away like paper from `at`, with its sound and its shake.
 func burn_away(body: Node3D, at: Vector3) -> void:
 	_heard((get_parent() as Node3D).global_position + Vector3.UP, death_sound, death_shake)
 	_clear_flash()
-	Fx.burn_away(body, at)
+	Fx.burn_away(body, at, kill_look())
 
 
 # A death heard and felt at `at` (static: a thrown body breaks after its fighter may be gone).

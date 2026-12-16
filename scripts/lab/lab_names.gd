@@ -48,9 +48,6 @@ const NAMES := {
 		"bullet_holes_enabled": "Bullet Holes",
 		"casings_enabled": "Shell Casings",
 		"max_casings": "Max Shell Casings",
-		"kill_bursts_enabled": "Kill Burst",
-		"kill_opacity": "Kill Burst Opacity",
-		"kill_fade_out": "Kill Burst Fade Out",
 		"slash_opacity": "Sword Arc Opacity",
 		"glow_core": "White Center",
 		"glow_power": "Glow Brightness",
@@ -72,8 +69,6 @@ const NAMES := {
 		"meter_opacity": "Build-Up Ring Opacity",
 		"meter_size": "Build-Up Ring Size",
 		"coat_opacity": "Body Color Opacity",
-		"kill_size": "Kill Flash Size",
-		"bits_opacity": "Body Pieces Opacity",
 		"casing_time": "Shell Casing Time",
 	},
 	"Kill moment": {
@@ -510,8 +505,6 @@ const NAMES := {
 	},
 	"Fight feel": {
 		"fight_feel": "Overall Strength",
-		"hit_bits": "Hit Spark Amount",
-		"hit_bits_speed": "Hit Spark Speed",
 		"big_hit_at": "Big Hit Damage",
 		"enemy_lean": "Enemy Hit Reaction",
 		"dash_kill_freeze": "Dash Kill Freeze",
@@ -856,7 +849,19 @@ const NAMES := {
 		"explosion_smoke": "Explosion Smoke Opacity",
 		"explosion_ring_fade": "Explosion Ring Fade Out",
 	},
+	"kill": {
+		"kill_bursts_enabled": "Kill Burst",
+		"kill_opacity": "Kill Burst Opacity",
+		"kill_fade_out": "Kill Burst Fade Out",
+		"kill_size": "Kill Flash Size",
+		"bits_opacity": "Body Pieces Opacity",
+	},
+	"burst": {
+		"light": "Burst Light",
+	},
 	"sparks": {
+		"hit_bits": "Hit Spark Amount",
+		"hit_bits_speed": "Hit Spark Speed",
 		"count": "Spark Count",
 		"size": "Spark Size",
 		"streak": "Streak Length",
@@ -944,7 +949,11 @@ static func doc(section: String, prop: String) -> String:
 ## Where a section's names may be, the closest first.
 static func _homes(section: String) -> Array[String]:
 	var out: Array[String] = [section]
-	if section.contains(": "):
+	if section.contains(": ") and (section.ends_with(" sparks") or section.ends_with(" chunks") or section.ends_with(" embers")):
+		out.append("sparks")
+	elif section.contains(": ") and section.ends_with(" ring"):
+		out.append("ring")
+	elif section.contains(": "):
 		var before := section.get_slice(": ", 0)
 		var after := section.get_slice(": ", 1)
 		if before in ["Condition", "Reaction"]:
@@ -957,11 +966,13 @@ static func _homes(section: String) -> Array[String]:
 		out.append("melee")
 	elif section.ends_with(" shots") or section.ends_with(" grenade"):
 		out.append("shots")
-	elif section.ends_with(" sparks") or section in ["Kill chunks", "Kill embers", "Small bursts"]:
+	elif section.ends_with(" sparks") or section == "Boss kill confetti":
 		out.append("sparks")
+	elif section.ends_with(" burst"):
+		out.append("burst")
 	elif section.ends_with(" explosion"):
 		out.append("explosion")
-	elif section.ends_with(" ring") or section.ends_with(" ground rings"):
+	elif section.ends_with(" ring"):
 		out.append("ring")
 	elif LabLayout.is_gun(section):
 		out.append("gun")

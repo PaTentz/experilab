@@ -428,7 +428,7 @@ func pop_fx() -> void:
 	if NetNpcs.copies():
 		net_hide_until = Time.get_ticks_msec() + 1500
 	var at := global_position + Vector3.UP * 0.3
-	Fx.confetti(at, [Color(1.0, 0.82, 0.2), Color(1.0, 0.92, 0.45), Color(0.95, 0.7, 0.1)])
+	Fx.confetti(at, Fx.leprechaun_gold, [Color(1.0, 0.82, 0.2), Color(1.0, 0.92, 0.45), Color(0.95, 0.7, 0.1)])
 	Fx.impact(at, Color(1.0, 0.85, 0.3), 1.6)
 	cue.emit(&"coins")
 	visible = false

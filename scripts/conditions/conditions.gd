@@ -449,7 +449,7 @@ func _react(r: ReactionDef, hit: HitInfo, depth: int) -> float:
 	if r.word != "":
 		Fx.word(at + Vector3.UP * 0.9, r.word, r.color)
 	if r.burst:
-		Fx.shockwave(at, r.radius if r.radius > 0.0 else 1.5, r.color)
+		Fx.shockwave(at, r.radius if r.radius > 0.0 else 1.5, r.color, r.ring)
 	if r.sound != "":
 		Sfx.play(r.sound, at)
 	reacted.emit(r)

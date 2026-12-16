@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://dhpkw6m6cjxwo" path="res://scripts/kit/reflex_def.gd" id="8"]
 [ext_resource type="Script" uid="uid://b2meufvkdlvc2" path="res://scripts/kit/feel.gd" id="9"]
 [ext_resource type="AnimationLibrary" path="res://resources/kit/anims/dummy_body.tres" id="body_anims"]
+[ext_resource type="Resource" path="res://resources/fx/kills/test_dummy.tres" id="own_kill"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 
@@ -157,3 +158,4 @@ reflexes = Array[ExtResource("8")]([SubResource("reflex_back"), SubResource("ref
 
 [node name="Feel" type="Node" parent="." unique_id=1114861741]
 script = ExtResource("9")
+kill = ExtResource("own_kill")

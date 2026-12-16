@@ -4,10 +4,12 @@
 [ext_resource type="Resource" uid="uid://dy06stqe7hwma" path="res://resources/conditions/burning.tres" id="burning"]
 [ext_resource type="Resource" uid="uid://b2u1nnafw27ka" path="res://resources/conditions/frozen.tres" id="frozen"]
 [ext_resource type="Resource" uid="uid://6j7vjh5vhqcw" path="res://resources/conditions/wet.tres" id="wet"]
+[ext_resource type="Resource" path="res://resources/fx/reaction_rings/thaw.tres" id="own_ring"]
 
 [resource]
 script = ExtResource("1")
 id = &"thaw"
+ring = ExtResource("own_ring")
 title = "Thaw"
 word = "THAWED"
 about = "Fire on ice melts it: it can move again, wet, in a cloud of steam."

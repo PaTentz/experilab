@@ -5,10 +5,12 @@
 [ext_resource type="Script" uid="uid://bim3pbvfkndko" path="res://scripts/weapons/weapon_effect.gd" id="4_ip422"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/launch.tres" id="act_1"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
+[ext_resource type="Resource" path="res://resources/fx/hits/test_launcher.tres" id="own_hits"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"test_launcher"
+hit_sparks = ExtResource("own_hits")
 title = "test launcher"
 lab_section = "Test launcher"
 lab_tab = "Testing"

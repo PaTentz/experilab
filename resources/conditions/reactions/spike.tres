@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bbxj2vcnpfmtj" path="res://scripts/conditions/reaction_def.gd" id="1"]
 [ext_resource type="Resource" uid="uid://b6pvv6cckl0u4" path="res://resources/conditions/launched.tres" id="launched"]
+[ext_resource type="Resource" path="res://resources/fx/reaction_rings/spike.tres" id="own_ring"]
 
 [resource]
 script = ExtResource("1")
 id = &"spike"
+ring = ExtResource("own_ring")
 title = "Spike"
 word = "SPIKED"
 about = "A slam or an explosive on something in the air drives it into the floor: more damage and a big posture blow."

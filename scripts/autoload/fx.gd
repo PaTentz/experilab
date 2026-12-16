@@ -41,13 +41,11 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export var impacts_enabled := true   ## hits make a puff and sparks where they land
 @export var bullet_holes_enabled := true   ## shots leave holes on walls and floors
 @export var casings_enabled := true   ## guns throw out empty shell casings
-@export var kill_bursts_enabled := true   ## enemies burst apart when they die
 @export_range(0, 400) var max_bullet_holes := 80   ## the most bullet holes kept at once; the oldest goes when a new one comes. More = walls stay marked longer, a bit slower
 @export_range(0.5, 120.0, 0.5) var bullet_hole_time := 5.0   ## how long a bullet hole stays before it shrinks away, in seconds
 @export_range(0, 100) var max_casings := 24   ## the most shell casings lying around at once; the oldest goes first. More = messier floors, a bit slower
 @export_range(0.2, 60.0, 0.1) var casing_time := 2.0   ## how long a shell casing lies around, in seconds
 @export_range(0, 400) var max_body_pieces := 48   ## the most pieces of broken bodies lying around at once; the oldest goes first. More = messier fights, a bit slower
-@export_range(0.2, 30.0, 0.1) var body_piece_time := 1.5   ## how long pieces of a broken body lie around before they shrink away, in seconds (each one a little more or less)
 
 @export_group("Transparency")
 @export_range(0.0, 1.0, 0.05) var effects_opacity := 1.0      ## one slider over every effect of a fight (bullets, gun flashes, hits, explosions, rings, bits, the sword's arc): 1 = as they are, 0.5 = you see through them, 0 = gone. Enemies' own shots stay solid, so you can always see them coming
@@ -65,13 +63,6 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 2.0, 0.05) var rope_fade_out := 0.0        ## how long the rope takes to fade away after you let go, in seconds. 0 = gone at once
 @export_range(0.0, 1.0, 0.05) var hit_flash_opacity := 1.0    ## how solid the round flash where something gets hit is (every weapon, walls too). Each gun has its own on top, with the gun in the Weapons tab. 0 = gone
 @export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
-@export_range(0.0, 1.0, 0.05) var kill_opacity := 1.0         ## how solid the burst of a kill is (the white flash, the ring and their light). 0 = gone
-@export_range(0.0, 20.0, 0.1) var kill_size := 1.0  ## how big the white flash of a kill is (1 = 3 metres across). 0 = none
-@export_range(0.0, 20.0, 0.1) var kill_ring_size := 1.0  ## how far the ring of a kill goes (1 = 4 metres). 0 = no ring
-@export_range(0.01, 1.0, 0.01) var kill_ring_width := 0.06  ## how wide that ring is, as a share of its size: 0.02 = a thin line, 1 = filled to the middle
-@export_range(0.0, 30.0, 0.1) var kill_light := 1.0  ## how strongly a kill lights up the place around it (1 = normal, 0 = not at all)
-@export_range(0.1, 20.0, 0.1) var kill_fade_out := 1.0         ## how long that burst takes to fade out: 1 = as normal (about 0.3 seconds), 2 = twice as long
-@export_range(0.0, 1.0, 0.05) var bits_opacity := 1.0         ## how solid the pieces of a body that breaks apart are. 0 = gone
 
 @export_group("Soft bullets")
 ## On = bullets, their trails and beams are soft lines of light. Off = the solid bars they were before.
@@ -294,7 +285,7 @@ func finisher(at: Vector3, target: Node3D = null) -> void:
 		return
 	slowmo(finisher_slowmo, finisher_time)
 	for i in 6:
-		confetti(at + Vector3(randf_range(-2.5, 2.5), randf_range(1.0, 5.0), randf_range(-2.5, 2.5)))
+		confetti(at + Vector3(randf_range(-2.5, 2.5), randf_range(1.0, 5.0), randf_range(-2.5, 2.5)), boss_confetti)
 	var p := Players.local()
 	if p != null:
 		p.camera.punch_fov(-14.0)
@@ -606,25 +597,29 @@ func bullet_hole(at: Vector3, normal: Vector3) -> void:
 	tw.tween_callback(m.queue_free)
 
 
-## bits: the colours of the bits that fly out (empty = the usual party confetti).
-func kill_burst(at: Vector3, color: Color, bits: Array = []) -> void:
-	_flash_and_ring(at, color, Vector3.UP, 1.0, 1.0, 0.15, 1.0, 1.0, 1.0)
-	confetti(at, bits)
+## A small burst, as `look` says (null: `small_burst`), with sparks in all colours.
+func kill_burst(at: Vector3, color: Color, look: BurstLook = null) -> void:
+	if look == null:
+		look = small_burst
+	_flash_and_ring(at, color, Vector3.UP, look.flash_size, look.ring_size, look.ring_width, look.light, look.flash_opacity, look.flash_fade_out)
+	confetti(at, look.sparks)
 
 
 ## An enemy dies: a flash, a ring punched out the way your hit went (`way`), glowing streaks that way in
-## its colours, chunks of it that bounce, embers that hang in the air. Its own settings in the Lab.
-func kill(at: Vector3, color: Color, bits: Array = [], way := Vector3.ZERO) -> void:
-	if not kill_bursts_enabled:
+## its colours, chunks of it that bounce, embers that hang in the air. `look`: that enemy's own (null: `kill_look`).
+func kill(at: Vector3, color: Color, bits: Array = [], way := Vector3.ZERO, look: KillLook = null) -> void:
+	if look == null:
+		look = kill_look
+	if not look.kill_bursts_enabled:
 		return
 	var along := way.normalized() if way.length() > 0.01 else Vector3.UP
-	_flash_and_ring(at, color, along, kill_size, kill_ring_size, kill_ring_width, kill_light, kill_opacity, kill_fade_out)
+	_flash_and_ring(at, color, along, look.kill_size, look.kill_ring_size, look.kill_ring_width, look.kill_light, look.kill_opacity, look.kill_fade_out)
 	var body: Array = bits if not bits.is_empty() else [color, color.lightened(0.4), color.darkened(0.6)]
 	var hot: Array = [color] + body.filter(func(c: Color) -> bool: return c.get_luminance() > 0.2)   # (its dark bits don't glow: they're chunks)
 	var out := along + Vector3.UP * 0.3
-	spray(kill_sparks, at, out, hot)
-	spray(kill_chunks, at, out, body)
-	spray(kill_embers, at, Vector3.UP, hot)
+	spray(look.sparks, at, out, hot)
+	spray(look.chunks, at, out, body)
+	spray(look.embers, at, Vector3.UP, hot)
 
 
 func _flash_and_ring(at: Vector3, color: Color, facing: Vector3, flash_size: float, ring_size: float, ring_width: float, bright: float, opacity: float, fade: float) -> void:
@@ -902,14 +897,16 @@ func _update_numbers(delta: float) -> void:
 		l.visible = true
 
 
-func confetti(center: Vector3, colors: Array = []) -> void:
-	spray(small_burst, center, Vector3.UP, colors if not colors.is_empty() else _party)
+func confetti(center: Vector3, look: SparkLook, colors: Array = []) -> void:
+	spray(look, center, Vector3.UP, colors if not colors.is_empty() else _party)
 
 
-## A hit knocks small bits off: `count` of them, the way `way` goes at about `speed` m/s.
-func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array = []) -> void:
+## A hit knocks small bits off: `count` of them, the way `way` goes at about `speed` m/s. `look`: what hit it has its own (null: `hit_sparks`).
+func hit_bits(at: Vector3, way: Vector3, count: int, speed: float, colors: Array = [], look: HitSparkLook = null) -> void:
+	if look == null:
+		look = hit_sparks
 	if impacts_enabled:
-		spray(hit_sparks, at, way, colors if not colors.is_empty() else [Color(1.0, 0.85, 0.5)], 1.0, count, speed / maxf(hit_sparks.speed, 0.01), 1.0, 1.0)
+		spray(look, at, way, colors if not colors.is_empty() else [Color(1.0, 0.85, 0.5)], 1.0, count, speed / maxf(look.speed, 0.01), 1.0, 1.0)
 
 
 const SPARKS := preload("res://assets/shaders/sparks.gdshader")
@@ -923,21 +920,58 @@ const EXPLODERS := [
 	["Gunner rock explosion", preload("res://resources/fx/gunner_rock_explosion.tres"), "Enemies"],
 	["Gunner falling star explosion", preload("res://resources/fx/gunner_star_explosion.tres"), "Enemies"],
 	["Gunner oil glob explosion", preload("res://resources/fx/gunner_oil_explosion.tres"), "Enemies"]]
-var kill_sparks: SparkLook = preload("res://resources/fx/kill_sparks.tres")
-var clean_cut: CleanCutLook = preload("res://resources/fx/clean_cut.tres")   ## a sword kill: the body in two
-var punch_kill: PunchKillLook = preload("res://resources/fx/punch_kill.tres")   ## a fist's kill: the body flies off whole
-var burnt_kill: BurntKillLook = preload("res://resources/fx/burnt_kill.tres")   ## a body killed by an explosion burns away
 var parry_glass: AirGlassLook = preload("res://resources/fx/parry_glass.tres")   ## a parry cracks the air
-var kill_chunks: SparkLook = preload("res://resources/fx/kill_chunks.tres")
-var kill_embers: SparkLook = preload("res://resources/fx/kill_embers.tres")
-var small_burst: SparkLook = preload("res://resources/fx/small_burst.tres")   ## (the heal flask's, splashes', a boss kill's confetti)
-var hit_sparks: SparkLook = preload("res://resources/fx/hit_sparks.tres")
 var parry_sparks: SparkLook = preload("res://resources/fx/parry_sparks.tres")
-## How the rings along the ground look.
+## How each enemy dies: its name in the Lab, its look (FighterFeel.kill, Target.kill). One each, shared with nobody.
+const KILLS := [
+	["Hasp", preload("res://resources/fx/kills/hasp.tres")],
+	["Winch", preload("res://resources/fx/kills/winch.tres")],
+	["Gunner Dummy", preload("res://resources/fx/kills/gunner_dummy.tres")],
+	["Test Dummy", preload("res://resources/fx/kills/test_dummy.tres")],
+	["Practice targets", preload("res://resources/fx/kills/target.tres")]]
+var kill_look: KillLook = preload("res://resources/fx/kills/other.tres")   ## only for an enemy that was given none of its own (not in the Lab)
+## The sparks off an enemy you hit, for each thing you hit with: its section in the Lab, its look, its tab.
+const HITS := [
+	["Pistol hit sparks", preload("res://resources/fx/hits/pistol.tres"), "Weapons"],
+	["Assault rifle hit sparks", preload("res://resources/fx/hits/rifle.tres"), "Weapons"],
+	["Shotgun hit sparks", preload("res://resources/fx/hits/shotgun.tres"), "Weapons"],
+	["Rail hit sparks", preload("res://resources/fx/hits/rail.tres"), "Weapons"],
+	["Sniper hit sparks", preload("res://resources/fx/hits/sniper.tres"), "Weapons"],
+	["Sword hit sparks", preload("res://resources/fx/hits/sword.tres"), "Weapons"],
+	["Fire bow hit sparks", preload("res://resources/fx/hits/fire_bow.tres"), "Weapons"],
+	["Bomb launcher hit sparks", preload("res://resources/fx/hits/bomb_launcher.tres"), "Weapons"],
+	["Boomerang hit sparks", preload("res://resources/fx/hits/boomerang.tres"), "Weapons"],
+	["Hammer hit sparks", preload("res://resources/fx/hits/hammer.tres"), "Weapons"],
+	["Plasma whip hit sparks", preload("res://resources/fx/hits/plasma_whip.tres"), "Weapons"],
+	["Chainsaw hit sparks", preload("res://resources/fx/hits/chainsaw.tres"), "Weapons"],
+	["Test launcher hit sparks", preload("res://resources/fx/hits/test_launcher.tres"), "Testing"],
+	["Assault rifle grenade hit sparks", preload("res://resources/fx/hits/grenade.tres"), "Weapons"],
+	["Assault rifle grenade air hit sparks", preload("res://resources/fx/hits/grenade_air.tres"), "Weapons"],
+	["Punch hit sparks", preload("res://resources/fx/hits/punch.tres"), "Weapons"],
+	["Parried shot hit sparks", preload("res://resources/fx/hits/parried_shot.tres"), "Weapons"],
+	["Slam hit sparks", preload("res://resources/fx/hits/slam.tres"), "Movement"]]
+var hit_sparks: HitSparkLook = preload("res://resources/fx/hits/other.tres")   ## only for a hit that was given none of its own (not in the Lab)
+var punch_hits: HitSparkLook = preload("res://resources/fx/hits/punch.tres")
+var parried_shot_hits: HitSparkLook = preload("res://resources/fx/hits/parried_shot.tres")
+var slam_hits: HitSparkLook = preload("res://resources/fx/hits/slam.tres")
+## The rings along the ground, each its own (a reaction's: ReactionDef.ring).
 var slam_ring: RingLook = preload("res://resources/fx/slam_ring.tres")
 var double_jump_ring: RingLook = preload("res://resources/fx/double_jump_ring.tres")
 var parry_ring: RingLook = preload("res://resources/fx/parry_ring.tres")
-var ground_ring: RingLook = preload("res://resources/fx/ground_ring.tres")
+var sword_plunge_ring: RingLook = preload("res://resources/fx/sword_plunge_ring.tres")
+var jump_pad_ring: RingLook = preload("res://resources/fx/jump_pad_ring.tres")
+var checkpoint_ring: RingLook = preload("res://resources/fx/checkpoint_ring.tres")
+var falling_rock_ring: RingLook = preload("res://resources/fx/falling_rock_ring.tres")
+var mark_ring: RingLook = preload("res://resources/fx/mark_ring.tres")
+var winch_crash_ring: RingLook = preload("res://resources/fx/winch_crash_ring.tres")   ## (Tether.crash_ring)
+var ground_ring: RingLook = preload("res://resources/fx/ground_ring.tres")   ## only for a ring that was given no look of its own (not in the Lab)
+## The small bursts, each its own.
+var heal_flask_burst: BurstLook = preload("res://resources/fx/bursts/heal_flask.tres")
+var breaking_cover_burst: BurstLook = preload("res://resources/fx/bursts/breaking_cover.tres")
+var lava_burn_burst: BurstLook = preload("res://resources/fx/bursts/lava_burn.tres")   ## (LiquidKind.burn)
+var small_burst: BurstLook = preload("res://resources/fx/bursts/other.tres")   ## only for a burst that was given no look of its own (not in the Lab)
+var boss_confetti: SparkLook = preload("res://resources/fx/bursts/boss_confetti.tres")
+var leprechaun_gold: SparkLook = preload("res://resources/fx/bursts/leprechaun_gold.tres")
 var _party: Array = range(8).map(func(i: int) -> Color: return Color.from_hsv(i / 8.0, 0.7, 1.0))
 var _spark_mesh: BoxMesh
 
@@ -1025,9 +1059,11 @@ var _pieces: Array[RigidBody3D] = []
 
 
 ## A body breaks into its own meshes: each flies off (`speed` m/s, mostly along `way`, spinning),
-## bounces on the level, shrinks and is gone. The body itself is left as it was.
-func shatter(body: Node3D, way: Vector3, speed: float) -> void:
-	if not kill_bursts_enabled:
+## bounces on the level, shrinks and is gone. The body itself is left as it was. `look`: that enemy's own.
+func shatter(body: Node3D, way: Vector3, speed: float, look: KillLook = null) -> void:
+	if look == null:
+		look = kill_look
+	if not look.kill_bursts_enabled:
 		return
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var from := n as MeshInstance3D
@@ -1041,7 +1077,7 @@ func shatter(body: Node3D, way: Vector3, speed: float) -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = from.mesh
 		m.material_override = from.material_override
-		m.transparency = 1.0 - bits_opacity * effects_opacity
+		m.transparency = 1.0 - look.bits_opacity * effects_opacity
 		var col := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = (from.mesh.get_aabb().size * from.global_basis.get_scale()).max(Vector3.ONE * 0.06)
@@ -1057,7 +1093,7 @@ func shatter(body: Node3D, way: Vector3, speed: float) -> void:
 		rb.reset_physics_interpolation()
 		_pieces.append(rb)
 		var tw := m.create_tween()
-		tw.tween_interval(body_piece_time * randf_range(0.8, 1.2))
+		tw.tween_interval(look.body_piece_time * randf_range(0.8, 1.2))
 		tw.tween_property(m, "scale", Vector3.ONE * 0.01, 0.3).set_ease(Tween.EASE_IN)
 		tw.tween_callback(rb.queue_free)
 	_pieces = _pieces.filter(func(p: Variant) -> bool: return is_instance_valid(p))
@@ -1065,16 +1101,19 @@ func shatter(body: Node3D, way: Vector3, speed: float) -> void:
 		(_pieces.pop_front() as RigidBody3D).queue_free()
 
 
-## A blade killed it: its body in two halves that slide apart along the cut (look: `clean_cut`). The body
+## A blade killed it: its body in two halves that slide apart along the cut (look: that enemy's `cut`). The body
 ## itself is left as it was.
-func cut_apart(body: Node3D, cut: BladeCut, way: Vector3) -> Array[RigidBody3D]:
-	return BodyCutter.cut(_root, body, cut, clean_cut, way, clean_cut.opacity * effects_opacity)
+func cut_apart(body: Node3D, cut: BladeCut, way: Vector3, dies: KillLook = null) -> Array[RigidBody3D]:
+	var look := (dies if dies != null else kill_look).cut
+	return BodyCutter.cut(_root, body, cut, look, way, look.opacity * effects_opacity)
 
 
 ## A fist killed it: its body flies off whole along `way` (its length: how much harder than normal; look:
-## `punch_kill`) and breaks on what it hits: pieces, its burst in `color` and `bits`, and `then` (where).
-func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then := Callable()) -> ThrownBody:
-	var look := punch_kill
+## that enemy's `punch`) and breaks on what it hits: pieces, its burst in `color` and `bits`, and `then` (where).
+func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then := Callable(), dies: KillLook = null) -> ThrownBody:
+	if dies == null:
+		dies = kill_look
+	var look := dies.punch
 	var t := BodyCutter.whole(_root, body, look.gravity, look.opacity * effects_opacity, ThrownBody.new()) as ThrownBody
 	if t == null:
 		return null
@@ -1082,9 +1121,9 @@ func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then
 	t.longest = look.longest_flight
 	t.farthest = look.farthest
 	t.broke.connect(func(at: Vector3, out: Vector3) -> void:
-		shatter(t, out, look.pieces_speed)
+		shatter(t, out, look.pieces_speed, dies)
 		if look.burst:
-			kill(at, color, bits, out)
+			kill(at, color, bits, out, dies)
 		if then.is_valid():
 			then.call(at))
 	var side := way.cross(Vector3.UP)
@@ -1094,9 +1133,9 @@ func throw_body(body: Node3D, way: Vector3, color: Color, bits: Array = [], then
 
 
 ## An explosion killed it: its whole body burns away like paper, from where the blast hit it (`at`; look:
-## `burnt_kill`). The body itself is left as it was.
-func burn_away(body: Node3D, at: Vector3) -> BurntBody:
-	var look := burnt_kill
+## that enemy's `burn`). The body itself is left as it was.
+func burn_away(body: Node3D, at: Vector3, dies: KillLook = null) -> BurntBody:
+	var look := (dies if dies != null else kill_look).burn
 	var b := BodyCutter.whole(_root, body, look.gravity, look.opacity * effects_opacity, BurntBody.new()) as BurntBody
 	if b == null:
 		return null
@@ -1184,20 +1223,29 @@ var lab_tab := "Hits & kills"   ## the Lab tab that section sits in
 ## Its other sections: a boss kill's moment, and how each burst of sparks looks.
 func lab_sections() -> Array:
 	var out := [["Kill moment", [kill_moment], "Hits & kills", false],
-		["Kill sparks", [kill_sparks], "Hits & kills", false],
-		["Kill chunks", [kill_chunks], "Hits & kills", false],
-		["Kill embers", [kill_embers], "Hits & kills", false],
-		["Clean cut", [clean_cut], "Hits & kills", false],
-		["Punch kill", [punch_kill], "Hits & kills", false],
-		["Burnt kill", [burnt_kill], "Hits & kills", false],
-		["Small bursts", [small_burst], "Hits & kills", false],
-		["Hit sparks", [hit_sparks], "Hits & kills", false, ["count", "speed"]],   # (how many and how fast: with the hit, in Fight feel)
+		["Boss kill confetti", [boss_confetti], "Hits & kills", false],
 		["Parry sparks", [parry_sparks], "Hits & kills", false],
-		["Slam ring", [slam_ring], "Hits & kills", false],
-		["Double jump ring", [double_jump_ring], "Hits & kills", false],
-		["Parry ring", [parry_ring], "Hits & kills", false],
 		["Parry glass", [parry_glass], "Hits & kills", false],
-		["Other ground rings", [ground_ring], "Hits & kills", false]]
+		["Slam ring", [slam_ring], "Movement", false],
+		["Double jump ring", [double_jump_ring], "Movement", false],
+		["Parry ring", [parry_ring], "Hits & kills", false],
+		["Sword plunge ring", [sword_plunge_ring], "Weapons", false],
+		["Jump pad ring", [jump_pad_ring], "World", false],
+		["Checkpoint ring", [checkpoint_ring], "World", false],
+		["Falling rock ring", [falling_rock_ring], "World", false],
+		["Recording mark ring", [mark_ring], "Testing", false],
+		["Winch: crash ring", [winch_crash_ring], "Enemies", false],
+		["Heal flask burst", [heal_flask_burst], "Health & style", false],
+		["Heal flask burst sparks", [heal_flask_burst.sparks], "Health & style", false],
+		["Lava burn burst", [lava_burn_burst], "World", false],
+		["Lava burn burst sparks", [lava_burn_burst.sparks], "World", false],
+		["Breaking cover burst", [breaking_cover_burst], "World", false],
+		["Breaking cover burst sparks", [breaking_cover_burst.sparks], "World", false],
+		["Leprechaun gold sparks", [leprechaun_gold], "World", false]]
+	for e: Array in KILLS:
+		out.append_array((e[1] as KillLook).lab_sections(e[0]))
+	for e: Array in HITS:
+		out.append([e[0], [e[1]], e[2], false, ["count", "speed"]])   # (how many and how fast: its Hit Spark Amount and Speed)
 	for e: Array in EXPLODERS:
 		var look: ExplosionLook = e[1]
 		out.append([e[0], [look], e[2], false])

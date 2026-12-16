@@ -141,6 +141,10 @@ static var BALL: ShotBody = preload("res://resources/kit/shot_bodies/ball.tres")
 @export var explosion: ExplosionLook
 ## ...and when you shot it in the air. Empty = the same as the one above.
 @export var air_explosion: ExplosionLook
+## The sparks that fly off an enemy it hits (or its blast). Empty = its weapon's.
+@export var hit_sparks: HitSparkLook
+## ...and when you shot it in the air. Empty = the same as the ones above.
+@export var air_hit_sparks: HitSparkLook
 
 @export_group("Sound")
 ## When it's fired (once per burst of its volley, not per projectile).

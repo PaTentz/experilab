@@ -1,7 +1,7 @@
 class_name BurntKillLook
 extends Resource
 ## How an enemy killed by an explosion burns away whole, like paper (Fx.burn_away;
-## resources/fx/burnt_kill.tres). A section of the Lab's Hits & kills tab.
+## KillLook.burn). Each enemy has its own: its section "Explosion kill" of the Lab.
 
 ## On: an enemy killed by an explosion (your grenade, a barrel...) stays in one piece and burns away like paper, starting where the blast hit it. Off: it bursts into pieces, like with any other weapon.
 @export var enabled := true

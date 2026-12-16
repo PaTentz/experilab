@@ -43,7 +43,7 @@ func _on_enter(p: Player) -> void:
 	_show()
 	if p == Players.local():
 		Sfx.play("coins", global_position, 0.5, 0.7)
-		Fx.shockwave(global_position + Vector3.UP * 0.05, 1.6, Color(0.45, 1.0, 0.6, 0.6))
+		Fx.shockwave(global_position + Vector3.UP * 0.05, 1.6, Color(0.45, 1.0, 0.6, 0.6), Fx.checkpoint_ring)
 
 
 func _lose(p: Player) -> void:

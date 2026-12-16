@@ -17,8 +17,6 @@ extends Node
 @export_range(0.0, 0.3, 0.005) var hook_punch_freeze := 0.12   ## a hook punch (hook an enemy, punch as you arrive) freezes the game this many seconds. 0 = only the normal punch's freeze
 @export_range(0.0, 1.0, 0.01) var hook_punch_shake := 0.6   ## how much a hook punch shakes the view, on top of a normal punch's shake
 @export_range(0.0, 2.0, 0.05) var enemy_lean := 1.0   ## how much more an enemy is thrown back by a big hit than by a small one. 0 = every hit moves it the same
-@export_range(0.0, 100.0, 0.05) var hit_bits := 1.0   ## how many bits fly off an enemy when you hit it, the way your hit went; more for bigger hits. 0 = none
-@export_range(0.0, 200.0, 0.5) var hit_bits_speed := 9.0   ## how fast those bits fly (m/s). More = a violent burst, less = they drop off
 
 @export_group("Your parries")
 @export_range(0.0, 0.4, 0.005) var parry_freeze := 0.16   ## a parry (fist or sword) freezes the game this many seconds: the moment you won. More = bigger, too much = it interrupts you
@@ -70,9 +68,10 @@ func landed(f: Fighter, hit: HitInfo, r: HitResult) -> void:
 		return
 	if not player.is_dashing():   # (through them, not into them)
 		Fx.hitstop(freeze_for(f.feel.blast if f.feel != null else r.damage))
-	if hit_bits > 0.0:
+	var sparks := hit.hit_sparks if hit.hit_sparks != null else Fx.hit_sparks   # (each weapon its own)
+	if sparks.hit_bits > 0.0:
 		var colors: Array = f.feel.death_bits if f.feel != null else []
-		Fx.hit_bits(hit.at, hit.from_dir, roundi(clampf(r.damage / 8.0, 2.0, 14.0) * hit_bits * fight_feel), hit_bits_speed, colors)
+		Fx.hit_bits(hit.at, hit.from_dir, roundi(clampf(r.damage / 8.0, 2.0, 14.0) * sparks.hit_bits * fight_feel), sparks.hit_bits_speed, colors, sparks)
 	if r.killed:
 		_killed(f)
 

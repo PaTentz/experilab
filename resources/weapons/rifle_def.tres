@@ -11,10 +11,12 @@
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="cd"]
 [ext_resource type="Resource" uid="uid://yin4ffbeghkb" path="res://resources/conditions/rattled.tres" id="rattled"]
 [ext_resource type="Resource" path="res://resources/weapons/streaks/rifle.tres" id="streak"]
+[ext_resource type="Resource" path="res://resources/fx/hits/rifle.tres" id="own_hits"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"rifle"
+hit_sparks = ExtResource("own_hits")
 title = "assault rifle"
 stats = ExtResource("2_stats")
 streak = ExtResource("streak")

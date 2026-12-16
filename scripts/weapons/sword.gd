@@ -557,7 +557,7 @@ func _on_slammed(fall: float) -> void:
 		_log_hit(result)
 		_hit_fx(hit_at, true)
 		_cut_mark(hit_at, player.camera.global_basis.x, true)   # across your view (you look down on it)
-	Fx.shockwave(at + Vector3.UP * 0.05, st.plunge_radius, glow_color(_power))
+	Fx.shockwave(at + Vector3.UP * 0.05, st.plunge_radius, glow_color(_power), Fx.sword_plunge_ring)
 
 
 func _tick_swing(delta: float) -> void:

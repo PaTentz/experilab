@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bbxj2vcnpfmtj" path="res://scripts/conditions/reaction_def.gd" id="1"]
 [ext_resource type="Resource" uid="uid://b2u1nnafw27ka" path="res://resources/conditions/frozen.tres" id="frozen"]
+[ext_resource type="Resource" path="res://resources/fx/reaction_rings/shatter.tres" id="own_ring"]
 
 [resource]
 script = ExtResource("1")
 id = &"shatter"
+ring = ExtResource("own_ring")
 title = "Shatter"
 word = "SHATTER"
 about = "A heavy hit (a slam, an explosive) on something frozen breaks the ice: two and a half times the damage and a big posture blow."

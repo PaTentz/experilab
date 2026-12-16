@@ -1104,7 +1104,7 @@ func _show_event(whose: int, kind: String, args: Array) -> void:
 		"jump":
 			Sfx.play("jump", at, 0.8)
 		"double_jump":
-			Fx.shockwave(r.global_position, 1.2, Color(0.75, 0.95, 1.0))
+			Fx.shockwave(r.global_position, 1.2, Color(0.75, 0.95, 1.0), Fx.double_jump_ring)
 			Sfx.play("jump", at, 0.7, 1.45)
 		"ability":   # [ability id, what, ...]: the move plays it (Ability.show_remote)
 			if args.size() >= 2 and args[0] is String and args[1] is String:

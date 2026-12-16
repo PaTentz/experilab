@@ -83,6 +83,8 @@ enum Kind { GUN, BLADE, SWUNG }
 @export var hit_word := "bullet"
 
 @export_group("Hits")
+## The sparks that fly off an enemy it hits, its own (a HitSparkLook file: resources/fx/hits/). Empty: the plain ones.
+@export var hit_sparks: HitSparkLook
 ## What its hits ARE, in the shared language (docs/boss_kit.md, 3): "bullet", "precise",
 ## "melee", "blade", "beam", "explosive", "fire"... Enemies built on the fight kit answer these
 ## words (a weak spot that takes double from "precise", armour that cracks from "explosive"),

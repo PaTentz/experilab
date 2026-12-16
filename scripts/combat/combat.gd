@@ -192,6 +192,7 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	h.pull = s.pull
 	h.cut = s.cut
 	h.throws = s.throws
+	h.hit_sparks = s.hit_sparks if s.hit_sparks != null else (s.weapon.hit_sparks if s.weapon != null else null)
 	if s.moves >= 0:
 		h.moves = s.moves
 	elif p is Player and (p as Player).state != null:
