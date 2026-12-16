@@ -886,3 +886,9 @@ wounds that stay, and the five they liked. Pick: G, then F.
 after (Lab: Hits & kills > When you parry > The air cracks like glass). Not played yet. **H, the cord's whip, is dropped by the user.** F next.
 **Built (F):** explosions throw what's loose around them: halves, pieces, shells, also what they just killed; not through walls (Lab: Hits &
 kills > Explosions > Explosions throw what lies around). Not played yet.
+
+**User (2026-12-16):** "do all enemies die with eplosion?", then "enemies that die from explosions should be "burned" or something. discuss"
+**Talk, nothing built:** HASP and WINCH are already black, so "charred black" alone wouldn't show: the heat has to (glowing cracks and
+edges that cool from white to orange to dark). 1 burning pieces: it breaks up as now, the pieces glow, trail smoke, cool where they land and
+crumble to ash, in place of the coloured burst; 2 the burnt body: stays whole, stands scorched a moment, crumbles; 3 burnt to ash at once.
+Pick: 1 (goes with "explosions throw"). For blast kills only; fire kills later, maybe 2. Gun deaths (HASP folds, WINCH falls) also open.
