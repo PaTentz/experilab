@@ -81,4 +81,4 @@ cast_shadow = 0
 mesh = ExtResource("m_cap")
 
 [node name="Muzzle" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.022, 1.02, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.040, 1.045, 0)
