@@ -2063,7 +2063,7 @@ func _rifle_look(player) -> void:
 	var shells: Array = root.get_node("Fx")._casings.filter(func(c) -> bool: return is_instance_valid(c))
 	var own: bool = not shells.is_empty() and m.casing != null and shells.back().get_child(0).mesh == m.casing
 	_check("the AR's look: its fire smouldering at rest (calm_embers 0.4), burning up as you fire, all four heads pump, its prongs flick open with the shots, and it throws out its own shell",
-		m._heads.size() == 4 and dim < 0.5 and burning > dim + 0.15 and own and shut == 0.0 and flick > 0.2 and pumped.all(func(p: float) -> bool: return p > 0.006), [dim, burning, own, shut, flick, pumped])
+		m._heads.size() == 4 and dim < 0.5 and burning > dim + 0.15 and own and shut == 0.0 and flick > 0.2 and pumped.all(func(p: float) -> bool: return p > 0.02), [dim, burning, own, shut, flick, pumped])
 	var hot: Array = [gun.heat(), m.heat, m.get_node("Pipes").get_instance_shader_parameter(&"inner_light"), m._screen.get_instance_shader_parameter(&"number"), shots[0]]
 	await _until(func() -> bool: return gun.heat() <= 0.0, 400)
 	await _frames(3)

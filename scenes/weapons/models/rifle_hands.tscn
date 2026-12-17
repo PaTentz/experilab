@@ -18,9 +18,10 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/claw.res" id="m_claw"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/core.res" id="m_core"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/mag.res" id="m_mag"]
-[ext_resource type="ArrayMesh" path="res://assets/models/ar/cells.res" id="m_cells"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/glass.res" id="m_glass"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/bands.res" id="m_bands"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/block.res" id="m_block"]
-[ext_resource type="ArrayMesh" path="res://assets/models/ar/collars.res" id="m_collars"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/collar.res" id="m_collar"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/head.res" id="m_head"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/pipes.res" id="m_pipes"]
 [ext_resource type="Material" path="res://assets/materials/weapons/burning_cells.tres" id="cells"]
@@ -272,37 +273,98 @@ material_override = ExtResource("steel")
 cast_shadow = 0
 mesh = ExtResource("m_block")
 
-[node name="Cells" type="MeshInstance3D" parent="."]
-unique_name_in_owner = true
+[node name="Cyl1" type="Node3D" parent="."]
+transform = Transform3D(0.81915, -0.57358, 0, 0.57358, 0.81915, 0, 0, 0, 1, -0.0272, 0.21488, -0.1632)
+
+[node name="Glass" type="MeshInstance3D" parent="Cyl1" groups=["engine_glass"]]
 material_override = ExtResource("cells")
 cast_shadow = 0
-mesh = ExtResource("m_cells")
+mesh = ExtResource("m_glass")
 
-[node name="Collars" type="MeshInstance3D" parent="."]
+[node name="Bands" type="MeshInstance3D" parent="Cyl1" groups=["gets_hot"]]
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = ExtResource("m_bands")
+
+[node name="Collar" type="MeshInstance3D" parent="Cyl1"]
 material_override = ExtResource("brass")
 cast_shadow = 0
-mesh = ExtResource("m_collars")
+mesh = ExtResource("m_collar")
 
-[node name="Head1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.81915, -0.57358, 0, 0.57358, 0.81915, 0, 0, 0, 1, -0.07556, 0.28395, -0.1632)
+[node name="Head" type="MeshInstance3D" parent="Cyl1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, 0)
 material_override = ExtResource("pale")
 cast_shadow = 0
 mesh = ExtResource("m_head")
 
-[node name="Head2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.81915, -0.57358, 0, 0.57358, 0.81915, 0, 0, 0, 1, -0.07556, 0.28395, -0.068)
+[node name="Cyl2" type="Node3D" parent="."]
+transform = Transform3D(0.81915, -0.57358, 0, 0.57358, 0.81915, 0, 0, 0, 1, -0.0272, 0.21488, -0.068)
+
+[node name="Glass" type="MeshInstance3D" parent="Cyl2" groups=["engine_glass"]]
+material_override = ExtResource("cells")
+cast_shadow = 0
+mesh = ExtResource("m_glass")
+
+[node name="Bands" type="MeshInstance3D" parent="Cyl2" groups=["gets_hot"]]
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = ExtResource("m_bands")
+
+[node name="Collar" type="MeshInstance3D" parent="Cyl2"]
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("m_collar")
+
+[node name="Head" type="MeshInstance3D" parent="Cyl2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, 0)
 material_override = ExtResource("pale")
 cast_shadow = 0
 mesh = ExtResource("m_head")
 
-[node name="Head3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.81915, 0.57358, 0, -0.57358, 0.81915, 0, 0, 0, 1, 0.07556, 0.28395, -0.1632)
+[node name="Cyl3" type="Node3D" parent="."]
+transform = Transform3D(0.81915, 0.57358, 0, -0.57358, 0.81915, 0, 0, 0, 1, 0.0272, 0.21488, -0.1632)
+
+[node name="Glass" type="MeshInstance3D" parent="Cyl3" groups=["engine_glass"]]
+material_override = ExtResource("cells")
+cast_shadow = 0
+mesh = ExtResource("m_glass")
+
+[node name="Bands" type="MeshInstance3D" parent="Cyl3" groups=["gets_hot"]]
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = ExtResource("m_bands")
+
+[node name="Collar" type="MeshInstance3D" parent="Cyl3"]
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("m_collar")
+
+[node name="Head" type="MeshInstance3D" parent="Cyl3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, 0)
 material_override = ExtResource("pale")
 cast_shadow = 0
 mesh = ExtResource("m_head")
 
-[node name="Head4" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.81915, 0.57358, 0, -0.57358, 0.81915, 0, 0, 0, 1, 0.07556, 0.28395, -0.068)
+[node name="Cyl4" type="Node3D" parent="."]
+transform = Transform3D(0.81915, 0.57358, 0, -0.57358, 0.81915, 0, 0, 0, 1, 0.0272, 0.21488, -0.068)
+
+[node name="Glass" type="MeshInstance3D" parent="Cyl4" groups=["engine_glass"]]
+material_override = ExtResource("cells")
+cast_shadow = 0
+mesh = ExtResource("m_glass")
+
+[node name="Bands" type="MeshInstance3D" parent="Cyl4" groups=["gets_hot"]]
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = ExtResource("m_bands")
+
+[node name="Collar" type="MeshInstance3D" parent="Cyl4"]
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("m_collar")
+
+[node name="Head" type="MeshInstance3D" parent="Cyl4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, 0)
 material_override = ExtResource("pale")
 cast_shadow = 0
 mesh = ExtResource("m_head")
