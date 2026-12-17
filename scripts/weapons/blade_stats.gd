@@ -20,8 +20,8 @@ extends Resource
 @export var damage := 1.0               ## damage of one slash at normal running speed (1 = a pistol shot) (moving faster or slower changes it, see Momentum)
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
-@export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things
-@export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things
+@export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things (only with Quick Cut off: Quick Cut hits at once)
+@export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things (with Quick Cut on: only values under 0.11 change anything)
 @export var combo_window := 0.45        ## seconds you have after a slash to click again and continue the combo
 @export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
@@ -134,7 +134,7 @@ extends Resource
 ## raised = the blade rising up the right side.)
 @export_enum("far", "near") var grip := 1   ## where the hands are. near: low in the bottom-right corner where a gun's grip would be. far: out in front at arm's length
 @export_range(0.0, 1.0) var whip := 1.0           ## with the trailing hold: how far the blade lags behind your fist before it snaps through (0 = no lag)
-@export_range(0.0, 60.0) var cross_lead := 30.0   ## with the snap style: tilts the blade so it lies across the screen as it passes the crosshair, in degrees (0 = pointing straight ahead)
+@export_range(0.0, 60.0) var cross_lead := 30.0   ## with the snap style and Hand Path on pivot: tilts the blade so it lies across the screen as it passes the crosshair, in degrees (0 = pointing straight ahead)
 ## through: the hands carry the handle across the screen, passing the middle as the blade crosses
 ## the crosshair (a real cut), whichever way it goes: across, down, up, diagonal, the low slide
 ## sweep. pivot: the blade swings round a point by your right shoulder.
@@ -144,8 +144,8 @@ extends Resource
 @export var recover_under := true  ## after a slash the blade drops out of view and rises back into place (off: it sweeps back across the screen)
 @export_range(0.0, 0.1) var far_windup := 0.05   ## if a slash starts far from where the blade is, it takes up to this many seconds to get there, with a blur (0 = it jumps there)
 @export_range(0.0, 0.1) var body_dip := 0.035    ## how many metres the view dips into each slash, as if your body leans in (0 = no dip)
-@export_range(0.0, 0.4) var coil := 0.14       ## with the snap style: how far the blade pulls back before the slash
-@export_range(0.0, 0.4) var hand_travel := 0.2    ## with the snap style: how many metres your hand moves across your body during a slash
+@export_range(0.0, 0.4) var coil := 0.14       ## with the snap style and Quick Cut off: how far the blade pulls back before the slash
+@export_range(0.0, 0.4) var hand_travel := 0.2    ## with the snap style and Hand Path on pivot: how many metres your hand moves across your body during a slash
 @export_range(0.0, 1.0) var speed_swing := 1.0    ## how much your speed changes the look of a slash: wider, longer, more view roll at top speed (0 = the same at any speed)
 @export var blade_drag := 0.04       ## seconds the blade slows down while going through a body, so it feels like it bites before tearing free
 @export_range(0.05, 1.0) var drag_speed := 0.2    ## how fast the blade moves while it's going through a body (0.2 = 20% speed)
