@@ -161,6 +161,17 @@ extends Resource
 ## the crosshair ~2 frames in (snap/classic timing: ~6 frames). Overrides hit_start/hit_end/coil.
 @export var quick_cut := true   ## the slash hits the instant you click, with no pull-back (about 2 frames instead of about 6)
 
+@export_group("In your hands")
+## How the blade sits in your fist and where the whole sword is in your view, on top of every pose
+## (Sword poses has each pose on its own). Only the look: what a cut hits stays the same.
+@export var reverse_grip := false   ## the blade points backwards out of the bottom of your fist, along your arm (a reverse grip); every pose and cut carries it that way
+@export_range(-90.0, 90.0, 1.0) var grip_tilt := 0.0   ## leans the blade in your fist, in degrees: + tips it toward its edge, - toward its back (0 = as the poses hold it)
+@export_range(-0.5, 0.5, 0.01) var view_right := 0.0   ## moves the whole sword right (+) or left (-) in your view, in metres, in every pose and cut
+@export_range(-0.5, 0.5, 0.01) var view_down := 0.0   ## moves the whole sword down (+) or up (-) in your view, in metres
+@export_range(-0.5, 0.5, 0.01) var view_forward := 0.0   ## moves the whole sword away from you (+) or closer (-), in metres
+@export_range(-45.0, 45.0, 1.0) var view_roll := 0.0   ## turns the whole sword and its cuts round the middle of the screen, in degrees (+ = clockwise)
+@export_range(0.5, 2.0, 0.05) var view_size := 1.0   ## how big the sword looks (1 = as made); its trail grows with it
+
 @export_group("Sway")
 ## The blade lives in your motion (the same HeldMotion every gun uses): it lags behind your look,
 ## leans and drifts with your speed, steps with you, breathes when still, drops behind on a jump,

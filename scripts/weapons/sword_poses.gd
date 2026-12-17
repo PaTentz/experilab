@@ -110,3 +110,8 @@ extends Resource
 @export var poses_below: Array[int] = [2, 4]   ## (from below)
 @export var poses_right: Array[int] = [3, 5]   ## (from the right)
 @export var poses_left: Array[int] = [4, 0]    ## (from the left)
+
+
+## (Lab) Its positions and ways are knobs: Weapons > Sword > Sword poses.
+func lab_vectors() -> bool:
+	return true

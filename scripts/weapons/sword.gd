@@ -82,6 +82,7 @@ var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
 var _pose_xf := Transform3D()
+var _shown_xf := Transform3D()   ## the pose as it's drawn: In your hands (grip, place, size) on top
 var _from_hand := Vector3.ZERO  ## where the blade was when this slash began (a chained cut starts there)
 var _from_dir := Vector3.UP
 var _end_hand := Vector3.ZERO   ## where the last cut finished (the recovery arcs back from there)
@@ -138,6 +139,36 @@ func stats_of(slot: int) -> BladeStats:
 	return _stats[slot]
 
 
+## A pose as it's drawn: the grip turns the blade in your fist (reverse, tilt), then the whole
+## sword moves, turns round the middle of the screen and grows (In your hands). Camera space.
+func shown(xf: Transform3D) -> Transform3D:
+	var grip := Basis()
+	if st.reverse_grip:   # the blade out of the bottom of the fist: flipped round the edge's line, so the edge still leads
+		grip = Basis(Vector3.RIGHT, PI)
+	if st.grip_tilt != 0.0:
+		grip = grip * Basis(Vector3.BACK, -deg_to_rad(st.grip_tilt))
+	var out := Transform3D(xf.basis * grip, xf.origin + Vector3(st.view_right, -st.view_down, -st.view_forward))
+	if st.view_roll != 0.0:
+		out = Transform3D(Basis(Vector3.BACK, -deg_to_rad(st.view_roll)), Vector3.ZERO) * out
+	if st.view_size != 1.0:
+		out.basis = out.basis.scaled_local(Vector3.ONE * st.view_size)
+	return out
+
+
+## (Player) Paused (the Lab open), it still draws its pose, so a pose or hold knob shows at once;
+## nothing else moves on (_physics_process waits, _process runs with no time passing).
+func draws_when_paused() -> bool:
+	return true
+
+
+## Its Lab sections, and the poses (every hold, cut and move: positions and ways) beside them.
+func lab_sections() -> Array:
+	var out := super()
+	if not out.is_empty():
+		out.append(["Sword poses", [POSES], out[0][2], true])
+	return out
+
+
 func lab_target(d: WeaponDef) -> Object:
 	return stats_of(Weapons.LIST.find(d))
 
@@ -162,6 +193,7 @@ func _ready() -> void:
 	_build_model()
 	set_physics_process(player != null)
 	set_process(player != null)
+	process_mode = Node.PROCESS_MODE_ALWAYS   # (draws_when_paused)
 	if player != null:
 		player.slammed.connect(_on_slammed)
 		_motion.attach(player)
@@ -335,6 +367,8 @@ func _loadout_changed() -> void:
 # ---------------------------------------------------------------- loop
 
 func _physics_process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	if player != null and player.arsenal != null and player.arsenal.weapon != _st_slot and works(Weapons.def(player.arsenal.weapon)):   # (another blade in your hands: its numbers)
 		_st_slot = player.arsenal.weapon
 		st = stats_of(_st_slot)
@@ -1355,6 +1389,9 @@ func rest_pose(carry: float) -> Array:
 
 
 func _process(delta: float) -> void:
+	var frozen := get_tree().paused   # (the Lab open: the pose is drawn as it is now, no time passes)
+	if frozen:
+		delta = 0.0
 	var show := in_hand()
 	_pivot.visible = show
 	_flash = maxf(_flash - delta * 3.0, 0.0)
@@ -1476,9 +1513,10 @@ func _process(delta: float) -> void:
 		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
 		xf.origin += _sway_p * m
 	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
-	var k_follow := 1.0 - exp(-((130.0 if st.swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
+	var k_follow := 1.0 if frozen else 1.0 - exp(-((130.0 if st.swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis.orthonormalized(), k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
-	_pivot.transform = _pose_xf
+	_shown_xf = shown(_pose_xf)
+	_pivot.transform = _shown_xf
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
 	var heat_v := heat()
 	# Something in cutting reach: the edge glints (bright, a touch whiter), so you know a slash lands.
@@ -1513,8 +1551,8 @@ func _update_trail(delta: float, cutting: bool, col: Color) -> void:
 	var life_t := st.trail_time * (1.0 + st.speed_trail * heat())
 	_trail_pts = _trail_pts.filter(func(p: Array) -> bool: return float(p[2]) < life_t)
 	if st.trail and cutting:
-		var b := _pose_xf.basis
-		_trail_pts.append([_pose_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(st.speed_trail * heat(), 0.0, 1.0)), _pose_xf.origin + b.y * _blade_len * 1.02, 0.0])
+		var b := _shown_xf.basis
+		_trail_pts.append([_shown_xf.origin + b.y * _blade_len * lerpf(0.3, 0.12, clampf(st.speed_trail * heat(), 0.0, 1.0)), _shown_xf.origin + b.y * _blade_len * 1.02, 0.0])
 	_trail_node.transparency = 1.0 - Fx.slash_opacity * Fx.effects_opacity
 	SwordModel.draw_trail(_trail_mesh, _trail_pts, life_t, col, 0.75 if _power < 1.5 else 0.9)   # (the same arc friends see)
 

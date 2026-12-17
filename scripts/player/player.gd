@@ -365,7 +365,8 @@ func _sync_hands() -> void:
 	weapon_parts.append_array(handlers)   # (every weapon handler: a new family of weapons is in here by itself)
 	for part: Node in weapon_parts + [melee, grapple, interactor, items]:
 		if part != null:
-			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) else Node.PROCESS_MODE_INHERIT
+			part.process_mode = Node.PROCESS_MODE_DISABLED if off or (bare and part in weapon_parts) \
+				else (Node.PROCESS_MODE_ALWAYS if part.has_method("draws_when_paused") else Node.PROCESS_MODE_INHERIT)   # (the sword: its pose shows Lab changes while paused)
 	if crawling or bare:   # (hands on the ground: no weapon in view; each shows itself again when you're up)
 		for h: WeaponHandler in handlers:
 			h.hide_in_hands()
