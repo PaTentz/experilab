@@ -254,6 +254,11 @@ func _can_act() -> bool:
 		and player.buttons.live()
 
 
+## Swing Style lines: each cut one clean arc along its angle (_line_pose).
+func lines() -> bool:
+	return st.swing_style == 2
+
+
 func swinging() -> bool:
 	return _swing_t >= 0.0 and _swing_t < _swing_len
 
@@ -1213,7 +1218,7 @@ func _blade_basis(dir: Vector3, motion: Vector3) -> Basis:
 ## sweep) and the sideways axis u (the way the blade starts), both in camera space.
 func _cut_frame(i: int) -> Array:
 	if i == 6:   # steered by a flick: starts opposite the flick, runs along it
-		var fs := (Vector3(0.0, st.cut_height, -1.4) - POSES.arc_pivot).normalized()
+		var fs := (Vector3(0.0, st.cut_height, -(st.cut_distance if lines() else 1.4)) - POSES.arc_pivot).normalized()
 		var us := _steer_u - fs * _steer_u.dot(fs)
 		return [fs, us.normalized() if us.length() > 0.001 else Vector3.RIGHT]
 	i = clampi(i, 0, 5)
@@ -1222,7 +1227,7 @@ func _cut_frame(i: int) -> Array:
 	if i == 4 and st.hold == 1:   # trailing: the dash cut is drawn from your right side
 		side = 1.0
 	var height := st.cut_height + (POSES.sweep_drop if i == 3 else 0.0)
-	var f := (Vector3(0.0, height, -1.4) - POSES.arc_pivot).normalized()
+	var f := (Vector3(0.0, height, -(st.cut_distance if lines() else 1.4)) - POSES.arc_pivot).normalized()
 	var u := Vector3(cos(ang) * side, sin(ang), 0.0)
 	u = (u - f * u.dot(f)).normalized()
 	return [f, u]
@@ -1242,7 +1247,7 @@ func _arc_start(i: int) -> float:
 func _cut_phi(i: int, k: float) -> float:
 	i = clampi(i, 0, 6)
 	var sweep := deg_to_rad([st.cut_arc, st.cut_arc, st.finisher_arc, 220.0, 170.0, 170.0, st.cut_arc][i])
-	if st.swing_style == 1:
+	if st.swing_style >= 1:   # (snap, lines)
 		sweep *= 1.0 + 0.25 * st.speed_swing * _swing_heat
 	var start := _arc_start(i)
 	return lerpf(sweep * start, -sweep * (1.0 - start), k)
@@ -1254,6 +1259,8 @@ func _hit_s() -> float:
 
 
 func _hit_e() -> float:
+	if lines():   # the blade cuts for as long as it sweeps (Cut Time), never past the slash
+		return _hit_s() + minf(st.cut_time, st.swing_time * 0.9) * (_swing_len / st.swing_time)
 	return (minf(st.hit_end, 0.11) if st.quick_cut else st.hit_end) * (_swing_len / st.swing_time) + (_windup if st.quick_cut else 0.0)
 
 
@@ -1263,6 +1270,8 @@ func _cut_k() -> float:
 	var s := _hit_s()
 	var e := _hit_e()
 	var k := clampf((_swing_t - s) / maxf(e - s, 0.001), 0.0, 1.0)
+	if lines():   # even, or slow-fast-slow (Speed Curve): fastest as it crosses the crosshair
+		return lerpf(k, k * k * (3.0 - 2.0 * k), st.speed_curve)
 	if st.swing_style == 1 and not st.quick_cut:   # quick: leaves at full speed, easing out (crosses the crosshair at once)
 		return lerpf(-st.coil, 1.0, k * k * k * (k * (k * 6.0 - 15.0) + 10.0))
 	return 1.0 - pow(1.0 - k, 2.2)
@@ -1309,6 +1318,8 @@ func _view_kick(cut: int) -> Vector3:
 ## Hand, blade direction and the way the edge moves, k (0..1, a little past 1 = follow-through)
 ## along cut `i` (0 / 1 combo, 2 overhead, 3 slide sweep, 4 dash cut).
 func _arc_pose(i: int, k: float) -> Array:
+	if lines():
+		return _line_pose(i, k)
 	if st.cut_path == 1 and i in POSES.through_cuts:
 		return _through_pose(i, k)
 	var fr := _cut_frame(i)
@@ -1333,6 +1344,19 @@ func _arc_pose(i: int, k: float) -> Array:
 	return [hand, dir, motion]
 
 
+
+
+## Swing Style lines: the blade turns round your fist in one plane, through the cut's line on the
+## screen (its angle), edge first all the way; the fist moves along the line (Hand Move).
+func _line_pose(i: int, k: float) -> Array:
+	var fr := _cut_frame(i)
+	var f: Vector3 = fr[0]
+	var u: Vector3 = fr[1]
+	var phi := _cut_phi(i, k)
+	var dir := f * cos(phi) + u * sin(phi)
+	var motion := f * sin(phi) - u * cos(phi)   # (phi falls over the cut: this is the way the edge goes)
+	var pivot := POSES.arc_pivot + u * st.hand_move * (_arc_start(i) - clampf(k, -0.2, 1.5))
+	return [pivot + dir * POSES.arc_hand, dir, motion]
 
 
 ## A cut carried by the hands: the handle travels along the cut from the side it starts on,
@@ -1461,11 +1485,11 @@ func _process(delta: float) -> void:
 			var tip_go: Vector3 = go[0] + go[1] * _blade_len
 			xf = Transform3D(_blade_basis(_from_dir.normalized().lerp(go[1], k), tip_go - tip_now), _from_hand.lerp(go[0], k))
 			view_want = -kick * 0.25   # a hint of the wind-up the other way
-			cutting = _windup > 0.015   # travelling far and fast to the start: smeared
+			cutting = _windup > 0.015 and not lines()   # travelling far and fast to the start: smeared (lines: no streak the wrong way before the cut)
 		else:   # the cut (fast, easing out), then a little follow-through
 			var k := _cut_k()
 			if _swing_t > e:
-				k = 1.0 + (0.12 if st.swing_style == 1 else 0.07) * sin(clampf((_swing_t - e) / maxf(_swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)   # follow-through drift
+				k = 1.0 + (st.follow_through if lines() else 0.12 if st.swing_style == 1 else 0.07) * sin(clampf((_swing_t - e) / maxf(_swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)   # follow-through drift
 			var b := _arc_pose(cut, k)
 			xf = Transform3D(_blade_basis(b[1], b[2]), b[0])
 			_end_hand = b[0]
@@ -1516,7 +1540,7 @@ func _process(delta: float) -> void:
 		var motion := (_bezier(_end_hand, mid, base_hand, t2) + dir2 * _blade_len) - (hand + dir * _blade_len)
 		xf = Transform3D(_blade_basis(dir, motion if motion.length() > 0.001 else Vector3(-1.0, 0.2, 0.0)), hand)
 	# The view follows the cut a little (eases in fast, settles slower).
-	var view_amt := deg_to_rad(1.0) * st.swing_camera * (0.8 + 0.5 * heat() + (0.6 * st.speed_swing * _swing_heat if st.swing_style == 1 else 0.0))
+	var view_amt := deg_to_rad(1.0) * st.swing_camera * (0.8 + 0.5 * heat() + (0.6 * st.speed_swing * _swing_heat if st.swing_style >= 1 else 0.0))
 	view_want *= view_amt
 	_view = _view.lerp(view_want, 1.0 - exp(-(35.0 if view_want != Vector3.ZERO else 9.0) * delta))
 	# A hit jolts the view along the cut: in hard, out fast (it holds through the hit-stop).
@@ -1535,7 +1559,7 @@ func _process(delta: float) -> void:
 		xf.basis = Basis.from_euler(_sway_r * m) * xf.basis
 		xf.origin += _sway_p * m
 	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
-	var k_follow := 1.0 if frozen else 1.0 - exp(-((130.0 if st.swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
+	var k_follow := 1.0 if frozen else 1.0 - exp(-((130.0 if st.swing_style >= 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
 	var was := _pose_xf
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis.orthonormalized(), k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
 	_shown_xf = shown(_pose_xf, _edge_roll(was, _pose_xf, delta))

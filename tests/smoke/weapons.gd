@@ -941,9 +941,90 @@ func _sword_checks(player) -> void:
 	await _frames(5)
 
 
+# Swing Style lines (the default): each cut one clean arc, edge first, crossing the crosshair along
+# its angle; Cut Time, Speed Curve, Cut Distance, Hand Move and Follow Through each change it.
+func _lines_checks(player, sw) -> void:
+	var f_n := func(i: int) -> Vector3:
+		var fr: Array = sw._cut_frame(i)
+		return (fr[0] as Vector3).cross(fr[1]).normalized()
+	var flat := true
+	var aim := true
+	for i in [0, 1, 2]:
+		var n: Vector3 = f_n.call(i)
+		for j in 11:
+			flat = flat and absf((sw._arc_pose(i, j / 10.0)[1] as Vector3).dot(n)) < 0.01
+		var cross: Array = sw._arc_pose(i, sw._arc_start(i))
+		var c := Vector3(0.0, sw.st.cut_height, -sw.st.cut_distance)
+		var to_c: Vector3 = c - (cross[0] as Vector3)
+		aim = aim and (to_c - (cross[1] as Vector3) * to_c.dot(cross[1])).length() < 0.02
+	sw.step = 0
+	sw.slash()
+	var window: float = sw._hit_e() - sw._hit_s()
+	var want: float = sw.st.cut_time * sw._swing_len / sw.st.swing_time
+	sw._swing_t = -1.0
+	_check("lines: every cut stays in one plane (a clean arc) and the blade passes over the crosshair point halfway; it cuts for Cut Time", flat and aim and is_equal_approx(window, want), [flat, aim, window, want])
+	# In the game, at a steep Grip Tilt: the edge leads in every frame of the cut.
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
+	var tilt: float = sw.st.grip_tilt
+	sw.st.grip_tilt = 56.0
+	var lead := 0
+	var trail := 0
+	for c in 3:
+		sw.slash()
+		var last := Vector3.INF
+		while sw.swinging() and sw._swing_t <= sw._hit_e():
+			await process_frame
+			var g: Transform3D = sw._pivot.global_transform
+			var tip: Vector3 = g * Vector3(0, sw._blade_len * 0.7, 0)
+			if last != Vector3.INF and (tip - last).length() > 0.01:
+				if (tip - last).normalized().dot(g.basis.x.normalized()) > 0.3:
+					lead += 1
+				else:
+					trail += 1
+			last = tip
+		await _frames(int(sw.st.combo_window * 30.0))
+	sw.st.grip_tilt = tilt
+	_check("lines: the edge leads through every cut, even at Grip Tilt 56", lead >= 6 and trail == 0, [lead, trail])
+	# Each knob changes what it says.
+	var k_even: float = 0.0
+	var k_curve: float = 0.0
+	sw.slash()
+	sw._swing_t = lerpf(sw._hit_s(), sw._hit_e(), 0.2)
+	sw.st.speed_curve = 0.0
+	k_even = sw._cut_k()
+	sw.st.speed_curve = 1.0
+	k_curve = sw._cut_k()
+	sw.st.speed_curve = 0.6
+	sw._swing_t = -1.0
+	var hand0: Vector3 = sw._arc_pose(0, 0.0)[0]
+	sw.st.hand_move = 0.4
+	var hand_far: Vector3 = sw._arc_pose(0, 0.0)[0]
+	sw.st.hand_move = 0.15
+	var f0: Vector3 = sw._cut_frame(0)[0]
+	sw.st.cut_distance = 2.4
+	var f_far: Vector3 = sw._cut_frame(0)[0]
+	sw.st.cut_distance = 1.4
+	sw.step = 0
+	sw.slash()
+	sw._swing_t = sw._swing_len * 0.99
+	var ends := []
+	for ft in [0.0, 0.3]:
+		sw.st.follow_through = ft
+		var e: float = sw._hit_e()
+		var k: float = 1.0 + ft * sin(clampf((sw._swing_t - e) / maxf(sw._swing_len - e, 0.001), 0.0, 1.0) * PI * 0.5)
+		ends.append(sw._arc_pose(0, k)[1])
+	sw.st.follow_through = 0.12
+	sw._swing_t = -1.0
+	_check("lines: Speed Curve (slow start), Hand Move (the fist starts further out), Cut Distance (crosses further out) and Follow Through (carries on) each change the cut",
+		k_curve < k_even - 0.05 and hand_far.distance_to(hand0) > 0.1 and f_far.dot(f0) < 0.9999 and (ends[0] as Vector3).angle_to(ends[1]) > 0.3, [k_even, k_curve, hand_far - hand0, f_far, ends])
+	await _frames(int(sw.st.combo_window * 60.0) + 6)
+
+
 # How a cut feels (Sword > Feel): the snap swing, one-cut kills, flick-steered cuts, the reach glint,
 # a dash that cuts each body as you pass it.
 func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -> void:
+	# Snap and classic (and their Hand Path, Hold whip...) are still there to pick: these try snap.
+	sw.st.swing_style = 1
 	# Snap: the blade is fastest in the middle of the cut (where it crosses the crosshair), not at the start.
 	sw.st.quick_cut = false
 	sw.slash()
@@ -1023,6 +1104,8 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	_check("far wind-up: instant from the cocked rest, a moment from the far side", near_wind < 0.01 and far_wind > 0.015 and far_wind <= sw.st.far_windup, [near_wind, far_wind])
 	sw._swing_t = -1.0
 	await _frames(int(sw.st.combo_window * 60.0) + 6)
+	sw.st.swing_style = 2
+	await _lines_checks(player, sw)
 	await _hitstop_over()
 	await _frames(30)
 	_check("body dip: the view sinks into a cut and comes back up", dip_max > 0.02 and player.camera.melee_dip < 0.005, [dip_max, player.camera.melee_dip])

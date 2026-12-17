@@ -21,7 +21,7 @@ extends Resource
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
 @export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things (only with Quick Cut off: Quick Cut hits at once)
-@export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things (with Quick Cut on: only values under 0.11 change anything)
+@export var hit_end := 0.15             ## seconds into a slash when the blade stops hitting things (with Quick Cut on: only values under 0.11 change anything; not with Swing Style lines: Cut Time)
 @export var combo_window := 0.45        ## seconds you have after a slash to click again and continue the combo
 @export var finisher_mult := 1.6        ## the finisher's damage compared with a normal slash (1.6 = 60% more)
 @export var finisher_time_mult := 1.35  ## how much slower the finisher swings than a normal slash (1.35 = 35% slower)
@@ -106,12 +106,18 @@ extends Resource
 @export var grapple_strike_wait := 0.7  ## if you slash while still flying in on the rope, the strike waits up to this many seconds for you to arrive
 
 @export_group("Cuts")
-@export_range(-90.0, 90.0) var cut1_angle := 15.0    ## the first slash's angle in degrees: 0 = flat across, 90 = straight down
-@export_range(-90.0, 90.0) var cut2_angle := -35.0   ## the second slash's angle in degrees; negative = it rises from low left to high right
-@export_range(-90.0, 90.0) var finisher_angle := 90.0 ## the finisher's angle in degrees: 90 = a straight overhead chop
+@export_range(-180.0, 180.0) var cut1_angle := 15.0    ## the first slash's angle in degrees: 0 = flat across, 90 = straight down (past 90 or -90: it runs the other way)
+@export_range(-180.0, 180.0) var cut2_angle := -35.0   ## the second slash's angle in degrees; negative = it rises from low left to high right (past 90 or -90: it runs the other way)
+@export_range(-180.0, 180.0) var finisher_angle := 90.0 ## the finisher's angle in degrees: 90 = a straight overhead chop, -90 = straight up
 @export_range(60.0, 240.0) var cut_arc := 150.0     ## how many degrees the blade sweeps through in a slash (looks only)
 @export_range(60.0, 240.0) var finisher_arc := 140.0   ## how many degrees the blade sweeps through in the finisher (looks only)
 @export_range(-0.4, 0.4) var cut_height := 0.0      ## moves where the slashes cross, in metres above or below your crosshair (negative = lower)
+## With Swing Style lines: each cut is one clean arc, edge first, crossing your crosshair along its angle.
+@export_range(0.04, 0.3, 0.005) var cut_time := 0.1    ## with Swing Style lines: seconds the blade takes to sweep through a cut, and the time it can hit (less = a faster, snappier cut)
+@export_range(0.0, 1.0) var speed_curve := 0.6   ## with Swing Style lines: 0 = the blade moves at one speed all the way; 1 = it starts and ends slow and is fastest as it crosses your crosshair
+@export_range(0.8, 2.5) var cut_distance := 1.4   ## with Swing Style lines: how far in front of you (metres) the blade crosses the crosshair (more = a flatter, wider-looking arc; less = closer, more round your head)
+@export_range(0.0, 0.5) var hand_move := 0.15    ## with Swing Style lines: how many metres your fist travels along the cut while the blade turns (0 = it only turns round your hand)
+@export_range(0.0, 0.4) var follow_through := 0.12   ## with Swing Style lines: how much further the blade carries on after the cut, as a share of its sweep, before it stops (0 = it stops dead)
 
 @export_group("Motion")
 @export var swing_camera := 1.0         ## how much the view rolls and turns with each slash (0 = only the blade moves)
@@ -121,9 +127,11 @@ extends Resource
 @export var speed_trail := 0.8          ## how much longer and wider the glowing arc gets at top speed
 
 @export_group("Feel")
+## lines: each cut one clean arc round your hand along its angle (Cuts), the edge always first. Hold's whip,
+## Hand Path, Hand Sweep, Tip Lead, Cross Lead, Hand Travel and Coil belong to snap and classic.
 ## snap: a quick coil back past the start, the blade fastest as it crosses the crosshair, the
 ## hand carried across your body. classic: the old swing (fastest at the start, turning in place).
-@export_enum("classic", "snap") var swing_style := 1   ## how a slash moves. snap: pulls back a little, then is fastest as it crosses your crosshair. classic: the original swing, fastest at the start
+@export_enum("classic", "snap", "lines") var swing_style := 2   ## how a slash moves. lines: one clean arc along each cut's angle, edge first (Cuts: Cut Time, Speed Curve, Cut Distance, Hand Move, Follow Through). snap: pulls back a little, then is fastest as it crosses your crosshair. classic: the original swing, fastest at the start
 ## trailing: the fist forward, the blade streaming back off the bottom-right corner; a cut is led by
 ## the fist and the blade whips through after it. raised: held up in front, swung from the shoulder.
 ## (The overhead finisher, slide sweep, grapple strike and plunge keep their own moves.)
@@ -133,14 +141,14 @@ extends Resource
 ## (hold still picks the pose: trailing = the fist low in the corner, the blade streaming back;
 ## raised = the blade rising up the right side.)
 @export_enum("far", "near") var grip := 1   ## where the hands are. near: low in the bottom-right corner where a gun's grip would be. far: out in front at arm's length
-@export_range(0.0, 1.0) var whip := 1.0           ## with the trailing hold: how far the blade lags behind your fist before it snaps through (0 = no lag)
+@export_range(0.0, 1.0) var whip := 1.0           ## with the trailing hold, Swing Style snap or classic: how far the blade lags behind your fist before it snaps through (0 = no lag)
 @export_range(0.0, 60.0) var cross_lead := 30.0   ## with the snap style and Hand Path on pivot: tilts the blade so it lies across the screen as it passes the crosshair, in degrees (0 = pointing straight ahead)
 ## through: the hands carry the handle across the screen, passing the middle as the blade crosses
 ## the crosshair (a real cut), whichever way it goes: across, down, up, diagonal, the low slide
 ## sweep. pivot: the blade swings round a point by your right shoulder.
-@export_enum("pivot", "through") var cut_path := 1   ## how the hands move. through: they carry the handle across the screen, like a real cut. pivot: the blade swings around a point by your right shoulder
-@export_range(0.1, 0.6) var hand_sweep := 0.46    ## with the "through" path: how many metres the hands travel either side of the middle
-@export_range(0.0, 1.0) var tip_lead := 0.5      ## with the "through" path: how far ahead the tip points along the cut, in metres, so the blade lies across the view
+@export_enum("pivot", "through") var cut_path := 1   ## with Swing Style snap or classic: how the hands move. through: they carry the handle across the screen, like a real cut. pivot: the blade swings around a point by your right shoulder
+@export_range(0.1, 0.6) var hand_sweep := 0.46    ## with Swing Style snap or classic and the "through" path: how many metres the hands travel either side of the middle
+@export_range(0.0, 1.0) var tip_lead := 0.5      ## with Swing Style snap or classic and the "through" path: how far ahead the tip points along the cut, in metres, so the blade lies across the view
 @export var recover_under := true  ## after a slash the blade drops out of view and rises back into place (off: it sweeps back across the screen)
 @export_range(0.0, 0.1) var far_windup := 0.05   ## if a slash starts far from where the blade is, it takes up to this many seconds to get there, with a blur (0 = it jumps there)
 @export_range(0.0, 0.1) var body_dip := 0.035    ## how many metres the view dips into each slash, as if your body leans in (0 = no dip)
