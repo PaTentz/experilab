@@ -5,6 +5,8 @@ ULTRA-analyze it". Four read-only reviews (the player, weapons, enemies, levels)
 lab/active.json and the recordings in lab/runs; the main claims checked again by hand. Facts and gaps, not decisions.
 The goal stays to surpass ULTRAKILL in our own way, not to copy it.
 
+**The user, after reading it:** "we will create many more enemies later, these are just simple ones. we will create more powerful ones with more health but LATER. ALSO I AM JUST TRYING TO USE ONLY hand cannon and ar in my gameplays because these are the 2 we have remaked!" So section 1's health range and the unused shotgun and sniper are not gaps for now.
+
 ## The short version
 
 The parts are there and many are as good or better (movement, HUD, style book, hook punch, each enemy's own answer).

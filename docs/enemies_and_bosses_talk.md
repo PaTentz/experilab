@@ -1152,3 +1152,14 @@ Not decided yet: if the rest of the game follows these.
 - Your health stays 100 and enemies hurt you as before. Things that hurt both you and enemies (hazards, lava, burning, enemy shots sent back) keep their number for you and divide it by 20 on an enemy (Lab > Enemies > All enemies > Shared Hits Divided By).
 - The style meter gives 20 points for each 1 damage, so a pistol shot is worth what it was.
 Built 2026-12-17.
+
+## A spread of health (talk, 2026-12-17)
+**User:** "(what would you say my project is mostly missing, or doing wrong, to resemble ULTRAKILL>?", then "i want us to ULTRA-analyze it" (docs/ultrakill/gaps.md), then on its first point: "Yes, talk health".
+**Found:** since the morning's change every enemy has 0.1 to 1.9 health (the old ratios kept, the Undertaker as 1), so one or two hits of any gun kill anything. Before it the pistol did 20 and the Undertaker had 170 (8.5 shots), the Headsman 320 (16). Fights since: pistol 187 kills, AR 19, shotgun and sniper 0 shots. ULTRAKILL, same unit: 0.5 up to 60.
+**Claude's proposal (nothing agreed):** three bands, the user's anchor kept (Undertaker 1).
+- Small, one pistol shot or less (the crowd, your health supply): Hatchling 0.1, Hide 0.3, Choir 0.4, Chandelier 0.6, Rawhide 0.8, Undertaker 1. As they are.
+- Middle, 3 to 5: Knot 3, Hasp 4, Knock 4, Winch 4, Witness 5.
+- Heavy, 12 to 20 (a room's anchor: where the AR's rattle and Burn Out, the sniper, the charged shot and switching pay): Deepmouth 12, Family Reunion 15, Headsman 20 (about as tough as before the morning).
+- Each heavy's own answer takes a big chunk (the sack back into the Deepmouth...), so it's never only a sponge. Ripped health doesn't change (capped at 40 from 1 health up).
+- Goes with fewer attacking at once in the Throat (its 9 and 10 back to the Lab's number), or tougher enemies mean more pile-up deaths.
+**User:** "we will create many more enemies later, these are just simple ones. we will create more powerful ones with more health but LATER. ALSO I AM JUST TRYING TO USE ONLY hand cannon and ar in my gameplays because these are the 2 we have remaked!" So the health spread is not for now: today's enemies are the simple ones, and few shots from the shotgun and sniper says nothing.
