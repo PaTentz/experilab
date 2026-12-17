@@ -1629,3 +1629,50 @@ func _settings_file_checks() -> void:
 		S._push(x)
 	_check("settings file: only what you picked is saved (%s), it reads back as picked, Defaults erases it; the wheel and kept things stay beside it" % d.id,
 		only_picked and read_back and erased and beside, [only_picked, read_back, erased, beside])
+
+
+## The Lab opened after an enemy kind left (the user, 2026-12-17: "check my last game, and the error": in THE THROAT,
+## the Lab left on Hits & kills, after dying): taking its old tabs away moved it onto the next one, Enemies, which it then
+## filled with enemies that were gone (an error for each). Now nothing but the shown tab gets filled.
+func _lab_gone_enemy_checks() -> void:
+	var M = load("res://scripts/game/modes.gd")
+	await _switch_mode(M.THROAT, 60)
+	while root.get_node("Transition").busy():
+		await process_frame
+	var lab = root.get_node("Lab")
+	var p = get_first_node_in_group("player")
+	lab._set_open(true)
+	await _frames(2)
+	var hits: int = range(lab._tabs.get_tab_count()).filter(func(i: int) -> bool: return lab._tabs.get_tab_title(i) == "Hits & kills")[0]
+	var enemies_next: bool = lab._tabs.get_tab_title(hits + 1) == "Enemies"
+	lab._tabs.current_tab = hits
+	lab._set_open(false)
+	lab.bind_fight()   # (a new fight: the Lab, opened again, fills only the tab you were on)
+	await _frames(3)
+	lab._set_open(true)
+	await _frames(2)
+	lab._set_open(false)
+	var had: bool = lab._sections.has("Chandelier")
+	for f in p.get_tree().get_nodes_in_group("fighters"):
+		if f.def != null and f.def.title == "Chandelier":
+			f.health.take_damage(1e6, f.global_position)
+	await _frames(240)
+	var gone: bool = not lab._sections.has("Chandelier") and lab._tabs_dirty
+	var before: Array = lab._tab_fill.map(func(x: Array) -> bool: return x[2])
+	var caught := _ErrorCount.new()
+	OS.add_logger(caught)
+	lab._set_open(true)
+	await _frames(2)
+	OS.remove_logger(caught)
+	var after: Array = lab._tab_fill.map(func(x: Array) -> bool: return x[2])
+	var shown: String = lab._tabs.get_tab_title(lab._tabs.current_tab)
+	lab._set_open(false)
+	_check("Lab: opened after an enemy kind left, with the Lab on Hits & kills (Enemies next): no errors, and only that tab is filled, none with what's gone",
+		enemies_next and had and gone and not before[0] and caught.n == 0 and shown == "Hits & kills" and after.count(true) == 1 and after[hits], [enemies_next, had, gone, before, caught.n, after, shown])
+
+
+## Counts the errors while it's added (OS.add_logger).
+class _ErrorCount extends Logger:
+	var n := 0
+	func _log_error(_f: String, _file: String, _line: int, _code: String, _why: String, _notify: bool, _type: int, _bt: Array) -> void:
+		n += 1

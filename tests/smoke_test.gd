@@ -204,6 +204,7 @@ func _sections() -> Array:
 		["pause", func() -> void: await _pause_checks()],
 		["codex", func() -> void: await _codex_checks()],
 		["stale", func() -> void: _stale_checks()],
+		["labgone", func() -> void: await _lab_gone_enemy_checks()],
 		["perf", func() -> void: await _perf_checks()],
 		["kitmode", func() -> void: await _kit_mode_checks()],   # (last: it switches the scene to the kit mode)
 	]

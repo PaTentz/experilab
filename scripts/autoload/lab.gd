@@ -1439,6 +1439,9 @@ func _lay_out() -> Array[String]:
 func _rebuild_tabs() -> void:
 	_tabs_dirty = false
 	var keep := _tabs.get_tab_title(_tabs.current_tab) if _tabs.current_tab >= 0 else ""   # (by name: the tabs may come in another order)
+	_tab_fill.clear()   # (first: taking a tab away moves to another, and that must not fill it with what's gone: an enemy that left)
+	_tab_cats.clear()
+	_tab_sections.clear()
 	for b in _tab_buttons.get_children():
 		_tab_buttons.remove_child(b)
 		b.queue_free()
@@ -1449,9 +1452,6 @@ func _rebuild_tabs() -> void:
 	_readouts.clear()
 	_fold_boxes.clear()
 	_fold_headers.clear()
-	_tab_sections.clear()
-	_tab_cats.clear()
-	_tab_fill.clear()
 	var tab_order := _lay_out()
 	for tab: String in tab_order:
 		var scroll := ScrollContainer.new()
