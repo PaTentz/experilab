@@ -504,3 +504,8 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 - 1.1 times as big as first made (`BIG` in rifle.js). Orange flash and tracers (resources/weapons/streaks/rifle.tres). It throws out its own shell: any
   weapon's scene can have one ("casing" on its top node; empty = the plain block).
 - **Kept, the orange blocks:** scenes/weapons/models/kept/rifle_hands_blocks.tscn.
+
+## The parry (talk, 2026-12-17)
+**User:** "lets talk about parry. i hardly used it because it doesnt feel satisfying man... i dont know... i dont even rememeber i have it. it doesnt feel really vital to the gameplay"
+**What the code and recordings say:** the moment is there (a 0.16 s freeze, white flash, view kick, sparks, the air cracking like glass). What's weak is the reward and the chances: 10 health times your rank, while you're at full health 73-82% of the time; a perfect dodge pays more (dash back, slow motion, LAST SECOND x2) and needs no facing; nothing shows which attacks can be parried, and the top killers come from behind (Hide) and below (Undertaker). 1 parry in the whole Throat run.
+**Claude's proposal (nothing agreed):** a parry fills the gun in your hand (the AR's heat gone, the hand cannon's charged shot ready at once), plus a flash on every attack you can parry.
