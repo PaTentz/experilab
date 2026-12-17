@@ -511,3 +511,10 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 **Claude's proposal (nothing agreed):** a parry fills the gun in your hand (the AR's heat gone, the hand cannon's charged shot ready at once), plus a flash on every attack you can parry.
 **User:** "Not that" (a parry filling your gun). Asked which part isn't satisfying (the moment, what it does for you, knowing when): "1, 2, 3 ALL of them".
 **Claude's next proposal (nothing agreed):** Bloodborne's parry: a parry (the punch, or a hand cannon shot into the attack's flash) doesn't kill, it opens the enemy; punch it while it's open and your hand rips into it: a visceral, gory finish that tears out a lot of health for you (the rip shards) and style. Every attack you can parry flashes. It never stops you or takes your speed.
+**User:** "Yes, go deeper". **The deeper version (Claude, nothing agreed):**
+- **The flash:** a glint on the limb that will hit, exactly while a parry works (its last 0.2 s), so the flash is the timing.
+- **Two ways to parry:** the punch as now, or a hand cannon shot (the charged one too) that hits it during the glint, from any distance. The shot still does its damage: small ones die as now, the rest open.
+- **Open:** a parry never kills; it staggers it for its move's `parry_down` (1.2 to 3.2 s, already in every parryable move).
+- **The rip:** punch an open enemy (or hook-punch it from up to 42 m) and your hand goes in and tears something out: its heart, its core (it doesn't explode, the body drops). Its whole rip supply flies to you as shards, big style, its own freeze. You keep moving at full speed.
+- **Signature line:** glint, shoot it from far, hook in, rip.
+- **Sample first:** flash, punch parry opens, the rip, on the Headsman and Hasp; then the hand cannon parry; then every enemy and their own rips.
