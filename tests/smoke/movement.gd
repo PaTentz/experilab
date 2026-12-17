@@ -122,6 +122,31 @@ func _jump_feel_checks(player) -> void:
 		and absf(only_speed["Player"]["jump_height"] - 3.1) < 0.001 and absf(only_speed["Player"]["jump_rise_time"] - 0.5) < 0.001
 		and absf(ruled["jump_velocity"] - 16.0) < 0.001 and absf(ruled["gravity"] - 24.0) < 0.001, [old, only_speed, ruled])
 	player.max_fall_speed = 0.0
+	# Air Steering and Air Braking: S against your flight slows you at Air Braking only, A pushes you
+	# sideways at Air Steering only; old saved Air Steering comes over as the same flight.
+	var keep_air := [player.air_steer, player.air_brake, player.air_turn]
+	player.air_turn = 0.0
+	var air := []
+	for c: Array in [["move_back", 63.0, 0.0], ["move_back", 0.0, 63.0], ["move_left", 63.0, 0.0], ["move_left", 0.0, 63.0]]:
+		player.air_steer = c[1]
+		player.air_brake = c[2]
+		_put(player, at + Vector3(0, 60, 0))
+		player.rotation.y = 0.0
+		await physics_frame
+		player.velocity = Vector3(0, 0, -15)
+		Input.action_press(c[0])
+		for i in 6:
+			await physics_frame
+		Input.action_release(c[0])
+		air.append([c[0], snappedf(-player.velocity.z, 0.1), snappedf(-player.velocity.x, 0.1)])
+	player.air_steer = keep_air[0]
+	player.air_brake = keep_air[1]
+	player.air_turn = keep_air[2]
+	var LAB2 = load("res://scripts/autoload/lab.gd")
+	var was: Dictionary = LAB2._moved({"Player": {"air_accel": 28.0}})["Player"]
+	_check("Air Braking: flying at 15, S for 0.1 s slows you only by Air Braking (63: to about 8.7; 0: not at all); A pushes you sideways only by Air Steering (63: about 6.3; 0: nothing); a saved old Air Steering 28 becomes 252 m/s² for both",
+		absf(air[0][1] - 15.0) < 0.2 and absf(air[1][1] - 8.7) < 0.5 and absf(air[2][2] - 6.3) < 0.5 and absf(air[3][2]) < 0.1
+		and absf(was["air_steer"] - 252.0) < 0.01 and absf(was["air_brake"] - 252.0) < 0.01 and not was.has("air_accel"), [air, was])
 	player.landed.disconnect(on_land)
 	floor_box.queue_free()
 	_put(player, was_at)

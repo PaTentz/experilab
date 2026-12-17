@@ -225,7 +225,8 @@ const NAMES := {
 	"Player": {
 		"overspeed_decel": "Overspeed Slowdown",
 		"bhop_grace": "Bunny Hop Time",
-		"air_accel": "Air Steering",
+		"air_steer": "Air Steering",
+		"air_brake": "Air Braking",
 		"air_wish_cap": "Air Steering Speed Cap",
 		"air_turn": "Air Turning",
 		"air_turn_angle": "Air Turning Max Angle",

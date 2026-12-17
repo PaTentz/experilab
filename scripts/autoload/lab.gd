@@ -977,6 +977,13 @@ static func _moved(ov: Dictionary) -> Dictionary:
 			pl["jump_rise_time"] = v / g
 		(pl as Dictionary).erase("jump_velocity")
 		(pl as Dictionary).erase("gravity")
+	if pl is Dictionary and (pl as Dictionary).has("air_accel"):   # (2026-12-17: Air Steering in m/s², and its braking split off as Air Braking: the same flight)
+		var push := float(pl["air_accel"]) * float(pl.get("air_wish_cap", 9.0))
+		if not (pl as Dictionary).has("air_steer"):
+			pl["air_steer"] = push
+		if not (pl as Dictionary).has("air_brake"):
+			pl["air_brake"] = push
+		(pl as Dictionary).erase("air_accel")
 	var gm: Variant = ov.get("Gun motion")   # (2026-12-17: running forward got its own setting, Run Pullback, out of Movement Sway: it starts where that was)
 	if gm is Dictionary and (gm as Dictionary).has("move_lean") and not (gm as Dictionary).has("run_pullback"):
 		gm["run_pullback"] = gm["move_lean"]
