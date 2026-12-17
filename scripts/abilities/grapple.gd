@@ -52,6 +52,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_range(0.0, 1.0) var gravity_scale := 0.55   ## how much gravity pulls on you while reeling in (0.55 = 55%)
 @export var steer_accel := 10.0          ## how much your movement keys can nudge you while hooked
 @export var release_distance := 2.2      ## the rope lets go when you get this close (metres) to the hook point
+@export var release_on_touch := true     ## the rope also lets go the moment you touch what you hooked, near the hook point: hooking the underside of something above you, your head hits it before you get that close (off: you hang there while you hold the key)
 @export var max_hook_time := 2.5         ## the rope lets go once it has been reeling you in for this many seconds (stuck under something, usually). Only hanging and swinging doesn't count
 @export var jump_release_up := 7.0       ## jumping off the rope gives you at least this much upward speed (m/s)
 
@@ -675,7 +676,8 @@ func pull(delta: float, wish: Vector3) -> Vector3:
 	var arrive_at := enemy_release_distance if on_enemy else release_distance
 	# Pressed against the enemy counts too (hooked its head from below...).
 	var at_enemy := on_enemy and Combat.surface_distance(_target, player.camera.global_position) < 1.2
-	if (dist < arrive_at or at_enemy) and (reeling or not towing()):   # a tow you trail on doesn't end because it swung close
+	var touching := release_on_touch and not on_enemy and _touching_anchor()
+	if (dist < arrive_at or at_enemy or touching) and (reeling or not towing()):   # a tow you trail on doesn't end because it swung close
 		_arrive()
 		v = player.velocity
 		return Vector3(v.x, 0.0, v.z)
@@ -741,6 +743,16 @@ func _arrive() -> void:
 		v.y = maxf(v.y, ledge_pop)
 	player.velocity = v
 	release()
+
+
+## You bumped into something right at the hook point (last step's contacts).
+func _touching_anchor() -> bool:
+	for i in player.get_slide_collision_count():
+		var c := player.get_slide_collision(i)
+		for j in c.get_collision_count():
+			if c.get_position(j).distance_to(anchor) < 1.0:
+				return true
+	return false
 
 
 func _body_point() -> Vector3:

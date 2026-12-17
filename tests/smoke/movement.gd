@@ -845,6 +845,36 @@ func _grapple_checks(player) -> void:
 		await physics_frame
 	_check("grapple Minimum Range 3: a wall 2 m away gets no throw at all (not even a miss); 5 m away it throws; at 0 the 2 m wall is hooked as always",
 		tries[0][2] == 0 and tries[0][3] and tries[1][2] == 1 and tries[2][2] == 1, tries)
+	# Let Go On Touch: hooked above you with a short Release Distance, your head hits it first;
+	# on, the rope lets go there; off, you hang while you hold the key.
+	var keep_rd: float = g.release_distance
+	g.hold_to_hang = true
+	var lid := _test_box(Vector3(-42, 8.5, 30), Vector3(6, 1, 6))   # a ceiling 8 m up
+	var hung := []
+	for on: bool in [true, false]:
+		g.release_on_touch = on
+		g.release_distance = 0.5
+		g.release()
+		_put(player, Vector3(-42, 0.05, 30))
+		player.rotation.y = 0.0
+		player.head.rotation.x = PI / 2 - 0.05
+		await _frames(int(g.cooldown * 60.0) + 10)
+		Input.action_press("grapple")
+		var caught := false
+		for i in 180:
+			await physics_frame
+			caught = caught or g.is_pulling()
+		hung.append([on, caught, g.is_pulling()])
+		Input.action_release("grapple")
+		while g.state != g.IDLE:
+			await physics_frame
+	g.release_on_touch = true
+	g.release_distance = keep_rd
+	g.hold_to_hang = false
+	lid.queue_free()
+	await _frames(int(g.cooldown * 60.0) + 10)   # (the hook ready again for what follows)
+	_check("grapple Let Go On Touch: hooked to a ceiling (Release Distance 0.5, holding the key), on lets go when your head hits it; off keeps you hanging",
+		hung[0][1] and not hung[0][2] and hung[1][1] and hung[1][2], hung)
 	_put(player, Vector3(-30, 0.05, 30))
 	player.rotation.y = 0.0
 	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)   # the block's front face
