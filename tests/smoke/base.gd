@@ -57,6 +57,26 @@ func _check(label: String, ok: bool, detail: Variant = "") -> void:
 		_fails += 1
 
 
+## For pictures: the user's own tuning (lab/active.json, or a preset's path), loaded the way the
+## Lab loads it (moved values carried). Read only: a --lab-defaults run never writes it back.
+## Returns how many values it holds. Call it first: it replaces every Lab value, so a picture's own
+## extras (ring always on...) go after it. Tests themselves stay at the defaults.
+func _their_values(path := "") -> int:
+	var lab = root.get_node("Lab")
+	assert(not lab._use_files, "pictures run with --lab-defaults, so nothing is saved over")
+	var here: int = lab.effective_play_mode()
+	lab._overrides = lab._moved(lab._read_json(path if path != "" else lab.ACTIVE_PATH))
+	if not lab._overrides.has("Lab"):
+		lab._overrides["Lab"] = {}
+	lab._overrides["Lab"]["play_mode"] = here   # (you stay in the place the picture is of: no switch)
+	lab._apply_all()
+	var n := 0
+	for s: String in lab._overrides:
+		if lab._overrides[s] is Dictionary:
+			n += (lab._overrides[s] as Dictionary).size()
+	return n
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await physics_frame

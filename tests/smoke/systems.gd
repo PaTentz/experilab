@@ -1462,13 +1462,17 @@ func _stale_checks() -> void:
 	var dropped: int = lab.drop_stale()
 	var kept: bool = lab._overrides == {"Player": {"run_speed": 9.0}, "SOME FIGHTER: stats": {"max_health": 900.0}}
 	lab._overrides = saved
+	# Your own tuning (what you play now, and every preset: MAIN) loaded as the Lab loads it: every value still reaches a setting.
 	var bad_presets := []
+	var files := [lab.ACTIVE_PATH] if FileAccess.file_exists(lab.ACTIVE_PATH) else []
 	for f in DirAccess.get_files_at(lab.PRESET_DIR):
 		if f.ends_with(".json"):
-			var dead: Array = lab.stale_keys(lab._read_json(lab.PRESET_DIR + "/" + f))
-			if not dead.is_empty():
-				bad_presets.append([f, dead])
-	_check("lab: stale saved values flagged (a fight not loaded here keeps its knobs), stale_drop forgets only those; presets clean",
+			files.append(lab.PRESET_DIR + "/" + f)
+	for path: String in files:
+		var dead: Array = lab.stale_keys(lab._moved(lab._read_json(path)))
+		if not dead.is_empty():
+			bad_presets.append([path.get_file(), dead])
+	_check("lab: stale saved values flagged (a fight not loaded here keeps its knobs), stale_drop forgets only those; your saved tuning (active.json and every preset, %d files) all still reaches a setting" % files.size(),
 		flagged and dropped == 2 and kept and bad_presets.is_empty(), [st, dropped, kept, bad_presets])
 
 
