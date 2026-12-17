@@ -82,6 +82,7 @@ var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
 var _trail_pts: Array = []     ## [inner, tip, age] in camera space
 var _pose_xf := Transform3D()
+var _roll := 0.0   ## how far a tilted blade is turned on its length right now, so its edge leads (_edge_roll)
 var _shown_xf := Transform3D()   ## the pose as it's drawn: In your hands (grip, place, size) on top
 var _from_hand := Vector3.ZERO  ## where the blade was when this slash began (a chained cut starts there)
 var _from_dir := Vector3.UP
@@ -141,18 +142,47 @@ func stats_of(slot: int) -> BladeStats:
 
 ## A pose as it's drawn: the grip turns the blade in your fist (reverse, tilt), then the whole
 ## sword moves, turns round the middle of the screen and grows (In your hands). Camera space.
-func shown(xf: Transform3D) -> Transform3D:
-	var grip := Basis()
-	if st.reverse_grip:   # the blade out of the bottom of the fist: flipped round the edge's line, so the edge still leads
-		grip = Basis(Vector3.RIGHT, PI)
-	if st.grip_tilt != 0.0:
-		grip = grip * Basis(Vector3.BACK, -deg_to_rad(st.grip_tilt))
-	var out := Transform3D(xf.basis * grip, xf.origin + Vector3(st.view_right, -st.view_down, -st.view_forward))
+## roll: how far the blade is turned on its own length (so a tilted blade's edge still leads: _edge_roll).
+func shown(xf: Transform3D, roll := 0.0) -> Transform3D:
+	var b := xf.basis * _grip()
+	if roll != 0.0:
+		b = Basis(b.y.normalized(), roll) * b
+	var out := Transform3D(b, xf.origin + Vector3(st.view_right, -st.view_down, -st.view_forward))
 	if st.view_roll != 0.0:
 		out = Transform3D(Basis(Vector3.BACK, -deg_to_rad(st.view_roll)), Vector3.ZERO) * out
 	if st.view_size != 1.0:
 		out.basis = out.basis.scaled_local(Vector3.ONE * st.view_size)
 	return out
+
+
+## How the blade sits in your fist (Reverse Grip, Grip Tilt), in the pose's own space.
+func _grip() -> Basis:
+	var grip := Basis()
+	if st.reverse_grip:   # the blade out of the bottom of the fist: flipped round the edge's line, so the edge still leads
+		grip = Basis(Vector3.RIGHT, PI)
+	if st.grip_tilt != 0.0:
+		grip = grip * Basis(Vector3.BACK, -deg_to_rad(st.grip_tilt))
+	return grip
+
+
+## A tilted blade (Grip Tilt) sweeps at a slant to the pose its cut was made for, so its edge could
+## trail: while it moves fast, it turns on its own length until the edge faces the way it goes.
+func _edge_roll(prev: Transform3D, now: Transform3D, delta: float) -> float:
+	if st.grip_tilt == 0.0 or delta <= 0.0 or prev == Transform3D():
+		_roll = lerp_angle(_roll, 0.0, 1.0 - exp(-20.0 * delta)) if delta > 0.0 else _roll
+		return _roll
+	var g := _grip()
+	var r := g * Vector3(0.0, _blade_len * 0.7, 0.0)
+	var v := (now * r - prev * r) / delta
+	var b := now.basis * g
+	var y := b.y.normalized()
+	var vp := v - y * v.dot(y)
+	var want := 0.0
+	if vp.length() > 1.5:
+		var x := (Basis(y, _roll) * b).x.normalized()
+		want = _roll + x.signed_angle_to(vp.normalized(), y)
+	_roll = lerp_angle(_roll, want, 1.0 - exp(-45.0 * delta))
+	return _roll
 
 
 ## (Player) Paused (the Lab open), it still draws its pose, so a pose or hold knob shows at once;
@@ -1506,8 +1536,9 @@ func _process(delta: float) -> void:
 		xf.origin += _sway_p * m
 	xf.origin += Vector3(0.0, -0.45, 0.1) * (player.arsenal.swap_pose() if player.arsenal != null else 0.0)   # (switching: it drops out of view and the next comes up, like a gun)
 	var k_follow := 1.0 if frozen else 1.0 - exp(-((130.0 if st.swing_style == 1 else 70.0) if snappy else (40.0 if recovering else 16.0)) * delta)
+	var was := _pose_xf
 	_pose_xf = Transform3D(_pose_xf.basis.slerp(xf.basis.orthonormalized(), k_follow).orthonormalized(), _pose_xf.origin.lerp(xf.origin, k_follow)) if _pose_xf != Transform3D() else xf
-	_shown_xf = shown(_pose_xf)
+	_shown_xf = shown(_pose_xf, _edge_roll(was, _pose_xf, delta))
 	_pivot.transform = _shown_xf
 	# Edge glow: cyan at running speed, heating to orange as your speed climbs; flashes white.
 	var heat_v := heat()
