@@ -10,6 +10,7 @@ decisions about ours.** The goal is to surpass it in our own way, never to clone
 | [weapons.md](weapons.md) | Every weapon with damage and timing, explosions, every combo |
 | [enemies.md](enemies.md) | Every enemy and boss: health, attacks, tells, counters, difficulty settings |
 | [levels.md](levels.md) | Levels, ranks, endless mode, shop, hazards, the developer's own reasons, cut ideas |
+| [gaps.md](gaps.md) | What we are missing or doing wrong against it (2026-12-17), with evidence, and what is broken |
 
 ## 1. What people find fun
 Read: about 160 Steam reviews (mostly jokes; some 50 longer ones), 19 forum threads, 4 written reviews, and 2 sites
