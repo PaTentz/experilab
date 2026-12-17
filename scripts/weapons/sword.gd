@@ -162,6 +162,10 @@ func _grip() -> Basis:
 		grip = Basis(Vector3.RIGHT, PI)
 	if st.grip_tilt != 0.0:
 		grip = grip * Basis(Vector3.BACK, -deg_to_rad(st.grip_tilt))
+	if st.grip_lean != 0.0:   # toward you / away, round the edge's line
+		grip = grip * Basis(Vector3.RIGHT, deg_to_rad(st.grip_lean))
+	if st.blade_turn != 0.0:   # on its own length
+		grip = grip * Basis(Vector3.UP, deg_to_rad(st.blade_turn))
 	return grip
 
 

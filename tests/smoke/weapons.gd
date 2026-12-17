@@ -544,12 +544,27 @@ func _sword_checks(player) -> void:
 	sw.st.reverse_grip = true
 	var rev: Transform3D = sw.shown(pose_xf)
 	sw.st.reverse_grip = false
+	sw.st.blade_turn = 180.0
+	var turned: Transform3D = sw.shown(pose_xf)
+	sw.st.blade_turn = 0.0
+	sw.st.grip_lean = 90.0
+	var leaned: Transform3D = sw.shown(pose_xf)
+	sw.st.grip_lean = 0.0
 	sw.st.view_right = 0.1; sw.st.view_size = 1.5
 	var placed: Transform3D = sw.shown(pose_xf)
 	sw.st.view_right = 0.0; sw.st.view_size = 1.0
 	_check("sword: Reverse Grip turns the blade back along your arm, edge still leading; View Right / Size move and grow it",
 		as_posed == pose_xf and rev.basis.y.is_equal_approx(Vector3.DOWN) and rev.basis.x.is_equal_approx(Vector3.RIGHT) \
 		and placed.origin.is_equal_approx(pose_xf.origin + Vector3(0.1, 0, 0)) and is_equal_approx(placed.basis.y.length(), 1.5), [rev.basis, placed])
+	_check("sword: Blade Turn 180 puts the edge where the back was (the blade still points the same way); Grip Lean 90 leans it toward you",
+		turned.basis.y.is_equal_approx(Vector3.UP) and turned.basis.x.is_equal_approx(Vector3.LEFT) and leaned.basis.y.is_equal_approx(Vector3.BACK), [turned.basis, leaned.basis])
+	# The model hangs the right way round: its blade runs from the fist out to the tip (Muzzle), the handle the other way.
+	var model: Node3D = load("res://scenes/weapons/models/sword.tscn").instantiate()
+	var blade_mid: Vector3 = (model.get_node("Body") as Node3D).transform * (model.find_child("Blade") as MeshInstance3D).mesh.get_aabb().get_center()
+	var grip_mid: Vector3 = (model.get_node("Body") as Node3D).transform * (model.find_child("Grip") as MeshInstance3D).mesh.get_aabb().get_center()
+	var tip_y: float = (model.get_node("Muzzle") as Node3D).position.y
+	model.free()
+	_check("sword model: the blade points out of the fist toward its tip, the handle the other way (a model turned round looked like cutting with the wrong end)", blade_mid.y > 0.3 and tip_y > 0.9 and grip_mid.y < 0.0, [blade_mid, grip_mid, tip_y])
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/parts/target.tscn").instantiate()

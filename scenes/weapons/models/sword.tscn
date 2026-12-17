@@ -22,7 +22,7 @@
 [node name="SwordParts" type="Node3D"]
 
 [node name="Body" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
 
 [node name="Blade" type="MeshInstance3D" parent="Body" groups=["lit_from_inside"]]
 material_override = ExtResource("steel")
