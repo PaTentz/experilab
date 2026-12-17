@@ -998,3 +998,99 @@ func _bullet_shape_checks(fx) -> void:
 	_check("bullet softness: one tuned for all guns before goes to each gun's own Softness", carried, moved)
 	_check("bullet shape: its own Middle Color, Back Width (a taper), Back Fade and Glow; a trail of its own colour hangs where the shot went (a piece per bend), fades on its own clock and is gone after",
 		shaped and hang and both_out and t_now > 0.1 and gone, [shaped, hang, both_out, t_now, still_bullet, gone])
+
+
+## The parry's glint, a parry that opens instead of kills, and the rip (a Hasp's leap; it has 1.2
+## health): the leap glints once, just before it lands; you parry it, it's down and alive; you
+## punch it and your hand rips into it: it dies, all it held flies to you, RIPPED, the game freezes.
+## Glint off: no glint. Rip off: the punch is a punch. Opens off: the parry kills it, as before.
+func _parry_rip_checks(player) -> void:
+	var fx = root.get_node("Fx")
+	var FS2 = load("res://scripts/kit/fighters.gd")
+	var GLINT = load("res://scripts/abilities/parry_glint.gd")
+	var me = player.melee
+	var inv: bool = player.invulnerable
+	var was_at: Vector3 = player.global_position
+	player.invulnerable = false
+	var at := Vector3(0, 300, 1400)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	await _frames(2)
+	var glints := []
+	var on_glint := func(_f, _where, left: float) -> void:
+		var world: Node = current_scene if current_scene != null else root
+		glints.append([snappedf(left, 0.01), world.get_children().filter(func(c) -> bool: return c.get_script() == GLINT).size()])
+	FS2.events.glint.connect(on_glint)
+	var rips := []
+	var on_rip := func(id: StringName, amount: float) -> void: rips.append([id, snappedf(amount, 0.1)])
+	player.rip.ripped.connect(on_rip)
+	var did := []
+	var on_did := func(w: StringName) -> void: did.append(w)
+	player.did.connect(on_did)
+	var parried := [0]
+	var on_parried := func(n: int) -> void: parried[0] += n
+	me.parried.connect(on_parried)
+	var got := {}
+	for c: String in ["rip", "glint off", "rip off", "opens off"]:
+		me.glint = c != "glint off"
+		me.rip = c != "rip off"
+		me.parry_opens = c != "opens off"
+		player.healing.clear()
+		player.health = 40.0
+		me._cd = 0.0
+		me.since_punch = 99.0
+		me._active = 0.0
+		me._late_by = null
+		glints.clear()
+		rips.clear()
+		did.clear()
+		var f = await _hasp_at(player, at, 8.0)
+		player.rotation.y = 0.0
+		player.head.rotation.x = 0.0
+		f.force_move(&"leap")
+		await _until(func() -> bool: return not f._leap.is_empty(), 90)
+		await _until(func() -> bool: return not glints.is_empty() or f.global_position.distance_to(player.global_position) < 2.0, 90)   # (punch when it glints)
+		var glint_before_parry := glints.size()
+		parried[0] = 0
+		me.punch()
+		await _until(func() -> bool: return parried[0] > 0 or not is_instance_valid(f) or f.health.is_dead, 30)   # (it meets your fist within Parry Time)
+		await _frames(2)
+		await _hitstop_over()
+		var opened := [is_instance_valid(f) and not f.health.is_dead, is_instance_valid(f) and f.rip_until > fx.now()]
+		var froze := 0.0
+		if opened[0]:
+			_put(player, f.global_position + Vector3(0, 0.1, 1.6))
+			player.rotation.y = 0.0
+			player.head.rotation.x = -0.3
+			await _frames(2)
+			me._cd = 0.0
+			me.punch()
+			for i in 20:
+				froze = maxf(froze, fx._hitstop_until - fx.now())
+				await physics_frame
+		await _hitstop_over()
+		await _frames(40)   # (the shards fly)
+		got[c] = {"glints": glints.duplicate(), "glint first": glint_before_parry, "alive after parry": opened[0], "open": opened[1], "parried": parried[0],
+			"dead": not is_instance_valid(f) or f.health.is_dead, "rips": rips.duplicate(), "RIPPED": did.has(&"parry_rip"),
+			"froze": snappedf(froze, 0.01), "health": snappedf(player.health, 1.0)}
+		await _crowd_free([f])
+	FS2.events.glint.disconnect(on_glint)
+	player.rip.ripped.disconnect(on_rip)
+	player.did.disconnect(on_did)
+	me.parried.disconnect(on_parried)
+	me.glint = true
+	me.rip = true
+	me.parry_opens = true
+	var r: Dictionary = got["rip"]
+	_check("parry glint: a Hasp's leap glints once, about Parry Time (0.2 s) before it reaches you, before you parry; the glint is in the world",
+		r["glints"].size() == 1 and r["glint first"] == 1 and r["glints"][0][0] <= 0.22 and r["glints"][0][1] == 1, got)
+	_check("parry opens: it's down and alive after your parry; the rip kills it, all it still held (40 in all, a punch's 2 already out) flies to you as health, RIPPED, the game freezes",
+		r["parried"] == 1 and r["alive after parry"] and r["open"] and r["dead"] and r["rips"].any(func(x) -> bool: return x[0] == &"parry_rip" and x[1] > 30.0) and r["rips"].reduce(func(a, x) -> float: return a + x[1], 0.0) == 40.0 and r["RIPPED"] and r["froze"] >= 0.1 and r["health"] >= 80.0, got)
+	_check("parry glint off: no glint, the parry still opens it",
+		got["glint off"]["glints"].is_empty() and got["glint off"]["alive after parry"] and got["glint off"]["dead"], got)
+	_check("rip off: the parry opens it but your punch is a punch (no rip, no RIPPED); opens off: the parry kills it as before",
+		got["rip off"]["alive after parry"] and not got["rip off"]["RIPPED"] and not got["rip off"]["rips"].any(func(x) -> bool: return x[0] == &"parry_rip")
+		and not got["opens off"]["alive after parry"] and not got["opens off"]["RIPPED"], got)
+	floor_box.queue_free()
+	player.invulnerable = inv
+	_put(player, was_at)
+	await _frames(2)

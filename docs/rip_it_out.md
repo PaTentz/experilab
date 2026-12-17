@@ -19,6 +19,8 @@ optimal decisions and revise"); these are those picks, with why.
 | any of these on an enemy **in the air** (launched, jumping) | as above | x2 |
 | the enemy dies | what it still holds spills on the floor at the body | the rest |
 
+The parry's rip (2026-12-17, docs/weapons.md): punch an enemy your parry knocked down and everything it still holds flies to you at once (recordings: rip id parry_rip).
+
 For scale: a punch parry gives 10, rally wins back 10 for 20 dealt. Guns, kills by themselves,
 reactions, burns and hazards rip nothing. These are all data rows (section 6), not code.
 

@@ -10,6 +10,7 @@ signal punched
 signal parried(count: int)
 signal punch_landed         ## a punch hit something
 signal hook_punched   ## punched an enemy you just hooked
+signal ripped         ## your hand ripped into an enemy your parry opened
 
 @export_group("Punch")
 @export var enabled := true   ## you can punch (F)
@@ -23,7 +24,7 @@ signal hook_punched   ## punched an enemy you just hooked
 
 @export_group("Parry")
 @export var parry_attacks := true   ## punching an enemy as it strikes (a leap, a kick) parries it: no damage, it's thrown back and lies open. Off: only its shots can be parried
-@export_range(0.0, 0.6, 0.01) var parry_window := 0.2   ## how long after you press a blow that reaches you still counts as parried, in seconds. More = easier
+@export_range(0.0, 0.6, 0.01) var parry_window := 0.2   ## how long after you press a blow that reaches you still counts as parried, in seconds; also how long before an enemy's blow falls your punch already meets it, and when it glints. More = easier
 @export_range(0.0, 0.3, 0.01) var parry_late := 0.1   ## press this many seconds too late (it just hit you) and it still counts: you get the health back. 0 = too late is too late
 @export_range(0.0, 40.0, 0.5) var parry_push := 16.0   ## how hard a parried enemy is thrown back (m/s), less the heavier it is
 @export var parry_reach := 3.2          ## enemy shots within this many metres in front of you can be parried
@@ -31,6 +32,20 @@ signal hook_punched   ## punched an enemy you just hooked
 @export var parry_damage_mult := 2.0   ## how much harder a parried shot hits (2 = twice as hard); parrying a blow does this many times a punch's damage
 @export var parry_aim_assist := 0.96    ## how close to your crosshair an enemy must be for a parried shot to aim itself at it (closer to 1 = stricter); otherwise it flies straight ahead
 @export var parry_heal := 10.0          ## health you get back for each parry
+@export var parry_opens := true   ## a parried blow leaves the enemy alive and down (open for your rip, below) instead of killing it: its damage stops just short. Off: a parry's damage can kill, as before
+@export var glint := true   ## a blow you can parry glints on the limb that will hit, Parry Time before it lands: that's when to punch. Off: no glint
+@export var glint_color := Color(1.0, 0.85, 0.4)   ## the glint's colour
+@export_range(0.02, 0.5, 0.005) var glint_size := 0.12   ## how big the glint is on screen (the same near or far). More = easier to see, too much = it hides the enemy
+
+@export_group("Rip")
+@export var rip := true   ## punch (or hook-punch) an enemy your parry knocked down: your hand rips into it. It dies and everything it held flies to you as health. Off: it's a normal punch
+@export_range(0.0, 200.0, 0.5, "or_greater") var rip_damage := 99.0   ## damage of the rip (1 = a pistol shot; 99 kills anything today). Less = big ones can live through it
+@export_range(0.0, 0.5, 0.005) var rip_freeze := 0.14   ## the game freezes this many seconds as your hand goes in. 0 = no freeze
+@export_range(0.0, 1.0, 0.01) var rip_shake := 0.5   ## how much a rip shakes the view. 0 = none
+@export_range(0.0, 0.5, 0.01) var rip_hold := 0.12   ## how long your hand stays inside before it pulls out, in seconds. You keep moving all the while
+@export var rip_blood := true   ## blood bursts out of it toward you
+@export var rip_heart := true   ## your fist comes back out holding what it tore out
+@export var rip_heart_color := Color(0.32, 0.02, 0.04)   ## the colour of what it tore out
 
 var _active := 0.0
 var since_punch := 99.0                  ## seconds since the last punch started (bosses read it for counters)
@@ -43,6 +58,8 @@ var _late_down := 0.0                   ## ...how long a parry leaves it down
 var _late_at := -100.0                  ## ...and when (Fx.now)
 var _fist: MeshInstance3D
 var _arm: MeshInstance3D                ## the plain block arm behind it
+var _heart: MeshInstance3D              ## what a rip tears out, in your fist
+var _hold_more := 0.0                   ## a rip: the arm stays in this much longer
 
 const REST := Vector3(-0.32, -0.55, -0.35)
 const OUT := Vector3(-0.06, -0.15, -0.95)
@@ -57,6 +74,7 @@ func _ready() -> void:
 	_bind_sounds()
 	punched.connect(func() -> void: player.did.emit(&"punched"))
 	parried.connect(func(_n: int) -> void: player.did.emit(&"punch_parry"))
+	ripped.connect(func() -> void: player.did.emit(&"parry_rip"))
 	_fist = MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.14, 0.14, 0.22)
@@ -82,12 +100,50 @@ func _ready() -> void:
 	_arm.visible = false
 	_arm.name = "Arm"
 	player.camera.add_child(_arm)
+	_heart = MeshInstance3D.new()
+	var lump := SphereMesh.new()
+	lump.radius = 0.1
+	lump.height = 0.16
+	var flesh := StandardMaterial3D.new()
+	flesh.albedo_color = rip_heart_color
+	flesh.roughness = 0.25
+	flesh.metallic_specular = 0.9
+	lump.material = flesh
+	_heart.mesh = lump
+	_heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	WeaponModel.mark_view(_heart)
+	_heart.position = Vector3(0.0, 0.0, -0.17)
+	_heart.visible = false
+	_heart.name = "Torn"
+	_fist.add_child(_heart)
+	Fighters.events.glint.connect(_on_glint)
+
+
+func _exit_tree() -> void:
+	if Fighters.events.glint.is_connected(_on_glint):
+		Fighters.events.glint.disconnect(_on_glint)
+
+
+## A blow you can parry is coming: its limb glints.
+func _on_glint(f: Fighter, at: Node3D, left: float) -> void:
+	if not glint or not enabled or not parry_attacks or f.target != player:
+		return
+	var g := ParryGlint.new()
+	g.follow = at
+	g.lead = left
+	g.size = glint_size
+	g.color = glint_color
+	var world: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	world.add_child(g)
+
 
 
 ## After your step (Abilities.after_step, the moment it always ran): your key, the punch's sweep.
 func after_step(delta: float) -> void:
 	_cd -= delta
 	since_punch += delta
+	Fighter.parry_lead = parry_window if enabled and parry_attacks else 0.0
+	Fighter.glint_on = glint
 	if enabled and _cd <= 0.0 and InputMap.has_action("melee") and Input.is_action_just_pressed("melee") \
 			and Screens.has_mouse():
 		punch()
@@ -107,9 +163,11 @@ func frame(delta: float) -> void:
 ## The arm where it is now: out fast, held a moment, slower back.
 func _pose_arm() -> void:
 	var t := minf(_arm_t / ARM_OUT, 1.0)
-	if _arm_t > ARM_OUT + ARM_HOLD:
-		t = 1.0 - smoothstep(0.0, 1.0, (_arm_t - ARM_OUT - ARM_HOLD) / ARM_BACK)
+	var hold := ARM_HOLD + _hold_more
+	if _arm_t > ARM_OUT + hold:
+		t = 1.0 - smoothstep(0.0, 1.0, (_arm_t - ARM_OUT - hold) / ARM_BACK)
 	_fist.visible = t > 0.0
+	_heart.visible = _fist.visible and _hold_more > 0.0 and rip_heart and _arm_t > ARM_OUT + hold
 	_fist.position = REST.lerp(OUT, t)
 	var along := _fist.position - ELBOW
 	var turn := Basis.looking_at(along.normalized())
@@ -131,6 +189,7 @@ func punch() -> void:
 	_active = active_time
 	since_punch = 0.0
 	_arm_t = 0.0
+	_hold_more = 0.0
 	_hit_this_punch.clear()
 	player.fight_feel.threw_punch()
 	punched.emit()
@@ -191,6 +250,10 @@ func _parry_blow(f: Fighter, down: float, how: String) -> void:
 	s.travel = way
 	s.throws = way
 	s.hit_sparks = Fx.punch_hits
+	if parry_opens:
+		s.tag("spare")   # (it lives: open for your rip)
+		if rip:
+			f.rip_until = Fx.now() + down
 	var r := Combat.strike_bare(f, &"punch", damage * parry_damage_mult, Combat.center(f), 1, s)
 	if r != null and r.damage > 0.0:
 		player.hit_confirmed.emit(r)
@@ -233,6 +296,9 @@ func _sweep() -> void:
 		var to := closest - eye
 		if Combat.surface_distance(t, eye) <= reach - Combat.DEFAULT_RADIUS and to.normalized().dot(fwd) >= cone and Combat.reaches(eye, t):
 			_hit_this_punch.append(t)
+			if rip and t is Fighter and Fx.now() <= (t as Fighter).rip_until and not (t as Fighter).health.is_dead:   # (your parry opened it)
+				_rip(t as Fighter)
+				continue
 			if parry_attacks and t is Fighter and (t as Fighter).parry_now() > 0.0:   # (it's striking: the punch meets it)
 				_parry_blow(t as Fighter, (t as Fighter).parry_now(), "met")
 				continue
@@ -261,6 +327,34 @@ func _sweep() -> void:
 				punch_landed.emit()
 				player.hit_confirmed.emit(result)
 				Fx.impact(closest, Color(1.0, 0.9, 0.7), 1.2)
+
+
+## Your hand rips into `f` (your parry opened it): what it holds flies to you, it dies where it stands.
+func _rip(f: Fighter) -> void:
+	f.rip_until = -100.0
+	var hook: Grapple = player.grapple
+	if hook != null and hook.hook_punch_ready(f):   # (hooked in for it: that hook punch is this)
+		hook.consume_hook_punch()
+	_arm_lands()
+	_hold_more = rip_hold
+	var at := Combat.center(f)
+	var got := player.rip.tear_all(f, &"parry_rip") if player.rip != null else 0.0
+	var s := Strike.new()
+	s.source = &"rip"
+	s.hit_sparks = Fx.punch_hits
+	s.tag("rip")
+	var r := Combat.strike_bare(f, &"punch", rip_damage, at, 1, s)
+	if r != null and r.damage > 0.0:
+		player.hit_confirmed.emit(r)
+	if rip_blood:
+		Fx.hit_bits(at, (player.camera.global_position - at).normalized(), 28, 7.0, [rip_heart_color, Color(0.55, 0.02, 0.05), Color(0.2, 0.0, 0.02)])
+	if rip_freeze > 0.0:
+		Fx.hitstop(rip_freeze)
+	if rip_shake > 0.0:
+		Fx.shake(rip_shake)
+	punch_landed.emit()
+	ripped.emit()
+	Telemetry.log_event("parry_rip", {"who": f.title.to_lower(), "health": snappedf(got, 0.1), "killed": r != null and r.killed})
 
 
 ## The way a body you kill with a punch flies: where you look; from the ground never into the ground at your feet.
@@ -321,3 +415,4 @@ func _init() -> void:
 func bind_telemetry() -> void:
 	punched.connect(func() -> void: Telemetry.count("punches"))
 	parried.connect(func(n: int) -> void: Telemetry.count("parries", n); Telemetry.log_event("parry", {"n": n}))
+	ripped.connect(func() -> void: Telemetry.count("parry_rips"))

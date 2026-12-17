@@ -139,6 +139,19 @@ func tear(f: Fighter, row: RipDef) -> float:
 	return take
 
 
+## Everything `f` still holds flies straight to you (the parry's rip, Melee). Returns how much.
+func tear_all(f: Fighter, id: StringName) -> float:
+	if not _counts() or f == null:
+		return 0.0
+	var left := supply_of(f)
+	_supply[f.get_instance_id()] = 0.0
+	if left <= 0.0:
+		return 0.0
+	_out(f, left, clampi(ceili(left / book.burst_shard_health), 3, 12), false)
+	ripped.emit(id, left)
+	return left
+
+
 ## An enemy died: what it still held spills at the body (one shard per book.burst_shard_health).
 func _on_died(f: Fighter) -> void:
 	if not _counts() or not death_burst or f == null:

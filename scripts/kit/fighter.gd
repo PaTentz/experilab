@@ -315,6 +315,8 @@ func _physics_process(delta: float) -> void:
 		habits.watch(_dist(), Vector2(target.get("velocity").x, target.get("velocity").z).length() if target is CharacterBody3D else 0.0, delta)
 	_since_attack = 0.0 if situation == &"move" and move != null and move.is_attack() else _since_attack + delta
 	_hsm.update(delta)
+	if parry_lead > 0.0 and not _glinted and _parry_hit != null:
+		_glint_check(delta)
 	if _tow != Vector3.ZERO:   # (a cord has it: that way, whatever it was doing)
 		velocity = _tow
 		_tow = Vector3.ZERO
@@ -619,6 +621,14 @@ func start_move(m: MoveDef) -> bool:
 			return false
 	spot = to
 	_down = false
+	rip_until = -100.0
+	_glinted = false
+	_parry_hit = null
+	_gap_was = -1.0
+	for h in m.hits:
+		if h != null and h.tags.has("melee") and h.info(0.0, Vector3.ZERO, "").can_parry():
+			_parry_hit = h
+			break
 	if m.is_attack():
 		_patience_k = rng.randf_range(0.8, 1.2)
 	_touched = false
@@ -714,6 +724,8 @@ func tell() -> void:
 func parry_now() -> float:
 	if move == null or _down or situation == &"dead":
 		return 0.0
+	if _glinted and _parry_hit != null and stage != Stage.RECOVER and not _landed.has(_parry_hit.shape):   # (its blow is about to fall: a punch meets it)
+		return move.parry_down
 	for s: StringName in _live:
 		var h := _live[s] as HitDef
 		if not _landed.has(s) and h.tags.has("melee") and h.info(0.0, Vector3.ZERO, "").can_parry():
@@ -760,6 +772,51 @@ func step_aside(speed: float) -> void:
 
 func stop() -> void:
 	_step = Vector2.ZERO
+
+
+## A blow you can parry is close (parry_lead seconds before it lands): from now a punch that reaches
+## it parries it, and it glints (once a move).
+func _glint_check(delta: float) -> void:
+	if situation != &"move" or move == null or _down or stage == Stage.RECOVER or _anim == null or not _anim.has_animation(move.id):
+		return
+	var left := (acts_at(move.id) - _anim.current_animation_position) / maxf(_anim.speed_scale, 0.01)
+	var hs := _hit_shapes.get(_parry_hit.shape) as Node3D
+	if not _leap.is_empty() and hs != null and target is Node3D and is_instance_valid(target):   # (flying at you: when it reaches you, not when it lands)
+		var feet := (target as Node3D).global_position
+		var at := hs.global_position
+		var gap := at.distance_to(Vector3(feet.x, clampf(at.y, feet.y + 0.4, feet.y + 1.4), feet.z)) - _reach_of(hs) - 0.45   # (to your body: a capsule)
+		if gap <= 0.0:
+			left = 0.0
+		elif _gap_was > 0.0 and delta > 0.0 and _gap_was > gap:
+			left = minf(left, gap / ((_gap_was - gap) / delta) - delta)   # (a tick early: it's checked once a tick)
+		_gap_was = gap
+	if left > parry_lead:
+		return
+	_glinted = true
+	if glint_on:
+		Fighters.events.glint.emit(self, _hit_shapes.get(_parry_hit.shape, self) as Node3D, maxf(left, 0.0))
+
+
+## About how far a hit shape reaches from its middle (its collision shape), metres.
+static func _reach_of(hs: Node3D) -> float:
+	var r := 0.0
+	for c in hs.get_children():
+		var cs := c as CollisionShape3D
+		if cs == null or cs.shape == null:
+			continue
+		var s := cs.shape
+		var k := cs.global_basis.get_scale().x
+		var own := 0.0
+		if s is SphereShape3D:
+			own = (s as SphereShape3D).radius
+		elif s is BoxShape3D:
+			own = (s as BoxShape3D).size.length() * 0.5
+		elif s is CapsuleShape3D:
+			own = (s as CapsuleShape3D).height * 0.5
+		elif s is CylinderShape3D:
+			own = Vector2((s as CylinderShape3D).radius, (s as CylinderShape3D).height * 0.5).length()
+		r = maxf(r, (own + cs.position.length()) * k)
+	return r
 
 
 ## The hit is over: your opening. It stops turning and moving.
@@ -915,6 +972,8 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		if situation == &"idle" or situation == &"home":
 			notice()
 		habits.hit_by(hit.tags)
+	if hit.has("spare"):   # (your parry: it opens it, it never kills it)
+		r.damage = minf(r.damage, maxf(health.health - 0.01, 0.0))
 	Fx.damage_number(hit.at, r.damage, r.crit)
 	_hit_way = hit.from_dir
 	_cut = hit.cut
@@ -1539,6 +1598,15 @@ func flinch() -> void:
 
 
 var _down := false        ## knocked down (its flinch is an opening: more hits don't shorten it)
+var rip_until := -100.0   ## your parry opened it: a punch before then (Fx.now) rips it (Melee)
+
+## How many seconds before a blow you can parry lands your punch already parries it (your Melee
+## sets it: its parry time), and it glints then (glint_on).
+static var parry_lead := 0.2
+static var glint_on := true
+var _glinted := false     ## this move's blow is that close (and it glinted, if glints are on)
+var _parry_hit: HitDef    ## this move's first blow you can parry (null: none)
+var _gap_was := -1.0      ## in a leap: how far that blow was from you last tick (m)
 var _down_next := 0.0     # (a parry knocks it down on its next tick)
 
 

@@ -518,3 +518,8 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
 - **The rip:** punch an open enemy (or hook-punch it from up to 42 m) and your hand goes in and tears something out: its heart, its core (it doesn't explode, the body drops). Its whole rip supply flies to you as shards, big style, its own freeze. You keep moving at full speed.
 - **Signature line:** glint, shoot it from far, hook in, rip.
 - **Sample first:** flash, punch parry opens, the rip, on the Headsman and Hasp; then the hand cannon parry; then every enemy and their own rips.
+**User:** "Yes, build the sample". **Built (2026-12-17), the punch part; the hand cannon parry and each enemy's own rip are next:**
+- **Glint:** every enemy blow you can parry glints on the limb that will hit, Parry Time (0.2 s) before it reaches you (a leap: when it reaches you, not when it lands). A punch from then on parries it, even one that reaches it before its blow is out.
+- **Opens:** a parried blow still does its damage but never kills: the enemy is down for its move's time (1.2 to 3.2 s), thrown back by Parry Knockback.
+- **Rip:** punch (or hook-punch) it while it's down: it dies where it stands, everything it held flies to you as health (40 at most today, times your rank), RIPPED (100 style), the game freezes 0.14 s, blood bursts toward you, your fist comes back out holding what it tore out. You never stop.
+- All in Lab > Weapons > Punch and parry > Melee: Parry Opens Instead Of Kills, Parry Glint (color, size), and the Rip group (Rip, Rip Damage 99, Rip Freeze, Rip Shake, Rip Hand Time, Rip Blood, Rip Torn Out, Torn Out Color).

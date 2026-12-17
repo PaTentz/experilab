@@ -19,6 +19,7 @@ class Events:
 	signal joined(f: Fighter)
 	signal left(f: Fighter)
 	signal died(f: Fighter)
+	signal glint(f: Fighter, at: Node3D, left: float)   ## a blow you can parry lands in `left` seconds, from `at` (its limb)
 
 
 static var events := Events.new()

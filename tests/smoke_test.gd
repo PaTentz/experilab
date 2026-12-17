@@ -144,6 +144,7 @@ func _sections() -> Array:
 		["movefeel", func() -> void: await _move_feel_checks(_p())],
 		["fightfeel", func() -> void: await _fight_feel_checks(_p())],
 		["fistparry", func() -> void: await _fist_parry_checks(_p())],
+		["parryrip", func() -> void: await _parry_rip_checks(_p())],
 		["firerate", func() -> void: await _fire_rate_checks(_p())],
 		["shotlook", func() -> void: await _shot_look_checks(_p())],
 		["popups", func() -> void: await _pop_up_checks(_p())],
