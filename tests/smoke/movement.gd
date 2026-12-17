@@ -24,7 +24,7 @@ func _jump_checks(player) -> void:
 		peaks.append(peak - y0)
 	_check("held jump is full height", peaks[0] > 1.2, peaks[0])
 	var ruler: Dictionary = load("res://scripts/levels/pieces/movement_ruler.gd").reach(load("res://scripts/levels/pieces/movement_ruler.gd").numbers({}))
-	_check("movement ruler: its jump height matches a real jump", absf(peaks[0] - ruler["jump_height"]) < 0.12, [peaks[0], ruler["jump_height"]])
+	_check("movement ruler: its jump height matches a real jump", absf(peaks[0] - ruler["jump_height"]) < 0.03, [peaks[0], ruler["jump_height"]])
 	_check("tapped jump is short", peaks[1] < peaks[0] * 0.6 and peaks[1] > 0.3, peaks[1])
 	player.variable_jump = false
 	# Double jump and the saved jump (on by default): how they move is in the move traces
@@ -90,6 +90,37 @@ func _jump_feel_checks(player) -> void:
 			if player.is_on_floor():
 				break
 		drops[cap] = snappedf(fastest, 0.1)
+	# Jump Height and Time To Top: a real jump reaches that height at that time; old saved files
+	# (Jump Strength and Gravity) come over as the same jump.
+	var keep_jump := [player.jump_height, player.jump_rise_time]
+	player.jump_height = 3.0
+	player.jump_rise_time = 0.5
+	_put(player, at + Vector3(0, 0.1, -60))
+	await _frames(30)
+	var y_start: float = player.global_position.y
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
+	var top := [y_start, 0]
+	for i in 90:
+		await physics_frame
+		if player.global_position.y > top[0]:
+			top = [player.global_position.y, i + 2]
+	player.jump_height = keep_jump[0]
+	player.jump_rise_time = keep_jump[1]
+	var LAB = load("res://scripts/autoload/lab.gd")
+	var old: Dictionary = LAB._moved({"Player": {"jump_velocity": 16.0, "gravity": 24.0, "run_speed": 15.0}})
+	var only_speed: Dictionary = LAB._moved({"Player": {"jump_velocity": 12.0}})
+	var ruled: Dictionary = R.numbers({"Player": {"jump_velocity": 16.0, "gravity": 24.0}})
+	_check("Jump Height 3 m, Time To Top 0.5 s: the jump peaks 3 m up about 0.5 s after you press; the default is the old 8.8 m/s jump at gravity 24",
+		absf(top[0] - y_start - 3.0) < 0.03 and absf(top[1] / 60.0 - 0.5) < 0.05 and absf(player.jump_velocity - 8.8) < 0.01 and absf(player.gravity - 24.0) < 0.01,
+		[snappedf(top[0] - y_start, 0.01), top[1], player.jump_velocity, player.gravity])
+	_check("Jump Height and Time To Top: a saved Jump Strength 16 and Gravity 24 become 5.47 m (what it really reached) and 0.67 s (the same jump; nothing else touched); a saved Jump Strength alone keeps the default gravity; the ruler reads old files the same",
+		absf(old["Player"]["jump_height"] - (16.0 * 16.0 / 48.0 + 8.0 / 60.0)) < 0.001 and absf(old["Player"]["jump_rise_time"] - 16.0 / 24.0) < 0.001
+		and not old["Player"].has("jump_velocity") and not old["Player"].has("gravity") and old["Player"]["run_speed"] == 15.0
+		and absf(only_speed["Player"]["jump_height"] - 3.1) < 0.001 and absf(only_speed["Player"]["jump_rise_time"] - 0.5) < 0.001
+		and absf(ruled["jump_velocity"] - 16.0) < 0.001 and absf(ruled["gravity"] - 24.0) < 0.001, [old, only_speed, ruled])
 	player.max_fall_speed = 0.0
 	player.landed.disconnect(on_land)
 	floor_box.queue_free()

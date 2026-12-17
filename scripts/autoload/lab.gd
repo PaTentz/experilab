@@ -967,6 +967,16 @@ static func _moved(ov: Dictionary) -> Dictionary:
 				ov.erase(o[0])
 	_split_explosions(ov)
 	_split_effects(ov)
+	var pl: Variant = ov["Player"] if ov.has("Player") else null   # (2026-12-17: Jump Strength and Gravity became Jump Height and Time To Top: the same jump)
+	if pl is Dictionary and ((pl as Dictionary).has("jump_velocity") or (pl as Dictionary).has("gravity")):
+		var v := float(pl.get("jump_velocity", 8.8))
+		var g := maxf(float(pl.get("gravity", 24.0)), 0.01)
+		if not (pl as Dictionary).has("jump_height"):
+			pl["jump_height"] = v * v / (2.0 * g) + v * 0.5 / Engine.physics_ticks_per_second   # (what that jump really reached: Player._jump_numbers)
+		if not (pl as Dictionary).has("jump_rise_time"):
+			pl["jump_rise_time"] = v / g
+		(pl as Dictionary).erase("jump_velocity")
+		(pl as Dictionary).erase("gravity")
 	var gm: Variant = ov.get("Gun motion")   # (2026-12-17: running forward got its own setting, Run Pullback, out of Movement Sway: it starts where that was)
 	if gm is Dictionary and (gm as Dictionary).has("move_lean") and not (gm as Dictionary).has("run_pullback"):
 		gm["run_pullback"] = gm["move_lean"]

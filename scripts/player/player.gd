@@ -43,8 +43,16 @@ signal did(what: StringName)
 @export var air_wish_cap := 9.0         ## steering in the air can't push you faster than this (m/s), but you keep any extra speed you already have
 @export_range(0.0, 720.0, 5.0) var air_turn := 180.0   ## hold forward in the air and your flight bends toward where you look, without losing speed: how fast, in degrees per second. More = you turn sharply, less = wide curves. 0 = off (your keys only push you, as before)
 @export_range(0.0, 180.0, 5.0) var air_turn_angle := 120.0   ## looking further than this many degrees away from where you fly, forward brakes you instead of turning you. More = you can swing almost all the way round, less = only smaller turns
-@export var jump_velocity := 8.8   ## how high you jump (upward speed in m/s)
-@export var gravity := 24.0   ## how strongly you fall (higher = heavier, shorter jumps)
+@export_range(0.1, 30.0, 0.01, "or_greater", "suffix:m") var jump_height := 1.6866667:   ## how high a jump off the ground takes you, in metres (Hang Time adds a little on top)
+	set(v):
+		jump_height = maxf(v, 0.01)
+		_jump_numbers()
+@export_range(0.05, 3.0, 0.01, "or_greater", "suffix:s") var jump_rise_time := 0.3666667:   ## seconds from leaving the ground to the top of the jump. Less = a quick, snappy jump; more = a slow, floaty one. It also sets how heavy you are on every fall (Fall Gravity on top)
+	set(v):
+		jump_rise_time = maxf(v, 0.01)
+		_jump_numbers()
+var jump_velocity := 8.8   ## your upward speed when you jump (m/s), worked out from Jump Height and Time To Top
+var gravity := 24.0   ## how strongly you fall (m/s per second), worked out from Jump Height and Time To Top
 @export var coyote_time := 0.12   ## seconds after running off a ledge during which you can still jump
 @export var jump_buffer_time := 0.13   ## a jump pressed this many seconds before landing still happens when you land
 @export var variable_jump := false      ## let go of jump early for a shorter hop
@@ -568,6 +576,13 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	if attack_float_time > 0.0 and (_float_t > 0.0 or _charging) and velocity.y < -attack_float_fall:
 		velocity.y = minf(velocity.y + (gravity + attack_float_brake) * delta, -attack_float_fall)
 	return hvel
+
+
+## The jump's speed and gravity from its height and its time to the top.
+## The height is what you really reach: the game moves in steps, the first one up before any gravity.
+func _jump_numbers() -> void:
+	jump_velocity = 2.0 * jump_height / (jump_rise_time + 1.0 / Engine.physics_ticks_per_second)
+	gravity = jump_velocity / jump_rise_time
 
 
 ## Gravity for one tick in the air: heavier on the way down (fall_gravity), lighter round the top

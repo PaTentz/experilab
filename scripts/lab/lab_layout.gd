@@ -172,7 +172,7 @@ const SPLITS := {
 		"Status edge": ["condition_edge"],
 	},
 	"Player": {
-		"Jump": ["jump_velocity", "gravity", "fall_gravity", "max_fall_speed", "hang_gravity", "hang_speed", "jump_boost", "landing_speed_loss", "coyote_time", "jump_buffer_time", "variable_jump", "jump_cut"],
+		"Jump": ["jump_height", "jump_rise_time", "fall_gravity", "max_fall_speed", "hang_gravity", "hang_speed", "jump_boost", "landing_speed_loss", "coyote_time", "jump_buffer_time", "variable_jump", "jump_cut"],
 		"Knockback": ["hurt_knockback"],
 		"Health": ["kill_plane_y"],
 	},

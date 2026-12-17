@@ -49,12 +49,22 @@ static func numbers(overrides: Dictionary) -> Dictionary:
 	for section: String in SOURCES:
 		var script: Script = load(SOURCES[section])
 		var ov: Dictionary = overrides.get(section, {})
-		for knob in ["run_speed", "jump_velocity", "gravity", "dash_speed", "dash_time", "dash_charges_max",
+		for knob in ["run_speed", "jump_height", "jump_rise_time", "dash_speed", "dash_time", "dash_charges_max",
 				"double_jump", "double_jump_velocity", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",
 				"fall_gravity", "hang_gravity", "hang_speed", "jump_boost"]:
 			var d: Variant = script.get_property_default_value(knob)
 			if d != null and not out.has(knob):
 				out[knob] = ov.get(knob, d)
+	var pl: Dictionary = overrides.get("Player", {})   # (an old file: its jump in speed and gravity)
+	var v := float(pl.get("jump_velocity", 0.0))
+	var g := float(pl.get("gravity", 0.0))
+	if (v > 0.0 or g > 0.0) and not pl.has("jump_height"):
+		v = v if v > 0.0 else 8.8
+		g = g if g > 0.0 else 24.0
+		out["jump_height"] = v * v / (2.0 * g) + v * 0.5 / Engine.physics_ticks_per_second
+		out["jump_rise_time"] = v / g
+	out["jump_velocity"] = 2.0 * float(out["jump_height"]) / (float(out["jump_rise_time"]) + 1.0 / Engine.physics_ticks_per_second)
+	out["gravity"] = out["jump_velocity"] / float(out["jump_rise_time"])
 	return out
 
 
@@ -99,8 +109,9 @@ static func reach(n: Dictionary) -> Dictionary:
 	var dj: float = n["double_jump_velocity"] if n["double_jump"] else 0.0
 	var up1 := _rise(jv, g, hg, hs)
 	var up2 := _rise(dj, g, hg, hs)
-	var h1: float = up1.x
-	var h2: float = h1 + up2.x
+	var step := 0.5 / Engine.physics_ticks_per_second   # (the first step up comes before any gravity)
+	var h1: float = up1.x + jv * step
+	var h2: float = h1 + up2.x + dj * step
 	var t1: float = up1.y + _drop(h1, gf, hg, hs)              # a jump: up and back down
 	var t2: float = up1.y + up2.y + _drop(h2, gf, hg, hs)      # double jump at the top of the first
 	var dash_gain: float = (n["dash_speed"] - run) * n["dash_time"] * int(n["dash_charges_max"])
