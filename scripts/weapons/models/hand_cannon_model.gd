@@ -4,6 +4,7 @@ extends WeaponModel
 ## the drum turns it out to your side), come back lit one after another while it's reloaded, and what burns in its
 ## barrel flares with every shot and sinks as the drum empties. Its screen (if it has one) shows what's left.
 ## No ammo in the game: every cell stays lit, and the screen shows its pulse instead, jumping with each shot.
+## Charging its charged shot (right mouse): the cells and the fire swell brighter and brighter, its prongs creep open.
 ## Everything that moves is in the scene's animations.
 
 const CELLS := 12
@@ -27,6 +28,9 @@ var _heat := 0.0      ## 1 as a shot leaves, 0 when the fire is calm again
 var _life := 1.0
 var _left := CELLS
 var _full := CELLS
+var _charge := 0.0    ## its charged shot, 0..1 while you hold right mouse
+var _opened := false  ## its prongs are open (charging)
+@onready var _prongs: Array[Node] = find_children("Claw*", "Node3D", false)
 
 
 func show_rounds(left: int, full: int) -> void:
@@ -40,6 +44,11 @@ func fired() -> void:
 	_heat = 1.0
 
 
+func show_state(delta: float, charge: float, busy: bool) -> void:
+	_charge = charge
+	super(delta, charge, busy)
+
+
 func animate(delta: float) -> void:
 	super(delta)
 	var dark := _dark
@@ -51,14 +60,21 @@ func animate(delta: float) -> void:
 	_life = lerpf(_life, lerpf(empty_fire, 1.0, 1.0 - float(dark) / CELLS), 1.0 - exp(-8.0 * delta))
 	_cells.set_instance_shader_parameter(&"dark_from", float(first))
 	_cells.set_instance_shader_parameter(&"dark_count", float(dark))
-	_cells.set_instance_shader_parameter(&"heat", _heat * 0.25)
+	var c := _charge * _charge
+	_cells.set_instance_shader_parameter(&"heat", maxf(_heat * 0.25, c * 1.6))
 	for f in _fires:
-		(f as GeometryInstance3D).set_instance_shader_parameter(&"life", _life)
-		(f as GeometryInstance3D).set_instance_shader_parameter(&"heat", _heat * _heat)
+		(f as GeometryInstance3D).set_instance_shader_parameter(&"life", minf(_life + c, 1.6))
+		(f as GeometryInstance3D).set_instance_shader_parameter(&"heat", maxf(_heat * _heat, c * 0.7 + (0.15 * sin(Time.get_ticks_msec() * 0.04) if _charge >= 1.0 else 0.0)))
+	if _shot_t < 0.0 and (_charge > 0.0 or _opened):   # (charging: the prongs creep open; a shot's or a reload's animation has them otherwise)
+		_opened = _charge > 0.0
+		for p in _prongs:
+			var bone := p.get_child(0) as Node3D if p.get_child_count() > 0 else null
+			if bone != null:
+				bone.rotation.x = 0.45 * c
 	if _screen != null:   # (reloading: it counts up as the cells light)
 		var left := float(_left) if _reload_k < lights_up.x else float(_full) * (CELLS - dark) / CELLS
 		_screen.set_instance_shader_parameter(&"number", left)
 		_screen.set_instance_shader_parameter(&"share", left / _full if _left >= 0 else _heat)
-		_screen.set_instance_shader_parameter(&"heat", _heat * _heat)
+		_screen.set_instance_shader_parameter(&"heat", maxf(_heat * _heat, c))
 	for m in _iron:
-		(m as GeometryInstance3D).set_instance_shader_parameter(&"inner_light", glow * (_life + _heat * _heat * 2.5))
+		(m as GeometryInstance3D).set_instance_shader_parameter(&"inner_light", glow * (_life + maxf(_heat * _heat, c) * 2.5))

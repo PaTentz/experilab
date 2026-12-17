@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/tap_shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/toss.tres" id="act_3"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/charged_pierce.tres" id="act_4"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Resource" path="res://resources/weapons/streaks/pistol.tres" id="streak"]
 [ext_resource type="Resource" path="res://resources/fx/hits/pistol.tres" id="own_hits"]
@@ -21,7 +22,7 @@ stats = ExtResource("2_stats")
 streak = ExtResource("streak")
 lab_section = "Pistol"
 tags = PackedStringArray("tap")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_4"), ExtResource("act_3")])
 hands_model = ExtResource("3_hands")
 shot_sounds = PackedStringArray("hand_cannon")
 reload_sounds = PackedStringArray("mag_out", "mag_in", "charge_release")
@@ -29,4 +30,4 @@ reload_cues = PackedFloat32Array(0.12, 0.6, 0.82)
 hit_word = "pistol"
 hit_tags = PackedStringArray("bullet")
 full_name = "pistol"
-codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Right mouse {do}tosses a bullet{end} up in front of you. Hit it in the air with {do}any weapon{end}, your fist too: it ignites and flies at an enemy's {do}weak spot{end}. Toss more than one: it bounces from bullet to bullet first, and hits harder for each."
+codex = "[b]Pistol[/b] ({key}): the simple gun. One click, one shot: as fast as you click, up to 4 a second. Accurate from the first shot, light (it swings and settles quickly), a quick reload. A head hit does {do}double{end}. Hold right mouse to {do}charge{end}, let go when it's full: a beam that goes {do}through{end} up to four enemies, three times a shot each. Let go sooner and nothing fires. Left mouse keeps working while it rests."

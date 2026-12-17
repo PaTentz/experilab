@@ -178,8 +178,29 @@ Loadout, "On the move":
   place that decides; a gun that lost its aim keeps the steadier recoil aiming gave it.
 - `shots_push_you` (off): the shotgun's old blast jump and air kick on left mouse.
 
-`WeaponDef.second_now(stats)` says what right mouse does now: the first second action that's allowed.
-A gun's file lists aim first and its second use after it, so turning aiming back on gives it the button.
+`WeaponDef.second_now(stats)` says what right mouse does now: of the second actions that are allowed, the one
+`WeaponStats.right_mouse` picks (from 0, in the file's order; Lab: the gun's section, "Right Mouse"). The others are kept for
+its variants later (the user, 2026-12-17: "each gun have a special ability at right click and each weapon will get some
+weapon variants (like ultrakill. not complete copy, but inspired)"). A gun's file lists aim first, so turning aiming back on
+gives it the button.
+
+- **The hand cannon's charged shot** (actions/charged_pierce.tres, Charge trigger; right_mouse 0, the toss is 1). The user:
+  "the hand cannons right click (special ability) will be a charged shot", "check how ultrakill does it" (its Piercer: hold
+  0.5 s, a beam that hits 3 times, letting go early cancels, 2.5 s rest, the revolver works meanwhile). Ours: hold right mouse
+  `charged_time`, let go at full charge: a beam through `charged_pierce` enemies after the first, each hit `charged_damage`
+  times a shot (head hits double as usual); sooner, nothing fires. Rests `charged_rest`; left mouse works meanwhile
+  (`Gun.tick_second_charge`). Charging: the cells, the fire and the screen swell, the prongs creep open, the HUD's charge
+  arc fills; the beam is thicker (its streak `by_charge`).
+- **The AR's heat and Burn Out** (WeaponStats "Heat" and "Burn Out"; actions/burn_out.tres; right_mouse 0, the grenade is 1).
+  The user: "the AR should overheat gradually, until 50 bullets (the until 50 bullets is for me to try it. there should be
+  relevant setting). so we need some kind of indicators for overheating and cooling down", then ULTRAKILL's Overheat
+  nailgun as the model. Every bullet adds 1/`heat_shots`; the 50th overheats it: it can't fire for `overheat_stop` and is
+  cold after. `heat_cools_after` seconds after your last bullet it cools, `heat_cool_time` from full to cold. Kept per
+  weapon (WeaponInstance), cooling in the holster. Right mouse, **Burn Out**: it fires by itself, `burn_rate` times as fast,
+  each bullet `burn_damage` and `burn_builds` Burning, for `burn_time` times its heat, and is cold after. Shown on the gun
+  (the pipes red to nearly white, the engine's cells, the screen counting the bullets left), and in an arc under the
+  crosshair (Lab > HUD & screen > Heat arc). Taken from ULTRAKILL: build heat, spend it in a faster burst, its length set by
+  the heat. Ours: no heatsinks or slower firing; it overheats and stops instead; the bullets burn.
 
 A second action with the Hitscan delivery is a **second shot**: `Gun.try_second()`. It fires
 `second_rounds` rounds at once at `second_damage` each, throws you `kick_push` m/s away from your aim, and has
@@ -474,6 +495,7 @@ bigger". **The guns share one body:** the hand cannon has the spine, the AR the 
 metal, same pale plates (machined, not bone), same fire. The AR nearly goes out at rest, where the pistol always burns.
 
 - **Remade (2026-12-17), the hand cannon's long sibling:** the user: "i dont like the front side of the AR that it is like a spear", then "re-imagine and then remake the AR, so that it looks like its from the same \"universe\" as the hand cannon". scenes/weapons/models/rifle_hands.tscn (meshes: tools/bodies/ar.js, assets/models/ar/): a cage of four split rails, one size to the muzzle, round a twisting fire; coils between them go red hot while you fire; the hand cannon's pale bladed plates down its back; four prongs at the muzzle flick with every bullet; twelve glass cells in a ring on its back, facing you, fill as it heats; hoses round the hand into the wrist. Then "still the hand cannon appears bigger and looks like it's more powerful than the AR": 1.36 times as big (was 1.1), the cage shorter (its fat middle comes into view), the fire smoulders at rest (calm_embers 0.4, was 0.12), the rod out of its back short; the grenade tube, the block, the piston and the shell as before. Same script, same numbers.
+- **Remade again (2026-12-17), a war engine you hold:** the user: "still the AR, doensnt look as chubby and badass as the hand cannon", and on the cells on its back "with the AR you are constantly moving forward and shooting and the back of the gun hides a lot". On top of the receiver an engine: four glass cells in a V (the hand cannon's cells, the fire inside) with brass collars, each with a pale head that pumps when a bullet leaves, in turn (RifleModel, `pump`, `pump_time`; a Burn Out blurs them). Four exhaust pipes curl back along its sides and go red, orange, nearly white with its heat. A little screen at the engine's back, facing you, like the hand cannon's: the bullets left before it overheats (0 while it's overheated). The coils are brass now, the plates over the cage only; the ring of cells on its back and the rod out of it are gone.
 - **Kept, the ribbed one:** scenes/weapons/models/kept/rifle_hands_ribs.tscn (meshes: tools/bodies/rifle.js). To use it: resources/weapons/rifle_def.tres, "hands model". Blue-black armour open at the sides, four pale ribs a side round the
   opening: the block slams back with every bullet inside them, embers behind it that burn up as you fire. Thirteen cooling plates round the barrel go red hot while you fire and cool when you stop; twelve
   lamps on its back fill with the heat. Only a look, it never stops shooting. The lights on the tube underneath: the next grenade is ready.

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 width = 1.4
+by_charge = true
 length = 3.0
 speed = 220.0
 color = Color(1, 0.36, 0.16, 1)

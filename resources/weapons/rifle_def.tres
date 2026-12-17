@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/weapons/actions/shoot.tres" id="act_1"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/aim.tres" id="act_2"]
 [ext_resource type="Resource" path="res://resources/weapons/actions/grenade.tres" id="act_3"]
+[ext_resource type="Resource" path="res://resources/weapons/actions/burn_out.tres" id="act_4"]
 [ext_resource type="Script" uid="uid://cr2q75h1huiiv" path="res://scripts/weapons/weapon_action.gd" id="act_script"]
 [ext_resource type="Script" uid="uid://buitox82xignq" path="res://scripts/conditions/condition_def.gd" id="cd"]
 [ext_resource type="Resource" uid="uid://yin4ffbeghkb" path="res://resources/conditions/rattled.tres" id="rattled"]
@@ -22,7 +23,7 @@ stats = ExtResource("2_stats")
 streak = ExtResource("streak")
 lab_section = "Assault rifle"
 tags = PackedStringArray("automatic")
-actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_3")])
+actions = Array[ExtResource("act_script")]([ExtResource("act_1"), ExtResource("act_2"), ExtResource("act_4"), ExtResource("act_3")])
 hands_model = ExtResource("3_hands")
 shot_sounds = PackedStringArray("rifle")
 reload_sounds = PackedStringArray("mag_out", "mag_in", "charge_pull", "charge_release")
@@ -32,4 +33,4 @@ builds = Dictionary[ExtResource("cd"), float]({
 ExtResource("rattled"): 9.0
 })
 full_name = "assault rifle"
-codex = "[b]Assault rifle[/b] ({key}): steady, accurate, the all-rounder. Its job: {do}interrupt{end}. Every hit rattles an enemy a little (the thin ring over it fills); keep a steady stream on it and it cuts the attack it's winding up, or the next one within 3 s. Bosses take a longer stream, longer each time. Right mouse lobs a {do}grenade{end}: it explodes on the first thing it touches. Shoot it in the air, with any gun, and the explosion is much {do}bigger{end}. Your own blast doesn't hurt you, it throws you: fire it at your feet to fly up."
+codex = "[b]Assault rifle[/b] ({key}): steady, accurate, the all-rounder. Its job: {do}interrupt{end}. Every hit rattles an enemy a little (the thin ring over it fills); keep a steady stream on it and it cuts the attack it's winding up, or the next one within 3 s. Bosses take a longer stream, longer each time. Every bullet {do}heats{end} it: 50 in a row and it {do}overheats{end} and stops for a moment. It cools soon after you let go. Right mouse, {do}Burn Out{end}: it pours its heat out, firing by itself much faster with {do}burning{end} bullets, for as long as the heat lasts."

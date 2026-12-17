@@ -153,6 +153,32 @@ func can_aim() -> bool:
 @export_range(1, 10) var second_rounds := 2            ## how many rounds it fires at once. More: more damage, an emptier magazine (with fewer left, it fires those)
 @export_range(0.0, 3.0, 0.05) var second_damage := 0.25 ## how hard each of its pellets hits, next to a normal blast's. 0.25 with two rounds: half a normal blast (it's for moving, left mouse is for damage); 0.5: the same as one; 1: twice as much
 @export_range(0.0, 5.0, 0.05) var second_rest := 1.1   ## seconds before right mouse works again. Less: you can chain them; left mouse doesn't wait for it
+## Which of its right mouse uses is on, when its file has more than one (counted from 0 in its file's list; the others
+## are kept for its variants later). The hand cannon: 0 its charged shot, 1 the tossed bullet. The AR: 0 Burn Out, 1 the grenade.
+@export_range(0, 3) var right_mouse := 0
+
+@export_group("Charged shot (right mouse)")
+## (A right mouse you hold to charge and let go to fire: the hand cannon's.) A beam that goes through enemies.
+@export_range(0.05, 3.0, 0.05) var charged_time := 0.5   ## seconds of holding right mouse for a full charge. Let go sooner and it's called off (nothing fires). More: a slower, more deliberate shot
+@export_range(0.0, 20.0, 0.25) var charged_damage := 3.0   ## its damage to each enemy it goes through, next to a normal shot (3 = three times). A head hit doubles it as usual
+@export_range(0, 10) var charged_pierce := 3   ## how many enemies it goes through after the first (walls still stop it). 0 = it stops at the first
+@export_range(0.0, 10.0, 0.1) var charged_rest := 2.5   ## seconds before you can charge it again. Left mouse works meanwhile
+
+@export_group("Heat")
+## Every bullet heats it. Full: it overheats and stops firing for a moment while it cools. It cools by itself soon after
+## you stop. Shown on the gun, on its screen and in an arc under the crosshair. (The AR; 0 bullets: it never heats.)
+@export_range(0, 300) var heat_shots := 0   ## bullets in a row until it overheats. More: you can hold the trigger longer. 0 = it never heats
+@export_range(0.0, 3.0, 0.05) var heat_cools_after := 0.5   ## seconds after your last bullet before it starts cooling. More: short pauses don't help
+@export_range(0.2, 10.0, 0.1) var heat_cool_time := 2.5   ## seconds it takes to cool from overheated to cold. Less: it's ready again sooner
+@export_range(0.0, 5.0, 0.05) var overheat_stop := 1.5   ## seconds it can't fire once it overheats (it cools meanwhile, to cold by the end). 0 = it never stops, only shows it
+
+@export_group("Burn Out (right mouse)")
+## (A gun that heats, with Burn Out on right mouse: the AR.) Right mouse pours its heat out at once: it fires by itself,
+## faster, with burning bullets, for as long as its heat lasts. Then it's cold.
+@export_range(0.1, 5.0, 0.05) var burn_time := 1.0   ## seconds a Burn Out lasts when it's nearly overheated (half the heat: half as long)
+@export_range(1.0, 8.0, 0.25) var burn_rate := 3.0   ## how much faster it fires during a Burn Out (3 = three times as fast)
+@export_range(0.0, 5.0, 0.05) var burn_damage := 1.0   ## each Burn Out bullet's damage, next to a normal one
+@export_range(0.0, 100.0, 1.0) var burn_builds := 20.0   ## how much each Burn Out bullet sets an enemy burning (a light enemy catches fire at about 100)
 
 @export_group("Kickback")
 @export_range(0.0, 60.0, 0.5) var kick_push := 0.0   ## right mouse throws you this fast (m/s), straight away from where you aim. More: you fly further. 0 = it doesn't throw you

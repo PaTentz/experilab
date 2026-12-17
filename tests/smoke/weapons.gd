@@ -79,8 +79,8 @@ func _weapon_list_checks(player) -> void:
 		ids[d.id] = true
 		var on := {}
 		for a in d.actions:
-			# (one action per button; only aiming may share right mouse with a second use: whichever is allowed gets it, aiming listed first)
-			if a == null or a.id == &"" or a.word == "" or (on.has(a.button) and on[a.button] != &"aim"):
+			# (one action on left mouse; right mouse may have several: aiming, then its uses, WeaponStats.right_mouse picks one)
+			if a == null or a.id == &"" or a.word == "" or (a.button == WA.UseButton.PRIMARY and on.has(a.button)):
 				bad.append([d.id, "action", a.id if a != null else null])
 			else:
 				on[a.button] = a.id

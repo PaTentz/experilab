@@ -2028,34 +2028,47 @@ func _endless(player, hud) -> void:
 	gun.refill_magazines()
 
 
-## The AR's model (the hand cannon's long sibling): hot while you hold the trigger (its magazine's cells fill), cold again once you stop, and the lights on its
-## grenade tube are out till the next one is ready.
+## The AR, a war engine (2026-12-17): its pale heads pump in turn with the bullets, its prongs flick, it throws out its
+## own shell; its heat is the gun's: the pipes go red hot, the screen counts the bullets left before it overheats, and
+## it cools once you stop. With the grenade picked for right mouse, its tube's lights say when the next one is ready.
 func _rifle_look(player) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
-	root.get_node("Lab").set_value("Ammo", "endless", true)
+	var lab = root.get_node("Lab")
+	lab.set_value("Ammo", "endless", true)
 	var gun = player.gun
 	await _hold_weapon(player, W.slot_of(&"rifle"))
 	await _frames(5)
 	var m = gun.view._shown
-	var dark := func() -> float: return m._lamps.get_instance_shader_parameter(&"dark_count")
-	await _until(func() -> bool: return m.heat <= 0.0, 400)   # (still hot from the tests before it)
+	await _until(func() -> bool: return gun.heat() <= 0.0 and not gun.overheated_now(), 600)   # (still hot from the tests before it)
 	await _frames(2)
-	var cold: Array = [m.heat, dark.call()]
 	var dim: float = m._embers.get_instance_shader_parameter(&"life")
 	var shut: float = m.get_node("Claw1/Bone").rotation.x
+	var cold: Array = [gun.heat(), m._screen.get_instance_shader_parameter(&"number")]
+	var rests: Array = m._heads.map(func(h) -> Vector3: return h.position)
+	var shots := [0]
+	var count := func() -> void: shots[0] += 1
+	gun.fired.connect(count)
 	gun.trigger_held = true
 	var flick := 0.0
-	for i in 120:
+	var pumped := [0.0, 0.0, 0.0, 0.0]
+	for i in 100:
 		await physics_frame
 		flick = maxf(flick, m.get_node("Claw1/Bone").rotation.x)
+		for k in m._heads.size():
+			pumped[k] = maxf(pumped[k], m._heads[k].position.distance_to(rests[k]))
 	gun.trigger_held = false
+	gun.fired.disconnect(count)
+	await _frames(1)
 	var burning: float = m._embers.get_instance_shader_parameter(&"life")
 	var shells: Array = root.get_node("Fx")._casings.filter(func(c) -> bool: return is_instance_valid(c))
 	var own: bool = not shells.is_empty() and m.casing != null and shells.back().get_child(0).mesh == m.casing
-	_check("the AR's look: its fire smouldering at rest (calm_embers 0.4), burning up as you fire, its prongs flick open with the shots, and it throws out its own shell", dim < 0.5 and burning > dim + 0.15 and own and shut == 0.0 and flick > 0.2, [dim, burning, own, shut, flick])
-	var hot: Array = [m.heat, dark.call(), m.get_node("Coils").get_instance_shader_parameter(&"inner_light")]
-	await _frames(200)
-	var after: Array = [m.heat, dark.call()]
+	_check("the AR's look: its fire smouldering at rest (calm_embers 0.4), burning up as you fire, all four heads pump, its prongs flick open with the shots, and it throws out its own shell",
+		m._heads.size() == 4 and dim < 0.5 and burning > dim + 0.15 and own and shut == 0.0 and flick > 0.2 and pumped.all(func(p: float) -> bool: return p > 0.006), [dim, burning, own, shut, flick, pumped])
+	var hot: Array = [gun.heat(), m.heat, m.get_node("Pipes").get_instance_shader_parameter(&"inner_light"), m._screen.get_instance_shader_parameter(&"number"), shots[0]]
+	await _until(func() -> bool: return gun.heat() <= 0.0, 400)
+	await _frames(3)
+	var after: Array = [gun.heat(), m._screen.get_instance_shader_parameter(&"number")]
+	lab.set_value("Assault rifle", "right_mouse", 1)   # (the grenade)
 	gun.try_second()
 	await _frames(3)
 	var out: float = m.get_node("Ready").get_instance_shader_parameter(&"life")
@@ -2063,5 +2076,124 @@ func _rifle_look(player) -> void:
 		await physics_frame
 	await _frames(2)
 	var back: float = m.get_node("Ready").get_instance_shader_parameter(&"life")
-	_check("the AR's look: it heats while you hold the trigger (its cells, its coils), cools once you stop, and its tube's lights say when the next grenade is ready",
-		cold == [0.0, 12.0] and hot[0] > 0.4 and hot[1] <= 7.0 and hot[2] > 0.4 and after == [0.0, 12.0] and out == 0.0 and back == 1.0, [cold, hot, after, out, back])
+	lab.set_value("Assault rifle", "right_mouse", null)
+	_check("the AR's look: its heat is the gun's: the pipes go red hot, the screen counts the bullets left before it overheats (50 cold), it cools once you stop; its tube's lights say when the next grenade is ready",
+		cold == [0.0, 50.0] and hot[0] > 0.3 and is_equal_approx(hot[0], hot[1]) and hot[2] > 0.4 and hot[3] == float(50 - hot[4]) and after == [0.0, 50.0] and out == 0.0 and back == 1.0, [cold, hot, after, out, back])
+	lab.set_value("Ammo", "endless", null)
+
+
+## The AR overheats (the user's idea, 2026-12-17: "the AR should overheat gradually, until 50 bullets"): the 50th bullet
+## in a row overheats it, it can't fire for overheat_stop and is cold after; it cools by itself soon after you stop.
+## Right mouse: Burn Out pours the heat out, faster, with burning bullets, for as long as the heat lasts.
+func _heat_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var lab = root.get_node("Lab")
+	lab.set_value("Ammo", "endless", true)
+	var gun = player.gun
+	var at := Vector3(-900, 600, 900)
+	_test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	_put(player, at + Vector3(0, 0.1, 0))
+	await _hold_weapon(player, W.slot_of(&"rifle"))
+	await _until(func() -> bool: return gun.heat() <= 0.0 and not gun.overheated_now(), 600)
+	var s = gun.stats
+	var shots := [0]
+	var count := func() -> void: shots[0] += 1
+	gun.fired.connect(count)
+	# 1. Held down: it overheats on the 50th bullet and stops.
+	var hot := []
+	gun.overheated.connect(func() -> void: hot.append(shots[0] + 1), CONNECT_ONE_SHOT)   # (during the 50th, before it is counted)
+	gun.trigger_held = true
+	await _until(func() -> bool: return gun.overheated_now(), 400)
+	var at_stop: int = shots[0]
+	await _frames(int(s.overheat_stop * 60.0 * 0.5))
+	var none_while: bool = shots[0] == at_stop and gun.overheated_now()
+	gun.trigger_held = false
+	await _until(func() -> bool: return not gun.overheated_now(), 200)
+	var cold_after: float = gun.heat()
+	_check("AR heat: the 50th bullet in a row overheats it; it can't fire for a moment and is cold after",
+		s.heat_shots == 50 and hot == [50] and at_stop == 50 and none_while and cold_after == 0.0, [s.heat_shots, hot, at_stop, none_while, cold_after])
+	# 2. 20 bullets, then it waits a little and cools by itself.
+	shots[0] = 0
+	gun.trigger_held = true
+	await _until(func() -> bool: return shots[0] >= 20, 200)
+	gun.trigger_held = false
+	var warm: float = gun.heat()
+	await _frames(int(s.heat_cools_after * 60.0) - 6)
+	var still: float = gun.heat()
+	await _frames(int((s.heat_cools_after + s.heat_cool_time) * 60.0) + 10)
+	_check("AR heat: 20 bullets = 40%; it waits Cools After, then cools to cold", absf(warm - 0.4) < 0.001 and still == warm and gun.heat() == 0.0, [warm, still, gun.heat()])
+	# 3. Burn Out: cold, it does nothing; warm, it fires by itself, burn_rate times as fast, burning, till it's cold.
+	var f = _spawn_fighter(at + Vector3(0, 0, -10), {"max_health": 100000.0})
+	await _frames(3)
+	player.head.rotation.x = 0.0
+	player.look_at(f.global_position + Vector3.UP * 1.0, Vector3.UP)
+	await _frames(2)
+	var nothing: bool = not gun.try_second() and not gun.burning_out()
+	shots[0] = 0
+	gun.trigger_held = true
+	await _until(func() -> bool: return shots[0] >= 30, 200)
+	gun.trigger_held = false
+	await _frames(2)
+	var heat0: float = gun.heat()
+	shots[0] = 0
+	var started: bool = gun.try_second()
+	var frames := 0
+	while gun.burning_out() and frames < 300:
+		await physics_frame
+		frames += 1
+	var want: float = s.burn_time * heat0 * s.fire_rate * s.burn_rate
+	var burned: bool = f.conditions.has(load("res://resources/conditions/burning.tres")) or f.conditions.filled(load("res://resources/conditions/burning.tres")) > 0.0
+	_check("AR Burn Out: nothing when it's cold; warm (60%), it fires by itself 3 times as fast for 60% of Burn Out Time, sets them burning, and it's cold after",
+		nothing and started and absf(frames / 60.0 - s.burn_time * heat0) < 0.05 and absf(shots[0] - want) <= 2.0 and burned and gun.heat() == 0.0, [nothing, started, frames, s.burn_time * heat0 * 60.0, shots[0], want, burned, gun.heat()])
+	gun.fired.disconnect(count)
+	f.queue_free()
+	lab.set_value("Ammo", "endless", null)
+
+
+## The hand cannon's right mouse (the user's idea, 2026-12-17, after ULTRAKILL's Piercer): hold to charge, let go at
+## full charge and a beam goes through enemies (charged_pierce after the first), each hit charged_damage times a shot.
+## Let go sooner: nothing fires. Then it rests; left mouse works meanwhile.
+func _charged_checks(player) -> void:
+	var W = load("res://scripts/weapons/weapons.gd")
+	var gun = player.gun
+	var at := Vector3(-900, 600, 1000)
+	_test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	_put(player, at + Vector3(0, 0.1, 0))
+	await _hold_weapon(player, W.slot_of(&"pistol"))
+	var s = gun.stats
+	var fs := []
+	for i in 5:   # (five in a row, one behind the other)
+		fs.append(_spawn_fighter(at + Vector3(0, 0, -6.0 - i * 2.5), {"max_health": 100000.0}))
+	await _frames(3)
+	player.look_at(fs[0].global_position + Vector3.UP * 0.9, Vector3.UP)
+	player.head.rotation.x = 0.0
+	await _frames(2)
+	var a = gun.second_shot()
+	var lost := func() -> Array: return fs.map(func(f) -> float: return snappedf(100000.0 - f.health.health, 0.01))
+	# Let go early: nothing.
+	for i in int(s.charged_time * 60.0 * 0.5):
+		gun.tick_second_charge(1.0 / 60.0, a, true)
+		await physics_frame
+	var half: float = gun.second_charge
+	gun.tick_second_charge(1.0 / 60.0, a, false)
+	await _frames(2)
+	var early: Array = lost.call()
+	# Held to the end: the beam.
+	for i in int(s.charged_time * 60.0) + 2:
+		gun.tick_second_charge(1.0 / 60.0, a, true)
+		await physics_frame
+	var full: float = gun.second_charge
+	gun.tick_second_charge(1.0 / 60.0, a, false)
+	await _frames(2)
+	var hit: Array = lost.call()
+	var each: float = s.damage * s.charged_damage
+	var resting: bool = gun.second_rested() < 0.1
+	gun.trigger_held = true   # (left mouse still works)
+	await _frames(3)
+	gun.trigger_held = false
+	var plain: Array = lost.call()
+	_check("hand cannon charged shot: let go at half charge and nothing fires; at full it goes through 4 in a row (charged_pierce 3), the 5th is spared, each hit 3 times a shot; then it rests and left mouse still shoots",
+		a != null and a.id == &"charged" and absf(half - 0.5) < 0.06 and early == [0.0, 0.0, 0.0, 0.0, 0.0] and full == 1.0 and s.charged_pierce == 3
+		and hit.slice(0, 4).all(func(d: float) -> bool: return d >= each - 0.01) and hit[4] == 0.0 and resting and plain[0] > hit[0], [half, early, full, hit, each, resting, plain])
+	for f in fs:
+		f.queue_free()

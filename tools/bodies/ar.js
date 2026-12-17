@@ -1,9 +1,10 @@
-// The assault rifle, the hand cannon's long sibling: the same machine for keeping a fire burning, stretched out for
-// a gun that never stops. A cage of four split rails round a twisting fire (the hand cannon has three), coils
-// between them that go red hot while you fire, the same pale bladed plates down its back, four prongs at the muzzle
-// that flick with every bullet, twelve glass cells round its back (facing you) that fill with fire as it heats, hoses round
-// the hand into the wrist, the grenade's tube underneath. The block still slams back in the open receiver.
-// Metres, muzzle toward -Z. The bolt, the piston, the magazine, the handle and each prong are parts of their own,
+// The assault rifle, a war engine you hold: the hand cannon's fire in a cage of four split rails at the front (brass
+// coils round it, pale bladed plates down its back, four pale prongs at the muzzle that flick with every bullet), and
+// on top an engine: four glass cells in a V, the fire inside them, each with a pale head that pumps when a bullet
+// leaves, in turn. Four exhaust pipes curl back along its sides and go red, orange, nearly white as it heats; a little
+// screen at the engine's back, facing you, like the hand cannon's. Hoses round the hand into the wrist, the grenade's
+// tube underneath. The block still slams back in the open receiver.
+// Metres, muzzle toward -Z. The bolt, the magazine, the handle, each head and each prong are parts of their own,
 // at their own origin. (The one before it, with the ribs: rifle.js, scenes/weapons/models/kept/rifle_hands_ribs.tscn.)
 const { V, tube, join } = require('./sculpt.js');
 const { paint } = require('./solid.js');
@@ -49,13 +50,13 @@ function frame() {
 		...[[[0.018, -0.078], [0.028, -0.136]], [[0.030, -0.134], [-0.058, -0.146]], [[-0.054, -0.146], [-0.072, -0.100]]].map(([a, b]) => { const d = V.norm([b[0] - a[0], b[1] - a[1], 0]), w = 0.0048, n = [-d[1] * w, d[0] * w]; return prism([[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]], -0.011, 0.011, 0.0015, { to: side }); }),   // (the trigger guard)
 		prism(rect(-0.031, -0.110, 0.031, -0.030), -0.160, -0.060, 0.004),   // (the magazine's mouth)
 		...[-0.27, -0.45].map(z => prism(rect(-0.012, -0.012, 0.012, Y - 0.034), z - 0.012, z + 0.012, 0.003)),   // (what holds the tube)
-		hoop(0, Y, 0.016, 0.027, 0.104, 0.130, 12, 0.003)]);   // (where the piston comes out)
+	]);
 }
 // Down its back: the hand cannon's pale plates, each tucked under the next, each with its blade.
-const LINE = [[FRONT + 0.010, 0.121], [-0.420, 0.122], [-0.330, 0.123], [-0.250, 0.126], [-0.170, 0.140], [-0.060, 0.144], [0.040, 0.142], [0.100, 0.128]];
+const LINE = [[FRONT + 0.010, 0.121], [-0.400, 0.122], [-0.300, 0.124], [-0.200, 0.127]];   // (over the cage: the engine has the rest)
 function spine() {
 	const at = t => { const u = t * (LINE.length - 1), i = Math.max(0, Math.min(Math.floor(u), LINE.length - 2)), k = u - i; return [LINE[i][0] + (LINE[i + 1][0] - LINE[i][0]) * k, LINE[i][1] + (LINE[i + 1][1] - LINE[i][1]) * k]; };
-	const all = [], N = 16;
+	const all = [], N = 10;
 	for (let i = 0; i < N; i++) {
 		const t = (i + 0.5) / N, o = at(t), a = at(t - 0.03), b = at(t + 0.03), lean = -Math.atan2(b[1] - a[1], b[0] - a[0]) - 0.07, g = 0.86 + 0.16 * Math.sin(t * Math.PI), to = tipped([0, o[1], o[0]], lean), L = 0.0225;
 		all.push(prism([[-0.030 * g, -0.012], [0.030 * g, -0.012], [0.028 * g, 0.004], [0.016 * g, 0.015 * g], [-0.016 * g, 0.015 * g], [-0.028 * g, 0.004]], -L, L, 0.0022, { to, small: 0.86 }));
@@ -75,13 +76,49 @@ function core() {
 	return paint(join(all), () => [0, 1, 0, 0]);
 }
 // The magazine: the one before's (rifle.js), ribbed, bent forward.
-// Its twelve cells in a ring round the back wall, facing you: they fill with fire as it heats, from the bottom left round
-// over the top. Blue says which (0 at the bottom left). The ring is open at the bottom, where the hoses leave.
+// The engine. Its four cylinders stand in a V on the receiver, leaning out by LEAN, two on each side.
+const LEAN = 35 / 360 * TAU, DECK = 0.158, CYL = 0.062, ROWS = [-0.120, -0.050];
+const CYLS = [-1, 1].flatMap(s => ROWS.map(z => ({ s, z, base: [s * 0.020, DECK, z], axis: [s * Math.sin(LEAN), Math.cos(LEAN), 0], out: [s * Math.cos(LEAN), -Math.sin(LEAN), 0] })));
+exports.CYLS = CYLS; exports.CYL = CYL;
+// A part drawn upright (local z up its axis) stood on a cylinder: x along the gun.
+const turn = c => p => V.add(V.mul([0, 0, 1], p[0]), V.add(V.mul([Math.cos(LEAN), -c.s * Math.sin(LEAN), 0], p[1]), V.mul(c.axis, p[2])));
+const on = c => p => V.add(c.base, turn(c)(p));
+const stand = (m, c) => { m.P = m.P.map(on(c)); if (m.N) m.N = m.N.map(turn(c)); return m; };
+// The block they stand on, and the screen's housing at its back (the screen itself is the scene's).
+function block() {
+	return join([
+		prism([[-0.058, 0.124], [0.058, 0.124], [0.052, DECK], [-0.052, DECK]], -0.168, 0.060, 0.005),
+		prism([[-0.036, DECK - 0.004], [0.036, DECK - 0.004], [0.032, 0.192], [-0.032, 0.192]], 0.004, 0.060, 0.004),   // (the screen's housing)
+		prism([[-0.040, 0.192], [0.040, 0.192], [0.036, 0.198], [-0.036, 0.198]], 0.000, 0.066, 0.002),   // (its hood)
+		...CYLS.flatMap(c => [0.010, 0.030, 0.048].map(h => stand(hoop(0, 0, 0.0205, 0.0265, h - 0.0035, h + 0.0035, 12, 0.0012), c))),   // (bands round the glass)
+		...CYLS.map(c => stand(hoop(0, 0, 0.012, 0.024, -0.010, 0.002, 12, 0.002), c))]);   // (their sockets)
+}
+// The glass: the fire inside. Blue says which (0..3).
 function cells() {
-	return join(Array.from({ length: 12 }, (_, i) => { const a = -TAU * 0.36 - i / 11 * TAU * 0.78, x = Math.cos(a) * 0.044, y = Y + Math.sin(a) * 0.044, pts = [], rad = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([x, y, 0.102 + t * 0.016]); rad.push(0.0072 * Math.sqrt(Math.max(1 - t * t, 0)) + 0.0002); } return paint(tube(pts, rad, 10, 1), () => [0, 1, (i + 0.5) / 12, 0]); }));
+	return join(CYLS.map((c, i) => { const pts = [], rad = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push(on(c)([0, 0, 0.002 + t * (CYL - 0.004)])); rad.push(0.0195); } return paint(tube(pts, rad, 12, 1), () => [0, 1, (i + 0.5) / 12, 0]); }));
+}
+// Brass at the top of each glass, where its head sits.
+function collars() { return join(CYLS.map(c => stand(hoop(0, 0, 0.010, 0.0235, CYL - 0.006, CYL + 0.002, 12, 0.0015), c))); }
+// One head, its origin where it sits, +Y up its cylinder: a pale cap with a blade leaning back.
+function head() {
+	const up = p => [p[0], p[2], -p[1]];
+	return join([prism(ngon(0, 0, 0.0255, 8, TAU / 16), 0, 0.009, 0.002, { to: up }), prism(ngon(0, 0, 0.018, 8, TAU / 16), 0.009, 0.017, 0.002, { to: up }),
+		prism([[-0.020, 0.015], [0.016, 0.015], [-0.014, 0.042]], -0.0035, 0.0035, 0.0012, { to: side })]);
+}
+// The exhausts: out of each cylinder's outer side, down and back along the receiver, open towards you.
+function pipes() {
+	const all = [];
+	for (const c of CYLS) {
+		const lo = c.z < -0.08, E = V.add(c.base, V.add(V.mul(c.axis, 0.040), V.mul(c.out, 0.020))), y = lo ? 0.078 : 0.100, x = c.s * (lo ? 0.083 : 0.079);
+		const P = [E, V.add(E, [c.s * 0.016, -0.010, 0]), [x, y + 0.012, c.z + 0.012], [x, y, c.z + 0.050], [x, y, 0.070], [x * 1.02, y + 0.004, 0.100]];
+		const pts = [], rad = [];
+		for (let q = 0; q <= 40; q++) { const u = q / 40 * 5, j = Math.min(Math.floor(u), 4), f = u - j, a = P[Math.max(j - 1, 0)], b = P[j], d = P[j + 1], e = P[Math.min(j + 2, 5)]; pts.push([0, 1, 2].map(m => 0.5 * (2 * b[m] + (d[m] - a[m]) * f + (2 * a[m] - 5 * b[m] + 4 * d[m] - e[m]) * f * f + (3 * b[m] - a[m] - 3 * d[m] + e[m]) * f * f * f))); const t = q / 40; rad.push(0.0072 + (t > 0.85 ? (t - 0.85) / 0.15 * 0.0045 : 0)); }
+		all.push(paint(tube(pts, rad, 10, 1), () => [0, 1, 1, 0]));
+	}
+	return join(all);
 }
 // Hoses out of its back wall, round the hand, into the wrist (as on the hand cannon).
-const HOSE = (s, i) => [s * (0.016 + 0.009 * i), Y - 0.050 - 0.011 * i];   // (under the ring of cells)
+const HOSE = (s, i) => [s * (0.016 + 0.009 * i), Y - 0.050 - 0.011 * i];
 function plugs() { return join([-1, 1].flatMap(s => [0, 1, 2].map(i => prism(ngon(...HOSE(s, i), 0.0095, 6), 0.096, 0.118 - i * 0.006, 0.002, { red: 0.4 })))); }
 function hoses() {
 	const all = [];
@@ -96,5 +133,5 @@ function hoses() {
 const launcher = () => { const m = old.launcher(), k = (FRONT + 0.015 - BACK) / (-0.612 - BACK); m.P = m.P.map(p => [p[0], p[1], p[2] < BACK ? BACK + (p[2] - BACK) * k : p[2]]); return m; };
 // All of it is this much bigger than written here (the scene's places too: a heavier gun than the one before, 1.1); the hoses fit the hand.
 const BIG = 1.36, big = m => { m.P = m.P.map(p => V.mul(p, BIG)); return m; };
-exports.build = () => ({ ...Object.fromEntries(Object.entries({ rails, coils, frame, spine, claw, core, cells, plugs,
-	launcher, ready: old.ready, bolt: old.bolt, piston: old.piston, handle: old.handle, mag: old.mag }).map(([n, f]) => [n, big(f())])), hoses: hoses(), casing: old.casing() });
+exports.build = () => ({ ...Object.fromEntries(Object.entries({ rails, coils, frame, spine, claw, core, block, cells, collars, head, pipes, plugs,
+	launcher, ready: old.ready, bolt: old.bolt, handle: old.handle, mag: old.mag }).map(([n, f]) => [n, big(f())])), hoses: hoses(), casing: old.casing() });

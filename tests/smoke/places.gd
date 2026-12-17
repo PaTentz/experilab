@@ -477,7 +477,9 @@ func _vertigo_district_checks(lvl) -> void:
 							await physics_frame   # the camera rig copies the head's pitch once a frame; the gun aims with the camera
 							gun.ammo = gun.stats.magazine_size
 							player.arsenal.instance(1).second_cooldown = 0.0
+							root.get_node("Lab").set_value("Assault rifle", "right_mouse", 1)   # (its grenade, not Burn Out)
 							gun.try_second()
+							root.get_node("Lab").set_value("Assault rifle", "right_mouse", null)
 							player.head.rotation.x = 0.0
 							stage = 2
 						else:

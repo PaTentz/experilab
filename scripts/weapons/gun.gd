@@ -24,7 +24,9 @@ signal kicked_back             ## a second shot (right mouse) threw you the othe
 signal hot_reloaded(weapon: int)  ## a gun you swapped away empty finished reloading in the background
 signal charge_started          ## rail: began holding fire
 signal charge_full             ## rail: the charge just topped out
-signal charge_ended            ## rail: fired, or the charge was dropped
+signal charge_ended            ## rail: fired, or the charge was dropped (the hand cannon's charged shot too)
+signal overheated             ## the gun in your hands just overheated (WeaponStats heat_shots): it stops for overheat_stop
+signal burn_out_started       ## right mouse started a Burn Out (the AR)
 signal bolt_pulled             ## a bolt-action gun: the bolt just came back (the casing flies)
 signal shots_cleared(count: int)   ## a shot popped this many enemy shots in front of you (WeaponStats.clear_shots_range: the shotgun)
 
@@ -67,6 +69,9 @@ var _fire_buffer_t := 0.0
 var _second_buffer_t := 0.0
 var _acting := &"fire"         ## which of its actions is shooting right now (its hits and events say it)
 var _second: WeaponAction      ## the second shot being fired right now (null: a normal one)
+var second_charging := false   ## holding right mouse to charge its charged shot (the hand cannon's)
+var second_charge := 0.0       ## how far that is, 0..1
+const BURNING: ConditionDef = preload("res://resources/conditions/burning.tres")
 var charge := 0.0               ## 0..1 while holding fire on a charge gun (HUD and spread read it)
 var charging := false
 var trigger_held := false   ## code holds the trigger (the weapon test): fires like holding the mouse button
@@ -208,19 +213,37 @@ func _explosion_sections(section: String, shot: ShotDef) -> Array:
 	return out
 
 
-## The right mouse settings that do nothing on this gun (the Lab leaves them out): all of them when right
-## mouse fires nothing (the sniper), the rounds when it costs none, all but the rest when it tosses a bullet.
+## The right mouse settings that do nothing on this gun (the Lab leaves them out), whichever of its right mouse uses
+## is picked: all of them when right mouse fires nothing (the sniper), the rounds when it costs none, all but the rest
+## when it tosses a bullet, the charged shot's and Burn Out's on a gun without them, the pick with only one.
+const CHARGED_KNOBS: Array[String] = ["charged_time", "charged_damage", "charged_pierce", "charged_rest"]
+const BURN_KNOBS: Array[String] = ["burn_time", "burn_rate", "burn_damage", "burn_builds"]
+const SECOND_KNOBS: Array[String] = ["second_rounds", "second_damage", "second_rest", "kick_push", "kick_hop", "kick_hold"]
 func _unused_second(d: WeaponDef) -> Array[String]:
+	var used := {}
+	var uses := 0
 	for a: WeaponAction in d.actions:
 		if a == null or a.button != WeaponAction.UseButton.SECOND or not (a.delivery == WeaponAction.Delivery.HITSCAN or _throws(a)):
 			continue
-		var out: Array[String] = []
-		if a.cost != WeaponAction.Cost.MAGAZINE:
-			out.append("second_rounds")
+		uses += 1
+		var knobs: Array[String] = SECOND_KNOBS.duplicate()
+		if a.trigger == WeaponAction.Trigger.CHARGE:
+			knobs = CHARGED_KNOBS
+		elif a.id == &"burn_out":
+			knobs = BURN_KNOBS
+		elif a.cost != WeaponAction.Cost.MAGAZINE:
+			knobs.erase("second_rounds")
 		if _throws(a) and a.shot is TossDef:   # (one bullet, tossed: what it does is in its own files)
-			out.append_array(["second_rounds", "second_damage", "kick_push", "kick_hop", "kick_hold"])
-		return out
-	return ["second_rounds", "second_damage", "second_rest", "kick_push", "kick_hop", "kick_hold"]
+			knobs = ["second_rest"]
+		for k in knobs:
+			used[k] = true
+	var out: Array[String] = []
+	for k: String in SECOND_KNOBS + CHARGED_KNOBS + BURN_KNOBS:
+		if not used.has(k):
+			out.append(k)
+	if uses < 2:
+		out.append("right_mouse")
+	return out
 
 
 ## The HUD's weapon part (WeaponHandler.readout): the ammo, big, and the magazine; while
@@ -410,6 +433,7 @@ func _physics_process(delta: float) -> void:
 		for i in Weapons.count():
 			_ars().instance(i).cooldown -= delta
 			_ars().instance(i).second_cooldown -= delta
+			_tick_heat(_ars().instance(i), delta)
 	if _switching():   # (clicked during a switch: the new one fires as it comes up, however early you clicked)
 		if player.buttons.live():
 			if Input.is_action_just_pressed(&"fire"):
@@ -447,9 +471,13 @@ func _physics_process(delta: float) -> void:
 			if a != null and a.delivery == WeaponAction.Delivery.RECALL and b.pressed(self, a.id):
 				recall(a.id)
 		var two := second_shot()
-		if two != null and b.pressed(self, two.id):
+		if two != null and two.trigger == WeaponAction.Trigger.CHARGE:   # (hold to charge, let go to fire)
+			tick_second_charge(delta, two, b.held(self, two.id))
+		elif two != null and b.pressed(self, two.id):
 			press_second()
 	if _second_buffer_t > 0.0 and try_second():   # (before left mouse: it gets you out of trouble, so it always answers)
+		return
+	if _tick_burn_out(delta):   # (a Burn Out fires by itself: left mouse waits)
 		return
 	var shot := _shot_action()
 	if charges():
@@ -480,9 +508,11 @@ func press_second() -> void:
 
 ## How far the second shot has rested: 1 = ready (or there's none).
 func second_rested() -> float:
-	if second_shot() == null or stats.second_rest <= 0.0:
+	var a := second_shot()
+	var rest := stats.charged_rest if a != null and a.trigger == WeaponAction.Trigger.CHARGE else stats.second_rest
+	if a == null or a.id == &"burn_out" or rest <= 0.0:   # (a Burn Out has no rest: its heat is its limit)
 		return 1.0
-	return 1.0 - clampf(_ars().instance(_slot()).second_cooldown / stats.second_rest, 0.0, 1.0)
+	return 1.0 - clampf(_ars().instance(_slot()).second_cooldown / rest, 0.0, 1.0)
 
 
 ## Fire the second shot if allowed. It has its own rest (stats.second_rest), so it never waits for
@@ -491,6 +521,10 @@ func second_rested() -> float:
 ## rounds (the rifle's grenade) goes whatever is in the magazine, and leaves a reload alone.
 func try_second() -> bool:
 	var a := second_shot()
+	if a != null and a.trigger == WeaponAction.Trigger.CHARGE:   # (a charged one: holding the button, tick_second_charge)
+		return false
+	if a != null and a.id == &"burn_out":
+		return _start_burn_out()
 	if a == null or not player.can_fire() or _switching() or thrown_out() or _ars().instance(_slot()).second_cooldown > 0.0:
 		return false
 	var rounds := maxi(stats.second_rounds, 1) if a.cost == WeaponAction.Cost.MAGAZINE else 0
@@ -557,6 +591,8 @@ func try_fire() -> bool:
 func _ready_to_fire() -> bool:
 	if _cooldown > 0.0 or not player.can_fire() or reloading or _switching():
 		return false
+	if _ars() != null and _ars().instance(_slot()).overheat_t > 0.0:   # (overheated: it can't fire till it has cooled)
+		return false
 	if thrown_out():   # (a boomerang: still out, it can't be thrown again until it's back)
 		return false
 	if has_magazine() and ammo <= 0:
@@ -594,6 +630,127 @@ func _cancel_charge() -> void:
 		tell_released(def(), &"fire")
 	charging = false
 	charge = 0.0
+	_cancel_second_charge()
+
+
+## Right mouse held on a gun whose second shot charges (the hand cannon's): it charges while held, as soon as it has
+## rested (charged_rest); let go at full charge and it fires (a beam through charged_pierce enemies), sooner and it's
+## called off. Left mouse keeps working meanwhile.
+func tick_second_charge(delta: float, a: WeaponAction, held: bool) -> void:
+	if second_charging and (_switching() or not player.can_fire()):
+		_cancel_second_charge()
+		return
+	if not held:
+		if second_charging and second_charge >= 1.0:
+			_ars().instance(_slot()).second_cooldown = stats.charged_rest
+			shoot(a, 0)
+		_cancel_second_charge()
+		return
+	if second_charging:
+		var was := second_charge
+		second_charge = minf(second_charge + delta / maxf(stats.charged_time, 0.01), 1.0)
+		if was < 1.0 and second_charge >= 1.0:
+			charge_full.emit()
+	elif _ars().instance(_slot()).second_cooldown <= 0.0 and player.can_fire() and not _switching():
+		second_charging = true
+		second_charge = 0.0
+		charge_started.emit()
+		tell_charging(def(), a.id)
+
+
+func _cancel_second_charge() -> void:
+	if second_charging:
+		charge_ended.emit()
+		var a := second_shot()
+		tell_released(def(), a.id if a != null else &"charged")
+	second_charging = false
+	second_charge = 0.0
+
+
+# ---------------------------------------------------------------- heat (WeaponStats heat_shots: the AR)
+
+## Every gun, in your hands or not: it cools a little after its last bullet; overheated, it cools to cold while it
+## can't fire. A Burn Out pours the heat out (only in your hands: putting it away ends it).
+func _tick_heat(w: WeaponInstance, delta: float) -> void:
+	var s := w.stats
+	if s == null or s.heat_shots <= 0:
+		w.heat = 0.0
+		return
+	w.heat_idle += delta
+	if w.burn_t > 0.0 and (w.slot != _slot() or not in_hand()):
+		w.burn_t = 0.0
+		w.heat = 0.0
+	if w.overheat_t > 0.0:
+		w.overheat_t -= delta
+		w.heat = maxf(w.heat - delta / maxf(s.overheat_stop, 0.01), 0.0) if w.overheat_t > 0.0 else 0.0
+	elif w.burn_t <= 0.0 and w.heat_idle > s.heat_cools_after:
+		w.heat = maxf(w.heat - delta / maxf(s.heat_cool_time, 0.01), 0.0)
+
+
+## One bullet's heat (not a Burn Out's). Full: it overheats.
+func _heat_up() -> void:
+	if stats.heat_shots <= 0 or _ars() == null:
+		return
+	var w := _ars().instance(_slot())
+	w.heat_idle = 0.0
+	w.heat = minf(w.heat + 1.0 / stats.heat_shots, 1.0)
+	if w.heat >= 0.9999:
+		w.heat = 1.0
+		if stats.overheat_stop > 0.0:
+			w.overheat_t = stats.overheat_stop
+			overheated.emit()
+			tell_used(def(), &"overheat")
+
+
+## Right mouse on a gun with Burn Out: it pours out all its heat. Not when it's cold, overheated or already burning.
+func _start_burn_out() -> bool:
+	_second_buffer_t = 0.0
+	if stats.heat_shots <= 0 or _ars() == null or not player.can_fire() or _switching():
+		return false
+	var w := _ars().instance(_slot())
+	if w.heat < 0.02 or w.overheat_t > 0.0 or w.burn_t > 0.0:
+		return false
+	w.burn_from = w.heat
+	w.burn_len = maxf(stats.burn_time * w.heat, 0.05)
+	w.burn_t = w.burn_len
+	if reloading:
+		reloading = false
+		reload_progress = 0.0
+	_cancel_charge()
+	burn_out_started.emit()
+	return true
+
+
+## During a Burn Out: it fires by itself, burn_rate times as fast, burning bullets; the heat drains as it goes.
+## True while it lasts (left mouse waits).
+func _tick_burn_out(delta: float) -> bool:
+	if _ars() == null:
+		return false
+	var w := _ars().instance(_slot())
+	if w.burn_t <= 0.0:
+		return false
+	w.burn_t = maxf(w.burn_t - delta, 0.0)
+	w.heat = w.burn_from * w.burn_t / w.burn_len
+	if _cooldown <= 0.0 and player.can_fire():
+		_cooldown = 1.0 / (stats.fire_rate * maxf(stats.burn_rate, 1.0)) + (_cooldown if _cooldown > -1.0 / Engine.physics_ticks_per_second else 0.0)
+		var a := second_shot()
+		shoot(a if a != null and a.id == &"burn_out" else null, 0)
+	return true
+
+
+## The heat of the gun in your hands, 0..1 (0: it doesn't heat).
+func heat() -> float:
+	return _ars().instance(_slot()).heat if _ars() != null else 0.0
+
+
+## It overheated and can't fire yet.
+func overheated_now() -> bool:
+	return _ars() != null and _ars().instance(_slot()).overheat_t > 0.0
+
+
+## A Burn Out is pouring out right now.
+func burning_out() -> bool:
+	return _ars() != null and _ars().instance(_slot()).burn_t > 0.0
 
 
 ## A bolt-action gun works its bolt after each shot: the casing flies as the bolt comes back.
@@ -747,10 +904,14 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	var boosted := perfect_buff > 0.0
 	last_boosted = boosted
 	var dmg := stats.damage * (stats.perfect_damage_mult if boosted else 1.0) * shot_power()
+	var charged := second != null and second.trigger == WeaponAction.Trigger.CHARGE   # (the hand cannon's charged shot)
+	var burn := second != null and second.id == &"burn_out"
 	if second != null:
-		dmg *= stats.second_damage
+		dmg *= stats.charged_damage if charged else (stats.burn_damage if burn else stats.second_damage)
+	elif not burning_out():
+		_heat_up()
 	var full := charges() and charge >= 1.0
-	var pierce := stats.pierce if full else 0
+	var pierce := stats.charged_pierce if charged else (stats.pierce if full else 0)
 	var i := _shot_index
 	_shot_index += 1
 	_since_shot = 0.0
@@ -794,7 +955,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	var wiggle := sin(float(i) * 0.7) * stats.recoil_wiggle * clampf((float(i) - 3.0) / 4.0, 0.0, 1.0)
 	cam.add_recoil(climb, wiggle)
 	# How it feels: one table for every gun, by how heavy its shot is (a charge gun: by the charge).
-	var w := 1.0 if second != null else stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)   # (a second shot: as heavy as they get)
+	var w := 1.0 if second != null and not burn else stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)   # (a second shot: as heavy as they get; a Burn Out's bullets: as the gun's own)
 	cam.add_trauma(feel_shake(w) * shot_shake)
 	view.flash_in(def().streak_now())
 	view.shot(w, feel_kick(w) / feel_kick(stats.shot_weight) * shot_kick)   # (its own kick, harder for a full charge or a second shot)
@@ -803,7 +964,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	if stats.close_hitstop > 0.0 and _close_hits >= stats.close_hitstop_pellets:   # point blank: the meaty one
 		Fx.hitstop(stats.close_hitstop)
 		cam.punch_fov(3.0)
-	if second != null:
+	if second != null and not burn and not charged:
 		_kick_back(-b.z)
 	elif shots_push_you and not _blast_jump(-b.z):
 		_air_kick(-b.z)
@@ -962,6 +1123,8 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			if _second != null:   # (and what this action's hits build up)
 				for c: ConditionDef in _second.builds:
 					blow.builds[c] = float(blow.builds.get(c, 0.0)) + _second.builds[c]
+				if _second.id == &"burn_out" and stats.burn_builds > 0.0:   # (a Burn Out's bullets burn)
+					blow.builds[BURNING] = float(blow.builds.get(BURNING, 0.0)) + stats.burn_builds
 			var result := Combat.strike(collider, &"hit", d, end_point, 1, blow)
 			if result != null and result.crit and feel_head_freeze(stats.shot_weight) * head_freeze > 0.002:   # (a head hit lands hard: heavy guns)
 				Fx.hitstop(feel_head_freeze(stats.shot_weight) * head_freeze)
@@ -986,7 +1149,7 @@ func _fire_ray(origin: Vector3, dir: Vector3, dmg: float, boosted: bool, pierce 
 			break
 
 	shot.emit(origin, end_point, hit_target, hit_world)
-	draw_streak(view.muzzle.global_position, end_point, def(), charge, boosted)
+	draw_streak(view.muzzle.global_position, end_point, def(), 1.0 if _second != null and _second.trigger == WeaponAction.Trigger.CHARGE else charge, boosted)
 
 
 ## Where a shot goes: straight from `origin` along `dir`, then (bullet drop) bending down past
@@ -1184,7 +1347,7 @@ func _bind_sounds() -> void:
 		var d := def()
 		hum[0] = d.charge_sound if d != null else ""
 		if hum[0] != "":
-			Sfx.play(hum[0], null, 1.0, 0.8 / maxf(stats.charge_time, 0.05)))
+			Sfx.play(hum[0], null, 1.0, 0.8 / maxf(stats.charged_time if second_charging else stats.charge_time, 0.05)))
 	charge_full.connect(func() -> void:
 		var d := def()
 		if d != null and d.charge_full_sound != "":
@@ -1216,8 +1379,13 @@ func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, s
 		var cyan := hud.charge_color
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, outline, 5.0)
 		cv.draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * charge, 48, cyan if charge < 1.0 else Color.WHITE, 2.5)
+	if second_charging:   # (right mouse charging: the same arc, in the HUD's charge colour)
+		var rr2 := maxf(cone, 6.0) + (16.0 if style != 2 else 6.0)
+		cv.draw_arc(c, rr2, -PI * 0.5, -PI * 0.5 + TAU * second_charge, 48, outline, 5.0)
+		cv.draw_arc(c, rr2, -PI * 0.5, -PI * 0.5 + TAU * second_charge, 48, hud.charge_color if second_charge < 1.0 else Color.WHITE, 2.5)
+	_draw_heat(hud, cv, c, outline)
 	var rested := second_rested()
-	if rested < 1.0:   # (right mouse resting: a thin ring fills up, and is gone when it's ready)
+	if rested < 1.0 and not second_charging:   # (right mouse resting: a thin ring fills up, and is gone when it's ready)
 		var sr := maxf(cone, 6.0) + 16.0
 		cv.draw_arc(c, sr, -PI * 0.5, -PI * 0.5 + TAU * rested, 40, Color(1.0, 1.0, 1.0, 0.45), 1.5)
 	var bolt := bolt_progress()
@@ -1225,6 +1393,32 @@ func draw_over_crosshair(hud: Hud, cv: CanvasItem, c: Vector2, outline: Color, s
 		var br := 9.0 if style == 2 else maxf(cone, 6.0) + 10.0
 		cv.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, outline, 4.0)
 		cv.draw_arc(c, br, -PI * 0.5, -PI * 0.5 + TAU * bolt, 32, Color(1.0, 0.85, 0.6, 0.85), 1.8)
+
+
+## A gun that heats: an arc under the crosshair, on the ring (Lab > HUD & screen > Heat arc).
+func _draw_heat(hud: Hud, cv: CanvasItem, c: Vector2, _outline: Color) -> void:
+	if stats.heat_shots <= 0 or not hud.heat_arc or _ars() == null:
+		return
+	var w := _ars().instance(_slot())
+	if w.heat <= 0.001 and w.overheat_t <= 0.0:
+		return
+	var r := hud.ring_r() + (hud.ring_thickness + hud.heat_arc_gap if hud.heat_arc_gap > 0.0 else 0.0)
+	var span := deg_to_rad(hud.heat_arc_span)
+	var a0 := PI * 0.5 + span * 0.5   # (its left end: it fills to the right)
+	var th := hud.ring_thickness
+	var t := Time.get_ticks_msec() * 0.001
+	var col := hud.heat_color.lerp(hud.heat_full_color, smoothstep(0.55, 1.0, w.heat))
+	var fill := w.heat
+	if w.overheat_t > 0.0:
+		col = hud.overheat_color
+		col.a *= 0.55 + 0.45 * sin(t * 18.0)
+		fill = 1.0
+	elif w.heat > 0.8 and w.burn_t <= 0.0:   # (nearly overheated: it flickers)
+		col.a *= 0.65 + 0.35 * sin(t * 30.0)
+	if hud.ring_edge > 0.0:
+		cv.draw_arc(c, r, a0, a0 - span, 32, hud.crosshair_edge_color, th + hud.ring_edge * 2.0)
+	cv.draw_arc(c, r, a0, a0 - span, 32, hud.ring_empty_color, th)
+	cv.draw_arc(c, r, a0, a0 - span * fill, 32, col, th)
 
 
 ## Its meters: the active reload as a ring round the crosshair (the HUD's reload_style 1/2: a

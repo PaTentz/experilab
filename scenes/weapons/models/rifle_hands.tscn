@@ -6,7 +6,6 @@
 [ext_resource type="Material" path="res://assets/materials/weapons/cooling_plate.tres" id="plate"]
 [ext_resource type="Material" path="res://assets/materials/weapons/pale_plate.tres" id="pale"]
 [ext_resource type="Material" path="res://assets/materials/weapons/rib_embers.tres" id="embers"]
-[ext_resource type="Material" path="res://assets/materials/weapons/cold_lamps.tres" id="lamps"]
 [ext_resource type="Material" path="res://assets/materials/weapons/ready_lights.tres" id="ready"]
 [ext_resource type="Material" path="res://assets/materials/weapons/black_hose.tres" id="hose"]
 [ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="leather"]
@@ -20,14 +19,22 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/core.res" id="m_core"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/mag.res" id="m_mag"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/cells.res" id="m_cells"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/block.res" id="m_block"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/collars.res" id="m_collars"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/head.res" id="m_head"]
+[ext_resource type="ArrayMesh" path="res://assets/models/ar/pipes.res" id="m_pipes"]
+[ext_resource type="Material" path="res://assets/materials/weapons/burning_cells.tres" id="cells"]
+[ext_resource type="Material" path="res://assets/materials/weapons/gun_screen.tres" id="screen"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/plugs.res" id="m_plugs"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/launcher.res" id="m_launcher"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/ready.res" id="m_ready"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/bolt.res" id="m_bolt"]
-[ext_resource type="ArrayMesh" path="res://assets/models/ar/piston.res" id="m_piston"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/handle.res" id="m_handle"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/hoses.res" id="m_hoses"]
 [ext_resource type="ArrayMesh" path="res://assets/models/ar/casing.res" id="m_casing"]
+
+[sub_resource type="QuadMesh" id="mesh_screen"]
+size = Vector2(0.074, 0.042)
 
 [sub_resource type="PrimitiveMesh" id="mesh_grip"]
 script = ExtResource("2")
@@ -51,32 +58,32 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Piston:position")
+tracks/1/path = NodePath("Handle:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.018, 0.07, 0.09),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0, 0.08432, 0.09904), Vector3(0, 0.08432, 0.15616), Vector3(0, 0.08432, 0.09904), Vector3(0, 0.08432, 0.09904)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Handle:position")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.022, 0.075, 0.09),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
 "values": [Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.12648), Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.14008)]
 }
 
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Claw1/Bone:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.018, 0.06, 0.09),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.38, 0, 0), Vector3(0.08, 0, 0), Vector3(0, 0, 0)]
+}
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("Claw1/Bone:rotation")
+tracks/3/path = NodePath("Claw2/Bone:rotation")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
@@ -88,7 +95,7 @@ tracks/3/keys = {
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("Claw2/Bone:rotation")
+tracks/4/path = NodePath("Claw3/Bone:rotation")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
@@ -100,22 +107,10 @@ tracks/4/keys = {
 tracks/5/type = "value"
 tracks/5/imported = false
 tracks/5/enabled = true
-tracks/5/path = NodePath("Claw3/Bone:rotation")
+tracks/5/path = NodePath("Claw4/Bone:rotation")
 tracks/5/interp = 1
 tracks/5/loop_wrap = true
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.018, 0.06, 0.09),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0.38, 0, 0), Vector3(0.08, 0, 0), Vector3(0, 0, 0)]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("Claw4/Bone:rotation")
-tracks/6/interp = 1
-tracks/6/loop_wrap = true
-tracks/6/keys = {
 "times": PackedFloat32Array(0, 0.018, 0.06, 0.09),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
@@ -217,8 +212,8 @@ material_override = ExtResource("steel")
 cast_shadow = 0
 mesh = ExtResource("m_rails")
 
-[node name="Coils" type="MeshInstance3D" parent="." groups=["gets_hot"]]
-material_override = ExtResource("plate")
+[node name="Coils" type="MeshInstance3D" parent="."]
+material_override = ExtResource("brass")
 cast_shadow = 0
 mesh = ExtResource("m_coils")
 
@@ -266,23 +261,63 @@ material_override = ExtResource("bright")
 cast_shadow = 0
 mesh = ExtResource("m_bolt")
 
-[node name="Piston" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, 0.09904)
-material_override = ExtResource("bright")
-cast_shadow = 0
-mesh = ExtResource("m_piston")
-
 [node name="Mag" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1224, -0.1496)
 material_override = ExtResource("steel")
 cast_shadow = 0
 mesh = ExtResource("m_mag")
 
+[node name="Block" type="MeshInstance3D" parent="." groups=["gets_hot"]]
+material_override = ExtResource("steel")
+cast_shadow = 0
+mesh = ExtResource("m_block")
+
 [node name="Cells" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-material_override = ExtResource("lamps")
+material_override = ExtResource("cells")
 cast_shadow = 0
 mesh = ExtResource("m_cells")
+
+[node name="Collars" type="MeshInstance3D" parent="."]
+material_override = ExtResource("brass")
+cast_shadow = 0
+mesh = ExtResource("m_collars")
+
+[node name="Head1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.81915, -0.57358, 0, 0.57358, 0.81915, 0, 0, 0, 1, -0.07556, 0.28395, -0.1632)
+material_override = ExtResource("pale")
+cast_shadow = 0
+mesh = ExtResource("m_head")
+
+[node name="Head2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.81915, -0.57358, 0, 0.57358, 0.81915, 0, 0, 0, 1, -0.07556, 0.28395, -0.068)
+material_override = ExtResource("pale")
+cast_shadow = 0
+mesh = ExtResource("m_head")
+
+[node name="Head3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.81915, 0.57358, 0, -0.57358, 0.81915, 0, 0, 0, 1, 0.07556, 0.28395, -0.1632)
+material_override = ExtResource("pale")
+cast_shadow = 0
+mesh = ExtResource("m_head")
+
+[node name="Head4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.81915, 0.57358, 0, -0.57358, 0.81915, 0, 0, 0, 1, 0.07556, 0.28395, -0.068)
+material_override = ExtResource("pale")
+cast_shadow = 0
+mesh = ExtResource("m_head")
+
+[node name="Pipes" type="MeshInstance3D" parent="." groups=["gets_hot"]]
+material_override = ExtResource("plate")
+cast_shadow = 0
+mesh = ExtResource("m_pipes")
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23528, 0.08228)
+material_override = ExtResource("screen")
+cast_shadow = 0
+mesh = SubResource("mesh_screen")
 
 [node name="Handle" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10336, 0.15232, -0.14008)

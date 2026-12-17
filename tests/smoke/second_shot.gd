@@ -71,8 +71,8 @@ func _second_shot_checks(player, tele) -> void:
 			Input.action_release("move_forward")
 			await _frames(20)
 	lab.set_value("Loadout", "aim_needs_scope", null)
-	_check("right mouse: only guns with a scope aim (the rifle: its grenade, at full speed; the shotgun: its Kickback); the switch gives every gun its aim back",
-		got[[true, rifle]] == [false, true, "grenade", &"grenade", true] and got[[true, shotgun]] == [false, true, "kickback", &"kickback", true] \
+	_check("right mouse: only guns with a scope aim (the rifle: its Burn Out, at full speed; the shotgun: its Kickback); the switch gives every gun its aim back",
+		got[[true, rifle]] == [false, true, "burn out", &"burn_out", true] and got[[true, shotgun]] == [false, true, "kickback", &"kickback", true] \
 		and got[[true, sniper]] == [true, false, "aim", &"", false] and got[[false, rifle]] == [true, false, "aim", &"", false] \
 		and got[[false, shotgun]] == [true, false, "aim", &"", false] and got[[false, sniper]] == [true, false, "aim", &"", false], got)
 
@@ -434,6 +434,12 @@ func _own_effects_checks(player, at: Vector3) -> void:
 ## The rifle's grenade (the user's idea, 2026-12-15): it goes off on what it touches; shot in the air,
 ## by any gun, it goes off bigger; your own blast throws you and doesn't hurt.
 func _grenade_checks(player, at: Vector3) -> void:
+	root.get_node("Lab").set_value("Assault rifle", "right_mouse", 1)   # (the grenade: Burn Out is first)
+	await _grenade_checks_on(player, at)
+	root.get_node("Lab").set_value("Assault rifle", "right_mouse", null)
+
+
+func _grenade_checks_on(player, at: Vector3) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var gun = player.gun
 	var ars = player.arsenal
@@ -718,6 +724,12 @@ func _grenade_checks(player, at: Vector3) -> void:
 ## weapon it ignites and flies at an enemy. Every weapon is used for real (its button), with the enemy off to the
 ## side where that weapon can't reach it: what hurts it is the burning bullet.
 func _toss_checks(player, at: Vector3) -> void:
+	root.get_node("Lab").set_value("Pistol", "right_mouse", 1)   # (the tossed bullet: the charged shot is first)
+	await _toss_checks_on(player, at)
+	root.get_node("Lab").set_value("Pistol", "right_mouse", null)
+
+
+func _toss_checks_on(player, at: Vector3) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var KS = load("res://scripts/kit/kit_shot.gd")
 	var sd = load("res://resources/weapons/shots/tossed_bullet.tres")
@@ -1014,6 +1026,12 @@ func _vulnerable_checks(player, at: Vector3) -> void:
 ## clicked (from a gun or from the sword, left mouse or right). A click that was for the old one
 ## doesn't carry over.
 func _quick_switch_checks(player, at: Vector3) -> void:
+	root.get_node("Lab").set_value("Pistol", "right_mouse", 1)   # (a click: the tossed bullet; the charged shot needs holding)
+	await _quick_switch_checks_on(player, at)
+	root.get_node("Lab").set_value("Pistol", "right_mouse", null)
+
+
+func _quick_switch_checks_on(player, at: Vector3) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var gun = player.gun
 	var ars = player.arsenal

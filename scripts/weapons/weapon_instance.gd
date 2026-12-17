@@ -17,6 +17,14 @@ var bg_total := 1.0        ## how long that background reload takes in all
 var tried := false         ## its active-reload try was used, when a swap cut its reload short
 var jammed := false        ## its reload jammed, when a swap cut it short (the jam stays)
 
+# Its heat (WeaponStats heat_shots: the AR), kept while it's put away: it cools in the holster too.
+var heat := 0.0            ## 0 cold, 1 overheated
+var heat_idle := 99.0      ## seconds since its last bullet
+var overheat_t := 0.0      ## seconds it still can't fire, after overheating
+var burn_t := 0.0          ## seconds left of a Burn Out (0: none)
+var burn_len := 1.0        ## how long that Burn Out lasts in all
+var burn_from := 0.0       ## the heat it started with
+
 
 func _init(def_: WeaponDef, slot_: int, stats_: WeaponStats) -> void:
 	def = def_

@@ -423,6 +423,8 @@ func _fire_rate_checks(player) -> void:
 	player.invulnerable = true
 	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"rifle"))
 	var was: float = gun.stats.fire_rate
+	var heats: int = gun.stats.heat_shots
+	gun.stats.heat_shots = 0   # (held for 4 s, the AR would overheat)
 	var got := {}
 	for rate: float in [5.0, 9.0, 10.0, 13.0, 17.0, 19.0, 25.0]:
 		gun.stats.fire_rate = rate
@@ -434,6 +436,7 @@ func _fire_rate_checks(player) -> void:
 				shots += 1
 			await physics_frame
 		got[rate] = shots / 4.0
+	gun.stats.heat_shots = heats
 	_check("fire rate: held for 4 s, every setting gives that many shots a second", got.keys().all(func(r: float) -> bool: return absf(got[r] - r) <= 0.3), got)
 	gun.stats.fire_rate = 10.0
 	gun._cooldown = -5.0   # (long rested)

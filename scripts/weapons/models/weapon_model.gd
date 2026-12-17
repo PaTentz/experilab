@@ -119,6 +119,13 @@ func show_second(_rested: float) -> void:
 	pass
 
 
+## A gun that heats (WeaponStats heat_shots): its heat 0..1, `stopped` while it's overheated and can't fire,
+## `burning` during a Burn Out. Nothing here; a gun that shows it has its own (RifleModel's engine). A friend's copy
+## is never told: it stays cold.
+func show_heat(_heat: float, _stopped: bool, _burning: bool) -> void:
+	pass
+
+
 ## The thrown part (a node named "Thrown") is out (`out`: hidden) or back in the hand.
 func show_thrown(out: bool) -> void:
 	var t := get_node_or_null("Thrown") as Node3D

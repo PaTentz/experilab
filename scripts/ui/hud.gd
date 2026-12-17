@@ -144,6 +144,19 @@ extends Control
 @export_range(0.0, 6.0, 0.25) var ring_edge := 1.25
 ## The colour of the empty part of the arcs (health lost, dashes used).
 @export var ring_empty_color := Color(1.0, 1.0, 1.0, 0.12)
+## A gun that heats (the AR): an arc under the crosshair, on the ring, fills as it heats (left to right), flickers when
+## it's nearly overheated and pulses while it's overheated. Gone once it's cold. Thickness and edge: the ring's.
+@export var heat_arc := true
+## How wide that arc is, in degrees.
+@export_range(10.0, 170.0, 0.5) var heat_arc_span := 60.0
+## How far outside the ring it sits, in pixels (it clears wide health and dash arcs). 0 = on the ring itself.
+@export_range(0.0, 40.0, 0.5) var heat_arc_gap := 4.0
+## Its colour while it's warm, ...
+@export var heat_color := Color(1.0, 0.42, 0.1)
+## ... nearly overheated, ...
+@export var heat_full_color := Color(1.0, 0.92, 0.7)
+## ... and overheated (it can't fire).
+@export var overheat_color := Color(1.0, 0.12, 0.06)
 ## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
 ## a quarter). 0 = never.
 @export_range(0.0, 1.0) var low_ammo_at := 0.25
