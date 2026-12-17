@@ -381,6 +381,12 @@ func _sound_lab_checks() -> void:
 	_check("sounds: each its own file in the bank (unique names, layers or a file, each builds, each has its Lab rows); a file wins over the layers",
 		bank_bad.is_empty() and sfx.bank.size() == bank_files.size() and bank_files.size() >= 100 and sfx._stream_of(with_file) == with_file.file,
 		[bank_bad.slice(0, 4), sfx.bank.size(), bank_files.size()])
+	# The hand cannon and the AR have their own shots, with a boom or thump and a tail that rings on.
+	var secs := func(id: String) -> float: return float((sfx._stream_of(sfx.bank[id]) as AudioStreamWAV).data.size() / 2) / float(sfx.RATE)
+	var pistol_def = load("res://resources/weapons/pistol_def.tres")
+	_check("sounds: the hand cannon plays its own shot (a boom ringing on), the AR a longer crack than before",
+		pistol_def.shot_sounds == PackedStringArray(["hand_cannon"]) and secs.call("hand_cannon") > 0.5 and secs.call("rifle") > 0.25,
+		[pistol_def.shot_sounds, secs.call("hand_cannon"), secs.call("rifle")])
 	lab.set_value("Sound", "shot_vol", 0.0)
 	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
 	lab.set_value("Sound", "shot_vol", null)

@@ -178,9 +178,11 @@ func build() -> void:
 
 
 ## Every kind of enemy there is: its file, resources/kit/NAME/NAME.tres (loaded once: the Lab tunes
-## these, and every fighter of that kind loads the same one).
+## these, and every fighter of that kind loads the same one). Read once, then kept (the Lab binds on every load).
 static func all_defs() -> Array[FighterDef]:
-	var out: Array[FighterDef] = []
+	if not _all_defs.is_empty():
+		return _all_defs
+	var out: Array[FighterDef] = _all_defs
 	for dir: String in ResourceLoader.list_directory(KIT_DIR):
 		if not dir.ends_with("/"):
 			continue
@@ -192,6 +194,7 @@ static func all_defs() -> Array[FighterDef]:
 	return out
 
 const KIT_DIR := "res://resources/kit/"
+static var _all_defs: Array[FighterDef] = []
 
 
 func _add(section: String, objects: Array, _of: String) -> void:
