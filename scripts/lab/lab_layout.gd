@@ -164,7 +164,7 @@ const SPLITS := {
 			"ring_empty_color", "dashes_as_dots", "dash_gap", "dash_dot_gap"],
 		"Rings round the crosshair": ["reload_style", "reload_ring_radius", "low_ammo_at"],
 		"Low health edge": ["low_health_edge", "low_health_at", "low_health_strength"],
-		"Panel": ["panel_opacity"],
+		"Panel": ["panel_opacity", "dash_box_width", "dash_box_height", "dash_box_gap"],
 		"Red flash": ["hurt_flash", "hurt_flash_color", "hurt_flash_fade_in", "hurt_flash_time"],
 		"Parry ring": ["parry_ring", "parry_ring_fade_in", "parry_ring_time"],
 		"Perfect dodge": ["dodge_fade_in", "dodge_time", "dodge_frame"],

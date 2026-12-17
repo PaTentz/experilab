@@ -23,6 +23,12 @@ extends Control
 		panel_opacity = v
 		if _panel_layer != null:
 			_panel_layer.modulate.a = v
+## How wide each dash rectangle in that box is, in pixels.
+@export_range(2.0, 60.0, 0.5) var dash_box_width := 18.0
+## How tall each dash rectangle is, in pixels. Less = thin bars, more = blocks.
+@export_range(2.0, 30.0, 0.5) var dash_box_height := 8.0
+## The space between the dash rectangles, in pixels.
+@export_range(0.0, 20.0, 0.5) var dash_box_gap := 4.0
 
 @export_group("Crosshair look")
 @export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the sword's arcs start from it and heat up with your speed)
@@ -1059,7 +1065,7 @@ func _panel_state() -> Array:
 	var held := player.held_handler()
 	_panel_ro = held.readout(player.arsenal.def(), self) if held != null else {}
 	_panel_wa = 0.0 if held == null else (1.0 if _panel_ro.get("show", false) else maxf(shown("weapon"), shown("ammo") if _panel_ro.get("counts", false) else 0.0))   # (carrying nothing: no weapon part)
-	var s: Array = [corner_opacity, size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
+	var s: Array = [dash_box_width, dash_box_height, dash_box_gap, corner_opacity, size, held, _panel_ro, _panel_wa, shown("weapon"), player.health, player.max_health]
 	var heal := player.healing
 	if heal != null:
 		s.append_array([heal.rally_amount, heal.hard_damage, heal.hard])
@@ -1086,7 +1092,7 @@ func _panel_state() -> Array:
 
 ## Bottom left, on a light backing: what you are and carry. The weapon (its name and ammo,
 ## or the sword's speed damage) on top, shown while it matters; your health; then one row of
-## charges: dash (circles), a throwable (diamonds), the heal flask (pips). Drawn on `cv`, the
+## charges: dash (rectangles), a throwable (diamonds), the heal flask (pips). Drawn on `cv`, the
 ## panel's own layer.
 func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 	var font := get_theme_default_font()
@@ -1125,16 +1131,18 @@ func _draw_panel(cv: CanvasItem, outline: Color) -> void:
 		var pips := a.charges_readout()
 		if pips.is_empty():
 			continue
+		x -= 7.5   # (rectangles, filling left to right; x is their left edge)
 		for i in int(pips[1]):
-			var p := Vector2(x, y)
+			var box := Rect2(Vector2(x, y - dash_box_height * 0.5), Vector2(dash_box_width, dash_box_height))
 			var fill := clampf(float(pips[0]) - float(i), 0.0, 1.0)
-			UiStyle.dot(cv, p, 7.5, outline)
-			cv.draw_arc(p, 5.0, 0.0, TAU, 20, Color(UiStyle.MOVE, 0.25), 1.5)
+			cv.draw_rect(box.grow(2.0), outline)
+			cv.draw_rect(box, Color(UiStyle.MOVE, 0.18))
 			if fill >= 1.0:
-				UiStyle.dot(cv, p, 5.5, UiStyle.MOVE)
+				cv.draw_rect(box, UiStyle.MOVE)
 			elif fill > 0.0:
-				cv.draw_arc(p, 4.5, -PI * 0.5, -PI * 0.5 + TAU * fill, 20, Color(UiStyle.MOVE, 0.8), 2.5)
-			x += 19.0
+				cv.draw_rect(Rect2(box.position, Vector2(box.size.x * fill, box.size.y)), Color(UiStyle.MOVE, 0.55))
+			x += dash_box_width + dash_box_gap
+		x += 7.5 - dash_box_gap + 4.0
 	var belt: Item = player.items.current(Item.THROW) if player.items != null else null
 	if belt != null:
 		x += 10.0

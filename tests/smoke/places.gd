@@ -972,7 +972,7 @@ func _hud_panel_checks() -> void:
 	hud.ring_always = false
 	var lab_r = root.get_node("Lab")
 	var ring_set: bool = always_ring and sin(hud.health_arc_from()) > 0.3 and cos(hud.health_arc_from()) < 0.0 and not hud.dashes_as_dots \
-		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_empty_color", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
+		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_empty_color", "dash_box_width", "dash_box_height", "dash_box_gap", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
 	# Its colours are the HUD's (Lab > HUD colors), no copies: a new health colour reaches the ring and the bar alike.
 	var hp_was: Color = UiStyle.LOOK.health
 	lab_r.set_value("HUD colors", "health", Color(0.9, 0.1, 0.8))
