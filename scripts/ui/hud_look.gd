@@ -29,6 +29,8 @@ extends Resource
 @export var dim := Color(1, 1, 1, 0.5)
 ## Your health while it's fine (it turns the danger colour when low).
 @export var health := Color(0.42, 1.0, 0.6)
+## Your health on its way down, between fine and nearly dead.
+@export var health_hurt := Color(1.0, 0.85, 0.25)
 ## The light backing behind grouped HUD parts (the bottom-left panel).
 @export var panel := Color(0.04, 0.03, 0.08, 0.42)
 

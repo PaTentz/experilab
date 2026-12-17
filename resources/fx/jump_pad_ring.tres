@@ -4,3 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+opacity = 0.4
+size = 1.6
+width = 0.02
+fade_out = 0.22

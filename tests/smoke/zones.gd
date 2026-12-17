@@ -38,6 +38,31 @@ func _zone_checks() -> void:
 	_check("zones: a jump pad throws you up at its power, as high as the path it draws in the editor",
 		pad.throws == 1 and absf(vy - pad.power) < 0.6 and absf(top - drawn) < 0.4, [pad.throws, vy, top - at.y, drawn - at.y])
 
+	# The iron one: something beats on its plates while you're near, they fly open as it throws you, and fall shut.
+	var iron = load("res://scenes/zones/jump_pad.tscn").instantiate()
+	iron.look_scene = load("res://scenes/looks/iron_pad.tscn")
+	iron.power = 12.0
+	lvl.add_child(iron)
+	iron.global_position = at + Vector3(0, 60, 0)   # (nothing under you: the pad alone throws you)
+	var lid = iron._look
+	await _frames(2)
+	var plates: Array = lid.find_children("Plate*", "MeshInstance3D", false, false)
+	var flat: bool = plates.size() == 6 and lid._up[0] <= lid.beats * 2.0 and iron._look.get_node_or_null("Arrow") == null
+	_put(player, iron.global_position + Vector3.UP * 0.05)
+	await _until(func() -> bool: return iron.throws > 0, 10)
+	var most := 0.0
+	for i in 20:
+		await process_frame
+		most = maxf(most, lid._up[0])
+	var tilted: float = rad_to_deg(plates[0].basis.get_rotation_quaternion().angle_to(lid._rest[0].get_rotation_quaternion()))
+	lid.beats = 0.0
+	await _until(func() -> bool: return lid._up[0] <= 0.0 and lid._speed[0] <= 0.0, 200)
+	_check("zones: the iron pad's six plates fly open as it throws you and fall shut again",
+		flat and iron.throws == 1 and most > lid.opens_to * 0.9 and absf(lid._up[0]) < 0.01 and plates[0].basis.is_equal_approx(lid._rest[0]), [flat, iron.throws, most, tilted, lid._up[0]])
+	iron.queue_free()
+	_put(player, away)
+	await _frames(5)
+
 	# A pad aimed along its arrow carries you onto the ledge in front of it.
 	var fwd = lvl.get_node("JumpPadForward")
 	_put(player, fwd.global_position + Vector3.UP * 0.05)

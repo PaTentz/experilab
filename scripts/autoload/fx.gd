@@ -209,6 +209,7 @@ func _ready() -> void:
 ## (it stuttered for a tenth of a second).
 func _warm_up() -> void:
 	explosion(Vector3.DOWN * 5000.0, 1.0, Color.WHITE)
+	explosion(Vector3.DOWN * 5000.0, 1.0, Color.WHITE, preload("res://resources/fx/grenade_explosion.tres"))   # (a sooty one, with splinters)
 	var g := AirGlass.make(parry_glass, Color.WHITE, 1.0)
 	_root.add_child(g)
 	g.global_position = Vector3.DOWN * 5000.0
@@ -401,6 +402,20 @@ func _soft_still(color: Color) -> ShaderMaterial:
 		_soft_cache[key] = soft(color)
 	fit_soft(_soft_cache[key])
 	return _soft_cache[key]
+
+
+const SOOTY_FIRE := preload("res://assets/shaders/sooty_fire.gdshader")
+
+
+## A ball of dirty fire for a sphere mesh. `heat`: 1 = flames, 0.3 = smoke with some left in it. Fades as a soft one does (_fade_soft).
+func sooty(color: Color, heat: float, soot: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SOOTY_FIRE
+	m.set_shader_parameter(&"color", color)
+	m.set_shader_parameter(&"heat", heat)
+	m.set_shader_parameter(&"soot", soot)
+	m.set_shader_parameter(&"own", randf() * 50.0)
+	return m
 
 
 const SOFT_BULLET := preload("res://assets/shaders/soft_bullet.gdshader")
@@ -694,7 +709,9 @@ func explosion(at: Vector3, radius: float, color: Color, look: ExplosionLook = n
 	var lt := light.create_tween()
 	lt.tween_property(light, "light_energy", 0.0, 0.35 * look.explosion_fade_out)
 	lt.tween_callback(light.queue_free)
-	var fire_mat := soft(Color(color, 1.0), 0.5)
+	var dirty := look.explosion_sooty
+	var soot := Color(look.explosion_smoke_color, 1.0)
+	var fire_mat := sooty(Color(color, 1.0), 1.0, soot) if dirty else soft(Color(color, 1.0), 0.5)
 	fire_mat.render_priority = 1   # (over its smoke, under its core)
 	var fire := _instance(_sphere_mesh, fire_mat, look.explosion_opacity)
 	fire.global_position = at
@@ -703,7 +720,7 @@ func explosion(at: Vector3, radius: float, color: Color, look: ExplosionLook = n
 	ft.tween_property(fire, "scale", Vector3.ONE * full, look.explosion_grow_time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	_fade_soft(ft, fire_mat, 0.25 * look.explosion_fade_out).set_delay(look.explosion_time).set_ease(Tween.EASE_IN)
 	ft.chain().tween_callback(fire.queue_free)
-	var core_mat := soft(Color(1.0, 1.0, 0.9, 1.0))
+	var core_mat := soft(Color(1.0, 0.55, 0.18, 0.45) if dirty else Color(1.0, 1.0, 0.9, 1.0), 0.6 if dirty else 1.0)
 	core_mat.render_priority = 2
 	var core := _instance(_sphere_mesh, core_mat, look.explosion_opacity)
 	core.global_position = at
@@ -716,7 +733,7 @@ func explosion(at: Vector3, radius: float, color: Color, look: ExplosionLook = n
 		var off := Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * radius * randf_range(0.25, 0.7) if i > 0 else Vector3.ZERO
 		var big := full * look.explosion_smoke_size * (randf_range(0.4, 0.75) if i > 0 else 1.0)
 		var long := look.explosion_smoke_time * (randf_range(0.7, 1.2) if i > 0 else 1.0)
-		var smoke_mat := soft(Color(look.explosion_smoke_color, 0.8), 0.0)
+		var smoke_mat := sooty(Color(color, 1.0), randf_range(0.35, 0.7), soot) if dirty else soft(Color(look.explosion_smoke_color, 0.8), 0.0)
 		var smoke := _instance(_sphere_mesh, smoke_mat, look.explosion_smoke * look.explosion_opacity)
 		smoke.global_position = at + off * 0.4
 		smoke.scale = Vector3.ONE * big * 0.47
@@ -1004,6 +1021,7 @@ var boss_confetti: SparkLook = preload("res://resources/fx/bursts/boss_confetti.
 var leprechaun_gold: SparkLook = preload("res://resources/fx/bursts/leprechaun_gold.tres")
 var _party: Array = range(8).map(func(i: int) -> Color: return Color.from_hsv(i / 8.0, 0.7, 1.0))
 var _spark_mesh: BoxMesh
+var _splinter_mesh: ArrayMesh
 
 
 ## A burst of sparks at `at`, as `look` says. `way`: where a jet of them goes. `colors`: used unless the
@@ -1021,6 +1039,7 @@ func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity :=
 		skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		skin.render_priority = 3   # (over an explosion's fire)
 		_spark_mesh.material = skin
+		_splinter_mesh = _splinter(skin)
 	var all: Array = [look.color_1, look.color_2] if look.own_colors else colors.slice(0, 8)
 	var lin := PackedVector4Array()
 	for c: Color in all:
@@ -1033,14 +1052,14 @@ func spray(look: SparkLook, at: Vector3, way: Vector3, colors: Array, opacity :=
 		"lift": look.upward * faster, "speed": look.speed * faster, "speed_vary": look.speed_variation, "drag": look.slow_down,
 		"fall": look.gravity, "bounce": look.bounce, "life": look.time, "life_vary": look.time_variation, "spray_time": look.spray_time,
 		"width": 0.08 * look.size, "width_vary": look.size_variation, "streak": look.streak, "shrink_from": look.shrink_from,
-		"spin": look.spin, "start_radius": look.start_distance * reach, "farthest": look.max_distance * (faster if farther < 0.0 else farther), "bright": look.brightness, "colors": lin, "color_count": lin.size(),
+		"spin": look.spin, "start_radius": look.start_distance * reach, "farthest": look.max_distance * (faster if farther < 0.0 else farther), "bright": look.brightness, "cools": look.cools, "colors": lin, "color_count": lin.size(),
 	}
 	for k: String in values:
 		m.set_shader_parameter(k, values[k])
 	var p := GPUParticles3D.new()
 	p.amount = n
 	p.process_material = m
-	p.draw_pass_1 = _spark_mesh
+	p.draw_pass_1 = _splinter_mesh if look.splinters else _spark_mesh
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.lifetime = look.time + look.spray_time + 0.1
@@ -1282,3 +1301,19 @@ func lab_sections() -> Array:
 		out.append([e[0], [look], e[2], false])
 		out.append([e[0] + " sparks", [look.sparks], e[2], false])
 	return out
+
+
+## A thin splinter 1 m long, pointed at both ends, thickest a third of the way from its front (up its Y).
+func _splinter(skin: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color.WHITE)
+	var round_it := [Vector3(0.20, 0.16, 0.0), Vector3(0.0, 0.16, 0.14), Vector3(-0.20, 0.16, 0.0), Vector3(0.0, 0.16, -0.14)]
+	for i in 4:
+		var a: Vector3 = round_it[i]
+		var b: Vector3 = round_it[(i + 1) % 4]
+		for v: Vector3 in [a, b, Vector3(0.0, 0.5, 0.0), b, a, Vector3(0.0, -0.5, 0.0)]:
+			st.add_vertex(v)
+	var m := st.commit()
+	m.surface_set_material(0, skin)
+	return m

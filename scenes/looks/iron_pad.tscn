@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/look_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/levels/decor/iron_lid.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/iron_pad/rim.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/iron_pad/plate1.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/iron_pad/plate2.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/iron_pad/plate3.res" id="6"]
+[ext_resource type="Material" path="res://assets/materials/iron_pad/light_below.tres" id="7"]
+[ext_resource type="Material" path="res://assets/materials/iron_pad/shaft_below.tres" id="8"]
+
+[sub_resource type="CylinderMesh" id="disc"]
+top_radius = 0.84
+bottom_radius = 0.84
+height = 0.01
+radial_segments = 24
+rings = 0
+
+[sub_resource type="CylinderMesh" id="cone"]
+top_radius = 0.75
+bottom_radius = 0.20
+height = 2.4
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="PrismMesh" id="arrow"]
+size = Vector3(0.5, 0.4, 0.04)
+
+[node name="IronPad" type="Node3D"]
+script = ExtResource("2")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.018, 0)
+material_override = ExtResource("7")
+cast_shadow = 0
+mesh = SubResource("disc")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Plate1" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0.8)
+mesh = ExtResource("4")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Plate2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, -0.5, 0.69282, 0, 0.4)
+mesh = ExtResource("5")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Plate3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, 0.69282, 0, -0.4)
+mesh = ExtResource("6")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Plate4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+mesh = ExtResource("5")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Plate5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, -0.69282, 0, -0.4)
+mesh = ExtResource("4")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Plate6" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, -0.69282, 0, 0.4)
+mesh = ExtResource("6")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+material_override = ExtResource("8")
+cast_shadow = 0
+mesh = SubResource("cone")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true
+
+[node name="Below" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+light_color = Color(0.62, 0.86, 0.95, 1)
+light_energy = 0.7
+omni_range = 4.5
+script = ExtResource("1")
+place_with_radius = true
+
+[node name="Arrow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.05, -1.45)
+material_override = ExtResource("7")
+cast_shadow = 0
+mesh = SubResource("arrow")
+script = ExtResource("1")
+stretch_with_radius = 7
+place_with_radius = true

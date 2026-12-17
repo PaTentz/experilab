@@ -1134,3 +1134,10 @@ Where: its own test fight (one, then two), one in the bone hall, one at the bott
 **For the user to judge by playing:** if the pull feels like losing control, if the knocks come early enough, if the bite for a dive is right.
 **Claude's, not asked for:** floors and ceilings as well as walls (a switch each), a blade or a parry shutting it too, coming after you when you turn, the arm
 letting you by when you dive.
+
+## The darker look: three examples first (2026-12-17, "Yes, three examples")
+- **The Pit's jump pads:** six iron plates hinged on a ring, clawed into the floor. Something under them beats on them when you come near and throws them
+  open as it throws you. The same cold blue light as before, now only through the gaps.
+- **The AR's grenade:** dirty fire that chokes into black smoke with embers in it, thin splinters that cool from white to red to black. All the user's own numbers still count.
+- **The screen in a fight:** bone white, dried red when you're low, near black behind. The ranks go from ash over bone, old gold and rust to blood.
+Not decided yet: if the rest of the game follows these.

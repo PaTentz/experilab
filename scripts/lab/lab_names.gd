@@ -1038,6 +1038,7 @@ const NAMES := {
 		"explosion_light": "Explosion Light",
 		"explosion_ring": "Explosion Ring Opacity",
 		"explosion_smoke": "Explosion Smoke Opacity",
+		"explosion_sooty": "Sooty Fire",
 		"explosion_ring_fade": "Explosion Ring Fade Out",
 	},
 	"kill": {
@@ -1060,6 +1061,8 @@ const NAMES := {
 		"spin": "Tumble Speed",
 		"opacity": "Spark Opacity",
 		"brightness": "Spark Brightness",
+		"splinters": "Thin Splinters",
+		"cools": "Cools Down To Black",
 		"pattern": "Flight Pattern",
 		"speed": "Spark Speed",
 		"max_distance": "Max Spark Distance",

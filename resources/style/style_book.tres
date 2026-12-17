@@ -11,7 +11,7 @@
 script = ExtResource("6_fresh")
 mult = 1.5
 wear_below = 1.5
-color = Color(0.55, 1, 0.65, 1)
+color = Color(0.84, 0.79, 0.67, 1)
 
 [sub_resource type="Resource" id="fresh_used"]
 script = ExtResource("6_fresh")
@@ -24,7 +24,7 @@ word = "STALE"
 mult = 0.5
 wear_below = 6.0
 tagged = true
-color = Color(1, 0.75, 0.35, 1)
+color = Color(0.8, 0.55, 0.26, 1)
 
 [sub_resource type="Resource" id="fresh_dead"]
 script = ExtResource("6_fresh")
@@ -32,7 +32,7 @@ word = "DEAD"
 mult = 0.0
 wear_below = 1000.0
 tagged = true
-color = Color(1, 0.35, 0.3, 1)
+color = Color(0.82, 0.13, 0.08, 1)
 
 [sub_resource type="Resource" id="when_airborne"]
 script = ExtResource("5_check")
@@ -386,7 +386,7 @@ hint = "Win a fight."
 [sub_resource type="Resource" id="rank_d"]
 script = ExtResource("2_rank")
 words = PackedStringArray("DECENT")
-color = Color(0.62, 0.7, 0.8, 1)
+color = Color(0.56, 0.55, 0.52, 1)
 points = 60.0
 drain = 6.0
 
@@ -394,7 +394,7 @@ drain = 6.0
 script = ExtResource("2_rank")
 letter = "C"
 words = PackedStringArray("CRUEL")
-color = Color(0.45, 0.85, 0.55, 1)
+color = Color(0.84, 0.79, 0.67, 1)
 points = 160.0
 drain = 9.0
 heal_mult = 1.2
@@ -403,7 +403,7 @@ heal_mult = 1.2
 script = ExtResource("2_rank")
 letter = "B"
 words = PackedStringArray("BERSERK")
-color = Color(1, 0.84, 0.3, 1)
+color = Color(0.8, 0.61, 0.29, 1)
 points = 300.0
 drain = 12.0
 heal_mult = 1.4
@@ -412,7 +412,7 @@ heal_mult = 1.4
 script = ExtResource("2_rank")
 letter = "A"
 words = PackedStringArray("ATROCIOUS")
-color = Color(1, 0.6, 0.22, 1)
+color = Color(0.86, 0.43, 0.14, 1)
 points = 480.0
 drain = 16.0
 heal_mult = 1.6
@@ -421,7 +421,7 @@ heal_mult = 1.6
 script = ExtResource("2_rank")
 letter = "S"
 words = PackedStringArray("SLAUGHTER")
-color = Color(1, 0.28, 0.25, 1)
+color = Color(0.82, 0.13, 0.08, 1)
 points = 700.0
 drain = 21.0
 heal_mult = 1.8
@@ -430,7 +430,7 @@ heal_mult = 1.8
 script = ExtResource("2_rank")
 letter = "SS"
 words = PackedStringArray("SKULL SPLITTER")
-color = Color(1, 0.25, 0.62, 1)
+color = Color(0.95, 0.06, 0.09, 1)
 points = 960.0
 drain = 27.0
 heal_mult = 2.0
@@ -439,7 +439,7 @@ heal_mult = 2.0
 script = ExtResource("2_rank")
 letter = "SSS"
 words = PackedStringArray("SUPERSONIC SKULL SMASHER")
-color = Color(0.76, 0.32, 1, 1)
+color = Color(0.62, 0.02, 0.06, 1)
 points = 1260.0
 drain = 34.0
 heal_mult = 2.25

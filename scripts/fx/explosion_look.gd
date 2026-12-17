@@ -17,6 +17,7 @@ extends Resource
 @export_range(0.0, 30.0, 0.1) var explosion_light := 1.0       ## how strongly an explosion lights up the place around it (1 = normal, 0 = not at all)
 @export_range(0.0, 2.0, 0.05) var explosion_shake := 0.35  ## how hard an explosion shakes your view when you're in it; less the further away you are. 0 = not at all
 @export_range(0.5, 20.0, 0.5) var explosion_shake_range := 4.0  ## how far away you still feel that shake: 4 = up to four times the explosion's size
+@export var explosion_sooty := false  ## on: dirty fire, flames churning through soot that burn out into black smoke. Off: a clean ball of light
 @export var explosion_own_color := false  ## off: it has the colour of what made it; on: the colour below
 @export var explosion_color := Color(1.0, 0.6, 0.15)  ## the fire's, the light's and the ring's colour, with Explosion Own Color on
 

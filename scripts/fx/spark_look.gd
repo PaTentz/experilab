@@ -28,6 +28,11 @@ enum Pattern { ALL_AROUND, DOME, JET, FLAT_RING }
 ## The other one.
 @export var color_2 := Color(1.0, 0.4, 0.1)
 
+## On: thin splinters, pointed at both ends. Off: little blocks.
+@export var splinters := false
+## How far they cool down as they fly: from what they are at the start through dark red to black. 0 = they keep their colour, 1 = black at the end.
+@export_range(0.0, 1.0, 0.05) var cools := 0.0
+
 @export_group("How they fly out")
 ## Which way they go. All around: a ball of sparks. Dome: the upper half of it. Jet: one way (up for explosions and kills, the way your hit went for hits), as wide as Spread. Flat ring: outward along the ground.
 @export var pattern := Pattern.ALL_AROUND

@@ -24,6 +24,7 @@ uniform float farthest = 0.0;     // metres from the middle it can get to, shrin
 uniform float bright = 1.0;
 uniform vec4 colors[8];           // linear
 uniform int color_count = 1;
+uniform float cools = 0.0;         // how far they go from their colour through dark red to black
 
 float rnd(uint n, uint seed) {
 	uint x = (n * 1664525u + 1013904223u) ^ (seed * 747796405u);
@@ -74,6 +75,7 @@ void start() {
 	CUSTOM.w = 0.0;
 	vec4 c = colors[min(int(rnd(n, s + 7u) * float(color_count)), color_count - 1)];
 	COLOR = vec4(c.rgb * bright, c.a);
+	USERDATA1 = COLOR;
 	TRANSFORM = EMISSION_TRANSFORM;
 	TRANSFORM[3].xyz += d * start_radius * rnd(n, s + 8u);
 	mat3 p = pose(VELOCITY, CUSTOM.x < 0.0 ? 0.00001 : CUSTOM.z, 0.0, n, s);
@@ -100,6 +102,11 @@ void process() {
 				VELOCITY -= COLLISION_NORMAL * into * (1.0 + bounce);
 				VELOCITY *= mix(0.7, 1.0, bounce);
 			}
+		}
+		if (cools > 0.0) {
+			float cold = clamp(t * 1.15, 0.0, 1.0) * cools;
+			vec3 ember = USERDATA1.rgb * vec3(0.50, 0.07, 0.03);
+			COLOR.rgb = mix(mix(USERDATA1.rgb, ember, smoothstep(0.05, 0.50, cold)), ember * 0.04, smoothstep(0.50, 0.95, cold));
 		}
 		float w = CUSTOM.z * (1.0 - smoothstep(min(shrink_from, 0.99), 1.0, t));
 		if (farthest > 0.0) {

@@ -13,6 +13,9 @@ _on_enter / _on_leave.
 
 ## Jump pad (JumpPad, scenes/zones/jump_pad.tscn, jump_pad_forward.tscn)
 
+Its look is a scene: `look_scene` (empty = the plain ring; scenes/looks/iron_pad.tscn = iron plates with something under them,
+IronLid: how far they open, how hard it beats on them). The meshes: tools/bodies/iron_pad.js.
+
 Land on it or walk over it and it throws you:
 
 - `power` up (m/s): about 16 = 5 m up, 24 = 12 m up.

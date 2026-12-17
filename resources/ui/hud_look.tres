@@ -4,3 +4,12 @@
 
 [resource]
 script = ExtResource("1_fev3a")
+move = Color(0.56, 0.7, 0.76, 1)
+use = Color(0.78, 0.5, 0.22, 1)
+danger = Color(0.86, 0.1, 0.07, 1)
+reward = Color(0.8, 0.62, 0.3, 1)
+info = Color(0.93, 0.89, 0.81, 0.95)
+dim = Color(0.86, 0.8, 0.7, 0.55)
+health = Color(0.86, 0.81, 0.69, 1)
+health_hurt = Color(0.84, 0.44, 0.18, 1)
+panel = Color(0.025, 0.015, 0.012, 0.55)

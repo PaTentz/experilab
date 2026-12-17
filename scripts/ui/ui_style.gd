@@ -136,7 +136,7 @@ static func hud_panel(ci: CanvasItem, r: Rect2, alpha := 1.0) -> void:
 
 ## Your health's colour at this fraction (0..1): HEALTH while fine, toward DANGER when low.
 static func health_color(frac: float) -> Color:
-	return HEALTH if frac > 0.5 else DANGER.lerp(Color(1.0, 0.85, 0.25), clampf((frac - 0.15) / 0.35, 0.0, 1.0))
+	return HEALTH if frac > 0.5 else DANGER.lerp(LOOK.health_hurt, clampf((frac - 0.15) / 0.35, 0.0, 1.0))
 
 
 ## Where a world point is when it's off the screen: [direction from the screen's centre, right

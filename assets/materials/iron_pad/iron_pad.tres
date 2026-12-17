@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/worn_metal.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone_normal.png" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/stone = ExtResource("2")
+shader_parameter/stone_normal = ExtResource("3")
+shader_parameter/colour = Color(0.10, 0.088, 0.083, 1)
+shader_parameter/colour_b = Color(0.12, 0.048, 0.024, 1)
+shader_parameter/worn = Color(0.5, 0.47, 0.43, 1)
+shader_parameter/worn_amount = 0.7
+shader_parameter/metal = 0.55
+shader_parameter/rough = 0.58
+shader_parameter/size = 0.45

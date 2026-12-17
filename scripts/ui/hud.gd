@@ -965,7 +965,7 @@ func _make_panel_layer() -> void:
 	_panel_layer.show_behind_parent = true   # (the screen-edge tints still go over it, as before)
 	_panel_layer.draw.connect(func() -> void:
 		if player != null and is_instance_valid(player):
-			_draw_panel(_panel_layer, Color(0.1, 0.05, 0.2, 0.8)))
+			_draw_panel(_panel_layer, Color(UiStyle.PANEL, 0.8)))
 	_panel_layer.add_to_group(&"pop_ups")   # (a colour changed in the Lab: drawn again)
 	_panel_layer.modulate.a = panel_opacity
 	add_child(_panel_layer)

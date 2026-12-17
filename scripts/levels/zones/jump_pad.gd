@@ -30,6 +30,11 @@ const LOOK := preload("res://scenes/looks/jump_pad.tscn")   ## its look (Ring, A
 	set(v):
 		radius = v
 		_preview()
+## What it looks like (scenes/looks/). Empty = the plain one with a ring.
+@export var look_scene: PackedScene:
+	set(v):
+		look_scene = v
+		_preview()
 @export_group("")
 
 signal launched(who: Player)
@@ -85,7 +90,7 @@ func _physics_process(delta: float) -> void:
 		_flash = 1.0
 		launched.emit(p)
 		Sfx.play("jump", global_position, 1.0, 0.6)
-		Fx.shockwave(global_position + global_basis.y * 0.05, radius * 1.4, Color(0.4, 0.9, 1.0, 0.6), Fx.jump_pad_ring)
+		Fx.shockwave(global_position + global_basis.y * 0.05, radius * 1.4, Color(_glow.emission if _glow != null else Color(0.4, 0.9, 1.0), 0.6), Fx.jump_pad_ring)
 
 
 ## Where a throw from here goes (world points), under the player's gravity, for `t` seconds.
@@ -106,7 +111,7 @@ func flight(g: float, t := 3.0) -> PackedVector3Array:
 func _build_look() -> void:
 	if _look != null:
 		_look.queue_free()
-	_look = LookPart.make(LOOK, Vector3(radius, 1.0, radius), radius)
+	_look = LookPart.make(look_scene if look_scene != null else LOOK, Vector3(radius, 1.0, radius), radius)
 	add_child(_look, false, Node.INTERNAL_MODE_BACK)
 	var arrow := _look.get_node_or_null("Arrow")
 	if arrow != null and push <= 0.0:

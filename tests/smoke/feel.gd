@@ -913,6 +913,21 @@ func _fade_checks(player) -> void:
 	var had: Array = fx.world().get_children()
 	fx.explosion(player.global_position + Vector3(0, 30, 0), 2.0, Color.RED, BARREL)
 	var balls: Array = fx.world().get_children().filter(func(n) -> bool: return n is MeshInstance3D and not had.has(n))
+	var kinds := []   # (a clean one's fire is a soft glow, a sooty one's is dirty fire and so is its smoke; its splinters cool)
+	for sooty: bool in [false, true]:
+		var kind: Resource = BARREL.duplicate()
+		kind.explosion_sooty = sooty
+		kind.sparks = BARREL.sparks.duplicate()
+		kind.sparks.splinters = sooty
+		kind.sparks.cools = 1.0 if sooty else 0.0
+		var before: Array = fx.world().get_children()
+		fx.explosion(player.global_position + Vector3(0, 40, 0), 2.0, Color.RED, kind)
+		var new: Array = fx.world().get_children().filter(func(n) -> bool: return not before.has(n))
+		var dirty: int = new.filter(func(n) -> bool: return n is MeshInstance3D and n.material_override is ShaderMaterial and n.material_override.shader == fx.SOOTY_FIRE).size()
+		var flung: Array = new.filter(func(n) -> bool: return n is GPUParticles3D)
+		kinds.append([dirty, flung.size() == 1 and (flung[0].draw_pass_1 is ArrayMesh) == sooty and flung[0].process_material.get_shader_parameter("cools") == kind.sparks.cools])
+	_check("effects: an explosion with Sooty Fire on burns dirty, fire and smoke, with splinters that cool; off, it's the clean glow with blocks",
+		kinds[0] == [0, true] and kinds[1] == [1 + BARREL.explosion_smoke_puffs, true], kinds)
 	var clear: bool = balls.size() >= 4 and balls.all(func(n) -> bool: return n.transparency == 1.0)
 	fx.damage_number(player.camera.global_position - player.camera.global_basis.z * 4.0, 5.0, false)
 	var num: Dictionary = fx._numbers.back()

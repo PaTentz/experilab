@@ -149,7 +149,7 @@ func _draw() -> void:
 			var ht := "heals x%s" % String.num(hb, 2)
 			var htw := font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 			y += 6.0 * k + hs
-			_slanted(font, Vector2(right - htw, y), ht, hs, Color(0.55, 1.0, 0.65, 0.9 * solid), 3)
+			_slanted(font, Vector2(right - htw, y), ht, hs, Color(UiStyle.HEALTH, 0.9 * solid), 3)
 	# The feed, above the letter, newest nearest it.
 	var fs := int(feed_size * k)
 	var fy := base.y - ls * 0.95 - 6.0 * k
