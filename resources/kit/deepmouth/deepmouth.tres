@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Deepmouth"
-max_health = 260
+max_health = 1.5
 head_height = 0
 open_damage = 1.5
 subtitle = "The water is not the bottom of it"

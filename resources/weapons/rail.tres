@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_c0rnk")
 in_loadout = false
-damage = 60.0
+damage = 3.0
 head_mult = 2.0
 fire_rate = 1.6
 spread_first = 0.05

@@ -24,7 +24,7 @@ static var _found_loaded := false
 @export var on := true
 ## Style points per point of damage you deal to an enemy (so every weapon earns the same for the
 ## same damage; the moves give their own points on top). More = ranks come faster from plain hits.
-@export_range(0.0, 10.0, 0.05, "or_greater") var points_per_damage := 1.0
+@export_range(0.0, 200.0, 0.5, "or_greater") var points_per_damage := 20.0
 ## How many ranks a hit that took ALL your health would cost; a hit takes this times its share
 ## of your health (4: a quarter of your health = one rank, half = two). 0 = hits don't drop it.
 @export_range(0.0, 10.0, 0.1, "or_greater") var drop_ranks_per_health := 4.0
@@ -62,7 +62,7 @@ static var _found_loaded := false
 @export var fresh_on := true
 ## Damage dealt with one thing that wears it one step (the book's levels: about 1.5 steps is
 ## still FRESH, 6 is DEAD). Less = things wear out faster, you have to switch more.
-@export_range(1.0, 1000.0, 1.0, "or_greater") var damage_per_wear := 80.0
+@export_range(0.05, 50.0, 0.05, "or_greater") var damage_per_wear := 4.0
 ## Wear a named verb move adds each time (a hook punch, a parry...).
 @export_range(0.0, 5.0, 0.05, "or_greater") var verb_wear := 1.0
 ## When one thing wears, every other thing rests by this much of it (1 = as much: switching

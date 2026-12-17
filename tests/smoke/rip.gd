@@ -43,7 +43,7 @@ func _rip_checks(player) -> void:
 	# A hook punch through a real hit: 8 out of its supply, 3 shards, you heal when they land.
 	player.health = 50.0
 	C.arm(null)
-	C.strike_bare(f, &"hook", 10.0, f.global_position + Vector3.UP * 0.9)
+	C.strike_bare(f, &"hook", 0.5, f.global_position + Vector3.UP * 0.9)
 	var shards := _rip_shards()
 	var mid: float = player.health   # (in flight: not healed yet)
 	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
@@ -52,18 +52,18 @@ func _rip_checks(player) -> void:
 	# A chainsaw cut (its weapon armed, a "punch" kind) rips nothing; its rip does.
 	player.arsenal.used.emit(chainsaw, &"cut")
 	C.arm(chainsaw)
-	C.strike(f, &"punch", 10.0, f.global_position + Vector3.UP * 0.9)
+	C.strike(f, &"punch", 0.5, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var cut_shards := _rip_shards()
 	player.arsenal.used.emit(chainsaw, &"rip")
 	C.arm(chainsaw)
-	C.strike(f, &"punch", 10.0, f.global_position + Vector3.UP * 0.9)
+	C.strike(f, &"punch", 0.5, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var rip_shards := _rip_shards()
 	# A gun rips nothing.
 	player.arsenal.used.emit(shotgun, &"fire")
 	C.arm(shotgun)
-	C.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	C.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 0.9)
 	C.disarm()
 	var gun_shards := _rip_shards() - rip_shards
 	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
@@ -75,7 +75,7 @@ func _rip_checks(player) -> void:
 	var dry: float = rp.tear(f, row)
 	await _until(func() -> bool: return _rip_shards() == 0, int((rp.flight_time + 0.4) * 60.0))   # (every shard landed)
 	var dry_heal: float = player.health - 50.0
-	_check("rip: a dummy with 400 health holds 40 (the cap; its file can say 12); a real hook punch tears 8 out as 3 shards that heal you when they land (not before), its supply down to 32; a chainsaw cut rips nothing, its rip does; a gun nothing; a nearly dry one gives only its last 3, then nothing",
+	_check("rip: a dummy with 20 health holds 40 (the cap; its file can say 12); a real hook punch tears 8 out as 3 shards that heal you when they land (not before), its supply down to 32; a chainsaw cut rips nothing, its rip does; a gun nothing; a nearly dry one gives only its last 3, then nothing",
 		is_equal_approx(full, 40.0) and is_equal_approx(own, 12.0) and shards == 3 and is_equal_approx(mid, 50.0) and is_equal_approx(hooked, 8.0)
 		and is_equal_approx(left_after, 32.0) and cut_shards == 0 and rip_shards == 3 and gun_shards == 0
 		and is_equal_approx(took, 3.0) and is_equal_approx(dry, 0.0) and is_equal_approx(dry_heal, 3.0),
@@ -111,7 +111,7 @@ func _rip_checks(player) -> void:
 	rp.on = false
 	player.health = 50.0
 	C.arm(null)
-	C.strike_bare(f, &"hook", 10.0, f.global_position + Vector3.UP * 0.9)
+	C.strike_bare(f, &"hook", 0.5, f.global_position + Vector3.UP * 0.9)
 	var off_shards := _rip_shards()
 	rp.on = true
 	# Style freshness, fixed along the way: a swung weapon (struck as "punch" with itself armed)
@@ -191,7 +191,7 @@ func _rip_spill_checks(player) -> void:
 	_style_found_all(player.style)
 	player.health = 50.0
 	C.arm(null)
-	C.strike_bare(f, &"slam", 10.0, f.global_position + Vector3.UP * 0.5)
+	C.strike_bare(f, &"slam", 0.5, f.global_position + Vector3.UP * 0.5)
 	var style_slam: bool = player.style.feed.any(func(e) -> bool: return String(e["text"]).ends_with("SLAM"))   # (style meter, fixed along the way)
 	await create_timer(0.6).timeout
 	var lying := _rip_lying()
@@ -207,7 +207,7 @@ func _rip_spill_checks(player) -> void:
 	# At full health they wait; hurt, they come.
 	player.global_position = home
 	player.health = player.max_health
-	C.strike_bare(f, &"slam", 10.0, f.global_position + Vector3.UP * 0.5)
+	C.strike_bare(f, &"slam", 0.5, f.global_position + Vector3.UP * 0.5)
 	await create_timer(0.6).timeout
 	player.global_position = f.global_position + Vector3(0, 0, 2.5)
 	await create_timer(0.5).timeout
@@ -219,13 +219,13 @@ func _rip_spill_checks(player) -> void:
 	player.global_position = home
 	rp.floor_time = 0.4
 	player.health = 50.0
-	C.strike_bare(f, &"slam", 10.0, f.global_position + Vector3.UP * 0.5)
+	C.strike_bare(f, &"slam", 0.5, f.global_position + Vector3.UP * 0.5)
 	await create_timer(1.3).timeout
 	var faded: bool = _rip_list().is_empty() and is_equal_approx(player.health, 50.0)
 	rp.floor_time = keep[4]
 	# Death: what it still holds (40 - 3 slams of 9 = 13) spills at the body: 4 shards (one per 4).
 	var held: float = rp.supply_of(f)
-	f.health.health = 1.0
+	f.health.health = 0.05
 	player.arsenal.used.emit(load("res://resources/weapons/shotgun_def.tres"), &"fire")
 	C.arm(load("res://resources/weapons/shotgun_def.tres"))
 	var rk = C.strike(f, &"hit", 20.0, f.global_position + Vector3.UP * 0.9)

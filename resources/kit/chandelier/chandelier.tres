@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Chandelier"
-max_health = 110
+max_health = 0.6
 head_height = 0
 open_damage = 2.2
 subtitle = "Somebody left the lights on"

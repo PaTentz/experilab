@@ -26,7 +26,7 @@ extra_cull_margin = 1
 
 [node name="Part" type="Area3D" parent="Rig/Sheet/Skin"]
 script = ExtResource("x3")
-knock_at = 20
+knock_at = 0.13
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Sheet/Skin/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
@@ -35,7 +35,7 @@ shape = SubResource("r1")
 [node name="Face" type="Area3D" parent="Rig/Sheet/Skin"]
 script = ExtResource("x3")
 crit = true
-knock_at = 20
+knock_at = 0.13
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Sheet/Skin/Face"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.1)

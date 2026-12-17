@@ -232,7 +232,7 @@ func _weapon_list_checks(player) -> void:
 		hc_got.append([full[1] == 0, shot == [0, 1], open > 0.5, after == [1, 1], count, out, fresh[1] == 0, still])
 		hc.queue_free()
 	_check("weapons: the hand cannon's cells go dark shot by shot, its screen counts, its prongs open, a reload lights it again (the kept one too); its numbers are the old ones",
-		hc_got.all(func(a: Array) -> bool: return not a.has(false)) and hc_stats.damage == 20.0 and hc_stats.fire_rate == 4.0 and hc_stats.magazine_size == 12 and hc_stats.reload_time == 1.1 and not hc_stats.drops_casing, hc_got)
+		hc_got.all(func(a: Array) -> bool: return not a.has(false)) and hc_stats.damage == 1.0 and hc_stats.fire_rate == 4.0 and hc_stats.magazine_size == 12 and hc_stats.reload_time == 1.1 and not hc_stats.drops_casing, hc_got)
 	# Each gun's own reload, from the "Reload" animation in its scene, in step with the reload:
 	# the rifle's magazine drops and its handle is pulled, the shotgun's shells go in, the
 	# sniper's bolt opens and rounds go in. Every part is back at rest after (the "Hold" too),
@@ -979,16 +979,19 @@ func _sword_feel_checks(player, sw, tgt, place: Callable, slash_dmg: Callable) -
 	# One cut, one kill: a running slash drops a regular enemy; standing still it doesn't.
 	place.call(0.0)
 	tgt.global_position = Vector3(300, 0, -2.0)
-	tgt.health.max_health = 60.0
-	tgt.health.health = 60.0
+	var cut0: float = sw.st.one_cut_health
+	sw.st.one_cut_health = 3.0   # (more than a slash: so only the one cut can kill it)
+	tgt.health.max_health = 2.0
+	tgt.health.health = 2.0
 	sw._peak = 0.0
 	var weak: float = await slash_dmg.call()
 	var alive_after_still: bool = tgt.health.health > 0.0
-	tgt.health.health = 60.0
+	tgt.health.health = 2.0
 	place.call(0.0)
 	sw._peak = player.run_speed
 	await slash_dmg.call()
-	_check("one cut kills a regular enemy on the move (not standing)", alive_after_still and weak < 60.0 and tgt.health.is_dead, [weak, tgt.health.health])
+	sw.st.one_cut_health = cut0
+	_check("one cut kills a regular enemy on the move (not standing)", alive_after_still and weak < 2.0 and tgt.health.is_dead, [weak, tgt.health.health])
 	tgt.health.revive()
 	tgt.health.max_health = 100000.0
 	tgt.health.health = 100000.0
@@ -1107,8 +1110,8 @@ func _sniper_checks(gun, hud_x) -> void:
 	var behind = load("res://scenes/parts/target.tscn").instantiate()
 	root.add_child(near)
 	root.add_child(behind)
-	near.health.max_health = 100.0
-	near.health.health = 100.0
+	near.health.max_health = 5.0
+	near.health.health = 5.0
 	behind.health.max_health = 100000.0
 	behind.health.health = 100000.0
 	near.global_position = Vector3(260, 0, -30)
@@ -1122,7 +1125,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	gun.player.arsenal.switch_to(SNIPER)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 3)
 	var on_sniper: bool = gun.player.arsenal.weapon == SNIPER and gun.def().id == &"sniper" and gun.stats.bolt_action and gun.stats.magazine_size == 5 \
-		and gun.stats.pierce == 0 and gun.stats.damage * gun.stats.head_mult >= 100.0
+		and gun.stats.pierce == 0 and gun.stats.damage * gun.stats.head_mult >= 5.0
 	await _frames(40)
 	# From the hip: standing still settles tight, crouched and still tighter, moving is wild;
 	# the steadiness builds over still_settle_time after you stop.
@@ -1228,7 +1231,7 @@ func _sniper_checks(gun, hud_x) -> void:
 	gun.hit_confirmed.disconnect(grab)
 	gun.bolt_pulled.disconnect(on_pull)
 	await _frames(int(cycle * 60.0) + 5)
-	_check("sniper: hip fire 0.03 still, 0.012 crouched still, wild moving, settling after a stop; fully scoped dead on (still, running, in the air); scoped head shot one-shots 100 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
+	_check("sniper: hip fire 0.03 still, 0.012 crouched still, wild moving, settling after a stop; fully scoped dead on (still, running, in the air); scoped head shot one-shots 5 health (x3), body = plain damage, nothing goes through; the bolt unscopes, throws the casing at the pull, blocks a 2nd shot till home, rescopes; own sounds",
 		on_sniper and scope_ok and run_ok and head and sounds and bolt_ok and body,
 		[on_sniper, scope_ok, hip, hip_low, hip_run, hip_stopped, still, run_ok, run_raw, running, airborne, flying, head, results.size(), sounds, out_of_scope, tilted, bolt_back, early, rescoped, home, hitstop, mid, body])
 	near.queue_free()

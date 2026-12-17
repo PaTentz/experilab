@@ -37,7 +37,7 @@ enum Kind { NORMAL, WEAK, ARMOUR }
 ## It can be broken off: past break_health it's gone and takes moves with it.
 @export var breakable := false
 ## How much damage breaks it (what's dealt here, after its multipliers).
-@export var break_health := 100.0
+@export var break_health := 0.5
 ## Only hits with one of these tags wear it down ("explosive": only explosions crack it).
 ## Empty = any hit.
 @export var break_tags := PackedStringArray()

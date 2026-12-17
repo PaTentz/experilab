@@ -8,7 +8,7 @@ signal hatched   ## a sack came back into it
 ## Off = a sack sent back into it is only a hit, like any other.
 @export var enabled := true
 ## The damage they do to it in there, all bites together. It lies open meanwhile, and its mouth is soft, so it counts for more.
-@export_range(0.0, 1000.0, 1.0, "or_greater") var damage := 45.0
+@export_range(0.0, 20.0, 0.05, "or_greater") var damage := 0.25
 ## How many bites that is.
 @export_range(1, 60) var bites := 12
 ## Seconds they're at it.

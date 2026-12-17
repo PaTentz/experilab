@@ -750,7 +750,7 @@ func _blade_cut(cam: Node3D, at: Vector3) -> BladeCut:
 ## A sword hit in the recording (what cut, how hard, did it kill).
 func _log_hit(r: HitResult) -> void:
 	Telemetry.log_event("sword_hit", {"move": move if move != "" else STEP_NAMES[clampi(step, 0, 2)], "steer": _steer,
-		"dmg": roundi(r.damage), "kill": r.killed, "power": snappedf(_power, 0.01), "n": _hits_this})
+		"dmg": snappedf(r.damage, 0.01), "kill": r.killed, "power": snappedf(_power, 0.01), "n": _hits_this})
 
 
 func _hit_fx(at: Vector3, big: bool) -> void:

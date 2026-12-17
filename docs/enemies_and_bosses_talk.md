@@ -1141,3 +1141,14 @@ letting you by when you dive.
 - **The AR's grenade:** dirty fire that chokes into black smoke with embers in it, thin splinters that cool from white to red to black. All the user's own numbers still count.
 - **The screen in a fight:** bone white, dried red when you're low, near black behind. The ranks go from ash over bone, old gold and rust to blood.
 Not decided yet: if the rest of the game follows these.
+
+## Simpler damage and health (talk, 2026-12-17)
+**User:** "i want us to simplify the damage of our weapons and the hp of the enemies. so our base damage will be 1 (the pistol's each shot will do 1 damage, the AR each shot 0.2 damage, and the sword standing still, will be 0,5. and we need to balance the enemies too. i ll say the first one and you balance the rest accordingly. undertaker 1 hp."
+**User:** "dude come on i told you not to touch how chandelier looks about 20 hours ago when you created it. forget about that already..ffs.. also the punch should do 1 damage"
+**Decided (user: "Yes, build it"):**
+- Your hits: pistol 1, assault rifle 0.2 a bullet, punch 1 (hook punch 3, a parried blow 2). Sword: standing 0.5, running 1, at dash speed 2, at most 3 (4 with a finisher).
+- Enemy health: Hatchling 0.1, Hide 0.3, Choir 0.4, Chandelier 0.6, Rawhide 0.8, Undertaker 1, Knot 1, Hasp 1.2, Knock 1.2, Family Reunion 1.4, Witness 1.4, Winch 1.5, Deepmouth 1.5, Headsman 1.9.
+- Everything else of yours that hurts enemies (shotgun, sniper, rail, grenade, explosions) is divided by 20. Their saved grenade air blast 150 became 7.5.
+- Your health stays 100 and enemies hurt you as before. Things that hurt both you and enemies (hazards, lava, burning, enemy shots sent back) keep their number for you and divide it by 20 on an enemy (Lab > Enemies > All enemies > Shared Hits Divided By).
+- The style meter gives 20 points for each 1 damage, so a pistol shot is worth what it was.
+Built 2026-12-17.

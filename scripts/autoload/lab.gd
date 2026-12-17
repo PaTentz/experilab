@@ -75,6 +75,11 @@ const POSE_GROUP := "Pose"
 		enemy_damage = v
 		Fighter.damage_scale = v
 
+@export_range(1.0, 100.0, 0.5) var shared_hits_on_enemies := 20.0:   ## hazards, lava, burning and enemy shots you send back carry one number for you and for enemies, counted in your health (100). On an enemy it's divided by this: 20 = what would take 20 of your health does 1 to an enemy (one pistol shot). More = they hurt enemies less
+	set(v):
+		shared_hits_on_enemies = v
+		Combat.your_health_per_damage = v
+
 @export_range(0.0, 3.0, 0.05) var enemy_moved_by_hits := 1.0:   ## how far hits that push, lift or pull (each hit's own push/lift/pull) move the new enemies and bosses, all at once: 2 = twice as far, 0 = they never move from hits
 	set(v):
 		enemy_moved_by_hits = v
@@ -1622,10 +1627,10 @@ func tweaked() -> Array:
 
 ## The Lab's own knobs that change the game (A/B compares them like any tuning); the rest of
 ## the Lab section (what you play, folding...) stays out of A/B.
-const LAB_TUNING := ["enemy_damage", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade",
+const LAB_TUNING := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade",
 	"enemy_too_heavy", "enemy_hitstop_gap", "enemy_shot_cap", "surface_rules", "pathfinding"]
 ## The ones of them that make a fight easier or harder (a best time doesn't count with them changed).
-const LAB_FIGHT := ["enemy_damage", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy"]
+const LAB_FIGHT := ["enemy_damage", "shared_hits_on_enemies", "enemy_shot_speed", "enemy_attackers", "enemy_pack_range", "enemy_moved_by_hits", "enemy_shove_fade", "enemy_too_heavy"]
 
 func _tuning_only(ov: Dictionary) -> Dictionary:
 	var out := ov.duplicate(true)

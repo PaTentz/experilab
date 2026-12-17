@@ -11,7 +11,7 @@ extends Ability
 @export_range(0.0, 1.0, 0.05) var slam_keep_horizontal := 1.0 ## how much of your sideways speed you keep when a slam starts. 1 = all of it (you come down at an angle), 0 = straight down. Off the grapple rope you always keep at least half
 @export var slam_radius := 5.0   ## the slam hits everything within this many metres of where you land
 @export var slam_color := Color(1.0, 0.85, 0.5)   ## the colour of the ring bursting out where you land a slam
-@export var slam_damage := 35.0   ## how much damage the slam does
+@export var slam_damage := 1.75   ## how much damage the slam does
 @export var slam_slide_ratio := 0.45     ## holding slide as you land turns this much of your fall speed into slide speed
 @export var slam_slide_max := 24.0   ## the fastest a slam can launch you into a slide, in m/s
 
@@ -129,7 +129,7 @@ func show_remote(kind: String, args: Array, r: Node3D, at: Vector3) -> void:
 		Sfx.play("slam", args[0])
 
 
-## The Lab's line over the slam's knobs (a player has TimeToKill.health()).
+## The Lab's line over the slam's knobs.
 func lab_readout() -> String:
-	return "Damage in the middle: %d (short fall) to %d (long fall), half that at the edge  ·  a player has %d" % [
-		roundi(slam_damage * 0.5), roundi(slam_damage * 1.5), roundi(TimeToKill.health())]
+	return "Damage in the middle: %s (short fall) to %s (long fall), half that at the edge  ·  an Undertaker has %s health" % [
+		TimeToKill.text(slam_damage * 0.5), TimeToKill.text(slam_damage * 1.5), TimeToKill.text(TimeToKill.health())]

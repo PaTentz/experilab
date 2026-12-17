@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_c0rnk")
-damage = 6.0
+damage = 0.3
 fire_rate = 1.25
 max_range = 60.0
 pellets = 10

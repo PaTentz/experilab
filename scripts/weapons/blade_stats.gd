@@ -17,7 +17,7 @@ extends Resource
 		emit_changed()
 
 @export_group("Swing")
-@export var damage := 28.0              ## damage of one slash at normal running speed (moving faster or slower changes it, see Momentum)
+@export var damage := 1.0               ## damage of one slash at normal running speed (1 = a pistol shot) (moving faster or slower changes it, see Momentum)
 @export_range(1, 5) var combo_hits := 3 ## how many slashes make one combo; the last one is the big overhead finisher
 @export var swing_time := 0.3           ## seconds each slash takes before the next one can start (lower = faster swings)
 @export var hit_start := 0.05           ## seconds into a slash before the blade starts hitting things
@@ -35,7 +35,7 @@ extends Resource
 
 @export_group("Momentum")
 @export var momentum := true            ## the faster you move, the harder you hit (off: always normal damage)
-@export var still_mult := 0.6           ## damage when standing still, compared with running (0.6 = 40% less)
+@export var still_mult := 0.5           ## damage when standing still, compared with running (0.5 = half)
 @export var max_mult := 2.0             ## damage at dash speed (max_mult_speed), compared with running (2 = double)
 @export var max_mult_speed := 24.0      ## the speed (m/s) that gives max_mult; running is 9.5, a dash about 26
 @export var top_mult := 3.0             ## damage at top speed (top_mult_speed): past dash speed it keeps climbing, more slowly (set it to max_mult to stop at dash speed)
@@ -150,7 +150,7 @@ extends Resource
 @export var steer_cuts := true       ## flick the mouse as you click and the slash follows the flick's direction (not the finisher)
 @export var steer_flick := 8.0       ## how big a mouse flick (in degrees) is needed to steer a slash; smaller = easier to steer by accident
 @export var one_cut_kills := true    ## a slash while moving kills regular enemies in one hit (never bosses)
-@export var one_cut_health := 80.0   ## ...only enemies with this much max health or less
+@export var one_cut_health := 0.5    ## ...only enemies with this much max health or less
 @export var one_cut_power := 0.9     ## ...only if you're moving at least this fast (1 = running speed)
 @export var dash_cuts_each := true   ## a dash cut hits each enemy as you pass it, then one big hit at the end (off: all hits land at the end)
 @export var reach_glint := true      ## the blade's edge flares when an enemy is within reach
@@ -182,7 +182,7 @@ func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
 	return damage * m
 
 
-## The Lab's line over its knobs: slashes (a combo, the last the finisher) to take out a player.
+## The Lab's line over its knobs: slashes (a combo, the last the finisher) to take out an Undertaker.
 func lab_readout() -> String:
 	var parts: Array[String] = []
 	for speed: Array in [["standing", still_mult], ["running", 1.0], ["dash speed", max_mult]]:
@@ -196,5 +196,5 @@ func lab_readout() -> String:
 			n += 1
 			if dealt < hp:
 				t += swing_time * (finisher_time_mult if fin else 1.0)
-		parts.append("%s %d: %d slashes, %.2f s" % [speed[0], roundi(cut_damage(float(speed[1]), 1.0)), n, t + hit_start])
-	return "Takes out a %d-health player:  %s" % [roundi(TimeToKill.health()), "  ·  ".join(parts)]
+		parts.append(("%s %s: 1 slash" % [speed[0], TimeToKill.text(cut_damage(float(speed[1]), 1.0))]) if n == 1 else "%s %s: %d slashes, %.2f s" % [speed[0], TimeToKill.text(cut_damage(float(speed[1]), 1.0)), n, t + hit_start])
+	return "Takes out %s:  %s" % [TimeToKill.whom(), "  ·  ".join(parts)]

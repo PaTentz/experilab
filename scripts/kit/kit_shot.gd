@@ -327,7 +327,7 @@ func _physics_process(delta: float) -> void:
 			return
 		var piece := hit["collider"] as ArenaPiece   # (breakable cover wears down under fire)
 		if piece != null and piece.breakable and not cosmetic and not def is TossDef:
-			piece.receive_hit(HitInfo.make(damage, velocity.normalized(), _killer(), 0, def.tags))
+			piece.receive_hit(HitInfo.make(damage if yours else Combat.on_enemy(damage), velocity.normalized(), _killer(), 0, def.tags))   # (theirs: counted in your health)
 		_end(hit["position"], hit["normal"], true)
 		return
 	global_position = to
@@ -503,7 +503,7 @@ func _hit_enemy(from: Vector3, to: Vector3) -> bool:
 			var parried := Strike.new()
 			parried.builds = def.builds.duplicate()
 			parried.hit_sparks = Fx.parried_shot_hits
-			var result := Combat.strike_bare(t, &"parry", damage, hit_at, 1, parried)
+			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(damage), hit_at, 1, parried)   # (its damage is counted in your health)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 			if def.hatches != "" and t == shooter:   # (back where it came from: it hatches in there)
@@ -782,7 +782,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 			var blast := Strike.new()
 			blast.builds = _half_builds()
 			blast.hit_sparks = Fx.parried_shot_hits
-			var result := Combat.strike_bare(t, &"parry", def.blast_damage * falloff.call(d), Combat.closest_point(t, at), 1, blast)
+			var result := Combat.strike_bare(t, &"parry", Combat.on_enemy(def.blast_damage * falloff.call(d)), Combat.closest_point(t, at), 1, blast)
 			if is_instance_valid(parried_by) and result != null and result.damage > 0.0:
 				parried_by.hit_confirmed.emit(result)
 	else:
@@ -801,7 +801,7 @@ func _blast(space: PhysicsDirectSpaceState3D, at: Vector3) -> void:
 		var ap := piece as ArenaPiece
 		if ap != null and ap.breakable and not ap.is_broken and ap.global_position.distance_to(at) <= r + 1.5 \
 				and not Combat.level_between(space, at, ap.global_position, ap):
-			var h := HitInfo.make(most * falloff.call(ap.global_position.distance_to(at)), Vector3.ZERO, _killer(), 0, tags)
+			var h := HitInfo.make((most if yours else Combat.on_enemy(most)) * falloff.call(ap.global_position.distance_to(at)), Vector3.ZERO, _killer(), 0, tags)
 			ap.receive_hit(h)
 
 

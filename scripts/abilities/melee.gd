@@ -13,7 +13,7 @@ signal hook_punched   ## punched an enemy you just hooked
 
 @export_group("Punch")
 @export var enabled := true   ## you can punch (F)
-@export var damage := 20.0   ## damage of a punch
+@export var damage := 1.0   ## damage of a punch (1 = a pistol shot)
 @export var reach := 2.6   ## how far a punch reaches, in metres
 @export var cone := 0.55                ## how wide a punch hits in front of you: lower = wider (0.55 is about 57 degrees)
 @export var active_time := 0.14         ## how long a punch can hit and parry, in seconds
@@ -291,7 +291,7 @@ func _parry_direction(from: Vector3, fwd: Vector3) -> Vector3:
 ## The Lab's line over the punch knobs.
 func lab_readout() -> String:
 	var hook := damage * (player.grapple.hook_punch_mult if player != null and player.grapple != null else 3.0)
-	return "Takes out a %d-health player:  %s  ·  %s" % [roundi(TimeToKill.health()),
+	return "Takes out %s:  %s  ·  %s" % [TimeToKill.whom(),
 		TimeToKill.say("punch", damage, cooldown), TimeToKill.say("hook punch", hook, 1.0)]
 
 

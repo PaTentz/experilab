@@ -48,7 +48,7 @@ func _condition_checks(player) -> void:
 		absf(m_normal - 40.0) < 0.01 and absf(m_boss - 250.0) < 0.01 and not_yet and absf(drained - 15.0 / 40.0) < 0.06 and started and immune and boss_not_yet,
 		[m_normal, m_boss, not_yet, drained, started, immune, boss_not_yet])
 
-	# 2. Burning hurts over time (8 a second on a normal enemy), soft: no flinch.
+	# 2. Burning hurts over time (8 a second on a normal enemy, in your health: 0.4 on it), soft: no flinch.
 	var hp0: float = n.health.health
 	var flinched := false   # (watched every frame: a flinch is over long before the end)
 	for i in 62:
@@ -59,8 +59,8 @@ func _condition_checks(player) -> void:
 	b.conditions.apply(burning)
 	await _frames(62)
 	var b_lost: float = b_hp0 - b.health.health
-	_check("conditions: burning hurts 8 a second on a normal enemy, half that on a boss (tier strength), and doesn't make it flinch",
-		lost > 7.0 and lost < 9.5 and b_lost > 3.0 and b_lost < 5.0 and not flinched, [lost, b_lost, flinched])
+	_check("conditions: burning hurts 8 a second (0.4 on an enemy: a fifth of your hits' scale) on a normal enemy, half that on a boss (tier strength), and doesn't make it flinch",
+		lost > 0.35 and lost < 0.475 and b_lost > 0.15 and b_lost < 0.25 and not flinched, [lost, b_lost, flinched])
 	n.conditions.clear()
 	b.conditions.clear()
 
@@ -87,16 +87,16 @@ func _condition_checks(player) -> void:
 	n = dummy.call(Vector3(-4, 0, 0), 0)   # (fresh: no posture pushed yet)
 	await _frames(3)
 	var at: Vector3 = n.global_position + Vector3.UP
-	var plain = CB.strike(n, &"hit", 20.0, at)
+	var plain = CB.strike(n, &"hit", 1.0, at)
 	n.conditions.apply(frozen)
-	var smash = CB.strike(n, &"slam", 20.0, at)
+	var smash = CB.strike(n, &"slam", 1.0, at)
 	var shattered: bool = not n.conditions.has(frozen)
 	await _hitstop_over()
 	n.posture.end_break()   # (the shatter broke its posture: the next hit compares clean)
 	n.posture.value = 0.0
 	n.conditions.apply(c.call("marked"))
 	CB.now.tags = PackedStringArray(["bullet", "precise"])
-	var crit = CB.strike(n, &"hit", 20.0, at)
+	var crit = CB.strike(n, &"hit", 1.0, at)
 	CB.now.tags = PackedStringArray()
 	_check("reactions: a slam on something frozen shatters it (2.5 times the damage, frozen ends); a precise hit on something marked is a critical (x1.75)",
 		absf(smash.damage - plain.damage * 2.5) < 0.1 and shattered and absf(crit.damage - plain.damage * 1.75) < 0.1 and crit.crit and not n.conditions.has(c.call("marked")),
@@ -155,8 +155,8 @@ func _condition_checks(player) -> void:
 	await _hitstop_over()   # (the flare's big hit stops time a moment)
 	near_d.conditions.clear()
 	await _frames(40)   # (the burning ground builds burning on it)
-	_check("reactions: a flare (fire on oil) hurts (45), ends the oil, sets those close burning, and the burning ground it leaves keeps setting them alight",
-		flare_hurt >= 44.0 and not fl.conditions.has(oiled) and ground.size() == 1 and near_d.conditions.has(burning), [flare_hurt, fl.conditions.has(oiled), ground.size(), near_d.conditions.has(burning)])
+	_check("reactions: a flare (fire on oil) hurts (45 of your health: 2.25 on an enemy), ends the oil, sets those close burning, and the burning ground it leaves keeps setting them alight",
+		flare_hurt >= 2.2 and not fl.conditions.has(oiled) and ground.size() == 1 and near_d.conditions.has(burning), [flare_hurt, fl.conditions.has(oiled), ground.size(), near_d.conditions.has(burning)])
 	load("res://scripts/kit/volley.gd").clear_all(self)
 
 	# 8. Flash freeze and thaw.

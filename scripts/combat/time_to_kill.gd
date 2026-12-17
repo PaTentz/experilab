@@ -1,16 +1,33 @@
 class_name TimeToKill
-## How fast a weapon takes out a player at perfect aim: the line a weapon's Lab section shows
-## over its knobs (lab_readout), so a changed number shows what it does right away.
+## How fast a weapon takes out an Undertaker at perfect aim (1 health: one pistol shot): the line a
+## weapon's Lab section shows over its knobs (lab_readout), so a changed number shows what it does right away.
 
 
 static var guns_reload := true   ## (Ammo says: not while ammo is endless)
 
 
-## A player's full health (yours, as tuned; 100 before a level is up).
+## The enemy it measures against: the Undertaker, as tuned in its file.
+const WHOM := "res://resources/kit/undertaker/undertaker.tres"
+
+
+## Its full health. (No class names in here: the weapons' files read this, and a name would
+## tie them to the whole fight code.)
 static func health() -> float:
-	var tree := Engine.get_main_loop() as SceneTree
-	var p: Node = tree.get_first_node_in_group("player") if tree != null else null
-	return float(p.get("max_health")) if p != null and p.get("max_health") != null else 100.0
+	var d: Resource = load(WHOM)
+	return float(d.get("max_health")) if d != null else 1.0
+
+
+## How a damage number reads: no more than two decimals, none when whole (0.2, 1, 1.75).
+static func text(amount: float) -> String:
+	var s := ("%.2f" if absf(amount) < 10.0 else "%.1f" if absf(amount) < 100.0 else "%.0f") % amount
+	if s.contains("."):
+		s = s.rstrip("0").rstrip(".")
+	return s
+
+
+## "an Undertaker (1 health)": the start of every weapon's line.
+static func whom() -> String:
+	return "an Undertaker (%s health)" % TimeToKill.text(health())
 
 
 ## Hits it takes (0: it can't).
@@ -33,5 +50,5 @@ static func say(what: String, per_hit: float, gap: float, first := 0.0, mag := 0
 	if n <= 0:
 		return "%s: no damage" % what
 	if n == 1:
-		return "%s %d: 1 hit" % [what, roundi(per_hit)]
-	return "%s %d: %d hits, %.2f s" % [what, roundi(per_hit), n, seconds(n, gap, first, mag, reload)]
+		return "%s %s: 1 hit" % [what, TimeToKill.text(per_hit)]
+	return "%s %s: %d hits, %.2f s" % [what, TimeToKill.text(per_hit), n, seconds(n, gap, first, mag, reload)]

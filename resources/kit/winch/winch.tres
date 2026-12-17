@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1")
 title = "Winch"
-max_health = 250.0
+max_health = 1.5
 rip_supply = 0.0
 head_height = 0.0
 dies_to = PackedStringArray("melee", "slam")

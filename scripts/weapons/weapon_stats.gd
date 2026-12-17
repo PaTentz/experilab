@@ -15,7 +15,7 @@ signal loadout_changed   ## in_loadout was flipped (the Gun drops it from your h
 			loadout_changed.emit()
 
 @export_group("Damage")
-@export var damage := 10.0   ## damage of one bullet (one pellet, for a shotgun). Tuned for fights between players (100 health); enemies and bosses are set to match
+@export var damage := 0.5   ## damage of one bullet (one pellet, for a shotgun). 1 = a pistol shot, which kills an Undertaker (1 health)
 @export var head_mult := 1.5   ## damage on a head hit (players, enemies with a head) compared with a body hit: 1.5 = 50% more, 1 = no bonus. Bosses have their own weak spots instead
 @export var fire_rate := 10.0           ## attack speed: shots per second while holding the trigger. More = faster, empties the magazine sooner (60 is the most)
 @export var max_range := 250.0   ## the farthest a shot can hit, in metres
@@ -158,7 +158,7 @@ func can_aim() -> bool:
 @export var air_kick := 0.0             ## shooting in the air or on the grapple rope pushes you backward this hard (m/s); never upward (that's the blast jump)
 
 
-## The Lab's line over this gun's knobs: how fast it takes out a player at perfect aim.
+## The Lab's line over this gun's knobs: how fast it takes out an Undertaker at perfect aim.
 func lab_readout() -> String:
 	var shot := damage * pellets
 	var gap := 1.0 / maxf(fire_rate, 0.01)
@@ -167,7 +167,7 @@ func lab_readout() -> String:
 		gap = maxf(gap, charge_time)
 		first = charge_time
 	var mag := magazine_size if magazine_enabled and TimeToKill.guns_reload else 0
-	var out := "Takes out a %d-health player (perfect aim%s):  %s  ·  %s" % [roundi(TimeToKill.health()), ", every pellet" if pellets > 1 else "",
+	var out := "Takes out %s (perfect aim%s):  %s  ·  %s" % [TimeToKill.whom(), ", every pellet" if pellets > 1 else "",
 		TimeToKill.say("body", shot, gap, first, mag, reload_time), TimeToKill.say("head", shot * head_mult, gap, first, mag, reload_time)]
 	if close_range > 0.0 and close_mult != 1.0:
 		out += "  ·  " + TimeToKill.say("within %.1f m" % close_range, shot * close_mult, gap, first, mag, reload_time)

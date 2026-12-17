@@ -101,8 +101,8 @@ func _fight_feel_checks(player) -> void:
 	# Your hits by their size; a kill; a kill in a dash; none of it at strength 0. The same damage always.
 	var got := {}
 	var lost := {}
-	for c: Array in [["small", 20.0, 1.0, false], ["mid", 120.0, 1.0, false], ["big", 200.0, 1.0, false], ["mid dashing", 120.0, 1.0, true],
-			["kill", 5000.0, 1.0, false], ["kill dashing", 5000.0, 1.0, true], ["big off", 200.0, 0.0, false], ["kill off", 5000.0, 0.0, false]]:
+	for c: Array in [["small", 1.0, 1.0, false], ["mid", 6.0, 1.0, false], ["big", 10.0, 1.0, false], ["mid dashing", 6.0, 1.0, true],
+			["kill", 5000.0, 1.0, false], ["kill dashing", 5000.0, 1.0, true], ["big off", 10.0, 0.0, false], ["kill off", 5000.0, 0.0, false]]:
 		var f = await _hasp_at(player, at, 8.0)
 		f.health.max_health = 1000.0
 		f.health.health = 1000.0
@@ -118,7 +118,7 @@ func _fight_feel_checks(player) -> void:
 		_feel_dash(player, false)
 		ff.fight_feel = 1.0
 		await _crowd_free([f])
-	_check("fight feel: a small hit never freezes the game, a 200 one 0.1 s, between them between; not while dashing; off = none",
+	_check("fight feel: a small hit never freezes the game, a 10 one (ten pistol shots in one) 0.1 s, between them between; not while dashing; off = none",
 		got["small"][0] == 0.0 and absf(got["mid"][0] - 0.05) < 0.002 and absf(got["big"][0] - 0.1) < 0.002
 			and got["mid dashing"][0] == 0.0 and got["big off"] == [0.0, 0.0, 0.0], got)
 	_check("fight feel: a kill freezes, kicks and shakes the view; a dash through one only a blink; off = none",
@@ -132,19 +132,19 @@ func _fight_feel_checks(player) -> void:
 	g.feel.hitstop_on_it = 0.0
 	_feel_calm(player)
 	for i in 10:
-		Combat2.strike(g, &"hit", 12.0, g.global_position + Vector3.UP * 0.1)
+		Combat2.strike(g, &"hit", 0.6, g.global_position + Vector3.UP * 0.1)
 	var together: Array = [_feel_now(player)[0], snappedf(g.feel.blast, 0.1)]
 	await _hitstop_over()
 	await _frames(2)
 	_feel_calm(player)
-	Combat2.strike(g, &"hit", 12.0, g.global_position + Vector3.UP * 0.1)
+	Combat2.strike(g, &"hit", 0.6, g.global_position + Vector3.UP * 0.1)
 	var alone: Array = [_feel_now(player)[0], snappedf(g.feel.blast, 0.1)]
 	await _crowd_free([g])
 	_check("fight feel: pellets landing together count as one hit, a later one starts anew", together[0] > 0.04 and alone[0] == 0.0
 		and together[1] >= 10.0 * alone[1] - 0.5, [together, alone])
 
 	# A bigger hit leans it further; every bit asked for flies, and all go.
-	var leans := [ff.lean(10.0), ff.lean(25.0), ff.lean(100.0)]
+	var leans := [ff.lean(0.5), ff.lean(1.25), ff.lean(5.0)]
 	fx.clear()
 	await _frames(2)
 	for i in 30:
@@ -258,7 +258,7 @@ func _fist_parry_checks(player) -> void:
 		me._late_by = null
 		me.parry_attacks = c[3]
 		me.reach = 2.6 if c[0] == "met" else 0.5   # (the others: the sweep itself mustn't meet it, only the window)
-		var f = await _hasp_at(player, at, 8.0)
+		var f = await _hasp_at(player, at, 8.0, {"max_health": 50.0})   # (a parry does 2: it mustn't die of it)
 		player.rotation.y = PI if c[2] else 0.0
 		player.head.rotation.x = 0.0
 		parries[0] = 0
@@ -385,7 +385,7 @@ func _fist_parry_checks(player) -> void:
 		frozen == [true, 0.0] and fell and gone and off < 0.65 and absf(off / look.distance - share) < 0.01 and none, [frozen, fell, gone, off, share, none])
 
 	# The arm is out the moment it lands; a miss and a hit sound different; what it hits is shoved.
-	var d = await _hasp_at(player, at, 1.9)
+	var d = await _hasp_at(player, at, 1.9, {"max_health": 50.0})   # (a punch on its core is more than its 1.2: it mustn't die of it)
 	player.rotation.y = 0.0
 	player.head.rotation.x = -0.5
 	await _frames(3)

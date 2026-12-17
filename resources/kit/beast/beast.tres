@@ -35,7 +35,7 @@ layers = Array[ExtResource("x3")]([SubResource("r1"), SubResource("r2")])
 [resource]
 script = ExtResource("x1")
 title = "Rawhide"
-max_health = 130
+max_health = 0.8
 head_height = 0
 open_damage = 2.5
 subtitle = "It left its skin somewhere"

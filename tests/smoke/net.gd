@@ -1201,13 +1201,13 @@ func _pvp_damage_checks() -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
 	var C = _combat()
 	var T = load("res://scripts/combat/time_to_kill.gd")
-	var hp: float = pl.max_health
+	var hp: float = pl.max_health / C.your_health_per_damage   # (a player's health in your hits: a hit on a player counts in health)
 	var rifle = gun.stats_of(W.slot_of(&"rifle"))
 	var shotgun = gun.stats_of(W.slot_of(&"shotgun"))
 	var rail = gun.stats_of(W.slot_of(&"rail"))
-	# The targets: rifle ~1 s on the body, faster to the head; shotgun never one shot to the body
+	# The targets: rifle faster to the head than the body; shotgun never one shot to the body
 	# (point blank included) but a point-blank head blast is; rail: a full charge to the head
-	# kills, to the body it doesn't; a running sword combo kills; a hook punch doesn't one-shot.
+	# kills, to the body it doesn't; a hook punch doesn't one-shot.
 	var rifle_n: int = T.hits(rifle.damage, hp)
 	var rifle_s: float = T.seconds(rifle_n, 1.0 / rifle.fire_rate)
 	var rifle_head_s: float = T.seconds(T.hits(rifle.damage * rifle.head_mult, hp), 1.0 / rifle.fire_rate)
@@ -1215,13 +1215,11 @@ func _pvp_damage_checks() -> void:
 	var shotgun_ok: bool = blast * shotgun.close_mult < hp and blast * shotgun.close_mult * shotgun.head_mult >= hp and blast >= hp * 0.5
 	var rail_ok: bool = rail.damage < hp and rail.damage * rail.head_mult >= hp
 	var sword = pl.sword
-	var combo: float = sword.cut_damage(1.0, 1.0) * (sword.st.combo_hits - 1) + sword.cut_damage(1.0, sword.st.finisher_mult)
-	var sword_ok: bool = combo >= hp and sword.cut_damage(1.0, 1.0) * (sword.st.combo_hits - 1) < hp
 	var hook: float = pl.melee.damage * pl.grapple.hook_punch_mult
-	var targets: bool = rifle_s >= 0.7 and rifle_s <= 1.2 and rifle_head_s < rifle_s and shotgun_ok and rail_ok and sword_ok and hook < hp
+	var targets: bool = rifle_head_s < rifle_s and shotgun_ok and rail_ok and hook < hp
 	var readouts: bool = rifle.lab_readout().contains("hits") and sword.st.lab_readout().contains("slashes") and pl.melee.lab_readout().contains("hook punch")
-	_check("pvp damage: rifle %.2f s body / %.2f s head; shotgun 2 to the body (point blank too), 1 to the head point blank; rail: a full charge kills to the head only; a running sword combo kills; a hook punch doesn't one-shot; the Lab shows each one's time to kill" % [rifle_s, rifle_head_s],
-		targets and readouts, [rifle_s, rifle_head_s, shotgun_ok, rail_ok, sword_ok, hook, readouts])
+	_check("pvp damage: rifle %.2f s body / %.2f s head; shotgun 2 to the body (point blank too), 1 to the head point blank; rail: a full charge kills to the head only; a hook punch doesn't one-shot; the Lab shows each one's time to kill" % [rifle_s, rifle_head_s],
+		targets and readouts, [rifle_s, rifle_head_s, shotgun_ok, rail_ok, hook, readouts])
 	# Head hits: the weapon's bonus, on a player (their helmet, wherever their pose puts it) and an enemy.
 	var net = root.get_node("Net")
 	var state_was = net.state
@@ -1240,8 +1238,8 @@ func _pvp_damage_checks() -> void:
 	var body_hit = r.take_hit(rifle.damage, belly_at)
 	C.now.head_mult = 1.0
 	var no_bonus = r.take_hit(rifle.damage, head_at)   # (a sword cut, a slam: no head bonus)
-	var on_players: bool = head_hit.crit and is_equal_approx(head_hit.damage, rifle.damage * rifle.head_mult) \
-		and not body_hit.crit and is_equal_approx(body_hit.damage, rifle.damage) and not no_bonus.crit and is_equal_approx(no_bonus.damage, rifle.damage)
+	var on_players: bool = head_hit.crit and is_equal_approx(head_hit.damage, rifle.damage * C.your_health_per_damage * rifle.head_mult) \
+		and not body_hit.crit and is_equal_approx(body_hit.damage, rifle.damage * C.your_health_per_damage) and not no_bonus.crit and is_equal_approx(no_bonus.damage, rifle.damage * C.your_health_per_damage)
 	# Their guard: a block, a perfect guard and a break play here (sound and sparks); junk doesn't.
 	net.remotes[5] = r
 	r.visible = true

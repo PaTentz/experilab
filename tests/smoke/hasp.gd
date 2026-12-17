@@ -229,7 +229,7 @@ func _hasp_checks(player) -> void:
 		if how == "before":   # (what you did during the leap before this one doesn't count for it)
 			f.force_move(&"leap")
 			await _frames(10)
-			f.receive_hit(Combat2.hit_info(&"hit", 35.0, f.get_weak_spot()[0]))
+			f.receive_hit(Combat2.hit_info(&"hit", 0.21, f.get_weak_spot()[0]))
 		f.force_move(&"leap")
 		await _frames(8 if how == "spread" else 20)
 		if how == "recover":
@@ -242,7 +242,7 @@ func _hasp_checks(player) -> void:
 		if how == "body":
 			spot = f.global_position + Vector3.UP * 1.75
 		for i in {"pellets": 8, "spread": 4}.get(how, 1):
-			f.receive_hit(Combat2.hit_info(&"hit", {"weak": 15.0, "pellets": 6.0, "spread": 10.0, "before": 20.0}.get(how, 45.0), spot))
+			f.receive_hit(Combat2.hit_info(&"hit", {"weak": 0.09, "pellets": 0.036, "spread": 0.06, "before": 0.12}.get(how, 0.27), spot))   # (its core knocks at 0.36: 60 before, x0.006 like its health)
 			if how == "spread":   # (a rifle: four bullets over a third of a second, the last one drops it)
 				res["third"] = f.is_down() if i == 2 else res.get("third", false)
 				await _frames(6)
@@ -251,7 +251,7 @@ func _hasp_checks(player) -> void:
 			var t := 0
 			while f.is_down() and t < 200:
 				if t == 30:
-					f.receive_hit(Combat2.hit_info(&"hit", 30.0, f.get_weak_spot()[0]))
+					f.receive_hit(Combat2.hit_info(&"hit", 0.18, f.get_weak_spot()[0]))
 				await physics_frame
 				t += 1
 			res["open_for"] = t
@@ -259,7 +259,7 @@ func _hasp_checks(player) -> void:
 			res["fell"] = await _until(func() -> bool: return f.is_on_floor(), 60)
 		await _crowd_free([f])
 		await _hitstop_over()
-	_check("hasp: 60 damage on its core while it folds or flies drops it (it falls), in one hit, in pellets or over four rifle bullets, for 1.5 s however much more you hit it; less, hits before the leap, on its body or after it landed don't",
+	_check("hasp: 0.36 damage on its core while it folds or flies drops it (it falls), in one hit, in pellets or over four rifle bullets, for 1.5 s however much more you hit it; less, hits before the leap, on its body or after it landed don't",
 		not res["weak"] and res["spread"] and not res["third"] and not res["before"] and res["strong"] and res["pellets"] and res["air"] and res["fell"] and not res["body"] and not res["recover"] and absi(res["open_for"] - 90) <= 4, res)
 
 	# Shooting it: its legs can be shot where you see them (a ray as the guns cast it, at each shin's
@@ -358,7 +358,7 @@ func _hasp_checks(player) -> void:
 		dies.cut.enabled = on
 		f = await _hasp_at(player, at, 2.2)
 		_aim_at(player, at + Vector3.UP * 1.3)
-		f.health.health = 1.0
+		f.health.health = 0.05
 		var broke_were: int = fx._pieces.filter(func(x) -> bool: return is_instance_valid(x)).size()
 		player.sword.slash()
 		await _until(func() -> bool: return f.health.is_dead, 60)
@@ -418,7 +418,7 @@ func _hasp_checks(player) -> void:
 			f.global_position = at + high
 			_put(player, at + high + Vector3(0, 0.1, 1.6))
 		_aim_at(player, f.global_position + Vector3.UP * 1.4)
-		f.health.health = 1.0
+		f.health.health = 0.05
 		player.melee.punch()
 		await _until(func() -> bool: return f.health.is_dead, 30)
 		var stood: Vector3 = f.global_position

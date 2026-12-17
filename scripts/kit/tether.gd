@@ -34,7 +34,7 @@ enum Cord { NONE, LOOSE, TIGHTENING, REELING }
 ## How long both lie open after the crash (seconds). More = a bigger reward.
 @export_range(0.0, 8.0, 0.1) var crash_down := 2.5
 ## Damage the crash does to the one that was reeled in.
-@export_range(0.0, 500.0, 5.0) var crash_damage := 60.0
+@export_range(0.0, 5.0, 0.05, "or_greater") var crash_damage := 0.35
 
 @export_group("The cord")
 ## How long until it ties a new cord after the last one is gone (snapped, crashed, its enemy dead),

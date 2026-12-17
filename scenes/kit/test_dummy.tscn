@@ -106,7 +106,7 @@ tag_mults = Dictionary[String, float]({
 "explosive": 3.0
 })
 breakable = true
-break_health = 60.0
+break_health = 3.0
 removes_moves = Array[StringName]([&"swipe", &"swipe_back", &"lunge"])
 hides = Array[NodePath]([NodePath("../Arm")])
 

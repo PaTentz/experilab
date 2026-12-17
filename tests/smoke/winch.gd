@@ -107,12 +107,12 @@ func _winch_checks(player) -> void:
 	w.tether.crashed.connect(func(_x) -> void: crashes[0] += 1)
 	await _second_ready(player, gun, at + Vector3(0, 0.1, 6), 0.0)
 	_throw_up(f, player)
-	var popped: float = 200.0 - f.health.health
+	var popped: float = f.health.max_health - f.health.health
 	var caught: bool = await _until(func() -> bool: return crashes[0] > 0, 90)
 	var said: String = str(player.style.feed)
 	var high: float = f.global_position.y - at.y
 	var both: bool = f.is_down() and w.is_down()
-	var took: float = 200.0 - f.health.health - popped
+	var took: float = f.health.max_health - f.health.health - popped
 	await _hitstop_over()
 	var landed: bool = await _until(func() -> bool: return w.is_on_floor() and f.is_on_floor(), 120)
 	var beside: bool = w.global_position.y - at.y < 0.2 and f.global_position.y - at.y < 0.2
@@ -121,8 +121,8 @@ func _winch_checks(player) -> void:
 		await physics_frame
 		open_for += 1
 	var up_again: bool = await _until(func() -> bool: return w.global_position.y - at.y > 4.0, 240)
-	_check("winch: throw the HASP on its cord up and it's reeled up into the Winch: 60 damage, both fall to the floor side by side, down; left alone they get up and the Winch flies off",
-		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 60.0) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
+	_check("winch: throw the HASP on its cord up and it's reeled up into the Winch: 0.35 damage, both fall to the floor side by side, down; left alone they get up and the Winch flies off",
+		popped > 0.0 and caught and high > 3.5 and both and is_equal_approx(took, 0.35) and landed and beside and open_for > 60 and open_for < 150 and up_again, [popped, caught, high, both, took, landed, beside, open_for, up_again, w.health.health])
 	_check("winch: the crash is in the style feed", said.contains("CRASHED"), said)
 	await _crowd_free([f, w])
 
@@ -181,13 +181,13 @@ func _winch_checks(player) -> void:
 		w = duo[1]
 		player.health = 30.0
 		player.healing.rally_amount = 0.0
-		Combat2.strike_bare(w, StringName(how), 10.0, Combat2.center(w))
+		Combat2.strike_bare(w, StringName(how), 0.5, Combat2.center(w))
 		ends[how] = [w.health.health, player.health]
 		player.health = player.max_health
 		await _crowd_free([f, w])
 		await _hitstop_over()
-	_check("winch: a bullet takes 10 of its 250; one punch or slam ends it and gives you 40 health",
-		is_equal_approx(ends["hit"][0], 240.0) and is_equal_approx(ends["hit"][1], 30.0) and ends["punch"] == [0.0, 70.0] and ends["slam"] == [0.0, 70.0], ends)
+	_check("winch: a bullet takes 0.5 of its 1.5; one punch or slam ends it and gives you 40 health",
+		is_equal_approx(ends["hit"][0], 1.0) and is_equal_approx(ends["hit"][1], 30.0) and ends["punch"] == [0.0, 70.0] and ends["slam"] == [0.0, 70.0], ends)
 
 	# Two Winches never hang on the same HASP.
 	duo = await _winch_at(player, at, 8.0)

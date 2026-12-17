@@ -81,7 +81,7 @@ mesh = ExtResource("x3")
 
 [node name="Part" type="Area3D" parent="Rig/Column"]
 script = ExtResource("x4")
-knock_at = 80
+knock_at = 0.47
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -152,7 +152,7 @@ mesh = ExtResource("x7")
 [node name="Part" type="Area3D" parent="Rig/Column/Eaten/Head"]
 script = ExtResource("x4")
 crit = true
-knock_at = 45
+knock_at = 0.26
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Column/Eaten/Head/Part"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

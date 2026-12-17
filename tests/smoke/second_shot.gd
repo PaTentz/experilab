@@ -339,7 +339,7 @@ func _own_effects_checks(player, at: Vector3) -> void:
 		f.global_position = at + Vector3(0, 0.1, -6)
 		await _frames(4)
 		if foe == "Undertaker":   # (under the floor only a slam or an explosion reaches it: pulled out first)
-			var pull = load("res://scripts/combat/combat.gd").hit_info(&"hit", 1.0, f.global_position)
+			var pull = load("res://scripts/combat/combat.gd").hit_info(&"hit", 0.05, f.global_position)
 			pull.tags = PackedStringArray(["slam"])
 			f.receive_hit(pull)
 			await _frames(20)
@@ -935,7 +935,7 @@ func _toss_checks(player, at: Vector3) -> void:
 func _throw_up(f, _player) -> void:
 	var s = load("res://scripts/combat/strike.gd").new()
 	s.builds[load("res://resources/conditions/launched.tres")] = 100.0
-	_combat().strike(f, &"hit", 20.0, _combat().center(f), 1, s)
+	_combat().strike(f, &"hit", 0.05, _combat().center(f), 1, s)   # (a light hit: it mustn't kill a Hasp)
 	if f.conditions.has_id(&"launched"):
 		f.lift(12.0)
 

@@ -72,7 +72,7 @@ func fire() -> KitShot:
 	if not near.is_empty():   # (right up against a wall: it starts at the wall)
 		from = (near["position"] as Vector3) - look * 0.05
 	var dir := (aim - from).normalized() if aim.distance_to(from) > 0.3 else look
-	var k := KitShot.fire_yours(sd, player, DEF, from, dir, self, _target_near(eye, look) if home_on_aim else null, speed_mult, damage_mult, head_mult)
+	var k := KitShot.fire_yours(sd, player, DEF, from, dir, self, _target_near(eye, look) if home_on_aim else null, speed_mult, Combat.on_enemy(damage_mult), head_mult)   # (the enemies' files count in your health: on an enemy, like any shared hit)
 	if k != null:
 		fired_count += 1
 		tell_used(DEF, &"fire")

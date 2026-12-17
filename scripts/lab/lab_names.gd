@@ -80,6 +80,7 @@ const NAMES := {
 		"doors_on_touch": "Doors Open On Touch",
 		"door_beacon_strength": "Door Beacon Strength",
 		"enemy_damage": "Enemy Damage",
+		"shared_hits_on_enemies": "Shared Hits Divided By",
 		"enemy_moved_by_hits": "Enemy Knockback",
 		"enemy_shove_fade": "Enemy Slide Friction",
 		"enemy_too_heavy": "Max Movable Weight",

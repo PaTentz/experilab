@@ -49,7 +49,7 @@ func _basics_lab(player, _hud) -> void:
 	lab.set_value("Assault rifle", "damage", 50.0)
 	_check("lab set applies", player.gun.stats.damage == 50.0 and lab._overrides["Assault rifle"]["damage"] == 50.0)
 	lab.reset_all()
-	_check("lab reset", player.gun.stats.damage == 10.0 and lab._overrides.is_empty(), lab._overrides)
+	_check("lab reset", player.gun.stats.damage == 0.2 and lab._overrides.is_empty(), lab._overrides)
 	_magazines()
 	lab._set_open(true)
 	_check("lab pauses", paused)
@@ -72,7 +72,7 @@ func _basics_lab(player, _hud) -> void:
 	await _frames(10)
 	con.execute_command("viz all off", true)
 	con.execute_command("reset", true)
-	_check("console reset", player.gun.stats.damage == 10.0 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
+	_check("console reset", player.gun.stats.damage == 0.2 and not player.sprint_mode and lab._overrides.is_empty(), lab._overrides)
 
 
 

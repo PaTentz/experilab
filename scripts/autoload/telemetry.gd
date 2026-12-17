@@ -223,7 +223,7 @@ func _sample() -> void:
 	if _kit_boss() != null:
 		s["b"] = _v(_kit.global_position)
 		s["bst"] = String(_kit.move.id) if _kit.move != null else String(_kit.situation)
-		s["bhp"] = roundi(_kit.health.health)
+		s["bhp"] = snappedf(_kit.health.health, 0.01)
 		s["dist"] = snappedf(_kit.global_position.distance_to(p.global_position), 0.1)
 	log_event("s", s)
 
@@ -374,7 +374,7 @@ func style_summary() -> Dictionary:
 		per_rank[l] = snappedf(float(s["rank_time"][l]), 0.1)
 	var used := {}
 	for t: String in s["used"]:
-		used[t] = roundi(float(s["used"][t]))
+		used[t] = snappedf(float(s["used"][t]), 0.01)   # (damage: a rifle bullet is 0.2)
 	return {"best": s["best_letter"], "score": roundi(float(s["score"])), "top_time": snappedf(float(s["top_time"]), 0.1),
 		"rank_time": per_rank, "moves": s["moves"], "most_used": s["most_used"], "used": used, "went_stale": s["went_stale"]}
 
@@ -425,7 +425,7 @@ func flush_burst() -> void:
 	var b := _burst
 	_burst = {}
 	var name: String = gun_name(int(b["w"]))
-	var e := {"w": name, "shots": b["shots"], "hits": b["hits"], "dmg": roundi(float(b["dmg"])), "kills": b["kills"]}
+	var e := {"w": name, "shots": b["shots"], "hits": b["hits"], "dmg": snappedf(float(b["dmg"]), 0.01), "kills": b["kills"]}
 	for k: String in ["second", "aimed"]:   # (of those shots: how many on right mouse, how many aimed)
 		if b.has(k):
 			e[k] = b[k]

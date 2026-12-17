@@ -141,7 +141,7 @@ func _kit_strike_checks(_player) -> void:
 	var seen := {}
 	for id: StringName in [&"rifle", &"sniper", &"sword"]:
 		combat.arm(weapons.def(weapons.slot_of(id)))
-		combat.strike(stub, &"punch" if id == &"sword" else &"hit", 10.0, at)
+		combat.strike(stub, &"punch" if id == &"sword" else &"hit", 0.5, at)   # (0.5 damage pushes posture 10: posture counts in your health)
 		combat.disarm()
 		seen[id] = [Array(stub.got.tags), stub.got.posture]
 	combat.strike(stub, &"slam", 10.0, at)
@@ -416,13 +416,13 @@ func _kit_fighter_checks(player) -> void:
 	# Your hits: a HitInfo through Combat.strike; a head hit with a head bonus crits.
 	var CB = _combat()
 	var hp0: float = f.health.health
-	var body_r = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 1.0)
+	var body_r = CB.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 1.0)
 	CB.now.head_mult = 2.0
-	var head_r = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 1.8)
+	var head_r = CB.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 1.8)
 	CB.now.head_mult = 1.0
 	var took: float = hp0 - f.health.health
-	_check("kit fighter: your hits land on it (body 10, head 10 x2 as a critical)",
-		body_r.damage == 10.0 and not body_r.crit and head_r.damage == 20.0 and head_r.crit and took == 30.0,
+	_check("kit fighter: your hits land on it (body 0.5, head 0.5 x2 as a critical)",
+		body_r.damage == 0.5 and not body_r.crit and head_r.damage == 1.0 and head_r.crit and took == 1.5,
 		[body_r.damage, body_r.crit, head_r.damage, head_r.crit, took])
 	# It dies and goes.
 	var died := [false]
@@ -527,16 +527,16 @@ func _kit_body_checks(player) -> void:
 	var arm: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").global_position
 	var res := {}
 	CB.now.head_mult = 2.0
-	res["head"] = CB.strike(f, &"hit", 10.0, head)
-	res["body_hm"] = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	res["head"] = CB.strike(f, &"hit", 0.5, head)
+	res["body_hm"] = CB.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 0.9)
 	CB.now.head_mult = 1.0
-	res["back"] = CB.strike(f, &"hit", 10.0, back)
-	res["arm"] = CB.strike(f, &"hit", 10.0, arm)
+	res["back"] = CB.strike(f, &"hit", 0.5, back)
+	res["arm"] = CB.strike(f, &"hit", 0.5, arm)
 	var dmg := {}
 	for k: String in res:
 		dmg[k] = [snappedf(res[k].damage, 0.01), res[k].crit, res[k].armored]
-	var parts_ok: bool = dmg["head"] == [20.0, true, false] and dmg["body_hm"] == [10.0, false, false] \
-		and dmg["back"] == [20.0, true, false] and dmg["arm"] == [4.0, false, true]
+	var parts_ok: bool = dmg["head"] == [1.0, true, false] and dmg["body_hm"] == [0.5, false, false] \
+		and dmg["back"] == [1.0, true, false] and dmg["arm"] == [0.2, false, true]
 	# A shot finds the arm where it sticks out of the body.
 	var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
 	var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0))
@@ -549,16 +549,16 @@ func _kit_body_checks(player) -> void:
 	var broke := []
 	f.part_broken.connect(func(p) -> void: broke.append(p.name))
 	CB.now.source = &"explosive"
-	var boom = CB.strike(f, &"hit", 30.0, arm)   # 30 x 0.4 x 3 = 36 (with the 4 before: 40 of 60)
-	var boom2 = CB.strike(f, &"hit", 30.0, arm)  # 76: broken
+	var boom = CB.strike(f, &"hit", 1.5, arm)   # 1.5 x 0.4 x 3 = 1.8 (with the 0.2 before: 2 of 3)
+	var boom2 = CB.strike(f, &"hit", 1.5, arm)  # 3.8: broken
 	CB.now.source = &""
 	var swipe_ok: bool = f.force_move(&"swipe")
 	var slam_ok: bool = f.force_move(&"slam")
 	f.cancel_move()
 	var arm_hidden: bool = not f.get_node("Body/ArmPivot/Arm").visible
-	var after_break = CB.strike(f, &"hit", 10.0, arm)
+	var after_break = CB.strike(f, &"hit", 0.5, arm)
 	_check("kit body: explosives crack the armoured arm (x3) until it breaks: its swipes and lunge are gone, the slam stays, the arm disappears, hits there land on the body",
-		is_equal_approx(boom.damage, 36.0) and broke == [&"ArmGuard"] and not swipe_ok and slam_ok and arm_hidden and not after_break.armored,
+		is_equal_approx(boom.damage, 1.8) and broke == [&"ArmGuard"] and not swipe_ok and slam_ok and arm_hidden and not after_break.armored,
 		[boom.damage, boom2.damage, broke, swipe_ok, slam_ok, arm_hidden, after_break.damage])
 	# Posture.
 	var post = f.get_node("Posture")
@@ -567,21 +567,21 @@ func _kit_body_checks(player) -> void:
 	var broke_p := [false]
 	f.posture_broke.connect(func() -> void: broke_p[0] = true)
 	f.force_move(&"slam")
-	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
+	CB.strike(f, &"hit", 1.5, f.global_position + Vector3.UP * 0.9)   # (1.5 damage: 30 on its posture bar, counted in your health)
 	var after_one: float = post.value
-	CB.strike(f, &"parry", 30.0, f.global_position + Vector3.UP * 0.9)   # a parry pushes x3: 30 + 90 = full
+	CB.strike(f, &"parry", 1.5, f.global_position + Vector3.UP * 0.9)   # a parry pushes x3: 30 + 90 = full
 	var broken_now: bool = broke_p[0] and f.situation == &"broken" and f.move == null
-	var hit_broken = CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	var hit_broken = CB.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 0.9)
 	var can_move: bool = f.force_move(&"slam")
 	await create_timer(post.break_time + 0.3).timeout
 	var back_up: bool = f.situation != &"broken" and not post.is_broken and post.value == 0.0
 	_check("kit posture: hits fill it (a parry x3), full breaks it (its move stops, it can't act, it takes x1.5), then it gets back up",
-		after_one == 30.0 and broken_now and is_equal_approx(hit_broken.damage, 15.0) and not can_move and back_up,
+		is_equal_approx(after_one, 30.0) and broken_now and is_equal_approx(hit_broken.damage, 0.75) and not can_move and back_up,
 		[after_one, broken_now, hit_broken.damage, can_move, back_up, f.situation])
 	# Phase 2 at half health.
 	post.max_posture = 9999.0
-	f.health.max_health = 400.0
-	f.health.health = 400.0
+	f.health.max_health = 20.0
+	f.health.health = 20.0
 	var started := []
 	f.move_started.connect(func(id: StringName) -> void: started.append(id))
 	var phases := []
@@ -705,7 +705,7 @@ func _kit_feel_checks(player) -> void:
 	var froze: bool = Engine.time_scale < 1.0
 	await _hitstop_over()
 	var torso: MeshInstance3D = f.get_node("Body/Torso")
-	CB.strike(f, &"hit", 5.0, f.global_position + Vector3.UP * 0.9)
+	CB.strike(f, &"hit", 0.25, f.global_position + Vector3.UP * 0.9)
 	var flashed: bool = torso.material_overlay != null
 	await create_timer(0.3).timeout
 	var flash_gone: bool = torso.material_overlay == null
@@ -715,14 +715,14 @@ func _kit_feel_checks(player) -> void:
 	var fl := [0]
 	f.flinched.connect(func() -> void: fl[0] += 1)
 	f.force_move(&"swipe")
-	CB.strike(f, &"hit", 10.0, f.global_position + Vector3.UP * 0.9)
+	CB.strike(f, &"hit", 0.5, f.global_position + Vector3.UP * 0.9)
 	var light_kept: bool = f.move != null and f.move.id == &"swipe" and fl[0] == 0
-	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
+	CB.strike(f, &"hit", 1.5, f.global_position + Vector3.UP * 0.9)
 	var heavy_stopped: bool = f.move == null and f.situation == &"flinch" and fl[0] == 1
 	await create_timer(0.7).timeout
 	var back: bool = f.situation != &"flinch"
 	f.force_move(&"slam")
-	CB.strike(f, &"hit", 30.0, f.global_position + Vector3.UP * 0.9)
+	CB.strike(f, &"hit", 1.5, f.global_position + Vector3.UP * 0.9)
 	var hyper_kept: bool = f.move != null and f.move.id == &"slam" and fl[0] == 1
 	f.cancel_move()
 	_check("kit feel: a heavy blow (poise) makes it flinch out of a move, then it's back; a light one doesn't; hyper armour goes on",
@@ -734,9 +734,9 @@ func _kit_feel_checks(player) -> void:
 	var broken_before: bool = post.is_broken
 	var fin := [false]
 	f.finished.connect(func() -> void: fin[0] = true)
-	var r = CB.strike(f, &"punch", 10.0, f.global_position + Vector3.UP * 0.9)
+	var r = CB.strike(f, &"punch", 0.5, f.global_position + Vector3.UP * 0.9)
 	_check("kit feel: a melee hit on a broken fighter is the finisher (x3) and gets it back up",
-		broken_before and fin[0] and is_equal_approx(r.damage, 30.0) and not post.is_broken and f.situation != &"broken",
+		broken_before and fin[0] and is_equal_approx(r.damage, 1.5) and not post.is_broken and f.situation != &"broken",
 		[broken_before, fin[0], r.damage, post.is_broken, f.situation])
 	await _hitstop_over()
 	# Its death: the topple, then gone; the music back.
@@ -838,17 +838,17 @@ func _kit_arena_checks(player) -> void:
 		[leapt, on_perch, perch.name if perch != null else null, other.name if other != null else null, no_arena_pick, f.global_position - (perch.global_position if perch != null else Vector3.ZERO)])
 	# A breakable piece.
 	var cover = a.get_node("Cover")
-	var r1 = CB.strike(cover, &"hit", 100.0, cover.global_position)
+	var r1 = CB.strike(cover, &"hit", 5.0, cover.global_position)
 	var standing: bool = cover.visible and not cover.is_broken
-	CB.strike(cover, &"hit", 100.0, cover.global_position)
+	CB.strike(cover, &"hit", 5.0, cover.global_position)
 	await _frames(2)
 	var gone: bool = cover.is_broken and not cover.visible and cover.get_node("Shape").disabled
-	_check("kit arena: breakable cover takes your hits, then breaks (gone, no collision)", r1.damage == 100.0 and standing and gone, [standing, gone])
+	_check("kit arena: breakable cover takes your hits, then breaks (gone, no collision)", r1.damage == 5.0 and standing and gone, [standing, gone])
 	# Phase 2 fires the arena's event.
 	var ledge = a.get_node("Ledge")
 	var ledge_y: float = ledge.global_position.y
-	f.health.health = f.health.max_health * 0.5 + 1.0
-	CB.strike(f, &"hit", 5.0, f.global_position + Vector3.UP * 0.9)
+	f.health.health = f.health.max_health * 0.5 + 0.05
+	CB.strike(f, &"hit", 0.25, f.global_position + Vector3.UP * 0.9)
 	var fired: bool = a.fired("floor_falls")
 	await create_timer(1.9).timeout
 	var fell: bool = ledge.global_position.y < ledge_y - 5.0 and not ledge.visible and not a.get_node("LedgeOrb").active
@@ -925,7 +925,7 @@ func _kit_ui_checks(player) -> void:
 	f.notice()
 	await _frames(3)
 	var after = ui.focus()
-	CB.strike(f, &"hit", 60.0, f.global_position + Vector3.UP * 0.9)
+	CB.strike(f, &"hit", 3.0, f.global_position + Vector3.UP * 0.9)
 	await _frames(3)
 	var b: Dictionary = ui._bars[f.get_instance_id()]
 	var light_left: bool = float(b["chip"]) > float(b["frac"]) + 0.05
@@ -1063,7 +1063,7 @@ func _kit_ui_checks(player) -> void:
 	player.invulnerable = true
 	# Beating it.
 	var g = fresh.main_fighter()
-	g.health.health = 1.0
+	g.health.health = 0.05
 	CB.strike(g, &"hit", 50.0, g.global_position + Vector3.UP * 0.9)
 	await _frames(3)
 	var won: bool = fresh.won and fresh.record()["won"] and int(fresh.record()["tries"]) == tries0 + 3
@@ -1113,16 +1113,16 @@ func _kit_heal_checks(player) -> void:
 	hit.call(30.0)
 	var lighter: float = heal.rally_amount
 	var r = HitResult.new()
-	r.damage = 20.0
+	r.damage = 1.0
 	player.hit_confirmed.emit(r)
 	var won: float = player.health - (player.max_health - 30.0)
 	await create_timer(heal.rally_hold + heal.rally_fade + 0.3).timeout
 	var faded: bool = heal.rally_amount == 0.0
-	r.damage = 20.0
+	r.damage = 1.0
 	var hp_before: float = player.health
 	player.hit_confirmed.emit(r)
 	var nothing_after: bool = player.health == hp_before
-	_check("kit heal: rally: a hit leaves a lighter part, hitting back wins some back (20 dealt = 10), then it fades",
+	_check("kit heal: rally: a hit leaves a lighter part, hitting back wins some back (a pistol shot, 1, wins back 10), then it fades",
 		is_equal_approx(lighter, 30.0) and is_equal_approx(won, 10.0) and faded and nothing_after, [lighter, won, faded, nothing_after])
 	# Hard damage.
 	heal.rally = false
@@ -2007,7 +2007,7 @@ func _kit_shot_checks(player) -> void:
 	pcol.shape = pbox
 	piece.add_child(pcol)
 	piece.breakable = true
-	piece.max_health = 25.0
+	piece.max_health = 1.25   # (enemy shots count in your health: on it, divided by 20 like on enemies)
 	root.add_child(piece)
 	piece.global_position = at + Vector3(-20, 0.5, -3)
 	await _frames(2)

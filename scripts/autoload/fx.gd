@@ -841,7 +841,7 @@ func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) ->
 			last["crit"] = true
 			(last["entry"] as Dictionary)["crit"] = true
 			_style_number(ml.label_settings, true, float(last["scale"]))
-		ml.text = str(int(round(float(last["amount"])))) + ("!" if bool(last["crit"]) else "")
+		ml.text = TimeToKill.text(float(last["amount"])) + ("!" if bool(last["crit"]) else "")
 		ml.size = ml.get_minimum_size()
 		return
 	var px := _px()
@@ -849,7 +849,7 @@ func damage_number(at: Vector3, amount: float, crit: bool, scale_mult := 1.0) ->
 	_style_number(ls, crit, scale_mult)
 	var l := Label.new()
 	l.label_settings = ls
-	l.text = str(int(round(amount))) + ("!" if crit else "")
+	l.text = TimeToKill.text(amount) + ("!" if crit else "")
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.visible = false   # placed on the next frame
 	_num_layer.add_child(l)

@@ -98,7 +98,7 @@ func _chandelier_checks(player) -> void:
 	f.notice()
 	var rope = f._mover._part
 	var high: float = f.global_position.y - at.y
-	f.receive_hit(Combat2.hit_info(&"hit", 30.0, (rope.find_children("*", "CollisionShape3D", true, false)[0] as Node3D).global_position))
+	f.receive_hit(Combat2.hit_info(&"hit", 0.1, (rope.find_children("*", "CollisionShape3D", true, false)[0] as Node3D).global_position))
 	var cut: bool = rope.is_broken and f.is_down()
 	var fell: bool = await _until(func() -> bool: return f.global_position.y - at.y < 2.0, 120)
 	f.brain_on = true
@@ -159,18 +159,18 @@ func _undertaker_checks(player) -> void:
 	player.invulnerable = false
 	var f = await _beast_at(player, UNDERTAKER, at, 6.0)
 	await _frames(3)
-	var under = f.receive_hit(Combat2.hit_info(&"hit", 50.0, f.global_position + Vector3.UP))
+	var under = f.receive_hit(Combat2.hit_info(&"hit", 0.3, f.global_position + Vector3.UP))
 	var full: bool = is_equal_approx(f.health.health, f.health.max_health)
 	var thrown := [0.0]
 	var stood: float = await _through(player, f, &"swallow", func(_who) -> void: thrown[0] = maxf(thrown[0], player.velocity.y))
 	thrown[0] = maxf(thrown[0], player.velocity.y)
-	var out = f.receive_hit(Combat2.hit_info(&"hit", 20.0, f.global_position + Vector3.UP))
+	var out = f.receive_hit(Combat2.hit_info(&"hit", 0.12, f.global_position + Vector3.UP))
 	_check("undertaker: under the floor a shot does nothing; it bursts up under you for 35 and throws you; then it can be hit",
-		(under == null or under.damage == 0.0) and full and absf(stood - 35.0) < 0.6 and thrown[0] > 5.0 and out.damage >= 20.0, [full, stood, thrown, out.damage])
+		(under == null or under.damage == 0.0) and full and absf(stood - 35.0) < 0.6 and thrown[0] > 5.0 and out.damage >= 0.12, [full, stood, thrown, out.damage])
 	await _crowd_free([f])
 	f = await _beast_at(player, UNDERTAKER, at, 8.0)
 	await _frames(3)
-	var slam = Combat2.hit_info(&"hit", 10.0, f.global_position)
+	var slam = Combat2.hit_info(&"hit", 0.06, f.global_position)
 	slam.tags = PackedStringArray(["slam"])
 	f.receive_hit(slam)
 	await _frames(3)
@@ -266,21 +266,21 @@ func _choir_checks(player) -> void:
 		b.target = player
 	await _frames(4)
 	var lit = five[0]
-	lit.health.take_damage(5.0, lit.global_position, false)
-	_combat().strike(lit, &"hit", 5.0, lit.global_position + Vector3.UP)
+	lit.health.take_damage(0.05, lit.global_position, false)
+	_combat().strike(lit, &"hit", 0.05, lit.global_position + Vector3.UP)
 	await _frames(3)
-	var dark: Array = five.map(func(b) -> float: return b.health.health)
+	var dark: Array = five.map(func(b) -> float: return snappedf(b.health.health, 0.001))
 	lit.force_move(&"sing")
 	await _frames(30)
 	var growing: float = lit.get_node("Body/Rig").sing
 	player.invulnerable = false
 	player.health = player.max_health
-	_combat().strike(lit, &"hit", 5.0, lit.global_position + Vector3.UP)
+	_combat().strike(lit, &"hit", 0.05, lit.global_position + Vector3.UP)
 	await _frames(3)
-	var after: Array = five.map(func(b) -> float: return maxf(b.health.health, 0.0) if is_instance_valid(b) else 0.0)
+	var after: Array = five.map(func(b) -> float: return snappedf(maxf(b.health.health, 0.0), 0.001) if is_instance_valid(b) else 0.0)
 	var shards: bool = lit.health.is_dead and lit.get_node("Body/Rig/Tip/Bell/Shards").visible and not lit.get_node("Body/Rig/Tip/Bell/Glass").visible if is_instance_valid(lit) else true
-	_check("choir: hit while it's dark it's only hurt; hit while the note grows in it, the note bursts: it dies in shards, the three near it lose 35, the far one and you nothing",
-		dark == [50.0, 60.0, 60.0, 60.0, 60.0] and growing > 0.2 and after == [0.0, 25.0, 25.0, 25.0, 60.0] and shards and player.health == player.max_health and notes.call().is_empty(), [dark, growing, after, shards, player.health])
+	_check("choir: hit while it's dark it's only hurt; hit while the note grows in it, the note bursts: it dies in shards, the three near it lose 0.25, the far one and you nothing",
+		dark == [0.3, 0.4, 0.4, 0.4, 0.4] and growing > 0.2 and after == [0.0, 0.15, 0.15, 0.15, 0.4] and shards and player.health == player.max_health and notes.call().is_empty(), [dark, growing, after, shards, player.health])
 
 	# A note sent back into one bursts in it too.
 	var next = five[4]
@@ -296,9 +296,9 @@ func _choir_checks(player) -> void:
 	kept.get_node("Note").enabled = false
 	kept.force_move(&"sing")
 	await _frames(30)
-	_combat().strike(kept, &"hit", 5.0, kept.global_position + Vector3.UP)
+	_combat().strike(kept, &"hit", 0.05, kept.global_position + Vector3.UP)
 	await _frames(3)
-	_check("choir: with the burst switched off, hitting the lit one only hurts it", not kept.health.is_dead and kept.health.health == 20.0, kept.health.health)
+	_check("choir: with the burst switched off, hitting the lit one only hurts it", not kept.health.is_dead and is_equal_approx(kept.health.health, 0.1), kept.health.health)
 	await _crowd_free(five.filter(func(b) -> bool: return is_instance_valid(b)))
 
 	# They take turns, each with a voice of its own; with turns off they don't.
@@ -417,9 +417,9 @@ func _witness_checks(player) -> void:
 	# Its rings stop a real shot (and get knocked round); through a gap the black eye takes double.
 	await _hold_weapon(player, 0)
 	var seen := {}
-	f.health.health = 240.0
-	_combat().strike(f, &"hit", 20.0, f.get_node("Body/Rig/Middle").global_position)
-	var twice: float = 240.0 - f.health.health
+	f.health.health = 1.4
+	_combat().strike(f, &"hit", 0.25, f.get_node("Body/Rig/Middle").global_position)
+	var twice: float = 1.4 - f.health.health
 	_put(player, at + Vector3(0, 0.1, 16))
 	for i in 900:
 		await physics_frame
@@ -434,16 +434,16 @@ func _witness_checks(player) -> void:
 		var what := "ring" if part.kind == 2 else "eye"
 		if seen.has(what) and (seen[what][1] if what == "ring" else seen[what][0] > 0.0):   # (its shots spread: one at the edge can still go past a ring, or find one)
 			continue
-		f.health.health = 240.0
+		f.health.health = 1.4
 		var spun: Array = f.get_node("Body/Rig")._kick.duplicate()
 		player.gun.shoot()
 		await _frames(4)
-		seen[what] = [240.0 - f.health.health, f.get_node("Body/Rig")._kick != spun]
+		seen[what] = [1.4 - f.health.health, f.get_node("Body/Rig")._kick != spun]
 		await _frames(40)
 		if seen.size() == 2 and seen["eye"][0] > 0.0 and seen["ring"][1]:
 			break
 	_check("witness: a ring in the way stops your shot and is knocked round; through a gap the black eye takes your shot, and double",
-		seen.get("ring", []) == [0.0, true] and seen.get("eye", [0.0])[0] > 0.0 and twice == 40.0, [seen, twice])
+		seen.get("ring", []) == [0.0, true] and seen.get("eye", [0.0])[0] > 0.0 and is_equal_approx(twice, 0.5), [seen, twice])
 
 	# It dies: no burst, its four rings and its eye fall and land, eyes shut, and are gone a while later. A switch.
 	var fx = root.get_node("Fx")
@@ -579,12 +579,12 @@ func _knot_checks(player) -> void:
 		var cut: bool = not is_instance_valid(l) or l.state == 3
 		var down: bool = f.is_down()
 		await _frames(70)
-		f.health.health = 170.0
-		_combat().strike(f, &"hit", 10.0, f.get_node("Body/Rig/Ball").global_position)
-		ends[held] = [cut, down, snappedf(high, 0.1), snappedf(f.global_position.y - at.y, 0.1), 170.0 - f.health.health]
+		f.health.health = 1.0
+		_combat().strike(f, &"hit", 0.25, f.get_node("Body/Rig/Ball").global_position)
+		ends[held] = [cut, down, snappedf(high, 0.1), snappedf(f.global_position.y - at.y, 0.1), snappedf(1.0 - f.health.health, 0.001)]
 	_check("knot: shoot its thread while it holds it and it falls off its wall and lies there open (double damage); once it has let go of it, only the thread is gone",
-		ends.has(true) and ends.has(false) and ends[true][0] and ends[true][1] and ends[true][2] > 6.0 and ends[true][3] < 3.0 and ends[true][4] == 20.0
-		and ends[false][0] and not ends[false][1] and ends[false][3] > 6.0 and ends[false][4] == 10.0, ends)
+		ends.has(true) and ends.has(false) and ends[true][0] and ends[true][1] and ends[true][2] > 6.0 and ends[true][3] < 3.0 and ends[true][4] == 0.5
+		and ends[false][0] and not ends[false][1] and ends[false][3] > 6.0 and ends[false][4] == 0.25, ends)
 
 	# Dead: its legs and the knot come apart and melt. A switch.
 	var world = root.get_node("Fx").world()

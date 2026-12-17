@@ -9,9 +9,9 @@ signal burst_open(hurt: int)   ## it went off, and this many others were hurt
 ## It can burst. Off = hurting it in its wind-up is like hurting it any other time.
 @export var enabled := true
 ## The damage it does to itself. More than its health = it always dies of it.
-@export_range(0.0, 1000.0, 1.0, "or_greater") var own_damage := 200.0
+@export_range(0.0, 20.0, 0.05, "or_greater") var own_damage := 2.0
 ## The damage the pieces do to each enemy near it. 0 = none.
-@export_range(0.0, 1000.0, 1.0, "or_greater") var damage := 35.0
+@export_range(0.0, 20.0, 0.05, "or_greater") var damage := 0.25
 ## How far they reach, in metres.
 @export_range(0.0, 40.0, 0.5) var reach := 9.0
 ## A shot you send back into it (a parry, a punch) bursts it too, whatever it was doing.

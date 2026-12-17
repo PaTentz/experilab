@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("x1")
 title = "Headsman"
-max_health = 320
+max_health = 1.9
 head_height = 0
 open_damage = 1.8
 subtitle = "It kept the last one for itself"

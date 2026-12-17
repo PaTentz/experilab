@@ -891,7 +891,7 @@ func _land_hit(hit: HitInfo) -> HitResult:
 		r.armored = part.kind == BodyPart.Kind.ARMOUR or mult < 1.0
 	elif not _has_crit_part():
 		r.crit = def.head_height > 0.0 and hit.at.y - global_position.y > def.head_height and hit.head_mult > 1.0
-	r.damage = hit.amount * mult * (hit.head_mult if r.crit else 1.0)
+	r.damage = (hit.amount if yours else Combat.on_enemy(hit.amount)) * mult * (hit.head_mult if r.crit else 1.0)   # (a hazard's, a condition's: counted in your health)
 	r.damage *= conditions.before_hit(hit)   # (a reaction it sets off: frozen + a slam shatters)
 	var more := conditions.damage_taken_mult()
 	r.extra = r.damage * (more - 1.0)

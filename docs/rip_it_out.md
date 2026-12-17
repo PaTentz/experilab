@@ -70,7 +70,7 @@ heal enough to keep pushing, and which moves do they rip with.
 
 - `RipDef` rows in one book (`resources/rip/rip_book.tres`): what it matches (a hit kind, or a
   weapon id + action), health, straight or spilled, shards, the in-air multiplier.
-- The supply on each Fighter (`FighterDef.rip_supply`: -1 = a quarter of its health, at most the
+- The supply on each Fighter (`FighterDef.rip_supply`: -1 = 40 of your health per 1 of its health, at most the
   book's cap), refilled at a new phase / a new fight for one that never dies.
 - `RipShard` (flies to you, or lies on the floor and drifts in) and a Lab section "Rip it out"
   (switch, supply share and cap, magnet range, floor time, flight time, colour), with plain `##`

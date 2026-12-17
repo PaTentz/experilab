@@ -171,6 +171,18 @@ static func live_zones() -> Array:
 
 
 
+## Your health (100) per 1 damage on an enemy (a pistol shot): what hurts you and enemies alike
+## (hazards, lava, burning, enemy shots sent back) is counted in your health, and on an enemy it's
+## divided by this (the Lab's shared_hits_on_enemies).
+static var your_health_per_damage := 20.0
+
+
+## A number counted in your health, as damage on an enemy.
+static func on_enemy(amount: float) -> float:
+	return amount / maxf(your_health_per_damage, 0.01)
+
+
+
 static var now := Strike.new()   ## the hit landing right now (an empty Strike between hits): what's hit reads it
 static var slamming := false     ## a ground slam is landing on what's being hit right now (strike &"slam")
 static var striking := &""       ## the kind of hit landing right now (strike's kind; a slam: &"slam"), "" between hits
@@ -209,7 +221,7 @@ static func hit_info(kind: StringName, amount: float, at: Vector3, extra := 1) -
 	if s.travel != Vector3.ZERO:   # (a projectile: the way it flew)
 		from = s.travel.normalized()
 	var h := HitInfo.make(amount, from, String(s.source) if s.source != &"" else String(kind), 0, tags)
-	h.posture = amount * s.posture_mult
+	h.posture = amount * your_health_per_damage * s.posture_mult   # (posture bars count in your health, like shared hits: a pistol shot pushes 20)
 	h.at = at
 	h.kind = kind
 	h.head_mult = s.head_mult

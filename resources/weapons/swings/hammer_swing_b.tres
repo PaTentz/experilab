@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="hit_1"]
 script = ExtResource("2_hit")
 shape = &"Front"
-damage = 32.0
+damage = 1.6
 tags = PackedStringArray("heavy")
 push = 2.5
 

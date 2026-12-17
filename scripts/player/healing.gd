@@ -25,8 +25,8 @@ signal healed(amount: float, why: String)
 ## How long (seconds) it then takes to fade away completely. More = more time to win it back.
 @export var rally_fade := 2.5
 ## Health you win back per point of damage you deal (up to what's still lighter).
-## 0.5 = hitting for 20 wins back 10. More = rally is easier.
-@export var rally_per_damage := 0.5
+## 10 = a pistol shot (1) wins back 10. More = rally is easier.
+@export var rally_per_damage := 10.0
 
 ## Parry heals: a punch parry and a perfect sword guard give health back (the amounts are
 ## the Melee's parry_heal and the Sword's perfect_heal). Off: parries don't heal.

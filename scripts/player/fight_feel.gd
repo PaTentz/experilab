@@ -8,8 +8,8 @@ extends Node
 @export_range(0.0, 2.0, 0.05) var fight_feel := 1.0   ## how strong everything in this section is at once: 0 = none of it, 1 = as set below, 2 = double
 
 @export_group("Your hits")
-@export_range(0.0, 0.3, 0.005) var big_hit_freeze := 0.1   ## a really big hit (big_hit_at or more) freezes the game this many seconds. Smaller ones less, down to none at 40 damage. More = heavier, too much = it stutters
-@export_range(50.0, 500.0, 5.0) var big_hit_at := 200.0   ## how much damage counts as a really big hit
+@export_range(0.0, 0.3, 0.005) var big_hit_freeze := 0.1   ## a really big hit (big_hit_at or more) freezes the game this many seconds. Smaller ones less, down to none at 2 damage. More = heavier, too much = it stutters
+@export_range(2.5, 25.0, 0.25) var big_hit_at := 10.0   ## how much damage counts as a really big hit (1 = a pistol shot)
 @export_range(0.0, 0.2, 0.005) var punch_freeze := 0.07   ## a punch that lands freezes the game this many seconds. 0 = none
 @export_range(0.0, 3.0, 0.05) var punch_jolt := 1.0   ## how hard your view is thrown forward with a punch that lands, like your whole body is behind it. 0 = not at all
 @export_range(0.0, 1.0, 0.01) var punch_shake := 0.25   ## how much a punch that lands shakes the view
@@ -41,8 +41,9 @@ extends Node
 @export_range(0.0, 20.0, 0.5) var hurt_jolt := 4.0   ## how many degrees your view is knocked the way the hit went (25 damage), so you feel where it came from. It comes straight back; 0 = none
 
 var flash := 0.0   ## how white the screen is now (the HUD draws it)
-const SMALL := 40.0    ## damage where the freeze starts growing
-const USUAL := 25.0    ## an ordinary hit: the reactions are set for this much damage
+const SMALL := 2.0     ## damage you deal where the freeze starts growing
+const USUAL_DEALT := 1.25   ## an ordinary hit of yours on an enemy: its lean is set for this much damage
+const USUAL := 25.0    ## an ordinary hit on you: the reactions are set for this much damage
 var player: Player
 
 
@@ -54,7 +55,7 @@ static func now() -> FightFeel:
 
 ## How much an enemy leans from a hit this big, compared with its own twitch.
 func lean(damage: float) -> float:
-	return lerpf(1.0, clampf(damage / USUAL, 0.5, 2.5), minf(enemy_lean * fight_feel, 2.0)) if enemy_lean * fight_feel > 0.0 else 1.0
+	return lerpf(1.0, clampf(damage / USUAL_DEALT, 0.5, 2.5), minf(enemy_lean * fight_feel, 2.0)) if enemy_lean * fight_feel > 0.0 else 1.0
 
 
 ## Seconds a hit this big freezes the game.

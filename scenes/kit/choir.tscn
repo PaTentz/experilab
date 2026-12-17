@@ -223,7 +223,7 @@ death_sound = SubResource("r11")
 
 [node name="Note" type="Node" parent="."]
 script = ExtResource("x10")
-own_damage = 60
+own_damage = 0.4
 look = ExtResource("x11")
 sound = SubResource("r21")
 
