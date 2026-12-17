@@ -122,6 +122,28 @@ extends Control
 @export var dash_dot_gap := 11.0
 ## How long (seconds) the ring stays after a change before it fades.
 @export var ring_fade_after := 1.0
+## The ring never fades: your health and dashes always show round the crosshair.
+@export var ring_always := false
+## Your dashes as small dots (as it was) instead of arc pieces mirroring the health arc.
+@export var dashes_as_dots := false
+## How thick the ring's arcs are, in pixels. More = bolder and easier to read at a glance (ULTRAKILL's biggest is very thick); less = a hairline.
+@export_range(0.5, 20.0, 0.5) var ring_thickness := 2.5
+## How much of the circle each side covers, in degrees (health on the left, dashes on the right). More = long arcs that nearly meet top and bottom.
+@export_range(10.0, 170.0, 0.5) var ring_arc := 74.5
+## The gap between the dash pieces, in degrees. 0 = one unbroken arc.
+@export_range(0.0, 30.0, 0.5) var dash_gap := 4.0
+## How thick the dark edge round the ring's arcs is, in pixels on each side. 0 = none (hard to see on bright walls).
+@export_range(0.0, 6.0, 0.25) var ring_edge := 1.25
+## The colour of that edge.
+@export var ring_edge_color := Color(0.0, 0.0, 0.0, 0.45)
+## The health arc's colour while you have more than half.
+@export var ring_health_color := UiStyle.HEALTH
+## The health arc's colour when you're nearly dead (between half and this it shifts through the HUD's hurt colour).
+@export var ring_low_color := UiStyle.DANGER
+## The colour of a dash that's ready (one filling up is dimmer).
+@export var ring_dash_color := UiStyle.MOVE
+## The colour of the empty part of the arcs (health lost, dashes used).
+@export var ring_empty_color := Color(1.0, 1.0, 1.0, 0.12)
 ## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
 ## a quarter). 0 = never.
 @export_range(0.0, 1.0) var low_ammo_at := 0.25
@@ -1241,8 +1263,8 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	var side := ring_alphas()
 	var a := side.x * ring_opacity
 	var r := ring_r()
-	var span := 1.3   # radians each side covers
-	var start := PI + span * 0.5   # lower left, filling upward
+	var span := deg_to_rad(ring_arc)   # each side
+	var start := health_arc_from()
 	if a > 0.0:
 		_draw_health_arc(c, r, span, start, frac, low, now, a)
 	if player.dash == null:
@@ -1250,6 +1272,16 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 	var dmax: int = player.dash.max_charges()
 	var da := side.y * ring_opacity
 	if da <= 0.0:
+		return
+	if not dashes_as_dots:   # (arc pieces round the right, the first charge lowest, filling upward like the health arc)
+		var gap := deg_to_rad(dash_gap)
+		var piece := (span - gap * float(dmax - 1)) / float(dmax)
+		for i in dmax:
+			var a0 := span * 0.5 - float(i) * (piece + gap)
+			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
+			_ring_arc(c, r, a0, a0 - piece, ring_empty_color, da, true)
+			if fill > 0.0:
+				_ring_arc(c, r, a0, a0 - piece * fill, Color(ring_dash_color, ring_dash_color.a * (1.0 if fill >= 1.0 else 0.55)), da, false)
 		return
 	for i in dmax:
 		var ang := (float(dmax - 1) * 0.5 - float(i)) * dash_dot_gap / r   # side by side round the right, centred; the first charge lowest (fills bottom up, like the health arc)
@@ -1266,7 +1298,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 func ring_r() -> float:
 	var r := ring_radius
 	if crosshair and crosshair_style() in [1, 2]:
-		r = maxf(r, spread_radius() + (19.0 if crosshair_style() == 1 else 12.0))   # (the circle's ticks reach 7 px out)
+		r = maxf(r, spread_radius() + (19.0 if crosshair_style() == 1 else 12.0) + maxf(ring_thickness - 2.5, 0.0) * 0.5 + maxf(ring_edge - 1.25, 0.0))   # (the circle's ticks reach 7 px out)
 	return r
 
 ## How visible each side of the crosshair ring is now: x = health (left), y = dash (right).
@@ -1274,7 +1306,7 @@ func ring_r() -> float:
 func ring_alphas() -> Vector2:
 	if player != null and player.health <= 0.0:
 		return Vector2.ZERO   # (dead: nothing round the crosshair)
-	if always_on():
+	if always_on() or ring_always:
 		return Vector2.ONE
 	var a := shown("ring_health", ring_fade_after)
 	if player != null and player.max_health > 0.0 and player.health / player.max_health <= low_health_at:
@@ -1283,13 +1315,25 @@ func ring_alphas() -> Vector2:
 
 
 func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: float, low: bool, now: float, a: float) -> void:
-	draw_arc(c, r, start, start - span, 24, Color(0, 0, 0, 0.45 * a), 5.0)
-	draw_arc(c, r, start, start - span, 24, Color(1, 1, 1, 0.12 * a), 2.5)
+	_ring_arc(c, r, start, start + span, ring_empty_color, a, true)
 	if frac > 0.0:
-		var col := UiStyle.health_color(frac)
+		var col := ring_health_color if frac > 0.5 else ring_low_color.lerp(UiStyle.LOOK.health_hurt, clampf((frac - 0.15) / 0.35, 0.0, 1.0))
 		if low:
-			col.a = 0.7 + 0.3 * sin(now * TAU * 1.5)
-		draw_arc(c, r, start, start - span * frac, 24, Color(col, col.a * a), 2.5)
+			col.a *= 0.7 + 0.3 * sin(now * TAU * 1.5)
+		_ring_arc(c, r, start, start + span * frac, col, a, false)
+
+
+## Where the health arc starts: its lower end, on the left (it fills upward; screen angles grow downward).
+func health_arc_from() -> float:
+	return PI - deg_to_rad(ring_arc) * 0.5
+
+
+## One arc of the ring (edge: with its dark edge under it), its thickness and edge from the settings.
+func _ring_arc(c: Vector2, r: float, from: float, to: float, col: Color, a: float, edge: bool) -> void:
+	var n := maxi(4, int(absf(to - from) * 18.0))
+	if edge and ring_edge > 0.0:
+		draw_arc(c, r, from, to, n, Color(ring_edge_color, ring_edge_color.a * a), ring_thickness + 2.0 * ring_edge)
+	draw_arc(c, r, from, to, n, Color(col, col.a * a), ring_thickness)
 
 ## Low health: the screen's edges darken a little, slowly breathing (not a red screen).
 func _draw_low_health() -> void:

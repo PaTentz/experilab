@@ -966,6 +966,14 @@ func _hud_panel_checks() -> void:
 	var low_keeps: Vector2 = hud.ring_alphas()
 	player.health = player.max_health
 	var sides_ok: bool = refill_quiet and regen_quiet and dash_only == Vector2(0, 1) and health_only == Vector2(1, 0) and low_keeps.x > 0.5 and low_keeps.y == 0.0
+	# Like ULTRAKILL's: Always Show keeps both sides up; the health arc fills upward from its lower end; the settings are in one group.
+	hud.ring_always = true
+	var always_ring: bool = hud.ring_alphas() == Vector2.ONE
+	hud.ring_always = false
+	var lab_r = root.get_node("Lab")
+	var ring_set: bool = always_ring and sin(hud.health_arc_from()) > 0.3 and cos(hud.health_arc_from()) < 0.0 and not hud.dashes_as_dots \
+		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_health_color", "ring_dash_color", "ring_empty_color", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
+	_check("crosshair ring like ULTRAKILL's: dashes are arc pieces mirroring the health arc (Dashes As Dots brings the dots back); Always Show keeps it up; the health arc fills upward from its lower end (it emptied from the bottom); thickness, length, gap, edge and colours are settings", ring_set, [always_ring, hud.health_arc_from()])
 	# The ring stays outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
 	var clear := true
 	var radii := []
