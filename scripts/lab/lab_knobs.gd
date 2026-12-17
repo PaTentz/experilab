@@ -12,6 +12,8 @@ class_name LabKnobs
 ##                                  (a gun's stats files, the kill moment, the conditions);
 ##                                  an optional 5th entry: names of its knobs to leave out
 ## Its knobs are its @exports (float, int, bool, Color), each with a plain-words ## comment.
+## A section's first object may have func lab_needs() -> Dictionary: {setting: {switch: [values]}},
+## the settings that only do something with a switch set; the Lab shows each only then (BladeStats).
 ## Sections show in tree order (autoloads first); LabLayout says the tabs, their
 ## categories and which group of a section sits apart from it; a section it doesn't list gets a
 ## category of its own in the tab it names. Saved tuning and presets go by the

@@ -205,6 +205,54 @@ func cut_damage(speed_mult: float, bonus: float, riposte := false) -> float:
 
 
 ## The Lab's line over its knobs: slashes (a combo, the last the finisher) to take out an Undertaker.
+## The settings that only do something with a switch set: the Lab shows each only then.
+## {setting: {switch: [values it works with]}} (Swing Style: 0 classic, 1 snap, 2 lines; Hold: 1 trailing; Hand Path: 0 pivot, 1 through).
+func lab_needs() -> Dictionary:
+	var old_styles := {swing_style = [0, 1]}
+	var lines := {swing_style = [2]}
+	var out := {
+		hit_start = {quick_cut = [false]},
+		hit_end = old_styles,
+		cut_time = lines, speed_curve = lines, cut_distance = lines, hand_move = lines, follow_through = lines,
+		cut_path = old_styles,
+		whip = {swing_style = [0, 1], hold = [1]},
+		hand_sweep = {swing_style = [0, 1], cut_path = [1]},
+		tip_lead = {swing_style = [0, 1], cut_path = [1]},
+		cross_lead = {swing_style = [1], cut_path = [0]},
+		hand_travel = {swing_style = [1], cut_path = [0]},
+		coil = {swing_style = [1], quick_cut = [false]},
+		far_windup = {quick_cut = [true]},
+		dash_slash_mult = {dash_slash = [true], count_speed_once = [false]},
+		sweep_mult = {slide_sweep = [true], count_speed_once = [false]},
+		plunge_mult = {plunge = [true], count_speed_once = [false]},
+		steer_flick = {steer_cuts = [true]},
+		one_cut_health = {one_cut_kills = [true]},
+		one_cut_power = {one_cut_kills = [true]},
+		dash_cuts_each = {dash_slash = [true]},
+	}
+	for p: String in ["still_mult", "max_mult", "max_mult_speed", "top_mult", "top_mult_speed", "momentum_memory"]:
+		out[p] = {momentum = [true]}
+	for p: String in ["lunge_range", "lunge_cone", "lunge_speed", "lunge_time"]:
+		out[p] = {lunge = [true]}
+	for p: String in ["guard_perfect_window", "guard_rearm", "guard_cone", "guard_block", "guard_reach",   # (not the deflect ones: a slash that cuts shots uses them too)
+			"perfect_damage_mult", "perfect_heal", "riposte_window", "riposte_mult", "guard_move_mult",
+			"guard_meter", "guard_refill", "guard_refill_delay", "guard_break_time", "perfect_refill", "guard_heavy"]:
+		out[p] = {guard_enabled = [true]}
+	for p: String in ["dash_slash_grace", "dash_slash_width"]:
+		out[p] = {dash_slash = [true]}
+	for p: String in ["plunge_pitch", "plunge_keep", "plunge_radius"]:
+		out[p] = {plunge = [true]}
+	for p: String in ["sweep_arc", "sweep_reach_bonus"]:
+		out[p] = {slide_sweep = [true]}
+	for p: String in ["grapple_strike_mult", "grapple_strike_wait"]:
+		out[p] = {grapple_strike = [true]}
+	for p: String in ["trail_time", "speed_trail"]:
+		out[p] = {trail = [true]}
+	for p: String in ["look_lag", "move_lean", "sway_spring", "sway_bounce", "sway_in_cut", "step_bob", "breathing", "jolts"]:
+		out[p] = {sway = [true]}
+	return out
+
+
 func lab_readout() -> String:
 	var parts: Array[String] = []
 	for speed: Array in [["standing", still_mult], ["running", 1.0], ["dash speed", max_mult]]:

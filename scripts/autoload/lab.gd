@@ -160,8 +160,11 @@ var _overrides := {}
 var _held := {}
 ## section -> Label: a line some sections show over their knobs, worked out from them (lab_readout)
 var _readouts := {}
-## "section/prop" -> { "set_ui": Callable, "label": Label }
+## "section/prop" -> { "set_ui": Callable, "label": Label, "row": its whole line }
 var _rows := {}
+## [section, a small title Label or a fold's "Section/Group" key, the "section/prop" keys under it]:
+## a title or a fold hides when all its rows do
+var _titles := []
 var _save_in := -1.0
 var _poll_in := 0.5
 var _last_file_text := ""
@@ -1466,6 +1469,7 @@ func _rebuild_tabs() -> void:
 		_tabs.remove_child(c)
 		c.queue_free()
 	_rows.clear()
+	_titles.clear()
 	_readouts.clear()
 	_fold_boxes.clear()
 	_fold_headers.clear()
@@ -1510,6 +1514,8 @@ func _fill_tab(i: int) -> void:
 		var section := entry.get_slice("/", 0) if _group_tab.has(entry) else entry
 		for prop: String in _entry_props(entry):
 			_refresh_row(section, prop)
+	for entry: String in sections:
+		_sync_shown(entry.get_slice("/", 0) if _group_tab.has(entry) else entry)
 	for key: String in _fold_boxes:
 		_fold_title(key)
 
@@ -1557,6 +1563,10 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 	for fold: String in blocks:
 		var b: Array = blocks[fold]
 		var into := box if blocks.size() == 1 else _add_fold_group(box, b[0], b[1], fold)
+		var whole: Array = [b[0], "%s/%s" % [b[0], b[1]], []] if blocks.size() > 1 else []
+		if not whole.is_empty():
+			_titles.append(whole)
+		var under: Array = []
 		for h: Variant in b[2]:
 			if h is String:
 				var t := Label.new()
@@ -1564,8 +1574,14 @@ func _add_category(list: VBoxContainer, tab: String, title: String, entries: Arr
 				t.add_theme_font_size_override("font_size", 12)
 				t.add_theme_color_override("font_color", Color(1.0, 0.75, 0.5, 0.8))
 				into.add_child(t)
+				under = [b[0], t, []]
+				_titles.append(under)
 			else:
 				into.add_child(_make_row(h[0], h[1]))
+				if not whole.is_empty():
+					(whole[2] as Array).append("%s/%s" % [h[0], h[1]["name"]])
+				if not under.is_empty():
+					(under[2] as Array).append("%s/%s" % [h[0], h[1]["name"]])
 
 
 ## A line some sections show over their settings (a gun: how fast it takes out a player).
@@ -1898,7 +1914,7 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 	for c: Node in [row] + row.get_children():   # pointing at any part of the row explains it
 		(c as Control).mouse_entered.connect(_show_knob.bind(section, prop))
 		(c as Control).focus_entered.connect(_show_knob.bind(section, prop))
-	(into if into != null else _rows)["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label}
+	(into if into != null else _rows)["%s/%s" % [section, prop]] = {"set_ui": set_ui, "label": label, "row": row}
 	return row
 
 
@@ -1946,7 +1962,73 @@ func _refresh_row(section: String, prop: String) -> void:
 		_syncing_ui = true
 		(row["set_ui"] as Callable).call(current_value(section, prop))
 		_syncing_ui = false
-		(row["label"] as Label).add_theme_color_override("font_color", Color(0.45, 0.9, 1.0) if held(section, prop) else Color(1.0, 0.75, 0.3) if changed else Color(0.9, 0.9, 0.95))   # (blue: the host's number, online)
+		(row["label"] as Label).add_theme_color_override("font_color", Color(0.45, 0.9, 1.0) if held(section, prop) else Color(1.0, 0.75, 0.3) if changed else Color(0.5, 0.5, 0.55) if rows == _search_rows and not needs_met(section, prop) else Color(0.9, 0.9, 0.95))   # (blue: the host's number, online; grey in the search: its switch is off, so it changes nothing now)
+	if _is_switch(section, prop):
+		_sync_shown(section)
+
+
+## A setting that only does something with a switch set (its object's lab_needs() names it) shows
+## in its place only then: {prop: {switch: [values it works with]}}, every switch listed must allow it.
+func _needs_of(section: String) -> Dictionary:
+	if not _sections.has(section):
+		return {}
+	var objs: Array = _sections[section]["objects"]
+	if objs.is_empty() or not is_instance_valid(objs[0]) or not (objs[0] as Object).has_method("lab_needs"):
+		return {}
+	return (objs[0] as Object).call("lab_needs")
+
+
+## Its switches are set so it does something (a setting that names none: always).
+func needs_met(section: String, prop: String) -> bool:
+	var need: Dictionary = _needs_of(section).get(prop, {})
+	for sw: String in need:
+		if not (need[sw] as Array).has(current_value(section, sw)):
+			return false
+	return true
+
+
+## What it needs, in the Lab's words: "Swing Style snap or classic, Quick Cut off".
+func needs_text(section: String, prop: String) -> String:
+	var parts := []
+	var need: Dictionary = _needs_of(section).get(prop, {})
+	for sw: String in need:
+		var info := _prop_info(section, sw)
+		var names := []
+		for v: Variant in need[sw]:
+			if v is bool:
+				names.append("on" if v else "off")
+			else:
+				for p: Array in _enum_pairs(info):
+					if p[1] == v:
+						names.append(p[0])
+		parts.append("%s %s" % [LabNames.of(section, sw), " or ".join(names)])
+	return ", ".join(parts)
+
+
+func _is_switch(section: String, prop: String) -> bool:
+	for need: Dictionary in _needs_of(section).values():
+		if need.has(prop):
+			return true
+	return false
+
+
+## Shows a section's rows whose switches allow them, hides the rest (and a small title with nothing left under it).
+func _sync_shown(section: String) -> void:
+	for prop: String in _needs_of(section):
+		var key := "%s/%s" % [section, prop]
+		if _rows.has(key) and is_instance_valid(_rows[key]["row"]):
+			(_rows[key]["row"] as Control).visible = needs_met(section, prop)
+	for t: Array in _titles:
+		if t[0] != section:
+			continue
+		var any := false
+		for key: String in t[2]:
+			any = any or (_rows.has(key) and is_instance_valid(_rows[key]["row"]) and (_rows[key]["row"] as Control).visible)
+		if t[1] is Label and is_instance_valid(t[1]):
+			(t[1] as Label).visible = any
+		elif t[1] is String and _fold_headers.has(t[1]) and is_instance_valid(_fold_headers[t[1]]):
+			(_fold_headers[t[1]] as Control).visible = any
+			((_fold_boxes[t[1]] as Control).get_parent() as Control).visible = any and (_fold_boxes[t[1]] as Control).visible   # (its inset: open only if you left it open)
 
 
 func _refresh_all_rows() -> void:
@@ -2099,3 +2181,5 @@ func _show_knob(section: String, prop: String) -> void:
 		return
 	var doc := knob_doc(section, prop)
 	_knob_hint.text = "%s  ·  %s" % [LabNames.of(section, prop), doc if doc != "" else "(no description yet)"]
+	if not needs_met(section, prop):
+		_knob_hint.text += "  ·  (does nothing now, and its place hides it: it needs %s)" % needs_text(section, prop)

@@ -802,6 +802,47 @@ func _lab_fits_checks() -> void:
 	_check("Lab panel: every tab and the presets fit on the screen, at its set width", off.is_empty() and presets_shown and widest <= set_width + 0.5 and lab._tab_buttons.get_child_count() > 10, [off, presets_shown, widest])
 
 
+## A setting that only works with a switch set (its object's lab_needs()) shows in its place only
+## then: the sword's snap-only knobs hide with Swing Style lines and come back with snap (the lines
+## ones hide then), a small title with nothing left under it hides too, and every name in any
+## lab_needs() is a real setting of that section (a typo would leave a knob always shown).
+func _lab_needs_checks() -> void:
+	var lab = root.get_node("Lab")
+	lab._set_open(true)
+	lab._ensure_tabs(true)
+	await _frames(1)
+	var bad: Array[String] = []
+	for section: String in lab._sections:
+		for prop: String in lab._needs_of(section):
+			if lab._prop_info(section, prop).is_empty():
+				bad.append("%s/%s" % [section, prop])
+			for sw: String in lab._needs_of(section)[prop]:
+				if lab._prop_info(section, sw).is_empty():
+					bad.append("%s/%s needs %s" % [section, prop, sw])
+	var shown := func(prop: String) -> bool: return (lab._rows["Sword/" + prop]["row"] as Control).visible
+	lab.set_value("Sword", "swing_style", 2)
+	await _frames(1)
+	var in_lines := [shown.call("cut_time"), shown.call("whip"), shown.call("tip_lead"), shown.call("swing_style")]
+	lab.set_value("Sword", "swing_style", 1)
+	await _frames(1)
+	var in_snap := [shown.call("cut_time"), shown.call("whip"), shown.call("tip_lead"), shown.call("swing_style")]
+	lab.set_value("Sword", "swing_style", null)
+	lab.set_value("Sword", "guard_enabled", false)
+	await _frames(1)
+	var titles_gone := 0
+	for t: Array in lab._titles:
+		if t[0] == "Sword" and not (lab._fold_headers.get(t[1], t[1]) as Control).visible:
+			titles_gone += 1
+	var guard_gone: bool = not shown.call("guard_meter") and shown.call("guard_enabled")
+	lab.set_value("Sword", "guard_enabled", null)
+	await _frames(1)
+	var guard_back: bool = shown.call("guard_meter")
+	lab._set_open(false)
+	_check("Lab: a setting shows only when its switch lets it work (Swing Style lines hides Blade Lag and Tip Lead, snap hides Cut Time; Guard off hides the guard's numbers and their emptied title); every lab_needs() name is real",
+		bad.is_empty() and in_lines == [true, false, false, true] and in_snap == [false, true, true, true] and guard_gone and guard_back and titles_gone >= 1 and lab.needs_text("Sword", "coil") == "Swing Style snap, Quick Cut off",
+		[bad.slice(0, 4), in_lines, in_snap, guard_gone, guard_back, titles_gone, lab.needs_text("Sword", "coil")])
+
+
 ## The pause menu and the Lab panel are scenes (scenes/ui/pause_menu.tscn, lab_panel.tscn) wearing
 ## the theme files (resources/ui/): the menus in the game are those scenes, every button in them
 ## does something (a button added in the editor but never wired fails here), and the slots match
@@ -829,6 +870,7 @@ func _menu_scene_checks() -> void:
 
 func _look_checks() -> void:
 	await _lab_fits_checks()
+	await _lab_needs_checks()
 	_menu_scene_checks()
 	var look = root.get_node("Look")
 	await _frames(2)

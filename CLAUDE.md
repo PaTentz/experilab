@@ -39,6 +39,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bomb launcher, hammer. Sound work. The gamepad. Playtest prep (render scale, comfort, rebinding, builds). The Winch cord whip. Pathfinding tuning. `F:\GODOT\GODOT-EXPERIMENTATION\experilab-(4.7)` is their backup: never edit.
 
 ## The Lab (F1, their tuning menu; "settings" usually means this)
+- A setting that only works with a switch set shows only then (`lab_needs()`; asked 2026-12-18).
 - A setting changes only what it names. Every source (each weapon, enemy, explosion) has its own, even when the code is shared.
 - One home per setting (`scripts/lab/lab_layout.gd`), placed where a player would look, no copies, no hidden caps. Tell them the full path.
 - Keep names they know. Rename only truly unclear ones (`scripts/lab/lab_names.gd`). Every @export gets a plain `##` line: what it does, what more or less feels like.
