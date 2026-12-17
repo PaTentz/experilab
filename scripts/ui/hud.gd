@@ -24,10 +24,15 @@ extends Control
 		if _panel_layer != null:
 			_panel_layer.modulate.a = v
 
-@export_group("Crosshair color")
+@export_group("Crosshair look")
 @export var crosshair_color := Color(1.0, 1.0, 1.0, 0.95)        ## the crosshair's colour, for every weapon (the sword's arcs start from it and heat up with your speed)
 @export_range(0.0, 1.0, 0.05) var crosshair_opacity := 1.0   ## how solid the crosshair and its dark edge are: 1 = solid, 0 = gone
 @export var crosshair_edge_color := Color(0.1, 0.05, 0.2, 0.8)   ## the dark edge round the crosshair, the hit marker, the rings and the words under it. More solid = reads better on bright walls
+@export_range(0.5, 4.0, 0.1) var crosshair_dot_size := 2.2   ## how big the dot crosshair is, for every gun that uses the dot (the white, its radius in pixels). Less = a smaller, sharper dot; more = easier to see
+@export_range(0.2, 4.0, 0.05) var crosshair_dot_width := 1.0   ## the dot's width, times its size: 1 = round, 2 = twice as wide (a dash), 0.5 = half as wide
+@export_range(0.2, 4.0, 0.05) var crosshair_dot_height := 1.0   ## the dot's height, times its size: 1 = round, 2 = twice as tall, 0.5 = half as tall (a flat line)
+@export_range(0.0, 3.0, 0.1) var crosshair_edge := 1.0   ## how thick the dark edge round every crosshair is, in pixels on each side of its lines (round the dots a little more, x1.3). Less = more of it is white (0 = no edge, hard to see on bright walls); more = a heavier outline
+@export_range(0.3, 3.0, 0.05) var crosshair_size := 1.0   ## how big the cross and the circle crosshairs are: the length and thickness of their lines and the circle's middle dot (the gap and the circle still show the real spread). Less = smaller and finer; more = bigger and bolder
 
 @export_group("Edge arrows and warnings")
 @export var boss_arrow_color := Color(0.75, 0.5, 1.0)    ## the colour of the arrow to a boss you can't see (the danger color while it attacks)
@@ -480,25 +485,29 @@ func _draw() -> void:
 		var rim := Color(outline, outline.a * crosshair_opacity)
 		var white := Color(crosshair_color, crosshair_color.a * crosshair_opacity)
 		if style == 1:   # circle: the cone itself, every pellet lands inside
-			draw_arc(c, cone, 0.0, TAU, 64, rim, 3.5)
-			draw_arc(c, cone, 0.0, TAU, 64, white, 1.5)
+			var k := crosshair_size
+			var e := crosshair_edge
+			draw_arc(c, cone, 0.0, TAU, 64, rim, 1.5 * k + 2.0 * e)
+			draw_arc(c, cone, 0.0, TAU, 64, white, 1.5 * k)
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), rim, 4.0)
-				draw_line(c + d * (cone - 4.0), c + d * (cone + 7.0), white, 2.0)
-			UiStyle.dot(self, c, 3.0, rim)
-			UiStyle.dot(self, c, 1.8, white)
+				draw_line(c + d * (cone - 4.0 * k), c + d * (cone + 7.0 * k), rim, 2.0 * k + 2.0 * e)
+				draw_line(c + d * (cone - 4.0 * k), c + d * (cone + 7.0 * k), white, 2.0 * k)
+			UiStyle.dot(self, c, 1.8 * k + 1.3 * e, rim)
+			UiStyle.dot(self, c, 1.8 * k, white)
 		elif style == 3 and held != null and held.draw_crosshair(self, c, rim):   # its own (the sword: reach arcs that heat up with your speed)
 			drawers.append(StringName("crosshair:" + String(held.event_id)))
 		elif style == 2:   # dot: precise guns; a faint ring shows when the spread opens up
-			UiStyle.dot(self, c, 3.5, rim)
-			UiStyle.dot(self, c, 2.2, white)
-			if cone > 6.0:
+			var dot_r := Vector2(crosshair_dot_width, crosshair_dot_height) * crosshair_dot_size
+			UiStyle.oval(self, c, dot_r + Vector2.ONE * 1.3 * crosshair_edge, rim)
+			UiStyle.oval(self, c, dot_r, white)
+			if dot_ring_shows(cone):
 				draw_arc(c, cone, 0.0, TAU, 48, Color(white, 0.37 * white.a), 1.5)
 		else:   # cross: the gap between the lines is the spread (2 px minimum, so the centre stays visible)
-			var gap := maxf(2.0, cone) if style == 0 else 5.0
+			var k := crosshair_size
+			var gap := maxf(2.0 * k, cone) if style == 0 else 5.0 * k
 			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-				draw_line(c + d * gap, c + d * (gap + 8.0), rim, 4.0)
-				draw_line(c + d * gap, c + d * (gap + 8.0), white, 2.0)
+				draw_line(c + d * gap, c + d * (gap + 8.0 * k), rim, 2.0 * k + 2.0 * crosshair_edge)
+				draw_line(c + d * gap, c + d * (gap + 8.0 * k), white, 2.0 * k)
 
 	# Interact prompt under the crosshair ("e  enter molto")
 	if interact_prompt and not Talk.is_open and player != null and player.interactor != null:   # (mid-talk: the talk shows its own keys)
@@ -872,6 +881,12 @@ func holdover_px(dist: float) -> float:
 ## Pixels from the centre to the edge of the live spread: every bullet lands inside.
 ## From the gun's real spread and the camera's real field of view, so stance, Lab
 ## spread, aiming and the Settings field of view all keep it honest. 0 = crosshairs off.
+## The dot's faint spread ring shows as soon as the spread is wider than the dot (it used to wait for 6 px,
+## so the AR's whole spread hid under the dot).
+func dot_ring_shows(cone: float) -> bool:
+	return cone > crosshair_dot_size * maxf(crosshair_dot_width, crosshair_dot_height) + 1.3 * crosshair_edge + 1.2
+
+
 func spread_radius() -> float:
 	if crosshair_style() < 0:
 		return 0.0

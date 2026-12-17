@@ -110,6 +110,11 @@ static var _disc: ImageTexture
 ## call (50 times a rectangle; measured 2026-12-14); this costs about a rectangle, and its edge
 ## is smooth.
 static func dot(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	oval(ci, at, Vector2(r, r), col)
+
+
+## The same, stretched: half its width and half its height.
+static func oval(ci: CanvasItem, at: Vector2, radii: Vector2, col: Color) -> void:
 	if _disc == null:
 		var n := 64
 		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
@@ -118,7 +123,7 @@ static func dot(ci: CanvasItem, at: Vector2, r: float, col: Color) -> void:
 			for x in n:
 				img.set_pixel(x, y, Color(1, 1, 1, clampf(h - Vector2(x + 0.5 - h, y + 0.5 - h).length(), 0.0, 1.0)))
 		_disc = ImageTexture.create_from_image(img)
-	ci.draw_texture_rect(_disc, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+	ci.draw_texture_rect(_disc, Rect2(at - radii, radii * 2.0), false, col)
 
 
 static var _panel_box: StyleBoxFlat

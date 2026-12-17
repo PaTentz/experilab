@@ -387,6 +387,21 @@ func _sound_lab_checks() -> void:
 	_check("sounds: the hand cannon plays its own shot (a boom ringing on), the AR a longer crack than before",
 		pistol_def.shot_sounds == PackedStringArray(["hand_cannon"]) and secs.call("hand_cannon") > 0.5 and secs.call("rifle") > 0.25,
 		[pistol_def.shot_sounds, secs.call("hand_cannon"), secs.call("rifle")])
+	# The dot crosshair: its size is a setting, and its spread ring shows once the spread is wider than the dot.
+	var hud_d: Object = lab._sections["HUD"]["objects"][0]
+	lab.set_value("HUD", "crosshair_dot_size", 1.4)
+	var dot_ok: bool = is_equal_approx(hud_d.crosshair_dot_size, 1.4) and hud_d.dot_ring_shows(4.0) and not hud_d.dot_ring_shows(3.5) \
+		and lab.knob_doc("HUD", "crosshair_dot_size") != "" and lab.path_of("HUD", "Crosshair look").begins_with("HUD & screen  ›  Crosshair")
+	lab.set_value("HUD", "crosshair_edge", 0.3)
+	lab.set_value("HUD", "crosshair_size", 1.6)
+	lab.set_value("HUD", "crosshair_dot_width", 3.0)
+	dot_ok = dot_ok and not hud_d.dot_ring_shows(4.0) and lab.knob_doc("HUD", "crosshair_dot_width") != "" and lab.knob_doc("HUD", "crosshair_dot_height") != ""   # (a wide dot: the ring waits till the spread is past its ends)
+	lab.set_value("HUD", "crosshair_dot_width", null)
+	dot_ok = dot_ok and hud_d.dot_ring_shows(3.5) and is_equal_approx(hud_d.crosshair_size, 1.6) and lab.knob_doc("HUD", "crosshair_edge") != "" and lab.knob_doc("HUD", "crosshair_size") != ""
+	for p: String in ["crosshair_dot_size", "crosshair_dot_width", "crosshair_dot_height", "crosshair_edge", "crosshair_size"]:
+		lab.set_value("HUD", p, null)
+	_check("crosshair: the dot's size, width and height, every crosshair's dark edge and the cross and circle's size are settings (HUD & screen > Crosshair); the dot's spread ring shows once the spread is wider than the dot (4 px with a 1.4 dot: it used to hide under 6; 3.5 px with a thin edge)",
+		dot_ok and is_equal_approx(hud_d.crosshair_dot_size, 2.2), [hud_d.crosshair_dot_size, lab.path_of("HUD", "Crosshair look")])
 	lab.set_value("Sound", "shot_vol", 0.0)
 	_check("sound tab: muting one sound", is_equal_approx(float(sfx._sound_vol.get("shot", 1.0)), 0.0))
 	lab.set_value("Sound", "shot_vol", null)

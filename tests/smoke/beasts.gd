@@ -161,13 +161,16 @@ func _pack_mode_checks(mode: int, who: String, pack_size: int, at_once := 1) -> 
 	var busy := {}
 	for i in 900:
 		await physics_frame
-		var now := 0
+		var hitting: Array = []
 		for x in living.call():
 			var hits: bool = x.situation == &"move" and x.move != null and x.move.is_attack()
-			now += 1 if hits else 0
+			if hits:
+				hitting.append(x)
 			attacks += 1 if hits and not busy.get(x, false) else 0
 			busy[x] = hits
-		most = maxi(most, now)
+		for x in hitting:   # (ones that take turns do it with those near them, FighterDef.turns_within: two far apart may each go)
+			var near: int = hitting.filter(func(o) -> bool: return x.def.take_turns <= 0 or o.global_position.distance_to(x.global_position) <= x.def.turns_within).size()
+			most = maxi(most, near)
 	for x in living.call():
 		x.health.take_damage(99999.0, x.global_position, false)
 	await _frames(5)

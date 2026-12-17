@@ -81,7 +81,7 @@ const TABS := [
 		["Souls rules (experiment)", ["Player/Souls rules", "Dash/Souls rules"]],
 	]],
 	["HUD & screen", [
-		["Crosshair", ["HUD/Indicators", "HUD/Crosshair color"]],
+		["Crosshair", ["HUD/Indicators", "HUD/Crosshair look"]],
 		["Hit marker", ["HUD/Hit marker"]],
 		["Rings round the crosshair", ["HUD/Health ring", "HUD/Rings round the crosshair"]],
 		["Words under the crosshair", ["HUD/Words under the crosshair"]],
@@ -301,7 +301,7 @@ const GROUP_NAMES := {
 	"FX/Flying bits": "Pieces of the body",
 	"FX/Transparency": "Opacity of all effects",
 	"HUD/Indicators": "On and off",
-	"HUD/Crosshair color": "Color",
+	"HUD/Crosshair look": "Look",
 	"Engine/Frame rate": "Frame rate limit and vsync",
 	"HUD/Health ring": "Health and dashes",
 	"HUD/Rings round the crosshair": "Reload, charge and ammo",
