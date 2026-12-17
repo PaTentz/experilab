@@ -23,7 +23,9 @@ extends Node3D
 ## How every gun moves with you (each gun's own weight scales it: the Handling knobs in its section).
 @export var motion_on := true   ## the gun moves with you: trails your turns, steps with you, breathes when still, jolts when you jump, land, dash, get hit or fire the hook. Off: it sits still on screen
 @export_range(0.0, 3.0) var look_lag := 1.0     ## how far the gun trails behind when you turn the view
-@export_range(0.0, 3.0) var move_lean := 1.0    ## how much running, strafing, jumping and falling push the gun around
+@export_range(0.0, 3.0) var move_lean := 1.0    ## how much strafing, jumping and falling push the gun around (running forward: Run Pullback)
+@export_range(0.0, 3.0) var run_pullback := 1.0 ## how far the gun falls back toward you (and dips a little) when you run forward, more the faster you go. Less = it stays out in view at speed; 0 = it doesn't move back
+@export_range(0.0, 0.5, 0.005) var run_pullback_max := 0.09 ## the furthest back running forward takes it, in metres, however fast you go (a heavy gun: a little more). Less = it never hides much, even at dash speed
 @export_range(4.0, 40.0) var sway_spring := 16.0 ## how fast the gun springs back into place (lower = looser and floatier)
 @export_range(0.0, 1.0) var sway_bounce := 0.35  ## how much the gun overshoots before settling (0 = no overshoot)
 @export_range(0.0, 3.0) var step_bob := 1.0     ## how much each step shows (a figure-eight with a dip per footfall)
@@ -196,6 +198,8 @@ func _process(delta: float) -> void:
 	motion.enabled = motion_on
 	motion.look_lag = look_lag
 	motion.move_lean = move_lean
+	motion.pullback = run_pullback
+	motion.pullback_max = run_pullback_max
 	motion.spring = sway_spring
 	motion.bounce = sway_bounce
 	motion.steps = step_bob

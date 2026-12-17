@@ -601,7 +601,7 @@ func set_value(section: String, prop: String, value: Variant) -> void:
 		_refresh_row(section, prop)
 		return
 	var ov: Dictionary = _overrides.get(section, {})
-	if value == null or _same(value, default_value(section, prop)):
+	if value == null or (_same(value, default_value(section, prop)) and not (section == "Gun motion" and prop == "run_pullback" and ov.has("move_lean"))):   # (Run Pullback at 1 beside a tuned Movement Sway stays saved, or the next start would carry Movement Sway into it again: _moved)
 		ov.erase(prop)
 	else:
 		ov[prop] = _to_json(value)
@@ -967,6 +967,9 @@ static func _moved(ov: Dictionary) -> Dictionary:
 				ov.erase(o[0])
 	_split_explosions(ov)
 	_split_effects(ov)
+	var gm: Variant = ov.get("Gun motion")   # (2026-12-17: running forward got its own setting, Run Pullback, out of Movement Sway: it starts where that was)
+	if gm is Dictionary and (gm as Dictionary).has("move_lean") and not (gm as Dictionary).has("run_pullback"):
+		gm["run_pullback"] = gm["move_lean"]
 	return ov
 
 

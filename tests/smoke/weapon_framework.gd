@@ -2197,3 +2197,33 @@ func _charged_checks(player) -> void:
 		and hit.slice(0, 4).all(func(d: float) -> bool: return d >= each - 0.01) and hit[4] == 0.0 and resting and plain[0] > hit[0], [half, early, full, hit, each, resting, plain])
 	for f in fs:
 		f.queue_free()
+
+
+## Run Pullback (the user, 2026-12-17: "i like the left right swaying, but i d want the front and the back in separate
+## settings, so that i can tweak the back one, and the weapon won't hide that much while running forward"): running
+## forward pulls the gun back by Run Pullback alone (at 0 it stays put), as far as Run Pullback Limit, strafing still by Movement Sway; saved
+## tuning from before carries Movement Sway into it, and a Run Pullback set back to 1 stays.
+func _pullback_checks() -> void:
+	var HM = load("res://scripts/weapons/held_motion.gd")
+	var lab = root.get_node("Lab")
+	var run := Vector3(0, 0, -15.0)
+	var side := Vector3(15.0, 0, 0)
+	var none: Vector3 = HM.sway_target(Vector2.ZERO, run, 1.0, 3.0, 1.0, 0.0)[0]
+	var some: Vector3 = HM.sway_target(Vector2.ZERO, run, 1.0, 3.0, 1.0, 1.0)[0]
+	var far: Vector3 = HM.sway_target(Vector2.ZERO, run * 3.0, 1.0, 3.0, 1.0, 3.0, 0.2)[0]
+	var limited: Vector3 = HM.sway_target(Vector2.ZERO, run * 3.0, 1.0, 3.0, 1.0, 3.0, 0.09)[0]
+	var strafe0: Vector3 = HM.sway_target(Vector2.ZERO, side, 1.0, 3.0, 1.0, 0.0)[0]
+	var strafe3: Vector3 = HM.sway_target(Vector2.ZERO, side, 1.0, 3.0, 1.0, 3.0)[0]
+	var sword: Vector3 = HM.sway_target(Vector2.ZERO, run, 1.0, 3.0)[0]   # (the sword: Movement Sway for all of it, as before)
+	var carried: Dictionary = lab._moved({"Gun motion": {"move_lean": 3.0}})
+	var kept: Dictionary = lab._moved({"Gun motion": {"move_lean": 3.0, "run_pullback": 0.5}})
+	lab.set_value("Gun motion", "move_lean", 3.0)
+	lab.set_value("Gun motion", "run_pullback", 1.0)
+	var stays: bool = lab._overrides.get("Gun motion", {}).has("run_pullback")
+	var view = get_first_node_in_group("player").gun.view
+	var live: float = view.run_pullback
+	lab.set_value("Gun motion", "run_pullback", null)
+	lab.set_value("Gun motion", "move_lean", null)
+	_check("Run Pullback: running forward pulls the gun back by it alone (0: not at all), as far as Run Pullback Limit; strafing by Movement Sway; old tuning carries Movement Sway into it, and 1 beside a tuned Movement Sway stays saved",
+		none == Vector3.ZERO and some.z > 0.03 and is_equal_approx(far.z, 0.2) and is_equal_approx(limited.z, 0.09) and strafe0 == strafe3 and strafe0.x < -0.05 and is_equal_approx(sword.z, 0.09)
+		and carried["Gun motion"].get("run_pullback") == 3.0 and kept["Gun motion"]["run_pullback"] == 0.5 and stays and live == 1.0, [none, some, far, strafe0, strafe3, sword, carried, kept, stays, live])

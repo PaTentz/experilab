@@ -411,6 +411,8 @@ const NAMES := {
 		"motion_on": "Gun Sway",
 		"look_lag": "Turn Sway",
 		"move_lean": "Movement Sway",
+		"run_pullback": "Run Pullback",
+		"run_pullback_max": "Run Pullback Limit",
 	},
 	"Sword": {
 		"enabled": "In Loadout",

@@ -131,6 +131,7 @@ func _sections() -> Array:
 		["riflelook", func() -> void: await _rifle_look(_p())],
 		["heat", func() -> void: await _heat_checks(_p())],
 		["charged", func() -> void: await _charged_checks(_p())],
+		["pullback", func() -> void: _pullback_checks()],
 		["names", func() -> void: _name_lookup_checks()],
 		["grapple", func() -> void: await _grapple_checks(_p())],
 		["hookaim", func() -> void: await _hook_aim_checks(_p())],
