@@ -46,7 +46,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.022, 0.034, 0.075, 0.09),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0.0649, -0.099), Vector3(0, 0.0649, 0.0088), Vector3(0, 0.0649, 0.0022), Vector3(0, 0.0649, -0.1034), Vector3(0, 0.0649, -0.099)]
+"values": [Vector3(0, 0.08024, -0.1224), Vector3(0, 0.08024, 0.01088), Vector3(0, 0.08024, 0.00272), Vector3(0, 0.08024, -0.12784), Vector3(0, 0.08024, -0.1224)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -58,7 +58,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.018, 0.07, 0.09),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0.0682, 0.176), Vector3(0, 0.0682, 0.2222), Vector3(0, 0.0682, 0.176), Vector3(0, 0.0682, 0.176)]
+"values": [Vector3(0, 0.08432, 0.09904), Vector3(0, 0.08432, 0.15616), Vector3(0, 0.08432, 0.09904), Vector3(0, 0.08432, 0.09904)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -70,7 +70,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.022, 0.075, 0.09),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(-0.0836, 0.1232, -0.1133), Vector3(-0.0836, 0.1232, -0.1023), Vector3(-0.0836, 0.1232, -0.1133), Vector3(-0.0836, 0.1232, -0.1133)]
+"values": [Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.12648), Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.14008)]
 }
 
 tracks/3/type = "value"
@@ -138,7 +138,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.07, 0.1, 0.2, 0.36, 0.52, 0.58, 0.61, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, -0.099, -0.121), Vector3(0, -0.099, -0.121), Vector3(0, -0.132, -0.121), Vector3(0.022, -0.473, -0.066), Vector3(0.022, -0.473, -0.088), Vector3(0, -0.154, -0.121), Vector3(0, -0.0924, -0.121), Vector3(0, -0.099, -0.121), Vector3(0, -0.099, -0.121)]
+"values": [Vector3(0, -0.1224, -0.1496), Vector3(0, -0.1224, -0.1496), Vector3(0, -0.1632, -0.1496), Vector3(0.0272, -0.5848, -0.0816), Vector3(0.0272, -0.5848, -0.1088), Vector3(0, -0.1904, -0.1496), Vector3(0, -0.11424, -0.1496), Vector3(0, -0.1224, -0.1496), Vector3(0, -0.1224, -0.1496)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -150,7 +150,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.66, 0.72, 0.8, 0.83, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(-0.0836, 0.1232, -0.1133), Vector3(-0.0836, 0.1232, -0.1133), Vector3(-0.0836, 0.1232, -0.0033), Vector3(-0.0836, 0.1232, -0.0033), Vector3(-0.0836, 0.1232, -0.1133), Vector3(-0.0836, 0.1232, -0.1133)]
+"values": [Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.00408), Vector3(-0.10336, 0.15232, -0.00408), Vector3(-0.10336, 0.15232, -0.14008), Vector3(-0.10336, 0.15232, -0.14008)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -162,7 +162,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.08, 0.12, 0.8, 0.83, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0.0649, -0.099), Vector3(0, 0.0649, -0.099), Vector3(0, 0.0649, 0.0022), Vector3(0, 0.0649, 0.0022), Vector3(0, 0.0649, -0.099), Vector3(0, 0.0649, -0.099)]
+"values": [Vector3(0, 0.08024, -0.1224), Vector3(0, 0.08024, -0.1224), Vector3(0, 0.08024, 0.00272), Vector3(0, 0.08024, 0.00272), Vector3(0, 0.08024, -0.1224), Vector3(0, 0.08024, -0.1224)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -210,6 +210,7 @@ _data = {
 script = ExtResource("1_model")
 casing = ExtResource("m_casing")
 casing_material = ExtResource("brass")
+calm_embers = 0.4
 
 [node name="Rails" type="MeshInstance3D" parent="." groups=["gets_hot"]]
 material_override = ExtResource("steel")
@@ -260,31 +261,31 @@ cast_shadow = 0
 mesh = ExtResource("m_hoses")
 
 [node name="Bolt" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0649, -0.099)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08024, -0.1224)
 material_override = ExtResource("bright")
 cast_shadow = 0
 mesh = ExtResource("m_bolt")
 
 [node name="Piston" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06820000000000001, 0.17600000000000002)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, 0.09904)
 material_override = ExtResource("bright")
 cast_shadow = 0
 mesh = ExtResource("m_piston")
 
 [node name="Mag" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.099, -0.12100000000000001)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1224, -0.1496)
 material_override = ExtResource("steel")
 cast_shadow = 0
 mesh = ExtResource("m_mag")
 
-[node name="Cells" type="MeshInstance3D" parent="Mag"]
+[node name="Cells" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 material_override = ExtResource("lamps")
 cast_shadow = 0
 mesh = ExtResource("m_cells")
 
 [node name="Handle" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08360000000000001, 0.12320000000000002, -0.1133)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10336, 0.15232, -0.14008)
 material_override = ExtResource("brass")
 cast_shadow = 0
 mesh = ExtResource("m_handle")
@@ -296,7 +297,7 @@ cast_shadow = 0
 mesh = SubResource("mesh_grip")
 
 [node name="Claw1" type="Node3D" parent="."]
-transform = Transform3D(0.70711, 0.70711, 0, -0.70711, 0.70711, 0, 0, 0, 1, 0.04045, 0.10865, -0.803)
+transform = Transform3D(0.70711, 0.70711, 0, -0.70711, 0.70711, 0, 0, 0, 1, 0.05001, 0.13433, -0.748)
 
 [node name="Bone" type="MeshInstance3D" parent="Claw1" groups=["gets_hot"]]
 material_override = ExtResource("pale")
@@ -304,7 +305,7 @@ cast_shadow = 0
 mesh = ExtResource("m_claw")
 
 [node name="Claw2" type="Node3D" parent="."]
-transform = Transform3D(0.70711, -0.70711, 0, 0.70711, 0.70711, 0, 0, 0, 1, -0.04045, 0.10865, -0.803)
+transform = Transform3D(0.70711, -0.70711, 0, 0.70711, 0.70711, 0, 0, 0, 1, -0.05001, 0.13433, -0.748)
 
 [node name="Bone" type="MeshInstance3D" parent="Claw2" groups=["gets_hot"]]
 material_override = ExtResource("pale")
@@ -312,7 +313,7 @@ cast_shadow = 0
 mesh = ExtResource("m_claw")
 
 [node name="Claw3" type="Node3D" parent="."]
-transform = Transform3D(-0.70711, -0.70711, 0, 0.70711, -0.70711, 0, 0, 0, 1, -0.04045, 0.02775, -0.803)
+transform = Transform3D(-0.70711, -0.70711, 0, 0.70711, -0.70711, 0, 0, 0, 1, -0.05001, 0.03431, -0.748)
 
 [node name="Bone" type="MeshInstance3D" parent="Claw3" groups=["gets_hot"]]
 material_override = ExtResource("pale")
@@ -320,7 +321,7 @@ cast_shadow = 0
 mesh = ExtResource("m_claw")
 
 [node name="Claw4" type="Node3D" parent="."]
-transform = Transform3D(-0.70711, 0.70711, 0, -0.70711, -0.70711, 0, 0, 0, 1, 0.04045, 0.02775, -0.803)
+transform = Transform3D(-0.70711, 0.70711, 0, -0.70711, -0.70711, 0, 0, 0, 1, 0.05001, 0.03431, -0.748)
 
 [node name="Bone" type="MeshInstance3D" parent="Claw4" groups=["gets_hot"]]
 material_override = ExtResource("pale")
@@ -328,7 +329,7 @@ cast_shadow = 0
 mesh = ExtResource("m_claw")
 
 [node name="Muzzle" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0682, -0.902)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08432, -0.8704)
 
 [node name="Hold" type="Node3D" parent="."]
 
