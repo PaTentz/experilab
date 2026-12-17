@@ -23,7 +23,7 @@ consultant all read these files.
 3. Make its model (copy a `*_hands.tscn`) and set `hands_model`.
 4. Add the WeaponDef at the END of `weapons` in the roster (resources/weapons/roster.tres, in the
    Inspector), and into its `key_order` where its number key should be (left out: it goes last).
-   The roster also says what a new player carries (`default_loadout`) and where weapons sit on
+   The roster also says the weapon in your hands when you start (`start_weapon`: the hand cannon), what a new player carries (`default_loadout`) and where weapons sit on
    the wheel before it's arranged (`default_wheel`: 8 places, up first, then clockwise).
 5. Tune it in the Lab (its own section) and save the numbers into its WeaponStats.
 

@@ -93,13 +93,13 @@ func _run_checks(_main, _player) -> void:
 	hr.damage = 12.0
 	player.gun.fired.emit()
 	player.gun.fired.emit()
-	player.arsenal.landed.emit(Weapons.def(0), &"fire", hr)
+	player.arsenal.landed.emit(Weapons.def(player.arsenal.weapon), &"fire", hr)   # (the held gun fired those shots)
 	player.invulnerable = false
 	player.take_hit(10.0, Vector3.FORWARD, "test poke")
 	player.take_hit(9999.0, Vector3.FORWARD, "test poke")
 	await _frames(2)
 	var st: Dictionary = summary[0] if not summary.is_empty() else {}
-	var gun_id := String(Weapons.def(0).id)
+	var gun_id := String(Weapons.def(player.arsenal.weapon).id)
 	_check("recorder: a fight's numbers count each shot and its damage once, the last burst too", st.get("shots") == 2.0 and st.get("shots_" + gun_id) == 2.0
 		and st.get("gun_hits") == 1.0 and st.get("gun_crits") == 1.0 and st.get("gun_dmg") == 12.0 and st.get("dmg_" + gun_id) == 12.0
 		and float(st.get("hurt_test poke", 0.0)) > 10.0 and tel._burst.is_empty(), st)

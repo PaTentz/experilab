@@ -13,6 +13,10 @@ extends Resource
 ## goes last. Keys stay put whatever you carry: a weapon you don't carry leaves its key unused.
 @export var key_order: Array[WeaponDef] = []
 
+## The weapon in your hands when you start (or come back after dying). If you don't carry it, the
+## first one you carry. Empty = the first in the list above.
+@export var start_weapon: WeaponDef
+
 ## What a new player carries (a loadout's slots, in order), until they pick their own (pause menu >
 ## Loadout).
 @export var default_loadout: Array[WeaponDef] = []
