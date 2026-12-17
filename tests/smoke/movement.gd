@@ -819,6 +819,32 @@ func _grapple_checks(player) -> void:
 	var g = player.grapple
 	g.hold_to_hang = false   # the test fires from code, not by holding E
 	var box := _test_box(Vector3(-30, 3.75, 18), Vector3(4, 7.5, 4))   # a tower: wall down to the floor
+	await _frames(2)
+	# Minimum Range: aim at something nearer than it and the hook doesn't shoot (no throw, no miss,
+	# no waiting press); farther, it shoots as always; 0 = always.
+	var keep_hang: bool = g.hold_to_hang
+	g.hold_to_hang = true
+	var tries := []
+	for c: Array in [[3.0, 2.0], [3.0, 5.0], [0.0, 2.0]]:   # [Minimum Range, metres from the wall]
+		g.min_range = c[0]
+		g.release()
+		_put(player, Vector3(-30, 0.05, 20.0 + c[1] + 0.3))   # (the tower: its face at z = 20)
+		player.rotation.y = 0.0
+		player.head.rotation.x = 0.0
+		await _frames(int(g.cooldown * 60.0) + 10)
+		var shots_before: int = g.shots
+		Input.action_press("grapple")
+		await _frames(30)   # (past the waiting press)
+		Input.action_release("grapple")
+		tries.append([c[0], c[1], g.shots - shots_before, g.too_close])
+		await _frames(5)
+	g.min_range = 0.0
+	g.hold_to_hang = keep_hang
+	g.release()
+	while g.state != g.IDLE:
+		await physics_frame
+	_check("grapple Minimum Range 3: a wall 2 m away gets no throw at all (not even a miss); 5 m away it throws; at 0 the 2 m wall is hooked as always",
+		tries[0][2] == 0 and tries[0][3] and tries[1][2] == 1 and tries[2][2] == 1, tries)
 	_put(player, Vector3(-30, 0.05, 30))
 	player.rotation.y = 0.0
 	player.head.rotation.x = atan2(7.2 - 1.6, 10.0)   # the block's front face

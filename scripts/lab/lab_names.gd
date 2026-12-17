@@ -721,6 +721,7 @@ const NAMES := {
 	"Grapple": {
 		"enabled": "Grappling Hook",
 		"grapple_range": "Hook Range",
+		"min_range": "Minimum Range",
 		"cooldown": "Hook Cooldown",
 		"show_ring": "Show Range Ring",
 		"enemy_first": "Enemies First",

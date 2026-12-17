@@ -19,6 +19,7 @@ signal slingshot_fired(boost: float)   ## let go at the sweet spot: a burst of s
 @export_group("Hook")
 @export var enabled := true   ## you have the grappling hook (hold Q)
 @export var grapple_range := 42.0   ## how far the hook reaches, in metres
+@export_range(0.0, 20.0, 0.1, "or_greater", "suffix:m") var min_range := 0.0   ## aiming at something closer than this (metres) and the hook does not shoot at all: no throw, no miss (0 = it always shoots). More = no hooking what is right in front of you
 @export var hook_speed := 140.0          ## how fast the hook flies out, in m/s
 @export var cooldown := 0.45   ## seconds before you can hook again after letting go
 @export var hold_to_hang := true         ## hold the key to stay on the rope (off: tap to hook, tap again to let go)
@@ -124,6 +125,7 @@ const HOOK := preload("res://scenes/fx/grapple_hook.tscn")
 var state := IDLE
 var anchor := Vector3.ZERO
 var aim_hit := false          ## something hookable under the crosshair (HUD)
+var too_close := false        ## what you aim at is nearer than Minimum Range: the hook will not shoot
 var _target: Node3D           ## anchor follows this (moving bodies, e.g. a boss)
 var _aim := {}   ## the last look for what's in reach (_find_target, every 2nd tick while idle)
 var _local := Vector3.ZERO    ## anchor in _target's space
@@ -294,6 +296,7 @@ func after_step(delta: float) -> void:
 	var pressing: bool = _buffer_t >= 0.0 or (InputMap.has_action("grapple") and Input.is_action_just_pressed("grapple"))
 	if not (enabled and state == IDLE):
 		_aim = {}
+		too_close = false
 	elif pressing or Engine.get_physics_frames() % 2 == 0:
 		_aim = _find_target()
 	var aim := _aim
@@ -310,7 +313,7 @@ func after_step(delta: float) -> void:
 			release(true)
 		elif hold_to_hang and not Input.is_action_pressed("grapple") and _buffer_t >= 0.0:
 			_buffer_t = -1.0   # let go while it waited: a quick tap with nothing in reach is a plain miss
-			if state == IDLE and _ready_to_fire():
+			if state == IDLE and _ready_to_fire() and not too_close:
 				_throw({})
 	_tick_buffer(delta, aim)
 	match state:
@@ -418,7 +421,10 @@ func fling() -> void:
 func fire() -> bool:
 	if not _ready_to_fire():
 		return false
-	_throw(_find_target())
+	var hit := _find_target()
+	if too_close:
+		return false
+	_throw(hit)
 	return true
 
 
@@ -427,7 +433,7 @@ func fire() -> bool:
 ## press a hair early (flying toward an edge, coming off the last rope) still catches.
 ## `aim` = this frame's _find_target() (already worked out for the HUD).
 func press(aim: Dictionary = {}) -> bool:
-	if not enabled or state != IDLE:
+	if not enabled or state != IDLE or too_close:
 		return false
 	var ready := _ready_to_fire()
 	if ready and not aim.is_empty():
@@ -455,7 +461,7 @@ func _tick_buffer(delta: float, aim: Dictionary) -> void:
 		_throw(aim)
 		return
 	_buffer_t -= delta
-	if _buffer_t < 0.0 and _ready_to_fire():
+	if _buffer_t < 0.0 and _ready_to_fire() and not too_close:
 		_throw({})
 
 
@@ -758,7 +764,23 @@ const RINGS := [[0.34, 6], [0.67, 10], [1.0, 14]]
 ##   building behind it was what the crosshair touched).
 ## - Nothing dead under it: the nearest thing within aim_assist_deg, where ledge tops (a wall
 ##   hit just under a walkable top catches on that top) and enemies count as nearer.
+## What the hook would catch now, or {} - also when it is under Minimum Range (too_close says so).
 func _find_target() -> Dictionary:
+	too_close = false
+	if min_range > 0.0:
+		var cam := player.camera.global_transform
+		var under := _ray(player.get_world_3d().direct_space_state, cam.origin, cam.origin - cam.basis.z * min_range, _hook_mask())
+		if not under.is_empty():   # (anything solid under the crosshair that close: no shot)
+			too_close = true
+			return {}
+	var hit := _pick_target()
+	if min_range > 0.0 and not hit.is_empty() and player.camera.global_position.distance_to(hit["position"]) < min_range:
+		too_close = true
+		return {}
+	return hit
+
+
+func _pick_target() -> Dictionary:
 	var cam := player.camera.global_transform
 	var space := player.get_world_3d().direct_space_state
 	var eye := cam.origin
