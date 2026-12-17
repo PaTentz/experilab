@@ -26,6 +26,18 @@ extends Resource
 @export_range(0.01, 2.0, 0.01) var beam_time := 0.07
 ## Thicker the more you charge it (the rail).
 @export var by_charge := false
+## How soft its sides are: 0 = a hard bar with sharp sides, 0.5 = soft sides, 1 = light that fades out from the middle (it looks wider). (Bullets off in Soft bullets: always a hard bar.)
+@export_range(0.0, 1.0, 0.05) var bullet_softness := 0.8
+## The colour of its middle, where it burns hottest (how much of it is middle: Soft glow's White Center). White = a white-hot heart; the bullet's own colour = one colour all over.
+@export var middle_color := Color(1.0, 1.0, 1.0)
+## How thick its front end is, compared with the Width (1 = full). Less with Back Width 1 = it points forward like a spike.
+@export_range(0.0, 1.0, 0.05) var front_width := 1.0
+## How thick its back end is, compared with the Width (1 = full). Less = it tapers to a point behind, like a comet.
+@export_range(0.0, 1.0, 0.05) var back_width := 1.0
+## How much it fades toward its back end: 0 = as solid all along, 1 = its back end fades to nothing.
+@export_range(0.0, 1.0, 0.05) var back_fade := 0.6
+## How brightly it burns, times Soft glow's Glow Brightness: more = it lights up the air (bloom), 0 = flat colour.
+@export_range(0.0, 4.0, 0.05) var bullet_glow := 1.0
 
 @export_group("Flash at the gun's tip")
 ## The colour of the flash at the gun's tip when it fires (and of its light on what's near).
@@ -40,6 +52,24 @@ extends Resource
 @export_range(0.0, 0.3, 0.01) var flash_fade_in := 0.0
 ## How long that flash takes to fade out, in seconds. 0 = it just blinks off; more = it glows away.
 @export_range(0.0, 1.0, 0.01) var flash_fade_out := 0.0
+## How long the flash stays at full, times its usual (0.045 s for a light shot up to 0.07 s for the heaviest). More = a longer blaze, less = a blink.
+@export_range(0.0, 5.0, 0.05) var flash_time := 1.0
+## How far the flash stretches forward out of the barrel, times its size. More = a long tongue of fire, less = a flat burst.
+@export_range(0.1, 8.0, 0.05) var flash_length := 2.3
+## How wide the flash is across, times its size. More = a wide burst, less = a thin jet.
+@export_range(0.1, 4.0, 0.05) var flash_width := 1.05
+## How much each flash differs from the last in size and length: 0 = every one the same, 0.5 = wildly different.
+@export_range(0.0, 0.8, 0.01) var flash_randomness := 0.23
+## How many spikes the star has (with Flash Spikes above 0). Few = big blades, many = a spiky crown.
+@export_range(2, 16) var flash_spike_count := 5
+## How soft the flash's edges are: 0 = a hard shape, 0.5 = soft edges, 1 = light fading out from the middle. (Soft glow off: always hard.)
+@export_range(0.0, 1.0, 0.05) var flash_softness := 0.9
+## The colour of the flash's middle (how much of it is middle: Soft glow's White Center). White = white-hot; the Flash Color = one colour all over.
+@export var flash_middle_color := Color(1.0, 1.0, 1.0)
+## How strongly the flash lights up what's around you (the walls, your gun, your hand). 0 = no light.
+@export_range(0.0, 16.0, 0.1) var flash_light := 3.0
+## How far that light reaches, in metres.
+@export_range(0.5, 30.0, 0.5) var flash_light_reach := 5.0
 
 @export_group("Trail")
 ## How many seconds of its way the faint trail behind it covers. More = long lines in the air, 0 = no trail. (Not for a beam.)
@@ -48,6 +78,14 @@ extends Resource
 @export_range(0.05, 3.0, 0.05) var trail_width := 0.5
 ## How solid the trail looks: 0 = invisible, 1 = as solid as the bullet.
 @export_range(0.0, 1.0, 0.05) var trail_strength := 0.35
+## On = the trail has its own colour (Trail Color). Off = the bullet's colour.
+@export var trail_own_color := false
+## The trail's colour, with Trail Own Color on.
+@export var trail_color := Color(1.0, 1.0, 1.0)
+## How many seconds the trail hangs in the air where the shot went, before it fades. With this or Trail Fade Time above 0 the trail is the whole way the shot went and stays there (Trail Length is not used). 0 and 0 = it follows the bullet, as before.
+@export_range(0.0, 5.0, 0.05) var trail_stays := 0.0
+## How long the hanging trail takes to fade away, in seconds, each part from when the bullet passed it (so it fades from the gun outward).
+@export_range(0.0, 5.0, 0.05) var trail_fade_time := 0.0
 
 @export_group("Where it lands")
 ## How big the flash is on an enemy it hits. 0 = none.

@@ -692,7 +692,7 @@ func _color_checks(player) -> void:
 		got.all(func(c: Color) -> bool: return c.is_equal_approx(pink)) and US.DANGER == was["danger"]
 		and player.grapple.ROPE_MATERIAL.albedo_color.is_equal_approx(was["rope"]), [got, US.DANGER])
 
-	_soft_checks(player)
+	await _soft_checks(player)
 
 
 ## Round flashes are soft light, set from the Lab: the gun's, hits, explosions (which still fade to nothing).
@@ -703,6 +703,7 @@ func _soft_checks(player) -> void:
 	var mats := func() -> Array:   # (what a bullet and its trail are drawn with)
 		var before: Array = fx._root.get_children()
 		var look = load("res://scripts/weapons/streak_def.gd").new()
+		look.bullet_softness = 0.45   # (each gun's own, with its shots)
 		fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -30)]), look, look.color, 1.0)
 		var out := []
 		for n in fx._root.get_children():
@@ -710,20 +711,19 @@ func _soft_checks(player) -> void:
 				out.append(n.material_override)
 				n.queue_free()
 		return out
-	lab.set_value("FX", "bullet_softness", 0.45)
 	var softs: Array = mats.call()
 	lab.set_value("FX", "soft_bullets", false)
 	lab.set_value("FX", "soft_flashes", false)
 	var hards: Array = mats.call()
 	var old_ball = fx.soft(Color.RED)
-	lab.set_value("FX", "bullet_softness", null)
 	lab.set_value("FX", "soft_bullets", null)
 	lab.set_value("FX", "soft_flashes", null)
-	_check("soft bullets: the bullet and its trail are soft as set, and the switches bring back the old bullets and flashes",
+	_check("soft bullets: the bullet and its trail are as soft as their gun's Softness, and the switches bring back the old bullets and flashes",
 		softs.size() == 2 and softs.all(func(m) -> bool: return m is ShaderMaterial and is_equal_approx(m.get_shader_parameter("softness"), 0.45))
 		and hards.size() == 2 and hards.all(func(m) -> bool: return m is StandardMaterial3D)
 		and old_ball.get_shader_parameter("softness") == 0.0 and old_ball.get_shader_parameter("core") == 0.0 and old_ball.get_shader_parameter("glow") == 0.0
 		and fx.soft_bullets and fx.soft_flashes, [softs, hards])
+	await _bullet_shape_checks(fx)
 	var users := []   # (one slider once faded ten other things: it may only be read by the hit numbers and words)
 	var dirs := ["res://scripts"]
 	var looked := 0
@@ -738,14 +738,17 @@ func _soft_checks(player) -> void:
 				if not file in ["fx.gd", "lab_names.gd"] and (code.contains("pop_opacity") or code.contains("pop_size")):
 					users.append(file)
 	_check("pop-ups: the hit numbers' one slider reaches nothing but them (no other script reads it)", looked > 100 and users.is_empty(), [looked, users])
-	lab.set_value("FX", "glow_softness", 0.35)
-	lab.set_value("Pistol shots", "flash_spikes", 0.2)
-	lab.set_value("Pistol shots", "flash_size", 3.0)
+	var flash_new := {"flash_softness": 0.35, "flash_spikes": 0.2, "flash_size": 3.0, "flash_randomness": 0.0, "flash_width": 0.5, "flash_length": 4.0,
+		"flash_spike_count": 9, "flash_middle_color": Color(1, 0, 0), "flash_light": 7.0, "flash_light_reach": 12.0, "flash_time": 2.0}
+	for k: String in flash_new:
+		lab.set_value("Pistol shots", k, flash_new[k])
 	player.gun.ammo = 5
 	player.gun.view.flash_in(player.gun.def().streak_now())
 	player.gun.view.shot(0.0, 0.0)
 	var m = player.gun.view.flash.material_override
 	var big: float = player.gun.view.flash.scale.x
+	var fv = player.gun.view
+	var flash_shape: Array = [fv.flash.scale / 3.0, m.get_shader_parameter("spike_count"), m.get_shader_parameter("middle"), fv.flash_light.light_energy, fv.flash_light.omni_range, fv._flash_time]
 	var got := [m.get_shader_parameter("softness"), m.get_shader_parameter("spikes"), big]
 	var ball = fx.soft(Color(1, 0, 0, 0.8), 0.0)
 	var tw := create_tween()
@@ -754,11 +757,13 @@ func _soft_checks(player) -> void:
 	var half: float = (ball.get_shader_parameter("color") as Color).a
 	tw.custom_step(0.6)
 	var gone: float = (ball.get_shader_parameter("color") as Color).a
-	lab.set_value("FX", "glow_softness", null)
-	lab.set_value("Pistol shots", "flash_spikes", null)
-	lab.set_value("Pistol shots", "flash_size", null)
-	_check("soft glow: the Lab's softness, spikes and size reach the gun's flash, and a soft ball fades to nothing",
-		is_equal_approx(got[0], 0.35) and is_equal_approx(got[1], 0.2) and big >= 2.39 and is_equal_approx(half, 0.4) and is_zero_approx(gone)
+	for k: String in flash_new:
+		lab.set_value("Pistol shots", k, null)
+	var flash_ok: bool = flash_shape[0].is_equal_approx(Vector3(0.5, 0.5, 4.0)) and is_equal_approx(flash_shape[1], 9.0) and flash_shape[2] == Color(1, 0, 0) \
+		and is_equal_approx(flash_shape[3], 7.0) and is_equal_approx(flash_shape[4], 12.0) and is_equal_approx(flash_shape[5], 0.09)
+	_check("gun flash: its own Flash Width and Length (Randomness 0: exactly them), Spike Count, Middle Color, Light, Light Reach and Time (x2: 0.09 s)", flash_ok, flash_shape)
+	_check("soft glow: the gun's Flash Softness, spikes and size reach its flash, and a soft ball fades to nothing",
+		is_equal_approx(got[0], 0.35) and is_equal_approx(got[1], 0.2) and big >= 1.49 and is_equal_approx(half, 0.4) and is_zero_approx(gone)
 		and ball.get_shader_parameter("glow") == 0.0, [got, half, gone])
 
 
@@ -953,3 +958,40 @@ func _contact_checks() -> void:
 	var back := [ProjectSettings.get_setting(key + "enabled"), ProjectSettings.get_setting(key + "shadow_length")]
 	_check("contact shadows: the Lab switches them (World tab), with length and thickness, and back", lab.tab_of_group("Engine", "Contact shadows") == "World" and got[0] == true and got[1] == 2 and is_equal_approx(got[2], 0.05)
 		and was[0] == false and back == was, [was, got, back])
+
+
+## Each gun's bullet: its middle colour, its taper, how its back fades, its glow; a trail of its own colour that hangs
+## where the shot went (one piece per bend) and is gone after it faded.
+func _bullet_shape_checks(fx) -> void:
+	var look = load("res://scripts/weapons/streak_def.gd").new()
+	look.middle_color = Color(1, 0, 0)
+	look.front_width = 1.0
+	look.back_width = 0.2
+	look.back_fade = 0.1
+	look.bullet_glow = 2.0
+	look.trail_own_color = true
+	look.trail_color = Color(0, 0, 1)
+	look.trail_stays = 0.2
+	look.trail_fade_time = 0.3
+	look.speed = 300.0
+	var before: Array = fx._root.get_children()
+	fx.streak(PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -30), Vector3(10, 50, -60)]), look, Color(1, 1, 0), 1.0)
+	var made: Array = fx._root.get_children().filter(func(n) -> bool: return not before.has(n))
+	var bullet = made[0].material_override
+	var trails: Array = made.slice(1)
+	var shaped: bool = bullet.get_shader_parameter("middle") == Color(1, 0, 0) and is_equal_approx(bullet.get_shader_parameter("back_w"), 0.2) \
+		and is_equal_approx(bullet.get_shader_parameter("tail"), 0.1) and is_equal_approx(bullet.get_shader_parameter("glow"), fx.glow_power * 2.0)
+	var hang: bool = trails.size() == 2 and trails.all(func(n) -> bool: return (n.material_override.get_shader_parameter("color") as Color).b == 1.0 \
+		and is_equal_approx(n.get_instance_shader_parameter("hang_stays"), 0.2) and is_equal_approx(n.get_instance_shader_parameter("hang_fade"), 0.3))
+	await _frames(12)   # (the bullet is past the bend: both pieces are out)
+	var both_out: bool = trails.all(func(n) -> bool: return is_instance_valid(n) and n.visible)
+	var t_now: float = trails[0].get_instance_shader_parameter("hang_t") if is_instance_valid(trails[0]) else -1.0
+	var still_bullet: bool = is_instance_valid(made[0])
+	await create_timer(0.2 + 0.3 + 0.4).timeout
+	var gone: bool = trails.all(func(n) -> bool: return not is_instance_valid(n))
+	var moved: Dictionary = load("res://scripts/autoload/lab.gd")._moved({"FX": {"bullet_softness": 0.0, "soft_bullets": true}})
+	var carried: bool = ["Pistol shots", "Assault rifle shots", "Shotgun shots", "Sniper shots", "Rail shots"].all(func(s: String) -> bool: return moved.get(s, {}).get("bullet_softness", -1.0) == 0.0) \
+		and not moved["FX"].has("bullet_softness")
+	_check("bullet softness: one tuned for all guns before goes to each gun's own Softness", carried, moved)
+	_check("bullet shape: its own Middle Color, Back Width (a taper), Back Fade and Glow; a trail of its own colour hangs where the shot went (a piece per bend), fades on its own clock and is gone after",
+		shaped and hang and both_out and t_now > 0.1 and gone, [shaped, hang, both_out, t_now, still_bullet, gone])

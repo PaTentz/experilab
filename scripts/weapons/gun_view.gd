@@ -30,7 +30,6 @@ extends Node3D
 @export_range(0.0, 3.0) var breathing := 1.0    ## how much the gun drifts when you stand still (0 = frozen)
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the gun
 
-const FLASH_LIGHT := 3.0   ## how strong the flash's light is
 const SLIDE_AT := Vector3(-0.06, -0.06, 0.05)   ## sliding: the gun pulled in low...
 const SLIDE_TURN := Vector3(-0.1, 0.05, 0.45)   ## ...and tilted hard
 const RELOAD_AT := Vector3(0.0, -0.12, 0.05)    ## reloading: the gun dips...
@@ -46,7 +45,7 @@ var _kick_v := 0.0   ## how fast that changes (a bounce springs)
 var _kick_twist := Vector2.ZERO   ## this shot's random twist (radians): turn, roll
 var _flash_time := 0.0       ## seconds of it left
 var _flash_age := 0.0
-var _flash_size := 1.0
+var _flash_look: StreakDef   ## how the flash looks (its gun's shots: size, shape, time, light)
 var _flash_full := 1.0       ## how solid it is at its brightest
 var _flash_up := 0.0         ## seconds it fades in
 var _flash_out := 0.0        ## seconds it fades out
@@ -119,9 +118,13 @@ func flash_in(look: StreakDef) -> void:
 	var m := flash.material_override as ShaderMaterial
 	m.set_shader_parameter(&"color", Color(c, 1.0))
 	m.set_shader_parameter(&"spikes", look.flash_spikes if Fx.soft_flashes else 0.0)
+	m.set_shader_parameter(&"spike_count", float(look.flash_spike_count))
+	m.set_shader_parameter(&"middle", look.flash_middle_color)
 	Fx.fit_soft(m)
-	_flash_size = look.flash_size
+	m.set_shader_parameter(&"softness", look.flash_softness if Fx.soft_flashes else 0.0)
+	_flash_look = look
 	flash_light.light_color = Color(c.r, c.g * 0.89, c.b)
+	flash_light.omni_range = look.flash_light_reach
 
 
 func _show_flash(age: float) -> void:
@@ -131,7 +134,7 @@ func _show_flash(age: float) -> void:
 	if _flash_out > 0.0 and age > 0.0:
 		k *= clampf(_flash_time / _flash_out, 0.0, 1.0)
 	flash.transparency = 1.0 - k
-	flash_light.light_energy = FLASH_LIGHT * k
+	flash_light.light_energy = (_flash_look.flash_light if _flash_look != null else 3.0) * k
 
 
 ## A shot just left: the gun kicks `kick` times its own Kick in your hands (WeaponStats kick_*) and
@@ -141,10 +144,13 @@ func shot(weight: float, kick: float) -> void:
 	_kick_v = 0.0
 	var side := deg_to_rad(gun.stats.kick_side) if gun.stats != null else 0.0
 	_kick_twist = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * side
-	_flash_time = lerpf(0.045, 0.07, weight) + _flash_up + _flash_out
+	var fl := _flash_look if _flash_look != null else StreakDef.new()
+	_flash_time = lerpf(0.045, 0.07, weight) * fl.flash_time + _flash_up + _flash_out
 	_flash_age = 0.0
 	flash.rotation.z = randf() * TAU
-	flash.scale = Vector3(randf_range(0.8, 1.3), randf_range(0.8, 1.3), randf_range(1.8, 2.8)) * lerpf(1.0, 1.25, weight) * _flash_size
+	var r := fl.flash_randomness
+	flash.scale = Vector3(fl.flash_width * (1.0 + randf_range(-r, r)), fl.flash_width * (1.0 + randf_range(-r, r)), fl.flash_length * (1.0 + randf_range(-r, r))) \
+		* lerpf(1.0, 1.25, weight) * fl.flash_size
 	if _shown != null:
 		_shown.fired()
 

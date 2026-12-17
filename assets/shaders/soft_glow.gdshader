@@ -11,6 +11,8 @@ uniform float softness : hint_range(0.0, 1.0) = 0.8; // 0 = a hard ball
 uniform float core : hint_range(0.0, 1.0) = 0.6;  // how white the middle is
 uniform float glow = 1.0;                         // extra brightness (the bloom picks it up)
 uniform float spikes : hint_range(0.0, 1.0) = 0.0; // 0 = round, 1 = a star (round its z axis)
+uniform float spike_count = 5.0;                  // how many points the star has
+uniform vec3 middle : source_color = vec3(1.0);   // the colour of its hot middle (core says how much)
 uniform float blend_near = 0.0;                   // fades where it meets a wall, over this share of its size (0 = cut off sharp)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
@@ -37,7 +39,7 @@ void fragment() {
 	DEPTH = inside ? 1.0 : FRAGCOORD.z;   // (from inside, walls nearer than its far side don't cut it off)
 	if (spikes > 0.0) {
 		float a = atan(q.y, q.x);
-		float star = 0.6 * pow(abs(cos(a * 2.5)), 6.0) + 0.4 * pow(abs(cos(a * 3.5 + 1.3)), 8.0);
+		float star = 0.6 * pow(abs(cos(a * 0.5 * spike_count)), 6.0) + 0.4 * pow(abs(cos(a * 0.5 * (spike_count + 2.0) + 1.3)), 8.0);
 		r *= mix(1.0, 0.45 + 0.55 * star, spikes);
 	}
 	float x = clamp(1.0 - length(q) / r, 0.0, 1.0);
@@ -51,6 +53,6 @@ void fragment() {
 		a *= mix(0.2, 1.0, smoothstep(0.3, 1.0, deep));
 	}
 	float hot = core * smoothstep(0.35, 0.9, x);
-	ALBEDO = mix(color.rgb, vec3(1.0), hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));
+	ALBEDO = mix(color.rgb, middle, hot) * (1.0 + glow * smoothstep(0.1, 1.0, x));
 	ALPHA *= a * color.a;
 }

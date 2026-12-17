@@ -10,6 +10,15 @@ uniform float softness : hint_range(0.0, 1.0) = 0.8; // how much of its thicknes
 uniform float core : hint_range(0.0, 1.0) = 0.6;     // how white the middle is
 uniform float glow = 1.0;                            // extra brightness (the bloom picks it up)
 uniform float tail : hint_range(0.0, 1.0) = 0.5;     // how much it fades towards its back end
+uniform vec3 middle : source_color = vec3(1.0);     // the colour of its hot middle (core says how much)
+uniform float front_w : hint_range(0.0, 1.0) = 1.0; // how thick its front end is, of its full thickness (the box is as thick as the thicker end)
+uniform float back_w : hint_range(0.0, 1.0) = 1.0;  // the same for its back end
+// A trail that hangs where the shot went (StreakDef trail_stays / trail_fade_time): each spot fades from when the
+// bullet passed it. hang_t: seconds since the shot; the box runs from where it was fired (+z end) forward.
+instance uniform float hang_t = 0.0;
+instance uniform float hang_speed = 0.0;   // 0 = it doesn't hang
+instance uniform float hang_stays = 0.0;
+instance uniform float hang_fade = 0.0;
 
 varying vec3 at;             // this spot and the eye, in metres, along the line's own axes
 varying vec3 eye;
@@ -33,9 +42,15 @@ void fragment() {
 	float z = clamp(eye.z - way.z * dot(eye.xy, way.xy) / flat2, -e, e);
 	vec3 to_mid = vec3(0.0, 0.0, z) - eye;
 	float d = length(to_mid - way * dot(to_mid, way));
-	float x = clamp(1.0 - d / max(r_out, 1e-6), 0.0, 1.0);
+	float front = e > 1e-4 ? 0.5 - 0.5 * z / e : 1.0;   // 1 at its front end, 0 at its back
+	float shape = mix(back_w, front_w, front) / max(max(back_w, front_w), 1e-3);
+	float x = clamp(1.0 - d / max(r_out * shape, 1e-6), 0.0, 1.0);
 	float a = smoothstep(0.0, max(softness, 0.02), x);
 	a *= mix(1.0, smoothstep(0.0, 1.0, 0.5 - 0.5 * z / max(e, 1e-4)), tail * step(1e-3, e));
-	ALBEDO = mix(color.rgb, vec3(1.0), core * smoothstep(0.45, 0.95, x)) * (1.0 + glow * smoothstep(0.1, 1.0, x));
+	if (hang_speed > 0.0) {
+		float age = hang_t - (half_len - z) / hang_speed;
+		a *= hang_fade > 1e-4 ? 1.0 - clamp((age - hang_stays) / hang_fade, 0.0, 1.0) : step(age, hang_stays);
+	}
+	ALBEDO = mix(color.rgb, middle, core * smoothstep(0.45, 0.95, x)) * (1.0 + glow * smoothstep(0.1, 1.0, x));
 	ALPHA *= a * color.a;
 }

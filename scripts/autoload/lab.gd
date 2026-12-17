@@ -982,6 +982,7 @@ static func _split_effects(ov: Dictionary) -> void:
 	_hand_out(ov, "Hit sparks", [], hits)
 	_hand_out(ov, "Other ground rings", [], ["Sword plunge ring", "Jump pad ring", "Checkpoint ring", "Falling rock ring", "Recording mark ring", "Winch: crash ring",
 		"Reaction: Chain shock ring", "Reaction: Flare ring", "Reaction: Shatter ring", "Reaction: Spike ring", "Reaction: Steam ring", "Reaction: Thaw ring"])
+	_hand_out(ov, "FX", ["bullet_softness"], ["Pistol shots", "Assault rifle shots", "Shotgun shots", "Sniper shots", "Rail shots"])   # (2026-12-17: each gun's bullets their own softness)
 	_hand_out(ov, "Small bursts", [], ["Heal flask burst sparks", "Lava burn burst sparks", "Breaking cover burst sparks", "Boss kill confetti", "Leprechaun gold sparks"])
 
 

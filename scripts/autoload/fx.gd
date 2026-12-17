@@ -65,15 +65,13 @@ const COIN_GOLD := Color(1.0, 0.8, 0.2)   ## the colour of coins on screen (the 
 @export_range(0.0, 1.0, 0.01) var hit_flash_fade_out := 0.0   ## how long that flash takes to fade out, in seconds. 0 = it shrinks away instead, as always
 
 @export_group("Soft bullets")
-## On = bullets, their trails and beams are soft lines of light. Off = the solid bars they were before.
+## On = bullets, their trails and beams are soft lines of light (how soft: each gun's Softness, with its shots). Off = the solid bars they were before.
 @export var soft_bullets := true
-## How soft bullets are: 0 = sharp sides, 0.5 = soft sides, 1 = light that fades out from the middle (they look wider).
-@export_range(0.0, 1.0, 0.05) var bullet_softness := 0.8
 
 @export_group("Soft glow")
 ## On = gun flashes, hits, explosions and kills are soft light. Off = the hard balls they were before (the sliders below do nothing to them then).
 @export var soft_flashes := true
-## How soft the edges of every round flash are (gun flashes, hits, explosions, kills, smoke): 0 = hard balls, 0.5 = soft edges, 1 = light that fades out from the middle.
+## How soft the edges of every round flash are (hits, explosions, kills, smoke; the flash at a gun's tip has its own, with its shots): 0 = hard balls, 0.5 = soft edges, 1 = light that fades out from the middle.
 @export_range(0.0, 1.0, 0.05) var glow_softness := 0.9
 ## How white-hot the middle of flashes and soft bullets is: 0 = one colour all over, 1 = a white heart with the colour round it.
 @export_range(0.0, 1.0, 0.05) var glow_core := 0.6
@@ -424,20 +422,28 @@ var _line_cache := {}
 
 ## What a bullet, its trail (`strength`: how solid) or a beam is drawn with: a soft line of light, or the
 ## solid bar it was (the Lab's soft_bullets). `tail`: how much it fades towards its back end. Shared per look.
-func soft_line(color: Color, tail: float, strength := 1.0) -> Material:
+func soft_line(color: Color, tail: float, strength := 1.0, look: StreakDef = null, taper := false) -> Material:
 	if not soft_bullets:
 		return unshaded(color) if strength >= 1.0 else _see_through(Color(color, strength))
-	var key := "%s %.2f %.2f" % [color.to_html(), tail, strength]
+	var soft := look.bullet_softness if look != null else 0.8
+	var mid := look.middle_color if look != null else Color.WHITE
+	var glow := look.bullet_glow if look != null else 1.0
+	var fw := look.front_width if look != null and taper else 1.0
+	var bw := look.back_width if look != null and taper else 1.0
+	var key := "%s %.2f %.2f %.2f %s %.2f %.2f %.2f" % [color.to_html(), tail, strength, soft, mid.to_html(), glow, fw, bw]
 	var m: ShaderMaterial = _line_cache.get(key)
 	if m == null:
 		m = ShaderMaterial.new()
 		m.shader = SOFT_BULLET
 		m.set_shader_parameter(&"color", Color(color, strength))
 		m.set_shader_parameter(&"tail", tail)
+		m.set_shader_parameter(&"middle", mid)
+		m.set_shader_parameter(&"front_w", fw)
+		m.set_shader_parameter(&"back_w", bw)
+		m.set_shader_parameter(&"softness", soft)
 		_line_cache[key] = m
-	m.set_shader_parameter(&"softness", bullet_softness)
 	m.set_shader_parameter(&"core", glow_core * strength)
-	m.set_shader_parameter(&"glow", glow_power * strength)
+	m.set_shader_parameter(&"glow", glow_power * glow * strength)
 	return m
 
 
@@ -468,7 +474,7 @@ func _show(m: GeometryInstance3D, opacity: float) -> void:
 
 # ---------------------------------------------------------------- effects
 
-func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07, beam := false) -> void:
+func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07, beam := false, look: StreakDef = null) -> void:
 	if mirror > 0:
 		Net.mirror_fx("tracer", [from, to, color, width, life])
 	if not tracers_enabled:
@@ -476,7 +482,7 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 	var length := from.distance_to(to)
 	if length < 0.1:
 		return
-	var m := _instance(_unit_box, soft_line(color, 0.0) if beam else unshaded(color), color.a)
+	var m := _instance(_unit_box, soft_line(color, 0.0, 1.0, look, true) if beam else unshaded(color), color.a)
 	m.global_position = (from + to) * 0.5
 	var d := (to - from).normalized()
 	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
@@ -492,10 +498,14 @@ func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width :
 func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float) -> void:
 	if not tracers_enabled or way.size() < 2:
 		return
+	var fat := maxf(look.front_width, look.back_width)   # (the box is as thick as its thicker end; the shader tapers it)
+	if fat <= 0.0:
+		return
+	var thick := 0.035 * width * fat
 	if look.length <= 0.0 and (look.fade_in > 0.0 or look.fade_out > 0.0):   # (a beam that fades: as thick all along)
 		for i in way.size() - 1:
-			var b := _instance(_unit_box, soft_line(color, 0.0))
-			_stretch(b, way[i], way[i + 1], 0.035 * width)
+			var b := _instance(_unit_box, soft_line(color, 0.0, 1.0, look, true))
+			_stretch(b, way[i], way[i + 1], thick)
 			var full := color.a * look.opacity * effects_opacity
 			b.transparency = 1.0 - full if look.fade_in <= 0.0 else 1.0
 			var bt := b.create_tween()
@@ -508,30 +518,63 @@ func streak(way: PackedVector3Array, look: StreakDef, color: Color, width: float
 		return
 	if look.length <= 0.0:
 		for i in way.size() - 1:
-			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width, look.beam_time, true)
+			tracer(way[i], way[i + 1], Color(color, color.a * look.opacity), width * fat, look.beam_time, true, look)
 		return
 	var total := 0.0
+	var starts: Array[float] = []   # (how far along the way each of its parts starts)
 	for i in way.size() - 1:
+		starts.append(total)
 		total += way[i].distance_to(way[i + 1])
 	if total < 0.1:
 		return
+	var trail_col := Color(look.trail_color, color.a) if look.trail_own_color else color
+	var hangs := look.trail_stays > 0.0 or look.trail_fade_time > 0.0
 	var behind := look.speed * look.trail_time
-	var m := _instance(_unit_box, soft_line(color, 0.6), color.a * look.opacity)
+	var m := _instance(_unit_box, soft_line(color, look.back_fade, 1.0, look, true), color.a * look.opacity)
 	var trail: MeshInstance3D = null
-	if behind > 0.0 and look.trail_strength > 0.0:
-		trail = _instance(_unit_box, soft_line(color, 1.0, look.trail_strength), color.a * look.opacity)
+	var hanging: Array[MeshInstance3D] = []   # (a hanging trail: one piece per part of the way, as it bends)
+	if look.trail_strength > 0.0 and hangs:
+		for i in way.size() - 1:
+			var h := _instance(_unit_box, soft_line(trail_col, 0.0, look.trail_strength, look), color.a * look.opacity)
+			if soft_bullets:   # (a solid bar has no shader: it fades as one, below)
+				h.set_instance_shader_parameter(&"hang_speed", look.speed)
+				h.set_instance_shader_parameter(&"hang_stays", look.trail_stays)
+				h.set_instance_shader_parameter(&"hang_fade", look.trail_fade_time)
+			h.visible = false
+			hanging.append(h)
+	elif behind > 0.0 and look.trail_strength > 0.0:
+		trail = _instance(_unit_box, soft_line(trail_col, 1.0, look.trail_strength, look), color.a * look.opacity)
 		m.tree_exited.connect(trail.queue_free)
 	var fly := func(head: float) -> void:   # (head: metres along the way; past its end the rest catches up)
 		var front := _along(way, minf(head, total))
 		var back := _along(way, clampf(head - look.length, 0.0, total))
-		_stretch(m, back, front, 0.035 * width)
+		_stretch(m, back, front, thick)
 		if trail != null:
 			_stretch(trail, _along(way, clampf(head - look.length - behind, 0.0, total)), back.lerp(front, 0.6) if soft_bullets else back,   # (soft: its front end fades, so it starts under the bullet)
 				 0.035 * width * look.trail_width)
+		if not hanging.is_empty():
+			var reach := clampf(head - look.length * (0.4 if soft_bullets else 1.0), 0.0, total)   # (it runs from the gun to under the bullet)
+			for i in hanging.size():
+				var upto := minf(reach, starts[i] + way[i].distance_to(way[i + 1]))
+				if upto > starts[i]:
+					_stretch(hanging[i], way[i], _along(way, upto), 0.035 * width * look.trail_width)
 	fly.call(0.5 * look.length)   # (seen on its first frame, however close it lands)
+	if not hanging.is_empty():   # (it hangs and fades on its own clock: each spot from when the bullet passed it)
+		var life := total / maxf(look.speed, 1.0) + look.trail_stays + look.trail_fade_time
+		var clock := func(t: float) -> void:
+			for i in hanging.size():
+				if soft_bullets:
+					hanging[i].set_instance_shader_parameter(&"hang_t", t - starts[i] / maxf(look.speed, 1.0))
+				else:   # (a solid bar: it fades as one)
+					hanging[i].transparency = maxf(hanging[i].transparency, clampf((t - life + look.trail_fade_time) / maxf(look.trail_fade_time, 0.001), 0.0, 1.0))
+		var ht := hanging[0].create_tween()
+		ht.tween_method(clock, 0.0, life, life)
+		ht.tween_callback(func() -> void:
+			for h: MeshInstance3D in hanging:
+				h.queue_free())
 	var lines: Array = [m] if trail == null else [m, trail]
 	if look.fade_in > 0.0:
-		for s: MeshInstance3D in lines:
+		for s: MeshInstance3D in lines + hanging:
 			var clear := 1.0 - color.a * look.opacity * effects_opacity
 			s.transparency = 1.0
 			s.create_tween().tween_property(s, "transparency", clear, look.fade_in)
