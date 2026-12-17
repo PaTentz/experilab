@@ -161,14 +161,6 @@ func draws_when_paused() -> bool:
 	return true
 
 
-## Its Lab sections, and the poses (every hold, cut and move: positions and ways) beside them.
-func lab_sections() -> Array:
-	var out := super()
-	if not out.is_empty():
-		out.append(["Sword poses", [POSES], out[0][2], true])
-	return out
-
-
 func lab_target(d: WeaponDef) -> Object:
 	return stats_of(Weapons.LIST.find(d))
 

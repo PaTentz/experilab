@@ -482,7 +482,7 @@ func _knobs_of(o: Object, section: String) -> Array[Dictionary]:
 				cur.append(info)
 		elif placed:
 			continue
-		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and (SUPPORTED.has(info["type"]) or info["type"] == TYPE_VECTOR3 and o.has_method("lab_vectors")) \
+		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR and SUPPORTED.has(info["type"]) \
 				and not String(info["name"]) in (_left_out.get(section, []) as Array):
 			cur.append(info)
 	var props: Array[Dictionary] = []
@@ -709,8 +709,6 @@ func reset_all() -> void:
 func _to_json(v: Variant) -> Variant:
 	if v is Color:
 		return "#" + (v as Color).to_html(true)
-	if v is Vector3:
-		return [v.x, v.y, v.z]
 	return v
 
 
@@ -724,8 +722,6 @@ func _from_json(v: Variant, type: int) -> Variant:
 			return bool(v)
 		TYPE_COLOR:
 			return Color.html(str(v)) if Color.html_is_valid(str(v)) else Color.WHITE
-		TYPE_VECTOR3:
-			return Vector3(float(v[0]), float(v[1]), float(v[2])) if v is Array and (v as Array).size() == 3 else Vector3.ZERO
 	return v
 
 
@@ -734,8 +730,6 @@ func _same(a: Variant, b: Variant) -> bool:
 		return is_equal_approx(float(a), float(b))
 	if a is Color and b is Color:
 		return (a as Color).is_equal_approx(b)
-	if a is Vector3 and b is Vector3:
-		return (a as Vector3).is_equal_approx(b)
 	return a == b
 
 
@@ -1856,30 +1850,6 @@ func _make_row(section: String, info: Dictionary, into: Variant = null) -> Contr
 					set_value(section, prop, c))
 			row.add_child(cp)
 			set_ui = func(val: Variant) -> void: cp.color = val
-		TYPE_VECTOR3:   # a position or a way (only objects that ask: lab_vectors()): x right, y up, z toward you
-			label.custom_minimum_size.x = 120.0   # (the three boxes need the room: the panel keeps its width)
-			var spins: Array[SpinBox] = []
-			for axis in 3:
-				var sb := SpinBox.new()
-				sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				sb.custom_minimum_size.x = 0.0   # (three in a row still fit the panel: the Lab panel test)
-				sb.prefix = ["x", "y", "z"][axis]
-				sb.min_value = -2.0
-				sb.max_value = 2.0
-				sb.step = 0.01
-				sb.allow_greater = true
-				sb.allow_lesser = true
-				sb.tooltip_text = ["right (+) / left (-)", "up (+) / down (-)", "toward you (+) / away (-)"][axis]
-				spins.append(sb)
-				row.add_child(sb)
-			for sb: SpinBox in spins:
-				sb.value_changed.connect(func(_v: float) -> void:
-					if not _syncing_ui:
-						set_value(section, prop, Vector3(spins[0].value, spins[1].value, spins[2].value)))
-			set_ui = func(val: Variant) -> void:
-				var v: Vector3 = val if val is Vector3 else Vector3.ZERO
-				for axis in 3:
-					spins[axis].set_value_no_signal(v[axis])
 		_:
 			var is_int := int(info["type"]) == TYPE_INT
 			var r := _range_for(default_value(section, prop), info, is_int)

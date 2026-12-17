@@ -31,7 +31,7 @@ const TABS := [
 		["Shotgun", ["Shotgun shots", "Shotgun", "Shotgun hit sparks"]],
 		["Rail", ["Rail shots", "Rail", "Rail hit sparks"]],
 		["Sniper", ["Sniper shots", "Sniper", "Sniper hit sparks"]],
-		["Sword", ["Sword", "Sword poses", "FX/Sword arc", "Sword hit sparks", "Sword plunge ring"]],
+		["Sword", ["Sword", "FX/Sword arc", "Sword hit sparks", "Sword plunge ring"]],
 		["Punch and parry", ["Melee", "Punch hit sparks", "Parried shot hit sparks"]],
 		["Fire bow", ["Fire bow shots", "Fire bow", "Fire bow explosion", "Fire bow explosion sparks", "Fire bow hit sparks"]],
 		["Bomb launcher", ["Bomb launcher shots", "Bomb launcher", "Bomb launcher explosion", "Bomb launcher explosion sparks", "Bomb launcher hit sparks"]],

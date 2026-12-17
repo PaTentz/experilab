@@ -36,8 +36,9 @@ function loft(sections, zs, o = {}) {
 	put(last.map(p => [...p, zl]), [0, 0, Math.sign(zl - zs[0])]);
 	return m;
 }
-// The point: the whole blade's section drawn in toward a point near the edge (a clipped point).
-const P = [XR - 0.004, 0];
+// The point: the whole blade's section drawn in toward a point on the back's line, so the back runs
+// straight to it and the edge sweeps up to meet it (on the edge's line it read as a blade held backwards).
+const P = [XL + 0.004, 0];
 const toward = (poly, s) => poly.map(p => [P[0] + (p[0] - P[0]) * s, P[1] + (p[1] - P[1]) * s]);
 const TIPZ = Array.from({ length: 9 }, (_, i) => ZT + (TIP - ZT) * i / 8);
 const TIPS = TIPZ.map((z, i) => Math.max(Math.pow(1 - i / 8, 0.75), 0.02));

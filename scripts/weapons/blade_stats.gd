@@ -163,7 +163,7 @@ extends Resource
 
 @export_group("In your hands")
 ## How the blade sits in your fist and where the whole sword is in your view, on top of every pose
-## (Sword poses has each pose on its own). Only the look: what a cut hits stays the same.
+## (every hold, cut and move). Only the look: what a cut hits stays the same.
 @export var reverse_grip := false   ## the blade points backwards out of the bottom of your fist, along your arm (a reverse grip); every pose and cut carries it that way
 @export_range(-90.0, 90.0, 1.0) var grip_tilt := 0.0   ## leans the blade in your fist, in degrees: + tips it toward its edge, - toward its back (0 = as the poses hold it)
 @export_range(-0.5, 0.5, 0.01) var view_right := 0.0   ## moves the whole sword right (+) or left (-) in your view, in metres, in every pose and cut

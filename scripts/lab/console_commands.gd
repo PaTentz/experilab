@@ -135,10 +135,6 @@ func _parse(text: String, type: int) -> Variant:
 			var c := Color.from_string(text, Color(0, 0, 0, 0))
 			if c.a > 0.0:
 				return c
-		TYPE_VECTOR3:   # x,y,z
-			var parts := text.replace(" ", "").split(",")
-			if parts.size() == 3 and Array(parts).all(func(s: String) -> bool: return s.is_valid_float()):
-				return Vector3(parts[0].to_float(), parts[1].to_float(), parts[2].to_float())
 	return null
 
 

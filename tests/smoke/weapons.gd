@@ -538,16 +538,7 @@ func _sword_checks(player) -> void:
 	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at dash speed; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
 		is_equal_approx(fire_slow[0], sw.st.fire_rest) and is_equal_approx(fire_slow[1], 2.0) and is_equal_approx(fire_fast[0], 1.0) and is_equal_approx(fire_fast[1], 0.0), [fire_slow, fire_fast])
 	friend_sword.queue_free()
-	# In your hands, and the poses as Lab knobs: a position knob (x/y/z) reaches the pose the blade is in,
-	# survives being saved, and the grip / view knobs act on what's drawn.
-	var lab_n = root.get_node("Lab")
-	var held_pose: Vector3 = sw.POSES.near_rest_pos
-	var pose_knob: bool = lab_n._sections.has("Sword poses") and lab_n._prop_info("Sword poses", "near_rest_pos").get("type", 0) == TYPE_VECTOR3
-	lab_n._apply("Sword poses", "near_rest_pos", held_pose + Vector3(0.1, 0.0, 0.0))
-	var pose_moved: bool = is_equal_approx(sw.POSES.near_rest_pos.x, held_pose.x + 0.1) and sw.rest_pose(0.0)[0].distance_to(held_pose + Vector3(0.1, 0.0, 0.0)) < 0.2
-	var round_trip: bool = lab_n._from_json(JSON.parse_string(JSON.stringify(lab_n._to_json(Vector3(0.1, -0.2, 0.3)))), TYPE_VECTOR3) == Vector3(0.1, -0.2, 0.3)
-	lab_n._apply("Sword poses", "near_rest_pos", null)
-	var back: bool = sw.POSES.near_rest_pos == held_pose
+	# In your hands: the grip / view knobs act on what's drawn, on top of every pose.
 	var pose_xf := Transform3D(Basis(), Vector3(0.3, -0.3, -0.4))
 	var as_posed: Transform3D = sw.shown(pose_xf)
 	sw.st.reverse_grip = true
@@ -556,9 +547,9 @@ func _sword_checks(player) -> void:
 	sw.st.view_right = 0.1; sw.st.view_size = 1.5
 	var placed: Transform3D = sw.shown(pose_xf)
 	sw.st.view_right = 0.0; sw.st.view_size = 1.0
-	_check("sword poses are Lab knobs (x/y/z: Weapons > Sword > Sword poses) that move the blade and save; Reverse Grip turns the blade back along your arm, edge still leading; View Right / Size move and grow it",
-		pose_knob and pose_moved and round_trip and back and as_posed == pose_xf and rev.basis.y.is_equal_approx(Vector3.DOWN) and rev.basis.x.is_equal_approx(Vector3.RIGHT) \
-		and placed.origin.is_equal_approx(pose_xf.origin + Vector3(0.1, 0, 0)) and is_equal_approx(placed.basis.y.length(), 1.5), [pose_knob, pose_moved, round_trip, back, rev.basis, placed])
+	_check("sword: Reverse Grip turns the blade back along your arm, edge still leading; View Right / Size move and grow it",
+		as_posed == pose_xf and rev.basis.y.is_equal_approx(Vector3.DOWN) and rev.basis.x.is_equal_approx(Vector3.RIGHT) \
+		and placed.origin.is_equal_approx(pose_xf.origin + Vector3(0.1, 0, 0)) and is_equal_approx(placed.basis.y.length(), 1.5), [rev.basis, placed])
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))
 	var tgt = load("res://scenes/parts/target.tscn").instantiate()
