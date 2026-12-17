@@ -134,16 +134,8 @@ extends Control
 @export_range(10.0, 170.0, 0.5) var ring_arc := 74.5
 ## The gap between the dash pieces, in degrees. 0 = one unbroken arc.
 @export_range(0.0, 30.0, 0.5) var dash_gap := 4.0
-## How thick the dark edge round the ring's arcs is, in pixels on each side. 0 = none (hard to see on bright walls).
+## How thick the dark edge round the ring's arcs is, in pixels on each side (its colour is Crosshair Edge Color). 0 = none (hard to see on bright walls).
 @export_range(0.0, 6.0, 0.25) var ring_edge := 1.25
-## The colour of that edge.
-@export var ring_edge_color := Color(0.0, 0.0, 0.0, 0.45)
-## The health arc's colour while you have more than half.
-@export var ring_health_color := UiStyle.HEALTH
-## The health arc's colour when you're nearly dead (between half and this it shifts through the HUD's hurt colour).
-@export var ring_low_color := UiStyle.DANGER
-## The colour of a dash that's ready (one filling up is dimmer).
-@export var ring_dash_color := UiStyle.MOVE
 ## The colour of the empty part of the arcs (health lost, dashes used).
 @export var ring_empty_color := Color(1.0, 1.0, 1.0, 0.12)
 ## A small ammo count shows by the crosshair once the magazine is down to this share (0.25 =
@@ -1283,7 +1275,7 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 			var fill := clampf(player.dash.charges - float(i), 0.0, 1.0)
 			_ring_arc(c, r, a0, a0 - piece, ring_empty_color, da, true)
 			if fill > 0.0:
-				_ring_arc(c, r, a0, a0 - piece * fill, Color(ring_dash_color, ring_dash_color.a * (1.0 if fill >= 1.0 else 0.55)), da, false)
+				_ring_arc(c, r, a0, a0 - piece * fill, Color(UiStyle.MOVE, UiStyle.MOVE.a * (1.0 if fill >= 1.0 else 0.55)), da, false)
 		return
 	for i in dmax:
 		var ang := (float(dmax - 1) * 0.5 - float(i)) * dash_dot_gap / r   # side by side round the right, centred; the first charge lowest (fills bottom up, like the health arc)
@@ -1319,7 +1311,7 @@ func ring_alphas() -> Vector2:
 func _draw_health_arc(c: Vector2, r: float, span: float, start: float, frac: float, low: bool, now: float, a: float) -> void:
 	_ring_arc(c, r, start, start + span, ring_empty_color, a, true)
 	if frac > 0.0:
-		var col := ring_health_color if frac > 0.5 else ring_low_color.lerp(UiStyle.LOOK.health_hurt, clampf((frac - 0.15) / 0.35, 0.0, 1.0))
+		var col := UiStyle.health_color(frac)   # (the HUD colours: the same as the health bar)
 		if low:
 			col.a *= 0.7 + 0.3 * sin(now * TAU * 1.5)
 		_ring_arc(c, r, start, start + span * frac, col, a, false)
@@ -1334,7 +1326,7 @@ func health_arc_from() -> float:
 func _ring_arc(c: Vector2, r: float, from: float, to: float, col: Color, a: float, edge: bool) -> void:
 	var n := maxi(4, int(absf(to - from) * 18.0))
 	if edge and ring_edge > 0.0:
-		draw_arc(c, r, from, to, n, Color(ring_edge_color, ring_edge_color.a * a), ring_thickness + 2.0 * ring_edge)
+		draw_arc(c, r, from, to, n, Color(crosshair_edge_color, crosshair_edge_color.a * a), ring_thickness + 2.0 * ring_edge)
 	draw_arc(c, r, from, to, n, Color(col, col.a * a), ring_thickness)
 
 ## Low health: the screen's edges darken a little, slowly breathing (not a red screen).

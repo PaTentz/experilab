@@ -972,7 +972,13 @@ func _hud_panel_checks() -> void:
 	hud.ring_always = false
 	var lab_r = root.get_node("Lab")
 	var ring_set: bool = always_ring and sin(hud.health_arc_from()) > 0.3 and cos(hud.health_arc_from()) < 0.0 and not hud.dashes_as_dots \
-		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_health_color", "ring_dash_color", "ring_empty_color", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
+		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_empty_color", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
+	# Its colours are the HUD's (Lab > HUD colors), no copies: a new health colour reaches the ring and the bar alike.
+	var hp_was: Color = UiStyle.LOOK.health
+	lab_r.set_value("HUD colors", "health", Color(0.9, 0.1, 0.8))
+	var follows: bool = UiStyle.health_color(1.0).is_equal_approx(Color(0.9, 0.1, 0.8)) and not ("ring_health_color" in hud) and not ("ring_dash_color" in hud) and not ("ring_edge_color" in hud)
+	lab_r.set_value("HUD colors", "health", null)
+	_check("crosshair ring colours are the HUD colours (health, low health, dash = Move) and Crosshair Edge Color, not copies taken at the start: changing the health colour in the Lab changes the ring too", follows and UiStyle.LOOK.health.is_equal_approx(hp_was), [UiStyle.health_color(1.0)])
 	_check("crosshair ring like ULTRAKILL's: dashes are arc pieces mirroring the health arc (Dashes As Dots brings the dots back); Always Show keeps it up; the health arc fills upward from its lower end (it emptied from the bottom); thickness, length, gap, edge and colours are settings", ring_set, [always_ring, hud.health_arc_from()])
 	# No hidden cap: Space From Spread off (0), the ring sits exactly at Ring Radius, even a tiny one;
 	# at 12 it stays 12 px outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
