@@ -2028,7 +2028,7 @@ func _endless(player, hud) -> void:
 	gun.refill_magazines()
 
 
-## The AR's model: hot while you hold the trigger (its lamps come on), cold again once you stop, and the lights on its
+## The AR's model (the hand cannon's long sibling): hot while you hold the trigger (its magazine's cells fill), cold again once you stop, and the lights on its
 ## grenade tube are out till the next one is ready.
 func _rifle_look(player) -> void:
 	var W = load("res://scripts/weapons/weapons.gd")
@@ -2037,19 +2037,23 @@ func _rifle_look(player) -> void:
 	await _hold_weapon(player, W.slot_of(&"rifle"))
 	await _frames(5)
 	var m = gun.view._shown
-	var dark := func() -> float: return m.get_node("Lamps").get_instance_shader_parameter(&"dark_count")
+	var dark := func() -> float: return m._lamps.get_instance_shader_parameter(&"dark_count")
 	await _until(func() -> bool: return m.heat <= 0.0, 400)   # (still hot from the tests before it)
 	await _frames(2)
 	var cold: Array = [m.heat, dark.call()]
-	var dim: float = m.get_node("Embers").get_instance_shader_parameter(&"life")
+	var dim: float = m._embers.get_instance_shader_parameter(&"life")
+	var shut: float = m.get_node("Claw1/Bone").rotation.x
 	gun.trigger_held = true
-	await _frames(120)
+	var flick := 0.0
+	for i in 120:
+		await physics_frame
+		flick = maxf(flick, m.get_node("Claw1/Bone").rotation.x)
 	gun.trigger_held = false
-	var burning: float = m.get_node("Embers").get_instance_shader_parameter(&"life")
+	var burning: float = m._embers.get_instance_shader_parameter(&"life")
 	var shells: Array = root.get_node("Fx")._casings.filter(func(c) -> bool: return is_instance_valid(c))
 	var own: bool = not shells.is_empty() and m.casing != null and shells.back().get_child(0).mesh == m.casing
-	_check("the AR's look: embers nearly out at rest, burning as you fire, and it throws out its own shell", dim < 0.2 and burning > dim * 3.0 and own, [dim, burning, own])
-	var hot: Array = [m.heat, dark.call(), m.get_node("Plates").get_instance_shader_parameter(&"inner_light")]
+	_check("the AR's look: its fire nearly out at rest, burning as you fire, its prongs flick open with the shots, and it throws out its own shell", dim < 0.2 and burning > dim * 3.0 and own and shut == 0.0 and flick > 0.2, [dim, burning, own, shut, flick])
+	var hot: Array = [m.heat, dark.call(), m.get_node("Coils").get_instance_shader_parameter(&"inner_light")]
 	await _frames(200)
 	var after: Array = [m.heat, dark.call()]
 	gun.try_second()
@@ -2059,5 +2063,5 @@ func _rifle_look(player) -> void:
 		await physics_frame
 	await _frames(2)
 	var back: float = m.get_node("Ready").get_instance_shader_parameter(&"life")
-	_check("the AR's look: it heats while you hold the trigger (lamps, plates), cools once you stop, and its tube's lights say when the next grenade is ready",
+	_check("the AR's look: it heats while you hold the trigger (its cells, its coils), cools once you stop, and its tube's lights say when the next grenade is ready",
 		cold == [0.0, 12.0] and hot[0] > 0.4 and hot[1] <= 7.0 and hot[2] > 0.4 and after == [0.0, 12.0] and out == 0.0 and back == 1.0, [cold, hot, after, out, back])

@@ -134,4 +134,5 @@ function cable() {
 // All of it is this much bigger than written here (the scene's places too), but for the shell.
 const BIG = 1.1, big = m => { m.P = m.P.map(p => V.mul(p, BIG)); return m; };
 exports.BIG = BIG;
+exports.parts = { bolt, piston, handle, launcher, ready, casing };   // (the new AR, ar.js, reuses these)
 exports.build = () => ({ ...Object.fromEntries(Object.entries({ shell, frame, ribs, plates, barrel, muzzle, launcher, ready, bolt, piston, arc, lamps, mag, handle, cable }).map(([n, f]) => [n, big(f())])), casing: casing() });
