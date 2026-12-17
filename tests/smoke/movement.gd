@@ -122,30 +122,35 @@ func _jump_feel_checks(player) -> void:
 		and absf(only_speed["Player"]["jump_height"] - 3.1) < 0.001 and absf(only_speed["Player"]["jump_rise_time"] - 0.5) < 0.001
 		and absf(ruled["jump_velocity"] - 16.0) < 0.001 and absf(ruled["gravity"] - 24.0) < 0.001, [old, only_speed, ruled])
 	player.max_fall_speed = 0.0
-	# Air Steering and Air Braking: S against your flight slows you at Air Braking only, A pushes you
-	# sideways at Air Steering only; old saved Air Steering comes over as the same flight.
+	# Air control: faster than Air Move Speed your keys turn your flight (any key) and keep its
+	# speed, even while you turn the mouse; keys behind you brake at Air Braking only; slower, they
+	# move you up to Air Move Speed and no further. Old saved Air Steering comes over as before.
 	var keep_air := [player.air_steer, player.air_brake, player.air_turn]
-	player.air_turn = 0.0
-	var air := []
-	for c: Array in [["move_back", 63.0, 0.0], ["move_back", 0.0, 63.0], ["move_left", 63.0, 0.0], ["move_left", 0.0, 63.0]]:
-		player.air_steer = c[1]
+	var air := {}
+	for c: Array in [["brake0", "move_back", 0.0, 0.0], ["brake63", "move_back", 63.0, 0.0], ["A", "move_left", 63.0, 0.0], ["A turn0", "move_left", 63.0, 0.0],
+			["A mouse", "move_left", 63.0, 200.0], ["W mouse", "move_forward", 63.0, 200.0], ["from still", "move_forward", 63.0, 0.0]]:
 		player.air_brake = c[2]
+		player.air_turn = 0.0 if c[0] == "A turn0" else 360.0
 		_put(player, at + Vector3(0, 60, 0))
 		player.rotation.y = 0.0
 		await physics_frame
-		player.velocity = Vector3(0, 0, -15)
-		Input.action_press(c[0])
-		for i in 6:
+		player.velocity = Vector3.ZERO if c[0] == "from still" else Vector3(0, 0, -15)
+		Input.action_press(c[1])
+		var most := 0.0
+		for i in 30:
+			player.rotation.y += deg_to_rad(c[3]) / 60.0
 			await physics_frame
-		Input.action_release(c[0])
-		air.append([c[0], snappedf(-player.velocity.z, 0.1), snappedf(-player.velocity.x, 0.1)])
+			most = maxf(most, Vector2(player.velocity.x, player.velocity.z).length())
+		Input.action_release(c[1])
+		air[c[0]] = [snappedf(Vector2(player.velocity.x, player.velocity.z).length(), 0.1), snappedf(-player.velocity.x, 0.1), snappedf(most, 0.01)]
 	player.air_steer = keep_air[0]
 	player.air_brake = keep_air[1]
 	player.air_turn = keep_air[2]
 	var LAB2 = load("res://scripts/autoload/lab.gd")
 	var was: Dictionary = LAB2._moved({"Player": {"air_accel": 28.0}})["Player"]
-	_check("Air Braking: flying at 15, S for 0.1 s slows you only by Air Braking (63: to about 8.7; 0: not at all); A pushes you sideways only by Air Steering (63: about 6.3; 0: nothing); a saved old Air Steering 28 becomes 252 m/s² for both",
-		absf(air[0][1] - 15.0) < 0.2 and absf(air[1][1] - 8.7) < 0.5 and absf(air[2][2] - 6.3) < 0.5 and absf(air[3][2]) < 0.1
+	_check("air control: flying at 15, S slows you only by Air Braking (0: not at all), A alone turns you left keeping 15 (Air Turning 0: not at all), turning the mouse with A or W held never adds speed, and from a standstill W takes you to Air Move Speed (9) and no further",
+		air["brake0"][0] == 15.0 and air["brake63"][0] < 10.0 and air["A"][0] == 15.0 and air["A"][1] > 10.0 and air["A turn0"][1] == 0.0 and air["A turn0"][0] == 15.0
+		and air["A mouse"][2] <= 15.01 and air["W mouse"][2] <= 15.01 and air["from still"][0] == 9.0 and air["from still"][2] <= 9.01
 		and absf(was["air_steer"] - 252.0) < 0.01 and absf(was["air_brake"] - 252.0) < 0.01 and not was.has("air_accel"), [air, was])
 	player.landed.disconnect(on_land)
 	floor_box.queue_free()
@@ -836,7 +841,7 @@ func _move_trace_checks(player) -> void:
 				if worst > 0.002:
 					diffs.append([k, i, a[i], b[i]])
 					break
-	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch, the rope, the punch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.slice(0, 4))
+	_check("move traces: every move (dash, slam, mantle, wall-run, air jumps, slide, crouch, the rope, the punch) moves exactly as recorded (every frame of %d runs) and dodge the same" % saved.size(), diffs.is_empty(), diffs.map(func(d: Array) -> Variant: return d[0]) if diffs.size() > 4 else diffs)
 
 
 # Grappling hook: hook a block up high, get reeled in, keep speed on release; a miss comes back.
@@ -1178,8 +1183,8 @@ func _air_turn_checks(p) -> void:
 	var thrown: Array = await fly.call(170.0, 30, "move_forward", 1.0)
 	p.air_turn = 0.0
 	var thrown_off: Array = await fly.call(170.0, 30, "move_forward", 1.0)
-	_check("air turning: not without forward (look around freely), strafing flies on as before, and a throw you asked for flies as it did without turning",
-		no_key[39][5] < -19.9 and absf(no_key[39][3]) < 0.1 and strafe[39][5] < -19.9 and thrown[29].slice(0, 6) == thrown_off[29].slice(0, 6) and slowest.call(thrown) > 19.0, [no_key[39][5], strafe[39][5], thrown[29].slice(0, 6), thrown_off[29].slice(0, 6)])
+	_check("air turning: not without keys (look around freely), A alone turns you left at full speed, and a throw you asked for flies as it did without turning",
+		no_key[39][5] < -19.9 and absf(no_key[39][3]) < 0.1 and strafe[39][3] < -15.0 and slowest.call(strafe) > 19.9 and thrown[29].slice(0, 6) == thrown_off[29].slice(0, 6) and slowest.call(thrown) > 19.0, [no_key[39][5], strafe[39][3], thrown[29].slice(0, 6), thrown_off[29].slice(0, 6)])
 	# A wall kick with forward held still takes you off the wall (wall_kick_free), and turning comes after.
 	p.air_turn_angle = 120.0
 	var wall := _test_box(spot + Vector3(0.8, 14.95, -24), Vector3(0.4, 30, 60))

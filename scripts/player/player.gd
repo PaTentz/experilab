@@ -39,11 +39,11 @@ signal did(what: StringName)
 @export var sprint_to_fire_delay := 0.15 ## seconds after you stop sprinting before you can shoot
 
 @export_group("Air")
-@export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_steer := 63.0   ## how hard your keys push you sideways in the air, in m/s gained per second. 63 = a full sideways push (9 m/s) in about 0.15 s. More = twitchy and exact, less = floaty, your flight barely bends
-@export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_brake := 63.0   ## holding a key against your flight in the air (S while you fly forward) slows you this hard, in m/s lost per second. 63 = 15 m/s gone in about 0.25 s. Less = you keep your speed, 0 = your keys never slow you in the air
-@export var air_wish_cap := 9.0         ## your keys can push you up to this speed (m/s) in any one direction in the air. Not a speed limit: speed you already have past it is kept, and pushing sideways while you fly fast still adds to it
-@export_range(0.0, 720.0, 5.0) var air_turn := 180.0   ## hold W in the air (alone or with A/D) and your flight bends toward where your keys point (where you look, with W alone), without losing speed: how fast, in degrees per second. More = you turn sharply, less = wide curves. 0 = off (your keys only push you)
-@export_range(0.0, 180.0, 5.0) var air_turn_angle := 120.0   ## your keys pointing further than this many degrees from where you fly: no turning, they push you instead (Air Steering, Air Braking). More = you can swing almost all the way round, less = only smaller turns
+@export_range(0.0, 1080.0, 5.0) var air_turn := 360.0   ## in the air, faster than Air Move Speed: your flight swings toward where your keys point at this many degrees per second, and keeps its speed (never more, never less). More = sharp control, less = wide curves. 0 = your keys never turn you
+@export_range(0.0, 180.0, 5.0) var air_turn_angle := 120.0   ## keys pointing further than this many degrees from where you fly (S while you fly forward) brake you instead of turning you. More = you can swing almost all the way round, less = only smaller turns
+@export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_brake := 63.0   ## how hard those keys slow you, in m/s lost per second. 63 = 15 m/s gone in about 0.25 s. 0 = your keys never slow you in the air
+@export var air_wish_cap := 9.0         ## in the air, slower than this (m/s), your keys move you like on the ground: up to this speed, any way you press. Faster than it, they only turn you (Air Turning)
+@export_range(0.0, 500.0, 1.0, "or_greater", "suffix:m/s²") var air_steer := 63.0   ## how quickly your keys get you to Air Move Speed and change your way below it, in m/s per second. More = snappy, less = floaty
 @export_range(0.1, 30.0, 0.01, "or_greater", "suffix:m") var jump_height := 1.6866667:   ## how high a jump off the ground takes you, in metres (Hang Time adds a little on top)
 	set(v):
 		jump_height = maxf(v, 0.01)
@@ -563,17 +563,8 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 	var took: Variant = abilities.air(delta, hvel, wish)
 	if took != null:   # (wall-running)
 		return took
-	if _thrown_t > 0.0 and hvel.dot(wish) < 0.0:   # (just thrown: your keys turn you, they don't brake it)
-		wish = wish.slide(hvel.normalized())
-		wish = wish.normalized() if wish.length() > 0.1 else Vector3.ZERO
-	var turned := _air_turned(delta, hvel, wish)
-	var turning := turned != hvel
-	hvel = turned
-	if wish != Vector3.ZERO and not (turning and hvel.dot(wish) < 0.0):   # (turning round doesn't brake you)
-		var add := air_wish_cap - hvel.dot(wish)
-		if add > 0.0:   # (keys against your flight brake at Air Braking, sideways ones steer at Air Steering, in between a mix)
-			var against := clampf(-wish.dot(hvel.normalized()), 0.0, 1.0) if hvel.length() > 0.1 else 0.0
-			hvel += wish * minf(lerpf(air_steer, air_brake, against) * delta, add)
+	if wish != Vector3.ZERO:
+		hvel = _air_steered(delta, hvel, wish)
 	_fall(delta)
 	if attack_float_time > 0.0 and (_float_t > 0.0 or _charging) and velocity.y < -attack_float_fall:
 		velocity.y = minf(velocity.y + (gravity + attack_float_brake) * delta, -attack_float_fall)
@@ -600,14 +591,19 @@ func _fall(delta: float) -> void:
 		velocity.y = -max_fall_speed
 
 
-## Air turning: forward held, your flight bends toward where your keys point, keeping its speed.
-## Not while a throw you asked for carries you (the shotgun's kick: keep_thrown).
-func _air_turned(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
-	if air_turn <= 0.0 or _thrown_t > 0.0 or _turn_wait > 0.0 or hvel.length() < 0.5 or wish.dot(-global_basis.z) < 0.5:
+## Your keys in the air. Slower than Air Move Speed: they move you like on the ground, up to it.
+## Faster: they turn your flight toward them (Air Turning) and keep its speed, or (pointing behind
+## you) brake it. Steering never adds speed. Not while a throw you asked for carries you (keep_thrown)
+## or just off a wall kick (hold_air_turn).
+func _air_steered(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
+	var speed := hvel.length()
+	if speed <= air_wish_cap:
+		return hvel.move_toward(wish * air_wish_cap, air_steer * delta)
+	if _thrown_t > 0.0 or _turn_wait > 0.0:
 		return hvel
 	var off := hvel.signed_angle_to(wish, Vector3.UP)
-	if absf(off) < 0.001 or absf(off) > deg_to_rad(air_turn_angle):
-		return hvel
+	if absf(off) > deg_to_rad(air_turn_angle):
+		return hvel.normalized() * maxf(speed - air_brake * delta, air_wish_cap)
 	var step := deg_to_rad(air_turn) * delta
 	return hvel.rotated(Vector3.UP, clampf(off, -step, step))
 
