@@ -30,6 +30,80 @@ func _jump_checks(player) -> void:
 	# Double jump and the saved jump (on by default): how they move is in the move traces
 	# (jump_double, falling off with each on and off: _move_trace_checks).
 	_check("double jump and saved jump on by default", player.double_jump.double_jump and player.air_jump.saved_air_jump)
+	await _jump_feel_checks(player)
+
+
+## The jump's feel settings, each on a real jump over a floor in the sky (all start at "changes nothing"):
+## Fall Gravity, Hang Time, Max Fall Speed, Jump Forward Boost, Landing Speed Loss; and the movement
+## ruler's jump height and distance follow them.
+func _jump_feel_checks(player) -> void:
+	var R = load("res://scripts/levels/pieces/movement_ruler.gd")
+	var was_at: Vector3 = player.global_position
+	var at := Vector3(0, 400, 1600)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(200, 1, 200))
+	var knobs := ["fall_gravity", "max_fall_speed", "hang_gravity", "hang_speed", "jump_boost", "landing_speed_loss"]
+	var defaults := knobs.map(func(k: String) -> Variant: return player.get(k))
+	_check("jump feel: Fall Gravity 1, no Max Fall Speed, Hang Time 1, no Jump Forward Boost, no Landing Speed Loss by default (nothing changes)",
+		defaults == [1.0, 0.0, 1.0, 2.0, 0.0, 0.0], defaults)
+	var lands := []
+	var on_land := func(_f: float) -> void: lands.append(Vector2(player.velocity.x, player.velocity.z).length())
+	player.landed.connect(on_land)
+	# [settings, run forward?] -> [peak height, seconds in the air, horizontal speed just after the jump, speed on landing]
+	var got := {}
+	for c: Array in [["plain", {}], ["fall x2", {"fall_gravity": 2.0}], ["hang", {"hang_gravity": 0.3, "hang_speed": 3.0}],
+			["boost", {"jump_boost": 5.0}], ["landing loss", {"landing_speed_loss": 0.5}]]:
+		for k: String in c[1]:
+			player.set(k, c[1][k])
+		_put(player, at + Vector3(0, 0.1, 60))
+		player.rotation.y = 0.0
+		Input.action_press("move_forward")
+		await _frames(40)
+		var y0: float = player.global_position.y
+		lands.clear()
+		Input.action_press("jump")
+		await physics_frame
+		await physics_frame
+		Input.action_release("jump")
+		var after_jump := Vector2(player.velocity.x, player.velocity.z).length()
+		var peak := y0
+		var air := 2
+		while lands.is_empty() and air < 240:
+			await physics_frame
+			air += 1
+			peak = maxf(peak, player.global_position.y)
+		Input.action_release("move_forward")
+		got[c[0]] = [snappedf(peak - y0, 0.01), snappedf(air / 60.0, 0.02), snappedf(after_jump, 0.1), snappedf(lands[0] if not lands.is_empty() else -1.0, 0.1),
+			R.reach(R.numbers({"Player": c[1]}))]
+		for k: String in c[1]:
+			player.set(k, defaults[knobs.find(k)])
+		await _frames(30)
+	# A long drop: never faster than Max Fall Speed (and without it, much faster).
+	var drops := {}
+	for cap: float in [0.0, 10.0]:
+		player.max_fall_speed = cap
+		_put(player, at + Vector3(0, 40, 0))
+		player.velocity = Vector3.ZERO
+		var fastest := 0.0
+		for i in 150:
+			await physics_frame
+			fastest = maxf(fastest, -player.velocity.y)
+			if player.is_on_floor():
+				break
+		drops[cap] = snappedf(fastest, 0.1)
+	player.max_fall_speed = 0.0
+	player.landed.disconnect(on_land)
+	floor_box.queue_free()
+	_put(player, was_at)
+	await _frames(2)
+	var p: Array = got["plain"]
+	_check("Fall Gravity 2: the same height, back down sooner", absf(got["fall x2"][0] - p[0]) < 0.05 and got["fall x2"][1] < p[1] - 0.1, got)
+	_check("Hang Time: higher and longer in the air; the ruler's jump height matches the real jump",
+		got["hang"][0] > p[0] + 0.1 and got["hang"][1] > p[1] + 0.1 and absf(got["hang"][0] - got["hang"][4]["jump_height"]) < 0.12, [got["hang"], p])
+	_check("Jump Forward Boost 5: 5 m/s more the moment you jump; the ruler's jump goes further, its wall-run doesn't",
+		absf(got["boost"][2] - p[2] - 5.0) < 0.6 and got["boost"][4]["jump_distance"] > p[4]["jump_distance"] and got["boost"][4]["wallrun_length"] == p[4]["wallrun_length"], [got["boost"], p])
+	_check("Landing Speed Loss 0.5: you land with half your speed (none lost without it)",
+		absf(got["landing loss"][3] - p[3] * 0.5) < 0.6 and absf(p[3] - p[2]) < 0.6, [got["landing loss"], p])
+	_check("Max Fall Speed 10: a long drop never goes faster than 10 m/s (without it, far faster)", drops[10.0] <= 10.01 and drops[0.0] > 20.0, drops)
 
 
 # The shared item system (Item / Items): what every item gets without its own code.

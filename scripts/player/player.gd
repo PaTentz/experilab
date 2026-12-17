@@ -49,6 +49,12 @@ signal did(what: StringName)
 @export var jump_buffer_time := 0.13   ## a jump pressed this many seconds before landing still happens when you land
 @export var variable_jump := false      ## let go of jump early for a shorter hop
 @export var jump_cut := 0.55            ## with variable jump: how much upward speed you keep when you let go early (1 = no effect)
+@export_range(0.1, 5.0, 0.05) var fall_gravity := 1.0   ## how much heavier you are on the way down than on the way up: 1 = the same (one even arc), 2 = you drop twice as hard (a quick, snappy jump), less = you float down
+@export_range(0.0, 200.0, 0.5, "or_greater") var max_fall_speed := 0.0   ## the fastest you can fall, in m/s. 0 = no limit. Less = long drops feel slower and easier to aim in. The slam isn't limited
+@export_range(0.05, 1.0, 0.05) var hang_gravity := 1.0   ## at the top of a jump (see Hang Speed) gravity is this much of normal: 1 = no hang, 0.3 = you hang there a moment
+@export_range(0.0, 10.0, 0.1) var hang_speed := 2.0   ## the hang works while you rise or fall slower than this (m/s): around the top of the jump. More = a longer hang
+@export_range(0.0, 20.0, 0.1, "or_greater") var jump_boost := 0.0   ## speed added the way you're moving (m/s) each time you jump off the ground. 0 = none. With Bunny Hop Time, jumping again and again keeps adding it
+@export_range(0.0, 1.0, 0.01) var landing_speed_loss := 0.0   ## the share of your speed you lose when you land: 0 = none (you never lose speed), 0.2 = a fifth of it
 
 
 @export_group("Attacking in the air")
@@ -374,7 +380,7 @@ func _step(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, slow)
 		velocity.z = move_toward(velocity.z, 0.0, slow)
 		if not is_on_floor():
-			velocity.y -= gravity * delta
+			_fall(delta)
 		move_and_slide()
 		_was_on_floor = is_on_floor()
 		if stagger_left <= 0.0:
@@ -384,7 +390,7 @@ func _step(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
-			velocity.y -= gravity * delta
+			_fall(delta)
 		move_and_slide()
 		_was_on_floor = is_on_floor()   # (else GO reads as a fresh landing)
 		return
@@ -476,7 +482,7 @@ func _process(delta: float) -> void:
 ## Down: drag yourself along the ground (slowly; a friend's rope drags you instead: NetRope).
 func _crawl(delta: float) -> void:
 	if not is_on_floor():
-		velocity.y -= gravity * delta
+		_fall(delta)
 	if Net.rope.pulls_you():
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -558,10 +564,23 @@ func _air_move(delta: float, hvel: Vector3, wish: Vector3) -> Vector3:
 		var add := air_wish_cap - hvel.dot(wish)
 		if add > 0.0:
 			hvel += wish * minf(air_accel * air_wish_cap * delta, add)
-	velocity.y -= gravity * delta
+	_fall(delta)
 	if attack_float_time > 0.0 and (_float_t > 0.0 or _charging) and velocity.y < -attack_float_fall:
 		velocity.y = minf(velocity.y + (gravity + attack_float_brake) * delta, -attack_float_fall)
 	return hvel
+
+
+## Gravity for one tick in the air: heavier on the way down (fall_gravity), lighter round the top
+## (hang_gravity), never faster than max_fall_speed.
+func _fall(delta: float) -> void:
+	var g := gravity
+	if velocity.y < 0.0:
+		g *= fall_gravity
+	if hang_gravity < 1.0 and absf(velocity.y) < hang_speed:
+		g *= hang_gravity
+	velocity.y -= g * delta
+	if max_fall_speed > 0.0 and velocity.y < -max_fall_speed:
+		velocity.y = -max_fall_speed
 
 
 ## Air turning: forward held, your flight bends toward where your keys point, keeping its speed.
@@ -587,6 +606,10 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 		jumped.emit()
 		_coyote = 0.0
 		hvel = abilities.jumped_off_ground(hvel)   # (spends the saved jump; stands you up out of a slide or crouch)
+		if jump_boost > 0.0:
+			var way := hvel if hvel.length() > 0.5 else wish
+			if way.length() > 0.01:
+				hvel += way.normalized() * jump_boost
 	elif own != null:
 		hvel = own
 	return hvel
@@ -594,6 +617,9 @@ func _handle_jump(hvel: Vector3, wish := Vector3.ZERO) -> Vector3:
 
 func _on_land() -> void:
 	var fall := -_air_vy
+	if landing_speed_loss > 0.0:
+		velocity.x *= 1.0 - landing_speed_loss
+		velocity.z *= 1.0 - landing_speed_loss
 	abilities.landed(fall)   # (a slam's shockwave)
 	camera.land_impulse(fall)
 	if fall > 9.0:

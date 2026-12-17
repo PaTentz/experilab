@@ -50,7 +50,8 @@ static func numbers(overrides: Dictionary) -> Dictionary:
 		var script: Script = load(SOURCES[section])
 		var ov: Dictionary = overrides.get(section, {})
 		for knob in ["run_speed", "jump_velocity", "gravity", "dash_speed", "dash_time", "dash_charges_max",
-				"double_jump", "double_jump_velocity", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range"]:
+				"double_jump", "double_jump_velocity", "mantle_enabled", "mantle_reach", "wallrun_max_time", "grapple_range",
+				"fall_gravity", "hang_gravity", "hang_speed", "jump_boost"]:
 			var d: Variant = script.get_property_default_value(knob)
 			if d != null and not out.has(knob):
 				out[knob] = ov.get(knob, d)
@@ -67,25 +68,49 @@ static func saved_numbers() -> Dictionary:
 	return numbers(ov)
 
 
+## Rising from speed v (gravity g, lighter by hg below hs m/s): Vector2(height, seconds).
+static func _rise(v: float, g: float, hg: float, hs: float) -> Vector2:
+	if hg >= 1.0 or hs <= 0.0:
+		return Vector2(v * v / (2.0 * g), v / g)
+	var slow := minf(v, hs)
+	return Vector2((v * v - slow * slow) / (2.0 * g) + slow * slow / (2.0 * g * hg), (v - slow) / g + slow / (g * hg))
+
+
+## Seconds to fall h metres from a standstill (gravity g, lighter by hg below hs m/s).
+static func _drop(h: float, g: float, hg: float, hs: float) -> float:
+	if hg >= 1.0 or hs <= 0.0:
+		return sqrt(2.0 * h / g)
+	var light := hs * hs / (2.0 * g * hg)
+	if h <= light:
+		return sqrt(2.0 * h / (g * hg))
+	return hs / (g * hg) + (sqrt(hs * hs + 2.0 * g * (h - light)) - hs) / g
+
+
 ## How far you get (metres), from numbers(): jump / double jump heights, the highest ledge you
 ## can climb onto, running jump distances (flat to flat), a wall-run's length, the hook's range.
 static func reach(n: Dictionary) -> Dictionary:
 	var g: float = n["gravity"]
+	var gf: float = g * float(n.get("fall_gravity", 1.0))
+	var hg: float = n.get("hang_gravity", 1.0)
+	var hs: float = n.get("hang_speed", 0.0)
 	var run: float = n["run_speed"]
+	var leap: float = run + float(n.get("jump_boost", 0.0))   # (a jump off the ground adds its boost)
 	var jv: float = n["jump_velocity"]
 	var dj: float = n["double_jump_velocity"] if n["double_jump"] else 0.0
-	var h1 := jv * jv / (2.0 * g)
-	var h2 := h1 + dj * dj / (2.0 * g)
-	var t1 := 2.0 * jv / g                                   # a jump: up and back down
-	var t2 := jv / g + dj / g + sqrt(2.0 * h2 / g)           # double jump at the top of the first
+	var up1 := _rise(jv, g, hg, hs)
+	var up2 := _rise(dj, g, hg, hs)
+	var h1: float = up1.x
+	var h2: float = h1 + up2.x
+	var t1: float = up1.y + _drop(h1, gf, hg, hs)              # a jump: up and back down
+	var t2: float = up1.y + up2.y + _drop(h2, gf, hg, hs)      # double jump at the top of the first
 	var dash_gain: float = (n["dash_speed"] - run) * n["dash_time"] * int(n["dash_charges_max"])
 	return {
 		"jump_height": h1,
 		"double_jump_height": h2,
 		"ledge_height": h2 + (n["mantle_reach"] if n["mantle_enabled"] else 0.0),
-		"jump_distance": run * t1,
-		"double_jump_distance": run * t2,
-		"dash_jump_distance": run * t2 + maxf(dash_gain, 0.0),
+		"jump_distance": leap * t1,
+		"double_jump_distance": leap * t2,
+		"dash_jump_distance": leap * t2 + maxf(dash_gain, 0.0),
 		"wallrun_length": run * n["wallrun_max_time"],
 		"hook_range": n["grapple_range"],
 	}
