@@ -72,10 +72,19 @@ func can_aim() -> bool:
 
 @export_group("How heavy a shot feels")
 ## How heavy each shot feels. One number sets it all, by the same rules for every gun (Gun:
-## Shot feel): how far the gun jumps back in your hands, the screen shake, the zoom punch, the
-## size of the flash, and how hard a head hit lands (a brief freeze; light guns get none, so a
+## Shot feel): the screen shake, the zoom punch, the size of the flash, and how hard a head hit lands (a brief freeze; light guns get none, so a
 ## fast gun never stutters). Looks and feel only: the shot itself doesn't change.
-@export_range(0.0, 1.0, 0.05) var shot_weight := 0.15   ## how heavy each shot feels: 0 = a light tap, 1 = the heaviest (a sniper). More = more kick, shake, zoom punch, a bigger flash and a harder head hit
+@export_range(0.0, 1.0, 0.05) var shot_weight := 0.15   ## how heavy each shot feels: 0 = a light tap, 1 = the heaviest (a sniper). More = more shake, zoom punch, a bigger flash and a harder head hit (how the gun moves in your hands: Kick in your hands)
+
+@export_group("Kick in your hands")
+## How the gun moves in your hands on each shot (looks only). A charged shot kicks by its charge and a
+## second shot (right mouse) as hard as the heaviest, both from these. Every gun's: Gun Kick (All guns).
+@export_range(0.0, 0.6, 0.005) var kick_back := 0.093   ## how far it jumps back toward you, in metres. More = a heavier, more violent shot
+@export_range(0.0, 90.0, 0.5) var kick_up := 13.3   ## how far the barrel tips up, in degrees. More = it rears up, less = it slides straight back
+@export_range(0.0, 30.0, 0.5) var kick_side := 0.0   ## a random twist left or right (and a roll) on each shot, in degrees. 0 = every shot the same, more = wilder, shakier hands
+@export_range(4.0, 40.0, 0.5) var kick_return := 18.0   ## how fast it comes back into place. Less = slow and floaty, more = a sharp snap back
+@export_range(0.0, 1.0, 0.05) var kick_bounce := 0.0   ## how far it overshoots forward as it settles. 0 = it eases straight back, more = it springs past and wobbles
+@export_range(0.0, 1.0, 0.05) var kick_aiming := 0.5   ## the share of the kick left while you aim down its sights (0.5 = half). Less = steadier when aimed
 
 @export_group("Controller")
 ## With a controller: how strongly aim assist helps with this gun (0 = off, 1 = full, 2 = double).

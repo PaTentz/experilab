@@ -39,7 +39,7 @@ const SCOPED_AT := 0.95
 
 @export_group("Shot feel")
 ## The same rules for every gun: each gun's shot_weight (its Feel knob) picks how much of these it gets.
-@export_range(0.0, 3.0) var shot_kick := 1.0     ## how far every gun jumps back in your hands on a shot
+@export_range(0.0, 3.0) var shot_kick := 1.0     ## how hard every gun kicks in your hands on a shot, times each gun's own (its Kick in your hands). 0 = no gun moves
 @export_range(0.0, 3.0) var shot_shake := 1.0    ## how much every shot shakes the screen
 @export_range(0.0, 6.0) var shot_zoom := 2.0     ## degrees the heaviest shots punch the view in (medium ones a little, light ones none)
 @export_range(0.0, 0.15) var head_freeze := 0.05 ## seconds a head hit freezes the game with the heaviest guns (medium ones shorter, light ones none, so a fast gun never stutters)
@@ -532,7 +532,7 @@ func _toss(a: WeaponAction) -> void:
 		stats.perfect_damage_mult if perfect_buff > 0.0 else 1.0, stats.head_mult)
 	if k != null:
 		k.action = a.id
-	view.shot(0.0, shot_kick * 0.3)
+	view.shot(0.0, shot_kick * 0.3 / maxf(stats.kick_back, 0.001))   # (a thrown shot: 0.3 m back, by the gun's own kick shape)
 	tell_used(def(), a.id)
 
 
@@ -797,7 +797,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	var w := 1.0 if second != null else stats.shot_weight * (lerpf(0.5, 1.0, charge) if charges() else 1.0)   # (a second shot: as heavy as they get)
 	cam.add_trauma(feel_shake(w) * shot_shake)
 	view.flash_in(def().streak_now())
-	view.shot(w, feel_kick(w) * shot_kick)
+	view.shot(w, feel_kick(w) / feel_kick(stats.shot_weight) * shot_kick)   # (its own kick, harder for a full charge or a second shot)
 	if feel_zoom(w) * shot_zoom > 0.05:
 		cam.punch_fov(feel_zoom(w) * shot_zoom)
 	if stats.close_hitstop > 0.0 and _close_hits >= stats.close_hitstop_pellets:   # point blank: the meaty one
@@ -1088,7 +1088,8 @@ func still_mult() -> float:
 ## One table for every gun: how heavy a shot is (WeaponStats.shot_weight, 0..1) sets how it
 ## feels. The Shot feel knobs above scale the whole table.
 
-## How far the gun jumps back in your hands (metres): a light tap 0.06, the heaviest 0.28.
+## How much harder one shot kicks than another, by weight: a light tap 0.06, the heaviest 0.28 (each gun's
+## own kick is set for its shot_weight; a charge or a second shot scales it by this).
 static func feel_kick(w: float) -> float:
 	return 0.06 + 0.22 * w
 

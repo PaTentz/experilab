@@ -19,5 +19,7 @@ recoil_climb_shots = 99
 recoil_wiggle = 0.0
 ads_enabled = false
 shot_weight = 0.3
+kick_back = 0.126
+kick_up = 18
 handling_weight = 0.6
 magazine_enabled = false

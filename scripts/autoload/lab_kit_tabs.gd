@@ -164,9 +164,34 @@ func build() -> void:
 				parts[pname].append(p)
 		for pname in parts:
 			_add("%s: part %s" % [t, pname], parts[pname], t)
+	# Every other kind of enemy (none here): its stats all the same, so its health can be set anywhere.
+	var used := {}
+	for def: FighterDef in titles:
+		used[String(titles[def])] = true
+	for def: FighterDef in all_defs():
+		if not by_def.has(def) and not used.has(def.title):
+			used[def.title] = true
+			_add(def.title + ": stats", [def], def.title)
 	_add("Arena", arenas, "Arena")
 	for pname in pieces:
 		_add("Arena: %s" % pname, pieces[pname], "Arena")
+
+
+## Every kind of enemy there is: its file, resources/kit/NAME/NAME.tres (loaded once: the Lab tunes
+## these, and every fighter of that kind loads the same one).
+static func all_defs() -> Array[FighterDef]:
+	var out: Array[FighterDef] = []
+	for dir: String in ResourceLoader.list_directory(KIT_DIR):
+		if not dir.ends_with("/"):
+			continue
+		var path := KIT_DIR + dir + dir.trim_suffix("/") + ".tres"
+		if ResourceLoader.exists(path):
+			var d := load(path) as FighterDef
+			if d != null:
+				out.append(d)
+	return out
+
+const KIT_DIR := "res://resources/kit/"
 
 
 func _add(section: String, objects: Array, _of: String) -> void:

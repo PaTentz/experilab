@@ -183,6 +183,7 @@ func _sections() -> Array:
 		["friendrope", func() -> void: await _friend_rope_checks()],
 		["samelooks", func() -> void: await _same_looks_checks()],
 		["killmoment", func() -> void: await _kill_moment_checks()],
+		["enemystats", func() -> void: await _enemy_stats_checks()],
 		["leap", func() -> void: await _leap_checks()],
 		["threat", func() -> void: await _threat_checks()],
 		["parts", func() -> void: await _level_part_checks()],

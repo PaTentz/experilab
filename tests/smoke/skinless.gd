@@ -1254,3 +1254,32 @@ func _ways_checks() -> void:
 	progress.fight_left = -1
 	progress.out_of = ""
 	await _mode_back(10)
+
+
+## Every kind of enemy has its stats in the Lab (its health first among them) even where there's none
+## of it; a new health counts at once on the living ones, the share they have left kept.
+func _enemy_stats_checks() -> void:
+	var lab = root.get_node("Lab")
+	var here := {}
+	for f in load("res://scripts/kit/fighters.gd").all():   # (by path: naming it would need the autoloads before they exist)
+		if f.def != null:
+			here[f.def.title] = true
+	var absent: Array = ["Headsman", "Knock", "Undertaker", "Choir", "Deepmouth", "Witness"].filter(func(t: String) -> bool: return not here.has(t))
+	var listed: bool = not absent.is_empty() and absent.all(func(t: String) -> bool: return lab._sections.has(t + ": stats"))
+	var named: bool = lab.knob_doc("Headsman: stats", "max_health") != ""
+	var floor_box = _test_box(Vector3(300, -0.5, 300), Vector3(10, 1, 10))
+	var f = _spawn_fighter(Vector3(300, 0.1, 300), {}, "res://scenes/kit/undertaker.tscn")
+	await _frames(3)
+	f.health.health = f.health.max_health * 0.5
+	lab.set_value("Undertaker: stats", "max_health", 2.0)
+	await _frames(2)
+	var grown: Array = [f.health.max_health, f.health.health]
+	lab.set_value("Undertaker: stats", "max_health", null)
+	await _frames(2)
+	var back: Array = [f.health.max_health, f.health.health]
+	f.queue_free()
+	floor_box.queue_free()
+	await _frames(2)
+	_check("enemy stats: every kind is in the Lab even with none here (Headsman, Knock...: its Health); a new Health counts at once on the living, half stays half",
+		listed and named and is_equal_approx(grown[0], 2.0) and is_equal_approx(grown[1], 1.0) and is_equal_approx(back[0], 1.0) and is_equal_approx(back[1], 0.5),
+		[absent, listed, named, grown, back])

@@ -857,6 +857,31 @@ func _speed_lines_checks() -> void:
 	lab.set_value("HUD", "speed_lines", null)
 	_check("speed lines: a dash bursts them; Lab switch off = none (described)", is_equal_approx(burst, 1.0) and off == 0.0 \
 		and lab.knob_doc("HUD", "speed_lines") != "" and lab.knob_doc("HUD", "speed_lines_sword_colors") != "", [burst, off])
+	# Their own numbers: a dash's burst, how many, how thick and long, and where round the screen.
+	lab.set_value("HUD", "speed_lines_dash", 0.0)
+	player.velocity = Vector3.ZERO
+	player.dash.flash = 1.0
+	var no_burst: float = hud.speed_amount()
+	player.dash.flash = 0.0
+	for k: Array in [["speed_lines_dash", null], ["speed_lines_count", 72], ["speed_lines_thickness", 2.0], ["speed_lines_length", 2.0], ["speed_lines_top_bottom", 0.0]]:
+		lab.set_value("HUD", k[0], k[1])
+	player.velocity = Vector3(40, 0, 0)
+	hud._streaks.clear()
+	hud._streak_intensity = 1.0
+	hud._update_streaks(0.0)
+	var made: Array = hud._streaks.duplicate()
+	var sides: bool = made.all(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) <= 0.501)
+	var thick: bool = made.all(func(s: Dictionary) -> bool: return float(s["w"]) >= 2.99 and float(s["w"]) <= 8.01)
+	var long: bool = made.all(func(s: Dictionary) -> bool: return float(s["r0"]) >= 0.099 and float(s["r0"]) <= 0.701)
+	for k: String in ["speed_lines_count", "speed_lines_thickness", "speed_lines_length", "speed_lines_top_bottom"]:
+		lab.set_value("HUD", k, null)
+	hud._streaks.clear()
+	hud._update_streaks(0.0)
+	var round_now: bool = hud._streaks.size() == 36 and hud._streaks.any(func(s: Dictionary) -> bool: return absf(sin(float(s["ang"]))) > 0.6)
+	player.velocity = Vector3.ZERO
+	_check("speed lines: their own Lab numbers: Dash Burst 0 = a dash adds none; Count 72 = 72 at full speed; Thickness and Length x2; Top And Bottom 0 = only the sides; back to all round, 36",
+		no_burst == 0.0 and made.size() == 72 and sides and thick and long and round_now and lab.knob_doc("HUD", "speed_lines_pointed") != "",
+		[no_burst, made.size(), sides, thick, long, round_now])
 	var was: int = gun.player.arsenal.weapon
 	gun.player.arsenal.switch_to(0)
 	await _frames(int(gun.player.arsenal.swap_time * 60.0) + 6)

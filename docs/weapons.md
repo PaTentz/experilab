@@ -9,7 +9,7 @@ consultant all read these files.
 | File | What it is |
 |------|------------|
 | `NAME_def.tres` (WeaponDef) | what the weapon is: its id, name, kind (which handler works it: gun or blade), how it's used, its crosshair and aim help, its model, shot looks and sounds, what its hits are (hit tags, posture, condition build-up, effects), its codex text |
-| `NAME.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, whether you carry it (`in_loadout`) |
+| `NAME.tres` (WeaponStats, guns only) | how it shoots: damage, fire rate, spread, recoil, magazine and reload, charge, pierce, crosshair style, aim, how it kicks in your hands (`kick_*`: back, up, side, return, bounce, while aiming; since 2026-12-17, each gun its own, set to what `shot_weight` gave it before), whether you carry it (`in_loadout`) |
 | `NAME_blade.tres` (BladeStats, blades only) | how it cuts: damage and combo, speed into damage (momentum), lunge, guard and guard meter, its moves (dash cut, plunge, slide sweep, grapple strike, each on/off with its numbers), cuts, look, feel and sway, whether you carry it (`enabled`). On the WeaponDef as `blade`; the Sword works the blade in your hands with your copy of it (the Lab's "Sword" section edits that copy) |
 | `scenes/weapons/models/NAME_hands.tscn` (guns) | its model: points forward (-Z), a "Muzzle" marker where shots leave, a "Grip" part where the hand holds it |
 

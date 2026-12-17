@@ -135,6 +135,13 @@ extends Control
 @export var speed_lines_full := 40.0   ## the speed (m/s) where the streaks are at their thickest (40 = the sword's top-speed damage; lower = full streaks sooner)
 @export_range(0.2, 5.0, 0.1) var speed_lines_fade := 1.0   ## how slowly each streak fades in and out again: 1 = quick flickers (about 0.15 seconds), 3 = long soft ones
 @export_range(0.0, 2.0) var speed_lines_strength := 1.0   ## how bright the streaks are (0 = none, 2 = twice as bright)
+@export_range(0, 150) var speed_lines_count := 36   ## how many streaks there are at full speed (the first faint ones are a sixth of that). More = a denser rush, less = a few clean streaks
+@export_range(0.2, 4.0, 0.05) var speed_lines_thickness := 1.0   ## how thick each streak is (1 = 1.5 to 4 pixels). More = bolder, heavier lines
+@export_range(0.1, 3.0, 0.05) var speed_lines_length := 1.0   ## how far in from the edge each streak reaches (1 = 15 to 45% of the way to the middle). More = long lines that cover more of the view
+@export_range(0.0, 5.0, 0.1) var speed_lines_slide := 1.0   ## how fast each streak creeps in toward the middle while it lives. 0 = they stand still, more = they rush inward
+@export_range(0.0, 2.0, 0.05) var speed_lines_dash := 1.0   ## how strongly a dash flashes them on, whatever your speed. 0 = a dash adds nothing
+@export_range(0.0, 1.0, 0.05) var speed_lines_top_bottom := 1.0   ## 1 = streaks all round the screen; less = fewer over and under you; 0 = only at the left and right edges
+@export var speed_lines_pointed := false   ## each streak thins to a point at its inner end (off: the same thickness all along)
 @export var speed_lines_sword_colors := true   ## with the sword in hand the streaks take the blade's colour: orange once your speed doubles its damage, gold at top-speed damage (off: always speed_lines_color)
 
 @onready var speed_label: Label = $SpeedLabel
@@ -360,7 +367,7 @@ func speed_amount() -> float:
 	if player == null or not speed_lines:
 		return 0.0
 	var t := clampf((player.velocity.length() - speed_lines_from) / maxf(speed_lines_full - speed_lines_from, 0.1), 0.0, 1.0)
-	return maxf(pow(t, 0.6), player.dash.flash)
+	return maxf(pow(t, 0.6), minf(player.dash.flash * speed_lines_dash, 1.0))
 
 
 ## The streaks' colour: speed_lines_color, or from there to the held weapon's own (WeaponHandler.speed_tint: the sword's
@@ -380,19 +387,19 @@ func _update_streaks(delta: float) -> void:
 	for i in range(_streaks.size() - 1, -1, -1):
 		var s := _streaks[i]
 		s["life"] -= delta
-		s["r0"] -= delta * 0.6
+		s["r0"] -= delta * 0.6 * speed_lines_slide
 		if s["life"] <= 0.0:
 			_streaks.remove_at(i)
 	_streak_more = 1.0 + player.move_feel.fast_lines * player.move_feel.past(player.velocity.length(), speed_lines_full) if player != null else 1.0
-	var wanted := int((6.0 + 30.0 * _streak_intensity) * _streak_more) if _streak_intensity > 0.02 else 0
+	var wanted := int(speed_lines_count * (1.0 + 5.0 * _streak_intensity) / 6.0 * _streak_more) if _streak_intensity > 0.02 else 0
 	while _streaks.size() < wanted:
 		var max_life := randf_range(0.1, 0.22) * speed_lines_fade
 		_streaks.append({
-			"ang": randf() * TAU,
-			"r0": randf_range(0.55, 0.85),
+			"ang": randf_range(-1.0, 1.0) * lerpf(PI / 6.0, PI * 0.5, speed_lines_top_bottom) + (PI if randf() < 0.5 else 0.0),   # (a side, then how far up or down from it)
+			"r0": maxf(1.0 - randf_range(0.15, 0.45) * speed_lines_length, 0.0),
 			"life": max_life,
 			"max": max_life,
-			"w": randf_range(1.5, 4.0),
+			"w": randf_range(1.5, 4.0) * speed_lines_thickness,
 		})
 
 
@@ -428,7 +435,11 @@ func _draw() -> void:
 		var dirv := Vector2(cos(ang), sin(ang))
 		var t: float = 1.0 - s["life"] / s["max"]
 		lines_col.a = see * sin(t * PI) * minf(0.3 * _streak_intensity * _streak_more * speed_lines_strength * player.move_feel.move_feel, 1.0)
-		draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
+		if speed_lines_pointed:   # (a thin wedge: a point inside, its full thickness at the edge)
+			var side := Vector2(-dirv.y, dirv.x) * float(s["w"]) * 0.5
+			draw_colored_polygon(PackedVector2Array([c + dirv * edge * float(s["r0"]), c + dirv * edge + side, c + dirv * edge - side]), lines_col)
+		else:
+			draw_line(c + dirv * edge * float(s["r0"]), c + dirv * edge, lines_col, s["w"])
 
 	if player != null and player.fight_feel.flash > 0.0:   # (a parry)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(player.fight_feel.parry_flash_color, player.fight_feel.flash * player.fight_feel.parry_flash_color.a))

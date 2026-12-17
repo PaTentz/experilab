@@ -294,10 +294,37 @@ func _weapon_list_checks(player) -> void:
 	g.ammo = g.stats.magazine_size
 	g._cooldown = 0.0
 	var shot_ok: bool = g.try_fire()
-	var kick_ok: bool = absf(g.view._kick - G.feel_kick(ws[&"rifle"]) * g.shot_kick) < 0.002
+	var kick_ok: bool = absf(g.view._kick * g.stats.kick_back - g.stats.kick_back * g.shot_kick) < 0.002 and absf(g.stats.kick_back - G.feel_kick(ws[&"rifle"])) < 0.002
 	g.player.arsenal.set_weapon(was)
-	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by the table",
+	_check("shot feel: one table for every gun (heavier kicks and shakes more, only medium+ shots punch the view, only heavy guns freeze on a head hit); rifle < shotgun < sniper; a rifle shot kicks by its own Kick Back (what the table gave it)",
 		table and order and shot_ok and kick_ok, [table, ws, shot_ok, g.view._kick])
+	# Each gun's own Kick in your hands: a twist, a bounce past its place, no kick at all.
+	lab.set_value("Assault rifle", "kick_side", 10.0)
+	lab.set_value("Assault rifle", "kick_bounce", 0.7)
+	await _frames(40)
+	g._cooldown = 0.0
+	g.ammo = g.stats.magazine_size
+	g.try_fire()
+	var twisted: bool = g.view._kick_twist != Vector2.ZERO and absf(g.view._kick_twist.x) <= deg_to_rad(10.0) + 0.001
+	var lowest := 1.0
+	for i in 40:
+		await physics_frame
+		lowest = minf(lowest, g.view._kick)
+	lab.set_value("Assault rifle", "kick_side", null)
+	lab.set_value("Assault rifle", "kick_bounce", null)
+	lab.set_value("Assault rifle", "kick_back", 0.0)
+	lab.set_value("Assault rifle", "kick_up", 0.0)
+	await _frames(40)
+	var rest: Transform3D = g.view.transform
+	g._cooldown = 0.0
+	g.try_fire()
+	await _frames(1)
+	var still: bool = g.view.transform.origin.distance_to(rest.origin) < 0.01
+	lab.set_value("Assault rifle", "kick_back", null)
+	lab.set_value("Assault rifle", "kick_up", null)
+	var own: bool = not is_equal_approx(W.def(W.slot_of(&"pistol")).stats.kick_back, W.def(W.slot_of(&"rifle")).stats.kick_back) and lab.knob_doc("Assault rifle", "kick_return") != ""
+	_check("kick in your hands: each gun its own (Kick Back, Up, Side, Return, Bounce, While Aiming): Kick Side twists it, Kick Bounce springs it forward past its place, Kick Back and Up 0 = it doesn't move",
+		twisted and lowest < -0.05 and still and own, [twisted, lowest, still, own])
 	# Sounds: every gun has its own shot and its own reload, heard step by step in time with its
 	# model (in order, all in the sound bank, none of the old click / beeps); a reload cut short by a
 	# perfect one still plays its closing sound.

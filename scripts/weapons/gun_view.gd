@@ -41,7 +41,9 @@ var motion := HeldMotion.new()   ## the shared motion (the sword has its own cop
 var mantle_pose := 0.0          ## 0..1: how far the gun is tucked away for a ledge climb
 var _models: Array[WeaponModel] = []   ## each slot's model in your hands (null: a blade, drawn by the Sword)
 var _shown: WeaponModel
-var _kick := 0.0
+var _kick := 0.0   ## how much of the gun's own kick it is in now (1 = a plain shot; below 0 while it bounces forward)
+var _kick_v := 0.0   ## how fast that changes (a bounce springs)
+var _kick_twist := Vector2.ZERO   ## this shot's random twist (radians): turn, roll
 var _flash_time := 0.0       ## seconds of it left
 var _flash_age := 0.0
 var _flash_size := 1.0
@@ -132,10 +134,13 @@ func _show_flash(age: float) -> void:
 	flash_light.light_energy = FLASH_LIGHT * k
 
 
-## A shot just left: the gun jumps back `kick` metres and flashes (`weight` 0..1: how heavy the
-## shot is; heavier flashes longer and wider). Gun.feel_kick sets the kick for every gun.
+## A shot just left: the gun kicks `kick` times its own Kick in your hands (WeaponStats kick_*) and
+## flashes (`weight` 0..1: how heavy the shot is; heavier flashes longer and wider).
 func shot(weight: float, kick: float) -> void:
 	_kick = kick
+	_kick_v = 0.0
+	var side := deg_to_rad(gun.stats.kick_side) if gun.stats != null else 0.0
+	_kick_twist = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * side
 	_flash_time = lerpf(0.045, 0.07, weight) + _flash_up + _flash_out
 	_flash_age = 0.0
 	flash.rotation.z = randf() * TAU
@@ -166,7 +171,13 @@ func _process(delta: float) -> void:
 		_shown.show_thrown(gun.thrown_out())
 	# Scoped guns: fully aimed, the gun gets out of the way and the HUD draws the scope.
 	visible = not (stats != null and stats.ads_scope and aim >= 0.95) and gun.in_hand()
-	_kick = lerpf(_kick, 0.0, _ease(18.0, delta))
+	var back_rate: float = stats.kick_return if stats != null else 18.0
+	var bounce: float = stats.kick_bounce if stats != null else 0.0
+	if bounce <= 0.0:
+		_kick = lerpf(_kick, 0.0, _ease(back_rate, delta))
+	else:   # (a spring: it overshoots forward and settles; less damped the more bounce)
+		_kick_v += (-back_rate * back_rate * _kick - 2.0 * back_rate * lerpf(1.0, 0.15, bounce) * _kick_v) * delta
+		_kick += _kick_v * delta
 	_flash_time -= delta
 	_flash_age += delta
 	if _flash_time > 0.0:
@@ -199,19 +210,24 @@ func _process(delta: float) -> void:
 	var rest := rest_for(_shown) if _shown != null else rest_position
 	var target: Vector3 = rest.lerp(aim_position, aim) + motion.offset * steady \
 		+ (carry_p * _sprint_pose + SLIDE_AT * _slide_pose) * (1.0 - aim) \
-		+ Vector3(0.0, 0.0, _kick * (1.0 - aim * 0.5)) \
+		+ Vector3(0.0, 0.0, kick_now() * (stats.kick_back if stats != null else 0.093)) \
 		+ RELOAD_AT * _reload_pose + Vector3(0.0, -0.32, 0.08) * _swap_pose \
 		+ Vector3(0.05 * player.mantle.mantle_side, -0.22, 0.1) * mantle_pose + hold[0]
 	_pos = _pos.lerp(target, _ease(24.0, delta))
 	var pose_r: Vector3 = carry_r * _sprint_pose + SLIDE_TURN * _slide_pose
-	var rx: float = _kick * 2.5 + motion.turn.x * steady + pose_r.x + RELOAD_TURN.x * _reload_pose - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
-	var ry: float = motion.turn.y * steady + pose_r.y + RELOAD_TURN.y * _reload_pose + hold[1].y
-	var rz: float = motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.1) \
+	var rx: float = kick_now() * deg_to_rad(stats.kick_up if stats != null else 13.3) + motion.turn.x * steady + pose_r.x + RELOAD_TURN.x * _reload_pose - _swap_pose * 0.9 - mantle_pose * 0.5 + hold[1].x
+	var ry: float = kick_now() * _kick_twist.x + motion.turn.y * steady + pose_r.y + RELOAD_TURN.y * _reload_pose + hold[1].y
+	var rz: float = kick_now() * _kick_twist.y + motion.turn.z * steady + pose_r.z + _wall_roll + _reload_pose * (RELOAD_TURN.z + sin(gun.reload_progress * TAU * 2.0) * 0.1) \
 		+ mantle_pose * 0.45 * player.mantle.mantle_side + hold[1].z
 	# Its own field of view: stretched across and up/down (not in depth) by how much wider the view
 	# is than the gun's, so it looks the same at any speed or setting. Aiming: the view's own, as before.
 	var k := lerpf(fov_squeeze(player.camera.fov), 1.0, aim)
 	transform = Transform3D(Basis.from_scale(Vector3(k, k, 1.0)), Vector3.ZERO) * Transform3D(Basis.from_euler(Vector3(rx, ry, rz)), _pos)
+
+
+## How much of its kick shows now: less while you aim (its Kick While Aiming).
+func kick_now() -> float:
+	return _kick * lerpf(1.0, gun.stats.kick_aiming if gun.stats != null else 0.5, gun.aim_amount)
 
 
 ## How far to ease toward a target this frame at `rate` (1/s), the same at any frame rate.

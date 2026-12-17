@@ -158,6 +158,7 @@ func _ready() -> void:
 		add_child(health)
 	health.max_health = def.max_health   # (its def's health, even with its own HealthComponent node)
 	health.health = def.max_health
+	def.changed.connect(_on_def_changed)
 	health.died.connect(func(_crit: bool) -> void: _die())
 	_anim = get_node_or_null("Moves") as AnimationPlayer
 	if _anim != null:
@@ -1804,6 +1805,15 @@ func _apply_size() -> void:
 		if is_instance_valid(n):
 			n.position = (_built[n][0] as Vector3) * size
 			n.scale = (_built[n][1] as Vector3) * size
+
+
+## Its file changed (the Lab): a new health counts at once, the share it has left kept.
+func _on_def_changed() -> void:
+	if health == null or health.is_dead or is_equal_approx(health.max_health, def.max_health):
+		return
+	var share := health.health / maxf(health.max_health, 0.0001)
+	health.max_health = def.max_health
+	health.health = share * def.max_health
 
 
 # ---------------------------------------------------------------- moved by hits

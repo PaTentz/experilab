@@ -12,7 +12,12 @@ enum Tier { NORMAL, STRONG, MINI_BOSS, BOSS }
 ## Normal enemy, a stronger normal enemy, a mini-boss or a boss.
 @export var tier := Tier.NORMAL
 ## Its health, in your hits: 1 = one pistol shot (an Undertaker), 0.2 = one assault rifle bullet.
-@export var max_health := 1.0
+## Changed while some are alive (the Lab), they change at once and keep their share (half stays half).
+@export var max_health := 1.0:
+	set(v):
+		if v != max_health:
+			max_health = v
+			emit_changed()
 ## Health your close moves can tear out of it in all (docs/rip_it_out.md). -1 = the rip book's
 ## share of its health, at most the book's cap. 0 = nothing to rip.
 @export_range(-1.0, 500.0, 0.5, "or_greater") var rip_supply := -1.0
