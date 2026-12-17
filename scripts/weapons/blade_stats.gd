@@ -75,7 +75,7 @@ extends Resource
 @export var guard_heavy := 25.0        ## a hit this big or bigger sounds and kicks like a heavy one
 
 @export_group("Look")
-@export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade
+@export var blade_color := SwordModel.BLADE_COLOR   ## the colour of the blade: only the old plain sword (kept/sword_plain.tscn). The burning blade keeps the guns' metal
 @export var edge_color := SwordModel.EDGE_COLOR      ## the colour of the glowing edge when you're slow
 @export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
 @export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold): past dash speed the hits also land heavier (a longer freeze, a deeper sound)
