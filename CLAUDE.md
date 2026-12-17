@@ -19,7 +19,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Recordings (`lab/runs/*.jsonl`, newest 40) tell what happened in a fight, not what they like. Read the newest when they say they played.
 
 ## The game
-- **Vibe: dark and gory, like Bloodborne, Souls games, ULTRAKILL, DOOM.** Start from the creature or the place, then how it fights. The bar is to surpass ULTRAKILL, not copy it (`docs/ultrakill/`).
+- **Vibe: dark and gory, like Bloodborne, Souls games, ULTRAKILL, DOOM.** Start from the creature or the place, then how it fights. The bar is to surpass ULTRAKILL, not copy it (`docs/ultrakill/`). What they have in mind (2026-12-17): "a combination of sekiro/bloodborne/devilmaycry/ultrakill, ultra fast paced".
 - Solo game. Nothing online until they say so: don't build, test or mention it. Keep the code.
 - Movement never loses speed. Check at their own values in `lab/active.json` (run 15, jump 12), not only the defaults.
 - The player won't have every weapon at the start. Dash, slide, wall run, slam from the start; the hook is earned. First weapon not decided.
