@@ -118,6 +118,8 @@ extends Control
 @export var crosshair_ring := true
 ## How far from the centre that ring sits, in pixels.
 @export var ring_radius := 50.0
+## Keeps the ring this many pixels outside the gun's spread circle, pushing it out when the spread grows (the sniper from the hip). 0 = off: the ring sits exactly at Ring Radius, even on top of the spread.
+@export_range(0.0, 40.0, 0.5) var ring_space_from_spread := 0.0
 ## How far apart the dash dots on the crosshair ring sit, in pixels.
 @export var dash_dot_gap := 11.0
 ## How long (seconds) the ring stays after a change before it fades.
@@ -1293,12 +1295,12 @@ func _draw_crosshair_ring(c: Vector2) -> void:
 
 
 
-## The crosshair ring's radius: ring_radius, pushed out past the weapon's spread circle when
-## that grows big (the sniper from the hip), so the two never sit on each other.
+## The crosshair ring's radius: ring_radius; with Space From Spread above 0, pushed out past the
+## weapon's spread circle by that much (its inner edge clear of the spread).
 func ring_r() -> float:
 	var r := ring_radius
-	if crosshair and crosshair_style() in [1, 2]:
-		r = maxf(r, spread_radius() + (19.0 if crosshair_style() == 1 else 12.0) + maxf(ring_thickness - 2.5, 0.0) * 0.5 + maxf(ring_edge - 1.25, 0.0))   # (the circle's ticks reach 7 px out)
+	if ring_space_from_spread > 0.0 and crosshair and crosshair_style() in [1, 2]:
+		r = maxf(r, spread_radius() + (7.0 if crosshair_style() == 1 else 0.0) + ring_space_from_spread + ring_thickness * 0.5 + ring_edge)   # (the circle's ticks reach 7 px out)
 	return r
 
 ## How visible each side of the crosshair ring is now: x = health (left), y = dash (right).

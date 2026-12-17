@@ -974,8 +974,11 @@ func _hud_panel_checks() -> void:
 	var ring_set: bool = always_ring and sin(hud.health_arc_from()) > 0.3 and cos(hud.health_arc_from()) < 0.0 and not hud.dashes_as_dots \
 		and ["ring_thickness", "ring_arc", "dash_gap", "ring_edge", "ring_health_color", "ring_dash_color", "ring_empty_color", "ring_always", "dashes_as_dots"].all(func(k: String) -> bool: return lab_r.knob_doc("HUD", k) != "")
 	_check("crosshair ring like ULTRAKILL's: dashes are arc pieces mirroring the health arc (Dashes As Dots brings the dots back); Always Show keeps it up; the health arc fills upward from its lower end (it emptied from the bottom); thickness, length, gap, edge and colours are settings", ring_set, [always_ring, hud.health_arc_from()])
-	# The ring stays outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
+	# No hidden cap: Space From Spread off (0), the ring sits exactly at Ring Radius, even a tiny one;
+	# at 12 it stays 12 px outside every weapon's spread circle (the sniper's hip-fire ring is ~50 px).
 	var clear := true
+	var radius_was: float = hud.ring_radius
+	hud.ring_radius = 3.0
 	var radii := []
 	var held_was: int = player.arsenal.weapon
 	for w in player.arsenal.loadout():
@@ -983,9 +986,14 @@ func _hud_panel_checks() -> void:
 		await _frames(40)
 		var st: int = hud.crosshair_style()
 		var sp: float = hud.spread_radius() + (7.0 if st == 1 else 0.0)
-		radii.append([w, st, snappedf(sp, 0.1), snappedf(hud.ring_r(), 0.1)])
-		if hud.ring_r() < hud.ring_radius or (st in [1, 2] and hud.ring_r() < sp + 8.0):
+		var free_r: float = hud.ring_r()
+		hud.ring_space_from_spread = 12.0
+		var kept_r: float = hud.ring_r()
+		hud.ring_space_from_spread = 0.0
+		radii.append([w, st, snappedf(sp, 0.1), snappedf(free_r, 0.1), snappedf(kept_r, 0.1)])
+		if free_r != 3.0 or kept_r < 3.0 or (st in [1, 2] and kept_r < sp + 12.0):
 			clear = false
+	hud.ring_radius = radius_was
 	player.arsenal.switch_to(held_was)
 	await _frames(40)
 	hud._kills = 3
@@ -995,7 +1003,7 @@ func _hud_panel_checks() -> void:
 	hud._update_kills()
 	Settings.set_value("hud_always_show", was_always)
 	Settings.set_value("crosshair_ring", was_ring)
-	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a hit brings up the ring's health side; pausing doesn't eat a fade; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (a dash / a hit or real heal; dash refills and regen don't bring them back), low health keeps the health side, it sits outside every weapon's spread circle; kills read \"kills: n\"",
+	_check("HUD: an unchanged part fades out (0), a change brings it back (1), half-faded in between; a hit brings up the ring's health side; pausing doesn't eat a fade; always show (pause menu or Lab) keeps it; the ring follows its setting, its sides show on their own (a dash / a hit or real heal; dash refills and regen don't bring them back), low health keeps the health side, it sits exactly at Ring Radius however small (no hidden cap), and with Space From Spread on it stays outside every weapon's spread circle; kills read \"kills: n\"",
 		faded == 0.0 and back == 1.0 and mid > 0.0 and mid < 1.0 and noted and clock_waits and always_setting == 1.0 and always_lab == 1.0
 		and ring_off and ring_on and kills_text == "kills: 3" and sides_ok and clear,
 		[faded, back, mid, noted, clock_waits, always_setting, always_lab, ring_off, ring_on, kills_text, dash_only, health_only, low_keeps, radii])

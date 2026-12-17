@@ -746,6 +746,7 @@ const NAMES := {
 		"hit_marker_weak_color": "Weak Spot Marker Color",
 		"hit_marker_time": "Hit Marker Fade Out",
 		"crosshair_ring": "Health And Dash Ring",
+		"ring_space_from_spread": "Space From Spread",
 		"hurt_flash": "Hurt Flash Opacity",
 		"hurt_flash_time": "Hurt Flash Fade Out",
 		"parry_ring": "Parry Ring Opacity",

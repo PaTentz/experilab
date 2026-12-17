@@ -160,7 +160,7 @@ const SPLITS := {
 	"HUD": {
 		"Speed number": ["show_speed"],
 		"Lava warning": ["lava_warning", "lava_opacity"],
-		"Health ring": ["crosshair_ring", "ring_opacity", "ring_always", "ring_fade_after", "ring_radius", "ring_thickness", "ring_arc", "ring_edge", "ring_edge_color",
+		"Health ring": ["crosshair_ring", "ring_opacity", "ring_always", "ring_fade_after", "ring_radius", "ring_space_from_spread", "ring_thickness", "ring_arc", "ring_edge", "ring_edge_color",
 			"ring_health_color", "ring_low_color", "ring_empty_color", "dashes_as_dots", "ring_dash_color", "dash_gap", "dash_dot_gap"],
 		"Rings round the crosshair": ["reload_style", "reload_ring_radius", "low_ammo_at"],
 		"Low health edge": ["low_health_edge", "low_health_at", "low_health_strength"],
