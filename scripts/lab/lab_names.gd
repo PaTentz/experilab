@@ -458,6 +458,8 @@ const NAMES := {
 		"perfect_refill": "Perfect Guard Refill",
 		"guard_heavy": "Heavy Hit Threshold",
 		"edge_color": "Slow Edge Color",
+		"fire_rest": "Fire At Rest",
+		"fire_light": "Fire Light On Metal",
 		"hot_color": "Dash Speed Edge Color",
 		"top_color": "Top Speed Edge Color",
 		"trail": "Slash Trail",

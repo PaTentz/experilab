@@ -505,6 +505,13 @@ metal, same pale plates (machined, not bone), same fire. The AR nearly goes out 
   weapon's scene can have one ("casing" on its top node; empty = the plain block).
 - **Kept, the orange blocks:** scenes/weapons/models/kept/rifle_hands_blocks.tscn.
 
+## The sword's look (2026-12-18)
+
+The user: "can we also remake the sword?", "first of all the looks", then yes to Claude's idea ("lets try that and we ll see"). **Only its looks: damage, cuts and moves are as they were.**
+- **In the game:** scenes/weapons/models/sword.tscn (meshes: tools/bodies/sword.js, assets/models/sword/). From the guns' forge: a long straight blade of their blue-black metal, one edge, split down its length round the same fire; pale plates with little blades down its spine; a heavy guard with five glass cells on each face; a wrapped grip and a pommel with a pale cap.
+- **The fire shows how hard you'll hit:** it smoulders while you're slow (Sword > Look: Fire At Rest) and burns up to full at dash speed, flaring at top speed and on a hit; it lights the metal round it (Fire Light On Metal). The guard's cells go dark as the guard meter empties. The edge and the trail glow in embers now (Slow Edge Color: was cyan).
+- **Kept, the plain one:** scenes/weapons/models/kept/sword_plain.tscn. To use it: Sword > Look in Godot (resources/weapons/sword_blade.tres), Model, and set Slow Edge Color back to cyan (0.3, 0.95, 1).
+
 ## The parry (talk, 2026-12-17)
 **User:** "lets talk about parry. i hardly used it because it doesnt feel satisfying man... i dont know... i dont even rememeber i have it. it doesnt feel really vital to the gameplay"
 **What the code and recordings say:** the moment is there (a 0.16 s freeze, white flash, view kick, sparks, the air cracking like glass). What's weak is the reward and the chances: 10 health times your rank, while you're at full health 73-82% of the time; a perfect dodge pays more (dash back, slow motion, LAST SECOND x2) and needs no facing; nothing shows which attacks can be parried, and the top killers come from behind (Hide) and below (Undertaker). 1 parry in the whole Throat run.

@@ -522,10 +522,21 @@ func _sword_checks(player) -> void:
 	pose_data.rest_pos = was_rest
 	sw.st.grip = was_grip
 	sw.st.hold = was_hold
-	_check("sword: its model is the scene (Grip to Tip, 6 blade segments; a friend's has the Muzzle at the tip), its own colours; its poses come from sword_poses.tres",
-		piv.get_node_or_null("Grip") != null and piv.get_node_or_null("Blade6") != null and piv.get_node_or_null("Muzzle") == null \
-		and fm != null and is_equal_approx(fm.position.y, sw._blade_len) and sw._edge_mat == (piv.get_node("Edge") as MeshInstance3D).material_override \
-		and sw._blade_mat.albedo_color == sw.st.blade_color and from_data, [piv.get_child_count(), fm != null, sw._blade_len, from_data])
+	var edge_node := piv.find_child("Edge", true, false) as MeshInstance3D
+	_check("sword: its model is the scene (the burning blade: its fire, the metal it lights, the guard's cells; a friend's has the Muzzle at the tip), its own edge colour; its poses come from sword_poses.tres",
+		piv.find_child("Grip", true, false) != null and sw._fires.size() == 1 and sw._iron.size() == 2 and sw._cells != null and piv.get_node_or_null("Muzzle") == null \
+		and fm != null and is_equal_approx(fm.position.y, sw._blade_len) and edge_node != null and sw._edge_mat == edge_node.material_override \
+		and sw._blade_mat == null and from_data, [piv.get_child_count(), fm != null, sw._blade_len, from_data, sw._fires.size(), sw._iron.size()])
+	var keep_meter: float = sw.meter
+	sw.meter = sw.st.guard_meter * 0.5
+	sw._show_fire(0.0)
+	var fire_slow := [sw._fires[0].get_instance_shader_parameter(&"life"), sw._cells.get_instance_shader_parameter(&"dark_count")]
+	sw.meter = sw.st.guard_meter
+	sw._show_fire(1.0)
+	var fire_fast := [sw._fires[0].get_instance_shader_parameter(&"life"), sw._cells.get_instance_shader_parameter(&"dark_count")]
+	sw.meter = keep_meter
+	_check("sword: the fire in its blade smoulders while you are slow (Fire At Rest) and burns full at dash speed; the guard's five cells go dark as the guard meter empties (half: 2 dark, full: none)",
+		is_equal_approx(fire_slow[0], sw.st.fire_rest) and is_equal_approx(fire_slow[1], 2.0) and is_equal_approx(fire_fast[0], 1.0) and is_equal_approx(fire_fast[1], 0.0), [fire_slow, fire_fast])
 	friend_sword.queue_free()
 	player.respawn()
 	var pad = _test_box(Vector3(300, -0.5, 0), Vector3(30, 1, 60))

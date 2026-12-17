@@ -72,7 +72,11 @@ var _last_stop := 0.0          ## the biggest shot the guard stopped this frame 
 # Model
 var _pivot: Node3D
 var _edge_mat: StandardMaterial3D
-var _blade_mat: StandardMaterial3D
+var _blade_mat: StandardMaterial3D   ## (null: the model's metal keeps its own look)
+var _fires: Array[GeometryInstance3D] = []   ## what burns in the blade (it burns up with your speed)
+var _iron: Array[GeometryInstance3D] = []    ## the metal that fire lights
+var _cells: GeometryInstance3D               ## the guard's glass cells: the guard meter (or null)
+const GUARD_CELLS := 5
 var _blade_len := SwordModel.LENGTH
 var _trail_mesh: ImmediateMesh
 var _trail_node: MeshInstance3D
@@ -1093,11 +1097,14 @@ func _build_model() -> void:
 	_pivot.name = "Pivot"
 	_pivot.visible = false
 	add_child(_pivot)
-	var parts := SwordModel.build(_pivot, st.blade_color, st.edge_color)   # (its look: the same one friends see)
+	var parts := SwordModel.build(_pivot, st.blade_color, st.edge_color, false, false, st.model)   # (its look: the same one friends see)
 	WeaponModel.mark_view(_pivot)
 	_blade_mat = parts["blade"]
 	_edge_mat = parts["edge"]
 	_blade_len = parts["length"]
+	_fires = parts["fires"]
+	_iron = parts["iron"]
+	_cells = parts["cells"]
 	# The slash trail: a ribbon in camera space, rebuilt every frame while it fades.
 	_trail_mesh = ImmediateMesh.new()
 	_trail_node = MeshInstance3D.new()
@@ -1480,7 +1487,23 @@ func _process(delta: float) -> void:
 	_edge_mat.albedo_color = col
 	_edge_mat.emission = col
 	_edge_mat.emission_energy_multiplier = 0.8 + heat_v * 2.5 + top_heat() * 2.0 + _flash * 3.0 + _glint * 2.0 + (1.0 if guard_perfect() else 0.0)
+	_show_fire(heat_v)
 	_update_trail(delta, cutting, col)
+
+
+## The fire in the blade: smoulders while you're slow (fire_rest), burns full at dash speed and flares at top speed
+## and on a hit; the guard's cells go dark as the guard meter empties.
+func _show_fire(heat_v: float) -> void:
+	var life := lerpf(st.fire_rest, 1.0, heat_v)
+	var flare := maxf(top_heat(), maxf(_flash, _glint * 0.4))
+	for f in _fires:
+		f.set_instance_shader_parameter(&"life", life)
+		f.set_instance_shader_parameter(&"heat", flare)
+	for m in _iron:
+		m.set_instance_shader_parameter(&"inner_light", st.fire_light * (life + flare * 1.5))
+	if _cells != null:
+		_cells.set_instance_shader_parameter(&"dark_count", float(GUARD_CELLS - ceili(meter_left() * GUARD_CELLS - 0.001)))
+		_cells.set_instance_shader_parameter(&"heat", 1.0 if guard_perfect() else 0.0)
 
 
 ## The trail ribbon: blade samples from 35% to the tip, newest bright, fading with age.

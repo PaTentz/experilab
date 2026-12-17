@@ -1,190 +1,84 @@
 [gd_scene format=3 uid="uid://dl3fviwwd6pnc"]
 
-[ext_resource type="Material" path="res://assets/materials/weapons/sword_grip.tres" id="1_3vvyk"]
-[ext_resource type="Material" path="res://assets/materials/weapons/sword_gold.tres" id="2_d56wx"]
-[ext_resource type="Material" path="res://assets/materials/weapons/sword_blade.tres" id="3_lol6y"]
-[ext_resource type="Material" path="res://assets/materials/weapons/sword_edge.tres" id="4_yljgg"]
+[ext_resource type="Material" path="res://assets/materials/weapons/gun_steel.tres" id="steel"]
+[ext_resource type="Material" path="res://assets/materials/weapons/sword_edge.tres" id="edge"]
+[ext_resource type="Material" path="res://assets/materials/weapons/burning_core.tres" id="core"]
+[ext_resource type="Material" path="res://assets/materials/weapons/pale_plate.tres" id="pale"]
+[ext_resource type="Material" path="res://assets/materials/weapons/burning_cells.tres" id="cells"]
+[ext_resource type="Material" path="res://assets/materials/weapons/old_brass.tres" id="brass"]
+[ext_resource type="Material" path="res://assets/materials/weapons/grey_leather.tres" id="leather"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/blade.res" id="m_blade"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/edge.res" id="m_edge"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/core.res" id="m_core"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/plates.res" id="m_plates"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/guard.res" id="m_guard"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/cells.res" id="m_cells"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/collars.res" id="m_collars"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/grip.res" id="m_grip"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/wraps.res" id="m_wraps"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/bands.res" id="m_bands"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sword/cap.res" id="m_cap"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_mo1ky"]
-size = Vector3(0.026, 0.2, 0.022)
+[node name="SwordParts" type="Node3D"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_7kkbo"]
-size = Vector3(0.03, 0.008, 0.026)
+[node name="Body" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
 
-[sub_resource type="BoxMesh" id="BoxMesh_g86b1"]
-size = Vector3(0.03, 0.008, 0.026)
-
-[sub_resource type="BoxMesh" id="BoxMesh_5gaj6"]
-size = Vector3(0.03, 0.008, 0.026)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ll4oe"]
-size = Vector3(0.032, 0.018, 0.028)
-
-[sub_resource type="BoxMesh" id="BoxMesh_n3jgg"]
-size = Vector3(0.085, 0.012, 0.064)
-
-[sub_resource type="BoxMesh" id="BoxMesh_g3ij5"]
-size = Vector3(0.04, 0.022, 0.018)
-
-[sub_resource type="BoxMesh" id="BoxMesh_51dgb"]
-size = Vector3(0.05, 0.156, 0.012)
-
-[sub_resource type="BoxMesh" id="BoxMesh_pips7"]
-size = Vector3(0.008, 0.156, 0.014)
-
-[sub_resource type="BoxMesh" id="BoxMesh_0odx2"]
-size = Vector3(0.0472, 0.156, 0.012)
-
-[sub_resource type="BoxMesh" id="BoxMesh_4qa7e"]
-size = Vector3(0.008, 0.156, 0.014)
-
-[sub_resource type="BoxMesh" id="BoxMesh_82qly"]
-size = Vector3(0.0444, 0.156, 0.012)
-
-[sub_resource type="BoxMesh" id="BoxMesh_k5pco"]
-size = Vector3(0.008, 0.156, 0.014)
-
-[sub_resource type="BoxMesh" id="BoxMesh_unemj"]
-size = Vector3(0.0416, 0.156, 0.012)
-
-[sub_resource type="BoxMesh" id="BoxMesh_dxxb8"]
-size = Vector3(0.008, 0.156, 0.014)
-
-[sub_resource type="BoxMesh" id="BoxMesh_s6cv4"]
-size = Vector3(0.0388, 0.156, 0.012)
-
-[sub_resource type="BoxMesh" id="BoxMesh_oroaa"]
-size = Vector3(0.008, 0.156, 0.014)
-
-[sub_resource type="BoxMesh" id="BoxMesh_e6ujm"]
-size = Vector3(0.036, 0.156, 0.012)
-
-[sub_resource type="BoxMesh" id="BoxMesh_8kqds"]
-size = Vector3(0.008, 0.156, 0.014)
-
-[sub_resource type="BoxMesh" id="BoxMesh_6kxfk"]
-size = Vector3(0.03, 0.06, 0.012)
-
-[node name="SwordParts" type="Node3D" unique_id=1131850847]
-
-[node name="Grip" type="MeshInstance3D" parent="." unique_id=118507263]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
-material_override = ExtResource("1_3vvyk")
+[node name="Blade" type="MeshInstance3D" parent="Body" groups=["lit_from_inside"]]
+material_override = ExtResource("steel")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_mo1ky")
+mesh = ExtResource("m_blade")
 
-[node name="Wrap" type="MeshInstance3D" parent="." unique_id=62973106]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-material_override = ExtResource("2_d56wx")
+[node name="Edge" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("edge")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_7kkbo")
+mesh = ExtResource("m_edge")
 
-[node name="Wrap2" type="MeshInstance3D" parent="." unique_id=144585135]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
-material_override = ExtResource("2_d56wx")
+[node name="Core" type="MeshInstance3D" parent="Body" groups=["burns"]]
+material_override = ExtResource("core")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_g86b1")
+mesh = ExtResource("m_core")
 
-[node name="Wrap3" type="MeshInstance3D" parent="." unique_id=1945189058]
-material_override = ExtResource("2_d56wx")
+[node name="Plates" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("pale")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_5gaj6")
+mesh = ExtResource("m_plates")
 
-[node name="Pommel" type="MeshInstance3D" parent="." unique_id=1594069459]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.165, 0)
-material_override = ExtResource("2_d56wx")
+[node name="Guard" type="MeshInstance3D" parent="Body" groups=["lit_from_inside"]]
+material_override = ExtResource("steel")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_ll4oe")
+mesh = ExtResource("m_guard")
 
-[node name="Guard" type="MeshInstance3D" parent="." unique_id=477825296]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = ExtResource("2_d56wx")
+[node name="Cells" type="MeshInstance3D" parent="Body"]
+unique_name_in_owner = true
+material_override = ExtResource("cells")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_n3jgg")
+mesh = ExtResource("m_cells")
 
-[node name="Collar" type="MeshInstance3D" parent="." unique_id=611243889]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.062, 0)
-material_override = ExtResource("2_d56wx")
+[node name="Collars" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("brass")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_g3ij5")
+mesh = ExtResource("m_collars")
 
-[node name="Blade" type="MeshInstance3D" parent="." unique_id=434946757]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.135, 0)
-material_override = ExtResource("3_lol6y")
+[node name="Grip" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("steel")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_51dgb")
+mesh = ExtResource("m_grip")
 
-[node name="Edge" type="MeshInstance3D" parent="." unique_id=160315668]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.025, 0.135, 0)
-material_override = ExtResource("4_yljgg")
+[node name="Wraps" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("leather")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_pips7")
+mesh = ExtResource("m_wraps")
 
-[node name="Blade2" type="MeshInstance3D" parent="." unique_id=2102341461]
-transform = Transform3D(0.99938756, -0.034992855, 0, 0.034992855, 0.99938756, 0, 0, 0, 1, -0.002624464, 0.28495407, 0)
-material_override = ExtResource("3_lol6y")
+[node name="Bands" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("brass")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_0odx2")
+mesh = ExtResource("m_bands")
 
-[node name="Edge2" type="MeshInstance3D" parent="." unique_id=357216453]
-transform = Transform3D(0.99938756, -0.034992855, 0, 0.034992855, 0.99938756, 0, 0, 0, 1, 0.020961083, 0.2857799, 0)
-material_override = ExtResource("4_yljgg")
+[node name="Cap" type="MeshInstance3D" parent="Body"]
+material_override = ExtResource("pale")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_4qa7e")
+mesh = ExtResource("m_cap")
 
-[node name="Blade3" type="MeshInstance3D" parent="." unique_id=1448717335]
-transform = Transform3D(0.997551, -0.06994285, 0, 0.06994285, 0.997551, 0, 0, 0, 1, -0.010494642, 0.43472445, 0)
-material_override = ExtResource("3_lol6y")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_82qly")
-
-[node name="Edge3" type="MeshInstance3D" parent="." unique_id=1990312895]
-transform = Transform3D(0.997551, -0.06994285, 0, 0.06994285, 0.997551, 0, 0, 0, 1, 0.011650991, 0.43627718, 0)
-material_override = ExtResource("4_yljgg")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_k5pco")
-
-[node name="Blade4" type="MeshInstance3D" parent="." unique_id=1411150229]
-transform = Transform3D(0.9944926, -0.10480717, 0, 0.10480717, 0.9944926, 0, 0, 0, 1, -0.023600893, 0.5841277, 0)
-material_override = ExtResource("3_lol6y")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_unemj")
-
-[node name="Edge4" type="MeshInstance3D" parent="." unique_id=724568632]
-transform = Transform3D(0.9944926, -0.10480717, 0, 0.10480717, 0.9944926, 0, 0, 0, 1, -0.0029154476, 0.5863077, 0)
-material_override = ExtResource("4_yljgg")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_dxxb8")
-
-[node name="Blade5" type="MeshInstance3D" parent="." unique_id=1138368818]
-transform = Transform3D(0.990216, -0.13954312, 0, 0.13954312, 0.990216, 0, 0, 0, 1, -0.041927163, 0.73298085, 0)
-material_override = ExtResource("3_lol6y")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_s6cv4")
-
-[node name="Edge5" type="MeshInstance3D" parent="." unique_id=1604374405]
-transform = Transform3D(0.990216, -0.13954312, 0, 0.13954312, 0.990216, 0, 0, 0, 1, -0.022716971, 0.735688, 0)
-material_override = ExtResource("4_yljgg")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_oroaa")
-
-[node name="Blade6" type="MeshInstance3D" parent="." unique_id=322431698]
-transform = Transform3D(0.98472655, -0.17410813, 0, 0.17410813, 0.98472655, 0, 0, 0, 1, -0.06545101, 0.88110155, 0)
-material_override = ExtResource("3_lol6y")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_e6ujm")
-
-[node name="Edge6" type="MeshInstance3D" parent="." unique_id=904121651]
-transform = Transform3D(0.98472655, -0.17410813, 0, 0.17410813, 0.98472655, 0, 0, 0, 1, -0.047725935, 0.8842355, 0)
-material_override = ExtResource("4_yljgg")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_8kqds")
-
-[node name="Tip" type="MeshInstance3D" parent="." unique_id=1101171305]
-transform = Transform3D(0.8253356, -0.5646425, 0, 0.5646425, 0.8253356, 0, 0, 0, 1, -0.08450912, 0.97495604, 0)
-material_override = ExtResource("3_lol6y")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_6kxfk")
-
-[node name="Muzzle" type="Marker3D" parent="." unique_id=3350542]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95495605, 0)
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.022, 1.02, 0)

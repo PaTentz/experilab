@@ -699,7 +699,7 @@ func _same_looks_checks() -> void:
 		if fm.muzzle() == fm:   # (swung weapons too: where their effects start)
 			bad.append([d.id, "no muzzle"])
 		if d.kind == 1:
-			var mine: Array = player.sword._pivot.get_children().map(func(n) -> String: return String(n.name).rstrip("0123456789"))
+			var mine: Array = player.sword._pivot.find_children("*", "GeometryInstance3D", true, false).map(func(n) -> String: return String(n.name).rstrip("0123456789"))
 			var theirs: Array = geo.map(func(n) -> String: return String(n.name).rstrip("0123456789"))
 			mine.sort()
 			theirs.sort()

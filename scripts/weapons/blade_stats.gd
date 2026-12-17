@@ -79,6 +79,9 @@ extends Resource
 @export var edge_color := SwordModel.EDGE_COLOR      ## the colour of the glowing edge when you're slow
 @export var hot_color := Color(1.0, 0.45, 0.25)      ## the colour the edge glows at dash speed
 @export var top_color := Color(1.0, 0.8, 0.18)      ## the colour the edge glows at top speed (bright gold): past dash speed the hits also land heavier (a longer freeze, a deeper sound)
+@export var model: PackedScene   ## the sword's model (empty: scenes/weapons/models/sword.tscn, the burning blade). The old plain one: scenes/weapons/models/kept/sword_plain.tscn (then set Slow Edge Color back to cyan, 0.3 0.95 1)
+@export_range(0.0, 1.0, 0.05) var fire_rest := 0.3   ## how much the fire in the blade burns while you're slow; it burns up to full at dash speed, so the blade shows how hard you'll hit. Less = dark at rest, 1 = always full
+@export_range(0.0, 6.0, 0.1) var fire_light := 1.6   ## how brightly that fire lights the metal round it. 0 = not at all
 @export var trail := true               ## a slash leaves a glowing arc behind it
 @export var trail_time := 0.13          ## seconds the glowing arc stays visible
 @export var sparks := true              ## sparks fly where the blade hits
