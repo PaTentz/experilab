@@ -427,7 +427,8 @@ into the wall), no square alcoves. Square ones stopped a wall run dead. The test
 
 ## 5g. What the first boss brought (2026-12-18)
 
-Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/blade.gd). New pieces anyone can use:
+Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/blade.gd). Its moves, animations, sounds, cuts and floor stab are written by
+`node tools/bodies/blade_moves.js`: to change many at once, change them there. It stops instead of overwriting a file changed by hand. New pieces anyone can use:
 - **Long shots** (ShotDef `long`, `slant`): a cut flying at you, metres wide. It hits and is parried anywhere along it (`Projectile.nearest`), and
   meets you as tall as you are: slide under it. Its look is a ShotBody with its own `material` (shader instance uniform "colour").
 - **VolleyDef `aim_up`**: how high on you it aims.
