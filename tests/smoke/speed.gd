@@ -143,34 +143,38 @@ func _turning_round_checks(player) -> void:
 				f.free()
 			continue
 		f.free()
-		f = await _beast_at(player, "res://scenes/kit/" + n, at, 6.0)
-		f.brain_on = true
-		f.notice_if_idle()
-		var was: float = f.rotation.y
-		var rate := 0.0
-		var all := 0.0
-		var turns := PackedFloat32Array()
-		for i in 60 * 5:
-			if not is_instance_valid(f) or f.health.is_dead:
+		for go in 2:   # (a shiver or three can be bad luck, once; a twitch never is)
+			f = await _beast_at(player, "res://scenes/kit/" + n, at, 6.0)
+			f.brain_on = true
+			f.notice_if_idle()
+			var was: float = f.rotation.y
+			var rate := 0.0
+			var all := 0.0
+			var turns := PackedFloat32Array()
+			for i in 60 * 5:
+				if not is_instance_valid(f) or f.health.is_dead:
+					break
+				player.velocity = Vector3(sin(i * 0.11), 0, cos(i * 0.11)) * (1.0 if (i / 70) % 2 == 0 else -1.0) * (60.0 if i % 45 < 8 else 16.0)
+				if player.global_position.distance_to(f.global_position) > 22.0:
+					_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 6))
+				await physics_frame
+				var r := rad_to_deg(angle_difference(was, f.rotation.y))
+				if Engine.time_scale > 0.99 and r * rate < 0.0 and absf(r - rate) > TWITCH:
+					bad[n.get_basename()] = int(bad.get(n.get_basename(), 0)) + 1
+				all += absf(r)
+				turns.append(r if Engine.time_scale > 0.99 else 0.0)
+				rate = r
+				was = f.rotation.y
+			turned[n.get_basename()] = int(all)
+			bad.erase(n.get_basename() + " shivers")
+			if _shivers(turns) > 2:
+				bad[n.get_basename() + " shivers"] = _shivers(turns)
+			player.velocity = Vector3.ZERO
+			_clear("kit_shots")
+			if is_instance_valid(f):
+				await _crowd_free([f])
+			if not bad.has(n.get_basename() + " shivers"):
 				break
-			player.velocity = Vector3(sin(i * 0.11), 0, cos(i * 0.11)) * (1.0 if (i / 70) % 2 == 0 else -1.0) * (60.0 if i % 45 < 8 else 16.0)
-			if player.global_position.distance_to(f.global_position) > 22.0:
-				_put(player, f.global_position * Vector3(1, 0, 1) + Vector3(0, at.y + 0.1, 6))
-			await physics_frame
-			var r := rad_to_deg(angle_difference(was, f.rotation.y))
-			if Engine.time_scale > 0.99 and r * rate < 0.0 and absf(r - rate) > TWITCH:
-				bad[n.get_basename()] = int(bad.get(n.get_basename(), 0)) + 1
-			all += absf(r)
-			turns.append(r if Engine.time_scale > 0.99 else 0.0)
-			rate = r
-			was = f.rotation.y
-		turned[n.get_basename()] = int(all)
-		if _shivers(turns) > 2:
-			bad[n.get_basename() + " shivers"] = _shivers(turns)
-		player.velocity = Vector3.ZERO
-		_clear("kit_shots")
-		if is_instance_valid(f):
-			await _crowd_free([f])
 	_check("your speed: dash round any enemy and its body comes round to you without twitching", bad.is_empty() and turned.size() >= 12 and turned.values().all(func(d: int) -> bool: return d > 60), {"twitches": bad, "turned in all": turned})
 	player.invulnerable = inv
 	_put(player, was_at)

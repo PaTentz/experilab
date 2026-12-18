@@ -7,7 +7,7 @@ extends Control
 ##     orange and pulsing close to breaking, gold while it's broken (your finisher)
 ##   - small bars over normal enemies, only for a few seconds after you hit them
 ##   - off-screen warnings: a glow at the screen edge and a small arrow near the crosshair
-##     while something you can't see winds up a hit that can reach you; purple when you
+##     while something you can't see winds up a hit that can reach you; red when you
 ##     can't block or parry it; it flashes onto the attacker when it comes into view
 ##   - the death screen: how far you got (with its phase marks), the try, what killed you,
 ##     your best; then a key takes you straight back in
@@ -70,10 +70,6 @@ extends Control
 @export_range(0.3, 4.0, 0.1) var warn_size := 1.0
 ## Only warn about attackers within their move's reach plus this many metres.
 @export var warn_margin := 3.0
-## The warning colour for a hit you can block or parry.
-@export var warn_color := Color(1.0, 0.38, 0.2)
-## The warning colour for a hit you can't block or can't parry (get out of the way).
-@export var danger_color := Color(0.72, 0.32, 1.0)
 
 @export_group("Scenes")
 ## The boss bar's scene: its parts, colours and fonts (edit them there).
@@ -326,8 +322,8 @@ func _update_warnings() -> void:
 			continue
 		count += 1
 		_warned[id] = true
-		var danger := f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) != 0
-		var col := danger_color if danger else warn_color
+		var danger := AttackColors.is_only_dodge(f.move_flags())
+		var col := AttackColors.of(f.move_flags())
 		var k := clampf((now - float(_tells[id])) / maxf(warn_fade_in, 0.001), 0.0, 1.0)   # fades in with the wind-up
 		shown_warnings.append({"fighter": f, "dir": edge[0], "behind": edge[1], "danger": danger, "col": col, "k": k})
 
@@ -356,7 +352,7 @@ func _draw_warnings() -> void:
 			continue
 		var s := cam.unproject_position(at3)
 		var g := (now - float(fl["t"])) / 0.35
-		var col := danger_color if f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) else warn_color
+		var col := AttackColors.of(f.move_flags())
 		draw_arc(s, 18.0 + 46.0 * (1.0 - g), 0.0, TAU, 32, Color(col, 0.8 * g * warn_opacity), 3.0)
 
 

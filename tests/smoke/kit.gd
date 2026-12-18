@@ -864,7 +864,7 @@ func _kit_arena_checks(player) -> void:
 # fighting, the part you took stays light for its delay then drains; it glows gold while broken
 # (and stops after); a move you can't block flashes its body; a breakable part cracks before
 # it breaks (and a hit flash goes back to the cracks); warnings: one from behind (top and
-# bottom), none in view (and the flash onto it when it turns into view), purple for the
+# bottom), none in view (and the flash onto it when it turns into view), red for the
 # The boss arrow points where the boss bar does (2026-12-14: it only knew an arena's boss, so a
 # mini-boss fighting you outside one got a bar but no arrow); and the one edge rule every marker
 # uses (UiStyle.off_screen): ahead = no marker, straight behind = both edges, behind-right = right.
@@ -952,16 +952,21 @@ func _kit_ui_checks(player) -> void:
 	f.force_move(&"slam")
 	await _frames(2)
 	var mesh = f.feel._meshes[0]
-	var flashed: bool = mesh.material_overlay == f.feel._flash_mat and f.feel._flash_mat.albedo_color.b > 0.8 and f.feel._flash_mat.albedo_color.g < 0.5
+	var red: Color = f.feel._burn_mat.albedo_color
+	var flashed: bool = mesh.material_overlay == f.feel._burn_mat and red.r > 0.9 and red.g < 0.1 and red.b < 0.1 and red.a > 0.3
+	f.feel.hit_it(5.0, Vector3.FORWARD)   # (you hit it meanwhile: your flash, then it burns on)
+	await create_timer(f.feel.flash_time + 0.1).timeout
+	flashed = flashed and f.feel.burning() and mesh.material_overlay == f.feel._burn_mat
 	f.cancel_move()
 	await _kit_until_idle(f)
-	await create_timer(f.feel.danger_time + 0.2).timeout
+	await _frames(5)
+	flashed = flashed and not f.feel.burning() and mesh.material_overlay != f.feel._burn_mat
 	f.force_move(&"swipe")
 	await _frames(2)
-	var plain_no_flash: bool = mesh.material_overlay != f.feel._flash_mat or f.feel._flash_mat.albedo_color.g > 0.9
+	var plain_no_flash: bool = mesh.material_overlay != f.feel._burn_mat
 	f.cancel_move()
 	await _kit_until_idle(f)
-	_check("kit ui: a move you can't block flashes its body purple as it winds up (a plain one doesn't)", flashed and plain_no_flash, [flashed, plain_no_flash])
+	_check("kit ui: a move you can't block makes its body burn red until it's over, also after you hit it (a plain one doesn't)", flashed and plain_no_flash, [flashed, plain_no_flash])
 	# Cracks before a part breaks.
 	var arm = f.get_node("Body/ArmPivot/ArmGuard") if f.has_node("Body/ArmPivot/ArmGuard") else f.find_children("ArmGuard", "", true, false)[0]
 	var arm_mesh = arm._crack_meshes()[0] if not arm._crack_meshes().is_empty() else null
@@ -1005,11 +1010,11 @@ func _kit_ui_checks(player) -> void:
 	f.force_move(&"slam")
 	await _frames(3)
 	var slam_w: Array = ui.shown_warnings.duplicate()
-	var purple: bool = slam_w.size() == 1 and slam_w[0]["danger"]
+	var red_w: bool = slam_w.size() == 1 and slam_w[0]["danger"] and slam_w[0]["col"].g < 0.1
 	f.cancel_move()
 	await _kit_until_idle(f)
-	_check("kit ui: warnings: one from behind (top and bottom), none with the setting off, none once in view (it flashes onto it), purple for a hit you can't block",
-		from_behind and off_none and in_view_none and flashed_onto and purple, [behind_w.size(), from_behind, off_none, in_view_none, flashed_onto, purple])
+	_check("kit ui: warnings: one from behind (top and bottom), none with the setting off, none once in view (it flashes onto it), red for a hit you can't block",
+		from_behind and off_none and in_view_none and flashed_onto and red_w, [behind_w.size(), from_behind, off_none, in_view_none, flashed_onto, red_w])
 	# Dying: the death screen, then a retry.
 	var tries0: int = int(a.record()["tries"])
 	player.invulnerable = false

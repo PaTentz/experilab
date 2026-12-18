@@ -33,9 +33,8 @@ signal ripped         ## your hand ripped into an enemy your parry opened
 @export var parry_aim_assist := 0.96    ## how close to your crosshair an enemy must be for a parried shot to aim itself at it (closer to 1 = stricter); otherwise it flies straight ahead
 @export var parry_heal := 10.0          ## health you get back for each parry
 @export var parry_opens := true   ## a parried blow leaves the enemy alive and down (open for your rip, below) instead of killing it: its damage stops just short. Off: a parry's damage can kill, as before
-@export var glint := true   ## a blow you can parry glints on the limb that will hit, Parry Time before it lands: that's when to punch. Off: no glint
-@export var glint_color := Color(1.0, 0.85, 0.4)   ## the glint's colour
-@export_range(0.02, 0.5, 0.005) var glint_size := 0.12   ## how big the glint is on screen (the same near or far). More = easier to see, too much = it hides the enemy
+@export var glint := true   ## a blow you can parry glints on the limb that will hit, the moment you can parry it (Parry Time before it lands): that's when to punch. Off: no glint
+@export_range(0.02, 0.5, 0.005) var glint_size := 0.22   ## how big the glint is on screen (the same near or far). More = easier to see, too much = it hides the enemy
 
 @export_group("Rip")
 @export var rip := true   ## punch (or hook-punch) an enemy your parry knocked down: your hand rips into it. It dies and everything it held flies to you as health. Off: it's a normal punch
@@ -132,7 +131,7 @@ func _on_glint(f: Fighter, at: Node3D, left: float) -> void:
 	g.follow = at
 	g.lead = left
 	g.size = glint_size
-	g.color = glint_color
+	g.color = AttackColors.LOOK.parry
 	var world: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
 	world.add_child(g)
 

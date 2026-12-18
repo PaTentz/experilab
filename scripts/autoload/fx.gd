@@ -1319,6 +1319,7 @@ var lab_tab := "Hits & kills"   ## the Lab tab that section sits in
 ## Its other sections: a boss kill's moment, and how each burst of sparks looks.
 func lab_sections() -> Array:
 	var out := [["Kill moment", [kill_moment], "Hits & kills", false],
+		["Attack colors", [AttackColors.LOOK], "Enemies", false],
 		["Boss kill confetti", [boss_confetti], "Hits & kills", false],
 		["Parry sparks", [parry_sparks], "Hits & kills", false],
 		["Parry glass", [parry_glass], "Hits & kills", false],

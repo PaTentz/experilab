@@ -219,9 +219,9 @@ inside a band (catches the next "the sword does everything").
    only while it builds, orange pulse near full, gold while broken; small bars over normal
    enemies for a while after a hit; off-screen warnings during a wind-up within reach (edge
    glow + small arrow near the crosshair, top and bottom when right behind, at most 3,
-   purple for moves you can't block or parry, flashing onto the attacker as it comes into
+   red for moves you can't block or parry (5h), flashing onto the attacker as it comes into
    view; Settings "attack warnings" + the Lab knob). On the body: FighterFeel.danger()
-   (purple flash + "danger" sound for unblockable/unparryable wind-ups), broken_glow (gold
+   (the "danger" sound and a red burn for unblockable/unparryable wind-ups, 5h), broken_glow (gold
    pulse = finisher window, no word), BodyPart.cracks_at (crack shader before it breaks).
    Death screen: FightArena counts tries per arena (this session), freezes you, shows TRY n,
    how far you got on its bar with phase marks and your best, "Killed by: <MoveDef.label>";
@@ -445,6 +445,15 @@ Its first body only (scenes/kit/blade.tscn, resources/kit/blade/, tests/smoke/bl
 - **BladeTrail** (scripts/fx/blade_trail.gd): the sheet a swung blade leaves, another colour when you can only dodge it. Has a switch.
 - **BladeRig**: where the blade points is two numbers (yaw, pitch), keyed by the move; every move starts from where the last one ended.
 - **The round room** (scenes/kit/rooms/round_room.tscn): plain, closed, 64 m across, walls to run on.
+
+## 5h. What the colour of an attack means (2026-12-18)
+
+Red = only dodge. Anything else can be parried, when it glints white. One file: resources/ui/attack_colors.tres (AttackColors; Lab: Enemies > Attack warnings).
+Nobody picks these colours by hand: the flags of the hit decide (UNBLOCKABLE or UNPARRYABLE = red).
+- **Bodies:** the whole body and its weapon burn red from tell() until the blow is over (FighterFeel.danger). A StateLight turns red by itself then.
+- **Shots:** one you can't send back is always red, whatever its file says (KitShot.shown_color).
+- **Arrows and the glow at the screen's edge**, for attackers, the boss and shots: white or red.
+- **A new enemy or shot you can parry:** don't make its warning light or its colour red. The test `attackcolors` says so for every one of them.
 
 ## 6. Left for later, on purpose
 

@@ -21,11 +21,6 @@ extends Node
 @export var flash_time := 0.09
 
 @export_group("Warnings")
-## Moves you can't block or can't parry flash its body this colour as they wind up (with
-## their own sound), so you know to get out of the way instead. Clear = no flash.
-@export var danger_color := Color(0.7, 0.25, 1.0, 0.75)
-## How long that flash lasts, in seconds.
-@export var danger_time := 0.3
 ## While its posture is broken (your finisher window) its body glows this colour, pulsing.
 ## Clear = no glow.
 @export var broken_glow := Color(1.0, 0.8, 0.25, 0.45)
@@ -72,6 +67,9 @@ var _tween: Tween
 var _twitch: Tween
 var _body_rest := Vector3.ZERO   ## the body's rotation before the twitch
 var _glow_mat: StandardMaterial3D
+var _burn_mat: StandardMaterial3D   ## winding up what you can only dodge (AttackColors)
+var _burning := false
+var _burn_t := 0.0
 var _mark_mat: StandardMaterial3D   ## a condition's glow (mark_glow)
 
 
@@ -88,6 +86,7 @@ func _ready() -> void:
 				(m as MeshInstance3D).mesh.get_faces()
 	_glow_mat = _flash_mat.duplicate() as StandardMaterial3D
 	_glow_mat.albedo_color = Color(broken_glow, 0.0)
+	_burn_mat = _flash_mat.duplicate() as StandardMaterial3D
 
 
 static var you_stop_gap := 0.35   ## (Lab: enemy_hitstop_gap) after any enemy's hit freezes the game on you, no other does for this long
@@ -196,26 +195,44 @@ func _clear_flash() -> void:
 	_overlay(null)
 
 
-## A move you can't block or parry is winding up: its body flashes (danger_color), and the
+## A move you can't parry is winding up: its whole body burns in that colour until its blow is over (AttackColors), and the
 ## danger sound plays.
 func danger() -> void:
 	Sfx.play("danger", get_parent().global_position + Vector3.UP)
-	if danger_color.a <= 0.0 or danger_time <= 0.0:
+	if AttackColors.LOOK.burn <= 0.0 or _meshes.is_empty():
 		return
-	_overlay(_flash_mat)
-	if _tween != null:
-		_tween.kill()
-	_flash_mat.albedo_color = danger_color
-	_tween = create_tween()
-	_tween.tween_property(_flash_mat, "albedo_color:a", 0.0, danger_time)
-	_tween.tween_callback(_clear_flash)
+	_burning = true
+	_burn_t = 0.0
+	_burn()
+	if _tween == null or not _tween.is_running():
+		_overlay(null)
+	set_process(true)
 
 
-func _process(_delta: float) -> void:
+## Is it burning: it's doing something you can only dodge?
+func burning() -> bool:
+	return _burning
+
+
+func _burn() -> void:   # (a flare as it starts, then it holds, flickering a little)
+	var a := AttackColors.LOOK.burn
+	_burn_mat.albedo_color = Color(AttackColors.LOOK.only_dodge, clampf(a + (1.0 - a) * 0.6 * exp(-_burn_t * 9.0) + a * 0.12 * sin(_burn_t * 40.0), 0.0, 1.0))
+
+
+func _process(delta: float) -> void:
 	var f := get_parent() as Fighter
-	if f == null or broken_glow.a <= 0.0:
+	if f == null:
 		return
-	var on := f.posture != null and f.posture.is_broken and not f.health.is_dead
+	if _burning:
+		_burn_t += delta
+		if f.move == null or f.stage == Fighter.Stage.RECOVER or f.health.is_dead or not AttackColors.is_only_dodge(f.move_flags()):
+			_burning = false
+			if _tween == null or not _tween.is_running():
+				_overlay(null)
+		else:
+			_burn()
+			return
+	var on := f.posture != null and f.posture.is_broken and not f.health.is_dead and broken_glow.a > 0.0
 	if on:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.5)
 		_glow_mat.albedo_color = Color(broken_glow, broken_glow.a * pulse)
@@ -255,6 +272,8 @@ func mark_glow_now() -> float:
 
 ## Its meshes' overlay (null: back to a condition's glow, or their own, a cracked part's cracks).
 func _overlay(mat: Material) -> void:
+	if mat == null and _burning:
+		mat = _burn_mat
 	if mat == null and mark_glow_now() > 0.0:
 		mat = _mark_mat
 	for m in _meshes:

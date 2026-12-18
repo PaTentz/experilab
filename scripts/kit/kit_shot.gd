@@ -90,15 +90,15 @@ func _ready() -> void:
 	_ball = MeshInstance3D.new()
 	_body = def.body_now()
 	_ball.mesh = _body.mesh   # (one mesh per body file, shared by every shot with it)
-	_tint(def.color)
+	_tint(shown_color())
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.visible = def.look == null
 	add_child(_ball)
 	_fit_look()
 	if def.trail_time > 0.0:
-		_trail = ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, def.color)
+		_trail = ShotTrail.behind(self, def.trail_time, def.radius * 2.0 * def.trail_width, shown_color())
 	if def.glow:   # (the cap is shared with every other shot: Projectile.MAX_LIGHTS)
-		_add_light(def.color, maxf(2.5, def.radius * 6.0))
+		_add_light(shown_color(), maxf(2.5, def.radius * 6.0))
 
 
 func _exit_tree() -> void:
@@ -163,6 +163,11 @@ func _near(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Array:
 	return [best, by]
 
 
+## Its colour: its own, but an enemy's that you can't send back is always the colour of that (AttackColors).
+func shown_color() -> Color:
+	return def.color if yours or parryable() else AttackColors.LOOK.only_dodge
+
+
 func parryable() -> bool:
 	return def.flags & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) == 0
 
@@ -178,7 +183,7 @@ func pop() -> void:
 	if _ended:
 		return
 	_ended = true
-	Fx.impact(global_position, def.color.lightened(0.4), maxf(radius * 3.0, 0.6))
+	Fx.impact(global_position, shown_color().lightened(0.4), maxf(radius * 3.0, 0.6))
 	queue_free()
 
 
@@ -810,7 +815,7 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if _blast_radius() > 0.0:
 		if not cosmetic:
 			_blast(space, at + normal * 0.1)
-		Fx.explosion(at, _blast_radius(), def.color, def.air_explosion if shot_down and def.air_explosion != null else def.explosion)
+		Fx.explosion(at, _blast_radius(), shown_color(), def.air_explosion if shot_down and def.air_explosion != null else def.explosion)
 	if not is_parried:
 		if def.split != null and depth < 3 and (struck or def.split_in_air):
 			var fwd := velocity.normalized() if velocity.length() > 0.01 else Vector3.FORWARD
@@ -824,10 +829,10 @@ func _end(at: Vector3, normal: Vector3, struck: bool) -> void:
 	if def.end_sound != null:
 		Sfx.play_def(def.end_sound, at, 1.3 if shot_down else 1.0, 0.8 if shot_down else 1.0)   # (the bigger one: louder, lower)
 	if def.bursts != null:
-		Fx.kill_burst(at, def.color, def.bursts)
+		Fx.kill_burst(at, shown_color(), def.bursts)
 		queue_free()
 		return
-	Fx.impact(at, def.color.lightened(0.3), maxf(radius * 4.0, 0.8 if not is_parried else 1.6))
+	Fx.impact(at, shown_color().lightened(0.3), maxf(radius * 4.0, 0.8 if not is_parried else 1.6))
 	queue_free()
 
 

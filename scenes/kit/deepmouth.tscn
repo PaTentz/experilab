@@ -250,7 +250,6 @@ kill = ExtResource("x7")
 poise = 0
 twitch = 0.04
 flash_color = Color(0.8, 0.95, 0.95, 0.08)
-danger_color = Color(0, 0, 0, 0)
 death_animation = &""
 death_color = Color(0.08, 0.12, 0.12, 1)
 death_bits = Array[Color]([Color(0.22, 0.23, 0.22, 1), Color(0.05, 0.09, 0.09, 1), Color(0.5, 0.48, 0.42, 1)])

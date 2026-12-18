@@ -60,7 +60,7 @@ const TABS := [
 	["Enemies", [
 		["All enemies", ["Lab/All enemies"]],
 		["Health bars", ["Fight UI/Small bars", "Fight UI/Boss bar"]],
-		["Attack warnings", ["Fight UI/Attack warnings", "HUD/Edge arrows and warnings"]],
+		["Attack warnings", ["Attack colors", "Fight UI/Attack warnings", "HUD/Edge arrows and warnings"]],
 		["Reading your attacks", ["Reading you"]],
 		["Practice targets", ["Targets"]],
 		["Gunner Dummy", ["Gunner rock explosion", "Gunner rock explosion sparks", "Gunner falling star explosion", "Gunner falling star explosion sparks",
@@ -325,6 +325,7 @@ const GROUP_NAMES := {
 	"Countdown/": "Look",
 	"Fight UI/Small bars": "Normal enemies",
 	"Fight UI/Boss bar": "Bosses",
+	"Attack colors": "What the colors mean",
 	"Fight UI/Attack warnings": "From enemies",
 	"HUD/Edge arrows and warnings": "Arrows at the screen's edge",
 	"Style meter/": "Points and ranks",

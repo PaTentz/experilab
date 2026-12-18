@@ -13,7 +13,7 @@ named = "boss_shot"
 [resource]
 script = ExtResource("1")
 label = "speeding orb"
-color = Color(1, 0.35, 0.25, 1)
+color = Color(1, 0.62, 0.28, 1)
 radius = 0.26
 body = ExtResource("1_i8bci")
 speed = 3.0

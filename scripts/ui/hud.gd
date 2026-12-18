@@ -41,12 +41,12 @@ extends Control
 @export_range(0.3, 3.0, 0.05) var crosshair_size := 1.0   ## how big the cross and the circle crosshairs are: the length and thickness of their lines and the circle's middle dot (the gap and the circle still show the real spread). Less = smaller and finer; more = bigger and bolder
 
 @export_group("Edge arrows and warnings")
-@export var boss_arrow_color := Color(0.75, 0.5, 1.0)    ## the colour of the arrow to a boss you can't see (the danger color while it attacks)
+@export var boss_arrow_color := Color(0.75, 0.5, 1.0)    ## the colour of the arrow to a boss you can't see (while it attacks it blinks: white = you can parry it, red = only dodge)
 @export_range(0.0, 1.0, 0.05) var arrow_opacity := 1.0   ## how solid the arrows at the screen's edge are: 1 = solid, 0 = gone
 @export_range(0.3, 4.0, 0.1) var arrow_size := 1.0       ## how big those arrows are (1 = normal)
 @export_range(0.0, 1.0, 0.05) var lava_opacity := 1.0    ## how strong the lava warning at the bottom is: 1 = as normal, 0 = gone
-@export var boss_arrow := true            ## an arrow at the screen edge points to the boss when it's off-screen (red while it's winding up an attack)
-@export var threat_arrows := true         ## red arrows warn you about enemy shots coming at you from off-screen
+@export var boss_arrow := true            ## an arrow at the screen edge points to the boss when it's off-screen (it blinks while it attacks: white = you can parry it, red = only dodge)
+@export var threat_arrows := true         ## arrows warn you about enemy shots coming at you from off-screen: white = you can send it back, red = only dodge
 @export var threat_time := 1.3            ## warn about shots that will reach you within this many seconds
 @export var lava_warning := true          ## an orange band at the bottom of the screen when the floor under you is about to turn to lava, or you are in lava
 @export_group("Where you got hit from")
@@ -755,8 +755,8 @@ func _draw_indicators() -> void:
 			var at := boss.global_position + Vector3.UP * 2.5
 			var edge: Variant = _edge_point(cam, at, 54.0)
 			if edge != null:
-				var attacking := boss.move != null
-				var col := UiStyle.DANGER if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else boss_arrow_color
+				var attacking := boss.move != null and boss.move.is_attack() and boss.stage < Fighter.Stage.RECOVER
+				var col := AttackColors.of(boss.move_flags()) if attacking and fmod(Time.get_ticks_msec() / 1000.0 * 6.0, 1.0) < 0.6 else boss_arrow_color
 				if boss.posture != null and boss.posture.is_broken:
 					col = Color(1.0, 0.85, 0.15)
 				col.a *= arrow_opacity
@@ -794,7 +794,7 @@ func _draw_indicators() -> void:
 			if edge == null:
 				continue
 			var urgency := clampf(1.0 - eta / threat_time, 0.2, 1.0)
-			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size, Color(UiStyle.DANGER, (0.4 + 0.6 * urgency) * arrow_opacity))
+			_arrow(edge[0], edge[1], (12.0 + 8.0 * urgency) * arrow_size, Color(AttackColors.LOOK.parry if p.parryable() else AttackColors.LOOK.only_dodge, (0.4 + 0.6 * urgency) * arrow_opacity))
 			shown += 1
 	if lava_warning:
 		_draw_lava_warning()

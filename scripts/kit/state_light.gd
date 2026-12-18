@@ -15,7 +15,8 @@ enum Mood { CALM, WARN, OPEN, OFF }
 @export var calm := Color(0.55, 0.95, 0.15)
 ## How bright that is. Less = you lose it in the dark; more = the warning stands out less.
 @export var calm_power := 0.7
-## Its colour from the wind-up until it lands.
+## Its colour from the wind-up until it lands, for what you can parry: never red, red means only dodge (AttackColors, and then
+## it turns that colour by itself).
 @export var warn := Color(1.0, 1.0, 0.85)
 ## How bright the warning is. More = you catch it in the corner of your eye.
 @export var warn_power := 7.0
@@ -66,7 +67,7 @@ func _process(delta: float) -> void:
 	var p := calm_power
 	match mood:
 		Mood.WARN:
-			c = warn
+			c = AttackColors.LOOK.only_dodge if AttackColors.is_only_dodge(_f.move_flags()) else warn
 			p = warn_power
 		Mood.OPEN:
 			c = open

@@ -11,10 +11,8 @@ extends MeshInstance3D
 @export var tip_end: NodePath
 ## Seconds it stays in the air. More = you see the whole swing drawn; less = only a flick.
 @export_range(0.02, 1.0, 0.01) var time := 0.09
-## Its colour in a swing you can parry.
+## Its colour in a swing you can parry. (One you can only dodge is always red: AttackColors.)
 @export var color := Color(0.8, 0.82, 0.88, 0.5)
-## Its colour in a swing you can only dodge.
-@export var danger_color := Color(0.85, 0.05, 0.04, 0.5)
 
 const STEPS := 4   ## drawn this fine between two frames (a fast swing turns a long way in one)
 
@@ -59,7 +57,7 @@ func _process(delta: float) -> void:
 	var to := get_node_or_null(tip_end) as Node3D
 	var blade := get_parent() as Node3D
 	if on and _f != null and _f.stage == Fighter.Stage.STRIKE and from != null and to != null:
-		_c = danger_color if _f.move_flags() & (HitInfo.UNBLOCKABLE | HitInfo.UNPARRYABLE) else color
+		_c = Color(AttackColors.LOOK.only_dodge, color.a) if AttackColors.is_only_dodge(_f.move_flags()) else color
 		var now := blade.get_global_transform_interpolated()
 		var k0 := 1 if _ages.is_empty() else STEPS
 		for i in range(k0 - 1, -1, -1):   # (in between two frames: round with the blade, not straight across)

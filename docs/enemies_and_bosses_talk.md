@@ -1312,3 +1312,7 @@ the user's fight 13 of 27 hits were at the top, and they did 40 of the 57 damage
 **User, on the second test:** "when you move fast or the boss moves fast, the body of the boss looks jittery", "its NOT my camera that jitters, its the boss and maybe
 the environment", then "do we need to put this in our systems? because the other enemies had that problem too". It was the body: it turned one way and back from
 one tick to the next. Fixed for every enemy (docs/boss_kit.md, 5g, "Weight when turning").
+**User, on the colours of attacks:** "we must decide (at least for now) for some colorings so that its clear what is what. for example for attacks you can parry, just
+white maybe? i dont know), bright red the unparriable ones? or something like that?" Then "ok" to: **red = get out, you can only dodge it; anything else you can
+parry, when it glints white.** Cyan = yours (you sent it back). Never by colour alone: a red one also has the long wind-up and its own sound. No third colour: don't
+make attacks you can block but not parry. Built for every enemy (docs/boss_kit.md, 5h).

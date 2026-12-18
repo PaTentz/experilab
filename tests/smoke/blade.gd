@@ -43,7 +43,7 @@ func _blade_checks(player) -> void:
 	_check("the blade: standing in any of its swings costs you, the ones you can only dodge about twice as much",
 		CAN_PARRY.all(func(id) -> bool: return cost[id] > 15.0 and cost[id] < 30.0) and ONLY_DODGE.all(func(id) -> bool: return cost[id] >= 39.0), cost)
 	_check("the blade: one you can only dodge shows it all the way (both hands, the blade burning, over twice the wind-up); one you can parry never does",
-		CAN_PARRY.all(func(id) -> bool: return not shows[id]["danger"] and shows[id]["hands"] < 0.05 and shows[id]["heat"] < 0.3 and shows[id]["wind_up"] < 0.55)
+		CAN_PARRY.all(func(id) -> bool: return not shows[id]["danger"] and shows[id]["hands"] < 0.05 and shows[id]["heat"] == 0.0 and shows[id]["wind_up"] < 0.55)
 		and ONLY_DODGE.all(func(id) -> bool: return shows[id]["danger"] and shows[id]["hands"] > 0.95 and shows[id]["heat"] > 0.9 and shows[id]["wind_up"] > 0.9), shows)
 
 	# The flat ones go over a slide.
@@ -299,6 +299,66 @@ func _round_it(player, at: Vector3, values: Dictionary) -> Dictionary:
 	player.velocity = Vector3.ZERO
 	await _crowd_free([f])
 	return {"twitches": twitches, "shivers": _shivers(turns), "put back": put_back, "fastest turn a tick": snappedf(most, 0.1), "usually off by": snappedf(off[off.size() / 2], 1.0)}
+
+
+# How red a colour is: nothing but red in it, or nearly.
+func _reads_red(c: Color) -> bool:
+	return c.s > 0.55 and (c.h < 0.055 or c.h > 0.955) and c.v > 0.4
+
+
+## The colour of an attack says what you can do about it, the same for everybody (AttackColors): red = only dodge, nothing else is red.
+func _attack_color_checks(player) -> void:
+	var Colors = load("res://scripts/kit/attack_colors.gd")
+	var red: Color = Colors.LOOK.only_dodge
+	_check("attack colors: red is red, white is white", _reads_red(red) and Colors.LOOK.parry.s < 0.1 and Colors.of(6) == red and Colors.of(2) == red and Colors.of(0) == Colors.LOOK.parry)
+	var star = load("res://scripts/abilities/parry_glint.gd").new()
+	_check("attack colors: the white glint is all there right as you can parry (0.2 s before the blow), not as it lands", star.color == Color.WHITE and star.size_at(0.05) > 0.9 and star.size_at(0.15) > 0.6 and star.size_at(0.33) < 0.05, [star.size_at(0.05), star.size_at(0.15), star.size_at(0.33)])
+	star.free()
+	var wrong := []
+	var n := {"shots": 0, "red shots": 0, "lights": 0, "moves only dodged": 0}
+	for file: String in DirAccess.get_files_at("res://resources/kit/shots"):
+		var def = load("res://resources/kit/shots/" + file)
+		var k = load("res://scripts/kit/kit_shot.gd").new()
+		k.def = def
+		n["shots"] += 1
+		n["red shots"] += 0 if k.parryable() else 1
+		if _reads_red(k.shown_color()) == k.parryable():
+			wrong.append([file, k.shown_color()])
+		k.free()
+	var at := Vector3(0, 300, 1300)
+	var floor_box = _test_box(at + Vector3(0, -0.5, 0), Vector3(160, 1, 160))
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	for file: String in DirAccess.get_files_at("res://scenes/kit"):
+		var probe = load("res://scenes/kit/" + file).instantiate() if file.ends_with(".tscn") else null
+		if probe == null or not probe.has_method("force_move") or probe.def == null:
+			if probe != null:
+				probe.free()
+			continue
+		probe.free()
+		var f = await _beast_at(player, "res://scenes/kit/" + file, at, 6.0)
+		for l in f.find_children("*", "StateLight", false, false):
+			n["lights"] += 1
+			if _reads_red(l.warn):
+				wrong.append([file, "its light warns red for what you can parry"])
+		for m in f.def.moves:
+			if m == null or not m.is_attack() or f._anim == null or not f._anim.has_animation(m.id):
+				continue
+			f.force_move(m.id)
+			await _frames(1)
+			if f.move != m:
+				continue
+			var only: bool = Colors.is_only_dodge(f.move_flags())
+			n["moves only dodged"] += 1 if only else 0
+			if f.stage == 1 and f.feel != null and f.feel.burning() != only:
+				wrong.append([file, m.id, "burns" if f.feel.burning() else "doesn't burn"])
+			f.cancel_move()
+		_clear("kit_shots")
+		await _crowd_free([f])
+	_check("attack colors: every shot you can't send back is red and no other is; every body burns red for what you can only dodge and for nothing else; no light warns red for what you can parry",
+		wrong.is_empty() and n["shots"] > 15 and n["red shots"] >= 5 and n["lights"] >= 6 and n["moves only dodged"] >= 4, [wrong, n])
+	player.invulnerable = inv
+	floor_box.queue_free()
 
 
 ## The fight itself: it's alone in a round room, and at your speeds (run 15, slides at 25 and more) you don't lose it.

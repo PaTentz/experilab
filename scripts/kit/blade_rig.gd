@@ -40,7 +40,7 @@ extends FleshRig
 @export_range(0.0, 3.0, 0.05) var limp := 1.0
 @export_group("Blade")
 ## How bright the nerves in its blade are when it does nothing.
-@export_range(0.0, 2.0, 0.05) var nerves := 1.2
+@export_range(0.0, 2.0, 0.05) var nerves := 0.12
 ## How bright they get, wound up for a swing you can't parry.
 @export_range(0.0, 10.0, 0.1) var nerves_hot := 5.0
 ## How much light they throw on the floor and walls then. 0 = none.
@@ -260,4 +260,6 @@ func _burn() -> void:
 	var beat := 0.75 + 0.25 * sin(_t * 4.4)
 	steel.set_instance_shader_parameter(&"inner_light", lerpf(nerves * beat, nerves_hot * flick, h))
 	lamp.light_energy = lamp_power * h * flick
+	if not Engine.is_editor_hint():   # (they burn in the colour of what you can only dodge)
+		lamp.light_color = AttackColors.LOOK.only_dodge
 	lamp.visible = h > 0.02 and lamp_power > 0.0

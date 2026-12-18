@@ -714,7 +714,6 @@ const NAMES := {
 		"parry_damage_mult": "Parried Damage",
 		"parry_opens": "Parry Opens Instead Of Kills",
 		"glint": "Parry Glint",
-		"glint_color": "Parry Glint Color",
 		"glint_size": "Parry Glint Size",
 		"rip": "Rip",
 		"rip_damage": "Rip Damage",
@@ -821,6 +820,11 @@ const NAMES := {
 		"panel": "Panel Color",
 		"outline": "Text Outline Color",
 	},
+	"Attack colors": {
+		"only_dodge": "Only Dodge Color",
+		"parry": "Parry Color",
+		"burn": "Body Burn Strength",
+	},
 	"Fight UI": {
 		"bar_width": "Boss Bar Width",
 		"bar_bottom": "Boss Bar Position",
@@ -834,8 +838,6 @@ const NAMES := {
 		"warn_fade_in": "Warning Fade In",
 		"warn_size": "Warning Arrow Size",
 		"warn_margin": "Warning Extra Distance",
-		"warn_color": "Blockable Attack Color",
-		"danger_color": "Unblockable Attack Color",
 		"end_dark": "Death Screen Darkness",
 	},
 	"Style meter UI": {
@@ -897,8 +899,6 @@ const NAMES := {
 		"big_hit": "Big Hit Damage",
 		"flash_color": "Hit Flash Color",
 		"flash_time": "Hit Flash Time",
-		"danger_color": "Unblockable Flash Color",
-		"danger_time": "Unblockable Flash Time",
 		"broken_glow": "Broken Glow",
 		"poise": "Poise",
 		"twitch": "Hit Tilt",
