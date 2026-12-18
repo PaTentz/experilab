@@ -320,6 +320,7 @@ func _set_open(open: bool) -> void:
 	is_open = open
 	if open:
 		_ensure_tabs()
+		_refresh_row("Lab", "play_mode")   # (a door or the menu may have changed the place since)
 		_warn_stale()
 	_panel_root.visible = open
 	_stats_label.visible = show_stats and not open
@@ -1133,6 +1134,7 @@ func preset_names() -> PackedStringArray:
 ## texts are edited there. The code wires it up and fills what comes from data (the PLAY list,
 ## the presets, the tabs and their knobs).
 const PANEL := preload("res://scenes/ui/lab_panel.tscn")
+const PLACES_SIZE := Vector2i(480, 300)   ## the open PLAY list, at most (the screen is 648 high)
 var _ui: Control   ## the panel scene's root
 
 
@@ -1150,6 +1152,15 @@ func _build_ui() -> void:
 	_mode_list = _ui_part("Modes")
 	for pair: Array in _enum_pairs(_own_prop("play_mode")):
 		_mode_list.add_item(pair[0], pair[1])
+	# The open list: the Lab's own text size, and never taller than this (the wheel scrolls the rest).
+	var places := _mode_list.get_popup()
+	places.add_theme_font_size_override("font_size", _mode_list.get_theme_font_size("font_size"))
+	places.max_size = PLACES_SIZE
+	places.about_to_popup.connect(func() -> void:   # (the first opening scrolls before the list has its size: again once it has)
+		for i in 2:   # (a click comes in before that frame's layout: one is too few)
+			await get_tree().process_frame
+		if _mode_list.selected >= 0:
+			places.scroll_to_item(_mode_list.selected))
 	_mode_list.item_selected.connect(func(i: int) -> void:
 		if not _syncing_ui:
 			set_value("Lab", "play_mode", _mode_list.get_item_id(i)))

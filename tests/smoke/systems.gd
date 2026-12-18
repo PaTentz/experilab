@@ -868,8 +868,43 @@ func _menu_scene_checks() -> void:
 		from_files and slots_ok and bad.is_empty(), [from_files, slots_ok, bad.slice(0, 5)])
 
 
+## The Lab's open PLAY list: a capped height with the rest reached by scrolling (down to the last
+## place), in the Lab's own text size, and it opens on the place you're in, also when a door
+## or the menu picked that one and not the list.
+func _play_list_checks() -> void:
+	var lab = root.get_node("Lab")
+	var was: Variant = (lab._overrides.get("Lab", {}) as Dictionary).get("play_mode")
+	var was_scene: int = lab.scene_mode
+	lab.scene_mode = -1   # (picks here only change the list, no restart)
+	var list: OptionButton = lab._mode_list
+	var pop := list.get_popup()
+	var scroll := pop.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	var bar := scroll.get_v_scroll_bar()
+	var got: Array = []
+	var ok := true
+	for i: int in [list.item_count - 1, 0, list.item_count / 2]:   # (the last one first: a first opening once stayed at the top)
+		lab.choose_mode(list.get_item_id(i))   # (as a door does)
+		lab._set_open(true)
+		await _frames(1)
+		list.show_popup()
+		await _frames(3)
+		var row := (bar.max_value - bar.min_value) / list.item_count   # (4 px of it is the gap between rows)
+		var seen: bool = row * i >= scroll.scroll_vertical - 4.0 and row * (i + 1) <= scroll.scroll_vertical + bar.page + 4.0
+		ok = ok and list.selected == i and seen and pop.size.y <= lab.PLACES_SIZE.y and bar.max_value > bar.page \
+			and pop.position.y + pop.size.y <= root.get_visible_rect().size.y
+		got.append([i, list.selected, scroll.scroll_vertical, bar.page, bar.max_value, pop.position.y, pop.size])
+		pop.hide()
+		lab._set_open(false)
+	var same_text: bool = pop.get_theme_font_size("font_size") == list.get_theme_font_size("font_size")
+	lab.set_value("Lab", "play_mode", was)
+	lab.scene_mode = was_scene
+	_check("play list: at most %d high, scrolls to the last place, opens on the place you're in (a door's pick too)" % lab.PLACES_SIZE.y,
+		ok and same_text, [got, same_text])
+
+
 func _look_checks() -> void:
 	await _lab_fits_checks()
+	await _play_list_checks()
 	await _lab_needs_checks()
 	var SL = load("res://scripts/autoload/startup_log.gd")
 	SL.step("test")
