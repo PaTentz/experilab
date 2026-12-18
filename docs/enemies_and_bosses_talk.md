@@ -1367,3 +1367,8 @@ come up, and if the fight is too short once you can read it (a good stand-in nee
 start, leads to the first boss (`BladeDoor` in `vertigo.tscn`, `mode_key` "blade"). The other ten stay sealed.
 **User:** "for the time being i want to disable the doors inside the boss fights. i dont want them to appear. After a lose or a win, i can click the relevant button to go out to vertigo
 again ;)" **Built:** no door in there; "leave" on both screens comes out of the door you took. It's a switch, off: Lab > World > Doors > Door Back In Boss Fights.
+**User:** "let me ask you something. if that is phase 1 of the boss, the last phase, which is a room only with him, what difference does it make with the arena of phase 1?"
+**Claude:** as planned, almost only the size, and it stays 3 to 6 m from you anyway, so a smaller round room would feel nearly the same. A hole in the plan.
+**Claude's pick (nothing agreed):** the room has to change how you fight. Phase 1: the hall is yours, room to move, it comes to you. Phase 3: the room is its own: about 14 m across and
+tall, so one dash is a wall. Without the hide it's light: it goes from wall to wall and over you, and its swings come from there. Its blade is nearly too long for the room: dodge a swing
+with a wall behind you and it bites into the wall and sticks: open, as after a parry. So where you stand opens it too, which the hall never does. Old trick (bosses running into walls).
